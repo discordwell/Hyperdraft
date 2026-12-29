@@ -9,7 +9,7 @@ import type { Card } from './types';
 /** Cards with their picture in a frame, and where across the card the Pokémon stands in it. On every other one it fills the card. */
 const FRAMED: Record<string, number> = {
   'swsh9-41': 0.56, 'swsh10-46': 0.58, 'swsh12-68': 0.46, 'sv4-56': 0.47, 'sv4pt5-155': 0.5, 'sv4pt5-160': 0.52, 'sv6-14': 0.52, 'sv6-15': 0.52,
-  'sv6-17': 0.56, 'sv6-44': 0.42, 'sv8pt5-21': 0.5, 'sv8pt5-42': 0.42, 'me1-31': 0.45, 'me1-48': 0.5,
+  'sv6-17': 0.56, 'sv6-44': 0.42, 'sv8pt5-21': 0.5, 'sv8pt5-42': 0.42, 'me1-31': 0.45, 'me1-48': 0.5, 'pgo-11': 0.44,
 };
 const TAGGED = new Set(['sv4-56', 'sv8pt5-42']); // Future or Ancient stands in the frame's corner
 // All of these are parts of the card's width or height, as it is printed.
@@ -25,7 +25,7 @@ export function fit(card: Pick<Card, 'art' | 'attacks' | 'ability'>): Fit {
   const attacks = card.attacks?.length ?? 0, power = card.ability ? 1 : 0;
   const middle = FRAMED[card.art?.split('/').pop() ?? ''];
   if (middle === undefined) return { framed: false, grown: 1, middle: 0.5, ends: power ? 0.53 : attacks > 1 ? 0.585 : 0.63 }; // there the words begin
-  const boxes = FOOT - 0.06 - 0.172 * attacks - 0.1 * power - 0.018 * Math.max(0, attacks + power - 1);
+  const boxes = FOOT - 0.06 - 0.15 * attacks - 0.1 * power - 0.018 * Math.max(0, attacks + power - 1);
   const grown = Math.min(MOST, Math.max((1 - 2 * EDGE) / (FRAME.right - FRAME.left), (boxes + MELTS - FRAME.top) / (FRAME.bottom - FRAME.top)));
   const half = (0.5 - EDGE) / grown;
   return { framed: true, grown, middle: Math.max(FRAME.left + half, Math.min(FRAME.right - half, middle)), ends: FRAME.top + grown * (FRAME.bottom - FRAME.top) };

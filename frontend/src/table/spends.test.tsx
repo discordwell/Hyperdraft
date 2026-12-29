@@ -275,6 +275,31 @@ describe('a button', () => {
     await waitFor(() => expect(made()).toEqual(['hit']));
   });
 
+  // 29, four turns of three new players (Minecraft, the draft): the touch on the target had played the card already, "Put back" had become "End turn", and the next tap, meant for the
+  // "Play" that had stood there every time before, ended the turn. Whoever pulls the card has the way back to go and is not kept waiting.
+  it.each<[string, () => Promise<void>, string[]]>([
+    ['a finger that touched the target', async () => {
+      for (const id of ['bolt', 'imp']) {
+        press(el(id), 'touch', 30, 200);
+        await later(400);
+      }
+      press(el('imp'), 'touch', 30, 200);
+    }, ['hit']],
+    ['nobody who pulled the card there', async () => { drag(el('bolt'), el('imp')); }, ['hit', 'end']],
+  ])('that says "End turn" where another word has just stood waits for %s', async (_, plays, then) => {
+    server.match = page([step(0)], [HIT, END]);
+    server.moved = page([step(1)], [HIT, END]);
+    await sit();
+    await plays();
+    await waitFor(() => expect(made()).toEqual(['hit']));
+    press(button('End turn'), 'touch', 600, 500);
+    await later(150);
+    expect(made()).toEqual(then);
+    await later(700);
+    press(button('End turn'), 'touch', 600, 500);
+    await waitFor(() => expect(made().slice(0, 2)).toEqual(['hit', 'end']));
+  });
+
   // 28, Nine Fires on a phone: a hero's power went on saying only "Put back" when the rest had their word, and so did a Pokémon's retreat.
   it.each([['power', 'Use'], ['retreat', 'Retreat']])('with a word for a %s too', async (kind, word) => {
     server.match = page([step(0)], [move(`${kind} at the imp`, { kind, source: 'bolt', targets: ['imp'] }), END]);
@@ -298,6 +323,20 @@ describe('a button', () => {
     expect(made()).toEqual([]);
     press(button('Burn'));
     await waitFor(() => expect(made()).toEqual(['burn on orc']));
+  });
+
+  // 29, Yu-Gi-Oh! on a phone: Cyber Dragon stood on its place for the one monster it could be paid with, and the button went on saying "Put back".
+  it('and where the only target there is needs no asking', async () => {
+    plays({ sole: () => true });
+    server.match = page([step(0)], [move('burn on imp', { kind: 'burn', source: 'bolt', placement: 'kiln', targets: ['imp'] }), move('lay', { kind: 'set', source: 'bolt', placement: 'fire' }), END]);
+    await sit();
+    press(el('bolt'), 'touch', 30, 300);
+    await later();
+    press(place('kiln'), 'touch');
+    await later();
+    expect(made()).toEqual([]);
+    press(button('Burn'));
+    await waitFor(() => expect(made()).toEqual(['burn on imp']));
   });
 
   it('leaves it to a second touch where the game says so itself', async () => {

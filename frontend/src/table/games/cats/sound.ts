@@ -242,11 +242,11 @@ export default {
       flump(s, 0, 0.9);
       s.tone({ type: 'triangle', freq: 262, to: 185, at: 0.01, dur: 0.34, attack: 0.01, peak: 0.5 });
     }, 2),
-    cracks: voice(240, 'light', (s) => { // the number on the collar of the one that is beaten
+    cracks: voice(130, 'light', (s) => { // the number on the collar of the one that is beaten
       struck(s, { at: 0, f: s.vary(1660, 0.03), ring: 0.05, peak: 0.6, dull: 1.6 });
       struck(s, { at: 0.026, f: s.vary(1180, 0.04), ring: 0.07, peak: 0.4, dull: 1.6 });
       s.grains({ at: 0.004, span: 0.1, count: 12, dur: [0.002, 0.007], freq: [1500, 4200], q: 1.6, db: [-16, -5] });
-      wood(s, 0.02, 240, 0.3, 0.05);
+      wood(s, 0, 240, 0.8, 0.09);
     }),
     clink: voice(190, 'drawn', (s) => { // and it falls on the sill
       struck(s, { at: 0, f: s.vary(1420, 0.03), ring: 0.12, peak: 0.5, dull: 1.3 });
@@ -255,7 +255,7 @@ export default {
     mew: voice(330, 'light', (s) => meow(s, 0, 0.3, [[0, 640], [0.35, 860], [1, 610]], { open: 0.4 })),
     yowl: voice(620, 'kills', (s) => meow(s, 0, 0.58, [[0, 430], [0.3, 760], [0.55, 700], [1, 330]], { open: 1, rough: 0.5 })),
     // what becomes of the houses
-    tick: voice(170, 'works', (s) => { // one point goes onto the plate (`paidScene`), and the next a step higher
+    tick: voice(170, 'drawn', (s) => { // one point goes onto the plate (`paidScene`), and the next a step higher
       pluck(s, 0, note('D5'), 0.13, 0.9);
       bell(s, 0, note('D7'), 0.22, 0.09);
       wood(s, 0, 420, 0.16, 0.03);

@@ -15,21 +15,24 @@ import { closeFore, leaveFore, openFore, sewFore } from './fore';
 const files = import.meta.glob<string>('./front/*.webp', { eager: true, query: '?url', import: 'default' });
 const front = (name: string) => files[`./front/${name}.webp`];
 
-interface Leader { src: string; /** Looks to the right in their picture. */ right?: true; tall: number; /** Of their height, what stands above the sill. */ over?: number; /** From the middle of the cell to where they begin: with their width it ends before 444, where the decks' names stand. */ from?: number; /** Kneels, and not in the water. */ up?: number; voice: string; gain: number }
+interface Leader { src: string; /** Where the head is across the picture, in hundredths. */ head: number; /** Looks to the right in their picture. */ right?: true; tall: number; /** Of their height, what stands above the sill. */ over?: number; /** From the middle of the cell to where they begin: with their width it ends before 444, where the decks' names stand. */ from?: number; /** Kneels, and not in the water. */ up?: number; voice: string; gain: number }
 const thief = (painting: string) => personOf(`hero-${painting}.png`)!;
 /** Who leads each deck, by its id, and what one hears of them. */
 export const GUARDS: Record<string, Leader> = {
-  corridor: { src: front('vela'), tall: 392, over: 0.985, from: 74, voice: 'door-set', gain: 0 },
-  blackfiles: { src: front('vale'), tall: 404, over: 0.81, from: 42, voice: 'trap', gain: -9 },
-  nightshift: { src: front('rem'), right: true, tall: 436, over: 0.905, from: 70, voice: 'heat', gain: 2 },
-  secondchance: { src: front('salt'), right: true, tall: 404, over: 0.985, from: 104, voice: 'coin', gain: 0 },
+  corridor: { src: front('vela'), head: 54, tall: 392, over: 0.985, from: 74, voice: 'door-set', gain: 0 },
+  blackfiles: { src: front('vale'), head: 32, tall: 404, over: 0.81, from: 42, voice: 'trap', gain: -9 },
+  nightshift: { src: front('rem'), head: 39, right: true, tall: 436, over: 0.905, from: 70, voice: 'heat', gain: 2 },
+  secondchance: { src: front('salt'), head: 67, right: true, tall: 404, over: 0.985, from: 104, voice: 'coin', gain: 0 },
 };
 const THIEVES: Record<string, Leader> = {
-  graves: { src: thief('agent-felicity-graves'), tall: 280, up: 20, voice: 'taken', gain: -3 },
-  redrite: { src: thief('sister-redline'), right: true, tall: 300, voice: 'rite', gain: 0 },
-  wreckers: { src: thief('captain-ferro-kane'), tall: 300, voice: 'pry', gain: 0 },
-  serpent: { src: thief('serpent-speaker-ilya'), tall: 306, voice: 'rush', gain: 0 },
+  graves: { src: thief('agent-felicity-graves'), head: 47, tall: 280, up: 20, voice: 'taken', gain: -3 },
+  redrite: { src: thief('sister-redline'), head: 39, right: true, tall: 300, voice: 'rite', gain: 0 },
+  wreckers: { src: thief('captain-ferro-kane'), head: 34, tall: 300, voice: 'pry', gain: 0 },
+  serpent: { src: thief('serpent-speaker-ilya'), head: 15, tall: 306, voice: 'rush', gain: 0 },
 };
+
+/** Who leads this deck, cut out, for the last page too. */
+export const leaderOf = (deck: string | undefined): Leader | undefined => (deck ? GUARDS[deck] ?? THIEVES[deck] : undefined);
 
 /** A page higher than it is wide has the plan of the phone (`door.css` asks the same). */
 const HIGH = '(max-aspect-ratio: 1/1)';
@@ -105,11 +108,11 @@ export function DoorPicture({ you, foe, going = false }: { you: string; foe: str
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => {
-    if (going) closeFore();
+    if (going) closeFore([leaderOf(you), leaderOf(foe)]);
     else if (went.current && document.querySelector('.t-door [role=alert]')) openFore(); // the match did not come, and the door says so
     else if (went.current) leaveFore();
     went.current = going;
-  }, [going]);
+  }, [going]); // eslint-disable-line react-hooks/exhaustive-deps
   const guard = GUARDS[scene.guard], thief = THIEVES[scene.thief], below = scene.guards === 'left' ? 'right' : 'left';
   const facing = (one: Leader, side: 'left' | 'right') => (!!one.right === (side === 'left') ? undefined : '');
   return (
@@ -131,5 +134,14 @@ export function DoorPicture({ you, foe, going = false }: { you: string; foe: str
   );
 }
 
-/** A deck lies in a room of the house: the painting of who leads it. */
-export const DeckPicture = ({ deck }: { deck: Deck }) => <div className="scp-deckface" data-side={deck.side ?? undefined}><Painting art={deck.art} width={160} focus="50% 22%" /></div>;
+/** A deck lies in a room of the house: the painting of who leads it. On a phone the room is too small for that, and has the head alone, in a light one can see it by (2026-12-29:
+ *  six of the eight were nearly black). */
+export function DeckPicture({ deck }: { deck: Deck }) {
+  const leader = leaderOf(deck.id);
+  return (
+    <div className="scp-deckface" data-side={deck.side ?? undefined}>
+      <Painting art={deck.art} width={160} focus="50% 22%" />
+      {leader && <span className="scp-deckhead"><img src={leader.src} alt="" draggable={false} style={{ '--head': `-${leader.head}%` } as CSSProperties} /></span>}
+    </div>
+  );
+}

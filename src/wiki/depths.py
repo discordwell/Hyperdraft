@@ -244,7 +244,7 @@ GLOSSARY = (
     ("Sonar", "What it costs to look and to dive. {SONAR} more each turn, up to {CAP}.", _TURN),
     ("Dark", "Not seen by the other side. Nobody can fire at it.", _DARK),
     ("Look", "Pay Sonar to see a dark boat: {ONE} for each depth between it and the light.", _DARK),
-    ("Find", "See a boat that was dark. It stays seen until it dives.", _DARK),
+    ("Find", "See a dark boat by a look, or by a card that says so. It stays seen until it dives. What only the light shows is not found.", _DARK),
     ("The light", "Everything in it is seen by both sides. It sinks one depth every {LIGHT_EVERY} rounds.", _LIGHT),
     ("Load", "Put a torpedo in the tube. Each boat loads at the start of its side’s turn.", _FIRING),
     ("Power", "How hard its torpedo hits at its own depth.", _FIRING),

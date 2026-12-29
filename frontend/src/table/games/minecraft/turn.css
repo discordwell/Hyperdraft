@@ -1,0 +1,26 @@
+/* The board that says whose turn begins (Turn.tsx). It hangs over the brook, above the lanes and clear of the hand, and takes no press. */
+.mc-turn { position: fixed; inset: 0; z-index: 45; display: grid; place-items: start center; padding-top: 21vh; pointer-events: none; perspective: 900px; }
+.mc-turn-board { --tip: clamp(30px, 6.4vh, 54px); position: relative; transform-origin: 50% 50%; filter: drop-shadow(3px 0 0 #231a33) drop-shadow(-3px 0 0 #231a33) drop-shadow(0 3px 0 #231a33) drop-shadow(0 -3px 0 #231a33); animation: mc-turns var(--ms) both; }
+.mc-turn .mc-turn-board > .t-stuff.t-stuff { display: block; padding: .3em 1em .42em; font: 400 clamp(24px, 5.2vh, 46px)/1.05 var(--t-display); white-space: nowrap; }
+.mc-turn-tip { position: absolute; top: 50%; right: calc(100% + 2px); width: var(--tip); height: calc(var(--tip) * 1.7); translate: 0 -50%; background: repeating-linear-gradient(#dcb47a 0 14px, #cc9f63 14px 25px, #b98a52 25px 28px);
+  clip-path: polygon(0 40%, 25% 40%, 25% 25%, 50% 25%, 50% 12%, 75% 12%, 75% 0, 100% 0, 100% 100%, 75% 100%, 75% 88%, 50% 88%, 50% 75%, 25% 75%, 25% 60%, 0 60%); }
+.mc-turn[data-to=foe] .mc-turn-tip { right: auto; left: calc(100% + 2px); scale: -1 1; }
+.mc-turn[data-to=foe] .mc-turn-board { --from: -170deg; }
+/* it comes round from the other side, goes a little too far, stands to be read, and is lifted off */
+@keyframes mc-turns {
+  0% { opacity: 0; transform: rotateY(var(--from, 170deg)); animation-timing-function: cubic-bezier(.25, .5, .35, 1); }
+  8% { opacity: 1; }
+  28% { transform: rotateY(calc(var(--from, 170deg) * -.13)); animation-timing-function: ease-in-out; }
+  42% { transform: rotateY(calc(var(--from, 170deg) * .05)); animation-timing-function: ease-in-out; }
+  52%, 80% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  100% { opacity: 0; transform: translateY(-5vh); }
+}
+@media (max-height: 500px) { .mc-turn { padding-top: 20vh; } .mc-turn .mc-turn-board > .t-stuff.t-stuff { font-size: 25px; } }
+/* seen from behind your own base: your side is below, theirs above */
+@media (max-width: 699px) {
+  .mc-turn { padding-top: 27vh; }
+  .mc-turn .mc-turn-board > .t-stuff.t-stuff { font-size: 29px; }
+  .mc-turn-tip, .mc-turn[data-to=foe] .mc-turn-tip { --tip: 32px; top: calc(100% - 10px); right: auto; left: 50%; translate: -50% 0; scale: none; rotate: -90deg; }
+  .mc-turn[data-to=foe] .mc-turn-tip { top: auto; bottom: calc(100% - 10px); rotate: 90deg; }
+}
+@media (prefers-reduced-motion: reduce) { .mc-turn-board { animation: none; } }

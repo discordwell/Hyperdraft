@@ -30,8 +30,8 @@ import { Face } from './Face';
 import { Needle } from './Needle';
 import { bake } from './cloth/bake';
 import { Called, Chosen, Figure, figureOf, Plate, saysOf, tagOf, tuftOf, type Fall } from './Figure';
-import { Back, Blade, Blossom, DoesSign, Flag, Palm, Standard, doesSays } from './Signs';
-import { Bare, Grain, Ground, Ribs, Tree, u } from './Cloth';
+import { Back, Blade, Blossom, DoesSign, Flag, MoreIn, Palm, Standard, doesSays } from './Signs';
+import { Bare, Beasts, Grain, Ground, Ribs, Tree, u } from './Cloth';
 import type { Dye } from './cloth/dye';
 import { crownOf } from './cloth/plants';
 import { standsIn } from './comings';
@@ -66,6 +66,9 @@ function useLayout(own: { current: HTMLDivElement | null }): Layout {
   }, [l, own]);
   return l;
 }
+
+/** On a phone on its side the band of the last page would cut off the feet of whoever has won: they step up. */
+const useEnded = (l: Layout, ended: boolean): Layout => useMemo(() => (ended && onSide(l) ? { ...l, row: { ...l.row, you: { ...l.row.you, y: l.row.you.y - 96, few: 1.1, tall: 210 } } } : l), [l, ended]);
 
 /** While something waits to happen and you may answer it: the board once it has. */
 function useSoon(): MagicBoard | null {
@@ -282,6 +285,8 @@ function useScene(board: MagicBoard, now: Scene, lands: number, fell: ReadonlySe
 
 const treesOf = (dyes: Dye[]): Dye[][] => (dyes.length > 2 ? [[dyes[0]], dyes.slice(1)] : dyes.length === 2 ? [[dyes[0]], [dyes[1]]] : [dyes, dyes]);
 
+/** An ability with a price that does something else than give mana. */
+const DOES_MORE = /^[^\n:(]*\{[^\n:(]*: (?!Add )/m;
 /** A side's lands: blossoms on the tree of their colour. One that gives two colours goes where fewer hang. */
 function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
   const play = usePlay<MagicBoard>(), { zone, card, preview } = play;
@@ -316,6 +321,7 @@ function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
           <Thing key={land.id} id={land.id} ghost={land.ghost} className="ty-land" data-tapped={c?.tapped ? '' : undefined} data-pays={pays ? '' : undefined}
             style={{ transform: `translate(${u(x - half)}, ${u(y - half)})`, '--nth': Math.min(9, nth) } as CSSProperties}>
             <Blossom dyes={manaOf(c)} />
+            {who === 'you' && DOES_MORE.test(c?.text ?? '') && <MoreIn wakes={/\bbecomes an?\b[^.]*\bcreature\b/i.test(c!.text)} />}
             <Chosen id={land.id} />
           </Thing>
         );
@@ -337,7 +343,7 @@ function Life({ who, l, name, after, fight, unsure = false }: { who: Who; l: Lay
     <Thing id={id} label={`${name}: ${life} life${then === null ? '' : `, would be ${then}`}`} data-say={lifeSays(board, who, then === null ? null : { least: then, most: then }, fight, unsure)} className="ty-life" data-broken={broken ? '' : undefined} data-who={who} data-low={(then ?? life) <= 5 ? '' : undefined} data-place={who === 'foe' ? 'front' : undefined}
       style={{ left: u(x), top: u(y), width: u(220 * s), height: u((l.phone ? 152 : 330) * s) }}>
       <Standard mine={who === 'you'} short={l.phone} broken={broken} />
-      <span className="ty-num" style={{ '--fit': Math.min(1, 3 / long) } as CSSProperties} data-meant="" ref={bind(`stat:${who}.life`)} data-above="" data-late={felt} data-came={came ? '' : undefined}>
+      <span className="ty-num" style={{ '--fit': Math.min(1, 3 / long) } as CSSProperties} data-line-end="" ref={bind(`stat:${who}.life`)} data-above="" data-late={felt} data-came={came ? '' : undefined}>
         <b>{life > 0 ? life : <Skull />}</b>
         {will !== null && <em className="ty-will" data-way={will > life ? 'up' : 'down'} data-dies={will <= 0 ? '' : undefined} data-went={then === null ? '' : undefined}>{will <= 0 ? <Skull /> : will}</em>}
       </span>
@@ -365,8 +371,8 @@ function Piles({ who, l }: { who: Who; l: Layout }) {
 const backsApart = ({ phone, backs: { w } }: Layout, n: number) => Math.min(w * (phone ? 0.34 : 0.74), (phone ? 40 : 330) / Math.max(1, n));
 /** How many cards they hold: over whoever stands before their hand (a new player, 2026-12-29: the wing of a flier of 6/8 lay over it). */
 function InTheirHand({ l }: { l: Layout }) {
-  const n = usePlay<MagicBoard>().board.foe.hand_size;
-  return n > 0 && <span className="ty-count ty-held-by" data-say={`${n} card${n === 1 ? '' : 's'} in their hand.`} style={{ left: u(l.backs.x + (n / 2) * backsApart(l, n) + (l.phone ? 2 : 12)) }}>{n}</span>;
+  const { board, table } = usePlay<MagicBoard>(), n = board.foe.hand_size;
+  return n > 0 && !table.ended && <span className="ty-count ty-held-by" data-say={`${n} card${n === 1 ? '' : 's'} in their hand.`} style={{ left: u(l.backs.x + (n / 2) * backsApart(l, n) + (l.phone ? 2 : 12)) }}>{n}</span>;
 }
 /** Their hand: backs along the upper edge, and those you have seen turned round. */
 function Backs({ l }: { l: Layout }) {
@@ -614,7 +620,7 @@ function Fan({ l, n, first, children }: { l: Layout; n: number; first: boolean; 
 
 export function Table({ board, table }: BoardProps<MagicBoard>) {
   const { preview, hold, aim, card, game, asked, lands, looking } = usePlay<MagicBoard>();
-  const own = useRef<HTMLDivElement>(null), l = useLayout(own), page = table.page!, soon = useSoon();
+  const own = useRef<HTMLDivElement>(null), l = useEnded(useLayout(own), !!table.ended), page = table.page!, soon = useSoon();
   const then = (preview ? (preview.board as MagicBoard) : soon) ?? null, fight = open(board.combat), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), striking = struck.length > 0;
   // While the blows fall, what they were foreseen to do stays until each is felt.
   const shown = striking ? fight : open(then?.combat) ?? (then ? null : fight);
@@ -629,6 +635,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
     return who ? { x: l.life[who].x + 150 * l.life[who].s, y: l.life[who].y + 150 * l.life[who].s } : s && { x: s.spot.x, y: s.spot.y - sizeOf(card(s.id)).h * s.spot.k * 0.94 /* over the arrow that says where it goes */ };
   };
   const aims = (does.length ? [...hold!.picked, ...(aim && !hold!.picked.includes(aim) ? [aim] : [])] : []).flatMap((at, i) => (does[i] && placeOf(at) ? [{ at, ...does[i] }] : []));
+  const also = preview?.move.kind === 'cast' && !!hold?.source && !!card(hold.source)?.also?.some((a) => a.cost);
   const covered = useCovered();
   useEffect(() => { // the page has turned behind the cloth that unrolled from the door
     if (!covered) rolledOut();
@@ -668,10 +675,11 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const foeName = page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name;
   return (
     <Grain.Provider value={l.phone ? 1.4 : 2}><InAir><Rises lands={standsIn}>
-      <div ref={own} className="ty" data-own-light="" data-refuses={useRefuses()} data-busy={table.busy ? '' : undefined} data-phone={l.phone ? '' : undefined} data-mode={mode} data-striking={striking ? '' : undefined} data-active={board.active} data-dye={dyes.you[0]} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-first={first ? (l.first.aside ? 'aside' : '') : undefined}
+      <div ref={own} className="ty" data-own-light="" data-refuses={useRefuses()} data-busy={table.busy ? '' : undefined} data-phone={l.phone ? '' : undefined} data-mode={mode} data-striking={striking ? '' : undefined} data-active={board.active} data-dye={dyes.you[0]} data-pays={also ? (/ \((warp|adventure|door)/.test(preview!.move.label) || preview!.move.placement?.startsWith('use:') ? 'also' : 'full') : undefined} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-first={first ? (l.first.aside ? 'aside' : '') : undefined}
         style={{ '--free': u(free), ...(first && { '--foot': u(l.first.foot), '--says': u(l.first.says), '--answers': u(l.first.answers) }) } as CSSProperties}>
         <div className="ty-woven">
           <Ground l={l} dyes={dyes} awaited />
+          <Beasts l={l} />
           <Place name="home" className="ty-home" style={{ top: u(l.phone ? l.lane.short[1] : l.lane.short[1] - 40) }} />
           <Place name="front" className="ty-front" style={{ top: 0, height: u(l.lane.short[1]) }} />
           {SIDES.map((who) => <Lands key={who} who={who} l={l} dyes={dyes[who]} />)}
@@ -690,6 +698,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           {SIDES.map((who) => <Piles key={who} who={who} l={l} />)}
         </div>
         <Ribs />
+        <i className="ty-seam" style={{ top: u((l.hem.foe.y + l.hem.foe.hang + l.hem.you.y + l.hem.you.hang) / 2) }} />
         <i className="ty-sweep" />
         <i className="ty-ache" />
         <div className="ty-plates">

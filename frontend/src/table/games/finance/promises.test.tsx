@@ -14,7 +14,7 @@ import { Hand } from './Hand';
 import finance from './index';
 import { lastBlow } from './last';
 import { layoutOf, plate, seated, type Seats } from './layout';
-import { useStruck } from './Life';
+import { Ending, useStruck } from './Life';
 import { Capital, Tape } from './Street';
 import { Taking } from './Stroke';
 import { Till } from './Till';
@@ -52,7 +52,7 @@ it('no flag and no slip says another number than what is paid', () => {
       const debt = own ? bill / own : owes; // Compound Interest may have added to it by then
       expect([who, day, Number.isInteger(debt) && debt >= owes, own * debt]).toEqual([who, day, true, bill]);
       if (!i) expect(flag.dataset.say).toMatch(new RegExp(`^Today each Debt costs .*${rate}`));
-      if (i) expect([who, day, Math.abs(number(slip?.querySelector('.fi-slip') ?? null) ?? 0), !!slip?.querySelector('.fi-star')]).toEqual([who, day, bill, out && bill > 0]);
+      if (i) expect([who, day, Math.abs(number(slip?.querySelector('.fi-slip') ?? null) ?? 0), !!slip?.querySelector('.fi-doom')]).toEqual([who, day, bill, out && bill > 0]);
       if (i && bill) expect(slip!.dataset.say).toMatch(new RegExp(`^${who === 'you' ? 'You' : 'They'} pay ${bill} .*: ${debt} Debt${debt === owes ? '' : ' by then'} at Rate ${own}\\.`));
     }
     unmount();
@@ -106,6 +106,23 @@ it('what stands on a banner adds up, also where cards give more than the bill ta
   still.unmount();
   render(street({ active: 'you', phase: 'main', you: side(35, 1), foe: rich(29), tape: [], cards: {}, attack: { line: ['wolf'], blocks: {}, may_block: { wolf: ['snail'] }, as_it_stands: { you: side(35, 1), foe: { ...rich(20), fight_takes: [{ why: 'attack', n: 9 }] }, tape: [], die: [] } } }));
   expect([adds(), said('.fi-left', 'foe')]).toEqual([[21, 21, 1], 'They have 21 left after the attack and what they gain, if nobody blocks.']);
+});
+
+// 29 (2026-12-29): "Look back" at a move before the end, and their banner was gone: it had fallen, and lay where it fell. Whoever looks back sees the street as it stood then.
+it('who looks back after the end finds the banner and the Traders where they were', () => {
+  const lie = new Set<string>(), animate = vi.fn(function fall(this: HTMLElement, _: Keyframe[], timing: KeyframeAnimationOptions) {
+    const name = this.className;
+    if (timing.fill === 'forwards') lie.add(name);
+    return { cancel: () => lie.delete(name) } as unknown as Animation;
+  });
+  Object.assign(HTMLElement.prototype, { animate });
+  try {
+    const street = (over: boolean) => <div className="fi"><div className="fi-banner" data-who="foe" /><div className="fi-trader" data-who="foe"><i className="fi-row" /></div>{over && <Ending won was={false} outAt={0} fell={() => {}} />}</div>;
+    const { rerender } = render(street(true));
+    expect([...lie].sort()).toEqual(['fi-banner', 'fi-row', 'fi-trader']);
+    rerender(street(false));
+    expect([...lie]).toEqual([]);
+  } finally { delete (HTMLElement.prototype as Partial<HTMLElement>).animate; }
 });
 
 // 24: the page broke as a match ended: whoever is out has 0, and the rules tell what was wanting.
@@ -466,7 +483,7 @@ it('those who die together are told as one thing, and then what somebody gets of
   const sets = (id: string, i: number) => [{ what: 'leave', id, to: 'discard', debt: [1, 2, 1][i] }, { what: 'capital', seat: i < 2 ? 'you' : 'foe', n: -[1, 2, 1][i], why: 'due', by: id }, { what: 'grow', id: 'vulture', attack: 1, health: 1, by: 'vulture' }, ...(i < 2 ? [{ what: 'capital', seat: 'you', n: -3, why: 'Grizzly', by: 'grizzly' }] : [])];
   const told = shown('foe', [...die.map((id) => ({ what: 'hurt', id, n: 9 })), { what: 'dead', ids: die }, ...die.flatMap(sets)], was, was);
   expect(told.slice(0, 2).map(({ beat: b }) => [b.kind, b.goes ?? b.burst])).toEqual([['hurt', die], ['burst', die]]);
-  expect(told.filter(({ beat: b }) => b.kind === 'capital').map(({ beat: b }) => [b.lost, (b.doers as string[] | undefined)?.[0] ?? null]).sort()).toEqual([[1, null], [3, null], [6, 'grizzly']]);
+  expect(told.filter(({ beat: b }) => b.kind === 'capital' || b.kind === 'blow').map(({ beat: b }) => [b.lost ?? b.dealt, b.striker ?? null]).sort()).toEqual([[1, null], [3, null], [6, 'grizzly']]);
   expect(told.filter(({ beat: b }) => b.kind === 'grow').map(({ beat: b }) => b.says)).toEqual(['Their Vulture gets +3/+3']);
 });
 

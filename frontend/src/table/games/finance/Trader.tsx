@@ -2,16 +2,18 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type MutableRefObject } from 'react';
 import { say } from '../../audio';
 import { MoveButton, Stat, Thing, usePlay } from '../../kit';
+import { AimSign } from '../../kit/icons';
 import { still } from '../../kit/motion';
 import { standing } from '../../Log';
 import { isUnsure, type Move } from '../../types';
 import { sprite } from './art';
 import { spray } from './bits';
 import { comesMs, fillsMs, holdsBack, LOOKS_LEFT } from './blow';
+import { callOf } from './calls';
 import { cheer, outOfCard, shakes } from './Blows';
 import type { Layout, Spot } from './layout';
 import { plate } from './layout';
-import { Drawn, Fitted, Sign, Slip, Star, TapAgain } from './signs';
+import { Doom, Drawn, Fitted, Sign, Slip, TapAgain } from './signs';
 import type { Stood } from './Sky';
 import { drawn, list, num, type Card, type FinanceBoard } from './types';
 
@@ -69,7 +71,7 @@ const LANDS = 300, COMES = 140; // ms: it stands on its weight by then, one laid
 /** One that comes: limp and small until its weight stands on the street (the frame says when, `t-lands`), and then the air goes in until
  *  the rope is taut. A dear one is larger, takes longer and shakes the street. `stood`: who was there before; one that burst
  *  and starts over comes like any other. */
-function useComing(id: string, ghost: boolean, cost: number, u: number, stood: MutableRefObject<Map<string, Stood>>) {
+function useComing(id: string, ghost: boolean, draw: string | undefined, cost: number, u: number, stood: MutableRefObject<Map<string, Stood>>) {
   const own = useRef<HTMLElement | null>(null);
   const { table, landed } = usePlay<FinanceBoard>();
   useLayoutEffect(() => {
@@ -82,8 +84,9 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
     // It goes on from the balloon the pointer carried, as large as that was: `.62` of it, over its foot.
     const carried = landed.current?.id === id ? document.querySelector('.t-held .fi-waiting-air')?.getBoundingClientRect() : undefined, to = it.getBoundingClientRect();
     if (carried?.width) landed.current = { id, rect: new DOMRect(carried.left + (carried.width - to.width) / 2, carried.top + carried.height / 2 - to.height * 0.69, to.width, to.height) };
+    const large = carried?.width ? Math.max(0.62, Math.min(1, carried.height / (it.offsetHeight * 0.88 || 1))) : 0.62; // as large as he was in the hand that let him go
     const waits = moves ? [
-      air?.animate([{ scale: '.62', rotate: '-7deg' }, { scale: '.62 .56', rotate: '0deg', offset: 0.6 }, { scale: '.66 .46', rotate: '6deg' }], { duration: first, fill: 'forwards' }), // as large as it was in the hand
+      air?.animate([{ scale: String(large), rotate: '-7deg' }, { scale: '.62 .56', rotate: '0deg', offset: 0.6 }, { scale: '.66 .46', rotate: '6deg' }], { duration: first, fill: 'forwards' }),
       body?.animate([{ translate: '0 0' }, { translate: `0 ${low * 0.3}px`, offset: 0.6 }, { translate: `0 ${low}px` }], { duration: first, fill: 'forwards' }),
       it.querySelector('.fi-row')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { duration: first, fill: 'forwards' }),
       shade.animate([{ scale: '.3', opacity: 0 }, { scale: '.5', opacity: 0.6 }], { duration: first, fill: 'forwards' }),
@@ -96,6 +99,8 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
       clearTimeout(timer);
       say('down', { gain: heavy * 3 - 3, pan, theirs });
       say((['airs', 'airm', 'airl'] as const)[heavy], { after: 0.03, pan, theirs });
+      const call = nth ? null : callOf(draw); // of three Lemmings the first speaks
+      if (call) say(call.voice, { after: moves ? ms * 0.55 / 1000 : 0.12, pan, theirs, pitch: call.pitch });
       for (const wait of waits) wait?.cancel();
       signed(it, [...it.querySelectorAll<HTMLElement>('.fi-sign')], moves ? ms * 0.6 : 0, pan, theirs);
       if (!moves) return;
@@ -204,7 +209,7 @@ function useSwing(air: MutableRefObject<HTMLSpanElement | null>, blocks: boolean
 export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>>; goes?: boolean }) {
   const { board, table, preview, card: find } = usePlay<FinanceBoard>();
   const card = drawn(find(id));
-  const own = useComing(id, ghost || !card, card?.cost ?? 1, lay.u, stood), air = useRef<HTMLSpanElement>(null);
+  const own = useComing(id, ghost || !card, card?.draw, card?.cost ?? 1, lay.u, stood), air = useRef<HTMLSpanElement>(null);
   const comes = spot.fights === undefined ? null : spot.fights === -1 ? 'you' : 'foe', who = card?.side === 'foe' ? 'foe' : 'you'; // whose attack it is, once somebody blocks
   useSwing(air, comes !== null && comes !== who, who === 'you' || !LOOKS_LEFT.test(card?.draw ?? '') ? 1 : -1);
   const then = preview?.board as FinanceBoard | undefined;
@@ -215,6 +220,8 @@ export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; g
   useChanges(own, air, id, ghost || !card, signs, rest, !!card?.just_came && !!card.can_attack, lay.u); // who has just come and may attack all the same
   if (!card) return null;
   const { phone, side, u } = lay;
+  /** While a card of theirs is read, whoever it is for is marked: that stood only in the small line at the top (2026-12-29). */
+  const meant = !ghost && !table.beat && !!table.shows && table.coming?.by === 'foe' && table.coming.source !== id && table.coming.targets.includes(id);
   const debt = num(then?.cards[id]?.debt) ?? card.debt ?? 0;
   const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
   const left = then?.cards[id]?.gear, saved = Array.isArray(left) && left.length < (card.gear ?? []).length; // it would die, and its insurance goes instead: without a word one had to guess why no star stood over it (2026-12-24)
@@ -255,7 +262,8 @@ export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; g
         <Credit id={id} card={card} debt={debt} lay={lay} room={spot.room} />
         <span className="fi-patch"><Stat of={`${id}.health`} held={holdsBack(table)} label="Health" /></span>
       </span>
-      {doomed && <Star className="fi-doomed" says="It dies in this fight, as it stands now." />}
+      {meant && <i className="fi-meant" aria-hidden><AimSign /></i>}
+      {doomed && <Doom className="fi-doomed" says="It dies in this fight, as it stands now." />}
       <span className="fi-name">{card.name}</span>
       <TapAgain at={`thing:${id}`} />
     </Thing>

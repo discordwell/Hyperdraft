@@ -306,13 +306,13 @@ export function onward(a: At, b: At, n: number, takes: number, u: number): Paint
 }
 
 /** A painting that comes apart: nine pieces, thrown the way of the blow, that fall, come up once and lie there until they are swept away. */
-export function shards(img: HTMLImageElement, box: { x: number; y: number; w: number; h: number }, flip: boolean, way: 1 | -1 | 0, hard: number, seed: number): Paint {
-  const R = dice(seed), { w, h } = box, lasts = 1.05;
+export function shards(img: HTMLImageElement, box: { x: number; y: number; w: number; h: number; /** So far under its foot they come to lie. */ under?: number }, flip: boolean, way: 1 | -1 | 0, hard: number, seed: number): Paint {
+  const R = dice(seed), { w, h } = box, lasts = box.under ? 1.7 : 0.82; // the next fight begins on a clean floor
   const grid = Array.from({ length: 4 }, (_, j) => Array.from({ length: 4 }, (_, i): At => ({ x: i % 3 ? i / 3 + (R() - 0.5) * 0.17 : i / 3, y: j % 3 ? j / 3 + (R() - 0.5) * 0.17 : j / 3 })));
   const pieces = [0, 1, 2].flatMap((j) => [0, 1, 2].map((i) => {
     const shape = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]], x = shape.reduce((n, p) => n + p.x, 0) / 4 - 0.5, y = shape.reduce((n, p) => n + p.y, 0) / 4 - 0.5, side = flip ? -x : x;
     const low = (0.12 + R() * 0.1) * h; // how far the middle of a piece that lies is over the floor
-    return { shape, x, y, side, to: fallen(side * w, y * h, (side * 2.4 + way * (0.8 + R()) * (0.5 + hard)) * w * 1.3, -h * (0.5 + R() * 2.2 - y * 1.6), h / 2 - low), turn: (side * 3 + way * 1.5 + (R() - 0.5) * 3) };
+    return { shape, x, y, side, to: fallen(side * w, y * h, (side * 2.4 + way * (0.8 + R()) * (0.5 + hard)) * w * 1.3, -h * (0.5 + R() * 2.2 - y * 1.6), h / 2 - low + (box.under ?? 0)), turn: (side * 3 + way * 1.5 + (R() - 0.5) * 3) };
   }));
   return (g, t) => {
     if (t >= lasts) return false;
@@ -486,16 +486,6 @@ export const ram = (at: At, u: number, hits: number, holds: number): Paint => (g
   g.restore();
   return true;
 };
-export const flash = (w: number, h: number, bright: number, holds: number): Paint => (g, t) => {
-  if (t >= holds + 0.09) return false;
-  g.save();
-  g.globalAlpha = t < holds ? bright : bright * (1 - (t - holds) / 0.09);
-  g.fillStyle = '#fff4d8';
-  g.fillRect(0, 0, w, h);
-  g.restore();
-  return true;
-};
-
 /** A soft ring of light: something is mended or made stronger. */
 export function glow(at: At, r: number): Paint {
   return (g, t) => {

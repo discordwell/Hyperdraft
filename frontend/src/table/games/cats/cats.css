@@ -254,6 +254,7 @@
 
 /* the lamp of a house: it goes on with the last round */
 .cats-lamp { position: absolute; width: 0; height: 0; pointer-events: none; }
+.cats-home[data-phone] .cats-lamp[data-who=you] { display: none; } /* the names of the decks lie there at the door */
 .cats-lamp > svg { position: absolute; left: calc(var(--u) * -60); top: calc(var(--u) * -10); overflow: visible; filter: drop-shadow(0 calc(var(--u) * 5) calc(var(--u) * 5) rgb(20 10 40 / .35)); transform-origin: 50% 0; }
 .cats-shade-of { fill: #b8405f; }
 .cats-lamp[data-who=foe] .cats-shade-of { fill: #3d66b5; }
@@ -281,6 +282,8 @@
 .cats[data-phone] .cats-ears[data-dares=true] { translate: 0 -14%; }
 .cats[data-phone] .cats-ears { clip-path: inset(0 0 25%); } /* the hedge there is lower than they are high */
 .cats-ears { transition: translate .22s cubic-bezier(.3, 1.6, .5, 1); }
+.cats-ears[data-rises] { animation: cats-rises .34s var(--rises) cubic-bezier(.3, 1.6, .5, 1) backwards; }
+@keyframes cats-rises { from { transform: translateY(38%); } } /* no lower: the hedge is not much higher than they are */
 .cats-ears[data-dares=true] { translate: 0 -26%; }
 .cats-ears[data-dares=false] { translate: 0 30%; }
 .cats-ears .cats-ear-in { fill: #b9738a; }
@@ -514,6 +517,9 @@
 .cats-rule { transition: translate .3s; }
 .t-table:has(.cats-end:not([data-clears])) .cats:not([data-phone]) .cats-rule:has([data-who=you]) { translate: 0 calc(-116px * var(--k)); }
 .t-table:has(.cats-end[data-phone]:not([data-clears])) .cats-basket { translate: 0 150%; }
+/* at the end those in your sun sit up, and the first of them would have its number on her ears: it goes to the corner of the light */
+.cats:not([data-phone]) .cats-sign[data-who=you][data-place-sign=sunbeam] { transition: translate .3s; }
+.t-table:has(.cats-end:not([data-clears])) .cats:not([data-phone]) .cats-sign[data-who=you][data-place-sign=sunbeam] { translate: calc(-226px * var(--k)) 0; }
 /* a win of yours is painted, and hung over the shelf your head has left (Portrait.tsx) */
 .cats-portrait { position: absolute; visibility: hidden; transform: rotate(-1deg); transform-origin: 50% -12%; }
 .cats-portrait[data-there] { visibility: visible; }

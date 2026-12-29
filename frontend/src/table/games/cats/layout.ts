@@ -31,7 +31,7 @@ export interface HouseAt {
   beamFrom: number;
   /** And the last: over the ears of your hand. */
   beamTo: number;
-  /** Where each place's number stands (its middle), and how high it is. The sunbeam's never on a cat that lies there: over the middle of the light, where it begins, yours on the window sill and theirs where the wall ends; on a phone beside it. */
+  /** Where each place's number stands (its middle), and how high it is. The sunbeam's never on a cat that lies there: over the light, where it begins, yours on the window sill (clear of the signpost that asks for a place) and theirs where the wall ends; on a phone beside it. */
   signs: Record<PlaceName, { x: number; y: number }>;
   sign: number;
   /** What to touch when a place is meant. */
@@ -128,7 +128,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       score: { x: X(1508), y: 176 + more * 0.3, h: 104 },
       next: [X(1435), 124 + more * 0.3],
       rule: { x: X(1452), y: 262 + more * 0.3, w: 236, h: 84 },
-      signs: { couch: { x: X(1449), y: 652 + more * 0.8 }, sunbeam: { x: X(669), y: 440 + more * 0.45 }, bowl: { x: X(236), y: 616 + more * 0.7 } },
+      signs: { couch: { x: X(1449), y: 652 + more * 0.8 }, sunbeam: { x: X(724), y: 440 + more * 0.45 }, bowl: { x: X(236), y: 616 + more * 0.7 } },
       sign: 44,
       touch: {
         couch: { x: X(1180), y: 424 + more * 0.7, w: 536, h: 274 + more * 0.1 },
@@ -161,7 +161,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     hand: { x: X(250), y: lap - 6, w: 1110, h: H - lap + 6, base: H - 66, u: 1.3, step: 208 },
     ears: { x: X(633), y: 318, w: 545, u: 0.56 }, // none of them before their bowl, or the number of their couch
     lamps: { you: { x: X(1322), y: 0, w: 92 }, foe: { x: X(436), y: 30, w: 46 } },
-    portrait: { x: X(1246), y: 88 + more * 0.2, w: 426, h: 284 },
+    portrait: { x: X(1224), y: 88 + more * 0.2, w: 426, h: 284 },
     wall: { x: X(1204), y: 0, w: W - X(1204), h: 400 + more * 0.5 },
     stand: { foe: { x: X(262), y: 428 + more * 0.45 }, you: { x: X(1004), y: 428 + more * 0.45 } },
     standU: 1.42,

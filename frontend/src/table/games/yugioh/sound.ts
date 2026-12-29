@@ -377,14 +377,22 @@ const voices = {
     struck(s, { at: 0, f: 156, peak: 0.9, ring: 1.7, modes: [1, 1.48, 2.03, 2.61, 3.4, 4.6], dull: 0.95 });
     s.burst({ at: 0.03, dur: 0.9, type: 'bandpass', freq: 420, to: 900, q: 0.8, attack: 0.25, peak: 0.16 });
   }), 1),
-  turn: voice(1000, 'yours', (s) => {
-    bowl(s, 0, note('D5'), 1.1, 0.8);
-    bowl(s, 0.13, note('A5'), 0.9, 0.42);
-    drag(s, 0, 0.2, 700, 1500, 0.16);
+  // One slab falls across the canal, on both banks, and then the bowl says whose turn it is: up for yours, down for theirs (Turns.tsx).
+  turn: voice(1100, 'yours', (s) => {
+    thud(s, 0.09, 104, 0.2, 0.7);
+    clack(s, 0.09, 232, 0.9, 112);
+    clack(s, 0.115, 262, 0.5);
+    splash(s, 0.11, 0.3, 1500, 600, 0.35, 5);
+    bowl(s, 0.13, note('D5'), 1, 0.75);
+    bowl(s, 0.26, note('A5'), 0.85, 0.4);
   }, 1),
   theirs: voice(1300, 'theirs', (s) => {
-    bowl(s, 0, note('D4'), 1, 0.9);
-    bowl(s, 0.13, note('Bb3'), 1, 0.5);
+    thud(s, 0.09, 92, 0.22, 0.75);
+    clack(s, 0.09, 200, 0.9, 100);
+    clack(s, 0.115, 224, 0.5);
+    splash(s, 0.11, 0.3, 1200, 460, 0.35, 5);
+    bowl(s, 0.13, note('D4'), 1, 0.85);
+    bowl(s, 0.27, note('Bb3'), 1, 0.5);
   }, 1),
   end: voice(300, 'works', (s) => {
     drag(s, 0, 0.09, 420, 700, 0.6);
@@ -540,7 +548,7 @@ export default {
         s.from(0.4, () => s.air({ type: 'bandpass', freq: 520, q: 2.2, peak: 0.12, sways: { times: 6, by: 0.6, moves: 0.35 } }));
         s.hall(2.2, 800, -5, () => {
           for (const [at, name] of [[3, 'D3'], [13.6, 'Bb2'], [24.8, 'C3'], [36, 'G2']] as const) bowl(s, at, note(name), 4.2, 0.2);
-          s.strew(6, (at, i) => s.from([-0.6, 0.5, -0.2, 0.7, 0.1, -0.45][i], () => rubble(s, at, 0.5, 4, 260, 0.07)));
+          s.strew(6, (at, i) => s.from([-0.6, 0.5, -0.2, 0.7, 0.1, -0.45][i], () => rubble(s, at, 0.5, 4, 260, 0.045)));
         });
       },
     },

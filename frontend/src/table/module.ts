@@ -238,6 +238,8 @@ export interface GameModule<B extends Board = Board> {
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
    * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */
   leaves?: (step: Step<B>, before: B, next?: Step<B>) => number;
+  /** How far apart several come to the table that nobody played (`outOf`: two Pokémon out of a deck), in ms, where each is worth a look. Default: 85. */
+  apart?: number;
   /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */
   Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
   /** The last page in the game's own stuff, over its own board, which stays lit. It comes when `ends` is over, together with the sound of the end.
@@ -289,7 +291,7 @@ export interface GameModule<B extends Board = Board> {
    * would do anyhow. Default: none does, and the button puts back what is held. */
   endsToo?: (move: Move) => boolean;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
-  pickWord?: (move: Move, board: B) => string;
+  pickWord?: (move: Move, board: B) => string | undefined;
   /** Whether a move whose last answer a finger has pointed out is made by the big button too, with `pickWord` on it, and not only by a second touch: nothing else on the
    * page says how it is made (five games' new players on a phone, 2026-12-27). `false`: the game says it where it is touched. Undefined, the default: the
    * button makes it, with a word for its kind ("Attack"), where there is one (`doesOf` in kit/acting.ts). */
@@ -347,6 +349,9 @@ export interface GameModule<B extends Board = Board> {
   /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
    * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
   leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** A finger's first touch on a place shows what comes of it and the second does it, also where there is only that one place: with one free square the first touch
+   * had played the card, and the second fell on "End turn" (Minecraft, 29 December 2026). Default: the only place there is is shown as the card is taken up, and the next touch does it. */
+  showsFirst?: true;
   /** Nothing is spent here, and all of it can be changed back (the cards of the road): what a finger holds goes to the first thing it touches. */
   lightly?: true;
   /** Who a press on a place takes up while nothing is held, and the place it is then aimed at: on a rock whoever digs there (Minecraft, 27 December

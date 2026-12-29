@@ -53,6 +53,12 @@ const PERSON: Record<string, string> = {
     <path d="M222 108C240 96 256 100 258 112C258 126 240 128 224 122Z" fill="#12908a"/><path d="M224 118C240 124 252 140 248 158C236 154 224 138 220 124Z" fill="#0a5a62"/></g>`,
 };
 
+/** The lid over each one's eye: they blink, and whoever is beaten closes them. */
+const LID: Record<string, [eye: string, skin: string]> = {
+  Bruno: ['M88 158C104 144 121 146 132 161C118 166 103 168 88 158Z', '#f1b189'], Ada: ['M88 176C101 164 115 166 126 179C112 184 99 184 88 176Z', '#ffcfa8'], Cleo: ['M84 168C99 156 113 158 124 171C110 178 97 178 84 168Z', '#dc9c72'],
+};
+const lidOf = (name: string): string => (LID[name] ? `<path class="dr-lid" d="${LID[name][0]}" fill="${LID[name][1]}" stroke="#14243c" stroke-width="3"/>` : '');
+
 /** The colours they are drawn in; once on a page. */
 export const PeopleDefs = () => <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden dangerouslySetInnerHTML={{ __html: `<defs>${DEFS}</defs>` }} />;
 
@@ -60,5 +66,5 @@ export const isPerson = (name: string): boolean => name in PERSON;
 
 /** `flip`: looks to the right. */
 export const Person = ({ name, flip = false, className = '' }: { name: string; flip?: boolean; className?: string }) => (
-  <svg className={`dr-person ${className}`} viewBox="26 0 304 470" aria-hidden style={flip ? { transform: 'scaleX(-1)' } : undefined} dangerouslySetInnerHTML={{ __html: PERSON[name] ?? '' }} />
+  <svg className={`dr-person ${className}`} data-who={name} viewBox="26 0 304 470" aria-hidden style={flip ? { transform: 'scaleX(-1)' } : undefined} dangerouslySetInnerHTML={{ __html: PERSON[name] ? PERSON[name] + lidOf(name) : '' }} />
 );

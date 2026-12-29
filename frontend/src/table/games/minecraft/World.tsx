@@ -11,7 +11,7 @@ import { say as sound } from '../../audio';
 import { Bit, Bits, CRACKED, Picture, Price, Sign, drawn, landOf } from './art';
 import { armored, meets, soonOf } from './beats';
 import { arrived, isLaid, leap } from './leaves';
-import { BED_MS, LAST_MS, MOBS, STUFFS, bare, known, other, say, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
+import { BED_MS, LAST_MS, MOBS, STUFFS, WAKE_MS, bare, known, other, say, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
 import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
 import { extentOf, placesOf, type Box, type Places } from './scene/places';
@@ -116,6 +116,8 @@ function useAims() {
     /** One of yours stands inside their base, and whoever is held can strike there: a press goes past it to the square one sees behind it. An Enderman's head
      * lay over the red square of the forest, and two strikes in a row were lost on it (27 December 2026). By its numbers it is still taken up. */
     lets: (what: string, card: McCard) => strikes && what !== id && card.side === 'you' && !!card.inside && !open(`thing:${what}`) && LANES.some((n) => open(`place:base${n}`)),
+    /** You stand before the rock of this lane, and whoever is held can mine there: a press goes past you to it. By your number you are still taken up (29 December 2026). */
+    yields: (n: number) => strikes && id !== board.you.id && open(`place:ground${n}`),
     /** A card out of the hand that can go to no square of a base goes to none: its one lane is not meant there. */
     bars: (base: string) => !!hold && !strikes && MOBS.has(board.cards[id]?.kind) && !SQUARES.some((q) => open(`place:${base}${q}`)),
     /** Nothing down this column of theirs can be struck. */
@@ -198,7 +200,7 @@ function standsSo(who: Who, side: Side, now: boolean, tired: boolean): string {
 const CLEAR = 32;
 function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: Places; at: P3 }) {
   const { table, hold, preview } = usePlay<McBoard>();
-  const { met, meant } = useAims(), reach = useReach();
+  const { met, meant, yields } = useAims(), reach = useReach();
   const side = board[who];
   const { high } = extentOf(hero(table.page?.decks[who]?.id, wornBy(board, who), who === 'foe'));
   const box = places.round(at, 16 * places.size.you, high * places.size.you);
@@ -214,7 +216,7 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   const spent = side.acted && board.active === who; // as a mob that has acted: whoever had struck went to the cave, and nothing said why it was not mined (27 December 2026)
   const away = useContext(Away), deck = table.page?.decks[who]?.id;
   return (
-    <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} data-tired={spent ? '' : undefined} data-reach={reach.includes(side.id) ? '' : undefined} data-met={met(side.id) ? '' : undefined} data-meant={meant(side.id, who) ? '' : undefined} label={who === 'you' ? 'You' : 'The other player'} data-say={says} style={style}>
+    <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} data-lets={who === 'you' && yields(out) ? '' : undefined} data-tired={spent ? '' : undefined} data-reach={reach.includes(side.id) ? '' : undefined} data-met={met(side.id) ? '' : undefined} data-meant={meant(side.id, who) ? '' : undefined} label={who === 'you' ? 'You' : 'The other player'} data-say={says} style={style}>
       {away && deck && <Picture of={`figure ${deck}${who === 'foe' ? ' foe' : ''}`} className="mc-flat" />}
       <i className="mc-hit" />
       <span className="mc-plate" data-say={says}><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of={spent ? 'sleep' : 'sword'} /></Stat>
@@ -246,14 +248,18 @@ function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard;
     : idle ? `${why ?? `${who === 'you' ? 'You have' : 'They have'} acted this turn, and no worker can mine here now`}. The next time: ${say(gives)}.`
     : !board.lanes[n].lit ? `${who === 'you' ? 'You' : 'They'} can mine here, once a turn: ${say(gives)}. It is dark: Folk mine only where it is lit.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`
     : `${who === 'you' ? 'You or a worker' : 'They or a worker of theirs'} can mine here, once a turn: ${say(gives)}. A worker adds its own.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`;
+  const floats = (left: number, top: number) => (
+    <span className="mc-gives" data-mined={mined ? '' : undefined} data-idle={idle ? '' : undefined} data-sought={sought.length ? '' : undefined} style={{ left, top }} data-say={says}>
+      <Bits of={gives} sought={sought} />
+      {later.length > 0 && <><i className="mc-later" /><Bits of={Object.fromEntries(later.map((s) => [s, 1]))} sought={later} /></>}
+    </span>
+  );
+  // what floats over your rock is part of it: pressed there, nothing came of it (29 December 2026)
+  if (who === 'you') return <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says}>{floats(box.width / 2, 0)}</Spot>;
   return (
     <>
-      {who === 'you' ? <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says} />
-        : <i className="mc-pile" style={{ left: box.left - x, top: box.top - y, width: box.width, height: box.height }} data-say={says} />}
-      <span className="mc-gives" data-mined={mined ? '' : undefined} data-idle={idle ? '' : undefined} data-sought={sought.length ? '' : undefined} style={{ left: box.left + box.width / 2 - x, top: box.top - y }} data-say={says}>
-        <Bits of={gives} sought={sought} />
-        {later.length > 0 && <><i className="mc-later" /><Bits of={Object.fromEntries(later.map((s) => [s, 1]))} sought={later} /></>}
-      </span>
+      <i className="mc-pile" style={{ left: box.left - x, top: box.top - y, width: box.width, height: box.height }} data-say={says} />
+      {floats(box.left + box.width / 2 - x, box.top - y)}
     </>
   );
 }
@@ -743,12 +749,15 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     else if (beat.kind === 'hurt' && at) {
       stage.took(at, n);
       if (typeof beat.back === 'number') stage.took(beat.targets![1], beat.back);
-      if (beat.falls) stage.drop(at);
+      if (beat.falls) stage.drop(typeof beat.faller === 'string' ? beat.faller : at);
       for (const id of (beat.fells ?? []) as string[]) { stage.topples(id); el(`thing:${id}`)?.setAttribute('data-felled', ''); }
     }
     else if (beat.kind === 'burn') for (const id of beat.targets ?? []) stage.rise(id, [0xff9a30, 0xffd868, 0xff5a2a]);
     else if (beat.kind === 'frozen' && at) stage.rise(at, [0xc9f4ff, 0x8fdcf7, 0xffffff]);
-    else if (beat.kind === 'wake' && at) stage.wakes(at, bedAt);
+    else if (beat.kind === 'wake' && at) {
+      if (bedAt) stage.near(bedAt, WAKE_MS.near);
+      stage.wakes(at, bedAt, beatMs);
+    }
     else if (beat.breaks && bedAt) {
       stage.near(bedAt, 140); // if it is not there yet: what breaks it was no blow
       stage.breaks(bedAt, bed!.who, beatMs);
@@ -767,7 +776,7 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, beat]);
   useStolen(stage, own);
-  const breaking = !!((beat?.bed && beat.kind !== 'wake') || beat?.ends);
+  const breaking = !!(beat?.bed || beat?.ends);
   useEffect(() => { // whatever comes next, or if one does not wait for it: time goes on, and the world goes back
     if (!stage || !breaking) return;
     return () => { stage.goesOn(); stage.onFar?.(); };
@@ -892,6 +901,7 @@ function useNumbers(stage: Stage | null, view: View, places: Places) {
   useLayoutEffect(() => {
     if (stage) stage.pace = table.pace;
     if (beat?.kind === 'home') stage?.leaves(beat.targets![0], 'up');
+    if (beat?.kind === 'wake' && typeof beat.rest === 'string') stage?.lingers(beat.rest, (table.beatMs * WAKE_MS.breaks) / WAKE_MS.whole);
     const goes = stage?.show(view, card.current, beat?.kind === 'come' ? table.beatMs : undefined, /^(come|light)$/.test(beat?.kind ?? '') ? beat!.source ?? undefined : undefined,
       beat?.kind === 'carry' ? { was: beat.block as string, now: beat.lands as string, by: beat.source! } : undefined);
     const was = stood.current?.places === places ? stood.current.at : null;

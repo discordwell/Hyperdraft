@@ -10,14 +10,14 @@ import { fetchAll, picture, sprite } from './art';
 import { Acts, Blows, Dues, Joins, Numbers, Losses, Throws } from './Blows';
 import { bangsOf, letGo, takenAt } from './blow';
 import { Face } from './Face';
-import { Grave, Hand, Opening } from './Hand';
+import { Fresh, Grave, Hand, Opening } from './Hand';
 import { Homeward } from './Homeward';
 import { Breath } from './Breath';
 import { Crash } from './Crash';
 import { halfWay, layoutOf, seated, street, type Box, type Led, type Seats, type Spot } from './layout';
 import { Bell, Coins, Crowd, Ending, Light, useStruck } from './Life';
 import { attackSays, billSays, stoppable } from './says';
-import { Slip, TapAgain, minus } from './signs';
+import { Doom, Fitted, Slip, TapAgain, minus } from './signs';
 import { Air, Sky, type Burst, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand, Weathered } from './Street';
 import { useStroke } from './Stroke';
@@ -66,12 +66,11 @@ function Lines({ pairs, under }: { pairs: { from: string; to: string; kind: stri
   return <svg ref={own} className="fi-lines" data-under={under ? '' : undefined} aria-hidden>{pairs.map((p) => <path key={`${p.from}>${p.to}`} data-kind={p.kind} />)}</svg>;
 }
 
-/** Nobody is seen to have less than no Health: by how much it was too much flies off it. */
 const ATTACKED = 'hyperdraft:finance:attacked';
-/** How one blocks is said at the first attack somebody meets, and never again (the lesson does not come to it): after that the line at
- *  the top says "They attack", and whoever can step in is lit. */
+/** How one blocks is shown at the first attack somebody meets, and never again (the lesson does not come to it): a hand takes somebody who can step in over to
+ *  one that attacks, until a hand of flesh does something. (It was a sentence over the cards; words on the table are for nobody: the owner, 2026-12-23.) */
 function HowToBlock() {
-  const { board, table, hold } = usePlay<FinanceBoard>(), asked = board.phase === 'block' && table.yours;
+  const { board, table, hold, el } = usePlay<FinanceBoard>(), asked = board.phase === 'block' && table.yours, own = useRef<HTMLElement>(null);
   const [met, setMet] = useState(() => read(ATTACKED, false)), was = useRef(asked);
   useEffect(() => {
     if (was.current && !asked) {
@@ -80,9 +79,29 @@ function HowToBlock() {
     }
     was.current = asked;
   }, [asked]);
-  return asked && !met && !hold && !Object.keys(board.attack?.blocks ?? {}).length ? <p className="fi-say">Drag a Trader onto an attacker to block it.</p> : null;
+  const pair = Object.entries(board.attack?.may_block ?? {}).flatMap(([to, ids]) => list(ids).slice(0, 1).map((from) => ({ from, to })))[0];
+  const shows = asked && !met && !hold && !Object.keys(board.attack?.blocks ?? {}).length && !!pair, key = shows ? `${pair.from}>${pair.to}` : null;
+  useEffect(() => {
+    if (!key) return;
+    let goes: Animation | undefined;
+    const soon = setTimeout(() => { // they have stepped forward by then
+      const it = own.current, base = it?.parentElement?.getBoundingClientRect(), [a, b] = key.split('>').map((id) => el(`thing:${id}`)?.getBoundingClientRect());
+      if (!it || !base || !a || !b || typeof it.animate !== 'function') return;
+      const at = (r: DOMRect) => `${r.left + r.width * 0.5 - base.left}px ${r.top + r.height * 0.5 - base.top}px`;
+      goes = it.animate(still() ? [{ translate: at(b), opacity: 1 }, { translate: at(b), opacity: 1 }] : [
+        { translate: at(a), scale: '1.25', opacity: 0 }, { translate: at(a), scale: '1.1', opacity: 1, offset: 0.12 }, { translate: at(a), scale: '.92', opacity: 1, offset: 0.24, easing: 'cubic-bezier(.5,0,.3,1)' },
+        { translate: at(b), scale: '.92', opacity: 1, offset: 0.62 }, { translate: at(b), scale: '1.15', opacity: 1, offset: 0.74 }, { translate: at(b), scale: '1.15', opacity: 0, offset: 0.86 }, { translate: at(b), opacity: 0 },
+      ], { duration: 2300, iterations: Infinity });
+    }, 450);
+    return () => {
+      clearTimeout(soon);
+      goes?.cancel();
+    };
+  }, [key, el]);
+  return shows ? <i ref={own} className="fi-hint" role="img" aria-label="Drag a Trader onto an attacker to block it."><svg viewBox="0 0 24 24" aria-hidden><path d="M9 12.500V4.600a1.600 1.600 0 0 1 3.200 0V10l5.400 1.300a2.600 2.600 0 0 1 2 3l-.8 4.300a3.600 3.600 0 0 1-3.500 2.900h-3.700a3.600 3.600 0 0 1-2.900-1.500L5 15.600a1.650 1.650 0 0 1 2.500-2.150Z" /></svg></i> : null;
 }
 
+/** Nobody is seen to have less than no Health: by how much it was too much flies off it. */
 const aliveOf = new WeakMap<FinanceBoard, FinanceBoard>();
 function alive(board: FinanceBoard): FinanceBoard {
   const had = aliveOf.get(board);
@@ -139,6 +158,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const [rung, ring] = useState(0);
   const [charged, charge] = useState(-1); // on the board with this number Attack was pressed
   const wasOver = useRef(!!table.over);
+  useEffect(() => { if (table.over && table.lookingBack) wasOver.current = true; }, [table.over, table.lookingBack]); // it falls once
   const rows = WHO.map((who) => ({ who, zone: play.zone(`${who}.floor`).filter((c) => !out || !stood.current.size || stood.current.has(c.id)) })); // nobody comes after the last blow
   const blocks = blocksIn(board.attack, coming), fights = Object.keys(blocks).length > 0;
   const floors = ([foe, you]: typeof rows) => ({ foe: foe.zone.map(({ id, ghost }) => ({ id, ghost, card: drawn(play.card(id)) })), you: you.zone.map(({ id, ghost }) => ({ id, ghost, card: drawn(play.card(id)) })) });
@@ -202,6 +222,10 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const lifted = play.hold && !play.sent;
   const { you: purse } = telling(board, play.preview).now;
   const bill = Math.max(0, purse.capital - purse.capital_after_bill);
+  /** All you have is taken if nothing more is done: by the bill of this evening, or by the attack as it is blocked now. It is heard once, and seen at the edges of the street and on the bell. */
+  const peril = !table.over && !table.lookingBack && board.you.capital > 0 && ((board.phase === 'main' && board.active === 'you' && !list(attack?.line).length && board.you.capital_after_bill <= 0)
+    || (board.phase === 'block' && board.active === 'foe' && (attack?.as_it_stands?.you.capital ?? 1) <= 0)) && !coming;
+  useEffect(() => { if (peril) say('peril', { after: 0.25 }); }, [peril]);
   const force = attack?.as_it_stands?.foe.fight_takes?.find(({ why }) => why === 'attack')?.n ?? 0; // what the black strip says too: some get stronger as they attack
   const deal = board.phase === 'deal';
   const first = table.steps.filter((s) => s.by === 'you').length < 2, [begins] = useState(!deal && first); // a lesson: its first move is made before the board is seen
@@ -249,7 +273,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Light lay={lay} on={theirs ? 'foe' : 'you'} />
       {won !== true && <Air rate={rate} />}
       {!table.lookingBack && (loses || won !== null) && <i className="fi-eye" aria-hidden />}
-      <Sky burst={burst} stood={stood} party={won === true} />
+      <Sky burst={burst} stood={stood} party={won === true && !table.lookingBack} />
       <Tape />
       {WHO.map((who) => {
         const { x, y, w, h } = reach(who);
@@ -263,21 +287,23 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Lines pairs={aims} under />
       <Lines pairs={pairs} />
       {rows.map(({ zone, who }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={places.get(c.id)!} lay={lay} stood={stood} goes={going.get(c.id)} z={places.get(c.id)!.fights ? 13 : (who === 'you' ? 12 : 4) + (i % 2)} />))}
-      {lit && <span className="fi-half-word" data-on={play.aim === PLACES[lit] ? '' : undefined} style={{ top: half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}<TapAgain at={PLACES[lit]} /></span>}
+      {lit && <span className="fi-half-word" data-on={play.aim === PLACES[lit] ? '' : undefined} style={{ top: half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? <Fitted name="pin" /> : <svg viewBox="0 0 24 24" aria-hidden><path d="M12 4v13M5.500 11.500L12 18l6.500-6.500" /></svg>}<span className="fi-unseen">{lit === 'foe' ? 'Attack' : 'Call back'}</span><TapAgain at={PLACES[lit]} /></span>}
       <HowToBlock />
       <div className="fi-ledge" />
       <Till pumping={!!air} />
       {!deal && <Grave />}
       {!deal && <Hand deals={begins && first} />}
       {deal && <Opening />}
+      <Fresh />
       {deal && opens && <i className="fi-first-bell" style={{ backgroundImage: `url(${picture('bell.0')})` }} onAnimationEnd={() => opening(false)} aria-hidden />}
       <div className="fi-controls" data-end={lifted ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined} onClick={press}>
         <Controls />
         <Bell rung={rung} />
-        {!lifted && end?.kind === 'end' && bill > 0 && <span className="fi-toll" data-say={billSays('you', purse, bill)}><Slip>{minus(-bill)}</Slip></span>}
+        {!lifted && end?.kind === 'end' && bill > 0 && <span className="fi-toll" data-say={billSays('you', purse, bill)}><Slip>{minus(-bill)}</Slip>{purse.capital_after_bill <= 0 && <Doom />}</span>}
         {!lifted && end?.kind === 'fight' && <b className="fi-force" data-say={attackSays('you', force, stoppable(board, 'foe') ? 'open' : null)}>{force}</b>}
       </div>
       {picks.length > 0 && <div className="fi-ask"><Choice moves={picks} title={board.ask?.words}>{(m) => <span data-look={m.source ?? undefined}><Face id={m.source!} card={board.cards[m.source!]} size="large" /></span>}</Choice></div>}
+      <i className="fi-peril" data-on={peril ? '' : undefined} aria-hidden />
       <Breath pressed={charged === table.step?.n && (table.busy || table.steps.length > charged + 1)} u={lay.u} />
       <Blows />
       <Losses />

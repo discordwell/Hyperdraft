@@ -82,7 +82,7 @@ MANUAL = (
          "the weather", "the weather signs at the top"),
     ), "test_what_is_borrowed_costs_the_rate_each_evening_until_it_is_paid_back"),
     ("death", "When a Trader dies", (
-        "A Trader with no Health left dies. Every Debt on it falls due at once: {ONE} Capital each, whatever the Rate.",
+        "A Trader with no Health left dies. Every Debt on it falls due at once: {ONE} Capital each, whatever the Rate. So it does when a card sends it back to a hand.",
         "So a Trader that is blown up to the brim hits hard, and is worth bursting.",
     ), (
         ("What if a Trader goes back to a hand, or is destroyed?", "Then too you pay {ONE} Capital at once for each Debt on it.",
@@ -149,7 +149,7 @@ MANUAL = (
         "A Trader stays on the street, attacks, blocks and borrows. There is room for {FLOOR} on a side. An order happens and is gone. A fixture stays "
         "and works all the time, up to {FIXTURES} of them. Gear is put on one of your Traders, and its numbers and Credit become the Trader's.",
         "A face-down order costs its Cash when you lay it. Then it waits, and springs by itself in the other side's turn when what it waits for happens. "
-        "You can have {HIDDEN} of them waiting.",
+        "You can have {HIDDEN} of them waiting, and no two alike.",
     ), (
         ("Can they see my face-down order?", "They see that one lies there, and not which.",
          "can they see what i put in the envelope", "do they know my face down card", "does the opponent know what lies there", "do they know my secret card"),
@@ -196,11 +196,11 @@ MANUAL = (
     ("signs", "The signs", (
         "Point at a sign, or rest a finger on it, to read what it says at that moment.",
         "On a Trader: {{pin:{THREE}}}its Attack, {{patch:{THREE}}}its Health, {{slip}}a Debt, {{slip:{SIX}}}many of them, {{locked}}one that cannot be paid back "
-        "this turn, {{room}}room for one more, {{lying:{THREE}}}spent, {{star}}it dies in this fight.",
+        "this turn, {{room}}room for one more, {{lying:{THREE}}}spent, {{skull}}it dies in this fight.",
         "What a Trader can do: {{chevrons}}Fast, {{bend}}Slips past, {{stamp}}Tramples, {{umbrella}}Insured, {{barred}}it cannot block this turn, "
         "{{hourglass}}it dies when the turn ends.",
         "On a banner: {{gold:{CAPITAL}}}the Capital, {{black:{THREE}}}what an attack or a card takes, {{open:{THREE}}}what an attack takes if nobody blocks, "
-        "{{red:{TWO}}}what the next bill takes, {{more:{TWO}}}what your cards bring you beyond that. The small number is what is left then, and {{star}}says that nothing is.",
+        "{{red:{TWO}}}what the next bill takes, {{more:{TWO}}}what your cards bring you beyond that. The small number is what is left then, and {{skull}}says that nothing is.",
         "Over the street: {{sun}}{{fair}}{{rain}}{{storm}}the Rate of a day, {{rain:{ONE}}}one that a card has changed from the number struck out, "
         "{{mine:{TWO}}}what you pay that day, {{theirs:{TWO}}}what they pay.",
         "Beside it: {{coin:{THREE}}}Cash, or what a card costs, {{pump}}borrow, {{bell}}end your turn, {{crate}}a library, {{scraps}}a discard, {{balloon}}a card in their "

@@ -7,10 +7,10 @@ import type { Beat, Who } from '../../types';
 import { bodyOf, cutOf } from './art';
 import { closes, lossOf, programOf, sideOf, strikesAs, styleOf, timesOf, wavesOf, weighs, type Blow } from './beat';
 import type { Struck } from './Board';
-import { machineSize, standsAt } from './Floor';
+import { aiAt, machineSize, standsAt } from './Floor';
 import { across, grownFor, grownSpot, roomAround, sizeOf, type Hall, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
-import { after, burst, dust, flash, glow, grit, muzzle, onward, ram, reachOf, salvo, shards, shot, weld, type At, type Paint } from './paints';
+import { after, burst, dust, glow, grit, muzzle, onward, ram, reachOf, salvo, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
 import { SLAMS, cheers, drops, fires, isShot, nowOf, rears, settles } from './strike';
 import { bulkOf, isDead, isPart, shopOf, type Clankers, type Robot } from './types';
@@ -179,17 +179,19 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
       const core = cores[side], had = was[side].workshop, last = had > 0 && had <= amount, hard = last ? 1.5 : Math.min(1.4, hardness(amount) + nth * 0.07 + (weight ? 0.35 : 0)), size = (hall.phone ? 62 : 128) * (0.8 + 0.45 * hard);
       later(ms, burst(core, { size, hard, way: goes, paint: paintOf(side), floor: core.y + (hall.phone ? 60 : 210), holds, seed: seed + 3 }));
       shake(last ? 24 : weight ? Math.max(13, amount) : amount + nth * 0.8, goes, ms + clock.gives - clock.hits);
-      if (last || (weight ?? amount >= 8)) later(ms, flash(hall.w, hall.h, last ? 0.55 : 0.3, holds));
       if (last || amount >= 6) later(ms, grit(side === 'you' ? hall.mid : 0, side === 'you' ? hall.w : hall.mid, hall.girder, hall.bench - 20, last ? 1 : Math.min(1, amount / 14), seed + 5));
       if (side === 'you') jolt(last ? 20 : amount, ms + clock.gives - clock.hits);
       // Each of a row is a little louder and higher than the one before; the heaviest falls down again, with all its weight, and none of the others is as loud.
       hear(side === 'you' ? 'hurt' : 'hull', ms, core.x, last || weight ? 3 : Math.min(weight === undefined ? 3 : 1, amount * 0.45 - 4 + nth * 0.45), weight ? -2 : Math.min(9, nth * 0.9));
       if (weight && !last) hear('slam', ms, core.x, -2);
       if (!last) return;
-      for (const [ms2, dx, dy, k] of [[260, -46, -90, 0.8], [430, 52, -150, 0.65], [640, -8, -40, 1.1]]) { // what it was falls
-        later(ms + ms2, burst({ x: core.x + dx * u, y: core.y + dy * u }, { size: size * k, hard: 1, way: 0, paint: paintOf(side), floor: core.y + (hall.phone ? 60 : 210), holds: 0.03, seed: seed + ms2 }));
+      // The breath is over: it breaks, and falls off its shelf in pieces.
+      const gives = ms + clock.gives - clock.hits, card = was.cards[was[side].core], cut = cutOf(card), ai = aiAt(hall, side, card);
+      if (cut) later(gives, shards(picture(cut.src), { x: ai.mid, y: ai.foot - ai.high / 2, w: ai.w, h: ai.high, under: hall.phone ? 46 : 240 }, false, goes, 0.7, seed + 9));
+      for (const [ms2, dx, dy, k] of [[20, 0, -110, 1], [230, 52, -150, 0.65], [440, -30, -50, 0.9]]) {
+        later(gives + ms2, burst({ x: core.x + dx * u, y: core.y + dy * u }, { size: size * k, hard: 1, way: 0, paint: paintOf(side), floor: core.y + (hall.phone ? 60 : 210), holds: 0.03, seed: seed + ms2 }));
       }
-      hear('dies', ms + 230, core.x);
+      hear('dies', gives, core.x);
     };
 
     /** Somebody flings something at a workshop for what is gone in this beat. */
@@ -215,7 +217,6 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
     if (b.kind === 'clash' && from && at) {
       strikes();
       later(clock.hits, burst(contact(), { size: large(contact(), 0.4, hardness(force)), hard: hardness(force), way, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed }));
-      if (force >= 9) later(clock.hits, flash(hall.w, hall.h, Math.min(0.42, force * 0.025), holds));
       shake(force, way, clock.gives);
       hear(force <= 2 ? 'graze' : force >= 9 ? 'slam' : 'hit', clock.hits, at.x, force <= 2 || force >= 9 ? 0 : (force - 6) * 0.6);
       if (style === 'saw' || style === 'buzz') hear(style === 'saw' ? 'saw' : 'zap', clock.hits + 20, at.x);
@@ -251,7 +252,6 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
         if (where) later(clock.hits, burst(where, { size: (its?.h ?? 200) * 0.62, hard: 1, way: 0, paint: paintOf(sideOf(was, id)), floor: (its?.y ?? where.y + 90) + 6, holds, seed: seed + i }));
       });
       shake(8 + 2 * goals.length, 0, clock.gives);
-      later(clock.hits, flash(hall.w, hall.h, 0.4, holds));
       hear('slam', clock.hits, hall.mid, 1, -3);
     } else if (/^(off|break)$/.test(b.kind) && at) {
       goals.forEach((goal, i) => later(0, burst(goal, { size: (to?.h ?? 200) * 0.36, hard: 0.5, way: 0, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed: seed + i })));

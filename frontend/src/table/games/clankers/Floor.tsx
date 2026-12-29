@@ -144,12 +144,12 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, meant, who, struck
       style={{ left: px(spot.x) - box.w / 2, top: px(spot.y) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--way': way } as CSSProperties}
     >
       <span ref={fig} className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} stands={px((spot.spread + 1.1) * spot.r)} lost={seen.lost} part={ghost ? undefined : part} /></span>
-      {tag > 0 && <span className="clk-marks clk-tags" data-quiet={spot.behind ? 'all' : 'rest'}><Tags rests={!spot.behind} stake={(id) => asked.spots.has(`thing:${id}`)} robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag)} lost={seen.lost} hit={seen.part} under={px(spot.under ?? 0)} keeps={(y) => roomAt(hall, spot.y - h + y / s, tag).map((x) => px(x - spot.x + w / 2)) as [number, number]} over={doingOf(robot) ? sums - lifts - does * 2.56 : undefined} own={ghost ? undefined : (id) => (handled(id) ? 'thing' : 'look')} /></span>}
+      {!ghost && <span className="clk-marks clk-tags" data-quiet="rest"><Tags rests only={!tag || !!spot.behind} stake={(id) => asked.spots.has(`thing:${id}`)} robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag || (phone ? 7.2 : 10.5))} lost={seen.lost} hit={seen.part} under={px(spot.under ?? 0)} keeps={(y) => roomAt(hall, spot.y - h + y / s, tag).map((x) => px(x - spot.x + w / 2)) as [number, number]} over={doingOf(robot) ? sums - lifts - does * 2.56 : undefined} own={(id) => (handled(id) ? 'thing' : 'look')} /></span>}
       <span className="clk-marks">
         <span className="clk-sums" style={{ fontSize: px(spot.r), '--spread': `${spot.spread}em`, top: sums } as CSSProperties}>
-          <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" late={struck?.clock.gives ?? 0} fades={less('power')} />
+          <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" late={struck?.clock.gives ?? 0} fades={less('power')} tight={spot.tight} />
           <Pips robot={robot} parts={parts} lost={seen.lost} extra={coming && isPart(coming) ? coming : undefined} />
-          <Live of={`${id}.body`} kind="nut" n={robot.body} next={body} gone={gone} label="body" late={struck?.clock.gives ?? 0} fades={less('body')} />
+          <Live of={`${id}.body`} kind="nut" n={robot.body} next={body} gone={gone} label="body" late={struck?.clock.gives ?? 0} fades={less('body')} tight={spot.tight} />
           <span className="clk-chassis" style={{ fontSize: does, bottom: lifts }}>
             {wards && <Wards />}
             <Does card={robot} />
@@ -228,15 +228,20 @@ export function YardAt({ id, i, board, at, hall, taken, torn, waits }: { id: str
 
 /** How far down a workshop is, seen on its AI: a hole for each third, then smoke and a lean; at nothing it hangs over, dark. */
 const wornOf = (left: number): number => (left <= 0 ? 4 : [0.6, 0.35, 0.15].filter((part) => left <= part * SAID.numbers.workshop).length);
+/** Where the AI of a side stands in its box, and how large it is there. */
+export function aiAt(hall: Hall, who: Who, card: Card): { mid: number; foot: number; w: number; high: number } {
+  const { phone } = hall, cut = cutOf(card), h = phone ? 88 : 262, wide = phone ? 96 : 238, w = cut ? Math.min(wide, (h * cut.w) / cut.h) : wide;
+  return { mid: across(hall, who, phone ? 146 : 742 * hall.k), foot: phone ? hall.wall + 12 : 348, w, high: cut ? (w * cut.h) / cut.w : h };
+}
 /** What lies ahead leaves nothing of it. */
 const isDown = (next: unknown): boolean => typeof next === 'number' && next <= 0;
 /** The AI whose workshop this is, on its box, and how much of the workshop is left. */
 export function Core({ who, board, struck, hall, next, open, at }: { who: Who; board: Clankers; struck: Struck | null; hall: Hall; next: unknown; open?: Ahead; at: { x: number; y: number } }) {
-  const side = board[who], card = board.cards[side.core], cut = cutOf(card);
+  const side = board[who], card = board.cards[side.core];
   const blow = struck?.beat, loss = blow && lossOf(blow, who, struck!.clock);
   // The hit comes by way of a robot in between, or straight; only then is anything seen of it.
   const times = loss ? struck!.clock : null, there = loss?.at ?? 0, late = times ? there + times.gives - times.hits : 0;
-  const hit = useArrival(side.workshop, null, late), left = hit.came ? side.workshop : hit.now, lost = useLoss(left), ai = useRef<HTMLSpanElement>(null);
+  const hit = useArrival(side.workshop, null, late), left = hit.came ? side.workshop : hit.now, lost = useLoss(left, loss ? blow : null), ai = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const u = (hall.phone ? 0.24 : 0.36) * hall.s, plain = (frames: Keyframe[]) => frames.map(({ translate, rotate, scale, ...f }) => ({ ...f, transform: `translate(${String(translate).replace(' ', ', ')}) rotate(${rotate}) scale(${String(scale).replace(' ', ', ')})` }));
     if (blow?.thrown === side.core) moves(ai.current, plain(strike('gun', struck!.clock, { way: who === 'you' ? -1 : 1, go: 0, goY: 0, u: u * 1.3 })), { duration: struck!.clock.ends });
@@ -249,9 +254,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
     moves(ai.current, plain(frames), { duration: times.ends + (there > times.hits ? 160 : 0), composite: 'add' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [struck]);
-  const { s, phone } = hall, h = phone ? 88 : 262, wide = phone ? 96 : 238;
-  const w = cut ? Math.min(wide, (h * cut.w) / cut.h) : wide, high = cut ? (w * cut.h) / cut.w : h;
-  const mid = across(hall, who, phone ? 146 : 742 * hall.k), foot = phone ? hall.wall + 12 : 348;
+  const { s, phone } = hall, { mid, foot, w, high } = aiAt(hall, who, card);
   const box = phone ? 100 : 236, deep = phone ? 17 : 52;
   const worn = wornOf(left), row = loss ? blow!.volley ?? (blow!.fires && blow!.wave) ?? blow!.answers?.find((a) => a.side === who) : undefined;
   return (
@@ -266,7 +269,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
         <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={isDown(next)} below later={open === 'back' || open === 'dash'} maybe={open === 'open'} atMost={atMost(open, next)} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
-        {lost.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < lost.length - 1} />)}
+        {lost.map(({ n, nth, up }, i) => <Lost key={nth} n={n} up={up || i < lost.length - 1} />)}
         {open && next !== undefined && <Hangs on={open} n={next} by={board.foe.new_robots_attack_at_once_by} />}
         <span className="clk-rule" data-fires={blow?.fires?.some((f) => !f.lob) && blow.side !== who ? '' : undefined}><span style={{ fontSize: phone ? 8.5 : Math.max(7, 13.5 * s) }}><Does card={card} /></span></span>
       </span>
@@ -293,8 +296,12 @@ const Lost = ({ n, up, small }: { n: number; up: boolean; /** Dark on the bright
   </svg>
 );
 const STANDS = 1000;
-function useLoss(left: number): { n: number; nth: number }[] {
-  const was = useRef(left), [lost, setLost] = useState<{ n: number; nth: number }[]>([]);
+/** `comes`: the next blow at it, as it begins: what the last one took makes room for it. */
+function useLoss(left: number, comes: object | null = null): { n: number; nth: number; up?: boolean }[] {
+  const was = useRef(left), [lost, setLost] = useState<{ n: number; nth: number; up?: boolean }[]>([]);
+  useLayoutEffect(() => {
+    if (comes) setLost((all) => (all.length ? all.map((one) => ({ ...one, up: true })) : all));
+  }, [comes]);
   useLayoutEffect(() => {
     const n = was.current - left;
     was.current = left;
@@ -309,12 +316,12 @@ function useLoss(left: number): { n: number; nth: number }[] {
 }
 
 /** Where the `i`th machine of a side stands: the middle of its foot. */
-export const standsAt = (hall: Hall, who: Who, i: number) => ({ x: across(hall, who, hall.phone ? 76 - i * 36 : (520 - i * 128) * hall.k), y: hall.phone ? hall.wall + 6 : 322 });
+export const standsAt = (hall: Hall, who: Who, i: number) => ({ x: across(hall, who, hall.phone ? 76 - i * 36 : (520 - i * 128) * hall.k), y: hall.phone ? hall.wall + 6 : 294 }); // against the wall: a robot of the back row stood before half of it (a new player, 2026-12-29)
 /** Where its sign hangs: before its upper half, where hardly a head and no number of a robot comes (the 5 of a baffle lay under a drone's sign while
  * the floor before it was empty; critic-14j, 2026-12-25). `x`: from its middle; a third one's lies beside the hook that hangs there at rest. */
-const signOf = (hall: Hall, who: Who, i: number): { x: number; y: number } => ({ x: i > 1 && !hall.phone ? across(hall, who, 34) - hall.mid : 0, y: hall.phone ? hall.wall - 47 : 212 });
+const signOf = (hall: Hall, who: Who, i: number): { x: number; y: number } => ({ x: i > 1 && !hall.phone ? across(hall, who, 34) - hall.mid : 0, y: hall.phone ? hall.wall - 47 : 184 });
 export function machineSize(card: Card, phone: boolean): { w: number; h: number } {
-  const cut = cutOf(card) ?? { w: 1, h: 1 }, w = Math.min(((phone ? 58 : 176) * cut.w) / cut.h, phone ? 60 : 190);
+  const cut = cutOf(card) ?? { w: 1, h: 1 }, w = Math.min(((phone ? 58 : 136) * cut.w) / cut.h, phone ? 60 : 156);
   return { w, h: (w * cut.h) / cut.w };
 }
 export function MachineAt({ id, i, who, board, hall, next }: { id: string; i: number; who: Who; board: Clankers; hall: Hall; /** What the attack at hand leaves in it. */ next?: number }) {
@@ -335,7 +342,7 @@ export function TheirStore({ board, hall }: { board: Clankers; hall: Hall }) {
   const { bind, table: { coming } } = usePlay<Clankers>();
   // What a card of theirs costs is paid as the crane takes it, and not when all it does has been seen.
   const paid = coming?.by === 'foe' && coming.board.active === 'foe' ? Math.min(board.foe.compute, coming.board.foe.compute) : board.foe.compute;
-  const { s, phone } = hall, { foe } = board, x = phone ? 8 : hall.mid - 565 * hall.k, y = phone ? 48 : 148;
+  const { s, phone } = hall, { foe } = board, x = phone ? 8 : hall.mid - 565 * hall.k, y = phone ? 48 : 102;
   return (
     <div className="clk-store" style={{ left: x * s, top: y * s, fontSize: Math.max(9.5, (phone ? 9.5 : 19) * s) }}>
       <span ref={bind('zone:foe.hand')} {...says(`Their hand: ${foe.hand_size}`, SAID.hand)}><Papers n={foe.hand_size} /></span>

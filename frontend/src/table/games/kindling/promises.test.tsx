@@ -85,7 +85,7 @@ function under(id: string, where: 'body' | 'cups'): Element {
   const y = where === 'cups' ? -8 : parseFloat(spot.style.getPropertyValue('--h').slice('calc('.length)) * 0.6;
   return part && Number(mouth!.style.getPropertyValue('--up')) > y ? part : being;
 }
-const word = () => { const lets = $('.kin')!.dataset.lets; return lets ?? $('.kin-spot .kin-verb[data-on]')?.textContent?.toLowerCase() ?? null; };
+const word = () => $('.kin')!.dataset.lets ?? $('.kin-lets')?.textContent?.toLowerCase() ?? null;
 /** Pulled out of the hand to there and let go: what the page said that this does, and what it did. */
 async function drop(card: string, there: () => Element) {
   point('pointerdown', $(`.t-hand-card[data-thing="${card}"]`)!, HAND, 'mouse');
@@ -155,7 +155,7 @@ it('one that swallows its own does so at the seal, and changes places everywhere
 /** Whether an element whose box is so large is pressed at a point of that box: read off the path it is clipped by. */
 function takesAt(e: HTMLElement, [w, h]: readonly [number, number], [x, y]: readonly [number, number]): boolean {
   const size = (said: string, whole: number) => Function(`return ${said.replace(/var\(--u\)/g, '1').replace(/calc/g, '').replace(/([\d.]+)%/g, `($1 * ${whole / 100})`)}`)() as number;
-  const path = /^polygon\((.*)\)$/.exec(e.style.clipPath)?.[1].split(/,\s*/).map((at) => { const [, l, t] = /^(calc\(.*?\)+|[\d.]+%?) (.*)$/.exec(at)!; return [size(l, w), size(t, h)]; });
+  const path = /^polygon\((?:evenodd, )?(.*)\)$/.exec(e.style.clipPath)?.[1].split(/,\s*/).map((at) => { const [, l, t] = /^(calc\(.*?\)+|[\d.]+%?) (.*)$/.exec(at)!; return [size(l, w), size(t, h)]; });
   if (!path) return x >= 0 && x <= w && y >= 0 && y <= h;
   return path.reduce((is, [ax, ay], i) => { const [bx, by] = path[(i || path.length) - 1]; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !is : is; }, false);
 }
@@ -165,12 +165,29 @@ it.each(['highsun', 'threesister', 'grandroot'])('the last place of the bench is
   await open(position({ x0: creature('Vast', 'vast', { form }), halberds: creature('Three Halberds') }, {}, { hand: ['halberds'] }), [moveOf('lay', 'lay', { source: 'halberds', placement: 'bench' }), moveOf('feed', 'feed', { source: 'halberds', placement: 'mouth_x0' })]);
   tap($('.t-hand-card[data-thing=halberds]')!, 'mouse', HAND);
   await waitFor(() => expect($('.kin-mouth')).toBeTruthy());
-  const { front, edge, bench, tall } = DESK.half.you, wide = tall.vast * measure(form).r, [x, y] = [bench(3)[0] - front[0], bench(3)[1] - front[1]];
-  const being = $('[data-thing=x0]')!, part = being.closest('.kin-spot')!.querySelector<HTMLElement>('.kin-mouth .kin-part')!, up = tall.vast * 0.9 + front[1] - edge;
+  const { front, bench, tall } = DESK.half.you, wide = tall.vast * measure(form).r, [x, y] = [bench(3)[0] - front[0], bench(3)[1] - front[1]];
+  const being = $('[data-thing=x0]')!, part = being.closest('.kin-spot')!.querySelector<HTMLElement>('.kin-mouth .kin-part')!, up = tall.vast;
   for (const over of [20, 60, 100]) {
     const at = [x + wide / 2, y + up - over] as const;
     expect([over, takesAt(being.querySelector('.kin-hit')!, [wide, up], at), takesAt(part, [wide, up + DESK.part.front[1]], at)]).toEqual([over, false, false]);
   }
+});
+
+// Call the Pack, let go in the middle of the table, was burnt by the tip of Monsoon Wyrm's wing; and Rustguard's lit face, seen between Webmother's legs, took no touch
+// (2026-12-29). Where a creature is, is where its paper is; and for what is played on the wall a giant's wings are wall.
+it('the wing of a giant is wall for what is played there, and a gap in a figure is no part of it', async () => {
+  const at = (el: Element, form: string, tall: number, dx: number, up: number, down = 0) => takesAt(el as HTMLElement, [tall * measure(form).r, tall + down], [(tall * measure(form).r) / 2 + dx, tall - up]);
+  for (const [kind, wing] of [['place', false], ['creature', true]] as const) {
+    await open(position({ x0: creature('Wyrm', 'vast', { form: 'monsoon' }), c: { ...creature('c'), kind } }, {}, { hand: ['c'] }), [...(kind === 'place' ? [moveOf('play', 'play', { source: 'c' })] : []), moveOf('feed', 'feed', { source: 'c', placement: 'mouth_x0' })]);
+    tap($('.t-hand-card[data-thing=c]')!, 'mouse', HAND);
+    await waitFor(() => expect($('.kin-mouth .kin-part')).toBeTruthy());
+    const part = $('.kin-mouth .kin-part')!, down = DESK.part.front[1], tall = DESK.half.you.tall.vast;
+    expect([kind, at(part, 'monsoon', tall, 0, 240, down), at(part, 'monsoon', tall, 230, 290, down)]).toEqual([kind, true, wing]);
+    cleanup();
+  }
+  await open(position({ x0: creature('Webmother', 'grown', { form: 'webmother' }) }), []);
+  const hit = $('[data-thing=x0] .kin-hit')!, tall = DESK.half.you.tall.grown;
+  expect([at(hit, 'webmother', tall, 0, tall * 0.45), at(hit, 'webmother', tall, 0, tall * 0.98)]).toEqual([true, false]);
 });
 
 // Downy, held over the front, had a glass of light at his feet: the one his card gives when it is burnt (2026-12-27).
@@ -396,4 +413,18 @@ it('the table is a giant\'s for a breath the first time it comes, and never long
   const step = (n: number) => ({ n, by: 'foe', kind: 'grow', source: 'y10', board: board('foe'), beats: [{ kind: 'grow', id: 'y10', form: 'oldruin' }] }) as unknown as Step<KinBoard>;
   const ms = (n: number) => game.leaves!(step(n), board('foe'), undefined) * PACE_MS;
   expect([ms(4) > 500, ms(4) < 1000, ms(9)]).toEqual([true, true, 0]);
+});
+
+// Jack of Knives strikes and goes back to the hand: a star with 3 stood on him and his heart was marked down, as if the attack would cost him that (2026-12-29).
+it('one that goes home by its own blow is not shown as wounded', async () => {
+  const jack = creature('Jack of Knives', 'grown', { form: 'jack', health: 7, attacks: [{ name: 'Punchline', cost: 0, damage: 6, times: 1, text: '' }] });
+  await open(position({ x0: jack }), [moveOf('hit', 'attack', { source: 'x0', targets: ['x1'], modes: [0] })]);
+  const board = position({ x0: creature('Rattle', 'small', { form: 'rattle', health: 4 }), x1: creature('x1', 'small', { health: 1 }) }, {}, { front: null, hand: ['x0'] }), first = fetch;
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => (url.endsWith('/preview') ? new Response(JSON.stringify({ ok: true, sure: true, board })) : first(url, init)));
+  tap($('[data-thing=x0]')!, 'mouse', HAND);
+  await waitFor(() => expect(holding()).toBe(true));
+  fireEvent.pointerEnter($('[data-thing=x1]')!);
+  point('pointermove', $('[data-thing=x1]')!, THERE, 'mouse');
+  await waitFor(() => expect($('[data-thing=x1] .kin-blow')).toBeTruthy());
+  expect([$('[data-thing=x0] .kin-blow'), $('[data-thing=x0] .kin-will')]).toEqual([null, null]);
 });

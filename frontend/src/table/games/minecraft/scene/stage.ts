@@ -7,7 +7,7 @@ import type { Fig } from './folk.js';
 import { lightsOf, poseOf } from './folk.js';
 import { OPENS, STANDS, comes, groundOf, rubble } from './giants';
 import type { Who } from '../../../types';
-import { BED_MS, COMING_MS, LAST_MS, TOSS_MS } from '../board';
+import { BED_MS, COMING_MS, LAST_MS, TOSS_MS, WAKE_MS } from '../board';
 import { makePainter, type Blob, type Glow, type Item, type Mark, type Mesh, type P3, type Painter } from './gl.js';
 import type { Kind } from './land.js';
 import { extentOf, type Places } from './places';
@@ -57,6 +57,8 @@ interface Live {
   lies?: () => boolean;
   /** Going: since when. */
   gone?: number;
+  /** So long after the board has it gone it still stands, ms. */
+  lingers?: number;
   /** It goes into the ground, or up and back to a hand, and not over. */
   leaves?: 'down' | 'up';
   act?: Act;
@@ -407,8 +409,8 @@ export class Stage {
       if (l.act?.boom) { this.boom(l.act.boom, t); this.wake(1300); }
       if (l.a.fade === 0.55 || calm() || l.act?.boom) this.live.delete(id); // it goes up in its own blast, however late the board says so
       else {
-        l.gone = t;
-        if (l.a.as === 'thing') this.burst(l.a.at, coloursOf(l.a.fig, 26), 1);
+        l.gone = t + (l.lingers ?? 0);
+        if (l.a.as === 'thing') this.burst(l.a.at, coloursOf(l.a.fig, 26), 1, l.lingers);
         else if (l.a.as === 'monster' && l.leaves !== 'up') this.burst(l.a.at, [...coloursOf(l.a.fig, 8), 0xe8e4f2, 0xcfc8e0, 0xb7aecb], 0.7);
       }
     }
@@ -735,12 +737,12 @@ export class Stage {
   }
 
   /** And gets up out of it, which is gone with that. */
-  wakes(id: string, bed?: P3) {
+  wakes(id: string, bed?: P3, ms: number = WAKE_MS.whole) {
     const l = this.live.get(id);
     if (!l) return;
     const t = this.now();
     l.down = undefined;
-    if (bed && !calm()) [l.from, l.moved, l.takes, l.by] = [bed, t + 160, SLIDE, GOES];
+    if (bed && !calm()) [l.from, l.moved, l.takes, l.by] = [bed, t + ms, SLIDE, GOES]; // they stand where the Bed was for as long as one is close to it
     this.flashes.push({ at: [...(bed ?? l.a.at)].map((v, i) => v + (i === 1 ? 0.4 : 0)) as P3, born: t, lasts: 520, r: 1.7, col: [1, 0.86, 0.6], a: 0.9 });
     this.rise(id, [0xff8a90, 0xffd45a, 0xffffff]);
   }
@@ -922,6 +924,12 @@ export class Stage {
     this.wake(1200);
   }
 
+  /** The Bed somebody wakes in stands until they are up. */
+  lingers(id: string, ms: number) {
+    const l = this.live.get(id);
+    if (l && !calm()) l.lingers = ms;
+  }
+
   /** The ground takes it, once it goes, or it goes up and back to a hand: it is not dead. */
   leaves(id: string, way: 'down' | 'up') {
     const l = this.live.get(id);
@@ -1071,7 +1079,7 @@ export class Stage {
         else if (k < 1.7) press(squash, Math.sin(((k - 1) / 0.7) * Math.PI) * (0.08 + a.weight * 0.12));
         else l.let = undefined;
       }
-      if (l.gone) {
+      if (l.gone && t >= l.gone) {
         const k = (t - l.gone) / (a.as === 'thing' ? BREAKS : fallsFor(this.pace));
         if (k >= 1) { this.live.delete(id); continue; }
         if (l.leaves) up += l.leaves === 'up' ? k * k * 1.8 : -ease(k) * 1.5;

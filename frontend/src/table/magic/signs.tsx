@@ -45,6 +45,9 @@ export const meaning = (word: string): string => {
   const own = termOf(word);
   return own ? `${own}: ${TERMS[own]}` : word.charAt(0).toUpperCase() + word.slice(1);
 };
+/** The same of this card: of one that is borrowed, until when. */
+const meansHere = (word: string, card: Card | undefined): string =>
+  word === 'goes back' && card?.lent ? `It goes back to its owner when ${card.lent === 'end' ? 'this turn ends' : `${card.lent} leaves the table`}.` : termOf(word) ?? meaning(word);
 const termOf = (word: string): string | undefined => Object.keys(TERMS).find((t) => t.toLowerCase() === word);
 
 /** Those of a card that have a sign. */
@@ -64,7 +67,7 @@ export const Snail = ({ className }: { className?: string }) => (
 export function Signs({ card, waits = false }: { card?: Card; waits?: boolean }) {
   const words = signsOf(card);
   // On a card a word that is explained is only named: the card tells what it means, once.
-  return words.length || waits ? <span className="mx-signs">{waits && <Snail className="mx-snail" />}{words.map((w) => <i key={w} title={termOf(w) ?? meaning(w)}><SignOf word={w} /></i>)}</span> : null;
+  return words.length || waits ? <span className="mx-signs">{waits && <Snail className="mx-snail" />}{words.map((w) => <i key={w} title={meansHere(w, card)}><SignOf word={w} /></i>)}</span> : null;
 }
 
 /** On "End turn": so many cards go out of the hand. */

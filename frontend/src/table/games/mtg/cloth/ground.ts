@@ -154,6 +154,15 @@ export function treeSheet(h: number, dyes: readonly Dye[], k: number, seed: numb
   return woven(src, k, r);
 }
 
+/** A beast of the field by itself, for it stirs now and then: how large its sheet is, and where on it it stands. */
+export const BEAST = { w: 92, h: 76, x: 46, y: 68 };
+export function beastSheet({ what, s, dye, flip }: Beast, k: number): OffscreenCanvas {
+  const src = new OffscreenCanvas(Math.round(BEAST.w * s * k), Math.round(BEAST.h * s * k)), c = src.getContext('2d')!;
+  c.scale(k * s, k * s);
+  (what === 'bird' ? bird : rabbit)(c, BEAST.x, BEAST.y - (what === 'bird' ? 9 : 0), 1, dye, flip);
+  return woven(src, k, dice(3));
+}
+
 /** The flowers a figure stands in. */
 export function tuft(w: number, dyes: readonly Dye[], k: number, seed: number): OffscreenCanvas {
   const h = 52, src = new OffscreenCanvas(Math.round(w * k), Math.round(h * k)), c = src.getContext('2d')!, r = dice(seed), n = Math.max(3, Math.round(w / 34));

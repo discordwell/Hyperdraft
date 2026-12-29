@@ -159,7 +159,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
     <>
       <PlainRoom at={at} />
       <Painted rank={FIRST} job={{ what: 'room', at, px }} late={dusk} className="cats-room" style={{ left: 0, top: 0, width: at.W, height: at.H }} />
-      <Neighbours at={at} board={board} dare={daring(betOf(board, hold, over), hold)} />
+      {clears ? <LookOver at={at} after={430} /> : <Neighbours at={at} board={board} dare={daring(betOf(board, hold, over), hold)} />}
       <Painted job={{ what: 'hedge', at, px }} late={dusk * 0.8} className="cats-hedge" style={{ left: at.win.x, top: at.hedge.y - 34 * at.k * at.s, width: at.win.w, height: at.hedge.h + 34 * at.k * at.s, zIndex: Z.hedge }} />
       <Curtains at={at} px={px} dusk={dusk} />
       <Butterfly at={at} />
@@ -321,10 +321,10 @@ function Curtains({ at, px, dusk }: { at: Layout; px: number; dusk: number }) {
 }
 
 /** The lamp of a house. It goes on as the last round is rung in, and out in the one that has lost. */
-function Lamp({ who, at, lit }: { who: Who; at: Layout; lit: boolean }) {
+export function Lamp({ who, at, lit = false }: { who: Who; at: Layout; lit?: boolean }) {
   const { x, y, w } = at.lamps[who], u = w / 100, was = useRef(lit);
   useEffect(() => {
-    if (lit && !was.current) say('press', { after: RINGS_MS / 1000 + 0.06, pitch: who === 'you' ? -5 : -2, theirs: who === 'foe', pan: panOf(x, at) });
+    if (lit && !was.current) say('lamp', { after: RINGS_MS / 1000 + 0.06, pitch: who === 'you' ? -5 : -2, theirs: who === 'foe', pan: panOf(x, at) });
     was.current = lit;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lit]);
@@ -344,20 +344,31 @@ function Lamp({ who, at, lit }: { who: Who; at: Layout; lit: boolean }) {
 /** Which part of those who may meet the cat you carry beats it; null while you carry none. */
 const daring = (bet: Bet | null, hold: Hold | null) => (hold && bet?.rivals.length ? bet.rivals.filter(([, , beats]) => beats).length / bet.rivals.length : null);
 
+/** The ears of one of them behind the hedge, the `n`th of so many. `rises`: it comes up there after so many ms. */
+function Ears({ at, n, of, gap, dares, rises }: { at: Layout; n: number; of: number; gap: number; dares?: boolean; rises?: number }) {
+  const x = at.ears.x + (n - (of - 1) / 2) * gap, w = 58 * at.ears.u * at.s * 1.5;
+  return (
+    <svg className="cats-ears" data-their-hand="" data-may-stir={rises === undefined ? '' : undefined} data-look={rises === undefined ? 'foe_unseen' : undefined} data-small="no" data-dares={dares} data-rises={rises === undefined ? undefined : ''} viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * 1.2, width: w, height: w, zIndex: Z.ears, ...(rises === undefined ? {} : { '--rises': `${rises}ms` }) } as CSSProperties} aria-hidden>
+      <path d="M7 60C4 44 5 30 8 5L23 20Q30 18 37 20L52 5C55 30 56 44 53 60Z" />
+      <path className="cats-ear-in" d="M12 15 20 23 13 30ZM48 15 40 23 47 30Z" />
+      <circle cx="21" cy="37" r="3.6" /><circle cx="39" cy="37" r="3.6" />
+    </svg>
+  );
+}
+/** They have run behind the hedge, and look over it one after another, as many as a hand has, there where the match has them: so somebody is there while the page turns. */
+export function LookOver({ at, after }: { at: Layout; after: number }) {
+  useEffect(() => say('perks', { after: after / 1000, theirs: true, pitch: 3, pan: panOf(at.ears.x, at) }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <>{Array.from({ length: rules.hand }, (_, i) => <Ears key={i} at={at} n={i} of={rules.hand} gap={at.ears.w / rules.hand} rises={after + ((i * 5) % rules.hand) * 55} />)}</>;
+}
+
 /** Behind the hedge: ears of those in their hand that you cannot see. When you hold a cat over a place, as many as may beat it there (`dare`, a part of them) look out, and the others duck. */
 function Neighbours({ at, board, dare }: { at: Layout; board: CatsBoard; dare: number | null }) {
   const known = board.foe.hand.length, all = Math.max(board.foe.hand_size, known), gap = at.ears.w / Math.max(rules.hand, all), dares = dare === null ? 0 : Math.ceil(dare * (all - known));
   return (
     <>
       {Array.from({ length: all - known }, (_, i) => {
-        const n = known + i, x = at.ears.x + (n - (all - 1) / 2) * gap, w = 58 * at.ears.u * at.s * 1.5;
-        return (
-          <svg key={n} className="cats-ears" data-their-hand="" data-may-stir="" data-look="foe_unseen" data-small="no" data-dares={dare === null ? undefined : (i * 3) % (all - known) < dares} viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * 1.2, width: w, height: w, zIndex: Z.ears }} aria-hidden>
-            <path d="M7 60C4 44 5 30 8 5L23 20Q30 18 37 20L52 5C55 30 56 44 53 60Z" />
-            <path className="cats-ear-in" d="M12 15 20 23 13 30ZM48 15 40 23 47 30Z" />
-            <circle cx="21" cy="37" r="3.6" /><circle cx="39" cy="37" r="3.6" />
-          </svg>
-        );
+        const n = known + i;
+        return <Ears key={n} at={at} n={n} of={all} gap={gap} dares={dare === null ? undefined : (i * 3) % (all - known) < dares} />;
       })}
     </>
   );
