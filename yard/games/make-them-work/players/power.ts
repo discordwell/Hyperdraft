@@ -1,13 +1,13 @@
 // What somebody is worth in a real fight: the same fight, with the same cards and the same seed, with them and without, and how much less patience it costs him.
 //   node games/make-them-work/players/power.ts --snap 1-8            the fights of whole runs as they began (one line each), for the counts below
-//   node games/make-them-work/players/power.ts --from FILE --part 0/8 --what alone|with2|late|number|first|last   a line for each fight played
+//   node games/make-them-work/players/power.ts --from FILE --part 0/8 --what alone|with2|late|drawn|number|first|last   a line for each fight played
 // He has far more patience than he needs, so that no fight is cut short and what it costs him is told in full.
 
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { game } from "../content/index.ts";
-import { joinRules } from "../fight/joins.ts";
+import { cardOfWho, joinRules } from "../fight/joins.ts";
 import { HIGHER_THERE, PEOPLE } from "../fight/people.ts";
 import { type Fight, apply, clone, start } from "../fight/rules.ts";
 import { pilots } from "./run.ts";
@@ -19,7 +19,7 @@ export type Fight1 = { readonly at: number; readonly act: number; readonly rank:
 
 const PLENTY = 500;
 /** One fight to its end by the one who knows. `late`: somebody who sits down at the end of his row on the third morning. */
-export function fight(s: Snap, along: readonly string[], patience = PLENTY, late?: string): { readonly cost: number; readonly days: number; readonly won: boolean } {
+export function fight(s: Snap, along: readonly string[], patience = PLENTY, late?: string, /** They come as a card he draws besides the others, and he pays for it (joins.ts). */ drawn = false): { readonly cost: number; readonly days: number; readonly won: boolean } {
   let f: Fight = start({ seed: s.seed, group: s.group, deck: s.deck, rules: s.rules, patience, most: Math.max(patience, 45), along });
   let came = late === undefined;
   for (let i = 0; f.over === null && i < 2000; i++) {
@@ -27,7 +27,8 @@ export function fight(s: Snap, along: readonly string[], patience = PLENTY, late
       came = true;
       f = clone(f);
       const week = PEOPLE[late!]!.week;
-      if (f.crew.length < 10) f.crew.push({ id: ++f.ids, who: late!, step: 1, free: week, week, cans: 0, asleep: false, rivals: [], more: 0, full: false });
+      if (drawn) f = { ...f, cards: [...f.cards, { uid: "c999", id: cardOfWho(late!), level: 0 }], hand: [...f.hand, "c999"] };
+      else if (f.crew.length < 10) f.crew.push({ id: ++f.ids, who: late!, step: 1, free: week, week, cans: 0, asleep: false, rivals: [], more: 0, full: false });
     }
     const hand = f.hand.join(" "), day = f.day;
     for (const key of think(f, EXPERT)) {
@@ -77,7 +78,7 @@ if (process.argv[1] === import.meta.filename) {
       else {
         const beside = v.what === "alone" ? [] : two;
         tell(at, "", 0, fight(s, beside));
-        for (const who of v.only === "" ? [...WHITE, ...HIGHER, "rival"] : v.only.split(",")) tell(at, who, 1, v.what === "late" ? fight(s, beside, PLENTY, who) : fight(s, v.what === "first" ? [who, ...beside] : [...beside, who]));
+        for (const who of v.only === "" ? [...WHITE, ...HIGHER, "rival"] : v.only.split(",")) tell(at, who, 1, v.what === "late" || v.what === "drawn" ? fight(s, beside, PLENTY, who, v.what === "drawn") : fight(s, v.what === "first" ? [who, ...beside] : [...beside, who]));
       }
     }
   }
