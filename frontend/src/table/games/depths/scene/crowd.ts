@@ -35,9 +35,12 @@ export function numbersOf(b: Lies, m: Metrics, light: number): Box {
 }
 
 export interface Lain { body: Box[]; /** All of it. */ hull: Box; numbers: Box }
+/** The water that each boat keeps before its bow and behind its stern while there is any: hulls that crossed by a little cost next to nothing, and with a whole empty
+ * depth beside them two lay bow over stern (2026-12-29). */
+const AIR = (m: Metrics): number => (m.phone ? 5 : 12);
 export const lain = (b: Lies, m: Metrics, light: number): Lain => {
-  const body = bodyOf(b), up = Math.min(...body.map((p) => p.y - p.h / 2)), down = Math.max(...body.map((p) => p.y + p.h / 2));
-  return { body, hull: { x: b.x, y: (up + down) / 2, w: b.long, h: down - up }, numbers: numbersOf(b, m, light) };
+  const body = bodyOf({ ...b, long: b.long + 2 * AIR(m) }), up = Math.min(...body.map((p) => p.y - p.h / 2)), down = Math.max(...body.map((p) => p.y + p.h / 2));
+  return { body, hull: { x: b.x, y: (up + down) / 2, w: b.long + 2 * AIR(m), h: down - up }, numbers: numbersOf(b, m, light) };
 };
 
 const HULLS = 1.6, UNDER = 1, NUMBERS = 2.5;

@@ -396,7 +396,7 @@ def _segment_step(game: Any) -> bool:
         elif active and cm._get_legal_attackers(active) and not game.is_game_over():
             tm._set_step(Step.DECLARE_ATTACKERS)
             kept = placed(game, active) if person is not None else []
-            if person is not None and person["going"] == "attack" and person["scene"] == stops.scene(game) and kept == person["placed"]:
+            if person is not None and person["going"] == "attack" and kept == person["placed"] and stops.holds(person["scene"], stops.scene(game), active):
                 _attacks_declared(game, [AttackDeclaration(a, t) for a, t in kept])
             else:
                 if person is not None:

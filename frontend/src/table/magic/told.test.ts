@@ -60,7 +60,7 @@ it('a spell that hurts asks first when it is let go on your own; a creature put 
   const table = board(side('p1', ['cub']), side('p2', ['elf']), { cards: Object.fromEntries(Object.entries(TEXTS).map(([id, text]) => [id, { text, modes: [] }])) });
   const asks = (source: string, at: string) => magic.asksFirst!({ kind: 'cast', source, targets: [at], modes: [] } as unknown as Move, table);
   expect(Object.keys(TEXTS).filter((id) => asks(id, 'cub'))).toEqual(['burn', 'kill', 'shrink', 'back', 'aura', 'count']);
-  expect([asks('burn', 'elf'), asks('burn', 'p2'), asks('burn', 'p1')]).toEqual([false, false, true]);
+  expect([asks('burn', 'elf'), asks('burn', 'p2'), !!asks('burn', 'p1')]).toEqual([false, false, true]);
   const regent = board(side('p1', ['elf']), side('p2', ['cub']), { ask: { kind: 'target', source: 'regent' } });
   expect([magic.asking!(regent, 'cub'), magic.asking!(regent, 'elf')]).toEqual(['regent', null]);
 });
