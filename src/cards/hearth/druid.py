@@ -100,10 +100,10 @@ spell(D, "awaken", "Awaken", 5, "A minion steps out of your hearth into play, wi
       across="A minion steps out of their hearth into play, with Rush.")
 
 token(D, "treant", "Treant", 2, 2, 2, "Rush.", "ravnica/trostling", "Rush")
-spell(D, "the_woods_walk", "The Woods Walk", 5, "Summon three 2/2 Treants with Rush. Ember: Summon one.",
+spell(D, "the_woods_walk", "The Woods Walk", 5, "Summon three 2/2 Treants with Rush. Ember: Summon a 2/2 Treant with Rush.",
       "ravnica/korozda_the_tangle", lambda g, me, src, t: g.summon(me, "treant", 3),
-      ember=lambda g, me, card, t: g.summon(me, "treant"),
-      across="They summon three 2/2 Treants with Rush. Ember: They summon one.")
+      ember=lambda g, me, card, t: g.summon(me, "treant"), playable=no_room,
+      across="They summon three 2/2 Treants with Rush. Ember: They summon a 2/2 Treant with Rush.")
 
 
 def _split(g, me, m, t):

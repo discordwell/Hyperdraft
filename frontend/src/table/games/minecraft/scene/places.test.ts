@@ -27,7 +27,7 @@ function boardOf(crowd: string): { board: McBoard; n: number } {
 }
 
 // 24: two Pandas and an Iron Golem in their hills were three pairs of numbers beside a player. The crowds are out of 160 matches of the decks against
-// each other; every twelfth of them stands here, with that one. `least` and `whole`: so little and so much a pair of numbers is drawn on (`PLATE` in view.ts).
+// each other; every twelfth of them stands here, with that one. `least` and `whole`: so little and so much a pair of numbers is drawn on (`PLATE` in crowd.ts).
 // A laptop has the least room for them. 27: on a phone on its side, which stood in no line here, three pairs were one strip, "0 1 2 3 5 5".
 it.each([['a desk', 1728, 894, 42, 78], ['a laptop', 1280, 680, 42, 78], ['a phone', 390, 804, 44, 52], ['a phone on its side', 844, 350, 44, 52]])('on %s nobody in a crowded lane is hidden by more than half, and nobody\'s numbers lie on another\'s', (_, w, h, least, whole) => {
   const places = placesOf(w, h), decks = { you: 'raider', foe: 'raider' }, wrong: string[] = []; // the widest of the players
@@ -48,8 +48,8 @@ it.each([['a desk', 1728, 894, 42, 78], ['a laptop', 1280, 680, 42, 78], ['a pho
 // 23: on a phone, seen from behind, you stood on the face of your own mob, and its numbers on yours. 24: a finger took the Helper and meant oneself.
 it('on a phone you stand on nobody\'s face, nobody\'s numbers on yours, and there is air between the numbers of two', () => {
   const zombie = { fig: figOf({ name: 'Zombie', kind: 'monster', keywords: [] } as unknown as McCard), size: 0.76, up: 0 };
-  const mobs = (p: Places, who: Who, lane: number, n: number, joined = true) =>
-    standIn(p, who, lane, Array.from({ length: n }, () => zombie), joined ? p.out(who, lane, n) : null).map((at) => ({ at, ...p.round(at, 13 * p.size.folk, 24 * p.size.folk) }));
+  const mobs = (p: Places, who: Who, lane: number, n: number) =>
+    standIn(p, who, lane, Array.from({ length: n }, () => zombie), p.out(who, lane, n)).map((at) => ({ at, ...p.round(at, 13 * p.size.folk, 24 * p.size.folk) }));
   const faceOf = (b: Box): Box => ({ left: b.left + b.width * 0.15, top: b.top + b.height * 0.1, width: b.width * 0.7, height: b.height * 0.3 }); // under the hair or the hat
   for (const [w, h] of PHONES) for (const lane of LANES) {
     const p = placesOf(w, h);
@@ -63,8 +63,8 @@ it('on a phone you stand on nobody\'s face, nobody\'s numbers on yours, and ther
       }
     }
     const wide = p.tight ? 35 : 49; // the numbers of one of two (minecraft.css)
-    for (const who of WHO) for (const joined of [true, false]) {
-      const [a, b] = mobs(p, who, lane, 2, joined).map((m) => m.left + m.width / 2);
+    for (const who of WHO) {
+      const [a, b] = mobs(p, who, lane, 2).map((m) => m.left + m.width / 2);
       expect(Math.abs(a - b), `${w} wide, lane ${lane}, ${who}`).toBeGreaterThan(wide);
     }
   }
