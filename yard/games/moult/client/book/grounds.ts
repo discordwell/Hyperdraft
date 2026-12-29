@@ -24,11 +24,13 @@ export const PLACES: Readonly<Record<string, string>> = {
   "ground/king-door": new URL("./pic/king-door.webp", import.meta.url).href,
   "ground/king-stairs": new URL("./pic/king-stairs.webp", import.meta.url).href,
   "ground/lane": new URL("./pic/lane.webp", import.meta.url).href,
+  "ground/linen": new URL("./pic/linen.webp", import.meta.url).href,
   "ground/log": new URL("./pic/log.webp", import.meta.url).href,
   "ground/mushrooms": new URL("./pic/mushrooms.webp", import.meta.url).href,
   "ground/roofs": new URL("./pic/roofs.webp", import.meta.url).href,
   "ground/roots": new URL("./pic/roots.webp", import.meta.url).href,
   "ground/sand-pit": new URL("./pic/sand-pit.webp", import.meta.url).href,
+  "ground/shellshop": new URL("./pic/shellshop.webp", import.meta.url).href,
   "ground/tanks": new URL("./pic/tanks.webp", import.meta.url).href,
   "ground/yard": new URL("./pic/yard.webp", import.meta.url).href,
 };
