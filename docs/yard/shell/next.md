@@ -20,12 +20,10 @@ Last changed: 28 December 2026, 05:53 UTC.
 
 ## What is open, in this order
 
-The first two were asked for on the owner's side on 28 December.
+The second was asked for on the owner's side on 28 December.
 
-1. **The number of how many of the deck's cards interact with an offer, in Put It Down and in Make Them Work!** (HOLD FAST draws its own page and has a builder of its own.) Both have rules of their own, and `ui/WorksWith.tsx` finds the run's cards by `kept.look`, which neither has
-   yet. That is the first half: `kept.look` says what a run holds. The second: **for Make Them Work! reading the words is not enough.** Its lead tried it on all of its cards: in "Write 6 emails", "Every morning everybody gets one can more" and "Whenever one of yours works, he also
-   writes an email" nothing is found that is brought, and "Whoever outdoes or is outdone gets 2 cans" is taken for one that brings outdoing. The game knows it better, for each of its cards says by its verbs what it makes and what it reads (`words.makes`, `words.reads`). So give `kept`
-   an optional answer of the game's own to "do these two go together", and ask it where `ui/works-with.ts` asks `goTogether`. The owner's rule on it stays: it tells how many and which, never why.
+1. **The number of how many of the deck's cards interact with an offer** stands in Put It Down and Make Them Work! too since 29 December: each answers itself, by its verbs and only where their sentence says it (`content/goes.ts`, [pointing.md](pointing.md)).
+   Open of it: whoever plays by reading (`packages/players/src/works.ts`) is not told the sentence in these two games; and `packages/wiki/bin/speaks.ts` cannot print them.
 2. **A look on a real iPhone.** Nobody here has one; a browser's phone size shows neither its bars nor its sound. What to press there first, on the owner's own:
    1. Open a game with the phone upright, press PLAY SIDEWAYS, begin a run, then turn the phone. Does the page fill the screen, and does nothing lie under the notch or the bar at the foot?
    2. In a fight carry a card to a foe with the thumb, and hold another one for half a second. Does the page stay where it is, with no zoom, no magnifying glass and no blue marking?

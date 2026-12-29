@@ -25,7 +25,7 @@ import type { PicLook } from "./wiki/frame/draw.ts";
 import type { TipExtra } from "./ui/tip-extra.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
-import type { RunLook } from "./kept/look.ts";
+import type { Beside, OwnAnswer, RunLook } from "./kept/look.ts";
 import type { StopSaid, Tale } from "./kept/story.ts";
 import { taleIn } from "./kept/story.ts";
 import type { NumberLook, StampLook } from "./stage/fx/numbers.ts";
@@ -2189,6 +2189,8 @@ export type GameWords = {
   readonly purse?: (gold: number, act: number) => string;
   /** What is done to a card that gets better, where the game has its own word for it ("underlined"): over the better one, beside a card one holds, stands "Once underlined". Absent: "upgraded". */
   readonly upgraded?: string;
+  /** What his cards are called, where the game has its own word for them ("keys"): the number on an offer says "5 of your 14 keys". Absent: "cards". */
+  readonly cards?: string;
   /**
    * What the game takes from elsewhere, credited part by part (packages/protocol credits.ts; asks G5-shell-credits,
    * T1-credits; B5.26-licence): drawn on the shell's credits page, reached from the title and the settings, and on the
@@ -2644,9 +2646,12 @@ export type GameClient<G extends GameShape> = {
   readonly goesOn?: (obs: ObsOf<G>) => string;
   /**
    * A card or a thing on offer has the number of the player's cards it works with, by what stands on them (ui/WorksWith.tsx; which
-   * words count is the game's to say, packages/wiki registry.ts `GameTerms.kinds`, `goes`). "own": the game says that itself.
+   * words count is the game's to say, packages/wiki registry.ts `GameTerms.kinds`, `goes`). An answer of the game's own is asked
+   * instead of the words, for one whose verbs know what they make and what they count; `beside`: what counts with his cards at this
+   * moment, where that is not simply all he keeps (what he wears and not what is in his bag, and whoever goes along with him).
+   * "own": the game draws all of it itself.
    */
-  readonly worksWith?: "own";
+  readonly worksWith?: "own" | (OwnAnswer & { readonly beside?: (obs: ObsOf<G>) => readonly Beside[] });
   /**
    * The game's own picture for the page of a phone held upright (app/Upright.tsx), in the room its words leave there: by its
    * art keys, `ground` filling that room and `figure` on it, its feet on the ground picture's row `stands` (a share of its

@@ -28,6 +28,7 @@ promise of the game, with the test that goes red when it is broken. A new test n
 | UNDO held ends with the place they came to and its floor (how far UNDO goes is the shell's and packages/run's) | 5.145 | `client/whole-run` |
 | REGULAR, HARD and TUTORIAL on the title, the tutorial lit for who has never played; a run is kept when asked | 5.147 | `client/pages`, `client/whole-run` |
 | What is picked up shows every place that takes it | 5.148 | `client/board` |
+| How many of his keys an offer has to do with, every one it is paid for, and nothing of what no sentence says | 5.237 | `goes` |
 | The wiki says what the game does: names and numbers are read where the rules read them, and its answers that were once wrong are held by `piano` | 5.84 | `piano` |
 | Keys to know this game by among the first three offered in a first run (asked for on 12-24) | | `first-run` |
 
