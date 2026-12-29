@@ -23,5 +23,7 @@ describe("what is on offer", () => {
   it("tells nothing that no sentence says: As We Were is better with one more throw, and does not speak of it", () => {
     expect(words.reads(words.face("aswere", 0).does)).toContain("tip");
     expect(together(key("aswere"), key("geton"))).toBe(false);
+    // Good for anybody, and what goes with them best is said nowhere (content/artifacts.ts).
+    for (const thing of ["cushion", "chair"]) expect(ids.filter((id) => together({ thing }, key(id))), thing).toEqual([]);
   });
 });

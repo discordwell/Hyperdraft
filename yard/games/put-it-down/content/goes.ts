@@ -2,7 +2,8 @@
 // ui/WorksWith.tsx). The verbs know it (fight/cards.ts `makes` and `reads`, fight/door.ts `makes`), but they say more than the keys
 // do: As We Were is better with a second throw, and its words never speak of one. The owner, 28 December (BRIEF 5.237): "I do like
 // my "unstated combos" where you kind of have to figure it out." So what a verb makes or counts is told here only where the
-// sentence of that verb names it; where it does not, the page says nothing, and nobody has to remember to leave it out.
+// sentence of that verb names it; where it does not, the page says nothing, and nobody has to remember to leave it out. The Velvet
+// Cushion names the middle seat, and is left out all the same: what goes with it is to be found out (content/artifacts.ts).
 
 import type { Asked } from "../../../packages/shell/src/kept/look.ts";
 import type { Use } from "../../../packages/run/src/index.ts";
@@ -22,7 +23,7 @@ const told = (kinds: readonly string[], text: string): What[] => kinds.flatMap((
 /** What stands in the sentences besides, and the verbs do not say. */
 const MAKES: Readonly<Record<string, (u: Any) => What | null>> = {
   sing: () => "seat", push: () => "push", racket: () => "noise", chorus: (u) => (u.per === "music" ? "noise" : null),
-  carry: (u) => (u.e === 0 ? "his" : null), straps: () => "his", worn: () => "his", his: () => "his", tied: () => "his", calm: () => "his", brings: () => "rolls", seats: () => "seat",
+  carry: (u) => (u.e === 0 ? "his" : null), straps: () => "his", worn: () => "his", his: () => "his", tied: () => "his", calm: () => "his", brings: () => "rolls",
 };
 const COUNTS: ReadonlySet<string> = new Set<Count>(["swing", "crate", "music", "rung"]);
 const READS: Readonly<Record<string, (u: Any, text: string) => readonly What[]>> = {
