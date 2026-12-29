@@ -1,7 +1,7 @@
 # Where this game stands, for whoever takes it over
 
 What the game is stands in `own.md`, and what players by hand have found in `hands.md`. This page is the rest: what is open, in what order, what
-did not work, how one plays and counts it by program, and what surprised. Last written on 28 December 2026, 04:38 UTC.
+did not work, how one plays and counts it by program, and what surprised. Last written on 29 December 2026, 21:45 UTC.
 
 ## Where it stands
 
@@ -29,6 +29,30 @@ and whoever sits can be sent home. The best row comes down to 73 and stands leve
   The aim there is 35 to 40 of 100. On Hard whoever knows it wins 8 of 40 by program, 21 before; people do better than that program.
 - By hand on Hard (desk7 in `hands.md`): the price made them weigh a chair twice in the first two acts, when a dearer one stood against a cheap
   one; later "-8 is what the machine costs". It annoyed nobody, and it did not take the machine apart either: see the first point below.
+
+## Random encounters (since 29 December 2026)
+
+Twelve stories in elevators and ten on buses, told and with their numbers in `content/events.ts`; what they can do beside the run's own verbs is `content/meet.ts`, the page
+`client/encounter.tsx`. A new story is one entry there, its name in `NAMES`, and a painting `elevator/NAME` or `ride/NAME`, with `-CHOICE` and `-CHOICE-lost` for what comes of it.
+- Counted before and after, 200 whole runs each. Whoever sees it for the first time won 64 of 200 on Regular and wins 61, and none on Hard; whoever knows it 191 and 184 on Regular, 31 and
+  27 on Hard. A won run meets seven of them (4 to 10), about half of them buses. The program that knows it takes bets by what they are worth on average and mostly leaves the wrong bus.
+- A run saved in an elevator before that goes on in it (`stillThere` in `client/engine.ts`).
+- `players/look.mjs --names` had measured the pages an act opens with, on which no name stands, since those were painted: it goes on to the map now, and a plan without a name is a fault.
+
+## Relocating (since 29 December)
+
+The owner asked for it. Anybody goes to any place in their own row for 1 energy, in his row and in the room, but for whoever sits at the top. `seat` in
+`fight/rules.ts` is the one place that moves somebody, `fee` its price, `fight/seat.tsx` the pull by hand; the numbers under it are `step` played ahead.
+
+- Counted, 600 whole runs each on the same seeds, before and after: whoever knows it on Hard 15 and 15 of 100 won (18 without the two new cards and the
+  gloves), a first-time player on Regular 28 and 33. Three to four points either way may be chance.
+- It is a choice and not a morning's duty: whoever knows it relocates somebody in 61 of 100 fights, on a quarter of the days, 12 times a run, a third of them
+  upstairs; on 81 of 100 of those days a card stayed in his hand that the energy would have paid for.
+- The price: for nothing it is done on 40 of 100 days, and a first-time player wins 44 of 100; at 2 energy on 16 to 21, and he wins 25 (200 runs each).
+- Upstairs it is mostly the Accountability Partner, who is taken away from behind whoever hands over most. At the front of the room he sets off nobody.
+- Relocation Package, Job Swap and the Work Gloves make something of it. None of them stands out: 13 and 21 of 100 on Hard with the first two in the last deck.
+- Nobody new to the game has tried it by hand yet. The pointer, a small lift and the last line of everybody's note say that they can be picked up; on a phone
+  only the note does. If it is not found, one step in `fight/lesson.ts` is where it goes.
 
 ## What is open, in this order
 
@@ -82,7 +106,7 @@ All from `yard/`:
 - `node harness/bin/yard.ts heads --game make-them-work --difficulty hard`: 60 whole runs of the newcomer and of the one who knows, half a minute.
 - `players/tell.ts` (what runs are like, fight by fight; `--without night,copier` for the strongest without those), `players/last.ts` (the last fight, day
   by day), `players/great.ts` (a great turn to show), `players/evening.ts` (one fight as a list of what was pressed), `players/run.ts` `keepsTo(1)`
-  (whoever knows it, with cards of one kind). Twenty runs tell little: seven wins of 60 either way may be chance.
+  (whoever knows it, with cards of one kind). `tell.ts --still` has nobody relocated, and `--rule moving=2` changes a number of the fight for one count. Twenty runs tell little: seven wins of 60 either way may be chance.
 - `players/states.ts OUT.json`: runs as they stand at each kind of page. `players/look.mjs` takes them to a picture of any page in seconds, in both
   sizes (1440x800@1 and 844x390@2), and to a film of what one press does. `players/cities.ts` and `look.mjs --names`: whether a name lies on
   anything on the plans of all twenty cities.

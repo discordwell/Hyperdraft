@@ -121,7 +121,18 @@ the last, and what lies between them as he drops words. A fight tells the page f
 whichever fight it is.
 
 **A stop on the map** is known by its shape before its word: a square ground where somebody is raided, a round one where nobody is, and a sign
-and a colour of its own for each of the six kinds (`client/city.tsx` `GROUNDS`).
+and a colour of its own for each of the seven kinds (`client/city.tsx` `GROUNDS`).
+
+**Random encounters** (the owner, 29 December 2026: the title "Elevator Pitch", "Or ride the bus", "Random Encounter" under it, and "events do event things"). On the
+map such a stop says its name and that it is one, and nothing else. Two kinds, each with its sign and its own stories (`content/events.ts`), so that one learns what to expect:
+- **Elevator Pitch**: somebody has something to say about his list or his money. A line written twice, crossed off, changed for another one, two of them better by lot; bets; money
+  that is invested; a free trial that takes $8 after each of four fights.
+- **Ride the Bus**: people, clothes and streets. Somebody signs on the spot, somebody of his gets a better offer, a swap of clothes, a fight now, another street.
+- A choice shows all it takes and gives, and a gamble both ways with their odds. What came of it stands there until he goes on. Going on without any of them costs nothing.
+- **Being moved is the player's choice** (the owner, the same day: "Moving the player should be an optional thing"). The Wrong Bus comes only where another street has more on it than
+  one stop. Whoever stays on it may go to any stop of the next hour, his own too: nothing is passed over, and the button shows those streets before it is pressed.
+- None comes twice in a run, and what no run has met yet comes first: the shell keeps `met` in the profile, and the run has it in `own.met`.
+- Money agreed on for later (`own.later`) stands in the bar over every page, and the page after a fight says what of it came or went.
 
 **Names** are not settled. The people's are in `content/who.ts`, everyone else's in `fight/people.ts`, the words of the game in
 `content/words.ts`, and no other file says one.

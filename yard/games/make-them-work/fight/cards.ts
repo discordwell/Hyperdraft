@@ -35,10 +35,10 @@ export type Stands = {
   receipts: number;
   /** Energy for whoever signs. */
   referral: number;
-  /** Jobs for whoever of his is relocated, there and then. */
-  moves: number;
+  /** Jobs for whoever of his is relocated, there and then. Not in a fight that has no such card out: one saved before there was any goes on (test/fight.test.ts). */
+  moves?: number;
 };
-export const NOTHING: Stands = { firstday: 0, noclocks: 0, month: 0, openplan: 0, copier: 0, threes: 0, twos: 0, halves: 0, doubles: 0, party: 0, bar: 0, options: 0, trophy: 0, receipts: 0, referral: 0, moves: 0 };
+export const NOTHING: Stands = { firstday: 0, noclocks: 0, month: 0, openplan: 0, copier: 0, threes: 0, twos: 0, halves: 0, doubles: 0, party: 0, bar: 0, options: 0, trophy: 0, receipts: 0, referral: 0 };
 
 /** What a verb of the fight may do (rules.ts). `it`: whom the card was let go on. */
 export type Work = {

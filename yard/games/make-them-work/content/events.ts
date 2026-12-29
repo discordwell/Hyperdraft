@@ -19,8 +19,8 @@ export type Kind = "lift" | "ride";
 /** Who and what is there, drawn as he comes in, so that a choice can name them. */
 type Drawn = { readonly who?: string; readonly other?: string; readonly mine?: string; readonly his?: string; readonly group?: string };
 type Uses = readonly UseOf<typeof VERBS>[];
-/** `then`: what comes of it, `lost`: what comes of a gamble that goes the other way. `more`: it can be done again. */
-type Option = { readonly id: string; readonly word: string; readonly price: Uses; readonly gain: Uses; readonly then: string; readonly lost?: string; readonly more?: true };
+/** `then`: what comes of it, `lost`: what comes of a gamble that goes the other way, `alone`: what comes of somebody who has signed and was not taken along. `more`: it can be done again. */
+type Option = { readonly id: string; readonly word: string; readonly price: Uses; readonly gain: Uses; readonly then: string; readonly lost?: string; readonly alone?: string; readonly more?: true };
 type Told = { readonly says: string; readonly options: readonly Option[]; /** What going on without any of them is called. */ readonly leave?: string };
 type Story = {
   readonly kind: Kind;
@@ -118,7 +118,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
     kind: "ride",
     when: (s) => elsewhere(s).length > 0,
     tells: () => ({
-      says: "This is the wrong bus. It goes everywhere but where you were going.",
+      says: "This is the wrong bus. It stops everywhere.",
       options: [
         { id: "stay", word: "Stay on it", price: [], gain: [{ v: "roam" }], then: "" },
         { id: "sleep", word: "Sleep to the last stop and back", price: [], gain: [{ v: "heal", n: 12 }], then: "You wake up where you got on." },
@@ -132,7 +132,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
       says: `${PARTNER} has the day shift today. She has kept the front seat for you.`,
       options: [
         { id: "front", word: "Sit with her", price: [], gain: [{ v: "heal", n: 14 }], then: "You talk all the way. You miss your stop twice." },
-        { id: "next", word: "Tell her what you are up to", price: [], gain: [{ v: "next", how: "bus" }], then: "She parks the bus in front of the office. There is no stop there." },
+        { id: "next", word: "Tell her what you are up to", price: [], gain: [{ v: "next", how: "bus" }], then: "She has a bus. She can park where she likes." },
       ],
     }),
   },
@@ -142,7 +142,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
     tells: ({ who = "" }) => ({
       says: `${inSentence(who)} gives you a seat, and then asks what else there is to do.`,
       options: [
-        { id: "come", word: "Think of something", price: [], gain: [{ v: "signs", who }], then: "It is in writing before the next stop." },
+        { id: "come", word: "Think of something", price: [], gain: [{ v: "signs", who }], then: `${inSentence(who)} gets off where you get off.`, alone: `${inSentence(who)} goes to mow your lawn.` },
         { id: "lunch", word: "Ask for lunch", price: [], gain: [{ v: "heal", n: 12 }], then: "There is lunch. There are also minutes of the lunch." },
       ],
     }),
@@ -155,7 +155,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
       says: `${inSentence(who)} is on the phone. Somebody has made a better offer.`,
       options: [
         { id: "go", word: "Say goodbye", price: [{ v: "quits", who }], gain: [{ v: "gold", n: 80 }], then: "You get a finder's fee." },
-        { id: "you", word: "Take the phone", price: [{ v: "quits", who }, { v: "hurt", n: 6 }], gain: [{ v: "signs", who: other }], then: `All you said was "sure". ${inSentence(other)} starts today.` },
+        { id: "you", word: "Take the phone", price: [{ v: "quits", who }, { v: "hurt", n: 6 }], gain: [{ v: "signs", who: other }], then: `All you said was "sure". ${inSentence(other)} starts today.`, alone: `All you said was "sure". ${inSentence(other)} starts today, on your lawn.` },
       ],
       leave: "HANG UP",
     }),
@@ -167,8 +167,8 @@ export const EVENTS: Readonly<Record<string, Story>> = {
     tells: ({ mine = "", his = "" }) => ({
       says: "The man opposite can't stop looking at what you are wearing.",
       options: [
-        { id: "swap", word: "Swap with him", price: [{ v: "strip", id: mine }], gain: [{ v: "piece", id: his }], then: "You both change on the bus. Nobody looks up." },
-        { id: "sell", word: "Name a price", price: [{ v: "strip", id: mine }], gain: [{ v: "gold", n: 50 }], then: "\"No need to wash it,\" he says." },
+        { id: "swap", word: "Swap with him", price: [{ v: "strip", id: mine }], gain: [{ v: "piece", id: his }], then: "He changes right there. Nobody looks up." },
+        { id: "sell", word: "Name a price", price: [{ v: "strip", id: mine }], gain: [{ v: "gold", n: 50 }], then: "\"Unwashed?\" he asks. He pays." },
       ],
     }),
   },
@@ -210,7 +210,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
     tells: ({ who = "" }) => ({
       says: `Somebody has fallen asleep on your shoulder. It is ${amid(who)}.`,
       options: [
-        { id: "still", word: "Don't move", price: [{ v: "hurt", n: 9 }], gain: [{ v: "signs", who }], then: "\"I haven't slept like that in years. Who do you work for?\"" },
+        { id: "still", word: "Don't move", price: [{ v: "hurt", n: 9 }], gain: [{ v: "signs", who }], then: "\"I haven't slept like that in years. Who do you work for?\"", alone: "\"I haven't slept like that in years. Does anything need mowing?\"" },
         { id: "phone", word: "Answer the phone", price: [], gain: [{ v: "gold", n: 40 }], then: "You say no nine times. There is a bonus for that." },
       ],
     }),
@@ -223,7 +223,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
 /** The encounter he is in. `done`: what he has chosen, and what came of it; until then it stands open. `from`: the cards that came with it begin at this number. */
 export type Encounter = { readonly at: "encounter"; readonly id: string; readonly drawn: Drawn; times: number; done: { readonly choice: string; lost: boolean; readonly better: string[]; readonly from: number } | null };
 export type EncounterSeen = {
-  readonly at: "encounter"; readonly id: string; readonly kind: Kind; readonly drawn: Drawn; readonly says: string; readonly leave: string;
+  readonly at: "encounter"; readonly id: string; readonly kind: Kind; readonly drawn: Drawn; readonly says: string; readonly leave: string; /** What he has done here already and can do again. */ readonly again: string | null;
   readonly options: readonly { readonly id: string; readonly word: string; readonly pays: readonly Use[]; readonly gives: readonly Use[]; /** The verb of it that can't be done now. */ readonly shut: string | null }[];
   readonly done: { readonly choice: string; readonly lost: boolean; /** The cards that came or got better. */ readonly cards: readonly CardInDeck[] } | null;
 };
@@ -234,6 +234,11 @@ export const toldOf = ({ id, drawn, times }: Pick<Encounter, "id" | "drawn" | "t
 const shut = (book: Book, uses: readonly Use[], look: Look): string | null => {
   const v = book.tongue.shut(uses, look);
   return v === "chance" ? uses.flatMap((u) => (u.v === "chance" ? [book.tongue.shut([...(u["win"] as readonly Use[]), ...(u["lose"] as readonly Use[])], look)] : [])).find((x) => x !== null) ?? v : v;
+};
+/** What came of it, by how it went and what he did on the pages after it. */
+const cameOf = (s: Run, took: Option, lost: boolean): string => {
+  const who = took.gain.flatMap((u) => (u.v === "signs" ? [u.who] : []))[0];
+  return (lost ? took.lost : who !== undefined && !s.own.along.includes(who) ? took.alone : undefined) ?? took.then;
 };
 /** What a choice gives as things stand: 1 patience where 1 is gone. In full where its price changes that first. */
 const comes = (book: Book, { price, gain }: Option, look: Look): readonly Use[] => {
@@ -262,7 +267,7 @@ export const ENCOUNTER: PageRules<Encounter, Mine> = {
   see(book, s, at): EncounterSeen {
     const { says, options, leave } = toldOf(at), { kind } = EVENTS[at.id]!, look = lookOf(book, s), took = at.done === null ? undefined : options.find((o) => o.id === at.done!.choice);
     return {
-      at: "encounter", id: at.id, kind, drawn: at.drawn, says: took === undefined ? says : at.done!.lost ? (took.lost ?? took.then) : took.then, leave: at.done !== null ? "GO ON" : (leave ?? (kind === "lift" ? "WAIT IT OUT" : "GET OFF")),
+      at: "encounter", id: at.id, kind, drawn: at.drawn, says: took === undefined ? says : cameOf(s, took, at.done!.lost), again: at.times === 0 ? null : (toldOf({ ...at, times: 0 }).options.find((o) => o.more)?.id ?? null), leave: at.done !== null ? "GO ON" : (leave ?? (kind === "lift" ? "WAIT IT OUT" : "GET OFF")),
       options: options.map((o) => ({ id: o.id, word: o.word, pays: o.price, gives: comes(book, o, look), shut: shut(book, [...o.price, ...o.gain], look) })),
       done: at.done === null ? null : { choice: at.done.choice, lost: at.done.lost, cards: s.deck.filter((c) => at.done!.better.includes(c.uid) || Number(c.uid.slice(1)) >= at.done!.from) },
     };

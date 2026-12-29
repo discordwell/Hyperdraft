@@ -169,7 +169,8 @@ export function MapPage(props: Props) {
         {phone && <span style={{ fontSize: 14 }}>{DAYS[m.obs.act - 1]}</span>}
         {!phone && (
           <div data-words="story" style={{ fontSize: 16, lineHeight: 1.25, textWrap: "pretty" }}>
-            {m.obs.own.roams ? <b>{ROAMS}</b> : CITIES[city]?.sight}
+            {/* What is going on in the city is said once, as he gets up there. */}
+            {m.obs.own.roams ? <b>{ROAMS}</b> : map.at === null ? CITIES[city]?.sight : null}
             <span style={{ display: "grid", placeItems: "center", margin: "12px 0 4px" }}><Striver id={owns} free={1} seed={1} w={side - 24} h={BESIDE.boss} /></span>
             {DAYS[m.obs.act - 1]} in the calendar of {inSentence(owns).replace(/^The /, "the ")}.
           </div>
