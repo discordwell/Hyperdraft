@@ -9,30 +9,30 @@ import { BUILDINGS, GROUPS, readWho } from "../fight/people.ts";
 import type { Mine } from "./index.ts";
 import { RIVAL } from "./who.ts";
 
-/** `sight`: what is seen or heard there as he gets up. Nobody explains it. */
-export type City = { readonly act: number; readonly name: string; readonly sight: string };
+/** `sight`: what is going on there as he gets up, where it is funny. */
+export type City = { readonly act: number; readonly name: string; readonly sight?: string };
 
 export const CITIES: Readonly<Record<string, City>> = {
-  dayton: { act: 1, name: "Dayton, Ohio", sight: "A wing sticks out of a neighbour's garage." },
-  madison: { act: 1, name: "Madison, Wisconsin", sight: "A plastic flamingo in your grass. Only the head shows." },
-  muncie: { act: 1, name: "Muncie, Indiana", sight: `A man with a notebook on the sidewalk, looking from ${RIVAL} to you.` },
-  akron: { act: 1, name: "Akron, Ohio", sight: `${RIVAL} mows the devil strip too.` },
-  duluth: { act: 1, name: "Duluth, Minnesota", sight: `The bridge is up. ${RIVAL} runs on the spot in front of it.` },
-  syracuse: { act: 1, name: "Syracuse, New York", sight: "A traffic light with the green on top." },
-  binghamton: { act: 1, name: "Binghamton, New York", sight: "A carousel, and a line of people each holding one piece of litter." },
-  yakima: { act: 1, name: "Yakima, Washington", sight: "A sign: THE PALM SPRINGS OF WASHINGTON." },
-  lincoln: { act: 1, name: "Lincoln, Nebraska", sight: "The lunch board of the diner: chili with a cinnamon roll." },
-  mobile: { act: 1, name: "Mobile, Alabama", sight: `Beads in the tree. ${RIVAL} is up there getting them out.` },
-  pueblo: { act: 1, name: "Pueblo, Colorado", sight: "A burger in a bowl, somewhere under the chile." },
-  altoona: { act: 1, name: "Altoona, Pennsylvania", sight: "Square pizza with a slab of yellow cheese on it. They know." },
+  dayton: { act: 1, name: "Dayton, Ohio" },
+  madison: { act: 1, name: "Madison, Wisconsin" },
+  muncie: { act: 1, name: "Muncie, Indiana" },
+  akron: { act: 1, name: "Akron, Ohio" },
+  duluth: { act: 1, name: "Duluth, Minnesota", sight: `The bridge is up. ${RIVAL} is running on the spot in front of it.` },
+  syracuse: { act: 1, name: "Syracuse, New York" },
+  binghamton: { act: 1, name: "Binghamton, New York" },
+  yakima: { act: 1, name: "Yakima, Washington" },
+  lincoln: { act: 1, name: "Lincoln, Nebraska" },
+  mobile: { act: 1, name: "Mobile, Alabama", sight: `There are still beads in the trees. ${RIVAL} is up there getting them out.` },
+  pueblo: { act: 1, name: "Pueblo, Colorado" },
+  altoona: { act: 1, name: "Altoona, Pennsylvania" },
   saltlake: { act: 2, name: "Salt Lake City", sight: "Somebody walks down the corridor in ski boots." },
   raleigh: { act: 2, name: "Raleigh", sight: "Somebody is defending his doctorate to the ice machine." },
-  pittsburgh: { act: 2, name: "Pittsburgh", sight: "Six alarms next door, four minutes apart." },
+  pittsburgh: { act: 2, name: "Pittsburgh", sight: "Next door an alarm goes off every four minutes." },
   austin: { act: 3, name: "Austin", sight: "A man screams in an ice bath. Then he does it again for the camera." },
-  boston: { act: 3, name: "Boston", sight: "Rowers on the river, and somebody small with a megaphone." },
+  boston: { act: 3, name: "Boston", sight: "On the river, somebody small is shouting at eight people in a boat." },
   washington: { act: 3, name: "Washington", sight: "Through the wall: \"Let's circle back.\"" },
-  newyork: { act: 4, name: "New York", sight: "A mower, far above you." },
-  sanfrancisco: { act: 4, name: "San Francisco", sight: "A calm voice through the wall, all night." },
+  newyork: { act: 4, name: "New York" },
+  sanfrancisco: { act: 4, name: "San Francisco" },
 };
 
 const promised = (fights: number, most: number) => [{ kinds: ["fight", "hard"] as const, least: fights, most }, { kinds: ["unknown"] as const, least: 1, most: 3 }];

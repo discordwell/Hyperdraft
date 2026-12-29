@@ -8,7 +8,7 @@ import { HERO, PARTNER, RIVAL } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { CHAIRS } from "../fight/along.ts";
 import { ME, PEOPLE, bearing } from "../fight/people.ts";
-import { DESKS, LATE, NIGHT, TOP } from "../fight/rules.ts";
+import { DESKS, LATE, MOVING, NIGHT, TOP } from "../fight/rules.ts";
 import { jobOf } from "../fight/says.ts";
 import { terms } from "./terms.ts";
 
@@ -24,8 +24,9 @@ const RUNGS = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, ow
 const pages: readonly AskPage[] = [
   page("rule", "u:win", "How you win a fight", ["Fill the week of the boss: hand over hours until no hour of it is free. The others in the room need not be full.", "Whoever else gets a full week signs, sits down in your row at once and does for you what they did to you.", "The boss is upstairs at first and comes down on a day you are told, or when nobody else is left. Some bosses have more than one week.", "The fight is lost, and the run with it, when your patience is at 0."]),
   page("rule", "u:fight", "A turn", ["You play cards for energy. Then you press END TURN: everybody in your row works once, from left to right, and then everybody in the room does.", "Your row works for whoever goes first in the room. Press somebody else up there, and they go first. What is too much for one goes on to the next, from left to right.", "Both buttons say beforehand how many hours your row will hand over and how much patience the room will cost you.", "In the morning your hand is put away and you draw five new cards. When the pile is empty, all the cards you have used are shuffled into a new one."]),
+  page("rule", "u:relocate", "Who sits where", ["A row works from left to right, so it matters who sits before whom. An Accountability Partner makes whoever sits before him work again, and a Lawyer is worth more once the emails are written.", `Everybody is open to relocation. Drag somebody of your row to another place in it, ${HERO} too, for ${MOVING} energy. While you hold them, every number shows the turn as it would be.`, "The people in the room can be relocated the same way: an Accountability Partner with nobody before him has nobody to make work again. The boss stays where he is.", "Whoever signs sits down at the end of your row."]),
   page("rule", "u:night", "When to press OVERTIME", [`Everybody works once, and then again for every can they have, ${NIGHT} rounds at most. Whoever signs in the night works along.`, "Whoever has no can left sleeps the next day, so your row stands still while the room goes on.", "A night in which the boss's week gets full costs you nothing: the fight is over."]),
-  page("rule", "u:desks", "Ten desks", [`Your row has ${DESKS} desks, and ${HERO} has the first. When all are taken, an Intern goes home for whoever signs. When there is no Intern either, whoever signs goes home.`]),
+  page("rule", "u:desks", "Ten desks", [`Your row has ${DESKS} desks, and ${HERO} begins at the first. When all are taken, an Intern goes home for whoever signs. When there is no Intern either, whoever signs goes home.`]),
   page("rule", "u:doug", `${HERO} himself`, [`${HERO} works too, and loses patience by it every time. Press him and he sits down, and does nothing more until you press him again.`]),
   page("rule", "u:late", "If it takes long", [`From day ${LATE} on everybody in the room goes up a step every morning, past step ${TOP} too, and whoever only helped the others until then hands you an hour a step besides.`]),
   page("rule", "u:chairs", "Who comes along", [`After a fight one of those who signed in it may come along, on step 1. There are ${CHAIRS} chairs, and whoever sits there works for you from the first day of every fight.`, `They are hard to bear: each costs you ${bearing("intern")} patience as a fight begins, and whoever is higher up ${bearing("vest")}. A chair may stay empty.`, `Before any stop on the map you can change their order, or send one of them home. Of the owners only ${RIVAL} comes along.`]),
@@ -40,7 +41,7 @@ const pages: readonly AskPage[] = [
     return page("card", `c:${id}`, now.name, [`${RARITIES[now.rarity]}. ${costs(now.cost)}${now.text}`, ...(up === null ? [] : [`Underlined: ${costs(up.cost)}${up.text}`])]);
   }),
   ...Object.entries(GEAR).map(([id, piece]) => page("trophy", `r:${id}`, NAMES[id] ?? id, [`${SLOT_NAMES[piece.slot]}. ${words.artifactWords(id)}`])),
-  ...Object.entries(PEOPLE).map(([id, who]) => page("foe", `e:${id}`, who.name, id === ME ? ["That is you. You stand first in your row.", jobOf(id, 1, 0), "Press yourself to sit down: then you do not work, and lose no patience by it."] : [`${RUNGS[who.rung]}. ${jobOf(id, 1, 0)}`, `As you walk in: ${who.at}`, `Works for you: ${who.job}.`])),
+  ...Object.entries(PEOPLE).map(([id, who]) => page("foe", `e:${id}`, who.name, id === ME ? ["That is you. You stand first in your row, until you relocate yourself.", jobOf(id, 1, 0), "Press yourself to sit down: then you do not work, and lose no patience by it."] : [`${RUNGS[who.rung]}. ${jobOf(id, 1, 0)}`, `As you walk in: ${who.at}`, `Works for you: ${who.job}.`])),
 ];
 
 export const ask: AskFile = { v: 1, game: terms.game, title: "Make Them Work!", relic: ["thing to wear", "things to wear"], build: "1", pages };

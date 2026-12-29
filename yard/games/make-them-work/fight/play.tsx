@@ -44,7 +44,7 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
     case "sits": v.sits = e.on; break;
     case "horn": v.horn = { left: false, now: true }; break;
     case "aim": v.aim = [e.id, ...v.aim.filter((id) => id !== e.id)]; break;
-    case "seat": seat(v.crew, e.id, e.to); break;
+    case "seat": seat(v, e.id, e.to); break;
     case "signs": ((m) => m !== undefined && (m.free = 0))(find(v, e.id)); break;
     case "join":
       gone(v, e.man.id);
@@ -97,8 +97,9 @@ export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => 
   tells.current = each;
   if (run.current?.of !== shown) {
     // Whoever was set down on another place by hand sits there already.
-    const plays = shown.ev.length > 0 && shown.was !== null && shown.ev[0]!.t !== "seat";
-    run.current = { of: shown, at: plays ? lay(shown.ev, shown.fight.over).at : [], v: clone(plays ? shown.was! : shown.fight), i: 0, night: null, total: 0, by: new Map(), done: !plays };
+    const sat = shown.ev[0]?.t === "seat" ? 1 : 0, plays = shown.ev.length > sat && shown.was !== null;
+    run.current = { of: shown, at: plays ? lay(shown.ev, shown.fight.over).at : [], v: clone(plays ? shown.was! : shown.fight), i: sat, night: null, total: 0, by: new Map(), done: !plays };
+    if (plays && sat === 1) tell(run.current.v, shown.ev[0]!, shown.fight);
   }
   useEffect(() => {
     const r = run.current!;

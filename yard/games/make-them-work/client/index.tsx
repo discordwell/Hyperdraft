@@ -11,6 +11,7 @@ import { CITIES, cityOf } from "../content/cities.ts";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
 import { dropOf } from "../fight/board.tsx";
 import { CARDS } from "../fight/cards.ts";
+import type { Fight } from "../fight/rules.ts";
 import { terms } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
 import { cues } from "./cues.ts";
@@ -43,7 +44,10 @@ function route({ obs, view }: Model): Route {
 function gesture(at: string, o: Pick<NonNullable<Model["obs"]>, "deck" | "page">): Gesture {
   const play = at.startsWith(FIGHT) ? dropOf(at.slice(FIGHT.length)) : null;
   if (play !== null) return play.first === null ? { kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${play.at}"]` } : { kind: "steps", steps: [play.first, play.at].map((to) => ({ kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${to}"]` })) };
-  if (at.startsWith(`${FIGHT}seat:`)) return (([, , id, to]) => ({ kind: "drag" as const, from: `[data-man="${id}"]`, to: `[data-seat="${to}"]` }))(at.split(":"));
+  if (at.startsWith(`${FIGHT}seat:`) && "at" in o.page && o.page.at === "fight") {
+    const [, , id, to] = at.split(":"), side = (o.page.fight as Fight).crew.some((m) => m.id === Number(id)) ? 0 : 1;
+    return { kind: "drag", from: `[data-man="${id}"]`, to: `[data-seat="${side}:${to}"]` };
+  }
   if (at.startsWith("come:")) return { kind: "drag", from: `[data-comes="${at.slice(5).split("@")[0]}"]`, to: `[data-drop="chair:${at.split("@")[1]}"]` };
   if (at.startsWith("move:")) return { kind: "drag", from: `[data-chair="${at.slice(5).split("@")[0]}"]`, to: `[data-drop="chair:${at.split("@")[1]}"]` };
   if (at.startsWith("wear:")) return { kind: "drag", from: `[data-gear="${at.slice(5)}"]`, to: '[data-drop="him"]' };
