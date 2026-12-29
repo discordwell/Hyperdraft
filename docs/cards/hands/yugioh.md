@@ -358,3 +358,309 @@ saw: "-8" at the left edge with the rest under the panel, my life points down to
 - My best turn: turn 3. Spear Dragon pierced their face-down monster for 1300. It needed a hidden monster with low defence and their hidden trap staying shut. Turn 6 did more, two Blue-Eyes found and one brought down in one turn, but it lost me the match; it needed Graceful Charity, The White Stone of Legend and Premature Burial together.
 - Their best turn: turn 4. Chaos Sorcerer destroyed Luster Dragon, Tribe-Infecting Virus destroyed Masked Dragon, and Man-Eater Bug turned up and destroyed the second Masked Dragon that had come for it: three of my monsters in one turn. It needed Man-Eater Bug laid the turn before and the Virus in the hand.
 
+<!-- second round, 29 December 2026 -->
+# yugioh: the second round (29 December 2026)
+
+Three new players, two matches each, in a real browser, press by press. What stands first was not closed by a mender; its last line says what became of it.
+
+- E = yugioh2-desk: knows card games, at a desk, Regular and then Hard
+- X = yugioh2-wiki: reads the wiki first and plays to win, Hard and then Regular
+- Q = yugioh2-phone: on a phone held sideways, Regular and then Hard
+
+## Mended, or meant so
+
+### ~~E1 CANNOT TELL: a small red sword with 100 stands over my life points and nothing says what it is~~
+where: match 1, turn 1, picture 004
+did: nothing, my first turn had just begun
+expected: only my life points there, as on the other side
+saw: a sword and "100" above my 8000; I guess it is what their frog could do to me next turn, but the frog lies in defence and shows a shield with 100
+added at picture 011: while I held Lava Golem over their side the 100 went pale and a red 3000 came beside it, so it does seem to count what could hit me next turn
+**looked up:** meant so: what their monsters could take on their next turn; pointing at it says so in words, and you had found it out
+
+### ~~E2 CANNOT TELL: the gold place for Lava Golem lies on my side although the card says it goes to them~~
+where: match 1, turn 1, picture 011
+did: took Lava Golem from the hand and held it over their frog
+expected: a marked place on their side, because the card says I give it to them
+saw: their two monsters cracked, but the only gold field was in the middle of my own row and said "3000 ATTACK"
+**looked up:** mended in 99d00fe055: its place is lit on their side
+
+### ~~E3 WRONG: the big card shown while I play Lava Golem speaks as if the other side had played it on me~~
+where: match 1, turn 1, picture 012-1
+did: dropped Lava Golem on their side
+expected: the words my hand card had (picture 009), where I tribute their monsters
+saw: the text now begins "They tribute 2 of your monsters", although it was I who tributed two of theirs; also the card still stood in my hand at the same moment
+**looked up:** mended in 99d00fe055: a card you give them speaks to you as the one who gave it, and is not held up to you; with a test
+
+### ~~E4 WRONG: a trap held over one free place is shown lying in the place beside it~~
+where: match 1, turn 1, picture 013
+did: took Gravity Bind and held it over the middle place of my back row
+expected: it to lie where I hold it, since the places are drawn one by one
+saw: the card appeared one place further right; the whole row has one gold frame
+**looked up:** mended in 99d00fe055: only the hollow a trap comes to is lit; it still goes there wherever in the row you let it go
+
+### ~~E5 CANNOT TELL: a small golden thing drifts along the blue strip between the two sides~~
+where: match 1, turn 1, pictures 015-2, 015-4 and 015
+did: played Wave-Motion Cannon, which was answered and destroyed
+expected: nothing there
+saw: a little golden leaf or coin in a different spot of the strip in each picture; I do not know if it is ornament or means something
+**looked up:** meant so: a leaf on the water; it means nothing
+
+### ~~E6 WRONG: the attacking monster lies on top of my own life points while I have to choose an answer~~
+where: match 1, their turn 2, picture 018
+did: pressed Gravity Bind among the answers
+expected: to read my life points while I decide, as they are what the attack is about
+saw: Lava Golem stands over the upper half of my 8000, and the "-3000" that stood below it is gone once the trap is chosen
+**looked up:** mended in 99d00fe055: while you are asked, whoever attacks you stands clear of your life. That the -3000 goes when you point at Gravity Bind is meant so: with it the attack costs nothing
+
+### ~~E7 WRONG: the line that says their turn ends lies on top of my pile of banished cards~~
+where: match 1, their turn 2, picture 019 and 019-3
+did: fired Gravity Bind, which a monarch then banished; the next question came up
+expected: to see the small new pile with its number 1, as in picture 019-2
+saw: "THEIR TURN ENDS" covers it; only slivers of the pile and its number stick out above and below
+**looked up:** mended in 99d00fe055: the question stands over the answers, off the deck and the piles
+
+### ~~E8 WRONG: the two strength labels cover the other side's life points while I aim at their leftmost monster~~
+where: match 1, turn 4, picture 034
+did: took Solar Flare Dragon and held it over the leftmost Ojama
+expected: to read their life points beside the "-300" that the attack would cost them
+saw: the labels 1000 and 1500 lie over the last digits of the 3600
+**looked up:** mended in 99d00fe055: the two numbers never stand on the side of the life
+
+### ~~E9 CANNOT TELL: marks appear on their two face-down cards and nothing explains them~~
+where: match 1, turn 8, picture 049
+did: summoned Cannon Soldier and pressed it, so that it offered to give itself up
+expected: only the offer and the monsters I can choose
+saw: over each of their face-down cards a small sign with an arrow down, "1400" and an arrow to the right, and a red "?" below; I guess it warns of a trap if my 1400 attacks, but no words say so
+**looked up:** meant so: what this card has let pass; pointing at it says it, and the "?" is your guess
+
+### ~~E10 WRONG: the end panel puts Lava Golem's 1000 in my turn, though it came at the start of theirs~~
+where: match 1, after the end, picture 051 (the hit itself: picture 017-1)
+did: won, and read the three small cards in the panel
+expected: "Their turn", since the card says its holder takes 1000 at the start of their own turn
+saw: beside Lava Golem "-1000" and "Your turn 1"; the bar in picture 017-1 read "Their turn 1" as the 1000 went off
+**looked up:** mended in 99d00fe055: what falls as a turn begins belongs to that turn; with a test
+
+### ~~E11 CANNOT TELL: two little gold badges with a red swirl are new on the first page~~
+where: between the matches, picture 053
+did: went back by "Other decks" after winning with Burn
+expected: the first page as it was in picture 003
+saw: one badge in the corner of my Burn deck and one alone at the top, right of "Wiki"; I guess they stand for the win, but no words are with them
+**looked up:** meant so: the stamps of the matches you have played with this deck; resting on one says which
+
+### ~~E12 WRONG: the line that says what they summon lies over my deck and my graveyard~~
+where: match 2, their turn 2, picture 072
+did: ended my turn; they summoned a monster and I was asked for an answer
+expected: to still see the number of cards in my deck and graveyard, as in picture 072-1
+saw: the box with the summoned monster's text covers the lower half of both piles, their numbers and the small pile under them (the same kind of thing as point 7, with a bigger box)
+
+added to 9 at match 2, turn 3, picture 074: the marks came again when I summoned Blizzard Dragon, now with "1800"; the sign with the arrow down is the one my own Torrential Tribute carries for "answers a summon", so I now read them as "this card was silent when you summoned a 1800". The number is my monster's strength, not a warning. The red "?" is still unexplained
+**looked up:** mended in 99d00fe055: as 7
+
+### ~~E13 WRONG: the card I am holding cannot be seen while I hold it over my own two monsters~~
+where: match 2, turn 7, picture 091
+did: took one Blue-Eyes White Dragon from the hand and held it over the middle of my row, where Blizzard Dragon lies
+expected: to see the card under the pointer or lying on its place, as Des Koala did in picture 022
+saw: the card is gone from the hand and shown nowhere; one place is plain gold without number or word, the one beside it says "2500 FACE-DOWN"
+added to 13 at picture 092: the same with the pointer moved onto the plain gold place itself; still no card, no number and no word there
+**looked up:** mended in 99d00fe055: a card is drawn in its place only where nobody stands in it any more, else it stays in the hand that holds it
+
+### ~~E14 CANNOT TELL: a second sign, a crossed-out sword, has come onto the trap in my hand~~
+where: match 2, turn 8, picture 102
+did: attacked with one Masked Dragon and summoned the next one from the deck
+expected: Mirror Force to look as it did before the attack (picture 098), with one sword sign
+saw: a small crossed-out sword below the first sign; I guess that laying the card now ends my attacks for this turn, but no words say so
+added to 14 at picture 103: cleared up. Holding the card over the row brings the words "Laying it now ends your attacks for this turn.", and the same sign then stands on my Masked Dragon. The words do cover the upper part of the card being laid
+
+added to 9 at match 2, their turn 8, pictures 104-1 and 104-2: the red "?" seems to be a guess I may make about a face-down card. The bar read "Burn guesses that a face-down card answers an attack: wrong" over my Snatch Steal, and their life went from 6600 to 5100
+**looked up:** meant so: you found it out by holding the card: the sign says beforehand that laying it ends your attacks
+
+### ~~E15 CANNOT TELL: nothing told me that face-down cards can be guessed, nor what a wrong guess costs~~
+where: match 2, their turn 8, pictures 104-1 and 104-2
+did: ended my turn and looked at the pictures on the way
+expected: to have met such a rule in words before it was used; I had only seen the unexplained "?" since match 1, turn 8
+saw: they guessed, a red sign with a sword and a cross came up, and "-1500" at their life points; the price stood nowhere before
+added to 15 at match 2, turn 9, picture 106: pressing the "?" explains it. "What does it answer?" with three choices, how many of their cards fit each, and "Right: it is destroyed. Wrong: you lose 1500." So the rule is told, but only to somebody who presses the "?"
+**looked up:** meant so: the first lesson has you guess once, and the "?" says what it costs before you choose
+
+### ~~E16 WRONG: the question about a face-down card lies over my own life points~~
+where: match 2, turn 9, picture 106
+did: pressed the red "?" on their left face-down card
+expected: to read my life points beside a question that can cost me 1500 of them
+saw: the box covers all but the first two digits of my 2800, and most of my left Blue-Eyes
+**looked up:** mended in 4bcb15ec87: the question lies beside the card and off both lives, where there is room
+
+### ~~E17 CANNOT TELL: the end panel carries signs without words~~
+where: match 2, after the end, picture 109
+did: summoned Blizzard Dragon, was answered with Ring of Destruction, and lost
+expected: to understand from the panel what decided the match, as the first two small cards say ("-1400", "-3000")
+saw: a third small card with the same trap, a skull and "1"; and under "Your life is gone" a small gold badge beside a grey broken one. I guess the skull counts a destroyed monster and the badges stand for my win and my loss
+**looked up:** meant so: a skull and its number are the monsters a card took; resting on any of them says it
+
+### ~~X1 UNFINISHED: two of the six mistakes in the wiki's Hints have only a grey book sign where the others have a card's picture~~
+where: before match 1, wiki, Hints, picture 010
+did: rolled the Hints page down to "What one gets wrong at first"
+expected: a picture beside each, as beside "Putting every monster into attack against face-down cards."
+saw: "Summoning a weak monster and ending the turn." and "Attacking, then summoning another monster to attack too." both have the same plain book sign
+**looked up:** mended in 4bcb15ec87: each has a card beside it
+
+### ~~X2 CANNOT TELL: how many cards my deck has~~
+where: before match 1, wiki, pictures 013 and 026
+did: opened Decks, Goat Control, and later How to play, "The start and the end"
+expected: the same number on both pages
+saw: Goat Control says "43 cards"; the other page says "Both sides have 8000 life, a deck of 40 cards". I take it the three fusion monsters are the difference; the deck's page does not set them apart
+**looked up:** mended in 4bcb15ec87: the rules page says that a few decks have some fusion monsters more beside the 40; the deck's page counts those too
+
+### ~~X3 CANNOT TELL: Black Luster Soldier carries two tribute signs though no tribute brings it~~
+where: match 1, turn 4, picture 059
+did: rested the pointer on it in my hand
+expected: the wiki says of that sign "It costs a Tribute for each of these", so two monsters of mine given up would bring it
+saw: the same card says "It comes only in its own way" and "Summon it only by banishing 1 LIGHT and 1 DARK monster from your graveyard", and still shows the two signs, small in the hand too
+**looked up:** mended in 4bcb15ec87: a card that no tribute brings shows no tribute signs
+
+### ~~X4 WRONG: the tribute sign of a card in hand disappears as soon as a card lies to its right~~
+where: match 1, turn 6, picture 070 (turn 5, picture 068 shows it still)
+did: drew one more card
+expected: Airknight Parshath keeps the one tribute sign beside its number that it had in picture 068
+saw: with Sinister Serpent beside it no sign is to be seen on Airknight, nor any on Black Luster Soldier; only the last card of the hand ever shows it
+**looked up:** mended in 4bcb15ec87: what a card costs stands under its number, where the next card does not lie on it
+
+### ~~X5 WRONG: with one free place left, the two landing fields for a monster lie behind my own monsters and their words cannot be read~~
+where: match 1, turn 9, pictures 084 and 085
+did: took Magician of Faith from the hand, with four monsters on my side, and carried her over the last free place
+expected: the two fields "ATTACK" and "FACE-DOWN", as on every turn before
+saw: two wide yellow fields under my monsters; a scrap of a white label shows on either side of Sinister Serpent; which half means face-down I found only by moving about until the card turned sideways
+**looked up:** mended in 83e80e1717: with one place left, its farther half is for attack and its nearer for face-down, each with its number, and nobody stands before them
+
+### ~~X6 WRONG: my summon of 1900 passed their face-down card and is not written on it~~
+where: match 1, turn 10, pictures 095 and 096
+did: gave up Solar Flare Dragon and summoned Airknight Parshath (1900) after two attacks of 300; rested the pointer on their face-down card
+expected: "a summon of up to 1900 pass", because the wiki says "What it let pass is written on it, for both of you", and the summons of 300 and 1400 were written there
+saw: "Let an attack of 300 and a summon of up to 1400 pass."
+**looked up:** mended in 83e80e1717: a card that has seen a dozen things goes on telling the greatest of each kind; with a test
+
+### ~~X7 CANNOT TELL: why they threw a Stealth Bird of 700 onto my D.D. Warrior Lady of 1500~~
+where: match 1, their turn 13, pictures 103 to 105
+did: ended my turn at 700 life; Wave-Motion Cannon had its one charge and I had 200 left
+expected: that they give up the cannon at once, 1000 against my 200
+saw: "STEALTH BIRD ATTACKS D.D. WARRIOR LADY", they lost 800 and the bird, and only then the cannon ended the match. The wiki has a line for it ("it saw another way that wins as surely"), nothing on the table says so
+**looked up:** meant so: it had won either way, and threw the bird first. The wiki says it; no sign on the table would be worth its room
+
+### ~~X8 CANNOT TELL: the list of what happened does not name the card that took 500 of my life~~
+where: after match 1, Look back, picture 106
+did: pressed "Look back" and read the last lines
+expected: that Nightmare Wheel is named, as Messenger of Peace and Wave-Motion Cannon are
+saw: "You end the turn" and under it "You: life 700 -> 200"
+**looked up:** mended in 83e80e1717: "Nightmare Wheel takes 500 from you"
+
+### ~~X9 CANNOT TELL: the end page puts Just Desserts beside the 1500 I lost by my own wrong guess~~
+where: end of match 1, picture 109
+did: read the three small pictures with the largest losses
+expected: a sign for the guess (the red question mark), since no card of theirs took those 1500
+saw: the picture of Just Desserts, "-1500", "Your turn 4"; Just Desserts itself took 1000 from me in turn 7 and that is not listed
+**looked up:** mended in 83e80e1717: a wrong guess stands there with the sign of a guess and no card; with a test
+
+### ~~X10 WRONG: the name of Dimension Wall is cut off in the hand~~
+where: match 2, turn 1, pictures 116 and 117
+did: looked at my hand
+expected: the whole name under the card, as under the others
+saw: "Dimension Wal" and half an l; the next card covers the rest. Mystical Space Typhoon beside it is broken into two lines instead
+**looked up:** mended in 83e80e1717: a name keeps to what is seen of its card beside the next one
+
+### ~~Q1 WRONG: choosing a deck throws a fan of five cards over the title and over the text that says what the deck does~~
+where: before match 1, first page, picture 005
+did: pressed the third small deck picture on the left, then the fourth on the right
+expected: the name and the text of the deck I chose, readable at once
+saw: five large card pictures lay over the title, over "MONARCHS" and over the name of the other deck; on the next picture (006) they were gone by themselves
+**looked up:** mended in 99d00fe055: on a phone held sideways no fan of cards comes up over the names
+
+### ~~Q2 CANNOT TELL: Enemy Controller has two effects and nothing says which one I am about to play~~
+where: match 1, their turn 1, picture 020
+did: pressed Enemy Controller as my answer, then their 1500 monster
+expected: a word saying what will happen to that monster, since the card says it either changes how a monster stands or takes one for a monster of mine
+saw: a red arrow to the monster and "PLAY IT"; my own face-down monster glows red too, with no word why
+**looked up:** mended in 99d00fe055: pointing at the monster shows in gold how it will stand then (defence and its number, face-down, or an arrow to the side it goes to)
+
+### ~~Q3 WRONG: the box that offers to turn my face-down monster up is cut off by the lower edge and lies over my hand~~
+where: match 1, turn 2, picture 023
+did: pressed my face-down Gravekeeper's Guard
+expected: the whole text of the offer, and my hand still visible
+saw: the last line of the "TURN IT UP" box is cut through by the edge of the picture, and the box hides the fourth card of my hand
+**looked up:** mended in 99d00fe055: on a phone held sideways the slab stands over the monster's head, off the hand
+
+### ~~Q4 WRONG: a big "-300" lay over their life points although they lost no life points~~
+where: match 1, their turn 4, picture 040-2
+did: ended my turn and watched theirs
+expected: a minus over the red 6500 to be life they lose, as it was with the "-500" one turn before
+saw: "-300" across the lower part of 6500; the number stayed 6500. It was the attack that their Breaker the Magical Warrior gave up (1900 became 1600)
+**looked up:** mended in 99d00fe055: a monster's number runs to what it is now, with an arrow beside it, and no "-300" flies off it any more
+
+### ~~Q5 CANNOT TELL: a small sword with 200 stands beside my life points while I am asked for my answer~~
+where: match 1, their turn 4, picture 040
+did: nothing yet, D.D. Warrior Lady attacks my Mystic Tomato
+expected: only what this attack costs me, the "-100" under my 5500
+saw: beside it a second small label, a sword and 200, with no word what it counts; in other pictures a sword label stood above my life points instead (500 in 040-1)
+(added to 5, turn 5, picture 045: when I am about to turn a monster to attack, the same label goes from 0 to 400 in red. It seems to be what their monsters on the field could take from me in their next attacks. No word on the page says so.)
+**looked up:** meant so: what their other monsters can still take after this attack; a finger held on it says so
+
+### ~~Q6 CANNOT TELL: turning my second monster to attack after the first had attacked ended the battle for the turn~~
+where: match 1, turn 5, pictures 049 to 051
+did: attacked with one Gravekeeper's Spy, then turned the other from defence to attack and pressed it to attack a sheep
+expected: that it could attack too, since it was lit in gold before and the first one had been turned and had attacked in the same turn
+saw: it was turned, but nothing was lit any more; pressing it said "The battle is over for this turn"
+(added to 6, picture 052: after UNDO and pressing the monster again, the offer "TO ATTACK" shows a small crossed-out sword beside 1200. That is the only sign, and it has no words; I had sent the two presses together and not seen it.)
+**looked up:** meant so: turning a monster ends the attacks; the crossed-out sword on the offer says so before you do it
+
+### ~~Q7 CANNOT TELL: dark labels with a sword, 1200 and an arrow appeared over their two set cards after my attack~~
+where: match 1, turn 7, picture 065
+did: attacked Magician of Faith (300) with my Gravekeeper's Spy (1200); they let it happen
+expected: only the damage and the destroyed monster
+saw: over each of their two set cards a dark strip with a sword, "1200" and an arrow to the right, and a red "?" on the face-down one; no word what they mean. My guess is that these cards were there and did not answer an attack of 1200
+**looked up:** meant so, as E9
+
+### ~~Q8 WRONG: the red arrow of my Ring of Destruction points at an empty place, not at the monster I chose~~
+where: match 1, their turn 7, picture 069
+did: Blade Knight was attacking and stood in front of my Gravekeeper's Spy; I pressed Ring of Destruction, then Blade Knight
+expected: the arrow to end on Blade Knight, as it ended on the monster I chose in picture 043
+saw: the arrow ends on the empty place in their row that Blade Knight had come from; only the cracks on Blade Knight and "-1600" on both sides show that it is the one chosen
+**looked up:** mended in 99d00fe055: the arrow ends on whoever attacks where it stands; the white sign too, in 4bcb15ec87
+
+### ~~Q9 CANNOT TELL: Cyber Dragon stood pale on its place, but no SUMMON button came and nothing said what was still missing~~
+where: match 1, turn 10, pictures 082 and 083
+did: played Soul Exchange on Thousand-Eyes Restrict, pressed Cyber Dragon in my hand, then "ATTACK 2100"
+expected: the big button to change to "SUMMON", as it did for Mystic Tomato in picture 036
+saw: Cyber Dragon pale on the place, Thousand-Eyes Restrict and the card under it cracked, but the button still says "PUT BACK"; no word asks for anything
+(added to 9, picture 084-1: a second press on the pale Cyber Dragon itself summoned it. The button never offered it and nothing said that this was the way.)
+**looked up:** mended in 4bcb15ec87, for every game: the button says "Summon" also where the only monster it can be paid with needs no asking
+
+### ~~Q10 WRONG: the name under a card in the choice panel is cut off by the panel's lower edge~~
+where: match 1, their turn 10, picture 086
+did: let Mystic Tomato be destroyed and was asked to choose a monster from my deck
+expected: the whole name under each of the three cards
+saw: "Dekoichi the Battlechanted Locomotive" takes three lines and the third is cut through by the edge
+**looked up:** mended in 4bcb15ec87: on a phone held sideways the name stands on the card itself
+
+### ~~Q11 WRONG: the large view of Caius the Shadow Monarch shows no picture of the card~~
+where: match 1, turn 11, picture 089
+did: held my finger on the card in my hand
+expected: the large card with its attack and defence beside the text, as with every card before (pictures 071 and 077)
+saw: only the text box at the right edge; no picture, and neither its 2400 attack nor its defence is written anywhere in it
+(added to 8, their turn 12, picture 095: the same with Compulsory Evacuation Device on the attacking Tribe-Infecting Virus. The arrow and the white return sign lie on the empty place it came from, while the monster stands over my life points.)
+**looked up:** mended in 4bcb15ec87: one of its three explanations said the same as another and took the picture's room
+
+### ~~Q12 CANNOT TELL: a small icon of a torn card stands at the top right of the first page after my lost match~~
+where: after match 1, first page, picture 098
+did: pressed "Other decks" on the end screen
+expected: the first page as it was before match 1
+saw: a faint icon like a card torn in two, with no word or number; it was not there in picture 007
+**looked up:** meant so: as 11, a match you lost; resting on it says so
+
+### ~~Q13 CANNOT TELL: my set Scapegoat was destroyed after a "guess", and I was not asked for an answer~~
+where: match 2, their turn 2, pictures 108-1 to 108-4
+did: set Mirror Force and Scapegoat, ended my turn
+expected: to be asked, as I was with Enemy Controller in match 1; Scapegoat carries the same burst sign, which there meant that it answers a card that would remove it
+saw: the line at the top said the Warriors guess that a face-down card answers an attack, "right"; then Scapegoat lay in my graveyard. No picture showed whose effect it was or why I could not answer
+(added to 13, picture 109: the log says "Scapegoat is destroyed" right under the guess. So a side may guess what a set card answers, and a right guess destroys it. Nothing I had seen until then told me this.)
+(added to 7: the red "?" and the gold edge on their set card in match 1 were probably the same guess offered to me. I never knew it could be pressed for that.)
+(added to 13, their turn 3, picture 114-1: the same again. Raigeki Break was destroyed by a right guess. It carries the burst sign too, and again I was not asked.)
+(added to 12, after match 2, picture 127: the end screen now shows two torn cards, one small and one larger, after my second lost match. So they seem to count my losses. No word says so.)
+**looked up:** meant so: a side may guess once a turn what a card of the other has waited for, and a right guess destroys it at once. You do the same with the red "?" on theirs

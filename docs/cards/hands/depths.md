@@ -574,3 +574,294 @@ saw: after "IT HAS NO TORPEDO, SO IT CANNOT STEP IN FOR ANOTHER BOAT" comes "AIR
 - My best turn: round 4. Whisper Below, one Listening Post sinks the loaded Echo Repeater, then Stalker 5, Flagship 2, Listening Post 2, for the last 9. It needed the boats of round 3 alive, their Flagship found at Mid, and 2 Sonar.
 - Their best turn: round 2. Two Echo Repeaters launched, Diesel Whisper found and without torpedo, Stalker and Diesel Whisper sunk, 2 on my Flagship. It needed Sea Scout and Coastal Raider from the round before, 4 Torpedoes and 3 Sonar.
 
+<!-- second round, 29 December 2026 -->
+# depths: the second round (29 December 2026)
+
+Three new players, two matches each, in a real browser, press by press. What stands first was not closed by a mender; its last line says what became of it.
+
+- F = depths2-desk: knows card games, at a desk, Regular and then Hard
+- Y = depths2-wiki: reads the wiki first and plays to win, Hard and then Regular
+- Q = depths2-phone: on a phone held sideways, Regular and then Hard
+
+## Mended, or meant so
+
+### ~~F1 CANNOT TELL: the red number that appears on the sonar while I pull looks like a price and could be what is left~~
+where: match 1, turn 1, picture 021
+did: held my Flagship over DEEP without letting go
+expected: to read what the dive costs
+saw: a red "2" at the sonar dial that says 3. I took it for a price of 2.
+added: picture 024 (Resupply Run costs 2, sonar 3, red "1") cleared it up: it is what will be left.
+**looked up:** mended in 94ad0e9f84: the arrow the boats have stands before it, and it is no longer red
+
+### ~~F2 CANNOT TELL: nothing says how often a boat may change its depth in one turn~~
+where: match 1, turn 1, pictures 011 and 026
+did: rested the pointer on my Flagship and pulled it up to PERISCOPE
+expected: the plate of the boat, or the flags, to say whether it can go up, fire and dive again in the same turn
+saw: "WHEN IT DIVES, REPAIR 2 OF ITS HULL" and no word on how many moves it has
+**looked up:** mended in 94ad0e9f84: the plate says "It can go up or down one depth this turn"
+
+### ~~F3 WRONG: the other side's row of counts lies over the masts of its own ships~~
+where: match 1, turn 3, picture 048
+did: only looked at the picture after their turn
+expected: to read their counts at the top right (lost boats, deck, hand, sonar, torpedoes)
+saw: the Hunter-Killer lies high on the Surface at the right; its masts and funnel stand behind "3", "17" and the hand symbol
+**looked up:** mended in e1f851cada: their counts stand on a ground of their own
+
+### ~~F4 WRONG: with five boats at Crush they lie on one another and I cannot tell which hull is whose~~
+where: match 1, turn 3, picture 060
+did: played Dive Order with Flagship, Triton, Deep Lurker, Probe and Veteran at Deep
+expected: five boats beside each other, each with its numbers under it, as at the other depths
+saw: Deep Lurker's hull lies over the bow of the Flagship and the stern of Triton as one dark mass, its "3 / 5" floats above between the two, the cards of my hand cover the lower edge of the hulls
+**looked up:** mended in e1f851cada: five boats sent to Crush lie beside each other
+
+### ~~F5 WRONG: the name of a card lies over its own Hull number when the hand has seven cards~~
+where: match 1, turn 6, picture 088
+did: drew the seventh card
+expected: the three numbers and the name apart from each other as with six cards
+saw: "PRESSURE HULL VETERAN" breaks into three lines and its "P" lies over the "5" of the white shield, on both cards of that name; "BATHYSCAPHE" ends at the edge of the next card
+**looked up:** mended in 7d7717dec5
+
+### ~~F6 WRONG: the card I pull covers the boat it will hit and what will be left of it~~
+where: match 1, turn 6, picture 090
+did: held Charge Pattern over the enemy Flagship at Periscope
+expected: to read how much Hull their Flagship would have left
+saw: the card stands in front of the Flagship; only the right edge of a red "10" looks out from behind it. (Pulled Implosion in picture 091 stays below and leaves both boats free.)
+**looked up:** mended in 7d7717dec5: over a depth the card is small and stands aside of the pointer
+
+### ~~F7 WRONG: at a full Surface my boats and theirs lie on one another, one of their Drones is hidden altogether~~
+where: match 1, turn 8, picture 106
+did: launched a second Veteran and a second Bathyscaphe at the Surface, where four boats of mine and four of theirs then lay
+expected: my boats left, theirs right, each to be seen and taken hold of by itself, as before
+saw: the new Veteran lies behind the old one and the first Bathyscaphe; the new Bathyscaphe lies over their first Drone, of which only "1 / 1" is left below, with no boat above it; the numbers of the new Bathyscaphe float above it, those of the others stand below
+
+added to 7: in the next turn (picture 107) all ten boats stood side by side, smaller. It was wrong only until I ended the turn.
+added to 2: "Launched this turn. It fires and moves from your next turn on, and can guard before that" (picture 096, pulling a new boat). For older boats I tried up, fire, and one Dive Order after it: that works.
+**looked up:** mended in c40e068302: at a full Surface each boat lies in water of its own, the row opens for the one that comes
+
+### ~~F8 CANNOT TELL: the "+1" with a little Drone on my Light Carrier disappeared when I played Drone Swarm~~
+where: match 2, turn 2, pictures 133 and 134
+did: played Drone Swarm with two Drones already at the Surface
+expected: the "+1" to stay, since the plate still says "AT THE START OF YOUR TURN, LAUNCH A QUICK DRONE"
+saw: only "3 / 1" under the ship; the plate says nothing that would have changed
+added to 8: picture 141, my Recon Drone in hand says "THERE IS NO ROOM AT ITS DEPTHS". So a depth holds only so many boats (six, by what I count) and the Light Carrier would launch nothing. The page had not said so before, the ship's own plate does not say it, and no Drone came at the start of turn 3 without a word about it.
+**looked up:** mended in cad1627bf5: it says +0, and why
+
+### ~~F9 CANNOT TELL: whether Ditching Run ("SINK ONE OF YOUR BOATS") would let me sink my own Flagship~~
+where: match 2, turn 5, picture 171
+did: pulled Ditching Run up; the boats I may choose keep their numbers bright
+expected: that my Flagship is out of the question, or a warning
+saw: my Flagship's numbers are dim, yet the same green shield with an arrow stands before them as before my Light Carrier's, which I could choose. The five Drones are bright and have no such shield. The shield otherwise means a boat that can step in for another; nobody fires here.
+
+added to 5: with six cards it happens too: "ESCORT FRIGATE" lies over the "5" of its own shield (match 2, turn 4, picture 150).
+added to 8: picture 174, I launched the Fleet Carrier ("WHEN LAUNCHED, LAUNCH 2 QUICK DRONES", by what I read on the other side's in match 1) into the last place. No Drone came and nothing on the page said that they were lost.
+**looked up:** mended in 607ea398bd: only a boat that can be chosen wears a shield while one chooses
+
+### ~~F10 CANNOT TELL: two small pictures without a word on the end page~~
+where: match 2, end, picture 177
+did: won and looked at the end page
+expected: words or nothing, as after match 1 (picture 112), where that place was empty
+saw: two little lights on water, one small and one bigger, under "AGAIN ON HARD"
+added: on the first page the same sign had said "Won on Regular." when I rested the pointer on it (picture 116), so I take them for won on Regular and won on Hard. I did not try it on the end page.
+**looked up:** meant so: they are the last matches, and say "won on Regular, won on Hard" to who points at them there too
+
+### ~~Y1 UNFINISHED: the list "All of them" on the Words page is one thin column on the left, with the rest of the page's width empty~~
+where: before match 1, wiki, Words, picture 010
+did: rolled the Words page down
+expected: rows of several, like every other part of that page above it
+saw: under "All of them" one word per line, "Torpedoes", "Sonar", "Dark", "Look", "Find", "The light", with nothing to the right of them
+**looked up:** mended in 0507e9328a, for every game: the words stand in rows over the whole width
+
+### ~~Y2 CANNOT TELL: whether Nightfall does anything to the light when the light is already at the Surface~~
+where: match 1, turn 2, pictures 038, 039, 040
+did: pointed at Nightfall, then held it over the sea, with the sun at the Surface and 2 on it
+expected: a sign at the sun of what would become of it, as Sonar and Torpedoes show theirs with a small arrow while a card is held
+saw: only Sonar 3 to 2 and a card back in the hand; nothing at the sun. The card says "The light goes back up one depth", and there is no depth above the Surface
+added: after I let go the sun said 5 instead of 2, so it holds the light back for three rounds
+**looked up:** mended in 1d812eec15: held over the sea, what moves the light shows at the sun what becomes of it
+
+### ~~Y3 WRONG: the other side's standing order lies on top of their boat at the Surface and hides part of it~~  (also Q16)
+where: match 1, turn 4, picture 044
+did: nothing, it came when Deep Strike played Twin Screws
+expected: the small card beside the boats, as mine stands free at the upper left
+saw: the small picture with two green arrows and "x2" covers the tower and the bow of the boat with 0 power and 5 hull
+**looked up:** mended in 528307a4a5: the row at the Surface ends before their standing orders
+**looked up:** Q16: the same
+
+### ~~Y4 WRONG: at the end of the two lines on the last page the skull lies on my number and covers its lower half~~
+where: match 1, after the end, picture 072
+did: nothing, the page came when their Flagship sank
+expected: my hull, 6, and the skull for theirs, each to be read
+saw: a "6" above and behind a red skull, the lower part of the number gone; I knew it for a 6 only because I had seen my hull before
+**looked up:** mended in 40f5dff5d9
+
+### ~~Y5 WRONG: the plate on Light Carrier says it can move a depth, though it is a boat for the Surface only~~
+where: match 2, turn 5, picture 101
+did: pointed at my Light Carrier
+expected: nothing about moving, because the second line of the same plate says "Boat, Surface only"
+saw: "It can go up or down one depth this turn."
+**looked up:** mended in 1df1821448
+
+### ~~Y6 CANNOT TELL: before it happened nothing told me that only six boats fit at one depth~~
+where: match 2, turn 5, pictures 100, 101
+did: launched one boat after another at the Surface; then my Light Carrier showed "+0" instead of "+1"
+expected: a drone every turn, as the card says, or a word about the limit in the wiki's "How to play" or its hints for Carrier ("Many Drones and more light"), all of whose boats lie at the Surface
+saw: "+0", and on pointing at it "At the start of your turn it launches no Drone: 6 boats lie at the Surface already, and there is room for no more."
+**looked up:** mended in 1df1821448: the wiki's hint for Carrier says how many fit; on the table a card that brings Drones says how much room is left at the Surface
+
+### ~~Y7 CANNOT TELL: whether a boat that Star Shell shows is "found"~~
+where: match 2, turn 5, picture 103
+did: played Star Shell on Deep with Hunter-Killer on the Surface, whose plate says "When you find a boat, it takes 2 damage"
+expected: 2 damage to the three boats it showed, since the wiki's Words say of Find "See a boat that was dark"
+saw: three boats in the light, all with their full hull (3, 3 and 23)
+**looked up:** mended in 1df1821448: "Find" now says that what only the light shows is not found
+
+### ~~Y8 WRONG: the skull on the round sign for a look covers the number that says what the look costs~~
+where: match 2, turn 6, picture 120
+did: pressed the 2 on the dark boat that had been launched for 1 Sonar, with two Hunter-Killers on the Surface
+expected: the 2 in the middle of the sign, as on every look before
+saw: a white skull over it; of the 2 only the foot shows below the jaw. The small sign at my Sonar, "1", still told me what would be left
+**looked up:** mended in 1df1821448
+
+### ~~Y9 WRONG: on the last page the numbers at the two lines lie on the lines and against one another~~
+where: match 2, after the end, pictures 126, 127
+did: nothing, the page came when their Flagship sank
+expected: each number free beside its line
+saw: "-10" is crossed by the white and the red line, and "-12", the skull and "11" stand pushed together at the right end
+**looked up:** mended in 1df1821448
+
+### ~~Y10 WRONG: the words for the small boat sign on the last page lie over the big button~~
+where: match 2, after the end, picture 127
+did: pointed at the first of the two small boats under "Again on Regular"
+expected: the words beside the sign, where the hull is empty
+saw: "An earlier match: won on Hard." covers most of "Again on Regular" until the pointer leaves
+**looked up:** mended in 1df1821448: the signs stand at the end of the row
+
+### ~~Q1 UNFINISHED: a card's name is written as one word~~
+where: match 1, turn 1, picture 006
+did: pressed REGULAR and looked at my hand
+expected: "RESUPPLY RUN", as the other two-word names (DEEP LURKER, BLACK DEMON) have their gap
+saw: "RESUPPLYRUN" on both copies
+**looked up:** mended in 1e7f9a5597
+
+### ~~Q2 CANNOT TELL: the pole at the left edge, with a sun "3" and white, red and blue flags~~
+where: match 1, turn 1, picture 006
+did: looked
+expected: some word beside it saying what it counts
+saw: a sun with "3", then one flag, two white flags, three red flags, four blue flags, no words
+
+(to 2: holding a finger on the flags told me: they are the depths below the surface, picture 011. The sun is still open.)
+
+(to 1: in a narrower hand the same card is written "RESUPPLY / RUN" on two lines, picture 019.)
+(to 2: holding the sun told me: everything down to the surface lies in the light, and the light goes one depth down in 3 rounds, picture 013.)
+**looked up:** meant so: the sun and the flags say what they are to a held finger, as the player found; nothing is written on the table
+
+### ~~Q3 UNFINISHED: the card I pull is nowhere to be seen while I pull it~~
+where: match 1, turn 1, picture 019
+did: took RESUPPLY RUN out of the hand and held it over the middle of the sea
+expected: the card under my finger, as it was in my hand a moment before
+saw: a gap closed in the hand, "2 > 0" sonar and "3 > 5" torpedoes and a pale card back at the right end of the hand, but no card and no mark where my finger is
+**looked up:** mended in 2f921fbed0, for every game
+
+### ~~Q4 WRONG: the standing order I played lies half under the sun at the left edge~~
+where: match 1, turn 1, picture 022
+did: played CRUSH-DEPTH DOCTRINE
+expected: the card to lie somewhere I can see it, since it says "STANDING ORDER: IT STAYS"
+saw: a small picture at the upper left; its lower part, two arrows and a red "1" lie on it, and the sun with "3" is drawn over the lower edge
+**looked up:** mended in 1e7f9a5597: on a phone they lie over the water, above the sun
+
+### ~~Q5 CANNOT TELL: whether the skull on a boat I had not found was a fact or a guess~~
+where: match 1, turn 2, picture 030
+did: held CHARGE PATTERN over the deep, where CONTACT 1 lay ("NOBODY ON YOUR SIDE HAS FOUND IT")
+expected: no word on a boat whose hull I do not know
+saw: a white skull on it before I let go; after I let go it did sink
+**looked up:** meant so: a skull there is a fact. It stands only where every boat that could have been launched for that price would sink by it
+
+### ~~Q6 CANNOT TELL: why I now know the numbers of two enemy boats I never looked at~~
+where: end of round 3 and turn 4, pictures 040, 041-2, 041-3, 041
+did: ended my turn
+expected: the two dark boats at the deep to show only the price paid and the sonar it costs to look, as in picture 040
+saw: a new dark boat came with "2" and "4" on it from the start, and the older one turned from "2 torpedoes / 3 sonar" into "2" and "4" while another boat was firing; no word said what had told me
+
+(to 6: holding a finger on them told me the likely reason: the ECHO REPEATER makes "a boat they find" lose its torpedo, and the PACK LEADER gives the others at its depth +1 power, so each had shown itself by what it does, pictures 042, 043.)
+**looked up:** mended in 1e7f9a5597 in words: its plate says "You know which boat this is, and it lies in the dark"; that it was told by what only that boat does stands on the boat that did it
+
+### ~~Q7 CANNOT TELL: what the "-2" in the dotted shield above the target means while I aim~~
+where: match 1, turn 4, picture 049
+did: pulled BLACK DEMON onto the enemy flagship and held it there
+expected: one result: the flagship from 12 to 8
+saw: "12 > 8", then beside it a green shield with an arrow and "-2" in a dotted shield; both of its neighbours show "4 > skull" and the same arrow shield. I take it to be what comes back at me if a neighbour steps in, but nothing says so
+
+(to 3: a card that needs one of my boats, EMERGENCY BLOW, is shown while I pull it, picture 053; so only some are.)
+**looked up:** mended in 1e7f9a5597: the boat that may lose it is drawn beside the number
+
+### ~~Q8 WRONG: while I aim, the target's numbers lie over the frigate's and hide what would happen to it~~
+where: match 2, turn 2, picture 088
+did: pulled my flagship onto the enemy flagship and held it there
+expected: beside ESCORT FRIGATE, which can step in, "5 > 3" as with the boats that could step in in match 1 (picture 052)
+saw: "1", "5" and half of the arrow shield; the big "23" of the target is drawn over the rest
+
+(to 7: "-1" here is the frigate's power, so the dotted number is what comes back at the one who fires if somebody steps in.)
+
+(to 8: what was hidden mattered: the frigate stepped in and took 0, because my shot of 2 loses 1 for each depth up to the surface, and I took 1. I learned the 0 only from the list WHAT HAPPENED, picture 090.)
+**looked up:** mended in 1d812eec15: what the shot does keeps off the numbers of the others
+
+### ~~Q9 WRONG: my boats at the deep lie "IN THE LIGHT" although COLD LAYER lies there~~
+where: match 2, turn 2, pictures 091, 092
+did: launched PHANTOM at the deep and dived my flagship there, where I had laid COLD LAYER in turn 1
+expected: both dark, because COLD LAYER says "THE LIGHT DOES NOT SHOW YOUR BOATS THERE" (picture 077), and the sun stands at the periscope only
+saw: an open eye on both, PHANTOM with power 3 instead of 5, and in its window "IN THE LIGHT: BOTH SIDES SEE IT"; they had played a card named "Star Shell at Deep" the turn before, and nothing at the deep told me it was still at work
+**looked up:** mended in 1d812eec15: a star burns at that depth for as long as the shell does, and the plates of the boat and of Cold Layer say why the boats are seen
+
+### ~~Q10 WRONG: the window of a card is cut off at the bottom and has no cross~~
+where: match 2, turn 2, picture 092
+did: held a finger on PHANTOM in the sea
+expected: the whole window with the cross at its upper right and the button "Wiki", as on the others
+saw: the button "Wiki" cut through by the lower edge, and no cross to be seen
+
+(to 9: the flag of the deep, held, says "A STAR SHELL LIGHTS IT: BOTH SIDES SEE WHAT LIES HERE", and the card of theirs says "THEY LIGHT ONE DEPTH UNTIL THEIR NEXT TURN", pictures 094, 096. So it is their card that stands against mine; COLD LAYER says without exception that the light does not show my boats there, and "in the light" is what PHANTOM's window calls it.)
+**looked up:** mended in 528307a4a5: on a phone the letters are smaller and the plate says less, so that it is seen whole
+
+### ~~Q11 WRONG: a big enemy ship at the surface lies half behind the panel at the upper right~~
+where: match 2, round 2, their turn, pictures 098-2 and 098
+did: looked on while Carrier launched HUNTER-KILLER at the surface
+expected: to see the ship, as I see ESCORT FRIGATE
+saw: its upper half hidden by the dark panel with their cards, sonar and torpedoes; the hourglass touches the panel's lower edge
+**looked up:** mended in 1d812eec15: on a phone what they have stands in two rows in the corner, and no ship lies there
+
+### ~~Q12 UNFINISHED: a card says the same thing twice~~
+where: match 2, turn 4, picture 109
+did: held a finger on LIGHT CARRIER
+expected: its rule once
+saw: "AT THE START OF THEIR TURN, THEY LAUNCH A QUICK DRONE." and below it "AT THE START OF THEIR TURN IT LAUNCHES A QUICK DRONE."
+**looked up:** mended in 1d812eec15
+
+### ~~Q13 CANNOT TELL: whether a boat that fires has been "found"~~
+where: match 2, turn 4, picture 114
+did: fired DIESEL WHISPER at their flagship out of the dark; I had taken it for a silent one, as my flagship and PHANTOM are, but its card has no such line, so it was seen at once
+expected: since its card says "WHEN IT IS FOUND, DRAW 2 CARDS" and they now see it (open eye): two cards
+saw: the eye opened, the pile stayed at 20 and I drew nothing; no word makes a difference between seen and found
+**looked up:** mended in 1d812eec15 in words: a card that says "found" says what finding is. A boat that shows itself by firing was not found, and the wiki has the question
+
+### ~~Q14 CANNOT TELL: whether my boats at the deep are dark now that the light stands there~~
+where: match 2, turn 6, pictures 120 and 122
+did: looked at my flagship, LISTENING POST and the mine at the deep after the light had sunk to the deep; COLD LAYER lies there
+expected: the struck-out eye they had the turn before, since COLD LAYER keeps them dark
+saw: no eye at all on them, neither open nor struck out, as on the ships at the surface that everybody sees; only the flagship's window ("THEY SEE ONLY A SHADOW HERE") and the "3" on BLACK SEA DOCTRINE told me that they are dark
+**looked up:** mended in 1d812eec15: a boat that a Cold Layer hides within the light has its struck-out eye
+
+### ~~Q15 CANNOT TELL: why nobody asked me whether to step in when my flagship was sunk~~
+where: match 2, round 7, their turn, pictures 138-1 to 138
+did: ended my turn with RUBBER DECOY and NIGHT HUNTER loaded beside my flagship at the deep, to take the first two shots
+expected: "LET IT HIT" and the arrow shields, as with every shot in rounds 1 to 6
+saw: Carrier played "Air Cover", then two drones fired for 5 each, one after the other, and the match was over; a small picture with a shield and a cross had come to the right edge, no word beside it
+**looked up:** mended in 528307a4a5: while a Drone fires under their Air Cover your loaded boats wear the crossed shield, and the card lights up
+
+### ~~Q17 WRONG: two small pictures on the last page are cut off by the lower edge~~
+where: after match 2, picture 140
+did: looked at the page "YOU LOST"
+expected: everything on it whole, as after match 1 (picture 066)
+saw: under LOOK BACK a small yellow submarine and a small blue square with a sinking boat, both faint, both cut by the lower edge; no word says what they are
+
+(to 15: LOOK BACK, a tap on "Carrier plays Air Cover" and a finger on the small picture told me: "NOBODY CAN GUARD AGAINST THEIR DRONES", picture 145. During the match itself the three pictures of that turn show no words of the card.)
+(to 17: a tap on the blue square says "Lost on Hard.", picture 141.)
+**looked up:** mended in 528307a4a5: on a phone held sideways there is no room for them, and they are gone there

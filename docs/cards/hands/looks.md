@@ -84,3 +84,25 @@ Cause: `Ways.tsx` gives Regular and Hard the same classes (`t-main t-start`). Th
 - A question far from what it asks about, or lying on it: Magic D12 S12, Finance D14 S11 S19, Yu-Gi-Oh! S8, Minecraft S4, Depths S8.
 - One voice for everybody who strikes: Finance D5, Minecraft D2.
 - Nothing moves while one thinks: Magic D13 S15, Draft D4 S15, Minecraft S11 (perhaps the machine).
+
+## The last look (29 December 2026, 08:50 to 10:00 UTC)
+
+The same nine moments by new eyes, 71 of 108 a 3, after two more rounds of lists. What is named below was mended after it and has not been looked at again.
+
+| | door | first hand | card played | attack | change of turns | their turn | winning blow | last page | next match |
+|---|---|---|---|---|---|---|---|---|---|
+| draft desk | 3 | 3 | 2 | 1 | 3 | 2 | 3 | 3 | 2 |
+| draft phone | 2 | 3 | 2 | 2 | 3 | 3 | 3 | 3 | 2 |
+| depths desk | 3 | 3 | 3 | 1 | 3 | 2 | 3 | 3 | 3 |
+| depths phone | 3 | 3 | 2 | 3 | 3 | 1 | 3 | 3 | 3 |
+| finance desk | 3 | 3 | 2 | 2 | 3 | 2 | 3 | 3 | 3 |
+| finance phone | 3 | 3 | 2 | 3 | 3 | 2 | 3 | 3 | 3 |
+| yugioh desk | 2 | 3 | 2 | 2 | 3 | 2 | 3 | 2 | 3 |
+| yugioh phone | 2 | 2 | 2 | 3 | 2 | 2 | 3 | 2 | 3 |
+| minecraft desk | 3 | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 |
+| minecraft phone | 3 | 2 | 2 | 3 | 3 | 2 | 3 | 3 | 3 |
+| mtg desk | 3 | 3 | 2 | 2 | 3 | 3 | 3 | 3 | 3 |
+| mtg phone | 3 | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 |
+
+What kept the others from a 3, in more than one game: a card of theirs was gone before it was read (Depths, Finance, Yu-Gi-Oh!; its time now goes by its words); a card taken up lay over the place it was meant for, or what may be
+hit was hard to see (Yu-Gi-Oh!, Finance); a mark or a number stood on somebody beside the one it was about (the draft, Finance, Magic, Depths).

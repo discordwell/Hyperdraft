@@ -381,3 +381,245 @@ added to 1 and 13 after picture 223: back on the first page the box now holds th
 - My best turn: day 13. One Debt on the first Whale for the sixth Cash, then the second Whale: both Squirrels (7/8 and 9/10) and the Landlord went back to their hand, only the Hawk was left, and Whale and Crocodile went through for 11. They went from 15 to 5. What had to be there: 5 Cash, the first Whale without Debt, the Crocodile, and the second Whale drawn that day.
 - Their best turn: day 9. Crash did 3 damage to every Trader on a day with a Rate of 3 and killed five of my seven (Anglerfish, Day Trader, both Loan Sharks, Pilot Fish); all three of theirs lived. What had to be there: their Traders with 4 Health and more. After it, the turn before day 15: a second Fat Cat beside the first and no Debt, 6 Capital at once.
 
+<!-- second round, 29 December 2026 -->
+# finance: the second round (29 December 2026)
+
+Three new players, two matches each, in a real browser, press by press. What stands first was not closed by a mender; its last line says what became of it.
+
+- E = finance2-desk: knows card games, at a desk, Regular and then Hard
+- X = finance2-wiki: reads the wiki first and plays to win, Hard and then Regular
+- Q = finance2-phone: on a phone held sideways, Regular and then Hard
+
+## WRONG
+
+### E9 WRONG: the board "What happened" lies over part of the street, my hand and the Undo word
+where: match 1, after the end, "Look back", picture 083
+did: pressed a line of the list to see that moment again
+expected: to see the whole table as it stood
+saw: the right third is under the board: their banner, one of my Lone Wolves by half, the last cards of my hand; "Undo" peeps out half cut at its lower edge
+**looked up:** the shared frame's (the list of what happened stands at the side of a desk): not mine to change; the match stays as it is behind it
+**at the end of the round:** for later: at a desk the list of what happened stands over the right side of the table one looks back at, in every game.
+
+## CANNOT TELL
+
+### E10 CANNOT TELL: a small orange balloon in a dark box floats at the right above The Deep End  (also X7)
+where: first page after match 1, pictures 086 and 087
+did: chose Vulture Fund against The Deep End and rested the pointer on the balloon
+expected: something about the pair I had just chosen, since it hangs right above its banner
+saw: "Won on Regular." I have won nothing with this pair; I won with Quick Money, which has a balloon of its own that says nothing when the pointer rests on it
+**looked up:** the shared frame's (the record on the door): it shows all your matches of this game, not this pair
+**looked up:** X7: the same
+**at the end of the round:** for later: the same small record on the door.
+
+### ~~Q2 CANNOT TELL: a second dashed coin with "2" sits on the Cash coin that shows "0"~~
+where: match 1, opening hand, picture 007
+did: looked at the Cash coin at the bottom left
+expected: one number for my Cash
+saw: "0" large and a dashed "2" beside it, with no words for the second one
+
+Added to 2: on turn 1 the coin shows "2" and the dashed one "3" (picture 009), so the dashed one looks like the Cash of my next turn. I worked it out from the numbers; no word says it.
+**looked up:** meant so: it is the Cash your next turn begins with, and a finger held on it says so
+**at the end of the round:** meant so: it is the Cash the next turn begins with.
+
+### ~~Q7 CANNOT TELL: a red note has come to lie on the Cash coin and nothing says what it is for~~
+where: match 1, turn 9 (Day 9), pictures 060 and 061
+did: held the Cash coin after my Elephant got 2 Debt
+expected: a word about the red note that sticks out behind the coin
+saw: "5 Cash. What you spend on cards. It fills up every turn, 1 more each time, up to 5. What you do not spend is gone." and nothing about the note or about paying Debt off
+**looked up:** meant so: a Debt can be paid back there, and a finger held on it says so
+**at the end of the round:** meant so: a Debt can be paid back there.
+
+## Mended, or meant so
+
+### ~~E1 CANNOT TELL: the red dotted squares on the Trader cards are not explained where I first see them~~  (also Q1)
+where: match 1, opening hand, picture 006
+did: rested the pointer on Lone Wolf to have the card explained
+expected: the big card would say what the two red dotted squares in the middle of its foot are, since the bomb, the white number and the squares all stand there without a word
+saw: only the same card bigger, squares still without a word; Overdraft speaks of "Credit" and "Debt", so I guess the squares are the Credit
+**looked up:** mended in fa24088d14: pointed at in the first hand, a Trader says that its dashed slips are its Credit
+**looked up:** Q1: the same: pointed at or held in the first hand, a Trader says it
+
+### ~~E2 WRONG: the big card lies over the heading and over the cards beside it~~
+where: match 1, opening hand, picture 006
+did: rested the pointer on Lone Wolf
+expected: a big card in free space
+saw: it covers Hare wholly, half of Hummingbird and the first word of "Touch the cards you want to swap"
+**looked up:** mended in fa24088d14: the cards of the first hand are as large as the window lets them be, and none is held up over its neighbours
+
+### ~~E3 WRONG: the number they have left after my attack does not add up~~
+where: match 1, day 3, picture 044
+did: sent Lone Wolf alone (Attack button says 9) and rested the pointer on their banner, which stands at 29
+expected: 29 less 9 is 20
+saw: "They have 21 left after the attack, if nobody blocks." and on the banner 29, -9, 21. Perhaps something else is reckoned in (their Landlord gains what I pay on my Debt), but nothing there says so
+**looked up:** mended in fa24088d14: what their cards bring them until the bill is paid is a strip of its own (+1), and the numbers on a banner add up
+
+### ~~E4 WRONG: a number at the foot of their banner is cut off~~
+where: match 1, day 3, picture 045
+did: attacked with Lone Wolf, the attack was over
+expected: a number I can read
+saw: at the foot of the blue banner stands a pale number (30, I think) with its lower half cut away by the notch of the banner; it seems to say they will GAIN when they stand at 29, but no "+" goes with it. Allowing for this 30 the "21" of point 3 comes out (30 - 9)
+**looked up:** mended in fa24088d14: that strip stands under the number, clear of the notch
+
+### ~~E5 WRONG: a sentence on their banner has a hole in it~~
+where: match 1, day 3, picture 046
+did: rested the pointer on the cut-off 30 at the foot of their banner
+expected: a sentence saying after what they will have 30
+saw: "They have 30 left after ." The word after "after" is missing
+**looked up:** mended in fa24088d14: "They have 30 once they have gained 1."
+
+### ~~E6 WRONG: while I must choose a card I cannot see my hand~~
+where: match 1, day 5, picture 065
+did: played Hot Tip, which first drew me two cards through my Tickers
+expected: to see the two new cards, because which of the three I take depends on them
+saw: the "Take one" board covers the whole hand; only the lower edge of five price coins peeps out (3, 1, 2, 2, 2)
+**looked up:** mended: the choice hangs over the hand, all of which can be read
+
+### ~~E7 WRONG: on the last page the bell and the button lie over the words that say how I won~~  (also E13, X5, X10)
+where: match 1, after the end, picture 081
+did: won, waited, looked again
+expected: to read both lines beside the Grasshopper
+saw: "Old Money's Capi..." and "Grasshopper takes their last 2 Ca...", the rest is behind the golden bell of "Again on Regular"
+**looked up:** mended in fa24088d14: the words have what the buttons leave
+**looked up:** E13: the same
+**looked up:** X5: the same
+**looked up:** X10: the same
+
+### ~~E8 UNFINISHED: one block is told twice in the list of what happened~~
+where: match 1, after the end, "Look back", picture 082
+did: read the list "What happened"
+expected: one line for the one block
+saw: "Old Money blocks your Lone Wolf with Day Trader" and right under it "Old Money blocks with Day Trader"
+**looked up:** mended: each of their blocks has one line
+
+### ~~E11 CANNOT TELL: nothing says how the Magpie's "Once a turn" is set off~~
+where: match 2, day 4, pictures 115 to 117
+did: pressed the Magpie; then rested the pointer on it; then pulled Zombie Company to it
+expected: my other Traders to light up when I press the Magpie, or a word in its explanation about what to pull where
+saw: after the press only "Borrow" lit up and the coin's "Put back" came; the explanation repeats the card's text; pulling the Zombie was refused with "Taken this turn: you can pay it back from the next", which has to do with something else
+later (picture 123): the book in the top bar answers it: "Once in each turn of yours, from the turn after it came." The card and the explanation at the table do not say that; the explanation says only that it can "attack" from the next. How it is set off then I still do not know.
+later (match 2, day 5, picture 131): now that the Magpie may be used, my Hyena lights up when I take hold of the Magpie: one pulls the Magpie onto the Trader that shall die.
+**looked up:** mended: pointed at, a Magpie says "Drag it onto the Trader that is to die." or that it can do this from your next turn
+
+### ~~E12 CANNOT TELL: the Whale's foot suddenly reads "5 -4 7"~~
+where: match 2, day 5, picture 131
+did: played Day Trader; it went over to them and their row grew to five
+expected: the four dotted squares between the Whale's Attack and Health as before
+saw: the four squares have become one small one with a 4 in it, and the lines at its sides make it read like "-4"
+**looked up:** mended: a counted place for Debt has only its corners drawn, so that no dash stands beside its number
+
+### ~~E14 WRONG: the word that comes at the balloons covers "Look back"~~
+where: match 2, after the end, picture 135
+did: rested the pointer on the two little balloons at the right below
+expected: the word beside them
+saw: "Won on Hard." lies on top of "Look back"
+
+later to 10 (picture 136): there are two balloons now, a small and a big one, still in the box above The Deep End. So they are my wins put together, one for each match won, and have nothing to do with the deck they hang over.
+**looked up:** mended: the note about your matches keeps off the buttons
+
+### ~~X1 WRONG: none of the pictures in the wiki show; every one is an empty frame with a broken-picture sign~~
+where: before match 1, wiki "How to play", pictures 005 and 006
+did: pressed "Wiki" on the first page, then rolled down
+expected: pictures of the cards (Stag, Unicorn, Hawk, Hedgehog, Rate Hike) and of the buttons at the left, because each has a frame for one
+saw: a blue empty frame with a small broken-picture sign on every card; the same sign on the buttons How to play, Cards, Decks, Hints and beside "How much to borrow". They were still missing on a second look
+later: opened the wiki once more after match 2 (picture 115): the pictures are still missing. In the matches the same cards had theirs
+**looked up:** not the game: the players' server had not the pictures of Finance at that hour; it answers for all of them now
+**looked up:** no fault of the game: the machine this player sat at lacked Finance's pictures; there since 03:27
+
+### ~~X2 CANNOT TELL: the answer on how to win with Bear Raid goes on about another deck~~
+where: before match 1, wiki, Decks, Bear Raid, picture 009
+did: read "How do I win with Bear Raid?"
+expected: only this deck's cards
+saw: "In The Deep End, Loan Shark takes 1 Capital for every Debt they get, so a Poison Pill that hits three attackers takes 9." Loan Shark and Poison Pill are not among the 30 cards shown below it
+**looked up:** mended: the two decks have a hint each
+
+### ~~X3 CANNOT TELL: the other side begins with 7 cards and I with 5, and nothing says why~~
+where: match 1, opening hand, picture 029
+did: looked at the opening hand
+expected: the same number of cards for both; the wiki's "How to play" says nothing of a difference
+saw: 5 cards for me with 25 left in my library; 7 blue balloons ("A card in their hand") and 23 left in theirs
+**looked up:** mended: their bunch of cards says in the first hand that whoever goes second begins with two more
+
+### ~~X4 CANNOT TELL: a card I pressed is gone from the hand and nowhere on the page, and nothing says what to do next~~
+where: match 1, turn 1, pictures 031 and 032
+did: pressed Bear Market in my hand (2 Cash, I have 2)
+expected: that it is played, or lies in my "hand" at the pointer, or that a place for it lights up
+saw: Bear Market no longer to be seen anywhere; my Cash still 2; a button "Put back" where "End turn" was; the street unchanged, no word where to put it
+later: with the pointer moved up over the street, a pale Bear Market showed over my banner and a red 0 on my Cash (picture 033). So one presses the street. Until the pointer moves there is no sign of it
+**looked up:** mended in 313b482fbe: since 02:54 a card that was taken up could not be seen, in every game
+
+### ~~X6 CANNOT TELL: the wiki leads one to expect a match of about seven turns each; this one was over in the other side's third~~
+where: match 1, turn 3, pictures 050-3 to 050
+did: ended my third turn with 31 Capital, one Night Owl with 2 Debt as my only blocker
+expected: some turns more; "How to play" says "A match often lasts about seven turns each"
+saw: 31 Capital gone in one turn of theirs: Short Sale on Night Owl (2), attack of Fox 13 and Cheetah 7 (20), Pump and Dump on Fox (9). Nothing had shown me that so much was possible at once
+**looked up:** mended: counted over 6,000 matches, most last four to twelve turns each, and some are over in the third; how often Quick Money does that is being counted (finance-even)
+
+### ~~X8 CANNOT TELL: sending a Trader back to their hand also made them pay its Debt, and neither the card nor the wiki says so~~
+where: match 2, turn 2 of theirs, picture 066-2
+did: laid Riptide face down ("When they attack: their strongest attacker goes back to their hand"); they attacked with a Bull Calf that had 10 Debt
+expected: Bull Calf back in the hand and its Debt simply gone; the wiki only says "When a Trader dies, its owner loses 1 Capital for each Debt on it"
+saw: Bull Calf went to their hand and their Capital fell by 10, from 38 to 28
+**looked up:** mended: Riptide, Whale and the wiki say that the Debt is paid then
+
+### ~~X9 CANNOT TELL: two rules for face-down orders are not in the wiki and show only when a card will not go~~
+where: match 2, turns 4 and 5, pictures 072 and 086
+did: pressed a second Undertow; later a Tripwire with 2 Cash (it costs 1)
+expected: to lay them; the cards and the wiki's page of The Deep End set no limit
+saw: both cards grey, and on pressing "You already have this one face down" and "Three orders already lie face down". I had drawn into cards I could not lay
+**looked up:** mended: the wiki says how many face-down orders may wait, and that no two are alike
+
+### ~~Q3 WRONG: in the hand one card's bomb lies on the white number of the card before it~~
+where: match 1, turn 1, picture 009
+did: looked at my hand of eight
+expected: to read the health of each card in the hand
+saw: Landlord's "5" half under Day Trader's bomb, Day Trader's "2" half under Night Owl's bomb
+
+Added to 1: a dashed square with "+" stands on Day Trader on the field but none on Squirrel (picture 016), and the Borrow pump says "A Trader laid on it takes 1 Debt" (picture 018). So I take the squares as how much Debt a Trader can carry; no word on the card says it.
+
+Added to 1: holding a finger on Hedgehog opens "Debt: Each one is 1 more Attack, and costs the Rate at the end of its side's turn." beside the card with its red square (picture 026). That explains the squares.
+**looked up:** mended: with eight cards in the hand each has its two numbers within its own width
+
+### ~~Q4 WRONG: the card the other side plays is shown behind the Traders on the field, which cover its name~~
+where: match 1, turn 4 (Day 4), picture 029-1
+did: looked at what Bear Raid played
+expected: to read the card shown in the middle, as Bear Market was shown on Day 2
+saw: "Forced Sale" covered by the flying hammer, a bear, the owl's numbers and my owl; only "They destroy a Trader." is nearly readable
+**looked up:** mended: the paper of a card that has gone off falls before the Traders and not behind them, and whoever it is for is marked while it is read
+
+### ~~Q5 WRONG: beside "Take one" the card Hot Tip is cut off at the left edge of the screen~~
+where: match 1, turn 4, pictures 033 and 035
+did: played Hot Tip
+expected: the played card whole, or not there, while I choose
+saw: "ot Tip", "at your next", "s. Take one;", "thers go to" - the left half is outside the screen
+**looked up:** mended: Hot Tip stands whole beside the three
+
+### ~~Q6 WRONG: the card I hold lies on the name and price of the card beside it~~
+where: match 1, turn 8 (Day 8), picture 057
+did: took Short Sale out of the hand and held it over their Weasel
+expected: to be able to read both cards
+saw: "Short Sale" printed over "Forced Sale", and the scissors over that card's price
+**looked up:** mended: a card taken up rises above its neighbours' names and prices
+
+### ~~Q8 WRONG: the name of their fixture at the right edge is cut off~~
+where: match 1, between turn 9 and 10, picture 066-1
+did: ended my turn; their fixture put 2 Debt on my Squirrel
+expected: its whole name
+saw: "Compound Inte" and then the edge of the screen
+
+Added to 7: when I pulled the Elephant with Debt, the Cash coin was ringed and read "Pay back" (picture 062). So a Trader with Debt laid on the coin pays it off. It is said only while one is pulling.
+**looked up:** mended: the name begins at the edge of the page
+
+### ~~Q9 WRONG: looking back at an earlier move, their banner with the Capital is gone and the attack arrows point at the bottom of the screen~~  (also Q11)
+where: after match 1, "Look back", picture 077
+did: pressed Look back, then "<" twice to "You attack with Squirrel, Day Trader and Elephant"
+expected: the table as it stood then, their blue banner with 6 and the arrows going to it (as in picture 068 the turn before)
+saw: no blue banner at all; two dark arrows run from Squirrel and Day Trader down into my hand; the confetti of the win falls over everything
+**looked up:** mended, with a test: the banner that fell at the end stands again for whoever looks back
+**looked up:** Q11: the same
+
+### ~~Q10 WRONG: the line "Touch the cards you want to swap" is written across the Rate banners~~
+where: match 2, opening hand, picture 082
+did: started on Hard with five cards in the opening hand
+expected: the line on free ground, as in match 1 with seven smaller cards
+saw: the line runs over the lower edge of the banners 1, 1, 1 and 3
+**looked up:** mended: the question stands under the cards, at its button

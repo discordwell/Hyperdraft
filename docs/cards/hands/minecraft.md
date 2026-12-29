@@ -552,3 +552,277 @@ The page had begun it with the old decks (point 13). I gave it up to play the ot
 - My best turn: turn 6. At 2 health I struck the last Whispering Wraith; its hit back felled me, I woke at 20, the Wraith was gone and 2 went through to them, which emptied the board of mobs. It needed the Bed still standing with its 1 health, and the Iron Sword.
 - Their best turn: turn 4. Drag to the Dark took away my Warden (6/6, 2 iron, 1 redstone, 1 diamond) the turn after I had put it down, then two Whispering Wraiths struck for 4 and took the Diamond Sword and the Ender Dragon out of my hand. It needed the diamond from the cave, the Wraith of the turn before last and the Skinwalker that had become a second one.
 
+<!-- second round, 29 December 2026 -->
+# minecraft: the second round (29 December 2026)
+
+Three new players, two matches each, in a real browser, press by press. What stands first was not closed by a mender; its last line says what became of it.
+
+- E = minecraft2-desk: knows card games, at a desk, Regular and then Hard
+- X = minecraft2-wiki: reads the wiki first and plays to win, Hard and then Regular
+- Q = minecraft2-phone: on a phone held sideways, Regular and then Hard
+
+## Mended, or meant so
+
+### ~~E1 CANNOT TELL: the card speaks of "that column of your base" and I do not know which squares that is~~
+where: match 1, turn 1, picture 012
+did: pointed at the Elder Guardian card
+expected: words that match the board; the board has lanes that run left to right
+saw: "When you mine a lane, every enemy mob in it, and in that column of your base, takes 1." The base is three rows of three squares; whether a "column" is the row at the end of the lane or the squares behind one another is not said
+**looked up:** mended in 68ce25105c: "on the three squares of your base behind it" in place of "in that column", on all three cards that said so
+
+### ~~E2 UNFINISHED: the first hint has no pictures and stands alone in a large empty space, while the hints right of it are squeezed into a narrow strip of words~~  (also X1)
+where: match 1, turn 1, picture 019
+did: opened the book, then "Hints"
+expected: each hint laid out like the others, with its cards beside it
+saw: "Break their Bed in the first night" with no card pictures and empty space above and below; "Fill them with oil" and "Diamonds, then your own strikes" broken into lines of three or four words
+**looked up:** mended in 0bddd592f6 and 20b6fa4560: the hint has its three cards like the others, and beside three cards the words have half as much room again (all twelve wikis)
+**looked up:** X1: the same: the hint has its cards, and the words are no narrow strip any more
+
+### ~~E3 WRONG: at night my worker cannot mine, though the stone itself says he can~~  (also Q16)
+where: match 1, turn 3, pictures 036, 037 and 040
+did: pressed my Steve's Helper in the hills, then the stone beside him, as I had done the turn before
+expected: 2 stone and 1 wood; the board on the stone says "You or a worker can mine here, once a turn: 2 stone." and he had the gold edge that means "it can act now"
+saw: nothing happened and no word came; he was simply put back. His own board says in the small grey line "works in the light", which I take to be the reason; the stone's board says nothing of light or dark
+**looked up:** mended in 52522e7b87: the sign over a rock says in the dark that Folk mine only where it is lit; pressed with the worker held it answers so too (three presses in one go had replaced the words)
+**looked up:** Q16: the same: the sign over the rock says in the dark that Folk mine only where it is lit
+
+### ~~E4 UNFINISHED: the list of what happened does not say what Strip Mine brought, though it says so for every other mining~~
+where: match 1, turn 4, picture 047
+did: opened "What happened" after a turn in which I had played Strip Mine
+expected: the materials, as in "You mine the cave: 1 iron, 2 redstone"
+saw: only "You play Strip Mine"; it had brought 3 wood, 2 stone, 1 iron, 2 redstone and 1 diamond
+**looked up:** mended in 0bddd592f6: "You play Strip Mine (+3 wood, +2 stone, +1 iron, +2 redstone, +1 diamond)"; the same for every card that brings something, and for a strike that mines with the Iron Pickaxe
+
+### ~~E5 WRONG: the figure I am sending covers the one it is to strike, its picture and its attack number~~
+where: match 1, turn 4, pictures 056 and 057
+did: pressed my Elder Guardian, then went with the pointer to their Steve's Helper in the forest
+expected: to see whom I am aiming at
+saw: the guardian floats over the helper so that only a bit of his hair shows, and a red "5" lies on the "1" beside his heart. In picture 056, with the pointer between the mobs, the figures had also moved up since my last picture, and a black board said "Their mobs guard the forest. Strike them first." while I believed I was pointing at one of these mobs
+**looked up:** mended in 6c570b8b00: whoever you hold stands beside whom it will strike, wherever the pointer is on them, both whole and each with its numbers; before that it hangs to the left of the pointer on their half of the land, so that one sees at whom one points
+
+### ~~E6 CANNOT TELL: my Diamond Sword was gone when I woke in the Bed, and nothing on the table or in the list of what happened said so~~
+where: match 1, turn 7, pictures 074 and 075
+did: ended turn 6 with a Diamond Sword under my name and a strike of 8; fell in their turn
+expected: to wake with 20 health; the first page of "How to play" says "the first fall uses it up and they wake with 20 health again"
+saw: strike 3, no sword under my name; the list says "Wakes in the Bed, You: health 0 → 20, gone: Bed" and no word of the sword
+cleared up: the deeper page "The Bed, and the end" says "Your gear is gone, and so is the Bed."
+**looked up:** mended in 1f4d74f940: the list says "wakes in the Bed, without the Diamond Sword", and the Bed is a moment of its own
+
+### ~~E7 WRONG: my second Enchanting Table adds nothing to my strike~~  (also Q18)
+where: match 1, turn 7, pictures 082, 083 and 084
+did: paid 2 stone and 1 redstone for a second Enchanting Table while the first stood; then aimed at the Builder
+expected: a strike of 5; each of the two tables says "Your own strikes deal 2 more."
+saw: my strike stays 3, my own board says "strike for 3", and the Builder would go from 9 to 6. Nothing on the card says that a second one does not count
+**looked up:** mended in 68ce25105c: the Enchanting Table and the Crafting Table say that a second one adds nothing
+**looked up:** Q18: the same: the card says that a second one adds nothing
+
+### ~~E8 WRONG: a board of words about the stone stays on the table over other things while I point somewhere else~~
+where: match 1, turn 7, pictures 081 and 082
+did: placed the table in my base, pressed my miner and went with the pointer to the Builder at the far right
+expected: no board, or one about the Builder
+saw: "Mined this turn. The next time: 2 stone." stood over my base, half covering the table, as long as I held the miner
+**looked up:** mended in 37915d5510 (the frame): the board closes when the mouse has gone on, and a figure is explained before the rock behind it
+
+### ~~E9 WRONG: pressing the small signs that show what a rock gives does nothing, though they took the press the turn before~~
+where: match 1, turn 8, pictures 089, 090 and 091
+did: pressed the iron, redstone and diamond signs floating over the cave rock, to mine there
+expected: my miner to go there; in turn 7 I had pressed the same signs with a scout in hand and she mined
+saw: nothing at all; only a press on the rock itself, half hidden behind my guardian, was taken
+**looked up:** mended in abdea2277a: what floats over the rock is part of it and takes the press
+
+### ~~E10 CANNOT TELL: the dragon "destroys every block in the other base", yet the Chest, the workbench and the Bed stay~~
+where: match 1, turn 8, picture 093
+did: played a second Ender Dragon so that the Chest before their Bed would go
+expected: the Chest gone; the book explains Block as "Stands on a square of your base and takes strikes", and the Chest stands on such a square and has 3 health
+saw: only the Iron Door and the torches went. A Block seems to be another thing than a Building; the card does not say so
+**looked up:** mended in 68ce25105c: "destroys every block in the other base; buildings stay"
+
+### ~~E11 WRONG: the mobs in a lane change places after every strike, so the next press lands on another one than I meant, and in the hills three of mine stand in one heap~~
+where: match 1, turn 9, pictures 102 and 104
+did: gave three strikes in the forest one after another, pressing each mob where the picture had shown it
+expected: a mob to stand where it stood
+saw: after my own strike the guardian and the dragon had moved over, and the guardian was not picked up; the dragon, the Allay and the helper in the hills cover one another and their number signs lie in two rows, so I could only tell by the numbers which sign was whose
+**looked up:** mended in 194a0f4a93: a lane keeps the place at its ore free for its player, so nobody moves when they come out; on a desk all numbers of up to three mobs stand on one line, each under its own
+
+### ~~E12 WRONG: "Look back" shows the last table too large, so it runs off the page and under the cards~~
+where: match 1, after the end, pictures 112 and 113
+did: pressed "Look back" on the page "YOU WON"
+expected: the table as it had been, to look at
+saw: the table stands bigger than in the match: my tables at the left edge are cut off, the cave guardian's health is hidden behind the cards, and all of their base lies behind the open list. The Builder, half under the list, still lies on his side while his sign shows strike 1
+**looked up:** mended in 194a0f4a93: the table is as large as it was played on and whoever has fallen has no number; the list opens with it on purpose, its cross closes it and their base is free
+
+### ~~E13 CANNOT TELL: the Skinwalker's words let me think it could become a mob that is already gone~~
+where: match 2, turn 2, picture 130
+did: destroyed their Skeleton Archer with Drag to the Dark, then played Skinwalker to become the archer, or my own Shadow Crawler from turn 1
+expected: the choice of both; the card says "it may become a copy of any mob that was played as a card"
+saw: "Skinwalker: choose a mob", and only the two mobs still on the table could be chosen, my Lost Soul and their Zombie
+**looked up:** mended in 68ce25105c: "any mob on the table that was played as a card"
+
+### ~~E14 WRONG: the board under the red moon says my monsters may act at once, and mine may not~~
+where: match 2, turn 3, pictures 138, 141 and 143
+did: read the board at the counter under the red moon, mined, and spent my turn on a Skinwalker beside their Bed (as a Ravager, to strike it at once)
+expected: it strikes this turn; the board says "Under a Blood Moon monsters act in the turn they come."
+saw: no gold edge, and on its own board "It came this turn". The book says of the card Blood Moon "Monsters you play this turn may act at once", so it was only for the other side and only for one turn
+**looked up:** mended in 68ce25105c: the sign says it only in the turn the Blood Moon was played, and for whom
+
+### ~~E15 CANNOT TELL: the copy of a Ravager came with 4 and 4 while the one I chose stood at 5 and 5~~
+where: match 2, turn 3, pictures 137 and 140
+did: played Skinwalker, chose their Ravager 5/5
+expected: a copy of what I pointed at
+saw: a Ravager 4/4; I suppose theirs had grown by 1 when my archer was destroyed
+**looked up:** mended in 68ce25105c: "a fresh copy": it comes with the numbers printed on the card
+
+### ~~E1 CANNOT TELL: , cleared up~~
+where: match 2, turn 3, picture 145
+the book's page "Your base" says "Your base is nine squares, three behind each lane", and "with a mob in the lane before its column": a column is the three squares at the end of a lane. On the picture they lie beside one another in a row
+**looked up:** mended in 68ce25105c: "on the three squares of your base behind it" in place of "in that column", on all three cards that said so
+
+### ~~E16 CANNOT TELL: an empty board with two tiny torches stands among the boards on the last page~~  (also X5, Q19)
+where: match 2, after the end, pictures 162 and 163
+did: looked at the page "YOU WON", then let the pointer rest on that board, and pressed it
+expected: words, as on the boards above it, or something to press
+saw: no words on it; only under the pointer a small black board came, "Won on Hard.", which lay over the words "Again on Hard". Pressing does nothing
+**looked up:** mended in 0bddd592f6: the board says "Last 2 matches: 1 won" beside its torches
+**looked up:** X5: the same: "Last 2 matches: 2 won"
+**looked up:** Q19: the same: "Last 2 matches: 0 won"
+
+### ~~X2 UNFINISHED: the mistake "Striking with every mob you have." has a bare line drawing of an open book as its picture~~
+where: before match 1, wiki, Hints, "What one gets wrong at first", picture 010
+did: rolled the page down
+expected: a picture of the thing it speaks of, as the others have (an Iron Sword, a Wall, a Torch)
+saw: a black outline of a book, the same sign as on the Wiki button
+**looked up:** mended in 0bddd592f6: the sign of a tired mob stands there; one more mistake had the open book, and has a card now
+
+### ~~X3 UNFINISHED: on the last page the two fallen Herobrines lie stretched out in the air, over the edge of the forest path~~  (also X6)
+where: match 1, turn 7, picture 060
+did: struck the other player with the Villager Mason and won
+expected: their mobs lying on the ground of their lane
+saw: both bodies hang level in front of the forest's edge, above the rock of the hills, with nothing under them
+**looked up:** mended in a4a7c2f543: whoever falls lies along their lane and on its ground; they lay across it, and a body is longer than a lane is wide
+**looked up:** X6: the same, for the Wither and the Hollowed Villager
+
+### ~~X4 CANNOT TELL: why the other side at 2 health kept 2 stone and 1 iron and left the hills and the cave open to three mobs of mine~~
+where: match 1, turn 6 to 7, pictures 059-2 and 059
+did: ended my turn 6 with the other side at 2 health; my Mason, Panda and scout stood in those lanes
+expected: a Wall for their 2 stone or a mob stepping over to guard, as they had done the turn before (picture 055-5)
+saw: both Herobrines struck my base, they mined the hills for 2 stone and 1 iron between the strikes, and "2 stone, 1 iron, 3 cards" stood by them as my turn began; the next strike ended it
+**looked up:** meant so: nothing could have saved them. All 28,827 ways to play that last turn were tried, and after each of them you had a strike that won; so they struck on
+
+### ~~Q1 WRONG: on the first page the marker and the figure under "Compleated Dominion" on the right are covered by the brown panel~~
+where: first page, picture 004
+did: nothing, only looked
+expected: the chosen deck on the right marked with a whole yellow square like "Raider" on the left
+saw: only the top edge of the yellow square sticks out; the name plate "Compleated Dominion" sits directly on the panel's edge, its lower edge cut off
+**looked up:** mended in 0bddd592f6: the board is lower, and the yellow square of whoever is chosen is seen above a long name too
+
+### ~~Q2 CANNOT TELL: pulling a card up from the hand opened its description instead of taking the card along~~
+where: match 1, turn 1, picture 017
+did: took Compleated Steve in the hand and moved the finger on to the cave in one go
+expected: the card under the finger and the places where it may go marked, because the card has a yellow edge
+saw: the big card with its text (as when resting the finger) lies over the board; no place is marked; I do not know whether the finger rested a moment too long
+
+(added to 2: tapping the card, then the marked place, works; the pull needs another try)
+**looked up:** I had called this meant so, and it was a fault, of all twelve games: read first and then pulled flat to the cave, the finger's first step opened the neighbour, which stayed there; mended in the frame, the card one has read comes along
+
+### ~~Q3 WRONG: the words on the "Put back" button are cut off below~~
+where: match 1, turn 1, picture 019
+did: tapped Compleated Steve in the hand
+expected: a button with whole words
+saw: "Put back" stands in two lines under an arrow and the lower edge of "back" runs into the button's shadow edge, its feet are missing
+
+(added to 2: pulling in one swift go works, picture 021; the text opens only when the finger rests first)
+**looked up:** mended in 0bddd592f6: "Put back", "Undo" and "End turn" stand in one line each
+
+### ~~Q4 WRONG: with two mobs in one lane the back one's figure is hidden under its own number plate and under the front one~~
+where: match 1, turn 1, picture 021
+did: put Compleated Steve and Compleated Villager into the cave
+expected: to see two figures
+saw: of the Villager only the top of a grey hat sticks out over the plate "1 / 2"; the plate of Steve stands lower than the one of the Villager
+**looked up:** mended in 194a0f4a93: two in a lane stand far enough apart that both have their numbers under them on one line
+
+### ~~Q5 WRONG: the other side's oil drops lie on top of the wood of its forest, and its tools push them there~~
+where: match 1, turn 3, picture 031
+did: nothing, looked after the other side's turn
+expected: to read both the oil row and what lies in the other side's forest
+saw: with sword and pickaxe on the right the row of 8 drops slid left; the only filled drop now covers the two wood blocks, and the empty drops are dark on the dark sky, hardly to be counted
+**looked up:** mended in 194a0f4a93: what a lane gives lies in its rock and no longer under the oil, and the oil has a dark strip on which filled and empty drops are told apart
+
+### ~~Q6 WRONG: the Miner's figure and its number plate cover what lies in its cave~~
+where: match 1, turn 3, picture 031
+did: nothing, looked
+expected: to see how much iron and redstone lies there
+saw: the plate "5" covers the redstone pieces; I count one iron and guess two redstone
+**looked up:** mended in 194a0f4a93: what a lane gives lies in its rock, clear of every number
+
+### ~~Q7 WRONG: "End turn" stands exactly where "Mine" and "Play" stand, and one tap on it gave my whole turn away with moves still open and no way back~~
+where: match 1, turn 3, pictures 032 to 033
+did: with a card description still open I tapped my figure, the cave ground and the place of the "Mine" button one after another without looking (my haste)
+expected: "+1 iron +2 redstone", as the same three taps did on turn 2 (picture 029), where a description had been open as well
+saw: the first tap or taps only closed the description, no "Mine" button came, and the third tap was "End turn". Nothing asked whether I was sure although I had not gone out myself; "Undo" is grey afterwards. My Bed was destroyed in the other side's turn
+**looked up:** still open: the button's half (it rests when "End turn" takes the place of another word) is being built in the frame by the other lead
+**looked up:** mended in d2a6be444c (the frame: "End turn" takes no press for a moment where "Mine" has just stood) and 7b10a25f31
+
+### ~~Q8 CANNOT TELL: what lies in a lane is drawn over the lane above it, so at first I read the stone as the forest's and the iron, redstone and diamond as the hills'~~
+where: match 1, turns 1 to 6, picture 053 and others
+did: looked for what each lane gives; pressed the grey block of the hills on turn 6
+expected: the pieces beside the lane that gives them
+saw: the stones float on the forest path, the iron, redstone and diamond on the hills path, and the label "+ stone stone" for the hills opens over the forest. Only the label after the press says which lane gives what
+**looked up:** mended in 194a0f4a93: what a lane gives lies in its own rock, and "+ stone" opens on that rock and not on the lane behind
+
+### ~~Q9 WRONG: my own figure covers part of what lies in my cave~~
+where: match 1, turn 6, picture 044
+did: nothing, looked at my side
+expected: to see all pieces
+saw: with four pieces in the row the iron sits behind my figure's feet and its plate "1"; only a white corner shows
+**looked up:** mended in 194a0f4a93: what a lane gives lies in its rock, up to four pieces, two by two
+
+### ~~Q10 CANNOT TELL: my wall was gone after the other side's turn and nothing in the line at the top said why~~
+where: match 1, turn 7, pictures 056-1 to 056
+did: ended turn 6 with a wall (4 health) in the cave
+expected: a line such as "destroys your Wall"
+saw: "Miner plays Ender Dragon on the front forest square of your base", then the wall is missing. Cleared up only by resting a finger on the dragon: "As it comes, it destroys every block in your base."
+**looked up:** mended in 0bddd592f6: "Miner plays Ender Dragon and destroys your Wall", at the top and in the list
+
+### ~~Q11 WRONG: on the last page the signs cover my own figure~~
+where: match 1, end, picture 061
+did: nothing, the match was over
+expected: both figures to be seen, as the winner stands large on the right
+saw: a sliver of my figure (hat, one green piece) sticks out behind the sign "Miner strikes your base down the forest"
+**looked up:** mended in a4a7c2f543: you fall back into your own base, and on a phone held sideways the sign stands nearer to the winner, so that your head and arms are seen beside it; before that a sliver
+
+### ~~Q12 CANNOT TELL: a small button without a word appeared at the top right of the first page after the match~~
+where: first page after match 1, pictures 063 and 064
+did: pressed it
+expected: did not know; the picture is a dark little thing like a burnt torch, much smaller than the other buttons
+saw: a dark label "Lost on Regular.", which lies over the lower edge of the button; it seems to be a mark for the match I lost
+**looked up:** mended in 0bddd592f6: on the first page "Your last match" stands beside the torch (on an upright phone "Last match")
+
+### ~~Q13 WRONG: the Panda Forager and then the hills ground pressed, the gain is shown but no "Mine" button comes; the button in its place is "Put back"~~
+where: match 2, turn 2, pictures 078 to 081
+did: tapped the Panda in the hills, then the grey block of the hills at 645,390 (the same place that gave me a "Mine" button for my own figure in match 1); the first time I went on to press the place of the button and nothing was mined, the second time I looked
+expected: "Mine", as when my own figure mines
+saw: the label "+ wood stone stone" and the green 1 and 2 over my stock, so the page knows what I want, but on the right only "Undo" and "Put back". The first time my tap there put the Panda back without a word
+
+(added to 13: a second tap on the same ground mined at once, without any button, picture 082. For my own figure one tap on the ground and then the button "Mine"; for the Panda two taps and no button.)
+**looked up:** mended in 87502bb8e6: a worker who is shown to dig has "Mine" on the button, a step to the next lane "Step"
+
+### ~~Q14 CANNOT TELL: I was struck for 3 although all three lanes of my base had an unbroken wall~~
+where: match 2, end of turn 2, pictures 085-1 to 086
+did: mined the cave with my figure, put a wall on the front square of each lane, ended the turn
+expected: the walls take the strikes; the wall's text says "takes strikes for what is behind it", and the first page of the book "only what is left goes on into your base, then to you"
+saw: "Carnophage strikes you in the cave. You: health 20 to 17", the wall in the cave still 6. I now think my figure stays out in the lane it mined and stands before the wall; the only sign while choosing were small red corners under its feet after mining (picture 079), which nothing explained
+**looked up:** mended in e28cfeaf5a: it was the rule (who stands out in a lane stands before their own walls); now a wall in that lane says so when it is pointed at, and the first page of the book says it: "You stay out there until your next turn, in front of your own walls"
+
+### ~~Q15 WRONG: with the Panda taken, a tap on the ground of its own lane takes hold of my own figure instead, or of the forest~~
+where: match 2, turn 3, pictures 087 to 090
+did: tapped the Panda, then the grey block of the hills: at 625,385 (nothing mined), at 662,375 and at 655,395
+expected: "+ wood stone stone" as on turn 2, when my figure had already gone to the cave
+saw: at 662,375 a pale second Panda in the forest, ready to step there; at 655,395 the Panda was let go and my own figure chosen. My figure stands before the hills block and covers it nearly whole; no yellow mark shows the block as something the Panda can mine
+**looked up:** mended in 87502bb8e6: while a worker is held who can mine there, your own figure lets the press through to the rock; by its number it is still taken up
+
+### ~~Q17 WRONG: a second whole turn lost: with only one free square the tap on that square already played the card, and my tap on the place of the "Play" button was "End turn"~~
+where: match 2, turn 6, pictures 121 to 122
+did: tapped the Crafting Table in the hand, tapped the one free square of my base, tapped the place where "Play" had stood after these same two taps every time before (picture 074 to 075)
+expected: the table stands there and I go on with the turn: Panda, my own figure and a sword were still to come
+saw: "You end the turn". No question, no way back, though my own figure, the Panda and the guard still had their yellow edges. With several free squares the square's tap only shows a pale table and "Play" must follow; with one free square the pale table is there at once (as with the Iron Golem, picture 100) and the tap on the square counts as "Play". The Panda and three walls were gone when I was asked again
+**looked up:** mended in 7b10a25f31: with one free square the first touch on it shows the card there and the second plays it, as with several

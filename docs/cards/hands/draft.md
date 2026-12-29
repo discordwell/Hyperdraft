@@ -1146,3 +1146,340 @@ The whole match: won 2 of 3.
 
 Match 2 stands at 2 won of 2. Stopped here as told, on the page with Cleo's cards; no card taken, the third game (against Bruno) not played, the last page of this match not seen.
 
+<!-- second round, 29 December 2026 -->
+# draft: the second round (29 December 2026)
+
+Three new players, two matches each, in a real browser, press by press. What stands first was not closed by a mender; its last line says what became of it.
+
+- E = draft2-desk: knows card games, at a desk, Regular and then Hard
+- X = draft2-wiki: reads the wiki first and plays to win, Hard and then Regular
+- Q = draft2-phone: on a phone held sideways, Regular and then Hard
+
+## WRONG
+
+### E10 WRONG: my attack got lost while "The server does not answer. Trying again." stood there, and my turn ended instead
+where: match 3, turn 7, pictures 126-1 and 126-2
+did: pulled Kokusho to the middle to attack, pressed the big button at the right for "Attack with 1", then pressed it once more for "End turn"
+expected: Kokusho attacks for 5, or nothing at all happens while the server is away
+saw: line on top "The server does not answer. Trying again."; Kokusho's small picture stuck in the middle, the button at first "Put back", then "End turn"; the turn ended without an attack, Bruno still at 17, no question whether I meant to end with an attacker pulled out. I had given the three orders in one go and could not see it in between
+added: the first press of the button ended the turn without the attack; the second then fell on "No blocks", which stood at the same place while Bruno attacked (126-5). So I also lost the choice of blocking Carrion Feeder
+**looked up:** still open: the presses made while the server was away; it lies in the frame's queue (asks.md)
+**at the end of the round:** for later: presses made while the server is away are the frame's; it takes seconds without an answer to meet it.
+
+### ~~Q9 WRONG: after an attack the big button is sometimes "Damage" and sometimes already "End turn", in the same spot, and an ended turn cannot be taken back~~
+where: match 3, turn 6, pictures 211-3 and 211
+did: attacked with Good-Fortune Unicorn and pressed the big button twice without looking in between, as I had to in match 1, turn 5: once for "Attack with 1", once for "Damage"
+expected: the second press to be "Damage", since the page had stopped at "Before the blows" for the attacks before
+saw: nothing in my hand could be played in the fight, so the page went past "Damage" by itself; the second press was "End turn". My 6 mana and four cards I could have paid for went unused; the button did not ask, and "Undo" was grey afterwards. The careless second press was mine.
+**at the end of the round:** mended: End turn rests for a moment where the button before it has gone by itself, and is seen to wake (1ec1a57229).
+
+## CANNOT TELL
+
+### E12 CANNOT TELL: a very small picture of three cards stands under the choices on the first page, without a word  (also Q14, Q19)
+where: first page after the run, pictures 148 and 149, at 785,615
+did: pressed "Leave" on the last page, then rested the pointer on the little picture
+expected: my result of 2-1 to be readable there, or nothing; it is no bigger than the tick box above it
+saw: three tiny cards, two of them yellow and one dark; only with the pointer on it "2-1 on Regular. Your best draft there: 2-1."
+**looked up:** still open: the small record on the door is the frame's (YourRecord); passed on
+**looked up:** Q14: the same
+**looked up:** Q19: the same
+**at the end of the round:** for later: the small record on the door says itself only under a pointer, in every game.
+
+### E13 CANNOT TELL: I cannot see which cards are in a ready deck, nor its colours in signs
+where: "Play a deck that is ready", pictures 150 to 152
+did: chose Ninjas, then pressed its large picture
+expected: a list of the cards, as the draft's deck page has it
+saw: nothing opened; there is a sentence about the deck, and only the landscapes in the windows at the top changed to water and swamp
+**looked up:** still open: what is in a ready deck is not shown on the door, which is the frame's; the wiki has every list. Passed on
+**at the end of the round:** for later: a door does not show what is in a ready deck; the wiki has every list.
+
+## UNFINISHED
+
+### X1 UNFINISHED: eight of the ten entries under "What one gets wrong at first" have the same book sign in place of a picture
+where: before match 1, wiki, Hints, picture 020
+did: rolled the Hints page down
+expected: a picture for each, as Doom Blade's and the flying sign stand beside two of them
+saw: the same open book eight times
+**looked up:** still open: the hints' pictures are the wiki's frame; passed on
+**at the end of the round:** for later: the wiki has one book for every hint without a picture of its own.
+
+## Mended, or meant so
+
+### ~~E1 UNFINISHED: the third player at the table has no name and the pack lies over her face~~
+where: draft, pack 1 before opening, picture 003
+did: pressed "Regular" on the first page
+expected: three neighbours shown the same way, since Ada and Bruno have their names beside their heads with the pack under the name
+saw: bottom right a woman with a hat, no name, the wrapped pack "1" covers the front of her face, and she is cut off by the bottom edge
+**looked up:** mended in 55f3863578: Cleo stands named over her pack like the two across, her face free
+
+### ~~E2 CANNOT TELL: a small dark red stroke stands beside Ada's and Bruno's pack after the first pass~~
+where: draft, pack 1, second pick, pictures 009 and 010, at 172,121 and 1327,121
+did: passed the first pack to Ada
+expected: nothing there, or something with a number, since the pack beside it has the number 12 on it
+saw: a thin red upright stroke next to each of the two packs, no number, nothing at Cleo's
+cleared up a little: at picture 011 there are two strokes, so one comes with each pick, though each player has taken four cards by then
+**looked up:** mended in 55f3863578: the strokes are gone; everybody has always taken as many cards as you
+
+### ~~E3 CANNOT TELL: a tag "Life" says it is what most of my cards make together, but hardly one of them has to do with life~~
+where: draft, pack 1, fifth pick, pictures 013 and 014
+did: rested the pointer on the yellow tag "Life"
+expected: a kind of deck that fits what I had taken: Typhoid Rats, Luminarch Aspirant, Baleful Strix, Vicious Offering, Blade Splicer, Hypnotic Specter, Dauthi Marauder, Kokusho
+saw: "What most of your cards would make together. Gain a little life every turn. Some of your creatures grow or hurt them each time you do." Of the eight only Kokusho gains life
+**looked up:** mended in 55f3863578: the tag names a plan only when two of your cards serve it, says how many, and pointing at it lights them
+
+### ~~E4 CANNOT TELL: Ada and Bruno have signs for two colours beside their names, the woman bottom right has none~~
+where: draft, before pack 2, picture 017
+did: took the last two cards of pack 1
+expected: colours for all three, since these seem to say what my neighbours take
+saw: sun and flame at Ada, skull and tree at Bruno, nothing at the third, so what she takes stays unknown to me
+**looked up:** mended in 55f3863578: her colours stand beside her name
+
+### ~~E5 CANNOT TELL: the deck page changes my lands by itself as I swap cards, and what it aims for is not said~~
+where: building the deck, pictures 033 to 037
+did: took Ephemerate out and put Kokusho in, then more cards in and out
+expected: 8 plains and 9 swamps to stay as they were until I press + or -, since each colour has its own + and -
+saw: "+1" at the swamps, "-1" at the plains and so on; after swapping seven cards for seven it stood at 6 plains and 11 swamps
+**looked up:** meant so: the lands follow the colours of your cards until you press + or −; pointing at a land says so now (55f3863578)
+
+### ~~E6 CANNOT TELL: in the row of results the heads stand between the names, so at first sight each head seems to belong to the name before it~~
+where: building the deck, picture 039, top right
+did: looked at who plays what
+expected: my own face or none at "You", and each head close to its own name
+saw: "You" with the red cap beside it, "Ada" with the man beside it, "Bruno" with the woman in the straw hat, "Cleo" with nobody
+**looked up:** mended in 55f3863578: each of the four has a card of their own, the head over the name
+
+### ~~E7 CANNOT TELL: when I aim the Ballista, all creatures get a clear red ring, but the other player's life, which I wanted to hit, gets next to none~~
+where: match 1, turn 7, picture 065
+did: pressed Walking Ballista
+expected: the same red ring round the red 20-sided die as round the creatures, since the label says "Remove a counter: 1 damage" and the card says creature or player
+saw: thick red rings round seven creatures, mine among them; the die only a trace of a glow. Pressing it worked
+**looked up:** mended in e8820b8537: the die has the creatures' double ring, in its own shape
+
+### ~~E8 CANNOT TELL: Vicious Offering held over a creature does not show whether it would die~~
+where: match 2, turn 5, picture 087
+did: pulled Vicious Offering (-2/-2) over a Mist-Syndicate Naga 3/1 and held it there
+expected: the dark card with the crack, which Doom Blade showed over Electrostatic Infantry in match 1 (picture 051)
+saw: only the red ring, the Naga unchanged at 3/1
+**looked up:** mended in b9fc8b4d5c: both ways are looked at to their end, and what they come to alike is shown
+
+### ~~E9 CANNOT TELL: after the second win I cannot see what happens to Hero of Bladehold, the card I won first~~
+where: after match 2, "You beat Cleo", pictures 097 and 098
+did: won my second match and got the choice of a card of Cleo's, "Take none" and "Take one"
+expected: to be told whether Hero stays if I take none, or goes into my forty, or is lost if I take one. The note after match 1 said "in your first hand from the next match on, as an eighth card, until you win another"
+saw: Hero is not among my cards below (it was there after I pressed it last time), nothing says what "Take none" does with it, resting the pointer on "Take none" brings no word
+cleared up: Hero lies among my left-over cards afterwards (picture 100) and the page offers to swap her in. While choosing it was not to be seen
+**looked up:** mended in 55f3863578: the card won last lies in its place beside your deck and gives it up to the one you hold up
+
+### ~~E11 WRONG: the page said I would go from 8 to 9 life with my blocks, I ended at -3~~
+where: match 3, turn 10, pictures 143, 144-2 and 144
+did: blocked three of four attackers and pressed "Block"
+expected: "8 -> 9" beside my life
+saw: Bruno sacrificed Carrion Feeder with Jarad's ability after my blocks: 7 life, then 4 from Myr Battlesphere before Kokusho's 5 came. I could work that out from Jarad's card, but the forecast stood there as one plain number without a hint that Bruno still had 4 mana and that ability
+**looked up:** mended in 67e99b67ad: the number has a question mark while something on their side can still change it, and pointing at it names the card
+
+### ~~E14 CANNOT TELL: Throat Slitter is ringed green for the swap in combat, but the price over it is still 4 and a skull~~
+where: match 4, turn 3, picture 162
+did: attacked with Looter il-Kor, the page stopped at "Before the blows" with a button "Damage"
+expected: the price of Ninjutsu, 2 and a skull, over the card, since I had only 3 lands
+saw: the price for playing it from the hand, 4 and a skull; I had to read the small print on the card to know why it can be used
+cleared up: on taking hold of the card a label "2 and a skull, Ninjutsu" appears (picture 170). In the hand it still shows 4 and a skull
+**looked up:** mended in 25edf03312: in the fight the price over it is that of its Ninjutsu
+
+### ~~E15 CANNOT TELL: the note on a creature I took over does not say whether I keep it after this turn~~
+where: match 4, turn 7, picture 188
+did: took Kor Skyfisher with Sower of Temptation, then rested the pointer on the house sign on it
+expected: "yours as long as Sower of Temptation is on the table", as the box said when I chose it: "Gain control of target creature for as long as this creature remains on the battlefield."
+saw: "Goes back: Borrowed: it returns to its owner when this turn ends, or when the card that holds it leaves the table." Two cases in one sentence, not which one is mine, and Sower is not named
+**looked up:** mended in 4d403d1242: the sign says which: when this turn ends, or when the card that holds it (by its name) leaves the table
+
+### ~~E16 CANNOT TELL: after a Ninjutsu swap the page sometimes waits for "Damage" and sometimes goes on by itself, and then "End turn" stands in the same place~~
+where: match 4, turn 7, pictures 191-1 to 191-7; compare turn 6, picture 180, and turn 4, picture 171
+did: swapped Looter il-Kor for Prosperous Thief and pressed the big button at the right for "Damage", both orders in one go
+expected: the button to say "Damage" after the swap, as it did after swapping in Ingenious Infiltrator one turn before (picture 180)
+saw: the damage was dealt at once, the button had become "End turn" and my press ended the turn. I had drawn a Swamp and got a Treasure and could have played the land and Looter. My own haste in part: in turn 4 it had also gone on by itself. Nothing on the page says when it waits; I suppose it is when no other card can be used
+**looked up:** meant so: the page waits when you hold something that could be used just then; the press that ended the turn is the big button's fault, which the lead mends in the frame (E10)
+
+### ~~E17 WRONG: the signs of my mana run into the first land window~~
+where: match 4, turn 10, picture 212, at 384,560
+did: played my ninth land while a Treasure lay on the table
+expected: the number and the five colour signs to end before the row of lands, as they did with eight lands (picture 210)
+saw: "10" and five signs, the last one, the green tree, lying over the left edge of the first window
+**looked up:** mended in 25edf03312: five signs stand closer and end before the first window
+
+### ~~E18 CANNOT TELL: the two cards I may play for nothing lie very small in the corner, and nothing beside them says until when~~
+where: match 4, turn 10, pictures 214 and 215, bottom left
+did: hit with Fallen Shinobi, then rested the pointer on the first of the two cards
+expected: a word such as "free, only this turn", since Fallen Shinobi's own text says "Until end of turn"
+saw: two tiny cards with a green ring and a sign over each too small to read; the note gives Whirler Rogue's own text only. "End turn" gives no warning that they would be lost (I did not press it)
+**looked up:** mended in 25edf03312 as far as "until when": the card says that you may play it for nothing until this turn ends; how small it lies stays
+
+### ~~E19 WRONG: on a full table the names on the smallest cards are cut off by their own numbers~~
+where: match 4, turn 11, picture 228, top left and top right
+did: pressed "All attack" with seven creatures
+expected: names in two lines, as "Thraben Inspector" and "Brago, King Eternal" have beside them
+saw: "Wall of Om", "Attended", "Kor Skyfis", "Pestermite", "Blade Spli", "Phyrexian" running under the white plates with the strength
+**looked up:** mended in 25edf03312: on so small a card the name stands above, where nothing lies beside it
+
+### ~~X2 UNFINISHED: Cleo's name hangs alone in the air, far above her face and her pack~~
+where: draft, pack 1, fifth pick, picture 028
+did: passed the pack; my cards now stand in two rows
+expected: "Cleo" just over her pack beside her face, as in the picks before (picture 027)
+saw: "Cleo" about 150 dots above her pack, over her hat's height, with nothing beside it
+**looked up:** mended in 25edf03312: my own fault of this morning (55f3863578): with a high row she and her name stand at its foot together
+
+### ~~X3 WRONG: the list "What happened" says Ragavan dies where Kari Zev's card says it is exiled~~
+where: match 1, after the end, looking back at turn 5, pictures 079 and 080
+did: pressed "Look back", read the list, then pointed at Kari Zev
+expected: "exiled", for her card says "Exile that token at end of combat."
+saw: "Kari Zev, Skyship Raider's ability: Ragavan dies" (it had not been blocked and nothing had hit it)
+**looked up:** mended in 25edf03312: "Ragavan goes into exile"
+
+### ~~X4 UNFINISHED: Ephemerate coming back by Rebound is shown without its picture, only a grey field~~
+where: match 2, the other side's turn 9, picture 111
+did: "Ask me" switched on, ended my turn
+expected: the card with its picture, as every other card that is played
+saw: a small card "Ephemerate / Rebound" with an empty grey field where the picture belongs; nor does it say what it is aimed at
+**looked up:** mended in 25edf03312: Rebound shows the card's painting
+
+### ~~X5 CANNOT TELL: the offered swap shows two small pictures without a name, and I took the wrong card for the one that goes~~
+where: before match 3, building the deck, pictures 137 and 138
+did: pressed the green sign with the two arrows, between a picture with a minus and a picture with a plus
+expected: Throat Slitter to go for Loxodon Warhammer; the small picture alone did not let me tell which card it was
+saw: Gray Merchant of Asphodel went out and Throat Slitter stayed
+**looked up:** mended in 25edf03312: both cards of the swap have their names beside them
+
+### ~~X6 WRONG: my own Bonesplitter on her creature is all but hidden under the edge of the table, and a first pull at it took hold of nothing~~
+where: match 3, turn 7, pictures 160 to 163
+did: Control Magic had been destroyed, Archangel of Thune went back to Cleo with my Bonesplitter on it; pulled at the small tab above her card at 800,141, then again at 820,138
+expected: to take hold of the tab as on my own side (picture 152), where it stands out clearly
+saw: only a strip of a few dots of the tab shows below the edge, without a green frame though I can use it; at 800,141 nothing was held, at 820,138 "1 Equip" came
+**looked up:** mended in 25edf03312: what lies on a creature of theirs looks out at its lower edge, with a green frame when you can use it
+
+### ~~X7 CANNOT TELL: three green buttons "Beat Ada", "Beat Bruno", "Beat Cleo" on the last page of the draft do not say what they do~~
+where: last page of the draft, 3-0, pictures 185 to 187
+did: pointed at "Beat Ada" (nothing was explained), then pressed it
+expected: could not tell whether it was a call to play her again or a mark that I had
+saw: the end page of my match against Ada, with "Back to the table" and "Look back"
+**looked up:** mended in 25edf03312: they carry the sign of "What happened" and say that they open that match again
+
+### ~~X8 WRONG: the card I am asked to answer lies over the edge of my own last creature~~
+where: match 4, the other side's turn 6, pictures 216 and 217 (written down only after the match)
+did: "Ask me" on; they cast Thragtusk and I was asked "Your answer?"
+expected: to see my whole row while I decide, as at other times
+saw: Thragtusk's card covers the right edge of my fifth creature, a Goblin
+**looked up:** mended in 25edf03312: with five of yours in a row their card stands beside their row
+
+### ~~Q1 CANNOT TELL: the tag "Ninjas 3" does not say which three of my cards it counts~~
+where: run on Regular, first pack, 12 cards taken, picture 040
+did: pressed the tag "Ninjas 3" that had appeared above the green button
+expected: to see which three cards it means, since it says "3 of your cards go together."
+saw: only the words "3 of your cards go together. Attack with small creatures that are hard to block, then swap one that got through for a ninja from your hand."; none of the small cards beside it was marked. I hold one ninja (Silver-Fur Master).
+**looked up:** mended in 25edf03312: a touch on the tag lights the cards it counts
+
+### ~~Q2 CANNOT TELL: when Ada cycled Unearth the page did not say that she only swapped the card~~
+where: match 1 (Regular, Ada), turn 4, picture 114-1
+did: ended my turn and looked at what she did
+expected: to be told which of the card's two uses she took
+saw: "Ada uses Unearth" with the whole text "Return target creature card with mana value 3 or less from your graveyard to the battlefield. Cycling 2". Her graveyard was empty and nothing came back; only from her two spent lands and the drawn card did I work out that she cycled it.
+cleared up: after the match "What happened" says it (picture 134): "Unearth's ability: they draw a card". On the board, while it happened, it did not.
+**looked up:** mended in 25edf03312: "Ada cycles Unearth"
+
+### ~~Q3 UNFINISHED: the small card in the box that shows what the other side plays has an empty grey field in its lower part~~
+where: match 1, turn 4, picture 114-1
+did: ended my turn
+expected: the whole card
+saw: the picture of Unearth down to the word "Sorcery", under it a plain grey-lilac field where the card's text should be (the text stands to the right of it)
+**looked up:** mended in 25edf03312: the whole printed card stands beside its words
+
+### ~~Q4 WRONG: Smuggler's Copter lies on the table without its name, a snail lies over the place where the name should be~~
+where: match 2 (Regular, Bruno), turn 2, picture 145
+did: played Smuggler's Copter
+expected: a tile with its name on top, as every other card on the table has it
+saw: a small tile with a snail on the picture and "3/3", no name
+later: on my next turn (picture 146) the snail is gone and the name still is not there: only the bare picture and "3/3".
+**looked up:** mended in 25edf03312: a Vehicle says its name however small it lies, and the snail stands below it
+
+### ~~Q5 WRONG: Smuggler's Copter says "you may draw a card", and I was not asked~~
+where: match 2, turn 3, picture 150
+did: attacked with Smuggler's Copter
+expected: a question whether I want to draw, because the card reads "Whenever Smuggler's Copter attacks or blocks, you may draw a card. If you do, discard a card."
+saw: the card was already drawn, and the page asked only "Discard a card."
+**looked up:** mended in 25edf03312: you are asked, wherever a card has to be discarded for the one you draw (it was "meant so" twice, and was not)
+
+### ~~Q6 CANNOT TELL: the two buttons "As printed" and "With kicker" do not say what each costs or does~~
+where: match 2, turn 4, picture 155
+did: pulled Vicious Offering onto Selfless Spirit and let go
+expected: to read at the choice that one gives -2/-2 and the other -5/-5 for a creature of mine
+saw: only "As printed" and "With kicker"; the card's text lies below the edge of the picture at that moment. I knew it only because I had read the card in the draft.
+**looked up:** mended in 25edf03312: "Without kicker" and "With kicker: sacrifice a creature", or its mana
+
+### ~~Q7 WRONG: the red number for damage on a creature lies over its flying sign~~
+where: match 2, turn 6, picture 170
+did: attacked; Restoration Angel blocked Smuggler's Copter
+expected: to go on seeing that the Angel flies
+saw: a red circle with "3" on top of the small wing, which is nearly hidden
+**looked up:** mended in 25edf03312: the damage stands over the numbers, not on the signs
+
+### ~~Q8 WRONG: the card I may play from her library lies over my life number and my lamp~~
+where: match 3 (Regular, Cleo), turn 5, picture 201
+did: swapped Cloudkin Seer for Fallen Shinobi, which hit her
+expected: the card beside my hand, and my life still to be read
+saw: Good-Fortune Unicorn stands large at the left edge; of my life die only a blue corner shows, the number (17) is gone, and the lamp is half hidden
+**looked up:** mended in 25edf03312: it lies under your life and your lamp, and smaller
+
+### ~~Q10 WRONG: a third small sign on a creature is cut off by its numbers~~
+where: match 3, turn 7, picture 216
+did: took Verdurous Gearhulk with Sower of Temptation
+expected: to see every sign on it
+saw: a snail, a round sign with a tower, and a third round sign of which only the left edge shows; the box "4/4" covers the rest
+**looked up:** mended in 25edf03312: three signs stand beside the numbers
+
+### ~~Q11 WRONG: the ball with the number of counters covers the creature's power~~
+where: match 3, turn 7 (her attack), picture 217
+did: ended my turn; she made her creatures bigger and attacked
+expected: to read power and toughness of Jadelight Ranger, as on every tile
+saw: in the box stands a turquoise ball with "6" and then "/10"; the power is under the ball. That it is 11 I know only from the tag "11" below it.
+later: it stayed so in pictures 217 to 220; from picture 221 on, with three blockers before the Ranger, the ball stands in the upper corner and 11/10 can be read (there the ball covers the end of the name).
+**looked up:** mended in 25edf03312: the counters stand over the numbers
+
+### ~~Q12 WRONG: on the smaller tiles in a fight the flying sign of a creature with a counter is gone, a thin white strip stands in its place~~
+where: match 3, turn 7 (her attack), pictures 217 and 218
+did: looked for which of my creatures could block
+expected: the small wing on Liliana's Specter and Sower of Temptation, which they had a moment before (picture 217-1)
+saw: a narrow white strip at the left edge of the tile, then the counter ball and the numbers; no wing
+**looked up:** mended in 25edf03312: with the counters gone from there the signs have their place
+
+### ~~Q13 CANNOT TELL: beside "6+" in Cleo's deck stands no number at all~~
+where: the last page of the run, picture 224
+did: pressed Cleo's head to see her deck
+expected: a number after each of the balls 1, 2, 3, 4, 5 and 6+, as in my own deck, where it says "6+ 2"
+saw: 3, 6, 8, 3, 3 and after "6+" nothing. The five numbers make 23, so I take it for a nought. In my own deck (picture 223) the "2" after "6+" lies half on the red curtain.
+**looked up:** mended in 25edf03312: a nought is written, and the row ends before the curtain
+
+### ~~Q15 CANNOT TELL: the other side is called "Life", right beside the number of her life~~
+where: match 4 (Hard, a deck that is ready), the first hand, picture 232
+did: chose "All out" against the deck "Life" and pressed "Hard"
+expected: a name there, as Ada, Bruno and Cleo had it in the run
+saw: Ada's head, "20" on the red die, and beside it "Life", which reads like the label of the 20; it is the name of the deck
+**looked up:** mended in 25edf03312: the deck is called Lifegain now
+
+### ~~Q16 WRONG: the label of the creature that is about to come is cut off: "+Gobli"~~
+where: match 4, turn 3, picture 242
+did: played Legion Warboss and laid Adanto Vanguard into the attack
+expected: a whole word on the small picture beside Legion Warboss
+saw: "+Gobli", the rest is beyond the edge of the little card
+**looked up:** mended in 25edf03312: smaller letters, whole
+
+### ~~Q17 WRONG: the last page says "Life's life ran out"~~
+where: match 4, the end, picture 254
+did: won against the deck "Life"
+expected: a sentence with a name in it, as "Ada's life ran out" in match 1
+saw: "Life's life ran out" (see point 15)
+**looked up:** mended in 25edf03312: "Their life ran out", of a deck that has no person's name
+
+### ~~Q18 CANNOT TELL: the last page explains 8 damage, but 9 life were gone and 13 had been dealt~~
+where: match 4, the end, picture 254
+did: attacked with five creatures, Hellrider among them, against 9 life
+expected: the sum that brought it to the end
+saw: "Adanto Vanguard, Hellrider and two Soldiers hit them for 8"; the die shows -4. The other 5 must be Hellrider's, one for each attacker; the sentence does not name them.
+**looked up:** meant so: the last page tells the blow that ended it, and that was 8; Hellrider's own damage came before

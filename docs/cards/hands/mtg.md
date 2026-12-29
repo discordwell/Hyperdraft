@@ -489,3 +489,296 @@ Hard. I: Mono-Green Landfall. They: Golgari Midrange. Won, in my turn 7.
 - My best turn: 7. Vivien Reid's "-3" took the 6/6 flying Demon, then Fecund Greenshell, Escape Tunnel out of the graveyard, a Forest out of it too: from 7 lands to 13 and from three Treefolk to ten, 18 damage at once with 12 needed. It needed Sapling Nursery and Icetill Explorer on the field from turn 6, five Forests for the Greenshell, and lands on top of my library.
 - Their best turn: 6. Sentinel of the Nameless City and in the same turn Bitter Triumph on my Mightform Harmonizer. It needed all four of their lands and 3 of their life. In turn 7 Ritual Chamber with the 6/6 Demon took all their lands again, and so nothing could answer me.
 
+<!-- second round, 29 December 2026 -->
+# mtg: the second round (29 December 2026)
+
+Three new players, two matches each, in a real browser, press by press. What stands first was not closed by a mender; its last line says what became of it.
+
+- E = mtg2-desk: knows card games, at a desk, Regular and then Hard
+- X = mtg2-wiki: reads the wiki first and plays to win, Hard and then Regular
+- Q = mtg2-phone: on a phone held sideways, Regular and then Hard
+
+## WRONG
+
+### E13 WRONG: the note at the little flag covers the line it belongs under
+where: after match 2, picture 161
+did: rested the pointer on the bigger flag under "Two Monks hit them for 4"
+expected: the note stands beside the flag and the lines above stay readable
+saw: the black note "Won on Hard." lies over "Two Monks hit them" and the lower edge of "Dimir Excruciator's life ran out"
+**looked up:** still open: the note of a match sign is the frame's, passed on in asks.md
+**at the end of the round:** for later: the note of a match sign lies over the line it belongs to, on every last page.
+
+## CANNOT TELL
+
+### X12 CANNOT TELL: Two tiny torn flags on the last banner say nothing until the pointer rests on them
+where: match 2, after the end, pictures 096, 097, 098; one alone on the first page, picture 054
+did: rested the pointer on each
+expected: a word beside them
+saw: only then "Lost on Hard." and "Lost on Regular."; the words lie over the line "Lightning Strike: 3 damage to you" while they show
+**looked up:** still open: the same, passed on
+**at the end of the round:** for later: the same signs say nothing without a pointer.
+
+## UNFINISHED
+
+### X2 UNFINISHED: A wiki page asks its own title as a question and answers with the same text again
+where: before match 1, wiki, How a match begins, picture 019
+did: pressed "How a match begins" under "The rest of it"
+expected: small questions that say something the page has not said yet
+saw: under "Small questions" stands "How does a match begin?" with the two paragraphs from the top of the same page word for word
+**looked up:** still open: the wiki's frame puts each chapter's heading among its questions, in all games; passed on
+**at the end of the round:** for later: the wiki takes each chapter's heading among its questions, in every game.
+
+## Mended, or meant so
+
+### ~~E1 UNFINISHED: the big cut-out animals on the first page end in a straight, streaky edge~~  (also X8)
+where: before match 1, pictures 002 and 003
+did: looked at the first page, then chose Simic Ouroboroid against Azorius Control
+expected: animals cut out round their whole outline, as the green snake is
+saw: the red dragon (left edge), the purple flier (top of its wing) and the blue Azorius animal (left end) break off in a straight line with white or pale streaks, as if the picture had ended there
+**looked up:** mended in 96d6de8029: every creature has an outline of its own to its end, the dragon's and the flier's wings too, and the demon is cut out anew
+**looked up:** X8: the same
+
+### ~~E2 WRONG: three creatures side by side already lie over one another~~
+where: match 1, turn 2, picture 019
+did: played a second and third creature
+expected: each creature stands on its own, as there is empty meadow left at 380 to 440 and further right
+saw: the back and arm of Llanowar Elves are covered by Gene Pollinator on the left and Keen-Eyed Curator on the right; only the name under it tells whose arm it is
+added at match 1, turn 3 (pictures 020-1, 020): when the other side's turn began the three stepped apart, smaller and in another order, and no longer covered one another
+**looked up:** mended in fb84f4fe02: where a new creature would lie over somebody they all move up together
+
+### ~~E3 CANNOT TELL: "Attack" has to be pressed twice when Ouroboroid is there, and nothing says why~~
+where: match 1, turns 4 and 5, pictures 037 and 043
+did: chose the attackers and pressed the button "Attack"
+expected: the attack runs, as it did on turn 3 with one press of the same button
+saw: the counters came onto all creatures, the attackers still stood on their banners, and the same button "Attack" waited again, with no word on the page that the attack had not gone off yet
+**looked up:** mended in f42b02964b: one press of Attack is enough when they have only grown on the way
+
+### ~~E4 CANNOT TELL: the small explanation of "Tapped" does not fit a land that comes in tapped~~
+where: after match 1, "Look back", picture 047
+did: rested the pointer on the line "Meticulous Archive's ability goes off"
+expected: the note under the card explains the card's own line "enters the battlefield tapped"
+saw: "Tapped: it has been used, and stands up again when its side's next turn begins." The land had not been used, it had only just been laid down
+
+added to 1, picture 054: the Dimir Excruciator demon is worst, the whole upper right of it is a straight box with white streaks along the top and the right side
+**looked up:** mended in e67c2c9e79: it says that it cannot be used, and when it stands up again
+
+### ~~E5 WRONG: during the other side's turn the page looks as if it were mine~~
+where: match 2, turn 2, picture 065-3
+did: ended the turn, the other side played Quantum Riddler
+expected: my cards stay dark and the button reads "Next", as in match 1 (picture 027-1)
+saw: "Quantum Riddler's ability: they draw a card" stood at the top while my two lands glowed as playable and the button read "End turn" in full gold
+**looked up:** meant so: their last deed is still seen while you may already act, so that nobody has to wait; the beam that says "Your turn" comes over the cloth as soon as that deed is over (e925060c33)
+
+### ~~E6 UNFINISHED: the same card shows its price in another order~~
+where: match 2, turn 8, picture 107
+did: cast Stock Up and looked at the five cards
+expected: Jeskai Revelation among the five has the same row of price signs as Jeskai Revelation in my hand
+saw: in the choice it reads 4, blue, red, white; in the hand below it reads 4, white, blue, red
+**looked up:** mended in 552ec8cb74: a price has one order, the one that is printed
+
+### ~~E7 WRONG: the other side's card count is hidden behind its creature~~
+where: match 2, turn 9, picture 114
+did: looked how many cards the other side holds
+expected: the number beside its fan of cards, as on every turn before
+saw: the wing of Quantum Riddler, grown to 6/8, lies over the fan and over the number; only a sliver of a digit is left. The bigger their creature, the more of the hand it covers
+**looked up:** mended in ea6c8e7457: the number stands over whoever is before their hand
+
+### ~~E8 CANNOT TELL: nothing on the page shows that my next spell is protected~~
+where: match 2, turn 9, picture 119
+did: paid blue and tapped Mistrise Village for "The next spell you cast this turn can't be countered."
+expected: some sign on the cards in hand, at the tree or at the top that this now holds
+saw: two lands went dark and nothing else changed; the line at the top still reads "Your turn"
+**looked up:** mended in 552ec8cb74: until it is cast each card it may be wears a sign, with its words
+
+### ~~E9 WRONG: a card of theirs was shown with an empty frame instead of its picture~~
+where: match 2, turn 10, picture 126-1
+did: ended the turn; they cast Insatiable Avarice
+expected: the card with its picture, as on turn 7
+saw: the big card "Insatiable Avarice" with name and price but a blank pink field where the picture belongs, and no text under it
+**looked up:** mended in ea6c8e7457: the picture is fetched before the card comes
+
+### ~~E10 CANNOT TELL: I was not asked for an answer to two of their spells~~
+where: match 2, turn 10, pictures 126-1 and 126-2
+did: ended the turn with seven lands open and two Jeskai Revelation in hand ("Return target spell or permanent to its owner's hand", an instant)
+expected: "Theirs: Insatiable Avarice. Your answer?" as on turns 6 and 7, because Jeskai Revelation could have been aimed at the spell
+saw: Insatiable Avarice and Qarsi Revenant both went through, and the first stop was "Their end step"
+**looked up:** mended in 552ec8cb74: you are asked when their spell itself could go back to their hand
+
+### ~~E11 CANNOT TELL: with Jeskai Revelation half aimed, no words say what the second choice is for~~
+where: match 2, turn 10, picture 130
+did: let Jeskai Revelation go on Qarsi Revenant
+expected: a line such as "now the 4 damage", as the card has two different aims
+saw: a tick on Qarsi Revenant and both life banners and Qarsi Revenant glowing; the line at the top still read "Their end step". Which of the two effects the tick stood for I had to guess from the order of the text
+**looked up:** mended in 59fdde234a: the button asks "4 damage to whom?", and each aim wears the sign of what it gets
+
+### ~~E12 WRONG: the glowing banner does not take the second aim of Jeskai Revelation~~
+where: match 2, turn 10, pictures 131 to 135
+did: after the tick on Qarsi Revenant pressed their life banner, twice (110,125 and 100,140)
+expected: the card goes off: the banner glows as something to aim at and the red thread runs to it
+saw: nothing happened; the thread stayed on the banner, the life stayed 11 with no smaller number beside it, the card still stood raised in my hand and the button read "Put back"
+added to 12, pictures 136 to 140: pulling from Qarsi Revenant to the banner made the numbers appear (11 to 7, 26 to 30) but the card still waited, also at the next look; one more press on the banner then sent it off. Three presses and one pull for one aim
+added to 12, turn 11, picture 152: the same with the second Jeskai Revelation, first aim on a land of theirs: resting on the banner and then pressing it did nothing again
+**looked up:** mended in b8756b513b: the number on the banner refused what the cloth beside it took
+
+### ~~X1 WRONG: The wiki marks the plain verb "reach" as if it were the game word Reach~~
+where: before match 1, wiki, Decks, Dimir Excruciator, picture 014
+did: pressed Decks, then Dimir Excruciator
+expected: only game words are underlined with dots, as "taps", "trample" and card names are elsewhere in the wiki
+saw: "They need time to reach six black mana, so attack early." with "reach" underlined with dots, though it is not the ability here
+**looked up:** mended in 8654756c6e: the sentence says "get" now, and is no word of the game
+
+### ~~X3 CANNOT TELL: The wiki says "what comes unwoven falls" and I do not know what that looks like~~
+where: before match 1, wiki, The fight, "Do I see how it will end?", picture 024
+did: pressed "The fight"
+expected: plain words for the sign that a creature will die; the page Words shows a skull for "It will die"
+saw: "Yes: what comes unwoven falls, and both lives after it stand there before you agree."
+
+(to 1, the same again: wiki, The fight, picture 026: "nothing reaches the player unless yours has trample", with "reaches" underlined with dots.)
+**looked up:** mended in 8654756c6e: it says that who will die has a skull
+
+### ~~X4 WRONG: The table says the server does not answer, and my choice hangs~~
+where: match 1, turn 1, picture 033
+did: pressed "Tapped" for Multiversal Passage, then the place of "End turn"
+expected: the land lies there tapped and the turn goes on
+saw: at the top "The server does not answer. Trying again."; the question "Pay 2 life to keep Multiversal Passage untapped?" still stands there and Undo is grey
+(4, cleared up: 45 seconds later it stood right by itself, the land tapped, "Your turn", picture 034.)
+(3, cleared up in match 1, picture 039: the picture of a creature that will die comes apart into threads, with a skull over its numbers.)
+**looked up:** no fault of the game: the server was started anew at 03:02:04 for a new build; the page asked again by itself and the choice went through
+
+### ~~X5 CANNOT TELL: A red flag and little blue flags stand on the row of turn signs, and nothing says what they are~~
+where: match 1, turn 2, pictures 036 and 037; blue ones on their turn, picture 038 and 050
+did: rested the pointer on the sign under the red flag, then on the sign beside it
+expected: words about the flag, since "Rest the mouse on it ... and it says what it is and what it does" (wiki, A turn)
+saw: only "Blocks" and "Attack"; nothing about the flag. On their turn blue flags hang below three of the signs too
+**looked up:** mended in 59fdde234a: resting on a step says what the red and the blue flag over it do
+
+### ~~X6 WRONG: While my creature dies and I am hit, creatures and their names lie on one another~~
+where: match 1, their turns 4 and 5, pictures 046-5 and 050-4 (on the way)
+did: pressed End turn and let their turn play
+expected: each attacker in its own lane with its own name under it
+saw: 046-5: "Badgermole Cub" and "Wastewood Verge" printed over each other, readable only as "Badgermole Cubewood Verge"; 050-4: a Badgermole Cub lies over the Forest in the next lane and its own lane is empty
+**looked up:** meant so: seen in the moment in which the creatures walk home from the fight past each other; once they stand no name lies on another
+
+### ~~X7 WRONG: The list of what happened writes a wrong plural~~  (also Q10)
+where: match 1, after the end, Look back, picture 051 (also at the top of the table, picture 046-3)
+did: pressed "Look back"
+expected: "2 Badgermole Cubs", as the end banner itself says "two Badgermole Cubs"
+saw: "Golgari Midrange attacks with Forest, 2 Badgermole Cub and Restless Cottage"
+**looked up:** mended in 8654756c6e: two Badgermole Cubs
+**looked up:** Q10: the same
+
+### ~~X9 UNFINISHED: The picture of Stormchaser's Talent does not fill its frame~~
+where: before match 2, wiki, Decks, Izzet Lessons, picture 056, and the deck's own tile, picture 007
+did: opened the deck
+expected: the picture runs to the edges, as on every other card
+saw: a black strip down its left edge and a pale strip down its right edge
+(to 8: the dragon of Mono-Red Aggro and the flier of Izzet Lessons too: square cut edges in picture 004, before match 1; cut out whole in picture 060.)
+**looked up:** mended in 1f22f4eb4e: the paper round that painting is cut off, on the table and in the wiki
+
+### ~~X10 WRONG: The spell I hold covers the numbers of the creature I aim it at, and no sign says that it will die~~
+where: match 2, turn 2, their end step, picture 070
+did: took Firebending Lesson and held it over Hexing Squelcher (2/2)
+expected: the skull and the red damage number, as with Bitter Triumph in match 1 (picture 039)
+saw: only "2 life more" above it; its "2/2" and its name lie under the card I hold; no damage sign, no skull
+**looked up:** mended in 771f84932a: the card you hold swings aside, and the skull and the numbers are free
+
+### ~~X11 CANNOT TELL: The table stops before the blows in one of my attacks and not in the next~~
+where: match 2, turn 2, picture 067, and turn 4, picture 082
+did: attacked both times with a red land open and Burst Lightning in hand
+expected: the same stop both times; the red flag stands over that place both times
+saw: turn 2: "Before the blows", with "Go on" and "Not here again" (I pressed only "Go on"); turn 4: no stop, the damage was done at once
+**looked up:** meant so: it stops before the blows only when something in your hand could still change this fight; the second time nothing stood in the way that a Burst Lightning could kill
+
+### ~~X13 WRONG: A large creature of theirs lies over their hand~~
+where: match 2, turns 5 and 6, pictures 089 to 096
+did: nothing; their Nova Hellkite stood on the table
+expected: their hand stays in sight, as with small creatures
+saw: the wing covers all but one of their three cards; only the number beside them, "3", can still be read
+**looked up:** mended in 771f84932a: creatures of theirs end under their hand
+
+### ~~Q1 CANNOT TELL: the small pictures under the two decks carry no name, so which deck a picture is shows only after pressing it~~
+where: before match 1, first page, pictures 004-006
+did: looked for Azorius Control and Simic Ouroboroid, pressed pictures by guess
+expected: names on or under the pictures, because I had to find a deck by its name
+saw: only small pictures; the row is cut off at one end with nothing else saying that there are more
+**looked up:** mended for all games: each deck has its name on its picture
+
+### ~~Q2 CANNOT TELL: while I held Seam Rip over the Spider, the card was nowhere in the picture and the Spider was not marked~~
+where: match 1, turn 2, picture 016
+did: pulled Seam Rip from the hand onto Spider Manifestation and kept the finger down
+expected: to see the card under the finger and some mark that the Spider would be the one exiled
+saw: the hand closed up without the card, a pale round picture at the left edge, nothing on or around the Spider; when I let go it did exile the Spider (picture 017)
+**looked up:** mended for all in 313b482fbe: that was the frame's fault of one hour, nothing lay under the finger then
+
+### ~~Q3 WRONG: in the note on Gene Pollinator the Wiki button lies over the kind of card~~
+where: match 1, turn 3, picture 019
+did: held the finger on the other side's creature
+expected: the button beside or under the words
+saw: the grey button "Wiki" covers part of "Artifact Creature — Insect Robot"
+**looked up:** mended in 4abbb4d07a: the button stands under the words
+
+### ~~Q4 WRONG: the number of cards in the other side's hand lies on the head of their Ouroboroid~~
+where: match 1, turn 5, picture 027
+did: nothing, looked at the table as my turn began
+expected: the number beside the backs of their cards, as before
+saw: the "2" stands on the snake's head, and their two hand cards are half behind the creatures
+**looked up:** mended in 771f84932a: creatures of theirs end under their hand
+
+### ~~Q5 CANNOT TELL: after Ugin's +2 he carries two numbers, a small green 9 above a 7~~
+where: match 1, turn 7, pictures 044 and 045
+did: pressed Ugin, pressed "+2: You gain 3 life and draw a card." twice
+expected: the number on his shield to go from 7 to 9
+saw: the shield still says 7, over it a small "9"; it stayed that way on a second look, so I do not know whether he stands at 7 or 9
+
+(added to 5: in the other side's turn the shield says 9, picture 046-1, and 7 after their creature hit him; so he stood at 9 while the shield still said 7 in my turn)
+
+(added to 2: the same in turn 9, picture 053, with four creatures there: Seam Rip held over Keen-Eyed Curator, no card to see and no creature marked; a counterspell pulled onto their card did show itself and a red cross, picture 023-1)
+**looked up:** mended in b6548a58cf: the shield has the new number at once
+
+### ~~Q6 CANNOT TELL: Quantum Riddler shows two costs, but nothing said which one I would pay as I played it~~
+where: match 1, turn 10, picture 064 (and turn 5, picture 031)
+did: with nine lands ready pulled Quantum Riddler onto the field
+expected: to be asked between the full cost and the small one with the moon, since both stand lit on the card
+saw: it was paid in full without a question; in turn 5 with two lands it was the small cost, also without a word
+**looked up:** mended in 4abbb4d07a: the price that is not paid now is pale on the card one holds; let go on "Warp" it is the small one
+
+### ~~Q7 CANNOT TELL: in the trees all my lands that give white or blue look the same, so I cannot find the one that can turn into a creature~~
+where: match 1, turn 11, picture 068
+did: looked for Restless Anchorage in my trees and pressed a disc by guess
+expected: a mark on the land that can do more than give mana, as cards that can be played are lit
+saw: eight equal discs, half white and half blue; the pressed one offered only "Tap for" white and "Tap for" blue
+**looked up:** mended in 4abbb4d07a: a paw on a land that gets up as a creature, a star on one with another ability
+
+### ~~Q8 CANNOT TELL: Ugin's red button must be pressed twice, the red button of Restless Anchorage does its work at the first press~~
+where: match 1, turn 11, picture 070 (Ugin: turn 7, picture 043)
+did: pressed "This land becomes a 2/3 Bird creature with flying until end of turn." twice
+expected: "Tap again" after the first press, as with Ugin
+saw: the first press already did it, my second one fell on a land of the other side and opened its note
+**looked up:** meant so: what turns a card up cannot be taken back and is asked twice (Ugin's +2 draws); a land that wakes can be, by Undo
+
+### ~~Q9 WRONG: a stray "2" lies on the words "You won"~~
+where: end of match 1, picture 074
+did: nothing, waited for the end page
+expected: only the words
+saw: the "2" that had counted the other side's hand still stands between "You" and "won", though their cards are gone
+**looked up:** mended in 4abbb4d07a: their number goes with their cards
+
+### ~~Q11 WRONG: the lands I may play from the graveyard lie on one another, their names cut off by a dark disc with a cross~~
+where: match 2, turn 5, picture 106
+did: nothing, looked at the small stack at the left as my turn began
+expected: to read which four cards those are
+saw: "Fo", "Fabled", "Escape", "Promis", each cut off by the disc, the cards overlapping and only a strip of three of them to be seen
+
+(added to 9: the same at the end of match 2, picture 112: a "6" on the words "You won")
+**looked up:** mended in 3b0d3279e0: beside the hand lie slats with a picture and the whole name, none over another; taken up, the card is whole
+
+### ~~Q12 WRONG: a red flag lies on the words of the end page~~
+where: end of match 2, picture 112
+did: nothing, waited for the end page
+expected: the flags beside or under the words
+saw: the bigger of two flags covers the lower edge of "Explorer" in "Sazh's Chocobo, Badgermole Cub, Icetill Explorer and two more hit them for 15"
+
+(added to 12: a moment later, picture 113, the flag stands under the words and covers nothing; it was still on its way as picture 112 was taken)
+
+(added to 7: counted again on picture 068: nine such discs, not eight, six in the left tree and three in the right one)
+**looked up:** meant so: the player saw it on its way (picture 112), and lying free a moment later
