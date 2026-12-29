@@ -935,3 +935,10 @@
 .yg .yg-stance.yg-beside { transform: translate(-50%, -50%); white-space: nowrap; }
 /* Up, it reaches over the foot of the places it may go to: a finger there means the place, and only what lies in the hand is the card (29 December 2026). */
 .yg:is([data-phone], [data-short]) .yg-hand .t-hand-card:is([data-raised], [data-held=tap]) .yg-held { pointer-events: none; }
+/* Chosen out of a deck or a graveyard: a few cards stand one under the other with what each does beside it, as in the first hand; of many the one that a finger has touched says it. */
+.yg .yg-tray[data-tells] { width: 470px; max-width: calc(100% - 16px); min-width: 0; } .yg .yg-tray[data-tells] .yg-tray-cards, .yg .yg-tray[data-tells] .yg-tray-cards section > div { display: grid; gap: 11px; margin: 0; padding: 0 3px 5px; overflow: visible; }
+.yg .yg-tray[data-tells] .yg-tray-cards section > div .yg-pick { display: grid; grid-template-columns: 78px 1fr; width: 100%; touch-action: pan-y; } .yg .yg-tray[data-tells] .yg-face { height: auto; min-height: 78px; aspect-ratio: auto; } .yg .yg-tray[data-tells] .yg-face .yg-face-title { display: none; }
+.yg .yg-tray[data-tells] .yg-says-it { font-size: 15.5px; padding: 7px 11px 9px; animation: none; } .yg .yg-pick:is(:hover, [data-aimed]) .yg-says-it { box-shadow: 0 0 0 4px #ffe08a, 0 4px 0 4px var(--front); }
+.yg:is([data-phone], [data-short]) .yg-tray[data-tells] { width: 428px; } .yg:is([data-phone], [data-short]) .yg-tray[data-tells] .yg-says-it { font-size: 13px; padding: 4px 9px 6px; } .yg:is([data-phone], [data-short]) .yg-tray[data-tells] .yg-face { min-height: 58px; } .yg:is([data-phone], [data-short]) .yg-tray[data-tells] .yg-tray-cards section > div .yg-pick { grid-template-columns: 62px 1fr; }
+.yg-tells { display: none; position: absolute; z-index: 19; left: 8px; pointer-events: none; } .yg:is([data-phone], [data-short]) .yg-tells { display: block; } .yg[data-phone] .yg-tells { right: 8px; } .yg[data-short] .yg-tells { bottom: 10px; width: 590px; } .yg .yg-tells .yg-says-it { font-size: 14px; padding: 6px 11px 8px; animation-delay: 0s; }
+

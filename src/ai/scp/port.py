@@ -17,7 +17,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.cards.scp.thieves import RITE
-from src.engine.scp_core import CREW, DOORS_EACH, GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Card, Site
+from src.engine.scp_core import CREW, DOORS_EACH, GUARDS, MONSTER, OFFICE, POST, SHOT, THIEVES, TRAP, Card, Site
 
 SEATS = ("guards", "thieves")
 KIND = {"main": "main", "close": "rez", "door": "break", "last": "choice", "drop": "choice"}
@@ -94,6 +94,9 @@ def _useless(s: Site, card: Card, side: int) -> str:
     return "There is nothing to use it on"
 
 
+TAKEN = "A card lies here, and only a card that says so takes it out"
+
+
 def _refused_at(s: Site, card: Card, place: int) -> Optional[str]:
     """Why this card does not go to this place now, where that is not already said of the card itself."""
     cell, key = s.cells[place], card.key
@@ -104,7 +107,9 @@ def _refused_at(s: Site, card: Card, place: int) -> Optional[str]:
     if key == "lockdown":
         return None if any(d not in s.shut for d in cell.doors) or cell.card < 0 and place != OFFICE else "There is no open door here"
     if card.kind in (MONSTER, TRAP):
-        return "Cards are laid in the cells, not here" if place == OFFICE else "A card lies here already" if cell.card >= 0 else None
+        return "Cards are laid in the cells, not here" if place == OFFICE else TAKEN if cell.card >= 0 else None
+    if card.kind == POST:  # 29: it was held over a full cell to be laid there, and would have been played upstairs for its price
+        return TAKEN if place != OFFICE and cell.card >= 0 and any(c.card < 0 for c in s.cells[1:]) else None
     if key not in ON_A_CARD:
         return None
     if place == OFFICE:
