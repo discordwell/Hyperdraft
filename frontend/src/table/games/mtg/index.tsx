@@ -4,6 +4,7 @@ import { slug } from '../../kit/Inspect';
 import { magic, type Card, type MagicBoard } from '../../magic';
 import { Pip } from '../../magic/mana';
 import { great, rising } from '../../magic/rises';
+import { stands as lasts } from '../../magic/struck';
 import { PACE_MS } from '../../pace';
 import type { Move } from '../../types';
 import { Table } from './Board';
@@ -89,6 +90,12 @@ export default defineGame<MagicBoard>({
     const most = Math.max(rising(step, before, board), ...came.filter((id) => great(board.cards[id])).map((id) => standsIn(board.cards[id]))) / PACE_MS;
     // A land that asks something as it comes (Steam Vents) is still on its way when they have answered: it opens before anything else begins.
     const opens = by === 'foe' && kind === 'choose' && board.foe.lands.some((id) => step.label.startsWith(`${board.cards[id]?.name}: `)) ? 0.5 : 0;
+    // Before the turn goes over the last deed of it is through: a life that was struck in the middle is read and has gone home, whoever came stands and has been heard to, whoever fell is gone. The beam rolled
+    // over the banner in the blow, and over a creature that was half woven (a filmer, 2026-12-29).
+    if (next && (next.kind === 'turn' || next.board.active !== board.active)) {
+      const fell = Math.max(0, ...(['you', 'foe'] as const).map((who) => before[who].life - board[who].life)), here = [...now, ...board.you.others, ...board.foe.others], gone = [...stood, ...before.you.others, ...before.foe.others].some((id) => !here.includes(id));
+      return Math.max(most, opens, kind === 'land' ? 0.5 : 0, gone ? 0.62 : 0, fell && kind !== 'attack' ? (lasts(fell) + 340) / PACE_MS : 0, came.length ? (Math.max(...came.map((id) => standsIn(board.cards[id]))) + 260) / PACE_MS : 0);
+    }
     if (next?.by === 'foe') {
       const does = came.length && (next.kind === 'attack' || (next.kind === 'trigger' && came.includes(next.source ?? ''))), size = (b: MagicBoard, id: string) => (b.cards[id]?.power ?? 0) + (b.cards[id]?.toughness ?? 0);
       const lost = (['you', 'foe'] as const).some((who) => board[who].life < before[who].life), grew = now.some((id) => stood.includes(id) && size(board, id) > size(before, id)), threw = before.foe.hand.some((id) => board.foe.graveyard.includes(id));

@@ -48,9 +48,8 @@ export function useFirstHand(): { up: boolean; told: () => void } {
     const beside = (e: Event) => {
       if (e instanceof KeyboardEvent ? /^(Tab|Shift|Control|Alt|Meta)$/.test(e.key) : (e.target as Element).closest?.('.yg-hand .t-hand-card')) return; // a card that is taken up ends it by itself
       goes(false);
-      const next = (e.target as Element).closest?.('[data-next]'); // it lets them begin, and does not hurry what they begin with
-      if (!next) return;
-      const stop = (click: Event) => { if (next.contains(click.target as Node)) click.stopPropagation(); };
+      // It lets them begin, and does not hurry what they begin with: a finger's click comes only now, to "Next" in the place of "Begin".
+      const stop = (click: Event) => { if ((click.target as Element).closest?.('[data-next]')) click.stopPropagation(); };
       window.addEventListener('click', stop, { capture: true, once: true });
       setTimeout(() => window.removeEventListener('click', stop, true), 700);
     };
@@ -87,3 +86,6 @@ export function Says({ id }: { id: string }) {
   if (!it || !about) return null;
   return <span className="yg-says-it" data-tone={it.kind}><b>{it.name.replace(/ - .*/, '')}</b><small>{about.line?.split('\n').map((line, i) => <i key={i}>{line}</i>)}</small>{about.text && <span>{about.text}</span>}</span>;
 }
+
+/** Where they begin, in the place of the big button: a press on it, as any press beside the cards. */
+export const Begin = () => <div className="t-controls yg-controls"><button type="button" className="t-button t-end yg-first-go">Begin</button></div>;

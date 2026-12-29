@@ -12,7 +12,7 @@ import { Face } from './Face';
 import { Field, useFight } from './Field';
 import { Fight, Warned } from './Fight';
 import { artWidth } from './first';
-import { heldUp, isNews, Says, useFirstHand } from './FirstHand';
+import { Begin, heldUp, isNews, Says, useFirstHand } from './FirstHand';
 import { Guessed } from './Guessed';
 import { stands } from './element';
 import { fetchPaintings, paintingOf, ready } from './paintings';
@@ -78,7 +78,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <Chain turned={turned} />
       <Guessed />
       <div className="yg-hand" data-reads-first={news ? '' : undefined} style={{ ...(first.up ? heldUp(court, board.you.hand.length) : court.hand) as object, '--n': board.you.hand.length, ...(court.short && { '--t-card-w': `${wideOf(court, board.you.hand.length)}px` }) } as CSSProperties}><Hand above={!court.phone && !court.short} placed={first.up} fan={first.up ? 0 : court.phone ? 7 : 3} without={asked ? [...answers, ...zone('you.hand').flatMap((c) => (c.ghost ? [c.id] : []))] : undefined}>{(c) => <HandCard id={c.id} says={first.up} />}</Hand></div>
-      {asked ? <Question answers={answers} /> : <div className="yg-corner" style={{ ...court.controls }}><Controls className="yg-controls" /></div>}
+      {asked ? <Question answers={answers} /> : <div className="yg-corner" style={{ ...court.controls }}>{first.up && board.active === 'foe' ? <Begin /> : <Controls className="yg-controls" />}</div>}
       <Passing board={board} beat={table.beat} step={table.coming ?? table.step} landed={landed} court={court} el={el} cast={castOf(board, table)} />
       <Tray />
       <Felt />

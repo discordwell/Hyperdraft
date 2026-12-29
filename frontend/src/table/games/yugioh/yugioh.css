@@ -724,9 +724,10 @@
 .yg[data-short] .yg-asks[data-words] { top: auto; bottom: 20px; width: 560px; grid-template-columns: 1fr 236px 1fr; transform: translateX(-50%); text-align: center; pointer-events: none; } /* your hand lies between the two */
 .yg[data-short] .yg-asks[data-words] .t-button { pointer-events: auto; } .yg[data-short] .yg-asks[data-words] .t-button:last-child { grid-column: 3; }
 .yg[data-short] .yg-asks[data-words] .t-button { height: 66px; font-size: 19px; }
+.yg[data-short] .yg-asks[data-words]:not(:has(.t-button:nth-of-type(3))) > span { grid-area: 1 / 2; align-self: center; white-space: normal; text-wrap: balance; } /* between the two, over your hand: it lay on the numbers of your monsters (29 December 2026) */
 /* On a phone held sideways it ends over the buttons, and what lies in it is seen whole, with its name; the two lives stay in sight, for what is chosen may cost some. */
 .yg[data-short] .yg-tray[data-beside] { max-height: calc(var(--yg-line) - 18px); gap: 8px; padding-block: 10px 8px; } .yg[data-short] .yg-tray[data-beside] .yg-pick { width: 100px; } .yg[data-short] .yg-tray[data-beside] .yg-answer-name { margin-top: 8px; font-size: 13px; }
-.yg[data-short] .yg-tray[data-beside] .yg-tray-cards { position: relative; } .yg[data-short] .yg-tray[data-beside] section:only-child > small { position: absolute; top: -34px; pointer-events: none; }
+.yg[data-short] .yg-tray[data-beside] .yg-tray-cards { position: relative; } .yg[data-short] .yg-tray[data-beside] section:only-child > small { position: absolute; top: -34px; pointer-events: none; } .yg[data-short] .yg-tray[data-beside]:has(.yg-pips) section:only-child > small { left: 114px; } .yg[data-short] .yg-tray .yg-cost { display: none; } /* the next number lay on it */
 .yg[data-short] .yg-tray[data-held]:not([data-aside]) { left: auto; right: 12px; max-width: calc(100% - 212px); transform: translateY(2px); }
 .yg[data-short] .yg-pick .yg-answer-name { display: none; } .yg[data-short] .yg-pick .yg-face-title { display: block; font-size: 12px; } .yg[data-short] .yg-pick .yg-face-numbers[data-low] { top: -4cqw; bottom: auto; }
 .yg-tray-ways .yg-peek { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; opacity: .75; }
