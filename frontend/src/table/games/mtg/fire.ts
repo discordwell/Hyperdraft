@@ -15,7 +15,7 @@ interface From { x: number; y: number }
  * blown back, and is there at `lands`.
  */
 export function blaze({ x, y, size, wide: broad = 54 * size, lands, from, flew = 0, lives = 560 }: From & { size: number; wide?: number; lands: number; from?: From; flew?: number; lives?: number }): Bit[] {
-  const comes = from ? flew : 0, edge = Math.max(2, Math.min(4.4, size * 5)), more = Math.max(1, Math.min(1.7, broad / (54 * size)));
+  const comes = from ? flew : 0, edge = Math.max(1.4, Math.min(2.4, size * 2.4)), more = Math.max(1, Math.min(1.7, broad / (54 * size)));
   const tongues = RINGS.flatMap(({ colour, lit, high, wide, many: few, thick }) => Array.from({ length: Math.round(few * more) }, (_, i) => {
     const off = ((i + 0.5) / Math.round(few * more) - 0.5) * 2;
     return { colour, lit, off: off * broad * wide, high: 128 * size * high * (1 - 0.42 * off * off) * (0.7 + 0.5 * Math.random()), foot: (1 - off * off) * 13 * size * wide, thick: thick * size, seed: Math.random() * 9, late: Math.random() * 50 };
@@ -38,7 +38,7 @@ export function blaze({ x, y, size, wide: broad = 54 * size, lands, from, flew =
         for (let i = 0; i <= NODES; i++) c.lineTo(...node(i / NODES, -half(i / NODES)));
         for (let i = NODES; i >= 0; i--) c.lineTo(...node(i / NODES, half(i / NODES)));
         c.closePath();
-        c.strokeStyle = INK;
+        c.strokeStyle = '#5a1a24'; // the darkest wool of the fire itself, and no ink: with that it was a picture laid on the cloth
         c.lineWidth = edge;
         c.stroke();
         c.fillStyle = colour;
