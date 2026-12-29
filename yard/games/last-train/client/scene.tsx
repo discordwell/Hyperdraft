@@ -28,6 +28,8 @@ import { AT_THE_COAL, LEVER, MOON, RAIL, bareTrain, goesUnder, inMoon, leverPlac
 import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
 import { isLow, nearEnd } from "./beds.ts";
+import type { LandId } from "./lands.ts";
+import { HOME, PLATES, landAt, landOnRow, plateAt, standsIn } from "./lands.ts";
 import type { Copied } from "./rail/copies.ts";
 import { aboardOf } from "./rail/parts.ts";
 import type { HouseUp } from "./rail/house.ts";
@@ -54,11 +56,8 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { phoneLeverPlace, phoneTrainLayout, stageHigh } from "./phone/fight.tsx";
 
-/** Each act's place: the backdrop the stage draws behind the line (art keys of the finals `bg.<place>.<view>`). */
-export const BACKDROPS: Readonly<Record<number, string>> = { 1: "bg/low_country/line", 2: "bg/steerworks/flats", 3: "bg/over_the_moon/trestles" };
-
-/** The act's backdrop; an act past the last stands in the last's place. */
-export const backdropOf = (act: number): string => BACKDROPS[Math.max(1, Math.min(3, act))]!;
+/** The painting of the land an act's line begins in (../lands.ts); an act past the last stands in the last's place. */
+export const backdropOf = (act: number): string => PLATES[landOnRow(act, 0)];
 
 const figure = (s: Spot, weight: Weight, faces: StageFigure["faces"] = "left", rides?: FigureId): StageFigure => ({ id: s.id, art: s.art, faces, feet: s.feet, height: s.height, weight, kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides }) });
 
@@ -110,6 +109,10 @@ export type Running = {
   /** The page it stands on: the land and the camera go from one to the next. */
   readonly page: "title" | "run" | "fight";
   readonly act: number;
+  /** The land it runs through (lands.ts). */
+  readonly place: LandId;
+  /** What the fight has in its name, in that land (lands.ts `standsIn`); absent for none. */
+  readonly named?: string;
   /** The rail's row, in stage px. */
   readonly rail: number;
   /** The engine and tender's length as drawn, in stage px: the land is drawn at the train's own size. */
@@ -175,14 +178,14 @@ function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, 
   const lost = m.land !== undefined && m.land.fell === null;
   const hp = m.view.inner.hp;
   const hers: Pick<Running, "heat" | "over" | "low" | "out"> = lost ? { heat: 0, over: 1, out: 1 } : { heat: o.fight.train.heat, ...(hp <= 0 ? { out: 1 } : isLow(hp, o.inner.run.maxHp) ? { low: 1 } : {}) };
-  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o, m.shell?.busy === true), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view), ...castBy(m.view, input.foes), ...dines(input.foes), ...moonUp(l, input.foes, m.view, coming) };
+  const scenery: Running = { page: "fight", act: actOf(o), place: landAt(o), ...(standsIn(o) === undefined ? {} : { named: standsIn(o)! }), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o, m.shell?.busy === true), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view), ...castBy(m.view, input.foes), ...dines(input.foes), ...moonUp(l, input.foes, m.view, coming) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   // Under the moon the track lies lower, and the painted place is as much larger, so its sky still reaches the top.
   const rect = box.form === "desk" && l.moon !== undefined ? { ...l.stage, h: stageHigh(l.stage.w, l.rail) } : l.stage;
   const works = Object.entries(m.view.cars).flatMap(([f, card]) => { const foe = ((m.obs ?? o).fight?.train ?? o.fight!.train).hired[String(card)]?.key; return foe === undefined ? [] : [{ flatcar: Number(f), foe }]; });
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
-  return { rect, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...hiredOn(works, l, aspect, formOf(box)), ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (isDark(f) && (m.view?.cars[String(f.flatcar)] !== undefined || m.view?.lays.some((x) => x.flatcar === f.flatcar) === true) ? [f.flatcar] : []))), m.view, input.beside).map((f) => (/^e\d+$/.test(f.id) ? { ...f, ...brought } : f)), ...bills], acting: null, bandTop: l.bandTop, scenery };
+  return { rect, backdrop: plateAt(o), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...hiredOn(works, l, aspect, formOf(box)), ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (isDark(f) && (m.view?.cars[String(f.flatcar)] !== undefined || m.view?.lays.some((x) => x.flatcar === f.flatcar) === true) ? [f.flatcar] : []))), m.view, input.beside).map((f) => (/^e\d+$/.test(f.id) ? { ...f, ...brought } : f)), ...bills], acting: null, bandTop: l.bandTop, scenery };
 }
 
 /** Where the house on its way will stand (`Running.house`), or nothing. */
@@ -234,13 +237,13 @@ function bearing(view: LtView, o: LtObs, busy: boolean): Pick<Running, "block" |
 const actOf = (o: LtObs): number => Math.max(1, Math.min(3, o.inner.run.act));
 
 /** A train alone on its rail, with no fight: the map's. */
-function runningScene(box: DesignBox, page: "run", act: number, train: { readonly cars: readonly string[]; readonly rail: number; readonly engine: number; readonly x: number }): StageScene {
+function runningScene(box: DesignBox, page: "run", act: number, place: LandId, train: { readonly cars: readonly string[]; readonly rail: number; readonly engine: number; readonly x: number }): StageScene {
   const { w, h } = box.size;
   const l = bareTrain(train, aspectOf);
-  const scenery: Running = { page, act, rail: train.rail, engine: train.engine, flatcars: train.cars.length, heat: 0, fight: 0 };
+  const scenery: Running = { page, act, place, rail: train.rail, engine: train.engine, flatcars: train.cars.length, heat: 0, fight: 0 };
   return {
     rect: { x: 0, y: 0, w, h },
-    backdrop: backdropOf(act),
+    backdrop: PLATES[place],
     figures: [figure(l.engine, "heavy"), ...l.cars.map((c) => figure(c, "medium")), figure(l.caboose, "medium"), stokerOn(l.engine), figure(l.hero, "medium", "left", FIG.engine)],
     acting: null,
     bandTop: null,
@@ -267,7 +270,7 @@ export function titleScene(m: Pick<Model, "asks" | "shell">, box: DesignBox): St
   const rides = m.asks === "hard";
   const night: Night = rides ? { ...l.night, rider: null } : l.night;
   const { engine, daisy, caboose } = l.pictures;
-  const scenery: Running = { page: "title", act: 1, rail: l.rail, engine: l.engine, flatcars: 0, heat: 0, fight: 0, land: l.land, night: JSON.stringify(night) };
+  const scenery: Running = { page: "title", act: 1, place: HOME[1], rail: l.rail, engine: l.engine, flatcars: 0, heat: 0, fight: 0, land: l.land, night: JSON.stringify(night) };
   const hers = pictured(FIG.engine, ART.engine, "heavy", engine);
   const figures: readonly StageFigure[] = [
     hers,
@@ -318,7 +321,8 @@ function stripScene(o: LtObs, box: DesignBox, high: number, to: LtObs | null = n
   const x = lo + (hi - lo - engine * units) / 2;
   // To a fight she runs with what she starts it with: the loads are put off on the way there (rail/unload.ts), so that the train the fight opens on is the one that stood here.
   const at = { cars: startsWith(to) ?? cars, rail: STRIP.top + (high || STRIP.high) - STRIP.foot, engine, x };
-  const scene = runningScene(box, "run", actOf(o), at);
+  // She is seen to come out of one stretch and into the next as she rides to the stop it begins at.
+  const scene = runningScene(box, "run", actOf(o), landAt(to ?? o), at);
   const { aboard, bills } = onBoard(run, bareTrain(at, aspectOf));
   // The riders stand behind the edge of what they stand on, his bills are nailed over it.
   const whole = { ...scene, figures: [...aboard, ...scene.figures, ...bills], ...(nearEnd(o) ? { scenery: { ...scene.scenery!, low: 1 } } : {}) };
@@ -396,8 +400,8 @@ export function landScene(m: Model, box: DesignBox, under: number, stands = true
   const fought = landModel(m);
   const stood = fought === null ? null : sceneOf({ ...fought, ...(m.land === undefined ? {} : { land: m.land }) }, box, aspectOf);
   const { aboard, bills } = onBoard(trainWon(o, m.won), l);
-  const running: Running = { page: "run", act: actOf(at), rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: 0, fight: 0 };
-  const land: StageScene = stood ?? { rect: l.stage, backdrop: backdropOf(at.inner.run.act), figures: [...aboard, ...figuresOf(l, []), ...bills], acting: null, bandTop: null, scenery: running };
+  const running: Running = { page: "run", act: actOf(at), place: landAt(at), rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: 0, fight: 0 };
+  const land: StageScene = stood ?? { rect: l.stage, backdrop: plateAt(at), figures: [...aboard, ...figuresOf(l, []), ...bills], acting: null, bandTop: null, scenery: running };
   const raised = (land.raised ?? 0) + up;
   const fell = fallenOn(m, box);
   const pays = GOES.after * speedFactor[m.shell.settings.speed];
@@ -420,7 +424,7 @@ export function nearScene(m: Model, box: DesignBox): StageScene | null {
   const near = nearOf(box);
   if (inShed(o)) {
     const { rail } = shedLay(box);
-    const land = runningScene(box, "run", actOf(o), { cars: [], rail, engine: near.train.engine, x: 0 });
+    const land = runningScene(box, "run", actOf(o), landAt(o), { cars: [], rail, engine: near.train.engine, x: 0 });
     return { ...land, figures: [], elsewhere: true, scenery: { ...land.scenery, stands: 1 } };
   }
   const run = trainNow(o);
@@ -429,7 +433,7 @@ export function nearScene(m: Model, box: DesignBox): StageScene | null {
   const on = (laid === null ? null : overCards(box, laid.n, "shop", laid.by, laid.head, aspectOf(ART.engine))) ?? { rail: near.rail, x: near.train.x, w: near.train.engine };
   const engine = Math.min(on.w, (hi - on.x) / trainUnits(run.cars).units);
   const at = { cars: run.cars, rail: on.rail, engine, x: on.x };
-  const scene = runningScene(box, "run", actOf(o), at);
+  const scene = runningScene(box, "run", actOf(o), landAt(o), at);
   const { aboard, bills } = onBoard(run, bareTrain(at, aspectOf));
   // Regression (a station looked at without WebGL, 2026-12-23): the act's painting has its rail lower than her train stands
   // here, and her wheels hung over it.
@@ -448,7 +452,7 @@ function startScene(o: LtObs, m: Model, box: DesignBox): StageScene {
   const hi = w + (box.bleed?.right ?? 0) - STRIP.edge;
   const { units } = trainUnits(cars);
   const engine = Math.min(0.2 * h * aspectOf(ART.engine), (hi - lo) / units);
-  return runningScene(box, "run", actOf(o), { cars, rail: startRail(w, h), engine, x: lo + (hi - lo - engine * units) / 2 });
+  return runningScene(box, "run", actOf(o), landAt(o), { cars, rail: startRail(w, h), engine, x: lo + (hi - lo - engine * units) / 2 });
 }
 
 /** The page of a run won: the last field, her train in it with everything the run built, and whoever rode with her in the grass. */
@@ -465,7 +469,7 @@ function fieldScene(m: Model, box: DesignBox): StageScene {
     acting: null,
     bandTop: null,
     elsewhere: true,
-    scenery: { page: "run", act: 1, rail, engine: 1155 * k, flatcars: built.length, heat: 0, fight: 0, field: JSON.stringify(seen) } satisfies Running,
+    scenery: { page: "run", act: 1, place: HOME[1], rail, engine: 1155 * k, flatcars: built.length, heat: 0, fight: 0, field: JSON.stringify(seen) } satisfies Running,
   };
 }
 

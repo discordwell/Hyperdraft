@@ -49,6 +49,7 @@ import { makeGear } from "./gear.ts";
 import { makeHeaven } from "./heaven.ts";
 import type { HouseUp } from "./house.ts";
 import { House, isHouse } from "./house.ts";
+import { HOME } from "../lands.ts";
 import { goesBy, makeLand } from "./land.ts";
 import type { LampUp, Light as MoonLight } from "./lamp.ts";
 import { Lamp } from "./lamp.ts";
@@ -193,7 +194,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly plates: Container; readonly flames: Container; readonly herd: Container; readonly load: Container; readonly pot: Container }>();
 
   let scene: StageScene | null = null;
-  let running: Running = { page: "title", act: 1, rail: 351, engine: FULL_ENGINE, flatcars: 0, heat: 0, fight: 0 };
+  let running: Running = { page: "title", act: 1, place: HOME[1], rail: 351, engine: FULL_ENGINE, flatcars: 0, heat: 0, fight: 0 };
   let view: SceneryView = { left: 0, right: 1440, height: 900 };
   let going: Going | null = null;
   let moving = false;
@@ -732,7 +733,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       // The carriages of the cards laid: each is on the page the moment its card couples.
       for (const art of running.laid?.split(" ") ?? []) void lost.readies(art);
       flies.readies((running.deck?.split(" ") ?? []).flatMap(thrownBy));
-      return [...chips, ...land.place(running.act as 1 | 2 | 3), ...heaven.place(running.night === undefined ? null : (JSON.parse(running.night) as Night), now), ...wanted, ...cast, ...served, ...pictures, ...moon, ...lain];
+      return [...chips, ...land.place(running.place, running.page === "fight" ? running.named : undefined), ...heaven.place(running.night === undefined ? null : (JSON.parse(running.night) as Night), now), ...wanted, ...cast, ...served, ...pictures, ...moon, ...lain];
     },
     covers: () => (field.on ? field.ready : land.ready()),
     beat(b: Beat, t: number, dur: number) {
