@@ -42,7 +42,7 @@ export function about(card: Card, _id: string, board: KinBoard): About {
     if (into.length) lines.push(`Grows into ${into.map((f) => `${f.name} with ${lit(f.needs!)}`).join(', or into ')}.`);
     if (card.haunts?.length) lines.push(...card.haunts.map((h) => `${h.name}: ${h.text}`));
   }
-  const kind = card.kind === 'creature' ? `A ${card.size} creature` : card.kind === 'ghost' ? 'A ghost' : card.kind === 'place' ? 'A place, for both sides' : 'A charm';
+  const kind = card.kind === 'creature' ? `A ${card.size} creature` : card.kind === 'ghost' ? 'A ghost' : card.kind === 'place' ? 'A place, for both sides' : (card.gives?.length ?? 0) > 1 ? 'A crystal' : 'A charm'; // as the wiki calls it
   if (!card.lights && card.gives?.length && card.kind !== 'ghost') lines.push(`Fed, it gives ${lit(card.gives)}.`);
   // One on the table that is used is told by the power it uses, and not with its whole page, for a second and a half over your candles (2026-12-29).
   const uses = card.lights && !card.came_this_turn ? /Once a turn: [^.]*\./.exec(toReader(card) ?? '')?.[0] : undefined;
@@ -122,6 +122,7 @@ export function tell(step: Step<KinBoard>, before: KinBoard): string {
   }
   if (step.kind === 'step' || step.kind === 'promote' || (step.kind === 'alone' && step.placement)) return `brings ${name(step.source)} to the front`;
   if (step.kind === 'power') return `uses ${label}`;
+  if (step.kind === 'alone' && step.by === 'you') return `takes ${name(step.source)}, the only one there was to take`;
   const [first, ...rest] = label.split(' '); // also of a card that was the only one to take, and came by itself
   return `${VERBS[first] ?? first.toLowerCase()} ${rest.join(' ')}`; // it follows a side's name
 }
