@@ -67,9 +67,11 @@ export const hasWords = ({ name, line, why, text, made, means, foot }: Told): bo
 
 /** Where they are drawn, but for `but` and what is round it or in it. What is hidden is in nobody's way (SCP's house, under its corridor). */
 export const boxes = (all: Iterable<Element>, but: Element | null | undefined) => [...all].filter((e) => e !== but && !but?.contains(e) && !e.contains(but ?? null) && shows(e)).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+const FLAT = 600; // px of a window
 /** The window without the strip at its head. */
 export const roomIn = (page: Element | null | undefined) => {
-  const top = (page?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0) + 6;
+  const foot = (of: string) => page?.querySelector(of)?.getBoundingClientRect().bottom ?? 0;
+  const top = Math.max(foot('.t-strip'), window.innerHeight > FLAT ? foot('.t-lesson > p:not(:empty)') : 0) + 6; // nor over what the tutorial says (a new player of Pokémon, 2026-12-29); a phone held sideways has no room to spare
   return { left: 8, top, width: window.innerWidth - 16, height: window.innerHeight - top - 8 };
 };
 
@@ -278,6 +280,7 @@ export function Inspect() {
     return () => {
       delete at.dataset.read;
       if (!own || stays) return;
+      if (readAt.current?.id === id) readAt.current.left = performance.now();
       for (const side of ['left', 'right'] as const) at.style.removeProperty(`--read-${side}`);
       const to = at.isConnected && typeof at.animate === 'function' && !still() && !('carried' in at.dataset) ? at.getBoundingClientRect() : null;
       if (!to?.width) return;

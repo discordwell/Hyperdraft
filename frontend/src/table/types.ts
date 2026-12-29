@@ -169,7 +169,8 @@ export interface Page<B extends Board = Board> {
   loses?: boolean;
 }
 
-export type Preview<B extends Board = Board> = { ok: true; sure: boolean; board: B } | { ok: false; reason: string };
+/** `won`: it wins the match, whatever is hidden. */
+export type Preview<B extends Board = Board> = { ok: true; sure: boolean; won?: boolean; board: B } | { ok: false; reason: string };
 
 export interface GameOnTable {
   id: string;

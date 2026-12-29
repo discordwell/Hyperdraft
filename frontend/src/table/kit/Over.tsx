@@ -1,6 +1,7 @@
 /** What the frame draws over a board: the held card, the line to what it is aimed at, the opponent's move as it is announced, and notes. */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { LOSES, POINTER, usePlay, type Play } from '../here';
+import { Laurel } from '../MatchSigns';
 import { aboutOf } from '../module';
 import type { Step, Who } from '../types';
 import { played as playedOf } from '../beats';
@@ -417,8 +418,9 @@ function place(box: HTMLElement, at: DOMRect | undefined) {
   box.style.top = `${Math.max(48, y)}px`;
 }
 
-/** Under a finger a card taken up covers nothing of what its move needs (`upFrom`). At a desk it stands as the board's style has it. */
-function standsUp(card: HTMLElement, about: readonly Box[]) {
+const LITTLE = 1.2; // of its size in the hand
+/** How large it came out. Under a finger a card taken up covers nothing of what its move needs (`upFrom`). At a desk it stands as the board's style has it. */
+function standsUp(card: HTMLElement, about: readonly Box[]): number {
   const from = getComputedStyle(card).transform;
   Object.assign(card.style, { transition: 'none', transform: '' }); // measured as it will stand, not on its way there
   const now = card.getBoundingClientRect(), style = getComputedStyle(card), by = new DOMMatrix(style.transform), [ox, oy] = style.transformOrigin.split(' ').map(parseFloat);
@@ -428,6 +430,7 @@ function standsUp(card: HTMLElement, about: readonly Box[]) {
   card.style.transform = from;
   card.getBoundingClientRect(); // it goes there from where it is
   Object.assign(card.style, { transition: '', transform: to === now ? '' : `translate(${to.left + to.width / 2 - x - (size - 1) * dx}px, ${to.top + to.height / 2 - y - (size - 1) * dy}px) scale(${size})` });
+  return size;
 }
 
 /** The card of the hand that is taken up, on a phone; whoever draws the hand. */
@@ -436,7 +439,10 @@ export function TakenUp() {
   useLayoutEffect(() => {
     const board = el('zone:board'), card = pointer.current.touch ? board?.querySelector<HTMLElement>('.t-hand-card:is([data-raised], [data-held=tap])') : null;
     if (!board || !card) return;
-    standsUp(card, neededOf(play, board));
+    // Where it has no room to come up, a tap is answered all the same: it jumps, for a moment over whatever lies there, and is back (Nine Fires on an upright phone, 2026-12-29: 5 px higher and a twentieth larger).
+    if (standsUp(card, neededOf(play, board)) < LITTLE && card.dataset.held === 'tap' && !still()) {
+      card.animate?.([{ translate: '0 0', scale: '1', easing: 'cubic-bezier(.2, .9, .3, 1)' }, { translate: '0 -18px', scale: '1.2', offset: 0.35, easing: 'cubic-bezier(.5, 0, .7, 1)' }, { translate: '0 0', scale: '.98', offset: 0.82 }, { translate: '0 0', scale: '1' }], { duration: 300 });
+    }
     return () => { card.style.transform = ''; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [raised, hold?.source, by, asked, ways]);
@@ -493,6 +499,32 @@ export function LastCards() {
     if (box && at) place(box, at);
   }, [zone, el]);
   return zone ? <div ref={own} className="t-note t-stuff" data-forecast="">Takes the last card</div> : null;
+}
+
+const APART = 10; // px between the words and the card they go along with
+/** What is held or pointed at wins the match, whatever is hidden: at the side of the card that is carried, else at what it is aimed at, or at the thing itself. "Nothing told me
+ *  that the card I was holding would win" (SCP, 2026-12-29). The other way round, a move that loses it is asked for twice (`LOSES`). */
+export function Wins() {
+  const { preview, sent, aim, el, hold, by } = usePlay(), own = useRef<HTMLDivElement>(null);
+  const wins = !!preview?.wins && !sent, move = preview?.move, carried = !!hold && by === 'drag';
+  useLayoutEffect(() => {
+    const box = own.current;
+    if (!wins || !box || !move) return;
+    let next = 0;
+    const stand = () => {
+      const held = carried ? document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect() : null;
+      if (carried) next = requestAnimationFrame(stand);
+      if (held?.width) {
+        const { offsetWidth: w, offsetHeight: h } = box, right = held.right + APART + w < window.innerWidth;
+        return void Object.assign(box.style, { left: `${Math.max(8, right ? held.right + APART : held.left - APART - w)}px`, top: `${Math.max(8, held.top + (held.height - h) / 2)}px` });
+      }
+      const small = (key: string | null | undefined) => { const r = key ? el(key)?.getBoundingClientRect() : null; return r?.width && r.width * r.height < window.innerWidth * window.innerHeight * VAST ? r : undefined; };
+      place(box, small(aim) ?? small(move.source && thing(move.source)) ?? small(`move:${move.id}`));
+    };
+    stand();
+    return () => cancelAnimationFrame(next);
+  }, [wins, carried, move, aim, el]);
+  return <div role="status">{wins && <div ref={own} className="t-note t-stuff" data-wins=""><Laurel />You win<Laurel right /></div>}</div>;
 }
 
 /** What is called out, and to whom the turn goes; `brief`: in a breath, in whatever way the game has it come. */

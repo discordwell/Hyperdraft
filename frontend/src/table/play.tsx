@@ -69,6 +69,7 @@ const LEFT = 0.4;
 const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still lift a card out of the hand
 const SLOW_MS = 1000;
 const TWICE_MS = 350; // two clicks closer than this are one act
+const SEEN_MS = 250; // so long the large card is still seen, or was just now, where the mouse left it
 const PULLED = 12; // px a finger goes that takes along the card it holds open to be read: more than one lying still wanders
 const BESIDE = 'Choose what it goes for, or put it back';
 
@@ -199,7 +200,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const through = useRef<HTMLElement | null>(null), passes = useRef(false);
   const pressedAt = useRef<{ x: number; y: number; at?: number; word?: string }>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
-  const readAt = useRef<{ id: string; rect: DOMRect } | null>(null);
+  const readAt = useRef<{ id: string; rect: DOMRect; left?: number } | null>(null);
   const letGoOn = useRef<{ source: string | null; on: string; n: number } | null>(null); // the card played last (null: an answer that was pulled), and the thing it was let go on
   /** The one pointer that acts, from press to release: another finger does not let go of what this one holds. */
   const acting = useRef<number | null>(null);
@@ -527,7 +528,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         settle();
         foreseen(key);
         setPreview({
-          move: aimed, from: board, board: seen.board, sure: seen.sure,
+          move: aimed, from: board, board: seen.board, sure: seen.sure, wins: !!seen.won && (!other || (other.ok && !!other.won)),
           change: (path) => {
             const fate = fates.get(path.split('.')[0]);
             return fate?.kind === 'dies' || goesHome(fate) ? null : changeAt(board, seen.board, path); // its skull, or its way home, says it all
@@ -1029,7 +1030,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
         drop(); // nothing else is down: it was let go where the page did not see it
       }
       const touch = e.pointerType !== 'mouse', beside = besideRead(e), hit = beside ?? (e.target as Element), inHand = touch || s.hold ? null : hit.closest<HTMLElement>('.t-hand-card');
-      const target = inHand && !hit.closest(OWN) ? meantOf(inHand, e.clientX) : hit;
+      // The card that comes up large is let go as the mouse leaves its place in the hand; pressed while it still is seen there, it is pressed (Pokémon, 2026-12-29: it went away and nothing was played).
+      const large = !touch && !s.hold && !hit.closest(`[data-thing], ${OWN}`) ? readAt.current : null, stillSeen = large?.left !== undefined && performance.now() - large.left < SEEN_MS && inside(large.rect, e.clientX, e.clientY);
+      const target = inHand && !hit.closest(OWN) ? meantOf(inHand, e.clientX) : (stillSeen && el(thing(large!.id))) || hit;
       if (!mount.contains(target)) return;
       pointer.current = { x: e.clientX, y: e.clientY, touch };
       if (e.button !== 0) return;

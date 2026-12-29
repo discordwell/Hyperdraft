@@ -151,8 +151,6 @@ export interface Suspect {
 export interface Scp extends Board {
   last_turn: number;
   active: Who;
-  /** The match is over, and for whom it is won: in a preview it is what a move comes to. */
-  ended?: Who | null;
   you: SideState;
   foe: SideState;
   office: Cell & { open_to_run: boolean };

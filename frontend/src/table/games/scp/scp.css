@@ -271,8 +271,6 @@
 .scp-person.t-thing:is([data-can=use], [data-can=spot], [data-aimed]) img { filter: drop-shadow(0 0 calc(2 * var(--u)) var(--t-aim)) drop-shadow(0 0 calc(3.5 * var(--u)) var(--t-aim)); }
 .scp-own-pile[data-awaits] { border-radius: 4px; outline: calc(3 * var(--u)) dashed color-mix(in srgb, var(--t-aim) 55%, transparent); }
 .scp-own-pile[data-awaits=now] { outline-color: var(--t-aim); background: rgb(240 214 74 / .22); }
-.scp-wins-at { position: absolute; inset: 0; z-index: 70; pointer-events: none; }
-.scp .scp-wins-at > .scp-wins { left: 50%; bottom: auto; top: 30%; z-index: 70; rotate: none; font-size: max(17px, calc(30 * var(--u))); }
 .scp-tag { position: absolute; z-index: 2; left: var(--tag, 50%); bottom: calc(-5 * var(--u)); translate: -50% 0; rotate: -1.4deg; display: flex; align-items: center; gap: .22em; padding: .2em .45em .16em; border-radius: 2px; background: var(--paper); box-shadow: 0 2px 3px rgb(0 0 0 / .5); color: #23211e; font-size: calc(24 * var(--u)); }
 .scp-gear { padding: calc(5 * var(--u)); rotate: calc((var(--i) * 37deg - 90deg) / 24); background: var(--paper); box-shadow: 0 calc(5 * var(--u)) calc(9 * var(--u)) rgb(0 0 0 / .5); }
 .scp-gear[data-used] .t-painting, .scp-person[data-used] .scp-tag { opacity: .55; }
