@@ -567,8 +567,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
   .hs-controls .t-undo { left: 2px; width: 62px; min-height: 40px; font-size: 14px; }
   .hs-disc { right: 0; }
   /* What is asked lies over the hearth above, and over nobody who stands under it. */
-  /* Up to three rows of the dead are as large as three rows have room for, and the word on one is no wider than it (a player held it sideways, 2026-12-29). */
-  .hs-lie .t-choice-row:has(> :nth-child(7)):not(:has(> :nth-child(16))) .hs-card { width: calc(var(--t-card-w) * .92); } .hs-lie .t-again[data-over] { padding: 2px 5px; font-size: 11.5px; }
+  .hs-lie .t-again[data-over] { padding: 2px 5px; font-size: 11.5px; } /* the dead are small here, so that all are seen: the word is hardly wider than one */
   .hs-ask { top: 3px; gap: 10px; max-width: 540px; translate: -50% 0; padding: 3px 14px 4px; font-size: 17px; text-align: center; }
   .hs-ask:not(:has(button)) { padding-right: 14px; }
   .hs-ask small { margin-top: 0; font-size: 13px; line-height: 1.15; }
