@@ -245,6 +245,8 @@
   [data-dress=car][data-first]:not(:has(.mx-again)) .t-hand-card { position: relative; left: 0; bottom: auto; width: 100%; margin: 0; aspect-ratio: auto; flex: 1 1 auto; min-height: 0; max-height: 116px; transform: none !important; } [data-dress=car][data-first]:not(:has(.mx-again)) .t-hand-card:has([data-frame=L]) { flex: 0 0 41px; }
   [data-dress=car][data-first] .mx-opens:not(.dc-tells) { left: 0; right: 0; top: calc(var(--far) + 25px); bottom: auto; }
 }
+/* On its side a phone shows the heads of the cards only: they are no wider than that, so that of seven and more each has room for its name. */
+@media (max-height: 500px) and (orientation: landscape) { [data-dress=car]:not([data-first]) .t-hand.mx-hand { --t-card-w: 130px; } [data-dress=car]:not([data-first]) .t-hand.mx-hand:has(> :nth-child(6 of .t-hand-card)) { --t-card-w: 104px; } }
 @media (hover: hover) { [data-dress=car] .mx-row :is(.mx-unit, .mx-other):not([data-tapped]):hover > .mx-unit-in { translate: 0 -5px; } [data-dress=car] .mx-row :is(.mx-unit, .mx-other):hover > .mx-unit-in > .t-painting { filter: brightness(1.1); } }
 /* The mark of a card one has won is whole where a phone shows the hand: at the head of the card, over its printed cost, which stands in signs at the other corner. */
 @media (max-height: 500px) and (orientation: landscape) { .t-table[data-game=draft] .t-hand-card .mx-won { left: auto; right: 4%; top: 2.5%; padding: .15em .55em; clip-path: none; font-size: 13px; } }
