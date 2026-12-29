@@ -1,13 +1,16 @@
 /** A game's first lesson over its board (`lesson-steps.ts`): the slip under the strip says the one thing to do, and only that is lit. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { doorOf } from '../routes';
 import { sayAfterAll } from './audio';
 import { Here, usePlay, type Play } from './here';
 import { spotsOf } from './kit/acting';
-import { follow, OVER, THEIRS, type Lesson, type Now } from './lesson-steps';
+import { follow, THEIRS, type Lesson, type Now } from './lesson-steps';
 import type { Move } from './types';
 
 const SMALLEST = 12.5; // px, of its letters
 const LAST_MS = 2600; // the last step has been seen to happen, and its sentence is still there
+const CLOSING = 'That was the tutorial.'; // the two buttons beside it say the rest
 
 /** Where it stands. Looking back at an earlier step does not turn it back. */
 function useLesson(lesson: Lesson | null): Now | null {
@@ -30,20 +33,25 @@ export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => v
   const all = lesson.steps.length, over = !!now?.over || !!table.over, whole = now?.done === all;
   const leave = useRef(onOver);
   leave.current = onOver;
-  // Its last word stands until your turn is over: in the middle of one the board would grow under your hand.
-  const [parts, part] = useState(false), ended = !!table.over;
+  // It says that it is over, and how one gets to a match of one's own: slip and "Skip" were gone all at once, and one stood in the middle of a match (SCP, 2026-12-29).
+  // So also when it has left somebody to their own way with a step still open: had one done something wrong? (Nine Fires, 2026-12-29)
+  const [ended, end] = useState(false), closes = over && !table.over;
   useEffect(() => {
-    part(false);
-    if (!over) return;
-    const timer = setTimeout(() => (ended ? leave.current() : part(true)), whole ? LAST_MS : 0);
+    if (!over) return end(false);
+    const timer = setTimeout(() => (closes ? end(true) : leave.current()), closes && whole ? LAST_MS : 0);
     return () => clearTimeout(timer);
-  }, [over, whole, ended]);
-  useEffect(() => {
-    if (!parts || !theirs) return;
-    const timer = setTimeout(() => leave.current(), LAST_MS);
-    return () => clearTimeout(timer);
-  }, [parts, theirs]);
-  return <Slip done={now ? now.done : null} of={all} say={parts ? lesson.last ?? OVER : say} ticked={ticked && !parts} out={parts ? 'Close' : undefined} onOver={onOver}>{now && <Breath moves={now.moves} />}</Slip>;
+  }, [over, closes]);
+  if (ended && closes) {
+    return (
+      <Slip done={now?.done ?? all} of={all} say={CLOSING} ticked={false} onOver={onOver} ways={(
+        <>
+          <button type="button" className="t-button" onClick={onOver}>Play on</button>
+          <Link className="t-button" to={doorOf(game.id)} onClick={onOver}>New match</Link>
+        </>
+      )} />
+    );
+  }
+  return <Slip done={now ? now.done : null} of={all} say={say} ticked={ticked} onOver={onOver}>{now && <Breath moves={now.moves} />}</Slip>;
 }
 
 /** The slip is as high as it is: a sentence with a long name in it is written smaller, and does not hang over the board (on a phone; Yu-Gi-Oh!, Cats, 2026-12-24). */
@@ -54,13 +62,13 @@ const fits = (p: HTMLParagraphElement | null) => {
 };
 
 /** The slip itself: how far it has come, the sentence, and the way out of it. */
-export function Slip({ done, of, say, ticked, out = 'Skip', onOver, children }: {
+export function Slip({ done, of, say, ticked, onOver, ways, children }: {
   /** Of the steps, those that are done. Null: nobody knows. `of` 0: it is one sentence by itself. */
   done: number | null; of: number; say: string;
   /** What it says has been done. */
-  ticked: boolean;
-  /** The word on the way out. */
-  out?: string; onOver: () => void; children?: ReactNode;
+  ticked: boolean; onOver: () => void;
+  /** Two buttons in place of "Skip", once there is nothing left to skip: children of the slip itself, as a game's dress has it (`.t-lesson > .t-button`). */
+  ways?: ReactNode; children?: ReactNode;
 }) {
   const heard = useRef({ done, off: () => {} });
   useEffect(() => {
@@ -71,14 +79,14 @@ export function Slip({ done, of, say, ticked, out = 'Skip', onOver, children }: 
     if (done !== null && was !== null && done > was) heard.current.off = sayAfterAll('learnt');
   }, [done]);
   return (
-    <aside className="t-lesson" aria-label="Tutorial" data-ticked={ticked ? '' : undefined}>
+    <aside className="t-lesson" aria-label="Tutorial" data-ticked={ticked ? '' : undefined} data-ends={ways ? '' : undefined}>
       {of > 0 && (
         <span className="t-lesson-steps" role="img" aria-label={`Step ${Math.min((done ?? 0) + 1, of)} of ${of}`}>
           {Array.from({ length: of }, (_, i) => <i key={i} data-is={i < (done ?? 0) ? 'done' : i === done ? 'now' : undefined} />)}
         </span>
       )}
       <p key={say} ref={fits} aria-live="polite">{say}</p>
-      <button type="button" className="t-button" onClick={onOver}>{out}</button>
+      {ways ?? <button type="button" className="t-button" onClick={onOver}>Skip</button>}
       {children}
     </aside>
   );

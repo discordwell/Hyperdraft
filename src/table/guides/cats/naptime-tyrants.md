@@ -22,7 +22,7 @@ Mister Whiskers takes a round they lead for the couch and brings both cats to th
 
 Losing for the sunbeam still gives them their own cat there. Two sure points for each side do not catch up a lead.
 
-A full sunbeam is one place: Princess Mayhem the Fourth trades all of it for theirs. When she may still come, have an answer below 4, or something at the bowl too.
+A full sunbeam is one place: Princess Mayhem the Fourth trades all of it for theirs, once two cats lie in theirs. When she may still come, have an answer below 4, or something at the bowl too.
 
 Eclipse in your sunbeam costs 1 a cat. Lose the round she leads.
 

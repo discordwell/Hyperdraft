@@ -2,7 +2,6 @@
   "seed": 3636,
   "decks": {"you": "Paladin", "foe": "Warrior"},
   "later": "Do anything else you like, then end your turn.",
-  "last": "The match is yours now, so burn on until you have about seven stones.",
   "steps": [
     {"say": "You could swap cards now by tapping them, but this hand is good, so keep it.", "do": {"kind": "done"}},
     {"say": "Burn The Field Marshal, and it gives 1 mana every turn.", "do": {"kind": "burn", "card": "The Field Marshal"}, "or": [{"kind": "burn"}],

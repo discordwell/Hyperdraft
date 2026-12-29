@@ -106,9 +106,9 @@ it('a cat that comes to the hand after the last round shows what she is worth th
   expect([...container.querySelectorAll('.cats-upright > .cats-tag svg')].map((svg) => svg.getAttribute('aria-label'))).toEqual(['8', '6']);
 });
 
-// 24, critic-14c: Princess Mayhem was led in the last round over a "+2" and brought 24 points. On your side stands what you can count on and the best it may
-// bring, on theirs their worst and their likely best.
-it('a ticket over a cat you lead goes from what is sure to the best that may come', () => {
+// 24, critic-14c: Princess Mayhem was led in the last round over a "+2" and brought 24 points. 29, F2: over a cat that one of nine beats stood "+3 ... 6", and
+// nothing of the 0 she then brings.
+it('a ticket over a cat you lead goes from the worst to the best that may come', () => {
   const ends = (you: Span, foe: Span) => ({ you: { points: you, better: [0, 0, 0] }, foe: { points: foe, better: [0, 0, 0] } }) as NonNullable<Bet['won']>;
   const told = (won: Bet['won'], lost: Bet['lost'], you: number, foe: number) => {
     const answered: Answered = { you: { points: you, better: 0 }, foe: { points: foe, better: 0 } }, bet = { rivals: [], won, lost, asks: [], answered }, none = { ...bet, won: ends([0, 0, 0], [0, 0, 0]), lost: null, answered: { you: { points: 0, better: 0 }, foe: { points: 0, better: 0 } } };
@@ -118,8 +118,23 @@ it('a ticket over a cat you lead goes from what is sure to the best that may com
     unmount();
     return all;
   };
-  expect(told(ends([0, 2, 24], [0, 0, 0]), ends([0, 0, 0], [0, 6, 9]), 2, 5)).toEqual(['good +2 to 24', 'bad 0 to +5']);
+  expect(told(ends([0, 2, 24], [0, 0, 0]), ends([0, 0, 0], [0, 6, 9]), 2, 5)).toEqual(['good 0 to +24', 'bad 0 to +9']);
   expect(told(ends([3, 3, 3], [5, 5, 5]), null, 3, 5)).toEqual(['good +3', 'bad +5']);
+});
+
+// 29, R3: under the blanket lay Two Dinners or Jealous Delilah. Over my couch stood a green "~ +2", and it fell from +4 to 0. R1: Crumpet sits on her owner's
+// couch whatever they choose after they have won, and nothing at that couch said so.
+it('a couch says all that an answer may do to it, and in green only what is good; and what is certain though they still choose', () => {
+  const ends = (better: Span) => ({ you: { points: [0, 0, 0], better }, foe: { points: [0, 0, 0], better: [0, 0, 0] } }) as NonNullable<Bet['won']>;
+  const couch = (trick: object, lost: Bet['lost'], asks: Who[] = []) => {
+    [holds, board] = [{ source: 'bun', picked: [] }, boardOf({ phase: 'answer', leader: 'foe', trick, bets: { bun: { rivals: [], won: null, lost, asks } } } as never)];
+    const { container, unmount } = render(<PlaceSign who="you" house={{ couch_better: 4, points: { couch: 0 }, counts: { bowl: 0 } } as House} place="couch" size={40} over={null} />), all = [...container.querySelectorAll<HTMLElement>('.cats-ticket')].map((t) => [t.dataset.way ?? 'both', t.getAttribute('aria-label')]);
+    unmount();
+    return all;
+  };
+  expect(couch({ covered: true, place: 'couch' }, ends([-4, 2, 2]))).toEqual([['both', '−4 to +2']]);
+  expect(couch({ covered: true, place: 'couch' }, ends([1, 1, 2]))).toEqual([['good', '+1 to 2']]);
+  expect(couch({ covered: false, place: 'couch' }, ends([1, 1, 1]), ['foe'])).toEqual([['good', '+1']]);
 });
 
 // 28, E1: The Penumbra Twin was held over the bowl. She counts on the couch wherever she lies, and nothing stood there until she had won.

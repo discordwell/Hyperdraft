@@ -2,7 +2,9 @@
 
 Hard plays the few moves that ``Policy`` finds worth a look on, in many deals of what it cannot see (``think.weigh``), past
 the other side's answer, and makes the one that fares best. Regular looks at the four likeliest in a handful of deals, to the end
-of its own turn, and spends no card for nothing (``Bot.wasted``).
+of its own turn, and spends no card for nothing (``Bot.wasted``). It is easier by two things a simple player does, and by no
+blunder: it fights whoever stands in front (``Effort.front``), and what it lays down or looks for is nearly the best and not
+always the best (``Effort.ease``).
 
 Before it thinks, each looks for a win that is sure (``win``): Regular for one of a move or two, Hard for any. Hard also does
 not leave its turn open to a win of the other side that lies in sight, while it can (``Bot.spared``).
@@ -18,14 +20,15 @@ from src.ai.core.seeds import bot_rng
 from src.ai.pokemon import win
 from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.port import PORT, SEATS, Move
-from src.ai.pokemon.think import Effort, Tried, comes_to, likely, line, options, weigh
+from src.ai.pokemon.think import Effort, Tried, comes_to, likely, line, options, pulls, weigh
 from src.ai.pokemon.value import Value
 from src.engine.pokemon_core import ITEM, SUPPORTER, Game
 
 EFFORTS = {
-    "regular": Effort(wide=4, deals=6, ahead=0, win=300, most=2, plans=1),
+    "regular": Effort(wide=4, deals=6, ahead=0, win=300, most=2, plans=1, front=True, ease=0.3),
     "hard": Effort(wide=8, deals=36, ahead=2, win=1500, safe=6000, plans=2, last=4),
 }
+MEANT = ("attack", "end", "retreat", "ability")  # what Regular does only as the best it sees, never for being nearly as good
 CEILING_S = 3.0  # with a clock only: a person is waiting
 
 
@@ -57,7 +60,10 @@ class Bot:
         while len(tried) > 1 and self.gives_up(game, tried[0].move):
             del tried[0]
         if self.level == "regular":
-            return next((t.move for t in tried if not self.wasted(game, t.move)), tried[0].move)
+            if self.budget.front:
+                tried = [t for t in tried if pulls(game, self.me, t.move) is None] or tried
+            tried = [t for t in tried if not self.wasted(game, t.move)] or tried
+            return self.rng.choice(self.alike(tried)).move
         return self.spared(game, tried)
 
     def sure(self, game: Game) -> Optional[Move]:
@@ -105,6 +111,14 @@ class Bot:
         if line is None:
             return best
         return next((t.move for t in tried[1:5] if t.won and self.watch.safe(world, t.move)), line[0])
+
+    def alike(self, tried: list[Tried]) -> list[Tried]:
+        """The best move and those that are nearly as good: which card is laid down, looked for or given Energy. It never leaves its
+        attack out or goes back for it."""
+        best = tried[0]
+        if not best.won or best.move[0] in MEANT:
+            return [best]
+        return [best] + [t for t in tried[1:] if t.won and t.mean >= best.mean - self.budget.ease and t.move[0] not in MEANT]
 
     def gives_up(self, game: Game, move: Move) -> bool:
         """Whether the match is lost by the move itself: Dusknoir falls by its own Cursed Blast, and the other side takes its last Prize card."""

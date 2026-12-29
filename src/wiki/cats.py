@@ -166,7 +166,7 @@ MANUAL = (
         ("Why did their score jump?", "Both cats of a round count at once, and what they do can bring more. The clock at the top of the table shows it again.",
          "their score went up by 7 in one go what happened", "why did they get so many points", "lost the round but got 4 points",
          "where did the points come from"),
-        ("Why did the cats change houses?", "A power did it. Princess Mayhem the Fourth trades every cat at the place she wins, The Cat Burglar takes one of theirs, and The Bedraggled Earl may send both cats of a round he wins to eat at the other house.",
+        ("Why did the cats change houses?", "A power did it. Princess Mayhem the Fourth trades every cat at the place she wins, once two of her own house lie there, The Cat Burglar takes one of theirs, and The Bedraggled Earl may send both cats of a round he wins to eat at the other house.",
          "all the cats in the sun swapped sides", "they took a cat out of my house", "my cats are in their house", "cats swapped"),
         ("Does a cat use its power again when it is moved?", "No. What it does when it lies down it does once, when it comes home from a round. Moved, stolen or traded to another house, it only counts where "
          "it lies now.",
@@ -216,7 +216,7 @@ MANUAL = (
         "{{ring}}the place this round is for.",
         "Beside a house: {{points:{FULL}}}all its points, {{deeds:+{SUN}}}those of them that come from what cats do. By your hand: {{basket:{ROOM}}}how many cats still come to it, {{clock}}how far the match is.",
         "While you hold a cat over a place: {{ticket:+{SUN}}}what it brings, green when that is good for you and {{ticket:{ILL}}}red when it is not. "
-        "When you lead, it goes from what you can count on to the best it may bring you, and on their side up to what their best answer brings them: you do not know who comes. {{ticket:~+{BOWL}}}Against a cat under a blanket it is what it mostly brings. "
+        "{{ticket:+{COUCH} to {BOWL}}}When you lead, or answer a cat under a blanket, it goes from the worst to the best that may come: you do not know which cat yours meets. Without a colour it may be good or bad. "
         "{{rosette}}If you win the round, {{torn}}if they do, {{head:?}}you choose something then, {{head:? theirs}}they choose.",
     ), (
         ("Why do the signs beside a fight go pale?", "This time they do not come true: a cat that wants to win has lost, or lies at another place."),

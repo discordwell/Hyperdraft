@@ -133,9 +133,9 @@ export function Build({ run, does, onSkip }: PartProps<Settled>) {
       </h2>
       {phone ? trade : swap && (
         <div className="dr-swap">
-          <div {...asCard(swap.out)} data-does="−"><MagicFace id={swap.out} card={run.cards[swap.out]} size="tiny" /></div>
+          <div {...asCard(swap.out)} data-does="−"><MagicFace id={swap.out} card={run.cards[swap.out]} size="tiny" /></div><b>{swap.out}</b>
           {trade}
-          <div {...asCard(swap.in)} data-does="+"><MagicFace id={swap.in} card={run.cards[swap.in]} size="tiny" /></div>
+          <b>{swap.in}</b><div {...asCard(swap.in)} data-does="+"><MagicFace id={swap.in} card={run.cards[swap.in]} size="tiny" /></div>
         </div>
       )}
       {!still && laid.length > 1 && <button type="button" className="t-button dr-undo" aria-label="Undo" data-say="Takes back what you changed last." onClick={undo}>↶</button>}

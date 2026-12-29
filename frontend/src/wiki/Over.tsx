@@ -4,10 +4,10 @@ import type { GameModule } from '../table/module';
 import { placeOfAnchor } from './anchors';
 import { Book, NOTHING_LIT, useRoom } from './Book';
 import type { Address, Entries } from './entries';
-import type { Ask, LitPage, LitThing, Part, Reason } from './frame';
+import { namesAt, type Ask, type LitPage, type LitThing, type Part, type Reason } from './frame';
 import type { OnPage, Pointed } from './here';
 import { useEntries } from './load';
-import { hole, stands } from './room';
+import { hole, stands, type Room } from './room';
 import type { Step, Walk } from './trail';
 
 /** The entry a card's place in the wiki leads to. Null: it has no page of its own. */
@@ -81,8 +81,32 @@ function numbersOn(el: HTMLElement): Part[] {
 function standsOn(page: HTMLElement, [el]: readonly Element[]): { x: number; y: number; w: number; h: number } | null {
   const at = page.getBoundingClientRect(), r = el.getBoundingClientRect(), k = at.width / (page.offsetWidth || 1);
   if (!el.isConnected || r.width < 1 || r.height < 1) return null;
+  if (el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return null; // whoever has left the table after a match (SCP: two dark places had their names, 2026-12-29)
+  const over = [...page.querySelectorAll('.t-sheet')].find((sheet) => !sheet.contains(el))?.getBoundingClientRect(); // nor what lies under an open panel
+  if (over && over.left <= r.left + r.width / 2 && over.right >= r.left + r.width / 2 && over.top <= r.top + r.height / 2 && over.bottom >= r.top + r.height / 2) return null;
   const x = Math.max(r.left, at.left), y = Math.max(r.top, at.top), right = Math.min(r.right, at.right), foot = Math.min(r.bottom, at.bottom);
   return right - x < 4 || foot - y < 4 ? null : { x: (x - at.left) / k, y: (y - at.top) / k, w: (right - x) / k, h: (foot - y) / k };
+}
+
+/** How large a name is written on a phone, about: as the frame's own style has it there, in larger letters on an upright one. */
+const LETTER = 6.9, LINE = 13, PAD = 12, WIDE = 116, UPRIGHT = 15 / 13;
+/** On a phone the names of a full table lay on one another, and none could be read or pressed (thirteen in SCP, held sideways, 2026-12-29). Those that find no free place are not
+ * written: the thing stays lit, says its name when it is touched, and stands in the list as before. The largest things keep theirs. */
+export function named(things: readonly LitThing[], page: HTMLElement, room: Room, k: number): LitThing[] {
+  if (room.form !== 'phone') return [...things];
+  const at = things.map((t) => (t.parts[0] ? standsOn(page, t.parts[0]) : null)), asks = (i: number) => at[i] !== null && things[i].kind === 'thing';
+  const box = (i: number) => ({ x: at[i]!.x * k, y: at[i]!.y * k, w: at[i]!.w * k, h: at[i]!.h * k });
+  const larger = room.h > room.w ? UPRIGHT : 1;
+  const size = (words: string) => { const long = words.length * LETTER * larger + PAD; return { w: Math.min(WIDE, long), h: LINE * larger * Math.min(3, Math.ceil((long - PAD) / (WIDE - 1.6 * PAD))) + 6 }; };
+  const all = things.flatMap((_, i) => (asks(i) ? [i] : [])).sort((a, b) => box(b).w * box(b).h - box(a).w * box(a).h), kept: number[] = [];
+  for (const i of all) {
+    const names = [...kept, i].map((n) => ({ ...size(things[n].title), of: box(n), foe: false }));
+    const bare = things.flatMap((_, n) => (at[n] && n !== i && !kept.includes(n) && !(asks(n) && all.indexOf(n) > all.indexOf(i)) ? [box(n)] : [])); // what has no name is not written over
+    const lie = namesAt(names, bare, { w: room.w * k, h: room.h * k }).map((p, n) => ({ ...p, w: names[n].w, h: names[n].h }));
+    const free = lie.every((a, n) => lie.every((b, m) => m <= n || a.x + a.w <= b.x + 1 || b.x + b.w <= a.x + 1 || a.y + a.h <= b.y + 1 || b.y + b.h <= a.y + 1));
+    if (free) kept.push(i);
+  }
+  return things.map((t, i) => (asks(i) && !kept.includes(i) ? { ...t, kind: 'card' as const } : t));
 }
 
 export default function Over({ game, trail, walk, table, page }: {
@@ -93,9 +117,9 @@ export default function Over({ game, trail, walk, table, page }: {
   const [lit, known] = useMemo((): [LitPage, Entries | null] => {
     const under = table.current;
     if (!under || !entries) return [NOTHING_LIT, entries];
-    const { turn, things: points, heaps, whys } = page.current(), things = litOf(points, entries), { entries: known, reasons } = reasonsOf(whys, entries);
+    const { turn, things: points, heaps, whys } = page.current(), at = stands('table', room), things = named(litOf(points, entries), under, room, at.k), { entries: known, reasons } = reasonsOf(whys, entries);
     return [{
-      ...NOTHING_LIT, things, at: stands('table', room), fight: turn ? { id: game.id, turn: 0, says: turn } : null, // the number is asked for only by foes that go by a book
+      ...NOTHING_LIT, things, at, fight: turn ? { id: game.id, turn: 0, says: turn } : null, // the number is asked for only by foes that go by a book
       piles: heaps.map(({ name, cards }) => ({ name, things: cards.flatMap((wiki) => entryAt(entries, wiki) ?? []).map((to) => ({ to })) })),
       stands: () => things.map((t) => t.parts.reduce<ReturnType<typeof standsOn>>((found, part) => found ?? standsOn(under, part), null)),
       reasons,
