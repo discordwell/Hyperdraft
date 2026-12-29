@@ -60,23 +60,21 @@ export function outcomes(bet: Bet, who: Who, what: keyof Change, say: (by: Span)
 /** What a place brings a house when that house takes the trick; where it cannot, what is left to it. */
 export const takes = (bet: Bet, who: Who): Change => (who === 'you' ? bet.won ?? bet.lost : bet.lost ?? bet.won)![who];
 
-/** What an answer may make of a house's couch where somebody still chooses, or nobody knows for which place it is: from its least to its most, whoever wins. Null: it stays as it is, or that is certain. */
+/** What an answer makes of a house's couch, or may make of it where somebody still chooses, or nobody knows for which place it is: from its least to its most, whoever wins. Null: it stays as it is. */
 export function mayBecome(bet: Bet | null, who: Who): Pick<Outcome, 'by' | 'asks'> | null {
   if (!bet || isLead(bet)) return null;
   const [won, lost] = [bet.won, bet.lost].map((end) => end?.[who].better), ends = [won, lost].filter((end): end is Span => !!end);
   const by: Span = [Math.min(...ends.map((e) => e[0])), (won ?? lost)![1], Math.max(...ends.map((e) => e[2]))];
-  return by[0] === by[2] ? null : { by, asks: ends.length > 1 ? null : bet.asks[0] ?? null };
+  return by[0] === by[2] && !by[2] ? null : { by, asks: by[0] === by[2] ? null : ends.length > 1 ? null : bet.asks[0] ?? null };
 }
 
-/** Good for you or bad for you: their gain is your loss. Neither, where it is mostly nothing and may go both ways. */
+/** Good for you or bad for you: their gain is your loss. Neither, where it may go both ways: a couch that would gain 2 or lose 4 was green (a player, 2026-12-29). */
 export function wayOf([least, usual, most]: Span, who: Who): 'good' | 'bad' | undefined {
-  const way = usual || (least < 0 && most > 0 ? 0 : least + most);
+  const way = least < 0 && most > 0 ? 0 : usual || least + most;
   return way ? (way > 0 === (who === 'you') ? 'good' : 'bad') : undefined;
 }
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
-/** "+6"; "~+6" where that is only the usual. */
-export const usually = ([least, usual, most]: Span): string => `${least === most ? '' : '~'}${signed(usual)}`;
 /** "+3 to 11", "−3 to +4"; "+6" where there is no doubt. */
 export const between = ([least, , most]: Span): string => (least === most ? signed(most) : `${signed(least)} to ${least > 0 || most <= 0 ? most : signed(most)}`).replace(/-/g, '−');
 
