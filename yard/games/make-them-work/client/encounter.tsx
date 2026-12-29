@@ -148,11 +148,11 @@ function Choice({ o, ...shown }: Shown & { readonly o: EncounterSeen["options"][
 }
 
 /** Of the picture: he, and whoever is there; and how much of the page it has. */
-const INSIDE = { x0: 104, x1: 264 } as const, WIDE = { desk: 0.42, phone: 0.3 } as const;
+const INSIDE = { x0: 104, x1: 264 } as const, /** At the race the traffic light, which decides it, is in the picture too. */ RACE = { x0: 128, x1: 288 } as const, WIDE = { desk: 0.42, phone: 0.3 } as const;
 export function EncounterPage(props: Props) {
   const { model, box: { size: { w, h } } } = props, at = model.obs?.page, page = at !== undefined && "at" in at && at.at === "encounter" ? at : null, him = looksOf(model), phone = useForm() === "phone", adds = useAdds();
   if (page === null || him === null) return null;
-  const { id, kind, drawn, done } = page, top = barOf(phone), wide = Math.round(w * WIDE[phone ? "phone" : "desk"]), pad = phone ? 10 : 32, box = { him, w: wide, h: h - top, part: INSIDE };
+  const { id, kind, drawn, done } = page, top = barOf(phone), wide = Math.round(w * WIDE[phone ? "phone" : "desk"]), pad = phone ? 10 : 32, box = { him, w: wide, h: h - top, part: id === "race" ? RACE : INSIDE };
   // A gamble that was lost has a picture of its own, or none.
   const chosen = done === null ? null : done.lost ? `${done.choice}-lost` : done.choice;
   return (

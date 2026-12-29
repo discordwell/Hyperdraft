@@ -19,7 +19,7 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TAP_WHOLE, against, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
-import type { CardInDeck, PickWhy } from "../../../packages/run/src/index.ts";
+import type { CardInDeck } from "../../../packages/run/src/index.ts";
 import { STARTER } from "../content/index.ts";
 import { LIST } from "../content/words.ts";
 import { faceOf, uidOf, useAdds } from "./parts.tsx";
@@ -55,18 +55,18 @@ function Name(props: { readonly line: Pick<Line, "id" | "level" | "n" | "pen">; 
   // It gets its + and must not grow by it: the row grew by a line, and the last one of the list was gone (a player at a desk, 2026-12-27).
   const { within } = props, stacked = one && within !== undefined && (2 * title.length + 4) * size * 0.5 > within.w, small = stacked ? Math.min(size, within.h / 2) : size;
   const faint = { textDecoration: `${props.struck === "one" ? "line-through" : "underline"} 2px color-mix(in srgb, currentColor 30%, transparent)`, textUnderlineOffset: 4 };
-  const pencil = { display: "inline-block", backgroundImage: "linear-gradient(currentColor, currentColor)", backgroundRepeat: "no-repeat", backgroundSize: "100% 2px", backgroundPosition: drawn === "remove" || drawn === "change" ? "0 56%" : "0 100%", animation: `pencil ${PENCIL}ms cubic-bezier(.4, 0, .5, 1) both` };
+  const pencil = { display: "inline-block", backgroundImage: "linear-gradient(currentColor, currentColor)", backgroundRepeat: "no-repeat", backgroundSize: "100% 2px", backgroundPosition: drawn === "remove" ? "0 56%" : "0 100%", animation: `pencil ${PENCIL}ms cubic-bezier(.4, 0, .5, 1) both` };
   return (
     <span style={{ fontFamily: HAND, fontSize: small, lineHeight: stacked ? 1 : 1.15, color: PEN[pen], ...(one ? { whiteSpace: "nowrap" } : {}), ...(props.under === true ? lined : {}) }}>
       {one && <span style={stacked ? { display: "block" } : {}}>{title}{n > 2 && ` ×${n - 1}`}{!stacked && <>&nbsp; </>}</span>}
-      <span style={drawn !== undefined && drawn !== "copy" ? pencil : props.struck === "all" ? { textDecoration: "line-through 2px", opacity: 0.6 } : props.struck === "one" || props.under === "one" ? faint : {}}>{title}{drawn === "upgrade" && "+"}{!one && n > 1 && <span data-many={n}> ×{n}</span>}</span>
+      <span style={drawn === "remove" || drawn === "upgrade" ? pencil : props.struck === "all" ? { textDecoration: "line-through 2px", opacity: 0.6 } : props.struck === "one" || props.under === "one" ? faint : {}}>{title}{drawn === "upgrade" && "+"}{!one && n > 1 && <span data-many={n}> ×{n}</span>}</span>
     </span>
   );
 }
 const Head = (props: { readonly size: number }) => <h2 style={{ margin: 0, fontFamily: HAND, fontWeight: 400, fontSize: props.size, lineHeight: 1.2, whiteSpace: "nowrap", textAlign: "center", borderBottom: `2px solid ${INK.pencil}` }}>{LIST}</h2>;
 
 /** What is done to the line picked: `why` is the run's, `keyOf` the act for a card or null where it can't be done to that one. */
-export type Deed = { readonly why: PickWhy; readonly words: { readonly ask: string; readonly gone: string; readonly take: string }; readonly price: ReactNode; readonly keyOf: (uid: string) => string | null; readonly becomes?: (line: Line) => CardFace; readonly stays: string };
+export type Deed = { readonly why: "remove" | "upgrade" | "copy"; readonly words: { readonly ask: string; readonly gone: string; readonly take: string }; readonly price: ReactNode; readonly keyOf: (uid: string) => string | null; readonly becomes?: (line: Line) => CardFace; readonly stays: string };
 
 const SIZES = { desk: { paper: 780, large: 264, two: 214, gap: 32, name: 24, words: 16, pad: "14px 22px", row: 42 }, phone: { paper: 640, large: 148, two: 126, gap: 8, name: 18, words: 15, pad: "6px 10px", row: 44 } } as const;
 /** A card as it is drawn at its own size, and how much higher than wide. */
@@ -155,7 +155,7 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, drawn, stays, onP
         style={{ ...bare, ...laid, outlineOffset: -4, minHeight: z.row, borderRadius: 0, color: INK.pencil, background: picked ? INK.paper : shown ? INK.listed : "transparent", opacity: can ? 1 : 0.55, boxShadow: picked ? `inset 0 0 0 3px ${INK.red}` : "none" }}
       >
         <span className="card-cost display" style={{ width: 26, height: 26, fontSize: 16 }}>{face.cost}</span>
-        <Name line={line} size={px(z.name)} under={picked && act === "upgrade" ? "one" : line.level > 0} struck={picked && (act === "remove" || act === "change") ? "one" : undefined} drawn={drawn ? act : undefined} within={{ w: z.name * 12, h: z.row - 6 }} />
+        <Name line={line} size={px(z.name)} under={picked && act === "upgrade" ? "one" : line.level > 0} struck={picked && act === "remove" ? "one" : undefined} drawn={drawn ? act : undefined} within={{ w: z.name * 12, h: z.row - 6 }} />
         <span className="card-text" data-words="rules" style={{ gridColumn: narrow ? 2 : undefined, fontFamily: "var(--font-body)", fontSize: px(z.words), lineHeight: 1.2 }}><RulesText text={face.text} size={px(z.words)} tips={false} /></span>
       </UiButton>
     </span>

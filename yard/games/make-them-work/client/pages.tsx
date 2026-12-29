@@ -357,10 +357,10 @@ export function PickPage(props: Props) {
   return (
     <>
       <Bar {...props} />
-      <div data-region="take-out" role="dialog" aria-label={PICKS[page.why].ask} style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, display: "flex", boxSizing: "border-box", padding: phone ? 8 : "24px 32px", background: "var(--ground)" }}>
+      <div data-region="take-out" role="dialog" aria-label={PICKS[page.another === true ? "change" : page.why].ask} style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, display: "flex", boxSizing: "border-box", padding: phone ? 8 : "24px 32px", background: "var(--ground)" }}>
         <TheList
           key={`${page.why} ${page.left}`} deck={obs.deck} crossed={obs.own.crossed} zone={page.why}
-          deed={{ why: page.why, words: PICKS[page.why], price: page.price > 0 ? <Gold n={page.price} {...(phone ? { size: 14 } : {})} /> : null, keyOf: (uid) => (page.cards.includes(uid) ? `pick:${uid}` : null), stays: page.why === "upgrade" ? "It is underlined already." : "It stays on your list.", ...(page.why === "upgrade" ? { becomes: (l) => faceOf(l.id, l.level + 1, uidOf(l.uid), adds) } : {}) }}
+          deed={{ why: page.why, words: PICKS[page.another === true ? "change" : page.why], price: page.price > 0 ? <Gold n={page.price} {...(phone ? { size: 14 } : {})} /> : null, keyOf: (uid) => (page.cards.includes(uid) ? `pick:${uid}` : null), stays: page.why === "upgrade" ? "It is underlined already." : "It stays on your list.", ...(page.why === "upgrade" ? { becomes: (l) => faceOf(l.id, l.level + 1, uidOf(l.uid), adds) } : {}) }}
           back={<UiButton control={WAY_BACK} tip={tip} onClick={back} style={{ minHeight: phone ? 44 : 48, minWidth: 72, ...(phone && page.why !== "upgrade" ? { marginRight: 56 } : {}) }}>Back</UiButton>}
         />
         <UndoButton style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"] }} />

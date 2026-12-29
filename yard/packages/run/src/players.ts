@@ -110,7 +110,7 @@ function lend(book: Book, run: Pick<Run, "legal">): Pilots {
     };
     if (ask?.ask === "pick") {
       const picks = acts.flatMap((a) => (a.do === "pick" ? [{ a, c: s.deck.find((c) => c.uid === a.uid) as CardInDeck }] : []));
-      const by = (c: CardInDeck): number => (ask.why === "remove" || ask.why === "change" ? -card(c) : ask.why === "upgrade" ? card(c, 1) - card(c) : card(c));
+      const by = (c: CardInDeck): number => (ask.why === "remove" ? -card(c) : ask.why === "upgrade" ? card(c, 1) - card(c) : card(c));
       return picks.reduce((x, y) => (by(y.c) > by(x.c) ? y : x)).a;
     }
     return most(acts, worth) ?? acts.find((a) => a.do === "pass" || a.do === "decline" || a.do === "leave") ?? acts[0];

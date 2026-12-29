@@ -115,8 +115,8 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
 function did(o: Observation<Mine>, key: ActionKey): Did | null {
   const a = o.legal.find((x) => x.key === key), { page } = o;
   if (a?.do !== "pick" || !("ask" in page) || page.ask !== "pick") return null;
-  const card = said(o, a), [does, was] = ({ remove: [`cross off ${card}`, `crossed off ${card}`], upgrade: [`underline ${card}`, `underlined ${card}`], copy: [`write ${card} twice`, `wrote ${card} twice`], change: [`give ${card} away`, `gave ${card} away`] } as const)[page.why];
-  return { do: does, did: was, done: page.why === "copy" ? `written ${card} twice` : page.why === "change" ? `given ${card} away` : was };
+  const card = said(o, a), [does, was] = ({ remove: [`cross off ${card}`, `crossed off ${card}`], upgrade: [`underline ${card}`, `underlined ${card}`], copy: [`write ${card} twice`, `wrote ${card} twice`] } as const)[page.why];
+  return { do: does, did: was, done: page.why === "copy" ? `written ${card} twice` : was };
 }
 
 function told(e: PageEvent): string | null {

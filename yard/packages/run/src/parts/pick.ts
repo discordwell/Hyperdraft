@@ -6,7 +6,7 @@ import { inItsPlace } from "./offers.ts";
 import { pickable } from "../reckon.ts";
 import type { Act, CardInDeck } from "../types.ts";
 
-const DONE = { remove: "cardRemoved", upgrade: "cardUpgraded", copy: "cardCopied", change: "cardChanged" } as const;
+const DONE = { remove: "cardRemoved", upgrade: "cardUpgraded", copy: "cardCopied" } as const;
 
 export const pick: AskPage<"pick"> = {
   legal: (book, s, ask) => [...pickable(book, s, ask.why).map((c): Act => ({ key: `pick:${c.uid}`, do: "pick", uid: c.uid })), ...(ask.back ? [{ key: "back", do: "back" } as Act] : [])],
@@ -18,14 +18,12 @@ export const pick: AskPage<"pick"> = {
     if (ask.why === "remove") {
       s.tally.removed++;
       w.part(card);
+      const other = ask.another === true ? inItsPlace(book, s, card.id) : null;
+      if (other !== null) w.addCard(other.id, other.level, false);
     } else if (ask.why === "upgrade") {
       card.level++;
       s.tally.upgraded++;
       w.tell({ e: "card", what: "upgraded", uid, id: card.id, level: card.level });
-    } else if (ask.why === "change") {
-      w.part(card);
-      const other = inItsPlace(book, s, card.id);
-      if (other !== null) w.addCard(other.id, other.level, false);
     } else w.addCard(card.id, card.level, false);
 
     if (--ask.left > 0 && pickable(book, s, ask.why).length > 0) {

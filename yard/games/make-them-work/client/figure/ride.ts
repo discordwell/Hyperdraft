@@ -26,13 +26,21 @@ function outside(p: Pen, t: number, stands: boolean): void {
   }
   p.rect(ALL.x0, PANE.y + PANE.h - 12, W, 12, G.walk);
 }
-/** Somebody runs along outside, as fast as the bus. */
-const runs = (p: Pen, who: string, t: number): void => p.put(person(who, { grey: 1, pose: "walk", t: (t * 2) % 1, yaw: 40, zoom: 0.78 }), 206 + Math.round(Math.sin(t) * 5), PANE.y + PANE.h + 8);
+/** The bets on which the light is green, and the bus leaves whoever runs behind. */
+const GREEN: ReadonlySet<string> = new Set(["bus", "him-lost"]);
+/** Somebody runs along outside, as fast as the bus, until the light decides it: `foot` is where the road is seen in its window. */
+function runs(p: Pen, { with: who = "", chosen }: Aboard, t: number, foot: number, zoom: number): void {
+  if (chosen === null) p.put(person(who, { grey: 1, pose: "walk", t: (t * 2) % 1, yaw: 40, zoom }), 206 + Math.round(Math.sin(t) * 5), foot);
+  else if (!GREEN.has(chosen)) p.put(person(who, { grey: 1, pose: "signed", t, zoom }), 214, foot);
+}
+/** The road out of the painted window, over the heads of those who bet. */
+const ROAD = 137;
 
-function bus(p: Pen, t: number, { holds, chosen, with: who }: Aboard): void {
+function bus(p: Pen, t: number, aboard: Aboard): void {
+  const { holds, chosen } = aboard;
   p.rect(ALL.x0, -300, W, 900, G.steel);
   outside(p, t, holds === "dayshift");
-  if (holds === "race" && who !== undefined) runs(p, who, t);
+  if (holds === "race") runs(p, aboard, t, PANE.y + PANE.h + 8, 0.78);
   // The wall round the windows, over what goes by.
   p.rect(ALL.x0, -300, W, 300 + PANE.y, G.wall);
   p.rect(ALL.x0, PANE.y + PANE.h, W, 72, G.wall2);
@@ -52,9 +60,12 @@ function bus(p: Pen, t: number, { holds, chosen, with: who }: Aboard): void {
   }
 }
 
-/** Whoever is beside him, by the encounter. */
-function beside(p: Pen, t: number, { holds, chosen, with: who, then }: Aboard): void {
+/** Whoever is beside him, by the encounter. In a painting everybody is there already but whoever is drawn by lot, and Tess and the man opposite, who move. */
+function beside(p: Pen, t: number, aboard: Aboard, painted: boolean): void {
+  const { holds, chosen, with: who, then } = aboard;
   const put = (id: string, pose: string, x = 216, zoom = TALL, grey = 1, yaw = -50): void => p.put(person(id, { grey, pose, t: pose === "stand" ? 1 + (t % 6) : t, yaw, zoom }), x, FOOT);
+  if (painted && (holds === "shuttle" || holds === "interns")) return;
+  if (painted && holds === "race") return runs(p, aboard, t, ROAD, 0.66);
   switch (holds) {
     case "shuttle": return (put("consultant", "work", 186, 1.2, 1, -20), put("poster", "work", 236, 1.3, 1, -30));
     case "dayshift": return p.put(person("tess", { pose: "stand", t: 1 + (t % 6), yaw: -50, zoom: TALL }), 214, FOOT);
@@ -78,6 +89,6 @@ export function paintRide(canvas: HTMLCanvasElement, t: number, w: number, h: nu
   const p = sheet(canvas, w, h, PLACE);
   p.to.clearRect(0, 0, w, h);
   if (!painted) bus(p, slow, aboard);
-  beside(p, slow, aboard);
+  beside(p, slow, aboard, painted);
   he(p, slow, him, aboard);
 }

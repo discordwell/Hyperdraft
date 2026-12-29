@@ -195,6 +195,8 @@ export type OfferAsk = {
 export type PickAsk = {
   readonly ask: "pick";
   readonly why: PickWhy;
+  /** Of a card that goes: another one, by chance, takes its place. */
+  readonly another?: true;
   /** How many cards are still to be picked. */
   left: number;
   /** Paid with the pick, never for looking. */
@@ -208,8 +210,8 @@ export type PickAsk = {
 /** Something the player must answer before the run goes on. The first one is the page. */
 export type Ask<G extends Game = {}> = OfferAsk | PickAsk | Its<G, "ask">;
 
-/** What happens to a card picked from the deck. `change`: it goes, and another one, by chance, takes its place. */
-export type PickWhy = "remove" | "upgrade" | "copy" | "change";
+/** What happens to a card picked from the deck. */
+export type PickWhy = "remove" | "upgrade" | "copy";
 
 /** Where the player is. */
 export type Place<G extends Game = {}> =
