@@ -66,6 +66,8 @@ const lowered = ({ pin, knob, top, wrist, shoulder }: Lever): string => {
     transformed.y -= drops * arm * under * (1. - smoothstep(${n(top)}, ${n(top + 0.06)}, position.y));`;
 };
 
+/** Whether this is a photograph of somebody, or what is seen through its hole: flat, and looked at from before it only. */
+export const isSheet = (node: THREE.Object3D): node is THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> => node instanceof THREE.Mesh && node.userData["sheet"] === true;
 /** A photograph of him, his feet at the origin and his height 1, that can be bent. */
 function sheet(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE.IUniform<number>>>, map: THREE.Texture, light: number, lever?: Lever): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
   const { size: [w, h], foot: [x, y] } = shot, tall = shot.tall / high, plane = new THREE.PlaneGeometry(w / tall, h / tall, ...(lever === undefined ? [10, 24] as const : [36, 64] as const)).translate(((w / 2 - x) / tall) * (shot.flip === true ? -1 : 1), (y - h / 2) / tall, 0);
@@ -77,7 +79,7 @@ function sheet(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE
   };
   material.customProgramCacheKey = () => `film figure ${high} ${JSON.stringify(lever)}`;
   isFilm(material);
-  return Object.assign(new THREE.Mesh(plane, material), { userData: { uniforms } });
+  return Object.assign(new THREE.Mesh(plane, material), { userData: { uniforms, sheet: true } });
 }
 
 /** What is seen through the hole in a photograph, laid into its four corners, with as many of its doors open as `opens` says. */
@@ -98,7 +100,7 @@ function through(shot: Shot, high: number, uniforms: Readonly<Record<string, THR
   };
   material.customProgramCacheKey = () => `film through ${high} ${doors.join()}`;
   isFilm(material);
-  return new THREE.Mesh(plane, material);
+  return Object.assign(new THREE.Mesh(plane, material), { userData: { sheet: true } });
 }
 
 type Lever = { readonly pin: number; readonly knob: number; readonly top: number; readonly wrist: number; readonly shoulder: number };

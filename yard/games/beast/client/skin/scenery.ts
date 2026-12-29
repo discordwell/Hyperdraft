@@ -480,7 +480,7 @@ const BUILDS = {
   /** The rope of the tug, taut from the teeth at its near end to those at its far one, and the rag at its middle. */
   tug_rope: (p) => { roped(p, 3.4, [[-54, -32, 18], [-35, -36, 9], [22, -39, -42], [80, -39, -92], [97, -40, -109]]); p.ball(red, 22, -39, -42, 6, 6, 6); p.box(red, 22, -51, -41, 9, 20, 2.4, .12); },
   /** A loop of rope round something long, drawn shut: its knot on top, and the rest of it taut off to the upper left. */
-  noose: (p) => {
+  snout_rope: (p) => {
     const ring = Array.from({ length: 13 }, (_, k) => [Math.sin(k * PI / 6) * 15, Math.cos(k * PI / 6) * 13, 0] as const);
     roped(p, 3.6, ring); roped(p, 3.6, ring.map(([x, y]) => [x * 1.03, y * 1.03, 6.4]));
     p.ball(hemp, 0, 15, 4, 7, 6, 7);
