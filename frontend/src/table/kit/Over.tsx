@@ -142,8 +142,8 @@ export function Held() {
   );
 }
 
-/** Where a line to a thing ends: at the part of it that a game marks as meant (`data-meant`: the number on a flag, whose cloth does not fill its corners), else at its edge. */
-const meant = (e: Element | null | undefined): DOMRect | null => (e?.querySelector('[data-meant]') ?? e)?.getBoundingClientRect() ?? null;
+/** Where a line to a thing ends: at the part of it that a game marks (`data-line-end`: the number on a flag, whose cloth does not fill its corners), else at its edge. */
+const meant = (e: Element | null | undefined): DOMRect | null => (e?.querySelector('[data-line-end]') ?? e)?.getBoundingClientRect() ?? null;
 
 /** A line that swells from its start and ends in a point; it follows the pointer until it has an end. `under`: the parts of the card held up
  * that it comes from; it begins at their edge and lies under them. */

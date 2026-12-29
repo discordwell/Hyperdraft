@@ -16,6 +16,7 @@ import { machineSize, standsAt } from './Floor';
 import { across, homesOf, placesOf, sizeOf, type Hall, type Homes, type Spot } from './layout';
 import { bolted, Cutout, Duo, hung, Machine, partsOf, type Way } from './Machine';
 import SAID from './said.json';
+import { Lamp, useCraneSide } from './Shift';
 import { Hours, Sign, says } from './signs';
 import { isPart, type Card, type Clankers, type Robot } from './types';
 
@@ -139,7 +140,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
   const [taken, isAway] = useTaken(board, places);
   const card = load ? table.coming?.board.cards[load.id] ?? board.cards[load.id] : undefined;
   const { s, phone } = hall, [played] = useState(() => Object.values(recordOf('clankers').matches).reduce((n, { played }) => n + played, 0));
-  const trolley = useRef<HTMLDivElement>(null);
+  const trolley = useRef<HTMLDivElement>(null), side = useCraneSide(board.active), lamp = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLElement>(null);
   const hook = useRef<HTMLDivElement>(null);
   const hung_ = useRef<HTMLDivElement>(null);
@@ -305,12 +306,12 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
         at.cart += (at.x - at.cart) * near(0.0006);
       } else { // by itself: the trolley runs there, what hangs on it swings after it, and is let down at the end
         const hangs = phone ? hall.wall + 60 : 330;
-        const x = l.goal?.x ?? (l.load ? hangsAt((phone ? [50, 10, -30, -70, -110] : [150, 50, -50, -150, -260]).map((d) => hall.mid + d), hangs, l.wide, l.high, l.needs) : hall.mid + (phone ? (l.aside ? 150 : 62) : l.aside ? 420 : 262) * hall.k); // empty: out of the way of the sign's words
+        const x = l.goal?.x ?? (l.load ? hangsAt((phone ? [50, 10, -30, -70, -110] : [150, 50, -50, -150, -260]).map((d) => hall.mid + d), hangs, l.wide, l.high, l.needs) : hall.mid + side.current.side * (phone ? (l.aside ? 150 : 62) : l.aside ? 420 : 262) * hall.k); // empty: out of the way of the sign's words, over the half of whoever has the turn
         // Swung there high over the floor, and let down without a stop for as long as its card is read: it is there when that goes.
         if (l.goal?.over && !there.current && Math.abs(x - at.x) < (phone ? 40 : 110)) there.current = t;
         const p_ = !there.current ? 0 : Math.min(1, (t - there.current) / Math.max(200, took.current + l.standsMs - 90 - there.current)), down = l.happens ? 1 : p_ * (1.4 - 0.4 * p_), over = l.goal?.over ?? 0;
         const y = l.goal ? l.goal.y - over * (1 - down) : l.load ? hangs : phone ? 74 : 205;
-        at.cart += (x - at.cart) * near(l.load?.runs ? 0.00002 : 0.004); // what is to be read is there at once
+        at.cart += (x - at.cart) * near(l.load?.runs ? 0.00002 : !l.load && t < side.current.until ? 0.0002 : 0.004); // what is to be read is there at once
         at.v += ((at.cart - at.x) * 85 - at.v * 8) * dt;
         at.x = calm ? at.cart : at.x + at.v * dt;
         at.y += (y - at.y) * near(0.0006);
@@ -335,6 +336,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
         if (long !== length) line.current.style.height = `${(length = long)}px`;
       }
       if (hook.current) hook.current.style.transform = `translate(${at.x * s}px, ${top * s}px) rotate(${lean.toFixed(2)}deg)`;
+      if (lamp.current) lamp.current.style.transform = `translate(${at.x * s}px, ${(top + (phone ? 6 : 14)) * s}px) rotate(${(lean * 0.7).toFixed(2)}deg)`;
       if (hung_.current) hung_.current.style.transform = `translate(${at.x * s}px, ${at.y * s}px) rotate(${(l.goal ? lean * (l.load?.runs ? 0.16 : 0.35) : lean * 0.8 + sways).toFixed(2)}deg)`;
       if (lifted.current && lift) {
         lifted.current.style.transform = `translate(${lift.x * s}px, ${lift.y * s}px) rotate(${lift.turn.toFixed(2)}deg) scale(${lift.k.toFixed(3)})`;
@@ -414,6 +416,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
           <div ref={second.hook} className="clk-hook" style={{ fontSize: (phone ? 0.6 : 1) * s, transform: AWAY }}><Hook /></div>
         </>
       )}
+      {!load && !taken && <div ref={lamp} className="clk-hangs"><Lamp hall={hall} /></div>}
       <div ref={hook} className="clk-hook" style={{ fontSize: (phone ? 0.6 : 1) * s }}><Hook /></div>
     </div>
   );

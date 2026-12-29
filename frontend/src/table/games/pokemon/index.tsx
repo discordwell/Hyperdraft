@@ -31,6 +31,7 @@ import { Back, Bead, COLOURS, FlagSign, PersonSign, SwapSign } from './signs';
 import { Toss, rolls, useToss } from './Toss';
 import type { Card, PkBeat, PokemonBoard, Side, Type } from './types';
 import { TERMS } from './terms';
+import { Turn } from './Turn';
 import './pokemon.css';
 import './meadow.css';
 import './lesson.css';
@@ -424,6 +425,7 @@ export default defineGame<PokemonBoard>({
   leaves: (step, before, next) => Math.max(rolls(step.n, step.board) * (COMMON_MS / PACES[readPace()]), growsFor(before, step.board, step, !next || next.kind === 'turn'), seenFor(before, step.board, step, next), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
   outOf: (id, _step, before, now) => cameOutOf(id, before, now),
   they: true,
+  TurnSign: Turn,
   turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'Setting up'), // the rules count both sides' turns: "Turn 4" stood over my second (critic-11b, 2026-12-24)
   whose: (board) => (board.turn ? board.whose_turn : null),
   banner: (board) => (board.turn ? 'Your turn' : null),

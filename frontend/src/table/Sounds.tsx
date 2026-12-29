@@ -101,6 +101,8 @@ function useLandingHeard(game: string, theirs: boolean): void {
 }
 
 const STOPS_MS = 90;
+/** A touch that takes a card up at once is heard as that alone. */
+const TAKES_MS = 40;
 /** What the person's hand does: a card comes under the pointer, is marked, taken up, held over a place that takes it, let go there or put back. */
 function useHandHeard(): void {
   const { raised, hold, sent, aim, marked, gathered, notes, table, pointer } = usePlay();
@@ -121,7 +123,9 @@ function useHandHeard(): void {
     if (gathered.size < prev.gathered.size && table.moves.length) return say('back'); // while they are on their way all marks go by themselves
     if (source && source !== prev.source) return say('lift');
     if (!source && prev.source && letGo.current !== now.n) return say('back');
-    if (raised !== null && raised !== prev.raised && !hold) say('over', pointer.current.touch ? { gain: 7 } : {}); // a finger passes over nothing: the card it touches is the one it means, and no phone made a sound at that (2026-12-29)
+    if (raised === null || raised === prev.raised || hold) return;
+    if (!pointer.current.touch) return say('over');
+    setTimeout(() => was.current.source === null && was.current.raised === raised && say('over', { gain: 7 }), TAKES_MS); // a finger passes over nothing: the card it touches is meant, and that made no sound on a phone (2026-12-29)
   });
   // Every creature a dragged card only passes over ticked, and the last of them right under the drop: heard is where it stops.
   const aimed = useRef(aim);
