@@ -95,7 +95,7 @@ def test_in_a_game_of_rounds_each_move_is_judged_by_itself_and_the_round_is_play
     assert len(made) >= 10 and all(len(c.line) == 1 for c in made)
     for c in made[:6]:
         turn, instead = match.steps[c.at].board["turn"], dearest.played(match.rules, match.setup, match.log[:c.began], match.you, c.line)
-        dearest.play_round(instead, match.you, turn)
+        dearest.play_on(instead, match.you, turn)
         assert instead.steps[-1].board["turn"] != turn and match.steps[dearest.over_at(match.steps, c.to, turn)].board["turn"] != turn
 
 

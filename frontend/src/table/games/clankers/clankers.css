@@ -128,6 +128,7 @@
 @media (hover: hover) { .clk-robot[data-can=use]:hover .clk-whole { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); } .clk-robot[data-can=use]:hover .clk-saw { animation-duration: 2s; } }
 .clk-robot:is([data-held=tap], [data-held=click]) .clk-fig { transform: translateX(calc(var(--way) * 12px * var(--s))); transition: transform .16s; }
 .clk-robot[data-held=drag] { opacity: .45; }
+.t-table[data-game=clankers]:has(.clk-robot[data-held=click]) .t-held { visibility: hidden; } /* pressed and not pulled it stands there already: a second one lay over it and over the hand (a new player, 2026-12-29) */
 .clk .clk-robot[data-ghost] { opacity: .8; }
 .clk-robot[data-ghost] .clk-whole { opacity: .42; } /* the robot is the one that hangs on the crane; here is its place */
 .clk-robot[data-ghost] .clk-whole { filter: brightness(1.5) saturate(.35) drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 1px #fffdf4); }

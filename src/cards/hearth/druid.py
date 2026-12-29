@@ -22,9 +22,9 @@ def _sapling(g, me, src, t):
         g.ripen(me, 3, card.id)
 
 
-spell(D, "sapling_rite", "Sapling Rite", 2, "Burn the top card of your deck. It costs 3 less.", "kamigawa/llanowar_elves", _sapling,
+spell(D, "sapling_rite", "Sapling Rite", 2, "Burn the top card of your deck. That card costs 3 less.", "kamigawa/llanowar_elves", _sapling,
       playable=lambda g, me: None if len(g.sides[me].hearth) < 9 else "Your hearth is full",
-      across="They burn the top card of their deck. It costs 3 less.")
+      across="They burn the top card of their deck. That card costs 3 less.")
 
 
 def _rain(g, me, src, t):

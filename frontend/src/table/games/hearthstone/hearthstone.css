@@ -363,6 +363,8 @@
 .hs-lamp { position: absolute; left: -2cqw; top: -2cqw; z-index: 2; display: grid; place-items: center; width: 32cqw; height: 32cqw; border-radius: 50%; font-size: 23cqw; color: #4a2a00; background: #ffd873; box-shadow: 0 0 0 3cqw var(--came), 0 0 10cqw 3cqw rgb(255 216 115 / .9); }
 .hs-grille { position: absolute; inset: 0; clip-path: var(--kite); background: repeating-linear-gradient(0deg, transparent 0 17cqw, rgb(20 14 26 / .85) 17cqw 21cqw), repeating-linear-gradient(90deg, transparent 0 17cqw, rgb(20 14 26 / .85) 17cqw 21cqw); }
 .hs-grille[data-off] { opacity: 0; transition: opacity .5s .25s; }
+.hs-minus { position: absolute; z-index: 3; display: grid; place-items: center; container-type: inline-size; pointer-events: none; animation: hs-foreseen .16s cubic-bezier(.3, 1.5, .5, 1); }
+.hs-minus > .hs-gem { --g: 74cqw; position: relative; } .hs-minus .hs-gem-body { box-shadow: none; } .hs-minus .hs-gem::before { content: ''; position: absolute; inset: -9%; background: #ff9d8a; clip-path: var(--kite); }
 .hs-bed { position: absolute; background: radial-gradient(#ffd98a, #e58f2a); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%, 5% 50%, 50% 95%, 95% 50%, 50% 5%, 5% 50%, 0 50%); opacity: .75; }
 .hs-trough[data-can=spot] .hs-bed { clip-path: var(--kite); animation: hs-goes .7s infinite alternate-reverse; }
 .hs-kiln { border-radius: 0; cursor: pointer; }
