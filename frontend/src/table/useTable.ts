@@ -9,9 +9,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { brought } from './ahead';
 import { LOSES } from './here';
 import { TableError, table } from './api';
-import { type Held } from './beats';
+import { cardOf, type Held } from './beats';
+import { knowsCard, meetCard } from './memory';
 import { turnOf, type GameModule } from './module';
-import { PACE_MS, atIt, tellingOf, upFor, type Reader } from './pace';
+import { PACE_MS, atIt, inPart, printed, tellingOf, upFor, type Reader } from './pace';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
 import { beginsNowhere } from './kit/acting';
 
@@ -19,6 +20,8 @@ import { beginsNowhere } from './kit/acting';
 const LOOKED_AT = 0.9;
 /** Their answer to what you did in your own turn, ms: thought about for no longer, it is a part of what you did. */
 const ANSWERS_MS = 500;
+/** Held up for so much of the pace, a card has been seen. */
+const SEEN = 0.3;
 const WAIT_S = 20;
 const RETRY_MS = 1500;
 /** No answer came, or only word from a server that is going down or coming up. */
@@ -200,6 +203,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   // Show the steps one after another: the person's own at once, everybody else's announced before it happens (`pace.ts`).
   const last = steps.length - 1;
   const watch = !!page?.watch;
+  const gameId = page?.game ?? '';
   const show = useCallback((n: number) => setShown((s) => Math.max(s, n)), []);
   const current = steps[shown] as Step<B> | undefined;
   const begins = course?.at === shown; // the board that a course begins with is seen before anything is done on it
@@ -212,12 +216,13 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     const { n, at, still } = rest.current;
     return tellingOf(steps, next.n, (game ?? {}) as Reader<B>, {
       others, pace,
+      knows: (name, text) => knowsCard(gameId, name, text, id),
       ...(next.by === null || next.by === going.current.by ? { waited: going.current.parts, more: going.current.more } : { waited: 0 }),
       still: n !== current.n ? 0 : others(next) ? still : Math.max(0, still - (Date.now() - at) / pace), // before a move of your own time has gone by that nothing was told in
     });
     // Not on `steps`: those before `next` do not change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [next, current, game, others, pace]);
+  }, [next, current, game, others, pace, gameId, id]);
   const begun = next && beaten.step === next.n ? beaten.beat + 1 : 0; // of the beats of `next`
   const stopped = paused || waits || game === null;
   const came = useRef({ step: -1, at: 0 }); // when the step on the screen came there
@@ -363,6 +368,23 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const amid = did !== null && !yours && !busy && back === null && (page!.turn === 'foe' || steps.slice(shown + 1).some((s) => s.by === 'foe')), answers = amid && !long && !holdsUp;
   const open = useMemo(() => (!page || page.turn === 'you' ? page?.moves ?? [] : asked.current.filter((m) => did === null || m.source !== did.source)), [page, did]);
   const beatMs = pace * (told?.beats[begun - 1] ?? 0), standsMs = coming ? pace * (told?.stands ?? 0) : 0;
+
+  // A card is met once it has been held up for a while, or played by the person.
+  const fresh = shows?.fresh ? shows.id : null;
+  useEffect(() => {
+    if (fresh === null || !coming) return;
+    const since = Date.now();
+    return () => {
+      const there = fresh in coming.board.cards ? coming.board : steps[coming.n - 1].board, card = there.cards[fresh];
+      if (Date.now() - since >= pace * SEEN && card && !inPart(game ?? {}, fresh, there)) meetCard(gameId, card.name, printed(game ?? {}, fresh, there), id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fresh, coming?.n]);
+  useEffect(() => {
+    const own = current?.by === 'you' && !watch && current.n > 0 ? cardOf(current, steps[current.n - 1].board) : null, card = own === null ? undefined : current!.board.cards[own];
+    if (card) meetCard(gameId, card.name, printed(game ?? {}, own!, current!.board), id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current, watch, gameId, game, id]);
 
   const replay = useCallback((to: Step<B>[] | null, at = 0) => {
     const n = to ? at : held.current.length - 1;

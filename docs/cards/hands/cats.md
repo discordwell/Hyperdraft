@@ -764,7 +764,7 @@ saw: Doctor Naptime's head, their cat, above the line with a green edge; words: 
 - My best turn: round 7, The Cat Burglar led for the bowl as a 7 and beat Loud Kevin; I took The Landlord out of their sunbeam: 5 to 15 became 6 to 7. It needed the lead, 4 cats on my couch, and their Landlord lying where I could take him.
 - Their best turn: round 8, Princess Mayhem the Fourth led for the sunbeam as a 4 and traded sunbeams; both Landlords went to them, each worth 6 for the 6 cats on my couch: 6 to 7 became 5 to 23. It needed my full couch, both Landlords in my sunbeam, and the lead.
 
-# Third, fourth and fifth round, 29 December 2026
+# Third to sixth round, 29 December 2026
 
 Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/NNN.jpg`. To stand where the player stood: `KEPT=PLAYER.lead/kept/NNN.json` (the last one at or before the picture) with `seat.sh`.
 
@@ -774,6 +774,8 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - S = cats4-phone: on a phone held sideways, Regular and then Hard
 - H = cats5-desk: knows card games, at a desk, Regular and then Hard
 - T = cats5-phone: on a phone held sideways, Regular and then Hard
+- I = cats6-desk: knows card games, at a desk, Regular and then Hard
+- U = cats6-phone: on a phone held sideways, Regular and then Hard
 
 ### WRONG
 
@@ -793,6 +795,20 @@ saw: the big card went away, but Hairball stayed in the hand and his own text op
 
 
 ### CANNOT TELL
+
+#### I3 CANNOT TELL: "Better" shows another cat with the same result and does not say what is better about it
+where: match 2, after the end, "Round 6 cost you the most", pictures 087 and 088
+did: pressed the line, watched "You played", then pressed "Better"
+expected: a better score, or a word on why it is better, because the button is called "Better" and the round is said to have cost me the most
+saw: "You answer with Mister Whiskers" ends at 17 to 16, "You answer with The Prima Donna" ends at 17 to 16 as well, with the same couch, bowl and sunbeam numbers; no words about the difference
+**looked up:** how the better way is chosen and called belongs to the builder of that line, who is changing it
+
+#### U1 CANNOT TELL: my first tap on a cat did nothing, the second one picked it up
+where: match 1, round 1, pictures 017, 018, 019
+did: tapped The Alley Phantom in my hand while the paper about the bowl still lay open from holding a finger on it
+expected: the cat steps forward, because it lay free beside the paper
+saw: only the paper was gone; the cat stayed where it was. The same tap again lifted it and "Play" came.
+**looked up:** repeated: while a paper lies open the first tap anywhere only puts it away, the second lifts the cat; without a paper the first one does. It is the frame's rule in every game, and I left it
 
 
 ### UNFINISHED
@@ -1100,6 +1116,66 @@ expected: "The Alley Phantom beat ..." as rounds 1, 5 and 10 of the first match 
 saw: "Round 8: Eclipse makes each cat in their sunbeam worth less. 1 point your way." Eclipse had been lying there since round 1; neither cat of that round is named, and the 2 points the Phantom earned me are not either
 **looked up:** mended in 7114c1ab35 with a test: every line names both cats that met
 
+#### ~~I1 CANNOT TELL: after the five new cats came, the basket still shows two cats and an empty tag~~
+where: match 1, round 6 to the end, pictures 039 to 049
+did: looked at the basket at the bottom left after round 5
+expected: an empty basket, or a number for the cats still in it, because the tag said "5" before and How to play says "get five more after round 5"
+saw: the same orange and grey backs in the basket, and a white tag with nothing on it
+cleared up: pointing at the basket after the match says "These three stay in the basket." and shows Biscuit, Two Dinners and Loud Kevin (picture 052). The tag itself stays blank.
+**looked up:** mended in e5c836f77a: a basket out of which nobody comes any more has no note; pointing at it says who stays in it
+
+#### ~~I2 CANNOT TELL: the end page says round 6 cost me the most, but its own chart shows round 8 as the dearest~~
+where: match 2, the end page, picture 086
+did: read the chart and the line on the picture frame, pressed nothing
+expected: the same round in both, because the chart had round 8 marked with "8 points their way" and gives round 6 only "+6"
+saw: "Round 6 cost you the most" on the frame, and beside it "Round 8: The Landlord beat The Penumbra Twin: two cats at their bowl. 8 points their way."
+**looked up:** mended in 0810e53377 with a test: as soon as the page says which round cost you the most, that round is the one that is marked and told
+
+#### ~~I4 CANNOT TELL: the list of what happened names 5 points for round 8 where the score went up by 8~~
+where: match 2, after the end, "Look back", pictures 090 and 091
+did: rolled through the list "What happened"
+expected: 8, because their score went from 16 to 24 in that round and the end page says "8 points their way"
+saw: "5 points for their house: The Landlord 3, Ottoman 1, Crumpet 1". Ottoman and Crumpet are cats on my own couch, The Landlord's card says 1 point for each cat there, and there were two; the Penumbra Twin lay down at the same bowl and is not named. My guess: 3 for The Landlord at the bowl, 1 and 1 for his power, and her 3 left out
+**looked up:** mended in 0810e53377 with a test over whole matches: the score was right and the list left out the 3 that came with The Penumbra Twin, who lay down first
+
+#### ~~U2 WRONG: on the last page things of my room lie under and between the new ones~~
+where: match 1, after round 10, picture 065
+did: waited until the page stood still after the last round
+expected: either my room or the result, as the bowl that cost me 6 points was the reason I ended at -2
+saw: my bowl and its sick cats are covered by the framed picture; a blue plate "0" (my sunbeam's) stands alone in the middle of the floor; the black cat and the yellow "0" of my couch shine through the line "0 won"
+**looked up:** mended in e5c836f77a: after a loss no number and no cat of yours lies between the picture, the paper and the buttons
+
+#### ~~U3 WRONG: in the list of rounds a cat's head covers the number of round 9~~
+where: match 1, after round 10, picture 065
+did: looked along the row of rounds under "You lost"
+expected: a number under each round, as with "+1", "+3", "+2", "+5"
+saw: under round 9 a cat's head in a red ring lies on the number; only the line below says "6 points their way"
+**looked up:** mended in e5c836f77a: every round keeps its number, and the head stands before the line that tells of the round
+
+#### ~~U4 CANNOT TELL: the list says the sick bowl cost me 18 points, but my score only fell by 9~~
+where: match 1, after round 10, "What happened", picture 066
+did: read the last lines of the list
+expected: a number that fits my score, which went from 7 before the round to -2 after it
+saw: "Everybody at your bowl is sick", "It costs your house 18 points", then "You lost. -2 to 15". On picture 063-4 my score stood at 16 for a moment (the bowl at 12) before it fell to -2; the list has no line that gave me those 9.
+(3, later: picture 070. The head stands in for the number of whichever round is chosen; when I tapped round 10, round 9 showed "+6".)
+**looked up:** mended in 0810e53377, the same as I4: 7, then 6 and 3 with two cats that were sent to your bowl, then 18 lost with everybody sick, is -2; the list was silent about the 6 and the 3
+
+#### ~~U5 WRONG: my green forecast lies on top of their red one~~
+where: match 2 (Naptime Tyrants against Shadow Cats, Hard), round 4, picture 096
+did: lifted Sir Reginald Loafington II to answer a cat under a blanket
+expected: to read beside each score what it would change if I win and if I lose
+saw: my plate "+3 ... 6 | +3" reaches across the window frame and covers the number on their red plate; only a broken ribbon and "+" are left of theirs
+**looked up:** mended in e5c836f77a: on a phone held sideways your forecast begins at the window's frame, and theirs is free
+
+#### ~~U6 CANNOT TELL: the note on my basket is blank though cats still lie in it~~
+where: match 2, round 7, pictures 106, 107
+did: wondered whether The Magnificent Bartholomew ("the next cat of your deck comes to lie down beside him") can still bring one, as the note, which had said 5, was empty
+expected: a number on the note, or an empty basket
+saw: a blank note; the forecast for him said "+2 ... 6"
+(later, picture 109: holding a finger on the basket says "These three stay in the basket, unless The Magnificent Bartholomew brings one." That cleared it up.)
+(2, later: the same on the last page of match 2, picture 123: my sunbeam's plate "10" stands beside the couch, half of the sunbeam's cats are cut off by the list, and the cats and the yellow "0" of my couch shine through "0 won" and "1 lost".)
+**looked up:** the same as I1, mended with it
+
 
 ### After each fight
 
@@ -1239,3 +1315,62 @@ My deck Greg's Diary, theirs Shadow Cats.
 - My turn that cost me: round 4, Hairball led to the bowl, lost to Cinnamon Bun, and gave them 8.
 - Their best turn: round 6. Doctor Naptime lost at the bowl and sent Hairball and Cinnamon Bun to the sunbeam, so the bowl that Two Dinners had overfilled was not sick: 18 went to 16 only.
 - The same in round 3: Knives lost to Loud Kevin and he ran off, their sunbeam woke with four cats, 4 points.
+
+#### I
+
+## Match 1: Regular, Snack Rush (me) against Naptime Tyrants. Won 27 to 24, ten rounds
+
+What it asked of me: to count what each place would hold after the round, on both sides, and to choose which rounds to lose and with which cat.
+
+How I stood: 0 to 0 at the start and leading. At my lowest I was three behind, 7 to 10 (round 3), 10 to 13 (round 4) and 19 to 22 (round 9). 27 to 24 at the end: bowl 18, sunbeam 4, powers 5.
+
+When I knew: in round 10, as soon as they led The Landlord for the couch at 22 to 27; that could bring them 2. From round 9 on I expected it, because Empress Pomf brought me at least 3 whatever they answered, and 8 if they did not have The Landlord.
+
+A card I did not want by then: Eclipse. She only does something in a sunbeam, and no round after I drew her was for the sunbeam. She was still in my hand at the end. Sergeant Snuggles went on the couch in round 4, because my bowl already held 7.
+
+Turns with nothing to decide: round 10 (I could not beat 12, and either cat left me ahead). In rounds 2, 4, 6 and 8 the question was with which cat to lose; only in round 4 could I have won (Pomf 8 against 7).
+
+Best turn of mine: round 5, Princess Mayhem the Fourth led for the bowl. She traded my Landlord and Mister Whiskers for their Toby the Tubster (counts as two) and Loafington II and lay down there too: 11 to 16 for me, 13 to 14 for them. It needed two cats of mine at my bowl, three in theirs, and Biscuit's "+3" on their next cat, which made it harder for them to be the smaller number.
+Round 9, Empress Pomf for the bowl, was worth more in points (+8): it needed five cats lying at my bowl and their couch down to +1, which Maximum Carnage had done the round before.
+
+Best turn of theirs: round 7, Cinnamon Bun as the answer to my Brigadier. He lost, stayed with them as a Fluffy cat, and was worth 5 at their bowl; I got 3 for winning. It needed one free place at their bowl.
+
+## Match 2: Hard, Couch Empire (me) against Shadow Cats. Lost 17 to 28, ten rounds
+
+What it asked of me: to get the couch first, then to find a use for numbers so big (12 to 17) that I could no longer lose a round on purpose. Their side answered or led with small Scrappy cats, The Shadow Loaf and Knives, which my big numbers do not help against.
+
+How I stood: 0 to 0 at the start and leading. Best after round 5, 17 to 10. I got no point after that. 17 to 16 after round 7, 17 to 24 after round 8, 17 to 25 after round 9, 17 to 28 at the end, which was also my lowest.
+
+When I knew: in round 9, when Knives answered Mittens McSophisticated and drove her off the couch. That left me 8 behind with one round to go, and only a lead for my bowl, answered with Bartholomew (+9), could have saved me. They led The Unobserved for a secret place, and it was the couch.
+
+My own choice that turned it: in round 8 they led The Landlord (12) for the bowl. The Brigadier or Bartholomew would have won it, +8 or more for me at that moment. I lost it on purpose with the Penumbra Twin, because five cats at a bowl that holds six could have been made sick in round 10 by any weak cat they led there, and I had none small enough to lose with. I did not see whether they would have done it.
+
+Cards I did not want by then: Mister Whiskers in round 6 (his place to pick was worth less than what the others do, so I gave him away), and The Brigadier, who was still in my hand at the end.
+
+Turns with nothing to decide: none quite. In rounds 2, 4 and 6 I could not win with any cat, and the question was only which one to lose with. In round 10 only one of two cats still had a chance.
+
+Best turn of mine: round 5, Madam Inkblot for the bowl, 7 to 17: she and Midnight Pancake at the bowl for 6, and 4 more for sending Lord Tufts away from my couch. It needed +8 from the couch, Sergeant Snuggles at the bowl to make room, and a couch cat I could spare. Close to it: Toby the Tubster in round 2, who lost to One-Tooth Eduardo and still brought 4 points in the sunbeam, because he is Fluffy and counts as two.
+
+Best turn of theirs: round 9, Knives as the answer to Mittens. She lost 9 to 14, Mittens ran off, and instead of 8 points I got none; The Landlord gave them 1 more for Knives lying on my couch. It needed Mittens as my lead and Knives still in their hand. In points their best was round 8, The Landlord for the bowl, +8: it needed their couch at +2, which The Shadow Loaf had won them the round before against the Prima Donna.
+
+#### U
+
+## Match 1
+Strength: Regular. My deck: Greg's Diary. Theirs: Snack Rush. Lost, -2 to 15, 10 rounds.
+- What it asked of me: to choose in each round whether to lose, and which cat to lose; to lead with "Scrappy" cats, which win with the smaller number; to count the cats at a bowl.
+- How I stood: 0 to 0 at the start; 3 to 7 after rounds 6 and 7; 7 to 7 in worth for a moment in round 8 (I got 4, they got 6: 7 to 13); 7 to 19 after round 9, the lowest before the end; -2 to 15 at the end.
+- I knew how it would end: from round 8 on nearly, because every cat in their hand (which Gary Junior showed me) beat all of mine but Kevin; the best line I found ended 14 to 15. In round 9 I put everything on making their bowl too full. In round 10 that hung on whether they played Princess Mayhem. They did.
+- The card I did not want by then: Sir Reginald Loafington II. He asks for 4 cats in the sunbeam and there was never one there. Also Tabitha: her 5 points go to whoever wins her, and she could not win.
+- Rounds with nothing to decide: none quite; in rounds 3 and 5 every cat of mine lost, and only which one to lose was open.
+- Best turn of theirs: round 10, Princess Mayhem the Fourth answered at the bowl, traded their 5 cats there for my one, my bowl went over 4 and all were sick. It needed 2 or more of their cats at the bowl, and me leading there. Second: round 4, Maximum Carnage lost on purpose and drove both my cats off my couch.
+- Best turn of mine: round 6, Gary Junior led for the bowl with 4 where the smaller number wins; none of theirs could go under it, because their own couch made them all 5 bigger. He also showed me their hand.
+
+## Match 2
+Strength: Hard. My deck: Naptime Tyrants. Theirs: Shadow Cats. Lost, 18 to 20, 10 rounds.
+- What it asked of me: to get cats onto my couch early, to guess what is under a blanket from the faces beside it, to keep my bowl from going over 4, and to count on Princess Mayhem, who may be in their hand (the swap sign on their sunbeam says so).
+- How I stood: 0 to 0 at the start; 6 to 3 after round 2; 16 to 6 after round 6; 28 to 8 before the last round, my highest; 18 to 20 at the end. My lowest while playing was 0 to 0; I was ahead from round 2 until the last answer.
+- I knew how it would end: only in round 10, when Princess Mayhem came to lead for the sunbeam. Both my last cats lost to her (forecasts 18 to 20 and 16 to 22). I had feared her from round 8 on, and found no lead in round 9 that would have beaten her for certain.
+- The card I did not want by then: Crumpet, in the last two rounds: one more cat on the couch changes nothing when the match is over.
+- Rounds with nothing to decide: round 10, both answers lost the match.
+- Best turn of theirs: round 10, Princess Mayhem the Fourth led for the sunbeam with 4 where the smaller number wins, traded their 4 cats there for my cats worth 20: 22 points their way. It needed 2 or more of their cats in the sunbeam, their Doctor Naptime having put them there in round 6, and my couch, which made every cat of mine too big. Before that, round 8: The Cat Burglar under a blanket for the bowl when mine was full, so that winning would have made my bowl sick.
+- Best turn of mine: round 9, Empress Pomf led for the sunbeam and won: 1 point for each of the 8 cats counted there and 2 cats more, 12 points. It needed the full sunbeam that my own Doctor Naptime had made in round 8.

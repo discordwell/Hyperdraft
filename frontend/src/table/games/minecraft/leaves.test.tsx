@@ -1,7 +1,7 @@
 /** From the door into the match (promised 24 December 2026): whatever becomes of that, nobody is left behind the likeness of the door, and nobody waits for it who presses. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { turnsBehind } from '../../../turning';
-import { arrived, goInstead, isLaid, leap, leaves, leftBehind } from './leaves';
+import { arrived, dawns, goInstead, isLaid, leap, leaves, leftBehind } from './leaves';
 
 vi.mock('../../../turning', () => ({ turnsBehind: vi.fn() }));
 vi.mock('./scene/stage', () => ({ paintBackdrop: vi.fn(), DROPS_IN: [40, 230], LAND_MS: [250, 440] }));
@@ -53,6 +53,25 @@ it('goes by itself where nobody speaks of a match any more, and is not there for
   calm = true;
   leaves(door());
   expect(lies()).toBeNull();
+});
+
+// 29: the hearts, the materials and End turn of the next match shone through the morning, went, and came a second time.
+it('after Again the next match is put up only when the morning covers the last page, also for who presses, and at last in any case', async () => {
+  const asked = () => { const there = vi.fn(); dawns(40); void vi.mocked(turnsBehind).mock.lastCall![0]!.then(there); return { there, morning: document.querySelector<HTMLElement>('.mc-dawn:not([data-gone])')! }; };
+  const { there, morning } = asked();
+  morning.style.opacity = '0.4';
+  await vi.advanceTimersByTimeAsync(800);
+  window.dispatchEvent(new Event('pointerdown'));
+  await vi.advanceTimersByTimeAsync(100);
+  expect(there).not.toHaveBeenCalled();
+  morning.style.opacity = '1';
+  await vi.advanceTimersByTimeAsync(50);
+  expect(there).toHaveBeenCalled();
+  arrived();
+  const never = asked();
+  never.morning.style.opacity = '0.4';
+  await vi.advanceTimersByTimeAsync(4000);
+  expect(never.there).toHaveBeenCalled();
 });
 
 // 29: the chosen two leapt up, and in the tutorial two others came down.

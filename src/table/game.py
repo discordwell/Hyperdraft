@@ -162,6 +162,11 @@ class TableGame:
         """Why ``action``, made in ``game``, cannot be taken back where it turned something up: what Undo says then."""
         return "Something hidden was shown"
 
+    def prices(self, game: Any, action: Action, seat: str) -> list[str]:
+        """Of a move that has been made and still asks ``seat`` what it is paid with, before anything comes of it: the ids of the answers. A preview gives each of them and
+        shows what they have in common."""
+        return []
+
     def foresee(self, game: Any, action: Action, seat: str) -> tuple[Result, bool]:
         """Make the move on a copy for a preview: the result, and whether it is sure. A game whose other side may
         answer carries on as if it did not, and is not sure."""

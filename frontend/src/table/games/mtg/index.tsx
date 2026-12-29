@@ -1,7 +1,7 @@
 import { defineGame } from '../../module';
 import type { ReactNode } from 'react';
 import { slug } from '../../kit/Inspect';
-import { magic, type Card, type MagicBoard } from '../../magic';
+import { SignOf, magic, type Card, type MagicBoard } from '../../magic';
 import { Pip } from '../../magic/mana';
 import { great, rising } from '../../magic/rises';
 import { stands as lasts } from '../../magic/struck';
@@ -40,7 +40,9 @@ function wayOf(move: Move, card: Card | undefined): string | undefined {
 
 /** With its price stands what it deals that way: one had to press one to see it (a filmer, 2026-12-29). Null: it deals the same whatever is paid, or nothing. */
 function pricedOf(move: Move, card: Card | undefined): ReactNode {
-  const says = wayOf(move, card), [, least] = /deals? (\d+) damage/.exec(card?.text ?? '') ?? [], [, kicked] = /was kicked, it deals (\d+) damage/.exec(card?.text ?? '') ?? [];
+  const says = wayOf(move, card), [, life] = /additional cost was paid, you gain (\d+) life/.exec(card?.text ?? '') ?? [];
+  if (says && life && / \((blight|collect evidence) /.test(move.label)) return <span className="ty-priced">{withSigns(says)}<b data-good="" role="img" aria-label={`: you gain ${life} life`}><SignOf word="lifelink" />+{life}</b></span>;
+  const [, least] = /deals? (\d+) damage/.exec(card?.text ?? '') ?? [], [, kicked] = /was kicked, it deals (\d+) damage/.exec(card?.text ?? '') ?? [];
   if (!says || !least || !kicked) return null;
   const n = / \(kicker /.test(move.label) ? kicked : least;
   return <span className="ty-priced">{withSigns(says.replace(', nothing more', ''))}<b role="img" aria-label={`: ${n} damage`}><DoesSign of="burn" />{n}</b></span>;

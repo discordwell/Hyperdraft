@@ -107,7 +107,7 @@ CARDS = (
     # programs and machines
     # It hit one robot for as much: against a crowd that left Bulwark the Sprinkler and nothing else (2026-12-24).
     program("Repair Subroutine", 2, "Repair a robot of yours completely, and hit every robot of theirs for 1.", _rinse,
-            lambda s, i: [r.id for r in s.seats[i].floor if r.dmg or any(p.dmg for p in r.parts)], "No robot of yours is damaged"),
+            lambda s, i: [r.id for r in s.seats[i].floor if r.dmg or any(p.dmg for p in r.parts)], "No robot of yours is damaged", whose="mine", without="It is not damaged"),
     program("Containment Recall", 3, "A robot goes back to its owner's hand. Its parts fall into the yard.", _recall,
             in_reach),
     program("Burnout Protocol", 5, "Every part comes off every robot.", _strip),
