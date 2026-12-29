@@ -46,6 +46,7 @@
 .dc-end-small > button { border-radius: 8px; } .dc-end-small > button:hover { background: rgb(255 249 236 / .14); }
 
 /* The match is over: the hand is put away, and the loser's cards are off the table. */
+.t-table:has(.dc-end) .mx-great-die { opacity: 0; transition: opacity .2s; } /* the page has a die of its own */
 .t-table:has(.dc-end) .mx-hand { opacity: 0; visibility: hidden; transition: opacity .25s; }
 .t-table:has(.dc-end[data-mood=won]) .mx :is(.mx-row[data-who=foe], .mx-backs, .mx-lane[data-by=you] > .mx-end:first-child, .mx-lane[data-by=foe] > .mx-end:first-child),
 .t-table:has(.dc-end[data-mood=lost]) .mx :is(.mx-row[data-who=you], .mx-lane > .mx-end:last-of-type),
