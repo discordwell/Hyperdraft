@@ -518,7 +518,8 @@ function listening(heard: SpotHeard[], falling: Falling = { fell: new Set(), dow
       if (e.e === "defeated") falling.fell.add(e.enemy);
       if (e.e === "hp" && e.unit.unit === "enemy") hers = e.by?.src === "card" || e.by?.src === "relic";
       if (e.e === "defeated" && at === "end" && hers && e.how === "killed" && e.up === undefined) falling.downs.add(e.enemy);
-      if (e.e === "arrived") falling.downs.delete(e.enemy);
+      // Up again, by his own second part or as Encore has it: he has not fallen for good.
+      if (e.e === "arrived") falling.downs.delete(e.was ?? e.enemy);
       if (e.e === "waveIn" && at === "end" && e.why === "cleared") falling.emptied = true;
       if (e.e === "mech" && e.by === DEBT && e.ev === DEBT_EV.letGo) heard.push({ ev: e.ev, n: e.n, told: "", at });
       if (e.e !== "mech" || e.by !== LINE) return;

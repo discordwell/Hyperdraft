@@ -325,7 +325,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
     } else if ((m = THEN_FALLS.exec(x)) !== null) {
       const too = [...felled].filter((u) => !l.fells.includes(u) && was.enemies.some((f) => f.uid === u)), said = m[1]!.split(/, | and /);
       // (Whom the place fells, and a Bailiff who goes with his debt, are told of by that.)
-      if (!dead && said.length > too.filter((u) => !gotUp.has(u)).length) out("land/then-falls", `"${x}", and ${too} fell after it`);
+      if (!dead && said.length > too.filter((u) => now === null || !now.enemies.some((f) => f.uid === u)).length) out("land/then-falls", `"${x}", and ${too} fell after it`);
     } else if (COMES_OUT.test(x)) {
       if (!dead && !won && !comesOut) out("land/comes-out", x);
     } else if (/^Who steps in cuts (.+) cards? from your next hand\.$/.test(x)) {
@@ -670,7 +670,8 @@ function givesNow({ s: before, o, out }: Look, uid: number, d: Did): void {
   // A card that goes off more than once says all of it: each time's sum, and the whole.
   const fired = own(LINE_EV.fired), goes = mechOf(o)?.line.brings[String(uid)]?.goes ?? 1;
   // One that asks her something has the rest of its times once it is answered.
-  const sums = fired.length > 1 ? [sum(fired), ...fired] : encOf(d.to)?.pending != null ? fired.map((n) => n * goes) : fired, points = own(LINE_EV.trick), habits = o.screen.view === "encounter" ? o.screen.habits : [];
+  // (One that is back in hand each time says that as well, for 1.)
+  const sums = fired.length > 1 ? [sum(fired), sum(fired) - goes, ...fired] : encOf(d.to)?.pending != null ? fired.map((n) => n * goes) : fired, points = own(LINE_EV.trick), habits = o.screen.view === "encounter" ? o.screen.habits : [];
   for (const m of (c?.text ?? "").matchAll(/([^.]*)\((\d+) now\)([^.]*)/g)) {
     // What it gives for as long as it lies there is in the line's own numbers; so is Block that No Pads makes points of.
     if (/In the line/.test(m[1]!) || (/Block/.test(m[1]!) && habits.some((h) => h.name.startsWith("No Pads")))) continue;

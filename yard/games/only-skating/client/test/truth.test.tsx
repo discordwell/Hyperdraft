@@ -133,7 +133,7 @@ describe("what the page says before", () => {
     endsHold(told("the others fall after it", falls));
     const nose = laid(edit(game, held("a2-debt", ["on_the_nose"]), (es) => es.enc.enemies.forEach((e) => void (e.hp = 1)))), his = KINDS.findIndex((k) => lineIn(game, nose).bar[k] === 0);
     endsHold(told("keeps the next one out", edit(game, nose, (es) => void (lineIn(game, es.state).spot.trick!.on = [his]))));
-    endsHold(told("counts for nothing by now", edit(game, laid(laid(held("a1-pilgrims", ["from_the_top", "ollie_180"]))), (es) => void (lineIn(game, es.state).cards[0]!.share = 0))));
+    endsHold(told("counts for nothing by now", edit(game, laid(laid(held("a1-pilgrims", ["from_the_top", "ollie_180"]))), (es) => void Object.assign(lineIn(game, es.state).cards[0]!, { share: 0 }))));
     const cards: readonly (readonly [string, GameState])[] = [
       ["pays with all her coin", held("a3-rewrite", ["break_a_leg"], { hp: 3, gold: 337, parts: ["bail_money"] })],
       ["is the eighth", edit(game, held("a2-gravy", ["wax"]), (es) => void (lineIn(game, es.state).spot.trick!.n = 7))],
