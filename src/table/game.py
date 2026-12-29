@@ -77,6 +77,8 @@ class Happening:
     source: Optional[str] = None
     targets: tuple[str, ...] = ()
     beats: tuple[dict[str, Any], ...] = ()  # what happened inside it, in order (``TableGame.beats``)
+    #: Of the first, the move itself: it ends what an earlier one began (the last thing chosen while a spell is cast), and its step is of this kind, with this ``source`` and these ``targets``.
+    ends: Optional[str] = None
 
 
 class TableGame:

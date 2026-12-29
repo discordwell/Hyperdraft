@@ -41,15 +41,15 @@ const LOW = 480;
 export function measure(W: number, H: number): Metrics {
   const phone = W < 700 || H < LOW, lies = phone && W >= 700;
   if (lies) { // on its side: all is as small as upright, and the hand lies between the purse and the buttons
-    const water = 102, foot = 90;
+    const water = 102, foot = 104; // the lowest boat lies above the resting hand (2026-12-29)
     const pitch = (H - foot - water - 6) / 4.55;
-    return { W, H, phone, lies, answer: 40, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: 156, middle: W * 0.5, lead: 18, left: 40, right: W - 6, hand: H - foot, purse: { right: 236, top: H - 74 } };
+    return { W, H, phone, lies, answer: 40, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: 156, middle: W * 0.5, lead: 18, left: 40, right: W - 20, hand: H - 92, purse: { right: 236, top: H - 74 } };
   }
   if (phone) {
     const water = Math.round(clamp(H * 0.155, 104, 140)); // a tower reaches 60 up, and what they have stands above that
     const foot = 216;
     const pitch = (H - foot - water - 14) / 4.55;
-    return { W, H, phone, lies, answer: 44, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: clamp(W * 0.43, 140, 230), middle: W * 0.5, lead: 18, left: 28, right: W - 6, hand: H - foot + 6, purse: { right: 236, top: H - 74 } };
+    return { W, H, phone, lies, answer: 44, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: clamp(W * 0.43, 140, 230), middle: W * 0.5, lead: 18, left: 28, right: W - 10, hand: H - foot + 6, purse: { right: 236, top: H - 74 } };
   }
   const water = Math.round(clamp(H * 0.225, 150, 260));
   const pitch = (H - 142 - water) / 4.52;
@@ -124,7 +124,7 @@ const worth = (all: ReadonlyMap<string, Berth>, m: Metrics, light: number): numb
   return lie.reduce((sum, a, i) => sum + lie.slice(i + 1).reduce((n, b) => n + crowds(a, b), 0), 0);
 };
 /** How much of the one that is hidden most lies under another. Nobody who stands moves aside for a new boat within a turn, but where so much of one would be. */
-const HIDES = 0.3;
+const HIDES = 0.08;
 const hides = (row: readonly Berth[]): number => {
   const bodies = row.map((b) => bodyOf(b)), area = (parts: readonly Box[]) => parts.reduce((n, p) => n + p.w * p.h, 0);
   return Math.max(0, ...bodies.flatMap((a, i) => bodies.map((b, j) => (i === j ? 0 : a.reduce((n, p) => n + b.reduce((k, q) => k + covers(p, q), 0), 0) / area(a)))));
@@ -213,7 +213,7 @@ export class Berths {
         const of = (from: ReadonlyMap<string, Berth>) => [...from.values()].filter((b) => b.depth === d && b.who === who);
         if (hides(of(out)) < HIDES) continue;
         const anew = of(this.all(board, m, rows));
-        if (hides(anew) < hides(of(out))) for (const b of anew) out.set(b.id, b);
+        if (hides(anew) < hides(of(out)) - 0.04) for (const b of anew) out.set(b.id, b);
       }
       if (turn !== this.turn && shown === undefined) { // between two turns they lie down anew, where that is much better
         const all = this.all(board, m, rows);

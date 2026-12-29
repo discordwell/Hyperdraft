@@ -95,3 +95,17 @@ export function spread(all: readonly Tags[], m: Metrics, taken: readonly Box[], 
   }
   return out;
 }
+
+/** Where a card of theirs is held up: in their water, `w` by `h`, where it lies on the fewest boats and numbers, and on none that it is about. Over my hand it looked like one of
+ * mine, and I could read neither (two who had never seen the game, 2026-12-29). Its upper left corner. */
+export function shownAt(w: number, h: number, boats: readonly Lies[], about: ReadonlySet<string>, ids: (b: Lies) => string, m: Metrics, light: number, taken: readonly Box[]): { x: number; y: number } {
+  const lie = boats.map((b) => ({ ...lain(b, m, light), dear: about.has(ids(b)) ? 5 : 1 })), top = m.phone ? 48 : 30, foot = m.hand - (m.phone ? 12 : 8) - h, right = m.W - w - (m.phone ? 6 : 16), from = Math.min(right, m.W * (m.phone && !m.lies ? 0.3 : 0.36));
+  let best = { x: right, y: top }, least = Infinity;
+  for (let i = 0; i <= 14; i++) for (let k = 0; k <= 12; k++) {
+    const x = from + ((right - from) * i) / 14, y = top + (Math.max(0, foot - top) * k) / 12, box = { x: x + w / 2, y: y + h / 2, w, h };
+    const lies = lie.reduce((sum, o) => sum + o.dear * (2.5 * covers(box, o.numbers) + covers(box, o.hull)), 0) + taken.reduce((sum, o) => sum + 2 * covers(box, o), 0);
+    const cost = lies + 0.02 * w * h * (Math.abs(box.x / m.W - 0.72) + 0.6 * Math.abs(y - (top + foot) / 2) / m.H);
+    if (cost < least) [best, least] = [{ x, y }, cost];
+  }
+  return best;
+}

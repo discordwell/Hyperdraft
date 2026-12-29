@@ -17,11 +17,17 @@ export function fetchPaintings(cards: Record<string, Card>): void {
   }
 }
 
-/** The boat itself, as it will swim in the sea, large on its painting: in the hand it is known by its shape. A long slim one reaches out of the picture by the stern. */
-function Swims({ card }: { card: Card }) {
-  const hull = hullOf(card), high = hull.h / hull.w;
-  const wide = high > 0.8 ? 0.8 / high : Math.min(1.36, Math.max(1.02, 0.42 / high));
-  return <span className="dp-face-boat"><img src={hullUrl(hull)} alt="" draggable={false} data-slim={wide > 1.1 ? '' : undefined} style={{ width: `${100 * wide}%`, left: `${(1 - wide) * (wide > 1 ? 62 : 50)}%` }} /></span>;
+/** The boat itself, sharp, in the water she is made for: one picture wherever the card is seen, in the hand, taken up and read, and the same boat then swims in the sea. A
+ * painting blurred behind a pale model made four cards of five look alike, and pointed at the card showed another picture (three who had never seen the game, 2026-12-29).
+ * Her stern is under the numbers at the left, and what the next card covers is her bow. */
+function Swims({ card, whole }: { card: Card; whole: boolean }) {
+  const hull = hullOf(card), high = hull.h / hull.w, wide = Math.min(whole ? 0.9 : 1.16, Math.max(0.8, 0.5 / high)), flies = !!card.keys?.includes('Aircraft'), up = card.floor === 0;
+  const at = up ? 0.56 - (flies ? 0.12 : 0) : 0.47; // where her waterline lies on the card, or below it her middle
+  return (
+    <span className="dp-face-boat" data-lies={flies ? 'over' : up ? 'on' : (card.floor ?? 4) > 3 ? 'deep' : 'under'}>
+      <img src={hullUrl(hull)} alt="" draggable={false} style={{ width: `${100 * wide}%`, left: `${whole ? 7 : wide > 0.9 ? 11 : 20}%`, top: `${100 * (at - (up && !flies ? hull.line : hull.mid) * high * wide)}%` }} />
+    </span>
+  );
 }
 
 export function Face({ card, size }: FaceProps<Card>) {
@@ -40,9 +46,10 @@ export function Face({ card, size }: FaceProps<Card>) {
   return (
     <div className="dp-face" data-size={size} data-kind={card.kind}>
       {/* What stands there until the painting has come: a boat has its hull, which the page fetched at the start. */}
-      {size !== 'tiny' && <span className="dp-face-behind">{floats ? <img src={hullUrl(hullOf(card))} alt="" /> : <Chart />}</span>}
-      <Painting art={card.art} width={large ? LARGE : size === 'tiny' ? 60 : 170} />
-      {size === 'hand' && floats && <Swims card={card} />}
+      {card.kind === 'boat' ? <Swims card={card} whole={large} /> : <>
+        {size !== 'tiny' && <span className="dp-face-behind">{floats ? <img src={hullUrl(hullOf(card))} alt="" /> : <Chart />}</span>}
+        <Painting art={card.art} width={large ? LARGE : size === 'tiny' ? 60 : 170} />
+      </>}
       {!card.flagship && <span className="dp-face-price"><Price of={price} /></span>}
       {floats && (
         <span className="dp-face-worth">

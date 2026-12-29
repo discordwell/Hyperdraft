@@ -559,9 +559,9 @@ class Match:
         spoken = bool(label) and not quiet
         if spoken:
             board = own.board if own and own.board else self._drawn(who)
-            source, targets = self._pointed(who, seat, move, before, board)
+            source, targets = (own.source, own.targets) if own and own.ends else self._pointed(who, seat, move, before, board)
             steps.append(Step(
-                len(steps), by, "alone" if alone else move.kind, label, source=source, targets=targets, placement=move.placement, board=board,
+                len(steps), by, "alone" if alone else own.ends if own and own.ends else move.kind, label, source=source, targets=targets, placement=move.placement, board=board,
                 beats=[*(own.beats if own else ()), *self.rules.beats(before, self._game, move, who)]))
         for h in told:
             steps.append(Step(len(steps), h.by, h.kind, h.label, source=h.source, targets=h.targets, board=h.board, beats=list(h.beats)))
