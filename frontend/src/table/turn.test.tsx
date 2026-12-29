@@ -91,6 +91,23 @@ describe('your turn', () => {
     expect(all()).toEqual(['Now you']);
   });
 
+  // 29, Pokémon: whom to send in is asked at the end of their turn, and "Your turn" stood over the question and came again a moment later.
+  it('is not called out while you only answer in theirs', async () => {
+    server.match = page([step(0, board({ turn: 4, active: 'foe' }))], ['bolt', 'rock'].map((id) => move(`send ${id}`, { kind: 'pick', targets: [id] })), { ask: 'choice' });
+    server.moved = page([step(1, board({ turn: 5, active: 'you' }))]);
+    open();
+    const all = plates();
+    await waitFor(() => expect(can('bolt')).toBe('spot'));
+    await later(2000);
+    expect(all()).toEqual([]);
+    press(thing('bolt')!);
+    await later(500);
+    press(thing('bolt')!);
+    await waitFor(() => expect(made()).toEqual(['send bolt']));
+    await later(1500);
+    expect(all()).toEqual(['Your turn']);
+  });
+
   // 25, Clankers: its sign, dial and light say whose turn it is, and the words lay over the prices in the yard.
   it('is only heard where the table says it itself', async () => {
     plays({ banner: () => '' });

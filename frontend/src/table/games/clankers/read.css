@@ -1,6 +1,11 @@
 /* The card under the pointer (kit/Inspect.tsx): the machine itself, larger, on a steel pallet with a striped front that has its words
  * stencilled on it. Beside a machine on the floor only a plate of that steel. */
 .t-table[data-game=clankers] { --t-read-w: clamp(230px, 31vh, 330px); --t-read-words: 330px; --t-read-small: 230px; }
+/* At a desk the machine comes up out of its own place on the bench, and its words stand beside it over the floor: under it they hid both neighbours (the film report, 2026-12-29). */
+@media (min-width: 701px) and (min-height: 501px) {
+  .t-table[data-game=clankers] .t-read[data-way=hand] { --t-read-beside: 1; }
+  .t-table[data-game=clankers] .t-read[data-way=hand][data-abreast] > .t-read-words { margin-bottom: calc((100dvh - 40px) * .2); border-radius: 4px; }
+}
 .t-table[data-game=clankers] .t-stuff {
   --mine: #7fe3a8; --theirs: #ff8f7c; --rim: 13px 20px 15px; --key: linear-gradient(#ffdc72, #f3bb2f 62%, #d99c1a); --key-ink: #1d1a1c; --key-edge: inset 0 1px 0 #fff2bd, 0 0 0 2px #161c1f, 0 3px 0 2px #161c1f; --key-round: 3px; font: 500 17.5px/1.27 var(--t-font);
   --r: 15px; --rivet: radial-gradient(circle at 40% 34%, #dfe6e2 0 7%, #8b9794 11% 20%, #14191b 23% 28%, transparent 31%) no-repeat; /* a rivet, and how large */

@@ -107,7 +107,7 @@ def _hounds(g, me, src, t):
 
 
 spell(H, "loose_the_hounds", "Open the Pit", 3, "Summon a 1/1 Hound with Charge for each enemy minion.",
-      "ravnica/skarrg_the_rage_pits", _hounds, playable=lambda g, me: None if g.sides[1 - me].board else "There are no enemy minions",
+      "ravnica/skarrg_the_rage_pits", _hounds, playable=lambda g, me: no_room(g, me) if g.sides[1 - me].board else "There are no enemy minions",
       across="They summon a 1/1 Hound with Charge for each of your minions.")
 
 

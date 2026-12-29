@@ -440,7 +440,8 @@ function TurnCalls({ table, game, opens, covered }: { table: Table; game: GameMo
   }, [whose, table.lookingBack, covered]);
   useEffect(() => {
     if (covered || !table.yours || last.current === turn) return;
-    const say = game.banner ? game.banner(table.board!) : 'Your turn';
+    // Asked in their turn (whom to send in), one only answers: "Your turn" stood over the question, and came again a moment later (Pokémon, 2026-12-29).
+    const say = whose === 'foe' ? null : game.banner ? game.banner(table.board!) : 'Your turn';
     if (say === null) { // you only answer: the turn is still to be called out, and that is no longer the first moment
       first.current = false;
       return;
@@ -460,7 +461,7 @@ function TurnCalls({ table, game, opens, covered }: { table: Table; game: GameMo
       if (!called) last.current = before; // the book was opened first: it is called when that is closed
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [table.yours, turn, game, covered]);
+  }, [table.yours, turn, game, covered, whose === 'foe']);
   // A card that broke is told where the person looks.
   const { note } = usePlay();
   const { step } = table;
