@@ -3,7 +3,7 @@ import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign } from './art';
 import { beat, goesOn, leaves, tell } from './beats';
-import { MOBS, bare, dies, say, type Kind, type McBoard, type McCard } from './board';
+import { MOBS, bare, dies, keepsAwake, say, type Kind, type McBoard, type McCard } from './board';
 import { Land, Leader, Stander } from './Door';
 import { Ending } from './Ending';
 import { Face } from './Face';
@@ -83,7 +83,8 @@ export default defineGame<McBoard>({
   wiki: true,
   signs: withSigns,
   uses: ({ name }) => usesOf(name),
-  about: (card) => ({
+  about: (card, _, board) => ({
+    now: card.keywords.includes('Bed') && card.side && keepsAwake(board[card.side], board.cards) ? `${keepsAwake(board[card.side], board.cards)} stands in this base: the Bed wakes nobody now.` : undefined,
     text: toReader({ text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''), across: card.across }),
     line: [
       ...(card.side ? plateOf(card) : []), KINDS[card.kind], bare(card) ? null : /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : card.side ? null : COMES[card.comes ?? ''],
@@ -130,6 +131,10 @@ export default defineGame<McBoard>({
   lesson,
   tell,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),
-  cause: (over) => (/oil/.test(over.cause) ? (over.won ? 'They are compleated' : 'You are compleated') : over.won ? 'They fell, with no Bed to wake in' : 'You fell, with no Bed to wake in'),
+  cause: (over, last) => {
+    if (/oil/.test(over.cause)) return over.won ? 'They are compleated' : 'You are compleated';
+    const [who, whose, whom] = over.won ? (['They', 'their', 'them'] as const) : (['You', 'your', 'you'] as const), awake = keepsAwake(last.board[over.won ? 'foe' : 'you'], last.board.cards);
+    return awake ? `${who} fell. ${awake} stood in ${whose} base, and the Bed did not wake ${whom}` : `${who} fell, with no Bed to wake in`; // it had said "no Bed" over a Bed (29 December 2026)
+  },
   dies,
 });
