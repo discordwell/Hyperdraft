@@ -1,13 +1,13 @@
 // Before which painted landing a fight stands: the house changes as one climbs. The first floors are low over the street in the morning, the last
-// ones have nothing but sky beyond the rail, and where they are all of one mind the whole floor's windows stand open. The lift keeps the middle
-// one, since its cabin is cut out of that picture (../art/lift.py). Pure.
+// ones have nothing but sky beyond the rail, and where they are all of one mind the whole floor's windows stand open. Floor 13 is the lift's own:
+// what it hangs from is on the wall. Until 2026-12-29 its fight stood on the landing of floors 5 to 8, seen four times before it. Pure.
 
 import { TO_AN_ACT } from "../content/says.ts";
 
 /** The pictures by their keys, the last floor each stands on, and which stands in where it is not painted yet. A new one is cut in with `python3 games/put-it-down/art/take_in.py SHEET.png bg.fight.low --whole`. */
 const STAIRS = [{ key: "bg/fight/low", to: 4 }, { key: "bg/fight", to: 8 }, { key: "bg/fight/high", to: 13 }, { key: "bg/fight/siesta", to: 20, or: "bg/fight/high" }, { key: "bg/fight/wash", to: Infinity, or: "bg/fight/high" }] as const;
 /** Where they are all of one mind, and where an act's last fight is: from the first floor on, and from the second act on, where the stairs of that floor stand in, asleep or washed as they are. */
-const WHOLE = [{ key: "bg/fight/whole" }, { key: "bg/fight/hot" }] as const, LAST = [{ key: "bg/fight" }, { key: "bg/fight/corner", or: "bg/fight/high" }] as const;
+const WHOLE = [{ key: "bg/fight/whole" }, { key: "bg/fight/hot" }] as const, LAST = [{ key: "bg/fight/lift", or: "bg/fight" }, { key: "bg/fight/corner", or: "bg/fight/high" }] as const;
 
 /** The picture's key. `kind`: what the stop is on the map. `painted`: whether a picture is there; the first act's middle one stands in for one that is not and names no other. */
 export function landingOf(at: { readonly floor: number; readonly kind: string | undefined }, painted: (key: string) => boolean): string {
