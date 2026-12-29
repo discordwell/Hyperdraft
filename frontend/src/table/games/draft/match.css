@@ -108,6 +108,7 @@
 @media (max-width: 700px), (max-height: 500px) { .t-table[data-game=draft] .t-float[data-of$='.life'] { translate: 0 -50%; margin-left: 30px; } .t-table[data-game=draft] .t-float[data-of$='foe.life'] { margin-left: 42px; } } /* to its left ends the page */
 
 /* Beside six cards or more a question is no wider than what the hand leaves free: it lay on the cost of the last one. */
+.t-table[data-game=draft]:has(.mx[data-last]):not(:has(.dc-end)) .t-read { opacity: 0; transition: opacity .12s; } /* the note on their portrait counts no further once the last blow falls */
 @media (min-width: 701px) and (min-height: 501px) { [data-dress=car]:has(.mx-hand > :nth-child(6 of .t-hand-card)) .mx-asked:not(.mx-ends) { max-width: 228px; } }
 
 /* what a newcomer is told, on their half before the first turn */
