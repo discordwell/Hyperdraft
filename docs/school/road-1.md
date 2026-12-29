@@ -35,3 +35,14 @@
 - **The answer comes from all twelve together.** The first six by themselves are no answer and are not told as one.
 - Twelve is the number. It is not raised again.
 - Nobody looks before all 288 are played and measured. The rest stays as it is above.
+
+## If the time runs out
+
+29 December 2026, 08:17 UTC. The machines may go at 11:15, before the last runs would have been through. Nobody has looked at what was given away, or at who won.
+
+- **The time counts, and nothing else:** what is played and measured by 10:50 UTC. If more time is given before then, this part falls away and the twelve stand as written above.
+- **The answer then rests on the numbers whose six runs are through in all four groups.** A number that lacks one run in one group is left out in every group, whatever its other runs show. We say how many were left out and which. `learned.py` does it so. Below two whole numbers there is no answer.
+- **What that may do to the answer:** whoever plays quickly is through sooner, and a run that is lost early is short. So the numbers that are left out are not drawn by lot. All runs are therefore hurried alike, `review` first, since only its runs have to wait for each other.
+- The margin is Student's for as many numbers as are left: about 1.5 with six, 1.1 to 1.2 with nine, 0.9 with twelve. With six, only a fall of about 2 is seen four times in five.
+- `none`, `again` and `other` keep nothing from run to run. From here on their runs are played side by side. What such a learner is told and shown stays the same to the letter.
+- Runs are measured as they come in, by the same program and the same two judges. Nobody opens what comes out.

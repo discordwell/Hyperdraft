@@ -22,7 +22,7 @@ from pydantic import Field
 folder, k, way = Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 run = road.open_run(folder.parent.name)[1]
 learner = int(folder.name.rpartition("-")[2])
-chair = road.sat_down(folder)
+chair = road.sat_down(folder, k)
 if chair is None:
     sys.exit("somebody sits there")
 server = MCPServer("road")

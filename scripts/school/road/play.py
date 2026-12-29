@@ -1,4 +1,4 @@
-"""Lets learners play whole runs of a roguelike: N of each way, M runs each, one after the other, with the page the way lets them keep.
+"""Lets learners play whole runs of a roguelike: N of each way, M runs each, with the page the way lets them keep. Who keeps a page plays them one after the other, the rest side by side.
 
     python scripts/school/road/play.py RUN --ways none,review --learners 2 --runs 2
     python scripts/school/road/play.py RUN --runs 10            (goes on with a run that is there: longer, or with more learners)
@@ -17,6 +17,7 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Iterable
 
 import road
 import run as school
@@ -63,9 +64,9 @@ def the_order(run: road.Run, way: str, folder: Path, k: int) -> str:
     return ORDER.format(sits=sits, rules=road.the_rules(run.game), page=the_page(way, folder, k), begun="You were called away in the middle of the run: it has waited for you. " if road.kept(folder, k)["keys"] else "")
 
 
-def learn(run: road.Run, way: str, n: int, runs: int, folder: Path) -> None:
-    """Learner ``n``'s runs in order, from the first that is not finished."""
-    for k in range(1, runs + 1):
+def learn(run: road.Run, way: str, n: int, runs: Iterable[int], folder: Path) -> None:
+    """These runs of learner ``n`` in order, those left out that are finished."""
+    for k in runs:
         if not (folder / f"{k}.json").exists():
             road.begin(folder, run, n, k)
         sat = school.read(folder / f"{k}.sat.json") or []
@@ -75,7 +76,7 @@ def learn(run: road.Run, way: str, n: int, runs: int, folder: Path) -> None:
             if sum(not s["broke"] for s in sat) >= SITTINGS:
                 table.say(f"{folder.name}: run {k} is not finished after {SITTINGS} sittings; it stops here")
                 return
-            if (chair := road.sat_down(folder)) is None:  # one left over from a command that was broken off: it plays on, and this one after it
+            if (chair := road.sat_down(folder, k)) is None:  # one left over from a command that was broken off: it plays on, and this one after it
                 time.sleep(20)
                 continue
             chair.close()
@@ -106,6 +107,7 @@ def main() -> None:
     p.add_argument("--learners", type=int, default=2)
     p.add_argument("--first", type=int, default=1, help="the number of the first of them: two commands at once must not have the same learner")
     p.add_argument("--runs", type=int, default=2)
+    p.add_argument("--from", dest="since", type=int, default=1, help="the first of the runs to play, for those who keep nothing: theirs need not wait for each other")
     p.add_argument("--side", type=int, default=4, help="learners playing at once; each takes about 450 MB")
     a = p.parse_args()
     run = road.open_run(a.run)[1] if (road.HOME / a.run / "run.json").exists() else road.Run(a.game, a.level, a.model, a.effort, a.seed)
@@ -118,9 +120,10 @@ def main() -> None:
                 if way not in pages:
                     p.error(f"{way} is no way of learning, and no page: --page {way}=FILE")
                 school.write(own / "0.page.md", Path(pages[way]).read_text())
-            jobs.append((way, n, own))
+            runs = range(1, a.runs + 1)
+            jobs += [(way, n, runs, own)] if way == "review" else [(way, n, [k], own) for k in runs if k >= a.since]
     with ThreadPoolExecutor(a.side) as pool:
-        for done in [pool.submit(learn, run, way, n, a.runs, own) for way, n, own in jobs]:
+        for done in [pool.submit(learn, run, way, n, runs, own) for way, n, runs, own in jobs]:
             done.result()
 
 

@@ -85,9 +85,9 @@ def kept(folder: Path, k: int) -> Optional[dict[str, Any]]:
     return school.read(folder / f"{k}.json")
 
 
-def sat_down(folder: Path) -> Optional[IO[str]]:
-    """The learner's chair, held as long as the file that comes back is open; None while somebody sits there. Whoever breaks off ``play.py`` leaves the model it started playing."""
-    chair = open(folder / "chair", "w")
+def sat_down(folder: Path, k: int) -> Optional[IO[str]]:
+    """The chair of run ``k``, held as long as the file that comes back is open; None while somebody sits there. Whoever breaks off ``play.py`` leaves the model it started playing."""
+    chair = open(folder / f"{k}.chair", "w")
     try:
         fcntl.flock(chair, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
