@@ -12,7 +12,7 @@ Once: a checkout of the branch `yard-trunk` with `pnpm install` in its folder `y
 |---|---|---|
 | Let them play | `python scripts/school/road/play.py moult-1 --ways none,review --learners 2 --runs 2` | 20 to 45 minutes a run; a learner needs 450 MB and hardly any processor |
 | ... with a page somebody else wrote | `play.py moult-1 --ways other --page other=scripts/school/road/pages/other.md` (this one is of no use to them) | |
-| What each decision cost | `node scripts/school/road/measure.ts moult-1` | 2 to 7 minutes of a core a run |
+| What each decision cost | `node scripts/school/road/measure.ts moult-1` | 3 minutes of a core a run, 17 at most |
 | The curves | `python scripts/school/road/curve.py moult-1` | at once |
 | Did a group learn? The question fixed beforehand (`docs/school/road-1.md`) | `python .../learned.py road-1` | at once |
 | The runs in two small files, and back | `python .../pack.py road-1 docs/school/road-1` (`--open` lays them out again) | at once |
@@ -57,5 +57,7 @@ The strongest, the genre player and the lot are clearly apart; the two best are 
 Single kinds of choice are hints at best: roads lost about half of what was said (4.8 +-2.8 for 8.7), relics more (16.4 +-8.5 for 6.8), and cards, shops, events, rests and upgrades are open. So "gives away less" may be said, and "chooses cards better" may not.
 
 **The trial:** two learners a way, two runs each, the same runs for both ways, Sonnet at low effort. All eight came to the last boss. `none` gave away 4.0 +-2.0 and won 2 of 4, `review` 2.9 +-2.4 and won 3 of 4. That is too few to tell the two apart. It shows that everything works from end to end.
+
+**The first long run** (`docs/school/road-1.md`): four groups of twelve learners, six runs each, 288 runs. Whoever keeps a page has not been seen to learn: +0.30 +-0.71 from the first three runs to the last three, against two groups of newcomers (below nothing would have been learning). He won 63 of 72 runs, they 57 and 51; that is a hint and was not the question.
 
 **Where the measure is weak:** in the last fight. There a choice is worth what the quick player still wins after it, and two learners won from where he won 0 and 4 of 100.

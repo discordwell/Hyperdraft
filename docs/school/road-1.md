@@ -54,3 +54,29 @@
 - **Twelve learners a group, all 288 runs,** as settled before. The question, the measure, the two judges and the margin stay as they were.
 - If something breaks and a run is missing, the rule above is the way out: its number is left out in every group, and we say so.
 - **Changed on the way:** learners 1 to 6 of `none`, `again` and `other` played their runs 1 to 4 one after the other and play 5 and 6 side by side; learners 7 to 12 played 1 and 2 one after the other and play 3 to 6 side by side. They remember nothing from run to run, so what each of them is told and shown is the same either way. `review` plays one after the other throughout.
+
+## The answer
+
+29 December 2026, 11:25 UTC. All 288 runs are played and measured, no number is left out. They went onto the branch unopened (`9d536596f8`) before the question was asked.
+
+**`review` has not been seen to learn.** From runs 1 to 3 to runs 4 to 6 its change is **+0.30 +-0.71** against that of the two newcomers with the same number. Below nothing would have been learning. A fall of more than about 0.4 of the 2.6 it gave away at first is outside the margin.
+
+| Given away at a decision, of 100 chances | Runs 1 to 3 | Runs 4 to 6 | Won, runs 1 to 3 | Won, runs 4 to 6 |
+|---|---|---|---|---|
+| `none` | 2.41 | 2.77 | 31 of 36 | 26 of 36 |
+| `again` | 2.72 | 2.75 | 26 of 36 | 25 of 36 |
+| `other` | 2.77 | 2.85 | 27 of 36 | 28 of 36 |
+| `review` | 2.61 | 3.12 | 32 of 36 | 31 of 36 |
+
+`other` changed by -0.12 +-0.60. What chance alone does: `again` against `none`, to the letter the same, -0.33 +-0.52.
+
+**Beside it, hints and no more:**
+
+- Over all six runs `review` gave away +0.21 +-0.25 against the newcomers and `other` +0.15 +-0.31. Without the last fight it is +0.25 +-0.23 and +0.13 +-0.33, and the change of `review` +0.27 +-0.66.
+- **`review` won more:** 63 of 72, the two newcomers 57 and 51, `other` 55. That is 12.5 +-11.4 of 100 more than the newcomers with the same numbers. It is one of several things looked at afterwards, its margin only just leaves nothing out, and the newcomers alone lie 8.3 +-15.3 apart. It did not grow: by run it won 10, 11, 11, 10, 12 and 9 of 12. Whether a page of one's own wins runs is worth a question of its own, fixed beforehand, on new seeds.
+- The useless page won 1.4 +-16.1 more than the newcomers: nothing to be seen, and nothing ruled out.
+- What a decision gave away goes with winning: 2.6 +-0.1 in the 226 runs won, 3.5 +-0.3 in the 62 lost. Yet `review` won more and gave away no less. So either its wins are luck, or it does something that the measure does not see.
+
+**Why there may be little to see here.** A newcomer wins three of four runs on Regular and gives away less than our genre player (2.7 against 3.8). There is little left to learn that shows in wins, and 37 of the 62 lost runs were lost at the last stop, where the measure is weakest.
+
+To count it again: `python scripts/school/road/pack.py road-1 docs/school/road-1 --open`, then `python scripts/school/road/learned.py road-1`.
