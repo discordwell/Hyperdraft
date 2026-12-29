@@ -17,7 +17,8 @@ export const span = ([least, most]: [number, number]): string => (least === most
  *  nearly every site that empties the purse, and its number would stand on every curtain. */
 export function takesOf({ takes, lies }: Pick<Cell, 'takes' | 'lies'>, sure = false): Takes {
   const { burns = [0, 0], money = [0, 0] } = takes ?? {};
-  return { burns, money: sure || lies?.some((l) => l.money > 0) ? money : [0, 0] };
+  // In a preview the lies may be `{ unsure }` and no list: the page threw, the table was set up anew and the held card was gone from the hand (2026-12-29).
+  return { burns, money: Array.isArray(money) && (sure || (Array.isArray(lies) && lies.some((l) => l.money > 0))) ? money : [0, 0] };
 }
 
 /** What a break-in here stakes, and the cards it takes that from. `then`: the board as the card held out to the cell would leave it. That card is no longer in
