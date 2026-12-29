@@ -413,8 +413,13 @@ def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None)
     if b.stood == st.turn:
         n += own(st, b, "claws when new") + aura(st, side, "all claws when new")
     if on is not None:
-        n -= own(st, on, "hide") + aura(st, 1 - side, "all hide") + on.guard
+        n -= spared(st, 1 - side, on)
     return max(n, 0)
+
+
+def spared(st: State, side: int, b: Being) -> int:
+    """So much less each attack does to ``b`` of ``side``, wherever it stands and whatever the attack picks it with."""
+    return own(st, b, "hide") + aura(st, side, "all hide") + b.guard
 
 
 def blows(st: State, side: int, b: Being, a: Attack) -> tuple[int, ...]:
@@ -580,7 +585,8 @@ def hits_too(st: State, side: int, b: Being, a: Attack) -> list[str]:
     """Whom of the other side an attack hurts without being asked, besides the one in front."""
     foe = st.sides[1 - side]
     found = [x for d in a.does if d.op == "hurt" and d.who not in ("target", "second") for x in _whom(st, side, b, d.who, ())]
-    return [x.id for x in foe.bench if any(x is y for y in found) and not sheltered(st, 1 - side, x)]
+    hard = max((d.n for d in a.does if d.op == "hurt" and isinstance(d.n, int)), default=0)
+    return [x.id for x in foe.bench if any(x is y for y in found) and not sheltered(st, 1 - side, x) and hard > spared(st, 1 - side, x)]
 
 
 def _aims(st: State, side: int, aim: tuple[str, ...], actor: Optional[Being], without: str = "", does: tuple[Do, ...] = ()) -> list[tuple[str, ...]]:
@@ -927,7 +933,7 @@ def _attack(st: State, who: int, m: Move) -> None:
             sting = own(st, on, "sting")
             if sting:
                 _hurt(st, who, b, sting, on)
-    run(st, who, b, a.does, m.targets, dealt=dealt if on else 0)
+    run(st, who, b, a.does, m.targets, dealt=dealt if on else 0, attack=True)
     if on is not None and left(st, on) <= 0:
         _happen(st, who, b, "felled")
 
@@ -990,8 +996,8 @@ def _whom(st: State, side: int, b: Optional[Being], who: str, targets: tuple[str
 
 
 def run(st: State, side: int, b: Optional[Being], does: tuple[Do, ...], targets: tuple[str, ...],
-        m: Optional[Move] = None, dealt: int = 0) -> None:
-    """Do these things in order, for ``side``, with ``b`` the one whose power or attack it is."""
+        m: Optional[Move] = None, dealt: int = 0, attack: bool = False) -> None:
+    """Do these things in order, for ``side``, with ``b`` the one whose power or attack it is. ``attack``: whoever takes less from attacks takes less from this."""
     me, foe = st.sides[side], st.sides[1 - side]
     for d in does:
         op = d.op
@@ -1056,16 +1062,16 @@ def run(st: State, side: int, b: Optional[Being], does: tuple[Do, ...], targets:
                 _happen(st, side, eater, "fed")
         else:
             for x in _whom(st, side, b, d.who, targets):
-                _to_one(st, side, b, d, op, n, x, targets, m, dealt)
+                _to_one(st, side, b, d, op, n, x, targets, m, dealt, attack)
 
 
 def _to_one(st: State, side: int, b: Optional[Being], d: Do, op: str, n: int, x: Being, targets: tuple[str, ...],
-            m: Optional[Move], dealt: int) -> None:
+            m: Optional[Move], dealt: int, attack: bool = False) -> None:
     owner = 0 if any(x is y for y in st.sides[0].beings()) else 1
     me = st.sides[side]
     if op == "hurt":
         if owner == side or not sheltered(st, owner, x):
-            _hurt(st, owner, x, n, b)
+            _hurt(st, owner, x, n - spared(st, owner, x) if attack else n, b)
     elif op == "heal":
         _heal(st, x, n)
     elif op == "drain":  # heals what the attack took

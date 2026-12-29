@@ -336,6 +336,9 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     const timer = setTimeout(setRests, RESTS_MS, 0);
     return () => clearTimeout(timer);
   }, [rests]);
+  /** Ending the turn is all that is left to do. While a move is on its way or still being shown it stays as it was. */
+  const nothing = useRef(false);
+  if (end && !waits && !plays && table.yours) nothing.current = !table.moves.some((m) => m.why_not === null && m.kind !== end.kind);
   const resting = rests > 0 && face === 'ends' && !(hold && !sent); // what was played is held until the server has answered
   // Pressed, it stays down until the answer has come: the turn was over a fifth of a second later, and until then nothing had moved.
   const [down, setDown] = useState(false), waiting = useRef(waits);
@@ -353,7 +356,10 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       if (anew?.textContent === pressedAt.current!.word) anew?.click();
     }
     if (!on || e.detail === 0) return;
-    if (resting) return e.stopPropagation();
+    if (resting) { // it answers all the same: "Ready", pressed at once after a card was laid, did nothing and said nothing (Pokémon, 2026-12-29)
+      on.animate?.([{ translate: '0 0' }, { translate: '-5px 0', offset: 0.25 }, { translate: '4px 0', offset: 0.55 }, { translate: '0 0' }], { duration: 220 });
+      return e.stopPropagation();
+    }
     if (table.offline && face === 'ends') { // an attack was still on its way when the server fell silent, and the press meant for "Attack with 1" ended the turn (the draft, 2026-12-29)
       e.stopPropagation();
       return note('The server does not answer. Trying again.', 'controls');
@@ -366,7 +372,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     note('Your move now', 'controls');
   };
   return (
-    <div ref={own} className={`t-controls ${className}`} data-rests={resting ? '' : undefined} data-down={down && waits ? '' : undefined} onClickCapture={calm}>
+    <div ref={own} className={`t-controls ${className}`} data-rests={resting ? '' : undefined} data-ends={face === 'ends' ? '' : undefined} data-spent={face === 'ends' && nothing.current ? '' : undefined} data-down={down && waits ? '' : undefined} onClickCapture={calm}>
       <TurnsOver to={theirs ? 'foe' : end ? 'you' : null} within={own} />
       {/* While a card is raised to answer them, the place of Undo puts it back. */}
       {fires ? <button type="button" className="t-button t-undo" data-back="" onClick={drop}><span aria-hidden>↓</span> Put back</button>

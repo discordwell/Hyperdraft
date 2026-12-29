@@ -46,6 +46,18 @@ it('nothing in it is "your turn": C and the G over it on wood', () => {
   }
 });
 
+it('a bar that is struck by itself is never "their turn", D on wood; and near your end no heart beats, but one tongue goes on', () => {
+  for (const scene of piece.scenes) for (const notes of play(scene)) {
+    const bars = notes.filter((n) => n.on === 'bars');
+    if (bars.length === 1 && !/you|both|them/.test(scene)) expect(bars[0].pitch, scene).not.toBe(62);
+  }
+  for (const scene of ['day you', 'night you']) {
+    const all = play(scene).flat();
+    expect(all.some((n) => n.on === 'pot')).toBe(false);
+    expect(all.filter((n) => n.on === 'thumb' && n.pitch === 55).length).toBeGreaterThan(TEN);
+  }
+});
+
 it('one is not tired of the night either', () => {
   for (const scene of ['night', 'day costs', 'night costs', 'day + monsters', 'night + monsters']) expect(comeBack(play(scene)), scene).toBeLessThan(TEN * 0.06);
 });

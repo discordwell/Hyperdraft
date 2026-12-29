@@ -50,8 +50,10 @@ const Plate = ({ n, x, y, h, sick, className = '' }: { n: number; x: number; y: 
   <span className={`cats-plate cats-intro-plate ${className}`} data-sick={sick ? '' : undefined} style={{ left: x, top: y, '--h': `${h}px` } as CSSProperties}><Num size={h * 0.68}>{n}</Num></span>
 );
 
-// On a phone the picture is nearly square: a higher room, and everything in it larger.
-const SMALL = typeof window !== 'undefined' && window.innerWidth < 700, HIGH = SMALL ? 1400 : 894, ROOM = layoutOf(1728, HIGH), BIG = SMALL ? 1.5 : 1;
+// The room of the picture beside or over the words (`.t-intro-picture`): nearly square on a phone, less wide on one held sideways than on a desk. It is drawn in that shape, for what is wider is cut off left and right
+// ("eads: 2 better": a player, 2026-12-29), and on an upright phone everything in it is larger.
+const [WIDE, TALL] = typeof window === 'undefined' ? [1728, 894] : [window.innerWidth, window.innerHeight], LOW = TALL < 500 && WIDE > TALL, SMALL = !LOW && WIDE < 700;
+const SHAPE = Math.max(1, Math.min(1.93, SMALL ? (WIDE - 76) / (TALL * 0.34) : LOW ? (WIDE - 74) / (TALL * 1.2) : 1.93)), HIGH = Math.round(1728 / SHAPE), ROOM = layoutOf(1728, HIGH), BIG = SMALL ? 1.5 : 1;
 
 
 /** The odd thing first, in the room itself: two cats meet on the sill, and both lie down where the one who led said, in the house of the winner. */
@@ -148,7 +150,7 @@ export function introAhead() {
 
 /** What each patch says; and what the bowl holds, and what one cat more does to everybody there. */
 export function HousePicture() {
-  const W = 640, H = SMALL ? 522 : 340, row = SMALL ? 162 : 176, z = SMALL ? 0.68 : 0.57;
+  const W = 640, H = SMALL || LOW ? Math.round(W / SHAPE) : 340, row = SMALL ? 162 + (H - 522) * 0.2 : LOW ? Math.min(240, H * 0.53) : 176, z = SMALL ? 0.68 : LOW ? 0.6 : 0.57;
   const back = ROUND.slice(0, 2), front = ROUND.slice(2);
   const well = ([k, x, y, pose, , flip]: (typeof ROUND)[number]) => <Sat key={k} k={k} x={x} y={y} u={IN_ROUND} pose={pose} flip={flip} />;
   const ill = ([k, x, y, , pose, flip]: (typeof ROUND)[number]) => <Sat key={k} k={k} x={x} y={y} u={IN_ROUND} pose={pose} flip={flip} mood="sick" />;

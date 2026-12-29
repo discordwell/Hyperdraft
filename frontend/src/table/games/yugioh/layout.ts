@@ -31,12 +31,6 @@ const FAR = eye.far;
 const SLOTS = 5;
 /** The column of each slot: the engine fills them in order, the court from its middle. */
 const FROM_MIDDLE = [2, 1, 3, 0, 4];
-/** What stands beside a card at a desk, on its left and on its right. */
-export const beside = (row: readonly (string | null)[], id: string) => {
-  const at = FROM_MIDDLE[row.indexOf(id)], of = (col: number) => row[FROM_MIDDLE.indexOf(col)] ?? null;
-  return [of(at - 1), of(at + 1)];
-};
-
 export interface Court {
   phone: boolean;
   /** A phone on its side: laid out like a desk, and touched with a finger. */
@@ -55,7 +49,10 @@ export interface Court {
   back: (side: Side, slot: number, row: readonly (string | null)[], live: boolean) => Block;
   /** The hollows of a row. */
   pits: (side: Side, row: 'monsters' | 'backs', cards: readonly (string | null)[]) => Block[];
+  /** Where each life stands now, and where it is at home, over whoever is hewn into the floor there: struck at, one of them comes out into the middle (stage.ts). */
   life: Record<Side, Block>;
+  lair: Record<Side, Block>;
+  staged?: Side;
   /** Where the leader of each deck is hewn into the floor, behind that life; null where there is no room. */
   relief: Record<Side, Block> | null;
   deck: Record<Side, Rect>;
@@ -83,7 +80,11 @@ function eyeAt(cx: number, cy: number, s: number) {
 /** A block as high as it is strong. */
 const height = (stands: string, atk: number) => (stands === 'atk' ? 26 + Math.min(4000, atk) * 0.024 : stands === 'def' ? 30 : 20);
 
-function desk(W: number, H: number): Court {
+type Laid = Omit<Court, 'lair'>;
+
+/** The hand on a phone held sideways, px. */
+const HAND = { w: 432, h: 67 };
+function desk(W: number, H: number): Laid {
   const s = Math.min(W / 1728, H / 894), spare = H - 894 * s, cx = W / 2, cy = 376 * s + spare * 0.42;
   const { project, zAt, xAt } = eyeAt(cx, cy, s);
   const pitch = 238, col = (slot: number) => (FROM_MIDDLE[slot] - (SLOTS - 1) / 2) * pitch;
@@ -105,13 +106,14 @@ function desk(W: number, H: number): Court {
     deck: { foe: px(1484, 124, 92, 104), you: px(1478, 446, 98, 112) },
     grave: { foe: px(1598, 124, 92, 104), you: px(1600, 446, 98, 112) },
     gone: { foe: px(1598, 254, 62, 60), you: px(1600, 584, 66, 64) },
-    hand: px(330, 712, 990, 182, true), card: H < 440 ? [60, 79] : [130 * s, 172 * s], // on a phone on its side as large as may be: its foot is under the edge, its number stands at its head
+    // On a phone on its side the hand lies between the life and the buttons, every card whole and wide enough for its name (`Board` makes them wider where they are few).
+    hand: H < 440 ? { left: cx + 474 * s - 8 - HAND.w, top: H - HAND.h - 5, width: HAND.w, height: HAND.h + 5 } : px(330, 712, 990, 182, true), card: H < 440 ? [74, HAND.h] : [130 * s, 172 * s],
     theirs: { left: cx + 588 * s, top: 6 * s, width: 262 * s, height: 60 * s },
     controls: px(1338, 726, 372, 150, true),
   };
 }
 
-function phone(W: number, H: number): Court {
+function phone(W: number, H: number): Laid {
   const s = W / 706, f = Math.min(1.16, Math.max(0.72, (H - 40) / 760)), u = W / 390;
   // from the top: their line, their monsters, their backs, the channel, mine, my line, my hand
   const top = 60 * u, mon = 122 * f, back = 54 * f, gap = 9;
@@ -174,7 +176,10 @@ function floorAt(name: keyof typeof eye.floors, cx: number, cy: number, s: numbe
   return { left: cx - (w / 2) * s, top: cy - above * s, width: w * s, height: h * s };
 }
 
-export const courtOf = (W: number, H: number): Court => (W < 700 ? phone(W, H) : desk(W, H));
+export function courtOf(W: number, H: number): Court {
+  const laid = W < 700 ? phone(W, H) : desk(W, H);
+  return { ...laid, lair: laid.life };
+}
 
 // ------------------------------------------------------------------------------------------------ a block on the page
 

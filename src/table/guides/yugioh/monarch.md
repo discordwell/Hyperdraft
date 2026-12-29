@@ -38,7 +38,7 @@ Your best match. Mobius for the locks, Caius or Raiza for the rest. Be quick: up
 
 ## Against Goat Control
 
-Be done before turn 16: up to then you are ahead, afterwards they are. Sheep are walls, not targets. Raiza returns Thousand-Eyes Restrict to its extra deck.
+Be done before turn 12: up to then you are ahead, afterwards they are. Sheep are walls, not targets. Raiza returns Thousand-Eyes Restrict to its extra deck.
 
 ## Against Dragons
 
