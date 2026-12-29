@@ -370,13 +370,18 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
 
 /** What a step does beside a blow, for its own sentence: what it puts into the stock of who makes it, and what of the other side's it destroys. "You play Strip Mine" said nothing of six kinds
  * of stuff, and a Wall was gone after "plays Ender Dragon on the front forest square of your base" (29 December 2026). */
-function doesOf({ kind, by, targets, beats }: Step<McBoard>, before: McBoard): { gets: Mats; destroys: string[] } {
+function doesOf(step: Step<McBoard>, before: McBoard): { gets: Mats; destroys: string[] } {
+  const { kind, by, targets, beats } = step;
   const all = beats as unknown as Log[], gets: Mats = {}, digs = /^(mine|work|end_turn)$/.test(kind); // a dig says so already
   if (!digs && !all.some((l) => l.is === 'rob')) for (const l of all) if (l.is === 'gain' && l.side === by) for (const [what, n] of Object.entries(l.mats ?? {})) gets[what as Stuff] = (gets[what as Stuff] ?? 0) + (n ?? 0);
   const struck = kind !== 'play' || all.some((l) => /^(strike|hit)$/.test(l.is)), hurt = new Set(all.flatMap((l) => (l.is === 'hurt' ? [l.id] : [])));
   const destroys = struck ? [] : all.flatMap((l) => (l.is === 'die' && l.id && !hurt.has(l.id) && !targets.includes(l.id) && known(before.cards[l.id]) && before.cards[l.id].side !== by ? [l.id] : []));
+  if (destroys.length > (named.get(step)?.length ?? 0)) named.set(step, destroys.map((id) => before.cards[id].name));
   return { gets, destroys };
 }
+/** Whom the sentence of a step names as destroyed: the list does not say "Gone" of them under it (`GameModule.saysGone`). */
+const named = new WeakMap<Step<McBoard>, readonly string[]>();
+export const saysGone = (step: Step<McBoard>, name: string): boolean => named.get(step)?.includes(name) ?? false;
 /** "Wall and 2 Torches". */
 const listed = (names: string[]): string => {
   const said = [...new Set(names)].map((name) => { const n = names.filter((one) => one === name).length; return n > 1 ? `${n} ${name}${/(ch|s|x)$/.test(name) ? 'es' : 's'}` : name; });

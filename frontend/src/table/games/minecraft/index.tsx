@@ -2,7 +2,7 @@ import { slug } from '../../kit/Inspect';
 import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign } from './art';
-import { beat, goesOn, leaves, tell } from './beats';
+import { beat, goesOn, leaves, saysGone, tell } from './beats';
 import { MOBS, bare, dies, keepsAwake, say, type Kind, type McBoard, type McCard } from './board';
 import { Land, Leader, Stander } from './Door';
 import { Ending } from './Ending';
@@ -128,6 +128,7 @@ export default defineGame<McBoard>({
   beat,
   goesOn,
   leaves,
+  saysGone,
   lesson,
   tell,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),
