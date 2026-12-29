@@ -72,14 +72,17 @@ export default defineGame<KinBoard>({
   // "Choose what it goes for, or put it back" (a new player, 2026-12-28).
   moves: (all, board) => all.filter((m) => m.kind !== 'step' || !all.some((p) => p.kind === 'power' && p.source === m.source && p.placement === 'front')).flatMap((m) => {
     const mine = (id: string) => id === board.you.front || board.you.bench.includes(id), [first, ...others] = m.targets;
-    // On the body of one of yours every card is food, always; what a card does to it has a place of its own, the seal over its head (`Seal` in Halves.tsx).
+    // On the body of one of yours a card is food; what it does to that one has a place of its own, the seal over its head (`Seal` in Halves.tsx).
     // Bad Bargain, let go on Moonwing to feed it, felled it, and that lost the match (2026-12-29). Jaws that swallow one's own are no slip away either:
     // Mirewyrm, pulled onto the one in front, changes places with it.
     const sealed = (id: string, rest: string[]): Move => ({ ...m, placement: `on_${id}`, targets: rest });
     // And a card that is food for this one and does something to this one, let go on its body, is neither: two seals ask which is meant (`Both`), and that is the next answer.
     if (m.kind === 'feed' && m.why_not === null && all.some((p) => p.source === m.source && sealsOf(p, board).some((id) => m.placement === `mouth_${id}`))) return [{ ...m, targets: [m.placement!.replace('mouth_', 'feed_')] }];
-    const asked = sealsOf(m, board).filter((id) => all.some((f) => f.kind === 'feed' && f.why_not === null && f.source === m.source && f.placement === `mouth_${id}`))
-      .map((id): Move => ({ ...m, placement: `mouth_${id}`, targets: [`play_${id}`, ...m.targets.filter((t) => t !== id)] }));
+    // Where nobody may feed any more this turn nothing is left to ask, and it is played: Hold Fast, let go on her after the feeding, was told "You have fed this turn" (a new
+    // player, twice in two matches, 2026-12-29; decided by the coordinator). But not what fells her: whoever has forgotten that he has fed would lose her by it (Bad Bargain on Moonwing).
+    const fells = !!board.cards[m.source ?? '']?.fells_own, eats = (id: string) => all.some((f) => f.kind === 'feed' && f.why_not === null && f.source === m.source && f.placement === `mouth_${id}`);
+    const asked = sealsOf(m, board).filter((id) => eats(id) || !fells)
+      .map((id): Move => ({ ...m, placement: `mouth_${id}`, targets: [...(eats(id) ? [`play_${id}`] : []), ...m.targets.filter((t) => t !== id)] }));
     if (m.kind === 'power' && first && mine(first) && board.cards[m.source ?? '']?.swallows) return [sealed(first, others)];
     if (m.kind === 'play') return [...asked, ...(first && mine(first) ? [sealed(first, others)] : others.length === 1 && mine(others[0]) ? [m, sealed(others[0], [first])] : [m])];
     if (m.kind !== 'attack' || m.why_not !== null || m.placement !== null) return [m];
