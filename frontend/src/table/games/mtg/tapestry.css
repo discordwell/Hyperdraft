@@ -62,6 +62,7 @@
 .ty-fig[data-strikes] { z-index: 900 !important; } :is(.ty-fig[data-strikes], .ty-fig[data-weaves]) .ty-lights { display: none; }
 .ty-fig[data-ghost] { opacity: .62; }
 .ty-fig[data-held=drag] { opacity: .35; }
+.ty-aimed-at { position: absolute; left: 50%; top: 34%; width: 1px; height: 1px; } /* a line ends in its breast, and not on its numbers */
 .ty .t-fate { background: none; }
 .ty-fig > .t-fate[data-kind=dies], .ty-land > .t-fate[data-kind=moves] { display: none; }
 .ty-worn { position: absolute; right: -4%; top: 22%; display: grid; gap: calc(var(--u) * 6); }
@@ -72,12 +73,13 @@
 /* What they play is held up as the strip of cloth it is on the table; its words hang under it. */
 .ty-shown { display: none; } :is(.t-announce-card, .t-goes-on) .ty-shown { display: block; } :is(.t-announce-card, .t-goes-on) .ty-shown ~ .ty-face { display: none; } /* held up, and on its way from there: its words stand under it */
 .ty-shown .ty-face-in { --rim: #d9a392; box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.2cqw var(--gold, #dcb25c), 0 5cqw 11cqw #0d061366; } .ty-shown .ty-face .mx-cost { left: auto; right: -2cqw; }
-.t-table[data-game=mtg] .t-announce-card:has(.ty-shown) .t-announce-words { margin: 12px -16px 0; padding: 10px 14px 13px; border: 3px solid #21172a; border-radius: 10px; }
+/* Their card's words are sewn on the same cloth as yours are read on (a filmer, 2026-12-29: a white sheet with a plain modern type). */
+.t-table[data-game=mtg] .t-announce-card:has(.ty-shown) .t-announce-words { margin: 14px -16px 0; padding: 18px 16px 20px; text-align: start; filter: drop-shadow(0 7px 9px rgb(14 8 20 / .55)); } .t-table[data-game=mtg] .t-announce-words b { font-weight: 800; }
 /* On a phone beside it: also while it hangs there and waits for what comes of it (`mx-hangs`, as wide as the cloth alone). */
 @media (max-width: 699px), (max-height: 500px) {
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) { display: flex; align-items: flex-start; width: max-content; }
   .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) > .t-announce-face { flex: none; width: 118px; }
-  .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) > .t-announce-words { flex: none; box-sizing: border-box; width: 236px; margin: 0; padding: 7px 10px 9px; }
+  .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) > .t-announce-words { flex: none; box-sizing: border-box; width: 244px; margin: 0; padding: 14px 12px 15px; font-size: 16.5px; line-height: 1.17; }
 }
 @media (max-width: 699px) {
   /* In a fight the banners fill the cloth: it lies across your hand, which has nothing to do just then, and its low words leave your flag free. */
@@ -345,7 +347,7 @@
 .t-moving > .ty-item :is(.ty-nth, .ty-bead) { display: none; }
 .t-moving > .ty-fig[data-unravels=on] .ty-on { visibility: hidden; }
 .t-moving > .ty-fig[data-unravels=on] .ty-off { opacity: 0 !important; transition: opacity .16s; }
-.t-moving .ty-lights { display: none; }
+.t-moving :is(.ty-lights, .mx-under) { display: none; }
 .t-moving > .ty-fig[data-unravels=on] :is(.ty-tuft, .ty-cloud, .ty-worn) { opacity: 0; transition: opacity .3s; }
 /* Struck down while others still strike: undone where it was hit, its number a moment longer. */
 .ty-fig[data-fell] .ty-lift > .ty-on { visibility: hidden; transition: visibility 0s .13s; } .ty-fig[data-fell] .ty-lift > .ty-off { opacity: 0; transition: opacity .16s .13s; } .ty-fig[data-fell=whole] .ty-lift > .ty-off { opacity: 0; transition: none; } .ty-fig[data-fell=whole] .ty-lift > .ty-on { opacity: 1; }
