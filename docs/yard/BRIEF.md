@@ -6881,3 +6881,7 @@ About 05:16 UTC, after four fights, the month between them and six pictures of t
 > so the drawings... the "office built out of office supplies" that's like a little bit recursive?
 >
 > IDK. I guess my preferences have changed [...] Maybe the "here is a game where you debug code" is just not the thing to make. I do think we can make a code-like game that's about setting up automations, though that could get too easy. anyhow you can keep "Dwell" but take [the engineer]'s name out.
+
+About 05:24 UTC, of two proposals (a smart home whose maker is called Dwell; an office worker who has automated the job):
+
+> okay you are taking the "Dwell" too literally. I do like the "something inspired by old-style programming threatened by AI"
