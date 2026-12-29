@@ -691,6 +691,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           {flown && <Banners lanes={lanes} fight={flown} shown={(fight && shown) || flown} short={mode === 'short'} full={full} bare={mode === 'short' && (!l.phone || stands.some((s) => s.spot.close)) /* what gets through is what stands on its plate, and the flag says the whole */} />}
           <Life who="foe" l={l} name={foeName} after={after('foe')} fight={shown?.result ? shown : null} unsure={now === 'short' && hangsOnBlocks(fight!, board.foe.life)} />
           <Life who="you" l={l} name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} after={after('you')} fight={shown?.result ? shown : null} />
+          {board.ask?.kind === 'mulligan' && !page.watch && <span className="ty-begins" data-say={board.ask.prompt} aria-label={board.ask.prompt} style={{ left: u(l.life[board.active].x + (l.phone ? 118 : 48)), top: u(l.life[board.active].y + (l.phone ? 8 : 186 * l.life[board.active].s)) }}>1st</span>}
           {SIDES.map((who) => <Shields key={who} who={who} l={l} />)}
           {stands.map((s) => (
             <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} fell={fell.has(s.id)} doom={undone.includes(s.who) || (table.yours && (falls.get(s.id)?.away ? 'away' : !!falls.get(s.id)?.dies))} worn={worn(s.id)} />
