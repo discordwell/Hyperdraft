@@ -186,7 +186,9 @@ function handOn(root: HTMLElement | null, toward: number | null, passing: 'left'
   if (!root || !mine || toward === null) return;
   const packet = (k: number) => root.querySelector<HTMLElement>(`[data-packet="${k}"]`)!;
   const lies = (el: Element) => el.getBoundingClientRect(), x = (r: DOMRect) => r.left + r.width / 2, y = (r: DOMRect) => r.top + r.height / 2;
-  goesTo([...root.querySelectorAll<HTMLElement>('[data-pack-card]')], lies(mine), lies(packet(toward)), LEAVE_MS, packet(toward).closest('.dr-who')?.querySelector('.dr-bust .dr-person'));
+  // What one has taken stays: on a phone its two tiles lay in the pile that went to the neighbour, though one's own list kept them (2026-12-29).
+  for (const kept of root.querySelectorAll<HTMLElement>('[data-pack-card][data-taken]')) kept.animate?.([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.86' }], { duration: still() ? 1 : 150, fill: 'forwards' });
+  goesTo([...root.querySelectorAll<HTMLElement>('[data-pack-card]:not([data-taken])')], lies(mine), lies(packet(toward)), LEAVE_MS, packet(toward).closest('.dr-who')?.querySelector('.dr-bust .dr-person'));
   if (still()) return;
   for (const k of [1, 2, 3]) {
     const next = passing === 'left' ? k + 1 : k - 1;
