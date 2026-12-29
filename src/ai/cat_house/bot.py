@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import random
 import time
+from dataclasses import dataclass
 from math import exp, log, sqrt
 from typing import Any, Optional
 
@@ -22,13 +23,37 @@ from src.ai.cat_house.port import SEATS, action, covered
 from src.ai.core.port import Action, Decision, GamePort
 from src.engine import cat_house as E
 
-LOOKS = 10000  # Hard's looks at one decision
+LOOKS = 10000  # the most one decision is looked at: what a visiting AI is advised by
 CEILING_S = 2.0  # and the wall clock's say, when the table gives the bot one
 MIN_LOOKS = 300
+FEW = 0.05  # a cat looked at less than so often, beside the one looked at most, is not known well enough to be taken
 CURIOSITY = 0.6
 COUCH_LEAN = 0.45  # Regular: what 1 better is worth, in points, for each round still to play
 NUMBER_COST = 0.15  # Regular: what it minds spending, a point of a cat's number
 REGULAR_DEALS = 5
+
+
+@dataclass(frozen=True)
+class Level:
+    """How well a computer at the table plays. It never takes a cat that it holds to be more than ``near`` worse than its best one, so that
+    what it does can be respected; the nearer to the best, the sooner it is taken."""
+
+    looks: int  # at one decision; 0: it thinks one trick ahead
+    near: float  # Hard: in the chance to win; Regular: in points
+
+
+#: Set by whoever is new to the game, who should win two of three against Regular and one of three against Hard. At their best (``near`` 0, 10,000 looks)
+#: it was 51 ±9 and 20 ±5 of 100 (models without memory, 120 and 240 matches, 29 December 2026).
+LEVELS = {"hard": Level(looks=2500, near=0.04), "regular": Level(looks=0, near=6.0)}
+
+
+def taken(worths: dict[int, float], near: float, rng: random.Random) -> int:
+    """One of the moves, by lot: the best has a whole share, one that is ``near`` worse has none."""
+    best = max(worths, key=lambda m: worths[m])
+    if near <= 0:
+        return best
+    close = {m: 1.0 - (worths[best] - w) / near for m, w in worths.items() if worths[best] - w < near}
+    return rng.choices(list(close), weights=list(close.values()))[0]
 
 
 def worlds(h: E.House, me: int, rng: random.Random):
@@ -156,7 +181,7 @@ def _to_the_end_of_the_trick(h: E.House, side: int, move: int) -> float:
     return _lean(w, side)
 
 
-def one_trick_ahead(h: E.House, me: int, rng: random.Random, deals: int = REGULAR_DEALS) -> int:
+def one_trick_ahead(h: E.House, me: int, rng: random.Random, deals: int = REGULAR_DEALS, near: float = 0.0) -> int:
     moves = E.legal(h)
     if len(moves) == 1:
         return moves[0]
@@ -166,7 +191,7 @@ def one_trick_ahead(h: E.House, me: int, rng: random.Random, deals: int = REGULA
         w = next(source)
         for m in moves:
             totals[m] += _to_the_end_of_the_trick(w, me, m)
-    return max(moves, key=lambda m: totals[m] / deals - _cost(h, m))
+    return taken({m: totals[m] / deals - _cost(h, m) for m in moves}, near, rng)
 
 
 def play_on(h: E.House, rng: random.Random) -> None:
@@ -181,16 +206,23 @@ def play_on(h: E.House, rng: random.Random) -> None:
 class Bot:
     """``decide`` for one seat. ``clock``, when the table sets it, holds Hard to ``CEILING_S`` a move."""
 
-    def __init__(self, seat: str, level: str, rng: random.Random, looks: int = LOOKS):
-        self.seat, self.level, self.rng, self.looks, self.clock = seat, level, rng, looks, None
+    def __init__(self, seat: str, level: str | Level, rng: random.Random, looks: Optional[int] = None):
+        self.level = LEVELS[level] if isinstance(level, str) else level
+        self.seat, self.rng, self.looks, self.clock = seat, rng, self.level.looks if looks is None else looks, None
 
     def decide(self, game: E.House, decision: Decision, port: GamePort) -> Action:
         me = SEATS.index(self.seat)
         moves = E.legal(game)
         if len(moves) == 1:
             return action(game, moves[0])
-        if self.level == "regular":
-            return action(game, one_trick_ahead(game, me, self.rng))
+        # Where a cat goes that has won, and in the last round, it does as well as it can: a match given away there looks foolish.
+        near = self.level.near if game.phase in (E.LEAD, E.ANSWER) and game.round < E.ROUNDS else 0.0
+        if not self.level.looks:
+            return action(game, one_trick_ahead(game, me, self.rng, near=near))
         deadline = time.monotonic() + CEILING_S if self.clock is not None else None
         found = search(game, me, self.looks, self.rng, deadline, Judge(game))
-        return action(game, max(moves, key=lambda m: found[m][0] if m in found else -1))
+        most = max(moves, key=lambda m: found[m][0] if m in found else -1)
+        if near <= 0:
+            return action(game, most)
+        looked = {m: c[1] / c[0] for m, c in found.items() if m == most or c[0] >= FEW * found[most][0] and c[1] / c[0] <= found[most][1] / found[most][0]}
+        return action(game, taken(looked, near, self.rng))
