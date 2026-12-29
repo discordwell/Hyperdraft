@@ -80,7 +80,7 @@ export function PokemonHand() {
     <div ref={box} className="t-hand pk-hand" data-hand="" data-many={heaps.length > 9 ? '' : undefined} role="group" aria-label="Your hand">
       <span className="t-hand-gauge" aria-hidden><i className="t-read-gauge" /></span>
       <span ref={bind('pk:hand:you')} className="pk-hand-mid" aria-hidden />
-      {more > 0 && <b className="pk-dealt-more" style={{ '--x': `${((n - 1) / 2) * step + size.card / 2}px` } as CSSProperties} aria-label="More cards for you" data-say="Their first hand had no Basic Pokémon and was dealt again. You drew so many more cards for it."><Back />+{more}</b>}
+      {more > 0 && <b className="pk-dealt-more" style={{ '--x': `${((n - 1) / 2) * step + size.card / 2}px` } as CSSProperties} aria-label="More cards for you" data-say={`Their first hand had no Basic Pokémon and was dealt again. You drew ${more} more card${more > 1 ? 's' : ''} for it.`}><Back />+{more}</b>}
       {heaps.map((h, i) => {
         const off = i - (n - 1) / 2;
         return (
