@@ -6,6 +6,8 @@ import { standsBeside, type Laid } from './beside';
 import { between, lays, withLaid } from './lay';
 import { standAside, widest } from './ranks';
 import { magic } from './rules';
+import { clockOf } from './clock';
+import { goes, type Way } from './strikes';
 import { athome, fightOf, lastTold, weighed, type Combat, type Lane, type MagicBoard } from './shape';
 
 const lane = (attacker: string, more: Partial<Lane> = {}): Lane => ({ attacker, at: 'p2', blockers: [], dies: false, kills: [], through: 1, ...more });
@@ -93,4 +95,10 @@ it('a spell for two is given to either of them first, but where the first one ge
   expect(made(set, 'c', 'a')).toBe('a and c');
   expect(made(ordered, 'b', 'a')).toBe('b and a');
   expect(made([[], ['a'], ['a', 'b']])).toEqual([thing('a'), thing('b')]); // let go on the open board it goes for nobody only by its button
+});
+
+// Seen in a film, 2026-12-29: a Ninja struck a Vampire, both struck by vanishing, and for 150 ms the lane was empty.
+it('nobody goes out of sight as they strike', () => {
+  const ways: Way[] = ['run', 'swoop', 'pounce', 'ram', 'dash', 'slide', 'throw'];
+  expect(ways.filter((way) => goes(way, 0, 200, clockOf(800, null)).some((frame) => 'opacity' in frame))).toEqual([]);
 });

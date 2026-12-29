@@ -2,7 +2,7 @@
 import { Fragment, memo, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Thing, usePlay, pic } from '../../kit';
 import { bodyOf, cutOf, hangOf, type Mount } from './art';
-import { Does, doesWide, doingOf } from './does';
+import { Does, doesWide, doingOf, stillUsed } from './does';
 import { isPart, type Card, type Clankers, type Robot } from './types';
 import { Sign, SMALL_HEX, SMALL_SAW } from './signs';
 
@@ -155,8 +155,11 @@ function Cart({ w, h, unit, stands }: { w: number; h: number; unit: string; stan
   );
 }
 
-/** What each part does and its two numbers, on the part. */
-export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, hit, own, under = 0, over = Infinity, keeps = () => [-Infinity, Infinity] }: MachineProps & { /** From where to where the hall is free so far down from its top, counted from the left of its box. */ keeps?: (y: number) => readonly [number, number]; /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
+/** A sign that stands alone is so much larger than one beside its numbers. */
+const USED = 1.2;
+/** What each part does and its two numbers, on the part. `rests`: nobody points at it. Then only a part that is at stake has its numbers, and of the others
+ * whichever can still be used has its sign, alone and right on it; the CSS brings all of it back for whoever points. */
+export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, hit, own, rests, stake, under = 0, over = Infinity, keeps = () => [-Infinity, Infinity] }: MachineProps & { rests?: boolean; /** Of these parts one is asked for. */ stake?: (id: string) => boolean; /** From where to where the hall is free so far down from its top, counted from the left of its box. */ keeps?: (y: number) => readonly [number, number]; /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
   if (!tag) return null;
   const all = bolted(robot, parts, w, h, way);
   const pairs = all.map(({ card, x, y }) => ({ x, y: y + tag * 0.2, wide: (card.power && card.body !== undefined ? 4.9 : 2.6) + doesWide(card), disc: !!doingOf(card)?.when || !!card.drone /* its rotor lay over the number above it (2026-12-27) */ }));
@@ -166,13 +169,17 @@ export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, hit
     return { x: Math.max(left + half, Math.min(right - half, x)), y };
   });
   const first = free(spread(pairs)), at = free(spread(pairs.map((pair, i) => ({ ...pair, x: first[i].x })))); // what had to step aside may lie on another there
+  const ready = (robot as Robot).ready, staked = (id: string) => !!lost?.has(id) || !!hit?.has(id) || !!stake?.(id);
+  const used = !rests ? [] : all.filter(({ id, card }) => !staked(id) && !!doingOf(card) && (own?.(id) === 'thing' || stillUsed(card, ready)));
+  const alone = apart(used.map(({ card, x, y }) => ({ x, y, wide: USED * (doesWide(card) + 0.4), disc: true })), tag, w, under > 0 ? under + tag * 1.4 : -Infinity, over - tag * 1.6);
   return (
     <>
       {all.map(({ id, card }, i) => (
-        <span key={id} className="clk-duo" data-gone={lost?.has(id) ? '' : undefined} {...(own && { [`data-${own(id)}`]: id })} style={{ left: `${at[i].x}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
-          <Duo card={card} gone={lost?.has(id)} first={i === all.length - 1} then={hit?.get(id)} ready={(robot as Robot).ready} />
+        <span key={id} className="clk-duo" data-gone={lost?.has(id) ? '' : undefined} data-stake={staked(id) ? '' : undefined} {...(own && { [`data-${own(id)}`]: id })} style={{ left: `${at[i].x}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
+          <Duo card={card} gone={lost?.has(id)} first={i === all.length - 1} then={hit?.get(id)} ready={ready} />
         </span>
       ))}
+      {used.map(({ id, card }, i) => <span key={`${id} used`} className="clk-used" style={{ left: `${alone[i].x}${unit}`, top: `${alone[i].y}${unit}`, fontSize: `${tag * USED}${unit}` }}><Does card={card} ready={ready} /></span>)}
     </>
   );
 }

@@ -60,6 +60,7 @@ export default defineGame<FinanceBoard>({
     now: card.face_down ? undefined : [
       card.due_if_it_dies ? `If it dies ${card.side === 'foe' ? 'they' : 'you'} pay ${card.due_if_it_dies}.` : null,
       room(card) ? `Can take ${room(card)} more Debt.` : null,
+      board.phase === 'deal' && card.kind === 'trader' && card.credit ? `Its dashed slips are its Credit: you can borrow ${card.credit} on it.` : null, // the first hand is where one meets them (2026-12-29)
       card.debt_taken_this_turn && card.side === 'you' ? `${card.debt_taken_this_turn} Debt taken this turn: you can pay it back from the next.` : null,
       card.spent && !(board.phase === 'block' && card.side === 'you') ? 'Spent: it cannot block until its side’s next turn.' : card.just_came && card.side === 'you' && !card.can_attack ? 'It came this turn and can attack from the next.' : null,
       card.bet_against ? `Bet against ${card.bet_against}.` : null,

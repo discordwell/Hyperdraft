@@ -36,7 +36,7 @@
 [data-dress=car] .mx-player[data-who=foe] .dr-lamp { height: 92px; align-self: center; } [data-dress=car] .mx-player[data-who=foe]:has(.dr-lamp) .mx-who { left: 284px; font-size: 14.5px; } /* only before the first turn, when they begin */
 
 [data-dress=car] .mx-mana .t-then { left: auto; right: -.12em; /* to the left, where nothing is: at its right are its drops */ bottom: auto; top: 50%; min-width: 1.2em; padding: 0 .2em; translate: 0 -50%; background: #fff5dc; color: #14243c; box-shadow: none; } [data-dress=car] .mx-mana .t-stat[data-change] .t-now { visibility: hidden; }
-[data-dress=car] .mx-player::after { display: none; } [data-dress=car] .mx-player[data-can=spot] .dr-die { filter: drop-shadow(0 0 2px var(--t-aim)) drop-shadow(0 0 2px var(--t-aim)); } [data-dress=car] .mx-player[data-aimed] .dr-die { filter: drop-shadow(0 0 3px var(--t-aim)) drop-shadow(0 0 3px var(--t-aim)) drop-shadow(0 0 12px var(--t-aim)); }
+[data-dress=car] .mx-player::after { display: none; } [data-dress=car] .mx-player:is([data-can=spot], [data-aimed]) .dr-ring { display: inline; stroke: var(--t-aim); stroke-width: 17; } [data-dress=car] .mx-player .dr-ring > :last-child { stroke: #fffaf0; stroke-width: 9; } [data-dress=car] .mx-player[data-aimed] .dr-ring { stroke-width: 24; } [data-dress=car] .mx-player[data-aimed] .dr-die { filter: drop-shadow(0 0 9px var(--t-aim)); }
 
 /* what can be meant: a ring of two colours, seen on every frame; while a question stands, the rest steps back */
 .t-table[data-game=draft] :is(.mx-unit, .mx-other, .mx-land)[data-can=spot]::after { box-shadow: 0 0 0 3px #fffaf0, 0 0 0 6px var(--t-aim); opacity: 1; } .t-table[data-game=draft] .mx-land[data-can=spot]::after { border-radius: 16px 16px 9px 9px; }
