@@ -115,11 +115,9 @@ export function Exchange(props: { readonly on: InformantView; readonly picked: s
       <div className="exchange-who" aria-hidden="true">
         <Art assetKey={on.by} act={props.act} fit="contain" />
       </div>
-      {on.says !== undefined && (
-        <p className="exchange-says" data-words="story">
-          {on.says}
-        </p>
-      )}
+      <p key={word?.id} className="exchange-says" data-words="story" aria-live="polite">
+        {word?.says ?? on.says}
+      </p>
       <div className="exchange-board" role="group" aria-label="What to ask for">
         {on.words.map((w) => (
           <Jack key={w.id} word={w} on={w.id === word?.id} onPick={() => store.pickUp(onLine(w))} />

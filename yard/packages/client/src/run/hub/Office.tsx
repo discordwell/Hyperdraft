@@ -421,7 +421,8 @@ function OnTheWall(props: { readonly pic: Rect; readonly board: BoardView; reado
   const teller = witnessOf(run.tuning?.name);
   return (
     <>
-      <span className="wall-owes" style={{ left: PAPER.x * pic.w, top: (PAPER.y + PAPER.h + LEAVES) * pic.h }}>
+      {/* On a phone they end before the window sill. Regression (2026-12-29): MRS. ABERNATHY lay under his relics. */}
+      <span className="wall-owes" style={{ ...(props.phone ? { right: (1 - SILL.x) * pic.w + 6, alignItems: "flex-end" } : { left: PAPER.x * pic.w }), top: (PAPER.y + PAPER.h + LEAVES) * pic.h }}>
         <Owed run={run} />
       </span>
       <WallSays pic={pic} of={{ x: 0, y: 0, w: pic.w, h: pic.h }}>

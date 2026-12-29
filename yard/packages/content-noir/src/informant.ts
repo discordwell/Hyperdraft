@@ -13,7 +13,7 @@ export const informant: Informant = {
   name: "Opal Finch",
   by: "bust/opal_finch",
   at: "bg/case/the_night_exchange",
-  says: "What are you after, hon?",
+  says: { comes: "What are you after, hon?", named: "{word}? That's {price}, hon. The next one's {next}.", short: "That's {price}, hon. You're {short} short." },
   words: [
     word("bleeding", "Bleeding"),
     word("drink", "Drink"),

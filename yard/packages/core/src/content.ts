@@ -1916,7 +1916,8 @@ export type Informant = {
   /** The portrait, and the painting of the place (the client's art keys). */
   readonly by: string;
   readonly at: string;
-  readonly says?: string;
+  /** What is said as the player comes, when a word is named, and when it cannot be paid for: `{word}`, `{price}`, `{next}` (what the time after costs) and `{short}` are filled in. */
+  readonly says: { readonly comes: string; readonly named: string; readonly short: string };
   /** Each word as it is asked for, and the forms it stands in on a card ("Scry", "scry", "scries"). */
   readonly words: readonly { readonly id: string; readonly word: string; readonly forms: NonEmpty<string> }[];
   /** What the first time in a run costs, and how much more each time after it. */

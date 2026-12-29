@@ -640,6 +640,25 @@ export const FIRST: Proofs = {
       expect(goods(bought)).not.toEqual(first);
     },
   },
+  "card-kind": {
+    says: "fact",
+    shows: "Two calls for Bleeding on one morning: each lays out three cards whose own words have it, the second costs what the wiki says it does, and it is still the same day with the same leads to follow.",
+    plays: [],
+    pack: () => {
+      const { price } = noir.content.informant!;
+      let s = board({ seed: 3, start: { at: "morning", day: 3 }, gold: 400, board: [open(TAR, 11), open(WARD, 11)] });
+      const day = [s.run.day, legal(s).filter((a) => a.t === "follow").length];
+      for (const cost of [price.base, price.base + price.step]) {
+        const laid = take(s, (a) => a.t === "mech" && a.payload === "ask:bleeding");
+        const { screen } = observe(noir, laid);
+        if (screen.view !== "reward" || screen.choice.choice !== "card") throw new Error("no cards");
+        expect(screen.choice.options.filter((c) => c.text.includes("Bleeding")).length).toBe(eco.offerSize);
+        expect(s.run.gold - laid.run.gold).toBe(cost);
+        s = take(laid, (a) => a.t === "takeCard");
+        expect([s.run.day, legal(s).filter((a) => a.t === "follow").length]).toEqual(day);
+      }
+    },
+  },
   "door-day": {
     says: "yes",
     shows: "Forty mornings of day 3: whoever is at the door is paid, and it is still day 3 with the same leads to follow and a day off to take. The morning after a rest he isn't there, bought from or not.",

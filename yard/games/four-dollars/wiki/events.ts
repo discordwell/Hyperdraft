@@ -101,7 +101,7 @@ function doorEntry(d: DoorDef): EventEntry {
 function telephoneEntry(i: Informant): EventEntry {
   const words = i.words.map((w) => w.word);
   return {
-    id: "telephone", name: `${i.name}, on the telephone`, kind: "telephone", pic: i.at, ...said(i.by, i.says),
+    id: "telephone", name: `${i.name}, on the telephone`, kind: "telephone", pic: i.at, ...said(i.by, i.says.comes),
     ways: [{
       name: "Ask for a kind of card", asks: `${dollars(i.price.base)} the first time, and ${dollars(i.price.step)} more each time after that`,
       gives: `You name one word: ${words.slice(0, -1).join(", ")} or ${words.at(-1)}. She finds you ${eco.offerSize} cards that say it, and you take one or none. The ones you left don't come up in your next call.`,

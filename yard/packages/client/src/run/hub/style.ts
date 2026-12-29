@@ -531,6 +531,8 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 /* The telephone's tag on the desk (Exchange.tsx), its middle under the telephone's foot. */
 .door-tag.call-tag { gap: 6px; padding: 5px 8px; transform: translate(-40%, 2px) rotate(2deg); }
 [data-form="desk"] .call-tag .door-tag-price { font-size: var(--fs-lg); }
+/* It hangs on the telephone by a string. */
+.call-tag::before { content: ""; position: absolute; left: 30%; bottom: 100%; width: 0; height: 26px; border-left: 2px solid var(--slip); transform-origin: 50% 100%; rotate: 14deg; }
 .three-cards { display: inline-flex; flex: none; }
 .three-cards > span { display: grid; place-items: center; width: 1.25em; height: 1.7em; border: 2px solid var(--ink); border-radius: 0.16em; background: var(--slip); color: var(--ink); --cut: var(--slip); }
 .three-cards > span + span { margin-left: -0.42em; }
@@ -547,7 +549,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .exchange-room img { object-position: 50% 0 !important; }
 .exchange-who { position: absolute; left: calc(var(--his-column) - 10px); bottom: 0; width: 34%; max-width: 520px; aspect-ratio: 1; pointer-events: none; transform: translateY(18%); }
 .exchange-who img { width: 100%; height: 100%; }
-.exchange-says { position: absolute; left: calc(var(--his-column) + 26px); top: 46%; margin: 0; padding: 10px 18px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); font-family: var(--font-body); font-style: italic; font-size: var(--fs-xl); line-height: 1.2; rotate: -1deg; }
+.exchange-says { position: absolute; left: calc(var(--his-column) + 26px); top: 46%; margin: 0; padding: 10px 18px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); font-family: var(--font-body); font-style: italic; font-size: var(--fs-lg); line-height: 1.25; max-width: 330px; box-sizing: border-box; rotate: -1deg; }
 .exchange-board { position: absolute; left: 42%; right: 3%; top: 46%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 16px; }
 .jack { --cut: var(--paper); position: relative; display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 8px 14px 8px 12px; text-align: left; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); border-radius: 4px; }
 .jack b { font-family: var(--font-display); font-weight: normal; font-size: var(--fs-xl); line-height: 1; letter-spacing: 0.03em; }
@@ -565,7 +567,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .exchange-price[data-short] { color: var(--mark); }
 [data-form="phone"] .door-tag.call-tag { flex-direction: row; min-height: 44px; min-width: 88px; }
 [data-form="phone"] .exchange-who { width: 26%; }
-[data-form="phone"] .exchange-says { left: calc(var(--his-column) + 4px); top: 50%; padding: 5px 10px; font-size: var(--fs-md); }
+[data-form="phone"] .exchange-says { left: calc(var(--his-column) + 4px); top: 43%; max-width: calc(38% - var(--his-column) - 14px); padding: 5px 10px; font-size: var(--fs-md); }
 [data-form="phone"] .exchange-board { left: 38%; right: 8px; top: 21%; gap: 8px; }
 [data-form="phone"] .jack { min-height: 58px; padding: 4px 8px; gap: 8px; }
 [data-form="phone"] .jack b { font-size: var(--fs-lg); }

@@ -41,10 +41,10 @@ export function cardsSaying(game: Game, word: Word): readonly RewardCard[] {
 export const askAct = (word: string): string => `ask:${word}`;
 /** Whether an action asks for a word: for the sim's players, most of whom do not know that they can (sim goes.ts, genre-draft.ts). */
 export const isAsking = (a: Action): boolean => a.t === "mech" && a.payload.startsWith(askAct(""));
-const timesAsked = (run: RunState): number => run.informant?.times ?? 0;
+const timesAsked = (run: Pick<RunState, "informant">): number => run.informant?.times ?? 0;
 
 /** What the next word costs, or null in a game with nobody to ask. */
-export function askPrice(game: Game, run: RunState): number | null {
+export function askPrice(game: Game, run: Pick<RunState, "informant">): number | null {
   const price = game.content.informant?.price;
   return price === undefined ? null : price.base + price.step * timesAsked(run);
 }
@@ -54,6 +54,13 @@ const wordOf = (game: Game, id: string): Word => {
   if (word === undefined) throw new Error(`nobody can be asked for ${id}`);
   return word;
 };
+
+/** What is said once the word is named: its price, what the next will cost, and how much is short. */
+export function saysOf(game: Game, run: Pick<RunState, "gold" | "informant">, id: string): string {
+  const { says, price } = game.content.informant!, now = askPrice(game, run)!, w = wordsOf(game);
+  const fill: Readonly<Record<string, string>> = { word: wordOf(game, id).word, price: sumSaid(w, now), next: sumSaid(w, now + price.step), short: sumSaid(w, Math.max(0, now - run.gold)) };
+  return (run.gold < now ? says.short : says.named).replace(/\{(\w+)\}/g, (_, k: string) => fill[k]!);
+}
 
 /** What is laid out for a word asked for as the `nth` of the run, from 0, and remembered. A card that comes made better and lost the word by it comes plain. */
 export function laidOutFor(game: Game, run: RunState, id: string, nth: number): CardOffer[] {
@@ -97,12 +104,12 @@ export function askFor(sim: Sim, payload: string): boolean {
 }
 
 /** Whom one can ask, what the next word costs, and each word with how many cards say it; `key` null while there is not the money. Nobody while a caller waits for his answer. */
-export type InformantView = { readonly name: string; readonly by: string; readonly at: string; readonly says?: string; readonly price: number; readonly lays: number; readonly words: readonly { readonly id: string; readonly word: string; readonly cards: number; readonly key: ActionKey | null }[] };
+export type InformantView = { readonly name: string; readonly by: string; readonly at: string; /** What is said as he comes. */ readonly says: string; readonly price: number; readonly lays: number; readonly words: readonly { readonly id: string; readonly word: string; readonly cards: number; /** What is said once it is named. */ readonly says: string; readonly key: ActionKey | null }[] };
 
 export function informantView(game: Game, run: RunState, legal: readonly LegalAction[]): { readonly informant?: InformantView } {
   const { informant } = game.content;
   const price = askPrice(game, run);
   if (informant === undefined || price === null || callerNow(game, run) !== null) return {};
   const keyOf = (id: string): ActionKey | null => legal.find((l) => l.action.t === "mech" && l.action.payload === askAct(id))?.key ?? null;
-  return { informant: { name: informant.name, by: informant.by, at: informant.at, ...(informant.says === undefined ? {} : { says: informant.says }), price, lays: economyValue(game, run, "offerSize"), words: informant.words.map((w) => ({ id: w.id, word: w.word, cards: cardsSaying(game, w).length, key: keyOf(w.id) })) } };
+  return { informant: { name: informant.name, by: informant.by, at: informant.at, says: informant.says.comes, price, lays: economyValue(game, run, "offerSize"), words: informant.words.map((w) => ({ id: w.id, word: w.word, cards: cardsSaying(game, w).length, says: saysOf(game, run, w.id), key: keyOf(w.id) })) } };
 }
