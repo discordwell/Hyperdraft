@@ -38,6 +38,7 @@ log = logging.getLogger(__name__)
 LONGEST = 100  # moves in a line that is looked at. Some can be made for ever (a setting, on and off), and each takes its time
 ANSWERS = 60  # so many answers to a question are looked at before what asks it is taken to spare the match
 LOSES_IN = 8  # deals in which a move has to lose the match before whoever makes it is warned
+WINS_IN = 12  # and those in which it is made again before it is said to win, where the game does not list them (``TableGame.tries``)
 UNSURE = {"unsure": True}  # stands in a preview's board where the deals disagree
 MAYBE = {**UNSURE, "maybe": True}  # a card that lies there in some of the deals only: so many more there may be
 UPDATED = "The game was updated"  # what a match says that goes on under other rules than it was played by
@@ -263,22 +264,40 @@ class Match:
         for game, ids in worlds:
             with counted(ids.copy()):
                 boards.append(self.board(game, me))
-        ends = self._ends(worlds, me) if reason is None else None
-        if ends and not (certain and len(worlds) == 1):  # what is hidden decided part of it: only what every deal says is said
-            ends = ends if self._ends(self._other_deals(now, me, moves, max(self.rules.looks, LOSES_IN)), me) == ends else None
+        lost = reason is None and self._all_lost(worlds, me)
+        if lost and not (certain and len(worlds) == 1):  # what is hidden decided part of it: only what every deal says is said
+            lost = self._all_lost(self._other_deals(now, me, moves, max(self.rules.looks, LOSES_IN)), me)
+        won = reason is None and certain and self._won(worlds[0][0], me) and self._wins(now, me, moves, turned=len(worlds) > 1)
         was = self.board(now.game, me)
         board, hid = agreed(boards, was=was), False
         if not self.rules.makes:
             board, hid = covered(board, {*was["cards"], *(cid for move in moves for cid in (move.source, *move.targets) if cid)})
         return {"played": len(moves), "reason": reason, "sure": certain and len(worlds) == 1 and not hid, "moves": moves, "board": board,
-                "won": ends == "won", "lost": ends == "lost"}
+                "won": won, "lost": lost}
 
-    def _ends(self, worlds: list[tuple[Any, Counter]], me: str) -> Optional[str]:
-        """``won`` or ``lost`` where the match is over for ``me`` in all of them, and the same way."""
-        over = [self.rules.port.outcome(game) for game, _ in worlds]
-        if any(end is None or end.winner is None for end in over):
-            return None
-        return "won" if all(end.winner == me for end in over) else "lost" if all(end.winner != me for end in over) else None
+    def _all_lost(self, worlds: list[tuple[Any, Counter]], me: str) -> bool:
+        return all(end is not None and end.winner not in (None, me) for end in (self.rules.port.outcome(game) for game, _ in worlds))
+
+    def _won(self, game: Any, me: str) -> bool:
+        end = self.rules.port.outcome(game)
+        return end is not None and end.winner == me
+
+    def _wins(self, now: Standing, me: str, moves: list[Action], turned: bool) -> bool:
+        """Whether ``moves`` win the match whatever the other side may hold, as far as ``me`` can know it. Said where a trap could still spring it is a false promise,
+        and left out only where one does lie there it gives the trap away: so it hangs on what ``me`` sees and on nothing else. Every deal has to end so, and in none may the
+        other side have been able to step in (``foresee`` is sure). ``turned``: something hidden came up on the way, and unless the game can list the deals nothing is said then."""
+        if turned and self.rules.worlds(now.game, me) is None:
+            return False
+        listed = self.rules.tries(now.game, me)
+        worlds = [self._deal_again(now, me, n) for n in range(1, WINS_IN)] if listed is None else [(world, Counter(now.ids)) for world in listed]
+        for world in worlds:
+            for move in moves:
+                refusal, sure, _ = self._make(world, me, move.id)
+                if refusal or not sure:
+                    return False
+            if not self._won(world[0], me):
+                return False
+        return True
 
     def moves_after(self, move_ids: list[str], seat: str) -> list[Action]:
         """What ``seat`` could do after a line of its moves, in the first deal ``ahead`` looks at."""
@@ -669,19 +688,7 @@ class Match:
         except KeyError as gone:
             raise Stale(f"{gone} is not there any more") from gone
         for entry in log:
-            what, _, rest = entry.partition(":")
-            if what == "undo":
-                match.undo(match.mover)
-            elif what == "fault":
-                match.log.append(entry)
-                match._add(None, "fault", rest)
-                match._publish()
-            elif what == "still":
-                match.replayed_unseen()
-            elif what == "concede":
-                match.concede(match.seats[int(rest or setup.you or 0)])
-            else:
-                match._again(entry)
+            match.again(entry)
         return match
 
     @classmethod
@@ -750,6 +757,22 @@ class Match:
         mine = json.loads(json.dumps(self.written()[1]))
         return mark(mine) == kept["mark"] if "mark" in kept else (
             mine["steps"] == kept["steps"] and all(mine[k] == kept[k] for k in PLACE))
+
+    def again(self, entry: str) -> None:
+        """Do what one entry of a ``log`` says."""
+        what, _, rest = entry.partition(":")
+        if what == "undo":
+            self.undo(self.mover)
+        elif what == "fault":
+            self.log.append(entry)
+            self._add(None, "fault", rest)
+            self._publish()
+        elif what == "still":
+            self.replayed_unseen()
+        elif what == "concede":
+            self.concede(self.seats[int(rest or self.setup.you or 0)])
+        else:
+            self._again(entry)
 
     def _again(self, move_id: str) -> None:
         if self.mover is None:

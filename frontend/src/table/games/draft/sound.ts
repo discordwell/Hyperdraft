@@ -228,6 +228,34 @@ const voices: Record<string, Voice> = {
     struck(s, { at: 0.006, f: 174, ring: 0.3, peak: 0.4, modes: MODES.casting, dull: 1.5 });
     china(s, 0.03, 0.4, 0.8);
   }), 2),
+  /* What a life feels has three weights that are told apart with closed eyes: until 2026-12-29 a hit for 1 and one for 8 were the same low thud, 3 dB apart. */
+  nick: v(170, 'light', (s) => { // a spoon falls over
+    thud(s, 0, s.vary(205, 0.05), 0.07, 0.75);
+    china(s, 0.004, 0.14, 0.5);
+    s.burst({ at: 0, dur: 0.04, type: 'bandpass', freq: s.vary(2300, 0.08), q: 0.9, attack: 0.0006, peak: 0.9 });
+  }),
+  rush: v(460, 'way', (s) => { // it is felt coming
+    s.burst({ at: 0, dur: 0.29, type: 'bandpass', freq: 260, to: 1900, q: 0.7, attack: 0.25, peak: 1.9 });
+    s.burst({ at: 0, dur: 0.27, type: 'lowpass', freq: 120, to: 420, q: 0.8, attack: 0.24, peak: 1.2 });
+  }, 1),
+  sweep: v(1900, 'kills', (s) => s.hall(1.3, 1500, -12, () => { // the engine lets go all its steam, and it rolls through the car
+    horn(s, 0, 0.34, ['D3', 'A3', 'C4'], 1);
+    steam(s, 0.16, 1.05, 2.1);
+    s.burst({ at: 0.2, dur: 0.8, type: 'lowpass', freq: 90, to: 240, q: 0.7, attack: 0.1, peak: 2 });
+    thud(s, 0.24, 48, 0.5, 1.2);
+    china(s, 0.3, 0.8, 1.3);
+    shatter(s, 0.42, 0.6, 14, 1700, 0.6);
+  }), 1),
+  maim: v(1700, 'kills', (s) => s.hall(1.2, 1100, -12, () => { // the brakes are pulled: the car stands on its nose, and all that stood on the table lies under it
+    thud(s, 0, 56, 0.44, 1.25);
+    thud(s, 0.13, 46, 0.4, 0.7);
+    s.burst({ at: 0, dur: 0.24, type: 'bandpass', freq: s.vary(440, 0.05), to: 170, q: 0.5, attack: 0.0008, peak: 2.4 });
+    struck(s, { at: 0.006, f: 112, ring: 0.9, peak: 0.5, modes: MODES.casting, dull: 1.3 });
+    creak(s, 0.12, 0.8, 236, 0.5);
+    china(s, 0.03, 0.7, 1.3);
+    shatter(s, 0.1, 0.55, 15, 1500, 0.8);
+    [0.42, 0.6, 0.86].forEach((at, i) => glass(s, at, s.vary(930 - i * 110, 0.05), 0.1, 0.4 - i * 0.1));
+  }), 2),
   blocked: v(280, 'light', (s) => { // a tray takes it
     struck(s, { at: 0, f: s.vary(560, 0.03), ring: 0.24, peak: 0.9, modes: MODES.casting, dull: 1.1 });
     s.burst({ at: 0, dur: 0.05, type: 'bandpass', freq: 2100, to: 1300, q: 0.8, attack: 0.0007, peak: 1 });

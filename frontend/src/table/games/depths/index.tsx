@@ -21,6 +21,7 @@ import './read.css';
 import './lesson.css';
 
 const reaches = (c: Card) => (c.top === undefined || c.floor === undefined ? '' : c.top === c.floor ? `${DEPTH_NAMES[c.top]} only` : `${DEPTH_NAMES[c.top]} to ${DEPTH_NAMES[c.floor]}`);
+const depthName = (depth: number) => `${depth === 0 ? 'the ' : ''}${DEPTH_NAMES[depth]}`;
 const paid = ([t, s]: readonly [number, number]) => [t && `${t} ${t === 1 ? 'Torpedo' : 'Torpedoes'}`, s && `${s} Sonar`].filter(Boolean).join(' and ') || 'nothing';
 const KINDS: Partial<Record<Card['kind'], string>> = { order: 'Order', standing: 'Standing order: it stays', mine: 'Mine', boat: 'Boat' };
 
@@ -84,6 +85,11 @@ export default defineGame<DepthsBoard>({
     if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: 'Nobody on your side has found it.', glance: true };
     const place = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
     return { text: [toReader(card), isBoat(card) && card.kind === 'boat' ? '' : counts(card, board), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: toReader(card) || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: [...(/\bfound\b/.test(card.text ?? '') ? ['Find'] : []), ...(card.keys ?? []), ...(card.keys?.some((key) => /\bguard/i.test((TERMS as Record<string, string>)[key] ?? '')) ? ['Guard'] : [])], wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
+  },
+  elsewhere: (spots, board) => { // a Light Carrier let go in the middle of the sea went back into the hand without a word (2026-12-29)
+    const [move] = [...spots.values()].flat(), card = move?.kind === 'launch' && move.source ? board.cards[move.source] : undefined;
+    if (!card || card.top === undefined || card.floor === undefined) return null;
+    return `${card.name} ${card.top === card.floor ? `lies only at ${depthName(card.top)}` : `can lie from ${depthName(card.top)} to ${DEPTH_NAMES[card.floor]}`}`;
   },
   emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
   beat: (raw, board, step) => beat(raw, board, step),

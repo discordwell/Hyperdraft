@@ -314,3 +314,12 @@ it('what they lay down last has landed before your turn begins', () => {
   expect(waits('you')).toBeGreaterThan(500);
   expect(waits('foe')).toBeLessThan(500);
 });
+
+// Two who filmed it, 2026-12-29: the last page of a match said nothing of the draft, and "Back to the table" not that a card waits there.
+it('the end of a match in a draft names what comes next, and only the match that is played now does', () => {
+  const next = (record: [number, number], won: boolean, id = 'm9') => {
+    keep(settled({ phase: 'play', record, matches: [...Array(record[0] + record[1]).fill({ match: 'm0', won: true }), { match: 'm9', won: null }] }));
+    return game.after!({ run: 'r', id, over: { won } } as never)!.word;
+  };
+  expect([next([0, 0], true), next([1, 0], false), next([1, 1], true), next([1, 0], true, 'm0')]).toEqual(['Take a card', 'Back to the table', 'To the end', 'Back to the table']);
+});

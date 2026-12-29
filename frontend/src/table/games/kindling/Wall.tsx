@@ -48,8 +48,9 @@ export function Wall({ who, id, onPoint }: { who: Who; id: string | null; onPoin
   const { front, hand } = play.board[who], read = !play.hold && play.looking?.id === id && !!hand?.includes(id);
   const aside = read ? 'read' : !!front && front !== id && play.board.cards[front]?.size === 'vast' ? 'aside' : undefined;
   const over = play.board[who === 'you' ? 'foe' : 'you'].front, half = plan.half[who], spots = (!aside && play.board.cards[over ?? '']?.size === 'vast' && half.yields) || half[aside ?? 'shadows'];
-  // Between the two shadows of a side and those of the other hangs the picture of the place; without one the inner cups hang higher, over the face.
-  const spotOf = (i: number) => { const spot = spots[Math.min(i, spots.length - 1)]; return i > 0 && plan.wide && !aside && !play.board.place ? [spot[0], spot[1], HIGH] as const : spot; };
+  // The picture of the place hangs between the shadows of one side and those of the other. The inner one moves aside for it: its cups hung lower instead, and lay on the
+  // face of every third form (Webmother's, a new player, 2026-12-29).
+  const spotOf = (i: number) => { const spot = spots[Math.min(i, spots.length - 1)]; return i > 0 && plan.wide && !aside ? [play.board.place && spots === half.shadows ? half.beside : spot[0], spot[1], HIGH] as const : spot; };
   return (
     <div className="kin-wall" data-who={who}>
       {become.map((b, i) => (

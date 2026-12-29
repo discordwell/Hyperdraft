@@ -34,7 +34,7 @@ import { Back, Blade, Blossom, DoesSign, Flag, MoreIn, Palm, Standard, doesSays 
 import { Bare, Beasts, Grain, Ground, Ribs, Tree, u } from './Cloth';
 import type { Dye } from './cloth/dye';
 import { crownOf } from './cloth/plants';
-import { standsIn, useFeltEnd } from './comings';
+import { standsIn } from './comings';
 import { dyesOf, manaOf, sizeOf } from './cut';
 import { laidDown } from './returns';
 import { rolledOut } from './unrolls';
@@ -512,7 +512,10 @@ const WORDS: Record<string, string> = { send_all: 'All attack', combat: 'To comb
  * On a phone on its `side` it is there too, but no finger meets a flag 12 px wide (a player of 28 December set one and could not tell what he had done): it opens the large one. */
 function Buttons({ phone, side }: { phone: boolean; side: boolean }) {
   const { table, game, board, going } = usePlay<MagicBoard>(), [cord, setCord] = useState(false), [told, setTold] = useState<string | null>(null), turn = useRef<HTMLDivElement>(null);
-  const { moves } = table, main = game.endMove?.(moves), wary = !!board.stops?.hold, more = useSeasoned(game.id) || wary, hold = more || side ? moves.find((m: Move) => m.kind === 'hold') : undefined;
+  // While the one that was pressed is on its way they stay as they lay: it stood there alone, twice as wide, and "End turn" came up over itself (two filmers, 2026-12-29).
+  const kept = useRef(table.moves);
+  if (!table.busy) kept.current = table.moves;
+  const moves = kept.current, main = game.endMove?.(moves), wary = !!board.stops?.hold, more = useSeasoned(game.id) || wary, hold = more || side ? moves.find((m: Move) => m.kind === 'hold') : undefined;
   const opens = (on: boolean) => { setCord(on); setTold(null); };
   useEffect(() => {
     if (!cord) return;
@@ -531,7 +534,7 @@ function Buttons({ phone, side }: { phone: boolean; side: boolean }) {
       <div ref={turn} className="ty-turn" data-large={side || phone ? '' : undefined} data-open={cord && hold ? '' : undefined}>{(phone || side) && <p>{told ?? <>Where you stop <b>in your turn</b> <b data-foe="">in theirs</b></>}</p>}<Cord tells={phone || side ? setTold : undefined} />{(phone || side) && always}</div>
       <div className="ty-buttons">
         <div className="ty-beside">
-          {[...moves, ...going.filter((m) => !moves.includes(m))].filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className={`ty-small ${unsaid(m, main) ? 'mx-unsaid' : ''} ${going.includes(m) ? 'ty-goes' : ''}`}>{WORDS[m.kind]}</MoveButton>)}
+          {moves.filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className={`ty-small ${unsaid(m, main) ? 'mx-unsaid' : ''} ${going.includes(m) ? 'ty-goes' : ''}`}>{WORDS[m.kind]}</MoveButton>)}
           {here && <MoveButton move={here} className="ty-small ty-never" says={`For the rest of this match you do not stop at this moment of ${board.active === 'you' ? 'your' : 'their'} turn, unless they do something. Set its flag on the cord to stop here again.`}>Not here again</MoveButton>}
           {phone ? hold && <button type="button" className={`t-button ty-small ty-hold ty-opens ${wary ? 'ty-kept' : ''}`} aria-expanded={cord} aria-label="Where you stop" onClick={() => opens(!cord)}><Flag /></button> : !side && always}
         </div>
@@ -620,8 +623,9 @@ function Fan({ l, n, first, children }: { l: Layout; n: number; first: boolean; 
 
 export function Table({ board, table }: BoardProps<MagicBoard>) {
   const { preview, hold, aim, card, game, asked, lands, looking } = usePlay<MagicBoard>();
-  const own = useRef<HTMLDivElement>(null), ended = useFeltEnd(table.ended), l = useEnded(useLayout(own), !!ended), page = table.page!, soon = useSoon();
-  const then = (preview ? (preview.board as MagicBoard) : soon) ?? null, fight = open(board.combat), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), striking = struck.length > 0;
+  const own = useRef<HTMLDivElement>(null), { ended } = table, l = useEnded(useLayout(own), !!ended), page = table.page!, soon = useSoon();
+  // What will come of it is shown while you decide. Once it is on its way everybody is whole and has the numbers of now, until it touches them.
+  const then = (table.yours && (preview ? (preview.board as MagicBoard) : soon)) || null, fight = open(board.combat), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), striking = struck.length > 0;
   // While the blows fall, what they were foreseen to do stays until each is felt.
   const shown = striking ? fight : open(then?.combat) ?? (then ? null : fight);
   const now = !fight ? 'calm' : fight.stage === 'placing' && fight.by === 'you' ? 'short' : 'full';
@@ -687,9 +691,10 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           {flown && <Banners lanes={lanes} fight={flown} shown={(fight && shown) || flown} short={mode === 'short'} full={full} bare={mode === 'short' && (!l.phone || stands.some((s) => s.spot.close)) /* what gets through is what stands on its plate, and the flag says the whole */} />}
           <Life who="foe" l={l} name={foeName} after={after('foe')} fight={shown?.result ? shown : null} unsure={now === 'short' && hangsOnBlocks(fight!, board.foe.life)} />
           <Life who="you" l={l} name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} after={after('you')} fight={shown?.result ? shown : null} />
+          {board.ask?.kind === 'mulligan' && !page.watch && <span className="ty-begins" data-say={board.ask.prompt} aria-label={board.ask.prompt} style={{ left: u(l.life[board.active].x + (l.phone ? 118 : 48)), top: u(l.life[board.active].y + (l.phone ? 8 : 186 * l.life[board.active].s)) }}>1st</span>}
           {SIDES.map((who) => <Shields key={who} who={who} l={l} />)}
           {stands.map((s) => (
-            <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} fell={fell.has(s.id) ? (told ? 'torn' : 'whole') : undefined} doom={undone.includes(s.who) || (falls.get(s.id)?.away ? 'away' : !!falls.get(s.id)?.dies)} worn={worn(s.id)} />
+            <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} fell={fell.has(s.id)} doom={undone.includes(s.who) || (table.yours && (falls.get(s.id)?.away ? 'away' : !!falls.get(s.id)?.dies))} worn={worn(s.id)} />
           ))}
           <i className="ty-veil" />
           {/* Whose turn it is not, their half lies in the dark, but not who stands on it. */}

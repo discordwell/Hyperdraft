@@ -93,7 +93,7 @@ def _sower(c):
 
 rule("Sower of Temptation", etb(_sower, CREATURE))
 rule("Mulldrifter", etb(draws(2)))
-rule("Keiga, the Tide Star", dies(lambda c: c.steal(c.t(), "for good"), CREATURE))
+rule("Keiga, the Tide Star", dies(lambda c: c.steal(c.t(), c.t()), CREATURE))
 
 
 def _hybrid(c):
