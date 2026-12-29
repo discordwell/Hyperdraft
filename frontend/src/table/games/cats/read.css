@@ -28,3 +28,5 @@
 .t-table[data-game=cats] .t-read-line { font-size: 16px; opacity: .92; }
 .t-table[data-game=cats] .t-read-flavour { font-size: 16px; }
 .t-table[data-game=cats] .t-stuff .t-danger.t-danger { box-shadow: 0 0 0 2px #ffe6ae, var(--key-edge); }
+/* What a mark at the door says of itself: a scrap of the same felt. */
+.t-table[data-game=cats] .t-record-told { padding: 10px 15px 11px; border-radius: 4px; background: radial-gradient(120% 130% at 30% 0, #b23c62, #982d50 70%); color: #fff4df; font-weight: 500; outline: 1.5px dashed rgb(255 240 214 / .62); outline-offset: -5px; box-shadow: 0 3px 1px rgb(40 12 40 / .35), 0 8px 14px rgb(30 12 50 / .4); }

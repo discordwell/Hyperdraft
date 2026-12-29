@@ -47,8 +47,8 @@
 .mc-body > :is(.t-fate, .t-gathered, .t-chosen) { z-index: 6; }
 /* Whoever is held has its numbers with it as soon as the blow costs it something: what a trade costs is said before it is made. */
 .mc-body > .t-fate { translate: var(--away, 0 0); }
-.mc-body:is([data-held=drag], [data-held=click]) .mc-plate:not(:has(.t-then)) { visibility: hidden; }
-.mc .mc-body:is([data-held=drag], [data-held=click]) > .mc-plate { top: 100%; z-index: 7; outline: none; translate: var(--away, 0 0); }
+.mc-body:is([data-held=drag], [data-held=click]):not([data-ghost]) .mc-plate:not(:has(.t-then)) { visibility: hidden; }
+.mc .mc-body:is([data-held=drag], [data-held=click]):not([data-ghost]) > .mc-plate { top: 100%; z-index: 7; outline: none; translate: var(--away, 0 0); }
 .mc .t-fate { background: none; font-size: 58px; color: var(--bone); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(3px 3px 0 var(--ink)); }
 .t-table:has(.mc) :is([data-gone], [data-felled]) .t-fate { display: none; } /* it has come true: a skull hid the fall it foretold (29 December 2026) */
 .mc-body[data-over] > .t-fate { scale: -1 1; } /* over to them, which is to the right */
@@ -266,13 +266,13 @@
 .mc .t-hand-card { border-radius: 0; }
 .mc .t-hand-card[data-can=use]::after { inset: 0; border-radius: 0; box-shadow: inset 0 0 0 4px #ffd45a, inset 0 0 0 5px var(--ink); }
 .mc .t-hand-card:not([data-can=use]):not([data-raised]) .mc-card-art { filter: brightness(.82) saturate(.7); }
-.t-table:has(.mc) .t-held { transition: opacity .1s; }
-.t-table:has(.mc) .t-held[data-aimed] { opacity: .38; }
-/* An event looks for its target from its place in the hand: raised it lay over the cave, so that who stood there was neither seen nor to be aimed at. Over a target
- * it is as see-through as a mob over its square. */
+/* Over a place it can go to the card stays a card, small and above the pointer: who will stand there is seen at the place itself (`useScene` in World.tsx). It had been
+ * made of glass, and neither it nor what lay under it could be read (29 December 2026). */
+.t-table:has(.mc) .t-held-card { transition: scale .13s cubic-bezier(.3, 0, .3, 1), translate .13s cubic-bezier(.3, 0, .3, 1); }
+.t-table:has(.mc) .t-held[data-aimed]:not([data-falls]) .t-held-card { scale: .58; translate: 0 -50%; }
+/* An event looks for its target from its place in the hand: raised it lay over the cave, so that who stood there was neither seen nor to be aimed at. */
 .mc .t-hand-card[data-held]:not([data-held=tap], [data-carried]), .mc[data-aims] .t-hand-card[data-held=tap] { transform: translate(var(--x), 0); }
-.mc .t-hand-card[data-held]:not([data-carried]) { transition: transform .15s cubic-bezier(.3, 0, .2, 1), opacity .1s; }
-.mc[data-aims] .t-hand-card[data-held]:not([data-carried]) { opacity: .38; }
+.mc .t-hand-card[data-held]:not([data-carried]) { transition: transform .15s cubic-bezier(.3, 0, .2, 1); }
 
 .t-table:has(.mc:not([data-phone])) .t-announce-card { left: auto; right: 7vw; top: 47%; width: 210px; translate: 0 -54%; }
 /* a card held up to be read: whoever is on it hops and breathes, and a thing rocks */
@@ -330,7 +330,7 @@
 .mc[data-phone] .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
 .mc[data-phone] .mc-num .mc-sign { width: 9px; height: 9px; }
 .mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px + var(--under, 0px)); }
-.mc[data-phone] .mc-body:is([data-held=drag], [data-held=click]) > .mc-plate { top: calc(50% - 6px); margin-left: var(--beside); } /* the finger is below, and whom it strikes right behind */
+.mc[data-phone] .mc-body:is([data-held=drag], [data-held=click]):not([data-ghost]) > .mc-plate { top: calc(50% - 6px); margin-left: var(--beside); } /* the finger is below, and whom it strikes right behind */
 .mc[data-phone] .mc-plate[data-quiet] { top: calc(100% - 10px + var(--under, 0px)); }
 .mc[data-phone] .mc-plate[data-quiet] .mc-num { height: 15px; padding: 0 2px; font-size: 13px; line-height: 15px; }
 .mc[data-phone] .mc-plate[data-quiet] .mc-sign { width: 8px; height: 8px; }

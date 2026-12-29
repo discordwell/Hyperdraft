@@ -10,7 +10,7 @@ const HIGH = 26; // px, about what they are on a phone
 const FACE = 56; // a cat one has to know by its face, as on the plate over the hedge
 const mid: CSSProperties = { left: '50%', top: '50%' };
 const patch = (of: 'sleek' | 'fluffy' | 'scrappy' | 'sneaky') => () => <Patch of={of} size={HIGH} style={{ rotate: 'none' }} />;
-const spanOf = (n: string): Span => { const by = Number(n.replace('~', '')); return n.startsWith('~') ? [0, by, by + 3] : [by, by, by]; };
+const spanOf = (n: string): Span => { const [least, most = least] = n.split(' to ').map(Number); return [least, most, most]; };
 
 /** By name: with what stands after the colon. None is called like a word of the rules, which the wiki marks before it draws. */
 export const ON_TABLE: Record<string, (n: string) => ReactNode> = {

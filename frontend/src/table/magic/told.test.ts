@@ -86,3 +86,12 @@ it('an exiled card says whether it comes back, and an answer without a card says
   expect(['Scry 2', 'Gain 3 life', 'Two +1/+1 counters', 'no more', 'pay 3'].filter((label) => !answerSays({ label: `Hellrider: ${label}` }, asks))).toEqual([]);
   expect(answerSays({ label: 'Hellrider: Gain 3 life' }, asks)).toContain('from 20 to 23');
 });
+
+// Told wrong to players, 2026-12-29: "uses Unearth" of a card that was only cycled, and Ragavan "died" where Kari Zev exiles him.
+it('a card that is cycled is not used, and a token that is exiled does not die', () => {
+  expect(tell({ kind: 'act', by: 'foe', label: 'Unearth: Cycle' })).toBe('cycles Unearth');
+  const side = (creatures: string[]) => ({ id: 'x', creatures, others: [], lands: [], graveyard: [], exile: [], hand: [] });
+  const at = (creatures: string[], text: string) => ({ you: { ...side(creatures), id: 'you' }, foe: { ...side([]), id: 'foe' }, stack: text ? [{ id: 's', card: null, name: 'Kari Zev', by: 'you', kind: 'trigger', text, targets: [], x: null }] : [], cards: { r: { name: 'Ragavan', token: true, power: 2, toughness: 1 } } }) as unknown as MagicBoard;
+  const says = (text: string) => tell({ kind: 'resolve', by: 'you', label: "Kari Zev's ability happens", board: at([], '') }, at(['r'], text));
+  expect([says('Exile that token at end of combat.'), says('Sacrifice a creature.')]).toEqual([expect.stringMatching(/Ragavan goes into exile/), expect.stringMatching(/Ragavan dies/)]);
+});

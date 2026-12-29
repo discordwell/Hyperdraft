@@ -216,7 +216,7 @@ MANUAL = (
         "{{ring}}the place this round is for.",
         "Beside a house: {{points:{FULL}}}all its points, {{deeds:+{SUN}}}those of them that come from what cats do. By your hand: {{basket:{ROOM}}}how many cats still come to it, {{clock}}how far the match is.",
         "While you hold a cat over a place: {{ticket:+{SUN}}}what it brings, green when that is good for you and {{ticket:{ILL}}}red when it is not. "
-        "When you lead, it goes from what you can count on to the best it may bring you, and on their side up to what their best answer brings them: you do not know who comes. {{ticket:~+{BOWL}}}Against a cat under a blanket it is what it mostly brings. "
+        "{{ticket:+{COUCH} to {BOWL}}}When you lead, or answer a cat under a blanket, it goes from the worst to the best that may come: you do not know which cat yours meets. Without a colour it may be good or bad. "
         "{{rosette}}If you win the round, {{torn}}if they do, {{head:?}}you choose something then, {{head:? theirs}}they choose.",
     ), (
         ("Why do the signs beside a fight go pale?", "This time they do not come true: a cat that wants to win has lost, or lies at another place."),

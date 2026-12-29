@@ -14,7 +14,7 @@ import { friendFrom, landsMs, type CatBeat } from './beats';
 import { arrives, nears, stalks, type Bout } from './fight';
 import { HOP_UP, LIFTS, LOOKS, carriedHome, couchScene, downScene, friendComes, hopMs, outOfBasket, overHedge, runsOff, unveilScene, waitScene, waveOf, type Carry } from './scene';
 import { Cat, Drawing, bodyOf, catJob, fringeOf, tagAt } from './Drawn';
-import { LEAST, edgeAt, ringOf, seats, type Layout, type Seat } from './layout';
+import { LEAST, edgeAt, ringOf, seats, type HouseAt, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
 import rules from './rules.json';
@@ -93,7 +93,8 @@ const MANY = 4;
 
 /** Where the cats of a house's place lie, those a preview would bring among them, and the shades of those who count there from the other house. `awake`: so many waves of them have sat up. `sits`: who has sat up for a moment, on the part of the page where it lies: nothing goes anywhere. */
 function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], find: (id: string) => CatCard | undefined, who: Who, awake: number, sits: ReadonlySet<string>): Spot[] {
-  const house = at[who], out: Spot[] = [];
+  // At the end they sit up: on a phone held sideways above the panel that comes then, elsewhere a row further down, for they are higher now (the film report, 2026-12-29).
+  const low = at.s < 0.5 && !at.phone, house: HouseAt = who === 'you' && awake > 0 ? { ...at[who], ...(low ? { beamFrom: 0.14, beamTo: 0.5 } : at.phone ? {} : { beamFrom: 0.34 }) } : at[who], out: Spot[] = [];
   for (const place of PLACES) {
     const guests = zone(`${OTHER[who]}.${place}`).filter((c) => inBoth(find(c.id))).map((c) => ({ ...c, guest: true }));
     const all = [...zone(`${who}.${place}`).map((c) => ({ ...c, guest: false })), ...guests], cats = [...all.filter((c) => !c.ghost), ...all.filter((c) => c.ghost)], sick = place === 'bowl' && board[who].sick;

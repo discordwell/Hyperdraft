@@ -31,6 +31,8 @@ class Effort:
     most: int = 99  # the moves such a line may have
     safe: int = 0  # positions looked at in a turn for an end of it that does not lie open to a win in sight
     plans: int = 0  # how many of ours that could go forward in place of the Active are weighed beside the likely moves; 0: no plans at all
+    front: bool = False  # it fights whoever stands in front, and pulls nobody up but for the win
+    ease: float = 0.0  # moves that win at most so much less often than the best are as good to it, and it takes one of them by lot
     last: int = 0  # with so many Prize cards left to either side such a plan is played on to the end of the match as well
 
 
