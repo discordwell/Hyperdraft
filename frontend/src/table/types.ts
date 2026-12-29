@@ -81,6 +81,8 @@ export type Beat = {
   toward?: string;
   /** What the line at the top says while this is told, in place of what the step was: nobody ended a turn that took 5 of 25 (Depths' mine, 2026-12-29). */
   tells?: string;
+  /** With it your turn begins: the sign of it comes now, and what the turn brings you after this beat (Finance: the bill of theirs falls first, in the same step; 2026-12-29). */
+  calls?: boolean;
   /** How long it stays, against the others: 2 is twice as long. */
   lasts?: number;
   /** What is used in this step does it before everybody's eyes: its card is held up only while it has words nobody has read. */

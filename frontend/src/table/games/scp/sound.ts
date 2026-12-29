@@ -140,6 +140,23 @@ const voices: Record<string, Voice> = {
     slap(s, 0.05, 165, 0.6);
   }),
   curtain: v(520, 'played', (s) => curtain(s, 0, 0.44)),
+  stirs: v(620, 'works', (s) => { // a breath behind the cloth, in and out: for the guards alone
+    breath(s, 0, 0.5, 74);
+    s.burst({ at: 0.04, dur: 0.16, type: 'bandpass', freq: 700, to: 380, q: 0.7, attack: 0.06, peak: 0.35 });
+    s.burst({ at: 0.2, dur: 0.18, type: 'bandpass', freq: 640, to: 330, q: 0.7, attack: 0.07, peak: 0.4 });
+  }),
+  tossed: v(380, 'played', (s) => { // a card one may not keep: crushed in the hand, and into the iron basket
+    paper(s, 0, 0.1, 3100, 1500, 0.9);
+    s.grains({ at: 0, span: 0.13, count: 14, dur: [0.002, 0.007], freq: [1800, 5200], q: 1.6, db: [-14, -5], accel: 0.9 });
+    struck(s, { at: 0.17, f: 520, ring: 0.13, peak: 0.45, modes: MODES.casting, dull: 1.4 });
+    slap(s, 0.17, 190, 0.45);
+  }),
+  propped: v(330, 'works', (s) => { // cardboard, set down on its foot: it rocks once
+    for (const [at, n] of [[0, 0.8], [0.12, 0.5], [0.21, 0.28]]) {
+      slap(s, at, 235, 0.5 * n);
+      knock(s, at, 620, 0.7 * n, 0.016);
+    }
+  }),
   'door-set': v(430, 'shown', (s) => {
     thud(s, 0, 112, 0.2, 1.2);
     iron(s, 0, 270, 0.34, 0.8);
@@ -406,6 +423,17 @@ const voices: Record<string, Voice> = {
     bolt(s, 0.16, 400, 0.8);
     bolt(s, 0.27, 360, 0.8);
   }), 2),
+  rams: v(620, 'great', (s) => s.hall(0.7, 1200, -11, () => { // what is behind the shutters throws itself against them
+    thud(s, 0, 62, 0.3, 1.3);
+    iron(s, 0, 118, 0.42, 0.9);
+    s.grains({ at: 0.01, span: 0.18, count: 12, dur: [0.004, 0.012], freq: [500, 1900], q: 2, db: [-16, -6] });
+  }), 2),
+  barred: v(900, 'prize', (s) => { // the shutters meet and are bolted, and 0.4 s later bars fall before its window
+    thud(s, 0, 84, 0.24, 1);
+    iron(s, 0, 176, 0.4, 0.8);
+    bolt(s, 0.1, 380, 0.7);
+    for (const i of [0, 1, 2]) struck(s, { at: 0.53 + 0.02 * i, f: 900 + 170 * i, ring: 0.12, peak: 0.45, modes: MODES.bar, dull: 1.1 });
+  }, 2),
   kept: v(280, 'prize', (s) => {
     thud(s, 0, 130, 0.14, 0.8);
     slap(s, 0, 170, 0.6);
@@ -493,6 +521,7 @@ function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
   switch (step.kind) {
     case 'gain': return purse(before, after, theirs ? 'foe' : 'you');
     case 'draw': return [{ voice: 'draw' }];
+    case 'drop': return [{ voice: 'tossed', after: theirs ? 0 : 0.12, pan: theirs ? -0.4 : 0 }]; // over the limit
     case 'heat': return [{ voice: 'heat', after: theirs ? 0 : 0.08 }];
     case 'run': return theirs ? [{ voice: 'strike' }] : [];
     case 'back': return [{ voice: 'away', pan: -0.3 }];

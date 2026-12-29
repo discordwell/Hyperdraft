@@ -1,25 +1,42 @@
 /** The three questions the game asks outside a turn: who begins, who comes to the front, which card to take. */
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { say } from '../../audio';
-import { MoveButton, usePlay } from '../../kit';
+import { MoveButton, Painting, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
+import { toReader } from '../../kit/sides';
 import type { Move } from '../../types';
 import { at, usePlan } from './layout';
+import { signs } from './signs';
 import { Slip } from './Slip';
 import type { KinBoard } from './types';
 import { STEP } from './words';
 
-const WORDS: Record<string, string> = { open: 'Who begins in front?', promote: 'Who comes to the front?' };
+const WORDS = { open: 'Who begins in front?', promote: 'Who comes to the front?' };
 
 export function Asked({ board }: { board: KinBoard }) {
   const { table, hold, zone } = usePlay<KinBoard>();
   const plan = usePlan();
   if (board.deciding === 'take') return <Taking />;
+  if (table.yours && board.deciding === 'open') return <Bill />;
   // It gives way to whoever is held or pointed at, who is shown standing there.
-  if (!table.yours || !board.deciding || !(board.deciding in WORDS)) return null;
+  if (!table.yours || board.deciding !== 'promote') return null;
   return (
     <div className="kin-asks" data-of={board.deciding} data-say={STEP} data-holding={hold || zone('you.front').length ? '' : undefined} style={at(plan, plan.asks)}>
-      <b>{WORDS[board.deciding]}{board.turn_of === 'foe' && board.attack_may_come && <small>They have not attacked yet</small>}</b>
+      <b>{WORDS.promote}{board.turn_of === 'foe' && board.attack_may_come && <small>They have not attacked yet</small>}</b>
+    </div>
+  );
+}
+
+/** Who may begin, each with what it does in words, as on a playbill: this is the one quiet moment in which one reads, and nobody can choose without knowing what they do (the owner,
+ * 2026-12-29, for all games). It hangs over your own half, where nobody stands yet, and gives way to whoever is held or looked at, who is shown standing there with what it can become. */
+function Bill() {
+  const { table, card, hold, looking, board, zone } = usePlay<KinBoard>();
+  const ids = table.moves.filter((m) => m.kind === 'open' && m.source).map((m) => m.source!), names = ids.map((id) => card(id)?.name), who = ids.filter((_, i) => names.indexOf(names[i]) === i);
+  const away = !!hold || zone('you.front').length > 0 || !!(looking?.id && board.you.hand?.includes(looking.id));
+  return (
+    <div className="kin-asks kin-bill" data-of="open" data-say={STEP} data-holding={away ? '' : undefined} style={{ '--n': who.length } as CSSProperties}>
+      <b>{WORDS.open}</b>
+      <ul>{who.map((id) => { const c = card(id); return <li key={id}><Painting art={c?.art} width={120} /><p><b>{c?.name}</b> {signs(toReader(c) ?? '')}</p></li>; })}</ul>
     </div>
   );
 }
