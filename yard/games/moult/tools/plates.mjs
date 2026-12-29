@@ -155,7 +155,7 @@ ${all.map(shape).join("\n")}
 // itself a deeper one: she is bare vellum when she is Soft, and is not seen on chalk.
 // The wood of the title has half a wash; with as much on all of them, one place was hardly to be told from the next (2026-12-29).
 const VELLUM = "#f4e8cc", DEEPER = "#d2bd92", OLD = [VELLUM, 50], NEW = [VELLUM, 24];
-const BACK = { "hanger-wood": OLD, cart: [VELLUM, 34], inwall: [DEEPER, 32], tanks: [DEEPER, 44], mushrooms: [DEEPER, 34], anthill: [VELLUM, 32, 0.93], "chalk-hole": [DEEPER, 58], "sand-pit": [DEEPER, 62], "hasp-front": [DEEPER, 42], "hasp-kitchen": [DEEPER, 46], "hasp-stair": [DEEPER, 42], "hasp-street": [DEEPER, 42], "king-back": [VELLUM, 26], "king-door": [DEEPER, 34], "king-stairs": [VELLUM, 26] }, FLOOR = 0.87;
+const BACK = { "hanger-wood": OLD, cart: [VELLUM, 34], inwall: [DEEPER, 32], tanks: [DEEPER, 44], mushrooms: [DEEPER, 34], anthill: [VELLUM, 32, 0.93], "chalk-hole": [DEEPER, 58], "sand-pit": [DEEPER, 62], "hasp-front": [DEEPER, 24], "hasp-kitchen": [DEEPER, 24], "hasp-stair": [DEEPER, 24], "hasp-street": [DEEPER, 24], "king-back": [VELLUM, 26], "king-door": [DEEPER, 34], "king-stairs": [VELLUM, 26] }, FLOOR = 0.87;
 /** The grounds as they were laid last: another wash is another picture. */
 const LAID = join(dirname(fileURLToPath(import.meta.url)), "laid.json"), laid = existsSync(LAID) ? JSON.parse(readFileSync(LAID, "utf8")) : {};
 for (const f of pictures(join(root, "ground"))) {
