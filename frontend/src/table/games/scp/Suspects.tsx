@@ -55,7 +55,7 @@ export function Suspects({ unseen, lies = [], heat, mine, whole }: { unseen: Uns
       {whole ? <small>{monstersIn(unseen)} of {unseen.cards} unseen cards are monsters</small> : (
         <span className="scp-share">
           {mine && <span data-say={SAYS.theirs}><Sign is="crew" />?</span>}
-          <span data-say={SAYS.unseen(monstersIn(unseen), unseen.cards, mine)}><Sign is="monster" />{monstersIn(unseen)}<i>/{unseen.cards}</i></span>
+          <span data-good={mine ? undefined : ''} data-say={SAYS.unseen(monstersIn(unseen), unseen.cards, mine)}><Sign is="monster" />{monstersIn(unseen)}<i>/{unseen.cards}</i></span>
         </span>
       )}
       {all.length > first && <span className="scp-rest">{all.slice(first).map(one)}</span>}

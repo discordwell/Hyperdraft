@@ -287,13 +287,14 @@ function opened(raw: Raw, step: Step<Scp>, board: Scp): Shown | null {
   const short = steal ? again && !burned.length && !pays : !!lie && (expected || !(burned.length || pays || brings.length));
   // A monster nobody has got away with stays, whatever kept it there: over one that had burned their last card stood "Not a monster" (2026-12-24).
   const outcome: Outcome = steal ? 'stolen' : lie ? 'lie' : find('slips') ? 'slips' : step.board.cards[card].kind === 'monster' ? 'stays' : 'seen';
-  const { text } = step.board.cards[card] as { text?: string }, arrests = !!find('lost') || (!!lie && /arrests one of the crew/.test(text ?? '') && (board[thieves].table ?? []).some((c) => { const one = board.cards[c]; return known(one) && one.kind === 'crew'; }));
+  const { text } = step.board.cards[card] as { text?: string }, kept = find('stays') ? `The thieves cannot pay ${/\d+/.exec(text ?? '')?.[0] ?? 'for it'}, and it stays.` : find('slips') ? "It goes back to the guards' hand." : ''; // told in the words of a theft (2026-12-29)
+  const arrests = !!find('lost') || (!!lie && /arrests one of the crew/.test(text ?? '') && (board[thieves].table ?? []).some((c) => { const one = board.cards[c]; return known(one) && one.kind === 'crew'; }));
   return {
     kind: 'reveal', shows: card, outcome, sound: null, place: raw.place as string, ...(arrests && { arrests }),
     lasts: missing ? hangs(false, burned.length, pays) + DOOM : hangs(!!short, burned.length, pays), ...(short && !missing && { glance: true }),
     n: Number(steal?.worth ?? lie?.n ?? burns),
     burned, burns, missing, pays, had, brings, hand, set,
-    says: sentences(`Behind the last door: ${name}${burned.length ? `, which ${burning(burned, step.board, backIn(here), missing > 0)}` : ''}${missing ? `. The thieves' hand is empty, and ${some(missing, 'card')} more must burn` : ''}${pays || brings.some((b) => b.what === 'money') ? '.' : ''}`, paying(pays), bringing(brings)),
+    says: sentences(`Behind the last door: ${name}${burned.length ? `, which ${burning(burned, step.board, backIn(here), missing > 0)}` : ''}${missing ? `. The thieves' hand is empty, and ${some(missing, 'card')} more must burn` : ''}${pays || kept || brings.some((b) => b.what === 'money') ? '.' : ''}`, paying(pays), kept, bringing(brings)),
   };
 }
 
