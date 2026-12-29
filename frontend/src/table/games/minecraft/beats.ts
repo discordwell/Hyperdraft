@@ -227,6 +227,12 @@ const onYou = (by: Who) => (by === 'foe' ? { on: 'you' } : {});
 /** Another of what they have just built (a Torch beside a Torch) goes on with it: one row of them, and not one deed after the other. */
 export const goesOn = (step: Step<McBoard>, last: Step<McBoard>): boolean | undefined => (
   [step, last].every((s) => s.kind === 'craft' && s.by === 'foe') && step.source === last.source) || undefined;
+/** So much of the pace a step is still looked at once it is told (`GameModule.leaves`): the picture comes back from a Bed, and whom the last blow killed lies there. */
+export function leaves({ beats }: Step<McBoard>, before: McBoard): number {
+  const all = beats as unknown as Log[], beds = [before.you.bed, before.foe.bed];
+  if (all.some((l) => l.is === 'wake' || (l.is === 'die' && beds.includes(l.id!)))) return 0.5;
+  return all.some((l) => l.is === 'die' && MOBS.has(before.cards[l.id!]?.kind)) ? 0.38 : 0;
+}
 /** What needs no telling when it is your own. */
 const QUIET = /^(come|step|torch|gain|wear)$/;
 
