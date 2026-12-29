@@ -7,10 +7,10 @@ import { painted, strikesAs, type giantOf, type Kind } from './strikes';
 import { Sparks, jitter, px, type Point } from './Throw';
 
 /** So far along it, from its tail to its head, is what touches first. */
-const HEAD: Record<Kind, number> = { ember: 0.86, drop: 0.78, leaf: 0.7, gear: 0.5, claws: 0.5, moon: 0.9, puff: 0.6, root: 0.5, scythe: 0.5, blade: 0.5, sun: 0.5, ring: 0.5, web: 0.6, wave: 0.6, jaw: 0.5, thorn: 0.96 };
+const HEAD: Record<Kind, number> = { ember: 0.86, drop: 0.78, leaf: 0.7, gear: 0.5, claws: 0.5, moon: 0.9, puff: 0.6, root: 0.5, scythe: 0.5, blade: 0.5, sun: 0.5, ring: 0.5, web: 0.6, wave: 0.6, jaw: 0.5, thorn: 0.96, petal: 0.9 };
 /** How large it is against the others. */
-const LARGE: Record<Kind, number> = { ember: 1.12, drop: 1, leaf: 1, gear: 0.8, claws: 1.3, moon: 0.9, puff: 1, root: 0.95, scythe: 1.7, blade: 1.5, sun: 0.85, ring: 0.95, web: 1.15, wave: 1.7, jaw: 1.1, thorn: 1.1 };
-const FLASH: Record<Kind, string> = { ember: '#ff9a3c', drop: '#7fc4ff', leaf: '#e6d36a', gear: '#ffc257', claws: '#ff6a4d', moon: '#b98cff', puff: '#a98be0', root: '#e9c88a', scythe: '#b8f06a', blade: '#ffe9a8', sun: '#ffcf5a', ring: '#ffb070', web: '#eef1f6', wave: '#7fc4ff', jaw: '#e8f0a0', thorn: '#e9c88a' };
+const LARGE: Record<Kind, number> = { ember: 1.12, drop: 1, leaf: 1, gear: 0.8, claws: 1.3, moon: 0.9, puff: 1, root: 0.95, scythe: 1.7, blade: 1.5, sun: 0.85, ring: 0.95, web: 1.15, wave: 1.7, jaw: 1.1, thorn: 1.1, petal: 1.1 };
+const FLASH: Record<Kind, string> = { ember: '#ff9a3c', drop: '#7fc4ff', leaf: '#e6d36a', gear: '#ffc257', claws: '#ff6a4d', moon: '#b98cff', puff: '#a98be0', root: '#e9c88a', scythe: '#b8f06a', blade: '#ffe9a8', sun: '#ffcf5a', ring: '#ffb070', web: '#eef1f6', wave: '#7fc4ff', jaw: '#e8f0a0', thorn: '#e9c88a', petal: '#f7b8cf' };
 const SPARK: Partial<Record<Kind, readonly string[]>> = { ember: ['#fff3b0', '#ffb347', '#ff6b2c'], gear: ['#fffbe0', '#ffd23a', '#ff9a3c'], moon: ['#fdf4ff', '#c9a2ff', '#8a5cf0'], scythe: ['#f6ffe0', '#b8f06a', '#6fbf3a'], blade: ['#fffdf0', '#ffd75c', '#ffb347'], sun: ['#fff3b0', '#ffb347', '#ff6b2c'] };
 
 /** `wide`: of the great one, from a blow of 1 to one of 7 and more. */
@@ -112,7 +112,7 @@ export function Strike({ t, from, to, unit, d, lands, f, only }: { t: Thrown; fr
       : kind === 'gear' ? <One kind={kind} of={of} w={w} act="springs" ms={460} delay={lands} style={{ '--x0': px(hit.x), '--y0': px(hit.y), '--x1': px(hit.x - d * w * 0.75), '--y1': px(hit.y - w * 0.62), '--ym': px(hit.y + to.h * 0.5), '--r0': `${20 * d}deg`, '--r1': `${-230 * d}deg`, '--d': d }} />
       : small(kind === 'puff' ? 3 + Math.round(2 * f) : 3 + Math.round(6 * f), (i, r) => { // it goes to pieces
         const a = kind === 'leaf' ? Math.PI * (0.15 + 0.7 * (r(6) + 0.5)) : (i / (3 + 6 * f)) * Math.PI * 2 + r(6), far = w * (0.42 + (r(7) + 0.5) * 0.4), [x, y] = [Math.cos(a) * far * 1.15 + d * w * 0.12, Math.sin(a) * far * (kind === 'leaf' ? 1.2 : 0.9)], s = x < 0 ? -1 : 1;
-        return <One key={`p${i}`} kind={kind === 'sun' ? 'ember' : kind} of={kind === 'sun' ? 'ember' : of} tint={tint} w={w * (0.17 + (r(8) + 0.5) * 0.13) * (kind === 'puff' ? 2.4 : 1)} act={kind === 'leaf' ? 'flutters' : kind === 'drop' ? 'drips' : kind === 'puff' ? 'drifts' : 'bursts'} ms={kind === 'leaf' || kind === 'puff' ? 760 : 430} delay={lands - 6 + i * 6}
+        return <One key={`p${i}`} kind={kind === 'sun' ? 'ember' : kind} of={kind === 'sun' ? 'ember' : of} tint={tint} w={w * (0.17 + (r(8) + 0.5) * 0.13) * (kind === 'puff' ? 2.4 : 1)} act={kind === 'leaf' || kind === 'petal' ? 'flutters' : kind === 'drop' ? 'drips' : kind === 'puff' ? 'drifts' : 'bursts'} ms={kind === 'leaf' || kind === 'petal' || kind === 'puff' ? 760 : 430} delay={lands - 6 + i * 6}
           style={{ '--x0': px(hit.x), '--y0': px(hit.y), '--x1': px(hit.x + x), '--y1': px(hit.y + y), '--r1': `${slant(x, y, s).toFixed(0)}deg`, '--d': s, '--drop': px(w * 0.34) }} />;
       })}
     {SPARK[kind] && <Sparks x={hit.x} y={hit.y} w={w * 0.7} h={w * 0.9} n={Math.round(6 + 14 * f)} size={(8 + 6 * f) * unit} colours={SPARK[kind]!} delay={lands - 10} over={70} />}</>}

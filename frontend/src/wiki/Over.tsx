@@ -88,26 +88,52 @@ function standsOn(page: HTMLElement, [el]: readonly Element[]): { x: number; y: 
   return right - x < 4 || foot - y < 4 ? null : { x: (x - at.left) / k, y: (y - at.top) / k, w: (right - x) / k, h: (foot - y) / k };
 }
 
-/** How large a name is written on a phone, about: as the frame's own style has it there, in larger letters on an upright one. */
-const LETTER = 6.9, LINE = 13, PAD = 12, WIDE = 116, UPRIGHT = 15 / 13;
-/** On a phone the names of a full table lay on one another, and none could be read or pressed (thirteen in SCP, held sideways, 2026-12-29). Those that find no free place are not
- * written: the thing stays lit, says its name when it is touched, and stands in the list as before. The largest things keep theirs. */
+/** How large a name is written on a phone: as the frame's own style has it there (`.wk-tag`), in larger letters on an upright one, in the game's own typeface, which is measured. */
+const LETTER = 6.9, LINE = 1.2, PAD = 12, WIDE = 116, SMALL = 13, UPRIGHT = 15, ALIKE = 1.6;
+type Wide = (words: string) => number;
+/** How wide words are in that typeface; where nothing can be measured (a test), about. Guessed for all games alike, Cats' names came out wider and lay on one another by 4 to 12 px. */
+function lettersOf(page: Element, px: number): Wide {
+  const pen = typeof CanvasRenderingContext2D === 'undefined' ? null : document.createElement('canvas').getContext('2d'), face = getComputedStyle(page).getPropertyValue('--t-display').trim();
+  if (!pen || !face) return (words) => words.length * LETTER * (px / SMALL);
+  pen.font = `700 ${px}px ${face}`;
+  return (words) => pen.measureText(words).width;
+}
+/** The box a name takes: it breaks between words where it would be wider than the frame lets it be. */
+function boxOf(words: string, wide: Wide, px: number): { w: number; h: number } {
+  const most = WIDE - PAD, lines = words.split(' ').reduce<string[]>((all, word) => (all.length && wide(`${all[all.length - 1]} ${word}`) <= most ? [...all.slice(0, -1), `${all[all.length - 1]} ${word}`] : [...all, word]), []);
+  return { w: Math.ceil(lines.length > 1 ? WIDE : wide(words) + PAD) + 1, h: Math.ceil(lines.length * px * LINE) + 5 };
+}
+/**
+ * On a phone the names of a full table lay on one another, and none could be read or pressed (thirteen in SCP, 2026-12-29). A name is written where it covers no other name, and of nothing else that is
+ * lit more than its foot. The large things choose first; where one finds no place, none of about its size or smaller has a name: one cat of eighteen without one looked like a mistake (two new players, the same day).
+ * What has none stays lit, says its name when it is touched, and stands in the list as before.
+ */
 export function named(things: readonly LitThing[], page: HTMLElement, room: Room, k: number): LitThing[] {
   if (room.form !== 'phone') return [...things];
   const at = things.map((t) => (t.parts[0] ? standsOn(page, t.parts[0]) : null)), asks = (i: number) => at[i] !== null && things[i].kind === 'thing';
-  const box = (i: number) => ({ x: at[i]!.x * k, y: at[i]!.y * k, w: at[i]!.w * k, h: at[i]!.h * k });
-  const larger = room.h > room.w ? UPRIGHT : 1;
-  const size = (words: string) => { const long = words.length * LETTER * larger + PAD; return { w: Math.min(WIDE, long), h: LINE * larger * Math.min(3, Math.ceil((long - PAD) / (WIDE - 1.6 * PAD))) + 6 }; };
-  const all = things.flatMap((_, i) => (asks(i) ? [i] : [])).sort((a, b) => box(b).w * box(b).h - box(a).w * box(a).h), kept: number[] = [];
-  for (const i of all) {
-    const names = [...kept, i].map((n) => ({ ...size(things[n].title), of: box(n), foe: false }));
-    const bare = things.flatMap((_, n) => (at[n] && n !== i && !kept.includes(n) && !(asks(n) && all.indexOf(n) > all.indexOf(i)) ? [box(n)] : [])); // what has no name is not written over
-    const lie = namesAt(names, bare, { w: room.w * k, h: room.h * k }).map((p, n) => ({ ...p, w: names[n].w, h: names[n].h }));
-    const free = lie.every((a, n) => lie.every((b, m) => m <= n || a.x + a.w <= b.x + 1 || b.x + b.w <= a.x + 1 || a.y + a.h <= b.y + 1 || b.y + b.h <= a.y + 1));
-    if (free) kept.push(i);
+  const box = (i: number) => ({ x: at[i]!.x * k, y: at[i]!.y * k, w: at[i]!.w * k, h: at[i]!.h * k }), area = (i: number) => box(i).w * box(i).h;
+  const px = room.h > room.w ? UPRIGHT : SMALL, wide = lettersOf(page, px), sizes = things.map((t) => boxOf(t.title, wide, px));
+  const all = things.flatMap((_, i) => (asks(i) ? [i] : [])).sort((a, b) => area(b) - area(a));
+  const cuts = (a: Flat, b: Flat) => a.x + a.w > b.x + 1 && b.x + b.w > a.x + 1 && a.y + a.h > b.y + 1 && b.y + b.h > a.y + 1;
+  /** Whether all of these find a place of their own together. */
+  const fit = (those: readonly number[]) => {
+    const names = those.map((n) => ({ ...sizes[n], of: box(n), foe: false })), others = things.flatMap((_, n) => (at[n] ? [n] : []));
+    const lie = namesAt(names, others.filter((n) => !those.includes(n)).map(box), { w: room.w * k, h: room.h * k }).map((p, n) => ({ ...p, w: names[n].w, h: names[n].h }));
+    const hides = (a: Flat, o: Flat) => Math.max(0, Math.min(a.x + a.w, o.x + o.w) - Math.max(a.x, o.x)) * Math.max(0, Math.min(a.y + a.h, o.y + o.h) - Math.max(a.y, o.y)) > HIDES * o.w * o.h;
+    return lie.every((a, n) => lie.every((b, m) => m <= n || !cuts(a, b)) && others.every((o) => o === those[n] || things[o].kind === 'sign' || contains(box(o), box(those[n])) || !hides(a, box(o))));
+  };
+  let kept: readonly number[] = [];
+  for (let from = 0; from < all.length;) { // all of about one size at once
+    const to = all.findIndex((i, n) => n > from && area(all[from]) > area(i) * ALIKE), next = [...kept, ...all.slice(from, to < 0 ? undefined : to)];
+    if (!fit(next)) break;
+    kept = next;
+    from = next.length;
   }
   return things.map((t, i) => (asks(i) && !kept.includes(i) ? { ...t, kind: 'card' as const } : t));
 }
+type Flat = { x: number; y: number; w: number; h: number };
+const HIDES = 0.25; // so much of another thing a name may lie on
+const contains = (o: Flat, i: Flat) => o.x <= i.x + 1 && o.y <= i.y + 1 && o.x + o.w >= i.x + i.w - 1 && o.y + o.h >= i.y + i.h - 1; // the place something stands in
 
 export default function Over({ game, trail, walk, table, page }: {
   game: GameModule; trail: readonly Step[]; walk: Pick<Walk, 'on' | 'back' | 'out'>; table: RefObject<HTMLElement>; page: { current: () => OnPage };

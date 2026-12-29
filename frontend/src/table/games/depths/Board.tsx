@@ -331,6 +331,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const boats = [...laid.values()].filter((b) => !down(b.id));
   const lost = boats.length < laid.size;
 
+  /** Whether there is a shot or a card left in this turn, or one could end it: diving and looking can be done nearly always. */
+  const left = table.yours && !board.shot && board.active === 'you' ? table.moves.some((x) => x.why_not === null && /^(fire|launch|play)$/.test(x.kind)) : null;
   const view: View = {
     m, light: board.light, held, focus, pointer, mine: board.active === 'you', asks: table.yours && !!shot?.seen,
     poses: new Map(boats.map((berth): [string, Pose] => [berth.id, {
@@ -364,7 +366,10 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);
       else if (beat.kind === 'mine') s.tears(beat.from!, beat.to!);
       else if (beat.kind === 'sunk') s.sink(beat.to!);
-      else if (beat.kind === 'found') s.ping(flag(sideOf(board, beat.to!) === 'you' ? 'foe' : 'you'), beat.to!);
+      else if (beat.kind === 'found') { // the wave leaves from who finds: a Sea Scout at the Surface did, and it left from the Flagship far below (2026-12-29)
+        const finder = sideOf(board, beat.to!) === 'you' ? 'foe' : 'you', scout = table.coming?.source;
+        s.ping(scout && sideOf(table.coming!.board, scout) === finder && isBoat(table.coming!.board.cards[scout]) ? scout : flag(finder), beat.to!);
+      }
       if (beat.answer) s.answer(beat.answer.by, beat.answer.at, table.beatMs, beat.answer.blow);
     }
     const after = beat && (beat.kind === 'hurt' || (beat.kind === 'run' && beat.lasts! < 1)) && table.coming ? table.steps[table.coming.n + 1] : undefined;
@@ -430,7 +435,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const nobody = board.active === 'foe' && (board.foe.unguarded || drone);
   return (
     <div
-      ref={root} className="dp" data-turn={board.active} data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-over={held && !mine && !held.launches && held.depth !== null ? '' : undefined} data-shot={shot ? '' : undefined} data-asks={asksThings ? '' : undefined} data-looks={play.preview?.move.kind === 'look' ? '' : undefined} data-lost={lost ? '' : undefined}
+      ref={root} className="dp" data-turn={board.active} data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-over={held && !mine && !held.launches && held.depth !== null ? '' : undefined} data-shot={shot ? '' : undefined} data-asks={asksThings ? '' : undefined} data-looks={play.preview?.move.kind === 'look' ? '' : undefined} data-lost={lost ? '' : undefined} data-left={left === true ? '' : undefined} data-done={left === false ? '' : undefined}
       onPointerOver={(e) => point(e.pointerType === 'mouse' ? e.target as Element : null)} onPointerLeave={() => point(null)}
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px`, '--answer': `${m.answer}px` } as CSSProperties}
     >
@@ -657,8 +662,8 @@ function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, grows, s
         {stepsIn !== undefined && <Guard key={`${stepsIn}`} who="can" data-goes={stepsIn ? undefined : ''} data-say="It can step in on their turn. Once it has fired, it cannot." />}
         {numbers && (
           <span className="dp-hull" data-came={came ? '' : undefined} role="img" aria-label={`Hull ${now}${changes ? `, would be ${will}` : ''}`}>
-            <Plate is="hull" max={card.hull}>{now}</Plate>
-            {comes !== null && <><To /><Plate is="hull" max={card.hull} then={comes > (now ?? 0) ? 'more' : comes > 0 ? 'less' : 'none'} went={!changes}>{comes}</Plate></>}
+            <Plate is="hull" foe={!mine} max={card.hull}>{now}</Plate>
+            {comes !== null && <><To /><Plate is="hull" foe={!mine} max={card.hull} then={comes > (now ?? 0) ? 'more' : comes > 0 ? 'less' : 'none'} went={!changes}>{comes}</Plate></>}
             {perhaps && <><To /><span className="dp-maybe" data-say={`If ${perhaps.ours ? 'yours fires back' : 'another boat steps in'}, this one ${perhaps.left === 0 ? 'sinks' : perhaps.left === null ? 'may be hit' : `may be left with ${perhaps.left} hull`}.${perhaps.open && perhaps.left !== null ? ' A dark boat may do worse.' : ''}`}><Plate is="hull" maybe>{perhaps.left === 0 ? <Skull /> : perhaps.left ?? '?'}</Plate></span></>}
           </span>
         )}

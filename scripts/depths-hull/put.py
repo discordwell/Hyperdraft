@@ -14,10 +14,11 @@ import hashlib
 import json
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 TOP = Path(__file__).resolve().parents[2]
 CAME = Path(os.environ.get("HYPERDRAFT_PICTURES", TOP)) / "assets/card_art/depths/fleet"  # orders: docs/cards/orders/depths-boats.json
@@ -28,11 +29,28 @@ SUB, SHIP, FLIES = "sub", "ship", "flies"
 BOATS: dict[str, tuple[float, str]] = {
     "u_boat_wolf_cub": (0.46, SUB), "pack_runner": (0.78, SUB), "echo_repeater": (0.68, SUB), "coastal_raider": (0.76, SHIP), "iron_coffin_veteran": (1.06, SUB), "frogman_squad": (0.9, SUB),
     "bottom_crawler_probe": (0.52, SUB), "diesel_whisper": (0.8, SUB), "decoy_buoy": (0.54, SUB), "pilot_cadet": (0.58, SUB), "u_class_stalker": (0.86, SUB),
-    "wolf_at_the_door": (1.26, SUB), "saber_strike_drone": (0.36, FLIES), "patrol_bomber": (0.48, FLIES), "escort_frigate": (0.68, SHIP), "light_carrier_shoho": (0.92, SHIP),
+    "wolf_at_the_door": (1.26, SUB), "saber_strike_drone": (0.46, FLIES), "patrol_bomber": (0.56, FLIES), "escort_frigate": (0.68, SHIP), "light_carrier_shoho": (0.92, SHIP),
     "heavy_cruiser_escort": (0.94, SHIP), "fleet_carrier_hiryu": (1.16, SHIP), "coastguard_cutter": (1.0, SHIP), "anti_sub_drone": (0.44, SUB), "salvage_diver": (0.8, SUB),
     "submersion_veteran": (0.78, SUB), "black_sea_veteran": (0.9, SUB), "steam_pinnace": (1.0, SUB),
 }
-LINE = {SUB: 0.3, SHIP: 0.55, FLIES: None}  # how far down the hull (without what stands on it) the water cuts it
+LINE = {SUB: 0.3, SHIP: 0.5, FLIES: None}  # how far down the hull (without what stands on it) the water cuts it
+
+
+def near(of: np.ndarray, reach: int, how: Callable) -> np.ndarray:
+    """What `how` makes of every point and those up to `reach` beside it."""
+    for axis in (0, 1):
+        pad = [(reach, reach) if k == axis else (0, 0) for k in (0, 1)]
+        wide, n = np.pad(of, pad, mode="edge"), of.shape[axis]
+        out = np.take(wide, range(n), axis)
+        for by in range(1, 2 * reach + 1):
+            out = how(out, np.take(wide, range(by, by + n), axis))
+        of = out
+    return of
+
+
+def around(mask: np.ndarray, reach: int) -> np.ndarray:
+    """How many of the points up to `reach` beside each are in it."""
+    return near(mask.astype(int), reach, np.add)
 
 
 def main_part(mask: np.ndarray, step: int = 8) -> np.ndarray:
@@ -58,6 +76,10 @@ def main_part(mask: np.ndarray, step: int = 8) -> np.ndarray:
     return np.kron(part == best[1], np.ones((step, step), bool))[: mask.shape[0], : mask.shape[1]]
 
 
+def came(key: str) -> Path | None:
+    return next((p for p in (CAME / f"{key}{end}" for end in (".png", ".webp")) if p.exists()), None)
+
+
 def cut(picture: Path) -> Image.Image:
     """The boat alone. What differs from the ground is boat; ground that shows between masts and wires goes too; and the light of the ground is taken out of its edge."""
     rgb = np.asarray(Image.open(picture).convert("RGB")).astype(float)
@@ -66,16 +88,13 @@ def cut(picture: Path) -> Image.Image:
     if np.abs(edge - ground).max(axis=1).mean() > 14:
         sys.exit(f"{picture.name}: its ground is not one flat colour")
     far = np.sqrt(((rgb - ground) ** 2).sum(axis=2))
-    alpha = np.clip((far - 14) / 46, 0, 1)
-    alpha[~main_part(alpha > 0.5)] = 0  # specks beside it
-    body = Image.fromarray(np.uint8(alpha > 0.5) * 255).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
-    around = Image.new("L", (body.width + 2, body.height + 2))
-    around.paste(body, (1, 1))
-    ImageDraw.floodfill(around, (0, 0), 128)
-    holes = around.crop((1, 1, body.width + 1, body.height + 1)).point(lambda v: 0 if v == 128 else 255)
-    inner = np.asarray(holes.filter(ImageFilter.MinFilter(7))) > 0
-    flat = np.asarray(Image.fromarray(np.uint8(np.minimum(far, 255))).filter(ImageFilter.BoxBlur(2))) < 12  # pale paint within the hull stays; the plain ground between masts does not
-    alpha[inner & ~flat] = 1
+    plain = far < 16
+    plain &= around(plain, 2) >= 6  # a pale speck in the paint is no hole, a gap between two rails is
+    # Where boat and ground meet, a point is as much boat as it is as far from the ground's colour as the boat is there: a wire is half of each, and stood in a white seam.
+    most = near(far, 3, np.maximum)
+    alpha = np.where(around(plain, 2) > 0, np.clip((far - 8) / np.maximum(most - 8, 24), 0, 1), 1.0)
+    alpha[plain] = 0
+    alpha[~main_part(alpha > 0.4)] = 0  # specks beside it
     a = alpha[..., None]
     own = np.where(a > 0.04, (rgb - ground * (1 - a)) / np.maximum(a, 0.04), 0)
     out = Image.fromarray(np.dstack([np.clip(own, 0, 255), alpha * 255]).astype("uint8"), "RGBA")
@@ -124,14 +143,15 @@ def main() -> None:
     figures = json.loads(FIGURES.read_text())
     if args.sheet:
         return sheet(args.sheet, figures)
-    prints = {k: hashlib.sha1((CAME / f"{k}.png").read_bytes()).hexdigest()[:10] for k in args.keys or BOATS if (CAME / f"{k}.png").exists()}
+    here = {k: p for k in args.keys or BOATS if (p := came(k))}
+    prints = {k: hashlib.sha1(p.read_bytes()).hexdigest()[:10] for k, p in here.items()}
     made = {}
     for key, print_ in prints.items():
         if not args.keys and figures.get(key, {}).get("of") == print_:
             continue
-        if (CAME / f"{key}.png").stat().st_size < 1000:
+        if here[key].stat().st_size < 1000:
             sys.exit(f"{key}: only its pointer is here (git lfs pull)")
-        made[key], figures[key] = measured(cut(CAME / f"{key}.png"), *BOATS[key])
+        made[key], figures[key] = measured(cut(here[key]), *BOATS[key])
         figures[key]["of"] = print_
     if args.look:
         return sheet(args.look, figures, made)

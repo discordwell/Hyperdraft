@@ -20,7 +20,7 @@ import { Lit, Pane, Picture, SCREEN } from './Pane';
 import type { Opening } from './paint/room';
 import { sourceOf } from './paint/source';
 import { leaveWindow } from './setIn';
-import { makeAhead } from './stage';
+import { PAINTED, makeAhead } from './stage';
 import './door.css';
 
 type Who = 'you' | 'foe';
@@ -344,7 +344,7 @@ function wallOf(stands: Stands): Job {
   const { fine, W, H, you, foe, name, niches, table, upright } = stands, u = unitOf(stands), round = (v: number) => Math.round(v * 10) / 10;
   const cut = ({ x, y, w, h }: Box, more: Omit<Opening, keyof Box>): Opening => ({ x: round(x / u), y: round(y / u), w: round(w / u), h: round(h / u), ...more });
   return {
-    what: 'room', w: Math.ceil(W / u), h: Math.ceil(H / u), k: Math.round(Math.min(1.25, u * (upright ? 1.4 : 1)) * fine * 100) / 100, table: Math.round(table / u), phone: upright,
+    what: 'room', ...PAINTED, w: Math.ceil(W / u), h: Math.ceil(H / u), k: Math.round(Math.min(1.25, u * (upright ? 1.4 : 1)) * fine * 100) / 100, table: Math.round(table / u), phone: upright,
     openings: [
       ...[you, foe].map((b) => cut(b, { frame: 'arch', rise: round((b.w * RISE) / u) })), ...(name ? [cut(name, { frame: 'arch', rise: round((name.h * 0.13) / u), lip: 0.8 })] : []),
       ...niches.map((b) => cut(b, { frame: 'rect', lip: 0.55 })),

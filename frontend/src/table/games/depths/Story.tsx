@@ -1,6 +1,7 @@
 /** How the match went, painted on the flank of the last page: the hull of both Flagships from turn to turn, and the turn that took the most from each. */
 import { standing } from '../../Log';
 import { Skull } from '../../kit/icons';
+import { Plate } from './signs';
 import type { Step, Who } from '../../types';
 import { SIDES, type DepthsBoard } from './board-state';
 
@@ -72,7 +73,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<DepthsBoard>[];
           >−{t.took[side]}</button>
         );
       })}
-      {SIDES.map((side) => <b key={side} className="dp-story-left" data-side={side} style={{ top: `${ends(side)}%` }}>{last[side].hull > 0 ? last[side].hull : <Skull />}</b>)}
+      {SIDES.map((side) => <b key={side} className="dp-story-left" data-side={side} style={{ top: `${ends(side)}%` }}>{last[side].hull > 0 ? <Plate is="hull" foe={side === 'foe'} max={last[side].hull_max}>{last[side].hull}</Plate> : <Skull />}</b>)}
     </div>
   );
 }

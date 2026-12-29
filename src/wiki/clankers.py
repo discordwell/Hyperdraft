@@ -272,6 +272,8 @@ SAID = ("outermost", "mounts", "comes off", "come off", "yard", "exhaust", "exha
 # Beside a part in the yard. A lance that had grown "for good" lay there small again, and nobody knew who may take it (players, 2026-12-27).
 LIES = "As good as new: what it had gained is gone. Whoever’s turn it is may weld it on for {price} compute."
 
+LIES_DRONE = "From here it can only be welded on, not built alone."
+
 
 # Who plays the two introduction pictures.
 SHOWN = ("Ironclad Foreman", "Modular Railgun", "Tungsten Carapace", "Sparkbot", "Tickle-Saw")
@@ -284,6 +286,7 @@ def said() -> dict[str, dict]:
         "terms": {term: render.render(f"glossary {term}", says, numbers) for term, says, _ in WORDS if term in SAID},
         "ahead": AHEAD,
         "lies": LIES,
+        "lies_drone": LIES_DRONE,
         **{key: {"you": render.render(key, says, numbers), "foe": render.render(key, says.replace("your", "their").replace("You", "They").replace("you", "they"), numbers)}
            for key, says in SIDES.items()},
         "overtime": render.render("overtime", "From then on whoever starts a turn loses {LOSS} workshop, and more each time.", numbers),

@@ -6,7 +6,7 @@ Being 2 better than they are before round 6 wins two matches in three, being 2 w
 
 ## What to keep
 
-Early in a hand: Mittens, The Cat Burglar, The Magnificent Bartholomew, Madam Inkblot. For later: Toby, Ottoman, Empress Pomf, Crumpet. Crumpet is for a round you cannot win: she sits on your couch even so. The Brigadier is for a cat whose power would hurt your couch, Princess Mayhem the Fourth before all others.
+Early in a hand: Mittens, The Cat Burglar, The Magnificent Bartholomew, Madam Inkblot. For later: Toby, Ottoman, Crumpet, and The Unobserved: she wins six leads in seven, and they see neither her nor the place. Crumpet is for a round you cannot win: she sits on your couch even so. The Brigadier is for a cat whose power would hurt your couch, Princess Mayhem the Fourth before all others.
 
 ## Lines
 
@@ -23,7 +23,7 @@ Ottoman is big and wins only one answer in seven. Lead him, or lose him: he stay
 ## Against the other houses
 
 - Naptime Tyrants: your best match, a little better than even. The couch and nothing else: 2 better before round 6 wins six in seven, level is nearly always lost. Their Landlord is paid for it, and Jealous Delilah in their house stops it: led for the sunbeam she stays with them, win or lose, and only The Cat Burglar fetches her.
-- Snack Rush: about even. They give you the couch and eat. Take the bowl leads you can; each is 6 points they do not get. Their best trick by far is Princess Mayhem the Fourth for your couch: keep The Brigadier or Toby for her.
+- Snack Rush: a little better than even. They give you the couch and eat. Take the bowl leads you can; each is 6 points they do not get. Their best trick by far is Princess Mayhem the Fourth for your couch: keep The Brigadier or Toby for her.
 - Shadow Cats: about even. They see your hand and lead Princess Mayhem the Fourth for your couch once two of theirs lie on their own. Lead for the sunbeam more often, so that not everything is in one place.
 - Greg's Diary: about even. They lead after each round they lose, so the couch decides less here: do not win small things.
 - Naptime Denial: about even. Your sunbeam pays 1 a cat, so the points are Mittens and the bowl.

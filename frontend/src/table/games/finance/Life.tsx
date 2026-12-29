@@ -8,7 +8,7 @@ import type { Beat, Who } from '../../types';
 import { picture } from './art';
 import { fly, spray } from './bits';
 import { BREATH, landsIn, pumped } from './blow';
-import { cheer, over, stage } from './Blows';
+import { cheer, stage } from './Blows';
 import type { Layout } from './layout';
 import { list, type FinanceBoard } from './types';
 
@@ -154,12 +154,13 @@ export function Ending({ won, was, outAt, fell }: { won: boolean | null; was: bo
     if (still()) return;
     const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1;
     const banner = street.querySelector<HTMLElement>(`.fi-banner[data-who=${lost}]`), lean = won ? 1 : -1;
-    const { x, y, k } = performance.now() - stage.at < 6000 ? stage : { x: 0, y: 0, k: 1 }, at = (dx: number, dy: number) => `${x + dx * u}px ${y + dy * u}px`, scale = String(k); // it hangs in the middle where a last blow fell
-    if (stage.goes) all.push(stage.goes);
-    if (banner) all.push(over(banner, 44, wait + 1100));
+    const { x, y, k, goes: hangs } = performance.now() - stage.at < 6000 ? stage : { x: 0, y: 0, k: 1, goes: null }, by = (dx: number, dy: number, turn: number) => `translate(${dx * u / k}px, ${dy * u / k}px) rotate(${lean * turn}deg)`; // it hangs in the middle where a last blow fell
+    // Where it hangs is one matter and how it falls another: with one flight in the place of the other it jumped back to its pole in between (Chromium, 2026-12-29).
+    if (banner && k !== 1) Object.assign(banner.style, { translate: `${x}px ${y}px`, scale: String(k), zIndex: '44' });
+    if (hangs) all.push(hangs);
     moves(banner, [
-      { translate: at(0, 0), scale, rotate: '0deg', opacity: 1, easing: 'ease-out' }, { translate: at(0, 0), scale, rotate: `${lean * 13}deg`, opacity: 1, offset: 0.14, easing: 'cubic-bezier(.5,0,1,.6)' },
-      { translate: at(lean * -30, 700), scale, rotate: `${lean * 24}deg`, opacity: 1, offset: 0.86 }, { translate: at(lean * -36, 860), scale, rotate: `${lean * 30}deg`, opacity: 0 },
+      { transform: by(0, 0, 0), opacity: 1, easing: 'ease-out' }, { transform: by(0, 0, 13), opacity: 1, offset: 0.14, easing: 'cubic-bezier(.5,0,1,.6)' },
+      { transform: by(lean * -30, 700, 24), opacity: 1, offset: 0.86 }, { transform: by(lean * -36, 860, 30), opacity: 0 },
     ], { duration: 1000, delay: wait, fill: 'both' });
     const goes = wait + (outAt ? 160 : 60);
     street.querySelectorAll<HTMLElement>(`.fi-trader[data-who=${lost}]`).forEach((it, i) => {
@@ -177,7 +178,10 @@ export function Ending({ won, was, outAt, fell }: { won: boolean | null; was: bo
     const r = banner?.getBoundingClientRect(), base = street.getBoundingClientRect(), box = street.querySelector<HTMLElement>('.fi-coins');
     const near = base.width / street.offsetWidth || 1; // the street has come nearer
     if (r) spray(box, 'coin', { x: (r.left + r.width / 2 - base.left) / near, y: (r.top + r.height * 0.4 - base.top) / near, dy: -1, spread: 1.4, n: 14, size: 24 * u, speed: 520 * u, wait: wait + 40, ms: 1300 });
-    return () => all.forEach((one) => one.cancel()); // who looks back finds the street as it was then: the banner was still gone, and the lines of an attack ran into the hand (2026-12-29)
+    return () => {
+      all.forEach((one) => one.cancel());
+      if (banner) Object.assign(banner.style, { translate: '', scale: '', zIndex: '' });
+    }; // who looks back finds the street as it was then: the banner was still gone, and the lines of an attack ran into the hand (2026-12-29)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return <i ref={own} hidden data-won={won === null ? undefined : String(won)} style={{} as CSSProperties} />;

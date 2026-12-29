@@ -63,6 +63,7 @@ describe.each(GAMES)('the end of a match of %s', (id) => {
     expect(screen.queryByText(/The table tripped/)).toBeNull();
     await later(1000);
     fireEvent.click(end.getByRole('button', { name: 'Look back' }));
+    expect(document.querySelector('.t-table')).toHaveAttribute('data-lies'); // the table steps aside for the list: it lay over the player's own half (29 December 2026)
     await screen.findByRole('dialog', { name: 'What happened' });
     expect(screen.queryByRole('dialog', { name: 'The match is over' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'The end' }));

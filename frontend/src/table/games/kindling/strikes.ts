@@ -7,19 +7,19 @@ const PAINTED = Object.fromEntries(Object.entries(import.meta.glob<string>('./st
 /** What strikes with a painting that is not its own: for good, where it is the same thing; and where a flat sign beside the painted ones looks poorer than the nearest of
  * them (the lead, 2026-12-29). One that has a painting of its own by its name uses that. */
 const SAME: Partial<Record<Sprite, string>> = { rain: 'drop', needle: 'thorn', paw: 'claws', lash: 'blade' };
-const STANDS_IN: Partial<Record<Sprite, string>> = { petal: 'leaf', note: 'leaf' };
+const STANDS_IN: Partial<Record<Sprite, string>> = { note: 'leaf' };
 const nameOf = (of: Sprite): string | undefined => [of, SAME[of], STANDS_IN[of]].find((name) => name && PAINTED[name]);
 export const painted = (of: Sprite): string | undefined => PAINTED[nameOf(of) ?? ''];
 
 /** What a painted thing does as it lands. */
-export type Kind = 'ember' | 'drop' | 'gear' | 'leaf' | 'claws' | 'moon' | 'puff' | 'root' | 'scythe' | 'blade' | 'sun' | 'ring' | 'web' | 'wave' | 'jaw' | 'thorn';
+export type Kind = 'ember' | 'drop' | 'gear' | 'leaf' | 'claws' | 'moon' | 'puff' | 'root' | 'scythe' | 'blade' | 'sun' | 'ring' | 'web' | 'wave' | 'jaw' | 'thorn' | 'petal';
 const KIND: Record<string, Kind> = {
-  ember: 'ember', drop: 'drop', gear: 'gear', coin: 'gear', leaf: 'leaf', petal: 'leaf', feather: 'leaf', claws: 'claws', moon: 'moon', puff: 'puff', root: 'root', scythe: 'scythe', blade: 'blade', sun: 'sun', ring: 'ring',
+  ember: 'ember', drop: 'drop', gear: 'gear', coin: 'gear', leaf: 'leaf', petal: 'petal', feather: 'leaf', claws: 'claws', moon: 'moon', puff: 'puff', root: 'root', scythe: 'scythe', blade: 'blade', sun: 'sun', ring: 'ring',
   web: 'web', wave: 'wave', jaw: 'jaw', thorn: 'thorn',
 };
 /** Of one thing there is one painting: in another hand it has another colour. */
 const TINT: Record<string, string> = {
-  'drop #c22a45': 'hue-rotate(143deg) saturate(1.25)', 'drop #a273ea': 'hue-rotate(52deg)', // blood, and poison; rain is painted
+  'drop #c22a45': 'hue-rotate(143deg) saturate(1.25)', 'drop #a273ea': 'hue-rotate(52deg)', 'drop #7ba35c': 'hue-rotate(-105deg) saturate(.8)', // blood, poison and slime; rain is painted
   'puff #f4f6f8': 'grayscale(1) brightness(3.6) contrast(.55)', 'puff #8a94b8': 'saturate(.4) brightness(1.7)', // steam, and forgetting; night is painted
   'ring #a273ea': 'hue-rotate(255deg) brightness(1.1)', 'ring #eef1f6': 'saturate(.25) brightness(1.5)', 'ring #ffc531': 'hue-rotate(24deg) brightness(1.3)', 'ring #ff6b2c': 'hue-rotate(10deg) brightness(1.15)',
   'jaw #6b4aa8': 'hue-rotate(218deg)', 'jaw #8d3b44': 'hue-rotate(-58deg) saturate(1.2)', 'jaw #7f9a7a': 'saturate(.5) brightness(1.2)',

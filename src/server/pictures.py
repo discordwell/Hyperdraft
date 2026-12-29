@@ -42,6 +42,7 @@ SETS = {
     "scp": ("frontend/public/scp-art", "frontend/dist/scp-art"),
     "clankers": ("frontend/public/clankers-art", "frontend/dist/clankers-art"),
     "finance": ("frontend/src/table/games/finance/art",),
+    "fires": ("frontend/src/table/games/hearthstone/cards",),
 }
 POKEMON_CARDS = HERE / "src/cards/pokemon/printed/cards.json"
 KINDS = (".png", ".jpg", ".jpeg", ".webp")
