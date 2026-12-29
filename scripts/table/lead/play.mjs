@@ -420,7 +420,7 @@ for (; n < Number(count); n++) {
   s = await mine()
   if (!s) tell('the turn never came back')
   if (!s || s.over) break
-  await page.waitForFunction(() => !document.querySelector('.t-play[data-dealing]'), null, { timeout: 6000 }).catch(() => null) // what is asked about the first hand comes when it lies there
+  await page.waitForFunction(() => !document.querySelector('.t-play[data-dealing]'), null, { timeout: 12000 }).catch(() => null) // what is asked about the first hand comes when it lies there, and it may be looked at in the middle first (`looksAtHand`)
   await wait(420)
   await clash('at rest')
   // Attacks first, the end of the turn last, among the rest a mixture; what only undoes or marks comes after the end.
