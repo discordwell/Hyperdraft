@@ -50,9 +50,16 @@ function pictureOf(top: HTMLElement): HTMLCanvasElement {
   return out;
 }
 
+/** It again, for what is done to it now, without what was foreseen for it: a question mark stood on in the air over one that had been answered and was gone (29 December 2026). */
+function cloned(copy: HTMLElement): HTMLElement {
+  const node = copy.cloneNode(true) as HTMLElement;
+  node.querySelectorAll('.t-fate, .t-chosen').forEach((mark) => mark.remove());
+  return node;
+}
+
 /** Hides this block and lets it fall to pieces in its place, the way it was struck (pieces.ts). `ice`: its picture, where it has frozen. */
 export function fall(copy: HTMLElement, how: How = { way: 0, hard: 0.4 }, ice?: HTMLCanvasElement) {
-  const node = copy.cloneNode(true) as HTMLElement; // the frame fades its own copy and takes it away when that ends or is stopped
+  const node = cloned(copy); // the frame fades its own copy and takes it away when that ends or is stopped
   const body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top'), was = copy.querySelector('.yg-body');
   if (!body || !top || !was || typeof top.animate !== 'function') return;
   delete node.dataset.gone;
@@ -73,7 +80,7 @@ const FREEZES = 230;
 
 /** What Mobius takes: ice grows over it, and it breaks. */
 function freeze(copy: HTMLElement) {
-  const node = copy.cloneNode(true) as HTMLElement, top = node.querySelector<HTMLElement>('.yg-top'), was = copy.querySelector<HTMLElement>('.yg-top');
+  const node = cloned(copy), top = node.querySelector<HTMLElement>('.yg-top'), was = copy.querySelector<HTMLElement>('.yg-top');
   if (!top || !was || typeof top.animate !== 'function') return fall(copy);
   for (const mark of ['gone', 'aimed', 'can']) delete node.dataset[mark];
   const ice = iced(pictureOf(was));
@@ -94,7 +101,7 @@ const WHIRLS = 640;
 
 /** What Raiza sends back is torn up by the wind, round and round, and dropped on the deck of whoever owns it. */
 function whisk(copy: HTMLElement, side: Side) {
-  const node = copy.cloneNode(true) as HTMLElement, r = copy.getBoundingClientRect(), foot = footOf(copy), deck = document.querySelector(`.yg-deck[data-side=${side}]`), pile = deck?.getBoundingClientRect();
+  const node = cloned(copy), r = copy.getBoundingClientRect(), foot = footOf(copy), deck = document.querySelector(`.yg-deck[data-side=${side}]`), pile = deck?.getBoundingClientRect();
   if (!pile?.width || !r.width || !foot) return;
   for (const mark of ['gone', 'aimed', 'can']) delete node.dataset[mark];
   copy.style.visibility = 'hidden';
@@ -172,7 +179,7 @@ const RISES = 620;
 
 /** What is given up for a greater one does not break: it turns to light and goes up. */
 function rise(copy: HTMLElement) {
-  const node = copy.cloneNode(true) as HTMLElement, body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
+  const node = cloned(copy), body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
   if (!body || !top || typeof body.animate !== 'function') return;
   for (const mark of ['gone', 'aimed', 'can']) delete node.dataset[mark];
   copy.style.visibility = 'hidden';
@@ -194,7 +201,7 @@ const LEAVES = 620;
 
 /** What is banished does not break: the light is drawn out of it until it is a shadow, and that is wrung to a thread and gone. */
 function leaves(copy: HTMLElement) {
-  const node = copy.cloneNode(true) as HTMLElement, body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
+  const node = cloned(copy), body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
   if (!body || !top || typeof body.animate !== 'function') return;
   for (const mark of ['gone', 'aimed', 'can']) delete node.dataset[mark];
   copy.style.visibility = 'hidden';
@@ -215,7 +222,7 @@ const SPENT = 380;
 
 /** A spell or trap that has done its work is not broken: it goes to the graveyard. */
 function spend(copy: HTMLElement) {
-  const side = copy.dataset.side, pile = document.querySelector(`.yg-pile[data-of=grave][data-side=${side}]`)?.getBoundingClientRect(), node = copy.cloneNode(true) as HTMLElement, r = copy.getBoundingClientRect();
+  const side = copy.dataset.side, pile = document.querySelector(`.yg-pile[data-of=grave][data-side=${side}]`)?.getBoundingClientRect(), node = cloned(copy), r = copy.getBoundingClientRect();
   if (!pile?.width || !r.width) return;
   delete node.dataset.gone;
   copy.style.visibility = 'hidden';
@@ -238,7 +245,7 @@ function mouth(copy: HTMLElement): { x: number; y: number } | null {
 
 /** What a hole takes does not break either: it is drawn in, turning, the nearest first. */
 function sink(copy: HTMLElement, to: { x: number; y: number }) {
-  const node = copy.cloneNode(true) as HTMLElement, body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
+  const node = cloned(copy), body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
   if (!body || !top || typeof node.animate !== 'function') return;
   delete node.dataset.gone;
   copy.style.visibility = 'hidden';

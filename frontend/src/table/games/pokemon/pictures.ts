@@ -47,7 +47,9 @@ export async function decksAhead(decks: readonly string[]): Promise<void> {
   told ??= fetch('/api/wiki/pokemon').then((r) => r.json() as Promise<Told>);
   try {
     const { cards, decks: all } = await told, arts = new Map(cards.map((c) => [c.key.name, c.art]));
-    const waits = decks.flatMap((d) => all.find((o) => o.name === d)?.cards ?? []).map((c) => arts.get(c.key.name));
+    const each = decks.map((d) => all.find((o) => o.name === d)?.cards ?? []), most = Math.max(...each.map((d) => d.length));
+    // By turns: with one deck after the other the first tray of the match came with two empty cards (2026-12-29).
+    const waits = Array.from({ length: most }, (_, i) => each.flatMap((d) => d[i] ?? [])).flat().map((c) => arts.get(c.key.name));
     const next = async (): Promise<void> => { while (waits.length) await ahead(waits.shift(), SMALL); };
     await Promise.all(Array.from({ length: AT_ONCE }, next));
   } catch {

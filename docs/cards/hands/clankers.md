@@ -4,6 +4,8 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 - F = clankers3-desk: knows card games, at a desk, Regular and then Hard
 - R = clankers3-phone: on a phone held sideways, Regular and then Hard
+- G = clankers4-desk: knows card games, at a desk, Regular and then Hard
+- S = clankers4-phone: on a phone held sideways, Regular and then Hard
 
 ## WRONG
 
@@ -21,6 +23,17 @@ expected: the turn to end; "End turn" is a little darker but still green and in 
 saw: the explanation went, and it was still "Turn 1", "Your turn"; it takes a second press
 **looked up:** the frame's: an open explanation swallows the press on "End turn". Told its builder, and in frame-asks.md
 
+### G5 WRONG: "Look back" lays its list over my own half of the table
+where: match 1, after the end, picture 054 (the same panel in turn 4, picture 036)
+did: pressed "Look back" on the board "YOU WON"
+expected: to see the final table and what happened on it
+saw: the panel "What happened" covers my workshop with its number and half of Maintenance Frame (its body number is cut off), and it is my side that I wanted to look at
+
+Added under 1: after match 1 (picture 056) there are still only the same four decks. I play Bulwark in match 2 in place of Delta.
+
+Cleared up under 1: pointing at the sign of Forge's workshop inside a match shows its full name, "FORGE-Δ" (picture 067). So Delta is Forge. The first page says only "Forge" and has "Delta" or "Δ" nowhere. I had started Bulwark against Forge on Hard by then; before any move I leave it and start again with Forge.
+**looked up:** the frame's: "Look back" lays its list over one's own half
+
 
 ## CANNOT TELL
 
@@ -33,6 +46,13 @@ Added to 13, picture 138: resting the pointer on them tells it: "This match: won
 **looked up:** the frame's record of past matches: told its builder
 **looked up:** F8: the frame's record of past matches: told its builder
 **looked up:** R16: the frame's record: told its builder
+
+### S1 CANNOT TELL: pulling a card out of the hand opened its note instead of taking it
+where: match 1, turn 2, pictures 020, 021, 022
+did: the note of their Scout Drone stood open; I tapped once on the note (1100,200), then at once put the finger on Embankment (950,700) and pulled it up to the middle of the floor and let go
+expected: the tap closes the note, the card goes with my finger and is built; that is how the same pull went one order later (picture 024)
+saw: the note of Embankment stood open, the card had not moved, and after letting go the note was still there; nothing was built
+**looked up:** the frame's: a finger that pulls a card while an explanation stands open gets the next explanation
 
 
 ## UNFINISHED
@@ -205,6 +225,127 @@ expected: to see both pairs whole
 saw: the pair in the back row stands right under the sign, which cuts off the Marcher's head
 **looked up:** mended in c934dcc02d: the sign of who blocks hangs under the girder on a phone held sideways
 
+### ~~G1 CANNOT TELL: there is no deck named Delta on the first page~~
+where: before match 1, pictures 002 and 003
+did: looked for the deck "Delta" that I was told to play second; pressed Ethos, rolled the panel down
+expected: a deck called Delta, because my message named it
+saw: only four decks on both sides: "Forge", "Ethos", "Mirth", "Bulwark"
+**looked up:** there is no deck called Delta: the letter to the player named the workshop's AI; Forge's sign says FORGE-Δ
+
+### ~~G2 WRONG: when I moved the pointer from the hand to my workshop's sign it showed the last card, not the sign~~
+where: match 1, before the first turn, picture 007
+did: rested the pointer on the small "-1" sign at my workshop (1312,372) coming from the card Loop Engine
+expected: words about the sign I point at
+saw: the panel "Subroutine Core ... +2 power this turn each time you run a program", the card right of the pointer's way, which stood big at the lower edge; the pointer was not on a card. After I moved to an empty place first, the sign showed "ETHOS-7 AI Each program costs 1 less for every program you ran before it this turn."
+**looked up:** mended in the fourteenth build: with the first hand spread out, a card stays where it lies, and what is pointed at is told
+
+### ~~G3 WRONG: a card I point at jumps far away and lies over the names and numbers of other cards~~
+where: match 1, before the first turn, pictures 005, 006, 010, 011
+did: rested the pointer on a card in the first six
+expected: it grows where it stands, or its words come up beside it
+saw: Loop Engine jumps down left onto Maintenance Frame's and Subroutine Core's numbers; Logic Lance jumps to the lower left corner; the words panel lies over the name and numbers of the next one or two cards
+**looked up:** mended in the fourteenth build: the same; its words cover 0 % of another card (measured)
+
+### ~~G4 CANNOT TELL: why I drew three cards at once this turn~~  (also S5)
+where: match 1, turn 4, pictures 035 and 036
+did: ended turn 3 with 3 cards in hand; turns 2 and 3 had brought one card each
+expected: one card again
+saw: three new cards (Heuristic Loop, a pink-and-grey armour, Garbage Collector); the pile went from 31 to 28; nothing on the table says why, and "What happened" ends with "Mirth ends the turn" and has no line about my draw
+
+Cleared up under 4: the book (icon top right, "How to play", picture 038) says "you draw until you hold six cards, and at least one". The table itself does not say it.
+**looked up:** mended in the fourteenth build: more than one card drawn stands over the pile with its number, and the list says "up to a hand of six"
+**looked up:** S5: the same
+
+### ~~G6 WRONG: where "Send all" stood last time, "End turn" stood this time, and I lost my attack~~
+where: match 2, turn 2, pictures 091 and 092
+did: with one robot that could attack and one just built, pressed 1388,707, where "Send all" had stood twice in match 1
+expected: the robot goes out, because the button stood there in match 1, turns 4 and 5
+saw: the turn ended. With only one robot able to attack there is no "Send all"; "End turn" is taller then and reaches up into its place. Nothing asked, though a ready robot had not attacked, and it could not be taken back. I pressed without looking first; that part is mine
+**looked up:** mended in the fourteenth build: End turn has one place at every size; with one robot that can attack the button above it says "Send it"
+
+### ~~G7 CANNOT TELL: Bulwark on Hard did nothing at all in its third turn~~
+where: match 2, their turn 3, pictures 097 and 098
+did: ended my turn 3 after attacking for 9; they had no robot
+expected: a robot from them; as the second side they should have about 5 compute, and they had seven cards after drawing
+saw: "Bulwark ends the turn" as the only line in "What happened"; the floor on their side is still empty; nothing says whether they could not or would not
+**looked up:** meant so (the lead looked it up): Bulwark could do nothing, and to say so would tell its hand
+
+### ~~G8 CANNOT TELL: how to take the gun, not the robot~~
+where: match 2, turn 4, picture 101
+did: took hold of the barrel of Modular Railgun on the first Salvager-7 and pulled it to the second, because the card says "Once a turn: move it to another robot of yours."
+expected: the gun comes along
+saw: the whole robot came along, with an arrow for an attack; nothing on the table says where to take hold
+
+Cleared up under 8: the small sign with two arrows on the gun is the handle (picture 102). Pulled from there, the gun goes over alone.
+**looked up:** mended in the fourteenth build: a robot pulled by its gun onto another one of yours moves the gun; pulled over the line it attacks
+
+### ~~S2 CANNOT TELL: how and when a drone climbs off a robot again~~
+where: match 1, turn 3, pictures 037 to 040
+did: welded Joybuzzer from the floor onto my Embankment for 1, then took hold of the drone on top and pulled it to the empty floor
+expected: it climbs off and stands alone; its note says it can "climb on and off a robot once a turn"
+saw: the whole Embankment moved a little with my finger and stayed; no word said why the drone does not come off now (used up this turn by welding? never from a part out of the yard?)
+**looked up:** mended in the fourteenth build: a drone put there this turn has its sign under an hourglass; its sign and the floor, two touches, let it down
+
+### ~~S3 CANNOT TELL: whether a drone lying in the yard can be built alone~~
+where: match 1, turn 3, pictures 031, 036
+did: with 2 compute pulled Joybuzzer from the yellow line over the empty floor
+expected: its note says "a part that can be built alone for 1 more", so 2 in all; the same note ends "Whoever's turn it is may weld it on for 1 compute"
+saw: over the empty floor nothing lit up and the compute stayed at 2; only Embankment was outlined, no word said that the yard allows welding only
+
+to 2: cleared up on turn 4 (pictures 044, 047): a small yellow drone sign then stood on Joybuzzer and it could be pulled off for nothing; the turn it was welded counts as its once. Nothing on the page had said so.
+**looked up:** mended in the fourteenth build: a drone in the yard says that it can only be welded on from there
+
+### ~~S4 WRONG: the shadow of a drone that climbs off shows a grey power, as an exhausted robot has it, yet it lands ready~~
+where: match 1, turn 4, pictures 045, 046, 047
+did: pulled Joybuzzer off Embankment and looked at the pale robot that showed where it would stand, then let go
+expected: grey 2 = exhausted, as with their Scout Drone after its attack, so it could neither block nor fire this turn
+saw: after letting go its 2 was red
+**looked up:** mended in the fourteenth build: its shadow is red
+
+### ~~S6 CANNOT TELL: what the 2 in "Mirth builds Sparkbot 2" stands for~~
+where: match 1, turn 8, picture 105-3
+did: watched her turn
+expected: the same name as on the plate below it, "Sparkbot"
+saw: above "Mirth builds Sparkbot 2", on the plate "Sparkbot" with cost 1; I took it for the second one she has
+**looked up:** mended in the fourteenth build: the sign says "Sparkbot 2" as the line does
+
+### ~~S7 WRONG: two commas in a row, twice, in "What happened"~~
+where: match 1, after the end, "Look back", picture 109
+did: pressed "Look back"
+expected: clean sentences
+saw: "Joybuzzer 2, which the AI BULWARK-9 lets fire,, Joybuzzer 3, which the AI BULWARK-9 lets fire, and Counterweight Walker ..." and "Vault Chassis 2, which the AI BULWARK-9 lets fire,, Embankment 2, ..."; "which the AI BULWARK-9 lets fire" is repeated for every robot
+**looked up:** mended in the fourteenth build, with a test: the AI is named once, after them all
+
+### ~~S8 WRONG: the names of the first hand run into one another~~
+where: match 2, before the first turn, picture 115
+did: looked at the six cards
+expected: one name under each card
+saw: one line "Production Line Affection-Bot Magenta Buzzer Scout Drone" without a gap that parts them, and the yellow round signs lie on the names
+**looked up:** mended in the fourteenth build: no name on another at any size, 6 px between them on a phone held sideways (measured)
+
+### ~~S9 CANNOT TELL: whether two robots may block the same attacker~~
+where: match 2, turn 2, pictures 126, 127
+did: after Sparkbot stood as blocker before Foundryman I tapped a Tinkerling that is ready too
+expected: a second blocker, or a word that one attacker takes only one
+saw: the note of the Tinkerling opened; the shield signs were gone from the others, no word why
+**looked up:** meant so: one stands in the way of each, the sign that asks says it; its shield goes when every attacker has somebody before it
+
+### ~~S10 WRONG: a part that came off their robot does not lie in the yard, so I could not weld it~~
+where: match 2, turn 3, pictures 137 to 140
+did: attacked with four Tinkerlings of 2 power and kept 1 compute back; Foundryman blocked Tinkerling 1
+expected: the outermost Modular Railgun falls on the yellow line and I weld it on for 1; the note says "comes off: A hit has used up all its body, and it falls into the yard", and their first one did lie there a turn before (picture 129-1)
+saw: "What happened" says "Modular Railgun comes off; Tinkerling 1 breaks", Foundryman went from 10/15 to 7/13, but nothing lies on the yellow line
+
+to 10: cleared up in the wiki (picture 144), so not WRONG but something I had not known: Foundryman says "What comes off your robots in their turn is melted: it does not fall into the yard, and is 1 more compute next turn." I had not opened its note; "What happened" says only "Modular Railgun comes off", and the floor shows nothing of the melting.
+**looked up:** mended in the fourteenth build: the list says "comes off and is melted by Foundryman"
+
+### ~~S11 CANNOT TELL: what the grey "≤28", and later a skull, at my own workshop say while I send an attack~~
+where: match 2, turns 3, 4 and 5, pictures 137, 156, 160
+did: pressed "Send all" and looked at the two workshops before "Attack"
+expected: only what my attack does to theirs; the crossed shield and 32, 9 there I read as "if nobody blocks"
+saw: at mine a bent arrow with "≤28", "≤12" and on turn 5 a skull, without a word; I took it for what they can do to me in return, but on turn 5 the skull stood at my workshop beside the skull at theirs, in the attack that won the match, and I could not tell whether it warned me
+**looked up:** mended in the fourteenth build: what they could strike back with is shown only from 14 down
+
 
 ## After each fight
 
@@ -249,4 +390,50 @@ Their best turn: turn 2: Scrap Salvo, Reroute Power and Heuristic Loop in one tu
 - Turns with nothing to decide: turn 1 (the Mass-Production Line was plainly the card). None after that.
 - My best turn: turn 5, 6 compute. Whirring Initiate, Affection Module on the Crowd Marcher, a second Mass-Production Line, Sparkbot, then "Send all": 10 robots, 34 power, Linked Crawler and Crowd Marcher 13 each; Forge blocked the Crawler with 6 shield and lost 28 of 25. It needed: the Line since turn 1, the Crawler and the Marcher built the turn before and both alive.
 - Their best turn: turn 4. Drudge from 5 to 10 power and more with parts at little cost (Ironclad Foreman's 2 less, Forge's own 1 less from the third part), a second Drudge, my own Joybuzzer sent against me, then 26 power in four robots: 29 to 6. It needed: the Forge-Cannon (11 power) welded for nothing in turn 3, twice, the second time out of the yard after I had knocked it off.
+
+### G
+
+# Match 1: Regular, Ethos (me) against Mirth. WON in my turn 5.
+- What it asked: which order to run programs in (each makes the next one cheaper and the lance stronger), whether to spend Scrap Salvo before or after the attack, and whether to swing with everything against a wide board of small robots.
+- Standing: 40 to 40 at the start; my lowest was 20 (at the end, after their attack for 17 in turn 4); at the end 20 to 0.
+- Knew how it would end: from my turn 4 on, when 14 + 7 power took them from 26 to 8 and I had two robots left standing. Certain in turn 5, when the page put a skull on their workshop before I pressed Attack.
+- Card I did not want: Loop Engine (4). I held one from the first six to the end, and a second came in turn 5; in every turn 4 compute bought more as cheap programs and a gun.
+- Turns with nothing to decide: turn 1 (2 compute, one robot I could build).
+- My best turn: turn 3. Diagnostic Sweep (1), Reroute Power (0), attack for 9, Scrap Salvo (0) on Joyful Walker, and Subroutine Core (3), all for 4 compute; their workshop 35 to 26. It needed Heuristic Lance on Maintenance Frame since turn 2 and three programs in hand.
+- Their best turn: turn 4. A part on Affection-Bot gave all others +1 power, eight attacked, 37 to 20. It needed the many Tinkerlings and that both my robots were exhausted from attacking.
+
+# Not played: Hard, Bulwark (me) against Forge. Given up before the first turn, no card played.
+- Only because it was the wrong deck (see point 1). The page counts it as "YOU LOST", "You gave up".
+
+# Match 2: Hard, Forge (FORGE-Δ, me) against Bulwark. WON in my turn 6.
+- What it asked: Containment Baffle lets no attacker take more than 5, so one big robot was no use and I needed several with about 5 power each; Workshop Sprinkler knocks 1 off the outermost part of each attacker, so what lay outermost decided the damage (moving Modular Railgun, welding armour on last).
+- Standing: 40 to 40 at the start; my workshop stood at 40 the whole match; at the end 40 to 0.
+- Knew how it would end: from my turn 5 on, 26 to 12, because Mortar Lieutenant had fired and could not block, and I had four attackers. Certain in turn 6: both of theirs had fired, and I had 14 against 12.
+- Cards I did not want: Forge-Cannon (4, power 11) and Apex Coilgun (5, doubles what gets through), both useless against the Baffle's 5. I held them from turn 1 to the end, then two cannons.
+- Turns with nothing to decide: turn 1. In turn 2 I ended the turn by mistake before attacking for 3 (point 6).
+- My best turn: turn 5. Railgun moved from Smelter Frame to the second Salvager-7, Apex Hulk built and sent at once, four attackers 5 + 4 + 4 + 1, workshop 26 to 12, then both fallen parts welded back on for nothing. It needed Salvager-7 for the free parts, 6 compute for the Hulk, and their only robot exhausted.
+- Their best turn: turn 5. A second Mortar Lieutenant, both fired, Smelter Frame (8/12) broke, and my Modular Railgun and BUZZSAW MK-III ended up on their robots. It needed both mortars exhausted, and that left nobody to block me. In turn 3 they did nothing (point 7).
+
+### S
+
+## Match 1: Regular, my Bulwark against Mirth: won, 9 turns
+
+- What it asked: which robot to block with, what to shoot with the Mortar Lieutenant (it then neither blocks nor fires), and how many ready, undamaged robots stand there as my turn ends.
+- As it began 40 : 40. Lowest of mine 38, at the end 38 : 0.
+- I knew it from turn 7 on: Hum-Swarm Alpha was gone, eight points a turn left her workshop, and she had not attacked with more than one robot at a time.
+- Card I did not want by then: Burnout Protocol. It lay in my hand from turn 1 to the end; it takes the parts off my robots too and I had more of them than she had. The second Counterweight Walker (6) was never built either.
+- Nothing to decide: turn 1 (nothing could be paid for), turn 9 (ending the turn was enough).
+- My best turn: turn 5. Repair Subroutine (2) on the damaged Embankment also hit all nine or so of her robots for 1: four Tinkerlings, Linked Crawler and Scout Drone broke. Then the Joybuzzer I had out of the yard climbed on the Lieutenant for nothing and it shot Quickforge Drudge. It needed: a damaged robot of mine, and hers standing with 1 body. (Two new Tinkerlings climbed out.)
+- Her best turn: turn 4. Skitterswarm with two Tinkerlings, Sparkbot, a Joybuzzer climbing down: her Linked Crawler went from 3 to 8 power. She then attacked with the Joybuzzer alone and lost it. For the crawler to do anything it would have had to attack that turn.
+- She attacked on turns 1, 2, 4 and 5, each time with one small robot, and not once on turns 6 to 8 with nine to eighteen robots standing.
+
+## Match 2: Hard, my Mirth against Forge: won, 5 turns
+
+- What it asked: when to block her one big robot. A block breaks a robot of mine and, with her Buzzsaw Arm, makes hers ready again to block on my turn; a hit let through leaves it exhausted. So it was my workshop against hers. Also in which order to spend compute for one attack.
+- As it began 40 : 40. Lowest of mine 6, at the end 6 : 0. Mine over the turns: 40, 40, 32, 19, 6. Hers: 40, 40, 34, 9, 0.
+- I knew it from the end of my turn 4: hers stood at 9, I had eleven robots, she had two. Before that, at 19 to 34 as turn 4 began, I did not know.
+- Card I did not want by then: Linked Crawler and Magenta Buzzer; they cannot attack in the turn they are built and on turns 4 and 5 only that turn counted. Swarm Surge I counted through on turn 4 (it would have left her at 2) and kept, and did not need.
+- Nothing to decide: turn 5 (Send all, Attack). Turn 1 had one obvious play.
+- My best turn: turn 4. Hum-Swarm Alpha (4), Scout Drone welded on Affection-Bot (1), Affection Module climbed off and attacked by itself: eight robots with 3 and 4 power, nobody to block, 25 off her workshop (34 to 9). It needed: two Mass-Production Lines from turns 1 and 2, Affection-Bot from turn 3, and Foundryman exhausted because I had let its hit of 13 through.
+- Her best turn: turn 2. Four parts on Foundryman for 4 compute (as I count it from the pictures) made it 10 power and 15 body, it attacked at once, 8 got through past Sparkbot, and the Railgun that Sparkbot knocked off was welded on again out of the yard in the same turn. It needed: Foundryman standing since turn 1, and parts costing 1 less from the third on.
 

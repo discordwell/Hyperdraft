@@ -31,6 +31,7 @@ export const dealtAgain = (b: PkBeat): string => `${b.n} new cards${b.more ? `, 
 function says(b: PkBeat, board: PokemonBoard, step?: { kind: string }): string | null | undefined {
   const on = b.on ? board.cards[b.on] : undefined;
   if (on && b.kind === 'ko') return step && TELLS_OUT.test(step.kind) ? null : `${on.name} is Knocked Out`;
+  if (b.kind === 'counters' && board.ask?.lay?.each) return null; // your own, one by one: `tell` says it of all of them
   if (on && b.left !== undefined && on.hp_left !== undefined) return b.left === on.hp_left ? null : `${on.name}: ${on.hp_left} → ${b.left} HP`;
   if (b.kind === 'mulligan') return `shows a hand without a Basic Pokémon: ${dealtAgain(b)}`;
   if (b.kind === 'prize' && b.seat && b.n) return `${b.n} Prize card${b.n > 1 ? 's' : ''} taken, ${Math.max(0, board[b.seat].prizes_left - b.n)} left`;
@@ -75,10 +76,25 @@ export function striker(steps: readonly Pick<Step, 'n' | 'kind' | 'beats'>[], st
 
 /** The move a match ended with, as far as somebody struck in it: who, and how it stood before. An attack that asked something (what Hail Blade discards) struck with the last answer. */
 export function lastBlow(steps: readonly Step<PokemonBoard>[]): { step: Step<PokemonBoard>; before: PokemonBoard; by: string; card: Card; name?: string; n?: number } | null {
-  const step = [...steps].reverse().find((s) => s.by !== null && s.undoes === null);
-  const beats = (step?.beats ?? []) as unknown as PkBeat[], b = beats.find((one) => one.kind === 'strike');
-  const by = step && b && striker(steps, step, b), before = step && steps[step.n - 1]?.board, card = by && before ? step.board.cards[by] ?? before.cards[by] : undefined;
+  const last = [...steps].reverse().find((s) => s.by !== null && s.undoes === null), step = last && inAll(steps, last);
+  const beats = (step?.beats ?? []) as unknown as PkBeat[], b = beats.find((one) => one.kind === 'strike' && one.n) ?? beats.find((one) => one.kind === 'strike');
+  const by = last && b && striker(steps, last, b), before = step && steps[step.n - 1]?.board, card = by && before ? step.board.cards[by] ?? before.cards[by] : undefined;
   return step && by && before && card ? { step, before, by, card, name: b.name, n: beats.find((one) => one.kind === 'damage')?.n } : null;
+}
+
+/** An attack with all that was answered to it, as one step. The last answer alone told of Munkidori, whom it hurt, and not of Scream Tail, whose Knock Out had won (2026-12-29). */
+function inAll(steps: readonly Step<PokemonBoard>[], last: Step<PokemonBoard>): Step<PokemonBoard> {
+  let at = steps.indexOf(last);
+  while (at > 0 && /^(pick|part|stop|alone)$/.test(steps[at].kind) && steps[at].by === last.by && steps[at].undoes === null) at--;
+  const head = steps[at];
+  if (head === last || head.by !== last.by || !/^(attack|ability)$/.test(head.kind) || head.undoes !== null) return last;
+  const beats: PkBeat[] = [];
+  for (const b of steps.slice(at, steps.indexOf(last) + 1).flatMap((s) => s.beats as unknown as PkBeat[])) {
+    const same = b.kind === 'counters' ? beats.find((one) => one.kind === 'counters' && one.on === b.on) : undefined;
+    if (same) Object.assign(same, { n: (same.n ?? 0) + (b.n ?? 0), left: b.left });
+    else beats.push({ ...b });
+  }
+  return { ...head, board: last.board, beats: beats as unknown as Step['beats'] };
 }
 
 /** Once the match is over and nobody stands there to be hit, no number falls back to what is printed: the attacks of `id` as they stood before the last blow, and what that one did. */

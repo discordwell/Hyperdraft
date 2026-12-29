@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+import signal
 from typing import Any
 
 import pytest
@@ -277,7 +278,7 @@ def test_a_fight_is_told_blow_by_blow_and_ends_at_nought():
     lives = [h.board["you"]["life"] for h in told]
     assert lives[0] == 8 and lives == sorted(lives, reverse=True)
     blows = [h for h in told if h.kind == "damage"][-1].beats
-    assert [[n for _, to, n in b["blows"] if to == SEATS[0]] for b in blows if any(to == SEATS[0] for _, to, _ in b["blows"])] == [[1], [7, 1, 6]]
+    assert [[n for _, to, n in b["blows"] if to == SEATS[0]] for b in blows if any(to == SEATS[0] for _, to, _ in b["blows"])] == [[1], [1], [6, 7]]  # the smallest first, and with the one that is enough whoever is left
     assert [i for b in blows for i in b["falls"]] == [knight] and t.game.g.over == 1 and knight in t.board["you"]["graveyard"]
 
 
@@ -434,6 +435,14 @@ def test_a_borrowed_creature_says_until_when():
     assert lent("Claim the Firstborn", "Soul Warden") == "end" and lent("Sower of Temptation") == "Sower of Temptation"
 
 
+# Met by a program that played real matches, 2026-12-29: once Keiga had died no board of that match could be drawn any more (KeyError: 'for good').
+def test_a_creature_taken_for_good_is_yours_and_says_nothing_of_going_back():
+    s = Scene(mine=["Keiga, the Tide Star"], hand=["Doom Blade"], theirs=["Soul Warden"], colours="B").cast("Doom Blade", "Keiga, the Tide Star")
+    t = Table(s)
+    taken = t.board["cards"][t.named("Soul Warden")]
+    assert t.named("Soul Warden") in t.board["you"]["creatures"] and "lent" not in taken and "goes back" not in taken.get("keywords", [])
+
+
 # Three players in two rounds (2026-12-28 and 29) called it a fault that Smuggler's Copter, "you may draw a card", drew by itself and then asked what goes.
 def test_whether_one_draws_and_discards_is_asked():
     t = Table(Scene(mine=["Smuggler's Copter", "Vorstclaw"], colours="B"))
@@ -450,3 +459,21 @@ def test_a_card_in_the_hand_shows_the_price_that_can_be_paid():
     s = Scene(hand=["Throat Slitter"], mine=["Slither Blade"], colours="UB").attack("Slither Blade")
     card = Table(s).board["cards"][s.id("Throat Slitter")]
     assert (card["cost"], card["printed"]) == ("{2}{B}", "{4}{B}")
+
+
+# 29 December 2026, found by scripts/table/lead/wander.py: a match lost to an empty library was drawn for ever, and the server with it. Only a life at 0 had been thought of.
+@pytest.mark.parametrize("how", ["empty library", "life"])
+def test_the_last_page_comes_however_the_match_was_lost(how):
+    def too_long(*_: Any) -> None:
+        raise TimeoutError("the last page is never drawn")
+
+    g = (t := Table(Scene(mine=["Attended Knight"], theirs=["Vorstclaw"], colours="W"))).game.g
+    g.life[0], g.drawn[0] = (0, g.drawn[0]) if how == "life" else (g.life[0], -1)
+    assert D.state_based(g) and g.over == 1
+    was = signal.signal(signal.SIGALRM, too_long)
+    signal.alarm(5)
+    try:
+        assert GAME.at_end(t.game, SEATS[0])["you"]["life"] == g.life[0]
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, was)

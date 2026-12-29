@@ -5,7 +5,7 @@
  */
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Painting } from '../../../kit';
-import { COLOURS, Cost, MagicFace, Pip, drawn, frameOf } from '../../../magic';
+import { COLOURS, Cost, MagicFace, Pip, drawn, frameOf, named } from '../../../magic';
 import { Tick } from '../../../kit/icons';
 import type { PackCard, Picking } from './api';
 import { TILE } from './feel';
@@ -26,12 +26,6 @@ export function tiled(n: number, w: number, h: number): { across: number; rows: 
     if (size > best.size) best = { across, rows, size };
   }
   return best;
-}
-
-/** By this a name stands as large as its plate has room for it on one line, or on the two that come out most alike: so many letters has the longer one. */
-export function named(name: string): CSSProperties {
-  const words = name.split(' '), two = words.slice(1).map((_, i) => Math.max(words.slice(0, i + 1).join(' ').length, words.slice(i + 1).join(' ').length));
-  return { '--one': name.length, '--two': Math.min(name.length, ...two) } as CSSProperties;
 }
 
 function Tile({ name, card, taken, looked, meant }: { name: string; card: PackCard; taken: boolean; looked: boolean; meant: object }) {

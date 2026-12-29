@@ -2,7 +2,7 @@
 import bedUrl from '../paint/bed.webp?url';
 import skyUrl from '../paint/sky.webp?url';
 import wavesUrl from '../paint/waves.webp?url';
-import { RIM, canvas, picture } from './hulls';
+import { RED, RIM, canvas, picture } from './hulls';
 import { lightEdge, type Metrics } from './layout';
 import { clamp, mix, rng, smooth } from './maths';
 
@@ -317,8 +317,8 @@ export function gloomShape(w: number): HTMLCanvasElement {
   }
   g.restore();
   const light = g.createLinearGradient(0, 60 * s, 0, 330 * s); // the thin light round it, as round every dark shape
-  light.addColorStop(0, RIM.high);
-  light.addColorStop(1, RIM.low);
+  light.addColorStop(0, RED.high);
+  light.addColorStop(1, RED.low);
   g.strokeStyle = light;
   g.lineJoin = 'round';
   for (const [wide, a] of [[RIM.wide(w) * 4, 0.25], [RIM.wide(w) * 1.2, 1]]) {
