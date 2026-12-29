@@ -51,7 +51,11 @@ async function weigh(game, form) {
       const from = Date.now(), had = bytes()
       await press()
       const there = await page.waitForFunction(whole, ask, { timeout: MOST_MS, polling: 100 }).then(() => true, () => false)
-      phases.push({ name, ms: there ? Date.now() - from : null, bytes: bytes() - had })
+      const ms = there ? Date.now() - from : null, lacks = there ? undefined : await page.evaluate((ask) => { // what did not come, or still says that it arrives
+        const on = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight }
+        return [...[...document.images].filter((i) => on(i) && !(i.complete && i.naturalWidth)).map((i) => `${i.complete ? 'broken' : 'waits'} ${(i.currentSrc || i.src).replace(location.origin, '')} .${i.className}`), ...[...document.querySelectorAll('[data-arriving], .t-covered, .scp-fore[data-shut]')].map((e) => `arriving .${e.className}`), document.fonts.status !== 'loaded' && 'typefaces', !document.querySelector(ask) && 'nothing to press'].filter(Boolean).slice(0, 6)
+      }, ask).catch(() => ['?'])
+      phases.push({ name, ms, bytes: bytes() - had, lacks })
     }
     const tap = async (at) => { const l = page.locator(at).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); await l.click({ timeout: 20_000 }).catch(() => {}) }
     if (visit === 1) await page.addInitScript((g) => { try { localStorage.setItem('hyperdraft:table:intro', JSON.stringify([g])); localStorage.setItem('hyperdraft:table:lesson', JSON.stringify({ [g]: null })) } catch { /* no storage */ } }, game)
@@ -74,7 +78,7 @@ async function weigh(game, form) {
   return out
 }
 
-const said = (one) => one.visits.map(({ visit, phases }) => `${one.game.padEnd(12)}${one.form.padEnd(6)}visit ${visit}  ${phases.map((p) => `${p.name} ${p.name.startsWith('after') ? '' : `${s(p.ms)} s `}${mb(p.bytes)} MB`).join(' | ')}`)
+const said = (one) => one.visits.flatMap(({ visit, phases }) => [ `${one.game.padEnd(12)}${one.form.padEnd(6)}visit ${visit}  ${phases.map((p) => `${p.name} ${p.name.startsWith('after') ? '' : `${s(p.ms)} s `}${mb(p.bytes)} MB`).join(' | ')}`, ...phases.flatMap((p) => (p.lacks ? [`    ${p.name} never stood: ${p.lacks.join('; ')}`] : []))])
 const budget = process.env.BUDGET ? JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'weigh.json'), 'utf8')) : null
 for (const form of (process.env.SIZES ?? (budget ? 'side' : 'desk side')).split(' ')) for (const game of games) {
   const one = await weigh(game, form)

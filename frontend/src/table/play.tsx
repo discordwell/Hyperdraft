@@ -853,8 +853,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       }
     }
     // A card that was tapped jumps for a moment (`TakenUp`), and the second of two quick taps goes where it is seen in the air: not for the table behind it (Clankers' Joybuzzer was played, 2026-12-29).
-    // And a thing of the table that is lifted as it is taken up (Clankers' drone, 39 px): there only where no other thing is hit, for the next one stands close.
-    const jumped = touch && s.hold?.source && id !== s.hold.source && Math.hypot(x - tookAt.current.x, y - tookAt.current.y) < JUMPS && (id === null || el(thing(s.hold.source))?.matches('.t-hand-card'));
+    // And a thing of the table that is lifted as it is taken up (Clankers' drone, 39 px): there only where nothing is hit that it can be aimed at, for the next target stands close.
+    const jumped = touch && s.hold?.source && id !== s.hold.source && Math.hypot(x - tookAt.current.x, y - tookAt.current.y) < JUMPS && (id === null || !s.asked.spots.has(thing(id)) || el(thing(s.hold.source))?.matches('.t-hand-card'));
     if (s.hold && at - markedAt.current <= TWICE_MS && (jumped || (taken.current?.high && onself(x, y)))) { // the second of two quick ones, where the large card was: not for what lay under it
       drop();
       return;
