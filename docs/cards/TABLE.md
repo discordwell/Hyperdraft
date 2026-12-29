@@ -9,6 +9,7 @@ A match is its **setup** (game, two decks, your seat, level, seed) and the **lis
 | **Seat at the table** | `src/table/games/<game>.py` | `GAME`, a `TableGame`: its decks, the even first match, the deal, and `board(game, seat)` |
 | Match | `src/table/match.py` | steps, act, preview, undo, faults, replay. No game is named in it |
 | Disk | `src/table/store.py`, `keep.py` | a match's setup, moves and position in one file, the steps shown in another beside it |
+| The turn that cost a match | `src/table/dearest.py`, run by `src/server/dearest.py` | after a lost match: which turn, and the better way to play it |
 | HTTP | `src/server/routes/table.py` | `/api/table`: open, look, move, preview, undo, concede. One answer shape, `Page` |
 | Client | `frontend/src/table/useTable.ts` | the steps held, which one is shown, the pace |
 | Frame and kit | `frontend/src/table/` | everything around and under a board that every game shares |
@@ -48,6 +49,16 @@ The old session code (`src/server/session.py`, `modes/`, `routes/match.py`) stil
 `beats(before, after, action, seat)` lists what happened inside a move that has several parts (a fight, a round's end), in order, as `seat` may know it. How they are shown is in `docs/cards/FRAME.md`, "Beats".
 
 Zones are lists of ids; `cards` holds each visible card once, with its numbers as they are now. The client finds what a move changed by comparing two boards by id, so give a card the same id for as long as it is the same card.
+
+## The turn that cost a lost match
+
+"Turn 4 cost you the most", on the last page after a lost match; pressed, that turn is played again on the table, and then the better one. No model is asked. The search names the lines, a quick look picks the turns that seem dear, and **whole matches say which of them was**: both ways are played to the end by Regular. The quick player's own judge cannot say it. Held against a longer look of itself it was right 99 times of 100, and against whole matches 65 to 78.
+
+- **A game has it deck by deck**, `TableGame.dearest`: a `Bounds` for each deck somebody has counted for. A deck that is not in it is never told of a turn. Nine Fires has it; what came out stands in [hearthstone.md](hearthstone.md).
+- **The next game:** `python scripts/table/dearest.py GAME --matches 300 --out FILE`, with the rules compiled. Its table says how often a turn is named and how often it was the right one, against whole matches the measure has not seen; `--rows FILE` reads the same matches by other bounds. Nine in ten, or the game stays silent: a wrong finger teaches the wrong thing. It needs a `try_line`, `lines` and a Regular that plays a match in some hundredths of a second.
+- **Nothing of it is told while a match runs**, to nobody: the address answers 403, and a visiting AI's `look` says nothing of it.
+- **What was hidden has no part in it.** Lines are looked for, tried out and played on in deals of what that side could not see. Only the playing on the table is made in the match as it really lay; where something hidden would stand in the way of the better line there, the turn is not named.
+- **It costs nobody a wait.** One match at a time in a process of its own at the lowest priority, begun when the page asks after the match is over, dropped five seconds after nobody asks any more, and kept beside the match (`<id>.dearest`), so that it is done once. A match whose moves lead elsewhere under today's rules has no line.
 
 ## Putting a game on the table
 

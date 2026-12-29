@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 import time
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
 SECONDS = {"regular": 1.5, "hard": 4.0}
 
@@ -26,8 +26,8 @@ class Patience:
         return self.seconds * math.expm1(min(waited, 99.0))
 
 
-def on_the_clock(bot: Any, clock: Callable[[], float]) -> Any:
-    """``bot``, which goes by ``clock`` from now on if it looks at one at all."""
+def on_the_clock(bot: Any, clock: Optional[Callable[[], float]]) -> Any:
+    """``bot``, which goes by ``clock`` from now on if it looks at one at all; None: it thinks as far as it is told to, and not as long."""
     if hasattr(bot, "clock"):
         bot.clock = clock
     return bot
