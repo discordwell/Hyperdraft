@@ -80,6 +80,16 @@ export function comesForward(card: HTMLElement, colour: string, ms: number): Ani
   ], { duration: ms, fill: 'forwards' });
 }
 
+/** Paper is thrown from both sides of the table, `after` ms from now. */
+export function cheers(after: number): void {
+  if (still()) return;
+  setTimeout(() => {
+    if (!sheet) return;
+    const { width, height } = sheet.el.getBoundingClientRect(), colours = ['#ffe89a', '#f4bb2f', '#d5402f', '#fffaf0', '#0f8a55', '#3b96d6'];
+    sheet.bits.add([-1, 1].flatMap((side) => [0, 260, 620].flatMap((late) => burst(scrap, { x: side < 0 ? 0 : width, y: height * 0.9, dx: -side * 0.75, dy: -1, wide: 0.7, n: 26, speed: Math.hypot(width, height) * 0.92, colours, size: 0.95, after: late, falls: 760, lives: 1700 }))));
+  }, after);
+}
+
 const FOIL = ['#ffe89a', '#f4bb2f', '#d5402f', '#fff6d0', '#e59a1e'];
 /** Foil comes off a packet, at a place on the page. */
 export function foil(x: number, y: number, n: number, way = 0): void {
@@ -102,6 +112,8 @@ export { useCovered } from '../../../../turning';
 
 /** A slice of the pile is so wide, for its painting. */
 export const SLICE = 160;
+/** And a tile of the pack on a phone. */
+export const TILE = 250;
 /** The pictures of these cards, fetched and unpacked before they are turned up: at most `most` ms are waited for them. Then, before
  *  one of them can be taken, their paintings as they lie on the pile. On a phone (`tiles`) the paintings are what lies in the pack, and the cards come after. */
 export function atHand(names: readonly string[], cards: Record<string, PackCard>, most: number, tiles = false): Promise<unknown> {
@@ -110,5 +122,3 @@ export function atHand(names: readonly string[], cards: Record<string, PackCard>
   void first.then(() => (tiles ? all('face', 320) : all('art', SLICE)));
   return Promise.race([first, new Promise((done) => { setTimeout(done, most); })]);
 }
-/** And a tile of the pack on a phone. */
-export const TILE = 250;
