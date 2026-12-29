@@ -42,7 +42,7 @@ function Anew({ card }: { card: Card }) {
       <span className="mx-anew-art"><Painting art={drawn(card.art)} width={250} /></span>
       <b>{card.name}</b><span className="mx-anew-cost"><Cost of={card.cost} className={card.printed ? 'mx-changed' : ''} /></span>
       <small>{card.line}</small>
-      <p>{lines.map((l, i) => <span key={i} data-also={l.also ? '' : undefined}>{i > 0 && '\n'}{l.lead ? <><b>{withSigns(l.lead)}</b>{l.means ? <i>: {l.means}</i> : '.'}</> : withSigns(l.text!)}</span>)}</p>
+      <p>{lines.map((l, i) => <span key={i} data-also={l.also ? '' : undefined}>{i > 0 && '\n'}{l.lead ? <><b>{withSigns(l.lead)}</b>{l.means ? <span className="mx-means">: {l.means}</span> : '.'}</> : withSigns(l.text!)}</span>)}</p>
       {card.power !== undefined && <strong>{card.power}/{card.toughness}</strong>}
     </span>
   );
