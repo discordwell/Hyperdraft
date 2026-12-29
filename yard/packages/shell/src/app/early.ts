@@ -337,10 +337,11 @@ const LED = /^(utm_|mc_|fbclid$|gclid$|igsh|ref$)/;
 /**
  * What this file leaves on the page for the script: the title's small copies by their pictures' whole addresses, the presses
  * that bring its page where he is on this file's, once no press is under way there (`released`), how far that page's moves
- * have got, and that page itself (`standsOver`).
+ * have got, what keeps his press for the page that comes where this one is loaded anew (`keepsPress`), and that page itself
+ * (`standsOver`).
  */
 type Leaves = {
-  yardEarly?: { readonly stills: Record<string, string>; readonly pictures: ComingPictures; readonly presses: () => readonly string[]; readonly released: () => Promise<unknown> | null; moves: () => ReadonlyMap<string, number>; over?: Over; story?: StoryComes; sounds?: ReturnType<typeof pressesHeard> };
+  yardEarly?: { readonly stills: Record<string, string>; readonly pictures: ComingPictures; readonly presses: () => readonly string[]; readonly released: () => Promise<unknown> | null; moves: () => ReadonlyMap<string, number>; readonly keepsPress: () => void; over?: Over; story?: StoryComes; sounds?: ReturnType<typeof pressesHeard> };
   yardBuild?: Promise<Response>;
 };
 
@@ -729,6 +730,30 @@ function storyComes(s: EarlyStory, form: () => Form | null, lent: Omit<StoryLent
 
 const LIES = named(SIDEWAYS), SOUND = named(SOUND_CONTROL);
 
+/** A press the page before this one had when its script was lost and it was loaded anew (lost.ts): the button, and the difficulty its new-run page stood on. */
+type Pressed = { readonly on: string; readonly hard: boolean | null };
+/** How long such a press is his: later, he has come to the page for something else. */
+const PRESSED_MS = 120_000;
+function keepPress(tab: KeyValueStore | null, ns: Namespace, press: Pressed, now: number): void {
+  try {
+    tab?.setItem(storageKey(ns, KEY.pressed), JSON.stringify({ ...press, at: now }));
+  } catch {
+    // A browser that keeps nothing: he presses again.
+  }
+}
+/** That press, said once, or null. */
+function keptPress(tab: KeyValueStore | null, ns: Namespace, now: number): Pressed | null {
+  try {
+    const said = tab?.getItem(storageKey(ns, KEY.pressed)) ?? null;
+    if (said === null) return null;
+    tab!.removeItem(storageKey(ns, KEY.pressed));
+    const { on, hard, at } = JSON.parse(said) as Pressed & { readonly at: number };
+    return Math.abs(now - at) <= PRESSED_MS && (on === START || WAYS.includes(on)) ? { on, hard } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Stands the title over the root, the new-run page as he turns to it, and each again as the window changes, until the script's page is on the glass. */
 export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   const asked = new URLSearchParams(location.search);
@@ -739,11 +764,11 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   } catch {
     // No run was left to begin.
   }
-  const next = nextRun(tab, t.ns, Date.now());
+  const before = keptPress(tab, t.ns, Date.now()), next = nextRun(tab, t.ns, Date.now());
   /** The difficulty the new-run page stands on; null while the title stands. */
-  let hard: boolean | null = next === null || t.starts ? null : next.difficulty === "hard";
+  let hard: boolean | null = next === null ? (before?.hard ?? null) : t.starts ? null : next.difficulty === "hard";
   /** The button whose press is kept for the script. */
-  let pressed: string | null = next === null ? null : t.starts ? BEGINS[next.difficulty] : START;
+  let pressed: string | null = next === null ? (before?.on ?? null) : t.starts ? BEGINS[next.difficulty] : START;
   let ask: ReturnType<typeof askedNow> = null;
   const presses = () => [...(hard === null ? [] : [NEW_RUN, ...(hard === ask!().hard ? [] : [hard ? HARD : REGULAR])]), ...(pressed === null ? [] : [pressed])];
   /** What began to move as the page was drawn, when that was, and which page. */
@@ -756,10 +781,15 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   const byWhole = <A, B>(by: Readonly<Record<string, A>>, of: (a: A) => B) => Object.fromEntries(Object.entries(by).map(([url, a]) => [new URL(url, document.baseURI).href, of(a)]));
   const stills = byWhole(t.stills, (n) => t.drawings[n]!);
   const pictures = comingPictures(stills, byWhole(t.weighs, (kb) => kb));
-  // A run the page before this one left him to begin: the title is only gone through.
+  // A run the page before this one left him to begin, or a press it lost its script under: the title is only gone through.
   if (pressed !== null) pictures.stop();
   let press: Promise<unknown> | null = null;
-  const leaves: NonNullable<Leaves["yardEarly"]> = ((globalThis as Leaves).yardEarly = { stills, pictures, presses, released: () => press, moves });
+  /** In the story the press that led to it is the story's. */
+  const keepsPress = (): void => {
+    const told = leaves.story?.stands()?.left() ?? null, on = told === null ? pressed : t.starts ? BEGINS[told.hard ? "hard" : "regular"] : START;
+    if (on !== null) keepPress(tab, t.ns, { on, hard }, Date.now());
+  };
+  const leaves: NonNullable<Leaves["yardEarly"]> = ((globalThis as Leaves).yardEarly = { stills, pictures, presses, released: () => press, moves, keepsPress });
   let storage: KeyValueStore | null = null;
   let kept: Kept | null = null;
   try {
@@ -931,6 +961,8 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
     draw();
   });
   draw();
+  // The story he was in comes at once, as it did at his press.
+  if (STORY && before !== null && beginsRun([before.on])) story?.opens({ by: before.on, hard: before.on === BEGINS.hard || hard === true, at: { x: 0, y: 0, at: performance.now() } });
   fill();
 }
 
@@ -1091,7 +1123,7 @@ export function startScript(root: HTMLElement): void {
     script.type = "module";
     script.crossOrigin = link.crossOrigin;
     script.src = link.href;
-    watchScript(script, document);
+    watchScript(script, document, () => (globalThis as Leaves).yardEarly?.keepsPress());
     document.head.append(script);
   };
   // A page nobody looks at paints nothing, and a browser that does not know the link has fetched nothing yet.

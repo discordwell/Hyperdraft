@@ -6,6 +6,9 @@
 // A weak line is not a lost script: its longest file may take a minute. So a page on which no file has come for a while
 // asks the server for a word first, and waits on while it answers.
 //
+// What he has pressed by then goes with it: whoever had pressed Regular and read the story stood on the title again
+// (2026-12-29, a line on which one file failed twice).
+//
 // Read before the script (early.ts), with nothing else of the game here.
 
 /** How long no file has come before the page asks whether the server still answers, and how long it waits for the answer. */
@@ -26,7 +29,7 @@ const answers = (): Promise<boolean> =>
   );
 
 /** The words, in place of the line that moves: on the waiting page or at the title's foot. */
-function say(page: ParentNode): void {
+function say(page: ParentNode, anew: () => void): void {
   const line = page.querySelector("[data-loading]");
   if (line === null) return;
   const words = document.createElement("span");
@@ -36,14 +39,18 @@ function say(page: ParentNode): void {
   again.type = "button";
   again.textContent = "Try again";
   again.style.cssText = "min-height:44px;padding:0 18px;border:0;border-radius:22px;background:color-mix(in srgb,currentColor 18%,transparent);color:inherit;font:inherit;font-weight:700;letter-spacing:normal;text-transform:none;opacity:1;cursor:pointer";
-  again.addEventListener("click", () => location.reload());
+  again.addEventListener("click", anew);
   words.append("The game did not load.", again);
   line.closest("[aria-label]")?.removeAttribute("aria-label");
   line.replaceWith(words);
 }
 
-/** Watches the page's script from its start until it has run. */
-export function watchScript(script: HTMLScriptElement, page: ParentNode): void {
+/** Watches the page's script from its start until it has run. `leaves` comes before the page is loaded anew: what he has asked for is kept for the one that comes. */
+export function watchScript(script: HTMLScriptElement, page: ParentNode, leaves: () => void): void {
+  const anew = () => {
+    leaves();
+    location.reload();
+  };
   let timer: ReturnType<typeof setTimeout> | undefined;
   let waits = 0;
   let silent = 0;
@@ -55,7 +62,7 @@ export function watchScript(script: HTMLScriptElement, page: ParentNode): void {
     files.disconnect();
   };
   // The title is drawn anew at another size, and the words with it.
-  const put = () => say(page);
+  const put = () => say(page, anew);
   const tell = () => {
     put();
     addEventListener("resize", put);
@@ -68,7 +75,7 @@ export function watchScript(script: HTMLScriptElement, page: ParentNode): void {
     // What hangs holds the connections the page would ask on.
     stop();
     await new Promise((on) => setTimeout(on, AGAIN_MS));
-    if (await answers()) location.reload();
+    if (await answers()) anew();
     else tell();
   };
   const wait = () => {

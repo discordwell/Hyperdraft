@@ -8,7 +8,7 @@ const ASKS = "The game did not load. Try again";
 
 /** A page that waits for its script. `reloaded`: it was loaded anew already. `server`: whether it answers when it is asked. */
 function page(o: { reloaded?: boolean; server: () => boolean }) {
-  const reload = vi.fn(), stop = vi.fn(), script = new EventTarget();
+  const did: string[] = [], reload = vi.fn(() => void did.push("loaded anew")), stop = vi.fn(), script = new EventTarget();
   let words: readonly (string | { textContent: string })[] = [], press = () => {}, files = (_: readonly object[]) => {};
   vi.stubGlobal("location", { href: "https://a.example/game/", reload });
   vi.stubGlobal("stop", stop);
@@ -29,8 +29,9 @@ function page(o: { reloaded?: boolean; server: () => boolean }) {
     observe() {}
     disconnect() {}
   });
-  watchScript(script as HTMLScriptElement, { querySelector: (what: string) => (what === "[data-loading]" && words.length === 0 ? { closest: () => null, replaceWith() {} } : null) } as unknown as HTMLElement);
+  watchScript(script as HTMLScriptElement, { querySelector: (what: string) => (what === "[data-loading]" && words.length === 0 ? { closest: () => null, replaceWith() {} } : null) } as unknown as HTMLElement, () => void did.push("what he pressed is kept"));
   return {
+    did,
     reload,
     stop,
     said: () => words.map((w) => (typeof w === "string" ? w : w.textContent)).join(" "),
@@ -54,6 +55,15 @@ it("a file that failed is asked for once more by itself, and after that the page
   expect([second.reload.mock.calls.length, second.said()]).toEqual([0, ASKS]);
   second.press();
   expect(second.reload).toHaveBeenCalledTimes(1);
+});
+
+// Regression (a first visitor's REGULAR on a bad line, 2026-12-29): he read the story and stood on the title again.
+it.each([false, true])("what he has pressed is kept before the page is loaded anew, by itself or by the button (loaded anew already: %s)", async (reloaded) => {
+  const p = page({ server: () => true, reloaded });
+  p.script("error");
+  await vi.advanceTimersByTimeAsync(AGAIN_MS + ANSWER_MS);
+  if (reloaded) p.press();
+  expect(p.did).toEqual(["what he pressed is kept", "loaded anew"]);
 });
 
 it("with no line at all the page says so, and is not given up for the browser's own", async () => {
