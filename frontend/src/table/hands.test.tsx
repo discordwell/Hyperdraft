@@ -440,6 +440,18 @@ describe('a finger', () => {
     await waitFor(() => expect(made()).toEqual(['burn']));
   });
 
+  // 29, SCP on a phone: the picture of a card that was held up was touched to close it, and stayed. The next tap, meant for "Lock up", only closed it.
+  it('that touches the picture of what it reads closes it', async () => {
+    await sit();
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 10, 200, 'touch');
+    await later(600);
+    point('pointerup', window, 10, 200, 'touch');
+    fireEvent.click(document.querySelector('.t-read-face')!, { detail: 1, clientX: 40, clientY: 80 });
+    await later(300);
+    expect(document.querySelector('.t-read')).toBeNull();
+  });
+
   // 28, Magic, twice: a wide wall was pulled up into the fight, let go over the head of its own place, and went back without a word.
   it('that has pulled a large thing well away lets it go where it goes, though part of its own place is still there', async () => {
     server.match = page([step(0)], [move('fight', { source: 'imp', placement: 'fire' })]);
@@ -484,6 +496,19 @@ describe('a finger', () => {
     point('pointermove', window, 12, 198, 'touch');
     point('pointermove', window, 14, 120, 'touch');
     expect([read(), held('bolt')]).toEqual([null, 'drag']);
+  });
+
+  // 29, Minecraft on a phone held sideways: read, and then pulled flat to a lane left of the hand, the card stayed, for the finger's first step had opened its neighbour.
+  it('that reads a card and pulls it out flat in a straight line takes it along, though it passes over another', async () => {
+    server.match = page([step(0)], [HIT, ROCK]);
+    await sit();
+    lies(hand(), 0, 200, 390, 110);
+    document.elementFromPoint = (x, y) => (y < 200 ? table() : el(x < 110 ? 'bolt' : 'rock'));
+    point('pointerdown', el('bolt'), 30, 300, 'touch');
+    await later(600);
+    expect(read()).toBe('Bolt');
+    [[100, 276], [165, 252], [230, 228], [310, 198], [340, 186]].forEach(([x, y]) => point('pointermove', window, x, y, 'touch'));
+    expect([read(), held('bolt'), held('rock')]).toEqual([null, 'drag', undefined]);
   });
 
   // 27, the draft: their enchantment lay under the place of the fight, and a tap on it told nothing; nor did one on a tag. Only a finger that stayed was told.
@@ -580,6 +605,56 @@ describe('a finger', () => {
     press(end, by, 300, 380);
     await later(300);
     expect(made()).toEqual(['end']);
+  });
+
+  // 29, Cats on a phone: a cat was held to be read, then the open book in the strip was tapped, and nothing opened. What the strip has plays nothing: it answers, dark or not.
+  it('that closes a description presses the button of the strip it falls on', async () => {
+    await sit();
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 10, 200, 'touch');
+    await later(600);
+    point('pointerup', window, 10, 200, 'touch');
+    const shade = document.querySelector<HTMLElement>('.t-read-shade')!, menu = document.querySelector<HTMLElement>('.t-strip [data-opens=menu]')!;
+    expect(shade.dataset.clear).toBeUndefined();
+    document.elementsFromPoint = () => [...(shade.isConnected ? [shade] : []), menu];
+    point('pointerdown', shade, 300, 10, 'touch');
+    under(menu);
+    point('pointerup', menu, 300, 10, 'touch');
+    fireEvent.click(menu, { detail: 1, clientX: 300, clientY: 10 });
+    await later(300);
+    expect(read()).toBeNull();
+    expect(document.querySelector('.t-strip [data-opens=menu]')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  // 29, Clankers on a phone: beside the plate of a sign "End turn" stood green and in full view, and the press on it only closed the plate. What one sees decides: a button in the
+  // bright is pressed, and a thing one would take up is read first.
+  it.each(BY)('beside a mere plate presses the button that is seen there, and takes nothing up: %s', async (by) => {
+    await sit();
+    const reads = async () => {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+      lies(el('imp'), 200, 40, 120, 160);
+      under(el('imp'));
+      point('pointerdown', el('imp'), 250, 100, 'touch');
+      await later(600);
+      point('pointerup', window, 250, 100, 'touch');
+      expect(read()).toBe('Imp');
+      return document.querySelector<HTMLElement>('.t-read-shade')!;
+    };
+    const presses = async (shade: HTMLElement, on: HTMLElement) => {
+      expect(shade.dataset.clear).toBe('');
+      document.elementsFromPoint = () => [...(shade.isConnected ? [shade] : []), on];
+      point('pointerdown', shade, 300, 380, by);
+      under(on);
+      point('pointerup', on, 300, 380, by);
+      fireEvent.click(on, { detail: 1, clientX: 300, clientY: 380 }); // where the browser gives a click of its own, it is not a second press
+      await later(300);
+    };
+    await presses(await reads(), el('bolt'));
+    expect([held('bolt'), made()]).toEqual([undefined, []]);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await later(900);
+    await presses(await reads(), document.querySelector<HTMLElement>('.t-controls .t-end')!);
+    expect([read(), made()]).toEqual([null, ['end']]);
   });
 
   // 22, on a slow phone: the card's sheet opened under a drag, and the drag was lost; a tap opened the sheet, and the next one only closed it.

@@ -100,7 +100,7 @@ function Beads({ id, card }: { id: string; card: Card }) {
   const then = preview && (preview.board as PokemonBoard).cards[id]?.energy;
   const later = Array.isArray(then) ? then.filter((e) => typeof e?.id === 'string') : now;
   const coming = later.filter((e) => !now.some((n) => n.id === e.id));
-  const wanted = (e: string) => asked.spots.has(`thing:${e}`);
+  const wanted = (e: string) => asked.spots.has(`thing:${e}`) || hold?.source === e; // pulled to another, it is still the same thing
   const waits = card.side === 'you' && !coming.length && moves.some((m) => m.why_not === null && m.targets[0] === id
     && (hold ? hold.source === m.source && find(m.source ?? '')?.kind === 'Energy' : m.kind === 'energy' && id === board.you.active));
   return (
@@ -437,9 +437,15 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
   );
 }
 
+/** Where it takes what its own Ability gives, while that is held: a sign on its card. Elsewhere on the card a press puts it back, as everywhere. */
+function Itself({ id, card }: { id: string; card: Card }) {
+  const { by, card: find } = usePlay<PokemonBoard>(), type = card.attaches ? find(card.attaches)?.type : undefined;
+  return <Thing id={`${id}:self`} className="pk-itself" data-pulled={by === 'drag' ? '' : undefined} label={`${card.ability?.name}: ${card.name} itself`} data-say={`Onto ${card.name} itself.`}>{type ? <Bead type={type} /> : <b>✦</b>}</Thing>;
+}
+
 /** `comes` is who would stand here instead after the previewed move. Not where this one is Knocked Out: it is hit, and the "KO" lies over its own card (2026-12-28: it lay over Manaphy, who comes in after Dreepy). */
 export function Mon({ id, ghost = false, active = false, comes }: { id: string; ghost?: boolean; active?: boolean; comes?: string }) {
-  const { card: find, preview, board, hold, aimed, make, table: { beat, step, steps } } = usePlay<PokemonBoard>(), told = useTold(id);
+  const { card: find, preview, board, hold, aimed, make, table: { beat, step, steps, moves } } = usePlay<PokemonBoard>(), told = useTold(id);
   const evolves = useEvolves(id, active), now = find(id), card = evolves && !evolves.open ? evolves.was : now;
   const falls = useLaid(id).left === 0 && !ghost;
   const waits = active || ghost ? null : card?.art;
@@ -474,6 +480,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
         {card.hp_left === 0 && !card.fallen && !ghost && !!beat && <Cracks id={id} card={card} active={active} />}
         {!ghost && <LaidOn id={id} name={card.name} />}
         {!ghost && whose === 'you' && <Gives id={id} name={card.name} />}
+        {!ghost && !active && moves.some((m) => m.targets[0] === `${id}:self`) && <Itself id={id} card={card} />}
         {struck && <span className="pk-whom" data-own-touch="" onPointerDown={(e) => { e.stopPropagation(); make(struck); }} />}
       </div>
       <Hp id={id} card={becomes ? { ...worn, hp: becomes.hp } : worn} left={worn.hp_left ?? worn.hp ?? 0} />

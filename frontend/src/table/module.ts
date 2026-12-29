@@ -367,6 +367,8 @@ export interface GameModule<B extends Board = Board> {
   /** Your moves as a hand is to find them: another `placement` for one, or one once more from a card of the hand that something on the table
    * takes (`source`). They keep their `id`: what is made is the server's own move. Default: as they came. */
   moves?: (all: Move[], board: B) => Move[];
+  /** Whether a card out of the hand that is let go on the board where nothing takes it goes home, as it does in Hearthstone. Default: it stays up and goes on being aimed, by presses. */
+  goesHome?: boolean;
   /** What is said when a card out of the hand is let go on the board where nothing takes it and nothing there says why: where it goes. Default: nothing. */
   elsewhere?: (spots: ReadonlyMap<string, readonly Move[]>, board: B) => string | null;
   /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */

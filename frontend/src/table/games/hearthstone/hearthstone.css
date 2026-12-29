@@ -91,7 +91,9 @@
 @keyframes hs-last { from { opacity: .45; } }
 
 /* ---- whose turn begins (TurnPane.tsx) */
-.hs-turn { position: fixed; z-index: 45; left: calc((var(--x) - var(--w) / 2) * var(--u)); top: calc(var(--t-strip, 40px) + (var(--y) - var(--h) / 2) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); pointer-events: none !important; transform-origin: 50% calc(-160 * var(--u)); filter: drop-shadow(0 calc(9 * var(--u)) calc(13 * var(--u)) rgb(16 8 12 / .55)); animation: hs-turn var(--ms) both; }
+/* Cut off at the board's edge: on its way down its chains ran through the words of the tutorial (2026-12-29). */
+.hs-turns { position: fixed; inset: 0; z-index: 45; overflow: clip; pointer-events: none; }
+.hs-turn { position: absolute; left: calc((var(--x) - var(--w) / 2) * var(--u)); top: calc((var(--y) - var(--h) / 2) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); pointer-events: none !important; transform-origin: 50% calc(-160 * var(--u)); filter: drop-shadow(0 calc(9 * var(--u)) calc(13 * var(--u)) rgb(16 8 12 / .55)); animation: hs-turn var(--ms) both; }
 .hs-turn::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 92%; height: calc((var(--y) - var(--h) * .42) * var(--u)); border: solid #2b2630; border-width: 0 calc(4 * var(--u)); }
 .hs-turn .hs-on { animation: hs-turn-lit var(--ms) both; }
 .hs-turn > b { position: absolute; inset: 9% 0 25%; display: grid; place-items: center; color: #fff4cf; font: 700 calc(var(--h) * .5 * var(--u)) / 1 var(--t-display); white-space: nowrap; -webkit-text-stroke: calc(var(--h) * .045 * var(--u)) #2a0f05; paint-order: stroke fill; }
@@ -143,6 +145,8 @@
 }
 /* The others step back while one is held, and their numbers stay on the page: that is when one compares them (2026-12-29). */
 .t-table[data-game=hearthstone] .t-play[data-holding] .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: 0 1.5%; }
+/* Tapped on an upright phone it has no room to rise, between the mana it will cost and the deck: it jumps (the frame), is ringed with light, and those beside it fall back a shade (2026-12-29: "a tapped card hardly answers"). */
+@media (max-width: 700px) and (hover: none) { .t-table[data-game=hearthstone] .t-hand-card[data-held=tap] { filter: drop-shadow(0 0 2px #fff6cf) drop-shadow(0 0 9px #ffcf5a); } .t-table[data-game=hearthstone] .t-hand:has(> [data-held=tap]) .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { filter: brightness(.78); transition: filter .14s; } }
 /* ---- a card in the hand or a pile: glass that has not been set yet */
 .hs-card { position: relative; display: block; width: 100%; aspect-ratio: 146 / 190; container-type: inline-size; }
 .hs-held { display: block; width: 100%; height: 100%; position: relative; }
@@ -165,7 +169,7 @@
 .t-hand > .t-hand-card { --free: calc(var(--t-step) - 5cqw - 1px); }
 .t-hand > .t-hand-card:is(:last-child, [data-raised], [data-held]) { --free: 200cqw; } /* it lies over the others */
 .t-hand .hs-card .hs-health { --over: max(0px, (57cqw - var(--free)) * 99); right: auto; left: max(-4cqw, min(104cqw - var(--g), var(--free) - var(--g) + 1cqw) - var(--over)); bottom: clamp(-4cqw, var(--over) - 4cqw, 25cqw); }
-.t-hand .hs-plate { left: min(50cqw, var(--free) / 2 + max(0px, var(--free) - 70cqw)); box-sizing: border-box; flex-wrap: wrap; gap: 1.5cqw min(7cqw, var(--free) * .08); min-width: min(44cqw, var(--free)); max-width: calc(var(--free) + 2cqw); padding-inline: min(8cqw, var(--free) * .06); font-size: clamp(12px, var(--free) * .86 / var(--wide), 19cqw); }
+.t-hand .hs-plate { width: max-content; left: min(50cqw, var(--free) / 2 + max(0px, var(--free) - 70cqw)); box-sizing: border-box; flex-wrap: wrap; gap: 1.5cqw min(7cqw, var(--free) * .08); min-width: min(44cqw, var(--free)); max-width: calc(var(--free) + 2cqw); padding-inline: min(8cqw, var(--free) * .06); font-size: clamp(12px, var(--free) * .86 / var(--wide), 19cqw); }
 .t-hand .hs-tab { max-width: calc(var(--free) + 2cqw); box-sizing: border-box; flex-wrap: wrap; justify-content: center; padding-inline: min(3cqw, var(--free) * .05); row-gap: 1px; }
 .t-hand .hs-plate .hs-effect { flex-wrap: wrap; justify-content: center; }
 .hs-plate, .hs-tab, .hs-piles .t-pile-count { font-family: var(--t-display); }
@@ -190,7 +194,7 @@
 .t-table[data-game=hearthstone] .t-announce-words { display: none; } /* the frame's; here they hang under the pane */
 
 /* ---- a card of theirs, held up against the light of their window to be read. It is the pane itself: from here it goes to its place. */
-.t-table[data-game=hearthstone] .t-announce-card { left: calc(50vw + 246 * var(--u)); top: calc(var(--t-strip, 40px) + 112 * var(--u)); width: calc(236 * var(--u)); }
+.t-table[data-game=hearthstone] .t-announce-card { left: calc(50vw + 246 * var(--u)); top: calc(var(--t-strip, 40px) + var(--hs-taught, 0px) + 112 * var(--u)); width: calc(236 * var(--u)); }
 .hs-up { position: relative; display: block; container-type: inline-size; }
 .hs-up-glass { position: relative; display: block; aspect-ratio: 160 / 208; }
 .hs-up[data-kind=spell] > .hs-up-glass, .hs-up[data-kind=power] > .hs-up-glass { aspect-ratio: 1; }
@@ -366,6 +370,11 @@
 [data-fire=roars] .hs-fire { transform: scale(1.12, 1.35); }
 [data-calls] .hs-fire { transform: scale(1, 1.1); }
 .hs-kiln[data-fire=roars] { filter: brightness(1.18); }
+/* It calls when a burn is all that is left to do, and leaps up when one is about to end the turn with nothing burned. */
+.hs-kiln[data-waits] .hs-pips i[data-on] { animation: hs-waits .9s infinite alternate ease-in-out; }
+@keyframes hs-waits { to { scale: 1.24; filter: brightness(1.25); } }
+.hs:has(.hs-controls .t-end:not([data-quiet]):is(:hover, :active, :focus-visible)) .hs-kiln[data-fire=burns]:has(.hs-pips i:only-child[data-on]) { filter: brightness(1.16) drop-shadow(0 0 calc(24 * var(--u)) #ff9d2e); }
+.hs:has(.hs-controls .t-end:not([data-quiet]):is(:hover, :active, :focus-visible)) .hs-kiln[data-fire=burns]:has(.hs-pips i:only-child[data-on]) .hs-fire { transform: scale(1.12, 1.35); }
 .hs-pips { position: absolute; left: 50%; bottom: 4%; display: flex; gap: calc(8 * var(--u)); translate: -50% 0; font-size: calc(26 * var(--u)); }
 .hs-pips i { display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #3a2b2a; color: #7b6660; box-shadow: 0 0 0 calc(2 * var(--u)) #1f1716; }
 .hs-pips i[data-on] { background: #ffd873; color: #b3300c; }
@@ -435,6 +444,7 @@
 .hs-controls .t-button { position: absolute; border-radius: 6px; font-family: var(--t-display); }
 .hs-controls .t-end { right: calc(12 * var(--u)); bottom: calc(7 * var(--u)); width: calc(172 * var(--u)); min-height: calc(46 * var(--u)); padding: 0 6px; font-size: calc(28 * var(--u)); line-height: 1.05; border-radius: 3px; background: var(--stone); color: var(--carved); text-shadow: var(--cut); box-shadow: var(--hewn); }
 .hs-controls .t-end[data-quiet] { color: #4a3d36; }
+.hs[data-phase=mulligan]:not([data-phone], [data-broad]) .hs-controls .t-end { font-size: calc(22 * var(--u)); white-space: nowrap; } /* in two lines it stood over half the sun and moon */
 /* While it rests the frame makes it half transparent: here the sun and the moon behind it came through its word (2026-12-29). */
 .t-table[data-game=hearthstone] :is([data-slow] .hs-controls, .hs-controls[data-rests]) .t-end { opacity: 1; filter: saturate(.5) brightness(.93); }
 .hs-controls .t-end::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(150 * var(--u)); }
@@ -452,6 +462,7 @@
 /* ---- said on the iron between the rows */
 .hs-ask { left: 50%; top: calc(38 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: var(--stone); color: var(--carved); text-shadow: var(--cut); font: 700 24px / 1.1 var(--t-display); box-shadow: var(--hewn); border-radius: 3px; }
 .hs-ask:not(:has(button)) { padding-right: 20px; }
+.hs-ask b { font-weight: inherit; } .hs:not([data-broad]) .hs-whose + b, .hs[data-broad] .hs-whose { display: none; } /* held sideways its name took two lines, and the words hung over your mana (a player, 2026-12-29); the card itself stands up there */
 .hs:not([data-phone]) .hs-ask[data-low] { top: calc(647 * var(--u)); translate: -50% -50%; }
 .hs-ask small { display: block; margin-top: 3px; font: 400 15px / 1.25 var(--t-font); text-align: center; }
 .hs-ask .t-button { background: #8e1527; color: #fff6e2; }
@@ -503,7 +514,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 
 /* ---- phone */
 @media (max-width: 700px) and (max-aspect-ratio: 5/4) {
-  .t-table[data-game=hearthstone] .t-announce-card { display: block; left: auto; right: 14px; top: calc(var(--t-strip, 40px) + 8px); width: 138px; translate: none; } .t-table[data-game=hearthstone] .t-announce-face { width: auto; }
+  .t-table[data-game=hearthstone] .t-announce-card { display: block; left: auto; right: 14px; top: calc(var(--t-strip, 40px) + var(--hs-taught, 0px) + 8px); width: 138px; translate: none; } .t-table[data-game=hearthstone] .t-announce-face { width: auto; }
   .t-table[data-game=hearthstone] .t-hand-card[data-raised] { transform: translate(clamp(-30vw, var(--x), 30vw), -30%) scale(1.5); }
   .t-table[data-game=hearthstone] .t-hand-card:is([data-held=tap], [data-held][data-raised]) { transform: translate(clamp(-34vw, var(--x), 34vw), 4%) scale(1.14); }
 }

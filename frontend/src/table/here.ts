@@ -10,6 +10,8 @@ export interface Preview {
   move: Move;
   board: Board;
   sure: boolean;
+  /** It wins the match. */
+  wins?: boolean;
   change: (path: string) => Change | null;
   fate: (id: string) => Fate | null;
 }
@@ -91,8 +93,8 @@ export interface Play<B extends Board = Board> {
   /** The hand card under the pointer or finger. */
   raised: string | null;
   looking: Look | null;
-  /** Where the card stood that was read last: taken up, it comes from there. */
-  readAt: MutableRefObject<{ id: string; rect: DOMRect } | null>;
+  /** Where the card stood that was read last: taken up, it comes from there. `left`: when it was let go, and flies home. */
+  readAt: MutableRefObject<{ id: string; rect: DOMRect; left?: number } | null>;
   notes: Note | null;
   /** How often what was held has been put back. */
   putBack: number;

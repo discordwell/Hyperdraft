@@ -58,6 +58,14 @@ describe('your turn', () => {
     return () => [...seen.values()];
   }
 
+  // 29, Minecraft and Yu-Gi-Oh!: the big button looked the same with everything left to do and with nothing.
+  it.each([['something', [HIT, END], false], ['nothing', [{ ...HIT, why_not: 'It is tired' }, END], true]] as const)('with %s left to do the big button says so by its look', async (_, moves, spent) => {
+    server.match = page([step(0)], [...moves]);
+    await sit();
+    await waitFor(() => expect(document.querySelector('.t-controls')!.hasAttribute('data-ends')).toBe(true));
+    expect(document.querySelector('.t-controls')!.hasAttribute('data-spent')).toBe(spent);
+  });
+
   // 23: closing the book in the middle of your turn called it out a second time. 24: "Your turn" stood a whole second over the middle of the table in every turn;
   // and where nothing moved any more it was sometimes not called out at all.
   it('is called out once each time, in full twice, and from the third on in a breath', async () => {
@@ -151,6 +159,14 @@ describe('what happened', () => {
     expect(lines).toEqual(expect.arrayContaining(['Beta springs the trap Jaws', expect.stringMatching(/Imp.*2.*1/), 'Gone: Imp']));
   });
 
+  // 29, Nine Fires: Beetle Keeper died, then what it does as it dies came, and nothing said that it was gone.
+  it('says who fell also when more came after that inside the move', async () => {
+    const inside = beats({ kind: 'hit', says: null, set: { 'foe.units': [] } }, { kind: 'last', by: 'you', says: 'draws a card' });
+    server.match = page([step(0), step(1, board({}, { units: [] }), { beats: inside }), step(2, board(), { by: null, kind: 'over', label: 'x' })], [], over(true, 'conceded'));
+    open();
+    expect((await log()).getAllByRole('listitem').map((l) => l.textContent)).toContain('Gone: Imp');
+  });
+
   // 23: after every Undo, and in Magic, where the last step is often one that says nothing, it opened at its very beginning.
   it('opens at the last thing told, though the step after it says nothing or takes something back', async () => {
     plays({ tell: (s: { kind: string; label: string }) => (s.kind === 'quiet' ? '' : s.label) });
@@ -177,7 +193,7 @@ describe('what happened', () => {
     expect(leftMatches().small.id).toBe('m1');
     server.moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], [], over(false, 'conceded'));
     for (const name of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(button(name));
-    expect(await screen.findByLabelText(/newest at the end.*Lost on Hard/, undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByLabelText('On Hard: 1 won, 1 lost.', undefined, { timeout: 5000 })).toBeInTheDocument();
     expect(recordOf('small').matches.hard).toMatchObject({ played: 2, won: 1, lost: 1 });
     expect(leftMatches()).toEqual({});
   });

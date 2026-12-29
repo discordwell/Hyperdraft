@@ -146,6 +146,26 @@ def test_a_door_one_walks_through_says_what_lies_behind_it_can_take_then(door):
     assert At(f"zero 1 desk {door}", hand=FIVE).run(1).board("guards")["run"]["on"] is None, "an open door asks for nothing"
 
 
+# 29: "0-3" stood over a cell with 1 heat behind two alarms that nobody of the crew broke: it was up to 5, and the end of them.
+@pytest.mark.parametrize("doors", ["lowalarm+", "lowalarm+ lowalarm+", "desk+", "lowalarm+ rook+", "guillotine+ choir+", "guillotine theater+"])
+def test_a_place_counts_the_doors_on_the_way_that_one_can_only_walk_through(doors):
+    for card in ("zero", "saint", "answerbox"):
+        for place in (1, OFFICE):
+            at = At(f"{card} 1 {doors}" if place else "", theirs="" if place else card, office="" if place else doors, hand="cross " * 6, crew="", money=0, their_money=0)
+            at.s.cells[OFFICE].doors = [d for d in at.s.cells[OFFICE].doors if at.s.cards[d] is not FRONT]
+            board, ahead = at.board(), at.s.clone()
+            way = (board["cells"][0] if place else board["office"])["way"]
+            ahead.log = []
+            ahead.do(("run", place))
+            for _ in range(9):
+                if ahead.run is not None:
+                    ahead.do(next(m for m in ahead.moves() if m[0] in ("take", "open")))
+            burned = sum(e["n"] for e in ahead.log if e["what"] == "burn")
+            assert way["burns"][0] <= burned <= way["burns"][1], (doors, card, place, way, burned)
+    assert "way" not in At("zero 1 desk+", hand=FIVE, crew="sato venn kane helix defector", money=20).board()["cells"][0], "somebody breaks it"
+    assert "way" not in At("zero 1 lowalarm+ zero+", hand=FIVE, crew="", money=0).board()["cells"][0], "nobody gets in"
+
+
 # 29: they walked past an open door, and the guards had waited to be asked: too little money, or The Broken Curfew. The thieves are not told what it costs.
 def test_the_guards_are_told_why_nobody_asked_them_to_close_a_door():
     for money, move, n in ((1, ("run", 1), 2), (9, ("play", "blackout", 1), 0)):
@@ -158,6 +178,13 @@ def test_the_guards_are_told_why_nobody_asked_them_to_close_a_door():
 
 
 # 29: the guards held a card that would burn more than the thieves had, and nothing said that it would win.
+def test_turning_back_says_what_it_brings():
+    """29: The Quiet Motorcade paid 3 for it, and nothing at the door said so."""
+    at = At("saint 0 zero+", "saint 0 zero+", crew="motorcade").run(1)
+    assert (at.board()["run"]["back"], at.board("guards")["run"]["back"]) == (3, 0)
+    assert at.do("back").run(2).board()["run"]["back"] == 0, "the first time each turn"
+
+
 def test_a_lie_says_what_it_takes_besides_cards():
     """29: the picture of The Blank Folder at the curtain said 2 burned cards, and one of the crew was gone as well."""
     for key, scene, also in (("folder", dict(crew="helix"), "crew"), ("folder", {}, None), ("curfew", dict(acts=3), "match"), ("curfew", dict(acts=1), None), ("answerbox", dict(crew="helix"), None)):
@@ -178,11 +205,15 @@ def test_a_card_that_has_nothing_to_do_says_why():
         assert [m.disabled_reason for m in offered(at, key) if m.placement is None and not m.targets] == [why], key
 
 
-def test_the_board_says_for_whom_a_match_is_won():
-    at = At(theirs="broadcast", guards=True, their_money=9)
-    assert at.board("guards")["ended"] is None
-    at.do(("play", "broadcast"))
-    assert (at.lost, at.board("guards")["ended"], at.board("thieves")["ended"]) == (True, "you", "foe")
+@pytest.mark.parametrize("theirs, wins", [("", True), ("god", False)])
+def test_a_card_that_wins_the_match_says_so_while_it_is_held(theirs, wins):
+    class Laid(type(GAME)):
+        def deal(self, setup):
+            dealt = super().deal(setup)
+            dealt.game.site = At(theirs="broadcast", hand=theirs, guards=True, their_money=9).s
+            return dealt
+    match = Match("0" * 16, Setup("scp", PAIRS[0], 0, "regular", 1), Laid())
+    assert [match.preview(a.id)["won"] for a in match.legal() if a.kind == "play"] == [wins]
 
 
 # 29: "+1" stood on The Paperclip Colony in a cell, and carried out it counted 2: she had one already.
@@ -483,6 +514,20 @@ def test_a_card_that_is_shuffled_in_again_is_forgotten():
         at.s.deck[GUARDS] = []
         at.s.draw(GUARDS, 9)
         assert at.where(key) == "hand" and not at.known(key), key
+
+
+# 29: a card seen in the office lay there with its back up after the guards had laid another one, and a new player took it for the one that was gone. It may be either, and the
+# office says so to the thieves for as long as it is so.
+def test_what_was_seen_in_the_office_and_lost_sight_of_is_not_forgotten():
+    at = At(theirs="saint zero mold", guards=True)
+    at.s.seen.add(at.id("saint"))
+    named = lambda: [m["name"] for m in at.board()["office"]["maybe"]]
+    assert named() == [], "it lies there open"
+    at.do(("lay", "mold", 1))
+    assert named() == ["The Concrete Saint"] and "maybe" not in at.board("guards")["office"]
+    assert f"k{at.id('saint')}" not in json.dumps(at.board()), "and not where it is"
+    at.s.seen.add(at.id("saint"))
+    assert named() == [], "seen again"
 
 
 # 24: at the end the doors, the curtains and the other hand turn over, as in the other games.

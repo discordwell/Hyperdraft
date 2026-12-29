@@ -6,7 +6,7 @@ import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
 import { PACES, introSeen, markIntro, readPace } from '../../memory';
 import type { Move, Step, Who } from '../../types';
-import { Asked, modeName, pickWord, wordOf } from './Asked';
+import { Asked, askedFor, modeName, onlySaid, pickWord, wordOf } from './Asked';
 import { beat } from './beat';
 import { Choice, useChosen } from './chosen';
 import { BEAD_MS, COMMON_MS, DOWN_MS, ENDS_MS, begunFor, cameOutOf, energyCame, growsFor, seenFor } from './arrive';
@@ -23,7 +23,7 @@ import { AGAIN_MS, Mon, Scan, takeUp } from './Mon';
 import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
 import { platesOf, withSigns } from './manual';
-import { endPlacesAhead } from './places';
+import { endPlacesAhead, onSide } from './places';
 import { cardSays, onIt } from './says';
 import { Meets } from './Meets';
 import { still } from './strikes';
@@ -139,13 +139,15 @@ function pays(moves: readonly Move[], front: Card): Type {
 /** What this turn still allows once: it lies there until it is used, and has the rim of what can be done as long as you hold what it takes. */
 function Once({ side }: { side: Side }) {
   const { preview, board, hold, pointer, el, bind, drop, note, table: { moves } } = usePlay<PokemonBoard>();
-  const kept = useRef(moves); // there are none while a move is being shown, and in a question they are its answers
-  if (moves.length && !board.ask) kept.current = moves;
+  const kept = useRef(moves), kind = useRef<Type>('Colorless'); // there are none while a move is being shown, and in a question they are its answers
+  const goesBack = !!hold && hold.source === side.active, [signed, setSigned] = useState(false); // taken up by its sign it is to go back, and not to attack: theirs had a red frame all the same (2026-12-29)
+  useEffect(() => { if (!goesBack) setSigned(false); }, [goesBack]);
   if (board.whose_turn !== 'you') return <div className="pk-once" data-out="" />;
   const inHand = side.hand.map((id) => board.cards[id]).find((c) => c?.kind === 'Energy')?.type;
   const inPlay = [side.active, ...side.bench].flatMap((id) => (id && board.cards[id]?.energy) || [])[0]?.type;
   const thrown = side.discard.map((id) => board.cards[id]).find((c) => c?.kind === 'Energy')?.type;
-  const energy: Type = inHand ?? inPlay ?? thrown ?? 'Colorless';
+  if (moves.length && !board.ask) { kept.current = moves; kind.current = inHand ?? inPlay ?? thrown ?? 'Colorless'; } // with it: thrown away for a card, the eye became a lit moon while that card still asked (2026-12-29)
+  const energy = kind.current === 'Colorless' ? inHand ?? inPlay ?? 'Colorless' : kind.current;
   const front = side.active ? board.cards[side.active] : undefined;
   const all: [string, string, string, ReactNode, (m: Move) => boolean][] = [
     ['energy_attached_this_turn', 'Energy', 'One Energy a turn, from your hand onto one of your Pokémon', <Bead key="e" type={energy} />, (m) => m.kind === 'energy'],
@@ -165,18 +167,18 @@ function Once({ side }: { side: Side }) {
         const used = !!side[key] || !!no(key), can = !used && kept.current.some((m) => m.why_not === null && is(m));
         const bars = kept.current.find(is)?.why_not, lacks = bars?.startsWith('Retreating costs') && front?.energy, not = lacks ? `${front!.name} has ${lacks.length || 'none'}.` : bars ? `${bars}.` : name === 'Retreat' ? 'Not now.' : `You hold no ${name} card.`;
         const says = `${words}. ${side[key] ? 'Done for this turn.' : no(key) ? `${no(key)}.` : can ? 'You still can.' : not}`;
-        const up = name === 'Retreat' && !!hold && hold.source === side.active;
+        const up = name === 'Retreat' && goesBack;
         const own = { 'aria-label': name, 'data-used': used ? '' : undefined, 'data-can': can ? '' : undefined, 'data-uses': (up && can) || preview?.change(`you.${key}`) ? '' : undefined, 'data-say': says };
         if (name !== 'Retreat' || !front) return <span key={key} {...own}>{sign}</span>;
         const back = board.ask ? 'Not now' : side[key] ? 'You retreated this turn' : no(key) ?? bars ?? 'Not now';
         const press = (touch: boolean) => {
           if (hold) flushSync(drop); // what was held is not given to the Active
           if (up) return;
-          if (can && !board.ask) takeUp(el(`thing:${side.active}`), touch);
+          if (can && !board.ask) { takeUp(el(`thing:${side.active}`), touch); setSigned(true); }
           else note(back, 'pk:retreat');
         };
         return (
-          <span key={key} {...own} ref={bind('pk:retreat')} role="button" tabIndex={0} data-own-touch="" aria-disabled={can ? undefined : true}
+          <span key={key} {...own} data-signed={up && signed ? '' : undefined} ref={bind('pk:retreat')} role="button" tabIndex={0} data-own-touch="" aria-disabled={can ? undefined : true}
             onClick={() => press(pointer.current.touch)}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) press(true); } }}>
             {sign}
@@ -190,7 +192,7 @@ function Once({ side }: { side: Side }) {
 
 /** The signs of the turn, and the buttons by the hand. While an attack or an Ability is chosen, the big one uses it. */
 function Foot({ side }: { side: Side }) {
-  const { make, again } = usePlay<PokemonBoard>(), { chosen } = useChosen(), used = useRef(-Infinity), use = chosen ?? again;
+  const { make, again, fires } = usePlay<PokemonBoard>(), { chosen } = useChosen(), used = useRef(-Infinity), use = fires ? null : chosen ?? again; // aimed at somebody the frame has the button, and there were two (2026-12-29)
   return (
     <div className="pk-end" onClickCapture={(e) => performance.now() - used.current < AGAIN_MS && e.stopPropagation() /* the second press of a double click, on what has come up in its place */}>
       <Once side={side} />
@@ -295,11 +297,16 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     const put = { ...lay.put };
     put[step.targets[0]] = (put[step.targets[0]] ?? 0) + 1;
     const all = Object.values(put).reduce((sum, n) => sum + n, 0);
-    return `puts ${all} damage counter${all > 1 ? 's' : ''}: ${Object.entries(put).map(([id, n]) => `${n} on ${was(id)?.name}`).join(', ')}${andFalls}`;
+    /** From what it had before the first of them: the list said "50 → 40 HP" of one that had 70 (2026-12-29). */
+    const left = (id: string, n: number) => { const had = (was(id)?.hp_left ?? 0) + 10 * (n - (id === step.targets[0] ? 1 : 0)); return `${had}\u00a0→\u00a0${Math.max(0, had - 10 * n)}\u00a0HP`; };
+    return `puts ${all} damage counter${all > 1 ? 's' : ''}: ${Object.entries(put).map(([id, n]) => `${n} on ${was(id)?.name} (${left(id, n)})`).join(', ')}${andFalls}`;
   }
   const nothing = beats.some((b) => b.kind === 'nothing') ? ', which finds nothing' : '';
   const held = beats.find((b) => b.held), off = held ? `: ${was(held.held)?.name} lets no damage through` : '';
   const tail = `${moved ? `: ${moved}` : hits.length ? `: ${hits.join(', ')}` : off}${moved || hits.length ? andFalls : falls && `: ${falls}`}`;
+  // What goes from the discard pile into the deck, all of it with the last answer: "They choose: Done" was their Super Rod (2026-12-29).
+  const by = step.by ?? 'you', was0 = before[by], is = step.board[by];
+  const back = /^(pick|stop)$/.test(step.kind) && is.deck > was0.deck ? was0.discard.filter((id) => !is.discard.includes(id)).map((id) => was(id)?.name).filter((n): n is string => !!n) : [];
   const came = before.phase === 'setup' ? [] : step.board.foe.bench.concat(step.board.you.bench).filter((id) => !before.cards[id]?.place).map((id) => step.board.cards[id].name);
   switch (step.kind) {
     case 'energy': return `attaches ${name} to ${at}`;
@@ -308,6 +315,12 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     case 'retreat': return `retreats ${was(step.source)?.name} for ${at}`;
     case 'play': {
       const got = beats.find((b) => /^(find|recover)$/.test(b.kind)), names = got?.names ?? [];
+      // Iono: your hand was another one, and nothing said how it came (2026-12-29).
+      const mine = before.you.hand.filter((id) => id !== step.source), now = step.board.you.hand;
+      if (mine.length && now.length && !mine.some((id) => now.includes(id))) {
+        const both = step.by === 'foe' || beats.some((b) => b.kind === 'draw' && b.seat === 'foe');
+        return `plays ${name}: ${now.length} new cards for your ${mine.length}${both ? `, ${step.board.foe.hand_size} for their ${before.foe.hand_size - (step.by === 'foe' ? 1 : 0)}` : ''}`;
+      }
       return `plays ${name}${at ? ` on ${at}` : ''}${tail}${names.length && new Set(names).size < 3 ? `, which ${got!.kind === 'find' ? 'finds' : 'brings back'} ${counted(names)}` : nothing}`;
     }
     case 'stadium': return `uses ${name}${nothing}`;
@@ -315,12 +328,14 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     case 'attack': return `attacks with ${step.label.split(':')[0]}${tail}${nothing}`;
     case 'pick': case 'part': case 'promote': case 'alone': {
       if (step.label === 'Ready') return 'is ready';
+      if (back.length) return `shuffles back ${counted(back)}`;
       const cards = beats.find((b) => b.kind === 'find' || b.kind === 'recover' || b.kind === 'discard');
       if (cards?.names?.length) return `${cards.kind === 'discard' ? 'discards' : 'takes'} ${counted(cards.names)}${cards.asked_by ? ` ${cards.kind === 'discard' ? 'for' : 'with'} ${cards.asked_by}` : ''}${nothing && `${nothing} more`}`;
       if (moved) return `moves ${moved}${andFalls}`;
       const paid = /^Discard (.*?) from .*: (\d+ more)$/.exec(step.label);
-      if (paid) return `discards ${paid[1]} for ${paid[2]}`; // Hail Blade, one by one
-      const did = step.label.replace(/ \((?:Active|Bench \d+)\)/g, ''), fresh = came;
+      const struck = beats.find((b) => b.kind === 'strike' && b.name);
+      if (paid) return struck && hits.length ? `attacks with ${struck.name}${tail}` : `discards ${paid[1]} for ${paid[2]}`; // Hail Blade, one by one; the last brings the blow, and the last page told only of the Energy (2026-12-29)
+      const did = step.label.replace(/ \((?:Active|Bench \d+)\)/g, '').replace(/\btheir\b/g, step.by === 'foe' ? 'your' : 'their'), fresh = came; // "They hit their Kirlia" was yours (2026-12-29)
       if (/^Put .* on the Bench$/.test(did)) return step.kind === 'part' ? '' : `puts ${fresh.length ? counted(fresh) : did.slice(4, -13)} on the Bench`; // all that come with the last answer: one of two was left out (2026-12-28)
       if (step.kind === 'pick' && !at && fresh.length) return `puts ${counted(fresh)} on the Bench`; // several alike, taken at once
       if (/^Evolve /.test(did) && at) return `evolves ${at} into ${card(step.targets[0])?.name}`;
@@ -331,12 +346,13 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
       if (hits.length && step.label.startsWith('Puts ')) return `p${step.label.slice(1).split(':')[0]}${tail}`; // damage counters
       if (step.label.startsWith('Puts ')) return `p${step.label.slice(1)}`; // what the other side lays down before the first turn
       const own = OWN.find(([is]) => is.test(did));
-      if (own) return `${did.replace(...own)}${tail}`;
+      const away = Object.keys(before.cards).filter((c) => before.cards[c].fallen && !step.board.cards[c]?.place).map((c) => before.cards[c].name); // Knocked Out by the answer before this one
+      if (own) return `${did.replace(...own)}${tail}${away.length ? `, and ${counted(away)} ${away.length > 1 ? 'go' : 'goes'} to the discard pile` : ''}`;
       const send = /^Send in (.*?)( \(|$)/.exec(step.label);
       if (send) return `sends in ${send[1]}`;
       return `${(at ? `chooses ${at}` : `chooses: ${step.label}`)}${tail}`;
     }
-    case 'stop': return step.label === 'Ready' ? 'is ready' : came.length ? `puts ${counted(came)} on the Bench` : /^Strike for \d+$/.test(step.label) ? `strikes${step.label.slice(6)}${andFalls}` : `chooses: ${step.label}`;
+    case 'stop': return back.length ? `shuffles back ${counted(back)}` : step.label === 'Ready' ? 'is ready' : came.length ? `puts ${counted(came)} on the Bench` : /^Strike for \d+$/.test(step.label) ? `strikes${step.label.slice(6)}${andFalls}` : `chooses: ${step.label}`;
     case 'end': return 'ends the turn';
     default: return step.label;
   }
@@ -346,13 +362,22 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
 function moves(every: Move[], board: PokemonBoard): Move[] {
   const all = trayMoves(every, board);
   const own = new Set(all.flatMap((m) => (m.kind === 'energy' && !m.why_not ? [m.source] : []))), said = new Set<string>();
-  return all.concat(all.flatMap((m) => {
+  return all.map(onItself).concat(all.flatMap((m) => {
     const card = m.kind === 'ability' && !m.why_not ? board.cards[m.source!.split(':')[0]]?.attaches : null, way = `${card} ${m.targets[0]}`;
     if (!card || own.has(card) || said.has(way)) return []; // two that have it do the same
     said.add(way);
     return [{ ...m, source: card }];
-  }), fromTheBench(all));
+  }), fromTheBench(all), switched(all, board));
 }
+
+/** What a Benched one does to itself has a place on its own card (`Itself` in Mon.tsx): as a box with words it lay over two others who could have had the Energy (2026-12-29). */
+const onItself = (m: Move): Move => (m.kind === 'ability' && m.source !== null && m.targets.length === 1 && m.targets[0] === m.source ? { ...m, targets: [`${m.source}:self`] } : m);
+
+/** Which Energy is asked for, and then to whom it goes: pulled from the one onto the other it is both answers (`brings`). Nothing happened, and nobody said why (2026-12-29). */
+const switched = (all: Move[], { ask, you, cards }: PokemonBoard): Move[] => (ask?.source !== 'Energy Switch' || ask.where !== 'energy' ? [] : all.flatMap((m) => {
+  const [energy] = m.targets, on = [you.active, ...you.bench].filter((id): id is string => !!id);
+  return m.kind !== 'pick' || m.why_not || m.source ? [] : on.filter((id) => !cards[id]?.energy?.some((e) => e.id === energy)).map((id) => ({ ...m, source: energy, targets: [id], pulled: true }));
+}));
 
 /** Not where an Ability of its own goes to the Active: that is what pulling it there does. */
 const fromTheBench = (all: Move[]): Move[] => all.flatMap((m) => {
@@ -431,6 +456,8 @@ export default defineGame<PokemonBoard>({
   turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'Setting up'), // the rules count both sides' turns: "Turn 4" stood over my second (critic-11b, 2026-12-24)
   whose: (board) => (board.turn ? board.whose_turn : null),
   // Who only sends in a new Active at the end of the other side's turn is not up yet: "Your turn" stood over that question, and came once more (2026-12-29).
+  fires: (move) => (move.kind === 'ability' && !move.targets.length ? false : undefined), // the button that names it makes it: `Foot`
+  yourMove: (board) => (board.second_attack ? 'Attack once more' : onSide() && onlySaid(board) ? askedFor(board.ask!) : undefined),
   banner: (board) => (board.turn && board.whose_turn === 'you' ? 'Your turn' : null),
   theirBanner: (board) => (board.turn && board.whose_turn === 'foe' ? 'Their turn' : null),
   endMove: (moves: Move[]) => moves.find((m) => m.kind === 'end') ?? moves.find((m) => m.kind === 'stop'),
@@ -447,8 +474,8 @@ export default defineGame<PokemonBoard>({
   brings,
   between,
   pickWord,
-  // Cards that are spread out have their own buttons (Asked.tsx). Who is benched as the match begins is no question.
-  yesWord: (move, board) => (board.phase === 'setup' || inTray(board) ? undefined : pickWord(move)),
+  // Who is benched as the match begins is no question.
+  yesWord: (move, board) => (board.phase === 'setup' ? undefined : pickWord(move)),
   cause: (over) => {
     if (over.cause === 'prizes') return over.won ? 'You took your last Prize card' : 'They took their last Prize card';
     if (over.cause === 'no_pokemon') return over.won ? 'They have no Pokémon left' : 'You have no Pokémon left';

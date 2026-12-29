@@ -5,23 +5,30 @@ from __future__ import annotations
 import asyncio
 import random
 import threading
+from dataclasses import replace
 
 import pytest
 
+from src.ai.depths.port import PORT as DEPTHS
+from src.ai.finance.port import PORT as FINANCE
 from src.ai.yugioh.port import SEATS, DuelGame
 from src.engine.cat_house import ROUNDS
+from src.engine.hearthstone_core import CARDS as NF_CARDS
 from src.server import guests
 from src.server.routes import table
 from src.table import store
 from src.table.game import Dealt, Setup, table_game
 from src.table.games.cats import GAME as CATS
+from src.table.games.scp import GAME as SCP
 from src.table.games.yugioh import GAME as YUGIOH
 from src.table.match import Match
+from tests.table import depths_sea, finance_floor, nine_fires
 from tests.table.cats_house import CALM
 from tests.table.cats_house import Table as House
 from tests.table.matches import begin, enabled, theirs
 from tests.table.mtg_table import do
 from tests.table.mtg_table import table as laid
+from tests.table.scp_site import At
 from tests.yugioh_scene import Scene
 
 
@@ -145,6 +152,101 @@ def test_a_press_is_said_to_lose_the_match_only_where_it_surely_does_and_another
         match = Match("guess", Setup("yugioh", ("warrior", "goat"), 0, "regular", seed), Laid())
         guesses = [a.id for a in match.legal() if a.kind == "guess"]
         assert [match.loses([a]) for a in guesses] == [False, True, False], "nothing they can hold there answers a summon"
+
+
+# 29: "nothing told me that the card I was holding would win" (SCP). What is foretold to win the match wins it, and where the deal of what is hidden decides, nothing is said.
+def test_a_move_that_wins_the_match_is_foretold_and_is_true():
+    foretold = 0
+    for seed in range(40):
+        match, rng = begin("cats", seed), random.Random(seed)
+        while not match.ended:
+            theirs(match)
+            if not (moves := [a.id for a in enabled(match)]):
+                continue
+            shown = {a: match.preview(a) for a in moves}
+            wins = [a for a in moves if shown[a]["won"]]
+            move = rng.choice(wins or moves)
+            match.act(move)
+            if wins:
+                assert match.ended and match.ended.winner == match.you
+                foretold += 1
+            elif match.ended and shown[move]["sure"]:
+                assert match.ended.winner != match.you, "it won, and nothing had said so"
+        if foretold > 2:
+            return
+    raise AssertionError("no match was won by a move of one's own")
+
+
+# 29: "You win" stands beside a card that wins. Said over a trap it is a false promise; and if it were left out only where one does lie there, its absence would give the
+# trap away. So with something hidden about it is never said, blocker or not, and it is said where nothing is.
+def _nine_fires(*trap):
+    game, me, foe = nine_fires.table()
+    nine_fires.stand(game, me, next(k for k, d in NF_CARDS.items() if d.kind == "minion" and d.atk > 3))
+    side = game.core.sides[foe]
+    side.life, side.deck = 1, [game.core.make(k) for k in ("snare", "jaws") * 4]
+    nine_fires.lay(game, foe, *trap, down=True)
+    return nine_fires.seated(game), "attack:"
+
+
+def _yugioh(*theirs):
+    down, hand = ([c for c in theirs if (c in ("Kuriboh", "Luster Dragon")) == held] for held in (False, True))
+    scene = Scene(mine=["Luster Dragon"], their_backs=down, their_hand=hand, their_deck=["Mirror Force", "Trade-In", "Kuriboh"], life=(8000, 900))
+
+    class Laid(type(YUGIOH)):
+        def deal(self, setup):
+            return Dealt(DuelGame(scene.d), SEATS, {SEATS[1]: self.bot(SEATS[1], "goat", "regular", 1)})
+    return Match("won", Setup("yugioh", ("warrior", "goat"), 0, "regular", 1), Laid()), "attack:"
+
+
+def _standing(match, game, port):
+    d = port.decision(game)
+    match.now = replace(match.now, game=game, mover=d.seat, moves=port.legal(game, d))
+    return match
+
+
+def _finance(*order):
+    match = Match("0" * 16, Setup("finance", ("Bull Run", "Bear Raid"), 0, "regular", 1))
+    return _standing(match, finance_floor.table(["Fox"], capital=(30, 1), hidden=order), FINANCE), '["send"'
+
+
+def _depths(*shape):
+    match = depths_sea.match_of("wolfpack", "deep")
+    boats = [(0, "Coastal Raider", 0, 4, "seen"), (1, "f1", 0, 1, "seen"), *((1, name, 0, 1, "dark shape") for name in shape)]
+    match.now.game.sea = depths_sea.laid(("wolfpack", "deep"), 7, 0, ((10, 10), (10, 10)), ((), ()), ((), ()), *boats)
+    return _standing(match, match.now.game, DEPTHS), "fire:"
+
+
+def _magic(*hand):
+    return laid({"hand": ["Lightning Bolt"], "board": ["Mountain"]}, {"hand": hand, "board": ["Island", "Island"] if hand else [], "life": 2}), "cast:"
+
+
+def _scp(*cell):
+    """A monster in the cell is worth the match; what lies there is seen only in the first of the three."""
+    at = At(f"{(cell or ('vending',))[0]} 0", stolen="ocean ocean saint", hand="bell")
+    if not cell:
+        at.s.seen.add(at.id("vending"))
+
+    class Laid(type(SCP)):
+        def deal(self, setup):
+            dealt = super().deal(setup)
+            dealt.game.site = at.s
+            return dealt
+    return Match("0" * 16, Setup("scp", SCP.first_match()[::-1], 1, "regular", 1), Laid()), "run:"
+
+
+@pytest.mark.parametrize("scene, blocks, harmless", [
+    (_nine_fires, "snare", "jaws"), (_yugioh, "Mirror Force", "Trade-In"), (_yugioh, "Kuriboh", "Luster Dragon"), (_finance, "Riptide", "Tripwire"),
+    (_depths, "Bathyscaphe", "Sea Scout"), (_magic, "It'll Quench Ya!", "Island"), (_scp, "folder", "vending")])
+def test_that_a_move_wins_is_said_only_where_nothing_hidden_could_stop_it_and_tells_nothing_of_what_lies_there(scene, blocks, harmless):
+    def said(*hidden):
+        match, start = scene(*hidden)
+        me, lines = match.now.mover, []
+        for first in (a.id for a in match.now.moves if a.id.startswith(start) and not a.disabled_reason):
+            then = [a.id for a in match.moves_after([first], me) if a.kind == "fight"]
+            lines.append(match.ahead([first, *then[:1]], me)["won"])
+        assert lines, "the scene is not the one"
+        return any(lines)
+    assert [said(), said(blocks), said(harmless)] == [True, False, False]
 
 
 # Cats, 29: at 2 points to 18 the last cat came back to the hand with a warning, for Madam Inkblot asks something before the match is over; and every

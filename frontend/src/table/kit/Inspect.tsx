@@ -67,9 +67,11 @@ export const hasWords = ({ name, line, why, text, made, means, foot }: Told): bo
 
 /** Where they are drawn, but for `but` and what is round it or in it. What is hidden is in nobody's way (SCP's house, under its corridor). */
 export const boxes = (all: Iterable<Element>, but: Element | null | undefined) => [...all].filter((e) => e !== but && !but?.contains(e) && !e.contains(but ?? null) && shows(e)).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+const FLAT = 600; // px of a window
 /** The window without the strip at its head. */
 export const roomIn = (page: Element | null | undefined) => {
-  const top = (page?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0) + 6;
+  const foot = (of: string) => page?.querySelector(of)?.getBoundingClientRect().bottom ?? 0;
+  const top = Math.max(foot('.t-strip'), window.innerHeight > FLAT ? foot('.t-lesson > p:not(:empty)') : 0) + 6; // nor over what the tutorial says (a new player of Pokémon, 2026-12-29); a phone held sideways has no room to spare
   return { left: 8, top, width: window.innerWidth - 16, height: window.innerHeight - top - 8 };
 };
 
@@ -83,6 +85,7 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number): { 
   if (!(parseFloat(getComputedStyle(it).maxWidth) <= width)) it.style.maxWidth = `${width}px`;
   delete it.dataset.wide;
   delete it.dataset.abreast;
+  delete it.dataset.turned;
   const tall = () => [...it.children].reduce((sum, e) => (e.matches('.t-read-close') ? sum : sum + (e as HTMLElement).offsetHeight + parseFloat(getComputedStyle(e).marginTop || '0')), 0);
   const words = it.querySelector<HTMLElement>('.t-read-words'), face = it.querySelector<HTMLElement>('.t-read-face'), own = it.offsetWidth, rolled = words?.scrollTop ?? 0;
   if (words) words.style.flex = 'none'; // as tall as it would be
@@ -221,6 +224,12 @@ export function Inspect() {
     }
     return best && !(best.over > 1 && more) ? best.r : room;
   };
+  /** The hand it is read over (`above` of `Hand`), also under a finger that lies in it: one size, one height, and it goes along with the finger. The free side with the most room was
+   *  another one for nearly each card: right, then in the middle and small, then a hand's breadth to the left (Finance on a phone held sideways, 2026-12-29). */
+  const rowOf = (it: Element | null | undefined): Element | null => {
+    const row = it?.closest('[data-above]') ?? null;
+    return row && (!finger.current || finger.current.y > row.getBoundingClientRect().top) ? row : null;
+  };
   const place = () => {
     const it = box.current, was = stood.current, page = it?.closest('.t-table'), whole = roomIn(page), touch = finger.current;
     if (!it) return null;
@@ -229,9 +238,10 @@ export function Inspect() {
       Object.assign(it.style, { left: `${(window.innerWidth - it.offsetWidth) / 2}px`, top: `${whole.top + (whole.height - it.offsetHeight) / 2}px` });
       return null;
     }
-    const room = roomFor(it, whole);
+    const row = rowOf(at), room = row ? whole : roomFor(it, whole);
     if (!room) return null;
-    it.toggleAttribute('data-cut', cut.current); // once the finger is gone it is laid out anew: until then its X would stand where it does not stay (2026-12-28)
+    if (row) cut.current = false;
+    it.toggleAttribute('data-cut', cut.current || (!!touch && bare)); // once the finger is gone it is laid out anew: until then its X would stand where it does not stay (2026-12-28)
     if (way !== 'hand') {
       const from = touch ? null : byOf(at, page), free = from ? { ...room, height: from.foot - room.top } : room;
       fitted(it, up, free.height, free.width);
@@ -244,15 +254,22 @@ export function Inspect() {
       return null;
     }
     // A card of the hand stands on the window's lower edge; but a finger does not lie on it.
-    const slot = at.getBoundingClientRect(), row = touch ? null : at.closest('[data-above]'), edge = window.innerWidth >= PHONE && !touch && !row, under = room.top > whole.top + 1;
+    const slot = at.getBoundingClientRect(), edge = window.innerWidth >= PHONE && !touch && !row, under = room.top > whole.top + 1;
     const foot = row ? row.getBoundingClientRect().top - 4 : edge ? window.innerHeight : touch ? room.top + room.height : Math.max(room.top + 280, Math.min(window.innerHeight - 8, slot.top + 24));
     fitted(it, up, foot - room.top, room.width);
     const w = it.offsetWidth, hand = at.closest('[data-hand]')?.getBoundingClientRect(), off = parseFloat(at.style.getPropertyValue('--read-x'));
     const middle = edge && hand && !Number.isNaN(off) ? hand.left + hand.width / 2 + off : slot.left + slot.width / 2;
-    const left = Math.max(room.left, Math.min(room.left + room.width - w, middle - w / 2)), top = under ? room.top : Math.max(room.top, foot - it.offsetHeight);
+    let left = Math.max(room.left, Math.min(room.left + room.width - w, middle - w / 2));
+    const front = row && it.dataset.abreast !== undefined ? it.querySelector<HTMLElement>('.t-read-face')?.offsetWidth : 0; // its words beside it: the face stands over its own card, and they go where there is room
+    if (front) {
+      const at = Math.max(room.left, Math.min(room.left + room.width - front, middle - front / 2));
+      it.toggleAttribute('data-turned', at + w > room.left + room.width);
+      left = Math.max(room.left, at + w > room.left + room.width ? at + front - w : at);
+    }
+    const top = under ? room.top : Math.max(room.top, foot - it.offsetHeight);
     Object.assign(it.style, { left: `${left}px`, top: `${top}px` });
     it.dataset.side = under ? 'below' : 'above';
-    if (!touch) for (const [side, much] of [['left', slot.left - left], ['right', left + w - slot.right]] as const) at.style.setProperty(`--read-${side}`, `${Math.round(much)}px`);
+    if (!touch || row) for (const [side, much] of [['left', slot.left - left], ['right', left + w - slot.right]] as const) at.style.setProperty(`--read-${side}`, `${Math.round(much)}px`);
     const face = it.querySelector<HTMLElement>('.t-read-face');
     if (!face) return null;
     return new DOMRect(left + face.offsetLeft, top + face.offsetTop, face.offsetWidth, face.offsetHeight);
@@ -265,7 +282,7 @@ export function Inspect() {
     const from = stood.current, own = place();
     closes(box.current);
     if (!at || id === null || !from) return;
-    const stays = !!at.closest('[data-above]') && !finger.current; // the card itself is where it was: it is taken from there
+    const stays = !!rowOf(at); // the card itself is where it was: it is taken from there
     if (own) {
       if (!stays) readAt.current = { id, rect: own };
       const it = box.current!;
@@ -278,6 +295,7 @@ export function Inspect() {
     return () => {
       delete at.dataset.read;
       if (!own || stays) return;
+      if (readAt.current?.id === id) readAt.current.left = performance.now();
       for (const side of ['left', 'right'] as const) at.style.removeProperty(`--read-${side}`);
       const to = at.isConnected && typeof at.animate === 'function' && !still() && !('carried' in at.dataset) ? at.getBoundingClientRect() : null;
       if (!to?.width) return;
@@ -288,7 +306,8 @@ export function Inspect() {
   }, [id, at, way, up, shown, lifted]);
   useEffect(() => {
     if (!pinned || !at) return;
-    const lift = () => cut.current && setPressed((was) => ({ at, bare: was.at === at && was.bare, lifted: true }));
+    // Of one whose words alone had room beside the finger the card itself comes back now (Nine Fires: the panel hid the card one had asked about, 2026-12-29).
+    const lift = () => setPressed((was) => (cut.current || (was.at === at && was.bare) ? { at, bare: false, lifted: true } : was));
     const ends = ['pointerup', 'pointercancel'] as const; // however it ends: without this no X would come
     for (const end of ends) window.addEventListener(end, lift);
     return () => { for (const end of ends) window.removeEventListener(end, lift); };
@@ -309,10 +328,15 @@ export function Inspect() {
   const { Face } = game, close = pinned && <button type="button" className="t-icon t-close" aria-label="Close" onClick={() => look(null)}><CloseSign /></button>;
   return (
     <>
-      {pinned && <div className="t-shade t-read-shade" onPointerDown={() => look(null)} data-clear={pointer.current.touch ? undefined : ''} />}
+      {pinned && <div className="t-shade t-read-shade" onPointerDown={() => look(null)} data-clear={pointer.current.touch && up ? undefined : ''} />} {/* dark only behind a card that is held up. Beside a plate the page is as bright as ever, and a button there does what it says (play.tsx) */}
       {shown && (
         <div ref={box} key={`${id} ${up}`} className="t-read" data-way={way} data-of={id} data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
-          {up && <div className="t-read-face" onClick={pinned ? (e) => { touch(signNear(e.currentTarget, e.clientX, e.clientY)); setAsked([]); } : undefined}><Face id={id} card={card} size="large" /></div>}
+          {up && <div className="t-read-face" onClick={pinned ? (e) => {
+            const sign = signNear(e.currentTarget, e.clientX, e.clientY);
+            if (!sign && !more) return look(null); // its picture tells nothing more: touched to close it, it stayed, and the next tap, meant for a button, only closed it (SCP on a phone, 2026-12-29)
+            touch(sign);
+            setAsked([]);
+          } : undefined}><Face id={id} card={card} size="large" /></div>}
           {close && <div className="t-read-close">{close}</div>}
           {hasWords(told) && <Strip told={{ ...told, again: notes?.at === thing(id) && notes.words === told.why ? notes.n : undefined }} draw={(text) => <Words text={text} terms={unsaid} name={card.name} draw={game.signs} onTerm={pinned ? ask : undefined} />} />}
         </div>

@@ -99,9 +99,9 @@ export function carve(W: number, H: number, openings: Opening[], table: number, 
 
 /** Half of the great window: small panes of plain glass with a land painted across them. Theirs is a winter sky over
  *  mountains, yours a field in the morning. */
-export function field(w: number, h: number, k: number, whose: 'you' | 'foe', rise: number, pane: number, scene: ImageBitmap | null = null): Glass {
+export function field(w: number, h: number, k: number, whose: 'you' | 'foe', rise: number, pane: number, scene: ImageBitmap | null = null, from = 0.33): Glass {
   const mine = whose === 'you';
-  if (scene) return country(scene, w, h, k, mine, rise, pane);
+  if (scene) return country(scene, from, w, h, k, mine, rise, pane);
   const ridge = (u: number) => (mine ? 0.42 + 0.12 * Math.sin(u * 3.1 + 0.6) + 0.05 * Math.sin(u * 9 + 2)
     : 0.78 - 0.34 * Math.max(0, 1 - Math.abs(u - 0.74) * 3.4) - 0.24 * Math.max(0, 1 - Math.abs(u - 0.28) * 4) + 0.03 * Math.sin(u * 31));
   const [sky, land]: Colour[][] = mine
@@ -128,24 +128,24 @@ export function field(w: number, h: number, k: number, whose: 'you' | 'foe', ris
   });
 }
 
-/** The same window with a landscape painted on its panes: a strip out of the middle of it, pale enough for whoever stands before it, in the light of its side. */
-function country(scene: ImageBitmap, w: number, h: number, k: number, mine: boolean, rise: number, pane: number): Glass {
+/** The same window with a landscape painted on its panes: a strip of it, which begins `from` its height, pale enough for whoever stands before it, in the light of its side. */
+function country(scene: ImageBitmap, from: number, w: number, h: number, k: number, mine: boolean, rise: number, pane: number): Glass {
   const tall = pane * 1.28, high = Math.min(scene.height, (scene.width * h) / w), [strip, x] = canvas(w * k, h * k);
   x.imageSmoothingQuality = 'high';
-  x.drawImage(scene, 0, (scene.height - high) * 0.5, scene.width, high, 0, 0, strip.width, strip.height);
+  x.drawImage(scene, 0, Math.min(scene.height * from, scene.height - high), scene.width, high, 0, 0, strip.width, strip.height);
   // The light of its side comes through it: yours is the sun's, theirs the moon's.
   x.globalCompositeOperation = 'soft-light';
   x.fillStyle = mine ? '#ffd98a' : '#8fb8f0';
-  x.globalAlpha = 0.55;
+  x.globalAlpha = mine ? 0.3 : 0.6;
   x.fillRect(0, 0, strip.width, strip.height);
   x.globalCompositeOperation = 'source-over';
   x.fillStyle = mine ? '#fff3d2' : '#c9dcf4';
-  x.globalAlpha = 0.34;
+  x.globalAlpha = mine ? 0.1 : 0.16;
   x.fillRect(0, 0, strip.width, strip.height);
-  const art = new Cartoon(w, h, { c: mine ? '#fbe6b4' : '#a9cbe6', cut: cut.quarry(pane, tall), v: 0.05, sun: mine ? [w * 0.12, h * 0.6] : [w * 0.88, h * 0.3] });
-  art.picture = { image: strip, d: `M0 0L${w} 0L${w} ${h}L0 ${h}Z` };
+  const art = new Cartoon(w, h, { c: mine ? '#fbe6b4' : '#a9cbe6', cut: cut.quarry(pane, tall), v: 0.24, sun: mine ? [w * 0.12, h * 0.6] : [w * 0.88, h * 0.3] });
+  art.picture = { image: strip, d: `M0 0L${w} 0L${w} ${h}L0 ${h}Z`, a: 0.88 }; // each pane is a glass of its own
   return glaze(art, w * k, h * k, {
-    frame: rise ? 'arch' : 'rect', rise: rise * k, came: 4, lead: 0.62, fillet: pane / 6, unit: (pane / 52) * k,
+    frame: rise ? 'arch' : 'rect', rise: rise * k, came: 4, lead: 0.98, fillet: pane / 6, unit: (pane / 52) * k,
     bead: mine ? '#d9992f' : '#2f62b8', filletColor: mine ? '#ffe9b4' : '#d8eaf6', seed: 3,
   });
 }

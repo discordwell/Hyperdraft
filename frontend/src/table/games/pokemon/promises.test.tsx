@@ -149,7 +149,7 @@ it.each([['mouse', me], ['touch', me], ['mouse', benched], ['touch', benched]])(
   const bar = $(id === me ? '.pk-front[data-who=you] .pk-power' : '.pk-bench[data-who=you] .pk-ability');
   press(bar, by);
   press(bar, by, true);
-  await screen.findByText(id === me ? 'Use Tandem Unit' : 'Use Recon Directive');
+  await waitFor(() => expect($('.t-controls .pk-use').textContent).toBe(id === me ? 'Use Tandem Unit' : 'Recon Directive'));
   await only();
   press(bar, by);
   await makes(move.id);
@@ -245,6 +245,56 @@ it('the cards of the hand lie beside each other after a question that was open w
   }
 });
 
+// "Move which Energy?", and then "to which Pokémon?": who pulled the lit Energy from the one onto the other had done nothing, and no word said so (2026-12-29).
+it.each(['mouse', 'touch'])('Energy Switch: an Energy pulled from one Pokémon onto the other is both answers (%s)', async (by) => {
+  const [energy] = (cards[me] as unknown as { energy: { id: string }[] }).energy;
+  await sit('fight', { board: { ask: { ...ASK, words: 'Energy Switch: move which Energy?', source: 'Energy Switch', where: 'energy', options: [energy.id] } }, moves: [pick(energy.id, 'Move Energy'), pick(benched, 'Move it')] });
+  const on = thing(benched), bead = $(`.pk-beads [data-thing="${energy.id}"]`);
+  on.getBoundingClientRect = () => new DOMRect(60, 600, 100, 140);
+  pull(bead, on, [110, 670], by);
+  await makes(`pick|${energy.id}`, `pick|${benched}`);
+});
+
+// Counters stood ready on both of mine that were hurt, and the press on the second one, to take them from her, took up her own Ability instead (2026-12-29).
+it.each(['mouse', 'touch'])('Adrena-Brain: the damage comes from the one of yours that was pressed, and no other Ability is taken up (%s)', async (by) => {
+  const other = fight.you.bench[1], foe = fight.foe.active!, brain = { ...ABILITY, id: `ability|${benched}|${foe}`, source: benched, targets: [foe], label: 'Use Adrena-Brain, Munkidori (Bench 1)' };
+  const { theirs } = await sit('fight', {
+    board: { cards: { ...cards, [benched]: { ...cards[benched], ability: { name: 'Adrena-Brain', text: 'Move up to 3 damage counters.' }, gives: { [other]: 3, [me]: 2 } } } },
+    moves: [...MOVES, brain, pick(me, 'Take from Dragapult ex', []), pick('2', 'Move 2 damage counters', [])],
+  });
+  press($('.pk-bench[data-who=you] .pk-ability'), by);
+  await waitFor(() => expect(document.querySelectorAll('.pk-gives')).toHaveLength(1));
+  expect(thing(other).querySelector('.pk-gives')).toBeTruthy();
+  fireEvent.click(thing(me).querySelector('.pk-gives-from')!);
+  await waitFor(() => expect(thing(me).querySelector('.pk-gives')!.textContent).toBe('20'));
+  expect(document.querySelectorAll('.pk-gives')).toHaveLength(1);
+  press(theirs, by);
+  if (by === 'touch') fireEvent.click(await screen.findByText('Use'));
+  await makes(brain.id, `pick|${me}`, 'pick|2');
+});
+
+// "Use Psychic Embrace" on herself was a box with words, and it lay over two others who could have had the Energy (2026-12-29).
+it.each(['mouse', 'touch'])('what a Benched one does to itself has its place on its own card, and no box comes up (%s)', async (by) => {
+  const other = fight.you.bench[1], use = (on: string) => ({ ...ABILITY, id: `ability|${benched}|${on}`, source: benched, targets: [on], label: 'Use Psychic Embrace, Gardevoir ex (Bench 1)' });
+  await sit('fight', { board: { cards: { ...cards, [benched]: { ...cards[benched], ability: { name: 'Psychic Embrace', text: 'Attach a Psychic Energy from your discard pile.' } } } }, moves: [...MOVES, use(benched), use(other)] });
+  press($('.pk-bench[data-who=you] .pk-ability'), by);
+  await waitFor(() => expect($('.pk-itself').dataset.can).toBe('spot'));
+  expect($('.t-choice')).toBeNull();
+  press($('.pk-itself'), by);
+  if (by === 'touch') fireEvent.click(await screen.findByText('Use'));
+  await makes(`ability|${benched}|${benched}`);
+});
+
+// The last page gave "They discard Water Energy for 60 more" as the blow, and the list "50 → 40 HP" of one that had 70 (2026-12-29).
+it('the last Energy that is discarded for an attack tells the attack, and counters laid one by one tell from what to what', () => {
+  const foe = fight.foe.active!, board = (hp: number, more: object = {}) => ({ ...fight, cards: { ...cards, [me]: { ...cards[me], name: 'Gardevoir ex', hp_left: hp }, [foe]: { ...cards[foe], name: 'Charmander', hp_left: hp } }, ...more }) as unknown as PokemonBoard;
+  const step = (more: object, after: PokemonBoard) => ({ n: 2, by: 'foe', kind: 'pick', label: '', source: null, targets: [], placement: null, board: after, beats: [], undoes: null, ...more }) as never;
+  const beats = [{ kind: 'strike', name: 'Hail Blade', by: foe, on: me, n: 360 }, { kind: 'damage', on: me, n: 360, left: 0 }, { kind: 'ko', on: me }];
+  expect(game.tell!(step({ label: 'Discard Water Energy from Chien-Pao ex (Bench 4): 60 more', beats }, board(0)), board(310))).toBe('attacks with Hail Blade: 360 to Gardevoir ex, and Gardevoir ex is Knocked Out');
+  const asks = { ask: { ...ASK, where: 'play', lay: { many: 3, each: 10, put: { [foe]: 2 } } } };
+  expect(game.tell!(step({ by: 'you', label: '1 damage counter', targets: [foe], beats: [{ kind: 'counters', on: foe, n: 10, left: 40 }] }, board(40)), board(50, asks))).toBe('puts 3 damage counters: 3 on Charmander (70\u00a0→\u00a040\u00a0HP)');
+});
+
 // Festival Lead: between its two attacks Energy and Supporter stood in full colour, though nothing but the second attack was left (2026-12-29).
 it.each([[false, 0], [true, 4]])('the signs of what a turn allows are grey between two attacks: %s', async (second, grey) => {
   await sit('fight', { board: { second_attack: second, you: { ...fight.you, energy_attached_this_turn: false, supporter_played_this_turn: false, stadium_played_this_turn: false, retreated_this_turn: false } } });
@@ -265,7 +315,7 @@ it.each([1, 2])('a first touch answers nothing where a searched deck lies open w
 // One click laid it on the Bench as the match began, though he may only have wanted to look (2026-12-24).
 it('as the match begins one click on a card of the hand does not put it on the Bench, a second one does', async () => {
   const [id] = fight.you.hand;
-  await sit('fight', { board: { ask: { ...ASK, words: 'Put Pokémon on your Bench.', options: [id], may_stop: 'Ready' }, turn: 0, whose_turn: null, phase: 'setup' }, moves: [pick(id, 'Put it on the Bench')] });
+  await sit('fight', { board: { ask: { ...ASK, words: 'You may put more Pokémon on your Bench.', options: [id], may_stop: 'Ready' }, turn: 0, whose_turn: null, phase: 'setup' }, moves: [pick(id, 'Put it on the Bench')] });
   press(thing(id, '.pk-hand'), 'mouse');
   await only();
   press(thing(id, '.pk-hand'), 'mouse');

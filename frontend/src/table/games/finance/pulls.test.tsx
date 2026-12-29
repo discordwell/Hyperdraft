@@ -109,6 +109,20 @@ it('what is pulled is seen at the pointer, and only what it is a copy of is hidd
   expect([!!copy, hidden.length, hidden.includes(copy!)]).toEqual([true, 1, false]);
 });
 
+// The gavel stayed up over nothing, its arrow hung on the pointer, and one had to press "Put back" (2026-12-29).
+it('an order let go over nothing goes home', async () => {
+  size = 'desk';
+  await sit('ready');
+  const id = recorded.turns.ready.moves.find((m) => m.label.startsWith('Play Merger'))!.source, order = document.querySelector<HTMLElement>(`.t-hand-card [data-thing="${id}"], .t-hand-card[data-thing="${id}"]`)!;
+  await pause();
+  point('pointerdown', order, 700, 860, 'mouse');
+  for (const y of [800, 700, 600, 600]) { point('pointermove', window, 200, y, 'mouse'); await later(5); }
+  expect(order.dataset.held).toBe('drag');
+  point('pointerup', window, 200, 600, 'mouse');
+  await later(30);
+  expect([sent, order.dataset.held]).toEqual([[], undefined]);
+});
+
 // Six attackers were six drags.
 it.each(HANDS)('drawn along the row he takes the others along, and they all attack: %s', async (at, by) => {
   size = at;

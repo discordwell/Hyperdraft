@@ -72,6 +72,11 @@ const LIES = 0.4; // of a beat: who fell in the last blow is down before everybo
 export function blowOf(raw: Record<string, unknown>, board: MagicBoard, step?: Step<MagicBoard>): Beat {
   // It goes to what it is aimed at (`Blows`), and as it gets there the board changes: yours at once, theirs is followed with the eye.
   if (raw.kind === 'falls') {
+    // Magic's own says itself what lay there and whom this part of it strikes. What ends the match has the time its banner needs.
+    if (raw.item) {
+      const ends = !!step && Math.min(step.board.you.life, step.board.foe.life) <= 0;
+      return { ...(raw as Beat), targets: [], strikes: raw.targets, lasts: ends ? 1.9 : (raw.item as Item).by === 'you' ? 0.9 : 1.05 };
+    }
     const top = board.stack[0], card = board.cards[top?.card ?? ''], there = top?.by === 'you' ? 0.8 : 1.05, lasts = there + (blinks(top, card) ? GONE : top && doesOf(top, card) === 'seize' ? PULLED : 0);
     return { ...(raw as Beat), targets: [], lasts, there: there / lasts };
   }
@@ -96,7 +101,7 @@ export function blowOf(raw: Record<string, unknown>, board: MagicBoard, step?: S
   // No line from the frame: the creature goes there itself.
   // The last of a match has all the time it wants.
   const last = (['you', 'foe'] as const).some((w) => (set[`${w}.life`] ?? 1) <= 0);
-  return { ...(raw as Beat), targets: [], last, lasts: last ? (set['you.life'] <= 0 ? 3.6 : 5) : (mine || board.active === 'you' ? 1.3 : 1.8) + (falls.length && ends ? LIES : 0), says: `${hitsOf(hits, name)}${dead.length ? `. ${goneOf(dead, board, step!.board)}` : ''}`, set, falls };
+  return { ...(raw as Beat), targets: [], last, lasts: last ? (set['you.life'] <= 0 ? 3.6 : 3.7 /* a second after it has broken it is said: at 5 one waited for two (2026-12-29) */) : (mine || board.active === 'you' ? 1.3 : 1.8) + (falls.length && ends ? LIES : 0), says: `${hitsOf(hits, name)}${dead.length ? `. ${goneOf(dead, board, step!.board)}` : ''}`, set, falls };
 }
 
 /** What is done, without what it costs, when it comes, and the words in brackets that only explain. */

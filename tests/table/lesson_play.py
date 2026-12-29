@@ -73,7 +73,7 @@ def _is(what: str, id: Optional[str], boards: Iterable[dict[str, Any]]) -> bool:
     if id is None:
         return False
     for board in boards:
-        if re.match(r"(you|foe)\.", what):
+        if re.match(r"(you|foe|points)\.", what):
             here = _at(board, what)
             if id in (here if isinstance(here, (list, tuple)) else [here]):
                 return True
@@ -165,7 +165,7 @@ def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None,
         if at == len(lesson["steps"]):
             return None
         want = lesson["steps"][at]
-        if len(turns) > LETS:
+        if len(turns) > want.get("lets", LETS):
             return f"nothing to do for step {at + 1}: {want['say']}"
         if match.ended:
             return f"the match is over before step {at + 1}: {want['say']}"

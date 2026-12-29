@@ -377,7 +377,7 @@ def test_what_still_lies_face_down_is_seen_when_the_match_is_over():
 
 # 22, the promise: deal everything a side cannot see anew, and its board, its moves, and what a visiting AI is told and advised do not change.
 def test_nothing_a_side_reads_hangs_on_what_is_hidden():
-    match, rng, looked = Match("0" * 16, Setup("yugioh", ("warrior", "goat"), None, "regular", 2, guest=0)), random.Random(2), 0
+    match, rng, looked = Match("0" * 16, Setup("yugioh", ("warrior", "goat"), None, "regular", 3, guest=0)), random.Random(3), 0
 
     def reads(game: DuelGame, advised: bool) -> list:
         d, shown = HAND.decision(game), GAME.board(game, match.guest)

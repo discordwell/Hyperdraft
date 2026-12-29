@@ -26,9 +26,9 @@ const GoneSign = () => <Drawn><path d="M4 4h7a1.5 1.5 0 0 1 1.5 1.5v3.7H10v5.6h2
 export const HandSign = () => <Drawn>{[-27, 0, 27].map((by) => <path key={by} transform={`rotate(${by} 12 23)`} stroke="var(--under, #fff9ec)" strokeWidth={1.3} d="M8.7 4.5h6.6a1.4 1.4 0 0 1 1.4 1.4v11.6H7.3V5.9a1.4 1.4 0 0 1 1.4-1.4Z" />)}</Drawn>;
 export const WandSign = () => <Drawn><path {...line} strokeWidth={3} d="m4 20 8.5-8.5" /><path d={`${STAR(16, 8, 7)}${STAR(6, 6, 4)}`} /></Drawn>;
 export const SwapSign = () => <Drawn><path {...line} d="M20 8H4.5m4-4.2L4.3 8l4.2 4.2M4 16h15.5m-4-4.2 4.2 4.2-4.2 4.2" /></Drawn>;
-const WonSign = () => <Drawn><path d="M12 1.5a10.5 10.5 0 1 1 0 21 10.5 10.5 0 0 1 0-21ZM6.4 12.6l4 4.2 7.4-8.3-1.9-1.7-5.6 6.2-2.1-2.2-1.8 1.8Z" /></Drawn>;
-const LostSign = () => <Drawn><circle {...line} strokeWidth={2} cx="12" cy="12" r="9.5" /><path {...line} d="m8.5 8.5 7 7m0-7-7 7" /></Drawn>;
-const NextSign = ({ now }: { now: boolean }) => <Drawn><circle {...line} strokeWidth={2} cx="12" cy="12" r="9.5" />{now && <circle cx="12" cy="12" r="5" />}</Drawn>;
+export const WonSign = () => <Drawn><path d="M12 1.5a10.5 10.5 0 1 1 0 21 10.5 10.5 0 0 1 0-21ZM6.4 12.6l4 4.2 7.4-8.3-1.9-1.7-5.6 6.2-2.1-2.2-1.8 1.8Z" /></Drawn>;
+export const LostSign = () => <Drawn><circle {...line} strokeWidth={2} cx="12" cy="12" r="9.5" /><path {...line} d="m8.5 8.5 7 7m0-7-7 7" /></Drawn>;
+export const NextSign = ({ now }: { now: boolean }) => <Drawn><circle {...line} strokeWidth={2} cx="12" cy="12" r="9.5" />{now && <circle cx="12" cy="12" r="5" />}</Drawn>;
 
 /** `count` of them: "1 card", "3 cards". */
 export const some = (count: number, of: string, more = `${of}s`): string => `${count} ${count === 1 ? of : more}`;

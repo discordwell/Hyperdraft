@@ -36,6 +36,8 @@
 [data-game=minecraft] .t-door-nav { position: absolute; z-index: 6; left: var(--side); top: 14px; gap: 14px; }
 [data-game=minecraft] .t-door :is(.t-door-nav a, .t-learn, .t-door-ai .t-button, .t-watch) { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 2px 14px 5px; border: 0; border-radius: 0; background: #d8cfc0; color: #3a2d4c; font: 400 17px/1.05 var(--t-display); text-decoration: none; white-space: nowrap; box-shadow: inset 0 3px 0 #f3ecdc, inset 0 -4px 0 #a79d8e, 0 0 0 3px var(--ink); }
 [data-game=minecraft] .t-door :is(.t-door-nav a, .t-learn, .t-door-ai .t-button, .t-watch):hover { background: #e8e0d2; }
+[data-game=minecraft] .t-door .t-door-nav .t-icon { align-self: stretch; height: auto; margin: 0; padding: 0 0 3px; border-radius: 0; background: #d8cfc0; color: #3a2d4c; font-size: 20px; box-shadow: inset 0 3px 0 #f3ecdc, inset 0 -4px 0 #a79d8e, 0 0 0 3px var(--ink); } /* the sound: a block beside the two */
+[data-game=minecraft] .t-door .t-door-nav .t-icon:hover { background: #e8e0d2; }
 [data-game=minecraft] :is(.t-door-head, .t-door-seats) { position: absolute; inset: 0; place-self: stretch; display: block; pointer-events: none; } /* as large as the page: as such they come up with it from the shelf */
 [data-game=minecraft] .t-door-head h1 { position: absolute; top: 0; left: 50%; translate: -50% 0; opacity: 0; pointer-events: none; } /* built of blocks behind it (`paintName`) */
 [data-game=minecraft] .t-door-head p { position: absolute; z-index: 3; left: 50%; top: calc(1.19 * var(--u) + 6px); width: calc(7.1 * var(--u)); translate: -50% 0; margin: 0; pointer-events: none; max-width: none; color: #fffaf0; font: 400 max(15px, .195 * var(--u))/1.18 var(--t-display); text-align: center; text-wrap: balance; text-shadow: var(--outline); }
@@ -132,13 +134,14 @@
   [data-game=minecraft] .t-door-nav { top: 6px; gap: 8px; }
   [data-game=minecraft] .t-door .t-door-nav a { min-height: 34px; padding-inline: 8px; font-size: 12.5px; }
   [data-game=minecraft] .t-door-head p { top: 98px; width: calc(100% - 20px); font-size: 13.5px; line-height: 1.16; }
-  .t-table[data-game=minecraft] .t-door .t-door-head > .t-door-record { top: 6px; gap: 5px; padding: 7px 7px 9px; }
+  .t-table[data-game=minecraft] .t-door .t-door-head > .t-door-record { top: 6px; gap: 5px; padding: 5px 7px 7px; }
   .t-table[data-game=minecraft] .t-door-record > * { --sign: 17px; gap: 4px 6px; flex-wrap: nowrap; } .t-table[data-game=minecraft] .t-door-record .t-record-last { gap: 2px; }
-  .t-table[data-game=minecraft] .t-door-record .t-record-guest { font-size: 13px; }
-  [data-game=minecraft] .t-door:has(.t-record-guest) .mc-door-name { top: 62px; } [data-game=minecraft] .t-door:has(.t-record-guest) .t-door-head p { top: 109px; } [data-game=minecraft] .t-door:has(.t-record-guest) .t-continue { top: 114px; }
+  .t-table[data-game=minecraft] .t-door-record .t-record-guest { gap: 3px; font-size: 13px; } [data-game=minecraft] .t-door-record .t-record-guest > span:first-child { display: none; } /* whose AI it is, a finger held on it says */
+  [data-game=minecraft] .t-door:has(.t-record-guest) .mc-door-name { top: 70px; } [data-game=minecraft] .t-door:has(.t-record-guest) .t-door-head p { top: 117px; } [data-game=minecraft] .t-door:has(.t-record-guest) .t-continue { top: 122px; }
   .t-table[data-game=minecraft] .t-door-record .t-record-last > i:nth-last-child(n + 6) { display: none; } /* beside the ways out there is room for the last five, as on the shelf */
   [data-game=minecraft] .t-door-record:not(:empty)::before { content: none; }
-  [data-game=minecraft] .t-door-record .t-record-last::before { content: 'Last matches'; margin-right: 2px; font-size: 12px; } [data-game=minecraft] .t-door-record .t-record-last:has(> i:only-child)::before { content: 'Last match'; }
+  [data-game=minecraft] .t-door-record .t-record-last { flex-wrap: wrap; justify-content: center; max-width: 72px; } /* two lines: beside it are three ways out, the sound the third */
+  [data-game=minecraft] .t-door-record .t-record-last::before { content: 'Last matches'; flex: 0 0 100%; margin: 0; font-size: 11px; text-align: center; } [data-game=minecraft] .t-door-record .t-record-last:has(> i:only-child)::before { content: 'Last match'; }
   [data-game=minecraft] .t-seat-deck[aria-checked=true] .mc-shadow { top: 70%; height: 24%; } /* a long name lay on the whole of it */
   [data-game=minecraft] .t-seat-face { --large: calc(2.7 * var(--u)); left: 24%; top: calc(var(--land) + .555 * var(--high)); }
   [data-game=minecraft] .t-seat ~ .t-seat .t-seat-face { --large: calc(2.45 * var(--u)); left: 77%; top: calc(var(--land) + .42 * var(--high)); }

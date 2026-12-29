@@ -96,8 +96,10 @@ function Spread(is: { ask: Question; stop?: Move }) {
 }
 
 /** What is asked, as one question: the rules count the answers. */
-const askedFor = ({ words, lay }: Question) => (lay?.of ? words.replace(/ \(\d+ of \d+\)$/, '') : lay?.cards ? words.replace(' more ', ' ') : words);
+export const askedFor = ({ words, lay }: Question) => (lay?.of ? words.replace(/ \(\d+ of \d+\)$/, '') : lay?.cards ? words.replace(' more ', ' ') : words);
 const NONE: readonly string[] = [];
+/** A question that is nothing but its words, and is answered on the board or in the hand. */
+export const onlySaid = (board: PokemonBoard): boolean => !!board.ask && board.ask.where !== 'words' && !board.ask.lay && !inTray(board);
 /** So many cards lie side by side in the tray, each whole; of more there are two rows of small ones, as tall together as the one. */
 const ONE_ROW = 15;
 
@@ -111,6 +113,7 @@ function ComesTo({ words, harm }: { words: string; harm: number[] }) {
 const WORDS: [RegExp, string][] = [
   [/^(?:\w+ Energy|Move it) to (.*?)(?: \((?:Active|Bench \d)\))?$/, 'To $1'], // the question says which
   [/^Put .+ on the Bench$/, 'Bench it'],
+  [/^Start with .+$/, 'Start with it'], // it stands there already; three lines grew out of the button and over the pile's number (2026-12-29)
   [/^(Take|Shuffle) back .+$/, '$1 it back'],
   [/^Take from .+$/, 'Take them'], // the counters stand on whom they come from
   [/^(Take|Discard|Attach|Move) (?!from |to |it ).+$/, '$1 it'],
@@ -122,8 +125,7 @@ export const pickWord = ({ label }: Move) => {
 
 /** "Use Arm Press": what the big button says while an attack or an Ability of the Active is chosen. */
 export const wordOf = (move: Move) => {
-  if (move.kind !== 'attack') return move.label.replace(/, .*$/, '');
-  const [name] = move.label.split(':');
+  const name = move.kind === 'attack' ? move.label.split(':')[0] : move.label.replace(/, .*$/, '').replace(/^Use /, '');
   return name.length > 14 ? name : `Use ${name}`; // "Use Scorching Earth" stood in three lines and touched the rims of the button (2026-12-29)
 };
 
@@ -162,17 +164,18 @@ export function Asked({ board }: { board: PokemonBoard }) {
   if (table.coming && (!ask || ask.where === 'words')) return null; // answered, and what comes of it is shown now
   if (!ask) {
     const wait = board.foe_is_asked && board.whose_turn !== 'foe' && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
-    return wait ? <div className="pk-asked"><strong>{wait}</strong></div> : null;
+    return wait ? <div className="pk-asked" data-said={board.second_attack ? '' : undefined /* the strip says it too, `yourMove` */}><strong>{wait}</strong></div> : null;
   }
   const { moves } = table;
   const stop = moves.find((m) => m.kind === 'stop');
   if (spread) return <Spread ask={ask} stop={stop} />;
+  if (board.phase === 'setup' && board.you.active && board.you.bench.length && ask.where !== 'words') return null; // it stood where they come to stand, and was said with the first: it lay on their Hit Points (2026-12-29)
   if (ask.where === 'words' && moves.length) kept.current = { words: ask.words, moves };
   const answered = !moves.length && kept.current?.words === ask.words; // it stands as it was, your answer lit in it, until it is gone
   const words = ask.where === 'words' ? (answered ? kept.current!.moves : moves).filter((m) => m.kind !== 'stop') : [];
   const said = (m: Move) => ask.option_words?.[ask.options.indexOf(m.id.split('|')[1])] ?? m.label;
   return (
-    ask.lay && !ask.lay.of ? <Tray board={board} /> : <div ref={box} className="pk-asked" data-asks="" data-big={ask.where === 'words' ? '' : undefined} data-place={ask.where === 'words' ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}
+    ask.lay && !ask.lay.of ? <Tray board={board} /> : <div ref={box} className="pk-asked" data-asks="" data-strip={onlySaid(board) ? '' : undefined} data-big={ask.where === 'words' ? '' : undefined} data-place={ask.where === 'words' ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}
       onClickCapture={(e) => setAnswer((e.target as Element).closest<HTMLElement>('[data-move]')?.dataset.move ?? null)}>
       {ask.lay?.harm ? <ComesTo words={ask.words} harm={ask.lay.harm} /> : <strong>{askedFor(ask)}</strong>}
       {words.map((m) => (answered ? <button key={m.id} type="button" className="t-button t-main" disabled data-answer={m.id === answer ? '' : undefined}>{said(m)}</button> : <MoveButton key={m.id} move={m} className={m.id === 'pick|no' ? '' : 't-main' /* bright is what one wants */}>{said(m)}</MoveButton>))}
