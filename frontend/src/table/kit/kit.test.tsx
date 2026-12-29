@@ -3,9 +3,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
+import { meantOf } from '../reading';
 import type { Beat, Board, Move, Step } from '../types';
 import { AskedChoice, Choice } from './Choice';
-import { goesDown } from './carry';
+import { goesDown, laidOut } from './carry';
 import { covered, upFrom, type Box } from './clear';
 import { Painting } from './face';
 import { flies } from './flies';
@@ -98,6 +99,16 @@ describe('a card held up to be read', () => {
     expect(places({ table: { coming: { source: 'b', by: 'you', targets: [] }, beat: null } })).toBe(closed);
     expect(places({})).not.toBe(closed);
   });
+
+  // 29, Yu-Gi-Oh!: a first hand held up to be read lies wider than the row, and a press on Stratos took up the Swords Woman beside him.
+  it('where a board lays it otherwise, the card under the finger is the one that is meant', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.matches('.t-hand-card') ? 206 : 130; });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(990);
+    const hand = ['a', 'b', 'c', 'd', 'e'], page = render(at(seat({ zone: () => hand.map((id) => ({ id, ghost: false, n: 1 })) }), <Hand placed />));
+    lies(page.container.querySelector('.t-hand')!, 0, 400, 1080, 450);
+    const all = hand.map((id, i) => { const el = page.container.querySelector<HTMLElement>(`[data-thing=${id}]`)!; lies(el, 216 * i, 400, 206, 450); return el; });
+    expect(all.map((el, i) => meantOf(el, 216 * i + 103).dataset.thing)).toEqual(hand);
+  });
 });
 
 // 23, on a phone: the first card of the hand lay over one's own life, over what it is paid with, or over the button that puts it back.
@@ -113,6 +124,14 @@ it('a card taken up goes further aside, where the game says there is room, and c
   const box = (left: number, top: number, width: number, height: number): Box => ({ left, top, width, height }), lane = [box(280, 260, 160, 45)];
   const up = (far: number) => upFrom(box(265, 230, 156, 156), box(303, 304, 82, 82), lane, box(4, 0, 836, 390), far);
   expect([covered(up(2.2), lane), up(2.2).width > 1.5 * up(0).width]).toEqual([0, true]);
+});
+
+it.each<[string, number, [number, number], [number, number, number, number], number]>([['at a desk', 5, [150, 210], [70, 50, 1590, 640], 1], ['on a phone held sideways', 5, [88, 88], [34, 48, 776, 240], 1], ['on an upright phone', 5, [86, 120], [16, 48, 358, 650], 2], ['seven of them', 7, [150, 210], [70, 50, 1590, 640], 1]])('a first hand is looked at in the middle, whole and larger: %s', (_, n, [width, height], [left, top, wide, high], rows) => {
+  const all = laidOut(n, { width, height }, { left, top, width: wide, height: high }), half = { x: (width * all[0].grown) / 2, y: (height * all[0].grown) / 2 };
+  expect([all.length, new Set(all.map(({ y }) => y)).size]).toEqual([n, rows]);
+  expect(all[0].grown).toBeGreaterThan(1.2);
+  for (const { x, y } of all) expect(x - half.x >= left && x + half.x <= left + wide && y - half.y >= top && y + half.y <= top + high).toBe(true);
+  expect(all.every((a, i) => all.every((b, j) => i === j || Math.abs(a.x - b.x) >= 2 * half.x || Math.abs(a.y - b.y) >= 2 * half.y))).toBe(true);
 });
 
 // 23, Finance: Whale stood at its place at once instead of flying there, for the way home was laid over the way down.
@@ -316,6 +335,27 @@ describe('what comes to the table', () => {
     expect(said).toEqual(['dealt', 'dealt', 'dealt']);
     rerender(page(false, 'b')); // whoever takes a card up has it, and the match goes on
     expect(ways[1].finish).toHaveBeenCalled();
+    expect(deals).toEqual([true, false]);
+  });
+
+  // 29 (decided by the coordinator, 29 December 2026: a first hand can be read in peace): they began a second after the coin.
+  it('and while a first hand is held up to be read they do not begin, however long that is, and at once with a press', () => {
+    const board = { turn: 1, you: { hand: ['a'], deck: 9 }, foe: {}, cards: { a: { name: 'A' } } } as unknown as Board, deals: boolean[] = [];
+    moves(() => ({}));
+    const step = { n: 0, kind: 'deal', by: null, source: null, targets: [], placement: null, beats: [], board } as unknown as Step;
+    const page = (reads: boolean) => at(
+      seat({ game: { Face: () => null, dealsItself: true, opening: 500 }, table: { step, steps: [step], beat: null }, board, keys: () => [], el: () => null }),
+      <><div className="t-play">{reads && <i data-reads-first="" />}</div><Motion onDeals={(on) => void deals.push(on)} /></>,
+    );
+    const { unmount } = render(page(false));
+    vi.advanceTimersByTime(600);
+    expect(deals).toEqual([true, false]);
+    unmount();
+    deals.length = 0;
+    render(page(true));
+    vi.advanceTimersByTime(60_000);
+    expect(deals).toEqual([true]);
+    fireEvent.pointerDown(document.body);
     expect(deals).toEqual([true, false]);
   });
 

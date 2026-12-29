@@ -46,6 +46,12 @@
 .t-ending:not([data-again]) .fi-last-ledge { animation: fi-last-rises .42s .1s cubic-bezier(.2, .8, .3, 1) backwards; }
 .t-ending:not([data-again]) .fi-last-ledge > * { animation: t-in .3s .42s backwards; }
 .t-ending:not([data-again]) .t-end-again::before { animation: fi-last-rings .95s .62s; }
+.t-table:has(.fi-last[data-mood=lost]) .fi-trader :is(.fi-row, .fi-signs) { opacity: 0; transition: opacity .3s; } /* the letters come down where the numbers were: a 1 stood in the U (2026-12-29) */
+/* The bell is rung: it swings, and what is on the street leaves it. The letters fly off, everybody is let go, the banners roll up. */
+.fi-last-again { display: contents; } .fi-last[data-rung] .t-end-again::before { animation: fi-last-tolls .7s !important; } .fi-last[data-rung] .t-end-again { translate: 0 3px; filter: brightness(1.08); }
+.fi-last[data-rung] .fi-last-words :is(img, b) { animation: fi-last-off .55s calc(var(--nth) * 30ms + 90ms) both !important; } .fi-last[data-rung] .fi-last-words i::before { opacity: 0; transition: opacity .12s; }
+.t-table:has(.fi-last[data-rung]) .fi-trader { translate: 0 calc(-1000 * var(--u)); transition: translate .6s cubic-bezier(.6, 0, .9, .6) .12s !important; } .t-table:has(.fi-last[data-rung]) .fi-cloth { transform-origin: 50% 0; scale: 1 .02; transition: scale .4s cubic-bezier(.5, 0, .8, .6) .1s; }
+@keyframes fi-last-off { 25% { transform: translateY(calc(14 * var(--u))) scale(1.03, .96); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 100% { transform: translateY(calc(-900 * var(--u))) rotate(calc((mod(var(--nth) * 5, 7) - 3) * 5deg)); } }
 @keyframes fi-last-up {
   0% { transform: translateY(calc(560 * var(--u))) scale(.72, .84) rotate(-9deg); opacity: 0; animation-timing-function: cubic-bezier(.2, .55, .35, 1); }
   14% { opacity: 1; }
@@ -62,11 +68,12 @@
 @keyframes fi-last-string { from { transform: scaleY(0); opacity: 0; } }
 @keyframes fi-last-rises { from { transform: translateY(38%); } }
 @keyframes fi-last-sways { from { transform: translateY(calc(-3 * var(--u))) rotate(-1.3deg); } to { transform: translateY(calc(5 * var(--u))) rotate(1.4deg); } }
+@keyframes fi-last-tolls { 14% { rotate: 24deg; } 36% { rotate: -21deg; } 58% { rotate: 14deg; } 78% { rotate: -7deg; } } /* a name of its own, or a bell that has rung as the page came does not begin again */
 @keyframes fi-last-rings { 20% { rotate: 17deg; } 45% { rotate: -13deg; } 68% { rotate: 7deg; } 86% { rotate: -3deg; } }
-@media (min-width: 701px) and (max-height: 500px) { .fi-last { --up: 150; } .fi-last-words { top: calc(92 * var(--u)); } .t-table:has(.fi-last:not([data-mood=lost])) .fi-trader[data-who=you] { translate: 0 calc(-26 * var(--u)); transition: translate .4s cubic-bezier(.2, .8, .3, 1); }
-  .fi-last-ledge { gap: calc(20 * var(--u)); padding: 0 calc(28 * var(--u)); } .fi-last-did { width: calc(140 * var(--u)); } .fi-last-why p { font-size: calc(25 * var(--u)); } .fi-last-why p:first-child { font-size: calc(33 * var(--u)); } .fi-last .t-end-again { min-width: 0; font-size: calc(32 * var(--u)); } .fi-last-ways button { padding: 0 10px; font-size: calc(26 * var(--u)); }
+@media (min-width: 701px) and (max-height: 500px) { .fi-last { --up: 176; } .fi-last-why > div { gap: 3px; } .fi-last-why p { line-height: 1.16 !important; text-wrap: wrap; } .fi-last-words { top: calc(92 * var(--u)); } .t-table:has(.fi-last:not([data-mood=lost])) .fi-trader[data-who=you] { translate: 0 calc(-26 * var(--u)); transition: translate .4s cubic-bezier(.2, .8, .3, 1); }
+  .fi-last-ledge { gap: calc(20 * var(--u)); padding: 0 calc(28 * var(--u)); } .fi-last-did { width: calc(140 * var(--u)); } .fi-last-why p { font-size: calc(25 * var(--u)); } .fi-last-why p:first-child { font-size: calc(30.5 * var(--u)); text-wrap: balance; } .fi-last .t-end-again { min-width: 0; font-size: calc(32 * var(--u)); } .fi-last-ways button { padding: 0 10px; font-size: calc(26 * var(--u)); }
   .fi-last-ways .t-record { --sign: 18px; margin-top: -12px; } } /* a finger's buttons are taller than their words, and the balloons hung out of the page (2026-12-28) */
-@media (prefers-reduced-motion: reduce) { .t-ending .fi-last :is(*, *::before) { animation: none !important; } .t-table:has(.fi-last) :is(.fi-trader, .fi-banner, .fi-hand, .fi-till, .fi-controls, .fi-flag-slips, .fi-their) { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .t-table:has(.fi-last[data-rung]) :is(.fi-trader, .fi-cloth) { translate: none; scale: none; } .t-ending .fi-last :is(*, *::before) { animation: none !important; } .t-table:has(.fi-last) :is(.fi-trader, .fi-banner, .fi-hand, .fi-till, .fi-controls, .fi-flag-slips, .fi-their) { transition: none !important; } }
 
 /* On a phone the words stand one under the other. */
 @media (max-width: 700px) {

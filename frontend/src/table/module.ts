@@ -265,6 +265,8 @@ export interface GameModule<B extends Board = Board> {
   /** It deals the first hand itself, for the eye and for the ear (`deal`, which the frame lets be heard 0.45 s after the match has begun). Default: the
    * frame deals it out of `zone:you.library` or `zone:you.deck`, a card at a time, each heard as it lies down (`dealt`). */
   dealsItself?: boolean;
+  /** The first hand stands in the middle first, large, each card whole beside the next, before it goes down into the hand: 1.1 s, or until a press or a key. `.t-play[data-looks]` until then. */
+  looksAtHand?: boolean;
   /** So many ms a match begins with something of the game's own, before the first hand leaves its deck, counted from when the board stands (nothing of it is `data-arriving`, nor `data-begins`: it can be seen, and what it begins with waits);
    * a press or a key ends the wait. Together with the deal it is over in about two seconds.
    * With `dealsItself` its own deal is in it: they do not begin, and you are not called, before it is over. */
@@ -279,6 +281,9 @@ export interface GameModule<B extends Board = Board> {
   banner?: (board: B) => string | null;
   /** The same as their turn begins, when yours has ended. Null: nothing. Empty: as `banner`. Default: "Their turn". */
   theirBanner?: (board: B) => string | null;
+  /** Whoever begins the match is called out too, once the hands are dealt, and is heard as at every other turn. Default: your first turn begins with the sound of the match,
+   * and theirs without a word: "nobody says who begins" (Yu-Gi-Oh!, 29 December 2026). */
+  callsFirst?: true;
   /** The sign at the change of turns in your game's own stuff, in place of the plate: a lantern, a hook of the crane. It comes, is read and goes within `ms`, wherever it likes;
    * nobody waits for it and it takes no press. It comes also where `words` are empty (`banner: () => ''`). Default: a plate of the same stuff as your panels (`.t-stuff`),
    * which `.t-banner` and `.t-banner[data-to=foe]` place and dress. A board that has a scene of its own for it listens to `t-turn` instead (it bubbles from `.t-play`; `detail`:

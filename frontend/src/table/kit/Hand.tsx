@@ -55,11 +55,15 @@ export interface HandProps {
   /** Its cards lie beside each other with nothing behind them (balloons, tokens): the one that is read under a mouse stands over the row, which stays as it is. Standing in
    *  the row it pushed the next one onto the one after it, and two names could not be read (Finance, 2026-12-29). */
   above?: boolean;
+  /** Its cards lie where the board's style puts them for now, and not in this row (a first hand held up to be read): the one under the finger is the one that is meant. */
+  placed?: boolean;
+  /** Nothing makes room for one that comes up: they have gaps between them, and stay where they are read (Magic's first hand). */
+  fixed?: boolean;
   /** What is drawn on each card. Default: the game's `Face`. */
   children?: (card: Shown) => ReactNode;
 }
 
-export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = false, without, alike, above = false, children }: HandProps) {
+export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = false, without, alike, above = false, placed = false, fixed = false, children }: HandProps) {
   const play = usePlay();
   const box = useRef<HTMLDivElement | null>(null);
   const { bind } = play;
@@ -108,11 +112,11 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = fals
       <span className="t-hand-gauge" aria-hidden><i className="t-read-gauge" /></span>
       {cards.map((c, i) => {
         const long = lies[n - 1] - lies[0], turn = long ? (lies[i] / long) * spread : 0;
-        const x = way ? way.at[i] - steps.by(i) : lies[i] + (out < 0 || i === out ? makesRoom(i, up, size.card) : (i < out ? 0.5 : -0.5) * left);
+        const x = way ? way.at[i] - steps.by(i) : lies[i] + (out < 0 || i === out ? (fixed ? 0 : makesRoom(i, up, size.card)) : (i < out ? 0.5 : -0.5) * left);
         return (
           <Thing
             key={c.id} id={c.id} ghost={c.ghost} className="t-hand-card"
-            data-lies={Math.round(steps.lies(i))}
+            data-lies={placed ? undefined : Math.round(steps.lies(i))}
             data-raised={i === up && (hold === null || (play.points && play.by !== 'tap')) && !play.ways ? '' : undefined}
             style={{
               '--x': `${Math.max(-side, Math.min(side, x))}px`, '--up-x': `${Math.max(-reach, Math.min(reach, lies[i]))}px`, '--turn': `${turn}deg`,

@@ -3,7 +3,7 @@ import type { Beat, Step, Who } from '../../types';
 import { DEPTH_NAMES, sideOf, type Card, type DepthsBoard } from './board-state';
 import type { Blow, How, Into } from './scene/stage';
 
-export type Happens = 'goes' | 'fire' | 'run' | 'strike' | 'guard' | 'hurt' | 'mend' | 'sunk' | 'found' | 'load' | 'mine' | 'light' | 'moves' | 'enter';
+export type Happens = 'turns' | 'goes' | 'fire' | 'run' | 'strike' | 'guard' | 'hurt' | 'mend' | 'sunk' | 'found' | 'load' | 'mine' | 'light' | 'moves' | 'enter';
 
 /** A beat of Depths: `from` and `to` are boats. The frame's own lines and lunges are not used: the water shows it. */
 export interface DepthsBeat extends Beat {
@@ -259,6 +259,9 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       const unseen = id === step.source && side === 'foe' && then.kind === 'dark', [torpedoes, sonar] = then.paid ?? [0, 0];
       return { kind, to: id, says, ...(falls ? { down: true, lasts: 1.5 } : unseen ? { unseen, lasts: 1.2 } : {}), set: { ...(unseen ? { 'foe.hand_size': board.foe.hand_size - 1, 'foe.torpedoes': Math.max(0, board.foe.torpedoes - torpedoes), 'foe.sonar': Math.max(0, board.foe.sonar - sonar) } : {}), [`${side}.boats`]: boats.includes(id) ? boats : [...boats, id], ...(side === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), cards: { ...board.cards, [id]: { ...then, damage: 0, ...(typeof then.hull === 'number' ? { left: then.hull } : {}) } } } };
     }
+    case 'draw' as Happens: // with your card your turn begins: what they end with is over by then, and what your turn brings comes after its sign (2026-12-29)
+      return step.kind !== 'end' || step.by !== 'foe' || raw.who !== 'you' || step.beats.every((b) => /^(draw|charge)$/.test(b.kind)) ? null
+        : { kind: 'turns', says: null, calls: true, lasts: board.round < 3 ? 2.6 : 1.7, set: { active: 'you' } };
     default:
       return null;
   }

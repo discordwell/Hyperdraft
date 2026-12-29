@@ -62,6 +62,8 @@ const KNOWN = 0.38;
 const WELL = 0.3;
 /** But no card is up for less, however long their turn has been: 0.2 s is a flicker, and one did not know what it had been (a filmer, 2026-12-29). */
 const SEEN = 0.24;
+/** The card that ends the match is held up as long as any other, however well it is known: Forced Sale had 0.2 s, and one did not know what had beaten one (Finance, 2026-12-29). */
+const DECIDES = 0.7;
 /** One that a beat turns up is seen to turn, so much for each of its `lasts`. */
 const TURNED = 0.44;
 const GLANCE = 0.25;
@@ -205,7 +207,7 @@ const readAs = (game: Pick<GameModule, 'about'>, id: string, board: Board): stri
   return !card?.name ? [] : [inPart(game, id, board) ? `${card.name}\n${aboutOf(game, card, id, board).announced}` : card.name];
 };
 
-export type Reader<B extends Board = Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves' | 'goesOn' | 'lands' | 'between' | 'moves' | 'whose' | 'banner'>;
+export type Reader<B extends Board = Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves' | 'goesOn' | 'lands' | 'between' | 'moves' | 'whose' | 'banner' | 'callsFirst'>;
 
 /** Their last deed took something of yours: that is seen before a turn is called. Steps in which nothing can be seen (a fight
  * that nobody begins) may lie between the two. */
@@ -247,10 +249,11 @@ function metBefore<B extends Board>(steps: readonly Step<B>[], n: number): numbe
 }
 
 /** What their turn's beginning still has of the table as `steps[n]` begins, the first thing they do in it. */
-function goesOver<B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'whose'>): number {
+function goesOver<B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'whose' | 'callsFirst'>): number {
   const whose = (i: number) => turnOf(steps[i].board, game);
   let i = n - 1;
   while (i > 0 && whose(i) === 'foe' && whose(i - 1) === 'foe' && steps[i].source === null && !steps[i].targets.length && !steps[i].beats.length) i--;
+  if (i === 0 && whose(0) === 'foe' && game.callsFirst) return GOES_OVER[0];
   if (i < 1 || whose(i) !== 'foe' || whose(i - 1) !== 'you') return 0;
   let known = 0;
   for (let k = i - 1; k > 0; k--) if (whose(k) === 'foe' && whose(k - 1) === 'you') known++;
@@ -258,10 +261,12 @@ function goesOver<B extends Board>(steps: readonly Step<B>[], n: number, game: P
 }
 
 /** Whether your turn comes with this step, from theirs: it is called out before its board is shown, for so much of the pace. A last deed of theirs that ends their turn is seen first;
- * that they end it, and nothing comes of that but your card, is no deed: the card and the lit button stood there before the sign (Depths, 2026-12-29). */
+ * that they end it, and nothing comes of that but your card, is no deed: the card and the lit button stood there before the sign (Depths, 2026-12-29). Nor is your own last answer in it: the
+ * sign came down on the Typhoon that had just been played, and two seconds later the table was yours (Yu-Gi-Oh!, 2026-12-29). Such a one is called as the turn goes over within it (`TurnCalls`). */
 export function comesToYou<B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'whose' | 'banner'>): number {
   const whose = (i: number) => (steps[i] ? turnOf(steps[i].board, game) : null), passes = (i: number) => whose(i) === 'you' && whose(i - 1) === 'foe';
-  if (!passes(n) || (steps[n].by === 'foe' && steps[n].kind !== 'turn' && !(steps[n].kind === 'end' && steps[n].beats.every((b) => /^(draw|charge)$/.test(b.kind)))) || game.banner?.(steps[n].board) === null) return 0;
+  const calm = () => steps[n].beats.every((b) => /^(draw|charge|turn_begins)$/.test(b.kind ?? (b as { what?: string }).what ?? '')), only = steps[n]?.kind === 'turn' || (steps[n]?.by === 'foe' ? steps[n].kind === 'end' && calm() : calm());
+  if (!passes(n) || !only || game.banner?.(steps[n].board) === null) return 0;
   let known = 0;
   for (let k = n - 1; k > 0; k--) if (passes(k)) known++;
   return SIGN_FIRST[Math.min(known, SIGN_FIRST.length - 1)];
@@ -383,9 +388,10 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const bare = !inside.length && step.source === null && step.placement === null && !step.targets.length;
   // Who steps forward to attack without a word is the first deed of a turn too: he turned round under the sign (Finance, 2026-12-29).
   const before = quiet ? (step.source === null ? 0 : goesOver(steps, n, game)) : Math.max(still, counts, bare ? 0 : goesOver(steps, n, game), step.kind === 'turn' ? restsIn(steps, n, game) : 0, does || (goesOn && f !== OnYou) ? chained : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : Math.max(LEFT[was], was !== Unseen && cardOf(last, steps[n - 2].board) !== null && game.reads?.(last) !== false ? DID : 0) * (was === OnYou ? 1 : was === OnThem ? Math.max(RESTS, faster) : faster));
+  const decides = steps[n + 1]?.kind === 'over'; // the match ends with it
   const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
   const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
-    : own ? Math.max(SEEN, (well ? WELL : own.glance ? GLANCE : KNOWN) * known) // a glance is as short as it gets: not `USED` as well
+    : own ? Math.max(decides ? DECIDES : SEEN, (well ? WELL : own.glance ? GLANCE : KNOWN) * known) // a glance is as short as it gets: not `USED` as well
       : bare || quiet || (does && !points.length) ? 0 : (acts ? ACTS : (goesOn && inside.length ? NOTHING : inside.length ? BEGINS : POINTS)[f]) * faster;
   if (typeof goes === 'number') return { ...told(before, all ? 0 : goes), beats: beats.map((b) => b / all * goes) };
   return told(before, Math.max(stands, comesToYou(steps, n, game)));
