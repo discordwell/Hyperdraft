@@ -48,13 +48,13 @@ PRINTINGS: dict[str, str] = {
     # A new card goes at the end
     "Lillie's Clefairy ex": "me2pt5-280", "Black Belt's Training": "me2pt5-255", "Vitality Band": "sv1-197",
     "Mimikyu": "sv4pt5-160", "Manaphy": "swsh9-41", "Zapdos": "sv6-65", "Chi-Yu": "me1-31", "Iron Thorns ex": "sv6-196",
-    "Battle Cage": "me2-85",
+    "Battle Cage": "me2-85", "Radiant Charizard": "pgo-11",
 }
 
 DECKS: dict[str, dict[str, int]] = {
     "Charizard": {
         "Charmander": 4, "Charmeleon": 1, "Charizard ex": 4, "Pidgey": 1, "Pidgeot ex": 1,
-        "Duskull": 2, "Dusclops": 1, "Dusknoir": 1, "Fezandipiti ex": 1, "Chi-Yu": 4,
+        "Duskull": 2, "Dusclops": 1, "Dusknoir": 1, "Fezandipiti ex": 1, "Radiant Charizard": 1, "Chi-Yu": 3,
         "Arven": 4, "Iono": 3, "Boss's Orders": 2, "Professor's Research": 3,
         "Buddy-Buddy Poffin": 4, "Rare Candy": 4, "Ultra Ball": 4, "Nest Ball": 2, "Super Rod": 1,
         "Night Stretcher": 1, "Counter Catcher": 1, "Unfair Stamp": 1,
@@ -62,10 +62,10 @@ DECKS: dict[str, dict[str, int]] = {
     },
     "Chien-Pao": {
         "Chien-Pao ex": 3, "Frigibax": 4, "Arctibax": 2, "Baxcalibur": 3, "Radiant Greninja": 1, "Iron Bundle": 2,
-        "Mew ex": 1,
+        "Mew ex": 1, "Fezandipiti ex": 1,
         "Irida": 4, "Iono": 2, "Boss's Orders": 2, "Professor's Research": 1,
         "Buddy-Buddy Poffin": 3, "Nest Ball": 3, "Ultra Ball": 3, "Rare Candy": 3, "Superior Energy Retrieval": 3,
-        "Counter Catcher": 1, "Super Rod": 1, "Earthen Vessel": 1, "Switch": 1, "Prime Catcher": 1,
+        "Super Rod": 1, "Earthen Vessel": 1, "Switch": 1, "Prime Catcher": 1,
         "Artazon": 2, "Water Energy": 13,
     },
     "Miraidon": {
@@ -85,17 +85,17 @@ DECKS: dict[str, dict[str, int]] = {
         "Psychic Energy": 8, "Darkness Energy": 2,
     },
     "Dragapult": {
-        "Dreepy": 4, "Drakloak": 4, "Dragapult ex": 2, "Bloodmoon Ursaluna ex": 1, "Manaphy": 1,
+        "Dreepy": 4, "Drakloak": 4, "Dragapult ex": 2, "Bloodmoon Ursaluna ex": 1, "Latias ex": 2, "Manaphy": 1,
         "Arven": 3, "Crispin": 3, "Iono": 3, "Boss's Orders": 3, "Professor's Research": 1,
         "Buddy-Buddy Poffin": 4, "Ultra Ball": 4, "Nest Ball": 2, "Rare Candy": 2, "Night Stretcher": 3,
-        "Super Rod": 1, "Counter Catcher": 1, "Earthen Vessel": 2, "Switch": 2,
+        "Super Rod": 1, "Counter Catcher": 1, "Earthen Vessel": 2,
         "Sparkling Crystal": 1, "Technical Machine: Evolution": 1, "Artazon": 2,
         "Fire Energy": 5, "Psychic Energy": 5,
     },
     "Festival": {
-        "Applin": 4, "Dipplin": 4, "Grookey": 3, "Thwackey": 3, "Goldeen": 2, "Seaking": 2, "Manaphy": 1,
+        "Applin": 4, "Dipplin": 4, "Grookey": 3, "Thwackey": 3, "Goldeen": 2, "Seaking": 2, "Manaphy": 1, "Fezandipiti ex": 1,
         "Black Belt's Training": 2, "Boss's Orders": 3, "Arven": 1, "Iono": 2, "Professor's Research": 4,
-        "Buddy-Buddy Poffin": 4, "Bug Catching Set": 4, "Nest Ball": 2, "Night Stretcher": 3,
+        "Buddy-Buddy Poffin": 4, "Bug Catching Set": 4, "Nest Ball": 2, "Night Stretcher": 2,
         "Super Rod": 1, "Hyper Aroma": 1,
         "Defiance Band": 1, "Vitality Band": 1, "Festival Grounds": 4, "Grass Energy": 8,
     },

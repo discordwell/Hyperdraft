@@ -326,7 +326,7 @@ def test_every_question_that_takes_cards_shows_them_and_takes_them():
                 chosen = rng.sample(every, rng.randint(lay["least"], min(lay["many"], len(every))))
                 for i, one in enumerate(chosen):
                     c = left[next(o for o, alike in lay["of"].items() if one in alike)].pop(0)
-                    if after.asked is None or after.asked.source != asked.source or len(C.moves(after)) == 1 and ("pick", c) not in C.moves(after):
+                    if after.asked is None or (after.asked.source, after.asked.kind) != (asked.source, asked.kind) or len(C.moves(after)) == 1 and ("pick", c) not in C.moves(after):
                         break  # only cards alike are left, and the rules take them without asking
                     assert ("pick", c) in C.moves(after), (seed, asked.source, chosen)
                     had = after.left(after.mon(c)) if "hits" in lay else 0
