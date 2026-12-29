@@ -452,6 +452,7 @@ class SCP(TableGame):
                 "cells": [cell(p) for p in range(1, len(s.cells))], "unseen": not_seen,
                 "run": None if run is None else self._run(s, run, me, show, not_seen["monsters"]),
                 **({"night": night(s)} if me == THIEVES and s.to_move() == (THIEVES, "main") else {}),
+                **({"drops": len(s.hand[me]) - s.hand_limit(me)} if s.to_move() == (me, "drop") else {}),
                 "question": self._question(s, me, show), "cards": cards}
 
     def at_end(self, game: Any, seat: str) -> dict[str, Any]:
