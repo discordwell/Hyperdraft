@@ -122,12 +122,13 @@ it('says on a phone that what is shown is not done yet, until the second tap doe
   await waitFor(() => expect(sent).toEqual(['dive:f0']));
 });
 
-// The whole hull of a boat in the dark took the finger: a dive let go on its tower, and then on its numbers, was refused as a shot (24).
-it('a hull that cannot be fired at gives way to a depth the held boat can go to', async () => {
-  const sent = open(withCards({ f1: { depth: 3 } }), [dive]), mine = await ready(), y = height(3);
+// The whole hull of a boat in the dark took the finger: a dive let go on its tower, and then on its numbers, was refused as a shot (24). But who pulls a loaded boat onto it
+// means to fire, and she went up beside it, seen (29).
+it.each([['that has fired goes to the depth of a dark hull she is let go on', false, ['dive:f0']], ['that could fire stays, and says why she cannot', true, []]])('a boat %s', async (_, loaded, does) => {
+  const why = 'You cannot fire at what you do not see. Looking costs 2 Sonar', sent = open(withCards({ f0: { loaded }, f1: { depth: 3 } }), [dive, move('fire', 'f0', { id: 'no', targets: ['f1'], why_not: why })]), mine = await ready(), y = height(3);
   document.elementFromPoint = (x, y) => on('f1').querySelector('.dp-shape') ?? (on('f1').dataset.gives === undefined ? on('f1').querySelector('.dp-tags') : under(x, y)); // depths.css lets the pointer through all of it then
   await pull(mine, { x: 100, y: y - 110 }, { x: 300, y });
-  await waitFor(() => expect(sent).toEqual(['dive:f0']));
+  await waitFor(() => expect([sent, $('.t-note')?.textContent]).toEqual([does, loaded ? why : undefined]));
 });
 
 // A boat pulled straight up to rise passed the last 8 px of a stern there, and fired: nothing had been asked, and the torpedo was gone (28).
@@ -446,7 +447,7 @@ it('shows on the boat an order is held over that it would be loaded, and a shiel
   open(before, [move('play', 'h1', { targets: ['s1'] }), end], { ...before, cards: { ...before.cards, s1: { ...s1, loaded: true, steps_in: true, aims: { [FOE]: shot } } } } as unknown as DepthsBoard);
   const shields = () => ['s1', ME].map((id) => on(id).querySelectorAll('.dp-guard').length);
   await tap(await ready('h1'), 200, 800);
-  expect(shields()).toEqual([0, 1]); // which of them can guard is seen while one chooses
+  expect(shields()).toEqual([0, 0]); // the Flagship cannot be chosen: a shield on her asked whether she could be sunk by a card (29)
   document.elementFromPoint = () => on('s1');
   await tap(on('s1'), 200, 120);
   await waitFor(() => expect(on('s1').querySelector('.dp-power')?.getAttribute('aria-label')).toBe('Power 6, would be loaded'));
