@@ -173,9 +173,10 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const [flame, setFlame] = useState<{ x: number; y: number } | null>(null);
   const beat = table.beat, { reveal, gone } = useCurtain(table);
   const sent = useSent(board), { flight } = sent, looked = useLooked(board), after = (table.coming ?? table.step)?.board;
-  const seen = useMemo(() => (gone && after ? { ...sent.seen, cells: emptied(gone.place, sent.seen, after) } : sent.seen), [sent.seen, gone, after]);
+  const out = useOut(reveal !== null, table), torn = gone ?? (out ? reveal : null); // the cell is empty while the great curtain still hangs before it: the one that was torn hung there again for a moment after it
+  const seen = useMemo(() => (torn && after ? { ...sent.seen, cells: emptied(torn.place, sent.seen, after) } : sent.seen), [sent.seen, torn, after]);
   const arrived = useArrived(board.run, table);
-  const scene = useLeaving<Run>(useOut(reveal !== null, table) ? null : arrived, BACK_MS), veil = useLeaving(reveal, 470);
+  const scene = useLeaving<Run>(out ? null : arrived, BACK_MS), veil = useLeaving(reveal, 470);
   const peek = useLeaving(beat?.kind === 'look' ? (beat as Looked) : null, 260);
   const run = scene.gone && veil.shown ? null : scene.shown; // left behind the curtain
   usePaintings(table.steps);
