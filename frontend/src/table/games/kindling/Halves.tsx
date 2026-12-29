@@ -5,8 +5,9 @@
  * Where the card can also be played on it, or does something to it as it is played, the cups under it are where one feeds and the creature itself is
  * the other, whether or not one may still feed this turn. So the same drop never burns a card once and plays it the next time (a charm meant for the
  * creature in front was lost that way, 2026-12-24).
- * What aims at nobody, a charm or a place, is played on the wall. A vast creature takes up a quarter of that and is wall as well: it ate the Red Tent,
- * let go on the frame that its wing hung over, and a match was lost (2026-12-24). Any other whom the card does nothing to eats it, as it eats a
+ * What aims at nobody, a charm or a place, is played on the wall. A vast creature takes up a quarter of that, and above its middle it is wall as well: it
+ * ate the Red Tent, let go on the frame that its wing hung over, and a match was lost (2026-12-24). Let go on the middle of it, it is food: The Tangle was
+ * laid instead (a new player, 2026-12-29). Any other whom the card does nothing to eats it, as it eats a
  * creature's card: Hold Fast, let go on Emberchick on the bench, was played and put Highsun to sleep (two of three new players, 2026-12-27).
  */
 import { useState, type CSSProperties } from 'react';

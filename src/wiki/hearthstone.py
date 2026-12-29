@@ -192,7 +192,7 @@ MANUAL = (
         "{{burst:{THREE}}}damage a stone deals if you choose it.",
         "Not as printed: {{mana:{TWO}:down}}{{attack:{THREE}:up}}gold is better, {{mana:{THREE}:up}}{{attack:{ONE}:down}}red is worse, and the small point "
         "says more or less. {{mana:{THREE}:next}}Unlit is the mana of a turn still to come.",
-        "At a hero's life: {{deals:-{THREE}}}so much the other side can deal to him in its turn, {{adds:-{TWO}}}so much more with one card out of its fire, "
+        "At a hero's life: {{deals:{THREE}}}so much the other side can deal to him in its turn, {{adds:+{TWO}}}so much more with one card out of its fire, "
         "{{kills:{THREE}}}and it kills him.",
         "On the edge of a card: {{flame}}Ember, {{shines}}Glow, {{jaws}}Trap.",
         "On a spell: {{spark:{THREE}}}damage, {{all:{TWO}}}damage to many, {{skull}}destroys one, {{splinters}}destroys all but one, {{snow}}freezes, "
@@ -216,7 +216,7 @@ _HEARTH, _BURNED, _MINIONS = MANUAL[0][4], MANUAL[1][4], MANUAL[5][4]
 GLOSSARY = (
     ("Hearth", "Where the burned cards lie. It holds {HEARTH}, and gives {ONE} mana a turn for each, and {FIRE} for its own fire.", _HEARTH),
     ("Stone", "A card in the hearth: {ONE} mana a turn. With each turn there it costs {LESS} less, if it is taken back.", _HEARTH),
-    ("Burn", "Put a card from the hand into the hearth. One card a turn goes in or out: burn one, or take one back.", _HEARTH),
+    ("Burn", "The card goes into the hearth and is a stone from then on. Each turn one card goes in from the hand, or one stone back to it. What a card or a hero power burns is not counted.", _HEARTH),
     ("Ember", "Happens when the card is burned.", _BURNED),
     ("Glow", "Works while the card lies in the hearth.", _BURNED),
     ("Trap", "Is burned face down, and springs once, never on its owner’s turn.", _BURNED),

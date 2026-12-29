@@ -22,9 +22,12 @@ KIND = {C.KIN: "creature", C.CHARM: "charm", C.PLACE: "place"}
 MARKS = ("asleep", "held", "burns", "guard", "damage_up")  # what a round mark at a creature stands for
 
 
-def _haunt(id: str, mine: bool = True) -> dict[str, str]:
+def _haunt(id: str, mine: bool = True, on: Optional[tuple[State, Being]] = None) -> dict[str, str]:
+    """``on``: who carries it."""
     h = BOOK.haunts[id]
-    return {"name": h.name, "text": words.haunt(h, mine)}
+    adds = [d for p in h.powers if p.when == "always" and on for d in p.does if d.op != "free step"]
+    has = sum(C.own(*on, d.op) for d in adds) if on else 0
+    return {"name": h.name, "text": words.haunt(h, mine, has if has > sum(d.n for d in adds) else 0)}
 
 
 def _printed_attack(a: C.Attack) -> dict[str, Any]:
@@ -131,7 +134,7 @@ def _being(st: State, side: int, b: Being, mine: bool, usable: set[tuple[str, in
         "name": form.name, "form": form.id, "kind": "creature", "size": words.size(form), "art": form.art, "family": form.family,
         "health": C.left(st, b), "full_health": C.health(st, b), "lights": list(b.lights),
         "attacks": [_attack(st, side, b, a, mine) for a in form.attacks],
-        "powers": [words.power(p) for p in form.powers], "haunts": [_haunt(g, mine) for g in b.gifts],
+        "powers": [words.power(p) for p in form.powers], "haunts": [_haunt(g, mine, (st, b)) for g in b.gifts],
         "candles_if_it_falls": max(1, form.size - C.own(st, b, "dim")),
         "ghost": {"gives": list(_ghost_gives(st, form)), "haunt": BOOK.haunts[form.haunt].name},
         "text": words.text(form),
