@@ -112,11 +112,14 @@ const lessons = (): Record<string, string | null> => read<Record<string, string 
 export const lessonAt = (game: string): string | null | undefined => lessons()[game];
 /** `at`: the match it is given in, or the draft. */
 export const lessonIn = (game: string, at: string): void => write(LESSON, { ...lessons(), [game]: at });
-/** What it teaches, the pages before a first match need not say again. */
+const TAUGHT = 'hyperdraft:table:taught';
+/** What it teaches, the pages before a first match need not say again. The match stays one that was dealt to teach, also once the lesson is over. */
 export function beginLesson(game: string, match: string): void {
   lessonIn(game, match);
   markIntro(game);
+  write(TAUGHT, [...read<string[]>(TAUGHT, []).filter((id) => id !== match), match].slice(-24));
 }
+export const isTaught = (match: string): boolean => read<string[]>(TAUGHT, []).includes(match) || Object.values(lessons()).includes(match); // the second: begun before this was kept
 export const endLesson = (game: string): void => write(LESSON, { ...lessons(), [game]: null });
 
 /** The cards this browser has shown long enough to be read, a list for each game, those met last at its end: the name of

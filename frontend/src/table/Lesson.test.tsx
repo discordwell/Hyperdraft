@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import DoorPage from './Door';
 import { follow, type Lesson } from './lesson-steps';
 import { beginLesson, keepPicked, lastPicked, leftMatches, lessonIn } from './memory';
+import { recordOf } from './record';
 import type { Board, Move, Step } from './types';
 
 const LESSON: Lesson = {
@@ -119,6 +120,29 @@ describe('in a match', () => {
       expect([lesson(), can('bolt')]).toEqual([null, 'use']);
       unmount();
     }
+  });
+
+  // 29, SCP's new players: slip and "Skip" were gone all at once, and one stood in the middle of a match and knew no way to one's own.
+  it('says that it is over, with a way on and a way to a match of one\'s own', async () => {
+    server.moved = page([step(1, 'you', BURN), step(2, 'you', STRIKE)], [RING, END]);
+    open();
+    await burn();
+    await waitFor(() => expect(lesson()).toHaveTextContent(/That was the tutorial/), { timeout: 5000 });
+    expect(within(lesson() as HTMLElement).getByRole('link', { name: 'New match' })).toHaveAttribute('href', '/draft/small');
+    fireEvent.click(button('Play on'));
+    await later();
+    expect(lesson()).toBeNull();
+  });
+
+  // 29, SCP: who had skipped the tutorial and given its match up had "Lost on Regular" at the door.
+  it('does not stand in the record, also when the lesson was over before the match was', async () => {
+    open();
+    await waitFor(() => expect(can('rock')).toBe('use'));
+    fireEvent.click(button('Skip'));
+    server.moved = page([step(1, null, undefined, 1, { kind: 'over', label: 'conceded' })], [], { turn: null, over: { won: false, cause: 'conceded', turns: 1 } });
+    for (const name of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(button(name));
+    await screen.findByRole('dialog', { name: 'The match is over' }, { timeout: 5000 });
+    expect(recordOf('small').matches).toEqual({});
   });
 });
 

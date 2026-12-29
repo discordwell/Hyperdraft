@@ -96,6 +96,16 @@ it('a worker who cannot mine in the dark is told so at the pile, and the pile pr
   expect(sent).toEqual([]);
 });
 
+// 29: "You fell, with no Bed to wake in" stood under a Bed: a Sleep-Stealer in the base had kept it shut, and nothing on the table had shown that.
+it('a Bed that a mob keeps shut is marked so, and the end names the mob and does not say that there was no Bed', async () => {
+  const lit = stand({}, {}, { s: { name: 'Sleep-Stealer', side: 'foe', square: 4, inside: true } }), base = lit.you.base.map((q, n) => (n === 4 ? { ...q, piece: 's' } : q));
+  const shut: McBoard = { ...lit, you: { ...lit.you, base, kept_awake_by: 4 } }, says = (board: McBoard, won: boolean) => minecraft.cause!({ won, cause: 'no health left and no Bed to wake in' } as never, { board } as never, page as never, () => '');
+  expect(says(shut, false)).toMatch(/^You fell\. Sleep-Stealer stood in your base/);
+  expect([says({ ...shut, you: { ...shut.you, bed: null } }, false), says(shut, true)]).toEqual(['You fell, with no Bed to wake in', expect.stringMatching(/^They fell/)]);
+  await open(shut);
+  expect(all('.mc-hp[data-shut]').map((e) => e.closest<HTMLElement>('[data-thing]')!.dataset.thing)).toEqual(['t1']);
+});
+
 // 29: a mob held over a lane was a card made of glass, and nobody stood where it would come: its ghost had been left out since there is this board.
 it('a mob held over a lane is seen standing there, with the numbers it will have', async () => {
   const before = stand({ hand: ['z'] }), after = stand({ hills: ['z'] }, {}, { z: { attack: 4, health: 5, max_health: 5 } }), sent = show({ ...page, steps: dealt(before), moves: [...page.moves, move('z-lane1', { kind: 'play', source: 'z', placement: 'lane1' })] }, after);
