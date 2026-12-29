@@ -304,6 +304,7 @@ class Pokemon(TableGame):
     id, name, port, hand = "pokemon", "Pokémon", PORT, HAND
     looks = 8  # three coins fall alike one time in four, and a preview would call it sure
     tells = True
+    makes = False
     passing = {"Game.beats": [], "Game.own": None, "Mon.own": None, "Mon.memo": None}
 
     def decks(self) -> list[Deck]:
@@ -431,6 +432,12 @@ class Pokemon(TableGame):
     def _face(before: Game, after: Game, mid: str) -> Card:
         g = after if after.mon(mid) is not None else before
         return g.face(g.mon(mid))
+
+    def foresee(self, game: Game, action: Action, seat: str) -> tuple[Result, bool]:
+        s = game.seats[SEATS.index(seat)]
+        looked, (result, sure) = s.looked, super().foresee(game, action, seat)
+        s.looked = looked  # nobody has looked through a deck by asking what a search would do, and so knows no Prize card by it
+        return result, sure
 
     def board(self, game: Game, seat: str) -> dict[str, Any]:
         g, me = game, SEATS.index(seat)
