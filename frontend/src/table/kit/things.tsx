@@ -1,6 +1,7 @@
 /** The marks a board is made of: a thing (card, unit, hero), a place, a row with gaps, a number, and buttons for moves. */
 import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { LOSES, NOT_YET, usePlay } from '../here';
+import { turnOf } from '../module';
 import type { Move, Who } from '../types';
 import { answerOf, doesOf, endMoveOf, endWordOf, marksOnly, stopOf, thing, yesOf } from './acting';
 import { UNKNOWN, type Value } from './compare';
@@ -304,10 +305,15 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   }, [bind]);
   // The button stays where it is while a move is on its way or they answer it, and while one's own move is still being shown: one can
   // end the turn before the last blow has come back.
-  const plays = table.watching && !table.lookingBack && table.page?.turn === 'you' && table.steps.slice((table.step?.n ?? 0) + 1).every((s) => s.by === 'you');
+  const whose = turnOf(board, game); // the turn that comes to you is called out first: the button is theirs until then
+  const plays = table.watching && !table.lookingBack && table.page?.turn === 'you' && table.steps.slice((table.step?.n ?? 0) + 1).every((s) => s.by === 'you' && turnOf(s.board, game) === whose);
   const offered = (game.endMove ?? endMoveOf)(plays ? table.page!.moves : table.moves), last = useRef(offered), waits = table.busy || sent || table.answers;
-  if (!waits) last.current = offered;
-  const end = waits ? last.current : offered;
+  const opens = useRef(whose === null); // "Keep this hand" stood once more in the corner after it had been pressed (Magic, 2026-12-29)
+  if (!waits) {
+    last.current = offered;
+    opens.current = whose === null;
+  }
+  const end = !waits ? offered : opens.current && whose !== null ? undefined : last.current;
   const count = useRef(0); // how many are marked; while they go, one after another, how many there were
   if (!waits && !queued) count.current = gathered.size;
   const most = game.gathers?.most?.(board) ?? 0;

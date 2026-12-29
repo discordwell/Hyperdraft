@@ -49,6 +49,9 @@ const TURNS = 0.15;
 /** Your turn has ended and theirs begins: that is seen and heard before the first thing they do, for so long the first two times, and then for a breath
  * (`Banner`). Their first card was on its way 0.2 s after your button (2026-12-29). */
 const GOES_OVER = [0.45, 0.45, 0.3];
+/** Theirs has ended and yours begins: the sign and its sound come first, and then the card you draw, the light over your hand and the button. (Magic, the draft: the button was gold and the
+ * card drawn half a second before the sign; four filmers, 2026-12-29.) The first two times, and from then on. */
+const SIGN_FIRST = [0.36, 0.36, 0.24];
 /** A card held up to be known again, and one with nothing on it to weigh (a plain land). */
 const KNOWN = 0.38;
 /** The same card held up for the third time in a match, and from then on: a glance says which it is. */
@@ -184,7 +187,7 @@ const readAs = (game: Pick<GameModule, 'about'>, id: string, board: Board): stri
   return !card?.name ? [] : [inPart(game, id, board) ? `${card.name}\n${aboutOf(game, card, id, board).announced}` : card.name];
 };
 
-export type Reader<B extends Board = Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves' | 'goesOn' | 'lands' | 'between' | 'moves' | 'whose'>;
+export type Reader<B extends Board = Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves' | 'goesOn' | 'lands' | 'between' | 'moves' | 'whose' | 'banner'>;
 
 /** Their last deed took something of yours: that is seen before a turn is called. Steps in which nothing can be seen (a fight
  * that nobody begins) may lie between the two. */
@@ -234,6 +237,15 @@ function goesOver<B extends Board>(steps: readonly Step<B>[], n: number, game: P
   let known = 0;
   for (let k = i - 1; k > 0; k--) if (whose(k) === 'foe' && whose(k - 1) === 'you') known++;
   return GOES_OVER[Math.min(known, GOES_OVER.length - 1)];
+}
+
+/** Whether your turn comes with this step, from theirs: it is called out before its board is shown, for so much of the pace. A last deed of theirs that ends their turn is seen first. */
+export function comesToYou<B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'whose' | 'banner'>): number {
+  const whose = (i: number) => (steps[i] ? turnOf(steps[i].board, game) : null), passes = (i: number) => whose(i) === 'you' && whose(i - 1) === 'foe';
+  if (!passes(n) || (steps[n].by === 'foe' && steps[n].kind !== 'turn') || game.banner?.(steps[n].board) === null) return 0;
+  let known = 0;
+  for (let k = n - 1; k > 0; k--) if (passes(k)) known++;
+  return SIGN_FIRST[Math.min(known, SIGN_FIRST.length - 1)];
 }
 
 /** How long what `steps[n]` brought, or what fell in it (`still`, as it was told), is at it before anything else begins. The first of them found nothing before it. */
@@ -325,7 +337,8 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   // What the step before has left to look at; one with beats has shown it.
   const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, newly(n - 1), game.dies)) : undefined;
   if (!theirs) { // at once; only a blow of your own waits until what came or fell before it is through
-    return told(step.kind === 'turn' ? Math.max(restsIn(steps, n, game), still) : inside.length ? still : 0, inside.length && others(last) && game.goesOn?.(step, last, steps) !== true ? LEFT[OnThem] : 0);
+    const signs = comesToYou(steps, n, game);
+    return told(step.kind === 'turn' || signs ? Math.max(restsIn(steps, n, game), still) : inside.length ? still : 0, signs || (inside.length && others(last) && game.goesOn?.(step, last, steps) !== true ? LEFT[OnThem] : 0));
   }
 
   // The step itself.
@@ -341,7 +354,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     : own ? Math.max(SEEN, (well ? WELL : own.glance ? GLANCE : KNOWN) * known) // a glance is as short as it gets: not `USED` as well
       : bare || quiet || (does && !points.length) ? 0 : (acts ? ACTS : (goesOn && inside.length ? NOTHING : inside.length ? BEGINS : POINTS)[f]) * faster;
   if (typeof goes === 'number') return { ...told(before, all ? 0 : goes), beats: beats.map((b) => b / all * goes) };
-  return told(before, stands);
+  return told(before, Math.max(stands, comesToYou(steps, n, game)));
 }
 
 /** How long the card is up that is held up when `begun` of the beats have begun: its own beat, or all until one takes it down or turns up another. */
