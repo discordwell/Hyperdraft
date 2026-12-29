@@ -379,6 +379,7 @@
 .scp .scp-bare { position: relative; }
 .scp .scp-bare > .t-again-word { position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 1px); margin: 0; padding: .28em .8em .24em; translate: -50% 0; border-radius: 99px; background: #1f5a50; color: #fff; font: 700 13px/1.1 var(--t-display); white-space: nowrap; pointer-events: none; }
 .scp .scp-pile > .scp-bare > .t-again-word { bottom: 38%; }
+.scp-pile:has(> .scp-bare > .t-again-word) { z-index: 5; overflow: visible; } /* on a phone the word is wider than its shelf: "p aga" (2026-12-29) */
 .scp-near[data-thumb] .scp-bare:has(.t-then) > .t-again-word { bottom: calc(100% + 15px); } /* the number that was stands there, small, over the one that will be (2026-12-29) */
 .scp-tokens { cursor: grab; touch-action: none; }
 .scp-tokens .scp-token { position: absolute; }
@@ -1058,7 +1059,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 /* a phone held sideways: the slips are for a finger, and stand on the floor clear of Undo */
 @media (min-width: 701px) and (max-height: 480px) {
   .scp-hand { transition: translate .22s cubic-bezier(.3, .7, .3, 1); }
-  .scp-hand .t-hand-card .scp-card { aspect-ratio: 5 / 6.3; } /* as high as there is room under the lowest doors, which it covered (2026-12-29) */
+  .scp-hand .t-hand-card, .scp-hand .t-hand-card .scp-card { aspect-ratio: 5 / 5.7; } /* as high as there is room under the lowest doors, which it covered, and with its last line of signs over the edge of the page (2026-12-29) */
   .scp-hand[data-rests] { translate: 0 30px; } /* in their turn it lies low, and the house can be seen */
   .scp-hand .scp-card-art .t-painting { filter: brightness(1.32) contrast(1.04); }
   .scp-ways { top: auto; bottom: 7px; right: calc(50% - 390px + 92px); gap: 8px; }
