@@ -464,7 +464,7 @@ it.each([['the torpedo', 1], ['the number of the match', 1], ['the torpedo', 3],
 }, 20_000);
 
 const oneStep = (more: object, board: DepthsBoard = dealt) => ({ n: 1, by: 'you', label: '', source: null, targets: [], placement: null, undoes: null, beats: [], board, ...more }) as unknown as Step<DepthsBoard>;
-const toldTo = (all: Step<DepthsBoard>[], n: number) => tellingOf(all as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => true, waited: 0, still: 0 });
+const toldTo = (all: Step<DepthsBoard>[], n: number) => tellingOf(all as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', waited: 0, still: 0 });
 
 // Emergency Blow held over a Triton that had fired showed nothing on her, and a shield on the Flagship instead (28).
 it('shows on the boat an order is held over that it would be loaded, and a shield on no other', async () => {
