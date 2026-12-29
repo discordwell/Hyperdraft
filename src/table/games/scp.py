@@ -453,7 +453,8 @@ class SCP(TableGame):
         here = s.cells[run.place]
         found, opening = SCP._stake(s, me, monsters)
         out = {"place": f"cell/{run.place}", "office": run.place == OFFICE, "at": run.at, "met": run.met,
-               "path": [card_id(s, d, me) for d in run.path if d in here.doors], "purse": run.purse, "no_way_back": run.trapped,
+               "path": [card_id(s, d, me) for d in run.path if d in here.doors], "ahead": [card_id(s, d, me) for d in run.path[run.at + 1:] if d in here.doors],
+               "purse": run.purse, "no_way_back": run.trapped,
                "dark": run.dark, "called": run.called, "door": None if at is None else card_id(s, at, me),
                "heat": run.heat if run.place == OFFICE else here.heat,
                "takes": opening,
@@ -542,7 +543,10 @@ class SCP(TableGame):
                 if isinstance(e.get(key), int):
                     e[key] = self._told(s, e, e[key], me)
             if "cards" in e:
+                back = [c for c in e["cards"] if e["what"] == "burn" and s.hidden_from(me, c)]  # it burned before everybody's eyes, and is in their hand again (The Twelve-Minute God)
                 e["cards"] = [f"k{c}" for c in e["cards"]]
+                if back:
+                    e["back"] = {f"k{c}": face(s, c, me) for c in back}
             if "side" in e:
                 e["side"] = "you" if e["side"] == me else "foe"
             if "winner" in e:
