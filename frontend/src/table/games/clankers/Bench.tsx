@@ -1,10 +1,10 @@
 /** Under your hands: what you can build with, the gauge of your compute, and the crane's own control box. */
-import type { CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Controls, Hand, MoveButton, usePlay } from '../../kit';
 import { toReader } from '../../kit/sides';
 import { isUnsure } from '../../types';
 import { cutOf, hangOf } from './art';
-import { Drawn, Photo } from './Floor';
+import { Photo } from './Floor';
 import type { Hall } from './layout';
 import SAID from './said.json';
 import { Cutout, Duo, useStands } from './Machine';
@@ -81,6 +81,30 @@ function Gauge({ board, hall }: { board: Clankers; hall: Hall }) {
   );
 }
 
+/** Cards come out of the crate so far apart (`drawsApart`), in ms. */
+export const APART = 430;
+/** Why more than one card comes: six places over the crate, and each that comes fills one. In six rounds somebody asked, and a number over the crate said how many and not why (2026-12-29). */
+function Fills({ hand, left }: { hand: number; left: number }) {
+  const was = useRef(left), [shown, setShown] = useState<{ from: number; to: number; nth: number } | null>(null);
+  useLayoutEffect(() => {
+    const n = was.current - left;
+    was.current = left;
+    if (n > 1 && n <= hand && n < 7) setShown((last) => ({ from: hand - n, to: hand, nth: (last?.nth ?? 0) + 1 }));
+    else if (n) setShown(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [left]);
+  useEffect(() => {
+    if (!shown) return;
+    const timer = setTimeout(() => setShown(null), (shown.to - shown.from) * APART + 2600);
+    return () => clearTimeout(timer);
+  }, [shown]);
+  return shown && (
+    <span key={shown.nth} className="clk-fills" aria-hidden>
+      {Array.from({ length: Math.max(SAID.numbers.hand, shown.to) }, (_, i) => <i key={i} data-has={i < shown.from ? '' : undefined} data-comes={i >= shown.from && i < shown.to ? '' : undefined} style={{ animationDelay: `${(i - shown.from) * APART + 400}ms` }} />)}
+    </span>
+  );
+}
+
 export function Bench({ board, hall }: { board: Clankers; hall: Hall }) {
   const { table, bind } = usePlay<Clankers>();
   const { s, phone } = hall, all = table.moves.find((m) => m.kind === 'send_all'), alone = table.moves.filter((m) => m.kind === 'send' && m.why_not === null && board.you.robots.includes(m.source!)), one = board.phase === 'building' && alone.length === 1 ? alone[0] : undefined;
@@ -94,7 +118,7 @@ export function Bench({ board, hall }: { board: Clankers; hall: Hall }) {
     <div className="clk-bench" data-hand="" data-lays={lays ? '' : undefined} data-spread={lays ? '' : undefined} style={{ top: hall.bench * s, '--hand': `${hall.hand * s}px`, '--t-card-w': `${card * s}px`, '--sheet': `${sheet.h * s}px`, ...(phone && { '--tag': `${Math.min(11, free / 4.8) * s}px` }) } as CSSProperties}>
       <Hand fan={0} above={lays} className="clk-hand">{(c) => <Item id={c.id} card={board.cards[c.id]} i={board.you.hand.indexOf(c.id) + 6} box={{ w: card * s, h: (phone ? hall.hand - 34 : 158) * s }} named={(phone ? 9 : 13) * s >= 8} called={lays ? { w: (sheet.w * (phone ? 0.97 : 0.89) - (phone ? 10 : 22)) * s, h: (sheet.h - (phone ? 16 : 34)) * s, letter: Math.max(12.5, (phone ? 12.5 : 23) * s) } : undefined} />}</Hand>
       {!lays && <Gauge board={board} hall={hall} />}
-      <span ref={bind('zone:you.library')} className="clk-left" style={{ fontSize: Math.max(10, (phone ? 11 : 16) * s) }} {...says(`Your deck: ${board.you.library}`, SAID.deck.you)}><Crate n={board.you.library} few />{!lays && <Drawn left={board.you.library} />}</span>
+      <span ref={bind('zone:you.library')} className="clk-left" style={{ fontSize: Math.max(10, (phone ? 11 : 16) * s) }} {...says(`Your deck: ${board.you.library}`, SAID.deck.you)}><Crate n={board.you.library} few />{!lays && <Fills hand={board.you.hand.length} left={board.you.library} />}</span>
       <Controls className="clk-box-of-buttons">{all ? <MoveButton move={all} className="clk-all">Attack with all</MoveButton> : one ? <MoveButton move={one} className="clk-all">Attack with it</MoveButton> : board.active === 'you' && board.phase === 'building' ? <i className="clk-all" aria-hidden /> : null}</Controls>
     </div>
   );

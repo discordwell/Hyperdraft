@@ -31,7 +31,8 @@
  "hand": "As their turn begins they draw until they hold six, and at least one card.",
  "numbers": {
   "workshop": 40,
-  "yard": 1
+  "yard": 1,
+  "hand": 6
  },
  "shown": {
   "Ironclad Foreman": {

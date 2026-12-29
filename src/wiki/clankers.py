@@ -286,7 +286,7 @@ def said() -> dict[str, dict]:
            for key, says in SIDES.items()},
         "overtime": render.render("overtime", "From then on whoever starts a turn loses {LOSS} workshop, and more each time.", numbers),
         "hand": render.render("hand", "As their turn begins they draw until they hold {HAND}, and at least one card.", numbers),
-        "numbers": {"workshop": C.WORKSHOP, "yard": C.YARD_PRICE},
+        "numbers": {"workshop": C.WORKSHOP, "yard": C.YARD_PRICE, "hand": C.HAND},
         "shown": {n: {"kind": C.card(n).kind, "power": C.card(n).power, "body": C.card(n).body, "art": picture(n)} for n in SHOWN},
     }
 

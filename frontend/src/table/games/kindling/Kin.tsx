@@ -196,7 +196,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       ))}
       {!!c.powers_left && who === 'you' && <i className="kin-reach" style={{ ...off(0, -h - (plan.wide ? 6 : 2)), '--s': u(sign) } as CSSProperties} />}
       {!!c.powers_left && who === 'you' && <span className="kin-at kin-mark kin-power" data-own-touch="" data-say={c.marks?.power} style={{ ...off(0, -h - (plan.wide ? 6 : 2)), '--s': u(sign) } as CSSProperties}><StateSign of="power" /></span>}
-      {seal && <span className="kin-seal-at" style={vast ? off(-out * h * m.r * 0.42, -h * 0.62) : off(0, -h - plan.seal.over)}><Seal id={id} at={seal} size={least(front ? plan.seal.front : plan.seal.bench, 36)} out={c.candles_if_it_falls ?? 1} /></span>}
+      {seal && <span className="kin-seal-at" data-second={!front && spot % 2 ? '' : undefined} style={vast ? off(-out * h * m.r * 0.42, -h * 0.62) : off(0, -h - plan.seal.over)}><Seal id={id} at={seal} size={least(front ? plan.seal.front : plan.seal.bench, 36)} out={c.candles_if_it_falls ?? 1} /></span>}
       {(halves.both || asking) && <span className="kin-seal-at" style={off(0, front ? -h * 0.58 : -h - plan.seal.over)}><Both id={id} size={least(plan.seal.front * (front ? 1.45 : 1.1), front ? 62 : 52)} out={c.candles_if_it_falls ?? 1} style={{ '--x': u(point[0]), '--right': u(plan.w - point[0]) } as CSSProperties} /></span>}
     </Thing>
   );
