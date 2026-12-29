@@ -87,7 +87,7 @@ function useSoon(): MagicBoard | null {
     // `look` answers the same until the next step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n, pass?.id]);
-  return pass && seen?.n === n ? seen.board : null;
+  return (pass || !table.yours) && seen?.n === n ? seen.board : null; // also while the answer is on its way
 }
 
 const open = (fight: Combat | null | undefined): Combat | null => (fight && fight.stage !== 'done' && fight.lanes.length ? fight : null);
@@ -292,10 +292,10 @@ const COLOUR: Record<string, string> = { W: 'white', U: 'blue', B: 'black', R: '
 /** How much mana a side has left and of how much, and with a card in the hand how much will be: a label on the trunk of its first tree. It is asked every turn, and the flowers in the crown did
  *  not say it (two filmers, 2026-12-29: "I had four lands and could find one"). Under it, of a deck of several colours, how much of each it can be at most. */
 function ManaLeft({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
-  const { board, card, preview, table } = usePlay<MagicBoard>(), side = board[who], whole = (n: unknown): number => (typeof n === 'number' ? n : 0), most: Partial<Record<string, number>> = side.mana ?? {};
+  const { board, card, preview } = usePlay<MagicBoard>(), side = board[who], whole = (n: unknown): number => (typeof n === 'number' ? n : 0), most: Partial<Record<string, number>> = side.mana ?? {};
   const left = (b: MagicBoard) => whole(b[who].mana?.total) + Object.values(b[who].pool ?? {}).reduce((sum: number, n) => sum + whole(n), 0);
   const spent = [...side.lands, ...side.creatures, ...side.others].filter((id) => card(id)?.tapped && gives(card(id))).length, all = whole(side.mana?.total) + spent, now = left(board);
-  const then = table.yours && preview && (preview.board as MagicBoard).turn === board.turn ? left(preview.board as MagicBoard) : now, tree = l.trees[who][0], bed = l.beds[who];
+  const then = preview && (preview.board as MagicBoard).turn === board.turn ? left(preview.board as MagicBoard) : now, tree = l.trees[who][0], bed = l.beds[who];
   if (!all) return null;
   const kinds = (['W', 'U', 'B', 'R', 'G', 'C'] as const).filter((c) => dyes.includes(c) || whole(most[c])), several = kinds.length > 1;
   const says = `${now} of ${all} mana left${several && now ? `, at most ${kinds.filter((c) => whole(most[c])).map((c) => `${most[c]} ${COLOUR[c]}`).join(', ')}` : ''}.`;
@@ -359,8 +359,11 @@ const lifeAt = (board: MagicBoard | null, who: Who): number | null => (board && 
 
 /** A player's life on a banner, and what will be left of it. Asked anew one is told anew: a part of it may have come true already. */
 function Life({ who, l, name, after, fight, unsure = false }: { who: Who; l: Layout; name: string; after: number | null; /** What leaves it so, where it is a fight. */ fight: Combat | null; unsure?: boolean }) {
-  const { board, bind, lands, table: { beat, beatMs } } = usePlay<MagicBoard>(), felt = beat?.kind === 'blow' ? Math.round(clockOf(beatMs, beat).felt) : undefined;
-  const { id, life: is } = board[who], { now: life, came, ...at } = useArrival(is, after === is || after === null ? null : { after, asked: !!board.ask }, lands === null ? null : felt ?? lands), then = beat?.kind === 'blow' ? null : at.then?.after ?? null, will = beat?.kind === 'blow' ? null : then ?? at.went?.after ?? null, { x, y, s } = l.life[who];
+  const { board, bind, lands, table: { beat, beatMs } } = usePlay<MagicBoard>(), struck = beat?.kind === 'blow' || !!(beat?.kind === 'falls' && (beat.strikes as string[] | undefined)?.includes(board[who].id)), felt = beat?.kind === 'blow' ? Math.round(clockOf(beatMs, beat).felt) : undefined;
+  const until = useRef(0); // while it is struck, and until it has counted down, it says what is there and not what was foreseen
+  if (struck) until.current = performance.now() + 600;
+  const quiet = performance.now() < until.current;
+  const { id, life: is } = board[who], { now: life, came, ...at } = useArrival(is, after === is || after === null ? null : { after, asked: !!board.ask }, lands === null ? null : felt ?? lands), then = quiet ? null : at.then?.after ?? null, will = quiet ? null : then ?? at.went?.after ?? null, { x, y, s } = l.life[who];
   // What will be left is what one lines up attackers for: it is the large number, and the life of now the small one before it (two filmers, 2026-12-29).
   const long = will === null || then === null ? String(life).length : String(life).length * 0.5 + (will <= 0 ? 1.2 : String(will).length) + 0.25; // in figures: what the cloth has to hold
   const { speed } = board[who], broken = useAir(id) === null && is <= 0 && life <= 0; // what took the last of it has been felt
@@ -654,8 +657,9 @@ function Fan({ l, n, first, children }: { l: Layout; n: number; first: boolean; 
 export function Table({ board, table }: BoardProps<MagicBoard>) {
   const { preview, hold, aim, card, game, asked, lands, looking } = usePlay<MagicBoard>();
   const own = useRef<HTMLDivElement>(null), { ended } = table, l = useEnded(useLayout(own), !!ended), page = table.page!, soon = useSoon();
-  // What will come of it is shown while you decide. Once it is on its way everybody is whole and has the numbers of now, until it touches them.
-  const then = (table.yours && (preview ? (preview.board as MagicBoard) : soon)) || null, fight = open(board.combat), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), striking = struck.length > 0;
+  // What will come of it is shown from the aim until it is true: flag, skulls and mana went back to what they were for 0.15 s at every letting go (a filmer, 2026-12-29). Only the bodies are whole again
+  // as soon as it is on its way, until it touches them.
+  const then = preview ? (preview.board as MagicBoard) : soon, fight = open(board.combat), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), striking = struck.length > 0;
   // While the blows fall, what they were foreseen to do stays until each is felt.
   const shown = striking ? fight : open(then?.combat) ?? (then ? null : fight);
   const now = !fight ? 'calm' : fight.stage === 'placing' && fight.by === 'you' ? 'short' : 'full';
