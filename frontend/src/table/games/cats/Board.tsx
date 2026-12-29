@@ -18,7 +18,7 @@ import rules from './rules.json';
 import { CROWD, layoutOf, poseAt, ringOf, windowBox, type Area, type HouseAt, type Layout } from './layout';
 import { Mark, Marks, comesTrue, markJob, marksIn } from './Marks';
 import { PlainRoom } from './Plain';
-import { Portrait, hasPortrait, portraitAhead } from './Portrait';
+import { portraitAhead } from './Portrait';
 import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
 import { ROUND } from './Story';
@@ -151,7 +151,6 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   const spots = useSpots(at, over, struck, ended ? awake : 0, better && { by: better, after: late }, counting.sits), leading = board.phase === 'lead' && hold !== null;
   const homeOf = (id: string) => { const s = spots.find((one) => one.id === id && !one.ghost && !one.guest); return s && { x: s.x, y: s.y, u: s.u * at.s }; }, best = carry && homeOf(carry.best), lost = carry && homeOf(carry.lost), going = carry && best && lost ? { ...carry, home: { best, lost } } : null;
   const px = dense();
-  const hangs = useRef(!table.over); // a match that was over when it was opened has its picture on the wall
   const clears = useClears(), dusk = clears ? 0 : duskOf(board); // it is morning again
   useEffect(() => roomGone, []);
   useWarm(at, board);
@@ -185,7 +184,6 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
       <Tools at={at} board={board} />
       {/* The light of the two houses: while the points are counted it is low in both; then it comes back to the one that won, and goes out in the other. */}
       {ended && (['foe', 'you'] as const).map((who) => <div key={who} className="cats-out" data-who={who} data-light={clears ? 'on' : act === 'comes' || act === 'counts' ? 'low' : winner === null || winner === who ? 'on' : 'off'} style={who === 'foe' ? { ...areaOf(at.opp), zIndex: Z.ears } : { ...areaOf(between(at)), zIndex: Z.tools }} aria-hidden />)}
-      {ended && winner === 'you' && act === 'falls' && !clears && hasPortrait(board.you.head.key) && <Portrait head={board.you.head.key} name={board.you.head.name} at={at} z={Z.places} comes={hangs.current} />}
       {ended && isCounted(board) && <Tally at={at} board={board} act={act} won={ended.won} />}
     </>
   );

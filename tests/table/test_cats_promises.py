@@ -130,6 +130,15 @@ def test_a_lead_promises_what_their_likely_best_answer_leaves():
     assert better / deals < bets.LIKELY + 0.05, "and mostly none that is better"
 
 
+# A cat that beat all thirteen of theirs had "0 ... +4" over the sunbeam and "+3 ... 6" over the bowl: one of them spoils the sunbeam, and is named
+# (a player, 2026-12-29). Where more than one brings the least, nobody is.
+def test_the_one_cat_that_brings_the_worst_of_a_lead_is_named():
+    t = Table("brigadier sneaky:0", "eclipse sleek:1 sleek:2 sleek:3", lies="sneaky:1@sunbeam sneaky:2@sunbeam")
+    worst = [bet(t.h, 0, t.cat("brigadier", 0), place) for place in (E.SUNBEAM, E.BOWL)]
+    assert [b["lost"] for b in worst] == [None, None] and [b["won"]["you"]["points"][0] for b in worst] == [0, 6]
+    assert [b["answered"]["you"]["worst"]["points"] for b in worst] == ["eclipse", None]
+
+
 # The same with their hand in sight: no guess is left in it, and the cats of their deck are out of it.
 def test_a_lead_is_sure_of_what_is_seen():
     answers = ("toby", "sleek:9", "fluffy:2")

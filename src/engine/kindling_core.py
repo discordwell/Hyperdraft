@@ -1016,6 +1016,7 @@ def run(st: State, side: int, b: Optional[Being], does: tuple[Do, ...], targets:
             able = [h for h in seen if not d.light or h[1].kind == d.light]
             if d.light and not able:
                 me.deck[:0] = seen
+                st.tell("none", side=side, n=len(seen))
             elif seen:
                 me.deck[:0] = [h for h in seen if h not in able]
                 st.looking, st.phase = tuple(able), "take"
