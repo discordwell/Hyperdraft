@@ -66,8 +66,8 @@ const voices = {
     knock(s, 0, 1700, 0.7);
   }),
   drop: v(130, 'lifted', (s) => { // the grip lets go; where it is set down says the rest
-    knock(s, 0, 1500, 0.8, 0.014);
-    steel(s, 0, s.vary(720, 0.04), 0.06, 0.4);
+    knock(s, 0, 1300, 0.8, 0.024);
+    steel(s, 0, s.vary(620, 0.04), 0.09, 0.6);
   }),
   play: v(260, 'way', (s) => { // it swings out
     s.burst({ at: 0, dur: 0.2, type: 'bandpass', freq: 420, to: 1300, q: 0.8, attack: 0.08 });

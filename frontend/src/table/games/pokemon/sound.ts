@@ -163,8 +163,8 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
       const n = b.n ?? 0;
       if (!n) return [{ voice: 'blocked', pan }, ...(b.held && b.held !== b.on ? [{ voice: `cast${m.before.cards[b.held]?.type ?? 'Colorless'}`, pan, gain: -7 }] : [])]; // and who holds it off
       const yours = !!b.on && pan < 0;
-      const blow: Cue = { voice: n >= DEEP ? 'slam' : n <= LIGHT && !yours ? 'graze' : 'hit', pan, gain: n >= DEEP ? Math.min(2, (n - DEEP) / 60) : (n - 110) / 40 }; // the least that falls on you is a hit
-      return [blow, ...(b.type && SPARKS[b.type] ? [{ voice: `spark${b.type}`, pan, gain: n <= LIGHT ? -4 : 0 }] : []), ...(yours ? [{ voice: 'hurt', after: 0.05, gain: n > LIGHT ? -3 : -6 }] : [])];
+      const blow: Cue = { voice: n >= DEEP ? 'slam' : n <= LIGHT && !yours ? 'graze' : 'hit', pan, gain: n >= DEEP ? Math.min(2, (n - DEEP) / 60) : Math.max(-2, (n - 110) / 40) }; // the least that falls on you is a hit
+      return [blow, ...(b.type && SPARKS[b.type] ? [{ voice: `spark${b.type}`, pan, gain: n <= LIGHT ? -4 : 0 }] : []), ...(yours ? [{ voice: 'hurt', after: 0.05, gain: n > LIGHT ? -2 : -5 }] : [])];
     }
     case 'counters': case 'poison': case 'burn': case 'recoil': return [{ voice: 'counter', pan, gain }];
     case 'heal': return [{ voice: 'heal', pan, gain }];

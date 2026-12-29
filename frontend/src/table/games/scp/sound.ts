@@ -428,7 +428,8 @@ const bared = (before: Scp, after: Scp): Cue[] => {
 function ofBeat({ step, beat, before, after, usual }: Moment<Scp>): Cue[] {
   const seen = outOf(step) && sentOf(before, after).some((one) => one.what === 'draw'); // it is heard on its way
   const drawn = seen ? [] : usual.filter((cue) => cue.voice === 'draw');
-  if (!beat) return step.kind === 'draw' || SELF.has(step.kind) ? [] : [...drawn, ...bared(before, after)];
+  const goesOver = usual.filter((cue) => cue.voice === 'theirs'); // the turn, whatever the move was that ended yours
+  if (!beat) return step.kind === 'draw' || SELF.has(step.kind) ? goesOver : [...goesOver, ...drawn, ...bared(before, after)];
   if (SELF.has(String(beat.kind)) || beat.sent) return [];
   switch (beat.kind) {
     case 'back': return [{ voice: 'away', pan: -0.3 }];
