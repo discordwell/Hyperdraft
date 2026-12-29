@@ -340,6 +340,47 @@ describe('a button', () => {
     await waitFor(() => expect(made().slice(0, 2)).toEqual(['hit', 'end']));
   });
 
+  // 29, the class of it, in all twelve: whatever the big button said a moment ago, the same place pressed again ends no turn. Nine Fires' player came 1.7 s after the second tap on his target.
+  const big = () => document.querySelector<HTMLElement>('.t-controls .t-end')!;
+  it.each<[string, number[], () => Promise<void>]>([
+    ['the word itself was pressed', [120, 300], async () => {
+      for (const id of ['bolt', 'imp']) { press(el(id), 'touch', 30, 200); await later(400); }
+      press(big(), 'touch', 600, 500);
+    }],
+    ['a second tap on the target played it', [120, 900, 700], async () => {
+      for (const id of ['bolt', 'imp', 'imp']) { press(el(id), 'touch', 30, 200); await later(400); }
+    }],
+    ['what was held was let go over the hand', [120, 900, 700], async () => {
+      const row = document.querySelector('[data-hand]')!;
+      lies(row, 0, 250, 600, 100);
+      pull(el('bolt'), table(), 'touch');
+      point('pointermove', window, 300, 100, 'touch');
+      under(row);
+      point('pointermove', window, 300, 300, 'touch');
+      letGo('touch', [300, 300]);
+    }],
+    ['a question was answered on the table', [120, 900, 700], async () => {
+      press(el('imp'), 'touch', 30, 200);
+      await later(400);
+      if (!made().length) press(el('imp'), 'touch', 30, 200);
+    }],
+  ])('pressed in the same place again at once ends no turn: %s', async (how, at, plays) => {
+    server.match = /question/.test(how) ? page([step(0)], [pick('imp'), move('none', { kind: 'done', label: 'None' })], { ask: 'choice' }) : page([step(0)], [HIT, END]);
+    server.moved = page([step(1)], [HIT, END]);
+    await sit(/question/.test(how) ? 'imp' : undefined);
+    await plays();
+    for (const ms of at) {
+      await later(ms);
+      press(big(), 'touch', 600, 500);
+      await later(20);
+      expect(made()).not.toContain('end');
+    }
+    await later(2600);
+    expect(big()).toHaveTextContent('End turn');
+    press(big(), 'touch', 600, 500);
+    await waitFor(() => expect(made()).toContain('end'));
+  });
+
   // 28, Nine Fires on a phone: a hero's power went on saying only "Put back" when the rest had their word, and so did a Pokémon's retreat.
   it.each([['power', 'Use'], ['retreat', 'Retreat']])('with a word for a %s too', async (kind, word) => {
     server.match = page([step(0)], [move(`${kind} at the imp`, { kind, source: 'bolt', targets: ['imp'] }), END]);
@@ -450,7 +491,7 @@ describe('a button', () => {
     press(end(), 'mouse', 700, 500);
     await later(100);
     expect(made()).toEqual([]);
-    await later(600);
+    await later(2000);
     press(end(), 'mouse', 700, 500);
     await waitFor(() => expect(made()).toEqual(['end']));
   });

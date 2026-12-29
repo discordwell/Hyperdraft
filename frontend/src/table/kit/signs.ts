@@ -106,8 +106,8 @@ const cardOf = (el: Element, isCard: IsCard): Card | null => {
   const at = el.closest<HTMLElement>('[data-thing], [data-look]'), id = at?.dataset.thing ?? at?.dataset.look, own = el.closest('[data-own-touch][data-say]');
   return at && id !== undefined && isCard(id) && !(own && at.contains(own)) ? { id, at } : null;
 };
-const tells = (el: Element, touch: boolean): boolean => !!saidOf(el)
-  || (named(el) && !el.matches(NO_SIGN) && (touch || el.matches(NAMED) || small(el)) && !(el.matches('button, a, [role=button]') && speaks(el)));
+const tells = (el: Element, touch: boolean): boolean => !el.matches('[data-tells]') && (!!saidOf(el)
+  || (named(el) && !el.matches(NO_SIGN) && (touch || el.matches(NAMED) || small(el)) && !(el.matches('button, a, [role=button]') && speaks(el)))); // `told.tsx` tells those: the score stood there in two boxes (Nine Fires, 2026-12-29)
 
 /** All that is drawn at a point, the uppermost first, the signs too that let the pointer through to what lies under them (`data-asked`, kit.css). */
 const drawnAt = (root: Element, x: number, y: number): Element[] => {

@@ -629,6 +629,35 @@ describe('a finger', () => {
     expect([held('bolt'), read()]).toEqual(['drag', null]);
   });
 
+  // 29, Nine Fires on a phone: the large card that had just been read still lay over a minion, and a pull on that minion did nothing.
+  it('that pulls on a picture held up takes along what lies under it, and a tap there takes nothing', async () => {
+    const reads = async () => {
+      under(el('rock'));
+      point('pointerdown', el('rock'), 60, 300, 'touch');
+      await later(600);
+      point('pointerup', window, 60, 300, 'touch');
+      const face = document.querySelector<HTMLElement>('.t-read-face')!;
+      document.elementsFromPoint = () => [...(face.isConnected ? [face] : []), el('bolt')];
+      return face;
+    };
+    await sit();
+    const tapped = await reads();
+    point('pointerdown', tapped, 30, 200, 'touch');
+    await later(60);
+    point('pointerup', tapped, 30, 200, 'touch');
+    await later(300);
+    expect([held('bolt'), made()]).toEqual([undefined, []]);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await later(300);
+    const pulled = await reads();
+    point('pointerdown', pulled, 30, 200, 'touch');
+    under(table());
+    point('pointermove', window, 34, 170, 'touch');
+    point('pointermove', window, 60, 90, 'touch');
+    await later(60);
+    expect([held('bolt'), read()]).toEqual(['drag', null]);
+  });
+
   // 29, Cats on a phone: a cat was held to be read, then the open book in the strip was tapped, and nothing opened. What the strip has plays nothing: it answers, dark or not.
   it('that closes a description presses the button of the strip it falls on', async () => {
     await sit();

@@ -1050,6 +1050,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
       // The card that comes up large is let go as the mouse leaves its place in the hand; pressed while it still is seen there, it is pressed (Pokémon, 2026-12-29: it went away and nothing was played).
       const large = !touch && !s.hold && !hit.closest(`[data-thing], ${OWN}`) ? readAt.current : null, stillSeen = large?.left !== undefined && performance.now() - large.left < SEEN_MS && inside(large.rect, e.clientX, e.clientY);
       const target = inHand && !hit.closest(OWN) ? meantOf(inHand, e.clientX) : (stillSeen && el(thing(large!.id))) || hit;
+      if (touch && !s.hold && e.button === 0 && hit.closest('.t-read-face') && !hit.closest('button, a')) { // a tap on the picture held up stays with it; a pull takes along what lies under it (Nine Fires on a phone, 2026-12-29)
+        const lies = document.elementsFromPoint(e.clientX, e.clientY).find((el) => !el.closest('.t-read, .t-read-shade')) ?? null, id = dataset(lies, 'thing');
+        if (!lies || !mount.contains(lies) || !usable(id)) return;
+        pointer.current = { x: e.clientX, y: e.clientY, touch };
+        acting.current = e.pointerId;
+        opened = { press: { id, target: lies, button: false, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(lies, 'hand') !== null, reads: true, at: -Infinity, onward: false, way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } }, before: live.current };
+        return;
+      }
       if (!mount.contains(target)) return;
       pointer.current = { x: e.clientX, y: e.clientY, touch };
       if (e.button !== 0) return;

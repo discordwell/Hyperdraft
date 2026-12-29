@@ -290,7 +290,7 @@ class TurnsOver extends Component<{ to: Who | null; within: RefObject<HTMLElemen
 }
 
 const CALM_MS = 900; // the pause after which a press where "Next" stood is meant for the button that came up there
-const RESTS_MS = 700; // so long "End turn" takes no press where another word has just stood
+const RESTS_MS = 700, WAKES_MS = 2400; // so long "End turn" takes no press where another word has just stood: pressed, that word; and gone without a press on it
 
 /** Undo and the button that ends the turn. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
@@ -330,22 +330,24 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   // the table has the way back to the button to go, and waits for nothing.
   const says = !!(fires || laying || stop || wants || rings || (hold && !sent && !swaps) || (marked && !sent) || count.current);
   const face = says || (end && !/^end/.test(end.kind)) ? 'word' : end ? 'ends' : null;
-  const [rests, setRests] = useState(0), were = useRef({ face, putBack });
+  const [rests, setRests] = useState({ n: 0, ms: 0 }), were = useRef({ face, putBack });
   useLayoutEffect(() => {
     const from = pressedAt.current!, to = pointer.current!, tapped = Math.hypot(to.x - from.x, to.y - from.y) < NEAR;
-    if (were.current.putBack !== putBack) setRests((n) => n + 1);
-    else if (face === 'ends' && were.current.face === 'word') setRests((n) => (tapped ? n + 1 : 0));
+    // The word was pressed: only a second press at once is one too many. It went without that press (a second tap on the target, a card let go over the hand): the finger may still be on
+    // its way to the word, and End turn stands there. One came after 1.7 s and gave the turn away (Nine Fires on a phone, 2026-12-29).
+    const ms = from.word === undefined ? WAKES_MS : RESTS_MS, back = were.current.putBack !== putBack, came = face === 'ends' && were.current.face === 'word';
+    if (back || came) setRests(({ n }) => (back || tapped ? { n: n + 1, ms } : { n: 0, ms: 0 }));
     were.current = { face, putBack };
   }, [face, putBack, pointer, pressedAt]);
   useEffect(() => {
-    if (!rests) return;
-    const timer = setTimeout(setRests, RESTS_MS, 0);
+    if (!rests.n) return;
+    const timer = setTimeout(setRests, rests.ms, { n: 0, ms: 0 });
     return () => clearTimeout(timer);
   }, [rests]);
   /** Ending the turn is all that is left to do. While a move is on its way or still being shown it stays as it was. */
   const nothing = useRef(false);
   if (end && !waits && !plays && table.yours) nothing.current = !table.moves.some((m) => m.why_not === null && m.kind !== end.kind);
-  const resting = rests > 0 && face === 'ends' && !(hold && !sent); // what was played is held until the server has answered
+  const resting = rests.n > 0 && face === 'ends' && !(hold && !sent); // what was played is held until the server has answered
   // Pressed, it stays down until the answer has come: the turn was over a fifth of a second later, and until then nothing had moved.
   const [down, setDown] = useState(false), waiting = useRef(waits);
   waiting.current = waits;
@@ -378,7 +380,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     note('Your move now', 'controls');
   };
   return (
-    <div ref={own} className={`t-controls ${className}`} data-rests={resting ? '' : undefined} data-ends={face === 'ends' ? '' : undefined} data-spent={face === 'ends' && nothing.current ? '' : undefined} data-down={down && waits ? '' : undefined} onClickCapture={calm}>
+    <div ref={own} className={`t-controls ${className}`} data-rests={resting ? '' : undefined} style={resting ? { '--rests': `${rests.ms}ms` } as CSSProperties : undefined} data-ends={face === 'ends' ? '' : undefined} data-spent={face === 'ends' && nothing.current ? '' : undefined} data-down={down && waits ? '' : undefined} onClickCapture={calm}>
       <TurnsOver to={theirs ? 'foe' : end ? 'you' : null} within={own} />
       {/* While a card is raised to answer them, the place of Undo puts it back. */}
       {fires || (stop && hold) /* beside "Hurt nobody" too: there was no way back out of a card that may have a target (Nine Fires on a phone, 2026-12-29) */
