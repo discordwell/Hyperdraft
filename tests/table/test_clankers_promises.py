@@ -6,6 +6,8 @@ import random
 import re
 from dataclasses import replace
 
+import pytest
+
 from src.ai.clankers.port import HAND, ClankersGame
 from src.engine import clankers_core as C
 from src.table.game import Setup
@@ -13,6 +15,7 @@ from src.table.games.clankers import GAME, Clankers, picture
 from src.table.match import Match
 from src.table.sides import across
 from tests.client import client_source
+from tests.table.matches import _Random
 from tests.table.clankers_floor import attack, begun, floor, give, piece, stand, told
 from tests.table.two_readings import faults
 
@@ -460,18 +463,54 @@ def test_a_program_that_can_be_run_again_says_what_it_costs_and_does():
             assert name != "Heuristic Loop" or len(s.seats[0].hand) == card["number_now"]
 
 
-def test_every_card_that_does_something_has_a_sign_that_the_page_draws():
-    """The programs had none, three dark photographs in Ethos's first hand; Affection-Bot and Hum-Swarm Alpha both said "two robots +1", and
-    only one of them gives it always (24)."""
-    signs = {name: told for group in json.loads(client_source("games/clankers/does.json")).values() for name, told in group.items()}
-    assert set(signs) == {name for name, c in C.catalog().items() if C.says(c)}
-    paths = re.search(r"^const PATHS\b.*?^}", client_source("games/clankers/does.tsx"), re.M | re.S)[0]
-    assert {told.rpartition(":")[2].split()[0] for told in signs.values()} <= set(re.findall(r"^  (\w+): ", paths, re.M))
-    words = {"0": "nothing|no mount", "1": "1|one|a card|a Tinkerling", "2": "2|two|doubled|twice"}
-    wrong = {n: told for n, told in signs.items() for k in re.findall(r"\d+", told) if not re.search(rf"\b({words.get(k, k)})\b", C.says(C.card(n)))}
-    assert not wrong, "the number is all that the page shows of the card, and it is tuned in another file"
-    timed = {n for n in signs if re.search(r"^(When a part|Each time|At the (start|end) of)\b", C.says(C.card(n)))}
-    assert timed and all(":" in signs[n] for n in timed), "what does it at a certain time says when"
+def test_twelve_signs_say_what_cards_do_and_no_card_has_more_than_two():
+    """Every card had one of 39 signs, with one of 13 discs for when, and in five rounds of new players nobody could read them (29). A program has no
+    other number, and three of them were dark photographs in Ethos's first hand (24)."""
+    signs, catalog = json.loads(client_source("games/clankers/does.json")), C.catalog()
+    assert len({sign.split()[0] for of in signs.values() for sign in of}) <= 12 and all(1 <= len(of) <= 2 for of in signs.values())
+    assert {n for n, c in catalog.items() if c.kind == C.PROGRAM} <= set(signs) <= set(catalog)
+    words = {"1": "1|[Aa] (?:card|Tinkerling)", "2": "2|two|doubled|twice"}
+    wrong = {n: of for n, of in signs.items() for k in re.findall(r"\d+", " ".join(of)) if not re.search(rf"\b({words.get(k, k)})\b", C.says(C.card(n)))}
+    assert not wrong, "the number is tuned in another file"
+
+
+# "There is no part to take", said Garbage Collector, and a Tungsten Carapace lay plainly on their robot (29).
+def test_a_program_that_is_kept_off_says_by_what():
+    for name, c in C.catalog().items():
+        if c.kind != C.PROGRAM or c.needs is None:
+            continue
+        at = {}
+        for armour in ((), ("Tungsten Carapace",)):
+            s = floor()
+            s.seats[0].compute = 9
+            stand(s, 1, "Salvager-7", "Buzzsaw Arm", *armour), give(s, 0, name)
+            at[armour] = next((why for m, why in C.refused(s) if m[0] == "run"), None)
+        if at[()] is None and at[("Tungsten Carapace",)] is not None:
+            assert at[("Tungsten Carapace",)] == "Tungsten Carapace keeps your programs off", name
+
+
+# "28" stood over the workshop under a shield crossed out, and 29 came (29; three rounds before it the same). Now it says "28-32".
+@pytest.mark.parametrize("decks", (("forge", "mirth"), ("mirth", "bulwark"), ("ethos", "forge")))
+def test_what_an_attack_leaves_lies_between_the_two_numbers_that_were_told(decks):
+    told = 0
+    for seed in range(6):
+        match, rng, low = Match(f"range-{seed}", Setup("clankers", decks, 0, "regular", seed)), random.Random(seed), None
+        match.bots = {seat: _Random(seed) for seat in match.bots}
+        while not match.ended:
+            if match.bot_to_move:
+                match.foe_step()
+            else:
+                can = [m for m in match.legal() if not m.disabled_reason]
+                move = rng.choice([m for m in can if m.kind in ("weld", "build", "send")] or [m for m in can if m.kind == "fight"] or can)
+                if move.kind == "fight":
+                    at = match.board()["attack"]
+                    low = at["workshop_after"], at["workshop_if_they_block"]
+                match.act(move.id)
+            board = match.board()
+            if low and board["attack"] is None:
+                assert max(0, low[0]) <= board["foe"]["workshop"] <= max(0, *low), (seed, board["turn"], low)
+                told, low = told + 1, None
+    assert told > 8
 
 
 # 29: a phone fetched the robots and parts of all four workshops. The page fetches those of the two that play, by this list.

@@ -7,7 +7,7 @@ import { Face } from './Face';
 import { Sign } from './marks';
 import { Offers, offers } from './Offers';
 import { box, rowOf, sideways, unit, type Rect, type Row, type Site } from './plan';
-import { SAYS, span } from './words';
+import { SAYS, span, tooLate } from './words';
 import { known, moveAt, refusedUnder, type Scp } from './types';
 import { useCarry } from './useCarry';
 
@@ -122,7 +122,7 @@ function Late() {
 /** The guards can burn cards in their own turn too, and more than you hold: said where you end yours (2026-12-27: two of three new players lost by it unwarned). */
 function Night() {
   const { board, table } = usePlay<Scp>(), { night, you } = board;
-  return table.yours && night && night.burns > you.hand_size ? <span className="scp-night" data-say={SAYS.night(night.burns, night.by, you.hand_size)}><Sign is="burn" />{span([0, night.burns])}<em><Sign is="skull" />?</em></span> : null;
+  return table.yours && night && night.burns > you.hand_size ? <span className="scp-night" data-say={SAYS.night(night.burns, night.by, you.hand_size, tooLate(board.cards, you.hand))}><Sign is="burn" />{span([0, night.burns])}<em><Sign is="skull" />?</em></span> : null;
 }
 
 /** `away`: they are in the corridor, and what can be pressed is there. `over`: the match is, and nothing can. */
