@@ -32,7 +32,7 @@ export default defineGame<MagicBoard>({
   },
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   outOf,
-  ends: (steps) => (still() ? 1300 : byBlow(steps) ? 500 : 1700), // after a blow the loser's side has been falling since it was felt
+  ends: (steps) => (still() ? 1300 : byBlow(steps) ? 500 : 1300), // after a blow the loser's side has been falling since it was felt
   drifts: 'heavy', // level, as what goes by a window: the card and its words are one
   // Who makes others sends them out one after the other, and all of them lie there before anything else is done.
   // Who has left and comes back at once stands again.
