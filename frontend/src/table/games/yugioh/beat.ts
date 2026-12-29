@@ -61,13 +61,15 @@ const LIES = 0.3, LIES_AIMED = 0.5;
 /** What a card costs is thrown away before it strikes. */
 const PRICE = 0.25;
 /** One that is thrown away is seen to go; one that they lose is turned up first, to be known again. */
-const TOSSED = 0.55, LOST = 1.5;
+const TOSSED = 0.55, LOST = 1.5, MILLED = 1.35;
 
 /** A card burns out of a hand: seen for 0.8 s, whoever's it is (`BEAT` in pace.ts). */
 const BURNS = { you: 1.5, foe: 1.05 };
 
 /** What a card takes from a life itself, or gives it, flies there first (Burns.tsx): the more, the longer one sees it coming. */
 const FLIES = 1.15, FLIES_MUCH = 0.35;
+/** Where it takes the last of a life, it has as long as the last blow: whoever wins by a card has won no less. */
+const ENDS_IT = 2.6;
 
 const GOES = ['destroy', 'banish', 'tribute', 'bounce'];
 /** What the log says of it: none of these is gone but for good, and where it lies now can be opened. */
@@ -265,7 +267,12 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
       }, { lasts, ...(last ? { last } : {}), ...(rams ? { rams } : {}) });
     }
     // The blow is over as it is felt: who dealt it goes home, but not before the match is over that ends with it.
-    case 'burn': return show({}, { on: b.both ? [...SIDES] : undefined, lasts: FLIES + FLIES_MUCH * Math.min(1, b.n! / 2000), says: null });
+    case 'burn': {
+      const falls = b.good ? [] : (b.both ? SIDES : [who]).filter((s) => board[s].life <= b.n!), loser = falls.length === 1 ? falls[0] : null;
+      return show({}, { on: b.both ? [...SIDES] : undefined, ...(loser && { loser }), lasts: loser ? ENDS_IT : FLIES + FLIES_MUCH * Math.min(1, b.n! / 2000), says: null });
+    }
+    // Off the top of a deck: each is turned up, known, and lies on the graveyard. Two had gone from one number to another and nobody had seen them (29 December 2026).
+    case 'mill': return show({ [`${who}.deck`]: Number(board[who].deck) - 1, [`${who}.grave`]: [...board[who].grave, id], [`cards.${id}`]: after.cards[id!] }, { down: true, milled: true, lasts: MILLED, says: `${after.cards[id!]?.name ?? 'A card'} goes from ${who === 'you' ? 'your' : 'their'} deck to the graveyard` });
     case 'hurt': case 'pay': {
       const burn = b.what === 'hurt' ? [all[at - 1], all[at - 2]].findIndex((o) => o?.what === 'burn' && o.both) : -1; // it lands on both at once
       if (burn === 1 && all[at - 1].what === 'hurt') return null;

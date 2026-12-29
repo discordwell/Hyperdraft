@@ -1,7 +1,6 @@
 /**
  * The first hand, large in the middle of the sea, each card with what it does in words; whatever is pressed, it goes down to where a hand lies and the match begins.
- * Owner, 2026-12-29, for every game: "It is the one quiet moment in which one reads one's cards, nothing moves, and nobody can choose what to give back without knowing what it
- * does." A table in a fight is seen, and has signs and numbers only.
+ * Decided by the coordinator, 29 December 2026, for every game: a first hand may be read. A table in a fight is seen, and has signs and numbers only.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useCovered } from '../../../turning';

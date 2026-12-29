@@ -115,6 +115,8 @@ export interface Run {
   office: boolean;
   /** The guards can close no more doors this time (The Broken Curfew). */
   dark?: boolean;
+  /** They came in by a card that lets no lie burn anything (The Counterfeit Oracle). 29: "0-2" stood there all the same, for the monsters, and a player took it for a fault. */
+  called?: boolean;
   /** What turning back here and now brings the thieves, money (The Quiet Motorcade). */
   back?: number;
   at: number;

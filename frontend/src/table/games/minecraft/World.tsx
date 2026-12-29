@@ -282,15 +282,23 @@ function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard;
     </span>
   );
   // what lies in your rock is part of it: pressed there, nothing came of it (29 December 2026)
-  // On a wide screen it hangs at the gate, on the base's side of it and on the line of the numbers, and covers nobody: it lay on the chest of whoever stood in the lane, and their half of
-  // it was too short for four (29 December 2026; the other way tried, two ranks with numbers over the heads of the hind one, was worse).
-  const line = places.line(n), [gate] = places.cam.project(places.L.spot(n, who === 'you' ? 0 : 1, 0.9)), wide = Math.max(16, box.width * 0.35) * 2.3, side = who === 'you' ? -1 : 1;
-  const hangs = line === null ? null : { left: gate + side * (wide / 2 + 3), top: line - 5 };
-  if (who === 'you') return <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says}>{hangs ? holds(hangs.left - box.left, hangs.top - box.top) : holds(box.width / 2, box.height / 2)}</Spot>;
+  // It lies in its rock, which nobody stands before but the player who is in this lane: over their head then, for it lay on their chest. At the gate it lay on the numbers of the walls there,
+  // and two ranks of mobs with numbers over the heads of the hind one were worse than either (29 December 2026).
+  const bit = Math.max(16, box.width * 0.35), wide = bit * 2.3, highOf = (k: number) => bit * (Object.values(board.lanes[k][who].gives).reduce((a: number, b) => a + (b ?? 0), 0) > 2 ? 2.3 : 1.3); // as the styles draw it (.mc-gives)
+  /** Over the head of the player of this side, where they stand in lane `k`. */
+  const overHead = (k: number) => {
+    const { stands } = board[who], his = places.line(k) === null || k > 2 ? null : stands === 'home' ? (k === 1 ? homeOf(board, places, who) : null) : stands === board.lanes[k].name ? rowOf(board, places, who, k).player : null;
+    const body = his && places.round(his, 16 * places.size.you, extentOf(hero(table.page?.decks[who]?.id, wornBy(board, who), who === 'foe')).high * places.size.you);
+    return body && { left: body.left + body.width / 2, top: body.top - highOf(k) / 2 - 3, high: highOf(k) };
+  };
+  const below = overHead(n + 1), out = places.line(n) === null ? 0 : ((who === 'you' ? -1 : 1) * Math.max(0, wide - box.width)) / 2; // wider than its rock it grows toward the base, and not over the first of the mobs
+  const rock = { left: box.left + box.width / 2 + out, top: box.top + box.height / 2 };
+  const hangs = overHead(n) ?? (below && Math.abs(below.left - rock.left) < wide && rock.top + highOf(n) / 2 > below.top - below.high / 2 ? { ...rock, top: below.top - below.high / 2 - highOf(n) / 2 - 2 } : rock);
+  if (who === 'you') return <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says}>{holds(hangs.left - box.left, hangs.top - box.top)}</Spot>;
   return (
     <>
       <i className="mc-pile" style={{ left: box.left - x, top: box.top - y, width: box.width, height: box.height }} data-say={says} />
-      {hangs ? holds(hangs.left - x, hangs.top - y) : holds(box.left + box.width / 2 - x, box.top + box.height / 2 - y)}
+      {holds(hangs.left - x, hangs.top - y)}
     </>
   );
 }
