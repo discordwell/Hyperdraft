@@ -227,8 +227,8 @@ function Two({ deck, rest, cards, side, marks, lit }: { deck: readonly string[];
   const high = Math.max(side ? LINE.side : LINE.least, Math.min(LINE.most, Math.floor(((room.h - heads) / rows - LINE.gap) * 10) / 10));
   return (
     <div ref={own} className="dr-two" style={{ '--line': `${high}px`, '--between': `${LINE.gap}px`, '--head-deck': `${HEAD}px`, '--head-rest': `${HEAD}px` } as CSSProperties}>
-      <section data-drop="deck" data-over={over ? '' : undefined}><Curve names={ours} cards={cards} /><Lines names={ours} cards={cards} columns={columns} ghost={over} marks={marks} /></section>
-      <section data-drop="rest" data-over={out ? '' : undefined}><h3><OutOf count={rest.length} /></h3><Lines names={others} cards={cards} columns={columns} marks={marks} lit={lit} /></section>
+      <section data-drop="deck" data-over={over ? '' : undefined}><div className="dr-half"><b>Your deck</b><Curve names={ours} cards={cards} /></div><Lines names={ours} cards={cards} columns={columns} ghost={over} marks={marks} /></section>
+      <section data-drop="rest" data-over={out ? '' : undefined}><h3><b>Left out</b><OutOf count={rest.length} /></h3><Lines names={others} cards={cards} columns={columns} marks={marks} lit={lit} /></section>
     </div>
   );
 }

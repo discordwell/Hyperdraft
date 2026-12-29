@@ -405,3 +405,4 @@
 /* What is given is not ringed like what is taken away (`gift.ts`). */
 .mx [data-gift] { --t-aim: var(--t-good); } .t-table:has([data-gift]:is([data-aimed], [data-struck])) .t-line:not([data-quiet]) { --t-aim: var(--t-good); }
 .mx > .t-note.t-note.mx-idle { position: absolute; left: 50%; top: calc(var(--far) + var(--row) + var(--mid) * .5); translate: -50% -50%; z-index: 30; }
+.mx-answers[data-either] { display: grid; gap: 7px; } .mx-answers[data-either] .t-button { justify-self: stretch; text-align: left; }

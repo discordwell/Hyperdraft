@@ -564,19 +564,25 @@ export function useStays(asks: ReactNode): ReactNode {
 
 /** A question the game asks, with the answers that are on no card. */
 export const Asked = () => useStays(asked(usePlay<MagicBoard>()));
-function asked({ board, table, card, laid }: Play<MagicBoard>): ReactNode {
+function asked({ board, table, card, laid, el }: Play<MagicBoard>): ReactNode {
   const { ask } = board;
   if (!table.yours || !ask || !['choice', 'target', 'divide', 'mulligan'].includes(ask.kind) || giftOf(table.moves)) return null; // what is only given stands on the big button
   const words = ask.lay ? [] : table.moves.filter((m) => ['choose', 'mark', 'keep', 'mulligan'].includes(m.kind) && !m.targets.length);
   const source = ask.source ? card(ask.source) : undefined;
   const ends = table.moves.filter((m) => m.placement !== null && m.placement in TO), { about } = ask;
+  // "A creature of yours goes and comes back, or": one of the answers is a creature. It stands there as the others do, and a press shows whom one may press for it: half a sentence and a red ring had to be guessed (2026-12-29).
+  const aims = OR.test(ask.prompt) && words.length > 0 ? table.moves.filter((m) => m.targets.length) : [];
+  const shows = () => {
+    hear('aim');
+    for (const id of new Set(aims.map((m) => m.targets[0]))) el(`thing:${id}`)?.animate?.([{ scale: '1' }, { scale: '1.12', offset: 0.3 }, { scale: '1', offset: 0.55 }, { scale: '1.08', offset: 0.75 }, { scale: '1' }], { duration: 620, easing: 'ease-in-out' });
+  };
   if (ends.length) return <LookedAt moves={ends} />;
   return (
     <div className="mx-asked" data-asks="" data-kind={ask.kind} data-about={about}>
       {about ? <span data-look={about}><Face id={about} card={card(about)} size="unit" /></span> : source && <span className="mx-asked-from" data-look={ask.source!}><Painting art={drawn(source.art)} width={90} /></span>}
       <div>
-        {!!ask.prompt && <p>{withSigns(asking(ask.prompt, source?.text))}{ask.lay ? <Count of={ask.lay.of} got={ask.lay.got.length + [...laid.values()].reduce((sum, n) => sum + n, 0)} /> : (ask.most ?? 1) > 1 && ask.kind === 'target' && <Count of={ask.most!} got={ask.picked.length} />}</p>}
-        {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m} className={m.kind === 'keep' ? 't-main' : ''} says={m.kind === 'choose' ? answerSays(m, board, ask.picked.length > 0) : undefined}>{answerOf(m, source?.name, ask.picked.length > 0)}</MoveButton>)}</div>}
+        {!!ask.prompt && <p>{aims.length ? `${source?.name ?? 'Choose'}: one of these` : withSigns(asking(ask.prompt, source?.text))}{ask.lay ? <Count of={ask.lay.of} got={ask.lay.got.length + [...laid.values()].reduce((sum, n) => sum + n, 0)} /> : (ask.most ?? 1) > 1 && ask.kind === 'target' && <Count of={ask.most!} got={ask.picked.length} />}</p>}
+        {words.length > 0 && <div className="mx-answers" data-either={aims.length ? '' : undefined}>{aims.length > 0 && <button type="button" className="t-button" onClick={shows}>{withSigns(ask.prompt.replace(OR, ''))}</button>}{words.map((m) => <MoveButton key={m.id} move={m} className={m.kind === 'keep' ? 't-main' : ''} says={m.kind === 'choose' ? answerSays(m, board, ask.picked.length > 0) : undefined}>{answerOf(m, source?.name, ask.picked.length > 0)}</MoveButton>)}</div>}
       </div>
     </div>
   );
@@ -592,9 +598,11 @@ function answerOf(m: Move, asks = '', some = false): ReactNode {
   const said = m.label.replace(`${asks}: `, '');
   const many = /^(\d+) Myr tapped$/.exec(said)?.[1];
   if (many) return <span aria-label={said}>{many}</span>; // "Tap how many Myr?": one row of numbers, clear of the Myr
+  if (/^scry \d$/i.test(said)) return `Look at your next ${said.slice(5) === '1' ? 'card' : `${said.slice(5)} cards`}`;
   return SHORT[m.id] ?? (/^no more$/i.test(said) ? (some ? 'No more' : 'None') : withSigns(said[0].toUpperCase() + said.slice(1)));
 }
 
+const OR = /,? or$/;
 const BESIDE = ['mulligan', 'send_all', 'combat', 'end'];
 const WORDS: Record<string, string> = { send_all: 'All attack', combat: 'To combat', end: 'End turn' };
 
