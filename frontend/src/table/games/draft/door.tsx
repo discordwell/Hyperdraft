@@ -36,6 +36,8 @@ export function Picture({ you, picks }: { you: string; picks?: boolean }) {
   );
 }
 
+/** Of the wiki's answer to "What is different on Hard?". */
+const LEVEL_SAYS = { regular: 'The other three pick simply, and in a match they make mistakes.', hard: 'The other three draft better, and in a match they look further ahead. The rules are the same.' };
 const LEVELS: readonly Level[] = ['regular', 'hard'], HEAD = 'Three packs, four players';
 
 /** Begins a draft, or goes on with the one left standing. Magic's door can have it too. */
@@ -68,7 +70,7 @@ export function DoorTop({ level, onLevel, isNew, onLearn, busy: learning, back }
         <p>Take two cards, pass the rest. Build a deck of forty and play Ada, Bruno and Cleo. Beat one, and take a card of theirs.</p>
         <div className="dr-door-ways">
           {left.map(({ id, at }) => <Link key={id} className="t-button t-continue" to={match?.run === id ? playOf(match.id) : runOf(id)}><b>Go on</b> <span>{at}</span></Link>)}
-          <Ways levels={LEVELS} busy={busy} isNew={isNew} onPlay={begin} onLearn={onLearn} />
+          <Ways levels={LEVELS} first={level} says={LEVEL_SAYS} learnSays="A draft and its first match, step by step." busy={busy} isNew={isNew} onPlay={begin} onLearn={onLearn} />
           <label className="t-watch"><input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> My AI drafts and plays, I watch</label>
         </div>
         <YourRecord game="draft" />

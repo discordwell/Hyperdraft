@@ -15,6 +15,10 @@
 .t-table[data-game=hearthstone] .t-start:has(.hs-glass[data-ready]) { background: none; color: #fff3d6; text-shadow: 0 1px 2px rgb(30 0 8 / .7); }
 .hs-door-begins { --day: .78; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .t-start:hover > .hs-door-begins { --day: 1; }
+/* The first one has the fire behind it, the other is the same glass with none. */
+.t-start[data-first] > .hs-door-begins { --day: .95; }
+.t-start[data-second] > .hs-door-begins { --day: .2; } .t-start[data-second]:hover > .hs-door-begins { --day: .6; }
+.t-table[data-game=hearthstone] .t-start[data-second]:has(.hs-glass[data-ready]) { color: #e9d9bd; box-shadow: none; }
 .hs-door-begins > .hs-glass > .hs-on { transition-duration: .15s; }
 .t-table[data-game=hearthstone] .t-door-ai .t-main { background: color-mix(in srgb, var(--t-ink) 12%, transparent); color: var(--t-ink); box-shadow: 0 0 0 2px var(--t-can); } /* from "Hook it up": it is pointed out, and stays the quiet one */
 .hs-door-name { display: none; position: absolute; --day: .92; }
@@ -98,7 +102,7 @@
   .t-table[data-game=hearthstone] .t-seat-words small { margin-right: 6px; font-size: 13px; }
   .t-table[data-game=hearthstone] .t-seat-words strong { font-size: 27px; line-height: 1; }
   .t-table[data-game=hearthstone] .t-seat-words p { margin-top: 3px; font-size: 13px; line-height: 1.22; }
-  .t-table[data-game=hearthstone] .t-door-foot { padding: 8px 16px max(8px, env(safe-area-inset-bottom)); gap: 8px; }
+  .t-table[data-game=hearthstone] .t-door-foot { padding: 5px 16px max(6px, env(safe-area-inset-bottom)); gap: 7px; }
   .t-table[data-game=hearthstone] .t-seat-decks { display: grid; gap: 6px 7px; margin: 0; padding: 0; overflow: visible; }
   .t-table[data-game=hearthstone] .t-seat-deck { justify-self: center; width: auto; height: 57px; }
   .t-table[data-game=hearthstone] .t-seat-deck > span:last-child { inset: auto -8px 0; padding: 1px 0 2px; font-size: 11px; letter-spacing: 0; }

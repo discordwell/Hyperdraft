@@ -40,6 +40,9 @@ class Cats(TableGame):
     def stood(self, game: E.House) -> None:
         E.add_up(game)
 
+    def turn_name(self, board: dict[str, Any]) -> str:
+        return f"Round {board['turn']}"
+
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
 
