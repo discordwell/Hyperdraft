@@ -1,6 +1,7 @@
 /** The boats cut out of their paintings, all with the bow to the right, and how each looks in light, in the dark and as a shadow. */
 import type { Card } from '../board-state';
 import META from '../hulls/hulls.json';
+import FLANK from '../paint/flank.webp';
 import { holed, type Harm } from './wounds';
 
 const FILES = import.meta.glob<string>('../hulls/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -153,6 +154,7 @@ export function fetchHulls(): void {
   const next = () => {
     const hull = left.pop();
     if (hull) void picture(hullUrl(hull)).then(next);
+    else void picture(FLANK); // and the last page has its hull with its words: they hung in the water for some pictures (2026-12-29)
   };
   next();
   next();
