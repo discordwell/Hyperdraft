@@ -204,6 +204,7 @@
  * on the way to the table the open card is let go, and does not lie over what one is going to (hearthstone-11, 2026-12-24: 7 of 24 stones). */
 .t-hand-card[data-read]:not([data-held]) { opacity: 0; transform: translate(var(--x), 0) !important; transition: none; z-index: 30 !important; pointer-events: none; }
 .t-hand-card[data-read]:not([data-held])::before { content: ''; position: absolute; z-index: 1; pointer-events: auto; inset: -6px calc(-1 * var(--read-right, 0px)) -30px calc(-1 * var(--read-left, 0px)); }
+.t-hand[data-above] .t-hand-card[data-read]:not([data-held]) { opacity: 1; transform: translate(var(--x), -4%) scale(1.07) !important; transition: transform .12s ease-out; pointer-events: auto; } .t-hand[data-above] .t-hand-card[data-read]::before { content: none; }
 [data-look][data-read] { z-index: 2; }
 @keyframes t-no { 20% { translate: -7px; } 45% { translate: 6px; } 70% { translate: -3px; } }
 @keyframes t-tells { from { opacity: 0; } }
