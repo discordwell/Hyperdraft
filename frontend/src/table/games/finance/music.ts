@@ -71,6 +71,7 @@ function reed(s: Synth, f: number, seconds: number, from: number, glides: number
     s.chain(s.noise(0, 0.5), s.filter('bandpass', f * 2.4, 0.9), breath);
   });
 }
+const FALLS = 0.3;
 /** A tuba: "oom". `far`: the street is empty, and it comes back from the houses. */
 function horn(s: Synth, f: number, stays: number, far = false): void {
   const draw = () => {
@@ -132,11 +133,11 @@ const instruments: Music['instruments'] = {
     s.burst({ at: 0.016, dur: 0.03, type: 'bandpass', freq: s.vary(1700, 0.08), q: 1.1, attack: 0.001, peak: 0.9 });
     s.modal(0.016, [{ f: s.vary(610, 0.05), decay: 0.06, amp: 0.4 }]);
   } },
-  /** An adding machine: its handle runs over the teeth, and the sum falls. */
+  /** An adding machine: its handle runs over the teeth, and the sum falls (on the beat). */
   sum: { takes: 2, seconds: 0.6, draw(s) {
     for (let i = 0; i < 7; i++) s.burst({ at: i * 0.036, dur: 0.012, type: 'bandpass', freq: 900 + 70 * i, q: 1.6, attack: 0.001, peak: 0.5 });
-    s.burst({ at: 0.3, dur: 0.05, type: 'lowpass', freq: 900, attack: 0.001, peak: 1 });
-    s.modal(0.3, [{ f: s.vary(235, 0.03), decay: 0.16, amp: 0.7 }, { f: s.vary(540, 0.03), decay: 0.09, amp: 0.4 }]);
+    s.burst({ at: FALLS, dur: 0.05, type: 'lowpass', freq: 900, attack: 0.001, peak: 1 });
+    s.modal(FALLS, [{ f: s.vary(235, 0.03), decay: 0.16, amp: 0.7 }, { f: s.vary(540, 0.03), decay: 0.09, amp: 0.4 }]);
   } },
 };
 /** How they stand to each other, dB. */
@@ -406,7 +407,7 @@ export function begin(seed: number): { bar(scene: Scene): Note[] } {
     const pressed = scene === 'hurry' || scene === 'both', office = now.types || pressed;
     if (chance(0.4)) word = one(WORDS);
     if (!quiet && ((office && m % 4 !== 3) || (scene === 'costs' && m % 4 === 1) || (last && close === 'types'))) for (const [q, db] of word) if (!chance(0.08)) say('key', from + q, db + (office ? 0 : -2), { pan: 0.6 });
-    if (!quiet && ((office && m % 4 === 3) || (last && close === 'types'))) say('sum', from + 2, 0, { pan: 0.6, late: 0.05 });
+    if (!quiet && ((office && m % 4 === 3) || (last && close === 'types'))) say('sum', from + 3, 0, { pan: 0.6, late: (-FALLS * pace) / (BEAT / Q) });
 
     // Whoever has no tune just now.
     const fills = now.fills ?? (pressed && !now.sung ? 'pumps' : undefined), on = now.on ?? 'clarinet', side = on === 'piano' ? 0.35 : -0.35, soft = now.sung ? -4.5 : -2;
