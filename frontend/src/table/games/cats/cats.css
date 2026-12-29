@@ -586,6 +586,15 @@
 .cats-portrait[data-comes][data-there] img { animation: cats-portrait-nears 2.4s cubic-bezier(.2, .6, .3, 1) backwards; }
 .cats-portrait b::after { content: ''; position: absolute; inset: 0 -60%; background: linear-gradient(105deg, transparent 44%, rgb(255 250 225 / .5) 50%, transparent 56%); translate: -70% 0; }
 .cats-portrait[data-comes][data-there] b::after { animation: cats-portrait-shines .8s .5s ease-in-out; }
+.cats-portrait[data-lost] > span { transform-origin: 50% 100%; rotate: -2.2deg; animation: none; }
+.t-ending:not([data-again]) .cats-portrait[data-lost][data-there]:not([data-large]) > span { animation: cats-portrait-slumps .62s backwards; }
+@keyframes cats-portrait-slumps { 0% { transform: translateY(-70%) rotate(7deg); opacity: 0; animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 20% { opacity: 1; } 53% { transform: rotate(4deg); } 68% { transform: translateY(-3%) rotate(-1.6deg); } 84% { transform: rotate(.9deg); } 100% { transform: none; } }
+.cats-end[data-won=false]:not([data-phone], [data-low]) .cats-end-lap { display: flex; flex-direction: column; align-items: stretch; gap: calc(15px * var(--s)); padding: 0; }
+.cats-end[data-won=false]:not([data-phone], [data-low]) .cats-end-record { order: 3; text-align: center; }
+.cats-end[data-won=false][data-low] .cats-end-lap { grid-template-columns: minmax(0, 1fr) max(170px, 21vw); gap: 6px 12px; padding: 0 0 8px; }
+.cats-end[data-won=false][data-low] .cats-end-patch { grid-column: 1; grid-row: 1 / 3; }
+.cats-end[data-won=false][data-low] .cats-end-ways { grid-column: 2; }
+.cats-end[data-won=false][data-low] .cats-end-record { grid-column: 2; grid-row: 1; justify-self: center; }
 @keyframes cats-portrait-falls { 0% { transform: translateY(calc(var(--drop) * -1)) rotate(-4deg); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 34% { transform: rotate(-2.4deg); } 40% { transform: translateY(1.4%) rotate(-1deg); } 62% { transform: rotate(1.5deg); } 82% { transform: rotate(-.6deg); } 100% { transform: none; } }
 @keyframes cats-portrait-swings { 0% { transform: none; } 16% { transform: rotate(5deg); } 40% { transform: rotate(-3deg); } 66% { transform: rotate(1.6deg); } 100% { transform: none; } }
 @keyframes cats-portrait-nears { from { transform: scale(1.12); } }
