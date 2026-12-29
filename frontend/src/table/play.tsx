@@ -69,6 +69,7 @@ const LEFT = 0.4;
 const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still lift a card out of the hand
 const SLOW_MS = 1000;
 const TWICE_MS = 350; // two clicks closer than this are one act
+const SEEN_MS = 250; // so long the large card is still seen, or was just now, where the mouse left it
 const PULLED = 12; // px a finger goes that takes along the card it holds open to be read: more than one lying still wanders
 const BESIDE = 'Choose what it goes for, or put it back', OF_HAND = 'Choose a card of your hand, or put it back';
 
@@ -199,7 +200,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const through = useRef<HTMLElement | null>(null), passes = useRef(false);
   const pressedAt = useRef<{ x: number; y: number; at?: number; word?: string }>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
-  const readAt = useRef<{ id: string; rect: DOMRect } | null>(null);
+  const readAt = useRef<{ id: string; rect: DOMRect; left?: number } | null>(null);
   const letGoOn = useRef<{ source: string | null; on: string; n: number } | null>(null); // the card played last (null: an answer that was pulled), and the thing it was let go on
   /** The one pointer that acts, from press to release: another finger does not let go of what this one holds. */
   const acting = useRef<number | null>(null);
@@ -527,7 +528,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         settle();
         foreseen(key);
         setPreview({
-          move: aimed, from: board, board: seen.board, sure: seen.sure,
+          move: aimed, from: board, board: seen.board, sure: seen.sure, wins: !!seen.won && (!other || (other.ok && !!other.won)),
           change: (path) => {
             const fate = fates.get(path.split('.')[0]);
             return fate?.kind === 'dies' || goesHome(fate) ? null : changeAt(board, seen.board, path); // its skull, or its way home, says it all
@@ -565,7 +566,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   // And once the answer is there, until the step that brings it has been seen: nothing foreseen goes away and comes again.
   const holds = promised !== null && ahead(promised, table), later = holds && table.step!.n > promised.at;
   const kept = useMemo(() => (holds ? against(promised.seen, board, game.dies ?? diesByDefault, later) : null), [holds, later, promised, board, game]);
-  const seen = looked ?? kept;
+  const seen = looked ?? (kept?.wins ? { ...kept, wins: false } : kept); // that it wins is said while one decides, and not again while it is won
   const spent = promised !== null && !holds && !table.lookingBack && table.step!.n > promised.at;
   useLayoutEffect(() => {
     if (spent) setPromised(null);
@@ -968,14 +969,19 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
     /** Out of the hand at its side, onto a place where this card can go: where a phone lies on its side the fire stands beside the hand and not over it. */
     const beside = (id: string | null, x: number, y: number) => {
-      const at = document.elementFromPoint(x, y), place = dataset(at, 'place');
+      const drawn = document.elementsFromPoint?.(x, y) ?? [document.elementFromPoint(x, y)], at = drawn.find((el) => el && !el.closest('.t-read-shade, .t-read')) ?? null, place = dataset(at, 'place'); // what is read lies over it
       return id !== null && place !== null && dataset(at, 'hand') === null && live.current.moves.some((m) => m.source === id && m.placement === place);
     };
-    /** Read, and then pulled: the sheet closes and the card comes along. Along the hand the next one is read (it aimed with the first, 2026-12-24). */
+    /** Read, and then pulled: the sheet closes and the card comes along. Along the hand the next one is read (it aimed with the first, 2026-12-24); out of it, whichever is meant
+     * as when none was read: pulled flat to a lane beside the hand, the first step had opened its neighbour, which stayed there and could not be played (Minecraft, 2026-12-29). */
     const along = (e: PointerEvent) => {
-      if (!opened || Math.hypot(e.clientX - opened.press.x, e.clientY - opened.press.y) <= PULLED) return;
-      const { press } = opened, { clientX: x, clientY: y } = e;
-      if (!beside(press.id, x, y) && sideways(press, x, y)) {
+      if (!opened) return;
+      const { clientX: x, clientY: y } = e;
+      if (opened.press.hand) opened.press.way.points.push({ x, y });
+      if (Math.hypot(x - opened.press.x, y - opened.press.y) <= PULLED) return;
+      const read = opened.press, aside = read.hand && beside(read.way.from, x, y);
+      const out = aside || !sideways(read, x, y), press = out && read.hand && (aside || straight(read.way.points)) ? { ...read, id: read.way.from, ...read.way.points[0] } : read;
+      if (!out && !beside(press.id, x, y)) {
         const id = under(x, y);
         if (id === null || id === press.id || !isCard(id)) return;
         opened = { ...opened, press: { ...press, id, x } };
@@ -986,6 +992,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       opened = null;
       if (!usable(press.id)) return;
       pressed.current = { ...press, pulled: true };
+      setRaised(null); // the neighbour it passed
       flushSync(() => pick(press.id!, 'drag', { x: press.x, y: press.y }));
     };
     const usable = (id: string | null) =>
@@ -1004,7 +1011,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       strayed.current = false;
       const shade = (e.target as Element).closest?.<HTMLElement>('.t-read-shade');
       shaded.current = !!shade;
-      through.current = shade?.dataset.clear !== undefined ? buttonUnder(e.clientX, e.clientY) : null;
+      const under = shade ? buttonUnder(e.clientX, e.clientY) : null;
+      through.current = shade?.dataset.clear !== undefined || under?.closest('.t-strip') ? under : null; // a button of the strip plays nothing: it answers through a dark shade too (Cats' book, 2026-12-29)
       touchedOn.current = e.pointerType !== 'mouse' && dataset(e.target as Element, 'thing') !== null ? e.target as Element : null;
     };
     const releasing = (e: PointerEvent) => {
@@ -1034,7 +1042,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
         drop(); // nothing else is down: it was let go where the page did not see it
       }
       const touch = e.pointerType !== 'mouse', beside = besideRead(e), hit = beside ?? (e.target as Element), inHand = touch || s.hold ? null : hit.closest<HTMLElement>('.t-hand-card');
-      const target = inHand && !hit.closest(OWN) ? meantOf(inHand, e.clientX) : hit;
+      // The card that comes up large is let go as the mouse leaves its place in the hand; pressed while it still is seen there, it is pressed (Pokémon, 2026-12-29: it went away and nothing was played).
+      const large = !touch && !s.hold && !hit.closest(`[data-thing], ${OWN}`) ? readAt.current : null, stillSeen = large?.left !== undefined && performance.now() - large.left < SEEN_MS && inside(large.rect, e.clientX, e.clientY);
+      const target = inHand && !hit.closest(OWN) ? meantOf(inHand, e.clientX) : (stillSeen && el(thing(large!.id))) || hit;
       if (!mount.contains(target)) return;
       pointer.current = { x: e.clientX, y: e.clientY, touch };
       if (e.button !== 0) return;
@@ -1189,7 +1199,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
           drop();
           note(ownRefusal(s.moves, s.hold), thing(s.hold.source!));
           say('refuse');
-        } else if (was?.hand && hasThings(s.asked) && overBoard(e)) {
+        } else if (was?.hand && !game.goesHome && hasThings(s.asked) && overBoard(e)) {
           setBy('click'); // a card taken out of the hand goes on being aimed
           note(besides(s.asked), POINTER);
           say('refuse');
@@ -1245,6 +1255,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
         if (e.key === 'Enter') e.preventDefault();
         return;
       }
+      // What a mouse has pressed has the focus, and a key makes that seen: put back with Escape, or refused, a card stood up out of the hand as if it were
+      // chosen until something else was pressed (Yu-Gi-Oh!, 29 December 2026). Whoever went there with the keyboard keeps their place.
+      if (e.key === 'Escape' && (pressed.current || s.by === 'drag' || s.by === 'click') && document.activeElement instanceof HTMLElement && mount.contains(document.activeElement)) document.activeElement.blur();
       if (e.key === 'Escape' && (s.hold || s.looking || s.ways || s.mark)) {
         e.preventDefault();
         clearTimeout(timer);

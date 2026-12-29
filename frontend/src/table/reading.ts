@@ -26,7 +26,12 @@ const readable = (el: Element | null): { id: string; at: HTMLElement } | null =>
 export const rowOf = (hand: Element | null) => {
   const cards = [...hand?.querySelectorAll<HTMLElement>('.t-hand-card[data-lies]:not([data-ghost])') ?? []], lies = cards.map((c) => Number(c.dataset.lies)), r = hand?.getBoundingClientRect();
   if (!r || lies.length < 2 || lies[1] <= lies[0]) return null;
-  const card = cards[0].offsetWidth, middle = r.left + r.width / 2, there = ({ left, width }: DOMRect, i: number) => Math.abs(left + width / 2 - middle - lies[i]) < card;
+  const card = cards[0].offsetWidth, middle = r.left + r.width / 2;
+  // Between its place and where it has gone aside for the one that is up: further than a card is wide, and it was no row any more (Pokémon, 2026-12-29: the card that was read took the press meant for its neighbour).
+  const there = ({ left, width }: DOMRect, i: number) => {
+    const at = left + width / 2 - middle, x = parseFloat(cards[i].style.getPropertyValue('--x')), aside = Number.isNaN(x) ? lies[i] : x;
+    return at > Math.min(lies[i], aside) - card && at < Math.max(lies[i], aside) + card;
+  };
   return cards.map((c) => c.getBoundingClientRect()).every(there) ? { cards, lies, card, middle } : null;
 };
 /** The card of a hand that is meant at `x`, whichever of them lies uppermost there: the one whose place in the row that is. The one that is up covers others' places,

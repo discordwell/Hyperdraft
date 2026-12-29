@@ -58,6 +58,14 @@ describe('your turn', () => {
     return () => [...seen.values()];
   }
 
+  // 29, Minecraft and Yu-Gi-Oh!: the big button looked the same with everything left to do and with nothing.
+  it.each([['something', [HIT, END], false], ['nothing', [{ ...HIT, why_not: 'It is tired' }, END], true]] as const)('with %s left to do the big button says so by its look', async (_, moves, spent) => {
+    server.match = page([step(0)], [...moves]);
+    await sit();
+    await waitFor(() => expect(document.querySelector('.t-controls')!.hasAttribute('data-ends')).toBe(true));
+    expect(document.querySelector('.t-controls')!.hasAttribute('data-spent')).toBe(spent);
+  });
+
   // 23: closing the book in the middle of your turn called it out a second time. 24: "Your turn" stood a whole second over the middle of the table in every turn;
   // and where nothing moved any more it was sometimes not called out at all.
   it('is called out once each time, in full twice, and from the third on in a breath', async () => {
@@ -77,6 +85,25 @@ describe('your turn', () => {
       await later(3000);
     }
     expect(all()).toEqual(['Your turn', 'Your turn', 'Your turn, a breath']);
+  });
+
+  // 29, Magic and the draft: the button was gold and the card drawn half a second before the sign and its sound.
+  it('is called out before the card of it is drawn and the button is yours', async () => {
+    const mine = { active: 'you', you: { hand: ['bolt'] } }, theirs = { active: 'foe', turn: 4, you: { hand: ['bolt'] } };
+    server.match = page([step(0, board(mine))], [END]);
+    server.moved = page([step(1, board(theirs), { by: 'foe', kind: 'turn' }), step(2, board({ ...theirs, foe: { life: 9, units: ['imp', 'imp2'] } }), { by: 'foe', source: 'imp' }), step(3, board({ ...mine, turn: 5, you: { hand: ['bolt', 'rock'] } }), { kind: 'turn' })], [END]);
+    open();
+    await waitFor(() => expect(button('End turn')).toBeDefined());
+    await later(2500);
+    const seen: string[] = [];
+    eachPicture(() => {
+      const is = [document.querySelector('.t-banner')?.textContent === 'Your turn' && 'sign', thing('rock') && 'card', screen.queryByRole('button', { name: 'End turn' }) && 'button'].filter(Boolean).join(' ');
+      if (seen.at(-1) !== is) seen.push(is);
+    });
+    press(button('End turn'));
+    await waitFor(() => expect(seen.at(-1)).toContain('card'), { timeout: 8000 });
+    expect(seen.slice(seen.indexOf('sign'), -1).every((is) => is === 'sign')).toBe(true);
+    expect(seen).toContain('sign');
   });
 
   // 22, Kindling: asked something in their half of the turn, one's own half was then not called out.
@@ -185,7 +212,7 @@ describe('what happened', () => {
     expect(leftMatches().small.id).toBe('m1');
     server.moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], [], over(false, 'conceded'));
     for (const name of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(button(name));
-    expect(await screen.findByLabelText(/newest at the end.*Lost on Hard/, undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByLabelText('On Hard: 1 won, 1 lost.', undefined, { timeout: 5000 })).toBeInTheDocument();
     expect(recordOf('small').matches.hard).toMatchObject({ played: 2, won: 1, lost: 1 });
     expect(leftMatches()).toEqual({});
   });

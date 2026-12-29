@@ -38,7 +38,7 @@ export function DoorPicture() {
     lay();
     const later = setTimeout(() => warm(roomFor(!isNarrow())), 400);
     const seen = new ResizeObserver(lay);
-    seen.observe(door);
+    for (const it of [door, ...door.querySelectorAll('.t-door-head, .t-seat-now')]) seen.observe(it); // what stands over the feet grows as its typeface comes, and the page does not: the candles stood 40 px over the table
     addEventListener('resize', lay);
     addEventListener('scroll', lay, true);
     return () => { clearTimeout(later); seen.disconnect(); removeEventListener('resize', lay); removeEventListener('scroll', lay, true); };

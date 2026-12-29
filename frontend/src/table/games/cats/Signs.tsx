@@ -236,7 +236,7 @@ export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; b
     const each = Math.min(room / n, wide / Math.ceil(rivals.length / n), 52);
     if (each > r) [r, rows] = [each, n];
   }
-  const count = <b role="img" aria-label={`beats ${told}`} data-say={rivalsSay(all, !!blanket)} style={blanket ? { left: blanket.x, top: blanket.y } : undefined}><Mark of={none ? 'torn' : 'rosette'} size={line} /><Num size={line * 0.72}>{told}</Num></b>; // it beats so many of them
+  const count = <b role="img" aria-label={`beats ${told}`} data-say={rivalsSay(all, !!blanket)} style={blanket ? { left: blanket.x, top: blanket.y } : undefined}><Mark of={none ? 'torn' : 'rosette'} size={line} />{!none && !all.every(([, , beats]) => beats === false) && <Num size={line * 0.72}>{told}</Num>}</b>; // it beats so many of them; all or none the ribbon says alone ("13/13" had to be explained, 2026-12-29)
   return (<>
     {blanket && held && <span className="cats-rivals cats-rivals-on">{count}</span>}
     <span className="cats-rivals" data-flat={flat ? '' : undefined} style={{ left: box.x, top: box.y + box.h, width: box.w, zIndex: 10, '--high': `${box.h}px`, '--r': `${r}px`, '--per': Math.ceil(rivals.length / rows) } as CSSProperties}>
