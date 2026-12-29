@@ -134,10 +134,15 @@ interface Piece {
   of: number; size: number;
   /** Where it is over the floor, and how high. */
   x: number; y: number; z: number; vx: number; vy: number; vz: number; turn: number; spins: number; tilt: number; tilts: number; axis: number; down: boolean;
+  /** When it begins to fall to dust, and the crumbs of it: which way, how far, how large. */
+  lay: number;
+  crumbs: (readonly [number, number, number])[];
 }
 
 /** How long the halves hang together, how long all of it is, and from when on it is dust. */
-const PARTS = 0.2, LONG = 1.18, DUST = 0.8;
+const PARTS = 0.2, LONG = 1.18;
+/** How long a piece takes to fall to dust once it is down, in s: they hung there for half a second, over numbers and the hand (29 December 2026). */
+const CRUMBLES = 0.26;
 const STEP = 1 / 120, FLOOR_LIES = 0.72;
 
 /** Breaks the top of a stone, `whole`, that lies on the page as `lay` (from the corner of its box, which is at `left`, `top` of the court) and stands
@@ -203,10 +208,11 @@ export function pieces(whole: HTMLCanvasElement, how: How, { w, h, lay, left, to
     return [{
       front, back, under, edge, w: pw, h: ph, mx: mx - x0, my: my - y0, lies: { a: e[0] - at[0], b: e[1] - at[1], c: f[0] - at[0], d: f[1] - at[1] }, of, size: wide,
       x: at[0], y: at[1] + high, z: high, vx: Math.cos(a) * out, vy: (Math.sin(a) * out + how.way * flight.push * w * any(0.75, 1.2) * hard) * FLOOR_LIES, vz,
-      turn: 0, spins: any(-1, 1) * flight.spin, tilt: 0, tilts: ((over * Math.PI) / air) * (Math.random() < 0.5 ? -1 : 1), axis: any(0, Math.PI), down: false,
+      turn: 0, spins: any(-1, 1) * flight.spin, tilt: 0, tilts: ((over * Math.PI) / air) * (Math.random() < 0.5 ? -1 : 1), axis: any(0, Math.PI), down: false, lay: Infinity, crumbs: Array.from({ length: 4 }, () => [any(0, Math.PI * 2), any(0.5, 1.2), any(2, 5) * s] as const),
     }];
   });
   const room = { x: w * 1.7, up: Math.min(h * 1.9 + high, top + cy + 40), down: h * 1.9 + high }, wide = room.x * 2, tall = room.up + room.down;
+  let told = 0;
   const fly = (p: Piece) => {
     p.x += p.vx * STEP;
     p.y += p.vy * STEP;
@@ -230,20 +236,22 @@ export function pieces(whole: HTMLCanvasElement, how: How, { w, h, lay, left, to
     p.vy *= 0.55;
     p.spins *= 0.5;
     p.tilts *= 0.4;
+    if (!p.down) p.lay = told + any(0, CRUMBLES * 0.6);
     p.down = true;
   };
-  let told = 0;
-  paints('chips', left + cx, top + cy + room.down, wide, tall, LONG * 1000, (to, ms) => {
+  /** How much of it is left, 1 to 0. */
+  const remains = (p: Piece) => (told < p.lay ? 1 : Math.max(0, 1 - ((told - p.lay) / CRUMBLES) ** 1.6));
+  paints('dust', left + cx, top + cy + room.down, wide, tall, LONG * 1000, (to, ms) => {
     const t = ms / 1000, holds = plan.slides.length ? PARTS : 0;
     for (; told + STEP <= t - holds; told += STEP) all.forEach(fly);
     to.translate(-cx, -(cy + room.down)); // from the corner of its box
-    const base = to.getTransform(), parts = holds ? Math.min(1, t / holds) : 1, slid = holds ? 1 - (1 - parts) ** 2 : 0, cools = heat ? Math.max(0, 1 - t / 0.7) : 0, gone = Math.max(0, (t - DUST) / (LONG - DUST));
+    const base = to.getTransform(), parts = holds ? Math.min(1, t / holds) : 1, slid = holds ? 1 - (1 - parts) ** 2 : 0, cools = heat ? Math.max(0, 1 - t / 0.7) : 0;
     all.sort((a, b) => a.y - b.y);
-    if (!gone && t >= holds) {
+    if (t >= holds) {
       to.fillStyle = 'rgb(30 34 78 / .3)';
       to.beginPath();
-      for (const p of all) if (p.z < high * 3) {
-        const r = Math.sqrt(p.size) * w * 0.42 * (1 - Math.min(0.5, p.z / (high * 6)));
+      for (const p of all) if (p.z < high * 3 && remains(p) > 0) {
+        const r = Math.sqrt(p.size) * w * 0.42 * remains(p) * (1 - Math.min(0.5, p.z / (high * 6)));
         to.moveTo(p.x + r + 3 * s, p.y);
         to.ellipse(p.x + 3 * s, p.y + 3 * s, r, r * 0.6, 0, 0, Math.PI * 2);
       }
@@ -260,18 +268,26 @@ export function pieces(whole: HTMLCanvasElement, how: How, { w, h, lay, left, to
       }
     });
     else for (const p of all) {
+      const is = remains(p);
+      if (is < 1) { // it does not lie about: it falls to dust where it came down, and runs on a little
+        to.setTransform(base);
+        to.fillStyle = stone[1];
+        to.globalAlpha = Math.min(1, is * 3);
+        for (const [a, far, big] of p.crumbs) to.fillRect(p.x + Math.cos(a) * far * w * 0.12 * (1 - is), p.y + Math.sin(a) * far * w * 0.08 * (1 - is), big * (0.4 + is), big * (0.4 + is));
+      }
+      if (is <= 0) continue;
       const [dx, dy] = p.of >= 0 && holds ? plan.slides[p.of] : [0, 0], { a = 1, b = 0, c = 0, d = 1 } = p.lies, sx = (dx / 100) * w * slid, sy = (dy / 100) * h * slid, flat = Math.cos(p.tilt), face = flat >= 0 ? p.front : p.back;
-      const x = p.x + a * sx + c * sy, y = p.y - p.z + b * sx + d * sy + gone * 4 * s, squeeze = Math.sign(flat || 1) * Math.max(0.06, Math.abs(flat));
+      const x = p.x + a * sx + c * sy, y = p.y - p.z + b * sx + d * sy, squeeze = Math.sign(flat || 1) * Math.max(0.06, Math.abs(flat));
       const lay = (drawn: HTMLCanvasElement, down: number) => {
         to.setTransform(base);
         to.translate(x, y + down);
         to.transform(a, b, c, d, 0, 0);
         to.rotate(p.axis);
-        to.scale(1, squeeze);
+        to.scale(is, squeeze * is);
         to.rotate(-p.axis + p.turn);
         to.drawImage(drawn, -p.mx, -p.my, p.w, p.h);
       };
-      to.globalAlpha = 1 - gone;
+      to.globalAlpha = 1;
       if (!few) lay(p.under, thick * 0.5);
       lay(p.under, thick);
       lay(face, 0);

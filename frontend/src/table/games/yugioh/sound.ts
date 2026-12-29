@@ -167,6 +167,11 @@ const voices = {
   }),
   /** It lies still again. */
   lies: voice(260, 'lifted', (s) => clack(s, 0, 290, 1, 124)),
+  setsout: voice(460, 'shown', (s) => { // one of theirs leaves its hollow and comes over the water: one looks up before it strikes
+    clack(s, 0, 240, 0.7, 104);
+    drag(s, 0.03, 0.34, 230, 520, 0.95);
+    rush(s, 0.1, 0.3, 340, 980, 0.5);
+  }),
   turnup: voice(400, 'played', (s) => {
     drag(s, 0, 0.17, 620, 1200, 0.7);
     clack(s, 0.2, 330, 1, 140);
@@ -488,7 +493,9 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
   const b = beat as unknown as Happens, card = b.card ? after.cards[b.card] ?? before.cards[b.card] : undefined;
   const element = () => causeOf(step.beats.slice(0, step.beats.indexOf(beat) + 1) as unknown as Happened[], after.cards)?.attribute;
   switch (b.what) {
-    case 'clash': case 'attack': case 'hurt': case 'pay': case 'heal': case 'land': case 'lay': case 'burn': return usual.filter((cue) => cue.voice === 'draw');
+    case 'attack': return step.by === 'foe' ? [{ voice: 'setsout' }] : null; // their attackers came in without a sound, and the first one heard of them was the blow (29 December 2026)
+    case 'aim': return step.by === 'foe' ? [{ voice: 'aim', gain: 8 }] : undefined;
+    case 'clash': case 'hurt': case 'pay': case 'heal': case 'land': case 'lay': case 'burn': return usual.filter((cue) => cue.voice === 'draw');
     case 'destroy': {
       if (step.beats.some((b) => b.what === 'works' && weatherOf(after.cards[(b as Happens).card ?? '']?.name) === 'hole')) return null; // drawn in, not broken: the hole closes on it
       if (element() === 'WATER') return [{ voice: 'icebreaks' }];
@@ -497,7 +504,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
       return [{ voice: 'fall', gain: big ? 0 : -MONSTER }, ...(stops ? [{ voice: 'stopped' }] : [])];
     }
     case 'banish': return step.beats.some((b) => b.what === 'works' && weatherOf(after.cards[(b as Happens).card ?? '']?.name) === 'hole') ? null : [{ voice: 'gone' }];
-    case 'bounce': return element() === 'WIND' ? [{ voice: 'whisked' }] : undefined;
+    case 'bounce': return [{ voice: 'whisked', gain: element() === 'WIND' ? 0 : -3 }];
     case 'tribute': return [{ voice: 'give' }];
     case 'play': return [{ voice: card?.kind === 'trap' ? 'trap' : 'spell' }];
     case 'answer': return [{ voice: card?.kind === 'spell' ? 'spell' : 'trap' }];
