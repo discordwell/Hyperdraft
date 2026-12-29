@@ -25,6 +25,7 @@ const SIGNS: Record<string, (n?: string) => ReactNode> = {
   gold: (n) => <span className="fi-gold"><b>{n}</b></span>,
   black: (n) => <span className="fi-black">{minus(`-${n}`)}</span>,
   open: (n) => <span className="fi-black" data-open="">{minus(`-${n}`)}</span>,
+  more: (n) => <span className="fi-more">+{n}</span>,
   red: (n) => <span className="fi-red">{minus(`-${n}`)}</span>,
   // over the street
   sun: flag(0),

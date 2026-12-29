@@ -14,19 +14,19 @@ export const attackSays = (by: Who, n: number, blocked: Blocked): string => `${o
 
 export const sum = (parts: readonly Took[]): number => parts.reduce((all, p) => all + p.n, 0);
 
-/** "Hyena takes 6 and Monopoly takes 1.", or "Fat Cat gives 3 back."; three and more are counted first. */
-function cardsSay({ n, cards = [] }: Took): string {
-  const gives = n < 0, all = Math.abs(n), back = gives ? ' back' : '';
+/** "Hyena takes 6 and Monopoly takes 1.", or "Fat Cat gives 3 back."; three and more are counted first. `more`: they give more than all of it takes. */
+function cardsSay({ n, cards = [] }: Took, more = false): string {
+  const gives = n < 0, all = Math.abs(n), back = gives && !more ? ' back' : '';
   if (cards.length > 2) return `${cards.length} cards ${gives ? 'give' : 'take'} ${all}${back}: ${cards.map((c) => `${c.name} ${Math.abs(c.n)}`).join(', ').replace(/, (?=[^,]*$)/, ' and ')}.`;
   return `${cards.map((c) => `${c.name} ${gives ? 'gives' : 'takes'} ${Math.abs(c.n)}${back}`).join(' and ') || `Cards ${gives ? 'give' : 'take'} ${all}${back}`}.`;
 }
 
 /** What takes it, thing by thing; what is smaller comes after. A card may give some back. */
-function each(parts: readonly Took[], who: Who, purse: Purse, blocked: Blocked): string[] {
+function each(parts: readonly Took[], who: Who, purse: Purse, blocked: Blocked, more = false): string[] {
   const other = who === 'you' ? 'foe' : 'you';
   return parts.map((part) => {
     const { why, n } = part;
-    if (why === 'cards') return cardsSay(part);
+    if (why === 'cards') return cardsSay(part, more);
     if (why === 'attack') return attackSays(other, n, blocked);
     if (why === 'rate') return `${ofWho(who)} next bill takes ${n}${purse.debt * purse.rate === n ? `: ${purse.debt} Debt at Rate ${purse.rate}` : ''}.`;
     if (why === 'due') return `The Debt of those who die takes ${n}.`;
@@ -42,10 +42,15 @@ export const fightSays = (who: Who, purse: Purse, card: number, blocked: Blocked
 export const billSays = (who: Who, purse: Purse, n: number): string =>
   (sum(purse.bill_takes) === n ? each(purse.bill_takes, who, purse, null).join(' ') : `${ofWho(who)} next bill takes ${n}.`);
 
+/** The strip that is yet to be sewn on: more comes in until the bill is paid than goes. `struck`: no black strip tells of the attack. */
+export const gainSays = (who: Who, purse: Purse, n: number, struck: boolean, blocked: Blocked): string =>
+  [`${have(who)} gain ${n} more than ${have(who).toLowerCase()} pay.`, ...each([...(struck ? purse.fight_takes : []), ...purse.bill_takes], who, purse, blocked, true)].join(' ');
+
 /** The small number over them. It stops at 0, and here it is said what is wanting: "-8" stood over the "-14" of one attack (2026-12-28). */
-export const leftSays = (who: Who, left: number, after: { card: boolean; attack: boolean; bill: boolean }, blocked: Blocked): string => {
-  const taken = [after.card && 'this move', after.attack && 'the attack', after.bill && 'the bill'].filter(Boolean) as string[];
+export const leftSays = (who: Who, left: number, after: { card: boolean; attack: boolean; bill: boolean; gain: number }, blocked: Blocked): string => {
+  const taken = [after.card && 'this move', after.attack && 'the attack', after.bill && 'the bill', after.gain > 0 && `what ${have(who).toLowerCase()} gain`].filter(Boolean) as string[];
   const all = [taken.slice(0, -1).join(', '), taken[taken.length - 1]].filter(Boolean).join(' and '), open = after.attack && blocked === 'open' ? BLOCKED.open : '';
+  if (left > 0 && after.gain && taken.length < 2) return `${have(who)} have ${left} once ${have(who).toLowerCase()} have gained ${after.gain}.`;
   if (left > 0) return `${have(who)} have ${left} left after ${all}${open}.`;
   if (!taken.length) return `${have(who)} have nothing left.`;
   return `${upper(all)} ${taken.length > 1 ? 'take' : 'takes'} ${left ? `${-left} more than` : 'all'} ${have(who).toLowerCase()} have${open}.`;

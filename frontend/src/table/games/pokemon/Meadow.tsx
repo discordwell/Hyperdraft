@@ -5,7 +5,7 @@
  */
 import { memo, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { usePlay } from '../../kit';
-import { FELL_MS, holds, weight } from './Fx';
+import { holds, weight } from './Fx';
 import { still } from './strikes';
 import type { PkBeat, PokemonBoard } from './types';
 
@@ -210,7 +210,7 @@ export function Stir() {
     if (!on?.width) return;
     const x = on.left + on.width / 2;
     if (beat.kind === 'damage' && beat.n) { const hard = weight(beat.n); gust(box, x, hard, holds(beat.n)); ducks(box, holds(beat.n), 500 + 900 * hard); }
-    if (beat.kind === 'ko') { gust(box, x, 0.5, FELL_MS); flies(box, FELL_MS); }
+    if (beat.kind === 'ko') { gust(box, x, 0.5, 0); flies(box, 0); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
   useEffect(() => {
