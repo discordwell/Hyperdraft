@@ -8,7 +8,7 @@ import { Theirs } from './Theirs';
 import { Wrap } from '../wrap';
 import { Slip } from '../../../Lesson';
 import { draft, type Picking } from './api';
-import { atHand, foil, goesTo, pan, still, useCovered, useStands } from './feel';
+import { atHand, foil, goesTo, glances, pan, shakes, still, useCovered, useStands } from './feel';
 import { Slices } from './piles';
 import type { PartProps } from './RunPage';
 import { GoneOf, some } from './signs';
@@ -92,6 +92,22 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
     };
   }, [moved, run, toward, show]);
 
+  /** Pressed before two are taken the button says no as everything else here does, and the cards one may take from answer it. (It did nothing at all; 2026-12-29.) */
+  const [early, setEarly] = useState(0), due = run.take - taken.length;
+  const notYet = () => {
+    const button = root.current?.querySelector<HTMLElement>('.dr-go');
+    if (!button || leaving) return;
+    say('refuse', { pan: pan(button.getBoundingClientRect().left) });
+    shakes(button);
+    glances([...root.current!.querySelectorAll<HTMLElement>('[data-pack-card]:not([data-taken])')]);
+    setEarly((n) => n + 1);
+  };
+  useEffect(() => {
+    if (!early) return;
+    const gone = () => setEarly(0), timer = setTimeout(gone, 2600);
+    addEventListener('pointerdown', gone, { once: true, capture: true });
+    return () => { clearTimeout(timer); removeEventListener('pointerdown', gone, true); };
+  }, [early]);
   /** Where the cards of the packet stood when it was off them. */
   const outOf = useRef<DOMRect | undefined>(undefined);
   const open = useCallback((from?: DOMRect) => {
@@ -104,17 +120,20 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
   /** The button and the key tear it as a finger does (the critic, 2026-12-24: with "Open it" the pack was just gone). */
   const tears = useCallback(() => root.current?.querySelector<HTMLElement>('[data-wrap]')?.click(), []);
 
+  const refusing = useRef(notYet);
+  refusing.current = notYet;
   useEffect(() => {
     if (watch) return;
     const key = (e: KeyboardEvent) => {
       if (isAside() || (e.key !== 'Enter' && e.key !== ' ') || (document.activeElement as HTMLElement | null)?.closest('[data-card], button, a')) return;
       e.preventDefault();
       if (sealed) tears();
-      else void pass();
+      else if (ready) void pass();
+      else refusing.current();
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [watch, sealed, tears, pass]);
+  }, [watch, sealed, ready, tears, pass]);
 
   useEffect(() => { if (ready) say('ready', { after: last ? 0.5 : 0.3 }); }, [ready, last]);
   // The pictures of a pack are fetched while its packet is still shut.
@@ -141,9 +160,10 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
         <Table run={run} taken={taken} lit={!leaving} phone={phone} sealed={sealed} />
         {sealed ? <Packet run={run} onOpen={open} meant={!!told} /> : phone ? <Tiles run={run} taken={taken} looked={looked} told={leaving ? null : told} /> : <Pack run={run} taken={taken} told={leaving ? null : told} />}
         <Mine run={run} taken={taken} phone={phone} looked={looked} onList={() => setTouched(null)} sealed={sealed} meant={!!told?.pile && !leaving}>
-          {watch ? <Theirs>Choosing</Theirs> : <button type="button" className="dr-go" data-meant={told?.go && !leaving ? '' : undefined} disabled={!ready && !sealed} onClick={() => { if (stands()) return sealed ? tears() : void pass(); }}>
+          {watch ? <Theirs>Choosing</Theirs> : <button type="button" className="dr-go" data-meant={told?.go && !leaving ? '' : undefined} aria-disabled={!ready && !sealed} onClick={() => { if (sealed || ready) { if (stands()) return sealed ? tears() : void pass(); } else notYet(); }}>
             <Disc green={ready || sealed} />
             <span>{sealed ? 'Open it' : last ? `Take the last ${run.pack.length === 1 ? 'one' : 'two'}` : ready || leaving ? `Pass to ${whom}` : taken.length ? 'One more' : `Take ${run.take === 1 ? 'one' : 'two'}`}</span>
+            {early > 0 && <span key={early} className="t-note t-stuff dr-early" role="status">{due === 1 ? 'Take one more card out of the pack' : 'Take two cards out of the pack'}</span>}
           </button>}
         </Mine>
       </div>
