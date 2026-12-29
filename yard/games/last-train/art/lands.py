@@ -22,7 +22,8 @@ PLACE = {1: "low_country", 2: "steerworks", 3: "over_the_moon"}
 
 # sky, floor: the painting and which band of it. foot: how much of the near country's foot runs through between its things, px,
 # and from where on the sheet that is taken; lift: how much more of it lies under all that stands there, px; whole: its two rows are one
-# building, and meet. near, far: how high its tallest thing stands over the rail at most, px. mist: how much
+# building, and meet; hill: how far the far country is lifted over what is near, px; out: boxes on the sheet that are painted out;
+# alone: px of empty air beside the far country, where there is only one of it. near, far: how high its tallest thing stands over the rail at most, px. mist: how much
 # of the sky's own low colour lies over near and far. small, big: cells of the ground's sheet that lie about on it.
 LANDS = {
     "bottoms": dict(act=1, sky=("a1a.skies", 0), floor=("a1a.floors", 0), near=300, far=96, mist=(.20, .10), foot=34, small=(0, 1, 2), big=(3,), moons=[(330, 262, .8)], ),
@@ -33,13 +34,13 @@ LANDS = {
     "bottles": dict(act=1, sky=("a1b.skies", 2), floor=("a1c.floors", 1), near=296, far=90, mist=(.04, .30), foot=14, small=(20, 21, 22), big=(23,), moons=[(330, 262, .7)]),
     "commute": dict(act=2, sky=("a2.skies", 0), floor=("a2a.floors", 0), near=236, far=176, hill=112, mist=(.05, .16), foot=24, lift=22, whole=True, small=(0, 1, 2), big=(3,)),
     "mill": dict(act=2, sky=("a2.skies", 1), floor=("a2a.floors", 1), near=313, far=230, mist=(.0, .30), whole=True, small=(4, 5, 6), big=(7,), says=dict(tall=True, bare=True)),
-    "baggage": dict(act=2, sky=("a2.skies", 2), floor=("a1b.floors", 1), near=290, far=130, mist=(.07, .26), small=(8, 9, 10), big=(11,)),
-    "models": dict(act=2, sky=("a2b.skies", 0), floor=("a2b.floors", 1), near=280, far=110, mist=(.07, .28), foot=22, small=(12, 13, 14), big=(15,), moons=[(320, 150, 1.9)]),
-    "leftovers": dict(act=2, sky=("a2b.skies", 1), floor=("a2c.floors", 0), near=290, far=70, mist=(.05, .0), small=(16, 17, 18), big=(19,)),
+    "baggage": dict(act=2, sky=("a2.skies", 2), floor=("a2b.floors", 0), near=290, far=130, mist=(.07, .26), small=(8, 9, 10), big=(11,)),
+    "models": dict(act=2, sky=("a2b.skies", 0), floor=("a2b.floors", 1), near=280, far=110, mist=(.15, .10), small=(12, 13, 14), big=(15,), moons=[(320, 150, 1.9)]),
+    "leftovers": dict(act=2, sky=("a2b.skies", 1), floor=("a2c.floors", 0), near=290, far=70, mist=(.05, .0), out=[(955, 368, 1315, 598)], small=(16, 17, 18), big=(19,)),
     "casts": dict(act=2, sky=("a2b.skies", 2), floor=("a2c.floors", 1), near=240, far=66, mist=(.04, .26), small=(20, 21, 22), big=(23,), moons=[(-420, 262, .9), (0, 262, .9), (420, 262, .9)]),
-    "moonback": dict(act=3, sky=("a3.skies", 0), floor=("a3a.floors", 0), near=150, far=290, mist=(.05, .0), small=(0, 1, 2), big=(3,)),
-    "frozen": dict(act=3, sky=("a3.skies", 1), floor=("a3a.floors", 1), near=280, far=170, mist=(.05, .20), foot=30, small=(4, 5, 6), big=(7,), says=dict(snow=True)),
-    "trestle": dict(act=3, sky=("a3.skies", 2), floor=("a3b.floors", 0), near=296, far=170, mist=(.05, .26), small=(8, 9, 10), big=(11,), track=3, embers=True, says=dict(bare=True)),
+    "moonback": dict(act=3, sky=("a3.skies", 0), floor=("a3a.floors", 0), near=240, far=286, mist=(.05, .0), alone=1000, small=(0, 1, 2), big=(3,)),
+    "frozen": dict(act=3, sky=("a3.skies", 1), floor=("a3a.floors", 1), near=280, far=236, mist=(.05, .16), foot=20, lift=12, out=[(992, 366, 1138, 468), (1000, 468, 1036, 545)], small=(4, 5, 6), big=(7,), says=dict(snow=True)),
+    "trestle": dict(act=3, sky=("a3.skies", 2), floor=("a3b.floors", 0), near=296, far=190, mist=(.05, .26), small=(8, 9, 10), big=(11,), track=3, embers=True, out=[(554, 112, 574, 148), (957, 88, 975, 104), (956, 134, 981, 170), (1474, 63, 1496, 112), (759, 400, 777, 430), (1136, 390, 1168, 459)], says=dict(bare=True)),
     "rim": dict(act=3, sky=("a3b.skies", 0), floor=("a3b.floors", 1), near=170, far=110, mist=(.04, .16), small=(12, 13, 14), big=(15,)),
     "house": dict(act=3, sky=("a3b.skies", 1), floor=("a3c.floors", 0), near=296, far=170, mist=(.08, .30), small=(16, 17, 18), big=(19,), moons=[(330, 262, .8)], says=dict(bare=True)),
     "flies": dict(act=3, sky=("a3b.skies", 2), floor=("a3c.floors", 1), near=300, far=290, mist=(.04, .34), small=(20, 21, 22), big=(23,), says=dict(bare=True)),
@@ -76,6 +77,14 @@ def unorange(im):
     light = a[..., :3] @ np.array([.35, .5, .15], np.float32)
     a[..., :3] = blend(a[..., :3], light[..., None] * np.array([1.05, .96, 1.06], np.float32), much)
     return pixels(a)
+
+
+def without(im, boxes):
+    """Things painted on a sheet that are not to be in the game: each box is emptied, whatever stands in it."""
+    a = np.asarray(im).copy()
+    for x0, y0, x1, y1 in boxes:
+        a[y0:y1, x0:x1, 3] = 0
+    return Image.fromarray(a)
 
 
 def rows(im):
@@ -234,7 +243,7 @@ def build(land):
     sky = np.asarray(band(name, i, 3).resize((W, RAIL), Image.Resampling.LANCZOS), np.float32)
     cuts.strip("sky", pixels(loop(sky, 96)))
     low = np.median(sky[-40:], axis=(0, 1))
-    a, b, far = rows(sheet(land))
+    a, b, far = rows(without(sheet(land), w.get("out", [])))
     most = max(a.height, b.height)
     k = min(1, w["near"] / most)
     near = joined([p.resize((round(p.width * k), round(p.height * k)), Image.Resampling.LANCZOS) if k < 1 else p for p in (a, b)], 2 * W, w.get("foot", 0), w.get("whole", False))
@@ -249,6 +258,11 @@ def build(land):
     cuts.strip("near", near, [(10, 6)])
     flames = embers(near) if w.get("embers") else []
     far = misted(joined([tall(far, w["far"]).resize((W, min(far.height, w["far"])), Image.Resampling.LANCZOS)], W - 60, 0), low, w["mist"][1])
+    if w.get("alone"):
+        # One of a kind in the sky: this much empty air goes by before it comes again.
+        wide = Image.new("RGBA", (far.width + w["alone"], far.height))
+        wide.paste(far, (0, 0))
+        far = wide
     if w.get("hill"):
         # The far country stands on a hill, over what is near.
         up = Image.new("RGBA", (far.width, far.height + w["hill"]))
@@ -268,18 +282,19 @@ def build(land):
     if w.get("says", {}).get("snow"):
         cuts.add("flake", flake())
     got = cuts.pack()
-    plate(land, act, w)
-    return dict(act=act, strips=got["strips"], frames=got["frames"], track=w.get("track", act if act != 3 else 1), **({"moons": w["moons"]} if w.get("moons") else {}), **({"flames": flames} if flames else {}), **w.get("says", {}))
+    line = w.get("track", act if act != 3 else 1)
+    plate(land, line, act, w, far.width)
+    return dict(act=act, strips=got["strips"], frames=got["frames"], track=line, **({"moons": w["moons"]} if w.get("moons") else {}), **({"flames": flames} if flames else {}), **w.get("says", {}))
 
 
-def first(land, key):
+def first(land, key, wide=None):
     """A strip as it is painted, without its smeared copies."""
     im = Image.open(OUT / f"{land}-{key}.webp")
-    wide = {"near": 2 * W, "floor": 2 * W, "sky": W - 96, "far": W - 60, "track": 1464}[key]
+    wide = wide or {"near": 2 * W, "floor": 2 * W, "sky": W - 96, "far": W - 60, "track": 1464}[key]
     return im.crop((2, 0, 2 + wide, im.height)).convert("RGBA")
 
 
-def plate(land, act, w):
+def plate(land, line, act, w, wide):
     """All of it at rest, one picture: what stands there until the strips have come, and behind a stop's page."""
     out = Image.new("RGBA", (W, 941))
     def lay(im, y, at):
@@ -292,11 +307,11 @@ def plate(land, act, w):
         m = moon()
         m = m.resize((round(m.width * size), round(m.height * size)), Image.Resampling.LANCZOS)
         out.alpha_composite(m, (round(W / 2 + x - m.width / 2), max(0, round(RAIL - up - m.height / 2))))
-    far, near = first(land, "far"), first(land, "near")
+    far, near = first(land, "far", wide), first(land, "near")
     lay(far, RAIL - far.height, 0)
     lay(near, RAIL - near.height, 0)
     lay(first(land, "floor"), RAIL, 0)
-    lay(first(f"{act}", "track"), RAIL, 0)
+    lay(first(f"{line}", "track"), RAIL, 0)
     out.convert("RGB").save(ART / f"bg.{PLACE[act]}.{land}.webp", quality=90, method=5)
 
 

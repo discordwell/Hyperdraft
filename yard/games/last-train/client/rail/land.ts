@@ -399,8 +399,9 @@ function stretch(land: Own, back: Container, art: Sheet, add: Add, aloft: Contai
     for (const [x, up, size] of lit) moons.put(art["moon"]!, mid + x * air, rail - up * air, size * air);
     moons.end();
     // A roof ends at the bar. Everything else gets smaller where little room is under that, far and near alike.
-    const k = tall ? (rail - 24) / near.height : Math.min(nearAt(scale), (UNDER_BAR * Math.max(60, rail - SKY_TOP)) / near.height);
-    const farScale = farAt(scale) * Math.min(1, k / nearAt(scale));
+    const room = Math.max(60, rail - SKY_TOP);
+    const k = tall ? (rail - 24) / near.height : Math.min(nearAt(scale), (UNDER_BAR * room) / near.height);
+    const farScale = Math.min(farAt(scale) * Math.min(1, k / nearAt(scale)), (1.1 * room) / far.height);
     far.draw(g, rail - far.height * farScale, far.height * farScale, farScale, FROM - .119 * way, rush);
     giant?.(g, 1 - .6 * rush);
     mist?.draw(g, rail - 1.06 * mist.height * air, mist.height * air, air, 540 - .05 * way);

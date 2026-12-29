@@ -15,7 +15,7 @@ type Stretch = { readonly from: number; readonly land: string };
 const ROAD = {
   1: [{ from: 0, land: "yards" }, { from: 3, land: "bottoms" }, { from: 6, land: "backs" }, { from: 9, land: "stumps" }],
   2: [{ from: 0, land: "flats" }, { from: 3, land: "commute" }, { from: 6, land: "mill" }, { from: 9, land: "baggage" }],
-  3: [{ from: 0, land: "rims" }],
+  3: [{ from: 0, land: "rims" }, { from: 3, land: "moonback" }, { from: 6, land: "frozen" }, { from: 9, land: "trestle" }],
 } as const satisfies Readonly<Record<ActNo, readonly Stretch[]>>;
 
 /** The land a boss waits in, where he has one of his own. */
@@ -23,6 +23,9 @@ const BOSS = {
   a1_hangman: "siding",
   a1_queen: "landing",
   a1_show: "bottles",
+  a2_town: "models",
+  a2_furnace: "leftovers",
+  a2_copies: "casts",
 } as const satisfies Readonly<Record<string, string>>;
 
 /**
@@ -82,9 +85,15 @@ export const PLATES: Readonly<Record<LandId, string>> = {
   mill: "bg/steerworks/mill",
   baggage: "bg/steerworks/baggage",
   rims: "bg/over_the_moon/trestles",
+  moonback: "bg/over_the_moon/moonback",
+  frozen: "bg/over_the_moon/frozen",
+  trestle: "bg/over_the_moon/trestle",
   siding: "bg/low_country/siding",
   landing: "bg/low_country/landing",
   bottles: "bg/low_country/bottles",
+  models: "bg/steerworks/models",
+  leftovers: "bg/steerworks/leftovers",
+  casts: "bg/steerworks/casts",
 };
 
 /** A land by its name, as a scene hands it on (scene.tsx `Running.place`). */
