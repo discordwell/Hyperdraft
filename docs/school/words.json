@@ -108,6 +108,20 @@
    }
   },
   {
+   "run": "kindling-1",
+   "order": [
+    "curve",
+    "claims"
+   ],
+   "among": 12,
+   "upTo": 20,
+   "heading": "Kindling: good from the first match, and no better in the last",
+   "words": "The same agents at another game, with the Fen King against the Thieves and the Storm. Here they win half their matches against our strongest player from the first evening on: 57 of 120 with no memory, 57 of 120 with notes, 65 of 118 going over each match. And here too the lines do not fall.\n\nWhat a turn costs is measured more roughly here than in Nine Fires, so look at the course of the lines and not at their height.",
+   "claimsHeading": "What they came to believe about Kindling",
+   "claimsWords": "The dots tell the same story in another game. Eleven of twelve came to believe that with three candles left one lays no more small creatures, since each is a candle the enemy can reach. It is false. All small ones on the table are worth more than the candle they risk.\n\nAnd what is worth most, nobody wrote down: feed a creature every turn, fourteen wins of a hundred. They all do it. It never seemed worth a line.",
+   "withBots": false
+  },
+  {
    "run": "fires-haiku",
    "order": [
     "curve"
@@ -123,7 +137,7 @@
   },
   {
    "heading": "What is being counted now",
-   "words": "A page about another deck, which should be of no use at all: if that helps too, it is the reading and not what one reads. A page that says nothing about cards and only how to go about a turn. The proven page and our handbook once more, with twice the players. The same evening with Opus, which thinks longer. Kindling. And a roguelike, Moult."
+   "words": "A page about another deck, which should be of no use at all: if that helps too, it is the reading and not what one reads. A page that says nothing about cards and only how to go about a turn. The proven page and our handbook once more, with twice the players. What each turn cost Opus, which thought longer and won 23 of 72 with no page and 31 of 72 going over each match. And a roguelike, Moult."
   }
  ],
  "answer": "Hardly at all by playing. After twenty matches an agent plays a turn no better than in its first. A page to read before it sits down, its own or ours, wins it about one more match in ten, and a page of nothing but proven lines is worth no more than the rest."

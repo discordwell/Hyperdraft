@@ -56,8 +56,9 @@ def ways(matches: list[dict[str, Any]], block: int) -> tuple[list[str], list[dic
 def tested(folder: Path) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
     """The beliefs with what both tests say of each and who held it (``words/sorted.json``: sorted by somebody who did not know the results), and what of each learner's own belief was tested."""
     quick, whole = ({c["id"]: c for c in school.read(folder / name) or []} for name in ("claims.json", "claims-end.json"))
+    whole = whole or quick  # a game of ``measure.LONG`` is tested by whole matches only
     by = school.read(folder / "words" / "sorted.json")
-    if not quick or not whole or not by:
+    if not quick or not by:
         return [], {}
     counts, rows, own = {**by["counts"]["claims"], **by["counts"]["new claims"]}, [], {}
     for id, c in quick.items():
@@ -111,7 +112,7 @@ def game(words: dict[str, Any], beside: Path) -> dict[str, Any]:
     named, lines = ways([m for m in curve.load(folder) if m["way"] in NAMES and m["k"] <= words.get("upTo", 999)], words.get("block", 4))
     beliefs, verdicts = tested(folder) if words.get("claimsHeading") else ([], {})
     moments = [{**m, "picture": f"data:image/webp;base64,{base64.b64encode((beside / m['picture']).read_bytes()).decode()}"} for m in words.get("moments", [])]
-    return {**words, "blocks": named, "ways": lines, "bots": bots(run.game, run.deck), "learners": [grown(folder, s, verdicts) for s in words.get("learners", [])], "moments": moments, "claims": beliefs,
+    return {**words, "among": words.get("among", 18), "blocks": named, "ways": lines, "bots": bots(run.game, run.deck) if words.get("withBots", True) else [], "learners": [grown(folder, s, verdicts) for s in words.get("learners", [])], "moments": moments, "claims": beliefs,
             "gains": gains(words["gains"]["groups"], words["gains"]["base"], words["gains"].get("upTo", 20)) if words.get("gains") else [], "gainsWords": words.get("gains", {})}
 
 

@@ -124,13 +124,13 @@ function dots(rows, words) {
 const sign = (n) => `${n > 0 ? '+' : n < 0 ? '\u2212' : ''}${Math.abs(Math.round(n))}`;
 
 /** Each belief as a dot: how many held it, upward; what it is worth, to the right. */
-function cloud(all) {
+function cloud(all, among) {
   const rows = all.filter((c) => c.worth !== null), plot = el('div', { class: 'plot' }), tip = el('div', { class: 'tip', style: 'white-space:normal;max-width:300px' });
   const draw = () => {
-    const W = Math.max(300, plot.clientWidth || 980), H = 360, L = 34, R = 16, T = 12, B = 46, most = 18, lo = -25, hi = 35;
+    const W = Math.max(300, plot.clientWidth || 980), H = 360, L = 34, R = 16, T = 12, B = 46, most = among, lo = -25, hi = 35;
     const x = (v) => L + (W - L - R) * (v - lo) / (hi - lo), y = (n) => H - B - (H - B - T) * n / most, s = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'How many learners held each belief, and what it is worth' });
     const say = (at, words) => { const t = svg('text', at); t.textContent = words; s.append(t); };
-    for (let n = 0; n <= most; n += 6) { s.append(svg('line', { x1: L, x2: W - R, y1: y(n), y2: y(n), stroke: 'var(--line)' })); say({ x: L - 8, y: y(n) + 4, 'text-anchor': 'end' }, n); }
+    for (let n = 0; n <= most; n += most > 12 ? 6 : 4) { s.append(svg('line', { x1: L, x2: W - R, y1: y(n), y2: y(n), stroke: 'var(--line)' })); say({ x: L - 8, y: y(n) + 4, 'text-anchor': 'end' }, n); }
     for (let v = -20; v <= 30; v += 10) say({ x: x(v), y: H - B + 20, 'text-anchor': 'middle' }, sign(v));
     s.append(svg('line', { x1: x(0), x2: x(0), y1: T, y2: H - B, stroke: 'var(--soft)' }));
     say({ x: L, y: H - 4 }, 'hurts'); say({ x: W - R, y: H - 4, 'text-anchor': 'end' }, 'helps, in wins of 100');
@@ -139,22 +139,22 @@ function cloud(all) {
     const point = (e) => {
       const r = s.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W, py = (e.clientY - r.top) / r.height * H, d = at.reduce((a, b) => Math.hypot(b.x - px, b.y - py) < Math.hypot(a.x - px, a.y - py) ? b : a);
       if (Math.hypot(d.x - px, d.y - py) > 40) { tip.style.display = 'none'; return; }
-      tip.replaceChildren(el('b', {}, `${sign(d.c.worth)} ±${Math.round(d.c.off)}`), ` ${D.verdicts[d.c.verdict].toLowerCase()}, held by ${d.c.held} of 18`, el('div', {}, d.c.claim));
+      tip.replaceChildren(el('b', {}, `${sign(d.c.worth)} ±${Math.round(d.c.off)}`), ` ${D.verdicts[d.c.verdict].toLowerCase()}, held by ${d.c.held} of ${among}`, el('div', {}, d.c.claim));
       tip.style.display = 'block'; const left = d.x / W * r.width; tip.style.left = `${left + 312 > r.width ? Math.max(0, left - 312) : left + 12}px`; tip.style.top = `${d.y / H * r.height + 8}px`;
     };
     s.addEventListener('pointermove', point); s.addEventListener('pointerdown', point); s.addEventListener('pointerleave', () => tip.style.display = 'none');
     plot.replaceChildren(tip, s);
   };
   new ResizeObserver(draw).observe(plot);
-  return el('div', { class: 'box' }, el('p', { class: 'soft' }, 'Each dot is a belief. Up: how many of the 18 learners came to it. Right: it helps; left: it hurts. Green is true, red is false, grey is neither for sure.'), plot);
+  return el('div', { class: 'box' }, el('p', { class: 'soft' }, `Each dot is a belief. Up: how many of the ${among} learners came to it. Right: it helps; left: it hurts. Green is true, red is false, grey is neither for sure.`), plot);
 }
 
 /** The table, a verdict at a time. */
-function claims(all) {
+function claims(all, among) {
   const body = el('tbody'), row = el('div', { class: 'row' }), kinds = Object.keys(D.verdicts).filter((v) => all.some((c) => c.verdict === v));
   const show = (kind) => {
     [...row.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.kind === kind));
-    body.replaceChildren(...all.filter((c) => c.verdict === kind).map((c) => el('tr', {}, el('td', {}, c.claim), el('td', {}, c.held ? `${c.held} of 18${c.after ? `, after about ${Math.max(1, Math.round(c.after))} match${Math.round(c.after) > 1 ? 'es' : ''}` : ''}${c.against ? `; ${c.against} the opposite` : ''}` : 'nobody'),
+    body.replaceChildren(...all.filter((c) => c.verdict === kind).map((c) => el('tr', {}, el('td', {}, c.claim), el('td', {}, c.held ? `${c.held} of ${among}${c.after ? `, after about ${Math.max(1, Math.round(c.after))} match${Math.round(c.after) > 1 ? 'es' : ''}` : ''}${c.against ? `; ${c.against} the opposite` : ''}` : 'nobody'),
       el('td', { class: 'n' }, c.worth === null ? `asked in ${c.turns} turns only` : el('span', { class: `verdict ${c.verdict}` }, `${sign(c.worth)} ±${Math.round(c.off)}`)))));
   };
   row.append(...kinds.map((v) => { const b = el('button', { type: 'button', on: { click: () => show(v) } }, `${D.verdicts[v]} (${all.filter((c) => c.verdict === v).length})`); b.dataset.kind = v; return b; }));
@@ -185,7 +185,7 @@ const PARTS = {
   gains: (g) => g.gains?.length ? [el('h2', {}, g.gainsWords.heading), ...paras(g.gainsWords.words), dots(g.gains, g.gainsWords.axis)] : [],
   curve: (g) => [el('h2', {}, g.heading), ...paras(g.words), curves(g)],
   learners: (g) => (g.learners ?? []).flatMap((l) => [el('h2', {}, l.heading), ...paras(l.words), grows(l)]),
-  claims: (g) => g.claims?.length ? [el('h2', {}, g.claimsHeading), ...paras(g.claimsWords), cloud(g.claims), claims(g.claims)] : [],
+  claims: (g) => g.claims?.length ? [el('h2', {}, g.claimsHeading), ...paras(g.claimsWords), cloud(g.claims, g.among), claims(g.claims, g.among)] : [],
 };
 for (const g of D.games) for (const part of g.order ?? Object.keys(PARTS)) main.append(...PARTS[part](g));
 main.append(...(D.after ?? []).flatMap((s) => [el('h2', {}, s.heading), ...paras(s.words)]));
