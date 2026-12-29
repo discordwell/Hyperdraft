@@ -327,10 +327,6 @@
 .mc-says { position: absolute; z-index: 8; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; animation: t-in .1s; }
 .mc-says > span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 6px; background: var(--ink); color: var(--bone); font-size: 22px; line-height: 1.05; white-space: nowrap; box-shadow: 0 0 0 2px var(--bone); }
 .mc-says[data-over]::after { content: ''; width: 14px; height: 10px; margin-top: -4px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 2px 0 var(--bone)); } /* down to the rock it is about */
-/* The first hand stands in the middle and is looked at, with the land dark behind it (one began without having seen one's cards; 29 December 2026). */
-.mc::before { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: rgb(20 14 38 / .62); opacity: 0; transition: opacity .35s; }
-.t-play[data-looks] .mc::before { opacity: 1; }
-.t-play[data-looks] .mc .mc-slide { z-index: 5; clip-path: none; } .t-play[data-looks] .mc .mc-hand .t-hand-card { --covered: 0px; }
 .mc-wants { --side: calc(var(--digits, 22px) * 2.3); position: absolute; z-index: 7; left: 84%; bottom: 74%; display: grid; place-items: center; width: var(--side); height: var(--side); background: var(--bone); box-shadow: 0 0 0 3px var(--ink), 0 4px 0 3px rgb(35 26 51 / .5); animation: mc-wants .5s cubic-bezier(.3, 1.5, .5, 1), mc-asks 1.6s .5s ease-in-out infinite; }
 .mc-wants::before { content: ''; position: absolute; left: -9px; bottom: -9px; width: 9px; height: 9px; background: var(--bone); box-shadow: 0 0 0 3px var(--ink); } /* it is thought by whoever stands under it */
 .mc-wants .mc-picture { width: 82%; height: 82%; object-fit: contain; } .mc-wants b { color: var(--ink); font: 400 calc(var(--side) * .72)/1 Blockhand, monospace; }

@@ -19,6 +19,7 @@ import lesson from './lesson.json';
 import './minecraft.css';
 import './read.css';
 import './lesson.css';
+import './first-hand.css';
 
 const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
 const COMES: Partial<Record<string, string>> = { light: 'comes into the light', dark: 'comes into the dark' }; // where it comes into both, its text says so
@@ -87,7 +88,7 @@ export default defineGame<McBoard>({
   DeckFace: Stander,
   DeckStands: Leader,
   opening: MEET_MS,
-  looksAtHand: true,
+  looksAtHand: 6000, // five cards, each with its sentence; whoever knows them presses
   terms: { ...words.keywords, Tired: words.spoken.Tired, Frozen: words.spoken.Frozen },
   says: (_, where) => (where === 'hand' && !isSmall() ? ['name'] : []),
   spoken: words.spoken,
