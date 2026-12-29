@@ -12,12 +12,13 @@ import type { Type } from './types';
 
 /** What the face of each deck is. */
 const TYPES: Record<string, Type> = { Charizard: 'Darkness', 'Chien-Pao': 'Water', Miraidon: 'Lightning', Gardevoir: 'Psychic', Dragapult: 'Dragon', Festival: 'Grass' };
+export const typeOfDeck = (id: string): Type => TYPES[id] ?? 'Colorless';
 const WIDE = 360, FAN = 200;
 const DOWN_MS = 230;
 
 export function Leader({ deck, shown, yours }: { deck: Deck; shown: Deck | null; yours: boolean }) {
   const stands = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null), was = useRef(deck.id);
-  const type = TYPES[deck.id] ?? 'Colorless', seen = useRef(shown);
+  const type = typeOfDeck(deck.id), seen = useRef(shown);
   if (shown) seen.current = shown; // it closes as it was
   const { current: fan } = seen;
   useLayoutEffect(() => {
@@ -38,7 +39,7 @@ export function Leader({ deck, shown, yours }: { deck: Deck; shown: Deck | null;
   return (
     <div className="pk-leader" data-who={yours ? 'you' : 'foe'} data-open={shown ? '' : undefined} style={{ '--type': COLOURS[type] } as CSSProperties}>
       <i className="pk-disc" />
-      <div ref={stands} className="pk-leader-stands"><div className="pk-stand"><Painting key={deck.id} art={deck.art} width={WIDE} /></div></div>
+      <div ref={stands} className="pk-leader-stands" data-crosses={yours ? 'you' : 'foe'}><div className="pk-stand"><Painting key={deck.id} art={deck.art} width={WIDE} /></div></div>
       {!!fan?.makes?.length && <div className="pk-five" aria-hidden>{fan.makes.map((art, i) => <span key={art} style={{ '--i': i } as CSSProperties}><Painting art={art} width={FAN} /></span>)}</div>}
       <div ref={layer} className="pk-lands" />
     </div>

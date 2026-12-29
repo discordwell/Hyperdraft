@@ -8,98 +8,11 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### Q13 WRONG: a button on the first page is cut off at the lower edge since "Continue" stands there
-where: before match 2, first page, picture 131
-did: came back from the Road without having played on it
-expected: the first page as before, with "Your own AI" and "My AI plays, I watch" at the lower edge
-saw: "Continue the road, 0 of 6" stands in their place, although I began nothing there; under it only the upper rim of "Your own AI" shows, and "My AI plays, I watch" is out of sight
-
-### Q15 WRONG: a card of theirs that I may know lies with its red mark over the count of their graveyard
-where: match 2, turn 4, picture 154 (also match 1, turn 8, picture 093-1)
-did: looked at their hand after they had taken a card back from their hearth
-expected: five or six small backs and beside them the graveyard with its number, as before
-saw: at the right end of the row a tiny open card, and its red mark with a flame and "2" as large as on my own cards; it covers the graveyard and its number
-added to point 8, match 2, turn 6 (pictures 169, 170): taking back a stone that was already spent (dark) left my mana at 1; taking a bright one in turn 5 took 1 mana away. No word on the page says so, I found it by trying.
-
-### Q16 WRONG: "End turn" worked through the darkened page while a card's description was open, and my whole turn was lost
-where: match 2, turn 7, pictures 172 and 173; tried again in turn 8, pictures 175 to 177
-did: with the description of Silver Lancer open, pressed at the left (100,300) to close it, pressed my hero power, then pressed at the lower right for its button "Summon". I gave these orders in one go and did not look between them.
-expected: the first press closes the description, because a press at that same place had closed the descriptions before (pictures 058 to 060, 161, 162); and while the page is dark, a press on a dark button at most closes the description
-saw: the enlarged card lay under both places and took both presses without doing anything (tried again: 175, 176 and 177 are the same). "Summon" stands where "End turn" stands, so the third press ended my turn: 4 mana, two burns, a hero power for 0 and five cards unused. Nothing asked me, and Undo was grey afterwards. Part of it is my own haste; I did not try again whether the dark "End turn" does it by itself.
-
-### Q17 WRONG: the trap Snare says my minion goes back to my hand, but the Retainer was gone
-where: match 2, turn 8, pictures 179 to 182
-did: attacked their Hound with a Retainer of my hero power
-expected: a Retainer in my hand for 2 more mana: "When one of your minions attacks, it goes back to its owner's hand and costs 2 more."
-saw: my hand still had the same six cards, and the Retainer was gone; "What happened" says "Hunter springs the trap Snare. Gone: Retainer". Perhaps it is because a power summoned it and it is no card; neither text says that
-
-### Q18 WRONG: on a spell in my hand the red mark lies over the pale mark, and over the edge of my deck's count
-where: match 2, turn 11, picture 206
-did: looked at Golden Oath, the last of eight cards in my hand
-expected: to read what it does from its two marks, as on the other spells
-saw: the red mark "flame, arrow, +1/+1" is as wide as the card, covers the upper line of the pale one ("+4/" is cut through), and reaches to "4 left" of my deck; I had to rest the finger on it to read "Give a minion +4/+4. Ember: Give one of your minions +1/+1."
-
 
 ## CANNOT TELL
 
-### X7 CANNOT TELL: whose wins the two small signs on the winning page count
-where: match 2, after the end, pictures 109, 110 and 111
-did: won with the Druid on Regular, then rested the pointer on the two small windows under "You had 8 mana, they had 4."
-expected: a sign for this win only, because the page speaks of this match
-saw: "Won on Hard." under the first and "Won on Regular." under the second. The win on Hard was the Paladin's, in match 1; nothing there says that the signs are for all decks together
-
-### Q7 CANNOT TELL: "End turn" shines gold while I am still being asked for a target
-where: match 1, turn 10, picture 105
-did: played Ash Gleaner, took Red Sky Dragon back, burned Last Rites for it
-expected: the gold "End turn" shone before only when nothing was left for me to do (pictures 063, 077), so I thought it means "you are finished"
-saw: at the left "Last Rites: choose a target" with "Hurt nobody", and at the right a gold "End turn", with 5 mana and a card for 0 in my hand
-
-### Q8 CANNOT TELL: when taking a card back costs me a mana this turn and when it does not
-where: match 1, turn 10, pictures 101 to 103
-did: with Ash Gleaner paid for (8 mana, now 4), took Red Sky Dragon back from my hearth
-expected: 3 mana left, because the note on a stone says "Taken back it costs 0, and you have 1 mana less from then on", and in turns 3 and 5 my mana went down by 1 at once
-saw: 4 mana left; the note does not say that it is different when some stones are already spent (dark)
-
-### Q12 CANNOT TELL: how I get from the page of the Road back to the first page
-where: between the matches, picture 130
-did: came onto this page by the button "Road", and looked for a way back
-expected: a word such as "back" or the menu with three lines that stands at the right during a match
-saw: "Nine Fires", six rings, two crosses, "Whom do you meet first?", "Your deck" and a book; nothing says that it leads back
-added at once: pressing the name "Nine Fires" at the top left led back to the first page.
-
-### Q14 CANNOT TELL: under "Against" the text speaks to me as if I played that deck
-where: before match 2, first page, pictures 133, 134
-did: chose the Priest, then the Hunter, for the other side and read what stands beside them
-expected: what this opponent will do to me
-saw: "Against Priest: Copy or steal the cards they burn, and heal every turn. Mercy Turned makes your healing hurt them." the same words as under "You play"; "they" are here my own cards and "your" is the opponent's
-
 
 ## UNFINISHED
-
-### Q5 UNFINISHED: in the choice of a minion from the graveyards all cards move to other places when I press one
-where: match 1, turn 7, pictures 075 and 076
-did: played Call Them Back, and pressed The Old River under "Who comes back?"
-expected: the pressed card is marked and the others stay where they are
-saw: the window grew upward, The Old River moved 150 dots up, Stone Breaker went from the end of the first row to the start of the second, and all others moved too; no word says that a second press on the same card takes it
-
-### Q9 UNFINISHED: the button that confirms the target says only the name of the target
-where: match 1, turn 10, picture 106
-did: pressed the enemy's Red Sky Dragon as the target of the 2 damage of Last Rites
-expected: a word for what the button does, as "Burn", "Play" and "Burn it" before
-saw: a taller gold button with "Red Sky Dragon (7/7)" in three lines, the last one touching the lower edge; I have a Red Sky Dragon in my hand too
-
-### Q10 UNFINISHED: a full stop is missing between two sentences in the note on a stone
-where: match 1, turn 11, picture 114
-did: rested the finger on the stone with the small back arrow in their hearth, The Woods Walk
-expected: two sentences
-saw: "The next draw takes it back They summon three 2/2 Treants with Rush."
-
-### Q11 UNFINISHED: the same thing is called "Health" on the cards and "life" at the end
-where: match 1, after the last turn, picture 124 (and 037, the note on Armor)
-did: read the page after the win
-expected: "Health", as on all cards and on the first page ("Bring their hero to 0 Health")
-saw: "You took their last 15 life in one turn."; and under Temple Guardian "Armor: Is lost before life."
-added to point 1, after match 1 (picture 130): I rested the finger on "Road"; when it lifted, the page of the Road opened, with "Six decks to beat. Out of each one you beat you take cards." So "Road" is a row of six matches. The first page itself does not say it.
 
 
 ## Mended, or meant so
@@ -224,6 +137,13 @@ saw: "Your minions had 14 Attack, theirs had 5." That fits the beginning of my l
 (to 6, again after match 2, picture 109: "You had 8 mana, they had 4", while the table behind it shows 0 for me and 3 for them)
 **looked up:** mended in 135c8b15ae: "As the last turn began, your minions had 14 Attack, theirs had 5."
 
+### ~~X7 CANNOT TELL: whose wins the two small signs on the winning page count~~
+where: match 2, after the end, pictures 109, 110 and 111
+did: won with the Druid on Regular, then rested the pointer on the two small windows under "You had 8 mana, they had 4."
+expected: a sign for this win only, because the page speaks of this match
+saw: "Won on Hard." under the first and "Won on Regular." under the second. The win on Hard was the Paladin's, in match 1; nothing there says that the signs are for all decks together
+**looked up:** mended in 43449b31be (every game): the sign of this match is put to the others and says which one it is
+
 ### ~~Q2 CANNOT TELL: the note under the Druid's power explains "burn" in a way that does not fit the power~~
 where: match 1, turn 1, picture 012
 did: rested the finger on the other side's power "Bark and Claw"
@@ -239,12 +159,106 @@ saw: the dragon stood in my hand again and its description lay open, "Red Sky Dr
 added at turn 4: a description stays open after the finger lifts, until I press beside it or on the x. In turn 1 a pull with a description open still pulled the card (picture 014), in turn 2 it did not (picture 025), so I still do not know which of the two is meant.
 **looked up:** meant so: the open description of Shape Walker covered the whole hand, and the finger came down on its button "Wiki" and not on the dragon. In turn 1 the description left the hand free
 
+### ~~Q5 UNFINISHED: in the choice of a minion from the graveyards all cards move to other places when I press one~~
+where: match 1, turn 7, pictures 075 and 076
+did: played Call Them Back, and pressed The Old River under "Who comes back?"
+expected: the pressed card is marked and the others stay where they are
+saw: the window grew upward, The Old River moved 150 dots up, Stone Breaker went from the end of the first row to the start of the second, and all others moved too; no word says that a second press on the same card takes it
+**looked up:** mended in 9a5bdb5fa8: the word hangs over the foot of the card that is pointed out, and no other card moves
+
 ### ~~Q6 CANNOT TELL: why a card just burned on the other side cost 0 at once~~
 where: match 1, turn 8, pictures 081, 082 and 087
 did: rested the finger on the new stone in their hearth, a Cellar Scorpion (3 in my hand), marked 0; then opened "What happened"
 expected: a line under "Druid plays Sapling Rite" that says which card was burned and that it got cheaper, as there is one under Mirror Maiden ("Mirror Maiden is now a copy of The Old River")
 saw: only "Druid plays Sapling Rite" and "Druid ends the turn". I had to open their graveyard and rest the finger on the spell to read "They burn the top card of their deck. It costs 3 less."
 **looked up:** mended in 135c8b15ae: "Druid burns Cellar Scorpion off the top of the deck" is a line of its own, and the card is held up as it burns
+
+### ~~Q7 CANNOT TELL: "End turn" shines gold while I am still being asked for a target~~
+where: match 1, turn 10, picture 105
+did: played Ash Gleaner, took Red Sky Dragon back, burned Last Rites for it
+expected: the gold "End turn" shone before only when nothing was left for me to do (pictures 063, 077), so I thought it means "you are finished"
+saw: at the left "Last Rites: choose a target" with "Hurt nobody", and at the right a gold "End turn", with 5 mana and a card for 0 in my hand
+**looked up:** mended in 9a5bdb5fa8: "End turn" shines only when the turn can be ended and nothing else is left
+
+### ~~Q8 CANNOT TELL: when taking a card back costs me a mana this turn and when it does not~~
+where: match 1, turn 10, pictures 101 to 103
+did: with Ash Gleaner paid for (8 mana, now 4), took Red Sky Dragon back from my hearth
+expected: 3 mana left, because the note on a stone says "Taken back it costs 0, and you have 1 mana less from then on", and in turns 3 and 5 my mana went down by 1 at once
+saw: 4 mana left; the note does not say that it is different when some stones are already spent (dark)
+**looked up:** mended in 9a5bdb5fa8: the note says "1 mana less from your next turn on" where this turn's is spent already
+
+### ~~Q9 UNFINISHED: the button that confirms the target says only the name of the target~~
+where: match 1, turn 10, picture 106
+did: pressed the enemy's Red Sky Dragon as the target of the 2 damage of Last Rites
+expected: a word for what the button does, as "Burn", "Play" and "Burn it" before
+saw: a taller gold button with "Red Sky Dragon (7/7)" in three lines, the last one touching the lower edge; I have a Red Sky Dragon in my hand too
+**looked up:** mended in 9a5bdb5fa8: the button says "Deal 2", or "Choose it"
+
+### ~~Q10 UNFINISHED: a full stop is missing between two sentences in the note on a stone~~
+where: match 1, turn 11, picture 114
+did: rested the finger on the stone with the small back arrow in their hearth, The Woods Walk
+expected: two sentences
+saw: "The next draw takes it back They summon three 2/2 Treants with Rush."
+**looked up:** mended in 9a5bdb5fa8
+
+### ~~Q11 UNFINISHED: the same thing is called "Health" on the cards and "life" at the end~~
+where: match 1, after the last turn, picture 124 (and 037, the note on Armor)
+did: read the page after the win
+expected: "Health", as on all cards and on the first page ("Bring their hero to 0 Health")
+saw: "You took their last 15 life in one turn."; and under Temple Guardian "Armor: Is lost before life."
+added to point 1, after match 1 (picture 130): I rested the finger on "Road"; when it lifted, the page of the Road opened, with "Six decks to beat. Out of each one you beat you take cards." So "Road" is a row of six matches. The first page itself does not say it.
+**looked up:** mended in 9a5bdb5fa8: Health everywhere, on the last page and in the wiki too
+
+### ~~Q12 CANNOT TELL: how I get from the page of the Road back to the first page~~
+where: between the matches, picture 130
+did: came onto this page by the button "Road", and looked for a way back
+expected: a word such as "back" or the menu with three lines that stands at the right during a match
+saw: "Nine Fires", six rings, two crosses, "Whom do you meet first?", "Your deck" and a book; nothing says that it leads back
+added at once: pressing the name "Nine Fires" at the top left led back to the first page.
+**looked up:** mended in 9a5bdb5fa8: an arrow stands before the name, which leads back
+
+### ~~Q13 WRONG: a button on the first page is cut off at the lower edge since "Continue" stands there~~
+where: before match 2, first page, picture 131
+did: came back from the Road without having played on it
+expected: the first page as before, with "Your own AI" and "My AI plays, I watch" at the lower edge
+saw: "Continue the road, 0 of 6" stands in their place, although I began nothing there; under it only the upper rim of "Your own AI" shows, and "My AI plays, I watch" is out of sight
+**looked up:** asked of whoever builds the frame: "Continue" is as wide as its words (frame-asks.md)
+
+### ~~Q14 CANNOT TELL: under "Against" the text speaks to me as if I played that deck~~
+where: before match 2, first page, pictures 133, 134
+did: chose the Priest, then the Hunter, for the other side and read what stands beside them
+expected: what this opponent will do to me
+saw: "Against Priest: Copy or steal the cards they burn, and heal every turn. Mercy Turned makes your healing hurt them." the same words as under "You play"; "they" are here my own cards and "your" is the opponent's
+**looked up:** mended in 9a5bdb5fa8: "They copy or steal the cards you burn, and heal every turn. Mercy Turned makes their healing hurt you."
+
+### ~~Q15 WRONG: a card of theirs that I may know lies with its red mark over the count of their graveyard~~
+where: match 2, turn 4, picture 154 (also match 1, turn 8, picture 093-1)
+did: looked at their hand after they had taken a card back from their hearth
+expected: five or six small backs and beside them the graveyard with its number, as before
+saw: at the right end of the row a tiny open card, and its red mark with a flame and "2" as large as on my own cards; it covers the graveyard and its number
+added to point 8, match 2, turn 6 (pictures 169, 170): taking back a stone that was already spent (dark) left my mana at 1; taking a bright one in turn 5 took 1 mana away. No word on the page says so, I found it by trying.
+**looked up:** mended in 9a5bdb5fa8: a card of theirs that you know shows its picture and cost, and its marks only when it is pointed at
+
+### ~~Q16 WRONG: "End turn" worked through the darkened page while a card's description was open, and my whole turn was lost~~
+where: match 2, turn 7, pictures 172 and 173; tried again in turn 8, pictures 175 to 177
+did: with the description of Silver Lancer open, pressed at the left (100,300) to close it, pressed my hero power, then pressed at the lower right for its button "Summon". I gave these orders in one go and did not look between them.
+expected: the first press closes the description, because a press at that same place had closed the descriptions before (pictures 058 to 060, 161, 162); and while the page is dark, a press on a dark button at most closes the description
+saw: the enlarged card lay under both places and took both presses without doing anything (tried again: 175, 176 and 177 are the same). "Summon" stands where "End turn" stands, so the third press ended my turn: 4 mana, two burns, a hero power for 0 and five cards unused. Nothing asked me, and Undo was grey afterwards. Part of it is my own haste; I did not try again whether the dark "End turn" does it by itself.
+**looked up:** mended in 84792184df (every game): a press beside an open description closes it and presses nothing that lies dark under it, seen red first
+
+### ~~Q17 WRONG: the trap Snare says my minion goes back to my hand, but the Retainer was gone~~
+where: match 2, turn 8, pictures 179 to 182
+did: attacked their Hound with a Retainer of my hero power
+expected: a Retainer in my hand for 2 more mana: "When one of your minions attacks, it goes back to its owner's hand and costs 2 more."
+saw: my hand still had the same six cards, and the Retainer was gone; "What happened" says "Hunter springs the trap Snare. Gone: Retainer". Perhaps it is because a power summoned it and it is no card; neither text says that
+**looked up:** mended in 9a5bdb5fa8: pointed at, a Retainer says "It is no card: sent back to a hand, it is gone", and the warning before the attack shows the skull and not the arrow back
+
+### ~~Q18 WRONG: on a spell in my hand the red mark lies over the pale mark, and over the edge of my deck's count~~
+where: match 2, turn 11, picture 206
+did: looked at Golden Oath, the last of eight cards in my hand
+expected: to read what it does from its two marks, as on the other spells
+saw: the red mark "flame, arrow, +1/+1" is as wide as the card, covers the upper line of the pale one ("+4/" is cut through), and reaches to "4 left" of my deck; I had to rest the finger on it to read "Give a minion +4/+4. Ember: Give one of your minions +1/+1."
+**looked up:** mended in 9a5bdb5fa8: on small cards the mark of the Ember stands at the head, on two lines
 
 
 ## After each fight
@@ -312,6 +326,25 @@ Also turn 3: Steal the Fire back for 0, it took The Old River (10 mana 9/9) from
 
 Best turn of theirs: turn 3, Wild Swing for 4 killed all three of my minions (1, 1 and 3 Health) and did 1 to me. It needed my two hurt minions to stand at 1 Health.
 Also turn 8: Red Sky Dragon taken back for 3 killed The Old River (at 3 Health) and Ash Reader (3 Health) and left a 7/7.
+
+# Match 2: Hard, Paladin (me) against Hunter. Won in 15 turns.
+
+What it asked of me: which cards to leave in the fire for their Glow and which to take back when they were cheap; working out from "It may be:" which trap lay face down, and which minion to send in first so that it cost me least; keeping their side empty.
+
+How I stood: at the beginning 30 to 30. At my lowest 15 Health, at the start of turn 14 and again at the end, to their 20 and 0. I began turns 2, 6, 8 and 9 with no minion. At the end 15 to 0, with four minions to none.
+
+One turn of mine was lost: in turn 7 I ended the turn by mistake without doing anything (point 16 in points.md). So the match is not a clean measure of Hard: I played one turn less than they did.
+
+From when I knew: turn 13, when both Powder Kegs had gone off, their side was empty, their deck was empty, and I still put two Sworn Brothers and a Retainer beside the Marshal.
+
+The card I did not want: the 5-mana 3/3 with the blue mirror. It lay in my hand from turn 4 to the end; there was always something better for 5 mana. I never opened its description, so I cannot say what it does.
+
+Turns with nothing to decide: turn 15 (Marshal, then a Brother, into the hero). In turn 5 the last two attacks.
+
+Best turn of mine: turn 10. Muster for 3 called three Retainers with Rush, Shield, Taunt and 2 Attack; one drew out Snare and Ambush, my power called another for 1, and with the two Brothers and the Marshal they killed Smoke Drinker, The Old Tracker, Stone Breaker, Patient Trapper and a Hound. I lost one Retainer. It needed: The Field Marshal on my side (taken back in turn 9 for 0), Fox Guard and Banner Bearer in the hearth.
+
+Best turn of theirs: turn 6, Open the Pit for 3 with four minions on my side: four Hounds with Charge; two of them killed my two Retainers, Blade Rat (4 Attack, Charge) and a Hound killed The Field Marshal, and one hit my hero for 1 and stayed. It needed my four minions.
+Also turn 5: Chain Fang (5/5 with Rush) killed Candle Priestess and Drill Captain in one turn, and died doing it.
 
 
 # The first round, 27 and 28 December 2026

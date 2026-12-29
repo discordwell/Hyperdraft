@@ -125,11 +125,12 @@ function gathers(layer: HTMLElement, mon: HTMLElement, type: Type) {
   for (const [i, wide] of [1.5, 2.1].entries()) ring(layer, mid(r), r.width * wide, COLOURS[type], 150 + i * 110);
 }
 
+const LEAVES_MS = 150; // it stands there for so long
 const USED = { Item: '#3f8fe0', Supporter: '#f08a35' };
 /** An Item or a Supporter goes up over the court, shines there, and goes to the discard pile; what it opens comes up behind it. */
 function spend(layer: HTMLElement, play: Play<PokemonBoard>, id: string, kind: keyof typeof USED, letGo: DOMRect | undefined, heldUp: DOMRect | undefined) {
   const spread = document.querySelector<HTMLElement>('.pk-spread');
-  if (!heldUp) for (const a of spread?.getAnimations?.() ?? []) a.effect?.updateTiming({ delay: USED_MS });
+  if (!heldUp) for (const a of spread?.getAnimations?.() ?? []) a.effect?.updateTiming({ delay: USED_MS + LEAVES_MS }); // the card is on its way to the pile by then
   queueMicrotask(() => { // the frame has laid it to rest by then
     const gone = document.querySelector<HTMLElement>(`.t-moving > [data-id="${CSS.escape(id)}"]`), face = gone?.firstElementChild;
     const from = heldUp ?? letGo ?? gone?.getBoundingClientRect(), pile = play.el('zone:you.discard')?.getBoundingClientRect(), court = play.el('zone:board')?.getBoundingClientRect();
@@ -142,7 +143,7 @@ function spend(layer: HTMLElement, play: Play<PokemonBoard>, id: string, kind: k
       a.effect!.updateTiming({ delay: delay + THEN_MS, fill: fill === 'forwards' ? 'forwards' : 'backwards' });
     }
     const card = document.createElement('div'), a = mid(from), c = mid(pile), b = { x: court.left + court.width / 2, y: court.top + court.height * 0.44 };
-    const large = Math.min(230, court.width * 0.42) / from.width, small = pile.width / from.width;
+    const large = Math.min(230, court.width * 0.42, court.height * 0.36) / from.width, small = pile.width / from.width;
     card.className = 'pk-used';
     card.style.width = `${from.width}px`;
     card.append(face.cloneNode(true));
@@ -156,8 +157,8 @@ function spend(layer: HTMLElement, play: Play<PokemonBoard>, id: string, kind: k
     }
     const all = USED_MS + 400, goes = card.animate([
       at(a, 1, { filter: 'none', easing: 'cubic-bezier(.2,.8,.3,1)' }),
-      at(b, large, { filter: 'brightness(1.7)', offset: USED_MS / all, easing: 'ease-out' }),
-      at(b, large * 1.03, { filter: 'none', offset: (USED_MS + 150) / all, easing: 'cubic-bezier(.6,0,.8,.4)' }),
+      at(b, large, { filter: 'brightness(1.25)', offset: USED_MS / all, easing: 'ease-out' }),
+      at(b, large * 1.03, { filter: 'none', offset: (USED_MS + LEAVES_MS) / all, easing: 'cubic-bezier(.6,0,.8,.4)' }),
       at(c, small, { filter: 'none' }),
     ], { duration: all });
     goes.onfinish = goes.oncancel = off;

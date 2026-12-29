@@ -3,13 +3,15 @@ import { Cartoon, cut, glow, poly, ramp, type Colour } from '../glass/draw';
 import { glaze, type Glass } from '../glass/glaze';
 import font from '../glass/letters.json';
 
-/** The day falls through a match that was won; a lost one hangs in the night, and one that nobody won between them. */
-export type Mood = 'won' | 'lost' | 'none';
+/** The day falls through a match that was won; a lost one hangs in the night, and one that nobody won between them. `sun`, `moon`: whose turn begins, in the glass of the great disc. */
+export type Mood = 'won' | 'lost' | 'none' | 'sun' | 'moon';
 const letters = font.letters as unknown as Record<string, [number, string]>, kern = font.kern as Record<string, number>;
 
 const HUES: Record<Mood, { ground: Colour[]; letter: Colour[]; fillet: Colour; bead: Colour; flame: Colour; pane: Colour; bar: Colour }> = {
   won: { ground: ['#e0304a', '#b8142e', '#8a0f28'], letter: ['#fff6cf', '#ffdf72', '#fcb12a'], fillet: '#ffe3a0', bead: '#1d50b8', flame: '#ffc23c', pane: '#e3b45c', bar: '#a3122b' },
   lost: { ground: ['#3b6cb0', '#23498f', '#182c66'], letter: ['#f4fbff', '#c9e4f4', '#8fbfe0'], fillet: '#cfe3f0', bead: '#4a5c7c', flame: '#4e5f85', pane: '#7f9cba', bar: '#23498f' },
+  sun: { ground: ['#e07a1c', '#b04a12', '#76290c'], letter: ['#fffef4', '#fff2c0', '#ffdc7a'], fillet: '#ffe9a6', bead: '#a3122b', flame: '#ffc23c', pane: '#e3b45c', bar: '#a3122b' },
+  moon: { ground: ['#4d86d6', '#2a55a8', '#1b3476'], letter: ['#f6fbff', '#d6e9fa', '#a5cdf0'], fillet: '#cfe3f0', bead: '#1a2c5c', flame: '#8cc4ff', pane: '#7f9cba', bar: '#23498f' },
   none: { ground: ['#5b9c86', '#3d7d6b', '#2a5a50'], letter: ['#fbfff4', '#dcefd6', '#b9d9b0'], fillet: '#e6efd6', bead: '#4a5c7c', flame: '#8fb8a0', pane: '#a9c4a2', bar: '#2f6456' },
 };
 
