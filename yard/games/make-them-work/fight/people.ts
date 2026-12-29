@@ -54,10 +54,10 @@ export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; reado
 };
 export const PEOPLE: Readonly<Record<string, Person>> = {
   [ME]: white(HERO, 0, "strike", 2, "Standing there.", "Lies in bed"),
-  intern: white("Intern", 8, "strike", 3, "Carrying nine coffees.", "Carries the tenth"),
-  banker: white("Junior Banker", 13, "emails", 3, "Having dinner at the desk, at eleven at night.", "Does it again"),
+  intern: white("Intern", 8, "strike", 3, "Carrying nine coffees.", "Brings you the tenth"),
+  banker: white("Junior Banker", 13, "emails", 3, "Having dinner at the desk, at eleven at night.", "Does your taxes"),
   consultant: white("Networker", 13, "calls", 3, "First in line at the gate, on a Monday.", "Puts the chairs in a row"),
-  lawyer: white("First-Year Lawyer", 22, "perEmail", 3, "Writing down that she looked up.", "Writes down who had lunch"),
+  lawyer: white("First-Year Lawyer", 22, "perEmail", 3, "Charging somebody for this minute.", "Reads the terms and conditions"),
   hustles: white("Side Hustler", 20, "perCall", 4, "Driving, selling, typing, eating, and on a call.", "Delivers lunch"),
   morning: white("Morning Person", 22, "shrug", 4, "Filming a glass of water.", "Brings the milk in"),
   recovery: white("Biohacker", 20, "perShrug", 2, "Reading out his sleep score.", "Shakes out the blankets"),
