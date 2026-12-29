@@ -80,8 +80,8 @@ const APART_MOST = 115;
 /** When the nth card of a dealt hand leaves the deck, ms: however many they are, all of them lie there after nine tenths of a second at the latest. */
 export const leavesDeck = (nth: number, of: number): number => nth * Math.min(APART_MOST, (DEALT_MS - DRAWN_MS) / Math.max(1, of - 1));
 
-/** So long a first hand stands in the middle (`GameModule.looksAtHand`), and so long it takes from there to its place, ms. */
-export const LOOKED_MS = 1100, HOME_MS = 380;
+/** So long a first hand takes from the middle (`GameModule.looksAtHand`) to its place, ms. */
+export const HOME_MS = 380;
 /** Where a thing stands: how far its middle is from its place, and how large. */
 export interface Stands { x: number; y: number; grown: number }
 const LARGEST = 1.7, SPACED = 1.09;
