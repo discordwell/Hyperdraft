@@ -99,6 +99,8 @@ export interface About {
   made?: ReactNode;
   /** Terms this card has that its text does not say; each is explained from `terms`. */
   terms?: string[];
+  /** Those of all its terms that are told only once it is held open: here one mostly knows them by now, and its own words come first. */
+  plain?: readonly string[];
   /** Its page in the wiki, when it has one: an anchor there. */
   wiki?: string;
 }
