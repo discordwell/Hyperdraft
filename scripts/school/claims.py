@@ -6,24 +6,28 @@ A claim (``claims_<game>.py``) says in which turns it speaks at all, and of a wa
 of the bank where both can be done, the best way that follows it is played on against the best that does not, in the same fresh deals. What the claim is
 worth is the mean over those turns, in wins of 100: above nothing it is true, below it is false. Counted by the deck across the table as well, and early
 against late, for much of what one learns holds only there.
+
+``--end`` asks the same of whole matches, played to the end by Regular on both sides, in fewer deals. The quick measure looks four turns ahead, and a belief such as "burn it early, it comes back cheap"
+pays later than that. Only what both rulers say is called true or false (``both``).
 """
 from __future__ import annotations
 
 import argparse
 import importlib
 import json
+import zlib
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional
 
 import run as school
-from measure import decisions, fares, spread
+from measure import decisions, fares, spread, to_the_end
 
 from src.table.game import table_game
 from src.table.match import Match
 
-DEALS = 60
+DEALS, TO_THE_END = 60, 24
 FEWEST = 12  # turns below which nothing is said
 LITTLE = 1.0  # wins of 100: less than this either way makes no difference anybody would feel
 LATE = 5  # the learner's turn from which on it is late
@@ -66,11 +70,12 @@ class Claim:
     against: str = ""  # what the best way that does not follow it does, in a word
 
 
-def plays_on(job: tuple[str, list[int]]) -> None:
-    """Fresh deals for these ways of one turn of the bank, kept beside it."""
-    path, wanted = Path(job[0]), job[1]
+def plays_on(job: tuple[str, list[int], str]) -> None:
+    """Fresh deals for these ways of one turn of the bank, kept beside it (``.fresh``; ``.end`` for those played to the end)."""
+    path, wanted, ruler = Path(job[0]), job[1], job[2]
     turn = school.read(path)
-    kept, fresh = school.read(Path(turn["path"])), path.with_suffix(".fresh")
+    kept, fresh = school.read(path.parents[1] / Path(*Path(turn["path"]).parts[-2:])), path.with_suffix(ruler)
+    many, fares_ = (TO_THE_END, to_the_end) if ruler == ".end" else (DEALS, fares)
     known = json.loads(fresh.read_text()) if fresh.exists() else {}
     setup, rules = school.setup_of(kept), table_game(kept["setup"]["game"])
     match = school.no_clock(Match("bank", setup))
@@ -84,11 +89,11 @@ def plays_on(job: tuple[str, list[int]]) -> None:
                 break
             line.append(here)
             (rules.port if any(a.id == here.id for a in rules.port.legal(world, d)) else rules.hand).apply(world, here)
-        known[str(i)] = [round(fares(rules, game, match.guest, tuple(line), dict(zip(match.seats, setup.decks)), turn["seed"] + 7_000_000 + n), 4) for n in range(DEALS)]
+        known[str(i)] = [round(fares_(rules, game, match.guest, tuple(line), dict(zip(match.seats, setup.decks)), turn["seed"] + 7_000_000 + n), 4) for n in range(many)]
     school.write(fresh, json.dumps(known))
 
 
-def tested(folder: Path, claims: list[Claim], cores: int) -> list[dict[str, Any]]:
+def tested(folder: Path, claims: list[Claim], cores: int, ruler: str = ".fresh", part: str = "1/1") -> list[dict[str, Any]]:
     bank = {start: [(p, school.read(p)) for p in sorted((folder / ("bank-start" if start else "bank")).glob("*.json"))] for start in (False, True)}
     chosen: dict[str, list[tuple[Path, dict, int, int]]] = {}
     wanted: dict[Path, set[int]] = {}
@@ -107,19 +112,23 @@ def tested(folder: Path, claims: list[Claim], cores: int) -> list[dict[str, Any]
                 wanted.setdefault(path, set()).update(by.values())
     jobs = []
     for path, those in wanted.items():
-        fresh = path.with_suffix(".fresh")
+        fresh = path.with_suffix(ruler)
         known = json.loads(fresh.read_text()) if fresh.exists() else {}
         if missing := [i for i in sorted(those) if str(i) not in known]:
-            jobs.append((str(path), missing))
+            jobs.append((str(path), missing, ruler))
+    mine, parts = map(int, part.split("/"))
+    jobs = [j for j in jobs if zlib.crc32(Path(j[0]).name.encode()) % parts == mine - 1]
     with ProcessPoolExecutor(cores) as pool:
         list(pool.map(plays_on, jobs, chunksize=1))
+    if parts > 1:  # the others have the rest
+        return []
     out = []
     for c in claims:
         rows = []
         for path, turn, yes, no in chosen.get(c.id, []):
-            known = json.loads(path.with_suffix(".fresh").read_text())
+            known = json.loads(path.with_suffix(ruler).read_text())
             rows.append({"foe": turn["foe"], "late": school.turn_of(turn["board"])[0] >= LATE,
-                         "worth": 100 * sum(a - b for a, b in zip(known[str(yes)], known[str(no)])) / DEALS})
+                         "worth": 100 * sum(a - b for a, b in zip(known[str(yes)], known[str(no)])) / len(known[str(yes)])})
         out.append({"id": c.id, "says": c.says, "beliefs": list(c.beliefs), **judged(rows)})
     return out
 
@@ -150,12 +159,14 @@ def main() -> None:
     p.add_argument("run")
     p.add_argument("--only", default="")
     p.add_argument("--cores", type=int, default=6)
+    p.add_argument("--end", action="store_true", help="by whole matches")
+    p.add_argument("--part", default="1/1", help="2/3: the second of three machines; what they find lies beside the turns, and the same command without it adds it up")
     a = p.parse_args()
     folder, run = school.open_run(a.run)
     claims = [c for c in importlib.import_module(f"claims_{run.game}").CLAIMS if a.only in c.id]
-    rows = tested(folder, claims, a.cores)
-    if not a.only:
-        school.write(folder / "claims.json", json.dumps(rows, indent=1))
+    rows = tested(folder, claims, a.cores, ".end" if a.end else ".fresh", a.part)
+    if not a.only and rows:
+        school.write(folder / ("claims-end.json" if a.end else "claims.json"), json.dumps(rows, indent=1))
     for r in sorted(rows, key=lambda r: -(r["all"] or {"worth": -99})["worth"]):
         w = r["all"]
         print(f"{r['verdict']:8} {r['id']:22} " + (f"{w['worth']:+5.1f} +-{w['off']:.1f} over {w['turns']}; " + ", ".join(f"{n} {x['worth']:+.1f}±{x['off']:.1f}" for n, x in r["parts"].items()) if w else f"only {r['turns']} turns"))

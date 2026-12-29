@@ -26,8 +26,9 @@ sys.path.insert(0, str(RULES))
 from src.table.game import Setup, table_game  # noqa: E402
 from src.table.match import Match  # noqa: E402
 
+LISTS = ("review", "practice", "pointed", "shown")  # the ways whose page is a list of beliefs, changed one by one
 PAGE = 6000  # characters a page may have: one sheet, written small
-KEEPS = {"none": False, "notes": True, "review": True, "practice": True, "taught": False}  # the ways, and whether the learner writes a page
+KEEPS = {"none": False, "notes": True, "review": True, "practice": True, "pointed": True, "shown": True, "taught": False}  # the ways, and whether the learner writes a page
 
 
 @dataclass

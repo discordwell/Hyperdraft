@@ -17,7 +17,7 @@ import run as school
 from measure import spread
 
 NAMES = {"none": ("Remembers nothing", "nothing"), "notes": ("Writes itself a page", "a page"), "review": ("Goes over each match", "goes over it"),
-         "practice": ("Goes over it and practises", "practises"), "taught": ("Is given a finished page", "is given one")}
+         "practice": ("Goes over it and practises", "practises"), "pointed": ("Is told which turn cost most", "is told the turn"), "shown": ("Is shown the better line too", "is shown better"), "taught": ("Is given a finished page", "is given one")}
 FULL = 0.8  # of a block's matches have to be measured before it is shown
 VERDICTS = {"true": "True", "false": "False", "depends": "Only sometimes", "open": "Not settled"}
 

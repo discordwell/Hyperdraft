@@ -53,7 +53,7 @@ def where_it_stands(whole: bool = False) -> str:
     said = chair.report(whole)
     if match.ended is None:
         return said
-    return f"{said}\n\n{AFTER[way]}".strip()
+    return f"{said}\n\n{pointed_out() if way in ('pointed', 'shown') else AFTER[way]}".strip()
 
 
 REVIEW = """Now go back over it before you leave the table. `match_again` tells the whole match from its first turn, as you saw it. Read it, and work out:
@@ -63,10 +63,37 @@ REVIEW = """Now go back over it before you leave the table. `match_again` tells 
 Then call `go_over` once. Your page is a list of beliefs about this game, and only what you change there changes: add a belief, reword one or write down what now speaks for or against it,
 strike one that has turned out wrong. Changing nothing is an answer too. One match proves little: a good choice can lose and a bad one can win."""
 
+POINTED = """Somebody who knows this game well has looked over your shoulder and tells you which of your turns gave most away, judged by what could be known then:
+{turns}
+Go back over it before you leave the table. `match_again` tells the whole match from its first turn, as you saw it. Look at those turns, and work out:
+1. What was wrong with the choice, and what should you have seen? A turn can look good and lose the match three turns later.
+2. Is it a mistake you would make again in another match? Then say what to look for, so that you notice it in time.
+3. For which of the beliefs on your page did this match speak, and against which?
+Then call `go_over` once. Your page is a list of beliefs about this game, and only what you change there changes: add a belief, reword one or write down what now speaks for or against it,
+strike one that has turned out wrong. Changing nothing is an answer too."""
+
+
+def pointed_out() -> str:
+    """The two turns that cost most (``measure.py``), and for those who are shown it, what would have been better there."""
+    import curve
+    import measure
+    kept = folder / f"{k}.cost.json"
+    if not kept.exists():
+        school.write(kept, json.dumps(measure.measured(match.setup, match.log)))
+    worst = sorted((t for t in curve.turns(school.read(kept)) if t["cost"] >= 4), key=lambda t: -t["cost"])[:2]
+    said = []
+    for t in worst:
+        said.append(f"- your turn {t['turn']}: about {t['cost']:.0f} wins of 100 given away.")
+        if way == "shown":
+            r = max(t["rows"], key=lambda r: r["cost"])
+            said.append(f"    You played: {r['line']}\n    Better was: {r['better']}")
+    return POINTED.format(turns="\n".join(said) or "- none of them gave much away: you played it well, and the cards decided.")
+
+
 AFTER = {
     "none": "", "taught": "",
     "notes": "Before you leave the table, write your page anew with `write_page`: it is all you will have of today when you sit down to your next match.",
-    "review": REVIEW, "practice": REVIEW,
+    "review": REVIEW, "practice": REVIEW, "pointed": "", "shown": "",
 }
 
 
@@ -109,7 +136,7 @@ if way == "notes":
         return "Written. You can leave the table now."
 
 
-if way in ("review", "practice"):
+if way in school.LISTS:
     @server.tool(structured_output=False)
     def go_over(
         decided_in_turn: Annotated[int, Field(description="The turn in which the match was decided")],
@@ -131,7 +158,7 @@ if way in ("review", "practice"):
         school.write(folder / f"{k}.page.md", school.as_page(now))
         return "Written. You can leave the table now."
 
-if way in ("review", "practice") or "late" in sys.argv[4:]:
+if way in school.LISTS or "late" in sys.argv[4:]:
     @server.tool(structured_output=False)
     def match_again() -> str:
         """The whole match from its first turn, as you saw it. Only once it is over."""
