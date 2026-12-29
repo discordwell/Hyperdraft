@@ -11,6 +11,7 @@ import { Plain } from '../LoadGame';
 import type { GameModule } from '../module';
 import { useOpening, type Opening } from '../opening';
 import { BookSign } from '../kit/icons';
+import { MuteHere } from '../SoundSwitch';
 import { beatenOf, dropRoad, handed, keepRoad, roads, type Road } from './api';
 import { DeckArt } from './Cards';
 import { Meet } from './Meet';
@@ -66,6 +67,7 @@ function Head({ game, road, wrong, onAgain, children }: { game: GameModule; road
       <span className="t-strip-said" role={wrong ? 'alert' : undefined}>{wrong ?? (road && SAYS[road.phase]?.(road))}</span>
       {wrong && onAgain && <button type="button" className="t-button" onClick={onAgain}>Try again</button>}
       {children}
+      <MuteHere game={game.id} />
       {game.wiki && <button type="button" className="t-icon" aria-label="Wiki" title="Wiki" data-opens="wiki" onPointerEnter={wiki.ready} onClick={() => wiki.open()}><BookSign /></button>}
     </header>
   );

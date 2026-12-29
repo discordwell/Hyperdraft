@@ -41,7 +41,7 @@ How to read it:
 
 - **Depths: does the Wolfpack win in one turn?** 31 ±7 of 100 of its matches (154) end in a turn of its own that takes 15 or more of the Flagship's 25 hull; for the other three fleets together 5 ±2 (450). It is 68 ±11 of 100 of all its wins, as frequent on Regular as on Hard, in round 5 at the median and in round 2 at the earliest. Nearly half of these turns began with the 3 Torpedoes every turn brings. Saturation Strike, Wolf Admiral or Quick Reload was in all but 4 of the 47; Pack is what makes them large, since each shot is one larger than the one before.
 - **Clankers: does one robot with everything welded on it win?** Only with Forge: 11 ±3 of 100 by its own fourth turn, 25 by its fifth (589). It has to be earned: a player with that one idea and no other wins 29 ±9 of 100 against Regular and 6 ±5 against Hard.
-- **Cats: does one round overturn a won match?** In 19 ±3 of 100 matches (609) some round moves the difference of the scores by 15 or more, a third of them by Princess Mayhem the Fourth. A lead of 20 or more at the start of round 9 or 10 was never lost (101 such rounds), one of 10 to 14 before the last round in 6 ±4 of 100. Whoever was hit so had mostly been ahead in points, but gave itself only 40 of 100 before the round: the score deceives, the position does not.
+- **Cats: does one round overturn a won match?** In 19 ±3 of 100 matches (609) some round moves the difference of the scores by 15 or more, a third of them by Princess Mayhem the Fourth (since 29 December she needs two cats of her own at the place, [cats.md](cats.md)). A lead of 20 or more at the start of round 9 or 10 was never lost (101 such rounds), one of 10 to 14 before the last round in 6 ±4 of 100. Whoever was hit so had mostly been ahead in points, but gave itself only 40 of 100 before the round: the score deceives, the position does not.
 
 The answers on Depths and Cats were read out of the same files, from what stood on the board before and after each turn (`was`, `is`). For Clankers 876 further matches were played by a program that is not kept, which wrote down how much each robot took.
 
@@ -59,7 +59,7 @@ So this was asked of every game in which a side has a life: how many of its matc
 | Clankers, Mirth | 22 (110 of 490) | 32 of the 110 | the robots, most of which have stood there since the turn before; what makes them strong comes out of the hand |
 | Clankers, Forge | 8 (39 of 478) | 14 of the 39 | the one robot that carries everything |
 
-Every other deck of these eight games stays under 18. **Only the Wolfpack breaks the rule**, and only it was changed. Mirth is the next to look at: a third of such turns come early.
+Every other deck of these eight games stays under 18. **Only the Wolfpack breaks the rule**, and only it was changed. Mirth was looked at on 29 December: the crowd stands there to be seen, and in 33 of 38 such matches another last turn would have lived ([clankers.md](clankers.md)). It stays.
 New players named the same one: of the turns they called their best, only the Wolfpack's took everything out of nothing. In Finance two of three won early with Bull Run (To the Moon on
 the Bull Calf, on a day when borrowing costs nothing); in the count that deck ends 2 of 100 so.
 

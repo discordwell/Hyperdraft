@@ -226,6 +226,25 @@ it.each(['you', 'foe'] as const)('the turn is called for whoever is up, and not 
   expect([game.banner!(board), game.theirBanner!(board)]).toEqual(up === 'you' ? ['Your turn', null] : [null, 'Their turn']);
 });
 
+// Whoever opened the page in the middle of a question had, on a phone, all cards of the hand on one heap once it was answered (2026-12-29).
+it('the cards of the hand lie beside each other after a question that was open when the page came', async () => {
+  const wide = { clientWidth: 390, offsetWidth: 87 }, was = Object.keys(wide).map((of) => [of, Object.getOwnPropertyDescriptor(HTMLElement.prototype, of)!] as const);
+  for (const [of, px] of Object.entries(wide)) Object.defineProperty(HTMLElement.prototype, of, { configurable: true, get: () => px });
+  try {
+    const hand = ['Arven', 'Iono', 'Switch', 'Nest Ball'].map((name, i) => [`h${i}`, { ...cards.c28, name }] as const), found = hand.slice(0, 2).map(([id]) => id);
+    const held = { you: { ...fight.you, hand: hand.map(([id]) => id) }, cards: { ...cards, ...Object.fromEntries(hand) } };
+    then = [{ n: 1, by: 'you', kind: 'stop', label: 'None', source: null, targets: [], placement: null, board: { ...fight, ...held }, beats: [], undoes: null }];
+    await sit('fight', { board: { ...held, ask: { ...ASK, words: 'Nest Ball', source: 'Nest Ball', where: 'deck', options: found, may_stop: 'None' } }, moves: [...found.map((o) => pick(o, `Put ${o} on the Bench`)), { ...END, id: 'stop', kind: 'stop', label: 'None' }] });
+    fireEvent.click([...document.querySelectorAll<HTMLElement>('.pk-spread button')].find((b) => b.textContent === 'None')!);
+    await waitFor(() => expect($('.pk-spread:not([data-goes])')).toBeNull());
+    const at = [...document.querySelectorAll<HTMLElement>('.pk-hand .t-hand-card')].map((e) => e.style.getPropertyValue('--x'));
+    expect(at).toHaveLength(4);
+    for (const [i, x] of at.slice(1).entries()) expect(parseFloat(x) - parseFloat(at[i])).toBeGreaterThan(60); // of 87 px that a card is wide
+  } finally {
+    for (const [of, as] of was) Object.defineProperty(HTMLElement.prototype, of, as);
+  }
+});
+
 // Festival Lead: between its two attacks Energy and Supporter stood in full colour, though nothing but the second attack was left (2026-12-29).
 it.each([[false, 0], [true, 4]])('the signs of what a turn allows are grey between two attacks: %s', async (second, grey) => {
   await sit('fight', { board: { second_attack: second, you: { ...fight.you, energy_attached_this_turn: false, supporter_played_this_turn: false, stadium_played_this_turn: false, retreated_this_turn: false } } });

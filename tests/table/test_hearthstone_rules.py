@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from src.ai.hearthstone.port import Hearth
-from src.engine.hearthstone_core import (BOARD_MAX, CARDS, DRAWS, FIRE, HAND_MAX, HEARTH_MAX, KEYWORDS, LATE_FIRE, LIFE, OPENING, Illegal, Move,
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, DRAWS, FIRE, HAND_MAX, HEARTH_MAX, KEYWORDS, LATE_FIRE, LIFE, OPENING, SPELL, Illegal, Move,
                                          new_game)
 from src.cards.hearth.decks import CLASSES, deck
 from src.table.games.hearthstone import GAME
@@ -315,3 +315,18 @@ def test_who_melts_a_stone_has_melted_it_whosever_it_was():
     theirs.mana = 9
     make(game, next(a.id for a in legal(game).values() if a.source == str(breaker) and str(stone) in a.targets))
     assert (mine.melted, theirs.melted) == (0, 1) and stone in {c.id for c in mine.grave}, "they melted it"
+
+
+def test_a_spell_that_only_summons_stays_in_the_hand_when_the_side_is_full():
+    """Muster shone, was taken together with its 3 mana, and nobody came; the hero power beside it said "Your side is full" (player, 29 December 2026)."""
+    spells = [d for d in CARDS.values() if d.kind == SPELL and d.text.startswith("Summon")]
+    assert len(spells) >= 6
+    for d in spells:
+        game, me, foe = table("Paladin", "Warrior")
+        g, mine = game.core, game.core.sides[me]
+        stand(game, me, *["retainer"] * 6), stand(game, foe, "red_mask")
+        mine.taken, mine.mana = 1, 9
+        [card] = hold(game, me, d.key)
+        assert g.play_refusal(me, next(c for c in mine.hand if c.id == card)) == "Your side is full", d.name
+        mine.board.pop()
+        assert g.play_refusal(me, next(c for c in mine.hand if c.id == card)) is None, d.name

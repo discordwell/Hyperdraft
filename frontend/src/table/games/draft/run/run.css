@@ -184,7 +184,7 @@
   .dr-pack { margin: 0; align-content: start; justify-items: stretch; }
   .dr-pack .dr-pack-cards { display: flex; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 6px calc((100% - var(--w)) / 2) 6px; }
   .dr-pack .dr-pack-card { flex: none; scroll-snap-align: center; }
-  .dr-thumbs { display: flex; justify-content: center; gap: 3px; padding: 2px 6px; } .dr-thumbs button { flex: 0 1 34px; min-width: 0; padding: 0; border: 0; background: none; opacity: .7; } .dr-thumbs button[aria-current=true] { opacity: 1; transform: translateY(-3px) scale(1.12); } .dr-thumbs .mx-tiny { border-width: 2px; }
+  .dr-thumbs { display: flex; justify-content: center; gap: 3px; padding: 2px 6px; } .dr-thumbs button { flex: 0 1 34px; min-width: 0; padding: 0; border: 0; background: none; position: relative; } .dr-thumbs button > .mx-tiny { opacity: .74; } .dr-thumbs button[aria-current=true] > .mx-tiny { opacity: 1; } .dr-thumbs .mx-cost { position: absolute; left: -3px; right: -3px; bottom: -3px; display: flex; justify-content: center; font-size: 8.5px; gap: 0; } .dr-thumbs button[aria-current=true] { opacity: 1; transform: translateY(-3px) scale(1.12); } .dr-thumbs .mx-tiny { border-width: 2px; }
   .dr-wrap { width: 230px; }
   .dr-mine { display: grid; grid-template: 'slices heads' minmax(0, 1fr) 'slices tag' auto 'slices go' 88px / minmax(0, 1fr) 156px; gap: 4px 8px; padding: 2px 8px max(8px, env(safe-area-inset-bottom)); justify-items: end; }
   .dr-mine::before { inset: 0 168px 6px 4px; border-radius: 10px; }
