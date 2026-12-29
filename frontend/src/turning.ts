@@ -108,6 +108,11 @@ export function useCovered(): boolean {
 const SAME = 'page-picture';
 const sameOn = (el: Element | null | undefined, name = SAME) => (el instanceof HTMLElement ? el : null)?.style.setProperty('view-transition-name', name);
 
+/** What stands on both pages goes from where it was to where it is: `data-crosses` with the same word on either (the card of your deck on the door, and that deck on the
+ * table; the one who won, and where it stands in the next match). What only the old page has fades where it stood. */
+const crossing = (): Map<string, HTMLElement> => new Map([...document.querySelectorAll<HTMLElement>('[data-crosses]')].filter(seen).map((el) => [`crosses-${el.dataset.crosses}`, el]));
+const CROSSES = { delay: 60, duration: 520, easing: 'cubic-bezier(.5, 0, .15, 1)', fill: 'both' } as const;
+
 const isAs = (a: Element, b: Element): boolean => {
   const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
   return p.width > 0 && (['x', 'y', 'width', 'height'] as const).every((of) => Math.abs(p[of] - q[of]) < 1);
@@ -163,10 +168,17 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
   const picture = from?.closest('.shelf-box')?.querySelector('.shelf-picture'), named: Element[] = [];
   const opens = !!picture && seen(picture) && /^\/draft\/[^/]+$/.test(new URL(to, location.href).pathname);
   if (opens) sameOn(picture);
+  const leaves = opens ? new Map<string, HTMLElement>() : crossing();
+  for (const [name, el] of leaves) sameOn(el, name);
   const turn = document.startViewTransition(async () => {
     goes(); // the picture of the old page has it: that lies there until the new one stands
     flushSync(go);
     await stands(true);
+    if (leaves.size) for (const [name, el] of crossing()) {
+      if (!leaves.has(name)) continue;
+      sameOn(el, name);
+      named.push(el);
+    }
     const door = opens && document.querySelector('.t-door');
     if (!door) return;
     // A door that is one picture from edge to edge opens as that, with all that is on it: its figures and boards stood over the other boxes of the shelf while the land still grew (critic 14i, 2026-12-25).
@@ -187,7 +199,8 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
     await turn.ready;
     // The old page lies over the new one (index.css) until that has drawn itself, and is gone then.
     await frames(2);
-    const opening = document.getAnimations?.().filter((a) => /page-(picture|words)/.test((a.effect as KeyframeEffect | null)?.pseudoElement ?? '')) ?? [];
+    const on = (a: Animation): string => (a.effect as KeyframeEffect | null)?.pseudoElement ?? '', opening = document.getAnimations?.().filter((a) => /page-(picture|words)|group\(crosses-/.test(on(a))) ?? [];
+    for (const a of opening) if (on(a).includes('group(crosses-')) a.effect!.updateTiming(CROSSES);
     await Promise.all([stands(false, PICTURES_MS / 2), opening.length ? sleep(OPENS_MS) : null]);
     fades = document.documentElement.animate({ opacity: [1, 0] }, { duration: FADE_MS, easing: 'ease-out', fill: 'forwards', pseudoElement: '::view-transition-old(root)' });
     await Promise.allSettled([fades, ...opening].map((a) => a.finished)); // the picture is let go when it has opened, not on the way
@@ -195,7 +208,7 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
   turn.skipTransition();
   fades?.cancel(); // or it would lie on the next one's old page as well
   turns(false);
-  for (const el of named) (el as HTMLElement).style.removeProperty('view-transition-name');
+  for (const el of [...named, ...leaves.values()]) (el as HTMLElement).style.removeProperty('view-transition-name');
 }
 
 let turnedTo: string | null = null;

@@ -412,7 +412,11 @@
   .hs-lie .t-choice { bottom: 68px; padding: 10px 8px; }
   .hs-lie .t-choice-row { gap: 6px; padding: 4px; }
 }
-/* They hang in the great window, between the two heroes: six of them lay over both. */
+/* They hang in the great window, between the two heroes: six of them lay over both. The button they are kept by stands before them, whatever they reach over: on a phone held
+ * sideways the row of six, as tall as the longest words in it, lay over it, and the match could not begin (2026-12-29). `play.mjs` looks at it. */
+.hs[data-phase=mulligan] .hs-controls { z-index: 11; }
+.hs-opening { pointer-events: none; }
+.hs-opening > * { pointer-events: auto; }
 .hs-opening { --gap: calc((38 - 3 * var(--n)) * var(--u)); left: 50%; top: calc(164 * var(--u)); z-index: 10; display: flex; justify-content: center; gap: var(--gap); translate: -50% 0; }
 .hs-dealt { width: min(196 * var(--u), (1072 * var(--u) - (var(--n) - 1) * var(--gap)) / var(--n)); border-radius: 0; transition: transform .2s, filter .2s; }
 /* Each is let down once its glass is cut (`useLetDown` waits no longer than a second). */
@@ -500,6 +504,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
   .hs-opening { top: 34px; gap: 8px; align-items: flex-start; }
   .hs-dealt { width: min(146px, calc((100vw - 24px - (var(--n) - 1) * 8px) / var(--n))); }
   .hs-dealt > .hs-card { width: calc(132px - var(--n) * 6px); margin: 0 auto; }
+  .hs-dealt[data-long] > .hs-card { width: calc(116px - var(--n) * 8px); } /* many words need the room of the picture */
   .t-table[data-game=hearthstone] .t-announce-card .hs-up-words { width: 178px; margin-left: calc(50% - 89px); padding: 4px 9px 6px; font-size: 14px; line-height: 1.2; }
   .hs-dealt .hs-scroll { margin-top: 5px; padding: 4px 7px 6px; font-size: 13px; line-height: 1.16; }
 }

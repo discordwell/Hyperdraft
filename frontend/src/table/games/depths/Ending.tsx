@@ -12,7 +12,7 @@ import './ending.css';
 /** She lies low, under the boats that are left; where the winner's Flagship is that deep itself, she lies above it. */
 const above = ({ you, cards }: DepthsBoard) => (cards[you.flagship]?.depth ?? 0);
 
-export function Ending({ won, words, cause, told, did, record, again, decks, back, board }: EndingProps<DepthsBoard>) {
+export function Ending({ won, words, cause, told, did, story, record, again, decks, back, board }: EndingProps<DepthsBoard>) {
   const card = did?.card, floats = card?.kind === 'boat' || card?.kind === 'mine';
   return (
     <div className="dp-end" data-mood={won === null ? 'none' : won ? 'won' : 'lost'} data-deep={won ? above(board) : undefined}>
@@ -28,6 +28,7 @@ export function Ending({ won, words, cause, told, did, record, again, decks, bac
             <p>{cause}</p>
             {told && !did && <p className="dp-end-told">{told}</p>}
           </div>
+          {story}
           <div className="dp-end-ways">{again}{decks}{back}</div>
           {record}
         </div>

@@ -198,6 +198,11 @@ const AWAKE: ReadonlySet<string> = new Set(['Riot Mortar', 'Vault Chassis']);
 const idles = (card: Card, ready: boolean | undefined): boolean =>
   (card.name === 'Containment Lattice' ? !!card.on && !card.outermost : AWAKE.has(card.name) ? ready === false : !!card.can_do?.length && card.can_do.every((a) => a.done_this_turn));
 
+/** Whether what a part does is still to come: it can be used, it will fire, or it holds the robot it is on (and one that has ceased to says that too). Only that stands on a robot at rest: with five
+ * parts it was a heap of a dozen signs and numbers, and the figure could not be seen (the film report, 2026-12-29). */
+export const stillUsed = (card: Card, ready: boolean | undefined): boolean =>
+  (card.name === 'Containment Lattice' ? !!card.on : !idles(card, ready) && (AWAKE.has(card.name) || !!card.can_do?.length));
+
 /** What a card does; nothing for whatever does nothing of its own, and for a robot that did it as it was built. `ready`: its robot is. */
 export function Does({ card, ready = card.ready }: { card: Card; ready?: boolean }): ReactNode {
   const does = card.side && card.name in DOES.built ? null : doingOf(card);

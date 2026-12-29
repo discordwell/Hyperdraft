@@ -95,7 +95,7 @@ export interface Side {
 
 export interface McBoard extends Board {
   active: Who;
-  clock: { now: 'day' | 'night'; next: string; turns_until_next: number; coming: ('day' | 'night')[]; fog: boolean; fog_lifts_in: number; blood_moon: boolean };
+  clock: { now: 'day' | 'night'; next: string; turns_until_next: number; coming: ('day' | 'night')[]; fog: boolean; fog_lifts_in: number; blood_moon: boolean; /** Monsters of whoever moves now act in the turn they come. */ rush?: boolean };
   lanes: LaneNow[];
   you: Side;
   foe: Side;

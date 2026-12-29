@@ -1,5 +1,5 @@
-/** Where everything stands, in pixels of the board. Thought out at 1728 by 894 on a desk and 390 by 800 on a phone; `u` is what
- *  one of those pixels has become. */
+/** Where everything stands, in pixels of the board. Thought out at 1728 by 894 on a desk, 390 by 800 on a phone and 1688 by 700 on one that is held
+ *  sideways; `u` is what one of those pixels has become. */
 import type { Who } from '../../types';
 import { sprite } from './art';
 import type { Card } from './types';
@@ -8,6 +8,8 @@ export interface Box { x: number; y: number; w: number; h: number }
 
 export interface Layout {
   phone: boolean;
+  /** A phone held sideways: as wide as a desk and half as high. Drawn as the desk is, only smaller, its words were 6 px high (2026-12-29). `@media` has the same bounds in finance.css. */
+  side: boolean;
   W: number;
   H: number;
   u: number;
@@ -20,16 +22,17 @@ export interface Layout {
 
 export function layoutOf(W: number, H: number): Layout {
   const phone = W < 700;
-  const u = phone ? Math.min(1.25, W / 390, H / 720) : Math.min(W / 1728, H / 894);
+  const side = !phone && H <= 460; // a window of 500 px, without the strip
+  const u = phone ? Math.min(1.25, W / 390, H / 720) : side ? Math.min(W / 1688, H / 700) : Math.min(W / 1728, H / 894);
   const box = (x0: number, y0: number, x1: number, y1: number): Box => ({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
   if (phone) {
     const ledge = H - 122 * u;
     const counts = 106 * u, top = counts + 3 * u, floor = ledge - 58 * u, mid = top + (floor - top) * 0.42;
-    return { phone, W, H, u, ledge, counts, half: { foe: box(6 * u, top, W - 56 * u, mid), you: box(58 * u, mid, W - 4 * u, floor) } };
+    return { phone, side, W, H, u, ledge, counts, half: { foe: box(6 * u, top, W - 56 * u, mid), you: box(58 * u, mid, W - 4 * u, floor) } };
   }
   const ledge = H - 112 * u;
-  const side = 232 * u;
-  return { phone, W, H, u, ledge, counts: 134 * u, half: { foe: box(side, 150 * u, W - side, 396 * u), you: box(side, 396 * u, W - side, ledge - 128 * u) } };
+  const edge = 232 * u, [counts, top, floor] = side ? [120 * u, 122 * u, ledge - 46 * u] : [134 * u, 150 * u, ledge - 128 * u], mid = side ? top + (floor - top) * 0.49 : 396 * u;
+  return { phone, side, W, H, u, ledge, counts, half: { foe: box(edge, top, W - edge, mid), you: box(edge, mid, W - edge, floor) } };
 }
 
 /** One Trader's place: the middle of its row of numbers, how large its balloon is drawn, and the room it has. */
@@ -71,7 +74,7 @@ export function halves(lay: Layout, many: Record<Who, number>): Record<Who, Box>
 }
 
 /** Half a row of numbers. */
-const footOf = (lay: Layout) => (lay.phone ? 15 : 27) * lay.u;
+const footOf = (lay: Layout) => (lay.phone ? 15 : lay.side ? 31 : 27) * lay.u;
 
 /** How large one is drawn who has so much room in a row so `tall`. `near`: it stands in the middle of the street, as large as yours. */
 function drawnIn(lay: Layout, card: Card | undefined, room: number, tall: number, near: boolean, free = false): Pick<Spot, 'scale' | 'room' | 'most'> & { half: number } {
@@ -219,8 +222,8 @@ function inRows(lay: Layout, groups: readonly string[][], high: number, abreast 
 /** A Trader's row of numbers, so that it touches nobody else's: how wide each place of Credit is drawn between the two (0: there is no room for each, and one
  *  slip says the sum, with `more` beside it: an open place), and how much smaller the whole is. */
 export function plate(lay: Layout, room: number, places: number, debt: number): { slip: number; more: boolean; scale: number; wide: number } {
-  const { u, phone } = lay, own = (phone ? 62 : 104) * u, free = phone ? room * 0.8 : room - 12 * u, each = (free - own) / Math.max(1, places);
-  const more = !phone || debt < places, slip = places && each >= (phone ? 7 : 12) * u ? Math.min((phone ? 15 : 26) * u, each) : 0;
-  const full = own + (slip ? slip * places : places ? (Number(debt > 0) + Number(more)) * (phone ? 17 : 27) * u : 0), scale = Math.min(1, free / full);
+  const { u, phone, side } = lay, own = (phone ? 62 : side ? 122 : 104) * u, free = phone ? room * 0.8 : room - 12 * u, each = (free - own) / Math.max(1, places);
+  const more = !phone || debt < places, slip = places && each >= (phone ? 7 : 12) * u ? Math.min((phone ? 15 : side ? 30 : 26) * u, each) : 0;
+  const full = own + (slip ? slip * places : places ? (Number(debt > 0) + Number(more)) * (phone ? 17 : side ? 32 : 27) * u : 0), scale = Math.min(1, free / full);
   return { slip, more, scale, wide: full * scale };
 }

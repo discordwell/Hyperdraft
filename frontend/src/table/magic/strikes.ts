@@ -26,8 +26,8 @@ export function strikeOf(card: Card | undefined): { way: Way; mark: Mark } {
 }
 
 const RUN_UP = 320; // px: one that stands close still takes a run at it
-/** The way there and back, by the clock of its blow. `x`, `y` lead to where it stands against what it hits. In the last of a match it is seen who strikes. */
-export const goes = (way: Way, x: number, y: number, clock: Clock): Keyframe[] => waits(clock, framesOf(clock.last && way === 'dash' ? 'run' : way, x, y, clock));
+/** The way there and back, by the clock of its blow. `x`, `y` lead to where it stands against what it hits. */
+export const goes = (way: Way, x: number, y: number, clock: Clock): Keyframe[] => waits(clock, framesOf(way, x, y, clock));
 /** The last of a match is soon drawn back, and then held there. */
 export const waits = ({ last, wind, over }: Clock, [still, back, ...on]: Keyframe[]): Keyframe[] => (
   last ? [still, { ...back, offset: (wind * 0.55) / over, easing: 'linear' }, back, ...on] : [still, back, ...on]);
@@ -37,13 +37,13 @@ function framesOf(way: Way, x: number, y: number, { wind, lands, felt, over, las
   const at = (ms: number, k: number, { turn = 0, grow = 1, up = 0 } = {}, more: Keyframe = {}): Keyframe => ({ offset: ms / over, transform: `translate(${x * part(k)}px, ${y * part(k) - up}px) rotate(${turn * lean}deg) scale(${grow})`, easing: 'ease-in-out', ...more });
   const between = (p: number) => wind + (lands - wind) * p, still = at(0, 0, {}, { easing: 'ease-out' }), home = at(over, 0);
   /** There, and held. */
-  const hits = (k: number, pose: { turn?: number; grow?: number }, more: Keyframe = {}) => [at(lands, k, pose, more), at(felt, k, pose, { easing: 'ease-out', ...more })];
+  const hits = (k: number, pose: { turn?: number; grow?: number }) => [at(lands, k, pose), at(felt, k, pose, { easing: 'ease-out' })];
   const IN = { easing: 'cubic-bezier(.6,0,1,.6)' };
   switch (way) {
     case 'swoop': return [still, at(wind, -0.1, { turn: -8, grow: 1.12, up: 58 }, IN), ...hits(1, { turn: 9, grow: 1.05 }), at((felt + over) / 2, 0.5, { turn: -5, grow: 1.1, up: 56 }), home];
     case 'pounce': return [still, at(wind, -0.06, { grow: 0.88 }), at(between(0.5), 0.5, { turn: 7, grow: 1.18, up: 64 }, { easing: 'ease-in' }), ...hits(1, { turn: -4, grow: 1.05 }), home];
     case 'ram': return [still, at(wind, -0.18, { turn: -4, grow: 0.96 }, IN), ...hits(1.05, { turn: 3, grow: 1.12 }), home];
-    case 'dash': return [{ ...still, opacity: 1 }, at(wind * 0.8, 0.08, { grow: 0.94 }, { opacity: 0 }), at(between(0.6), 0.86, { turn: -8 }, { opacity: 0 }), ...hits(1, { turn: 9, grow: 1.06 }, { opacity: 1 }), { ...home, opacity: 1 }];
+    case 'dash': return [still, at(wind, -0.17, { turn: -11, grow: 0.9 }, { easing: 'cubic-bezier(.9,0,1,.35)' }), ...hits(1, { turn: 12, grow: 1.09 }), at(felt + (over - felt) * 0.45, 0.62, { turn: -6 }), home]; // it crouches, and is there at once: never out of sight
     case 'slide': return [still, at(wind, -0.08, { turn: -10 }), at(between(0.45), 0.5, { turn: 12 }, { easing: 'ease-in' }), ...hits(1, { turn: -7, grow: 1.06 }), at((felt + over) / 2, 0.5, { turn: 7 }), home];
     case 'throw': return [still, at(wind, -0.07, { turn: -7, grow: 1.03 }, { easing: 'ease-out' }), at(between(0.3), 0.13, { turn: 9, grow: 1.13 }), at(felt, 0.06, { turn: 3, grow: 1.04 }), home];
     default: return [still, at(wind, -0.12, { turn: -6, grow: 0.97 }, IN), ...hits(1, { turn: 7, grow: 1.08 }), home];
@@ -51,6 +51,10 @@ function framesOf(way: Way, x: number, y: number, { wind, lands, felt, over, las
 }
 
 export type Hit = [from: string, to: string, amount: number];
+
+/** Whether a blow ended the match (and not a spell, or an empty library): in its step a life goes to nothing. */
+export const byBlow = (steps: readonly Step<MagicBoard>[]): boolean => steps.some(({ beats, board }, i) => (['you', 'foe'] as const).some((who) =>
+  board[who].life <= 0 && (steps[i - 1]?.board[who].life ?? 1) > 0 && beats.some((b) => b.kind === 'blow' && (b.blows as Hit[]).some(([, to]) => to === board[who].id))));
 
 /** Whom it is aimed at leaves the table and comes back at once, as new: it is the same one to the table, which would show nothing of it. */
 export const blinks = (item: Item | undefined, card: Card | undefined): boolean => !!item?.targets.length && /\bexile\b.*\bthen return (it|that card|those cards)\b/is.test(`${item.text}\n${card?.text ?? ''}`.replace(/\([^)]*\)/g, ''));

@@ -8,6 +8,7 @@
 //   FILM=1         a film at a person's pace with every sound in it, ./shots/film-GAME-SIZE; `sheet.py` lays it out
 //   MATCH=ID       goes on in this match of the server's (near_end.py lays one down shortly before its end) and leaves the door and the wiki out
 //   DOOR=1         with FILM=1: the film begins at the door, with the press on Regular or Hard, and goes on after the last page with the press on Again
+//   TURNS=1        ends its turn as soon as it can: a film of nothing but the change of turns
 //   WHY=1          what was sent and pressed where something was wrong
 // How a move is touched is the frame's rule (docs/cards/FRAME.md, "Moves become touch by their fields"); a game that draws a way of its own has its line below.
 import { open } from './browse.mjs'
@@ -131,7 +132,8 @@ const place = (name) => page.evaluate((name) => {
   if (!cards.length) return { x: box.left + box.width / 2, y }
   return n >= cards.length ? { x: Math.min(box.right - 2, cards.at(-1).right + 8), y } : { x: Math.max(box.left + 2, cards[n].left - 6), y }
 }, name)
-const goals = async (m) => [...(m.placement !== null && m.kind !== 'mana' ? [await place(m.placement)] : []), ...await Promise.all(m.targets.map(thing))]
+// Kindling: what a card does to one of your own is done at the seal that hangs over it while the card is up; on the creature itself every card is food.
+const goals = async (m) => [...(m.placement !== null && m.kind !== 'mana' ? [await place(m.placement)] : []), ...await Promise.all(m.targets.map(async (t) => (game === 'kindling' && await place(`on_${t}`)) || thing(t)))]
 /** An empty spot of the table, near its middle and well beside a card that is up. */
 const free = () => page.evaluate(() => {
   const b = document.querySelector('.t-board').getBoundingClientRect(), up = document.querySelector('.t-hand-card[data-held]')?.getBoundingClientRect()
@@ -298,6 +300,39 @@ const finish = async (m, s) => {
   if (await unmoved(s) && make.ends.to.length && await done.count()) { await tapOn(done.first()); await wait(900) }
 }
 
+// ---------------------------------------------------------------- the first hands
+/** What lies over the big button where a finger would press it: its middle and near its corners; null where nothing does. */
+const over = () => page.evaluate(() => {
+  const e = [...document.querySelectorAll('.t-controls .t-end')].find((b) => b.getBoundingClientRect().width), r = e?.getBoundingClientRect()
+  if (!r) return null
+  for (const [a, b] of [[.5, .5], [.12, .25], [.88, .25], [.12, .75], [.88, .75]]) {
+    const at = document.elementFromPoint(r.left + r.width * a, r.top + r.height * b)
+    if (!at || !(e.contains(at) || at.contains(e))) return at ? `.${String(at.className?.baseVal ?? at.className).split(' ')[0]}` : 'the edge of the window'
+  }
+  return null
+})
+/** The fullest first hands of thirty deals, all decks and both seats, are looked at and left: six cards with many words lay over "Keep this hand", and the match could not
+ * begin (Nine Fires on a phone held sideways, 2026-12-29). FIRST=0 leaves it out. */
+const looksAt = Number(process.env.FIRST ?? 3)
+if (!FILM && !process.env.MATCH && looksAt) {
+  const deals = await page.evaluate(async ({ game, seed }) => {
+    const all = await (await fetch('/api/table/games')).json(), own = (all.games ?? all).find?.((g) => g.id === game)?.decks?.map((d) => d.id) ?? [undefined], out = []
+    for (let i = 0; i < 30; i++) {
+      const asked = { game, level: 'regular', seed: seed + 100 + i, ...(own[i % own.length] ? { deck: own[i % own.length] } : {}) }
+      const p = await (await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(asked) })).json(), b = p.steps?.at(-1)?.board
+      const words = (b?.you?.hand ?? []).map((id) => String(b.cards?.[id]?.text ?? '').length)
+      if (p.id) out.push({ id: p.id, said: `${asked.deck ?? 'the first deck'}, deal ${asked.seed}`, full: words.length * 1000 + Math.max(0, ...words) })
+    }
+    return out
+  }, { game, seed: Number(seed) })
+  for (const { id: first, said } of deals.sort((a, b) => b.full - a.full).slice(0, looksAt)) {
+    await page.goto(`${base}/play/${first}`); await page.waitForSelector('.t-controls .t-end', { timeout: 20000 }).catch(() => null); await wait(2600)
+    const lies = await over()
+    if (lies) { tell(`${lies} lies over the button of the first hand (${said})`); await shot(`play-${game}-${size}-first`) }
+  }
+  await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play', { timeout: 20000 })
+}
+
 // ---------------------------------------------------------------- the match
 let n = 0, before = '', s = null
 const laidDown = `${process.env.HANDS ?? `${homedir()}/hands`}/lines/${process.env.MATCH}.json`, line = existsSync(laidDown) ? JSON.parse(readFileSync(laidDown)) : [] // near_end.py
@@ -311,9 +346,10 @@ for (; n < Number(count); n++) {
   const rank = (m) => (m.kind === 'attack' ? 0 : /^Do not choose/.test(m.label) ? 11
     : /^toss|^stop|^hold|^swap|put_back|mulligan|^unguard/.test(m.kind) || (m.kind === 'guard' && before === 'guard') ? 10
       : /end|pass|done|keep/.test(m.kind) ? 9 : 2) + ((n * 7 + m.id.length * 3) % 5) / 5
+  const ends = process.env.TURNS && s.moves.find((m) => /^(end|end_turn|pass|done|keep)$|^go:end/.test(m.kind) || /^go:end/.test(m.id))
   const next = line.findIndex((id) => s.moves.some((o) => o.id === id)), won = next < 0 ? null : s.moves.find((o) => o.id === line[next])
   if (won) line.splice(0, next + 1)
-  const m = won ?? [...s.moves].sort((a, b) => rank(a) - rank(b))[0], what = m.kind + m.targets.length, fresh = !kinds.has(what); kinds.add(what)
+  const m = won ?? ends ?? [...s.moves].sort((a, b) => rank(a) - rank(b))[0], what = m.kind + m.targets.length, fresh = !kinds.has(what); kinds.add(what)
   if (!reel && (fresh || n % 8 === 3)) {
     const back = s.moves.some((o) => o.kind === 'back')
     const not = (i) => s.moves.some((o) => o.source === i && (o.kind === 'mana' || (back && /^(send|back)$/.test(o.kind))))

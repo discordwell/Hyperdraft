@@ -78,7 +78,7 @@ const EDGES: Readonly<Record<string, string>> = { W: '#ecd9a0', U: '#3b96d6', B:
 /** What lies on the table and jumps when something heavy comes down. */
 const LIES = '.mx-row, .mx-lanes, .mx-far, .mx-near, .mx-mat';
 
-export function Blows() {
+export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
   const { table, el, card, board } = usePlay<MagicBoard>();
   const { beat, beatMs, step, coming, lookingBack } = table;
   const own = useRef<HTMLDivElement>(null), veil = useRef<HTMLElement>(null), sheet = useRef<HTMLCanvasElement>(null), bits = useRef<Bits | null>(null), count = useRef(0), left = useRef<{ n: number | undefined; ids: string[] } | null>(null);
@@ -348,18 +348,18 @@ export function Blows() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rise?.key]);
 
-  // The match is over: what the loser had falls off the table (`data-lost` in magic.css), and the shutters come down over their window.
-  const { over } = table, ended = useRef(over !== null);
+  // The match is over: what the loser had falls off the table (`data-lost` in magic.css), and the shutters come down over their window. It stays dark round them until the last page.
+  const ended = useRef(table.over !== null);
   useEffect(() => {
-    if (!over || ended.current) return;
+    if (!lost || ended.current) return;
     ended.current = true;
-    if (over.won === null) return;
-    const side = board[over.won ? 'foe' : 'you'];
+    const side = board[lost], at = lay(side.id);
+    if (at) veil.current?.style.setProperty('--at', `${at.x}px ${at.y}px`);
     say('spread', { after: 0.32, gain: side.creatures.length > 2 ? 1 : -4 });
     side.lands.slice(0, 7).forEach((_, i) => say('pane', { after: 0.55 + i * 0.07, gain: 2 }));
     // Once, as it ends.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [over]);
+  }, [lost]);
 
   return (<>
     <i ref={veil} className="mx-veil" aria-hidden />

@@ -23,7 +23,7 @@ export interface From {
 
 /** Where a card that was pulled hangs when the answer comes. The box it hangs in is put away in the same moment, and is what it was until the page is painted. */
 function whereItHung(id: string): DOMRect | undefined {
-  const copy = document.querySelector<HTMLElement>(`.t-held > [data-carried="${CSS.escape(id)}"]`), box = copy?.parentElement;
+  const copy = document.querySelector<HTMLElement>(`.t-held > [data-copy-of="${CSS.escape(id)}"]`), box = copy?.parentElement;
   if (!copy || !box) return undefined;
   const { hidden } = box;
   box.hidden = false;

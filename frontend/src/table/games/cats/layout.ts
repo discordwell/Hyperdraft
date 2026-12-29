@@ -64,6 +64,8 @@ export interface Layout {
   hand: Area & { base: number; u: number; step: number };
   /** Their hand, behind the hedge. */
   ears: { x: number; y: number; w: number; u: number };
+  /** Your wall, where the head of your house sits and its number hangs: nothing is played there. */
+  wall: Area;
   /** The two cats on the sill: theirs and yours. */
   stand: Record<Who, { x: number; y: number }>;
   standU: number;
@@ -154,6 +156,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     lap: { y: lap, amp: 20, mid: X(864), len: 420, folds: [[X(290), 90, 0.3], [X(1390), 110, 0.3], [X(820), 60, 0.14]], stitch: [10.8, 8.4] },
     hand: { x: X(250), y: lap - 6, w: 1110, h: H - lap + 6, base: H - 66, u: 1.3, step: 208 },
     ears: { x: X(633), y: 318, w: 545, u: 0.56 }, // none of them before their bowl, or the number of their couch
+    wall: { x: X(1204), y: 0, w: W - X(1204), h: 400 + more * 0.5 },
     stand: { foe: { x: X(262), y: 428 + more * 0.45 }, you: { x: X(1004), y: 428 + more * 0.45 } },
     standU: 1.42,
     stake: { x: X(538), y: 304 + more * 0.3, w: 190, h: 118 },
@@ -223,6 +226,7 @@ function small(H: number): Omit<Layout, 's'> {
     lap: { y: lap, amp: 6, mid: 195, len: 62, folds: [[96, 40, 0.3], [300, 44, 0.3]], stitch: [6.2, 5] },
     hand: { x: 0, y: lap - 4, w: 390, h: 148, base: lap + 96, u: 0.84, step: 78 },
     ears: { x: 195, y: 162, w: 210, u: 0.36 },
+    wall: { x: 0, y: sill + 12, w: 146, h: 180 + top + room * 0.3 + 262 - sill },
     stand: { foe: { x: 58, y: sill }, you: { x: 330, y: sill } },
     standU: 0.92,
     stake: { x: 112, y: 172 + top * 0.6, w: 166, h: 86 + top * 0.4 },

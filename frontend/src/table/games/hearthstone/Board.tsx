@@ -64,7 +64,7 @@ function Opening({ board }: { board: Hearthstone }) {
       {zone('you.hand').map(({ id }, i) => {
         const c = card(id);
         return known(c) && (
-          <Thing key={id} id={id} className="hs-dealt hs-down" data-says="name text" style={{ '--nth': i } as CSSProperties} data-lit={board.put_back.includes(id) ? undefined : ''} data-back={board.put_back.includes(id) ? '' : undefined}>
+          <Thing key={id} id={id} className="hs-dealt hs-down" data-says="name text" style={{ '--nth': i } as CSSProperties} data-lit={board.put_back.includes(id) ? undefined : ''} data-back={board.put_back.includes(id) ? '' : undefined} data-long={c.text.length > 90 ? '' : undefined}>
             <Held id={id} card={c} />
             <span className="hs-scroll"><b>{c.name}</b>{c.text}</span>
           </Thing>
