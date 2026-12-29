@@ -10,6 +10,7 @@ import { PACE_MS, tellingOf } from '../../pace';
 import type { Deck, Move, Step } from '../../types';
 import { Ask, askedAt } from './Board';
 import { ground, type GroundPlan } from './cloth/ground';
+import { standsIn } from './comings';
 import { manaOf } from './cut';
 import { Door } from './Doorway';
 import { Chosen, Plate } from './Figure';
@@ -135,6 +136,7 @@ it('one thing is seen after the other: the parts of a spell, a card they took be
   expect(waits(step(0, null, 'deal', board({ hand: ['shock'] }, bat)), step(1, 'foe', 'choose', board(yours, bat)), step(2, 'you', 'turn', board(yours, bat, { active: 'you' })))[1]).toBeGreaterThanOrEqual(PULL.over - 1);
   const leaves = (id: string) => { const now = board({}, { creatures: ['elf', id] }); return game.leaves!(step(1, 'foe', 'resolve', now) as never, board({}, { creatures: ['elf'] }) as never, step(2, 'foe', 'attack', now) as never); };
   expect(leaves('hoof')).toBeGreaterThan(1.5 * leaves('monk'));
+  expect(leaves('monk') * PACE_MS).toBeGreaterThan(standsIn(undefined) + 200); // 2026-12-29: a creature's attack was heard before it had landed
 });
 
 // 2026-12-25: on a full machine the door opened on a dark ground, for nine pictures of the first match were drawn before its own.
