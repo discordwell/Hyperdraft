@@ -10,6 +10,7 @@ import type { Difficulty } from "../../../packages/run/src/index.ts";
 import { game, withPeople } from "../content/index.ts";
 import type { Shown } from "../fight/door.ts";
 import { TUNE, whoOf } from "../fight/joins.ts";
+import { HIGHER_THERE, type Higher } from "../fight/people.ts";
 import { type Fight, freeSeats } from "../fight/rules.ts";
 import { lot } from "./power.ts";
 import { type How, kit, whole } from "./run.ts";
@@ -44,7 +45,8 @@ export function play(seed: number, mode: string, who: string, difficulty: Diffic
 
 if (process.argv[1] === import.meta.filename) {
   const { values: v } = parseArgs({ options: { mode: { type: "string", default: "people" }, seed: { type: "string", default: "1" }, runs: { type: "string", default: "1" }, who: { type: "string", default: "knows" }, difficulty: { type: "string", default: "hard" }, likes: { type: "string", default: "taste" }, most: { type: "string", default: "8" }, least: { type: "string", default: "2" }, cards: { type: "string", default: "good" }, tune: { type: "string", default: "{}" } } });
-  const t = JSON.parse(v.tune) as Partial<typeof TUNE>;
+  const t = JSON.parse(v.tune) as Partial<typeof TUNE> & { readonly higher?: Partial<Higher> };
+  Object.assign(HIGHER_THERE, t.higher);
   Object.assign(TUNE, t, { takes: { ...TUNE.takes, ...t.takes }, costs: { ...TUNE.costs, ...t.costs } });
   for (let seed = Number(v.seed); seed < Number(v.seed) + Number(v.runs); seed++) {
     const likes: How["likes"] = v.likes === "taste" ? undefined : v.likes === "any" ? ((n) => (who: string) => 3 + lot(seed, n++, who))(0) : v.likes === "worst" ? (who) => 9 - POWER[who]! : (who) => POWER[who]!;

@@ -8,7 +8,7 @@ import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
 import type { FightVerb, Stands, Work } from "./cards.ts";
 import { NOTHING, dropOn, stays } from "./cards.ts";
-import { TUNE, joinRules, seatsOf, whoOf } from "./joins.ts";
+import { TUNE, higherIn, joinRules, seatsOf, whoOf } from "./joins.ts";
 import type { Building, Does, Person } from "./people.ts";
 import { ALONE_HANDS, BUILDINGS, DUE, EMAILS, ME, OPENS, PEOPLE, bearing, isOwner, readWho } from "./people.ts";
 export { DUE, OPENS } from "./people.ts";
@@ -405,7 +405,7 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
   }
   if (side === 0 && f.stands.copier > 0) make("emails", f.stands.copier);
   switch (does) {
-    case "strike": hand(n * k); break;
+    case "strike": hand((side === 0 && oddOf(m) === "rises" && higherIn(f).row > 0 ? higherIn(f).row : n) * k); break;
     case "emails": make("emails", n * k); break;
     case "calls": make("calls", n * k); break;
     case "shrug": make("shrug", n * k); break;
@@ -423,14 +423,14 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
       break;
     }
     case "again2": {
-      const at = row.indexOf(m), two = [row[at - 2], row[at - 1]];
-      for (let i = 0; i < k; i++) for (const q of two) if (q !== undefined) work(f, side, q, ev, by, m.id);
+      const at = row.indexOf(m), two = Array.from({ length: higherIn(f).before }, (_, i, all = higherIn(f).before) => row[at - all + i]);
+      for (let i = 0; i < k * higherIn(f).again; i++) for (const q of two) if (q !== undefined) work(f, side, q, ev, by, m.id);
       break;
     }
     case "callsToWork": {
       if (by.chief) break;
       // One of the row works once anyway, as whoever else takes calls does their job without one (main, 2026-12-28).
-      const calls = Math.max(1, take(f, side, m, ev));
+      const { calls: least } = higherIn(f), taken = take(f, side, m, ev), calls = least === "all" ? row.length + taken : Math.max(least, taken);
       for (let i = 0, j = 0; i < calls * k && f.over === null; i++, j++) {
         if (j >= row.length) j = 0;
         if (row[j] !== m) work(f, side, row[j]!, ev, { ...by, chief: true }, m.id);
@@ -450,14 +450,15 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
         f.fewer = Math.min(FEWER, f.fewer + k);
         break;
       }
-      for (const q of row) if (q !== m) q.cans += k;
-      ev?.push({ t: "cans", side, by: m.id, n: k });
+      for (const q of row) if (q !== m) q.cans += k * higherIn(f).cans;
+      ev?.push({ t: "cans", side, by: m.id, n: k * higherIn(f).cans });
       break;
     case "lift":
-      for (let i = 0; i < k; i++) {
+      for (let i = 0; i < k * higherIn(f).raises; i++) {
         let low: Man | null = null;
         for (const q of row) if (q !== m && q.top !== true && !isOwner(q.who) && q.step < TOP && (low === null || q.step < low.step)) low = q;
         if (low !== null) up(f, low, 1, ev);
+        if (low !== null && higherIn(f).works) work(f, side, low, ev, by, m.id);
       }
       break;
     case "rent": hand(n * k * f.crew.length); break;
@@ -562,7 +563,7 @@ function morning(f: Fight, ev: Log): void {
     const m = highest(f);
     if (m !== null) up(f, m, 1, ev);
   }
-  if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") up(f, m, 1, ev);
+  if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") for (const q of higherIn(f).row > 0 && f.crew.includes(m) ? f.crew : [m]) up(f, q, 1, ev);
   if (isLate(f))
     for (const m of f.room) {
       m.step++;

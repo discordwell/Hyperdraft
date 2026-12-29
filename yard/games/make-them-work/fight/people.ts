@@ -26,6 +26,15 @@ export type Person = {
 };
 /** The day a gift is wanted back; every so many days another one opens; and what a boss who hands over nothing by himself hands over for each step when he is alone. */
 export const DUE = 3, OPENS = 3, ALONE_HANDS = 5;
+/**
+ * How much of their one job those higher up do. `before`, `again`: how many before him a Team Lead makes work again, and how often. `calls`: how often a Chief of
+ * Staff has somebody work without any call, or everybody else once and one more for each call. `raises`, `works`: how many a Brand Coach raises, and whether
+ * they work at once. `cans`: what a Chief Efficiency Officer hands to everybody else.
+ */
+export type Higher = { readonly before: number; readonly again: number; readonly calls: number | "all"; readonly raises: number; readonly works: boolean; readonly cans: number; /** How many hours an owner who goes up a step every morning hands over in his row, where everybody there goes up with him; 0: as he does in the room, and he alone. */ readonly row: number };
+export const HIGHER_TODAY: Higher = { before: 2, again: 1, calls: 1, raises: 1, works: false, cans: 1, row: 0 };
+/** The same where his people are cards and whoever is higher up takes two seats (joins.ts): the coordinator, 2026-12-29, "an executive who takes two seats has to be worth two". */
+export const HIGHER_THERE: Higher = { before: 2, again: 2, calls: "all", raises: 2, works: true, cans: 2, row: 5 };
 /** So many emails make one hour more, for whoever works with them. */
 export const EMAILS = { every: 3 };
 

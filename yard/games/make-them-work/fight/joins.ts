@@ -10,7 +10,7 @@ import type { Card, Rules } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import type { PageRules } from "../../../packages/run/src/index.ts";
 import { CARDS } from "./cards.ts";
-import { ME, PEOPLE, type Rung, isOwner } from "./people.ts";
+import { HIGHER_THERE, HIGHER_TODAY, type Higher, ME, PEOPLE, type Rung, isOwner } from "./people.ts";
 
 export const VARIANT = "people";
 
@@ -47,11 +47,22 @@ export const hisPeople = (s: { readonly deck: readonly { readonly id: string }[]
 /** What the fight's rules hold more in such a run. */
 export const joinRules = (rules: Rules): Rules => ({ ...rules, people: 1, seats: TUNE.seats, certain: TUNE.certain });
 type Ruled = { readonly rules: Rules };
+/** What whoever is higher up does in this fight, on either side of it. */
+export const higherIn = (f: Ruled): Higher => (f.rules["people"] === undefined ? HIGHER_TODAY : HIGHER_THERE);
 /** How many seats somebody takes; in a run without people as cards everybody one. */
 export const seatsOf = (f: Ruled, who: string): number => (f.rules["people"] === undefined ? 1 : TUNE.takes[PEOPLE[who]!.rung]);
 
-/** What stands on their card beside their job. `now`: they are one of those who came up as the fight began. */
-export const alsoSays = (who: string, now = false): string => ((n) => `${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.draws === 0 || now ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(TUNE.takes[PEOPLE[who]!.rung]);
+/** How many seats somebody takes where his people are cards. */
+export const seatsTaken = (who: string): number => TUNE.takes[PEOPLE[who]!.rung];
+/** What is to say of them beside their job. `now`: they are one of those who came up as the fight began. */
+export const alsoSays = (who: string, now = false): string => ((n) => `${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.draws === 0 || now ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
+
+/** The two longest jobs in fewer words, for a phone's card; null for every other. */
+export function briefly(who: string, k: number): string | null {
+  const { does, n } = PEOPLE[who]!;
+  if (does === "emailsPerCall") return `Takes calls. ${n * k} hours, ${k} more for each email, and again for each call.`;
+  return does === "callsToWork" ? `Takes calls. Everybody else works again${k > 1 ? `, ${k} times` : ""}, somebody once more for each call.` : null;
+}
 
 /** The page after a fight: one of those who signed goes onto his list, or nobody. */
 export type JoinsAsk = { readonly ask: "joins"; readonly from: readonly string[] };

@@ -7,7 +7,8 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { game } from "../content/index.ts";
-import { PEOPLE } from "../fight/people.ts";
+import { joinRules } from "../fight/joins.ts";
+import { HIGHER_THERE, PEOPLE } from "../fight/people.ts";
 import { type Fight, apply, clone, start } from "../fight/rules.ts";
 import { pilots } from "./run.ts";
 import { EXPERT, think } from "./think.ts";
@@ -49,7 +50,8 @@ export const lot = (...of: readonly (string | number)[]): number => {
 export const mate = (at: number, i: number): string => ((of) => of[Math.floor(lot(at, i, "who") * of.length)]!)(lot(at, i, "rung") < 0.2 ? HIGHER : WHITE);
 
 if (process.argv[1] === import.meta.filename) {
-  const { values: v } = parseArgs({ options: { snap: { type: "string" }, from: { type: "string", default: "" }, part: { type: "string", default: "0/1" }, what: { type: "string", default: "alone" }, difficulty: { type: "string", default: "regular" } } });
+  const { values: v } = parseArgs({ options: { snap: { type: "string" }, from: { type: "string", default: "" }, part: { type: "string", default: "0/1" }, what: { type: "string", default: "alone" }, difficulty: { type: "string", default: "regular" }, /** With the rules of the trial (fight/joins.ts), and how much whoever is higher up does there. */ people: { type: "string" }, only: { type: "string", default: "" } } });
+  if (v.people !== undefined) Object.assign(HIGHER_THERE, JSON.parse(v.people));
   if (v.snap !== undefined) {
     const [a, b] = v.snap.split("-").map(Number) as [number, number];
     for (let seed = a; seed <= (b ?? a); seed++) {
@@ -70,12 +72,12 @@ if (process.argv[1] === import.meta.filename) {
     const all = readFileSync(v.from, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Snap), [i, of] = v.part.split("/").map(Number) as [number, number];
     const tell = (at: number, who: string, n: number, r: ReturnType<typeof fight>): void => console.log(JSON.stringify({ at, act: all[at]!.act, rank: all[at]!.rank, what: v.what, who, n, ...r } satisfies Fight1));
     for (let at = i; at < all.length; at += of) {
-      const s = all[at]!, two = [mate(at, 0), mate(at, 1)];
+      const was = all[at]!, s = v.people === undefined ? was : { ...was, rules: joinRules(was.rules) }, two = [mate(at, 0), mate(at, 1)];
       if (v.what === "number") for (let n = 0; n <= 9; n++) tell(at, "", n, fight(s, Array.from({ length: n }, (_, k) => mate(at, k))));
       else {
         const beside = v.what === "alone" ? [] : two;
         tell(at, "", 0, fight(s, beside));
-        for (const who of [...WHITE, ...HIGHER, "rival"]) tell(at, who, 1, v.what === "late" ? fight(s, beside, PLENTY, who) : fight(s, v.what === "first" ? [who, ...beside] : [...beside, who]));
+        for (const who of v.only === "" ? [...WHITE, ...HIGHER, "rival"] : v.only.split(",")) tell(at, who, 1, v.what === "late" ? fight(s, beside, PLENTY, who) : fight(s, v.what === "first" ? [who, ...beside] : [...beside, who]));
       }
     }
   }
