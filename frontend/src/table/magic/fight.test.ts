@@ -117,4 +117,6 @@ it('the life that ends the match is struck to nothing once', () => {
   const blow = (by: string) => ({ kind: 'blow', blows: [[by, 'p2', 3]] });
   expect(blowOf(blow('a'), board(3))).toMatchObject({ last: true, set: { 'foe.life': 0 } });
   expect(blowOf(blow('b'), board(0))).toBeNull();
+  expect(blowOf({ kind: 'blow', blows: [['b', 'p2', 3], ['b', 'a', 2], ['a', 'b', 2]] }, board(0))).toBeNull(); // in one beat with a pair that fights
+  expect(blowOf({ kind: 'blow', blows: [['b', 'p2', 3], ['a', 'p1', 20]] }, board(0))).toMatchObject({ last: true, blows: [['a', 'p1', 20]] }); // both fall
 });
