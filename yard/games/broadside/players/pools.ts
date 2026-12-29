@@ -17,7 +17,7 @@ const FROM: Readonly<Record<string, Offer["from"]>> = { start: "opening", fight:
 const COSTS: Readonly<Record<string, number>> = { fight: 0.08, captain: 0.2, end: 0.3 };
 const RANK: Readonly<Record<string, Met["what"]>> = { fight: "fight", captain: "hard", end: "boss" };
 
-type Toy = { readonly over: (f: unknown) => string | null; readonly see: (f: unknown) => { readonly me: { readonly hull: number } }; readonly ROAD: { readonly cards: Readonly<Record<string, readonly [number, string]>> }; readonly NAMES: Readonly<Record<string, string>> };
+type Toy = { readonly over: (f: unknown) => string | null; readonly see: (f: unknown) => { readonly me: { readonly hull: number } }; readonly ROAD: { readonly cards: Readonly<Record<string, readonly [number, string]>>; readonly families?: readonly (readonly string[])[] }; readonly NAMES: Readonly<Record<string, string>> };
 /** All that lies at a stop besides what is typed for the page. */
 type Lies = { readonly offer?: readonly string[]; readonly one?: { readonly parts: readonly string[] }; readonly card?: string | null; readonly part?: string | null; readonly shown?: number; readonly finds?: readonly { readonly card?: string; readonly part?: string }[]; readonly stock?: readonly { readonly id: string }[]; readonly goods?: readonly { readonly id: string }[] };
 
@@ -70,7 +70,7 @@ function walk({ difficulty, fought }: How): Walk {
   const acts = Array.from({ length: ACTS }, (_, i) => i + 1), all = (of: string): string[] => Object.entries(toy.ROAD.cards).flatMap(([id, [, r]]) => (r === of ? [id] : []));
   return {
     stock: {
-      title: "Ponderous", acts: ACTS, names: toy.NAMES,
+      title: "Ponderous", acts: ACTS, names: toy.NAMES, kinds: (toy.ROAD.families ?? []).map((ids, i) => ({ name: `family ${i + 1}`, ids })),
       pools: [...Object.entries(RARITY).map(([group, its]) => ({ what: CARD, group, ids: all(its) })), { what: "part", group: "", ids: Object.keys(whole.COMMON).filter((id) => PARTS[id] !== undefined) }],
       foes: acts.flatMap((act) => {
         const { kinds, captains, end, first: soft = [] } = whole.act(act - 1);

@@ -47,6 +47,9 @@ async function walked(threads: Threads, game: string, how: How, from: number, mo
 
 const cardsIn = (r: Read): readonly Reading[] => RARITIES.map((x) => r.groups.find((g) => g.what === CARD && g.group === x)).filter((g) => g !== undefined);
 
+/** What a run shows of the middle kind of deck. */
+const middle = (r: Read, f: (k: Read["kinds"][number]) => number): number => [...r.kinds.map(f)].sort((a, b) => a - b)[Math.floor(r.kinds.length / 2)] ?? 0;
+const kinds = (r: Read): string => `of the middle one a run shows ${n1(middle(r, (k) => k.shown))} cards, ${n1(middle(r, (k) => k.act1))} in Act 1, and one offer in ${n1(1 / Math.max(0.001, middle(r, (k) => k.offers)))} shows one`;
 const what = (g: Reading): string => (g.what === CARD ? g.group : `${g.what}s${g.group === "" ? "" : ` ${g.group}`}`);
 
 function page(stock: Stock, r: Read, spireRead: Read): string {
@@ -64,7 +67,7 @@ function page(stock: Stock, r: Read, spireRead: Read): string {
     line("THE DECK", `begins with ${n1(l.deck.first)}; our player takes ${n1(l.all.took)} and is given ${n1(l.all.given)}, ${n1(l.act1.took + l.act1.given)} of them in Act 1, and ends with ${n1(l.deck.last)}   [begins with ${SPIRE_DECK.first}, takes ${n1(s.all.took)}, ends with ${SPIRE_DECK.last}]`),
     "", row("", what, true),
     row("the pool", (g) => String(g.pool)),
-    row("shown a run", (g) => n1(g.shown)),
+    row("shown or given a run", (g) => n1(g.shown)),
     row("OF TEN RUNS, SO MANY SHOW A GIVEN ONE", (g) => ten(g.chance)),
     row("  by the end of Act 1", (g) => ten(g.act1)),
     row("  the luck of these runs leaves open", (g) => `±${(10 * g.give).toFixed(2)}`, true),
@@ -76,6 +79,7 @@ function page(stock: Stock, r: Read, spireRead: Read): string {
     row("of what either of two runs shows, both show", (g) => pc(g.alike)),
     row("a pool that would show one as often as the Spire's", (g) => ((t) => (t === undefined ? "-" : String(poolFor(g.shown, t.chance))))(theirs[r.groups.indexOf(g)]), true),
     "",
+    ...(r.kinds.length === 0 ? [] : [line("KINDS OF DECK", `${kinds(r)}: ${[...r.kinds].sort((a, b) => b.shown - a.shown).map((k) => `${k.name} ${k.cards} cards, ${n1(k.shown)}`).join("; ")}   [${kinds(spireRead)}: ${spireRead.kinds.map((k) => `${k.name} ${k.cards}, ${n1(k.shown)}`).join("; ")}]`)]),
     line("FOES", [...new Set(r.foes.map((f) => f.act))].map((act) => `Act ${act}: ${r.foes.filter((f) => f.act === act).map((f) => `${n1(f.a)} ${f.what} of ${f.pool} (a given one in ${ten(f.chance)})`).join(", ")}`).join("\n              ")),
     ...r.events.map((e) => line("EVENTS", `${n1(e.a)} a run of the ${e.pool} met in all these runs, a given one in ${ten(e.chance)}   [${n1(s.met.event)} of 51, ${ten(spireRead.events[0]!.chance)}]${r.events.length > 1 ? ` (${e.at})` : ""}`)),
     ...r.groups.map((g) => (g.never.length > 0 ? line("NEVER SHOWN", `${what(g)}: ${g.never.map(name).join(", ")}`) : line("", `${what(g)}: least ${name(g.least[0])}, most ${name(g.most[0])}`))),
@@ -86,9 +90,9 @@ function page(stock: Stock, r: Read, spireRead: Read): string {
 export function line(title: string, r: Read): string {
   const cards = cardsIn(r), { length: l } = r, slash = (f: (g: Reading) => string): string => cards.map(f).join(" / ");
   const things = r.groups.filter((g) => g.what !== CARD), [event] = r.events;
-  return `| ${title} | ${cards.reduce((a, g) => a + g.pool, 0)}: ${slash((g) => String(g.pool))} | ${l.acts} (${l.stops.map((x) => Math.round(x)).join(", ")}): ${Math.round(l.met.fight)} + ${Math.round(l.met.hard)} + ${Math.round(l.met.boss)} | ${n1(l.all.n)} / ${Math.round(l.all.shown)} | ${n1(l.act1.n)} / ${Math.round(l.act1.shown)} | **${slash((g) => ten(g.chance))}** | ${slash((g) => ten(g.act1))} | ${slash((g) => pc(g.again))} | ${slash((g) => pc(g.partner))} | ${n1(l.all.took + l.all.given)} | ${Math.round(l.deck.last)} | ${things.map((g) => `${g.pool} ${what(g)}: ${ten(g.chance)}`).join("; ") || "-"} | ${event === undefined ? "-" : `${n1(event.a)} of ${event.pool}: ${ten(event.chance)}`} |`;
+  return `| ${title} | ${cards.reduce((a, g) => a + g.pool, 0)}: ${slash((g) => String(g.pool))} | ${l.acts} (${l.stops.map((x) => Math.round(x)).join(", ")}): ${Math.round(l.met.fight)} + ${Math.round(l.met.hard)} + ${Math.round(l.met.boss)} | ${n1(l.all.n)} / ${Math.round(l.all.shown)} | ${n1(l.act1.n)} / ${Math.round(l.act1.shown)} | **${slash((g) => ten(g.chance))}** | ${slash((g) => ten(g.act1))} | ${slash((g) => pc(g.again))} | ${slash((g) => pc(g.partner))} | ${r.kinds.length === 0 ? "-" : `${n1(middle(r, (k) => k.shown))}, ${n1(middle(r, (k) => k.act1))}`} | ${n1(l.all.took + l.all.given)} | ${Math.round(l.deck.last)} | ${things.map((g) => `${g.pool} ${what(g)}: ${ten(g.chance)}`).join("; ") || "-"} | ${event === undefined ? "-" : `${n1(event.a)} of ${event.pool}: ${ten(event.chance)}`} |`;
 }
-export const HEAD = "| Game | Pool: common / uncommon / rare | Acts, their stops, fights + hard + bosses | Offers / cards shown | of these in Act 1 | Of ten runs, so many show a given common / uncommon / rare | by the end of Act 1 | Taken in Act 1: shown once more | A named one after Act 1 | Cards that join | Deck at the end | Things: a given one in so many of ten | Events a run: a given one |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|";
+export const HEAD = "| Game | Pool: common / uncommon / rare | Acts, their stops, fights + hard + bosses | Offers / cards shown | of these in Act 1 | Of ten runs, so many show a given common / uncommon / rare | by the end of Act 1 | Taken in Act 1: shown once more | A named one after Act 1 | Cards of one kind of deck shown, of these in Act 1 | Cards that join | Deck at the end | Things: a given one in so many of ten | Events a run: a given one |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
 
 export async function main(argv: readonly string[]): Promise<number> {
   const { values: v } = parseArgs({ args: [...argv], options: { game: { type: "string" }, seconds: { type: "string", default: "40" }, runs: { type: "string", default: "4000" }, from: { type: "string", default: "1" }, fought: { type: "boolean", default: false }, difficulty: { type: "string", default: "hard" }, threads: { type: "string" }, json: { type: "string" } } });

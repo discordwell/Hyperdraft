@@ -7,7 +7,7 @@
 import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import type { CardDef, Game, RelicDef } from "@yard/core";
-import { isOffered } from "@yard/core";
+import { deckKindsOf, isOffered } from "@yard/core";
 import type { Book, CardOffer, FightDoor, Pilots, Rank, Run, RunState } from "@yard/run";
 import { loose, packOf, pick, pilotsOf, runOf } from "@yard/run";
 import { SKILLS, gameRefOf, loadGame, makeBot, manifestOf, parseFlags, splitFlags } from "@yard/sim";
@@ -77,6 +77,7 @@ function stockOf(game: Game): Stock {
       return ids.length === 0 ? [] : [{ act: a, what: RANK[t], ids }];
     })),
     names: Object.fromEntries([...Object.values(cards), ...Object.values(relics)].map((x) => [x.id, x.name])),
+    kinds: deckKindsOf(game).map((k) => ({ name: k.name, ids: k.cards })),
   };
 }
 
@@ -115,6 +116,7 @@ function behindDoor(title: string, whole: Book, pilots: Pilots, also: Also | und
         const ids = Object.entries(whole.groups).filter(([, g]) => g.act === a && g.rank === what).map(([id]) => id);
         return ids.length === 0 ? [] : [{ act: a, what, ids }];
       })),
+      kinds: [...new Set(at.map(([, c]) => c.build))].map((build) => ({ name: build, ids: at.flatMap(([id, c]) => (c.build === build ? [id] : [])) })),
     },
     run(seed) {
       const [knows, looks] = [pilots.knows(seed), pilots.looks(seed)];

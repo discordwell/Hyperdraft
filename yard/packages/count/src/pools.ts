@@ -19,7 +19,7 @@ export type Seen = {
 };
 /** What can be shown: `cards` by rarity, then whatever else a run is given, by what the game calls it. */
 export type Pool = { readonly what: string; readonly group: string; readonly ids: readonly string[] };
-export type Stock = { readonly title: string; readonly acts: number; readonly pools: readonly Pool[]; readonly foes: readonly { readonly act: number; readonly what: "fight" | "hard" | "boss"; readonly ids: readonly string[] }[]; readonly names: Readonly<Record<string, string>> };
+export type Stock = { readonly title: string; readonly acts: number; readonly pools: readonly Pool[]; readonly foes: readonly { readonly act: number; readonly what: "fight" | "hard" | "boss"; readonly ids: readonly string[] }[]; readonly names: Readonly<Record<string, string>>; /** The kinds of deck there are, by the game's own list, with the cards that make one. */ readonly kinds?: readonly { readonly name: string; readonly ids: readonly string[] }[] };
 export type Counted = { readonly stock: Stock; readonly runs: readonly Seen[] };
 
 export const CARD = "card";
@@ -62,8 +62,10 @@ export type Length = {
   readonly act1: { readonly n: number; readonly shown: number; readonly took: number; readonly given: number };
   readonly deck: { readonly first: number; readonly last: number; readonly better: number };
 };
+/** Cards of one kind of deck: how many there are, how many a run shows, how many of those in Act 1, and the share of card offers that show one. */
+export type KindReading = { readonly name: string; readonly cards: number; readonly shown: number; readonly act1: number; readonly offers: number };
 export type MetReading = { readonly act: number; readonly what: Met["what"]; readonly pool: number; readonly a: number; readonly chance: number };
-export type Read = { readonly runs: number; readonly cut: number; readonly length: Length; readonly groups: readonly Reading[]; readonly foes: readonly MetReading[]; /** By the kind of stop they stand at, the largest pool first; a stop that always asks the same is no event. */ readonly events: readonly (Omit<MetReading, "act" | "what"> & { readonly at: string })[] };
+export type Read = { readonly runs: number; readonly cut: number; readonly length: Length; readonly groups: readonly Reading[]; readonly kinds: readonly KindReading[]; readonly foes: readonly MetReading[]; /** By the kind of stop they stand at, the largest pool first; a stop that always asks the same is no event. */ readonly events: readonly (Omit<MetReading, "act" | "what"> & { readonly at: string })[] };
 
 const mean = (xs: readonly number[]): number => (xs.length === 0 ? 0 : xs.reduce((a, x) => a + x, 0) / xs.length);
 const give = (xs: readonly number[]): number => {
@@ -105,10 +107,11 @@ function readPool(runs: readonly Seen[], { what, group, ids }: Pool): Reading {
   };
 }
 
-function lengthOf(runs: readonly Seen[], acts: number): Length {
+/** `pool`: every card an offer can show. What comes without one and is none of them (a beer, a burden, a card for one fight) is no card that joins. */
+function lengthOf(runs: readonly Seen[], acts: number, pool: ReadonlySet<string>): Length {
   const kinds = ["fight", "hard", "boss", "event"] as const, froms = ["opening", "fight", "hard", "boss", "event", "shop"] as const;
   const met = (at: (act: number) => boolean) => Object.fromEntries(kinds.map((k) => [k, mean(runs.map((r) => r.met.filter((m) => m.what === k && at(m.act)).length))])) as Record<Met["what"], number>;
-  const cards = (r: Seen, act?: number) => r.offers.filter((o) => o.what === CARD && (act === undefined || o.act === act));
+  const cards = (r: Seen, act?: number) => r.offers.filter((o) => o.what === CARD && (act === undefined || o.act === act) && (o.from !== "given" || pool.has(o.ids[0]!)));
   const all = (act?: number) => ({
     n: mean(runs.map((r) => cards(r, act).filter((o) => o.from !== "given").length)),
     shown: mean(runs.map((r) => cards(r, act).filter((o) => o.from !== "given").reduce((a, o) => a + o.ids.length, 0))),
@@ -124,6 +127,19 @@ function lengthOf(runs: readonly Seen[], acts: number): Length {
     all: all(), act1: all(1),
     deck: { first: mean(runs.map((r) => r.deck.first)), last: mean(runs.map((r) => r.deck.last)), better: mean(runs.map((r) => r.deck.better)) },
   };
+}
+
+/** Fewer cards than this are a trick and no kind of deck. */
+const FEW = 5;
+function kindsOf(runs: readonly Seen[], { kinds = [], pools }: Stock): KindReading[] {
+  const pool = new Set(pools.flatMap((p) => (p.what === CARD ? p.ids : [])));
+  return kinds.flatMap(({ name, ids }) => {
+    const of = new Set(ids.filter((id) => pool.has(id)));
+    if (of.size < FEW) return [];
+    const cards = runs.map((r) => r.offers.flatMap((o) => (o.what === CARD && o.from !== "given" ? [{ act: o.act, n: o.ids.filter((id) => of.has(id)).length }] : [])));
+    const sum = (r: readonly { readonly n: number }[]): number => r.reduce((a, o) => a + o.n, 0), all = cards.flat();
+    return [{ name, cards: of.size, shown: mean(cards.map(sum)), act1: mean(cards.map((r) => sum(r.filter((o) => o.act === 1)))), offers: all.filter((o) => o.n > 0).length / Math.max(1, all.length) }];
+  });
 }
 
 /** An event is told by what is chosen between there (ways joined by `|`); met with less to pay with it shows fewer of them, and is the same one. */
@@ -144,7 +160,7 @@ export function read({ stock, runs: all }: Counted): Read {
     if (m.what === "event") events.set(m.at ?? "event", [...(events.get(m.at ?? "event") ?? []), { n, id: m.id }]);
   }));
   return {
-    runs: runs.length, cut: all.length - runs.length, length: lengthOf(runs, stock.acts), groups: stock.pools.map((p) => readPool(runs, p)),
+    runs: runs.length, cut: all.length - runs.length, length: lengthOf(runs, stock.acts, new Set(stock.pools.flatMap((p) => (p.what === CARD ? p.ids : [])))), groups: stock.pools.map((p) => readPool(runs, p)), kinds: kindsOf(runs, stock),
     foes: stock.foes.map(({ act, what, ids }) => {
       const met = runs.map((r) => r.met.flatMap((m) => (m.act === act && m.what === what ? [m.id] : [])));
       const known = new Set([...ids, ...met.flat()]);

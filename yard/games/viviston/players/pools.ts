@@ -1,17 +1,23 @@
-// What a run shows of the parts, people and arms there are, for `pnpm yard pools --game viviston` (packages/count/src/walks.ts). Her fights are fought,
-// for what she holds as one ends is what she may choose from; one that is lost counts as won and leaves her a third of her blood.
+// What a run shows of the parts, people and arms there are, for `pnpm yard pools --game viviston` (packages/count/src/walks.ts). What she holds as a fight
+// ends is what she may choose from, and a run whose fights are fought takes a quarter of a minute. So each is won at once, for the share of her blood
+// such a fight costs, and she holds as many of its wrecks as her quick player does. With `--fought` they are fought; one that is lost counts as won and
+// leaves her a third of her blood.
 
 import type { Met, Offer, Pool, Seen } from "../../../packages/count/src/pools.ts";
 import { CARD, RARITIES } from "../../../packages/count/src/pools.ts";
 import type { How, OwnPools, Walk } from "../../../packages/count/src/walks.ts";
 import { book, game, tongue } from "../content/index.ts";
-import type { FightDoor } from "../rules/fight-door.ts";
+import { loose } from "../rules/dice.ts";
+import type { FightDoor, FightSetup } from "../rules/fight-door.ts";
 import { runOf } from "../rules/run.ts";
 import type { RunState } from "../rules/types.ts";
 import { HABITS } from "./captain.ts";
 import { pilot } from "./run.ts";
 
 const SPARED = 0.3, LONG = 60;
+const COSTS = { fight: 0.08, hard: 0.2, boss: 0.3 } as const;
+/** Of ten ships that leave a wreck she holds that of so many: 830 of 980 in 390 fights on Hard (29 December 2026). */
+const HELD = 0.85;
 const PERSON = "person", ARM = "arm";
 type Laid = Pick<Offer, "from" | "what" | "ids">;
 
@@ -34,19 +40,24 @@ function laidOut(s: RunState): readonly Laid[] {
 }
 
 function walk(how: How): Walk {
-  let closes = false;
+  let closes = false, now: FightSetup | null = null;
   const door: FightDoor = {
     ...book.door,
-    over: (f) => (closes || book.door.over(f) !== null ? "won" : null),
+    start: (setup) => book.door.start((now = setup)),
+    over: (f) => (closes || !how.fought || book.door.over(f) !== null ? "won" : null),
     result(f) {
       const r = book.door.result(f);
+      if (!how.fought && now !== null) {
+        const d = loose(now.seed), { foes, rank } = now;
+        return { ...r, blood: Math.max(7, r.blood - Math.round(COSTS[rank] * book.door.health(f).youMax)), wrecks: foes.flatMap((foe) => (book.foes[foe]!.wrecks !== 0 && d() < HELD ? [{ foe, parts: book.foes[foe]!.parts }] : [])) };
+      }
       return book.door.over(f) === "won" || r.blood > 0 ? r : { ...r, blood: Math.ceil(SPARED * book.door.health(f).youMax) };
     },
   };
   const run = runOf({ ...book, door }), all = <T>(of: Readonly<Record<string, T>>, is: (x: T, id: string) => boolean): string[] => Object.entries(of).flatMap(([id, x]) => (is(x, id) ? [id] : []));
   const seen = (seed: number): Seen => {
     let s = run.newRun({ seed, difficulty: how.difficulty }), turns = 0, stop = "", open: Offer[] = [], pages = new Set<string>(), end: string = "won";
-    const player = pilot(HABITS, how.fought ? "TWO" : "QUICK", seed), offers: Offer[] = [], met: Met[] = [], stops: number[] = [], first = s.deck.length;
+    const player = pilot(HABITS, "QUICK", seed), offers: Offer[] = [], met: Met[] = [], stops: number[] = [], first = s.deck.length;
     /** It has come aboard: off what lay there, or unasked. */
     const joined = (what: string, id: string): void => {
       const at = open.find((o) => o.what === what && o.ids.includes(id));
@@ -62,7 +73,7 @@ function walk(how: How): Walk {
         const now = laid.map((o): Offer => ({ ...o, act: s.act, took: [] }));
         open.unshift(...now), offers.push(...now), pages.add(page);
       }
-      const key = player(s);
+      const key = s.place.at === "fight" && s.asks.length === 0 && !how.fought ? "f:end" : player(s);
       turns = s.place.at !== "fight" ? 0 : key === "f:end" ? turns + 1 : turns;
       closes = turns > LONG;
       const r = run.step(s, key);
@@ -90,7 +101,7 @@ function walk(how: How): Walk {
       title: "HOLD FAST", acts: book.numbers.acts, pools, names: Object.fromEntries(pools.flatMap((p) => p.ids.map((id) => [id, tongue.name(id)]))),
       foes: [1, 2, 3].flatMap((act) => (["fight", "hard", "boss"] as const).map((what) => ({ act, what, ids: all(game.content.groups, (g) => g.act === act && g.rank === what) }))).filter((f) => f.ids.length > 0),
     },
-    goes: how.fought ? "every fight played" : "her own quick player, who fights every fight",
+    goes: how.fought ? "every fight played" : "her own player chooses the way, and every fight is won at once",
     run: seen,
   };
 }

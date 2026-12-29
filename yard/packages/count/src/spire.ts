@@ -20,6 +20,8 @@ export const SPIRE_DECK = { first: 10, last: 29.6 };
 /** Fights of an act: the easy ones it begins with, how many of them, then the others; elites; bosses. */
 const FOES = [{ easy: 4, first: 3, others: 10 }, { easy: 5, first: 2, others: 8 }, { easy: 3, first: 2, others: 8 }];
 const ELITES = 3, BOSSES = 3, EVENTS = 51;
+/** Cards that make a thing or pay for it, without those that only carry its word: commons, uncommons, rares (docs/yard/research/reference-mechanic-share.md). */
+const KINDS = { poison: [3, 4, 2], exhaust: [2, 6, 3], Strength: [2, 3, 2] } as const;
 
 const ids = (name: string, n: number): string[] => Array.from({ length: n }, (_, i) => `${name} ${i + 1}`);
 const cardsOf = Object.fromEntries(RARITIES.map((r) => [r, ids(r, CARDS[r])])) as Record<(typeof RARITIES)[number], string[]>;
@@ -96,7 +98,7 @@ export function spire(runs: number, shops = true): Counted {
   const pool = (what: string, group: string, of: readonly string[]): Pool => ({ what, group, ids: of });
   return {
     stock: {
-      title: "Slay the Spire", acts: 3, names: {},
+      title: "Slay the Spire", acts: 3, names: {}, kinds: Object.entries(KINDS).map(([name, of]) => ({ name, ids: RARITIES.flatMap((r, i) => cardsOf[r].slice(0, of[i])) })),
       pools: [...RARITIES.map((r) => pool(CARD, r, cardsOf[r])), pool("artifact", "", Object.entries(RELICS).flatMap(([k, n]) => ids(`${k} relic`, n))), pool("artifact", "from a boss", ids("boss relic", BOSS_RELICS))],
       foes: FOES.flatMap(({ easy, others }, i) => [
         { act: i + 1, what: "fight" as const, ids: [...ids(`easy ${i + 1}`, easy), ...ids(`fight ${i + 1}`, others)] },
