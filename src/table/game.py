@@ -90,6 +90,7 @@ class TableGame:
     lets: frozenset[str] = frozenset()  # kinds of answer that leave a move as it was foreseen: a guest's line goes on after them
     waves: frozenset[str] = frozenset()  # the ids of such answers, in a game where they are no step of their own
     way: Optional["Way"] = None  # what the road has to know of this game (``road.py``); None: no road leads through it
+    makes: bool = True  # whether cards come to be in a match (tokens, copies). Where none does, one that a preview finds and that was not there came out of a deck, a hand or a pile face down: it is told as unsure
     tells: bool = False  # whether a ``forced`` move is a step of its own, seen like one the person made, and part of what a preview shows
     replies: int = 3  # deals in which the other side's answer to the best line is looked at and told
 

@@ -243,7 +243,7 @@ function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard;
     : !board.lanes[n].lit ? `${who === 'you' ? 'You' : 'They'} can mine here, once a turn: ${say(gives)}. It is dark: Folk mine only where it is lit.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`
     : `${who === 'you' ? 'You or a worker' : 'They or a worker of theirs'} can mine here, once a turn: ${say(gives)}. A worker adds its own.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`;
   const holds = (left: number, top: number) => (
-    <span className="mc-gives" data-mined={mined ? '' : undefined} data-idle={idle ? '' : undefined} data-sought={sought.length ? '' : undefined} style={{ left, top, '--bit': `${Math.max(16, box.width * 0.35)}px` } as CSSProperties} data-say={says}>
+    <span className="mc-gives" data-mined={mined ? '' : undefined} data-idle={idle ? '' : undefined} data-sought={sought.length ? '' : undefined} data-weighed={sought.length ? '' : undefined} style={{ left, top, '--bit': `${Math.max(16, box.width * 0.35)}px` } as CSSProperties} data-say={says}>
       <Bits of={gives} sought={sought} />
       {later.length > 0 && <><i className="mc-later" /><Bits of={Object.fromEntries(later.map((s) => [s, 1]))} sought={later} /></>}
     </span>
