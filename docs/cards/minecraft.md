@@ -61,7 +61,7 @@ The other seven decks of the old game are in the code and are not dealt.
 - Health, oil, materials, gear and own strike of both players.
 - Before you let go: what this does, with the numbers before and after.
 - Every card of the hand whole and with its name, on phones too: up to ten of them. What it costs stands in the upper left corner, one material under the other on a phone held sideways, for a neighbour covers any other place.
-- The first hand in the middle, each card with its sentence (`first-hand.css`), until a press or for six seconds. In the match itself no sentence: whoever asks for a square or a mob has what they want over their head (`Wants` in `World.tsx`).
+- The first hand in the middle, each card with its sentence (`first-hand.css`), until somebody presses; where each of its cards has been in a first hand on this browser before, it goes down by itself after 1.2 s. In the match itself no sentence: whoever asks for a square or a mob has what they want over their head (`Wants` in `World.tsx`).
 - Beside a mob its own one or two sentences. Tired, Worker and Quick are only named there, and explained when somebody asks.
 
 ## For whoever builds on
