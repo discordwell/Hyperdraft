@@ -125,8 +125,8 @@
 .cats-ticket:has(> .cats-of) { grid-auto-flow: column; column-gap: .22em; }
 .cats-ticket b { display: flex; align-items: center; gap: .16em; }
 .cats-ticket > .cats-mark { margin: -.1em 0 .16em; }
-.cats-danger { position: absolute; right: calc(100% - .3em); top: -.5em; rotate: -4deg; }
-.cats[data-phone] .cats-danger { right: auto; left: .5em; top: auto; bottom: calc(100% - .3em); } /* beside it is the number */
+.cats-danger { position: absolute; margin-right: calc(var(--nth, 0) * .9em); right: calc(100% - .3em); top: -.5em; rotate: -4deg; }
+.cats[data-phone] .cats-danger { right: auto; margin: 0; left: calc(.5em + var(--nth, 0) * 1.3em); top: auto; bottom: calc(100% - .3em); } /* beside it is the number */
 .cats-danger::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #fbf1da; box-shadow: 0 0 0 2px var(--t-bad), 0 2px 4px rgb(25 15 50 / .4); }
 /* two ends of one trick: two halves of a ticket, torn along the dots */
 .cats-torn { position: relative; z-index: 3; display: flex; }
