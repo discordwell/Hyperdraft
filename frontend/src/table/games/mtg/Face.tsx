@@ -19,8 +19,8 @@ export function Face({ card, size }: FaceProps<Card>) {
   return <Strip card={card} width={320} />;
 }
 
-/** One of the hand that is being chosen: it says in words what it does. The owner, 2026-12-29: "It is the one quiet moment in which one reads one's cards, nothing moves, and nobody can choose what to
- * give back without knowing what it does." At a desk a long card, on a phone its painting and its words beside each other (`first.css`). */
+/** One of the hand that is being chosen: it says in words what it does (decided by the coordinator, 29 December 2026: nothing moves here, and what one gives back one has to have read). At a desk a long
+ * card, on a phone a wide one (`first.css`). */
 export const Reads = ({ card, on: { lies, w, h }, u }: { card: Card | undefined; on: Layout['first']; u: number }) => (typeof card?.name === 'string' ? <Whole card={card} size={lies === 'row' ? fits(card, w - 30, h * 0.6, 14.4, 20) : fits(card, w * u - 20, h * u - 62, 10, 13)} /> : <Back />);
 /** How large its words may be written so that all of them stand in `wide` by `high`, and the painting keeps the rest. A letter is .46 of its size wide, and half of a paragraph's last line stays empty. */
 const fits = (card: Card, wide: number, high: number, least: number, most: number): number => { const words = wordsOf(card), n = words.join('').length + words.length * (wide / most) * 0.8; return Math.max(least, Math.min(most, 0.94 * Math.sqrt((wide * high) / (0.55 * n)))); };

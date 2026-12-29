@@ -1,5 +1,5 @@
-/* The first hand, kept, given back, or a part of it to the bottom. Every card of it says in words what it does. The owner, 2026-12-29: "It is the one quiet moment in which one reads one's cards, nothing
-   moves, and nobody can choose what to give back without knowing what it does." (docs/cards/FRAME.md 140.) At a desk seven long cards stand side by side; on a phone each is a tile, its painting and its
+/* The first hand, kept, given back, or a part of it to the bottom. Every card of it says in words what it does: decided by the coordinator, 29 December 2026
+   (nothing moves here, and what one gives back one has to have read; docs/cards/FRAME.md 140). At a desk seven long cards stand side by side; on a phone each is a tile, its painting and its
    words beside each other: four over three on its side, two beside each other upright (`first` in layout.ts). Under them two answers of one size, the main one on the right as everywhere here; nothing
    lies on them, whatever is pointed at. */
 .ty[data-first] .ty-hand { --t-card-w: calc(var(--across) / .93); bottom: var(--foot); width: calc(var(--across) * 8); height: var(--high); }
