@@ -34,6 +34,8 @@ entry, by its address. `same`: what players of other games say for what this one
 `{"mana": "energy"}`; the search looks for both."""
 CREDITS = {"scp": "The world is that of the SCP Wiki (scp-wiki.wikidot.com) and its many authors, under CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0). What this game makes of it is shared under the same licence.",
            "depths": "Its music and its sounds are our own. They are drawn in your browser while you play: there is no recording in them, and nobody else's tune.",
+           "finance": "Its music and its sounds are our own. The street band is drawn in your browser while you play, tuba, banjo and all: there is no recording in it, and nobody else's tune.",
+           "yugioh": "Its music and its sounds are our own. They are drawn in your browser while you play: there is no recording in them, and nobody else's tune.",
            "draft": "The band in the train and every other sound here are our own. They are drawn in your browser while you play: there is no recording in them, and nobody else's tune.",
            "mtg": "Its music and its sounds are our own. They are drawn in your browser while you play: there is no recording in them, and nobody else's tune.",
            "minecraft": "Its music and its sounds are our own. They are drawn in your browser while you play: there is no recording in them, and nobody else's tune, not Minecraft's own either."}

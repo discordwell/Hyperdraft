@@ -55,6 +55,19 @@ The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camer
 ## For whoever builds on
 
 - **Counted in whole matches (28 December 2026, [count.md](count.md)):** Dragons are the weakest, 43 ±8 of 100, and a strong player gets nothing out of them; Burn is the best and the easiest, 56 ±8. Great turns are as rare as in Magic (0.7 a match).
+- **Goat Control's list, 29 December 2026.** Four new players of two rounds sat with cards they could not play. Counted (`scripts/table/duel_lists.py`): a card is dead in a turn in which nothing can be done with it. Of 100 card-turns in the hand 24 were dead on Hard and 29 on Regular; Warriors and Monarchs have 11 to 15, Burn 5, Dragons 29 and 38. A third of Goat Control's were two cards: Metamorphosis (dead half of its turns) and Chaos Sorcerer (three quarters).
+  Out: one of three Metamorphosis, Chaos Sorcerer, one of two Sakuretsu Armor. In: Exiled Force, Mystic Tomato, Monster Reborn. One monster for a LIGHT and a DARK one is left, and one DARK monster more to feed him.
+
+  | wins of 100, Goat Control against | Burn | Warriors | Monarchs | Dragons | all | dead cards |
+  |---|---|---|---|---|---|---|
+  | Regular, before (6,499 matches) | 36 ±2 | 41 ±2 | 53 ±2 | 52 ±2 | 45 ±1 | 28.9 ±0.6 |
+  | Regular, after (7,157) | 39 ±2 | 44 ±2 | 51 ±2 | 52 ±2 | 46 ±1 | 23.4 ±0.5 |
+  | Hard, before (1,120) | 49 ±5 | 48 ±6 | 49 ±6 | 61 ±6 | 52 ±3 | 23.9 ±1.6 |
+  | Hard, after (1,525) | 54 ±4 | 50 ±5 | 52 ±5 | 58 ±5 | 54 ±3 | 20.5 ±1.6 |
+
+  After: on deals no choice was made by. It was the second list that went to that proof; the first is under "Tried". Burn over Goat Control is 46 ±4 on Hard and 61 ±2 on Regular now; the 37 and 68 told before stood on fewer matches, for right before the change it was 51 ±5 and 64 ±2.
+- **What else was asked of that count, and needs no change.** Burn's locks: a deck of four own turns and more never gets one attack in 0 to 3 of 100 matches, and is held back five turns on end in 0 to 4; an answer to spells and traps lay in hand or on the field in 1 (Dragons) to 28 (Monarchs) of 100 such turns. A match of four turns with one monster or none in it: under 1 of 100 for Goat Control.
+- **The next to look at are Dragons:** 43 to 45 of 100 on both levels, and the most dead cards of all. With no card that lay dead for two turns they win 64 ±5 of 100 on Regular, with four 32 ±3.
 - **Hard hardly believes in a face-down Raigeki Break.** The card is in Goat Control, but the learned files do not know it, so Hard holds it for about ten times less likely than Bottomless Trap Hole. After every change of a deck run `scripts/table/duel_learn.py` again, and let the new files play the old ones.
 - **No deck holds Pot of Greed, on purpose.** There is no choice in it: Hard played it on the first turn from 99 of 100 first hands, and it is worth about ten matches of 100 to any deck.
 - **You can guess only at a card that has let something pass, and a wrong guess costs 1500.** When every face-down card could be guessed at each turn for 1000, it was done by reflex, three times a match, and right 47 times of 100.
@@ -64,6 +77,7 @@ The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camer
 - **Three new players, 28 December 2026:** what they ran into and what became of it is in [hands/yugioh.md](hands/yugioh.md), what their six matches showed of the balance in [hands/yugioh.balance.md](hands/yugioh.balance.md). No number was changed for it.
 - **A card that has been fired still lies on the field until its chain is done** (`d.spent`). Whatever takes cards off the field has to pass it by: Raiza put a fired trap back on the deck, and it was drawn again.
 - **On a phone held sideways whatever opens ends over the buttons (`--yg-line`) and leaves both lives on the left free.** What a choice costs is written there and nowhere else.
+- **Its music** (`games/yugioh/music.ts`) is seven to the bar, 3 and 2 and 2, on E with a low second and a high third. Each scene differs by who plays and how fast, but dusk (they are 2000 ahead) by one note: G♯ sinks to G in everything. It has a time of its own inside the bars the player lays (`PACE`), so it can hurry; a new match starts it at ease. The drum is on E, the bowls of the turns are D, A and B♭: keep the bowls out of the music, for they tell whose turn it is.
 - **Look for a wrong press with a mouse that comes there in steps.** The strip that jumped under the pointer never showed as long as the press went straight to its target.
 
 - **A stone comes apart the way it was struck** (`wounds` in `strike.ts`, `pieces.ts`): cut in two, torn into strips, charred, burst. A new way to strike needs three things: its drawing in `strokes.ts`, how its pieces fly (`FLIGHTS`), and its sound.
@@ -78,4 +92,8 @@ The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camer
 - A judge that knows which two decks play: it foretold the winner better and won 49 (320 matches).
 - Raigeki Break in Burn, to help Goat Control: on Regular Goat went from 31 to 36 against it, on Hard Warriors then won 66 of 163 against Burn.
 - A third Nobleman of Crossout in Goat Control: 38 to 41 against Burn, and Warriors against it from 54 to 61.
+- Goat Control, first list of 29 December: out Metamorphosis, Chaos Sorcerer, Sakuretsu Armor, Raigeki Break, in Exiled Force, Mystic Tomato, a second Cannon Soldier, a third Blade Knight. It frees the hand as well, but on fresh deals Warriors won 61 ±2 of 100 against it on Regular, and all four together went from 52 ±3 to 48 ±3 on Hard: monsters alone do not make up for two answers.
+- Feeding the chaos monsters: a Spy, a Tomato, a Warrior Lady or an Airknight more takes 1 to 3 points off the 81 of 100 turns in which they lie dead. One of the two less does it. Two Gravekeeper's Spies cost Goat Control about 5 points against Burn on Regular.
+- Taking from Burn to help Goat Control on Regular (Stealth Bird 3.6 ±2.5 and Gravity Bind 3.5 ±2.6 tell most): not done, Burn won only 38 ±9 against Warriors on Hard.
+- Book of Moon out of Goat Control: Regular plays it badly (-3.1 ±1.9), but two new players made a great turn with it.
 - Swapping single cards and counting a small trial: one card is worth 1 to 3 points, so a hundred matches show nothing. Dragons against Monarchs stayed near 33 in eight versions of the list.

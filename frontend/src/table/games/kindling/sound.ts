@@ -476,6 +476,7 @@ function brings({ is, beat, step, before, after, theirs, usual }: Moment<KinBoar
       const came = Math.min(4, Math.max(1, Math.abs(after.you.hand_size - before.you.hand_size) + Math.abs(after.foe.hand_size - before.foe.hand_size)));
       return Array.from({ length: came }, (_, i) => ({ voice: 'draw', after: i * 0.07, gain: theirs ? -3 : 0 }));
     }
+    case 'none': return Array.from({ length: Math.min(4, b.n ?? 1) }, (_, i) => ({ voice: 'draw', after: i * 0.06, gain: theirs ? -6 : -3 }));
     case 'swallow': return [{ voice: 'leap', pan }, { voice: 'tear', after: 0.25, gain: -2, pan }, { voice: 'gulp', after: 0.34, pan }];
     case 'lay': return [{ voice: 'lay', pan, touch: b.id, after: 0.17 }];
     case 'front': return [b.comes ? { voice: 'lay', pan, touch: b.id, after: 0.17 } : { voice: 'walk', pan }];
