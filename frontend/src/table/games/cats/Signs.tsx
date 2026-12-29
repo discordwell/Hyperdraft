@@ -24,13 +24,14 @@ export function Patch({ of, size, idle, plain, counted, style }: { of: Breed; si
   );
 }
 
-/** A collar tag. `won` puts it into a show rosette; `way`: its number has just gone up or down, and it is turned over; `at`: it is the number of a cat that is carried over that place. */
-export function Tag({ children, r, won, way, at, className = '', style }: { children: string | number; r: number; won?: boolean; way?: 'up' | 'down'; at?: PlaceName | null; className?: string; style?: CSSProperties }) {
+/** A collar tag. `won` puts it into a show rosette, `lost` breaks it; `way`: its number has just gone up or down, and it is turned over; `at`: it is the number of a cat that is carried over that place. */
+export function Tag({ children, r, won, lost, way, at, className = '', style }: { children: string | number; r: number; won?: boolean; lost?: boolean; way?: 'up' | 'down'; at?: PlaceName | null; className?: string; style?: CSSProperties }) {
   const text = String(children);
   return (
-    <span className={`cats-tag ${className}`} data-won={won ? '' : undefined} data-turned={way} data-at={at ?? undefined} style={{ '--r': `${r}px`, ...style } as CSSProperties}>
+    <span className={`cats-tag ${className}`} data-won={won ? '' : undefined} data-lost={lost ? '' : undefined} data-turned={way} data-at={at ?? undefined} style={{ '--r': `${r}px`, ...style } as CSSProperties}>
       {won && <Rosette />}
       <i />
+      {lost && <svg className="cats-crack" viewBox="-50 -50 100 100" aria-hidden><path d="M-14 -52 L-3 -24 L-17 -9 L5 8 L-7 27 L9 52" /></svg>}
       <Num size={r * (text.length > 2 ? 0.86 : text.length > 1 ? 1.06 : 1.24)}>{text}</Num>
     </span>
   );
@@ -138,7 +139,9 @@ export function PlaceSign({ who, house, told, late, place, size, over, under, up
   const { counts: { bowl: eats } = { bowl: undefined }, holds: thenHolds } = (preview?.board as CatsBoard | undefined)?.[who] ?? {}, odd = place === 'sunbeam' ? house.sun_each - rules.sunbeam : 0;
   // One number: the points it brings this house, and where it brings none, how much better the couch gets; at the couch both. For a cat you lead it is from what you can count on to the best it may bring (`leadBrings`); against a blanket, what the place brings whoever of the two wins the trick.
   // Over the place the points stand beside the points of the house, as they do for an answer: beside the plate of the place they read as its own (a player, 2026-12-28).
+  // While she hangs over none, only your own places say what they are worth to you: with theirs there were seven spans on the table at once (the film report, 2026-12-29).
   const counted = (lead: Bet & { answered: Answered }) => {
+    if (who === 'foe' && !over) return null;
     return (couch ? ['better', 'points'] as const : [undefined]).map((only) => {
       const all = leadBrings(lead, who, only);
       return all && !(over === place && all.kind === 'points') && <Ticket key={all.kind} by={all.by} who={who} kind={all.kind} tile={couch} say={answeredSays(lead, board.cards, only)}>{between(all.by)}</Ticket>;
@@ -186,17 +189,18 @@ export function Mouths({ eat, then, holds: now, thenHolds, says }: { eat: number
   );
 }
 
-/** The house number: its points. What of them lies nowhere in the room has a plate of its own, so that they add up. `grown`: how large the plate is while many points are counted. */
-export function Score({ who, house, told, grown, late, size, over, style }: { who: Who; house: House; told?: boolean; grown?: number; late?: number; size: number; over: PlaceName | null; style?: CSSProperties }) {
-  const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`, late), { score, points: { more } } = house;
+/** The house number: its points. What of them lies nowhere in the room has a plate of its own, so that they add up. `n`: how many of them have got there, and what is foreseen stands until the first do, `comes` ms after the board has them. `grown`: how large the plate is as they come. */
+export function Score({ who, house, n = house.score, comes, told, grown, size, over, style }: { who: Who; house: House; n?: number; comes?: number; told?: boolean; grown?: number; size: number; over: PlaceName | null; style?: CSSProperties }) {
+  const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`, comes), { points: { more } } = house, was = useRef(n), by = useRef(0);
+  if (was.current !== n) [by.current, was.current] = [n - was.current, n];
   const bet = hold && betOf(board, hold, over), there = !!over && !!betAt(board, hold, over), lead = there && bet && isLead(bet) ? bet : null, brings = lead && leadBrings(lead, who, 'points'); // against a blanket the place says it
   // Which cat it is that would cost you so much has its face there: the faces by the window are those that beat yours, and it need not be one of them (a player, 2026-12-28).
   const costs = who === 'you' && lead && brings && brings.by[0] < 0 && brings.by[0] < brings.by[2] && lead.rivals.length > 1 ? lead.answered.you.by ?? undefined : undefined;
   return (
     <span className="cats-score" data-who={who} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
       <span className="cats-grows" style={{ scale: `${grown ?? 1}` }}>
-        <span className="cats-plate" key={score} data-look={`${who}_points`}>
-          <Num size="calc(var(--h) * .7)">{score}</Num>
+        <span className="cats-plate" key={n} data-look={`${who}_points`} style={{ '--bump': by.current > 0 ? 1.12 + 0.03 * Math.min(8, by.current) : 0.86 } as CSSProperties}>
+          <Num size="calc(var(--h) * .7)">{n}</Num>
         </span>
       </span>
       <span ref={told ? undefined : bind(`stat:${who}.points.more`)} data-good={goodFor(who)} className="cats-more" data-look={`${who}_points`} data-none={more ? undefined : ''}>

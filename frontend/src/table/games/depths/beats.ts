@@ -14,6 +14,8 @@ export interface DepthsBeat extends Beat {
   /** The card that goes to `to`, or to somewhere else on the table, before it does anything. */
   card?: string;
   into?: Into;
+  /** The name of the card that strikes. */
+  strikes?: string;
   /** A card strikes: how it looks, the boats it goes out from, everything it hits, and whose it is. */
   how?: How;
   sources?: string[];
@@ -25,6 +27,12 @@ export interface DepthsBeat extends Beat {
   answer?: { by: string; at: string; blow: Blow };
   /** Who might step in, for all that the one who fires knows. */
   stirs?: string[];
+  /** Where an order is laid. */
+  depth?: number;
+  /** An order after which nobody can guard: it is seen at every boat of theirs. */
+  unguards?: boolean;
+  /** Theirs, out of their hand, and nobody has seen what it is: the card goes into the water with its back up. */
+  unseen?: boolean;
 }
 
 type Raw = Record<string, unknown>;
@@ -68,12 +76,16 @@ const QUIET = new Set(['enter', 'moves']);
 const FROM_THE_BOW = new Set(['Periscope Sweep', 'Heavy Torpedo']);
 /** What comes down over all the boats of its side, and goes into none. */
 const OVER_ALL = 'Whisper Below';
+/** What moves the light goes to the sun, also when the light itself does not move by it: after Nightfall in the first rounds only the count of rounds was another, and the
+ * card had gone into the Flagship (2026-12-29). */
+const LIGHT = new Set(['Nightfall', 'Dawn Sortie']);
 /** Where a card does its work: in the boat of its own side that it is for, else in the Flagship, who passes it on. */
 function goesTo(step: Step<DepthsBoard>, board: DepthsBoard, by: Who, raw: Raw): { to: string; into: Into } {
   const { flagship, boats } = board[by], has = (kind: string) => step.beats.some((b) => b.kind === kind);
   const own = step.targets.find((id) => boats.includes(id));
   if (own) return { to: own, into: 'hull' };
-  return { to: flagship, into: step.board[by].standing.includes(raw.source as string) ? 'orders' : has('light') ? 'sun' : has('charge') ? 'rack' : raw.card === OVER_ALL ? 'over' : FROM_THE_BOW.has(raw.card as string) ? 'bow' : 'hull' };
+  if (raw.card === 'Cold Layer') return { to: flagship, into: 'layer' };
+  return { to: flagship, into: step.board[by].standing.includes(raw.source as string) ? 'orders' : has('light') || LIGHT.has(raw.card as string) ? 'sun' : raw.card === 'Star Shell' ? 'sky' : has('charge') ? 'rack' : raw.card === OVER_ALL ? 'over' : FROM_THE_BOW.has(raw.card as string) ? 'bow' : 'hull' };
 }
 /** For so long a card is on its way, against the other beats. */
 const GOES = { you: 0.68, foe: 0.75 };
@@ -144,10 +156,10 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
     const card = raw.source as string, by = step.by, is = step.board.cards[card];
     if (!by || !is) return null;
     const side = board[by], { to, into } = goesTo(step, board, by, raw), [torpedoes, sonar] = is.price ?? [0, 0];
-    return { kind: 'goes', card, to, into, says: null, targets: [to], acts: by === 'you', down: true, lasts: GOES[by], set: { // it is paid for as it leaves the hand
+    return { kind: 'goes', card, to, into, ...(raw.card === 'Saturation Strike' ? { unguards: true } : {}), ...(into === 'layer' ? { depth: is.at ?? 0 } : {}), says: null, targets: [to], acts: by === 'you', down: true, lasts: GOES[by], set: { // it is paid for as it leaves the hand
       [`${by}.torpedoes`]: Math.max(0, side.torpedoes - torpedoes), [`${by}.sonar`]: Math.max(0, side.sonar - sonar),
       ...(by === 'you' ? { 'you.hand': side.hand.filter((id) => id !== card) } : { 'foe.hand_size': side.hand_size - 1 }),
-      ...(into === 'orders' ? { cards: { ...board.cards, [card]: is }, [`${by}.standing`]: [...side.standing, card] } : {}),
+      ...(into === 'orders' || into === 'layer' ? { cards: { ...board.cards, [card]: is }, [`${by}.standing`]: [...side.standing, card] } : {}),
     } };
   }
   switch (kind) {
@@ -165,7 +177,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       const whose = sideOf(board, hits[0]) === 'you' ? 'foe' : 'you';
       const how = BLOWS[card] ?? 'pressure';
       const boats = board[whose].boats;
-      return { kind, from: sources[0], to: hits[0], hits, sources, whose, how, blows: Object.fromEntries(hits.map((hit) => [hit, blowOn(step, raw, hit)])), says: step.kind === 'play' ? null : `${card} strikes`, ...(how === 'volley' ? { lasts: 1 + 0.14 * (sources.length - 1) } : { lasts: (thrown(raw) ? THROWN[whose] : 1) * (twice(all, nth - 2) ? AGAIN : 1) }), ...(how === 'dive' ? { set: { [`${whose}.boats`]: boats.filter((b) => !sources.includes(b)) } } : {}) }; // of a volley one after another strikes, and the hull falls with the last
+      return { kind, from: sources[0], to: hits[0], strikes: card, hits, sources, whose, how, blows: Object.fromEntries(hits.map((hit) => [hit, blowOn(step, raw, hit)])), says: step.kind === 'play' ? null : `${card} strikes`, ...(how === 'volley' ? { lasts: 1 + 0.14 * (sources.length - 1) } : { lasts: (thrown(raw) ? THROWN[whose] : 1) * (twice(all, nth - 2) ? AGAIN : 1) }), ...(how === 'dive' ? { set: { [`${whose}.boats`]: boats.filter((b) => !sources.includes(b)) } } : {}) }; // of a volley one after another strikes, and the hull falls with the last
     }
     case 'run':
       return { kind, from: raw.source as string, to: id, blows: { [id]: blowOn(step, raw, id) }, ...(asked(board, raw) && little(board, raw.source as string, id) ? { lasts: SWARM.run } : board.cards[raw.source as string]?.stirs ? { lasts: HOME } : {}) };
@@ -218,7 +230,8 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       const boats = board[side].boats;
       const says = id === step.source ? null : `${then.name} is launched`;
       const falls = id === step.source && then.kind !== 'dark'; // its card was held up: it goes into the water from there
-      return { kind, to: id, says, ...(falls ? { down: true, lasts: 1.5 } : {}), set: { [`${side}.boats`]: boats.includes(id) ? boats : [...boats, id], ...(side === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), cards: { ...board.cards, [id]: { ...then, damage: 0, ...(typeof then.hull === 'number' ? { left: then.hull } : {}) } } } };
+      const unseen = id === step.source && side === 'foe' && then.kind === 'dark', [torpedoes, sonar] = then.paid ?? [0, 0];
+      return { kind, to: id, says, ...(falls ? { down: true, lasts: 1.5 } : unseen ? { unseen, lasts: 1.2 } : {}), set: { ...(unseen ? { 'foe.hand_size': board.foe.hand_size - 1, 'foe.torpedoes': Math.max(0, board.foe.torpedoes - torpedoes), 'foe.sonar': Math.max(0, board.foe.sonar - sonar) } : {}), [`${side}.boats`]: boats.includes(id) ? boats : [...boats, id], ...(side === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), cards: { ...board.cards, [id]: { ...then, damage: 0, ...(typeof then.hull === 'number' ? { left: then.hull } : {}) } } } };
     }
     default:
       return null;

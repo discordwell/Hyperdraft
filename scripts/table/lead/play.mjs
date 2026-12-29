@@ -1,13 +1,14 @@
 // Plays a whole match through a game's page with a real pointer (a mouse at a desk, a finger on a phone), and says what a person would trip over.
 //   node scripts/table/lead/play.mjs GAME [desk|phone|side] [PORT=8400] [MOVES=60] [SEED=7] [DECK] [FOE'S DECK]
 // It touches only what stands on the board. `wrong` in the last lines: errors in the page, what sticks out of the window, moves that could only be made in the
-// frame's own panel or not at all, a card that was played by pressing it without pulling it, a wiki that is empty. `preview_ms`: how long one waits to see what
+// frame's own panel or not at all, a card that was played by pressing it without pulling it, one that cannot be seen while it is pulled, a wiki that is empty. `preview_ms`: how long one waits to see what
 // a move would do. Pictures: ./shots/play-GAME-SIZE-*.png. Exit 1 when something was wrong; look at the picture first, a slow machine makes faults of its own.
 //   LEVEL=hard     against Hard
 //   WORDS=1        also what stands on the table in four words and more while nobody points (none should: FRAME.md, "No sentence stands on the table")
 //   FILM=1         a film at a person's pace with every sound in it, ./shots/film-GAME-SIZE; `sheet.py` lays it out
 //   MATCH=ID       goes on in this match of the server's (near_end.py lays one down shortly before its end) and leaves the door and the wiki out
 //   DOOR=1         with FILM=1: the film begins at the door, with the press on Regular or Hard, and goes on after the last page with the press on Again
+//   TURNS=1        ends its turn as soon as it can: a film of nothing but the change of turns
 //   WHY=1          what was sent and pressed where something was wrong
 // How a move is touched is the frame's rule (docs/cards/FRAME.md, "Moves become touch by their fields"); a game that draws a way of its own has its line below.
 import { open } from './browse.mjs'
@@ -18,6 +19,15 @@ import { homedir } from 'node:os'
 const [, , game, size = 'desk', port = '8400', count = '60', seed = '7', deck, foe] = process.argv
 const base = /^\d+$/.test(port) ? `http://127.0.0.1:${port}` : port, FILM = Boolean(process.env.FILM), WHY = Boolean(process.env.WHY)
 const { page, touch, shot, problems, close } = await open({ size })
+/** (Not Clankers: its own crane carries what is pulled, and the frame's copy is hidden there.) A card hangs on the pointer and is drawn by nobody: for twenty minutes on 29 December 2026 it was so in all twelve games, and every match by program was green. */
+const unseen = () => page.evaluate(() => {
+  const card = document.querySelector('.t-held:not([hidden]) .t-held-card'); let shows = card ? 1 : null
+  // A board that draws it where it would stand, or lets the thing itself go with the pointer (Yu-Gi-Oh!'s stones), shows it there and not twice.
+  const id = card?.closest('.t-held')?.dataset.card, own = id && document.querySelector(`.t-board [data-thing="${CSS.escape(id)}"]:is([data-ghost], :has([data-held], [data-goes]))`)
+  if (own?.getBoundingClientRect().width) return false
+  for (let e = card; e; e = e.parentElement) { const is = getComputedStyle(e); shows *= is.visibility === 'hidden' || is.display === 'none' ? 0 : Number(is.opacity) }
+  return shows !== null && shows < .5 && !document.querySelector('.t-board .dp-ghost') // in Depths it is the boat already
+}).catch(() => false)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), looks = [], sent = [], said = new Map(), stands = new Map()
 const tell = (what) => said.set(what, (said.get(what) ?? 0) + 1)
 const tellAll = async (from = '') => { for (const p of await problems()) if (!from || !p.startsWith('off the side')) tell(from + p) }
@@ -131,7 +141,8 @@ const place = (name) => page.evaluate((name) => {
   if (!cards.length) return { x: box.left + box.width / 2, y }
   return n >= cards.length ? { x: Math.min(box.right - 2, cards.at(-1).right + 8), y } : { x: Math.max(box.left + 2, cards[n].left - 6), y }
 }, name)
-const goals = async (m) => [...(m.placement !== null && m.kind !== 'mana' ? [await place(m.placement)] : []), ...await Promise.all(m.targets.map(thing))]
+// Kindling: what a card does to one of your own is done at the seal that hangs over it while the card is up; on the creature itself every card is food.
+const goals = async (m) => [...(m.placement !== null && m.kind !== 'mana' ? [await place(m.placement)] : []), ...await Promise.all(m.targets.map(async (t) => (game === 'kindling' && await place(`on_${t}`)) || thing(t)))]
 /** An empty spot of the table, near its middle and well beside a card that is up. */
 const free = () => page.evaluate(() => {
   const b = document.querySelector('.t-board').getBoundingClientRect(), up = document.querySelector('.t-hand-card[data-held]')?.getBoundingClientRect()
@@ -260,7 +271,7 @@ const make = async (m, s, name, fresh) => {
       if (g) { await part(.2); await wait(260); g = (await goals(m))[0] ?? g } // the table makes room once a card is up: the place is where it is then
       else { await page.mouse.move(from.x, from.y - 40, { steps: 3 }); await wait(120); g = await free() }
       for (let i = 1; i <= 8; i++) { await part(i / 8); await wait(14) }
-      await wait(380); await look('aim'); await page.mouse.up(); await wait(200)
+      await wait(380); if (game !== 'clankers' && await unseen()) tell('the card that is pulled cannot be seen under the pointer'); await look('aim'); await page.mouse.up(); await wait(200)
       for (let i = 1; i < to.length; i++) { const t = (await goals(m))[i]; if (t) { await page.mouse.move(t.x, t.y); await wait(330); await tap(t); await wait(200) } }
     }
     if (await page.locator('.t-choice').count() && await unmoved(s)) { await look('ways'); await twice(one.first(), s, 150) }
@@ -294,8 +305,47 @@ const finish = async (m, s) => {
   for (let i = 0; i < 20 && await unmoved(s); i++) await wait(100)
   const laid = seen(page.locator('.t-controls .t-end[data-lays]:not([aria-disabled]), .pk-spread .t-main:not([aria-disabled])'))
   if (await unmoved(s) && await laid.count()) { await tapOn(laid.first()); await wait(900) }
+  // "Burn Ring of the Hammer: hurt nobody": laid in the fire it asks for its target, and a button says that it is to have none.
+  const none = /: ([^:]+)$/.exec(m.label)?.[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const says = none ? seen(page.locator('button:not([aria-disabled])').filter({ hasText: new RegExp(`^${none}$`, 'i') })) : null
+  if (says && await unmoved(s) && await says.count()) { await tapOn(says.first()); await wait(900) }
   const done = page.locator('.t-controls .t-end:not([aria-disabled])').filter({ hasText: /^Done$/ }) // aimed at one of up to two
   if (await unmoved(s) && make.ends.to.length && await done.count()) { await tapOn(done.first()); await wait(900) }
+  const loses = page.locator('.t-controls .t-end:not([aria-disabled])').filter({ has: page.locator('[data-loses]') }) // it would lose the match: the button asks for a second press
+  if (await unmoved(s) && await loses.count()) { await tapOn(loses.first()); await wait(900) }
+}
+
+// ---------------------------------------------------------------- the first hands
+/** What lies over the big button where a finger would press it: its middle and near its corners; null where nothing does. */
+const over = () => page.evaluate(() => {
+  const e = [...document.querySelectorAll('.t-controls .t-end')].find((b) => b.getBoundingClientRect().width), r = e?.getBoundingClientRect()
+  if (!r) return null
+  for (const [a, b] of [[.5, .5], [.12, .25], [.88, .25], [.12, .75], [.88, .75]]) {
+    const at = document.elementFromPoint(r.left + r.width * a, r.top + r.height * b)
+    if (!at || !(e.contains(at) || at.contains(e))) return at ? `.${String(at.className?.baseVal ?? at.className).split(' ')[0]}` : 'the edge of the window'
+  }
+  return null
+})
+/** The fullest first hands of thirty deals, all decks and both seats, are looked at and left: six cards with many words lay over "Keep this hand", and the match could not
+ * begin (Nine Fires on a phone held sideways, 2026-12-29). FIRST=0 leaves it out. */
+const looksAt = Number(process.env.FIRST ?? 3)
+if (!FILM && !process.env.MATCH && looksAt) {
+  const deals = await page.evaluate(async ({ game, seed }) => {
+    const all = await (await fetch('/api/table/games')).json(), own = (all.games ?? all).find?.((g) => g.id === game)?.decks?.map((d) => d.id) ?? [undefined], out = []
+    for (let i = 0; i < 30; i++) {
+      const asked = { game, level: 'regular', seed: seed + 100 + i, ...(own[i % own.length] ? { deck: own[i % own.length] } : {}) }
+      const p = await (await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(asked) })).json(), b = p.steps?.at(-1)?.board
+      const words = (b?.you?.hand ?? []).map((id) => String(b.cards?.[id]?.text ?? '').length)
+      if (p.id) out.push({ id: p.id, said: `${asked.deck ?? 'the first deck'}, deal ${asked.seed}`, full: words.length * 1000 + Math.max(0, ...words) })
+    }
+    return out
+  }, { game, seed: Number(seed) })
+  for (const { id: first, said } of deals.sort((a, b) => b.full - a.full).slice(0, looksAt)) {
+    await page.goto(`${base}/play/${first}`); await page.waitForSelector('.t-controls .t-end', { timeout: 20000 }).catch(() => null); await wait(2600)
+    const lies = await over()
+    if (lies) { tell(`${lies} lies over the button of the first hand (${said})`); await shot(`play-${game}-${size}-first`) }
+  }
+  await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play', { timeout: 20000 })
 }
 
 // ---------------------------------------------------------------- the match
@@ -311,9 +361,10 @@ for (; n < Number(count); n++) {
   const rank = (m) => (m.kind === 'attack' ? 0 : /^Do not choose/.test(m.label) ? 11
     : /^toss|^stop|^hold|^swap|put_back|mulligan|^unguard/.test(m.kind) || (m.kind === 'guard' && before === 'guard') ? 10
       : /end|pass|done|keep/.test(m.kind) ? 9 : 2) + ((n * 7 + m.id.length * 3) % 5) / 5
+  const ends = process.env.TURNS && s.moves.find((m) => /^(end|end_turn|pass|done|keep)$|^go:end/.test(m.kind) || /^go:end/.test(m.id))
   const next = line.findIndex((id) => s.moves.some((o) => o.id === id)), won = next < 0 ? null : s.moves.find((o) => o.id === line[next])
   if (won) line.splice(0, next + 1)
-  const m = won ?? [...s.moves].sort((a, b) => rank(a) - rank(b))[0], what = m.kind + m.targets.length, fresh = !kinds.has(what); kinds.add(what)
+  const m = won ?? ends ?? [...s.moves].sort((a, b) => rank(a) - rank(b))[0], what = m.kind + m.targets.length, fresh = !kinds.has(what); kinds.add(what)
   if (!reel && (fresh || n % 8 === 3)) {
     const back = s.moves.some((o) => o.kind === 'back')
     const not = (i) => s.moves.some((o) => o.source === i && (o.kind === 'mana' || (back && /^(send|back)$/.test(o.kind))))
@@ -342,7 +393,8 @@ for (; n < Number(count); n++) {
   if (process.env.WORDS) { await wait(250); await words() }
 }
 s = await now()
-if (s.over) { reel?.mark('the end'); await wait(reel ? 5000 : 2600); await shot(`play-${game}-${size}-end`) }
+if (s.over) { reel?.mark('the end'); await page.waitForSelector('.t-ending, .t-end-shade', { timeout: 15000 }).catch(() => null); await wait(reel ? 3500 : 2600); // the last page, once it is whole: the wreck before it takes longer in one game than in another
+  await shot(`play-${game}-${size}-end`) }
 if (s.over && reel) {
   const again = page.getByRole('button', { name: /^Again/ }).first()
   await again.waitFor({ timeout: 12000 }).catch(() => null) // a last page takes its time to stand up

@@ -74,7 +74,7 @@ export function sentOf(was: Scp, is: Scp): Sent[] {
     const old = before[place], laid = cell.card !== null && cell.card !== old.card && !known(is.cards[cell.card]);
     if (laid) sent.push({ what: 'card', place });
     else if (place > 0 && cell.card !== null && cell.heat > old.heat) sent.push({ what: 'heat', place });
-    if (cell.doors.length > old.doors.length && !known(is.cards[cell.doors[old.doors.length]])) sent.push({ what: 'door', place, i: old.doors.length });
+    if (cell.doors.length > old.doors.length && !known(is.cards[cell.doors[0]])) sent.push({ what: 'door', place, i: 0 }); // it is set before those that stand there: looked for behind them, it was one they knew, and only the first door of a cell was ever seen to come (2026-12-29)
   });
   const cards = is.foe.hand_size - was.foe.hand_size, money = is.foe.money - was.foe.money;
   if (cards > 0 && is.foe.library < was.foe.library) sent.push({ what: 'draw', n: cards });

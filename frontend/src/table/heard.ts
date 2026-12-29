@@ -21,8 +21,8 @@ const DRAWN = 0.16;
 /** Of a whole life, a blow up to this much is a small one, and from that much a great one (2 and 8 of 30). */
 const SMALL = 0.08;
 export const GREAT = 0.25;
-/** The other side's turn begins this long after what ended yours. */
-const THEN_THEY = 0.4;
+/** The other side's turn begins this long after what ended yours, as its sign comes up. */
+const THEN_THEY = 0.22;
 
 /** As a move begins: your turn is ended, a guard is set, or a card leaves a hand. */
 export function heardFirst(step: Step, before: Board): Cue[] {

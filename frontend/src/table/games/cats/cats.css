@@ -39,6 +39,7 @@
 .cats-thing[data-waits] > * { opacity: 0; }
 .cats-thing[data-where=hand] { border-radius: 0; cursor: grab; }
 .cats-thing[data-up] .cats-act { transform: translateY(-9%) translateY(calc(-14px * var(--k))) scale(1.13); transition: transform .2s cubic-bezier(.3, 1.9, .5, 1); }
+.cats[data-phone] .cats-thing[data-up] .cats-act { transform: translateY(-30px) scale(1.08); } /* clear of the numbers beside it */
 /* the one that is up looks about it, and those beside it make room and lean away to see */
 .cats-thing[data-up] .cats-tail { animation: cats-tail .9s ease-in-out; }
 .cats-thing[data-up] .cats-nod { animation: cats-looks .5s ease-out; }
@@ -94,6 +95,14 @@
 @keyframes cats-turned { 0% { transform: scale(.08, 1.1); } 38% { transform: scale(var(--big, 1.5)); animation-timing-function: ease-in-out; } 70% { transform: scale(.95); } }
 @keyframes cats-glows { 0% { opacity: 0; } 22% { opacity: 1; } }
 .cats-tag[data-won] > i { box-shadow: 0 0 0 calc(var(--r) * .1) #fff6e4; }
+/* a number that is beaten: it is knocked aside, cracks and has no shine any more; the other one is struck like a bell in the same moment */
+.cats-tag[data-lost] { rotate: 17deg; translate: 0 8%; animation: cats-breaks .42s cubic-bezier(.3, 0, .4, 1); color: #4c4658; }
+.cats-tag[data-lost] > i { background: radial-gradient(circle at 32% 26%, #dcd8e2, #a9a3b4 46%, #8b8598); box-shadow: 0 0 0 calc(var(--r) * .13) #6b6478, calc(var(--r) * .1) calc(var(--r) * .2) calc(var(--r) * .16) rgb(25 15 50 / .35); }
+.cats-crack { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cats-crack path { fill: none; stroke: #3b3547; stroke-width: 6; stroke-linejoin: bevel; }
+.cats-tag[data-won] { animation: cats-struck .46s cubic-bezier(.2, .8, .3, 1); }
+@keyframes cats-breaks { 0% { transform: scale(1.12) rotate(-17deg); } 22% { transform: scale(1.42, 1.3) rotate(10deg); } 55% { transform: scale(.86, .92) rotate(-6deg); } 78% { transform: scale(1.05) rotate(2deg); } }
+@keyframes cats-struck { 24% { transform: scale(1.4); } 58% { transform: scale(.95); } }
 .cats-plate { position: relative; display: grid; place-items: center; min-width: calc(var(--h) * 1.28); height: var(--h); padding: 0 calc(var(--h) * .26); border-radius: calc(var(--h) * .16); color: #fff; background: linear-gradient(112deg, rgb(255 255 255 / .24) 0 40%, transparent 41%), #2f58b8; box-shadow: inset 0 0 0 calc(var(--h) * .055) #f6f5ee, inset 0 0 0 calc(var(--h) * .085) #1f3d8c, calc(var(--h) * .04) calc(var(--h) * .07) calc(var(--h) * .1) rgb(25 15 50 / .45); }
 .cats-brass { position: relative; display: grid; place-items: center; min-width: calc(var(--h) * 1.08); height: calc(var(--h) * 1.08); padding: 0 calc(var(--h) * .14); border-radius: 99px; color: #2a2236; background: radial-gradient(circle at 32% 26%, #fff2b8, #f0c758 46%, #e0ad3c); box-shadow: 0 0 0 calc(var(--h) * .07) #b07f2c, 1px 3px 4px rgb(25 15 50 / .45); }
 .cats-sign, .cats-score { position: absolute; display: flex; align-items: center; justify-content: center; width: 0; height: 0; white-space: nowrap; pointer-events: none; }
@@ -101,7 +110,7 @@
 .cats-score .cats-plate { animation: cats-bump .4s; pointer-events: auto; }
 .cats-grows { display: block; transform-origin: 84% 60%; transition: scale .2s cubic-bezier(.3, 1.7, .5, 1); } /* with every cat that is counted, away from the small plate beside it */
 .cats-brings { position: absolute; translate: -50% -100%; animation: cats-brings .24s both; }
-.cats-brings[data-going] { opacity: 0; transition: opacity .15s; }
+.cats-brings[data-going=''] { opacity: 0; transition: opacity .15s; }
 @keyframes cats-brings { 0% { opacity: 0; transform: translateY(45%) scale(.4); } 45% { opacity: 1; transform: translateY(-8%) scale(1.22); } }
 .cats-pays { position: absolute; left: calc(var(--h) * -1.9); height: calc(var(--h) * .86); min-width: calc(var(--h) * 1.1); }
 .cats-more { position: absolute; left: calc(var(--h) * .74); top: calc(var(--h) * .12); /* beside the plate, over the wall: it covers no number, and what is added to it rises beside it */ display: flex; align-items: center; gap: calc(var(--h) * .05); height: calc(var(--h) * .4); padding: 0 calc(var(--h) * .11); border-radius: calc(var(--h) * .1); color: #fff; background: #2f58b8; box-shadow: inset 0 0 0 calc(var(--h) * .03) #f6f5ee, calc(var(--h) * .02) calc(var(--h) * .04) calc(var(--h) * .06) rgb(25 15 50 / .45); pointer-events: auto; }
@@ -164,6 +173,15 @@
 .cats-place::after { content: ''; position: absolute; inset: 1%; border-radius: 46%; border: calc(4px * var(--k)) dashed #fffbe6; opacity: 0; transition: opacity .18s; box-shadow: none !important; pointer-events: none; filter: drop-shadow(0 1px 2px rgb(60 20 60 / .55)); }
 .cats[data-phone] .cats-place::after { border-width: 2.5px; }
 .cats-place[data-lit]::after { opacity: .55; }
+/* where your answer goes: beside the cat it meets */
+.cats-meet { position: absolute; width: calc(var(--u) * 116); height: calc(var(--u) * 116); margin: calc(var(--u) * -108) 0 0 calc(var(--u) * -58); box-sizing: border-box; border-radius: 46% 46% 40% 40%; border: calc(4px * var(--k)) dashed #fffbe6; opacity: .42; pointer-events: none; transition: opacity .18s, scale .18s; animation: t-in .2s .2s backwards; filter: drop-shadow(0 1px 2px rgb(60 20 60 / .4)); }
+.cats-meet::before { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity .18s; background: radial-gradient(closest-side, rgb(255 238 150 / .8), rgb(255 214 90 / .3) 66%, transparent); }
+.cats-meet[data-held] { opacity: .8; }
+.cats-meet[data-held]::before { opacity: .45; }
+.cats-meet[data-aimed] { opacity: 1; scale: 1.05; }
+.cats-meet[data-aimed]::before { opacity: 1; }
+.cats[data-phone] .cats-meet { border-width: 2.5px; }
+.cats-wall { position: absolute; }
 .cats-place:is([data-stake], [data-over], [data-aimed], [data-struck])::after { opacity: 1; }
 .cats-place::before { content: ''; position: absolute; inset: -6%; border-radius: 45%; opacity: 0; transition: opacity .18s; pointer-events: none; background: radial-gradient(closest-side, rgb(255 238 150 / .78), rgb(255 214 90 / .34) 62%, transparent); }
 .cats-place[data-lit]::before, .cats-place[data-can=spot]::before { opacity: .6; }
@@ -211,6 +229,7 @@
 .cats-stake { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2px * var(--k)); text-align: center; pointer-events: none; }
 .cats-stake-place, .cats-stake-marks { pointer-events: auto; }
 .cats-stake-marks { display: flex; align-items: center; animation: t-pop .2s; }
+.cats[data-phase=lead] .cats-stake-marks { animation: t-pop .24s .42s backwards; } /* what the last round brought comes first (`RINGS_MS`) */
 .cats-stake-place + .cats-stake-marks { margin-top: calc(-14px * var(--k)); }
 .cats-patch { position: relative; flex: none; display: inline-block; vertical-align: -.3em; rotate: -5deg; pointer-events: none; }
 .cats-patches { position: absolute; inset: 0; pointer-events: none; }
@@ -233,6 +252,23 @@
 .cats-rival:not([data-beats])::before { box-shadow: 0 0 0 calc(var(--r) * .04) var(--t-good); }
 .cats-under > .cats-at { animation: cats-under .56s cubic-bezier(.3, .3, .5, 1); }
 
+/* the lamp of a house: it goes on with the last round */
+.cats-lamp { position: absolute; width: 0; height: 0; pointer-events: none; }
+.cats-home[data-phone] .cats-lamp[data-who=you] { display: none; } /* the names of the decks lie there at the door */
+.cats-lamp > svg { position: absolute; left: calc(var(--u) * -60); top: calc(var(--u) * -10); overflow: visible; filter: drop-shadow(0 calc(var(--u) * 5) calc(var(--u) * 5) rgb(20 10 40 / .35)); transform-origin: 50% 0; }
+.cats-shade-of { fill: #b8405f; }
+.cats-lamp[data-who=foe] .cats-shade-of { fill: #3d66b5; }
+.cats-bulb { fill: #7b7290; }
+.cats-lamp > i { position: absolute; left: calc(var(--u) * -430); top: calc(var(--u) * -170); width: calc(var(--u) * 860); height: calc(var(--u) * 860); border-radius: 50%; opacity: 0; transition: opacity .12s; background: radial-gradient(closest-side at 50% 27%, rgb(255 230 160 / .74), rgb(255 196 104 / .34) 34%, rgb(255 176 94 / .13) 62%, transparent); }
+.cats-lamp[data-lit] .cats-bulb { fill: #fff3bd; }
+.cats-lamp[data-lit] > i { opacity: 1; }
+.cats-lamp[data-lit] :is(.cats-bulb) { animation: cats-bulb .46s var(--on) backwards; }
+.cats-lamp[data-lit] > i { animation: cats-lamp .46s var(--on) backwards; }
+.cats-lamp[data-lit] > svg { animation: cats-sways 1.3s var(--on) ease-in-out; }
+@keyframes cats-lamp { 0% { opacity: 0; } 12% { opacity: 1; } 24% { opacity: .15; } 44% { opacity: .2; } 56% { opacity: 1; } }
+@keyframes cats-bulb { 0% { fill: #7b7290; } 12% { fill: #fff3bd; } 24%, 44% { fill: #a89a90; } 56% { fill: #fff3bd; } }
+@keyframes cats-sways { 14% { transform: rotate(5deg); } 40% { transform: rotate(-3.5deg); } 66% { transform: rotate(2deg); } }
+
 /* ---- behind the hedge */
 .cats-ears { position: absolute; fill: #3a3350; }
 .cats-whisk { position: absolute; left: 0; top: 0; --way: 1; animation: cats-whisk .42s cubic-bezier(.4, 0, .5, 1) forwards; }
@@ -246,6 +282,8 @@
 .cats[data-phone] .cats-ears[data-dares=true] { translate: 0 -14%; }
 .cats[data-phone] .cats-ears { clip-path: inset(0 0 25%); } /* the hedge there is lower than they are high */
 .cats-ears { transition: translate .22s cubic-bezier(.3, 1.6, .5, 1); }
+.cats-ears[data-rises] { animation: cats-rises .34s var(--rises) cubic-bezier(.3, 1.6, .5, 1) backwards; }
+@keyframes cats-rises { from { transform: translateY(38%); } } /* no lower: the hedge is not much higher than they are */
 .cats-ears[data-dares=true] { translate: 0 -26%; }
 .cats-ears[data-dares=false] { translate: 0 30%; }
 .cats-ears .cats-ear-in { fill: #b9738a; }
@@ -311,6 +349,7 @@
 .cats-stake[data-aside] { animation: cats-aside var(--ms) linear; }
 .cats-stake[data-gives] { opacity: 0; } /* two are on their way to where it stood */
 .cats-stake[data-aside=gave] { animation-name: cats-aside-still; }
+.cats-stake[data-aside=took] { animation: none; opacity: 0; } /* the two stay in the middle until they go home from there */
 @keyframes cats-aside-still { 0%, 74% { opacity: 0; } 86% { opacity: 1; } }
 /* it is at somebody: its tail says so */
 .cats-thing[data-near] .cats-cat:not([data-still]) .cats-tail { animation: cats-lashes .46s ease-in-out infinite alternate; }
@@ -406,7 +445,7 @@
 @keyframes cats-flutters { 14% { transform: translate(calc(var(--far) * .18), calc(var(--high) * -.7)) rotate(12deg); } 30% { transform: translate(calc(var(--far) * .5), calc(var(--high) * -.2)) rotate(-8deg); } 46% { transform: translate(var(--far), calc(var(--high) * -.9)) rotate(10deg); } 60% { transform: translate(calc(var(--far) * .9), calc(var(--high) * .3)) rotate(-6deg); } 78% { transform: translate(calc(var(--far) * .4), calc(var(--high) * -.8)) rotate(-14deg); } }
 @keyframes cats-wing { to { transform: scaleX(1); } }
 @keyframes cats-peek { 30%, 70% { transform: translateY(-16%); } }
-@keyframes cats-bump { 30% { transform: scale(1.16); } }
+@keyframes cats-bump { 26% { transform: scale(var(--bump, 1.16)); } 60% { transform: scale(.97); } }
 @keyframes cats-shake { 0%, 100% { transform: none; } 20% { transform: rotate(-5deg); } 40% { transform: rotate(5deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(3deg); } }
 /* The light goes out in the house that lost: over theirs, or everywhere but in the window. */
 .cats-veil { position: absolute; inset: 0; z-index: 60; background: var(--t-ground); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .35s ease-out, visibility 0s .35s; }
@@ -473,11 +512,26 @@
 .cats-ending .cats-end[data-phone] .cats-end-ways > .t-end-again { flex: 1 1 auto; font-size: 19px; }
 /* What the hand still held slips under the blanket, and what one plays with is put away. */
 .cats :is(.cats-thing[data-where=hand], .cats-tools, .cats-basket) { transition: translate .3s cubic-bezier(.5, 0, .8, .5); }
-.t-table:has(.cats-end) .cats :is(.cats-thing[data-where=hand], .cats-tools) { translate: 0 150%; pointer-events: none; }
+.t-table:has(.cats-end:not([data-clears])) .cats :is(.cats-thing[data-where=hand], .cats-tools) { translate: 0 150%; pointer-events: none; }
 /* The cats on the back of your couch sit up at the end, before the sign: it goes where the head of the house and its number were (a player, 2026-12-28). */
 .cats-rule { transition: translate .3s; }
-.t-table:has(.cats-end) .cats:not([data-phone]) .cats-rule:has([data-who=you]) { translate: 0 calc(-116px * var(--k)); }
-.t-table:has(.cats-end[data-phone]) .cats-basket { translate: 0 150%; }
+.t-table:has(.cats-end:not([data-clears])) .cats:not([data-phone]) .cats-rule:has([data-who=you]) { translate: 0 calc(-116px * var(--k)); }
+.t-table:has(.cats-end[data-phone]:not([data-clears])) .cats-basket { translate: 0 150%; }
+/* at the end those in your sun sit up, and the first of them would have its number on her ears: it goes to the corner of the light */
+.cats:not([data-phone]) .cats-sign[data-who=you][data-place-sign=sunbeam] { transition: translate .3s; }
+.t-table:has(.cats-end:not([data-clears])) .cats:not([data-phone]) .cats-sign[data-who=you][data-place-sign=sunbeam] { translate: calc(-226px * var(--k)) 0; }
+/* a win of yours is painted, and hung over the shelf your head has left (Portrait.tsx) */
+.cats-portrait { position: absolute; visibility: hidden; transform: rotate(-1deg); transform-origin: 50% -12%; }
+.cats-portrait[data-there] { visibility: visible; }
+.cats-portrait > svg { position: absolute; left: 0; bottom: calc(100% + var(--rim) * .8); width: 100%; height: 16%; overflow: visible; }
+.cats-portrait > i { position: absolute; inset: calc(var(--rim) * -1.15); border-radius: calc(var(--rim) * .3); background: linear-gradient(135deg, #ffe9a8, #d9a441 30%, #f3cf74 52%, #b07a2a 78%, #e0b04f); box-shadow: 0 0 0 calc(var(--rim) * .16) #6e4a1e, 0 calc(var(--rim) * .6) calc(var(--rim) * 1.3) rgb(10 5 30 / .55); }
+.cats-portrait > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--rim) * .12); box-shadow: 0 0 0 calc(var(--rim) * .2) #7d5522, inset 0 0 20px rgb(0 0 0 / .4); }
+.cats:has(.cats-portrait[data-there]) .cats-rule:has([data-who=you]) { opacity: 0; transition: opacity .2s .5s, translate .3s; } /* it hangs where that was */
+/* "Again": the words duck under the sill, and the patch and the ways on slip off the blanket, while everybody runs (again.ts). */
+.cats-end[data-clears] h2 i { transition: translate .2s cubic-bezier(.5, 0, .9, .5), opacity .2s; transition-delay: calc(var(--at) * .5); translate: 0 60%; opacity: 0; }
+.cats-end[data-clears] .cats-end-garden p { transition: opacity .16s; opacity: 0; }
+.cats-end[data-clears] .cats-end-lap > * { transition: translate .3s cubic-bezier(.5, 0, .8, .5); translate: 0 calc(100% + 60px); pointer-events: none; }
+.t-table:has(.cats-end[data-clears]) .cats-out { transition: opacity .34s ease-out; }
 /* Somebody gave up in the middle of a trick: it is nobody's any more. */
 .cats :is(.cats-stake, .cats-does, .cats-rivals, .cats-under, .cats-next, .cats-leaves, .cats-thing[data-where=sill]) { transition: opacity .25s; }
 .t-table:has(.cats-end) .cats :is(.cats-stake, .cats-does, .cats-rivals, .cats-under, .cats-next, .cats-leaves, .cats-thing[data-where=sill]) { opacity: 0; animation: none; }
@@ -486,6 +540,7 @@
 .t-ending:not([data-again]) .cats-end-garden p { animation: cats-end-comes .3s .5s cubic-bezier(.2, 1.5, .5, 1) backwards; }
 .t-ending:not([data-again]) .cats-end-lap > * { animation: cats-end-rises .46s calc(.28s + var(--nth, 0) * .09s) cubic-bezier(.2, 1.25, .4, 1) backwards; }
 .cats-end-ways { --nth: 1; }
+@media (min-width: 701px) and (max-height: 500px) { .t-ending:not([data-again]) .cats-end[data-won=true] .cats-end-patch { --nth: 12; } } /* on a phone held sideways it lies over those who jump for joy in the sun: they come first */
 .cats-end-record { --nth: 2; }
 @keyframes cats-end-hops { 0% { transform: translateY(70%) scale(.9, 1.06); opacity: 0; animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 20% { opacity: 1; } 48% { transform: translateY(-34%) scale(.95, 1.08); animation-timing-function: cubic-bezier(.6, 0, .8, .5); } 72% { transform: scale(1.12, .84); animation-timing-function: ease-out; } 100% { transform: none; } }
 @keyframes cats-end-leans { 0% { rotate: 0deg; } 55% { rotate: 25deg; animation-timing-function: ease-out; } 78% { rotate: 13deg; } 100% { rotate: 17deg; } }

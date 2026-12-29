@@ -168,13 +168,20 @@ def told_across(text: str) -> str:
 
 def _printed(d: Duel, cid: str, me: int, side: Optional[int] = None) -> dict[str, Any]:
     """A card as it lies open before ``me``, wherever it is. On the field it speaks for the ``side`` it is on, elsewhere for its owner's: where that is
-    the other one, ``told`` is what ``text`` says to ``me``."""
+    the other one, ``told`` is what ``text`` says to ``me``. One that is given to the other side speaks for whoever gave it, wherever it stands."""
     c = CARDS[d.name[cid]]
+    given = "to give it to them" in c.text
+    if given:
+        side = None
     out = {"name": c.name, "kind": c.kind, "sub": c.sub, "text": c.text, "art": picture(c), "answers": sorted(c.answers), "yours": d.owner[cid] == me}
     if me != (d.owner[cid] if side is None else side) and told_across(c.text) != c.text:
         out["told"] = told_across(c.text)
+    if given:
+        out["given"] = True
     if c.kind == Y.MONSTER:
         out |= {"level": c.level, "attribute": c.attribute, "race": c.race, "atk": c.atk, "def": c.df, "tributes": 0 if c.sub == "fusion" else Y.tributes(c), "flips": c.sub == "flip"}
+        if "no_normal" in c.tags:
+            out["own_way"] = True
     return out
 
 

@@ -1,7 +1,7 @@
 import type { Move, Step } from '../../types';
 import { Skull } from '../../kit';
 import { defineGame } from '../../module';
-import { ASKS } from './Asked';
+import { ASKS, said } from './Asked';
 import { beat, leaves, letGo } from './beat';
 import { Table } from './Board';
 import { Face, lineOf } from './Face';
@@ -18,6 +18,7 @@ import { Ending, cutAhead } from './Ending';
 import { ends } from './Ruin';
 import { Chip, endsWords } from './Slab';
 import { Story } from './Story';
+import { TurnSign } from './Turns';
 import terms from './terms.json';
 import { withAnswers, withSigns } from './Told';
 import { SIDES, type Card, type DuelBoard, type Side } from './types';
@@ -29,10 +30,29 @@ layCourt();
 
 const GUESSES: Record<string, string> = { attack: 'An attack', summon: 'A summon', neither: 'Neither' };
 
+/** One of those a choice is about: who it is, how strong, and whether it falls of it. */
+function Stake({ id, board, falls, n, guards }: { id: string; board: DuelBoard; falls?: boolean; n?: number | null; guards?: boolean }) {
+  return (
+    <span className="yg-gives yg-stake" data-falls={falls ? '' : undefined}>
+      <Face id={id} card={board.cards[id]} size="tiny" />{falls && <Skull />}
+      {n !== undefined && <Chip tone={guards ? 'guard' : 'attack'}><Sign name={guards ? 'shield' : 'blade'} />{n ?? '?'}</Chip>}
+    </span>
+  );
+}
+
+/** An attack among other ways: the two, their numbers, and who falls. */
+function attackName(move: Move, board: DuelBoard) {
+  const to = move.targets[0], clash = to && move.source ? board.clashes[move.source]?.[to] : undefined;
+  if (!clash) return undefined;
+  return <span className="yg-guess yg-uses" role="img" aria-label={move.label}><Stake id={move.source!} board={board} falls={clash.attacker_falls} n={clash.attack} /><Sign name="blade" /><Stake id={to} board={board} falls={clash.target_falls} n={clash.against} guards={board.cards[to]?.stands !== 'atk'} /></span>;
+}
+
 /** What a card says that it does itself, as signs: who is given up for it, and what that takes from them. */
 function useName(move: Move, card: Card, board: DuelBoard) {
   const [, n, each] = /\bthey take (\d+)( for each charge)?/.exec(card.text ?? '') ?? [], gives = /\bGive (it up|up 1 of your monsters):/.exec(card.text ?? '');
-  const goes = gives && (move.targets[0] ?? move.source!), much = Number(n) * (each ? card.charge ?? 0 : 1);
+  const itself = gives?.[1] === 'it up', hits = itself && /\bdestroy\b/.test(card.text ?? '') ? move.targets[0] : undefined;
+  if (hits) return <span className="yg-guess yg-uses" role="img" aria-label={`Give up ${card.name}: ${board.cards[hits].hidden ? 'a face-down card' : board.cards[hits].name} is destroyed`}><Stake id={move.source!} board={board} falls /><Sign name="by" /><Stake id={hits} board={board} falls /></span>;
+  const goes = gives && (itself ? move.source! : move.targets[0] ?? move.source!), much = Number(n) * (each ? card.charge ?? 0 : 1);
   if (goes && much) return <span className="yg-guess yg-uses" role="img" aria-label={`Give up ${board.cards[goes].name}: they take ${much}`}><span className="yg-gives"><Face id={goes} card={board.cards[goes]} size="tiny" /><Skull /></span><b className="yg-much">−{much}</b></span>;
   return gives ? ASKS.tribute[1] : /may turn itself face-down/.test(card.text ?? '') ? ASKS['turn down'][1] : undefined;
 }
@@ -45,6 +65,7 @@ function modeName(move: Move, board: DuelBoard) {
     const n = board.unseen.filter((c) => c.kind !== 'monster' && fits(c.answers)).reduce((sum, c) => sum + c.left, 0);
     return <span className="yg-guess"><Sign name={guessSign(said)} /><b>{GUESSES[said]}</b><small>{n} of their cards</small></span>;
   }
+  if (move.kind === 'attack') return attackName(move, board);
   const stands = /\+(atk|def)$/.exec(move.id)?.[1];
   if (stands) return <span className="yg-guess"><Sign name={stands === 'atk' ? 'blade' : 'shield'} /><b>{stands === 'atk' ? 'In attack' : 'In defence'}</b></span>;
   const card = move.source ? board.cards[move.source] : undefined;
@@ -123,7 +144,7 @@ function about(card: Card, id: string, board: DuelBoard) {
     text: said.filter(Boolean).join('\n'),
     announced: card.told ?? card.text ?? '', // whether it has been read goes by what is printed on it, and not by how it stands now
     line: [gone ? '' : lineOf(card), card.hidden || card.kind !== 'monster' || !card.stands ? '' : `ATK ${card.atk} DEF ${card.def}${card.printed && now ? ` (printed ${atk} / ${def})` : ''}`, card.answers?.length ? `Answers ${wordsOf(card.answers)}` : ''].filter(Boolean).join('\n'),
-    terms: gone ? [] : [card.frozen ? 'Frozen' : '', card.sub === 'flip' ? 'Flip' : '', card.sub === 'token' ? 'Token' : '', card.tributes && !card.stands ? 'Tribute' : '', { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', counter: 'Counter', field: 'Field' }[card.sub] ?? ''].filter(Boolean),
+    terms: gone ? [] : [card.frozen ? 'Frozen' : '', card.sub === 'flip' ? 'Flip' : '', card.sub === 'token' ? 'Token' : '', card.tributes && !card.own_way && !card.stands && !/Tribute Summoned/.test(card.text ?? '') ? 'Tribute' : '', { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', counter: 'Counter', field: 'Field' }[card.sub] ?? ''].filter(Boolean),
     wiki: card.hidden ? undefined : `card-src-cards-yugioh-core-cards-${slug(card.name)}`,
   };
 }
@@ -225,8 +246,9 @@ export default defineGame<DuelBoard>({
   Ending,
   emptyDeck: 'Whoever must draw from an empty deck loses.',
   turnName: (board) => (board.active === 'you' ? `Your turn ${board.own_turn}` : `Their turn ${board.own_turn}`),
-  yourMove: (board) => (board.asks ? undefined : board.active === 'you' ? '' : 'Your answer'), // `turnName` says it, right beside this
+  yourMove: (board) => (board.asks ? undefined : board.active === 'you' ? '' : (board.moment?.asked === 'you' && said(board.moment, board).replace(/^./, (c) => c.toUpperCase())) || 'Your answer'), // `turnName` says it, right beside this
   banner: (board) => (board.active === 'you' ? 'Your turn' : null),
+  TurnSign,
   endWord: (move) => (move.kind === 'pass' ? 'Let it happen' : move.kind === 'end' ? 'End turn' : move.label),
   endMove: (moves) => moves.find((m) => m.kind === 'end' || m.kind === 'pass'),
   cause: (over, _last, _page, whose) => {

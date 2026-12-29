@@ -5,6 +5,7 @@ import type { Step } from '../../types';
 import { beatOf, whyWon } from './beats';
 import type { Answered, Bet, Span } from './bets';
 import { sharesOf, uncounted, type Gains } from './count';
+import { useCounting } from './Counting';
 import { Painted } from './Drawn';
 import cats from './index';
 import { CROWD, layoutOf, type Area } from './layout';
@@ -13,7 +14,7 @@ import { tellOf, turningOf, type Round } from './rounds';
 import { PlaceSign, Rivals, Score } from './Signs';
 import { Stander, useSpots } from './Stage';
 import { Story } from './Story';
-import type { CatCard, CatsBoard, House, PlaceName, Trick, Who } from './types';
+import { PLACES, type CatCard, type CatsBoard, type House, type PlaceName, type Trick, type Who } from './types';
 
 vi.mock('./bake', async (real) => ({ ...(await real<object>()), bake: () => Promise.resolve() }));
 vi.mock('./Drawn', async (real) => ({ ...(await real<object>()), Cat: () => null, Drawing: () => null }));
@@ -62,6 +63,16 @@ it('on a phone every cat of a crowd round a bowl has a place of its own to be to
   }
 });
 
+// 29, the film report, 5: an answer that was let go over the number of one's own house was played. What hangs on your wall is under `wall`, which gives a cat back (`data-hand`), and nothing one plays for is.
+it('your wall, where an answer goes back to the hand, has the head, the number and the rule of your house on it and none of the places', () => {
+  const on = ({ x, y, w, h }: Area, px: number, py: number) => px >= x && px <= x + w && py >= y && py <= y + h, mid = ({ x, y, w, h }: Area): [number, number] => [x + w / 2, y + h / 2];
+  for (const [w, h] of [[1500, 771], [1728, 894], [844, 350], [390, 800], [360, 596]]) {
+    const { wall, you, stand, stake } = layoutOf(w, h);
+    expect([[you.head.x, you.head.y - 20 * (w / 1728)], [you.score.x, you.score.y], mid(you.rule)].map(([x, y]) => on(wall, x, y)), `${w} by ${h}`).toEqual([true, true, true]);
+    expect([...PLACES.map((p) => mid(you.touch[p])), [stand.you.x, stand.you.y - 20], mid(stake)].map(([x, y]) => on(wall, x, y)), `${w} by ${h}`).toEqual([false, false, false, false, false]);
+  }
+});
+
 // --- What a move brings ------------------------------------------------------------------------------------------------------------------
 
 // 24, critic-12a: Marshmallow said "3+" over the bowl, where he was 7.
@@ -102,7 +113,7 @@ it('a ticket over a cat you lead goes from what is sure to the best that may com
   const told = (won: Bet['won'], lost: Bet['lost'], you: number, foe: number) => {
     const answered: Answered = { you: { points: you, better: 0 }, foe: { points: foe, better: 0 } }, bet = { rivals: [], won, lost, asks: [], answered }, none = { ...bet, won: ends([0, 0, 0], [0, 0, 0]), lost: null, answered: { you: { points: 0, better: 0 }, foe: { points: 0, better: 0 } } };
     [holds, board] = [{ source: 'bun', picked: [] }, boardOf({ phase: 'answer', leader: 'foe', trick: { covered: false, place: 'bowl' }, bets: { bun: { couch: none, sunbeam: none, bowl: bet } } })];
-    const { container, unmount } = render(<>{(['you', 'foe'] as const).map((who) => <PlaceSign key={who} who={who} house={{ sick: false, holds: 4, points: { bowl: 0 }, counts: { bowl: 0 } } as House} place="bowl" size={40} over={null} />)}</>);
+    const { container, unmount } = render(<><PlaceSign who="you" house={{ sick: false, holds: 4, points: { bowl: 0 }, counts: { bowl: 0 } } as House} place="bowl" size={40} over={null} /><Score who="foe" house={{ score: 6, points: { more: 0 } } as House} size={40} over="bowl" /></>);
     const all = [...container.querySelectorAll<HTMLElement>('.cats-ticket')].map((t) => `${t.dataset.way} ${t.getAttribute('aria-label')}`);
     unmount();
     return all;
@@ -271,4 +282,25 @@ it('a finger reads the rounds, and goes back to the one it has read', () => {
   expect(back).not.toHaveBeenCalled();
   fireEvent.click(line());
   expect(back).toHaveBeenCalledTimes(1);
+});
+
+// 29: the points of a round fly to the number of the house, which goes up as they arrive. However one hurries, and whether one looks back, it ends as the score is.
+it('the number of a house is its score once all has come, hurried on or not', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const fx = { current: null }, at = room, lies = (cat: string, takes: string, set: object, both: object) => ({ kind: 'lies', cat, side: 'you', place: 'bowl', takes, set, both }) as never;
+  const board0 = boardOf({ cards: cardsOf('a', 'b', 'c') }, { score: 3 }, { score: 9 }), board1 = boardOf({ cards: cardsOf('a', 'b', 'c') }, { score: 9 }, { score: 6 }), board2 = boardOf({ cards: cardsOf('a', 'b', 'c') }, { score: 11 }, { score: 6 });
+  const table = { over: null, lookingBack: false, beatMs: 700, coming: null } as never, one = lies('a', 'b', { 'you.score': 9 }, [{ cat: 'b', set: { 'you.score': 6 }, gains: { you: [['b', { bowl: 3 }]] } }, { cat: 'a', set: { 'you.score': 9 }, gains: { you: [['a', { bowl: 3 }]] } }]);
+  const { result, rerender } = renderHook(({ board, beat, late, back }: { board: CatsBoard; beat: never | null; late: number; back?: boolean }) => useCounting(at, board, { ...(table as object), lookingBack: !!back } as never, beat, late, fx), { initialProps: { board: board0, beat: null, late: 0 } as never });
+  const goes = async (ms: number) => act(async () => void vi.advanceTimersByTime(ms)), numbers = () => [result.current.scores.you, result.current.scores.foe];
+  expect(numbers()).toEqual([3, 9]);
+  rerender({ board: board1, beat: one, late: 500 } as never);
+  await goes(400);
+  expect(numbers()).toEqual([3, 9]);
+  await goes(300);
+  expect(numbers()[1]).toBe(6);
+  rerender({ board: board2, beat: null, late: 0 } as never); // the next is there while the last points still fly
+  await goes(2000);
+  expect(numbers()).toEqual([11, 6]);
+  rerender({ board: board0, beat: null, late: 0, back: true } as never);
+  expect(numbers()).toEqual([3, 9]);
 });

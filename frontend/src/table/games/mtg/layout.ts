@@ -52,6 +52,8 @@ export interface Row {
   crowd?: [number, number];
   /** Of two ranks, how tall one behind may be. */
   back?: number;
+  /** How far from the table's upper edge a head ends: under their hand, which lies there. */
+  head?: number;
 }
 
 const LOW = 460; // px, and the strip over it: `max-height: 500px` in the style
@@ -68,7 +70,7 @@ function desk(w: number, h: number): Layout {
     life: { foe: { x: 22, y: 12, s: 1 }, you: { x: 22, y: H - 436, s: 1 } },
     piles: { foe: { y: 22, w: 62 }, you: { y: H - 372, w: 62 } },
     backs: { x: mid, y: 0, w: 50 },
-    row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93, few: 1.3, tall: 240 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1, few: 1.45, tall: H - 281 - 348, back: 158 } },
+    row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93, few: 1.3, tall: 240, head: 46 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1, few: 1.45, tall: H - 281 - 348, back: 158 } },
     aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 166, rise: 0, k: 0.5, crowd: [58, W - 326] } },
     lane: { from: mid - 505, to: mid + 505, most: 330, top: 200, foot: H - 238, foe: 396, you: H - 282, k: 0.88, few: 1.2, tall: 214, short: [290, 520, 474] },
     wide: { x0: 262, x1: W - 184, steps: 66, top: 326, foot: 596, free: 240, few: 1.45 },
@@ -163,7 +165,7 @@ export interface Spot extends Foot {
 const APART = 1.08, SQUEEZE = 0.8, CLOTH = 20;
 /** In a pile, how far the next one looks out behind the one in front. */
 const leaf = (n: number) => Math.min(17, 85 / Math.max(1, n - 1));
-const HEM = 8; // the cloth round a head
+const HEM = 8; // the cloth round a head, and a little
 
 /** What each of a pile takes, the one in front last. */
 const spread = (b: Body, spot: Spot): [string, Spot][] => b.ids.map((id, n) => {
@@ -178,9 +180,9 @@ function named<T extends readonly [Body, Spot]>(rank: readonly T[]): Map<T, numb
 }
 
 /** Side by side in the order they came, so that nobody changes places when one leaves. */
-export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }: Row, z: number, step: number): { k: number; spots: [string, Spot][] } {
+export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y, head = HEM }: Row, z: number, step: number): { k: number; spots: [string, Spot][] } {
   let k = Math.max(few, most), close = APART;
-  const room = x1 - x0, high = (b: Body) => Math.min(k, Math.max(Math.min(k, most), tall / b.h), (y - (b.air ?? 0) - HEM) / (b.h - (b.air ?? 0))); // its head stays on the board
+  const room = x1 - x0, high = (b: Body) => Math.min(k, Math.max(Math.min(k, most), tall / b.h), (y - (b.air ?? 0) - head) / (b.h - (b.air ?? 0))); // its head stays on the board
   const all = (of: 'tag' | 'bare') => list.reduce((sum, b) => sum + b[of], 0), bare = all('tag') > room, says = bare ? Math.min(1, room / all('bare')) : 1; // what is written makes nobody smaller
   const own = (b: Body) => Math.max((b.w + CLOTH) * close * high(b) + (b.ids.length - 1) * leaf(b.ids.length), bare ? b.bare * says : b.tag);
   const wide = () => list.reduce((sum, b) => sum + own(b), 0);
@@ -205,7 +207,7 @@ export const inTwo = (list: Body[], row: Row): boolean => deep(list, row, line(l
 
 /** One of a crowd: `far` in the rank behind, so far from the next one of its rank. The heads of those in front end where the numbers of those behind stand. */
 function inRank(b: Body, x: number, far: boolean, row: Row, gap: number): Spot {
-  const y = row.y - (far ? row.rise : 0), air = b.air ?? 0, tall = far ? Math.min(row.back ?? row.rise * 1.4, y - HEM) : row.rise * 1.28;
+  const y = row.y - (far ? row.rise : 0), air = b.air ?? 0, tall = far ? Math.min(row.back ?? row.rise * 1.4, y - (row.head ?? HEM)) : row.rise * 1.28;
   return { x, y, k: Math.min(row.k, (tall - air) / (b.h - air), (gap * (far ? 1.16 : 1)) / b.w), z: far ? 8 : 16, room: gap, close: true };
 }
 const edgeOf = ({ x0, x1 }: Row) => (x1 - x0 > 500 ? 70 : 32);
@@ -238,8 +240,9 @@ export function rows(list: Body[], row: Row, step: number): [string, Spot][] {
   return deep(list, row, one.k) ? crowd(list, row) : one.spots;
 }
 
-/** So much of somebody's width may be behind another one who comes. */
-const HIDES = 0.2;
+/** So much of somebody's width may be behind another one who comes: the hem of the cloth it is sewn on. More, and they all move up instead (four players of
+ *  28 and 29 December: whose arm is this, with the meadow empty beside them). */
+const HIDES = 0.03;
 /** Where one more finds a place among those who stand, and nobody moves for it: at the free end, where somebody has gone, before two larger ones a little
  *  smaller, or behind them; what is least in the way, and nothing written ever lies on what is written. Null: there is none. `clean`: nor where it would hide
  *  one of a row, or be hidden (three players of 28 December: six creatures lay on one another, with the meadow empty beside them). */
@@ -252,8 +255,8 @@ export function joins(b: Body, stood: readonly (readonly [Body, Spot])[], row: R
   let best: { cost: number; spot: Spot } | null = null;
   for (const far of row.rise > 0 && !strict ? [false, true] : [false]) {
     const same = stood.filter(([, s]) => isFar(s) === far), other = stood.filter(([, s]) => isFar(s) !== far);
-    const full: Spot = far || crowded ? inRank(b, 0, far, row, gap) : { x: 0, y: row.y, k: Math.min(k0, Math.max(Math.min(k0, row.k), (row.tall ?? row.y) / b.h), (row.y - air - HEM) / (b.h - air)), z: 16 };
-    for (const part of far ? [1, 0.8] : strict ? [1, 0.9, 0.8] : [1, 0.9, 0.8, 0.7, 0.6]) for (const bare of b.bare < b.tag ? [false, true] : [false]) {
+    const full: Spot = far || crowded ? inRank(b, 0, far, row, gap) : { x: 0, y: row.y, k: Math.min(k0, Math.max(Math.min(k0, row.k), (row.tall ?? row.y) / b.h), (row.y - air - (row.head ?? HEM)) / (b.h - air)), z: 16 };
+    for (const part of far ? [1, 0.8] : strict ? [1, 0.9] : [1, 0.9, 0.8, 0.7, 0.6]) for (const bare of b.bare < b.tag ? [false, true] : [false]) {
       const k = full.k * part, w = b.w * k, own = bare ? b.bare : b.tag, half = Math.max(own, w * 0.86, w - 12) / 2; // on a phone the board ends 6 behind the row
       for (let x = row.x0 + half; x <= row.x1 - half + 1; x += 6) {
         let cost = (1 - part) * 1.2 + (bare ? 0.2 : 0) + (crowded ? (far !== !!b.air ? 0.15 : 0) : Math.abs(x - w / 2 - end) * 0.0004 + (far ? 0.5 : 0)), room = 2 * Math.min(x - row.x0, row.x1 - x) + own;

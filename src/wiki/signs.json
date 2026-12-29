@@ -39,7 +39,7 @@
   },
   "finance": {
     "signs": {
-      "{slip:6}": ["Many Debts"], "{locked}": ["A Debt that cannot be paid back this turn"], "{room}": ["Room for one more Debt"], "{star} On a banner": ["Nothing is left"], "{rain:1}": ["A Rate that a card has changed"],
+      "{slip:6}": ["Many Debts"], "{locked}": ["A Debt that cannot be paid back this turn"], "{room}": ["Room for one more Debt"], "{skull} On a banner": ["Nothing is left"], "{more:2}": ["More Capital comes in than the bill takes"], "{rain:1}": ["A Rate that a card has changed"],
       "{theirs:2}": ["What they pay that day"], "{crate}": ["The cards of a library"], "{scraps}": ["The cards of a discard"]
     },
     "words": {"capital": "{gold:40}", "cash": "{coin:3}", "debt": "{slip}", "credit": "{room}",

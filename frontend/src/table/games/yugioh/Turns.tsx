@@ -4,9 +4,10 @@ import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { usePlay } from '../../kit';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
+import { chips, dust, footOf, jolt } from './grit';
 import { panOf, useCourt } from './Slab';
 import { fallen } from './Ruin';
-import { other, type DuelBoard } from './types';
+import { other, type DuelBoard, type Side } from './types';
 
 const SWEEPS = 640, FIRST = 170, EACH = 75;
 /** At the end it goes over the side that stands, this long after the other has begun to break. */
@@ -40,4 +41,31 @@ export function Turns() {
 export function Water() {
   const court = useCourt(), y = court.project(0, 0, 0)[1], n = court.phone ? 4 : 8;
   return <div className="yg-water" aria-hidden style={{ top: y }}>{Array.from({ length: n }, (_, i) => <i key={i} style={{ left: `${((i + 0.2 + ((i * 7) % 5) * 0.12) / n) * 100}%`, animationDelay: `${-((i * 2.7) % 6.4).toFixed(1)}s` }} />)}</div>;
+}
+
+const WATERS = ['#e6fbff', '#58c4ff', '#2f9fe0', '#fffdf2'];
+/** When of its time the slab strikes the banks. */
+const STRIKES = 0.28;
+
+/** Whose turn it is lies across the canal: one slab with a side for each. It comes up out of the water with the side of whoever has played, turns over
+ *  in the air and falls on both banks with the other one up; then the water has it again. */
+export function TurnSign({ to, words, ms }: { to: Side; words: string; brief: boolean; ms: number }) {
+  const own = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const lands = still() ? undefined : setTimeout(() => {
+      const at = footOf(own.current);
+      if (!at) return;
+      dust(at, 0.45);
+      for (const way of [1, -1]) chips(at.x + way * at.w * 0.5, at.y, [way, -0.5], 0.35, WATERS);
+      jolt([0, to === 'you' ? 1 : -1], 4);
+    }, ms * STRIKES);
+    return () => clearTimeout(lands);
+  }, [to, ms]);
+  return (
+    <div className="yg-turn-sign" data-to={to} style={{ '--ms': `${ms}ms` } as CSSProperties} aria-live="polite" aria-label={words}>
+      <div ref={own} className="yg-turn-slab" aria-hidden>
+        <b data-face="you">{to === 'you' ? words : 'Your turn'}</b><b data-face="foe">{to === 'foe' ? words : 'Their turn'}</b><i data-edge="near" /><i data-edge="far" />
+      </div>
+    </div>
+  );
 }

@@ -27,6 +27,7 @@ const PATHS: Record<string, string> = {
   "can't block": 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20ZM6.5 8.3A6.9 6.9 0 0 0 15.7 17.5L6.5 8.3Zm1.8-1.8 9.2 9.2A6.9 6.9 0 0 0 8.3 6.5Z',
   ward: 'M12 1.500 21 5v6.500c0 5-3.500 8.800-9 11-5.500-2.200-9-6-9-11V5l9-3.500ZM12 4.500 5.800 6.900v4.600c0 3.600 2.300 6.300 6.200 8.100 3.900-1.800 6.200-4.500 6.200-8.100V6.900L12 4.500ZM12 7.500l3.500 4.300-3.500 4.300-3.500-4.300Z',
   'stays tapped': 'M6.5 10V7.5a5.5 5.5 0 0 1 11 0V10H20v12H4V10h2.5ZM9.500 10h5V7.500a2.500 2.500 0 0 0-5 0V10Zm2.500 3.500a1.600 1.600 0 0 0-.9 2.900V19h1.800v-2.600a1.600 1.600 0 0 0-.9-2.900Z',
+  "can't be countered": 'M12 1.500a10.500 10.500 0 1 1 0 21 10.500 10.500 0 0 1 0-21Zm0 2.600a7.900 7.900 0 1 0 0 15.800 7.900 7.900 0 0 0 0-15.800ZM6.600 12.200l2-2 2.500 2.500 4.500-4.500 2 2-6.500 6.500Z',
   'goes back': 'M12 2 1.500 11.500h3V22h15V11.500h3L12 2ZM9.700 22v-6.500h4.600V22Z',
   evoked: 'M5 2h14v3.300c0 3-2.200 5-4.600 6.700 2.400 1.700 4.600 3.700 4.600 6.700V22H5v-3.300c0-3 2.200-5 4.600-6.700C7.200 10.300 5 8.300 5 5.300V2Zm3 2.600c0 1.900 1.800 3.500 4 5 2.200-1.500 4-3.100 4-5H8Z',
   regenerate: 'M12 4.200V1l6 5-6 5V7.700a5.300 5.300 0 1 0 5.300 5.300H21a9 9 0 1 1-9-8.800Z',
@@ -44,6 +45,9 @@ export const meaning = (word: string): string => {
   const own = termOf(word);
   return own ? `${own}: ${TERMS[own]}` : word.charAt(0).toUpperCase() + word.slice(1);
 };
+/** The same of this card: of one that is borrowed, until when. */
+const meansHere = (word: string, card: Card | undefined): string =>
+  word === 'goes back' && card?.lent ? `It goes back to its owner when ${card.lent === 'end' ? 'this turn ends' : `${card.lent} leaves the table`}.` : termOf(word) ?? meaning(word);
 const termOf = (word: string): string | undefined => Object.keys(TERMS).find((t) => t.toLowerCase() === word);
 
 /** Those of a card that have a sign. */
@@ -63,7 +67,7 @@ export const Snail = ({ className }: { className?: string }) => (
 export function Signs({ card, waits = false }: { card?: Card; waits?: boolean }) {
   const words = signsOf(card);
   // On a card a word that is explained is only named: the card tells what it means, once.
-  return words.length || waits ? <span className="mx-signs">{waits && <Snail className="mx-snail" />}{words.map((w) => <i key={w} title={termOf(w) ?? meaning(w)}><SignOf word={w} /></i>)}</span> : null;
+  return words.length || waits ? <span className="mx-signs">{waits && <Snail className="mx-snail" />}{words.map((w) => <i key={w} title={meansHere(w, card)}><SignOf word={w} /></i>)}</span> : null;
 }
 
 /** On "End turn": so many cards go out of the hand. */

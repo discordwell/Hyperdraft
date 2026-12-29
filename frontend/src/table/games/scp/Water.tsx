@@ -10,6 +10,7 @@ import { box, unit, type Rect, type Site } from './plan';
 import type { Flight } from './Sent';
 import { along, type Point, type Sent } from './sent-ways';
 import { sideOf, type Scp } from './types';
+import { HIRED, HOUSE, shake } from './tempo';
 import { useRounds } from './useRounds';
 
 /** Where the water closes over a thing: a little before whoever stands in it. */
@@ -72,6 +73,30 @@ export function Pool({ s, x }: { s: Site; x: number }) {
   return <span ref={bind(POOL)} className="scp-pool" style={box([x - w, y - h, x + w, y + h])} aria-hidden><i className="scp-ring" /></span>;
 }
 
+/** Yours comes down: out of the card that was let go, hangs over the water for a moment and drops into it (a film, 2026-12-29: the card was gone and she stood there). */
+function dropsIn(el: HTMLElement, id: string, card: DOMRect | undefined): void {
+  const to = el.getBoundingClientRect(), { hangs, splash: down, stands } = HIRED, tall = to.height;
+  const x = card?.width ? card.x + card.width / 2 - to.x - to.width / 2 : 0, y = card?.width ? card.y + card.height / 2 - to.y - to.height / 2 : -tall;
+  el.animate?.([
+    { translate: `${x}px ${y}px`, scale: '.55', opacity: 0, easing: 'cubic-bezier(.2, .7, .3, 1)' }, { translate: `${x * 0.5}px ${(y - 0.85 * tall) * 0.5}px`, scale: '.85', opacity: 1, offset: 0.16, easing: 'cubic-bezier(.2, .6, .4, 1)' },
+    { translate: `0 ${-0.85 * tall}px`, scale: '1.08', offset: hangs / stands, easing: 'cubic-bezier(.6, 0, 1, .7)' },
+    { translate: '0 0', scale: '1', offset: down / stands, easing: 'cubic-bezier(.2, .7, .4, 1)' },
+    { translate: `0 ${0.035 * tall}px`, scale: '1.05 .93', offset: (down + stands) / 2 / stands }, { translate: '0 0', scale: '1' },
+  ], { duration: stands, fill: 'backwards' }); // no easing over all of it: with one they were in the water long before the splash
+  setTimeout(() => {
+    if (!el.isConnected) return;
+    el.dispatchEvent(new CustomEvent('t-lands', { bubbles: true, detail: { id, heavy: 0.5, x: to.x + to.width / 2, y: to.bottom } })); // heard as what it is by `useLandings`
+    const drops = Object.assign(document.createElement('i'), { className: 'scp-drops', innerHTML: DROPS.map(([dx, high, at]) => `<i style="--dx:${dx};--high:${high};--at:${at}"></i>`).join('') });
+    el.append(drops);
+    setTimeout(() => drops.remove(), 620);
+    shake(el, 0.22, 0, HOUSE);
+    const leader = el.parentElement?.querySelector<HTMLElement>('.scp-person[style*="--i: 0"] img'); // she looks round at who has come
+    leader?.animate?.([{ rotate: '0deg' }, { rotate: '-4deg', offset: 0.3 }, { rotate: '-3deg', offset: 0.6 }, { rotate: '0deg' }], { duration: 520, easing: 'ease-in-out' });
+  }, down);
+}
+/** The water that flies up: how far to the side, how high, and how much later. */
+const DROPS = [[-58, 46, 0], [-34, 78, 0.02], [-12, 104, 0], [10, 92, 0.03], [32, 110, 0.01], [50, 62, 0], [66, 38, 0.03]] as const;
+
 /** Somebody new among the thieves comes up out of the drain: out of the card that was held up, where the guards look on, or by themselves, if
  *  they were in nobody's hand (The Anomalous Embassy). What was only a card goes under, and stays there. */
 export function useHired(own: RefObject<HTMLElement | null>, board: Scp, { coming, step, lookingBack }: BoardProps<Scp>['table']) {
@@ -80,9 +105,16 @@ export function useHired(own: RefObject<HTMLElement | null>, board: Scp, { comin
     const last = was.current, who = sideOf(board, 'thieves'), before = last[who], acts = coming ?? step;
     was.current = board;
     if (lookingBack || last.cards === board.cards || step?.kind === 'undo') return;
-    const held = who === 'foe' && acts?.by === 'foe' && acts.kind === 'play' ? acts.source : null, wet = (after: number) => say('splash', { after: still() ? 0 : after / 1000, gain: -2, pan: -0.4 });
+    const held = who === 'foe' && acts?.by === 'foe' && acts.kind === 'play' ? acts.source : null, wet = (after: number) => say('splash', { after: still() ? 0 : after / 1000, pan: -0.4 });
     for (const id of board[who].table) {
       const el = own.current?.querySelector<HTMLElement>(`:is(.scp-person, .scp-gear)[data-thing="${id}"]`), dives = id === held;
+      if (el?.matches('.scp-person') && who === 'you' && acts?.by === 'you' && acts.kind === 'play' && acts.source === id && !before.table.includes(id) && !still()) {
+        const card = document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect();
+        el.dataset.ownWay = '';
+        dropsIn(el, id, card);
+        setTimeout(() => { delete el.dataset.ownWay; }, HIRED.stands);
+        continue;
+      }
       if (!el || before.table.includes(id) || (!dives && (acts?.source === id || el.matches('.scp-gear')))) continue;
       el.dataset.rises = dives ? 'after' : '';
       if (dives) el.dataset.ownWay = POOL;

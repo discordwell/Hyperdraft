@@ -1,6 +1,6 @@
 /* What is read (kit/Inspect.tsx): on a woven band, a row of teeth in madder at either edge and its loose threads at both ends. Of a card that is
  * held up large only what is not printed on it. */
-.t-table[data-game=mtg] { --t-read-w: clamp(290px, 37vh, 390px); --t-read-words: 340px; --t-read-small: 230px; }
+.t-table[data-game=mtg] { --t-read-w: clamp(264px, 30vh, 330px); --t-read-words: 340px; --t-read-small: 264px; }
 .t-table[data-game=mtg] .t-read { filter: drop-shadow(0 7px 9px rgb(14 8 20 / .55)); }
 .t-table[data-game=mtg] :is(.t-stuff, .t-seat-words), .t-table[data-game=mtg] :is(.t-seat, .t-door-head)::before {
   --rim: 22px 12px; --key: repeating-linear-gradient(90deg, rgb(255 240 210 / .09) 0 1px, transparent 1px 3px), repeating-linear-gradient(rgb(40 0 10 / .12) 0 1px, transparent 1px 3px), #96293a; --key-ink: #fdf0cf; --key-edge: inset 0 0 0 2px rgb(253 240 207 / .38), 0 2px 4px rgb(40 18 20 / .5); --key-round: 2px; font: 600 18.5px/1.2 var(--t-display);
@@ -33,6 +33,6 @@
 .t-table[data-game=mtg] .t-choice-word { text-wrap: balance; } .t-table[data-game=mtg] .t-stuff .t-choice-one { font: 600 20px/1.12 var(--t-display); font-feature-settings: 'lnum'; }
 /* On a phone the ways of a card lie between the two rows, where nobody stands: at the foot they lay on your life, which one of them may cost (the critic, 2026-12-24: the two doors of the Annex). */
 @media (max-width: 700px) { .t-table[data-game=mtg] .t-choice[data-at] { top: 44dvh; bottom: auto; translate: 0 -50%; gap: 6px; } .t-table[data-game=mtg] .t-choice[data-at] .t-choice-close { display: none; /* the big button says it */ } .t-table[data-game=mtg] .t-choice[data-at]:has(.t-choice-numbers) { top: 48dvh; padding: 17px 8px; } }
-/* On a phone on its side the wiki of a thing without a picture stands beside its name: at the foot of long words it was cut off, and nobody saw that they go on. */
-@media (max-height: 500px) and (min-width: 701px) { .t-table[data-game=mtg] .t-read[data-pinned]:not(:has(.t-read-face)) .t-read-wiki { order: -1; position: sticky; top: 0; z-index: 1; align-self: flex-end; justify-self: end; margin: -6px 40px -38px 0; } }
+/* On a phone on its side the wiki of a thing without a picture stays in sight at the foot of its words, however many they are; beside the name it lay on it (two players of 29 December). */
+@media (max-height: 500px) and (min-width: 701px) { .t-table[data-game=mtg] .t-read[data-pinned]:not(:has(.t-read-face)) .t-read-wiki { position: sticky; bottom: -8px; z-index: 1; justify-self: start; background: #cdbb8f; } }
 @media (max-height: 500px) and (min-width: 701px) { .t-table[data-game=mtg] .t-choice[data-at] { inset: calc(var(--t-strip) + 5px) 0 auto !important; margin: 0 auto !important; max-width: 640px; padding: 15px 8px; } } /* a phone on its side: over their row, for between the two is no room, and your own numbers stay free */

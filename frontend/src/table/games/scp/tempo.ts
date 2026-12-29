@@ -3,7 +3,7 @@
 import { still } from '../../kit/motion';
 
 /** The full length of a way past a door, and of a curtain that is torn aside. */
-const FULL_MS = { blow: 1100, reveal: 1350, burning: 1740 } as const;
+const FULL_MS = { blow: 1100, reveal: 1350, burning: 1740, arrest: 1300 } as const;
 /** `burning`: a curtain whose card burns others, and does not go before they have. */
 export const part = (beatMs: number, of: keyof typeof FULL_MS): number => (beatMs ? Math.max(0.42, Math.min(1, beatMs / FULL_MS[of])) : 1);
 
@@ -19,8 +19,14 @@ export const SLAM_MS = 190;
 /** The halves of a wrecked door lie on the floor so long after they begin to fall, one after the other (`scp-topples`; `wreck` in `sound.ts`). */
 export const LIE_MS = [260, 420] as const;
 
-/** The curtain: it comes up from where it hangs, holds, tears. `bars`: the shutters fall on what is locked up; `ashes`: the cards catch fire; `spills`: the purse gives; `lunges`: 47% of `scp-looms`; `counts`: the number that ends the match is full. */
-export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, spills: 820, ashes: 860, lunges: 1400, counts: 900 } as const;
+/** The curtain: it comes up from where it hangs, holds, tears. `bars`: the shutters fall on what is locked up; `ashes`: the cards catch fire; `spills`: the purse gives; `lunges`: 47% of `scp-looms`; `counts`: the number that ends the match is full. `searches`: there is no card to burn, and it is looked for; `dooms`: the skull comes down; `takes`: the fire has the picture. */
+export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, spills: 820, ashes: 860, lunges: 1400, counts: 900, searches: 760, dooms: 1560, takes: 2050 } as const;
+
+/** One of the thieves is arrested in the house: a torch finds them (`beam`), they stand in its light with their hands up, they are seized and pulled up out of the picture, and are `gone`. */
+export const ARREST = { beam: 0, seized: 560, gone: 1080 } as const;
+
+/** Whoever you hire: out of the card to over their place, where they `hangs`, and down into the water (`splash`); then they stand. */
+export const HIRED = { hangs: 230, splash: 440, stands: 620 } as const;
 
 /** What is burnt of your hand is pulled out of it (`CURTAIN.ashes`) and is ash when it is there. */
 export const TORN_MS = 800;

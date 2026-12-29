@@ -5,9 +5,9 @@ import { say } from '../../audio';
 import { COMMON_MS, ENDS_MS, TURNED_MS, growthOf, usedAsItCame } from './arrive';
 import { dealtAgain, striker } from './beat';
 import { calm, calmly, lane, linger } from './aside';
-import { dust } from './Lands';
+import { Shatters, hitBy } from './Breaks';
 import { layers, painted } from './pictures';
-import { END, HAUNT, acted, draw, stageOf, still, strikeOf, type Spot, type Strike } from './strikes';
+import { END, HAUNT, acted, draw, lightOf, stageOf, still, strikeOf, type Spot, type Strike } from './strikes';
 import { Back, COLOURS, CONDITIONS, Coin, ConditionSign, Glyph, WeakSign } from './signs';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
@@ -18,8 +18,6 @@ const LASTS = 1150;
 export const holds = (n: number) => (n >= 150 ? 80 : n > 50 ? 60 : 40);
 /** How hard a blow is, 0 to 1: what it does to the picture goes by this. */
 export const weight = (n: number) => Math.min(1, n / 260);
-/** When what is Knocked Out meets the ground (`pk-fall`, and `fall` in sound.ts). */
-export const FELL_MS = 420;
 const READ = 2600; // cards off the top of your deck, none of which you could take: nothing else shows what they were
 const VOLLEY_MS = 340; // all six of Phantom Dive in the air
 const WARD_MS = 1100; // the shield of the one that lets nothing through
@@ -99,7 +97,7 @@ function Happening({ beat, ms, told }: { beat: PkBeat; ms: number; told: boolean
     case 'status': return <Said on={beat.on} words={named(beat.status)} way="status" status={named(beat.status)} />;
     case 'shrug': case 'well': return <Said on={beat.on} words={`Not ${named(beat.status).toLowerCase()}`} way="heal" />;
     case 'ko': return <Fall beat={beat} />;
-    case 'prize': return decides(beat) ? <Last beat={beat} ms={ms} /> : <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
+    case 'prize': return decides(beat) ? (beat.seat === 'you' ? <Last beat={beat} ms={ms} /> : <Lost beat={beat} />) : <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
     case 'draw': case 'find': case 'recover': case 'discard': return <Passes beat={beat} ms={ms} />;
     case 'look': case 'mulligan': return <Shown beat={beat} told={told} />;
     case 'nothing': return <Nothing beat={beat} />;
@@ -137,9 +135,6 @@ function useSpot(key: string | undefined): { x: number; y: number; w: number; h:
 
 /** How fast the light of a strike dies away: after 200 ms next to nothing is left. */
 const FADES_MS = 75;
-/** The light a blow of a type throws on a card: mostly the colour of its sign. */
-const LIT: Partial<Record<Type, string>> = { Darkness: '#8a4dff', Colorless: '#ffe9c0', Metal: '#cfe2f5', Fighting: '#ff8a3c' };
-const lightOf = (type: Type = 'Colorless') => LIT[type] ?? COLOURS[type];
 
 /** An attack on its way: the Pokémon's card does what the attack is, and the rest of it is drawn over the table. It hits when `ms` is over. */
 function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number }) {
@@ -347,15 +342,12 @@ function Said({ on, words, way, type, status, aside }: { on?: string; words: str
   );
 }
 
-/** Knocked Out: the card tips over (`pk-fall`) and meets the ground, and only then it says so. */
+/** Knocked Out: the card breaks (Breaks.tsx), and says so when the number of the blow has gone. */
 function Fall({ beat }: { beat: PkBeat }) {
-  const spot = useSpot(`thing:${beat.on}`);
-  const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (spot && box.current && !still()) dust(box.current, { x: spot.x, y: spot.y + spot.h * 0.46 }, spot.w * 1.25, FELL_MS);
-  }, [spot]);
-  if (!spot) return null;
-  return <div ref={box} className="pk-fell"><div className="pk-out" style={{ left: spot.x, top: spot.y }}>KO</div></div>;
+  const { board, table: { beats } } = usePlay<PokemonBoard>();
+  const spot = useSpot(`thing:${beat.on}`), [was] = useState(() => ({ card: board.cards[beat.on!], ...hitBy(beats, beat.on!, board.cards[beat.on!]) })); // the board goes on meanwhile
+  if (!spot || !was.card) return null;
+  return <div className="pk-fell"><Shatters id={beat.on!} card={was.card} type={was.type} lit={was.lit} at={spot} /><div className="pk-out" data-great={(was.card.prizes ?? 1) > 1 ? '' : undefined} style={{ left: spot.x, top: spot.y, '--w': `${spot.w}px` } as CSSProperties}>KO</div></div>;
 }
 
 /** The face of a card that is shown for a moment; what has come of its picture is there at once. */
@@ -405,10 +397,19 @@ export const Cheer = ({ after = 0 }: { after?: number }) => (
   </div>
 );
 
-/**
- * The last Prize card decides the match: it comes up large over the court and stands there until the page of the end has come. Yours turns over, and the
- * light is on it; theirs keeps its back to you, and the light goes with it.
- */
+/** Their last Prize card goes to their hand like any other, and the light goes out but over the one that did it and your empty place: it is there that the match was
+ * lost (the back of a card on black was the last one saw of it, 2026-12-29). */
+function Lost({ beat }: { beat: PkBeat }) {
+  const { board } = usePlay<PokemonBoard>(), by = useSpot(`thing:${board.foe.active}`), mine = useSpot('place:active');
+  return (
+    <>
+      <Fly from="pk:prizes:foe" to="pk:hand:foe" beat={beat} big />
+      {by && mine && !still() && <i className="pk-lost-night" style={{ '--x': `${(by.x + mine.x) / 2}px`, '--y': `${(by.y + mine.y) / 2 + by.h * 0.06}px`, '--rx': `${Math.abs(by.x - mine.x) * 0.5 + by.w * 0.72}px`, '--ry': `${by.h * 0.82}px` } as CSSProperties} />}
+    </>
+  );
+}
+
+/** Your last Prize card decides the match: it comes up large over the court, turns over with the light on it, and stands there until the last page has come. */
 function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
   const { el } = usePlay();
   const card = useRef<HTMLDivElement>(null);
@@ -417,7 +418,7 @@ function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
     const timer = setTimeout(() => setGoes(true), ms + ENDS_MS + 40);
     return () => clearTimeout(timer);
   }, [ms]);
-  const who = beat.seat!, mine = who === 'you', arts = beat.arts ?? [], art = arts[arts.length - 1], others = Math.max(0, (beat.n ?? 1) - 1);
+  const who = 'you', arts = beat.arts ?? [], art = arts[arts.length - 1], others = Math.max(0, (beat.n ?? 1) - 1);
   useLayoutEffect(() => {
     const lay = el(`pk:prizes:${who}`)?.firstElementChild?.getBoundingClientRect(), box = card.current, r = box?.parentElement?.getBoundingClientRect();
     if (!lay?.width || !box || !r) return;
@@ -430,9 +431,9 @@ function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
   return (
     <>
       {others > 0 && <Fly from={`pk:prizes:${who}`} to={`pk:hand:${who}`} beat={{ ...beat, n: others, arts: arts.slice(0, others) }} />}
-      <div className="pk-last" data-who={who} data-goes={goes ? '' : undefined}>
-        {!still() && <><i className="pk-last-dim" />{mine ? <><i className="pk-last-rays" /><Cheer after={TURNED_MS} /></> : <i className="pk-last-night" />}</>}
-        <div className="pk-last-at"><div ref={card} className="pk-last-card"><Back />{art ? <Seen art={art} /> : <Back />}{mine && <u />}</div></div>
+      <div className="pk-last" data-goes={goes ? '' : undefined}>
+        {!still() && <><i className="pk-last-dim" /><i className="pk-last-rays" /><Cheer after={TURNED_MS} /></>}
+        <div className="pk-last-at"><div ref={card} className="pk-last-card"><Back />{art ? <Seen art={art} /> : <Back />}<u /></div></div>
       </div>
     </>
   );

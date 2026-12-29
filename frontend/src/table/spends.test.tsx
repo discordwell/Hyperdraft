@@ -222,11 +222,12 @@ describe('what is taken up', () => {
 
   // 24, Magic: a Burst Lightning let go in the middle of the table burned one's own creature, which lay there.
   it('asks for whom it is where it is let go on what one hardly ever means, and a press there does it', async () => {
-    plays({ asksFirst: () => true });
+    plays({ asksFirst: () => 'It is yours' });
     await sit();
     drag(el('bolt'), el('imp'));
     await later(20);
     expect([held('bolt'), made()]).toEqual(['click', []]);
+    expect(document.body.textContent).toContain('It is yours'); // the skull stood on it, and letting go did nothing one could tell (29 December 2026)
     press(el('imp'));
     await waitFor(() => expect(made()).toEqual(['hit']));
   });
@@ -299,6 +300,20 @@ describe('a button', () => {
     await waitFor(() => expect(made()).toEqual(['burn on orc']));
   });
 
+  // 29, Yu-Gi-Oh! on a phone: Cyber Dragon stood on its place for the one monster it could be paid with, and the button went on saying "Put back".
+  it('and where the only target there is needs no asking', async () => {
+    plays({ sole: () => true });
+    server.match = page([step(0)], [move('burn on imp', { kind: 'burn', source: 'bolt', placement: 'kiln', targets: ['imp'] }), move('lay', { kind: 'set', source: 'bolt', placement: 'fire' }), END]);
+    await sit();
+    press(el('bolt'), 'touch', 30, 300);
+    await later();
+    press(place('kiln'), 'touch');
+    await later();
+    expect(made()).toEqual([]);
+    press(button('Burn'));
+    await waitFor(() => expect(made()).toEqual(['burn on imp']));
+  });
+
   it('leaves it to a second touch where the game says so itself', async () => {
     plays({ fires: () => false });
     server.match = page([step(0)], [HIT, END]);
@@ -354,6 +369,24 @@ describe('a button', () => {
     expect(made()).toEqual([]);
     await later(1000);
     fireEvent.click(end(), { detail: 1 });
+    await waitFor(() => expect(made()).toEqual(['end']));
+  });
+
+  // 29, Kindling: let go over the hand, the card was back in it, and the press meant for "Put back" ended the turn and lost the match.
+  it('that said "Put back" is not yet "End turn" to who presses it as what was held goes home', async () => {
+    server.match = page([step(0)], [HIT, END]);
+    await sit();
+    pull(el('bolt'), table());
+    expect(button('Put back')).toBeInTheDocument();
+    under(el('rock'));
+    point('pointermove', window, 40, 300);
+    letGo('mouse', [40, 300]);
+    await later(450);
+    press(end(), 'mouse', 700, 500);
+    await later(100);
+    expect(made()).toEqual([]);
+    await later(600);
+    press(end(), 'mouse', 700, 500);
     await waitFor(() => expect(made()).toEqual(['end']));
   });
 

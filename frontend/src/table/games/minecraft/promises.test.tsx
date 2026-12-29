@@ -78,8 +78,22 @@ it('a pile that is pressed takes you up and shows what mining there brings, and 
   click(pile(0));
   await waitFor(() => expect([thing(board.you.id).dataset.held, document.querySelector('[data-place=ground0]')!.hasAttribute('data-aimed'), sent]).toEqual(['click', true, []]));
   await new Promise((done) => { setTimeout(done, 400); }); // the second of two quick ones does nothing
-  click(pile(0));
+  click(document.querySelector('[data-place=ground0] .mc-gives')!); // 29: what floats over it is part of it
   await waitFor(() => expect(sent).toEqual(['mine0']));
+});
+
+// 29: at night the stone's own sign said "You or a worker can mine here", and the worker beside it could not.
+it('a worker who cannot mine in the dark is told so at the pile, and the pile promises no worker there', async () => {
+  const lit = stand({ hills: ['g'] }, {}, { g: { name: "Steve's Helper", kind: 'folk', keywords: ['Worker'] } }), board: McBoard = { ...lit, clock: { ...lit.clock, now: 'night', next: 'day' }, lanes: lit.lanes.map((l) => ({ ...l, lit: false })) };
+  const says = (n: number) => document.querySelector(`[data-place=pile${n}]`)!.getAttribute('data-say')!;
+  const sent = show({ ...page, steps: dealt(board), moves: [...page.moves, move('g-base1', { kind: 'strike', source: 'g', placement: 'base1' }), move('no:work:g', { kind: 'work', source: 'g', placement: 'ground1', why_not: 'Folk mine only where it is lit' })] }, board);
+  await waitFor(() => expect(thing('g')?.dataset.can).toBe('use'));
+  expect(says(1)).not.toMatch(/or a worker/);
+  click(thing('g'));
+  await waitFor(() => expect(thing('g').dataset.held).toBe('click'));
+  click(document.querySelector('[data-place=pile1]')!, 210);
+  await screen.findByText('Folk mine only where it is lit');
+  expect(sent).toEqual([]);
 });
 
 // 23: whoever had struck last was gone from the last page, or stood there twice.

@@ -12,7 +12,7 @@ import type { Deck } from '../../../types';
 import { lands, moves } from '../act';
 import { FIRST, LATER, SHOWN, bake, type Job } from '../bake';
 import { wordOf } from '../Blow';
-import { Butterfly, catsAhead, makeAhead, useLayoutOf } from '../Board';
+import { Butterfly, Lamp, LookOver, catsAhead, makeAhead, useLayoutOf } from '../Board';
 import { decksOf, introAhead } from '../Door';
 import { Cat, Drawing, Head, Painted, Unseen, bodyOf, catJob, dense, pxFor } from '../Drawn';
 import type { Layout } from '../layout';
@@ -23,7 +23,7 @@ import { PlainRoom } from '../Plain';
 import { panOf } from '../scene';
 import type { Who } from '../types';
 import type { Act, Actor, Cast } from './cast';
-import { covers, leaves as leavesCover, uncovers } from './cover';
+import { leaves as leavesCover, leavesFor, uncovers } from './cover';
 import { HOMES, basketAt, chinAt, isLow, isShort, livesIn, placesOf, zOf, type Lies, type Spot } from './places';
 import { follows, isAwake, lives } from './life';
 import { bows, jumps, rests, type Way } from './runs';
@@ -56,8 +56,10 @@ export function DoorPicture({ you, foe, going = false, decks = [] }: { you: stri
       <PlainRoom at={at} />
       <Painted rank={FIRST} job={{ what: 'room', at, px }} className="cats-room" style={{ left: 0, top: 0, width: at.W, height: at.H }} />
       <House key={`foe${again}`} at={at} who="foe" deck={foe} decks={decks} leaves={leaves} back={again > 0} cast={cast} />
+      {leaves && <LookOver at={at} after={470} />}
       <Painted rank={FIRST} job={{ what: 'hedge', at, px }} className="cats-hedge" style={{ left: at.win.x, top: at.hedge.y - 34 * at.k * at.s, width: at.win.w, height: at.hedge.h + 34 * at.k * at.s, zIndex: 7 }} />
       <Butterfly at={at} />
+      <Lamp who="foe" at={at} /><Lamp who="you" at={at} />
       {at.curtains.map(({ x, y, w, h }, i) => <Painted key={i} job={{ what: 'curtain', w, h, px, flip: i === 1 }} className="cats-curtain" stirs style={{ left: x, top: y, width: w, height: h, zIndex: 12, transformOrigin: i ? '80% 0' : '20% 0' }} />)}
       {decks.map((d, i) => <Peek key={d.id} deck={d.id} who="foe" spot={chinAt(at, i, decks.length)} out={leaves || d.id === foe} cast={cast} />)}
       <House key={`you${again}`} at={at} who="you" deck={you} decks={decks} leaves={leaves} back={again > 0} cast={cast} />
@@ -74,18 +76,7 @@ function useLeaving(going: boolean, box: React.RefObject<HTMLElement>): { leaves
     if (going && !leaves && !still() && !document.hidden) {
       set(true);
       box.current?.closest<HTMLElement>('.t-door')?.setAttribute('data-leaves', '');
-      turnsBehind(new Promise<void>((away) => {
-        const now = () => {
-          clearTimeout(timer);
-          window.removeEventListener('pointerdown', now, true);
-          window.removeEventListener('keydown', now, true);
-          if (box.current) covers(box.current);
-          away();
-        };
-        const timer = setTimeout(now, STARTS_MS);
-        window.addEventListener('pointerdown', now, true);
-        window.addEventListener('keydown', now, true);
-      }));
+      if (box.current) leavesFor(box.current, STARTS_MS);
       say('scurry', { after: 0.05, gain: 2, pan: -0.2 });
     }
     if (going || !leaves) return;
@@ -179,7 +170,7 @@ function House({ at, who, deck, decks, leaves, back, cast }: { at: Layout; who: 
   const went = crowds.some((c) => c.gone);
   useEffect(() => {
     if (!went) return;
-    say('scurry', { gain: who === 'you' ? -1 : -5, pitch: who === 'you' ? 0 : 3, pan: who === 'you' ? -0.2 : 0 });
+    say('scurry', { gain: -1, pitch: who === 'you' ? 0 : 3, pan: who === 'you' ? -0.2 : 0 });
     const timer = setTimeout(() => set((all) => all.filter((c) => !c.gone)), still() ? 0 : GONE_MS);
     return () => clearTimeout(timer);
   }, [went, last.n, who]);
@@ -215,8 +206,8 @@ const Lives = memo(function Lives({ l, nth, who, at, basket, comes, gone, leaves
       shows(null);
       if (!run) return;
       lands(el.current?.querySelector('.cats-cat'), l.head ? 0.5 : 0.25);
-      if (nth % 2 === 0) say(l.at === 'couch' ? 'pad' : l.head ? 'thump' : 'pad', { pan, theirs, gain: theirs ? -7 : -3 });
-      if (l.head) say('mew', { pan, theirs, gain: theirs ? -9 : -5, pitch: theirs ? 3 : -1, after: 0.05 });
+      if (nth % 2 === 0) say(l.at === 'couch' ? 'pad' : l.head ? 'thump' : 'pad', { pan, theirs, gain: -3 });
+      if (l.head) say('mew', { pan, theirs, gain: -5, pitch: theirs ? 3 : -1, after: 0.05 });
     };
     if (run) run.finished.then(there, () => {});
     else there();
@@ -238,7 +229,7 @@ const Lives = memo(function Lives({ l, nth, who, at, basket, comes, gone, leaves
     if (up) {
       shows(null);
       const [sits, leaps] = own.querySelectorAll('.cats-cat');
-      return void jumps(own, sits, leaps, toShelf, zOf(at, who, l.y))?.finished.then(() => say('thump', { pan: panOf(at[who].head.x, at), theirs, gain: theirs ? -5 : -1 }), () => {});
+      return void jumps(own, sits, leaps, toShelf, zOf(at, who, l.y))?.finished.then(() => say('thump', { pan: panOf(at[who].head.x, at), theirs, gain: -1 }), () => {});
     }
     if (basket) shows({ pose: 'leap', flip: away.x < 0 });
     bows(own, away, { ms: basket ? 330 : 230, delay: nth * (basket ? 26 : 14), high: basket ? 90 * at.k * s : 0, z: basket ? 31 : zOf(at, who, l.y), hides: 'after' });
@@ -249,7 +240,7 @@ const Lives = memo(function Lives({ l, nth, who, at, basket, comes, gone, leaves
     speaks((n) => n + 1);
     const high = 20 * u;
     moves(el.current?.querySelector('.cats-cat'), [{ transform: 'scale(1.06, .9)' }, { transform: `translateY(${-high}px) scale(.96, 1.06)`, offset: 0.4, easing: 'ease-in' }, { transform: 'scale(1.06, .92)', offset: 0.78 }, { transform: 'none' }], 360, { easing: 'ease-out' });
-    say('mew', { pan, theirs, pitch: Math.round((1 - (coatOf(l.k).size ?? 1)) * 14) + (theirs ? 3 : 0), gain: theirs ? -5 : 0 });
+    say('mew', { pan, theirs, pitch: Math.round((1 - (coatOf(l.k).size ?? 1)) * 14) + (theirs ? 3 : 0) });
   }, [cast, l.k, pan, theirs, u]);
   useEffect(() => {
     if (!says) return;

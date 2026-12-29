@@ -16,6 +16,7 @@ import { known, placeName, placeNumber, priceIn, sideOf, type Card, type Run, ty
 import { useCarry } from './useCarry';
 import { Uses } from './Uses';
 import { useWaits } from './Waits';
+import { wayIn } from './camera';
 import { givesTo, part, shake } from './tempo';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
@@ -89,6 +90,9 @@ function Figure({ id, move, i }: { id: string; move: Move | undefined; i: number
   );
 }
 
+/** They are past an open door, and nobody could ask you whether to close it. */
+export const Unasked = ({ n }: { n: number }) => <span className="scp-unasked" data-say={SAYS.unasked(n)}>{n ? <><Sign is="coin" not />{n}</> : <Sign is="close" not />}</span>;
+
 const price = (n: number | null): ReactNode => (n === null ? null : n === 0 ? <span className="scp-price">free</span> : <span className="scp-price">−{n}<Sign is="coin" /></span>);
 
 /** What it takes to walk past, as the move's own words have it: cards burnt, or whoever or whatever did it is gone. */
@@ -115,18 +119,34 @@ function Way({ move, door, then }: { move: Move; door: Card | undefined; /** Wha
   return <span className="scp-way" data-move={move.why_not === null ? move.id : undefined} data-say={sayWay(move, !!board.run?.office, board.you.hand_size, then)}><MoveButton move={move} className="scp-tape">{face()}</MoveButton></span>;
 }
 const ORDER = ['break', 'way', 'take', 'open', 'close', 'leave', 'back'];
+/** Of ways that are the same in everything, one: three of Chief Sato were three slips with one face and one price (2026-12-29). Each of them can still be taken by the hand. */
+const unlike = (ways: Move[], cards: Scp['cards']): Move[] => {
+  const seen = new Set<string>();
+  return ways.filter((m) => {
+    const by = m.source ? cards[m.source] : undefined, all = JSON.stringify([m.kind, m.label, m.why_not, by && { ...by, id: undefined }]);
+    return !seen.has(all) && seen.add(all);
+  });
+};
 
 export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: boolean; hall: Glow | null }) {
   const play = usePlay<Scp>(), { board, table, aimed } = play, { beat } = table;
   const thieves = sideOf(board, 'thieves'), guards = sideOf(board, 'guards'), mine = guards === 'you';
   const door = run.door ? board.cards[run.door] : undefined, shut = !!door?.shut, last = run.door === null;
   const cell = run.office ? board.office : board.cells[placeNumber(run.place) - 1];
+  // Nothing is done to a door before one stands before it: the guards saw theirs broken while the corridor was still coming (2026-12-29).
+  const [stands, setStands] = useState(() => still() || table.lookingBack || !table.beat);
+  useEffect(() => {
+    if (stands) return;
+    const timer = setTimeout(() => setStands(true), wayIn(s, placeNumber(run.place)).ms + 60);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // What was done to this door stays done while the rest of the step is told: its picture would else begin again, or the door shut.
-  const did = [...table.beats].reverse().find((b) => run.door !== null && b.card === run.door && (b.kind === 'break' || b.kind === 'way'));
+  const did = [...(stands ? table.beats : [])].reverse().find((b) => run.door !== null && b.card === run.door && (b.kind === 'break' || b.kind === 'way'));
   const actor = did?.by_crew as string | undefined, pace = useRef({ did, k: 1 });
   if (did && pace.current.did !== did) pace.current = { did, k: part(table.beatMs, 'blow') };
   const act = actor ? whoIs(board.cards[actor]?.art ?? '') ?? 'lock' : undefined; // how this one gets past a door (`Blow`)
-  const passing = isThrough(table.beats, run.door, (crew) => whoIs(board.cards[crew]?.art ?? '') === 'redline'), heat = run.office ? run.heat : cell?.heat ?? 0;
+  const passing = stands && isThrough(table.beats, run.door, (crew) => whoIs(board.cards[crew]?.art ?? '') === 'redline'), heat = run.office ? run.heat : cell?.heat ?? 0;
   const ways = table.moves.filter((m) => ORDER.includes(m.kind)).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || (priceIn(a.label) ?? 0) - (priceIn(b.label) ?? 0));
   const byCrew = (id: string) => ways.find((m) => m.source === id && m.why_not === null);
   const people = [board[thieves].boss, ...board[thieves].table].filter((id) => board.cards[id] && personOf(board.cards[id].art));
@@ -135,7 +155,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   before.current = front ?? undefined;
   const queue = [front, ...people.filter((p) => p !== front).slice(0, s.phone ? 1 : 3)], figures = people.filter((p) => queue.includes(p)); // whoever comes forward walks there
   const breaker = run.closed?.by ? board.cards[run.closed.by] : undefined; // who stands in front, and what it takes him, while you are asked whether you close it
-  const ahead = run.path.slice(run.at + 1), behind = cell?.card ? board.cards[cell.card] : undefined;
+  const ahead = run.ahead ?? run.path.slice(run.at + 1), behind = cell?.card ? board.cards[cell.card] : undefined;
   const sure = known(behind) && behind.kind === 'monster', then = run.on && takesOf({ ...run, takes: run.on.takes }, sure), on = aimed?.kind === 'take' ? run.on : null; // to whoever means to walk on, what it can take once they have
   const takes = on ? then! : takesOf(run, sure), { burns, money } = takes, hand = on ? on.hand : board[thieves].hand_size;
   const state = last ? 'last' : shut ? 'shut' : 'open';
@@ -151,22 +171,23 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   useEffect(() => {
     if (!walksOn) return;
     say(shot ? 'shots' : 'klaxon', { after: 0.04 });
-    say('latch', { after: 0.2, gain: -8 });
+    say('latch', { after: 0.2, gain: -3 });
     shake(crowd.current, 0.4, 40);
   }, [walksOn, shot]);
   const k = act ? pace.current.k : 1, [gives] = givesTo(act);
   return (
-    <div ref={scene} className="scp-scene" data-gone={gone ? '' : undefined} data-state={state} data-phone={s.phone ? '' : undefined} data-act={act} data-door={door?.door ?? undefined} style={{ '--k': k, '--gives': `${gives * k}ms` } as CSSProperties}>
+    <div ref={scene} className="scp-scene" data-gone={gone ? '' : undefined} data-state={state} data-phone={s.phone ? '' : undefined} data-act={act} data-breaks={did?.kind === 'break' ? '' : undefined} data-door={door?.door ?? undefined} style={{ '--k': k, '--gives': `${gives * k}ms` } as CSSProperties}>
       <div className="scp-world"><div><div className="scp-stage">
-        <Doorway key={`${run.place} ${run.at} ${last}`} run={run} at={run.at} s={s} hall={hall} now={{ open: !shut || passing, half: !shut && aimed?.kind === 'close', wide: passing, take: ways.find((m) => m.kind === 'open' && m.why_not === null), falls: fallsOf(table.beats, table.coming?.beats, run.door) }}>
+        <Doorway key={`${run.place} ${run.at} ${last}`} run={run} at={run.at} s={s} hall={hall} now={{ open: !shut || passing, half: !shut && aimed?.kind === 'close', wide: passing, broken: did?.kind === 'break', take: ways.find((m) => m.kind === 'open' && m.why_not === null), falls: fallsOf(table.beats, table.coming?.beats, run.door) }}>
           {beat?.kind === 'take' && <div className="scp-flash" data-door={door?.door} />}
           {act && <Blow act={act} />}
         </Doorway>
       </div></div></div>
       <div className="scp-stage">
-        {act && <Burst key={`${run.place} ${run.at} ${act}`} act={act} k={k} style={box(doorway(s))} />}
+        {act && <Burst key={`${run.place} ${run.at} ${act}`} act={act} broken={did?.kind === 'break'} k={k} style={box(doorway(s))} />}
         <div ref={crowd} className="scp-people">{figures.map((id) => <Figure key={id} id={id} move={byCrew(id)} i={queue.indexOf(id)} />)}</div>
 
+        {beat?.kind === 'unasked' && <Unasked n={Number(beat.n)} />}
         {!last && known(door) && <p className="scp-said" data-look={run.door!}>{door.name}<span className="scp-card-n"><Uses of={door} /></span></p>}
         <div className="scp-ours scp-chalk">
           <span className="scp-money" data-say={SAYS.money("The thieves'", board[thieves].money)}><Sign is="coin" /><Chalk of={`${thieves}.money`} now={board[thieves].money} label="The thieves' money" coin />{run.purse > 0 && <small data-say={SAYS.purse(run.purse)}>+{run.purse}<Sign is="ladder" /></small>}</span>
@@ -184,7 +205,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
             })}
             {!last && (run.office ? <span className="scp-ahead-cell" data-say={SAYS.office(board[guards].hand_size)}><Back side="guards" /></span>
               : <span className="scp-ahead-cell" data-look={cell?.card ?? undefined} data-small={known(behind) ? undefined : ''}>{known(behind) ? <Painting art={behind.art} width={110} /> : <Cloth power={POWER[Math.min(5, heat)] + 0.1} folds={5} seed={2} small={60} />}</span>)}
-            {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat(heat, behind)}><Sign is="heat" /><Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat" /></span>}
+            {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat(on?.heat ?? heat, behind)}><Sign is="heat" />{on ? <span className="t-stat" data-change=""><span className="t-now">{heat}</span><span className="t-then">{on.heat}</span></span> /* the card may be opened in that move, and an empty cell foretold as 0 heat */ : <Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat" />}</span>}
             {!run.office && !!behind?.nights && <span className="scp-nights" data-say={SAYS.nights(behind.nights)}>{Array.from({ length: Math.min(behind.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </span>
           {burns[1] + money[1] > 0 && (
@@ -193,7 +214,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
           {last && !run.office && (mine || !known(behind)) && <Suspects unseen={board.unseen} lies={run.lies} heat={heat} mine={mine} />}
         </div>
         <div className="scp-ways" onClickCapture={(e) => pressed(ways.find((m) => m.id === (e.target as Element).closest<HTMLElement>('[data-move]')?.dataset.move)?.kind)}>
-          {ways.length ? ways.map((m) => <Way key={m.id} move={m} door={door} then={m.kind === 'take' && then && span(then.burns) !== span(takesOf(run, sure).burns) ? span(then.burns) : undefined} />) : null}
+          {ways.length ? unlike(ways, board.cards).map((m) => <Way key={m.id} move={m} door={door} then={m.kind === 'take' && then && span(then.burns) !== span(takesOf(run, sure).burns) ? span(then.burns) : undefined} />) : null}
         </div>
         <div className="scp-controls">{!gone && <Controls />}</div>
       </div>

@@ -14,6 +14,7 @@ import { Motion } from './motion';
 import { goalOf, Held, standClear } from './Over';
 import { Pile } from './Pile';
 import { Sheet } from './Sheet';
+import { comesFrom } from './shown';
 import { tellOf, toldAt } from './signs';
 import { Thing } from './things';
 import { termsIn } from './Words';
@@ -245,6 +246,19 @@ describe('a number', () => {
     Reflect.deleteProperty(document, 'elementsFromPoint');
   });
 
+  // 29, Minecraft: their figure stood before a rock no larger than a sign, was outlined, and the rock was explained.
+  it('of a figure tells before the small sign that is drawn behind it', () => {
+    render(at(seat(), <><i data-testid="rock" data-say="Mined this turn." /><Thing id="foe" data-say="They strike for 1."><i data-testid="hood" /></Thing></>));
+    const [rock, hood] = ['rock', 'hood'].map((id) => screen.getByTestId(id)), foe = hood.parentElement!;
+    const box = (el: Element, width: number, height: number) => { el.getBoundingClientRect = () => ({ left: 0, top: 0, right: width, bottom: height, width, height }) as DOMRect; };
+    box(rock, 60, 40); box(hood, 120, 170); box(foe, 120, 170);
+    document.elementsFromPoint = () => [hood, foe, rock];
+    expect(toldAt(document.body, 30, 20, false, () => false)).toEqual({ sign: foe });
+    document.elementsFromPoint = () => [rock];
+    expect(toldAt(document.body, 30, 20, false, () => false)).toEqual({ sign: rock });
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+  });
+
   // 28, Nine Fires: on the last page a player rested the mouse on the sign of a match, and the words of a card behind the page covered "You won".
   it('tells nothing of a card that lies behind the last page', () => {
     render(at(seat(), <><Thing id="imp"><i data-testid="body" /></Thing><div className="t-ending"><i data-testid="mark" /></div></>));
@@ -311,6 +325,16 @@ describe('what comes to the table', () => {
     rerender(page(step(2, after), after, null));
     expect(from).toEqual(['600px 0px']);
   });
+});
+
+// 29 December, Pokémon: a Supporter let go in the middle of the table jumped back into the hand and set out from there. The box it hangs in is put away as the answer comes.
+it('a card that was pulled is held up from where it was let go, and not out of the hand', () => {
+  document.body.innerHTML = '<i></i><div class="t-held" hidden><b data-copy-of="a"></b></div>';
+  const [inHand, box, hangs] = ['i', '.t-held', 'b'].map((of) => document.querySelector<HTMLElement>(of)!);
+  lies(inHand, 0, 700, 100, 140);
+  hangs.getBoundingClientRect = () => (box.hidden ? new DOMRect() : new DOMRect(500, 300, 100, 140));
+  const from = comesFrom({ el: (key) => (key === 'thing:a' ? inHand : null), landed: { current: null }, board: { you: {}, foe: {}, cards: {} } as unknown as Board }, 'a', 'you', 230);
+  expect([from.x, from.y, from.hidden, box.hidden]).toEqual([550, 370, false, true]);
 });
 
 // Whoever opens a pile is in the match again at once: by the key, the cross or a click beside it, whatever still moves.

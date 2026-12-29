@@ -11,8 +11,10 @@ import { ends } from './Fall';
 import { withSigns } from './manual';
 import { BurnScreen, FightScreen } from './Screens';
 import TERMS from './terms.json';
+import { TurnPane } from './TurnPane';
 import { WayPane } from './Way';
-import type { Hearthstone } from './types';
+import { effects } from './signs';
+import { known, type Hearthstone } from './types';
 import lesson from './lesson.json';
 import './hearthstone.css';
 import './read.css';
@@ -38,6 +40,12 @@ function tell(step: Step<Hearthstone>, before: Hearthstone) {
     case 'end': return 'ends the turn';
     default: return step.label;
   }
+}
+
+/** What the big button does to the one that is pointed out while a card asks for a target: "Deal 2". The target's name stood there, on three lines, and one of the same name lay in the hand (2026-12-29). */
+function aimWord({ ask, cards }: Hearthstone): string {
+  const from = Object.values(cards).find((c) => known(c) && c.name === ask?.from), of = from && effects(from.ember ?? from.in_play, 1)[0];
+  return of?.sign === 'spark' && of.n ? `Deal ${of.n}` : 'Choose it';
 }
 
 export default defineGame<Hearthstone>({
@@ -66,7 +74,7 @@ export default defineGame<Hearthstone>({
   about: (card, id, board) => ({
     text: wordsOf(card, !!board && [...board.you.hearth, ...board.foe.hearth].includes(id)),
     now: signsOf(card, id, board),
-    announced: board?.foe?.hearth.includes(id) ? emberOf(card) : undefined, // what burns is not answered: only what its fire does is told
+    announced: board?.foe?.hearth.includes(id) ? emberOf(card) || card.name : undefined, // what burns is not answered: only what its fire does is told, and one never seen before stays up long enough to be known by its name
     line: [card.class, card.tribe || card.kind.charAt(0).toUpperCase() + card.kind.slice(1)].join(' · '),
     terms: card.armor ? ['Armor'] : card.keywords ?? [],
     wiki: card.kind === 'hero' ? `deck-${slug(card.class)}` : `card-src-cards-hearth-${slug(card.class)}-${slug(card.name)}`,
@@ -82,10 +90,11 @@ export default defineGame<Hearthstone>({
   leaves: (step, before, next) => Math.max(comesFor(before, step, next), staysFor(before, step), next?.by === 'foe' && next.kind === 'end' ? fallsFor(before, step) : 0) / PACES[readPace()],
   ends: (steps) => { cutAhead(steps); return ends(steps); }, // the words are cut while he falls
   Ending,
+  TurnSign: TurnPane,
   turnName: (board) => (board.phase === 'mulligan' ? 'Opening hand' : `Turn ${board.turn}`),
   banner: (board) => (board.phase === 'mulligan' ? null : 'Your turn'),
   endWord: (move) => (move.kind === 'done' ? move.label : 'End turn'),
-  pickWord: (move) => ({ hearth: 'Burn it', hand: 'Take it back', table: 'Bring it out' }[move.source === null ? '' : move.placement ?? ''] ?? move.label),
+  pickWord: (move, board) => ({ hearth: 'Burn it', hand: 'Take it back', table: 'Bring it out' }[move.source === null ? '' : move.placement ?? ''] ?? (move.targets.length ? aimWord(board) : move.label)),
   // Each way of a card is held up as it will stand there: nothing is left to look at first. And whatever answers a question, a mouse has seen what it does while it pointed at it:
   // Molten Steel's stone took two presses, and Anvil Brute's, pointed at with the card still held, one (2026-12-28).
   // A way that draws cannot be taken back, so a finger points it out before it takes it.

@@ -95,7 +95,7 @@ export interface Side {
 
 export interface McBoard extends Board {
   active: Who;
-  clock: { now: 'day' | 'night'; next: string; turns_until_next: number; coming: ('day' | 'night')[]; fog: boolean; fog_lifts_in: number; blood_moon: boolean };
+  clock: { now: 'day' | 'night'; next: string; turns_until_next: number; coming: ('day' | 'night')[]; fog: boolean; fog_lifts_in: number; blood_moon: boolean; /** Monsters of whoever moves now act in the turn they come. */ rush?: boolean };
   lanes: LaneNow[];
   you: Side;
   foe: Side;
@@ -125,6 +125,9 @@ export const TOSS_MS = 300;
 /** A Bed breaks, and with it goes the second life: ms at the common pace. The blow is on its way to it, theirs and yours; the picture
  * of the contact; its pieces fly; and then the world stands still, for so long. In that stillness, so far into it, the heart cracks. */
 export const BED_MS = { comes: { foe: 620, you: 480 }, met: 90, flies: 110, still: 500, cracks: 130 } as const;
+/** Somebody wakes in the Bed: ms at the common pace. The world goes up close to it, they stand up out of it, it breaks under them, and they go
+ * back out as the world does. */
+export const WAKE_MS = { near: 320, breaks: 760, whole: 1700 } as const;
 /** Somebody falls and does not wake: ms at the common pace. The blow is on its way to them, theirs and yours; the picture of the contact,
  * which alone has the colour of a wound; the world stands still with what it struck off in the air; and then they fall and lie there. */
 export const LAST_MS = { comes: { foe: 620, you: 480 }, flies: 110, still: 420, falls: 880 } as const;

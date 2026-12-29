@@ -1,10 +1,11 @@
 /** The marks a board is made of: a thing (card, unit, hero), a place, a row with gaps, a number, and buttons for moves. */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { LOSES, NOT_YET, usePlay } from '../here';
-import type { Move } from '../types';
-import { doesOf, endMoveOf, endWordOf, marksOnly, stopOf, thing, yesOf } from './acting';
+import type { Move, Who } from '../types';
+import { answerOf, doesOf, endMoveOf, endWordOf, marksOnly, stopOf, thing, yesOf } from './acting';
 import { UNKNOWN, type Value } from './compare';
 import { useSeen, wayOf } from './foreseen';
+import { still } from './motion';
 import { Skull, Question, Back, Tick } from './icons';
 
 type Html = Omit<HTMLAttributes<HTMLElement>, 'id' | 'children'>;
@@ -244,6 +245,7 @@ export function MoveButton({ move, children, className = '', twice = false, verb
         if (e.detail > 0 && other) return;
         if (off) play.note(move.why_not!, `move:${move.id}`);
         else if (asks && !ready && e.detail > 0 && (touched.current || twice === 'card')) {
+          if (play.marked && play.marked !== move) play.drop(); // another answer was pointed out before, and the big button went on offering that one (SCP on a phone, 2026-12-29)
           rest(move);
           setReady(true);
         } else make(move);
@@ -251,18 +253,47 @@ export function MoveButton({ move, children, className = '', twice = false, verb
     >
       {children ?? move.label}
       {fatal === move.id ? <small className="t-again-word" data-loses=""><Skull />{LOSES}</small>
-        : twice === 'card' ? (ready || verb) && <b className="t-again" data-yet={ready ? undefined : ''}>{(ready ? again : undefined) ?? verb ?? move.label}</b> : ready && <small className="t-again-word">Tap again</small>}
+        : twice === 'card' ? (ready || verb) && <b className="t-again" data-yet={ready ? undefined : ''} data-over={verb ? undefined : ''}>{(ready ? again : undefined) ?? verb ?? move.label}</b> : ready && <small className="t-again-word">Tap again</small>}
     </button>
   );
 }
 
+const TURNS_MS = 130, SETTLES_MS = 260;
+/** The big button has two faces, yours and theirs, and turns over as the turn goes from one to the other (three games of three, 2026-12-29: the word on it changed, and that was all).
+ * What it showed goes round and away over the new one, which comes round after it and is there to be pressed. A button that is no plate (a bell) says `--turns-over: none` in its CSS. */
+class TurnsOver extends Component<{ to: Who | null; within: RefObject<HTMLElement> }> {
+  getSnapshotBeforeUpdate(was: { to: Who | null }): { face: HTMLElement; lay: DOMRect } | null {
+    const { to, within } = this.props;
+    if (!was.to || !to || was.to === to || still()) return null;
+    const old = within.current?.querySelector<HTMLElement>('.t-end');
+    if (!old || typeof old.animate !== 'function' || !old.offsetWidth || getComputedStyle(old).getPropertyValue('--turns-over').trim() === 'none') return null;
+    const face = old.cloneNode(true) as HTMLElement;
+    for (const el of [face, ...face.querySelectorAll('*')]) for (const name of ['id', 'data-move', 'data-say', 'autofocus']) el.removeAttribute(name);
+    Object.assign(face.style, { position: 'absolute', inset: 'auto', left: '0', top: '0', margin: '0', gridArea: 'auto', width: `${old.offsetWidth}px`, height: `${old.offsetHeight}px`, pointerEvents: 'none', zIndex: '1' });
+    face.setAttribute('aria-hidden', 'true');
+    face.tabIndex = -1;
+    return { face, lay: old.getBoundingClientRect() };
+  }
+  componentDidUpdate(_was: unknown, _state: unknown, had: { face: HTMLElement; lay: DOMRect } | null) {
+    const face = had?.face, now = face && this.props.within.current?.querySelector<HTMLElement>('.t-end');
+    if (!face || !now) return;
+    const way = this.props.to === 'you' ? 1 : -1, round = (deg: number) => `x ${deg * way}deg`;
+    now.parentElement!.append(face);
+    const at = face.getBoundingClientRect(), by = at.width ? face.offsetWidth / at.width : 1; // wherever a game's own stand for it counts from
+    Object.assign(face.style, { left: `${(had!.lay.left - at.left) * by}px`, top: `${(had!.lay.top - at.top) * by}px` });
+    face.animate([{ rotate: round(0) }, { rotate: round(90), filter: 'brightness(.5)' }], { duration: TURNS_MS, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' }).finished.then(() => face.remove(), () => face.remove());
+    now.animate([{ rotate: round(-90), filter: 'brightness(.5)', easing: 'cubic-bezier(.1, .6, .4, 1)' }, { rotate: round(16), filter: 'brightness(1.3)', offset: 0.55 }, { rotate: round(-5), offset: 0.8 }, { rotate: round(0), filter: 'none' }], { duration: SETTLES_MS, delay: TURNS_MS, fill: 'backwards' });
+  }
+  render = () => null;
+}
+
 const CALM_MS = 900; // the pause after which a press where "Next" stood is meant for the button that came up there
-const labelOf = (move: Move) => move.label;
+const RESTS_MS = 700; // what was held is put back, and the button that said "Put back" or "Attack" is "End turn" again
 
 /** Undo and the button that ends the turn. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  const { game, table, board, bind, asked, hold, aimed, marked, fires, gathered, laid, laying, queued, make, makeAll, lay, makeLaid, drop, sent, note, pressedAt } = usePlay();
-  const own = useRef<HTMLDivElement>(null);
+  const { game, table, board, bind, asked, hold, aimed, marked, fires, gathered, laid, laying, queued, make, makeAll, lay, makeLaid, drop, sent, note, pressedAt, card, putBack } = usePlay();
+  const own = useRef<HTMLDivElement>(null), labelOf = (move: Move) => answerOf(move, (id) => card(id)?.name);
   const hurried = useRef(-Infinity); // when "Next" was last pressed, or what came up in its place by one who went on pressing
   const { undo } = table;
   useLayoutEffect(() => {
@@ -286,6 +317,25 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   /** Touching the one thing that answers says yes; a button says so, beside the one that says no. */
   const yes = hold || laying || waits || plays || marked ? undefined : yesOf(table.moves, table.ask, end), yesWord = yes && game.yesWord?.(yes, board);
   const back = !!laying && !laying.going && laid.size > 0; // Undo takes back what was laid last, before any move
+  // Somebody let a creature go over the hand, which put it back, pressed the button for "Put back", and had ended the turn: it lost the match (Kindling, 2026-12-29).
+  const [rests, setRests] = useState(false), were = useRef(putBack);
+  useLayoutEffect(() => {
+    if (were.current !== putBack) setRests(true);
+    were.current = putBack;
+  }, [putBack]);
+  useEffect(() => {
+    if (!rests) return;
+    const timer = setTimeout(setRests, RESTS_MS, false);
+    return () => clearTimeout(timer);
+  }, [rests, putBack]);
+  // Pressed, it stays down until the answer has come: the turn was over a fifth of a second later, and until then nothing had moved.
+  const [down, setDown] = useState(false), waiting = useRef(waits);
+  waiting.current = waits;
+  useEffect(() => {
+    if (!down) return;
+    const timer = setTimeout(() => { if (!waiting.current) setDown(false); }, 120);
+    return () => clearTimeout(timer);
+  }, [down, waits]);
   /** Who hurries the other side along must not end the turn that comes, nor let an attack through, by one press too many. */
   const calm = (e: MouseEvent<HTMLElement>) => {
     const on = (e.target as Element).closest<HTMLElement>('.t-end');
@@ -294,15 +344,18 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       if (anew?.textContent === pressedAt.current!.word) anew?.click();
     }
     if (!on || e.detail === 0) return;
+    if (rests && !hold) return e.stopPropagation();
     const at = performance.now(), late = at - hurried.current > CALM_MS;
-    if (on.dataset.next === undefined && late) return;
+    if (on.dataset.next === undefined && late) return setDown(true);
     hurried.current = at;
     if (on.dataset.next !== undefined) return;
     e.stopPropagation();
     note('Your move now', 'controls');
   };
+  const theirs = !end && !stop && !laying && !yes && table.watching && !table.page?.watch;
   return (
-    <div ref={own} className={`t-controls ${className}`} onClickCapture={calm}>
+    <div ref={own} className={`t-controls ${className}`} data-rests={rests && !hold ? '' : undefined} data-down={down && waits ? '' : undefined} onClickCapture={calm}>
+      <TurnsOver to={theirs ? 'foe' : end ? 'you' : null} within={own} />
       {/* While a card is raised to answer them, the place of Undo puts it back. */}
       {fires ? <button type="button" className="t-button t-undo" data-back="" onClick={drop}><span aria-hidden>↓</span> Put back</button>
         : wants ? <button type="button" className="t-button t-undo" onClick={drop}><span aria-hidden>↶</span> Undo</button> : !table.page?.watch && <button

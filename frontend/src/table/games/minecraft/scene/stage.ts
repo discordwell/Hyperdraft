@@ -7,7 +7,7 @@ import type { Fig } from './folk.js';
 import { lightsOf, poseOf } from './folk.js';
 import { OPENS, STANDS, comes, groundOf, rubble } from './giants';
 import type { Who } from '../../../types';
-import { BED_MS, COMING_MS, LAST_MS, TOSS_MS } from '../board';
+import { BED_MS, COMING_MS, LAST_MS, TOSS_MS, WAKE_MS } from '../board';
 import { makePainter, type Blob, type Glow, type Item, type Mark, type Mesh, type P3, type Painter } from './gl.js';
 import type { Kind } from './land.js';
 import { extentOf, type Places } from './places';
@@ -22,6 +22,8 @@ const FALLS = 400;
 /** A wall or a workshop comes apart at once. */
 export const BREAKS = 120;
 const LIES = 0.58;
+/** Killed by a blow it is down in so long, ms: before it begins to fade. A player goes over slowly. */
+const TOPPLES = 260, SINKS = 520;
 /** At a fast pace all this takes less, down to so much of it: the gap has closed before the next blow lands. */
 const tempoOf = (pace: number) => Math.max(0.6, Math.min(1, pace / 1300));
 /** How long somebody falls until it is gone, ms, at the pace of the match. */
@@ -55,6 +57,8 @@ interface Live {
   lies?: () => boolean;
   /** Going: since when. */
   gone?: number;
+  /** So long after the board has it gone it still stands, ms. */
+  lingers?: number;
   /** It goes into the ground, or up and back to a hand, and not over. */
   leaves?: 'down' | 'up';
   act?: Act;
@@ -64,8 +68,12 @@ interface Live {
   dir: [number, number];
   /** Let go by the pointer here: from there it comes down to its place, or goes into its blow. */
   let?: { at: P3; size: number; t: number; ms: number; /** Thrown: so high over the straight way, turning over as it flies, and what it looks like until it is there. */ thrown?: { high: number; fig: Fig }; /** Carried away: over the head of whoever takes it first, and from there. */ over?: P3 };
+  /** A blow has been shown to land on it that the board has not told yet: when it does, however late, it is not shown again. */
+  foretold?: boolean;
   /** The last of its lives is gone, or its player's is: it falls and lies there. */
   down?: number;
+  /** It fell of a blow (`topples`), and the board has not taken it away yet. */
+  killed?: boolean;
   /** The colour of its wound is seen in the picture of the contact and no longer. */
   brief?: boolean;
   /** Its player has won: since when it jumps for joy. */
@@ -401,8 +409,8 @@ export class Stage {
       if (l.act?.boom) { this.boom(l.act.boom, t); this.wake(1300); }
       if (l.a.fade === 0.55 || calm() || l.act?.boom) this.live.delete(id); // it goes up in its own blast, however late the board says so
       else {
-        l.gone = t;
-        if (l.a.as === 'thing') this.burst(l.a.at, coloursOf(l.a.fig, 26), 1);
+        l.gone = t + (l.lingers ?? 0);
+        if (l.a.as === 'thing') this.burst(l.a.at, coloursOf(l.a.fig, 26), 1, l.lingers);
         else if (l.a.as === 'monster' && l.leaves !== 'up') this.burst(l.a.at, [...coloursOf(l.a.fig, 8), 0xe8e4f2, 0xcfc8e0, 0xb7aecb], 0.7);
       }
     }
@@ -570,10 +578,11 @@ export class Stage {
         this.sparks(to, t + hits, force);
       }
       if (blow === 'slam' || spot) this.dust(at, t + hits, spot ? 0.4 + force * 0.6 : 0.8);
-      for (const k of targets) if (this.live.has(k)) this.hurt(k, n, t + hits - this.now());
+      for (const k of targets) if (this.live.has(k)) { this.hurt(k, n, t + hits - this.now()); this.live.get(k)!.foretold = true; }
       if (back) { // the two meet
         met.act = { how: 'strike', at: t + hits - ANSWERS, lasts: ANSWERS + HOLD + BACK, to: by.a.at, blow: 'answer', hits: ANSWERS };
         this.hurt(id, back, t + hits - this.now(), true);
+        by.foretold = true;
         this.flashes.push({ at: mix(from, to, 0.55), born: t + hits, lasts: HOLD + 90, r: 0.3 + forceOf(back) * 0.6, col: [1, 0.8, 0.62], a: 0.4 + forceOf(back) * 0.4 });
       }
     }
@@ -585,8 +594,9 @@ export class Stage {
   took(id: string, n: number) {
     const l = this.live.get(id);
     if (!l) return;
-    const t = this.now();
-    if (l.hurt > t - 260 && l.hurt < t + MEETS[1]) {
+    const t = this.now(), shown = l.foretold;
+    l.foretold = false;
+    if (shown || (l.hurt > t - 260 && l.hurt < t + MEETS[1])) { // on a slow machine the board came later than that, and one blow was seen twice (29 December 2026)
       const early = l.hurt - t;
       if (early > 0) {
         l.hurt = t;
@@ -700,6 +710,20 @@ export class Stage {
     this.wake(3400);
   }
 
+  /** Whoever this blow has killed goes over from the contact on, and does not stand up again until the board has it gone. */
+  topples(id: string) {
+    const l = this.live.get(id);
+    if (!l || l.a.as === 'thing' || l.down !== undefined || l.act?.boom) return;
+    l.down = Math.max(this.now(), l.hurt) + HOLD;
+    l.killed = true;
+    this.wake(900);
+  }
+
+  /** The step is over: whoever still has a place on the board stands (the move was taken back before they were gone). */
+  rights() {
+    for (const l of this.live.values()) if (l.killed && !l.gone) { l.down = l.killed = undefined; this.wake(200); }
+  }
+
   /** A player falls, and has a Bed to wake in. */
   drop(id: string) {
     const l = this.live.get(id);
@@ -713,12 +737,12 @@ export class Stage {
   }
 
   /** And gets up out of it, which is gone with that. */
-  wakes(id: string, bed?: P3) {
+  wakes(id: string, bed?: P3, ms: number = WAKE_MS.whole) {
     const l = this.live.get(id);
     if (!l) return;
     const t = this.now();
     l.down = undefined;
-    if (bed && !calm()) [l.from, l.moved, l.takes, l.by] = [bed, t + 160, SLIDE, GOES];
+    if (bed && !calm()) [l.from, l.moved, l.takes, l.by] = [bed, t + ms, SLIDE, GOES]; // they stand where the Bed was for as long as one is close to it
     this.flashes.push({ at: [...(bed ?? l.a.at)].map((v, i) => v + (i === 1 ? 0.4 : 0)) as P3, born: t, lasts: 520, r: 1.7, col: [1, 0.86, 0.6], a: 0.9 });
     this.rise(id, [0xff8a90, 0xffd45a, 0xffffff]);
   }
@@ -900,6 +924,12 @@ export class Stage {
     this.wake(1200);
   }
 
+  /** The Bed somebody wakes in stands until they are up. */
+  lingers(id: string, ms: number) {
+    const l = this.live.get(id);
+    if (l && !calm()) l.lingers = ms;
+  }
+
   /** The ground takes it, once it goes, or it goes up and back to a hand: it is not dead. */
   leaves(id: string, way: 'down' | 'up') {
     const l = this.live.get(id);
@@ -1049,12 +1079,12 @@ export class Stage {
         else if (k < 1.7) press(squash, Math.sin(((k - 1) / 0.7) * Math.PI) * (0.08 + a.weight * 0.12));
         else l.let = undefined;
       }
-      if (l.gone) {
+      if (l.gone && t >= l.gone) {
         const k = (t - l.gone) / (a.as === 'thing' ? BREAKS : fallsFor(this.pace));
         if (k >= 1) { this.live.delete(id); continue; }
         if (l.leaves) up += l.leaves === 'up' ? k * k * 1.8 : -ease(k) * 1.5;
-        else if (a.as !== 'thing') tip = Math.min(1, k / LIES) ** 2 * 84 * (l.dir[0] < 0 ? 1 : -1); // over, the way it was struck
-        if (l.leaves !== 'down') fade = Math.min(fade, a.as === 'thing' ? 1 - k : (1 - k) / (1 - LIES));
+        else if (a.as !== 'thing' && l.down === undefined) tip = Math.min(1, k / LIES) ** 2 * 84 * (l.dir[0] < 0 ? 1 : -1); // over, the way it was struck; or it lies there already
+        if (l.leaves !== 'down') fade = Math.min(fade, a.as === 'thing' ? 1 - k : l.killed && t < l.down! + TOPPLES ? 1 : (1 - k) / (1 - LIES)); // not before it lies there
       }
       if (l.act) {
         const { act } = l;
@@ -1135,7 +1165,7 @@ export class Stage {
         press(squash, (since < HOLD ? 1 : 1 - k) * l.force * 0.14);
       }
       if (l.down) { // falls slowly at first, and stays
-        const k = Math.min(1, Math.max(0, (t - l.down) / 520));
+        const k = Math.min(1, Math.max(0, (t - l.down) / (l.killed ? TOPPLES : SINKS)));
         tip = (l.dir[0] < 0 ? 1 : -1) * (k ** 2.2) * 84;
         up *= 1 - k;
       }

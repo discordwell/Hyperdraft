@@ -21,6 +21,17 @@ export interface From {
   seen?: boolean;
 }
 
+/** Where a card that was pulled hangs when the answer comes. The box it hangs in is put away in the same moment, and is what it was until the page is painted. */
+function whereItHung(id: string): DOMRect | undefined {
+  const copy = document.querySelector<HTMLElement>(`.t-held > [data-copy-of="${CSS.escape(id)}"]`), box = copy?.parentElement;
+  if (!copy || !box) return undefined;
+  const { hidden } = box;
+  box.hidden = false;
+  const rect = copy.getBoundingClientRect();
+  box.hidden = hidden;
+  return rect;
+}
+
 /** Where the card lies that is about to be held up. `w`: how wide it will be. `to`: where it is once it has been: one of yours that goes into the hand and is nowhere to be seen was in the deck.
  * `out`: the beat that shows it says itself out of what it comes (`Beat.drawn_from`). */
 export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: string, by: 'you' | 'foe', w: number, to?: string, out?: string): From {
@@ -30,6 +41,8 @@ export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: strin
   if (seen(said)) return { ...middle(said, Math.min(said.width, said.height * 0.72), true), seen: true };
   const letGo = play.landed.current;
   if (letGo?.id === id && seen(letGo.rect)) return { ...middle(letGo.rect, letGo.rect.width, !!letGo.hidden), ...(letGo.hidden && { seen: true }) };
+  const hangs = whereItHung(id);
+  if (seen(hangs)) return middle(hangs, hangs.width, false);
   const lies = play.el(thing(id))?.getBoundingClientRect();
   if (seen(lies)) return middle(lies, lies.width, false);
   const zone = zonesOf(play.board).get(id), pile = zone === undefined || !GONE.test(zone) ? undefined : play.el(`zone:${zone}`)?.getBoundingClientRect(); // it was laid by, and is played from there

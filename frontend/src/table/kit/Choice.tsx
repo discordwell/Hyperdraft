@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type Rea
 import { usePlay } from '../here';
 import { useSeasoned } from '../seasoned';
 import type { Move, Step } from '../types';
-import { TABLE, endMoveOf, outOfReach, thing, type Spot } from './acting';
+import { TABLE, answerOf, endMoveOf, outOfReach, thing, type Spot } from './acting';
 import { AimSign, Tick } from './icons';
 import { useOpens } from './opens';
 import { atRest } from './Over';
@@ -57,10 +57,11 @@ export function Choice({ moves, title, children, onClose, at, aims = [], onAim }
       const under = Math.max(r.bottom, ...told) + 10;
       const top = by.closest('[data-hand]') || under + h > window.innerHeight - 8 ? r.top - h - 10 : under;
       const usual = { left: Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)), top: Math.max(48, top) };
-      // Beside it, where that would lie on what the card can be aimed at (the draft, 2026-12-28: on a phone held sideways, a card of the graveyard).
+      // Beside it, where that would lie on what the card can be aimed at (the draft, 2026-12-28: on a phone held sideways, a card of the graveyard), or on
+      // what a game says is weighed in every choice (`data-weighed`: Yu-Gi-Oh!'s lives, 2026-12-29: "you lose 1500" lay on the 2800 it would come off).
       const rects = (of: string) => [...document.querySelectorAll(of)].filter((e) => !box.contains(e)).map((e) => e.getBoundingClientRect()).filter((e) => e.width);
       const free = (spot: typeof usual, of: DOMRect[]) => !of.some((e) => spot.left < e.right && spot.left + w > e.left && spot.top < e.bottom && spot.top + h > e.top);
-      const aims = rects('.t-thing[data-can=spot], .t-place[data-asks]'), level = Math.min(r.top, window.innerHeight - h - 8);
+      const aims = rects('.t-thing[data-can=spot], .t-place[data-asks], [data-weighed]'), level = Math.min(r.top, window.innerHeight - h - 8);
       const beside = free(usual, aims) ? undefined : [r.right + 10, r.left - w - 10].map((left) => ({ left, top: level })).find((s) => s.left >= 8 && s.left + w <= window.innerWidth - 8 && s.top >= 48 && free(s, [...aims, ...rects('.t-button')]));
       const { left, top: down } = beside ?? usual;
       Object.assign(box.style, { inset: 'auto', margin: '0', left: `${left}px`, top: `${down}px` });
@@ -115,7 +116,7 @@ export function Choice({ moves, title, children, onClose, at, aims = [], onAim }
           {(children ?? face)(m)}
           {laid.has(m.targets[0]) && <span className="t-chosen"><Tick /></span>}
         </button>
-      ) : <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) ? false : faces ? 'card' : m.chance && m !== only} verb={verbOf(m)} again={faces && !verbOf(m) ? game.pickWord?.(m, board) : undefined} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>))}
+      ) : <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) ? false : faces ? 'card' : m.chance && m !== only} verb={verbOf(m)} again={faces && !verbOf(m) ? game.pickWord?.(m, board) ?? answerOf(m, (id) => card(id)?.name) : undefined} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>))}
     </div>
   ));
   /** The only way there is: the finger that brought it up has asked already, so that what it does is shown at once and the first touch does it. */

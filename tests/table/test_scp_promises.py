@@ -138,12 +138,66 @@ def test_a_door_one_walks_through_says_what_lies_behind_it_can_take_then(door):
             ahead.log = []
             ahead.do(("take",))
             if ahead.run is not None:
-                assert told["hand"] == len(ahead.hand[THIEVES]), (door, heat)
+                assert (told["hand"], told["heat"]) == (len(ahead.hand[THIEVES]), ahead.cells[1].heat), (door, heat)
                 ahead.do(("open",))
             behind = ahead.log[next(i for i, e in enumerate(ahead.log) if e["what"] == "open"):]
             burned = sum(e["n"] for e in behind if e["what"] == "burn")
             assert told["takes"]["burns"][0] <= burned <= told["takes"]["burns"][1], (door, card, heat, told, burned)
     assert At(f"zero 1 desk {door}", hand=FIVE).run(1).board("guards")["run"]["on"] is None, "an open door asks for nothing"
+
+
+# 29: they walked past an open door, and the guards had waited to be asked: too little money, or The Broken Curfew. The thieves are not told what it costs.
+def test_the_guards_are_told_why_nobody_asked_them_to_close_a_door():
+    for money, move, n in ((1, ("run", 1), 2), (9, ("play", "blackout", 1), 0)):
+        at = At("saint 0 zero", hand="cross blackout", their_money=money)
+        before, after = Game(at.s), Game(at.s.clone())
+        after.site.log = []
+        after.site.do(at.move(*move))
+        told = {seat: [b for b in GAME.beats(before, after, None, seat) if b["what"] == "unasked"] for seat in SEATS}
+        assert [b["n"] for b in told["guards"]] == [n] and told["thieves"] == [], (money, told)
+
+
+# 29: "+1" stood on The Paperclip Colony in a cell, and carried out it counted 2: she had one already.
+def test_a_monster_in_its_cell_says_what_it_will_count():
+    for stolen, counts in (("", 1), ("colony", 2), ("colony colony", 3)):
+        at = At("colony 0", hand=FIVE, stolen=stolen)
+        at.s.seen.add(at.s.cells[1].card)
+        board, was = at.board(), at.points
+        assert board["cards"][board["cells"][0]["card"]]["gets"][THIEVES] == counts == at.run(1).points - was
+
+
+# 29: of three doors the first was broken and wrecked, and at the second one only the curtain stood in the row of what is still to come: 5 more to pay behind it.
+def test_the_row_of_what_lies_ahead_has_every_door_that_stands():
+    at = At("zero 0 lattice+ team+ hallway+", crew="venn", hand=FIVE, money=30).run(1)  # The Silver Lattice is wrecked as it is broken
+    assert len(at.board()["run"]["ahead"]) == 2
+    at.do(("break", "venn"))
+    run = at.board()["run"]
+    assert at.id("lattice") not in at.s.cells[1].doors, "it stands there still, and this proves nothing"
+    assert run["door"] == f"k{at.id('team')}" and run["ahead"] == [f"k{at.id('hallway')}"]
+
+
+# 29: "burns 2 cards: The Crowded Safehouse, ." The other was The Twelve-Minute God: it burned before everybody, and was in the hidden hand again.
+def test_a_card_that_burns_and_comes_back_is_named_to_the_guards():
+    before = Game(At("zero 1", hand="god god").s)
+    after = Game(before.site.clone())
+    after.site.log = []
+    after.site.do(("run", 1))
+    told = [b for b in GAME.beats(before, after, None, "guards") if b["what"] == "burn"]
+    names = [b["back"][c]["name"] for b in told for c in b["cards"] if c in b.get("back", {})]
+    assert names and set(names) == {"The Twelve-Minute God"} and all(c["returns"] for b in told for c in b.get("back", {}).values())
+
+
+# 29: "Burned: , , " stood over "draws 2 cards": the whole hand had burned, and was drawn again out of the deck that was made of it.
+def test_cards_that_burn_and_are_drawn_again_are_named_to_the_guards():
+    at = At(hand="god cross sato", money=5)
+    at.s.deck[THIEVES], at.s.gone[THIEVES], at.s.log = [], [], []
+    before, after = Game(at.s), Game(at.s.clone())
+    after.site.log = []
+    after.site.do(("play", at.id("god")))
+    burn = next(b for b in GAME.beats(before, after, None, "guards") if b["what"] == "burn")
+    shown = GAME.board(after, "guards")["cards"]
+    assert burn["cards"] and all(shown.get(c, burn.get("back", {}).get(c, {})).get("name") for c in burn["cards"]), "each has a name"
+    assert not any(c["returns"] for c in burn.get("back", {}).values())
 
 
 # 27: two of three new players ended a turn with one card in hand, and lost by The Amnestic Broadcast and by The Helpful Knife as it was locked up. Nothing had

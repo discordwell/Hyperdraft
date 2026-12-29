@@ -16,7 +16,7 @@ import { Tick } from '../kit/icons';
 import { still } from '../kit/motion';
 import { standsBeside } from './beside';
 import { Blows, standsIn } from './Blows';
-import { InAir, clockOf, metIn, useAir, useFallen, useFlying, useForetold } from './clock';
+import { InAir, clockOf, isLast, metIn, useAir, useEnded, useFallen, useFlying, useForetold } from './clock';
 import { Face } from './face';
 import { fit } from './fit';
 import { useGift } from './gift';
@@ -229,7 +229,7 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
           who={who} broken={side.life <= 0 && !coming} now={<span ref={play.bind(`stat:${who}.life`)} data-above="" data-late={felt}><Stat of={`${who}.life`} label="Life" held late={felt} floats={false} /></span>}
           after={after && (
             <em data-way={after.least < side.life ? 'bad' : 'good'} data-dead={after.most <= 0 ? '' : undefined} data-went={will || dies ? undefined : ''} title={after.least < after.most ? 'It depends on what is still to be chosen' : undefined}>
-              {after.least <= 0 ? <Skull /> : after.least}{after.most > Math.max(0, after.least) && <><i>–</i>{after.most}</>}
+              {after.least <= 0 ? <Skull /> : after.least}{after.most > Math.max(0, after.least) && <><i>–</i>{after.most}</>}{will && fight?.result?.answers && <small>?</small>}
             </em>
           )}
         /></Here.Provider>
@@ -721,8 +721,12 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
   }, [theirs]);
   const own = useRef<HTMLDivElement>(null);
   useStepsAside(own, board, useHeldUp());
+  // Whoever has lost: from the moment the last blow is felt, and until somebody looks at the table again.
+  const felt = useEnded(), dead = board.you.life > 0 ? 'foe' : board.foe.life > 0 ? 'you' : undefined, { over, ended } = table;
+  const none = board.you.life <= 0 || board.foe.life <= 0; // in a blow it is known before it lands
+  const lost = over ? (ended && ended.won !== null ? (ended.won ? 'foe' : 'you') : undefined) : !table.lookingBack && (felt || (none && !table.beat)) ? dead : undefined;
   return (
-    <div ref={own} className="mx" data-dress={dress} data-refuses={useRefuses()} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} style={aside?.style} data-lost={table.ended && table.ended.won !== null ? (table.ended.won ? 'foe' : 'you') : undefined}>
+    <div ref={own} className="mx" data-last={lost || isLast(table.beat) ? '' : undefined} data-dress={dress} data-refuses={useRefuses()} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} style={aside?.style} data-lost={lost}>
       <Ground board={board} colours={{ you: colours('you'), foe: colours('foe') }} />
 
       <div className="mx-far" data-window="down">
@@ -752,7 +756,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
       </div>
       <i className="mx-passes" />
       <Stack />
-      <Blows />
+      <Blows lost={lost} />
       <Hand className="mx-hand" fan={9}>{(c) => <><Face id={c.id} card={card(c.id)} size="hand" /><Picked id={c.id} /></>}</Hand>
       <Buried />
       <Buttons />

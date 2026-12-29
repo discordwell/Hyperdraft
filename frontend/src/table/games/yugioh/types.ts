@@ -19,6 +19,10 @@ export interface Card {
   /** The moments it answers. */
   answers: string[];
   yours: boolean;
+  /** It comes to stand on the other side. */
+  given?: boolean;
+  /** No tribute brings it: it comes as its own words say. */
+  own_way?: boolean;
   used_up?: boolean;
 
   level?: number;

@@ -236,6 +236,16 @@ def test_what_a_card_does_by_itself_next_is_shown_as_it_then_happens():
         assert len(s.of(0)) - boats == 1
 
 
+def test_a_carrier_without_room_says_that_it_launches_none():
+    """Its "+1" went away without a word as six boats lay at the Surface (F8, 2026-12-29)."""
+    s = sea({"Light Carrier": SURFACE})
+    says = lambda: told(s)["cards"]["Light Carrier"].get("next")
+    assert says() == {"boats": 1}
+    for i in range(5):
+        s.put(0, CARDS["Wolf Cub"], SURFACE, f"cub{i}")
+    assert says() == {"boats": 0}
+
+
 @pytest.mark.parametrize("theirs, others, open_, guarded", [
     ("Magnetic Mine", ("Rubber Decoy",), True, True), ("Rubber Decoy", (), False, True), ("Magnetic Mine", (), False, False)])
 def test_a_shot_past_a_dark_shape_says_that_it_may_be_guarded(theirs, others, open_, guarded):
@@ -365,6 +375,17 @@ def test_a_boat_that_must_wait_is_told_from_one_that_can_fire_until_the_turn_end
     assert all(told(s)["cards"][b.id]["waits"] != bool(fires(s, b.id)) for b in s.of(0))
     C.do(s, END)
     assert not any(told(s)["cards"][b.id]["waits"] for b in s.of(0)), "there it may guard"
+
+
+def test_a_doctrine_wears_the_sandglass_until_it_counts():
+    """Its small card says +1 for each shot, and in the turn it is laid that is not so yet (2026-12-29)."""
+    s = sea({"Wolf Cub": MID}, hand=("Wolfpack Doctrine",))
+    s.sides[0].standing.append(Held("first", CARDS["Wolfpack Doctrine"]))
+    C.do(s, Move("play", "Wolfpack Doctrine"))
+    waits = lambda: [told(s)["cards"][id_]["waits"] for id_ in told(s)["you"]["standing"]]
+    assert waits() == [False, True]
+    C.do(s, END)
+    assert waits() == [False, False]
 
 
 def test_a_cold_layer_says_where_it_lies():

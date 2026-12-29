@@ -18,7 +18,7 @@ export function Face({ card, size }: FaceProps<Card>) {
       <div>
         <span className="fi-card-sky"><Fitted name={card.draw} debt={card.debt ?? 0} /></span>
         <span className="fi-card-name">{card.name}</span>
-        {size !== 'tiny' && <span className="fi-card-text">{keys.length > 0 && <span className="fi-card-keys">{keys.map((k) => <span key={k}><Sign of={k} />{WORDS[k]}</span>)}</span>}{toReader(card)}</span>}
+        {size !== 'tiny' && <span className="fi-card-text" data-long={body && (card.text?.length ?? 0) > 70 ? '' : undefined}>{keys.length > 0 && <span className="fi-card-keys">{keys.map((k) => <span key={k}><Sign of={k} />{WORDS[k]}</span>)}</span>}{toReader(card)}</span>}
         {body && (
           <span className="fi-card-row">
             <Pin {...ifAsked(printedSays.attack(attack, worn))}>{plus}{attack}</Pin>

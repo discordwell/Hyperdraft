@@ -238,6 +238,8 @@ export interface GameModule<B extends Board = Board> {
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
    * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */
   leaves?: (step: Step<B>, before: B, next?: Step<B>) => number;
+  /** How far apart several come to the table that nobody played (`outOf`: two Pokémon out of a deck), in ms, where each is worth a look. Default: 85. */
+  apart?: number;
   /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */
   Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
   /** The last page in the game's own stuff, over its own board, which stays lit. It comes when `ends` is over, together with the sound of the end.
@@ -247,6 +249,9 @@ export interface GameModule<B extends Board = Board> {
   cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>, whose: (side: Who) => string) => string;
   /** How long the board shows the last blow, in ms, before the last page comes. Default: 1300. */
   ends?: (steps: readonly Step<B>[]) => number;
+  /** A line about the other side begins with "They", and not with the name of its deck: where a deck is called like a card, "Gardevoir attacks" was told
+   * of a Mimikyu. An AI that sits there keeps its own name. */
+  they?: true;
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
@@ -265,6 +270,13 @@ export interface GameModule<B extends Board = Board> {
   yourMove?: (board: B) => string | undefined;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Empty: it is heard and not written, where the table itself says whose turn it is. Default: "Your turn". The same words stand in full twice in a match, then for a breath (`.t-banner[data-brief]`). */
   banner?: (board: B) => string | null;
+  /** The same as their turn begins, when yours has ended. Null: nothing. Empty: as `banner`. Default: "Their turn". */
+  theirBanner?: (board: B) => string | null;
+  /** The sign at the change of turns in your game's own stuff, in place of the plate: a lantern, a hook of the crane. It comes, is read and goes within `ms`, wherever it likes;
+   * nobody waits for it and it takes no press. It comes also where `words` are empty (`banner: () => ''`). Default: a plate of the same stuff as your panels (`.t-stuff`),
+   * which `.t-banner` and `.t-banner[data-to=foe]` place and dress. A board that has a scene of its own for it listens to `t-turn` instead (it bubbles from `.t-play`; `detail`:
+   * `to`, `ms`, `brief`). The light, the sound (`turn`, `theirs`) and the big button that turns over go with any of them. */
+  TurnSign?: ComponentType<{ to: Who; words: string; brief: boolean; ms: number }>;
 
   /** The move on the big button by your hand (`Controls`): it ends the turn, the attack, the answering. Default: the one
    * of kind end_turn, end, pass or done, or the only one that starts at nothing. */
@@ -289,8 +301,9 @@ export interface GameModule<B extends Board = Board> {
    * thing up, and the button or the next one does it. */
   atOnce?: (move: Move, board: B, touch: boolean) => boolean;
   /** Whether a card let go on this answer still asks for it: it stays up, and a press there does it. For what one hardly ever means: a Burst Lightning
-   * let go on the open table burned one's own creature, which lay nearest (2026-12-24). It is never found by being near either. Default: letting go answers. */
-  asksFirst?: (move: Move, board: B) => boolean;
+   * let go on the open table burned one's own creature, which lay nearest (2026-12-24). It is never found by being near either. Words instead of true
+   * say why, where it was let go ("It is yours. Press it if you mean it"). Default: letting go answers. */
+  asksFirst?: (move: Move, board: B) => boolean | string;
   /** Whether a card let go on its place, with one way left to go on (the only monster there is to be given up for it), takes that by itself:
    * Undo takes it back. Default: it is asked for, as with several. */
   sole?: (move: Move, board: B) => boolean;

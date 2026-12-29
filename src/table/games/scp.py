@@ -408,7 +408,7 @@ class SCP(TableGame):
                 real = s.cards[at.card].kind == MONSTER
                 now: dict[str, Any] = {"laid": True, "nights": (s.turn - at.laid) // 2, "known": at.card in s.seen}
                 if mine_or_known and real:
-                    now.update(need=s.need(at.card, p), can_lock=s.can_lock(p), **carried(s, at.card, p))
+                    now.update(need=s.need(at.card, p), can_lock=s.can_lock(p), gets=[s.worth(at.card, who) for who in (GUARDS, THIEVES)], **carried(s, at.card, p))
                 out["card"] = show(at.card, **now)
                 out["changed"] = at.moved >= s.turn - 1 and at.moved >= 0
                 out["lies"] = [] if mine_or_known and real else lies(s, at.heat, me, at.card if mine_or_known else -1)
@@ -453,7 +453,8 @@ class SCP(TableGame):
         here = s.cells[run.place]
         found, opening = SCP._stake(s, me, monsters)
         out = {"place": f"cell/{run.place}", "office": run.place == OFFICE, "at": run.at, "met": run.met,
-               "path": [card_id(s, d, me) for d in run.path if d in here.doors], "purse": run.purse, "no_way_back": run.trapped,
+               "path": [card_id(s, d, me) for d in run.path if d in here.doors], "ahead": [card_id(s, d, me) for d in run.path[run.at + 1:] if d in here.doors],
+               "purse": run.purse, "no_way_back": run.trapped,
                "dark": run.dark, "called": run.called, "door": None if at is None else card_id(s, at, me),
                "heat": run.heat if run.place == OFFICE else here.heat,
                "takes": opening,
@@ -464,7 +465,7 @@ class SCP(TableGame):
 
     @staticmethod
     def _on(s: Any, me: int, door: int) -> Optional[dict[str, Any]]:
-        """What opening the place can take once somebody has walked through this closed door, and how many cards they have left then: an alarm puts its heat
+        """What opening the place can take once somebody has walked through this closed door, how much heat is there and how many cards they have left then: an alarm puts its heat
         there first, a shot burns some of them. The card may be opened in that very move (The Blindfold Theater), so no later board can say it."""
         kind = s.cards[door].door
         if kind not in (C.ALARM, C.SHOT):
@@ -475,7 +476,7 @@ class SCP(TableGame):
             run.heat += n
         elif kind == C.ALARM:
             ahead.heat(run.place, n)
-        return {"takes": SCP._stake(ahead, me, unseen(ahead, me)["monsters"])[1], "hand": max(0, len(s.hand[THIEVES]) - (n if kind == C.SHOT else 0))}
+        return {"takes": SCP._stake(ahead, me, unseen(ahead, me)["monsters"])[1], "heat": run.heat if run.place == OFFICE else ahead.cells[run.place].heat, "hand": max(0, len(s.hand[THIEVES]) - (n if kind == C.SHOT else 0))}
 
     @staticmethod
     def _stake(s: Any, me: int, monsters: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, list[int]]]:
@@ -537,12 +538,19 @@ class SCP(TableGame):
         s, me = after.site, SEATS.index(seat)
         out = []
         for e in s.log or ():
+            if e["what"] == "unasked" and me != GUARDS:  # what closing it costs would say which door it is
+                continue
             e = dict(e)
             for key in ("card", "was", "by"):
                 if isinstance(e.get(key), int):
                     e[key] = self._told(s, e, e[key], me)
             if "cards" in e:
+                # They burned before everybody's eyes, and are hidden again: The Twelve-Minute God goes back to the hand, others were drawn once more.
+                back = [c for c in e["cards"] if e["what"] == "burn" and s.hidden_from(me, c)]
                 e["cards"] = [f"k{c}" for c in e["cards"]]
+                if back:
+                    returns = {x["card"] for x in s.log if x["what"] == "fetch"}
+                    e["back"] = {f"k{c}": {**face(s, c, me), "returns": c in returns} for c in back}
             if "side" in e:
                 e["side"] = "you" if e["side"] == me else "foe"
             if "winner" in e:

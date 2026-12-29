@@ -1,11 +1,12 @@
 /** Weaves what the board asks for, away from the page. */
 import type { Dye } from './dye';
-import { ground, treeSheet, tuft, type GroundPlan } from './ground';
+import { beastSheet, ground, treeSheet, tuft, type Beast, type GroundPlan } from './ground';
 import { figure, type Cut } from './weave';
 
 export type Job =
   | { what: 'figure'; art: string; cut: Cut; k: number; seed: number; cloth: string }
   | { what: 'ground'; plan: GroundPlan }
+  | { what: 'beast'; beast: Beast; k: number }
   | { what: 'tree'; h: number; dyes: Dye[]; k: number; seed: number }
   | { what: 'tuft'; w: number; dyes: Dye[]; k: number; seed: number };
 
@@ -33,6 +34,7 @@ async function work(job: Job): Promise<{ on: OffscreenCanvas; off?: OffscreenCan
   switch (job.what) {
     case 'figure': return figure(await painting(job.art), job.cut, job.k, job.seed, job.cloth);
     case 'ground': return { on: ground(job.plan) };
+    case 'beast': return { on: beastSheet(job.beast, job.k) };
     case 'tree': return { on: treeSheet(job.h, job.dyes, job.k, job.seed) };
     case 'tuft': return { on: tuft(job.w, job.dyes, job.k, job.seed) };
   }

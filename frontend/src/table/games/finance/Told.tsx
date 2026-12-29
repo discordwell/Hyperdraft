@@ -1,7 +1,7 @@
 /** Every sign of the table once more, each as large as a word, for the chapter "The signs" of the wiki (`src/wiki/finance.py`): `{pin:3}` in its text is
  *  the pin with a 3. A name is no word of the glossary: the page would make a link of it. */
 import { Fragment, type ReactNode } from 'react';
-import { Coin, Crate, Fitted, minus, Patch, Pin, Scraps, Sign, Slip, Star, Weather } from './signs';
+import { Coin, Crate, Doom, Fitted, minus, Patch, Pin, Scraps, Sign, Slip, Weather } from './signs';
 
 const flag = (rate: number) => (n?: string) => <span className="fi-flag-cloth"><Weather rate={rate} />{n && <s>{n}</s>}<b>{rate}</b></span>;
 const pays = (who: 'you' | 'foe') => (n?: string) => <span className="fi-pays" data-who={who}><Slip>{minus(`-${n}`)}</Slip></span>;
@@ -14,7 +14,7 @@ const SIGNS: Record<string, (n?: string) => ReactNode> = {
   slip: (n) => <Slip>{n}</Slip>,
   locked: () => <Slip locked />,
   room: () => <Slip open className="fi-now" />,
-  star: () => <Star />,
+  skull: () => <Doom />,
   chevrons: () => <Sign of="fast" />,
   bend: () => <Sign of="slips" />,
   stamp: () => <Sign of="tramples" />,
@@ -25,6 +25,7 @@ const SIGNS: Record<string, (n?: string) => ReactNode> = {
   gold: (n) => <span className="fi-gold"><b>{n}</b></span>,
   black: (n) => <span className="fi-black">{minus(`-${n}`)}</span>,
   open: (n) => <span className="fi-black" data-open="">{minus(`-${n}`)}</span>,
+  more: (n) => <span className="fi-more">+{n}</span>,
   red: (n) => <span className="fi-red">{minus(`-${n}`)}</span>,
   // over the street
   sun: flag(0),

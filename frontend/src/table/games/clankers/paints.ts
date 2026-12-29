@@ -76,7 +76,11 @@ export function burst(at: At, { size, hard, way, paint = '#8f7469', floor, holds
     const a = heading(), v = size * (1.2 + R() * 3.6);
     return { to: fallen(0, 0, Math.cos(a) * v, Math.sin(a) * v * 0.6 - size * (0.8 + R() * 2.4), floor - at.y - 4 + R() * 20), r: (4 + R() * 8) * (0.7 + 0.4 * hard) * (size / 130), spin: (R() - 0.5) * 26, shape: Math.floor(R() * 3), ink: R() < 0.45 ? paint : R() < 0.5 ? '#3c4346' : '#aab3ae' };
   });
-  const puffs = Array.from({ length: Math.round(2 + 4 * hard) }, () => ({ x: (R() - 0.5) * size * 0.8, y: (R() - 0.5) * size * 0.5, r: size * (0.22 + R() * 0.26), up: size * (0.4 + R() * 0.7), ink: R() < 0.5 ? '#5b4d50' : '#7d6a66' }));
+  const puffs = Array.from({ length: Math.round(2 + 4 * hard) }, () => ({
+    x: (R() - 0.5) * size * 0.8, y: -(0.3 + R() * 0.3) * size, r: size * (0.09 + R() * 0.07), up: size * (0.4 + R() * 0.6), // from over the spot that is hit: a workshop's number stands there
+    out: way * size * (0.2 + R() * 0.45), rolls: (R() - 0.5) * 1.6,
+    lobes: Array.from({ length: 7 }, (_, n) => ({ a: (n / 6) * TAU + R() * 0.5, far: n < 6 ? 0.74 : 0, r: n < 6 ? 0.48 + R() * 0.3 : 0.86, dries: 0.6 + R() * 0.4 })),
+  }));
   const lasts = 0.95;
   return (g, t0) => {
     if (t0 >= holds + lasts) return false;
@@ -92,13 +96,21 @@ export function burst(at: At, { size, hard, way, paint = '#8f7469', floor, holds
     }
     const t = t0 - holds;
     if (t >= 0) {
-      for (const p of puffs) {
-        const k = Math.min(1, t / 0.9);
-        g.globalAlpha = 0.5 * Math.max(0, 1 - k) * Math.min(1, t * 12);
-        g.fillStyle = p.ink;
-        g.beginPath();
-        g.arc(p.x + way * size * 0.5 * ease(k), p.y - p.up * ease(k), p.r * (0.6 + ease(k)), 0, TAU);
-        g.fill();
+      const k = t / 0.85, out = ease(Math.min(1, k));
+      g.globalAlpha = 0.95;
+      for (const p of k < 1 ? puffs : []) { // a cloud as the dust is one, dark below and lit above, by the fire at first; its lobes dry up one after another. Two grey see-through discs hung over the hall for most of a second (2026-12-29)
+        const x = p.x + p.out * out, y = p.y - p.up * out, r = p.r * Math.min(1, k * 16) * (0.75 + 0.85 * out);
+        for (const [ink, dx, dy, much] of [['#463b42', 0.08, 0.2, 1.06], ['#75656a', 0, 0, 1], [k < 0.17 ? '#ee8527' : '#a8978f', -0.12, -0.26, 0.62]] as const) {
+          g.fillStyle = ink;
+          g.beginPath();
+          for (const l of p.lobes) {
+            const a = l.a + p.rolls * k, lr = l.r * r * much * Math.min(1, (l.dries - k) / 0.28), lx = x + (Math.cos(a) * l.far + dx) * r, ly = y + (Math.sin(a) * l.far * 0.78 + dy) * r;
+            if (lr <= 0) continue;
+            g.moveTo(lx + lr, ly);
+            g.arc(lx, ly, lr, 0, TAU);
+          }
+          g.fill();
+        }
       }
       const s = t / 0.36;
       if (s < 1) {
@@ -294,13 +306,13 @@ export function onward(a: At, b: At, n: number, takes: number, u: number): Paint
 }
 
 /** A painting that comes apart: nine pieces, thrown the way of the blow, that fall, come up once and lie there until they are swept away. */
-export function shards(img: HTMLImageElement, box: { x: number; y: number; w: number; h: number }, flip: boolean, way: 1 | -1 | 0, hard: number, seed: number): Paint {
-  const R = dice(seed), { w, h } = box, lasts = 1.05;
+export function shards(img: HTMLImageElement, box: { x: number; y: number; w: number; h: number; /** So far under its foot they come to lie. */ under?: number }, flip: boolean, way: 1 | -1 | 0, hard: number, seed: number): Paint {
+  const R = dice(seed), { w, h } = box, lasts = box.under ? 1.7 : 0.82; // the next fight begins on a clean floor
   const grid = Array.from({ length: 4 }, (_, j) => Array.from({ length: 4 }, (_, i): At => ({ x: i % 3 ? i / 3 + (R() - 0.5) * 0.17 : i / 3, y: j % 3 ? j / 3 + (R() - 0.5) * 0.17 : j / 3 })));
   const pieces = [0, 1, 2].flatMap((j) => [0, 1, 2].map((i) => {
     const shape = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]], x = shape.reduce((n, p) => n + p.x, 0) / 4 - 0.5, y = shape.reduce((n, p) => n + p.y, 0) / 4 - 0.5, side = flip ? -x : x;
     const low = (0.12 + R() * 0.1) * h; // how far the middle of a piece that lies is over the floor
-    return { shape, x, y, side, to: fallen(side * w, y * h, (side * 2.4 + way * (0.8 + R()) * (0.5 + hard)) * w * 1.3, -h * (0.5 + R() * 2.2 - y * 1.6), h / 2 - low), turn: (side * 3 + way * 1.5 + (R() - 0.5) * 3) };
+    return { shape, x, y, side, to: fallen(side * w, y * h, (side * 2.4 + way * (0.8 + R()) * (0.5 + hard)) * w * 1.3, -h * (0.5 + R() * 2.2 - y * 1.6), h / 2 - low + (box.under ?? 0)), turn: (side * 3 + way * 1.5 + (R() - 0.5) * 3) };
   }));
   return (g, t) => {
     if (t >= lasts) return false;
@@ -474,16 +486,6 @@ export const ram = (at: At, u: number, hits: number, holds: number): Paint => (g
   g.restore();
   return true;
 };
-export const flash = (w: number, h: number, bright: number, holds: number): Paint => (g, t) => {
-  if (t >= holds + 0.09) return false;
-  g.save();
-  g.globalAlpha = t < holds ? bright : bright * (1 - (t - holds) / 0.09);
-  g.fillStyle = '#fff4d8';
-  g.fillRect(0, 0, w, h);
-  g.restore();
-  return true;
-};
-
 /** A soft ring of light: something is mended or made stronger. */
 export function glow(at: At, r: number): Paint {
   return (g, t) => {

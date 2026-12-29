@@ -58,7 +58,8 @@ export function drawOf(game: GameModule, e: Entries): Draw {
     const art = key.startsWith('c:') ? cards.get(key.slice(2))?.art : /^[a-z]:/.test(key) ? undefined : key;
     if (!art) return null;
     if (Art) return <span className="gw-pic" style={{ width: w, height: h }}><Art art={art} width={w} /></span>;
-    return <img src={pic(art, w)} srcSet={`${pic(art, w)} 1x, ${pic(art, w * 2)} 2x`} alt={alt} loading="lazy" decoding="async" draggable={false} className="gw-img" style={{ objectFit: fit }} />;
+    return <img src={pic(art, w)} srcSet={`${pic(art, w)} 1x, ${pic(art, w * 2)} 2x`} alt={alt} loading="lazy" decoding="async" draggable={false} className="gw-img" style={{ objectFit: fit }}
+      onError={(e) => e.currentTarget.setAttribute('data-gone', '')} onLoad={(e) => e.currentTarget.removeAttribute('data-gone')} />;
   };
   const signs = game.signs;
   return {

@@ -100,7 +100,7 @@ export function Life({ side }: { side: Side }) {
   const digits = String(life).length, gone = fallen(board, table.over) === side;
   return (
     <div className="yg-life" data-side={side} data-low={life <= 2000 ? '' : undefined} data-gone-out={gone ? '' : undefined} style={{ left, top, width: w, height: h }}>
-      <span ref={own} className="yg-life-floor" data-asks="" aria-label={`${side === 'you' ? 'Your' : 'Their'} life: ${life}`} data-say={side === 'you' ? 'At 0 you lose.' : 'At 0 they lose.'} style={{ width: w, height: h, transform: laid(w, h, quad.map(([x, y]) => [x - left, y - top])), fontSize: `${w / Math.max(2.32, digits * 0.585)}px` }}>
+      <span ref={own} className="yg-life-floor" data-weighed="" data-asks="" aria-label={`${side === 'you' ? 'Your' : 'Their'} life: ${life}`} data-say={side === 'you' ? 'At 0 you lose.' : 'At 0 they lose.'} style={{ width: w, height: h, transform: laid(w, h, quad.map(([x, y]) => [x - left, y - top])), fontSize: `${w / Math.max(2.32, digits * 0.585)}px` }}>
         {gone ? <><b>{life}</b><b aria-hidden>{life}</b></> : <Stat of={`${side}.life`} floats={false} />}
       </span>
       {taken && !gone && <span key={taken.n} className="yg-loss yg-taken" data-good={taken.by > 0 ? '' : undefined} style={{ '--hard': Math.min(1, Math.abs(taken.by) / 2400) } as CSSProperties}>{taken.by > 0 ? '+' : '-'}{Math.abs(taken.by)}</span>}
@@ -185,9 +185,23 @@ function useRises(of: keyof typeof PILES | null): string[] {
   return Array.isArray(zone) ? [...new Set(table.moves.filter((m) => m.why_not === null && m.source && zone.includes(m.source)).map((m) => m.source!))] : [];
 }
 
+/** How long one flies to its pile, ms. */
+const ARRIVES = 320;
+/** What lies there, once it does: the pile grows when the card has come, and not as it sets out. */
+function useArrived(zone: readonly string[]): readonly string[] {
+  const { table } = usePlay<DuelBoard>(), [had, setHad] = useState(zone), waits = zone.length > had.length && !table.lookingBack && !still();
+  useEffect(() => {
+    if (!waits) return setHad(zone);
+    const there = setTimeout(() => setHad(zone), ARRIVES);
+    return () => clearTimeout(there);
+  }, [zone, waits]);
+  return waits ? had : zone;
+}
+const NONE: readonly string[] = [];
+
 function Lying({ side, of, at, label }: { side: Side; of: keyof typeof PILES; at: Rect; label: string }) {
-  const court = useCourt(), { board } = usePlay<DuelBoard>(), zone = board[side][of], n = Array.isArray(zone) ? zone.length : 0;
-  const top = Array.isArray(zone) ? zone[zone.length - 1] : undefined, s = solid(court, blockAt(court, at, 0)), card = top ? board.cards[top] : undefined, { sign, say } = PILES[of];
+  const court = useCourt(), { board } = usePlay<DuelBoard>(), all = board[side][of], zone = useArrived(Array.isArray(all) ? all : NONE), n = zone.length;
+  const top = zone[zone.length - 1], s = solid(court, blockAt(court, at, 0)), card = top ? board.cards[top] : undefined, { sign, say } = PILES[of];
   const rises = useRises(side === 'you' ? of : null);
   return (
     <div className="yg-pile" data-of={of} data-side={side} data-none={n ? undefined : ''} data-say={n ? undefined : say} style={boxStyle(s)}>

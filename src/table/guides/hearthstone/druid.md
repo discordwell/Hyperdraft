@@ -6,7 +6,7 @@ Early, Sapling Rite is a second stone in one turn, and that card is 3 cheaper al
 
 In the middle, hold the table with Wild Swing and The Woods Walk until the first giant. Awaken brings any minion straight out of the hearth for 5, whatever it costs, and it attacks minions at once.
 
-Late, a giant a turn, taken back and played in the same turn. Ember Mountain costs 1 less for each stone, The Green Star deals damage equal to your stones, Petal Beast is as large as your hearth.
+Late, with seven stones or more, a giant a turn, taken back and played in the same turn. Ember Mountain costs 1 less for each stone, The Green Star deals damage equal to your stones, Petal Beast is as large as your hearth.
 
 ## What to keep
 
@@ -19,11 +19,11 @@ Burn something dear first: Awaken, The Old River or The Green Star.
 - Spring Rain with three or four giants in the hearth: each of them comes back two turns sooner.
 - Forest Kirin in the hearth, The Old River beside it for three turns: 10 becomes 2.
 - Count Ember Mountain after taking it back: there is one stone less, so it costs 1 more than you think. The number on the stone already says so.
-- Grandfather Tree: cards while you are safe, 8 life when you are not.
+- Grandfather Tree: cards while you are safe, 8 Health when you are not.
 - Shape Walker with Charge for the last 4 damage.
 
 ## Traps
 
 - Each giant you take back is a mana less. After three of them you have one good turn left, and of the matches of ten turns each and more you win only four in ten.
-- You do little in the first three turns: do not let life fall below 15 for a better hearth.
+- You do little in the first three turns: do not let Health fall below 15 for a better hearth.
 - What the giants do when played does not happen with Awaken: play The Green Star from the hand.

@@ -41,3 +41,44 @@ Nothing was changed for it. Nine matches are few: a reason to count, not a findi
 - Whoever does change the Warrior's or the Paladin's list deals the tutorial anew. With the list above whoever followed it lost; of 240 other deals tried, 223 forgives as much as today's but never comes to
   the lines about Glow and Ember; 227 has both, and forgives little.
 - To count again: `python scripts/table/before_after.py hearthstone Warrior COMMIT`.
+
+# The second round: six matches of three new players, 29 December 2026
+
+| Match | Decks (the player's first) | Level | End |
+|---|---|---|---|
+| desk 1 | Druid v Paladin | Regular | won in turn 8, from 7 Health |
+| desk 2 | Warlock v Shaman | Hard | won in turn 4, never under 23 Health and that by his own cards |
+| wiki 1 | Paladin v Shaman | Hard | won in turn 8, from 21 Health |
+| wiki 2 | Druid v Mage | Regular | won in turn 8, never under 26 Health |
+| phone 1 | Priest v Druid | Regular | won in turn 13, never under 29 Health |
+| phone 2 | Paladin v Hunter | Hard | won in turn 15, from 15 Health, one turn given away by mistake |
+
+- **Six of six were won, three of three on Hard.** In the first round Hard won 2 of 3. Two of the three on Hard were against the Shaman, who is the weakest of the nine by count.
+- **The great turns had to be prepared**, as they are meant to be: The Field Marshal burned in turn 1 and taken back for 0 in turn 7 (22 to 9), Awaken for a 7/7 in turn 3 that made three 8/8 in turn 7,
+  Muster with Fox Guard and Banner Bearer lying in the hearth. Nobody names one card that did it all.
+- **Cards not wanted by the end:** Smoke Drinker late in a match, Mirror Maiden (again: from turn 4 to turn 15 in a hand), Ashborn Falconer, a second Green Star, Everything Burns with one's own table full.
+
+## An Ember that is aimed, on a card burned off the deck
+
+It did nothing until 29 December 2026, without a word; now it asks for its target on your own turn (Bark and Claw, Sapling Rite, Plate Up after a melt). Pyre Tender burns as the turn ends, when nobody
+can be asked, and his card says so. The same deals before and after, our own bots:
+
+| Deck | Level | Deals | Won before | wins now |
+|---|---|---|---|---|
+| Druid | Regular | 461 | 222 | 225 |
+| Druid | Hard | 105 | 50 | 46 |
+| Warrior | Regular | 568 | 335 | 339 |
+| Warrior | Hard | 87 | 50 | 52 |
+
+No more than luck, either way.
+
+## How early our own bots take a card back
+
+226 matches of the bots against their like, 29 December 2026, by the stones that lay there as the turn began; the Rogue left out, whose power swaps. In 100 turns with so many stones a card was taken back in:
+
+| Stones | 0 to 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|
+| Regular | 0 | 3 | 14 | 34 | 46 | 65 | 68 | 90 |
+| Hard | 0 | 5 | 15 | 27 | 47 | 63 | 59 | 82 |
+
+They have learned what newcomers get wrong. With five stones Regular takes one back twice as often as it is right (34 against 15), Hard not quite; whether that costs matches was not counted.

@@ -6,7 +6,7 @@ import { fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
 import { Asked } from './Asked';
-import { burning, quickness, sideOf } from './beat';
+import { PASSES_MS, burning, forget, quickness, sideOf } from './beat';
 import { Chooses } from './Chooses';
 import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
@@ -17,6 +17,7 @@ import { PlanHere, at, u, usePlan, usePlanOfWindow } from './layout';
 import { Candles, Night, PlaceOnWall, Room } from './Room';
 import { Candle, Flame, Match, Wisp } from './signs';
 import { Back, Slip } from './Slip';
+import { allPainted } from './strikes';
 import { StrikeSays, Tools } from './Tools';
 import { BENCH, SIDES, foretold, known, type KinBoard } from './types';
 import { Wall } from './Wall';
@@ -24,12 +25,13 @@ import { figuresOf, warm, warmPhotos } from './warm';
 
 export function KinTable({ board }: BoardProps<KinBoard>) {
   const plan = usePlanOfWindow();
-  const { aimed, table: { coming, beats, page, steps, over, lookingBack } } = usePlay<KinBoard>();
+  const { aimed, sent, preview, table: { coming, beats, page, steps, over, lookingBack } } = usePlay<KinBoard>();
   const [dawns] = useState(() => steps.length < 2); // the candles are lit as the match begins
   const ended = lookingBack ? null : over;
   const won = ended ? (ended.won === null ? undefined : ended.won ? 'you' : 'foe') : undefined;
   const dark = SIDES.filter((w) => !board[w].candles), last = !!coming && SIDES.some((w) => !coming.board[w].candles) && beats.some((b) => /^(hurt|fall|candles)$/.test(b.kind));
-  const room = useRef<HTMLDivElement>(null), lets = useLets();
+  const room = useRef<HTMLDivElement>(null), lets = useLets(), match = page?.id;
+  useLayoutEffect(() => forget, [match]);
   // One unit of the plan, also for what the frame draws over the board: the held card, a creature as it falls.
   useLayoutEffect(() => {
     const el = room.current;
@@ -48,6 +50,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
       const cards = Object.values(seen.cards);
       warm(cards.flatMap(figuresOf));
       warmPhotos(cards, 280);
+      warm(allPainted);
     }, dawns && steps.length < 2 ? 900 : 0);
     return () => clearTimeout(later);
   }, [seen, dawns, steps.length]);
@@ -60,7 +63,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   return (
     <PlanHere.Provider value={plan}>
       <div ref={room} className="kin" data-own-blow="" data-own-spent="" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-over={ended ? '' : undefined} data-dark={dark.join(' ') || undefined} data-last={last ? '' : undefined} data-asks={board.deciding ?? undefined}
-        data-lets={lets} data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && beats.some((b) => b.shows) ? 'found' : coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place' || (b.burnsOn && !still())) ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
+        data-lets={lets} data-aims={aimed?.kind} data-strikes={coming?.kind === 'attack' || (sent && preview?.move.kind === 'attack') ? '' : undefined} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && beats.some((b) => b.shows) ? 'found' : coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place' || (b.burnsOn && !still())) ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
     </PlanHere.Provider>
   );
 }
@@ -69,7 +72,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
 function useShown(board: KinBoard, pointed: string | null): Record<Who, string | null> {
   const { hold, aim, aimed, looking, preview, table } = usePlay<KinBoard>();
   const fed = aim?.startsWith('place:mouth_') ? aim.slice('place:mouth_'.length) : aimed?.placement?.startsWith('mouth_') ? aimed.placement.slice('mouth_'.length) : null;
-  const taking = aim?.startsWith('thing:') ? aim.slice('thing:'.length) : null; // a charm over it
+  const taking = aim?.startsWith('thing:') ? aim.slice('thing:'.length) : aim?.startsWith('place:on_') ? aim.slice('place:on_'.length) : null; // a charm over it
   const kept = keepsTheWall(table), now = { rests: table.yours, meant: [fed, taking, hold?.source], pointed };
   // Who begins is chosen by what becomes of him: before anybody stands there the wall is his whom one looks at (a new player, 2026-12-27).
   const begins = board.deciding === 'open' && !board.you.front ? [hold?.source, aimed?.source, preview?.move.source, looking?.id].find((id) => id && board.you.hand?.includes(id) && foretold(board.cards[id], board.cards).length) : null;
@@ -106,6 +109,8 @@ function usePointed(board: KinBoard): [string | null, Points] {
 }
 
 function On({ board }: { board: KinBoard }) {
+  const { marked, pointer } = usePlay<KinBoard>(), up = marked?.source ?? null;
+  useEffect(() => { if (up && pointer.current.touch) say('lift'); }, [up, pointer]); // a mouse has heard it as it came
   const [pointed, point] = usePointed(board);
   const shown = useShown(board, pointed);
   return (
@@ -120,7 +125,8 @@ function On({ board }: { board: KinBoard }) {
       <Piles who="foe" />
       <Piles who="you" />
       {SIDES.map((who) => <Matches key={who} who={who} board={board} />)}
-      <Hand className="kin-hand" fan={9} aside={board.deciding === 'take'} />
+      <Passes board={board} />
+      <Hand className={`kin-hand${new Set((board.you.hand ?? []).map((id) => board.cards[id]?.name)).size > 9 ? ' kin-long' : ''}`} fan={9} aside={board.deciding === 'take'} alike={({ id }) => board.cards[id]?.name ?? null}>{({ id }) => <InHand id={id} board={board} />}</Hand>
       <Tools />
       {SIDES.map((who) => !board[who].candles && <Night key={who} who={who} />)}
       <Asked board={board} />
@@ -172,6 +178,12 @@ function Bare({ who }: { who: Who }) {
   );
 }
 
+/** From the fifth turn on seventeen cards were seventeen slivers: those of one name lie on one another, and the uppermost says how many (2026-12-29). */
+function InHand({ id, board }: { id: string; board: KinBoard }) {
+  const { card, hold } = usePlay<KinBoard>(), name = board.cards[id]?.name, all = (board.you.hand ?? []).filter((c) => board.cards[c]?.name === name && c !== hold?.source);
+  return <><Slip id={id} card={card(id)} size="hand" />{name && all.length > 1 && all[all.length - 1] === id && <b className="kin-many" aria-hidden>{all.length}</b>}</>;
+}
+
 /** Their hand, pinned to the wall with its backs to you. */
 function Pins({ board }: { board: KinBoard }) {
   const plan = usePlan();
@@ -215,6 +227,24 @@ function Piles({ who }: { who: Who }) {
       <Pile of={`${who}.used`} label={`${whose} used cards`} says={`What ${who === 'you' ? 'you' : 'they'} have fed or played lies here.`} className={`kin-used ${top ? '' : 'kin-none'}`}>{top && <Slip id={top.id} card={board.cards[top.id]} size="tiny" />}</Pile>
     </div>
   );
+}
+
+/** The turn is a match: it is thrown over the table to whoever's it is now, catches fire on its way, and lies there. Their turn began with nothing to be seen (2026-12-29). */
+function Passes({ board: { turn_of: turn } }: { board: KinBoard }) {
+  const { el, table: { lookingBack, over } } = usePlay<KinBoard>(), was = useRef(turn), own = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const from = was.current, me = own.current;
+    was.current = turn;
+    if (!me || !turn || !from || from === turn || lookingBack || over || still()) return;
+    const room = me.parentElement!.getBoundingClientRect(), lies = el(`kin:matches:${turn}`), [a, b] = [from, turn].map((w) => el(`kin:matches:${w}`)?.getBoundingClientRect());
+    if (!a?.width || !b?.width) return;
+    const mid = (r: DOMRect) => ({ x: r.left + r.width / 2 - room.left, y: r.top + r.height / 2 - room.top }), [s, e] = [mid(a), mid(b)], d = turn === 'foe' ? -1 : 1; // its head goes first
+    const at = (t: number, turns: number, wide: number) => ({ transform: `translate(${(s.x + (e.x - s.x) * t).toFixed(1)}px, ${(s.y + (e.y - s.y) * t - Math.sin(Math.PI * t) * Math.min(230, room.width * 0.2)).toFixed(1)}px) rotate(${-d * turns}deg) scale(${(d * wide).toFixed(2)}, ${wide})`, offset: t });
+    me.animate([{ ...at(0, 13, 1), opacity: 1 }, at(0.25, -70, 1.25), at(0.5, -190, 1.4), at(0.75, -300, 1.2), { ...at(1, -347, a.width ? b.width / a.width : 1), opacity: 1 }], { duration: PASSES_MS, easing: 'cubic-bezier(.35, .1, .6, 1)' });
+    me.querySelector('i')?.animate([{ opacity: 0, scale: '.2' }, { opacity: 0, scale: '.2', offset: 0.22 }, { opacity: 1, scale: '1.5', offset: 0.36 }, { opacity: 1, scale: '1', offset: 0.9 }, { opacity: 0, scale: '.3' }], { duration: PASSES_MS });
+    lies?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: PASSES_MS - 16 });
+  }, [turn]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <span ref={own} className="kin-passes" aria-hidden><Match /><i><Flame /></i></span>;
 }
 
 const FALLS_MS = 300;

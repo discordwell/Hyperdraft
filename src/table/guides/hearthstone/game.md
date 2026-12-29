@@ -1,21 +1,20 @@
 ## The game
 
-This is Nine Fires. Bring the other hero from 30 life to 0. You draw two cards a turn, and pay for them with cards.
+Nine Fires: bring the other hero from 30 Health to 0. You draw two cards a turn, and pay for them with cards.
 
-Your **hearth** gives 1 mana a turn by itself. Once a turn, either **burn** a card from your hand (it becomes a **stone**, 1 mana now and every turn, nine at most) or **take back** a stone (its card returns to your hand, its mana is gone). A card gets 1 cheaper with every turn it lies in the hearth and stays that cheap.
+Your **hearth** gives 1 mana a turn by itself. Once a turn, either **burn** a card from your hand (it becomes a **stone**, 1 mana now and every turn, nine at most) or **take back** a stone (its card returns to your hand, its mana is gone). A card gets 1 cheaper with every turn in the hearth and stays so.
 
-**Ember** happens when a card is burned, for nothing. **Glow** works while the card is a stone. A **Trap** is burned face down and springs once, on the enemy's turn. **Melt** destroys a stone. **Dim 2**: two stones give no mana next turn.
+**Ember** happens when a card is burned. **Glow** works while the card is a stone. A **Trap** is burned face down and springs once, on the enemy's turn. **Melt** destroys a stone. **Dim 2**: two stones give no mana next turn.
 
 A minion cannot attack in the turn it arrives (Rush: it can attack minions; Charge: anything). Both fighters deal their Attack. Taunt must be attacked first. Six minions a side, ten cards in a hand. Unspent mana is lost. With an empty deck each draw takes back your oldest stone; with no stone left it hurts: 1, then 2, then 3.
 
 ## Every deck
 
-- Burn nearly every turn until you have six or seven stones. What to burn first: a card too dear to play for a long time. It comes back cheap.
-- Burn before you play, unless what you are about to play wants to see a card burned.
-- Take a stone back when its card can be played in the same turn. With a full hearth that is how you go on using it.
-- Look at the cost of each stone in the enemy's hearth: that is what can come down next turn, and it needs that much of the mana it has left without the stone.
-- Two cards a turn means you seldom run out. Spend removal freely; trade minions when the trade is even.
-- From about your twelfth turn the decks are empty, and every turn takes two stones back into your hand: you have two mana less each time, and cheap cards to spend it on. Win before that, or have the larger minions left.
+- Burn every turn until you have seven or eight stones, the dearest cards first. Burn before you play, unless the card wants to see a burn.
+- A stone pays 1 mana in every turn to come: that is the price of taking it back. With one to three stones never do it, however cheap the card has become. With four or five only to win now or to survive. With six or seven when the card turns the board. With eight or nine every turn: there is hardly room for more. Take back what you can play in the same turn.
+- Mana goes into cards. The hero power is for what is left over, or when it is free.
+- The cost on each of the enemy's stones is what can come down next turn.
+- From about your twelfth turn the decks are empty and each turn takes two stones: win before that.
 
 ## Against Mage
 
@@ -23,11 +22,11 @@ It wins six in ten of the matches that last longer than seven turns each, so hur
 
 ## Against Warrior
 
-A hurt minion is a dead one (Finishing Cut costs 1), so finish trades or do not start them. Its big stones are its ammunition: Molten Steel and Anvil Brute deal what the melted card had printed on it. Its Armor is a weapon too: Shield Rush deals all of it to any target for 1 mana, so with 20 Armor on its side 20 life is not safe. Last One Standing costs 5 and leaves one minion.
+A hurt minion is a dead one (Finishing Cut costs 1), so finish trades or do not start them. Its big stones are its ammunition: Molten Steel and Anvil Brute deal what the melted card had printed on it. Its Armor is a weapon too: Shield Rush deals all of it to any target for 1 mana, so with 20 Armor on its side 20 Health is not safe. Last One Standing costs 5 and leaves one minion.
 
 ## Against Hunter
 
-Look at its face-down stones before each attack. Attack with your least first: Snare sends the attacker home, Powder Keg hits your whole side when you attack the hero, Ambush answers an attack on a minion. Jaws takes 4 health off the next minion you play, so play a small one first. Keep some life: Hounds and Spirit Steed attack the turn they come.
+Look at its face-down stones before each attack. Attack with your least first: Snare sends the attacker home, Powder Keg hits your whole side when you attack the hero, Ambush answers an attack on a minion. Jaws takes 4 health off the next minion you play, so play a small one first. Keep some Health: Hounds and Spirit Steed attack the turn they come.
 
 ## Against Paladin
 
@@ -47,7 +46,7 @@ Look at `dim_next`: a Shaman that has dimmed three stones does little next turn.
 
 ## Against Warlock
 
-It hurts itself: Pit Lord costs it 4 life, Grinning Goblin 2, Dark Bargain 2, Midnight Rite the cost of what it burns. Keep pressing and it cannot use its own cards: Feed the Fire costs its hero as much as your minion. Everything Burns takes 3 off everyone and melts your face-down stones, so do not set all your traps before it has been played. The Last Fire deals 2 for each stone it has: with nine stones and 8 mana that is 18, so stay above it.
+It hurts itself: Pit Lord costs it 4 Health, Grinning Goblin 2, Dark Bargain 2, Midnight Rite the cost of what it burns. Keep pressing and it cannot use its own cards: Feed the Fire costs its hero as much as your minion. Everything Burns takes 3 off everyone and melts your face-down stones, so do not set all your traps before it has been played. The Last Fire deals 2 for each stone it has: with nine stones and 8 mana that is 18, so stay above it.
 
 ## Against Druid
 

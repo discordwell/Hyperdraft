@@ -399,3 +399,36 @@ def test_the_board_says_how_many_cards_the_end_of_the_turn_takes():
     assert t.board["you"]["throws"] == 1 and "throws" not in t.board["foe"]
     t.do("go:end")
     assert len(t.game.g.hand[0]) == 8 and t.game.g.ask.of == 1
+
+
+# Reported by a player, 2026-12-29: Vicious Offering (−2/−2, or −5/−5 for a creature of yours) held over a 3/1 did not show that it dies: the second way asks which creature goes.
+def test_a_way_that_asks_what_pays_for_it_is_looked_at_to_its_end():
+    t = Table(Scene(hand=["Vicious Offering"], mine=["Soul Warden", "Typhoid Rats"], theirs=["Mist-Syndicate Naga"], colours="B"))
+    naga, me = t.named("Mist-Syndicate Naga"), SEATS[0]
+    ways = [m for m in t.moves().values() if m.source == t.named("Vicious Offering") and naga in m.targets]
+    assert len(ways) == 2
+    for way in ways:
+        then = t.game.copied()
+        then.g.quiet = 0
+        GAME.foresee(then, way, me)
+        board = GAME.board(then, me)
+        assert board["foe"]["creatures"] == [], way.label
+        assert (board["you"]["creatures"] == t.board["you"]["creatures"]) == (way.modes == (0,)), "with the second way one of yours goes, and nobody says which"
+
+
+# Reported by a player, 2026-12-29: "8 → 9" beside the life, and at the end −3: they had four lands and an ability open that took the life, and nothing on the page said so.
+def test_a_fight_names_what_on_their_table_can_still_change_it():
+    def told(lands: int) -> list[str]:
+        s = Scene(mine=["Vorstclaw"], theirs=["Jarad, Golgari Lich Lord", "Soul Warden", *["Swamp", "Forest"] * lands], life=8)
+        t = Table(s.their_turn("Soul Warden"))
+        return [t.board["cards"][i]["name"] for i in t.board["combat"]["result"].get("answers", [])]
+    assert told(2) == ["Jarad, Golgari Lich Lord"] and told(0) == [], "what it costs has to be there"
+
+
+# Reported by a player, 2026-12-29: the sign on a creature he had taken over said that it goes back when the turn ends "or when the card that holds it leaves", and not which.
+def test_a_borrowed_creature_says_until_when():
+    def lent(card: str, *at: str) -> Any:
+        s = Scene(hand=[card], theirs=["Soul Warden"], colours="UR").cast(card, *at)
+        t = Table(s if at else s.pick("Soul Warden"))
+        return t.board["cards"][t.named("Soul Warden")].get("lent")
+    assert lent("Claim the Firstborn", "Soul Warden") == "end" and lent("Sower of Temptation") == "Sower of Temptation"

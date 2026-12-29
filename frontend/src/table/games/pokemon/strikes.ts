@@ -5,6 +5,7 @@
  * a trunk) is solid and shaded. The court is darker as long as an attack is under way (`pk-dim`), and what is left of its light
  * hangs in the air for a moment (`Fx.tsx`).
  */
+import { COLOURS } from './signs';
 import type { Type } from './types';
 
 export interface Spot { x: number; y: number; w: number; h: number }
@@ -25,7 +26,8 @@ export interface Pen {
 }
 type Draw = (p: Pen) => void;
 
-/** Where the card is at a time: how far along the way to the target, how high (in card widths), its turn, size and how solid. */
+/** Where the card is at a time: how far along (1: a third of whom it hits lies under it, and no more; beyond that it goes past them; below 0 it draws back), how high
+ * (in card widths), its turn, size and how solid. It came down on its victim and hid it, and the damage stood on its own card (2026-12-29). */
 type Pose = [t: number, along: number, up?: number, turn?: number, size?: number, solid?: number];
 export interface Strike {
   /** How long the match waits for it, in beats; `runs`: how long it takes, where nobody has to wait for its end. */
@@ -39,7 +41,13 @@ export interface Strike {
   over?: boolean;
   /** What light it throws on whom it strikes, where that is not the light of its type. */
   lit?: string;
+  /** What carries off whom it Knocks Out (Breaks.tsx), where that is not its type: Charizard ex is Darkness, and burns. */
+  of?: Type;
 }
+
+/** The light a blow of a type throws on a card: mostly the colour of its sign. */
+const LIT: Partial<Record<Type, string>> = { Darkness: '#8a4dff', Colorless: '#ffe9c0', Metal: '#cfe2f5', Fighting: '#ff8a3c' };
+export const lightOf = (type: Type = 'Colorless') => LIT[type] ?? COLOURS[type];
 
 export const END = 1.7;
 /** Who asked for less motion sees none of this, and nobody waits for it. */
@@ -839,21 +847,21 @@ const flashes = (stuff: Stuff): Draw => (p) => {
 };
 
 /* ---------------------------------------------------------------- what the card does */
-const RAM: Pose[] = [[0, 0], [0.38, -0.08, 0, -6], [1, 0.62, 0, 7], [1.14, 0.55, 0, 3], [1.6, 0]];
-const JET: Pose[] = [[0, 0], [0.45, -0.16, 0.06, -10, 0.97], [1, 0.74, 0, 10, 1.05], [1.2, 0.66, 0, 4], [1.65, 0]];
-const LEAP: Pose[] = [[0, 0], [0.22, -0.02, -0.06, 0, 0.96], [0.7, 0.72, 1, -14, 1.08], [1, 0.97, 0.12, 5, 1.12], [1.26, 0.95, 0.08, 2, 1.05], [1.65, 0]];
-const DIVE: Pose[] = [[0, 0], [0.25, 0, 0.2, 0, 1.03, 0.6], [0.55, 0.2, 2.4, 0, 0.9, 0.25], [0.6, 0.8, 2.6, 180, 0.9, 0.25], [1, 0.88, 0.1, 180, 1.12, 0.85], [1.2, 0.88, 0.1, 180, 1.05, 0.2], [1.21, 0, 0, 0, 1, 0.1], [1.65, 0]];
-const ROLL: Pose[] = [[0, 0], [0.25, -0.06, 0, -20], [1, 0.62, 0, 360], [1.15, 0.5, 0.12, 330], [1.65, 0, 0, 0]];
-const SPIN: Pose[] = [[0, 0], [0.35, 0.05, 0, -28], [0.6, 0.4, 0, 60], [1, 0.52, 0, 352], [1.15, 0.5, 0, 366], [1.6, 0, 0, 360]];
-const JABS: Pose[] = [[0, 0], [0.24, -0.06], [0.46, 0.5, 0.1, 5], [0.58, 0.24, 0.05], [0.74, 0.54, -0.06, -4], [0.86, 0.26], [1, 0.62, 0.02, 6], [1.6, 0]];
-const BRACE: Pose[] = [[0, 0], [0.3, -0.07, 0.02, -7, 1.03], [0.42, 0.06, 0, 5, 1.07], [1.1, 0.04, 0, 3, 1.05], [1.55, 0]];
-const LOOSE: Pose[] = [[0, 0], [0.33, -0.08, 0, -9, 1.02], [0.42, 0.1, 0, 7, 1.05], [0.7, 0.02], [1.3, 0]];
+const RAM: Pose[] = [[0, 0], [0.38, -0.1, 0, -7, 0.98], [1, 1, 0, 8, 1.03], [1.14, 0.88, 0, 3], [1.6, 0]];
+const JET: Pose[] = [[0, 0], [0.45, -0.18, 0.06, -11, 0.96], [1, 1.12, 0, 11, 1.06], [1.2, 0.98, 0, 4], [1.65, 0]];
+const LEAP: Pose[] = [[0, 0], [0.24, -0.05, -0.05, -5, 0.94], [0.66, 0.5, 0.2, -13, 1.2], [1, 1.06, 0, 10, 1.08], [1.12, 1, -0.02, 7, 1.04], [1.3, 0.9, 0.03, 2, 1.02], [1.65, 0]];
+const DIVE: Pose[] = [[0, 0], [0.25, 0, 0.2, 0, 1.03, 0.6], [0.55, 0.3, 2.4, 0, 0.9, 0.25], [0.6, 1.2, 2.6, 180, 0.9, 0.25], [1, 1.2, 0.34, 172, 1.1, 0.9], [1.16, 1.2, 0.3, 176, 1.05, 0.1], [1.21, 0, 0, 0, 1, 0.1], [1.65, 0]];
+const ROLL: Pose[] = [[0, 0], [0.25, -0.08, 0, -20], [1, 1, 0, 360], [1.15, 0.8, 0.12, 330], [1.65, 0, 0, 0]];
+const SPIN: Pose[] = [[0, 0], [0.35, 0.05, 0, -28], [0.6, 0.6, 0, 60], [1, 1, 0, 352], [1.15, 0.92, 0, 366], [1.6, 0, 0, 360]];
+const JABS: Pose[] = [[0, 0], [0.24, -0.07], [0.46, 0.84, 0.1, 5], [0.58, 0.4, 0.05], [0.74, 0.9, -0.06, -4], [0.86, 0.42], [1, 1.04, 0.02, 6], [1.6, 0]];
+const BRACE: Pose[] = [[0, 0], [0.3, -0.07, 0.02, -7, 1.03], [0.42, 0.11, 0, 5, 1.07], [1.1, 0.08, 0, 3, 1.05], [1.55, 0]];
+const LOOSE: Pose[] = [[0, 0], [0.33, -0.08, 0, -9, 1.02], [0.42, 0.19, 0, 7, 1.05], [0.7, 0.04], [1.3, 0]];
 const KICKED: Pose[] = [[0, 0], [0.15, -0.01, 0, -1], [0.25, 0.01, 0, 1], [0.35, -0.01, 0, -1, 1.03], [0.45, 0.01, 0, 1.5, 1.04], [0.55, -0.01, 0, -1.5, 1.05], [0.64, 0.01, 0, 1, 1.06], [0.72, -0.12, 0, -7, 1.05], [1.15, -0.1, 0, -5, 1.03], [1.6, 0]];
 const FLOAT: Pose[] = [[0, 0], [0.4, 0, 0.15, -2, 1.05], [0.75, 0, 0.17, 2, 1.07], [1.05, 0.03, 0.14, 0, 1.05], [1.55, 0]];
 const DRUM: Pose[] = [[0, 0], [0.16, 0, 0.13, -4], [0.28, 0, -0.03, 0, 1.03], [0.44, 0, 0.13, 4], [0.56, 0, -0.03, 0, 1.03], [0.74, 0, 0.18, 0], [0.86, 0, -0.04, 0, 1.06], [1.3, 0]];
-const KICK: Pose[] = [[0, 0], [0.36, -0.12, 0, -18], [1, 0.6, 0.08, 26], [1.15, 0.52, 0.04, 14], [1.6, 0]];
-const SWOOP: Pose[] = [[0, 0], [0.4, -0.2, 0.55, -14], [1, 1, 0.05, 14, 1.05], [1.2, 1.5, 0.7, 18, 1, 0], [1.22, -0.3, 0.5, 0, 1, 0], [1.68, 0]];
-const HEAVE: Pose[] = [[0, 0], [0.42, -0.1, 0.04, -14, 1.04], [1, 0.16, -0.02, 12, 1.06], [1.2, 0.14, 0, 9], [1.6, 0]];
+const KICK: Pose[] = [[0, 0], [0.36, -0.13, 0, -18], [1, 1, 0.08, 26], [1.15, 0.86, 0.04, 14], [1.6, 0]];
+const SWOOP: Pose[] = [[0, 0], [0.4, -0.2, 0.3, -14], [1, 1, 0.05, 14, 1.05], [1.2, 1.95, 0.6, 18, 1, 0], [1.22, -0.3, 0.3, 0, 1, 0], [1.68, 0]];
+const HEAVE: Pose[] = [[0, 0], [0.42, -0.1, 0.04, -14, 1.04], [1, 0.3, -0.02, 12, 1.06], [1.2, 0.27, 0, 9], [1.6, 0]];
 
 const RED_MOON = ['#c01a10', '#f0573c', '#b52a20'] as const;
 const PALE_MOON = ['#8fb0ee', '#fdf6d3', '#ddd2a4'] as const;
@@ -867,7 +875,7 @@ export const STRIKES: Record<string, Strike> = {
   Combustion: { lasts: 1.3, body: LOOSE, draws: [thrown(DROP, '#ffc55a', '#ff5a10', { size: 0.24, many: 5, arc: 0.15, trail: FIRE }), flashes(FIRE)] },
   'Fire Blast': { lasts: 1.8, body: BRACE, draws: [flameStar, flashes(FIRE)] },
   'Combustion Blast': { lasts: 2.2, body: BRACE, draws: [stream(FIRE, { many: 150, thick: 0.2, spread: 0.5, rises: 0.7 }), flameStar, flashes(FIRE)], lit: FIRE.light[1] },
-  'Burning Darkness': { lasts: 2.1, body: BRACE, draws: [stream(DARK_FIRE, { many: 170, thick: 0.17, spread: 0.46, rises: 0.9 }), flashes(DARK_FIRE)], lit: DARK_FIRE.light[1] },
+  'Burning Darkness': { lasts: 2.1, body: BRACE, draws: [stream(DARK_FIRE, { many: 170, thick: 0.17, spread: 0.46, rises: 0.9 }), flashes(DARK_FIRE)], lit: DARK_FIRE.light[1], of: 'Fire' },
   // the birds
   Gust: { lasts: 1.3, body: LOOSE, draws: [rings(WIND, 4)] },
   'Wing Attack': { lasts: 1.4, body: SWOOP, draws: [slash(WIND, [-0.08, 0.08])] },
@@ -952,12 +960,16 @@ const BY_TYPE: Partial<Record<Type, Strike>> = {
   Psychic: STRIKES.Psyshot, Darkness: STRIKES.Mumble, Dragon: STRIKES['Dragon Headbutt'],
 };
 export const strikeOf = (name: string | undefined, type?: Type): Strike => (name === '' ? HAUNT : undefined) ?? STRIKES[name ?? ''] ?? BY_TYPE[type ?? 'Colorless'] ?? STRIKES.Tackle;
+/** From the middle of a card to its edge, the way (x, y) points. */
+const toEdge = (s: Spot, x: number, y: number) => Math.min(Math.abs(x) > 1e-3 ? s.w / 2 / Math.abs(x) : Infinity, Math.abs(y) > 1e-3 ? s.h / 2 / Math.abs(y) : Infinity);
 /** The card's poses as the browser plays them. */
 export function acted(body: Pose[], a: Spot, b: Spot): Keyframe[] {
-  const dir = b.x >= a.x ? 1 : -1;
+  const dir = b.x >= a.x ? 1 : -1, far = Math.hypot(b.x - a.x, b.y - a.y), [x, y] = far ? [(b.x - a.x) / far, (b.y - a.y) / far] : [0, 0];
+  const reach = far && Math.max(far * 0.2, far - toEdge(a, x, y) - toEdge(b, x, y) * 0.32);
+  const goes = (along: number) => (along < 0 ? along * far : Math.min(1, along) * reach + Math.max(0, along - 1) * far);
   const frames = body.map(([t, along, up = 0, turn = 0, size = 1, solid = 1]) => ({
     offset: Math.min(1, t / END),
-    transform: `translate(${((b.x - a.x) * along).toFixed(1)}px, ${((b.y - a.y) * along - up * a.w).toFixed(1)}px) rotate(${turn * dir}deg) scale(${size})`,
+    transform: `translate(${(x * goes(along)).toFixed(1)}px, ${(y * goes(along) - up * a.w).toFixed(1)}px) rotate(${turn * dir}deg) scale(${size})`,
     opacity: solid, easing: 'cubic-bezier(.45,.05,.4,1)',
   }));
   return frames[frames.length - 1].offset < 1 ? [...frames, { ...frames[frames.length - 1], offset: 1 }] : frames;

@@ -13,7 +13,9 @@ const THEN = 0.18;
 /** A hand that its game deals itself, or that lies there for who wants no movement, is heard this long after the match begins. */
 const DEALT = 0.45;
 
-const letHear = ({ voice, ...cue }: Cue, theirs = false): void => say(voice, { ...cue, theirs });
+/** What the board shows is heard with its first picture, and not while that is still being drawn (a blow was heard 100 to 180 ms before its
+ * flash where the page draws 20 pictures a second, 2026-12-29). A move that begins answers at once. */
+const letHear = ({ voice, ...cue }: Cue, theirs: boolean, shown: boolean): void => say(voice, { ...cue, theirs, picture: shown });
 
 /** `covered`: something lies over the board, and the match has not begun for the person. `opens`: it begins now, though moves were made in it already.
  * `ends`: its last page stands there. */
@@ -51,7 +53,7 @@ export function Sounds({ covered = false, opens = false, ends = false }: { cover
       try {
         own = soundsOf(game.id)?.hears?.({ ...moment, step: acting, steps, theirs, told: theirs || !!table.page?.watch });
       } catch { /* a board it did not expect: as the frame reads it */ }
-      for (const cue of own === undefined ? moment.usual : own ?? []) letHear(cue, theirs);
+      for (const cue of own === undefined ? moment.usual : own ?? []) letHear(cue, theirs, moment.is === 'beat');
     };
     const first = acting.n > prev.n ? heardFirst(acting, prev.board) : [];
     if (acting.n > prev.n) hear({ is: 'move', beat: null, before: prev.board, after: acting.board, usual: first });
@@ -87,7 +89,7 @@ function useLandingHeard(game: string, theirs: boolean): void {
     const lands = ({ detail: { id, heavy, x } }: CustomEvent<Lands>) => {
       const waited = touched(id), own = soundsOf(game)?.voices;
       if (waited || saidSoFar() !== before || (own?.play && !own.down)) return; // paper on wood is not what its cards are made of
-      say('down', { gain: 7 * heavy - 4, pan: (x / window.innerWidth - 0.5) * 0.8, theirs: by.current });
+      say('down', { gain: 6 * heavy - 2, pan: (x / window.innerWidth - 0.5) * 0.8, theirs: by.current });
     };
     document.body.addEventListener('t-lands', begins, true);
     document.body.addEventListener('t-lands', lands);
@@ -98,12 +100,23 @@ function useLandingHeard(game: string, theirs: boolean): void {
   }, [game]);
 }
 
+/** How much louder than under a mouse, in dB: a finger comes there on purpose, and seldom. */
+const OPENS = 7;
 const STOPS_MS = 90;
-/** What the person's hand does: a card comes under the pointer, is taken up, held over a place that takes it, let go there or put back. */
+/** A touch that takes a card up at once is heard as that alone. */
+const TAKES_MS = 40;
+/** What the person's hand does: a card comes under the pointer, is marked, taken up, held over a place that takes it, let go there or put back. */
 function useHandHeard(): void {
-  const { raised, hold, sent, aim, marked, notes, table, pointer } = usePlay();
+  const { raised, hold, sent, aim, marked, gathered, notes, table, pointer, looking } = usePlay();
+  // Under a finger nothing ticks as it passes: what is heard is that a card or a sign has opened to be read, and that it has closed.
+  const read = looking && pointer.current.touch && !hold ? looking.id : null, open = useRef(read);
+  useEffect(() => {
+    const before = open.current;
+    open.current = read;
+    if (read !== before) say('over', { gain: read === null ? OPENS - 4 : OPENS });
+  }, [read]);
   const source = hold?.source ?? null;
-  const now = { raised, source, sent, note: notes?.n ?? 0, n: table.step?.n };
+  const now = { raised, source, sent, gathered, note: notes?.n ?? 0, n: table.step?.n };
   const was = useRef(now);
   const letGo = useRef<number>(); // on the board with this number
   useEffect(() => {
@@ -115,9 +128,13 @@ function useHandHeard(): void {
       return source ? say('drop') : undefined;
     }
     if (notes && now.note !== prev.note && !hold && notes.at !== null) return say('refuse');
+    if ([...gathered].some((id) => !prev.gathered.has(id))) return say('aim');
+    if (gathered.size < prev.gathered.size && table.moves.length) return say('back'); // while they are on their way all marks go by themselves
     if (source && source !== prev.source) return say('lift');
     if (!source && prev.source && letGo.current !== now.n) return say('back');
-    if (raised !== null && raised !== prev.raised && !hold && !pointer.current.touch) say('over');
+    if (raised === null || raised === prev.raised || hold) return;
+    if (!pointer.current.touch) return say('over');
+    setTimeout(() => was.current.source === null && was.current.raised === raised && say('over', { gain: 7 }), TAKES_MS); // a finger passes over nothing: the card it touches is meant, and that made no sound on a phone (2026-12-29)
   });
   // Every creature a dragged card only passes over ticked, and the last of them right under the drop: heard is where it stops.
   const aimed = useRef(aim);
