@@ -305,7 +305,7 @@ const voices: Record<string, Voice> = {
     glass(s, 0.13, s.vary(note('E5'), 0.02), 0.2, 0.3);
     swish(s, 0.12, 0.16, 700, 2600, 0.7);
   }, 2),
-  homeGreat: v(760, -6, (s) => { // the same with a giant in it: the frame is empty, and the leads settle
+  homeGreat: v(470, -6, (s) => { // the same with a giant in it: the frame is empty, and the leads settle
     thud(s, 0, 96, 0.26, 0.9);
     s.burst({ at: 0, dur: 0.46, type: 'lowpass', freq: 620, to: 150, q: 0.6, attack: 0.014, peak: 2 });
     swish(s, 0.12, 0.22, 320, 1500, 0.9);
@@ -408,15 +408,19 @@ const voices: Record<string, Voice> = {
     for (let i = 0; i < 22; i++) glass(s, 0.75 + 0.95 * (i / 22) ** 1.3, s.between(1000, 3900), 0.1, s.between(0.1, 0.34) * (1 - i / 34));
   }), 1),
   // ---- the match
-  end: v(460, -8, (s) => { // the great disc is turned on
-    scrape(s, 0, 0.2, 420, 260, 0.6);
-    s.burst({ at: 0, dur: 0.24, type: 'lowpass', freq: 380, attack: 0.05, peak: 0.9 });
-    wood(s, 0.22, 168, 1, 0.12);
-    struck(s, { at: 0.22, f: 420, ring: 0.1, peak: 0.6, modes: MODES.casting });
+  end: v(620, -8, (s) => { // the great disc is turned on, and its iron pin falls home
+    scrape(s, 0, 0.2, 420, 260, 0.7);
+    s.burst({ at: 0, dur: 0.26, type: 'bandpass', freq: 260, to: 330, q: 0.7, attack: 0.09, peak: 1.5 });
+    thud(s, 0.22, 116, 0.2, 0.55);
+    wood(s, 0.22, 232, 0.7, 0.16);
+    struck(s, { at: 0.222, f: 318, ring: 0.26, peak: 0.5, modes: MODES.casting, dull: 1.4 });
+    leads(s, 0.25, 3, 0.12, 0.4);
   }, 2),
-  theirs: v(1000, -12, (s) => { // the light goes over to them
-    sings(s, 0, note('D4'), 0.9, 0.8);
-    sings(s, 0.05, note('G4'), 0.7, 0.35);
+  theirs: v(1000, -10, (s) => { // the light goes over to them: what `turn` rises by, this falls by
+    swish(s, 0, 0.18, 1700, 460, 0.35);
+    for (const [name, at, k] of [['D5', 0.03, 0.5], ['A4', 0.11, 0.65], ['D4', 0.2, 0.8]] as const) glass(s, at, note(name), 0.6, k);
+    thud(s, 0.2, 128, 0.12, 0.4);
+    sings(s, 0.1, note('D4'), 0.8, 0.5);
     s.burst({ at: 0, dur: 0.7, type: 'bandpass', freq: 900, to: 340, q: 0.7, attack: 0.2, peak: 0.35 });
   }, 1),
   turn: v(1100, -7, (s) => { // the sun is in your window
@@ -594,8 +598,8 @@ export default {
     /** Somebody is nearly down: the wind presses on the window, and something beats under it. */
     storm: {
       seconds: 43, level: -22, draw(s) {
-        s.from(-0.3, () => s.air({ type: 'bandpass', freq: 480, q: 4, peak: 0.7, sways: { times: 5, by: 0.6, moves: 0.3 } }));
-        s.from(0.4, () => s.air({ type: 'bandpass', freq: 860, q: 6, peak: 0.4, sways: { times: 3, by: 0.8, moves: 0.25 } }));
+        s.from(-0.3, () => s.air({ type: 'bandpass', freq: 480, q: 4, peak: 0.7, sways: { times: 5, by: 0.38, moves: 0.3 } }));
+        s.from(0.4, () => s.air({ type: 'bandpass', freq: 860, q: 6, peak: 0.4, sways: { times: 3, by: 0.5, moves: 0.25 } }));
         s.strew(3, (at, i) => drone(s, at, [110, 98, 82.4][i], 5, 0.12));
         s.strew(4, (from, i) => { for (let k = 0, at = from; k < 2 + (i % 2); k++, at += s.between(0.9, 1.3)) thud(s, at, 92, 0.32, k ? 0.16 : 0.24); }); // it beats, and it waits
         s.strew(6, (at) => s.from(s.between(-0.7, 0.7), () => leads(s, at, 6, 0.4, 0.2)));

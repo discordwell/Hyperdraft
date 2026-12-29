@@ -73,7 +73,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
             {card ? <Pane art={card.art} shape="stone" edge={who === 'you' ? 'warm' : 'cool'} size={trough.bed} />
               : <Lit job={{ what: 'blind', shape: 'stone', edge: 'cool', w: Math.round(bw * k), h: Math.round(bh * k) }} />}
             {card && down.has(s.id) && <span className="hs-grille" data-off={over ? '' : undefined} />}
-            {i < drawn && !s.ghost && <i className="hs-drawn" title="The next draw takes it back"><Mark sign="back" /></i>}
+            {i < drawn && !s.ghost && <i className="hs-drawn" title="The next draw takes it back."><Mark sign="back" /></i>}
             {card?.glow != null && <span className="hs-lamp"><Mark sign="lamp" /></span>}
             {sign && <i className="hs-becomes" data-sign={sign}><Mark sign={sign} /></i>}
             {card && does ? <Chosen does={does} card={card} /> : card && card.trap === null && <Gem kind="mana" of={`${s.id}.cost`} good="down" floats={false} className={`hs-price ${shut ? 'hs-shut' : ''}`} label="Taken back it costs" />}

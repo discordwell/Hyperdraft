@@ -12,7 +12,8 @@ import { withSigns } from './manual';
 import { BurnScreen, FightScreen } from './Screens';
 import TERMS from './terms.json';
 import { WayPane } from './Way';
-import type { Hearthstone } from './types';
+import { effects } from './signs';
+import { known, type Hearthstone } from './types';
 import lesson from './lesson.json';
 import './hearthstone.css';
 import './read.css';
@@ -38,6 +39,12 @@ function tell(step: Step<Hearthstone>, before: Hearthstone) {
     case 'end': return 'ends the turn';
     default: return step.label;
   }
+}
+
+/** What the big button does to the one that is pointed out while a card asks for a target: "Deal 2". The target's name stood there, on three lines, and one of the same name lay in the hand (2026-12-29). */
+function aimWord({ ask, cards }: Hearthstone): string {
+  const from = Object.values(cards).find((c) => known(c) && c.name === ask?.from), of = from && effects(from.ember ?? from.in_play, 1)[0];
+  return of?.sign === 'spark' && of.n ? `Deal ${of.n}` : 'Choose it';
 }
 
 export default defineGame<Hearthstone>({
@@ -85,7 +92,7 @@ export default defineGame<Hearthstone>({
   turnName: (board) => (board.phase === 'mulligan' ? 'Opening hand' : `Turn ${board.turn}`),
   banner: (board) => (board.phase === 'mulligan' ? null : 'Your turn'),
   endWord: (move) => (move.kind === 'done' ? move.label : 'End turn'),
-  pickWord: (move) => ({ hearth: 'Burn it', hand: 'Take it back', table: 'Bring it out' }[move.source === null ? '' : move.placement ?? ''] ?? move.label),
+  pickWord: (move, board) => ({ hearth: 'Burn it', hand: 'Take it back', table: 'Bring it out' }[move.source === null ? '' : move.placement ?? ''] ?? (move.targets.length ? aimWord(board) : move.label)),
   // Each way of a card is held up as it will stand there: nothing is left to look at first. And whatever answers a question, a mouse has seen what it does while it pointed at it:
   // Molten Steel's stone took two presses, and Anvil Brute's, pointed at with the card still held, one (2026-12-28).
   // A way that draws cannot be taken back, so a finger points it out before it takes it.

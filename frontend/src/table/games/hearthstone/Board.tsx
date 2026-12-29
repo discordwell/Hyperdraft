@@ -198,7 +198,7 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
           <InHand board={board} table={table} phone={l.phone} kept={kept} />
         </Place>
       )}
-      <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls><UsePower /></Controls></div>
+      <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && table.moves.some((m) => m.kind === 'end') && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls><UsePower /></Controls></div>
       <Ask board={board} />
       <Blows l={l} />
       {then?.answers && !sent && !coming && <Springs answers={then.answers} l={l} />}

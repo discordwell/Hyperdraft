@@ -109,7 +109,7 @@ class Hearthstone(TableGame):
     way = Fires()
 
     def decks(self) -> list[Deck]:
-        return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, art=picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
+        return [Deck(cls, cls, hero.text, across=hero.across, art=picture(hero)) for cls in registry.CLASSES for hero in [CARDS[f"hero_{cls}"]]]
 
     def first_match(self) -> tuple[str, str]:
         return "Warrior", "Rogue"  # of 40 with Regular on both sides 26 are won, and in 2 one's side is swept by round 4; Paladin against Druid: in 40 of 60 (2026-12-24)
