@@ -46,11 +46,12 @@ function Signs({ who, w, has }: { readonly who: string; readonly w: number; read
 
 /** The seats of his row, one box for each: whoever is higher up takes two of them. */
 export function SeatsLeft({ l, f }: { readonly l: Lay; readonly f: Fight }) {
-  const free = freeSeats(f), size = l.phone ? 8 : 15, tip = useTip({ title: free === 0 ? "No seat is free" : `${free} ${free === 1 ? "seat is" : "seats are"} free`, line: `Your row has ${f.rules["seats"]}. White collar takes one, whoever is higher up ${TUNE.takes.executive}. Whoever signs needs a seat too, or goes home. An Intern gives up theirs.` });
+  // Under his row where there is ground between it and the hand, and on a phone at its left end: over the row it lay on the last one's number.
+  const free = freeSeats(f), { phone } = l, size = phone ? 6 : 13, tip = useTip({ title: free === 0 ? "No seat is free" : `${free} ${free === 1 ? "seat is" : "seats are"} free`, line: `Your row has ${f.rules["seats"]}. White collar takes one, whoever is higher up ${TUNE.takes.executive}. Whoever signs needs a seat too, or goes home. An Intern gives up theirs.` });
   const box = (k: string, n: number, taken: boolean, title = "") => <span key={k} aria-label={title} style={{ width: size * n + 2 * (n - 1), height: size, boxSizing: "border-box", borderRadius: 2, border: "1px solid var(--paper)", background: taken ? "var(--game-week)" : "transparent" }} />;
   return (
-    <span {...tip} data-region="seats-left" data-free={free} style={{ position: "absolute", right: l.phone ? 4 : 12, top: l.his.y + (l.phone ? 2 : 7), zIndex: 6, display: "inline-flex", alignItems: "center", gap: 2, background: "color-mix(in srgb, var(--ink) 78%, transparent)", color: "var(--paper)", borderRadius: 4, padding: l.phone ? "1px 4px" : "4px 8px", fontSize: l.phone ? 9 : 14, fontWeight: 700, lineHeight: 1 }}>
-      <span style={{ marginRight: 4 }}>{l.phone ? free : free === 0 ? "NO SEAT FREE" : `${free} FREE`}</span>
+    <span {...tip} data-region="seats-left" data-free={free} style={{ position: "absolute", ...(phone ? { left: 2, width: 42, top: l.his.y + l.his.h - 34, flexWrap: "wrap" } : { right: 12, top: l.his.y + l.his.h + 2 }), zIndex: 7, display: "inline-flex", alignItems: "center", gap: 2, background: "color-mix(in srgb, var(--ink) 78%, transparent)", color: "var(--paper)", borderRadius: 4, padding: phone ? 2 : "2px 8px", fontSize: phone ? 8 : 13, fontWeight: 700, lineHeight: 1, boxSizing: "border-box" }}>
+      {!phone && <span style={{ marginRight: 4 }}>{free === 0 ? "NO SEAT FREE" : `${free} ${free === 1 ? "SEAT" : "SEATS"} FREE`}</span>}
       {f.crew.map((m) => box(String(m.id), seatsOf(f, m.who), true, m.who === ME ? "" : inSentence(m.who)))}
       {Array.from({ length: Math.max(0, free) }, (_, i) => box(`free ${i}`, 1, false))}
     </span>

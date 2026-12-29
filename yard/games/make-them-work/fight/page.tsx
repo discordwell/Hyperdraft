@@ -34,7 +34,7 @@ import { placeOfFight } from "../client/town.ts";
 import { seatOf, Board, type Scene, count, placeOf, placesOf } from "./board.tsx";
 import { One, useDot } from "./crowd.tsx";
 import { dropOn } from "./cards.ts";
-import { ALL as CARDS, seatsOf, whoOf } from "./joins.ts";
+import { ALL as CARDS, alsoSays, seatsOf, whoOf } from "./joins.ts";
 import { SeatsLeft } from "./joins-page.tsx";
 import { type Shown, signedOf } from "./door.ts";
 import { mayCome } from "./along.ts";
@@ -477,7 +477,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
   const cards = hand.map((uid): HandCard => {
     const { id, level } = cardOf(f, uid), most = offerNow(f, uid), as = faceOf(id, level, uidOf(uid), f.rules), who = whoOf(id), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
     // What it comes to with the row as it is now stands on the card: "I have to count heads and multiply every time" (a player by hand, 2026-12-28).
-    const face = who !== null ? { ...as, cost: costNow(f, uid) } : most === null ? as : { ...as, text: as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };
+    const face = who !== null ? { ...as, cost: costNow(f, uid), text: f.free?.includes(uid) === true ? as.text.replace(alsoSays(who), alsoSays(who, true)) : as.text } : most === null ? as : { ...as, text: as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };
     const starts = two ? [...new Set(mine.map((k) => Number(k.split(":")[2])))] : [], begun = two && up === face.uid && first !== null && starts.includes(first);
     const ways = (two ? (begun ? mine.filter((k) => Number(k.split(":")[2]) === first) : []) : mine).map((k): Way => ((at) => ({ key: key(`${FIGHT}${k}`), at }))(((p) => (p.length === 2 ? TABLE : who !== null ? seatOf(Number(p[2])) : placeOf(Number(p.at(-1)))))(k.split(":"))));
     const none = mine.length === 0 && can;

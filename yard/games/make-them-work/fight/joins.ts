@@ -24,8 +24,8 @@ export const TUNE = {
   costs: { white: 1, executive: 2, owner: 2 } as Record<Rung, number>,
   /** The cans whoever is set down has with them. */
   cans: 1,
-  /** The cards he draws for setting somebody down whom he has drawn. */
-  draws: 0,
+  /** The cards he draws for setting somebody down whom he has drawn: whoever comes late is worth less than half of whoever was there from the first day (counted), and so he costs no card. */
+  draws: 1,
 };
 
 const PRE = "who:";
@@ -49,6 +49,9 @@ export const joinRules = (rules: Rules): Rules => ({ ...rules, people: 1, seats:
 type Ruled = { readonly rules: Rules };
 /** How many seats somebody takes; in a run without people as cards everybody one. */
 export const seatsOf = (f: Ruled, who: string): number => (f.rules["people"] === undefined ? 1 : TUNE.takes[PEOPLE[who]!.rung]);
+
+/** What stands on their card beside their job. `now`: they are one of those who came up as the fight began. */
+export const alsoSays = (who: string, now = false): string => ((n) => `${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.draws === 0 || now ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(TUNE.takes[PEOPLE[who]!.rung]);
 
 /** The page after a fight: one of those who signed goes onto his list, or nobody. */
 export type JoinsAsk = { readonly ask: "joins"; readonly from: readonly string[] };
