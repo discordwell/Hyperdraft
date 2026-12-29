@@ -337,7 +337,7 @@ describe('what comes to the table', () => {
     expect(deals).toEqual([true, false]);
   });
 
-  // 29 (the owner: a first hand "is the one quiet moment in which one reads one's cards, nothing moves"): they began a second after the coin.
+  // 29 (decided by the coordinator, 29 December 2026: a first hand can be read in peace): they began a second after the coin.
   it('and while a first hand is held up to be read they do not begin, however long that is, and at once with a press', () => {
     const board = { turn: 1, you: { hand: ['a'], deck: 9 }, foe: {}, cards: { a: { name: 'A' } } } as unknown as Board, deals: boolean[] = [];
     moves(() => ({}));

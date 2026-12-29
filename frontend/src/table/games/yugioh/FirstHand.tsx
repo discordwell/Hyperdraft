@@ -1,7 +1,6 @@
-/** The first hand, held up to be read. The owner, 29 December 2026, for every game: "It is the one quiet moment in which one reads one's cards, nothing moves, and nobody can
- *  choose what to give back without knowing what it does." In Yu-Gi-Oh! nothing is given back; it is the same quiet moment. As soon as the coin has said who begins, the five cards
- *  come up out of the hand, each with its name and what it does in words. They go back down with the first card that is taken up, which can be done at once, and with any press beside them. Nobody
- *  who knows the cards waits: when it is their turn they begin after that press, or by themselves where every card has been in a first hand on this browser before. */
+/** The first hand, held up to be read: decided by the coordinator, 29 December 2026, for every game with a first hand. Nothing moves yet, and it is the moment to read one's cards. As soon as the
+ *  coin has said who begins, the five cards come up out of the hand, each with its name and what it does in words. They go back down with the first card that is taken up, which can be done at once,
+ *  and with any press beside them. Nobody who knows the cards waits: when it is their turn they begin after that press, or by themselves where every card has been in a first hand on this browser before. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { usePlay } from '../../kit';
 import { say } from '../../audio';
