@@ -1,0 +1,13 @@
+/* Moved and faded, and nothing else (Stirs.tsx): what is painted anew costs a picture. */
+.mc-stirs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.mc-stirs i { position: absolute; will-change: transform, opacity; animation: 3s infinite var(--on); animation-duration: var(--takes); }
+.mc-glint { width: 15px; height: 3px; margin-left: -7px; background: #eafcff; opacity: 0; animation-name: mc-glints !important; animation-timing-function: steps(6, end) !important; }
+.mc-flicker { width: 58px; height: 58px; margin: -29px 0 0 -29px; background: radial-gradient(closest-side, rgb(255 196 92 / .5), rgb(255 150 50 / .16) 55%, transparent); animation-name: mc-flickers !important; }
+.mc-leaf { width: 7px; height: 5px; background: #8fbf57; box-shadow: 2px 2px 0 rgb(35 60 30 / .35); opacity: 0; animation-name: mc-leaves !important; animation-timing-function: linear !important; }
+.mc-leaf:nth-of-type(2n) { background: #e08a9a; }
+.mc-stirs[data-night] .mc-leaf { filter: brightness(.55) saturate(.7); }
+@keyframes mc-glints { 0%, 100% { opacity: 0; transform: translate(-6px, -7px); } 35% { opacity: .75; } 70% { opacity: .35; } 90% { opacity: 0; transform: translate(6px, 9px); } }
+@keyframes mc-flickers { 0%, 100% { opacity: .75; transform: scale(1); } 18% { opacity: 1; transform: scale(1.09); } 31% { opacity: .62; transform: scale(.95); } 55% { opacity: .95; transform: scale(1.04); } 72% { opacity: .7; transform: scale(.98); } }
+@keyframes mc-leaves { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 8% { opacity: .9; } 30% { transform: translate(calc(var(--far) * .34), calc(var(--down) * .22)) rotate(140deg); } 55% { transform: translate(calc(var(--far) * .5), calc(var(--down) * .6)) rotate(210deg); } 88% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--far), var(--down)) rotate(430deg); } }
+@media (max-height: 500px), (max-width: 699px) { .mc-glint { width: 9px; height: 2px; } .mc-flicker { width: 36px; height: 36px; margin: -18px 0 0 -18px; } .mc-leaf { width: 5px; height: 4px; } }
+@media (prefers-reduced-motion: reduce) { .mc-stirs { display: none; } }
