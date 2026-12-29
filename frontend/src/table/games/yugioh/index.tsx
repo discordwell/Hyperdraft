@@ -18,6 +18,7 @@ import { Ending, cutAhead } from './Ending';
 import { ends } from './Ruin';
 import { Chip, endsWords } from './Slab';
 import { Story } from './Story';
+import { TurnSign } from './Turns';
 import terms from './terms.json';
 import { withAnswers, withSigns } from './Told';
 import { SIDES, type Card, type DuelBoard, type Side } from './types';
@@ -143,7 +144,7 @@ function about(card: Card, id: string, board: DuelBoard) {
     text: said.filter(Boolean).join('\n'),
     announced: card.told ?? card.text ?? '', // whether it has been read goes by what is printed on it, and not by how it stands now
     line: [gone ? '' : lineOf(card), card.hidden || card.kind !== 'monster' || !card.stands ? '' : `ATK ${card.atk} DEF ${card.def}${card.printed && now ? ` (printed ${atk} / ${def})` : ''}`, card.answers?.length ? `Answers ${wordsOf(card.answers)}` : ''].filter(Boolean).join('\n'),
-    terms: gone ? [] : [card.frozen ? 'Frozen' : '', card.sub === 'flip' ? 'Flip' : '', card.sub === 'token' ? 'Token' : '', card.tributes && !card.stands && !/Tribute Summoned/.test(card.text ?? '') ? 'Tribute' : '', { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', counter: 'Counter', field: 'Field' }[card.sub] ?? ''].filter(Boolean),
+    terms: gone ? [] : [card.frozen ? 'Frozen' : '', card.sub === 'flip' ? 'Flip' : '', card.sub === 'token' ? 'Token' : '', card.tributes && !card.own_way && !card.stands && !/Tribute Summoned/.test(card.text ?? '') ? 'Tribute' : '', { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', counter: 'Counter', field: 'Field' }[card.sub] ?? ''].filter(Boolean),
     wiki: card.hidden ? undefined : `card-src-cards-yugioh-core-cards-${slug(card.name)}`,
   };
 }
@@ -247,6 +248,7 @@ export default defineGame<DuelBoard>({
   turnName: (board) => (board.active === 'you' ? `Your turn ${board.own_turn}` : `Their turn ${board.own_turn}`),
   yourMove: (board) => (board.asks ? undefined : board.active === 'you' ? '' : (board.moment?.asked === 'you' && said(board.moment, board).replace(/^./, (c) => c.toUpperCase())) || 'Your answer'), // `turnName` says it, right beside this
   banner: (board) => (board.active === 'you' ? 'Your turn' : null),
+  TurnSign,
   endWord: (move) => (move.kind === 'pass' ? 'Let it happen' : move.kind === 'end' ? 'End turn' : move.label),
   endMove: (moves) => moves.find((m) => m.kind === 'end' || m.kind === 'pass'),
   cause: (over, _last, _page, whose) => {
