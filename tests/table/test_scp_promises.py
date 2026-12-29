@@ -178,6 +178,13 @@ def test_the_guards_are_told_why_nobody_asked_them_to_close_a_door():
 
 
 # 29: the guards held a card that would burn more than the thieves had, and nothing said that it would win.
+def test_turning_back_says_what_it_brings():
+    """29: The Quiet Motorcade paid 3 for it, and nothing at the door said so."""
+    at = At("saint 0 zero+", "saint 0 zero+", crew="motorcade").run(1)
+    assert (at.board()["run"]["back"], at.board("guards")["run"]["back"]) == (3, 0)
+    assert at.do("back").run(2).board()["run"]["back"] == 0, "the first time each turn"
+
+
 def test_a_lie_says_what_it_takes_besides_cards():
     """29: the picture of The Blank Folder at the curtain said 2 burned cards, and one of the crew was gone as well."""
     for key, scene, also in (("folder", dict(crew="helix"), "crew"), ("folder", {}, None), ("curfew", dict(acts=3), "match"), ("curfew", dict(acts=1), None), ("answerbox", dict(crew="helix"), None)):
@@ -507,6 +514,20 @@ def test_a_card_that_is_shuffled_in_again_is_forgotten():
         at.s.deck[GUARDS] = []
         at.s.draw(GUARDS, 9)
         assert at.where(key) == "hand" and not at.known(key), key
+
+
+# 29: a card seen in the office lay there with its back up after the guards had laid another one, and a new player took it for the one that was gone. It may be either, and the
+# office says so to the thieves for as long as it is so.
+def test_what_was_seen_in_the_office_and_lost_sight_of_is_not_forgotten():
+    at = At(theirs="saint zero mold", guards=True)
+    at.s.seen.add(at.id("saint"))
+    named = lambda: [m["name"] for m in at.board()["office"]["maybe"]]
+    assert named() == [], "it lies there open"
+    at.do(("lay", "mold", 1))
+    assert named() == ["The Concrete Saint"] and "maybe" not in at.board("guards")["office"]
+    assert f"k{at.id('saint')}" not in json.dumps(at.board()), "and not where it is"
+    at.s.seen.add(at.id("saint"))
+    assert named() == [], "seen again"
 
 
 # 24: at the end the doors, the curtains and the other hand turn over, as in the other games.

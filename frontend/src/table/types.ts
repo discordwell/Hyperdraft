@@ -63,6 +63,8 @@ export type Beat = {
   targets?: string[];
   /** Said at the targets: "Countered", "Guarded". A number that `set` changes says so by itself. */
   words?: string;
+  /** What they say is seen on the table itself (night falls, a stone goes over): they stand in the list of what happened, and do not float over it. */
+  seen?: boolean;
   /** It is good for whom it happens to: green instead of red. */
   good?: boolean;
   /** The board from this beat on, by path: `{ 'c12.health': 2, 'foe.minions': [...] }`. */
