@@ -378,8 +378,8 @@ const SNOW = { flakes: 90, ms: 7200 } as const;
 /** A stretch's sky and country: calm, in three depths, with what moves in it. */
 function stretch(land: Own, back: Container, art: Sheet, add: Add, aloft: Container) {
   const sky = add("sky");
-  back.addChild(aloft);
   const moons = cutouts(back, 6);
+  back.addChild(aloft);
   const far = add("far");
   const giant = land.giant === true ? giants(back, art, land.act) : null;
   const mist = land.mist === true ? add("mist") : null;

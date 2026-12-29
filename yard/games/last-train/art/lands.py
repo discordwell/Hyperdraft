@@ -26,7 +26,7 @@ PLACE = {1: "low_country", 2: "steerworks", 3: "over_the_moon"}
 LANDS = {
     "bottoms": dict(act=1, sky=("a1a.skies", 0), floor=("a1a.floors", 0), near=300, far=96, mist=(.20, .10), foot=34, small=(0, 1, 2), big=(3,), moons=[(330, 262, .8)], ),
     "backs": dict(act=1, sky=("a1a.skies", 1), floor=("a1a.floors", 1), near=262, far=120, mist=(.06, .30), small=(4, 5, 6), big=(7,), moons=[(330, 284, .62)]),
-    "stumps": dict(act=1, sky=("a1a.skies", 2), floor=("a1a.floors", 1), near=286, far=150, mist=(.05, .24), foot=40, small=(8, 9, 10), big=(11,), moons=[(300, 250, .7)]),
+    "stumps": dict(act=1, sky=("a1a.skies", 2), floor=("a1b.floors", 0), near=286, far=150, mist=(.05, .24), foot=40, small=(8, 9, 10), big=(11,), moons=[(300, 250, .7)]),
     "siding": dict(act=1, sky=("a1b.skies", 0), floor=("a1b.floors", 1), near=280, far=120, mist=(.06, .30), foot=30, small=(12, 13, 14), big=(15,)),
     "landing": dict(act=1, sky=("a1b.skies", 1), floor=("a1c.floors", 0), near=284, far=84, mist=(.05, .25), foot=14, small=(16, 17, 18), big=(19,), moons=[(330, 262, .85)]),
     "bottles": dict(act=1, sky=("a1b.skies", 2), floor=("a1c.floors", 1), near=296, far=90, mist=(.04, .30), foot=14, small=(20, 21, 22), big=(23,), moons=[(330, 262, .7)]),
