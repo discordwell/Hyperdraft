@@ -11,6 +11,7 @@ import { ends } from './Fall';
 import { withSigns } from './manual';
 import { BurnScreen, FightScreen } from './Screens';
 import TERMS from './terms.json';
+import { TurnPane } from './TurnPane';
 import { WayPane } from './Way';
 import { effects } from './signs';
 import { known, type Hearthstone } from './types';
@@ -89,6 +90,7 @@ export default defineGame<Hearthstone>({
   leaves: (step, before, next) => Math.max(comesFor(before, step, next), staysFor(before, step), next?.by === 'foe' && next.kind === 'end' ? fallsFor(before, step) : 0) / PACES[readPace()],
   ends: (steps) => { cutAhead(steps); return ends(steps); }, // the words are cut while he falls
   Ending,
+  TurnSign: TurnPane,
   turnName: (board) => (board.phase === 'mulligan' ? 'Opening hand' : `Turn ${board.turn}`),
   banner: (board) => (board.phase === 'mulligan' ? null : 'Your turn'),
   endWord: (move) => (move.kind === 'done' ? move.label : 'End turn'),
