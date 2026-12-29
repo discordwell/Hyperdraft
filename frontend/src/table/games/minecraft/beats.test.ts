@@ -76,6 +76,14 @@ it('who is felled by the blow back falls in the same moment, and what is gone wi
   expect(ends.at(-1)!.last).toBe(true); // whom nothing wakes falls for good, and that stays a moment of its own
 });
 
+// 29: seventy blows in eight films had one voice, whoever struck.
+it('one hears what a mob is made of as it comes and as it strikes, and people have the plain swing', () => {
+  const strikes = (name: string) => told(stand({}, { hills: ['m'] }, { m: { name } }), [{ is: 'strike', id: 'm', target: 'you', n: 2 }, { is: 'player', side: 'you', n: 2, left: 18 }], { by: 'foe' })[0].heard;
+  expect([strikes('Wolf Pack'), strikes('Iron Golem'), strikes('Village Guard')]).toEqual([['growl'], ['iron'], ['swing']]);
+  const comes = (name: string) => told(stand({}, {}), [{ is: 'come', id: 'm', side: 'foe', place: 'lane1' }], { by: 'foe', kind: 'play', source: 'm', after: stand({}, { hills: ['m'] }, { m: { name } }) })[0].heard;
+  expect([comes('Spider'), comes('Creeper')]).toEqual([['rise', 'legs'], ['rise', 'fuse']]);
+});
+
 // 29: in eight films of whole matches the beginning of their turn was not heard once: the frame asked for it, and this game let only a drawn card through.
 it('that their turn begins is heard as yours ends', () => {
   const after = { ...world, active: 'foe' as const }, ends = step(after, 'you', [], { kind: 'end_turn' });
