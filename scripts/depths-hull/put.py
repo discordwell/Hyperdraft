@@ -58,6 +58,10 @@ def main_part(mask: np.ndarray, step: int = 8) -> np.ndarray:
     return np.kron(part == best[1], np.ones((step, step), bool))[: mask.shape[0], : mask.shape[1]]
 
 
+def came(key: str) -> Path | None:
+    return next((p for p in (CAME / f"{key}{end}" for end in (".png", ".webp")) if p.exists()), None)
+
+
 def cut(picture: Path) -> Image.Image:
     """The boat alone. What differs from the ground is boat; ground that shows between masts and wires goes too; and the light of the ground is taken out of its edge."""
     rgb = np.asarray(Image.open(picture).convert("RGB")).astype(float)
@@ -124,14 +128,15 @@ def main() -> None:
     figures = json.loads(FIGURES.read_text())
     if args.sheet:
         return sheet(args.sheet, figures)
-    prints = {k: hashlib.sha1((CAME / f"{k}.png").read_bytes()).hexdigest()[:10] for k in args.keys or BOATS if (CAME / f"{k}.png").exists()}
+    here = {k: p for k in args.keys or BOATS if (p := came(k))}
+    prints = {k: hashlib.sha1(p.read_bytes()).hexdigest()[:10] for k, p in here.items()}
     made = {}
     for key, print_ in prints.items():
         if not args.keys and figures.get(key, {}).get("of") == print_:
             continue
-        if (CAME / f"{key}.png").stat().st_size < 1000:
+        if here[key].stat().st_size < 1000:
             sys.exit(f"{key}: only its pointer is here (git lfs pull)")
-        made[key], figures[key] = measured(cut(CAME / f"{key}.png"), *BOATS[key])
+        made[key], figures[key] = measured(cut(here[key]), *BOATS[key])
         figures[key]["of"] = print_
     if args.look:
         return sheet(args.look, figures, made)

@@ -28,6 +28,10 @@ export function says(board: HTMLElement, water: Water, id: string, by: number, s
   const own = one ?? document.createElement('span'), words = (one?.firstElementChild as HTMLElement | null | undefined) ?? document.createElement('b');
   Object.assign(own.dataset, { of: id, by: String(all), at: String(now), way: all < 0 ? 'bad' : 'good' });
   own.style.setProperty('--much', Math.min(1, Math.abs(all) / 8).toFixed(2));
+  if (sofar !== undefined && by < 0) { // of a volley her hull goes down with each, and not with the last
+    const plate = board.querySelector<HTMLElement>(`[data-thing="${CSS.escape(id)}"] .dp-hull > .dp-plate b`), had = Number(plate?.dataset.had ?? plate?.textContent);
+    if (plate && Number.isFinite(had)) [plate.dataset.had, plate.textContent] = [String(had), String(Math.max(0, had - sofar))];
+  }
   words.textContent = `${all > 0 ? '+' : '\u2212'}${Math.abs(all)}`;
   if (one) {
     for (const a of words.getAnimations?.() ?? []) a.currentTime = STOOD_MS;
