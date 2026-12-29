@@ -131,3 +131,11 @@ it.each([[1728, 894], [1440, 860], [1500, 771], [1280, 680], [844, 350], [667, 3
   expect(left).toBeGreaterThan(first.lies === 'row' ? life.you.x + 200 * life.you.s : 0);
   expect([first.across > first.w, rows === 1 || first.down > first.h]).toEqual([true, true]);
 });
+
+// 2026-12-29: `--down` was the red of this cloth and how far a card of the hand sinks in a fight: wherever no rule said how far, the whole hand fell into one heap in the middle.
+it('the names of the colours stand for colours only', async () => {
+  const { readFileSync } = await import('node:fs' as string), read = (name: string): string => readFileSync(new URL(name, import.meta.url).pathname, 'utf8');
+  const names = '--(?:ink|cream|gold|up|down)', said = ['./tapestry.css', './first.css', './cord.css'].map(read).flatMap((css) => [...css.matchAll(new RegExp(`(${names}):\\s*([^;}]+)|var\\((${names}), *([^)]+)\\)`, 'g'))]).map((m) => m[2] ?? m[4]);
+  expect(said.length).toBeGreaterThan(4);
+  expect(said.filter((value) => !/^(#|rgb|color-mix)/.test(value.trim()))).toEqual([]);
+});
