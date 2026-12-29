@@ -139,7 +139,7 @@ export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   balloons: { as: { popped: 2, sleeps: 3 } },
   tapper: { as: { pose_1: 1, pose_3: 1 }, bendsFrom: 1, jumps: true },
   // SCP-966 is gone while the next card misses it, and SCP-1779 fatter by what it has eaten.
-  shoes: { winds: true, gone: { unseen: 0.86 } },
+  shoes: { winds: true, gone: { unseen: 0.72 } },
   // The people, and what else is flesh or as soft.
   moth: { winds: true }, guard: { winds: true }, chair: { winds: true }, hands: { winds: true }, third_chair: { winds: true }, captain: { winds: true }, a2_security: { winds: true }, penguin: { winds: true },
   lizard: { winds: true, grown: { fed_1: 0.06, fed_2: 0.06, fed_3: 0.06 } },
