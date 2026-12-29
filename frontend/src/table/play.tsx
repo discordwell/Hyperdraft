@@ -964,6 +964,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     let timer: ReturnType<typeof setTimeout> | undefined;
     /** The long press that opened a card's sheet, and what it put down for that. */
     let opened: { press: Press; before: typeof live.current } | null = null;
+    /** The thing of the hand or the table under the words a finger went down on. Held there it is read (`reading.ts`), and from then on it is seen and comes along; before that nobody sees what a pull across the words would take. */
+    let covered: Press | null = null;
     /** On a slow page a finger that was up or away in time is heard of only after the sheet has opened: then it was no long press. */
     const belated = (e: PointerEvent) => {
       if (!opened || e.timeStamp - opened.press.at >= PRESS_MS) return;
@@ -1087,6 +1089,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
         opened = { press: { id, target: lies, button: false, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(lies, 'hand') !== null, reads: true, at: -Infinity, onward: false, way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } }, before: live.current };
         return;
       }
+      covered = null;
+      if (touch && !s.hold && hit.closest('.t-read-words') && !hit.closest('button, a')) {
+        const lies = document.elementsFromPoint?.(e.clientX, e.clientY).find((el) => !el.closest('.t-read, .t-read-shade')) ?? null, id = dataset(lies, 'thing');
+        if (lies && id !== null && mount.contains(lies)) covered = { id, target: lies, button: false, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(lies, 'hand') !== null, reads: true, at: -Infinity, onward: false, way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } };
+      }
       if (!mount.contains(target)) return;
       pointer.current = { x: e.clientX, y: e.clientY, touch };
       if (e.button !== 0) return;
@@ -1192,6 +1199,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (another(e)) return;
       const touch = e.pointerType !== 'mouse';
       pointer.current = { x: e.clientX, y: e.clientY, touch };
+      if (covered && live.current.looking?.pinned && (live.current.looking.id === covered.id || el(thing(covered.id!))?.contains(live.current.looking.at ?? null))) {
+        opened = { press: covered, before: live.current };
+        acting.current = e.pointerId;
+        covered = null;
+      }
       if (opened && Math.hypot(e.clientX - opened.press.x, e.clientY - opened.press.y) > SLACK) belated(e);
       along(e);
       const s = live.current;
@@ -1217,7 +1229,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (another(e)) return;
       clearTimeout(timer);
       belated(e);
-      opened = null; // a finger that comes later pulls along what it is on itself
+      opened = covered = null; // a finger that comes later pulls along what it is on itself
       const was = pressed.current;
       pressed.current = null;
       acting.current = null;
