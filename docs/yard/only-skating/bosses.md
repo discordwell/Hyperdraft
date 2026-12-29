@@ -143,7 +143,30 @@ of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack
 `client/test/{doors,ahead,place-sign,facts}.test.tsx`, and `players/proof.ts --fights a1-clock` against decks that break the game.
 
 ## 1. The Pay Wagon (`a1-boss`): built
-> **Block a man's whole hit: the Wagon loses 40 health but hits 3 harder.**
+> **Ride on: it hits you 2 for each trick. Block a man's whole hit: it loses 40.**
+
+**Its guns shoot at the line she rides on with, since 29 December 2026.** Until then each plate that came off made its one shot 3 harder, whatever she did with her line; what follows below about that shot is from before.
+- **The rule** (`GUN`, `mechanics/line/spots-bosses.ts`): as her turn ends it hits her for 2 for each trick that still lies in her line, from turn 1 on, the same on both settings. A line she has landed gives it nothing to shoot at, so a landing costs
+  her nothing of it. A plate that comes off is 40 health off the Wagon, and nothing else any more.
+- **It asks what the game asks:** one more trick makes it bigger, and they hit me while I ride. Riding lets its own men take it apart and lets the line grow, and has a price that grows with the line; landing is silent, but fells the men who would have
+  worked for her, and from turn 2 there are 270 Block to get through. The Clock asks how many tricks on both ends of a turn, the Giant which end; here every trick asks both.
+- **What she sees as she plays:** for each trick she lays a barrel runs out of its side and the number over it goes up by 2; RIDE ON has it in its price, and each LAND its own, which is nothing.
+- **Why** (`story/reasons.md`): a line that goes by is something to shoot at. One that is landed is over.
+- **The other two hit on Regular as they do on Hard from now on:** the Giant's hammers start at 8 and go by 8 (4 and 4 before), and the Clock costs the whole hour (half of it before).
+
+Counted on 29 December from the doors of the same sixty runs (seeds dev 0 to 59), old and new; health, and of a hundred how many paid nothing:
+
+| | The Pay Wagon | The Clock | The Giant |
+|---|---|---|---|
+| Hard, the strongest | 6.7 (33), now **10.1** (22) | 9.6 (28), as before | 8.3 (33), as before |
+| Hard, a first run | 9.7 (27), now **7.9** (27) | 17.5 (8), as before | 12.7 (28), as before |
+| Regular, the strongest | 0.3 (85), now 0.4 (76) | 2.3 (41), now **3.5** (41) | 1.2 (61), now **2.0** (53) |
+| Regular, a first run | 0.7 (86), now 0.8 (86) | 6.4 (25), now **9.1** (25) | 3.5 (51), now **4.8** (48) |
+
+Of the sixty the Wagon ended 2 of the strongest's on Hard before and 1 now, none of a first run's either way; on Regular nobody ends at any of the three. Also tried on Hard, the strongest: 3 a trick 16.4; 1 a trick and 6 whatever she does 11.0, 8 whatever 14.0;
+2 a trick and 4 whatever 15.6. **On Regular no blow makes the Wagon felt:** it has 280 health there and falls to two plain landings, in 1.7 turns, so it moves once, and 8 whatever she does and 1 a trick is still only 1.5. Only its health would change that.
+
+**As it was built** (24 December, before its guns shot at her line):
 - **On the stage, before a card:** the strongbox stands in the arch of the only gate with its doors open. Two Troopers
   stand in the row before it, hands out, a 2 over each. The rest of the Levy queue behind them to the booth with the
   lamp in it, where it says NEXT.
@@ -276,7 +299,7 @@ Regular has its own numbers and they stay (2, and 1 for each plate). A beginner'
   (`bg.square.webp`, `skin/spots/gate-clock.ts`): she rides the beam that barred the gate.
 - **The rule:** each trick moves the hand one hour, and after twelve comes one. A card that is no trick moves nothing. The hour
   is added to her multiplier, a part of the sum like any other. From turn 2 it strikes as her turn ends, whether she lands or
-  rides: she loses the hour in health, on Regular half of it, and Block doesn't stop it. Then, if she landed, the hand drops
+  rides: she loses the hour in health (on Regular half of it until 29 December), and Block doesn't stop it. Then, if she landed, the hand drops
   back to one; if she rode, the next turn goes on from where it stands. A landing that fells it comes first.
 - **It asks how many tricks, and which one last.** The trick that makes it twelve lands biggest, and the one after it takes eleven
   off the multiplier and eleven off what the turn costs. LAND or RIDE ON it asks less often, since the strike comes with
@@ -311,8 +334,7 @@ Regular has its own numbers and they stay (2, and 1 for each plate). A beginner'
   her turn: the clock in Slay the Spire that does is what this is not.
 - **What she sees as she plays:** the hand goes on and past a little, as a big hand does, the hour changes in its middle, and
   the iron man's hammer goes up. What the hour costs stands in three places: over the clock, in LAND and on RIDE ON,
-  because it comes with both; LAND has the hour after it beside that, the dial's sign with a 1. RIDE ON has the
-  hour that stays by its dial, where that is another number than the cost: on Regular. With two Bailiffs beside the clock
+  because it comes with both; LAND has the hour after it beside that, the dial's sign with a 1. With two Bailiffs beside the clock
   LAND has no room for the 1, and the pointer says it. With a card held up all three go to what it would make
   of them. The sum by the line has the hour in its multiplier and no sign for it: pointing at that says "nine o'clock +9",
   and pointing at the clock says what the hour adds and costs. A browser with no 3D draws the dial over the painting
@@ -325,7 +347,7 @@ Regular has its own numbers and they stay (2, and 1 for each plate). A beginner'
   goes, with a blow's number and its sound, as it reaches her.
 - **Its end:** it goes over like a tree, its hand running, and lies there with its face dark. Its fall is a page of the
   story before what it leaves: her riding over it out through the gate, whole on a phone and on a desk (`client/fall.tsx`, as every boss's).
-- **There:** 1,149 health on Hard, 747 on Regular; the hour through Block, on Regular half of it, rounded up. It had 600 and
+- **There:** 1,149 health on Hard, 747 on Regular; the hour through Block. It had 600 and
   281 while the hour did nothing for her: with the hour in her multiplier the same 600 cost a good deck 3.
 - **To make it harder or easier:** its health, which is how many strikes there are.
 
@@ -350,9 +372,9 @@ between the two on Hard, and a little over the second on Regular; it was not cou
   portcullis on his back and battlements on his shoulders. He holds a hammer up on either side with a number on each: the
   left one on the side of LAND, the right one on the side of RIDE ON. Between his feet is the light at the far end of the way
   out (`skin/giant.ts`; the square is the Gatehouse Clock's own, `skin/spots/gate-clock.ts`, with the gate nearer to her).
-- **The rule** (`HAMMERS`): both hammers begin at 8 (4 on Regular), and that is the least either ever is. As her turn ends he
+- **The rule** (`HAMMERS`): both hammers begin at 8, and that is the least either ever is. As her turn ends he
   hits her once: with the left one if it ended on a landing, with the right one if she rode on, with an empty line too. The
-  one that hit is 8 heavier from then on and the other 8 lighter (4 and 4 on Regular). Block stops it. He doesn't close in before turn 10,
+  one that hit is 8 heavier from then on and the other 8 lighter. Block stops it. He doesn't close in before turn 10,
   when everybody does: what riding costs here is the hammer. A landing her turn goes on after is no end of it. A turn he loses changes neither.
 - **It asks, each turn, for a price:** the ride she wants for a longer line is 8, 16, 24, 32, and while she takes it the other
   hammer waits at 8 for the landing. Landing every turn is as dear. So one end or the other is cheap now, and what she
@@ -820,7 +842,7 @@ every sign that stood and into him, and he never got up: 8 health.
 
 | | What grows | His great blow, and since when she reads it | It asks a small deck | It asks a big deck | Moves he gets to make, today and with this |
 |---|---|---|---|---|---|
-| The Pay Wagon | the queue, and the gun | its guns, every turn, 10 and 4 for each plate off: over its head | stand there behind Block | through them, or wait? | 1, then 2 |
+| The Pay Wagon | the queue, and its guns with her line | its guns, 2 for each trick she rides on with: over its head | ride, or land small? | one more trick before the ride? | 1, then 2 |
 | The Giant at the Gate | the hammer that hit her last | that hammer: both stand on the stage with their numbers from turn 1 | land now for the light one, or ride once more? | how often can it ride? | built new: one a turn |
 | Suet the Cook | each next pot | the dip, 5 health for each 100 of heat: on RIDE ON, and only if she rides | now, or hotter? | ride once and tip more? The last one brings his cleaver, twice every turn | 0 or 1, then 5 |
 | The Prizefighter | his one blow, with what she has taken off him and what waits in her line | that blow, over his head, live with every card | Block or points, this turn? | is it enough to fell him? | built new: one a turn |

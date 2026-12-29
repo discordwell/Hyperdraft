@@ -492,13 +492,13 @@ export const PROOFS: Proofs = {
   },
   "clock-land-or-ride": {
     says: "fact",
-    shows: "at eight o'clock a landing and a ride cost her the same health, the hour on Hard and half of it on Regular; the landing's multiplier has 8 more for it, the hand is at one after it, and still at eight after the ride",
+    shows: "at eight o'clock a landing and a ride cost her the same health, the hour, on Hard and on Regular; the landing's multiplier has 8 more for it, the hand is at one after it, and still at eight after the ride",
     run: () => {
-      for (const [hard, costs] of [[true, 8], [false, 4]] as const) {
+      for (const hard of [true, false]) {
         const up = plays(edit(game, room("a1-clock", { hard, block: 50 }), (es) => void (es.enc.turn = 2)), ["kickflip"]), { spot } = lineIn(game, up);
         const s = marked(up, { spot: { ...spot, trick: { ...spot.trick!, n: 8 } } });
         const [landed, rode] = [lands(s), rides(s)];
-        expect([landed, rode].map((x) => [hp(s) - hp(x), trickOf(x).n])).toEqual([[costs, 1], [costs, 8]]);
+        expect([landed, rode].map((x) => [hp(s) - hp(x), trickOf(x).n])).toEqual([[8, 1], [8, 8]]);
         expect(viewOf(s).lands[0]!.landing.parts.find((p) => p.what === "hour")?.adds).toBe(8);
       }
     },
