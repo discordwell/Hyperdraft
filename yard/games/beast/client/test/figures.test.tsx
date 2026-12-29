@@ -39,7 +39,7 @@ import { BONES as HIS_BONES } from "../skin/body/bones.ts";
 import { shotsOf } from "../skin/body/film-files.ts";
 import { FOES, foeIs, foeOf, type FoeId } from "../skin/body/foes.ts";
 import { MOUTHS } from "../skin/body/faces.ts";
-import { bodyIs } from "../skin/body/man.ts";
+import { bodyComing, bodyIs } from "../skin/body/man.ts";
 import { makeOne, type One } from "../skin/body/one.ts";
 import { BONES, worn } from "../skin/body/worn.ts";
 import { roomNamed } from "../skin/brush.ts";
@@ -835,6 +835,17 @@ describe.skipIf(WRITES)("the bodies out of files", () => {
     }
     return readFigure(scene, []);
   }
+
+  // Regression (2026-12-29): on a slow line his still stood on the stage first, and the first card whose picture was taken after that had him going on from it: at rest on SURPRISE!, for the whole visit.
+  it("has him go on from his still on the stage alone, and not where a picture is taken of him once", () => {
+    const goesOn: boolean[] = [];
+    bodyComing(null);
+    makeCast("hero", true);
+    bodyIs(body(), (file, after, once) => (goesOn.push(after), makeOne(file, after, once)));
+    makeCast("hero", true, true);
+    makeCast("hero", true);
+    expect(goesOn).toEqual([false, true]);
+  });
 
   it("carry him through every motion he has: no joint lost, no sole in the floor, no hand further off than his arm is long, one mouth", () => {
     let one: One | null = null;

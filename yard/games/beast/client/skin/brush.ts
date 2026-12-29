@@ -108,6 +108,19 @@ export const ROOM_INKS = {
   dock: { deep: "#0c1824", steel: "#6d92a2", light: "#ffeeb4", signal: "#ffc24a" },
   // SCP-173's own.
   chamber: { deep: "#13171b", steel: "#868d93", light: "#f0f6fa", signal: "#c2452e" },
+  // Twelve there are only photographs of (rooms/photographed.ts).
+  front_desk: { deep: "#101a16", steel: "#a8c6b4", light: "#f4fff8", signal: "#c8a24c" },
+  visitors_book: { deep: "#1a120a", steel: "#a07848", light: "#fff4dc", signal: "#f4ecd0" },
+  hot_desk: { deep: "#1e100a", steel: "#d89c70", light: "#fff0dc", signal: "#c8321e" },
+  exit_interview: { deep: "#12120a", steel: "#76764a", light: "#f6f6dc", signal: "#b89060" },
+  crafts: { deep: "#0c1620", steel: "#8cb4d4", light: "#fafcff", signal: "#d8583c" },
+  visitor_parking: { deep: "#0e160a", steel: "#7ca058", light: "#f8fcff", signal: "#ecbe28" },
+  way_out: { deep: "#14121e", steel: "#b4aac8", light: "#ffffff", signal: "#fff0c8" },
+  queue_hall: { deep: "#141416", steel: "#b8b6ba", light: "#ffffff", signal: "#be2860" },
+  dog_avenue: { deep: "#181006", steel: "#c8a050", light: "#fff2d0", signal: "#dea42c" },
+  darkroom: { deep: "#160406", steel: "#8c2820", light: "#ffb49c", signal: "#e63c2c" },
+  jumble_tent: { deep: "#10160a", steel: "#b8c88c", light: "#fffce8", signal: "#8cb054" },
+  underpass: { deep: "#1c100c", steel: "#d08a74", light: "#fff4e8", signal: "#284060" },
 } as const satisfies Readonly<Record<string, Inks>>;
 export type RoomName = keyof typeof ROOM_INKS;
 
