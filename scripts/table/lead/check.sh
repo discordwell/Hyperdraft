@@ -39,7 +39,7 @@ if [ "${1:-}" = --part ]; then
 fi
 
 out=${HANDS:-$HOME/hands}/check/$(git rev-parse --short=10 HEAD) port=${PORT:-8461}
-mkdir -p "$out"; rm -f "$out"/*.txt "$out"/*.exit
+mkdir -p "$out"; [ -n "${ONLY:-}" ] || rm -f "$out"/*.txt "$out"/*.exit  # with ONLY other parts of the same build may be under way in this folder (2026-12-29)
 wanted() { [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $1 "* ]]; }
 said() { local name=$1; shift; "$here/heavy.sh" "$@" > "$out/$name.txt" 2>&1; echo $? > "$out/$name.exit"; }
 
@@ -75,7 +75,7 @@ wait
 
 red=0
 for e in "$out"/*.exit; do
-  name=$(basename "$e" .exit) told=$out/$(basename "$e" .exit).txt
+  name=$(basename "$e" .exit); wanted "${name%%-*}" || continue; told=$out/$(basename "$e" .exit).txt
   last=$(sed 's/\x1b\[[0-9;]*m//g' "$told" | grep -E '^ +Tests |passed|failed|names gone|"wrong"|cut|^/.*/serve/' | tail -1 | cut -c1-300)
   if [ "$(cat "$e")" = 0 ]; then echo "green  $name  $last"; else
     red=1; echo "RED    $name  $last"

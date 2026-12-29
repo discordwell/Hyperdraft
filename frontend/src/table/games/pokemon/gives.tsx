@@ -12,6 +12,7 @@ export const between = ({ ask }: PokemonBoard): boolean => ask?.source === 'Adre
 
 /** One of several that are hurt is chosen first, and its counters go with that. */
 export const brings = (move: Move, board: PokemonBoard, fewer: ReadonlyMap<string, number>): string[] => {
+  if (move.pulled && board.ask?.source === 'Energy Switch') return move.targets.map((on) => `pick|${on}`); // `switched` in index.tsx
   const gives = move.kind === 'ability' ? board.cards[move.source!.split(':')[0]]?.gives : board.ask?.gives;
   if (!gives) return [];
   const [id, ...more] = move.kind === 'ability' ? Object.keys(gives) : move.targets;
