@@ -2,6 +2,7 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type MutableRefObject } from 'react';
 import { say } from '../../audio';
 import { MoveButton, Stat, Thing, usePlay } from '../../kit';
+import { AimSign } from '../../kit/icons';
 import { still } from '../../kit/motion';
 import { standing } from '../../Log';
 import { isUnsure, type Move } from '../../types';
@@ -11,7 +12,7 @@ import { comesMs, fillsMs, holdsBack, LOOKS_LEFT } from './blow';
 import { cheer, outOfCard, shakes } from './Blows';
 import type { Layout, Spot } from './layout';
 import { plate } from './layout';
-import { Drawn, Fitted, Sign, Slip, Star, TapAgain } from './signs';
+import { Doom, Drawn, Fitted, Sign, Slip, TapAgain } from './signs';
 import type { Stood } from './Sky';
 import { drawn, list, num, type Card, type FinanceBoard } from './types';
 
@@ -215,6 +216,8 @@ export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; g
   useChanges(own, air, id, ghost || !card, signs, rest, !!card?.just_came && !!card.can_attack, lay.u); // who has just come and may attack all the same
   if (!card) return null;
   const { phone, side, u } = lay;
+  /** While a card of theirs is read, whoever it is for is marked: that stood only in the small line at the top (2026-12-29). */
+  const meant = !ghost && !table.beat && !!table.shows && table.coming?.by === 'foe' && table.coming.source !== id && table.coming.targets.includes(id);
   const debt = num(then?.cards[id]?.debt) ?? card.debt ?? 0;
   const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
   const left = then?.cards[id]?.gear, saved = Array.isArray(left) && left.length < (card.gear ?? []).length; // it would die, and its insurance goes instead: without a word one had to guess why no star stood over it (2026-12-24)
@@ -255,7 +258,8 @@ export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; g
         <Credit id={id} card={card} debt={debt} lay={lay} room={spot.room} />
         <span className="fi-patch"><Stat of={`${id}.health`} held={holdsBack(table)} label="Health" /></span>
       </span>
-      {doomed && <Star className="fi-doomed" says="It dies in this fight, as it stands now." />}
+      {meant && <i className="fi-meant" aria-hidden><AimSign /></i>}
+      {doomed && <Doom className="fi-doomed" says="It dies in this fight, as it stands now." />}
       <span className="fi-name">{card.name}</span>
       <TapAgain at={`thing:${id}`} />
     </Thing>

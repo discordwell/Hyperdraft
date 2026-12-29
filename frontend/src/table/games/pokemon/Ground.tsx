@@ -25,7 +25,7 @@ export function fit(card: Pick<Card, 'art' | 'attacks' | 'ability'>): Fit {
   const attacks = card.attacks?.length ?? 0, power = card.ability ? 1 : 0;
   const middle = FRAMED[card.art?.split('/').pop() ?? ''];
   if (middle === undefined) return { framed: false, grown: 1, middle: 0.5, ends: power ? 0.53 : attacks > 1 ? 0.585 : 0.63 }; // there the words begin
-  const boxes = FOOT - 0.06 - 0.172 * attacks - 0.1 * power - 0.018 * Math.max(0, attacks + power - 1);
+  const boxes = FOOT - 0.06 - 0.15 * attacks - 0.1 * power - 0.018 * Math.max(0, attacks + power - 1);
   const grown = Math.min(MOST, Math.max((1 - 2 * EDGE) / (FRAME.right - FRAME.left), (boxes + MELTS - FRAME.top) / (FRAME.bottom - FRAME.top)));
   const half = (0.5 - EDGE) / grown;
   return { framed: true, grown, middle: Math.max(FRAME.left + half, Math.min(FRAME.right - half, middle)), ends: FRAME.top + grown * (FRAME.bottom - FRAME.top) };
