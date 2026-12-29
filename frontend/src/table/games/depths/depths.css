@@ -312,7 +312,7 @@
 .dp-way .dp-eye { height: 30px; }
 .dp-way .dp-plate { position: absolute; top: -34px; right: -26px; }
 /* What is said under a card of theirs stands on black glass, in the letters of the sea's own signs. */
-.t-table[data-game=depths] .t-announce-words { position: relative; z-index: 1; /* the card's shadow lay on its first line (2026-12-29) */ background: rgb(5 20 28 / .95); color: var(--dp-salt); font: 400 20px/1.16 var(--dp-face); text-transform: uppercase; letter-spacing: .035em; }
+.t-table[data-game=depths] .t-announce-words { position: relative; z-index: 1; /* the card's shadow lay on its first line (2026-12-29) */ background: rgb(5 20 28 / .95); color: var(--dp-salt); font: 400 clamp(19px, 2.6vh, 26px)/1.16 var(--dp-face); text-transform: uppercase; letter-spacing: .035em; }
 
 /* Their card is held up in the sky on their side, beside what they hold, its words to the left of it: no boat lies there. A shape in the dark has nothing to read. */
 .t-table[data-game=depths] .t-announce-card { left: auto; right: 336px; top: calc(var(--t-strip) + 8px); display: flex; flex-direction: row-reverse; align-items: flex-end; width: max-content; translate: none; }
