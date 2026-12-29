@@ -202,9 +202,9 @@ export function MoveButton({ move, children, className = '', twice = false, verb
     born.current = performance.now();
     cameUnder.current = { ...pointer.current! };
     came.current = { ...pressedAt.current! };
-    // One that comes up under a mouse at rest does not stand out as if it had been chosen (of 1 to 7 the 4 was white, and 4 did not kill; 2026-12-29): it does as soon as the mouse moves.
-    const at = play.el(`move:${move.id}`), r = at?.getBoundingClientRect(), { x, y } = pointer.current!;
-    if (at && r?.width) at.toggleAttribute('data-came', x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+    // It does not light up before the mouse has been moved onto it: the strip of numbers opens out of what is aimed at, its middle lies under the pointer for one picture, and the browser keeps that until the
+    // mouse moves (of 1 to 7 the 4 stood there white as if it were chosen, and 4 did not kill; 2026-12-29).
+    play.el(`move:${move.id}`)?.setAttribute('data-came', '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [move.label, pointer, pressedAt]);
   const own = useRef(move);

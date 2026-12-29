@@ -68,7 +68,7 @@ function freeFor(r: DOMRect, { width, height }: { width: number; height: number 
  */
 function Beside({ card, at, told, pinned, onClose }: { card: PackCard; at: HTMLElement; told: Told; pinned: boolean; onClose: () => void }) {
   const own = useRef<HTMLDivElement>(null);
-  const up = pinned || at.clientWidth <= READABLE;
+  const up = pinned || (at.clientWidth <= READABLE && at.dataset.grows === undefined /* that one comes nearer where it lies */);
   useLayoutEffect(() => {
     const box = own.current, r = at.getBoundingClientRect(), top = up ? (document.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0) + 6 : 6;
     if (!box) return;
