@@ -5,7 +5,7 @@
 The owner, 29 December 2026 (BRIEF 5.250). On 13 December (5.43): "You just need enough variety where people feel like, 'Okay they can't count on a given card appearing.'"
 
 `pnpm yard pools --game X` says all this of one game in under a minute, `--game all` makes the two tables. Ask it again whenever a pool, an act or what a fight pays has changed.
-Counted on 29 December on Hard, at 3f67ca358c.
+Counted on 29 December on Hard, Make Them Work! with the encounters of that afternoon.
 
 ## What stands out
 
@@ -15,7 +15,7 @@ Counted on 29 December on Hard, at 3f67ca358c.
    kind. A card that wants a second one of itself, or one certain other, is hardly ever a plan, but where one can ask for it (Opal Finch in Harrow).
 2. **In five games a rare is seen oftener than a common:** Santa Claude, Make Them Work!, Put It Down, Mothlight, Delve. A boss pays three rares, and there are 7 to 20 of them. In the first three a given rare
    comes in more than seven of ten runs: that is a card one can count on.
-3. **Make Them Work! has the shortest first act of all,** 6 stops with 4 offers and 13 cards, of which 5 join. The others show 22 to 34. Its later acts are longer (7, 8 and 9 stops), so nothing can be begun
+3. **Make Them Work! has the shortest first act of all,** 6 stops with 4 offers and 14 cards, of which 5 join. The others show 22 to 34. Its later acts are longer (7, 8 and 9 stops), so nothing can be begun
    until the second. All of Delve's acts are short, 7 stops: a run shows two of its cards in five, and a deck gets 15 in the whole run.
 4. **HOLD FAST's ship is built in Act 1.** Of 18 parts that join her, 14 do so there; elsewhere it is a third to a half. As Act 2 begins her racks are full (0.8 of 16 empty), and she has 21 parts from there to
    the end. In Acts 2 and 3 she is shown as many again and takes four or five, each in another's place.
@@ -62,7 +62,7 @@ Of ten runs, so many show the card at least once. "Offers" are what a fight, a s
 | Ponderous | 36: 15 / 16 / 5 | 3 (9, 9, 6), 3 + 9 + 3 | 56 (20) | 22 (8) | **7.6 / 7.4 / 5.2** | 5.4 / 4.4 / 1.8 | 20, 7 | 30 |
 | Put It Down | 43: 19 / 17 / 7 | 2 (13, 13), 10 + 2 + 2 | 53 (16) | 28 (8) | **6.7 / 6.8 / 7.4** | 4.2 / 4.7 / 5.9 | 19, 11 | 29 |
 | Santa Claude | 74: 31 / 29 / 14 | 4 (9, 9, 9, 2), 12 + 3 + 4 | 75 (24) | 24 (8) | **6.3 / 5.0 / 7.6** | 2.8 / 2.0 / 3.7 | 23, 8 | 31 |
-| Make Them Work! | 61: 30 / 17 / 14 | 4 (6, 7, 8, 9), 9 + 2 + 4 | 63 (18) | 13 (4) | **6.2 / 7.2 / 7.3** | 1.7 / 2.2 / 3.0 | 23, 5 | 31 |
+| Make Them Work! | 61: 30 / 17 / 14 | 4 (6, 7, 8, 9), 9 + 2 + 4 | 64 (19) | 14 (4) | **6.1 / 7.1 / 7.3** | 1.6 / 2.2 / 3.0 | 23, 5 | 31 |
 
 | Game | Taken in Act 1: shown once more later | One card named beforehand: shown after Act 1 | One of three named | Cards of one kind of deck shown a run, in Act 1 | Artifacts: a given one in so many of ten | Plain fights an act: a given one | Events a run: a given one |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -74,12 +74,12 @@ Of ten runs, so many show the card at least once. "Offers" are what a fight, a s
 | Last Train | 42% / 35% / 24% | 42% / 24% / 18% | 81% / 57% / 46% | 10, 4 | 43 artifacts: 4.3; 8 from a boss: 6.4 | 4.2 of 8: 4.7 | 4.3 of 28: 1.5 |
 | Mothlight | 30% / 35% / 31% | 31% / 36% / 36% | 68% / 73% / 75% | 17, 6 | 42 artifacts: 3.3; 13 from a boss: 4.5 | 4.1 of 21: 1.9 | 5.3 of 22: 2.4 |
 | Pelagic | 47% / 38% / 28% | 33% / 25% / 21% | 71% / 59% / 52% | 23, 8 | 63 artifacts: 2.4; 16 from a boss: 2.5 | 6.2 of 7: 8.5 | 2.5 of 11: 2.3 |
-| HOLD FAST | 71% / 64% / 26% | 31% / 36% / 13% | 68% / 73% / 34% | - | 41 persons: 3.5; 6 arms: 10.0 | 1.8 of 12: 1.5 | 5.4 of 92: 0.6 |
+| HOLD FAST | 71% / 64% / 26% | 31% / 36% / 13% | 68% / 73% / 34% | - | 41 people: 3.5; 6 arms: 10.0 | 1.8 of 12: 1.5 | 5.4 of 92: 0.6 |
 | Moult | 60% / 41% / 33% | 49% / 37% / 29% | 85% / 74% / 65% | - | 35 artifacts: 4.5; 15 from a boss: 3.7 | 6.2 of 13: 4.7 | 8.9 of 24: 3.7 |
 | Ponderous | 79% / 84% / 56% | 56% / 57% / 42% | 92% / 93% / 84% | 16, 6 | 17 parts: 9.0 | 0.9 of 9: 1.0 | 1.8 of 9: 1.8 |
 | Put It Down | 72% / 78% / 53% | 47% / 42% / 40% | 86% / 81% / 82% | 10, 6 | 15 artifacts: 7.8 | 5.1 of 10: 5.4 | 3.4 of 9: 3.8 |
 | Santa Claude | 56% / 45% / 65% | 50% / 38% / 61% | 87% / 76% / 95% | - | 29 artifacts: 3.3; 4 from a boss: 10.0; 30 given by people: 2.9 | 3.9 of 15: 2.7 | 2.8 of 12: 2.3 |
-| Make Them Work! | 54% / 64% / 59% | 54% / 64% / 62% | 91% / 96% / 96% | 12, 3 | 21 artifacts: 3.6; 20 persons: 8.9 | 2.3 of 7: 3.4 | 6.3 of 12: 5.2 |
+| Make Them Work! | 53% / 63% / 61% | 53% / 63% / 62% | 90% / 95% / 96% | 12, 3 | 21 artifacts: 3.7; 20 people: 8.8 | 2.3 of 7: 3.4 | 6.4 of 22: 2.9 |
 
 **Monster Train,** by its own wiki's sum (which the wiki calls unconfirmed): two clans a run with 28 cards each, 16 / 24 / 16; 8 battles, 12 offers of three; a given card in 6.3 / 5.9 / 4.1 of ten runs. Half the
 Spire's offers, and a given card is not much less sure, because a run holds a quarter of all cards.
@@ -87,8 +87,8 @@ Spire's offers, and a given card is not much less sure, because a run holds a qu
 ## How it is counted, and how sure
 
 - **Whole runs, from the first page to the last fight.** Nobody is lost on the way. Whoever loses in Act 1 has seen what stands under "by the end of Act 1".
-- The harness's own player chooses cards, shops and rests. Any way over the map is as likely as another, and a fight is won at once for the health one usually costs. In the Beast's game, Put It Down and Make Them
-  Work! the fights are played, for there they say what one is offered. "Cards that join" is that player's taste: he seldom passes.
+- The harness's own player chooses cards, shops and rests. Any way over the map is as likely as another, and a fight is won at once for the health one usually costs. In Everybody Back In, where a fight
+  says how many cards it pays, and in Make Them Work! and Put It Down they are played. "Cards that join" is that player's taste: he seldom passes.
 - **Twice, from other seeds:** a share moved by 0.03 of ten in the middle, by 0.3 at most (Put It Down's seven rares). Between 39 (Everybody Back In) and 2,600 runs each time.
 - **With every fight played and the way chosen by the player,** who looks for hard fights: up to 10 cards more a run, 7 fewer in Santa Claude, and a given card in up to 0.9 of ten runs more (Delve's uncommons), in the middle
   0.2. Artifacts more: Delve's in 3.9 and not 2.0. Only 7 to 190 runs each.

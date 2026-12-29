@@ -175,7 +175,9 @@ function seen(run: Run, spared: { closes: boolean }, player: (s: RunState) => st
       else if (e.e === "card" && e.what === "added") joined(CARD, e.id);
       else if (e.e === "artifact") joined("artifact", e.id);
     }
-    if (r.state.place.at === "event" && !(s.place.at === "event" && s.path.length === r.state.path.length)) met.push({ act: r.state.act, what: "event", id: r.state.place.id });
+    // An event, or a place of the game's own that has a name as one has.
+    const told = eventOf(r.state);
+    if (told !== null && !(told === eventOf(s) && s.path.length === r.state.path.length)) met.push({ act: r.state.act, what: "event", id: told });
     spared.closes = false;
     stops[s.act - 1] = Math.max(stops[s.act - 1] ?? 0, s.path.length, r.state.act === s.act ? r.state.path.length : 0);
     s = r.state;
@@ -191,6 +193,8 @@ function seen(run: Run, spared: { closes: boolean }, player: (s: RunState) => st
     else offers.push({ act: s.act, from: "given", what, ids: [id], took: [id] });
   }
 }
+
+const eventOf = ({ place }: RunState): string | null => (place.at !== "fight" && "id" in place && typeof place.id === "string" ? place.id : null);
 
 const has = async <T>(file: string): Promise<T | undefined> => (existsSync(file) ? ((await import(pathToFileURL(file).href)) as T) : undefined);
 
