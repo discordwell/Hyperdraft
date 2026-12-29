@@ -198,6 +198,7 @@ class Hearthstone(TableGame):
                 because(weapon, [], [(s.blade[0] - s.weapon.d.atk, 0, "on it")])
             strikers = _strikers(g, i, me)
             threat = _most(strikers, i) if strikers else 0
+            called = lambda id: next((x.card.d.name for x in g.sides[1 - i].hearth if str(x.card.id) == id), None)  # by name: a number would say that the stone lies here
             fire, by, both, burned = _fire(strikers, i, threat) if own and strikers else (0, None, False, None)
             short = max(0, DRAWS - len(s.deck))  # cards its next turn draws that the deck has not: its oldest stones, then blood
             return {
@@ -208,11 +209,11 @@ class Hearthstone(TableGame):
                 "power": show(s.power_id, power, own, power_cost=g.power_cost(i), **ways(power)),
                 "power_used": s.power_used, "life": s.life, "armor": s.armor, "threat": threat,
                 "threat_by_power": _by_power(strikers, i) if strikers else 0,
-                **({"threat_from_their_hearth": fire, "threat_from_their_hearth_by": by, "threat_from_their_hearth_with_power": both, "threat_from_their_hearth_burned": burned} if own else {}),
+                **({"threat_from_their_hearth": fire, "threat_from_their_hearth_by": called(by), "threat_from_their_hearth_with_power": both, "threat_from_their_hearth_burned": called(burned)} if own else {}),
                 "damage_this_turn": s.hurt,
                 "mana": s.mana, "mana_next_turn": g.mana_next(i), "late_fire": LATE_FIRE if i != g.first and g.turn <= 2 else 0,
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
-                "hearth": [stone(x) for x in s.hearth], **(_for_the_tutorial(g, i) if own else {}), "face_down": [str(x.card.id) for x in s.hearth if x.down],
+                "hearth": [stone(x) for x in s.hearth], "face_down": [str(x.card.id) for x in s.hearth if x.down],
                 "tended": not g.may_take(i), "burns_left": g.burns_left(i),
                 "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "taken_back": s.taken, "spell_damage": bonus,
                 "weapon": weapon,
@@ -237,10 +238,11 @@ class Hearthstone(TableGame):
         you, foe = side(me), side(1 - me)
         for id in (asked or {}).get("cards", ()):  # one that lies in their graveyard comes to who chooses it
             cards[id] = {k: v for k, v in cards[id].items() if k not in ("across", "ember_across")}
-        # A card's place is the first one it is named in, so what only points at cards comes after the sides.
+        # A card's place is the first one it is named in, so what only points at cards comes after the sides. (The tutorial's stood in them for a night: who died had "moved", without
+        # breaking and without a word in the list, and white arrows stood on cards that stayed where they were; two players, 2026-12-29.)
         return {"turn": (g.turn + 1) // 2, "active": "you" if g.active == me else "foe", "phase": g.phase,
                 "you": you, "foe": foe, "ask": asked,
-                "put_back": [str(i) for i in g.tossed] if g.active == me else [], "cards": cards,
+                "put_back": [str(i) for i in g.tossed] if g.active == me else [], "points": _for_the_tutorial(g, me), "cards": cards,
                 **({"answers": list(game.answers)} if game.answers else {})}
 
     # ── a move looked at before it is made ───────────────────────────────────
@@ -532,7 +534,7 @@ class Hearthstone(TableGame):
                 when = "still this turn" if (board.get("active") == "you") == (s is foe) else "next turn"
                 out.append(f"  {by} can deal {s['threat']} to {who} {when} with what is in play{' and the hero power' if s.get('threat_by_power') else ''}.")
         if isinstance(fire := you.get("threat_from_their_hearth"), int) and fire > 0:
-            out.append(f"  They can deal {you['threat'] + fire} to you with {' and '.join(name(x) for x in (you['threat_from_their_hearth_by'], you['threat_from_their_hearth_burned']) if x)}, taken back from their hearth{', and the hero power' if you.get('threat_from_their_hearth_with_power') else ''}.")
+            out.append(f"  They can deal {you['threat'] + fire} to you with {' and '.join(x for x in (you['threat_from_their_hearth_by'], you['threat_from_their_hearth_burned']) if x)}, taken back from their hearth{', and the hero power' if you.get('threat_from_their_hearth_with_power') else ''}.")
         if board.get("answers"):
             does = {None: "does not touch it", "dies": "kills it", "back": "sends it back to the hand"}
             out.append("This is how it goes if no hidden trap springs. It could be: " + "; ".join(

@@ -969,14 +969,19 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
     /** Out of the hand at its side, onto a place where this card can go: where a phone lies on its side the fire stands beside the hand and not over it. */
     const beside = (id: string | null, x: number, y: number) => {
-      const at = document.elementFromPoint(x, y), place = dataset(at, 'place');
+      const drawn = document.elementsFromPoint?.(x, y) ?? [document.elementFromPoint(x, y)], at = drawn.find((el) => el && !el.closest('.t-read-shade, .t-read')) ?? null, place = dataset(at, 'place'); // what is read lies over it
       return id !== null && place !== null && dataset(at, 'hand') === null && live.current.moves.some((m) => m.source === id && m.placement === place);
     };
-    /** Read, and then pulled: the sheet closes and the card comes along. Along the hand the next one is read (it aimed with the first, 2026-12-24). */
+    /** Read, and then pulled: the sheet closes and the card comes along. Along the hand the next one is read (it aimed with the first, 2026-12-24); out of it, whichever is meant
+     * as when none was read: pulled flat to a lane beside the hand, the first step had opened its neighbour, which stayed there and could not be played (Minecraft, 2026-12-29). */
     const along = (e: PointerEvent) => {
-      if (!opened || Math.hypot(e.clientX - opened.press.x, e.clientY - opened.press.y) <= PULLED) return;
-      const { press } = opened, { clientX: x, clientY: y } = e;
-      if (!beside(press.id, x, y) && sideways(press, x, y)) {
+      if (!opened) return;
+      const { clientX: x, clientY: y } = e;
+      if (opened.press.hand) opened.press.way.points.push({ x, y });
+      if (Math.hypot(x - opened.press.x, y - opened.press.y) <= PULLED) return;
+      const read = opened.press, aside = read.hand && beside(read.way.from, x, y);
+      const out = aside || !sideways(read, x, y), press = out && read.hand && (aside || straight(read.way.points)) ? { ...read, id: read.way.from, ...read.way.points[0] } : read;
+      if (!out && !beside(press.id, x, y)) {
         const id = under(x, y);
         if (id === null || id === press.id || !isCard(id)) return;
         opened = { ...opened, press: { ...press, id, x } };
@@ -987,6 +992,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       opened = null;
       if (!usable(press.id)) return;
       pressed.current = { ...press, pulled: true };
+      setRaised(null); // the neighbour it passed
       flushSync(() => pick(press.id!, 'drag', { x: press.x, y: press.y }));
     };
     const usable = (id: string | null) =>
@@ -1193,7 +1199,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
           drop();
           note(ownRefusal(s.moves, s.hold), thing(s.hold.source!));
           say('refuse');
-        } else if (was?.hand && hasThings(s.asked) && overBoard(e)) {
+        } else if (was?.hand && !game.goesHome && hasThings(s.asked) && overBoard(e)) {
           setBy('click'); // a card taken out of the hand goes on being aimed
           note(besides(s.asked), POINTER);
           say('refuse');

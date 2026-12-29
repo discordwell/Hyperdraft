@@ -812,7 +812,7 @@ def _place_bench(g: Game, seat: int) -> None:
     s = g.seats[seat]
     basics = g.names(c for c in s.hand if _basic(g.cards[c]))
     if g.room(seat) > 0:
-        g.ask(seat, "opening_bench", "Put Pokémon on your Bench." if basics else "No more Basic Pokémon.", basics, _bench_placed, stop="Ready", where="hand",
+        g.ask(seat, "opening_bench", "You may put more Pokémon on your Bench." if basics else "No more Basic Pokémon.", basics, _bench_placed, stop="Ready", where="hand",
               label="Put {} on the Bench", secret=True, always=True)
 
 
