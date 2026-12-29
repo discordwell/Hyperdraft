@@ -134,6 +134,11 @@
 .dr-spoils-in { display: grid; grid-template-rows: 122px 56px minmax(0, 1fr) 142px; } .dr-spoils h1 { align-self: center; text-align: center; font: 600 29px/1.1 var(--t-font); } .dr-spoils h1 .dr-sign { margin-left: .3em; vertical-align: middle; font-size: .9em; }
 .dr-spread { min-height: 0; margin: 0 66px 6px; display: grid; align-content: center; } .dr-spoils .dr-mine::before { right: 300px; } .dr-mine > .dr-go { margin-right: 14px; } .dr-spoils .dr-mine { padding-right: 40px; }
 .dr-go[data-small] { width: 88px; font-size: 17px; }
+/* The place in your hand: what you won last lies in it, until you hold up what is to lie there now. */
+.dr-first { position: relative; flex: none; width: 82px; margin: 0 14px 0 2px; rotate: 2deg; } .dr-first > .dr-hole { display: block; width: 100%; border-radius: 6px; background: rgb(255 253 240 / .35); box-shadow: inset 0 0 0 2.5px rgb(20 36 60 / .4); }
+.dr-first .mx-face { filter: drop-shadow(0 0 1.5px #ffe9a8) drop-shadow(0 5px 6px rgb(40 30 80 / .5)); } .dr-first .mx-face-cost { display: none; } .dr-first[data-ghost] .mx-face { opacity: .85; filter: drop-shadow(0 0 1.5px #59e09b) drop-shadow(0 0 1.5px #59e09b) drop-shadow(0 0 7px #59e09b); }
+.dr-first[data-new] .mx-face { filter: drop-shadow(0 0 1.5px #fffdf0) drop-shadow(0 0 1.5px #fffdf0) drop-shadow(0 0 8px rgb(255 226 130 / .95)); }
+.dr-first > .dr-sign { position: absolute; z-index: 31; left: -17px; top: -9px; padding: 5px 9px 5px 7px; border-radius: 10px; background: #fff9ec; box-shadow: 0 0 0 2px #14243c, 0 4px 8px rgb(40 30 80 / .4); font-size: 18px; rotate: -2deg; }
 .dr-theirs { margin: 0; cursor: default; font-size: 18px; } .dr-theirs:hover { transform: none; }
 
 /* ---- the end */
@@ -190,7 +195,8 @@
  
   .dr-foe { padding: 0 10px 0 0; } .dr-foe > .dr-bust { display: none; } .dr-foe .dr-go { width: 96px; font-size: 18px; }
   .dr-spoils-in { grid-template-rows: 70px 46px minmax(0, 1fr) 196px; } .dr-spoils h1 { font-size: 17px; padding: 0 10px; } .dr-spread { margin: 0; overflow-y: auto; align-content: start; padding: 0 8px; } .dr-spread [data-card] { touch-action: pan-y; } .dr-spread .dr-pack-cards { gap: 8px; }
-  .dr-spoils .dr-mine { grid-template: 'slices none' minmax(0, 1fr) 'slices go' 96px / minmax(0, 1fr) 100px; padding-right: 8px; } .dr-spoils .dr-mine::before { right: 110px; } .dr-spoils .dr-mine > .dr-go { margin: 0; } .dr-go[data-small] { grid-area: none; width: 70px; font-size: 14px; }
+  .dr-spoils .dr-mine { grid-template: 'slices first none' minmax(0, 1fr) 'slices go go' 96px / minmax(0, 1fr) 62px 74px; padding-right: 8px; } .dr-spoils .dr-mine::before { right: 88px; }
+  .dr-first { grid-area: first; align-self: center; width: 56px; margin: 0; } .dr-first > .dr-sign { left: -12px; top: -8px; padding: 3px 6px 3px 5px; font-size: 15px; } .dr-spoils .dr-mine > .dr-go { margin: 0; } .dr-go[data-small] { grid-area: none; width: 70px; font-size: 14px; }
   .dr-over-in { grid-template-rows: 70px auto minmax(0, 1fr); } .dr-over-in > header { display: grid; grid-template: 'record go' auto 'words words' auto 'leave leave' auto / 1fr 108px; gap: 10px; padding: 14px 12px 8px; }
   .dr-over-record { grid-area: record; font-size: 96px; gap: 15px; padding-left: 8px; } .dr-over-record i { width: 30px; height: 16px; box-shadow: 0 0 0 7px #fff9ec; } .dr-over .dr-go { grid-area: go; width: 104px; font-size: 17px; } .dr-over-leave { position: absolute; right: 12px; }
   .dr-over-words { grid-area: words; } .dr-over h1 { font-size: 20px; padding-right: 74px; } .dr-over-words p { margin-top: 8px; gap: 6px; } .dr-over .t-button { min-height: 40px; padding: 0 11px; }
@@ -226,7 +232,7 @@
   .dr-count { padding-left: 18px; } .dr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-content: start; padding: 0 4px 6px 16px; }
   .dr-foe { align-self: end; padding: 0 0 8px; justify-content: center; } .dr-build-in > .dr-four { align-self: start; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px 8px 0 0; } .dr-build-in > .dr-four li { grid-template-columns: 1fr auto auto; gap: 4px; align-items: center; justify-items: start; } .dr-build-in > .dr-four .dr-bust { display: none; }
   .dr-prize { place-self: end; flex-direction: column-reverse; margin: 0 26px 106px 0; } .dr-prize > .dr-sign { margin: 0 0 -9px; } /* on it: at its left lies the list */
-  .dr-spoils-in { grid-template: 'says says' 34px 'spread mine' minmax(0, 1fr) / minmax(0, 1fr) 230px; } .dr-spoils h1 { grid-area: says; } .dr-spread { grid-area: spread; } .dr-spoils .dr-mine { grid-area: mine; }
+  .dr-spoils-in { grid-template: 'says says' 34px 'spread mine' minmax(0, 1fr) / minmax(0, 1fr) 230px; } .dr-spoils h1 { grid-area: says; } .dr-spread { grid-area: spread; } .dr-spoils .dr-mine { grid-area: mine; grid-template: 'slices first' auto 'slices none' minmax(0, 1fr) 'slices go' 96px / minmax(0, 1fr) 100px; } .dr-spoils .dr-mine::before { right: 6px; } .dr-first { width: 68px; margin: 8px 0 0; }
   .dr-heads .dr-who[data-seat='2'] { flex-direction: row; }
   .dr-over-in { grid-template: minmax(0, 1fr) / 330px minmax(0, 1fr); } .dr-over-in > header { grid-template-columns: 1fr 92px; align-content: start; gap: 8px; padding: 12px 14px 8px 34px; } .dr-over-record { font-size: 72px; padding-left: 0; } .dr-over .dr-go { width: 88px; } .dr-over .t-button { padding: 0 8px; font-size: 14px; } .dr-over-leave { grid-area: leave; justify-self: end; } .dr-over-table { grid-template-rows: 56px minmax(0, 1fr); padding: 6px 16px 0 4px; } .dr-over-heads .dr-bust { height: 46px; }
 }
