@@ -10,7 +10,7 @@ import type { Beat, Move, Step } from '../../types';
 import { beat, inOrder } from './beat';
 import { timing } from './blow';
 import { Face } from './Face';
-import { Hand } from './Hand';
+import { Hand, freshMs, useFirstHand } from './Hand';
 import finance from './index';
 import { lastBlow } from './last';
 import { layoutOf, plate, seated, type Seats } from './layout';
@@ -112,7 +112,7 @@ it('what stands on a banner adds up, also where cards give more than the bill ta
 it('who looks back after the end finds the banner and the Traders where they were', () => {
   const lie = new Set<string>(), animate = vi.fn(function fall(this: HTMLElement, _: Keyframe[], timing: KeyframeAnimationOptions) {
     const name = this.className;
-    if (timing.fill === 'forwards') lie.add(name);
+    if (timing.fill === 'forwards' || timing.fill === 'both') lie.add(name);
     return { cancel: () => lie.delete(name) } as unknown as Animation;
   });
   Object.assign(HTMLElement.prototype, { animate });
@@ -123,6 +123,34 @@ it('who looks back after the end finds the banner and the Traders where they wer
     rerender(street(false));
     expect([...lie]).toEqual([]);
   } finally { delete (HTMLElement.prototype as Partial<HTMLElement>).animate; }
+});
+
+// 29 (2026-12-29, two who saw it for the first time): five attackers took 18, and while my Capital fell 34, 29, 25, 21 the foot of my banner said +5, +9, +13: what was foreseen of the
+// whole attack stayed, and was held against what I had left. While blows fall a banner says what is.
+it('while the blows of an attack fall no banner says what was foreseen of it', () => {
+  const attack = { line: ['a', 'b'], blocks: {}, may_block: {}, as_it_stands: { you: { ...side(16, 0), fight_takes: [{ why: 'attack', n: 18 }] }, foe: side(35, 1), tape: [], die: ['a'] } };
+  const seen = (capital: number, beat: Beat | null) => {
+    const { unmount } = render(street({ active: 'foe', phase: 'block', you: side(capital, 0), foe: side(35, 1), tape: [], cards: {}, attack }, { table: { moves: [], beats: [], beat, yours: !beat } }));
+    const all = [...document.querySelectorAll('.fi-banner')[0].querySelectorAll('.fi-capital, .fi-left, .fi-black, .fi-red, .fi-more, .fi-ruin')].map((e) => e.textContent);
+    unmount();
+    return all;
+  };
+  expect(seen(34, null)).toEqual(['34', '16', '\u221218']);
+  for (const left of [29, 25, 21]) expect(seen(left, { kind: 'blow', struck: 'you', striker: 'a', dealt: 5 } as unknown as Beat)).toEqual([String(left)]);
+});
+
+// 29 (2026-12-29): after "Swap 2" the two new cards lay large in the middle of the row, over two that had been kept, and once more at its end.
+it('a card that comes for one given back lies in its gap, each card once, and the hand is held out before it goes down', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const at = (phase: string, hand: string[]) => ({ phase, you: { hand } }) as unknown as FinanceBoard;
+  const { result, rerender } = renderHook(({ board }) => useFirstHand(board, false), { initialProps: { board: at('deal', ['a', 'b', 'c', 'd']) } });
+  expect(result.current).toEqual(['a', 'b', 'c', 'd']);
+  rerender({ board: at('main', ['b', 'd', 'x', 'y', 'drawn']) });
+  expect(result.current).toEqual(['x', 'b', 'y', 'd']);
+  act(() => { vi.advanceTimersByTime(1000); });
+  expect(result.current).toEqual(['x', 'b', 'y', 'd']);
+  act(() => { vi.advanceTimersByTime(freshMs(2)); });
+  expect(result.current).toBeNull();
 });
 
 // 24: the page broke as a match ended: whoever is out has 0, and the rules tell what was wanting.
