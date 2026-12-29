@@ -78,11 +78,11 @@ function dropsIn(el: HTMLElement, id: string, card: DOMRect | undefined): void {
   const to = el.getBoundingClientRect(), { hangs, splash: down, stands } = HIRED, tall = to.height;
   const x = card?.width ? card.x + card.width / 2 - to.x - to.width / 2 : 0, y = card?.width ? card.y + card.height / 2 - to.y - to.height / 2 : -tall;
   el.animate?.([
-    { translate: `${x}px ${y}px`, scale: '.55', opacity: 0 }, { opacity: 1, offset: 0.14 },
+    { translate: `${x}px ${y}px`, scale: '.55', opacity: 0, easing: 'cubic-bezier(.2, .7, .3, 1)' }, { translate: `${x * 0.5}px ${(y - 0.85 * tall) * 0.5}px`, scale: '.85', opacity: 1, offset: 0.16, easing: 'cubic-bezier(.2, .6, .4, 1)' },
     { translate: `0 ${-0.85 * tall}px`, scale: '1.08', offset: hangs / stands, easing: 'cubic-bezier(.6, 0, 1, .7)' },
     { translate: '0 0', scale: '1', offset: down / stands, easing: 'cubic-bezier(.2, .7, .4, 1)' },
     { translate: `0 ${0.035 * tall}px`, scale: '1.05 .93', offset: (down + stands) / 2 / stands }, { translate: '0 0', scale: '1' },
-  ], { duration: stands, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'backwards' });
+  ], { duration: stands, fill: 'backwards' }); // no easing over all of it: with one they were in the water long before the splash
   setTimeout(() => {
     if (!el.isConnected) return;
     el.dispatchEvent(new CustomEvent('t-lands', { bubbles: true, detail: { id, heavy: 0.5, x: to.x + to.width / 2, y: to.bottom } })); // heard as what it is by `useLandings`

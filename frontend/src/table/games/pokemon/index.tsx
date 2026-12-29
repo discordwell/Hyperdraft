@@ -25,6 +25,7 @@ import { decksAhead } from './pictures';
 import { platesOf, withSigns } from './manual';
 import { endPlacesAhead } from './places';
 import { cardSays, onIt } from './says';
+import { Meets } from './Meets';
 import { still } from './strikes';
 import { Place as Court, Scenery, isDark } from './scenes';
 import { Back, Bead, COLOURS, FlagSign, PersonSign, SwapSign } from './signs';
@@ -249,6 +250,7 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
         <Front who="you" side={board.you} />
         <Piles who="foe" side={board.foe} />
         <Piles who="you" side={board.you} />
+        <Meets />
       </div>
       <PokemonHand />
       <Foot side={board.you} />

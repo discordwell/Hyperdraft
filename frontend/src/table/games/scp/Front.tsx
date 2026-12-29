@@ -31,6 +31,9 @@ const THIEVES: Record<string, Leader> = {
   serpent: { src: thief('serpent-speaker-ilya'), tall: 306, voice: 'rush', gain: 0 },
 };
 
+/** Who leads this deck, cut out, for the last page too. */
+export const leaderOf = (deck: string | undefined): Leader | undefined => (deck ? GUARDS[deck] ?? THIEVES[deck] : undefined);
+
 /** A page higher than it is wide has the plan of the phone (`door.css` asks the same). */
 const HIGH = '(max-aspect-ratio: 1/1)';
 const Two = ({ is, className }: { is: (form: 'desk' | 'phone') => string; className: string }) => (

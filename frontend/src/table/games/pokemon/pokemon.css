@@ -336,6 +336,13 @@
 .pk-price { position: absolute; left: 50%; bottom: calc(100% + 10 * var(--u)); translate: -50% 0; display: flex; align-items: center; gap: calc(5 * var(--u)); padding: calc(3 * var(--u)) calc(5 * var(--u)) calc(3 * var(--u)) calc(12 * var(--u)); border-radius: calc(20 * var(--u)); background: #fff; color: var(--t-ink); font-size: calc(26 * var(--u)); font-weight: 900; line-height: 1; box-shadow: 0 3px 10px rgb(20 35 60 / .4); pointer-events: none; animation: t-in .12s; }
 .pk-price .pk-bead { --size: calc(32 * var(--u)); }
 
+/* the two of the door, as the match begins (Meets.tsx) */
+.pk-meets { z-index: 8; perspective: 1500px; pointer-events: none; }
+.pk-meets-card { position: relative; height: 100%; transform-style: preserve-3d; }
+.pk-meets-card > * { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4.6% / 3.3%; backface-visibility: hidden; }
+.pk-meets-card > .t-painting { box-shadow: 0 calc(16 * var(--u)) calc(34 * var(--u)) rgb(20 35 60 / .42); }
+.pk-meets-card > .t-back { transform: rotateY(180deg); }
+
 /* ---- a question */
 .pk-asked { position: absolute; left: 50%; top: calc(624 * var(--u)); z-index: 20; margin-left: var(--gives, 0px); translate: -50% 0; display: flex; align-items: center; gap: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)) calc(22 * var(--u)); min-height: calc(48 * var(--u)); border-radius: calc(30 * var(--u)); background: var(--edge); color: #fff; box-shadow: 0 6px 20px rgb(20 35 60 / .4); font-size: calc(20 * var(--u)); white-space: nowrap; animation: t-rise .18s; }
 .pk-asked:not(:has(button)) { padding-right: calc(22 * var(--u)); }

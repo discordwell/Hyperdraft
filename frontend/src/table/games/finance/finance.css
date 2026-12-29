@@ -286,8 +286,8 @@ button.fi-pin { cursor: pointer; }
 .fi-lines path[data-kind=bet] { stroke: #d9b8ff; stroke-width: calc(2.5 * var(--u)); stroke-dasharray: 2 8; }
 .fi-lines[data-under] { z-index: 3; } .fi-lines path[data-kind=aim] { fill: var(--ink-dark); stroke: none; filter: none; opacity: .42; animation: fi-there .22s; }
 .fi-lines path[data-kind=hose] { stroke: #2a3580; stroke-width: calc(9 * var(--u)); }
-.fi-say { position: absolute; left: 50%; bottom: calc(60 * var(--u)); z-index: 25; margin: 0; padding: 7px 20px 8px; border-radius: 99px; background: var(--ink-dark); color: var(--cream); font: 700 calc(18 * var(--u)) / 1.2 var(--t-display); transform: translateX(-50%); white-space: nowrap; }
-.fi[data-phase=block] .fi-hand { opacity: .35; } .fi:has(.fi-say) .fi-waiting-name { visibility: hidden; }
+.fi-hint { position: absolute; left: 0; top: 0; z-index: 46; width: calc(86 * var(--u)); height: calc(86 * var(--u)); min-width: 44px; min-height: 44px; margin: calc(-12 * var(--u)) 0 0 calc(-34 * var(--u)); opacity: 0; pointer-events: none; } .fi-hint svg { width: 100%; height: 100%; overflow: visible; fill: #fff; stroke: #1d1430; stroke-width: 1.3; stroke-linejoin: round; filter: drop-shadow(0 4px 5px rgb(20 10 40 / .5)); }
+.fi[data-phase=block] .fi-hand { opacity: .35; }
 
 /* ---- the ledge you stand behind */
 .fi-ledge { position: absolute; z-index: 14; left: 0; right: 0; bottom: 0; height: var(--ledge); background: linear-gradient(#17756b, #0c4f4b 70%, #093e3c); border-top: calc(9 * var(--u)) solid #1f8a7e; box-shadow: 0 -3px 14px rgb(12 8 30 / .4), inset 0 2px 0 rgb(255 230 160 / .35); }
@@ -529,6 +529,10 @@ button.fi-pin { cursor: pointer; }
 /* ---- the breath before the blow (`Breath.tsx`): it gets quiet and dim round the two whom it is about */
 .fi-hush { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .16s ease-out; background: radial-gradient(56% 62% at 50% 62%, transparent 34%, rgb(22 14 52 / .5)); }
 .fi-hush[data-on] { opacity: 1; transition: opacity .9s cubic-bezier(.2, .6, .3, 1); }
+/* All you have is about to be taken: the street is red at its edges, and beats. */
+.fi-peril { position: absolute; inset: 0; z-index: 13; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(72% 76% at 50% 46%, transparent 52%, rgb(150 14 24 / .34) 82%, rgb(120 8 18 / .62)); }
+.fi-peril[data-on] { opacity: 1; animation: fi-beats 1.5s steps(9) infinite; }
+.fi-toll .fi-doom { left: 58%; top: calc(-34 * var(--u)); width: calc(52 * var(--u)); height: calc(52 * var(--u)); }
 .fi-crash { background: rgb(16 8 44 / .56); transition: opacity .5s ease-out; } .fi-crash[data-on] { transition: opacity .12s; } /* a whole string goes off: the street is dark for as long as that takes, and every bang lights it */
 
 /* ---- a blow lands, an order flies */
@@ -596,7 +600,6 @@ button.fi-pin { cursor: pointer; }
   .fi .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -12%) scale(1.22); }
   .fi-sign { width: calc(15 * var(--u)); } .fi-signs { bottom: calc(28 * var(--u)); gap: 1px; }
   .fi-name { font-size: calc(12 * var(--u)); padding: 1px 6px 2px; }
-  .fi-say { bottom: calc(66 * var(--u)); width: calc(100vw - 24px); font-size: calc(14 * var(--u)); white-space: normal; text-align: center; border-radius: 14px; }
   .fi-ledge { border-top-width: 5px; }
   .fi-till { width: calc(200 * var(--u)); }
   .fi .fi-cash { left: calc(9 * var(--u)); bottom: calc(18 * var(--u)); width: calc(42 * var(--u)); font-size: calc(25 * var(--u)); box-shadow: inset 0 0 0 2px #d99414, inset 0 0 0 4px #ffe48a, 0 3px 6px rgb(8 20 20 / .5); }
@@ -646,7 +649,6 @@ button.fi-pin { cursor: pointer; }
   .fi-side[data-who=foe] { top: calc(376 * var(--u)); } .fi-kept .fi-coin { font-size: calc(24 * var(--u)); }
   .fi-their-cash { left: calc(-6 * var(--u)); width: calc(44 * var(--u)); font-size: calc(25 * var(--u)); } .fi .fi-pile .t-pile-count { min-width: 17px; padding: 0 3px; right: -6px; bottom: -5px; font-size: 11px; }
   .fi-name { font-size: calc(21 * var(--u)); padding: 1px 7px 2px; } .fi-sign { width: calc(32 * var(--u)); } .fi-signs { bottom: calc(62 * var(--u)); } .fi-half-word { font-size: calc(30 * var(--u)); }
-  .fi-say { bottom: calc(44 * var(--u)); font-size: calc(27 * var(--u)); padding: 5px 16px 6px; }
   /* Your ledge. */
   .fi-ledge { border-top-width: 4px; }
   .fi-pump:not([data-can=spot]) { --idle: 1; } /* its handle lay on the Attack of whoever stands at the left end */
@@ -673,6 +675,7 @@ button.fi-pin { cursor: pointer; }
 
 @keyframes fi-meant { from { scale: 2.6; rotate: 60deg; opacity: 0; } }
 @keyframes fi-meant-waits { to { scale: .88; } }
+@keyframes fi-beats { 0%, 60%, 100% { opacity: .55; } 12% { opacity: 1; } 24% { opacity: .72; } 34% { opacity: 1; } }
 @keyframes fi-land { 0% { opacity: 1; scale: calc(.7 * var(--size, 1)); } 12%, 30% { opacity: 1; scale: calc(1.05 * var(--size, 1)); } 100% { opacity: 0; scale: calc(1.4 * var(--size, 1)); } }
 @keyframes fi-falls { to { translate: 0 960px; } }
 @keyframes fi-drifts { to { transform: translateX(-720px); } }
@@ -697,4 +700,4 @@ button.fi-pin { cursor: pointer; }
 @keyframes fi-pull { from { translate: 0 -22%; } 60%, to { translate: 0 22%; } }
 @keyframes fi-pump { from { transform: translateY(0); } to { transform: translateY(26%); } }
 @keyframes fi-struck { 0%, 100% { transform: none; } 30% { transform: translate(calc(-7 * var(--u)), 0) rotate(-2deg); } 65% { transform: translate(calc(6 * var(--u)), 0) rotate(1.5deg); } }
-@media (prefers-reduced-motion: reduce) { :is(.fi-rain, .fi-paper) { display: none; } :is(.fi-meant, .fi-body, .fi-trader[data-goes] .fi-air, .fi-card-sky .fi-fitted, .fi-crowd, .fi-dealt, .fi-waiting, .fi-up, .fi-bell, .fi-pump > .fi-handle, .fi-till em svg) { animation: none !important; } .fi-deck img { transition: none; } .fi-bell { display: none; } .fi-light, .fi-dusk { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :is(.fi-rain, .fi-paper) { display: none; } :is(.fi-meant, .fi-peril, .fi-body, .fi-trader[data-goes] .fi-air, .fi-card-sky .fi-fitted, .fi-crowd, .fi-dealt, .fi-waiting, .fi-up, .fi-bell, .fi-pump > .fi-handle, .fi-till em svg) { animation: none !important; } .fi-deck img { transition: none; } .fi-bell { display: none; } .fi-light, .fi-dusk { transition: none; } }
