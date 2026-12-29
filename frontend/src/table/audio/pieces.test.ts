@@ -33,3 +33,11 @@ it.each(found)('$game: one is not tired of it: no loop under 90 seconds, and har
   const calm = music.scenes.slice(0, 2); // where most of a match is
   for (const scene of calm) expect(comeBack(written(music, 3, minutes(music, 10), () => scene)), scene).toBeLessThan(minutes(music, 10) * 0.06);
 });
+
+it('no two games keep the same time, or hold the same chord between the last blow and the last page', () => {
+  const said = (music: Music<never>) => ({ time: `${music.beats} beats of ${Math.round(music.beat * 100)}`, holds: [...new Set(music.ends.holds.map((n) => n.pitch ?? n.on))].sort().join() });
+  for (const what of ['time', 'holds'] as const) {
+    const all = found.map(({ game, music }) => ({ game, is: said(music)[what] }));
+    for (const { game, is } of all) expect(all.filter((other) => other.is === is).map((other) => other.game), what).toEqual([game]);
+  }
+});

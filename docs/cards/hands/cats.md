@@ -764,12 +764,14 @@ saw: Doctor Naptime's head, their cat, above the line with a green edge; words: 
 - My best turn: round 7, The Cat Burglar led for the bowl as a 7 and beat Loud Kevin; I took The Landlord out of their sunbeam: 5 to 15 became 6 to 7. It needed the lead, 4 cats on my couch, and their Landlord lying where I could take him.
 - Their best turn: round 8, Princess Mayhem the Fourth led for the sunbeam as a 4 and traded sunbeams; both Landlords went to them, each worth 6 for the 6 cats on my couch: 6 to 7 became 5 to 23. It needed my full couch, both Landlords in my sunbeam, and the lead.
 
-# Third round, 29 December 2026
+# Third and fourth round, 29 December 2026
 
 Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/NNN.jpg`. To stand where the player stood: `KEPT=PLAYER.lead/kept/NNN.json` (the last one at or before the picture) with `seat.sh`.
 
 - F = cats3-desk: knows card games, at a desk, Regular and then Hard
 - R = cats3-phone: on a phone held sideways, Regular and then Hard
+- G = cats4-desk: knows card games, at a desk, Regular and then Hard
+- S = cats4-phone: on a phone held sideways, Regular and then Hard
 
 ### WRONG
 
@@ -855,6 +857,114 @@ expected: a number on every face, as with one face (071: 9) and with two (035: 1
 saw: bare round faces only. The numbers came only by holding each face, one after another (102 to 105: "Now 4", "Now 6", "Now 2", "Now 12"). While I pulled a cat, ribbons marked whom it beats, and the four faces changed their order for each cat I pulled (100, 101, 106), so I had to find them anew each time.
 **looked up:** mended in f63b7c43f2 with a test: every face beside a blanket has its number and keeps its place whatever is held; how many of them the cat beats stands on the blanket
 
+#### ~~G1 CANNOT TELL: I lead with The Brigadier and the three places promise different kinds of ranges~~
+where: match 1, round 2, picture 020
+did: pressed The Brigadier (11, leading) to lift him; tags came up on bowl, sunbeam and couch
+expected: the same kind of range everywhere, because I can lose or win wherever I send him
+saw: bowl "+3...6" and couch "+2...4" (as if I cannot lose there), sunbeam "0...+4" (as if I can lose there); nothing says why the sunbeam is different
+**looked up:** mended in 716d080f26 with a test: the ranges were true (The Brigadier beat all thirteen); the 0 in the sunbeam comes from Eclipse, and her face hangs on that sign now
+
+#### ~~G2 CANNOT TELL: a dark tag "13/13" with a rosette stands at the lower left of the garden~~
+where: match 1, round 2, picture 021
+did: moved the pointer with The Brigadier over the sunbeam
+expected: a word somewhere on what is counted
+saw: "13/13" beside a rosette; I take it as "wins against 13 of 13 cats they may hold", but no word says so
+**looked up:** mended in 8af3df3129: the count stays when the cat leaves the place, and says "Your cat beats all of the 13 cats they may answer with" to a mouse at rest
+
+#### ~~G3 CANNOT TELL: a round sign with two arrows stands on their couch and belongs to a cat nobody has played~~
+where: match 1, round 3, pictures 023 and 024
+did: rested the pointer on the sign left of their couch's "+2"
+expected: something about their couch or about Toby the Tubster, who alone lies on it
+saw: "Princess Mayhem the Fourth. Scrappy: When it leads, the smaller number wins. When she wins where 2 or more of their cats lie, they first trade every cat there with yours." No such cat is on the table; I do not know whose she is, or whether this is a warning
+added in round 4 (picture 026): the sign now also stands on their sunbeam, where they have two cats. So it seems to mark places where that cat would trade; Toby counts as two. Whose cat she is is still not said
+added in round 5 (picture 028): Snack Rush now leads with her on the couch, against my couch of three. So the sign was a cat THEY held, with "their cats" meaning their own. I had read it without knowing that it was about a cat in their hand or that my couch was in danger
+**looked up:** mended in 8af3df3129: pointed at, the arrows say "Their Princess Mayhem the Fourth. She may be in their hand. If she wins a round for this place, their cats here and yours change houses."
+
+#### ~~G4 CANNOT TELL: the tag promised a sure win, and the win emptied my couch~~
+where: match 1, round 6, pictures 043 and 044-3
+did: led Mittens McSophisticated onto my couch
+expected: more cats on the couch and +10 or more; the tag said "9/9" and "0...+16", and "-6...+4" on the couch, with no sign of what the -6 would be
+saw: they answered with Maximum Carnage, I won the tie, and he "lands on a couch, everyone else runs off it": all four of mine ran off, my number bonus fell from +8 to +2. That the -6 meant one such cat they might hold was not named anywhere on the page I looked at
+**looked up:** mended in 8af3df3129 with a test: the faces of Maximum Carnage and Loud Kevin hang on that sign, and its words name them
+
+#### ~~G5 WRONG: the faces of the cats that can answer me go away when I go to look at them~~
+where: match 1, round 8, pictures 052 to 057
+did: held The Prima Donna over my bowl; a row of seven small faces with numbers (15, 14, 14, 14, 13, 12, 11) came up at the lower left; then moved the pointer onto the faces to read who they are
+expected: to read them, as I could the two faces beside the blanket in round 7
+saw: as soon as the pointer left the bowl the row went; the faces cannot be reached while the cat is held. Two of the seven I do not know, and I would want to know what they do
+**looked up:** mended in 8af3df3129: the faces stay as the cat leaves the place, and say who they are while it is held
+
+#### ~~G6 CANNOT TELL: the row of ten rounds on the last page marks rounds without points in two ways~~
+where: match 1, after round 10, pictures 062 and 063
+did: looked at the row and rested the pointer on round 6
+expected: one sign for a round in which nobody gained
+saw: rounds 2, 4 and 8 have a "0" above the line; rounds 5 and 6 have a cat's face below the line, yet round 6 says "Nobody gained on the other" and "Round 6, the couch: 0". What a face above or below the line stands for is not said
+added in match 2, round 6 (picture 092): the same sign stands at all three of my places, because I hold Princess Mayhem the Fourth myself, and at their sunbeam, because they hold another one. So it stands in both houses at once and does not tell which of the two cats it speaks of; the picture is the same
+**looked up:** mended in f8e0a9602f: every round nobody gained in shows its 0, and at the left end stand the heads of the two houses, yours over the line and theirs under it
+
+#### ~~G7 CANNOT TELL: when Madam Inkblot wins, no words tell me what to do~~
+where: match 2, round 8, picture 106
+did: led Madam Inkblot to the sunbeam and won
+expected: a line that says to pick a cat that leaves, for 4 points
+saw: "Your choice" at the top, all my cats stand up, "Keep them all" under the clock, and three small signs (rosette, running cat, +4) above the sunbeam. I knew from her card what it was; the page itself does not say that the pressed cat is the one that leaves
+**looked up:** mended in 23716a356d: the head of the page asks "Send one away?" (and "Wake one of yours?", "Take one of theirs?", "To their bowl?", "Move one of yours?", "Which place?")
+
+#### ~~G8 WRONG: the three signs of Madam Inkblot lie on Eclipse's ears~~
+where: match 2, round 8, pictures 106 and 107
+did: nothing more than win with her at the sunbeam
+expected: signs beside the cats
+saw: the running cat and the edge of the "+4" lie over the head of Eclipse, the cat standing furthest back in the sunbeam
+added to 7 (picture 108): after pressing Eclipse two buttons came, "Keep them all" and "Send this one away". That says it; before the first press nothing did
+**looked up:** mended in 23716a356d: while something is asked, the signs stand in a row on the grass, clear of the ears of who sits up at the back of the sunbeam
+
+#### ~~G9 WRONG: the line for round 7 leaves out why winning cost me 18 points~~
+where: match 2, after round 10, picture 118
+did: rested the pointer on round 7 in the row of rounds
+expected: a line like the one of round 9, which says "won, and traded the cats in both sunbeams"
+saw: "Round 7: Princess Mayhem the Fourth beat The Cat Burglar for the bowl. 18 points their way." The trade of the bowls, which made the 18 points, is not named; read alone it says that I won and lost 18 for it
+**looked up:** mended in cc1b9e6963 with a test: "Princess Mayhem the Fourth won, and traded the cats at both bowls. 18 points their way."
+
+#### ~~S1 CANNOT TELL: the open book at the top right shows nothing when I tap it~~
+where: match 1, round 1, picture 024 and 025
+did: tapped the open book at the top right
+expected: the rules or a wiki page, because the same picture stands beside the word "Wiki" on the first page
+saw: the button turned lighter and stayed so; nothing else on the page changed, also not on a second look
+**looked up:** not the wiki but the frame, reproduced: a note that was read with a held finger is still open, and the tap on the book only closes it; the second tap opens the wiki. Told to the frame's builder
+
+#### ~~S2 WRONG: the picture on the second page of "How it plays" is cut off left and right~~
+where: match 1, round 1, picture 028
+did: menu, "How it plays", "Next"
+expected: the whole picture of the four kinds of cats and the two bowls, because the words under them are meant to be read
+saw: "eads: 2 better" without its first letter and its sign cut in half, "Leads unseer" without its end, and the number at the sick bowl cut to "-5" at the edge
+**looked up:** mended in d7edaf733b: drawn in the shape the page has for it, on an upright phone too, where it was cut as well
+
+#### ~~S3 CANNOT TELL: a big red and blue arrow sign lies on the other side's couch and names a cat that is not there~~
+where: match 1, round 2, picture 031 and 032
+did: after round 1 I held the finger on the round arrows beside their couch
+expected: something about the two cats lying there (Whispertoes and The Brigadier), because it stands on them and covers them
+saw: a note on "Princess Mayhem the Fourth": "When she wins where 2 or more of their cats lie, they first trade every cat there with yours." The only one I can see is the 4 in my own hand; the note does not say whether they have one too, or whether it means mine
+
+Added to 3 (round 4, picture 036): the same sign lay on my own sunbeam (034) while I held the Princess; when I had played her it went from there, but stayed on their couch, though none of the cats I see in their hand (7 and 9) is a Princess. So I still do not know whose Princess is meant there.
+
+Added to 3 (round 6, picture 044): now that both have new cats, they hold a 6 with a crown, which looks like a Princess. The sign on their couch stood there four rounds earlier, when that cat was not to be seen anywhere.
+**looked up:** mended in 8af3df3129 and f8e0a9602f: the arrows say whose she is, are smaller, and are gone when their whole hand is seen without her
+
+#### ~~S4 WRONG: the other side's points did not add up in rounds 7 and 8~~
+where: match 1, rounds 7 and 8, pictures 055, 057 and 061
+did: read their board beside the numbers it is made of
+expected: 14: their bowl said 11, their sunbeam 0 and the small paw sign beside the board said +3; and the green and red signs before my move in round 6 (picture 054) had said "8" and "+6"
+saw: the board said 13 for two rounds. In round 8 the sign said "+3" (picture 060), and then the board went from 13 to 17
+**looked up:** mended in 6541b26656 with a test (it ended at 13 and not 14, as here): the rules were right all along, the page set the last tick of five points after the one point that came behind them
+
+#### ~~S5 CANNOT TELL: a cat's head hangs at the sign with my points and I do not know what it says~~
+where: match 1, round 9, picture 062
+did: held The Cat Burglar over my bowl
+expected: only the span of points, as over the sunbeam (picture 063), where no head is
+saw: "-7 ... +10" with the head of Two Dinners at its left. The same head stands at the 8 in the window, as the one cat that beats mine, so I took it first for the cat that brings the -7, though losing to it would bring me 3
+
+Added to 4 (after the match, picture 055-2): the board was counting up in steps after round 6 ("11" with a "+1" flying to it) and stopped at 13, one short of 14. It stood right again only when the next points came, in round 8.
+**looked up:** mended in 716d080f26 and 8af3df3129: the face was of the likeliest answer (Two Dinners); now it is The Bedraggled Earl, who brings the -7, and the sign's words name him
+
 
 ### After each fight
 
@@ -904,3 +1014,35 @@ My deck Greg's Diary, theirs Shadow Cats.
 - Rounds with nothing to win: 1, 3 and 5, no cat in my hand could win; what was left was which one to lose. In round 10 no choice could change who won. In round 9, against the cat that lay there (The Cat Burglar, 4), every one of my three (9, 6, 5) won, and winning cost 18; I only learned that afterwards.
 - My best turn: round 6, Madam Inkblot for the bowl: 3 points for her, 4 more for sending Crumpet away, from 3 to 10. It needed the +2 for having lost round 5. Round 7 after it: The Brigadier (11) beat all six cats that could be under the blanket and brought 6, and that filled my bowl to 4 of 4.
 - Their best turn: round 9, The Cat Burglar, a 4 under a blanket for the bowl. She lost, two more cats came to my full bowl, all six were sick, and I went from 20 to 2. It needed my bowl at exactly 4 of 4, nothing in my hand below 5, and their leader seeing my hand.
+
+#### G
+
+### Match 1: Regular, Couch Empire (me) v Snack Rush. Lost 6 to 20, all 10 rounds played
+- What it asked: each round one cat; if I lead, also the place (bowl, sunbeam, couch). Weigh couch (bigger numbers later) against bowl and sunbeam (points now), and pick which cat to lose when no cat could win.
+- Began 0-0. Ahead 4-2, 6-5 to round 6. My couch stood at +8 then. Lowest: round 8, couch at 0 and 6-8 behind. End 6-20.
+- Knew the end from round 8: Jealous Delilah in their house switched my couch off and the tag said 0/7, so no cat of mine could win a round. Cause was round 6.
+- Card I did not want by then: Duchess Velvet and Madam Inkblot. Both do something only when they win, and nothing could win.
+- Nothing to decide: rounds 9 and 10 (every cat lost, only which one to give away); round 8 nearly so (only where to lose).
+- My best turn: round 4, The Magnificent Bartholomew led to the couch: won with 12, and Ottoman came from the basket beside him; couch from +2 to +8. It needed The Brigadier on the couch first for the size.
+- Their best turn: round 6, Maximum Carnage answered Mittens on my couch. He lost the tie, landed on my couch and drove four cats off (+8 to +2). It needed me to lead to a full couch. Beside it round 5, Princess Mayhem the Fourth traded couches, smaller number winning; needed two cats' worth on their own couch.
+
+### Match 2: Hard, Greg's Diary (me) v Shadow Cats. Lost 18 to 22, all 10 rounds played
+- What it asked: read their open hand (Gary Junior showed it to round 7) and count two rounds ahead; know which of my cats could still lose when I did not want to win; choose places by what Kevin, Knives and Burglar in their hand would do there.
+- Began 0-0, 12-0 after round 2, 14-0 after round 3. Lowest: 8-16 after round 7 (14-4 before it). 16-16 after round 8, end 18-22.
+- Knew the end from round 9: Princess Mayhem the Fourth led to the sunbeam and no cat of mine had less than 5. After it I was at 18-22 and every last lead of mine fell short if they answered with Knives, which I saw in their hand; they did. The turn that brought it about was round 7.
+- Card I did not want by then: Loud Kevin (moves my own cats off the bowl or into it; I gave him away in round 5 and they woke him to their hand), and at the end Tabitha, because Knives drives off whoever beats her.
+- Nothing to decide: round 10 almost (each lead lost to the same answer); round 4 little (every cat lost, Crumpet the cheapest).
+- My best turn: round 8, Madam Inkblot led to the sunbeam, won, and Eclipse sent away: +4, and the sunbeam worth 2 a cat again, 8 to 16 in one round. It needed Eclipse lying there and a couch of +3 so that she could not lose. Beside it round 1, Gary Junior led to the bowl with 2, smaller number winning: +6 and their hand open.
+- Their best turn: round 7, The Cat Burglar (3) led to my full bowl of four. Every cat I had was bigger, so I had to win and overfill it; the best way out, trading bowls with my own Princess Mayhem, was 18 points their way. It needed my bowl at 4 of 4, my couch at +4 and nobody under 4 in my hand. They had got the lead by giving up The Unobserved (9) to The Alley Phantom in round 6.
+
+#### S
+
+## Match 1: Regular, Shadow Cats (me) against Snack Rush. Won 25 to 18, 10 rounds.
+
+- What it asked of me: to see which rounds I can win at all (their hand lies open for me), to throw the least useful cat into the ones I cannot win, and to keep room at my bowl, because a fifth cat there turns 12 points into minus points.
+- How I stood: 0 to 0 at the beginning. Lowest: behind 4 to 7 after round 4, and 14 to 17 before round 9. End 25 to 18.
+- From when I knew: from the end of round 9 on, when The Cat Burglar had won and I had taken their Landlord (from 14 to 17 to 23 to 15). With Doctor Naptime in hand no last round could turn it.
+- The card I did not want: The Unobserved. In round 8 every cat of mine lost against the Princess leading ("the smaller number wins"), so I gave her away; a secret place helped me nothing.
+- Rounds with nothing to decide: round 2 (only The Shadow Loaf could win, and she won for certain) and round 10 (Two Dinners would have made my bowl sick, Doctor Naptime was the only other one).
+- My best turn: round 9. The Cat Burglar (3, 6 with my couch) led for the sunbeam, they answered with Toby (1), and she took The Landlord from their bowl to mine: 11 points my way. It needed three cats' worth on my couch, their couch switched off by Jealous Delilah, whom I had won in round 7, and an answer other than their Two Dinners.
+- Their best turn: round 8. Princess Mayhem the Fourth (4) led for the couch and won, traded both couches and got my Landlord: 5 points their way. It needed two cats on their couch and nobody of mine smaller than 4.

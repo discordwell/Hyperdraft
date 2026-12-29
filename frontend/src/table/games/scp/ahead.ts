@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { pic, unpack } from '../../kit';
 import type { Step } from '../../types';
 import { bakedHall, bakedHouse } from './lamps';
+import { frontFiles, frontOf } from './DoorPainting';
 import { LARGE, PEOPLE_FILES, SMALL } from './Face';
 import decks from './decks.json';
 import { known, type Scp } from './types';
@@ -81,7 +82,7 @@ export function usePaintings(steps: readonly Step<Scp>[]) {
       if (known(card)) for (const width of [SMALL, LARGE]) unpackAhead(card.art, width);
     }
     const board = steps[steps.length - 1]?.board;
-    for (const card of Object.values(board?.cards ?? {})) if (known(card) && card.kind === 'door') paintingAhead(card.art, 700);
+    for (const card of Object.values(board?.cards ?? {})) if (known(card) && card.kind === 'door') { const front = frontOf(card); if (front) frontFiles(front).forEach(fetchAhead); else paintingAhead(card.art, 700); }
     for (const id of [...(board?.you.side === 'guards' ? board.you.hand : []), ...(board?.cells ?? []).map((c) => c.card)]) {
       const card = id === null ? undefined : board!.cards[id];
       if (known(card) && card.kind !== 'door') unpackAhead(card.art, laidWidth());

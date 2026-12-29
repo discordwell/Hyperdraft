@@ -165,7 +165,7 @@ def test_hard_lays_down_what_only_loses_life_standing():
 
 
 def serpent_before_two_warriors() -> Scene:
-    spent = ["Premature Burial", "Metamorphosis", "Chaos Sorcerer", "Nobleman of Crossout", "Book of Moon", "Nobleman of Crossout", "Sakuretsu Armor", "Man-Eater Bug",
+    spent = ["Premature Burial", "Metamorphosis", "Exiled Force", "Nobleman of Crossout", "Book of Moon", "Nobleman of Crossout", "Sakuretsu Armor", "Man-Eater Bug",
              "Metamorphosis", "Call of the Haunted", "Scapegoat", "Bottomless Trap Hole"]
     theirs, held, down = ["Marauding Captain", "D.D. Warrior Lady"], ["Don Zaloog", "Warrior Lady of the Wasteland"], ["Bottomless Trap Hole"]
     s = Scene(mine=["Sinister Serpent/set"], hand=["Tribe-Infecting Virus"], theirs=theirs, their_hand=held, their_backs=down, grave=spent,

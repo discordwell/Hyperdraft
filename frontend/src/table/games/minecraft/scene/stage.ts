@@ -397,11 +397,11 @@ export class Stage {
       } else if (throws && before && a.as === 'thing' && !a.fade && !calm() && (!was || was.gone) && this.live.has(throws)) {
         goes.set(a.id, { after: this.toss(this.live.get(throws)!, a, t), ms: 140, by: null });
       } else if (!was || was.gone) {
-        const card = out?.id === a.id && before && a.as !== 'monster' && this.places && !calm() ? this.overPage(a, out.x, out.y) : null;
+        const card = out?.id === a.id && before && this.places && !calm() ? this.overPage(a, out.x, out.y) : null; // a monster too: it rose from the ground far from the card one was looking at (29 December 2026)
         const after = card ? STEPS_OUT : COMES * LANDS;
         this.live.set(a.id, { a, from: a.at, moved: 0, takes: SLIDE, by: GOES, born: before && !a.fade && !card && !calm() ? t : -1e6, hurt: 0, force: 0, dir: [0, 0], let: card ? { ...card, t, ms: STEPS_OUT } : undefined });
         if (before && !a.fade) {
-          if (a.as !== 'monster') this.lands(a, t + after);
+          if (a.as !== 'monster' || card) this.lands(a, t + after);
           goes.set(a.id, { after, ms: 140, by: null });
         }
       } else {
