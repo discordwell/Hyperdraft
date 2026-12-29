@@ -10,17 +10,20 @@ import { Grain, Ribs, u } from './Cloth';
 import { CREAM, LAND, mix, type Dye } from './cloth/dye';
 import { dyesOf, sizeOf } from './cut';
 import { Body } from './Figure';
-import { layout, type Layout } from './layout';
+import { layout, onSide, type Layout } from './layout';
 import { stitched, type Sewn } from './stitched';
 import './ending.css';
 
+const BAND = 116; // px: `.ty-end-band` on a low window, and what lies under it
 const GOLDEN = ['#a8752c', '#cf9c43', '#eccb74', '#fdf0c2'], PALE = ['#8f8799', '#bdb4b8', '#e2d8c6', '#f6eeda'];
 
 /** The bare piece of the warp the words are sewn on: its middle, and the room there is. */
 function bareOf(l: Layout, loser: Who): { x: number; y: number; w: number; h: number } {
   const { foe, you } = l.hem, x = l.W / 2;
   if (l.phone) return loser === 'foe' ? { x, y: (72 + foe.y) / 2, w: 382, h: foe.y - 72 } : { x, y: (you.y + l.H - 232) / 2, w: 382, h: l.H - 232 - you.y };
-  return loser === 'foe' ? { x, y: foe.y / 2 + 6, w: 1130, h: foe.y - 14 } : { x, y: (you.y + l.H - 190) / 2, w: 1130, h: l.H - 190 - you.y };
+  // On a phone on its side the band is measured in pixels, and larger (`ending.css`): it lay over the lower half of "You lost" (a filmer, 2026-12-29).
+  const band = onSide(l) ? BAND / l.u : 190, top = you.y - (onSide(l) ? 34 : 0);
+  return loser === 'foe' ? { x, y: foe.y / 2 + 6, w: 1130, h: foe.y - 14 } : { x, y: (top + l.H - band) / 2, w: 1130, h: l.H - band - top };
 }
 
 function wordsOf(l: Layout, won: boolean | null, text: string, dye: Dye): { at: ReturnType<typeof bareOf>; sewn: Sewn } {
