@@ -3,6 +3,7 @@
 // drawn by lot stands in both.
 
 import { ALL, G } from "./cities.ts";
+import type { Picture } from "./drawn/index.js";
 import { person } from "./drawn/index.js";
 import { type Pen, lot, sheet } from "./pen.ts";
 import type { Today } from "./places.ts";
@@ -11,7 +12,7 @@ import { PLACE } from "./places.ts";
 /** What of an encounter its picture shows. `with`: whoever is there; `then`: whoever comes in their place. */
 export type Aboard = { readonly holds: string; readonly chosen: string | null; readonly with?: string | undefined; readonly then?: string | undefined };
 
-const W = ALL.x1 - ALL.x0, TALL = 1.5, FOOT = 197;
+const W = ALL.x1 - ALL.x0, TALL = 1.5, FOOT = 197, /** So far into sitting down somebody sleeps. */ ASLEEP = 3;
 /** The windows: where the first begins, how wide each is with its frame, and how high they are. */
 const PANE = { from: -44, step: 92, w: 84, y: 26, h: 92 } as const;
 
@@ -28,9 +29,20 @@ function outside(p: Pen, t: number, stands: boolean): void {
 }
 /** The bets on which the light is green, and the bus leaves whoever runs behind. */
 const GREEN: ReadonlySet<string> = new Set(["bus", "him-lost"]);
+/** Somebody who leans: turned round their feet by so much. */
+function tilted(p: Pen, who: Picture, x: number, y: number, turn: number): void {
+  p.to.save();
+  p.to.translate(p.x + x, p.y + y);
+  p.to.rotate(turn);
+  p.to.translate(-p.x - x, -p.y - y);
+  p.to.imageSmoothingEnabled = false;
+  p.put(who, x, y);
+  p.to.restore();
+}
 /** Somebody runs along outside, as fast as the bus, until the light decides it: `foot` is where the road is seen in its window. */
 function runs(p: Pen, { with: who = "", chosen }: Aboard, t: number, foot: number, zoom: number): void {
-  if (chosen === null) p.put(person(who, { grey: 1, pose: "walk", t: (t * 2) % 1, yaw: 40, zoom }), 206 + Math.round(Math.sin(t) * 5), foot);
+  // Bent forward, and every other step off the ground.
+  if (chosen === null) tilted(p, person(who, { grey: 1, pose: "walk", t: (t * 2) % 1, yaw: 40, zoom }), 206 + Math.round(Math.sin(t) * 5), foot - (Math.floor(t * 4) % 2) * 3, 0.24);
   else if (!GREEN.has(chosen)) p.put(person(who, { grey: 1, pose: "signed", t, zoom }), 214, foot);
 }
 /** The road out of the painted window, over the heads of those who bet. */
@@ -74,11 +86,13 @@ function beside(p: Pen, t: number, aboard: Aboard, painted: boolean): void {
     // Whoever is his already has their colours; whoever signs has them from then on.
     case "better": return put(chosen === "you" ? (then ?? "") : (who ?? ""), chosen === "you" ? "signed" : "work", 216, TALL, chosen === "go" ? 1 : 0);
     case "seat": return put(who ?? "", chosen === "come" ? "signed" : "stand", 216, TALL, chosen === "come" ? 0 : 1);
-    case "shoulder": return p.put(person(who ?? "", { grey: chosen === "still" ? 0 : 1, pose: chosen === "still" ? "signed" : "wait", wait: 1, t, yaw: -70, zoom: TALL }), chosen === "still" ? 214 : 192, FOOT);
+    // Fast asleep, and against him.
+    case "shoulder": return chosen === "still" ? put(who ?? "", "signed", 214, TALL, 0, -70) : tilted(p, person(who ?? "", { grey: 1, pose: "sit", t: ASLEEP, yaw: -40, zoom: TALL }), 194, FOOT, -0.14);
   }
 }
-const he = (p: Pen, t: number, him: Today, { holds, chosen }: Aboard): void =>
-  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: chosen === "sleep" || chosen === "back" ? "lie" : "stand", t: chosen === "sleep" || chosen === "back" ? 1.4 : 1 + (t % 6), sign: false, zoom: TALL }), holds === "shoulder" ? 146 : 138, FOOT + (chosen === "sleep" || chosen === "back" ? 8 : 0));
+/** Lying down he is longer than he is wide standing: so far to the right that his head is in the picture. */
+const he = (p: Pen, t: number, him: Today, { holds, chosen }: Aboard): void => ((lies) =>
+  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: lies ? "lie" : "stand", t: lies ? 1.4 : 1 + (t % 6), sign: false, zoom: TALL }), lies ? 164 : holds === "shoulder" ? 146 : 138, FOOT + (lies ? 8 : 0)))(chosen === "sleep" || chosen === "back");
 
 const last = new WeakMap<HTMLCanvasElement, string>();
 /** All of it, or only who is in it over a painting; anew four times a second. */
