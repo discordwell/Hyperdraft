@@ -2,7 +2,7 @@
 
     python scripts/table/lists.py wolfpack carrier --seconds 400 "" "-Sea Scout +Coastal Raider" "-Long Hunter +The Ace"
 
-The first name is the fleet that is changed, the second who it meets (several with commas). "" is the list as it stands. ``--bot regular`` or
+The first name is the fleet that is changed, the second who it meets (several with commas). "" is the list as it stands, "~Wolf Cub hull 3" another number on a card. ``--bot regular`` or
 ``hard``. Prints what each list wins of 100 with its 95% margin, and how many of the deals it shares with the first list turned either way.
 Run it compiled (four times as many matches, the same moves): ``lists.sh`` beside it does that in a copy.
 """
@@ -27,14 +27,18 @@ from src.cards.depths.fleets import CARDS, FLEETS  # noqa: E402
 
 
 def changed(fleet: Any, change: str) -> Any:
-    """The fleet with cards taken out ("-Sea Scout") and put in ("+2 The Ace")."""
-    left = Counter({card.name: n for card, n in fleet.list})
-    for part in re.split(r"\s+(?=[+-])", change) if change else ():
+    """The fleet with cards taken out ("-Sea Scout") and put in ("+2 The Ace"), or with another number on a card ("~Wolf Cub hull 3")."""
+    left, cards = Counter({card.name: n for card, n in fleet.list}), dict(CARDS)
+    for part in re.split(r"\s+(?=[+~-])", change) if change else ():
+        if number := re.fullmatch(r"~(.+) (torpedoes|sonar|power|hull) (\d+)", part):
+            name, what, n = number.groups()
+            cards[name] = dataclasses.replace(cards[name], **{what: int(n)})
+            continue
         sign, n, name = re.fullmatch(r"([+-])(\d*)\s*(.+)", part).groups()
         assert name in CARDS, f"no card {name!r}"
         left[name] += (1 if sign == "+" else -1) * int(n or 1)
     assert sum(left.values()) == sum(n for _, n in fleet.list) and min(left.values()) >= 0, f"{change!r}: {sum(left.values())} cards"
-    return dataclasses.replace(fleet, list=tuple((CARDS[name], n) for name, n in left.items() if n))
+    return dataclasses.replace(fleet, list=tuple((cards[name], n) for name, n in left.items() if n))
 
 
 def work(args: argparse.Namespace, nth: int, until: float, out: Any) -> None:
