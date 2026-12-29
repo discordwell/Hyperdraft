@@ -94,7 +94,7 @@ const refusedAt = (moves: readonly Move[], kind: string, placement: string) => m
 
 /** What a break-in stakes, over the curtain before the match is spent. What it could meet is in the corridor (`Suspects`). */
 function Stake({ cell, card }: { cell: Cell; card: Card | undefined }) {
-  const { board, hold, by, preview } = usePlay<Scp>(), drag = hold && by === 'drag' ? '' : undefined; // a card carried there lies over the curtain
+  const { board, hold, by, preview, aimed } = usePlay<Scp>(), drag = hold && by === 'drag' && !aimed?.targets.length ? '' : undefined; // a card carried there lies over the curtain; one that is pointed from the hand does not, and under the curtain are the doors it is pointed at (2026-12-29)
   const sure = known(card) && card.kind === 'monster', takes = stakeOf(cell, board, sure, hold ? (preview?.board as Scp | undefined) : undefined), costs = <Taken {...takes} />, free = takes.burns[1] + takes.money[1] === 0;
   if (cell === board.office) return <span className="scp-stake" data-drag={drag} data-of="office"><b><Sign is="card" />1<i>/{board.foe.hand_size}</i></b>{!free && costs}</span>;
   if (sure) return <span className="scp-stake" data-drag={drag} data-sure=""><b><Sign is="open" />+{card.gets?.[1] ?? card.worth}</b>{!free && costs}</span>;
@@ -209,7 +209,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
       <div className="scp-info" style={s.phone ? spot(r[0], r[1], { width: unit(r[2] - r[0]), height: unit(r[3] - r[1]) }) : spot(c[2] + 16, c[1] + 12)} data-hot={cell.heat ? '' : undefined} aria-hidden={false}>
         {office ? <span className="scp-cut scp-count" data-say={SAYS.office(board[who].hand_size, board.office.open_to_run !== false)}><Sign is="card" /><Stat of={`${who}.hand_size`} floats={false} late={lateFor(flight, 'draw')} label="The guards' hand" /></span> : id !== null && (
           <>
-            <span className={cell.heat || play.preview?.change(`cells.${place - 1}.heat`) ? 'scp-red scp-heat' : 'scp-cut scp-heat'} data-asks="" /* what is told of the cell lay over it (2026-12-27) */ data-say={SAYS.heat(cell.heat, card)}>
+            <span className={cell.heat || Number(heat) > 0 /* what may be there does not make it red: a match over one cell reddened the 0 of the others (2026-12-29) */ ? 'scp-red scp-heat' : 'scp-cut scp-heat'} data-asks="" /* what is told of the cell lay over it (2026-12-27) */ data-say={SAYS.heat(cell.heat, card)}>
               {((n: ReactNode) => (more ? <MoveButton move={more} twice className="scp-bare">{n}</MoveButton> : n))(<><Sign is="heat" />{breaking ? <span className="t-stat"><span className="t-now">{cell.heat}</span></span> /* the card is gone then, and a 0 stood beside nothing (2026-12-27) */ : <Stat of={`cells.${place - 1}.heat`} good={guards ? 'up' : 'down'} label="Heat" />}{monster && <i>/{card.need}</i>}</>)}
             </span>
             {guards && sees && !monster && <span className="scp-cut scp-bait" data-say={SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by)}><Sign is="burn" /><Stat of={`cells.${place - 1}.lie_burns`} floats={false} label="This lie burns" /></span>}

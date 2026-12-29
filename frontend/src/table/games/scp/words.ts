@@ -66,6 +66,7 @@ export const SAYS = {
     return n ? `${n} heat${n >= 5 ? ', the most there can be' : ''}: a lie burns ${some(n, 'card')} more, and a monster that needs ${n === 1 ? 1 : `${n} or less`} can be locked up.` : '0 heat. Each one makes a lie burn 1 card more, and brings a monster nearer to being locked up.';
   },
   office: (n: number, open = true) => open ? `The guards' hand: ${n}. Whoever breaks in here sees one card of it: a monster is stolen, anything else stays.` : `The guards' hand: ${n}. The office has been broken into this turn, and only once a turn can it be.`,
+  officeHeat: (n: number) => `${n} heat, as long as this break-in lasts. If the card seen in the office is no monster, ${some(n, 'card')} burn${n === 1 ? 's' : ''}.`, // an alarm before the office said +1, and no heat was to be seen anywhere (2026-12-29)
   cameBack: "It went back to the guards' hand.",
   empty: (guards: boolean) => (guards ? 'An empty cell. Any card can be laid here, face down.' : 'An empty cell. There is nothing in it to steal.'),
   way: 'Up to 3 doors can stand here.',
