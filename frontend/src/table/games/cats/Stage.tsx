@@ -154,7 +154,7 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
   const goes = play.hold ? play.by === 'tap' ? -1 : hand.findIndex((c) => c.id === play.hold!.source) : -1, up = play.hold ? -1 : hand.findIndex((c) => c.id === play.raised);
   const lies = (c: Shown) => !c.ghost && !last && board.marks[c.id]?.wins === false && play.raised !== c.id && !(play.hold?.source === c.id && play.by === 'tap');
   // On a phone a full hand reaches from edge to edge: the first head and its number are whole, and of the last one only the tail is outside (the film report, 2026-12-29). Each stands with its head over its place.
-  const [from, until] = at.phone ? [33 * at.s, at.W - (n && lies(hand[n - 1]) ? 60 : 42) * at.s] : [-Infinity, Infinity], full = at.phone && n > 1 && (n - 1) * step > until - from, far = full ? (until - from) / (n - 1) : step;
+  const until = at.phone ? at.W - (n && lies(hand[n - 1]) ? 60 : 42) * at.s : Infinity, from = at.phone ? Math.max(33 * at.s, until / (2 * n - 1)) : -Infinity /* the part of the blanket it is touched on is whole as well */, full = at.phone && n > 1 && (n - 1) * step > until - from, far = full ? (until - from) / (n - 1) : step;
   const middle = (i: number) => (full ? from + i * far : at.hand.x + at.hand.w / 2 + (i - (n - 1) / 2) * step), leans = (c: Shown) => (at.phone && lies(c) ? -tagAt(find(c.id)?.key ?? 'tabitha', 'loaf', handU * at.s)[0] : 0);
   const rows = n ? rowsUnder(hand.map((c) => (c.ghost ? '' : find(c.id)?.says)), hand.map((_, i) => middle(i)), far, at.marks.hand, [5, at.W - 5]) : [];
   hand.forEach((c, i) => {
