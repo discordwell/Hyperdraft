@@ -174,7 +174,7 @@ def test_what_goes_through_a_sinking_guard_is_shown_and_said():
     C.do(s, Move("fire", "Hammerhead", ("f0",)))
     s.boats["Wolf Cub"].damage = 1
     flag = s.boats["f0"].left
-    through = flag - (CARDS["Hammerhead"].power - 1 - 1)
+    through = flag - (CARDS["Hammerhead"].power - 1 - (CARDS["Wolf Cub"].hull - 1))
     assert told(s)["shot"]["guards"]["Wolf Cub"]["hull_left"] == {"Wolf Cub": 0, "f0": through}
     assert told(s)["shot"]["guards"]["Listening Post"]["hull_left"] == {"Listening Post": 0}
     assert f"your Flagship {flag} → {through}" in next(a for a in listed(s) if a.id == "guard:Wolf Cub").label

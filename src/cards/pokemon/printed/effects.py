@@ -900,7 +900,7 @@ def _one_of_each(g: Game, m: Mon) -> list[str]:
 
 def _switch_to(g: Game, me: int, pick: str, source: str) -> None:
     where = next(m for m in g.seats[me].mons() if pick in m.energy)
-    g.ask(me, "attach", f"{source}: {g.cards[pick].name} to", [m.id for m in g.seats[me].mons() if m is not where],
+    g.ask(me, "attach", f"{source}: {g.cards[pick].name} to which Pokémon?", [m.id for m in g.seats[me].mons() if m is not where],
           _switched, pick, where.id, label="Move it to {}", source=source)
 
 

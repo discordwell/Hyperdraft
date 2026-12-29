@@ -121,9 +121,13 @@ export function leaves(step: Pick<Step<DepthsBoard>, 'beats'>, before: DepthsBoa
   return last < 0 ? 0 : Math.max(0, DROWNS - 0.25 * (step.beats.length - 1 - last));
 }
 
+/** One order that strikes again and again (Dive Order with three boats under Crush-Depth Doctrine: six waves in eleven seconds, 2026-12-29) is told in full once, and from then on quicker. */
+const [MANY, QUICKER] = [2, 0.5];
 export function beat(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBeat | null {
   const one = beatOf(raw, board, step);
   const answer = one && answerAt(step, raw);
+  const strikes = (step.beats as unknown as Raw[]).flatMap((b, i) => (b.kind === 'strike' ? [i] : []));
+  if (one && strikes.length > MANY && step.beats.indexOf(raw as unknown as Beat) >= strikes[1] && !one.shows) return { ...one, lasts: (one.lasts ?? 1) * QUICKER };
   if (one && step.by && buzzes(step) && !one.stirs?.length && !board.cards[step.source!]?.stirs) {
     const lasts = (board[step.by].shots > 0 ? SWARM : FIRST)[one.kind];
     if (lasts) return { ...one, lasts };

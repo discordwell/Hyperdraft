@@ -3,12 +3,17 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from pathlib import Path
 from typing import Any
 
 from src.cards.pokemon.printed.decks import deck_list
 from src.cards.pokemon.printed.effects import ABILITIES, ATTACKS, TRAINERS
 from src.engine.pokemon_core import Ability, Attack, Card
+
+
+# A sign that is printed as a picture came out of the scan's text as a bare word: "costs Colorless less" (2026-12-29).
+SYMBOL = re.compile(r"\b(Colorless|Fire|Water|Grass|Lightning|Psychic|Darkness|Fighting|Metal) (less|more)\b")
 
 
 def _card(n: int, d: dict[str, Any]) -> Card:
@@ -31,7 +36,7 @@ def _card(n: int, d: dict[str, Any]) -> Card:
 
 
 CARDS: dict[str, Card] = {
-    d["name"]: _card(n, d) for n, d in enumerate(json.loads(Path(__file__).with_name("cards.json").read_text()), 1)}
+    d["name"]: _card(n, d) for n, d in enumerate(json.loads(SYMBOL.sub(r"1 \1 Energy \2", Path(__file__).with_name("cards.json").read_text())), 1)}
 
 
 def dealt_cards(decks: tuple[str, str], seed: int = 0) -> tuple[dict[str, Card], tuple[list[str], list[str]]]:

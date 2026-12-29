@@ -994,7 +994,7 @@ class Game:
     def take_refusal(self, seat: int) -> Optional[str]:
         s = self.sides[seat]
         if not self.may_take(seat):
-            return self._had(s)
+            return self._had(s) if s.tended == "burn" else "Only one card a turn comes back, whatever you may still burn"
         if len(s.hand) >= HAND_MAX:
             return "Your hand is full"
         return None
