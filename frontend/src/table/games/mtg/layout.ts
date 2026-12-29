@@ -238,8 +238,9 @@ export function rows(list: Body[], row: Row, step: number): [string, Spot][] {
   return deep(list, row, one.k) ? crowd(list, row) : one.spots;
 }
 
-/** So much of somebody's width may be behind another one who comes. */
-const HIDES = 0.2;
+/** So much of somebody's width may be behind another one who comes: the hem of the cloth it is sewn on. More, and they all move up instead (four players of
+ *  28 and 29 December: whose arm is this, with the meadow empty beside them). */
+const HIDES = 0.03;
 /** Where one more finds a place among those who stand, and nobody moves for it: at the free end, where somebody has gone, before two larger ones a little
  *  smaller, or behind them; what is least in the way, and nothing written ever lies on what is written. Null: there is none. `clean`: nor where it would hide
  *  one of a row, or be hidden (three players of 28 December: six creatures lay on one another, with the meadow empty beside them). */
@@ -253,7 +254,7 @@ export function joins(b: Body, stood: readonly (readonly [Body, Spot])[], row: R
   for (const far of row.rise > 0 && !strict ? [false, true] : [false]) {
     const same = stood.filter(([, s]) => isFar(s) === far), other = stood.filter(([, s]) => isFar(s) !== far);
     const full: Spot = far || crowded ? inRank(b, 0, far, row, gap) : { x: 0, y: row.y, k: Math.min(k0, Math.max(Math.min(k0, row.k), (row.tall ?? row.y) / b.h), (row.y - air - HEM) / (b.h - air)), z: 16 };
-    for (const part of far ? [1, 0.8] : strict ? [1, 0.9, 0.8] : [1, 0.9, 0.8, 0.7, 0.6]) for (const bare of b.bare < b.tag ? [false, true] : [false]) {
+    for (const part of far ? [1, 0.8] : strict ? [1, 0.9] : [1, 0.9, 0.8, 0.7, 0.6]) for (const bare of b.bare < b.tag ? [false, true] : [false]) {
       const k = full.k * part, w = b.w * k, own = bare ? b.bare : b.tag, half = Math.max(own, w * 0.86, w - 12) / 2; // on a phone the board ends 6 behind the row
       for (let x = row.x0 + half; x <= row.x1 - half + 1; x += 6) {
         let cost = (1 - part) * 1.2 + (bare ? 0.2 : 0) + (crowded ? (far !== !!b.air ? 0.15 : 0) : Math.abs(x - w / 2 - end) * 0.0004 + (far ? 0.5 : 0)), room = 2 * Math.min(x - row.x0, row.x1 - x) + own;
