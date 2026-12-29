@@ -435,7 +435,7 @@ function comesToTheMiddle(street: HTMLElement, banner: HTMLElement, u: number, d
   return new DOMRect(base.left + base.width / 2 - r.width * k / 2, r.top + y, r.width * k, r.height * k); // it hangs from the middle of its pole
 }
 /** Before the others for so long; apart from the way it goes, which then runs on the compositor and is not late on a slow page: the number stood there before the banner had come. */
-export const over = (it: HTMLElement, zIndex: number, duration: number): Animation => it.animate([{ zIndex }, { zIndex }], { duration });
+const over = (it: HTMLElement, zIndex: number, duration: number): Animation => it.animate([{ zIndex }, { zIndex }], { duration });
 /** A hit on somebody's Capital: what brings them nearer to losing is louder than a balloon that bursts beside it, the more so the more it takes (it was the other way round, 2026-12-29). */
 const hits = (n: number, how: { after?: number; pan: number }): Parameters<typeof say> => (n >= 7 ? ['slam', { ...how, gain: 1 + Math.min(1.5, (n - 7) / 3) }] : n >= 4 ? ['hit', { ...how, gain: n / 2 - 0.5 }] : ['graze', { ...how, gain: n - 1 }]);
 /** Light round the place, behind the two whom it is about. */

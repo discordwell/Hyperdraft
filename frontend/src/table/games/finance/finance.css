@@ -88,7 +88,7 @@
 .fi .t-then { font-size: .92em; }
 
 /* Once it is being done nothing of what was foreseen stays on anybody. */
-.fi[data-deed] :is(.t-fate, .t-then) { display: none; } .fi[data-deed] .fi-trader:not([data-does], [data-acting]):not(:hover) > .fi-name { opacity: 0; }
+.fi[data-deed] :is(.t-fate, .t-then) { display: none; } .fi[data-deed] .fi-trader:not([data-does], [data-acting]):is(*, :hover) > .fi-name { opacity: 0; }
 /* Who dies of it, or is out by it: white on the dark red of a wound, readable on a balloon of any colour. */
 .fi-doom { position: absolute; display: grid; place-items: center; width: calc(66 * var(--u)); height: calc(66 * var(--u)); border-radius: 50%; background: radial-gradient(circle at 40% 34%, #c22a30, #7a0c12 72%); box-shadow: 0 0 0 calc(3 * var(--u)) #fff4dc, 0 calc(3 * var(--u)) calc(9 * var(--u)) rgb(20 10 40 / .55); color: #fff; pointer-events: none; animation: t-pop .16s; }
 .fi-doom svg { width: 74%; height: 74%; }
@@ -337,7 +337,7 @@ button.fi-pin { cursor: pointer; }
 .t-table:has(.fi-trader[data-ghost]) .t-held:has(.fi-trader) { opacity: 0; }
 .t-table:has(.fi-till [data-aimed]) .t-held-card { opacity: .4; }
 /* A card for the whole street is held where it can be let go: who dies of it must be seen through it. */
-.t-table:has(.fi .t-fate) .t-held[data-aimed]:not(:has([data-kind=trader])) .t-held-card { opacity: .4; scale: .8; }
+.t-table:has(.fi .t-fate) .t-held[data-aimed]:not(:has([data-kind=trader])) .t-held-card { opacity: .7; scale: .8; }
 .fi-till .fi-pile { position: absolute; left: calc(140 * var(--u)); bottom: calc(58 * var(--u)); }
 .fi-till .fi-pile + .fi-pile { bottom: calc(10 * var(--u)); }
 
