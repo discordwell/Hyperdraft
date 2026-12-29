@@ -94,10 +94,22 @@ export function Strength({ id, card, late, reached = card.atk }: { id: string; c
   return (
     <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready && !stopped} className="yg-strength">
       <Sign name={atk ? 'blade' : 'shield'} />
-      {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} late={late} />}
+      {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} late={late} floats={false} />}
       {way && <Sign name={way} className="yg-way" data-way={way} />}
     </Chip>
   );
+}
+
+/** What the move that is looked at would make of how it stands, beside how it stands now: turned, laid face-down, or gone over to the other side. */
+export function Becomes({ id, card, side }: { id: string; card: Card; side: 'you' | 'foe' }) {
+  const { preview } = usePlay<DuelBoard>(), then = preview?.board as DuelBoard | undefined, c = then?.cards[id];
+  if (!then || !c || card.hidden) return null;
+  const there = then[side].monsters.includes(id) ? side : then[side === 'you' ? 'foe' : 'you'].monsters.includes(id) ? 'over' : null;
+  if (there === 'over') return <Chip className="yg-becomes" label={side === 'foe' ? 'Comes to your side' : 'Goes to their side'}><Sign name={side === 'foe' ? 'down' : 'up'} /></Chip>;
+  if (!there || c.stands === card.stands || !c.stands) return null;
+  if (c.stands === 'set') return <Chip className="yg-becomes yg-laid" label="Is turned face-down"><Spiral /></Chip>;
+  const atk = c.stands === 'atk';
+  return <Chip tone={atk ? 'attack' : 'guard'} className="yg-becomes" label={`Is turned to ${atk ? 'attack' : 'defence'}`}><Sign name={atk ? 'blade' : 'shield'} />{atk ? c.atk : c.def}</Chip>;
 }
 
 /** What a card waits for, as signs. */

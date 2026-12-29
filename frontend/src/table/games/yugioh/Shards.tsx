@@ -6,6 +6,7 @@ import { still } from '../../kit/motion';
 import { causeOf, type Happened } from './beat';
 import { ICE, burns, flames, iced } from './element';
 import { chips, dust, footOf, jolt, rays, whirl } from './grit';
+import { gathers } from './gather';
 import { gulp, swallow } from './maw';
 import { paintingOf, ready } from './paintings';
 import { pieces, type How } from './pieces';
@@ -296,9 +297,18 @@ export function Shards() {
     if (mine) lies!.style.visibility = 'hidden';
     burnsOut(r, mine ? { x: r.left + r.width / 2 - base.left, y: r.top - base.top + r.height * 0.1, w: Math.max(w * 0.8, r.width) } : { x: court.W / 2, y: Math.max(w * 0.7, y), w }, board.cards[out]?.art, side, !mine);
   }, [out && `${table.coming?.n}.${table.beats.length}`]); // eslint-disable-line react-hooks/exhaustive-deps
+  const made = now?.what === 'comes' && (now as { from?: string }).from === 'extra' && now.card ? now.card : null;
+  useLayoutEffect(() => { // five go into the one: out of the graveyard and off the court, round its place, and down
+    const after = table.coming?.board as DuelBoard | undefined, side = now?.who ?? 'you', base = document.querySelector('.yg-court')?.getBoundingClientRect(), pile = document.querySelector(`.yg-pile[data-of=grave][data-side=${side}]`)?.getBoundingClientRect();
+    if (!made || !after || !base || !pile?.width) return;
+    const slot = after[side].monsters.indexOf(made), at = court.monster(side, Math.max(0, slot), after[side].monsters, 'atk', 0), [x, y] = court.project(at.x, 0, at.z);
+    const into = after[side].banished.filter((id) => !board[side].banished.includes(id));
+    gathers(into.map((id) => ({ art: board.cards[id]?.art, from: el(`thing:${id}`)?.getBoundingClientRect() ?? pile, tone: side as Tone })), { x: base.left + x, y: base.top + y }, { w: 118 * court.s * (court.phone ? 1.4 : court.short ? 1.5 : 1), room: 215 * court.s }, table.beatMs);
+  }, [made && `${table.coming?.n}.${table.beats.length}`]); // eslint-disable-line react-hooks/exhaustive-deps
   const lost = now?.what === 'discard' && (now as { lost?: boolean }).lost && now.card ? now.card : null;
   useLayoutEffect(() => {
-    const r = lost && [...document.querySelectorAll<HTMLElement>('.yg-theirs-card')].pop()?.getBoundingClientRect(), pile = document.querySelector('.yg-pile[data-of=grave][data-side=foe]')?.getBoundingClientRect(), w = (court.phone ? 190 : 210) * court.s;
+    const hand = document.querySelector('.yg-theirs')?.getBoundingClientRect(), last = [...document.querySelectorAll<HTMLElement>('.yg-theirs-card')].pop()?.getBoundingClientRect();
+    const r = lost && (last ?? (hand && new DOMRect(court.phone ? hand.left : hand.right - hand.height * 0.78, hand.top, hand.height * 0.78, hand.height))), pile = document.querySelector('.yg-pile[data-of=grave][data-side=foe]')?.getBoundingClientRect(), w = (court.phone ? 190 : 210) * court.s;
     if (r && r.width && pile?.width) losesOne(r, { x: court.W / 2 + (court.phone ? 0 : court.W * 0.2), y: Math.max(w * 0.7, court.project(0, 0, court.life.foe.z)[1]), w }, pile, board.cards[lost]?.art, toneOf(board.cards[lost], 'foe'));
   }, [lost && `${table.coming?.n}.${table.beats.length}`]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

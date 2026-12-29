@@ -125,3 +125,42 @@ export function spits(s: Stroke, hot: Heat): () => void {
     }
   }, 0.85);
 }
+
+/** Jaws: two rows of fangs shut on it, and let go. */
+export function snaps(s: Stroke): () => void {
+  const { at, w, h, way, meets, hard, light } = s, r = room(s, 1.2), begins = Math.max(0, meets - 170), shuts = meets - begins, stays = 90, opens = 170, wide = w * (0.62 + hard * 0.16);
+  const fangs = Array.from({ length: 6 }, (_, i) => { const k = (i - 2.5) / 2.5; return { x: k * wide, long: h * (0.46 - Math.abs(k) * 0.1) * between(0.88, 1.1), half: wide * 0.19, leans: k * wide * 0.1, up: h * 0.13 * (1 - k * k) }; });
+  return paints('chips', r.x, r.foot, r.wide, r.high, begins + shuts + stays + opens, (to, now) => {
+    const t = now - begins;
+    if (t < 0) return;
+    const gap = t < shuts ? (1 - (t / shuts) ** 2.4) * h * 0.95 : t < shuts + stays ? 0 : ((t - shuts - stays) / opens) ** 0.7 * h * 0.3;
+    to.translate(at.x - r.x, at.y - r.foot);
+    to.globalAlpha = Math.min(1, t / 60) * (t < shuts + stays ? 1 : 1 - (t - shuts - stays) / opens);
+    for (const row of [1, -1]) {
+      to.save();
+      to.scale(1, row * way);
+      to.translate(row * wide * 0.1, -h * 0.3 - gap);
+      to.beginPath(); // the gum they stand in
+      to.moveTo(-wide * 1.24, h * 0.06);
+      to.quadraticCurveTo(0, -h * 0.36, wide * 1.24, h * 0.06);
+      to.quadraticCurveTo(0, -h * 0.06, -wide * 1.24, h * 0.06);
+      to.fillStyle = '#5a0f22';
+      to.fill();
+      to.lineWidth = Math.max(1, w * 0.02);
+      to.strokeStyle = light;
+      to.stroke();
+      for (const f of fangs) for (const [part, colour] of [[1, '#c9a878'], [0.72, '#fff4d8']] as const) {
+        const half = f.half * part, x = f.x - (1 - part) * f.half * 0.3;
+        to.beginPath();
+        to.moveTo(x - half, -f.up);
+        to.quadraticCurveTo(x - half * 0.5, f.long * 0.55 - f.up, x + f.leans, f.long * part - f.up);
+        to.quadraticCurveTo(x + half * 0.9, f.long * 0.5 - f.up, x + half, -f.up);
+        to.closePath();
+        to.fillStyle = colour;
+        to.fill();
+      }
+      to.restore();
+    }
+    to.globalAlpha = 1;
+  }, Math.min(1.5, window.devicePixelRatio || 1));
+}

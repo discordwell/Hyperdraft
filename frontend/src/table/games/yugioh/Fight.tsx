@@ -18,7 +18,7 @@ export function useClash(): Clash | null {
 export function Fight() {
   const court = useCourt(), { board, table, aimed } = usePlay<DuelBoard>(), fight = useFight(), clash = useClash(), blockOf = useBlock(), back = useBack();
   const from = fight && blockOf(fight.a), to = fight?.t ? blockOf(fight.t) : null;
-  if (!fight?.t || !clash || !from) return null;
+  if (!fight?.t || !clash || !from || !board.you.life || !board.foe.life) return null; // the last blow has fallen: nothing is compared any more
   const side: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe';
   const [dx, dy] = reach(court, from, to, side), a = flat(court, from, from.h), mid = (a[0][0] + a[1][0] + a[2][0] + a[3][0]) / 4 + dx;
   // Over the edge of the two that meet, where nothing stands beside them, else on the side of the middle. Left of the leftmost stands a life: never there.

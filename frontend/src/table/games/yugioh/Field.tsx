@@ -10,7 +10,7 @@ import { artWidth } from './first';
 import { isHeld, isUp, pointsOut, worksThere } from './held';
 import { useLifted, useLifts, type Lifted } from './Rises';
 import { Sign } from './signs';
-import { Breaks, Chip, EndsSays, panOf, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useEnds, useSolid, useStopped } from './Slab';
+import { Becomes, Breaks, Chip, EndsSays, panOf, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useEnds, useSolid, useStopped } from './Slab';
 import { FALLS, airOf, comesOut, great, quakes, rank, towers } from './towers';
 import { stirOf, useWait } from './wait';
 import type { Step } from '../../types';
@@ -307,6 +307,7 @@ function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side
         <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={down && !(side === 'foe' && table.over)} />{!ghost && <Breaks id={id} />}</Stone>
         <span className="yg-edge">
           <Strength id={id} card={card} late={lift?.late} reached={typeof card.atk === 'number' ? high : undefined} />
+          {!ghost && <Becomes id={id} card={card} side={side} />}
           {costs || stopped ? <Chip className="yg-ends" say={costs ?? 'After that it cannot attack any more this turn.'}><Sign name="ended" /></Chip> : waits && <Chip className="yg-sleeps"><Sign name="waits" /></Chip>}
           {!!card.charge && <Chip className="yg-charge"><Sign name="charge" />{card.charge > 1 && <b>{card.charge}</b>}</Chip>}
         </span>
@@ -422,7 +423,7 @@ function Acts() {
   if (!id || !own || !block) return null;
   const river = flat(court, court.back('you', 0, NOBODY, true))[0][1] - 10 * court.s, top = flat(court, block, block.h), guards = own.stands === 'atk';
   const no = table.moves.some((m) => m.source === id && m.why_not !== null && m.placement === 'foe'); // it cannot strike now: drawn there it says why
-  const [from, to] = court.phone ? [top[0], top[1]] : [top[3], top[2]]; // at its foot; on a phone at its head: below lie Undo and the big button
+  const [from, to] = court.phone || court.short ? [top[0], top[1]] : [top[3], top[2]]; // at its foot; on a phone at its head: below lie the hand, Undo and the big button
   return (
     <>
       {(no || open('place:foe')) && <Place name="foe" className="yg-foe" label="The other player" style={{ left: 0, top: 0, width: court.W, height: river }} />}
@@ -433,7 +434,7 @@ function Acts() {
         </Place>
       )}
       {again?.kind === 'flip' && (
-        <div className="yg-stance yg-turns" style={{ left: (top[0][0] + top[1][0] + top[2][0] + top[3][0]) / 4, top: top[2][1] }}>
+        <div className="yg-stance yg-turns" style={{ left: (top[0][0] + top[1][0] + top[2][0] + top[3][0]) / 4, top: top[court.short ? 0 : 2][1] }}>
           <MoveButton move={again}><Chip tone="attack"><Sign name="blade" />{own.turned_up ?? own.atk}</Chip><small>Turn it up</small>{own.sub === 'flip' && <i>{flips(own)}</i>}</MoveButton>
         </div>
       )}

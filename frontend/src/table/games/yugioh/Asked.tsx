@@ -1,6 +1,7 @@
 /** What is asked of you: which face-down card answers, which card out of a pile, which of theirs. And what lies on the chain. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Controls, MoveButton, Thing, usePlay } from '../../kit';
+import { say } from '../../audio';
 import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
 import { hasStruck } from './cast';
@@ -18,7 +19,8 @@ export function useAnswers(): string[] {
   return useMemo(() => (table.yours && board.moment?.asked === 'you' ? [...new Set(table.moves.filter((m) => m.kind === 'answer' && m.why_not === null && m.source).map((m) => m.source!))] : []), [board, table.yours, table.moves]);
 }
 
-function said(m: Moment, board: DuelBoard): string {
+/** What you are asked about, in a line. */
+export function said(m: Moment, board: DuelBoard): string {
   const name = (id: string | null | undefined) => (id && board.cards[id] && !board.cards[id].hidden ? board.cards[id].name : 'a face-down card');
   const theirs = m.by === 'foe';
   if (m.played && board.chain.length) {
@@ -58,6 +60,7 @@ export function Question({ answers }: { answers: string[] }) {
     if (pass && !aimed && !hold) rest(pass);
   }, [pass, aimed, hold, rest]);
   useEffect(() => () => rest(null), [rest]);
+  useEffect(() => say('asked'), [table.step?.n]);
   // Its own words stand here under a pointer. A finger holds it to read it, as it does any card, and one tap leaves what happens here.
   const touched = court.phone || court.short ? undefined : [hold?.source, looking?.id].find((id) => id && answers.includes(id)), reads = touched ? card(touched) : undefined, about = askedAbout(board.moment!, board), tells = !!about.does && !court.phone && !court.short;
   return (
@@ -117,6 +120,8 @@ export function Tray() {
   const wanted = sent || ways ? [] : away.filter((id) => asked.spots.has(`thing:${id}`));
   const key = wanted.join();
   useEffect(() => setAside(false), [key]);
+  const waits = board.asks?.asked === 'you' && board.active === 'foe' && table.yours ? table.step?.n : undefined;
+  useEffect(() => { if (waits !== undefined) say('asked'); }, [waits]);
   const asks = board.asks?.asked === 'you' ? board.asks : null;
   const plain = asks ? inWords(moves) : [];
   const what = asks?.what === 'hero' ? heroOf(away.length > 0, away.length < picks.length) : asks?.what.replace(/ \d+$/, '') ?? '';

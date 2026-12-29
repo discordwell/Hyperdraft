@@ -122,7 +122,7 @@ const voices = {
     flame(s, 0, 0.95, 130, 1.1);
     embers(s, 0.12, 0.8, 22, 0.6);
   }, 2),
-  freezes: voice(1000, 'way', (s) => {
+  freezes: voice(620, 'way', (s) => {
     s.grains({ at: 0, span: 0.3, count: 30, dur: [0.002, 0.007], freq: [2400, 6800], q: 2.4, db: [-14, -3], accel: 0.6 });
     for (let i = 0; i < 6; i++) glass(s, 0.03 + i * 0.05, 1240 * 1.17 ** i, 0.42, 0.34);
     rush(s, 0, 0.5, 2600, 5200, 0.3, 0.2);
@@ -206,18 +206,25 @@ const voices = {
     struck(s, { at: 0.105, f: 185, peak: 0.7, ring: 0.34, modes: MODES.casting, dull: 1.3 });
   }, 2),
   /** One of theirs comes up out of their hand to be read: the air it goes through, and it stands. */
-  shown: voice(420, 'shown', (s) => {
+  shown: voice(600, 'shown', (s) => {
     rush(s, 0, 0.24, 500, 1900, 0.8, 0.7);
     drag(s, 0, 0.09, 700, 1300, 0.6);
     clack(s, 0.26, 392, 0.75, 132);
   }),
   /** One is thrown away: through the air, and flat onto those that lie there already. */
-  tossed: voice(460, 'played', (s) => {
+  tossed: voice(640, 'played', (s) => {
     drag(s, 0, 0.08, 1100, 700, 0.6);
     rush(s, 0.03, 0.24, 1500, 480, 0.7, 0.5);
     clack(s, 0.29, 236, 0.85, 116);
     s.grains({ at: 0.3, span: 0.12, count: 7, dur: [0.002, 0.007], freq: [500, 1600], q: 1.4, db: [-24, -14] });
   }),
+  /** The match waits for your answer: two knuckles on the stone, and a bowl that asks. */
+  asked: voice(900, 'yours', (s) => {
+    clack(s, 0, 300, 0.8, 140);
+    clack(s, 0.12, 330, 0.9, 150);
+    bowl(s, 0.13, note('A4'), 0.7, 0.55);
+    bowl(s, 0.24, note('B4'), 0.75, 0.6);
+  }, 1),
   /** One of theirs is stopped before it has done anything: it rings and is cut off. */
   stopped: voice(700, 'prize', (s) => s.hall(0.4, 3400, -14, () => {
     struck(s, { at: 0, f: 622, peak: 0.9, ring: 0.4, modes: MODES.steel, dull: 0.9 });
@@ -232,7 +239,7 @@ const voices = {
 
   // ---- a row that is lifted, one stone after the other (Rises.tsx): five steps up, each a stone and a bowl; and down again
   ...Object.fromEntries((['D4', 'F#4', 'A4', 'D5', 'F#5'] as const).flatMap((name, i) => [
-    [`rises${i + 1}`, voice(620, 'works', (s) => {
+    [`rises${i + 1}`, voice(360, 'works', (s) => {
       thud(s, 0, 112 + i * 9, 0.16, 0.6);
       clack(s, 0, 300 + i * 34, 0.55);
       bowl(s, 0.004, note(name), 0.52, 1);
@@ -304,7 +311,7 @@ const voices = {
     rubble(s, 0.04, 0.4, 13, 230, 0.5);
   }), 2),
   /** The blow that ends the match: one hears it come, and nothing else strikes so deep or rings so long. */
-  nears: voice(660, 'way', (s) => {
+  nears: voice(900, 'way', (s) => {
     rush(s, 0, 0.62, 110, 1500, 0.9, 0.96);
     s.tone({ type: 'sawtooth', freq: 55, to: 110, at: 0, dur: 0.62, attack: 0.56, peak: 0.22 });
     thud(s, 0.04, 92, 0.2, 0.5);
@@ -489,7 +496,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
     case 'use': return [{ voice: 'spell', gain: -4 }];
     case 'works': case 'swallow': return null; // heard as it goes off (Blow.tsx, maw.ts)
     case 'negate': case 'nothing': return [{ voice: card?.yours === false ? 'stopped' : 'undone' }];
-    case 'discard': return (b as { burns?: boolean }).burns ? null : (b as { lost?: boolean }).lost ? [{ voice: 'shown', gain: 2 }, { voice: 'tossed', after: 0.5, pan: 0.6 }] : [{ voice: 'tossed', pan: 0.3 }];
+    case 'discard': return (b as { burns?: boolean }).burns ? null : (b as { lost?: boolean }).lost ? [{ voice: 'shown', gain: 2 }, { voice: 'tossed', after: 0.56, pan: 0.6 }] : [{ voice: 'tossed', pan: 0.3 }];
     case 'guess': return null; // Guessed says it, with the stamp
     case 'up': case 'bare': return [{ voice: 'turnup' }];
     case 'turn': case 'down': return [{ voice: b.stands === 'atk' ? 'turnup' : 'block' }];
@@ -515,25 +522,25 @@ export default {
     },
     /** The match is won: evening over the court, bowls are struck far and near, one answers the other. */
     won: {
-      seconds: 44, level: -15, draw(s) {
-        s.air({ type: 'bandpass', freq: 980, q: 0.6, peak: 0.08, sways: { times: 4, by: 0.4, moves: 0.15 } });
+      seconds: 44, level: -20, draw(s) {
+        s.air({ type: 'bandpass', freq: 980, q: 0.6, peak: 0.3, sways: { times: 4, by: 0.4, moves: 0.15 } });
         s.hall(1.8, 2600, -8, () => {
           for (const [at, names] of [[2.6, ['D4', 'A4', 'F#5']], [8.8, ['G4', 'B4', 'D5']], [15.4, ['A4', 'E5', 'C#5']], [21.6, ['D4', 'F#4', 'A5']], [28.4, ['B3', 'F#4', 'D5']], [35, ['G4', 'D5', 'A5']]] as const) {
-            names.forEach((name, i) => s.from([-0.4, 0.35, 0.1][i], () => bowl(s, at + i * [0.62, 0.48, 0.7][i], note(name), 2.6, 0.34 - i * 0.05)));
+            names.forEach((name, i) => s.from([-0.4, 0.35, 0.1][i], () => bowl(s, at + i * [0.62, 0.48, 0.7][i], note(name), 2.6, 0.2 - i * 0.03)));
           }
-          s.strew(5, (at, i) => s.from([0.6, -0.5, 0.2, -0.7, 0.45][i], () => glass(s, at, note((['D6', 'A5', 'F#6', 'E6', 'B5'] as const)[i]), 0.9, 0.06)));
+          s.strew(5, (at, i) => s.from([0.6, -0.5, 0.2, -0.7, 0.45][i], () => glass(s, at, note((['D6', 'A5', 'F#6', 'E6', 'B5'] as const)[i]), 0.9, 0.05)));
         });
         for (const [at, f] of [[12.4, 2300], [13.1, 2080], [31.8, 2200]] as const) s.from(0.6, () => s.tone({ type: 'sine', freq: f, to: f * 0.75, at, dur: 0.6, attack: 0.08, peak: 0.04 }));
       },
     },
     /** The match is lost: the wind goes over broken stone, something falls from it now and then, and one deep bowl is struck, slowly. */
     lost: {
-      seconds: 47, level: -16, draw(s) {
-        s.from(-0.4, () => s.air({ type: 'bandpass', freq: 300, q: 1.4, peak: 0.3, sways: { times: 4, by: 0.55, moves: 0.5 } }));
+      seconds: 47, level: -20, draw(s) {
+        s.from(-0.4, () => s.air({ type: 'bandpass', freq: 300, q: 1.4, peak: 0.62, sways: { times: 4, by: 0.42, moves: 0.5 } }));
         s.from(0.4, () => s.air({ type: 'bandpass', freq: 520, q: 2.2, peak: 0.12, sways: { times: 6, by: 0.6, moves: 0.35 } }));
         s.hall(2.2, 800, -5, () => {
-          for (const [at, name] of [[3, 'D3'], [13.6, 'Bb2'], [24.8, 'C3'], [36, 'G2']] as const) bowl(s, at, note(name), 4.2, 0.42);
-          s.strew(6, (at, i) => s.from([-0.6, 0.5, -0.2, 0.7, 0.1, -0.45][i], () => rubble(s, at, 0.5, 4, 260, 0.13)));
+          for (const [at, name] of [[3, 'D3'], [13.6, 'Bb2'], [24.8, 'C3'], [36, 'G2']] as const) bowl(s, at, note(name), 4.2, 0.2);
+          s.strew(6, (at, i) => s.from([-0.6, 0.5, -0.2, 0.7, 0.1, -0.45][i], () => rubble(s, at, 0.5, 4, 260, 0.07)));
         });
       },
     },

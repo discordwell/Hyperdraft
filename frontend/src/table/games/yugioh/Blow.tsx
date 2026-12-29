@@ -11,7 +11,7 @@ import { castOf, comesAfter, strikesAfter } from './cast';
 import { lightOf } from './element';
 import { chips, dust, glare, jolt, whirl } from './grit';
 import { STONE } from './stone';
-import { fireOf, rakes, slashes, spits, type Stroke } from './strokes';
+import { fireOf, rakes, slashes, snaps, spits, type Stroke } from './strokes';
 import { clockOf, hardness, poise, strike, wounds } from './strike';
 import { finishes } from './towers';
 import { clears, weatherOf, type Weather } from './weather';
@@ -31,7 +31,6 @@ export const blowOf = (card: Card | undefined): BlowKind => (card && !card.hidde
 /** What flies up when a blow goes at the player: the life that is written there, and the floor under it. */
 const COURT: Record<Side, readonly string[]> = { you: ['#1f3a96', '#efe6d4', '#3353bd', '#1f3a96', '#b3a68f'], foe: ['#93142f', '#8fb6a4', '#c2182b', '#93142f', '#4d7566'] };
 
-const JAW = 'M-52 0L-40 26L-28 0L-14 30L0 0L14 30L28 0L40 26L52 0L52 -14L-52 -14Z';
 /** The light where two meet: thin splinters of it, no two alike, round a glow. */
 const FLASH = Array.from({ length: 15 }, (_, i) => {
   const a = ((i + ((i * 7) % 5) * 0.13) / 15) * Math.PI * 2, r = 48 + ((i * 11) % 7) * 13, w = 0.05 + ((i * 3) % 4) * 0.014, at = (b: number, d: number) => `${(Math.cos(b) * d).toFixed(1)} ${(Math.sin(b) * d).toFixed(1)}`;
@@ -40,10 +39,8 @@ const FLASH = Array.from({ length: 15 }, (_, i) => {
 
 /** Drawn for a target a hundred wide at the origin, by one who stands `d` below it. */
 function strokes(kind: BlowKind, d: number): ReactNode {
-  const twice = (path: string, key: number | string = 0, style?: CSSProperties) => <g key={key} className="yg-stroke" style={style}><path className="yg-halo" d={path} /><path className="yg-glow" d={path} /><path className="yg-core" d={path} /></g>;
   switch (kind) {
-    case 'slash': case 'claws': case 'breath': return null; // drawn (strokes.ts)
-    case 'bite': return <><g className="yg-jaw">{twice(JAW)}</g><g transform="scale(1 -1)"><g className="yg-jaw">{twice(JAW, 1)}</g></g></>;
+    case 'slash': case 'claws': case 'breath': case 'bite': return null; // drawn (strokes.ts)
     case 'bolt': {
       const zig = `M0 ${d}L-16 ${d * 0.72}L12 ${d * 0.62}L-12 ${d * 0.34}L18 ${d * 0.26}L0 0`;
       return <><g className="yg-zig"><path className="yg-glow" d={zig} /><path className="yg-core" d={zig} /></g></>;
@@ -94,7 +91,7 @@ export function Blow() {
     const top = to ? flat(court, to, to.h) : null, stroke: Stroke = {
       from: { x: at[0], y: at[1] + up * (to ? 0.3 : 0.2) * from.d * court.s * 0.7 }, at: to ? { x: target[0], y: target[1] } : { x: face.x, y: face.y }, w: top ? top[1][0] - top[0][0] : face.w * 0.62, h: top ? top[2][1] - top[0][1] : face.h * 1.3, way: up, meets, hard, light,
     };
-    const drawn = still() ? undefined : kind === 'slash' ? slashes(stroke) : kind === 'claws' ? rakes(stroke) : kind === 'breath' ? spits(stroke, hot) : undefined;
+    const drawn = still() ? undefined : kind === 'slash' ? slashes(stroke) : kind === 'claws' ? rakes(stroke) : kind === 'breath' ? spits(stroke, hot) : kind === 'bite' ? snaps(stroke) : undefined;
     if (beat!.last && !still()) finishes(card, to ? { ...stroke.at, w: stroke.w, h: stroke.h } : face, meets, whole);
     if (!still()) setNow({ key, kind, light, x: target[0], y: target[1], u, up, d: Math.max(40, Math.abs(at[1] - target[1]) / u), meets, hard, meet: Math.abs(meet.y - target[1]) / u });
     ends.current?.undo();
