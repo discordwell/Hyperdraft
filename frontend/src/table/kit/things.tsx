@@ -245,6 +245,7 @@ export function MoveButton({ move, children, className = '', twice = false, verb
         if (e.detail > 0 && other) return;
         if (off) play.note(move.why_not!, `move:${move.id}`);
         else if (asks && !ready && e.detail > 0 && (touched.current || twice === 'card')) {
+          if (play.marked && play.marked !== move) play.drop(); // another answer was pointed out before, and the big button went on offering that one (SCP on a phone, 2026-12-29)
           rest(move);
           setReady(true);
         } else make(move);
