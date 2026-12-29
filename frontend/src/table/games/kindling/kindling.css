@@ -237,6 +237,7 @@
 .t-place.kin-seal { pointer-events: auto; }
 .t-place.kin-seal::before { content: ''; position: absolute; inset: calc(var(--s) * -.12) calc(var(--s) * -.12) calc(var(--s) * -.3); border-radius: 40%; } /* a finger's room, up and to the sides of it */
 .t-place.kin-seal::after { display: none; }
+.kin-spot:not([data-front]):has(.kin-seal[data-aimed]) { z-index: 5; } /* its word is not under the one beside it */
 .kin-seal-face { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #26313c; box-shadow: 0 0 0 1px #3a2a18; }
 .kin-seal > .kin-verb { position: absolute; left: 50%; top: 88%; translate: -50% 0; opacity: 1; }
 .kin-seal[data-aimed] { scale: 1.2; box-shadow: 0 0 0 2px #fffbe8, 0 0 calc(18 * var(--u)) #ffd75c; }
@@ -589,6 +590,8 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
   .kin-cups > * { margin-inline: calc(var(--c) * -.05); }
   .kin .t-hand.kin-hand { --t-card-w: calc(78 * var(--u)); left: 2%; right: 2%; bottom: calc(10 * var(--u)); height: calc(106 * var(--u)); }
   .kin .t-hand.kin-hand.kin-long { --t-card-w: calc(64 * var(--u)); }
+  /* What is seen of each is its left third: there stands the middle of its picture, where the face is. */
+  .kin-long .t-hand-card:not([data-raised], [data-held], [data-aimed], :last-child) .kin-photo .t-painting { width: 150%; max-width: none; margin-left: -46%; }
   .kin-pins > span { width: calc(17 * var(--u)); height: calc(23 * var(--u)); }
   .kin-pins > span::after { width: 5px; height: 5px; top: 1px; }
   .kin-piles[data-who=you] { left: calc(8 * var(--u)); bottom: calc(126 * var(--u)); gap: calc(8 * var(--u)); }
