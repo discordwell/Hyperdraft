@@ -113,7 +113,7 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
   });
   const [opens] = useState(() => !!lesson && now.steps.filter((s) => s.by === 'you').length <= (lesson.before?.length ?? 0)); // a lesson's first moves are made before the board is seen
   const [ended, setEnded] = useState<'no' | 'told' | 'aside' | 'again'>('no');
-  const look = useDearest(page), [way, setWay] = useState<Way>('yours');
+  const look = useDearest(page), [way, setWay] = useState<Way>('yours'), [hung, setHung] = useState(false);
   const playAgain = (as: Way) => {
     setWay(as);
     setEnded('aside');
@@ -197,7 +197,7 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
           {(ended === 'told' || ended === 'again') && over && (
             <End
               seen={ended === 'again'} table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(decksOf(game.id))}
-              dearest={look && { says: look.says, onPress: () => playAgain('yours') }}
+              dearest={look && { says: look.says, onPress: () => playAgain('yours'), hung, onHung: () => setHung(true) }}
               onLookBack={(n) => {
                 setEnded('aside');
                 if (n === undefined) setPanel('log');

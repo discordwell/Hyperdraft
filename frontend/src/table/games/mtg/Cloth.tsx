@@ -117,7 +117,7 @@ export const plant = (h: number, dyes: Dye[], seed: number): Promise<unknown> =>
 
 export function Tree({ x, y, h, dyes, seed }: { x: number; y: number; h: number; dyes: Dye[]; seed: number }) {
   const k = useGrain(), { w, up, foot } = treeBox(h);
-  return <Woven job={treeOf(h, dyes, k, seed)} className="ty-tree" style={{ left: u(x - w / 2), top: u(y - up), width: u(w), height: u(up + foot) }} />;
+  return <Woven job={treeOf(h, dyes, k, seed)} className={`ty-tree ${dyes[0] === 'B' ? 'ty-dark' : ''}`} style={{ left: u(x - w / 2), top: u(y - up), width: u(w), height: u(up + foot) }} />;
 }
 
 /** The end: the loser's half comes off the loom, from its edge to its hem, and the bare warp is left. */

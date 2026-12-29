@@ -33,6 +33,8 @@ export interface Card {
   now?: number | string;
   /** Of a card that is aimed at a stone: what it does with each it can be aimed at now. */
   does?: Record<string, Does>;
+  /** What its numbers of damage have in them already ("1 more from Cloud Reader"). */
+  raised?: string;
   /** So many of those it summons would find no room now. */
   no_room?: number;
   /** For whom it is, of a card of yours that anybody can be aimed at with. */

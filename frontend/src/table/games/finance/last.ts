@@ -32,7 +32,9 @@ export function lastBlow(steps: readonly Step<FinanceBoard>[], won: boolean | nu
     }
     const who = why === 'rate' ? `${won ? 'Their' : 'Your'} bill` : why === 'dry' ? 'Drawing from an empty library' : why === 'attack' ? name
       : why !== 'due' ? String(why) : dead(last.by) > 1 ? `The Debt of ${dead(last.by)} dead Traders` : `${name} dies, and its Debt`;
-    return { says: `${who} takes ${whose} last ${last.had} Capital.`, card: of(r) ?? Object.values(cards).find((c) => c.name === why) };
+    // The number one has just seen stands in it: -9 had stood in the street, and the page said "your last 8 Capital" (2026-12-29).
+    const more = why === 'attack' && last.by.length === 1 && -(r.n ?? 0) > last.had ? `hits ${won ? 'them' : 'you'} for ${-(r.n ?? 0)} and takes` : 'takes';
+    return { says: `${who} ${more} ${whose} last ${last.had} Capital.`, card: of(r) ?? Object.values(cards).find((c) => c.name === why) };
   }
   return null;
 }
