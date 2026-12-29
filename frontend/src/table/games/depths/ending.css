@@ -21,7 +21,7 @@
 .dp-story > :is(.dp-story-blow, .dp-story-left) { position: absolute; translate: -50% -50%; font: 400 max(17px, 30px * var(--k))/1 var(--dp-face); letter-spacing: 0; }
 .dp-story > [data-side=you] { color: var(--ink-you); } .dp-story > [data-side=foe] { color: var(--ink-foe); }
 .dp-story-blow { min-width: 0; min-height: 0; padding: 2px 5px 3px; /* over a line that falls there is room to its right, under it to its left */ border: 0; border-radius: 5px; background: rgb(48 68 78 / .82); /* no line crosses a figure (Y9, 2026-12-29) */ cursor: pointer; text-shadow: 0 0 5px #17262c, 0 1px 3px #17262c, 0 0 2px #17262c; }
-.dp-story > .dp-story-blow { translate: 4% -96%; } .dp-story > .dp-story-blow[data-under] { translate: -104% -18%; }
+.dp-story > .dp-story-blow { translate: 4% -96%; } .dp-story > .dp-story-blow[data-under] { translate: -104% -18%; } .dp-story > .dp-story-blow[data-last]:not([data-under]) { translate: -112% -104%; } /* the hull that is left stands at the end of the line */
 .dp-story-blow:hover { filter: brightness(1.25); }
 .dp-story-left .dp-plate { --s: max(27px, calc(42px * var(--k))); } .dp-story > .dp-story-left { left: calc(100% - 20px * var(--k)); }
 .dp-end-ways { display: flex; flex-wrap: wrap; align-items: center; gap: calc(10px * var(--k)) calc(18px * var(--k)); }

@@ -13,6 +13,7 @@ import { usePlay } from '../../kit';
 import type { BoardProps } from '../../module';
 import { reaches, type Card, type DepthsBoard } from './board-state';
 import { Face } from './Face';
+import { Telegraph } from './Telegraph';
 import type { Metrics } from './scene/layout';
 import TERMS from './terms.json';
 
@@ -24,6 +25,19 @@ export const readsFirst = (board: DepthsBoard, { step, steps, page, lookingBack 
 
 /** What a card does: its own words, and what each of its keywords means. */
 const says = (card: Card): string[] => [toReader(card) ?? '', ...(card.keys ?? []).flatMap((key) => ((TERMS as Record<string, string>)[key] ? [`${key}: ${(TERMS as Record<string, string>)[key]}`] : []))].filter(Boolean);
+
+const SIGN_MS = 1100, READ_MS = 760;
+/** The very first turn is theirs: it has its sign too, before anything of theirs moves (2026-12-29). */
+export function TheyBegin({ onDone }: { onDone: () => void }) {
+  const { wait } = usePlay<DepthsBoard>().table, done = useRef(onDone);
+  useLayoutEffect(() => {
+    wait(true, 'hand');
+    say('theirs', { after: 0.1 });
+    const goes = setTimeout(() => wait(false, 'hand'), READ_MS), gone = setTimeout(() => done.current(), SIGN_MS);
+    return () => { clearTimeout(goes); clearTimeout(gone); wait(false, 'hand'); };
+  }, [wait]);
+  return <Telegraph to="foe" words="Their turn" brief={false} ms={SIGN_MS} />;
+}
 
 export function FirstHand({ m, onDone }: { m: Metrics; onDone: () => void }) {
   const { board, table, el } = usePlay<DepthsBoard>(), covered = useCovered(), own = useRef<HTMLDivElement>(null), [goes, setGoes] = useState(false), cards = board.you.hand;
