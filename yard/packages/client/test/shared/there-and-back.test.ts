@@ -18,8 +18,8 @@ import { Session } from "../../src/shared/session/session.ts";
 import { isUndoable } from "../../src/shared/session/undo.ts";
 import { testStore } from "./store-runs.ts";
 
-/** One run. What he did in it, how far he once went back, and how many cases he won. */
-function walk(n: number, difficulty: Difficulty, steps: number) {
+/** One run. What he did in it, how far he once went back, and how many cases he won. `asks`: he uses the telephone too, which leaves little for the shop. */
+function walk(n: number, difficulty: Difficulty, steps: number, asks = difficulty === "regular") {
   const store = memoryStore();
   const box = new RunLogBox({ storage: store, url: null, transport: null, commit: "test0001", enabled: true, now: () => 0, randomId: () => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}` });
   const saved = (): Envelope => { const l = readSave(store, noir); if (l.kind !== "ok") throw new Error("no save"); return l.envelope; };
@@ -67,8 +67,7 @@ function walk(n: number, difficulty: Difficulty, steps: number) {
       }
     }
     if (over) break;
-    // He asks on the telephone once, and the rest of his money is for the shop.
-    const { legal: all, screen } = s.obs(), legal = did.has("mech") ? all.filter((l) => !isAsking(l.action)) : all, fights = screen.view === "encounter", { key } = fights ? greedyPolicy(r, legal, state, noir) : randomPolicy(r, legal);
+    const { legal: all, screen } = s.obs(), legal = asks ? all : all.filter((l) => !isAsking(l.action)), fights = screen.view === "encounter", { key } = fights ? greedyPolicy(r, legal, state, noir) : randomPolicy(r, legal);
     const c = s.act(key), next = c.ok ? step(noir, state, c.action) : null;
     if (!c.ok || next === null || !next.ok) throw new Error(`${key} refused`);
     // What he does at another stop leaves the last one behind him.
@@ -77,12 +76,13 @@ function walk(n: number, difficulty: Difficulty, steps: number) {
     ({ state } = next);
     page = seen();
     const depth = s.undoDepth(), { t } = c.action;
-    did.add(t);
+    did.add(isAsking(c.action) ? "ask" : t);
     if (difficulty === "hard") {
       if (fights && depth > 0) expect([...eventsOf(c.replay.events)].filter(({ e }) => reveals(e)), key).toEqual([]);
       // Everything bought, taken out or left goes back, and the way out to a case does not.
       if (["buyCard", "removeCard", "leaveFence", "offDuty"].includes(t)) expect(depth, t).toBeGreaterThan(0);
-      if (t === "follow") expect(depth).toBe(0);
+      // Nor does a call: the cards it laid out were not to be known.
+      if (t === "follow" || isAsking(c.action)) expect(depth, key).toBe(0);
     } else {
       // The day after may bring a case of its own, and he is in that at once.
       const now = s.obs().screen, won = fights && c.runEnded !== "lost" && !(now.view === "encounter" && now.case.id === screen.case.id);
@@ -107,7 +107,8 @@ it("goes over anything on Regular since the case began or he came between two, t
 it("takes back on Hard what showed him nothing, all he does in a shop with it, and no more", () => {
   const asked = ["buyCard", "removeCard", "leaveFence", "offDuty", "follow", "play"], did = new Set<string>();
   for (let n = 3; n < 12 && !asked.every((t) => did.has(t)); n++) for (const t of walk(n, "hard", 400).did) did.add(t);
-  expect([...did]).toEqual(expect.arrayContaining(asked));
+  for (let n = 3; n < 9 && !did.has("ask"); n++) for (const t of walk(n, "hard", 100, true).did) did.add(t);
+  expect([...did]).toEqual(expect.arrayContaining([...asked, "ask"]));
 });
 
 // Regression (a player, 2026-12-24): Big Sal's blow hangs on a hidden roll, and with his lead on the map no answer to a caller could

@@ -23,7 +23,8 @@ Last changed: 29 December 2026.
    Exhaust, Block), pays, and three cards that say it are laid out, one to take. No day goes. $75 the first time and $25 more each time after, as the shop asks for taking a card out. A card is of a kind when its own text has the word
    (`packages/core/src/run/informant.ts`), so nothing is listed by hand and nothing says what goes with what. Who, which words and what it costs: `packages/content-noir/src/informant.ts`; the page: `packages/client/src/run/hub/Exchange.tsx`.
    "Hunch" is left out on purpose: five cards say it, and a call would nearly always lay out the one that is wanted. What was counted: [balance](../../../docs/yard/balance/four-dollars.md), section 6. Not known yet: what the strongest player
-   makes of it, for only the first-run player (`genre`) and whoever goes for one trick (`count tricks`) know that they can ask.
+   makes of it, for only the first-run player (`genre`) and whoever goes for one trick (`count tricks`) know that they can ask. On Regular UNDO takes a call back, as it does everything between two cases, so there he can hear all nine
+   words before he keeps one; on Hard a call stands.
    Beside it: the stop at 30 cards a turn (`playsPerTurn`) is gone since 28 December. The longest turn of 128 runs had 19 cards, and no turn without end was found in 349,000 small decks, nor with tonight's early relics in them.
 3. The one large thing, chosen on 28 December and not begun: [the lie you tell Strand](../../../docs/yard/four-dollars/statement.md). From the second run on you tell him a lie before the first fight, such as "He fell down the stairs", and it
    comes true until he catches you in it. The page has every rule, number and word, three units with their files, and what is playable after the first landing. It changes how the game is played, so the owner plays it first beside
