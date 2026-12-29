@@ -1,0 +1,206 @@
+// Every word of this world that a player reads: the names, what the pages say, and how each verb of the run is said. A
+// card's text and a piece of clothing's are made from their verbs, so a number is written once, where the rules read it.
+
+import type { Artifact, Hands } from "../../../packages/run/src/index.ts";
+import { runVerbs, tongue, verb } from "../../../packages/run/src/index.ts";
+import type { Work } from "../fight/cards.ts";
+import { CARDS, FIGHT_VERBS } from "../fight/cards.ts";
+import type { GearHands, Slot } from "./gear.ts";
+import { GEAR, gearVerb } from "./gear.ts";
+import { HERO, PARTNER, RIVAL } from "./who.ts";
+
+const RUN_VERBS = runVerbs({
+  gold: (n) => `Get $${n}`, pay: (n) => `Pay $${n}`, heal: (n) => `Get ${n} patience back`, mend: (p) => `Get ${p}% of your patience back`, hurt: (n) => `Lose ${n} patience`,
+  card: (name, n, up) => `Get ${n === 1 ? "" : `${n} `}${name}${up ? "+" : ""}`,
+  remove: (n) => (n === 1 ? "Cross a line off your list" : `Cross ${n} lines off your list`), upgrade: (n) => (n === 1 ? "Underline a line of your list: that card gets better" : `Underline ${n} lines of your list: those cards get better`),
+  price: (p) => `Everything at a closing-down sale costs ${-p}% less`, rests: (p) => `Lying down gives ${p}% more patience`,
+}, { gold: 0.25, low: { under: 0.4, times: 1.6 }, remove: 6, upgrade: 7, price: 15, rests: 10 });
+
+/** What a piece bends for the fight: a number of `book.numbers.rules` that the fight reads (fight/door.ts). */
+const bends = (rule: string, says: (n: number) => string, each: number) => verb<{ readonly n: number }>({ rule: (r, p) => void (r[rule] = (r[rule] ?? 0) + p.n), words: (p) => says(p.n), worth: (p) => p.n * each });
+
+/** What an evening leaves, and a morning would take. */
+const KEEPS = { energy: "Energy you do not use is there tomorrow", cards: "Cards you do not play stay in your hand, ten at the most", shrugs: "Shrugs you do not need are there tomorrow" } as const;
+const GEAR_VERBS = {
+  piece: gearVerb,
+  louder: bends("louder", (n) => `Your cards hand over ${n} more hours`, 6),
+  thicker: bends("thicker", (n) => `Your cards shrug off ${n} more`, 6),
+  ready: bends("ready", (n) => `Begin each fight shrugging off ${n}`, 2),
+  early: bends("early", (n) => `Draw ${n} more ${n === 1 ? "card" : "cards"} on the first day of a fight`, 6),
+  cooler: bends("cans", (n) => `On the first day of a fight everybody has ${n === 1 ? "one more can" : `${n} more cans`}`, 16),
+  welcome: bends("welcome", (n) => `Whoever signs first each day brings ${n === 1 ? "a can" : `${n} cans`}`, 18),
+  empty: bends("empty", (n) => `Whenever your hand is empty, you draw ${n === 1 ? "a card" : `${n} cards`}`, 24),
+  opens: bends("opens", (n) => `Whoever in your row works first each day works ${n === 1 ? "twice" : `${n + 1} times`}`, 24),
+  keeps: verb<{ readonly what: keyof typeof KEEPS }>({ rule: (r, p) => void (r[`keeps-${p.what}`] = 1), words: (p) => KEEPS[p.what], worth: () => 24 }),
+  comfy: bends("comfy", (n) => `${HERO}'s own work costs him ${n} patience less for each step he is on`, 20),
+};
+/** What is said over a closing-down sale, by its act. Somebody else holds the sign there, as he did until yesterday. */
+export const SALES = ["Somebody else holds the sign today. Doug knows how heavy it is.", "Everything has to go by five. Nobody says where.", "It opened yesterday and has been closing ever since.", "The shop is closing to focus on closing."] as const;
+/** A name for two verbs is one verb lost: the gloves' cans took the crate's, and whoever played the crate had a page that threw (2026-12-27). */
+type Twice = (keyof typeof RUN_VERBS & keyof typeof FIGHT_VERBS) | ((keyof typeof RUN_VERBS | keyof typeof FIGHT_VERBS) & keyof typeof GEAR_VERBS);
+export const VERBS: [Twice] extends [never] ? typeof RUN_VERBS & typeof FIGHT_VERBS & typeof GEAR_VERBS : Twice = { ...RUN_VERBS, ...FIGHT_VERBS, ...GEAR_VERBS };
+
+export const NAMES: Readonly<Record<string, string>> = {
+  // The first four are the owner's story's, 2026-12-27 (letter 699): lines from THIS WEEKEND, the list on his fridge.
+  lawn: "The Lawn", gutters: "The Gutters", garage: "The Garage", drawer: "The Drawer Nobody Opens", duck: "Shrug", you: "Mine Too", promotion: "Promotion",
+  agency: "Unpaid Internship", offer: "Job Offer", hotdesk: "Hot Desk", allhands: "All Hands", firstday: "First Day", welcome: "Welcome Pack",
+  nightshift: "Crate of Cans", quick: "One More Thing", noclocks: "Vending Machine", alarm: "Alarm, 4:55", everyone: "Everybody, Now",
+  fasttrack: "Fast Track", titles: "Titles for All", month: "Employee of the Month", demotion: "Demotion", sametitle: "Same Title",
+  team: "Healthy Competition", meeting: "Stand-Up", openplan: "Open Plan", gossip: "Humblebrag", carpool: "Up at Five",
+  copier: "Reply All", ooo: "Out of Office", everybody: "Cc Everybody", conference: "Quick Call", archive: "4,000 Unread", readout: "Per My Last Email",
+  hedge: "The Hedge", recycling: "The Recycling", sowhat: "So What", sleepin: "Sleep In", referral: "Referral Bonus",
+  headcount: "Headcount", wedding: "Somebody's Wedding", friends: "Bring a Friend", letgo: "Let Him Go", party: "Block Party",
+  treadmill: "The Treadmill", sleepwalk: "Sleepwalking", snooze: "Snooze", dayoff: "A Day Off", openbar: "Open Bar",
+  attic: "The Attic", bookcase: "The Bookcase", passwords: "The Passwords", overqualified: "Overqualified", cake: "Birthday Cake", options: "Stock Options",
+  groupchat: "The Group Chat", parking: "The Parking Space", olympics: "Team Olympics", seating: "The Seating Plan", trophy: "Trophy Shelf",
+  urgent: "URGENT", voicemail: "Forty Voicemails", unsubscribe: "Unsubscribe", thread: "The Long Thread", inboxzero: "Inbox Zero", receipts: "Read Receipts",
+  visor: "Golf Visor", helmet: "Old Bike Helmet", beret: "Red Beret", fleece: "Fleece Vest", robe: "Bathrobe", jacket: "Work Jacket", chinos: "Pressed Chinos", track: "Track Pants", overalls: "Overalls",
+  boat: "Boat Shoes", runners: "Running Shoes", boots: "Rubber Boots", golf: "One Golf Glove", driving: "Driving Gloves", dish: "Dish Gloves",
+  dark: "Deep Pockets", mitts: "Fingerless Gloves", coat: "Green Coat", laced: "Laced Boots", flatcap: "Flat Cap",
+  accounts: "Somebody from Accounts", mirror: "The Mirrored Elevator", movers: "Forty Boxes", clipboard: "The Girl with the Clipboard", voice: "The Voice in the Elevator",
+  pitch: "The Elevator Pitch", leaving: "Somebody's Last Day", alarms: "Six Alarms", retired: "Retired at Forty", sleep: "The Woman Who Sells Sleep", bet: "The Bet", club: "Have You Two Met?",
+};
+/** The places on him, as the pages say them. */
+export const SLOT_NAMES: Readonly<Record<Slot, string>> = { head: "Head", torso: "Torso", pants: "Pants", feet: "Feet", gloves: "Gloves" };
+/** The building a fight is in. */
+export const GROUP_NAMES: Readonly<Record<string, string>> = {
+  lawn: "Two Lawns", recoveryroom: "The Recovery Room", smoothie: "The House with the Blender", slides: "Consulting, Second Floor", kitchen: "The Office Kitchen", study: "The Study Room", errands: "The Run Club's Office", golfhouse: "The House on the Golf Course", homeoffice: "The House with the Home Office", sauna: "The House with the Sauna", phones: "The House with the Three Phones", boxes: "The House with the Moving Boxes", lunch: "Lunch with Dad",
+  lawoffice: "The Law Office", nightdesk: "The Night Desk", garage: "The Garage", longtable: "The Long Table", thesis: "The Doctorate Office", penthouse: "The Penthouse", triplex: "The Triplex", retreat: "The Writing Retreat", thirteenth: "The Thirteenth Car Wash", villa: "The Retirement Villa",
+  studio: "The Podcast Studio", glassfloor: "The Glass Floor", corridor: "The Corridor", boathouse: "The Boathouse", places: "The Kindergarten Office", members: "The Members' Club", heights: "Marina Heights", breakfast: "Second Breakfast", screens: "Eight Screens", sleeplab: "The Sleep Lab", standing: "The Standing Desks", gym: "The House with the Gym", helpline: "The Help Line", plunge: "The Cold Plunge", winewall: "The Apartment with the Wine Wall",
+  quiet: "The Quiet Floor", tower: "The Tower", gala: "The Charity Run", summit: "The Summit", waiting: "The Waiting List", pool: "The Apartment with the Pool", garden: "The Garden on the Roof",
+  rooflawn: "The Lawn on the Roof", plsfix: "Pls Fix", smalltable: "The Very Small Table", calmvoice: "The Calm Voice", posted: "Keep Me Posted", lighthouse: "The House Where the Light Is Always On",
+};
+/** The kinds of stop on the map, and what each holds. */
+export const STOPS = {
+  fight: { name: "Office", says: "Strivers, at their desks since six." }, hard: { name: "Luxury apartment", says: "Somebody higher up, at home. There is always something to wear in the closet." },
+  shop: { name: "Closing-down sale", says: "Cards for sale, and one line of your list can be crossed off for good." }, rest: { name: "A bed", says: "Lie down, or go over your list and underline a line, which makes that card better." },
+  unknown: { name: "Elevator", says: "Somebody is in it, and has thirty floors." }, boss: { name: "The last building", says: "Whoever the others get up early for." },
+} as const;
+export const RESTS: Readonly<Record<string, string>> = { lie: "Lie down", feedback: "Go over your list" };
+/** The bed before the last building of all, where she comes home as he gets up. */
+export const LAST_NIGHT = { says: `${PARTNER} comes home from her shift. The bed is still warm.`, rests: { lie: "Say good night" } as Readonly<Record<string, string>> } as const;
+
+/** The map: its name, which way it runs, and the title of the page between two acts. */
+export const WAY = { name: "The calendar", runs: "across", seam: "The night bus", home: "The night bus home" } as const;
+/** What the bus means at a stop. */
+export const BUS = `${PARTNER} from next door drives it. It is parked outside this fight, and she fights it beside you.`;
+/** What every boss who has been beaten says to him, and why there is a next city (under.md, 2026-12-27). */
+/** What somebody posts who has just signed (the first seven are the story's own lines, letter 692). */
+const POSTS = [
+  `Thrilled to announce that I'm mowing ${HERO}'s lawn.`, `Some personal news. I work for ${HERO} now.`, "He never told me what the goal was. That's leadership.",
+  `I asked ${HERO} for feedback. He was asleep. Powerful.`, `${HERO} said 'sure'. I'm still processing that.`, "Nobody tells you how heavy a sign is. Here's what I learned.", "Unpopular opinion: lawns. Agree?",
+  "I used to have a plan. Now I have a mower.", "Small win today: the edges.", "Day one. I was here at five. Nobody else was.", "What a hedge taught me about teams. A thread.", "Nobody clapped. I clapped.", "I've never been this tired. I've never been this aligned.",
+  `I reached out to ${HERO}. He reached for the blanket.`, "Hiring: somebody to hold the other end of the hose.", "I asked where I'd be in five years. Behind the shed, probably.", "Met my idol today. He was looking for his other sock.",
+  "Feedback is a gift. Mine was \"huh\".", "We mowed. We failed. We mowed again.", "Grateful for the rain. It gave me time to sharpen things.", "My old office had a window. My new one has a gate.",
+  "Three things about leaves that nobody told my team.", "If you're not raking at six, who is?", "Ask me about my edges.",
+] as const;
+/** Whoever sat at the top of an act has a post of their own. */
+const TOPS = [`Taking a step up. It is ${HERO}'s front step. I'm sweeping it.`, "Big announcement: I'm in lawns now. I don't own a single one.", "I'm stepping back to spend more time with somebody else's lawn."] as const;
+/** Which line is said: each act has its own of them, so that none comes twice in a run, and begins at another in every run. */
+export type Turn = { readonly act: number; /** Which fight won in this act it is, from 0. */ readonly nth: number; /** A number of this run's. */ readonly run: number };
+const lineOf = (lines: readonly string[], { act, nth, run }: Turn): string => ((own) => own[(run + nth) % own.length]!)(lines.filter((_, i) => i % 4 === act - 1));
+/** `top`: whoever sat at the top of the act was beaten. */
+export const postOf = (at: Turn, top: boolean): string => (top ? TOPS[at.act - 1] : undefined) ?? lineOf(POSTS, at);
+/** What whoever sat at the top says after a won fight, where that is an owner, who does not come along: each has a reason of their own. */
+const STAYS: Readonly<Record<string, string>> = {
+  rival: "Go without me. It's my turn on the mower.",
+  founder: "Go without me. I'm about to start something. I'm always about to.",
+  carwash: "Go without me. Tomorrow I open the fourteenth.",
+  angel: "Go without me. I'll have a small percentage of how it was.",
+  passive: "I'd come along. But then I'd be doing something.",
+  philanthropist: "Go without me. I'm giving a dinner for those who can't come.",
+};
+/** Two of them are met in two acts, and have something else to say then. */
+const STAYS_AGAIN: Readonly<Record<string, string>> = { passive: "You again. That's twice this week. People will think I work.", philanthropist: "Go without me. They're naming tonight's dinner after me." };
+export const ownerStays = (who: string, signed: readonly string[]): string => (signed.filter((x) => x === who).length > 1 ? STAYS_AGAIN[who] : undefined) ?? STAYS[who] ?? "Go without me. I own the building.";
+/** What makes it hard to have them along all day, after "Costs you 2 patience a fight: ". */
+const HARD_TO_BEAR: Readonly<Record<string, string>> = {
+  intern: "says \"no worries\" about everything",
+  banker: "answers emails out loud",
+  consultant: "shakes your hand every morning, with a card in it",
+  lawyer: "corrects your sentences",
+  hustles: "has a course on whatever you are doing",
+  morning: "is cheerful at five",
+  recovery: "takes your pulse without asking",
+  growth: "claps when you get off the bus",
+  partner: "asks every evening what you did today",
+  runclub: "runs beside the bus and waves",
+  poster: "films you eating",
+  triathlon: "does push‑ups at red lights",
+  covers: "sits in your seat",
+  hand: "reads your own words back to you",
+  vest: "wants everybody to say their name first, every morning",
+  night: "bills you for the ride",
+  chief: "has put your lunch in a calendar",
+  efficiency: "times how long you tie your shoes",
+  brand: "says that you could be a lifestyle",
+  rival: `is ${RIVAL}`,
+};
+export const hardToBear = (who: string): string => HARD_TO_BEAR[who] ?? "";
+/** What the first of them says who would come along. */
+const ALONG = ["I could come along tomorrow. I'm up anyway.", "Where are we going next? I made a list.", "Can I come? I already told my followers.", "I'm free at five. In the morning. Every morning.",
+  "I blocked the whole day for this. And the one after.", "What should I bring? I brought everything.", "I told everybody that I'm out. They asked which company.", "Is there a seat at the back? I've never sat at the back.",
+  "I can sit. I took a course in it.", "Do I need shoes for this? I have four pairs with me.", "I'll be quiet. I'm very good at being quiet. Ask anybody.", "My mother says that I should get out more.", "I've put you down as a reference. Is that okay?", "Is it far? I could run there first.",
+  "I don't sleep on buses. I don't sleep.", "What's the goal? No. Don't tell me.", "I could hold the sign. I've watched how you do it.", "Nobody expects me until Monday. It's always Monday.", "I brought my own chair. Then I saw that you have chairs.", "I'll take the middle. I work well in the middle."] as const;
+export const asksAlong = (at: Turn): string => lineOf(ALONG, at);
+/** What she says as he gets on for the first time: he left the house in slippers, or has found something since. */
+export const FIRST_RIDE = { slippers: `${PARTNER}, who drives: "You're in slippers."`, shoes: `${PARTNER}, who drives: "Nice shoes. Whose?"` } as const;
+/** The last ride, home: she is not at the wheel. One of those who signed is, and has waited for it. */
+const HOME_RIDES = ["I asked for nights. Can I do tomorrow too?", "I learned to drive this on Thursday. I read the book twice.", "I've done this route nineteen times today. My best is thirty-one minutes.", "Sit down, please. I'll do the standing."] as const;
+/** Who drives this time, of those who may, and what they say. */
+export const homeRide = <T,>(who: readonly T[], { run }: Turn): { readonly drives: T | undefined; readonly says: string } => ({ drives: who[run % Math.max(1, who.length)], says: HOME_RIDES[run % HOME_RIDES.length]! });
+/** What she says on the later rides, by the act that is over: there is always one more, and she has noticed. */
+export const RIDES: Readonly<Record<number, string>> = { 2: `${PARTNER}, who drives: "That one had a mentor too?"`, 3: `${PARTNER}, who drives: "Good. After this there is only the ocean."` };
+/** What whoever owned the act says as he leaves it, act by act: there is always one more. */
+export const MENTORS = ["You have to meet my mentor. I'll make an intro.", "My mentor has a mentor. I told him all about you.", "There is one mentor left. He sees nobody. I got you six o'clock."] as const;
+/**
+ * The last page. The owner, 2026-12-27: "he's happy, watching reels in bed with his girlfriend, and the strivers are
+ * mowing his lawn." The first page is the same room on a Saturday at seven in the morning, with one mower outside.
+ */
+export const ENDINGS = {
+  won: { title: "Saturday, 11:40", says: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming himself mowing ${HERO}'s lawn.`, father: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming his father mowing ${HERO}'s lawn.` },
+  lost: { title: "\"Fine. I'll download the app.\"", says: "It is five in the morning, and he is up." },
+} as const;
+/** What a won run came to: how many signed, and its biggest evening. The days of the fights stay in the fights, for the story takes one week. */
+export const wonBy = (signed: number, hard: boolean, biggest: number): string => `You have won${hard ? " on Hard" : ""}. ${signed} of them signed.${biggest > 0 ? ` In one evening they did ${biggest.toLocaleString("en-US")} hours of your work.` : ""}`;
+/** How far a lost run came: which city, and how many had signed. */
+export const farOf = (act: number, city: string, signed: number): string => `${HERO} ${act === 1 ? `never got out of ${city}` : `got as far as ${city}`}${signed === 0 ? "." : `, and ${signed === 1 ? "one of them" : `${signed} of them`} signed.`}`;
+/** What stands over his list, on the paper itself: the owner's story, 2026-12-27 (letter 699). */
+export const LIST = "THIS WEEKEND";
+/** After a fight its noise has stopped, and one hears the birds: "somebody holds a list of their own out of the window, draws the curtain and turns over" (letter 699). That it is quiet, the fight has said already. */
+const ONE_LINE = "One line of it goes on yours.";
+export const QUIET = { title: "Another list" } as const;
+/** What is to say about the list after a fight: the first says what happens, and none comes twice in an act. */
+const LISTS = ["Somebody holds it out of the window.", "This one hung on their fridge too.", "It begins with SLEEP, underlined twice.", "The pen still hangs from it.", "Nobody up there has had a weekend since March.", "Somebody says: take all of it.", "There is jam on it, and it is not theirs.", "It was meant for last weekend.", "Every line has a number, and every number is 1.", "It smells of coffee.", "Half of it is written on the back."];
+export const listSays = ({ act, nth, run }: Turn): string => {
+  const it = act === 1 && nth === 0 ? LISTS[0]! : LISTS[1 + ((run + act * 7 + nth * 3) % (LISTS.length - 1))]!;
+  // The board holds a long one, or a short one and what to do, with the money and the patience behind them.
+  return it.length > 30 ? it : `${it} ${ONE_LINE}`;
+};
+/** The same beside what his clothes have paid: the first says what to do, and then there is room for one short line. Four in an act said the same (a player by hand, 2026-12-27). */
+const SHORT = LISTS.slice(1).filter((x) => x.length < 32);
+export const listShort = ({ act, nth, run }: Turn): string => (act === 1 && nth < 2 ? ONE_LINE : SHORT[(run + act * 3 + nth) % SHORT.length]!);
+/** A line picked off the list: the question, what comes of it, and the button. */
+export const PICKS = {
+  remove: { ask: "Which line do you cross off?", gone: "It is off your list for the rest of the run.", take: "Cross it off" },
+  upgrade: { ask: "Which line do you underline?", gone: "That card is better for the rest of the run.", take: "Underline it" },
+  copy: { ask: "Which line do you write twice?", gone: "One more like it on your list.", take: "Write it again" },
+};
+/** How each kind of card is played. */
+/** Where a card is let go, in words, by what the rules call it (fight/cards.ts `dropOn`); and what each says of itself. */
+export const GOES = { foe: "one of them", mine: "one of yours", two: "two of yours", none: "your row" } as const;
+export const KINDS: Readonly<Record<(typeof GOES)[keyof typeof GOES], string>> = { "one of them": "Let go on one of them.", "one of yours": "Let go on one of yours.", "two of yours": "Let go on one of yours, then on another.", "your row": "Let go on your row." };
+/** Why a rest or a choice can't be taken, by the verb of it that can't be done now. */
+export const SHUT: Readonly<Record<string, string>> = {
+  pay: "You don't have the money.", hurt: "You don't have the patience for it.", heal: "You have all your patience.", mend: "You have all your patience.",
+  remove: "You have no card to spare.", upgrade: "None of your cards gets better.", piece: "You have it already.",
+};
+/** The owner's words for the rarities, 2026-12-27: "Rarity is white collar / executive / owner instead of common/uncommon/rare." The rules keep the kit's three. */
+export const RARITIES: Readonly<Record<string, string>> = { starter: "From your fridge", common: "White collar", uncommon: "Executive", rare: "Owner" };
+export const RARE = "How rare a card is: many are white collar, fewer are executive, and few are owner.";
+
+export const words = tongue<Hands & Work & GearHands>({
+  verbs: VERBS, cards: CARDS, artifacts: GEAR as Readonly<Record<string, Artifact>>, names: NAMES,
+  phrases: { when: { fightWon: () => "After each fight" }, rest: (says) => `In a bed you can also: ${says}`, unplayable: "It can't be played." },
+  weigh: { often: { fightWon: 14 }, energy: 3, dead: 6, fit: 0.7, partners: 4, rest: 0.25 },
+});

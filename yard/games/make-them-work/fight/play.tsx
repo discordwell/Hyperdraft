@@ -1,0 +1,131 @@
+// A turn as the page plays it: the fight before it, changed event by event as the replay's clock comes to each (pace.ts lays them), so
+// that every number on the board is the one that is true at that moment. When it is over the fight that came of it stands there.
+
+import { useEffect, useReducer, useRef } from "react";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { Shown } from "./door.ts";
+import { lay } from "./pace.ts";
+import type { Ev, Fight, Man } from "./rules.ts";
+import { clone, seat } from "./rules.ts";
+
+/** What the page shows at a moment. `night`: the round it is in, or null by day. `total`: the hours handed over in this turn so far. */
+export type Now = { readonly fight: Fight; readonly playing: boolean; readonly night: number | null; readonly total: number; /** And by each of his, who has handed over anything. */ readonly by: ReadonlyMap<number, number> };
+
+/** Somebody of the fight, wherever they are in it. */
+export const find = (f: Fight, id: number): Man | undefined => f.crew.find((m) => m.id === id) ?? f.room.find((m) => m.id === id) ?? f.lift.find((m) => m.id === id);
+const gone = (f: Fight, id: number): void => {
+  f.room = f.room.filter((m) => m.id !== id);
+  f.crew = f.crew.filter((m) => m.id !== id);
+  f.aim = f.aim.filter((x) => x !== id);
+};
+
+/** Changes `v` as this event did the fight. `end` is where it all leads, for what an event does not say. */
+export function tell(v: Fight, e: Ev, end: Fight): void {
+  switch (e.t) {
+    case "card": v.hand = v.hand.filter((uid) => uid !== e.uid); break;
+    case "stays": v.stays = [...v.stays, e.uid]; break;
+    case "strike":
+      if (e.side === 1) ((v.patience = e.left), (v.desk[0].shrug -= e.held));
+      else {
+        const m = find(v, e.at);
+        if (m !== undefined) m.free = e.left;
+        v.desk[1].shrug -= e.held;
+      }
+      break;
+    case "make": v.desk[e.side][e.what] += e.n; break;
+    case "tired": v.patience = e.left; break;
+    case "pay": ((m) => m !== undefined && m.cans--)(find(v, e.id)); break;
+    case "cans": for (const m of e.side === 1 ? v.room : v.crew) if (m.id !== e.by && !(e.by === 0 && m.asleep)) m.cans += e.n; break;
+    case "step": ((m) => m !== undefined && (m.step = e.step))(find(v, e.id)); break;
+    case "pair":
+      for (const m of v.crew) m.rivals = m.rivals.filter((id) => id !== e.b);
+      find(v, e.a)?.rivals.push(e.b);
+      break;
+    case "sits": v.sits = e.on; break;
+    case "horn": v.horn = { left: false, now: true }; break;
+    case "aim": v.aim = [e.id, ...v.aim.filter((id) => id !== e.id)]; break;
+    case "seat": seat(v.crew, e.id, e.to); break;
+    case "signs": ((m) => m !== undefined && (m.free = 0))(find(v, e.id)); break;
+    case "join":
+      gone(v, e.man.id);
+      v.crew.push({ ...e.man, rivals: [] });
+      break;
+    case "home": gone(v, e.id); break;
+    case "arrive": {
+      const i = v.lift.findIndex((m) => m.id === e.id), m = i >= 0 ? v.lift.splice(i, 1)[0]! : e.man;
+      if (m !== undefined && !v.room.some((x) => x.id === m.id)) ((v.room = [...v.room, { ...m }]), (v.aim = [...v.aim, m.id]));
+      break;
+    }
+    case "full": {
+      const m = find(v, e.id);
+      if (m !== undefined) ((m.free = 0), (m.full = true));
+      v.aim = v.aim.filter((id) => id !== e.id);
+      break;
+    }
+    case "anew": ((m) => m !== undefined && Object.assign(m, { more: e.more, step: e.step, free: e.free }))(find(v, e.id)); break;
+    case "grow": ((m) => m !== undefined && Object.assign(m, { free: e.free, week: e.week }))(find(v, e.id)); break;
+    case "reopen": {
+      const m = find(v, e.id);
+      if (m !== undefined) Object.assign(m, { full: false, free: e.free, week: e.week });
+      if (!v.aim.includes(e.id)) v.aim = [...v.aim, e.id];
+      break;
+    }
+    case "poach":
+      gone(v, e.man.id);
+      for (const m of v.crew) m.rivals = m.rivals.filter((id) => id !== e.man.id);
+      v.room = [...v.room, { ...e.man }];
+      v.aim = [...v.aim, e.man.id];
+      break;
+    case "sleep": ((m) => m !== undefined && (m.asleep = true))(find(v, e.id)); break;
+    case "theirs": v.desk[1] = { emails: 0, calls: 0, push: 0, shrug: 0 }; break;
+    case "morning":
+      v.desk = [{ ...end.desk[0] }, { ...end.desk[1] }];
+      v.day = e.day;
+      break;
+    default:
+  }
+}
+
+/** So long may the replay take to begin, in ms, before what it was to show is shown at once. */
+const STARTS = 600;
+
+/** Plays `shown` for as long as the shell's replay runs, and tells `each` of every event as it comes (`late`: many at once, so none of them moves anything). */
+export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => void): Now {
+  const store = useStore(), [, again] = useReducer((n: number) => n + 1, 0);
+  type Run = { readonly of: Shown; readonly at: readonly number[]; v: Fight; i: number; night: number | null; total: number; by: Map<number, number>; done: boolean };
+  const run = useRef<Run | null>(null), tells = useRef(each);
+  tells.current = each;
+  if (run.current?.of !== shown) {
+    // Whoever was set down on another place by hand sits there already.
+    const plays = shown.ev.length > 0 && shown.was !== null && shown.ev[0]!.t !== "seat";
+    run.current = { of: shown, at: plays ? lay(shown.ev, shown.fight.over).at : [], v: clone(plays ? shown.was! : shown.fight), i: 0, night: null, total: 0, by: new Map(), done: !plays };
+  }
+  useEffect(() => {
+    const r = run.current!;
+    if (r.done) return;
+    let frame = 0, drew = 0, seen = false;
+    const began = performance.now();
+    const go = (now: number): void => {
+      const p = store.replayer.progress(), { ev, fight } = r.of, from = r.i;
+      // The clock starts a moment after the step, and is gone once the replay is over or was passed over.
+      seen ||= p !== null;
+      const t = p !== null ? p.t / p.factor : seen || now - began > STARTS ? Infinity : -1;
+      while (r.i < ev.length && r.at[r.i]! <= t) {
+        const e = ev[r.i++]!;
+        tell(r.v, e, fight);
+        if (e.t === "night") r.night = 0;
+        else if (e.t === "round") r.night = e.r;
+        else if (e.t === "theirs") r.night = null;
+        else if (e.t === "strike" && e.side === 0) ((r.total += e.n - e.held), r.by.set(e.by, (r.by.get(e.by) ?? 0) + e.n));
+        tells.current(e, r.v, t === Infinity || r.i - from > 14);
+      }
+      if (r.i > from && (now - drew > 45 || r.i === ev.length)) ((drew = now), (r.v = clone(r.v)), again());
+      if (r.i < ev.length) frame = requestAnimationFrame(go);
+      else if (r.v !== fight) ((r.v = clone(fight)), again());
+    };
+    frame = requestAnimationFrame(go);
+    return () => cancelAnimationFrame(frame);
+  }, [shown]);
+  const r = run.current!;
+  return { fight: r.done ? shown.fight : r.v, playing: !r.done && r.i < r.of.ev.length, night: r.night, total: r.total, by: r.by };
+}

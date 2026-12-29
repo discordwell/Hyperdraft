@@ -1,0 +1,130 @@
+/// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
+// The game as the shell takes it: its rules, its look, its pages, and which page the run is on. Its id, title and hook
+// are the manifest's, which the build hands in.
+
+import type { ActionKey, Gesture, Route } from "../../../packages/shell/src/game.ts";
+import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { WAY_BACK } from "../../../packages/shell/src/page.ts";
+import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
+import { FRIDGE, MORE_ON_REGULAR, OPENING, PATIENCE } from "../content/index.ts";
+import { CITIES, cityOf } from "../content/cities.ts";
+import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
+import { dropOf } from "../fight/board.tsx";
+import { CARDS } from "../fight/cards.ts";
+import { terms } from "../wiki/terms.ts";
+import { art, stage } from "./art.tsx";
+import { cues } from "./cues.ts";
+import type { Model, Shape } from "./engine.ts";
+import { FIGHT, engine } from "./engine.ts";
+import { FightPage } from "./fight.tsx";
+import { glyphs } from "./glyphs.tsx";
+import { DeckDrawer, EndPage, EventPage, FirstMorning, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, TitlePage, mapIn, mapOf, pileOf } from "./pages.tsx";
+import { answers, lookAt } from "./kept.ts";
+import { beside, names, together } from "../content/goes.ts";
+import { DressPage } from "./dress.tsx";
+import { ChairsPage } from "../fight/chairs.tsx";
+import { coached } from "../fight/lesson.ts";
+import { linesOf } from "./list.tsx";
+import { RunCorner, addsOf, faceOf, uidOf } from "./parts.tsx";
+import { skins } from "./skin.tsx";
+import { audio } from "./sound.ts";
+
+const env = import.meta.env as Readonly<Record<string, string | undefined>>;
+const id = env["VITE_YARD_GAME"] ?? "ground";
+
+function route({ obs, view }: Model): Route {
+  const page = obs?.page;
+  if (page === undefined || view === null) return { view: "run" };
+  if ("ask" in page) return page.ask === "offer" ? { view: "reward" } : { view: "service", service: page.ask === "gear" ? "dress" : page.ask === "chairs" ? "chairs" : "pick" };
+  return page.at === "chart" ? { view: "run" } : page.at === "fight" ? { view: "fight" } : page.at === "end" ? { view: "ending" } : page.at === "rest" ? { view: "rest" } : { view: "service", service: page.at };
+}
+
+/** What a hand does on the page for an action: a card dragged to its place, a pick out of the deck, a press. */
+function gesture(at: string, o: Pick<NonNullable<Model["obs"]>, "deck" | "page">): Gesture {
+  const play = at.startsWith(FIGHT) ? dropOf(at.slice(FIGHT.length)) : null;
+  if (play !== null) return play.first === null ? { kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${play.at}"]` } : { kind: "steps", steps: [play.first, play.at].map((to) => ({ kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${to}"]` })) };
+  if (at.startsWith(`${FIGHT}seat:`)) return (([, , id, to]) => ({ kind: "drag" as const, from: `[data-man="${id}"]`, to: `[data-seat="${to}"]` }))(at.split(":"));
+  if (at.startsWith("come:")) return { kind: "drag", from: `[data-comes="${at.slice(5).split("@")[0]}"]`, to: `[data-drop="chair:${at.split("@")[1]}"]` };
+  if (at.startsWith("move:")) return { kind: "drag", from: `[data-chair="${at.slice(5).split("@")[0]}"]`, to: `[data-drop="chair:${at.split("@")[1]}"]` };
+  if (at.startsWith("wear:")) return { kind: "drag", from: `[data-gear="${at.slice(5)}"]`, to: '[data-drop="him"]' };
+  const press = `[data-action-key="${at}"]`;
+  if (at.startsWith("pick:") && "ask" in o.page && o.page.ask === "pick") {
+    const { cards } = o.page;
+    // Equal cards stand on one line, by the first of them.
+    const line = linesOf(o.deck).find((l) => l.uids.includes(at.slice(5)));
+    if (line !== undefined && cards.includes(line.uid)) return pickThen(uidOf(line.uid), `pick:${line.uid}`);
+  }
+  return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };
+}
+
+export default defineGame<Shape>({
+  id,
+  ns: namespaceOf(id),
+  words: {
+    title: env["VITE_YARD_TITLE"] ?? "Ground",
+    hook: env["VITE_YARD_HOOK"] ?? null,
+    intro: { who: OPENING[0]!, doing: OPENING[1]!, screens: [{ picture: "panel/opening", lines: OPENING }, { picture: "panel/fridge", lines: FRIDGE }], draw: FirstMorning },
+    drawers: { deck: "Your list", map: WAY.name, draw: "Draw pile", gone: "Discard pile" },
+    keywords: {},
+    terms,
+    kinds: KINDS,
+    hard: `You have ${PATIENCE} patience, and ${PATIENCE + MORE_ON_REGULAR} on Regular.`,
+    starts: { regular: `You have ${PATIENCE + MORE_ON_REGULAR} patience`, hard: `You have ${PATIENCE} patience` },
+    // The fight's own band says how it ended (fight/page.tsx).
+    over: { won: null, lost: null },
+    turn: "day",
+    upgraded: "underlined",
+  },
+  engine,
+  fillsWindow: true,
+  forms: ["desk", "phone"],
+  skin: skins,
+  glyphs,
+  art,
+  stage,
+  audio,
+  hooks: null,
+  coached,
+  upgradesOf: ({ id: card, tier }, m) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1, 0, addsOf(m?.obs ?? null))] : []),
+  // His list shows it: the line is underlined and gets its plus (list.tsx).
+  better: "own",
+  worksWith: { together, names, beside },
+  wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)) },
+  goesOn: (o) => `${o.difficulty === "hard" ? "Hard, act" : "Act"} ${o.act}, ${(CITIES[cityOf(o.chart)]?.name ?? "").split(",")[0]}: ${o.health} patience`,
+  runSaid: (obs, end) => ((page) => ({ where: null, by: "at" in page && page.at === "fight" ? { name: GROUP_NAMES[page.group] ?? page.group, foe: null } : null }))((end?.before ?? obs).page),
+  kept: { look: (o) => lookAt(o, mapIn(o)), answers },
+  slice: {
+    init: () => ({ up: null, first: null }),
+    model: (i): Model => ({ obs: i.shown ?? i.obs, view: i.view, legal: new Set<string>(i.legal.map((l) => l.key)), local: i.local, shell: i.shell }),
+    update: (_local, msg) => msg,
+    onStep: () => ({ up: null, first: null }),
+    cancel: (local) => (local.up === null ? null : local.first === null ? { up: null, first: null } : { ...local, first: null }),
+  },
+  cues,
+  gestures: (l, o) => gesture(l.key, o),
+  frames: { scripted: () => [], vocabulary: [], place: () => undefined },
+  facts: { budgets: {}, truth: (o) => ({ health: o.health, gold: o.gold, deck: o.deck.length }), reach: [], pending: ({ page }) => ("ask" in page ? page.ask : null) },
+  views: {
+    title: TitlePage,
+    run: MapPage,
+    fight: FightPage,
+    reward: OfferPage,
+    rest: RestPage,
+    services: { dress: DressPage, chairs: ChairsPage, pick: PickPage, shop: ShopPage, event: EventPage, seam: SeamPage },
+    ending: EndPage,
+    corner: RunCorner,
+    full: ["map"],
+    wide: ["deck", "draw", "gone"],
+    drawers: { deck: DeckDrawer, map: MapDrawer, draw: pileOf("draw"), gone: pileOf("gone") },
+    route,
+    layer: (m) => ((map) => ({ passed: [], open: [], ...(map === undefined ? {} : { map }) }))(mapOf(m)),
+    over: () => null,
+    stage: () => null,
+    keys(e, m, send) {
+      const end = { e: "end", o: "ot" }[e.key.toLowerCase()];
+      if (end === undefined || !m.legal.has(`${FIGHT}${end}`)) return false;
+      send({ kind: "act", key: `${FIGHT}${end}` as ActionKey });
+      return true;
+    },
+  },
+});

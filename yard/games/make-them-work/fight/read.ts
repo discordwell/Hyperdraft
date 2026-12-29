@@ -1,0 +1,146 @@
+// What the page reads off the fight before anything is pressed: the turn as it would go, played ahead by the very rules that will
+// play it. Nothing here is reckoned a second time.
+
+import type { Ev, Fight, Man } from "./rules.ts";
+import { DESKS, PLACES, clone, step } from "./rules.ts";
+
+export type Turn = {
+  readonly end: Fight;
+  /** Who hands him how much, a shrug taken off none of it, and what is shrugged off of all of it. */
+  readonly costs: ReadonlyMap<number, number>; readonly held: number;
+  /** How many rounds a night went on for. */
+  readonly rounds: number;
+  /** What Doug's own work costs him. */
+  readonly tired: number;
+  /** Hours that reach them, and hours that go to him, a shrug taken off neither. */
+  readonly hours: number; readonly theirs: number;
+  /** What each hands over in all, by their id (0: a card). */
+  readonly by: ReadonlyMap<number, number>;
+  /** What is left free in the week of each one who was handed something. */
+  readonly free: ReadonlyMap<number, number>;
+  /** Who signs, or is full; who fails and starts again; who is taken back; who gives up a desk to somebody new; who sleeps tomorrow. */
+  readonly signs: ReadonlySet<number>; readonly goes: ReadonlySet<number>; readonly fails: ReadonlySet<number>; readonly poached: ReadonlySet<number>; readonly sleeps: ReadonlySet<number>;
+  /** How often each works, and set off by whom. */
+  readonly works: ReadonlyMap<number, ReadonlyMap<number, number>>;
+  /** The hours still free in the week of whoever sits at the top, once the turn is over, all of his and all of his weeks. */
+  readonly top: number;
+};
+
+const add = (m: Map<number, number>, k: number, n: number): void => void m.set(k, (m.get(k) ?? 0) + n);
+const topOf = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? m.free + m.more * m.week : 0), 0);
+
+function turn(f: Fight, key: "end" | "ot"): Turn {
+  const { state: end, events } = step(f, key), by = new Map<number, number>(), free = new Map<number, number>(), works = new Map<number, Map<number, number>>();
+  const signs = new Set<number>(), fails = new Set<number>(), goes = new Set<number>(), poached = new Set<number>();
+  const costs = new Map<number, number>();
+  let hours = 0, theirs = 0, tired = 0, held = 0, top = topOf(f);
+  // What the next morning does to a week (longer, half free again) is not yet said at the end of this one.
+  let night = false;
+  for (const e of events as readonly Ev[]) {
+    if (e.t === "strike") {
+      add(by, e.by, e.n);
+      if (e.side === 1) ((theirs += e.n), (held += e.held), add(costs, e.by, e.n));
+      else ((hours += e.n - e.held), free.set(e.at, e.left));
+    } else if (e.t === "work") {
+      const of = works.get(e.id) ?? new Map<number, number>();
+      add(of, e.why, 1);
+      works.set(e.id, of);
+    } else if (e.t === "tired") tired += e.n;
+    else if (e.t === "signs" || e.t === "full") signs.add(e.id);
+    else if (e.t === "anew") fails.add(e.id);
+    else if (e.t === "home") goes.add(e.id);
+    else if (e.t === "poach") poached.add(e.man.id);
+    else if (e.t === "morning") night = true;
+  }
+  if (end.over === "won") top = 0;
+  else if (!night) top = topOf(end);
+  else top = topAfter(f, events);
+  return { end, hours, theirs, costs, held, rounds: events.filter((e) => e.t === "round").length, tired, by, free, signs, fails, goes, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top };
+}
+/** The same sum as his row leaves it, before the morning. */
+function topAfter(f: Fight, events: readonly Ev[]): number {
+  const left = new Map([...f.room, ...f.lift].flatMap((m) => (m.top === true ? [[m.id, { free: m.free, more: m.more, week: m.week }] as [number, { free: number; more: number; week: number }]] : [])));
+  for (const e of events) {
+    if (e.t === "morning") break;
+    const of = e.t === "strike" ? left.get(e.at) : e.t === "anew" || e.t === "full" ? left.get(e.id) : undefined;
+    if (of === undefined) continue;
+    if (e.t === "strike") of.free = e.left;
+    else if (e.t === "anew") ((of.free = e.free), (of.more = e.more));
+    else if (e.t === "full") ((of.free = 0), (of.more = 0));
+  }
+  return [...left.values()].reduce((n, x) => n + x.free + x.more * x.week, 0);
+}
+
+export type Ahead = { readonly end: Turn; readonly night: Turn };
+const read = new WeakMap<Fight, Ahead>();
+/** Both ways a turn can end from here. */
+export function ahead(f: Fight): Ahead | null {
+  if (f.over !== null) return null;
+  const had = read.get(f) ?? { end: turn(f, "end"), night: turn(f, "ot") };
+  read.set(f, had);
+  return had;
+}
+const after = new WeakMap<Fight, Map<string, Fight>>();
+/** The fight with this done, kept as long as the fight it was done in stands on the page. */
+export function tried(f: Fight, key: string): Fight {
+  const of = after.get(f) ?? new Map<string, Fight>(), had = of.get(key) ?? step(f, key).state;
+  after.set(f, of.set(key, had));
+  return had;
+}
+
+/** The hours a card hands over at once, by whoever works for it or by itself. */
+export function now(f: Fight, key: string): number {
+  return step(f, key).events.reduce((n, e) => n + (e.t === "strike" && e.side === 0 ? e.n - e.held : 0), 0);
+}
+
+/** The same moment with one of theirs at his next desk. */
+export function moved(f: Fight, id: number): Fight {
+  const key = `moved ${id}`, of = after.get(f) ?? new Map<string, Fight>(), had = of.get(key);
+  if (had !== undefined) return had;
+  const x = clone(f), i = x.room.findIndex((m) => m.id === id), [m] = x.room.splice(i, 1) as [Man];
+  x.aim.splice(x.aim.indexOf(id), 1);
+  if (x.room.length === 0 && x.lift.length > 0) {
+    const next = x.lift.shift()!;
+    x.room.push(next);
+    x.aim.push(next.id);
+  }
+  if (x.crew.length < DESKS) x.crew.push({ ...m, free: m.week, cans: 0, rivals: [], asleep: false });
+  after.set(f, of.set(key, x));
+  return x;
+}
+/** How END TURN would leave him if somebody from upstairs were down here already. */
+export function withThem(f: Fight, id: number): Fight | null {
+  const x = clone(f), i = x.lift.findIndex((m) => m.id === id);
+  if (i < 0 || x.room.length >= PLACES) return null;
+  const [m] = x.lift.splice(i, 1) as [Man];
+  x.room.push(m);
+  x.aim.push(m.id);
+  return ahead(x)?.end.end ?? null;
+}
+
+export type Power = { readonly hours: number; readonly shrug: number };
+/** What his row hands over in one plain turn, if nobody it reaches signs. */
+export function power(f: Fight): Power {
+  const x = clone(f);
+  x.room = [{ id: -1, who: "intern", step: 1, free: 1e9, week: 1e9, cans: 0, asleep: false, rivals: [], more: 0, full: false }];
+  x.aim = [-1];
+  x.lift = [];
+  x.desk[1].shrug = 0;
+  x.patience = 1e9;
+  let hours = 0, shrug = 0;
+  for (const e of step(x, "end").events) {
+    if (e.t === "theirs") break;
+    if (e.t === "strike") hours += e.n;
+    else if (e.t === "make" && e.what === "shrug") shrug += e.n;
+  }
+  return { hours, shrug };
+}
+const gains = new WeakMap<Fight, Map<string, Power>>();
+/** What one of theirs would add to it from the next desk. */
+export function gain(f: Fight, m: Man): Power {
+  const of = gains.get(f) ?? new Map<string, Power>(), key = `${m.who}*${m.step}`, had = of.get(key);
+  if (had !== undefined) return had;
+  const now = of.get("now") ?? power(f), then = power(moved(f, m.id)), more = { hours: then.hours - now.hours, shrug: then.shrug - now.shrug };
+  gains.set(f, of.set("now", now).set(key, more));
+  return more;
+}

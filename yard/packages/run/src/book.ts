@@ -6,7 +6,7 @@
 import type { Die } from "./dice.ts";
 import type { FightDoor, FightResult } from "./fight-door.ts";
 import type { Hands } from "./run-verbs.ts";
-import type { Act, Artifact, Ask, Begin, Card, Chart, Difficulty, Game, Group, Happening, Its, Oddity, Place, Rank, RestOffer, RunState, Sold, Stop, StopKind, Use } from "./types.ts";
+import type { Act, Artifact, Ask, Begin, Card, CardInDeck, Chart, Difficulty, Game, Group, Happening, Its, Oddity, Place, Rank, RestOffer, RunState, Sold, Stop, StopKind, Use } from "./types.ts";
 import type { Tongue } from "./verbs.ts";
 import type { Doing } from "./work.ts";
 
@@ -66,8 +66,14 @@ type Needed<G extends Game> = {
 
   /** Comes before the first stop. */
   begin?(w: Doing<G>): void;
+  /** Comes with every stop come to, an act's last too, before anything there is met: for what a game counts from stop to stop. */
+  came?(w: Doing<G>): void;
+  /** Comes with every card that leaves the deck for good, the card as it was: for a game that goes on showing it. */
+  parted?(w: Doing<G>, card: CardInDeck): void;
   /** Comes with every fight won but the last, beside what the parts pay. */
   won?(w: Doing<G>, fight: { readonly rank: Rank; readonly group: string; readonly result: FightResult }): void;
+  /** Comes with the last fight won, which pays nothing: for what the page a run ends on tells of it. */
+  last?(w: Doing<G>, fight: { readonly group: string; readonly result: FightResult }): void;
 };
 
 /** One kind of page, for a place or for an ask: what can be done there, and what one of those acts does. */
@@ -97,6 +103,8 @@ export type Offers = {
   readonly rare: { readonly start: number; readonly climb: number; readonly hard: number };
   /** What the cards after an act's boss are, and of the nearest rarity where the pool holds too few; absent, none are offered there. */
   readonly boss?: Sold;
+  /** Whether the cards after a boss are each of another build, as far as there are so many: the great reward of an act is never three of what a deck has no use for. */
+  readonly apart?: true;
   /** What the first offer of a run is dealt from, each card of another build: what a deck here can be about, before anything is taken. Absent, it is like every other. */
   readonly first?: readonly string[];
   /** From so many cards of one build on, one at least of those offered after a fight is of the build the deck holds most of; absent, always of one it holds least of. */

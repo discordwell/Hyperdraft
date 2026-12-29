@@ -41,7 +41,7 @@ a place of the game's own says `w.end(false)`. It is won with the last act's bos
 
 **A place of the game's own** is one entry of `places` (what can be done there, what an act does, what the page sees) and one of `stops` for how it is come
 to; `asks` is the same for a question. What it keeps goes in `own`, which the run carries, hands to the fight and never reads. `begin` comes before the
-first stop and `won` with every fight won. The types a game adds are said once, `Book<Mine>`, and the Book then owes what they name: `rows` takes its stops too.
+first stop, `came` with every stop come to, `won` with every fight won and `parted` with every card that leaves the deck for good. The types a game adds are said once, `Book<Mine>`, and the Book then owes what they name: `rows` takes its stops too.
 [`test/own-places.ts`](test/own-places.ts) has a port, quiet water and a chart that is dealt whole; [`test/whole.ts`](test/whole.ts) has every part.
 
 A page plays the rules through the shell's `Engine`, and three of its lines are for a run saved by an earlier build: `schema: SCHEMA` refuses one saved in

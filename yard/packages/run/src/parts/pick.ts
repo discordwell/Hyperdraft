@@ -15,9 +15,8 @@ export const pick: AskPage<"pick"> = {
     const { uid } = a;
     const card = s.deck.find((c) => c.uid === uid) as CardInDeck;
     if (ask.why === "remove") {
-      s.deck = s.deck.filter((c) => c !== card);
       s.tally.removed++;
-      w.tell({ e: "card", what: "removed", uid, id: card.id, level: card.level });
+      w.part(card);
     } else if (ask.why === "upgrade") {
       card.level++;
       s.tally.upgraded++;

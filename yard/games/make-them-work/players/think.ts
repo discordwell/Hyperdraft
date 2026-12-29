@@ -1,0 +1,85 @@
+// Whoever plays a fight for the counts: a turn is some cards and then END TURN or OVERTIME, and every player weighs the same plans by
+// what the row alone would make of the days after it. How many plans are kept and how many days are looked at makes one a newcomer and another an expert.
+
+import { type Does, PEOPLE } from "../fight/people.ts";
+import { type Do, type Fight, apply, cardOf, clone, legal } from "../fight/rules.ts";
+
+export type Sight = {
+  /** How many plans go on after each card, and how many days are looked at. */
+  readonly beam: number; readonly deep: number;
+  /** The most cards and presses in one turn. */
+  readonly long?: number;
+  /** Has nobody relocated: to count what that is worth. */
+  readonly still?: boolean;
+};
+export const EXPERT: Sight = { beam: 5, deep: 3 }, NEWCOMER: Sight = { beam: 1, deep: 1 };
+
+const left = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + (m.top === true ? 1 : 0.6) * m.free + m.more * m.week, 0);
+/** A plain day's worth of his own hands, for a day whose cards nobody knows. */
+function hands(f: Fight): void {
+  f.desk[0].shrug += 8;
+  const m = f.room.find((p) => p.id === f.aim[0]);
+  if (m !== undefined) m.free = Math.max(1, m.free - 10);
+}
+export function worth(f: Fight, deep: number): number {
+  const val = (x: Fight, off: number): number => (x.over === "won" ? 1000 - 25 * off + 2 * x.patience : x.over === "lost" ? -600 + 40 * off - left(x) / 4 : 1.5 * x.patience - left(x) / 2 + 60);
+  if (f.over !== null) return val(f, 0);
+  let best = -Infinity, at = f;
+  for (let d = 1; d <= deep; d++) {
+    const x = clone(at);
+    hands(x);
+    const night = apply(clone(x), "ot");
+    best = Math.max(best, val(night, d));
+    if (night.over === "won") return best;
+    at = apply(x, "end");
+    if (at.over !== null) return Math.max(best, val(at, d));
+  }
+  return Math.max(best, val(at, deep));
+}
+
+/** Whose job hangs on who sits beside them, or begins at the left. */
+const BESIDE: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork", "next"]);
+/** The rows worth a look: one of those anywhere, and anybody else next to one of them, or first, or last. Of two who change places one goes. */
+function seats(f: Fight, a: Extract<Do, { kind: "seat" }>): boolean {
+  const i = f.crew.findIndex((m) => m.id === a.at);
+  if (a.to === i - 1) return false;
+  if (BESIDE.has(PEOPLE[f.crew[i]!.who]!.does) || a.to === 0 || a.to === f.crew.length - 1) return true;
+  const rest = f.crew.toSpliced(i, 1);
+  return [rest[a.to - 1], rest[a.to], rest[a.to + 1]].some((m) => m !== undefined && BESIDE.has(PEOPLE[m.who]!.does));
+}
+
+/** The keys of the best turn it finds, its end the last of them. */
+export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight): readonly string[] {
+  const judge = (x: Fight): readonly [number, string] => ["end", "ot"].map((k) => [worth(apply(clone(x), k), deep), k] as const).reduce((a, b) => (b[0] > a[0] ? b : a));
+  type Plan = { readonly f: Fight; readonly keys: readonly string[]; readonly v: number };
+  const [v0, k0] = judge(was);
+  let best = { v: v0, keys: [k0] as readonly string[] }, front: readonly Plan[] = [{ f: was, keys: [], v: v0 }];
+  for (let i = 0; i < long && front.length > 0; i++) {
+    const next: Plan[] = [];
+    for (const p of front) {
+      const seen = new Set<string>();
+      for (const a of legal(p.f)) {
+        if (a.kind === "end" || a.kind === "overtime" || (a.kind === "sit" && p.keys.includes("sit"))) continue;
+        if (a.kind === "seat" && (still || !seats(p.f, a))) continue;
+        if (a.kind === "aim" && p.keys.at(-1)?.startsWith("aim") === true) continue;
+        if (a.kind === "play") {
+          const c = cardOf(p.f, a.uid), same = `${c.id}+${c.level}:${a.a}:${a.b}`;
+          if (seen.has(same)) continue;
+          seen.add(same);
+        }
+        const f = apply(clone(p.f), a.key), keys = [...p.keys, a.key];
+        if (f.over !== null) {
+          const v = worth(f, deep);
+          if (v > best.v) best = { v, keys };
+          continue;
+        }
+        const [v, k] = judge(f);
+        if (v > best.v) best = { v, keys: [...keys, k] };
+        next.push({ f, keys, v });
+      }
+    }
+    const got = new Set<string>();
+    front = next.sort((a, b) => b.v - a.v).filter((n) => ((same) => !got.has(same) && got.add(same).size > 0)(n.v.toFixed(2) + n.f.hand.length)).slice(0, beam);
+  }
+  return best.keys;
+}

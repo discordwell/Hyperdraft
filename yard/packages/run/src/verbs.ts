@@ -184,7 +184,8 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
     },
     can: (uses, at) => t.shut(uses, at) === null,
     shut: (uses, at) => uses.find((u) => verbOf(u).can?.(at, u, t) === false)?.v ?? null,
-    words: (uses) => uses.map((u) => `${verbOf(u).words(u, t)}.`).join(" "),
+    // What is done three times over is said once: "Hand somebody 6 hours, three times."
+    words: (uses) => uses.map((u) => verbOf(u).words(u, t)).reduce<{ readonly say: string; n: number }[]>((all, say) => (all.at(-1)?.say === say ? (all.at(-1)!.n++, all) : [...all, { say, n: 1 }]), []).map(({ say, n }) => `${say}${n === 1 ? "" : n === 2 ? ", twice" : `, ${["three", "four", "five", "six"][n - 3] ?? n} times`}.`).join(" "),
     comes: (uses, at) => uses.map((u) => verbOf(u).comes?.(u, at) ?? u),
     worth: (uses, at) => uses.reduce((sum, u) => sum + verbOf(u).worth(u, at, t), 0),
     makes: (uses) => kinds(uses, "makes"),

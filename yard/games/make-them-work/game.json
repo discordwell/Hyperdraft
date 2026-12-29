@@ -1,0 +1,17 @@
+{
+  "id": "make-them-work",
+  "title": "Make Them Work!",
+  "icon": {
+    "picture": "yard/games/make-them-work/cover.webp",
+    "crop": [310, 280, 200],
+    "ground": "#8794ab"
+  },
+  "cover": "yard/games/make-them-work/cover.webp",
+  "hook": "Only a few people will have to work. Make it them: they are so good at it.",
+  "pack": {
+    "module": "yard/games/make-them-work/content/index.ts",
+    "export": "game"
+  },
+  "client": "yard/games/make-them-work/client/index.tsx",
+  "rules": "own"
+}

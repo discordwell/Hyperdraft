@@ -1,0 +1,143 @@
+// What the fight promises whoever plays it (docs/yard/TESTS.md), tried by chance with every card there is, plain and made better.
+
+import { expect, test } from "vitest";
+import { game } from "../content/index.ts";
+import { words } from "../content/words.ts";
+import { CARDS } from "../fight/cards.ts";
+import { door } from "../fight/door.ts";
+import { BUILDINGS, PEOPLE } from "../fight/people.ts";
+import { ahead } from "../fight/read.ts";
+import { DESKS, type Fight, PLACES, apply, clone, legal, start, step } from "../fight/rules.ts";
+
+const freeze = <T>(x: T): T => (typeof x === "object" && x !== null && !Object.isFrozen(x) && Object.values(Object.freeze(x)).forEach(freeze), x);
+const dice = (seed: number) => (n: number): number => (seed = (seed * 16807) % 2147483647) % n;
+const { rules } = game.content.numbers, RULES = { offer: 0, mends: 0, price: 1, rest: 1, foeHits: 1, ...rules };
+const CROWD = ["lawyer", "banker", "partner", "intern", "hustles", "consultant", "poster", "covers", "triathlon"];
+
+/** 2026-12-27: a "Mine Too" made better threw in the hands of a test player, on an Intern whose first job made somebody sign who took his desk. */
+test("somebody who makes room for the one he signed does not work a second time", () => {
+  const f = start({ seed: 1, group: "study", deck: [{ uid: "c1", id: "you", level: 1 }], rules: RULES, patience: 45, most: 45, along: ["lawyer", "banker", "partner", "hustles", "consultant", "poster", "hand", "growth", "intern"] });
+  while (f.crew.length < DESKS) f.crew.splice(1, 0, { ...f.crew[1]!, id: 90 + f.crew.length });
+  f.room = f.room.map((m, i) => ({ ...m, who: "banker", free: i === 0 ? 1 : m.free }));
+  const intern = f.crew.find((m) => m.who === "intern")!, signs = f.room[0]!.id;
+  const { state } = step({ ...f, aim: f.room.map((m) => m.id) }, `play:c1:${intern.id}`);
+  expect([state.crew.some((m) => m.id === signs), state.crew.some((m) => m.id === intern.id), state.over]).toEqual([true, false, null]);
+});
+
+/** 2026-12-29, read off the cards: "Whenever somebody drinks a can, he also writes an email", and nobody wrote one for the cans that a card has him drink. */
+test("with Open Bar out every can that is drunk is an email, whichever card hands it out", () => {
+  const drunk = Object.keys(CARDS).filter((id) => id !== "openbar" && /\bdrinks\b/.test(words.card(id, 0).text));
+  expect(drunk.length).toBeGreaterThan(0);
+  for (const id of drunk) for (const level of [0, 1]) {
+    const f = start({ seed: 1, group: "study", deck: [{ uid: "c1", id, level }], rules: RULES, patience: 45, most: 45, along: ["intern"], bears: false, horn: false }), cans = (x: Fight): number => x.crew.reduce((n, m) => n + m.cans, 0);
+    f.stands.bar = 1;
+    f.crew[1]!.cans = 3;
+    const { state } = step(f, legal(f).find((a) => a.key.startsWith("play:c1"))!.key);
+    expect(cans(f) - cans(state), id).toBeGreaterThan(0);
+    expect(state.desk[0].emails, id).toBe(cans(f) - cans(state));
+  }
+});
+
+/** 2026-12-27, two players by hand: with ten in the row END TURN counted 3 h less for every Intern who went home, for whoever came after somebody who signed was passed over. */
+test("whoever makes room for somebody who signs takes nobody's turn away", () => {
+  const f = start({ seed: 1, group: "study", deck: [], rules: RULES, patience: 45, most: 45, along: ["intern", "hustles", "intern", "intern", "intern", "intern", "intern", "intern", "intern"] });
+  f.room = f.room.map((m, i) => ({ ...m, free: i === 0 ? 6 : 500 }));
+  const { events } = step({ ...f, aim: f.room.map((m) => m.id) }, "end"), worked = new Set(events.flatMap((e) => (e.t === "work" && e.side === 0 ? [e.id] : []))), home = events.flatMap((e) => (e.t === "home" ? [e.id] : []));
+  expect([home.length, f.crew.filter((m) => !worked.has(m.id) && !home.includes(m.id)).map((m) => m.who)]).toEqual([1, []]);
+});
+
+/** 2026-12-28, a player by hand, twice: with Open Plan out the second of two Lawyers who signed in one night outdid nobody, for two with the same job do not. */
+test("with Open Plan out whoever signs outdoes somebody, also right after somebody with the same job", () => {
+  const f = start({ seed: 1, group: "study", deck: [], rules: RULES, patience: 45, most: 45, along: ["hustles", "banker"] });
+  f.stands.openplan = 1;
+  f.room = ["lawyer", "lawyer", "morning"].map((who, i) => ({ ...f.room[0]!, id: 50 + i, who, week: 4, free: 1, rivals: [] }));
+  const { state } = step({ ...f, aim: [50, 51, 52] }, "end"), banker = state.crew.find((m) => m.who === "banker")!;
+  expect(state.crew.filter((m) => m.id >= 50).map((m) => state.crew.find((q) => q.rivals.includes(m.id))?.id)).toEqual([banker.id, banker.id, 51]);
+});
+
+/** 2026-12-28, two players by hand, six times: whom one had pressed in between stood second, which nothing showed, and the same picture gave two very different nights. */
+test("who goes first is all there is to press: whom he pressed before makes no difference", () => {
+  const f = start({ seed: 1, group: "study", deck: [], rules: RULES, patience: 45, most: 45, along: [] });
+  f.room = ["lawyer", "banker", "morning"].map((who, i) => ({ ...f.room[0]!, id: 50 + i, who }));
+  f.aim = [50, 51, 52];
+  expect(["aim:52", "aim:51"].reduce((g, key) => step(g, key).state, f).aim).toEqual(step(f, "aim:51").state.aim);
+});
+
+/** 2026-12-27: a Crate of Cans threw in the hands of a test player, for its verb had the name of a glove's. */
+test("whatever is played: what the page says before a press is what happens, no step touches what it was given, and every fight ends", () => {
+  const played = new Set<string>(), ids = Object.keys(CARDS), ends = new Set<string>();
+  // Short weeks and a long row in most of them: people sign all the time, somebody has to make room, and whoever fails starts again.
+  Object.keys(BUILDINGS).forEach((group, i) => {
+    for (const level of [0, 1]) {
+      const chance = dice(i * 2 + level + 5), deck = ids.filter((_, j) => (j + i) % 3 === 0 || j < 8).map((id, j) => ({ uid: `c${j + 1}`, id, level }));
+      let f: Fight = start({ seed: i + 1, group, deck, rules: { ...RULES, size: i % 4 === 0 ? 1 : 0.2, ...(i % 2 === 0 ? {} : { "keeps-energy": 1, "keeps-cards": 1, "keeps-shrugs": 1, empty: 1, opens: 1 }) }, patience: i % 4 === 0 ? 90 : 400, most: 400, along: [...CROWD.slice(i % 5), ...CROWD].slice(0, i % 2 === 0 ? 3 : 9) });
+      // Two of them outdo each other already, for some cards can't be played where nobody does.
+      f.crew[1]!.rivals = [f.crew[2]!.id];
+      const first = structuredClone(f), keys: string[] = [];
+      for (; f.over === null; ) {
+        const now = legal(f), plays = now.filter((a) => a.kind === "play"), says = `${group}, ${level}, ${keys.length}`;
+        expect(new Set(now.map((a) => a.key)).size, says).toBe(now.length);
+        const cardOf = (uid: string): string => `${f.cards.find((c) => c.uid === uid)!.id}+${level}`;
+        // A card nobody has played yet goes first: with so many of them chance alone misses one.
+        const fresh = plays.filter((a) => a.kind === "play" && !played.has(cardOf(a.uid))), from = fresh.length > 0 ? fresh : plays;
+        const act = from.length > 0 && chance(6) > 0 ? from[chance(from.length)]! : now[chance(now.length)]!;
+        if (act.kind === "play") played.add(cardOf(act.uid));
+        const seen = ahead(door.see(f) as Fight)!, { state } = step(freeze(clone(f)), act.key);
+        if (act.kind === "end" || act.kind === "overtime") {
+          const said = act.kind === "end" ? seen.end : seen.night;
+          expect([said.end.patience, said.end.over, said.end.room.map((m) => [m.who, m.free])], says).toEqual([state.patience, state.over, state.room.map((m) => [m.who, m.free])]);
+        }
+        expect(state.crew.length <= DESKS && state.room.length <= PLACES && state.energy >= 0, says).toBe(true);
+        keys.push(act.key);
+        f = JSON.parse(JSON.stringify(state)) as Fight;
+        expect(keys.length, says).toBeLessThan(900);
+      }
+      expect(keys.reduce((at, key) => apply(at, key), first), group).toEqual(f);
+      ends.add(f.over);
+    }
+  });
+  expect([...ends].sort()).toEqual(["lost", "won"]);
+  expect(ids.flatMap((id) => [`${id}+0`, `${id}+1`]).filter((x) => !played.has(x))).toEqual([]);
+});
+
+/** 2026-12-27: a test player and a room that could only shrug stood there on day 2,910. */
+test("a fight in which nobody can do anything to anybody ends all the same", () => {
+  let f = start({ seed: 1, group: "study", deck: [], rules: RULES, patience: 100, most: 100 });
+  f = { ...f, sits: true, lift: [], room: f.room.slice(0, 1).map((m) => ({ ...m, who: "morning", top: true as const })), aim: [f.room[0]!.id] };
+  // On step 0 a boss who is alone hands over nothing either.
+  f.room[0]!.step = 0;
+  while (f.over === null && f.day < 60) f = step(f, "end").state;
+  expect(f.over).toBe("lost");
+});
+
+/** main, 2026-12-27: "whoever signs comes along"; and an owner beside Bryce has a building of his own. */
+test("whoever signed in a won fight may take a chair, in the order he gives them, and sits in his row from the next first day", () => {
+  const run = game.rules;
+  let s = run.newRun({ seed: 3, difficulty: "regular" });
+  const go = (key: string): void => ((r) => { if (!r.ok) throw new Error(r.why); s = r.state; })(run.step(s, key));
+  go("decline");
+  go(run.legal(s).find((a) => a.do === "go")!.key);
+  // Everybody's week is as good as full: one night and it is over.
+  const f = (s.place as { fight: Fight }).fight;
+  for (const m of [...f.room, ...f.lift]) m.free = 1;
+  f.crew.push({ ...f.room[0]!, id: 99, who: "intern", week: 8, free: 8, cans: 12 });
+  while (s.place.at === "fight") go("f:ot");
+  go("pass");
+  const ask = s.asks[0]!;
+  if (ask.ask !== "chairs") throw new Error("nobody is asked for");
+  expect(ask.from.every((who) => PEOPLE[who]!.rung !== "owner" || who === "rival")).toBe(true);
+  const [who] = ask.from;
+  s.own.along = ["banker", "lawyer"];
+  go(`come:${who}@0`);
+  go("move:2@1");
+  go("done");
+  expect(s.own.along).toEqual([who, "lawyer", "banker"]);
+  while (s.asks.length > 0) go("done");
+  const stop = run.legal(s).find((a) => a.do === "go" && ["fight", "hard"].includes(s.chart.stops.find((x) => x.id === a.stop)!.kind));
+  const next = start({ seed: 1, group: "slides", deck: s.deck, rules: RULES, patience: 45, most: 45, along: s.own.along });
+  expect(next.crew.map((m) => m.who).slice(1)).toEqual(s.own.along);
+  if (stop !== undefined) {
+    go(stop.key);
+    expect((s.place as unknown as { fight: Fight }).fight.crew.map((m) => m.who).slice(1, 4)).toEqual([who, "lawyer", "banker"]);
+  }
+});

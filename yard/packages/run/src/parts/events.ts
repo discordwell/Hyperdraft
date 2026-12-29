@@ -7,7 +7,7 @@ import { lookOf } from "../reckon.ts";
 import type { Act, Happening, RunState, StopKind } from "../types.ts";
 import type { Work } from "../work.ts";
 
-/** An event this run has not shown; where none is left for this act, null, or one that was shown if an unknown stop can be nothing else. Once an act has made a promise, none that could make another comes in it. */
+/** An event this run has not shown, one all of whose gains it can have before one with a gain it can not (a thing it has already); where none is left for this act, null, or one that was shown if an unknown stop can be nothing else. Once an act has made a promise, none that could make another comes in it. */
 function nextEvent({ s, book }: Work): string | null {
   const promised = s.promises.some((p) => p.act === s.act);
   const all = Object.keys(book.events ?? {}).filter((id) => {
@@ -15,7 +15,8 @@ function nextEvent({ s, book }: Work): string | null {
     return e.after === undefined && (e.acts ?? [s.act]).includes(s.act) && !(promised && e.choices.some((c) => c.gain.some((u) => u.v === "promise")));
   });
   const fresh = all.filter((id) => !s.shown.events.includes(id));
-  const pool = fresh.length > 0 || !onlyEvents(book) ? fresh : all;
+  const open = fresh.filter((id) => (book.events?.[id] as Happening).choices.every((c) => book.tongue.can(c.gain, lookOf(book, s))));
+  const pool = open.length > 0 ? open : fresh.length > 0 || !onlyEvents(book) ? fresh : all;
   return pool.length > 0 ? pick(die(s.dice, "events"), pool) : null;
 }
 

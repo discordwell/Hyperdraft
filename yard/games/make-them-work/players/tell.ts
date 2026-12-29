@@ -1,0 +1,68 @@
+// What whole runs are like, fight by fight: how long, how large the largest turn, what patience is left, and where runs end.
+//   node games/make-them-work/players/tell.ts [--runs 20] [--seed 1] [--who knows|looks] [--difficulty hard|regular] [--json]
+//       [--without seating,night]   the one who knows, and never takes these cards nor these people along
+//       [--still]                   nobody is relocated
+// With --json a line for each run, so that several of these can go side by side.
+
+import { parseArgs } from "node:util";
+import type { Difficulty } from "../../../packages/run/src/index.ts";
+import { game } from "../content/index.ts";
+import type { Shown } from "../fight/door.ts";
+import type { Fight } from "../fight/rules.ts";
+import { pilots, still, without } from "./run.ts";
+
+export type Fought = { readonly group: string; readonly act: number; readonly rank: string; readonly days: number; readonly from: number; readonly to: number; readonly most: number; readonly nights: number; /** How often somebody was relocated, and on how many days. */ readonly seats: number; readonly seatDays: number; readonly signed: number; readonly along: readonly string[]; readonly won: boolean };
+export type Told = { readonly seed: number; readonly who: string; readonly difficulty: string; readonly won: boolean; readonly act: number; readonly lostTo: string | null; readonly keys: number; readonly ms: number; readonly fights: readonly Fought[]; readonly deck: readonly string[] };
+
+export function tell(seed: number, who: "knows" | "looks", difficulty: Difficulty, never: readonly string[] = [], stays = false): Told {
+  const run = game.rules, player = never.length > 0 ? without(new Set(never))(seed) : (stays ? still : pilots)[who](seed), began = performance.now(), fights: Fought[] = [];
+  let s = run.newRun({ seed, difficulty }), keys = 0, now: { group: string; act: number; rank: string; from: number; most: number; nights: number; seats: number; seatDays: Set<number>; along: readonly string[]; last: Fight } | null = null;
+  for (; run.ended(s) === null; keys++) {
+    if (keys > 20_000) throw new Error(`seed ${seed}: a run that does not end`);
+    const key = player(s), r = run.step(s, key);
+    if (!r.ok) throw new Error(`seed ${seed}, after ${keys} acts, ${key}: ${r.why}`);
+    if (s.place.at === "fight" && s.asks.length === 0) {
+      now ??= { group: s.place.group, act: s.act, rank: s.place.rank, from: s.health, most: 0, nights: 0, seats: 0, seatDays: new Set(), along: s.own.along, last: s.place.fight as Fight };
+      if (key.startsWith("f:seat")) now.seats++, now.seatDays.add(now.last.day);
+      for (const e of r.events) {
+        if (e.e !== "fight") continue;
+        const { ev, fight } = e.event as Shown, hours = ev.reduce((n, x) => n + (x.t === "strike" && x.side === 0 ? x.n - x.held : 0), 0);
+        now.last = fight;
+        if (key === "f:end" || key === "f:ot") now.most = Math.max(now.most, hours);
+        if (key === "f:ot") now.nights++;
+      }
+      if (now.last.over !== null) {
+        const { group, act, rank, from, most, nights, seats, seatDays, along, last } = now;
+        fights.push({ group, act, rank, days: last.day, from, to: last.patience, most, nights, seats, seatDays: seatDays.size, signed: last.crew.length - 1 - along.length, along, won: last.over === "won" });
+        now = null;
+      }
+    }
+    s = r.state;
+  }
+  return { seed, who, difficulty, won: run.ended(s) === "won", act: s.act, lostTo: s.tally.lostTo, keys, ms: Math.round(performance.now() - began), fights, deck: s.deck.map((c) => c.id + "+".repeat(c.level)) };
+}
+
+const middle = (of: readonly number[]): number => [...of].sort((a, b) => a - b)[of.length >> 1] ?? 0;
+export function say(all: readonly Told[]): string {
+  const lines = [`${all.length} runs: ${Math.round((100 * all.filter((t) => t.won).length) / all.length)}% won; past act 1 ${all.filter((t) => t.act > 1 || t.won).length}, act 2 ${all.filter((t) => t.act > 2 || t.won).length}, act 3 ${all.filter((t) => t.act > 3 || t.won).length}; ${middle(all.map((t) => t.fights.length))} fights, ${middle(all.map((t) => t.fights.reduce((n, f) => n + f.days, 0)))} days, ${middle(all.map((t) => t.keys))} presses, ${Math.round(middle(all.map((t) => t.ms)) / 1000)} s a run`];
+  const fights = all.flatMap((t) => t.fights), sum = (of: (f: Fought) => number): number => fights.reduce((n, f) => n + of(f), 0);
+  lines.push(`somebody is relocated ${(sum((f) => f.seats) / Math.max(1, all.length)).toFixed(1)} times a run, in ${Math.round((100 * sum((f) => (f.seats > 0 ? 1 : 0))) / Math.max(1, fights.length))}% of the fights and on ${Math.round((100 * sum((f) => f.seatDays)) / Math.max(1, sum((f) => f.days)))}% of the days`);
+  for (const act of [1, 2, 3, 4]) for (const rank of ["fight", "hard", "boss"]) {
+    const of = all.flatMap((t) => t.fights).filter((f) => f.act === act && f.rank === rank), won = of.filter((f) => f.won);
+    if (of.length === 0) continue;
+    const by = [...new Set(of.map((f) => f.group))].map((g) => ((q) => `${g} ${q.filter((f) => f.won).length}/${q.length}`)(of.filter((f) => f.group === g)));
+    lines.push(`act ${act} ${rank.padEnd(5)} won ${String(Math.round((100 * won.length) / of.length)).padStart(3)}% of ${String(of.length).padStart(3)}  days ${middle(won.map((f) => f.days))}  nights ${middle(won.map((f) => f.nights))}  largest turn ${middle(won.map((f) => f.most))}  signed ${middle(won.map((f) => f.signed))}  patience ${middle(won.map((f) => f.from))} to ${middle(won.map((f) => f.to))}  | ${by.join(", ")}`);
+  }
+  return lines.join("\n");
+}
+
+if (process.argv[1] === import.meta.filename) {
+  const { values: v } = parseArgs({ options: { runs: { type: "string", default: "20" }, seed: { type: "string", default: "1" }, step: { type: "string", default: "1" }, who: { type: "string", default: "knows" }, difficulty: { type: "string", default: "hard" }, without: { type: "string", default: "" }, still: { type: "boolean", default: false }, json: { type: "boolean", default: false } } });
+  const all: Told[] = [];
+  for (let i = 0; i < Number(v.runs); i++) {
+    const t = tell(Number(v.seed) + i * Number(v.step), v.who as "knows", v.difficulty as Difficulty, v.without.split(",").filter(Boolean), v.still);
+    all.push(t);
+    if (v.json) console.log(JSON.stringify(t));
+  }
+  if (!v.json) console.log(say(all));
+}

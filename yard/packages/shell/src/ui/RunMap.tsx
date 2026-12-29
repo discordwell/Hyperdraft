@@ -49,7 +49,7 @@ export type RunMapProps = {
   readonly glyphs?: Readonly<Record<string, string>>;
   /** A picture of the place under the map (an art key), so the map reads as a thing of the game's world. */
   readonly backdrop?: string;
-  /** The word the stop the player stands on is marked with ("You"): beside the stop, or on a map drawn across on its upper rim. */
+  /** The word the stop the player stands on is marked with ("You"), empty for no mark: beside the stop, or on a map drawn across on its upper rim. */
   readonly here?: string;
   /** How much of the skin's ink veils the picture under the map, from 0 (none) to 1; absent, 0.35. */
   readonly veil?: number;
@@ -312,7 +312,7 @@ export function RunMap(props: RunMapProps) {
       </svg>
       {map.stops.map((s) => {
         const p = px(s.id);
-        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.walked === true ? null : (props.here ?? "You")} hereOver={across} planned={course.includes(s.id)} plot={props.walked === true ? null : toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} who={props.who?.[s.id]} ink={ink} drawn={drawn} dim={by === null ? null : s.id !== map.at && !by.there.has(s.id) && !by.on.has(s.id)} />;
+        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.walked === true || props.here === "" ? null : (props.here ?? "You")} hereOver={across} planned={course.includes(s.id)} plot={props.walked === true ? null : toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} who={props.who?.[s.id]} ink={ink} drawn={drawn} dim={by === null ? null : s.id !== map.at && !by.there.has(s.id) && !by.on.has(s.id)} />;
       })}
       {/* A road closed: its word drawn across the middle of it, which says what it means when pointed at. */}
       {(map.shut ?? []).map((r) => {
@@ -539,7 +539,7 @@ function Stop(props: {
   const kind = useKindTerm(word), short = ahead || open ? (says === "" && who === undefined && s.name === undefined ? kind?.short ?? "" : "") : "";
   const { press, right } = props.drawn?.says ?? { press: PLOT_LINE, right: MARKING };
   const marks = marking(props.planned, open && plot !== null ? () => plot(s.id) : null, right, press);
-  const line = [short, who === undefined ? stopLine(s) : `${what}. ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? press.marked : press.mark) : marks.line].filter((x) => x !== "").join(" ");
+  const line = [short, who === undefined ? stopLine(s) : `${what}${what.endsWith(".") ? "" : "."} ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? press.marked : press.mark) : marks.line].filter((x) => x !== "").join(" ");
   const tip = marks.on(useTip({ title: who?.name ?? what, line, ...marks.words }, { page: who?.page ?? page }));
   const label = who === undefined ? word : `${who.name}, ${word}`;
   const size = open ? props.size * 1.12 : props.size;
