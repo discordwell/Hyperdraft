@@ -16,10 +16,9 @@
 // slot: it is read apart, never mixed into its rarity's draw, and listed with the share of runs it shows.
 
 import type { CardDef, CardOffer, Game, GameState } from "@yard/core";
-import { cardsBeside, cardsForSale, cardsTaken, cloneState, createLog, facesTaken, finishEndedEncounters, legalAction, newRun, observe, seed as seedOf, step } from "@yard/core";
-import type { Bot, BotSpec, GameRef } from "@yard/sim";
-import { flat, makeBot, publicModel } from "@yard/sim";
-import { loadGame } from "./game.ts";
+import { cardsBeside, cardsForSale, cardsTaken, cloneState, createLog, facesTaken, finishEndedEncounters, foundTier, legalAction, legalActions, newRun, observe, seed as seedOf, step } from "@yard/core";
+import type { Bot } from "@yard/sim";
+import { flat, makeBot, publicModel, rand } from "@yard/sim";
 
 /** The health a carried player holds in a fight on top of its own. */
 const BIG = 1_000_000;
@@ -32,18 +31,10 @@ export type Rarity = (typeof RARITIES)[number];
 export const RELIC_KINDS = ["other", "boss"] as const;
 export type RelicKind = (typeof RELIC_KINDS)[number];
 
-export type SeenJob = {
-  readonly game: GameRef;
-  readonly bot: BotSpec;
-  readonly difficulty: "hard" | "regular";
-  readonly seeds: readonly number[];
-  /** The share of its top a carried player comes back at; 0 plays the game as it is (a run ends where the player dies). */
-  readonly floor: number;
-  readonly fightTurns: number;
-};
-
-/** One offer: its act, its source and the ids it showed. */
-export type SeenOffer = { readonly a: number; readonly s: string; readonly ids: readonly string[] };
+/** One offer: its act, its source, the ids it showed and those that were taken. */
+export type SeenOffer = { readonly a: number; readonly s: string; readonly ids: readonly string[]; readonly took?: readonly string[] };
+/** What a run met: a fight, by its rank and its case, or a stop where something is chosen (`at`, its kind), by what is chosen between there. */
+export type SeenMet = { readonly a: number; readonly what: "normal" | "elite" | "boss" | "event"; readonly id: string; readonly at?: string };
 
 export type SeenRun = {
   readonly seed: number;
@@ -54,40 +45,71 @@ export type SeenRun = {
   readonly relics: readonly SeenOffer[];
   /** The cards its player took or bought. */
   readonly took: readonly string[];
+  readonly met: readonly SeenMet[];
+  /** What joined it without having been shown first: an event's card, a relic that lay on the way. */
+  readonly given: readonly (SeenOffer & { readonly s: "card" | "relic" })[];
+  /** Cards it began with and ended with, and how many of those had been made better. */
+  readonly deck: { readonly first: number; readonly last: number; readonly better: number };
+  /** Stops made in each act, the last one with it, or days where it has no map. */
+  readonly stops: readonly number[];
   readonly revived: number;
   readonly closed: number;
 };
 
-const games = new Map<string, Game>();
-const bots = new Map<string, Bot>();
-
+export type SeenHow = {
+  readonly difficulty: "hard" | "regular";
+  /** The share of its top a carried player comes back at; 0 plays the game as it is (a run ends where the player dies). */
+  readonly floor: number;
+  readonly fightTurns: number;
+  readonly onFight?: (start: GameState) => void;
+  /** What a fight that is closed at once takes, as a share of full health by its rank; absent, nothing. */
+  readonly takes?: Readonly<Record<string, number>>;
+  /** On the map any way is as likely as another, and the player is not asked. */
+  readonly anyWay?: true;
+};
 /**
  * Plays one run carried whole, and returns every offer it showed. With `fightTurns` at 0 each fight is closed as won as it
  * starts, which is many times quicker; `onFight` is then handed each as it starts, with the deck the run brought to it.
  */
-export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty" | "floor" | "fightTurns"> & { readonly onFight?: (start: GameState) => void }, s: number): SeenRun {
+export function playSeenRun(game: Game, bot: Bot, job: SeenHow, s: number): SeenRun {
   const content = game.content;
   const lastAct = Math.max(...content.acts.map((x) => x.act));
   const kinds = (content.map?.kinds ?? {}) as Readonly<Record<string, { readonly does: { readonly does: string } }>>;
-  const cards: SeenOffer[] = [];
-  const relics: SeenOffer[] = [];
+  type Open = SeenOffer & { readonly took: string[] };
+  const cards: Open[] = [];
+  const relics: Open[] = [];
+  const show = (to: Open[], s: string, ids: readonly string[]): void => void (ids.length > 0 && to.push({ a: state.run.act, s, ids, took: [] }));
   const took: string[] = [];
+  const met: SeenMet[] = [];
+  const choices: SeenMet[] = [];
+  const stops: number[] = [];
+  const given: SeenRun["given"][number][] = [];
+  const ways = rand(s);
   let revived = 0;
   let closed = 0;
   let state = newRun(game, { seed: seedOf(s), difficulty: job.difficulty });
+  const first = Object.keys(state.run.deck).length;
   bot.reset();
   // Where the next rewards come from: the fight under way, or the map stop the run stands on.
   let from = "?";
   const tierOf = (caseId: string): string => content.cases[caseId as never]?.tier ?? "?";
-  if (state.screen.screen === "encounter") from = tierOf(state.screen.enc.caseId);
+  const meets = (id: string): void => void met.push({ a: state.run.act, what: (from = tierOf(id)) as SeenMet["what"], id });
+  if (state.screen.screen === "encounter") meets(state.screen.enc.caseId);
   let lastAt: string | null = null;
   const seeMap = (): void => {
     const map = state.run.map;
     if (map === undefined || map.at === null) return;
     const at = `${map.act}:${map.at}`;
     if (at !== lastAt) {
+      stops[map.act - 1] = (stops[map.act - 1] ?? 0) + 1;
       const kind = map.stops.find((x) => x.id === map.at)?.kind ?? "?";
       if (kinds[kind]?.does.does !== "fight") from = `stop:${kind}`;
+      const does = kinds[kind]?.does.does;
+      if ((does === "event" || does === "prize") && state.screen.screen === "board") {
+        // What is chosen between there, without its numbers and without going on: the event's name where it has one ("event:duck:0"), else its ways.
+        const ways = legalActions(game, state).flatMap(({ action: x }) => (x.t === "mech" ? [x.payload.split(":").filter((w, i, all) => i < 2 && !(i === all.length - 1 && /^(on|leave|past|\d+)$/.test(w))).join(":")] : []));
+        if (ways.length > 0) choices.push({ a: state.run.act, what: "event", at: kind, id: [...new Set(ways)].filter((w) => w !== "" && !ways.some((x) => x.startsWith(`${w}:`))).sort().join("|") });
+      }
     }
     lastAt = at;
   };
@@ -105,6 +127,7 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
       if (sc.screen === "encounter" && sc.enc.turn > job.fightTurns) {
         const tier = tierOf(sc.enc.caseId);
         if (sc.enc.turn === 1) job.onFight?.(state);
+        const price = job.takes?.[tier] ?? 0;
         if (job.floor <= 0) {
           result = tier === "boss" && state.run.act === lastAct ? "stalledAtLastBoss" : `stalled:${tier}`;
           break;
@@ -113,10 +136,14 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
         closed++;
         const sim = { game, state: cloneState(state), log: createLog(true) };
         (sim.state.screen as { enc: { outcome: string } }).enc.outcome = "victory";
+        if (price > 0) sim.state.run.hp = Math.max(Math.ceil(sim.state.run.maxHp / 10), sim.state.run.hp - Math.round(price * sim.state.run.maxHp));
         finishEndedEncounters(sim);
         state = sim.state;
         seeMap();
-        for (const e of flat(sim.log.take())) if (e.e === "encounterStarted") from = tierOf(e.case);
+        for (const e of flat(sim.log.take())) {
+          if (e.e === "encounterStarted") meets(e.case);
+          if (e.e === "relic") given.push({ a: state.run.act, s: "relic", ids: [e.relic] });
+        }
         continue;
       }
       if (job.floor > 0) {
@@ -138,48 +165,60 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
         const k = `${state.run.act}:${state.run.fenceVisits}`;
         if (!shops.has(k)) {
           shops.add(k);
-          cards.push({ a: state.run.act, s: "shop", ids: [...cardsForSale(sc.stock).map((c) => c.slot.offer), ...cardsBeside(sc.stock)].map((c) => c.card as string) });
-          if (sc.stock.relics.length > 0) relics.push({ a: state.run.act, s: "shop", ids: sc.stock.relics.map((r) => r.relic as string) });
+          show(cards, "shop", [...cardsForSale(sc.stock).map((c) => c.slot.offer), ...cardsBeside(sc.stock)].map((c) => c.card));
+          show(relics, "shop", sc.stock.relics.map((r) => r.relic));
         }
       }
       const obs = observe(game, state);
-      const d = bot.decide(obs, publicModel(game, state));
+      const roads = job.anyWay === true ? obs.legal.filter((l) => l.action.t === "travel") : [];
+      const d = roads.length > 0 ? { key: roads[ways.below(roads.length)]!.key } : bot.decide(obs, publicModel(game, state));
       const legal = legalAction(game, state, d.key);
       if (legal === null) throw new Error(`${bot.name} chose ${d.key}, which is not legal`);
       const action = legal.action;
       if (sc.screen === "reward") {
         const head = sc.queue[0];
-        const answers = action.t === "takeCard" || action.t === "skipCard" || action.t === "takeRelic" || action.t === "leaveRelic";
+        const answers = action.t === "takeCard" || action.t === "skipCard" || action.t === "takeRelic" || action.t === "leaveRelic" || action.t === "takeThing";
         if (head !== undefined && answers) {
-          if (head.choice === "card") cards.push({ a: state.run.act, s: head.opening === true ? "opening" : head.take === true ? "elite" : from, ids: head.options.flatMap((o) => cardsTaken<CardOffer>(o).map((c) => c.card as string)) });
-          else if (head.choice !== "thing") relics.push({ a: state.run.act, s: "opening" in head && head.opening === true ? "opening" : head.choice, ids: head.options.map((r) => r as string) });
+          if (head.choice === "card") show(cards, head.opening === true ? "opening" : head.take === true ? "elite" : from, head.options.flatMap((o) => cardsTaken<CardOffer>(o).map((c) => c.card)));
+          else if (head.choice === "thing") {
+            show(cards, from, head.options.flatMap((o) => (o.gives === "card" ? [o.card.card] : [])));
+            show(relics, from, head.options.flatMap((o) => (o.gives === "relic" ? [o.relic] : [])));
+          } else show(relics, "opening" in head && head.opening === true ? "opening" : head.choice, head.options);
         }
       }
       if (action.t === "takeCard") took.push(...facesTaken(obs, action.card).map((c) => c.card as string));
       if (action.t === "buyCard" || action.t === "tradeCard") took.push(action.card);
+      const { nextCardUid, relics: had } = state.run;
       const res = step(game, state, action, { events: true });
       if (!res.ok) throw new Error(`legal action ${d.key} was rejected`);
       state = res.state;
+      // Whatever joined the run in this step was taken from what lay there, or came without having been shown.
+      const joined = (to: Open[], id: string): void => {
+        const at = to.at(-1);
+        if ((sc.screen === "reward" || sc.screen === "fence") && at?.ids.includes(id) === true) at.took.push(id);
+        else given.push({ a: state.run.act, s: to === cards ? "card" : "relic", ids: [id] });
+      };
+      if (state.screen.screen !== "over") {
+        for (const c of Object.values(state.run.deck)) if (c.uid >= nextCardUid) joined(cards, c.card);
+        for (const id of state.run.relics) if (!had.includes(id)) joined(relics, id);
+      }
       // The stop first, then the fight it starts: a boss's stop is no fight kind on the map, and its fight starts in the
       // same step the run moves onto it.
       seeMap();
-      for (const e of flat(res.events)) if (e.e === "encounterStarted") from = tierOf(e.case);
+      for (const e of flat(res.events)) {
+        if (e.e === "encounterStarted") meets(e.case);
+        else if (e.e === "day" && state.run.map === undefined) stops[e.act - 1] = Math.max(stops[e.act - 1] ?? 0, e.day);
+      }
     }
   } catch (err) {
     result = `error: ${err instanceof Error ? err.message : String(err)}`;
   }
-  return { seed: s, result, act: state.run.act, cards, relics, took, revived, closed };
-}
-
-/** A worker's chunk: the job's seeds, each a whole run. */
-export async function seenJob(job: SeenJob): Promise<SeenRun[]> {
-  const key = `${job.game.module}#${job.game.export}#${job.game.tuning ?? ""}`;
-  let game = games.get(key);
-  if (game === undefined) games.set(key, (game = await loadGame(job.game)));
-  const bk = `${key}|${JSON.stringify(job.bot)}`;
-  let bot = bots.get(bk);
-  if (bot === undefined) bots.set(bk, (bot = makeBot(game, job.bot)));
-  return job.seeds.map((s) => playSeenRun(game!, bot!, job, s));
+  // Whoever called at the office is met as an event is, and a game that remembers what its events asked says it itself.
+  for (const c of state.run.called ?? []) met.push({ a: c.act, what: "event", id: c.id });
+  const { asked = [] } = state.run;
+  met.push(...(asked.length > 0 ? asked.map((id): SeenMet => ({ a: 1, what: "event", id })) : choices));
+  const last = Object.values(state.run.deck);
+  return { seed: s, result, act: state.run.act, cards, relics, took, met, given, deck: { first, last: last.length, better: last.filter((c) => c.tier > foundTier(game)).length }, stops, revived, closed };
 }
 
 // ---- reading -------------------------------------------------------------------------------------------------------

@@ -42,6 +42,14 @@ something for no price. The player that teaches itself a game sees no such turn,
 | `takes.ts` | automatic takes: what a card gives back over what it costs, what it saves in three places |
 | `trick-work.ts` | what a thread does of it |
 
+**`pnpm yard pools` asks no fighter at all.** It walks whole runs for what they lay out: how often a given card is shown, and all else that `docs/yard/balance/pools.md` says of each game.
+
+| File | What it is |
+|---|---|
+| `pools.ts` | the record of a run (offers, what was met, the deck) and its one reading |
+| `walks.ts` | how a run is walked: on core, behind a fight door, or by a game's own `players/pools.ts` |
+| `spire.ts` | Slay the Spire dealt into the same record, and what of it was counted on real runs |
+
 - **A run is dear, a try is cheap.** Forty runs tell differences of about 20 in 100. So ask first whether a trick comes together at all (`on`: runs carried past every loss), then what it does in a fight, and only then what it wins.
 - **What goes with winning need not make it.** On 27 December four things looked decisive, for they lay in most won decks. Given to runs from the start none of them won more: they come to runs that live (`--thing`). What everybody takes is asked the other way round, by a player who never does (`--never`).
 - **Say whose number it is.** `--look strongest` is the player of `packages/sim/players/strongest.json`, whole. Harrow's plain player wins none of 40, the strongest 13 of 24; Santa Claude's plain one opens its presents too soon and wins none of 32, the strongest 17. A run of Pelagic's takes it a quarter of an hour.

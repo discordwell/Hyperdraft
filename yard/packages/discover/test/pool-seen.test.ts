@@ -16,7 +16,7 @@ const play = async (id: string, seeds: readonly number[]): Promise<SeenRun[]> =>
   const bot = makeBot(game, { bot: "greedy" });
   return seeds.map((s) => playSeenRun(game, bot, { difficulty: "hard", floor: 0.3, fightTurns: 60 }, s));
 };
-const told = (seed: number, cards: SeenRun["cards"], relics: SeenRun["relics"] = []): SeenRun => ({ seed, result: "won", act: 3, cards, relics, took: [], revived: 0, closed: 0 });
+const told = (seed: number, cards: SeenRun["cards"], relics: SeenRun["relics"] = []): SeenRun => ({ seed, result: "won", act: 3, cards, relics, took: [], met: [], given: [], deck: { first: 0, last: 0, better: 0 }, stops: [], revived: 0, closed: 0 });
 
 describe("what a run shows", () => {
   // Promise: the same seed gives the same run, and how often a card is seen, as told, is so (2026-12-13).
