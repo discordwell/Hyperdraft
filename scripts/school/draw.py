@@ -84,6 +84,7 @@ def gains(groups: list[dict[str, Any]], base: str, up_to: int) -> list[dict[str,
     floor, out = won(run, way), []
     for g in groups:
         got = won(*g["who"].split(":"))
+        got = {at: v for at, v in got.items() if (at[0], up_to) in got}  # only learners who are through: a half-played one says which deals came first
         apart = [100 * (v - floor[at]) for at, v in got.items() if at in floor]
         if len(apart) >= g.get("least", 110):  # a group is told when its matches are played, and not before
             m, off = spread(apart)
