@@ -199,6 +199,8 @@
 .t-over-dearest { min-height: 44px; }
 .t-end-dearest { min-height: 44px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; line-height: 1.1; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
 .t-ending .t-end-dearest { text-decoration: none; }
+.t-end-dearest > svg { display: inline-block; width: 1.15em; height: 1.15em; margin-right: .45em; vertical-align: -.2em; }
+.t-over-dearest > [data-comes] { animation: t-rise .34s cubic-bezier(.2, .7, .2, 1) backwards; }
 .t-over-record .t-record { justify-content: center; }
 
 /* ---- pages with one thing to say */

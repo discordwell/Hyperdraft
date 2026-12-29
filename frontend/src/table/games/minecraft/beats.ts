@@ -166,6 +166,12 @@ function partsOf(step: Step<McBoard>, board: McBoard): Map<Raw, Part> {
   return all;
 }
 
+/** The lane a blow comes down when it falls on the open base there, and its player stands somewhere else: it lands on that base, and what is left of it goes over to them. */
+function openBase(board: McBoard, { id = '', lane }: Log, who: Who): number | undefined {
+  const n = lane ?? board.lanes.findIndex((l) => l.name === board.cards[id]?.lane), { stands } = board[who];
+  return n < 0 || stands === board.lanes[n].name || (stands === 'home' && n === 1) ? undefined : n; // at home they stand before the hills
+}
+
 /** The Bed that breaks in the blow this belongs to: the page goes up close to it as the blow begins, and stays until it is told. */
 function bedOf(step: Step<McBoard>, raw: Raw, board: McBoard): BedAt | undefined {
   const all = step.beats as Raw[], from = all.indexOf(raw), next = all.findIndex((r, i) => i > from && /^(strike|hit)$/.test(String(r.is)));
@@ -283,12 +289,12 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       const n = board.lanes.findIndex((l) => l.name === board.cards[id]?.lane);
       if (at === 'torch') return { kind: 'swing', source: id, lasts: OWN[own ? 0 : 1], ...onYou(by) };
       const met = at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n), board.cards[id]) : at;
-      return { kind: 'strike', source: id, lasts: way(met), bed, ...onYou(by), n: log.n, back: also?.n, targets: [met] };
+      return { kind: 'strike', source: id, lasts: way(met), bed, ...onYou(by), n: log.n, back: also?.n, targets: [met], into: at === 'base' && met === figure(other(by)) ? openBase(board, log, other(by)) : undefined };
     }
     case 'hit': {
       const at = log.target ?? 'base';
       const met = at === 'base' ? meets(board, side, lane) : at === 'you' ? figure(other(side)) : at;
-      return { kind: 'strike', source: figure(side), lasts: way(met), bed, ...onYou(side), n: log.n, back: also?.n, targets: at === 'torch' ? [] : [met], set: { [`${side}.stands`]: step.board[side].stands } };
+      return { kind: 'strike', source: figure(side), lasts: way(met), bed, ...onYou(side), n: log.n, back: also?.n, targets: at === 'torch' ? [] : [met], into: at === 'base' && met === figure(other(side)) ? openBase(board, log, other(side)) : undefined, set: { [`${side}.stands`]: step.board[side].stands } };
     }
     case 'hurt': {
       if (!there) return null;

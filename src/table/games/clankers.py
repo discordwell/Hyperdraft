@@ -62,6 +62,9 @@ class Clankers(TableGame):
     def printed(self) -> dict[str, Any]:
         return C.catalog()
 
+    def turn_name(self, board: dict[str, Any]) -> str:
+        return f"Turn {(board['turn'] + 1) // 2}"  # the rules count both sides' turns
+
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
 
