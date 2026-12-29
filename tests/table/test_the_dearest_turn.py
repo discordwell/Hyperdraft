@@ -129,6 +129,16 @@ def test_a_better_way_that_nobody_can_see_to_be_better_is_not_named(monkeypatch)
     assert told(match) is None
 
 
+# The same in Nine Fires, with the numbers of a newcomer's turn: "Burn Stone Breaker, play Forge Maiden" against "Burn Hearth Keeper, play Ashborn Falconer".
+def test_a_turn_of_nine_fires_is_named_only_where_life_table_hand_or_mana_end_better_or_it_wins():
+    def board(life=29, body=(3, 2), hand=5, mana=3, theirs=30):
+        side = lambda life, minions, hand, mana: {"life": life, "armor": 0, "minions": minions, "hand_size": hand, "mana_next_turn": mana}
+        return {"you": side(life, ["m"], hand, mana), "foe": side(theirs, ["f"], 9, 3), "cards": {"m": {"attack": body[0], "health": body[1]}, "f": {"attack": 1, "health": 3}}}
+    seen = table_game("hearthstone").seen_better
+    assert not seen(board(), board(body=(2, 3))) and not seen(board(), board(life=25)) and not seen(board(), board(body=(1, 1), hand=4))
+    assert all(seen(board(), better) for better in (board(life=30), board(theirs=27), board(body=(4, 4)), board(hand=6), board(mana=4), board(life=1, body=(0, 1), hand=0, theirs=0)))
+
+
 # ── beside the server ────────────────────────────────────────────────────────
 @pytest.fixture
 def site(monkeypatch, tmp_path):

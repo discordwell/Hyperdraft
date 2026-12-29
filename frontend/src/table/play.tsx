@@ -145,9 +145,10 @@ const buttonUnder = (x: number, y: number): HTMLElement | null => {
   return button && !button.closest('[data-thing]') && button.dataset.shows === undefined ? button : null;
 };
 
-export function PlayProvider({ game, table, children, strip, over }: {
+export function PlayProvider({ game, table, begins = false, children, strip, over }: {
   game: GameModule;
   table: Table;
+  begins?: boolean;
   /** The board: what the pointer and the keys play on. */
   children: ReactNode;
   strip?: ReactNode;
@@ -524,7 +525,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
   };
   const quick = by !== 'drag' && aim === TABLE;
   useEffect(() => {
-    if (!aimed || sent) return;
+    // What a move would lead to belongs to the board that is there when all has been shown: with the mouse on "End turn" a monster stood in its place while its card was still held up (Yu-Gi-Oh!, 2026-12-29).
+    if (!aimed || sent || !table.yours) return;
     let live = true;
     const timer = setTimeout(() => {
       void Promise.all([ask(aimed), orElse && orElse !== aimed ? ask(orElse) : null]).then(([first, other]) => {
@@ -554,7 +556,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aimed, partly, sent, board, game, fewer, gathered]);
+  }, [aimed, partly, sent, board, game, fewer, gathered, table.yours]);
   // Where what is held can go to a few places only, all of them are looked at, one after another: it is known by the time the pointer is there.
   useEffect(() => {
     setWinner(null);
@@ -635,7 +637,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const goal = marked?.source != null ? marked.placement : null;
 
   // ------------------------------------------------------------------------------------------- pointer and keys
-  const now = {
+  const now = { begins,
     table, moves, seen, questionOf, rested, hold, by, aim, mark, marked, goal, inHand, asked, ways, again, lone, board, raised, looking, laying, left, due, fewer,
     get sent() { return sent || underWay.current !== null; },
   };
@@ -1338,6 +1340,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       } else if (e.key === 'Enter' || e.key === ' ') {
         const at = document.activeElement;
         if (at?.closest('button, a, dialog, [role=dialog]')) return;
+        if (s.begins) return e.preventDefault(); // it lays the first hand down (motion.tsx), and does nothing else
         if (s.table.watching) {
           e.preventDefault();
           s.table.next();
@@ -1425,13 +1428,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** Whether a press on it takes it along with what is held (`game.together`). */
   const along = useCallback((id: string) => !!hold?.source && !hold.picked.length && !!game.together?.(id, hold.source, moves, board).some((m) => m.source === hold.source), [game, hold, moves, board]);
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, partly, preview: seen, winner, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, putBack, fatal: fatal?.move.id ?? null, pointer, pressedAt, landed,
+    game, table, begins, board, hold, by, sent, carried, points, asked, aim, aimed, partly, preview: seen, winner, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, putBack, fatal: fatal?.move.id ?? null, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : along(id) ? 'use' : null)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || ledBy(spot, asked.spots, hold, board) !== null || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [putBack, game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, partly, seen, winner, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, fatal, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
+  }), [putBack, game, table, begins, board, zone, hold, by, sent, carried, points, asked, aim, aimed, partly, seen, winner, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, fatal, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
 
   return (
     <Here.Provider value={value}>
