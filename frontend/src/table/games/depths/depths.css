@@ -4,7 +4,6 @@
   --dp-sea: linear-gradient(#e6dfae, #9fb4b4 22.4%, #7fb09a 22.6%, #3d8482 40%, #12405a 62%, #082134 84%, #03101b); } /* until the painted one is dry */
 .t-table[data-game=depths][data-page=match] .t-strip { background: linear-gradient(rgb(10 24 31 / .82), rgb(10 24 31 / .5)); }
 .t-table[data-game=depths] .t-strip-name, .t-table[data-game=depths] .t-strip-turn { font: 400 17px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; color: var(--dp-salt); }
-.t-table[data-game=depths] .t-banner span { background: none; box-shadow: none; color: #fff7dc; font: 400 74px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-shadow: 0 3px 0 #17262c, 0 0 34px #04202a, 0 0 8px #04202a; }
 
 /* ---- the water */
 .dp { position: absolute; inset: -40px 0 0; overflow: hidden; overflow: clip; background: var(--dp-sea); color: var(--dp-salt); }
@@ -131,6 +130,8 @@
 @keyframes dp-took { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.2); } 34%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-20px); } }
 
 /* ---- light, orders, purses */
+.dp-star { position: absolute; z-index: 13; translate: -50% -50%; width: 38px; height: 38px; filter: drop-shadow(0 0 9px rgb(255 226 150 / .9)); } .dp-star-sign { width: 100%; }
+.dp-sun em { right: auto; left: calc(100% - 6px); top: 50%; translate: 0 -50%; font-size: 25px; } .dp-sun em .dp-down { height: .62em; width: auto; } .dp-sun em .dp-down[data-up] { scale: 1 -1; }
 .dp-sun { all: unset; position: absolute; z-index: 8; width: 44px; height: 44px; margin: -22px 0 0 -22px; cursor: help; transition: top 1.5s cubic-bezier(.4, 0, .3, 1); filter: drop-shadow(0 0 10px rgb(255 226 150 / .5)); }
 .dp-disc { position: relative; display: block; width: 100%; height: 100%; font: 400 23px/1 var(--dp-face); }
 .dp-disc svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -182,8 +183,8 @@
 .dp-dial { width: 98px; height: 98px; border-radius: 50%; background: center / cover; box-shadow: 0 0 0 5px #6d5327, 0 0 0 7px #241a0a, 0 10px 20px rgb(1 5 9 / .7); }
 .dp-dial b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 56px/1 var(--dp-face); color: #f3fbee; text-shadow: 0 0 10px #04282b, 0 2px 3px #04282b, 0 0 3px #04282b; }
 /* what is held would leave so much */
-.dp-dial em, .dp-rack em { position: absolute; right: -8px; top: -12px; min-width: 1.3em; padding: .02em .25em .06em; border-radius: .3em; background: #17323b; color: #fbead0; display: inline-flex; align-items: center; gap: .12em; text-align: center; font: 400 32px/1.1 var(--dp-face); box-shadow: 0 0 0 2px #d9cfb4, 0 2px 6px rgb(1 5 9 / .6); } /* what will be left, with the arrow the boats have for it: red, it was read as a price (F1, 2026-12-29) */
-:is(.dp-dial, .dp-rack) em .dp-to { height: .6em; width: auto; }
+:is(.dp-dial, .dp-rack, .dp-sun) em { position: absolute; right: -8px; top: -12px; min-width: 1.3em; padding: .02em .25em .06em; border-radius: .3em; background: #17323b; color: #fbead0; display: inline-flex; align-items: center; gap: .12em; text-align: center; font: 400 32px/1.1 var(--dp-face); box-shadow: 0 0 0 2px #d9cfb4, 0 2px 6px rgb(1 5 9 / .6); } /* what will be left, with the arrow the boats have for it: red, it was read as a price (F1, 2026-12-29) */
+:is(.dp-dial, .dp-rack, .dp-sun) em .dp-to { height: .6em; width: auto; }
 .dp-dial { touch-action: none; }
 .dp-dial[data-out] { background-image: none !important; background-color: #0a1d24; box-shadow: 0 0 0 5px #6d5327, 0 0 0 7px #241a0a, inset 0 6px 18px #000; }
 .dp-lens { position: fixed; z-index: 60; left: 0; top: 0; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; visibility: hidden; pointer-events: none; display: grid; place-items: center; box-shadow: 0 0 0 5px #8a6b35, 0 0 0 7px #241a0a, 0 14px 26px rgb(1 5 9 / .6), inset 0 0 26px rgb(120 226 196 / .5); }
@@ -259,6 +260,24 @@
 .dp-back { position: absolute; inset: 0; overflow: hidden; border-radius: 1px; background: radial-gradient(circle, #1d5a66, #10404d 45%, #08232e); }
 .dp-back img { position: absolute; left: 22%; top: 22%; width: 56%; height: 56%; }
 
+/* The change of turns (Telegraph.tsx): an ivory and a red half, and a brass handle that goes over. */
+.dp-telegraph-bay { position: fixed; inset: var(--t-strip) 0 auto; z-index: 45; height: 160px; overflow: clip; pointer-events: none; } /* it comes out from under the bar */
+.dp-telegraph { --high: 62px; position: absolute; left: 50%; top: 0; box-sizing: border-box; display: grid; grid-template-columns: 1fr calc(var(--high) * 1.3) 1fr; width: calc(var(--high) * 8.4); height: var(--high); translate: -50% 0; border-radius: 0 0 18px 18px; pointer-events: none; font: 400 calc(var(--high) * .56)/calc(var(--high) * .92) var(--dp-face); text-transform: uppercase; letter-spacing: .04em; text-align: center; white-space: nowrap; background: linear-gradient(#ecd08c, #a67c38); box-shadow: 0 0 0 2px #2a1b07, 0 12px 26px rgb(1 5 9 / .55); padding: 0 6px 6px; }
+.dp-telegraph > span { color: #17262c; background: linear-gradient(#f3ecd6, #d8cdae); border-radius: 0 0 0 13px; box-shadow: inset 0 2px 7px rgb(20 16 6 / .5); } .dp-telegraph > span[data-side=foe] { color: #ffeccb; background: linear-gradient(#a33a25, #6e2114); border-radius: 0 0 13px 0; }
+.dp-telegraph > i { position: relative; background: linear-gradient(#cda253, #8a6328); } .dp-telegraph > i::before { content: ''; position: absolute; left: 50%; top: 0; width: calc(var(--high) * 1.12); aspect-ratio: 1; translate: -50% -16%; border-radius: 50%; background: radial-gradient(circle at 42% 34%, #fff0c4, #d9b265 34%, #8d6a2c 78%); box-shadow: 0 0 0 2px #2a1b07, 0 6px 14px rgb(1 5 9 / .55); }
+.dp-telegraph b { position: absolute; left: 50%; top: calc(var(--high) * .38); width: calc(var(--high) * .2); height: calc(var(--high) * .98); translate: -50% 0; transform-origin: 50% 8%; rotate: 58deg; border-radius: 99px; background: linear-gradient(90deg, #3a2a10, #8d6a2c 40%, #2a1b07); box-shadow: 0 3px 7px rgb(1 5 9 / .6); } .dp-telegraph b::after { content: ''; position: absolute; left: 50%; bottom: -6%; width: 210%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #e58a6d, #a33a25 55%, #5d1c12); box-shadow: 0 0 0 1.5px #2a1b07; }
+.dp-telegraph[data-to=foe] b { rotate: -58deg; }
+.dp-telegraph:not([data-to=you]) > [data-side=you], .dp-telegraph:not([data-to=foe]) > [data-side=foe] { filter: brightness(.42) saturate(.6); }
+@media (prefers-reduced-motion: no-preference) {
+  .dp-telegraph { animation: dp-telegraph var(--ms) both; }
+  .dp-telegraph[data-to=you] b { animation: dp-tells-you var(--ms) both; } .dp-telegraph[data-to=foe] b { animation: dp-tells-foe var(--ms) both; }
+  .dp-telegraph[data-to=you] > [data-side=you], .dp-telegraph[data-to=foe] > [data-side=foe] { animation: dp-tells calc(var(--ms) * .5) both; }
+}
+@keyframes dp-telegraph { from { transform: translateY(-140%); animation-timing-function: cubic-bezier(.2, .9, .3, 1.2); } 20%, 82% { transform: none; } 82% { animation-timing-function: ease-in; } to { transform: translateY(-150%); } }
+@keyframes dp-tells-you { from, 22% { rotate: -58deg; animation-timing-function: cubic-bezier(.5, 0, .3, 1.5); } 46%, to { rotate: 58deg; } }
+@keyframes dp-tells-foe { from, 22% { rotate: 58deg; animation-timing-function: cubic-bezier(.5, 0, .3, 1.5); } 46%, to { rotate: -58deg; } }
+@keyframes dp-tells { from, 72% { filter: brightness(.42) saturate(.6); } 86% { filter: brightness(1.4); } }
+
 /* ---- what is pressed */
 .dp-controls.t-controls { position: absolute; z-index: 20; right: 26px; bottom: 16px; flex-direction: row; align-items: flex-end; gap: 14px; }
 .dp-controls .t-button { min-height: 0; padding: 0; border-radius: 50%; color: #241c10; background: radial-gradient(circle, rgb(222 208 166) 0 52%, rgb(206 190 146 / .8) 62%, rgb(206 190 146 / 0) 74%), url('./paint/gauge.webp') center / cover; box-shadow: 0 0 0 2px #26200f, 0 10px 18px rgb(1 5 9 / .7); font: 400 32px/.96 var(--dp-face); text-transform: uppercase; text-align: center; text-wrap: balance; }
@@ -293,7 +312,7 @@
 .dp-way .dp-eye { height: 30px; }
 .dp-way .dp-plate { position: absolute; top: -34px; right: -26px; }
 /* What is said under a card of theirs stands on black glass, in the letters of the sea's own signs. */
-.t-table[data-game=depths] .t-announce-words { position: relative; z-index: 1; /* the card's shadow lay on its first line (2026-12-29) */ background: rgb(5 20 28 / .95); color: var(--dp-salt); font: 400 20px/1.16 var(--dp-face); text-transform: uppercase; letter-spacing: .035em; }
+.t-table[data-game=depths] .t-announce-words { position: relative; z-index: 1; /* the card's shadow lay on its first line (2026-12-29) */ background: rgb(5 20 28 / .95); color: var(--dp-salt); font: 400 clamp(19px, 2.6vh, 26px)/1.16 var(--dp-face); text-transform: uppercase; letter-spacing: .035em; }
 
 /* Their card is held up in the sky on their side, beside what they hold, its words to the left of it: no boat lies there. A shape in the dark has nothing to read. */
 .t-table[data-game=depths] .t-announce-card { left: auto; right: 336px; top: calc(var(--t-strip) + 8px); display: flex; flex-direction: row-reverse; align-items: flex-end; width: max-content; translate: none; }
@@ -360,7 +379,8 @@
 @media (max-width: 699px), (max-height: 479px) {
   .t-table[data-game=depths] .t-float, .dp-took b { font-size: 42px; -webkit-text-stroke-width: 7px; }
   .dp-tags { gap: 3px; }
-  .dp-foe { --s: 23px; gap: 11px; padding: 5px 10px 5px 14px; border-radius: 0 0 0 14px; }
+  .dp-foe { --s: 23px; gap: 11px; padding: 5px 10px 5px 14px; border-radius: 0 0 0 14px; } .dp-telegraph { --high: 38px; }
+  .dp-star { width: 26px; height: 26px; } .dp-sun em { font-size: 18px; }
   .dp-count .t-stat { font-size: 20px; margin-left: 4px; } .dp .t-pile { gap: 3px; } .dp .t-pile-count { font-size: 19px; }
   .dp-orders { top: 78px; left: 8px; gap: 6px; }
   .dp:is([data-held=boat], [data-shot]) .dp-hand { transform: none; }
@@ -394,8 +414,6 @@
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--up-x), -12px) scale(1.12); } /* what it may go for lies behind it */
   .t-table[data-game=depths] .t-announce-card { display: block; left: auto; right: 8px; top: auto; bottom: 210px; width: 170px; } .t-table[data-game=depths] .t-announce-face { width: auto; } .t-table[data-game=depths] .t-announce-words { max-width: none; margin: 0 0 0 -60px; border-radius: 3px; }
   .dp-shot { width: 104px; height: 76px; margin: -38px 0 0 -60px; }
-  .t-table[data-game=depths] .t-banner { padding-top: 24vh; } /* in the open water under the boats */
-  .t-table[data-game=depths] .t-banner span { font-size: 48px; }
   .dp-depth-name { font-size: 16px; }
   .dp-mark { width: 26px; height: 40px; margin: -20px 0 0 -4px; }
   .dp-step { width: 56px; height: 56px; margin: -28px 0 0 -28px; }
@@ -409,6 +427,8 @@
 /* A phone on its side: the hand has all the width between the purse and the buttons. */
 @media (min-width: 700px) and (max-height: 479px) {
   .dp-hand.t-hand { left: 234px; right: 150px; height: 95px; bottom: 0; }
+  .dp-foe { display: grid; grid-template-columns: repeat(3, auto); gap: 5px 9px; padding: 5px 8px 6px 11px; } .dp-foe > .t-pile { order: 1; } /* in two rows, down to the water and no further out: across the sky it hid every tall ship on that side (Q11, 2026-12-29) */
+  .dp-orders[data-side=foe] { top: 44px; right: 156px; }
   .dp-orders[data-side=you] { top: 44px; left: 6px; } /* over the water: the sun lay on them in the first rounds (Q4, 2026-12-29) */
   .dp-face[data-size=hand] .dp-reach { bottom: 21cqw; } .dp-face[data-size=hand] .dp-face-name { padding-bottom: 27cqw; } .dp-face[data-size=hand]:has(.dp-face-worth) .dp-face-name { padding-left: 23cqw; } /* the foot of a card lies below the window's edge there, so a long name stands beside the numbers: under them it ran up over the hull (2026-12-28) */
   .t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(34px); }

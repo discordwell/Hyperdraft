@@ -9,6 +9,7 @@ import { isUnsure, type Move } from '../../types';
 import { sprite } from './art';
 import { spray } from './bits';
 import { comesMs, fillsMs, holdsBack, LOOKS_LEFT } from './blow';
+import { callOf } from './calls';
 import { cheer, outOfCard, shakes } from './Blows';
 import type { Layout, Spot } from './layout';
 import { plate } from './layout';
@@ -70,7 +71,7 @@ const LANDS = 300, COMES = 140; // ms: it stands on its weight by then, one laid
 /** One that comes: limp and small until its weight stands on the street (the frame says when, `t-lands`), and then the air goes in until
  *  the rope is taut. A dear one is larger, takes longer and shakes the street. `stood`: who was there before; one that burst
  *  and starts over comes like any other. */
-function useComing(id: string, ghost: boolean, cost: number, u: number, stood: MutableRefObject<Map<string, Stood>>) {
+function useComing(id: string, ghost: boolean, draw: string | undefined, cost: number, u: number, stood: MutableRefObject<Map<string, Stood>>) {
   const own = useRef<HTMLElement | null>(null);
   const { table, landed } = usePlay<FinanceBoard>();
   useLayoutEffect(() => {
@@ -97,6 +98,8 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
       clearTimeout(timer);
       say('down', { gain: heavy * 3 - 3, pan, theirs });
       say((['airs', 'airm', 'airl'] as const)[heavy], { after: 0.03, pan, theirs });
+      const call = nth ? null : callOf(draw); // of three Lemmings the first speaks
+      if (call) say(call.voice, { after: moves ? ms * 0.55 / 1000 : 0.12, pan, theirs, pitch: call.pitch });
       for (const wait of waits) wait?.cancel();
       signed(it, [...it.querySelectorAll<HTMLElement>('.fi-sign')], moves ? ms * 0.6 : 0, pan, theirs);
       if (!moves) return;
@@ -205,7 +208,7 @@ function useSwing(air: MutableRefObject<HTMLSpanElement | null>, blocks: boolean
 export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>>; goes?: boolean }) {
   const { board, table, preview, card: find } = usePlay<FinanceBoard>();
   const card = drawn(find(id));
-  const own = useComing(id, ghost || !card, card?.cost ?? 1, lay.u, stood), air = useRef<HTMLSpanElement>(null);
+  const own = useComing(id, ghost || !card, card?.draw, card?.cost ?? 1, lay.u, stood), air = useRef<HTMLSpanElement>(null);
   const comes = spot.fights === undefined ? null : spot.fights === -1 ? 'you' : 'foe', who = card?.side === 'foe' ? 'foe' : 'you'; // whose attack it is, once somebody blocks
   useSwing(air, comes !== null && comes !== who, who === 'you' || !LOOKS_LEFT.test(card?.draw ?? '') ? 1 : -1);
   const then = preview?.board as FinanceBoard | undefined;
