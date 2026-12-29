@@ -20,6 +20,10 @@ Once: `scripts/table/lead/README.md` (Python, the compiler), then `BUILD=1 scrip
 | What is a page worth, on the same turns for everybody | `exam.py fires-1 --make 64`, then `--pages none,review@5,review@20` | 10 seconds a turn; `--model` for a smaller one |
 | The beliefs, tested | `bank.py fires-1 --turns 500`, `bank.py fires-1 --start`, then `claims.py fires-1` | 4 seconds of a core a turn |
 | A belief held for whole matches | `bound.py fires-1 "face"` | |
+| Do they do what their page says | `followed.py fires-1 none tested handbook` | at once |
+| How much of what they give away can be said in a rule | `sayable.py fires-1` | a minute |
+| The turn that lost a match, found quickly | `dearest.py fires-1` | 0.75 seconds of a core a turn |
+| Turns worth showing | `moments.py fires-1` | at once |
 | A learner's turn on the real board | `onto.py fires-1 review-1 3 --turn 7`, then `node shoot.mjs http://127.0.0.1:8400/play/ID out.png` | |
 | The page | `draw.py docs/school/words.json docs/school/index.html` | |
 
@@ -30,6 +34,8 @@ Every command goes on where it stood when it is given again; only two `play.py` 
 `play.py`, `measure.py`, `exam.py` and `bank.py` need nothing. Worth adding: its kinds of move in `PARTS` (`measure.py`), so that one sees in what somebody got better; and `claims_<game>.py`, written after reading the learners' pages.
 
 ## What to know
+
+- **`dearest.py` stays as it is,** and so do `decisions`, `same` and `turns`, which it uses: the card games may put it on the page after a match (29 December 2026; it waits for the owner's word).
 
 - **Compare ways, not numbers.** The scale runs a few points high: the judge that names the best line is asked again what it is worth. The order holds (`proof.py`).
 - **A match is noise.** Ways are compared on the same deals, and even so a difference of 1.5 wins of 100 a turn takes some sixty matches a way. The exam sees finer.
