@@ -464,9 +464,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [rested, laying, ways, aim, moves, hold, nowhere, sole, unseen, lone, again, asked]);
   const fires = useMemo(() => {
     const finger = by === 'tap' || (by === 'click' && pointer.current.touch); // pulled to a place that then asked for a target, it is no tap, and the target is touched all the same
-    const got = hold && finger && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere) : null;
+    const got = hold && finger && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere, sole) : null;
     return lone ?? (got?.kind === 'move' && (replies || (game.fires?.(got.move, board) ?? !!doesOf(got.move))) ? got.move : null);
-  }, [lone, replies, game, board, hold, by, sent, ways, aim, moves, nowhere]);
+  }, [lone, replies, game, board, hold, by, sent, ways, aim, moves, nowhere, sole]);
 
   /** Where the things that can be aimed at stood before anything was foreseen for this hold: what is shown may push one of them
    * out from under the hand. An attacker that a block lifted by 44 px was let go of on nothing (2026-12-24). */
