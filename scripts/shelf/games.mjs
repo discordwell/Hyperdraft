@@ -2,6 +2,7 @@
  * rule: a roguelike in the fullest of its own fights, a card game on your turn with the most on the board.
  *   pick: which candidate (its name, as --look prints it; `door` is the game's door); window: the size of the browser window;
  *   start, play: for a roguelike that brings no moments of its own, the button that begins and the moves that lead to one;
+ *   kept: for a roguelike that brings no moments of its own either, a run's save in moments/<id>.json that stands at one;
  *   trim: how much of a frame of the page's own to leave out on each side;
  *   blows, at: for a card game, the kinds of move that are its blows, and one before which it is photographed too;
  *   play: for a card game, the kinds of move it plays, each before the next and the strongest first, instead of weighing them all;
@@ -9,7 +10,7 @@
  *   tries another deal); unready: what stands in its board only until it is all drawn; hide: what stays off the picture,
  *   such as paintings that are not ours to publish; dress: styles laid over the board for the picture, to show it as it is for a moment only;
  *   lay: its paintings are not ours to publish: the picture gets a window for each, and the page lays them behind it (pictures/laid.json); `cuts`: the outlines of figures it weaves out of them;
- *   crop: the part of the board that says at the size of a box what the game is, [left, top, width] as shares of it; full: how full a board is, where counting what lies under `you` does not tell. */
+ *   crop: the part of the board that says at the size of a box what the game is, [left, top, width] as shares of it (of the page, for a roguelike's kept moment); full: how full a board is, where counting what lies under `you` does not tell. */
 export const RECIPES = {
   // Early fights: a picture gives away no later boss.
   'four-dollars': { pick: 'v2-elite' },
@@ -21,6 +22,7 @@ export const RECIPES = {
   moult: { pick: 'fight-played' },
   'only-skating': { pick: 'encounter-a1_statue', hide: '[data-region=spot-board]', whole: true },
   'put-it-down': { seed: 5, start: ['NEW RUN', 'START'], play: [/^Somebody/, /^Her end to 3/] }, // the piano tipped, and two of them down on the stairs
+  'make-them-work': { kept: true, crop: [0.041, 0.0545, 0.656] }, // lunch with Bryce's father: they are grey upstairs, and whoever works for him has colours
   santa: { pick: 'encounter-yard' }, // the Watchdog in the snow, the village behind it
   viviston: { hide: '.hff-note, .hf-bar, .hf-bar *, .hf-signs, .hf-signs *', whole: true, start: 'Regular', play: [/a Fuse and a Scavenger/, /^Great Arm: take hold of Fuse/, /^Palm: take hold of Snatcher/, /^Palm: take hold of Scavenger/, /^Suture: take hold of Snatcher/] }, // act 1, three ships and a hand of hers on each
   hearthstone: { seed: 42, turns: [4], pick: 'turn4-played', crop: [0, 0, 0.625], hide: '.hs-trough, .hs-trough *, .hs-mana, .hs-hand, .hs-kiln', unready: '.hs-glass:not([data-ready])' },

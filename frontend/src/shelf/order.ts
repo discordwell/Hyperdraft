@@ -8,7 +8,7 @@
  */
 // Santa Claude stands first over Christmas: his link goes around, and who comes from it looks for him (2026-12-25).
 const LARGE = ['santa', 'last-train', 'four-dollars', 'mothlight', 'beast', 'viviston', 'only-skating'];
-const SMALL = ['delve', 'pelagic', 'moult', 'broadside', 'put-it-down'];
+const SMALL = ['delve', 'pelagic', 'moult', 'broadside', 'put-it-down', 'make-them-work'];
 
 const place = (list: readonly string[], id: string): number => list.indexOf(id) + 1 || Infinity;
 

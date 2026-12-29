@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 /** A roguelike's candidates. Its page, opened with `?hooks=1`, hands over the game's own scripted moments as saves
  * (`__yard.frames()`); the first game's older client loads its combat screen's reference fights by name instead.
  * The picture is the fight and the hand without the run's strip along the top, between 16:10 and 16:9: the shelf's boxes are one or the other. */
@@ -24,9 +26,15 @@ async function still(page, clip) {
   return png;
 }
 
-/** Without the run's strip along the top or down the left, between 16:10 and 16:9; `whole`: with it, for a game whose strip lies in the picture. */
-async function photograph(page, trim, old, whole = false) {
+/** Without the run's strip along the top or down the left, between 16:10 and 16:9; `whole`: with it, for a game whose strip lies in the picture;
+ * `crop`: only this part of the page, as for a card game. */
+async function photograph(page, trim, old, whole = false, crop = null) {
   await still(page); // a fight that is still loading has no strip yet
+  if (crop) {
+    const { app } = await page.evaluate(() => window.__yard.layout());
+    const [left, top, width] = [crop[0] * app.w, crop[1] * app.h, crop[2] * app.w];
+    return { png: await still(page, { x: app.x + left, y: app.y + top, width, height: (width * 10) / 16 }), score: await figures(page, old) };
+  }
   let { app, bar } = await page.evaluate(() => {
     const at = window.__yard.layout();
     return { app: at.app, bar: at['run-bar'] };
@@ -59,6 +67,17 @@ async function played(page, id, { start, play, trim = 0, whole = false }) {
   return [{ name: 'played', ...(await photograph(page, trim, false, whole)) }];
 }
 
+/** A moment kept as a run's save beside this script (moments/<id>.json), for a game that brings none of its own and is long in getting to one. */
+async function kept(page, id, { crop }) {
+  const save = JSON.parse(readFileSync(new URL(`./moments/${id}.json`, import.meta.url), 'utf8'));
+  await page.evaluate(async (save) => {
+    await window.__yard.loadSave(save);
+    await window.__yard.settled();
+    await document.fonts.ready;
+  }, save);
+  return [{ name: 'kept', ...(await photograph(page, 0, false, false, crop)) }];
+}
+
 export async function roguelike(page, { id, recipe, site, all }) {
   // A game that is played runs by its own clock; one that hands over its moments stands still in them.
   await page.goto(`${site}/roguelike/${id}/?hooks=1${recipe.play ? '' : '&frozen=1'}&seed=${recipe.seed ?? 7}`, { waitUntil: 'load', timeout: 90000 });
@@ -66,6 +85,7 @@ export async function roguelike(page, { id, recipe, site, all }) {
   await page.evaluate(() => window.__yard.ready?.());
   if (recipe.hide) await page.addStyleTag({ content: `${recipe.hide} { visibility: hidden !important; }` });
   if (recipe.play) return played(page, id, recipe);
+  if (recipe.kept) return kept(page, id, recipe);
   const old = Boolean(OLD_CLIENT[id]);
   const frames = old ? OLD_CLIENT[id].map((id) => ({ id, tags: ['page:fight'] })) : await page.evaluate(() => window.__yard.frames().map(({ id, tags }) => ({ id, tags })));
   const fights = frames.filter((f) => f.tags.includes('page:fight') && !f.tags.some((t) => COVERED.test(t)));
