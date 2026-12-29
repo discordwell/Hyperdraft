@@ -6,13 +6,16 @@ import { beat } from './beat';
 import { landsIn } from './blow';
 import { blowUp, Ending } from './Ending';
 import { Face } from './Face';
+import { freshIn, freshMs } from './Hand';
 import { goesOn } from './goes';
 import TERMS from './terms.json';
 import { BillScreen, BorrowScreen, Door, DeckBalloon, Leads } from './Screens';
 import { Slip } from './signs';
 import { together } from './Stroke';
 import { withSigns } from './Told';
+import { TurnSign } from './Turn';
 import { anchorSlug } from '../../../wiki/anchors';
+import { PACES, readPace } from '../../memory';
 import type { Beat } from '../../types';
 import { num, type Card, type FinanceBoard } from './types';
 import { endMove, endWord, tell } from './words';
@@ -100,6 +103,15 @@ export default defineGame<FinanceBoard>({
     return fly ? Math.min(2700, (won ? 1800 : 2300) + 90 * (fly - 1)) : 1500; // theirs have less far to go to the roofs than yours
   },
   Ending,
+  TurnSign,
+  // Who bursts, two who become one and a banner that is torn have the street to themselves before the next thing begins, in parts of the pace.
+  leaves: (step, before) => {
+    const fresh = step.by === 'you' ? freshIn(before, step.board).length : 0;
+    if (fresh) return freshMs(fresh) / PACES[readPace()];
+    const all = (['you', 'foe'] as const).map((who) => ({ gone: before[who].floor.filter((id) => !step.board.you.floor.includes(id) && !step.board.foe.floor.includes(id)).length, lost: before[who].capital - step.board[who].capital }));
+    const gone = all[0].gone + all[1].gone, lost = Math.max(all[0].lost, all[1].lost), its = step.kind === 'play' && step.source ? step.board.cards[step.source] : undefined;
+    return Math.max(gone > 2 ? 0.6 : gone ? 0.36 : 0, lost >= 7 ? 0.55 : lost > 0 ? 0.32 : 0, its?.kind === 'trader' && (its.cost ?? 0) >= 5 ? 0.4 : 0);
+  },
   modeName: (move) => (move.kind === 'borrow' || move.kind === 'repay' ? <span className="fi-way" role="img" aria-label={`${move.kind === 'borrow' ? 'Borrow' : 'Pay back'} ${move.x}`}><Slip>{move.x}</Slip></span> : move.kind === 'use' ? 'Use it' : move.kind === 'play' ? wayWord(move.label) : undefined),
   dies: (from, to, card) => /\.(floor|fixtures|face_down)$/.test(from) && (to === null ? !!card.token : /discard/.test(to)), // a discard lies open: what is in none is back in a hand
 });

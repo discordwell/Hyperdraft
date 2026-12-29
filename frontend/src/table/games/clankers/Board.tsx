@@ -108,14 +108,15 @@ function useGreeting(asked: boolean): boolean {
 /** Ms for which an order stays on the sign once its card has come. */
 const LASTS = 3000;
 /** What they have built or welded stays to be read while the hall goes on, until the sign is wanted for something else (`gives`): reading it costs nobody time. */
-function useLasting<T extends { id: string }>(order: T | null, gives: boolean): T | null {
+/** `shown`: the card of theirs that is held up now: over the sign of the one before it both could not be read (a new player on a phone, 2026-12-29). */
+function useLasting<T extends { id: string }>(order: T | null, gives: boolean, shown: string | undefined): T | null {
   const last = useRef<T | null>(null), [, over] = useState(0), id = order?.id;
   useTurnGoes(() => { // it was theirs, and the turn is another's now
     last.current = null;
     over((n) => n + 1);
   });
   if (order) last.current = order;
-  else if (gives) last.current = null;
+  else if (gives || (shown && shown !== last.current?.id)) last.current = null;
   useEffect(() => {
     if (id || !last.current) return;
     const timer = setTimeout(() => {
@@ -249,7 +250,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const recalled = mine && by !== 'drag' && table.moves.some((m) => m.kind === 'back' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
   const guards = !happening && board.phase === 'blocks' && board.to_move === 'you' && table.yours && !board.question, asked = happening ? null : asks(board, table.yours), greets = useGreeting(!!asked && board.phase === 'mulligan'), words = greets ? <><b>Build robots, and bring their workshop to 0</b>{asked}</> : guards ? <WhoBlocks /> : asked, load = useLoad(board);
   const comes_ = load?.theirs && !load.runs && table.shows?.id === load.id ? table.coming?.board ?? board : null, card = comes_ && (comes_.cards[load!.id] ?? board.cards[load!.id]);
-  const order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : null, !!words || !!load || !!hold || !!board.attack || !!table.over || table.lookingBack || !!struck?.blow);
+  const order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : null, !!words || !!load || !!hold || !!board.attack || !!table.over || table.lookingBack || !!struck?.blow, table.shows?.id);
   const half = (who: Who) => (
     <>
       <div className="clk-half" data-side={who} data-rests={(table.over && !table.lookingBack ? isDead(table.over, who) : board.phase !== 'mulligan' && board.active !== who) ? '' : undefined}

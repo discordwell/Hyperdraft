@@ -339,6 +339,10 @@
 .dp-descent > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .34s; }
 .dp-descent[data-down] > canvas { opacity: 1; }
 .dp-descent > img { transition: transform .8s cubic-bezier(.45, 0, .2, 1); }
+.dp-descent[data-again] > canvas:not([data-painted]) { opacity: 0; }
+.dp-descent[data-again] > img { transform: translateY(calc(100vh - 20%)) rotate(-7deg) scaleX(var(--side)); } .dp-descent[data-again] > img[data-dark] { transform: translateX(60vw) scaleX(var(--side)); }
+.dp-descent[data-again][data-down] > img { transform: scaleX(var(--side)); }
+.dp-descent[data-again] > .dp-end { transition: transform .74s cubic-bezier(.5, 0, .9, .6); } .dp-descent[data-again][data-down] > .dp-end { transform: translateY(88%) rotate(1.4deg); }
 .dp-descent[data-now] > * { transition: none; }
 @keyframes dp-comes-up { from { opacity: 0; transform: translateY(44px) rotate(-3deg) scale(.92); } }
 @keyframes dp-ride { from { translate: 0 -6px; rotate: -.9deg; } to { translate: 0 7px; rotate: .8deg; } }
@@ -361,6 +365,7 @@
 .dp-chip > svg:not([class]) { height: 26px; width: auto; } .dp-chip .dp-pennant { height: 34px; width: auto; } .dp-chip .dp-disc { width: 26px; height: 26px; margin: 0 4px; font-size: 14px; } .dp-chip .dp-chart { height: 28px; width: auto; }
 .dp-chip .dp-again { width: 32px; height: 32px; } .dp-chip .dp-reach { position: static; gap: 3px; translate: 0 -4px; } .dp-chip .dp-reach i { width: 13px; height: 6px; border-radius: 2px; translate: 0 calc(2px * var(--at, 0)); } .dp-chip .dp-reach i:nth-child(2) { --at: 1; } .dp-chip .dp-reach i:nth-child(3) { --at: 2; } .dp-chip .dp-reach i:nth-child(4) { --at: 3; } .dp-chip .dp-reach i:nth-child(5) { --at: 4; }
 .dp-chip { --s: 28px !important; --s0: 28px; }
+.dp-descent { --dp-face: Draft, 'DIN Condensed', 'Arial Narrow', sans-serif; --dp-ink: #0d1a20; --dp-salt: #f1ead3; }
 .dp-wiki-price, .dp-chip { --s: 30px; --dp-face: Draft, 'DIN Condensed', 'Arial Narrow', sans-serif; --dp-ink: #0d1a20; }
 
 /* ---- the introduction */

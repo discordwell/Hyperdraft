@@ -11,7 +11,7 @@ import { castOf, comesAfter, strikesAfter } from './cast';
 import { lightOf } from './element';
 import { chips, dust, glare, jolt, whirl } from './grit';
 import { STONE } from './stone';
-import { fireOf, rakes, slashes, snaps, spits, type Stroke } from './strokes';
+import { blows, casts, fireOf, rakes, rolls, shoots, slashes, snaps, spits, type Stroke } from './strokes';
 import { clockOf, hardness, poise, strike, wounds } from './strike';
 import { finishes } from './towers';
 import { clears, weatherOf, type Weather } from './weather';
@@ -37,23 +37,10 @@ const FLASH = Array.from({ length: 15 }, (_, i) => {
   return `M${at(a - w * 2.4, 15)}L${at(a, r)}L${at(a + w * 2.4, 15)}Z`;
 }).join('');
 
-/** Drawn for a target a hundred wide at the origin, by one who stands `d` below it. */
-function strokes(kind: BlowKind, d: number): ReactNode {
-  switch (kind) {
-    case 'slash': case 'claws': case 'breath': case 'bite': return null; // drawn (strokes.ts)
-    case 'bolt': {
-      const zig = `M0 ${d}L-16 ${d * 0.72}L12 ${d * 0.62}L-12 ${d * 0.34}L18 ${d * 0.26}L0 0`;
-      return <><g className="yg-zig"><path className="yg-glow" d={zig} /><path className="yg-core" d={zig} /></g></>;
-    }
-    case 'star': case 'shot': return (
-      <>
-        <g className="yg-flies" style={{ '--d': `${d}px` } as CSSProperties}>{kind === 'star' ? <path className="yg-core" d="M0 -26 5 -5 26 0 5 5 0 26 -5 5 -26 0 -5 -5Z" /> : <circle className="yg-core" r="13" />}</g>
-      </>
-    );
-    case 'ram': return null;
-    case 'wave': return [0, 1, 2].map((i) => <g key={i} className="yg-surge" style={{ '--d': `${d}px`, '--w': `${i * 0.05}s` } as CSSProperties}><path d="M-64 14C-40 -22 -18 -26 0 -6C18 -26 40 -22 64 14" /></g>);
-    case 'gust': return [0, 1, 2].map((i) => <g key={i} transform={`rotate(${i * 120})`}><path className="yg-curl" style={{ '--w': `${i * 0.04}s` } as CSSProperties} d="M-58 20C-30 -40 40 -46 46 -8C48 16 14 20 10 2" /></g>);
-  }
+/** Lightning, for a target a hundred wide at the origin, by one who stands `d` below it. Every other blow is drawn frame by frame (strokes.ts), and who rams it goes there itself. */
+function lightning(d: number): ReactNode {
+  const zig = `M0 ${d}L-16 ${d * 0.72}L12 ${d * 0.62}L-12 ${d * 0.34}L18 ${d * 0.26}L0 0`;
+  return <g className="yg-zig"><path className="yg-glow" d={zig} /><path className="yg-core" d={zig} /></g>;
 }
 
 interface Struck { key: string; kind: BlowKind; light: string; x: number; y: number; u: number; up: number; d: number; meets: number; hard: number; /** How far before the middle of what is struck the two touch. */ meet: number }
@@ -91,7 +78,7 @@ export function Blow() {
     const top = to ? flat(court, to, to.h) : null, stroke: Stroke = {
       from: { x: at[0], y: at[1] + up * (to ? 0.3 : 0.2) * from.d * court.s * 0.7 }, at: to ? { x: target[0], y: target[1] } : { x: face.x, y: face.y }, w: top ? top[1][0] - top[0][0] : face.w * 0.62, h: top ? top[2][1] - top[0][1] : face.h * 1.3, way: up, meets, hard, light,
     };
-    const drawn = still() ? undefined : kind === 'slash' ? slashes(stroke) : kind === 'claws' ? rakes(stroke) : kind === 'breath' ? spits(stroke, hot) : kind === 'bite' ? snaps(stroke) : undefined;
+    const drawn = still() ? undefined : kind === 'slash' ? slashes(stroke) : kind === 'claws' ? rakes(stroke) : kind === 'breath' ? spits(stroke, hot) : kind === 'bite' ? snaps(stroke) : kind === 'wave' ? rolls(stroke) : kind === 'gust' ? blows(stroke, light) : kind === 'star' ? casts(stroke) : kind === 'shot' ? shoots(stroke) : undefined;
     if (beat!.last && !still()) finishes(card, to ? { ...stroke.at, w: stroke.w, h: stroke.h } : face, meets, whole);
     if (!still()) setNow({ key, kind, light, x: target[0], y: target[1], u, up, d: Math.max(40, Math.abs(at[1] - target[1]) / u), meets, hard, meet: Math.abs(meet.y - target[1]) / u });
     ends.current?.undo();
@@ -108,7 +95,7 @@ export function Blow() {
     <svg key={now.key} ref={onTime} className="yg-blow" data-kind={now.kind} aria-hidden style={{ '--light': now.light, '--meets': `${now.meets}ms` } as CSSProperties}>
       <defs><radialGradient id="yg-light"><stop offset="0" stopColor="#fffdf2" /><stop offset=".3" stopColor="#fffbe8" stopOpacity=".95" /><stop offset=".55" stopColor={now.light} stopOpacity=".6" /><stop offset="1" stopColor={now.light} stopOpacity="0" /></radialGradient></defs>
       <g transform={`translate(${now.x.toFixed(1)} ${now.y.toFixed(1)}) scale(${now.u.toFixed(3)} ${(-now.u * now.up).toFixed(3)})`}>
-        {strokes(now.kind, now.d)}
+        {now.kind === 'bolt' && lightning(now.d)}
         <g transform={`translate(0 ${now.meet.toFixed(1)}) scale(${(0.34 + now.hard).toFixed(2)})`}><g className="yg-flare"><circle r="88" fill="url(#yg-light)" /><path className="yg-core" d={FLASH} /></g></g>
       </g>
     </svg>

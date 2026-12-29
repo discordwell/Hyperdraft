@@ -151,7 +151,6 @@ export function Kiln({ side, layout, refused }: { side: Side; layout: Layout; re
     >
       <span className="hs-mouth" style={{ left: '24%', width: '52%', top: `${100 - mouth * 100}%`, height: '46%' }}><Fire /></span>
       <Picture of={got?.on} className="hs-kiln-brick" />
-      {refused && <b key={refused.n} className="hs-why" role="status">{refused.why}</b>}
       {mine && (
         <span className="hs-pips">
           {Array.from({ length: Math.max(1, left) }, (_, i) => <i key={i} data-on={i < left ? '' : undefined} data-goes={typeof after === 'number' && i >= after && i < left ? '' : undefined}><Mark sign="flame" /></i>)}

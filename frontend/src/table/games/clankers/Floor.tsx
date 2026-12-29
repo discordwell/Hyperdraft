@@ -316,12 +316,12 @@ function useLoss(left: number, comes: object | null = null): { n: number; nth: n
 }
 
 /** Where the `i`th machine of a side stands: the middle of its foot. */
-export const standsAt = (hall: Hall, who: Who, i: number) => ({ x: across(hall, who, hall.phone ? 76 - i * 36 : (520 - i * 128) * hall.k), y: hall.phone ? hall.wall + 6 : 322 });
+export const standsAt = (hall: Hall, who: Who, i: number) => ({ x: across(hall, who, hall.phone ? 76 - i * 36 : (520 - i * 128) * hall.k), y: hall.phone ? hall.wall + 6 : 294 }); // against the wall: a robot of the back row stood before half of it (a new player, 2026-12-29)
 /** Where its sign hangs: before its upper half, where hardly a head and no number of a robot comes (the 5 of a baffle lay under a drone's sign while
  * the floor before it was empty; critic-14j, 2026-12-25). `x`: from its middle; a third one's lies beside the hook that hangs there at rest. */
-const signOf = (hall: Hall, who: Who, i: number): { x: number; y: number } => ({ x: i > 1 && !hall.phone ? across(hall, who, 34) - hall.mid : 0, y: hall.phone ? hall.wall - 47 : 212 });
+const signOf = (hall: Hall, who: Who, i: number): { x: number; y: number } => ({ x: i > 1 && !hall.phone ? across(hall, who, 34) - hall.mid : 0, y: hall.phone ? hall.wall - 47 : 184 });
 export function machineSize(card: Card, phone: boolean): { w: number; h: number } {
-  const cut = cutOf(card) ?? { w: 1, h: 1 }, w = Math.min(((phone ? 58 : 176) * cut.w) / cut.h, phone ? 60 : 190);
+  const cut = cutOf(card) ?? { w: 1, h: 1 }, w = Math.min(((phone ? 58 : 136) * cut.w) / cut.h, phone ? 60 : 156);
   return { w, h: (w * cut.h) / cut.w };
 }
 export function MachineAt({ id, i, who, board, hall, next }: { id: string; i: number; who: Who; board: Clankers; hall: Hall; /** What the attack at hand leaves in it. */ next?: number }) {
@@ -342,7 +342,7 @@ export function TheirStore({ board, hall }: { board: Clankers; hall: Hall }) {
   const { bind, table: { coming } } = usePlay<Clankers>();
   // What a card of theirs costs is paid as the crane takes it, and not when all it does has been seen.
   const paid = coming?.by === 'foe' && coming.board.active === 'foe' ? Math.min(board.foe.compute, coming.board.foe.compute) : board.foe.compute;
-  const { s, phone } = hall, { foe } = board, x = phone ? 8 : hall.mid - 565 * hall.k, y = phone ? 48 : 148;
+  const { s, phone } = hall, { foe } = board, x = phone ? 8 : hall.mid - 565 * hall.k, y = phone ? 48 : 102;
   return (
     <div className="clk-store" style={{ left: x * s, top: y * s, fontSize: Math.max(9.5, (phone ? 9.5 : 19) * s) }}>
       <span ref={bind('zone:foe.hand')} {...says(`Their hand: ${foe.hand_size}`, SAID.hand)}><Papers n={foe.hand_size} /></span>

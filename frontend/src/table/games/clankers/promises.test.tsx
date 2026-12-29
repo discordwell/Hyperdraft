@@ -270,6 +270,14 @@ it('the number beside a workshop is what the fight, or their whole turn, leaves 
   expect(foresee({ ...theirs, attack: null } as Clankers, { board: run, move: { kind: 'run' }, fate: () => null } as unknown as Preview).shop.foe).toBe(-3);
 });
 
+// Subroutine Cascade was to hit it for 2, it had 2, and it showed nothing: it broke (a new player on a phone, 2026-12-29). A drone that stood alone falls into the yard and is a card still.
+it('a drone that stands alone is foretold to break as any other robot is', () => {
+  const drone = robot({ name: 'Scout Drone', called: 'Scout Drone', side: 'foe', art: '/x/scout_drone.png', body: 2, parts: [] }), part = { name: 'Scout Drone', kind: 'gadget', side: 'foe', text: '', art: '/x/scout_drone.png', power: 1, body: 2 };
+  const stands = boardOf({ d: drone, r: robot({ side: 'foe' }) }, [], ['d', 'r']), falls = boardOf({ d: part, r: robot({ side: 'foe' }) }, [], ['r'], { yard: ['d'] });
+  const climbs = boardOf({ d: part, r: robot({ side: 'foe', parts: ['d'] }) }, [], ['r']), by = (then: Clankers) => foresee(stands, { board: then, move: { kind: 'run' }, fate: () => ({ kind: 'moves' }) } as unknown as Preview).body.get('d');
+  expect([by(falls), by(climbs)]).toEqual([0, undefined]);
+});
+
 // Two Tinkerlings stood there with 4 and 5 and hit for 2 each: the Sprinkler takes the part off first (23).
 it('in an attack a robot shows what it will hit with, and a machine what the attack leaves in it', () => {
   const { power, water } = foresee(attacked('you', 'attacking', { attack: { water_after: { w: 0 } } }), null);
