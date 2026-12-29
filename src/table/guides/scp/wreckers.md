@@ -8,7 +8,7 @@ Good: the Broken Auction, the Quiet Motorcade, the Anomalous Embassy. The Leaked
 
 ## Lines
 
-- Rook Team Helix is 3 stronger against every door after the first. Break the cheap outer door with somebody else and the inner one with Helix.
+- Rook Team Helix is 3 stronger against every closed door after the first. Break the cheap outer door with somebody else and the inner one with Helix.
 - The Burning Elevator wrecks any door, also one that is still open. Before a hot cell it is worth more than a breaker.
 - The Quiet Motorcade pays 3 for the first time you turn back each turn: run at a cell to make them pay for a door, then leave.
 - The Broken Auction turns a second Helix or Elevator into 3 money, every turn.
