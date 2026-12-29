@@ -37,15 +37,18 @@
 
 .dr-pack { position: relative; min-width: 0; min-height: 0; padding: 0; margin: 8px 66px 0; display: grid; align-content: center; justify-items: center; }
 .dr-pack-cards { display: grid; grid-template-columns: repeat(var(--across), var(--w)); gap: 10px; justify-content: center; }
-.dr-pack-card { --tx: 0; --ty: 0; position: relative; width: var(--w); transition: transform .16s cubic-bezier(.2, .8, .3, 1); }
-.dr-pack-card::after { content: ''; position: absolute; inset: 0; border-radius: 5.5% / 3.95%; background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .15) 47%, rgb(255 255 255 / .04) 56%, transparent 64%) no-repeat; background-size: 220% 220%; background-position: calc(50% - var(--tx) * 42%) calc(50% - var(--ty) * 42%); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.dr-pack-card { position: relative; width: var(--w); transition: transform .16s cubic-bezier(.2, .8, .3, 1); }
 .dr-pack-card .mx-face { border-radius: 5.5% / 3.95%; transition: opacity .16s, filter .16s; }
 .dr-pack-card[data-pale] .mx-face { filter: saturate(.6) brightness(.86); } .dr-pack-card[data-pale]:is(:focus-visible, :active) .mx-face { filter: none; }
 @media (hover: hover) { .dr-pack-card[data-pale]:hover .mx-face { filter: none; } }
 /* The colours no land of yours pays, struck out. (Half see-through on the pale cloth the whole of a beaten deck looked washed out, when it was of other colours.) */
 .dr-unpaid { position: absolute; z-index: 2; right: -6px; top: -8px; display: flex; gap: 3px; padding: 4px 5px; border-radius: 9px; background: #fff9ec; box-shadow: 0 0 0 2px #14243c, 0 4px 7px rgb(40 30 80 / .4); font-size: 21px; pointer-events: none; } .dr-unpaid > * { position: relative; }
 .dr-unpaid > *::after { content: ''; position: absolute; left: 50%; top: -12%; width: 3px; height: 124%; margin-left: -1.5px; border-radius: 2px; background: #c3202c; box-shadow: 0 0 0 1.5px #fff9ec; transform: rotate(45deg); }
-@media (hover: hover) { .dr-pack-card:hover { z-index: 3; transform: perspective(900px) translateY(-4px) scale(1.06) rotateX(calc(var(--ty) * -7deg)) rotateY(calc(var(--tx) * 8deg)); } .dr-pack-card:hover::after { opacity: 1; } }
+/* Under the mouse it comes nearer, bright, and the others step back a little: with a sheen over it and 1.06 as large it had been the palest card on the page (2026-12-29). `grownAt` in reading.tsx has the same numbers. */
+@media (hover: hover) {
+  .dr-pack-card:hover { z-index: 5; transform-origin: calc(var(--ox, .5) * 100%) calc(var(--oy, .5) * 100%); transform: scale(var(--grown, 1.06)); /* and does not lean: in perspective its letters are drawn small and blown up */ }
+  .dr-pack-card[data-grows]:hover .mx-face { filter: brightness(1.05) drop-shadow(0 16px 18px rgb(30 20 60 / .55)); } .dr-pack-cards:has(> [data-grows]:hover) > .dr-pack-card:not(:hover) .mx-face { filter: brightness(.82) saturate(.85); }
+}
 .dr-pack-card:active { transform: scale(.985); }
 .dr-pack-card:focus-visible, .dr-card:focus-visible { outline: 3px solid var(--t-can); outline-offset: 2px; border-radius: 10px; }
 /* A rare one out of a packet: light runs over it as it comes to lie. */
@@ -170,8 +173,8 @@
 
 /* ---- what the tutorial means: a light round the card, which comes and goes, and one round what it costs; the packet and the button breathe */
 .dr-pack-card[data-meant]::before { content: ''; position: absolute; inset: -1px; border-radius: 5%; box-shadow: 0 0 0 5px #17c17b, 0 0 20px 9px rgb(40 220 150 / .75); animation: dr-meant 1.7s ease-in-out infinite; } @keyframes dr-meant { 50% { opacity: .4; } }
-.dr-pack-card[data-meant=cost]::after { inset: 3.4% 3.6% auto auto; width: 27%; height: 8.8%; border-radius: 99px; background: none; box-shadow: 0 0 0 4px #17c17b, 0 0 12px 5px rgb(40 220 150 / .8); opacity: 1; }
-.dr-thumbs [data-meant] { border-radius: 5px; box-shadow: 0 0 0 3px #17c17b; opacity: 1 !important; }
+.dr-pack-card[data-meant=cost]::after { content: ''; position: absolute; pointer-events: none; inset: 3.4% 3.6% auto auto; width: 27%; height: 8.8%; border-radius: 99px; background: none; box-shadow: 0 0 0 4px #17c17b, 0 0 12px 5px rgb(40 220 150 / .8); opacity: 1; }
+.dr-tile.dr-tile[data-meant] { box-shadow: 0 0 0 3px #17c17b, 0 0 12px 5px rgb(40 220 150 / .7); } .dr-tile[data-meant=cost] > .mx-cost { box-shadow: 0 0 0 3px #17c17b, 0 0 8px 4px rgb(40 220 150 / .8); }
 .dr-rest [data-meant] .dr-title { box-shadow: inset 0 0 0 2px #17c17b, 0 0 8px 2px rgb(40 220 150 / .8); } .dr-line[data-meant] { box-shadow: inset 0 0 0 1.5px #17130f, 0 0 0 2.5px #17c17b; }
 .dr-mine[data-meant] .dr-cost:not([data-empty]) .dr-coin { box-shadow: 0 0 0 3px #17c17b, 0 0 10px 5px rgb(40 220 150 / .7); animation: t-lesson 1.7s ease-in-out infinite; }
 .dr-go[data-meant] { animation: t-lesson 1.7s ease-in-out infinite; } .dr-packet-place .dr-wrap[data-meant]:not(:active) { animation: dr-laid .42s cubic-bezier(.3, .7, .4, 1) backwards, t-lesson 1.7s .6s ease-in-out infinite; }
@@ -180,18 +183,10 @@
 @media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
   .t-strip[data-said] .dr-wiki { display: none; }
   .dr h1 { font-size: 21px; }
-  .dr-pick-in, .dr-pick-in[data-few] { grid-template-rows: 70px minmax(0, 1fr) 278px; }
-  .dr-pack { margin: 0; align-content: start; justify-items: stretch; }
-  .dr-pack .dr-pack-cards { display: flex; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 6px calc((100% - var(--w)) / 2) 6px; }
-  .dr-pack .dr-pack-card { flex: none; scroll-snap-align: center; }
-  .dr-thumbs { display: flex; justify-content: center; gap: 3px; padding: 2px 6px; } .dr-thumbs button { flex: 0 1 34px; min-width: 0; padding: 0; border: 0; background: none; position: relative; } .dr-thumbs button > .mx-tiny { opacity: .74; } .dr-thumbs button[aria-current=true] > .mx-tiny { opacity: 1; } .dr-thumbs .mx-cost { position: absolute; left: -3px; right: -3px; bottom: -3px; display: flex; justify-content: center; font-size: 8.5px; gap: 0; } .dr-thumbs button[aria-current=true] { opacity: 1; transform: translateY(-3px) scale(1.12); } .dr-thumbs .mx-tiny { border-width: 2px; }
   .dr-wrap { width: 230px; }
   .dr-mine { display: grid; grid-template: 'slices heads' minmax(0, 1fr) 'slices tag' auto 'slices go' 88px / minmax(0, 1fr) 156px; gap: 4px 8px; padding: 2px 8px max(8px, env(safe-area-inset-bottom)); justify-items: end; }
   .dr-mine::before { inset: 0 168px 6px 4px; border-radius: 10px; }
-  .dr-slices { grid-area: slices; justify-self: stretch; } .dr-heads { grid-area: heads; position: relative; display: flex; align-self: stretch; width: 156px; } .dr-mine .dr-plan { grid-area: tag; width: auto; } .dr-mine > .dr-go { grid-area: go; }
-  .dr-heads .dr-who { width: 52px; align-self: stretch; } .dr-heads .dr-bust { width: 46px; height: 66px; align-self: start; } .dr-heads .dr-who-is { position: absolute; left: 0; right: 0; bottom: 0; padding: 0; display: grid; justify-items: center; gap: 1px; color: var(--t-ink); font-size: 12px; } .dr-heads .dr-who-is b { font-size: 14px; } .dr-heads .dr-who-is > span { min-height: 15px; }
-  .dr-heads .dr-who .dr-packet, .dr-heads .dr-who[data-seat='2'] .dr-packet { left: 10px; right: auto; bottom: 34px; width: 30px; height: 42px; } .dr-heads .dr-packet b { min-width: 20px; height: 18px; font-size: 13px; right: -8px; bottom: -4px; box-shadow: 0 0 0 1.5px var(--t-ink); }
-  .dr-heads > .dr-way { display: none; }
+  .dr-slices { grid-area: slices; justify-self: stretch; } .dr-mine .dr-plan { grid-area: tag; width: auto; } .dr-mine > .dr-go { grid-area: go; }
   .dr-cost { height: var(--sh); gap: 4px; }
   .dr-stacks { column-gap: 4px; } .dr-cost-of { height: 26px; font-size: 14px; gap: 4px; }
   .dr-build-in { grid-template: 'window' 102px 'count' 38px 'two' minmax(0, 1fr) 'go' 92px / minmax(0, 1fr); gap: 0; }
@@ -217,13 +212,6 @@
 }
 /* Upright, but with the bars of a browser about it: the card of the pack keeps its size, and the friends stand beside the piles. */
 @media (max-width: 700px) and (max-height: 800px) and (orientation: portrait) {
-  .dr-pick-in, .dr-pick-in[data-few] { grid-template-rows: 44px minmax(0, 1fr) 138px; }
-  .dr-pick-in .dr-tally { bottom: 0; display: flex; width: auto; padding: 1px 4px; }
-  .dr-pick-in .dr-mine { grid-template: 'slices heads go' minmax(0, 1fr) 'slices tag go' auto / minmax(0, 1fr) 112px 84px; gap: 2px 6px; padding: 2px 6px max(4px, env(safe-area-inset-bottom)); align-items: center; }
-  .dr-pick-in .dr-mine::before { inset: 0 206px 2px 2px; } .dr-pick-in .dr-mine > .dr-go { width: 84px; margin: 0; font-size: 15px; }
-  .dr-pick-in .dr-heads { width: 112px; align-self: start; height: 100px; } .dr-heads .dr-who { width: 37px; } .dr-heads .dr-bust { width: 36px; height: 52px; } .dr-heads .dr-who-is b { font-size: 12px; }
-  .dr-heads .dr-who .dr-packet, .dr-heads .dr-who[data-seat='2'] .dr-packet { left: 7px; bottom: 30px; width: 23px; height: 32px; } .dr-heads .dr-packet b { min-width: 18px; height: 16px; font-size: 12px; }
-  .dr-pick-in .dr-plan .dr-tag { min-height: 26px; padding: 2px 6px 2px 20px; gap: 3px; font-size: 13px; } .dr-pick-in .dr-plan .dr-tag::before { left: 7px; width: 6px; height: 6px; margin-top: -3px; box-shadow: 0 0 0 2.5px #d9453a; }
   .dr-wrap { width: 200px; }
   .dr-over-leave { margin-top: -18px; } .dr-over-record { font-size: 72px; } .dr-over .dr-go { width: 88px; } .dr-over-in > header { gap: 6px; padding-top: 8px; } .dr-over .t-button { padding: 0 9px; font-size: 14px; } .dr-over-heads .dr-bust { width: 30px; } .dr-over-heads button { grid-template-columns: 30px 1fr; padding: 0 2px; } .dr-over-heads strong { font-size: 16px; }
 }
@@ -232,10 +220,9 @@
   .dr-window { --sill: 6px; gap: 4px; padding-inline: 8px; } .dr-pane { border-radius: 8px 8px 4px 4px; padding: 2px; } .dr-glass { inset: 2px; border-radius: 6px 6px 3px 3px; }
   .dr-go { width: 92px; font-size: 17px; } .dr-tag { min-height: 34px; font-size: 16px; padding-left: 32px; } .dr-coin { width: 22px; height: 22px; font-size: 13px; }
   .dr-pick-in > .dr-window, .dr-spoils-in > .dr-window, .dr-over-in > .dr-window { display: none; }
-  .dr-pick-in, .dr-pick-in[data-few] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 296px; } .dr-wrap { width: min(200px, 42vh); }
+  .dr-wrap { width: min(200px, 42vh); }
   .dr-pack .dr-pack-cards { padding-inline: 12px; } .dr-pack .dr-pack-card { scroll-snap-align: start; scroll-margin-left: 12px; }
-  .dr-mine { grid-template: 'heads heads' 104px 'slices tag' auto 'slices go' minmax(88px, 1fr) / minmax(0, 1fr) 106px; align-items: center; padding: 4px 10px 8px 4px; } .dr-pick-in .dr-plan .dr-tag { flex-wrap: wrap; max-width: 106px; gap: 1px 3px; padding: 4px 8px 4px 32px; font-size: 14px; line-height: 1.1; } /* the twelfth card of a row took what the sign beside it had */ .dr-mine::before { inset: 108px 108px 4px 0; }
-  .dr-heads { width: 100%; justify-content: space-around; } .dr-heads .dr-who { width: 88px; } .dr-heads .dr-bust { width: 54px; height: 72px; } .dr-heads .dr-who-is { right: 34px; } .dr-heads .dr-who .dr-packet, .dr-heads .dr-who[data-seat='2'] .dr-packet { left: 50px; bottom: 40px; }
+  .dr-mine { grid-template: 'heads heads' 104px 'slices tag' auto 'slices go' minmax(88px, 1fr) / minmax(0, 1fr) 106px; align-items: center; padding: 4px 10px 8px 4px; } /* the twelfth card of a row took what the sign beside it had */ .dr-mine::before { inset: 108px 108px 4px 0; }
   .dr-slices { align-self: stretch; }
   .dr-build-in { grid-template: 'window window' 60px 'count go' 36px 'two go' minmax(0, 1fr) / minmax(0, 1fr) 112px; }
   .dr-build-in > .dr-window { padding: 0 10px var(--sill); } .dr-lands { gap: 8px; padding: 5px 0 4px; } .dr-land-is { inset: 0; } .dr-land-is .mx-pip { left: calc(50% - 21px); top: 50%; translate: 0 -50%; font-size: 14px; } .dr-land-is b { left: calc(50% + 9px); top: 50%; translate: 0 -50%; font-size: 25px; height: 25px; }
