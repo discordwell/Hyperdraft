@@ -299,7 +299,7 @@ const RESTS_MS = 700, WAKES_MS = 2400, MEANS_MS = 400; // so long "End turn" tak
 
 /** Undo and the button that ends the turn. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  const { game, table, board, bind, asked, hold, aimed, marked, fires, gathered, laid, laying, queued, make, makeAll, lay, makeLaid, drop, sent, note, pointer, pressedAt, card, putBack } = usePlay();
+  const { game, table, board, bind, asked, hold, aimed, marked, fires, gathered, laid, laying, queued, make, makeAll, lay, makeLaid, drop, sent, note, pointer, pressedAt, card, putBack, begins } = usePlay();
   const own = useRef<HTMLDivElement>(null), labelOf = (move: Move) => answerOf(move, (id) => card(id)?.name);
   const hurried = useRef(-Infinity); // when "Next" was last pressed, or what came up in its place by one who went on pressing
   const { undo } = table;
@@ -334,15 +334,16 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   // ended the turn, and nothing takes that back: a lost match in Kindling, four turns of three new players in Minecraft and the draft (2026-12-29). Whoever has pulled a card over
   // the table has the way back to the button to go, and waits for nothing.
   const says = !!(fires || laying || stop || wants || rings || (hold && !sent && !swaps) || (marked && !sent) || count.current);
-  const face = says || (end && !/^end/.test(end.kind)) ? 'word' : end ? 'ends' : null;
+  // While the first hand stands there to be read, "End turn" was lit beside it, and one press on it gave the first turn away (the lead in Minecraft, 2026-12-29).
+  const face = begins ? 'begins' : says || (end && !/^end/.test(end.kind)) ? 'word' : end ? 'ends' : null;
   const [rests, setRests] = useState({ n: 0, ms: 0 }), were = useRef({ face, putBack });
   useLayoutEffect(() => {
     const from = pressedAt.current!, to = pointer.current!, tapped = Math.hypot(to.x - from.x, to.y - from.y) < NEAR;
     // The word was pressed: only a second press at once is one too many. It went without that press (a second tap on the target, a card let go over the hand): the finger may still be on
     // its way to the word, and End turn stands there. One came after 1.7 s and gave the turn away (Nine Fires on a phone, 2026-12-29).
     // A mouse sees the word it goes to.
-    const ms = from.word === undefined && from.touch ? WAKES_MS : RESTS_MS, back = were.current.putBack !== putBack, came = face === 'ends' && were.current.face === 'word';
-    if (back || came) setRests(({ n }) => (back || tapped ? { n: n + 1, ms } : { n: 0, ms: 0 }));
+    const ms = from.word === undefined && from.touch ? WAKES_MS : RESTS_MS, back = were.current.putBack !== putBack, began = face === 'ends' && were.current.face === 'begins', came = began || (face === 'ends' && were.current.face === 'word');
+    if (back || came) setRests(({ n }) => (back || began || tapped ? { n: n + 1, ms } : { n: 0, ms: 0 }));
     were.current = { face, putBack };
   }, [face, putBack, pointer, pressedAt]);
   useEffect(() => {
@@ -370,7 +371,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       const anew = document.elementFromPoint(e.clientX, e.clientY)?.closest('button');
       if (anew?.textContent === pressedAt.current!.word) anew?.click();
     }
-    if (!on || e.detail === 0) return;
+    if (!on || e.detail === 0 || on.dataset.begin !== undefined) return;
     if (resting) { // it answers all the same: "Ready", pressed at once after a card was laid, did nothing and said nothing (Pokémon, 2026-12-29)
       const { n = 0, at: now = 0 } = pressedAt.current!, { n: was, at: then } = shook.current;
       // Pressed once more after the shake, and nothing else between: that means it (the coordinator, 2026-12-29). The second of two quick ones does not.
@@ -393,7 +394,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   };
   return (
     <div ref={own} className={`t-controls ${className}`} data-rests={resting ? '' : undefined} style={resting ? { '--rests': `${rests.ms}ms` } as CSSProperties : undefined} data-ends={face === 'ends' ? '' : undefined} data-spent={face === 'ends' && nothing.current ? '' : undefined} data-down={down && waits ? '' : undefined} data-amid={amid && !!end ? '' : undefined} onClickCapture={calm}>
-      <TurnsOver to={theirs ? 'foe' : end ? 'you' : null} within={own} />
+      <TurnsOver to={begins ? null : theirs ? 'foe' : end ? 'you' : null} within={own} />
       {/* While a card is raised to answer them, the place of Undo puts it back. */}
       {fires || (stop && hold) /* beside "Hurt nobody" too: there was no way back out of a card that may have a target (Nine Fires on a phone, 2026-12-29) */
         ? <button type="button" className="t-button t-undo" data-back="" onClick={drop}><span aria-hidden>↓</span> Put back</button>
@@ -406,7 +407,8 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       </button>}
       {children}
       {yes && yesWord && <MoveButton move={yes} className="t-yes">{yesWord}</MoveButton>}
-      {fires ? <MoveButton move={fires} className="t-end">{(game.fires?.(fires, board) ? undefined : doesOf(fires)) ?? game.pickWord?.(fires, board) ?? labelOf(fires)}</MoveButton>
+      {begins ? <button type="button" className="t-button t-end" data-begin="">Begin</button> /* any press lays the hand down (motion.tsx), and this one does nothing beside it */
+        : fires ? <MoveButton move={fires} className="t-end">{(game.fires?.(fires, board) ? undefined : doesOf(fires)) ?? game.pickWord?.(fires, board) ?? labelOf(fires)}</MoveButton>
         : laying ? <button type="button" className="t-button t-end" data-lays="" aria-disabled={!laying.ready || laying.going || undefined} onClick={makeLaid}>{laying.word}</button>
         : stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>{game.stopWord?.(stop, board) ?? 'Done'}</button>
         : wants ? <span className="t-button t-end" data-wants="" role="status">{wants}</span>
