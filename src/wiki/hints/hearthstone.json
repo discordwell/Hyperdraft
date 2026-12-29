@@ -11,7 +11,7 @@
   {
    "name": "A large minion early",
    "lines": [
-    "Burn an expensive minion on your first turn and another card every turn. The Druid is fastest: [Sapling Rite] burns a second card in one turn, and [Awaken] brings any minion straight out of the hearth for 5 mana, whatever it costs. Other heroes take [Red Sky Dragon] back once they have six or seven stones: burned first, it costs 1 or 2 by then."
+    "Burn an expensive minion on your first turn and another card every turn. The Druid is fastest: [Sapling Rite] burns a second card in one turn, and [Awaken] brings any minion straight out of the hearth for 5 mana, whatever it costs. Other heroes take [Red Sky Dragon] back once they have about seven stones: burned first, it costs 1 or 2 by then."
    ],
    "cards": [
     "Red Sky Dragon",
@@ -53,16 +53,17 @@
   }
  ],
  "mistakes": [
-  "Paying for your hero power every turn. A card for the same mana does more. The power is for mana that is left over, or for when it costs nothing.",
-  "Burning nothing because every card looks useful. Burn a card nearly every turn in your first five turns. You draw two cards a turn, so mana is scarcer than cards.",
+  "Paying for your hero power every turn. A card for the same mana does more, even a [Fox Guard]. The power is for mana that is left over, or for when it costs nothing. The Rogue's alone pays for itself: it swaps a stone, and the card you burn for it gives the mana back.",
+  "Ending a turn with nothing burned because every card looks useful. No other slip costs so much at once. Burn a card nearly every turn in your first five turns. You draw two cards a turn, so mana is scarcer than cards.",
   "Burning the cheap cards and holding the expensive ones. Burn the expensive ones. They get cheaper only in the hearth, and the cheap ones you can play now.",
   "Never looking at the enemy's hearth. Its face-up stones show what can come back, and at what cost. Most decks can melt one with [Stone Breaker].",
-  "Taking a card back and not playing it in the same turn. Leave it in the hearth until you can. There it gives mana and gets cheaper.",
+  "Keeping [Beetle Keeper] in the hand because he is small. Play him in one of your first three turns. He trades with a minion of theirs, and as he dies he burns a trap from your deck.",
+  "Taking a card back and not playing it in the same turn. Leave [The Horned King] in the hearth until you can play it at once. There it gives mana and gets cheaper.",
   "Putting every minion on the table at once. Every deck has a card that hurts them all, such as [Red Sky Dragon] or [Break of Day]. When you are ahead, keep one or two in your hand.",
-  "Taking a card back early because it has become cheap. Its stone would pay you 1 mana in every turn to come, and with few stones you miss that more than the card helps. Burn a card every turn until you have seven or eight stones. Then take one back each turn and play it.",
-  "Playing cards first and burning last. Burn first, because the mana is there at once. Play first only what gains from a burn, such as [Smoke Drinker].",
+  "Taking a card back early because it has become cheap. Its stone would pay you 1 mana in every turn to come, and with few stones you miss that more than the card helps. Burn a card every turn until you have about seven stones. From then on taking one back is as good as burning, if it answers something now. Sooner only what does that very well, such as [Red Sky Dragon] against many small minions.",
+  "Playing cards first and burning last. Burn first, because the mana is there at once. Play first only what gains from a burn: [Smoke Drinker] goes down, and then you burn.",
   "Leaving an enemy [Smoke Drinker] alone because it is small. It gains 1 Attack for good whenever either of you burns a card. Kill it soon.",
-  "Taking a card back before spending any mana. That costs you 1 mana this turn. Pay for something else first, and you lose none.",
+  "Taking a card back before spending any mana. That costs you 1 mana this turn as well. Play a [Stone Breaker] or use your hero power first, then take the card back, and play it now.",
   "Saving your large cards for a very long match. After about twelve turns your deck is empty. Each draw then takes back a stone, and its mana is gone."
  ],
  "helps": {
@@ -101,7 +102,7 @@
   },
   {
    "ask": "When should I take a card back?",
-   "answer": "Late. Its stone would pay you 1 mana in every turn to come, so with up to five stones keep burning, unless the card wins the match or saves you. With six or seven take back one that turns the fight, with eight or nine one every turn. Always one you can play in the same turn.",
+   "answer": "Late. Its stone would pay you 1 mana in every turn to come, so with up to five stones keep burning, unless the card answers something at once: it kills two, clears a wide board, or wins the match. From about seven stones on it is as good as burning: take back what answers something now. Pay for something else first, then take it back, and play it now.",
    "also": [
     "when is it worth taking a card back",
     "should i take it back or burn another",

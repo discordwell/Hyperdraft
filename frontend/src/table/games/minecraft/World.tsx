@@ -243,7 +243,7 @@ function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard;
     : !board.lanes[n].lit ? `${who === 'you' ? 'You' : 'They'} can mine here, once a turn: ${say(gives)}. It is dark: Folk mine only where it is lit.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`
     : `${who === 'you' ? 'You or a worker' : 'They or a worker of theirs'} can mine here, once a turn: ${say(gives)}. A worker adds its own.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`;
   const holds = (left: number, top: number) => (
-    <span className="mc-gives" data-mined={mined ? '' : undefined} data-idle={idle ? '' : undefined} data-sought={sought.length ? '' : undefined} style={{ left, top, '--bit': `${Math.max(16, box.width * 0.35)}px` } as CSSProperties} data-say={says}>
+    <span className="mc-gives" data-mined={mined ? '' : undefined} data-idle={idle ? '' : undefined} data-sought={sought.length ? '' : undefined} data-weighed={sought.length ? '' : undefined} style={{ left, top, '--bit': `${Math.max(16, box.width * 0.35)}px` } as CSSProperties} data-say={says}>
       <Bits of={gives} sought={sought} />
       {later.length > 0 && <><i className="mc-later" /><Bits of={Object.fromEntries(later.map((s) => [s, 1]))} sought={later} /></>}
     </span>
@@ -1150,9 +1150,16 @@ export function World({ board }: BoardProps<McBoard>) {
   useEffect(() => {
     if (sent && figure && strikesNow.current) { stage?.poise(); return; } // let go over whom it strikes, it goes on from there
     strikesNow.current = strikes;
-    const { phone } = places;
-    stage?.hold(carry ? id : null, carry ? pointer.current : null, strikes ? (phone ? -10 : -92) : over && !phone ? 34 : 0, phone ? -46 : strikes ? -20 : over ? -14 : 0);
-  }, [stage, carry, id, strikes, over, pointer, places, sent, figure]);
+    if (!carry) { stage?.hold(null, null); return; }
+    if (places.phone) { stage?.hold(id, pointer.current, { dx: strikes ? -10 : 0, dy: -46 }); return; } // a finger covers whom it strikes, and it hangs over the finger
+    const held = el(`thing:${id}`)!, half = held.offsetWidth * 0.57; // it is a seventh larger up there
+    const met = strikes ? board.cards[id!] ?? null : null, whom = !strikes ? null : aim!.startsWith('place:base') ? landing(board, Number(aim!.slice(-1)), met ?? undefined) : aim!.replace('thing:', '');
+    const target = whom ? el(`thing:${whom}`) ?? el(`place:${whom}`) ?? el(aim!) : null, at = target?.getBoundingClientRect(), home = own.current!.getBoundingClientRect();
+    if (at) stage?.hold(id, pointer.current, { beside: { x: at.left - home.left + at.width / 2 - Math.max(half + at.width / 2 + 4, plateFor(places).whole + 6), y: at.bottom - home.top - held.offsetHeight * 0.6 } });
+    else stage?.hold(id, pointer.current, over ? { dx: 34, dy: -14 } : { far: { from: places.w / 2, by: half + 12 } });
+    // `aim` says whom it strikes on the board as it stands
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, carry, id, strikes, over, aim, pointer, places, sent, figure]);
 
   // the match is over: who won it comes to the front, and the land goes down under the words
   const front = useFront();

@@ -34,15 +34,16 @@ export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => v
   const leave = useRef(onOver);
   leave.current = onOver;
   // It says that it is over, and how one gets to a match of one's own: slip and "Skip" were gone all at once, and one stood in the middle of a match (SCP, 2026-12-29).
-  const [ended, end] = useState(false), closes = whole && !table.over;
+  // So also when it has left somebody to their own way with a step still open: had one done something wrong? (Nine Fires, 2026-12-29)
+  const [ended, end] = useState(false), closes = over && !table.over;
   useEffect(() => {
     if (!over) return end(false);
-    const timer = setTimeout(() => (closes ? end(true) : leave.current()), closes ? LAST_MS : 0);
+    const timer = setTimeout(() => (closes ? end(true) : leave.current()), closes && whole ? LAST_MS : 0);
     return () => clearTimeout(timer);
   }, [over, closes]);
   if (ended && closes) {
     return (
-      <Slip done={all} of={all} say={CLOSING} ticked={false} onOver={onOver} ways={(
+      <Slip done={now?.done ?? all} of={all} say={CLOSING} ticked={false} onOver={onOver} ways={(
         <>
           <button type="button" className="t-button" onClick={onOver}>Play on</button>
           <Link className="t-button" to={doorOf(game.id)} onClick={onOver}>New match</Link>

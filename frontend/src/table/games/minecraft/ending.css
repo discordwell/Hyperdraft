@@ -47,8 +47,10 @@
 
 /* a phone held sideways: the sign lay on the words (27 December 2026) */
 .mc-end[data-low] .mc-end-foot { bottom: 5px; gap: 18px; }
-.mc-end[data-low] .mc-end-spot { width: 190px; height: 170px; margin: 0 0 4px -208px; }
-.mc-end[data-low][data-mood=lost] .mc-end-spot { margin: 0 -208px 4px 0; }
+/* and moved towards whoever has won it leaves free who lies at the other gate: of one's own figure a hat and an arm were seen (29 December 2026) */
+.mc-end[data-low]:is([data-mood=won], [data-mood=lost]) .mc-end-foot { margin-left: -46px; } .mc-end[data-low][data-mood=lost] .mc-end-foot { margin-left: 46px; }
+.mc-end[data-low] .mc-end-spot { width: 190px; height: 170px; margin: 0 0 4px -162px; }
+.mc-end[data-low][data-mood=lost] .mc-end-spot { margin: 0 -162px 4px 0; }
 .mc-end[data-low] .mc-end-sign { width: 400px; gap: 6px; padding-bottom: 3px; }
 .mc-end[data-low] .mc-end-sign::before { inset: -10px 62px -8px; border-width: 0 14px; }
 .mc-end[data-low] .mc-end-board { min-width: 300px; padding: 3px 14px 6px; }

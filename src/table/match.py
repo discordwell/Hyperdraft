@@ -266,7 +266,11 @@ class Match:
         ends = self._ends(worlds, me) if reason is None else None
         if ends and not (certain and len(worlds) == 1):  # what is hidden decided part of it: only what every deal says is said
             ends = ends if self._ends(self._other_deals(now, me, moves, max(self.rules.looks, LOSES_IN)), me) == ends else None
-        return {"played": len(moves), "reason": reason, "sure": certain and len(worlds) == 1, "moves": moves, "board": agreed(boards, was=self.board(now.game, me)),
+        was = self.board(now.game, me)
+        board, hid = agreed(boards, was=was), False
+        if not self.rules.makes:
+            board, hid = covered(board, {*was["cards"], *(cid for move in moves for cid in (move.source, *move.targets) if cid)})
+        return {"played": len(moves), "reason": reason, "sure": certain and len(worlds) == 1 and not hid, "moves": moves, "board": board,
                 "won": ends == "won", "lost": ends == "lost"}
 
     def _ends(self, worlds: list[tuple[Any, Counter]], me: str) -> Optional[str]:
@@ -792,6 +796,21 @@ def _lying(board: dict[str, Any]) -> dict[str, list[str]]:
 
     look(board, "")
     return zones
+
+
+def covered(board: dict[str, Any], seen: set[str]) -> tuple[dict[str, Any], bool]:
+    """``board`` with every card that is not among ``seen`` told as unsure, and whether there was one. All deals can agree on a card that nobody has seen:
+    by luck, or because it is the last one left. The preview of an attack put a player's last Prize card into the hand, face up (Pokémon, 2026-12-29)."""
+    hidden = {cid for cid in board["cards"] if cid not in seen}
+
+    def cover(part: Any) -> Any:
+        if isinstance(part, dict):
+            return {key: cover(inside) for key, inside in part.items() if key not in hidden}
+        if isinstance(part, (list, tuple)):
+            return [cover(inside) for inside in part]
+        return dict(UNSURE) if isinstance(part, str) and part in hidden else part
+
+    return (cover(board), True) if hidden else (board, False)
 
 
 def agreed(boards: list[Any], cards: Optional[set[str]] = None, was: Any = None) -> Any:

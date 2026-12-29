@@ -2,7 +2,7 @@
 
 Burn traps, which go off when the enemy attacks or plays a minion. Attack with beasts every turn.
 
-Early, a trap is the best burn there is: mana and a threat in one card. Put a minion out beside it, because a trap alone does not win.
+Early, a trap is the best burn there is: mana and a threat in one card. Put a minion out beside it, because a trap alone does not win: Beetle Keeper in one of your first three turns, whenever you hold him and the 2 mana. He trades, and as he dies he burns another trap.
 
 In the middle, Old Fox and Beast Friend make the beasts large, Chain Fang kills one minion after another, Aimed Shot deals 5 while you have a Beast. Attack the hero whenever the trade is not clearly good: your power is 2 damage a turn, and your last cards have Charge.
 

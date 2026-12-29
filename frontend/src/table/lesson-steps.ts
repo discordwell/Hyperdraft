@@ -44,6 +44,8 @@ export interface LessonStep extends Told {
   or?: readonly Act[];
   /** What to try first where it cannot be done yet. */
   else?: readonly Told[];
+  /** In so many of your turns you may do other things before the lesson leaves you alone, if more than `LETS`: for a step that has to wait for the match to get there. */
+  lets?: number;
 }
 export interface Lesson {
   /** Of the match. */
@@ -144,7 +146,7 @@ export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly M
     }).find((t) => t.moves.length) : undefined;
   const last = open.length && !told ? endMove([...moves]) : undefined;
   const end = last && ENDS_TURN.test(last.kind) ? last : undefined; // not the "Done" of a question that the lesson knows nothing of
-  return { done, over: turns.size > LETS, say: told?.say ?? (end ? lesson.later : ASKED), moves: told?.moves ?? (end ? [end] : []) };
+  return { done, over: turns.size > (step.lets ?? LETS), say: told?.say ?? (end ? lesson.later : ASKED), moves: told?.moves ?? (end ? [end] : []) };
 }
 
 const WAIT_S = 10; // for the other side's part of an opening

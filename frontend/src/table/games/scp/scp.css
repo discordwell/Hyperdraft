@@ -762,6 +762,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-strength { font-size: calc(136 * var(--u)); }
 /* who breaks it once it is closed, and for what: under its strength, while you are asked */
 .scp-closed { display: inline-flex; align-items: center; gap: .3em; margin-top: calc(-14 * var(--u)); font-size: calc(46 * var(--u)); line-height: 1; }
+.scp-dark { margin-top: 0; color: #ffd9d2; }
 .scp .scp-closed .scp-by { width: 1.35em; height: 1.35em; margin-block: 0; }
 .scp-said .scp-card-n { display: inline-flex; max-width: none; margin-left: .6em; vertical-align: -.16em; font-size: 1.25em; }
 .scp-said .scp-mark { color: inherit; } /* on the dark all of it is light */
@@ -1013,6 +1014,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
   .scp-ways { top: auto; bottom: 7px; right: calc(50% - 390px + 92px); gap: 8px; }
   .scp .scp-ways .scp-tape { min-height: 42px; padding: 0 .8em; font-size: 14.5px; }
   .scp-figure .scp-tag { bottom: 58px; }
+  .scp-take > .scp-tape { bottom: -46px; padding: .6em 1em .5em; font-size: 14px; } /* under the card that has grown, and not on its signs */
 }
 
 /* ---- the turn changes (`Turn.tsx`) */
@@ -1264,6 +1266,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
   & .scp-life { grid-area: 1 / 1 / 2 / 3; }
   & > .scp-sign { grid-area: 2 / 1; justify-self: end; }
   & b { grid-area: 2 / 2; justify-self: start; flex-wrap: wrap; }
+  & b em { position: absolute; left: calc(18 * var(--u)); top: 50%; margin: 0; translate: 0 -50%; } /* left of the match: under the number it lay behind "Break in" (2026-12-29) */
   & b:only-child { grid-area: 1 / 1 / 2 / 3; justify-self: center; }
   & b:only-child .scp-sign { margin-right: calc(44 * var(--u)); }
 }
