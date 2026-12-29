@@ -132,13 +132,20 @@ function Art({ art, width }: { art: string | null | undefined; width: number }) 
   return <img className="t-painting" src={src} srcSet={src.startsWith('/api/pic/') ? `${src} 1x, ${pic(art, width * 2)} 2x` : undefined} alt="" draggable={false} decoding={ready(src) || unpacked(art, width) ? 'sync' : 'async'} onError={() => setBroken(true)} />;
 }
 
+/** Who was on the court when a move was looked at. The look stays until its blow has come, and whoever has come since was not meant by it. */
+const stood = new WeakMap<object, ReadonlySet<string | null>>();
+const wasThere = (look: object, board: DuelBoard, id: string): boolean => {
+  if (!stood.has(look)) stood.set(look, new Set([...board.you.monsters, ...board.you.backs, ...board.foe.monsters, ...board.foe.backs]));
+  return stood.get(look)!.has(id);
+};
+
 /** Whether this card would break, as the move that is being looked at has it: for certain, perhaps, or not. */
 export function useBreaks(id: string): 'sure' | 'open' | null {
   const { preview, aimed, sent, board } = usePlay<DuelBoard>(), last = useRef<{ of: string; clash: Clash } | null>(null);
   const moment = board.moment;
   if (board.asks?.what === 'destroy' && board.asks.chosen?.includes(id)) return 'sure';
   if (preview) {
-    if (preview.move.source === id && board.cards[id]?.kind !== 'monster') return null; // used up, not broken
+    if (!wasThere(preview.move, board, id) || (preview.move.source === id && board.cards[id]?.kind !== 'monster')) return null; // used up, not broken
     const kind = preview.fate(id)?.kind;
     return kind === 'dies' ? (preview.sure ? 'sure' : 'open') : kind === 'perhaps' ? 'open' : null;
   }

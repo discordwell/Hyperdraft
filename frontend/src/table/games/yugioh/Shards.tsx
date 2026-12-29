@@ -8,28 +8,14 @@ import { ICE, burns, flames, iced } from './element';
 import { chips, dust, footOf, jolt, rays, whirl } from './grit';
 import { gulp, swallow } from './maw';
 import { paintingOf, ready } from './paintings';
-import { panOf, useCourt, type Tone } from './Slab';
+import { pieces, type How } from './pieces';
+import { panOf, toneOf, useCourt, type Tone } from './Slab';
 import { STONE } from './stone';
+import { wounds } from './strike';
+import { weatherOf, type Weather } from './weather';
 import type { DuelBoard, Side } from './types';
 
-const LONG = 760;
-
-/** Pieces of a stone, as polygons in hundredths of it, round the point where it was struck. */
-function pieces(): { points: [number, number][]; at: [number, number] }[] {
-  const n = 7, [cx, cy] = [46 + Math.random() * 8, 50 + Math.random() * 10], out: { points: [number, number][]; at: [number, number] }[] = [];
-  const point = (a: number, r: number): [number, number] => [Math.min(100, Math.max(0, cx + Math.cos(a) * r)), Math.min(100, Math.max(0, cy + Math.sin(a) * r))];
-  const lean = Math.random() * 6, turn = Array.from({ length: n + 1 }, (_, i) => lean + ((i + (i < n ? (Math.random() - 0.5) * 0.5 : 0)) / n) * Math.PI * 2);
-  turn[n] = turn[0] + Math.PI * 2;
-  const near = turn.map(() => 22 + Math.random() * 14);
-  near[n] = near[0];
-  for (let i = 0; i < n; i++) {
-    const [a, b, m] = [turn[i], turn[i + 1], (turn[i] + turn[i + 1]) / 2];
-    for (const ring of [[[cx, cy], point(a, near[i]), point(b, near[i + 1])], [point(a, near[i]), point(a, 150), point(m, 150), point(b, 150), point(b, near[i + 1])]] as [number, number][][]) {
-      out.push({ points: ring, at: [ring.reduce((s, p) => s + p[0], 0) / ring.length - cx, ring.reduce((s, p) => s + p[1], 0) / ring.length - cy] });
-    }
-  }
-  return out;
-}
+const LONG = 480;
 
 const RIM = 1.4, IN = 8; // of a stone's top, in units of the court (yugioh.css)
 
@@ -63,51 +49,22 @@ function pictureOf(top: HTMLElement): HTMLCanvasElement {
   return out;
 }
 
-/** Hides this block and lets a copy of it fall to pieces in its place, away from what struck it. `ice`: its picture, where it has frozen. */
-export function fall(copy: HTMLElement, ice?: HTMLCanvasElement) {
+/** Hides this block and lets it fall to pieces in its place, the way it was struck (pieces.ts). `ice`: its picture, where it has frozen. */
+export function fall(copy: HTMLElement, how: How = { way: 0, hard: 0.4 }, ice?: HTMLCanvasElement) {
   const node = copy.cloneNode(true) as HTMLElement; // the frame fades its own copy and takes it away when that ends or is stopped
-  const body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
-  if (!body || !top || typeof top.animate !== 'function') return;
+  const body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top'), was = copy.querySelector('.yg-body');
+  if (!body || !top || !was || typeof top.animate !== 'function') return;
   delete node.dataset.gone;
   copy.style.visibility = 'hidden';
   copy.after(node);
   body.style.transition = 'none';
-  const lay = top.style.transform, [w, h] = [top.offsetWidth, top.offsetHeight], whole = ice ?? pictureOf(top), k = whole.width / Math.max(1, w);
+  const lay = top.style.transform, [w, h] = [top.offsetWidth, top.offsetHeight], whole = ice ?? pictureOf(top), foot = footOf(was), tone = (node.dataset.tone ?? 'you') as Tone, front = copy.querySelector<SVGGraphicsElement>('.yg-front')?.getBBox?.().height ?? 0;
   top.remove();
-  const monster = node.classList.contains('yg-mon'), away = !monster ? 0 : node.dataset.side === 'foe' ? -1 : 1, down = 0.55 + h / 330;
-  for (const { points, at: [x, y] } of pieces()) {
-    const px = points.map(([a, b]) => [(a / 100) * w, (b / 100) * h]), left = Math.min(...px.map((p) => p[0])), up = Math.min(...px.map((p) => p[1]));
-    const wide = Math.max(...px.map((p) => p[0])) - left, high = Math.max(...px.map((p) => p[1])) - up;
-    if (wide < 2 || high < 2) continue;
-    const bit = document.createElement('canvas');
-    Object.assign(bit, { width: Math.ceil(wide * k), height: Math.ceil(high * k) });
-    const to = bit.getContext('2d');
-    if (!to) continue;
-    to.beginPath();
-    px.forEach(([a, b]) => to.lineTo((a - left) * k, (b - up) * k));
-    to.closePath();
-    to.save();
-    to.clip();
-    to.drawImage(whole, -left * k, -up * k);
-    to.restore();
-    to.strokeStyle = 'rgb(20 16 28 / .55)';
-    to.lineWidth = 2 * k;
-    to.stroke();
-    bit.className = 'yg-shard';
-    Object.assign(bit.style, { width: `${wide}px`, height: `${high}px` });
-    body.append(bit);
-    const far = 0.55 + Math.random() * 0.95, spin = (Math.random() - 0.5) * 260, own = ` ${lay} translate(${left.toFixed(1)}px, ${up.toFixed(1)}px)`, lift = 16 + Math.random() * 34;
-    bit.animate([
-      { transform: `translate(${(x * 0.09).toFixed(1)}px, ${(y * 0.07).toFixed(1)}px)${own} rotate(${(spin * 0.02).toFixed(1)}deg)`, opacity: 1, easing: 'cubic-bezier(.1,.7,.5,1)' },
-      { transform: `translate(${x * 0.95 * far}px, ${y * 0.6 * far + away * 40 * far - lift}px)${own} rotate(${spin * 0.3}deg)`, opacity: 1, offset: 0.26, easing: 'cubic-bezier(.5,0,.8,.5)' },
-      { transform: `translate(${x * 1.75 * far}px, ${y * 1.05 * far + away * 66 * far + (58 + Math.random() * 34) * down}px)${own} rotate(${spin}deg)`, opacity: 1, offset: 0.68, easing: 'ease-out' },
-      { transform: `translate(${x * 1.85 * far}px, ${y * 1.1 * far + away * 68 * far + (60 + Math.random() * 34) * down}px)${own} rotate(${spin * 1.04}deg)`, opacity: 0 },
-    ], { duration: LONG, fill: 'forwards' });
-  }
-  for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-sides, .yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: part.matches('.yg-shade') ? 420 : 110, fill: 'forwards' });
-  const foot = footOf(body), tone = (node.dataset.tone ?? 'you') as Tone;
+  const monster = node.classList.contains('yg-mon'), away = how.way || (!monster ? 0 : node.dataset.side === 'foe' ? -1 : 1), s = parseFloat(getComputedStyle(node).getPropertyValue('--s')) || 1;
+  if (foot && w) pieces(whole, how, { w, h, lay, left: foot.x - foot.w / 2, top: foot.y - foot.h / 2, high: Math.max(4, front), stone: ice ? ICE : STONE[tone] ?? STONE.you, s, few: document.querySelectorAll('.yg-paints').length > 5 });
+  for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-sides, .yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: part.matches('.yg-shade') ? 420 : 90, fill: 'forwards' });
   dust(foot, monster ? 0.75 : 0.25);
-  if (foot) chips(foot.x, foot.y, [0, away || 1], ice ? 0.6 : monster ? 0.45 : 0.15, ice ? ICE : STONE[tone] ?? STONE.you);
+  if (foot) chips(foot.x, foot.y, [0, away || 1], ice ? 0.6 : monster ? 0.3 + how.hard * 0.4 : 0.15, ice ? ICE : STONE[tone] ?? STONE.you);
   setTimeout(() => node.remove(), LONG);
 }
 
@@ -126,7 +83,7 @@ function freeze(copy: HTMLElement) {
   ice.animate([{ clipPath: 'circle(0 at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], { duration: FREEZES * 0.75, easing: 'cubic-bezier(.2, .7, .4, 1)' });
   setTimeout(() => {
     if (!node.isConnected) return;
-    fall(node, ice);
+    fall(node, { way: 0, hard: 0.7 }, ice);
     jolt([0, 1], 4);
   }, FREEZES);
   setTimeout(() => node.remove(), FREEZES + LONG);
@@ -186,7 +143,29 @@ function burnsOut(from: DOMRect, to: { x: number; y: number; w: number }, art: s
   }, COMES_OUT);
   setTimeout(() => on.remove(), COMES_OUT + BURNT);
 }
-const COMES_OUT = 240;
+const COMES_OUT = 240, KNOWN = 360, FALLS_IN = 260;
+
+/** A card that they lose comes out of their hand, turns over before everybody, and falls onto their graveyard. */
+function losesOne(from: DOMRect, to: { x: number; y: number; w: number }, pile: DOMRect, art: string | undefined, tone: Tone) {
+  const court = document.querySelector('.yg-court'), base = court?.getBoundingClientRect(), painting = art ? paintingOf(art) : null, w = Math.round(to.w), h = Math.round(to.w * 1.28), on = document.createElement('canvas'), pen = (Object.assign(on, { width: w, height: h, className: 'yg-burning' }), on.getContext('2d'));
+  if (!court || !base || !pen || still()) return;
+  const stone = (of: Tone) => { pen.fillStyle = (STONE[of] ?? STONE.foe)[of === 'foe' ? 1 : 0]; pen.fillRect(0, 0, w, h); }, ms = COMES_OUT + KNOWN + FALLS_IN, at = (r: DOMRect) => ({ x: r.left + r.width / 2 - base.left - to.x, y: r.top + r.height / 2 - base.top - to.y }), a = at(from), b = at(pile);
+  stone('foe');
+  Object.assign(on.style, { left: `${to.x - w / 2}px`, top: `${to.y - h / 2}px` });
+  court.append(on);
+  const goes = on.animate([
+    { translate: `${a.x}px ${a.y}px`, scale: `${from.width / w} ${from.height / h}`, easing: 'cubic-bezier(.2, .7, .4, 1)' }, { translate: `${a.x * 0.3}px ${a.y * 0.3}px`, scale: '0 .9', offset: (COMES_OUT * 0.5) / ms, easing: 'cubic-bezier(.2, .7, .4, 1)' },
+    { translate: '0 0', scale: '1 1', offset: COMES_OUT / ms }, { translate: '0 0', scale: '1 1', offset: (COMES_OUT + KNOWN) / ms, easing: 'cubic-bezier(.5, 0, .9, .6)' }, { translate: `${b.x}px ${b.y}px`, scale: `${pile.width / w} ${pile.height / h}`, rotate: '8deg' },
+  ], { duration: ms, fill: 'forwards' });
+  setTimeout(() => {
+    stone(tone);
+    if (!painting) return;
+    const edge = w * 0.045, [pw, ph] = [w - 2 * edge, h - 2 * edge], k = Math.max(pw / painting.naturalWidth, ph / painting.naturalHeight), [cw, ch] = [pw / k, ph / k];
+    pen.drawImage(painting, (painting.naturalWidth - cw) / 2, (painting.naturalHeight - ch) * 0.3, cw, ch, edge, edge, pw, ph);
+  }, COMES_OUT * 0.5);
+  goes.onfinish = goes.oncancel = () => on.remove();
+}
+
 
 const RISES = 620;
 
@@ -280,14 +259,27 @@ function sink(copy: HTMLElement, to: { x: number; y: number }) {
 /** It was held up, and goes from there (Passing.tsx). */
 const quiet = (copy: HTMLElement) => { copy.style.visibility = 'hidden'; };
 
+/** What a card's weather does to what it breaks. */
+const BY_WEATHER: Partial<Record<Weather, How>> = {
+  bolts: { kind: 'bolt', way: 0, hard: 0.9 }, ring: { kind: 'breath', way: 0, hard: 1, light: '#ff8a1c' }, storm: { kind: 'gust', way: 0, hard: 0.6 }, quake: { kind: 'ram', way: 0, hard: 0.9 }, flood: { kind: 'wave', way: 0, hard: 0.7 }, mirror: { kind: 'star', way: 0, hard: 0.8 },
+};
+/** What breaks something on this side now: the blow that has just met it, or the card at work. */
+function broken(told: readonly Happened[], side: Side, board: DuelBoard): How | undefined {
+  const by = [...told].reverse().find((b) => !['destroy', 'bare', 'hurt'].includes(b.what));
+  return by?.what === 'clash' ? wounds[side] : by?.what === 'works' ? BY_WEATHER[weatherOf(board.cards[by.card ?? '']?.name) ?? 'moon'] : undefined;
+}
+
 /** How what leaves the court goes: as the beat has it, or, after all of them, the used card itself. */
-const goes = (what: string | undefined, node: HTMLElement, by: string | undefined) => (what === 'destroy' && by === 'WATER' ? freeze : what === 'tribute' ? rise : what === 'banish' ? leaves : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? (node.dataset.away !== undefined ? quiet : spend) : fall)(node);
+const goes = (what: string | undefined, node: HTMLElement, by: string | undefined, how: How | undefined) =>
+  (what === 'destroy' && by === 'WATER' ? freeze(node) : what === 'tribute' ? rise(node) : what === 'banish' ? leaves(node) : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? (node.dataset.away !== undefined ? quiet : spend)(node) : fall(node, how));
 
 export function Shards() {
   const { table, board, el } = usePlay<DuelBoard>(), court = useCourt(), now = table.beat as { what?: string; card?: string; who?: Side; to?: string } | null, beat = useRef<string>(), home = useRef<Side | null>(null);
   beat.current = now?.what;
   home.current = now?.what === 'bounce' && now.to === 'deck' ? now.who ?? 'you' : null;
   const element = useRef<string>();
+  const seen = useRef({ told: table.beats as unknown as readonly Happened[], board });
+  seen.current = { told: table.beats as unknown as readonly Happened[], board };
   element.current = causeOf(table.beats as unknown as Happened[], board.cards)?.attribute;
   const eats = now?.what === 'swallow' && now.card ? { id: now.card, el, ms: table.beatMs } : null, eater = useRef(eats);
   eater.current = eats;
@@ -304,6 +296,11 @@ export function Shards() {
     if (mine) lies!.style.visibility = 'hidden';
     burnsOut(r, mine ? { x: r.left + r.width / 2 - base.left, y: r.top - base.top + r.height * 0.1, w: Math.max(w * 0.8, r.width) } : { x: court.W / 2, y: Math.max(w * 0.7, y), w }, board.cards[out]?.art, side, !mine);
   }, [out && `${table.coming?.n}.${table.beats.length}`]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lost = now?.what === 'discard' && (now as { lost?: boolean }).lost && now.card ? now.card : null;
+  useLayoutEffect(() => {
+    const r = lost && [...document.querySelectorAll<HTMLElement>('.yg-theirs-card')].pop()?.getBoundingClientRect(), pile = document.querySelector('.yg-pile[data-of=grave][data-side=foe]')?.getBoundingClientRect(), w = (court.phone ? 190 : 210) * court.s;
+    if (r && r.width && pile?.width) losesOne(r, { x: court.W / 2 + (court.phone ? 0 : court.W * 0.2), y: Math.max(w * 0.7, court.project(0, 0, court.life.foe.z)[1]), w }, pile, board.cards[lost]?.art, toneOf(board.cards[lost], 'foe'));
+  }, [lost && `${table.coming?.n}.${table.beats.length}`]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const over = document.querySelector('.t-moving');
     if (!over || still() || typeof MutationObserver === 'undefined') return;
@@ -316,7 +313,7 @@ export function Shards() {
         }
         const hole = /^(destroy|banish)$/.test(beat.current ?? '') && mouth(node);
         if (hole) sink(node, hole);
-        else if (node.dataset.gone === 'dies') goes(beat.current, node, element.current);
+        else if (node.dataset.gone === 'dies') goes(beat.current, node, element.current, beat.current === 'destroy' ? broken(seen.current.told, node.dataset.side as Side, seen.current.board) : undefined);
         else if (home.current && element.current === 'WIND') whisk(node, home.current);
       }
     });

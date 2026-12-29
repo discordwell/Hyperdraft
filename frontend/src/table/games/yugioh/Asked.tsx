@@ -4,7 +4,7 @@ import { Controls, MoveButton, Thing, usePlay } from '../../kit';
 import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
 import { hasStruck } from './cast';
-import { isHeld, pointsOut } from './held';
+import { isUp, pointsOut } from './held';
 import { Face } from './Face';
 import { NOBODY } from './Field';
 import { clearOf, flat, spanOf, type Point } from './layout';
@@ -178,7 +178,7 @@ export function Chain({ turned }: { turned: Side | undefined }) {
   useLayoutEffect(() => {
     before.current = shows;
   });
-  const own = pointsOut(play) ? [] : board.chain.filter((l) => l.card !== shows && isHeld(board.cards[l.card], l.by, board)); // that one the frame holds up, with its words
+  const own = pointsOut(play) ? [] : board.chain.filter((l) => l.card !== shows && isUp(board, l) && !play.aimed?.targets.includes(l.card)); // that one the frame holds up, with its words
   if (!own.length) return null;
   return (
     <div className="yg-chain" data-under={shows ? '' : undefined} data-struck={own.some((l) => hasStruck(table.beats, l.card)) ? '' : undefined} aria-label="Being played">
