@@ -45,7 +45,7 @@ export const ENTERS_PATCHES: { readonly [K in EntersSound]: Patch } = {
     s.burst({ at: 0.57, dur: 0.06, type: "bandpass", freq: 3600, to: 2600, q: 3, attack: 0.004, peak: 0.4 });
   }),
   // Thin steel rods on concrete, many and then fewer, and one hollow body knocking on the next as they stand. They have no voice.
-  "enters.flock": on(700, -10.5, (s) => {
+  "enters.flock": on(700, -7.5, (s) => {
     for (let i = 0; i < 20; i++) s.burst({ at: 0.56 * (i / 20) ** 1.25 + s.between(0, 0.012), dur: 0.018, type: "bandpass", freq: s.vary(3000, 0.25), q: 1.6, attack: 0.0008, peak: 0.6 - 0.012 * i });
     for (const [at, f] of [[0.58, 640], [0.64, 520]] as const) s.modal(at, [{ f: s.vary(f, 0.05), decay: 0.035, amp: 0.7 }, { f: f * 2.4, decay: 0.02, amp: 0.35 }]);
   }),
