@@ -2,7 +2,7 @@
 // play it. Nothing here is reckoned a second time.
 
 import type { Ev, Fight, Man } from "./rules.ts";
-import { DESKS, PLACES, clone, step } from "./rules.ts";
+import { PLACES, clone, hasSeat, step } from "./rules.ts";
 
 export type Turn = {
   readonly end: Fight;
@@ -104,7 +104,7 @@ export function moved(f: Fight, id: number): Fight {
     x.room.push(next);
     x.aim.push(next.id);
   }
-  if (x.crew.length < DESKS) x.crew.push({ ...m, free: m.week, cans: 0, rivals: [], asleep: false });
+  if (hasSeat(x, m.who)) x.crew.push({ ...m, free: m.week, cans: 0, rivals: [], asleep: false });
   after.set(f, of.set(key, x));
   return x;
 }

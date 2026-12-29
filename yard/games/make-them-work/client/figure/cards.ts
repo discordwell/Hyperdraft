@@ -4,6 +4,7 @@
 // what tells the thing is in there (or `LOW` says where); an offered card shows more of the wall above and of the floor.
 
 import { person, type Picture, portrait } from "./drawn/index.js";
+import { whoOf } from "../../fight/joins.ts";
 import { Pen as AnyPen } from "./pen.ts";
 
 const L = "#1d1b22", W = "#f4f0e6", W2 = "#cfcabd", S = "#aeb5bd", S2 = "#7b838d", D = "#3b3d47", Y = "#f0b429", Y2 = "#c0841d", R = "#cc4433", R2 = "#8f2a22", G = "#7ab065", G2 = "#4b7a42", B = "#5b7fd0", B2 = "#33488a", O = "#7c5138", O2 = "#b47f52", K = "#cfa76e", K2 = "#a27c4a", P = "#ea9ab0", SKIN = ["#f0c39c", "#a9704a", "#d99f73", "#6f4630"];
@@ -373,7 +374,8 @@ export const lowest = (id: string): number => LOW[id] ?? 2;
 const drawn = new Map<string, readonly (string | null)[]>();
 /** The ink of each dot of a card's picture, null where the ground is seen; null where there is no such card. */
 export function onCard(id: string): readonly (string | null)[] | null {
-  const draw = THINGS[id], had = drawn.get(id);
+  // Somebody of his who is a card (fight/joins.ts) has their own face on it.
+  const who = whoOf(id), draw = who === null ? THINGS[id] : (p: Pen) => (floor(p), head(p, who, 0, 4, 27, "glad")), had = drawn.get(id);
   if (draw === undefined || had !== undefined) return had ?? null;
   const dots = new Dots();
   draw(new AnyPen(dots, CARD.x, CARD.y));

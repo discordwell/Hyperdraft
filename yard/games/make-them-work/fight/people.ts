@@ -24,6 +24,8 @@ export type Person = {
   readonly week: number;
   readonly does: Does; readonly n: number; readonly odd?: Odd;
 };
+/** The day a gift is wanted back; every so many days another one opens; and what a boss who hands over nothing by himself hands over for each step when he is alone. */
+export const DUE = 3, OPENS = 3, ALONE_HANDS = 5;
 /** So many emails make one hour more, for whoever works with them. */
 export const EMAILS = { every: 3 };
 

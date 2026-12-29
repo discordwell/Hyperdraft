@@ -3,6 +3,7 @@
 
 import { type FightAct, type FightDoor, loose, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
+import { whoOf } from "./joins.ts";
 import { msOf } from "./pace.ts";
 import { ME, PEOPLE, isOwner, readWho } from "./people.ts";
 import { type Do, type Ev, type Fight, apply, buildingOf, cardOf, clone, legal, start, step } from "./rules.ts";
@@ -12,8 +13,8 @@ export { cardOf } from "./rules.ts";
 
 /** What a step showed, for the page to play: the fight before it, what happened in order, the fight after it, and how long that takes. */
 export type Shown = { readonly was: Fight | null; readonly ev: readonly Ev[]; readonly fight: Fight; readonly ms: number };
-/** What the run keeps for the fight: who comes along, in their order, and whether they cost him patience. */
-export type Along = { readonly along: readonly string[]; readonly bears?: boolean };
+/** What the run keeps for the fight: who comes along, in their order, whether they cost him patience, and whether his people are cards instead (joins.ts). */
+export type Along = { readonly along: readonly string[]; readonly bears?: boolean; readonly people?: "cards" };
 /** What the run hears of a won fight: everybody who signed in it, in order, and the most hours that were handed over in one turn. */
 export type Signed = { readonly signed: readonly string[]; readonly biggest: number };
 
@@ -29,7 +30,8 @@ function said(f: Fight, a: Do): string {
     case "horn": return "Lean on the horn";
     case "aim": return `${whoIs(f, a.at)} first`;
     case "seat": return `Relocate ${whoIs(f, a.at)} to place ${a.to + 1}`;
-    case "play": return `${words.name(cardOf(f, a.uid).id)}${a.a === null ? "" : `: ${whoIs(f, a.a)}`}${a.b === null ? "" : ` outdoes ${whoIs(f, a.b)}`}`;
+    case "play": if (whoOf(cardOf(f, a.uid).id) !== null) return `${words.name(cardOf(f, a.uid).id)} sits down on place ${a.a! + 1}`;
+      return `${words.name(cardOf(f, a.uid).id)}${a.a === null ? "" : `: ${whoIs(f, a.a)}`}${a.b === null ? "" : ` outdoes ${whoIs(f, a.b)}`}`;
   }
 }
 const acts = (f: Fight): readonly FightAct[] => legal(f).map((a) => ({ key: a.key, kind: a.kind, moves: a.kind === "aim" || a.kind === "seat", text: said(f, a) }));
@@ -37,7 +39,7 @@ const acts = (f: Fight): readonly FightAct[] => legal(f).map((a) => ({ key: a.ke
 /** Who has signed so far, whoever sits at the top included once the fight is won. Those who came along were there before. */
 export function signedOf(f: Fight): readonly string[] {
   const [top] = readWho(buildingOf(f).top[0]);
-  return [...f.crew.filter((m) => m.id > f.along + 1).map((m) => m.who), ...(f.noDesk ?? []), ...(f.over === "won" ? [top] : [])];
+  return [...f.crew.filter((m) => m.id > f.along + 1 && m.card === undefined).map((m) => m.who), ...(f.noDesk ?? []), ...(f.over === "won" ? [top] : [])];
 }
 /** Whether somebody who signed can come along to the next building: an owner has a building of his own, but for the first. */
 export const canCome = (who: string): boolean => who !== ME && (!isOwner(who) || who === "rival");
@@ -46,8 +48,8 @@ const free = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + m
 
 export const door: FightDoor<Fight> = {
   start({ seed, group, deck, health, healthMax, rules, begins, own }) {
-    const { along = [], bears = false } = (own ?? {}) as Partial<Along>;
-    return start({ seed, group, deck, rules, patience: health, most: healthMax, along, bears, horn: begins?.includes("bus") === true });
+    const { along = [], bears = false, people } = (own ?? {}) as Partial<Along>;
+    return start({ seed, group, deck, rules, patience: health, most: healthMax, along, bears, people: people === "cards", horn: begins?.includes("bus") === true });
   },
   legal: acts,
   read: (f, key) => acts(f).find((a) => a.key === key) ?? null,

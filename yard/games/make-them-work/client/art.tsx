@@ -4,7 +4,8 @@
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { artErrors } from "../../../packages/shell/src/art/resolve.ts";
 import { GEAR } from "../content/gear.ts";
-import { type Build, CARDS } from "../fight/cards.ts";
+import type { Build } from "../fight/cards.ts";
+import { ALL } from "../fight/joins.ts";
 import { PEOPLE } from "../fight/people.ts";
 import { cardPicture, cardStamp, headOf, hung, shownOn } from "./figure/index.tsx";
 import { INK } from "./skin.tsx";
@@ -34,7 +35,7 @@ export const art: ArtTable = {
   figure: (key) => ((id) => (id === undefined || PEOPLE[id] === undefined ? null : `data:image/svg+xml,${encodeURIComponent(headOf(id))}`))(/^enemy\/(.+)$/.exec(key)?.[1]),
   standIn(key) {
     const [kind, id = ""] = key.split("/");
-    if (kind === "card" && CARDS[id] !== undefined) return (size) => (size.w <= 44 && size.h <= 44 ? cardStamp(id, size.w, GROUNDS[CARDS[id]!.build as Build]) : cardPicture(id, size.w, GROUNDS[CARDS[id]!.build as Build])) ?? empty(key)(size);
+    if (kind === "card" && ALL[id] !== undefined) return (size) => (size.w <= 44 && size.h <= 44 ? cardStamp(id, size.w, GROUNDS[ALL[id]!.build as Build]) : cardPicture(id, size.w, GROUNDS[ALL[id]!.build as Build])) ?? empty(key)(size);
     if (kind === "relic" && GEAR[id] !== undefined) return piece(id);
     if (kind === "enemy" && PEOPLE[id] !== undefined) return () => headOf(id);
     return kind === "panel" ? room : empty(key);

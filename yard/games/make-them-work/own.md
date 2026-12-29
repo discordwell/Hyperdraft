@@ -27,6 +27,10 @@ The same day, when he had heard the story:
 >
 > The ending is a reference to the 4chan pic with the guy angry in bed while his boomer neighbor mows the lawn. Instead he's happy, watching reels in bed with his girlfriend, and the strivers are mowing his lawn.
 
+2026-12-29, after playing it:
+
+> okay I like make them work. [...] "Make them work" seems pretty good so far. I'd like the option to spend energy to relocate people.
+
 **Its one tension, in a sentence a player would say:** "They can't say no to more work, and I can't stand them for much longer."
 
 **What only this game does:** Whoever is beaten works for him from then on, and all of them are on his lawn by name on the last page. The map
@@ -47,6 +51,9 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - What stays on the table is an owner's card; what makes somebody else work, an executive's.
 - Thirty of the cards count what another kind has made (`reads` of their verbs), so that a deck of several kinds beats one of a single kind.
 - One of those who signed comes along after a fight, on step 1, three at the most. Of the owners only Bryce does.
+- Anybody can be relocated: picked up by hand and set down on another place in their own row, for 1 energy however far (`MOVING`, `seat`; `fight/seat.tsx`).
+  It goes for his row, him included, and for the room, where only whoever sits at the top stays where he is. While somebody is held every number is that of
+  the turn with them there. Relocation Package, Job Swap and the Work Gloves make something of it; Hot Desk relocates too.
 - Whoever upstairs is pressed goes first, and after them the others from left to right. No press before that counts.
 - The night is the game's great moment and is played so that each round can be followed: each begins slower than the last one ended (`fight/pace.ts`).
 - Regular and Hard differ in his patience, 145 and 45, and in nothing else.
@@ -114,7 +121,18 @@ the last, and what lies between them as he drops words. A fight tells the page f
 whichever fight it is.
 
 **A stop on the map** is known by its shape before its word: a square ground where somebody is raided, a round one where nobody is, and a sign
-and a colour of its own for each of the six kinds (`client/city.tsx` `GROUNDS`).
+and a colour of its own for each of the seven kinds (`client/city.tsx` `GROUNDS`).
+
+**Random encounters** (the owner, 29 December 2026: the title "Elevator Pitch", "Or ride the bus", "Random Encounter" under it, and "events do event things"). On the
+map such a stop says its name and that it is one, and nothing else. Two kinds, each with its sign and its own stories (`content/events.ts`), so that one learns what to expect:
+- **Elevator Pitch**: somebody has something to say about his list or his money. A line written twice, crossed off, changed for another one, two of them better by lot; bets; money
+  that is invested; a free trial that takes $8 after each of four fights.
+- **Ride the Bus**: people, clothes and streets. Somebody signs on the spot, somebody of his gets a better offer, a swap of clothes, a fight now, another street.
+- A choice shows all it takes and gives, and a gamble both ways with their odds. What came of it stands there until he goes on. Going on without any of them costs nothing.
+- **Being moved is the player's choice** (the owner, the same day: "Moving the player should be an optional thing"). The Wrong Bus comes only where another street has more on it than
+  one stop. Whoever stays on it may go to any stop of the next hour, his own too: nothing is passed over, and the button shows those streets before it is pressed.
+- None comes twice in a run, and what no run has met yet comes first: the shell keeps `met` in the profile, and the run has it in `own.met`.
+- Money agreed on for later (`own.later`) stands in the bar over every page, and the page after a fight says what of it came or went.
 
 **Names** are not settled. The people's are in `content/who.ts`, everyone else's in `fight/people.ts`, the words of the game in
 `content/words.ts`, and no other file says one.

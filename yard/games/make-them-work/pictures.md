@@ -117,6 +117,8 @@ Behind every offer of cards, every choice of who comes along, and the calendar's
 
 ## 4. The elevators (12, and what comes of each choice)
 
+The words of 27 December; what is said and done there now is in `content/events.ts`, and was written to these paintings. The buses are `painted/ride/`, by the same names.
+
 At the left third of the page on a desk: **the middle 202 x 255 dots are seen**, on a phone 169 x 228. Doug stands at 215 across with his feet at 276, all else is the elevator and who is in it. In a painted one he is 1.6 times as large as in the drawing (`paintInElevator`), for a cabin is narrow: whoever is with him is about 165 dots high, and the cabin fills 195 to 398 across. All twelve and what each shows after either choice are painted (`elevator/NAME.png`, `elevator/NAME-CHOICE.png`).
 
 | No. | Name | What | After a choice |
@@ -173,3 +175,9 @@ Once or twice in every act. **On a desk one dot is 2 points here: 720 x 287 are 
 ## Which first
 
 1. The Temp. 2. The four acts' openings. 3. One room of each of the four kinds (`slides`, `golfhouse`, `breakfast`, `rooflawn`), so that we see them behind a fight before the other 46 are painted. 4. The rest of the rooms. 5. Streets, elevators, beds. 6. The rest.
+
+## The buses (29 December)
+
+`painted/ride/`: ten buses for the encounters of that kind, and thirteen states after a choice (`NAME-CHOICE`, a lost gamble `NAME-CHOICE-lost`). Each is another bus, at another hour,
+seen another way, and all of them are grey but Tess's own, whose poles and seats have their colours. The game draws Doug in them, his feet at 270, 275 of the 640 by 360, and whoever the story is about at 350, 275; the page shows about 216 to 424
+across, and what tells the story lies within that. The lamps of the traffic light (`race`) and the telephone on the floor (`shoulder`) are set by program and not painted.

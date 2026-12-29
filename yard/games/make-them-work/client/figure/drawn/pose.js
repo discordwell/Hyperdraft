@@ -148,6 +148,16 @@ export function stand(c, time, style, seed = 0) {
   c.hipX += s * mix(1.1, 1.5, style); c.hipRoll -= s * mix(1.2, 3, style); c.side += s * mix(1.5, 3, style)
   const q = (time + seed * 1.7) % 4.3, b = (time * 1.0 + seed) % 11.0; if (q < 0.17 || (b > 5 && b < 5.17)) c.face.lid = -1
 }
+// p: how far in the round of two steps. Bent forward, elbows at right angles, the heel up behind, and for a moment no foot on the ground.
+export function run(c, p) {
+  const S = 13; c.yaw += 38; c.headYaw -= 6; c.bend += 13; c.headPitch -= 12; c.noSign = true
+  for (const i of [0, 1]) {
+    const q = (p + i * 0.5) % 1, f = c.foot[i], s = i ? 1 : -1, on = q < 0.36, k = on ? q / 0.36 : (q - 0.36) / 0.64, z = on ? mix(S * 0.8, -S, k) : mix(-S, S * 0.8, smooth(k)), a = -z / S
+    f.z += z; f.x -= s * 3; f.lift += on ? Math.max(0, k - 0.7) * 6 : Math.sin(Math.PI * k ** 0.8) * 11; f.pitch += on ? (k < 0.2 ? -8 : Math.max(0, k - 0.6) * 70) : mix(55, -8, k)
+    hand(c, i, 1, (B) => ({ p: add(B.sh[i], dir(B, -s * 1.5, -10 + Math.max(0, a) * 5, 4 + a * 9)), d: dir(B, -s * 0.2, 0.75, 0.7), n: dir(B, -s, 0, 0), pole: dir(B, s * 0.3, -0.7, -1), curl: 110, thumb: 0.3 }))
+  }
+  c.dip += Math.abs(Math.sin(p * 2 * Math.PI)) * 2.4; c.twist += Math.sin(p * 2 * Math.PI) * 10
+}
 // p: how far in the round of two steps. Returns how far he comes in one round.
 export function walk(c, p, style, w = 1) {
   const S = mix(5.6, 11.5, style), lift = mix(1.6, 3.8, style)

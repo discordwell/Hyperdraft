@@ -25,7 +25,7 @@ function offers(o: Obs): Pick<RunLook, "offers"> {
 }
 
 /** The name of the stop he is at, where it has one of its own: the building, or whoever is in the elevator. */
-const nameOf = ({ page: p }: Obs): string | undefined => (!("at" in p) ? undefined : p.at === "fight" ? GROUP_NAMES[p.group] : p.at === "event" ? words.name(p.id) : undefined);
+const nameOf = ({ page: p }: Obs): string | undefined => (!("at" in p) ? undefined : p.at === "fight" ? GROUP_NAMES[p.group] : p.at === "encounter" ? words.name(p.id) : undefined);
 
 /** His patience. What it costs him to bring the others along is taken as they walk in, and never his last: it is told with the first day, and not as a deed of the stop before. `had`: what he walked in with. */
 const patience = (f: Fight, had: number): number => door.health(f).you + (f.day === 1 ? had - Math.max(1, had - Object.values(f.bore ?? {}).reduce((a, b) => a + b, 0)) : 0);
@@ -45,4 +45,4 @@ export function lookAt(o: Obs, map: MapFacts): RunLook {
 }
 
 /** What he said in the elevator, and who came along or went home, are told though no number changed by it. */
-export const answers = (_: Obs, key: ActionKey): boolean => /^(?:choose|come|home):/.test(key);
+export const answers = (_: Obs, key: ActionKey): boolean => /^(?:choose|come|home|join):/.test(key);

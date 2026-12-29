@@ -1,8 +1,8 @@
 // What somebody does, as a sentence and as signs, by the step they are on. Both are made from the numbers the rules read
 // (people.ts). A sign is a glyph's name, a number or a small mark between two of them.
 
-import { ALONE_HANDS, DUE, OPENS, type Side } from "./rules.ts";
-import { EMAILS, ME, PEOPLE } from "./people.ts";
+import type { Side } from "./rules.ts";
+import { ALONE_HANDS, DUE, EMAILS, ME, OPENS, PEOPLE } from "./people.ts";
 
 const many = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 export const hours = (n: number): string => many(n, "hour");
