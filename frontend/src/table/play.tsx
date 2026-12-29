@@ -678,6 +678,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const { current: from } = taken, far = from === null ? Infinity : Math.hypot(x - from.x, y - from.y);
     if (!held) return false;
     if (setDown(x, y)) return true;
+    // A lit place that is meant itself, under whoever is held and hangs over it: Finance's pump under the name of the Trader beside it. The touch that was to borrow put him back (2026-12-29).
+    if (grip !== 'drag' && !ofHand && document.elementsFromPoint?.(x, y).some((e) => { const at = e.closest<HTMLElement>('[data-place][data-meant]'); return at !== null && live.current.asked.spots.has(place(at.dataset.place!)); })) return false;
     if (far < (from?.high ? AWAY_HIGH : AWAY[ofHand ? 'hand' : 'table'])) return true;
     if (grip === 'drag' && !ofHand && from?.ground?.width && far > Math.min(from.ground.width, from.ground.height) * LEFT) return false;
     const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing]:not([data-ghost])'); // its ghost stands where it would go
