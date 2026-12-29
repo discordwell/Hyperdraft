@@ -139,10 +139,10 @@ export type Seen = {
 export type Joiner = { readonly shots: Shots; readonly pictures: readonly Picture[]; readonly at: readonly [across: number, up: number, size: number]; readonly there: () => boolean };
 /** How long one takes to step up to the rest, in seconds, and from how far off it comes, and how high it hops, in its heights. */
 const STEPS_UP = { took: 0.32, from: 0.16, hop: 0.07 };
-/** Where each more of SCP-1507 stands, the first beside the front ones and the last behind them all. */
+/** Where each more of SCP-1507 stands: before the rest, for it is to be seen that one more has come. */
 const JOIN_THE_FLOCK: NonNullable<Seen["joins"]> = [
-  { so: "arm_1", at: [-0.62, 0.05, 0.94] }, { so: "arm_2", at: [0.66, 0.06, 0.92] }, { so: "arm_3", at: [-0.2, 0.11, 0.9] },
-  { so: "arm_4", at: [0.3, 0.12, 0.88] }, { so: "arm_5", at: [-0.45, 0.16, 0.86] }, { so: "arm_6", at: [0.08, 0.18, 0.84] },
+  { so: "arm_1", at: [0.17, -0.03, 1] }, { so: "arm_2", at: [-0.62, -0.04, 1] }, { so: "arm_3", at: [0.76, -0.03, 1.04] },
+  { so: "arm_4", at: [-0.26, -0.06, 1] }, { so: "arm_5", at: [0.5, -0.06, 1] }, { so: "arm_6", at: [-0.06, -0.08, 1.02] },
 ];
 export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   // SCP-9192 a puddle, SCP-4743 with its air out, SCP-650 in another pose each turn: nobody has ever seen it move.
@@ -337,7 +337,7 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
     const of = shotsIn(its).slice(0, 3).map((shot, k) => sheet(shot, its.high, uniforms, shown[k]!.texture, THING_EXPOSED)), one = new THREE.Group().add(...of);
     for (const each of of) each.geometry.boundingBox = new THREE.Box3();
     one.scale.setScalar(size);
-    one.position.set(x, y, -0.008 * (n + 1));
+    one.position.set(x, y, 0.02 + 0.006 * n);
     return { one, of, x, y, there, shown, much: 0 };
   });
   group.add(...joined.map(({ one }) => one), ...behind.flatMap(({ of }) => of), ...all);
