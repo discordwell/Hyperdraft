@@ -48,6 +48,9 @@
 @media (hover: hover) { .dr-pack-card:hover { z-index: 3; transform: perspective(900px) translateY(-4px) scale(1.06) rotateX(calc(var(--ty) * -7deg)) rotateY(calc(var(--tx) * 8deg)); } .dr-pack-card:hover::after { opacity: 1; } }
 .dr-pack-card:active { transform: scale(.985); }
 .dr-pack-card:focus-visible, .dr-card:focus-visible { outline: 3px solid var(--t-can); outline-offset: 2px; border-radius: 10px; }
+/* A rare one out of a packet: light runs over it as it comes to lie. */
+.dr-glint { position: absolute; inset: 0; z-index: 2; border-radius: 5.5% / 3.95%; overflow: hidden; pointer-events: none; box-shadow: 0 0 0 0 rgb(255 226 130 / 0); animation: dr-glows .9s ease-out both; } .dr-glint::after { content: ''; position: absolute; inset: -20% auto -20% 0; width: 60%; background: linear-gradient(100deg, transparent, rgb(255 246 206 / .85) 48%, rgb(255 226 130 / .5) 60%, transparent); animation: dr-runs .62s ease-in-out both; animation-delay: inherit; }
+@keyframes dr-glows { 30% { box-shadow: 0 0 0 3px #ffe9a8, 0 0 22px 9px rgb(255 226 130 / .85); } } @keyframes dr-runs { from { transform: translateX(-130%); } to { transform: translateX(240%); } }
 .dr-hole { width: var(--w); aspect-ratio: 488 / 680; border-radius: 10px; box-shadow: inset 0 0 0 2px rgb(60 44 24 / .22); }
 .dr-went { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-weight: 700; } .dr-went-card { width: 54px; } .dr-went > .dr-sign { margin-right: 6px; }
 

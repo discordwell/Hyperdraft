@@ -10,13 +10,15 @@ import type { CatsBoard, Breed, Trick } from './types';
 /** All times below are of a fight this long; it is played in the time its beat has. */
 const PLAN = 1365;
 /** Before that they glare, hardly. */
-const GLARE = 90, WHOLE = GLARE + PLAN;
+const GLARE = 90;
+/** So much longer they look at each other: where the two are as good as even, and nobody can know it at a glance; and where one of them is so much better, and takes its time over it. */
+export const looksMs = (margin: number): number => (Math.abs(margin) <= 1 ? 230 : Math.abs(margin) >= 8 ? 200 : 0);
 /** How much of its pace a beat takes for so much of the plan, theirs a little slower: what `lasts` of the fight is (beats.ts). */
-export const lastsOf = (theirs: boolean): number => (WHOLE / 1000) * (theirs ? 2.28 : 1.7);
+export const lastsOf = (theirs: boolean, margin: number): number => ((GLARE + looksMs(margin) + PLAN) / 1000) * (theirs ? 2.28 : 1.7);
 /** How long who is sat on lies flat under a large cat, legs to both sides. */
 const FLAT = [560, 1080] as const;
 /** How long a hit is held. */
-const HOLD = 70;
+const HELD = 70;
 
 export interface Bout {
   ms: number;
@@ -45,9 +47,10 @@ export function hardOf(trick: Trick, board: Pick<CatsBoard, 'turn' | 'rounds'>):
 }
 
 /** `away`: from the winner to the other in the ring, in pixels, to the left below 0. `px`: pixels to one of the desk's drawing. `wide`: how wide a cat is. `grow`: how much larger all this is seen there, so that they jump less high. `takes`: how far the mouth of the winner is before its feet, if it takes the other home: then nobody walks back, it goes up to the other and has it by the scruff. */
-export function boutOf(breed: Breed, away: number, hard: number, beatMs: number, px: number, wide = 142 * px, grow = 1, takes?: number): Bout {
+export function boutOf(breed: Breed, away: number, hard: number, beatMs: number, px: number, wide = 142 * px, grow = 1, takes?: number, margin = 4): Bout {
+  const looks = looksMs(margin), even = Math.abs(margin) <= 1, glare = GLARE + looks, WHOLE = glare + PLAN, HOLD = HELD + (hard > 0.6 ? 28 : 0);
   const d = Math.sign(away) || 1, far = (20 + 54 * hard) * px, turn = 8 + 16 * hard;
-  const k = (at: number, transform: string, more: Keyframe = {}): Keyframe => ({ offset: (at + GLARE) / WHOLE, transform, ...more });
+  const k = (at: number, transform: string, more: Keyframe = {}): Keyframe => ({ offset: (at + glare) / WHOLE, transform, ...more });
   const high = px / grow ** 1.25;
   /** The winner: so much of the way to the other, so high over the sill. */
   const w = (part: number, up = 0, more = '') => `translate(${(away * part).toFixed(1)}px, ${(-up * high).toFixed(1)}px) ${more}`;
@@ -113,12 +116,16 @@ export function boutOf(breed: Breed, away: number, hard: number, beatMs: number,
   /** Down on its paws, then up, as large as it can make itself. */
   const z = beatMs / WHOLE;
   const glares: Keyframe[] = [{ offset: 0, transform: 'scale(1.09, .88)', easing: 'cubic-bezier(.2,.8,.3,1)' }, { offset: (0.6 * GLARE) / WHOLE, transform: 'scale(1.04, 1.09)' }];
+  /** Longer than a moment: two that are even go nose to nose, and neither gives; else the better one gets down and wiggles, and the other one shrinks. */
+  const looked = (best: boolean): Keyframe[] => (!looks ? [] : even
+    ? [0.4, 0.65, 0.88].map((part, i) => ({ offset: (GLARE + looks * part) / WHOLE, transform: `${best ? w(0.05, 0) : o(-0.05 * Math.abs(away), 0)} scale(1.02, ${[1.12, 1.08, 1.13][i]}) rotate(${(best ? d : -d) * [3, 1.5, 3.5][i]}deg)` }))
+    : [0.35, 0.55, 0.75, 0.95].map((part, i) => ({ offset: (GLARE + looks * part) / WHOLE, transform: best ? `${w(-0.05, 0)} rotate(${i % 2 ? 2.6 : -2.6}deg) scale(1.12, .8)` : `${o(3 * px * i, 0)} scale(${1 - 0.02 * i}, ${(1.02 - 0.05 * i).toFixed(2)})` })));
   const home = (x: number): Keyframe[] => {
     const there = nearAt(x, grow), sat = nearAt(0, 1);
     if (takes !== undefined) return [{ offset: 0, ...there }, { offset: 1, ...there }];
-    return [{ offset: 0, ...there }, { offset: (1075 + GLARE) / WHOLE, ...there, easing: 'cubic-bezier(.4,0,.4,1)' }, { offset: (1290 + GLARE) / WHOLE, ...sat }, { offset: 1, ...sat }];
+    return [{ offset: 0, ...there }, { offset: (1075 + glare) / WHOLE, ...there, easing: 'cubic-bezier(.4,0,.4,1)' }, { offset: (1290 + glare) / WHOLE, ...sat }, { offset: 1, ...sat }];
   };
-  return { ms: beatMs, met: GLARE * z, hits: HITS[breed].map((at) => (at + GLARE) * z), hold: HOLD * z, flat: breed === 'fluffy' ? [(FLAT[0] + GLARE) * z, (FLAT[1] + GLARE) * z] : undefined, best: [...glares, ...way.best], lost: [...glares, ...way.lost], home, ends: takes === undefined ? undefined : { best: away * beside, lost: d * lies } };
+  return { ms: beatMs, met: glare * z, hits: HITS[breed].map((at) => (at + glare) * z), hold: HOLD * z, flat: breed === 'fluffy' ? [(FLAT[0] + glare) * z, (FLAT[1] + glare) * z] : undefined, best: [...glares, ...looked(true), ...way.best], lost: [...glares, ...looked(false), ...way.lost], home, ends: takes === undefined ? undefined : { best: away * beside, lost: d * lies } };
 }
 
 /** So far from where it sits, and so large there. */

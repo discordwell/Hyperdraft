@@ -97,7 +97,7 @@ function Happening({ beat, ms, told }: { beat: PkBeat; ms: number; told: boolean
     case 'status': return <Said on={beat.on} words={named(beat.status)} way="status" status={named(beat.status)} />;
     case 'shrug': case 'well': return <Said on={beat.on} words={`Not ${named(beat.status).toLowerCase()}`} way="heal" />;
     case 'ko': return <Fall beat={beat} />;
-    case 'prize': return decides(beat) ? <Last beat={beat} ms={ms} /> : <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
+    case 'prize': return decides(beat) ? (beat.seat === 'you' ? <Last beat={beat} ms={ms} /> : <Lost beat={beat} />) : <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
     case 'draw': case 'find': case 'recover': case 'discard': return <Passes beat={beat} ms={ms} />;
     case 'look': case 'mulligan': return <Shown beat={beat} told={told} />;
     case 'nothing': return <Nothing beat={beat} />;
@@ -397,10 +397,19 @@ export const Cheer = ({ after = 0 }: { after?: number }) => (
   </div>
 );
 
-/**
- * The last Prize card decides the match: it comes up large over the court and stands there until the page of the end has come. Yours turns over, and the
- * light is on it; theirs keeps its back to you, and the light goes with it.
- */
+/** Their last Prize card goes to their hand like any other, and the light goes out but over the one that did it and your empty place: it is there that the match was
+ * lost (the back of a card on black was the last one saw of it, 2026-12-29). */
+function Lost({ beat }: { beat: PkBeat }) {
+  const { board } = usePlay<PokemonBoard>(), by = useSpot(`thing:${board.foe.active}`), mine = useSpot('place:active');
+  return (
+    <>
+      <Fly from="pk:prizes:foe" to="pk:hand:foe" beat={beat} big />
+      {by && mine && !still() && <i className="pk-lost-night" style={{ '--x': `${(by.x + mine.x) / 2}px`, '--y': `${(by.y + mine.y) / 2 + by.h * 0.06}px`, '--rx': `${Math.abs(by.x - mine.x) * 0.5 + by.w * 0.72}px`, '--ry': `${by.h * 0.82}px` } as CSSProperties} />}
+    </>
+  );
+}
+
+/** Your last Prize card decides the match: it comes up large over the court, turns over with the light on it, and stands there until the last page has come. */
 function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
   const { el } = usePlay();
   const card = useRef<HTMLDivElement>(null);
@@ -409,7 +418,7 @@ function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
     const timer = setTimeout(() => setGoes(true), ms + ENDS_MS + 40);
     return () => clearTimeout(timer);
   }, [ms]);
-  const who = beat.seat!, mine = who === 'you', arts = beat.arts ?? [], art = arts[arts.length - 1], others = Math.max(0, (beat.n ?? 1) - 1);
+  const who = 'you', arts = beat.arts ?? [], art = arts[arts.length - 1], others = Math.max(0, (beat.n ?? 1) - 1);
   useLayoutEffect(() => {
     const lay = el(`pk:prizes:${who}`)?.firstElementChild?.getBoundingClientRect(), box = card.current, r = box?.parentElement?.getBoundingClientRect();
     if (!lay?.width || !box || !r) return;
@@ -422,9 +431,9 @@ function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
   return (
     <>
       {others > 0 && <Fly from={`pk:prizes:${who}`} to={`pk:hand:${who}`} beat={{ ...beat, n: others, arts: arts.slice(0, others) }} />}
-      <div className="pk-last" data-who={who} data-goes={goes ? '' : undefined}>
-        {!still() && <><i className="pk-last-dim" />{mine ? <><i className="pk-last-rays" /><Cheer after={TURNED_MS} /></> : <i className="pk-last-night" />}</>}
-        <div className="pk-last-at"><div ref={card} className="pk-last-card"><Back />{art ? <Seen art={art} /> : <Back />}{mine && <u />}</div></div>
+      <div className="pk-last" data-goes={goes ? '' : undefined}>
+        {!still() && <><i className="pk-last-dim" /><i className="pk-last-rays" /><Cheer after={TURNED_MS} /></>}
+        <div className="pk-last-at"><div ref={card} className="pk-last-card"><Back />{art ? <Seen art={art} /> : <Back />}<u /></div></div>
       </div>
     </>
   );

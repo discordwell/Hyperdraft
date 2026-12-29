@@ -37,11 +37,11 @@ const STRIKES = 0.56, BREAKS = 0.6, OWN = 0.15, SHOWN = 1.9;
 /** A card of theirs that is held up already goes to work: nothing new is seen in that, unless it is aimed at something. */
 const WORKS = 0.45;
 /** The blow that ends the match has longer for both. */
-const LAST = 1.65;
+const LAST = 2.5;
 /** While they make up their minds about your attack: long enough for the first of a turn to be waited for, whether they can answer or not (wait.ts). */
 const HANGS = 1.35, HANGS_AGAIN = 1;
 /** One that runs into a life itself is told until the two meet, and the life goes down there and then (`clockOf`). */
-const RAMS = 0.4, RAMS_LAST = 0.64;
+const RAMS = 0.4, RAMS_LAST = 1.5;
 /** The last of a life is gone: a third of a second in which nothing moves, and then the court breaks (Ruin.tsx). */
 const AFTER_LAST = 0.65;
 
@@ -62,6 +62,8 @@ const BARED = { you: 0.73, foe: 1 };
 const LIES = 0.3, LIES_AIMED = 0.5;
 /** What a card costs is thrown away before it strikes. */
 const PRICE = 0.25;
+/** One that is thrown away is seen to go; one that they lose is turned up first, to be known again. */
+const TOSSED = 0.55, LOST = 1.5;
 
 /** A card burns out of a hand: seen for 0.8 s, whoever's it is (`BEAT` in pace.ts). */
 const BURNS = { you: 1.5, foe: 1.05 };
@@ -157,8 +159,8 @@ function comes(id: string, side: Side, row: 'monsters' | 'backs', now: Partial<C
 }
 
 /** One of theirs that comes by a choice, or that another card brings, is held up to be read like any that is summoned; yours you know, and
- *  you have just chosen it. */
-const isShown = (b: Happened, step: Step<DuelBoard>): boolean => b.who === 'foe' && !!b.from && b.card !== step.source;
+ *  you have just chosen it, also where you put it on their side. */
+const isShown = (b: Happened, step: Step<DuelBoard>, { you }: DuelBoard): boolean => b.who === 'foe' && !!b.from && b.card !== step.source && !you.hand.includes(b.card!);
 
 const FALLS = ['bare', 'destroy'];
 /** What happens in the order it is seen: who falls in a fight breaks under the blow, and then the life goes down. */
@@ -205,11 +207,11 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
     return there.length ? show({ ...set, ...(fought ? { moment: null } : {}) }, { ...more, ...(b.what === 'destroy' && before?.what === 'clash' ? { lasts: BREAKS } : {}) }) : null;
   }
   // The very card that was held up goes to its place; and of your own moves the last thing waits for nothing: it falls while you go on.
-  const up = all[at - 1]?.what === 'comes' && isShown(all[at - 1], step), held: Partial<Beat> = id === step.source || up ? { down: true } : {};
+  const up = all[at - 1]?.what === 'comes' && isShown(all[at - 1], step, board), held: Partial<Beat> = id === step.source || up ? { down: true } : {};
   const free = step.by === 'you' && at === all.length - 1 && !board.chain.length;
   switch (b.what) {
     case 'turn_begins': return show({ active: who, turn: b.turn, moment: null, chain: [], phase: 'main' }, { lasts: 0.6 });
-    case 'comes': return isShown(b, step) ? show({}, { shows: id!, ...(great(after.cards[id!]) ? { lasts: TOWERS } : {}) }) : null;
+    case 'comes': return isShown(b, step, board) ? show({}, { shows: id!, ...(great(after.cards[id!]) ? { lasts: TOWERS } : {}) }) : null;
     case 'land': return free ? null : show(comes(id!, who, 'monsters', { stands: b.stands }, board, after), { ...held, ...risen(id!, board), ...(great(after.cards[id!]) ? { lasts: QUAKES[who] } : all[at - 1]?.what === 'comes' && all[at - 1].from === null ? { lasts: MADE } : {}) });
     case 'lay': return free ? null : show(comes(id!, who, 'backs', { up: false, down: true, live: false }, board, after), held);
     case 'play': case 'answer': {
@@ -239,11 +241,13 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
       if (cause?.attribute === 'FIRE') { // it is seen to burn, out of the hand; yours lies there until it has
         return show({ ...(who === 'foe' ? { 'foe.hand_size': board.foe.hand_size - 1 } : {}), [`cards.${id}`]: after.cards[id!] }, { burns: true, down: true, lasts: BURNS[who], says: `${after.cards[id!]?.name ?? 'A card'} burns` });
       }
-      if (!paid || !after[who].grave.includes(id!)) return null;
-      return show({ ...(who === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), [`${who}.hand_size`]: board[who].hand_size - 1, [`${who}.grave`]: [...board[who].grave, id], [`cards.${id}`]: after.cards[id!] }, { lasts: PRICE, says: null });
+      if (!after[who].grave.includes(id!)) return null;
+      // One that they lose is turned up before everybody on its way; yours you see go.
+      const lost = who === 'foe' && !after.cards[id!]?.hidden;
+      return show({ ...(who === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), [`${who}.hand_size`]: board[who].hand_size - 1, [`${who}.grave`]: [...board[who].grave, id], [`cards.${id}`]: after.cards[id!] }, { ...(lost ? { lost } : {}), lasts: lost ? LOST : paid ? PRICE : TOSSED, says: null });
     }
-    case 'nothing': return show({}, { source: id, words: 'Nothing happens' });
-    case 'negate': return show({ chain: board.chain.map((l) => (l.card === id ? { ...l, undone: true } : l)) });
+    // Stopped. One that was destroyed for it has been seen to break; any other is struck out where it is.
+    case 'nothing': case 'negate': return all.slice(0, at).some((o) => o.what === 'destroy' && o.card === id) ? null : show({ chain: board.chain.map((l) => (l.card === id ? { ...l, undone: true } : l)) });
     case 'attack': case 'clash': {
       const c = b.what === 'clash' ? b : all.find((o) => o.what === 'clash' && o.card === id);
       const falls = (card: string | null | undefined) => !!card && all.slice(at).some((o) => o.what === 'destroy' && o.card === card);

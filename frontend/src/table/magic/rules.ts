@@ -114,11 +114,11 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' 
   signs: withSigns,
   says: (card, where) => (where === 'table' || card.token ? [] : isRoom(card) ? ['name', 'line'] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
   about: (card, id, board) => {
-    const text = card.text.replace(/ ?\([^)]*\)/g, '').replace(/\n\/\/\n/g, '\n' /* between two doors */), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
+    const text = card.text.replace(/ ?\([^)]*\)/g, '').replace(/\n\/\/\n/g, '\n' /* between two doors */).trim(), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
     const tapped = card.tapped && !card.keywords?.includes('stays tapped') ? 'Tapped: it cannot be used. It stands up again when its side’s next turn begins.' : undefined;
     const land = has(card, 'Land');
     const far = !!board?.foe.hand.includes(id) && !!card.cost; // a card of their hand that lies open shows its painting only: what it costs and how strong it is stands over its words
-    return { text: far ? `${card.cost}${card.power === undefined ? '' : `  ${card.power}/${card.toughness}`}\n${text}` : text, now: [leaves, tapped, wornSays(id, board), heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves ? `${text}\n${leaves}` : far ? text : undefined, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase()) || (t === 'Planeswalker' && has(card, t))) };
+    return { text: far ? `${card.cost}${card.power === undefined ? '' : `  ${card.power}/${card.toughness}`}\n${text}` : text, now: [leaves, tapped, wornSays(id, board), heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves ? `${text}\n${leaves}` : far ? text : undefined, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => (card.keywords?.includes(t.toLowerCase()) && !(card.lent && t === 'Goes back')) || (t === 'Planeswalker' && has(card, t))) };
   },
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),

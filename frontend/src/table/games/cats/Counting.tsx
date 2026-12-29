@@ -19,6 +19,8 @@ const SIDES = ['you', 'foe'] as const;
 const NOBODY: ReadonlySet<string> = new Set();
 /** The number over a cat that is sick, or where nothing moves, goes out in so many ms. */
 const GOES_MS = 150;
+/** What a sick cat costs is over it so long. */
+const FALLS_MS = 420;
 /** One cat that brings much by itself has its points over it so long, where nothing moves. */
 const STAYS_MS = 620;
 
@@ -166,6 +168,7 @@ export function useCounting(at: Layout, board: CatsBoard, table: BoardProps<Cats
       });
       for (const share of next) countScene(room, share, i, at);
       if (flies) later.current.add(setTimeout(() => goes(next, FLIES_MS), gets[i] - ms - FLIES_MS));
+      else if (falls) later.current.add(setTimeout(() => goes(next, GOES_MS), FALLS_MS)); // one after the other: seven of them at once were a heap (the film report, 2026-12-29)
     }, ms));
     let whole = false;
     if (falls) timers.push(setTimeout(() => { for (const [i, who] of SIDES.entries()) if (rows[i].length) sumScene(room, who, all[who], at); }, pops[n - 1] + 110));

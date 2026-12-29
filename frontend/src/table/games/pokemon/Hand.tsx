@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from '
 import { Thing, usePlay } from '../../kit';
 import { useAside } from '../../kit/Hand';
 import { makesWay } from '../../kit/read';
-import type { Card, PokemonBoard } from './types';
+import type { Card, PkBeat, PokemonBoard } from './types';
 import { handCame } from './arrive';
 import { inTray } from './lay';
 import { Scan } from './Mon';
@@ -15,7 +15,7 @@ const STAGES = { Basic: 0, 'Stage 1': 1, 'Stage 2': 2 };
 interface Heap { id: string; n: number; ghost: boolean; card: Card | undefined }
 
 export function PokemonHand() {
-  const { zone, card, raised, hold, bind, board, looking, pointer, preview, table: { moves, step: last, lookingBack } } = usePlay<PokemonBoard>();
+  const { zone, card, raised, hold, bind, board, looking, pointer, preview, table: { moves, step: last, steps, lookingBack } } = usePlay<PokemonBoard>();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, card: 0, read: 0 });
   useLayoutEffect(() => {
@@ -64,6 +64,8 @@ export function PokemonHand() {
     return [...by.values()].sort((a, b) => rank(a) - rank(b));
   }, [shown, card, moves, preview]);
 
+  // Eight cards against seven, until the match begins: two rounds of new players asked why (2026-12-27 and 29).
+  const more = board.phase !== 'setup' || !all.length ? 0 : steps.slice(0, (last?.n ?? 0) + 1).flatMap((s) => s.beats as unknown as PkBeat[]).reduce((sum, b) => sum + (b.kind === 'mulligan' && b.seat === 'foe' ? b.more ?? 0 : 0), 0);
   const n = heaps.length;
   const step = n > 1 ? Math.min(size.card + 8, (size.width - size.card - 12) / (n - 1)) : 0;
   const inside = Math.max(0, (size.width - size.card * 1.5) / 2); // one that is raised grows, and stays in the window
@@ -73,6 +75,7 @@ export function PokemonHand() {
     <div ref={box} className="t-hand pk-hand" data-hand="" role="group" aria-label="Your hand">
       <span className="t-hand-gauge" aria-hidden><i className="t-read-gauge" /></span>
       <span ref={bind('pk:hand:you')} className="pk-hand-mid" aria-hidden />
+      {more > 0 && <b className="pk-more" style={{ '--x': `${((n - 1) / 2) * step + size.card / 2}px` } as CSSProperties} data-say="Their first hand had no Basic Pokémon and was dealt again. You drew so many more for it.">+{more}</b>}
       {heaps.map((h, i) => {
         const off = i - (n - 1) / 2;
         return (

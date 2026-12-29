@@ -29,6 +29,7 @@ export function Face({ card, size }: FaceProps<Card>) {
       <span className="yg-face-art"><Top card={card} width={size === 'hand' ? artWidth(useCourt().phone) : WIDTH[size]} /></span>
       {!large && numbers}
       {card && !card.hidden && card.answers.length > 0 && size !== 'tiny' && <span className="yg-face-numbers"><Chip className="yg-waits" tone="plain"><Waits answers={card.answers} /></Chip></span>}
+      {size === 'hand' && card && !card.hidden && <span className="yg-face-title">{card.name.replace(/ - .*/, '')}</span>}
       {large && card && !card.hidden && <span className="yg-face-foot">{numbers}<span className="yg-face-name">{card.name}</span></span>}
     </span>
   );

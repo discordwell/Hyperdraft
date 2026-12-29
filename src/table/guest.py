@@ -13,6 +13,7 @@ from math import comb
 from pathlib import Path
 from typing import Any, Optional
 
+from src.ai.core.port import Action
 from src.table import telling
 from src.table.match import Match, Stale
 
@@ -186,10 +187,23 @@ class Seat:
             said.append(("The match is over. " + ("Nobody won" if won is None else "You won" if won == self.seat else "You lost"))
                         + f" ({match.ended.cause}).")
         elif self.mine:
-            said.append(f"YOUR MOVE ({match.ask(self.seat)}):\n{match.rules.listed([m for m in match.legal(self.seat) if m.kind not in match.rules.asides])}")
+            said.append(f"YOUR MOVE ({match.ask(self.seat)}):\n{match.rules.listed(self.moves)}")
         else:
             said.append("It is their move. `wait` answers when it is yours.")
         return "\n\n".join(said)
+
+    @property
+    def moves(self) -> list[Action]:
+        """What it can do now, as it is told."""
+        return [m for m in self.match.legal(self.seat) if m.kind not in self.match.rules.asides]
+
+    def sought(self, word: str) -> str:
+        """Its moves with a word in them: a list of more than eighty is told cut short."""
+        if not self.mine:
+            return "It is not your move. `wait` answers when it is."
+        want = word.strip().lower()
+        hits = [m for m in self.moves if not m.disabled_reason and (want in m.label.lower() or want in telling.short(m.id).lower())]
+        return self.match.rules.listed(hits) if hits else f'No move of yours has "{word.strip()[:40]}" in it.'
 
     def _news(self) -> list[str]:
         """The other side's moves since it last read, each with what came of it."""

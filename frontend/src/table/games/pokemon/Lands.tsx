@@ -11,11 +11,11 @@ import type { Step } from '../../types';
 import { ENDS_MS, BEAD_MS, DOWN_MS, THEN_MS, USED_MS, comesDown, energyCame, handCame, usedUp, usesPower, type Came } from './arrive';
 import { COLOURS } from './signs';
 import { still } from './strikes';
-import type { PokemonBoard, Type } from './types';
+import type { Card, PokemonBoard, Type } from './types';
 
 const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
-function flyBead(layer: HTMLElement, play: Play<PokemonBoard>, came: Came, nth: number, letGo: DOMRect | undefined) {
+function flyBead(layer: HTMLElement, play: Play<PokemonBoard>, was: PokemonBoard, came: Came, nth: number, letGo: DOMRect | undefined) {
   const mon = play.el(`thing:${came.on}`);
   const bead = mon?.querySelector<HTMLElement>(`.pk-beads [data-energy="${CSS.escape(came.id)}"]`);
   const to = bead?.getBoundingClientRect();
@@ -43,6 +43,28 @@ function flyBead(layer: HTMLElement, play: Play<PokemonBoard>, came: Came, nth: 
   bead.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(.82)', offset: 0.45 }, { transform: 'none' }], { duration: 260, delay: BEAD_MS + delay, easing: 'ease-out' });
   mon.querySelector<HTMLElement>('.pk-stand')?.animate([{ translate: '0 0' }, { translate: '0 5px', offset: 0.35 }, { translate: '0 0' }], { duration: 230, delay: BEAD_MS + delay, easing: 'ease-out' });
   ring(layer, b, to.width * 3.4, COLOURS[came.type], BEAD_MS + delay);
+  charges(layer, mon, came, was.cards[came.on], play.board.cards[came.on], BEAD_MS + delay);
+}
+
+/** The Pokémon takes it in: its colour runs up through the card, what the Energy pays for answers, and an attack that can be made from now on lights up (it ended in
+ * a small coin at the foot of the card, 2026-12-29). */
+function charges(layer: HTMLElement, mon: HTMLElement, came: Came, before: Card | undefined, now: Card | undefined, delay: number) {
+  const r = mon.getBoundingClientRect(); // its card is a little larger yet, from being aimed at
+  if (!r.width) return;
+  const box = document.createElement('i'), light = document.createElement('i');
+  box.className = 'pk-charge';
+  box.style.setProperty('--bead', COLOURS[came.type]);
+  Object.assign(box.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  box.append(light);
+  layer.append(box);
+  const runs = light.animate([{ transform: 'translateY(100%)', opacity: 1 }, { transform: 'translateY(-30%)', opacity: 1, offset: 0.7 }, { transform: 'translateY(-100%)', opacity: 0 }], { duration: 460, delay, easing: 'cubic-bezier(.25,.5,.5,1)', fill: 'both' });
+  runs.onfinish = runs.oncancel = () => box.remove();
+  mon.querySelectorAll<HTMLElement>('.pk-strike').forEach((plate, i) => {
+    const paid = [...plate.querySelectorAll<HTMLElement>(`.pk-cost .pk-bead:not([data-empty])`)];
+    paid.forEach((bead, k) => bead.animate([{ transform: 'none' }, { transform: 'scale(1.55)', filter: 'brightness(1.5)', offset: 0.35 }, { transform: 'none' }], { duration: 300, delay: delay + 130 + k * 55, easing: 'ease-out' }));
+    if (now?.attacks?.[i]?.paid && before?.attacks?.[i]?.paid === false) plate.animate(
+      [{ boxShadow: `0 0 0 0 ${COLOURS[came.type]}`, transform: 'none' }, { boxShadow: `0 0 0 5px #fff, 0 0 26px 12px ${COLOURS[came.type]}`, transform: 'scale(1.06)', offset: 0.35 }, { boxShadow: `0 0 0 0 transparent`, transform: 'none' }], { duration: 560, delay: delay + 160 + paid.length * 55, easing: 'ease-out' });
+  });
 }
 
 /** A ring of light that opens where something was set down. */
@@ -190,7 +212,7 @@ export function Lands() {
     if (!prev || prev.board === board || !prev.step || !step || lookingBack || prev.back || step.undoes !== null || !layer.current) return;
     if (step !== prev.step && step.n !== prev.step.n + 1) return;
     const moves = !still(), held = play.landed.current;
-    if (moves) energyCame(prev.board, board).slice(0, 8).forEach((came, i) => flyBead(layer.current!, play, came, i, held && came.id === held.id && held.rect.width ? held.rect : undefined));
+    if (moves) energyCame(prev.board, board).slice(0, 8).forEach((came, i) => flyBead(layer.current!, play, prev.board, came, i, held && came.id === held.id && held.rect.width ? held.rect : undefined));
     if (moves) handCame(prev.board, board, step).forEach((c, i, all) => { if (c.from !== 'deck') joinsHand(play, c.id, c.from, i, c.from === 'prizes' && !board.you.prizes_left && i === all.length - 1 ? ENDS_MS + 350 : 0); });
     const power = step === prev.step ? null : usesPower(prev.board, step), user = power && play.el(`thing:${power}`);
     if (moves && user) gathers(layer.current, user, prev.board.cards[power]?.type ?? 'Colorless');
@@ -201,7 +223,7 @@ export function Lands() {
       if (!mon) return;
       whenDown(mon, (gives) => {
         if (moves && layer.current) comeDown(layer.current, mon, card?.type ?? 'Colorless', gives);
-        if (!i) say('lands', { gain: card?.place === 'active' ? 3 : 0, pan: card?.side === 'foe' ? 0.35 : -0.35, theirs: step.by === 'foe' });
+        if (!i) say('lands', { touch: id, after: 0 /* now, and the frame says no `down` for it */, gain: card?.place === 'active' ? 3 : 0, pan: card?.side === 'foe' ? 0.35 : -0.35, theirs: step.by === 'foe' });
       });
     });
   });

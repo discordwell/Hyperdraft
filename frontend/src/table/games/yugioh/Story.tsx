@@ -37,10 +37,17 @@ export function historyOf(steps: readonly Step<DuelBoard>[]): { points: Point[];
   });
   const blows = own.flatMap((s, i) => {
     const before = steps[s.n - 1]?.board ?? s.board, all = s.beats as unknown as Happened[];
-    // A turn that ends in this step has its name from the board before it.
-    const at = { ...points[i], turn: turnOf(before) };
+    const left = { you: before.you.life, foe: before.foe.life };
     return all.flatMap((b, n): Blow[] => {
-      if (b.what === 'hurt' && b.who && b.n) return [{ at, who: b.who, much: b.n, card: b.card ?? null }];
+      // Where a turn ends in this step, what comes before the next one begins is still of that turn.
+      const at = { ...points[i], turn: turnOf(all.slice(0, n).some((o) => o.what === 'turn_begins') ? s.board : before) };
+      if (b.what === 'heal' && b.who) left[b.who] += b.n ?? 0;
+      if (b.what === 'pay' && b.who) left[b.who] -= b.n ?? 0;
+      if (b.what === 'hurt' && b.who && b.n) {
+        const much = Math.min(b.n, left[b.who]); // no more than there was, as the table has it
+        left[b.who] -= much;
+        return much > 0 ? [{ at, who: b.who, much, card: b.card ?? null }] : [];
+      }
       if (b.what !== 'works' || !b.who || !b.card) return [];
       const who = other(b.who), gone = taken(all, n, before, ['destroy', 'banish']).filter((id) => before[who].monsters.includes(id));
       const much = gone.reduce((sum, id) => sum + (before.cards[id]?.atk ?? s.board.cards[id]?.atk ?? 0), 0);
@@ -50,10 +57,10 @@ export function historyOf(steps: readonly Step<DuelBoard>[]): { points: Point[];
   return { points, blows };
 }
 
-/** The greatest of what one side took, in the order they fell; what took life is always among them. */
+/** The greatest of what one side took, in the order they fell; the last that took life is always among them: that one decided it. */
 export function greatest(blows: readonly Blow[], who: Side): Blow[] {
-  const own = blows.filter((b) => b.who === who).sort((a, b) => b.much - a.much);
-  const life = own.find((b) => !b.fell), first = own.filter((b) => b !== life).slice(0, life ? SHOWN - 1 : SHOWN);
+  const all = blows.filter((b) => b.who === who), life = [...all].reverse().find((b) => !b.fell), own = [...all].sort((a, b) => b.much - a.much);
+  const first = own.filter((b) => b !== life).slice(0, life ? SHOWN - 1 : SHOWN);
   return [...(life ? [life] : []), ...first].sort((a, b) => a.at.n - b.at.n);
 }
 

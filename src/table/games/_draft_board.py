@@ -134,6 +134,8 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
     if o.zone == "bf":
         out.update(damage=o.dmg, tapped=o.tapped, on=o.att, counters={"+1/+1": o.plus} if o.plus else {},
                    held=[i for i, stamp in o.link if g.obj[i].zone == "exile" and g.obj[i].stamp == stamp])
+        if lent := next((until for i, _, until in reversed(g.steal) if i == o.id != until), None):     # until this turn ends, or as long as that card stands
+            out["lent"] = "end" if lent == "end" else g.obj[lent].card.name
     uses = [{"label": a.label, "cost": words_of(a.cost) if a.cost.value or a.cost.x else "", "tap": a.tap} for a in c.acts]
     if c.evoke is not None and o.zone == "hand":
         uses.append({"id": "evoke", "label": "Evoke: it does its thing and dies", "cost": words_of(c.evoke), "tap": False})
@@ -337,6 +339,8 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
             out["result"]["you"] = lives[0]
     if spans := {who: [n[0], n[-1]] for who, n in span.items() if len(n) > 1}:
         out["result"]["between"] = spans
+    if mine and (could := D.on_table_to_answer(g, 1 - me)):     # the number is what comes if they use none of it
+        out["result"]["answers"] = [show(i) for i in could]
     if placing or (stage == "attacked" and g.active != me):
         for a in coming:
             for b in able:

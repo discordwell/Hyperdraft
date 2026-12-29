@@ -329,7 +329,7 @@ describe('what comes to the table', () => {
 
 // 29 December, Pokémon: a Supporter let go in the middle of the table jumped back into the hand and set out from there. The box it hangs in is put away as the answer comes.
 it('a card that was pulled is held up from where it was let go, and not out of the hand', () => {
-  document.body.innerHTML = '<i></i><div class="t-held" hidden><b data-carried="a"></b></div>';
+  document.body.innerHTML = '<i></i><div class="t-held" hidden><b data-copy-of="a"></b></div>';
   const [inHand, box, hangs] = ['i', '.t-held', 'b'].map((of) => document.querySelector<HTMLElement>(of)!);
   lies(inHand, 0, 700, 100, 140);
   hangs.getBoundingClientRect = () => (box.hidden ? new DOMRect() : new DOMRect(500, 300, 100, 140));

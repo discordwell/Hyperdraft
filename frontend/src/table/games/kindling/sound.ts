@@ -456,12 +456,16 @@ type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' |
 
 /** Yours are heard a little to the left, where they stand, and theirs to the right. */
 const SIDE = 0.35;
-function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard>): Cue[] | undefined {
+/** Theirs begins this long after what ended yours. */
+const THEN_THEY = 0.2;
+/** What a moment brings, and that the turn goes over in it, whatever made it go: the bell, an attack, the opening, a beat or the step itself. */
+function hears(m: Moment<KinBoard>): Cue[] | undefined {
+  const cues = brings(m), goes = m.is === 'beat' && m.before.turn_of !== 'foe' && m.after.turn_of === 'foe';
+  return goes ? [...(cues ?? m.usual).filter((cue) => cue.voice !== 'theirs'), { voice: 'theirs', after: THEN_THEY }] : cues;
+}
+function brings({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard>): Cue[] | undefined {
   if (is === 'move') return step.kind === 'play' && theirs ? [{ voice: 'play' }] : /* yours has been heard as it left the hand */ /^(open|lay|feed|eat|grow|attack|promote|step_back|play)$/.test(step.kind) ? [] : usual;
-  if (!beat) {
-    const passes = before.turn_of === 'you' && after.turn_of === 'foe' && !/^end/.test(step.kind); // an attack ends the turn too, without the bell
-    return passes ? [{ voice: 'theirs', after: 0.15 }] : step.beats.length ? [] : undefined;
-  }
+  if (!beat) return step.beats.length ? [] : undefined;
   const b = beat as NonNullable<Told>;
   const where = sideOf(after, b.to ?? b.id) ?? sideOf(before, b.to ?? b.id) ?? b.who ?? (theirs ? 'foe' : 'you');
   const pan = where === 'you' ? -SIDE : SIDE;
@@ -490,12 +494,12 @@ function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard
     }
     case 'fall': { // as the flames leave the wicks, and as they are there
       const { n = 0 } = b.flames ?? {};
-      return [{ voice: 'fall', after: n ? 0.24 : 0, pan }, ...Array.from({ length: Math.min(3, n) }, (_, i) => ({ voice: where === 'you' ? 'hurt' : 'snuff', after: 0.05 + i * 0.09, gain: i ? -3 : 0, pan }))];
+      return [{ voice: 'fall', after: n ? 0.24 : 0, pan }, ...Array.from({ length: Math.min(3, n) }, (_, i) => ({ voice: where === 'you' ? 'hurt' : 'snuff', after: 0.05 + i * 0.09, gain: i ? -1.5 : 0, pan }))];
     }
     case 'candles': {
       if (b.gone) return [];
       const pan = b.who === 'you' ? -SIDE : SIDE, blown = b.empty ? 0.2 : 0; // a draught comes from where the deck lay
-      const out = Array.from({ length: Math.min(3, b.n ?? 1) - (b.ends ? 1 : 0) }, (_, i) => ({ voice: b.who === 'you' ? 'hurt' : 'snuff', after: blown + i * 0.13, gain: i ? -3 : 0, pan }));
+      const out = Array.from({ length: Math.min(3, b.n ?? 1) - (b.ends ? 1 : 0) }, (_, i) => ({ voice: b.who === 'you' ? 'hurt' : 'snuff', after: blown + i * 0.13, gain: i ? -1.5 : 0, pan }));
       return b.empty ? [{ voice: 'hush', gain: 2, pan }, ...out] : out; // the last of a side is heard as it goes (`lastFlames` in Fx.tsx)
     }
     default: return BY_KIND[b.kind] ? [{ voice: BY_KIND[b.kind], pan }] : undefined;

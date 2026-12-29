@@ -107,6 +107,7 @@ export default defineGame<CatsBoard>({
   yesWord: (move, board) => (move.kind === 'choose' ? pickWord(move, board) : undefined),
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,
+  theirBanner: () => null, // a round, not a turn: who leads is rung in
   leaves: (step, before, next) => (step.kind === 'lead' ? 0.5 : next?.kind === 'lead' ? rests(step, before) : 0), // the cat that is led sits, and there is a breath, however soon they know who comes to meet it; and what a round brought is seen before the next one begins
   dies: () => false, // nobody dies here: a cat lies down somewhere else
   Story,

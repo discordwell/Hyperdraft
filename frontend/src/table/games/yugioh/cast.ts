@@ -6,7 +6,7 @@ import type { Table } from '../../useTable';
 import type { Beat } from '../../types';
 import { lightOf } from './element';
 import { chips, dust, jolt, streak, type Way } from './grit';
-import { isHeld } from './held';
+import { isUp } from './held';
 import { weatherOf, type Weather } from './weather';
 import { great } from './towers';
 import type { DuelBoard } from './types';
@@ -43,7 +43,7 @@ export function castOf(board: DuelBoard, { beat, beats, beatMs, coming, lookingB
   const b = beat as Works | null;
   if (b?.what !== 'works' || !b.card || !b.hits || lookingBack) return null;
   const card = board.cards[b.card], link = board.chain.find((l) => l.card === b.card);
-  return { key: `${coming?.n}.${beats.length}`, id: b.card, on: b.hits.on, kind: weatherOf(card?.name), held: !!link && isHeld(card, link.by, board), ms: beatMs, shown: b.hits.shown * beatMs, light: great(card) ? lightOf(card) : undefined };
+  return { key: `${coming?.n}.${beats.length}`, id: b.card, on: b.hits.on, kind: weatherOf(card?.name), held: !!link && isUp(board, link), ms: beatMs, shown: b.hits.shown * beatMs, light: great(card) ? lightOf(card) : undefined };
 }
 
 /** Whether a card of the chain has struck, and lies where it did. */

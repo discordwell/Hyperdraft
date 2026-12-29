@@ -544,6 +544,27 @@ describe('a finger', () => {
     expect(read()).toBe('Rock');
   });
 
+  // 29, Nine Fires on a phone: the page was dark behind a description, and the press beside it that closed it ended the turn too, for "End turn" lay under the shade.
+  it.each(BY)('that closes a description presses nothing that lies under its shade: %s', async (by) => {
+    await sit();
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 10, 200, 'touch');
+    await later(600);
+    point('pointerup', window, 10, 200, 'touch');
+    const shade = document.querySelector('.t-read-shade')!, end = document.querySelector<HTMLElement>('.t-controls .t-end')!;
+    document.elementsFromPoint = () => [...(shade.isConnected ? [shade] : []), end];
+    point('pointerdown', shade, 300, 380, by);
+    under(end);
+    point('pointerup', end, 300, 380, by);
+    fireEvent.click(end, { detail: 1, clientX: 300, clientY: 380 }); // the browser gives the click to what is there when the finger goes up
+    await later(300);
+    expect(read()).toBeNull();
+    expect(made()).toEqual([]);
+    press(end, by, 300, 380);
+    await later(300);
+    expect(made()).toEqual(['end']);
+  });
+
   // 22, on a slow phone: the card's sheet opened under a drag, and the drag was lost; a tap opened the sheet, and the next one only closed it.
   it('is known by when it went up and where it went, not by when the page hears of it', async () => {
     await sit();
@@ -637,5 +658,25 @@ describe('the button that ends the turn', () => {
     point('pointerup', end, 600, 500);
     fireEvent.click(bar, { detail: 1, clientX: 600, clientY: 500 }); // the browser's click falls beside what is no more
     await waitFor(() => expect(made()).toEqual(['hit', 'end']));
+  });
+
+  // 29, Kindling on a phone: "Lullaby" was touched in the first choice, and Mossling beside it came up.
+  it('a finger on a card of the hand that is no answer does not mean the one beside it', async () => {
+    server.match = page([step(0)], [move('take the bolt', { kind: 'pick', targets: ['bolt'] }), END], { ask: 'choice' });
+    await sit();
+    lies(el('bolt'), 0, 300, 80, 100);
+    lies(el('rock'), 84, 300, 80, 100);
+    press(el('rock'), 'touch', 88, 340);
+    await later();
+    expect([el('bolt').dataset.aimed, made()]).toEqual([undefined, []]);
+  });
+
+  // 29, Nine Fires: too dear to be played, but it could be burned: let go over the table it slid home without a word.
+  it('a card let go over the table says why it cannot be played, also where it could be burned', async () => {
+    server.match = page([step(0)], [move('play', { source: 'bolt', why_not: 'Needs 3 mana' }), move('burn', { source: 'bolt', placement: 'fire' }), END]);
+    await sit();
+    drag(el('bolt'), table());
+    await later();
+    expect([note(), made()]).toEqual(['Needs 3 mana', []]);
   });
 });
