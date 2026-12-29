@@ -316,6 +316,23 @@ function pack(hall: Hall, attack: Attack, cards: Clankers['cards'], rest: readon
   return { spots, tall: line?.tall ?? 999, aside: line?.aside ?? [AT_HOME(hall)] };
 }
 
+/** While you choose who stands in the way, nobody walks: every one that comes has half a cell of his own ground, and the other half, on your side of him, is kept for whoever steps in.
+ * Each blocker used to lay out the whole crowd anew, and the next one was pulled to where an attacker had just stood (two new players, 2026-12-29). */
+function kept(hall: Hall, { by, lanes }: Attack, rest: readonly string[], home: ReadonlyMap<string, Spot>): Map<string, Spot> {
+  const { phone, k } = hall, back = phone ? hall.wall + 8 : 372, goes = lanes.map((l) => l.attacker), spots = new Map<string, Spot>(), OVER = 0.64;
+  const waiting = ranks(hall, by, rest.length, phone ? { lo: 6, hi: 128, low: back, top: hall.wall - 34, roof: hall.wall - 74, tall: 74, over: 2.3 } : { lo: 130, hi: 596 * k, low: back, top: 306, roof: 218, tall: 112, over: 1.9 });
+  nearest(rest, waiting, home, true).forEach((spot, id) => spots.set(id, spot));
+  const roof = back + (waiting.length ? (phone ? 14 : 22) : phone ? 16 : -136);
+  const cells = ranks(hall, by, goes.length, phone ? { lo: 2, hi: 192, low: hall.bench - 16, top: hall.wall + 72, roof, tall: 112, over: OVER } : { lo: 8, hi: 850 * k, low: 698, top: 440, roof, tall: 230, over: OVER });
+  const at = nearest(goes, cells, home, true);
+  for (const { attacker, blocker } of lanes) {
+    const { x, y, h, wide } = at.get(attacker)!, half = wide / OVER / 2, side = by === 'you' ? 1 : -1;
+    spots.set(attacker, stand(hall, x + (side * half) / 2, y, h, half, half * 1.2));
+    if (blocker) spots.set(blocker, stand(hall, x - (side * half) / 2, y, h, half, half * 1.2));
+  }
+  return spots;
+}
+
 /** Who takes which of these places, so that they walk least from where they stand: two never change places, and no ways cross. In a crowd (`many`) a way counts by its square: many go a little, and not one of them right across the hall. There may be more places than they need. */
 function nearest(ids: readonly string[], spots: readonly Spot[], from: ReadonlyMap<string, Spot>, many = false): Map<string, Spot> {
   const to = [...spots], far = (i: number, spot: Spot) => {
@@ -346,6 +363,11 @@ export function placesOf(hall: Hall, board: Clankers, zone: (who: Who) => readon
   const at = { you: atHome('you'), foe: atHome('foe') };
   const { attack } = board, sent = new Set(attack?.lanes.map((l) => l.attacker));
   const left = (who: Who) => zone(who).filter((id) => !sent.has(id) && !attack!.lanes.some((l) => l.blocker === id));
+  if (attack?.by === 'foe' && board.phase === 'blocks' && attack.lanes.length > (hall.phone ? 1 : 2)) {
+    kept(hall, attack, left('foe'), at.foe).forEach((spot, id) => out.set(id, spot));
+    at.you.forEach((spot, id) => { if (!out.has(id)) out.set(id, spot); });
+    return seen(hall, board, out);
+  }
   const fight = attack ? (inPack(hall, attack) ? pack(hall, attack, board.cards, left(attack.by), left(other(attack.by)).length, at[attack.by])
     : duels(hall, attack, board.cards, Math.max(left('you').length, left('foe').length), at[attack.by], left(attack.by).length)) : null;
   fight?.spots.forEach((spot, id) => out.set(id, spot));
@@ -471,21 +493,21 @@ const WALL_ROW = 306;
  * sideways it lay on their robot, and one price on the next one's sign: 2026-12-28). */
 export function yardOf(hall: Hall, n: number, fight: boolean, robots: readonly { x: number; w: number; top: number }[] = []): Lying[] {
   if (hall.phone) {
-    const top = hall.wall + (fight ? -4 : 44), low = fight ? hall.wall + 14 : hall.bench - 34, w = fight ? 38 : n > 5 ? 52 : 64;
+    const top = hall.wall + (fight ? -4 : 44), low = fight ? hall.wall + 14 : hall.bench - 34, w = fight ? 38 : n > 3 ? 52 : 64;
     return Array.from({ length: n }, (_, i) => (fight
       ? { x: hall.mid + (i - (n - 1) / 2) * Math.min(34, 180 / n), y: top, w, r: 6.4 }
-      : { x: hall.mid + (n > 5 ? (i % 2 ? 17 : -17) : 0), y: n === 1 ? (top + low) / 2 : top + ((low - top) * i) / (n - 1), w, r: 7.6 }));
+      : { x: hall.mid + (n > 3 ? (i % 2 ? 19 : -19) : 0), y: n === 1 ? (top + low) / 2 : top + ((low - top) * i) / (n - 1), w, r: 7.6 }));
   }
   if (fight) {
     const grown = hall.s < 0.6 ? 1.3 : 1, wide = Math.min(118, 460 / Math.max(1, n)) * grown;
     const mid = besideThem(hall.mid, (n * wide) / 2, robots.filter((r) => r.top < WALL_ROW).map((r) => ({ from: r.x - r.w / 2, to: r.x + r.w / 2 })));
     return Array.from({ length: n }, (_, i) => ({ x: mid + (i - (n - 1) / 2) * wide, y: WALL_ROW, w: Math.max(78 * grown, wide * 0.84), r: (wide > 100 ? 12 : 10.5) * grown }));
   }
-  const cols = n > 5 ? 2 : 1, rows = Math.ceil(n / cols), top = rows > 3 ? 366 : 440, low = 672;
+  const cols = n > 3 ? 2 : 1, rows = Math.ceil(n / cols), top = rows > 3 ? 366 : 440, low = 672;
   const w = rows > 3 ? 112 : 138;
   return Array.from({ length: n }, (_, i) => {
     const row = Math.floor(i / cols), y = rows === 1 ? 560 : rows === 2 ? [500, 652][row] : top + ((low - top) * row) / (rows - 1);
-    return { x: hall.mid + (cols === 1 ? (row % 2 ? 10 : -10) : (i % 2 ? 46 : -46)), y, w: cols === 1 ? w : 92, r: cols === 1 ? 14 : 11.5 };
+    return { x: hall.mid + (cols === 1 ? (row % 2 ? 10 : -10) : (i % 2 ? 58 : -58)), y: y + (cols === 2 && i % 2 ? 26 : 0), w: cols === 1 ? w : 104, r: cols === 1 ? 17 : 15.5 };
   });
 }
 
