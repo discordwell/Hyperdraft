@@ -23,7 +23,7 @@ export const WHY: Readonly<Record<string, string>> = {
   a2_filing: "SCP-2303 is kept back with ultraviolet light. He has brought a lamp.",
   a2_meeting: "People see SCP-4723 as a man in a suit. He has been reporting to it all morning.",
   a2_overtime: "Staff may take SCP-1370 out of its case. It picks a fight with everybody, and he is holding it back.",
-  a2_department: "SCP-610 is a flesh that spreads by touch. It has his arm and half his neck.",
+  a2_department: "SCP-1507 goes for anybody it doesn't take for a flamingo. He has been standing on one leg since yesterday.",
   a2_cash: "SCP-1779 is given eight dollars a week in coins. He is the one who brings them.",
   a2_sign_in: "The rules for SCP-3092 ask for an agent with a net.",
   a2_out_106: "Whatever SCP-106 touches rots. It has touched his sleeve.",

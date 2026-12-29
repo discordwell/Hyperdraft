@@ -116,8 +116,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   // ●●|●●●●●|●●|● swallows the noise: up on its toes, wide with it, and down again.
   eatsOutside: { ms: 700, aim: "none", at: (t) => gulp(t) },
   eatsInside: { ms: 700, aim: "none", at: (t) => gulp(t) },
-  // SCP-610 swells at the card he played, past its new size and back to it.
-  swells: { ms: 680, aim: "none", at: (t) => ({ wide: 1 + 0.36 * swell(t, 40, L, 480) + 0.1 * swell(t, 440, 540, 680), tall: 1 + 0.24 * swell(t, 40, L, 480) + 0.07 * swell(t, 440, 540, 680), tip: 0.06 * sin(t / 24) * swell(t, 60, L, 420) }) },
+  // SCP-1507 at the card he played: one more has come, and they all make room.
+  swells: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 40, 300, 0.05), across: -0.05 * trip(t, 40, L, 420, 560), tip: 0.05 * sin(t / 40) * swell(t, 40, L, 480) }) },
   // The Wrong Copy does the card he aimed at another after him, from where it stands: up on its toes, arms out, a step at him.
   copies: { ms: 760, aim: "none", at: (t) => ({ attack: trip(t, 60, L, 460, 720), tall: 1 - 0.14 * swell(t, 0, 110, 210) + 0.26 * trip(t, 170, L, 460, 720), across: -0.32 * trip(t, 140, L, 460, 720), up: leap(t, 130, L + 60, 0.2), tip: 0.12 * trip(t, 170, L, 460, 720) }) },
   // SCP-914 works on the card in it.
@@ -550,7 +550,7 @@ const STANCES = {
   snaps: ofItsBody,
   // The Wrong Copy has him in its eye, up on its toes with its arms half out, and sways a beat behind him, while there is a card in his hand to copy.
   apes: (t: number): FoePose => ({ attack: (0.34 + 0.12 * sin(t / 340)) * ease(t, 0, 320), tall: 1 + (0.07 + 0.03 * sin(t / 340)) * ease(t, 0, 320), tip: 0.1 * sin(t / 680) * ease(t, 0, 320), across: -0.14 * ease(t, 0, 320) }),
-  // SCP-610 climbs up the bars, all of it shaking, once one more card of his is more than they hold.
+  // SCP-1507 presses up against the bars, all of it shaking, once one more card of his is more than they hold.
   strains: (t: number): FoePose => ({ attack: 0.5 * ease(t, 0, 260) + 0.2 * sin(t / 70) * ease(t, 160, 320), tall: 1 + 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 55), wide: 1 - 0.06 * ease(t, 0, 260), tip: 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 45), across: -0.12 * ease(t, 0, 260) }),
   // One of the small fry in the cage while it holds (2026-12-24): each does there what is its own to do (fodder/).
   penned: ofItsBody,
@@ -698,7 +698,7 @@ const STANCES = {
   // A Fire Eater who has burned his one cell (masked.ts): the dial on his bottle says so (act2.ts).
   spent_gas: ofItsBody,
 
-  // SCP-966 while his next card misses it; the turn's pose of SCP-650; SCP-610's arms, one for each card he has played this turn;
+  // SCP-966 while his next card misses it; the turn's pose of SCP-650; those of SCP-1507 who have joined it, one for each card he has played this turn;
   // his own card in SCP-738's hand (numbers1.ts).
   unseen: ofItsBody, pose_1: ofItsBody, pose_2: ofItsBody, pose_3: ofItsBody,
   arm_1: ofItsBody, arm_2: ofItsBody, arm_3: ofItsBody, arm_4: ofItsBody, arm_5: ofItsBody, arm_6: ofItsBody,

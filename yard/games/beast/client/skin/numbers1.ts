@@ -5,12 +5,12 @@ import { bare, claws } from './bare.ts';
 import { drill, like } from './drill.ts';
 import { crop, face, SKINS } from './face.ts';
 import { block, cloth, folds, hard, lit, loft, man, plate, type Pose } from './man.ts';
-import { coat } from './kit.ts';
+import { coat, steel } from './kit.ts';
 import { EASY, legs, shirt, type Look } from './mtf.ts';
 
 // Act 1's numbers (2026-12-24): what is loose in the cell block besides the men who are after it. Each has the rule of the
 // thing whose place it took, and one large part of it that shows the rule.
-const { sin, cos, abs, max, min, PI, sign } = Math;
+const { sin, cos, abs, max, min, floor, sign, PI } = Math;
 const BACK = PI / 2;
 
 // ---- SCP-966 ------------------------------------------------------------------------------------------------------------
@@ -94,57 +94,28 @@ const statue: Build = kit => {
   });
 };
 
-// ---- SCP-610 ------------------------------------------------------------------------------------------------------------
+// ---- SCP-1507 -----------------------------------------------------------------------------------------------------------
 
-const RAW = coat(0x9c2f2b, -.1, .07), SCAR = coat(0xc56a58, -.15, .06), SINEW = coat(0x6a1a1c, .1, .05), BRICK = cloth(0x8c4a36), MORTAR = cloth(0x8b8379);
-/** SCP-610: several people and the wall they leaned on, grown into one mass, with one more arm out of it for every card. */
-const flesh: Build = kit => {
+const PINK = coat(0xcf7f8c, -.3, .04), CHALKY = coat(0xdca9ab, -.3, .04), TIP = coat(0x23211f, -.2, .03);
+/** SCP-1507 until its photograph is here (figures/film): plastic flamingos on wire legs, five of them and one more for every card. */
+const flock: Build = kit => {
   kit.turn(.3);
-  const { body, joint } = kit, mass = joint(body, 0, 0, 0), noise = (a: number, up: number): number => 3.4 * sin(a * 3 + up * .13) * sin(a * 2 - up * .09 + 1) + 2 * sin(a * 7 + up * .3) + 1.2 * sin(a * 11 - up * .5);
-  mass.shape(RAW, loft([[0, 58, 32, 0], [5, 57, 33, 0], [16, 50, 31, 2], [30, 38, 27, 3], [43, 25, 20, 2], [53, 13, 12, 0], [58, 3, 3, 0]], { round: 60, steps: 6, fold: (a, _t, up) => noise(a, up) * (up < 1 ? .3 : 1), shade: (a, _t, f) => .82 + .07 * f + .1 * sin(a * 23) }), 0, 0, 0);
-  // Sinews over it, from one of them to the next.
-  for (let k = 0; k < 15; k++) { const a = .1 + k * .205, r = (u: number): Point => { const up = 6 + 46 * u, w = 57 - 44 * u ** 1.3, t = a + .5 * sin(k * 2 + u * 3) * .5; return [w * cos(t) * 1.02, up + 2 * sin(u * 9 + k), 1.02 * (w * .56 + 4) * sin(t) + 1]; }; mass.cord(k % 3 ? SCAR : SINEW, 1.3 + .5 * (k % 2), r(0), r(.25), r(.5), r(.75), r(1)); }
-  // The wall they leaned on.
-  for (const [x, y, z, w, lean] of [[-41, 21, 13, 10, .2], [-33, 30, 14, 10, .3], [36, 26, 13, 11, -.2], [28, 36, 12, 10, -.35], [44, 14, 14, 11, -.1], [-26, 9, 28, 11, .06], [14, 7, 32, 11, -.05]] as const) { mass.shape(BRICK, block(w, 5, 6, .6).rotateZ(lean), x, y, z); mass.shape(MORTAR, block(w * 1.08, 1.2, 6.2, .3).rotateZ(lean), x + 3 * lean, y - 3, z - .4); mass.shape(BRICK, block(w * .8, 5, 6, .6).rotateZ(lean * 1.4), x + 3, y - 6, z - 1); }
-  // Half a face, still awake.
-  const awake = joint(mass, -9, 13, 27); awake.rotation.set(-.34, -.28, .24); awake.scale.setScalar(2.15);
-  const speaks = face(kit, awake, { skin: SCAR, lean: .6, jaw: .5, brows: 0x6a1a1c, stern: -1, iris: 0x5f7f8c });
-  // Its arms: six it has always, and six more it puts out.
-  type Arm = { readonly at: Point; readonly to: Point; readonly side: number; readonly late: number };
-  const arms: readonly Arm[] = [
-    { at: [-46, 13, 16], to: [-68, 9, 32], side: -1, late: 0 }, { at: [-30, 9, 27], to: [-40, 8, 46], side: 1, late: 0 }, { at: [30, 9, 27], to: [38, 8, 46], side: -1, late: 0 }, { at: [46, 14, 14], to: [70, 9, 28], side: 1, late: 0 }, { at: [-32, 36, 10], to: [-52, 66, 20], side: -1, late: 0 }, { at: [2, 7, 32], to: [6, 8, 52], side: 1, late: 0 },
-    { at: [-18, 46, 10], to: [-46, 82, 16], side: 1, late: 1 }, { at: [22, 44, 10], to: [48, 66, 16], side: -1, late: 2 }, { at: [4, 53, 6], to: [8, 92, 14], side: 1, late: 3 }, { at: [38, 31, 10], to: [68, 46, 18], side: 1, late: 4 }, { at: [-8, 50, 8], to: [-24, 92, 20], side: -1, late: 5 }, { at: [14, 50, 6], to: [30, 88, 8], side: 1, late: 6 },
-  ];
-  const drawn = arms.map(({ side, late }) => {
-    const upper = joint(body), lower = joint(body), hand = joint(body), skin = late % 2 ? SCAR : RAW;
-    upper.shape(skin, loft([[4, 3.4, 3.4], [0, 3.8, 3.8], [-9, 3, 3.2], [-17, 2.3, 2.5], [-18.6, 1.6, 1.8]], { round: 18, steps: 4, fold: folds(side + late, .4, [.3, .4, 1]) }), 0, 0, 0); lower.shape(skin, loft([[1.6, 1.8, 1.8], [0, 2.4, 2.5], [-5, 2.8, 2.6], [-16, 1.7, 1.6]], { round: 18, steps: 4 }), 0, 0, 0);
-    claws(hand, side, skin, SCAR, 7.6, { thick: .95, bend: .9, tip: .5, wide: 1.6 });
-    return { upper, lower, hand };
+  const names = ['arm_1', 'arm_2', 'arm_3', 'arm_4', 'arm_5', 'arm_6'] as const;
+  const birds = Array.from({ length: 11 }, (_, k) => {
+    const bird = kit.joint(kit.body, -44 + 22 * (k % 5) + 9 * floor(k / 5), 0, 14 - 16 * floor(k / 5)), pink = k % 3 === 1 ? CHALKY : PINK;
+    bird.shape(pink, new THREE.SphereGeometry(8, 18, 12).scale(1.45, .82, .7), 0, 34, 0, -.12);
+    bird.shape(pink, new THREE.TorusGeometry(6, 1.7, 8, 16, PI), -13, 40, 0, PI / 2);
+    bird.shape(pink, new THREE.TorusGeometry(5, 1.5, 8, 16, PI), -13, 51, 0, -PI / 2);
+    bird.shape(pink, new THREE.SphereGeometry(3.2, 12, 8), -14.5, 56, 0);
+    bird.shape(TIP, new THREE.ConeGeometry(1.7, 7, 10), -18.5, 53.6, 0, 2.3);
+    for (const x of [-2, 3]) bird.shape(steel, new THREE.CylinderGeometry(.6, .6, 30, 6), x, 14, 0);
+    return bird;
   });
-  const from = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3(), mid = new THREE.Vector3(), pole = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0), names = ['arm_1', 'arm_2', 'arm_3', 'arm_4', 'arm_5', 'arm_6'] as const;
-  kit.move((time, attack, hit) => {
-    const { down: caged, flees, eyes } = kit.mood, still = 1 - caged, out = names.map(n => (time === 0 && kit.wears('arm_1', 0) === 0 ? 0 : kit.wears(n, time))), grown = out.reduce((n, x) => n + x, 0), up = kit.stands('heaps', time), sleeps = kit.stands('sleeps', time);
-    const swell = 1 + .055 * grown + .06 * up, stir = .012 * sin(time * 1.3) * (1 + hit * 6);
-    mass.scale.set(1 + .02 * grown - stir + .06 * hit, swell + stir - .1 * hit, 1 + .02 * grown);
-    awake.rotation.z = .24 + .08 * sin(time * .6) * still; speaks(max(.02, eyes - 1, .8 * max(0, attack), .16 * (1 - sleeps)), time);
-    arms.forEach((arm, k) => {
-      const { upper, lower, hand } = drawn[k]!, have = arm.late === 0 ? 1 : out[arm.late - 1]!, wave = arm.late === 0 && arm.to[1] < 12 ? .3 : 1;
-      upper.visible = lower.visible = hand.visible = have > .02; if (have <= .02) return;
-      from.set(arm.at[0] * mass.scale.x, arm.at[1] * mass.scale.y, arm.at[2]);
-      to.set(arm.to[0] + wave * 4 * sin(time * 1.4 + k * 2) * still, arm.to[1] * (arm.to[1] > 12 ? swell : 1) + wave * 3 * cos(time * 1.1 + k) * still, arm.to[2]);
-      // At him with all of them; in at once, when it is struck; and through the bars, when it is shut in.
-      to.x -= max(0, attack) * (26 + (arm.to[1] > 12 ? 12 : 0)); to.y += max(0, attack) * 14 * (arm.to[1] > 12 ? -.4 : .5) + up * 9; to.z += max(0, attack) * 8;
-      to.lerp(from, .55 * hit + .25 * abs(flees) + .5 * sleeps * (arm.late ? 1 : .3)); if (caged > 0) to.lerp(way.set(-58 + 10 * k, 26 + 20 * (k % 3) + 3 * sin(time * 2 + k), 34), .8 * caged);
-      way.copy(to).sub(from); const far = way.length(), one = 17 * have, two = 14.6 * have, l = min(far, (one + two) * .99); way.normalize();
-      const a = (one * one - two * two + l * l) / (2 * l || 1), h = Math.sqrt(max(0, one * one - a * a));
-      pole.set(sign(arm.at[0]) * .5, 1, .3).addScaledVector(way, -pole.dot(way)).normalize(); mid.copy(from).addScaledVector(way, a).addScaledVector(pole, h); to.copy(from).addScaledVector(way, l);
-      upper.position.copy(from); upper.scale.setScalar(have); upper.quaternion.setFromUnitVectors(down, way.copy(mid).sub(from).normalize());
-      lower.position.copy(mid); lower.scale.setScalar(have); lower.quaternion.setFromUnitVectors(down, way.copy(to).sub(mid).normalize());
-      hand.quaternion.copy(lower.quaternion).multiply(FLIP); hand.position.copy(to).addScaledVector(way, 5 * have); hand.scale.setScalar(have);
-    });
-  });
+  kit.move((time, attack, hit) => birds.forEach((bird, k) => {
+    bird.visible = k < 5 || kit.wears(names[k - 5]!, time) > .5;
+    bird.rotation.z = .5 * max(0, attack) - .3 * hit - .7 * kit.mood.down + .02 * sin(time * 1.1 + k * 2);
+  }));
 };
-const FLIP = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), PI);
 
 // ---- SCP-738 ------------------------------------------------------------------------------------------------------------
 
@@ -282,4 +253,4 @@ const clicks: Build = kit => {
   });
 };
 
-export const NUMBERS_ONE: Readonly<Record<string, Build>> = { shoes: sleepKiller, tapper: statue, rat_swarm: flesh, gold: deal, twin: behindDoor, old_wing: clicks };
+export const NUMBERS_ONE: Readonly<Record<string, Build>> = { shoes: sleepKiller, tapper: statue, rat_swarm: flock, gold: deal, twin: behindDoor, old_wing: clicks };

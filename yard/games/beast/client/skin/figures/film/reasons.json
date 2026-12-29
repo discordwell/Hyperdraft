@@ -843,13 +843,13 @@
   "chair": {
    "high": 1.0,
    "stands": {
-    "file": "researcher-610",
+    "file": "researcher-507",
     "size": [
-     304,
-     646
+     194,
+     645
     ],
     "foot": [
-     222,
+     121,
      642
     ],
     "tall": 640

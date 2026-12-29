@@ -966,19 +966,18 @@ export const art: GameArt = {
         defeat: CAGED("kneels at the lock with a straightened paper clip"),
       },
     },
-    // *The Drains*: "The drains are full of rats, and they all move together, like one animal."
     beast_rats: {
-      name: "SCP-610",
-      kind: "SCP-610, an SCP",
+      name: "SCP-1507",
+      kind: "SCP-1507, an SCP",
       noun: "figure",
-      look: "The Flesh that Hates: several people and the wall they leaned on, grown into one red mass of scar and muscle, with hands in the wrong places and half a face still awake. The large thing is its size. With every card you play it swells and puts out one more arm, up to twice as tall, and as your next turn starts it sinks back. In the cage it grows round the bars, one more arm through them with each card.",
+      look: "Pink Flamingos: five plastic lawn flamingos on wire legs, faded by the sun, close together. With every card you play one more of them has joined the rest, up to eleven, and as your next turn starts it is five again. In the cage they stand pressed against the bars.",
       from: "idle",
       height: 0.62,
       poses: {
-        idle: `something moves about under the skin; ${LEFT}`,
+        idle: `they stand quite still; ${LEFT}`,
         attack: `in the middle of a blow toward screen-left; ${LEFT}`,
         hit: "the fright goes through it like a wave; still facing screen-left",
-        defeat: CAGED("grows round the bars, one more arm through them with each card"),
+        defeat: CAGED("stands pressed against the bars, one more of them with each card"),
       },
     },
     // *The Hall Monitor*, Act 1's other Hard fight: "Something in a guard's cap is walking the block, shutting doors on
