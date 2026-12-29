@@ -76,10 +76,8 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
     if (shown.outcome === 'stolen' && last) say('full', { after: at(CURTAIN.counts) }); // what is locked up last has the shutters for it
     if (shown.outcome === 'locked') {
       say('shutters', { after: at(CURTAIN.bars) });
-      for (const i of [0, 1]) {
-        say('rams', { after: at(CURTAIN.runs + 42 + 300 * i), gain: -2 * i });
-        shake(own.current, 0.4 - 0.12 * i, (CURTAIN.runs + 42 + 300 * i) * k);
-      }
+      say('rams', { after: at(CURTAIN.runs + 42) }); // what is behind them throws itself at them, and they hold
+      shake(own.current, 0.45, (CURTAIN.runs + 42) * k);
     }
     if (burns) say('ashes', { after: at(CURTAIN.ashes), gain: Math.min(3, shown.burned.length - 2) });
     if (shown.missing) say('doom', { after: (at(CURTAIN.dooms) + (burns ? (TORN_MS * k) / 1000 : 0)) });

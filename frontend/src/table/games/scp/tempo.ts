@@ -29,7 +29,7 @@ export const LIE_MS = [260, 420] as const;
 export const BUILDS = { flies: 230, up: 110, down: 110, door: 560, quicker: 1.7, stirs: 230, aside: 420, laid: 800 } as const;
 
 /** The curtain: it comes up from where it hangs, holds, tears. `bars`: the shutters fall on what is locked up; `ashes`: the cards catch fire; `spills`: the purse gives; `lunges`: 47% of `scp-looms`; `counts`: the number that ends the match is full. `searches`: there is no card to burn, and it is looked for; `dooms`: the skull comes down; `takes`: the fire has the picture. */
-export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, spills: 820, ashes: 860, lunges: 1400, counts: 900, runs: 1240, searches: 760, dooms: 1560, takes: 2050 } as const;
+export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, spills: 820, ashes: 860, lunges: 1400, counts: 900, runs: 1140, searches: 760, dooms: 1560, takes: 2050 } as const;
 
 /** One of the thieves is arrested in the house: a torch finds them (`beam`), they stand in its light with their hands up, they are seized and pulled up out of the picture, and are `gone`. */
 export const ARREST = { beam: 0, seized: 560, gone: 1080 } as const;

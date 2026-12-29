@@ -37,13 +37,13 @@ const HOLDS: Partial<Record<Front, string>> = { zero: 'wheel', hallway: 'doors-w
  *  go into the wall, where they wait until somebody pays for them. */
 export function Hangs({ id, slot, s }: { id: string; slot: Rect; s: Site }) {
   const { board } = usePlay<Scp>(), own = useRef<HTMLDivElement>(null), door = board.cards[id], front = known(door) ? frontOf(door) : undefined;
-  const [dx0, dy0, dx1, dy1] = doorway(s), wide = s.phone ? 128 : 212, k = wide / (dx1 - dx0), high = (dy1 - dy0) * k, x = (slot[0] + slot[2]) / 2, y = (slot[1] + slot[3]) / 2;
+  const [dx0, dy0, dx1, dy1] = doorway(s), wide = s.phone ? 100 : 212, k = wide / (dx1 - dx0), high = (dy1 - dy0) * k, x = Math.max(wide / 2 + 3, (slot[0] + slot[2]) / 2), y = (slot[1] + slot[3]) / 2;
   const at: Rect = [x - wide / 2, y - high * 0.62, x + wide / 2, y + high * 0.38];
   useLayoutEffect(() => {
     if (!front || !own.current?.animate) return;
     // In the corridor a door that slams has half a second for what holds it; here it has less.
     for (const a of own.current.getAnimations({ subtree: true })) Object.assign(a, { playbackRate: BUILDS.quicker, currentTime: -(BUILDS.flies + BUILDS.up / 2) * BUILDS.quicker });
-    const flat = `translate(0, ${((0.12 * high) * s.u).toFixed(1)}px) scale(${((slot[2] - slot[0]) / wide).toFixed(3)}, ${((slot[3] - slot[1]) / high).toFixed(3)})`;
+    const flat = `translate(${(((slot[0] + slot[2]) / 2 - x) * s.u).toFixed(1)}px, ${((0.12 * high) * s.u).toFixed(1)}px) scale(${((slot[2] - slot[0]) / wide).toFixed(3)}, ${((slot[3] - slot[1]) / high).toFixed(3)})`;
     own.current.animate([
       { transform: flat, opacity: 0 }, { opacity: 1, offset: 0.06 }, { transform: 'none', offset: BUILDS.up / BUILDS.door, easing: 'linear' },
       { transform: 'none', offset: 1 - BUILDS.down / BUILDS.door, easing: 'cubic-bezier(.5, 0, .7, .6)' }, { opacity: 1, offset: 0.97 }, { transform: flat, opacity: 0 },
@@ -54,8 +54,8 @@ export function Hangs({ id, slot, s }: { id: string; slot: Rect; s: Site }) {
   }, []);
   if (!front || !known(door)) return null;
   return (
-    <div ref={own} className="scp-hangs" style={{ ...box(at), '--u': `${(s.u * k).toFixed(4)}px` } as CSSProperties} aria-hidden>
-      <div className="scp-leaves" data-front={front} data-slam="" data-hung="">
+    <div ref={own} className="scp-hangs" style={box(at)} aria-hidden>
+      <div className="scp-leaves" data-front={front} data-slam="" data-hung="" style={{ '--u': `${(s.u * k).toFixed(4)}px` } as CSSProperties}>
         {(['l', 'r'] as const).map((side) => <div key={side} className={`scp-leaf scp-leaf-${side}`}><FrontLeaf front={front} door={door} side={side} /></div>)}
         <OverSeam front={front} had />
       </div>
