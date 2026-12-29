@@ -22,6 +22,7 @@ import { Credit } from './Trader';
 import type { Card, FinanceBoard } from './types';
 import { bellMove, endWord } from './words';
 
+declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
 beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
 afterEach(() => { vi.useRealTimers(); });
 
@@ -286,6 +287,22 @@ it('carried past the pump a Trader borrows nothing', () => {
   expect(shows()).toBe(1);
 });
 
+// 29 (2026-12-29, the last look, five of five touches): a Trader whose Credit is used up was brought to the pump by two touches, put back, and the pump said "Bring a Trader to the pump".
+it('the pump says why it does not take the Trader that was brought to it', () => {
+  const note = vi.fn(), board = { phase: 'main', you: { cash: 0, library: 9, empty_draw_costs: 1, discard: [], floor: ['stag'] }, foe: { floor: [] }, cards: { stag: { side: 'you', credit: 5, debt: 5 } } };
+  const held = { board, note, by: 'tap', aim: null, open: () => false, table: { moves: MOVES, yours: true } } as unknown as Partial<Play>;
+  const { container, rerender } = render(at({ ...held, hold: { source: 'stag', picked: [] } as unknown as Play['hold'] }));
+  fireEvent.pointerDown(container.querySelector('.fi-pump')!);
+  rerender(at({ ...held, hold: null })); // the frame has put him back
+  fireEvent.click(container.querySelector('.fi-pump')!);
+  expect(note.mock.calls).toEqual([['Its Credit is used up', 'place:pump']]);
+});
+
+// 29 (2026-12-29): 1, 2 and 3 at the pump borrowed at the first touch, and nothing had shown what they give and what they cost.
+it('a finger is shown first what so much Debt does', () => {
+  expect(MOVES.every((move) => finance.showsWay!(move))).toBe(true);
+});
+
 // 24: a newcomer took up the pump, and then the coin, and brought them to his calf, on the desk and with a finger: nothing moved and nothing was said.
 it.each(['mouse', 'touch'])('the pump and the coin taken up and brought to a Trader do what they do for one that is brought to them, or say why not: %s', (pointerType) => {
   vi.useFakeTimers();
@@ -548,6 +565,12 @@ it('who is played stands there before what he does, and is paid for as he comes;
   expect([comes.beat.kind, comes.board.you.floor, comes.board.you.cash, comes.board.foe.floor, home.beat.kind]).toEqual(['come', ['stag', 'calf', 'whale'], 3, ['fox'], 'home']);
   const [goes, dies] = plays('saw', 3, ['stag', 'calf'], { what: 'leave', id: 'fox', to: 'discard', debt: 0 });
   expect([goes.beat.kind, goes.board.you.cash, goes.board.you.hand.includes('saw'), dies.beat.kind]).toEqual(['throw', 6, false, 'burst']);
+});
+
+// 29 (2026-12-29, the last look): a figure that turned round was drawn thinner and thinner until only its numbers hung in the air, and widened the other way. It is mirrored in one moment.
+it('who turns round is mirrored at once, and never drawn flat', () => {
+  const sheet = process.getBuiltinModule('fs').readFileSync('src/table/games/finance/finance.css', 'utf8'), body = sheet.match(/^\.fi-body \{ transition: ([^;]*);/m)![1];
+  expect(body.split(',').find((part: string) => part.trim().startsWith('scale'))).toMatch(/^\s*scale 0s\b/);
 });
 
 // 29 (2026-12-29, the third look): Bear Market made a Squirrel's Attack of 1 into -1, and the next one made 0 into -2, which half a second later came back with a green +2.
