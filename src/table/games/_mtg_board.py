@@ -164,7 +164,7 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
     }
     if obj.zone == ZoneType.HAND and printed.mana_cost and obj.owner == seat:
         now = get_effective_mana_cost(obj, seat, state).to_string()
-        if now != printed.mana_cost:
+        if now != ManaCost.parse(printed.mana_cost).to_string():   # which says the colours in an order of its own
             out.update(cost=now, printed=printed.mana_cost)
         costs = [m.resolved_extra_cost() for m in get_spree_modes(obj)]
         out.update(also=_also(obj, text), modes=[said if cost.is_free() else f"{cost.to_string()}: {said}"
@@ -194,6 +194,8 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
     elif "Creature" in kinds:
         out["keywords"] = [said for k, said in SAID.items() if has_ability(obj, k, state)]
         out["ward"] = (said := _WARD.search(text)) and said[1]
+    if obj.zone == ZoneType.HAND and obj.owner == seat and "Land" not in kinds and state.turn_data.get(f"mistrise_village_next_spell:{seat}"):
+        out["keywords"] = [*out.get("keywords", ()), "can't be countered"]     # whichever is cast next (a new player, 2026-12-29: two lands went dark, and nothing said what for)
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
 
 

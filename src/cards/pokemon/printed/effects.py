@@ -144,7 +144,7 @@ def _struck_one(g: Game, me: int, pick: str, amount: int) -> None:
 def under_counters(g: Game, me: int) -> list[str]:
     """The other seat's Pokémon that damage counters can be put on: a Battle Cage keeps them off the Bench."""
     s = foe(g, me)
-    return ids([s.active] if g.stadium_name() == "Battle Cage" else s.mons())
+    return ids([m for m in s.mons() if m is s.active] if g.stadium_name() == "Battle Cage" else s.mons())
 
 
 def dive(g: Game, me: int, a: Attack) -> None:

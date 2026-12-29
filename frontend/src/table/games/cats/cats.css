@@ -94,6 +94,14 @@
 @keyframes cats-turned { 0% { transform: scale(.08, 1.1); } 38% { transform: scale(var(--big, 1.5)); animation-timing-function: ease-in-out; } 70% { transform: scale(.95); } }
 @keyframes cats-glows { 0% { opacity: 0; } 22% { opacity: 1; } }
 .cats-tag[data-won] > i { box-shadow: 0 0 0 calc(var(--r) * .1) #fff6e4; }
+/* a number that is beaten: it is knocked aside, cracks and has no shine any more; the other one is struck like a bell in the same moment */
+.cats-tag[data-lost] { rotate: 17deg; translate: 0 8%; animation: cats-breaks .42s cubic-bezier(.3, 0, .4, 1); color: #4c4658; }
+.cats-tag[data-lost] > i { background: radial-gradient(circle at 32% 26%, #dcd8e2, #a9a3b4 46%, #8b8598); box-shadow: 0 0 0 calc(var(--r) * .13) #6b6478, calc(var(--r) * .1) calc(var(--r) * .2) calc(var(--r) * .16) rgb(25 15 50 / .35); }
+.cats-crack { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cats-crack path { fill: none; stroke: #3b3547; stroke-width: 6; stroke-linejoin: bevel; }
+.cats-tag[data-won] { animation: cats-struck .46s cubic-bezier(.2, .8, .3, 1); }
+@keyframes cats-breaks { 0% { transform: scale(1.12) rotate(-17deg); } 22% { transform: scale(1.42, 1.3) rotate(10deg); } 55% { transform: scale(.86, .92) rotate(-6deg); } 78% { transform: scale(1.05) rotate(2deg); } }
+@keyframes cats-struck { 24% { transform: scale(1.4); } 58% { transform: scale(.95); } }
 .cats-plate { position: relative; display: grid; place-items: center; min-width: calc(var(--h) * 1.28); height: var(--h); padding: 0 calc(var(--h) * .26); border-radius: calc(var(--h) * .16); color: #fff; background: linear-gradient(112deg, rgb(255 255 255 / .24) 0 40%, transparent 41%), #2f58b8; box-shadow: inset 0 0 0 calc(var(--h) * .055) #f6f5ee, inset 0 0 0 calc(var(--h) * .085) #1f3d8c, calc(var(--h) * .04) calc(var(--h) * .07) calc(var(--h) * .1) rgb(25 15 50 / .45); }
 .cats-brass { position: relative; display: grid; place-items: center; min-width: calc(var(--h) * 1.08); height: calc(var(--h) * 1.08); padding: 0 calc(var(--h) * .14); border-radius: 99px; color: #2a2236; background: radial-gradient(circle at 32% 26%, #fff2b8, #f0c758 46%, #e0ad3c); box-shadow: 0 0 0 calc(var(--h) * .07) #b07f2c, 1px 3px 4px rgb(25 15 50 / .45); }
 .cats-sign, .cats-score { position: absolute; display: flex; align-items: center; justify-content: center; width: 0; height: 0; white-space: nowrap; pointer-events: none; }
@@ -101,7 +109,7 @@
 .cats-score .cats-plate { animation: cats-bump .4s; pointer-events: auto; }
 .cats-grows { display: block; transform-origin: 84% 60%; transition: scale .2s cubic-bezier(.3, 1.7, .5, 1); } /* with every cat that is counted, away from the small plate beside it */
 .cats-brings { position: absolute; translate: -50% -100%; animation: cats-brings .24s both; }
-.cats-brings[data-going] { opacity: 0; transition: opacity .15s; }
+.cats-brings[data-going=''] { opacity: 0; transition: opacity .15s; }
 @keyframes cats-brings { 0% { opacity: 0; transform: translateY(45%) scale(.4); } 45% { opacity: 1; transform: translateY(-8%) scale(1.22); } }
 .cats-pays { position: absolute; left: calc(var(--h) * -1.9); height: calc(var(--h) * .86); min-width: calc(var(--h) * 1.1); }
 .cats-more { position: absolute; left: calc(var(--h) * .74); top: calc(var(--h) * .12); /* beside the plate, over the wall: it covers no number, and what is added to it rises beside it */ display: flex; align-items: center; gap: calc(var(--h) * .05); height: calc(var(--h) * .4); padding: 0 calc(var(--h) * .11); border-radius: calc(var(--h) * .1); color: #fff; background: #2f58b8; box-shadow: inset 0 0 0 calc(var(--h) * .03) #f6f5ee, calc(var(--h) * .02) calc(var(--h) * .04) calc(var(--h) * .06) rgb(25 15 50 / .45); pointer-events: auto; }
@@ -164,6 +172,15 @@
 .cats-place::after { content: ''; position: absolute; inset: 1%; border-radius: 46%; border: calc(4px * var(--k)) dashed #fffbe6; opacity: 0; transition: opacity .18s; box-shadow: none !important; pointer-events: none; filter: drop-shadow(0 1px 2px rgb(60 20 60 / .55)); }
 .cats[data-phone] .cats-place::after { border-width: 2.5px; }
 .cats-place[data-lit]::after { opacity: .55; }
+/* where your answer goes: beside the cat it meets */
+.cats-meet { position: absolute; width: calc(var(--u) * 116); height: calc(var(--u) * 116); margin: calc(var(--u) * -108) 0 0 calc(var(--u) * -58); box-sizing: border-box; border-radius: 46% 46% 40% 40%; border: calc(4px * var(--k)) dashed #fffbe6; opacity: .42; pointer-events: none; transition: opacity .18s, scale .18s; animation: t-in .2s .2s backwards; filter: drop-shadow(0 1px 2px rgb(60 20 60 / .4)); }
+.cats-meet::before { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity .18s; background: radial-gradient(closest-side, rgb(255 238 150 / .8), rgb(255 214 90 / .3) 66%, transparent); }
+.cats-meet[data-held] { opacity: .8; }
+.cats-meet[data-held]::before { opacity: .45; }
+.cats-meet[data-aimed] { opacity: 1; scale: 1.05; }
+.cats-meet[data-aimed]::before { opacity: 1; }
+.cats[data-phone] .cats-meet { border-width: 2.5px; }
+.cats-wall { position: absolute; }
 .cats-place:is([data-stake], [data-over], [data-aimed], [data-struck])::after { opacity: 1; }
 .cats-place::before { content: ''; position: absolute; inset: -6%; border-radius: 45%; opacity: 0; transition: opacity .18s; pointer-events: none; background: radial-gradient(closest-side, rgb(255 238 150 / .78), rgb(255 214 90 / .34) 62%, transparent); }
 .cats-place[data-lit]::before, .cats-place[data-can=spot]::before { opacity: .6; }
@@ -211,6 +228,7 @@
 .cats-stake { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2px * var(--k)); text-align: center; pointer-events: none; }
 .cats-stake-place, .cats-stake-marks { pointer-events: auto; }
 .cats-stake-marks { display: flex; align-items: center; animation: t-pop .2s; }
+.cats[data-phase=lead] .cats-stake-marks { animation: t-pop .24s .42s backwards; } /* what the last round brought comes first (`RINGS_MS`) */
 .cats-stake-place + .cats-stake-marks { margin-top: calc(-14px * var(--k)); }
 .cats-patch { position: relative; flex: none; display: inline-block; vertical-align: -.3em; rotate: -5deg; pointer-events: none; }
 .cats-patches { position: absolute; inset: 0; pointer-events: none; }
@@ -311,6 +329,7 @@
 .cats-stake[data-aside] { animation: cats-aside var(--ms) linear; }
 .cats-stake[data-gives] { opacity: 0; } /* two are on their way to where it stood */
 .cats-stake[data-aside=gave] { animation-name: cats-aside-still; }
+.cats-stake[data-aside=took] { animation: none; opacity: 0; } /* the two stay in the middle until they go home from there */
 @keyframes cats-aside-still { 0%, 74% { opacity: 0; } 86% { opacity: 1; } }
 /* it is at somebody: its tail says so */
 .cats-thing[data-near] .cats-cat:not([data-still]) .cats-tail { animation: cats-lashes .46s ease-in-out infinite alternate; }
@@ -406,7 +425,7 @@
 @keyframes cats-flutters { 14% { transform: translate(calc(var(--far) * .18), calc(var(--high) * -.7)) rotate(12deg); } 30% { transform: translate(calc(var(--far) * .5), calc(var(--high) * -.2)) rotate(-8deg); } 46% { transform: translate(var(--far), calc(var(--high) * -.9)) rotate(10deg); } 60% { transform: translate(calc(var(--far) * .9), calc(var(--high) * .3)) rotate(-6deg); } 78% { transform: translate(calc(var(--far) * .4), calc(var(--high) * -.8)) rotate(-14deg); } }
 @keyframes cats-wing { to { transform: scaleX(1); } }
 @keyframes cats-peek { 30%, 70% { transform: translateY(-16%); } }
-@keyframes cats-bump { 30% { transform: scale(1.16); } }
+@keyframes cats-bump { 26% { transform: scale(var(--bump, 1.16)); } 60% { transform: scale(.97); } }
 @keyframes cats-shake { 0%, 100% { transform: none; } 20% { transform: rotate(-5deg); } 40% { transform: rotate(5deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(3deg); } }
 /* The light goes out in the house that lost: over theirs, or everywhere but in the window. */
 .cats-veil { position: absolute; inset: 0; z-index: 60; background: var(--t-ground); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .35s ease-out, visibility 0s .35s; }

@@ -127,6 +127,8 @@ def _against(game: Any, seat: str, la: Any, said: str, kind: str, item: Any) -> 
     spell = item.type == StackItemType.SPELL
     if spell and re.search(r"\bcounter target [^.]*spell", said, re.I):
         return bool(getattr(item, "can_be_countered", True))
+    if spell and re.search(r"\breturn target (spell|[^.]* or spell)\b", said, re.I):
+        return True     # back in their hand it has done nothing, countered or not (a new player, 2026-12-29: seven lands open for a Jeskai Revelation)
     if kind in ("spell", "early", "wakes", "untaps"):
         return False
     if _last_blow(state, seat, does, aimed):

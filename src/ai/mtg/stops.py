@@ -10,8 +10,8 @@ their seat the driver passes where a player would wave it on, and the cursor's `
     done     the turn they have ended: nothing more is asked in it unless the other seat acts
     placed   creatures put forward and not yet confirmed: [[attacker, defender], ...] or [[blocker, attacker], ...]
     going    "attack" or "block" once confirmed ahead of the step that declares it
-    scene    the creatures as they stood when the attack was confirmed; if that has changed by the time it is
-             declared, they are asked again with their attackers still placed
+    scene    the creatures as they stood when the attack was confirmed; if they stand worse for the attacker by the
+             time it is declared (``holds``), they are asked again with their attackers still placed
     picked   the options chosen so far of a choice of several
     divide   the attacker whose damage they are dividing: {"attacker": id, "order": [blocker, ...]}
 
@@ -113,6 +113,22 @@ def scene(game: Any) -> list:
     state = game.state
     return [[oid, get_power(obj, state), get_toughness(obj, state), bool(obj.state.tapped), obj.controller]
             for oid in state.zones["battlefield"].objects if is_creature(obj := state.objects[oid], state)]
+
+
+def holds(was: Optional[list], now: list, seat: str) -> bool:
+    """Whether an attack that was confirmed over ``was`` is at least as good over ``now``: nobody of the attacker's has gone, shrunk or been tapped, and
+    nobody of the other side's has come, grown or stood up. Ouroboroid makes all of its side larger as combat begins, and "Attack" stood there again as if
+    it had not been pressed (a new player, 2026-12-29)."""
+    if was is None:
+        return False
+    before, after = {row[0]: row for row in was}, {row[0]: row for row in now}
+
+    def no_worse(better: Optional[list], worse: Optional[list]) -> bool:
+        return worse is None or (better is not None and better[1] >= worse[1] and better[2] >= worse[2] and better[3] <= worse[3]
+                                  and better[4] == worse[4])
+
+    return (all(no_worse(after.get(row[0]), row) for row in was if row[4] == seat)
+            and all(no_worse(before.get(row[0]), row) for row in now if row[4] != seat))
 
 
 def forget(person: dict) -> None:

@@ -4,13 +4,14 @@
  * unwoven before anybody agrees to it, and what a number will be stands above it until the blow is felt. In a fight
  * each attacker has a banner. Whoever's turn it is stands in the light.
  */
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useCovered } from '../../../turning';
 import type { Move, Who } from '../../types';
 import type { BoardProps } from '../../module';
 import { useSeasoned } from '../../seasoned';
 import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { useArrival } from '../../kit';
+import { unpack } from '../../kit/face';
 import { fatesOf, type Dies } from '../../kit/compare';
 import type { Point } from '../../kit/drift';
 import { still } from '../../kit/motion';
@@ -359,17 +360,23 @@ function Piles({ who, l }: { who: Who; l: Layout }) {
   );
 }
 
+/** How far apart the cards of their hand lie. */
+const backsApart = ({ phone, backs: { w } }: Layout, n: number) => Math.min(w * (phone ? 0.34 : 0.74), (phone ? 40 : 330) / Math.max(1, n));
+/** How many cards they hold: over whoever stands before their hand (a new player, 2026-12-29: the wing of a flier of 6/8 lay over it). */
+function InTheirHand({ l }: { l: Layout }) {
+  const n = usePlay<MagicBoard>().board.foe.hand_size;
+  return <span className="ty-count ty-held-by" data-say={`${n} card${n === 1 ? '' : 's'} in their hand.`} style={{ left: u(l.backs.x + (n / 2) * backsApart(l, n) + (l.phone ? 2 : 12)) }}>{n}</span>;
+}
 /** Their hand: backs along the upper edge, and those you have seen turned round. */
 function Backs({ l }: { l: Layout }) {
   const { board, table, card, bind } = usePlay<MagicBoard>(), offered = offers(board, table).map((m) => m.targets[0]), leaving = useLeaving();
-  const { hand, hand_size: n } = board.foe, goes = leaving === null || hand.includes(leaving) ? -1 : n - hand.length - 1 /* the last of those you have not seen */, { x, w } = l.backs, step = Math.min(w * (l.phone ? 0.34 : 0.74), (l.phone ? 40 : 330) / Math.max(1, n));
+  const { hand, hand_size: n } = board.foe, goes = leaving === null || hand.includes(leaving) ? -1 : n - hand.length - 1 /* the last of those you have not seen */, { x, w } = l.backs, step = backsApart(l, n);
   return (
     <div className="ty-backs" ref={bind('zone:foe.hand')} style={{ left: u(x), '--w': u(w) } as CSSProperties} aria-label={`${n} cards in their hand`} title={`${n} cards in their hand`}>
       {Array.from({ length: n }, (_, i) => {
         const t = i - (n - 1) / 2, id = hand[i - (n - hand.length)], style = { transform: `translate(${u(t * step - w / 2)}, ${u(-(l.phone ? 6 : 14) - Math.abs(t) ** 1.7)}) rotate(${-t * (l.phone ? 5 : 3.5)}deg)` };
         return id === undefined ? <span key={i} className="ty-foeback" data-leaves={i === goes ? '' : undefined} style={style}><Back /></span> : offered.includes(id) ? <span key={i} className="ty-foeback" style={style}><Face id={id} card={card(id)} size="tiny" /></span> : <Thing key={id} id={id} className="ty-foeback" data-leaves={id === leaving ? '' : undefined} style={style}><Face id={id} card={card(id)} size="tiny" /></Thing>;
       })}
-      <span className="ty-count" style={{ left: u((n / 2) * step + (l.phone ? 2 : 12)) }}>{n}</span>
     </div>
   );
 }
@@ -537,17 +544,18 @@ function offers(board: MagicBoard, table: BoardProps<MagicBoard>['table']): Move
 /** A question. Cards you cannot touch where they lie are laid out before you, all of them in view, theirs over yours; beside a
  *  fight or a spell they lie where nobody stands (from `free` on). */
 export function Ask({ l, at, free }: { l: Layout; at: ReturnType<typeof askedAt>; free: number }) {
-  const play = usePlay<MagicBoard>(), { foe, you } = l.row;
-  return useStays(play.table.yours && play.board.ask && (
-    <Question key={play.board.ask.about /* of the next card it turns up the same is asked in a new window */} at={at} between={(foe.y + 50 + you.y - (you.tall ?? 0)) / 2}>{asks(play, l, at !== 'middle', free)}</Question>
+  const play = usePlay<MagicBoard>(), { foe, you } = l.row, hand = play.board.step === 'mulligan';
+  const asked = useStays(play.table.yours && play.board.ask && (
+    <Question key={play.board.ask.about /* of the next card it turns up the same is asked in a new window */} at={at} hand={hand} between={(foe.y + 50 + you.y - (you.tall ?? 0)) / 2}>{asks(play, l, at !== 'middle', free)}</Question>
   ));
+  return isValidElement<{ hand: boolean }>(asked) && asked.props.hand && !hand ? null : asked; // over the first hand it is part of a page of its own, and goes with it
 }
 
 /** It fades where it stood, whatever has changed meanwhile (the critic, 2026-12-24: answered, the search jumped to the edge, onto what had just come). */
-function Question({ at, between, children }: { at: string; between: number; children: ReactNode }) {
+function Question({ at, between, hand, children }: { at: string; between: number; /** Of the first hand. */ hand: boolean; children: ReactNode }) {
   const own = useRef<HTMLDivElement>(null);
   useOpens(own, () => null);
-  return <div ref={own} className="ty-ask" data-stands={at} style={{ '--between': u(between) } as CSSProperties}>{children}</div>;
+  return <div ref={own} className="ty-ask" data-stands={at} data-said={hand ? '' : undefined} style={{ '--between': u(between) } as CSSProperties}>{children}</div>;
 }
 
 function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolean, free: number): ReactNode {
@@ -627,6 +635,16 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [comes, dyes, l.phone]);
+  // What they play is held up large, and what lies in your hand is read as it is printed: both pictures are here before they are looked at.
+  const { steps } = table, fetched = useRef(0);
+  useEffect(() => {
+    for (const { by, source, board: { cards } } of steps.slice(fetched.current)) if (by === 'foe' && source && cards[source]?.art) void unpack(drawn((cards[source] as Card).art), 640);
+    fetched.current = steps.length;
+  }, [steps]);
+  useEffect(() => {
+    for (const id of board.you.hand) if (board.cards[id]?.face) void unpack(drawn(board.cards[id].face), 320);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comes]);
   const after = (who: Who) => (shown?.result ? shown.result[who] : lifeAt(then, who));
   const attacking = hold?.source && !hold.picked.length && has(board.cards[hold.source], 'Creature') ? hold.source : null;
   const { ask } = then?.ask?.kind === 'divide' ? then : board, struckFirst = ask?.kind === 'divide' ? ask.picked : [];
@@ -671,6 +689,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
         <i className="ty-sweep" />
         <i className="ty-ache" />
         <div className="ty-plates">
+          <InTheirHand l={l} />
           {stands.map((s) => !undone.includes(s.who) && (s.count > 0 || falls.get(s.id)?.dies) && (
             <Plate key={s.id} id={s.id} quiet={quiet(s)} ghost={s.ghost} spot={s.spot} fall={falls.get(s.id) ?? null} told={told} then={then} count={s.count} mine={s.who === 'you'}>
               {(s.fights || mode === 'calm' || (mode === 'short' && s.who === 'you') || (!l.phone && !lanes.some((b) => over(b, s.spot)))) && !(s.spot.bare && signsOf(card(s.id)).length) && <Called id={s.id} card={card(s.id)} room={s.spot.room} phone={l.phone} />}

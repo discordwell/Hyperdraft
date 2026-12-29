@@ -535,6 +535,8 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-hall, .scp-left, canvas.scp-beyond { background: linear-gradient(#6d6f69, #63665f 52%, #3f5f57 52.4%, #35534c 88%, #7b7d76 88.4%, #565852); }
 .scp-light:not([data-lit]) { opacity: 0; }
 .scp-dive > .scp-light { transition: opacity .28s; }
+.scp-then { margin-left: .5em; font-style: normal; }
+.scp-then .scp-sign { display: inline-block; vertical-align: -.12em; }
 .scp-unlit { position: absolute; background-repeat: no-repeat; filter: brightness(.78) saturate(.9); }
 .scp-unlit::after { content: ''; position: absolute; inset: var(--water) 0 0; background: linear-gradient(rgb(38 96 108 / .82), rgb(24 66 76 / .94)); }
 .scp-scene { position: absolute; inset: 0; z-index: 12; overflow: clip; }

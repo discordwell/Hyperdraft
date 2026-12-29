@@ -14,6 +14,7 @@ import { Motion } from './motion';
 import { goalOf, Held, standClear } from './Over';
 import { Pile } from './Pile';
 import { Sheet } from './Sheet';
+import { comesFrom } from './shown';
 import { tellOf, toldAt } from './signs';
 import { Thing } from './things';
 import { termsIn } from './Words';
@@ -311,6 +312,16 @@ describe('what comes to the table', () => {
     rerender(page(step(2, after), after, null));
     expect(from).toEqual(['600px 0px']);
   });
+});
+
+// 29 December, Pokémon: a Supporter let go in the middle of the table jumped back into the hand and set out from there. The box it hangs in is put away as the answer comes.
+it('a card that was pulled is held up from where it was let go, and not out of the hand', () => {
+  document.body.innerHTML = '<i></i><div class="t-held" hidden><b data-carried="a"></b></div>';
+  const [inHand, box, hangs] = ['i', '.t-held', 'b'].map((of) => document.querySelector<HTMLElement>(of)!);
+  lies(inHand, 0, 700, 100, 140);
+  hangs.getBoundingClientRect = () => (box.hidden ? new DOMRect() : new DOMRect(500, 300, 100, 140));
+  const from = comesFrom({ el: (key) => (key === 'thing:a' ? inHand : null), landed: { current: null }, board: { you: {}, foe: {}, cards: {} } as unknown as Board }, 'a', 'you', 230);
+  expect([from.x, from.y, from.hidden, box.hidden]).toEqual([550, 370, false, true]);
 });
 
 // Whoever opens a pile is in the match again at once: by the key, the cross or a click beside it, whatever still moves.
