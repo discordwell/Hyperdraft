@@ -46,7 +46,7 @@ Each pair has a plan, four cards of both colours that say so, and commons in bot
 | Black red | **Sacrifice** | Your own creatures are the price, and every death hurts them. |
 | Red green | **Heavyweights** | Creatures with power 4 or more, and cards that pay for having one. |
 | Green white | **Counters** | Play many small creatures and keep putting +1/+1 counters on them, until they are too big to block. |
-| White black | **Life** | A little life every turn, and something paid for each drop of it. |
+| White black | **Lifegain** | A little life every turn, and something paid for each drop of it. |
 | Blue red | **Spells** | Play a few creatures that get stronger with every spell, then cast several cheap spells in a turn and attack. |
 | Black green | **Graveyard** | Fill the graveyard, then use what lies in it. |
 | Red white | **All out** | A full table fast, then one card that makes everybody bigger. |
