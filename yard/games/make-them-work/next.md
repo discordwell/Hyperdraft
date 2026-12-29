@@ -1,7 +1,7 @@
 # Where this game stands, for whoever takes it over
 
 What the game is stands in `own.md`, and what players by hand have found in `hands.md`. This page is the rest: what is open, in what order, what
-did not work, how one plays and counts it by program, and what surprised. Last written on 30 December 2026, 00:20 UTC.
+did not work, how one plays and counts it by program, and what surprised. Last written on 29 December 2026, 23:46 UTC.
 
 ## Where it stands
 
