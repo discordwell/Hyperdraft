@@ -66,8 +66,8 @@ it('on a phone every cat of a crowd round a bowl has a place of its own to be to
 // 29, the film report, 5: an answer that was let go over the number of one's own house was played. What hangs on your wall is under `wall`, which gives a cat back (`data-hand`), and nothing one plays for is.
 it('your wall, where an answer goes back to the hand, has the head, the number and the rule of your house on it and none of the places', () => {
   const on = ({ x, y, w, h }: Area, px: number, py: number) => px >= x && px <= x + w && py >= y && py <= y + h, mid = ({ x, y, w, h }: Area): [number, number] => [x + w / 2, y + h / 2];
-  for (const [w, h] of [[1500, 771], [1728, 894], [844, 350], [390, 800], [360, 596]]) {
-    const { wall, you, stand, stake } = layoutOf(w, h);
+  for (const [w, h, view = null] of [[1500, 771], [1728, 894], [844, 350], ...PLACES.map((p) => [844, 350, p] as const), [390, 800], [360, 596]] as const) {
+    const { wall, you, stand, stake } = layoutOf(w, h, view);
     expect([[you.head.x, you.head.y - 20 * (w / 1728)], [you.score.x, you.score.y], mid(you.rule)].map(([x, y]) => on(wall, x, y)), `${w} by ${h}`).toEqual([true, true, true]);
     expect([...PLACES.map((p) => mid(you.touch[p])), [stand.you.x, stand.you.y - 20], mid(stake)].map(([x, y]) => on(wall, x, y)), `${w} by ${h}`).toEqual([false, false, false, false, false]);
   }

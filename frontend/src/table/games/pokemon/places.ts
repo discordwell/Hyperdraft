@@ -19,3 +19,27 @@ export function endPlacesAhead(): void {
     if (at && !asked.has(at)) { asked.add(at); new Image().src = at; }
   }
 }
+
+/** The painted ground of a Stadium, wide and for a phone held upright. */
+const GROUNDS = import.meta.glob<string>('./ground/*.webp', { eager: true, query: '?url', import: 'default' });
+const NAMES: Readonly<Record<string, string>> = { Artazon: 'village', 'Festival Grounds': 'festival', 'Battle Cage': 'hall' };
+/** As narrow as the tall ones are; on a wider one they would leave the sides bare. */
+const narrow = (): boolean => typeof matchMedia === 'function' && matchMedia('(max-width: 700px) and (max-aspect-ratio: 11/20)').matches;
+export const groundOf = (stadium: string): { at: string; tall: boolean } | undefined => {
+  const tall = narrow(), at = GROUNDS[`./ground/${NAMES[stadium]}-${tall ? 'tall' : 'wide'}.webp`];
+  return at ? { at, tall } : undefined;
+};
+const here = new Map<string, Promise<void>>(), READY = new Set<string>();
+export const isHere = (at: string): boolean => READY.has(at);
+/** Resolves once it can be shown without a blink. */
+export function fetched(at: string): Promise<void> {
+  if (typeof Image === 'undefined') return new Promise(() => {});
+  if (!here.has(at)) {
+    const img = new Image();
+    img.src = at;
+    here.set(at, (typeof img.decode === 'function' ? img.decode() : new Promise<void>((ok) => { img.onload = () => ok(); })).then(() => { READY.add(at); }, () => { here.delete(at); }));
+  }
+  return here.get(at)!;
+}
+/** All three, while the first cards are looked at: any of them may come with the next card. */
+export const groundsAhead = (): void => { for (const name of Object.keys(NAMES)) { const one = groundOf(name); if (one) void fetched(one.at); } };
