@@ -186,7 +186,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
   interns: {
     kind: "ride",
     tells: () => ({
-      says: "Thirty interns get on. They have all been told to get some experience.",
+      says: "Thirty interns are on this bus. They have all been told to get some experience.",
       options: [
         { id: "take", word: "Take two of them", price: [{ v: "hurt", n: 4 }], gain: [{ v: "card", id: "agency", n: 2 }], then: "The other twenty-eight ask what they could have done better." },
         { id: "carry", word: "Let them do something for you", price: [{ v: "hurt", n: 4 }], gain: [{ v: "remove", n: 1 }], then: "It takes all thirty of them. It is done by the next stop." },

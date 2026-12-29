@@ -1,7 +1,7 @@
 // The door to the figures of Make Them Work! Everything is worked out from what is asked for: the same question gives the
 // same picture, in a page or in node. Nothing is kept but the last drawing of each canvas, to know whether a new one is due.
 import { Raster } from './raster.js'; import { Figure } from './body.js'; import { hero } from './hero.js'; import { GEAR, FOUND } from './gear.js'
-import { blank, POSES, ACTS, stand, walk } from './pose.js'; import { weight } from './actor.js'; import { First, Last, Tag, Bus, Lost, Pass, inWorkShirt } from './scene.js'; import { drawn, entry, someone, cardsOf } from './who.js'
+import { blank, POSES, ACTS, stand, walk, run } from './pose.js'; import { weight } from './actor.js'; import { First, Last, Tag, Bus, Lost, Pass, inWorkShirt } from './scene.js'; import { drawn, entry, someone, cardsOf } from './who.js'
 import { MOW, mowing } from './cast.js'; import { waits, cheers } from './strivers.js'; import { TESS, tessIdle } from './tess.js'; import { greyed } from './colour.js'; import { hash, clamp, smooth, len, sub } from './math.js'; import { soft } from './soft.js'
 
 export const HERO = 'doug'
@@ -9,7 +9,7 @@ export const PLACES = ['head', 'torso', 'pants', 'feet', 'gloves']
 /** the fifteen pieces of the game's own list, and a few it does not have */
 export const GEAR_DRAWN = FOUND.map(([id, g]) => ({ id, place: g.place, name: g.name })), GEAR_SPARE = Object.entries(GEAR).filter(([, g]) => g.spare).map(([id, g]) => ({ id, place: g.place, name: g.name }))
 const said = (l) => Object.entries(l).map(([id, p]) => ({ id, says: p.say, seconds: p.T, kind: p.kind ?? 'act' }))
-export const POSES_DRAWN = [{ id: 'idle', says: 'stands, and does what he does on such a day', seconds: Infinity, kind: 'always' }, { id: 'stand', says: 'only stands', seconds: Infinity, kind: 'always' }, { id: 'walk', says: 'walks', seconds: Infinity, kind: 'always' }, { id: 'mow', says: 'pushes a mower, for everybody', seconds: Infinity, kind: 'always' }, ...said(POSES), ...said(ACTS)]
+export const POSES_DRAWN = [{ id: 'idle', says: 'stands, and does what he does on such a day', seconds: Infinity, kind: 'always' }, { id: 'stand', says: 'only stands', seconds: Infinity, kind: 'always' }, { id: 'walk', says: 'walks', seconds: Infinity, kind: 'always' }, { id: 'run', says: 'runs', seconds: Infinity, kind: 'always' }, { id: 'mow', says: 'pushes a mower, for everybody', seconds: Infinity, kind: 'always' }, ...said(POSES), ...said(ACTS)]
 export const TESS_POSES = Object.entries(TESS).map(([id, p]) => ({ id, says: p.says, seconds: p.T, kind: 'act' }))
 export const WORK_POSES = [{ id: 'work', says: 'at it', seconds: Infinity, kind: 'always' }, { id: 'wait', says: 'sits and cannot sit still', seconds: Infinity, kind: 'always' }, { id: 'signed', says: 'two thumbs up', seconds: Infinity, kind: 'always' }]
 /** who is drawn for good; anybody else is stood in for */
@@ -30,14 +30,15 @@ function channels(who, o) {
   if (mows(o)) { walk(c, (Math.floor(t / MOW_PACE.seconds * 10 + seed * 3) % 10) / 10, 0.55); MOW(c); c.yaw += 14 + yaw; c.headYaw -= 26; c.noSign = true; return c } // he puts his sign down for it
   if (who === 'tess' && TESS[pose]) { stand(c, t + 3, 0.55, 0.8); c.hipX = 0; TESS[pose].run(c, Math.min(t, TESS[pose].T - 0.01), TESS[pose].T); c.yaw += yaw; return c }
   if (who === 'tess' && pose === 'idle') { tessIdle(c, t, seed); c.yaw += yaw; return c }
-  if (pose === 'walk') walk(c, (t / (0.95 - 0.17 * style)) % 1, style)
+  if (pose === 'run') run(c, (t / 0.62) % 1)
+  else if (pose === 'walk') walk(c, (t / (0.95 - 0.17 * style)) % 1, style)
   else if (!him && pose === 'wait') waits(c, t, wait, seed)
   else if (!him && pose === 'signed') cheers(c, t)
   else { stand(c, t + 20, style, seed * 1.37)
     if (act) act.run(c, Math.min(t, act.T - 0.01), act.T, day)
     else if (!him && pose === 'work' && one?.doing) { c.hipX = 0; one.doing(c, t) }
     else if (him && pose === 'idle') { const n = Math.floor(t / STRETCH), p = lot(seed, n, day, lot(seed, n - 1, day)), at = t - n * STRETCH - 1.1 - hash(seed, n * 3) * 0.9; if (at > 0 && at < POSES[p].T) POSES[p].run(c, at, POSES[p].T, day) } }
-  c.yaw += yaw; if (o.sign === false) c.noSign = true; return c
+  c.yaw += yaw; c.headPitch += o.nod ?? 0; if (o.sign === false) c.noSign = true; return c
 }
 function made(who, o) { // a mower goes grey with whoever pushes it; Bryce brings his own
   if (!mows(o) || who === 'rival') return dressed(who, o)
