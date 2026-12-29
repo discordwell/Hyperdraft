@@ -1,6 +1,6 @@
 // Does a choice that is said to cost 10 of a hundred runs really lose ten more of them?
 //
-//   node scripts/school/road/proof.ts [--who knows,keen,genre,blind] [--each 40] [--runs 24] [--cores 2]
+//   node scripts/school/road/proof.ts [--who knows,keen,genre,blind] [--each 60] [--only dear] [--what road,card] [--runs 24] [--cores 2]
 //
 // Takes decisions out of measured runs (measure.ts --bots) that are said to have cost much, and as many whose choice was
 // another than the best but is said to have cost next to nothing, and plays each on to the real end of the run, once after
@@ -26,22 +26,22 @@ function toTheEnd({ at, what }: Decision, line: readonly Key[], n: number): numb
 type Job = { file: string; i: number; what: string; said: number; line: Key[] };
 type Proved = Job & { real: number; runs: number };
 
-function jobs(who: readonly string[], each: number): Job[] {
+function jobs(who: readonly string[], each: number, only: string, what: string): Job[] {
   const all = readdirSync(join(HOME, "bots")).filter((f) => f.endsWith(".cost.json") && who.includes(f.split("-")[0]!)).sort().flatMap((f) =>
     read<Measured>(join(HOME, "bots", f)).rows.flatMap((r) => (r.better === "" || r.best < 5 || r.best > 95 ? [] : [{ file: f.replace(".cost", ""), i: r.i, what: r.what, said: r.cost, line: r.line }])));
-  const lot = lots(7), mixed = (some: Job[]) => some.map((j) => ({ j, by: lot() })).sort((a, b) => a.by - b.by).map((x) => x.j);
+  const lot = lots(7), mixed = all.map((j) => ({ j, by: lot() })).sort((a, b) => a.by - b.by).map((x) => x.j).filter((j) => what === "" || what.split(",").includes(j.what));
   // Of the dear ones as many out of fights as between them: the two go by other parts of the measure.
-  const dear = all.filter((j) => j.said >= 4), cheap = all.filter((j) => Math.abs(j.said) < 0.5), fights = (some: Job[]) => some.filter((j) => j.what === "fight"), others = (some: Job[]) => some.filter((j) => j.what !== "fight");
-  return [dear, cheap].flatMap((some) => [...mixed(fights(some)).slice(0, each / 2), ...mixed(others(some)).slice(0, each / 2)]);
+  const dear = mixed.filter((j) => j.said >= 4), cheap = only === "dear" ? [] : mixed.filter((j) => Math.abs(j.said) < 0.5);
+  return [dear, cheap].flatMap((some) => [true, false].flatMap((fight) => some.filter((j) => (j.what === "fight") === fight).slice(0, each / 2)));
 }
 
 const args = process.argv.slice(2), flag = (name: string, or: string): string => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]!; };
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const out = flag("out", join(HOME, "proof.jsonl")), part = flag("part", ""), all = jobs(flag("who", "knows,keen,genre,blind").split(","), Number(flag("each", "40"))), many = Number(flag("runs", "24"));
+  const out = flag("out", join(HOME, "proof.jsonl")), part = flag("part", ""), chosen = jobs(flag("who", "knows,keen,genre,blind").split(","), Number(flag("each", "60")), flag("only", ""), flag("what", "")), many = Number(flag("runs", "24"));
   const there = () => (existsSync(out) ? readFileSync(out, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Proved) : []);
   if (part !== "") {
     const [k, of] = part.split("/").map(Number) as [number, number], done = new Set(there().map((p) => `${p.file} ${p.i}`));
-    for (const [n, j] of all.entries()) {
+    for (const [n, j] of chosen.entries()) {
       if (n % of !== k || done.has(`${j.file} ${j.i}`)) continue;
       const d = decisions(read<Played>(join(HOME, "bots", j.file))).all[j.i]!;
       const real = mean(Array.from({ length: many }, (_, n) => toTheEnd(d, j.line, 5000 + n) - toTheEnd(d, d.line, 5000 + n)));
@@ -55,9 +55,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const m = mean(these.map((r) => r.real)), off = 1.96 * Math.sqrt(these.reduce((n, r) => n + (r.real - m) ** 2, 0) / (these.length - 1) / these.length);
       console.log(`${name}: ${these.length} decisions, said ${mean(these.map((r) => r.said)).toFixed(1)}; played to the end ${m.toFixed(1)} +-${off.toFixed(1)} runs of 100`);
     };
-    for (const [name, those] of [["in fights", (r: Proved) => r.what === "fight"], ["between fights", (r: Proved) => r.what !== "fight"], ["all", () => true]] as const) {
-      say(`${name}, said to cost 4 and more`, rows.filter((r) => those(r) && r.said >= 4));
-      say(`${name}, said to cost nothing`, rows.filter((r) => those(r) && r.said < 4));
-    }
+    const kinds = [...new Set(rows.map((r) => r.what))].sort(), all: [string, (r: Proved) => boolean][] = [["all", () => true], ["in fights", (r) => r.what === "fight"], ["between fights", (r) => r.what !== "fight"], ...kinds.filter((k) => k !== "fight").map((k): [string, (r: Proved) => boolean] => [`  ${k}`, (r) => r.what === k])];
+    for (const [name, those] of all) for (const [kind, test] of [["4 and more", (r: Proved) => r.said >= 4], ["nothing", (r: Proved) => r.said < 4]] as const) say(`${name}, said to cost ${kind}`, rows.filter((r) => those(r) && test(r)));
   }
 }

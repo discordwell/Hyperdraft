@@ -2,8 +2,10 @@
 
     python scripts/school/road/play.py RUN --ways none,review --learners 2 --runs 2
     python scripts/school/road/play.py RUN --runs 10            (goes on with a run that is there: longer, or with more learners)
+    python scripts/school/road/play.py RUN --ways none,other --page other=scripts/school/road/pages/other.md     (a page somebody else has written)
 
-``none`` begins every run as a newcomer. ``review`` keeps a page of beliefs, and goes back over each run before it writes there. Every run
+``none`` begins every run as a newcomer. ``review`` keeps a page of beliefs, and goes back over each run before it writes there. Any other
+way is the name of a page (``--page``) that its learners are given before every run; ``pages/other.md`` is one that is of no use to them. Every run
 is one headless ``claude`` with nothing of its owner's (``../play.py``): what it knows of the game stands in the order it is given and on
 the game's page. The same command again goes on where it stood, also in the middle of a run. Then: ``node scripts/school/road/measure.ts RUN``.
 """
@@ -21,7 +23,6 @@ import play as table
 
 table.__file__ = __file__  # ``seated`` looks for the seat beside its own file
 table.WHO = "You play a card game by yourself, and to win."
-WAYS = ("none", "review")
 SITTINGS = 8  # so often it is sent back to a run it got up from
 
 ORDER = """{sits} You are one woman against whoever stands on the road, with a deck of cards that grows as you go. A run is three acts, and most runs are lost.
@@ -43,6 +44,8 @@ LATE = """You have just played a run of {name}. {page}
 def the_page(way: str, folder: Path, k: int) -> str:
     if way == "none":
         return ""
+    if way != "review":
+        return f"\n# A page\n\nSomebody who plays card games wrote this for whoever sits down to play.\n\n{(folder / '0.page.md').read_text().strip()}\n"
     if k == 1:
         return "\n# Your page\n\nYou will play many runs of this game. After each you go back over it and keep one page, and that page is all you will have when you begin the next. It is still empty.\n"
     return f"\n# Your page\n\nYou wrote this after your last run. It is all you have of the {k - 1} you have played.\n\n{(folder / f'{k - 1}.page.md').read_text().strip()}\n"
@@ -53,7 +56,7 @@ def the_order(run: road.Run, way: str, folder: Path, k: int) -> str:
     if road.kept(folder, k)["over"]:
         page = the_page(way, folder, k).strip()
         return LATE.format(name=name, page=f"\n\n{page}\n" if k > 1 else "")
-    sits = f"You begin a run of a card game called {name}. " + ("You have never played it." if k == 1 or way == "none" else f"It is your run number {k}.")
+    sits = f"You begin a run of a card game called {name}. " + ("You have never played it." if k == 1 or way != "review" else f"It is your run number {k}.")
     return ORDER.format(sits=sits, rules=road.the_rules(run.game), page=the_page(way, folder, k), begun="You were called away in the middle of the run: it has waited for you. " if road.kept(folder, k)["keys"] else "")
 
 
@@ -95,20 +98,24 @@ def main() -> None:
     p.add_argument("--model", default="claude-sonnet-5-6")
     p.add_argument("--effort", default="low")
     p.add_argument("--seed", type=int, default=1)
-    p.add_argument("--ways", default=",".join(WAYS))
+    p.add_argument("--ways", default="none,review")
+    p.add_argument("--page", action="append", default=[], metavar="WAY=FILE", help="the page the learners of a way are given")
     p.add_argument("--learners", type=int, default=2)
     p.add_argument("--first", type=int, default=1, help="the number of the first of them: two commands at once must not have the same learner")
     p.add_argument("--runs", type=int, default=2)
     p.add_argument("--side", type=int, default=4, help="learners playing at once; each takes about 450 MB")
     a = p.parse_args()
     run = road.open_run(a.run)[1] if (road.HOME / a.run / "run.json").exists() else road.Run(a.game, a.level, a.model, a.effort, a.seed)
-    folder, jobs = road.make_run(a.run, run), []
+    folder, jobs, pages = road.make_run(a.run, run), [], dict(x.split("=", 1) for x in a.page)
     for n in range(a.first, a.first + a.learners):
         for way in a.ways.split(","):
-            if way not in WAYS:
-                p.error(f"no way {way}: {', '.join(WAYS)}")
-            (folder / f"{way}-{n}").mkdir(exist_ok=True)
-            jobs.append((way, n, folder / f"{way}-{n}"))
+            own = folder / f"{way}-{n}"
+            own.mkdir(exist_ok=True)
+            if way not in ("none", "review") and not (own / "0.page.md").exists():
+                if way not in pages:
+                    p.error(f"{way} is no way of learning, and no page: --page {way}=FILE")
+                school.write(own / "0.page.md", Path(pages[way]).read_text())
+            jobs.append((way, n, own))
     with ThreadPoolExecutor(a.side) as pool:
         for done in [pool.submit(learn, run, way, n, a.runs, own) for way, n, own in jobs]:
             done.result()
