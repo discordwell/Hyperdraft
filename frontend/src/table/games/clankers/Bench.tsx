@@ -7,6 +7,7 @@ import { Photo } from './Floor';
 import type { Hall } from './layout';
 import SAID from './said.json';
 import { Cutout, Duo, useStands } from './Machine';
+import { useRollsUp } from './Shift';
 import { Crate, Digits, Price, Sign, says } from './signs';
 import { isPart, type Card, type Clankers } from './types';
 
@@ -42,6 +43,7 @@ function Gauge({ board, hall }: { board: Clankers; hall: Hall }) {
   const now = mine && mine.board.active === 'you' ? Math.min(you.compute, mine.board.you.compute) : you.compute, // what your own card costs is paid as you let it go, not when all it does has been seen
      then = preview?.change('you.compute')?.to, next = typeof then === 'number' ? then : now;
   const yours = board.active === 'you' && board.phase !== 'mulligan', coming = isUnsure(you.compute_next_turn) ? '?' : you.compute_next_turn;
+  const rolls = useRollsUp(now, yours, table.lookingBack), has = rolls ?? now;
   const arc = (i: number) => {
     const a0 = ((130 + i * 28) * Math.PI) / 180, a1 = ((130 + i * 28 + 23) * Math.PI) / 180, p = (a: number, r: number) => `${(Math.cos(a) * r).toFixed(3)} ${(Math.sin(a) * r).toFixed(3)}`;
     return `M${p(a0, 0.8)}A.8 .8 0 0 1 ${p(a1, 0.8)}L${p(a1, 0.62)}A.62 .62 0 0 0 ${p(a0, 0.62)}Z`;
@@ -49,10 +51,10 @@ function Gauge({ board, hall }: { board: Clankers; hall: Hall }) {
   const changes = then !== undefined && next !== now;
   return (
     <div className="clk-gauge" style={{ fontSize: (phone ? 27 : 54) * s }} {...says(`${now} compute left, ${coming} next turn`, SAID.compute.you)}>
-      <svg viewBox="-1.15 -1.15 2.3 2.3">
+      <svg viewBox="-1.15 -1.15 2.3 2.3" data-over={rolls === null ? undefined : ''}>
         <circle r="1.1" fill="url(#clk-brass)" stroke="#3e2a0a" strokeWidth=".04" /><circle r=".92" fill={yours ? 'url(#clk-glass)' : 'url(#clk-glass-off)'} />
-        {Array.from({ length: 10 }, (_, i) => <path key={i} d={arc(i)} fill={yours && i < Math.min(now, next) ? '#2c7453' : yours && i < now ? '#fffaf0' : '#cfc6ac'} stroke={yours && i >= next && i < now ? '#cf3f1f' : 'none'} strokeWidth=".05" />)}
-        <Digits n={yours ? next : 0} high={0.86} ink={yours ? '#20292c' : '#8b8778'} />
+        {Array.from({ length: 10 }, (_, i) => <path key={i} d={arc(i)} fill={yours && i < Math.min(has, next) ? '#2c7453' : yours && i < has ? '#fffaf0' : '#cfc6ac'} stroke={yours && i >= next && i < now ? '#cf3f1f' : 'none'} strokeWidth=".05" />)}
+        <Digits n={yours ? rolls ?? next : 0} high={0.86} ink={yours ? '#20292c' : '#8b8778'} />
       </svg>
       {changes && <Sign kind="dial" n={now} className="clk-gauge-was" />}
       <small>next turn {coming}</small>
