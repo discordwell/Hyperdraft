@@ -1,14 +1,14 @@
 {
- "commit": "59c48b97fa839a8c269a7a7c02ba6ddc7a1c44a2",
+ "commit": "849b235889885121dc277e5af9d5236c832603ca",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yes! Put it up with the other Hyperdraft games and give me a direct link.",
   "at": "2026-12-25T22:53:00Z"
  },
- "moved": "2026-12-28T11:35:01Z",
+ "moved": "2026-12-29T01:07:33Z",
  "news": {
-  "said": "A run you keep now shows every stop, every fight and every turn, even if the game was updated while you were playing it. And Why did I lose? answers within a minute and a half.",
-  "at": "2026-12-28T11:35:01Z"
+  "said": "After you improve a card you see it change before it goes to your deck, and a finished run shows what each thing in a shop cost.",
+  "at": "2026-12-29T01:07:33Z"
  }
 }
