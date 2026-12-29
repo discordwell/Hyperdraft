@@ -22,7 +22,9 @@
 @keyframes scp-anyway { to { opacity: 1; } }
 .scp-dive { position: absolute; inset: 0; isolation: isolate; /* nothing of the house lies over the great curtain */ transform-origin: 0 0; }
 .scp-house { transition: opacity .16s; }
-.scp[data-inside] .scp-house { opacity: 0; transition-duration: .12s; } /* only its walls grow past us: its numbers and whoever climbs stood as high as the page under those of the corridor (2026-12-29) */
+/* Its walls and the pictures on them grow past us; its numbers and whoever climbs stood as high as the page under those of the corridor, and without its pictures the house was
+   empty before anybody had moved (2026-12-29). */
+.scp[data-inside] :is(.scp-house > :not(.scp-upstairs, .scp-cell, .scp-shaft), .scp-upstairs :is(.scp-label, .scp-vault-n), .scp-door > :not(.scp-house-front), .scp-cell :is(.scp-laid-name, .scp-laid-known, .scp-meant, .scp-stake, .scp-lock, .scp-worked, .scp-too-poor, .scp-office-cards, .scp-office-maybe, .scp-office-shut)) { opacity: 0; transition: opacity .12s; }
 .scp[data-inside] .scp-dive { visibility: hidden; } /* seen while it is left (`travel`) */
 .scp-house { position: absolute; width: calc(1728 * var(--u)); height: calc(894 * var(--u)); }
 .scp[data-phone] .scp-house { width: calc(390 * var(--u)); height: calc(800 * var(--u)); }
