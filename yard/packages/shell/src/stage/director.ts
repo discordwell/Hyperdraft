@@ -720,6 +720,8 @@ export type DirectorEnv = {
   strikes?(who: FigureId): boolean;
   /** Whether `who` has somebody on it who gives the order for its blow, and so is told of that (`Told.swing`), while the stage goes on moving it as any other. Absent: not. */
   manned?(who: FigureId): boolean;
+  /** How far to the right of where the stage has it `who` is seen, in px: its parts that go along with it go there. Absent: not. */
+  apart?(who: FigureId): number;
   /** Whether `who` answers a blow with its own body (`Told.struck`), whatever its look. Absent: only as its look has it. */
   answers?(who: FigureId): boolean;
   /** Whether `who` watches the one it faces, and is told of its moves (`Told.saw`). Absent: not. */
@@ -3736,7 +3738,7 @@ export class Director {
     for (const r of this.rigs.values()) {
       if (out.has(r.who) || r.leaveAt !== null) continue;
       const own = r.carried && (this.moveAt(r, t) !== undefined || this.awayAt(r, t) > 0);
-      const x = r.side * r.lunge.at(t) + (own ? moved(r.who) : 0);
+      const x = r.side * r.lunge.at(t) + (own ? moved(r.who) : 0) + (this.env.apart?.(r.who) ?? 0);
       if (Math.abs(x) >= 0.5) out.set(r.who, { x, y: 0, left: 1, steps: true });
     }
     return out;

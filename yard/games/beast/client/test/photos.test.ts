@@ -15,7 +15,7 @@ import { nextPictures } from "../next.ts";
 import type { BeastObs } from "../shape.tsx";
 import { BAYS } from "../skin/back_in.ts";
 import { photograph } from "../skin/body/film-files.ts";
-import { fighting, fights, jumping } from "../skin/body/film-figure.ts";
+import { fighting, fights, jumping, winding } from "../skin/body/film-figure.ts";
 import { makeCast } from "../skin/cast.ts";
 import { type Stance, stanced } from "../skin/foe-acts.ts";
 import type { Mood } from "../skin/kit.ts";
@@ -97,6 +97,20 @@ it("shows somebody who goes over to him in one blow, and standing from the momen
   expect(seen.filter((x, k) => x !== seen[k - 1])).toEqual([0, 1, 0]);
   // And at once in the next one.
   expect(sees({ eyes: 1, down: 0, flees: 0, pale: 0, goes: -10 } as Mood, 1, 3)).toBe(1);
+});
+
+// 2026-12-28: a photograph went for him with no weight in it. And as that was tried, whoever shoots from his place was held through all of his blow, and never seen to fire.
+it("holds whoever goes over to him for a moment where he stands, drawn back, and has him there as soon as the stage; and holds nobody who strikes from his place", () => {
+  const seenOf = (way: readonly number[]) => {
+    const winds = winding();
+    winds.goes([way[0]!, 0], 1 / 60, 0);
+    return way.map((x) => ({ x: x + winds.goes([x, 0], 1 / 60, 1)[0], holds: winds.holds(), much: winds.much() }));
+  };
+  // Where the stage had the D-Class every 60th of a second, in his heights, from his first step to the blow a quarter of a second later; and one who shoots.
+  const over = seenOf([1.39, 1.36, 1.2, 0.9, 0.6, 0.3, 0, -0.3, -0.6, -0.61, -0.8, -1.2, -1.57, -2, -2.4, -3.4, -3.4]), held = over.filter((x) => x.holds);
+  expect([held.length, Math.min(...held.map((x) => x.x)), Math.max(...held.map((x) => x.much)), over.at(-1)!.x]).toEqual([8, 1.39, 1, expect.closeTo(-3.4)]);
+  const shot = seenOf([1.39, 1.38, 1.36, 1.35, 1.35, 1.36, 1.38, 1.39]);
+  expect([shot.filter((x) => x.holds).length < 4, shot.at(-1)!.x, shot.at(-1)!.much]).toEqual([true, 1.39, 0]);
 });
 
 // 2026-12-28, filmed: SCP-303 slid over the floor to him with its steel doorway, and SCP-738's man with his desk; and what the stage throws a striker back made it flicker between two places.
