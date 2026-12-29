@@ -153,7 +153,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, under, up
     return by.some(Boolean) ? <Ticket by={by} who={who} kind={kind} say={ticketSays({ by, who, kind, if: bet?.won && bet.lost ? who : null, mostly: true })}>{between(by)}</Ticket> : null;
   };
   const trader = house.trades_at?.includes(place) && board.cards[`${who}_trades`] ? `${who}_trades` : undefined; // yours shows it once she is in your hand
-  const turn = Math.max(34, size * 1.12);
+  const turn = Math.max(25, size); // on a phone it lay on the cats of their couch
   return (
     <span ref={own} className="cats-sign" data-aside={aside === null ? undefined : ''} data-who={who} data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place && !helps ? '' : undefined} data-over={up && here ? '' : undefined} style={{ '--h': `${size}px`, '--up': up, '--aside': `${aside ?? 0}px`, ...style } as CSSProperties}>
       {trader && <span className="cats-trades" data-look={trader} data-small="no" style={{ '--r': `${turn}px` } as CSSProperties}><Mark of="swap" size={turn} /></span>}

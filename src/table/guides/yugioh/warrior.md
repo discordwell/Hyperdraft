@@ -32,7 +32,7 @@ D.D. Warrior Lady banishes the monster she fights whether she wins or loses: sen
 
 ## Against Goat Control
 
-Up to turn 15 you win six in ten, from turn 16 on they win two in three. Thousand-Eyes Restrict eats your best; then Exiled Force destroys it, or Book of Moon turns it down, and it holds nobody back and falls to any Warrior. The A. Forces and Goblin Attack Force do little here.
+Up to turn 11 you win six in ten, from turn 16 on they do. Thousand-Eyes Restrict eats your best; then Exiled Force destroys it, or Book of Moon turns it down, and it holds nobody back and falls to any Warrior. The A. Forces and Goblin Attack Force do little here.
 
 ## Against Burn
 

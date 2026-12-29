@@ -31,7 +31,7 @@ vi.mock('../../kit', async (real) => ({
 }));
 afterEach(() => { holds = null; vi.useRealTimers(); });
 
-const room = layoutOf(1728, 894), empty = { score: 0, couch: [], sunbeam: [], bowl: [], hand: [], hand_size: 0, counts: {}, points: {}, sick: false, holds: 4 };
+const room = layoutOf(1728, 894), empty = { head: { key: 'karen' }, score: 0, couch: [], sunbeam: [], bowl: [], hand: [], hand_size: 0, counts: {}, points: {}, sick: false, holds: 4 };
 const boardOf = (more: object, you: object = {}, foe: object = {}) => ({ phase: 'lead', turn: 3, rounds: 10, trick: null, marks: {}, cards: {}, ...more, you: { ...empty, ...you }, foe: { ...empty, ...foe } }) as unknown as CatsBoard;
 const cardsOf = (...keys: string[]) => Object.fromEntries(keys.map((key) => [key, { key, name: key, number: 3, kind: 'cat' }]));
 
@@ -311,6 +311,21 @@ it('a finger reads the rounds, and goes back to the one it has read', () => {
   expect(back).not.toHaveBeenCalled();
   fireEvent.click(line());
   expect(back).toHaveBeenCalledTimes(1);
+});
+
+// 29, S4: their number stood at 13 for two rounds, and the bowl beside it said 11 and the paw +3. Five points were counted up to 13 while one more came; both were due in one
+// moment, the clock dropped the fraction of a millisecond between them, and the 13 came last.
+it('a point that comes close behind others is not taken back by them', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const cards = cardsOf('bun', 'lord'), of = (foe: number) => boardOf({ cards }, { score: 9 }, { score: foe }), table = { over: null, lookingBack: false, beatMs: 700, coming: null } as never;
+  const lies = (cat: string, side: Who, more: object) => ({ kind: 'lies', cat, side, place: 'bowl', set: {}, ...more }) as never;
+  const { result, rerender } = renderHook(({ board, beat, late }: { board: CatsBoard; beat: never | null; late: number }) => useCounting(room, board, table, beat, late, { current: null }), { initialProps: { board: of(8), beat: null, late: 0 } as never });
+  const goes = async (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
+  rerender({ board: of(13), beat: lies('bun', 'foe', { gains: { foe: [['bun', { bowl: 5 }]] } }), late: 200 } as never);
+  await goes(400.4);
+  rerender({ board: of(14), beat: lies('lord', 'you', { gains: { you: [] } }), late: 200 } as never);
+  await goes(3000);
+  expect(result.current.scores.foe).toBe(14);
 });
 
 // 29: the points of a round fly to the number of the house, which goes up as they arrive. However one hurries, and whether one looks back, it ends as the score is.

@@ -60,13 +60,14 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
     DuelDeck("goat", "Goat Control", "Block with four sheep, turn one into a strong monster, and destroy their cards until they run out.",
              "Black Luster Soldier - Envoy of the Beginning", _cards("""
         1 Black Luster Soldier - Envoy of the Beginning
-        1 Chaos Sorcerer
         1 Airknight Parshath
         1 Tribe-Infecting Virus
         1 Breaker the Magical Warrior
         1 D.D. Warrior Lady
         2 Blade Knight
         1 Cannon Soldier
+        1 Exiled Force
+        1 Mystic Tomato
         2 Magician of Faith
         1 Sangan
         1 Sinister Serpent
@@ -77,15 +78,16 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Heavy Storm
         2 Mystical Space Typhoon
         1 Snatch Steal
+        1 Monster Reborn
         1 Premature Burial
         2 Nobleman of Crossout
-        3 Metamorphosis
+        2 Metamorphosis
         3 Scapegoat
         1 Book of Moon
         1 Mirror Force
         1 Torrential Tribute
         1 Ring of Destruction
-        2 Sakuretsu Armor
+        1 Sakuretsu Armor
         1 Raigeki Break
         1 Call of the Haunted
         1 Bottomless Trap Hole
