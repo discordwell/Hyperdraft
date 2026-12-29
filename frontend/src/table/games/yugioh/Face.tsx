@@ -21,7 +21,7 @@ export function Face({ card, size }: FaceProps<Card>) {
     <span className="yg-face-numbers" data-low="">
       <Chip tone="attack"><Sign name="blade" /><b>{card.atk}</b></Chip>
       {large && <Chip tone="guard"><Sign name="shield" /><b>{card.def}</b></Chip>}
-      {!!card.tributes && card.stands === undefined && <Chip className="yg-cost" tone="plain">{Array.from({ length: card.tributes }, (_, i) => <Sign key={i} name="give" />)}</Chip>}
+      {!!card.tributes && !card.own_way && card.stands === undefined && <Chip className="yg-cost" tone="plain">{Array.from({ length: card.tributes }, (_, i) => <Sign key={i} name="give" />)}</Chip>}
     </span>
   );
   return (

@@ -12,6 +12,7 @@ import { DoorSea, Hidden, Path } from './Screens';
 import { Eye, Plate, Price, withSigns } from './signs';
 import lesson from './lesson.json';
 import type { Lesson } from '../../lesson-steps';
+import { Telegraph } from './Telegraph';
 import TERMS from './terms.json';
 import WORDS from './words.json';
 import './depths.css';
@@ -34,10 +35,11 @@ function counts(card: Card, board?: DepthsBoard): string {
 /** How a boat in the water stands, in words: who sees it, and whether it can fire. Not that it was "found": one that came to light by firing or
  * guarding was not, and a Diesel Whisper, which draws when it is found, said both (2026-12-27). */
 function stands(card: Card, id: string, board: DepthsBoard): string {
+  if (card.at !== undefined && board.depths[card.at].flare) return 'A Star Shell lights this depth now: what lies there is seen all the same.'; // (Q9, 2026-12-29)
   if (!isBoat(card) || card.kind !== 'boat') return '';
   const mine = sideOf(board, id) === 'you';
   const lit = board.depths[card.depth!].lit && card.seen;
-  const seen = lit ? 'In the light: both sides see it.' : mine
+  const seen = lit ? (board.depths[card.depth!].flare ? 'A Star Shell lights this depth: both sides see it.' : 'In the light: both sides see it.') : mine
     ? card.seen ? 'They see it until it dives.' : `They see only a shadow here${card.they_know_it ? ', and know which boat it is' : ''}.`
     : card.seen ? 'You see it until it dives.' : 'You know which boat this is, and it lies in the dark: look at it before you fire.'; // seen before, or told by what only that boat does (Q6, 2026-12-29)
   const hurt = typeof card.hull === 'number' && typeof card.left === 'number' && card.left < card.hull ? `Hull ${card.left} of ${card.hull}.` : ''; // the numbers stand on her; how much there was does not
@@ -61,6 +63,7 @@ export default defineGame<DepthsBoard>({
   Face,
   Ending,
   Story,
+  TurnSign: Telegraph,
   Picture: DoorSea,
   DeckFace: ({ deck }) => <Painting art={deck.art} width={320} />,
   intro: [
@@ -79,7 +82,7 @@ export default defineGame<DepthsBoard>({
   about: (card, id, board) => {
     if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: 'Nobody on your side has found it.', glance: true };
     const place = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
-    return { text: [toReader(card), isBoat(card) && card.kind === 'boat' ? '' : counts(card, board), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: toReader(card) || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: [...(card.keys ?? []), ...(card.keys?.some((key) => /\bguard/i.test((TERMS as Record<string, string>)[key] ?? '')) ? ['Guard'] : [])], wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
+    return { text: [toReader(card), isBoat(card) && card.kind === 'boat' ? '' : counts(card, board), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: toReader(card) || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: [...(/\bfound\b/.test(card.text ?? '') ? ['Find'] : []), ...(card.keys ?? []), ...(card.keys?.some((key) => /\bguard/i.test((TERMS as Record<string, string>)[key] ?? '')) ? ['Guard'] : [])], wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
   },
   emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
   beat: (raw, board, step) => beat(raw, board, step),

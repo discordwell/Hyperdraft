@@ -1,7 +1,6 @@
 /** Your cards: alike ones lie on each other, and they are kept in order (Pokémon, then what is played, then Energy). */
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Thing, usePlay } from '../../kit';
-import { useAside } from '../../kit/Hand';
 import { makesWay } from '../../kit/read';
 import type { Card, PkBeat, PokemonBoard } from './types';
 import { handCame } from './arrive';
@@ -12,18 +11,20 @@ import { Back } from './signs';
 const ORDER: Record<Card['kind'], number> = { 'Pokémon': 0, Supporter: 1, Item: 2, Tool: 3, Stadium: 4, Energy: 5 };
 const STAGES = { Basic: 0, 'Stage 1': 1, 'Stage 2': 2 };
 
+interface Size { width: number; card: number; read: number }
 interface Heap { id: string; n: number; ghost: boolean; card: Card | undefined }
 
 export function PokemonHand() {
   const { zone, card, raised, hold, bind, board, looking, pointer, preview, table: { moves, step: last, steps, lookingBack } } = usePlay<PokemonBoard>();
   const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 0, card: 0, read: 0 });
+  const [sizes, setSizes] = useState<{ open: Size; tray?: Size }>({ open: { width: 0, card: 0, read: 0 } });
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
     const measure = () => {
-      const w = el.querySelector<HTMLElement>('.t-hand-gauge')?.offsetWidth ?? 0, read = el.querySelector<HTMLElement>('.t-read-gauge')?.offsetWidth ?? 0;
-      setSize((was) => (was.width === el.clientWidth && was.card === w && was.read === read ? was : { width: el.clientWidth, card: w, read }));
+      const now: Size = { width: el.clientWidth, card: el.querySelector<HTMLElement>('.t-hand-gauge')?.offsetWidth ?? 0, read: el.querySelector<HTMLElement>('.t-read-gauge')?.offsetWidth ?? 0 };
+      const at = el.closest<HTMLElement>('.pk')?.dataset.tray === undefined ? 'open' : 'tray';
+      setSizes((was) => (was[at]?.width === now.width && was[at]?.card === now.card && was[at]?.read === now.read ? was : { ...was, [at]: now }));
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -32,9 +33,9 @@ export function PokemonHand() {
     return () => watch.disconnect();
   }, []);
 
-  const away = inTray(board);
-  useAside(box, away);
-
+  const away = inTray(board); // each card goes to its new place by itself (motion.tsx); the row must not go too: they jumped to the right and lay on each other (2026-12-29)
+  // Beside a tray it is known at once how small the hand is there (`.pk[data-tray] .pk-hand`): measured a moment later, the cards had set out for other places, and lay on each other on the way.
+  const { open } = sizes, size = !away ? open : sizes.tray ?? (typeof window !== 'undefined' && window.innerWidth > 700 ? { ...open, width: (open.card / 150) * 302, card: (open.card / 150) * 112 } : open);
   const boards = useRef({ was: board, now: board });
   if (boards.current.now !== board) boards.current = { was: boards.current.now, now: board };
   const own = new Set(handCame(boards.current.was, board, last).filter((c) => c.from !== 'deck').map((c) => c.id)); // `Lands.tsx` brings them
