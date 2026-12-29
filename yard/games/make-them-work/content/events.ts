@@ -124,7 +124,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
   wrongbus: {
     kind: "ride",
     when: (s) => elsewhere(s).length > 0,
-    often: 4,
+    often: 8,
     tells: ({ full }) => ({
       says: "This is the wrong bus. It stops everywhere.",
       options: [

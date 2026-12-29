@@ -87,7 +87,7 @@ export const meetHands = (w: Doing<Mine>): MeetHands => ({
   quits(who) {
     const card = w.s.deck.find((c) => whoOf(c.id) === who);
     if (card !== undefined) w.part(card);
-    else [w.s.own.along, w.s.own.passed] = [w.s.own.along.toSpliced(w.s.own.along.indexOf(who), 1), []];
+    else w.s.own.along = w.s.own.along.toSpliced(w.s.own.along.indexOf(who), 1);
   },
   strip: (id) => void (w.s.artifacts = w.s.artifacts.filter((x) => x.id !== id)),
   later: (what) => void w.s.own.later.push(what),

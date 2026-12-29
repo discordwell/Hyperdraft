@@ -37,8 +37,8 @@ export const FRIDGE = ["On his fridge hangs an old list: THIS WEEKEND. None of i
  * `bears`: whoever is along costs him patience as each fight begins (fight/people.ts `bearing`). A run begun before that, 28 December
  * 2026, has none of it, and goes on as it began. `met`: the random encounters of earlier runs, the longest ago first, so that what is new comes before
  * them. `later`: money agreed on in one that is still to come or to go, `settled`: what of it came or went with the last fight. `roams`: he stays on the
- * bus, and the next stop can be on any street. `asked`: how often somebody wanted to come along. `passed`: whom he has said no to since his row was last
- * another one: with three in it he is not asked about them again.
+ * bus, and the next stop can be on any street. `asked`: how often somebody wanted to come along. `passed`: who wanted to come along and
+ * was not taken: with three along he is not asked about them again.
  */
 export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean; met: string[]; later: Later[]; settled: { by: string; n: number }[]; roams: boolean; asked: number; passed: string[]; /** His people are cards of his list, and nobody sits on a chair (fight/joins.ts). */ people?: "cards" };
 /** `bus`: the fight that begins now has the night bus outside. */
@@ -55,9 +55,7 @@ const CHAIRS_ASKED: PageRules<ChairsAsk, Mine> = {
   ...CHAIRS_PAGE,
   act(w, a, at) {
     const { own } = w.s;
-    if (a.do === "come") own.passed = at.from.filter((who) => who !== a.who);
-    else if (a.do === "home") own.passed = [];
-    else if (a.do === "done") own.passed = [...new Set([...own.passed, ...at.from])];
+    if (a.do === "come" || a.do === "done") own.passed = [...new Set([...own.passed, ...at.from])].filter((who) => a.do !== "come" || who !== a.who);
     CHAIRS_PAGE.act(w, a, at);
   },
 };
