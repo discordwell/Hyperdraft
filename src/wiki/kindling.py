@@ -281,6 +281,12 @@ def _key(name: str) -> schema.CardKey:
     return schema.CardKey(module=_MODULE, name=name)
 
 
+def _of_its_ghost(h: C.Haunt) -> str:
+    """Of the ghost, and not of the creature whose page it stands on: "It has 3 more health" was read of Twiglet itself (a new player, 2026-12-29)."""
+    said = words.ghost(h).split(": ", 1)[1]
+    return said[0].upper() + said[1:]
+
+
 def _card(card: C.Card) -> schema.WikiCard:
     if card.kind != C.KIN:
         crystal = len(card.lights) == _CRYSTAL
@@ -289,7 +295,7 @@ def _card(card: C.Card) -> schema.WikiCard:
             stats={"Fed, it gives": words.lights(card.lights)}, face_stats={"Gives": words.lights(card.lights)}, art=card.art,
             group="Crystals" if crystal else "Charms" if card.kind == C.CHARM else "Places")
     haunt = BOOK.haunts[card.haunt]
-    said = [words.text(card), words.becomes(card, BOOK.grows.get(card.id, ())), f"Haunt: {haunt.name}."]
+    said = [words.text(card), words.becomes(card, BOOK.grows.get(card.id, ())), f"Its ghost leaves Haunt: {haunt.name}."]
     return render.card(
         _MODULE, card.name, apart=bool(card.needs), rules_text=" ".join(filter(None, said)), cost=words.lights(card.needs) or None,
         type_line=words.size(card).capitalize(), face_stats={"Health": card.health, **({} if card.needs else {"Gives": words.lights(card.lights)})},
@@ -309,7 +315,7 @@ def build() -> schema.WikiPayload:
         manual=[render.section(numbers, id, heading, paragraphs, _RULES + proof, questions)
                 for id, heading, paragraphs, questions, proof in MANUAL],
         glossary=[*(render.glossary_entry(numbers, term, says, _RULES + _PROOF[where]) for term, says, where in GLOSSARY),
-                  *(schema.GlossaryEntry(term=f"Haunt: {h.name}", icon=None, sentence=words.haunt(h), proof=_RULES + "test_each_haunt_does_what_it_says")
+                  *(schema.GlossaryEntry(term=f"Haunt: {h.name}", icon=None, sentence=_of_its_ghost(h), proof=_RULES + "test_each_haunt_does_what_it_says")
                     for h in BOOK.haunts.values())],
         cards=cards,
         decks=[render.deck(d.name, {_key(BOOK.cards[c].name): n for c, n in d.counts.items()}, line=d.line, art=d.art) for d in DECKS.values()],

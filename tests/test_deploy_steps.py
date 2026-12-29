@@ -211,3 +211,30 @@ def test_stages_a_crash_left_behind_go_and_the_search_never_stops_a_deploy(tmp_p
         assert sorted(p.name for p in tmp_path.iterdir()) == ["somebody-elses", "tmp.running"]
     finally:
         shut.chmod(0o700)
+
+
+# Step 6 (scripts/deploy/line.sh): the new site was up when the line to the host broke at the copy of caddy.conf ("scp: Connection closed"), and the deploy
+# was told as failed (2026-12-29).
+def last_steps(tmp_path: Path, breaks: int, run: str) -> tuple[subprocess.CompletedProcess, list[str]]:
+    """``run`` with an ssh and an scp whose first ``breaks`` calls break off."""
+    calls = tmp_path / "calls"
+    for name in ("ssh", "scp"):
+        fake = tmp_path / name
+        fake.write_text(f'#!/bin/bash\necho {name} >> {calls}\n[ "$(wc -l < {calls})" -gt {breaks} ] || {{ echo "{name}: Connection closed" >&2; exit 255; }}\n'
+                        '[ "$1" != false ] || exit 1\n')
+        fake.chmod(0o755)
+    script = f'set -euo pipefail; SSH=({tmp_path}/ssh) SCP=({tmp_path}/scp) SSH_HOST=host; . {ROOT}/scripts/deploy/line.sh; {run}'
+    r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=30, env={**os.environ, "AGAIN_AFTER": "0 0 0"})
+    return r, calls.read_text().split()
+
+
+def test_a_line_that_breaks_after_the_site_is_up_does_not_fail_the_deploy(tmp_path):
+    r, calls = last_steps(tmp_path, 1, "again site_settings caddy.conf site")
+    assert (r.returncode, calls) == (0, ["scp", "scp", "ssh"])
+    r, calls = last_steps(tmp_path, 9, "again site_settings caddy.conf site")
+    assert r.returncode == 255  # a host that stays away is still told
+
+
+def test_what_a_command_itself_answers_is_not_asked_again(tmp_path):
+    r, calls = last_steps(tmp_path, 0, 'again "${SSH[@]}" false')
+    assert (r.returncode, calls) == (1, ["ssh"])

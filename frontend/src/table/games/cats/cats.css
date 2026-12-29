@@ -125,8 +125,8 @@
 .cats-ticket:has(> .cats-of) { grid-auto-flow: column; column-gap: .22em; }
 .cats-ticket b { display: flex; align-items: center; gap: .16em; }
 .cats-ticket > .cats-mark { margin: -.1em 0 .16em; }
-.cats-danger { position: absolute; right: calc(100% - .3em); top: -.5em; rotate: -4deg; }
-.cats[data-phone] .cats-danger { right: auto; left: .5em; top: auto; bottom: calc(100% - .3em); } /* beside it is the number */
+.cats-danger { position: absolute; margin-right: calc(var(--nth, 0) * .9em); right: calc(100% - .3em); top: -.5em; rotate: -4deg; }
+.cats[data-phone] .cats-danger { right: auto; margin: 0; left: calc(.5em + var(--nth, 0) * 1.3em); top: auto; bottom: calc(100% - .3em); } /* beside it is the number */
 .cats-danger::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #fbf1da; box-shadow: 0 0 0 2px var(--t-bad), 0 2px 4px rgb(25 15 50 / .4); }
 /* two ends of one trick: two halves of a ticket, torn along the dots */
 .cats-torn { position: relative; z-index: 3; display: flex; }
@@ -400,6 +400,10 @@
 
 /* ---- the match in one picture */
 .cats-story { width: 100%; }
+.cats-story-row { display: flex; border-radius: 10px; background: linear-gradient(rgb(196 63 99 / .08) 50%, rgb(61 102 181 / .1) 50%); }
+.cats-story-row > .cats-story-rounds { flex: 1; min-width: 0; }
+.cats-story-sides { display: grid; place-items: center; width: 30px; }
+.cats-story-sides > span { position: relative; width: 28px; height: 28px; scale: .8; }
 .cats-story-rounds { touch-action: pan-y; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 150px; }
 .cats-story-rounds button { position: relative; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; --long: calc(var(--far) * 34px + 2px); }
 .cats-story-rounds button::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid rgb(58 45 69 / .16); }
@@ -423,7 +427,8 @@
 .cats-story-rounds [data-did=foe] .cats-story-cat { transform-origin: 50% 0; top: calc(50% + 10px); bottom: auto; }
 .cats-story-rounds [data-told]:not([data-way], [data-did]) .cats-story-cat { display: block; bottom: calc(50% + 11px); transform-origin: 50% 100%; } /* it brought neither side anything */
 .cats-story-nil { position: absolute; left: 50%; bottom: calc(50% + 13px); translate: -50% 0; line-height: 0; color: rgb(58 45 69 / .55); }
-.cats-story-rounds [data-told] .cats-story-nil { display: none; }
+.cats-story-rounds [data-told]:not([data-did]) .cats-story-nil { display: none; }
+.cats-story-rounds [data-did=you] .cats-story-nil { bottom: auto; top: calc(50% + 13px); } /* across the line from who did something in it */
 .cats-story-rounds [data-turned] .cats-story-cat { box-shadow: 0 0 0 3px var(--t-bad); }
 .cats-story-rounds [data-turned][data-way=you] .cats-story-cat { box-shadow: 0 0 0 3px var(--t-good); }
 .cats-story-line { display: block; width: 100%; min-height: 2.24em; margin: 8px 0 0; padding: 0; border: 0; background: none; color: inherit; font: 500 16px/1.12 var(--t-font); text-wrap: balance; cursor: pointer; }
