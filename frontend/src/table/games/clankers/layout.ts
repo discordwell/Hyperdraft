@@ -20,15 +20,17 @@ export interface Hall {
   bench: number;
   /** The underside of the crane's girder. */
   girder: number;
+  /** How high a card lies on the bench. */
+  hand: number;
 }
 
 export function hallFor(width: number, height: number): Hall {
   if (width <= 700 && height > 456) { // a small phone on its side has the hall of the desk (`clankers.css` asks the same: 500 with the strip above)
-    const s = width / 390, h = height / s, bench = h - 204;
-    return { phone: true, s, w: 390, h, mid: 195, k: 1, wall: (150 / 596) * bench, bench, girder: (29 / 596) * bench };
+    const s = width / 390, h = height / s, more = Math.max(0, Math.min(10, (h - 680) * 0.4)), bench = h - 204 - more; // a tall one has a little floor to spare, and more would lay the numbers of a crowd on each other: its hand was a row of signs with nothing to be seen behind them (the film report, 2026-12-29)
+    return { phone: true, s, w: 390, h, mid: 195, k: 1, wall: (150 / 596) * bench, bench, girder: (29 / 596) * bench, hand: 106 + more };
   }
   const s = height / 904, w = width / s;
-  return { phone: false, s, w, h: 904, mid: w / 2, k: Math.min(1, w / 1728), wall: 285, bench: 728, girder: 83 };
+  return { phone: false, s, w, h: 904, mid: w / 2, k: Math.min(1, w / 1728), wall: 285, bench: 728, girder: 83, hand: 158 };
 }
 
 /** Yours stand right of the middle, theirs left. */

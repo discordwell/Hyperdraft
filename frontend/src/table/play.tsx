@@ -472,9 +472,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [rested, laying, ways, aim, moves, hold, nowhere, sole, unseen, lone, again, asked]);
   const fires = useMemo(() => {
     const finger = by === 'tap' || (by === 'click' && pointer.current.touch); // pulled to a place that then asked for a target, it is no tap, and the target is touched all the same
-    const got = hold && finger && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere) : null;
+    const got = hold && finger && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere, sole) : null;
     return lone ?? (got?.kind === 'move' && (replies || (game.fires?.(got.move, board) ?? !!doesOf(got.move))) ? got.move : null);
-  }, [lone, replies, game, board, hold, by, sent, ways, aim, moves, nowhere]);
+  }, [lone, replies, game, board, hold, by, sent, ways, aim, moves, nowhere, sole]);
 
   /** Where the things that can be aimed at stood before anything was foreseen for this hold: what is shown may push one of them
    * out from under the hand. An attacker that a block lifted by 44 px was let go of on nothing (2026-12-24). */
@@ -631,8 +631,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setNotes(null);
     // A finger is shown first what its tap would do, where that can only be one thing.
     const { spots } = live.current.questionOf(next), place = [...spots.keys()].find((spot) => !spot.startsWith('thing:'));
-    setAim(how !== 'tap' || place === undefined ? null : spots.has(TABLE) ? TABLE : new Set([...spots.values()].flat()).size === 1 ? place : null);
-  }, []);
+    const all = new Set([...spots.values()].flat()), waits = !!game.showsFirst && [...all].some((m) => m.placement !== null); // the open table stands for the only place too
+    setAim(how !== 'tap' || place === undefined || waits ? null : spots.has(TABLE) ? TABLE : all.size === 1 ? place : null);
+  }, [game]);
 
   /** Pulled along and still where it was taken up: let go there it is put back, whoever stands there too. A player who set their own figure down
    * again to think struck the one on the square before it (Minecraft on a phone, 2026-12-24). */

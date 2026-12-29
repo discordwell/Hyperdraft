@@ -201,6 +201,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
       </Place>
       <Place name={cell.corridor} theirs={cell.corridor} className="scp-shaft" style={box(c)} label={`The way to ${office ? 'the office' : `cell ${place}`}`} data-say={SAYS.way}>
         {cell.doors.map((d, i) => <DoorSlab key={d} id={d} place={place} i={i} s={s} mine={guards} aimed={breaking && !aimed?.targets.includes(d)} />)}
+        {table.beat?.kind === 'unasked' && table.beat.place === cell.place && <span className="scp-unasked" data-say={SAYS.unasked(Number(table.beat.n))}>{table.beat.n ? <><Sign is="coin" not />{String(table.beat.n)}</> : <Sign is="close" not />}</span>}
         {comes && <span className="scp-door scp-door-comes" style={box(relative(slotOf(s, place, 0), c))}><Sign is={comes.door!} />{comes.strength}</span>}
         {guards && breaksIn({ ...table, board }) === cell.place && <Struck />}
       </Place>
@@ -252,7 +253,9 @@ function Upstairs({ s }: { s: Site }) {
   const windows = side.won.flatMap((id) => Array.from({ length: Math.max(1, board.cards[id]?.worth ?? 1) }, () => id)).slice(0, Math.max(side.score, 0));
   const draw = who === 'you' ? table.moves.find((m) => m.kind === 'draw') : undefined;
   return (
-    <>
+    // Theirs takes no card of yours: on a phone a finger on it played the one that was held (2026-12-29). `data-meant`: what will not have it is no open board.
+    <div className="scp-upstairs" data-meant={who === 'you' ? undefined : ''}>
+      {who !== 'you' && <i className="scp-not-here" style={box([h.boss[0], h.boss[1], h.vault[h.vault.length - 1][2], h.places[0][1]])} aria-hidden />}
       <Thing id={side.boss} className="scp-room" style={box(h.boss)}><Painting art={board.cards[side.boss]?.art} width={130} focus="50% 20%" /></Thing>
       {side.table.map((id, i) => <Thing key={id} id={id} className="scp-room" style={box(rooms[i])}><Painting art={board.cards[id]?.art} width={112} /></Thing>)}
       {h.deck && (
@@ -279,7 +282,7 @@ function Upstairs({ s }: { s: Site }) {
           <Label r={[h.vault[0][0], 0, h.vault[h.vault.length - 1][2], h.vault[0][3]]} say={SAYS.lockedUp(side.score, side.target)} wide><Sign is="lock" /><Stat of={`${who}.score`} /><i>/{side.target}</i></Label>
         </>
       )}
-    </>
+    </div>
   );
 }
 

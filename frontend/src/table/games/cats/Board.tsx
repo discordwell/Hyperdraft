@@ -324,7 +324,7 @@ function Curtains({ at, px, dusk }: { at: Layout; px: number; dusk: number }) {
 export function Lamp({ who, at, lit = false }: { who: Who; at: Layout; lit?: boolean }) {
   const { x, y, w } = at.lamps[who], u = w / 100, was = useRef(lit);
   useEffect(() => {
-    if (lit && !was.current) say('press', { after: RINGS_MS / 1000 + 0.06, pitch: who === 'you' ? -5 : -2, theirs: who === 'foe', pan: panOf(x, at) });
+    if (lit && !was.current) say('lamp', { after: RINGS_MS / 1000 + 0.06, pitch: who === 'you' ? -5 : -2, theirs: who === 'foe', pan: panOf(x, at) });
     was.current = lit;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lit]);

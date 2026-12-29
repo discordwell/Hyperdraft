@@ -22,6 +22,8 @@ Bloodmoon Ursaluna ex attacks for one Energy less with each Prize card they have
 
 There are only two Dragapult ex in the deck, and each gives up two Prize cards. Have the second one growing before the first falls. Each of the three Night Stretcher can bring one back.
 
+With Latias ex on the Bench every Basic retreats for nothing: put Manaphy or Bloodmoon Ursaluna ex in front while Dragapult ex grows behind it, and change places when it is ready.
+
 With a single Dreepy down after the first turn you win about one match in three. Search for the second before anything else.
 
 ## Against Charizard
