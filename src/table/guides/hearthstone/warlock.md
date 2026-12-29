@@ -18,7 +18,7 @@ Pit Lord is better burned first than played on turn three, when his 4 Health are
 
 ## Lines
 
-- Lord Under the Fire burned on your first turn costs 4 on your sixth. Take it back and play it in the same turn.
+- Lord Under the Fire burned on your first turn costs 2 on your eighth. With seven stones take it back and play it in the same turn.
 - Feed the Fire: the damage is the printed cost of the card you burn, to the minion and to you. Burn the smallest card that kills.
 - With 16 Health left on the other side, eight stones and 8 mana, The Last Fire ends the match.
 - Midnight Rite: burn the cheaper of the two cards you draw, for its printed cost is what it hurts.

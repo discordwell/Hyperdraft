@@ -62,13 +62,14 @@ export const SAYS = {
   /** 2026-12-23: it speaks of what lies there. On a monster you know, how much of what it needs is there; on a lie you know, what the heat adds; else both. */
   heat: (n: number, on: Card | undefined) => {
     if (known(on) && on.kind === 'monster') return n >= (on.need ?? 0) ? `${n} heat: enough to lock this monster up.` : `${n} of the ${on.need} heat this monster needs to be locked up.`;
-    if (known(on)) return n ? `${n} heat: this lie burns ${some(n, 'card')} more.` : '0 heat. Each one makes this lie burn 1 card more.';
-    return n ? `${n} heat: a lie burns ${some(n, 'card')} more, and a monster that needs ${n === 1 ? 1 : `${n} or less`} can be locked up.` : '0 heat. Each one makes a lie burn 1 card more, and brings a monster nearer to being locked up.';
+    if (known(on)) return n ? `${n} heat${n >= 5 ? ', the most there can be' : ''}: this lie burns ${some(n, 'card')} more.` : '0 heat. Each one makes this lie burn 1 card more.';
+    return n ? `${n} heat${n >= 5 ? ', the most there can be' : ''}: a lie burns ${some(n, 'card')} more, and a monster that needs ${n === 1 ? 1 : `${n} or less`} can be locked up.` : '0 heat. Each one makes a lie burn 1 card more, and brings a monster nearer to being locked up.';
   },
   office: (n: number) => `The guards' hand: ${n}. Whoever breaks in here sees one card of it: a monster is stolen, anything else stays.`,
   cameBack: "It went back to the guards' hand.",
   empty: (guards: boolean) => (guards ? 'An empty cell. Any card can be laid here, face down.' : 'An empty cell. There is nothing in it to steal.'),
   way: 'Up to 3 doors can stand here.',
+  unasked: (n: number) => (n ? `Closing this door costs ${n}, and you have less.` : 'You can close no more doors in this break-in.'),
   poor: (n: number) => `The guards have less than the ${n} money that would keep this card hidden.`,
   stays: 'It stays open: the guards can close no more doors in this break-in.',
   lie: (n: number, money: number, by?: LieBy[]) => `This lie burns ${some(n, 'card')} of whoever opens it${money ? `, and takes ${money} money` : ''}.${blame(by)}`,
@@ -122,12 +123,12 @@ export function aboutCard(card: Card, id?: string, board?: Scp): About {
   const cell = board && placesOf(board).find((c) => c.card === id), wiki = `card-src-cards-scp-${card.side}-${slug(card.name ?? '')}`;
   if (!known(card)) return unknown(card, cell, Array.isArray(board?.unseen?.monsters) ? Math.max(0, ...board.unseen.monsters.map((m) => m.burns ?? 0)) : 0);
   const what = card.door ? `${KIND_WORD[card.kind]} · ${DOOR_WORD[card.door]}` : card.kind === 'crew' && card.breaks?.length ? `Crew · breaks ${card.breaks.map((b) => `${DOOR_WORD[b].toLowerCase()}s`).join(', ')}` : KIND_WORD[card.kind];
-  if (cell && card.kind !== 'monster') return { text: [SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by), card.kind === 'trap' && toReader(card)!.replace(/^A lie\. /, '')].filter(Boolean).join(' '), line: what, wiki }; // nothing else it can do counts there
+  if (cell && card.kind !== 'monster') return { text: [SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by), card.kind === 'trap' && toReader(card)!.replace(/^A lie\. /, ''), board?.you.side === 'guards' && 'It keeps the cell until somebody opens it.'].filter(Boolean).join(' '), line: what, wiki }; // nothing else it can do counts there
   const lines: string[] = [];
   if (card.kind === 'monster') lines.push(`Worth ${card.worth}. With ${card.need} heat the guards can lock it up, but not in the turn it was laid.`);
   if (card.gets && card.gets.some((n) => n !== card.worth)) lines.push(`Now it counts ${card.gets[0]} for the guards and ${card.gets[1]} for the thieves.`);
   if (card.door) {
-    lines.push(card.shut ? `Closed. Strength ${card.strength}.` : `Strength ${card.strength}. ${closing(card)}`);
+    lines.push(card.shut ? `Closed. Strength ${card.strength}${/stronger/i.test(card.text ?? '') ? ' in all' : ''}.` : `Strength ${card.strength}. ${closing(card)}`);
     if (card.bite) lines.push(card.door === 'shot' ? `Walking on burns ${card.bite}.` : `Walking on puts ${card.bite} heat behind it.`);
   }
   if (card.kind === 'crew') lines.push(`Power ${card.power}: every money paid adds 1.`);
@@ -310,6 +311,10 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
     }
     case 'poor': // nobody asks the guards, for they cannot pay: a new player looked for the choice (2026-12-29)
       return place > 0 ? { kind: 'poor', place: b.place, n, lasts: 1.3, sound: 'refuse', says: `The guards have ${board[sideOf(board, 'guards')].money} money and cannot pay ${n}` } : null;
+    case 'unasked': { // the thieves are past an open door of yours, and nobody asked you: they waited for it, or looked for it in the list (2026-12-29)
+      const purse = board[sideOf(board, 'guards')].money;
+      return { kind: 'unasked', place: b.place as string, n, lasts: 1.1, sound: 'refuse', says: n ? `You have ${purse} money, and closing ${name(b.card)} costs ${n}` : `${name(b.card)} stays open: the guards can close no more doors in this break-in` };
+    }
     case 'look': { // the guards know what lies there, and see that the thieves do now (`scp-laid-known`)
       const card = b.card as string | null;
       if (sideOf(board, 'thieves') !== 'you' || !card || !known(after.cards[card]) || place < 1) return null;

@@ -108,7 +108,8 @@ function phone(w: number, h: number): Layout {
   };
 }
 
-export const layout = (w: number, h: number): Layout => (w < 700 ? phone(w, h) : broad(w, h) ?? desk(w, h));
+/** A small phone on its side is narrower than 700 too: it had the upright board, of which half was under the page's edge (667 by 375, 2026-12-29). */
+export const layout = (w: number, h: number): Layout => (w < 700 && h > w * 0.7 ? phone(w, h) : broad(w, h) ?? desk(w, h));
 
 /** The middle of each bed of a trough, from its corner. */
 export function beds({ w, h, across, bed }: Trough, count: number): [number, number][] {
