@@ -459,7 +459,10 @@ class SCP(TableGame):
         s = game.site.clone()
         s.seen.update(s.hand[GUARDS], *([x.card, *x.doors] for x in s.cells))
         s.watch = [True, True]
-        return self.board(type(game)(s), seat)
+        out = self.board(type(game)(s), seat)
+        for cell in (c for c in s.cells if c.card >= 0):  # 29: "The thieves have seen it" stood at the end over a card that nobody had looked at
+            out["cards"][f"k{cell.card}"]["known"] = cell.card in game.site.seen
+        return out
 
     @staticmethod
     def _run(s: Any, run: Any, me: int, show: Any, monsters: list[dict[str, Any]]) -> dict[str, Any]:
