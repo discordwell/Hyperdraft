@@ -83,7 +83,7 @@ function Gauge({ board, hall }: { board: Clankers; hall: Hall }) {
 
 export function Bench({ board, hall }: { board: Clankers; hall: Hall }) {
   const { table, bind } = usePlay<Clankers>();
-  const { s, phone } = hall, all = table.moves.find((m) => m.kind === 'send_all'), alone = table.moves.filter((m) => m.kind === 'send' && m.why_not === null), one = board.phase === 'building' && alone.length === 1 ? alone[0] : undefined;
+  const { s, phone } = hall, all = table.moves.find((m) => m.kind === 'send_all'), alone = table.moves.filter((m) => m.kind === 'send' && m.why_not === null && board.you.robots.includes(m.source!)), one = board.phase === 'building' && alone.length === 1 ? alone[0] : undefined;
   const n = Math.max(1, board.you.hand.length);
   const lays = board.phase === 'mulligan'; // before the first turn they lie large on the floor, where one chooses among them
   const sheet = phone ? { w: 118, h: 250 } : { w: Math.min(345, (hall.w - 36) / (1 + 0.93 * (Math.max(4, n) - 1))), h: hall.bench - 34 };
