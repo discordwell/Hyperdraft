@@ -8,8 +8,30 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - F = hearthstone3-desk: knows card games, at a desk, Regular and then Hard
 - Y = hearthstone3-wiki: reads the wiki first and plays to win, Hard and then Regular
 - R = hearthstone3-phone: on a phone held sideways, Regular and then Hard
+- Z = hearthstone4-wiki: reads the wiki first and plays to win, Hard and then Regular
+- S = hearthstone4-phone: on a phone held sideways, Regular and then Hard
+- H = hearthstone5-desk: knows card games, at a desk, Regular and then Hard
+- T = hearthstone5-phone: on a phone held sideways, Regular and then Hard
+- I = hearthstone6-desk: knows card games, at a desk, Regular and then Hard
+- U = hearthstone6-phone: on a phone held sideways, Regular and then Hard
 
 ## WRONG
+
+### S6 WRONG: a pull on my minion did nothing because the last large card was still lying over it
+where: match 1, turn 3, picture 034-1
+did: held Paper Ward to read it and lifted the finger, then pulled Ash Reader onto the Falconer
+expected: the large card to go when the finger lifts, and the attack to happen
+saw: the large card stays after the lift, the pull only closed it, and no attack came; the same pull has to be made again
+
+(added to 6: match 1, turn 4, pictures 042-043: with the large card of Steal the Fire open, a tap on it closed nothing, and a pull of the visible Falconer from my hand to the fire neither closed it nor burned the card; only the cross closed it)
+**looked up:** open, and the frame's; looked at again on 29 December, 10:18: a card that was held stays open when the finger lifts, and a pull on a minion then only closes it. That is every game's rule since 84792184df (behind a card that darkens the page a press only closes it), and a tap on the picture closes it since 9fff8f602b; but whoever pulls means the attack
+
+### H3 WRONG: the words "Choose it" lie on the lower edge of the small card and over its Attack and Health
+where: match 2, turn 5, picture 159
+did: played Call Them Back, pressed the Dragon in the box "Who comes back?"
+expected: the card is taken, as a press on a target did with every other card so far
+saw: nothing was taken yet; the card got a red frame and "Choose it" written across its lower edge, the 7 and 7 under it are half covered; it wants a second press
+**looked up:** half: since ee423f9008 the word is whole and lies on the picture, off the numbers. Open, and the frame's: a mouse still needs two presses in a box of cards, where every other answer takes one; with one press five other games would change too (`kit/Choice.tsx`)
 
 
 ## CANNOT TELL
@@ -109,7 +131,7 @@ expected: the words under it to say when a stone is face-down, as they do for Me
 saw: only Melt and Stone explained; none of the enemy's five stones shows a back, so I do not know whether the card would melt any of them
 **looked up:** mended in 135c8b15ae: the card says "face-down Traps", and Trap is explained under it
 
-### ~~X3 CANNOT TELL: what "Road" at the foot of the first page is, with its row of letters~~  (also Q1, R1)
+### ~~X3 CANNOT TELL: what "Road" at the foot of the first page is, with its row of letters~~  (also Q1, R1, S1)
 where: before match 1, first page, pictures 002, 019 and 020
 did: rested the pointer on it; the letters were "M H P P R S" when Warrior stood at the left and "M W H P R S" when Paladin did
 expected: a word on what it leads to, because "Regular", "Hard" and "Tutorial" beside it say it themselves
@@ -117,6 +139,7 @@ saw: only "Road" and six overlapping round letters; no word came when the pointe
 **looked up:** mended in 0eb714c67b: the button says it at once under a mouse or a finger ("Six decks, one after the other. Out of each one you beat you take cards.")
 **looked up:** Q1: the same
 **looked up:** R1: the same
+**looked up:** S1: the same
 
 ### ~~X5 CANNOT TELL: why the warning on my hero counts 4 for Thunderbolt~~  (also Q3)
 where: match 1, turn 1, picture 027
@@ -226,7 +249,7 @@ where: before match 2, first page, picture 131
 did: came back from the Road without having played on it
 expected: the first page as before, with "Your own AI" and "My AI plays, I watch" at the lower edge
 saw: "Continue the road, 0 of 6" stands in their place, although I began nothing there; under it only the upper rim of "Your own AI" shows, and "My AI plays, I watch" is out of sight
-**looked up:** asked of whoever builds the frame: "Continue" is as wide as its words (frame-asks.md)
+**looked up:** meant so, by the frame: with a match to go on with, what one's own AI does hangs under the edge until one scrolls to the end, so that the decks stay in sight. Looked at again on 29 December: the rim of the button shows, and the page scrolls
 
 ### ~~Q14 CANNOT TELL: under "Against" the text speaks to me as if I played that deck~~
 where: before match 2, first page, pictures 133, 134
@@ -421,7 +444,7 @@ did: took her back onto the board, then a sixth minion came
 expected: all my minions the same size
 saw: she is about a sixth smaller than the rest and stays so. The number of places on a side was not told either; the hero power went dark and says "Your side is full" at six
 (to 5: cleared up, picture 061. The ones that cannot attack any more or not yet stand smaller while the side is full, so three of six do now. Five in a row stood full size though two of them could not attack, picture 049.)
-**looked up:** cleared up by the player: with six on a side those that cannot attack stand smaller
+**looked up:** cleared up by the player: with six on a side those that had just come stood smaller. It was asked again (H5), and since 2d2ecab2a9 all six stand in one size
 
 ### ~~Y6 CANNOT TELL: the tutorial went away in the middle of my turn without a word, one of its six dots still open~~
 where: tutorial, turn 7, pictures 063 and 066
@@ -470,7 +493,7 @@ where: wiki, Decks, Mage, picture 094
 did: read the Mage's cards
 expected: "Ember:" set thick as on the cards beside it
 saw: Echo: "Ember: Deal 1 damage to any target." in the thin letters of the sentence
-**looked up:** open, small: the wiki sets the first "Ember" of a text thick, and on Echo that one stands in its sentence
+**looked up:** mended in 96d014f3c2 (every wiki): a word that heads its sentence is thick also when the text has named it before
 
 ### ~~Y13 CANNOT TELL: a match opens with a choice the tutorial never had, and I hold four cards against their six~~
 where: match 1 (Mage, Hard), opening hand, picture 101
@@ -568,6 +591,360 @@ expected: that the burn Forge Maiden gives for each melted stone can be spent on
 saw: "One card a turn, in or out: you took back one", although I had put one in that same turn after taking one out, and the hearth still showed an empty place outlined for one more. No card I had read says that only one of the moves may be a taking back
 **looked up:** mended in e25f7181d4: "Only one card a turn comes back, whatever you may still burn"
 
+### ~~Z1 CANNOT TELL: the first tutorial picture shows words and signs nobody has explained yet: "Glow", "Ember", "Melt", "Retainers", the sun sign, the flame-and-heart 3~~
+where: tutorial, opening hand, picture 003
+did: pressed "Tutorial"
+expected: the first step to explain what stands on the cards it shows
+saw: "You could swap cards now by tapping them, but this hand is good, so keep it." and six full cards with these words on them
+added after picture 004: resting the pointer on a card explains Rush, Shield and Glow in a panel, so most of this is cleared up; nothing on the page says that the pointer does this.
+**looked up:** mended in 672a1bac51: the tutorial's first hand shows names alone, and its sentence says that a card can be rested on
+
+### ~~Z2 WRONG: the explaining panel of a card lies over the tutorial's instruction~~
+where: tutorial, opening hand, picture 004
+did: rested the pointer on The Field Marshal
+expected: to read the card's explanation and the instruction both
+saw: the panel covers the left half of the instruction; only "tapping them, but this hand is good, so keep it." can still be read
+**looked up:** mended by the frame: on a window as high as that nothing lies over the tutorial's sentence any more
+
+### ~~Z3 WRONG: the sign "Stone Breaker: choose a target" lies over my own row of burned cards~~
+where: tutorial, turn 4, picture 030
+did: pulled Stone Breaker onto the board
+expected: the sign to stand in a free place (the enemy's empty half of the board was free)
+saw: "Stone Breaker: choose a target / When played: Melt a stone in the enemy's hearth." covers four of my places in the hearth, two of my burned cards among them
+**looked up:** mended in 672a1bac51: the question stands in their half when it is empty, else over the free beds of your hearth
+
+### ~~Z4 WRONG: a minion that needs a target does not land where I put it down~~
+where: tutorial, turn 4, pictures 030 and 031
+did: pulled Stone Breaker to the right end of my row, let go, then pressed the enemy's first burned card (top left) as its target
+expected: Stone Breaker to stand at the right end, as its pale picture in 030 did
+saw: it stands at the left end of the row (031), on the side where the target was
+added to 3, picture 040: this time the sign "Coal Thrower: choose a target" lies over the middle of the enemy's row of burned cards, though the enemy's half of the board is empty.
+**looked up:** mended in f2dcfe8af4: a minion keeps the place where it was let go while its target is pressed, seen red first
+
+### ~~Z5 WRONG: Sworn Brothers came alone; its copy was lost without a word, because my row holds only six~~  (also T6)
+where: tutorial, turn 6, picture 042
+did: played Sworn Brothers ("When played: Summon a copy of this.") with five minions standing
+expected: two of them; nothing on the page had said how many a row holds, and nothing on the card or while pulling said the copy would not fit
+saw: one Sworn Brothers, 5 mana gone, no message
+**looked up:** mended in 672a1bac51: a card says how many it summons would find no room, asks before it is played, and the list tells it
+**looked up:** T6: the same
+
+### ~~Z6 CANNOT TELL: white bent arrows appear on the target, on my Hound and on all my hand cards while I pull a burned card~~  (also S7)
+where: tutorial, turn 7, picture 049
+did: took hold of the burned Lay Down Arms and held it over the enemy's dragon
+expected: only the marks for what the spell will do (7/7 becomes 1/1, which is there too)
+saw: the same white "back" arrow on the dragon I am aiming at, on Loyal Hound and on every card in my hand; the button says "Put back", so I cannot tell whether letting go on the dragon plays the spell or puts it back
+added to 6, picture 050: letting go on the dragon plays the spell.
+added to 4, picture 054: again. Fox Guard was let go at the right end, then I pressed Loyal Hound as its target; it stands second from the left, beside the Hound.
+**looked up:** mended in f2dcfe8af4: no arrow stands on a card that stays; my fault, seen red first
+**looked up:** S7: the same
+
+### ~~Z7 WRONG: the list "What happened" leaves out that the enemy's minion died too~~
+where: tutorial, after the end, picture 066
+did: pressed "Look back"
+expected: under the last attack on The Old River both the Lancer and The Old River, for both went (picture 063 shows the enemy's half empty)
+saw: "You attack The Old River with Silver Lancer / Gone: Silver Lancer" and nothing about The Old River
+added to 7, picture 067: the same in turn 7. "You attack Red Sky Dragon with Retainer / Gone: Retainer", though the dragon went as well. Where only mine died (turn 8, "Gone: Hearth Keeper, Fox Guard") the list is right.
+**looked up:** mended in f2dcfe8af4: the same fault, a minion that died had only "moved"
+
+### ~~Z8 UNFINISHED: the wiki names the things in the match picture, but not the first card in my hand~~
+where: wiki opened from the end of the tutorial, picture 068
+did: pressed the book sign at the top
+expected: a name on each thing, as on the burned cards and minions
+saw: no name on Stone Breaker, the first card in my hand
+added to 5, picture 071: the wiki knows it. "How many minions can I have? Up to six. With a full side you can play no other, and what a card would summon does not come."
+added to 4, match 1, turn 4, picture 104: the same with a card that asks me to choose. I let Shape Walker go at the left end of my row, pressed the right one of its two forms, and it stands at the right end.
+**looked up:** mended in 2d2ecab2a9: a held card that is all picture says its name on the wiki's picture (in Pokemon too)
+
+### ~~Z9 CANNOT TELL: with Hearth Keeper two flames burn in the fireplace, but only one card may come back~~
+where: match 1, turn 7, pictures 117 and 118
+did: took The Woods Walk back out of the hearth and wanted to take Wild Swing back as well, to finish The Old River
+expected: two moves in or out. The tutorial had said of the one flame "One card a turn, in or out", and in turn 7 there and turn 4 here a burn and a card taken back both went through with Hearth Keeper on the table
+saw: "Only one card a turn comes back, whatever you may still burn", which I read only when I rested the pointer on the second card, after the first was played. Undo took me back
+added to 9, picture 132: the wiki answers it when asked. "One, in place of your burn. With Hearth Keeper you may take one back and burn one."
+added to 7, match 2, turn 4, picture 151: when the enemy attacks and both die, both are named ("Gone: Silver Lancer, Chain Fang"). It was left out where I attacked and both died.
+**looked up:** meant so: with Hearth Keeper one may burn twice, and take back once; the message says "Only one card a turn comes back, whatever you may still burn"
+
+### ~~Z10 UNFINISHED: the enlarged Moon Queen from my hearth hangs apart from its text~~
+where: match 2, turn 5, picture 159
+did: rested the pointer on the burned Moon Queen
+expected: the picture above and its text hanging from it on two chains, as with every other card
+saw: the picture stands at the bottom left over the fireplace, the text beside it, and the two chains go up from the text and end in the air
+**looked up:** mended in 2d2ecab2a9: where the text stands beside its card the two bars lead across to it
+
+### ~~Z11 WRONG: a price lies over the sign that says what the Ember would do~~
+where: match 2, turn 7, picture 174
+did: pulled Echo out of my hearth and held it over the burned Red Sky Dragon
+expected: to go on reading the red sign under the dragon ("2x2"), which stood there while I pulled (picture 173-1)
+saw: the dragon's own price, 6, lies on the sign, so that its number is covered on the very card I am aiming at
+added to 4, from match 1, turn 6 (pictures 112 and 114) and match 2, turn 4 (153 and 154): Stone Breaker, let go at the right end, stands second from the left after I pressed a burned card on the left as its target. Scroll Keeper, whose target lay further right, did land at the right end. So it seems to stand where I press the target, not where I let go.
+**looked up:** mended in 672a1bac51: no price is shown while a stone is aimed at
+
+### ~~Z12 WRONG: the list "What happened" does not say that The Moon Queen froze Mother of the Pack~~
+where: match 2, after the end, picture 180, about turn 6
+did: pressed "Look back" and rolled the list up to my turn 6
+expected: a line for each burned card that happened again, Cold Moon ("Freeze an enemy minion") too, for Mother of the Pack stood frozen in picture 170
+saw: lines for Moon Spark, Echo, Rising Tide, Red Sky Dragon and Echo again, none for Cold Moon and nothing about freezing
+**looked up:** mended in 672a1bac51: the list says who was frozen without being aimed at
+
+### ~~Z13 CANNOT TELL: my hero power wanted a second press this time~~
+where: match 1, turn 8, picture 123 (written down only after match 2)
+did: pressed the Druid's hero power once
+expected: it to happen at once, as the Paladin's did in the tutorial with one press
+saw: only a pale 1 over my hero and a "?" in my hearth, and the button "End turn" had become "+1 Attack". I had to press that. No sentence said so
+**looked up:** meant so: what cannot be taken back is never done by one press; the button says "Use it" now
+
+### ~~Z14 CANNOT TELL: a burned spell let go over the board went back without a word~~
+where: match 2, turn 7, pictures 173-1 and 173 (written down only after match 2)
+did: pulled Echo out of my hearth and let it go on the free part of my side
+expected: to be asked "choose a target", as with Coal Thrower, Stone Breaker or Scroll Keeper when I let them go there
+saw: nothing happened, Echo lay in the hearth again, no message. Let go on another burned card it worked
+**looked up:** mended in d5f9f1ac5a: a stone let go on the open board goes on being aimed, and a note says "Choose what it goes for, or put it back"; looked at again on a phone held sideways
+
+### ~~S2 CANNOT TELL: "Mercy Turned" stands in the Priest's description without saying what it is~~
+where: first page, picture 003
+did: pressed the pink portrait to play the Priest
+expected: to understand the deck from its three lines
+saw: "Mercy Turned makes your healing hurt them." - no hint whether it is a card, a power or a state
+**looked up:** mended in d5f9f1ac5a: the Priest's line speaks of healing and no longer of a card one does not know
+
+### ~~S3 CANNOT TELL: "Ember" is a word on a card that nothing here explains~~
+where: match 1, opening hand, picture 004
+did: read Red Sky Dragon
+expected: a word on what Ember means; I guess it happens when the card is burned, from the little flame on the red tag
+saw: "Ember: Deal 2 damage to any target."
+
+(added to 2: it is a minion, "Whenever you restore Health, deal as much damage to the enemy hero." - picture 009, holding the card)
+
+(added to 3: holding the card in play shows "Ember: Happens when the card is burned." - picture 014; on the opening hand the word has no underline and I had not tried holding there)
+**looked up:** meant so: held, every card explains Ember, also in the first hand
+
+### ~~S4 WRONG: a card that has shown its large picture under the finger can no longer be pulled~~  (also T3)
+where: match 1, turn 1, picture 015
+did: took Call Them Back, paused about a moment, then pulled it over the fireplace with the finger still down
+expected: the card to come along with the finger, as it is still held
+saw: the large picture with the text stays open, the card does not move and the fireplace shows nothing
+**looked up:** mended in c6e042f24f (every game): a card that has been read comes along when it is pulled
+**looked up:** T3: the same
+
+### ~~S5 CANNOT TELL: which of two stones in the enemy's hearth I have chosen~~
+where: match 1, turn 2, picture 030
+did: played Ash Reader, tapped the right one of two stones (Ashborn Falconer) in the enemy's hearth
+expected: the chosen stone marked, or its card shown, before I press "Play"
+saw: the arrow's round end lies half on one stone and half on the other and hides both; no name anywhere
+**looked up:** mended in 672a1bac51: the stone that is chosen stands out, and the end of the line is smaller
+
+### ~~S8 CANNOT TELL: with Last Rites in the fire and no target chosen yet I see no way to change my mind~~
+where: match 1, turn 5, picture 055
+did: pulled Last Rites into the fire; it asks "You may deal 2 damage to a minion."
+expected: "Put back" as with the other cards that ask for a target (pictures 025, 029)
+saw: the right button says "Hurt nobody", "Undo" is grey, and "Put back" is nowhere until a target is chosen
+**looked up:** mended in 672a1bac51 (every game): "Put back" stands beside "Hurt nobody"
+
+### ~~S9 CANNOT TELL: a small broken window has appeared at the top right of the first page~~
+where: first page after match 1, picture 084
+did: came back with "Other decks"
+expected: the page as it was (picture 002)
+saw: a small pale blue arched window with a crack at the top right, no word with it; I guess it stands for the match I lost
+
+(added to 9: a tap on it says "Lost on Regular." - picture 085)
+
+(added to 5: again in match 2, turn 5, picture 121, with seven stones: I tapped Last One Standing for my Stone Breaker, and the arrow's end lies between it and Red Sky Dragon; nothing names the one I chose)
+**looked up:** meant so: the small window is the last match, and says so when it is touched
+
+### ~~S10 CANNOT TELL: the small sign on my portrait said "10" and a flame "+6", and in the next turn I lost 30~~
+where: match 2, end of turn 6, picture 130; what came: pictures 131-1 to 131-5
+did: ended the turn with 30 Health, reading the sign (a sword 10, a flame +6) as what can hit me next turn
+expected: at most 16
+saw: Molten Steel (10, by melting The Old River), The Wounded General (10), Ember Blade (5), Shield Rush (9) in one turn: "They took your last 30 Health in one turn." I guess the sign leaves out what they hold in hand, but no word told me so
+
+(added to 10: holding the sign explains it: "They can deal 16 this turn. With what is in play, the hero power (Plate Up) and Shield Rush from their fire. ... Cards in their hand are not counted." - picture 135; I had not tried holding it during the match)
+**looked up:** mended in 672a1bac51: the sign counted all that lay open (16); 14 came from the hand. A card with a question mark stands beside it now as long as they hold cards
+
+### ~~H1 WRONG: on the end panel the line "Your hero fell" lies on the panel's own top frame~~  (also T7)
+where: match 1, after turn 10, pictures 110 and 111
+did: nothing, the match had ended
+expected: the heading to stand inside the panel like the lines under it
+saw: "Your hero fell" is drawn over the striped frame at the top edge, its upper half on the stripes; the row with the two small windows and "0" "1" touches the frame at the bottom
+**looked up:** mended in 2d2ecab2a9: the record hangs on a small pane of its own, and the heading stands on one line, inside
+**looked up:** T7: the same
+
+### ~~H2 WRONG: two boxes with the same words open at once over the end panel~~
+where: match 1, after turn 10, picture 111
+did: rested the pointer on the small red window beside the "0"
+expected: one box that explains the number
+saw: a small black box "On Hard: 0 won, 1 lost." and right under it a second, blue one "On Hard: 0 won, 1 lost."; together they cover the lower part of the card on the panel
+**looked up:** mended in 3a92471a0e and 2d2ecab2a9 (every game): the mark of your matches is told of once
+
+### ~~H4 CANNOT TELL: a harming spell dropped on my own minion is not played, and no words say what is missing~~
+where: match 2, turn 9, pictures 207 and 208
+did: dragged Burning Prayer (deal 3 damage to a minion) onto my own Wounded General, who gets +6 Attack while hurt; then went on and attacked
+expected: the spell is played on letting go, as every spell dropped on an enemy was
+saw: the card stayed lifted, the line stayed on the General with small figures "10" and "6" over its 4 and 9, the button said "Put back"; no words that a second press is needed. My next order put it back unplayed and the General hit for 4 instead of 10
+
+cleared up: a second press on the General played it (picture 211). Undo had taken both attacks back first.
+**looked up:** mended in 2d2ecab2a9: "It is yours. Press it if you mean it" stands as long as the card waits; it went after 2.7 seconds
+
+### ~~H5 WRONG: with six minions on my side the last two are drawn smaller than the other four~~
+where: match 2, turn 11, pictures 234 to 238
+did: played a second Mercy Turned and then Wandering Healer as fifth and sixth minion
+expected: all in one size, as with three and four minions
+saw: Bell Ringer, Ash Gleaner, Temple Guardian and the first Mercy Turned large, the second Mercy Turned and the Healer clearly smaller and with a wider gap; it stayed so in all pictures of that turn, also after three attacks
+**looked up:** mended in 2d2ecab2a9: six minions stand in one size, all a step smaller than five
+
+### ~~H6 WRONG: "What happened" tells half of what two Mercy Turned did~~
+where: match 2, turn 11, pictures 233, 234 and 240
+did: with two Mercy Turned on my side played Wandering Healer on one of them, restoring 4
+expected: a line for each of the two, or 8 in one line; their Armor went from 15 to 7
+saw: one single line "Mercy Turned: their hero -4"
+
+added to 6: a turn later, with Mercy on Temple Guardian, there were two lines "Mercy Turned: their hero -2" (picture 251); only the Healer's turn showed one.
+**looked up:** mended in 2d2ecab2a9: whoever was aimed at and then strikes by himself has a line too; seen red first
+
+### ~~H7 CANNOT TELL: does a card that burns itself on dying count for "After they burn a card" or not~~
+where: match 3, turns 5 and 9, pictures 266, 309, 313 and 346
+did: read "What a card or a hero power burns is not counted" in the box of Smoke Drinker and of Sky Dancer; then killed The Moon Queen, whose words are "When this dies, they burn it"
+expected: Smoke Drinker stays at 2 Attack and Sky Dancer stays still, because the Queen's own words burned her
+saw: Smoke Drinker went from 2 to 3 Attack when she died; on turn 9 Mage shot its own Queen with Falling Star and Sky Dancer dealt 3 damage twice for it. I cannot tell whether the last sentence is only about the one burn a turn
+
+added to 7: again in match 4, turn 2, pictures 364 and 369: Beetle Keeper died and its words burned a trap from the deck; Smoke Drinker went from 3 to 4 Attack for it.
+
+added to 5: match 4, turn 13, picture 493: six minions again, now only the third, Ash Reader, is smaller than the other five and stands with a gap on both sides.
+
+added to 5: in picture 495 the three Hounds became small too, right after each had attacked. Small are, both times, the minions that came this turn and cannot attack any more; those who stood there before stay large although they have attacked too. With three or four minions on my side (pictures 467 and 491) the newly come one was as large as the rest. No words on the page say what the size means.
+
+added to 1: in match 4, won, picture 508, the heading "Hunter's hero fell" stands inside the panel with one line of text under it; in match 3, lost, picture 349, with two lines under it, "Your hero fell" stands higher, close under the frame.
+**looked up:** mended in 2d2ecab2a9: it does count. The word Burn says now "A card or a hero power can burn more on top of that"
+
+### ~~T1 WRONG: the button "Keep this hand" lies on the last line of the text of the sixth opening card~~
+where: match 1, opening hand, picture 004
+did: started a Hard match and looked at the six cards
+expected: to be able to read every card in full before choosing
+saw: The Field Marshal's last line "arrive with Rush." is half covered by the round window on top of "Keep this hand"
+**looked up:** mended in d5f9f1ac5a: held sideways the sun and moon are hidden while a first hand lies there, and nothing lies over the sixth card
+
+### ~~T2 CANNOT TELL: words on the cards that nothing here explains: "Glow", "stone", "hearth", "Melt"~~
+where: match 1, opening hand, picture 004
+did: read the six cards
+expected: some hint at what "Glow: Your Retainers arrive with +1 Health" means, since I must choose cards now
+saw: only the words; I guess Glow is what a card does once it is burned
+
+(to 2) cleared in the match: holding the hero power (picture 010) explains Glow and Hearth, holding a card (009) explains Burn and stone. In the opening hand I had not known to hold.
+**looked up:** mended in 14acc45b7a: the first hand says "Tap a card to swap it, hold it to read it", and held it explains every such word
+
+### ~~T4 WRONG: after I chose Fox Guard's target it waited for "Play"; a second tap on the target had already played it, and my tap on "Play" fell on "End turn" in the same place~~
+where: match 1, turn 2, pictures 023, 024, 025
+did: pulled Fox Guard onto my side, tapped my Retainer (024: target ringed, button "Play"), tapped the Retainer once more, tapped where "Play" stood
+expected: "Play" to stand there until I press it, and Fox Guard to be played with that press
+saw: the second tap on the target played the card, the button had become "End turn", and my turn was over; my Retainer had not attacked
+**looked up:** mended in 3a92471a0e (every game): the great button rests a moment when its word changes, and "End turn" is not pressed by the tap that was meant for "Play"
+
+### ~~T5 WRONG: the words at the top are covered while a minion attacks~~
+where: match 1, turn 3 of the Rogue, picture 025-2
+did: watched the Rogue's turn
+expected: to read who attacks whom
+saw: "Rogue attacks Fox Guard with A...rn Falconer", the flying card lies on the words
+**looked up:** mended in d5f9f1ac5a: a minion that draws back goes under the words at the top
+
+### ~~T8 CANNOT TELL: the two small signs with "1" and "0" on the board after the match~~
+where: match 1, after the end, picture 051
+did: looked at them
+expected: a word beside them
+saw: a red window with 1, a broken blue one with 0; I guess won and lost
+
+(to 8) cleared up: the same two signs stand on the "Hard" button of the first page (picture 054), "1" and "0", so they are matches won and lost on Hard.
+
+(to 7) the same after match 3, picture 122: "Warlock's hero fell" lies on the border above, the two signs below on the border. After a loss (match 2, picture 099), with one line of text less, everything stood inside.
+**looked up:** cleared up by the player: matches won and lost
+
+### ~~T9 CANNOT TELL: a third sign on the board after the match, a "2" between two laurel twigs~~
+where: match 4, after the end, picture 163
+did: won my second match in a row and looked
+expected: a word beside it, or the same signs as before
+saw: window 3, broken window 1, then laurels round a 2; I guess two wins in a row
+(to 7) with two lines of text (picture 163: "Priest's hero fell", "You still had 30 Health.") everything stands inside the pane; with four lines it runs over (051, 122).
+**looked up:** cleared up by the player: wins in a row
+
+### ~~T10 WRONG: the Mage's Cold Moon dealt 2 although Cloud Reader lay in their hearth~~
+where: match 5, turn 4 of the Mage, pictures 180, 194-1, 194-2, 195
+did: read Cloud Reader in their hearth in turn 3: "Their spells deal 1 more damage. Glow: The same."; ended my turn; watched
+expected: Cold Moon ("They deal 2 damage to all your minions") to deal 3, as the mark on my hero (picture 182) counts Falling Star, a 6, as 7
+saw: Loyal Hound from 8 to 6, Wandering Healer from 3 to 1; Cloud Reader still lay there with its sun
+
+(to 9) cleared up: after my third win in a row the laurels hold a 3 (picture 205), so they count wins in a row.
+**looked up:** no fault of the rule: Cold Moon is printed with 1, and the 2 on it had Cloud Reader's in it. Since 14acc45b7a the card says "1 more from Cloud Reader counted in"
+
+### ~~I1 CANNOT TELL: Sapling Rite says "It costs 3 less" and I do not know what "it" is, the burned card or the Rite~~
+where: match 1, opening hand, picture 005
+did: rested the pointer on Sapling Rite ("Burn the top card of your deck. It costs 3 less.")
+expected: that the box beside the card says which card gets cheaper and when that matters
+saw: only what "Burn" means: "The card goes into the hearth and is a stone from then on. Each turn one card goes in from the hand, or one stone back to it."
+- added in match 1, turn 1: Spring Rain ("The cards in your hearth cost 2 less") makes me think "it" is the burned card, cheaper once I take it back.
+**looked up:** mended in 7325a5873d: "That card costs 3 less", and on Scroll Keeper "The copy costs 3 less"
+
+### ~~I2 WRONG: the match is won, but the other hero still stands whole with 7 Health~~
+where: match 2, turn 7, pictures 098 and 099 (099 is a second look, some time later)
+did: attacked the hero at 15 Health with Ember Mountain (8) and then Red Sky Dragon (7) in one command
+expected: 0 at their hero and a broken window, as at my own hero when I lost (picture 064)
+saw: "You won", "Rogue's hero fell", "You took their last 15 Health in one turn.", and behind it their hero unbroken with a 7
+
+- added: "Look back" (picture 100) shows the same: their hero whole, 7 Health, beside the line "You won. Rogue's hero fell".
+**looked up:** mended in 7325a5873d, a fault for everybody since 672a1bac51: a card in the hand that summons was tried out for room in a match that was over, so the last board was not drawn and the one before it stayed. A test ends a match with every card in the hand and in the hearth; seen red first
+
+### ~~I3 WRONG: on the end page the word "lost" runs into the line beside it~~  (also U2)
+where: match 2, end page, picture 099
+did: looked at the end page
+expected: "1 lost" clear of the bar before "Again on Hard", as "1 won" is clear on its side
+saw: "1 won  1 lost", the last letter lies on the dividing line; the heading "Rogue's hero fell" beside it is squeezed into three lines
+**looked up:** the last page as it was before 2d2ecab2a9, which mended it (H1)
+**looked up:** U2: the same
+
+### ~~I4 CANNOT TELL: a card marked 1 in my hearth took 2 of my mana when I held it over the board (written down late, after match 2)~~
+where: match 1, turn 3, picture 031
+did: held Ember Mountain (marked 1) over the board with 5 mana
+expected: 4 mana left
+saw: the number beside my mana said 3
+- added: resting on the card cleared it up (picture 032): "you have 1 mana less from now on, or from your next turn on if you pay for something else first". Paying for Hearth Keeper first, it took 1.
+**looked up:** mended in c6f78edb89: the bed of the stone one lifts says -1, for the mana it gives goes with it; not when as much has been spent already
+
+### ~~U1 CANNOT TELL: a small sign with a person and a 1 stands on Call Them Back and nothing says what it means~~
+where: match 1, opening hand, picture 005
+did: held Call Them Back to read it
+expected: words for the sign, because the bar says "Tap a card to swap it, hold it to read it"
+saw: a small window "Priest · Spell" with "Wiki" and nothing about the sign
+**looked up:** ee423f9008: the sign is gone from Call Them Back, for who comes is chosen only as it is played; on cards that summon somebody of their own it stays, with the number
+
+### ~~U3 WRONG: the pane "Choose a target" lies over my mana sign when its words are long~~
+where: match 2, turn 6, picture 116
+did: played Twin Knives with one card played before it
+expected: my mana to stay readable, as it does with the shorter words of Ash Reader (picture 029)
+saw: "When played: If you played another card this turn, deal 2 damage to any target." takes six lines, and only the lowest edge of the white 3 looks out under the pane
+**looked up:** mended in ee423f9008: the pane leaves out "When played" and the price, and its heading is one line. The words of all 51 cards and Embers that are aimed were held against the mana: none lies over it at 844 by 390, two by one pixel at 740 by 360
+
+### ~~U4 WRONG: the words "Choose it" stand below their red strip, over the empty ground between two rows~~
+where: match 2, turn 10, picture 133 (Call Them Back, "Who comes back?")
+did: tapped the Morning Star in the choice
+expected: a button with its words on it, as "Play" and "Burn" have
+saw: a narrow red strip across the foot of the card, hiding its 7 and 9, and "Choose it" under the strip on the blue
+
+(to 1, cleared up in match 2, turn 10, picture 135: on Out of the Dark the same sign says 4 after four cards were taken back, so it is the number of minions the card summons.)
+**looked up:** mended in ee423f9008: two rules of style pulled the strip from above and from below and squeezed it to nothing
+
+### ~~U5 CANNOT TELL: a small stone with -1 on my deck, a 3 beside my 4 mana and an arrow on a stone, with no word until I hold them~~
+where: match 2, turn 11, pictures 138 and 139
+did: nothing, they stood there as my turn began
+expected: the small number beside my mana to be 4, stones and fire, as in every turn before
+saw: 4 and 3; "-1" lies on the upper edge of the red "1 left" and touches the last card of my hand
+(cleared up at once by holding the deck, picture 142: "Your mana next turn: -1. Your deck has too few cards for the next draw. The oldest stone goes back to your hand instead.")
+
+(to 3, again in match 2, turn 11, picture 147: Ash Gleaner's words cover my mana and the cost sign beside it.)
+**looked up:** ee423f9008: the -1 on the deck is gone, for the number beside the mana counts it already; the deck says it when it is held. The 3 is the mana of the next turn, the arrow shows the stone that goes back
+
+
+## Beside the points
+
+- After a lost match "Turn 4 cost you the most" names a turn only where the better way ends better in something one can see: life, table, hand, or the mana of the next turn (0cb5b73d0b, d47722e1c3, d2cd903624).
+- The guide and the hints say that with eight stones taking a card back begins to pay (abe0d30f11).
 
 ## After each fight
 
@@ -723,6 +1100,261 @@ Also turn 5: Chain Fang (5/5 with Rush) killed Candle Priestess and Drill Captai
 - Turns with nothing to decide: turn 9 (take Shield Rush back for 0, play it for 3). Turn 1 had little: burn one, hero power.
 - Best turn: mine, turn 5 (pictures 075 to 077): Last One Standing on a Shade destroyed the five others, an 8/8 Lone Shadow among them, and Red Sky Dragon burned for 2 took the Shade; Forge Maiden for the last 2 mana. It needed them to fill their side, and the Dragon still in my hand. Turn 8 did 18 damage: Ember Blade 4, Molten Steel 4 and 8, Red Sky Dragon burned 2; it needed Forge Maiden in play for the extra burns. Their best was turn 4 (picture 071): three Shades, Smoke Bomb on my Anvil Brute, and The Lone Shadow at 8/8 after three other cards.
 
+### Z
+
+# Matches
+
+## Before the matches: the tutorial, played on to its end (Regular, Paladin v Warrior)
+Won in 9 turns, 30 Health of mine left. The tutorial itself said "That was the tutorial." in turn 7; I played on.
+Asked of me: which card to burn, and to notice that a card lying burned gets cheaper until it costs 0 to take back.
+Began 30-30, lowest 30, end 30-0. From turn 9 on I knew it: 20 Health and Armor in front of me, a 9/9 with Taunt, and 19 damage left over after killing it.
+Not wanted: Wandering Healer, because I had lost no Health.
+My best turn: 9. Break of Day (2 to all enemies), a Retainer for 0, Golden Oath taken back out of the hearth for 3 onto Loyal Hound (13/11), Retainer and two Lancers killed the 9/9, Hound and two Brothers hit for 19. It needed three Glows burned and the Oath burned a turn before.
+Their best turn: 7. Red Sky Dragon for 5 instead of 8 (melted out of the hearth with Smelt, back to the hand through Master of the Forge): 3 damage to all, four Retainers dead.
+
+## Match 1: Hard, my Druid against Priest
+Won in 8 turns, I went first.
+Asked of me: to get stones early (Sapling Rite twice), to keep an answer for one very large minion (Cellar Scorpion with Poison), and twice to add up exactly how to get through a minion with Taunt without spending the attackers I needed for the hero.
+Stood: began 30-30 (hand Awaken, two Sapling Rites, The Old River). My lowest was 24, in the last turn, by my own hero's attack. End 24-0.
+Known from: turn 7. The Old River (9/11, Taunt) fell to Wild Swing and an awakened dragon, my four minions hit for 15 and left the Priest at 6 (healed to 10 after). Theirs was then only one Temple Guardian.
+Not wanted by the end: The Green Star, 10 mana, never near payable; I burned the first and held the second. Also Ashborn Falconer, always something better for 3 mana, burned.
+Turns with nothing to decide: turn 1 (burn The Old River, play Sapling Rite, nothing else payable).
+My best turn: 3. The Woods Walk burned (Treant with Rush), then Awaken brought Ember Mountain, 8/8, out of the hearth and it killed Wandering Healer. It needed Ember Mountain burned the turn before and 5 mana, which Sapling Rite had given a turn early.
+Close to it: 8. The Woods Walk back for 0, two Treants, my hero with +1 Attack and one Shape Walker took exactly the 9 Health of the Guardian, 11 damage went through for 10 Health.
+Their best turn: 4. Steal the Fire took The Old River out of my hearth when it cost 4; a turn later they played it for 2. It needed me to have it lying there getting cheaper by 2 a turn. They brought it back again in turn 6.
+
+## Match 2: Regular, my Mage against Hunter
+Won in 7 turns, I went second.
+Asked of me: to choose between burning a card for its Ember now and keeping it, and to guess the covered traps: which minion to play first and which to attack with first.
+Stood: began 30-30, 27 when my first turn came. My lowest was 19, in the last turn, through the second Powder Keg. End 19-0.
+Known from: turn 6. The Moon Queen left the Hunter at 8 and Mother of the Pack frozen with 1 Health; I had 9 Attack standing and 19 or more Health.
+Not wanted by the end: the second Scroll Keeper, 5 mana, always something better to pay; held from turn 5 to the end.
+Turns with nothing to decide: none.
+My best turn: 6. Cloud Reader went first and took the trap Jaws, then Mirror Twin, then The Moon Queen out of the hearth for 0: five damage Embers, each twice, 6 to the hero, Old Fox dead, Mother of the Pack from 5 to 1 and frozen. It needed The Moon Queen burned in turn 2, six Embers in the hearth, and Mirror Twin on the table before her.
+Their best turn: 4. Chain Fang for all their mana killed Hearth Keeper, attacked again and killed Silver Lancer, and died of it. It needed my two minions with 5 and 1 Health standing there.
+
+### S
+
+# Match 1
+Regular. My deck: Priest. Theirs: Rogue. Lost, in turn 8 (their eighth turn).
+
+- What it asked of me: which card to burn each turn; whether to take a stone back cheap and lose a mana; whether to strike minions or the hero; in which order to play.
+- How I stood: as it began 30 against 30. Lowest: 3 Health at the start of my turn 8, 0 at the end. They ended at 13. They had 13 from my turn 5 on.
+- From which turn on I knew: my turn 8. Six minions with 21 Attack stood against my one 1/3 and 3 Health. In turn 7 I had thought it still open (14 Health, 6 Attack against me); in their turn 7 I lost 11 Health and four minions came (two Falconers, The Lone Shadow at 8/8, a Shade).
+- Cards I did not want by then: Morning Star (9), The Whisper (8), Speaker for the Ashes (7). I had 5 mana in turn 8 and never had more than 5; they lay in my hand to the end. Speaker lay there from my first hand on.
+- Turns with nothing to decide: turn 1 (only one card could be paid, Smoke Drinker or Ash Reader with nothing to copy).
+- My best turn: turn 6. I took Red Sky Dragon back out of my hearth for 4 instead of 8 (burned in turn 2, four turns there); 3 damage to all others broke Hearth Keeper and two Ashborn Falconers and left their own dragon at 7/4. It needed the early burn and their three minions of 2 Health.
+- Their best turn: turn 7. Falconer from the hearth, Falconer from the hand, two attacks, Red Cut for 4, the hero power to fetch The Lone Shadow for nothing, played as the fourth other card at 8/8, then a burn that made a Shade which attacked at once. It needed old stones that cost 0 to 2 and the hero power's second burn.
+
+# Match 2
+Hard. My deck: Paladin. Theirs: Warrior. Lost, in turn 6 (their sixth turn).
+
+- What it asked of me: which cards to leave burning for their glow and which to take back; strike the hero or their minions; which of their stones to melt.
+- How I stood: as it began 30 against 30. I stood at 30 all the way until their sixth turn and at 0 after it, so 30 was also my lowest before the end. They went 30, 26, 22, 13 (turn 4) and stayed at 13, with 3 Armor on top.
+- From which turn on I knew: not before it was over. As I ended turn 6 I had 30 Health and two 3/3 with Shield against one minion, The Wounded General at 10/5; then all 30 Health went in one turn. Only looking back: when they burned The Old River (10 mana) in turn 4.
+- Cards I did not want by then: the second Stone Breaker and Lay Down Arms were in my hand at the end; I wanted both, there was no mana for them. In turn 5 I did not want Mirror Maiden (nothing of mine was worth a copy) and burned it.
+- Turns with nothing to decide: none; turn 1 nearly (Loyal Hound and Coal Thrower paid exactly, only the burn was open).
+- My best turn: turn 2. Burned The Field Marshal (Retainers arrive with Rush), played Muster: three Retainers at 2/1, Loyal Hound from 1/2 to 4/5, 4 to the hero and their Falconer broken by a Retainer. It needed Banner Bearer burned in turn 1 and the Hound still standing.
+- Their best turn: turn 6. Molten Steel melting The Old River for 10, The Wounded General (hurt, so 10 Attack) for 10, Iron Wall for 6 Armor from my two minions, Ember Blade for 5, Shield Rush taken back for nothing for 9 from 9 Armor. It needed the 10-mana stone, the General hurt by my Stone Breaker the turn before, my two minions, and 9 mana.
+
+### H
+
+## Before match 1 (Hard, Priest against Rogue)
+I know only what the first page says: burn a card each turn to pay, Priest copies or steals burned cards, heals each turn, and "Mercy Turned" makes healing hurt. I mean to burn the most expensive or doubled cards early, keep Mercy Turned if I see it, and trade minions before hitting the hero.
+
+## Match 1: Hard, Priest (me) against Rogue, LOST, turn 10 (I had nine turns, going second)
+- Asked of me: clearing a new board every turn. Rogue burned "Out of the Dark" for a 1/1 Shade with Charge again and again, took cards back from the fire for 0 and had 4 to 6 bodies from turn 4 on.
+- How I stood: 30 at the start, 27 after my turn 4, 25 after turn 6, 26 after turn 7; lowest 12 as my turn 9 began, from 22; 0 on turn 10. Rogue ended at 26: I had hit the hero only with Open Heart.
+- Knew the end from my turn 9: 24 Attack stood against me and two Smoke Bombs lay in their fire for 0. Two Taunts (Temple Guardian, Morning Star for 3) did not hold: Guardian killed by the Dragon, Morning Star sent back to my hand, 12 damage.
+- Card I did not want by then: Call Them Back (5 mana for a body without its "when played"), it sat in my hand from turn 6 to the end. The Whisper came one mana too dear next to anything else.
+- Turns with nothing to decide: turn 1 almost; turn 9 (the only two Taunts I could pay for).
+- My best turn: turn 5. Coal Thrower burned for a Shade, Ash Gleaner fetched Wandering Healer (0 by then) out of the fire and burned Paper Ward for 3 Health, Cellar Scorpion killed Hearth Keeper, Healer gave 4. It needed Healer lying in the fire since turn 2.
+- Their best turn: turn 9. Night Smuggler (cards taken back cost 2 less), Silent Visitor out of the fire destroyed my 7/7 Dragon, Dragon hit me for 7, Ashborn Falconer, The Lone Shadow as an 8/8. It needed three cheap cards in one turn and Visitor and Shadow in the fire.
+- What the page said afterwards: "Turn 8 cost you the most"; its better line was The Whisper on their Red Sky Dragon and Morning Star taken back for the next turn, instead of my own Dragon.
+- Did I do what I meant to? Yes with burning dear cards early (Morning Star turn 3, Dragon turn 6) and with trading first; Mercy Turned came on turn 8 and never got played.
+
+## Before match 2 (Hard, Priest against Warrior)
+Three things different: (1) burn the dearest cards on the first turns on purpose, because they get 1 cheaper each turn in the fire, and when my mana is spent take one back at the end of the turn for the next one (the page showed me that line for turn 8). (2) Hit the hero as well: Rogue ended at 26, so nothing I did shortened the match; Mercy Turned goes down as soon as I can heal beside it. (3) Not lean on one big Taunt while a card that sends it back lies in their fire; look at their fire before I end the turn.
+
+## Match 2: Hard, Priest (me) against Warrior, WON, turn 13 (I went first)
+- Asked of me: keep a board through Last One Standing (it left me one minion on turn 5 and again on turn 8) and get past Armor, which stood at 7 or 8 again and again and once at 15.
+- How I stood: 30 at the start, 30 at my lowest, 30 at the end: the hero was never hit. Warrior 30, 24 after turn 6, 20 after turn 9, 6 after turn 12, 0.
+- Knew the end from my turn 12: six of my minions stood and their two wipes were used; 14 Health went in that turn, 6 were left.
+- Card I did not want by then: Open Heart, the second one. It gets cheaper per enemy minion and Warrior mostly had one, so it sat at 5 or 6 from turn 4 to the end. The Whisper went into the fire on turn 10.
+- Turns with nothing to decide: turn 13 was only counting; turn 1 almost.
+- My best turn: turn 11. A second Mercy Turned (4) and Wandering Healer (3) on the first one, which had 1 of 5 Health left: 4 healed, 8 damage, and three attacks for 6 took 15 Armor down to 1. It needed two Mercy Turned, one of them wounded beforehand by an attack on Stone Breaker, and 7 mana.
+- Next to it turn 5: Stone Breaker had melted their Dragon the turn before, so it lay in the graveyard, and Call Them Back came out of my fire for 1 and gave me the 7/7.
+- Their best turn: turn 5. Last One Standing on Silver Lancer: Stone Breaker and the 7/7 Dragon gone for one card. It needed three minions of mine.
+- My mistake: on turn 12 I planned a kill on Open Heart getting cheaper per hurt minion of mine. The card says per enemy minion. Undo took it back.
+- Did I do what I meant to? (1) yes, Call Them Back, Open Heart and two Guardians burned on turns 1 to 4 came back for 1, 0 and 0. (2) yes, every free attack went to the hero from turn 4 on, and Mercy Turned went down together with something to heal. (3) partly: I held a Guardian back only because my side was full.
+
+## Before match 3 (Hard, Priest against Mage)
+Read each dear card's words before I plan a turn on it, because I planned on a wrong reading of Open Heart. Keep Mercy Turned and the Healer in hand until both can go down in one turn: 4 healed did 8 that way. Against a class of spells spread the Health instead of the bodies: no more than three small minions out while a burn-all may come, since Last One Standing cost me five minions in two turns.
+
+## Match 3: Hard, Priest (me) against Mage, LOST, turn 9 (I went second, eight turns)
+- Asked of me: count what may come out of the fire. The Moon Queen makes every Ember in it happen again, Mirror Twin makes each happen twice, Sky Dancer adds 3 at each burn.
+- How I stood: 30 at the start (27 before my first turn), 30 after turn 3, 27 after turn 5, 29 and 9 Armor after my turn 7, 21 as turn 8 began, 23 at its end, 0 in their next turn. Mage ended at 26.
+- Did not know the end before it came. The figure on my hero said 8 and 7 more from their fire, so 15 against 23; it was 24: Falling Star 7, Mirror Twin 3, the Queen's Falling Star twice 4, Sky Dancer 2, Echo on Red Sky Dragon 4, and two attacks 4. The page says beside the figure that cards in hand are not counted.
+- Card I did not want by then: The Whisper, 8 mana, in my hand from turn 6, never paid for. Speaker for the Ashes (7) the same.
+- Turns with nothing to decide: none; turn 2 almost.
+- My best turn: turn 7. Temple Guardian burned, Ash Gleaner took The Moon Queen (stolen the turn before) out of my fire and burned Wandering Healer, the Queen came for 2: 6 Armor, 3 Health, 2 damage on Sky Dancer and 2 on Temple Guardian. It needed Steal the Fire on her on turn 6 and five Embers in my fire.
+- Their best turn: turn 9, as counted above. It needed Mirror Twin and Sky Dancer alive, a second Moon Queen in hand and Falling Star lying in the fire for 0.
+- What the page said afterwards: "Turn 8 cost you the most". Its line: Red Sky Dragon back out of my fire for 3, which clears nearly their whole side, and Stone Breaker. Only Mirror Twin was left, with 1 Health. I had looked at the Dragon's price that turn and not at its words.
+- Did I do what I meant to? Reading: partly, I read five cards on turn 8 but not my own Dragon. Mercy Turned and Healer together: no, I burned the Healer on turn 7 and Mercy Turned stayed in hand from the first turn to the last. No more than three small minions out: yes, and it did not save me, what killed me went to the hero.
+
+## Before match 4 (Hard, Priest against Hunter)
+(1) Before a turn that matters read my own fire card by card, not only prices: on turn 8 against Mage the Dragon lay there for 3 and would have cleared the side. (2) Add about ten to the figure on my hero once they hold four cards and 8 mana, because 15 shown became 24; under that line I put a Taunt or a clearing first and my own big minion second. (3) Play Mercy Turned by turn 5 or burn it: it lay in my hand a whole match.
+
+## Match 4: Hard, Priest (me) against Hunter, WON, turn 14 (I went first)
+- Asked of me: find out which trap lies face down before spending a good card on it. The box over a hidden trap lists what it still may be; an attack on a minion that sprang nothing ruled two out. Later: live through Charge out of their fire.
+- How I stood: 30 at the start, 24 as turn 4 began, 26 after turn 5, 15 as turns 9 and 10 began, 21 as turn 11 began, lowest 11 on turn 13, 11 at the end. Hunter 28 after turn 1, 22 after turn 5, 16 after turn 9, 12 after turn 12, 2 after turn 13, 0.
+- Knew the end from turn 13, when 10 of their 12 went in one turn. Not safely: a removal for Temple Guardian together with Open the Pit and Arrow would have been my last 11.
+- Card I did not want by then: The Whisper, 8 mana, in my hand from turn 11 to the end, never paid for. In match 3 the same.
+- Turns with nothing to decide: turn 1 almost; no other.
+- My best turn: turn 6. Steal the Fire for 1 on their Jaws, Coal Thrower attacked and sprang Ambush, Snare and Ambush at once, Mercy Turned hit The Old Tracker for 3, Red Sky Dragon came out of my fire for 3 and killed all six of their minions. It needed the Dragon burned on turn 1, Steal the Fire down to 1 because they had four stones more, and the four Hounds standing there from their own traps.
+- Next to it turn 13: Silver Lancer into Mother of the Pack, Stone Breaker and Temple Guardian on the hero, Ash Reader copied Open the Pit, Coal Thrower's Ember, three Hounds: 10 damage. It needed three enemy minions for three Hounds.
+- Their best turn: turn 10. Beast Friend on Old Fox and Aimed Shot took down my 7/9 Morning Star the turn it came, then Blade Rat and a Hound hit me for 5.
+- My mistakes: for turn 14 I had counted on Last Rites burned on the hero for 2. Its words are "You may deal 2 damage to a minion". Key Escape took it back; Ash Reader copied Mother of the Pack, her Ember gave a Hound with Charge, and two Hounds did the 2. On turn 7 I burned Speaker for the Ashes without thinking of its use later; it came back for 3 on turn 11 and copied The Horned King.
+- Did I do what I meant to? (1) Reading my own fire: yes on turns 5, 6, 10 and 11, the Dragon and Open Heart both came from that; no on turn 13, see Last Rites. (2) Adding to the figure on my hero and clearing first: yes on turns 8, 10 and 11, I never fell below 11. (3) Mercy Turned by turn 5: yes, played on turn 5 with Open Heart, 6 damage to the hero, and again so on turn 9.
+
+## Over the four matches
+Lost to Rogue (turn 10), won against Warrior (turn 13), lost to Mage (turn 9), won against Hunter (turn 14). What I did in the two won ones and not in the two lost ones: Mercy Turned came down and a healing card was played beside it; in the two lost ones it never left my hand. Cards taken out of my fire for 0 to 3 came in all four, so that alone did not decide it. Four matches against four different decks do not show which of it mattered. What stayed the same: in matches 2 and 4 I planned a last turn on a card I had not read again.
+
+### T
+
+## Before match 1 (Hard, Paladin against Rogue)
+I know only the first page: burn one card a turn to pay, "Summon small soldiers turn after turn. Your other cards make those soldiers stronger." So: soldiers early, keep them alive, then the strengthening cards. I burn the dearest card first.
+## Match 1: Hard, Paladin against Rogue: WON in turn 7
+- It asked: which card to burn. The cards with a sun work from the hearth, each also makes the hero power 1 cheaper (3, then 2, 1, 0).
+- Began second, 30 to 30; the Rogue had two 1/1 with a rush at once and I was at 28 before my first card. Lowest and end: 7 to 0. Before the Rogue's last turn it stood 20 to 2; it dealt 13 in that turn.
+- I knew it from turn 5 on: The Field Marshal taken back for 2, five shielded Retainers with Rush emptied the Rogue's side.
+- Not wanted by then: Sworn Brothers (5) and two Stone Breakers (4): in my hand from turn 1 to 7, always something cheaper did more. Never played.
+- Nothing to decide: turn 7 only (one attack ended it).
+- My best turn: 4. Hearth Keeper (4 mana) let me burn two, Banner Bearer and Lord of the Castle; the free hero power then called two 2/2 with Rush, Lay Down Arms made the 4/4 a 1/1; the Rogue's three minions died, I lost one Retainer. It needed three suns in the hearth and the Hound already there (it grew to 4/5).
+- Rogue's best turn: 5. With 7 mana Night Smuggler and Silent Visitor taken cheaply out of the hearth, Hearth Keeper destroyed, two Falconers more. It needed six stones, some at 0.
+- Did I do what I meant? Soldiers early: yes. "Burn the dearest first": yes for the Marshal, then no: I burned what has a sun.
+- Lost by a slip: in turn 2 my tap on "Play" ended the turn before my Retainer attacked.
+
+## Before match 2 (Hard, Paladin)
+Different: burn the cards with a sun in turns 1 to 3 on purpose until the hero power costs 0, because in match 1 the free Retainers from turn 3 on paid for everything. Swap away the cards of 4 and 5 without a sun at the start (they lay in my hand all match). Kill their side first and go for the hero only when two turns are enough.
+(Match 2 is against the Warlock: "They burn several cards in one turn ... so they must win early.")
+## Match 2: Hard, Paladin against Warlock: LOST in the Warlock's turn 7
+- It asked: to clear big minions (8/8, 7/7 twice, 6/6 twice) with 2/2 soldiers, turn after turn, before they hit once.
+- Began second, 30 to 30. After turn 3 I stood 25 to 20. Lowest before the last turn 11 to 16. End 0 to 22.
+- I knew it from turn 6 on: the mark on my hero said 24 +14, and holding the stone The Last Fire read "2 damage to your hero for each stone. (If taken back: 14)". I had 11. In the end it was 8 from Ember Mountain and 3 from Drink the Heart, exactly 11.
+- Not wanted: Sworn Brothers and Mirror Maiden (5 each) lay in hand to the end; 5 mana for one card was never free.
+- Nothing to decide: none. The enemy hearth can be read card by card; in turn 4 I saw there that Lord Under the Fire would bring three minions out, and had no answer in hand.
+- My best turn: 5. Break of Day (2 to all), Lord of the Castle burned, seven attacks by 2/2 Retainers: Pit Lord, one Red Sky Dragon and Lord Under the Fire dead, attack against me down from 29 to 10. It needed five Retainers from the turn before.
+- Warlock's best turn: 5. Lord Under the Fire for 7: Pit Lord 6/6 and two Red Sky Dragons 7/7 stepped out of the hearth. It needed those three burned in turns 1 to 4 and Hearth Keeper alive for the second burn.
+- Did I do what I meant? Suns burned in turns 1 to 3: yes, power free from turn 3. Swapped the 4s and 5s away: yes, and with them Stone Breaker, the one card that takes a stone out of their hearth.
+
+## Before match 3 (Hard, Paladin, the Warlock again, to see whether it goes better)
+Different: 1. keep Stone Breaker, because all that beat me came out of their hearth (Lord Under the Fire, the two Dragons, The Last Fire). 2. Kill Hearth Keeper the turn it comes, because with it they burned two a turn and had the big ones ready in turn 5. 3. Burn Fox Guard early, so that Retainers have Taunt: 11 of the damage I took went past Retainers without it.
+## Match 3: Hard, Paladin against Warlock: WON in turn 4
+- It asked: how many Retainers fit beside the two Hounds (a side holds six), and in which order to let them die so that new ones have room.
+- Began first, 30 to 30. Lowest and end 27 to 0.
+- I knew it from turn 3 on: both Hounds 6/6 and 6/5, the Warlock at 11 with an empty side. Everything Burns (3 to everyone) killed all the small ones and not the Hounds.
+- Not wanted: none was in the way. Wandering Healer was never needed.
+- Nothing to decide: turn 4 (12 attack against 8).
+- My best turn: 3. Two old Retainers and one new one killed Hearth Keeper, The Field Marshal burned made the power free, two new Retainers made both Hounds +2/+2 before they attacked: 14 to the hero, then Stone Breaker melted Burning Mare. It needed both Hounds from turn 1, Lord of the Castle burned first, and Muster in turn 2.
+- Warlock's best turn: 4. Everything Burns: three of my five dead, 3 to me. It needed only 4 mana.
+- Did I do what I meant? Stone Breaker kept: yes, one of two, and played. Hearth Keeper killed the turn after it came: yes. Fox Guard burned early: no, The Field Marshal was better because Rush let a new Retainer finish the Keeper.
+
+## Before match 4 (Hard, Paladin, another opponent)
+Different: look for Loyal Hound at the start and play it BEFORE anything that calls Retainers, because in match 3 the Hounds took all the growth and stood above the 3-damage sweep; and count the places on my side before Muster, let old Retainers attack first.
+(Match 4 is against the Priest: "They copy or steal the cards you burn, and heal every turn.")
+## Match 4: Hard, Paladin against Priest: WON in turn 6
+- It asked: to play many small ones although a card lay open in their hearth that sweeps them (Open Heart: 2 to all, 1 cheaper for each of my minions).
+- Began second, 30 to 30. Lowest and end: 30 to 0. Not one point lost.
+- I knew it from turn 5 on: 6 left for the Priest, 14 attack on my side, Lay Down Arms in hand for the one big blocker I could read in their hearth (Morning Star 7/9).
+- Not wanted: two Silver Lancers, Wandering Healer, two Coal Throwers stayed in hand all match; four mana for one card did more each time.
+- Nothing to decide: none; turn 6 was planned a turn ahead.
+- My best turn: 3. The Field Marshal burned (power free, Rush), Drill Captain made five Retainers 3/2: Temple Guardian 2/7 and Ash Reader dead, 3 to the hero, Captain left standing. It needed four Retainers alive from the turn before.
+- Priest's best turn: 6. Morning Star taken back for 6, with two Retainers from my own stolen Candle Priestess beside it. It needed the Star burned in turn 2 and two stolen stones.
+- Did I do what I meant? Hound at the start: none came, I swapped two cards for one. Counting places before calling: yes, every call found room. New: I took a whole turn back (Undo twice) after I had read their stone, and burned Candle Priestess instead, so that a sweep would have left me two Retainers. The sweep never came.
+
+## Before match 5 (Hard, Paladin, against the Mage, the last one)
+Different: hold a finger on every stone of the other side's hearth at the start of each of my turns, before I play anything, because in matches 2 and 4 what beat me or nearly did lay there readable two turns before. Keep Lay Down Arms for the biggest one there, not for the first big one that comes.
+## Match 5: Hard, Paladin against Mage: WON in turn 6
+- It asked: to keep one big minion instead of many small ones, as Cold Moon (2 to all, Freeze) lay readable in their hearth from turn 3; and in turn 6 to count to 18.
+- Began first, 30 to 30. Lowest 28, end 30 to 0.
+- I knew it in turn 6 only: what stood there came to 17 against 18; Banner Bearer taken back out of my hearth for 0 made it 19.
+- Not wanted: The Field Marshal, the second one: 6 mana, and as a stone it adds nothing the first does not do already.
+- Nothing to decide: none.
+- My best turn: 6. Banner Bearer back for 0, two Retainers for 0 (Hound to 12/10), Break of Day for the last 4 mana, Hound and Stone Breaker: 19. It needed the Hound alive since turn 2, Bearer burned in turn 3, and four suns, so that the power stayed free with one gone.
+- Mage's best turn: 4 into 5. Cold Moon taken back killed three of my five and froze the other two, their Stone Breaker melted one of my two Banner Bearers. It needed Cold Moon burned in turn 2.
+- Did I do what I meant? Reading their stones before playing: in turns 2, 3 and 4 yes, in 5 and 6 I read only the threat number and missed one new stone. Lay Down Arms for the biggest: yes, on the copy of my own Hound (6/7).
+
+## Over the five
+Won 4, lost 1 (match 2). What changed: from "burn the dearest" (1) to "burn suns until the power is free" (2), to Hound first and Stone Breaker kept (3), to reading their hearth and undoing a turn for it (4), to taking my own stones back when they cost 0 or 1 (1 by chance, 5 on purpose).
+
+### I
+
+# Match 1: Druid (me) v Rogue, Hard: LOST in turn 7
+- What it asked of me: to choose each turn between one more stone and one card back out of the hearth, and to clear three or four minions every turn from turn 4 on.
+- Life: 30 to 30 as it began; 21 (me) to 25 before my last turn; 0 to 25 at the end. I ended turn 3 far ahead on the board, and turns 5 and 6 level or a little ahead.
+- From when I knew: not before it happened. I ended turn 7 at 21 Life with a 7/7 of mine against one 7/4 of theirs and thought I stood level. Then came 21 damage in one turn: Red Sky Dragon burned (2) and attacking (7), dagger (1), Out of the Dark (five Shades with Charge, three attacked: 3), Red Cut twice (4 and 4).
+- What I read of it afterwards: "They had 6 mana, you had 3." I had 6 mana in turn 5, 5 in turn 6, 4 in turn 7. I took a card back in turns 3, 4, 6 and 7 and woke one with Awaken in turn 5; I never used the hero power.
+- Card I did not want by then: Mirror Maiden (5 mana, my own board was always empty, so nothing of mine to copy). With 3 or 4 mana also Petal Beast (2/2 with two stones) and Shape Walker.
+- Turns with nothing to decide: none; turn 7 nearly (the Dragon for 2 was plainly the best thing).
+- My best turn: turn 3. Hearth Keeper for 4, Ember Mountain 8/8 back from the hearth for 1, then the Keeper's second burn: Red Sky Dragon, its Ember killed the Falconer, the Treant hit for 2. It needed: the Mountain burned from the deck by Sapling Rite in turn 1 (3 less), Spring Rain on it (2 less), four stones.
+- Their best turn: turn 7, the 21 damage. It needed Out of the Dark, which counts the cards taken back in the whole match, two Red Cuts, the Dragon left alive from the turn before.
+
+## Before match 2: what I mean to do differently
+- Keep the hearth growing: burn a card every turn up to six or seven stones and take one back only when it clears their board or wins, because my mana fell 6, 5, 4, 3 while theirs grew to 6 ("They had 6 mana, you had 3").
+- Use the hero power (3 mana: burn the top card, pays 1 back at once) whenever 3 mana would lie idle; I left it untouched and wasted 1 mana in four turns.
+- Put a Taunt up and keep it up from about 20 Life on, and count what is not on the board: I looked only at the Attack in front of me and 14 of the 21 came from elsewhere.
+
+# Match 2: Druid (me) v Rogue, Hard: WON in turn 7
+- What it asked of me: to live through turns 2 to 4 with an empty board while the hearth grew, and then to choose the order inside a turn (what to burn, what to pay for first, what to take back last).
+- Life: 30 to 30 as it began; lowest 7 to 15 before my last turn; 7 to 0 at the end (the page still showed 7 for them).
+- From when I knew: turn 6. Their board was empty, I had 3/2, 7/7, 4/7 Taunt and 8/8 for 22 Attack against 15 Health, and Taunt before my 11 Life. Turn 7: Mountain and Dragon, 15.
+- Card I did not want by then: Mirror Maiden again (burned in turn 4), and The Woods Walk in hand, 5 mana, while the one in the hearth cost 0.
+- Turns with nothing to decide: turn 1 (burn a 10-cost card; I left 2 mana unspent rather than play Spring Rain on one card) and turn 7 (the win lay there).
+- My best turn: turn 6 with 7 mana. Keeper hit for 3, burned Red Sky Dragon for 2 at the hero, took the other Dragon back for 1 (3 damage to all: both their minions gone), Shape Walker with Taunt for 5, Ember Mountain 8/8 for 1. It needed two Forest Kirins in the hearth (big cards 4 cheaper), six stones, a Hearth Keeper that had lived a turn. Turn 5 was nearly as good: Keeper, Wild Swing at the hero, The Green Star for 0, their board empty and 8 damage at the hero.
+- Their best turn: turn 3, 8 damage and a Hearth Keeper of theirs, my own Keeper sent back to my hand. It needed Quick Hands, the hero power and a Red Sky Dragon burned twice in the turn for 2 each.
+
+## Did I do what I meant to
+- Hearth: yes. Mana at the start of turns 1 to 7: 1, 2, 4, 6, 7, 7, 7; I took a card back in turns 5 and 6 only, and both times burned another in the same turn.
+- Hero power: once, in turn 2 (it burned The Woods Walk, which gave a Treant); later the mana always had something better.
+- Taunt and Life: half. I was at 15 before I thought of it and put Shape Walker up only in turn 6 at 11 Life; I did count their burst from hand each turn from turn 5 on.
+- What I would add for a next one: burn both Kirins early, before the big cards are needed, and keep Wild Swing for the turn The Green Star comes down.
+
+### U
+
+# Fights
+
+## Before match 1 (Priest, Hard, against the Rogue the page put there)
+I know nothing of the deck. The first page says the Priest "wins late" and heals every turn, and the Rogue "wins early". So I mean to live first: answer their minions, heal, and burn the dearest cards I cannot soon play.
+
+## Match 1: Hard, Priest against Rogue. Lost on turn 10 (their turn), at 26 for them
+- Asked of me: to answer two or three new minions every turn with one or two cards. My mana was the narrow thing: 7 to 9 cards in hand all the time, 3 to 6 mana.
+- Stood: 28 as my first turn began (they burned a dragon at me), 20 to 27 up to turn 6, then 23 to 9 in their one turn 7, lowest 6 before the last, 0 at the end. Them 30, 28, 26.
+- Knew it from turn 7 on: a dragon and five Shades against my empty side, and I had only 4 mana because the Grandmaster had taken two of my stones out.
+- Did not want: Steal the Fire (three drawn; it is dear just when I have caught up) and Call Them Back (5, never affordable beside anything else).
+- Turns with nothing to decide: none.
+- My best turn: turn 6. Burned the Healer (3 Health), The Grandmaster for 6, he brought Red Sky Dragon and Last Rites out of the hearth for 0 each, the dragon hit their three minions for 3. It needed the Grandmaster copied by Ash Reader on turn 2 and the dragon lying in the hearth since turn 1. Beside it turn 3: Coal Thrower burned at one minion, Reader killed it, Burning Prayer the other, both sides cleared for 3 mana.
+- Their best turn: turn 7. Dragon for 2, my dragon gone, Out of the Dark taken from the hearth: five Shades with Charge, 14 damage in one turn. It needed four or five cheap cards in one turn.
+- Did I do what I meant? Yes for answering and healing. But living was not enough: I hurt them for 4 in ten turns.
+
+## Before match 2 (Priest, Hard)
+1. Use an answer in the turn I have it, and never save it: on turn 6 I kept a free Last Rites for later, their Grandmaster and Lone Shadow stayed, and the next turn cost me 14.
+2. Leave my stones in the hearth and burn every turn: after two went out I was at 4 mana on turns 7 to 9 with nine cards in hand.
+3. Keep Open Heart for three or more enemies, and get something with Taunt or Mercy Turned down before turn 6, so that my heals also hurt them: with 4 damage in ten turns I cannot win however long I live.
+(The other side is the Rogue again: "Again on Hard" keeps both decks. I kept five cards and swapped Steal the Fire.)
+
+## Match 2: Hard, Priest against Rogue. Won on turn 11, at 30 for me
+- Asked of me: to clear two or three new minions a turn as before, and from turn 7 on to choose which stone comes back and what mana it costs me.
+- Stood: 26 as my first turn began, which was also my lowest; 27 to 29 up to turn 8, 30 from turn 9 to the end. Them 30, 28 (turn 5), 26 (turn 6), 17 (turn 9), 6 (turn 10), 0.
+- Knew it from turn 9 on: Morning Star hit their hero for 7, Open Heart and a dragon for 3 emptied their side, and I had two minions with 7 Attack.
+- Did not want: Stone Breaker (drawn for turn 5, never played; every turn something else was better for the mana). At the end my hand was full: on turn 11 Mercy Turned and Silver Lancer were drawn and lost.
+- Turns with nothing to decide: none.
+- My best turn: turn 10. Call Them Back for 5 brought Morning Star back to the table, Out of the Dark came out of my hearth for 0 and made four Shades with Charge, and dragon and Shades hit for 11: 17 to 6. It needed Out of the Dark stolen from their hearth on turn 7, three cards taken back before it, a dragon that had lived through their turn, and Morning Star among the dead.
+- Their best turn: turn 11. Smoke Bomb sent Morning Star back to my hand, Falconer and Silent Visitor attacked the dragon to death, the Smuggler killed a Shade: both my big minions gone in one turn. It needed Smoke Bomb and two minions that had stayed on the table.
+- Did I do what I meant?
+  1. Answers at once: mostly. The first Last Rites killed the dragon in the turn I drew it. The second I held from turn 8 to the end and never played.
+  2. Stones stay in the hearth, burn every turn: only up to turn 6. On turns 7 to 10 I took one back every turn (dragon for 2, Morning Star for 4, dragon for 3, Out of the Dark for 0) and fell from 7 mana to 4. What I meant was too strict: early I burned dear cards, and later they came back cheap and won the match.
+  3. Open Heart only for three or more: yes, on turns 5 and 9. Taunt before turn 6: yes, Temple Guardian on turn 4. Mercy Turned I never played.
 
 # The first round, 27 and 28 December 2026
 
