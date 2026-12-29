@@ -20,6 +20,18 @@ const OPENED: Partial<Record<Mark, keyof typeof WOUNDS>> = {
   claw: 'claws', slash: 'cut', lash: 'cut', bite: 'teeth', thorn: 'teeth', peck: 'prick', arrow: 'prick', sting: 'prick', crush: 'burst', fist: 'burst', stone: 'burst', fire: 'burnt', bolt: 'burnt', frost: 'burst',
 };
 
+/** The light where it lands. It is drawn by the same hand as the body that lands there: as a thing of the page's own it was seen a tenth of a second before the body on a busy machine. */
+export const flash = (x: number, y: number, r: number, after: number): Bit => ({
+  after, lives: 180, over: true,
+  draw(c, t, left) {
+    const wide = r * Math.min(1.15, 0.5 + t / 120), light = c.createRadialGradient(x, y, 0, x, y, wide);
+    for (const [at, colour] of [[0, '#fffbe6'], [0.16, '#fffbe6'], [0.34, '#ffe9a9aa'], [0.7, '#ffdf8d00']] as const) light.addColorStop(at, colour);
+    c.globalAlpha = Math.min(1, left * 1.6);
+    c.fillStyle = light;
+    c.fillRect(x - wide, y - wide, wide * 2, wide * 2);
+  },
+});
+
 /** `on`: whom it is on; it goes with it as that one gives way. `x`, `y`: where it is struck, along (`dx`, `dy`), `after` ms from now; at `size` 1 a claw is some 130 px long. `wool`: what is woven there. */
 export function gash({ on, x, y, dx, dy, size, mark, wool, after }: { on: Element | null | undefined; x: number; y: number; dx: number; dy: number; size: number; mark: Mark; wool: readonly string[]; after: number }): Bit[] {
   const kind = OPENED[mark], a = Math.atan2(dy, dx), burns = kind === 'burnt';

@@ -74,7 +74,11 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
     if (['stolen', 'stays', 'slips'].includes(shown.outcome) && !quiet) say('monster', { after: at(CURTAIN.lunges), gain: -5 });
     if (shown.outcome === 'stolen') say('taken', { after: at(CURTAIN.words) });
     if (shown.outcome === 'stolen' && last) say('full', { after: at(CURTAIN.counts) }); // what is locked up last has the shutters for it
-    if (shown.outcome === 'locked') say('shutters', { after: at(CURTAIN.bars) });
+    if (shown.outcome === 'locked') {
+      say('shutters', { after: at(CURTAIN.bars) });
+      say('rams', { after: at(CURTAIN.runs + 42) }); // what is behind them throws itself at them, and they hold
+      shake(own.current, 0.45, (CURTAIN.runs + 42) * k);
+    }
     if (burns) say('ashes', { after: at(CURTAIN.ashes), gain: Math.min(3, shown.burned.length - 2) });
     if (shown.missing) say('doom', { after: (at(CURTAIN.dooms) + (burns ? (TORN_MS * k) / 1000 : 0)) });
     // Once, as it comes up.
@@ -94,6 +98,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
       { transform: `translate(${dx}px, ${dy}px) scale(${size})`, clipPath: `inset(${cut(to.h, s.h * size)} ${cut(to.w, s.w * size)})`, opacity: 1, offset: 0.94 },
       { transform: `translate(${dx}px, ${dy}px) scale(${size})`, clipPath: `inset(${cut(to.h, s.h * size)} ${cut(to.w, s.w * size)})`, opacity: 0 },
     ], { duration: slips ? 460 : 340, delay: shown.outcome === 'locked' ? 110 : 0, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'both' });
+    if (shown.outcome === 'locked') say('barred', { after: 0.08 }); // the shutters meet, and then the bars of its window come down
     say('kept', { after: shown.outcome === 'locked' ? 0.4 : 0.3 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gone]);

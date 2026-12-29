@@ -104,7 +104,7 @@ const eitherDoor = (all: Move[]): Move[] => all.map((m) => (m.kind === 'cast' &&
 /** A word that a text only mentions is explained, but for this one: "another creature or planeswalker" had four lines about what a planeswalker is, with none on the table (2026-12-29). A card that is one says so (`about`). */
 const { Planeswalker: _, ...SPOKEN } = TERMS;
 
-export const magic: Pick<GameModule<MagicBoard>, 'spoken' | 'asksFirst' | 'moves' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'firstAtOnce' | 'question' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'spoken' | 'partly' | 'asksFirst' | 'moves' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'firstAtOnce' | 'question' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
   moves: (all) => eitherFirst(eitherDoor(all)),
   lays,
   between,
@@ -115,6 +115,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'spoken' | 'asksFirst' | 'moves
   },
   terms: TERMS,
   spoken: SPOKEN,
+  partly: true, // Electrolyze, Burst Lightning and Banefire were held over their target and foretold nothing, where every other spell shows all of it (2026-12-29)
   signs: withSigns,
   says: (card, where) => (where === 'table' || card.token ? [] : isRoom(card) ? ['name', 'line'] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
   about: (card, id, board) => {

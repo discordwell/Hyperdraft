@@ -202,6 +202,10 @@ export function MoveButton({ move, children, className = '', twice = false, verb
     born.current = performance.now();
     cameUnder.current = { ...pointer.current! };
     came.current = { ...pressedAt.current! };
+    // It does not light up before the mouse has been moved onto it: the strip of numbers opens out of what is aimed at, its middle lies under the pointer for one picture, and the browser keeps that until the
+    // mouse moves (of 1 to 7 the 4 stood there white as if it were chosen, and 4 did not kill; 2026-12-29).
+    play.el(`move:${move.id}`)?.setAttribute('data-came', '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [move.label, pointer, pressedAt]);
   const own = useRef(move);
   own.current = move;
@@ -211,10 +215,11 @@ export function MoveButton({ move, children, className = '', twice = false, verb
   }, [aimed, move]);
   const off = move.why_not !== null;
   /** The pointer rests on it once it has been moved there; a button that comes up under a still pointer is not looked at. */
-  const over = (e: { pointerType: string; clientX: number; clientY: number }) => {
+  const over = (e: { pointerType: string; clientX: number; clientY: number; currentTarget: Element }) => {
     const lay = cameUnder.current;
     if (e.pointerType !== 'mouse' || off || (lay && Math.hypot(e.clientX - lay.x, e.clientY - lay.y) < 3)) return;
     cameUnder.current = null;
+    e.currentTarget.removeAttribute('data-came');
     rest(move);
   };
   return (
@@ -227,7 +232,7 @@ export function MoveButton({ move, children, className = '', twice = false, verb
       className={`t-button ${className}`}
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
-      data-aimed={aimed === move ? '' : undefined}
+      data-aimed={aimed === move && !play.partly ? '' : undefined}
       data-shows={asks && !ready ? '' : undefined}
       onPointerEnter={over}
       onPointerMove={over}
@@ -319,7 +324,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   const most = game.gathers?.most?.(board) ?? 0;
   const swaps = !!hold && table.moves.some((m) => m.kind === game.gathers?.kind && m.source === hold.source); // pulled out, it goes by itself: "Put back" would say the opposite
   const stop = sent ? null : stopOf(hold, asked);
-  const wants = hold?.source && hold.picked.length && !sent && !stop && !fires ? game.wants?.(hold.source, board) : undefined;
+  const wants = hold?.source && hold.picked.length && !sent && !stop && !fires ? game.wants?.(hold.source, board, hold.picked) : undefined; // `picked`: "thing:c5", "place:front"
   const rings = hold && !sent && !stop && !wants && !fires && aimed && game.endsToo?.(aimed) ? aimed : null; // a tap on Kindling's lit bell put the attack back (2026-12-24)
   /** Touching the one thing that answers says yes; a button says so, beside the one that says no. */
   const yes = hold || laying || waits || plays || marked ? undefined : yesOf(table.moves, table.ask, end), yesWord = yes && game.yesWord?.(yes, board);

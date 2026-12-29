@@ -79,7 +79,7 @@ export function Sounds({ covered = false, opens = false, ends = false }: { cover
   useEffect(() => {
     if (up === null) return;
     const own = soundsOf(game.id)?.voices, since = performance.now(), turned = beat !== null; // one that a beat turns up has the sound of that beat
-    if (!turned && !comesItself.current) say(own?.shown ? 'shown' : 'lift', { after: STANDS_S, theirs: true, ...(!own?.shown && { gain: 5 }) });
+    if (!turned && !comesItself.current && table.upMs >= READ_MS) say(own?.shown ? 'shown' : 'lift', { after: STANDS_S, theirs: true, ...(!own?.shown && { gain: 5 }) });
     return () => {
       if (performance.now() - since < READ_MS) return;
       const before = saidSoFar();

@@ -629,6 +629,22 @@ describe('a finger', () => {
     expect([held('bolt'), read()]).toEqual(['drag', null]);
   });
 
+  // 29, Cats, Clankers and Nine Fires on a phone: a card that could not be played just then was read and pulled; its text stayed open, and nothing said why it did not come.
+  it('that has read a card it cannot play and pulls it is told why, and the text is gone', async () => {
+    server.match = page([step(0)], [{ ...HIT, why_not: 'Needs 3 mana' }, ROCK]);
+    await sit('rock');
+    lies(hand(), 0, 250, 600, 100);
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 30, 300, 'touch');
+    await later(600);
+    expect(read()).toBe('Bolt');
+    under(table());
+    point('pointermove', window, 34, 260, 'touch');
+    point('pointermove', window, 40, 180, 'touch');
+    await later(40);
+    expect([read(), held('bolt'), note()]).toEqual([null, undefined, 'Needs 3 mana']);
+  });
+
   // 29, Nine Fires on a phone: the large card that had just been read still lay over a minion, and a pull on that minion did nothing.
   it('that pulls on a picture held up takes along what lies under it, and a tap there takes nothing', async () => {
     const reads = async () => {

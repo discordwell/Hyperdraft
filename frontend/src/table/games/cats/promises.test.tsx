@@ -91,19 +91,23 @@ it('what is carried has the number of each place in it where they differ, and on
   expect(await tags(4, 4, 4)).toEqual({ '': '4' });
 });
 
-// 28, E2: The Shadow Loaf was woken by the last round, and sat with the 1 that is printed on her among three that had the couch counted.
-it('a cat that comes to the hand after the last round shows what she is worth there, and the others keep what they were worth in it', async () => {
+// 29, H3: the last round took Jealous Delilah from their house, the couch went from 0 to +8, and the two cats left in the hand still said 9 and 2. 28, E2: The Shadow Loaf was woken
+// by the last round, and sat with the 1 that is printed on her.
+it('whatever has just happened, every cat of the hand has the number that the rules give', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  const all = (n: number) => ({ couch: n, sunbeam: n, bowl: n }), stands = (hand: string[], more: object) => { board = boardOf({ turn: 10, phase: 'over', cards: cardsOf('bun', 'loaf'), ...more }, { hand, hand_size: hand.length }); };
+  const at = (n: number) => ({ couch: n, sunbeam: n, bowl: n }), trick = { by: 'you', lead: 'mop', answer: 'fig', place: 'bowl', winner: 'you' };
   const Hand = () => <>{useSpots(room, null, false).map((spot, i) => <Stander key={spot.id} spot={spot} at={room} bout={null} order={i} waits={false} stands veiled={false} />)}</>;
-  stands(['bun'], { phase: 'answer', marks: { bun: all(8) } });
-  const { container, rerender } = render(<Hand />);
-  for (const marks of [{}, { bun: all(5), loaf: all(6) }]) {
-    stands(['bun', 'loaf'], { marks });
+  const stands = (turn: number, phase: string, marks: Record<string, object>, more: object = {}) => { board = boardOf({ turn, phase, cards: cardsOf('bun', 'loaf', 'mop', 'fig'), marks, ...more }, { hand: Object.keys(marks), hand_size: Object.keys(marks).length }); };
+  stands(1, 'lead', { bun: at(3) });
+  const { container, rerender } = render(<Hand />), shown = () => [...container.querySelectorAll(':is([data-thing=bun], [data-thing=loaf]) .cats-upright > .cats-tag svg.cats-num')].map((svg) => svg.getAttribute('aria-label'));
+  let n = 3;
+  for (const turn of [1, 5, 10]) for (const [phase, more] of [['lead', {}], ['answer', { trick: { by: 'foe', lead: 'fig', place: 'bowl' } }], ['answer', { trick }], ['choose', { trick }], ['place', { trick }], [turn < 10 ? 'lead' : 'over', { trick }]] as const) {
+    n += 1;
+    stands(turn, phase, { bun: phase === 'answer' && !('answer' in more.trick) ? { number: n, wins: true, why: 'bigger', parts: [] } : at(n), ...(phase === 'over' ? { loaf: at(n + 8) } : {}) }, more);
     rerender(<Hand />);
     await act(async () => vi.advanceTimersByTime(3000));
+    expect(shown(), `round ${turn}, ${phase}`).toEqual(phase === 'over' ? [`${n}`, `${n + 8}`] : [`${n}`]);
   }
-  expect([...container.querySelectorAll('.cats-upright > .cats-tag svg')].map((svg) => svg.getAttribute('aria-label'))).toEqual(['8', '6']);
 });
 
 // 24, critic-14c: Princess Mayhem was led in the last round over a "+2" and brought 24 points. 29, F2: over a cat that one of nine beats stood "+3 ... 6", and
@@ -275,7 +279,7 @@ it('the line of a round says who did it, in whose house, and whose way it went',
   expect(told('sunbeam', 'you', ['carnage', 'mittens'], [{}, {}], { is: [{ sunbeam: ['carnage'] }, { sunbeam: ['mittens'], score: 2 }] })).toMatch(/but Mittens .*their sunbeam/);
   // a bowl that has not enough: whose, who made it so, or that it was so before; and one that is well again
   const full = { bowl: [...three, 'x'] }, ill = { bowl: [...three, 'x', 'hairball'], score: -5, sick: true };
-  expect(told('bowl', 'foe', ['carnage', 'hairball'], [full, {}], { is: [ill, {}], without: { sick: { you: 3 } }, beats: [{ kind: 'fills', cat: 'hairball', side: 'you' }] })).toMatch(/Hairball .*your bowl.* sick.* 5 points their way/);
+  expect(told('bowl', 'foe', ['carnage', 'hairball'], [full, {}], { is: [ill, {}], without: { sick: { you: 3 } }, beats: [{ kind: 'fills', cat: 'hairball', side: 'you' }] })).toMatch(/Hairball,? .*your bowl.* sick.* 5 points their way/);
   expect(told('couch', 'foe', ['carnage', 'mittens'], [{ ...ill, score: 0 }, {}], { is: [ill, {}], without: { sick: { you: 3 } } })).toMatch(/: everybody .*your bowl is sick/);
   expect(told('couch', 'foe', ['carnage', 'mittens'], [{ ...ill, score: 0 }, {}], { is: [{ score: 12 }, {}], without: { sick: { you: -1 } } })).toMatch(/nobody .*your bowl.* sick.* your way/);
   // 28: "Sergeant Snuggles makes room for two more at your bowl. 22 points their way": what a cat did for your house until then is no reason why the round went theirs
@@ -283,7 +287,15 @@ it('the line of a round says who did it, in whose house, and whose way it went',
   // 28, X3: "Toby the Tubster counts as two cats in your sunbeam. 7 points your way": he had made the bowl sick until then, and the Doctor sent them all out of it
   expect(told('couch', 'foe', ['carnage', 'doctor'], [{ bowl: [...three, 'toby'], score: -5, sick: true }, {}], { is: [{ sunbeam: [...three, 'toby'], score: 5 }, { score: 3 }], without: { cats: { toby: -11, doctor: 1 }, sick: { you: -13 } }, beats: goes('doctor', 'you', 'bowl', 'you', 'sunbeam') })).toMatch(/Doctor Naptime .*your bowl .*your sunbeam.* 7 points your way/);
   // 29, G9: "Princess Mayhem beat The Cat Burglar for the bowl. 18 points their way": she had traded two bowls, and without that the full one had cost as much
-  expect(told('bowl', 'you', ['mayhem', 'carnage'], [{ bowl: [...three, 'x'], score: 12 }, {}], { is: [{ bowl: ['mayhem', 'carnage'], score: 6 }, { bowl: [...three, 'x'], score: 12 }], beats: goes('mayhem', 'you', 'bowl', 'foe', 'bowl') })).toMatch(/Princess Mayhem won, and traded .*both bowls.* 18 points their way/);
+  expect(told('bowl', 'you', ['mayhem', 'carnage'], [{ bowl: [...three, 'x'], score: 12 }, {}], { is: [{ bowl: ['mayhem', 'carnage'], score: 6 }, { bowl: [...three, 'x'], score: 12 }], beats: goes('mayhem', 'you', 'bowl', 'foe', 'bowl') })).toMatch(/Princess Mayhem won against Maximum Carnage, and traded .*both bowls.* 18 points their way/);
+  // 29, H7: "Mister Whiskers beat Cinnamon Bun for the couch": he was led for the bowl, and the winner picked
+  // 29, T9: "Eclipse makes each cat in their sunbeam worth less. 1 point your way": of the two that had met neither was named
+  expect(told('sunbeam', 'you', ['doctor', 'mittens'], [{}, { couch: ['landlord'] }], { is: [{ sunbeam: ['doctor'], score: 1 }, { couch: ['landlord'] }], without: { cats: { landlord: 0 } } })).toMatch(/Doctor Naptime beat Mittens/);
+  const none = boardOf({}), picked: Round = { round: 4, n: 1, led: 'bowl', place: 'couch', winner: 'foe', best: 'whiskers', other: 'cinnamon', swing: 0, before: none, after: none, beats: [{ kind: 'picks', place: 'couch' } as never], without: { cats: {}, sick: {} } };
+  expect(tellOf(picked, (id) => card(id) as unknown as CatCard).line).toBe('Mister Whiskers beat Cinnamon Bun for the bowl, and they picked the couch');
+  // 29, H4: Kevin's four cats were told, and not the one that the winner took, who turned the match
+  const took: Round = { ...picked, place: 'bowl', winner: 'you', best: 'inkblot', other: 'kevin', swing: -2, beats: [...goes('kevin', 'you', 'bowl', 'you', 'couch'), { kind: 'moves', cat: 'toby', sent_by: 'inkblot', does: 'takes', side: 'foe', place: 'bowl', to_side: 'you', to_place: 'bowl' }] as never, without: { cats: { kevin: 4 }, sick: {} } };
+  expect(tellOf(took, (id) => card(id) as unknown as CatCard).line).toBe('Loud Kevin lost to Madam Inkblot, and sent 3 cats from your bowl to your couch. Madam Inkblot took Toby the Tubster from their bowl to your bowl');
   // the winner had something more to choose: both together
   expect(told('couch', 'you', ['inkblot', 'landlord'], [{}, {}], { is: [{ score: 2, bowl: ['landlord'] }, {}], without: { cats: { landlord: -9 } } }, { is: [{ score: 6, bowl: ['landlord'] }, {}] })).toMatch(/The Landlord lost to .*, and .* 6 points your way/);
 });
