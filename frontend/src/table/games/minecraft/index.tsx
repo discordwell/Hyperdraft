@@ -2,7 +2,7 @@ import { slug } from '../../kit/Inspect';
 import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign } from './art';
-import { beat, goesOn, tell } from './beats';
+import { beat, goesOn, leaves, tell } from './beats';
 import { MOBS, bare, dies, say, type Kind, type McBoard, type McCard } from './board';
 import { Land, Leader, Stander } from './Door';
 import { Ending } from './Ending';
@@ -10,6 +10,7 @@ import { Face } from './Face';
 import { isSmall } from './scene/places';
 import { MEET_MS } from './scene/stage';
 import { usesOf, withSigns } from './signs';
+import { Turn } from './Turn';
 import { World } from './World';
 import words from './words.json';
 import lesson from './lesson.json';
@@ -70,6 +71,7 @@ export default defineGame<McBoard>({
   Board: World,
   Face,
   Ending,
+  TurnSign: Turn,
   Picture: Land,
   DeckFace: Stander,
   DeckStands: Leader,
@@ -102,6 +104,10 @@ export default defineGame<McBoard>({
   again: (id, _, touch) => touch && id === 'sword', // it goes nowhere; for a finger the big button says "Craft", where a wooden sign lay over materials and hand and did not look like a button (28 December 2026)
   // Whom a Skinwalker becomes, where a Wall goes up: Undo takes it back. A finger sees first what comes of it.
   atOnce: (move, { asked }, touch) => !touch && !move.chance && asked?.seat === 'you',
+  // a step to the next lane is on the big button once it is shown, as a dig and a strike are
+  fires: ({ kind }) => kind === 'step' || undefined,
+  pickWord: ({ kind }) => (kind === 'step' ? 'Step' : undefined),
+  showsFirst: true, // with one free square a card was played by the touch that shows it where there are two
   // A pile that is pressed: you go and mine there, or if you cannot, a worker who stands there.
   comesFor: (place, moves, board) => {
     const n = /^pile(\d)$/.exec(place)?.[1];
@@ -120,6 +126,7 @@ export default defineGame<McBoard>({
   yesWord: () => 'Copy it', // a Skinwalker, where only one mob stands
   beat,
   goesOn,
+  leaves,
   lesson,
   tell,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),

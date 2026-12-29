@@ -27,14 +27,18 @@ export function strikeOf(card: Card | undefined): { way: Way; mark: Mark } {
 
 const RUN_UP = 320; // px: one that stands close still takes a run at it
 /** The way there and back, by the clock of its blow. `x`, `y` lead to where it stands against what it hits. */
-export const goes = (way: Way, x: number, y: number, clock: Clock): Keyframe[] => waits(clock, framesOf(way, x, y, clock));
+export const goes = (way: Way, x: number, y: number, clock: Clock, room: Room = FREE): Keyframe[] => waits(clock, framesOf(way, x, y, clock, room));
+/** So far it may go from where it stands and is still whole on the table: to the left and up as numbers below nothing. */
+export interface Room { left: number; right: number; up: number; down: number }
+const FREE: Room = { left: -Infinity, right: Infinity, up: -Infinity, down: Infinity };
+const within = (n: number, least: number, most: number): number => Math.max(Math.min(least, 0), Math.min(Math.max(most, 0), n));
 /** The last of a match is soon drawn back, and then held there. */
 export const waits = ({ last, wind, over }: Clock, [still, back, ...on]: Keyframe[]): Keyframe[] => (
   last ? [still, { ...back, offset: (wind * 0.55) / over, easing: 'linear' }, back, ...on] : [still, back, ...on]);
 
-function framesOf(way: Way, x: number, y: number, { wind, lands, felt, over, last }: Clock): Keyframe[] {
+function framesOf(way: Way, x: number, y: number, { wind, lands, felt, over, last }: Clock, room: Room): Keyframe[] {
   const lean = x === 0 ? 1 : Math.sign(x), far = Math.hypot(x, y) || 1, part = (k: number) => (k < 0 ? k * Math.max(1, RUN_UP / far) * (last ? 1.8 : 1) : k);
-  const at = (ms: number, k: number, { turn = 0, grow = 1, up = 0 } = {}, more: Keyframe = {}): Keyframe => ({ offset: ms / over, transform: `translate(${x * part(k)}px, ${y * part(k) - up}px) rotate(${turn * lean}deg) scale(${grow})`, easing: 'ease-in-out', ...more });
+  const at = (ms: number, k: number, { turn = 0, grow = 1, up = 0 } = {}, more: Keyframe = {}): Keyframe => ({ offset: ms / over, transform: `translate(${within(x * part(k), room.left, room.right)}px, ${within(y * part(k) - up, room.up, room.down)}px) rotate(${turn * lean}deg) scale(${grow})`, easing: 'ease-in-out', ...more });
   const between = (p: number) => wind + (lands - wind) * p, still = at(0, 0, {}, { easing: 'ease-out' }), home = at(over, 0);
   /** There, and held. */
   const hits = (k: number, pose: { turn?: number; grow?: number }) => [at(lands, k, pose), at(felt, k, pose, { easing: 'ease-out' })];

@@ -9,6 +9,7 @@ import { has, outOf, type Card, type MagicBoard } from '../../magic';
 import { climbs, great, useRise } from '../../magic/rises';
 import { burst, ring, wool, type Bit, type Bits } from '../../magic/bits';
 import { gives, jolts } from '../../magic/felt';
+import type { Who } from '../../types';
 import { INK, LAND } from './cloth/dye';
 import { manaOf } from './cut';
 import { FOLDS, folds, laysOn, lifted, sewn, stripOf, type Laid } from './flights';
@@ -92,6 +93,13 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     if (!before || lookingBack || n < before.n || step?.undoes != null || !home || !table) return;
     const spells = up.current.hung;
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6;
+
+    // Doomsday Excruciator takes all but six cards out of both libraries, and only two small numbers changed (a filmer, 2026-12-29).
+    for (const [i, who] of pours(before.board, board).entries()) {
+      const outside = (b: MagicBoard) => b[who].exile.length + (b[who].exile_face_down ?? 0), from = el(`zone:${who}.library`)?.getBoundingClientRect(), to = el(`zone:${who}.${outside(board) > outside(before.board) ? 'exile' : 'graveyard'}`)?.getBoundingClientRect();
+      if (!i) say('pour', { pan: 0.5 });
+      if (from?.width && to?.width) bits.current?.add(poured(from, to, home, before.board[who].library - board[who].library));
+    }
 
     let nth = 0;
     for (const id of [...creatures, ...[...board.you.others, ...board.foe.others].filter((id) => walks(card(id)))]) {
@@ -216,16 +224,19 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
 
   // Nobody waits for the air: it goes through while the person thinks, and not under what they do.
   useEffect(() => {
-    if (still() || !yours) return;
+    if (still() || !(yours || over)) return;
     let timer: ReturnType<typeof setTimeout>;
     const breath = () => {
       const table = own.current?.parentElement;
       if (table && !document.hidden) sways(table, null, 0, 0.9);
-      timer = setTimeout(breath, 6500 + Math.random() * 5000);
+      // The match is over and its last page stands there: a thread still comes loose from the loser's half now and then.
+      const bare = over && table?.querySelector<HTMLElement>('.ty-bare'), home = own.current?.getBoundingClientRect(), r = bare ? bare.getBoundingClientRect() : null;
+      if (r && home && !document.hidden) for (let i = 0; i < 5; i++) bits.current?.add(burst(wool, { x: home.width * (0.08 + 0.84 * Math.random()), y: r.top - home.top + r.height * (bare!.dataset.who === 'foe' ? 0.94 : 0.06), dx: Math.random() - 0.5, dy: 0.4, n: 1, speed: 60, colours: ['#e8655f', '#dcb25c', '#f3e8cc', '#7fb4c9'], after: 400 + Math.random() * 3600, size: 1.1, falls: 150, lives: 1500 }));
+      timer = setTimeout(breath, over ? 4200 : 6500 + Math.random() * 5000);
     };
     timer = setTimeout(breath, 3000);
     return () => clearTimeout(timer);
-  }, [own, yours]);
+  }, [own, bits, yours, over]);
 }
 
 /** What lifts a whole row runs along it as a thread from whoever does it, to both sides, and each goes up as it is reached, a note higher than the last. */
@@ -255,6 +266,38 @@ export function useClimbs(own: RefObject<HTMLElement>, bits: RefObject<Bits | nu
   }, [rise?.key]);
 }
 
+/** From so many cards on that leave a library at once one sees them go, and hears it. */
+const POURS = 8;
+export const pours = (was: MagicBoard, is: MagicBoard): Who[] => (['you', 'foe'] as const).filter((who) => was[who].library - is[who].library >= POURS);
+export const POUR_MS = 1150;
+/** A library runs out of its pile like wool off a spool, back after back, faster and faster, to where it goes. */
+function poured(from: DOMRect, to: DOMRect, home: DOMRect, many: number): Bit[] {
+  const n = Math.min(26, 8 + Math.round(many / 2)), [w, h] = [from.width * 0.92, from.height * 0.92], x = from.left + from.width / 2 - home.left, y = from.top + from.height / 2 - home.top, dx = to.left + to.width / 2 - home.left - x, dy = to.top + to.height / 2 - home.top - y, high = Math.max(60, Math.abs(dx) * 0.7);
+  return Array.from({ length: n }, (_, i): Bit => {
+    const after = (POUR_MS - 420) * (i / n) ** 0.72, turns = (i % 2 ? 1 : -1) * (2 + Math.random() * 2.4), lean = -home.width * (0.1 + Math.random() * 0.09) /* out over the cloth, where it is seen */;
+    return {
+      after, lives: 420,
+      draw(c, t) {
+        const p = t / 420, e = p * p * (3 - 2 * p);
+        c.translate(x + dx * e + lean * 4 * e * (1 - e), y + dy * e + (high * 0.5 - i * 3) * Math.sin(2 * Math.PI * e));
+        c.rotate(turns * Math.sin(Math.PI * p) * 0.55);
+        c.scale(1 - 0.72 * Math.sin(Math.PI * p) ** 2, 1);
+        c.beginPath();
+        c.roundRect(-w / 2, -h / 2, w, h, w * 0.08);
+        c.fillStyle = '#7c4a35';
+        c.fill();
+        c.lineWidth = 2;
+        c.strokeStyle = '#21172a';
+        c.stroke();
+        c.beginPath();
+        c.ellipse(0, 0, w * 0.27, h * 0.3, 0, 0, Math.PI * 2);
+        c.fillStyle = '#a8393f';
+        c.fill();
+      },
+    };
+  });
+}
+
 /** A blossom opens on its tree. */
 export function opens(thing: HTMLElement, after: number, bits: Bits | null, table: HTMLElement, land: Card | undefined): void {
   const home = table.getBoundingClientRect(), r = thing.getBoundingClientRect(), x = r.left + r.width / 2 - home.left, y = r.top + r.height / 2 - home.top, dye = LAND[manaOf(land)[0] ?? 'C'];
@@ -273,8 +316,21 @@ export function opens(thing: HTMLElement, after: number, bits: Bits | null, tabl
 
 /** The trees give: two at most of those `where` says, or all with what flies, which rises and sinks. */
 function sways(table: Element, where: ((r: DOMRect) => boolean) | null, after: number, by: number): void {
+  if (typeof table.animate !== 'function') return;
   const all = [...table.querySelectorAll<HTMLElement>('.ty-tree')], trees = where ? all.filter((t) => where(t.getBoundingClientRect())).slice(0, 2) : all;
   const lasts = where ? 900 : 2600;
   trees.forEach((t, i) => t.animate([{ transform: 'none' }, { transform: `rotate(${by}deg)`, offset: 0.22 }, { transform: `rotate(${-by * 0.7}deg)`, offset: 0.52 }, { transform: `rotate(${by * 0.3}deg)`, offset: 0.78 }, { transform: 'none' }], { duration: lasts, delay: after + i * 170, easing: 'ease-in-out' }));
-  if (!where) for (const f of table.querySelectorAll<HTMLElement>('.ty-fig[data-air]:not([data-strikes], [data-ghost])')) f.animate([{ translate: '0 0' }, { translate: '0 -7px', offset: 0.35 }, { translate: '0 3px', offset: 0.7 }, { translate: '0 0' }], { duration: lasts, delay: Math.random() * 300, easing: 'ease-in-out' });
+  if (where) return;
+  // Whoever stands on the ground breathes once, each in its own time; and one of the beasts of the field stirs, and is just heard.
+  for (const f of table.querySelectorAll<HTMLElement>('.ty-fig:not([data-air], [data-strikes], [data-ghost], [data-tapped]) > .ty-lift')) {
+    f.animate([{ scale: '1 1' }, { scale: '.994 1.02', offset: 0.32 }, { scale: '1.012 .984', offset: 0.68 }, { scale: '1 1' }], { duration: 1900 + Math.random() * 500, delay: Math.random() * 4200, easing: 'ease-in-out' });
+  }
+  const beasts = table.querySelectorAll<HTMLElement>('.ty-beast'), one = beasts[Math.floor(Math.random() * beasts.length)];
+  if (one) {
+    const delay = 600 + Math.random() * 3000, flip = Number(one.style.getPropertyValue('--flip')) || 1, r = one.getBoundingClientRect(), pan = ((r.left + r.width / 2) / window.innerWidth) * 1.2 - 0.6, bird = one.classList.contains('ty-bird');
+    say(bird ? 'chirp' : 'rustle', { after: delay / 1000, pan });
+    one.animate(bird ? [{ transform: 'none' }, { transform: `rotate(${24 * flip}deg)`, offset: 0.16 }, { transform: 'none', offset: 0.3 }, { transform: `rotate(${24 * flip}deg)`, offset: 0.44 }, { transform: 'none', offset: 0.6 }, { transform: `translate(${4 * flip}px, -9px)`, offset: 0.78 }, { transform: 'none' }]
+      : [{ transform: 'none' }, { transform: `translateY(-12px) rotate(${-7 * flip}deg)`, offset: 0.22 }, { transform: 'scale(1.05, .93)', offset: 0.42 }, { transform: 'none', offset: 0.55 }, { transform: `translateY(-6px) rotate(${-4 * flip}deg)`, offset: 0.72 }, { transform: 'none' }], { duration: bird ? 1100 : 760, delay, easing: 'ease-in-out' });
+  }
+  for (const f of table.querySelectorAll<HTMLElement>('.ty-fig[data-air]:not([data-strikes], [data-ghost])')) f.animate([{ translate: '0 0' }, { translate: '0 -7px', offset: 0.35 }, { translate: '0 3px', offset: 0.7 }, { translate: '0 0' }], { duration: lasts, delay: Math.random() * 300, easing: 'ease-in-out' });
 }

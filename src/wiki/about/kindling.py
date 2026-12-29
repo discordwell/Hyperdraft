@@ -291,7 +291,7 @@ def about() -> list[Row]:
          "which vast one for the chicks", "twinblade vs highsun"),
 
         # Loners
-        ("Sparkwright", "When does Sparkwright do its 1 damage?", "Each time you play a charm while it stands in front. A charm you feed to somebody does not count, and on the bench it does nothing.",
+        ("Sparkwright", "When does Sparkwright do its 1 damage?", "After each charm you play, if it stands in front by then. A charm you feed to somebody does not count, and on the bench it does nothing.",
          "sparkwright charm", "sparkwright on the bench"),
         ("Prism Weasel", "How do I make Prism Weasel stronger?", "Feed it different lights: 2 damage for each kind, and a second light of the same kind adds nothing. One Night Stone makes it 4 at once.",
          "prism weasel damage", "rainbow", "prism weasel does 0"),

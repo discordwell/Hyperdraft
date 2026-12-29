@@ -164,3 +164,167 @@ export function snaps(s: Stroke): () => void {
     to.globalAlpha = 1;
   }, Math.min(1.5, window.devicePixelRatio || 1));
 }
+
+/** A wave: a sheet of water with a torn front runs over the floor, breaks on what it meets, and goes on past it. */
+export function rolls(s: Stroke): () => void {
+  const { from, at, w, h, way, meets, hard } = s, r = room(s, 1.4), begins = Math.max(0, meets - 230), runs = meets - begins, breaks = 340, wide = w * (0.72 + hard * 0.3), seed = between(0, 9);
+  const drops = Array.from({ length: 44 }, () => ({ x: between(-1, 1), up: between(0.4, 1.5), out: between(0.2, 1.2), size: between(0.014, 0.045) * w, late: between(0, 80) }));
+  /** How far its front is torn there: tongues of three sizes. */
+  const torn = (u: number, now: number) => 0.13 * Math.sin(u * 7 + seed + now * 0.012) + 0.08 * Math.sin(u * 15 + seed * 2 - now * 0.02) + 0.045 * Math.sin(u * 33 + now * 0.035);
+  return paints('chips', r.x, r.foot, r.wide, r.high, begins + runs + breaks, (to, now) => {
+    const t = now - begins;
+    if (t < 0) return;
+    to.translate(-r.x, -r.foot);
+    const k = Math.min(1, t / runs), past = Math.max(0, (t - runs) / breaks), y = from.y + (at.y + way * h * 0.46 - from.y) * k ** 1.4 + way * h * 0.42 * (1 - (1 - past) ** 2), deep = h * (0.35 + 0.85 * k) * (1 - past * 0.25), span = wide * (0.62 + 0.38 * k + past * 0.35), seen = Math.min(1, t / 60) * (1 - past ** 1.8);
+    const edge = (u: number, back: number): Point => ({ x: at.x + u * span, y: y + way * (torn(u, now + back * 90) * h * (1 - back * 0.4) - (Math.abs(u) ** 4) * h * 0.34 - back * deep) });
+    const water = to.createLinearGradient(0, y + way * h * 0.12, 0, y - way * deep);
+    for (const [stop, colour] of [[0, 'rgb(206 243 252 / .96)'], [0.16, 'rgb(104 200 236 / .94)'], [0.45, 'rgb(32 124 192 / .86)'], [0.78, 'rgb(16 84 148 / .5)'], [1, 'rgb(16 84 148 / 0)']] as const) water.addColorStop(stop, colour);
+    to.globalAlpha = seen;
+    to.fillStyle = water;
+    to.beginPath();
+    for (let i = 0; i <= 40; i++) { const p = edge((i / 40) * 2 - 1, 0); to.lineTo(p.x, p.y); }
+    to.lineTo(at.x + span * 0.86, y - way * deep);
+    to.lineTo(at.x - span * 0.86, y - way * deep);
+    to.fill();
+    to.lineCap = to.lineJoin = 'round';
+    for (const [back, thick, alpha] of [[0, 0.055, 1], [0.24, 0.026, 0.75], [0.5, 0.018, 0.45]] as const) { // foam: whole at the front, in shreds behind
+      to.strokeStyle = '#ffffff';
+      to.lineWidth = Math.max(1.5, w * thick);
+      to.globalAlpha = seen * alpha;
+      to.setLineDash(back ? [w * 0.16, w * 0.07, w * 0.05, w * 0.09] : []);
+      to.beginPath();
+      for (let i = 0; i <= 40; i++) { const u = ((i / 40) * 2 - 1) * (1 - back * 0.2), p = edge(u, back); to.lineTo(p.x, p.y); }
+      to.stroke();
+    }
+    to.setLineDash([]);
+    to.globalAlpha = 1;
+    for (const d of drops) {
+      const age = (t - runs + 30 - d.late) / 320;
+      if (age <= 0 || age >= 1) continue;
+      to.fillStyle = d.up > 0.9 ? '#ffffff' : '#7accf0';
+      to.beginPath();
+      to.arc(at.x + d.x * wide * (0.5 + age * d.out), at.y + way * h * 0.3 * age - Math.sin(age * Math.PI * 0.8) * h * 0.8 * d.up + age * age * h * 0.35, d.size * (1 - age * 0.6), 0, Math.PI * 2);
+      to.fill();
+    }
+  }, 0.9);
+}
+
+/** Wind: blades of air that come round it from both sides, faster and closer, and tear at it. */
+export function blows(s: Stroke, light: string): () => void {
+  const { from, at, w, meets, hard } = s, r = room(s, 1.4), begins = Math.max(0, meets - 240), lasts = meets - begins + 300;
+  const gusts = Array.from({ length: 15 }, (_, i) => ({ begins: between(0, 110) + i * 6, a: between(0, Math.PI * 2), wide: between(0.55, 1.25), thick: between(0.09, 0.2) * w * (0.8 + hard * 0.5), turns: between(1.1, 1.7) * (i % 5 ? 1 : -1), pale: i % 3 === 0 }));
+  return paints('chips', r.x, r.foot, r.wide, r.high, begins + lasts, (to, now) => {
+    const t = now - begins;
+    if (t < 0) return;
+    to.translate(-r.x, -r.foot);
+    for (const g of gusts) {
+      const age = (t - g.begins) / (lasts - 170);
+      if (age <= 0 || age >= 1) continue;
+      const near = Math.min(1, age * 2.1), x0 = from.x + (at.x - from.x) * near, y0 = from.y + (at.y - from.y) * near, head = g.a + g.turns * Math.PI * 2 * age ** 0.85, long = 1.5 * Math.sin(Math.PI * Math.min(1, age * 1.1));
+      for (const [part, colour, alpha] of [[2.1, light, 0.3], [1, g.pale ? '#ffffff' : light, 0.95], [0.45, '#ffffff', 1]] as const) {
+        to.globalAlpha = alpha * Math.min(1, (1 - age) * 3);
+        to.fillStyle = colour;
+        to.beginPath();
+        const one: Point[] = [], two: Point[] = [];
+        for (let i = 0; i <= 14; i++) {
+          const k = i / 14, a = head - long * Math.sign(g.turns) * (1 - k), out = w * 0.6 * g.wide * (0.75 + 0.35 * age), body = Math.sin(Math.PI * k ** 1.5) * g.thick * part * 0.5, c = Math.cos(a), n = Math.sin(a);
+          one.push({ x: x0 + c * (out + body), y: y0 + n * (out + body) * 0.62 });
+          two.push({ x: x0 + c * (out - body), y: y0 + n * (out - body) * 0.62 });
+        }
+        [...one, ...two.reverse()].forEach((p) => to.lineTo(p.x, p.y));
+        to.fill();
+      }
+    }
+    to.globalAlpha = 1;
+  }, Math.min(1.5, window.devicePixelRatio || 1));
+}
+
+/** Magic: a star that gathers its light, flies, and opens where it strikes into the circle it was drawn in. */
+export function casts(s: Stroke): () => void {
+  const { from, at, w, h, meets, hard, light } = s, r = room(s, 1.35), begins = Math.max(0, meets - 250), flies = meets - begins, opens = 340, size = w * (0.16 + hard * 0.08);
+  const dust = Array.from({ length: 20 }, () => ({ born: between(0, 0.95), off: between(-1, 1), size: between(0.02, 0.05) * w }));
+  const star = (to: CanvasRenderingContext2D, x: number, y: number, much: number, turn: number, points: number, thin: number) => {
+    to.beginPath();
+    for (let i = 0; i < points * 2; i++) { const a = turn + (i / (points * 2)) * Math.PI * 2, far = i % 2 ? much * thin : much; to.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far); }
+    to.closePath();
+  };
+  return paints('chips', r.x, r.foot, r.wide, r.high, begins + flies + opens, (to, now) => {
+    const t = now - begins;
+    if (t < 0) return;
+    to.translate(-r.x, -r.foot);
+    const k = Math.min(1, t / flies), go = Math.max(0, (k - 0.35) / 0.65) ** 1.8, x = from.x + (at.x - from.x) * go, y = from.y + (at.y - from.y) * go;
+    for (const d of dust) { // what falls out of it behind
+      const age = (go - d.born) / 0.5;
+      if (go <= d.born || age >= 1) continue;
+      to.globalAlpha = 1 - age;
+      to.fillStyle = d.off > 0 ? '#fffdf2' : light;
+      star(to, from.x + (at.x - from.x) * d.born + d.off * w * 0.16 * (1 + age), from.y + (at.y - from.y) * d.born + d.off * h * 0.05, d.size * 1.6 * (1 - age), age * 3, 4, 0.3);
+      to.fill();
+    }
+    if (k < 1) {
+      const grown = size * (0.4 + 0.6 * Math.min(1, k / 0.35)) * (1 + 0.08 * Math.sin(now * 0.06));
+      for (const [part, colour, alpha, points] of [[1.9, light, 0.28, 8], [1.35, light, 0.9, 8], [0.95, '#fffdf2', 1, 4]] as const) {
+        to.globalAlpha = alpha;
+        to.fillStyle = colour;
+        star(to, x, y, grown * part, now * 0.012, points, 0.42);
+        to.fill();
+      }
+      to.globalAlpha = 1;
+      return;
+    }
+    const past = (t - flies) / opens, out = 1 - (1 - past) ** 3, far = w * (0.34 + 0.46 * out);
+    to.translate(at.x, at.y);
+    to.scale(1, 0.82);
+    to.rotate(past * 0.9);
+    to.globalAlpha = 1 - past ** 1.6;
+    to.lineJoin = 'miter';
+    for (const [thick, colour] of [[0.06, light], [0.022, '#fffdf2']] as const) {
+      to.strokeStyle = colour;
+      to.lineWidth = w * thick * (1.2 - past * 0.7);
+      to.beginPath();
+      to.arc(0, 0, far, 0, Math.PI * 2);
+      to.moveTo(far * 0.76, 0);
+      to.arc(0, 0, far * 0.76, 0, Math.PI * 2);
+      for (const turn of [0, Math.PI]) for (let i = 0; i <= 3; i++) { const a = turn + (i / 3) * Math.PI * 2 - Math.PI / 2; to[i ? 'lineTo' : 'moveTo'](Math.cos(a) * far * 0.98, Math.sin(a) * far * 0.98); }
+      to.stroke();
+    }
+    to.globalAlpha = 1;
+  }, Math.min(1.5, window.devicePixelRatio || 1));
+}
+
+/** A cannon: fire at its mouth, and an iron ball with its smoke behind it. */
+export function shoots(s: Stroke): () => void {
+  const { from, at, w, h, way, meets, hard } = s, r = room(s, 1.3), begins = Math.max(0, meets - 170), flies = meets - begins, size = w * (0.1 + hard * 0.05);
+  const smoke = Array.from({ length: 22 }, (_, i) => ({ k: i / 22, off: between(-1, 1), size: between(0.7, 1.4), up: between(0.1, 0.5) }));
+  return paints('chips', r.x, r.foot, r.wide, r.high, begins + flies + 330, (to, now) => {
+    const t = now - begins;
+    if (t < 0) return;
+    to.translate(-r.x, -r.foot);
+    const k = Math.min(1, t / flies), x = from.x + (at.x - from.x) * k, y = from.y + (at.y - from.y) * k;
+    for (const p of smoke) {
+      const age = (t - p.k * flies) / 380;
+      if (age <= 0 || age >= 1) continue;
+      to.globalAlpha = 0.62 * (1 - age);
+      to.fillStyle = age < 0.2 ? '#ffd27a' : age < 0.45 ? '#b8aea6' : '#8d8580';
+      to.beginPath();
+      to.arc(from.x + (at.x - from.x) * p.k + p.off * size * (0.5 + age), from.y + (at.y - from.y) * p.k - age * h * p.up * 0.4, size * p.size * (0.45 + age * 0.9), 0, Math.PI * 2);
+      to.fill();
+    }
+    const flash = t / 110;
+    if (flash < 1) for (const [part, colour] of [[1, '#ff7a1f'], [0.68, '#ffd257'], [0.36, '#fffbe2']] as const) { // out of the mouth, wide and short
+      to.globalAlpha = 1 - flash ** 2;
+      to.fillStyle = colour;
+      to.beginPath();
+      for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, far = size * part * (i % 2 ? 1.1 : 2.7) * (0.7 + flash * 0.5), ahead = Math.sin(a) * way > 0 ? 1.7 : 0.7; to.lineTo(from.x + Math.cos(a) * far, from.y + Math.sin(a) * far * ahead); }
+      to.fill();
+    }
+    to.globalAlpha = 1;
+    if (k >= 1) return;
+    const iron = to.createRadialGradient(x - size * 0.35, y - size * 0.4, size * 0.1, x, y, size);
+    for (const [stop, colour] of [[0, '#c9cede'], [0.35, '#666c80'], [1, '#1b1d28']] as const) iron.addColorStop(stop, colour);
+    to.fillStyle = iron;
+    to.beginPath();
+    to.arc(x, y, size, 0, Math.PI * 2);
+    to.fill();
+  }, Math.min(1.5, window.devicePixelRatio || 1));
+}

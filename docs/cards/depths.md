@@ -62,7 +62,9 @@ How to play each of them, for a person or an AI, is in `src/table/guides/depths/
 
 ## The page
 
-`frontend/src/table/games/depths/`. The sea is painted in the browser (`scene/paint.ts`) and everything that moves in it is drawn by one `Stage` (`scene/stage.ts`): React says how things stand and what has just happened, springs do the rest. The boats are cut from the cards' own paintings (`hulls/`). What a hand takes hold of are the frame's `Thing`s, which ride on the boats. `beats.ts` says what each of the server's beats looks like; a card that strikes without a torpedo gets its look in `BLOWS`.
+`frontend/src/table/games/depths/`. The sea is painted in the browser (`scene/paint.ts`) and everything that moves in it is drawn by one `Stage` (`scene/stage.ts`): React says how things stand and what has just happened, springs do the rest. The boats are cut from the cards' own paintings (`hulls/`). What a hand takes hold of are the frame's `Thing`s, which ride on the boats. `beats.ts` says what each of the server's beats looks like; a card that strikes without a torpedo gets its look in `BLOWS`, and where an order goes that does no damage is `goesTo`.
+
+The change of turns is `Telegraph.tsx`, the course of the match on its last page `Story.tsx`, the back of a card `Back.tsx`.
 
 Its music (`music.ts`, 29 December 2026) is a boat under way at night, in D minor because the bell, the Sonar and the end of a match are. Twelve sections of eight bars go round in five minutes and never come back quite the same; one phrase, A D E F E D, is the boat's own. At the door there is no engine yet. In a match it runs three strokes to a bar; once a Flagship has lost a quarter of its hull, or three boats lie on the ground, twice as many and a valve that ticks. When theirs is at 40 of 100 or less the harmony brightens and the engine gallops; when yours is, the engine stops, the bass goes down step by step and the hull beats like a heart.
 
@@ -90,6 +92,10 @@ The wiki is `src/wiki/depths.py`; `tests/table/test_depths_rules.py` plays what 
 - **Do not take cards from the old set as they are** (`src/cards/depths/submarine_fleet`): it has names of real officers, and paintings with eagles and iron crosses. That is why many cards wear a painting made for another card.
 - **Whatever is drawn over the water must be told to `scene/crowd.ts`,** or a boat's numbers and names lie on it. Five points of 28 December were this one cause (P7, P15, P16, P19, P20 in `hands/depths.md`): the dive arrow, the other side's counters, the names of the depths, the small card on a phone and the post with the flags.
 - **Where a boat lies is remembered in two ways** (`Berths` in `scene/layout.ts`): where she stood this turn, and where she would like to lie. The second is written down for a boat that nobody put anywhere too, so ask whether somebody did before you ask where.
+- **Two boats of one depth keep water between them** (`AIR` in `scene/crowd.ts`): hulls that crossed by a little cost nothing, and in 20 of 100 pairs with room beside them two lay on each other; 5 now, over the recorded match. In the upper corners no ship lies under the small cards of standing orders or, on a phone, under what they have (`reaches` in `scene/layout.ts`).
+- **Whoever fires and whoever is hit are both in the picture:** the eye goes only as close to a strike as both are whole (`frames` in `scene/stage.ts`).
+- **What is written over the water is an icon and its number.** The two sentences that told once what a shield means are gone (29 December 2026): beads run from a boat that can guard to the torpedo, a sight lies on the one that is fired at, and an alarm says that it is one's own move.
+- **Pulled onto a dark enemy, a boat that could fire stays and says why she cannot;** one that has fired goes to that depth. Players wanted both (24 and 29 December).
 - **A new hull: look at both its ends.** Four were cut off straight by the edge of their painting. Players saw it on the Night Hunter and on Aurora.
 - `client-tests` can end with exit 1 though every test passed ("document is not defined", from `stands` in `frontend/src/turning.ts`, after the last test of Depths). It comes by chance: run it again.
 

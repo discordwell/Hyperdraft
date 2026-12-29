@@ -211,8 +211,8 @@ export function Discard({ who }: { who: Who }) {
 
 /** What they hold: a bunch of small balloons nobody can read, their Cash, and what they have left to draw. */
 export function TheirHand({ lay }: { lay: Layout }) {
-  const { board: { foe } } = usePlay<FinanceBoard>();
-  const n = foe.hand_size, held = `${n} ${n === 1 ? 'card' : 'cards'} in their hand`;
+  const { board: { foe, you, phase } } = usePlay<FinanceBoard>();
+  const n = foe.hand_size, more = phase === 'deal' && n !== you.hand.length ? ` Whoever goes second begins with ${Math.abs(n - you.hand.length)} more: ${n > you.hand.length ? 'that is them' : 'that is you'}.` : '', held = `${n} ${n === 1 ? 'card' : 'cards'} in their hand${more && '.'}${more}`;
   return (
     <div className="fi-their" title={held} style={{ top: lay.counts - (lay.phone ? 31 : lay.side ? 116 : 124) * lay.u }}>
       <div className="fi-bunch" data-their-hand="" aria-label={held}>

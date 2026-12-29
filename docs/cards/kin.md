@@ -63,7 +63,6 @@ Which card can I do without? Everything in the hand is a card to play or a light
 **Open: seen beside the players' points and not mended**
 
 - The red line of an aim stays for a moment, ending in an empty place, when a finger lifts where nothing takes the card (the frame's `Over.tsx`, so every game).
-- "Attacking ends your turn." lies over a part of whom one points at.
 
 **Open: the road** (one deck through six others, [ROAD.md](ROAD.md))
 

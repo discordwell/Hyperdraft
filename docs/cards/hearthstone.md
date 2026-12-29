@@ -37,6 +37,8 @@ What you burn also does something:
 
 What can I do without? The card you burn is gone from your hand for good reason or bad: a cheap one with an Ember works now; a large one starts to get cheaper; a Glow helps every turn. Taking one back costs you a mana every turn from then on, and the burn you did not make. And which of these comes first, since an Ember or the new mana can change what you play.
 
+**When to take a card back (counted on 29 December 2026: 515 turns played on both ways, then again as whole matches).** Never right with one to three stones (0 of 274 turns; it costs 35 wins of 100), seldom with four or five (15 of 100 turns), half the time with six or seven, always with eight or nine. Eight of twelve newcomers taught themselves the opposite after two matches. So the handbook, the hints and the tutorial say it with the why (a stone pays 1 mana in every turn to come), the tutorial shows it once, in turn 6 with six stones, and on the board the next turn's mana stands at the corner of this one's: it goes down before the card is let go. The second dearest habit is to pay for the hero power every turn: 11 wins of 100 for Arrow.
+
 ## What the board shows
 
 - Both hearths as the cards that lie in them, each with what it costs if it is taken back, its Glow, and whether it is dimmed. A trap of the enemy's is a stone face down, with what it can still be: a trap that would have sprung since it was laid is not named. One that has sprung and was set again is known.
