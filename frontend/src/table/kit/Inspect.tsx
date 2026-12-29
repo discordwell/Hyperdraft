@@ -243,8 +243,8 @@ export function Inspect() {
       return null;
     }
     // A card of the hand stands on the window's lower edge; but a finger does not lie on it.
-    const slot = at.getBoundingClientRect(), edge = window.innerWidth >= PHONE && !touch, under = room.top > whole.top + 1;
-    const foot = edge ? window.innerHeight : touch ? room.top + room.height : Math.max(room.top + 280, Math.min(window.innerHeight - 8, slot.top + 24));
+    const slot = at.getBoundingClientRect(), row = touch ? null : at.closest('[data-above]'), edge = window.innerWidth >= PHONE && !touch && !row, under = room.top > whole.top + 1;
+    const foot = row ? row.getBoundingClientRect().top - 4 : edge ? window.innerHeight : touch ? room.top + room.height : Math.max(room.top + 280, Math.min(window.innerHeight - 8, slot.top + 24));
     fitted(it, up, foot - room.top, room.width);
     const w = it.offsetWidth, hand = at.closest('[data-hand]')?.getBoundingClientRect(), off = parseFloat(at.style.getPropertyValue('--read-x'));
     const middle = edge && hand && !Number.isNaN(off) ? hand.left + hand.width / 2 + off : slot.left + slot.width / 2;
@@ -264,8 +264,9 @@ export function Inspect() {
     const from = stood.current, own = place();
     closes(box.current);
     if (!at || id === null || !from) return;
+    const stays = !!at.closest('[data-above]') && !finger.current; // the card itself is where it was: it is taken from there
     if (own) {
-      readAt.current = { id, rect: own };
+      if (!stays) readAt.current = { id, rect: own };
       const it = box.current!;
       if (!still() && typeof it.animate === 'function') {
         const x = from.left + from.width / 2 - own.left - own.width / 2, y = from.top + from.height / 2 - own.top - own.height / 2;
@@ -275,7 +276,7 @@ export function Inspect() {
     }
     return () => {
       delete at.dataset.read;
-      if (!own) return;
+      if (!own || stays) return;
       for (const side of ['left', 'right'] as const) at.style.removeProperty(`--read-${side}`);
       const to = at.isConnected && typeof at.animate === 'function' && !still() && !('carried' in at.dataset) ? at.getBoundingClientRect() : null;
       if (!to?.width) return;
