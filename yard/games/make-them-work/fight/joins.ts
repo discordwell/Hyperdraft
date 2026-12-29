@@ -41,6 +41,9 @@ export const PERSONS: Readonly<Record<string, Card>> = Object.fromEntries(Object
 } satisfies Card]));
 export const ALL: Readonly<Record<string, Card>> = { ...CARDS, ...PERSONS };
 
+/** Whoever is his between two fights: on his list where his people are cards, and else on his chairs. */
+export const hisPeople = (s: { readonly deck: readonly { readonly id: string }[]; readonly own?: unknown }): readonly string[] => ((own) => (own?.people === "cards" ? s.deck.flatMap((c) => whoOf(c.id) ?? []) : (own?.along ?? [])))(s.own as Partial<Mine["own"]> | undefined);
+
 /** What the fight's rules hold more in such a run. */
 export const joinRules = (rules: Rules): Rules => ({ ...rules, people: 1, seats: TUNE.seats, certain: TUNE.certain });
 type Ruled = { readonly rules: Rules };

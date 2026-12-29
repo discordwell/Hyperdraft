@@ -2,8 +2,8 @@
 // fights they choose as the kit's two do (packages/run/src/players.ts); what the kit knows nothing of is here: they put on
 // whatever they find, and seat whoever does most for the row.
 
-import type { Act, Pilots, Player, RunState } from "../../../packages/run/src/index.ts";
-import { pilotsOf } from "../../../packages/run/src/index.ts";
+import type { Act, Pilots, Player, RunState, Use } from "../../../packages/run/src/index.ts";
+import { lookOf, pilotsOf } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { book, game } from "../content/index.ts";
 import { CHAIRS, type ChairsAct } from "../fight/along.ts";
@@ -77,6 +77,23 @@ function cards(s: S, most: number, never: ReadonlySet<string>, round: Round | nu
   return null;
 }
 
+/** How often somebody who does not reckon presses their luck: as long as it is this likely to go well. */
+const LIKELY = 60;
+/**
+ * At a random encounter. Whoever knows takes what is worth most by the verbs, as long as it is worth something, and whoever sees it for the
+ * first time the first thing there is.
+ */
+function encounter(s: S, knows: boolean): string {
+  const o = game.rules.observe(s), page = "at" in o.page && o.page.at === "encounter" ? o.page : null, look = lookOf(book, s);
+  if (page === null || page.done !== null) return "leave";
+  const open = page.options.filter((x) => x.shut === null), luck = (uses: readonly Use[]): number => Math.min(100, ...uses.flatMap((u) => (u.v === "chance" ? [Number(u["of"])] : [])));
+  if (!knows) return ((x) => (x === undefined ? "leave" : `choose:${x.id}`))(open.find((x) => page.id !== "voice" || luck(x.gives) >= LIKELY));
+  // Whoever has three along already would send one of them home.
+  const worth = (u: Use): number => (u.v === "signs" && s.own.along.length >= CHAIRS ? 3 : book.tongue.worth([u], look));
+  const best = open.map((x) => [[...x.pays, ...x.gives].reduce((n, u) => n + worth(u), 0), x.id] as const).sort((a, b) => b[0] - a[0])[0];
+  return best === undefined || best[0] <= 0 ? "leave" : `choose:${best[1]}`;
+}
+
 export const whole = (player: Player<Mine>, sight: Sight, kinds: number | null, never: ReadonlySet<string> = new Set(), round: Round | null = null, how: How = {}): Player<Mine> => {
   // The plan of the turn, and the state it goes on from: a card that draws makes it look anew.
   let plan: readonly string[] = [], hand = "";
@@ -86,6 +103,7 @@ export const whole = (player: Player<Mine>, sight: Sight, kinds: number | null, 
     if (ask?.ask === "chairs") return seats(s, never, round, how);
     if (ask?.ask === "joins") return joins(s, how);
     if (ask?.ask === "offer" && ask.cards !== null && how.cards !== undefined) return how.cards(ask.cards.map((c) => c.id), s) ?? "pass";
+    if (s.place.at === "encounter" && ask === undefined) return encounter(s, kinds !== null);
     if (s.place.at !== "fight" || ask !== undefined) return (kinds === null ? null : cards(s, kinds, never, round)) ?? player(s);
     const f = s.place.fight as Fight, now = `${s.path.at(-1)}:${f.day}:${f.hand.join(" ")}`;
     if (plan.length === 0 || now !== hand) plan = think(f, sight);

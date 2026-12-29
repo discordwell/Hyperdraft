@@ -12,10 +12,13 @@ import type { Signed } from "../fight/door.ts";
 import { door } from "../fight/door.ts";
 import { GROUPS } from "../fight/people.ts";
 import { map, moreOf } from "./cities.ts";
-import { EVENTS } from "./events.ts";
+import type { Encounter, EncounterSeen } from "./events.ts";
+import { ENCOUNTER, meets } from "./events.ts";
 import { further } from "./far.ts";
 import type { GearAct, GearAsk, GearHands } from "./gear.ts";
 import { CHART, DRESSING, GEAR, findAny, found } from "./gear.ts";
+import type { Later, MeetHands } from "./meet.ts";
+import { meetHands, settles } from "./meet.ts";
 import { words } from "./words.ts";
 
 /**
@@ -32,11 +35,13 @@ export const FRIDGE = ["On his fridge hangs an old list: THIS WEEKEND. None of i
  * `crossed`: the cards he got rid of, which stay on his list crossed out (letter 699). `along`: who sits on his chairs, in
  * their order (fight/along.ts). `biggest`: the most hours that were handed over in one turn of it.
  * `bears`: whoever is along costs him patience as each fight begins (fight/people.ts `bearing`). A run begun before that, 28 December
- * 2026, has none of it, and goes on as it began.
+ * 2026, has none of it, and goes on as it began. `met`: the random encounters of earlier runs, the longest ago first, so that what is new comes before
+ * them. `later`: money agreed on in one that is still to come or to go, `settled`: what of it came or went with the last fight. `roams`: he stays on the
+ * bus, and the next stop can be on any street.
  */
-export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean; /** His people are cards of his list, and nobody sits on a chair (fight/joins.ts). */ people?: "cards" };
+export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean; met: string[]; later: Later[]; settled: { by: string; n: number }[]; roams: boolean; /** His people are cards of his list, and nobody sits on a chair (fight/joins.ts). */ people?: "cards" };
 /** `bus`: the fight that begins now has the night bus outside. */
-export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: Own; readonly ask: GearAsk | ChairsAsk | JoinsAsk; readonly page: GearAsk | ChairsAsk | JoinsAsk; readonly act: GearAct | ChairsAct | JoinsAct; readonly hands: GearHands };
+export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: Own; /** `lift`: what an unknown stop always is. */ readonly stop: "lift" | "ride"; readonly place: Encounter; readonly ask: GearAsk | ChairsAsk | JoinsAsk; readonly page: GearAsk | ChairsAsk | JoinsAsk | EncounterSeen; readonly act: GearAct | ChairsAct | JoinsAct; readonly hands: GearHands & MeetHands };
 
 /** What a won fight adds to all there is to tell of the run. */
 function told(own: Own, { signed, biggest }: Signed): void {
@@ -69,11 +74,12 @@ export const book: Book<Mine> = {
   },
   artifacts: GEAR, prizes: { opening: 3 },
   rest: [{ id: "lie", does: [{ v: "mend", share: 0.35 }] }, { id: "feedback", does: [{ v: "upgrade", n: 1 }] }],
-  events: EVENTS, unknown: { event: 1 },
-  own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [], biggest: 0, bears: true }),
+  unknown: { lift: 1 }, stops: { lift: (w) => meets(w, "lift"), ride: (w) => meets(w, "ride") },
+  own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [], biggest: 0, bears: true, met: [], later: [], settled: [], roams: false }),
   begin: (w) => void (w.s.difficulty === "regular" && w.hands.healthMax(MORE_ON_REGULAR)),
   came(w) {
     further(w);
+    w.s.own.roams = false;
     const at = w.s.chart.stops.find((x) => x.id === w.s.path.at(-1));
     if (at !== undefined && moreOf(at)?.bus === true) w.s.begins.push("bus");
   },
@@ -82,13 +88,14 @@ export const book: Book<Mine> = {
   won(w, { rank, result }) {
     const from = mayCome((result.own as Signed).signed);
     told(w.s.own, result.own as Signed);
+    settles(w, rank === "boss");
     if (from.length > 0) w.ask(w.s.own.people === "cards" ? { ask: "joins", from } : { ask: "chairs", from, came: null });
     if (rank === "hard" || (rank === "fight" && w.die("gear")() < 0.3)) findAny(w);
   },
   asks: { gear: DRESSING, chairs: CHAIRS_PAGE, joins: JOINS_PAGE },
-  hands: (w) => ({ found: (id) => found(w, id) }),
-  // The kit's own map, with one thing more to do on it: `places` is for places of a game's own, and this one takes the place of the kit's.
-  ...({ places: { chart: CHART } } as object),
+  hands: (w) => ({ found: (id) => found(w, id), ...meetHands(w) }),
+  // The kit's own map too, with one thing more to do on it: `places` is for places of a game's own, and that one takes the place of the kit's.
+  places: { encounter: ENCOUNTER, ...({ chart: CHART } as object) },
 };
 
 export const game = { content: book, rules: runOf(book) };

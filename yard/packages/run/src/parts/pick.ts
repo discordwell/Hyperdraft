@@ -1,7 +1,8 @@
-// A card picked from the deck: to take it out, to upgrade it, to have another of it. A shop, a rest, an event or an
+// A card picked from the deck: to take it out, to upgrade it, to have another of it, or another in its place. A shop, a rest, an event or an
 // artifact asks for it.
 
 import type { AskPage } from "../book.ts";
+import { inItsPlace } from "./offers.ts";
 import { pickable } from "../reckon.ts";
 import type { Act, CardInDeck } from "../types.ts";
 
@@ -17,6 +18,8 @@ export const pick: AskPage<"pick"> = {
     if (ask.why === "remove") {
       s.tally.removed++;
       w.part(card);
+      const other = ask.another === true ? inItsPlace(book, s, card.id) : null;
+      if (other !== null) w.addCard(other.id, other.level, false);
     } else if (ask.why === "upgrade") {
       card.level++;
       s.tally.upgraded++;
