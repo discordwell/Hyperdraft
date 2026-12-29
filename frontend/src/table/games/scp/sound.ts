@@ -293,6 +293,44 @@ const voices: Record<string, Voice> = {
     thud(s, 0.25, 118, 0.18, 0.7);
     creak(s, 0.27, 0.3, 170, 0.6);
   }),
+  beams: v(640, 'works', (s) => { // three beams, drawn out one after the other
+    for (const at of [0, 0.045, 0.09]) {
+      scrape(s, at, 0.16, 520 + 900 * at, 340, 0.5);
+      thud(s, at + 0.02, 170 - 500 * at, 0.09, 0.7);
+      knock(s, at + 0.17, 780, 0.5, 0.02);
+    }
+  }),
+  clockwork: v(900, 'works', (s) => { // its wheels run, and it rolls away
+    for (let i = 0; i < 18; i++) struck(s, { at: 0.01 + 0.62 * (i / 18) ** 0.8, f: s.vary(i % 3 ? 2300 : 1750, 0.03), ring: 0.03, peak: i % 3 ? 0.22 : 0.42, modes: MODES.bar, dull: 1 });
+    s.burst({ at: 0.25, dur: 0.44, type: 'bandpass', freq: 190, to: 340, q: 1.1, attack: 0.14, peak: 1 });
+    thud(s, 0.68, 96, 0.16, 0.7);
+  }),
+  sings: v(760, 'works', (s) => { // sixteen old tubes, each with a note of its own
+    for (const [i, f] of [392, 466, 587, 698].entries()) s.chain(s.osc('triangle', f, 0.05 * i, 0.5 - 0.05 * i), s.filter('bandpass', f * 2, 1.2), s.swell(0.05 * i, 0.06, 0.24, 0.16, 0.2));
+    s.burst({ at: 0, dur: 0.04, type: 'highpass', freq: 5200, q: 0.7, attack: 0.001, peak: 0.35 });
+    s.tone({ type: 'sine', freq: 5200, to: 900, at: 0.42, dur: 0.12, attack: 0.004, peak: 0.12 });
+  }),
+  'screens-off': v(420, 'works', (s) => {
+    for (const at of [0, 0.05, 0.11]) {
+      s.tone({ type: 'sine', freq: 4300 - 9000 * at, to: 700, at, dur: 0.1, attack: 0.003, peak: 0.16 });
+      s.burst({ at: at + 0.05, dur: 0.02, type: 'bandpass', freq: 1900, q: 1.6, attack: 0.001, peak: 0.5 });
+    }
+  }),
+  'slit-lid': v(520, 'works', (s) => { // a lid of zinc, up on its hinges and against the stone
+    creak(s, 0, 0.2, 210, 0.9);
+    iron(s, 0.22, 330, 0.22, 0.8);
+  }),
+  sags: v(560, 'works', (s) => {
+    creak(s, 0, 0.2, 140, 1);
+    iron(s, 0.19, 262, 0.3, 0.7);
+    chain(s, 0.22, 0.2, 4, 0.35);
+  }),
+  blade: v(700, 'works', (s) => { // down its rails, through the paper, and into the floor
+    s.burst({ at: 0.06, dur: 0.17, type: 'bandpass', freq: 2100, to: 5200, q: 2.4, attack: 0.12, peak: 0.6 });
+    s.burst({ at: 0.15, dur: 0.1, type: 'highpass', freq: 2600, q: 0.7, attack: 0.004, peak: 0.9 });
+    thud(s, 0.25, 88, 0.2, 1);
+    iron(s, 0.25, 540, 0.45, 0.6);
+  }),
   latch: v(900, 'shown', (s) => { // it gives, and the halves roll away on their rail
     bolt(s, 0, 460);
     s.burst({ at: 0.17, dur: 0.42, type: 'bandpass', freq: 260, to: 520, q: 0.8, attack: 0.16, peak: 1.1 });
