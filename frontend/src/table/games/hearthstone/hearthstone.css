@@ -145,6 +145,8 @@
 }
 /* The others step back while one is held, and their numbers stay on the page: that is when one compares them (2026-12-29). */
 .t-table[data-game=hearthstone] .t-play[data-holding] .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: 0 1.5%; }
+/* Tapped on an upright phone it has no room to rise, between the mana it will cost and the deck: it jumps (the frame), is ringed with light, and those beside it fall back a shade (2026-12-29: "a tapped card hardly answers"). */
+@media (max-width: 700px) and (hover: none) { .t-table[data-game=hearthstone] .t-hand-card[data-held=tap] { filter: drop-shadow(0 0 2px #fff6cf) drop-shadow(0 0 9px #ffcf5a); } .t-table[data-game=hearthstone] .t-hand:has(> [data-held=tap]) .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { filter: brightness(.78); transition: filter .14s; } }
 /* ---- a card in the hand or a pile: glass that has not been set yet */
 .hs-card { position: relative; display: block; width: 100%; aspect-ratio: 146 / 190; container-type: inline-size; }
 .hs-held { display: block; width: 100%; height: 100%; position: relative; }

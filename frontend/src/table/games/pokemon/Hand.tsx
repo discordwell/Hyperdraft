@@ -84,7 +84,7 @@ export function PokemonHand() {
         const off = i - (n - 1) / 2;
         return (
           <Thing
-            key={h.id} id={h.id} ghost={h.ghost} className="t-hand-card" data-id={h.id} data-kind={h.card?.kind} data-heap={h.n > 1 ? h.n : undefined} data-own-way={own.has(h.id) ? '' : undefined}
+            key={h.id} id={h.id} ghost={h.ghost} className="t-hand-card" data-lies={Math.round(off * step)} data-id={h.id} data-kind={h.card?.kind} data-heap={h.n > 1 ? h.n : undefined} data-own-way={own.has(h.id) ? '' : undefined}
             data-raised={raised === h.id && hold === null ? '' : undefined}
             style={{ '--x': `${way ? way.at[i] : off * step}px`, '--up-x': `${Math.max(-inside, Math.min(inside, off * step))}px`, '--turn': `${off * (n > 9 ? 0.5 : 0.9)}deg`, '--sink': `${off * off * (n > 9 ? 0.35 : 0.7)}px`, zIndex: i + 1, ...(way && i === read && { '--read-x': `${way.middle}px` }) } as CSSProperties}
           >

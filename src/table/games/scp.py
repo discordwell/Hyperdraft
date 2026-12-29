@@ -435,7 +435,6 @@ class SCP(TableGame):
 
         run = s.run
         return {"turn": min((s.turn + 1) // 2, C.MAX_TURNS // 2), "last_turn": C.MAX_TURNS // 2, "active": "you" if s.seat == me else "foe",
-                "ended": None if s.over is None else "you" if s.over[0] == me else "foe",  # in a preview too: nothing said that the card one held would win (2026-12-29)
                 "you": side(me), "foe": side(1 - me),
                 "office": {**cell(OFFICE), "open_to_run": "office" not in s.once,
                            # 29: a card they had seen there turned its back, and a new player took that for its being gone: it may lie there yet, or was laid since. The bots go by the same.

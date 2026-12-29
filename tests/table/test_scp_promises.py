@@ -205,11 +205,15 @@ def test_a_card_that_has_nothing_to_do_says_why():
         assert [m.disabled_reason for m in offered(at, key) if m.placement is None and not m.targets] == [why], key
 
 
-def test_the_board_says_for_whom_a_match_is_won():
-    at = At(theirs="broadcast", guards=True, their_money=9)
-    assert at.board("guards")["ended"] is None
-    at.do(("play", "broadcast"))
-    assert (at.lost, at.board("guards")["ended"], at.board("thieves")["ended"]) == (True, "you", "foe")
+@pytest.mark.parametrize("theirs, wins", [("", True), ("god", False)])
+def test_a_card_that_wins_the_match_says_so_while_it_is_held(theirs, wins):
+    class Laid(type(GAME)):
+        def deal(self, setup):
+            dealt = super().deal(setup)
+            dealt.game.site = At(theirs="broadcast", hand=theirs, guards=True, their_money=9).s
+            return dealt
+    match = Match("0" * 16, Setup("scp", PAIRS[0], 0, "regular", 1), Laid())
+    assert [match.preview(a.id)["won"] for a in match.legal() if a.kind == "play"] == [wins]
 
 
 # 29: "+1" stood on The Paperclip Colony in a cell, and carried out it counted 2: she had one already.

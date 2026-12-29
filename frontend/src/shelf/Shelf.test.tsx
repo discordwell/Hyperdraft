@@ -296,7 +296,7 @@ describe('a card game on the shelf', () => {
     localStorage.setItem('hyperdraft:table:left', JSON.stringify({ cats: { id: 'm3', game: 'cats', you: 'A', foe: 'B', level: 'hard', turn: 3, at: 1 } }));
     served['/api/table/m3'] = { id: 'm3', game: 'cats', level: 'hard', decks: { you: { id: 'a' } }, watch: false, guest: null, over: { won: false, cause: 'x', turns: 9 } };
     open(<CardShelfPage />);
-    expect(await box('cats').findByRole('img', { name: /Lost on Hard/ })).toBeInTheDocument();
+    expect(await box('cats').findByRole('img', { name: /0 won, 1 lost/ })).toBeInTheDocument();
     expect(box('cats').getByRole('button', { name: 'Play Cats' })).toBeInTheDocument();
   });
 
