@@ -47,11 +47,11 @@ and whoever sits can be sent home. The best row comes down to 73 and stands leve
 5. The figures (`client/figure/drawn/`) come whole from main and are never edited here: D2, D4 to D9 are for main. The owner has still to choose
    between these figures and painted ones; `client/figure/` is the only place that knows how anybody is drawn.
 6. What is not crossed out in `hands.md` besides these is small.
-7. The small number on whatever is on offer, how many of the player's cards interact with it (BRIEF 5.237): the kit has it, and here it does not show, since the
-   game does not say what a run holds (`kept.look`). Tried on all the cards on 28 December: the kit reads it off their words, and here it reads them wrong. "Write 6
-   emails" and "Every morning everybody gets one can more" bring nothing for it, so Reply All would go with nothing. The verbs say it rightly already
-   (`words.makes`, `words.reads`): the kit's sign (`ui/WorksWith.tsx`) would have to take a game's own answer. The people on the chairs count as much as the
-   cards do. `kept.look` would also tell a kept run by its acts and maps; with `worksWith: "own"` it can come first, without the number.
+7. The small number on whatever is on offer, how many of his cards interact with it (BRIEF 5.237), goes by the verbs since 29 December (`content/goes.ts`): what
+   a verb makes and what it counts, and only where its sentence names it, so that Referral Bonus and the five plain pieces of clothing tell nothing. What he
+   wears and whoever sits on his chairs count with the cards, and whoever may come along has the number too. Open: **Open Bar says "Whenever somebody drinks a
+   can, he also writes an email", and nobody writes one for the can of One More Thing or of Birthday Cake,** which are drunk by their own words (`fight/rules.ts`:
+   only the night's cans do). Either the rule or the sentence is wrong; until that is decided the number leaves the two out.
 
 ## What was tried and did not work
 
