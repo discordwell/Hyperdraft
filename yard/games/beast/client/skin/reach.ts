@@ -13,10 +13,6 @@ export const CAST_AIR: Readonly<Record<string, number>> = {
   "enemy/beast_guard": -0.12,
   // SCP-3092 sits up to shoot, and its next move stood on the top of its head (2026-12-24).
   "enemy/beast_gorilla": 0.2,
-  // SCP-2521 is taller than it is counted, bent as it is: its next move lay across its head (2026-12-25).
-  "enemy/beast_a2_quiet": 0.2,
-  // And SCP-3014's hair stands higher than it (2026-12-25).
-  "enemy/beast_a2_hider": 0.12,
 };
 /** What hangs from the roof of a cage and not in the middle of its air (2026-12-24): its own upper edge is under the top rail. */
 export const AT_ROOF: ReadonlySet<string> = new Set(["enemy/beast_balloons"]);
@@ -27,6 +23,8 @@ export const AT_ROOF: ReadonlySet<string> = new Set(["enemy/beast_balloons"]);
  */
 export const FIRST_REACH: Readonly<Record<string, number>> = {
   hero: 0.692,
+  // A man's, and not his cat's: its tail and his revolver may be before whoever stands beside him (2026-12-29: he stood at two thirds of a man in a full row).
+  "enemy/beast_a2_suit": 0.28,
   "enemy/beast_a3_scp_2317": 0.524,
   "enemy/beast_a3_spider": 0.45,
   "enemy/beast_director": 0.219,
@@ -58,7 +56,6 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_security": 0.292,
   "enemy/beast_a2_snake": 0.7,
   "enemy/beast_a2_specimen": 0.241,
-  "enemy/beast_a2_suit": 0.389,
   "enemy/beast_a2_typewriter": 0.253,
   "enemy/beast_a2_vents": 0.523,
   "enemy/beast_a2_white": 0.343,
@@ -154,8 +151,8 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a2_gull": 0.7,
   "enemy/beast_a2_hawk": 0.35,
   "enemy/beast_a2_head": 0.16,
-  "enemy/beast_a2_hider": 0.61,
-  "enemy/beast_a2_ink": 0.65,
+  "enemy/beast_a2_hider": 0.9,
+  "enemy/beast_a2_ink": 1.3,
   "enemy/beast_a2_lab_rat": 0.25,
   "enemy/beast_a2_masked": 0.29,
   "enemy/beast_a2_patient": 0.34,

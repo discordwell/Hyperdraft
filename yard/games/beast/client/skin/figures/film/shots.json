@@ -2703,7 +2703,7 @@
   }
  },
  "a2_hider": {
-  "high": 0.68,
+  "high": 1.0,
   "stands": {
    "file": "a2_hider_1",
    "size": [
@@ -2756,7 +2756,7 @@
   ]
  },
  "a2_ink": {
-  "high": 0.5,
+  "high": 1.0,
   "stands": {
    "file": "a2_ink_1",
    "size": [
