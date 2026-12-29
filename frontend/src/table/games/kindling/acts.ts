@@ -73,13 +73,20 @@ export function strikesAgain(motion: Motion, dx: number, dy: number, h: number, 
 /** How whoever is hit lies in the air. */
 export const thrown = (d: number, h: number, f: number, heavy?: Heavy) => poseOf(heavy)(d * h * (0.05 + 0.13 * f), -h * 0.02 * f, d * (4 + 10 * f), 1 - 0.05 * f, 1 - 0.03 * f);
 
-/** Whoever is hit is white for a blink, thrown back the way the blow goes, and comes back; or stays there, if it was the last. */
+/** Whoever is hit is thrown back the way the blow goes, and comes back; or stays there, if it was the last. All of it is white for a blink, but one of the vast only from a hard
+ * blow: a small one is felt where it goes in (`dents`). */
 export function givesWay(d: number, h: number, f: number, stays: boolean, heavy?: Heavy): { frames: Keyframe[]; ms: number } {
   const away = thrown(d, h, f, heavy), stand = 40 + held(f), ms = stand + 330;
   const at = (t: number, transform: string, filter: string, easing = 'linear'): Keyframe => ({ transform, filter, easing, offset: t / ms });
-  const [white, plain] = ['brightness(2.6) saturate(.3)', 'brightness(1) saturate(1)'];
+  const bright = heavy && !stays ? 0.25 + f : 1, [white, plain] = [`brightness(${(1 + 1.6 * Math.min(1, bright)).toFixed(2)}) saturate(${(1 - 0.7 * Math.min(1, bright)).toFixed(2)})`, 'brightness(1) saturate(1)'];
   if (stays) return { ms, frames: [at(0, REST, white), at(40, away, white), at(stand, away, white), at(stand + 40, away, plain), at(ms, away, 'brightness(.8) saturate(.7)')] };
   return { ms, frames: [at(0, REST, white), at(40, away, white), at(stand, away, white, 'cubic-bezier(.3,0,.4,1)'), at(stand + 40, away, plain, 'cubic-bezier(.3,0,.4,1)'), at(stand + 180, pose(-d * h * 0.02, 0, -d * 2 * (1 + f), 1.02, 0.99), plain, 'ease-in-out'), at(ms, REST, plain)] };
+}
+/** The paper gives where it is struck: pressed in the way the blow goes, white-hot, and it springs back past its place twice. `by`: how far, in px. */
+export function dents(d: number, by: number, f: number): { frames: Keyframe[]; ms: number } {
+  const stand = 46 + held(f), ms = stand + 330;
+  const at = (t: number, x: number, scale: number, light: number, easing = 'ease-in-out'): Keyframe => ({ transform: `translate(${(d * by * x).toFixed(1)}px, ${(by * x * 0.22).toFixed(1)}px) scale(${scale})`, filter: `brightness(${light})`, easing, offset: t / ms });
+  return { ms, frames: [at(0, 0, 1, 1.9, 'ease-out'), at(46, 1, 0.93, 1.9), at(stand, 1, 0.93, 1.6), at(stand + 90, -0.42, 1.05, 1.1), at(stand + 180, 0.2, 0.99, 1), at(stand + 262, -0.08, 1.01, 1), at(ms, 0, 1, 1)] };
 }
 
 /** Folded flat on the cloth, a figure stands up out of its card, as in a book. */

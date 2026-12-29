@@ -7,11 +7,11 @@ import { painted, strikesAs, type giantOf, type Kind } from './strikes';
 import { Sparks, jitter, px, type Point } from './Throw';
 
 /** So far along it, from its tail to its head, is what touches first. */
-const HEAD: Record<Kind, number> = { ember: 0.86, drop: 0.78, leaf: 0.7, gear: 0.5, claws: 0.5, moon: 0.9, puff: 0.6, root: 0.5, scythe: 0.5, blade: 0.5, sun: 0.5, ring: 0.5, web: 0.6, wave: 0.6, jaw: 0.5, thorn: 0.96, petal: 0.9 };
+const HEAD: Record<Kind, number> = { ember: 0.86, drop: 0.78, leaf: 0.7, gear: 0.5, claws: 0.5, moon: 0.9, puff: 0.6, root: 0.5, scythe: 0.5, blade: 0.5, sun: 0.5, ring: 0.5, web: 0.6, wave: 0.6, jaw: 0.5, thorn: 0.96, petal: 0.9, star: 0.76, note: 0.6, bolt: 0.92, confetti: 0.6, mask: 0.5 };
 /** How large it is against the others. */
-const LARGE: Record<Kind, number> = { ember: 1.12, drop: 1, leaf: 1, gear: 0.8, claws: 1.3, moon: 0.9, puff: 1, root: 0.95, scythe: 1.7, blade: 1.5, sun: 0.85, ring: 0.95, web: 1.15, wave: 1.7, jaw: 1.1, thorn: 1.1, petal: 1.1 };
-const FLASH: Record<Kind, string> = { ember: '#ff9a3c', drop: '#7fc4ff', leaf: '#e6d36a', gear: '#ffc257', claws: '#ff6a4d', moon: '#b98cff', puff: '#a98be0', root: '#e9c88a', scythe: '#b8f06a', blade: '#ffe9a8', sun: '#ffcf5a', ring: '#ffb070', web: '#eef1f6', wave: '#7fc4ff', jaw: '#e8f0a0', thorn: '#e9c88a', petal: '#f7b8cf' };
-const SPARK: Partial<Record<Kind, readonly string[]>> = { ember: ['#fff3b0', '#ffb347', '#ff6b2c'], gear: ['#fffbe0', '#ffd23a', '#ff9a3c'], moon: ['#fdf4ff', '#c9a2ff', '#8a5cf0'], scythe: ['#f6ffe0', '#b8f06a', '#6fbf3a'], blade: ['#fffdf0', '#ffd75c', '#ffb347'], sun: ['#fff3b0', '#ffb347', '#ff6b2c'] };
+const LARGE: Record<Kind, number> = { ember: 1.12, drop: 1, leaf: 1, gear: 0.8, claws: 1.3, moon: 0.9, puff: 1, root: 0.95, scythe: 1.7, blade: 1.5, sun: 0.85, ring: 0.95, web: 1.15, wave: 1.7, jaw: 1.1, thorn: 1.1, petal: 1.1, star: 1.15, note: 0.9, bolt: 1, confetti: 1.1, mask: 1.05 };
+const FLASH: Record<Kind, string> = { ember: '#ff9a3c', drop: '#7fc4ff', leaf: '#e6d36a', gear: '#ffc257', claws: '#ff6a4d', moon: '#b98cff', puff: '#a98be0', root: '#e9c88a', scythe: '#b8f06a', blade: '#ffe9a8', sun: '#ffcf5a', ring: '#ffb070', web: '#eef1f6', wave: '#7fc4ff', jaw: '#e8f0a0', thorn: '#e9c88a', petal: '#f7b8cf', star: '#fff0b8', note: '#ff9a7a', bolt: '#b9b0ff', confetti: '#ffd75c', mask: '#c9a2ff' };
+const SPARK: Partial<Record<Kind, readonly string[]>> = { ember: ['#fff3b0', '#ffb347', '#ff6b2c'], gear: ['#fffbe0', '#ffd23a', '#ff9a3c'], moon: ['#fdf4ff', '#c9a2ff', '#8a5cf0'], scythe: ['#f6ffe0', '#b8f06a', '#6fbf3a'], blade: ['#fffdf0', '#ffd75c', '#ffb347'], sun: ['#fff3b0', '#ffb347', '#ff6b2c'], star: ['#fffdf0', '#ffe28a', '#c9a2ff'], bolt: ['#fff', '#cfc6ff', '#7f8cff'] };
 
 /** `wide`: of the great one, from a blow of 1 to one of 7 and more. */
 const wideOf = (f: number, unit: number) => (112 + 196 * f) * unit;
@@ -35,21 +35,21 @@ function way(from: { x: number; y: number }, to: { x: number; y: number }, up: n
   };
 }
 
-export function Strike({ t, from, to, unit, d, lands, f, only }: { t: Thrown; from: Point; to: Point; unit: number; d: number; lands: number; f: number; /** It only flies there. */ only?: boolean }) {
+export function Strike({ t, from, to, unit, d, lands, f, hit, only }: { t: Thrown; from: Point; to: Point; unit: number; d: number; lands: number; f: number; /** Where it goes in. */ hit: { x: number; y: number }; /** It only flies there. */ only?: boolean }) {
   const { kind, tint } = strikesAs(t.sprite, t.colour), w = wideOf(f, unit) * LARGE[kind], of = t.sprite;
-  const hit = { x: to.x - d * to.w * 0.12, y: to.y - to.h * 0.04 }, takes = Math.max(200, lands * 0.62), few = Math.round(1 + 4 * f);
+  const takes = Math.max(200, lands * 0.62), few = Math.round(1 + 4 * f);
   const small = (n: number, draw: (i: number, r: (k: number) => number) => React.ReactNode) => Array.from({ length: n }, (_, i) => draw(i, (k) => jitter(i, k)));
   if (only && (kind === 'claws' || kind === 'ring')) return null;
   if (kind === 'blade') { // a cut across, the second one the other way
     return <>
-      {small(Math.min(2, t.n ?? 1), (i) => <One key={i} kind={kind} of={of} tint={tint} w={w} act="slashes" ms={380} delay={lands - 60 + i * 130} style={{ '--x1': px(hit.x + d * to.w * 0.1), '--y1': px(hit.y), '--d': i ? -d : d }} />)}
+      {small(Math.min(2, t.n ?? 1), (i) => <One key={i} kind={kind} of={of} tint={tint} w={w} act="slashes" ms={380} delay={lands - 60 + i * 130} style={{ '--x1': px(hit.x), '--y1': px(hit.y), '--d': i ? -d : d }} />)}
       <Flash at={hit} w={w * 0.6} colour={FLASH.blade} delay={lands - 10} />
       <Sparks x={hit.x} y={hit.y} w={w * 0.4} h={w * 0.5} n={Math.round(6 + 12 * f)} size={(8 + 6 * f) * unit} colours={SPARK.blade!} delay={lands - 10} over={70} />
     </>;
   }
   if (kind === 'jaw') { // two halves that shut on it, and hold it for a blink
     return <>
-      {small(2, (i) => <One key={i} kind={kind} of={of} tint={tint} w={w} act="bites" ms={lands * 0.45 + 330} delay={lands * 0.55} style={{ '--x1': px(to.x - d * to.w * 0.04), '--y1': px(hit.y), '--d': d, '--v': i ? -1 : 1, '--gape': px(w * 0.62) }} />)}
+      {small(2, (i) => <One key={i} kind={kind} of={of} tint={tint} w={w} act="bites" ms={lands * 0.45 + 330} delay={lands * 0.55} style={{ '--x1': px(hit.x), '--y1': px(hit.y), '--d': d, '--v': i ? -1 : 1, '--gape': px(w * 0.62) }} />)}
       <Flash at={hit} w={w * 0.6} colour={FLASH.jaw} delay={lands - 10} />
     </>;
   }
@@ -60,6 +60,22 @@ export function Strike({ t, from, to, unit, d, lands, f, only }: { t: Thrown; fr
       <Flash at={hit} w={w * 0.7} colour={(tint && t.colour) || FLASH.ring} delay={lands - 10} />
     </>;
   }
+  if (kind === 'bolt') { // from its hand to where it goes in, and again
+    const dx = hit.x - from.x, dy = hit.y - from.y, long = Math.hypot(dx, dy) / HEAD.bolt, turn = (Math.atan2(dy, dx) * 180) / Math.PI;
+    return <>
+      {small(t.n ?? 1, (i) => <One key={i} kind={kind} of={of} tint={tint} w={long} act="jolts" ms={300} delay={lands - 60 + i * 80} style={{ '--x0': px(from.x), '--y0': px(from.y), '--r0': `${turn.toFixed(1)}deg`, '--v': i % 2 ? -0.8 : 1 }} />)}
+      <Flash at={hit} w={w * 0.9} colour={(tint && t.colour) || FLASH.bolt} delay={lands - 20} />
+      <Sparks x={hit.x} y={hit.y} w={w * 0.5} h={w * 0.6} n={Math.round(8 + 12 * f)} size={(8 + 6 * f) * unit} colours={tint ? SPARK.sun! : SPARK.bolt!} delay={lands - 10} over={70} />
+    </>;
+  }
+  if (kind === 'confetti' && t.act === 'burst') { // out of it, up and to both sides
+    return <>{small(3, (i, r) => { const a = (-90 + (i - 1) * 62 * d) * (Math.PI / 180), far = w * 0.75; return <One key={i} kind={kind} of={of} w={w * (0.75 + r(1) * 0.3)} act="showers" ms={820} delay={lands + i * 30} style={{ '--x0': px(hit.x), '--y0': px(hit.y), '--x1': px(hit.x + Math.cos(a) * far), '--y1': px(hit.y + Math.sin(a) * far), '--d': i === 2 ? -d : d, '--drop': px(w * 0.9) }} />; })}</>;
+  }
+  if (t.act === 'burst') { // many small ones out of whom it hits
+    const n = t.n ?? 5;
+    return <>{small(n, (i, r) => { const a = ((i + r(4) * 0.8) / n) * Math.PI * 2, far = to.h * (0.34 + r(5) * 0.16) + 46 * unit, [x, y] = [Math.cos(a) * far, Math.sin(a) * far], s = x < 0 ? -1 : 1; return <One key={i} kind={kind} of={of} tint={tint} w={(t.size ?? 40) * 1.9 * unit * (0.8 + (r(3) + 0.5) * 0.5)} act="bursts" ms={520} delay={lands - 10} style={{ '--x0': px(hit.x), '--y0': px(hit.y), '--x1': px(hit.x + x), '--y1': px(hit.y + y), '--r1': `${slant(x, y, s).toFixed(0)}deg`, '--d': s }} />; })}</>;
+  }
+  if (kind === 'mask') return <><One kind={kind} of={of} w={w} act="clings" ms={640} delay={lands - 30} style={{ '--x1': px(hit.x), '--y1': px(hit.y), '--d': d }} /><Flash at={hit} w={w * 0.9} colour={FLASH.mask} delay={lands - 14} /></>;
   if (kind === 'web' && t.act !== 'fly') return <One kind={kind} of={of} w={w * 1.1} act="clings" ms={620} delay={lands - 20} style={{ '--x1': px(to.x), '--y1': px(to.y), '--d': d }} />; // it lies over them and slips off
   if (kind === 'web') return <One kind={kind} of={of} w={w} act="flies" ms={takes} delay={lands - takes} style={way(from, hit, 0, d)} />;
   if (kind === 'wave') { // over the table, its foot on the cloth
@@ -75,7 +91,7 @@ export function Strike({ t, from, to, unit, d, lands, f, only }: { t: Thrown; fr
   if (kind === 'claws') {
     const n = t.n && t.n > 1 ? 2 : 1; // the second one the other way
     return <>
-      {small(n, (i) => <One key={i} kind={kind} of={of} tint={tint} w={w} act="tears" ms={430} delay={lands - 60 + i * 120} style={{ '--x1': px(hit.x + d * to.w * 0.1), '--y1': px(hit.y + i * 16 * unit), '--d': i ? -d : d }} />)}
+      {small(n, (i) => <One key={i} kind={kind} of={of} tint={tint} w={w} act="tears" ms={430} delay={lands - 60 + i * 120} style={{ '--x1': px(hit.x), '--y1': px(hit.y + i * 16 * unit), '--d': i ? -d : d }} />)}
       <Flash at={hit} w={w * 0.8} colour={FLASH.claws} delay={lands - 10} />
     </>;
   }

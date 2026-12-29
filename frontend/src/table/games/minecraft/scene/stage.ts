@@ -115,6 +115,8 @@ const FROM = (weight: number) => 0.7 + weight * 0.7; // so high over the land it
 export const FRONT = { after: 180, ms: 900, leaps: 4 };
 /** While the world stands still it goes on by so much of itself: what hangs in the air is seen to hang. */
 const CREEPS = 0.05;
+/** From the open base a blow has struck to its player, who stands elsewhere, ms. */
+const CROSSES = 170;
 /** All look to where a Bed has broken: they turn, look, and turn back, ms. */
 const LOOKS_AT = { turns: 190, looks: 850, back: 300 };
 /** A match begins: the two come down so long after each other, look at each other, the other nods and you nod back, ms. And so long it is until the first card comes (`opening` in index.tsx). */
@@ -564,24 +566,24 @@ export class Stage {
     if (a.weight > 0.55) this.jolts.push({ t, by: 0.5 * a.weight });
   }
 
-  /** One strikes another in its own way; without a target it swings where it stands. `ms`: until the board says what came of it. `back`: what it is struck back with. */
-  strike(id: string, targets: string[], n = 1, blow: Blow = 'slash', ms = 380, back = 0, stands?: number) {
+  /** One strikes another in its own way; without a target it swings where it stands. `ms`: until the board says what came of it. `back`: what it is struck back with. `spot`: the open base it lands on, from where the blow goes over to who is hurt by it. */
+  strike(id: string, targets: string[], n = 1, blow: Blow = 'slash', ms = 380, back = 0, stands?: number, spot?: P3) {
     if (this.held?.id === id) this.letGo();
     const by = this.live.get(id);
     const met = targets.map((k) => this.live.get(k)).find((l) => l && l !== by);
-    const hits = Math.max(MEETS[0], Math.min(MEETS[1], ms));
-    const t = this.now() + Math.max(0, ms - hits); // a slow pace waits before the blow, and not in it
+    const crosses = spot && !calm() ? Math.min(CROSSES, ms * 0.3) : 0, hits = Math.max(MEETS[0], Math.min(MEETS[1], ms - crosses));
+    const t = this.now() + Math.max(0, ms - crosses - hits); // a slow pace waits before the blow, and not in it
     if (by) {
-      by.act = { how: 'strike', at: t, lasts: hits + (stands ?? HOLD) + BACK, stands, to: met?.a.at, from: by.let ? { at: by.let.at, size: by.let.size } : by.act && by.goes && { at: by.goes, size: by.a.size }, blow, hits };
+      by.act = { how: 'strike', at: t, lasts: hits + (stands ?? HOLD) + BACK, stands, to: spot ?? met?.a.at, from: by.let ? { at: by.let.at, size: by.let.size } : by.act && by.goes && { at: by.goes, size: by.a.size }, blow, hits };
       by.let = undefined;
     }
     if (by && met) {
       const force = forceOf(n);
-      const { at } = met.a;
+      const at = spot ?? met.a.at;
       const away = Math.hypot(at[0] - by.a.at[0], at[2] - by.a.at[2]) || 1;
       this.wayOf = [(at[0] - by.a.at[0]) / away, (at[2] - by.a.at[2]) / away];
       const from: P3 = [by.a.at[0], by.a.at[1] + by.a.up + 0.62, by.a.at[2] + 0.15];
-      const to: P3 = [at[0], at[1] + met.a.up + 0.5, at[2] + 0.1];
+      const to: P3 = spot ? [at[0], at[1] + 0.3, at[2]] : [at[0], at[1] + met.a.up + 0.5, at[2] + 0.1];
       const leaves = Math.min(WIND_MS, hits * WIND); // what is shot leaves when the drawing back is done
       const fly = (what: string, over: Partial<Shot>) => this.shots.push({ fig: shot(what), from, to, born: t + leaves, lasts: hits - leaves, arc: 0.5, size: 1, spin: 0, ...over });
       if (blow === 'arrow') { fly('arrow', {}); fly('arrow', { born: t + leaves + 50, from: [from[0], from[1] + 0.12, from[2]], arc: 0.7 }); }
@@ -593,8 +595,12 @@ export class Stage {
         this.flashes.push({ at: to, born: t + hits - 12, lasts: HOLD + 100, r: 0.5 + force * 0.75, col: [1, 0.95, 0.8], a: 0.65 + force * 0.35 });
         this.sparks(to, t + hits, force);
       }
-      if (blow === 'slam') this.dust(at, t + hits, 0.8);
-      for (const k of targets) if (this.live.has(k)) { this.hurt(k, n, t + hits - this.now()); this.live.get(k)!.foretold = true; }
+      if (blow === 'slam' || spot) this.dust(at, t + hits, spot ? 0.4 + force * 0.6 : 0.8);
+      if (spot) { // what it struck off goes over to them, and only then do they feel it
+        const on: P3 = [met.a.at[0], met.a.at[1] + met.a.up + 0.55, met.a.at[2] + 0.15];
+        for (let i = 0; i < 6 + Math.round(force * 6) && crosses; i++) this.shots.push({ fig: chip(i % 3 ? 0xff5a4a : 0xffe9a8, true), from: to, to: [on[0] + (hash(i, 91) - 0.5) * 0.35, on[1] + (hash(i, 92) - 0.5) * 0.4, on[2]], born: t + hits + i * 6, lasts: Math.max(60, crosses - i * 6), arc: 0.35 + hash(i, 93) * 0.3, size: 2.6 - i * 0.12, spin: 360 });
+      }
+      for (const k of targets) if (this.live.has(k)) { this.hurt(k, n, t + hits + crosses - this.now()); this.live.get(k)!.foretold = true; }
       if (back) { // the two meet
         met.act = { how: 'strike', at: t + hits - ANSWERS, lasts: ANSWERS + HOLD + BACK, to: by.a.at, blow: 'answer', hits: ANSWERS };
         this.hurt(id, back, t + hits - this.now(), true);
@@ -777,11 +783,11 @@ export class Stage {
   }
 
   /** The same of somebody who falls for good: they and whoever strikes them (`by`), as the two meet, are both seen whole. */
-  nears(id: string, ms: number, by?: string) {
+  nears(id: string, ms: number, by?: string, spot?: P3) {
     const a = this.live.get(id)?.a, striker = by && by !== id ? this.live.get(by)?.a : undefined;
     if (!a || !this.places || calm()) return;
     const all = [this.covers(a, a.at)];
-    if (striker) all.push(this.covers(striker, stopsAt(striker.at, a.at, this.live.get(by!)!.act?.blow)));
+    if (striker) all.push(this.covers(striker, stopsAt(striker.at, spot ?? a.at, this.live.get(by!)!.act?.blow)));
     this.onNear?.(around(...all), ms, 0.95);
   }
 

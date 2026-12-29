@@ -20,7 +20,7 @@ import { attackSays, billSays, stoppable } from './says';
 import { Doom, Fitted, Slip, TapAgain, minus } from './signs';
 import { Air, Sky, type Burst, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand, Weathered } from './Street';
-import { useStroke } from './Stroke';
+import { AllAttack, useStroke } from './Stroke';
 import { Till } from './Till';
 import { Trader } from './Trader';
 import { ahead, drawn, list, rateOn, telling, type FinanceBoard } from './types';
@@ -239,7 +239,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const near = play.pointer.current.touch ? NEAR.finger : NEAR.mouse; // it takes what is let go so close beside it too
   const reach = (who: Who): Box => {
     const wide = { x: 0, w: lay.W };
-    if (from === undefined || who !== lit) return who === 'foe' ? { ...half.foe, ...wide } : half.you;
+    if (from === undefined || who !== lit) return who === 'foe' ? { ...wide, y: 0, h: half.foe.y + half.foe.h } : half.you; // up to the strip: their banner is what one attacks, and a press on it did nothing (2026-12-29)
     return who === 'foe' ? { ...wide, y: 0, h: from - near } : { ...wide, y: from + near, h: lay.ledge - from - near };
   };
   /** Whoever the stroke of the pointer has come through comes along with the one that is held. */
@@ -300,6 +300,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       {deal && opens && <i className="fi-first-bell" style={{ backgroundImage: `url(${picture('bell.0')})` }} onAnimationEnd={() => opening(false)} aria-hidden />}
       <div className="fi-controls" data-end={lifted ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined} onClick={press}>
         <Controls />
+        <AllAttack />
         <Bell rung={rung} />
         {!lifted && end?.kind === 'end' && bill > 0 && <span className="fi-toll" data-say={billSays('you', purse, bill)}><Slip>{minus(-bill)}</Slip>{purse.capital_after_bill <= 0 && <Doom />}</span>}
         {!lifted && end?.kind === 'fight' && <b className="fi-force" data-say={attackSays('you', force, stoppable(board, 'foe') ? 'open' : null)}>{force}</b>}
