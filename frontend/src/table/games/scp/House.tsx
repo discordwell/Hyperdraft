@@ -103,7 +103,7 @@ function Stake({ cell, card }: { cell: Cell; card: Card | undefined }) {
 
 function DoorSlab({ id, place, i, s, mine, aimed }: { id: string; place: number; i: number; s: Site; mine: boolean; aimed: boolean }) {
   const { board, table, preview } = usePlay<Scp>(), door = board.cards[id], sees = known(door), shut = sees && !!door.shut, falls = wreckedIn(table.beats).includes(id);
-  const price = shut && !mine ? door.break_for : null;
+  const price = shut && !mine ? door.break_for : null, through = shut && !mine && !door.holds && (price == null || price > board.you.money); // who cannot break it walks through, and it does this to them: a cross said only that nobody breaks it (2026-12-29)
   return (
     <Thing id={id} className="scp-door" style={box(relative(slotOf(s, place, i), corridorOf(s, place)))} data-shut={shut ? '' : undefined} data-mine={mine ? '' : undefined} data-falls={falls ? '' : undefined} label={sees ? undefined : 'An open door'}>
       {preview?.fate(id)?.kind === 'leaves' && <span className="t-fate" data-kind="dies"><Skull /></span>}
@@ -111,7 +111,7 @@ function DoorSlab({ id, place, i, s, mine, aimed }: { id: string; place: number;
       {sees ? <><Sign is={door.door!} /><Stat of={`${id}.strength`} floats={false} /></> : <span className="scp-door-blind">?</span>}
       {mine && sees && !shut && (board.run?.dark && board.run.place === `cell/${place}` // it had its price there still, and the guards waited to be asked (2026-12-28)
         ? <span className="scp-door-price" data-stays="" data-say={SAYS.stays}><Sign is="close" not /></span> : <Closes at={door.cost} />)}
-      {aimed && shut && <span className="scp-door-toll" data-no={price === null ? '' : undefined}>{price === null ? '✕' : <><Sign is="coin" />{price}</>}</span>}
+      {aimed && shut && <span className="scp-door-toll" data-no={through || price === null ? '' : undefined}>{through ? <>{door.door === 'shot' ? '−' : '+'}{door.bite}<Sign is={door.door === 'shot' ? 'burn' : 'heat'} /></> : price === null ? '✕' : <><Sign is="coin" />{price}</>}</span>}
     </Thing>
   );
 }

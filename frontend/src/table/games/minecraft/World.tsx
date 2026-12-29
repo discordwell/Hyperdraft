@@ -1150,9 +1150,16 @@ export function World({ board }: BoardProps<McBoard>) {
   useEffect(() => {
     if (sent && figure && strikesNow.current) { stage?.poise(); return; } // let go over whom it strikes, it goes on from there
     strikesNow.current = strikes;
-    const { phone } = places;
-    stage?.hold(carry ? id : null, carry ? pointer.current : null, strikes ? (phone ? -10 : -92) : over && !phone ? 34 : 0, phone ? -46 : strikes ? -20 : over ? -14 : 0);
-  }, [stage, carry, id, strikes, over, pointer, places, sent, figure]);
+    if (!carry) { stage?.hold(null, null); return; }
+    if (places.phone) { stage?.hold(id, pointer.current, { dx: strikes ? -10 : 0, dy: -46 }); return; } // a finger covers whom it strikes, and it hangs over the finger
+    const held = el(`thing:${id}`)!, half = held.offsetWidth * 0.57; // it is a seventh larger up there
+    const met = strikes ? board.cards[id!] ?? null : null, whom = !strikes ? null : aim!.startsWith('place:base') ? landing(board, Number(aim!.slice(-1)), met ?? undefined) : aim!.replace('thing:', '');
+    const target = whom ? el(`thing:${whom}`) ?? el(`place:${whom}`) ?? el(aim!) : null, at = target?.getBoundingClientRect(), home = own.current!.getBoundingClientRect();
+    if (at) stage?.hold(id, pointer.current, { beside: { x: at.left - home.left + at.width / 2 - Math.max(half + at.width / 2 + 4, plateFor(places).whole + 6), y: at.bottom - home.top - held.offsetHeight * 0.6 } });
+    else stage?.hold(id, pointer.current, over ? { dx: 34, dy: -14 } : { far: { from: places.w / 2, by: half + 12 } });
+    // `aim` says whom it strikes on the board as it stands
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, carry, id, strikes, over, aim, pointer, places, sent, figure]);
 
   // the match is over: who won it comes to the front, and the land goes down under the words
   const front = useFront();
