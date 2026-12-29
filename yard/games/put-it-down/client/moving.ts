@@ -4,7 +4,7 @@
 
 import { type Body, ENDS, type End, type Fight, PLACES, type Shown, inLift, isThing } from "../fight/beam.ts";
 import { BACK, boardAt, standing } from "../fight/lid.tsx";
-import { BODY, CABIN, type Grip, LEGS_UP, type Lay, type Pose, THICK, type Two, type Hangs, cabinIn, deep, goesHome, hisIn, isStuck, SQUARE, leaps, meets, movesOf, strikes, tilt, yOf } from "../fight/moves.ts";
+import { BODY, CABIN, type Grip, LEGS_UP, type Lay, type Pose, THICK, type Two, type Hangs, cabinIn, deep, goesHome, hisIn, isStuck, SQUARE, leaps, meets, movesOf, onLid, strikes, tilt, yOf } from "../fight/moves.ts";
 import { SUM, type Stood, fallIn, goesUp, long, standClear, wide } from "../fight/talks.ts";
 import { COMES, GLAD, HERS_LATER, JAMS, PRESS, falls, isOnAt, passes, setsDown, when } from "../fight/times.ts";
 import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
@@ -439,6 +439,17 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
       under.add(plate.animate([{ scale: "1", offset: 0 }, { scale: "1", offset: 0.5 }, { scale: "1.35", offset: 0.62 }, { scale: "1.2", offset: 0.85 }, { scale: "1", offset: 1 }], { duration: (all + 260) / rate }));
     }
   }
+  // CRATE UNDER IT: the crate comes off the lid in front of its end, and lands under it, whole.
+  if (ev.t === "stay") for (const e of ENDS) if (now.prop[e] > was.prop[e]) {
+    const crate = was.who.find((x) => isThing(x) && now.who.every((y) => y.uid !== x.uid)), p = painted("foe.crate.sits"), under_ = find(`data-prop="${e}"`), lands = 320;
+    if (under_ !== undefined && under_ !== null) film(under_, ms, (t) => ({ opacity: t < lands ? 0 : 1, easing: "step-end" }));
+    if (crate === undefined || p === null) continue;
+    const from = onLid(l, now.h, crate.place), to = { x: e === 0 ? l.x[0] + 75 : l.x[1] - 75, y: l.floor };
+    fly({ width: `${p.w}px`, height: `${p.h}px`, transformOrigin: "50% 100%" }, lands, (t) => ((u) => ({ transform: `translate(${from.x + (to.x - from.x) * u - p.w / 2}px, ${from.y + (to.y - from.y) * u * u - 90 * 4 * u * (1 - u) * 0.5 - p.h}px) rotate(${(e === 0 ? -1 : 1) * 14 * Math.sin(u * Math.PI)}deg)` }))(Math.max(0, Math.min(1, t / lands)))).innerHTML = `<img src="${p.url}" alt="" style="width:100%;height:100%">`;
+    dust(to.x, to.y, lands, 40);
+  }
+  // Whoever comes out of his door sits down on the cushion.
+  if (ev.t === "act" && ev.does === "on" && now.lid.includes("cushion") && now.who.find((x) => x.uid === ev.uid)?.place === (PLACES - 1) / 2) film(find('data-thing="r:cushion"'), ms, (t) => ((u) => ({ transform: `scale(${1 + 0.16 * u}, ${1 - 0.5 * u})` }))(t < w.at ? 0 : Math.max(0, 1 - (t - w.at) / 260)));
   if (ev.t === "stay" && now.stay.seat > was.stay.seat) {
     // The seats from which it counts more often light up, the middle one first.
     for (const el of root.querySelectorAll<HTMLElement>("[data-seat][data-counts]")) under.add(el.animate([{ scale: ".2", opacity: 0 }, { scale: "1.5 2.1", opacity: 1, offset: 0.45 }, { scale: "1", opacity: 1 }], { duration: 460 / rate, delay: (Math.abs(Number(el.dataset["seat"]) - (PLACES - 1) / 2) * 110) / rate, fill: "backwards" }));
@@ -495,9 +506,16 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
     if (ev.t === "stay") {
       if (now.stay.heavy > was.stay.heavy) pops('[data-iron], [data-count="heavy"]', 90);
       if (now.just.floor > was.just.floor) pops("[data-ground]");
+      if (now.stay.next > was.stay.next) pops('[data-count="next"], [data-behind]');
       if (now.stay.racket > was.stay.racket) pops('[data-count="racket"]');
       if (now.stay.third + now.stay.half > was.stay.third + was.stay.half) pops("[data-behind]");
       if (now.just.halves > was.just.halves) for (const b of now.who.filter((x) => !isThing(x) && x.place >= 0)) halfOff(b, 40);
+    }
+    // WHO'S NEXT?: his door flies open, and what the next throw counts springs up, the larger the more it is.
+    if (ev.t === "next") {
+      pops("[data-behind]");
+      const mark = find('data-count="next"'), big = 1.4 + 0.35 * Math.min(4, now.nexts ?? 1);
+      if (mark !== null && mark !== undefined) under.add(mark.animate([{ scale: ".2" }, { scale: String(big), offset: 0.45 }, { scale: "1" }], { duration: 560 / rate }));
     }
     // Half of it is off him in the instant in which his foot begins to slip.
     if (ev.t === "slide") for (const uid of Object.keys(ev.halved ?? {})) ((b) => b !== undefined && halfOff(b, uid === ev.uid ? 0 : moves.falls.get(uid) ?? w.at))(was.who.find((x) => x.uid === uid));

@@ -77,7 +77,7 @@ test("the Goldfish Bowl pays for a turn without a throw, and not for one after w
   expect(arms(with_)).toBeGreaterThan(arms(act(with_, "lift:1=3")));
 });
 test("what the sign of the next turn says they can carry is what they carry then, with a crate under the end and Double Straps too", () => {
-  const f = landing([7, 7], [["sitter", 4, LOTS]], ["prop", "straps"]), rich: Fight = { ...f, breath: [9, 9], hold: [60, 60], owe: [2, -1] };
+  const f = landing([7, 7], [["sitter", 4, LOTS], ["crate", 8]], ["prop", "straps"]), rich: Fight = { ...f, breath: [9, 9], hold: [60, 60], owe: [2, -1] };
   const now = act(act(rich, "play:c1@e1"), "play:c2"), then = act(now, "end");
   expect(now.prop[1] * now.stay.straps).toBeGreaterThan(0);
   for (const e of [0, 1] as const) expect(strengthOf(then, e) + then.prop[e], `end ${e}`).toBe(heldNext(now, e, now.owe[e]));
@@ -133,8 +133,8 @@ test("a last fight that waits is opened as it was left too, and so is one on eve
 
 // A saved run opens and goes on, whatever has been built since.
 test("a fight and a deck that were saved before newer keys came, or with keys that are no more, go on where they stood", () => {
-  const f = landing([7, 7], [["sitter", 1, LOTS]], ["brace"]), { far, straps, tune } = f.stay, { soft, quiet, one } = f.just;
-  const old = upToDate({ ...f, stay: { far, straps, tune }, just: { soft, quiet, one } } as unknown as Fight);
+  const f = landing([7, 7], [["sitter", 1, LOTS]], ["brace"]), { far, straps, tune } = f.stay, { soft, quiet, one } = f.just, { cushion: _, chair: __, stand: ___, ...rules } = f.rules;
+  const old = upToDate({ ...f, rules, stay: { far, straps, tune }, just: { soft, quiet, one } } as unknown as Fight);
   expect(old).toEqual(f);
   const gone = Object.keys(CARDS).filter((id) => !KEPT.includes(id) && CARDS[id]!.cost !== null), fresh = engine.newRun({ seed: 3, difficulty: "regular", variant: null }, engine.profiles.fresh);
   expect(gone.length).toBeGreaterThan(0);

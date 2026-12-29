@@ -126,8 +126,10 @@ export const pitched = (f: Fight, uids: readonly string[]): readonly string[] =>
 function withKeys(was: Fight | null, now: Fight | null, turned: boolean, log: readonly PageEvent[]): readonly PageEvent[] {
   const seen = (f: Fight): Shown => ({ fight: door.see(f) as Fight, ev: null, ms: 0 });
   const first = log.find((e) => e.e === "moment"), holds = (e: PageEvent | undefined, uid: string): boolean => e?.e === "moment" && e.shown.fight.hand.includes(uid);
-  const outs = was === null ? [] : pitched(was, was.hand.filter((uid) => turned || !(holds(first, uid) || now?.hand.includes(uid) === true)));
-  const ins = now === null ? [] : pitched(now, now.hand.filter((uid) => was === null || turned || !was.hand.includes(uid))), dealt = new Set(ins);
+  /** With the music stand on the lid whatever was not played stays where it is in the hand as the turn ends. */
+  const stays = new Set(turned && was !== null && now !== null && was.rules["stand"]! > 0 ? was.hand.filter((uid) => now.hand.includes(uid)) : []);
+  const outs = was === null ? [] : pitched(was, was.hand.filter((uid) => !stays.has(uid) && (turned || !(holds(first, uid) || now?.hand.includes(uid) === true))));
+  const ins = now === null ? [] : pitched(now, now.hand.filter((uid) => !stays.has(uid) && (was === null || turned || !was.hand.includes(uid)))), dealt = new Set(ins);
   const goes = outs.map((uid, i): PageEvent => ((left) => ({ e: "key", uid, goes: "out", does: !turned && i === outs.length - 1, shown: seen({ ...was!, hand: was!.hand.filter((x) => !left.includes(x)), gone: [...was!.gone, ...left] }) }))(outs.slice(0, i + 1)));
   const waits = (f: Fight): Fight => ({ ...f, hand: f.hand.filter((x) => !dealt.has(x)), draw: [...f.draw, ...ins.filter((x) => !f.draw.includes(x))] });
   const moments = turned || ins.length === 0 ? log : log.map((e) => (e.e === "moment" ? { ...e, shown: { ...e.shown, fight: waits(e.shown.fight) } } : e));

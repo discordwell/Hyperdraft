@@ -51,7 +51,7 @@ export const book: Book<Mine> = {
   numbers: {
     acts: ACTS, health: BOOK.rungs,
     // `offer` is the run's. The rest is the fight's own (fight/door.ts), and an artifact may bend any of them.
-    rules: { offer: 3, cards: BOOK.draws, his: 6, hers: 5, far: 0, straps: 0, skate: 0, bowl: 0, cake: 0, spare: 0, beat: 0, brings: 0 },
+    rules: { offer: 3, cards: BOOK.draws, his: 6, hers: 5, far: 0, straps: 0, skate: 0, bowl: 0, cake: 0, spare: 0, beat: 0, brings: 0, cushion: 0, chair: 0, stand: 0 },
     foeHits: HITS,
     // The two sit down against it before they go on: so much of what is broken is whole again on floor 14.
     mend: { regular: 1, hard: 0.75 },

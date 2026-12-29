@@ -100,7 +100,7 @@ export const FIGHT_VERBS = {
   mirror: verb<object, Piano>({ run: (c) => c.mirror(), words: () => "Everybody and everything on it changes ends", worth: () => 7 }),
   rewind: verb<object, Piano>({ run: (c) => c.rewind(), words: () => "Whoever was on it when this turn began is there again, and stands where he stood", worth: () => 8, reads: ["tip"] }),
   crate: verb<W & N, Piano>({ run: (c, p) => c.crate(p.e, p.n), words: (p) => `Put ${crates(p.n)} on ${of(p.e, (e) => `at ${his(e)} end`, "there")}`, worth: (p) => p.n * 4, makes: ["crate"] }),
-  prop: verb<W & N, Piano>({ run: (c, p) => c.prop(p.e, p.n), words: (p) => `A crate goes under ${of(p.e, (e) => `${his(e)} end`, "it")}. From now on it carries ${p.n} there, every turn`, worth: (p) => p.n * 5 }),
+  prop: verb<W & N, Piano>({ run: (c, p) => c.prop(p.e, p.n), words: (p) => `One crate that stands ${of(p.e, (e) => `at ${his(e)} end`, "there")} goes under it. From now on it carries ${p.n}, every turn`, worth: (p) => p.n * 5 }),
   smash: verb<N, Piano>({ run: (c, p) => c.just("crash", p.n), words: (p) => `For the rest of this turn whoever a crate hits wants it ${p.n} less besides`, worth: (p) => p.n * 0.8, reads: ["crate"] }),
   chorus: verb<N & ({ readonly per: "one" | "sits" } | { readonly per: Count; readonly each: number }), Piano>({ run: (c, p) => c.chorus(p.n, p.per, "each" in p ? p.each : 0), words: (p) => `${PLAYED.includes(p.per) ? "Music: everybody" : "Everybody"} on it wants it ${"each" in p ? less(p.n, p.each, p.per) : p.per === "one" ? `${p.n} less` : `${p.n} less for each one who sits on it`}`, worth: (p) => p.n * (p.per === "one" ? 0.7 : 1.4) }),
   quiet: verb<object, Piano>({ run: (c) => c.just("quiet", 1), words: () => "Whoever is on it does nothing when this turn ends", worth: () => 6 }),
@@ -122,6 +122,7 @@ export const FIGHT_VERBS = {
   stand: verb<N, Piano>({ run: (c, p) => c.just("floor", p.n), words: (p) => `This turn you can put an end down on the floor. Nobody has to carry anything there, and every slide down to it counts ${p.n === 2 ? "twice" : "three times"}`, worth: (p) => 6 + p.n * 5 }),
   halves: verb<N, Piano>({ run: (c, p) => c.just("halves", p.n), words: (p) => `Each throw this turn, whoever slides at the gentlest slope that moves him wants it half as much${p.n > 1 ? ", and so does whoever he hits" : ""}`, worth: (p) => 12 + p.n * 4 }),
   follow: verb<N & { readonly by: "third" | "half" }, Piano>({ run: (c, p) => c.stay(p.by, p.n), words: (p) => `From now on, when somebody goes home, everybody at the same end wants it ${p.by === "half" ? "only half as much" : "a third less"}, behind the doors too`, worth: (p) => (p.by === "half" ? 13 : 9) }),
+  next: verb<N, Piano>({ run: (c, p) => c.stay("next", p.n), words: (p) => `From now on, when a throw sends somebody home, ${p.n > 1 ? "everybody on the floor and the next one get" : "the next one gets"} on at once and you get one more throw, which counts twice as much`, worth: (p) => 8 + p.n * 4, makes: ["tip"] }),
   draw: verb<N, Piano>({ run: (c, p) => c.draw(p.n), words: (p) => `Draw ${p.n}`, worth: (p) => p.n * 3 }),
 };
 
@@ -208,6 +209,7 @@ export const CARDS: Readonly<Record<string, Key>> = {
   nosaw: key("rare", "one", "both", 2, [{ v: "stand", n: 2 }], { does: [{ v: "stand", n: 3 }] }),
   // Written at 2, one of each: 48 of 100 were won with it, 52 at 1.
   thatlldo: key("rare", "one", "hers", 1, [{ v: "halves", n: 1 }], { does: [{ v: "halves", n: 2 }] }),
+  whosnext: key("rare", "rock", "both", 2, [{ v: "next", n: 1 }], { does: [{ v: "next", n: 2 }] }, one),
   // Doubted when it was thought of, and left out by count (12-24): 51 of 100 whole runs were won with it and 56 without, 56 and 63 by the player who looks a turn further. It is all here; to offer it, take `...gone` away and make it uncommon.
   ifhegoes: key("starter", "one", "hers", 1, [{ v: "follow", n: 1, by: "third" }], { does: [{ v: "follow", n: 1, by: "half" }] }, { ...once, ...gone }),
   stuck: { rarity: "curse", build: "curse", by: "both", cost: null, does: [], up: [] },
