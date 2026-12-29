@@ -6,6 +6,7 @@ import MatchPage from '../../Match';
 import { Here, type Play } from '../../here';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
+import game from './index';
 import recorded from '../../recorded/pokemon.json';
 import { PokemonHand } from './Hand';
 import { force } from './Mon';
@@ -217,6 +218,12 @@ it.each([['mouse', false, true], ['mouse', true, false], ['touch', false, false]
     fireEvent.click(big());
   }
   await makes(`pick|${id}`);
+});
+
+// After a Knock Out one sends in a new Active while it is still their turn: "Your turn" stood over that question, and came once more when it was (2026-12-29).
+it.each(['you', 'foe'] as const)('the turn is called for whoever is up, and not for who only answers (%s)', (up) => {
+  const board = { ...fight, turn: 4, whose_turn: up } as unknown as Parameters<NonNullable<typeof game.banner>>[0];
+  expect([game.banner!(board), game.theirBanner!(board)]).toEqual(up === 'you' ? ['Your turn', null] : [null, 'Their turn']);
 });
 
 // Festival Lead: between its two attacks Energy and Supporter stood in full colour, though nothing but the second attack was left (2026-12-29).

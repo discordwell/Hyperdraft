@@ -328,18 +328,22 @@ export function fliesHome(chip: HTMLElement, from: { x: number; y: number }, who
 
 /** Point after point goes onto the plate, so many ms apart, and so many at the most are told one by one. */
 export const TICK_MS = 42, TICKS = 9;
-/** It is there: the plate of the house takes it point by point, each heard a step higher than the one before it (`since`: after how many others). With the last cat (`sum`: what all came to) there is light behind yours and the head of the house hops, the more the higher. `many`: they were counted out. */
-export function paidScene(room: Element | null, who: Who, by: number, since: number, sum: number | null, many: boolean, at: Layout): void {
-  const { x, y, h } = at[who].score, px = h / 104, theirs = who === 'foe', ticks = Math.min(TICKS, by), told = (ticks * TICK_MS) / 1000;
+/** It is there: the plate of the house takes it point by point, each heard a step higher than the one before it (`since`: after how many others). */
+export function paidScene(room: Element | null, who: Who, by: number, since: number, at: Layout): void {
+  const { x, y, h } = at[who].score, px = h / 104, theirs = who === 'foe', ticks = Math.min(TICKS, by);
   for (let k = 0; k < ticks; k++) say('tick', { after: (k * TICK_MS) / 1000, pitch: LADDER[Math.min(LADDER.length - 1, since + k)] - (theirs ? 5 : 0), pan: panOf(x, at), theirs, gain: Math.min(3, (since + k) * 0.4) });
-  if (sum === null || !many || sum < 3) burst(layerOf(room), { shape: 'spark', n: 3 + Math.min(6, by), ink: GOLD, x, y, way: -90, wide: 360, far: 130 * px, sinks: 14 * px, size: 0.62 * Math.max(0.4, px), ms: 460 });
-  if (sum === null) return;
-  const high = 10 + 3.4 * Math.min(10, sum), head = room?.querySelector(`.cats-boss[data-thing=${who}_head] .cats-act`);
+  burst(layerOf(room), { shape: 'spark', n: 3 + Math.min(6, by), ink: GOLD, x, y, way: -90, wide: 360, far: 130 * px, sinks: 14 * px, size: 0.62 * Math.max(0.4, px), ms: 460 });
+}
+/** Nothing more comes: what all of it came to is heard as one, there is light behind yours, and the head of the house hops, the more the higher. */
+export function closesScene(room: Element | null, who: Who, sum: number, at: Layout): void {
+  const { x, y, h } = at[who].score, theirs = who === 'foe', high = 10 + 3.4 * Math.min(10, sum), head = room?.querySelector(`.cats-boss[data-thing=${who}_head] .cats-act`);
   if (!theirs) flash(layerOf(room, true), x, y, h * (2 + 0.16 * Math.min(10, sum)), 260, 0); // theirs hangs behind that light
   moves(head, hop(high * at.k * at.s * (theirs ? 0.5 : 1)), 340 + 10 * Math.min(10, sum), { iterations: sum >= 8 ? 2 : 1 });
-  if (many && sum >= 3) sumScene(room, who, sum, at);
-  else say(theirs ? 'theirpoints' : 'points', { after: told, pan: panOf(x, at), theirs, gain: Math.min(3, sum - 2) });
+  if (sum >= GREAT) sumScene(room, who, sum, at);
+  else say(theirs ? 'theirpoints' : 'points', { pan: panOf(x, at), theirs, gain: Math.min(3, sum - 2) });
 }
+/** So many points in one go are a great gain. */
+const GREAT = 7;
 
 /** All of them are counted: what they come to is heard as one, and shines, or falls. */
 export function sumScene(room: Element | null, who: Who, points: number, at: Layout): void {

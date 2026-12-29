@@ -67,6 +67,9 @@ function useLayout(own: { current: HTMLDivElement | null }): Layout {
   return l;
 }
 
+/** On a phone on its side the band of the last page would cut off the feet of whoever has won: they step up. */
+const useEnded = (l: Layout, ended: boolean): Layout => useMemo(() => (ended && onSide(l) ? { ...l, row: { ...l.row, you: { ...l.row.you, y: l.row.you.y - 96, few: 1.1, tall: 210 } } } : l), [l, ended]);
+
 /** While something waits to happen and you may answer it: the board once it has. */
 function useSoon(): MagicBoard | null {
   const { table, board } = usePlay<MagicBoard>();
@@ -617,7 +620,7 @@ function Fan({ l, n, first, children }: { l: Layout; n: number; first: boolean; 
 
 export function Table({ board, table }: BoardProps<MagicBoard>) {
   const { preview, hold, aim, card, game, asked, lands, looking } = usePlay<MagicBoard>();
-  const own = useRef<HTMLDivElement>(null), l = useLayout(own), page = table.page!, soon = useSoon();
+  const own = useRef<HTMLDivElement>(null), l = useEnded(useLayout(own), !!table.ended), page = table.page!, soon = useSoon();
   const then = (preview ? (preview.board as MagicBoard) : soon) ?? null, fight = open(board.combat), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), striking = struck.length > 0;
   // While the blows fall, what they were foreseen to do stays until each is felt.
   const shown = striking ? fight : open(then?.combat) ?? (then ? null : fight);

@@ -11,7 +11,7 @@ import { say } from '../../../audio';
 import type { Look } from '../../../here';
 import { useReading } from '../../../reading';
 import type { PackCard } from './api';
-import { Air, DEAF_MS, comesDown, edgeOf, pan, still, useCovered } from './feel';
+import { Air, DEAF_MS, comesDown, edgeOf, loosens, pan, still, useCovered } from './feel';
 import { READABLE, Reading, type Does } from './reading';
 import { Meaning } from './signs';
 
@@ -494,6 +494,8 @@ function comes(cards: [HTMLElement, DOMRect][], { how, at, shine = [] }: Coming,
   const [left, y0, right, y1] = cards.reduce(([a, b, c, d], [, r]) => [Math.min(a, r.left), Math.min(b, r.top), Math.max(c, r.right), Math.max(d, r.bottom)], [1e9, 1e9, 0, 0]);
   const [x0, x1] = [Math.max(0, left), Math.min(innerWidth, right)]; // on a phone most of a pack lies beyond the edge
   const inTurn = how === 'out' ? [...cards].reverse() : cards; // off the top of the stack: what is rare lies undermost
+  const row = how === 'over' ? cards[0][0].closest<HTMLElement>('[data-leaf]') : null, tight = loosens(row);
+  if (row) setTimeout(() => row.isConnected && tight(), 190); // it has come from the neighbour, and is spread within its row
   cards.forEach((card, i) => {
     const [el, r] = card, wait = (inTurn.indexOf(card) / cards.length) * all + (special(el) ? 90 : 0), x = r.left + r.width / 2, y = r.top + r.height / 2, askew = ((i * 37) % 11) - 5;
     if (how === 'down') {
