@@ -144,9 +144,10 @@ rule("Spectral Sailor", acts=(Act("{3}{U}", draws(1), stops="end", label="Draw a
 
 
 def _hack(c):
-    if c.may_draw():
+    new = c.src is not None and c.src.since == c.g.turn
+    if c.may_draw() if new else c.may("Draw a card, then discard one?"):
         c.draw(1)
-        if c.src is None or c.src.since != c.g.turn:
+        if not new:
             c.discard(1)
 
 

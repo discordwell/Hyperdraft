@@ -116,6 +116,8 @@ function useAims() {
     /** One of yours stands inside their base, and whoever is held can strike there: a press goes past it to the square one sees behind it. An Enderman's head
      * lay over the red square of the forest, and two strikes in a row were lost on it (27 December 2026). By its numbers it is still taken up. */
     lets: (what: string, card: McCard) => strikes && what !== id && card.side === 'you' && !!card.inside && !open(`thing:${what}`) && LANES.some((n) => open(`place:base${n}`)),
+    /** You stand before the rock of this lane, and whoever is held can mine there: a press goes past you to it. By your number you are still taken up (29 December 2026). */
+    yields: (n: number) => strikes && id !== board.you.id && open(`place:ground${n}`),
     /** A card out of the hand that can go to no square of a base goes to none: its one lane is not meant there. */
     bars: (base: string) => !!hold && !strikes && MOBS.has(board.cards[id]?.kind) && !SQUARES.some((q) => open(`place:${base}${q}`)),
     /** Nothing down this column of theirs can be struck. */
@@ -198,7 +200,7 @@ function standsSo(who: Who, side: Side, now: boolean, tired: boolean): string {
 const CLEAR = 32;
 function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: Places; at: P3 }) {
   const { table, hold, preview } = usePlay<McBoard>();
-  const { met, meant } = useAims(), reach = useReach();
+  const { met, meant, yields } = useAims(), reach = useReach();
   const side = board[who];
   const { high } = extentOf(hero(table.page?.decks[who]?.id, wornBy(board, who), who === 'foe'));
   const box = places.round(at, 16 * places.size.you, high * places.size.you);
@@ -214,7 +216,7 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   const spent = side.acted && board.active === who; // as a mob that has acted: whoever had struck went to the cave, and nothing said why it was not mined (27 December 2026)
   const away = useContext(Away), deck = table.page?.decks[who]?.id;
   return (
-    <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} data-tired={spent ? '' : undefined} data-reach={reach.includes(side.id) ? '' : undefined} data-met={met(side.id) ? '' : undefined} data-meant={meant(side.id, who) ? '' : undefined} label={who === 'you' ? 'You' : 'The other player'} data-say={says} style={style}>
+    <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} data-lets={who === 'you' && yields(out) ? '' : undefined} data-tired={spent ? '' : undefined} data-reach={reach.includes(side.id) ? '' : undefined} data-met={met(side.id) ? '' : undefined} data-meant={meant(side.id, who) ? '' : undefined} label={who === 'you' ? 'You' : 'The other player'} data-say={says} style={style}>
       {away && deck && <Picture of={`figure ${deck}${who === 'foe' ? ' foe' : ''}`} className="mc-flat" />}
       <i className="mc-hit" />
       <span className="mc-plate" data-say={says}><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of={spent ? 'sleep' : 'sword'} /></Stat>

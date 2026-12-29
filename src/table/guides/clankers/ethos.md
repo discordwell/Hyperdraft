@@ -36,6 +36,8 @@ Bulwark takes your robots one by one from home and makes your programs dearer wh
 
 ## Traps
 
+What counts your programs begins the turn after it came: a Subroutine Core or a Containment Scribe built this turn and a Heuristic Lance welded on this turn get nothing from it. Build first, run the chain a turn later.
+
 Programs do not stand in the way. A turn that is all programs with no robot at home loses to Mirth.
 
 Endurance Frame costs 9 less the programs run in the whole match. It is a card for the end.

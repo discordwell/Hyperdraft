@@ -7,7 +7,7 @@ import { Controls, MoveButton, Place, Thing, usePlay } from '../../kit';
 import type { Hold } from '../../kit/acting';
 import { still } from '../../kit/motion';
 import { FIRST, LATER, bake, isBaked, type Job } from './bake';
-import { RINGS_MS, landsMs, type CatBeat, type Work } from './beats';
+import { BEGINS_MS, RINGS_MS, landsMs, type CatBeat, type Work } from './beats';
 import { Blow, Cloud, Knocked } from './Blow';
 import { Chips, useCounting } from './Counting';
 import { Cat, Drawing, Painted, catJob, dense, pxFor, tagAt } from './Drawn';
@@ -23,7 +23,7 @@ import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
 import { ROUND } from './Story';
 import { PlaceSign, Rivals, Score, Token, useSaid } from './Signs';
-import { WAVES, carryOf, mouthOf, panOf, didScene, fightScene, overScene, sendScene, sickScene, turnScene, wellScene } from './scene';
+import { WAVES, carryOf, mouthOf, panOf, didScene, fightScene, leadScene, overScene, sendScene, sickScene, turnScene, wellScene } from './scene';
 import { moves } from './act';
 import { roomGone, useClears } from './again';
 import { isCounted } from './last-count';
@@ -119,7 +119,7 @@ export function Board({ board, table }: BoardProps<CatsBoard>) {
   }, [turning]);
   const veiled = useVeiled(at, board), ended = table.ended !== null;
   return (
-    <div className="cats" ref={box} data-phone={at.phone ? '' : undefined} data-phase={board.phase} data-asking={places ? '' : undefined} data-staked={stakeOf(board, ended) ? '' : undefined} data-tells={ended && isCounted(board) ? '' : undefined} style={{ '--k': at.s } as CSSProperties}>
+    <div className="cats" ref={box} data-phone={at.phone ? '' : undefined} data-phase={board.phase} data-leads={board.phase === 'lead' && table.yours && !table.lookingBack ? '' : undefined} data-asking={places ? '' : undefined} data-staked={stakeOf(board, ended) ? '' : undefined} data-tells={ended && isCounted(board) ? '' : undefined} style={{ '--k': at.s } as CSSProperties}>
       <Room at={at} board={board} table={table} />
       <div className="cats-veil" data-veils={veiled === 'room' ? '' : undefined} data-waits={veiled ? '' : undefined} aria-hidden />
     </div>
@@ -163,7 +163,8 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
       <Painted job={{ what: 'hedge', at, px }} late={dusk * 0.8} className="cats-hedge" style={{ left: at.win.x, top: at.hedge.y - 34 * at.k * at.s, width: at.win.w, height: at.hedge.h + 34 * at.k * at.s, zIndex: Z.hedge }} />
       <Curtains at={at} px={px} dusk={dusk} />
       <Butterfly at={at} />
-      {(['foe', 'you'] as const).map((who) => <Lamp key={who} who={who} at={at} lit={!clears && board.turn >= board.rounds && !(ended && act !== 'comes' && act !== 'counts' && winner !== null && winner !== who)} />)}
+      <Lights at={at} lit={!clears && board.turn >= board.rounds} late={!table.lookingBack} />
+      {(['foe', 'you'] as const).map((who) => <Lamp key={who} who={who} at={at} lit={!clears && (ended ? act === 'comes' || act === 'counts' || winner === null || winner === who : board.leader === who)} after={ended || table.lookingBack ? 0 : board.turn > 1 ? RINGS_MS : BEGINS_MS} told />)}
       {(['foe', 'you'] as const).map((who) => <Places key={who} who={who} at={at} board={board} leading={leading} over={over} beat={beat} late={late} stake={stakeOf(board, ended !== null)} house={clears ? cleared(counting.of[who]) : counting.of[who]} score={counting.scores[who]} comes={counting.comes[who]} tells={counting.tells[who]} grown={counting.grown[who]} />)}
       {!clears && <Sill at={at} board={board} over={over} fight={fight} struck={struck} stands={new Set(spots.flatMap((s) => (s.where === 'sill' ? [s.id] : [])))} />}
       <Painted rank={FIRST} job={{ what: 'lap', at, px }} late={dusk * 0.5} className="cats-lap" style={{ left: 0, top: at.lap.y - 60, width: at.W, height: at.H - at.lap.y + 60, zIndex: Z.lap }} />
@@ -238,16 +239,19 @@ function useBetter({ marks, you: { couch_better: now } }: CatsBoard): number {
   return last.current.by;
 }
 
-/** When the turn goes from one house to the other, those whose it is stir. */
+/** A round begins, and one house leads it; and you are asked for an answer. Each time, whoever was asked before: whoever answers and leads next is asked twice, and nothing said so (the film report, 2026-12-29). */
 function useTurns(table: BoardProps<CatsBoard>['table'], board: CatsBoard, fx: React.RefObject<HTMLElement>) {
-  const { yours, thinking } = table, { phase } = board, was = useRef<'you' | 'foe' | null>(null), round = useRef(board.turn), asks = yours && phase === 'choose' && !table.lookingBack, now = yours && (phase === 'lead' || phase === 'answer') ? 'you' : thinking ? 'foe' : null;
+  const { yours, lookingBack } = table, { phase, turn, leader } = board, asks = yours && phase === 'choose' && !lookingBack, answers = mine(board, yours) && !lookingBack, covered = useCovered(), began = useRef(table.step?.n === 0 && !lookingBack ? 0 : turn), room = () => fx.current?.closest('.cats') ?? null;
   useEffect(() => {
-    if (!now || was.current === now) return;
-    if (was.current && !stageOf(board, table)) turnScene(fx.current?.closest('.cats') ?? null, now === 'you', board.turn > round.current ? RINGS_MS : 0); // asked who comes to meet yours, they stir at its growl (`waitScene`)
-    was.current = now;
-    round.current = board.turn;
+    if (covered || lookingBack || phase === 'over') return;
+    if (turn > began.current) leadScene(room(), leader, began.current ? RINGS_MS : BEGINS_MS);
+    began.current = turn; // a round that is taken back begins again
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [now, fx]);
+  }, [turn, leader, covered, lookingBack]);
+  useEffect(() => {
+    if (answers) turnScene(room());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answers]);
   useEffect(() => {
     if (asks) say('perks'); // those who may be chosen sit up
   }, [asks]);
@@ -320,18 +324,29 @@ function Curtains({ at, px, dusk }: { at: Layout; px: number; dusk: number }) {
   );
 }
 
-/** The lamp of a house. It goes on as the last round is rung in, and out in the one that has lost. */
-export function Lamp({ who, at, lit = false }: { who: Who; at: Layout; lit?: boolean }) {
+/** A string of small lights along the hedge. They go on as the last round is rung in. */
+export function Lights({ at, lit = false, late = false }: { at: Layout; lit?: boolean; late?: boolean }) {
+  const { win, hedge, phone } = at, n = phone ? 9 : 15, left = win.x + win.w * 0.03, wide = win.w * 0.94, sag = hedge.h * 0.34, y = (i: number) => hedge.y - hedge.h * 0.18 + sag * (1 - Math.abs(((i % 3) - 1.5) / 1.5) ** 2) * 0.8, x = (i: number) => left + (wide * (i + 0.5)) / n, r = (phone ? 2.6 : 4.4) * Math.max(at.s, phone ? 1 : 0.62);
+  return (
+    <svg className="cats-string" data-lit={lit ? '' : undefined} width="1" height="1" style={{ left: 0, top: 0, zIndex: Z.hedge + 1, '--on': late && lit ? `${RINGS_MS}ms` : '0ms' } as CSSProperties} aria-hidden>
+      <path d={`M${left} ${y(0)}${Array.from({ length: n }, (_, i) => `L${x(i)} ${y(i)}`).join('')}L${left + wide} ${y(0)}`} />
+      {Array.from({ length: n }, (_, i) => <circle key={i} cx={x(i)} cy={y(i) + r} r={r} style={{ '--nth': i, '--ink': ['#ffd978', '#ff9fb4', '#a9e3c6', '#ffc58a'][i % 4] } as CSSProperties} />)}
+    </svg>
+  );
+}
+
+/** The lamp of a house: it burns in the one that leads this round, and at the end in the one that has won. `after`: so long after the board has it, ms. */
+export function Lamp({ who, at, lit = false, after = 0, told = false }: { who: Who; at: Layout; lit?: boolean; after?: number; /** What it means is told to who points at it. */ told?: boolean }) {
   const { x, y, w } = at.lamps[who], u = w / 100, was = useRef(lit);
   useEffect(() => {
-    if (lit && !was.current) say('lamp', { after: RINGS_MS / 1000 + 0.06, pitch: who === 'you' ? -5 : -2, theirs: who === 'foe', pan: panOf(x, at) });
+    if (lit && !was.current) say('lamp', { after: after / 1000 + 0.08, pitch: who === 'you' ? -5 : -2, theirs: who === 'foe', pan: panOf(x, at) });
     was.current = lit;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lit]);
   return (
-    <span className="cats-lamp" data-who={who} data-lit={lit ? '' : undefined} style={{ left: x, top: y, zIndex: who === 'you' ? Z.places : 1, '--u': `${u}px`, '--on': `${RINGS_MS}ms` } as CSSProperties} aria-hidden>
+    <span className="cats-lamp" data-who={who} data-lit={lit ? '' : undefined} style={{ left: x, top: y, zIndex: who === 'you' ? Z.places : 1, '--u': `${u}px`, '--on': `${after && after + 60}ms` } as CSSProperties} aria-hidden>
       <i />
-      <svg viewBox="-60 -10 120 84" width={120 * u} height={84 * u}>
+      <svg viewBox="-60 -10 120 84" width={120 * u} height={84 * u} data-look={told ? 'lamp' : undefined} data-small="no">
         <path d="M0 -10V22" stroke="#4a3a55" strokeWidth="4" />
         <circle className="cats-bulb" cy="56" r="13" />
         <path className="cats-shade-of" d="M-13 20H13C20 32 46 38 52 58H-52C-46 38 -20 32 -13 20Z" />
@@ -451,14 +466,14 @@ function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: C
       : phase === 'lead' && hold ? [mine && over && held?.breed === 'scrappy' ? ['low'] : [], 0.6]
         : phase === 'lead' && !table.over ? [[board.leader === 'you' ? 'arrow' : 'arrow:theirs'], 0.8]
           : phase === 'place' && mine ? [['signpost'], 1] : [[], 0];
-  const chooses = phase === 'choose' && trick ? best : null;
+  const chooses = phase === 'choose' && trick ? best : null, boss = at[board.leader].head, starts = at.phone && board.leader === 'you' ? at.lamps.you : { x: boss.x, y: boss.y - 60 * boss.u * at.s }, from = { '--from-x': `${starts.x - at.stake.x - at.stake.w / 2}px`, '--from-y': `${starts.y - at.stake.y - at.stake.h / 2}px` }; // it comes from whoever leads, and points at the other one: on the sill yours sits on the right
   const beatenBy = trick?.winner ? trick.winner === trick.by ? [trick.answer, trick.answer_number] as const : [trick.lead, trick.number] as const : null, loser = beatenBy && board.cards[beatenBy[0] ?? ''], collar = loser ? tagAt(loser.key, 'sit', big) : null;
   const beaten = loser && collar && beatenBy[1] != null ? { key: loser.key, number: beatenBy[1], x: collar[0], y: collar[1] } : null; // whose number is knocked off, and where its collar is
   return (
     <>
       <span className="cats-stake" data-aside={fight?.bout ? (fight.bout.ends ? 'took' : gives ? 'gave' : '') : undefined} data-gives={stage === 'meets' && gives ? '' : undefined} style={{ ...areaOf(at.stake), zIndex: Z.sill, ...(fight?.bout ? { '--ms': `${fight.bout.ms}ms` } : {}) } as CSSProperties}>
         {(place || about) && <span className="cats-stake-place" data-look="stake" data-small="no"><Token key={place ?? '?'} place={place} size={size} /></span>}
-        {marks.length > 0 && <span className="cats-stake-marks" data-look="stake" data-small="no" key={marks.join()}>{marks.map((of) => <Mark key={of} of={of} size={size * high} />)}</span>}
+        {marks.length > 0 && <span className="cats-stake-marks" data-look="stake" data-small="no" key={marks.join()}>{marks.map((of) => (of.startsWith('arrow') && phase === 'lead' ? <span key={of} className="cats-lead" data-who={board.leader} style={{ width: size * high, height: size * high, '--big': `${size * high * 2}px`, '--on': `${board.turn > 1 ? RINGS_MS : BEGINS_MS}ms`, ...from } as CSSProperties}><Mark of={of} size={size * high * 2} /></span> : <Mark key={of} of={of} size={size * high} />))}</span>}
         {chooses && <span className="cats-stake-marks" data-small="no" data-look={(trick!.winner === trick!.by ? trick!.lead : trick!.answer) ?? undefined}><Marks says={chooses.says} high={size * 0.6} wide={at.stake.w} told /></span>}
       </span>
       {rivals && !trick?.answer && <Rivals rivals={rivals} box={at.rivals[trick?.covered ? 'covered' : 'open']} blanket={!!trick?.covered} held={hold !== null} />}
