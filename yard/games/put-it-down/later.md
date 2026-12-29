@@ -2,8 +2,9 @@
 
 They wait here; none is begun (docs/yard/BRIEF.md, 5.163).
 
+- A MUSIC STAND for the lid: keys that were not played stay in the hand (and one draws one less). Built on 28 December and taken out again: with it, the chair and the cushion the strongest player won 31 of 100 on Hard and not 23, and the stand was the most of it; and a hand of nine has no room for words on its
+  keys. A COOL BOX (black keys that were not spent are there next turn) helped nobody: four a turn are enough for a hand.
 - By the cage NOBODY SAW THAT speaks of either end, and only his can go to the floor there.
-- On a phone the arrow of the key that is held lies over the number it aims at (the shell's hand).
 - The piano of a fight looks like a flat plank beside the one on the title.
 - THE COUNTERWEIGHT: what a third thing for the lid of that kind would do.
 - The widow has everybody want it 12 more on every floor: high up that is next to nothing.

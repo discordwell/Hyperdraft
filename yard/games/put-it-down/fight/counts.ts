@@ -2,7 +2,7 @@
 // and the words for whoever points at it. A count is shown from the first turn on where a key of the deck counts it, and nowhere else.
 
 import { words } from "../content/words.ts";
-import { type Count, type Fight, furtherNow, strengthOf } from "./beam.ts";
+import { type Count, type Fight, furtherNow, nextTimes, strengthOf } from "./beam.ts";
 import { cardOf, countsOf, inHand } from "./door.ts";
 
 /** `glyph`: ../client/glyphs.tsx. */
@@ -13,7 +13,7 @@ const SAYS: Readonly<Record<Count, { readonly glyph: string; readonly title: str
   rung: { glyph: "crack", title: "Rungs your keys broke", line: "Those that broke under a weight do not count." },
 };
 /** What keys of the new ten have begun that holds for the fight, and that nothing else shows while nobody is there whom it is about: a sign beside the counts. */
-type Holds = "heavy" | "racket" | "across";
+type Holds = "heavy" | "racket" | "across" | "next";
 /** `slide`: how many places more every slide counts now. `first`: whether the first slide of this turn is made, where a key counts those after it. */
 export type Counted = { readonly what: Count | "slide" | Holds; /** `null`: the sign says all. */ readonly n: number | null; readonly first?: boolean; readonly glyph: string; readonly title: string; readonly line: string };
 
@@ -27,10 +27,11 @@ export function countedIn(f: Fight): readonly Counted[] {
 }
 /** A key was played on an empty lid, the iron weights stand only at people, and nothing said that it held. */
 export function heldIn(f: Fight): readonly Counted[] {
-  const { heavy, racket, across } = f.stay, next = racket * (f.made.music + 1 + f.rules["beat"]!), on = (id: string): string => `${words.name(id)} holds for this fight`;
+  const { heavy, racket, across, next: comes } = f.stay, times = nextTimes(f), next = racket * (f.made.music + 1 + f.rules["beat"]!), on = (id: string): string => `${words.name(id)} holds for this fight`;
   return [
     ...(heavy > 0 ? [{ what: "heavy", n: heavy > 1 ? heavy - 1 : null, glyph: "heavy", title: on("heavier"), line: `Every hit is multiplied by the weight of the one who hits${heavy > 1 ? ", plus 1" : ""}.` } as const] : []),
     ...(racket > 0 ? [{ what: "racket", n: next, glyph: "racket", title: on("racket"), line: `The next crate that falls off takes ${next} off everybody on the piano, and each one after it more.` } as const] : []),
+    ...(comes > 0 ? [{ what: "next", n: times > 1 ? times : null, glyph: "whosnext", title: on("whosnext"), line: `${times > 1 ? `The next throw counts ${times} times as much. ` : ""}When a throw sends somebody home, ${comes > 1 ? "everybody on the floor and the next one get" : "the next one gets"} on at once and you get one more, which counts twice as much as that one.` } as const] : []),
     ...(across > 0 ? [{ what: "across", n: null, glyph: "walksround", title: on("otherside"), line: `Whoever fell off gets on again at the other end${across > 1 ? ", as soon as it is level" : ""}.` } as const] : []),
   ];
 }
