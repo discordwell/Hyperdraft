@@ -289,7 +289,7 @@ class Hearthstone(TableGame):
             (_, was), (_, now) = calm.minion(mover), g.minion(mover)
             does: Any = None
             if any(c.id == mover for s in g.sides for c in s.hand):  # also one that would have died of its blow
-                does = "back"
+                does = "back" if was is None or was.from_deck else "dies"  # one that is no card of a deck is gone
             elif now is None and not g.is_hero(mover):
                 does = "dies"
             elif was is not None and now is not None and now.hp < was.hp:

@@ -154,6 +154,8 @@
 .hs-tabs { position: absolute; left: -2cqw; top: 31cqw; z-index: 2; display: grid; justify-items: start; gap: 3cqw; }
 .hs-tab { display: flex; align-items: center; gap: 2cqw; padding: 2cqw 3cqw; border-radius: 0 3cqw 3cqw 0; font-size: max(12px, 14cqw); line-height: 1; color: #fff3d6; background: #a5300c; box-shadow: 0 0 0 1.2cqw var(--came); }
 .hs-tab .hs-effect { font-size: max(12px, 13cqw); }
+/* A card of theirs that you know lies small among the backs: its marks were as large as those of your own, and lay over their graveyard. Pointed at, it says all. */
+.hs-backs :is(.hs-tabs, .hs-plate) { display: none; }
 .hs-tab[data-tab=glow] { background: #a87708; }
 .hs-tab[data-tab=trap] { background: #4a2d7a; }
 .hs-held:not([data-lit]) .hs-gem-body { filter: brightness(.88) saturate(.85); }
@@ -533,6 +535,8 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
   /* Between your hero and the window there is wall over your stones, and so much of it that nobody is covered. */
   .hs[data-broad]:not([data-phase=mulligan]) .hs-ask.hs-ask { left: calc(328 * var(--u)); top: 5px; flex-direction: column; gap: 5px; box-sizing: border-box; width: calc(262 * var(--u)); translate: none; padding: 5px 5px 7px; font-size: 14px; line-height: 1.1; overflow-wrap: anywhere; z-index: 13; }
   .hs[data-broad] .hs-row { gap: calc(18 * var(--u)); } .hs[data-broad] .hs-row:has(> :nth-child(6)) { gap: calc(8 * var(--u)); }
+  /* On cards as small as these the mark of a spell's Ember stands at its head and goes on two lines: it lay over what the spell does, and over the count of your deck (2026-12-29). */
+  .t-hand .hs-card:has(> .hs-plate) > .hs-tabs { left: 27cqw; top: -3cqw; } .t-hand .hs-card:has(> .hs-plate) .hs-tab { max-width: 80cqw; padding: 1px 4px; border-radius: 3cqw; }
   /* The first hand: every column as wide as the page has room for, so that its words are whole over the buttons. */
   .hs-opening { top: 34px; gap: 8px; align-items: flex-start; }
   .hs-dealt { width: min(146px, calc((100vw - 24px - (var(--n) - 1) * 8px) / var(--n))); }
