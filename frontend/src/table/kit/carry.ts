@@ -80,14 +80,32 @@ const APART_MOST = 115;
 /** When the nth card of a dealt hand leaves the deck, ms: however many they are, all of them lie there after nine tenths of a second at the latest. */
 export const leavesDeck = (nth: number, of: number): number => nth * Math.min(APART_MOST, (DEALT_MS - DRAWN_MS) / Math.max(1, of - 1));
 
+/** So long a first hand stands in the middle (`GameModule.looksAtHand`), and so long it takes from there to its place, ms. */
+export const LOOKED_MS = 1100, HOME_MS = 380;
+/** Where a thing stands: how far its middle is from its place, and how large. */
+export interface Stands { x: number; y: number; grown: number }
+const LARGEST = 1.7, SPACED = 1.09;
+/** The middles and the size of `n` cards laid out in the middle of `room`: in one row, or in two where that makes them clearly larger. */
+export function laidOut(n: number, card: { width: number; height: number }, room: { left: number; top: number; width: number; height: number }): Stands[] {
+  const [one, two] = [1, 2].map((rows) => {
+    const row = Math.ceil(n / rows);
+    return { row, rows, grown: Math.min(LARGEST, room.width / (row * SPACED * card.width), room.height / (rows * SPACED * card.height)) };
+  });
+  const { row, rows, grown } = two.grown > one.grown * 1.15 ? two : one, wide = card.width * grown * SPACED, high = card.height * grown * SPACED;
+  return Array.from({ length: n }, (_, i) => {
+    const at = Math.floor(i / row), many = Math.min(row, n - at * row);
+    return { x: room.left + room.width / 2 + (i - at * row - (many - 1) / 2) * wide, y: room.top + room.height / 2 + (at - (rows - 1) / 2) * high, grown };
+  });
+}
+
 const PARTS = 12;
 /** Drawn: out of the deck in a bow, its back first, and halfway it turns over. `back` is seen for the first half of the time, `face` after it.
- * `open`: it lay there face up already, and there is nothing to turn over. */
-export function drawn(x: number, y: number, grown: number, open = false): { face: Keyframe[]; back: Keyframe[]; ms: number } {
-  const bow = 70 * Math.min(1, Math.hypot(x, y) / 500);
+ * `open`: it lay there face up already, and there is nothing to turn over. `rest`: where it comes to stand, if that is not its place. */
+export function drawn(x: number, y: number, grown: number, open = false, rest: Stands = { x: 0, y: 0, grown: 1 }): { face: Keyframe[]; back: Keyframe[]; ms: number } {
+  const bow = 70 * Math.min(1, Math.hypot(x - rest.x, y - rest.y) / 500);
   const at = (i: number, turn: number, offset: number): Keyframe => {
     const t = i / PARTS, left = (1 - t) ** 2.2;
-    return { translate: `${x * left}px ${y * left - bow * Math.sin(Math.PI * t)}px`, scale: String(1 + (grown - 1) * left), rotate: `0 1 0 ${turn}deg`, offset, zIndex: 40 };
+    return { translate: `${rest.x + (x - rest.x) * left}px ${rest.y + (y - rest.y) * left - bow * Math.sin(Math.PI * t)}px`, scale: String(rest.grown + (grown - rest.grown) * left), rotate: `0 1 0 ${turn}deg`, offset, zIndex: 40 };
   };
   if (open) return { ms: DRAWN_MS, back: [], face: Array.from({ length: PARTS + 1 }, (_, i) => at(i, 0, i / PARTS)) };
   const half = PARTS / 2, steps = Array.from({ length: half + 1 }, (_, i) => i);

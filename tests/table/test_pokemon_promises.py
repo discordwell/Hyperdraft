@@ -475,7 +475,7 @@ def test_what_is_thrown_away_or_taken_says_what_asked_for_it():
 # --- The deck across the table ------------------------------------------------------------------------------------------------------------
 
 def test_hard_puts_a_deck_that_answers_yours_beside_it_where_nobody_has_chosen(tmp_path, monkeypatch):
-    """The owner's own decision, 2026-12-29: one of the two best answers, by the toss, new for each match. What somebody has chosen stays, a rematch keeps the pairing,
+    """Decided by the coordinator, 2026-12-29: one of the two best answers, by the toss, new for each match. What somebody has chosen stays, a rematch keeps the pairing,
     and Regular knows nothing of it. It holds for whoever opens a match, a visiting AI too."""
     from fastapi.testclient import TestClient
 
