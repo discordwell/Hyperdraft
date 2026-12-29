@@ -182,7 +182,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       {(front ? attacks : best ? [best] : []).map((a, i, { length }) => { const was = !then || then.form === c.form ? known(now[attacks.indexOf(a)]?.damage) : undefined, n = known(a.damage), comes = was !== undefined && n !== was; return (
         <span key={i} className="kin-at" data-then={n !== was ? '' : undefined} role="img" aria-label={`${known(a.name)}: ${n ?? '?'}`} data-own-touch="" data-say={known(a.says) ?? now[attacks.indexOf(a)]?.says}
           style={{ ...(front ? off(-out * plan.paw[0], plan.paw[1] - (length - 1 - i) * num * 1.12) : under(-out)), '--s': numeral } as CSSProperties}>
-          <Paw cost={a.cost} has={list(then?.lights)?.length ?? lights.length}>{(comes ? was : n) ?? '?'}</Paw>
+          <Paw cost={a.cost} has={list(then?.lights)?.length ?? lights.length} asleep={!!(then ?? c).asleep}>{(comes ? was : n) ?? '?'}</Paw>
           {comes && <em className="kin-will" data-way={n === undefined || n > was ? 'up' : 'down'}>{n ?? '?'}</em>}
         </span>
       ); })}
