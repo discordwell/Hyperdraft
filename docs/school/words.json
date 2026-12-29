@@ -5,7 +5,7 @@
   {
    "run": "fires-1",
    "heading": "The flat line",
-   "words": "We take each turn they played and play it on a hundred times: from what the agent did, and from the best thing we can find there. The difference is what the turn gave away, in wins of a hundred.\n\nIf they learned, the lines would fall. They do not. Match 20 looks like match 1, whether they remember nothing, write themselves a page, go over each match, practise in between, or have somebody tell them after each match which turn cost them most.",
+   "words": "We take each turn they played and play it on a hundred times: from what the agent did, and from the best thing we can find there. The difference is what the turn gave away, in wins of a hundred.\n\nIf they learned, the lines would fall. They do not. Match 20 looks like match 1, whether they remember nothing, write themselves a page, go over each match, practise in between, or have somebody tell them after each match which turn cost them most.\n\nThis line has one weakness: the judge who names the better way also says what it is worth. So we are asking a second ruler, matches played to their very end. By that one five of the six groups are flat as well. The sixth, those who go over each match, seems to give away less in its last four matches than in its first four. One of six can do that by luck. The matches in between are being counted now, and the answer above will say so if it is true.",
    "learners": [
     {
      "learner": "review-1",
