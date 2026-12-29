@@ -96,7 +96,7 @@ export const BLOWS: Record<string, [Motion, ...Thrown[]]> = {
   Cornered: ['pounce', t('at', 'claws', 2, 200, BLOOD)],
   Lunge: ['charge', t('close', 'jaw', 1, 190, '#8d3b44')],
   Toast: ['swing', t('back', 'drop', 11, 38, BLOOD, { arc: 130, spread: 120 })],
-  Peck: ['hop', t('fly', 'needle', 2, 52, '#e8a53a', { arc: 10 })],
+  Peck: ['hop', t('fly', 'feather', 2, 52, '#e8a53a', { arc: 10 })],
   Flare: ['stretch', t('fly', 'ember', 6, 46, SUN, { spread: 130, arc: 50 })],
   Charge: ['charge', t('burst', 'ring', 1, 240, SUN), t('burst', 'feather', 7, 44, PALE)],
   'Fan the Fire': ['swing', t('fly', 'ember', 10, 54, EMBER, { spread: 150 }), t('fly', 'feather', 4, 50, SUN, { spread: 170, arc: 60 })],
