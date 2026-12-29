@@ -90,7 +90,7 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 - **"Again" clears the room** (`again.ts`, with the cover of `door/cover.ts`): it gets light, everybody runs home, the heads leap back on their shelves with their plates at 0, and the page turns behind it. If no match comes they are all there again.
 - **A win has a picture on your wall** (`Portrait.tsx`): the head of the house, `assets/card_art/cats/won/<head>.png`, 3 to 2. The heads that have one are named in `PAINTED`; without one the wall is as it was.
 - **Whose head stands over a round is asked both ways:** one player wanted the cat that did it, another the cat that won. It is the one that did it, and the line begins with its name, so that the two agree.
-- **Why a forecast is not what one expects:** `python scripts/table/cats_bet.py MATCH CAT PLACE` prints what each answer they may have would bring, best for them first. The sign over a cat is told by the first of these that they are likely enough to hold.
+- **Why a forecast is not what one expects:** `python scripts/table/cats_bet.py MATCH CAT PLACE` prints what each answer they may have would bring, best for them first. The sign over a cat goes from the worst to the best of these; the words of the sign name the first that they are likely enough to hold, "you most likely get at least 3". (The sign began there once: "+3 ... 6" over a cat that one of nine beats, and a player missed the 0.)
 
 **Tried, and did not work**
 

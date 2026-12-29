@@ -262,6 +262,7 @@
 .cats-rival:not([data-beats]) { opacity: .9; scale: .9; }
 .cats-beaten { position: absolute; left: -6%; top: -10%; line-height: 0; }
 .cats-rival:not([data-beats])::before { box-shadow: 0 0 0 calc(var(--r) * .04) var(--t-good); }
+.cats-under > i { position: absolute; border-radius: 40%; }
 .cats-under > .cats-at { animation: cats-under .56s cubic-bezier(.3, .3, .5, 1); }
 
 .t-table:has(.t-covered) :is(.cats-lead, .cats-lamp > i, .cats-lamp > svg, .cats-bulb) { animation-play-state: paused; } /* nobody sees it yet */

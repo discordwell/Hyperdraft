@@ -31,7 +31,7 @@ minion(P, "banner_bearer", "Banner Bearer", 2, 2, 2,
        across="Their other minions have +1 Attack. Glow: Their Retainers have +1 Attack.")
 
 spell(P, "muster", "Muster", 3, "Summon three Retainers. Ember: Summon a Retainer.", "kamigawa/imperial_recovery_unit",
-      lambda g, me, src, t: g.summon(me, R, 3), ember=lambda g, me, card, t: g.summon(me, R),
+      lambda g, me, src, t: g.summon(me, R, 3), ember=lambda g, me, card, t: g.summon(me, R), playable=no_room,
       across="They summon three Retainers. Ember: They summon a Retainer.")
 
 def _arrives(atk, hp, kw):
