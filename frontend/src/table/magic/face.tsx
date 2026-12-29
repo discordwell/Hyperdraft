@@ -31,7 +31,7 @@ export const useLarge = (): { 'data-small'?: string } => (useMedia('(pointer: co
 
 const LONG = [70, 130, 210]; // letters of a text, and by them its size
 const sizeOf = (letters: number) => { const at = LONG.findIndex((n) => letters <= n); return at < 0 ? LONG.length : at; };
-/** The same card set anew, in the type and the words of the table. The owner, 29 December 2026, for every hand that is being chosen, the packs of a draft with it: "nobody can choose what to give back without knowing what it does".
+/** The same card set anew, in the type and the words of the table. A hand that is being chosen may be read, the packs of a draft with it: decided by the coordinator, 29 December 2026.
  *  At the size of a pack or a first hand the printed words cannot be read. `anew.css` says where it stands in place of the printed one, and
  *  how it is laid out there: upright, as a tall strip in the first hand, lying in the hand one holds, or without its words where those stand beside it. */
 function Anew({ card }: { card: Card }) {
@@ -49,14 +49,13 @@ function Anew({ card }: { card: Card }) {
 }
 
 export function Face({ card, size }: FaceProps<Card>) {
-  const flat = useFlat();
   if (!known(card)) return <CardBack className="mx-back" />;
   if (size === 'tiny') return <div className="mx-tiny" data-frame={frameOf(card)} data-won={card.prize ? '' : undefined}><Painting art={drawn(card.art)} width={WIDTH.tiny} /></div>;
   const land = size === 'large' ? null : landColour(card.name), anew = <Anew card={card} />;
   if (land) {
     return (
       <div className="mx-face" data-size={size} data-frame="L">
-        {flat && anew}
+        {anew}
         <span className="mx-landcard"><Painting art={drawn(card.art)} width={WIDTH[size]} alt={card.name} /><Pip of={land} /><b>{card.name}</b></span>
       </div>
     );
