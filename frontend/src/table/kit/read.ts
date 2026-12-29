@@ -22,10 +22,10 @@ const within = (v: number, from: number, to: number) => (from > to ? (from + to)
  * one that is up lies at that one's own place: those before it do not move, and of those after it the first that looks out goes
  * so far that its own left edge is seen, where its numbers are. The one that is up stands over the middle of its place.
  * (2026-12-24: the others made way, and whoever went to one of them had another come up under the mouse, twice in a row.)
- * `box`: how wide the hand is; `step`: from one card to the next while none is up.
+ * `box`: how wide the hand is; `step`: from one card to the next while none is up, or `lies`: the middle of each where they are not all as far apart.
  */
-export function makesWay({ n, up, wide, card, box, step }: { n: number; up: number; wide: number; card: number; box: number; step: number }): { at: number[]; middle: number } {
-  const lies = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * step), end = Math.max(box / 2, lies[n - 1] + card / 2), place = (i: number) => (i < n - 1 ? Math.min(step, card) : card);
+export function makesWay({ n, up, wide, card, box, step = 0, lies = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * step) }: { n: number; up: number; wide: number; card: number; box: number; step?: number; lies?: readonly number[] }): { at: number[]; middle: number } {
+  const end = Math.max(box / 2, lies[n - 1] + card / 2), place = (i: number) => (i < n - 1 ? Math.min(lies[i + 1] - lies[i], card) : card);
   const middle = within(lies[up] - card / 2 + place(up) / 2, wide / 2 - end, end - wide / 2), right = middle + wide / 2;
   const at = lies.map((x, i) => (i > up && x - card / 2 + place(i) > right ? Math.max(x, Math.min(right, end - card) + card / 2) : x));
   return { at, middle };

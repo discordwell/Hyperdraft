@@ -7,10 +7,10 @@ import { Controls, MoveButton, Place, Thing, usePlay } from '../../kit';
 import type { Hold } from '../../kit/acting';
 import { still } from '../../kit/motion';
 import { FIRST, LATER, bake, isBaked, type Job } from './bake';
-import { landsMs, type CatBeat, type Work } from './beats';
-import { Blow, Cloud } from './Blow';
+import { RINGS_MS, landsMs, type CatBeat, type Work } from './beats';
+import { Blow, Cloud, Knocked } from './Blow';
 import { Chips, useCounting } from './Counting';
-import { Cat, Drawing, Painted, catJob, dense, pxFor } from './Drawn';
+import { Cat, Drawing, Painted, catJob, dense, pxFor, tagAt } from './Drawn';
 import { uncovers } from './door/cover';
 import { boutOf, hardOf, type Bout } from './fight';
 import { useStirring } from './idle';
@@ -22,7 +22,7 @@ import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
 import { ROUND } from './Story';
 import { PlaceSign, Rivals, Score, Token, useSaid } from './Signs';
-import { WAVES, didScene, fightScene, overScene, sendScene, sickScene, turnScene, wellScene } from './scene';
+import { WAVES, carryOf, mouthOf, didScene, fightScene, overScene, sendScene, sickScene, turnScene, wellScene } from './scene';
 import { moves } from './act';
 import { isCounted } from './last-count';
 import { Shade, Stander, Z, hushes, useSpots } from './Stage';
@@ -97,6 +97,9 @@ const overOf = (aim: string | null, hold: Hold | null): PlaceName | null => {
 /** How late it is in the house: a little later with each round, and in the last the sun goes down, so that nobody has to read which it is. */
 const duskOf = ({ turn, rounds }: CatsBoard): number => (turn >= rounds ? 1 : (0.5 * (turn - 1)) / Math.max(1, rounds - 2));
 
+/** You are asked for an answer. */
+const mine = ({ phase, trick }: CatsBoard, yours: boolean): boolean => yours && phase === 'answer' && !!trick && trick.by === 'foe' && !trick.answer;
+
 /** The place that is fought for: none any more once somebody has given up. */
 const stakeOf = ({ phase, trick }: CatsBoard, ended: boolean): PlaceName | null => (!ended && trick && phase === 'answer' ? trick.place : null);
 
@@ -139,7 +142,9 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   useScenes(at, board, beat, late, hold ? over : null, fx);
   const act = useEnd(at, board, table, fx, wakes), ended = table.ended, winner = ended && winnerOf(ended.won);
   const counting = useCounting(at, board, table, beat, late, fx);
+  const carry = useMemo(() => (beat?.takes && !still() ? carryOf(beat, trick.current, board, at) : null), [beat, at]); // eslint-disable-line react-hooks/exhaustive-deps
   const spots = useSpots(at, over, struck, ended ? awake : 0, better && { by: better, after: late }, counting.sits), leading = board.phase === 'lead' && hold !== null;
+  const homeOf = (id: string) => { const s = spots.find((one) => one.id === id && !one.ghost && !one.guest); return s && { x: s.x, y: s.y, u: s.u * at.s }; }, best = carry && homeOf(carry.best), lost = carry && homeOf(carry.lost), going = carry && best && lost ? { ...carry, home: { best, lost } } : null;
   const px = dense();
   const dusk = duskOf(board);
   useWarm(at, board);
@@ -151,11 +156,18 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
       <Painted job={{ what: 'hedge', at, px }} late={dusk * 0.8} className="cats-hedge" style={{ left: at.win.x, top: at.hedge.y - 34 * at.k * at.s, width: at.win.w, height: at.hedge.h + 34 * at.k * at.s, zIndex: Z.hedge }} />
       <Curtains at={at} px={px} dusk={dusk} />
       <Butterfly at={at} />
-      {(['foe', 'you'] as const).map((who) => <Places key={who} who={who} at={at} board={board} leading={leading} over={over} beat={beat} late={late} stake={stakeOf(board, ended !== null)} house={counting.of[who]} tells={counting.tells[who]} grown={counting.grown[who]} />)}
+      {(['foe', 'you'] as const).map((who) => <Places key={who} who={who} at={at} board={board} leading={leading} over={over} beat={beat} late={late} stake={stakeOf(board, ended !== null)} house={counting.of[who]} score={counting.scores[who]} comes={counting.comes[who]} tells={counting.tells[who]} grown={counting.grown[who]} />)}
       <Sill at={at} board={board} over={over} fight={fight} struck={struck} stands={new Set(spots.flatMap((s) => (s.where === 'sill' ? [s.id] : [])))} />
       <Painted rank={FIRST} job={{ what: 'lap', at, px }} late={dusk * 0.5} className="cats-lap" style={{ left: 0, top: at.lap.y - 60, width: at.W, height: at.H - at.lap.y + 60, zIndex: Z.lap }} />
       <div className="cats-blanket" data-hand="" style={{ left: 0, top: at.lap.y, width: at.W, height: at.H - at.lap.y, zIndex: Z.lap }} />
-      {spots.map((s, i) => s.guest ? <Shade key={`${s.id} ${s.who}${s.ghost ? '~' : ''}`} spot={s} at={at} late={late} /> : <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} patches={s.where === 'ears' ? leaves : patches[s.who]} />)}
+      {mine(board, table.yours) && (
+        <>
+          {/* Where your answer goes: beside theirs. Lit while you hold one; let go over what hangs on your wall, it goes back to the hand (`data-hand`). */}
+          <span className="cats-meet" data-held={hold ? '' : undefined} data-aimed={hold && aim ? '' : undefined} style={{ left: at.stand.you.x, top: at.stand.you.y, zIndex: Z.sill, '--u': `${at.standU * at.s}px` } as CSSProperties} aria-hidden />
+          {hold && <div className="cats-wall" data-hand="" style={{ ...areaOf(at.wall), zIndex: Z.tools - 1 }} aria-hidden />}
+        </>
+      )}
+      {spots.map((s, i) => s.guest ? <Shade key={`${s.id} ${s.who}${s.ghost ? '~' : ''}`} spot={s} at={at} late={late} /> : <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} carry={going && (s.id === going.best || s.id === going.lost) && !s.ghost ? going : null} patches={s.where === 'ears' ? leaves : patches[s.who]} />)}
       {(['foe', 'you'] as const).map((who) => <div key={who} ref={sews[who]} className="cats-patches" style={{ zIndex: who === 'foe' ? Z.foe + 3 : Z.signs - 1 }} />)}
       <div ref={pin} className="cats-patches cats-leaves" style={{ zIndex: Z.gone }} />
       <div className="cats-fx" data-behind="" style={{ zIndex: Z.sill + 1 }} aria-hidden />
@@ -180,7 +192,7 @@ function useFight(at: Layout, board: CatsBoard, beat: CatBeat | null, ms: number
   const bout = useMemo(() => {
     if (!beat || !best || !trick?.winner) return null;
     const { half, grow } = ringOf(at), away = ((trick.winner === 'you' ? -2 : 2) * half) / grow;
-    return boutOf(best.breed, away, hardOf(trick, board), ms, at.k * at.s, 100 * at.standU * at.s, grow);
+    return boutOf(best.breed, away, hardOf(trick, board), ms, at.k * at.s, 100 * at.standU * at.s, grow, beat.takes ? mouthOf(best.key, at.standU * at.s).x : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat, at]);
   useLayoutEffect(() => {
@@ -219,11 +231,12 @@ function useBetter({ marks, you: { couch_better: now } }: CatsBoard): number {
 
 /** When the turn goes from one house to the other, those whose it is stir. */
 function useTurns(table: BoardProps<CatsBoard>['table'], board: CatsBoard, fx: React.RefObject<HTMLElement>) {
-  const { yours, thinking } = table, { phase } = board, was = useRef<'you' | 'foe' | null>(null), asks = yours && phase === 'choose' && !table.lookingBack, now = yours && (phase === 'lead' || phase === 'answer') ? 'you' : thinking ? 'foe' : null;
+  const { yours, thinking } = table, { phase } = board, was = useRef<'you' | 'foe' | null>(null), round = useRef(board.turn), asks = yours && phase === 'choose' && !table.lookingBack, now = yours && (phase === 'lead' || phase === 'answer') ? 'you' : thinking ? 'foe' : null;
   useEffect(() => {
     if (!now || was.current === now) return;
-    if (was.current && !stageOf(board, table)) turnScene(fx.current?.closest('.cats') ?? null, now === 'you'); // asked who comes to meet yours, they stir at its growl (`waitScene`)
+    if (was.current && !stageOf(board, table)) turnScene(fx.current?.closest('.cats') ?? null, now === 'you', board.turn > round.current ? RINGS_MS : 0); // asked who comes to meet yours, they stir at its growl (`waitScene`)
     was.current = now;
+    round.current = board.turn;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now, fx]);
   useEffect(() => {
@@ -248,7 +261,7 @@ function useScenes(at: Layout, board: CatsBoard, beat: CatBeat | null, late: num
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
   useEffect(() => {
-    if (board.turn > was.current) moves(room()?.querySelector('.cats-clock'), [0, -7, 7, -6, 6, -4, 3, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 520, { delay: 100 });
+    if (board.turn > was.current) moves(room()?.querySelector('.cats-clock'), [0, -7, 7, -6, 6, -4, 3, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 520, { delay: RINGS_MS });
     was.current = board.turn;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board.turn]);
@@ -342,11 +355,12 @@ function useLate<T>(now: T, ms: number): T {
   return ms > 0 || due.current > performance.now() ? shown : now;
 }
 
-/** `now`: the house as far as its points have been counted. `tells`: its cats tell them in this beat, and nothing floats off its numbers. `grown`: how large its plate is. */
-function Places({ who, at, board, stake, house: now, tells, grown, leading, over, beat, late }: { who: Who; at: Layout; board: CatsBoard; stake: PlaceName | null; house: House; tells: boolean; grown: number; leading: boolean; over: PlaceName | null; beat: CatBeat | null; late: number }) {
+/** `now`: the house as far as its points have been counted. `score`: what of them has got to its plate, and `comes`: when the first of this beat do. `tells`: its cats tell them in this beat, and nothing floats off its numbers. `grown`: how large its plate is. */
+function Places({ who, at, board, stake, house: now, score, comes, tells, grown, leading, over, beat, late }: { who: Who; at: Layout; board: CatsBoard; stake: PlaceName | null; house: House; score: number; comes: number; tells: boolean; grown: number; leading: boolean; over: PlaceName | null; beat: CatBeat | null; late: number }) {
   const side = useLate(now, late);
   const house: HouseAt = at[who], mine = who === 'you', s = at.s, z = mine ? Z.places : 1, edge = at.phone ? 30 * s : 0;
   const bowl = house.bowl.w / 150, fill = side.counts.bowl / Math.max(1, side.holds);
+  const fights = beat?.kind === 'meets' || beat?.kind === 'bout'; // the plate of your sunbeam hangs on the sill, and lay over the paws of the one that fights before it
   const scene = beat?.side !== who ? undefined : beat.kind === 'sick' || beat.kind === 'falls' ? 'sick' : beat.kind === 'well' ? 'well' : undefined; // it is called until all of it is counted
   return (
     <>
@@ -360,20 +374,20 @@ function Places({ who, at, board, stake, house: now, tells, grown, leading, over
         <Painted job={{ what: 'bowl', fill: Math.min(1.5, Math.round(fill * 4) / 4), sick: side.sick, px: pxFor(bowl) }} style={{ left: BOWL_BOX[0] * bowl, top: BOWL_BOX[1] * bowl, width: BOWL_BOX[2] * bowl, height: BOWL_BOX[3] * bowl }} />
         {scene === 'sick' && <b className="cats-sick-word">Sick!</b>}
       </span>
-      {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} told={tells} late={late || undefined} place={p} size={house.sign} over={leading ? over : null} under={leading ? over : undefined} up={mine && !at.phone ? house.signs[p].y - house.touch[p].y - 14 * s : undefined} ends={mine ? [house.touch[p].x + edge - house.signs[p].x, house.touch[p].x + house.touch[p].w - edge - house.signs[p].x] : undefined} tall={mine ? [house.touch[p].y - house.signs[p].y, house.touch[p].y + house.touch[p].h - house.signs[p].y] : undefined} k={s} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
-      <Head who={who} house={house} score={side} told={tells} grown={grown} late={late} board={board} s={s} mine={mine} over={over} />
+      {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} told={tells} late={late || undefined} place={p} size={house.sign} over={leading ? over : null} under={leading ? over : undefined} up={mine && !at.phone ? house.signs[p].y - house.touch[p].y - 14 * s : undefined} ends={mine ? [house.touch[p].x + edge - house.signs[p].x, house.touch[p].x + house.touch[p].w - edge - house.signs[p].x] : undefined} tall={mine ? [house.touch[p].y - house.signs[p].y, house.touch[p].y + house.touch[p].h - house.signs[p].y] : undefined} k={s} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: !mine ? Z.foe + 3 : p === 'sunbeam' && !at.phone && fights ? Z.sill + 1 : Z.signs }} />)}
+      <Head who={who} house={house} side={side} score={score} comes={comes} told={tells} grown={grown} board={board} s={s} mine={mine} over={over} />
     </>
   );
 }
 
-function Head({ who, house, score, told, grown, late, board, s, mine, over }: { who: Who; house: HouseAt; score: House; told: boolean; grown: number; late: number; board: CatsBoard; s: number; mine: boolean; over: PlaceName | null }) {
+function Head({ who, house, side, score, comes, told, grown, board, s, mine, over }: { who: Who; house: HouseAt; side: House; score: number; comes: number; told: boolean; grown: number; board: CatsBoard; s: number; mine: boolean; over: PlaceName | null }) {
   const { head, next } = board[who], u = house.head.u * s, wide = 100 * u;
   return (
     <>
       <Thing id={`${who}_head`} className="cats-thing cats-boss" style={{ left: house.head.x - wide / 2, top: house.head.y - 116 * u, width: wide, height: 116 * u, zIndex: mine ? Z.you : Z.foe }}>
         <span className="cats-act" style={{ left: wide / 2, top: 116 * u }}><Cat k={head.key} pose="sit" u={u} first /></span>
       </Thing>
-      <Score who={who} house={score} told={told} grown={grown} late={late} size={house.score.h} over={over} style={{ left: house.score.x, top: house.score.y, zIndex: (mine ? Z.signs : Z.foe + 3) + (grown > 1 ? 1 : 0) }} />
+      <Score who={who} house={side} n={score} comes={comes} told={told} grown={grown} size={house.score.h} over={over} style={{ left: house.score.x, top: house.score.y, zIndex: (mine ? Z.signs : Z.foe + 3) + (grown > 1 ? 1 : 0) }} />
       <span className="cats-rule" style={{ ...areaOf(house.rule), zIndex: mine ? Z.you : Z.foe }}>
         <span className="cats-frame" data-look={`${who}_head`} data-small="no" data-who={who} data-works={next > 0 && /\{gift/.test(board.cards[`${who}_head`]?.says ?? '') ? '' : undefined}><Marks says={board.cards[`${who}_head`]?.says} high={house.rule.h * 0.8} wide={house.rule.w * 0.9} /></span>
       </span>
@@ -396,9 +410,11 @@ function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: C
         : phase === 'lead' && !table.over ? [[board.leader === 'you' ? 'arrow' : 'arrow:theirs'], 0.8]
           : phase === 'place' && mine ? [['signpost'], 1] : [[], 0];
   const chooses = phase === 'choose' && trick ? best : null;
+  const beatenBy = trick?.winner ? trick.winner === trick.by ? [trick.answer, trick.answer_number] as const : [trick.lead, trick.number] as const : null, loser = beatenBy && board.cards[beatenBy[0] ?? ''], collar = loser ? tagAt(loser.key, 'sit', big) : null;
+  const beaten = loser && collar && beatenBy[1] != null ? { key: loser.key, number: beatenBy[1], x: collar[0], y: collar[1] } : null; // whose number is knocked off, and where its collar is
   return (
     <>
-      <span className="cats-stake" data-aside={fight?.bout ? (gives ? 'gave' : '') : undefined} data-gives={stage === 'meets' && gives ? '' : undefined} style={{ ...areaOf(at.stake), zIndex: Z.sill, ...(fight?.bout ? { '--ms': `${fight.bout.ms}ms` } : {}) } as CSSProperties}>
+      <span className="cats-stake" data-aside={fight?.bout ? (fight.bout.ends ? 'took' : gives ? 'gave' : '') : undefined} data-gives={stage === 'meets' && gives ? '' : undefined} style={{ ...areaOf(at.stake), zIndex: Z.sill, ...(fight?.bout ? { '--ms': `${fight.bout.ms}ms` } : {}) } as CSSProperties}>
         {(place || about) && <span className="cats-stake-place" data-look="stake" data-small="no"><Token key={place ?? '?'} place={place} size={size} /></span>}
         {marks.length > 0 && <span className="cats-stake-marks" data-look="stake" data-small="no" key={marks.join()}>{marks.map((of) => <Mark key={of} of={of} size={size * high} />)}</span>}
         {chooses && <span className="cats-stake-marks" data-small="no" data-look={(trick!.winner === trick!.by ? trick!.lead : trick!.answer) ?? undefined}><Marks says={chooses.says} high={size * 0.6} wide={at.stake.w} told /></span>}
@@ -407,6 +423,9 @@ function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: C
       {fight?.bout && fight.best.breed === 'scrappy' && !still() && <Cloud bout={fight.bout} u={big * 0.62} style={{ left: ring.mid, top: ring.y - 62 * big, zIndex: Z.stand + 4 }} />}
       {fight?.bout && trick?.winner && (struck || !still()) && (
         <Blow of={fight.best.key} bout={fight.bout} hard={hardOf(trick, board)} u={big * 0.72} over={fight.best.breed === 'scrappy' ? Z.stand + 5 : Z.curtain} style={{ left: fight.best.breed === 'scrappy' ? ring.mid : ring.mid + (trick.winner === 'you' ? -ring.half : ring.half), top: ring.y - 66 * big }} />
+      )}
+      {fight?.bout && struck && !still() && trick?.winner && beaten && ( // over both of them: the one that won often sits on the other
+        <Knocked key={beaten.key} n={beaten.number} bout={fight.bout} hard={hardOf(trick, board)} way={trick.winner === 'you' ? -1 : 1} r={at.tag * 1.12 * ring.grow} down={-beaten.y - at.tag * 0.9 * ring.grow} at={at} style={{ left: ring.mid + (trick.winner === 'you' ? -ring.half : ring.half) + beaten.x, top: ring.y + beaten.y, zIndex: Z.curtain + 1 }} />
       )}
       {trick?.covered && !trick.lead && <span className="cats-under" style={{ '--from-x': `${at.ears.x - at.ears.w * 0.3 - at.stand.foe.x}px`, '--from-y': `${at.hedge.y - at.stand.foe.y}px` } as CSSProperties}><Drawing name="blanket" u={at.standU * at.s} style={{ left: at.stand[trick.by].x, top: at.stand[trick.by].y, zIndex: Z.stand }} /></span>}
       {trick && (phase === 'answer' || phase === 'place') && [trick.lead, trick.answer].map((id, i) => id && stands.has(id) && <Does key={id} id={id} leads={i === 0} at={at} board={board} trick={trick} struck={struck || phase === 'place'} walks={fight?.home === id} quiet={!struck && (stage === 'meets' || stage === 'bout')} />)}

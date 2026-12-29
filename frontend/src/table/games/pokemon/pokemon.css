@@ -528,9 +528,23 @@
 /* ---- the frame, in this game's clothes */
 /* A card that has not come yet is a card already: pale stock with its frame. */
 [data-game=pokemon] .t-seat-deck { background: linear-gradient(rgb(255 255 255 / .55), rgb(255 255 255 / .25)), linear-gradient(160deg, #dbe9f4, #a9c8dd); }
-@media (min-width: 701px) { [data-game=pokemon] .t-announce-card { left: auto; right: 1.6vw; top: calc(var(--t-strip) + 12px); } } /* over their Prizes and their Bench, beside the two in front */
-/* Yours does its work in the middle, where you let it go: their corner is for theirs (2026-12-29). */
-.t-table[data-game=pokemon]:has(.pk[data-turn=you]) .t-announce-card { left: 50%; right: auto; top: 47%; width: min(230px, 42vw, 40dvh); translate: -50% -50%; }
+/* A card they play is laid down before you, at the foot of the court over your own hand, which steps back: nothing of the fight, of their Bench or of
+ * what the card does lies under it (their corner, 2026-12-29: on a phone held sideways it lay over their Active for two seconds). */
+.t-table[data-game=pokemon] .t-announce-card { --u: min(calc(100vw / 1728), calc((100dvh - 40px) / 894)); left: calc(50% + 62 * var(--u)); right: auto; top: auto; bottom: calc(12 * var(--u)); display: block; width: calc(206 * var(--u)) !important; max-width: none; translate: -100% 0; } /* beside the foot of the one it is played for, not under it */
+.t-table[data-game=pokemon] .t-announce-card > .t-announce-face { width: auto; }
+.t-table[data-game=pokemon] .t-announce-card > .t-announce-words { position: absolute; right: calc(100% + 16 * var(--u)); bottom: calc(12 * var(--u)); width: max-content; max-width: calc(460 * var(--u)) !important; margin: 0; padding: calc(13 * var(--u)) calc(20 * var(--u)) calc(15 * var(--u)); border-radius: calc(16 * var(--u)); font-size: max(14px, calc(20 * var(--u))); }
+.t-table[data-game=pokemon]:has(.pk[data-turn=foe]):has(.t-announce-card) .pk-hand { opacity: .22; transform: translateY(16%); transition: transform .2s, opacity .2s; }
+.pk[data-turn=foe] .pk-hand { transition: transform .3s .3s, opacity .3s .3s; } /* it does not come back between one card and the next */
+@media (min-width: 701px) and (max-height: 500px) {
+  .t-table[data-game=pokemon] .t-announce-card { bottom: 4px; width: 100px !important; }
+  .t-table[data-game=pokemon] .t-announce-card > .t-announce-words { right: calc(100% + 8px); bottom: 4px; max-width: 262px !important; padding: 8px 12px 10px; font-size: 14px; line-height: 1.25; }
+}
+@media (max-width: 700px) {
+  .t-table[data-game=pokemon] .t-announce-card { --p: min(calc(100vw / 390), calc((100dvh - 44px) / 800)); left: calc(8 * var(--p)); bottom: calc(6 * var(--p)); width: calc(112 * var(--p)) !important; translate: none; }
+  .t-table[data-game=pokemon] .t-announce-card > .t-announce-words { right: auto; left: calc(100% + 8 * var(--p)); bottom: 0; width: calc(254 * var(--p)); box-sizing: border-box; max-width: none !important; padding: calc(8 * var(--p)) calc(12 * var(--p)) calc(9 * var(--p)); font-size: calc(14 * var(--p)); line-height: 1.2; }
+}
+/* Yours does its work in the middle, where you let it go. */
+.t-table[data-game=pokemon]:has(.pk[data-turn=you]) .t-announce-card { left: 50%; right: auto; top: 47%; bottom: auto; width: min(230px, 42vw, 40dvh) !important; translate: -50% -50%; }
 [data-game=pokemon] .t-back { aspect-ratio: 63 / 88; background: center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 63 88%22%3E%3Crect width=%2263%22 height=%2288%22 rx=%223.2%22 fill=%22%231c3f86%22/%3E%3Crect x=%223.5%22 y=%223.5%22 width=%2256%22 height=%2281%22 rx=%222%22 fill=%22%232d62b8%22/%3E%3Cpath d=%22M3.5 60C18 50 18 34 31.5 30S52 12 59.5 8v32C48 46 45 60 31.5 64S12 78 3.5 82Z%22 fill=%22%234c86d9%22 opacity=%22.7%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 1 30 0Z%22 fill=%22%23e23c2f%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 0 30 0Z%22 fill=%22%23f7f5ee%22/%3E%3Cpath d=%22M16.5 44h30%22 stroke=%22%2317274a%22 stroke-width=%223%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%2215%22 fill=%22none%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%224.6%22 fill=%22%23f7f5ee%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3C/svg%3E"); }
 [data-game=pokemon] .t-back .t-face-in { visibility: hidden; }
 [data-game=pokemon] .t-line path, [data-game=pokemon] .t-line circle { stroke-width: 4; }
