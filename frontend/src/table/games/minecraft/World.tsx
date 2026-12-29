@@ -11,7 +11,7 @@ import { say as sound } from '../../audio';
 import { Bit, Bits, CRACKED, Picture, Price, Sign, drawn, landOf } from './art';
 import { armored, meets, soonOf } from './beats';
 import { arrived, isLaid, leap } from './leaves';
-import { BED_MS, LAST_MS, MOBS, STUFFS, bare, known, other, say, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
+import { BED_MS, LAST_MS, MOBS, STUFFS, WAKE_MS, bare, known, other, say, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
 import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
 import { extentOf, placesOf, type Box, type Places } from './scene/places';
@@ -747,12 +747,15 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     else if (beat.kind === 'hurt' && at) {
       stage.took(at, n);
       if (typeof beat.back === 'number') stage.took(beat.targets![1], beat.back);
-      if (beat.falls) stage.drop(at);
+      if (beat.falls) stage.drop(typeof beat.faller === 'string' ? beat.faller : at);
       for (const id of (beat.fells ?? []) as string[]) { stage.topples(id); el(`thing:${id}`)?.setAttribute('data-felled', ''); }
     }
     else if (beat.kind === 'burn') for (const id of beat.targets ?? []) stage.rise(id, [0xff9a30, 0xffd868, 0xff5a2a]);
     else if (beat.kind === 'frozen' && at) stage.rise(at, [0xc9f4ff, 0x8fdcf7, 0xffffff]);
-    else if (beat.kind === 'wake' && at) stage.wakes(at, bedAt);
+    else if (beat.kind === 'wake' && at) {
+      if (bedAt) stage.near(bedAt, WAKE_MS.near);
+      stage.wakes(at, bedAt, beatMs);
+    }
     else if (beat.breaks && bedAt) {
       stage.near(bedAt, 140); // if it is not there yet: what breaks it was no blow
       stage.breaks(bedAt, bed!.who, beatMs);
@@ -771,7 +774,7 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, beat]);
   useStolen(stage, own);
-  const breaking = !!((beat?.bed && beat.kind !== 'wake') || beat?.ends);
+  const breaking = !!(beat?.bed || beat?.ends);
   useEffect(() => { // whatever comes next, or if one does not wait for it: time goes on, and the world goes back
     if (!stage || !breaking) return;
     return () => { stage.goesOn(); stage.onFar?.(); };
@@ -896,6 +899,7 @@ function useNumbers(stage: Stage | null, view: View, places: Places) {
   useLayoutEffect(() => {
     if (stage) stage.pace = table.pace;
     if (beat?.kind === 'home') stage?.leaves(beat.targets![0], 'up');
+    if (beat?.kind === 'wake' && typeof beat.rest === 'string') stage?.lingers(beat.rest, (table.beatMs * WAKE_MS.breaks) / WAKE_MS.whole);
     const goes = stage?.show(view, card.current, beat?.kind === 'come' ? table.beatMs : undefined, /^(come|light)$/.test(beat?.kind ?? '') ? beat!.source ?? undefined : undefined,
       beat?.kind === 'carry' ? { was: beat.block as string, now: beat.lands as string, by: beat.source! } : undefined);
     const was = stood.current?.places === places ? stood.current.at : null;
