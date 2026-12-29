@@ -43,7 +43,7 @@ class Level:
 
 
 #: Set by whoever is new to the game, who should win two of three against Regular and one of three against Hard. At their best (``near`` 0, 10,000 looks)
-#: it was 51 ±9 and 20 ±5 of 100 (models without memory, 120 and 240 matches, 29 December 2026).
+#: it was 52 ±6 and 20 ±5 of 100, like this 59 ±6 and 26 ±6 (models without memory, 240 matches each, 29 December 2026).
 LEVELS = {"hard": Level(looks=2500, near=0.04), "regular": Level(looks=0, near=6.0)}
 
 
