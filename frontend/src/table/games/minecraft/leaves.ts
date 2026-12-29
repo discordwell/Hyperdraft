@@ -11,6 +11,7 @@ import { turnsBehind } from '../../../turning';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { drawn, landOf } from './art';
+import { leader as leaderOf, type Light } from './light';
 import { placesOf } from './scene/places';
 import { DROPS_IN, LAND_MS, paintBackdrop } from './scene/stage';
 
@@ -59,6 +60,19 @@ function morning(copy: HTMLElement): void {
   copy.querySelector('.mc-door-land')?.before(sky);
 }
 
+let instead: readonly [you: string, foe: string] | null = null;
+/** The tutorial has two of its own: they take the places of the chosen two at the press, and are the ones who go. (Two leapt up, and two others came down; 29 December 2026.) */
+export const goInstead = (decks: readonly [you: string, foe: string]): void => { instead = decks; };
+function changes(copy: HTMLElement, decks: readonly string[]): void {
+  copy.querySelectorAll<HTMLElement>('.t-seat-face .mc-leader').forEach((leader, i) => {
+    if (leader.dataset.deck === decks[i]) return;
+    leader.dataset.deck = decks[i];
+    for (const img of leader.querySelectorAll('img')) Object.assign(img, drawn(leaderOf(decks[i], i === 0, img.dataset.of as Light)));
+    leader.querySelector('.mc-leader-on')?.animate?.([{ transform: 'translateY(-26%) scale(.74)', opacity: 0, easing: 'ease-in' }, { opacity: 1, offset: 0.2, easing: 'ease-in' }, { transform: 'scale(1.07, .91)', offset: 0.72, easing: 'ease-out' }, { transform: 'none' }], { duration: 380 });
+    say('land', { after: 0.22, gain: 1, pan: i ? 0.3 : -0.3 });
+  });
+}
+
 export function leaves(page: HTMLElement): void {
   clearTimeout(forgotten);
   if (own || still() || document.hidden) return;
@@ -66,6 +80,8 @@ export function leaves(page: HTMLElement): void {
   pressed = false;
   PRESSES.forEach((press) => window.addEventListener(press, onPress, true));
   morning(layer);
+  if (instead) changes(layer, instead);
+  instead = null;
   layer.getBoundingClientRect(); // for one moment all is where it was, or nobody would see them go
   layer.dataset.goes = '';
   layer.querySelectorAll<HTMLElement>('[data-light]').forEach((lit) => { lit.dataset.light = 'day'; });
