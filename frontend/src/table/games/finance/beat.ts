@@ -1,6 +1,6 @@
 /** What the server says happened inside a move (`beats` in `src/table/games/finance.py`), as the frame shows it. */
 import type { Beat, Step, Who } from '../../types';
-import { BARS_MS, comesMs, endsIt, FLIES_MS, PRESSES_MS, sentMs, stringMs, WAKES_MS } from './blow';
+import { BARS_MS, comesMs, endsIt, FLIES_MS, LARGE_LOAN, LENT_MS, PRESSES_MS, sentMs, stringMs, WAKES_MS } from './blow';
 import { list, num, type Card, type FinanceBoard } from './types';
 
 type Raw = Record<string, unknown> & { what?: string; id?: string; seat?: Who; n?: number; by?: string };
@@ -216,7 +216,7 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
       const from = raw.by && !ids.includes(raw.by) && board.cards[raw.by] ? ` from ${named(raw.by)}` : ''; // Compound Interest's stood under "You end the turn", as if one had borrowed (2026-12-28)
       const idles = (c: string) => all.slice(at).some((r) => r.what === 'now' && idle({ what: 'debt', id: c, n }, r));
       return {
-        kind: 'air', ...doneBy(ids, [raw]), targets: ids, good: n < 0, much: Math.abs(n), says: borrowed ? null : line(`${both(ids)} ${ids.length > 1 ? 'have' : 'has'} ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} Debt${from}${cash ? `, for ${cash} Cash` : ''}${ids.every(idles) ? ', and no Attack from it this turn' : ''}`),
+        kind: 'air', ...doneBy(ids, [raw]), targets: ids, good: n < 0, much: Math.abs(n), ...(n >= LARGE_LOAN && { lasts: takes(LENT_MS, false) }), says: borrowed ? null : line(`${both(ids)} ${ids.length > 1 ? 'have' : 'has'} ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} Debt${from}${cash ? `, for ${cash} Cash` : ''}${ids.every(idles) ? ', and no Attack from it this turn' : ''}`),
         set: Object.assign(cash ? { [`${home}.cash`]: n0(board[home].cash) + cash } : {}, ...ids.map((c) => ({ ...more(c, 'debt', n), ...(!idles(c) && more(c, 'attack', n)) }))),
       };
     }

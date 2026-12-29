@@ -3,6 +3,9 @@
 import type { Beat } from '../../types';
 import { num, type FinanceBoard } from './types';
 
+/** A loan of so much is the event of a turn, and has so long to be seen; smaller ones go by quickly, together (`goesOn` in goes.ts). */
+export const LARGE_LOAN = 3, LENT_MS = 950;
+
 export type Way = 'charge' | 'pounce' | 'dive' | 'bite' | 'roll' | 'slam' | 'peck';
 /** How hard it is: 0 a bump, 1 a blow, 2 a heavy one, 3 the one that ends the match. */
 export type Weight = 0 | 1 | 2 | 3;
