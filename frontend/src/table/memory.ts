@@ -123,3 +123,38 @@ export function beginLesson(game: string, match: string): void {
 }
 export const isTaught = (match: string): boolean => read<string[]>(TAUGHT, []).includes(match) || Object.values(lessons()).includes(match); // the second: begun before this was kept
 export const endLesson = (game: string): void => write(LESSON, { ...lessons(), [game]: null });
+
+/** The cards this browser has met, a list for each game, those met last at its end: the name of each, and a mark of each of its last few texts, with how many matches it was met in and the last of
+ * them (`mark 2 m17`). A mark alone is one that is known: so all stand there that were read before the matches were counted. A card whose words have changed is new again. */
+const CARDS = 'hyperdraft:table:read:';
+const CARDS_MOST = 400;
+const TEXTS_MOST = 4; // some cards print a number that grows
+/** Met in so many matches, one knows what it says. */
+const KNOWS = 3;
+type MetCard = [name: string, ...texts: string[]];
+
+const cardsMet = (game: string): MetCard[] => {
+  const kept = read<unknown>(CARDS + game, []);
+  return Array.isArray(kept) ? kept.filter((c): c is MetCard => Array.isArray(c) && c.every((v) => typeof v === 'string')) : [];
+};
+const markOf = (text: string): string => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+};
+const textOf = (game: string, name: string, text: string): [mark: string, times?: string, match?: string] | undefined => (
+  cardsMet(game).find(([known]) => known === name)?.slice(1).map((t) => t.split(' ') as [string]).find(([mark]) => mark === markOf(text)));
+
+/** Whether this browser has met the card, with these words, in three matches before this one. */
+export function knowsCard(game: string, name: string, text: string, match: string): boolean {
+  const [mark, times, last] = textOf(game, name, text) ?? [];
+  return mark !== undefined && (times === undefined || Number(times) - Number(last === match) >= KNOWS);
+}
+
+/** It has been met in this match: counted once, however often it comes. */
+export function meetCard(game: string, name: string, text: string, match: string): void {
+  const [mark, times, last] = textOf(game, name, text) ?? [];
+  if ((mark !== undefined && times === undefined) || last === match) return;
+  const all = cardsMet(game), texts = all.find(([known]) => known === name)?.slice(1).filter((t) => t.split(' ')[0] !== markOf(text)) ?? [];
+  write(CARDS + game, [...all.filter(([known]) => known !== name), [name, ...[...texts, `${markOf(text)} ${Number(times ?? 0) + 1} ${match}`].slice(-TEXTS_MOST)]].slice(-CARDS_MOST));
+}
