@@ -19,6 +19,21 @@ const nothing = (there = false): Picture => {
   return { texture: texture(), get here() { return set || (there && OFF_PAGE.here); }, set here(is) { set = is; }, came: Promise.resolve(), hurry: () => Promise.resolve() };
 };
 
+let misses: Set<Promise<void>> | null = null;
+/** Told by whoever is drawn in a photograph that is not here yet, large, with when it is. */
+export const isMissed = (coming: Promise<void>): void => void misses?.add(coming);
+/** Does a piece of work, and says which photographs somebody in it wanted to stand in that have not come (../stills.ts). */
+export function missedIn(work: () => void): readonly Promise<void>[] {
+  const before = misses, mine = new Set<Promise<void>>();
+  misses = mine;
+  try {
+    work();
+  } finally {
+    misses = before;
+  }
+  return [...mine];
+}
+
 /** `now`: the stage stands with it now; else it is only ahead, and nothing stands in for it. */
 export function pictureOf(of: Photo | null, now = true): Picture {
   if (of === null) return nothing();

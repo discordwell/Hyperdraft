@@ -4,12 +4,11 @@ import { callHelper, composed } from "./compose-away.ts";
 import { shut } from "./kit.ts";
 import { wantBody } from "./body/files.ts";
 import { foeHere } from "./body/foe-files.ts";
-import { photographsHere } from "./body/film-files.ts";
 import { foeOf } from "./body/foes.ts";
 import { castKind } from "./cast.ts";
-import { whoOf } from "./prisoners.ts";
 import { pictureTook } from "./body/fur-much.ts";
 import { HIGH, WIDE } from "./paint.ts";
+import { missedIn } from "./photo.ts";
 import { idleMoment, pictureQueue, type Pictures } from "./queue.ts";
 import { castHim, castThing, lacks, makeSet, pose, type Set as OfPicture } from "./set.ts";
 import { shotOf, type Shot } from "./shots.ts";
@@ -39,7 +38,6 @@ async function open(idle: () => Promise<void>): Promise<Studio> {
   // He is on nearly every one of them, and a D-class on half of them: until their bodies are here a card wears its sign.
   await wantBody();
   await foeHere("moth");
-  await photographsHere("moth");
   await idle();
   const renderer = timed("canvas", () => {
     const made = new THREE.WebGLRenderer({ alpha: true });
@@ -77,12 +75,15 @@ const unseen = (): boolean => typeof document !== "undefined" && document.hidden
 async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, idle: () => Promise<void>): Promise<{ readonly url: string; readonly face: number; readonly image: HTMLImageElement }> {
   // Whoever else of the cast is in it, too: built now out of a painting that is not here, he would be his stand-in on this card for the page's life.
   for (const { who } of shot.staged?.others ?? []) {
-    const kind = castKind(who) ?? "", foe = foeOf(kind);
+    const foe = foeOf(castKind(who) ?? "");
     if (foe !== null) await foeHere(foe);
-    await photographsHere(foe ?? kind, whoOf(who));
   }
   for (const make of lacks(set, shot, card)) { await idle(); timed("cast", make); }
   await idle();
+  // Nor in the blur that stands in for a photograph until it comes. Regression (seen on the site, 2026-12-29): the gorilla on DUCK, a card of every deck, was
+  // that blur for as long as the page was open. Only who is seen in it is waited for, and he is posed again, for another card's picture may have been taken since.
+  const away = missedIn(() => void timed("pose", () => pose(set, card, shot)));
+  if (away.length > 0) await Promise.all(away).then(idle);
   const { face, eye } = timed("pose", () => pose(set, card, shot)), asked = performance.now(), hid = unseen();
   const coming = timed("render", () => {
     // Set again for each: reading it back leaves the renderer on the plate's finished side, where nothing drawn is kept.

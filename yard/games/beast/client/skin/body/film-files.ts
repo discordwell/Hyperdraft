@@ -20,11 +20,3 @@ export function photograph(file: string, now: boolean): Picture {
   pictures.set(file, had);
   return had;
 }
-/**
- * Every photograph of his, large and here: for a picture of him that is taken once and kept (../stills.ts). Regression (seen on the page, 2026-12-29):
- * the gorilla on DUCK, a card of every deck, stayed the blur that stands in for him until he comes, for as long as the page was open.
- */
-export async function photographsHere(kind: string, who = 0): Promise<void> {
-  const his = shotsOf(kind, who, true);
-  if (his !== null) await Promise.all([his.stands, his.strikes, his.frightened, ...(his.more ?? [])].map(({ file }) => photograph(file, true).hurry()));
-}

@@ -14,7 +14,7 @@ import { INTRO } from "../intro.tsx";
 import { nextPictures } from "../next.ts";
 import type { BeastObs } from "../shape.tsx";
 import { BAYS } from "../skin/back_in.ts";
-import { photograph, photographsHere } from "../skin/body/film-files.ts";
+import { photograph } from "../skin/body/film-files.ts";
 import { fighting, fights, jumping, winding } from "../skin/body/film-figure.ts";
 import { makeCast } from "../skin/cast.ts";
 import { type Stance, stanced } from "../skin/foe-acts.ts";
@@ -69,33 +69,6 @@ it("lets him have the line to himself, and asks again for a picture that did not
   expect(asked).toEqual([HIM, "room.webp", "room.webp"]);
   waits[2]!.done();
   await room;
-  vi.useRealTimers();
-});
-
-// Regression (seen on the page, 2026-12-29): the gorilla on DUCK, a card of every deck, was the blur that stands in for him, for as long as the page was open.
-it("has a picture that is taken once and kept wait until every photograph of whoever is on it has come, large", async () => {
-  const coming: { readonly url: string; readonly done: () => void }[] = [];
-  vi.stubGlobal("Image", class {
-    onload = (): void => {};
-    onerror = (): void => {};
-    decode = (): Promise<void> => Promise.reject(new Error("the small copy is not wanted here"));
-    set src(url: string) {
-      if (!url.startsWith("data:")) coming.push({ url, done: () => this.onload() });
-    }
-  });
-  vi.useFakeTimers();
-  const { stands, strikes, frightened, more = [] } = shotsOf("", "gorilla", 0)!, his = new Set([stands, strikes, frightened, ...more].map(({ file }) => personPhoto(file)!.url));
-  let taken = false;
-  void photographsHere("gorilla").then(() => (taken = true));
-  const last = [...his].at(-1)!;
-  for (let n = 0; n < 40; n++) {
-    await vi.advanceTimersByTimeAsync(500);
-    for (const { url, done } of coming) if (url !== last) done();
-  }
-  expect([[...his].every((url) => coming.some((x) => x.url === url)), taken]).toEqual([true, false]);
-  coming.find((x) => x.url === last)!.done();
-  await vi.advanceTimersByTimeAsync(0);
-  expect(taken).toBe(true);
   vi.useRealTimers();
 });
 

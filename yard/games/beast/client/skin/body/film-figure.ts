@@ -9,6 +9,7 @@ import { isFilm } from "../film.ts";
 import type { Mood } from "../kit.ts";
 import type { Man } from "../man.ts";
 import type { Picture } from "../photo.ts";
+import { isMissed } from "../photo.ts";
 import type { Stance } from "../foe-acts.ts";
 import { unsqueezed } from "../unsqueezed.ts";
 import type { Worn } from "./foes.ts";
@@ -332,8 +333,8 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
       const took = Math.min(0.05, Math.max(0, time - last)), still = time === 0;
       last = time;
       // Which of them he is in, and how far into it.
-      const wants = pose(leans), to = pictures[wants]?.here === true ? wants : 0;
-      if (to !== wants) void pictures[wants]?.hurry();
+      const wants = pose(leans), his = pictures[wants], to = his?.here === true ? wants : 0;
+      if (his?.here === false) isMissed(his.hurry());
       all.forEach((one, k) => {
         const on = Number(k === to);
         seen[k] = still || took === 0 ? on : seen[k]! + Math.max(-1, Math.min(1, on - seen[k]!)) * Math.min(1, took / TURNS);
