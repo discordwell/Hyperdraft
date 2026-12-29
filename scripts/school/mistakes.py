@@ -25,6 +25,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("run")
     p.add_argument("--ways", default="", help="only these learners' turns")
+    p.add_argument("--whole", action="store_true", help="by whole matches alone: the quick look and the search that names the better way share a judge")
     a = p.parse_args()
     folder, run = school.open_run(a.run)
     good, bad = proven(folder)
@@ -45,7 +46,7 @@ def main() -> None:
             if board and school.turn_of(board) != school.turn_of(turn["board"]):
                 break
             played += told(match.rules, board, line) if board else []
-        known = [json.loads(f.read_text()) for end in (".fresh", ".end") if (f := path.with_suffix(end)).exists()]
+        known = [json.loads(f.read_text()) for end in ((".end",) if a.whole and list(path.parent.glob("*.end")) else (".fresh", ".end")) if (f := path.with_suffix(end)).exists()]
         for c in rules:
             if not c.when(t):
                 continue
