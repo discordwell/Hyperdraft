@@ -172,6 +172,7 @@
 .scp .scp-cell[data-guards] .scp-meant { left: 68%; bottom: auto; top: calc(18 * var(--u)); }
 .scp .scp-tape[data-off] { background: #cfc9ae; color: #45433a; }
 :is(.scp-nights[data-none] .scp-sign, .scp-not-yet) g { fill: none; stroke: currentColor; stroke-dasharray: 3 3.4; }
+.scp .scp-cell[data-guards] .scp-as-what { z-index: 60; rotate: none; }
 .scp .scp-cell[data-guards] .scp-trade { left: 50%; top: calc(100% - 16 * var(--u)); display: inline-flex; align-items: center; gap: .3em; } /* under the card that is held over it */
 .scp-lock { position: absolute; z-index: 6; left: 4%; bottom: calc(46 * var(--u)); /* over the name (2026-12-27) */ rotate: -1.4deg; transition: scale .12s; }
 .scp-lock[data-meant] { scale: 1.12; } /* a press anywhere on the card is this */
@@ -304,7 +305,7 @@
 .scp-offer em { position: absolute; z-index: 2; left: 0; top: calc(var(--card) * .28); padding: .16em .36em .08em; border-radius: calc(4 * var(--u)); background: #26241c; color: #f7e26a; font: 700 calc(21 * var(--u)) / 1 var(--t-display); pointer-events: none; }
 .scp-take[data-aimed] > .scp-card { transform: translateY(calc(-6 * var(--u))) scale(1.16); }
 .scp-take[data-aimed] > .scp-tape { opacity: 1; }
-.scp-offers-by { position: absolute; left: calc(50% - 27 * var(--u)); bottom: calc(100% + 9 * var(--u)); translate: -50% 0; display: flex; align-items: center; gap: calc(10 * var(--u)); padding: calc(5 * var(--u)) calc(16 * var(--u)) calc(5 * var(--u)) calc(9 * var(--u)); white-space: nowrap; pointer-events: auto; }
+.scp-offers-by { position: absolute; left: calc(50% - 27 * var(--u)); bottom: calc(100% + 9 * var(--u)); translate: -50% 0; display: flex; align-items: center; gap: calc(10 * var(--u)); padding: calc(5 * var(--u)) max(17px, 16 * var(--u)) calc(5 * var(--u)) max(12px, 9 * var(--u)); white-space: nowrap; pointer-events: auto; } /* its rivets do not grow smaller with it: one lay on the last letter of "Choose two" */
 .scp-offers-by > span { width: calc(27 * var(--u)); }
 .scp-offers-by > b { font: 700 max(11px, calc(20 * var(--u))) / 1.1 var(--t-display); }
 /* under a finger it is larger, and the words stand by the pile the cards came from */

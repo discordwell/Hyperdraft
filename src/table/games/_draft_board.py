@@ -337,6 +337,8 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
             out["result"]["you"] = lives[0]
     if spans := {who: [n[0], n[-1]] for who, n in span.items() if len(n) > 1}:
         out["result"]["between"] = spans
+    if mine and (could := D.on_table_to_answer(g, 1 - me)):     # the number is what comes if they use none of it
+        out["result"]["answers"] = [show(i) for i in could]
     if placing or (stage == "attacked" and g.active != me):
         for a in coming:
             for b in able:
