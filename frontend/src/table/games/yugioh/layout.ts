@@ -83,7 +83,7 @@ const height = (stands: string, atk: number) => (stands === 'atk' ? 26 + Math.mi
 type Laid = Omit<Court, 'lair'>;
 
 /** The hand on a phone held sideways, px. */
-const HAND = { w: 432, h: 67 };
+const HAND = { w: 432, h: 64 };
 function desk(W: number, H: number): Laid {
   const s = Math.min(W / 1728, H / 894), spare = H - 894 * s, cx = W / 2, cy = 376 * s + spare * 0.42;
   const { project, zAt, xAt } = eyeAt(cx, cy, s);
@@ -94,6 +94,8 @@ function desk(W: number, H: number): Laid {
     const z = zAt(cy + (y - 396) * s);
     return { x: xAt(cx + (x - 864) * s, z), y: 0, z, w, h: 0, d };
   };
+  // Held sideways there is floor to spare on both sides: the lives stand out there, clear of whoever stands in the last hollow (29 December 2026: on their last digit).
+  const out = H < 440 ? (cx / s - 864) * 0.82 : 0;
   return {
     phone: false, short: H < 440, W, H, s, project, zAt, xAt,
     floor: { name: 'court', ...floorAt('court', cx, cy, s) },
@@ -101,7 +103,7 @@ function desk(W: number, H: number): Laid {
     back: (side, slot, _row, live) => ({ x: col(slot), y: live ? -6 : 0, z: BACK[side], w: 150, d: 106, h: live ? 12 : 22 }),
     pits: (side, row) => Array.from({ length: SLOTS }, (_, i) => (row === 'monsters'
       ? { x: col(i), y: 0, z: ROW[side], w: 200, h: 0, d: 204 } : { x: col(i), y: 0, z: BACK[side], w: 156, h: 0, d: 112 })),
-    life: { foe: painted(144, 166, 262, 116), you: painted(122, 590, 220, 112) },
+    life: { foe: painted(144 - out, 166, 262, 116), you: painted(122 - out, 590, 220, 112) },
     relief: { foe: painted(286, 232, 560, 560), you: painted(290, 700, 620, 640) },
     deck: { foe: px(1484, 124, 92, 104), you: px(1478, 446, 98, 112) },
     grave: { foe: px(1598, 124, 92, 104), you: px(1600, 446, 98, 112) },

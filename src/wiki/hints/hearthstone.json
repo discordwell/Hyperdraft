@@ -132,7 +132,7 @@
   },
   {
    "ask": "Should I attack the minions or the hero?",
-   "answer": "Attack a minion when yours lives through it, or when it takes a better one with it. If their side is empty or yours is the stronger one, attack the hero.",
+   "answer": "Attack a minion when yours lives through it, or when it takes a better one with it. If their side is empty or yours is the stronger one, attack the hero. With the Priest and the Druid newcomers do that more seldom than our Hard: once your side stands, hit the hero with what has nothing better to hit.",
    "also": [
     "hit the minions or go for the face",
     "who should i attack",

@@ -105,7 +105,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const bill = !falls && cap > 0 && fought > 0 ? Math.max(0, fought - after[who].capital_after_bill) : 0; // who is out by then pays none
   const left = falls ? told : bill || after[who].bill || fought <= 0 ? after[who].capital_after_bill : fought;
   const [base, each] = phone ? (who === 'you' ? [62, 4.4] : [56, 3.2]) : side ? (who === 'you' ? [100, 6] : [96, 5.2]) : who === 'you' ? [150, 7.6] : [120, 6];
-  const label = (phone ? 24 : 50) * u;
+  const label = (phone ? 24 : 62) * u; // the number whole over the notch of the cloth
   const long = (n: number) => Math.min(44, Math.max(0, n)) * each * u;
   const ends = left <= 0 ? (phone ? 14 : 34) * u : 0; // the skull stands at its foot, clear of its number
   const black = hit ? Math.max(label, long(hit)) + (bill ? 0 : ends) : 0, red = bill ? Math.max(label, long(bill)) + (phone ? 6 : 14) * u + ends : 0;
@@ -139,7 +139,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   }, [real, gold, black, red, more]);
   return (
     <div
-      className="fi-banner" data-who={who} data-fell={fell ? '' : undefined} ref={ref} data-struck={table.beat?.targets?.includes(who) ? '' : undefined}
+      className="fi-banner" data-may-cover={side ? '' : undefined} data-who={who} data-fell={fell ? '' : undefined} ref={ref} data-struck={table.beat?.targets?.includes(who) ? '' : undefined}
     >
       <i className="fi-pole" />
       <div className="fi-cloth">
