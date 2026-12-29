@@ -117,10 +117,11 @@
 .t-table[data-game=hearthstone] .t-hand { transition: opacity .16s; }
 .t-table[data-game=hearthstone]:has(.hs-way) .t-hand { opacity: .3; }
 .t-table[data-game=hearthstone]:has(.hs-way) .t-hand-card:is([data-raised], [data-held]) { opacity: 0; }
-/* Under a finger: one that is tapped comes up large, and one that is pulled hangs over the finger half as large again, for under it nobody can see it. A card that
- * points at a stone stays low (further down): there the stones are looked at. */
+/* Under a finger: one that is pulled hangs over the finger half as large again, for under it nobody can see it. One that is tapped comes up large only on a phone held sideways,
+ * where its hearth stands beside the hand: upright it lay over the hearth it was just laid in, and a second touch there put it back (2026-12-29). A card that points at a stone,
+ * or asks for its target, stays low. */
 @media (hover: none) {
-  .t-table[data-game=hearthstone]:not(:has(.hs-stone[data-can=spot])) .t-hand .t-hand-card[data-held=tap] { transform: translate(var(--up-x, var(--x)), -14%) scale(1.42); }
+  .t-table[data-game=hearthstone]:has(.hs[data-broad]):not(:has(.hs-stone[data-can=spot], .hs-ask)) .t-hand .t-hand-card[data-held=tap] { transform: translate(var(--up-x, var(--x)), -14%) scale(1.42); }
   .t-table[data-game=hearthstone]:not(:has(.hs[data-aim=hearth])) .t-held[data-from=hand]:not([data-falls]) .t-held-card { scale: 1.42; transform-origin: 50% 92%; transition: scale .14s; }
 }
 /* The others step back while one is held, and their numbers stay on the page: that is when one compares them (2026-12-29). */

@@ -386,7 +386,8 @@ for (; n < Number(count); n++) {
   if (process.env.WORDS) { await wait(250); await words() }
 }
 s = await now()
-if (s.over) { reel?.mark('the end'); await wait(reel ? 5000 : 2600); await shot(`play-${game}-${size}-end`) }
+if (s.over) { reel?.mark('the end'); await page.waitForSelector('.t-ending, .t-end-shade', { timeout: 15000 }).catch(() => null); await wait(reel ? 3500 : 2600); // the last page, once it is whole: the wreck before it takes longer in one game than in another
+  await shot(`play-${game}-${size}-end`) }
 if (s.over && reel) {
   const again = page.getByRole('button', { name: /^Again/ }).first()
   await again.waitFor({ timeout: 12000 }).catch(() => null) // a last page takes its time to stand up

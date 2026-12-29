@@ -187,7 +187,9 @@
 .clk-ai[data-pressed] { transition-duration: .16s; } /* blow after blow bends it further back */
 .clk-core[data-worn='2'] .clk-ai { --worn: 2.5deg; }
 .clk-core[data-worn='3'] .clk-ai { --worn: 6deg; translate: 0 3%; }
-.clk-core[data-worn='4'] .clk-ai { --worn: 17deg; translate: 0 12%; filter: brightness(.55) saturate(.4); transition-timing-function: cubic-bezier(.5, 0, .9, .4); }
+/* What is left of it on its shelf: a burnt stump, the rest lies on the floor. */
+.clk-core[data-worn='4'] .clk-ai { --worn: 5deg; translate: 0 3%; filter: brightness(.5) saturate(.4); transition: none; }
+.clk-core[data-worn='4'] .clk-ai > :is(.clk-cut, .clk-worn) { clip-path: polygon(0 100%, 0 62%, 9% 55%, 17% 66%, 28% 50%, 37% 58%, 45% 45%, 56% 60%, 66% 52%, 74% 68%, 86% 57%, 100% 70%, 100% 100%); }
 @keyframes clk-smoke { 0% { opacity: 0; transform: translateY(20%) scale(.5); animation-timing-function: steps(3); } 18% { opacity: 1; animation-timing-function: steps(15); } 100% { opacity: 0; transform: translate(calc(var(--lean) * -46%), -190%) scale(1.9); } }
 @media (prefers-reduced-motion: reduce) { .clk-smoke i { animation: none; opacity: .8; translate: 0 -40%; } }
 /* What it has lost comes off beside the number, on the side of the hall, and the frame's own word for it over the number is not said. */
@@ -258,6 +260,13 @@
 .clk-trolley { width: 0; height: 0; z-index: 9; }
 .clk-trolley svg { position: absolute; width: 2.3em; height: 1.6em; left: -1.15em; bottom: -.35em; overflow: visible; }
 .clk-hook { width: 0; height: 0; z-index: 2111; }
+/* The lamp the crane carries over as the turn changes: its light on the figures, under all numbers. */
+.clk-hangs { width: 0; height: 0; z-index: 960; } .clk-lamp > * { position: absolute; }
+.clk-lamp > i { left: 0; top: 34em; opacity: 0; transform-origin: 50% 0; clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%); background: linear-gradient(rgb(255 238 178 / .8), rgb(255 228 146 / .4) 40%, rgb(255 224 138 / .3)); }
+.clk-lamp > svg { left: -50em; top: -8em; width: 100em; height: 62em; opacity: 0; }
+.clk-lamp > b { left: -36em; top: 26em; width: 72em; height: 22em; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #fffbe6, #ffd968 55%, transparent); }
+.clk-gauge > svg[data-over] { animation: clk-over .17s linear; }
+@keyframes clk-over { 50% { transform: scaleX(.04); } }
 .clk-hook svg { position: absolute; width: 40em; height: 44em; left: -20em; top: -16em; }
 .clk-load { width: 0; height: 0; z-index: 2110; } /* before the bench too: it is lifted out of the hand and laid back in it */
 .clk-load[data-theirs] { z-index: 2107; } /* theirs behind their order, and an empty hook behind the sign's words */

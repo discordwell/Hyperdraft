@@ -219,6 +219,12 @@ it.each([['mouse', false, true], ['mouse', true, false], ['touch', false, false]
   await makes(`pick|${id}`);
 });
 
+// Festival Lead: between its two attacks Energy and Supporter stood in full colour, though nothing but the second attack was left (2026-12-29).
+it.each([[false, 0], [true, 4]])('the signs of what a turn allows are grey between two attacks: %s', async (second, grey) => {
+  await sit('fight', { board: { second_attack: second, you: { ...fight.you, energy_attached_this_turn: false, supporter_played_this_turn: false, stadium_played_this_turn: false, retreated_this_turn: false } } });
+  expect(document.querySelectorAll('.pk-once > [data-used]')).toHaveLength(grey);
+});
+
 // Artazon had found one Pokémon, and a finger's first touch laid it on the Bench, though "None" was asked too (2026-12-29).
 it.each([1, 2])('a first touch answers nothing where a searched deck lies open with %i that fit, and a second one does', async (many) => {
   const found = fight.you.hand.slice(0, many), [id] = found;
