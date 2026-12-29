@@ -957,7 +957,7 @@
 @media (prefers-reduced-motion: reduce) { .pk-strike[data-can=spot] { animation: none; } }
 .pk-hand .t-hand-card[data-laid] > :first-child { translate: 0 -7%; box-shadow: 0 0 0 calc(4 * var(--u)) #fff, 0 0 0 calc(8 * var(--u)) var(--t-accent); border-radius: 4.6% / 3.3%; }
 .pk .pk-hand .t-chosen { top: -2%; left: 4%; right: auto; }
-@media (min-width: 701px) { .pk-asked[data-hand] { top: calc(588 * var(--u)); } }
+@media (min-width: 701px) { .pk-asked[data-hand]:not([data-place]) { top: calc(588 * var(--u)); } }
 .pk .pk-active .pk-strikes .pk-strike.pk-strike[data-can=spot] { pointer-events: auto; cursor: pointer; }
 /* What is still to be pressed on the table stands in the button's place, and is no button. */
 .pk .pk-end .t-controls .t-end[data-wants] { display: grid; place-items: center; padding: 0 6px; background: rgb(255 255 255 / .92); color: var(--edge); text-align: center; line-height: 1.05; text-wrap: balance; }
