@@ -52,6 +52,8 @@ PLACES = {
 }
 
 
+# The air of an act's night, laid over what stands in any of its stretches.
+HAZE = {1: (138, 116, 178), 2: (110, 146, 188), 3: (112, 158, 138)}
 # How much of what is painted on the ground is kept, of 1.
 CALM = .72
 
@@ -284,7 +286,7 @@ def plate(land, act, w):
 def places(act):
     name, cols, count, names = PLACES[act]
     for key, im in zip(names, cells(name, cols, count)):
-        im = tall(im, 270)
+        im = misted(tall(im, 270), HAZE[act], .19)
         im.putalpha(im.getchannel("A").point(lambda v: 17 * round(v / 17)))
         im.save(OUT / f"place-{key}.webp", quality=90, method=5)
 

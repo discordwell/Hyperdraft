@@ -375,7 +375,10 @@ function burns(pool: ReturnType<typeof cutouts>, tex: Texture, x: number, y: num
 /** How many flakes fall at once, and how long one takes from the sky to the ground, ms. */
 const SNOW = { flakes: 90, ms: 7200 } as const;
 
-/** A stretch's sky and country: calm, in three depths, with what moves in it. */
+/** How much of what stands on a stretch's near country may lie under the page's bar: on a phone, and in the strip over the map, it is drawn smaller for that. */
+const UNDER_BAR = 1.2;
+
+/** A stretch's sky and country: calm, in three depths, with what moves in it. It answers how large its near country is drawn. */
 function stretch(land: Own, back: Container, art: Sheet, add: Add, aloft: Container) {
   const sky = add("sky");
   const moons = cutouts(back, 6);
@@ -399,7 +402,7 @@ function stretch(land: Own, back: Container, art: Sheet, add: Add, aloft: Contai
     far.draw(g, rail - far.height * farScale, far.height * farScale, farScale, FROM - .119 * way, rush);
     giant?.(g, 1 - .6 * rush);
     mist?.draw(g, rail - 1.06 * mist.height * air, mist.height * air, air, 540 - .05 * way);
-    const k = tall ? Math.max(nearAt(scale), (rail - 30) / near.height) : nearAt(scale);
+    const k = tall ? Math.max(nearAt(scale), (rail - 30) / near.height) : Math.min(nearAt(scale), (UNDER_BAR * Math.max(60, rail - SKY_TOP)) / near.height);
     const shift = FROM - .534 * way;
     near.draw(g, rail - near.height * k, near.height * k, k, shift, rush);
     for (let base = mid - (shift % near.width) * k - 2 * near.width * k; flames.length > 0 && base < view.right + 60; base += near.width * k) {
@@ -416,6 +419,7 @@ function stretch(land: Own, back: Container, art: Sheet, add: Add, aloft: Contai
       flakes.put(art["flake"]!, view.left - 40 + x, SKY_TOP - 10 + u * (rail - SKY_TOP + 8), near * .5 * (1 + 2 * rush), near * .5, .5 + .4 * near);
     }
     flakes.end();
+    return k;
   };
 }
 
@@ -514,6 +518,7 @@ function horizon(act: Act, back: Container, art: Sheet, add: Add, aloft: Contain
       }
     }
     lights.end();
+    return k;
   };
 }
 
@@ -608,7 +613,7 @@ function sideTrack(track: ReturnType<typeof strip>) {
 }
 
 /** How far one gate is from the next, px of the near country, and where the first stands from the page's middle as the fight opens. */
-const NAMED = { every: 3100, first: -60, comes: 420 } as const;
+const NAMED = { every: 2100, first: -60, comes: 420 } as const;
 /** What the fight has in its name: it goes by with the near country, and comes again. */
 type Named = { readonly texture: Texture; readonly from: number; come: number };
 
@@ -660,13 +665,13 @@ function country(id: LandId, images: Images, program: GlProgram, aloft: Containe
         const seen = new Color(DUSK.map((c) => 1 - (1 - c) * dark)).toNumber();
         for (const c of [...back.children, ...front.children]) if (c !== aloft) c.tint = seen;
       }
-      landscape(g);
+      const large = landscape(g);
       if (named !== null) {
         named.come = g.moving ? Math.min(1, named.come + g.dt / NAMED.comes) : 1;
         // As high as the sky lets it, with a little of that left over it.
         const k = Math.min(nearAt(scale), (rail - SKY_TOP + 10) / named.texture.height);
-        const x = middle(g) + (NAMED.first + .534 * (way - named.from)) * nearAt(scale);
-        const step = NAMED.every * nearAt(scale), wide = named.texture.width * k * .5;
+        const x = middle(g) + (NAMED.first + .534 * (way - named.from)) * large;
+        const step = NAMED.every * large, wide = named.texture.width * k * .5;
         for (let at = x - Math.floor((x - view.left + wide) / step) * step; at - wide < view.right; at += step) placed.put(named.texture, at, rail - named.texture.height * k * .5, k * (1 + .5 * rush), k, named.come);
       }
       placed.end();
