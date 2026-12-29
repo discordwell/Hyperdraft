@@ -138,6 +138,15 @@ it.each(TABLES)('%s: a creature whose ability may take itself is aimed at like t
   await soon(() => expect(sent).toEqual(['hide seer']));
 });
 
+// 2026-12-29: whoever pressed on the number of their life, and not on the cloth beside it, was asked what the spell goes for; three presses and a pull for one Jeskai Revelation.
+it.each(TABLES)('%s: a spell goes at their life where one presses on its number', async (game) => {
+  await sit(game, board({ you: side('p1', { creatures: ['seer'], hand: ['bolt'], hand_size: 1 }) }), [cast('bolt', 'p2'), cast('bolt', 'seer'), move('pass', 'pass')].map((m, i) => ({ ...m, id: `${m.id} ${i}` })));
+  hold('bolt');
+  await soon(() => expect(one('[data-thing=p2][data-can]')).not.toBeNull());
+  press(one(game === 'mtg' ? '.ty-life[data-who=foe] .ty-num b' : '.mx-player[data-who=foe] .mx-life')!, 'mouse');
+  await soon(() => expect(sent).toEqual(['cast bolt 0']));
+});
+
 // 2026-12-23 and 24: over a spell that is countered stood the arrow back to the hand, the same over whom Control Magic takes; a spell that wins said "-1", which read "d1".
 it('what a card held over its target would do is told as what it is: countered, taken, dead', async () => {
   const wrath: Item = { ...shot, id: 'wrath', card: 'wrath', name: 'Wrath of God', kind: 'spell', text: 'Destroy all creatures.', targets: [] };

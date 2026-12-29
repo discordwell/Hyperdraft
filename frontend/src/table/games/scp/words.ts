@@ -121,7 +121,7 @@ const closing = ({ cost, printed = cost, cost_by = [] }: Card): string => (cost 
 export function aboutCard(card: Card, id?: string, board?: Scp): About {
   const cell = board && placesOf(board).find((c) => c.card === id), wiki = `card-src-cards-scp-${card.side}-${slug(card.name ?? '')}`;
   if (!known(card)) return unknown(card, cell, Array.isArray(board?.unseen?.monsters) ? Math.max(0, ...board.unseen.monsters.map((m) => m.burns ?? 0)) : 0);
-  const what = card.door ? `${KIND_WORD[card.kind]} · ${DOOR_WORD[card.door]}` : card.kind === 'crew' ? `Crew · breaks ${(card.breaks ?? []).map((b) => `${DOOR_WORD[b].toLowerCase()}s`).join(', ')}` : KIND_WORD[card.kind];
+  const what = card.door ? `${KIND_WORD[card.kind]} · ${DOOR_WORD[card.door]}` : card.kind === 'crew' && card.breaks?.length ? `Crew · breaks ${card.breaks.map((b) => `${DOOR_WORD[b].toLowerCase()}s`).join(', ')}` : KIND_WORD[card.kind];
   if (cell && card.kind !== 'monster') return { text: [SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by), card.kind === 'trap' && toReader(card)!.replace(/^A lie\. /, '')].filter(Boolean).join(' '), line: what, wiki }; // nothing else it can do counts there
   const lines: string[] = [];
   if (card.kind === 'monster') lines.push(`Worth ${card.worth}. With ${card.need} heat the guards can lock it up, but not in the turn it was laid.`);
@@ -237,7 +237,8 @@ export function onCurtain(raw: Raw, all: Raw[], { cards }: Scp): boolean {
 }
 
 /** "burns 2 cards: Chief Sato, Dead Drop", for the record: the great picture shows the same. */
-const burning = (burned: string[], { cards }: Scp, back: Record<string, Card> = {}): string => `burns ${some(burned.length, 'card')}: ${burned.map((c) => (back[c] ? `${back[c].name}, which goes back to the hand` : cards[c]?.name)).join(', ')}`;
+const burning = (burned: string[], { cards }: Scp, back: Record<string, Card> = {}): string => `burns ${some(burned.length, 'card')}: ${burned.map((c) => nameIn(c, back, cards)).join(', ')}`;
+const nameIn = (id: string, back: Record<string, Card>, cards: Scp['cards']): string | undefined => (back[id] ? `${back[id].name}${back[id].returns ? ', which goes back to the hand' : ''}` : cards[id]?.name);
 /** Cards that burned and are in the thieves' hidden hand again: what they are, for they burned before everybody's eyes. */
 const backIn = (raws: Raw[]): Record<string, Card> => Object.assign({}, ...raws.filter((b) => b.what === 'burn' && b.back).map((b) => b.back));
 const shownAs = (back: Record<string, Card>): Record<string, Card> => Object.fromEntries(Object.entries(back).map(([id, card]) => [`cards.${id}`, card]));
@@ -295,8 +296,8 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       return { kind: 'close', card: id, lasts: 1.6, sound: null, set: { [`cards.${id}`]: { ...after.cards[id], shut: true }, ...(board.run && { run: { ...board.run, door: id } }) }, says: `${name(id)} closes` };
     }
     case 'break': {
-      const crew = name(b.by);
-      return { kind: 'break', card: b.card, by_crew: b.by, n, source: null, lasts: all.slice(i).some((x) => x.what === 'wreck' && x.card === b.card) ? 2 : 2.4, sound: null, says: `${crew ?? 'The crew'} breaks ${name(b.card) ?? 'the door'}${n ? ` for ${n}` : ''}` };
+      const crew = name(b.by), arrives = sideOf(board, 'guards') === 'you' && i === 0 && board.run?.at === 0 && board.run.met <= 1 ? 1.7 : 0; // the guards are on their way in with them (`Corridor`)
+      return { kind: 'break', card: b.card, by_crew: b.by, n, source: null, lasts: all.slice(i).some((x) => x.what === 'wreck' && x.card === b.card) ? 2 + arrives : 2.4 + arrives, sound: null, says: `${crew ?? 'The crew'} breaks ${name(b.card) ?? 'the door'}${n ? ` for ${n}` : ''}` };
     }
     case 'way': return { kind: 'way', card: b.card, by_crew: b.by, source: null, lasts: 2.4, sound: null, says: `${name(b.by) ?? 'The crew'} gets past ${name(b.card) ?? 'the door'}` };
     case 'take': return { kind: 'take', card: b.card, n, lasts: 1.6, sound: null, says: `Walks on through ${name(b.card) ?? 'the door'}` };
@@ -331,7 +332,7 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       const missing = missingIn(all.slice(i)), back = backIn([b]), by = all.slice(0, i).reverse().find((x) => x.card && ['play', 'use', 'take'].includes(x.what))?.card;
       return {
         kind: 'burn', cards, n, lasts: missing ? 5.2 : cards.length ? 1.6 : 1, ...(missing && { missing, by_card: by ?? null }), set: { ...without(board, cards), ...shownAs(back) },
-        says: cards.length ? `Burned: ${cards.map((c) => (back[c] ? `${back[c].name}, which goes back to the hand` : name(c))).join(', ')}` : 'There is no card left to burn',
+        says: cards.length ? `Burned: ${cards.map((c) => nameIn(c, back, { ...board.cards, ...after.cards })).join(', ')}` : 'There is no card left to burn',
       };
     }
     case 'heat':

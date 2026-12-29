@@ -659,4 +659,24 @@ describe('the button that ends the turn', () => {
     fireEvent.click(bar, { detail: 1, clientX: 600, clientY: 500 }); // the browser's click falls beside what is no more
     await waitFor(() => expect(made()).toEqual(['hit', 'end']));
   });
+
+  // 29, Kindling on a phone: "Lullaby" was touched in the first choice, and Mossling beside it came up.
+  it('a finger on a card of the hand that is no answer does not mean the one beside it', async () => {
+    server.match = page([step(0)], [move('take the bolt', { kind: 'pick', targets: ['bolt'] }), END], { ask: 'choice' });
+    await sit();
+    lies(el('bolt'), 0, 300, 80, 100);
+    lies(el('rock'), 84, 300, 80, 100);
+    press(el('rock'), 'touch', 88, 340);
+    await later();
+    expect([el('bolt').dataset.aimed, made()]).toEqual([undefined, []]);
+  });
+
+  // 29, Nine Fires: too dear to be played, but it could be burned: let go over the table it slid home without a word.
+  it('a card let go over the table says why it cannot be played, also where it could be burned', async () => {
+    server.match = page([step(0)], [move('play', { source: 'bolt', why_not: 'Needs 3 mana' }), move('burn', { source: 'bolt', placement: 'fire' }), END]);
+    await sit();
+    drag(el('bolt'), table());
+    await later();
+    expect([note(), made()]).toEqual(['Needs 3 mana', []]);
+  });
 });

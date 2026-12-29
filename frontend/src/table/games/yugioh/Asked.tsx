@@ -158,7 +158,7 @@ export function Tray() {
           <div className="yg-tray-head">
             <strong>{by?.name}</strong>{asks && <span>{question}</span>}
             <span className="yg-tray-ways">
-              {!(clear && court.phone) && <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>}
+              {!(clear && court.phone) && <button type="button" className="t-button yg-peek" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>}
               {answers}
             </span>
           </div>

@@ -8,7 +8,7 @@ import { drone, thud as weight } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
 import type { Beat, Step } from '../../types';
-import { COMING_MS, LAST_MS, MOBS, TOSS_MS, blasts, comingOf, known, type Coming, type McBoard, type McCard } from './board';
+import { COMING_MS, LAST_MS, MOBS, TOSS_MS, WAKE_MS, blasts, comingOf, known, type Coming, type McBoard, type McCard } from './board';
 import { OPENS, ROARS, STANDS } from './scene/giants';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -108,7 +108,7 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
   switch (beat.kind) {
     case 'strike': case 'swing': return blasts(before.cards[beat.source ?? '']) ? [{ voice: 'snuff', gain: 2, pan: panOf(before, beat.source ?? undefined) }] : [{ voice: 'swing', after: 0.05, pan: panOf(before, beat.source ?? undefined), gain: more(n) / 2 }];
     case 'hurt': { // the board says it in the picture of the contact
-      if (typeof beat.back === 'number' && beat.targets![1] === before.you.id) return [{ voice: 'hurt', gain: more(beat.back), pan: 0 }, { voice: 'graze', gain: -3, pan }]; // you struck, and are struck back
+      if (typeof beat.back === 'number' && beat.targets![1] === before.you.id) return [{ voice: 'hurt', gain: more(beat.back), pan: 0 }, { voice: 'graze', gain: -3, pan }, ...(beat.falls ? [{ voice: 'fall', after: 0.4, pan: 0 }] : [])]; // you struck, and are struck back
       const falls = beat.falls ? [{ voice: 'fall', after: 0.4, pan }] : [];
       if (blast.length) return [...blast, ...(id === before.you.id ? [{ voice: 'hurt', gain: -3, pan }] : []), ...falls, ...(beat.last ? lies() : [])];
       if (id === before.you.id) return [{ voice: 'hurt', gain: more(n), pan }, ...falls, ...(beat.last ? lies() : [])];
@@ -128,7 +128,7 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
     case 'frozen': return [{ voice: 'frost', pan }];
     case 'oil': return [{ voice: 'drip', pan }, ...(beat.last ? lies() : [])];
     case 'heal': return [{ voice: 'heal', pan }];
-    case 'wake': return [{ voice: 'wake', pan }];
+    case 'wake': return [{ voice: 'wake', pan }, { voice: 'splinter', gain: -3, after: still() ? 0 : WAKE_MS.breaks / 1000, pan }];
     case 'sky': return [{ voice: after.clock.fog && !before.clock.fog ? 'mist' : after.clock.now === 'night' ? 'dusk' : 'dawn' }];
     case 'come': return arrives(before, after);
     case 'step': return [{ voice: 'steps' }];
@@ -310,7 +310,7 @@ export default {
 
 /** Your own building shows with the board of the step, without a beat. */
 function ofLanding(kind: string, before: McBoard, after: McBoard, usual: Cue[]): Cue[] | undefined {
-  if (/^(mine|work|step|strike|hit|end_turn)$/.test(kind)) return usual.filter((c) => c.voice === 'draw');
+  if (/^(mine|work|step|strike|hit|end_turn)$/.test(kind)) return usual.filter((c) => /^(draw|theirs)$/.test(c.voice)); // 29: that their turn begins was never heard
   const cues: Cue[] = [];
   if (Object.keys(after.cards).some((id) => standsIn(after, id) && !standsIn(before, id))) cues.push(...arrives(before, after));
   if (after.lanes.some((l, n) => l.torch && !before.lanes[n].torch)) cues.push({ voice: 'kindle' });

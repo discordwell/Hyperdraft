@@ -21,6 +21,8 @@ export type Card = {
   cost_by?: string[];
   need?: number;
   worth?: number;
+  /** Of a card that burned and is hidden again: it went back to the hand by itself. */
+  returns?: boolean;
   /** Of a monster in its cell: what it counts now for the guards, and for the thieves: a Colony counts more for whoever has one. */
   gets?: [number, number];
   /** Of a monster in its cell: what it takes from the thieves who carry it out now. */

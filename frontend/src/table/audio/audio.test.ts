@@ -118,6 +118,22 @@ it('off is off, and it is remembered', async () => {
   expect(names()).toEqual(['hit']);
 });
 
+// 2026-12-29, Kindling on a phone: the ways a card can be used came up under the finger that touched it, one of them not to be had now, and
+// the click of that touch fell on it: a card that came up as it should was heard to be refused.
+it('what comes up under a finger is not heard as pressed', async () => {
+  const { press } = await page();
+  await press();
+  document.body.innerHTML = '<div class="t-table"><i data-thing="card"></i><button id="way"></button></div>';
+  const [card, way] = [document.querySelector('i')!, document.querySelector('#way')!];
+  const clicks = (on: Element) => on.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  card.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  clicks(way);
+  expect(names()).toEqual([]);
+  way.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  clicks(way);
+  expect(names()).toEqual(['press']);
+});
+
 // 24, the tutorials: that a step is done has a sound of its own, and the card that did it is heard first.
 it('a step of the tutorial is heard after what its card sounds like, and never under it', async () => {
   const { say, sayAfterAll, press } = await page();
