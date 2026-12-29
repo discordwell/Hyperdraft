@@ -206,12 +206,12 @@ echo ">> Building, then (re)starting docker compose..."
 
 # --- Step 6: Caddy reload + health check ---
 echo ">> [6/6] Updating Caddy site and reloading..."
-"${SCP[@]}" -q "${SCRIPT_DIR}/caddy.conf" "${SSH_HOST}:/tmp/${SITE_NAME}"
-"${SSH[@]}" "$SSH_HOST" "sudo mkdir -p /etc/caddy/sites && sudo mv /tmp/${SITE_NAME} /etc/caddy/sites/${SITE_NAME} && sudo systemctl reload caddy"
+. "${SCRIPT_DIR}/scripts/deploy/line.sh"
+again site_settings "${SCRIPT_DIR}/caddy.conf" "${SITE_NAME}"
 
 echo ">> Waiting for service to start..."
 sleep 5
-STATUS="$("${SSH[@]}" "$SSH_HOST" "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8030/api/health")"
+STATUS="$(again "${SSH[@]}" "$SSH_HOST" "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8030/api/health || true")"
 if [ "$STATUS" != "200" ]; then
   echo "WARNING: Health check returned $STATUS"
   echo "--- last 80 lines of container logs ---"
@@ -231,9 +231,10 @@ fi
 # deploy; missing music or art is reported.
 echo ">> Checking the roguelike shelf..."
 SHELF_OK=1
-REPORT="$("${SSH[@]}" "$SSH_HOST" "docker exec -i hyperdraft-hyperdraft-1 python3 - http://127.0.0.1:8030 ${ROGUELIKES}" < "${SCRIPT_DIR}/scripts/roguelike/check-shelf.py")" || SHELF_OK=0
+check_shelf() { "${SSH[@]}" "$SSH_HOST" "docker exec -i hyperdraft-hyperdraft-1 python3 - http://127.0.0.1:8030 ${ROGUELIKES}" < "${SCRIPT_DIR}/scripts/roguelike/check-shelf.py"; }
+REPORT="$(again check_shelf)" || SHELF_OK=0
 printf '%s\n' "${REPORT}" | grep -v '^CHECK-RUN ' | sed 's/^/  /'
-CHECK_RUN="$(printf '%s\n' "${REPORT}" | sed -n 's/^CHECK-RUN \(r-deploy-check-[0-9]*\)$/\1/p')"
+CHECK_RUN="$(printf '%s\n' "${REPORT}" | sed -n 's/^CHECK-RUN \(r-deploy-check-[0-9]*\)$/\1/p' | tail -1)"
 if [ -n "${CHECK_RUN}" ]; then
   "${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml -p hyperdraft exec -T runlog rm -f /app/runs/runlogs/${CHECK_RUN}.jsonl" || echo "  WARN: the check run ${CHECK_RUN} could not be deleted from the run store"
 fi

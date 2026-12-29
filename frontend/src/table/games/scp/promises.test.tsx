@@ -12,6 +12,7 @@ import type { Move, Page, Step } from '../../types';
 import { useArrived } from './Climb';
 import { Ending } from './Ending';
 import { closeFore, openFore } from './fore';
+import { wonBy } from './House';
 import { DoorPicture } from './Front';
 import game from './index';
 import { elsewhere, leads, moves } from './leads';
@@ -105,6 +106,13 @@ it('the guards are told when a lie was believed, and both at the end where the t
   render(<Story steps={[step(at, [], { n: 0 }), step(out, [], { n: 1, kind: 'back' }), step(out, [over], { n: 2 })]} onRound={onRound} />);
   fireEvent.click(document.querySelector('.scp-story-one button')!);
   expect(onRound).toHaveBeenCalledWith(1);
+  // 29: of four cards that lay there at the end two were named, for the thieves had opened the others before and left them. And "Look back" showed the house as dark as at the end.
+  cleanup();
+  const two = { ...out, cells: [cell(1, 'k'), cell(2, 'a')] } as unknown as Scp, both = { ...over, behind: [1, 2].map((p) => ({ place: `cell/${p}`, heat: 1, card: at.cards.k })) };
+  render(<Story steps={[step(at, [], { n: 0 }), step(two, [OPEN, { what: 'lie', card: 'k', n: 1 }]), step(two, [{ what: 'steal', card: 'x', worth: 9 }, both], { n: 2 })]} onRound={onRound} />);
+  expect(document.querySelectorAll('.scp-story-one')).toHaveLength(2);
+  const end = { won: true, cause: 'stolen', turns: 3 };
+  expect([end, null].map((ended) => wonBy({ ended, lookingBack: false }, at))).toEqual(['thieves', null]);
 });
 
 // 24: The Press Conference showed the card without a moment of its own; The Mirror was behind the last door, and then nothing stood on the page; the door that
@@ -241,6 +249,9 @@ it('a press on a cell and a card let go do what stands ready there', () => {
   const sales = (why_not: string | null) => ['mon', 'lie'].map((card) => move(card, 'use', { source: 'auction', targets: [card], why_not }));
   expect(moves(sales(null), thieves).slice(2).map((m) => [m.source, m.targets])).toEqual([['mon', ['auction']], ['lie', ['auction']]]);
   expect(moves(sales('Once a turn'), thieves)).toHaveLength(2);
+  // 29: Rotation Drill could not begin with the last cell, and after the third no other but the last could be chosen.
+  const swaps = [['mon', 'lie'], ['mon', 'wall'], ['lie', 'wall']].map((two) => move(two.join(), 'play', { source: 'past', targets: two }));
+  expect(['mon', 'lie', 'wall'].map((first) => moves(swaps, guards).filter((m) => m.targets[0] === first).map((m) => m.targets[1]).sort())).toEqual([['lie', 'wall'], ['mon', 'wall'], ['lie', 'mon']]);
 });
 
 // 27, a phone: whoever let the finger rest on the lamp was told what it is, and from then on it stayed where it was however far the finger went.

@@ -1,5 +1,5 @@
 /** The packs going round: tear one open, take two, hand on the rest, and watch what comes from the other side. */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { isAside } from '../../../aside';
 import { MagicFace, Pip } from '../../../magic';
 import { Back, Booster, Cloth, Disc, PeopleDefs, Person, Tag } from '../car';
@@ -8,11 +8,12 @@ import { Theirs } from './Theirs';
 import { Wrap } from '../wrap';
 import { Slip } from '../../../Lesson';
 import { draft, type Picking } from './api';
-import { atHand, foil, goesTo, loosens, pan, still, useCovered, useStands } from './feel';
+import { atHand, foil, goesTo, pan, still, useCovered, useStands } from './feel';
 import { Slices } from './piles';
 import type { PartProps } from './RunPage';
 import { GoneOf, some } from './signs';
 import { Cards, asCard, asMeant, fit, useCarried, useGlide, usePhone, useRoom, type Coming } from './touch';
+import { Own, Tiles } from './Tiles';
 import { STEPS, inPack, type Told } from './tutorial';
 import { Window, countOf } from './Window';
 import { coloursOf } from './words';
@@ -39,19 +40,25 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
   const whom = run.around[toward - 1].name;
 
   const lies = `${run.picks.made} ${sealed}`, stands = useStands(lies);
+  // A finger's first touch shows the card large. Before anything is yours the first of the pack stands there, or the one the tutorial means.
+  const [touched, setTouched] = useState<string | null>(null);
   const take = useCallback((name: string) => {
     if (leaving) return;
-    setTaken((was) => (was.includes(name) ? was.filter((n) => n !== name) : [...was, name].slice(-run.take)));
+    setTouched(null);
+    setTaken((was) => (was.includes(name) ? was.filter((n) => n !== name) : was.length < run.take ? [...was, name] : was));
   }, [leaving, run.take]);
+  // Until 2026-12-29 a third one sent the first back into the pack, without a word: the table chose for the person.
+  const no = (name: string) => (last || taken.length < run.take || taken.includes(name) || !run.pack.includes(name) ? undefined : `You have taken ${run.take === 1 ? 'one' : 'two'}. Put one back to take this one.`);
 
   const pass = useCallback(async () => {
     if (!ready) return;
     setLeaving(true);
     if (last) setTaken(run.pack);
     const start = performance.now();
-    const back = handOn(root.current, last ? null : toward, run.passing);
+    handOn(root.current, last ? null : toward, run.passing);
+    setTouched(null);
     const next = await does(draft.pick(run.id, chosen, run.picks.made));
-    if (next?.phase === 'pick') await atHand(next.pack, next.cards, 700);
+    if (next?.phase === 'pick') await atHand(next.pack, next.cards, 700, phone);
     await new Promise((r) => setTimeout(r, Math.max(0, LEAVE_MS - (performance.now() - start))));
     if (next) {
       setSealed(next.phase === 'pick' && isSealed(next));
@@ -59,10 +66,9 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
       show(next);
     } else {
       root.current?.querySelectorAll('[data-pack-card], [data-packet]').forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
-      back();
     }
     setLeaving(false);
-  }, [ready, last, run, toward, does, chosen, show]);
+  }, [ready, last, run, toward, does, chosen, show, phone]);
 
   // The person's AI has picked: its two cards go to its pile, then the pack goes on.
   const next = useRef(coming);
@@ -112,7 +118,7 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
 
   useEffect(() => { if (ready) say('ready', { after: last ? 0.5 : 0.3 }); }, [ready, last]);
   // The pictures of a pack are fetched while its packet is still shut.
-  useEffect(() => { if (sealed) void atHand(run.pack, run.cards, 0); }, [sealed, run]);
+  useEffect(() => { if (sealed) void atHand(run.pack, run.cards, 0, phone); }, [sealed, run, phone]);
   // A new pack comes out of the hand on the other side, or out of the packet just torn.
   const arrives = (): Coming | null => {
     if (sealed) return null;
@@ -122,18 +128,19 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
   useGlide(root, `${run.picks.made} ${sealed} ${taken.join()}`, arrives, run.cards);
 
   const told = onSkip && !watch ? inPack(run, { sealed, taken: last ? [] : taken }) : null;
+  const looked = !phone || sealed || leaving ? null : touched ?? (!run.pool.length && !taken.length && !watch ? told?.lit[0] ?? run.pack[0] : null);
   return (<>
     {told && <Slip done={told.done} of={STEPS} say={told.say} ticked={leaving || !!told.met} onOver={onSkip!} />}
     <Cards className="dr-pick" cards={run.cards} came={lies}
-      does={(name) => (watch || !run.pack.includes(name) ? null : taken.includes(name) ? '−' : '+')} onTap={take}
+      does={(name) => (watch || !run.pack.includes(name) ? null : taken.includes(name) ? '−' : '+')} onTap={take} no={no} looked={touched} onLook={phone ? setTouched : undefined}
       onDrop={(name, place) => {
         if (!watch && run.pack.includes(name) && (place === 'mine') !== taken.includes(name)) take(name);
       }}>
       <div ref={root} className="dr-car dr-pick-in" data-leaving={leaving ? '' : undefined} data-few={!sealed && run.pack.length <= 7 ? '' : undefined}>
         <PeopleDefs />
         <Table run={run} taken={taken} lit={!leaving} phone={phone} sealed={sealed} />
-        {sealed ? <Packet run={run} onOpen={open} meant={!!told} /> : <Pack run={run} taken={taken} phone={phone} told={leaving ? null : told} />}
-        <Mine run={run} taken={taken} phone={phone} sealed={sealed} meant={!!told?.pile && !leaving}>
+        {sealed ? <Packet run={run} onOpen={open} meant={!!told} /> : phone ? <Tiles run={run} taken={taken} looked={looked} told={leaving ? null : told} /> : <Pack run={run} taken={taken} told={leaving ? null : told} />}
+        <Mine run={run} taken={taken} phone={phone} looked={looked} onList={() => setTouched(null)} sealed={sealed} meant={!!told?.pile && !leaving}>
           {watch ? <Theirs>Choosing</Theirs> : <button type="button" className="dr-go" data-meant={told?.go && !leaving ? '' : undefined} disabled={!ready && !sealed} onClick={() => { if (stands()) return sealed ? tears() : void pass(); }}>
             <Disc green={ready || sealed} />
             <span>{sealed ? 'Open it' : last ? `Take the last ${run.pack.length === 1 ? 'one' : 'two'}` : ready || leaving ? `Pass to ${whom}` : taken.length ? 'One more' : `Take ${run.take === 1 ? 'one' : 'two'}`}</span>
@@ -154,21 +161,19 @@ function isSealed(run: Picking): boolean {
 }
 
 /** The cards are gathered and go over to the next seat, and every other packet at the table one seat on. */
-function handOn(root: HTMLElement | null, toward: number | null, passing: 'left' | 'right'): () => void {
+function handOn(root: HTMLElement | null, toward: number | null, passing: 'left' | 'right'): void {
   const mine = root?.querySelector('[data-pack]');
-  if (!root || !mine || toward === null) return () => undefined;
-  const back = still() ? () => undefined : loosens(root.querySelector<HTMLElement>('[data-leaf]')); // the next pack is another row; on a failure this one lies as it lay
+  if (!root || !mine || toward === null) return;
   const packet = (k: number) => root.querySelector<HTMLElement>(`[data-packet="${k}"]`)!;
   const lies = (el: Element) => el.getBoundingClientRect(), x = (r: DOMRect) => r.left + r.width / 2, y = (r: DOMRect) => r.top + r.height / 2;
   goesTo([...root.querySelectorAll<HTMLElement>('[data-pack-card]')], lies(mine), lies(packet(toward)), LEAVE_MS, packet(toward).closest('.dr-who')?.querySelector('.dr-bust .dr-person'));
-  if (still()) return back;
+  if (still()) return;
   for (const k of [1, 2, 3]) {
     const next = passing === 'left' ? k + 1 : k - 1;
     if (next < 1 || next > 3) continue;
     const at = lies(packet(k)), to = lies(packet(next)), dx = x(to) - x(at), dy = y(to) - y(at);
     packet(k).animate([{ transform: 'none' }, { transform: `translate(${dx / 2}px, ${dy / 2 - 10}px) scale(1.15) rotate(${dx * 0.02}deg)` }, { transform: `translate(${dx}px, ${dy}px)` }], { duration: LEAVE_MS - 60, delay: k * 20, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' });
   }
-  return back;
 }
 
 type Seat = Picking['around'][number];
@@ -212,7 +217,6 @@ function useHeld(run: Picking, taken: string[]): { names: string[]; over: string
   return { names: over ? [...names, over] : names, over };
 }
 
-const THUMBS = 58; // px: on a phone, the row of small ones under the pack and what lies between them
 const PULL = 230; // px across the packet, and its top is off
 /** A packet as it is bought. Pull across its top and the foil comes off under your finger; tap it and it is torn at once. */
 function Packet({ run, onOpen, meant }: { run: Picking; onOpen: (from?: DOMRect) => void; meant: boolean }) {
@@ -292,52 +296,24 @@ function Packet({ run, onOpen, meant }: { run: Picking; onOpen: (from?: DOMRect)
   );
 }
 
-function Pack({ run, taken, phone, told }: { run: Picking; taken: string[]; phone: boolean; told: Told | null }) {
-  const own = useRef<HTMLDivElement>(null);
-  const room = useRoom(own);
-  const left = run.pack.filter((n) => !taken.includes(n)), meant = (n: string) => asMeant(told?.lit ?? [], n, told?.cost ? 'cost' : '');
-  // The places stay as they are while two are taken: nothing jumps under the finger.
-  const size = phone ? { width: Math.min(room.w * 0.78, (room.h - THUMBS) / 1.3934), across: 1 }
-    : fit(run.pack.length, room.w, room.h - (run.gone.length ? 96 : 0), 10, 300);
-  const [at, setAt] = useState(0);
-  const leaf = useRef<HTMLDivElement>(null);
-  // On a phone one card is in sight: the first, or the first that the tutorial means.
-  const opensAt = useRef(0), first = left.findIndex((n) => told?.lit.includes(n));
-  opensAt.current = Math.max(0, first);
-  useLayoutEffect(() => {
-    leaf.current?.scrollTo({ left: opensAt.current * (size.width + 10) });
-    setAt(opensAt.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run.picks.made, size.width > 0]); // a pack that is just opened has no width yet
-  const see = () => {
-    const el = leaf.current!;
-    setAt(Math.round(el.scrollLeft / (size.width + 10)));
-  };
-  /** Only the last one of the way is leafed over: all of it took 0.9 s, and a tap in that time took the card that was passing. */
-  const leafTo = (i: number) => {
-    const el = leaf.current!, step = size.width + 10, far = i - el.scrollLeft / step;
-    if (Math.abs(far) > 1) el.scrollTo({ left: (i - Math.sign(far)) * step, behavior: 'instant' });
-    el.scrollTo({ left: i * step, behavior: 'smooth' });
-  };
+const GROWN = 330, MOST = 1.42; // px a card is wide under the mouse, and so much larger than it lies at the most
+/** At a desk every card of the pack can be read where it lies, and the one the mouse is on comes nearer, over its neighbours. */
+function Pack({ run, taken, told }: { run: Picking; taken: string[]; told: Told | null }) {
+  const own = useRef<HTMLDivElement>(null), room = useRoom(own);
+  // The places stay as they are while two are taken: nothing jumps under the pointer.
+  const { width, across } = fit(run.pack.length, room.w, room.h - (run.gone.length ? 96 : 0), 10, 300), rows = Math.ceil(run.pack.length / across);
+  /** It grows into the pack and not out of the window. */
+  const from = (i: number) => ({ '--ox': across > 1 ? (i % across) / (across - 1) : 0.5, '--oy': rows > 1 ? Math.floor(i / across) / (rows - 1) : 0.5 }) as CSSProperties;
   return (
-    <div ref={own} className="dr-pack" data-pack="" data-drop="pack" style={{ '--w': `${size.width}px`, '--across': size.across } as CSSProperties}>
-      <div key={run.picks.made} ref={leaf} className="dr-pack-cards" data-leaf="" onScroll={phone ? see : undefined}>
-        {(phone ? left : run.pack).map((n) => (taken.includes(n) ? <span key={n} className="dr-hole" /> : (
-          <div key={n} {...asCard(n, `Take ${n}`)} {...meant(n)} className="dr-pack-card" data-pack-card="" data-glide={n}>
+    <div ref={own} className="dr-pack" data-pack="" data-drop="pack" style={{ '--w': `${width}px`, '--across': across, '--grown': width ? Math.max(1.06, Math.min(MOST, GROWN / width)) : 1 } as CSSProperties}>
+      <div key={run.picks.made} className="dr-pack-cards">
+        {run.pack.map((n, i) => (taken.includes(n) ? <span key={n} className="dr-hole" /> : (
+          <div key={n} {...asCard(n, `Take ${n}`)} {...asMeant(told?.lit ?? [], n, told?.cost ? 'cost' : '')} className="dr-pack-card" data-grows="" data-pack-card="" data-glide={n} style={from(i)}>
             <MagicFace id={n} card={run.cards[n]} size="large" />
           </div>
         )))}
       </div>
-      {phone && (
-        <div className="dr-thumbs">
-          {left.map((n, i) => (
-            <button key={n} {...asCard(n)} {...meant(n)} type="button" aria-current={i === at} onClick={() => leafTo(i)}>
-              <MagicFace id={n} card={run.cards[n]} size="tiny" />
-            </button>
-          ))}
-        </div>
-      )}
-      {run.gone.length > 0 && !phone && (
+      {run.gone.length > 0 && (
         <div className="dr-went"><GoneOf count={run.gone.length} watch={run.guest !== null} />{run.gone.map((n) => <div key={n} {...asCard(n)} className="dr-went-card"><MagicFace id={n} card={run.cards[n]} size="tiny" /></div>)}</div>
       )}
     </div>
@@ -345,17 +321,18 @@ function Pack({ run, taken, phone, told }: { run: Picking; taken: string[]; phon
 }
 
 /** What is yours so far, in front of you, with the card you hold over it already in its place. */
-function Mine({ run, taken, phone, sealed, meant, children }: { run: Picking; taken: string[]; phone: boolean; sealed: boolean; meant: boolean; children: React.ReactNode }) {
+function Mine({ run, taken, phone, looked, onList, sealed, meant, children }: { run: Picking; taken: string[]; phone: boolean; looked: string | null; onList: () => void; sealed: boolean; meant: boolean; children: React.ReactNode }) {
   const carried = useCarried();
   const { names, over } = useHeld(run, taken);
   const { plan } = run;
   const near = run.around[2];
   const [serves, setServes] = useState(false); // the mouse lies on the tag, and the cards it counts are lit
+  const together = plan && <p className="dr-plan" aria-label={plan.name} data-say={`${plan.cards.length} of your cards go together. ${plan.line}`} onPointerEnter={(e) => setServes(e.pointerType === 'mouse')} onPointerLeave={(e) => e.pointerType === 'mouse' && setServes(false)} onClick={() => { setServes(true); setTimeout(setServes, 2600, false); }}><Tag>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} {plan.name} <b>{plan.cards.length}</b></Tag></p>;
   return (
     <div className="dr-mine" data-drop="mine" data-meant={meant ? '' : undefined} data-over={carried?.over === 'mine' ? '' : undefined}>
-      <Slices names={names} cards={run.cards} fresh={serves && plan ? plan.cards : taken} ghost={over} across={!phone} />
-      {plan && <p className="dr-plan" aria-label={plan.name} data-say={`${plan.cards.length} of your cards go together. ${plan.line}`} onPointerEnter={(e) => setServes(e.pointerType === 'mouse')} onPointerLeave={(e) => e.pointerType === 'mouse' && setServes(false)} onClick={() => { setServes(true); setTimeout(setServes, 2600, false); }}><Tag>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} {plan.name} <b>{plan.cards.length}</b></Tag></p>}
-      {phone && <div className="dr-heads">{run.around.map((one, k) => <Who key={one.seat} one={one} run={run} sealed={sealed} flip={k === 0} />)}<Way to={run.passing} /></div>}
+      {phone ? <Own run={run} names={names} taken={taken} over={over} looked={carried ? null : looked} onList={onList}>{together}</Own>
+        : <><Slices names={names} cards={run.cards} fresh={serves && plan ? plan.cards : taken} ghost={over} across />{together}</>}
+      {phone && <div className="dr-heads">{run.around.map((one, k) => <Who key={one.seat} one={one} run={run} sealed={sealed} flip={k === 0} />)}</div>}
       {children}
       {!phone && <><Way to={run.passing} /><Who one={near} run={run} sealed={sealed} /></>}
     </div>

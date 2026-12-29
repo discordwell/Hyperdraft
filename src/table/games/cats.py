@@ -12,7 +12,7 @@ from src.ai.cat_house.port import PORT, SEATS, action, cat_id, covered, heard, m
 from src.ai.cats import registry
 from src.ai.core.fork import as_world
 from src.ai.core.port import Action
-from src.cards.cats.house import BREED_TEXT, DECKS
+from src.cards.cats.house import BREED_TEXT, CATS, DECKS
 from src.engine import cat_house as E
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
@@ -192,7 +192,7 @@ class Cats(TableGame):
             return {"head": {"key": head.key, "name": head.name, "text": E.plain(says)},
                     "hand": [show(c, side) for c in hand], "hand_size": len(h.hand[side]), "library": len(h.library[side]),
                     "comes": _comes(h, side), "stays": _stays(h, side) if side == me else [], **{E.PLACES[p]: [show(c, side) for c in h.lie[side][p]] for p in range(3)},
-                    "counts": {E.PLACES[p]: t[p] for p in range(3)},
+                    "counts": {E.PLACES[p]: t[p] for p in range(3)}, "trades_at": _trades_at(h, side, me),
                     "better": E.better(h, side), "couch_better": E.couch(h, side), "sun_each": E.sun_each(h, side),
                     "bowl_each": E.SICK_POINTS if E.sick(h, side) else E.BOWL_POINTS, "holds": E.holds(h, side),
                     "sick": E.sick(h, side), "next": h.next[side], "points": E.points(h, side), "score": E.score(h, side)}
@@ -203,6 +203,9 @@ class Cats(TableGame):
         held = len([c for c in h.hand[1 - me] if not h.seen[me] >> c & 1])
         cards["foe_unseen"] = {"name": "Behind the hedge", "kind": "place", "key": "hedge",
                                "text": _still(h, unknown, held), "number": held}
+        for side in (me, 1 - me):
+            if says := _trader(h, side, me):
+                cards[f"{WHO[side != me]}_trades"] = {"name": says[0], "kind": "sign", "key": "trades", "text": E.plain(says[1]), "says": says[1]}
         for key, (name, text) in (("stake", _stake(h, me)), ("basket", _basket(h, me)), ("clock", _clock(h)), ("lamp", _lamp(h, me))):
             cards[key] = {"name": name, "kind": "sign", "key": key, "text": text}
         if covered(h, me):
@@ -211,7 +214,7 @@ class Cats(TableGame):
         trick = self._trick(h, me, show)
         if trick and trick["blanket"] and trick["lead"] and "answer" not in trick and not covered(h, 1 - h.leader):
             cards[trick["lead"]]["breed_text"] = "Leads under a blanket, but " + ("they saw it in your hand, so they know it." if h.leader == me else "you saw it in their hand, so you know it.")
-        return {"turn": min(h.round, E.ROUNDS), "rounds": E.ROUNDS, "phase": h.phase, "leader": WHO[h.leader != me],
+        return {"turn": min(h.round, E.ROUNDS), "rounds": E.ROUNDS, "phase": h.phase, "wants": _wants(h, me), "leader": WHO[h.leader != me],
                 "trick": trick, "marks": self._marks(h, me), "known": self._known(h, me), "bets": _bets(h, me) if bet else {},
                 "you": house(me), "foe": house(1 - me), "gone": [show(c) for c in h.gone], "cards": cards}
 
@@ -528,6 +531,37 @@ def _says(h: E.House, side: int, me: int) -> list[tuple[str, str]]:
     return [couch(), (_points(p["sunbeam"]), sunbeam()), (_points(p["bowl"]), bowl())]
 
 
+def _wants(h: E.House, me: int) -> Optional[str]:
+    """What the one that won asks of you, for the head of the page."""
+    if h.phase not in (E.PLACE, E.CHOOSE) or E.to_move(h) != me:
+        return None
+    return "Which place?" if h.phase == E.PLACE else h.cats[h.trick.best].power.wants or None
+
+
+def _trades_at(h: E.House, side: int, me: int) -> list[str]:
+    """The places where a cat this house may still play would trade all that lies there (Princess Mayhem): both see it before she is led.
+    She counts as long as ``me`` cannot know that she will not come."""
+    left = [c for c in h.hand[side] if side == me or h.seen[me] >> c & 1]
+    if _comes(h, side) or side != me and len(left) < len(h.hand[side]):
+        left += h.library[me] if side == me else E.unknown(h, me)
+    return [E.PLACES[p] for p in range(3) if any(0 < h.cats[c].power.needs <= h.totals[side][p] for c in left)]
+
+
+def _trader(h: E.House, side: int, me: int) -> Optional[tuple[str, str]]:
+    """What the two arrows at such a place say: whose cat it is, and what it would do there. (With only her card behind them a player did not
+    know whose she was, nor that a couch was in danger, 2026-12-29.) They stand only while she may be in that hand now: another player saw all of
+    theirs, and she was not in it."""
+    if not _trades_at(h, side, me):
+        return None
+    held = next((c for c in h.hand[side] if h.cats[c].power.needs and (side == me or h.seen[me] >> c & 1)), None)
+    if held is None and (side == me or all(h.seen[me] >> c & 1 for c in h.hand[side])):
+        return None
+    cat = h.cats[held if held is not None else next(c for c in E.unknown(h, me) if h.cats[c].power.needs)]
+    where = "She is in your hand." if side == me else "They have her in their hand." if held is not None else "She may be in their hand."
+    return (f"{'Your' if side == me else 'Their'} {cat.name}",
+            f"{where} If she wins a round for this place, {{swap}}{'your' if side == me else 'their'} cats here and {'theirs' if side == me else 'yours'} change houses.")
+
+
 def _comes(h: E.House, side: int) -> int:
     """How many cats of the side's basket still come to its hand."""
     return min(E.MORE, len(h.library[side])) if h.round <= E.HALF else 0
@@ -666,6 +700,8 @@ def _told(board: dict[str, Any]) -> Iterator[str]:
                f"{cats(h['sunbeam'])}")
         yield (f"  bowl, {say(n['bowl'])} cats, holds {say(h['holds'])}{', SICK' if h['sick'] is True else ''}, "
                f"{say(p['bowl'])} points: {cats(h['bowl'])}")
+        if h["trades_at"] and isinstance(h["trades_at"], list):
+            yield f"  {CATS['mayhem'].name}, if {who.lower()} still have her, could trade all that lies at the {' or the '.join(h['trades_at'])}"
         if p["more"] or p["couch"]:
             yield f"  other points: {say(p['more'])} from powers, {say(p['couch'])} from the couch"
         hand = h["hand"] if isinstance(h["hand"], list) else []

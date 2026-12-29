@@ -124,15 +124,18 @@ const hurtIn = (was: Board, is: Board): Who[] => SIDES.filter((who) => Object.en
 /** What happened inside a step, a line each; last, who is gone that no beat has told of. `under`: it is told below the step's own sentence. */
 export function insideOf(step: Step, before: Board, game: GameModule, page: Omit<Page, 'steps'>, under = false): Line[] {
   const told = under ? { said: game.tell?.(step, before) ?? step.label, by: step.by } : undefined;
-  const lines: Line[] = [];
+  const lines: Line[] = [], gone: string[] = [];
+  /** Who dies between two boards and is named in no sentence. */
+  const dies = (was: Board, is: Board, says = '') => gone.push(...[...fatesOf(was, is, game.dies ?? diesByDefault)].filter(([, f]) => f.kind === 'dies').map(([id]) => was.cards[id]?.name).filter((name) => name && !says.includes(name) && !game.saysGone?.(step, name)));
   let at = before;
   for (const one of played(step, before, game.beat)) {
     const says = tellBeat(one, at, game, page, told);
     if (says) lines.push({ says, card: cardIn(one.beat) ?? one.beat.source ?? null, hurt: hurtIn(at, one.board) });
+    if (step.undoes === null) dies(at, one.board, says ?? '');
     at = one.board;
   }
   if (step.undoes === null) {
-    const gone = [...fatesOf(at, step.board, game.dies ?? diesByDefault)].filter(([, f]) => f.kind === 'dies').map(([id]) => at.cards[id]?.name).filter((name) => name && !game.saysGone?.(step, name));
+    dies(at, step.board);
     if (gone.length) lines.push({ says: `Gone: ${listed(gone)}`, card: null, hurt: [] });
   }
   return lines;

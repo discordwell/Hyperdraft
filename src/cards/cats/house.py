@@ -77,6 +77,7 @@ class ShowsTheDoor(Power):
     theirs = "{rosette}When she wins, they may move {head:theirs}one of their cats {signpost:theirs}to another place."
     short = "Wins: move one of your cats"
     offers = ("Move {cat} to the {to}", "Move nobody")
+    wants = "Move one of yours?"
 
     def asks(self, h, t):
         return [PASS] + [4 * cat + to for cat, place in cats_at(h, t.winner) for to in (0, 1, 2) if to != place]
@@ -255,6 +256,7 @@ class EatsNextDoor(Power):
     theirs = "{rosette}When he wins, they may send all they take home to eat {dish:to}at your bowl."
     short = "Wins: send both to their bowl"
     offers = ("Send {both} to their bowl", "Take {both} home")
+    wants = "To their bowl?"
 
     def asks(self, h, t):
         home = [cat for cat in (t.best, t.other) if (h.where(cat) or (None,))[0] == t.winner]  # one may have run off
@@ -277,11 +279,16 @@ class CloseEnough(Power):
 
 
 class TradesPlaces(Power):
-    says = "{rosette}When she wins, {swap}first trade every cat at that place with theirs."
-    theirs = "{rosette}When she wins, {swap}they first trade every cat at that place with yours."
-    short = "Wins: swaps that place with theirs"
+    #: So many of your own have to lie there: a trade needs something to give, and both see it a round before. Without it her trade was the
+    #: largest swing in every third match, for nothing, and nobody could answer it (2026-12-29).
+    needs = 2
+    says = f"{{rosette}}When she wins where {{head:{needs}}}{needs} or more of your cats lie, {{swap}}first trade every cat there with theirs."
+    theirs = f"{{rosette}}When she wins where {{head:{needs} theirs}}{needs} or more of their cats lie, {{swap}}they first trade every cat there with yours."
+    short = f"Wins with {needs} there: swaps that place with theirs"
 
     def won(self, h, t, side):
+        if h.totals[side][t.place] < self.needs:
+            return
         place, mine, theirs = t.place, h.lie[side][t.place][:], h.lie[1 - side][t.place][:]
         for cat in mine:
             h.move(cat, side, place, 1 - side, place, sent_by=t.best)
@@ -327,6 +334,7 @@ class SacrificesWereMade(Power):
     theirs = f"{{rosette}}When she wins, {{off:theirs}}they may send one of their cats away {{plate:+{price}}}for {price} points."
     short = f"Wins: a cat of yours for {price} points"
     offers = ("Send {cat} away", "Keep them all")
+    wants = "Send one away?"
 
     def asks(self, h, t):
         return [PASS] + [4 * cat for cat, _ in cats_at(h, t.winner)]
@@ -357,6 +365,7 @@ class WakesSomebody(Power):
     theirs = "{rosette}When she wins, they may wake {head:theirs}one of their cats: {quilt:to theirs}it goes to their hand."
     short = "Wins: take one cat back"
     offers = ("Wake {cat}", "Let them sleep")
+    wants = "Wake one of yours?"
 
     def asks(self, h, t):
         return [PASS] + [4 * cat for cat, _ in cats_at(h, t.winner)]
@@ -384,6 +393,7 @@ class Burgles(Power):
     short = "Wins: steal a cat"
     does = "takes"
     offers = ("Take {cat} from their {place}", "Take nobody")
+    wants = "Take one of theirs?"
 
     def asks(self, h, t):
         return [4 * cat for cat, _ in cats_at(h, 1 - t.winner)] + [PASS]

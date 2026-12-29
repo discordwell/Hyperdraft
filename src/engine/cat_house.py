@@ -89,6 +89,7 @@ class Power:
     again = False  # when it wins, its side leads the next round too
     quiets = False  # the other cat's power does nothing in this trick
     hides_place = False  # leading unseen, it does not say the place either
+    needs = 0  # so many cats of its house have to lie at the place already, or winning does nothing there
 
     better = None  # better(h, trick, side) -> int: how much better it is in this trick
     claims = None  # claims(mine, theirs) -> bool: it wins whatever the numbers say
@@ -100,6 +101,7 @@ class Power:
     asks = None  # asks(h, trick) -> [move]: what its winner may choose once the cats lie down; PASS among them
     chose = None  # chose(h, trick, move)
     offers = ("", "")  # how a choice reads, with {cat}, {place} (where it lies), {to} and {both} (cats of the trick); and how PASS reads
+    wants = ""  # what is asked of the winner then, in three words or four: the page had only "Your choice" (a player, 2026-12-29)
 
     def told(self, head: "Head", mine: bool) -> str:
         """What it says while it works for a house with this head: to that house (``mine``) or to the one across."""

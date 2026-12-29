@@ -33,23 +33,26 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
   };
   return (
     <div className="cats-story">
-      <div className="cats-story-rounds" data-beside=".cats-story" onPointerDown={slides} onPointerMove={slides}>
-        {rounds.map((r, i) => (
-          <button
-            key={r.round} type="button" data-way={r.swing > 0 ? 'you' : r.swing < 0 ? 'foe' : undefined} data-did={r.swing ? undefined : deedOf(r)?.who} data-turned={r === turned ? '' : undefined} data-told={r === told ? '' : undefined}
-            onPointerEnter={(e) => e.pointerType === 'mouse' && tell(r.round)} onFocus={(e) => e.currentTarget.matches(':focus-visible') && tell(r.round)}
-            onClick={() => {
-              if (!finger.current.came) onRound(r.n);
-              finger.current = { down: false, came: false };
-            }}
-            aria-label={`Round ${r.round}, the ${r.place}: ${r.swing > 0 ? '+' : ''}${r.swing}`} style={{ '--far': Math.abs(r.swing) / most } as CSSProperties}
-          >
-            <Token place={r.place} size={ROUND} />
-            <i />
-            {!r.swing && !deedOf(r) && <b className="cats-story-nil"><Num size={12}>0</Num></b>} {/* a round without a head was taken for one that is missing (three players, 2026-12-28) */}
-            <span className="cats-story-cat" data-look={heads[i]}><Head k={cat(heads[i])?.key ?? 'tabitha'} u={0.5} style={{ left: '50%', top: '54%' }} /></span>
-          </button>
-        ))}
+      <div className="cats-story-row">
+        <span className="cats-story-sides" aria-hidden>{(['you', 'foe'] as const).map((who) => <span key={who}><Head k={last[who].head.key} u={0.5} style={{ left: '50%', top: '54%' }} /></span>)}</span> {/* over the line it went your way, under it theirs (what a face there stands for was not said: a player, 2026-12-29) */}
+        <div className="cats-story-rounds" data-beside=".cats-story" onPointerDown={slides} onPointerMove={slides}>
+          {rounds.map((r, i) => (
+            <button
+              key={r.round} type="button" data-way={r.swing > 0 ? 'you' : r.swing < 0 ? 'foe' : undefined} data-did={r.swing ? undefined : deedOf(r)?.who} data-turned={r === turned ? '' : undefined} data-told={r === told ? '' : undefined}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && tell(r.round)} onFocus={(e) => e.currentTarget.matches(':focus-visible') && tell(r.round)}
+              onClick={() => {
+                if (!finger.current.came) onRound(r.n);
+                finger.current = { down: false, came: false };
+              }}
+              aria-label={`Round ${r.round}, the ${r.place}: ${r.swing > 0 ? '+' : ''}${r.swing}`} style={{ '--far': Math.abs(r.swing) / most } as CSSProperties}
+            >
+              <Token place={r.place} size={ROUND} />
+              <i />
+              {!r.swing && <b className="cats-story-nil"><Num size={12}>0</Num></b>} {/* a round without a head was taken for one that is missing (three players, 2026-12-28), and one with a head and no 0 for one that brought something (2026-12-29) */}
+              <span className="cats-story-cat" data-look={heads[i]}><Head k={cat(heads[i])?.key ?? 'tabitha'} u={0.5} style={{ left: '50%', top: '54%' }} /></span>
+            </button>
+          ))}
+        </div>
       </div>
       {told && <button type="button" className="cats-story-line" onClick={() => onRound(told.n)}><b>Round {told.round}</b>: {tellOf(told, cat).line}.{` ${wentBy(told.swing) || 'Nobody gained on the other'}.`}</button>}
     </div>

@@ -67,9 +67,11 @@ export const hasWords = ({ name, line, why, text, made, means, foot }: Told): bo
 
 /** Where they are drawn, but for `but` and what is round it or in it. What is hidden is in nobody's way (SCP's house, under its corridor). */
 export const boxes = (all: Iterable<Element>, but: Element | null | undefined) => [...all].filter((e) => e !== but && !but?.contains(e) && !e.contains(but ?? null) && shows(e)).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+const FLAT = 600; // px of a window
 /** The window without the strip at its head. */
 export const roomIn = (page: Element | null | undefined) => {
-  const top = (page?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0) + 6;
+  const foot = (of: string) => page?.querySelector(of)?.getBoundingClientRect().bottom ?? 0;
+  const top = Math.max(foot('.t-strip'), window.innerHeight > FLAT ? foot('.t-lesson > p:not(:empty)') : 0) + 6; // nor over what the tutorial says (a new player of Pokémon, 2026-12-29); a phone held sideways has no room to spare
   return { left: 8, top, width: window.innerWidth - 16, height: window.innerHeight - top - 8 };
 };
 
@@ -239,7 +241,7 @@ export function Inspect() {
     const row = rowOf(at), room = row ? whole : roomFor(it, whole);
     if (!room) return null;
     if (row) cut.current = false;
-    it.toggleAttribute('data-cut', cut.current); // once the finger is gone it is laid out anew: until then its X would stand where it does not stay (2026-12-28)
+    it.toggleAttribute('data-cut', cut.current || (!!touch && bare)); // once the finger is gone it is laid out anew: until then its X would stand where it does not stay (2026-12-28)
     if (way !== 'hand') {
       const from = touch ? null : byOf(at, page), free = from ? { ...room, height: from.foot - room.top } : room;
       fitted(it, up, free.height, free.width);
@@ -293,6 +295,7 @@ export function Inspect() {
     return () => {
       delete at.dataset.read;
       if (!own || stays) return;
+      if (readAt.current?.id === id) readAt.current.left = performance.now();
       for (const side of ['left', 'right'] as const) at.style.removeProperty(`--read-${side}`);
       const to = at.isConnected && typeof at.animate === 'function' && !still() && !('carried' in at.dataset) ? at.getBoundingClientRect() : null;
       if (!to?.width) return;
@@ -303,7 +306,8 @@ export function Inspect() {
   }, [id, at, way, up, shown, lifted]);
   useEffect(() => {
     if (!pinned || !at) return;
-    const lift = () => cut.current && setPressed((was) => ({ at, bare: was.at === at && was.bare, lifted: true }));
+    // Of one whose words alone had room beside the finger the card itself comes back now (Nine Fires: the panel hid the card one had asked about, 2026-12-29).
+    const lift = () => setPressed((was) => (cut.current || (was.at === at && was.bare) ? { at, bare: false, lifted: true } : was));
     const ends = ['pointerup', 'pointercancel'] as const; // however it ends: without this no X would come
     for (const end of ends) window.addEventListener(end, lift);
     return () => { for (const end of ends) window.removeEventListener(end, lift); };
@@ -324,7 +328,7 @@ export function Inspect() {
   const { Face } = game, close = pinned && <button type="button" className="t-icon t-close" aria-label="Close" onClick={() => look(null)}><CloseSign /></button>;
   return (
     <>
-      {pinned && <div className="t-shade t-read-shade" onPointerDown={() => look(null)} data-clear={pointer.current.touch ? undefined : ''} />}
+      {pinned && <div className="t-shade t-read-shade" onPointerDown={() => look(null)} data-clear={pointer.current.touch && up ? undefined : ''} />} {/* dark only behind a card that is held up. Beside a plate the page is as bright as ever, and a button there does what it says (play.tsx) */}
       {shown && (
         <div ref={box} key={`${id} ${up}`} className="t-read" data-way={way} data-of={id} data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
           {up && <div className="t-read-face" onClick={pinned ? (e) => { touch(signNear(e.currentTarget, e.clientX, e.clientY)); setAsked([]); } : undefined}><Face id={id} card={card} size="large" /></div>}

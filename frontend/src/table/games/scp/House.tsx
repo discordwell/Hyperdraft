@@ -45,7 +45,7 @@ export function Light({ make, lit, s, on, awaited, ready }: { make: (canvas: HTM
 }
 
 /** Whose the house is, once the match is over. */
-export const wonBy = ({ over, lookingBack }: Pick<BoardProps<Scp>['table'], 'over' | 'lookingBack'>, board: Scp): SideName | null => (over && over.won !== null && !lookingBack ? board[over.won ? 'you' : 'foe'].side : null);
+export const wonBy = ({ ended: over, lookingBack }: Pick<BoardProps<Scp>['table'], 'ended' | 'lookingBack'>, board: Scp): SideName | null => (over && over.won !== null && !lookingBack ? board[over.won ? 'you' : 'foe'].side : null);
 
 /** The house as it was baked, before a lamp is on: it stands there until `Glow` has painted it. A match opened by its address had numbers and people on a bare wall for a second. */
 function Unlit({ s }: { s: Site }) {
@@ -94,7 +94,7 @@ const refusedAt = (moves: readonly Move[], kind: string, placement: string) => m
 
 /** What a break-in stakes, over the curtain before the match is spent. What it could meet is in the corridor (`Suspects`). */
 function Stake({ cell, card }: { cell: Cell; card: Card | undefined }) {
-  const { board, hold, by, preview } = usePlay<Scp>(), drag = hold && by === 'drag' ? '' : undefined; // a card carried there lies over the curtain
+  const { board, hold, by, preview, aimed } = usePlay<Scp>(), drag = hold && by === 'drag' && !aimed?.targets.length ? '' : undefined; // a card carried there lies over the curtain; one that is pointed from the hand does not, and under the curtain are the doors it is pointed at (2026-12-29)
   const sure = known(card) && card.kind === 'monster', takes = stakeOf(cell, board, sure, hold ? (preview?.board as Scp | undefined) : undefined), costs = <Taken {...takes} />, free = takes.burns[1] + takes.money[1] === 0;
   if (cell === board.office) return <span className="scp-stake" data-drag={drag} data-of="office"><b><Sign is="card" />1<i>/{board.foe.hand_size}</i></b>{!free && costs}</span>;
   if (sure) return <span className="scp-stake" data-drag={drag} data-sure=""><b><Sign is="open" />+{card.gets?.[1] ?? card.worth}</b>{!free && costs}</span>;
@@ -103,7 +103,7 @@ function Stake({ cell, card }: { cell: Cell; card: Card | undefined }) {
 
 function DoorSlab({ id, place, i, s, mine, aimed }: { id: string; place: number; i: number; s: Site; mine: boolean; aimed: boolean }) {
   const { board, table, preview } = usePlay<Scp>(), door = board.cards[id], sees = known(door), shut = sees && !!door.shut, falls = wreckedIn(table.beats).includes(id);
-  const price = shut && !mine ? door.break_for : null;
+  const price = shut && !mine ? door.break_for : null, through = shut && !mine && !door.holds && (price == null || price > board.you.money); // who cannot break it walks through, and it does this to them: a cross said only that nobody breaks it (2026-12-29)
   return (
     <Thing id={id} className="scp-door" style={box(relative(slotOf(s, place, i), corridorOf(s, place)))} data-shut={shut ? '' : undefined} data-mine={mine ? '' : undefined} data-falls={falls ? '' : undefined} label={sees ? undefined : 'An open door'}>
       {preview?.fate(id)?.kind === 'leaves' && <span className="t-fate" data-kind="dies"><Skull /></span>}
@@ -111,7 +111,7 @@ function DoorSlab({ id, place, i, s, mine, aimed }: { id: string; place: number;
       {sees ? <><Sign is={door.door!} /><Stat of={`${id}.strength`} floats={false} /></> : <span className="scp-door-blind">?</span>}
       {mine && sees && !shut && (board.run?.dark && board.run.place === `cell/${place}` // it had its price there still, and the guards waited to be asked (2026-12-28)
         ? <span className="scp-door-price" data-stays="" data-say={SAYS.stays}><Sign is="close" not /></span> : <Closes at={door.cost} />)}
-      {aimed && shut && <span className="scp-door-toll" data-no={price === null ? '' : undefined}>{price === null ? '✕' : <><Sign is="coin" />{price}</>}</span>}
+      {aimed && shut && <span className="scp-door-toll" data-no={through || price === null ? '' : undefined}>{through ? <>{door.door === 'shot' ? '−' : '+'}{door.bite}<Sign is={door.door === 'shot' ? 'burn' : 'heat'} /></> : price === null ? '✕' : <><Sign is="coin" />{price}</>}</span>}
     </Thing>
   );
 }
@@ -209,7 +209,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
       <div className="scp-info" style={s.phone ? spot(r[0], r[1], { width: unit(r[2] - r[0]), height: unit(r[3] - r[1]) }) : spot(c[2] + 16, c[1] + 12)} data-hot={cell.heat ? '' : undefined} aria-hidden={false}>
         {office ? <span className="scp-cut scp-count" data-say={SAYS.office(board[who].hand_size, board.office.open_to_run !== false)}><Sign is="card" /><Stat of={`${who}.hand_size`} floats={false} late={lateFor(flight, 'draw')} label="The guards' hand" /></span> : id !== null && (
           <>
-            <span className={cell.heat || play.preview?.change(`cells.${place - 1}.heat`) ? 'scp-red scp-heat' : 'scp-cut scp-heat'} data-asks="" /* what is told of the cell lay over it (2026-12-27) */ data-say={SAYS.heat(cell.heat, card)}>
+            <span className={cell.heat || Number(heat) > 0 /* what may be there does not make it red: a match over one cell reddened the 0 of the others (2026-12-29) */ ? 'scp-red scp-heat' : 'scp-cut scp-heat'} data-asks="" /* what is told of the cell lay over it (2026-12-27) */ data-say={SAYS.heat(cell.heat, card)}>
               {((n: ReactNode) => (more ? <MoveButton move={more} twice className="scp-bare">{n}</MoveButton> : n))(<><Sign is="heat" />{breaking ? <span className="t-stat"><span className="t-now">{cell.heat}</span></span> /* the card is gone then, and a 0 stood beside nothing (2026-12-27) */ : <Stat of={`cells.${place - 1}.heat`} good={guards ? 'up' : 'down'} label="Heat" />}{monster && <i>/{card.need}</i>}</>)}
             </span>
             {guards && sees && !monster && <span className="scp-cut scp-bait" data-say={SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by)}><Sign is="burn" /><Stat of={`cells.${place - 1}.lie_burns`} floats={false} label="This lie burns" /></span>}
@@ -225,13 +225,15 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
 
 /** The guards' hand, as those outside know it: so many cards on the table, and any they have seen. */
 function Office({ who, seen }: { who: 'you' | 'foe'; seen: Scp }) {
-  const { board, table } = usePlay<Scp>(), { coming, standsMs, thinking } = table, back = cameBack(table), side = seen[who], open = board.office.open_to_run, fan = useRef<HTMLSpanElement>(null);
+  const { board, table } = usePlay<Scp>(), { coming, standsMs, thinking } = table, back = cameBack(table), side = seen[who], { open_to_run: open, maybe } = board.office, fan = useRef<HTMLSpanElement>(null);
   const takes = coming?.by === 'foe' && (coming.kind === 'lay' || coming.kind === 'door') && coming.source === null; // a hidden one: which of them it is, those they have shown do not tell
   const up = takes ? [] : side.hand;
   useConfers(fan, who === 'foe' && thinking && board.active === 'foe' && board.run === null);
   return (
     <div className="scp-office" data-done={open ? undefined : ''}>
       <Painting art="scp/core/red-team-the-veil.png" width={270} focus="50% 50%" />
+      {!!maybe?.length && <span className="scp-office-maybe" data-own-touch="" data-say={SAYS.maybe(maybe.map((m) => m.name))}>{maybe.map((m, i) => <Painting key={i} art={m.art} width={80} alt={m.name} />)}<b>?</b></span>}
+      {who === 'foe' && !open && (!table.ended || table.lookingBack) && !board.run && <span className="scp-office-shut" data-own-touch="" data-say={SAYS.office(side.hand_size, false)}><Sign is="ladder" not /></span>}
       {who === 'foe' && (
         <span ref={fan} className="scp-office-cards" data-their-hand="" data-takes={takes && standsMs > RAISES_MS ? '' : undefined}>
           {up.map((id, i) => <Thing key={id} id={id} className="scp-office-card" data-own-way="" data-back={id === back ? '' : undefined} style={{ '--i': i } as CSSProperties}><Painting art={board.cards[id]?.art} width={80} />{id === back && <span className="scp-came-back" data-say={SAYS.cameBack}><Sign is="hand" /></span>}</Thing>)}

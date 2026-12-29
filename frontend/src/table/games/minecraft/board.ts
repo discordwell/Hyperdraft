@@ -1,5 +1,5 @@
 /** What `src/table/games/minecraft.py` says of a match, as far as the page draws it. */
-import type { Board, Who } from '../../types';
+import type { Board, Move, Who } from '../../types';
 
 export const STUFFS = ['wood', 'stone', 'iron', 'redstone', 'diamond'] as const;
 export type Stuff = (typeof STUFFS)[number];
@@ -109,6 +109,25 @@ export const dies = (from: string, to: string | null): boolean => /mobs|base|bed
 export const standsAt = (side: Side, at: At | null | undefined): string | null => (typeof at === 'number' ? side.base[at].piece : at ?? null);
 /** At 0 they wake in a Bed: one stands, and nothing there keeps them awake. */
 export const wakes = (side: Side): boolean => side.bed !== null && side.kept_awake_by == null;
+/** Who stands in this base and keeps its Bed from waking anybody, by name. */
+export const keepsAwake = (side: Side, cards: McBoard['cards']): string | null => (side.bed === null || wakes(side) ? null : cards[standsAt(side, side.kept_awake_by) ?? '']?.name ?? null);
+/** Your own strike as the server names it: down which lane, and whom. */
+const HIT = /^hit:(\d):(.+)$/;
+/** Whom this strike of yours meets who stands in another lane than the one you strike down: an Iron Golem guards all three. */
+export function guardsFrom({ id }: Pick<Move, 'id'>, board: McBoard): string | null {
+  const [, n = '', whom = ''] = HIT.exec(id) ?? [], lane = board.cards[whom]?.lane;
+  return lane && lane !== board.lanes[Number(n)].name ? whom : null;
+}
+/** Such a strike is made where one goes for it: over their half of that lane, and on him himself from his own. Three sentences asked for the lane, and until then no number stood there
+ * (29 December 2026). */
+export function byLane(all: Move[], board: McBoard): Move[] {
+  const from = new Map<Move, string>(all.flatMap((m) => (guardsFrom(m, board) ? [[m, `base${m.id[4]}`] as const] : []))), taken = new Set<string>(from.values());
+  if (!from.size) return all;
+  return all.flatMap((m) => {
+    const placement = from.get(m);
+    return placement ? [{ ...m, placement, targets: [] }] : m.why_not !== null && m.source === board.you.id && taken.has(m.placement ?? '') ? [] : [m];
+  });
+}
 export const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 export const MOBS = new Set<Kind>(['folk', 'monster']);
 

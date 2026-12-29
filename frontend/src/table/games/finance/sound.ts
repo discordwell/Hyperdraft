@@ -206,6 +206,7 @@ const weather = (rate: number) => ['street', ...(rate >= 2 ? ['rain'] : []), ...
 export default {
   voices,
   rooms: { street, rain, storm },
+  music: () => import('./music'),
   room: (at) => (at.page === 'match' ? weather(rateOf(at.board)) : at.page === 'end' && at.won === false ? ['street', 'rain'] : ['street']),
   hears({ is, step, steps, beat, before, after, usual, theirs, told = theirs }) {
     const nth = told && steps ? nthIn(step, steps) : 0;

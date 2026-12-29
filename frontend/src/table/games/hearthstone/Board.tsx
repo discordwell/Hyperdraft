@@ -19,6 +19,7 @@ import { useRefused } from './refused';
 import { useSetIn } from './setIn';
 import { Effects, Mark } from './signs';
 import { aside, disc, field, scaleOf, standing } from './stage';
+import { useStood } from './stood';
 import { useTurnPanes } from './TurnPane';
 import { Hero, Minion, Piles } from './Units';
 import { doesOf, known, type Answer, type Hearthstone, type Side } from './types';
@@ -82,10 +83,10 @@ function Ask({ board }: { board: Hearthstone }) {
   // Cards that lie nowhere on the board (the dead) are held out to be chosen from, over everything that lies there.
   const [away, setAway] = useState(false);
   useLayoutEffect(() => setAway(picks.some((m) => m.targets.length > 0 && el(`thing:${m.targets[0]}`) === null)), [picks, el]);
-  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap the cards to swap</div> : null;
+  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap any cards to swap them</div> : null;
   const asks = hold?.source ? card(hold.source) : undefined;
   const low = board.foe.hearth.some((id) => (ask ? picks.some((m) => m.targets.includes(id)) : asked.spots.has(`thing:${id}`))) ? '' : undefined; // off their stones when one of them is to be chosen
-  if (hold?.picked.length && !sent && asks) return <div className="hs-ask" data-low={low}><span>{asks.name}: choose a target<small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
+  if (hold?.picked.length && !sent && asks) return <div className="hs-ask" data-low={low}><span><b className="hs-whose">{asks.name}: choose a target</b><b>Choose a target</b><small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
   if (ask?.by !== 'you') return null;
   const over = away && el('root');
   if (over) return createPortal(<div className="hs-lie"><Choice moves={picks} title={ask.what} /></div>, over);
@@ -169,7 +170,7 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
   useSetIn(box);
   useTurnPanes(l);
   const { zone, preview, sent, table: { coming } } = usePlay<Hearthstone>();
-  const doing = useDoing(), left = useLeft(board), refused = useRefused();
+  const doing = useDoing(), left = useLeft(board), refused = useRefused(), stood = useStood(zone('you.minions'));
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
   const [kept] = useState(() => table.steps.some((s) => s.by === 'you' && s.kind === 'done')); // the first hand was not chosen here: it lies in the hand from the start
   const then = preview?.board as Hearthstone | undefined;
@@ -187,7 +188,7 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
           <div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
         </Place>
         <div className="hs-half" data-who="you" style={inner('you')} aria-label={`Your side: ${row('you')}`} data-say="Drag a card here to play it."><Lit className="hs-field" job={field(l, 'you', k, heroArt('you'))} />{board.active === 'you' && <Motes />}
-          <div className="hs-row">{zone('you.minions').map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
+          <div className="hs-row">{stood.map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
         </div>
         <i className="hs-bar" data-seam="" style={{ top: `${((half.you.y - w.y) / w.h) * 100}%` }} />
       </Place>

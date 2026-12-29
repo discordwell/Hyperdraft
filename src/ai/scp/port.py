@@ -17,7 +17,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.cards.scp.thieves import RITE
-from src.engine.scp_core import DOORS_EACH, GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Card, Site
+from src.engine.scp_core import CREW, DOORS_EACH, GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Card, Site
 
 SEATS = ("guards", "thieves")
 KIND = {"main": "main", "close": "rez", "door": "break", "last": "choice", "drop": "choice"}
@@ -76,6 +76,22 @@ def card_id(s: Site, c: int, side: int) -> str:
 BREAKS_IN = {"blackout", "sideways"}
 ON_A_CARD = {"oracle", "photograph", "press", "coldtrail", "drill", "relocation"}
 UNSEEN = {"photograph", "press"}
+
+
+def _useless(s: Site, card: Card, side: int) -> str:
+    """Why a card that is paid for has nothing to do now. Archive Sprint said with 3 cards in the deck that there was nothing to use it on (2026-12-29)."""
+    key, deck = card.key, s.deck[side]
+    if key == "sprint":
+        return f"It looks at 5 cards, and your deck has {len(deck)}"
+    if key == "embassy":
+        return "You cannot pay for anybody who is still in your deck" if any(s.cards[c].kind == CREW for c in deck) else "Nobody of the crew is left in your deck"
+    if key in ("god", "bonfire"):
+        return "You hold no other card"
+    if key == "shepherd":
+        return "Your discard pile is empty"
+    if key == "fire" and any(s.cards[d].key == "front" for cell in s.cells for d in cell.doors):
+        return "The Front Desk cannot be wrecked"
+    return "There is nothing to use it on"
 
 
 def _refused_at(s: Site, card: Card, place: int) -> Optional[str]:
@@ -148,7 +164,7 @@ class Port:
                 out.append(Action(f"no:{c}", card.name, "lay", f"k{c}", disabled_reason=why))
             else:
                 why = (f"This costs {card.cost}, and you have {s.money[side]}" if card.cost > s.money[side]
-                       else "No actions left" if s.acts < 1 else "There is nothing to use it on")  # the money first: actions come back by themselves
+                       else "No actions left" if s.acts < 1 else _useless(s, card, side))  # the money first: actions come back by themselves
                 out.append(Action(f"no:{c}", card.name, "play", f"k{c}", disabled_reason=why))
         out += self._not_there(s, side, have)
         if side == GUARDS:
