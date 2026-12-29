@@ -90,6 +90,12 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     const c = thing!.classList.contains('ty-fig') ? card(id) : undefined, heart = c ? heartOf(c) : { x: 0.5, y: 0.42, deep: 0 }, k = c ? r.height / sizeOf(c).h : 0;
     return { x: r.left + r.width * heart.x - home.left, y: r.top + r.height * heart.y - (thing!.dataset.air === undefined ? 0 : home.width < 700 ? 14 : 28) * k - home.top, w: r.width, h: r.height, deep: heart.deep * k };
   };
+  /** Where the number of what a life lost stands: on the far corner of its own banner, away from whoever strikes it (over theirs, under yours). Beside the banner it stood on the creature of the next lane,
+   *  as if that one had been hit (a filmer, 2026-12-29). */
+  const corner = (b: { x: number; y: number; w: number; h: number }, mine: boolean) => {
+    const cloth = b.h * ((own.current?.clientWidth ?? 0) > 700 ? 0.4 : 0.86);
+    return { x: b.x + b.w * 0.24, y: b.y - b.h * 0.42 + cloth * (mine ? 1 : 0.04) };
+  };
   const burns = (d: Omit<Drawn, 'key' | 'at'>, high: number, wide?: number, lives?: number) => bits.current?.add(blaze({ x: d.x, y: d.y + high * 0.54, size: high / 104, wide, lives, lands: d.late, from: d.flew && (d.dx || d.dy) ? { x: d.x + d.dx, y: d.y + d.dy } : undefined, flew: d.flew }));
   const draw = (some: Omit<Drawn, 'key' | 'at'>[]) => {
     if (!some.length) return;
@@ -151,7 +157,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
         if (!ends) bits.current?.add(gash({ on: struck?.querySelector('.ty-lift, .ty-pole'), x, y, dx, dy, size, mark, wool: cloth, after: lands })); // the last one tears the banner itself
       }
       if (!whom && !beside) hush(el(`stat:${to === board.you.id ? 'you' : 'foe'}.life`));
-      if (!whom && !beside) took(own.current, { x: b.x + b.w * 0.62, y: y + 4 }, Math.min(b.w * 0.34, 66) * (row.of > 1 && !last ? 0.8 : 1), all, felt);
+      if (!whom && !beside) took(own.current, corner(b, to === board.you.id), Math.min(b.w * 0.34, 66) * (row.of > 1 && !last ? 0.8 : 1), all, felt);
       if (still()) continue;
       const body = el(`thing:${from}`), grow = Number(body?.style.getPropertyValue('--k')) || 1;
       if (a && body && !moved.has(from)) {
@@ -290,7 +296,8 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     if (bled) {
       const at = falls.find(({ t }) => t === board[bled].id);
       hush(el(`stat:${bled}.life`));
-      if (at) took(own.current, { x: at.x + at.w * (banner ? 0.75 : 0.45), y: at.y + 4 }, Math.min(at.w * 0.42, 66), loses, lands);
+      const struckAt = box(board[bled].id);
+      if (at && struckAt) took(own.current, corner(struckAt, bled === 'you'), Math.min(struckAt.w * 0.34, 66), loses, lands);
       if (!banner && (bled === 'you' || !burn)) say(bled === 'you' ? hardOf(loses, board.you.life) : { nick: 'graze', hurt: 'hit', maim: 'slam' }[hardOf(loses, board.foe.life)], { after: lands / 1000, pan: pan(first.x) });
     }
     if (does === 'counter') cut.current = el(`thing:${first.t}`);
