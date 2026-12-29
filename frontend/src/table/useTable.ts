@@ -60,6 +60,9 @@ export interface Table<B extends Board = Board> {
   /** They only answer what you did with a thing of yours in your own turn (a guard, a block, a pass), and have not thought about it for long
    * nor held up a card: your turn goes on. What you could use stays lit, and what you press has its turn afterwards. */
   answers: boolean;
+  /** Your own turn goes on, and something of theirs that you have set off is still to be seen, however long it takes. The button that ends the turn stays
+   * where it is, unlit, and a press on it has its turn when that is over: it was "Next" for a quarter of a second, and swallowed the press (Yu-Gi-Oh!, 29 December 2026). */
+  amid: boolean;
   /** What you could do before that, without the thing you did it with; the next moves once they are known. */
   open: readonly Move[];
   /** It is your move and the board has caught up; `moves` is empty otherwise. */
@@ -358,7 +361,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     const timer = setTimeout(() => setLong(true), ANSWERS_MS);
     return () => clearTimeout(timer);
   }, [yours, holdsUp, thinking]);
-  const answers = did !== null && !yours && !busy && back === null && !long && !holdsUp && (page!.turn === 'foe' || steps.slice(shown + 1).some((s) => s.by === 'foe'));
+  const amid = did !== null && !yours && !busy && back === null && (page!.turn === 'foe' || steps.slice(shown + 1).some((s) => s.by === 'foe')), answers = amid && !long && !holdsUp;
   const open = useMemo(() => (!page || page.turn === 'you' ? page?.moves ?? [] : asked.current.filter((m) => did === null || m.source !== did.source)), [page, did]);
   const beatMs = pace * (told?.beats[begun - 1] ?? 0), standsMs = coming ? pace * (told?.stands ?? 0) : 0;
 
@@ -397,7 +400,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     page, steps, step, board, coming, beats, beat: beats[beats.length - 1] ?? null, beatMs, standsMs, pace, shows, upMs, keep,
     rests: () => (rest.current.n !== at ? 0 : Math.max(0, pace * atIt(steps, at, (game ?? {}) as Reader<B>, rest.current.still) - (Date.now() - rest.current.at))),
     watching: page !== null && (page.turn === 'foe' || !caughtUp),
-    thinking, answers, open,
+    thinking, answers, amid, open,
     yours, busy, lookingBack: back !== null, ask: yours ? page!.ask : null, moves,
     over: caughtUp && !course ? page?.over ?? null : null, ended: caughtUp && back === null && !course ? page?.over ?? null : null,
     replayed: course !== null, replay,
@@ -433,5 +436,5 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     skip: () => show(last),
     revisit: setBack,
     gone, offline,
-  }), [game, at, page, moves, steps, step, board, coming, beats, beatMs, pace, shows, upMs, told, begun, back, paused, shown, show, caughtUp, thinking, answers, open, yours, busy, watch, gone, offline, id, send, line, undo, keep, course, replay, last]);
+  }), [game, at, page, moves, steps, step, board, coming, beats, beatMs, pace, shows, upMs, told, begun, back, paused, shown, show, caughtUp, thinking, answers, amid, open, yours, busy, watch, gone, offline, id, send, line, undo, keep, course, replay, last]);
 }

@@ -107,7 +107,7 @@ const STOPS_MS = 90;
 const TAKES_MS = 40;
 /** What the person's hand does: a card comes under the pointer, is marked, taken up, held over a place that takes it, let go there or put back. */
 function useHandHeard(): void {
-  const { raised, hold, sent, aim, marked, gathered, notes, table, pointer, looking } = usePlay();
+  const { raised, hold, sent, aim, marked, gathered, notes, table, pointer, pressedAt, looking } = usePlay();
   // Under a finger nothing ticks as it passes: what is heard is that a card or a sign has opened to be read, and that it has closed.
   const read = looking && pointer.current.touch && !hold ? looking.id : null, open = useRef(read);
   useEffect(() => {
@@ -125,7 +125,7 @@ function useHandHeard(): void {
     if (prev.n !== now.n) return;
     if (sent && !prev.sent) {
       letGo.current = now.n;
-      return source ? say('drop') : undefined;
+      return source || (pressedAt.current!.word === undefined && aim?.startsWith('thing:')) ? say('drop') : undefined; // a card chosen out of several is given with it: five were, one after another, and nothing was heard (Yu-Gi-Oh!, 2026-12-29)
     }
     if (notes && now.note !== prev.note && !hold && notes.at !== null) return say('refuse');
     if ([...gathered].some((id) => !prev.gathered.has(id))) return say('aim');

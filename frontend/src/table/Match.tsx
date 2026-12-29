@@ -465,18 +465,35 @@ function TurnCalls({ table, game, opens, covered }: { table: Table; game: GameMo
     calls.current[words] = known + 1;
     setCall({ words, to, brief: known >= KNOWN }); // each a call of its own: the same words twice are said twice
   };
+  const { coming } = table, comes = coming && !table.lookingBack && !table.page?.watch && comesToYou(table.steps, coming.n, game) ? coming : null;
   // Their turn began without a sign: a thin line at the edge, and the first card was on its way (three games of three, 2026-12-29).
   const whose = table.board && !table.over && !table.lookingBack && !table.replayed ? turnOf(table.board, game) : null, whoseWas = useRef(whose);
   useEffect(() => {
     if (table.lookingBack) return;
     const before = whoseWas.current;
     whoseWas.current = whose;
-    if (covered || before !== 'you' || whose !== 'foe' || table.page?.watch) return;
+    if (covered || table.page?.watch) return;
+    if (before === 'foe' && whose === 'you' && coming && !comes && table.beats.length && last.current !== turn && coming.board.turn === turn) { // it goes over in the middle of what is told: now, and not before the deed that ended their turn
+      const say = game.banner ? game.banner(table.board!) : 'Your turn';
+      if (say === null) return;
+      last.current = turn;
+      first.current = false;
+      calledOut(say, 'you');
+      return hear('turn', { after: say ? LANDS_S : 0 });
+    }
+    if (before !== 'you' || whose !== 'foe') return;
     const say = game.theirBanner ? game.theirBanner(table.board!) : 'Their turn';
     if (say !== null) calledOut(say, 'foe');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [whose, table.lookingBack, covered]);
-  const { coming } = table, comes = coming && !table.lookingBack && !table.page?.watch && comesToYou(table.steps, coming.n, game) ? coming : null;
+  const theyBegin = !!game.callsFirst && !covered && !opens && whose === 'foe' && table.step?.n === 0 && !table.page?.watch;
+  useEffect(() => {
+    const say = !theyBegin ? null : game.theirBanner ? game.theirBanner(table.board!) : 'Their turn';
+    if (say === null) return;
+    calledOut(say, 'foe');
+    hear('theirs');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [theyBegin]);
   useEffect(() => {
     const say = !comes || covered || last.current === comes.board.turn ? null : game.banner ? game.banner(comes.board) : 'Your turn';
     if (say === null) return;
@@ -501,7 +518,7 @@ function TurnCalls({ table, game, opens, covered }: { table: Table; game: GameMo
     const timer = setTimeout(() => {
       called = true;
       calledOut(say, 'you');
-      if (table.step?.n && !first.current) hear('turn', { after: say ? LANDS_S : 0 }); // the first of all begins with the match
+      if (game.callsFirst || (table.step?.n && !first.current)) hear('turn', { after: say ? LANDS_S : 0 }); // the first of all begins with the match
       first.current = false;
     }, Math.max(table.rests(), Math.min(LIES_MS, table.pace * 0.3, comesDown())));
     return () => {

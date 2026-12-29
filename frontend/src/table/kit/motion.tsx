@@ -149,6 +149,7 @@ export function strike(source: HTMLElement, target: HTMLElement, { by, at, heavy
   return swing;
 }
 
+const SHAKES_PX = 14;
 /** The way of a thing that jumps to where it stands now, `high` pixels over the straight line. */
 const arc = (x: number, y: number, grown: number, high: number): Keyframe[] => Array.from({ length: 9 }, (_, i) => {
   const t = i / 8, left = 1 - t;
@@ -333,12 +334,13 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
         if (played && !el.dataset.leap) {
           this.goesDown(el, id, to, a.x - b.x, a.y - b.y, grown);
         } else if (Math.hypot(x, y) > 2 || Math.abs(grown - 1) > 0.03) {
-          const leap = next ? Number(el.dataset.leap) || 0 : 0, closes = next && falls.has(zones.get(id) ?? '');
+          const over = Math.hypot(x, y) > SHAKES_PX || Math.abs(grown - 1) > 0.03 ? { zIndex: 40 } : {}, leap = next ? Number(el.dataset.leap) || 0 : 0, closes = next && falls.has(zones.get(id) ?? '');
           // It is still in the air and has only another place to come down on.
           if (el.dataset.lands !== undefined) el.animate([{ translate: `${x}px ${y}px` }, { translate: '0 0' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.25,1)', composite: 'add' });
           else if (leap) el.animate(arc(x, y, grown, leap), { duration: leapMs(Math.hypot(x, y)), easing: 'cubic-bezier(.4,.1,.5,1)' });
           else el.animate(
-            [{ translate: `${x}px ${y}px`, scale: String(grown), zIndex: 40 }, { translate: '0 0', scale: '1', zIndex: 40 }],
+            // Moved a little, as when the table shakes under a blow, it stays where it lies among the others: their stones jumped before the dragon that dealt the last one (Yu-Gi-Oh!, 2026-12-29).
+            [{ translate: `${x}px ${y}px`, scale: String(grown), ...over }, { translate: '0 0', scale: '1', ...over }],
             { duration: next ? 300 : 180, easing: closes ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.2,.8,.25,1)', delay: closes ? lands + LIES_MS : 0, fill: 'backwards' },
           );
         }
