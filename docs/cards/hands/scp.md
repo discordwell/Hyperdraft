@@ -8,14 +8,10 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - F = scp3-desk: knows card games, at a desk, Regular and then Hard
 - Y = scp3-wiki: reads the wiki first and plays to win, Hard and then Regular
 - R = scp3-phone: on a phone held sideways, Regular and then Hard
+- G = scp4-desk: knows card games, at a desk, Regular and then Hard
+- S = scp4-phone: on a phone held sideways, Regular and then Hard
 
 ## WRONG
-
-### F9 WRONG: a card I have seen in the office turns its back again, and I took that for its being gone
-where: match 2, turn 8 to turn 10, pictures 180, 184, 189
-did: saw The Amnestic Broadcast in the office in turn 8; it stood face up in the office window until my turn ended
-expected: that it stays face up while it is still there, as the window shows known cards among backs; so five backs in turn 9 told me it had been laid in cell 4
-saw: in turn 10 I found The Amnestic Broadcast in the office again; it had been there all the time, shown as a back in turns 9 and 10
 
 
 ## CANNOT TELL
@@ -364,6 +360,36 @@ saw: the match lay lit over the office without the sign "Break in", then was bac
 added: the wiki, found by typing "office twice", under "Why can't I break into this cell?": "The office can be broken into once a turn." How to play, "A break-in" and "Behind the curtain" had not told me on the parts I read.
 **looked up:** mended in 6f12d2aaa5: "The office is on its guard until your next turn"
 
+### ~~F9 WRONG: a card I have seen in the office turns its back again, and I took that for its being gone~~
+where: match 2, turn 8 to turn 10, pictures 180, 184, 189
+did: saw The Amnestic Broadcast in the office in turn 8; it stood face up in the office window until my turn ended
+expected: that it stays face up while it is still there, as the window shows known cards among backs; so five backs in turn 9 told me it had been laid in cell 4
+saw: in turn 10 I found The Amnestic Broadcast in the office again; it had been there all the time, shown as a back in turns 9 and 10
+**looked up:** mended in 4eee83f446 and 37d2461bc6: what you have seen there stays in the office's window, with a question mark once it may have been laid
+
+### ~~F10 WRONG: the card I play lies over the card beside it while I have to choose one from my hand~~
+where: match 2, turn 13, picture 212
+did: played The Moral Injury, which asks for a card of my hand to burn
+expected: all the cards I may choose in full view
+saw: The Moral Injury stands large in the middle of the hand and covers The Borrowed Lock but for a narrow strip; the plate "Choose what it goes for, or put it back" lies over cells 1 and 2 and does not say that a card of my hand is wanted
+**looked up:** mended in 69044a463b and 37d2461bc6: the card stands over the hand, and "Choose a card of your hand"
+
+### ~~F11 WRONG: the end page names only two of the four cards that still lay behind curtains~~
+where: match 2, turn 14, pictures 223-4 and 224
+did: won by a break-in into the office while cells 1 to 4 were all filled
+expected: under "Behind the other curtains" all four
+saw: The Night Desk and The Blindfold Theater only. The table had just shown The Night-Shift Archivist in cell 3 and The Answer Box in cell 4 as well; the end page leaves both out, and its sheet covers cell 3
+**looked up:** mended in 37d2461bc6: all that still lies there, also what you had opened
+
+### ~~F12 WRONG: "Look back" shows the table so dark that the cards can hardly be made out~~  (also G4, G8)
+where: match 2, after the end, picture 227
+did: pressed "Look back" and closed "What happened"
+expected: the table as it stood at the end, to look at
+saw: the pictures in all four cells, the guards' five open cards in the office and my own hand lie under a dark veil; the names under the pictures are dark grey on black. My stolen monsters are gone from their place at the left, only "10/9" stands there. At the very end (picture 223-4) the same cards were bright for a moment.
+**looked up:** mended in 37d2461bc6: the table in its own light, with your loot
+**looked up:** G4: the same: "Look back" shows the table in its own light, with your people and your loot (37d2461bc6)
+**looked up:** G8: the same: the end's own light (37d2461bc6)
+
 ### ~~Y1 WRONG: the note about one possible card covers the other possible cards I am comparing~~
 where: tutorial, round 1, pictures 010 and 011
 did: rested the pointer on the second of the three possible cards behind the curtain, then on the "8 /29" sign
@@ -602,7 +628,163 @@ where: match 2, turn 9, picture 181
 did: pressed cell 3, whose door lies under my hand
 expected: the cross beside the door's number
 saw: the cross at the top corner of my card Rook Team Helix, as if that card were meant; a hand of the figure on the ladder also looks out between two of my cards
+
+(added to 12, match 2, turn 16, picture 259: the same again: "You break the door with Chief Sato, for 1" and under it "Chief Sato breaks The Front Desk for 1")
+
+(added to 16, match 2, turn 11, picture 199: pressing cell 2, the figure of my leader stands on my hand, on top of the card The Crowded Safehouse)
 **looked up:** mended in 0b900cbe6d: the hand ends where the doors begin, and nothing of a door lies under it
+
+### ~~R17 CANNOT TELL: at a door, "Turn back" does not say that it brings me 3 money~~
+where: match 2, turn 13, picture 222
+did: with The Quiet Motorcade in play ("The first time you turn back each turn, gain 3 money") I broke into the Office and stood before The Front Desk
+expected: "+3" on the button "Turn back", as "Break it" carries its price
+saw: only "Turn back"; the 3 money came afterwards
+**looked up:** mended in 4eee83f446 and 37d2461bc6: "Turn back +3"
+
+### ~~R18 CANNOT TELL: which of two shown cards I take in the Office~~
+where: match 2, turn 16, pictures 250 and 255
+did: the guards had shown me their hand, The Mirror That Interviews You and The Night Desk; I broke into the Office
+expected: the two cards I know lie open there, or a word that chance decides
+saw: two card backs and "Take one"; whether I may choose, or which is which, is not said. I pressed "Take one" and got The Mirror
+**looked up:** mended in 37d2461bc6: "See one at random", and over the backs the cards that are among them
+
+### ~~R19 WRONG: with eleven cards in hand most of them cannot be told apart~~
+where: match 2, turn 14, picture 237
+did: opened a lie with The Red-String Office in play, my hand grew to 11
+expected: to see at least the picture or the signs of each card
+saw: ten strips about 35 dots wide in the picture, 17 on the page, the price discs overlapping and the signs under the pictures cut off; each has to be held to know what it is
+**looked up:** mended in 37d2461bc6: a very full hand has half as much room again; more there is not on a phone held sideways
+
+### ~~R20 WRONG: while the first page lights up again, the two rows of deck pictures stand in pale boxes~~
+where: after match 2, back on the first page, picture 260 (gone in 261)
+did: pressed "Other decks" after the match
+expected: the whole page to brighten evenly
+saw: around both groups of small deck pictures a lighter rectangle than the dark wall about it, until the light is full
+**looked up:** mended in 37d2461bc6: their wall goes dark with the house
+
+### ~~G1 WRONG: the panel that opens for a cell covers the number of heat on that very cell~~
+where: match 1, turn 1, picture 014
+did: rested the pointer on cell 1
+expected: to weigh the panel's "burns 2-4" against the heat on the card, which stands as a flame and a 1 beside the cell
+saw: the panel lies over the 1; only the flame is left to see, and the panel itself does not say how much heat is on it
+**looked up:** mended in 37d2461bc6: the heat stands on the panel too
+
+### ~~G2 WRONG: the "Take" tag lies over the one line of the card that says what it does~~
+where: match 1, turn 1, pictures 026 to 029 (Archive Sprint, "Choose two")
+did: rested the pointer on each of the cards on offer
+expected: to read the card with its signs, since it grows as I point at it
+saw: the yellow "Take" lies over the signs at the foot of the card ("+3", "+2", the struck-out flame); the words stand in a green panel further off
+**looked up:** mended in 37d2461bc6: "Take" hangs under the card
+
+### ~~G3 CANNOT TELL: why the guards let me walk to a monster ready to be locked up, with the price of the door in their hand~~
+where: match 1, turn 6, pictures 077 and 078, then turn 7, picture 081
+did: broke into cell 1 (3 heat, one open door before it); the guards had 10 money
+expected: that they would close the door, since the next turn they could have locked up what lay there
+saw: "The Black Files leaves the door open", and I stole Red Room Static. A turn later they closed the same door (The Blindfold Theater, it cost them 1) before a card that was a lie
+**looked up:** meant so: that is how the computer plays; its strength is not touched, it stands in scp.balance.md
+
+### ~~G5 CANNOT TELL: when The Mirror That Interviews You goes back to the guards and when I keep it~~
+where: match 1, turn 4, picture 059, against turn 8, pictures 094 to 096
+did: found one in the office in turn 4, and found the other in cell 2 in turn 8
+expected: that the same monster does the same thing
+saw: the one in the office was mine at once (+2); the one in the cell went back to the guards' hand, and only then did its card say "It has gone back to the guards' hand once. The next time it is found, it is stolen."
+**looked up:** meant so: its card says "the first time it is found in a cell"; in the office it is stolen at once, as the wiki says
+
+### ~~G6 CANNOT TELL: whether a second door may go before the same cell, because the card in my hand covers the place it goes to~~
+where: match 2, turn 1, picture 126
+did: pulled The Recursive Hallway over the doorway of cell 1, where The Silver Lattice already stood
+expected: a frame round the doorway of cell 1, as round the office and cells 2, 3 and 4
+saw: no frame at cell 1, only the card. After pulling it further up the frame came out from under it (picture 127), and let go over the doorway the door went in
+**looked up:** mended in 6cb589850c: a held door is smaller, and both doorways are seen
+
+### ~~G7 CANNOT TELL: why the thieves still held 3 cards after my card had burned some~~
+where: match 2, turn 5, picture 157
+did: played The Amnestic Broadcast (one break-in the turn before, so 2 cards) against a hand of 3
+expected: that the 3 beside the thieves would become a 1
+saw: it stayed 3. "What happened" cleared it up: "Burned: The Borrowed Lock, The Volunteer Bell (draw 2)". On the table itself nothing says so
+**looked up:** mended in 6cb589850c: the card that burns them comes down lower, and the thieves' number of cards says -2
+
+### ~~S1 WRONG: the small words "You play" and "Against" on the first page run into the big deck name under them~~
+where: before match 1, first page, picture 002
+did: looked at the first page
+expected: the small line to stand clear above the deck name
+saw: the tails of "You play" and "Against" touch the tops of "The Graves Job" and "The Black Files"; the same with each deck I pressed (003, 004, 005)
+**looked up:** mended in 37d2461bc6
+
+### ~~S2 WRONG: the lowest line of signs on the cards in my hand is cut off by the bottom of the screen~~
+where: match 1, turn 1, picture 030
+did: looked at my hand
+expected: to read the numbers of a card without opening it, since the upper signs are shown
+saw: the third line under the flame and the lock is cut through by the screen's edge, and the briefcase card shows no signs at all but its price; I had to hold a finger on each card
+**looked up:** mended in 96b020957b: the cards are lower there, and their last line of signs stands above the edge
+
+### ~~S3 CANNOT TELL: my first tap on "Lock up" did nothing, the same tap a moment later worked~~
+where: match 1, turn 2, pictures 048 and 049, then 050
+did: tapped beside the open card to close it, then tapped the yellow "Lock up" on cell 1
+expected: the monster to be locked up
+saw: the page stood as before, four red lamps, nothing marked; the second tap on the same place locked it up
+- again in turn 3, picture 059: closed a held card's panel by tapping beside it, waited for a picture, tapped the deck: nothing; the same tap once more took. So the first tap after closing a card panel is lost.
+**looked up:** mended in 9fff8f602b, for every game: the first tap had fallen on the held-up card's own picture and did nothing, so the second only closed it. Now a touch on the picture closes it
+
+### ~~S4 WRONG: the words on the deck are cut off at both ends~~
+where: match 1, turn 3, picture 060
+did: tapped the deck to draw a card
+expected: a readable word on what to do next
+saw: a green band over the deck with only "p aga" on it, the rest cut off left and right (I guess "Tap again")
+- cleared up for 3 (turn 4, pictures 070, 071): the place I tapped to close lay on the big card itself, which does not close it; my next tap only closed the panel. A tap on the open big card does nothing.
+**looked up:** mended in 96b020957b
+
+### ~~S5 CANNOT TELL: the choice "Show it" / "Pay -4" does not say who gets the 4 money~~
+where: match 1, turn 4 (the thieves' turn), picture 076
+did: read the small panel at the top with a tiny picture and the two yellow papers
+expected: to be told what is asked of me and what each answer does; I took the 4 for a price that just goes away
+saw: no words about it; only holding a finger on the tiny picture (077) told me "or pay them 4 money", which would have let them steal the card I was guarding. The panel also covers the counters of my deck and my thrown away cards
+**looked up:** mended in 0e28ae5881: "Show them" and "Pay them −4"
+
+### ~~S6 WRONG: before I played a break-in card, my money did not show what I would pay~~
+where: match 2, round 3, picture 145
+did: tapped The Door That Opens Sideways (price 1), tapped cell 2, looked before pressing "Play"
+expected: the money to show 3 with 2 over it, as it did for The Red-String Office (120) and for Ilya's look (123)
+saw: a plain 3; after "Play" it was 2 (146). The little row of my cards on the curtain also counted six, though the played card leaves the hand and five were left
+**looked up:** mended in 6cb589850c: with a break-in card held, your money and your cards show what is left once it is paid
+
+### ~~S7 CANNOT TELL: one card asks me to press "Play" after I chose the cell, another is gone at the first tap on the cell~~
+where: match 2, round 4, picture 155
+did: tapped The Press Conference, then tapped cell 2 to choose it
+expected: cell 2 marked and a yellow "Play" to press, as with The Door That Opens Sideways (145) and with Ilya's look (123)
+saw: the card was played at that tap, one match burned, the guards had paid 4; "Undo" stood grey
+- a guess on 7 (round 5, picture 164): with several cells to choose from the page marks the one I tap and waits for the yellow button; in round 4 cell 2 was the only one left to choose, and there the first tap already did it. The page does not say so.
+**looked up:** mended in 6cb589850c: every card that points at a cell waits for "Play", also where one cell is left to choose
+
+### ~~S8 WRONG: the page promises me 2 points for a break-in that cannot bring them~~
+where: match 2, round 5, pictures 166 and 167
+did: looked into cell 2 with Ilya (The Mirror That Interviews You, a second one, never found before), then tapped the cell to break in
+expected: a sign that it would slip back, since holding a finger on it says "The first time it is found in a cell, it goes back to the guards' hand."
+saw: an open lock and "+2" over the cell. Ilya's figure also stood in front of my second card then and hid its price
+**looked up:** mended in e5da41e56c: a hand slipping away, or a shut lock, stands there instead of points that cannot come; checked at every position the players stood in
+
+### ~~S9 WRONG: the yellow "Take" under a chosen card does not take it, it puts the card back~~
+where: match 2, round 6, pictures 180 and 181
+did: Archive Sprint, "Choose two": tapped The Counterfeit Oracle, it rose with a yellow paper "Take" under it, tapped the middle of that paper
+expected: the card to come to my hand
+saw: the card sank back, nothing taken, still "Choose two". Tapping the card itself a second time took it ("Choose one more", 183)
+- the second card (pictures 184, 185): a tap on the yellow "Take" under The Borrowed Lock did not take it either; this time the card stayed up and only then a second button "Take The Borrowed Lock" came at the lower right. In round 3 "Hire" under Chief Sato did the same: what hired her was my next tap at the lower right, which I had meant for "End turn" (151).
+**looked up:** mended in 6cb589850c: "Take" under the chosen card takes it
+
+### ~~S10 WRONG: the big picture of what I opened left out that I lost Chief Sato by it~~
+where: match 2, round 7, pictures 194-1 and 194
+did: played The Counterfeit Oracle on cell 3 and looked at what was shown
+expected: everything that happened to stand there, as my money and cards did
+saw: "The Blank Folder: A lie, +1, +2, +2" and nothing about the crew; then Chief Sato was simply no longer there. Only "What happened" (195) says "Chief Sato is lost", and holding the thrown away card (196) says why: "It also arrests one of the crew."
+- to 6 (round 8, picture 208): the same card on a cell with three doors did show 3 with 2 over it. So it is shown sometimes and sometimes not.
+**looked up:** mended in 6cb589850c: the great picture says that one of the crew goes, and they are led away in the torch's light in the drain
+
+### ~~S11 WRONG: pale words on the pale sky of the last page can hardly be read~~
+where: match 2, the end, picture 216
+did: read what stands under my loot
+expected: to read which cards lay behind the other curtains, as after match 1 (107)
+saw: "Behind the other curtains", "The Low Alarm", "A lie", "The Carbon-Copy Ghost" in white and pink on the light evening sky and the reeds; I had to guess at the first line
+**looked up:** mended in 6cb589850c: dusk lies behind the lines on the last page
 
 
 ## After each fight
@@ -691,6 +873,19 @@ Hard. I played the guards, The Long Corridor (Warden Vela Cross), against the th
 - Also round 14: Knife heated twice, locked up, the second Knife laid in the same cell. It needed the thieves to have left the unheated card in cell 3 alone.
 - Best turn of theirs: round 11. The Door That Opens Sideways past The Black Vault: 2 points and 3 money. They had turned back at that vault one action before, opened a lie in cell 3 and drew 2 cards for it with The Red-String Office.
 
+# Match 2
+
+- Strength: Hard. My deck: The Red Rite (thieves). The other side: The Black Files (guards).
+- Won, 10 points to 2, in round 14.
+- What it asked of me: to weigh each turn how many cards I must still hold when a curtain might be a lie, and what is left for the guards to burn in their own turn. And to choose between the office, where nothing but a monster can burn cards, and the cells.
+- How I stood: at the start 5 money, 6 cards. At my lowest: round 1, 3 cards left after two lies in a row; round 10, 2 money after The Front Desk with 5 points; round 13, 2 cards in hand with The Amnestic Broadcast known to be in their office. At the end 6 money, 6 cards; the guards 28 money, 5 cards.
+- From which turn on I knew: round 13, when The Concrete Saint in cell 3 brought me to 8. Only two Mirrors were left then; any one was enough for me and the guards needed both.
+- The card I did not want by then: Agent No-Name. I held it from round 1 until Sister Redline burned it in round 6; there was always something better to do with the action. The Quiet Motorcade likewise in rounds 10 and 11.
+- Turns in which there was nothing to decide: none whole. The last action of rounds 7, 8 and 11 was only a card drawn, because the office can be entered once a turn and the money was gone.
+- Where the points came from: four monsters out of the office (7 points: Red Room Static, The Helpful Knife, The Concrete Saint, The Mirror That Interviews You), two out of cells (3 points). When it ended all four cells held lies.
+- Best turn of mine: round 13. The Moral Injury burned the other Moral Injury: from 2 money to 11 with The Debt Chapel. Then The Counterfeit Oracle into cell 3, Rook Team Helix through The Recursive Hallway for 3, and The Concrete Saint out: 2 points. It needed both Injuries in hand (The Last Shepherd had fetched one the turn before), Helix on the table, and the guards swapping a card into a cell with 5 heat, which gave it away.
+- Best turn of theirs: rounds 2 to 4 taken together. Three heat at once on cell 1 behind an unknown door while I opened lies elsewhere, then Rain Inside the Elevator locked up for 2 in round 4. It needed me to leave the hot cell alone. In a single turn: round 11's Blank Folder in cell 4 behind three doors, which cost me 4 money, 2 cards and Rook Team Helix, and gave them 2 cards.
+
 ### Y
 
 # Before the matches
@@ -729,6 +924,62 @@ Their best turn: turn 7. The Broken Curfew into cell 1, so that I could close no
 - Turns with nothing to decide: none quite; turn 2 (heat and lock two monsters) went almost by itself.
 - Best turn, mine: turn 5, two Amnestic Broadcasts for 4 money, six burns against 4 cards. It needed their two break-ins of the turn before, and 4 money saved. Turn 4 set it up: Red Room Static locked up, which put 2 heat on both others, so that they had to come.
 - Best turn, theirs: round 4, broke The Silver Lattice with Chief Sato and stole The Paperclip Colony, then The Helpful Knife from the cell without a door, for 3 money each, and played The Volunteer Bell. It needed Sato, The Getaway Tunnel and 5 money.
+
+# Match 2: Hard, The Wrecking Crew (me, thieves) against The Black Files (guards). Won in round 16.
+
+- How it ended: my loot was worth 10 points of 9. The guards had 4 of 6.
+- What it asked of me: guess which laid cards are monsters and which are lies, count my hand against what a lie, a shot or The Amnestic Broadcast could burn, find money, and from round 9 on count which monsters were left in their deck.
+- Standing: began with 5 money, 6 cards, 0 points. Lowest: end of round 8, one card in hand, no money, 4 to 2 points; one Amnestic Broadcast would have ended it. By standing: round 10, 4 to 4 points, the guards one monster short of the win, I needing all three that were left. End: 10 points, 9 money, 11 cards.
+- Knew how it would end: not before the last press. From round 11 on (8 to 4) one single monster, The Mirror That Interviews You, decided for both; in round 16 the guards showed it in their hand with The Cover Story, and I had three tries at one of two cards. The first took it.
+- Card I did not want by then: Chief Sato, the second and third copy, and Rook Team Helix: one Sato in play broke every wall I met, and nothing in my hand broke alarms.
+- Turns with nothing to decide: round 15, after the one new cell was opened: I took money twice. Round 12 nearly.
+- Best turn, mine: round 11, three break-ins: The Concrete Saint from cell 2 (heat 5 by the time I stood before it), a lie in cell 3, The Mirror from cell 1, 4 to 8 points. It needed six cards in hand, The Crowded Safehouse, The Red-String Office (each lie brings 2 cards) and The Getaway Tunnel, and that every monster they held had just been laid.
+- Best turn, theirs: round 10, Red Room Static heated twice and locked up, 2 to 4 points, with 2 heat on both other laid cards; next to it round 11, Rotation Drill, which put The Concrete Saint into the cell with 3 heat, ready to be locked up. It needed the heat left behind on The Carbon-Copy Ghost.
+
+### G
+
+# Match 1: Regular, The Graves Job (me, thieves) against The Black Files (guards)
+
+- Won, 9 to 0, in round 9 of 30 (my ninth turn).
+- What it asked of me: to tell lies from monsters by how the guards treated a cell; to keep enough cards in hand for the next burn; to choose between a door and the office each turn (the office only once a turn).
+- As it began: 5 money, 6 cards, nobody on the table. Lowest: turn 4 with 3 cards and 3 money after a lie had burned 2 and The Amnestic Broadcast 3, still 0 points; and turn 5 with no card in hand at all after stealing The Concrete Saint, then 2 cards drawn. At the end: 9 money, 5 cards, Chief Sato and three gear cards.
+- I knew how it would end from turn 6 on: with The Night-Shift Archivist the guards put another card into the cell that already had 3 heat, which showed me where the monster was. The same thing gave me the last 2 points in turn 9.
+- The card I did not want: the second and third Chief Sato, since one breaks the office door for 1 each turn and I met no other wall; also Agent No-Name, for an alarm can be walked through.
+- Turns with nothing to decide: none whole; the third action of turns 5 and 8 was only to draw a card.
+- My best turn: turn 6. The Volunteer Bell (3 cards), The Borrowed Lock, then The Counterfeit Oracle into cell 1: 2 points, and 3 money back. It needed the guards to have traded a monster into that cell, 1 money for each of the two cards, and the draw.
+- Their best turn: round 4. Two heat on a lie, and The Amnestic Broadcast for 2 money, which burned 3 of my 5 cards. It needed my two break-ins of the turn before.
+
+# Match 2: Hard, The Night Shift (me, guards) against The Graves Job (thieves)
+
+- Won, 6 to 8, in round 9 of 30 (one action into my ninth turn). One more monster of any kind would have won it for them.
+- What it asked of me: to get two or three things into the cells each turn and guess which the thieves would open; to use what they opened (every break-in puts 1 heat on the other cells); to count their hand, since each burned card made them more careful.
+- As it began: 5 money, 6 cards, The Helpful Knife among them. Lowest: turn 8, with 5 points to their 8, 3 money, one monster left, and 22 money on their side. At the end: 1 money, 1 card, two lies still lying.
+- When I knew how it would end: not before the last picture of their turn 8, when they had opened the lie in cell 1, held no card, and only drew. In turn 7 I had thought it won, until The Broken Curfew.
+- The card I did not want: The Bureaucratic Labyrinth, of which I held two and three: it is weak when the thieves hold few cards, and I was burning their cards. They served as lies. A second Intake Wing likewise.
+- Turns with nothing to decide: none.
+- My best turn: turn 8. The Amnestic Broadcast burned 3 (their whole hand), then all four of my cards into the four cells, one monster and three lies, the first one free through The Intake Wing. It needed their two break-ins of the turn before, 2 of my 3 money, and an office left empty. They opened a lie, that put the heat on the monster in cell 4, and I locked it up with my next action.
+- Their best turn: round 7. The Broken Curfew into cell 1 past three open doors for 2 money, for The Paperclip Colony, worth 2 because they had one already. The same card had taken The Borrowed Moon (4 points) past two doors in round 3.
+- What my doors did in this match: none was ever closed. Cell 1 was entered three times: twice with The Broken Curfew, once when I left the doors open on purpose.
+
+### S
+
+# Match 1: Regular, me The Long Corridor (guards), against The Graves Job (thieves). WON, 6 to 8, in round 10.
+- What it asked of me: which card to lay behind which doors, how much heat to put on now, counting the thieves' money against the price of my doors plus what the monster costs them, and laying cards that are not monsters so that they spend turns and cards on them.
+- How I stood: 0 to 0 with six cards (four monsters, one door) at the start. Lowest at round 6: 1 to 8, one more stolen monster would have ended it, and that stayed so until the end. End: 6 to 8.
+- When I knew: round 9, in their turn, as they broke into cell 2 with 5 money and 2 for doors: Theater, Vault and Doorbreaker left them less than the 3 the Ocean asks. Until then I expected to lose.
+- Card I did not want by then: The Midnight Budget, the second one: money was never short after round 2. I laid it as a lie. In hand any monster was a burden from round 6 on, because the office can be robbed for 1.
+- Turns with nothing to decide: round 10 (two heat, lock up). None other.
+- Best turn, mine: round 9: laid The Basement Ocean in cell 2 behind The Doorbreaker Team and The Black Vault, set The Blindfold Theater before them, 1 heat, 2 money. The thieves walked past the Theater (that put a second heat on the Ocean), paid for the Vault and the shot, stood before the Ocean without the 3 money ("It stays"). It needed the two doors set the rounds before, and the lie with 4 heat in cell 1 that had kept them busy a turn.
+- Best turn, theirs: round 5: gained 2, played The Door That Opens Sideways past my newest door into cell 1, broke the two others for 4, stole the Ocean (3 points), then robbed the office. In round 4 The Cold Trail had taken 4 heat off that same Ocean and paid them 4 money. It needed Chief Sato and that money.
+
+# Match 2: Hard, me The Serpent's Hand (thieves), against The Black Files (guards). WON, 9 to 0, in round 9.
+- What it asked of me: to tell which curtains hid a monster (Ilya's look for 1 money, what had come back to their hand, where they put doors), how many cards I could afford to burn, and how to get past doors with 0 to 5 money.
+- How I stood: 0 to 0 with six cards and 5 money at the start. Lowest: round 7, no money and Chief Sato lost, but 5 to 0 ahead; in cards round 5 and round 8, four in hand while the page warned that up to 5 could burn. End: 9 to 0, three cards left in hand, two in the deck.
+- When I knew: round 9, as Ilya showed The Concrete Saint in cell 3 with no door before it. From round 8 (7 to 0) I expected it.
+- Card I did not want by then: The Hostile Benefactor (thrown away in round 7: a lie would have taken the money I needed for doors). The second Press Conference, thrown away in round 1, I missed later.
+- Turns with nothing to decide: none; the last actions of rounds 1 and 4 were near it (round 1 the last closed curtain without a door, round 4 taking 2 money).
+- Best turn, mine: round 8: Ilya's look into cell 2 (Red Room Static, 2 points, three doors), broke in only to see the first door (The Black Vault, 8) and turned back, which paid 3 through The Quiet Motorcade, hired Chief Sato, played The Door That Opens Sideways past the Vault, walked past The Night Desk (one card burned) and The Blindfold Theater, stole it. It needed the Motorcade on the table from the round before and the Sideways card, drawn that very turn.
+- Best turn, theirs: round 9: with The Night-Shift Archivist they put The Concrete Saint into cell 3, where 3 heat already lay from the monster I had stolen, so that it could be locked up the next turn, and covered cell 2. It needed the Archivist on the table and my own theft's heat. Before that, The Blank Folder in round 7 took Chief Sato from me though the Oracle kept my cards from burning.
 
 ---
 

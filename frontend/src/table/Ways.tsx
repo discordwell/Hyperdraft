@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { say } from './audio';
 import { LEVEL_WORDS, type Level } from './types';
 import { ScoreOn, scoreWords } from './YourRecord';
 
@@ -16,7 +17,7 @@ export function Ways({ game, levels, busy, isNew, onPlay, road, onLearn }: {
 }) {
   return (
     <div className="t-ways">
-      {levels.map((l) => <button key={l} type="button" className="t-button t-main t-start" disabled={busy} aria-description={game && scoreWords(game, l)} onClick={() => onPlay(l)}>{LEVEL_WORDS[l]}{game && <ScoreOn game={game} level={l} />}</button>)}
+      {levels.map((l) => <button key={l} type="button" className="t-button t-main t-start" disabled={busy} aria-description={game && scoreWords(game, l)} onPointerEnter={(e) => e.pointerType === 'mouse' && say('over')} onClick={() => onPlay(l)}>{LEVEL_WORDS[l]}{game && <ScoreOn game={game} level={l} />}</button>)}
       {road}
       {onLearn && <button type="button" className="t-button t-learn" data-new={isNew || undefined} disabled={busy} onClick={onLearn}>Tutorial</button>}
     </div>

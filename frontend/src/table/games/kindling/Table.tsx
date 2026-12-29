@@ -19,7 +19,7 @@ import { Candle, Flame, Match, Wisp } from './signs';
 import { Back, Slip } from './Slip';
 import { strikesOf } from './strikes';
 import { Tools } from './Tools';
-import { BENCH, SIDES, foretold, known, type Card, type KinBoard } from './types';
+import { BENCH, SIDES, foretold, known, type KinBoard } from './types';
 import { Wall } from './Wall';
 import { figuresOf, warm, warmPhotos } from './warm';
 
@@ -50,9 +50,9 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
       const cards = Object.values(seen.cards);
       warm(cards.flatMap(figuresOf));
       warmPhotos(cards, 280);
-      const formsOf = (c: Card) => [c.form, ...(c.can_become?.map((b) => b.form) ?? c.grows_into ?? [])].map((form) => seen.cards[form]), stand = SIDES.flatMap((w) => [seen[w].front, ...seen[w].bench]).flatMap((id) => (id && seen.cards[id] ? [seen.cards[id]] : []));
-      soon(stand.flatMap((c) => strikesOf(c, formsOf(c)))); // who stands there can strike next
-      soon((seen.you.hand ?? []).flatMap((id) => (seen.cards[id] ? strikesOf(seen.cards[id], formsOf(seen.cards[id])) : [])), 'later');
+      const stand = SIDES.flatMap((w) => [seen[w].front, ...seen[w].bench]).flatMap((id) => (id && seen.cards[id] ? [seen.cards[id]] : []));
+      soon(strikesOf(stand)); // who stands there can strike next
+      soon(strikesOf(cards), 'later');
     }, dawns && steps.length < 2 ? 900 : 0);
     return () => clearTimeout(later);
   }, [seen, dawns, steps.length]);

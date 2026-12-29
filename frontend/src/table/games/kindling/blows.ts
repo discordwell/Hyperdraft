@@ -1,6 +1,4 @@
 /** Every attack by its name: how the creature moves, and what goes at the enemy. */
-import type { Need } from './types';
-
 export type Motion = 'cast' | 'charge' | 'pounce' | 'rear' | 'swing' | 'spin' | 'dive' | 'sneak' | 'hop' | 'shake' | 'stretch';
 export type Act =
   /** From its mouth to the enemy, in an arc. */
@@ -19,8 +17,8 @@ export type Act =
   | 'wash'
   | 'beam';
 export type Sprite =
-  | Need | 'drop' | 'star' | 'puff' | 'gear' | 'bolt' | 'thorn' | 'note' | 'root' | 'claws' | 'paw' | 'ring' | 'scythe'
-  | 'jaw' | 'web' | 'needle' | 'feather' | 'coin' | 'mask' | 'zz' | 'lash' | 'confetti' | 'blade' | 'petal' | 'wave';
+  | 'ember' | 'rain' | 'leaf' | 'sun' | 'moon' | 'drop' | 'star' | 'puff' | 'gear' | 'bolt' | 'thorn' | 'note' | 'root' | 'claws' | 'paw' | 'ring' | 'scythe'
+  | 'jaw' | 'web' | 'needle' | 'feather' | 'coin' | 'mask' | 'lash' | 'confetti' | 'blade' | 'petal' | 'wave';
 
 export interface Thrown {
   act: Act;
@@ -60,7 +58,7 @@ export const BLOWS: Record<string, [Motion, ...Thrown[]]> = {
   Steam: ['stretch', t('fly', 'puff', 9, 84, '#f4f6f8', { spread: 110 })],
   Rewind: ['cast', t('sweep', 'gear', 2, 190, '#d8a044')],
   'Wash Away': ['stretch', t('wash', 'wave', 1, 420, RAIN)],
-  Poke: ['charge', t('fly', 'thorn', 1, 84, '#8a6238', { arc: 0 })],
+  Poke: ['charge', t('fly', 'leaf', 1, 84, LEAF, { arc: 0 })],
   'Shake the Tree': ['shake', t('fall', 'leaf', 13, 44, LEAF, { spread: 260 })],
   Scatter: ['spin', t('fly', 'leaf', 14, 46, '#d8642a', { spread: 200, arc: 80 })],
   'Three Songs': ['cast', t('fly', 'note', 9, 48, '#f08aa8', { spread: 150, arc: 120 })],
@@ -86,7 +84,7 @@ export const BLOWS: Record<string, [Motion, ...Thrown[]]> = {
   Pickpocket: ['sneak', t('back', 'star', 2, 50, '#fff0c4', { arc: 80 })],
   Boo: ['stretch', t('burst', 'ring', 2, 230, MOON)],
   'Borrowed Face': ['spin', t('at', 'mask', 1, 200, '#fbf1d9')],
-  Doze: ['cast', t('fly', 'zz', 5, 56, '#8fb8f0', { arc: 110, spread: 110 })],
+  Doze: ['cast', t('fly', 'puff', 5, 56, '#8a94b8', { arc: 110, spread: 110 })],
   Forget: ['stretch', t('wash', 'puff', 9, 210, '#8a94b8'), t('burst', 'star', 7, 34, PALE)],
   Shake: ['shake', t('fly', 'note', 4, 44, EMBER, { arc: 90, spread: 90 })],
   Shriek: ['stretch', t('burst', 'ring', 3, 260, EMBER)],
@@ -114,7 +112,7 @@ export const BLOWS: Record<string, [Motion, ...Thrown[]]> = {
   Dive: ['dive', t('burst', 'feather', 8, 46, PALE)],
   Riposte: ['charge', t('at', 'blade', 1, 200, PALE)],
   Together: ['charge', t('fly', 'thorn', 3, 130, '#b98a43', { arc: 0, spread: 120 })],
-  'Bring It Down': ['pounce', t('close', 'jaw', 1, 180, '#7f9a7a')],
+  'Bring It Down': ['pounce', t('at', 'claws', 2, 180, '#7f9a7a')],
 };
 /** What closes over one of its own that somebody swallows, on the bench. */
 export const JAWS: Thrown = t('close', 'jaw', 1, 150, '#6f8a3a', { shut: 0.17 });

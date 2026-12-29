@@ -138,6 +138,14 @@ it.each(HANDS)('drawn along the row he takes the others along, and they all atta
   expect(looked.some((line) => line.split('\n').length === many)).toBe(true); // what all of them do, asked of the rules
 }, 30_000);
 
+// Each attacker was sent by himself, seven drags for seven (2026-12-29).
+it('one press lines up everybody who can attack, and fights nothing yet', async () => {
+  size = 'desk';
+  await sit('ready');
+  fireEvent.click(screen.getByText('All attack'));
+  await waitFor(() => expect(new Set(sent)).toEqual(new Set(['Stag', 'Unicorn', 'Bear Cub', 'Magpie'].map((name) => `Line up ${name} to attack`))), { timeout: 5000 });
+}, 30_000);
+
 // The second one pressed let go of the first.
 it.each(HANDS)('pressed one after another they all attack, and one of them pressed again goes home: %s', async (at, by) => {
   size = at;

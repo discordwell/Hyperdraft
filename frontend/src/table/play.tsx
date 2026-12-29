@@ -1216,7 +1216,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
           drop();
           note(ownRefusal(s.moves, s.hold), thing(s.hold.source!));
           say('refuse');
-        } else if (was?.hand && !game.goesHome && hasThings(s.asked) && overBoard(e)) {
+        } else if ((was?.hand || s.moves.some((m) => m.source === s.hold!.source && m.kind === 'play')) && !game.goesHome && hasThings(s.asked) && overBoard(e)) { // or one that is played from elsewhere (Nine Fires' stones)
           setBy('click'); // a card taken out of the hand goes on being aimed
           note(besides(s.asked), POINTER);
           say('refuse');

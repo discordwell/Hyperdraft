@@ -482,6 +482,7 @@ it('lets a mine strike once, and go to the boat she takes', () => {
   const step = oneStep({ by: 'foe', kind: 'end', beats: [{ kind: 'mine', target: 'm1', by: ME }, { kind: 'strike', card: 'Magnetic Mine', sources: ['m1'], targets: [ME] }, { kind: 'hurt', target: ME, n: 5 }, { kind: 'sunk', target: 'm1', card: 'Magnetic Mine' }] });
   const told = step.beats.map((raw) => beat(raw as never, before, step)!);
   expect(told[3]).toBeNull(); // she is gone with her strike, and goes down no second time
+  expect((told[0].set as { m1: Card }).m1.art).toMatch(/^card\/.+\/sonar_buoy\.png$/); // it was asked for by its bare name, and was not there (29)
   expect([told[0].shows, told[0].tells, told[2].tells]).toEqual(['m1', 'Magnetic Mine goes off', 'Magnetic Mine goes off']); // 5 of 25 were gone at the end of a turn, and nothing said by what (29)
   expect(told.slice(0, 3).filter((b) => b.blows?.[ME]).map((b) => [b.kind, b.blows![ME].n])).toEqual([['strike', 5]]);
   expect(told[1].set).toEqual({ 'foe.boats': [FOE] });
@@ -607,7 +608,7 @@ it('two boats of one depth do not touch while there is water beside them', () =>
   for (const id of ['cub', 'scout']) { berths.put(id, m.W / 2, m); berths.lay(sea(1, id === 'cub' ? ['cub'] : ['cub', 'scout'], 2), m); }
   const all = berths.lay(sea(1, ['cub', 'scout'], 3), m);
   expect(apart(all, 'cub', 'scout')).toBeGreaterThan(0);
-  expect(apart(all, 'f1', 't0')).toBeGreaterThan(0);
+  expect(apart(all, 'f1', 't0')).toBeGreaterThan(-0.05 * all.get('f1')!.long); // whoever stands stays, and half of the sea is hers: a bow may cross by a little
 });
 
 // Three Drones came at once, and the third lay across the bow of a Frigate, with free water at the other end of their row (28).

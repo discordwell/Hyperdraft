@@ -4,7 +4,8 @@
  * 440 units are what a phone sees.
  */
 import { memo, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { MeadowLive, MeadowStill } from './Meadow';
+import { MeadowLive, MeadowSky, MeadowStill } from './Meadow';
+import { usePainted } from './places';
 
 const Cloud = ({ x, y, s = 1, o = 1 }: { x: number; y: number; s?: number; o?: number }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`} opacity={o}>
@@ -236,32 +237,61 @@ const PLACES: Record<string, { draw: () => ReactNode; dark?: boolean }> = {
 const CHALK = <Court line="#fff" />;
 const CLOUDS = <><Cloud x={170} y={70} s={1.7} /><Cloud x={620} y={36} s={1} o={0.85} /><Cloud x={985} y={92} s={1.25} /><Cloud x={1420} y={48} s={1.9} /></>;
 
+/** The white lines on each painted floor, and what moves in its sky. */
+const ON: Record<string, () => ReactNode> = {
+  Artazon: () => <Court line="#c07a50" opacity={0.42} />, // white was lost on the pale stones
+  'Festival Grounds': () => <><Firework x={330} y={30} r={62} colour="#ffd76b" /><Firework x={1420} y={18} r={70} colour="#ff8fa8" late={2.1} /><Court line="#ffe6c4" opacity={0.5} /></>,
+  'Battle Cage': () => <Court line="#f2f8ff" opacity={0.75} />,
+};
+
 /** A place as a picture: on the door, and beside words. The meadow's clouds are on a sheet of their own, so that they can go by without the meadow being painted again. */
 export const Scenery = memo(function Scenery({ name }: { name: string }) {
-  const place = PLACES[name];
-  return (
-    <>
-      <svg viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden>{place ? place.draw() : <MeadowStill court={CHALK} />}</svg>
-      {!place && <svg className="pk-sky" viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden>{CLOUDS}</svg>}
-    </>
+  const place = PLACES[name], painted = usePainted(name);
+  if (painted && place) { // both lie so that the floor begins at 338 of the sheet, as it is drawn
+    return (
+      <svg className="pk-painted" viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden>
+        <image href={painted.at} preserveAspectRatio="none" {...(painted.tall ? { x: 611, y: -3, width: 506, height: 899 } : { x: -5, y: -83, width: 1738, height: 979 })} />
+        {ON[name]?.()}
+      </svg>
+    );
+  }
+  if (place) return <svg viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden>{place.draw()}</svg>;
+  return ( // the clouds go by behind the mountains
+    <div className="pk-sheets">
+      <svg viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden><MeadowSky /></svg>
+      <svg className="pk-sky" viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden>{CLOUDS}</svg>
+      <svg className={painted ? 'pk-painted' : undefined} viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden><MeadowStill court={CHALK} /></svg>
+    </div>
   );
 });
 
-/** The place, by the name of the Stadium in play. A new one opens out of the middle over the old one. */
-export function Place({ stadium, ghost, glad, late = 0 }: { stadium: string | null; ghost?: boolean; glad?: boolean; late?: number }) {
-  const name = stadium ?? '';
-  const [shown, setShown] = useState([name]);
+/** How long it takes until a new place is all there, and until it has been looked at. */
+export const OPENS_MS = 820, BREATH_MS = 1450;
+
+/**
+ * The place, by the name of the Stadium in play. While the card is only held (`peek`), the place is seen as through a round window; played, it opens out of that over
+ * the old one, and one looks up: the view comes down from the sky to the court (`pk-looks`).
+ */
+export function Place({ stadium, peek, glad, late = 0 }: { stadium: string | null; peek?: string | null; glad?: boolean; late?: number }) {
+  const name = stadium ?? '', [shown, setShown] = useState([name]);
+  if (shown[shown.length - 1] !== name) setShown([...shown.slice(-1), name]); // in the same picture in which the card is let go: the window closed for a blink
   useEffect(() => {
-    setShown((was) => (was[was.length - 1] === name ? was : [...was.slice(-1), name]));
-    const timer = setTimeout(() => setShown([name]), 900);
+    const timer = setTimeout(() => setShown([name]), BREATH_MS + 50);
     return () => clearTimeout(timer);
   }, [name]);
+  const wants = peek ?? '', all = peek !== undefined && wants !== name && shown[shown.length - 1] === name ? [...shown, wants] : shown;
   return (
-    <div className="pk-place" data-ghost={ghost ? '' : undefined} data-meadow={PLACES[name] ? undefined : ''} style={{ '--late': late } as CSSProperties}>
-      {shown.map((n, i) => <div key={n} data-new={i > 0 ? '' : undefined}>{PLACES[n] ? <Scenery name={n} /> : <MeadowLive court={CHALK} clouds={CLOUDS} />}</div>)}
+    <div className="pk-place" data-meadow={PLACES[name] ? undefined : ''} style={{ '--late': late } as CSSProperties}>
+      {all.map((n, i) => (
+        <div key={n} data-new={i > 0 && i < shown.length ? '' : undefined} data-peek={i >= shown.length ? '' : undefined}>
+          {PLACES[n] ? <Scenery name={n} /> : <MeadowLive court={CHALK} clouds={CLOUDS} />}
+        </div>
+      ))}
       {glad && name === 'Battle Cage' && <Flashes />}
     </div>
   );
 }
 
+/** The pale stones of the village: what is drawn in white on every other ground is brown there. */
+export const isPale = (stadium: string | null): boolean => stadium === 'Artazon';
 export const isDark = (stadium: string | null): boolean => !!(stadium && PLACES[stadium]?.dark);

@@ -44,11 +44,11 @@ function Spread(is: { ask: Question; stop?: Move }) {
   const chosen = (id: string) => sent && !!marked && (marked.source === id || marked.targets.includes(id));
   const [aside, setAside] = useState(false);
   const ids = useMemo(() => [...new Set([...ask.picked, ...ask.lay?.cards ?? ask.options.flatMap((o) => ask.lay?.of?.[o] ?? [o]), ...ask.looked_at])], [ask]);
-  /** Of cards alike in the pile, as many lie in a fan as can be taken. What is left of them in the pile is counted once, on the last that is not taken. */
+  /** Of cards alike in the pile, as many lie in a fan as can be taken. How many more there are stands once, on the last of them: "×3" beside one without a number was read as four (two players, 2026-12-29). */
   const alike = (id: string) => Object.values(of ?? {}).find((all) => all.includes(id)) ?? [id];
   const heap = (id: string) => {
-    const left = alike(id).filter((one) => !has(one));
-    return ask.looked_at.length || left[left.length - 1] !== id ? 1 : (card(id)!.copies_here ?? 1) - alike(id).length + left.length;
+    const all = alike(id), more = (card(id)!.copies_here ?? 1) - all.length;
+    return ask.looked_at.length || all[all.length - 1] !== id || more < 1 ? null : all.length > 1 ? `+${more}` : `×${more + 1}`;
   };
   useEffect(() => setAside(false), [ask.source, ask.where]);
   useLayoutEffect(() => { // out of the pile they lie in, and back into it (Lands.tsx, closes)
@@ -82,7 +82,7 @@ function Spread(is: { ask: Question; stop?: Move }) {
           {groups.flatMap(([, g], k) => g.map((id, i) => (
             <Thing key={id} id={id} className="pk-spread-card" data-small="" data-other={k && !i ? '' : undefined} data-fan={alike(id).length > 1 ? (alike(id)[0] === id ? 'first' : 'next') : undefined} data-chosen={chosen(id) || has(id) ? '' : undefined} data-no={open(id) || gone.includes(id) ? undefined : ''} data-gone={gone.includes(id) ? '' : undefined}>
               <Scan card={card(id)!} width={200} />
-              {heap(id) > 1 && <b className="pk-heap">×{heap(id)}</b>}
+              {heap(id) && <b className="pk-heap">{heap(id)}</b>}
               {has(id) && <Chosen />}
             </Thing>
           )))}
@@ -99,7 +99,7 @@ function Spread(is: { ask: Question; stop?: Move }) {
 export const askedFor = ({ words, lay }: Question) => (lay?.of ? words.replace(/ \(\d+ of \d+\)$/, '') : lay?.cards ? words.replace(' more ', ' ') : words);
 const NONE: readonly string[] = [];
 /** A question that is nothing but its words, and is answered on the board or in the hand. */
-export const onlySaid = (board: PokemonBoard): boolean => !!board.ask && board.ask.where !== 'words' && !board.ask.lay && !inTray(board);
+export const onlySaid = (board: PokemonBoard): boolean => !!board.ask && board.ask.where !== 'words' && (!board.ask.lay || !!board.ask.lay.hits) && !inTray(board);
 /** So many cards lie side by side in the tray, each whole; of more there are two rows of small ones, as tall together as the one. */
 const ONE_ROW = 15;
 
@@ -135,7 +135,7 @@ export function modeName(move: Move, board: PokemonBoard) {
   if (move.kind === 'retreat') {
     const paid = move.id.split('|').slice(2);
     const on = board.you.active ? board.cards[board.you.active]?.energy ?? [] : [];
-    return <span className="pk-pay">{paid.map((e) => <Bead key={e} type={on.find((x) => x.id === e)?.type ?? 'Colorless'} />)}</span>;
+    return <span className="pk-pay">Discard {paid.map((e) => <Bead key={e} type={on.find((x) => x.id === e)?.type ?? 'Colorless'} />)}</span>;
   }
   return move.kind === 'attack' ? move.label.replace(/ damage to .*$/, '') : move.label;
 }

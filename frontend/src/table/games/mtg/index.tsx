@@ -55,6 +55,13 @@ export default defineGame<MagicBoard>({
   says: (_, where) => (where === 'table' ? [] : where === 'row' || beside() ? ['name'] : ['name', 'line', 'text']),
   // A player of 29 December: "with Jeskai Revelation half aimed, no words say what the second choice is for".
   wants: (held, { cards }) => { const next = aimsOf(cards[held])[1]; return next && ({ burn: `${next.n} damage to whom?`, back: 'Send which back?', kill: 'Destroy which?', grow: 'Which grows?' } as Partial<Record<string, string>>)[next.does]; },
+  // While something is asked of you a card of the hand says so as one too dear says what it lacks: it lay back without a sound (a filmer, 2026-12-29).
+  moves: (all, board) => {
+    const moves = magic.moves!(all, board), { ask, you, cards } = board;
+    if (!ask || !['target', 'choice', 'divide'].includes(ask.kind)) return moves;
+    const meant = new Set(moves.flatMap((m) => [m.source, ...m.targets])), of = cards[ask.source ?? '']?.name;
+    return [...moves, ...you.hand.filter((id) => !meant.has(id)).map((id): Move => ({ id: `waits ${id}`, label: cards[id]?.name ?? '', kind: 'cast', source: id, targets: [], modes: [], placement: null, x: null, why_not: of ? `First choose for ${of}` : 'First answer what is asked', chance: false, attackers: [], blocks: [] }))];
+  },
   // Which colour a land gives: the two signs beside it, and no words.
   modeName: (move, board) => (move.kind === 'mana' && move.placement ? <span className="ty-makes" role="img" aria-label={`Tap for ${move.placement}`}><Pip of={move.placement} /></span> : null) ?? wayOf(move, board.cards[move.source ?? '']) ?? magic.modeName!(move, board),
   aimName: (move) => (move.kind === 'act' ? / on .+?: (.+)$/.exec(move.label)?.[1] : undefined), // "Vivien Reid on their Food (1 of 2): -3: Destroy target artifact"
@@ -78,7 +85,7 @@ export default defineGame<MagicBoard>({
       const stands = does ? (Math.max(...came.map((id) => standsIn(board.cards[id]))) + 310) / PACE_MS : 0;
       return Math.max(most, opens, stands, kind === 'resolve' && (lost || grew) ? 0.3 : 0, threw ? 0.35 : 0);
     }
-    return Math.max(most, opens, kind === 'land' ? 0.3 : kind !== 'resolve' && kind !== 'part' && !came.length ? 0 : stood.some((id) => !now.includes(id)) ? 0.62 : 0.38);
+    return Math.max(most, opens, kind === 'land' ? 0.5 /* it has opened before the sign of your turn comes over it */ : kind !== 'resolve' && kind !== 'part' && !came.length ? 0 : stood.some((id) => !now.includes(id)) ? 0.62 : 0.38);
   },
   TurnSign,
   // "They attack" lay on the numbers one had to read then, and sounded like "Your turn" (both filmers of 29 December): the banners say it, and two beats on the beam (`hears`).

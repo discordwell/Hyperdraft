@@ -39,6 +39,7 @@ LONGEST = 100  # moves in a line that is looked at. Some can be made for ever (a
 ANSWERS = 60  # so many answers to a question are looked at before what asks it is taken to spare the match
 LOSES_IN = 8  # deals in which a move has to lose the match before whoever makes it is warned
 WINS_IN = 12  # and those in which it is made again before it is said to win, where the game does not list them (``TableGame.tries``)
+NEW = {"unsure": True, "new": True}  # a card that nobody has seen: whichever it is, it is none of those that lay there
 UNSURE = {"unsure": True}  # stands in a preview's board where the deals disagree
 MAYBE = {**UNSURE, "maybe": True}  # a card that lies there in some of the deals only: so many more there may be
 UPDATED = "The game was updated"  # what a match says that goes on under other rules than it was played by
@@ -269,9 +270,12 @@ class Match:
             lost = self._all_lost(self._other_deals(now, me, moves, max(self.rules.looks, LOSES_IN)), me)
         won = reason is None and certain and self._won(worlds[0][0], me) and self._wins(now, me, moves, turned=len(worlds) > 1)
         was = self.board(now.game, me)
-        board, hid = agreed(boards, was=was), False
+        hid = False
         if not self.rules.makes:
-            board, hid = covered(board, {*was["cards"], *(cid for move in moves for cid in (move.source, *move.targets) if cid)})
+            seen = {*was["cards"], *(cid for move in moves for cid in (move.source, *move.targets) if cid)}
+            boards, hides = map(list, zip(*(covered(board, seen) for board in boards)))
+            hid = any(hides)
+        board = agreed(boards, was=was)
         return {"played": len(moves), "reason": reason, "sure": certain and len(worlds) == 1 and not hid, "moves": moves, "board": board,
                 "won": won, "lost": lost}
 
@@ -831,7 +835,7 @@ def covered(board: dict[str, Any], seen: set[str]) -> tuple[dict[str, Any], bool
             return {key: cover(inside) for key, inside in part.items() if key not in hidden}
         if isinstance(part, (list, tuple)):
             return [cover(inside) for inside in part]
-        return dict(UNSURE) if isinstance(part, str) and part in hidden else part
+        return dict(NEW) if isinstance(part, str) and part in hidden else part
 
     return (cover(board), True) if hidden else (board, False)
 
