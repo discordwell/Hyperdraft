@@ -298,11 +298,18 @@ class TurnsOver extends Component<{ to: Who | null; within: RefObject<HTMLElemen
 const CALM_MS = 900; // the pause after which a press where "Next" stood is meant for the button that came up there
 const RESTS_MS = 700, WAKES_MS = 2400, MEANS_MS = 400; // so long "End turn" takes no press where another word has just stood: that word pressed, or a mouse; and gone without a press on it under a finger
 
+const SOON_MS = 1500; // a word that went so long ago was still there for the finger that is on its way to it
+type Face = 'begins' | 'word' | 'ends' | null;
+/** What the big button said last, when that went, and when "Next" was last pressed (or what came up in its place, by one who went on pressing). It is kept with the match and not with
+ * the button, by the one ref of a match that every button has: Yu-Gi-Oh!'s question takes the button away and brings its own, and that one said "Let it happen" to who was pressing
+ * "Next": 9 of 9 times the trap was given away, once the match (a new player, 2026-12-29). */
+interface Lately { face: Face; gone: number | null; putBack: number; hurried: number }
+const LATELY = new WeakMap<object, Lately>();
+
 /** Undo and the button that ends the turn. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
   const { game, table, board, bind, asked, hold, aimed, marked, fires, gathered, laid, laying, queued, make, makeAll, lay, makeLaid, drop, sent, note, pointer, pressedAt, card, putBack, begins } = usePlay();
   const own = useRef<HTMLDivElement>(null), labelOf = (move: Move) => answerOf(move, (id) => card(id)?.name);
-  const hurried = useRef(-Infinity); // when "Next" was last pressed, or what came up in its place by one who went on pressing
   const { undo } = table;
   useLayoutEffect(() => {
     const ref = bind('controls');
@@ -336,17 +343,23 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   // the table has the way back to the button to go, and waits for nothing.
   const says = !!(fires || laying || stop || wants || rings || (hold && !sent && !swaps) || (marked && !sent) || count.current);
   // While the first hand stands there to be read, "End turn" was lit beside it, and one press on it gave the first turn away (the lead in Minecraft, 2026-12-29).
-  const face = begins ? 'begins' : says || (end && !/^end/.test(end.kind)) ? 'word' : end ? 'ends' : null;
-  const [rests, setRests] = useState({ n: 0, ms: 0 }), were = useRef({ face, putBack });
+  const face: Face = begins ? 'begins' : says || (end && !/^end/.test(end.kind)) ? 'word' : end ? 'ends' : null;
+  const [rests, setRests] = useState({ n: 0, ms: 0 });
+  if (!LATELY.has(pressedAt)) LATELY.set(pressedAt, { face, gone: null, putBack, hurried: -Infinity });
+  const lately = LATELY.get(pressedAt)!;
   useLayoutEffect(() => {
     const from = pressedAt.current!, to = pointer.current!, tapped = Math.hypot(to.x - from.x, to.y - from.y) < NEAR;
     // The word was pressed: only a second press at once is one too many. It went without that press (a second tap on the target, a card let go over the hand): the finger may still be on
     // its way to the word, and End turn stands there. One came after 1.7 s and gave the turn away (Nine Fires on a phone, 2026-12-29).
     // A mouse sees the word it goes to.
-    const ms = from.word === undefined && from.touch ? WAKES_MS : RESTS_MS, back = were.current.putBack !== putBack, began = face === 'ends' && were.current.face === 'begins', came = began || (face === 'ends' && were.current.face === 'word');
+    const ms = from.word === undefined && from.touch ? WAKES_MS : RESTS_MS, back = lately.putBack !== putBack;
+    // While an answer is on its way the button may say nothing: "This one", pressed twice, ended the turn (the draft, 2026-12-29).
+    const was = lately.gone === null || performance.now() - lately.gone < SOON_MS ? lately.face : null, began = face === 'ends' && was === 'begins', came = began || (face === 'ends' && was === 'word');
     if (back || came) setRests(({ n }) => (back || began || tapped ? { n: n + 1, ms } : { n: 0, ms: 0 }));
-    were.current = { face, putBack };
-  }, [face, putBack, pointer, pressedAt]);
+    lately.putBack = putBack;
+    if (face) Object.assign(lately, { face, gone: null });
+    else lately.gone ??= performance.now();
+  }, [face, putBack, pointer, pressedAt, lately]);
   useEffect(() => {
     if (!rests.n) return;
     const timer = setTimeout(setRests, rests.ms, { n: 0, ms: 0 });
@@ -387,9 +400,9 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       e.stopPropagation();
       return note('The server does not answer. Trying again.', 'controls');
     }
-    const at = performance.now(), late = at - hurried.current > CALM_MS;
+    const at = performance.now(), late = at - lately.hurried > CALM_MS;
     if (on.dataset.next === undefined && late) return setDown(true);
-    hurried.current = at;
+    lately.hurried = at;
     if (on.dataset.next !== undefined) return;
     e.stopPropagation();
     note('Your move now', 'controls');
