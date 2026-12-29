@@ -229,7 +229,7 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
           who={who} broken={side.life <= 0 && !coming} now={<span ref={play.bind(`stat:${who}.life`)} data-above="" data-late={felt}><Stat of={`${who}.life`} label="Life" held late={felt} floats={false} /></span>}
           after={after && (
             <em data-way={after.least < side.life ? 'bad' : 'good'} data-dead={after.most <= 0 ? '' : undefined} data-went={will || dies ? undefined : ''} title={after.least < after.most ? 'It depends on what is still to be chosen' : undefined}>
-              {after.least <= 0 ? <Skull /> : after.least}{after.most > Math.max(0, after.least) && <><i>–</i>{after.most}</>}
+              {after.least <= 0 ? <Skull /> : after.least}{after.most > Math.max(0, after.least) && <><i>–</i>{after.most}</>}{will && fight?.result?.answers && <small>?</small>}
             </em>
           )}
         /></Here.Provider>
