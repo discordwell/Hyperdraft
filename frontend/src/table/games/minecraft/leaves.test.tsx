@@ -1,7 +1,7 @@
 /** From the door into the match (promised 24 December 2026): whatever becomes of that, nobody is left behind the likeness of the door, and nobody waits for it who presses. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { turnsBehind } from '../../../turning';
-import { arrived, isLaid, leap, leaves, leftBehind } from './leaves';
+import { arrived, goInstead, isLaid, leap, leaves, leftBehind } from './leaves';
 
 vi.mock('../../../turning', () => ({ turnsBehind: vi.fn() }));
 vi.mock('./scene/stage', () => ({ paintBackdrop: vi.fn(), DROPS_IN: [40, 230], LAND_MS: [250, 440] }));
@@ -53,6 +53,18 @@ it('goes by itself where nobody speaks of a match any more, and is not there for
   calm = true;
   leaves(door());
   expect(lies()).toBeNull();
+});
+
+// 29: the chosen two leapt up, and in the tutorial two others came down.
+it('into the tutorial go the two who play in it, once', () => {
+  const who = () => [...document.querySelectorAll<HTMLElement>('.mc-leaves .mc-leader')].map((e) => e.dataset.deck);
+  goInstead(['raider', 'builder']);
+  leaves(door());
+  expect(who()).toEqual(['raider', 'builder']);
+  arrived();
+  vi.advanceTimersByTime(1000);
+  leaves(door());
+  expect(who()).toEqual(['raider', 'miner']);
 });
 
 // 25: the match began with nobody there.

@@ -129,7 +129,7 @@ function Stands({ w, h, ...all }: EndingProps<McBoard> & { w: number; h: number 
             if ((e.target as Element).closest('.t-end-again:not([disabled])') && !all.table.page?.run) dawns(document.querySelector('.mc')?.getBoundingClientRect().top ?? 0);
           }}
         >
-          <p className="mc-end-board">{cause}{fell && <span className="mc-end-oil"><Sign of="drop" />{fell.oil}</span>}</p>
+          <p className="mc-end-board">{cause}{fell && <span className="mc-end-oil"><Sign of="drop" />{Math.min(fell.oil, fell.oil_limit)}</span>}</p>
           {told && <p className="mc-end-board">{short(told)}</p>}
           {record && <div className="mc-end-board">{record}</div>}
           {again}
