@@ -136,14 +136,12 @@ def test_the_signs_as_the_wiki_tells_it():
     page, does = client_source("games/clankers/does.tsx"), json.loads(client_source("games/clankers/does.json"))
 
     def drawn(where: str) -> set[str]:
-        return set(re.findall(r"^  (\w+): (?:[<(]|PATHS)", re.search(rf"^const {where}\b.*?^}}", page, re.M | re.S)[0], re.M))
+        return set(re.findall(r"^  (\w+): [<(]", re.search(rf"^const {where}\b.*?^}}", page, re.M | re.S)[0], re.M))
 
     told = re.findall(r"\[(\w+)( [^\]]+)?\] \S", " ".join(p for id, _, paragraphs, *_ in wiki.MANUAL if id == "signs" for p in paragraphs))
     names = {name for name, _ in told}
     assert names == drawn("PATHS") | drawn("BARE") and not names & {word.lower() for word, *_ in wiki.WORDS}
-    signs = {told.rpartition(":")[2] for group in does.values() for told in group.values()}
-    assert {t.split()[0] for t in signs if " " in t} <= {name for name, n in told if n}, "with a number where it has one"
-    assert {n.strip() for name, n in told if name == "at"} == drawn("WHEN") | {"{N3}"}
+    assert {sign.split()[0] for signs in does.values() for sign in signs if " " in sign} <= {name for name, n in told if n}, "with a number where it has one"
 
 
 @pytest.mark.parametrize("seat", (0, 1))

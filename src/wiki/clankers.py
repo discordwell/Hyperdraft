@@ -177,31 +177,18 @@ MANUAL = (
     ), "test_a_program_and_a_machine_as_the_wiki_tells_it"),
     # "[cuts] " is a sign of the table, drawn by the page (`drawn` in games/clankers/does.tsx); its name is none of the words explained below.
     ("signs", "The signs", (
-        "Point at a sign, or rest a finger on it, to read it in words.",
-        "On a robot: [blade {N3}] its power, grey [tired {N3}] while it is exhausted, and [nut {N8}] its body, all its layers together. "
-        "Between them its mounts: [slot free] free, [slot weapon] with a weapon or a gadget, [slot armour] with armour, [slot lost] about to lose its part. "
-        "[locked] It cannot attack or block in its owner’s next turn, or a part of the other side holds it.",
-        "What is still to come stands in a ring of chalk beside the number: [ring {N8} {N5}] Where the ring is broken, it may still come otherwise. Over a workshop a sign says when: [open] if nobody blocks, "
-        "[end] at the end of this turn. What waits for their next turn is grey: [back] if all of them attack then and your ready robots block. [most {N5}] So much is left or less, for they can still build and run programs before that. [unsure] Nobody can tell, for a robot they build may attack at once.",
-        "[dial {N3}] What a card costs, and on the large dial what compute you have left. [papers {N5}] Cards in a hand, [crate {N20}] and in a deck. "
+        "Point at a card, a robot or a sign, or rest a finger on it, to read it in words.",
+        "On a robot: [blade {N3}] its power, and [nut {N8}] its body, all its layers together. An exhausted one sits, and its power is grey: [tired {N3}] "
+        "While you hold a part its mounts stand between them: [slot free] free, [slot weapon] with a weapon or a gadget, [slot armour] with armour, [slot lost] about to lose its part. "
+        "[locked] It cannot attack or block in its owner’s next turn, or a part of the other side holds it. To one under a bell of glass, programs of the other side do nothing.",
+        "What a move or a fight leaves of a number stands beside it in a ring of chalk. Over the workshop you attack stand two numbers: what is left if nobody blocks, and what is left if they block as well as they can.",
+        "[dial {N3}] What a card costs, and on the large dial what compute you have left. [papers {N5}] Cards in their hand. [crate {N5}] What is left of a deck, from five on. "
         "[hours {N3}] Turns until overtime.",
-        "A dark plate says what a part, a chassis or a program does. It is grey when that was used this turn, or does not hold now. With a rotor on it, [rotor] it is a drone’s.",
-        "A small disc at its corner says when: [at part] when a part is welded on, [at off] when one comes off, [at program] when a program is run, [at attacks] when its robot attacks, "
-        "[at hit] when it trades hits, [at shop] when it gets through to the workshop, [at breaks] when a robot breaks, [at builds] when you build a robot, [at others] if you have another robot, "
-        "[at heap] if parts lie in the yard, [at start] as your turn begins, [at end] as it ends, [at {N3}] and only for so much compute. With no disc it holds at any time.",
-        "Power: [grows +{N2}] more for good, [surge +{N2}] more for now, [crowd +{N1}] more for each other robot of yours, [weighs] more the more body it has left, "
-        "[others +{N1}] more for your other robots, [blocks +{N3}] more while it blocks.",
-        "Attacking: [dash] in the turn it is built, [shoots] from home, and nothing hits back, [needle] past every part at the chassis, [slips] only a robot with no parts can block it, "
-        "[rooted] never. [wakes] A robot is ready again, [lock] or can neither attack nor block, [unlock] or can again, since another part lies over the one that held it. [guards] It blocks even when it is exhausted.",
-        "Hits: [hit -{N2}] each is so much smaller, [hit {N0}] one does nothing, [hit {N5}] a robot is hit for so much. [stops] What is left of a hit goes no further, [stops {N5}] or no more than so much gets through, "
-        "[sealed] their programs do nothing to it, [repairs] it is repaired. [water {N3}] A Workshop Sprinkler lasts so many attacks more, and then it is gone.",
-        "Parts: [cuts] the outermost one of the other robot comes off, [sheds] so does its own, [takes] what it knocks off is yours, [returns] something goes back to the hand, "
-        "[moves] they go to another robot, [heap {N0}] from the yard they cost nothing. [mount +{N2}] So many more mounts, [mount {N0}] or it takes none.",
-        "And: [shop -{N2}] their workshop loses so much, [shop x{N2}] what gets through to it is doubled, [gauge +{N2}] you get so much more compute, [price -{N2}] something costs less, "
-        "[price +{N1}] or more, [card {N1}] you draw a card, [again] a program runs again, [again x{N2}] or twice, [builds +{N2}] so many robots more.",
+        "A dark plate on a program, and before the words of a card, says what it does: [hit {N5}] a blow, and how hard, [lock] no attack and no block, [blocks {N2}] hits are smaller or go no further, "
+        "[card {N1}] a card drawn, [takes] something goes into a hand, or over to another robot, [surge +{N2}] more power, [repairs] whole again, "
+        "[gauge +{N2}] more compute, or with a minus less to pay, [wakes] ready at once, or once more, [builds +{N2}] so many robots more, [cuts] a part comes off, [again x{N2}] a program runs again, so many times.",
+        "On a robot of yours, [rotor] this is where you take hold of a drone that can climb off, [moves] and this of a gun that can be moved. [water {N3}] A Workshop Sprinkler lasts so many attacks more, and then it is gone.",
     ), (
-        ("Why has a chassis no sign once it stands there?", "What it does it did as it was built. In your hand it has its sign.",
-         "the sign of my chassis is gone", "sign on the robot disappeared", "robot had a sign in my hand and now not"),
         ("What are the photographs on the wall?", "The programs that side has run. When one of them can be run again, it says what that costs, and what it does now.", "pictures on the wall", "photos behind the workshop", "what hangs on the wall"),
         ("What is the sign on the chains?", "It says what you are asked, or shows the card that is being played. When there is neither, it is drawn up.",
          "the smiley in the middle", "the face hanging from the ceiling", "sign with two eyes", "metal plate on two chains"),
@@ -274,6 +261,9 @@ LIES = "As good as new: what it had gained is gone. Whoever’s turn it is may w
 
 LIES_DRONE = "From here it can only be welded on, not built alone."
 
+#: Over an attack, until somebody has stood in the way once on this browser, and then never again (decided by the coordinator, 29 December 2026).
+IN_THE_WAY = "Pull a robot in front of it, or let it through"
+
 
 # Who plays the two introduction pictures.
 SHOWN = ("Ironclad Foreman", "Modular Railgun", "Tungsten Carapace", "Sparkbot", "Tickle-Saw")
@@ -287,6 +277,7 @@ def said() -> dict[str, dict]:
         "ahead": AHEAD,
         "lies": LIES,
         "lies_drone": LIES_DRONE,
+        "in_the_way": IN_THE_WAY,
         **{key: {"you": render.render(key, says, numbers), "foe": render.render(key, says.replace("your", "their").replace("You", "They").replace("you", "they"), numbers)}
            for key, says in SIDES.items()},
         "overtime": render.render("overtime", "From then on whoever starts a turn loses {LOSS} workshop, and more each time.", numbers),

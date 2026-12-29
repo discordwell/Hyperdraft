@@ -7,7 +7,7 @@ import type { Preview } from '../../kit';
 import { causeOf } from '../../Log';
 import { aboutOf } from '../../module';
 import { tellingOf } from '../../pace';
-import { isUnsure, type Beat, type Deck, type Move, type Page, type Step } from '../../types';
+import { type Beat, type Deck, type Move, type Page, type Step } from '../../types';
 import { beat, type Blow } from './beat';
 import { Begin, begins } from './Begin';
 import { Item } from './Bench';
@@ -128,12 +128,12 @@ it('what the parts of a robot are worth lies clear of the workshop’s number an
 });
 
 // While they attacked nothing told who of one's own could be put in the way. A Bastion Frame can although it is exhausted, and so grey (24).
-it('while they attack, a shield stands on each of yours that can stand in the way, and says how', () => {
+it('while they attack, each of yours that can stand in the way leans to it', () => {
   const block = (source: string, why_not: string | null) => ({ kind: 'block', source, targets: ['theirs'], why_not });
   const board = boardOf({ tired: robot({ ready: false }), held: robot(), theirs: robot({ side: 'foe', sent: true }) }, ['tired', 'held'], ['theirs'], { phase: 'blocks', active: 'foe' }), at = hallFor(1728, 894);
   const spot = { x: 400, y: 600, h: 200, wide: 200, r: 22, spread: 2 };
   const { container } = render(<Here.Provider value={playOn(board, {}, { moves: [block('tired', null), block('held', 'It is held')] })}>{(['tired', 'held', 'theirs'] as const).map((id) => <RobotAt key={id} id={id} board={board} spot={spot} hall={at} seen={SEEN} who={id === 'theirs' ? 'foe' : 'you'} struck={null} />)}</Here.Provider>);
-  expect([...container.querySelectorAll('.clk-robot')].map((e) => e.querySelector<HTMLElement>('.clk-ward')?.dataset.say)).toEqual([expect.stringMatching(/^It can stand in the way\./), undefined, undefined]);
+  expect([...container.querySelectorAll<HTMLElement>('.clk-robot')].map((e) => e.dataset.canHelp)).toEqual(['', undefined, undefined]);
 });
 
 // Compute 0, a card lifted, and 5, 2, 3 stood there as bright as what can be paid (23); grey was what cannot be paid and also what does not go now (24).
@@ -262,11 +262,11 @@ const now = (board: Clankers, id: string) => aboutOf(clankers, { name: 'FORGE', 
 
 // On what the number in the ring hangs was a sentence on the page (the owner, 23): it is a sign, and told where one points at it. "By how much one is lost"
 // was only a broken sign, and no block was seen to bring it nearer (24).
-it('the number beside a workshop is what the fight, or their whole turn, leaves of it, with a sign for what it hangs on', () => {
-  const theirs = attacked('foe', 'blocks'), mine = attacked('you', 'attacking', { you: { workshop_if_they_all_strike_back: 5 } });
+it('the number beside a workshop is what the fight, or their whole turn, leaves of it, and one’s own is not told what they may do next', () => {
+  const theirs = attacked('foe', 'blocks'), mine = attacked('you', 'attacking', { you: { workshop_if_they_all_strike_back: 5 }, attack: { workshop_if_they_block: 8 } });
   expect(foresee(theirs, null)).toMatchObject({ shop: { you: 4 }, if: { you: 'end' } });
   expect(foresee(attacked('you', 'blocks'), null).shop.foe).toBe(7);
-  expect([now(theirs, 'mine'), now(mine, 'mine'), now(mine, 'theirs')]).toEqual([expect.stringMatching(/^\[end\] .* 4 or less/), expect.stringMatching(/^\[back\] .* 5 or less/), expect.stringMatching(/^\[open\] .* 7/)]);
+  expect([now(theirs, 'mine'), now(mine, 'mine'), now(mine, 'theirs')]).toEqual([expect.stringMatching(/^At the end .* 4 or less/), undefined, expect.stringMatching(/down to 7\. .* 8 are left/)]);
   const lost = (left: number) => attacked('foe', 'blocks', { attack: { workshop_at_the_end_of_the_turn: left } });
   expect([-3, -1].map((n) => foresee(lost(n), null).shop.you)).toEqual([-3, -1]);
   expect(now(lost(-3), 'mine')).toMatch(/3 below 0/);
@@ -332,14 +332,6 @@ it('a drone that stands alone is foretold to break as any other robot is', () =>
 it('in an attack a robot shows what it will hit with, and a machine what the attack leaves in it', () => {
   const { power, water } = foresee(attacked('you', 'attacking', { attack: { water_after: { w: 0 } } }), null);
   expect([power.get('a'), water.get('w')]).toEqual([2, 0]);
-});
-
-// The grey number said 5, a robot built beside Quickforge Drudge attacked at once, and the match was lost (24).
-it('where a robot they build may attack at once, no number is told of what their next turn leaves', () => {
-  const board = (back: number) => attacked('you', 'attacking', { you: { workshop_if_they_all_strike_back: back }, foe: { new_robots_attack_at_once_by: 'Quickforge Drudge' } });
-  for (const back of [5, 9]) expect([isUnsure(foresee(board(back), null).shop.you), foresee(board(back), null).if.you]).toEqual([true, 'dash']);
-  expect(foresee(board(-2), null).shop.you).toBe(-2); // lost it is all the same
-  expect(now(board(5), 'mine')).toMatch(/Quickforge Drudge .* nobody can tell/);
 });
 
 // What a part does was nowhere to be seen but in its words, and what all drones do stood before what this one does (the owner and the critic, 23). Four

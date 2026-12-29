@@ -471,21 +471,21 @@ const WALL_ROW = 306;
  * sideways it lay on their robot, and one price on the next one's sign: 2026-12-28). */
 export function yardOf(hall: Hall, n: number, fight: boolean, robots: readonly { x: number; w: number; top: number }[] = []): Lying[] {
   if (hall.phone) {
-    const top = hall.wall + (fight ? -4 : 44), low = fight ? hall.wall + 14 : hall.bench - 34, w = fight ? 38 : n > 5 ? 52 : 64;
+    const top = hall.wall + (fight ? -4 : 44), low = fight ? hall.wall + 14 : hall.bench - 34, w = fight ? 38 : n > 3 ? 52 : 64;
     return Array.from({ length: n }, (_, i) => (fight
       ? { x: hall.mid + (i - (n - 1) / 2) * Math.min(34, 180 / n), y: top, w, r: 6.4 }
-      : { x: hall.mid + (n > 5 ? (i % 2 ? 17 : -17) : 0), y: n === 1 ? (top + low) / 2 : top + ((low - top) * i) / (n - 1), w, r: 7.6 }));
+      : { x: hall.mid + (n > 3 ? (i % 2 ? 19 : -19) : 0), y: n === 1 ? (top + low) / 2 : top + ((low - top) * i) / (n - 1), w, r: 7.6 }));
   }
   if (fight) {
     const grown = hall.s < 0.6 ? 1.3 : 1, wide = Math.min(118, 460 / Math.max(1, n)) * grown;
     const mid = besideThem(hall.mid, (n * wide) / 2, robots.filter((r) => r.top < WALL_ROW).map((r) => ({ from: r.x - r.w / 2, to: r.x + r.w / 2 })));
     return Array.from({ length: n }, (_, i) => ({ x: mid + (i - (n - 1) / 2) * wide, y: WALL_ROW, w: Math.max(78 * grown, wide * 0.84), r: (wide > 100 ? 12 : 10.5) * grown }));
   }
-  const cols = n > 5 ? 2 : 1, rows = Math.ceil(n / cols), top = rows > 3 ? 366 : 440, low = 672;
+  const cols = n > 3 ? 2 : 1, rows = Math.ceil(n / cols), top = rows > 3 ? 366 : 440, low = 672;
   const w = rows > 3 ? 112 : 138;
   return Array.from({ length: n }, (_, i) => {
     const row = Math.floor(i / cols), y = rows === 1 ? 560 : rows === 2 ? [500, 652][row] : top + ((low - top) * row) / (rows - 1);
-    return { x: hall.mid + (cols === 1 ? (row % 2 ? 10 : -10) : (i % 2 ? 46 : -46)), y, w: cols === 1 ? w : 92, r: cols === 1 ? 14 : 11.5 };
+    return { x: hall.mid + (cols === 1 ? (row % 2 ? 10 : -10) : (i % 2 ? 58 : -58)), y: y + (cols === 2 && i % 2 ? 26 : 0), w: cols === 1 ? w : 104, r: cols === 1 ? 17 : 15.5 };
   });
 }
 
