@@ -220,6 +220,14 @@ def test_nothing_on_the_board_hangs_on_what_lies_hidden():
     assert blankets
 
 
+# 29: her trade came out of nothing for whoever met it. Both see where she could trade as long as she may still come, and the trade then happens there alone.
+def test_where_the_princess_could_trade_is_told_before_she_is_led():
+    of = {"lies": f"{cats(2, 'bowl')} sneaky:7@couch", "their_lies": "sneaky:8@bowl sneaky:9@couch"}
+    h = Table(f"mayhem {CALM}", f"sneaky:9 {CALM}", **of).h
+    assert [GAME.board(h, seat)[who]["trades_at"] for seat, who in (("p1", "you"), ("p2", "foe"), ("p1", "foe"))] == [["bowl"], ["bowl"], []]
+    assert [place for place in E.PLACES if "sneaky:7" in (t := played("mayhem", "sneaky:9", place, **of)).at(1, place) or "sneaky:0" in t.at(1, place)] == ["bowl"]
+
+
 # The sign between the two cats says which number wins, and the lesson names cats that really win, those that bring both home, and when none does.
 def test_the_sign_and_the_lesson_say_who_really_wins():
     for lead, number in (("scrappy:5", "smaller"), ("fluffy:5", "bigger"), ("sleek:12", "bigger")):

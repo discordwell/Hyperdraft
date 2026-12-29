@@ -13,7 +13,8 @@ import { usePlan } from './layout';
 import { COLOURS, Flame, StateSign } from './signs';
 import { Comet, Crack, Dust, Light, Scraps, Sparks, Throw, Wound, jitter, landing, px, type Point } from './Throw';
 import { Slip } from './Slip';
-import { giantOf } from './strikes';
+import { giantOf, isPainted } from './strikes';
+import { Strike } from './Strike';
 import { paintNow } from './warm';
 import { SIDES, type Card, type KinBoard, type Light as Lit } from './types';
 
@@ -414,7 +415,7 @@ function show(beat: Beat, s: Stage) {
       run(bodyOf(el), moved.frames, { duration: moved.ms });
       run(el?.closest('.kin-spot'), [{ zIndex: 6 }, { zIndex: 6 }], { duration: moved.ms });
       const mouth = { ...from, x: from.x + d * from.w * 0.22, y: from.y - from.h * 0.12 };
-      s.add(<>{flying.map((t, i) => <Throw key={i} t={t} from={mouth} to={to} unit={unit * (to.h < 170 * unit ? 0.62 : 1)} d={d} lands={lands} />)}</>, lands + 900);
+      s.add(<>{flying.map((t, i) => { const How = isPainted(t.sprite) && t.act !== 'burst' ? Strike : Throw; return <How key={i} t={t} from={mouth} to={to} unit={unit * (to.h < 170 * unit ? 0.62 : 1)} d={d} lands={lands} f={f} />; })}</>, lands + 900);
       const giant = b.on && b.force ? giantOf(cardOf(b.id), board.cards[b.form ?? '']) : undefined;
       if (giant) s.add(<img className="kin-giant" src={giant} alt="" decoding="sync" style={{ left: px(to.x), top: px(to.y), '--s': px(Math.min(760 * unit, Math.max(to.h, to.w) * (1.15 + 0.5 * f))), '--d': d, animationDelay: `${lands - 24}ms` } as CSSProperties} />, lands + 620);
       if (b.on && !b.force) { // it does nothing: paper on paper
@@ -444,15 +445,17 @@ function show(beat: Beat, s: Stage) {
       const hit = { x: at.x - (b.struck ? d * at.w * 0.14 : 0), y: at.y - h * 0.04 };
       const light = COLOURS[cardOf(b.id)?.gives?.[0] ?? 'any'];
       const n = Math.round(4 + 12 * f) + (b.last ? 4 : 0);
+      // A painted strike has the moment to itself: no paper star over it, and its number a blink later.
+      const drawn = !!b.struck && (BLOWS[b.how ?? ''] ?? []).some((t) => typeof t !== 'string' && t.act !== 'burst' && t.act !== 'back' && isPainted(t.sprite)), after = drawn ? 95 : 0;
       s.add(<>
-        <Crack x={hit.x} y={hit.y} size={(110 + 210 * f) * unit * (h < 170 * unit ? 0.6 : 1)} turn={jitter(b.n ?? 1, at.x) * 60} colour={b.struck ? '#ffd66b' : light} />
+        {!drawn && <Crack x={hit.x} y={hit.y} size={(110 + 210 * f) * unit * (h < 170 * unit ? 0.6 : 1)} turn={jitter(b.n ?? 1, at.x) * 60} colour={b.struck ? '#ffd66b' : light} />}
         <Scraps x={hit.x} y={hit.y} floor={at.y + at.h / 2} d={b.struck ? d : 0.4} n={n} reach={(90 + 190 * f) * unit} size={(13 + 12 * f) * unit} colours={[BLANK, light, '#fffaf0', light]} />
       </>, 950);
       const own = cardOf(b.id);
       if (b.took && own?.form) { // blows that come one after another do not cover each other
         const k = own.health ?? 0, small = h < 170 * unit, size = (108 + 62 * f) * unit * (small ? 0.54 : 1), ms = b.last ? Math.min(500, s.ms) : 500;
         const { x, y } = beside(at, own.form, turned(own.form, towards(who) as 1 | -1), b.struck ? -d : 0, at.y + (0.06 + jitter(k, 32) * 0.16) * h, size);
-        s.add(<Rides at={at} frames={moved.frames} ms={moved.ms}><Wound n={b.took} x={x} y={y} size={size} ms={ms} /></Rides>, ms);
+        s.add(<Rides at={at} frames={moved.frames} ms={moved.ms}><Wound n={b.took} x={x} y={drawn ? y - size * 0.3 : y} size={size} ms={ms} after={after} /></Rides>, ms + after);
       }
       if (b.last && at.body && own?.form) s.add(<Ash key={own.form} of={at.body} at={at} form={own.form} mirror={turned(own.form, towards(who) as 1 | -1)} burns={null} />, 1600, undefined, `ash:${b.id}`);
       if (b.struck && f > 0.25) {
