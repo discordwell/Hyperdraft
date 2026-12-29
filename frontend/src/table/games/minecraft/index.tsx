@@ -4,7 +4,7 @@ import { dealLesson } from '../../lesson-steps';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign } from './art';
 import { beat, goesOn, leaves, saysGone, tell } from './beats';
-import { MOBS, bare, byLane, dies, keepsAwake, say, type Kind, type McBoard, type McCard } from './board';
+import { bare, byLane, dies, keepsAwake, say, type Kind, type McBoard, type McCard } from './board';
 import { Land, Leader, Stander } from './Door';
 import { Ending } from './Ending';
 import { Face } from './Face';
@@ -23,11 +23,13 @@ import './lesson.css';
 const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
 const COMES: Partial<Record<string, string>> = { light: 'comes into the light', dark: 'comes into the dark' }; // where it comes into both, its text says so
 
-/** What the plate under a card in the world says, and first of all of it: the sign in the blade's place, and its numbers. */
+/** Of the plate under a card in the world: the sign in the blade's place, and how much of its health is gone. The numbers themselves are written there. */
 const plateOf = (card: McCard): (string | null)[] => [
   card.frozen ? 'Frozen' : card.tired ? 'Tired' : null,
-  bare(card) ? null : `${MOBS.has(card.kind) ? `Attack ${card.attack}, health` : 'Health'} ${card.health} of ${card.max_health}`,
+  bare(card) || card.health === card.max_health ? null : `health ${card.health} of ${card.max_health}`,
 ];
+/** Words that nearly every mob has: on the table they are named, and explained to whoever holds the note open. It was a paragraph of 55 words, and lay over the hand (29 December 2026). */
+const COMMON = ['Tired', 'Worker', 'Quick'];
 
 /** A Wall whose player stands out before it, with nobody on guard: whoever strikes there strikes them. Three unbroken walls stood, and 3 health were gone (29 December 2026). */
 function passes(card: McCard, board: McBoard): string | undefined {
@@ -96,12 +98,13 @@ export default defineGame<McBoard>({
     now: card.keywords.includes('Bed') && card.side && keepsAwake(board[card.side], board.cards) ? `${keepsAwake(board[card.side], board.cards)} stands in this base: the Bed wakes nobody now.` : passes(card, board),
     text: toReader({ text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''), across: card.across }),
     line: [
-      ...(card.side ? plateOf(card) : []), KINDS[card.kind], bare(card) ? null : /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : card.side ? null : COMES[card.comes ?? ''],
+      ...(card.side ? plateOf(card) : []), KINDS[card.kind], ...(card.side ? card.keywords.filter((k) => k !== 'Tired' && COMMON.includes(k)) : []), bare(card) ? null : /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : card.side ? null : COMES[card.comes ?? ''],
       card.mines && Object.keys(card.mines).length ? `mines ${say(card.mines)} more than lies there` : null, // three stones came out of a rock with two over it (27 December 2026)
       card.inside ? `strikes what is beside it, or ${card.side === 'you' ? 'them' : 'you'}` : null,
       card.kind === 'folk' && card.comes === 'light' && card.keywords.includes('Worker') ? 'works in the light' : null,
     ].filter(Boolean).join(' · '),
     terms: [...(card.frozen ? ['Frozen'] : card.tired ? ['Tired'] : []), ...card.keywords.filter((k) => k !== 'Bed')],
+    plain: card.side ? COMMON : undefined,
     wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),
   calmDeck: true,
