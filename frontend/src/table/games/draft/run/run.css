@@ -180,7 +180,7 @@
 .dr-beaten b { position: absolute; bottom: 7px; padding: 4px 10px 5px; border-radius: 7px; background: #fff9ec; box-shadow: 0 0 0 2px #14243c, 0 4px 7px rgb(40 30 80 / .4); } .dr-over-decks { margin-top: 12px; }
 
 .dr-early.t-note.t-note { position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; width: max-content; max-width: 220px; font: 600 16px/1.25 var(--t-font); text-align: center; } @media (max-width: 700px), (max-height: 500px) { .dr-early.t-note.t-note { left: auto; right: 0; translate: none; } }
-.dr-go[aria-disabled=true] { cursor: default; filter: drop-shadow(0 3px 2px rgb(40 30 80 / .3)); } .dr-go[aria-disabled=true]:hover { transform: none; }
+.dr-go:has(> .dr-early) { z-index: 9; } .dr-go[aria-disabled=true] { cursor: default; filter: drop-shadow(0 3px 2px rgb(40 30 80 / .3)); } .dr-go[aria-disabled=true]:hover { transform: none; }
 
 /* ---- what the tutorial means: a light round the card, which comes and goes, and one round what it costs; the packet and the button breathe */
 .dr-pack-card[data-meant]::before { content: ''; position: absolute; inset: -1px; border-radius: 5%; box-shadow: 0 0 0 5px #17c17b, 0 0 20px 9px rgb(40 220 150 / .75); animation: dr-meant 1.7s ease-in-out infinite; } @keyframes dr-meant { 50% { opacity: .4; } }

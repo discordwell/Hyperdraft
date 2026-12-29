@@ -38,16 +38,21 @@ export function patched<B extends Board>(board: B, set: Readonly<Record<string, 
   }, board) as B;
 }
 
-/** What two ways of making a move come to alike. Where they differ, the board stands as it does now. */
-export function agreed(now: Board, a: Board, b: Board): Board {
-  const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** What two ways of making a move come to alike. Where they differ, the board stands as it does now. `least`: what both do at the least counts, too: of 2 and of 4 damage the 2, and who dies in either. */
+export function agreed(now: Board, a: Board, b: Board, least = false): Board {
+  const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v), ids = (v: unknown): v is string[] => Array.isArray(v) && v.every((one) => typeof one === 'string');
   const merge = (was: unknown, x: unknown, y: unknown, deep: number): unknown => {
     if (JSON.stringify(x) === JSON.stringify(y)) return x;
+    if (least && typeof x === 'number' && typeof y === 'number' && (was === undefined || typeof was === 'number')) {
+      const from = was ?? 0; // a creature that is not hurt has no damage
+      return Math.sign(x - from) === Math.sign(y - from) ? (Math.abs(x - from) < Math.abs(y - from) ? x : y) : was;
+    }
+    if (least && ids(was) && ids(x) && ids(y)) return [...was.filter((id) => x.includes(id) || y.includes(id)), ...x.filter((id) => y.includes(id) && !was.includes(id))];
     if (!deep || !record(was) || !record(x) || !record(y)) return was;
     const all = [...new Set([...Object.keys(was), ...Object.keys(x)])].map((key) => [key, merge(was[key], x[key], y[key], deep - 1)]);
     return Object.fromEntries(all.filter(([, v]) => v !== undefined));
   };
-  return merge(now, a, b, 2) as Board; // a side's zones and a card count as wholes
+  return merge(now, a, b, least ? 3 : 2) as Board; // a side's zones and a card count as wholes
 }
 
 export interface Change {

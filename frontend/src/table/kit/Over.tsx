@@ -438,7 +438,7 @@ export function TakenUp() {
   const play = usePlay(), { raised, hold, by, asked, ways, el, pointer } = play;
   useLayoutEffect(() => {
     const board = el('zone:board'), card = pointer.current.touch ? board?.querySelector<HTMLElement>('.t-hand-card:is([data-raised], [data-held=tap])') : null;
-    if (!board || !card) return;
+    if (!board || !card || board.querySelector('[data-takes]')) return; // the board lays it out itself
     // Where it has no room to come up, a tap is answered all the same: it jumps, for a moment over whatever lies there, and is back (Nine Fires on an upright phone, 2026-12-29: 5 px higher and a twentieth larger).
     if (standsUp(card, neededOf(play, board)) < LITTLE && card.dataset.held === 'tap' && !still()) {
       card.animate?.([{ translate: '0 0', scale: '1', easing: 'cubic-bezier(.2, .9, .3, 1)' }, { translate: '0 -18px', scale: '1.2', offset: 0.35, easing: 'cubic-bezier(.5, 0, .7, 1)' }, { translate: '0 0', scale: '.98', offset: 0.82 }, { translate: '0 0', scale: '1' }], { duration: 300 });

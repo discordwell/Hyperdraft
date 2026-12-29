@@ -202,6 +202,10 @@ export function MoveButton({ move, children, className = '', twice = false, verb
     born.current = performance.now();
     cameUnder.current = { ...pointer.current! };
     came.current = { ...pressedAt.current! };
+    // One that comes up under a mouse at rest does not stand out as if it had been chosen (of 1 to 7 the 4 was white, and 4 did not kill; 2026-12-29): it does as soon as the mouse moves.
+    const at = play.el(`move:${move.id}`), r = at?.getBoundingClientRect(), { x, y } = pointer.current!;
+    if (at && r?.width) at.toggleAttribute('data-came', x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [move.label, pointer, pressedAt]);
   const own = useRef(move);
   own.current = move;
@@ -211,10 +215,11 @@ export function MoveButton({ move, children, className = '', twice = false, verb
   }, [aimed, move]);
   const off = move.why_not !== null;
   /** The pointer rests on it once it has been moved there; a button that comes up under a still pointer is not looked at. */
-  const over = (e: { pointerType: string; clientX: number; clientY: number }) => {
+  const over = (e: { pointerType: string; clientX: number; clientY: number; currentTarget: Element }) => {
     const lay = cameUnder.current;
     if (e.pointerType !== 'mouse' || off || (lay && Math.hypot(e.clientX - lay.x, e.clientY - lay.y) < 3)) return;
     cameUnder.current = null;
+    e.currentTarget.removeAttribute('data-came');
     rest(move);
   };
   return (
@@ -227,7 +232,7 @@ export function MoveButton({ move, children, className = '', twice = false, verb
       className={`t-button ${className}`}
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
-      data-aimed={aimed === move ? '' : undefined}
+      data-aimed={aimed === move && !play.partly ? '' : undefined}
       data-shows={asks && !ready ? '' : undefined}
       onPointerEnter={over}
       onPointerMove={over}

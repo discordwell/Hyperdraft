@@ -61,6 +61,8 @@ export interface Play<B extends Board = Board> {
   aim: Spot | null;
   /** The move that letting go now would make. */
   aimed: Move | null;
+  /** `aimed` is none that is meant yet: something is still to be chosen, and it only stands for what every way comes to alike. */
+  partly?: boolean;
   /** What the move that is looked at would do; let go, what it will do, until that has been seen to happen (`kit/foreseen.ts`). */
   /** `from`: the board it was asked on; another than the one that stands, once its move has been made. */
   preview: (Preview & { from?: Board }) | null;

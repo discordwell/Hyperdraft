@@ -48,7 +48,7 @@
   border-radius: var(--t-radius); background: var(--t-panel); color: var(--t-panel-ink); font-weight: 600;
   transition: transform .12s, filter .12s, box-shadow .12s;
 }
-.t-button:hover:not(:disabled, [aria-disabled=true]) { filter: brightness(1.06); transform: translateY(-1px); }
+.t-button:hover:not(:disabled, [aria-disabled=true], [data-came]) { filter: brightness(1.06); transform: translateY(-1px); }
 .t-button:active:not(:disabled, [aria-disabled=true]) { transform: translateY(1px); }
 .t-button:is(:disabled, [aria-disabled=true]) { opacity: .55; cursor: default; }
 .t-button:is([aria-pressed=true], [aria-checked=true]) { background: var(--t-accent); color: var(--t-accent-ink); }

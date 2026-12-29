@@ -22,3 +22,4 @@ export { Out } from './rip';
 export { CROSS, Undone, comesToNothing } from './countered';
 export { buriedIn, cardAt, COLOURS, drawn, has, outOfIt, spent, SPENT, sure, type Card, type Colour, type Combat, type Item, type Lane, type MagicBoard, type Side } from './shape';
 import './magic.css';
+import './anew.css';
