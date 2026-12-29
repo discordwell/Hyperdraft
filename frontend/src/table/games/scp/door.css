@@ -59,6 +59,14 @@
 [data-game=scp] .t-seat-words[data-pointed] small { visibility: hidden; } /* a room is pointed at: this is not who plays */
 [data-game=scp] .t-seat-decks { -webkit-touch-callout: none; }
 .t-seat-deck[aria-checked=true] .scp-deckface .t-painting { filter: brightness(1.45); }
+.scp-deckhead { display: none; }
+@media (max-aspect-ratio: 1/1), (min-aspect-ratio: 1001/1000) and (max-height: 500px), (min-aspect-ratio: 1001/1000) and (max-width: 900px) {
+  .scp-deckface > .t-painting { display: none; }
+  .scp-deckhead { display: block; position: absolute; inset: 0; overflow: clip; background: linear-gradient(#8fb0a6, #547a71); filter: brightness(.82); transition: filter .15s; }
+  .scp-deckface[data-side=thieves] > .scp-deckhead { background: linear-gradient(#5f7f8a, #2f4d58); }
+  .scp-deckhead > img { position: absolute; left: 50%; top: 5%; height: 330%; width: auto; max-width: none; translate: var(--head) 0; }
+  .t-seat-deck[aria-checked=true] .scp-deckhead { filter: brightness(1.12); }
+}
 .scp-deckface::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 3px 8px rgb(0 0 0 / .75); }
 
 [data-game=scp] .t-door:not(.t-wiki-door) {

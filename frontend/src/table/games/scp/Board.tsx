@@ -200,7 +200,14 @@ export function Table({ board, table }: BoardProps<Scp>) {
   }, [own, s]);
   const covered = useCovered();
   useEffect(() => { // the page has turned behind it
-    if (!covered) openFore();
+    if (covered) return;
+    // Not before the house is painted: where nothing is turned over, as with a match opened by its address, one looked through the open curtain at a blank page.
+    const began = performance.now();
+    let frame = requestAnimationFrame(function look() {
+      if (own.current?.querySelector('.scp-dive > .scp-light[data-lit]') || performance.now() - began > 3000) openFore();
+      else frame = requestAnimationFrame(look);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [covered, table.page?.id]);
   const shift = useShift(board), settled = useSettled(), spent = useSpent(own, s, table);
   useLandings(own, board);

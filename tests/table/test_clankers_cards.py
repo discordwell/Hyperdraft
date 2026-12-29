@@ -189,6 +189,24 @@ def test_ethos_runs_program_after_program():
     assert at.theirs[0].dmg == 2 and at.power(at.mine[1]) == alone + 2, "run twice, and it counts once"
 
 
+def test_what_counts_programs_has_stood_there_for_a_turn():
+    """A second Subroutine Core, built and woken at once, counted a whole chain with the first: 20 to 42 of 40 in the second player's second
+    turn, and nobody could have seen it (2026-12-29)."""
+    at = At("Subroutine Core", hand="Subroutine Core, Containment Scribe, Heuristic Lance, Reroute Power, Heuristic Loop", ai="ETHOS-7", compute=20)
+    old, new, scribe = at.mine[0], at.play("Subroutine Core"), at.play("Containment Scribe")
+    at.play("Heuristic Lance", old)
+    lance = old.parts[0]
+    begun = at.power(old), at.power(new), at.lost[1]
+    at.play("Reroute Power", new)
+    assert (at.power(old), at.power(new), at.lost[1]) == (begun[0] + 2, begun[1] + 2, begun[2]), "the Core that stood there counts; the new one has only what Reroute Power gives it"
+    cards = told(at.s)["cards"]
+    assert {x for x, c in cards.items() if c.get("not_yet_this_turn")} == {new.id, scribe.id, lance.id}, "and the board says who does not count yet"
+    at.end().end()
+    begun = at.power(old), at.power(new)
+    at.play("Heuristic Loop")
+    assert (at.power(old), at.power(new), at.lost[1]) == (begun[0] + 3, begun[1] + 2, 2)
+
+
 def test_programs_on_a_robot_and_what_keeps_them_off():
     aimed = ("Scrap Salvo", "Diagnostic Sweep", "Garbage Collector", "Containment Recall")
     at = At("Bastion Frame", theirs=("Smelter Frame: Riot Mortar, Tungsten Carapace", "Smelter Frame: Riot Mortar", "Tinkerling"), hand=", ".join((*aimed, "Repair Subroutine", "Subroutine Cascade", "Burnout Protocol", "Containment Lattice")), compute=20)
