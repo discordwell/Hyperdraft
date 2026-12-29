@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useArrival, usePlay } from '../../kit';
+import { Skull } from '../../kit/icons';
 import { still } from '../../kit/motion';
 import { isUnsure } from '../../types';
 
@@ -205,8 +206,9 @@ export function Sign({ kind, n, next, gone = false, below, went = false, later =
       {then !== undefined && <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">{CHALK}</svg>}
       {changes && (
         <span className="clk-will t-then" data-side={side} data-gone={gone ? '' : undefined} data-went={went ? '' : undefined}>
-          <Plain kind={kind} n={most ? `≤${written(next)}` : written(next)} gone={gone} off={later} />
-          {gone && below && <svg className="clk-below" viewBox={VIEW}><Digits n={written(next)} high={1.12} ink={CREAM} thick={1.8} edge={{ ink: '#1c1a22', wide: 1.1 }} /></svg>}
+          {/* A workshop that comes down: "-18" in the ring was read as 18 to lose (the film report, 2026-12-29). By how much stands in the words for whoever points at it. */}
+          {gone && below ? <svg className="clk-below" viewBox={VIEW}><circle r="1.22" fill="#1c1a22" /><Skull x="-.92" y="-.94" width="1.84" height="1.84" color={CREAM} /></svg>
+            : <Plain kind={kind} n={most ? `≤${written(next)}` : written(next)} gone={gone} off={later} />}
           <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">
             {later || maybe ? <circle r="1.46" pathLength="22" strokeDasharray="1.1 .9" />
               : CHALK}

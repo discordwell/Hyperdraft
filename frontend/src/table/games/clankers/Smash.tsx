@@ -10,7 +10,7 @@ import type { Struck } from './Board';
 import { aiAt, machineSize, standsAt } from './Floor';
 import { across, grownFor, grownSpot, roomAround, sizeOf, type Hall, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
-import { after, burst, dust, flash, glow, grit, muzzle, onward, ram, reachOf, salvo, shards, shot, weld, type At, type Paint } from './paints';
+import { after, burst, dust, glow, grit, muzzle, onward, ram, reachOf, salvo, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
 import { SLAMS, cheers, drops, fires, isShot, nowOf, rears, settles } from './strike';
 import { bulkOf, isDead, isPart, shopOf, type Clankers, type Robot } from './types';
@@ -217,7 +217,6 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
     if (b.kind === 'clash' && from && at) {
       strikes();
       later(clock.hits, burst(contact(), { size: large(contact(), 0.4, hardness(force)), hard: hardness(force), way, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed }));
-      if (force >= 9) later(clock.hits, flash(hall.w, hall.h, Math.min(0.42, force * 0.025), holds));
       shake(force, way, clock.gives);
       hear(force <= 2 ? 'graze' : force >= 9 ? 'slam' : 'hit', clock.hits, at.x, force <= 2 || force >= 9 ? 0 : (force - 6) * 0.6);
       if (style === 'saw' || style === 'buzz') hear(style === 'saw' ? 'saw' : 'zap', clock.hits + 20, at.x);
@@ -253,7 +252,6 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
         if (where) later(clock.hits, burst(where, { size: (its?.h ?? 200) * 0.62, hard: 1, way: 0, paint: paintOf(sideOf(was, id)), floor: (its?.y ?? where.y + 90) + 6, holds, seed: seed + i }));
       });
       shake(8 + 2 * goals.length, 0, clock.gives);
-      later(clock.hits, flash(hall.w, hall.h, 0.4, holds));
       hear('slam', clock.hits, hall.mid, 1, -3);
     } else if (/^(off|break)$/.test(b.kind) && at) {
       goals.forEach((goal, i) => later(0, burst(goal, { size: (to?.h ?? 200) * 0.36, hard: 0.5, way: 0, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed: seed + i })));
