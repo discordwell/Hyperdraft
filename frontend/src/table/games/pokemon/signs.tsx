@@ -36,21 +36,7 @@ export function Bead({ type, empty, className = '', style }: { type: Type; empty
 
 /** The back of every card. */
 export const Back = memo(function Back({ className = '' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 63 88" className={`pk-back ${className}`} aria-hidden>
-      <rect width="63" height="88" rx="3.2" fill="#1c3f86" />
-      <rect x="3.5" y="3.5" width="56" height="81" rx="2" fill="#2d62b8" />
-      <path d="M3.5 60C18 50 18 34 31.5 30S52 12 59.5 8v32C48 46 45 60 31.5 64S12 78 3.5 82Z" fill="#4c86d9" opacity=".7" />
-      <path d="M3.5 38C14 34 16 20 30 16S48 5 56 3.5h-52.5Z" fill="#214f9f" opacity=".8" />
-      <circle cx="31.5" cy="44" r="16.5" fill="#12306b" opacity=".45" />
-      <path d="M16.5 44a15 15 0 0 1 30 0Z" fill="#e23c2f" />
-      <path d="M16.5 44a15 15 0 0 0 30 0Z" fill="#f7f5ee" />
-      <path d="M20 37a13 13 0 0 1 9-6.5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" fill="none" opacity=".65" />
-      <path d="M16.5 44h30" stroke="#17274a" strokeWidth="3" />
-      <circle cx="31.5" cy="44" r="15" fill="none" stroke="#17274a" strokeWidth="2.2" />
-      <circle cx="31.5" cy="44" r="4.6" fill="#f7f5ee" stroke="#17274a" strokeWidth="2.2" />
-    </svg>
-  );
+  return <i className={`pk-back ${className}`} aria-hidden />;
 });
 
 export function Coin({ heads }: { heads: boolean }) {

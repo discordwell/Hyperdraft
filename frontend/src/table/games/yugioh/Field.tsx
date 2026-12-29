@@ -287,8 +287,12 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
   return mine || ghost || held;
 }
 
+/** On a card of the table a finger means that card, and not the place it stands on: the first touch on a monster laid down the trap that was up (29 December 2026).
+ * What is pulled still goes to the place, whoever stands there. */
+export const useMeant = () => (['drag', 'click'].includes(usePlay().by ?? '') ? undefined : '');
+
 function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean; fight: Fight | null; lift?: Lifted }) {
-  const court = useCourt(), { board, lands, table } = usePlay<DuelBoard>(), card = useCard(id, ghost), stopped = useStopped().includes(id), costs = useEnds(ghost ? card?.stands ?? null : null);
+  const meant = useMeant(), court = useCourt(), { board, lands, table } = usePlay<DuelBoard>(), card = useCard(id, ghost), stopped = useStopped().includes(id), costs = useEnds(ghost ? card?.stands ?? null : null);
   const high = useArrival(typeof card?.atk === 'number' ? card.atk : 0, null, lands === null || ghost ? null : lift?.late ?? 0).now; // as high as it is strong, and it grows as the light gets there
   const block = court.monster(side, slot, row, card?.stands ?? 'atk', high), s = useSolid(block);
   const { own, held, goes } = useCarry(id, block, side, ghost ? null : fight, ghost), ownWay = useLanding(id, own, card, ghost, block);
@@ -302,7 +306,7 @@ function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side
     <Thing
       id={id} ghost={ghost} exact className="yg-block yg-mon" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
       data-side={side} data-tone={down && card.hidden ? side : toneOf(undefined, side)} data-stands={card.stands} data-fights={fight && (goes || fight.t === id) ? '' : undefined}
-      data-done={done ? '' : undefined} data-own-way={ownWay ? '' : undefined} data-works={!ghost && worksThere(board, id) ? '' : undefined}
+      data-done={done ? '' : undefined} data-own-way={ownWay ? '' : undefined} data-works={!ghost && worksThere(board, id) ? '' : undefined} data-meant={meant}
     >
       <div ref={own} className="yg-body" data-held={held ? '' : undefined} data-goes={goes ? '' : undefined} data-line-end={goes ? '' : undefined}>
         <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={down && !(side === 'foe' && table.over)} />{!ghost && <Breaks id={id} />}</Stone>
@@ -319,7 +323,7 @@ function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side
 }
 
 export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean }) {
-  const court = useCourt(), play = usePlay<DuelBoard>(), { board, table } = play, card = useCard(id, ghost), wait = useWait(), costs = useEnds(ghost && !card?.up ? 'set' : null);
+  const court = useCourt(), play = usePlay<DuelBoard>(), { board, table } = play, card = useCard(id, ghost), wait = useWait(), meant = useMeant(), costs = useEnds(ghost && !card?.up ? 'set' : null);
   const own = useRef<HTMLDivElement>(null), ownWay = useLanding(id, own, card, ghost);
   const up = !!card?.up, link = board.chain.find((l) => l.card === id), away = up && (table.shows?.id === id || !!link) && (link ? isUp(board, link) : isHeld(card, side, board)) && !(play.sent && play.aimed?.targets.includes(id)), live = up || !!card?.live, s = useSolid(court.back(side, slot, row, live));
   useTurned(id, own, card, ghost || away ? undefined : up ? 'up' : 'set');
@@ -327,7 +331,7 @@ export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side
   const guess = side === 'foe' && !!card?.hidden && board.guess.at.includes(id) && !board.guess.done && board.active === 'you';
   return (
     <Thing
-      id={id} ghost={ghost} className="yg-block yg-back" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
+      id={id} ghost={ghost} data-meant={meant} className="yg-block yg-back" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
       data-side={side} data-tone={card.hidden ? side : toneOf(card, side)} data-up={up ? '' : undefined} data-live={live ? '' : undefined}
       data-guess={guess ? '' : undefined} data-own-way={ownWay || away ? '' : undefined} data-away={away && !pointsOut(play) ? '' : undefined} data-works={!ghost && worksThere(board, id) ? '' : undefined} data-stirs={ghost ? undefined : stirOf(board, wait, id)}
     >

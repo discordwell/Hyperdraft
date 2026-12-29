@@ -3,7 +3,7 @@
  * match ends, so nothing is ever counted from a list. A match against an AI of your own is kept apart, under its name; a
  * draft counts as one thing, by what came of its matches.
  */
-import { anyPicked, lastPicked, read, write } from './memory';
+import { anyPicked, isTaught, lastPicked, read, write } from './memory';
 import type { Level, Page } from './types';
 
 /** One match, or one run of several (a draft): how many were won and lost. A drawn match is neither. */
@@ -66,7 +66,7 @@ function counted(was: Tally = NEW, id: string, won: number, lost: number): Tally
  * empty, or one of a run (`countRun` has those). The caller knows that it was played in this browser.
  */
 export function countMatch({ id, game, level, decks, over, watch, run, guest }: Omit<Page, 'steps'>): void {
-  if (!over || over.broke || watch || run || guest?.name === null) return;
+  if (!over || over.broke || watch || run || guest?.name === null || isTaught(id)) return; // a match that was dealt to teach is none of yours: who gave it up had "Lost on Regular" at the door (SCP, 2026-12-29)
   const record = recordOf(game);
   const [won, lost] = [Number(over.won === true), Number(over.won === false)];
   const tally = counted(guest ? record.guests[guest.name!] : record.matches[level], id, won, lost);

@@ -382,6 +382,7 @@
 /* ---- the end: what the loser had goes over the edge of the table, card by card, and their window is shut */
 .mx[data-lost=foe] .mx-row[data-who=foe] .mx-unit-in, .mx[data-lost=you] .mx-row[data-who=you] .mx-unit-in { animation: mx-lost .72s calc(.22s + var(--at, 0) * 75ms) cubic-bezier(.4, 0, .9, .7) both; }
 .mx[data-lost=foe] .mx-row[data-who=foe] { --way: -1; } .mx[data-lost=you] .mx-row[data-who=you] { --way: 1; }
+.mx-great-die { position: absolute !important; z-index: 2; margin: 0; } .mx-great-die > b { font-size: calc(37px * var(--k)) !important; -webkit-text-stroke-width: calc(5px * var(--k)) !important; }
 /* It stays dark round them, a little less so: one sees them fall. Their hand goes dark as a whole (each card has a height of its own, and the veil lay between them). */
 .mx[data-last] .t-hand.mx-hand { z-index: 2; } .mx[data-lost] .mx-veil { opacity: .74; transition: opacity .4s; } .mx[data-lost] :is(.mx-lanes .mx-unit, .mx-lanes .mx-through, .mx-buttons) { filter: brightness(.5) saturate(.6); }
 .mx[data-lost] :is(.mx-asked, .mx-stack) { opacity: 0; transition: opacity .2s; } /* what was asked or waited in that fight is over with it */

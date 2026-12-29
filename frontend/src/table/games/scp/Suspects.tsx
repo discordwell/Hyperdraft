@@ -23,7 +23,7 @@ export function Taken({ burns: cards, money, hand }: Takes & { hand: number }) {
   );
 }
 
-type One = { key: string; art?: string; focus?: string; say: string; hot?: boolean; left: number; burns?: number; money?: number } & ({ need: number; worth: number } | { burns: number; money: number });
+type One = { key: string; art?: string; focus?: string; say: string; hot?: boolean; left: number; burns?: number; money?: number; also?: Lie['also'] } & ({ need: number; worth: number } | { burns: number; money: number });
 
 /** The most dangerous first: to the thieves the two that take most of their cards and the monster they came for, to the guards the monsters worth most. */
 function inOrder({ monsters }: Unseen, lies: Lie[], heat: number, mine: boolean): One[] {
@@ -43,6 +43,7 @@ export function Suspects({ unseen, lies = [], heat, mine, whole }: { unseen: Uns
       {o.art ? <Painting art={o.art} width={220} focus={o.focus} alt="" /> : <div className="t-painting scp-lies-rest"><Back side="guards" /></div>}
       {'worth' in o ? <b>+{o.worth}</b> : o.burns || !o.money ? <b><Sign is="burn" />{o.burns}</b> : <b><Sign is="coin" />{o.money}</b>}
       {'worth' in o && !!(o.burns || o.money) && <b className="scp-bites"><Sign is={o.burns ? 'burn' : 'coin'} />{o.burns || o.money}</b>}
+      {o.also && <b className="scp-bites">{o.also === 'crew' ? <><Sign is="crew" />−1</> : <Sign is="match" not />}</b>}
       {'need' in o ? <span><Sign is="heat" />{o.need}</span> : o.burns > 0 && o.money > 0 && <span><Sign is="coin" />{o.money}</span>}
       {o.left > 1 && <em>×{o.left}</em>}
     </i>
