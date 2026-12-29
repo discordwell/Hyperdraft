@@ -239,10 +239,13 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
     }
   } else if (l.trick === undefined && done.some((x) => x.at === "own")) out("land/trick-", `the place's trick is done and nothing says so: ${p.words}`);
   // Regression (2026-12-25, played on Hard): what was left of a landing on a Bailiff reached Velvet at 1, and LAND said only that he falls.
-  const comesOut = own.some((y) => y.e.e === "arrived" && String(y.e.def).includes("receiver"));
+  // (One that fell to this landing and is up again was out already.)
+  const comesOut = own.some((y) => y.e.e === "arrived" && String(y.e.def).includes("receiver") && !felled.has(y.e.enemy));
   if (comesOut && !sentences(e.words).some((x) => COMES_OUT.test(x))) out("land/comes-out-unsaid", e.words);
   // Regression (2026-12-25, played on Hard): where the place sends the last of them home, LAND said nothing of who steps in then, and he hit her for 4.
-  if (afterWave(d) > 0 && !dead && !won && !/steps? in|comes? up|bites you/i.test(e.words) && !p.words.endsWith(CAUGHT)) out("land/steps-in-unsaid", `${e.words}, and they hit for ${afterWave(d)}`);
+  // (A hook the place has land all the same is said by itself, and is no blow of theirs.)
+  const theirs = afterWave(d) - ("hook" in p && p.hook === true ? Number(/for (\d+)\.$/.exec(p.costs ?? "")?.[1] ?? 0) : 0);
+  if (theirs > 0 && !dead && !won && !/steps? in|comes? up|bites you/i.test(e.words) && !p.words.endsWith(CAUGHT)) out("land/steps-in-unsaid", `${e.words}, and they hit for ${theirs}`);
   // Sentence by sentence, as they stand on the page.
   let heads = true;
   for (const x of sentences(e.words)) {
@@ -292,7 +295,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!lost.includes(Number(m[1])) && sum(lost) !== Number(m[1]) && !dead) out("land/place-takes", `"${x}", and she lost ${lost}`);
     } else if ((m = /(?:hits you(?: with .+)? for|lands all the same, for|bites you for|in your hand for) (\d+)\.$/.exec(x)) !== null) {
       const hits = d.evs.flatMap((y) => (y.e.e === "hit" && y.e.target.unit === "player" ? [y.e.amount] : y.e.e === "mech" && y.e.ev === FOE_EV.thrown ? [y.e.n] : []));
-      if (!hits.includes(Number(m[1])) && sum(d.evs.flatMap((y) => (y.act === null && y.e.e === "hit" && y.e.target.unit === "player" ? [y.e.amount] : []))) !== Number(m[1]) && !dead) out("land/place-hits", `"${x}", and the hits were ${hits}`);
+      if (!hits.includes(Number(m[1])) && sum(d.evs.flatMap((y) => (y.act === null && y.e.e === "hit" && y.e.target.unit === "player" ? [y.e.amount] : []))) !== Number(m[1]) && !dead && !goes) out("land/place-hits", `"${x}", and the hits were ${hits}`);
     } else if ((m = /^Who steps in takes the (\d+) Block you have left/.exec(x)) !== null) {
       if (!dead && !won && !goes && sum(line(d, FOE_EV.collected).map((y) => y.n)) !== Number(m[1])) out("land/in-collects", `"${x}", and it was ${line(d, FOE_EV.collected).map((y) => y.n)}`);
     } else if (/^Who steps in takes the Block you have left as your turn ends, and wears it\.$/.test(x)) {
@@ -319,6 +322,10 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!dead && !won && !goes && !came.some((u) => out_.includes(u))) out("land/in-behind", `"${x}", and ${out_} are out of reach`);
     } else if (x === "The Block you get first fells the last of them: the fight is won before you land.") {
       if (!won || line(d, LINE_EV.landed).length > 0) out("land/won-first", x);
+    } else if ((m = THEN_FALLS.exec(x)) !== null) {
+      const too = [...felled].filter((u) => !l.fells.includes(u) && was.enemies.some((f) => f.uid === u)), said = m[1]!.split(/, | and /);
+      // (Whom the place fells, and a Bailiff who goes with his debt, are told of by that.)
+      if (!dead && said.length > too.filter((u) => !gotUp.has(u)).length) out("land/then-falls", `"${x}", and ${too} fell after it`);
     } else if (COMES_OUT.test(x)) {
       if (!dead && !won && !comesOut) out("land/comes-out", x);
     } else if (/^Who steps in cuts (.+) cards? from your next hand\.$/.test(x)) {
@@ -359,6 +366,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
   // What it takes off each of them that still stands: what his bar then says.
 }
 
+const THEN_FALLS = /^Then (.+) falls? too\.$/;
 const COMES_OUT = /^What's in (?:her|Velvet) comes out\.$/;
 
 /** Lines of the log that only tell of something, and hit nobody. */
@@ -396,9 +404,13 @@ function collects(kind: string, x: string, m: RegExpExecArray, d: Did, out: Out)
   const n = sum(line(d, FOE_EV.collected).map((y) => y.n)), now = encOf(d.to);
   if (d.to.run.hp <= 0 || now === null || now.outcome !== null) return;
   if (n !== Number(m[1])) out(`${kind}/collects`, `"${x}", and it took ${n}`);
+  // As he takes it: what a Style of hers knocks off him as her next turn starts was on him all the same.
+  const wore = new Map(now.enemies.map((e) => [e.uid as number, e.block]));
+  for (const y of d.evs) if (y.e.e === "block" && y.e.unit.unit === "enemy" && y.e.delta > 0) wore.set(y.e.unit.uid, Math.max(wore.get(y.e.unit.uid) ?? 0, y.e.after));
+  const wears = [...wore.values()];
   if (x.startsWith("They")) {
-    if (now.enemies.filter((e) => e.block > 0).length < 2) out(`${kind}/collects-wears`, `"${x}", and they wear ${now.enemies.map((e) => e.block).join()}`);
-  } else if (!now.enemies.some((e) => e.block === Number(m[2] ?? m[1]))) out(`${kind}/collects-wears`, `"${x}", and they wear ${now.enemies.map((e) => e.block).join()}`);
+    if (wears.filter((n) => n > 0).length < 2) out(`${kind}/collects-wears`, `"${x}", and they wear ${wears.join()}`);
+  } else if (!wears.includes(Number(m[2] ?? m[1]))) out(`${kind}/collects-wears`, `"${x}", and they wear ${wears.join()}`);
   if (m[4] === undefined) return;
   const times = m[3] === undefined ? 1 : m[3] === "twice" ? 2 : numOf(m[3].replace(" times", ""));
   // His sign goes by a ride, on which Mosh Pit Pass has taken of the Block he wears before he hits.
@@ -652,7 +664,7 @@ export function answered(g: Game, s: GameState, answer: (n: number) => number): 
 }
 
 /** What a card says it gives now ("(4 now)") against what it then tells of itself: its clause's sum, or its own points in the line. */
-function givesNow({ o, out }: Look, uid: number, d: Did): void {
+function givesNow({ s: before, o, out }: Look, uid: number, d: Did): void {
   const c = o.screen.view === "encounter" ? o.screen.hand.find((h) => (h.uid as number) === uid) : undefined;
   const own = (ev: string): number[] => line(d, ev).flatMap((x) => (x.about?.card === uid ? [x.n] : []));
   // A card that goes off more than once says all of it: each time's sum, and the whole.
@@ -667,11 +679,15 @@ function givesNow({ o, out }: Look, uid: number, d: Did): void {
     const besides = new Set([0, 1, ...says.flatMap((k) => each.map((j) => k * j)), n]), blocks = d.evs.flatMap((x) => (x.at === "own" && x.e.e === "block" && x.e.delta > 0 ? [x.e.delta] : []));
     // One that lies in the line for nothing takes none of the points it is told to have.
     const lies = encOf(d.to) === null ? undefined : mechOf(engine.observe(d.to))?.line.cards.filter((x) => x.uid === uid), own0 = lies?.some((x) => x.points === 0) === true;
+    // Of a card that goes off several times, one of them for nothing, the others' lie there.
+    const lie = sum((lies ?? []).map((x) => x.points)) - sum(points);
     // Points are told as often as the place counts them, and where its clause gives Block besides, by what lies in the line (`hand/points`).
     const times = mechOf(o)?.line.brings[String(uid)]?.times ?? 1;
     // "Put a spin on the bar and add 3 to the line for each (5 now)": there are five of them.
     const adds = /\bput .+ and (?:add |\+)([\d.]+) to the line for each/i.exec(c!.text), over = (by: number): number => (sums[0] ?? 0) - (n * Number(adds![1])) / by;
-    const gives = / again /.test(m[1]!) || (adds !== null ? [1, times].some((by) => over(by) >= 0 && over(by) <= 2 * n) : n === 0 ? sums.length === 0 || besides.has(sums[0]!) || own0 : sums.some((x) => besides.has(x - n)) || (points.length > 1 && sum(points) >= n) || [...points.map((x) => x * times), ...blocks, sum(blocks)].some((x) => x >= n) || (times > 1 && (sums.includes(n / times) || /Block for each too/.test(c!.text))));
+    // A Scry looks at as many as there are to draw.
+    const pile = encOf(before)!.piles, looks = /\bScry\b/i.test(m[1]!) && pile.window.length + pile.unseen.length < n;
+    const gives = looks || / again /.test(m[1]!) || (goes > 1 && (lie === n || (adds === null && /\bput .+ on the bar for each/i.test(m[1]!) && sum((lies ?? []).flatMap((x) => Object.values(x.put))) >= n))) || (adds !== null ? [1, times].some((by) => over(by) >= 0 && over(by) <= 2 * n) : n === 0 ? sums.length === 0 || besides.has(sums[0]!) || own0 : sums.some((x) => besides.has(x - n)) || (points.length > 1 && sum(points) >= n) || [...points.map((x) => x * times), ...blocks, sum(blocks)].some((x) => x >= n) || (times > 1 && (sums.includes(n / times) || /Block for each too/.test(c!.text))));
     if (!gives) out("card/now", `${c!.name}: "${m[0]!.trim()}", and it gave ${sums.join() || "nothing"}, for ${points.join() || "no"} points`);
   }
 }

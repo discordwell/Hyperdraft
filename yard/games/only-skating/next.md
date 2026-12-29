@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 06:24 UTC.
+Last changed: 29 December 2026, 04:40 UTC.
 
 ## Where it stands
 
@@ -33,7 +33,7 @@ Last changed: 28 December 2026, 06:24 UTC.
    Off, was left out: Harrow has that idea.) The count under an offer says only which kind of card the piece's own words name (`mechanics/line/names.ts`, a closed list), and nothing on any page, the wiki's included, gives away what one
    of these four goes with; it stays so. Next, somebody new plays with them and is asked nothing about them.
    Counted alone in 60 fights: Jammed Scoreboard 15.5, Magazine Shin Guards 13.6, Tow Rope 8.9, Hand-Me-Downs 4.7, beside Heavy Wheels 12.7. The Shin Guards are strong for an uncommon one and stay; Hand-Me-Downs and the Tow Rope do
-   little in the first act. Found on the way and not mended: at `a3-rewrite` Break a Leg said 0 coin and 337 came; at `a1-pilgrims`, `a2-seal`, `a2-air` and `a3-early` LAND does not say that whoever steps in next hits her at once.
+   little in the first act.
 5. How hard. Counted on 25 December, runs won of 40: on Hard the strongest 8 (of 39), one with a person's habits 7, a first run 5; on Regular a first run 21 (of 39). Regular is kinder than asked for;
    two further steps are reckoned and not built ([later.md](../../../docs/yard/only-skating/later.md), top). Act 1 is never made harder to fill a table.
    Counted again on 28 December, forty first runs on Hard after nothing waited for a later act any more (c1fbf923a9, the same starts): 5 won, as before, though five other ones. Where they end has moved to the back: 1 in Act 1, 11 in
@@ -65,6 +65,7 @@ From `yard/`, after `pnpm install`:
 | What | Command |
 |---|---|
 | Can it be played through at all | `node harness/bin/yard.ts playable --game only-skating --out FILE` |
+| Is what the page foretells what happens | `client/test/truth.test.tsx`, whose head says how more fights are dealt, at one place, with one part, or one of them told event by event |
 | Its page | `pnpm client:build --game only-skating`, then `packages/shell/dist/only-skating` |
 | Its tests | the page: `node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts`; the rules: `... run --project game --project game-isolated --tags-filter '!sweep' games/only-skating/test`. What each is for: [tests.md](../../../docs/yard/only-skating/tests.md) |
 | Whole runs, a newcomer who knows such games | `node packages/sim/bin/play-build.ts --game only-skating --tree --player genre --from 0 --runs 20 --out FILE.jsonl` (Hard; with `--regular` Regular) |
@@ -92,4 +93,7 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 - **The player of `pnpm yard count` does not get to know this game:** after 4,800 fights it wins no more than before. A line is one long thought, and it thinks one turn. Use the players above.
 - **Two minutes of every build are the wiki's file** (`packages/wiki/bin/entries.ts`, 105 s of work, measured 28 December): 69 of them reckon the odds of a run exactly (`packages/wiki/src/plan/odds.ts`, `Ways.add` and
   what calls it), 35 play the foes' turns. Whoever makes the first quicker helps every game's build. A build that cannot make the file goes out without it and says so in one line only: read that line.
+- **What the page leaves out is nearly always what one thing sets off in another.** 1,600 dealt fights, some ten looks each, on 28 December: a landing kept the next one out, so whoever stood in front counted as the last one, and it hit nobody
+  where LAND said that it fells three and ends the fight; Dominoes felled the last of them after the landing, and who stepped in hit her unsaid; Bail Money paid all her coin for a card that said 3 health; a Style was the eighth card at the pot. Each is
+  mended where it began, all seven stand in one test, and LAND now says whom a card of hers fells after it ("Then Front Trooper falls too.").
 - A sum on the page is true only when it comes from the card played on a copy of the fight. Every sum typed beside its rule was found wrong sooner or later.

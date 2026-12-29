@@ -111,6 +111,9 @@ function asked(m: SpotMark | undefined): readonly string[] {
   }
 }
 
+/** What Bail Money does as all her health goes, on a card and on an end of her turn. */
+export const bailSays = (coin: number, to: number): string => `Bail Money pays all your coin, ${coin}, and you stand up at ${to}`;
+
 /**
  * What an end costs her now, all of it, in one sentence, from the step: her health, her Grip, a wipe-out, coin, cards, the
  * energy of her next turn, and what Decay takes. `ends`: that her turn is over with it, where no name over the words says so. `inAll`: another part of it is told before it, and the number is said to be all of it.
@@ -126,7 +129,7 @@ export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "
   // Whose blow comes back, and it is hers to take: what kills her before that, or a turn of theirs that hasn't come, leaves it unsaid.
   const back = end.trick?.then, comes = back !== undefined && ends && end.bill?.blows.some((b) => (b.n ?? 0) > 0) === true ? `You end your turn, ${back}, and ` : null;
   // Regression (2026-12-23, a fresh player): the sticker said "−0" of a ride that would have killed her, for what is left after Bail Money has paid.
-  if (a.bail !== undefined) return `${comes === null ? "That" : `${comes}that`} takes all your health: Bail Money pays all your coin, ${a.coin}, and you stand up at ${a.bail}${decays}`;
+  if (a.bail !== undefined) return `${comes === null ? "That" : `${comes}that`} takes all your health: ${bailSays(a.coin, a.bail)}${decays}`;
   // An end that takes all her health ends the run, and says so (T7 r2, first-timer 8).
   if (hp !== null && a.takes >= hp && hp > 0) return comes === null ? OVER : `${comes}${OVER.charAt(0).toLowerCase()}${OVER.slice(1)}`;
   const energy = end.bill?.parts.find((p) => p.why === "energy");

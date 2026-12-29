@@ -17,7 +17,7 @@ import { landingUntold } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { HALF, NOBODY, OVER, SPARES, bad, costs, figure, goes, holdsMark, isHard, justIn, kindOf, leavesDown, lost, mark, moved, noTrick, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
+import { HALF, NOBODY, OVER, SPARES, bad, costs, figure, goes, holdsMark, isHard, isLastLot, justIn, kindOf, leavesDown, lost, mark, moved, noTrick, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
 
 /** The Flyover's gap: from one lip to the other, by what a line lands for. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
@@ -101,7 +101,7 @@ const front = ({ es }: SpotAt): number | null => kindOf(es, "bought")[0] ?? null
 const likeHis = ({ s, now }: SpotAt): boolean => now.on[0] !== undefined && s.tricksThisTurn > 0 && (lastTrick(s)?.put[KINDS[now.on[0]]!] ?? 0) > 0;
 /** The one who comes last goes down to his own trick alone: a line that ends on anything else doesn't reach him. */
 const onlyHis = (at: SpotAt, uid: number): boolean => at.now.on[0] !== undefined && uid === front(at) && lastLot(at) && !likeHis(at);
-const lastLot = ({ es }: SpotAt): boolean => es.enc.waves.every((w) => w.came > 0);
+const lastLot = ({ es }: SpotAt): boolean => isLastLot(es);
 const endsOnHis = (h: boolean): string => `End your turn on his kind of trick or lose ${letter(h)} health. Three times: he's out.`;
 const LETTERS = 3;
 /** The coin he leaves on his way out where she owes nothing. */
