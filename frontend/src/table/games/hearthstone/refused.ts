@@ -22,8 +22,9 @@ export function useRefused(): Refused | null {
     const was = held.current;
     held.current = hold?.source && by === 'drag' && !hold.picked.length ? hold.source : null;
     if (!was || hold || sent) return;
-    const { x, y } = pointer.current, plays = table.moves.filter((m) => m.kind === 'play' && m.source === was);
-    if (plays.length && plays.every((m) => m.why_not) && document.elementFromPoint(x, y)?.closest('.hs-window')) tells(plays[0].why_not!, true);
+    // The window by its place, not by what lies uppermost there: the card itself is still on its way home.
+    const { x, y } = pointer.current, r = document.querySelector('.hs-window')?.getBoundingClientRect(), plays = table.moves.filter((m) => m.kind === 'play' && m.source === was);
+    if (r && x > r.left && x < r.right && y > r.top && y < r.bottom && plays.length && plays.every((m) => m.why_not)) tells(plays[0].why_not!, true);
   }, [hold, by, sent]);
   // One that can be neither burned nor played is not taken up at all: the frame says why beside it, and the stone shakes to that.
   useEffect(() => { if (notes && /^Costs /.test(notes.words)) set({ why: '', by: 'mana', n: ++nth.current }); }, [notes]);

@@ -230,7 +230,7 @@ MANUAL = (
         ("So what does stop a card?", "One that says it undoes it."),
     ), "test_an_answer_to_an_answer_as_the_wiki_tells_it"),
     ("end", "The start and the end", (
-        "Both sides have {LIFE} life, a deck of {DECK} cards, and begin with {HAND} in hand. Chance says who goes first.",
+        "Both sides have {LIFE} life, a deck of {DECK} cards, and begin with {HAND} in hand. A few decks have some fusion monsters more, which wait beside the deck. Chance says who goes first.",
         "You win when the other side has no life left, or must draw from an empty deck.",
     ), (
         ("What if both lose their last life at once?", "Nobody wins."),

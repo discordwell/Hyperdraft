@@ -21,6 +21,8 @@
 .scp:not(:has(.scp-dive > .scp-light[data-lit])) .scp-house { opacity: 0; animation: scp-anyway 1ms 1.5s forwards; }
 @keyframes scp-anyway { to { opacity: 1; } }
 .scp-dive { position: absolute; inset: 0; isolation: isolate; /* nothing of the house lies over the great curtain */ transform-origin: 0 0; }
+.scp-house { transition: opacity .16s; }
+.scp[data-inside] .scp-house { opacity: 0; transition-duration: .12s; } /* only its walls grow past us: its numbers and whoever climbs stood as high as the page under those of the corridor (2026-12-29) */
 .scp[data-inside] .scp-dive { visibility: hidden; } /* seen while it is left (`travel`) */
 .scp-house { position: absolute; width: calc(1728 * var(--u)); height: calc(894 * var(--u)); }
 .scp[data-phone] .scp-house { width: calc(390 * var(--u)); height: calc(800 * var(--u)); }
@@ -51,6 +53,8 @@
 .scp .t-stat[data-change=unsure] .t-now { font-size: inherit; opacity: 1; }
 
 /* ---- upstairs */
+.scp-upstairs { display: contents; }
+.scp-not-here { position: absolute; }
 .scp-room { overflow: clip; }
 .scp .t-thing.scp-room, .scp-door, .scp-laid, .scp .t-place { border-radius: 2px; }
 .scp-room > .t-painting { padding: calc(8 * var(--u)) calc(8 * var(--u)) 0; filter: brightness(1.55) contrast(1.02); }
@@ -413,6 +417,13 @@
 /* whoever steps into the drain is seen in the water */
 .scp-person::before { content: ''; position: absolute; left: 50%; bottom: calc(-7 * var(--u)); width: 96%; height: calc(22 * var(--u)); margin-left: -48%; border: calc(2 * var(--u)) solid rgb(226 250 244 / .8); border-radius: 50%; box-shadow: inset 0 0 0 calc(5 * var(--u)) rgb(226 250 244 / .0), inset 0 0 0 calc(7 * var(--u)) rgb(226 250 244 / .45); opacity: 0; pointer-events: none; animation: scp-ripple .95s .12s cubic-bezier(.1, .6, .4, 1); }
 /* the guards have won: one after the other the crew goes under, and the water closes */
+.scp-person[data-own-way=''] { z-index: 6; } /* before all the others, until they stand among them */
+.scp-person[data-own-way='']::before { animation: none; } /* it closes when they are in it, not before */
+.scp-drops { position: absolute; left: 50%; bottom: 0; pointer-events: none; }
+.scp-drops::before { content: ''; position: absolute; left: calc(-78 * var(--u)); bottom: calc(-12 * var(--u)); width: calc(156 * var(--u)); height: calc(30 * var(--u)); border: calc(3 * var(--u)) solid rgb(226 250 244 / .9); border-radius: 50%; animation: scp-ripples .56s cubic-bezier(.1, .7, .4, 1) both; }
+.scp-drops > i { position: absolute; left: 0; bottom: 0; width: calc(9 * var(--u)); height: calc(15 * var(--u)); border-radius: 50%; background: rgb(222 247 243 / .95); animation: scp-drop .5s calc(var(--at) * 1s) both; }
+@keyframes scp-ripples { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.9); } }
+@keyframes scp-drop { 0% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.1, .7, .5, 1); } 45% { transform: translate(calc(var(--dx) * .6 * var(--u)), calc(var(--high) * -1 * var(--u))); animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 90% { opacity: 1; } 100% { transform: translate(calc(var(--dx) * var(--u)), calc(6 * var(--u))) scale(.7); opacity: 0; } }
 .scp-person[data-rises] img { animation: scp-wades-up .44s cubic-bezier(.2, .8, .3, 1); }
 .scp-person[data-rises] .scp-tag { animation: scp-in .2s .34s backwards; }
 @keyframes scp-wades-up { from { transform: translateY(80%); } }
@@ -556,7 +567,8 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-hall > div { position: absolute; inset: 0; }
 .scp-hall > div, .scp-world > div, .scp-wide { transform-origin: 0 0; }
 .scp-wide { position: absolute; left: 0; top: 0; }
-.scp-scene > .scp-stage { pointer-events: none; animation: scp-in .16s .36s backwards; }
+.scp-scene > .scp-stage { pointer-events: none; animation: scp-in .16s .4s backwards; }
+.scp-scene > .scp-stage > .scp-ways { animation: scp-in .14s .6s backwards; } /* first the door, shut or not, and then what one can do about it */
 .scp-scene > .scp-stage > :not(.scp-burst) { pointer-events: auto; }
 .scp-scene[data-gone] { pointer-events: none; }
 .scp-scene[data-gone] > .scp-stage { opacity: 0; transition: opacity .12s; }
@@ -917,7 +929,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 @keyframes scp-was-read { to { filter: opacity(0); } }
 /* A number that rose out of sight has risen: taken off the page and put back, it rose once more over nothing. */
 .t-table:has(:is(.scp-reveal, .scp-peek)) :is(.t-float, .t-moving > [data-gone]), .t-table:has(.scp-scene:not([data-gone])) .t-moving, .t-table:has(.scp-scene) .t-float { visibility: hidden; } /* what changes its place in the house is not seen from the corridor */
-.scp-asks { position: absolute; z-index: 11; left: 50%; top: calc(12 * var(--u)); translate: -50% 0; display: flex; align-items: center; gap: calc(14 * var(--u)); max-width: calc(560 * var(--u)); padding: calc(10 * var(--u)) calc(20 * var(--u)) calc(10 * var(--u)) calc(16 * var(--u)); } /* what it is made of: read.css */
+.scp-asks { position: absolute; z-index: 11; left: 50%; top: calc(12 * var(--u)); translate: -50% 0; display: flex; align-items: center; gap: calc(14 * var(--u)); max-width: calc(560 * var(--u)); padding: max(9px, 10 * var(--u)) max(19px, 20 * var(--u)) calc(10 * var(--u)) calc(16 * var(--u)); } /* what it is made of: read.css */
 .scp-asks > span { width: calc(64 * var(--u)); }
 .scp-asks > .scp-card-n, .scp-asks > .scp-mark { width: auto; max-width: none; font: 700 calc(34 * var(--u)) / 1 var(--t-display); color: inherit; }
 .scp-asks .scp-mark { display: inline-flex; align-items: center; gap: .12em; color: inherit; }

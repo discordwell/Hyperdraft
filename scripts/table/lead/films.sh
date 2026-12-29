@@ -26,7 +26,7 @@ one() {
     echo "$id" > laid; more=(MATCH="${id%% *}"); moves=${moves:-40};;
   esac
   env "${more[@]}" FILM=1 timeout 280 node "$here/play.mjs" "$game" "$size" "$port" "${moves:-14}" "${seed:-7}" ${deck:+"$deck"} ${foe:+"$foe"} > said 2>&1
-  python "$here/sheet.py" "shots/film-$game-$size" >> said 2>&1; mv "shots/film-$game-$size" "film-$game-$size" 2> /dev/null
+  python "$here/sheet.py" "shots/film-$game-$size" >> said 2>&1; rm -rf "$at/film-$game-$size"; mv "shots/film-$game-$size" "film-$game-$size" 2> /dev/null  # else the new one lands inside the old one, and the old one is looked at
   echo "=== $what $size: ${at#"$top/"}/film-$game-$size/sheets"; cat said
 }
 for film in "$@"; do (HEAVY_IN='' exec 7> /dev/null; "$here/heavy.sh" bash -c "$(declare -f one); here='$here' top='$top' game='$game' port='$port'; one \"\$1\"" _ "$film") & done; wait $(jobs -p)

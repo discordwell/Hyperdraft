@@ -19,7 +19,7 @@ import { SIGNS } from './marks';
 import { Offers } from './Offers';
 import { rowOf, site, type Rect, type Site } from './plan';
 import { Cloth, HEAD } from './Reveal';
-import { beat as sentBeat, lands, leaves } from './sent-ways';
+import { beat as sentBeat, lands, leaves, sentOf } from './sent-ways';
 import { Story } from './Story';
 import { Suspects, Taken } from './Suspects';
 import { Torn } from './Torn';
@@ -153,6 +153,8 @@ it('everything the guards lay takes the same time', () => {
   ].map(([kind, after]) => step(after as Scp, [], { n: 2, by: 'foe', kind }));
   expect([new Set(all.map((s) => lands(s, 520))).size, new Set(all.map((s) => leaves(s, was))).size]).toEqual([1, 1]);
   expect(lands(all[0], 520)).toBeGreaterThan(0);
+  const doors = (...those: string[]) => ({ ...at(5, cell(1, null, 0, those)), cards: { k5: { name: 'The Black Vault', kind: 'door' }, 'door/1/1': { hidden: true } } }) as unknown as Scp; // 29: a second door before the same cell was simply there
+  expect(sentOf(doors('k5'), doors('door/1/1', 'k5'))).toEqual([{ what: 'door', place: 1, i: 0 }]);
 });
 
 // --- What is said ------------------------------------------------------------------------------------------------------------------------
@@ -330,13 +332,16 @@ it('a card that holds others out stands there once', async () => {
   expect([house.querySelectorAll('.scp-offers-by').length, house.querySelectorAll('.scp-asks').length]).toEqual([1, 0]);
 }, 20_000);
 
-// 24: "Your loot is worth 9 points", on an empty wall.
+// 24: "Your loot is worth 9 points", on an empty wall. 29: "The Red Rite's loot is worth 10 points", and nobody could tell of what.
 it('the last page hangs up every monster that was won, and they come to the score', async () => {
-  const { steps, over } = (await last()).won, at = steps[steps.length - 1].board;
-  const { container } = render(<Ending won={over!.won} words="" cause="" told={null} did={null} story={null} record={null} again={<i />} decks={null} back={<i />} seen board={at} table={null as never} />);
-  const hung = [...container.querySelectorAll('.scp-end-loot > span b')].map((el) => Number(el.textContent));
-  expect([hung.length, hung.reduce((sum, n) => sum + n, 0)]).toEqual([at.you.won.length, at.you.score]);
-  expect(container.querySelector<HTMLElement>('.scp-end')!.dataset.winner).toBe(at.you.side);
+  for (const { steps, over, decks } of Object.values(await last())) {
+    const at = steps[steps.length - 1].board, whose = over!.won ? 'you' : 'foe', points = /^(stolen|locked up)$/.test(over!.cause);
+    const { container, unmount } = render(<Ending won={over!.won} words="" cause="" told={null} did={null} story={null} record={null} again={<i />} decks={null} back={<i />} seen board={at} table={{ over, page: { decks } } as never} />);
+    const hung = [...container.querySelectorAll('.scp-end-loot > span b')].map((el) => Number(el.textContent));
+    if (over!.won || points) expect([hung.length, hung.reduce((sum, n) => sum + n, 0)]).toEqual([at[whose].won.length, at[whose].score]);
+    expect(container.querySelector<HTMLElement>('.scp-end')!.dataset.winner).toBe(at[whose].side);
+    unmount();
+  }
 });
 
 // 23: from the guards' chair the thieves held a card up with the guards' own back on it, and it turned over into one of theirs.

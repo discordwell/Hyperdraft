@@ -19,6 +19,7 @@ import { useRefused } from './refused';
 import { useSetIn } from './setIn';
 import { Effects, Mark } from './signs';
 import { aside, disc, field, scaleOf, standing } from './stage';
+import { useTurnPanes } from './TurnPane';
 import { Hero, Minion, Piles } from './Units';
 import { doesOf, known, type Answer, type Hearthstone, type Side } from './types';
 
@@ -163,6 +164,7 @@ function InHand({ board, table, phone, kept }: BoardProps<Hearthstone> & { phone
 /** Everything on the board, once it is known how large the board is. */
 function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; box: RefObject<HTMLElement> }) {
   useSetIn(box);
+  useTurnPanes(l);
   const { zone, preview, sent, table: { coming } } = usePlay<Hearthstone>();
   const doing = useDoing(), left = useLeft(board), refused = useRefused();
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
@@ -170,6 +172,7 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
   const then = preview?.board as Hearthstone | undefined;
   const turns = (who: 'you' | 'foe') => board.active === who && !mulligan; // while the first hands are chosen it is nobody's turn yet
   const mana = (who: 'you' | 'foe') => `${who}.${turns(who) ? 'mana' : 'mana_next_turn'}`;
+  const heroArt = (who: 'you' | 'foe') => { const hero = board.cards[board[who].hero]; return known(hero) ? hero.art : null; };
   const row = (who: 'you' | 'foe') => `${board[who].minions.length} of ${board[who].minions_max} minions`;
   const inner = (whose: 'you' | 'foe'): CSSProperties => ({ top: `${((half[whose].y - w.y) / w.h) * 100}%`, height: `${(half[whose].h / w.h) * 100}%` });
   return (
@@ -177,10 +180,10 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
       <Wall l={l} board={board} />
       {(['foe', 'you'] as const).map((who) => <Hero key={who} who={who} side={board[who]} layout={l} />)}
       <Place name="table" exact asks className="hs-window" style={at(w)} label="The table: play a card here">
-        <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label={`Their side: ${row('foe')}`} data-say="Point one of your minions at one of these, or at their hero, and it attacks."><Lit className="hs-field" job={field(l, 'foe', k)} />{board.active === 'foe' && <Motes />}
+        <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label={`Their side: ${row('foe')}`} data-say="Point one of your minions at one of these, or at their hero, and it attacks."><Lit className="hs-field" job={field(l, 'foe', k, heroArt('foe'))} />{board.active === 'foe' && <Motes />}
           <div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
         </Place>
-        <div className="hs-half" data-who="you" style={inner('you')} aria-label={`Your side: ${row('you')}`} data-say="Drag a card here to play it."><Lit className="hs-field" job={field(l, 'you', k)} />{board.active === 'you' && <Motes />}
+        <div className="hs-half" data-who="you" style={inner('you')} aria-label={`Your side: ${row('you')}`} data-say="Drag a card here to play it."><Lit className="hs-field" job={field(l, 'you', k, heroArt('you'))} />{board.active === 'you' && <Motes />}
           <div className="hs-row">{zone('you.minions').map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
         </div>
         <i className="hs-bar" data-seam="" style={{ top: `${((half.you.y - w.y) / w.h) * 100}%` }} />
