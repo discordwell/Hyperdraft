@@ -263,7 +263,7 @@ def why_not(st: State, listed: list[Move]) -> list[Action]:
     if front is not None:
         for n, a in enumerate(front.form.attacks):
             if not any(m.kind == "attack" and m.n == n for m in listed):
-                why = ("The side that begins cannot attack in its first turn" if st.turn == 1 else f"{front.form.name} is asleep" if front.asleep
+                why = ("The side that begins cannot attack in its first turn" if st.turn == 1 else f"{front.form.name} is asleep this turn, unless it grows" if front.asleep
                        else f"It asks for {(n_lights := C.cost(st, me, a))} light{'s' * (n_lights > 1)}. It holds {len(front.lights)}")
                 out.append(Action(f"attack:{front.id}:{n}", f"{called(st, front, me)}: {a.name}", "attack", source=front.id,
                                   targets=(foe.id,) if foe else (), modes=(n,), disabled_reason=why))

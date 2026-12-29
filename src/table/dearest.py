@@ -169,7 +169,7 @@ def costs(rules: TableGame, setup: Setup, seat: str, deck: str, made: Sequence[C
 
 def _regulars(rules: TableGame, decks: Mapping[str, str], seed: int) -> dict[str, Any]:
     """Our Regular for both sides, on no clock."""
-    return {who: on_the_clock(rules.bot(who, deck, "regular", seed_for(seed, who, 0)), None) for who, deck in decks.items()}
+    return {who: on_the_clock(rules.yardstick(who, deck, seed_for(seed, who, 0)), None) for who, deck in decks.items()}
 
 
 def to_the_end(rules: TableGame, game: Any, seat: str, line: Line, decks: Mapping[str, str], seed: int) -> float:

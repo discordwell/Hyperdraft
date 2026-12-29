@@ -14,7 +14,7 @@ import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
 import { Sign } from './marks';
 import { useStirring } from './Rests';
-import { box, lifted, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
+import { box, sideways, lifted, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
 import { RAISES_MS, lateFor, useConfers, type Flight } from './Sent';
 import { Taken } from './Suspects';
 import { ARREST, BUILDS, part } from './tempo';
@@ -356,6 +356,7 @@ function Drain({ s, lit, over }: { s: Site; lit: boolean; over: boolean }) {
   const next = Math.min(x1 - broad, x0 + k * line.reduce((n, b) => n + wide(b), 0)), high = face ? tall * 0.94 : tall * 0.5;
   return (
     <div ref={own} className="scp-crew">
+      {!theirs && sideways(s) && <i data-lands="" style={{ position: 'absolute', ...box([x0, foot - tall, 640, foot + 40]) }} aria-hidden />}
       {joins && <span className="scp-awaited" data-now={aimed?.source === hold?.source && aimed?.kind === 'play' ? '' : undefined} data-person={face ? '' : undefined} style={box([next, foot - high, next + broad, foot])} aria-hidden>{face && <img src={face} alt="" />}</span>}
       {/* the first stands before the second, and is painted last: the leader, whom nobody may hide (2026-12-23) */}
       {line.map((a, i) => {

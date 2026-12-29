@@ -10,6 +10,7 @@ from dataclasses import replace
 import pytest
 from fastapi.testclient import TestClient
 
+from src.ai.cat_house import bot as bots
 from src.ai.hearthstone.port import SEATS, redeal
 from src.server import dearest as beside
 from src.server import guests
@@ -97,6 +98,18 @@ def test_in_a_game_of_rounds_each_move_is_judged_by_itself_and_the_round_is_play
         before, instead = match.steps[c.at].board, dearest.played(match.rules, match.setup, match.log[:c.began], match.you, c.line)
         dearest.play_on(instead, match.you, before)
         assert instead.steps[-1].board["turn"] != before["turn"] != match.steps[dearest.over_at(match.steps, c.to, before)].board["turn"]
+
+
+# Regular in Cats takes a lesser cat now and then since 29 December 2026, so that somebody new wins more often. What a round cost was counted with one that does not.
+def test_what_a_round_cost_does_not_hang_on_how_weak_regular_is(monkeypatch):
+    match = begin("cats", 3)
+    walk(match, random.Random(3), 99)
+    first = dearest.choices(Match("again", match.setup), match.log, match.you)[0]
+    decks = dict(zip(match.seats, match.setup.decks))
+    ends = lambda: [dearest.to_the_end(match.rules, first.game, match.you, first.line, decks, n) for n in range(30)]
+    was = ends()
+    monkeypatch.setitem(bots.LEVELS, "regular", bots.Level(looks=0, near=40.0))
+    assert ends() == was and 0 < sum(was) < 30
 
 
 # ── beside the server ────────────────────────────────────────────────────────
