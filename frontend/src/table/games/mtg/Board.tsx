@@ -295,7 +295,8 @@ function ManaLeft({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
   const { board, card, preview } = usePlay<MagicBoard>(), side = board[who], whole = (n: unknown): number => (typeof n === 'number' ? n : 0), most: Partial<Record<string, number>> = side.mana ?? {};
   const left = (b: MagicBoard) => whole(b[who].mana?.total) + Object.values(b[who].pool ?? {}).reduce((sum: number, n) => sum + whole(n), 0);
   const spent = [...side.lands, ...side.creatures, ...side.others].filter((id) => card(id)?.tapped && gives(card(id))).length, all = whole(side.mana?.total) + spent, now = left(board);
-  const then = preview && (preview.board as MagicBoard).turn === board.turn ? left(preview.board as MagicBoard) : now, tree = l.trees[who][0], bed = l.beds[who];
+  // What the card in the hand leaves, the sum and each colour under it. (A filmer, 2026-12-29: the sum went down to 0 and the colours stood at 3 and 3.)
+  const paid = preview && (preview.board as MagicBoard).turn === board.turn ? (preview.board as MagicBoard) : null, then = paid ? left(paid) : now, mostThen: Partial<Record<string, number>> = paid ? paid[who].mana ?? {} : most, tree = l.trees[who][0], bed = l.beds[who];
   if (!all) return null;
   const kinds = (['W', 'U', 'B', 'R', 'G', 'C'] as const).filter((c) => dyes.includes(c) || whole(most[c])), several = kinds.length > 1;
   const says = `${now} of ${all} mana left${several && now ? `, at most ${kinds.filter((c) => whole(most[c])).map((c) => `${most[c]} ${COLOUR[c]}`).join(', ')}` : ''}.`;
@@ -303,7 +304,7 @@ function ManaLeft({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
     <span className="ty-mana" data-who={who} role="img" aria-label={says} data-say={says} data-none={now ? undefined : ''} data-will={then !== now ? '' : undefined}
       style={l.phone ? { left: u(bed.x), top: u(bed.y) } : { left: u(tree.x), top: u(tree.y - 18) }}>
       <span className="ty-mana-left">{!several && <Pip of={kinds[0] ?? 'C'} />}<b>{then}</b><small>/{all}</small></span>
-      {several && !l.phone && <span className="ty-mana-of">{kinds.map((c) => <span key={c} data-none={whole(most[c]) ? undefined : ''}><Pip of={c} />{whole(most[c])}</span>)}</span>}
+      {several && !l.phone && <span className="ty-mana-of">{kinds.map((c) => <span key={c} data-none={whole(mostThen[c]) ? undefined : ''} data-will={whole(mostThen[c]) !== whole(most[c]) ? '' : undefined}><Pip of={c} />{whole(mostThen[c])}</span>)}</span>}
     </span>
   );
 }

@@ -8,6 +8,8 @@
 @media (max-width: 700px) { .t-table[data-game=pokemon] .t-door { row-gap: 9px; } }
 [data-game=pokemon] .t-start[data-first] { border-radius: 38px; background: linear-gradient(#2f6ad6, #2458b8 55%, #1d4a9e); box-shadow: inset 0 0 0 3px #ffcb1f, 0 8px 18px rgb(27 43 69 / .34); }
 [data-game=pokemon] .t-start[data-second] { border-radius: 28px; background: #fff; color: #2458b8; }
+/* The tail of the "g" of Regular lay on the score below it (2026-12-29). */
+[data-game=pokemon] .t-door .t-ways > .t-start.t-start[data-first]:has(> .t-record-on) { gap: 5px; font-size: 25px; line-height: .9; } @media (min-width: 701px) and (max-height: 500px) { [data-game=pokemon] .t-door .t-ways > .t-start.t-start[data-first]:has(> .t-record-on) { font-size: 21px; } }
 [data-game=pokemon] .t-door-head p { text-wrap: balance; }
 [data-game=pokemon] .t-seat-words small { color: var(--edge); font-weight: 600; }
 @media (min-width: 701px) {
@@ -71,3 +73,4 @@
 }
 @media (prefers-reduced-motion: reduce) { .pk-leader-stands { animation: none; } .pk-five > span { transition: none; } }
 [data-game=pokemon] .t-seat-free dt { color: var(--edge); font-weight: 600; }
+@media (min-width: 701px) and (max-height: 500px) { [data-game=pokemon] .t-seat-free { gap: 1px; margin-top: 1px; } [data-game=pokemon] .t-seat-free dt { font-size: 12px; line-height: 1.1; } [data-game=pokemon] .t-seat-free dd { font-size: 15.5px; line-height: 1.05; } }

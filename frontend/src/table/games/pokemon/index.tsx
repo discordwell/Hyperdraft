@@ -1,5 +1,5 @@
 /** Pokémon: the printed cards on a court that a Stadium card changes. Your Pokémon stand on the left, theirs on the right. */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { slug } from '../../kit/Inspect';
 import { defineGame, type BoardProps, type FaceProps } from '../../module';
@@ -194,8 +194,16 @@ function Once({ side }: { side: Side }) {
 /** The signs of the turn, and the buttons by the hand. While an attack or an Ability is chosen, the big one uses it. */
 function Foot({ side }: { side: Side }) {
   const { board, laid, note, table, make, again, fires, marked } = usePlay<PokemonBoard>(), asked = useRef({ n: -1, at: 0 }), { chosen } = useChosen(), used = useRef(-Infinity), use = fires ? null : chosen ?? again; // aimed at somebody the frame has the button, and there were two (2026-12-29)
+  const own = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { // its words fit the button: "To Fezandipiti ex" lost its first and its last line on a phone held sideways (2026-12-29)
+    const big = own.current?.querySelector<HTMLElement>('.t-end');
+    if (!big) return;
+    big.style.fontSize = '';
+    const { fontSize, minHeight } = getComputedStyle(big), high = parseFloat(minHeight) || Infinity; // nor does it grow: it lay on the number of the discard pile
+    for (let px = parseFloat(fontSize); px > 13 && (big.offsetHeight > high + 1 || big.scrollHeight > big.clientHeight + 1 || big.scrollWidth > big.clientWidth + 1); px--) big.style.fontSize = `${px - 1}px`;
+  });
   return (
-    <div className="pk-end" onClickCapture={(e) => {
+    <div ref={own} className="pk-end" onClickCapture={(e) => {
       const now = performance.now(), n = table.step?.n ?? 0, out = !marked && leavesOut(board, laid, table.moves) && !!(e.target as Element).closest('.t-end');
       if (now - used.current < AGAIN_MS) e.stopPropagation(); // the second press of a double click, on what has come up in its place
       else if (out && (asked.current.n !== n || now - asked.current.at < AGAIN_MS)) {

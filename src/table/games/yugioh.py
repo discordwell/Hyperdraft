@@ -435,12 +435,16 @@ class Yugioh(TableGame):
                     return b.id
             return face(b.id, side, **now)
 
-        fallen = _fallen(d)
+        fallen, stands = _fallen(d), d
+        if fallen:  # she blocks nobody any more while she asks: the number over a life was hers too (29 December 2026)
+            stands = d.copy()
+            for row in stands.field:
+                row[:] = [None if m is not None and m.id in fallen else m for m in row]
 
         def side(s: int) -> dict[str, Any]:
             row = [back(b, s) for b in d.back[s]]
             known = d.hand[s] if s == me else [c for c in d.hand[s] if c in d.known]
-            return {"life": d.lp[s], "can_lose": strike(d, 1 - s, me) if s == me or d.active == me else 0,
+            return {"life": d.lp[s], "can_lose": strike(stands, 1 - s, me) if s == me or d.active == me else 0,
                     "next": {"monsters": Y.next_places(d.field[s]), "backs": Y.next_places(d.back[s][:Y.SLOTS])}, "hand": [face(c) for c in known], "hand_size": len(d.hand[s]), "deck": len(d.deck[s]),
                     "grave": [face(c) for c in d.grave[s]] + [face(c) for c in fallen if d.owner.get(c) == s and d.card(c).sub != "token"], "banished": [face(c) for c in d.gone[s]],
                     "extra": [face(c) for c in d.extra[s]] if s == me else len(d.extra[s]),
