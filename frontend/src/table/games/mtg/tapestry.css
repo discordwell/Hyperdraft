@@ -113,7 +113,7 @@
 .ty-loyalty { position: relative; display: grid; place-items: center; min-width: calc(var(--u) * 58); height: calc(var(--u) * 52); background: var(--cream); font-size: calc(var(--u) * 36); font-weight: 800; box-shadow: 0 0 0 calc(var(--u) * 3) var(--ink); clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); }
 .ty-called[data-look] { pointer-events: auto; } .ty-called { position: absolute; left: 0; top: calc(var(--u) * 35); transform: translateX(-50%); color: var(--cream); font: 600 calc(var(--u) * 19 * var(--s))/1 Grenze, serif; white-space: nowrap; text-shadow: 0 0 2px var(--ink), 0 0 3px var(--ink), 0 0 4px var(--ink), 0 0 6px var(--ink); }
 .ty-hit { position: absolute; left: 0; top: 0; }
-.ty-could { position: absolute; padding: calc(var(--u) * 5) calc(var(--u) * 12); transform: translate(-50%, -30%); border-radius: 99px; background: var(--ink); color: #fff; font: 800 calc(var(--u) * 24)/1.1 Grenze, serif; white-space: nowrap; box-shadow: 0 0 0 calc(var(--u) * 2) var(--gold); }
+.ty-could { position: absolute; display: inline-flex; align-items: center; gap: .12em; padding: calc(var(--u) * 5) calc(var(--u) * 12); transform: translate(-50%, -30%); border-radius: 99px; background: var(--ink); color: #fff; font: 800 calc(var(--u) * 24)/1.1 Grenze, serif; white-space: nowrap; box-shadow: 0 0 0 calc(var(--u) * 2) var(--gold); }
 .ty-could:has(> .ty-shield-sign) { display: inline-flex; align-items: center; gap: .22em; padding: .16em .4em; font-size: calc(var(--u) * 36); } .ty-could > svg { height: 1em; width: 1em; } .ty-shield-sign { color: #cfd8e0; } .ty-could > [data-of=foe] { color: #8fd08a; } .ty-could > [data-of=you] { color: #ff8c7c; }
 .ty-hit > .ty-bead { position: absolute; transform: translate(-50%, -50%); }
 .ty-bead { display: inline-flex; align-items: center; gap: calc(var(--u) * 3); height: calc(var(--u) * 34); padding: 0 calc(var(--u) * 9) 0 calc(var(--u) * 4); border-radius: 99px; background: var(--down); color: var(--cream); font-weight: 800; font-size: calc(var(--u) * 26); white-space: nowrap; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), 0 0 0 calc(var(--u) * 3.6) var(--gold); }
@@ -314,6 +314,7 @@
 .ty-whose { flex: 0 0 100%; margin: 0 0 calc(var(--u) * -8); color: #2c6b3f; font: 700 calc(var(--u) * 21)/1.15 Grenze, serif; } .ty-whose[data-who=foe] { color: var(--down); }
 .t-table .ty-offer .t-choice-one { position: relative; width: var(--one); padding: 0; background: none; border-radius: 10px; } .ty-offer .t-choice-one > span { position: relative; width: 100%; }
 .ty-seen { width: var(--one); opacity: .5; filter: saturate(.3); } .ty-seen > * { width: 100%; } /* looked at with them, and not to be had */
+@media (min-width: 701px) and (min-height: 501px) { .ty-ask[data-stands=middle][data-asker] .ty-offer { top: calc(var(--u) * 10); transform: translate(-50%, 0); } } /* over their half, off the creature that asks */ .ty-ask[data-waits] { visibility: hidden; }
 @media (min-width: 701px) { .ty-ask:not([data-stands=middle]) .ty-offer { left: auto; right: calc(var(--u) * 14); top: calc(var(--u) * 14); max-width: calc(100% - var(--free) - var(--u) * 14); transform: none; } }
 /* Cards in a graveyard to be aimed at. */
 .ty .mx-buried { left: var(--free); right: calc(var(--u) * 14); top: calc(var(--u) * 10); width: auto; height: calc(100% - var(--u) * 190); }
