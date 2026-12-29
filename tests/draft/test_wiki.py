@@ -76,6 +76,9 @@ def test_the_three_matches_as_the_wiki_tells_it(drafted):
     prize = g.prize[0]
     D.apply(g, ("mulligan",))
     assert prize in g.hand[0] and all(prize in known for known in g.known), "the eighth card stays, and both know it"
+    s = Scene(hand=["Vorstclaw"] * 8, lands=0)
+    s.g.prize = (s.g.hand[0][-1],)
+    assert D.keeps(s.g, 0) == 8 and s.end().g.active == 1 and len(s.g.hand[0]) == 8, "and nothing is thrown away for it"
 
 
 def test_the_start_as_the_wiki_tells_it():

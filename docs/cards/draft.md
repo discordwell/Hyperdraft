@@ -12,7 +12,7 @@ Open packs with three others, build a deck out of what you took, and play the th
 
 **The run.** You play each of the other three once. They play each other at the same time. After the first round, winners meet winners.
 
-**The spoils.** Whoever wins a match looks through the deck they beat and takes one card out of it. That card starts their next match in their hand, an **eighth card** on top of the seven, face up to the other side; it is none of the forty, and a hand sent back for a new one keeps it. Whoever wins again takes a new one for that place, and the old one is theirs to build with. It is a copy: the loser keeps theirs. After the third match there is nothing left to take.
+**The spoils.** Whoever wins a match looks through the deck they beat and takes one card out of it. That card starts their next match in their hand, an **eighth card** on top of the seven, face up to the other side; it is none of the forty, a hand sent back for a new one keeps it, and as long as it is in the hand it does not count among the seven that may be kept at the end of a turn. Whoever wins again takes a new one for that place, and the old one is theirs to build with. It is a copy: the loser keeps theirs. After the third match there is nothing left to take.
 
 *Why so.* As a card shuffled into the deck, the spoils changed nothing that could be measured (1.1 points of 100 more matches won, give or take 4), nor did a card that is certain to be among the seven. As an eighth card a cheap strong one is worth about 15 points, the largest creature of the table about 7, and any land or poor card about 6. So it matters, and it matters which.
 
