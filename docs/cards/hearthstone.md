@@ -48,6 +48,7 @@ What can I do without? The card you burn is gone from your hand for good reason 
 - The enemy's hand as a number, and those of its cards you have seen.
 - Both decks as a number, and what the next draw from an empty one takes: stones, then life. Both graveyards.
 - At each hero, on a small plate with a sword, the most that what stands on the other side can deal to it in that side's turn, with the Taunts before it killed first. At yours, beside it, what one card lying open in their hearth adds: taken back, paid for with that turn's mana, and with no chance in it.
+- Who comes down, by weight (half of Attack and health together, and a third of a point for each mana), in three steps and nothing between them: a small one just lands; from 4.5 on its leads ring and its neighbours tremble; from 8.5 on (ten cards) it has a moment, 0.4 s longer, for which nothing waits that can be pressed: the day goes behind the window, it falls, the table knocks, and the country of its hero answers (`doing.ts`, `ANSWERS` in `Blows.tsx`).
 - In a preview: the move as it goes when no hidden trap springs, and beside it each trap that still could, with what it would do to the one that moves.
 - A question a card asks, and among what.
 
@@ -63,9 +64,10 @@ How it is found is in [TABLE.md](TABLE.md). Counted on 29 December 2026 with the
 |---|---|---|---|---|
 | 300 fresh lost matches, all nine classes, Regular against Hard with one turn in four played badly | 149 (50 of 100) | 139 (88 to 96 of 100) | 144 (92 to 99) | 1 |
 | of these the 100 on which nothing was chosen | 53 | 47 (77 to 95) | 50 (85 to 98) | 0 |
+| 275 lost matches of newcomers with the other eight classes, on which nothing was chosen either, rules of f319edb144 | 142 (52) | 127 (83 to 93) | 139 (94 to 99) | 3 |
 | 173 lost matches of newcomers, the Hunter against Priest and Rogue, rules of f319edb144 | 76 (44) | 71 (86 to 97) | 73 (89 to 99) | 2 |
 
-By class, named of played, and it or one within 5: Druid 14 of 34, 13. Hunter 14 of 27, 14. Mage 12 of 28, 12. Paladin 21 of 40, 20. Priest 12 of 30, 11. Rogue 18 of 31, 18. Shaman 19 of 40, 19. Warlock 20 of 37, 19. Warrior 19 of 33, 18. No class falls out of the row, and a dozen a class cannot say more.
+By class, the newcomers' matches, named of played, and it or one within 5: Druid 28 of 44, 27. Mage 15 of 34, 15. Paladin 23 of 38, 23. Priest 22 of 44, 22. Rogue 12 of 26, 12. Shaman 14 of 32, 13. Warlock 15 of 28, 15. Warrior 13 of 29, 12. The 300 fresh ones: Druid 14 of 34, 13. Hunter 14 of 27, 14. Mage 12 of 28, 12. Paladin 21 of 40, 20. Priest 12 of 30, 11. Rogue 18 of 31, 18. Shaman 19 of 40, 19. Warlock 20 of 37, 19. Warrior 19 of 33, 18. No class falls out of the row, and a dozen a class cannot say more.
 
 - **The bounds stand class by class in `DEAREST`** (`src/table/games/hearthstone.py`), and nothing else has to be touched to change them. A class that is taken out is never told of a turn.
 - **"Cost you much", for a turn 4 to 10 ahead, is switched off:** the dearest or one within 5 in 80 of 100. Give `Bounds.much` a lower number and it is said.
@@ -88,8 +90,11 @@ By class, named of played, and it or one within 5: Druid 14 of 34, 13. Hunter 14
 - **Hard and a visiting AI weigh a position with two files, and that is meant:** `judge.json` and `guide.json`. The decks were evened with the first. Hard with the second won 366 of 720 against Hard as it is.
 - **The red number at your hero leaves your own face-down traps out,** since a trap may not spring. It is too high about once in 40 positions, and that is no fault.
 
+- **How long a match lasts says different things on the two levels** (29 December 2026; turns of each side, matches in brackets). Hard on both sides: the Mage wins 41 ±9 of 100 of those that end within seven turns (128) and 65 ±8 of the longer ones (159); the Warrior 73 ±6 before the tenth turn (229) and 45 ±10 from it on (91); the Druid 52 ±6 (261) and 65 ±14 (46). Regular on both sides, 2,033 matches of all nine: the Mage 49 ±9 and 41 ±5, the Warrior 62 ±7 and 52 ±6, the Druid 51 ±5 and 53 ±8. So a sentence of a handbook that gives such a share says for which level.
+
 **Tried, and did not work**
 
+- **A stone's better value: found, measured, and left on purpose (29 December 2026).** The judge holds a stone for about .18 too little in the logarithm of the odds. In 737 turns that were played both ways it liked taking a card back .36 more than whole matches did, for two stones less at the end, and much the same whatever the hand, the turn or the card's price (381 turns of any kind and 356 with five stones; the Hunter against Priest and Rogue). The mend is two numbers in `judge.json`: `me.stones` up by .9, `foe.stones` down by .9. With it Regular takes a card back with five stones in 21 of 100 turns for 37, with six in 35 for 57, and wins 53.0 ±1.7 of 100 against itself as it is (1,630 matches; the same for .1 to .35); Hard 48 ±6 (168 matches), so nothing there. It is not in the game because of the people: models new to the game win 67 ±6 of 100 against Regular and 28 ±4 against Hard, which is what the two levels are meant to be, and a better Regular would move that. Whoever wants a stronger Regular one day begins here.
 - More thinking for Hard: five times the positions, deeper looks at the answer, a small search instead of the quick player, 49 to 52 of 100 each; a Hard that sees every hidden card, 48. What limits it is how it judges a position, not how far it looks.
 - Fitting `judge.json` again on who won, after cards had changed: 47 of 100 against the old file (1,000 matches), and 38 (294) although it foretold the winners better. Let a new one play the old one before it goes in.
 - Counting decks with a quicker Hard: a third of its tries gave the Rogue 52 where the real one gave 72. What a changed card is worth carries over from Regular to about 0.8 of its size, so look for changes with Regular and count the table with Hard.

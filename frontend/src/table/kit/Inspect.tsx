@@ -89,7 +89,8 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number): { 
   const tall = () => [...it.children].reduce((sum, e) => (e.matches('.t-read-close') ? sum : sum + (e as HTMLElement).offsetHeight + parseFloat(getComputedStyle(e).marginTop || '0')), 0);
   const words = it.querySelector<HTMLElement>('.t-read-words'), face = it.querySelector<HTMLElement>('.t-read-face'), own = it.offsetWidth, rolled = words?.scrollTop ?? 0;
   if (words) words.style.flex = 'none'; // as tall as it would be
-  if (!up && tall() > height + 1) it.style.maxWidth = `${Math.min(own * ALONE, width)}px`;
+  // Words alone that are too tall are set wider, and wider still, before they have to roll (a Pokémon of their Bench on a phone held sideways: its last button was cut off, 2026-12-29).
+  if (!up) for (const wider of [ALONE, ALONE * 1.22, ALONE * 1.45]) if (tall() > height + 1) it.style.maxWidth = `${Math.min(own * wider, width)}px`;
   if (up && face && tall() > height + 1) {
     const one = face.offsetHeight / own;
     it.style.width = `${Math.min(own * WIDER, width)}px`;
@@ -186,7 +187,7 @@ export function Inspect() {
     const text = (alone ? [first] : [first, said.includes('text') ? null : about.text, about.now, ...worn.lines]).filter(Boolean).join('\n') || undefined, used = termsIn([...words, ...worn.lines].join('\n'), spoken, card.name);
     // Of a sign its sentence is enough, and a word in it is explained when it is touched: the list knows nothing of the moment. One with no more than a name, or that is only such a word, means what the list says.
     const means = (t: string) => (has.includes(t) ? own[t] : spoken[t]);
-    const listed = (mark ? used.filter((t) => !mark.text || t.toLowerCase() === mark.text.toLowerCase()) : [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t))))
+    const listed = (mark ? used.filter((t) => !mark.text || t.toLowerCase() === mark.text.toLowerCase()) : [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t))).filter((t) => pinned || !about.plain?.includes(t)))
       .filter((t, i, all) => all.findIndex((o) => means(o) === means(t)) === i); // "exhaust" and "exhausted": said once
     const say = pinned ? ask : undefined;
     return {
@@ -246,7 +247,7 @@ export function Inspect() {
       const from = touch ? null : byOf(at, page), free = from ? { ...room, height: from.foot - room.top } : room;
       fitted(it, up, free.height, free.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
-      const others = () => [...boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks], .t-button), .t-ending button') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)]; // its own numbers may hang out of it
+      const others = () => [...boxes(page?.querySelectorAll('.t-board :is([data-thing], [data-asks], .t-button), .t-ending button') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)]; // its own numbers may hang out of it; and it lay over two cards of the hand (Minecraft, 2026-12-29)
       const to = from ? besideOf(from.box, own, others(), free) : way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one, .t-board .t-button') ?? [], at), room) // on the board they keep off its buttons: they lay over "Turn back" (2026-12-24)
         : besideOf(was, own, others(), room);
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });

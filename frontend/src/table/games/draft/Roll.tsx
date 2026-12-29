@@ -1,6 +1,6 @@
 /** Whose turn begins, on the blind that says where a train goes: the cloth in its nickel frame runs down to you, or up to them, and stops at the name. It never says the
- *  other side's: for a sixth of a second it had shown whose turn was over, and two who filmed it read that (2026-12-29). It hangs in the window of whose turn it is, over their lands: at the seam it lay on
- *  the first who attacked. */
+ *  other side's: for a sixth of a second it had shown whose turn was over, and two who filmed it read that (2026-12-29). It has the middle of the table to itself, between the two rows: over the lands
+ *  it lay on what one wants next, further left on the first who attacked; and theirs is gone before they do anything. */
 import { useLayoutEffect, useRef, type ComponentProps, type CSSProperties } from 'react';
 import type { GameModule } from '../../module';
 import './roll.css';
@@ -10,8 +10,8 @@ type Props = ComponentProps<NonNullable<GameModule['TurnSign']>>;
 export function Roll({ to, words, brief, ms }: Props) {
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const lands = document.querySelector(`.mx-horizon[data-who=${to}]`)?.getBoundingClientRect();
-    if (lands?.width && own.current) Object.assign(own.current.style, { left: `${Math.max(150, Math.min(innerWidth - 150, lands.left + lands.width / 2))}px`, top: `${lands.top + lands.height / 2}px` });
+    const row = (who: string) => document.querySelector(`.mx-row[data-who=${who}]`)?.getBoundingClientRect(), [far, near] = [row('foe'), row('you')];
+    if (far?.width && near && own.current) own.current.style.top = `${(far.bottom + near.top) / 2}px`;
   }, [to]);
   if (!words) return null;
   return (

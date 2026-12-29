@@ -85,7 +85,7 @@ export default defineGame<MagicBoard>({
       const stands = does ? (Math.max(...came.map((id) => standsIn(board.cards[id]))) + 310) / PACE_MS : 0;
       return Math.max(most, opens, stands, kind === 'resolve' && (lost || grew) ? 0.3 : 0, threw ? 0.35 : 0);
     }
-    return Math.max(most, opens, kind === 'land' ? 0.3 : kind !== 'resolve' && kind !== 'part' && !came.length ? 0 : stood.some((id) => !now.includes(id)) ? 0.62 : 0.38);
+    return Math.max(most, opens, kind === 'land' ? 0.5 /* it has opened before the sign of your turn comes over it */ : kind !== 'resolve' && kind !== 'part' && !came.length ? 0 : stood.some((id) => !now.includes(id)) ? 0.62 : 0.38);
   },
   TurnSign,
   // "They attack" lay on the numbers one had to read then, and sounded like "Your turn" (both filmers of 29 December): the banners say it, and two beats on the beam (`hears`).

@@ -28,7 +28,7 @@ declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: stri
 const HERO = { name: 'Wildheart', kind: 'monster', yours: true, answers: [], printed: [1500, 1600], atk: 1500, def: 1600 };
 /** What lies on a court, as `Here` gives it to whatever is drawn there. */
 const inside = (court: Court, what: React.ReactNode, more: object) => <Here.Provider value={{
-  hold: null, sent: null, ways: null, gathered: new Set<string>(), standing: () => null, card: () => HERO, bind: () => () => {}, rest: () => {}, zone: () => [], things: () => ({}), open: () => false, fires: null, game: {},
+  hold: null, sent: null, ways: null, gathered: new Set<string>(), standing: () => null, card: () => HERO, bind: () => () => {}, el: () => null, rest: () => {}, zone: () => [], things: () => ({}), open: () => false, fires: null, game: {},
   pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, ...more,
 } as unknown as Play}><Place3.Provider value={court}>{what}</Place3.Provider></Here.Provider>;
 const on = (court: Court, what: React.ReactNode, more: object) => render(inside(court, what, more));
@@ -138,7 +138,7 @@ it('nothing beside your life says what a guess would cost if it were wrong', () 
   expect([loss('guess'), loss('play')]).toEqual(['nothing', '-1500']);
 });
 
-// 29, the owner's word for every game: "It is the one quiet moment in which one reads one's cards, nothing moves, and nobody can choose what to give back without knowing what it does."
+// 29: a first hand can be read before the match begins (decided by the coordinator, 29 December 2026).
 describe('the first hand', () => {
   const board = duel({ m: { name: 'Mirror Force', kind: 'trap', text: 'When they attack: destroy all their monsters that stand in attack.', yours: true, answers: [] } }, { hand: ['m'] }, {}, { turn: 1, active: 'foe' });
   const Begun = () => { const { up, told } = useFirstHand(); useEffect(told, [told]); return <div className="yg-hand"><div className="t-hand-card" data-thing="m"><span className="yg-held"><i className="yg-face" />{up && <Says id="m" />}</span></div></div>; };

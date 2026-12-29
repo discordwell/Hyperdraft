@@ -1,1 +1,1 @@
-export { Ball as default } from '../../MatchSigns';
+export { Star as default } from '../../MatchSigns';

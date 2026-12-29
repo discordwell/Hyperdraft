@@ -9,7 +9,7 @@ import { AWAY, exiledOf, goesAway, takesIn } from '../../magic/away';
 import { Bits, burst, wool, type Bit } from '../../magic/bits';
 import { BOLT, bolt, glowOf, isLightning, shakes, springs } from '../../magic/bolt';
 import { clockOf, isLast, useFallen } from '../../magic/clock';
-import { flares, gives, jolts, onTime, stepsBack, weigh } from '../../magic/felt';
+import { flares, gives, jolts, onTime, stepsBack } from '../../magic/felt';
 import { climbs } from '../../magic/rises';
 import type { Hit } from '../../magic/strikes';
 import { hardOf, hush, rowOf, stands as lasts, took, weightOf } from '../../magic/struck';
@@ -17,7 +17,8 @@ import { doesOf, motion, strikeOf, type Mark } from './blows';
 import { INK } from './cloth/dye';
 import { useClimbs, useComings } from './comings';
 import { blaze, rip } from './fire';
-import { gash } from './gash';
+import { heartOf, sizeOf } from './cut';
+import { flash, gash } from './gash';
 import { CLOTH, PULL, cuts, goesHome, pulls, sewn, stepsUp, throws } from './flights';
 import { runsHome, useReturns } from './returns';
 import { coloursOf, unravel } from './threads';
@@ -36,6 +37,8 @@ interface Drawn {
   n: number | null;
   /** How large it is drawn. */
   size: number;
+  /** Whom it falls on has run so far to meet it, and goes home with the number. */
+  met?: { x: number; y: number };
   /** ms until it has landed, and how long it has flown. */
   late: number;
   flew: number;
@@ -78,15 +81,19 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
   useClimbs(own, bits);
   useReturns();
 
+  // Where whoever that is can be struck: a creature in its breast, wherever that is in its picture, everybody else a little above the middle. `deep`: from there to its edge.
   const box = (id: string) => {
-    const home = own.current?.parentElement?.getBoundingClientRect(), r = el(`thing:${id}`)?.getBoundingClientRect();
-    return home && r?.width ? { x: r.left + r.width / 2 - home.left, y: r.top + r.height * 0.42 - home.top, w: r.width, h: r.height } : null;
+    const home = own.current?.parentElement?.getBoundingClientRect(), thing = el(`thing:${id}`), r = thing && atRest(thing, () => thing.getBoundingClientRect()); // whoever blocks may still be on its way into its lane
+    if (!home || !r?.width) return null;
+    const c = thing!.classList.contains('ty-fig') ? card(id) : undefined, heart = c ? heartOf(c) : { x: 0.5, y: 0.42, deep: 0 }, k = c ? r.height / sizeOf(c).h : 0;
+    return { x: r.left + r.width * heart.x - home.left, y: r.top + r.height * heart.y - (thing!.dataset.air === undefined ? 0 : home.width < 700 ? 14 : 28) * k - home.top, w: r.width, h: r.height, deep: heart.deep * k };
   };
   const burns = (d: Omit<Drawn, 'key' | 'at'>, high: number, wide?: number, lives?: number) => bits.current?.add(blaze({ x: d.x, y: d.y + high * 0.54, size: high / 104, wide, lives, lands: d.late, from: d.flew && (d.dx || d.dy) ? { x: d.x + d.dx, y: d.y + d.dy } : undefined, flew: d.flew }));
   const draw = (some: Omit<Drawn, 'key' | 'at'>[]) => {
     if (!some.length) return;
     const fresh = some.map((d) => ({ ...d, key: ++count.current, at: performance.now() }));
     setDrawn((now) => [...now, ...fresh]);
+    bits.current?.add(some.map(({ x, y, met, size, late }) => flash(x + (met?.x ?? 0), y + (met?.y ?? 0), 110 * size * ((own.current?.clientHeight ?? 900) < 500 ? 0.45 : 1), late)));
     setTimeout(() => setDrawn((now) => now.filter((d) => !fresh.includes(d))), LASTS + Math.max(...some.map((d) => d.late)));
   };
 
@@ -102,21 +109,32 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     // Whoever is struck comes forward, stands there for as long as one blow follows another, and goes home then.
     const banner = hardest && !still() ? el(`thing:${hardest[1]}`) : null, all = onLives.reduce((sum, [, to, n]) => sum + (to === hardest[1] ? n : 0), 0), left = hardest && beat.set?.[`${hardest[1] === board.you.id ? 'you' : 'foe'}.life`], had = (typeof left === 'number' ? left : 20) + all, hard = hardOf(all, had), row = hardest ? rowOf(coming?.beats ?? [], beats.length - 1, hardest[1]) : { nth: 0, of: 1 };
     if (banner && table) stepsUp(banner, table.getBoundingClientRect(), hardest[1] === board.you.id, last ? beatMs + 420 : row.nth === row.of - 1 ? felt + lasts(all) : beatMs + 1200, [...table.querySelectorAll<HTMLElement>('.ty-plate')].filter((plate) => !hits.some(([from]) => from === plate.dataset.of)), last ? wind : Math.min(170, wind), last);
+    // Two who fight run into each other until one lies on the other: whoever strikes first most of the way, whoever it strikes and who strikes back to meet it. How far each comes, from where it stands.
+    const runs = (id: string): { x: number; y: number } | null => {
+      const at = hits.findIndex(([from]) => from === id), to = hits[at]?.[1], a = box(id), b = to && card(to) ? box(to) : null;
+      if (!a || !b) return null;
+      const back = hits.findIndex(([from]) => from === to), far = Math.hypot(b.x - a.x, b.y - a.y) || 1, part = back < 0 || hits[back][1] !== id ? 1 : at < back ? 0.62 : 0.38;
+      const by = (Math.max(a.h * 0.14, far - (a.deep + b.deep) * 1.05) * part) / far;
+      return { x: (b.x - a.x) * by, y: (b.y - a.y) * by };
+    };
     for (const hit of hits) {
       const [from, to, n] = hit, a = box(from), b = box(to), ends = last && hit === hardest, beside = card(to) ? 0 : onLives.indexOf(hit), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to);
       if (!b) continue;
       const x = whom ? b.x : b.x + b.w * 0.24 /* beside the number, which one reads while it falls */, y = b.y - (banner && !whom && wide > 700 ? b.h * 0.2 : 0) /* the middle of its cloth, which hangs high on the pole there */;
       const pan = (b.x / wide) * 1.2 - 0.6, dx = a ? x - a.x : 0, dy = a ? y - a.y : 1, far = Math.hypot(dx, dy) || 1, struck = el(`thing:${to}`);
-      if (!whom && to === board.you.id && !beside) say(hard, { after: lands / 1000, pan, gain: last ? -3 : hard === 'nick' ? n - 2 : hard === 'hurt' ? n * 0.6 - 2.4 : 0 });
-      else if (whom || !last && !beside) say(!whom ? { nick: 'graze', hurt: 'hit', maim: 'slam' }[hard] : dies ? weigh(n) /* that somebody dies of it is heard as they tear: a 1/2 that met a 1/1 was the loudest thing of a match */ : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan, pitch: whom ? 0 : climbs(row.nth, row.of), gain: Math.min(2, n * 0.4 - 1.5) + (whom || row.of < 3 ? 0 : (row.nth / (row.of - 1)) * 2.5) });
-      if (dies) say('tear', { after: (felt + 30) / 1000, pan });
+      const rises = row.of > 1 ? (row.nth / (row.of - 1)) * 4 - 3 : 0; // blow after blow on one life, and the last of them is the loudest
+      if (whom) say(dies ? (n >= 5 ? 'slam' : n >= 3 ? 'hit' : 'graze') : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan, gain: Math.min(0, n * 0.6 - 2.5) - (hits.some(([, other, more]) => card(other) && more > n) ? 5 : 0) }); // of two who strike each other the harder blow is heard
+      else if (!beside && to === board.you.id) say(hard, { after: lands / 1000, pan, pitch: climbs(row.nth, row.of), gain: last ? -3 : rises + (hard === 'nick' ? n - 2 : hard === 'hurt' ? n * 0.6 - 2.4 : 0) });
+      else if (!beside && !last) say({ nick: 'graze', hurt: 'hit', maim: 'slam' }[hard], { after: lands / 1000, pan, pitch: climbs(row.nth, row.of), gain: Math.min(2, n * 0.4 - 1.5) + rises });
+      if (dies) say('tear', { after: (felt + 30) / 1000, pan, gain: Math.min(0, n * 1.5 - 7) });
       if (ends) { say('slam', { after: lands / 1000, pan, gain: 2 }); say('breaks', { after: felt / 1000, pan }); } // the last blow is one
       const cloth = whom ? coloursOf(struck?.querySelector<HTMLCanvasElement>('.ty-on')) : WOOL[to === board.you.id ? 'you' : 'foe'], size = whom ? Math.min(1.3, 0.42 + n * 0.1) * Math.min(1.2, b.w / 190) : Math.min(((ends ? 1.7 : Math.min(1.5, 0.42 + weightOf(all, had) * 0.11)) * b.w) / 250, (b.h * (wide > 700 ? CLOTH : 0.9)) / 80 /* it is a hole in the banner, and no larger */);
-      if (whom) out.push({ mark: null, x, y, dx: -dx, dy: -dy, n, size: Math.min(1.5, 0.78 + n * 0.09), late: lands, flew: 0 });
+      const met = (whom && !still() && runs(to)) || { x: 0, y: 0 }; // there it is struck
+      if (whom) out.push({ mark: null, x, y, dx: -dx, dy: -dy, n, size: Math.min(1.5, 0.78 + n * 0.09), late: lands, flew: 0, met });
       if (!beside && !still()) { // several at one life are one blow to it: the hardest leaves its mark
-        if (mark === 'fire') burns({ mark: null, x, y, dx: -dx, dy: -dy, n: null, size, late: lands, flew: lands - wind }, 104 * size);
-        else if (way === 'stand' && a && FLIES.includes(mark)) bits.current?.add([{ ...sewn(a.x, a.y, { dx, dy, high: 26 }, lands - wind, coloursOf(el(`thing:${from}`)?.querySelector<HTMLCanvasElement>('.ty-on'))[1], 4 + size * 2.5), after: wind }]);
-        if (!ends) bits.current?.add(gash({ on: struck?.querySelector('.ty-lift, .ty-pole'), x, y, dx, dy, size, mark, wool: cloth, after: lands })); // the last one tears the banner itself
+        if (mark === 'fire') burns({ mark: null, x: x + met.x, y: y + met.y, dx: -dx, dy: -dy, n: null, size, late: lands, flew: lands - wind }, 104 * (ends ? Math.min(0.75, size) : size), undefined, ends ? 240 : undefined /* one sees the banner tear */);
+        else if (way === 'stand' && !whom && a && FLIES.includes(mark)) bits.current?.add([{ ...sewn(a.x, a.y, { dx, dy, high: 26 }, lands - wind, coloursOf(el(`thing:${from}`)?.querySelector<HTMLCanvasElement>('.ty-on'))[1], 4 + size * 2.5), after: wind }]);
+        if (!ends) bits.current?.add(gash({ on: struck?.querySelector('.ty-lift, .ty-pole'), x: x + met.x, y: y + met.y, dx, dy, size, mark, wool: cloth, after: lands })); // the last one tears the banner itself
       }
       if (!whom && !beside) hush(el(`stat:${to === board.you.id ? 'you' : 'foe'}.life`));
       if (!whom && !beside) took(own.current, { x: b.x + b.w * 0.62, y: y + 4 }, Math.min(b.w * 0.34, 66), all, felt);
@@ -124,10 +142,10 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       const body = el(`thing:${from}`), grow = Number(body?.style.getPropertyValue('--k')) || 1;
       if (a && body && !moved.has(from)) {
         moved.add(from);
-        // Whoever is struck by the one it strikes only leans into it: they meet where it stands.
-        const met = hits.some(([other, back], i) => other === to && back === from && i < hits.findIndex(([f]) => f === from)), near = met ? 0.16 : Math.max(0.25, 1 - (a.h * 0.3 + (whom ? b.h * 0.26 : b.w * 0.2)) / far);
-        const goes = motion(way, dx * near, dy * near, clock), time = { duration: over, composite: 'add' as const };
+        const run = runs(from), near = Math.max(0.25, 1 - (a.h * 0.3 + b.w * 0.2) / far);
+        const goes = run ? motion(way === 'stand' ? 'lunge' : way, run.x, run.y, clock, a.h * 0.2) : motion(way, dx * near, dy * near, clock), time = { duration: over, composite: 'add' as const };
         body.querySelector<HTMLElement>('.ty-lift')?.animate(goes.map((k) => ({ ...k, transform: String(k.transform).replace(/([-\d.]+)px/g, (_, px: string) => `${Number(px) / grow}px`) })), time);
+        if (!whom) table?.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(from)}"]`)?.animate([{ opacity: 1 }, { opacity: 0, offset: lands / over * 0.8 }, { opacity: 0, offset: felt / over }, { opacity: 1 }], { duration: over }); // it lay on the number it changes
         table?.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(from)}"]`)?.animate(goes.map((k) => ({ ...k, transform: String(k.transform).replace(/ rotate.*/, '') })), time);
         body.setAttribute('data-strikes', '');
         setTimeout(() => body.removeAttribute('data-strikes'), last ? beatMs : over);
@@ -135,7 +153,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       const gave = struck?.querySelector<HTMLElement>('.ty-lift, .ty-pole'), k = whom ? Number(struck?.style.getPropertyValue('--k')) || 1 : 1;
       flares(gave, lands, felt, 1.5 + Math.min(1, n * 0.12));
       gives(gave, whom || banner ? dx : dx * 0.2 /* it hangs at the edge of the window, and was pushed out of it */, dy, n * (whom ? 1 : 1.3), { after: felt, grow: k });
-      bits.current?.add(burst(wool, { x: b.x, y: b.y, ...(whom && { dx, dy }), n: ends ? 64 : beside ? 6 : Math.min(34, 4 + n * (whom ? 2.6 : 3.4) + (dies ? 10 : 0)), speed: ends ? 1150 : 280 + Math.min(620, n * 80), colours: cloth, after: felt - 15, size: (whom ? 0.8 : 1) + Math.min(0.5, n * 0.06) }));
+      bits.current?.add(burst(wool, { x: b.x + met.x, y: b.y + met.y, ...(whom && { dx, dy }), n: ends ? 64 : beside ? 6 : Math.min(34, 4 + n * (whom ? 2.6 : 3.4) + (dies ? 10 : 0)), speed: ends ? 1150 : 280 + Math.min(620, n * 80), colours: cloth, after: felt - 15, size: (whom ? 0.8 : 1) + Math.min(0.5, n * 0.06) }));
     }
     if (still() || !table) return draw(out);
     if (last && hardest) {
@@ -172,7 +190,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     fresh.forEach((id, nth) => {
       const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), r = on?.getBoundingClientRect(), after = FALLS + nth * 60;
       if (!on?.width || !r?.width) return;
-      say('unravel', { after: after / 1000, gain: -3, pan: ((r.left + r.width / 2) / window.innerWidth) * 1.2 - 0.6 });
+      say('unravel', { after: after / 1000, gain: Math.min(-1, -9 + ((card(id)?.power ?? 0) + (card(id)?.toughness ?? 0)) * 0.8), pan: ((r.left + r.width / 2) / window.innerWidth) * 1.2 - 0.6 });
       bits.current?.add(unravel(on, { x: r.left - home.left, y: r.top - home.top, w: r.width, h: r.height, torn: 1, after, k: r.width / on.offsetWidth || 1 }));
     });
     // Those who have fallen, once.
@@ -351,8 +369,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     <div ref={own} className="ty-blows" aria-hidden>
       <canvas ref={sheet} className="ty-bits" />
       {drawn.map((d) => (
-        <span key={d.key} data-key={d.key} className="ty-blow" data-mark={d.mark ?? undefined} style={{ left: d.x, top: d.y, '--late': `${d.late}ms`, '--size': d.size } as CSSProperties}>
-          <i className="ty-flash" />
+        <span key={d.key} data-key={d.key} className="ty-blow" data-mark={d.mark ?? undefined} style={{ left: d.x, top: d.y, '--late': `${d.late}ms`, '--size': d.size, '--mx': `${d.met?.x ?? 0}px`, '--my': `${d.met?.y ?? 0}px` } as CSSProperties}>
           {d.mark && <svg viewBox="-100 -100 200 200">{MARKS[d.mark]}</svg>}
           {d.n !== null && <b>{d.n}</b>}
         </span>

@@ -4,7 +4,7 @@ import { Thing, usePlay } from '../../kit';
 import { makesWay } from '../../kit/read';
 import type { Card, PkBeat, PokemonBoard } from './types';
 import { handCame } from './arrive';
-import { inTray } from './lay';
+import { Chosen, inTray } from './lay';
 import { Scan } from './Mon';
 import { Back } from './signs';
 
@@ -15,7 +15,7 @@ interface Size { width: number; card: number; read: number }
 interface Heap { id: string; n: number; ghost: boolean; card: Card | undefined }
 
 export function PokemonHand() {
-  const { zone, card, raised, hold, bind, board, looking, pointer, preview, table: { moves, step: last, steps, lookingBack } } = usePlay<PokemonBoard>();
+  const { zone, card, raised, hold, laid, bind, board, looking, pointer, preview, table: { moves, step: last, steps, lookingBack } } = usePlay<PokemonBoard>();
   const box = useRef<HTMLDivElement>(null);
   const away = inTray(board);
   const [many, setMany] = useState(false);
@@ -42,14 +42,13 @@ export function PokemonHand() {
   if (boards.current.now !== board) boards.current = { was: boards.current.now, now: board };
   const own = new Set(handCame(boards.current.was, board, last).filter((c) => c.from !== 'deck').map((c) => c.id)); // `Lands.tsx` brings them
   const all = zone('you.hand'), { ask } = board;
-  const asked = ask?.where === 'hand' && away && !lookingBack ? ask.options.map((id) => card(id)?.name) : null;
-  const shown = asked ? all.filter((s) => !asked.includes(card(s.id)?.name)) : all; // those lie in the tray
+  const shown = all, several = ask?.where === 'hand' && !!ask.lay?.of && !lookingBack; // several are asked for: cards alike lie beside each other, for each of them can be pressed
   const heaps = useMemo(() => {
     const by = new Map<string, Heap>();
     const named = new Set(moves.flatMap((m) => (m.source === null ? m.targets : [m.source, ...m.targets]))); // of cards alike, a move names one
     for (const s of shown) {
       const c = card(s.id);
-      const key = c?.name ? `${c.name}${s.ghost ? '+' : ''}` : s.id;
+      const key = c?.name && !several ? `${c.name}${s.ghost ? '+' : ''}` : s.id;
       const heap = by.get(key);
       if (!heap) by.set(key, { id: s.id, n: 1, ghost: s.ghost, card: c?.name ? c : undefined });
       else {
@@ -65,7 +64,7 @@ export function PokemonHand() {
     }
     const rank = (h: Heap) => (h.card ? ORDER[h.card.kind] * 10 + (h.card.stage ? STAGES[h.card.stage] : 0) : 99);
     return [...by.values()].sort((a, b) => rank(a) - rank(b));
-  }, [shown, card, moves, preview]);
+  }, [shown, card, moves, preview, several]);
 
   // Eight cards against seven, until the match begins: two rounds of new players asked why (2026-12-27 and 29).
   const more = board.phase !== 'setup' || !all.length ? 0 : steps.slice(0, (last?.n ?? 0) + 1).flatMap((s) => s.beats as unknown as PkBeat[]).reduce((sum, b) => sum + (b.kind === 'mulligan' && b.seat === 'foe' ? b.more ?? 0 : 0), 0);
@@ -85,11 +84,13 @@ export function PokemonHand() {
         return (
           <Thing
             key={h.id} id={h.id} ghost={h.ghost} className="t-hand-card" data-lies={Math.round(off * step)} data-id={h.id} data-kind={h.card?.kind} data-heap={h.n > 1 ? h.n : undefined} data-own-way={own.has(h.id) ? '' : undefined}
-            data-raised={raised === h.id && hold === null ? '' : undefined}
+            data-raised={raised === h.id && hold === null ? '' : undefined} data-laid={laid.has(h.id) ? '' : undefined}
+            data-goes={hold && hold.source !== h.id && !h.ghost && h.card && /^(leaves|moves)$/.test(preview?.fate(h.id)?.kind ?? '') ? '' : undefined /* with the card that is held: the whole hand, for Iono and Professor's Research */}
             style={{ '--x': `${way ? way.at[i] : off * step}px`, '--up-x': `${Math.max(-inside, Math.min(inside, off * step))}px`, '--turn': `${off * (n > 9 ? 0.5 : 0.9)}deg`, '--sink': `${off * off * (n > 9 ? 0.35 : 0.7)}px`, zIndex: i + 1, ...(way && i === read && { '--read-x': `${way.middle}px` }) } as CSSProperties}
           >
             {h.card ? <Scan card={h.card} width={170} /> : <Back />}
             {h.n > 1 && <b className="pk-heap">×{h.n}</b>}
+            {laid.has(h.id) && <Chosen />}
           </Thing>
         );
       })}

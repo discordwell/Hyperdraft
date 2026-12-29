@@ -1,6 +1,6 @@
 /** The whole table. The two rows of creatures, the shadows one of them throws on the wall, the candles, the ghosts, and what lies by your hand. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { Hand, Pile, Place, usePlay } from '../../kit';
+import { Hand, Pile, Place, soon, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
@@ -17,7 +17,7 @@ import { PlanHere, at, u, usePlan, usePlanOfWindow } from './layout';
 import { Candles, Night, PlaceOnWall, Room } from './Room';
 import { Candle, Flame, Match, Wisp } from './signs';
 import { Back, Slip } from './Slip';
-import { allPainted } from './strikes';
+import { strikesOf } from './strikes';
 import { Tools } from './Tools';
 import { BENCH, SIDES, foretold, known, type KinBoard } from './types';
 import { Wall } from './Wall';
@@ -50,7 +50,9 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
       const cards = Object.values(seen.cards);
       warm(cards.flatMap(figuresOf));
       warmPhotos(cards, 280);
-      warm(allPainted);
+      const stand = SIDES.flatMap((w) => [seen[w].front, ...seen[w].bench]).flatMap((id) => (id && seen.cards[id] ? [seen.cards[id]] : []));
+      soon(strikesOf(stand)); // who stands there can strike next
+      soon(strikesOf(cards), 'later');
     }, dawns && steps.length < 2 ? 900 : 0);
     return () => clearTimeout(later);
   }, [seen, dawns, steps.length]);

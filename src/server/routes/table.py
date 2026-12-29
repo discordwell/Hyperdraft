@@ -269,11 +269,12 @@ async def seat(ask: Open, options: Optional[dict[str, Any]] = None) -> Seated:
         you = _someone(rules, ask.foe_deck, first_you, first_foe)
     else:
         you = ask.deck or first_you
-    foe = ask.foe_deck or (_someone(rules, you, first_you, first_foe) if ask.deck else first_foe)
+    seed = ask.seed if ask.seed is not None else random.SystemRandom().getrandbits(31)
+    answers = next(d.answers for d in rules.decks() if d.id == you) if ask.level == "hard" else ()
+    foe = ask.foe_deck or (answers[seed // 2 % len(answers)] if answers else _someone(rules, you, first_you, first_foe) if ask.deck else first_foe)  # the seat goes by the seed's last bit
     mine, theirs = rules.seat_for(you), rules.seat_for(foe)
     if mine is not None and mine == theirs:
         raise HTTPException(status_code=400, detail="Both decks play the same side.")
-    seed = ask.seed if ask.seed is not None else random.SystemRandom().getrandbits(31)
     at = mine if mine is not None else (1 - theirs if theirs is not None else seed % 2)
     setup = Setup(ask.game, (you, foe) if at == 0 else (foe, you), None if ask.guest == "you" else at, ask.level, seed,
                   options or {}, None if ask.guest is None else at if ask.guest == "you" else 1 - at)

@@ -101,7 +101,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<DuelBoard>[]; o
               {!b.card && <span className="yg-story-face yg-story-guess"><Sign name="asks" /></span>}
               {card && b.card && <span className="yg-story-face" data-look={b.card}><Face id={b.card} card={card} size="tiny" /></span>}
               {b.fell ? <b className="yg-story-fell"><Skull />{b.fell}</b> : <b>-{b.much}</b>}
-              <small>{b.at.turn}</small>
+              <small>{card?.name ?? 'A wrong guess'}</small>
             </button>
           );
         })}

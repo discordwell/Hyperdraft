@@ -1,4 +1,4 @@
-"""fronts.py FOLDER : the fronts of doors as they were painted (night-desk, front-desk, low-alarm, zero, labyrinth, hallway .webp), taken apart so that they can open.
+"""fronts.py FOLDER ... : the fronts of doors as they were painted (night-desk, front-desk, low-alarm, zero, labyrinth, hallway .webp), taken apart so that they can open.
 
     python scripts/scp-house/fronts.py ~/painted/fronts        from the repository's root
 
@@ -6,7 +6,7 @@ The bolts lie across the seam. Each is cut out as a rod that can be shot back th
 out of what stands above and below. The wheel of `zero` comes off its plate and the plate off the concrete, the ribbon of `labyrinth` off its drawers in two halves with the lead
 seal between them, the linen of `theater` off its windows, the bars of `lattice` off the plaster, the beams of `lastdoor` off its planks, the window of `vault` and its gears, the lid of
 `rook`, the horns of `siren`, the blade of `guillotine`; `hallway`, `team` and `choir` are whole, for their doors and shields are cut out on the page, and screens are only lit. Into `frontend/src/table/games/scp/fronts/`: NAME.webp without its bolts, NAME-rod-N.webp, night-desk-lock.webp and -hasp.webp, and
-`fronts.json`: where all of it goes, in hundredths of the door."""
+`fronts.json`: where all of it goes, in hundredths of the door. `house.webp` and `house-tall.webp`: all of them, small, as the house shows them."""
 import json
 import sys
 from pathlib import Path
@@ -257,9 +257,10 @@ def lastdoor(px: np.ndarray, part) -> tuple[np.ndarray, dict]:
         for a, b in ((58, 106), (1150, 1200)):  # and under its straps it goes on
             beam[y0 - 2:y1 + 2, a:b] = px[y0 - 2:y1 + 2, b + 2:2 * b - a + 2][:, ::-1] if a < 600 else px[y0 - 2:y1 + 2, 2 * a - b - 2:a - 2][:, ::-1]
         save(beam, drawn(size, lambda d, k: d.rounded_rectangle((10 * k, y0 * k, 1244 * k, (y1 - 1) * k), radius=5 * k, fill=255)), (8, y0 - 2, 1246, y1 + 2), f"lastdoor-beam-{i}")
-        bare = straight(clean, y0 - 17, y1 + 16, 0, size, 2.5, 3)
-        keep = straps[..., None]
-        clean = np.where((np.arange(size) > y0 - 18)[:, None, None] & (np.arange(size) < y1 + 17)[:, None, None], bare * (1 - keep) + px * keep, clean)
+        bare = straight(clean, y0 - 17, y1 + 46, 0, size, 2.5, 3)  # and its shadow
+        keep = drawn(size, lambda d, k: [d.rectangle([(1257 - x1 if turned else x0) * k, (y0 - 80) * k, (1257 - x0 if turned else x1) * k, (y1 + 72) * k], fill=255) for turned, x0, x1 in ((False, 66, 114), (True, 66, 114))])[..., None]
+        keep = np.maximum(keep * ((np.arange(size) < y0 - 10) | (np.arange(size) > y1 + 7))[:, None, None], straps[..., None])
+        clean = np.where((np.arange(size) > y0 - 18)[:, None, None] & (np.arange(size) < y1 + 46)[:, None, None], bare * (1 - keep) + px * keep, clean)
         save(px, straps, (60, y0 - 26, 118, y1 + 14), f"lastdoor-strap-{i}-left")
         save(px, straps, (1139, y0 - 26, 1197, y1 + 14), f"lastdoor-strap-{i}-right")
         told.append({"beam": part(8, 1246) + part(y0 - 2, y1 + 2), "left": part(60, 118) + part(y0 - 26, y1 + 14), "right": part(1139, 1197) + part(y0 - 26, y1 + 14)})
@@ -277,9 +278,10 @@ def vault(px: np.ndarray, part) -> tuple[np.ndarray, dict]:
         box = [round(n) for n in (x - r - 1, y - r - 1, x + r + 1, y + r + 1)]
         save(px, drawn(size, lambda d, k: d.ellipse([(x - r) * k, (y - r) * k, (x + r) * k, (y + r) * k], fill=255), 1.2), box, f"vault-gear-{name}")
         told[name] = part(box[0], box[2]) + part(box[1], box[3])
-    bare = straight(px, 84, 786, 270, 984, 2.0, 3)
-    soft = np.asarray(Image.fromarray(bare.clip(0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(5))).astype("float32") + np.random.default_rng(5).normal(0, 2, (size, size, 1))
-    soft[:, 616:638] = bare[:, 616:638]  # but for the seam
+    bare = px.copy()
+    bare[84:788, 270:984] = px[788:796, 270:984].mean(0)[None]  # as it is under the window: over it the lacquer mirrors a light
+    soft = np.asarray(Image.fromarray(bare.clip(0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(7))).astype("float32") + np.random.default_rng(5).normal(0, 2, (size, size, 1))
+    soft[:, 612:642] = bare[:, 612:642]  # but for the seam
     m = drawn(size, lambda d, k: d.ellipse([(cx - rx - 13) * k, (cy - ry - 6) * k, (cx + rx + 13) * k, (cy + ry + 14) * k], fill=255), 5)[..., None]
     return px * (1 - m) + soft * m, told
 
@@ -287,7 +289,9 @@ def vault(px: np.ndarray, part) -> tuple[np.ndarray, dict]:
 def rook(px: np.ndarray, part) -> tuple[np.ndarray, dict]:
     """The lid of the slit, and the slit behind it."""
     size, (x0, y0, x1, y1) = len(px), (107, 347, 1148, 491)
-    save(px, None, (x0, y0, x1, y1), "rook-lid")
+    lid = px.copy()
+    lid[y0:y0 + 13] = px[y0 + 13:y0 + 26][::-1]  # but for the knuckles of its hinges
+    save(lid, None, (x0, y0, x1, y1), "rook-lid")
     clean, ys, xs = px.copy(), *np.mgrid[0:size, 0:size]
     clean[y0:y1 + 14, x0:x1] = px[y0:y1 + 14, x0:x1] * 0.62  # its iron rim, in its own shadow
     slit = drawn(size, lambda d, k: d.rounded_rectangle(((x0 + 26) * k, (y0 + 22) * k, (x1 - 26) * k, (y1 - 20) * k), radius=5 * k, fill=255), 1)[..., None]
@@ -301,11 +305,19 @@ HORNS = ((314, 313), (940, 313), 214)
 
 
 def siren(px: np.ndarray, part) -> tuple[np.ndarray, dict]:
-    told, (*horns, r) = {}, HORNS
+    told, (*horns, r), clean = {}, HORNS, px.copy()
     for name, (x, y) in zip(("left", "right"), horns):
         save(px, drawn(len(px), lambda d, k: d.ellipse([(x - r) * k, (y - r - 3) * k, (x + r) * k, (y + r + 3) * k], fill=255)), (x - r - 1, y - r - 4, x + r + 1, y + r + 4), f"siren-{name}")
         told[name] = part(x - r - 1, x + r + 1) + part(y - r - 4, y + r + 4)
-    return px, told
+        # the sheet iron behind it, as it is lower down; where the pipe runs there, as it is beside it
+        bare, a, b = px.copy(), x - 78, x + 78
+        low = px[y - r - 14 + 470:y + r + 26 + 470].copy()
+        low[:, a:x], low[:, x:b] = low[:, a - (x - a):a][:, ::-1], low[:, b:b + (b - x)][:, ::-1]
+        bare[y - r - 14:y + r + 26] = low
+        m = drawn(len(px), lambda d, k: d.ellipse([(x - r - 13) * k, (y - r - 11) * k, (x + r + 13) * k, (y + r + 20) * k], fill=255), 3)[..., None]
+        m[y + r + 2:, x - 78:x + 78] = 0
+        clean = clean * (1 - m) + bare * m
+    return clean, told
 
 
 def guillotine(px: np.ndarray, part) -> tuple[np.ndarray, dict]:
@@ -319,24 +331,47 @@ def guillotine(px: np.ndarray, part) -> tuple[np.ndarray, dict]:
 
 
 # where the pictures of the monitors are, across and down
-SCREENS = ((32, 251), (331, 550), (654, 871), (953, 1172)), ((37, 246), (344, 547), (646, 850), (949, 1153))
+SCREENS = ((42, 289), (345, 595), (663, 911), (962, 1216)), ((45, 253), (353, 553), (657, 858), (959, 1163))
 # the shields of the team: where one column and one row ends and the next begins
 SHIELDS = ((0, 323, 627, 938, 1254), (0, 615, 1254))
 # the openings of the doors in the door, from the largest to the smallest
 DOORS = [(204, 150, 1051, 1122), (343, 281, 912, 968), (439, 381, 815, 862), (517, 465, 737, 770), (573, 527, 682, 702)]
 
 
+# for the house, where a door is a slab: how bright the corridor shows it (`--lit`), and where the part that tells it from the others begins, in hundredths of its height
+SMALL = {"night-desk": (1.45, 41), "front-desk": (1.02, 17), "low-alarm": (1.45, 1), "zero": (1.0, 32), "labyrinth": (1.12, 38), "hallway": (1.25, 33), "lattice": (1.02, 33), "team": (1.5, 3),
+         "theater": (1.15, 9), "lastdoor": (0.98, 31), "vault": (1.3, 18), "choir": (1.18, 27), "rook": (1.18, 21), "siren": (1.08, 8), "guillotine": (0.98, 0)}
+
+
+def small(find) -> list[str]:
+    """All of them as they hang there shut, everything in its place, in two sheets: bands for the shafts of a desk, one under the other, and tall ones for a phone, side by side."""
+    names, sharp = list(SMALL), ImageFilter.UnsharpMask(0.8, 70, 2)
+    bands, talls = Image.new("RGB", (250, 80 * len(names))), Image.new("RGB", (74 * len(names), 120))
+    for i, name in enumerate(names):
+        img, (lit, top) = Image.open(find(name)).convert("RGB"), SMALL[name]
+        n = img.width
+        img = Image.fromarray((np.asarray(img).astype("float32") * lit).clip(0, 255).astype("uint8"))
+        bands.paste(img.crop((0, round(n * top / 100), n, round(n * top / 100) + round(n * 0.32))).resize((250, 80), Image.LANCZOS).filter(sharp), (0, 80 * i))
+        talls.paste(img.crop((round(n * 0.19), 0, round(n * 0.81), n)).resize((74, 120), Image.LANCZOS).filter(sharp), (74 * i, 0))
+    bands.save(OUT / "house.webp", quality=68, method=6)
+    talls.save(OUT / "house-tall.webp", quality=68, method=6)
+    return names
+
+
 LATER = ("zero", "labyrinth", "hallway", "lattice", "team", "theater", "lastdoor", "vault", "choir", "rook", "siren", "guillotine")
 
 
-def main(folder: Path) -> None:
+def main(folders: list[Path]) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     told: dict = json.loads((OUT / "fronts.json").read_text()) if (OUT / "fronts.json").exists() else {}
-    there = [n for n in ("night-desk", "front-desk", "low-alarm", *LATER) if (folder / f"{n}.webp").exists()]  # the others stay as they are
+    find = lambda name: next((f / f"{name}.webp" for f in folders if (f / f"{name}.webp").exists()), None)
+    there = [n for n in SMALL if find(n)]  # the others stay as they are
+    if len(there) == len(SMALL):
+        told["house"] = small(find)
     for name in there:
         if name in LATER:
             continue
-        img = Image.open(folder / f"{name}.webp").convert("RGB")
+        img = Image.open(find(name)).convert("RGB")
         px, size = np.asarray(img).astype("float32").copy(), img.width
         part = lambda *n: [round(100 * x / size, 2) for x in n]
         rods = []
@@ -370,7 +405,7 @@ def main(folder: Path) -> None:
     for name in there:
         if name not in LATER:
             continue
-        px = np.asarray(Image.open(folder / f"{name}.webp").convert("RGB")).astype("float32")
+        px = np.asarray(Image.open(find(name)).convert("RGB")).astype("float32")
         part = lambda *n: [round(100 * x / len(px), 2) for x in n]
         if name == "hallway":
             clean, told[name] = px, [part(x0, x1, y0, y1) for x0, y0, x1, y1 in DOORS]
@@ -380,9 +415,9 @@ def main(folder: Path) -> None:
             clean, told[name] = px, {"across": [part(*a) for a in SCREENS[0]], "down": [part(*b) for b in SCREENS[1]]}
         else:
             clean, told[name] = globals()[name](px, part)
-        Image.fromarray(clean.clip(0, 255).astype("uint8")).resize((WIDE, WIDE), Image.LANCZOS).save(OUT / f"{name}.webp", quality=80, method=6)
+        Image.fromarray(clean.clip(0, 255).astype("uint8")).resize((WIDE, WIDE), Image.LANCZOS).save(OUT / f"{name}.webp", quality=74, alpha_quality=45, method=6)
     (OUT / "fronts.json").write_text(json.dumps(told, indent=1) + "\n")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).expanduser())
+    main([Path(a).expanduser() for a in sys.argv[1:]])

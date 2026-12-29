@@ -17,7 +17,7 @@
   --burst: polygon(50% 0%, 61% 15%, 79% 10%, 80% 28%, 98% 35%, 87% 50%, 98% 65%, 80% 72%, 79% 90%, 61% 85%, 50% 100%, 39% 85%, 21% 90%, 20% 72%, 2% 65%, 13% 50%, 2% 35%, 20% 28%, 21% 10%, 39% 15%);
   --shield: polygon(50% 0, 74% 8%, 98% 8%, 97% 50%, 84% 76%, 50% 100%, 16% 76%, 3% 50%, 2% 8%, 26% 8%);
 }
-.t-table[data-game=hearthstone] .t-strip { background: #453d3a; box-shadow: 0 1px 0 #2a2523, 0 2px 9px rgb(0 0 0 / .35); }
+.t-table[data-game=hearthstone] .t-strip { z-index: 43; /* a minion that draws back for its blow lay over who attacks whom */ background: #453d3a; box-shadow: 0 1px 0 #2a2523, 0 2px 9px rgb(0 0 0 / .35); }
 .t-table[data-game=hearthstone] .t-banner span { padding: .14em 1.1em .2em; font-size: clamp(20px, min(3.2vh, 5.4vw), 30px); background: #453d3a; color: #fbeecb; border-radius: 6px; box-shadow: 0 10px 40px rgb(0 0 0 / .5), inset 0 0 0 2px #8a7a5a; }
 .hs { position: absolute; inset: 0; overflow: clip; background: #8c8176; }
 .hs > * { position: absolute; }
@@ -246,6 +246,7 @@
 .hs-half[data-who=you] .hs-field:not([data-ready]) { background: #f3dc9a; }
 .hs-trough-glass:not([data-ready]) { opacity: 1; background: #6d625a; }
 .hs-half .hs-field { --day: .3; }
+.hs-dim { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(rgb(14 14 38 / .72), rgb(24 16 40 / .62)); } /* the day goes for a breath, before a great one comes down */
 .hs-half[data-who=you] .hs-field { --day: .5; }
 .hs[data-sun=you] .hs-half[data-who=you] .hs-field, .hs[data-sun=foe] .hs-half[data-who=foe] .hs-field { --day: 1; }
 .hs-window[data-can=spot] .hs-half[data-who=you] .hs-field { filter: brightness(1.12); }
@@ -271,9 +272,9 @@
 :is(.hs-minion[data-who=you], .hs-fight-mine)::before { content: ''; position: absolute; inset: 4cqw 2cqw 0; background: #ffe9a0; box-shadow: 0 0 0 2.4cqw #fff6cf, 0 0 7cqw 5cqw rgb(255 150 24), 0 0 16cqw 8cqw rgb(255 104 0 / .7); border-radius: 26cqw 26cqw 0 0; opacity: 0; transition: opacity .3s; }
 .hs:not([data-phone]) .hs-row:has(> :nth-child(6)) > .hs-minion[data-who=you]::before { box-shadow: 0 0 0 2cqw #fff6cf, 0 0 6cqw 4cqw rgb(255 152 28), 0 0 11cqw 5cqw rgb(255 104 0 / .5); } /* six stand close, and less of it is seen better */
 :is(.hs-minion[data-who=you][data-thing][data-lit]:not([data-ghost]), .hs-fight-mine)::before { opacity: 1; }
-/* Six stand so close that the fire of one lights the next: there whoever has just come stands a step further back, with air round it that no fire is in. */
+/* Six stand so close that the fire of one lights the next: all of them stand a step further back, with air between them. Only those that had just come did, and nobody knew why they were smaller (a player, 2026-12-29). */
 .hs-minion { transition: scale .3s ease-out; }
-.hs:not([data-phone]) .hs-row:has(> :nth-child(6)) > .hs-minion[data-who=you][data-new]:not([data-lit]) { scale: .86; }
+.hs:not([data-phone]) .hs-row:has(> :nth-child(6)) > .hs-minion { scale: .92; }
 .hs-minion::after { inset: 0 -1cqw -1cqw !important; border-radius: 22cqw 22cqw 2cqw 2cqw !important; }
 .hs-minion[data-can=use]::after { box-shadow: none; }
 .hs-minion[data-can=spot]:not([data-aimed])::after { box-shadow: 0 0 0 3px var(--t-aim); opacity: .95; }
@@ -464,7 +465,7 @@
 
 
 /* ---- said on the iron between the rows */
-.hs-ask { left: 50%; top: calc(38 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: var(--stone); color: var(--carved); text-shadow: var(--cut); font: 700 24px / 1.1 var(--t-display); box-shadow: var(--hewn); border-radius: 3px; }
+.hs-ask { text-wrap: balance; left: 50%; top: calc(38 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: var(--stone); color: var(--carved); text-shadow: var(--cut); font: 700 24px / 1.1 var(--t-display); box-shadow: var(--hewn); border-radius: 3px; }
 .hs-ask:not(:has(button)) { padding-right: 20px; }
 .hs-ask b { font-weight: inherit; } .hs:not([data-broad]) .hs-whose + b, .hs[data-broad] .hs-whose { display: none; } /* held sideways its name took two lines, and the words hung over your mana (a player, 2026-12-29); the card itself stands up there */
 .hs:not([data-phone]) .hs-ask[data-low] { top: calc(647 * var(--u)); translate: -50% -50%; }
@@ -476,6 +477,7 @@
 .hs-lie .t-choice-row:has(> :nth-child(7)) .hs-card { width: calc(var(--t-card-w) * .7); }
 /* The word on the one that is pointed out hangs over its foot: under it, it pushed all the others to other places (a phone, 2026-12-29). */
 .hs-lie .t-choice-one { position: relative; }
+.t-table[data-game=hearthstone] .t-again[data-over] { bottom: 32%; } /* over the picture: at the foot it lay on Attack and Health (a player, 2026-12-29) */
 .hs-lie .t-again { position: absolute; left: 50%; top: calc(100% - 12px); z-index: 5; margin: 0; max-width: none; white-space: nowrap; translate: -50% 0; box-shadow: 0 2px 8px rgb(0 0 0 / .5); }
 .hs-lie .t-choice { max-width: min(calc(100vw - 16px), max(374px, calc(100vw - 680px))); }
 @media (max-width: 700px) and (max-aspect-ratio: 5/4) {
@@ -486,6 +488,7 @@
  * sideways the row of six, as tall as the longest words in it, lay over it, and the match could not begin (2026-12-29). `play.mjs` looks at it. */
 .hs[data-phase=mulligan] .hs-controls { z-index: 11; }
 .hs-opening { pointer-events: none; }
+.hs[data-broad][data-phase=mulligan] .hs-disc { visibility: hidden; } /* it lay over the last line of the sixth card */
 .hs-opening > * { pointer-events: auto; }
 .hs-opening { --gap: calc((38 - 3 * var(--n)) * var(--u)); left: 50%; top: calc(164 * var(--u)); z-index: 10; display: flex; justify-content: center; gap: var(--gap); translate: -50% 0; }
 .hs-dealt { width: min(196 * var(--u), (1072 * var(--u) - (var(--n) - 1) * var(--gap)) / var(--n)); border-radius: 0; transition: transform .2s, filter .2s; }
@@ -500,6 +503,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs-dealt::after { content: none !important; }
 .hs-dealt .hs-scroll { margin-top: calc(14 * var(--u)); font-size: max(12.5px, calc(16 * var(--u))); }
 .hs-dealt[data-back] { transform: translateY(calc(26 * var(--u))) rotate(-3deg); filter: brightness(.6) saturate(.6); }
+.hs-loom { position: fixed !important; inset: 0; z-index: 41; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 74% 80% at 50% 34%, rgb(14 12 34 / 0) 40%, rgb(14 12 34 / .6)); } /* one of theirs that is great: its shadow falls on the whole room */
 .hs-felt { position: fixed !important; inset: 0; z-index: 42; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 72% 78% at 50% 46%, rgb(160 10 26 / 0) 55%, rgb(170 12 30 / .5) 84%, rgb(120 4 20 / .85)); }
 .hs-shards { position: fixed !important; inset: 0; z-index: 41; width: 100vw; height: 100vh; pointer-events: none; }
 

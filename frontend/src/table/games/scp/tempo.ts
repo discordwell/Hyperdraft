@@ -23,8 +23,13 @@ export const BOLTS = { goes: 90, each: 85, after: 20, lock: 330, opens: 250 } as
 /** The halves of a wrecked door lie on the floor so long after they begin to fall, one after the other (`scp-topples`; `wreck` in `sound.ts`). */
 export const LIE_MS = [260, 420] as const;
 
+/** What the guards build before their own eyes. The frame brings the card to its place (`flies`). A door then stands there as large as a door (`up`) for as long as it takes to swing
+ *  shut and be held, everything `quicker` than in the corridor, and is small again (`down`): `door` from when the card has come. A card is hung with a cloth that falls, `stirs` if there
+ *  is a monster behind it, and is drawn `aside` again: `laid` in all. The style sheet has the same in hundredths of `--laid`. */
+export const BUILDS = { flies: 230, up: 110, down: 110, door: 560, quicker: 1.7, stirs: 230, aside: 420, laid: 800 } as const;
+
 /** The curtain: it comes up from where it hangs, holds, tears. `bars`: the shutters fall on what is locked up; `ashes`: the cards catch fire; `spills`: the purse gives; `lunges`: 47% of `scp-looms`; `counts`: the number that ends the match is full. `searches`: there is no card to burn, and it is looked for; `dooms`: the skull comes down; `takes`: the fire has the picture. */
-export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, spills: 820, ashes: 860, lunges: 1400, counts: 900, searches: 760, dooms: 1560, takes: 2050 } as const;
+export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, spills: 820, ashes: 860, lunges: 1400, counts: 900, runs: 1140, searches: 760, dooms: 1560, takes: 2050 } as const;
 
 /** One of the thieves is arrested in the house: a torch finds them (`beam`), they stand in its light with their hands up, they are seized and pulled up out of the picture, and are `gone`. */
 export const ARREST = { beam: 0, seized: 560, gone: 1080 } as const;

@@ -39,6 +39,7 @@ class Deck:
     side: Optional[str] = None  # a game whose seats differ (SCP): which one this deck plays
     makes: tuple[str, ...] = ()  # the pictures of the five cards that make it, its face in the middle: they fan out on the door
     across: str = ""  # the same sentence to whoever plays against it, where "you" and "they" change places
+    answers: tuple[str, ...] = ()  # what Hard puts beside this one, by the toss, where nobody has chosen the other deck. None: the level changes nothing about the decks
 
 
 @dataclass(frozen=True)
@@ -76,6 +77,8 @@ class Happening:
     source: Optional[str] = None
     targets: tuple[str, ...] = ()
     beats: tuple[dict[str, Any], ...] = ()  # what happened inside it, in order (``TableGame.beats``)
+    #: Of the first, the move itself: it ends what an earlier one began (the last thing chosen while a spell is cast), and its step is of this kind, with this ``source`` and these ``targets``.
+    ends: Optional[str] = None
 
 
 class TableGame:
@@ -93,6 +96,7 @@ class TableGame:
     way: Optional["Way"] = None  # what the road has to know of this game (``road.py``); None: no road leads through it
     dearest: Mapping[str, "Bounds"] = {}  # by deck: when the turn is named that cost whoever plays it a lost match (``dearest.py``). A deck that is not in it is one nobody has counted for, and none is named
     makes: bool = True  # whether cards come to be in a match (tokens, copies). Where none does, one that a preview finds and that was not there came out of a deck, a hand or a pile face down: it is told as unsure
+    rounds: bool = False  # whether a turn is a round to which both sides add a move or two, and what one of them was worth is seen when it is over
     tells: bool = False  # whether a ``forced`` move is a step of its own, seen like one the person made, and part of what a preview shows
     replies: int = 3  # deals in which the other side's answer to the best line is looked at and told
 
@@ -114,6 +118,10 @@ class TableGame:
     def board(self, game: Any, seat: str) -> dict[str, Any]:
         """What ``seat`` sees, for drawing (the shape is in ``docs/cards/TABLE.md``). Names nothing hidden from it."""
         raise NotImplementedError
+
+    def turn_name(self, board: dict[str, Any]) -> str:
+        """What the page calls the turn of this board, as in "Turn 4 cost you the most" (``turnName`` of the game's module on the page)."""
+        return f"Turn {board['turn']}"
 
     def at_end(self, game: Any, seat: str) -> dict[str, Any]:
         """The board from the blow that ends the match on, given up too: a game with hidden cards on the table turns them over here."""

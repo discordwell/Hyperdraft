@@ -794,18 +794,28 @@ const trunk: Draw = (p) => {
   c.restore();
 };
 
-/** A star of flame with five arms: small when it leaves, as large as the card when it hits. */
-const flameStar: Draw = (p) => {
-  const from = mouth(p);
-  const k = between(p.t, 0.4, 1);
-  if (k <= 0 || p.t > 1.45) return;
-  const size = p.w * mix(0.14, 0.72, k) * (1 - between(p.t, 1.15, 1.45));
-  const x = mix(from.x, p.b.x, k);
-  const y = mix(from.y, p.b.y, k);
-  puffs(p, Array.from({ length: 5 * 16 }, (_, i): Puff => {
-    const arm = -Math.PI / 2 + Math.floor(i / 16) * (TAU / 5) + p.t * 0.8;
-    const far = (i % 16) / 15;
-    return [x + Math.cos(arm) * far * size, y + Math.sin(arm) * far * size, size * 0.27 * (1 - far * 0.7) * (0.9 + 0.2 * Math.sin(p.t * 60 + i)), 0.62];
+/** A ball of fire: it swells on its way and draws flames after it, and bursts on the target. */
+const fireBall: Draw = (p) => {
+  const from = mouth(p), k = between(p.t, 0.34, 1) ** 1.3, at = (q: number) => ({ x: mix(from.x, p.b.x, q), y: mix(from.y, p.b.y, q) - Math.sin(q * Math.PI) * p.w * 0.1 });
+  if (p.t < 1.02) {
+    if (p.t < 0.2) return;
+    const { x, y } = at(k), r = p.w * mix(0.13, 0.36, k) * out(between(p.t, 0.2, 0.4));
+    puffs(p, Array.from({ length: 34 }, (_, i): Puff => { // what trails after it
+      const back = i / 33, q = at(Math.max(0, k - back * 0.4));
+      return [q.x + wide(i) * r * 0.5 * back, q.y + wide(i, 1) * r * 0.5 * back - back * r * 0.5, r * 0.62 * (1 - back * 0.75), 0.8 * (1 - back)];
+    }), FIRE);
+    puffs(p, Array.from({ length: 30 }, (_, i): Puff => { // tongues round it
+      const angle = (i / 30) * TAU + p.t * 3, far = r * (0.78 + 0.24 * Math.sin(i * 2.3 + p.t * 34));
+      return [x + Math.cos(angle) * far, y + Math.sin(angle) * far - r * 0.08, r * 0.3, 0.55];
+    }), FIRE);
+    glow(p, FIRE, x, y, r * 0.9);
+    return;
+  }
+  const g = (p.t - 1.02) / 0.46;
+  if (g > 1) return;
+  puffs(p, Array.from({ length: 44 }, (_, i): Puff => { // it bursts: a ring that opens, and its flames rise
+    const angle = (i / 44) * TAU, far = out(g) * p.w * (0.62 + 0.22 * any(i));
+    return [p.b.x + Math.cos(angle) * far, p.b.y + Math.sin(angle) * far * 0.9 - g * g * p.w * 0.3 * any(i, 1), p.w * 0.2 * (1 - g * 0.8) * (0.7 + any(i, 2) * 0.6), (1 - g) * 0.95];
   }), FIRE);
 };
 
@@ -873,8 +883,8 @@ export const STRIKES: Record<string, Strike> = {
   'Blazing Destruction': { lasts: 1.6, body: BRACE, draws: [stream(FIRE, { many: 100, thick: 0.13, rises: 0.7 })] },
   'Scorching Earth': { lasts: 1.7, body: DRUM, draws: [surge(FIRE), flashes(FIRE)] },
   Combustion: { lasts: 1.3, body: LOOSE, draws: [thrown(DROP, '#ffc55a', '#ff5a10', { size: 0.24, many: 5, arc: 0.15, trail: FIRE }), flashes(FIRE)] },
-  'Fire Blast': { lasts: 1.8, body: BRACE, draws: [flameStar, flashes(FIRE)] },
-  'Combustion Blast': { lasts: 2.2, body: BRACE, draws: [stream(FIRE, { many: 150, thick: 0.2, spread: 0.5, rises: 0.7 }), flameStar, flashes(FIRE)], lit: FIRE.light[1] },
+  'Fire Blast': { lasts: 1.8, body: BRACE, draws: [fireBall, flashes(FIRE)] },
+  'Combustion Blast': { lasts: 2.2, body: BRACE, draws: [stream(FIRE, { many: 150, thick: 0.2, spread: 0.5, rises: 0.7 }), fireBall, flashes(FIRE)], lit: FIRE.light[1] },
   'Burning Darkness': { lasts: 2.1, body: BRACE, draws: [stream(DARK_FIRE, { many: 170, thick: 0.17, spread: 0.46, rises: 0.9 }), flashes(DARK_FIRE)], lit: DARK_FIRE.light[1], of: 'Fire' },
   // the birds
   Gust: { lasts: 1.3, body: LOOSE, draws: [rings(WIND, 4)] },
