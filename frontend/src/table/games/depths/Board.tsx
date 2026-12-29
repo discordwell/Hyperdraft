@@ -16,7 +16,7 @@ import { swarms, type DepthsBeat } from './beats';
 import { areDown } from './descent';
 import { DEPTHS, DEPTH_NAMES, canFire, isBoat, sideOf, type Answer, type Card, type DepthsBoard, type Next, type Shot, type Side } from './board-state';
 import { Face, fetchPaintings } from './Face';
-import { FirstHand, TheyBegin, readsFirst } from './FirstHand';
+import { EndRests, FirstHand, TheyBegin, readsFirst } from './FirstHand';
 import { isTaught } from '../../memory';
 import { dearer, firesBack, forecast, risks, savedBy, type Risk } from './forecast';
 import { Struck, says, useLeft } from './losses';
@@ -283,7 +283,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   useEffect(() => { // the page has turned under what went down from the door
     if (!covered) areDown();
   }, [covered]);
-  const [first, setFirst] = useState<'reads' | 'they begin' | null>(() => (readsFirst(board, table, isTaught(table.page?.id ?? '')) ? 'reads' : null));
+  const [first, setFirst] = useState<'reads' | 'they begin' | 'rests' | null>(() => (readsFirst(board, table, isTaught(table.page?.id ?? '')) ? 'reads' : null));
   const berths = useRef(new Berths()), spreads = useRef(() => {});
   const aside = useRef(-1), above = useRef(0);
   const { W, H } = useSize(root);
@@ -547,7 +547,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       <Orders side={board.foe} who="foe" beat={beat} />
       <Foe />
       <Purse held={held} lens={lens} />
-      {first === 'reads' && <FirstHand m={m} onDone={() => setFirst(board.active === 'foe' ? 'they begin' : null)} />}
+      {first === 'reads' && <FirstHand m={m} onDone={() => setFirst(board.active === 'foe' ? 'they begin' : 'rests')} />}
+      {first === 'rests' && <EndRests onDone={() => setFirst(null)} />}
       {first === 'they begin' && <TheyBegin onDone={() => setFirst(null)} />}
       <Hand className="dp-hand" fan={m.phone ? 10 : 7} above={!m.phone}>{(c) => <Face id={c.id} card={play.card(c.id)} size="hand" />}</Hand>
       <Controls className="dp-controls" />

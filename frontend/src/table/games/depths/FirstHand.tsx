@@ -45,6 +45,30 @@ export function TheyBegin({ onDone }: { onDone: () => void }) {
   return <Telegraph to="foe" words="Their turn" brief={false} ms={SIGN_MS} />;
 }
 
+/** "End turn" comes up under the finger that has just pressed "Begin", and the second of two quick presses gave the first turn away, which nothing takes back (8 of 8, 2026-12-29).
+ * For so long after it stands there it takes none, by a finger, a mouse or a key: it shakes, and is heard to refuse. */
+const RESTS_MS = 800;
+export function EndRests({ onDone }: { onDone: () => void }) {
+  const { yours } = usePlay<DepthsBoard>().table, done = useRef(onDone);
+  useEffect(() => {
+    const timer = yours ? setTimeout(() => done.current(), RESTS_MS) : undefined;
+    return () => clearTimeout(timer);
+  }, [yours]);
+  useLayoutEffect(() => {
+    const press = (e: MouseEvent) => {
+      const end = (e.target as Element).closest?.('.t-controls .t-end');
+      if (!end) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      say('refuse');
+      end.animate?.([{ translate: '0 0' }, { translate: '-5px 0', offset: 0.25 }, { translate: '4px 0', offset: 0.55 }, { translate: '0 0' }], { duration: 220 });
+    };
+    window.addEventListener('click', press, true); // a key on it is a click too
+    return () => window.removeEventListener('click', press, true);
+  }, []);
+  return null;
+}
+
 export function FirstHand({ m, onDone }: { m: Metrics; onDone: () => void }) {
   const { board, table, el } = usePlay<DepthsBoard>(), covered = useCovered(), own = useRef<HTMLDivElement>(null), [goes, setGoes] = useState(false), cards = board.you.hand;
   const [names] = useState(() => cards.map((id) => board.cards[id].name ?? '')), [knows] = useState(() => names.every((name) => known().includes(name)));
@@ -57,6 +81,11 @@ export function FirstHand({ m, onDone }: { m: Metrics; onDone: () => void }) {
   useLayoutEffect(() => { // a long card on a low screen: the pictures give way, and not the prices, which went under the strip (2026-12-29)
     const page = own.current!;
     page.toggleAttribute('data-tight', page.scrollHeight > page.clientHeight);
+    const go = page.querySelector<HTMLElement>('.dp-first-go');
+    if (!go || getComputedStyle(go).position !== 'absolute') return;
+    go.style.right = ''; // in the corner, or under the nearest card whose words end above it: the Recon Drone's, as the fifth, covered the whole word "Begin" (2026-12-29)
+    const top = go.getBoundingClientRect().top - 4, ends = [...page.querySelectorAll('.dp-first-card > div:last-child')].map((words) => words.getBoundingClientRect()).reverse(), free = ends.findIndex((r) => r.bottom < top);
+    if (free > 0) go.style.right = `${page.getBoundingClientRect().right - ends[free].right}px`;
   }, [m]);
   useLayoutEffect(() => { // out of the deck, one after another
     if (covered || still()) return;
@@ -68,7 +97,7 @@ export function FirstHand({ m, onDone }: { m: Metrics; onDone: () => void }) {
     });
   }, [covered, el]);
   const go = () => {
-    if (goes) return;
+    if (goes) return say('refuse');
     setGoes(true);
     write(KNOWN, [...new Set([...known(), ...names])]);
     if (still()) return onDone();
@@ -92,7 +121,7 @@ export function FirstHand({ m, onDone }: { m: Metrics; onDone: () => void }) {
       if (isAside() || !/^(Escape|Enter| )$/.test(e.key)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      leave.current();
+      if (!e.repeat) leave.current();
     };
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);

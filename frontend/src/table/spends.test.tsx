@@ -5,7 +5,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Hand, MoveButton, Place, Thing } from './kit';
+import { Hand, MoveButton, Place, Thing, usePlay } from './kit';
 import type { Page } from './types';
 import {
   board, button, can, cleared, drag, el, END, escape, held, HIT, laid, later, letGo, lies, made, move, note, open, page, place, plays, point, press, pull, ROCK, server,
@@ -506,6 +506,46 @@ describe('a button', () => {
     await later(1000);
     fireEvent.click(end(), { detail: 1 });
     await waitFor(() => expect(made()).toEqual(['end']));
+  });
+
+  // 29, Yu-Gi-Oh!: its question takes the button away and brings one of its own, which knew nothing of who was pressing "Next": it said "Let it happen", and the next press gave the trap away, and a match.
+  it('nor where the board has taken the button away meanwhile and brings a new one', async () => {
+    plays({ Board: function Anew() { return <div key={usePlay().table.yours ? 'yours' : 'theirs'}><Small /></div>; } });
+    const foe = (n: number) => step(n, board({ turn: n }), { by: 'foe', source: 'imp' });
+    server.match = page([step(0), foe(1), foe(2)]);
+    open();
+    await screen.findByText('Next');
+    for (let i = 0; i < 12 && !screen.queryByText('End turn'); i++) {
+      fireEvent.click(end(), { detail: 1 });
+      await later(60);
+    }
+    expect(end()).toHaveTextContent('End turn');
+    for (let i = 0; i < 3; i++) {
+      await later(450);
+      fireEvent.click(end(), { detail: 1 });
+    }
+    expect(made()).toEqual([]);
+    await later(1000);
+    fireEvent.click(end(), { detail: 1 });
+    await waitFor(() => expect(made()).toEqual(['end']));
+  });
+
+  // 29, the draft: "This one", pressed twice for Flametongue Kavu's target. The button had said nothing while the answer was on its way, then "End turn", and the second press had the turn.
+  it.each(BY)('that was the word for an answer is not yet "End turn" to its second press, though it said nothing in between: %s', async (by) => {
+    server.match = page([step(0)], [pick('imp'), pick('rock')], { ask: 'choice' });
+    server.moved = page([step(1)], [HIT, END]);
+    await sit('imp');
+    press(el('imp'), by);
+    await later(900);
+    press(button('take imp'), by, 700, 500);
+    await waitFor(() => expect(end()).toHaveTextContent('End turn'));
+    await later(350);
+    press(end(), by, 700, 500);
+    await later(100);
+    expect(made()).toEqual(['take imp']);
+    await later(800);
+    press(end(), by, 700, 500);
+    await waitFor(() => expect(made()).toEqual(['take imp', 'end']));
   });
 
   // 29, Kindling: let go over the hand, the card was back in it, and the press meant for "Put back" ended the turn and lost the match.
