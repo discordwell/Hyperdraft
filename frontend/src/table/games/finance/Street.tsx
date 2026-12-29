@@ -9,7 +9,7 @@ import { fly } from './bits';
 import { BREATH, OPENS_AFTER, OPENS_MS, holdsBack } from './blow';
 import type { Layout } from './layout';
 import { billSays, fightSays, flagSays, gainSays, leftSays, ownSays, slipSays, stoppable, sum, type Blocked } from './says';
-import { Coin, Crate, Fitted, Scraps, Slip, Star, TapAgain, Weather, minus } from './signs';
+import { Coin, Crate, Doom, Fitted, Scraps, Slip, TapAgain, Weather, minus } from './signs';
 import { drawn, list, num, rateOn, telling, type FinanceBoard } from './types';
 
 /** The street in one weather. It comes once it can be drawn, and hides what was there. */
@@ -49,19 +49,32 @@ export function Tape() {
       f.animate?.([{ translate: `${from - f.offsetLeft}px 0`, rotate: '0deg', opacity: was.has(f.dataset.day!) ? 1 : 0 }, { translate: '0 0', rotate: `${4 - i}deg`, opacity: 1, offset: 0.62 }, { rotate: `${i - 3}deg`, offset: 0.82 }, { translate: '0 0', rotate: '0deg' }], { duration: 620, delay: i * 25, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'backwards' });
     });
   }, [today, table.lookingBack]);
+  // A card has changed a Rate: that day's flag is turned over (it was said in words that lay over the flag beside it, 2026-12-29).
+  const rates = board.tape.map((d, i) => `${d.day}:${rateOn(d, i ? undefined : board.active)}`), read = useRef(rates);
+  useLayoutEffect(() => {
+    const was = new Map(read.current.map((r) => r.split(':') as [string, string]));
+    read.current = rates;
+    if (table.lookingBack || still()) return;
+    for (const r of rates) {
+      const [day, rate] = r.split(':'), had = was.get(day);
+      if (had === undefined || had === rate || (day === String(today) && read.current[0] !== rates[0])) continue;
+      line.current?.querySelector<HTMLElement>(`[data-day="${day}"] .fi-flag-cloth`)?.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.18, .06)', offset: 0.28, easing: 'ease-out' }, { transform: 'scale(1.42)', offset: 0.55, easing: 'ease-in-out' }, { transform: 'scale(1.36)', offset: 0.74, easing: 'ease-in-out' }, { transform: 'scale(1)' }], { duration: 760 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rates.join()]);
   return (
     <div className="fi-tape" ref={ref} role="group" aria-label="The Rate, today and the next three days">
       {days.map((d, i) => {
         const by = i ? undefined : board.active, rate = rateOn(d, by) ?? rateOn(board.tape[i], by) ?? 0, printed = num(d.rate) ?? board.tape[i]?.rate ?? rate;
         return (
-          <div key={d.day ?? i} data-day={d.day ?? i} className="fi-flag" data-today={i === 0 ? '' : undefined} data-due={i === 0 && table.beat?.kind === 'owing' ? '' : undefined} data-say={flagSays(i, rate, d)}>
+          <div key={d.day ?? i} data-day={d.day ?? i} className="fi-flag" data-asks="" data-today={i === 0 ? '' : undefined} data-due={i === 0 && table.beat?.kind === 'owing' ? '' : undefined} data-say={flagSays(i, rate, d)}>
             <span className="fi-flag-cloth">{i < 2 && <small>{i ? 'tomorrow' : 'Rate today'}</small>}<Weather rate={rate} />{printed !== rate && <s>{printed}</s>}<b>{rate}</b></span>
             <span className="fi-flag-slips">
               {i > 0 && (['you', 'foe'] as const).map((who) => {
                 const pays = num(who === 'you' ? d.your_bill : d.their_bill) ?? 0, own = num(who === 'you' ? d.your_rate : d.their_rate), other = own !== null && own !== rate, gone = d[who === 'you' ? 'you_out' : 'they_out'] === true;
                 return (pays > 0 || other) && (
                   <span key={who} className="fi-pays" data-who={who} data-say={pays > 0 ? `${slipSays(who, d, i, after[who].debt)}${gone ? ` ${out(who)}` : ''}` : ownSays(who, i, own!)}>
-                    {pays > 0 && <Slip>{minus(-pays)}</Slip>}{other && <em><Weather rate={own} />{own}</em>}{pays > 0 && gone && <Star />}
+                    {pays > 0 && <Slip>{minus(-pays)}</Slip>}{other && <em><Weather rate={own} />{own}</em>}{pays > 0 && gone && <Doom />}
                   </span>
                 );
               })}
@@ -91,7 +104,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const [base, each] = phone ? (who === 'you' ? [62, 4.4] : [56, 3.2]) : side ? (who === 'you' ? [100, 6] : [96, 5.2]) : who === 'you' ? [150, 7.6] : [120, 6];
   const label = (phone ? 24 : 50) * u;
   const long = (n: number) => Math.min(44, Math.max(0, n)) * each * u;
-  const ends = left <= 0 ? (phone ? 8 : 16) * u : 0; // the star stands at its foot, clear of its number
+  const ends = left <= 0 ? (phone ? 14 : 34) * u : 0; // the skull stands at its foot, clear of its number
   const black = hit ? Math.max(label, long(hit)) + (bill ? 0 : ends) : 0, red = bill ? Math.max(label, long(bill)) + (phone ? 6 : 14) * u + ends : 0;
   /** What comes in until then and is more than what goes (2026-12-29: 29, an attack of 9, and 21 was left). */
   const gain = left > 0 ? Math.max(0, left - (Math.max(cap, told) - (hit ? says : 0) - bill)) : 0, more = gain ? label + (phone ? 6 : 14) * u : 0;
@@ -113,7 +126,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
     const piece = document.createElement('i');
     piece.className = 'fi-torn';
     piece.dataset.of = paid && before.red ? 'red' : before.black ? 'black' : who;
-    piece.textContent = minus(real - before.real);
+    piece.textContent = /^(blow|bill|capital)$/.test(table.beat?.kind ?? '') ? '' : minus(real - before.real); // of these it is said large (`tells` in Blows.tsx)
     Object.assign(piece.style, { height: `${off}px`, top: `${Math.max(0, before.tall - off)}px` });
     fly(el, piece, [
       { translate: '0 0', rotate: '0deg', opacity: 1, easing: 'ease-out' }, { translate: `${lean * 10 * u}px ${26 * u}px`, rotate: `${lean * 9}deg`, opacity: 1, offset: 0.2, easing: 'cubic-bezier(.5,.1,.9,.7)' },
@@ -135,7 +148,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
         {bill > 0 && <div className="fi-red" style={{ height: red }} data-say={billSays(who, after[who], bill)}>{minus(-bill)}</div>}
         {gain > 0 && <div className="fi-more" data-open={open ? '' : undefined} style={{ height: more }} data-say={gainSays(who, after[who], gain, struck && !hit, blocked)}>+{gain}</div>}
       </div>
-      {left <= 0 && cap > 0 && <Star className="fi-ruin" says={`${who === 'you' ? 'You' : 'They'} would be out${open ? ', if nobody blocks' : ''}.`} />}
+      {left <= 0 && cap > 0 && <Doom className="fi-ruin" says={`${who === 'you' ? 'You' : 'They'} would be out${open ? ', if nobody blocks' : ''}.`} />}
       <TapAgain at={`thing:${who}`} />
     </div>
   );
