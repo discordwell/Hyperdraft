@@ -12,109 +12,11 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### G5 WRONG: the name and the cups of Webmother lie over her face in the shadow
-where: match 2, turn 1, picture 078
-did: fed two Rot Stones to Munch, so that it could grow into Drainsting or Webmother
-expected: the face to look out of the shadow, free, as Drainsting's does in the same picture
-saw: Webmother's face is small and dark right behind the word "Webmother" and under the two cups; only a bit of it shows below the word
-
-### G6 WRONG: holding Second Helping over a creature shows what the next two cards of my deck give, before I have let go
-where: match 2, turn 1, pictures 083 and 084
-did: held Second Helping ("One of your creatures is fed the next 2 cards of your deck, whatever they are") over Munch on the bench, which held no light
-expected: not to learn what lies on top of my deck; "whatever they are" made me think it is a gamble
-saw: while still holding, the cups over Munch filled with a leaf and a moon, with "next turn" under Webmother; after letting go Munch got just that, a leaf and a moon. I could have put the card back with the knowledge
-
-### G7 WRONG: the name "The Carrion Priest" over the first place of my bench is cut off at the left edge
-where: match 2, turn 2, picture 092
-did: grew Eightlet on the leftmost place of the bench into Webmother
-expected: the whole name of the next form, as over the creature in front
-saw: the first letter of "The Carrion Priest" runs out of the page at the left
-
-### S5 WRONG: Call the Pack showed me no cards, gave me no creature, and nothing says why
-where: match 1, turn 2, pictures 058, 060-1 to 063
-did: pulled Call the Pack onto the middle of the table and let go at "Play"
-expected: to see 6 cards and take a creature: "Look at the top 6 cards of your deck and take a creature; the rest go under it."
-saw: no cards were shown, my hand stayed at one card, my deck stayed at 29. Its only effect was Sparkwright's 1 damage. "What happened" says only "You play Call the Pack" and then "Rattle takes 1 damage". I cannot tell whether there was no creature among the six or whether the choice was dropped because Rattle fell in the same moment
-
-(added under 5: a second Call the Pack in the same turn, picture 074, laid out the creatures among the six and let me take one. So the first time there was most likely no creature among them; the page still did not say so, neither on the table nor in "What happened".)
-
-### S9 WRONG: Sudden Spring pulled onto my own creature is fed to it, not played on it
-where: match 2, turn 2, pictures 126 to 129
-did: pulled Sudden Spring onto Quillkit and let go, to make it grow
-expected: that it is played on the creature I let go on: "A creature of either side grows one size now"; Firecracker was played on whom I pulled it to
-saw: Quillkit got a leaf light, the card was gone and with it my one feeding. Undo gave it back. Pulling slowly I then saw that the creature itself says "Feed", and that a small round picture of the card hangs over the two who can grow; that round picture seems to be the place for playing it. Nothing says so
-
-### S11 WRONG: neither Hold Fast nor Gatepaw took anything off Alley Reaper's attack
-where: match 2, turn 4, pictures 151, 154, 157, 158
-did: played Hold Fast with Threesister in front, Gatepaw on my bench, ended the turn
-expected: no damage from an attack for 3: Hold Fast says "Your creature in front takes 5 less damage from each attack until your next turn, wherever it stands", Gatepaw says "Attacks do 1 less damage to your creatures"
-saw: Alley Reaper came in front and attacked Threesister for the full 3. (Threesister went from 14 to 9: 2 from burning, 3 from the attack.) Alley Reaper's card (match 1, picture 013) says only "3 damage to any creature of yours that is hurt", nothing about going through protection
-
-(added under 11: Gatepaw's page in the Wiki, picture 174, says of whom it protects: "All of your creatures, also while it sits on the bench: each attack does 1 less to them ... It does nothing against charms, burns and what a power does." "What happened" calls what Alley Reaper did an attack.)
-
-### S12 WRONG: the lights of a creature on the bench hang down over my discard pile
-where: match 2, turn 6, picture 187
-did: fed the ghost of Threesister to Gatepaw on the bench, which then held nine lights
-expected: the lights to stay by the creature
-saw: three rows of tiny lights under Gatepaw's heart and paw; the last row lies on the picture and corner of the discard pile
-
-### S13 WRONG: the red "5 left" on the other side's deck covers the number on their discard pile
-where: match 2, turn 7, picture 205
-did: nothing; it came as their deck ran low
-expected: to go on reading both numbers, as before (picture 203: 18 and 8)
-saw: "5 left" lies over the discard pile's number, of which only the first digit is still to be seen
-
 
 ## CANNOT TELL
 
-### G3 CANNOT TELL: holding Moonwing over the enemy shows no damage, and the bell says "Put back"
-where: match 1, turn 2, pictures 040 and 041 (compare 032)
-did: took hold of Moonwing in front and held it over Stormchaser
-expected: the same as with Snitch the turn before (picture 032): a white star with the damage, the enemy's heart as it would be, and "Attack" at the bell
-saw: a red line to the enemy and both creatures bright, but no star, the heart unchanged at 5, and the bell grey with "Put back"; I could not tell whether letting go here attacks or not
-cleared up: picture 042, after letting go the enemy bears a red tick and my three creatures on the bench glow: the attack waits for me to press who comes to the front ("A creature on your bench comes to the front"). No words say so; the bell still says "Put back"
-
-### G4 CANNOT TELL: a tiny candle stands alone at the right edge of the first page
-where: after match 1, first page, pictures 061 to 063
-did: pressed "Other decks" after winning, rested the pointer on the candle
-expected: to see what it belongs to; it stands by itself, far from the decks and from any word
-saw: "Won on Regular."; not who or what was won. The same candle stands on the tile of Thieves by Moonlight, so I take it for a mark that I have won once; with The Fen King's Court and The Red Tent chosen (which I have not played) it still stands there
-
-### G8 CANNOT TELL: two tiny candles, a small and a larger one, stand at the foot of the card "You won" without a word
-where: after match 2, pictures 102 and 104
-did: won, looked, and rested the pointer on the larger candle
-expected: a word beside them
-saw: only the pointer's note says "This match: won on Hard."
-cleared up (for 4 also): it is a row with one candle for each match I have won, small for Regular and larger for Hard; so the lone candle on the first page was that row with one match in it
-
-### S7 CANNOT TELL: what "Haunt" on Twiglet's page in the Wiki means
-where: match 2, turn 1, picture 105
-did: rested the finger on Twiglet, pressed "Wiki"
-expected: the same words as on the card on the table (picture 103)
-saw: "Haunt: Sap." and under it "It has 3 more health." The card on the table does not say it. I guess it is what its ghost gives, but the page nowhere says so, and "Twiglet has 3 more health" is how it reads
-
-### S8 CANNOT TELL: why the other side ended its first turn without feeding and without attacking
-where: match 2, turn 1, pictures 117-3 and 117-5
-did: ended my first turn
-expected: that they feed one card and attack: "How to play" says only the one who begins cannot attack in the first turn, and I began
-saw: they laid three creatures and hung a place, then "The Fen King's Court ends the turn", with their match still lying unused and Eightlet, whose attack is free, not attacking
-
-### S10 CANNOT TELL: Alley Reaper's paw says 3 while all their others went down to 0
-where: match 2, turn 4, picture 154
-did: played Hold Fast on Threesister ("takes 5 less damage from each attack"), with Gatepaw on my bench ("Attacks do 1 less damage to your creatures")
-expected: Alley Reaper's 3 to go down too; the only hurt creature it could hit is Threesister
-saw: the two Drainstings and Mossling show 0, Alley Reaper on their bench still shows 3. I cannot tell whether its 3 would get through
-
-(added under 10: cleared up in picture 158: "The Fen King's Court attacks Threesister with Alley Reaper for 3". The 3 was the truth. See 11.)
-
 
 ## UNFINISHED
-
-### S6 UNFINISHED: a bracket is torn off from the lights it holds in "What happened"
-where: match 1, after the end, picture 088
-did: pressed "Look back" on the last page
-expected: "(two fires)" kept together on one line
-saw: "You feed the ghost of Skyfork to Sizzle (" at the end of one line, and the two fires with the closing bracket alone on the next
 
 
 ## Mended, or meant so
@@ -530,6 +432,43 @@ expected: Sizzle stays Sizzle in turn 1, because How to play says "A creature ca
 saw: Sizzle was fed Storm Glass and became Stormchaser in turn 1. I suppose the creature one begins with does not count as having come in that turn; I found no line that says so
 **looked up:** How to play says it now: the one you begin with can grow at once
 
+### ~~G3 CANNOT TELL: holding Moonwing over the enemy shows no damage, and the bell says "Put back"~~
+where: match 1, turn 2, pictures 040 and 041 (compare 032)
+did: took hold of Moonwing in front and held it over Stormchaser
+expected: the same as with Snitch the turn before (picture 032): a white star with the damage, the enemy's heart as it would be, and "Attack" at the bell
+saw: a red line to the enemy and both creatures bright, but no star, the heart unchanged at 5, and the bell grey with "Put back"; I could not tell whether letting go here attacks or not
+cleared up: picture 042, after letting go the enemy bears a red tick and my three creatures on the bench glow: the attack waits for me to press who comes to the front ("A creature on your bench comes to the front"). No words say so; the bell still says "Put back"
+**looked up:** mended in 2c8cfab630: held over the enemy it shows its number, and the bell asks "Who comes?"; looked at where the player stood, at a desk and on a phone
+
+### ~~G4 CANNOT TELL: a tiny candle stands alone at the right edge of the first page~~  (also G8)
+where: after match 1, first page, pictures 061 to 063
+did: pressed "Other decks" after winning, rested the pointer on the candle
+expected: to see what it belongs to; it stands by itself, far from the decks and from any word
+saw: "Won on Regular."; not who or what was won. The same candle stands on the tile of Thieves by Moonlight, so I take it for a mark that I have won once; with The Fen King's Court and The Red Tent chosen (which I have not played) it still stands there
+**looked up:** the door of a deck won once: the frame's, asked for
+**looked up:** G8: the row of candles on the last page is the frame's too
+
+### ~~G5 WRONG: the name and the cups of Webmother lie over her face in the shadow~~
+where: match 2, turn 1, picture 078
+did: fed two Rot Stones to Munch, so that it could grow into Drainsting or Webmother
+expected: the face to look out of the shadow, free, as Drainsting's does in the same picture
+saw: Webmother's face is small and dark right behind the word "Webmother" and under the two cups; only a bit of it shows below the word
+**looked up:** mended in 2c8cfab630: on a wide screen the cups of the inner shadow hang clear of its face while no place is laid; with one they still touch some faces
+
+### ~~G6 WRONG: holding Second Helping over a creature shows what the next two cards of my deck give, before I have let go~~
+where: match 2, turn 1, pictures 083 and 084
+did: held Second Helping ("One of your creatures is fed the next 2 cards of your deck, whatever they are") over Munch on the bench, which held no light
+expected: not to learn what lies on top of my deck; "whatever they are" made me think it is a gamble
+saw: while still holding, the cups over Munch filled with a leaf and a moon, with "next turn" under Webmother; after letting go Munch got just that, a leaf and a moon. I could have put the card back with the knowledge
+**looked up:** mended in 3e791dd029: a preview looks at every two lights that can come, not at three deals; what is not known stands as a waiting cup (test over nine pairs of deck and card, red before)
+
+### ~~G7 WRONG: the name "The Carrion Priest" over the first place of my bench is cut off at the left edge~~
+where: match 2, turn 2, picture 092
+did: grew Eightlet on the leftmost place of the bench into Webmother
+expected: the whole name of the next form, as over the creature in front
+saw: the first letter of "The Carrion Priest" runs out of the page at the left
+**looked up:** mended in 2c8cfab630: the name begins 7 px inside the page
+
 ### ~~S1 UNFINISHED: the two rows of deck pictures do not stand level~~
 where: before match 1, first page, picture 002
 did: only looked
@@ -554,6 +493,75 @@ saw: only "Alley Reaper", its label lying over the second Cackle's feet; the Cac
 
 (added under 2: cleared up in picture 036: when I hold the killing card over Sizzle, Sizzle's own heart shows it would go from 3 to 1. "Your" is me, the reader.)
 **looked up:** the wiki's picture of the table: the frame's builder has it
+
+### ~~S5 WRONG: Call the Pack showed me no cards, gave me no creature, and nothing says why~~
+where: match 1, turn 2, pictures 058, 060-1 to 063
+did: pulled Call the Pack onto the middle of the table and let go at "Play"
+expected: to see 6 cards and take a creature: "Look at the top 6 cards of your deck and take a creature; the rest go under it."
+saw: no cards were shown, my hand stayed at one card, my deck stayed at 29. Its only effect was Sparkwright's 1 damage. "What happened" says only "You play Call the Pack" and then "Rattle takes 1 damage". I cannot tell whether there was no creature among the six or whether the choice was dropped because Rattle fell in the same moment
+
+(added under 5: a second Call the Pack in the same turn, picture 074, laid out the creatures among the six and let me take one. So the first time there was most likely no creature among them; the page still did not say so, neither on the table nor in "What happened".)
+**looked up:** mended in 3e791dd029: six backs are leafed through beside the deck, and the list says that no creature was found
+
+### ~~S6 UNFINISHED: a bracket is torn off from the lights it holds in "What happened"~~
+where: match 1, after the end, picture 088
+did: pressed "Look back" on the last page
+expected: "(two fires)" kept together on one line
+saw: "You feed the ghost of Skyfork to Sizzle (" at the end of one line, and the two fires with the closing bracket alone on the next
+**looked up:** mended in 2c8cfab630: lights stay with their brackets
+
+### ~~S7 CANNOT TELL: what "Haunt" on Twiglet's page in the Wiki means~~
+where: match 2, turn 1, picture 105
+did: rested the finger on Twiglet, pressed "Wiki"
+expected: the same words as on the card on the table (picture 103)
+saw: "Haunt: Sap." and under it "It has 3 more health." The card on the table does not say it. I guess it is what its ghost gives, but the page nowhere says so, and "Twiglet has 3 more health" is how it reads
+**looked up:** mended in 4a0f353ece: the wiki says "Its ghost leaves Haunt: Sap"
+
+### ~~S8 CANNOT TELL: why the other side ended its first turn without feeding and without attacking~~
+where: match 2, turn 1, pictures 117-3 and 117-5
+did: ended my first turn
+expected: that they feed one card and attack: "How to play" says only the one who begins cannot attack in the first turn, and I began
+saw: they laid three creatures and hung a place, then "The Fen King's Court ends the turn", with their match still lying unused and Eightlet, whose attack is free, not attacking
+**looked up:** meant so: Acornguard stood in front of it. By whole matches from there (the lead, 92 each way) ending as it did won 24 of 100, its free attack 14, a feeding and the attack 15
+
+### ~~S9 WRONG: Sudden Spring pulled onto my own creature is fed to it, not played on it~~
+where: match 2, turn 2, pictures 126 to 129
+did: pulled Sudden Spring onto Quillkit and let go, to make it grow
+expected: that it is played on the creature I let go on: "A creature of either side grows one size now"; Firecracker was played on whom I pulled it to
+saw: Quillkit got a leaf light, the card was gone and with it my one feeding. Undo gave it back. Pulling slowly I then saw that the creature itself says "Feed", and that a small round picture of the card hangs over the two who can grow; that round picture seems to be the place for playing it. Nothing says so
+**looked up:** mended in c4e1cfc63f: over whom it can be played on, the round picture says Play on a phone too; on the body it is still fed
+
+### ~~S11 WRONG: neither Hold Fast nor Gatepaw took anything off Alley Reaper's attack~~  (also S10)
+where: match 2, turn 4, pictures 151, 154, 157, 158
+did: played Hold Fast with Threesister in front, Gatepaw on my bench, ended the turn
+expected: no damage from an attack for 3: Hold Fast says "Your creature in front takes 5 less damage from each attack until your next turn, wherever it stands", Gatepaw says "Attacks do 1 less damage to your creatures"
+saw: Alley Reaper came in front and attacked Threesister for the full 3. (Threesister went from 14 to 9: 2 from burning, 3 from the attack.) Alley Reaper's card (match 1, picture 013) says only "3 damage to any creature of yours that is hurt", nothing about going through protection
+
+(added under 11: Gatepaw's page in the Wiki, picture 174, says of whom it protects: "All of your creatures, also while it sits on the bench: each attack does 1 less to them ... It does nothing against charms, burns and what a power does." "What happened" calls what Alley Reaper did an attack.)
+**looked up:** mended in 4a1059cd6d: what an attack does by its words is an attack, for Alley Reaper, Skyfork and Monsoon Wyrm (test over every creature that attacks, red before); the paw says what is taken off
+**looked up:** S10: the 3 was what it did then
+
+### ~~S12 WRONG: the lights of a creature on the bench hang down over my discard pile~~  (also S14)
+where: match 2, turn 6, picture 187
+did: fed the ghost of Threesister to Gatepaw on the bench, which then held nine lights
+expected: the lights to stay by the creature
+saw: three rows of tiny lights under Gatepaw's heart and paw; the last row lies on the picture and corner of the discard pile
+**looked up:** mended in c4e1cfc63f: many lights stand as one cup of each kind and its number
+**looked up:** S14: in front too: one row, clear of the hand
+
+### ~~S13 WRONG: the red "5 left" on the other side's deck covers the number on their discard pile~~
+where: match 2, turn 7, picture 205
+did: nothing; it came as their deck ran low
+expected: to go on reading both numbers, as before (picture 203: 18 and 8)
+saw: "5 left" lies over the discard pile's number, of which only the first digit is still to be seen
+**looked up:** mended in c4e1cfc63f: "5 left" stands under their deck
+
+### ~~S15 CANNOT TELL: how the last page counts the candles one creature put out~~
+where: match 2, after the end, picture 229 (and match 1, picture 086)
+did: read the line under the small picture
+expected: "Threesister put out four candles" to be what Threesister did
+saw: I count three for Threesister (Greenwolf one, Fenwarden two); the fourth, Eightlet, fell to Twinbough, before it grew into Threesister. So the smaller form seems to be counted in. But in match 1 the page said "Skyfork put out two candles", and there Sizzle, who grew into Skyfork, had put out one more by being fed
+**looked up:** mended in c4e1cfc63f: the smaller form counts in, it is the same creature; what one puts out by being fed counts now too
 
 
 ## After each fight
@@ -706,4 +714,14 @@ Won, 7 turns.
 - Turns with nothing to decide: none; there were only two.
 - My best turn: turn 1. Bellows, two Storm Glass and Windup fed to Sizzle (3 damage, Cackle fell), Firecracker on the Cackle on the bench, grown into Skyfork, attack: Alley Reaper and the second Cackle fell together. Three candles. It needed all five of those cards and the Owl that found the Firecracker, and Sizzle in front from the start.
 - Their best turn: turn 2. With an empty table and 8 cards they laid Cackle, Alley Reaper and Rattle, brought Rattle in front and felled Skyfork (3 health left) with Shake for 3. Two candles. It needed one of theirs to have fallen before it.
+
+# Match 2: Hard. Mine: The Old Orchard. Theirs: The Fen King's Court. WON, 10 turns of mine, 9 of theirs (I began)
+
+- What it asked: first to grow Twiglet in peace behind Acornguard; then, once The Carrion Priest stood there, never to leave in front what it could fell at too high a price, and to choose who falls (a small one costs one candle, a vast one three). At the end it asked me to see that their deck was running out and only to live through one more turn.
+- How I stood: at the start 6 candles to 6. After my turn 5: 6 to 1. Lowest: 1 to 1 after their turn 8. End: 1 to 0.
+- From when I knew: I thought so from turn 5 on (6 to 1), and was wrong: their next turn took Threesister and three candles at once. Sure only at turn 10, when their deck said "Empty" and I held one candle.
+- The cards I did not want by then: three Quillkit, two Changing of the Guard, Twiglet and Petal in turns 9 and 10. The bench was where Follow the Lantern fetched its victims from; one more creature there was one more they could fell.
+- Turns with nothing to decide: turn 10 (End turn wins). Turn 4 nearly: Threesister slept, I could only protect and feed.
+- My best turn: turn 5. The ghost of Greenwolf fed to Threesister, Follow the Lantern on Fenwarden, who was about to grow, and Three Songs for 10: two candles, 3 to 1. It needed Threesister awake with four lights, a full bench of four, and the Lantern drawn that turn.
+- Their best turn: turn 5 as well. Drainsting grown into The Carrion Priest and Last Rites for 10 (11, less 1 for Gatepaw) on Threesister, who had just 10 left after burning and Alley Reaper: three candles at once, and two new Mosslings laid. It needed five of their own candles out, since Last Rites counts them. Next to it turn 8: Follow the Lantern on a Lamplighter from my bench, felled at once by the Priest, though The Quiet Judge stood in front.
 

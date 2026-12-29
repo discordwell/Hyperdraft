@@ -323,7 +323,7 @@
 
 /* Their card is held up in the sky on their side, beside what they hold, its words to the left of it: no boat lies there. A shape in the dark has nothing to read. */
 /* One place for whatever is held up, where no boat and no number ever lies: over the hand. It stood on the ships at the Surface (2026-12-29). */
-.t-table[data-game=depths] .t-announce-card { left: 412px; right: 266px; top: auto; bottom: 8px; display: flex; flex-direction: row-reverse; justify-content: center; align-items: flex-end; width: auto !important; translate: none; }
+.t-table[data-game=depths] .t-announce-card { left: 412px !important; right: 266px !important; top: auto !important; bottom: 8px !important; /* the frame moves it away from what it is about, onto the boats beside that */ display: flex; flex-direction: row-reverse; justify-content: center; align-items: flex-end; width: auto !important; translate: none !important; }
 .t-table[data-game=depths]:has(.t-announce-card) .t-read:not([data-pinned]) { visibility: hidden; } /* the same words, a second time */
 .t-table[data-game=depths] .t-announce-face { flex: none; width: clamp(150px, 20vh, 230px); }
 .t-table[data-game=depths] .t-announce-card:has(.t-announce-face > .dp-face[data-back]) { display: none; }
@@ -364,11 +364,13 @@
 .t-table[data-game=depths] .t-seat-words { text-shadow: 0 1px 4px rgb(3 18 26 / .9); }
 
 .t-table[data-game=depths] :is(.t-door, .t-sheet) .t-button { font: 400 23px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; }
-.t-table[data-game=depths] .t-door .t-start { font-size: 36px; transition: filter .15s, translate .15s; }
-/* The first is found first, in a blurred picture too: a brass plate, as the one that plays again. Two equal red blocks asked somebody new how hard a game is that he does not know (2026-12-29). */
-.t-table[data-game=depths] .t-door .t-ways > .t-start:first-child { min-width: 240px; color: #1f1605; background: linear-gradient(100deg, transparent 30%, rgb(255 246 214 / .5) 42%, transparent 56%), linear-gradient(#e9c981, #cda253 35%, #8d6829); box-shadow: 0 0 0 2px #2a1b07, inset 0 1px 0 #fff0c4, inset 0 -2px 3px #6d4c19, 0 6px 16px rgb(2 12 18 / .6); }
-.t-table[data-game=depths] .t-door .t-ways > .t-start:not(:first-child) { min-width: 0; font-size: 27px; color: #fff4dc; background: rgb(9 38 48 / .78); box-shadow: inset 0 0 0 2px rgb(239 214 160 / .55); }
+.t-table[data-game=depths] .t-door .t-start { transition: filter .15s, translate .15s; }
+/* The first is found first, in a blurred picture too: a brass plate, as the one that plays again. */
+.t-table[data-game=depths] .t-door .t-start[data-first] { font-size: 50px; color: #1f1605; background: linear-gradient(100deg, transparent 30%, rgb(255 246 214 / .5) 42%, transparent 56%), linear-gradient(#e9c981, #cda253 35%, #8d6829); box-shadow: 0 0 0 2px #2a1b07, inset 0 1px 0 #fff0c4, inset 0 -2px 3px #6d4c19, 0 6px 16px rgb(2 12 18 / .6); }
+.t-table[data-game=depths] .t-door .t-start[data-second] { font-size: 31px; color: #fff4dc; background: rgb(9 38 48 / .78); box-shadow: inset 0 0 0 2px rgb(239 214 160 / .55); }
 .t-table[data-game=depths] .t-door .t-start:not(:disabled):hover { filter: brightness(1.16); translate: 0 -2px; }
+@media (max-height: 880px) { .t-table[data-game=depths] .t-door .t-start[data-first] { font-size: 42px; } }
+@media (max-width: 700px), (max-height: 500px) { .t-table[data-game=depths] .t-door .t-start[data-first] { font-size: 40px; } .t-table[data-game=depths] .t-door .t-start[data-first]:has(> .t-record-on) { font-size: 35px; } .t-table[data-game=depths] .t-door .t-start[data-second] { font-size: 28px; } }
 .t-table[data-game=depths] .t-seat-deck > span { font: 400 17px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .02em; }
 
 .t-table[data-game=depths] .t-over > :is(h1, h2) { font: 400 58px/1 var(--dp-face); text-transform: uppercase; }
@@ -430,7 +432,7 @@
   .dp-way .dp-eye { height: 24px; }
   .dp-way .dp-plate { top: -24px; right: -16px; }
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--up-x), -12px) scale(1.12); } /* what it may go for lies behind it */
-  .t-table[data-game=depths] .t-announce-card { display: block; left: auto; right: 8px; top: auto; bottom: 210px; width: 170px; } .t-table[data-game=depths] .t-announce-face { width: auto; } .t-table[data-game=depths] .t-announce-words { max-width: none; margin: 0 0 0 -60px; border-radius: 3px; }
+  .t-table[data-game=depths] .t-announce-card { left: 8px !important; right: 8px !important; bottom: 92px !important; } .t-table[data-game=depths] .t-announce-face { width: 140px; } .t-table[data-game=depths] .t-announce-words { max-width: 222px; font-size: 19px; }
   .dp-shot { width: 104px; height: 76px; margin: -38px 0 0 -60px; }
   .dp-depth-name { font-size: 16px; }
   .dp-mark { width: 26px; height: 40px; margin: -20px 0 0 -4px; }
@@ -456,6 +458,6 @@
   .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -34px) scale(1.24); } .dp-hand .t-hand-card { transition: margin .16s ease-out; } .dp-hand .t-hand-card:has(~ :is([data-raised], [data-held=tap])) { margin-left: -24px; } .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) ~ .t-hand-card { margin-left: 24px; }
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--x), 4px); }
   .t-table[data-game=depths] .t-choice { bottom: 6px; } .t-table[data-game=depths]:has(.t-choice-one) .dp-hand { opacity: 0; } /* in place of the hand: over the water they lay on what the shot would do (2026-12-29) */
-  .t-table[data-game=depths] .t-announce-card { display: flex; left: 232px; right: 138px; bottom: 6px; width: auto !important; justify-content: center; align-items: flex-end; } /* over the hand, which nobody needs in their turn, and not over the boats it is about */
+  .t-table[data-game=depths] .t-announce-card { display: flex; left: 232px !important; right: 138px !important; bottom: 6px !important; width: auto !important; justify-content: center; align-items: flex-end; } /* over the hand, which nobody needs in their turn, and not over the boats it is about */
   .t-table[data-game=depths] .t-announce-face { width: 138px; } .t-table[data-game=depths] .t-announce-words { max-width: 240px !important; margin: 0; font-size: 18px; border-radius: 3px 0 0 3px; }
 }

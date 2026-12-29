@@ -427,6 +427,12 @@ def beats(s: C.Sea, move_id: str) -> list[dict]:
     return GAME.beats(before, game, action, "p1")
 
 
+def test_a_mine_that_goes_off_brings_her_card():
+    """Five of 25 were gone at the end of a turn, and nothing said by what: she lies in no pile afterwards (2026-12-29)."""
+    [mine] = [e for e in beats(sea({"Wolf Cub": MID}, {"Magnetic Mine": MID}), "end") if e["kind"] == "mine"]
+    assert mine["printed"]["name"] == "Magnetic Mine" and mine["printed"]["across"].startswith("At the start of their turn")
+
+
 def test_every_blow_is_told_with_the_boat_it_comes_out_of():
     """A dive done twice struck once for 3 and 3, and the barrels of two ships fell out of nowhere, as one (24)."""
     blows = lambda s, move: [e for e in beats(s, move) if e["kind"] in ("fire", "run", "strike", "hurt")]

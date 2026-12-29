@@ -89,7 +89,7 @@ By class, the newcomers' matches, named of played, and it or one within 5: Druid
 - **Hard and a visiting AI weigh a position with two files, and that is meant:** `judge.json` and `guide.json`. The decks were evened with the first. Hard with the second won 366 of 720 against Hard as it is.
 - **The red number at your hero leaves your own face-down traps out,** since a trap may not spring. It is too high about once in 40 positions, and that is no fault.
 
-- **How long a match lasts says different things on the two levels** (29 December 2026; turns of each side, matches in brackets). Hard on both sides: the Mage wins 41 ±11 of 100 of those that end within seven turns (81) and 67 ±10 of the longer ones (90); the Warrior 72 ±9 before the tenth turn (127) and 40 ±13 from it on (55); the Druid 52 ±8 (147) and 68 ±19 (28). Regular on both sides, 2,033 matches of all nine: the Mage 49 ±9 and 41 ±5, the Warrior 62 ±7 and 52 ±6, the Druid 51 ±5 and 53 ±8. So a sentence of a handbook that gives such a share says for which level.
+- **How long a match lasts says different things on the two levels** (29 December 2026; turns of each side, matches in brackets). Hard on both sides: the Mage wins 41 ±9 of 100 of those that end within seven turns (128) and 65 ±8 of the longer ones (159); the Warrior 73 ±6 before the tenth turn (229) and 45 ±10 from it on (91); the Druid 52 ±6 (261) and 65 ±14 (46). Regular on both sides, 2,033 matches of all nine: the Mage 49 ±9 and 41 ±5, the Warrior 62 ±7 and 52 ±6, the Druid 51 ±5 and 53 ±8. So a sentence of a handbook that gives such a share says for which level.
 
 **Tried, and did not work**
 
