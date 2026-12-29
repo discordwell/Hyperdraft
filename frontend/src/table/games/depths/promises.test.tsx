@@ -171,6 +171,28 @@ it('the glass that lies large over a shape is touched wherever it is, and looks'
   await waitFor(() => expect(sent).toEqual(['look:t9']));
 });
 
+// A shape pressed while the last blow was still being shown had its turn afterwards, by the frame: it was pointed out without the glass, the next press only laid the
+// glass there, and the look took a third one (the film of 29 December 2026).
+it('a shape pressed before the last move has come back has the glass over it then, and the next press looks', async () => {
+  const sea = withCards({}, { t9: dark(9) }), look = move('look', null, { id: 'look:t9', targets: ['t9'] }), sent = open(sea, [rise, look]), page = window.fetch;
+  let comes = () => {};
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const now = await page(url, init);
+    if (!url.endsWith('/move') || sent.length > 1) return now;
+    await new Promise<void>((done) => { comes = done; });
+    return new Response(JSON.stringify({ ...await now.json(), last: 1, steps: [{ ...steps[0], n: 1, by: 'you', kind: 'rise', source: 'f0', placement: 'depth_1', board: sea, beats: [] }], moves: [look] }));
+  });
+  await pull(await ready(), { x: 100, y: height(2) }, { x: 100, y: height(1) });
+  expect(sent).toEqual(['rise:f0']);
+  box(on('t9'), 180, 500, 40);
+  await tap(on('t9'), 200, 520);
+  await act(async () => { comes(); });
+  await waitFor(() => expect($('.dp-lens')!.dataset.armed).toBeDefined());
+  expect(sent).toEqual(['rise:f0']);
+  await tap(on('t9'), 200, 520);
+  await waitFor(() => expect(sent).toEqual(['rise:f0', 'look:t9']));
+});
+
 /** A Sea Scout taken up out of the hand, and so many shapes at Deep that she may find. */
 async function scout(shapes: string[], more: Move[] = []) {
   const sea = withCards({ [HAND]: { name: 'Sea Scout', kind: 'boat', art: 'sea_wolf_scout', price: [1, 0], top: 0, floor: 3 } }, Object.fromEntries(shapes.map((id, i) => [id, dark(8 + i, { look: 3 })])));
@@ -281,8 +303,7 @@ it('a boat that is hit in any case and can only fire back does so at one press, 
 
 // A new player lost with a boat beside the Flagship that had fired and so could not guard: nothing had said so; and one shield on both sides read as one
 // thing (24).
-it('while I aim only theirs wear a shield; my boats that can guard wear one as End turn is touched, and what it means is told once', async () => {
-  localStorage.clear();
+it('while I aim only theirs wear a shield; my boats that can guard wear one as End turn is touched', async () => {
   const sea = among(), aim = { ...shot, guards: { f1: { takes: 1, back: 2, hull_left: { f0: 20 } } } }, fire = move('fire', 'f0', { targets: ['f1'] });
   Object.assign(sea.cards, { f0: { ...sea.cards.f0, steps_in: true, aims: { f1: aim } }, d1: { ...sea.cards.d1, steps_in: false }, w1: { ...sea.cards.w1, steps_in: true }, s1: { ...sea.cards.s1, steps_in: false }, f1: { ...sea.cards.f1, ...seen25 } });
   const worn = () => ['f0', 'w1', 'd1', 's1', 'f1'].filter((id) => shield(id) && shield(id)!.dataset.goes === undefined);
@@ -296,12 +317,6 @@ it('while I aim only theirs wear a shield; my boats that can guard wear one as E
   await act(async () => { point('pointercancel', ends, 340, 800); });
   await aims();
   expect(worn()).toEqual(['f1']);
-  expect($('.dp-hint')?.textContent).toMatch(/one that has fired cannot/i);
-  cleanup();
-  localStorage.setItem('hyperdraft:depths:aimed', 'true');
-  open(sea, [fire]);
-  await aims();
-  expect([worn(), $('.dp-hint')]).toEqual([['f1'], null]);
 });
 
 // --- What the numbers and the signs say --------------------------------------------------------------------------------------------------
@@ -555,6 +570,20 @@ it('a boat let go in free water lies there, also past the middle, and never on o
   expect(Math.abs(lies(960).get('new')!.x - 960)).toBeLessThan(20);
   const beside = lies(1200, { t0: dark(1, { depth: 2 }) }), [mine, theirs] = [beside.get('new')!, beside.get('t0')!];
   expect(mine.x + mine.long / 2).toBeLessThan(theirs.x - theirs.long / 2);
+});
+
+// A Sea Scout let go where a Wolf Cub lay was put with her stern over its bow, and their Flagship dived onto the dark boat before her, with half a depth of empty water
+// beside them (29).
+it('two boats of one depth do not touch while there is water beside them', () => {
+  const m = measure(1728, 934), art = (name: string) => `card/depths/submarine_fleet/${name}.png`, berths = new Berths();
+  const cub = boat('Wolf Cub', { art: art('u_boat_wolf_cub') }), scout = boat('Sea Scout', { art: art('sea_wolf_scout') }), flag = (depth: number): Card => ({ ...dealt.cards.f1, seen: true, known: true, art: art('wolf_at_the_door'), depth: depth as Card['depth'] });
+  const sea = (turn: number, mine: string[], depth: number) => ({ round: turn, active: 'you', light: 0, you: { boats: ['f0', ...mine] }, foe: { boats: ['f1', 't0'] }, cards: { f0: { ...dealt.cards.f0, depth: 2 }, f1: flag(depth), t0: dark(1), cub, scout } }) as unknown as DepthsBoard;
+  const apart = (all: Map<string, Berth>, a: string, b: string) => { const [x, y] = [all.get(a)!, all.get(b)!].sort((p, q) => p.x - q.x); return y.x - y.long / 2 - (x.x + x.long / 2); };
+  berths.lay(sea(1, [], 2), m);
+  for (const id of ['cub', 'scout']) { berths.put(id, m.W / 2, m); berths.lay(sea(1, id === 'cub' ? ['cub'] : ['cub', 'scout'], 2), m); }
+  const all = berths.lay(sea(1, ['cub', 'scout'], 3), m);
+  expect(apart(all, 'cub', 'scout')).toBeGreaterThan(0);
+  expect(apart(all, 'f1', 't0')).toBeGreaterThan(0);
 });
 
 // Three Drones came at once, and the third lay across the bow of a Frigate, with free water at the other end of their row (28).

@@ -176,6 +176,12 @@ const voices = { // drawn in this order: what is heard first comes first
     s.burst({ at: 0.36, dur: 0.6, type: 'bandpass', freq: 700, to: 300, q: 0.7, attack: 0.16, peak: 0.4 }); // the wave comes back
     rising(s, 0.4, 0.6, 7, 360, 0.15);
   }, 2),
+  plunges: v(700, -13, (s) => { // theirs goes in, over there: the water closes, and it takes its air down with it
+    splash(s, 0, 0.3, 1250, 330, 0.9, 4);
+    thud(s, 0.01, 128, 0.12, 0.5);
+    s.burst({ at: 0.08, dur: 0.5, type: 'lowpass', freq: 900, to: 240, q: 0.8, attack: 0.08, peak: 0.5 });
+    rising(s, 0.12, 0.42, 7, 360, 0.2);
+  }),
   shadow: v(1300, -14, (s) => s.hall(0.9, 700, -8, () => { // something of theirs, somewhere in the dark
     screw(s, 0, 1.05, 7, 11, 520, 1, 0.4);
     s.tone({ type: 'triangle', freq: 232, to: 196, at: 0.05, dur: 0.9, attack: 0.3, peak: 0.24 });
@@ -447,7 +453,7 @@ export default {
     // The boats themselves are heard as they go in (`boatsMove`), and a torpedo from its tube on (the stage).
     if (is === 'move') return ['launch', 'dive', 'rise', 'fire', 'look'].includes(step.kind) || (theirs ? step.kind === 'end' : step.kind === 'play' && step.beats.some((b) => b.kind === 'play')) ? [] : usual; // your bell follows on theirs, and your order is heard where it arrives (the stage)
     const nth = beat?.kind === 'moves' ? step.beats.filter((b) => b.kind === 'moves').findIndex((b) => b.target === beat.to) : 0; // a fleet that dives is one sound, and three boats are a fleet
-    const heard = nth > 2 ? [] : boatsMove(before, after, theirs || step.kind === 'play').map((cue) => (nth > 0 ? { ...cue, gain: (cue.gain ?? 0) - 3 * nth } : cue));
+    const heard = nth > 2 ? [] : boatsMove(before, after, theirs || step.kind === 'play').map((cue) => (nth > 0 ? { ...cue, gain: (cue.gain ?? 0) - 3 * nth } : cue.voice === 'shadow' && beat?.unseen ? { ...cue, after: 0.5 } : cue)); // she is on her way down by then
     if (after.light !== before.light) heard.push({ voice: after.light > before.light ? 'sinking' : 'lifting' });
     if (beat?.kind === 'load') heard.push({ voice: 'loads', pan: pan(sideOf(after, String(beat.to)) === 'you') });
     return [...heard, ...usual.filter((cue) => !WATERS.has(cue.voice))];

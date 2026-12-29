@@ -89,6 +89,15 @@ def test_after_a_knock_out_the_next_one_is_dragged_to_the_front():
     assert [(m.source, m.placement) for m in match.legal()] == [(mon, "active") for mon in match.board()["you"]["bench"]]
 
 
+def test_the_table_can_be_drawn_while_nobody_stands_in_front():
+    """Munkidori with a Darkness Energy, a Battle Cage in play and the other Active just fallen: its Ability tripped over the empty place, on
+    the last page and before the next one was sent in (5 of 437 counted matches, 29th)."""
+    for behind, prizes in ((["Raikou", "Iron Hands ex"], 6), ([], 1)):
+        match = seated(position([("Dragapult ex", "RP"), ("Munkidori", "D", 30)], [("Raikou", "", 100), *behind], stadium="Battle Cage", prizes=(prizes, 6)))
+        match.act(next(m.id for m in match.legal() if m.label.startswith("Phantom Dive")))
+        assert match.board()["foe"]["active"] is None and not match.faults
+
+
 # --- Attacks -----------------------------------------------------------------------------------------------------------------------------
 
 def test_what_a_plate_says_is_what_the_attack_does():

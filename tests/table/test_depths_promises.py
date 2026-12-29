@@ -367,6 +367,17 @@ def test_a_boat_that_must_wait_is_told_from_one_that_can_fire_until_the_turn_end
     assert not any(told(s)["cards"][b.id]["waits"] for b in s.of(0)), "there it may guard"
 
 
+def test_a_doctrine_wears_the_sandglass_until_it_counts():
+    """Its small card says +1 for each shot, and in the turn it is laid that is not so yet (2026-12-29)."""
+    s = sea({"Wolf Cub": MID}, hand=("Wolfpack Doctrine",))
+    s.sides[0].standing.append(Held("first", CARDS["Wolfpack Doctrine"]))
+    C.do(s, Move("play", "Wolfpack Doctrine"))
+    waits = lambda: [told(s)["cards"][id_]["waits"] for id_ in told(s)["you"]["standing"]]
+    assert waits() == [False, True]
+    C.do(s, END)
+    assert waits() == [False, False]
+
+
 def test_a_cold_layer_says_where_it_lies():
     """Laid on Deep, its tile had no mark, and under the finger it still said "Choose a depth" (24)."""
     s, cold = sea(), CARDS["Cold Layer"]
