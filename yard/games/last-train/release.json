@@ -1,14 +1,14 @@
 {
- "commit": "501bbd361c83db6df659e4091c811f0b72e6a3d2",
+ "commit": "2db228dc61cd565994f42d8066c33b86ba5f7323",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-29T01:52:49Z",
+ "moved": "2026-12-29T05:37:49Z",
  "news": {
-  "said": "A finished run's shop visit adds up right when you paid to take a card out.",
-  "at": "2026-12-29T01:52:49Z"
+  "said": "Act 1 is a journey now: from the cattle pens through a drowned forest and past the back of a town to a felled wood, with the first chimneys of the Steelworks behind it.",
+  "at": "2026-12-29T05:37:49Z"
  }
 }
