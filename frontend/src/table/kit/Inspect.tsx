@@ -33,7 +33,7 @@ const READABLE = 190; // px: a card with its words printed on it can be read fro
 const drawn = (at: HTMLElement) => !!at.querySelector('img, canvas, svg');
 /** A place on the board (a shadow on the wall), or a sign with words but no picture of its own (a score), is a thing on the table, not one of a row. */
 const sign = (at: HTMLElement) => at.dataset.look !== undefined && !!at.closest('.t-board') && !at.closest('.t-choice, .t-sheet') && (at.matches('.t-place') || !drawn(at));
-export const wayOf = (at: HTMLElement | null | undefined): Way => (at?.matches('.t-hand-card') ? 'hand' : at && !sign(at) && (at.dataset.look !== undefined || at.closest('.t-choice, .t-sheet')) ? 'row' : 'table');
+export const wayOf = (at: HTMLElement | null | undefined): Way => (at?.matches('.t-hand-card') ? (at.closest('[data-spread]') ? 'row' : 'hand') : at && !sign(at) && (at.dataset.look !== undefined || at.closest('.t-choice, .t-sheet')) ? 'row' : 'table');
 
 /** What of a card is told in words: whatever its face does not say itself. Nothing at all: null. */
 export interface Told {

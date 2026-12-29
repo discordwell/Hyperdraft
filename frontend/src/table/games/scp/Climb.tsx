@@ -59,7 +59,7 @@ function useClimb(carrying: boolean, over: boolean): Climb | null {
   const { board, table, aimed, marked, sent } = usePlay<Scp>(), meant = useRef<number | null>(null), calm = still(), theirs = board.you.side === 'guards';
   const move = carrying ? aimed : marked, to = breaksIn({ ...table, board }) ?? (move?.kind === 'run' ? move.placement : null);
   if (!sent || meant.current === null) meant.current = to === null ? null : placeNumber(to);
-  const place = board.run ? placeNumber(board.run.place) : meant.current, gone = !!board.run || ((sent || theirs) && place !== null), climbs = place !== null && !calm && !table.lookingBack && !over;
+  const place = board.run ? placeNumber(board.run.place) : meant.current, gone = !!board.run || ((sent || theirs) && place !== null), down = over || table.beats.slice(0, -1).some((b) => b.kind === 'reveal'), climbs = place !== null && !calm && !table.lookingBack && !down; // the card that sent them in may have more to tell after the curtain: one of them was led away, and nobody stood there (2026-12-29)
   const asked = climbs && sent && !board.run, { rungs, listens } = useRungs(asked, climbs, ((place ?? 2) - 2) * 0.3);
   const at = climbs ? `${place} ${gone}` : null, was = useRef(at), heard = useRef(-Infinity);
   useEffect(() => {

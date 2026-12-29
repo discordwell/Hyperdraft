@@ -82,6 +82,9 @@ const LIGHT = new Set(['Nightfall', 'Dawn Sortie']);
 /** Where a card does its work: in the boat of its own side that it is for, else in the Flagship, who passes it on. */
 function goesTo(step: Step<DepthsBoard>, board: DepthsBoard, by: Who, raw: Raw): { to: string; into: Into } {
   const { flagship, boats } = board[by], has = (kind: string) => step.beats.some((b) => b.kind === kind);
+  // What falls out of the sky goes up there, over whom it is for: it went into one's own Flagship and burst there, and she looked hit (2026-12-29).
+  const falls = (step.beats as unknown as Raw[]).find((b) => b.kind === 'strike' && BLOWS[b.card as string] === 'charges' && !(b.sources as string[]).length);
+  if (falls) return { to: (falls.targets as string[]).find((id) => !board.cards[id]?.flagship) ?? (falls.targets as string[])[0], into: 'sky' };
   const own = step.targets.find((id) => boats.includes(id));
   if (own) return { to: own, into: 'hull' };
   if (raw.card === 'Cold Layer') return { to: flagship, into: 'layer' };
@@ -129,9 +132,18 @@ function whatStrikes(raw: Raw, step: Step<DepthsBoard>): string | null {
 
 /** One order that strikes again and again (Dive Order with three boats under Crush-Depth Doctrine: six waves in eleven seconds, 2026-12-29) is told in full once, and from then on quicker. */
 const [MANY, QUICKER] = [2, 0.5];
+/** One of a row is quicker than the one before: the fifth shot of a turn took as long as the first (2026-12-29). It follows from how many were fired and from nothing else, so it
+ * tells nothing of who could step in. */
+const FASTER = [1, 0.86, 0.76, 0.68, 0.62], SHOTS = /^(fire|let|guard|alone)$/, OF_A_SHOT = new Set<Happens>(['fire', 'run', 'guard', 'hurt']);
+function sooner(step: Step<DepthsBoard>, board: DepthsBoard, one: DepthsBeat): number | null {
+  if (!SHOTS.test(step.kind) || !OF_A_SHOT.has(one.kind)) return null;
+  const nth = board[board.active].shots - (step.kind === 'fire' ? 0 : 1);
+  return nth > 0 ? (one.lasts ?? 1) * FASTER[Math.min(nth, FASTER.length - 1)] : null;
+}
 export function beat(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBeat | null {
   const made = beatOf(raw, board, step), tells = made && step.kind === 'end' ? whatStrikes(raw, step) : null;
   const one = made && tells ? { ...made, tells } : made;
+  const quick = one && sooner(step, board, one);
   const answer = one && answerAt(step, raw);
   const strikes = (step.beats as unknown as Raw[]).flatMap((b, i) => (b.kind === 'strike' ? [i] : []));
   if (one && strikes.length > MANY && step.beats.indexOf(raw as unknown as Beat) >= strikes[1] && !one.shows) return { ...one, lasts: (one.lasts ?? 1) * QUICKER };
@@ -139,7 +151,7 @@ export function beat(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): Dep
     const lasts = (board[step.by].shots > 0 ? SWARM : FIRST)[one.kind];
     if (lasts) return { ...one, lasts };
   }
-  return answer ? { ...one, answer } : one;
+  return answer || quick ? { ...one!, ...(answer ? { answer } : {}), ...(quick ? { lasts: quick } : {}) } : one;
 }
 
 /** With the Flagship the match is over: while she goes down the light goes to the bottom, and every shape is seen for what it is. */

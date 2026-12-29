@@ -1,5 +1,5 @@
 /** What has happened, a line a step; pressing one puts its board on the screen. */
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { cardIn, played, springs, type Played } from './beats';
 import { turnIn, type GameModule } from './module';
 import type { Board, Page, Step, Who } from './types';
@@ -179,6 +179,7 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
   useEffect(() => {
     list.current?.querySelector('[aria-current]')?.closest('li')?.scrollIntoView?.({ block: 'nearest' }); // with what came of it, which stands under it
   }, [count, step]);
+  useAsideTable(list, !!table.over || table.lookingBack);
   let turn: string | null = null;
   return (
     <Sheet title="What happened" onClose={onClose} side className="t-log" opened="log">
@@ -193,7 +194,7 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
                 type="button" data-by={s.by ?? 'table'} data-kind={s.kind} data-look={s.source ?? undefined} aria-current={s === now ? 'step' : undefined}
                 onClick={() => {
                   table.revisit(s.n === steps.length - 1 ? null : s.n);
-                  if (window.innerWidth < 700) onClose();
+                  if (window.innerWidth < PHONE) onClose();
                 }}
               >{said}</button>
               {at && page && <Inside step={s} before={at} game={game} page={page} />}
@@ -203,6 +204,27 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
       </ol>
     </Sheet>
   );
+}
+
+const PHONE = 700, FREE = 12; // px: an upright phone's page; between the table and the list
+/** Whoever looks back wants the table: it steps aside, smaller and whole, beside the list, and over it on an upright phone. The list lay over their own half (three new players, 2026-12-29).
+ *  Not in a match that goes on: there the table is played on, and the list is glanced at. */
+function useAsideTable(list: RefObject<HTMLElement>, back: boolean): void {
+  useLayoutEffect(() => {
+    const sheet = list.current?.closest<HTMLElement>('.t-sheet'), page = sheet?.closest<HTMLElement>('.t-table'), play = page?.querySelector<HTMLElement>('.t-play');
+    if (!back || !sheet || !page || !play) return;
+    const stand = () => {
+      page.dataset.lies = '';
+      const { offsetWidth: w, offsetHeight: h } = play, above = window.innerWidth < PHONE;
+      if (!w || !h) return;
+      const k = above ? (h - sheet.offsetHeight - 2 * FREE) / h : (sheet.offsetLeft - 2 * FREE) / w;
+      page.style.setProperty('--lies', String(Math.max(0.3, Math.min(1, k))));
+      page.style.setProperty('--lies-at', above ? '0px' : `${FREE}px`);
+    };
+    stand();
+    window.addEventListener('resize', stand);
+    return () => { window.removeEventListener('resize', stand); delete page.dataset.lies; for (const of of ['--lies', '--lies-at']) page.style.removeProperty(of); };
+  }, [list, back]);
 }
 
 function Inside({ step, before, game, page }: { step: Step; before: Board; game: GameModule; page: Omit<Page, 'steps'> }) {

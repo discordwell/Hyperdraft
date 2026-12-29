@@ -50,6 +50,8 @@ export interface Spot extends Seat {
   lost?: boolean;
   /** One of your cats asks for another, and it may be this one: it sits up. So far its head is over where it lay, px. */
   asked?: number;
+  /** It lies at a place that is not looked at now. */
+  away?: boolean;
   /** On a couch with many: where its patch stands, from its feet, clear of the others' and of the sign (`MANY`). In a crowd round a bowl: at the corner of its own place. */
   patch?: [number, number];
   /** Its kind changes nothing in this trick: it answers, and is not Fluffy. */
@@ -94,7 +96,7 @@ const MANY = 4;
 /** Where the cats of a house's place lie, those a preview would bring among them, and the shades of those who count there from the other house. `awake`: so many waves of them have sat up. `sits`: who has sat up for a moment, on the part of the page where it lies: nothing goes anywhere. */
 function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], find: (id: string) => CatCard | undefined, who: Who, awake: number, sits: ReadonlySet<string>): Spot[] {
   // At the end they sit up: on a phone held sideways above the panel that comes then, elsewhere a row further down, for they are higher now (the film report, 2026-12-29).
-  const low = at.s < 0.5 && !at.phone, house: HouseAt = who === 'you' && awake > 0 ? { ...at[who], ...(low ? { beamFrom: 0.14, beamTo: 0.5 } : at.phone ? {} : { beamFrom: 0.34 }) } : at[who], out: Spot[] = [];
+  const low = !!at.low || (at.s < 0.5 && !at.phone), away = at[who].away, house: HouseAt = who === 'you' && awake > 0 ? { ...at[who], ...(low ? { beamFrom: 0.14, beamTo: 0.42 } : at.phone ? {} : { beamFrom: 0.34 }) } : at[who], out: Spot[] = [];
   for (const place of PLACES) {
     const guests = zone(`${OTHER[who]}.${place}`).filter((c) => inBoth(find(c.id))).map((c) => ({ ...c, guest: true }));
     const all = [...zone(`${who}.${place}`).map((c) => ({ ...c, guest: false })), ...guests], cats = [...all.filter((c) => !c.ghost), ...all.filter((c) => c.ghost)], sick = place === 'bowl' && board[who].sick;
@@ -111,7 +113,7 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
       const patch: [number, number] | null = c.guest ? null : s.cell ? [s.cell.x + s.cell.w - s.x - crowded(s.cell) * 0.4, s.cell.y + s.cell.h - s.y - crowded(s.cell) * 0.3]
         : place === 'couch' && cats.length >= MANY ? [seat[i].x - s.x, hangs(s.u * at.s) - sewnOn(s.u * at.s) * (seat[i].y < seat[0].y ? 0.9 : 0.35)] : null;
       out.push({
-        ...s, ...(counted ? { pose: 'sit' as const } : {}), ...(patch ? { patch } : {}), id: c.id, ghost: c.ghost, guest: c.guest, card, where: 'house', who, place, mood: sick && !up && !counted ? 'sick' : 'up',
+        ...s, ...(counted ? { pose: 'sit' as const } : {}), ...(patch ? { patch } : {}), id: c.id, ghost: c.ghost, guest: c.guest, card, where: 'house', who, place, away: away?.includes(place), mood: sick && !up && !counted ? 'sick' : 'up',
         z: (who === 'you' ? Z.you : Z.foe) + (s.cell ? (who === 'you' ? [6, 8, 9] : [0, 2, 3])[s.cell.row] /* the first row sits behind the bowl (Board.tsx) */ : Math.max(0, Math.min(rows, Math.round(((s.y - top) / (end - top)) * rows)))),
         box: s.cell ?? { x: s.x + bx, y: s.y + by, w, h },
       });
@@ -381,7 +383,7 @@ export function Stander({ spot, at, bout, order, waits, stands, veiled, carry = 
   const sewnTop = Math.min(ty + (tagged ? 0 : hangs(u)), at.hand.y - sewn / 2 - box.y - py); // clear of the hand, whose cats are touched there
   return (
     <Thing
-      id={id} ghost={ghost} className="cats-thing" data-where={where} data-hand={where === 'hand' ? '' : undefined} data-up={up ? '' : undefined} data-comes-back={back ? '' : undefined}
+      id={id} ghost={ghost} className="cats-thing" data-away={spot.away ? '' : undefined} data-where={where} data-hand={where === 'hand' ? '' : undefined} data-up={up ? '' : undefined} data-comes-back={back ? '' : undefined}
       data-home={homeOf(spot)} data-waits={waits ? '' : undefined} data-air={air ? '' : undefined} data-own-way={ownWay ? '' : undefined}
       data-leap={where === 'ears' || !leaps ? undefined : Math.round(70 * at.k * s)} data-mood={spot.mood} data-asked={spot.asked === undefined ? undefined : ''} data-crowd={spot.cell ? '' : undefined} data-bout={fights} data-near={stage ?? undefined}
       style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: spot.z, '--nth': order, ...(spot.asked === undefined ? {} : { '--rise': `${spot.asked}px` }), ...(spot.aside ? { '--aside': spot.aside.toFixed(2) } : {}) } as CSSProperties}
