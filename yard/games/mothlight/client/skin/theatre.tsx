@@ -169,7 +169,7 @@ function makeWeather(first: Mood) {
       return {
         time, flame: flame.at(t), caught: caught.at(t) * alive.at(t), catching: t - caughtAt < 1500 ? t - caughtAt : -1, alive: alive.at(t) * gutter,
         afloat: mood.lit + (keptAt === NEVER ? 0 : 1), newest: keptAt === NEVER ? 1 : Math.min(1, Math.max(0, (t - keptAt) / 420)), given: given && beaconFrom !== NEVER ? t - beaconFrom : -1, waiting: come ? 0 : mood.waiting,
-        cover: cover.at(t) * (1 - beacon.beam), near: near.at(t), beacon, dark: dark.at(t),
+        cover: cover.at(t) * (1 - beacon.beam), near: near.at(t), church: mood.church ?? 0, beacon, dark: dark.at(t),
       };
     },
     /** Something of it still moving at `t`. */
