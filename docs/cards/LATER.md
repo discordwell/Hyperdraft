@@ -17,7 +17,7 @@ Each who mended a game while new players played it (28 December 2026) was asked 
 ## How the computer plays, and how even the decks are
 Wins of 100, the computer against itself, unless it says otherwise; about 5 to 7 either way is luck.
 - Finance on Hard: Bear Raid wins 34 and 37 in its two worst pairings.
-- Yu-Gi-Oh!: Burn against Goat Control 37 on Hard, 68 on Regular.
+- Yu-Gi-Oh!: Burn against Goat Control 62 on Regular, 45 on Hard; Burn against Dragons 60 on Regular.
 - Kindling on Hard: 64 to 36 in the worst pairing.
 - Nine Fires: on Hard Priest wins 40 and Shaman 42; on Regular Paladin 60, and Warlock loses 70 of 100 against Paladin.
 - Magic on Hard: 15 of the 28 pairings of the eight decks lie beyond 60 to 40. They are real lists; other lists tried were no better.

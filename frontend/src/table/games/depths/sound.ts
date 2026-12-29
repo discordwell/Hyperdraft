@@ -169,10 +169,10 @@ const voices = { // drawn in this order: what is heard first comes first
     chain(s, 0.28, 0.3, 6, 0.3);
     s.burst({ at: 0.28, dur: 0.42, type: 'bandpass', freq: 500, to: 1500, q: 0.8, attack: 0.3, peak: 0.7 });
   }, 1),
-  slides: v(1200, 'shown', (s) => { // a great one
+  slides: v(1400, 'theirs', (s) => { // a great one
     chain(s, 0, 0.12, 3, 0.18);
-    thud(s, 0.03, 94, 0.32, 1);
-    splash(s, 0.03, 0.75, 1200, 230, 1.1, 5);
+    thud(s, 0.03, 74, 0.5, 1.4);
+    splash(s, 0.03, 0.9, 1100, 200, 1.2, 6);
     struck(s, { at: 0.034, f: 147, ring: 0.5, peak: 0.42, dull: 1.3 });
     s.burst({ at: 0.36, dur: 0.6, type: 'bandpass', freq: 700, to: 300, q: 0.7, attack: 0.16, peak: 0.4 }); // the wave comes back
     rising(s, 0.4, 0.6, 7, 360, 0.15);
@@ -320,16 +320,19 @@ const voices = { // drawn in this order: what is heard first comes first
     struck(s, { at: 0.62, f: 139, ring: 0.4, peak: 0.24, dull: 1.6 });
     rising(s, 0.15, 1.8, 26, 300, 0.24);
   }), 2),
-  wreck: v(5200, 'ends', (s) => s.hall(1.6, 900, -9, () => { // a Flagship: blow after blow, her back breaks, and down she goes
-    for (const [at, f, big, peak] of [[0, 104, 0.4, 0.7], [0.24, 98, 0.4, 0.75], [0.46, 92, 0.6, 0.85], [0.7, 84, 0.8, 0.9]] as const) burst(s, at, f, big, peak);
-    burst(s, 0.95, 74, 1, 1.25);
-    struck(s, { at: 0.95, f: 123, ring: 0.9, peak: 0.7, dull: 1.1 });
-    scrape(s, 0.98, 0.5, 900, 320, 0.4);
-    groan(s, 1.15, 1.5, 124, 58, 0.6);
-    groan(s, 2.1, 1.7, 92, 46, 0.4);
-    creak(s, 1.4, 1.2, 52, 0.6);
-    rising(s, 0.9, 3.4, 58, 290, 0.26);
-    thud(s, 3.75, 78, 0.4, 0.35); // the bottom
+  wreck: v(6400, 'ends', (s) => s.hall(2, 800, -7, () => { // a Flagship: blow after blow, her back breaks, and down she goes, and iron and water are heard as long as she is seen
+    for (const [at, f, big, peak] of [[0, 104, 0.4, 0.4], [0.24, 98, 0.4, 0.46], [0.46, 92, 0.6, 0.55], [0.7, 84, 0.8, 0.65]] as const) burst(s, at, f, big, peak);
+    burst(s, 0.95, 62, 1, 1.5);
+    thud(s, 0.96, 46, 1.1, 1.5); // that one is felt
+    struck(s, { at: 0.95, f: 98, ring: 1.6, peak: 0.9, dull: 1.05 });
+    struck(s, { at: 0.98, f: 147, ring: 1.1, peak: 0.5, modes: MODES.casting, dull: 1.15 });
+    scrape(s, 0.98, 0.6, 900, 280, 0.5);
+    s.burst({ at: 1.05, dur: 4.6, type: 'lowpass', freq: 760, to: 150, q: 0.7, attack: 0.5, peak: 0.85 }); // the water goes into her
+    for (const [at, dur, from, to, peak] of [[1.1, 1.7, 124, 58, 1.1], [2.2, 1.9, 92, 44, 1], [3.5, 1.8, 78, 38, 0.8]] as const) groan(s, at, dur, from, to, peak);
+    for (const at of [1.4, 2.7, 3.9]) creak(s, at, 0.9, 50, 0.9);
+    for (const [at, f] of [[1.9, 110], [2.9, 92], [3.8, 82]] as const) struck(s, { at, f, ring: 0.7, peak: 0.4, dull: 1.5 }); // a bulkhead, and another
+    rising(s, 0.9, 4.6, 74, 280, 0.3);
+    thud(s, 4.7, 52, 0.7, 0.8); // the bottom
   }), 1),
 
   // Sonar
@@ -475,7 +478,7 @@ function boatsMove(before: DepthsBoard, after: DepthsBoard, fall: boolean): Cue[
       const w = weight(card);
       if (howSeen(card, mine) !== 'hull' && (!fall || card.kind === 'dark')) heard.push({ voice: 'shadow', pan: pan(mine) });
       else if (card.kind === 'mine') heard.push({ voice: 'moors', pan: pan(mine), after: fall ? FALLS_S : 0 });
-      else heard.push({ voice: w >= 9 ? 'slides' : 'slips', pan: pan(mine), gain: w >= 9 ? 0 : Math.min(1, w * 0.7 - 4), after: fall ? FALLS_S : 0 });
+      else heard.push({ voice: w >= 8 ? 'slides' : 'slips', pan: pan(mine), gain: w >= 8 ? Math.min(4, (w - 8) * 1.2 + 1) : w * 0.9 - 5, pitch: w >= 8 ? 0 : 5 - w, after: fall ? FALLS_S : 0 }); // a 5 is heard to be more than a 2
     } else if (was && isBoat(was) && was.depth !== card.depth) {
       heard.push({ voice: card.depth! > was.depth! ? 'dives' : 'rises', pan: pan(mine), gain: Math.min(2, weight(card) * 0.35 - 2) });
     }
@@ -495,6 +498,7 @@ export default {
   },
   hears({ is, step, beat, before, after, theirs, usual }) {
     // The boats themselves are heard as they go in (`boatsMove`), and a torpedo from its tube on (the stage).
+    if (is === 'move' && theirs && step.kind === 'launch' && after.cards[step.source!] && after.cards[step.source!].kind !== 'dark') return [{ voice: 'takes', gain: -1 }, ...usual]; // her card is turned up: a mine did it in silence (2026-12-29)
     if (is === 'move') return ['launch', 'dive', 'rise', 'fire', 'look'].includes(step.kind) || (theirs ? step.kind === 'end' : step.kind === 'play' && step.beats.some((b) => b.kind === 'play')) ? [] : usual; // your bell follows on theirs, and your order is heard where it arrives (the stage)
     const nth = beat?.kind === 'moves' ? step.beats.filter((b) => b.kind === 'moves').findIndex((b) => b.target === beat.to) : 0; // a fleet that dives is one sound, and three boats are a fleet
     const heard = nth > 2 ? [] : boatsMove(before, after, theirs || step.kind === 'play').map((cue) => (nth > 0 ? { ...cue, gain: (cue.gain ?? 0) - 3 * nth } : cue.voice === 'shadow' && beat?.unseen ? { ...cue, after: 0.5 } : cue)); // she is on her way down by then
