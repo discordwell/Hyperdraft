@@ -41,7 +41,7 @@ FIVES = {"forge": ("Modular Railgun", "Forge-Cannon", "Heavy Assembly", "Apex Co
          "ethos": ("Heuristic Lance", "Loop Engine", "Subroutine Core", "Reroute Power", "Subroutine Cascade"),
          "mirth": ("Joybuzzer", "Crowd Marcher", "Hum-Swarm Alpha", "Skitterswarm", "Swarm Surge"),
          "bulwark": ("Riot Mortar", "Embankment", "Vault Chassis", "Workshop Sprinkler", "Repair Subroutine")}
-PAINTED = {"Affection Module": "affectionexe_add_on", "Maintenance Frame": "bulwark_frame"}  # the paintings that are not called what their card is
+PAINTED = {"Affection Module": "affectionexe_add_on", "Maintenance Frame": "bulwark_frame", "Forge Stoke": "forge_stoke_furnace"}  # the paintings that are not called what their card is
 
 
 def picture(name: str) -> str:
@@ -138,6 +138,8 @@ class Clankers(TableGame):
                 told |= {"on": r.id, "layer": layer, "outermost": layer == len(r.parts)}
             if c.acts:
                 told["can_do"] = acts(c, r, p, i)
+            if i == s.active and C.waits(c, r, p):
+                told["not_yet_this_turn"] = True
             cards[p.id] = told
             return p.id
 
@@ -159,6 +161,8 @@ class Clankers(TableGame):
                 "hits_smaller_by": c.hard + sum(p.card.hard for p in r.parts), "hits_the_chassis_first": C.flag(r, "needle")}
             if c.acts:
                 told["can_do"] = acts(c, r, None, i)
+            if i == s.active and C.waits(c, r, None):
+                told["not_yet_this_turn"] = True
             cards[r.id] = told
             return r.id
 
@@ -367,6 +371,9 @@ def _or_less(n: Any) -> str:
     return _left(n, "is down to") + (" or less" if not isinstance(n, int) or n > 0 else "")
 
 
+NOT_YET = " (came this turn: programs do nothing for it before your next)"
+
+
 def _told(board: dict[str, Any]) -> str:
     cards, val, short = board["cards"], telling.value, telling.short
 
@@ -384,7 +391,7 @@ def _told(board: dict[str, Any]) -> str:
     def layer(x: Any) -> str:
         c = known(x)
         return f"{name(x)} {val(c['power'])}/{val(c['body'])}" + (
-            f" of {val(c['full_body'])}" if c["body"] != c["full_body"] else "") if c else "?"
+            f" of {val(c['full_body'])}" if c["body"] != c["full_body"] else "") + (NOT_YET if c.get("not_yet_this_turn") else "") if c else "?"
 
     def robot(x: Any) -> str:
         c = known(x)
@@ -393,6 +400,8 @@ def _told(board: dict[str, Any]) -> str:
         marks = ["ready" if c["ready"] is True else "exhausted" if c["ready"] is False else "?"]
         if c["built_this_turn"] is True and c["may_attack"] is False:
             marks.append("built this turn, so it cannot attack yet")
+        if c.get("not_yet_this_turn"):
+            marks.append(NOT_YET.strip(" ()"))
         marks += [words for key, words in (("stays_exhausted_this_turn", "stays exhausted this turn"),
                                            ("stays_exhausted_next_turn", "stays exhausted next turn"), ("sent", "sent to attack"),
                                            ("hits_the_chassis_first", "hits the chassis first")) if c[key] is True]

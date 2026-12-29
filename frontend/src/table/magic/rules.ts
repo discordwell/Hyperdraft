@@ -45,7 +45,7 @@ const NO_NEWS = ['pass', 'mark', 'stop', 'hold', 'send', 'home', 'send_all', 'gu
 const VERBS: [RegExp, string][] = [
   [/^Cast /, 'casts '], [/^Play /, 'plays '], [/^Attack with /, 'attacks with '], [/^Attack: /, 'attacks with '], [/^Keep this hand/, 'keeps the hand'],
   [/^(Mulligan: |Draw a new hand).*/, 'takes a new hand'], [/^No blocks/, 'does not block'], [/^No attack/, 'does not attack'], [/^End turn/, 'ends the turn'],
-  [/^Flash back /, 'casts from the graveyard '], [/^(.+): Pay (.+)$/i, 'pays $2 for $1'], [/^(.+): Discard (.+)$/i, 'discards $2 for $1'], [/^(.+): Don't (pay|discard)$/, 'does not $2 for $1'], [/^(.+): Tapped$/, 'lays $1 tapped'], [/^Choose /, 'chooses '], [/^Use /, 'uses '],
+  [/^Flash back /, 'casts from the graveyard '], [/^(.+): Pay (.+)$/i, 'pays $2 for $1'], [/^(.+): Discard (.+)$/i, 'discards $2 for $1'], [/^(.+): Don't (pay|discard)$/, 'does not $2 for $1'], [/^(.+): Tapped$/, 'lays $1 tapped'], [/^Choose /, 'chooses '], [/^Use /, 'uses '], [/^Cycle /, 'cycles '],
   [/^Keep /, 'keeps '], [/^Put /, 'puts '], [/^Take /, 'takes '], [/^Tap /, 'taps '], [/^Exile /, 'exiles '], [/^Return /, 'returns '], [/^Discard /, 'discards '],
 ];
 
@@ -59,7 +59,7 @@ export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by' | 'kind'> & Par
   const nothing = step.kind === 'resolve' && /'s ability happens$/.test(step.label);
   if (nothing && !gone.length) return '';
   const foe = step.by === 'foe', label = gone.length ? step.label.replace(/ happens$/, '') : step.label;
-  const what = (step.kind === 'act' ? `Use ${label.split(': ')[0]}${/ → .*$/.exec(label)?.[0] ?? ''}` : label).replace(/ → (.*)$/, (_, at: string) => ` on ${foe ? at.replace(/\btheir\b/g, 'their own').replace(/\bthem\b/g, 'themselves') : at.replace(/\byou\b/g, 'yourself')}`);
+  const what = (step.kind === 'act' ? `${/: Cycle$/.test(label) ? 'Cycle' /* it is not cast, and its text does not happen */ : 'Use'} ${label.split(': ')[0]}${/ → .*$/.exec(label)?.[0] ?? ''}` : label).replace(/ → (.*)$/, (_, at: string) => ` on ${foe ? at.replace(/\btheir\b/g, 'their own').replace(/\bthem\b/g, 'themselves') : at.replace(/\byou\b/g, 'yourself')}`);
   const said = gone.length ? `${what}${step.kind === 'turn' ? '. ' : step.kind === 'resolve' && !what.includes(': ') ? ': ' : ', '}${goneOf(gone, before!, step.board!)}` : what;
   const verb = VERBS.find(([from]) => from.test(said));
   return verb ? said.replace(verb[0], verb[1]) : `· ${said}`;
@@ -118,7 +118,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' 
     const tapped = card.tapped && !card.keywords?.includes('stays tapped') ? 'Tapped: it cannot be used. It stands up again when its side’s next turn begins.' : undefined;
     const land = has(card, 'Land');
     const far = !!board?.foe.hand.includes(id) && !!card.cost; // a card of their hand that lies open shows its painting only: what it costs and how strong it is stands over its words
-    return { text: far ? `${card.cost}${card.power === undefined ? '' : `  ${card.power}/${card.toughness}`}\n${text}` : text, now: [leaves, tapped, wornSays(id, board), heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves ? `${text}\n${leaves}` : far ? text : undefined, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => (card.keywords?.includes(t.toLowerCase()) && !(card.lent && t === 'Goes back')) || (t === 'Planeswalker' && has(card, t))) };
+    return { text: far ? `${card.cost}${card.power === undefined ? '' : `  ${card.power}/${card.toughness}`}\n${text}` : text, now: [card.free && 'You may play it for nothing, until this turn ends.', leaves, tapped, wornSays(id, board), heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves ? `${text}\n${leaves}` : far ? text : undefined, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => (card.keywords?.includes(t.toLowerCase()) && !(card.lent && t === 'Goes back')) || (t === 'Planeswalker' && has(card, t))) };
   },
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),

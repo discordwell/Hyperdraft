@@ -1,6 +1,6 @@
 /** What comes onto the cloth, and what the cloth does by itself: a creature is woven in from its foot up and beaten fast, a blossom
  *  opens, the light goes over to whoever's turn it is, and now and then a breath of air goes through the trees. */
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
@@ -12,7 +12,7 @@ import { gives, jolts } from '../../magic/felt';
 import type { Who } from '../../types';
 import { INK, LAND } from './cloth/dye';
 import { manaOf } from './cut';
-import { FOLDS, folds, laysOn, lifted, sewn, stripOf, type Laid } from './flights';
+import { FOLDS, SPELL, UP, folds, laysOn, lifted, sewn, stripOf, type Laid } from './flights';
 import { coloursOf } from './threads';
 
 const WEAVES = 320, WALKER = 400, GREAT = 430, SETTLES = 200, ROWS = 14, GOES = 170, SPUN = 260;
@@ -69,7 +69,7 @@ function becomes(laid: Laid, on: HTMLElement, home: DOMRect, to: DOMRect, weaves
 }
 
 export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | null>): void {
-  const { table: { step, lookingBack, over, yours }, board, el, card } = usePlay<MagicBoard>();
+  const { table: { step, lookingBack, over: is, yours }, board, el, card } = usePlay<MagicBoard>(), over = useFeltEnd(is);
   // Before the page is drawn anew: what is played now is still in the hand or held up, or hangs over the table, and goes on from there.
   const up = useRef<{ board: MagicBoard; seen: boolean; cards: Map<string, Laid>; hung: Map<string, Laid> }>({ board, seen: true, cards: new Map(), hung: new Map() });
   if (up.current.board !== board) {
@@ -90,6 +90,14 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     const creatures = new Set([...board.you.creatures, ...board.foe.creatures]), lands = new Set([...board.you.lands, ...board.foe.lands]), before = was.current, n = step?.n ?? 0;
     was.current = { n, creatures, lands, others: new Set([...board.you.others, ...board.foe.others]), active: board.active, board };
     const home = own.current?.getBoundingClientRect(), table = own.current?.parentElement;
+    // Taken back, the thread runs the other way: who is there again is woven from the head down, in a breath (a filmer, 2026-12-29: from one picture to the next, and without a sound).
+    if (before && !lookingBack && step?.undoes != null && before.board !== board) {
+      say('unsew');
+      if (!still()) for (const id of [...creatures, ...lands]) {
+        const thing = before.creatures.has(id) || before.lands.has(id) ? null : el(`thing:${id}`), on = thing?.querySelector<HTMLElement>('.ty-on, svg');
+        on?.animate?.([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 260, easing: `steps(${ROWS})` });
+      }
+    }
     if (!before || lookingBack || n < before.n || step?.undoes != null || !home || !table) return;
     const spells = up.current.hung;
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6;
@@ -266,6 +274,20 @@ export function useClimbs(own: RefObject<HTMLElement>, bits: RefObject<Bits | nu
   }, [rise?.key]);
 }
 
+/** How the match ended, once the blow that ended it has been felt: a spell strikes when the banner is in the middle, and until then nothing of theirs comes undone. */
+export function useFeltEnd<T>(ended: T | null): T | null {
+  const { table: { step, steps, over } } = usePlay<MagicBoard>(), last = step?.kind === 'over' ? steps[step.n - 1] : step /* the end is a step of its own, at once after what brought it */;
+  const waits = last?.kind === 'resolve' && Math.min(last.board.you.life, last.board.foe.life) <= 0 && !still() ? SPELL.felt + UP : 0, [felt, feel] = useState(ended !== null);
+  useEffect(() => {
+    if (!over) return feel(false);
+    const timer = setTimeout(() => feel(true), waits);
+    return () => clearTimeout(timer);
+    // Once, as it ends.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!over]);
+  return felt || !waits ? ended : null;
+}
+
 /** From so many cards on that leave a library at once one sees them go, and hears it. */
 const POURS = 8;
 export const pours = (was: MagicBoard, is: MagicBoard): Who[] => (['you', 'foe'] as const).filter((who) => was[who].library - is[who].library >= POURS);
@@ -316,6 +338,7 @@ export function opens(thing: HTMLElement, after: number, bits: Bits | null, tabl
 
 /** The trees give: two at most of those `where` says, or all with what flies, which rises and sinks. */
 function sways(table: Element, where: ((r: DOMRect) => boolean) | null, after: number, by: number): void {
+  if (typeof table.animate !== 'function') return;
   const all = [...table.querySelectorAll<HTMLElement>('.ty-tree')], trees = where ? all.filter((t) => where(t.getBoundingClientRect())).slice(0, 2) : all;
   const lasts = where ? 900 : 2600;
   trees.forEach((t, i) => t.animate([{ transform: 'none' }, { transform: `rotate(${by}deg)`, offset: 0.22 }, { transform: `rotate(${-by * 0.7}deg)`, offset: 0.52 }, { transform: `rotate(${by * 0.3}deg)`, offset: 0.78 }, { transform: 'none' }], { duration: lasts, delay: after + i * 170, easing: 'ease-in-out' }));

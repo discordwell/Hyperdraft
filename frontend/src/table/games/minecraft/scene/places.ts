@@ -10,6 +10,12 @@ import { U, type Vox } from './vox.js';
 
 export interface Box { left: number; top: number; width: number; height: number }
 
+/** The box round all of these. */
+export const around = (...boxes: Box[]): Box => {
+  const left = Math.min(...boxes.map((b) => b.left)), top = Math.min(...boxes.map((b) => b.top));
+  return { left, top, width: Math.max(...boxes.map((b) => b.left + b.width)) - left, height: Math.max(...boxes.map((b) => b.top + b.height)) - top };
+};
+
 export interface Places {
   w: number;
   h: number;
@@ -162,13 +168,14 @@ function filled(v: Vox): number[] {
   return b;
 }
 
-const extents = new WeakMap<Fig, { wide: number; high: number }>();
-/** Its width and height in cells as it stands, without what sticks out behind it. */
-export function extentOf(f: Fig): { wide: number; high: number } {
+const extents = new WeakMap<Fig, { wide: number; high: number; thick: number }>();
+/** Its width and height in cells as it stands, without what sticks out behind it; `thick`: how high it lies on its side. */
+export function extentOf(f: Fig): { wide: number; high: number; thick: number } {
   let e = extents.get(f);
   if (e) return e;
   let high = 0;
   let wide = 0;
+  let thick = 0;
   for (const p of f.parts) {
     if (!p.vox || /^(wing|claw|back|right|left|tail)/.test(p.name)) continue;
     const b = filled(p.vox);
@@ -176,8 +183,9 @@ export function extentOf(f: Fig): { wide: number; high: number } {
     for (let q: typeof p | null = p; q; q = q.parent) y += q.pivot[1];
     high = Math.max(high, y + b[4]);
     wide = Math.max(wide, b[3] - b[0], (b[5] - b[2]) * 0.8);
+    thick = Math.max(thick, b[3] - b[0]);
   }
-  e = { wide: Math.max(10, wide), high };
+  e = { wide: Math.max(10, wide), high, thick };
   extents.set(f, e);
   return e;
 }

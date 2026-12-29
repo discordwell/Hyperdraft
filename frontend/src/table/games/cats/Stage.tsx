@@ -14,7 +14,7 @@ import { friendFrom, landsMs, type CatBeat } from './beats';
 import { arrives, nears, stalks, type Bout } from './fight';
 import { HOP_UP, LIFTS, LOOKS, carriedHome, couchScene, downScene, friendComes, hopMs, outOfBasket, overHedge, runsOff, unveilScene, waitScene, waveOf, type Carry } from './scene';
 import { Cat, Drawing, bodyOf, catJob, fringeOf, tagAt } from './Drawn';
-import { LEAST, edgeAt, ringOf, seats, type Layout, type Seat } from './layout';
+import { LEAST, edgeAt, ringOf, seats, type HouseAt, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
 import rules from './rules.json';
@@ -74,8 +74,8 @@ export const eatersAt = (board: CatsBoard, who: Who): string[] => [...board[who]
 
 /** Whether it makes the power of the other cat nothing. */
 export const hushes = (card: CatCard | undefined): boolean => !!card?.says?.includes('{hushed}');
-const inVain = (card: CatCard | undefined, { wins = null, why, parts = [] }: Mark, place: PlaceName | null, hushed: boolean) =>
-  comesTrue(card?.says, { won: wins, leads: false, place, counts: parts.some(([what]) => what === 'power'), by: why === 'power', hushed }) === false;
+const inVain = (card: CatCard | undefined, { wins = null, why, parts = [] }: Mark, place: PlaceName | null, hushed: boolean, there: number | undefined) =>
+  comesTrue(card?.says, { won: wins, leads: false, place, there, counts: parts.some(([what]) => what === 'power'), by: why === 'power', hushed }) === false;
 
 /** The number of a cat in the hand: as an answer the one it has now; as a lead, or where they keep the place to themselves, the one it has at every place, or at the least. */
 export function numberOf(mark: Mark | undefined, card: CatCard | undefined, over: PlaceName | null): number | string | null {
@@ -93,7 +93,8 @@ const MANY = 4;
 
 /** Where the cats of a house's place lie, those a preview would bring among them, and the shades of those who count there from the other house. `awake`: so many waves of them have sat up. `sits`: who has sat up for a moment, on the part of the page where it lies: nothing goes anywhere. */
 function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], find: (id: string) => CatCard | undefined, who: Who, awake: number, sits: ReadonlySet<string>): Spot[] {
-  const house = at[who], out: Spot[] = [];
+  // At the end they sit up: on a phone held sideways above the panel that comes then, elsewhere a row further down, for they are higher now (the film report, 2026-12-29).
+  const low = at.s < 0.5 && !at.phone, house: HouseAt = who === 'you' && awake > 0 ? { ...at[who], ...(low ? { beamFrom: 0.14, beamTo: 0.5 } : at.phone ? {} : { beamFrom: 0.34 }) } : at[who], out: Spot[] = [];
   for (const place of PLACES) {
     const guests = zone(`${OTHER[who]}.${place}`).filter((c) => inBoth(find(c.id))).map((c) => ({ ...c, guest: true }));
     const all = [...zone(`${who}.${place}`).map((c) => ({ ...c, guest: false })), ...guests], cats = [...all.filter((c) => !c.ghost), ...all.filter((c) => c.ghost)], sick = place === 'bowl' && board[who].sick;
@@ -163,7 +164,7 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
     const raised = play.raised === c.id && !play.hold, there = play.hold?.source === c.id && play.by === 'tap' ? over : null; // touched, and then a place: it stays where it is
     out.push({
       id: c.id, ghost: c.ghost, card, where: 'hand', who: 'you', x, y, u: handU, flip: false,
-      pose: lies(c) ? 'loaf' : 'sit', mood: lost ? 'back' : 'up', z: raised || play.hold?.source === c.id ? Z.raised : Z.hand + i, mark, idle: answers && card?.breed !== 'fluffy', vain: answers && mark?.number !== undefined && inVain(card, mark, trick!.place, rivalHushes),
+      pose: lies(c) ? 'loaf' : 'sit', mood: lost ? 'back' : 'up', z: raised || play.hold?.source === c.id ? Z.raised : Z.hand + i, mark, idle: answers && card?.breed !== 'fluffy', vain: answers && mark?.number !== undefined && inVain(card, mark, trick!.place, rivalHushes, trick!.place ? board.you.counts[trick!.place] : undefined),
       box: { x: here - far / 2, y: at.hand.y, w: far, h: at.hand.h }, tag: last ? undefined : numberOf(mark, card, there), fresh: last && !c.ghost && board.marks[c.id] ? numberOf(board.marks[c.id], card, null) : undefined, won: mark?.wins === true, nth: i, row: { ...rows[i], x: rows[i].x - here }, turns: there ? 0 : hopMs(i, n, !!better) + HOP_UP + (better ? better.after : 0), couch: better ? n - 1 - i : undefined,
       aside: up >= 0 && i !== up ? 1 / (i - up) : goes >= 0 && i !== goes ? -0.6 / (i - goes) : 0,
     });

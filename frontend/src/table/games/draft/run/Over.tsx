@@ -5,6 +5,7 @@ import { useTurning } from '../../../../turning';
 import { doorOf, playOf } from '../../../../routes';
 import { say } from '../../../audio';
 import { YourRecord } from '../../../YourRecord';
+import { LogSign } from '../../../kit/icons';
 import { Pip } from '../../../magic';
 import { draft, nameAt, runOf, type Settled } from './api';
 import { Cloth, Disc, Lamp, Num, PeopleDefs, Person, isPerson } from '../car';
@@ -53,7 +54,7 @@ export function Over({ run }: { run: Settled }) {
           <p className="dr-over-record" aria-label={`${won} won, ${lost} lost`}><b style={{ animationDelay: `${STAMPS[0] - STAMP_MS}ms` }}><Num of={won} rim="#fff9ec" /></b><i /><b style={{ animationDelay: `${STAMPS[1] - STAMP_MS}ms` }}><Num of={lost} rim="#fff9ec" /></b></p>
           <div className="dr-over-words">
             <h1>{run.guest ? `${run.guest.name ?? 'Your AI'} won ${won} of ${won + lost}.` : WORDS[won]}</h1>
-            <p>{run.matches.map((m) => <Link key={m.match} className="t-button" data-won={m.won ? '' : undefined} to={playOf(m.match)}>{m.won ? 'Beat' : 'Lost to'} {m.name}</Link>)}</p>
+            <p>{run.matches.map((m) => <Link key={m.match} className="t-button" data-won={m.won ? '' : undefined} data-say={`Opens the match against ${m.name} again, to look at how it went.`} to={playOf(m.match)}><LogSign /> {m.won ? 'Beat' : 'Lost to'} {m.name}</Link>)}</p>
             {!run.guest && <YourRecord game="draft" />}
           </div>
           <Link className="t-button dr-over-leave" to={doorOf('draft')}>Leave</Link>

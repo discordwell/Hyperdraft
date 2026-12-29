@@ -6,7 +6,8 @@
 import { LADDER, levelOf, type Rung } from './ladder';
 import { loudness } from './loud';
 import { Synth, seedOf } from './synth';
-import { PASSING, type Cue, type Palette, type Room, type Voice } from './types';
+import type { Band } from './band';
+import { PASSING, type Cue, type Palette, type Place, type Room, type Voice } from './types';
 
 /** The last gain: how loud the greatest blow leaves the page, LUFS over its loudest 0.4 s. Everything else hangs from this one number. */
 export const LOUD = -10.5;
@@ -37,6 +38,8 @@ const BODY = 0.7;
 const THEIRS = -1;
 const ROOM_IN = 3, ROOM_OUT = 1.4;
 const DIP = { from: LADDER.blow, by: -5, down: 0.02, hold: 0.18, up: 0.5 } as const;
+/** So far the music steps back under a great blow, and under the one that ends the match, dB. */
+const BACK = 5, BACK_ENDS = 9;
 const ROOMS_KEPT = 4;
 const SLICE_MS = 5;
 /** What was not there when it was asked for is heard up to this much after its moment. Later is too late; but the first press of all waits for the browser to open the loudspeaker. */
@@ -167,6 +170,8 @@ export class Player {
   private readonly last = new Map<string, number>();
   private readonly playing = new Map<Room, Playing>();
   private palette: Palette | null = null;
+  private at: Place | null = null;
+  private music: { of: NonNullable<Palette['music']>; band: Band | null } | null = null;
   private wanted: Room[] = [];
   private drawing = false;
   /** When the last voice that was started has been heard. */
@@ -174,20 +179,52 @@ export class Player {
   /** Asked for before it was drawn. `due`: its moment, by the page's clock. */
   private owed: { cue: Cue; theirs: boolean; due: number; until: number }[] = [];
 
-  constructor(private readonly ctx: AudioContext, private readonly common: Palette, loudOfPlace: number) {
-    const ceiling = ceilingOf(ctx);
+  private readonly ceiling: AudioNode;
+
+  constructor(private readonly ctx: AudioContext, private readonly common: Palette, loudOfPlace: number, private loudOfMusic: number) {
+    const ceiling = this.ceiling = ceilingOf(ctx);
     [this.voices, this.dip, this.place] = [ctx.createGain(), ctx.createGain(), ctx.createGain()];
     this.voices.connect(ceiling);
     this.place.connect(this.dip).connect(ceiling);
     this.place.gain.value = loudOfPlace;
   }
 
-  /** The sounds of a game's page, or of none, and the rooms heard there now. */
-  enter(palette: Palette | null, rooms: readonly string[]): void {
-    this.palette = palette;
+  /** The sounds of a game's page, or of none, the rooms heard there now, and where in it the person is. */
+  enter(palette: Palette | null, rooms: readonly string[], at: Place | null): void {
+    [this.palette, this.at] = [palette, at];
     this.wanted = rooms.flatMap((name) => palette?.rooms[name] ?? []);
     this.lay();
     void this.drawNext();
+    void this.strikeUp();
+  }
+
+  /** How loud the music is, 0 to 1. At 0 there is none: nothing of it is fetched, drawn or counted, and what was is let go. */
+  setMusic(loud: number): void {
+    const moved = this.loudOfMusic > 0;
+    this.loudOfMusic = loud;
+    if (loud > 0) {
+      this.music?.band?.setLoud(loud);
+      return void this.strikeUp(!moved);
+    }
+    this.music?.band?.end();
+    this.music = null;
+  }
+
+  /** The music of the page's game plays, if it has one. `soon`: somebody moves the slider up and listens for it. */
+  private async strikeUp(soon = false): Promise<void> {
+    const of = this.palette?.music;
+    if (!of || !this.loudOfMusic || this.music?.of === of) return this.music?.band?.enter(of ? this.at : null);
+    this.music?.band?.end();
+    const mine: typeof this.music = this.music = { of, band: null };
+    try {
+      const [{ Band }, { default: piece }] = await Promise.all([import('./band'), of()]);
+      if (this.music !== mine) return;
+      mine.band = new Band(this.ctx, this.ceiling, piece, this.loudOfMusic, soon);
+      mine.band.enter(this.palette?.music === of ? this.at : null);
+      void this.drawNext();
+    } catch {
+      if (this.music === mine) this.music = null; // it did not come: the next page asks again
+    }
   }
 
   /** How loud the place is, 0 to 1. */
@@ -266,6 +303,10 @@ export class Player {
       this.dip.gain.setTargetAtTime(gainOf(DIP.by), at, DIP.down);
       this.dip.gain.setTargetAtTime(1, at + DIP.hold, DIP.up);
     }
+    const height = levelOf(voice!.level);
+    if (height + gain / SPREAD >= LADDER.great) this.music?.band?.stepBack(height >= LADDER.ends ? BACK_ENDS : BACK, at);
+    if (height >= LADDER.ends) this.music?.band?.breakOff(at);
+    if (name === 'win' || name === 'loss') this.music?.band?.close(name, at);
     return true;
   }
 
@@ -299,7 +340,7 @@ export class Player {
     }
   }
 
-  /** What is still to be drawn, the first thing first: a take of every voice, the frame's before the game's own; the rooms of this page; the other takes. */
+  /** What is still to be drawn, the first thing first: a take of every voice, the frame's before the game's own; the rooms of this page; its music; the other takes. */
   private next(): (() => Promise<void>) | null {
     const own = Object.entries(this.palette?.voices ?? {});
     const theirs = Object.entries(this.common.voices);
@@ -323,7 +364,7 @@ export class Player {
         this.lay();
       });
     };
-    return take(0) ?? loop() ?? take(1) ?? take(2) ?? null;
+    return take(0) ?? loop() ?? this.music?.band?.due(breather()) ?? take(1) ?? take(2) ?? null;
   }
 
   private async drawNext(): Promise<void> {

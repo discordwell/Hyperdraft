@@ -5,7 +5,7 @@
  */
 import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { usePlay, useSeen } from '../../kit';
-import { answeredSays, beatsOf, betAt, betOf, between, isLead, leadBrings, mayBecome, outcomes, rivalsSay, signed, takes, ticketSays, usually, wayOf, type Answered, type Bet, type Change, type Rival, type Span } from './bets';
+import { answeredSays, beatsOf, betAt, betOf, between, isLead, leadBrings, mayBecome, outcomes, rivalsSay, signed, takes, ticketSays, wayOf, type Answered, type Bet, type Change, type Rival, type Span } from './bets';
 import { Drawing, Head, Num } from './Drawn';
 import type { Area } from './layout';
 import { Mark } from './Marks';
@@ -100,7 +100,7 @@ const WIDE = 38;
 /** Half as wide as the ears of a cat that is carried, and how far over a finger or a mouse they reach, in the units of a wide room. */
 const EARS = { half: 38, finger: 86, mouse: 32 };
 /** On a phone the cat that is carried hangs over the place, and over what it would bring: that stands at the end of the place where she is not, px
- * from its sign (`ends`: the left and the right one). On the couch, where the sign is in the middle, it is the left arm; elsewhere where it
+ * from its sign (`ends`: the left and the right one). On the couch and in the sun, where the sign is in the middle, it is the left end; at the bowl where it
  * always is, at the right, until she comes there. Null: where it always is.
  * In a wide room it is at the upper edge of the place, `up` over its sign, and in the middle until her ears reach it (`ends`: those of the place).
  * `here`: she is over this place. A lead says so itself (`under`); an answer goes to the whole table, and there it is where the pointer is (`tall`: from where to where the place reaches). */
@@ -119,7 +119,7 @@ function useClear(on: boolean, under: PlaceName | null | undefined, place: Place
       }
       const by = (end: number) => Math.abs(x - end) < HANGS * k;
       const whole = (end: number) => Math.max(WIDE * k - from, Math.min(innerWidth - WIDE * k - from, end)); // the ticket stands about it
-      stand(place === 'couch' ? whole(by(left) ? right : left) : by(right) ? whole(left) : null);
+      stand(place === 'bowl' ? (by(right) ? whole(left) : null) : whole(by(left) ? right : left));
     };
     clear();
     window.addEventListener('pointermove', clear);
@@ -133,11 +133,11 @@ function useClear(on: boolean, under: PlaceName | null | undefined, place: Place
 export function PlaceSign({ who, house, told, late, place, size, over, under, up, ends, tall, k = 1, style }: { who: Who; house: House; told?: boolean; late?: number; place: PlaceName; size: number; over: PlaceName | null; under?: PlaceName | null; up?: number; ends?: readonly [number, number]; tall?: readonly [number, number]; k?: number; style?: CSSProperties }) {
   const { board, bind, preview, hold, by } = usePlay<CatsBoard>(), couch = place === 'couch', sick = place === 'bowl' && house.sick;
   const better = useChange(`${who}.couch_better`, late), points = useChange(`${who}.points.${place}`, late);
-  const bet = betAt(board, hold, place), open = couch && !bet ? mayBecome(betOf(board, hold, null), who) : null, blind = !!board.trick?.covered && hold !== null;
+  const bet = betAt(board, hold, place), may = couch && !bet ? mayBecome(betOf(board, hold, null), who) : null, open = may && (may.by[0] !== may.by[2] || !better) ? may : null /* what is certain the look at the move says, unless they still choose something: then it ends before anybody lies down (Crumpet, a player, 2026-12-29) */, blind = !hold || !!board.trick?.covered; // that nobody can tell is no news once she is played
   const led = couch && over && over !== place ? betOf(board, hold, over) : null, helps = led && isLead(led) ? leadBrings(led, who, 'better') : null; // led for another place, it may make the couch better too
   const said = useSaid(`${who}_${place}`), { own, aside, here } = useClear(!!hold && by === 'drag', under, place, ends, tall, up, k);
   const { counts: { bowl: eats } = { bowl: undefined }, holds: thenHolds } = (preview?.board as CatsBoard | undefined)?.[who] ?? {}, odd = place === 'sunbeam' ? house.sun_each - rules.sunbeam : 0;
-  // One number: the points it brings this house, and where it brings none, how much better the couch gets; at the couch both. For a cat you lead it is from what you can count on to the best it may bring (`leadBrings`); against a blanket, what the place brings whoever of the two wins the trick.
+  // One number: the points it brings this house, and where it brings none, how much better the couch gets; at the couch both. For a cat you lead it is from the worst to the best it may bring (`leadBrings`); against a blanket, what the place brings whoever of the two wins the trick.
   // Over the place the points stand beside the points of the house, as they do for an answer: beside the plate of the place they read as its own (a player, 2026-12-28).
   // While she hangs over none, only your own places say what they are worth to you: with theirs there were seven spans on the table at once (the film report, 2026-12-29).
   const counted = (lead: Bet & { answered: Answered }) => {
@@ -149,11 +149,14 @@ export function PlaceSign({ who, house, told, late, place, size, over, under, up
   };
   const mouths = place === 'bowl' && <Mouths eat={house.counts.bowl} then={typeof eats === 'number' ? eats : null} holds={house.holds} thenHolds={thenHolds} says={said} />, carried = here && (!!up || aside !== null); // then the cat hangs over them
   const tells = ({ points, better }: Change) => {
-    const [kind, by] = points[1] ? ['points', points] as const : ['better', better] as const;
-    return by[1] ? <Ticket by={by} who={who} kind={kind} say={ticketSays({ by, who, kind, if: bet?.won && bet.lost ? who : null, mostly: true })}>{usually(by)}</Ticket> : null;
+    const [kind, by] = points.some(Boolean) ? ['points', points] as const : ['better', better] as const;
+    return by.some(Boolean) ? <Ticket by={by} who={who} kind={kind} say={ticketSays({ by, who, kind, if: bet?.won && bet.lost ? who : null, mostly: true })}>{between(by)}</Ticket> : null;
   };
+  const trader = house.trades_at?.includes(place) ? Object.keys(board.cards).find((id) => board.cards[id].owner === who && /\{swap\}/.test(board.cards[id].says ?? '')) : undefined; // yours shows it once she is in your hand
+  const turn = Math.max(34, size * 1.12);
   return (
     <span ref={own} className="cats-sign" data-aside={aside === null ? undefined : ''} data-who={who} data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place && !helps ? '' : undefined} data-over={up && here ? '' : undefined} style={{ '--h': `${size}px`, '--up': up, '--aside': `${aside ?? 0}px`, ...style } as CSSProperties}>
+      {trader && <span className="cats-trades" data-look={trader} data-small="no" style={{ '--r': `${turn}px` } as CSSProperties}><Mark of="swap" size={turn} /></span>}
       {couch && (
         <span ref={bind(`stat:${who}.couch_better`)} data-late={late} data-good={goodFor(who)} className="cats-brass" {...said}>
           <Num size={`calc(var(--h) * ${house.couch_better > 9 || house.couch_better < -9 ? 0.52 : 0.66})`}>{signed(house.couch_better)}</Num>
@@ -206,7 +209,7 @@ export function Score({ who, house, n = house.score, comes, told, grown, size, o
       <span ref={told ? undefined : bind(`stat:${who}.points.more`)} data-good={goodFor(who)} className="cats-more" data-look={`${who}_points`} data-none={more ? undefined : ''}>
         <Deeds n={more} />
       </span>
-      {lead ? brings && <Ticket by={brings.by} who={who} cat={costs} size={Math.max(26, size * 0.38)} say={answeredSays(lead, board.cards, 'points')}>{between(brings.by)}</Ticket> : there ? null : bet ? <Torn bet={bet} who={who} size={Math.max(24, size * 0.36)} /> : <Sure by={change} who={who} />}
+      {lead ? brings && <Ticket by={brings.by} who={who} cat={costs} size={Math.max(26, size * 0.38)} say={answeredSays(lead, board.cards, 'points')}>{between(brings.by)}</Ticket> : there ? null : bet ? <Torn bet={bet} who={who} size={Math.max(24, size * 0.36)} /> : hold || change !== null ? <Sure by={change} who={who} /> : null}
     </span>
   );
 }
@@ -218,34 +221,35 @@ const Paw = () => (
   <svg viewBox="0 0 40 36" aria-hidden><path fill="currentColor" d="M20 15c6 0 12 7 12 13 0 5-5 6-12 6S8 33 8 28c0-6 6-13 12-13Z" /><ellipse cx="6.5" cy="15" rx="4" ry="5.5" fill="currentColor" /><ellipse cx="15" cy="7" rx="4.2" ry="6" fill="currentColor" /><ellipse cx="25" cy="7" rx="4.2" ry="6" fill="currentColor" /><ellipse cx="33.5" cy="15" rx="4" ry="5.5" fill="currentColor" /></svg>
 );
 
-/** Whom of theirs your cat may meet, by face: under a blanket all who may lie there, else only who beats it. */
-export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; box: Area; blanket: boolean; held: boolean }) {
+/** Whom of theirs your cat may meet, by face: under a blanket all who may lie there, else only who beats it. `blanket`: its middle; there stands how many of them your
+ * cat beats, so that the faces have their box to themselves and none of them is too small for its number (four and six had none, a player, 2026-12-29). */
+export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; box: Area; blanket: { x: number; y: number } | null; held: boolean }) {
   const { board } = usePlay<CatsBoard>(), { told, none } = beatsOf(all);
   const rivals = blanket ? all : all.filter(([, , beats]) => beats !== false);
-  const line = Math.max(24, Math.min(34, box.h * 0.27)), counts = held || !blanket, flat = counts && box.h < line * 1.9; // too low for the number over the faces: beside them
-  const room = flat ? box.h : box.h - line - 4, wide = flat ? box.w - line * (1.5 + told.length * 0.45) : box.w;
+  const line = Math.max(24, Math.min(34, box.h * 0.27)), flat = !blanket && box.h < line * 1.9; // too low for the number over the faces: beside them
+  const room = flat || blanket ? box.h : box.h - line - 4, wide = flat ? box.w - line * (1.5 + told.length * 0.45) : box.w;
   let r = 0, rows = 1; // the largest faces that fit
   for (let n = 1; n <= 4; n++) {
     const each = Math.min(room / n, wide / Math.ceil(rivals.length / n), 52);
     if (each > r) [r, rows] = [each, n];
   }
-  return (
+  const count = <b role="img" aria-label={`beats ${told}`} data-say={rivalsSay(all, !!blanket)} style={blanket ? { left: blanket.x, top: blanket.y } : undefined}><Mark of={none ? 'torn' : 'rosette'} size={line} /><Num size={line * 0.72}>{told}</Num></b>; // it beats so many of them
+  return (<>
+    {blanket && held && <span className="cats-rivals cats-rivals-on">{count}</span>}
     <span className="cats-rivals" data-flat={flat ? '' : undefined} style={{ left: box.x, top: box.y + box.h, width: box.w, zIndex: 10, '--high': `${box.h}px`, '--r': `${r}px`, '--per': Math.ceil(rivals.length / rows) } as CSSProperties}>
-      {counts && ( // it beats so many of them
-        <b role="img" aria-label={`beats ${told}`} data-say={rivalsSay(all, blanket)}><Mark of={none ? 'torn' : 'rosette'} size={line} /><Num size={line * 0.72}>{told}</Num></b>
-      )}
+      {!blanket && count}
       <span>
         {rivals.map(([key, number, beats]) => (
           <span className="cats-rival" key={key} data-look={`~${key}`} data-beats={beats === null ? 'open' : beats ? '' : undefined} aria-label={board.cards[`~${key}`]?.name}>
             <Head k={key} u={r / 72} style={{ left: '50%', top: '54%' }} />
-            {r > 30 && board.cards[`~${key}`] && <Patch of={board.cards[`~${key}`].breed} idle={!blanket && board.cards[`~${key}`].breed !== 'fluffy'} size={r * 0.4} style={{ position: 'absolute', left: '2%', top: '62%' }} />}
-            {number !== null && r > 30 && <Tag r={r * 0.19} style={{ left: '80%', top: '80%' }}>{number}</Tag>}
+            {r > 34 && board.cards[`~${key}`] && <Patch of={board.cards[`~${key}`].breed} idle={!blanket && board.cards[`~${key}`].breed !== 'fluffy'} size={r * 0.4} style={{ position: 'absolute', left: '2%', top: '62%' }} />}
+            {(number !== null || blanket) && r > 20 && <Tag r={Math.max(8.5, r * 0.19)} style={{ left: '80%', top: '80%' }}>{number ?? '?'}</Tag>}
             {blanket && held && beats === false && <span className="cats-beaten"><Mark of="rosette" size={r * 0.5} /></span>} {/* the count's own sign on each it counts: the ringed ones were taken for them (a player, 2026-12-28) */}
           </span>
         ))}
       </span>
     </span>
-  );
+  </>);
 }
 
 /** The place a trick is about, as a thing. */

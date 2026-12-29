@@ -21,12 +21,12 @@ const base = /^\d+$/.test(port) ? `http://127.0.0.1:${port}` : port, FILM = Bool
 const { page, touch, shot, problems, close } = await open({ size })
 /** (Not Clankers: its own crane carries what is pulled, and the frame's copy is hidden there.) A card hangs on the pointer and is drawn by nobody: for twenty minutes on 29 December 2026 it was so in all twelve games, and every match by program was green. */
 const unseen = () => page.evaluate(() => {
-  const card = document.querySelector('.t-held:not([hidden]) .t-held-card'); let shows = card ? 1 : null
-  // A board that draws it where it would stand, or lets the thing itself go with the pointer (Yu-Gi-Oh!'s stones), shows it there and not twice.
-  const id = card?.closest('.t-held')?.dataset.card, own = id && document.querySelector(`.t-board [data-thing="${CSS.escape(id)}"]:is([data-ghost], :has([data-held], [data-goes]))`)
-  if (own?.getBoundingClientRect().width) return false
-  for (let e = card; e; e = e.parentElement) { const is = getComputedStyle(e); shows *= is.visibility === 'hidden' || is.display === 'none' ? 0 : Number(is.opacity) }
-  return shows !== null && shows < .5 && !document.querySelector('.t-board .dp-ghost') // in Depths it is the boat already
+  const card = document.querySelector('.t-held:not([hidden]) .t-held-card'), id = card?.closest('.t-held').dataset.card
+  const shows = (el) => { let much = 1; for (let e = el; e; e = e.parentElement) { const is = getComputedStyle(e); much *= is.visibility === 'hidden' || is.display === 'none' ? 0 : Number(is.opacity) } return el === card || el.getBoundingClientRect().width ? much : 0 }
+  if (!card || shows(card) >= .5) return false
+  // A board that draws it where it would stand, or lets the thing itself go with the pointer (Yu-Gi-Oh!'s stones), shows it there and not twice; in Depths it is the boat already, in Finance the balloon on the pump's hose.
+  const own = id ? [...document.querySelectorAll(`.t-board [data-thing="${CSS.escape(id)}"]:is([data-ghost], :has([data-held], [data-goes]))`)] : []
+  return !document.querySelector('.t-board .dp-ghost, .t-board .fi-till:is([data-pouring], [data-poured])') && !own.some((e) => shows(e) >= .5)
 }).catch(() => false)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), looks = [], sent = [], said = new Map(), stands = new Map()
 const tell = (what) => said.set(what, (said.get(what) ?? 0) + 1)
@@ -187,8 +187,7 @@ const press = async (things, s) => {
     const p = await thing(t), before = sent.length; if (!p) continue
     const own = s.moves.filter((m) => m.source === t), asked = own.some((m) => /^(pick|choose|open|promote|drop)$/.test(m.kind)) // what is asked for is given by a second press
     const bar = await page.evaluate((p) => Boolean(document.elementFromPoint(p.x, p.y)?.closest('.pk-ability, .pk-power')), p) // Pokémon: the bar of an Ability is a button of its own
-    await tap(p); pressed++
-    const first = Date.now(); await wait(90)
+    const first = Date.now(); await tap(p); pressed++; await wait(90) // from before it: on a crowded machine the page heard the first touch a third of a second before `tap` came back, and the second as a second act (2026-12-29)
     const again = (await spotOf(t)) ?? p, gap = Date.now() - first, one = sent.length
     if (own.length && !asked) { await tap(again); pressed++; await wait(90) }
     if (sent.length === before) {
@@ -277,8 +276,18 @@ const make = async (m, s, name, fresh) => {
     if (await page.locator('.t-choice').count() && await unmoved(s)) { await look('ways'); await twice(one.first(), s, 150) }
     return 'board'
   }
+  // Pokémon's tray where several may be taken: a press marks a card and the next one takes the mark back, and one button gives all that are marked.
+  const tray = page.locator('.pk-spread[data-lays]'), marks = tray.locator('[data-thing]:has(.t-chosen)')
   if (!m.source && to.length && !to.includes(null)) {
-    for (const g of to) { await tap(g); await wait(420); await look('aim'); if (await unmoved(s)) await tap(g); await wait(150) }
+    for (const g of to) { const before = await marks.count(); await tap(g); await wait(420); await look('aim'); if (await unmoved(s) && (await marks.count()) <= before) await tap(g); await wait(150) }
+    return 'board'
+  }
+  const many = m.kind === 'pick' && !m.source && !to.length && await tray.count() ? /^(?:(\d+) |None$)/.exec(m.label) : null
+  if (many) { // how many of cards that are all alike: all lie marked, a press takes one off
+    for (let i = 0; i < 12 && await marks.count() > Number(many[1] ?? 0); i++) { await tapOn(marks.last()); await wait(280) }
+    await look('aim')
+    const give = seen(page.locator('.t-controls .t-end[data-lays]'))
+    await tapOn(await give.count() ? give.first() : seen(page.locator('.pk-spread-head .t-button:not(.pk-see)')).last())
     return 'board'
   }
   if (await page.locator('.t-controls .t-end:not([data-quiet])').count() && /(?<!s)end|pass|done/.test(m.kind)) {

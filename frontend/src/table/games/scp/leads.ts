@@ -1,5 +1,5 @@
 /** Where a card of the hand may be let go beside the very thing its move names: a door and the cell behind it are one to a card that speaks of doors. */
-import { can } from '../../kit/acting';
+import { can, eitherFirst } from '../../kit/acting';
 import type { Move } from '../../types';
 import { known, placesOf, type Scp } from './types';
 
@@ -25,7 +25,8 @@ export function leads(spot: string, spots: Spots, board: Scp, held: string): str
  *  to stand before it, and an order for what lies there.
  *  The Broken Auction takes a card of the hand that is let go on it, as it takes one that is pressed after it (2026-12-24: it stood framed and wanted a card,
  *  the Embassy was carried onto it, and was played). */
-export function moves(all: Move[], board: Scp): Move[] {
+export function moves(listed: Move[], board: Scp): Move[] {
+  const all = eitherFirst(listed); // the two cells of Rotation Drill: cell 4 was dark, and after cell 3 no other but it could be chosen (2026-12-29)
   const sold = all.flatMap((m) => {
     const [id] = m.targets;
     return m.kind === 'use' && can(m) && m.source !== null && m.placement === null && m.targets.length === 1 && board.you.hand.includes(id) ? [{ ...m, source: id, targets: [m.source] }] : [];

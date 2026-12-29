@@ -32,9 +32,9 @@ minion(N, "ash_gleaner", "Ash Gleaner", 4, 3, 4, "When played: You may take a ca
        across="When played: They may take a card back from their hearth. If they do, they burn a card.")
 
 
-minion(N, "ashborn_falconer", "Ashborn Falconer", 3, 3, 2, "When this dies, it becomes a stone in your hearth.",
+minion(N, "ashborn_falconer", "Ashborn Falconer", 3, 3, 2, "When this dies, burn it.",
        "kamigawa/birds_of_paradise", dies=to_ashes, worth=2,
-       across="When this dies, it becomes a stone in their hearth.")
+       across="When this dies, they burn it.")
 
 minion(N, "silver_lancer", "Silver Lancer", 3, 3, 1, "Rush. Shield.", "kamigawa/storm_of_saito", "Rush Shield")
 
@@ -68,7 +68,7 @@ def _mirror(g, me, m, t):
         g.note("copy", id=m.id, of=t)
 
 
-minion(N, "mirror_maiden", "Mirror Maiden", 5, 3, 3, "When played: It may become a copy of another minion.",
+minion(N, "mirror_maiden", "Mirror Maiden", 5, 3, 3, "When played: It may become a copy of another minion as it stands there.",
        "kamigawa/mirror_realm", target="any:minion", may="Copy nobody", play=_mirror, aim="both")
 
 minion(N, "ember_mountain", "Ember Mountain", 11, 8, 8, "Costs 1 less for each stone in your hearth.",

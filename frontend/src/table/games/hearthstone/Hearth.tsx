@@ -47,12 +47,13 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
   // While a card of theirs is held up to be read, the stones that pay for it glow.
   const pays = who === 'foe' && now && coming?.by === 'foe' && coming.board.active === 'foe' && !coming.beats.length ? shining(coming.board.foe, true) : lit;
   const middles = useMemo(() => beds(trough, side.stones_max), [trough, side.stones_max]);
-  // The stones are lit one after another from the first, and go dark from the last.
+  // The dimmed ones are the oldest, and stay the same ones when another is burned (the grey went over to the new stone; a player, 2026-12-29). After them the stones are lit one
+  // after another, and go dark from the last.
   const was = useRef(lit), from = was.current;
   useEffect(() => { was.current = lit; }, [lit]);
   const again = doing?.kindles?.who === who ? doing.kindles : null; // some that were dark shine again within the turn
   const waits = (i: number) => (again ? again.at[i - again.from] ?? 0 : lit > from ? Math.max(0, i - from) * 55 : Math.max(0, from - 1 - i) * 45);
-  const [bw, bh] = trough.bed, dark = now ? side.dim_now : 0, falls = side.dim_next || (then?.dim_next ?? 0), drawn = side.next_turn_draw_takes;
+  const [bw, bh] = trough.bed, dark = now ? side.dim_now : side.dim_next, falls = side.dim_next || (then?.dim_next ?? 0), drawn = side.next_turn_draw_takes;
   const down = new Set([...side.face_down, ...(then && Array.isArray(then.face_down) ? then.face_down : [])]);
   const open = who === 'you' && now && board.phase === 'main' && side.burns_left > 0;
   // One card a turn goes in or out: after it, or with it held, no stone has a price.
@@ -62,13 +63,13 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
       <Lit className="hs-trough-glass" job={troughJob(layout, who, k, side.stones_max)} />
       {open && middles[stones.length] && <i className="hs-bed" style={at({ x: middles[stones.length][0] - bw / 2, y: middles[stones.length][1] - bh / 2, w: bw, h: bh })} />}
       {stones.slice(0, middles.length).map((s, i) => {
-        const card = known(find(s.id)) ? find(s.id) : undefined, [x, y] = middles[i], does = s.ghost ? undefined : doesOf(board, hold?.source, s.id);
+        const card = known(find(s.id)) ? find(s.id) : undefined, [x, y] = middles[i], does = s.ghost ? undefined : doesOf(board, hold?.source, s.id), nth = i - dark, on = nth >= 0 && nth < lit;
         const fate = s.ghost || hold?.source === s.id || preview?.move.source === s.id ? null : preview?.fate(s.id), sign = fate && (fate.kind === 'moves' || fate.kind === 'leaves') ? becomes(fate.to) : null;
         return (
           <Thing
-            key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" data-own={s.id} style={{ ...at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }), '--waits': `${waits(i)}ms` } as CSSProperties}
-            data-own-way={born === s.id ? '' : undefined} data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-kindles={again && i >= again.from ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined} data-pays={i < lit && i >= pays ? '' : undefined}
-            data-dim={dark && i >= side.stones - dark ? '' : undefined} data-falls={!now || !falls ? undefined : i >= stones.length - falls ? '' : undefined}
+            key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" data-own={s.id} style={{ ...at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }), '--waits': `${waits(Math.max(0, nth))}ms` } as CSSProperties}
+            data-own-way={born === s.id ? '' : undefined} data-lit={on && nth < stays || s.ghost ? '' : undefined} data-kindles={again && nth >= again.from ? '' : undefined} data-spends={on && nth >= stays ? '' : undefined} data-pays={on && nth >= pays ? '' : undefined}
+            data-dim={i < dark ? '' : undefined} data-falls={now && i < falls ? '' : undefined}
             data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'} data-say={card ? undefined : maybe(side, s.id)}
           >
             {card ? <Pane art={card.art} shape="stone" edge={who === 'you' ? 'warm' : 'cool'} size={trough.bed} />
@@ -142,7 +143,7 @@ export function Kiln({ side, layout, refused }: { side: Side; layout: Layout; re
     return () => { clearTimeout(lit); clearTimeout(burns); };
   }, [covered]);
   const roars = flares || !!refused || (aim === 'place:hearth' && open('place:hearth')), sinks = !roars && typeof after === 'number' && after < 1;
-  const tells = takes ? `Drag a card here to burn it: it becomes a stone. This turn you can burn ${left === 1 ? 'one more' : left}.` : mine && side.tended ? 'One card a turn goes in or out, and this turn it has.' : 'On your turn you drag a card here to burn it: it becomes a stone.';
+  const tells = takes ? `Drag a card here to burn it: it becomes a stone. This turn you can burn ${left > 1 ? left : side.tended ? 'one more' : 'one'}.` : mine && side.tended ? 'One card a turn goes in or out, and this turn it has.' : 'On your turn you drag a card here to burn it: it becomes a stone.';
   const mouth = (h * 0.44 + (40 * w) / 300) / h;
   return (
     <Place

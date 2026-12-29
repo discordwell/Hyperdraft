@@ -60,31 +60,34 @@ export function outcomes(bet: Bet, who: Who, what: keyof Change, say: (by: Span)
 /** What a place brings a house when that house takes the trick; where it cannot, what is left to it. */
 export const takes = (bet: Bet, who: Who): Change => (who === 'you' ? bet.won ?? bet.lost : bet.lost ?? bet.won)![who];
 
-/** What an answer may make of a house's couch where somebody still chooses, or nobody knows for which place it is: from its least to its most, whoever wins. Null: it stays as it is, or that is certain. */
+/** What an answer makes of a house's couch, or may make of it where somebody still chooses, or nobody knows for which place it is: from its least to its most, whoever wins. Null: it stays as it is. */
 export function mayBecome(bet: Bet | null, who: Who): Pick<Outcome, 'by' | 'asks'> | null {
   if (!bet || isLead(bet)) return null;
   const [won, lost] = [bet.won, bet.lost].map((end) => end?.[who].better), ends = [won, lost].filter((end): end is Span => !!end);
   const by: Span = [Math.min(...ends.map((e) => e[0])), (won ?? lost)![1], Math.max(...ends.map((e) => e[2]))];
-  return by[0] === by[2] ? null : { by, asks: ends.length > 1 ? null : bet.asks[0] ?? null };
+  return by[0] === by[2] && !by[2] ? null : { by, asks: by[0] === by[2] ? null : ends.length > 1 ? null : bet.asks[0] ?? null };
 }
 
-/** Good for you or bad for you: their gain is your loss. Neither, where it is mostly nothing and may go both ways. */
+/** Good for you or bad for you: their gain is your loss. Neither, where it may go both ways: a couch that would gain 2 or lose 4 was green (a player, 2026-12-29). */
 export function wayOf([least, usual, most]: Span, who: Who): 'good' | 'bad' | undefined {
-  const way = usual || (least < 0 && most > 0 ? 0 : least + most);
+  const way = least < 0 && most > 0 ? 0 : usual || least + most;
   return way ? (way > 0 === (who === 'you') ? 'good' : 'bad') : undefined;
 }
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
-/** "+6"; "~+6" where that is only the usual. */
-export const usually = ([least, usual, most]: Span): string => `${least === most ? '' : '~'}${signed(usual)}`;
 /** "+3 to 11", "−3 to +4"; "+6" where there is no doubt. */
 export const between = ([least, , most]: Span): string => (least === most ? signed(most) : `${signed(least)} to ${least > 0 || most <= 0 ? most : signed(most)}`).replace(/-/g, '−');
 
-/** The kinds of cat that may lie under the blanket, before you hold an answer over it, with the number each has whatever answers it. */
-export function covered(board: CatsBoard): Rival[] | null {
+/** The kinds of cat that may lie under the blanket, the biggest number first, with the number each has whatever answers it; and against `bet`, with what it comes to there.
+ * They keep their places whatever you hold: they stood in a new order for every cat one pulled (a player, 2026-12-29). */
+export function covered(board: CatsBoard, bet: Bet | null = null): Rival[] | null {
   if (!board.trick?.covered) return null;
   const all = Object.values(board.bets).filter(isBet), same = (key: string) => { const met = new Set(all.map((bet) => bet.rivals.find(([k]) => k === key)?.[1] ?? null)); return met.size === 1 ? [...met][0] : null; };
-  return all.length ? [...all[0].rivals].sort(([a], [b]) => a.localeCompare(b)).map(([key]) => [key, same(key), null]) : null;
+  if (!all.length) return null;
+  return all[0].rivals.map(([key]): Rival => [key, same(key), null]).sort(([a, m], [b, n]) => (n ?? -1) - (m ?? -1) || a.localeCompare(b)).map(([key, number, open]) => {
+    const [, now, beats] = bet?.rivals.find(([k]) => k === key) ?? [key, null, open];
+    return [key, now ?? number, beats];
+  });
 }
 
 /** How many of those it may meet a cat beats, at the least and at the most: some may or may not beat it. */
@@ -110,35 +113,39 @@ export function ticketSays({ by: [least, usual, most], who, kind = 'points', pla
   return sure ? whole : `${whole} ${asks ? `${asks === 'you' ? 'You' : 'They'} still choose something then.` : 'It hangs on the cat that meets yours.'}`;
 }
 
-/** What a cat you lead may bring a house: from what you can count on up to your best end; and for their house up to what their likely best
- * answer brings them, from their worst end. `only`: in points, or for the couch; else in points, or for the couch where that is more and no point is sure. Null: nothing changes. */
+/** What a cat you lead may bring a house, from its worst end to its best. Yours began at what you can probably count on: "+3 ... 6" stood beside "8/9" and left
+ * out the one cat that beats you (a player, 2026-12-29); how likely it is, the words say. `only`: in points, or for the couch; else in points, or for the couch where that is more and no point is likely. Null: nothing changes. */
 export function leadBrings(bet: Bet & { answered: Answered }, who: Who, only?: keyof Change): { by: Span; kind: keyof Change } | null {
   const ends = [bet.won, bet.lost].flatMap((end) => (end ? [end[who]] : []));
   const by = (kind: keyof Change): Span => {
-    const sure = bet.answered[who][kind], [least, most] = who === 'you' ? [sure, Math.max(sure, ...ends.map((e) => e[kind][2]))] : [Math.min(sure, ...ends.map((e) => e[kind][0])), sure];
-    return [least, least < 0 && most > 0 ? 0 : sure, most];
+    const likely = bet.answered[who][kind];
+    return [Math.min(likely, ...ends.map((e) => e[kind][0])), likely, Math.max(likely, ...ends.map((e) => e[kind][2]))];
   };
   const far = ([least, , most]: Span) => Math.max(-least, most), points = by('points'), better = by('better');
   const kind = only ?? (bet.answered[who].points || far(points) > far(better) ? 'points' : 'better');
   return far({ points, better }[kind]) ? { by: { points, better }[kind], kind } : null;
 }
 
-/** The same in words: "You can count on 3 points, at best you get 7. The best answer they are likely to have brings them 5 points, at worst they lose 2."
+/** The same in words: "You most likely get at least 3 points, at best you get 7, at worst nothing. The best answer they are likely to have brings them 5 points, at worst they lose 2."
  * Who it is is named where it is one cat: a player could not tell how a cat that always stays with its owner may bring nothing (2026-12-28; it was Knives). */
 export function answeredSays(bet: Bet & { answered: Answered }, cards: CatsBoard['cards'], only?: keyof Change): string {
   const [you, foe] = (['you', 'foe'] as const).map((who) => (only ? { points: 0, better: 0, [only]: bet.answered[who][only] } : bet.answered[who])), points = (n: number) => `${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}`, step = (n: number) => `${Math.abs(n)} ${n > 0 ? 'better' : 'worse'}`;
   const named = (who: Who) => { const { by, points: n } = bet.answered[who]; return by && only !== 'better' && (n || !bet.answered[who].better) ? cards[`~${by}`]?.name : undefined; }, spoils = you.points <= 0 && !you.better && bet.rivals.length > 1 ? named('you') : undefined, best = foe.points && bet.rivals.length > 1 ? named('foe') : undefined;
-  const mine = spoils ? `Against ${spoils} you ${you.points ? `lose ${points(you.points)}` : 'get nothing'}` : you.points > 0 ? `You can count on ${points(you.points)}` : you.points < 0 ? `It may well cost you ${points(you.points)}` : you.better ? `${you.better > 0 ? 'You can count on your cats getting' : 'It may well make your cats'} ${step(you.better)}` : 'You cannot count on anything';
+  const certain = (kind: keyof Change) => leadBrings(bet, 'you', kind)?.by[0] === you[kind];
+  const mine = spoils ? `Against ${spoils} you ${you.points ? `lose ${points(you.points)}` : 'get nothing'}` : you.points > 0 ? (certain('points') ? `You can count on ${points(you.points)}` : `You most likely get at least ${points(you.points)}`) : you.points < 0 ? `It may well cost you ${points(you.points)}` : you.better ? `${you.better < 0 ? 'It may well make your cats' : certain('better') ? 'You can count on your cats getting' : 'Your cats most likely get at least'} ${step(you.better)}` : 'You cannot count on anything';
   const theirs = foe.points > 0 ? `brings them ${points(foe.points)}` : foe.points < 0 ? `costs them ${points(foe.points)}` : foe.better ? `makes their cats ${step(foe.better)}` : 'brings them nothing';
-  /** The other end of it, where that is another number. */
-  const other = (who: Who, when: string, whose: string): string => {
-    const all = leadBrings(bet, who, only), n = all?.by[who === 'you' ? 2 : 0], sure = all && bet.answered[who][all.kind];
-    if (!all || n === undefined || n === sure) return '';
-    if (all.kind === 'better') return `, ${when} ${n ? step(n) : 'nothing'}`;
-    return n ? `, ${when} ${whose} ${n > 0 ? 'get' : 'lose'} ${sure ? Math.abs(n) : points(n)}` : `, ${when} nothing`;
+  /** Its two ends, where they are other numbers. */
+  const ends = (who: Who, whose: string): string => {
+    const all = leadBrings(bet, who, only);
+    if (!all) return '';
+    const likely = bet.answered[who][all.kind];
+    return ([[2, 'at best'], [0, 'at worst']] as const).filter(([at]) => all.by[at] !== likely).map(([at, when]) => {
+      const n = all.by[at];
+      return `, ${when} ${!n ? 'nothing' : all.kind === 'better' ? step(n) : `${whose} ${n > 0 ? 'get' : 'lose'} ${likely ? Math.abs(n) : points(n)}`}`;
+    }).join('');
   };
-  if (only === 'better' && !foe.better && !leadBrings(bet, 'foe', only)) return `${mine}${other('you', 'at best', 'you')}.`; // "brings them nothing" stood at the couch, and their score got 2
-  return `${mine}${other('you', 'at best', 'you')}. The best answer they are likely to have${best ? `, ${best},` : ''} ${theirs}${other('foe', 'at worst', 'they')}.`;
+  if (only === 'better' && !foe.better && !leadBrings(bet, 'foe', only)) return `${mine}${ends('you', 'you')}.`; // "brings them nothing" stood at the couch, and their score got 2
+  return `${mine}${ends('you', 'you')}. The best answer they are likely to have${best ? `, ${best},` : ''} ${theirs}${ends('foe', 'they')}.`;
 }
 
 /** What "7/10" says, in words. */

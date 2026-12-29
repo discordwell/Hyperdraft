@@ -38,7 +38,7 @@ crew("lucid", "Agent Lucid Marr", "oar/oar-hero-agent-lucid-marr",
 crew("defector", "The Defector in Blue", "goi/goi-hero-the-defector-in-blue", "Breaks every kind of door.", cost=3,
      breaks=(WALL, SHOT, ALARM), power=1)
 crew("helix", "Rook Team Helix", "kbo/kbo-hero-rook-team-helix",
-     "3 stronger against every door after the first in a break-in.", cost=2, breaks=(WALL, SHOT), power=1,
+     "3 stronger against every closed door after the first in a break-in.", cost=2, breaks=(WALL, SHOT), power=1,
      _power=lambda s, c, d, p: 3 if s.run is not None and s.run.met > 1 else 0)
 
 

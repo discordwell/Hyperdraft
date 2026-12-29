@@ -29,9 +29,9 @@ export interface HouseAt {
   rule: Area;
   /** How far down the sunbeam the first row of cats lies: what is over it is behind something. */
   beamFrom: number;
-  /** And the last: over the ears of your hand. */
+  /** And the last: over the ears of your hand, and over the number. */
   beamTo: number;
-  /** Where each place's number stands (its middle), and how high it is. The sunbeam's never on a cat that lies there: over the light, where it begins, yours on the window sill (clear of the signpost that asks for a place) and theirs where the wall ends; on a phone beside it. */
+  /** Where each place's number stands (its middle), and how high it is. Yours stand at the front of each place, the sunbeam's on the near edge of the light, and the cats in the sun lie so far up that it is on none of them (`beamTo`); theirs where the wall ends, over the light. */
   signs: Record<PlaceName, { x: number; y: number }>;
   sign: number;
   /** What to touch when a place is meant. */
@@ -94,7 +94,7 @@ const scaled = (v: unknown, s: number, key = ''): unknown =>
 
 /** No sign of the rules is smaller than this, in pixels of the page. */
 export const LEAST = 24;
-/** So high the two faces beside a blanket need to be large enough for their numbers, and over them how many of them are beaten. */
+/** So high the faces beside a blanket need to be large enough for their numbers, in two rows. */
 const FACES = 62;
 
 export function layoutOf(width: number, height: number): Layout {
@@ -120,15 +120,15 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     you: {
       couch: { x: X(1196), y: 688 + more * 0.8, w: 506 },
       beam: [[X(478), floor], [X(860), floor], [X(1130), 700 + more * 0.8], [X(560), 700 + more * 0.8]],
-      beamFrom: 0.31,
-      beamTo: 0.81,
+      beamFrom: 0.2,
+      beamTo: 0.66,
       bowl: { x: X(236), y: 640 + more * 0.7, w: 176 },
       head: { x: X(1322), y: 232 + more * 0.3, u: 1.32 },
       shelf: { x: X(1322), y: 232 + more * 0.3, w: 226 },
       score: { x: X(1508), y: 176 + more * 0.3, h: 104 },
       next: [X(1435), 124 + more * 0.3],
       rule: { x: X(1452), y: 262 + more * 0.3, w: 236, h: 84 },
-      signs: { couch: { x: X(1449), y: 652 + more * 0.8 }, sunbeam: { x: X(724), y: 440 + more * 0.45 }, bowl: { x: X(236), y: 616 + more * 0.7 } },
+      signs: { couch: { x: X(1449), y: 652 + more * 0.8 }, sunbeam: { x: X(845), y: 655 + more * 0.8 }, bowl: { x: X(236), y: 616 + more * 0.7 } },
       sign: 44,
       touch: {
         couch: { x: X(1180), y: 424 + more * 0.7, w: 536, h: 274 + more * 0.1 },
@@ -171,7 +171,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     tag: 25,
     basket: { x: X(118), y: H - 18, w: 158 },
     tools: { x: X(1388), y: H - 138, w: 316, h: 126 },
-    tally: { foe: { x: X(776), y: 424 + more * 0.45 }, you: { x: X(980), y: 424 + more * 0.45 }, u: 1.95, plate: 74, words: { x: X(152), y: 310, w: 510, h: 102 + more * 0.45 } },
+    tally: { foe: { x: X(826), y: 424 + more * 0.45 }, you: { x: X(1026), y: 424 + more * 0.45 } /* no ear before a cat in their sunbeam */, u: 1.95, plate: 74, words: { x: X(152), y: 310, w: 510, h: 102 + more * 0.45 } },
   };
 }
 
@@ -190,8 +190,8 @@ function small(H: number): Omit<Layout, 's'> {
     you: {
       couch: { x: 152, y: 452 + top + room * 0.5, w: 232 },
       beam: [[134, floor], [262, floor], [384, 590 + more], [196, 590 + more]],
-      beamFrom: 0.56,
-      beamTo: 0.97,
+      beamFrom: 0.53,
+      beamTo: 0.83,
       bowl: { x: 92, y: 552 + top + room * 0.8, w: 84 },
       round: { x: 4, y: 446 + top + room * 0.3, w: 164, h: lap - 8 - (446 + top + room * 0.3) },
       head: { x: 40, y: 396 + top + room * 0.3, u: headU }, // on a short phone smaller: its ears stay clear of the signs under their cat (`marks`)
@@ -199,7 +199,7 @@ function small(H: number): Omit<Layout, 's'> {
       score: { x: 109, y: 372 + top + room * 0.3, h: 42 },
       next: [80, 351 + top + room * 0.3],
       rule: { x: 6, y: 404 + top + room * 0.3, w: 140, h: 40 },
-      signs: { couch: { x: 268, y: 441 + top + room * 0.5 }, sunbeam: { x: 371, y: 506 + top + room * 0.5 + Math.min(0, more) * 0.17 }, bowl: { x: 92, y: 541 + top + room * 0.8 } },
+      signs: { couch: { x: 268, y: 441 + top + room * 0.5 }, sunbeam: { x: 290, y: 575 + more }, bowl: { x: 92, y: 541 + top + room * 0.8 } },
       sign: 25,
       touch: {
         couch: { x: 148, y: 326 + top + room * 0.4, w: 240, h: 132 },
@@ -316,7 +316,7 @@ export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: s
     const u = at.u * [1, 0.98, 0.9, 0.74, 0.6][rows] * (per > 3 ? 3 / per : 1);
     return ids.map((id, i) => {
       const r = Math.floor(i / per), row = Math.min(per, n - r * per), j = i - r * per;
-      const t = rows === 1 ? 0.76 : mixed(at.beamFrom, at.beamTo, r / (rows - 1));
+      const t = rows === 1 ? Math.min(0.76, at.beamTo) : mixed(at.beamFrom, at.beamTo, r / (rows - 1));
       const left = mixed(a[0], d[0], t), right = mixed(b[0], c[0], t), y = mixed(a[1], c[1], t), w = right - left;
       const spread = Math.min(1, 0.34 * row);
       return { x: left + w / 2 + (j - (row - 1) / 2) * ((w * spread) / Math.max(1, row - 0.35)) + (r % 2 ? w * 0.05 : 0), y, u, flip: j % 2 === 1, pose: pose(id, i) };

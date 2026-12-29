@@ -165,7 +165,7 @@ def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None,
         if at == len(lesson["steps"]):
             return None
         want = lesson["steps"][at]
-        if len(turns) > LETS:
+        if len(turns) > want.get("lets", LETS):
             return f"nothing to do for step {at + 1}: {want['say']}"
         if match.ended:
             return f"the match is over before step {at + 1}: {want['say']}"

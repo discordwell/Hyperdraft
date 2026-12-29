@@ -22,7 +22,7 @@
 .wk-evt > .wk-pic img { object-position: 50% 32%; } /* faces are above the middle, and boats below it */
 
 .gw-pic, .gw-img { display: block; }
-.gw-img { width: 100%; height: 100%; object-fit: cover; } .gw-img[data-gone] { visibility: hidden; } /* a frame that is empty, and not the browser's torn picture in it (2026-12-29) */
+.gw-img { width: 100%; height: 100%; object-fit: cover; }
 .gw-card { display: flex; flex-direction: column; overflow: hidden; border-radius: calc(9 * var(--u)); background: var(--w-raise); box-shadow: 0 0 0 1px var(--w-line), 0 3px 9px rgb(0 0 0 / .28); color: var(--w-ink); }
 .gw-art { flex: 1 1 0; min-height: 16%; position: relative; overflow: hidden; }
 .gw-art > * { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
@@ -55,9 +55,15 @@
 .wk-root .wk-begin { gap: 11px; width: max-content !important; height: auto !important; } .wk-root .wk-begin > * + * { margin-left: 0; }
 .wk-root .wk-begin :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { width: 120px !important; height: 190px !important; }
 .wk-root:not([data-form=desk]) .wk-begin { gap: 8px; } .wk-root:not([data-form=desk]) .wk-begin :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { width: 108px !important; height: 162px !important; }
-.wk-root .wk-hints .wk-from { display: none; } /* "Begins with", and the cards that lie beside it: whether the match begins with them in hand, nobody could tell (Clankers, 2026-12-28) */
 .wk-root .wk-begin .gw-plate :is(p, .gw-uses) { display: none; } .wk-root .wk-begin .gw-plate h5 { font-size: 13.5px; }
+@container (min-width: 1151px) and (max-width: 1640px) { /* two ways beside each other: three cards left their words a strip of three or four (Minecraft, two players of three, 2026-12-29) */
+  .wk-root .wk-begin { gap: 7px; } .wk-root .wk-begin :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { width: 94px !important; height: 152px !important; } .wk-root .wk-begin .gw-plate h5 { font-size: 11.5px; }
+}
+.wk-root .wk-hints .wk-from { display: none; } /* "Begins with", and the cards that lie beside it: whether the match begins with them in hand, nobody could tell (Clankers, 2026-12-28) */
 /* Words: one that has no sign begins where the signs begin. */
 .wk-first:has(> .wk-gl:empty) { grid-template-columns: minmax(0, 1fr); } .wk-first > .wk-gl:empty { display: none; }
 /* A list of further pages stands in rows: in columns each began at its own height (Clankers on a phone, 2026-12-28). */
 .wk-root .wk-allw:has(> a) { display: grid; columns: auto; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); align-items: baseline; }
+/* The painting of Stormchaser's Talent comes with the paper round it: a black strip at its left, a pale one at its right (Magic, a player, 2026-12-29). On the table: `games/mtg/read.css`. */
+.gw-img[src*="/mtg/art/Stormchaser"] { object-view-box: inset(2.2% 5.8% 8.4% 7.6%); }
+@supports not (object-view-box: inset(0)) { .gw-img[src*="/mtg/art/Stormchaser"] { transform: scale(1.18); } }

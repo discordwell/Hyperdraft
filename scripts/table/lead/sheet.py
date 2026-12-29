@@ -26,7 +26,7 @@ def main(folder: Path, first: int = 0, last: int = 10**6) -> None:
         began = mark["ms"]
         next_one = marks[i + 1]["ms"] if i + 1 < len(marks) else began + HEARD
         end = min(next_one, began + LONG)
-        heard = [s for s in film["sounds"] if began - BEFORE <= s["ms"] < min(next_one, began + HEARD)]
+        heard = [s for s in film["sounds"] if not s["name"].startswith("music ") and began - BEFORE <= s["ms"] < min(next_one, began + HEARD)]
         differ: list[tuple[int, Image.Image]] = []
         before, small = -(10**9), None
         for ms, name in film["frames"]:
