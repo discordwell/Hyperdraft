@@ -18,6 +18,7 @@ from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _draft_board as view
 from src.table.games._comes import shown_first
 from src.table.games._mtg_tell import tell
+from src.table.match import agreed
 
 _OWN_AFFAIR = ("send", "home", "send_all", "guard", "unguard", "hold", "first")  # what comes before a move is one
 
@@ -91,6 +92,23 @@ def _no_more(game: DraftGame, me: int) -> Optional[DraftGame]:
     return then
 
 
+_MANY = 8    # so many different ways to pay are played through for a look ahead
+
+
+def _paid(game: DraftGame, me: int) -> list[DraftGame]:
+    """A look ahead at a spell whose cost still asks for something (which creature goes for the kicker): the game after each answer. Nothing where it asks for
+    nothing of the kind: what is asked while a spell already happens is a question of its own."""
+    ask = game.g.ask
+    if game.g.quiet != me or ask is None or ask.seat != me or ask.of != 1 or ask.resume is None or ask.resume[1][0] != "cast" or len(ask.options) > _MANY:
+        return []
+    out = []
+    for option in ask.options:
+        then = game.copied()
+        go_on(then, ("pick", option))
+        out.append(then)
+    return out
+
+
 class _BotPort(_Watched, DraftPort):
     pass
 
@@ -124,6 +142,8 @@ class DraftTable(TableGame):
         board = view.board(game, seat)
         if (then := _no_more(game, SEAT_INDEX[seat])) is not None:
             board = {**view.board(then, seat), "ask": board["ask"]}
+        elif paid := _paid(game, SEAT_INDEX[seat]):     # what they all come to
+            board = {**agreed([view.board(g, seat) for g in paid], was=board), "ask": board["ask"]}
         return board
 
     def tell(self, board: dict[str, Any]) -> str:
