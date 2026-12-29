@@ -118,7 +118,7 @@ export const answerOf = (move: Move, nameOf: (id: string) => string | undefined)
 /** What the big button says that makes the move a finger's first touch has shown, by its kind. One that is not here is made by a second touch. */
 const DOES: Readonly<Record<string, string>> = {
   play: 'Play', cast: 'Cast', land: 'Play', summon: 'Summon', call: 'Summon', set: 'Set', attack: 'Attack', strike: 'Strike', hit: 'Strike', fire: 'Fire', burn: 'Burn', launch: 'Launch',
-  weld: 'Weld', yard: 'Weld', build: 'Build', block: 'Block', energy: 'Attach', evolve: 'Evolve', craft: 'Craft', mine: 'Mine', use: 'Use', act: 'Use', ability: 'Use', power: 'Use', retreat: 'Retreat',
+  weld: 'Weld', yard: 'Weld', build: 'Build', block: 'Block', energy: 'Attach', evolve: 'Evolve', craft: 'Craft', mine: 'Mine', work: 'Mine', use: 'Use', act: 'Use', ability: 'Use', power: 'Use', retreat: 'Retreat',
 };
 export const doesOf = (move: Move): string | undefined => (move.source === null ? undefined : DOES[move.kind]);
 
