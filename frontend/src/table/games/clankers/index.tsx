@@ -125,7 +125,9 @@ export default defineGame<Clankers>({
   moves: (all, board) => [...all.map((m) => (m.kind === 'down' && m.placement === null ? { ...m, placement: 'floor' } : m)), ...all.flatMap((m) => {
     const { robots } = board.you, on = m.source && m.why_not === null && m.targets.length === 1 && robots.includes(m.targets[0]) && !robots.includes(m.source) ? robots.find((r) => (board.cards[r] as Robot).parts.includes(m.source!)) : undefined;
     return on && on !== m.targets[0] ? [{ ...m, source: on }] : [];
-  })],
+  }),
+  // And pulled over the line by its gun or its drone it is the robot that attacks, while on your own floor the part comes off (`data-pulls`): five new players pulled one for the other.
+  ...all.flatMap((m) => (m.kind === 'send' && m.source && m.why_not === null ? (board.cards[m.source] as Robot).parts.filter((p) => all.some((x) => x.source === p && x.why_not === null)).map((p) => ({ ...m, source: p })) : []))],
   intro: [
     { title: 'Build robots out of parts', text: 'Each turn you get compute to pay for parts. A part you weld onto a robot adds its power and body at once, and the last one on is hit first. A new robot can attack from your next turn on.', picture: <WeldScreen /> },
     { title: 'Attack their workshop', text: `They can put one robot in the way of each of yours, and the power left over hits the workshop. Bring it from ${SAID.numbers.workshop} to 0 to win. Parts that were shot off lie in the yard, where either side can weld them on for ${SAID.numbers.yard} compute.`, picture: <HitScreen /> },
