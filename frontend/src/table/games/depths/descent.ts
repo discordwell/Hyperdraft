@@ -10,7 +10,26 @@ import { still } from '../../kit/motion';
 /** How long they go down and how long it takes to thin out over the table (`depths.css`), and how long it stays at most once nobody speaks of a match any more, ms. */
 const DOWN_MS = 820, GONE_MS = 340, FORGOTTEN_MS = 5000;
 
-let own: HTMLElement | null = null, forgotten: ReturnType<typeof setTimeout> | undefined;
+let own: HTMLElement | null = null, left: HTMLElement | null = null, forgotten: ReturnType<typeof setTimeout> | undefined;
+
+/** The next page is put up when they are down, or at once for who presses. */
+function waits(layer: HTMLElement): void {
+  turnsBehind(new Promise<void>((there) => {
+    const now = () => {
+      clearTimeout(timer);
+      window.removeEventListener('pointerdown', pressed, true);
+      window.removeEventListener('keydown', pressed, true);
+      there();
+    };
+    const pressed = () => {
+      layer.dataset.now = '';
+      now();
+    };
+    const timer = setTimeout(now, DOWN_MS);
+    window.addEventListener('pointerdown', pressed, true);
+    window.addEventListener('keydown', pressed, true);
+  }));
+}
 
 /** `to`: the middle of each boat of the door when the match begins, and how wide she is then. */
 export function goDown(door: HTMLElement, to: readonly { x: number; y: number; w: number }[]): void {
@@ -37,21 +56,41 @@ export function goDown(door: HTMLElement, to: readonly { x: number; y: number; w
     const { x, y, w } = to[i], k = w / (r.width || 1);
     boat.style.transform = `translate(${x - r.left - r.width / 2}px, ${y - r.top - r.height / 2}px) scale(${k * turned}, ${k})`;
   });
-  turnsBehind(new Promise<void>((there) => {
-    const now = () => {
-      clearTimeout(timer);
-      window.removeEventListener('pointerdown', pressed, true);
-      window.removeEventListener('keydown', pressed, true);
-      there();
-    };
-    const pressed = () => {
-      layer.dataset.now = '';
-      now();
-    };
-    const timer = setTimeout(now, DOWN_MS);
-    window.addEventListener('pointerdown', pressed, true);
-    window.addEventListener('keydown', pressed, true);
-  }));
+  waits(layer);
+  say('dives', { gain: -3 });
+}
+
+/** From the last page into the next match: the ship that lay alongside goes under, the light stands where it began, and both Flagships come to where they lie then. The press on
+ * "Again" was answered by a click, and for two seconds by nothing else (2026-12-29). `sea`: the water as a match begins. */
+export function goAgain(end: HTMLElement, sea: Promise<HTMLCanvasElement>, boats: readonly { url: string; high: number; x: number; y: number; w: number }[]): void {
+  clearTimeout(forgotten);
+  if (own || still() || document.hidden) return;
+  const layer = own = document.createElement('div'), ship = end.cloneNode(true) as HTMLElement;
+  layer.className = 'dp-descent';
+  layer.dataset.again = '';
+  layer.setAttribute('aria-hidden', 'true');
+  const canvas = layer.appendChild(document.createElement('canvas'));
+  void sea.then((of) => {
+    Object.assign(canvas, { width: of.width, height: of.height });
+    canvas.getContext('2d')?.drawImage(of, 0, 0);
+    canvas.dataset.painted = '';
+  });
+  for (const [i, { url, high, x, y, w }] of boats.entries()) {
+    const boat = layer.appendChild(document.createElement('img'));
+    boat.src = url;
+    boat.className = 'dp-pic-hull';
+    if (i) boat.dataset.dark = '';
+    Object.assign(boat.style, { left: `${x - w / 2}px`, top: `${y - (w * high) / 2}px`, width: `${w}px` });
+    boat.style.setProperty('--side', i ? '-1' : '1');
+  }
+  layer.append(ship);
+  document.body.append(layer);
+  end.style.visibility = 'hidden';
+  left = end;
+  layer.getBoundingClientRect(); // for one moment she lies where she lay
+  layer.dataset.down = '';
+  waits(layer);
+  forgotten = setTimeout(areDown, FORGOTTEN_MS); // no match has come: the page under it says why
   say('dives', { gain: -3 });
 }
 
@@ -67,6 +106,8 @@ export function areDown(): void {
   const layer = own;
   if (!layer) return;
   own = null;
+  left?.style.removeProperty('visibility'); // where no match has come she is still there
+  left = null;
   turnsBehind(null);
   layer.dataset.gone = '';
   setTimeout(() => layer.remove(), GONE_MS);
