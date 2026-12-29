@@ -136,7 +136,7 @@ export function Held() {
   return (
     <>
       <div ref={box} className="t-held" data-card={source ?? undefined} data-aimed={aim ? '' : undefined} data-falls={sent ? '' : undefined} hidden={!carried} />
-      {lines && <Line from={() => (from ?? el(thing(source!)))?.getBoundingClientRect() ?? null}
+      {lines && <Line from={() => (from ? meant(from) : el(thing(source!))?.getBoundingClientRect() ?? null)}
         to={() => (aim && aim !== TABLE ? meant(el(aim)) : null)} follow={!sent && by !== 'tap'} sure={!!aim && aim !== TABLE} />}
     </>
   );

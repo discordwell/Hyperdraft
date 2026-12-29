@@ -5,6 +5,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import DoorPage from '../../Door';
 import { lessonAt, lessonIn } from '../../memory';
+import type { MagicBoard } from '../../magic';
+import { PACE_MS } from '../../pace';
+import game from '.';
+import { Roll } from './Roll';
 import { allKept, keep, learn, type PackCard, type Picking, type Run, type Settled } from './run/api';
 import { Build, landsFor } from './run/Build';
 import { DEAF_MS } from './run/feel';
@@ -265,4 +269,17 @@ it('lands that were set by hand stay as they are, also when the page is opened a
   act(() => button('Swap them').click());
   expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
   expect(lands()).toBe(set);
+});
+
+// Two who filmed it, 2026-12-29: at every change of turns the blind first showed the name of whose turn was over.
+it('the blind never says the turn of the other side', () => {
+  expect((['you', 'foe'] as const).map((to) => render(<Roll to={to} words={to === 'you' ? 'Your turn' : 'Their turn'} brief={false} ms={800} />).container.textContent)).toEqual(['Your turn', 'Their turn']);
+});
+
+// Two who filmed it, 2026-12-29: your lands turned and your card came while the last creature they had cast was still in the air.
+it('what they lay down last has landed before your turn begins', () => {
+  const side = (creatures: string[]) => ({ creatures, others: [], lands: [], graveyard: [], exile: [] }), board = (active: string, creatures: string[]) => ({ active, stack: [], cards: { elf: { name: 'Elf', line: 'Creature', text: '' } }, you: side([]), foe: side(creatures) }) as unknown as MagicBoard;
+  const waits = (then: string) => game.leaves!({ kind: 'resolve', board: board('foe', ['elf']) } as never, board('foe', []), { board: board(then, ['elf']) } as never) * PACE_MS;
+  expect(waits('you')).toBeGreaterThan(500);
+  expect(waits('foe')).toBeLessThan(500);
 });
