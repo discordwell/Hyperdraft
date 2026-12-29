@@ -84,7 +84,7 @@ export interface Blow {
   dry?: string;
   /** One of several blows of those who get through to the same workshop: the how manieth, of how many. `run`: so many blows fell right before it; `next`: who strike in the blows
    * right after it. `heavy`: the how manieth takes most of it, the last one if several do; `kills`: the last of them brings the workshop down. `many`: so many strike in it together. */
-  volley?: { nth: number; of: number; run: number; next: string[][]; heavy: number; kills?: boolean; many?: number };
+  volley?: { nth: number; of: number; run: number; next: string[][]; heavy: number; kills?: boolean; many?: number; /** The whole fight is short (`isCalm`). */ calm?: boolean };
   /** Who strikes together with `source`: the small ones of a long row (`rowOf`). */
   pack?: string[];
   /** Overtime: the press over the workshops does it. */
@@ -133,8 +133,14 @@ const farther = (c: Clock, shoots: boolean): Clock => {
   const more = c.ends * 0.14;
   return { ...c, winds: c.winds + (shoots ? more : 0), hits: c.hits + more, gives: c.gives + more, arrives: c.arrives + more };
 };
+/** A row of so many blows is looked at one by one: whoever strikes is home before the next one sets out. They ran into each other, two in the air at once and the wreck of
+ * the last fight still flying (the film report, 2026-12-29); only a longer row rolls, for that one took four seconds by itself (the critic, 2026-12-24). */
+const SHORT = 4;
+const short = ({ of, calm }: Pick<Row, 'of' | 'calm'>): boolean => !!calm && of <= SHORT;
+/** Few enough blows in the whole fight to give each its breath: a crowd takes no longer for it. */
+const isCalm = (log: readonly Told[]): boolean => log.filter((x) => x.what === 'clash' || (x.what === 'workshop' && !!x.by && !x.goes_on)).length <= SHORT + 1;
 /** How long a blow of a row takes, in ms at the usual pace: faster and faster, and the one with all the weight long. The first one after a fight (`run` 0) has its way still to go, and the last has to walk home. */
-const volleyOf = (row: Omit<Row, 'run'> & { run?: number }): number => (weighs(row) ? 1000
+const volleyOf = (row: Omit<Row, 'run'> & { run?: number }): number => (weighs(row) ? 1000 : short(row) ? 640 - 40 * row.nth
   : Math.max(row.nth === row.of - 1 ? 440 : row.many ? 320 : 215, 600 * 0.77 ** (row.run === 0 ? Math.min(row.nth, 1) : row.nth)));
 /** What the frame makes of one that says it lasts 1, the `nth` of its kind in a row, on somebody's workshop (`pace.ts`). */
 const PACED = (nth: number): number => 1300 * 0.42 * Math.max(0.5, 0.82 ** nth);
@@ -253,7 +259,7 @@ export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
 }
 
 /** The first of a row sets out as its blow begins, and so does the one with all the weight, which is waited for; the others are on their way before. */
-const ownClock = (row: Row): boolean => row.run === 0 || weighs(row);
+const ownClock = (row: Row): boolean => row.run === 0 || weighs(row) || short(row);
 /** How long one of a row is seen to come before it strikes, in ms at the usual pace. */
 const COMES = 470;
 /** What the frame makes of `volleyOf`, for the blows of a row beside each other: one that says less than 1 strikes where the eye is already, and gets .82 of it. */
@@ -263,7 +269,7 @@ export interface SetsOut { wait: number; lead: number; /** How long its own beat
 /** Who of a row is on its way, or sets out, during this beat, which has `ms`. `quick`: 1 at the usual pace, less on a faster one. */
 export function setsOut({ volley }: Blow, ms: number, quick = 1): Map<string, SetsOut> {
   const out = new Map<string, SetsOut>();
-  if (!volley) return out;
+  if (!volley || short(volley)) return out;
   const { next, ...row } = volley, real = ms / told(row);
   let begins = ms;
   next.forEach((ids, i) => {
@@ -382,7 +388,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const lost = off.length ? `; ${comeOff(board, off)}` : '';
       const past = (who: string, whom: string) => ((board.cards[who] as Robot | undefined)?.hits_the_chassis_first && (board.cards[whom] as Robot | undefined)?.parts?.length ? ' past its parts' : '');
       return withAnswers({
-        kind: 'clash', source: e.attacker, targets: [e.blocker!], set, lasts: 1.6, hit: e.hit, back: e.back, through: e.through, side: e.side, off, broken,
+        kind: 'clash', source: e.attacker, targets: [e.blocker!], set, lasts: isCalm((step.beats ?? []) as unknown as Told[]) ? 1.75 : 1.6, hit: e.hit, back: e.back, through: e.through, side: e.side, off, broken,
         says: `${name(board, e.attacker)} hits ${name(board, e.blocker)}${e.stops ? `, whose ${e.stops} stops it` : `${past(e.attacker!, e.blocker!)} for ${e.arrives ?? e.hit}`}, and ${e.stops_back ? `its own ${e.stops_back} stops what comes back` : `takes ${e.arrives_back ?? e.back}${past(e.blocker!, e.attacker!)}`}${lost}${broken.length ? `; ${breaks(broken)}` : ''}${e.through ? `; ${e.through} goes on into ${e.side ? SHOP[e.side] : 'the workshop'}` : ''}`,
       });
     }
@@ -417,7 +423,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
         for (let i = blow + way, last = all; blows[i] && log.indexOf(way > 0 ? blows[i][0] : last[0]) === log.indexOf(way > 0 ? last[last.length - 1] : blows[i][blows[i].length - 1]) + 1; last = blows[i], i += way) out.push(blows[i]);
         return out;
       };
-      const volley = known && blow >= 0 && through.length > 2 ? { nth: blow, of: blows.length, run: beside_(-1).length, next: beside_(1).map((some) => some.map((x) => x.by!)), heavy: known.heavy, kills: known.kills || undefined, many: together(pack) } : undefined;
+      const volley = known && blow >= 0 && through.length > 2 ? { nth: blow, of: blows.length, run: beside_(-1).length, next: beside_(1).map((some) => some.map((x) => x.by!)), heavy: known.heavy, kills: known.kills || undefined, many: together(pack), calm: isCalm(log) || undefined } : undefined;
       return {
         kind: 'blow', source: by, targets: [board[side].core], set, lasts: last * (volley ? volleyOf(volley) / PACED(volley.run) : e.cause === 'overtime' ? 1.8 : 1.25), volley, press: e.cause === 'overtime' || undefined, side, through: amount, thrown: by || e.goes_on ? undefined : e.fires,
         ...(pack.length > 1 && { pack: pack.slice(1) }),

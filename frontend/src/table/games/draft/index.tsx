@@ -12,6 +12,7 @@ import { intro } from './intro';
 import lesson from './lesson.json';
 import { uses, withSigns } from './manual';
 import { diningCar } from './match';
+import { Roll } from './Roll';
 import { allKept, learn, runOf } from './run/api';
 import { RunPage } from './run/RunPage';
 import './draft.css';
@@ -31,7 +32,7 @@ export default defineGame<MagicBoard>({
   },
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   outOf,
-  ends: (steps) => (still() ? 1300 : byBlow(steps) ? 500 : 1700), // after a blow the loser's side has been falling since it was felt
+  ends: (steps) => (still() ? 1300 : byBlow(steps) ? 500 : 1300), // after a blow the loser's side has been falling since it was felt
   drifts: 'heavy', // level, as what goes by a window: the card and its words are one
   // Who makes others sends them out one after the other, and all of them lie there before anything else is done.
   // Who has left and comes back at once stands again.
@@ -47,6 +48,7 @@ export default defineGame<MagicBoard>({
   Board: magicTable(diningCar),
   Face: MagicFace,
   Ending,
+  TurnSign: Roll,
   Picture,
   DoorTop,
   Run: RunPage,

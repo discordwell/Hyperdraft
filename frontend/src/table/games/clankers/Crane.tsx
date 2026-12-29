@@ -2,7 +2,7 @@
  * The crane over the hall. It carries whatever you hold: over the floor, and down onto the mount it would be welded on. Its
  * sign says whose hands are on it, and asks what a card asks.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { say } from '../../audio';
 import { usePlay, Words } from '../../kit';
 import { still } from '../../kit/motion';
@@ -13,7 +13,7 @@ import { bodyOf, cutOf, hangOf } from './art';
 import { programOf } from './beat';
 import { runsHeard } from './sound';
 import { machineSize, standsAt } from './Floor';
-import { across, homesOf, placesOf, sizeOf, type Hall, type Homes, type Spot } from './layout';
+import { across, coreAt, homesOf, placesOf, sizeOf, type Hall, type Homes, type Spot } from './layout';
 import { bolted, Cutout, Duo, hung, Machine, partsOf, type Way } from './Machine';
 import SAID from './said.json';
 import { Lamp, useCraneSide } from './Shift';
@@ -106,8 +106,10 @@ function useTaken(board: Clankers, places: Map<string, Spot>): [Taken | null, ()
 /** The crane from one picture to the next. The load is where it is wanted; the trolley runs after it, and the chain leans between them. */
 interface Hangs { x: number; /** How large the load is, on its way to being as large as it is wanted. */ high: number; y: number; v: number; cart: number; ran: number; said: number }
 
-/** A sheet of theirs that has been read is so large while it does what it says, and goes there so many ms before. */
-const DONE = 0.6, GOES = 340;
+/** So many ms before a program of theirs does what it says one hears it run. */
+const RUNS = 120;
+/** So much larger is it at a desk than the paper of a hand. */
+const DESK = 1.4;
 /** So far the chain may lean. */
 const LEANS = 0.42;
 /** What stands on their order or their program: its name, its price and the words that count now. */
@@ -172,31 +174,42 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
   // A program of theirs is a sheet one reads, and as such it goes to whom it is for.
   const sheet = !!load?.runs && load.theirs, { standsMs, beats } = table, bill = useRef<HTMLDivElement>(null);
   const abreast = !phone && s < 0.65; // a phone held sideways: the picture beside the words, as a card is held up there
-  const [tall, setTall] = useState(phone ? 190 : 260), [read, setRead] = useState(false);
+  const [tall, setTall] = useState(phone ? 190 : 260);
   useLayoutEffect(() => {
     if (!sheet) return;
-    setRead(false);
     if (bill.current?.offsetHeight) setTall(bill.current.offsetHeight / s);
     const timer = setTimeout(() => {
-      setRead(true);
       say('spark', { theirs: true }); // now it runs
-    }, Math.max(0, standsMs - GOES));
+    }, Math.max(0, standsMs - RUNS));
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sheet, load?.id, s]);
+  // It hangs there from first to last, still and large, and strikes from where it hangs: it was shrunk and flown onto the robot after a third of a second, and nobody
+  // could read it (the film report, 2026-12-29). It hides as little as can be of who stands in the hall, and of whom it is for nothing.
+  const sheetAt = useMemo(() => {
+    if (!sheet) return null;
+    const own = load?.over ? places.get(load.over) : undefined, wide = phone ? 166 : abreast ? 250 / s : 216 * DESK, top = hall.girder + (phone ? 26 : 44), least = wide / 2 + 6, from = own?.x ?? hall.mid + (phone ? 0 : 150);
+    const boxes = [...places].flatMap(([id, at]) => {
+      if (!board.cards[id]) return [];
+      const { w, h } = sizeOf(board.cards[id], at), one = { l: at.x - w / 2, r: at.x + w / 2, t: at.y - h, b: at.y + at.r };
+      return id === load?.over ? Array.from({ length: 20 }, () => one) : [one];
+    });
+    for (const who of ['you', 'foe'] as const) { // the number of a workshop is under it for nobody
+      const { x, y } = coreAt(hall, who), r = phone ? 34 : 78;
+      boxes.push(...Array.from({ length: 12 }, () => ({ l: x - r, r: x + r, t: y - r, b: y + r })));
+    }
+    return hangsAt([0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6].map((n) => Math.max(least, Math.min(hall.w - least, from + n * (phone ? 34 : 110)))), top + tall / 2, wide, tall, boxes);
+    // Once for each: it does not move while robots fall.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheet, load?.id, tall, hall]);
   if (card && load?.over && isPart(card) && places.has(load.over)) {
     const robot = board.cards[load.over] as Robot, spot = places.get(load.over)!, { w, h } = sizeOf(robot, spot);
     const on = board.you.robots.includes(load.over) ? -1 : 1;
     const at = bolted(robot, [...partsOf(board, robot), { id: load.id, card }], w, h, on).pop()!;
     goal = { x: spot.x - w / 2 + at.x, y: spot.y - h + at.y - (load.theirs ? (phone ? 3 : 6) : 0), w: at.w, turn: at.turn, flip: at.flip, over: load.theirs ? above(spot.y - h + at.y, at.h, phone ? 40 : 90) : 0 };
   } else if (sheet) {
-    const spot = load?.over ? places.get(load.over) : undefined, wide = phone ? 166 : abreast ? 250 / s : 216, top = hall.girder + (phone ? 26 : 44);
-    if (read && spot) goal = { x: spot.x, y: Math.max(top + (tall * DONE) / 2, spot.y - sizeOf(board.cards[load!.over!], spot).h - (tall * DONE) / 2 + (phone ? 4 : 10)), w: wide, turn: 0, flip: false };
-    else { // to be read: over whom it is for, or beside them where they stand as high as it hangs
-      const clear = !spot || spot.y - spot.h > top + tall - (phone ? 10 : 20), way_ = spot && spot.x > hall.mid ? -1 : 1;
-      const x = !spot ? hall.mid + (phone ? 0 : 150) : clear ? spot.x : spot.x + way_ * (wide / 2 + Math.min(spot.wide, spot.h) / 2 + (phone ? 4 : 14));
-      goal = { x: Math.max(wide / 2 + 6, Math.min(hall.w - wide / 2 - 6, x)), y: top + tall / 2, w: wide, turn: 0, flip: false };
-    }
+    const wide = phone ? 166 : abreast ? 250 / s : 216 * DESK, top = hall.girder + (phone ? 26 : 44);
+    goal = { x: Math.max(wide / 2 + 6, Math.min(hall.w - wide / 2 - 6, sheetAt ?? hall.mid)), y: top + tall / 2, w: wide, turn: 0, flip: false };
   } else if (card && load?.over && places.has(load.over)) {
     const spot = places.get(load.over)!;
     goal = { x: spot.x, y: spot.y - spot.h * 1.05, w: phone ? 74 : 130, turn: 0, flip: false };
@@ -207,7 +220,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
   // Over the floor what you hold is as large as it will stand there.
   const ghost = card && load && !load.theirs && !load.over && cut && !isPart(card) && !board.cards[load.id]?.called ? places.get(load.id) : undefined;
   const wide = goal?.w ?? (ghost ? sizeOf(card!, ghost).w : !card ? 0 : isPart(card) ? (phone ? 104 : 190) * (hangOf(card).size ?? 1) : cut ? (phone ? 118 : 215) : phone ? 92 : 150);
-  const high = sheet ? tall * (read ? DONE : 1) : cut ? (wide * cut.h) / cut.w : wide * 0.86;
+  const high = sheet ? tall : cut ? (wide * cut.h) / cut.w : wide * 0.86;
   const turned = goal ?? (card && isPart(card) ? hung(card, way) : { turn: 0, flip: flipped });
   const paper = !cut; // a card with nothing to build or weld on it
   const needs = !card || !load || load.theirs || goal ? [] : [...asked.spots.keys()].flatMap((spot) => {
@@ -337,7 +350,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
       }
       if (hook.current) hook.current.style.transform = `translate(${at.x * s}px, ${top * s}px) rotate(${lean.toFixed(2)}deg)`;
       if (lamp.current) lamp.current.style.transform = `translate(${at.x * s}px, ${(top + (phone ? 6 : 14)) * s}px) rotate(${(lean * 0.7).toFixed(2)}deg)`;
-      if (hung_.current) hung_.current.style.transform = `translate(${at.x * s}px, ${at.y * s}px) rotate(${(l.goal ? lean * (l.load?.runs ? 0.16 : 0.35) : lean * 0.8 + sways).toFixed(2)}deg)`;
+      if (hung_.current) hung_.current.style.transform = `translate(${at.x * s}px, ${at.y * s}px) rotate(${(l.goal ? lean * (l.load?.runs ? 0.05 : 0.35) : lean * 0.8 + sways).toFixed(2)}deg)`;
       if (lifted.current && lift) {
         lifted.current.style.transform = `translate(${lift.x * s}px, ${lift.y * s}px) rotate(${lift.turn.toFixed(2)}deg) scale(${lift.k.toFixed(3)})`;
         lifted.current.style.opacity = lift.seen.toFixed(2);
@@ -390,7 +403,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
       )}
       {card && sheet && (
         <div ref={hung_} className="clk-load" data-theirs={load!.theirs ? '' : undefined}>
-          <div className="clk-bill" ref={bill} key={load!.id} data-abreast={abreast ? '' : undefined} data-read={read ? '' : undefined} style={{ width: wide * s, marginLeft: (-wide * s) / 2, marginTop: (-tall * s) / 2, scale: read ? String(DONE) : undefined }}>
+          <div className="clk-bill" ref={bill} key={load!.id} data-abreast={abreast ? '' : undefined} style={{ width: wide * s, marginLeft: (-wide * s) / 2, marginTop: (-tall * s) / 2, '--desk': phone || abreast ? 1 : DESK } as CSSProperties}>
             <Cutout card={card} /><Bill card={card} id={load!.id} board={table.coming?.board ?? board} />
           </div>
         </div>

@@ -6,6 +6,7 @@ import { fromNow, still } from '../../kit/motion';
 import { picture, sprite } from './art';
 import { fly, spray } from './bits';
 import { letsLoose } from './Breath';
+import { callOf } from './calls';
 import { BREATH, blowOf, FLIES_MS, LOOKS_LEFT, RINGS_MS, SWELLS, gives, landsIn, letGo, path, wayOf, weightOf, type Way } from './blow';
 import { Slip, Star } from './signs';
 import type { Burst, Stood } from './Sky';
@@ -204,8 +205,9 @@ export function Dues({ stood, burst, taken }: { stood: MutableRefObject<Map<stri
     const ids = burst?.ids ?? [], last = ids.length - 1, string = last > 0 && beat.kind === 'burst' && beat.pair !== true, water = beat.water !== undefined, bangs = burst?.at ?? [], wide = base?.width || 1;
     ids.forEach((id, i) => { // the more it owed, the louder
       const at = stood.current.get(id), owed = at?.debt ?? 0, after = (still() ? bangs[i] - SWELLS : bangs[i]) / 1000, pan = string && at ? ((at.x + at.w / 2) / wide - 0.5) * 1.2 : side / 2;
+      const small = at ? Math.max(-5, Math.min(5, (170 - at.w * 1728 / wide / (wide < 700 ? 2.2 : 1)) / 22)) : 0; // a whale bursts deeper than a roach
       if (string && i === last) say('boom', { after, pan: pan / 2, gain: Math.min(3, ids.length - 3) });
-      else say('fall', { after, pan, ...(string ? { gain: -3 + 3 * i / last, pitch: Math.min(7, i * 1.5) } : { gain: Math.min(4, owed) - 3 }) });
+      else say('fall', { after, pan, ...(string ? { gain: -3 + 3 * i / last, pitch: Math.min(7, i * 1.5) } : { gain: Math.min(4, owed) - 3, pitch: small }) });
       if (!i && !string) say('gasp', { after: 0.2, gain: Math.min(4, owed) - 4 });
     });
     const there = beatMs - 25; // of a string: all of it is at the banner
@@ -417,8 +419,10 @@ export function Blows() {
     const drew = wayOf(board.cards[String(beat.striker)]?.draw);
     /** Heard from the moment it is seen to set out: a slow page would show the contact after its sound. */
     const sounds = () => {
+      const call = weight || !dealt ? callOf(board.cards[String(beat.striker)]?.draw) : null; // the small blows of a crowd have none
+      if (call) say(call.voice, { gain: -2, pan: -pan / 2, pitch: call.pitch });
       if (!still()) say('swish', { after: wound / 1000 * 0.75, gain: weight * 2 - 4, pan: -pan / 2 });
-      say(side ? (['graze', 'hit', 'slam', 'slam'] as const)[weight] : (['bump', 'thump', 'thump', 'thump'] as const)[weight], { after, pan, gain: weight === 3 ? 2 : side ? 0 : weight - 1 });
+      say(!dealt ? 'bump' : side ? (['graze', 'hit', 'slam', 'slam'] as const)[weight] : (['bump', 'thump', 'thump', 'thump'] as const)[weight], { after, pan, gain: weight === 3 ? 2 : side ? 0 : weight - 1 });
       if (side) say('coins', { after: weight === 3 && !still() ? holds / 1000 : after + 0.09, gain: Math.min(6, dealt) - 6, pan });
     };
     const box = own.current, street = box?.closest<HTMLElement>('.fi');
