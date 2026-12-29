@@ -152,6 +152,15 @@ it('an event of theirs says over whom it is aimed at what it does, while it is h
   expect(up('Goatman’s Hex', weak, [])).toBeNull(); // aimed at nobody
 });
 
+// 29: "You play Strip Mine" said nothing of what it brought, and a Wall was missing after "plays Ender Dragon on the front forest square of your base".
+it('the sentence of a card says what it brings and what it destroys, once', () => {
+  const dug = [{ is: 'play', id: 's', side: 'you' }, { is: 'gain', side: 'you', mats: { wood: 3 } }, { is: 'gain', side: 'you', mats: { iron: 1, diamond: 1 } }], board = stand({}, {}, { s: { name: 'Strip Mine', kind: 'event' }, w: { name: 'Wall', kind: 'block', side: 'you' }, x: { name: 'Torch', kind: 'block', side: 'you' }, y: { name: 'Torch', kind: 'block', side: 'you' }, e: { name: 'Ender Dragon' } });
+  const lines = (by: 'you' | 'foe', source: string, label: string, beats: Told[]) => { const all = step(board, by, beats, { kind: 'play', source, label }); return [minecraft.tell!(all as never, board as never), ...insideOf(all as never, board as never, minecraft as never, page, true).map((l) => l.says)]; };
+  expect(lines('you', 's', 'Play Strip Mine', dug)).toEqual(['plays Strip Mine (+3 wood, +1 iron, +1 diamond)']);
+  const base = { ...board, you: { ...board.you, base: board.you.base.map((q, i) => (i < 3 ? { ...q, piece: ['w', 'x', 'y'][i] } : q)) } }, after = step(world, 'foe', ['w', 'x', 'y'].map(dies), { kind: 'play', source: 'e', label: 'Play Ender Dragon on the front forest square of your base (your Wall 4 → 0)', board: { ...world, cards: { ...world.cards, e: board.cards.e } } });
+  expect([minecraft.tell!(after as never, base as never), ...insideOf(after as never, base as never, minecraft as never, page, true).map((l) => l.says)]).toEqual(['plays Ender Dragon and destroys your Wall and 2 Torches']);
+});
+
 // 23: "gone: Iron Golem" of one that a Shulker Sentry had sent back to its owner's hand, and not a word of a Bed.
 it('says of a thing that it is gone when it was destroyed, the Bed too, and not when it went back to a hand', () => {
   const before = stand({ hills: ['g'] }), said = (after: McBoard, ...beats: Told[]) => insideOf(step(after, 'foe', beats) as Step, before, minecraft as never, page).map((l) => l.says).join('\n');

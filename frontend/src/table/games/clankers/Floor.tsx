@@ -4,7 +4,7 @@ import { Thing, useArrival, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { say } from '../../audio';
 import type { Who } from '../../types';
-import { cutOf, hangOf } from './art';
+import { cutOf, hangOf, wreckOf } from './art';
 import { clockOf, lossOf, strikesAs, styleOf, type SetsOut } from './beat';
 import { atMost, Does, doesWide, Hangs, Left, Wards, doingOf, type Ahead } from './does';
 import { fades } from './fades';
@@ -256,14 +256,15 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
   }, [struck]);
   const { s, phone } = hall, { mid, foot, w, high } = aiAt(hall, who, card);
   const box = phone ? 100 : 236, deep = phone ? 17 : 52;
-  const worn = wornOf(left), row = loss ? blow!.volley ?? (blow!.fires && blow!.wave) ?? blow!.answers?.find((a) => a.side === who) : undefined;
+  const worn = wornOf(left), wreck = worn > 3 ? wreckOf(card) : null, edge = mid - w / 2; // what hangs off it stays inside the hall
+  const aside = wreck ? Math.min(0, hall.w - 3 - edge - (wreck.x + wreck.w) * w) + Math.max(0, 3 - edge - wreck.x * w) : 0;
+  const row = loss ? blow!.volley ?? (blow!.fires && blow!.wave) ?? blow!.answers?.find((a) => a.side === who) : undefined;
   return (
     <Thing id={side.core} className="clk-core" data-shop={shopOf(card.name)} data-side={who} data-worn={worn || undefined} label={`${card.name}, workshop ${side.workshop}`}
       style={{ left: (mid - box / 2) * s, top: (foot - high) * s, width: box * s, height: (high + deep) * s, '--row': 300 } as CSSProperties}>
       <span className="clk-box" style={{ height: (deep + (phone ? 4 : 10)) * s }} />
-      <span ref={ai} className="clk-ai" data-pressed={row ? '' : undefined} style={{ width: w * s, height: high * s, left: ((box - w) / 2) * s, top: 0, '--press': row ? (row.nth + 1) / row.of : 0 } as CSSProperties}>
-        <Cutout card={card} />
-        <Worn card={card} level={Math.min(3, worn)} />
+      <span ref={ai} className="clk-ai" data-pressed={row ? '' : undefined} data-wreck={wreck ? '' : undefined} style={{ width: w * s, height: high * s, left: ((box - w) / 2) * s, top: 0, '--press': row ? (row.nth + 1) / row.of : 0 } as CSSProperties}>
+        {wreck ? <img decoding="sync" className="clk-wreck" src={wreck.src} alt="" draggable={false} style={{ left: (wreck.x * w + aside) * s, top: wreck.y * high * s, width: wreck.w * w * s, height: wreck.h * high * s }} /> : <><Cutout card={card} /><Worn card={card} level={Math.min(3, worn)} /></>}
         {worn > 1 && <span className="clk-smoke">{Array.from({ length: Math.min(3, worn) }, (_, i) => <i key={i} style={{ '--n': i } as CSSProperties} />)}</span>}
       </span>
       <span className="clk-front-box" style={{ height: deep * s }} />
