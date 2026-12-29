@@ -52,8 +52,9 @@ const grey: Skin = {
       return loadFaces(fonts, ['400 20px "Kalam"']);
     },
   },
-  // Where a card is let go, its words say.
-  card: { kind: "none", rarity: (face) => <Rung face={face} />, rarityRoom: (face) => (SIGNS[face.rarity] === undefined ? 0 : 24) },
+  // Where a card is let go, its words say. `works`: over the card's edge, clear of the sign in its corner. Regression (2026-12-28): at the shell's
+  // own place the number of his cards it works with lay on that sign, on every card on offer that had one.
+  card: { kind: "none", rarity: (face) => <Rung face={face} />, rarityRoom: (face) => (SIGNS[face.rarity] === undefined ? 0 : 24), works: { top: -19, right: -6 } },
   // The game's own, each read as `--game-<name>`: the plan's ground, houses, water and kerbs, the wall of his room, the mirror.
   game: { land: INK.land, list: INK.list, house: INK.house, water: INK.water, kerb: INK.kerb, wall: INK.wall, glass: INK.glass, week: INK.lawn, slate: INK.slate, moss: INK.moss, plum: INK.plum, amber: INK.amber, red: INK.red, dusk: INK.dusk, door: INK.door },
 };
