@@ -127,4 +127,7 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a3_first_out: "way_out",
   beast_a3_queue: "queue_hall",
   beast_a3_extra_dog: "dog_avenue",
+  beast_a2_front_desk: "front_desk",
+  beast_a2_sign_in: "visitors_book",
+  beast_a3_parking: "visitor_parking",
 };
