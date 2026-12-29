@@ -15,7 +15,7 @@ export function hemmed(name: string, d: string, wide: number): string {
     let path = '';
     const go = ([x, y]: Point, by?: Point) => { path += path ? (by ? `Q${by.map(Math.round).join(' ')} ` : 'L') : 'M'; path += `${Math.round(x)} ${Math.round(y)}`; };
     for (let i = 0; i < whole.length; i++) {
-      const on = ends.findIndex((is) => is(whole[i]));
+      const on = ends.findIndex((is) => is(whole[i]) && whole[i + 1] && is(whole[i + 1]));
       let last = i;
       while (on >= 0 && last + 1 < whole.length && ends[on](whole[last + 1])) last++;
       const [from, to] = [whole[i], whole[last]], long = Math.hypot(to[0] - from[0], to[1] - from[1]);
@@ -34,7 +34,7 @@ export function hemmed(name: string, d: string, wide: number): string {
           go(put(end, 2 + r() * 16), put((n - 0.5 + (r() - 0.5) * 0.24) / tips, hollow * (0.55 + r() * 0.4)));
         }
       }
-      i = last;
+      i = last - (ends.some((is, n) => n !== on && is(to) && whole[last + 1] && is(whole[last + 1])) ? 1 : 0); // round a corner of the painting
     }
     return `${path}Z`;
   }).join('');
