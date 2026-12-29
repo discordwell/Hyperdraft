@@ -152,15 +152,15 @@ export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", kicks: "Kick" }
 /**
  * The King in gold (mechanics/course/foes/kinggold.ts): his number as he comes in, what he hangs on after his first
  * move, how many times as much after each one since, and in how many `parts` his health bar is cut. Regular and Hard. So
- * with nothing taken off it his number on Hard is 8, 24, 72, 216, 648: his first blow, on turn two, is 24, and nobody
- * stands before the third turn's who takes nothing off and has no Guard. As asked, 2026-12-24: "Yes, on Hard only. A first
- * plate of 16. That a row without a small hit and without Guard loses on the third turn is right on Hard, as long as it
- * stands on the page a turn before" (client/signs.tsx `gilds`). With a first plate of 8 (8, 16, 40, 112, 328) he took 5
- * health a meeting, and none at all in 5 of 9. With twice as much each time
- * and his Two Blows on turn three, the strongest test player's packs lost no health to him in 16 fights of 18. On Regular
- * it is twice as much each time (8, 17, 35, 71, 143 as Regular's hits have it, content/hard.ts), since a pack that is not strong is not to meet two blows of 112 there.
+ * with nothing taken off it his number on Hard is 8, 24, 52, 101, 187. `answers`: the part of his number he strikes back with at a
+ * notch, one in so many.
+ *
+ * 2026-12-28 (next.md, point 2: the last boss cost nothing). Until then it grew threefold each time on Hard (8, 24, 72, 216) and
+ * twofold on Regular, and that clock was all he had. Twenty packs that had come to a King on Hard, twice each: he ended 12 of 40, 17
+ * of the 28 who beat him lost nothing, and after the sixth turn 1 of 12 beat him. As it is now he ends 9 of 40, and whoever beats him
+ * loses 22 health, on the third turn as on the sixth. With his whole number for an answer, those done by the fourth turn paid 38.
  */
-export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number } = { hp: [1200, 2000], starts: rulesBlow(6, 8), each: rulesBlow(6, 16), grows: [2, 3], parts: 8 };
+export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number; readonly answers: number } = { hp: [1200, 2000], starts: [5, 8], each: [5, 16], grows: [1.5, 1.75], parts: 8, answers: 2 };
 
 const CALL_THE_ROWS = "Call the Rows";
 /** His one move of two unlike hits: the first of them reaches past her walls. */

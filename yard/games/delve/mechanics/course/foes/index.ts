@@ -4,7 +4,7 @@
 
 import type { ActionId, CardUid, Effect, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent, PartView, SizedAttack } from "../../../../../packages/core/src/index.ts";
 import { actionDef, attackNow, cloneState, computeHit, createLog, dealHit, emitMech, encSim, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, partsOf, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
-import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
+import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, HitFlag, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
 import { comesForward, darkRise, drawnIn, workNoise, staysBehind, turnedTimes } from "../../noise/index.ts";
@@ -202,7 +202,7 @@ export function seenInDark(es: EncSim, c: CourseState, uid: FoeRef): boolean {
 }
 
 /** The blows at Wren that are said with what they land for. */
-const AT_HER: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "jumps", "bite", "pick", "rolls", "treads", "erupts", "stretch", "tunnels"]);
+const AT_HER: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "jumps", "bite", "pick", "rolls", "treads", "erupts", "stretch", "tunnels", "answers"]);
 
 /**
  * Says what a foe does to something of Wren's: the one event of every sign. Regression (a player by hand, 2026-12-27): of a
@@ -248,6 +248,9 @@ export const foeLit = (es: EncSim, c: CourseState, foe: FoeRef): boolean => lit(
 /** A hit of a foe's of `n`, of its move or beside it, as her keepsakes leave it (keepsake point `foeSize`: Hard Hat, Leather Apron, Pocket Mirror), before its statuses. */
 export const keptOff = (es: EncSim, c: CourseState, foe: FoeRef, n: number, flags: readonly string[]): number =>
   atPoint("foeSize", { es, c, n, unlit: !foeLit(es, c, foe), past: flags.includes("reach") && !behindWalls(c) });
+
+/** The words of a blow a foe's rule sizes as it strikes it (`FoeCtx.strike`). */
+const PAST_WALLS: readonly HitFlag[] = ["reach"];
 
 /** What a hook is given; `was` is the foe as it stood, for one that has just fallen and is off the board. */
 function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: EnemyState | null = null): FoeCtx {
@@ -295,11 +298,11 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     sign,
     steps: (who, block, by) => say(es, { foe: who, kind: "steps", on: { block }, ...(by === undefined ? {} : { by }) }),
     beside: () => lands(beside()),
-    strike: (kind, on) => {
-      if (asks === undefined || !stands()) return;
-      const n = beside();
+    strike: (kind, on, amount) => {
+      if ((asks === undefined && amount === undefined) || !stands()) return;
+      const words = amount === undefined ? flags : PAST_WALLS, n = amount === undefined ? beside() : keptOff(es, c, foe, amount, words);
       sign(kind, on, lands(n));
-      hits(n, was === null ? withBehind(es, flags) : flags);
+      hits(n, was === null ? withBehind(es, words) : words);
     },
     strikeOver: (amount, most) => {
       if (amount <= 0 || !stands()) return;
