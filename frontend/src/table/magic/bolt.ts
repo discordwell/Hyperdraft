@@ -72,13 +72,15 @@ export interface Bolt {
   /** What it does, in damage; and that somebody dies of it for good: the last of a match. */
   much: number;
   last: boolean;
+  /** All but whom it strikes lies in the dark already (`stepsBack`): it only lights that up. */
+  veiled?: boolean;
   glow: string;
   /** What it is outlined in, as all that is drawn on that table. */
   ink?: string;
 }
-export function bolt({ from, to, lands, much, last, glow, ink = '#14243c' }: Bolt): Bit[] {
+export function bolt({ from, to, lands, much, last, veiled, glow, ink = '#14243c' }: Bolt): Bit[] {
   const wide = Math.min(30, 12 + much * 2.6) * (last ? 1.45 : 1) * Math.min(1, 0.62 + Math.hypot((to[0]?.x ?? 0) - from.x, (to[0]?.y ?? 0) - from.y) / 900);
-  const { dims, finds, stands, gap, again, fades } = BOLT, begins = lands - finds, dark = last ? 0.5 : 0.3, on = begins - dims;
+  const { dims, finds, stands, gap, again, fades } = BOLT, begins = lands - finds, dark = veiled ? 0 : last ? 0.5 : 0.3, on = begins - dims;
   const ways = to.map((t, i) => { const a = i ? to[i - 1] : from; return [strokeOf(a, t), strokeOf(a, t)] as const; });
   const sky: Bit = { // the light of the whole table
     after: on, lives: dims + LIVES,

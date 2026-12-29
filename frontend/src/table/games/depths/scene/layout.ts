@@ -35,7 +35,7 @@ export interface Metrics {
 }
 
 /** On a phone that lies on its side what they have stands in the upper right corner down to the water, so wide, and no ship under it (`.dp-foe` in depths.css). */
-const CORNER = 150;
+const CORNER = 180;
 /** A window lower than this is a phone on its side (`depths.css` says the same). */
 const LOW = 480;
 export function measure(W: number, H: number): Metrics {
@@ -296,8 +296,8 @@ export class Berths {
     const needs = (side: Who) => rows[d][side].reduce((sum, id) => sum + lengthOf(board.cards[id], side) * m.boat * LOOSE, 0), [from, end] = this.span(m, who, needs('you'), needs('foe'));
     // Up there lie the small cards of standing orders, in both corners, and they cut a ship and her numbers in two (S3, Y3, Q16, 2026-12-29).
     if (d) return [who === 'foe' ? Math.max(from, m.left + tip(m)) : from, Math.min(end, this.edge(m, d, who))];
-    const cards = (side: Who) => (board[side].standing?.length ?? 0) + (board[side].unguarded ? 1 : 0), each = m.phone ? 42 : 76, mine = cards('you'), theirs = cards('foe'), corner = m.lies ? CORNER : 0;
-    const left = mine ? (m.phone ? 8 : m.left) + mine * each + tip(m) / 2 : 0, right = theirs || corner ? m.W - corner - (theirs ? theirs * each + (m.phone ? 6 : 22) : 0) : Infinity;
+    const cards = (side: Who) => (board[side].standing?.length ?? 0) + (board[side].unguarded ? 1 : 0), each = m.phone ? 51 : 84, mine = cards('you'), theirs = cards('foe'), corner = m.lies ? CORNER : 0;
+    const left = mine ? (m.phone ? 10 : m.left) + mine * each + tip(m) / 2 : 0, right = theirs || corner ? m.W - corner - (theirs ? theirs * each + (m.phone ? 10 : 22) : 0) : Infinity;
     return [Math.max(who === 'foe' ? Math.max(from, m.left + tip(m)) : from, left), Math.min(end, this.edge(m, d, who), right)];
   }
 

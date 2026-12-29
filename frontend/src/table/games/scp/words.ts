@@ -65,7 +65,8 @@ export const SAYS = {
     if (known(on)) return n ? `${n} heat${n >= 5 ? ', the most there can be' : ''}: this lie burns ${some(n, 'card')} more.` : '0 heat. Each one makes this lie burn 1 card more.';
     return n ? `${n} heat${n >= 5 ? ', the most there can be' : ''}: a lie burns ${some(n, 'card')} more, and a monster that needs ${n === 1 ? 1 : `${n} or less`} can be locked up.` : '0 heat. Each one makes a lie burn 1 card more, and brings a monster nearer to being locked up.';
   },
-  office: (n: number) => `The guards' hand: ${n}. Whoever breaks in here sees one card of it: a monster is stolen, anything else stays.`,
+  office: (n: number, open = true) => open ? `The guards' hand: ${n}. Whoever breaks in here sees one card of it: a monster is stolen, anything else stays.` : `The guards' hand: ${n}. The office has been broken into this turn, and only once a turn can it be.`,
+  officeHeat: (n: number) => `${n} heat, as long as this break-in lasts. If the card seen in the office is no monster, ${some(n, 'card')} burn${n === 1 ? 's' : ''}.`, // an alarm before the office said +1, and no heat was to be seen anywhere (2026-12-29)
   cameBack: "It went back to the guards' hand.",
   empty: (guards: boolean) => (guards ? 'An empty cell. Any card can be laid here, face down.' : 'An empty cell. There is nothing in it to steal.'),
   way: 'Up to 3 doors can stand here.',
@@ -239,7 +240,11 @@ export function onCurtain(raw: Raw, all: Raw[], { cards }: Scp): boolean {
 
 /** "burns 2 cards: Chief Sato, Dead Drop", for the record: the great picture shows the same. */
 const burning = (burned: string[], { cards }: Scp, back: Record<string, Card> = {}): string => `burns ${some(burned.length, 'card')}: ${burned.map((c) => nameIn(c, back, cards)).join(', ')}`;
-const nameIn = (id: string, back: Record<string, Card>, cards: Scp['cards']): string | undefined => (back[id] ? `${back[id].name}${back[id].returns ? ', which goes back to the hand' : ''}` : cards[id]?.name);
+/** With what the card does as it burns: the thieves drew two for it, and nothing said why (2026-12-29). */
+const nameIn = (id: string, back: Record<string, Card>, cards: Scp['cards']): string | undefined => {
+  const card = back[id] ?? cards[id], does = /If it burns(?: instead| itself)?, ([^.]+)\./.exec(card?.text ?? '')?.[1];
+  return !card ? undefined : back[id]?.returns ? `${card.name}, which goes back to the hand` : `${card.name}${does ? ` (${does})` : ''}`;
+};
 /** Cards that burned and are in the thieves' hidden hand again: what they are, for they burned before everybody's eyes. */
 const backIn = (raws: Raw[]): Record<string, Card> => Object.assign({}, ...raws.filter((b) => b.what === 'burn' && b.back).map((b) => b.back));
 const shownAs = (back: Record<string, Card>): Record<string, Card> => Object.fromEntries(Object.entries(back).map(([id, card]) => [`cards.${id}`, card]));

@@ -80,9 +80,9 @@ def _hidden(g, me, m):
         g.burn(me, card, down=True)
 
 
-minion(H, "beetle_keeper", "Beetle Keeper", 2, 2, 2, "When this dies, a trap from your deck goes face down into your hearth.",
+minion(H, "beetle_keeper", "Beetle Keeper", 2, 2, 2, "When this dies, burn a trap from your deck.",
        "ravnica/drudge_beetle", dies=_hidden, worth=2,
-       across="When this dies, a trap from their deck goes face down into their hearth.")
+       across="When this dies, they burn a trap from their deck.")
 
 
 def _again(g, me, m, seat, info):

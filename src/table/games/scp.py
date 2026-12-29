@@ -214,7 +214,8 @@ def lies(s: Any, heat: int, me: int, known: int = -1) -> list[dict[str, Any]]:
 
     def named(c: int, n: int) -> dict[str, Any]:
         card = s.cards[c]
-        return takes(c, n, name=card.name, art=art(card), **worded(card.text, GUARDS, me))
+        also = "crew" if card.key == "folder" and any(s.cards[x].kind == C.CREW for x in s.table[THIEVES]) else "match" if card.key == "curfew" and s.seat == THIEVES and s.acts > (0 if s.run else 1) else None
+        return takes(c, n, name=card.name, art=art(card), also=also, **worded(card.text, GUARDS, me))  # what is no card: its picture said 2, and somebody of the crew was gone as well (2026-12-29)
 
     if known >= 0:
         return [named(known, 1)]
@@ -432,6 +433,7 @@ class SCP(TableGame):
 
         run = s.run
         return {"turn": min((s.turn + 1) // 2, C.MAX_TURNS // 2), "last_turn": C.MAX_TURNS // 2, "active": "you" if s.seat == me else "foe",
+                "ended": None if s.over is None else "you" if s.over[0] == me else "foe",  # in a preview too: nothing said that the card one held would win (2026-12-29)
                 "you": side(me), "foe": side(1 - me),
                 "office": {**cell(OFFICE), "open_to_run": "office" not in s.once},
                 "cells": [cell(p) for p in range(1, len(s.cells))], "unseen": not_seen,

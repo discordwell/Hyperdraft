@@ -10,9 +10,13 @@
   {
    "name": "Break their Bed in the first night",
    "lines": [
-    "With Raider, Compleated Dominion or Box of Horrors, put monsters onto dark squares beside the Bed on your third turn. From your next turn on they can strike it. Without it their next fall is the end."
+    "With Raider, Compleated Dominion or Box of Horrors, put monsters onto dark squares beside the Bed on your third turn, such as [Zombie], [Compleated Steve] or [Shadow Crawler]. From your next turn on they can strike it. Without it their next fall is the end."
    ],
-   "cards": []
+   "cards": [
+    "Zombie",
+    "Compleated Steve",
+    "Shadow Crawler"
+   ]
   },
   {
    "name": "Fill them with oil",
@@ -59,7 +63,7 @@
   }
  ],
  "mistakes": [
-  "Striking with every mob you have. What has struck guards nothing until your next turn. Keep one awake in each lane where they could hurt you.",
+  "Striking with every mob you have. What has struck is tired and guards nothing until your next turn. Keep one awake in each lane where they could hurt you.",
   "Striking only at the player while their Bed stands. The Bed gives them 20 new health and has only 6 itself. Break it first: with nothing in the way, two strikes down the hills with an [Iron Sword] do it.",
   "Leaving the hills open in front of your own Bed. It stands on the back square behind the hills. Put a [Wall] before it, or keep a guard in the hills.",
   "Leaving wood and stone unspent while your base is dark and night is near. Before you end your second turn, put a [Torch] on the middle forest and middle cave squares and a [Wall] on the front hills square, for 2 wood and 2 stone. Then no empty square is dark. Pay for workers and mobs first. Against the Builder you need none of this.",
@@ -67,7 +71,7 @@
   "Mining where enemy mobs stand and you have no guard. You stand there until your next turn, and they can strike you past your walls.",
   "Letting night fall on your folk workers without a torch. Most folk cannot mine in a dark lane. A [Torch] there costs 1 wood.",
   "Mining the lane in which your worker stands. Each lane is mined once a turn, so your worker is left with nothing.",
-  "Going to the cave when your hand needs wood or stone. The cave gives neither. Mine what the next card you want to play costs.",
+  "Going to the cave when your hand needs wood or stone. The cave gives neither. Mine what the next card you want to play costs: wood for a [Chest], wood and stone for a [Villager Mason].",
   "Putting valuable buildings on the front squares. Strikes meet those first. Put a [Chest] or a [Mycosynth Garden] on the back square behind the forest or the cave."
  ],
  "helps": {

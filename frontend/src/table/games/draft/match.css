@@ -64,7 +64,9 @@
   [data-dress=car] .mx-near .mx-player[data-who] .mx-who { top: calc(50% + var(--sill) / 2 - 1px); bottom: auto; translate: 0 -100%; } [data-dress=car] .mx-near .mx-mana { top: calc(50% + var(--sill) / 2 + 1px); bottom: auto; translate: none; }
   [data-dress=car] .mx-player .dr-lamp, [data-dress=car] .mx-player[data-who=foe] .dr-lamp { width: 36px; height: 54px; }
   [data-dress=car] .mx-life em, [data-dress=car] .mx-life .t-then { font-size: 21px; -webkit-text-stroke-width: 4px; } [data-dress=car] .mx-near .mx-player:has(> .mx-life em > i) .mx-who { visibility: hidden; } /* a range takes the place of "You" */
-  [data-dress=car] .mx-opens:not(.dc-tells) { right: 262px; } /* "New hand" stands beside it */
+  [data-dress=car] .mx-opens:not(.dc-tells) { right: 262px; top: calc(var(--far) + .5 * var(--row)); font-size: 18px; } /* "New hand" stands beside it */
+  /* The hand one is to keep or not is seen whole: its lower half lay under the edge while the table over it was empty. */
+  [data-dress=car][data-asked=mulligan] .t-hand.mx-hand { top: calc(100cqh - 238px); z-index: 11; }
   [data-dress=car]:not(:has(.mx-again)) .mx-hand { left: 10px; right: 246px; } /* so much of each card is free that its name is read */
   .t-table[data-game=draft] .mx :is(.mx-unit, .mx-other) > .mx-unit-in > .mx-name { top: 0; bottom: auto; padding: .15em .35em .8em; background: linear-gradient(rgb(16 14 40 / .84) 50%, transparent); line-height: 1.02; } .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in > .mx-name { font-size: clamp(9px, calc((100cqw - 6px) / var(--word, 8) / .56), max(10.5px, min(12.5cqw, 170cqw / var(--chars, 16)))); } .t-table[data-game=draft] .mx .mx-other > .mx-unit-in > .mx-name { padding-inline: 2px; font-size: clamp(6px, calc((100cqw - 5px) / var(--word, 8) / .57), 10px); } /* small, but whole: "Bonesplitter" was cut */
   .t-table[data-game=draft] .mx-unit .mx-signs { top: auto; bottom: 2px; left: 2px; gap: 1px; max-width: calc(100cqw - 42px); } .t-table[data-game=draft] .mx-unit .mx-signs > i { width: 15px; height: 15px; } .t-table[data-game=draft] .mx-unit .mx-signs > .mx-snail { width: 22px; height: 15px; } .t-table[data-game=draft] .mx-unit .mx-signs:has(> :nth-child(2)) > * { width: 14px; height: 14px; } .t-table[data-game=draft] .mx-unit .mx-signs:has(> :nth-child(2)) > .mx-snail { width: 18px; } .t-table[data-game=draft] .mx-unit .mx-signs:has(> :nth-child(3)) > * { width: 11px; height: 11px; } .t-table[data-game=draft] .mx-unit .mx-signs:has(> :nth-child(3)) > .mx-snail { width: 14px; } /* beside the numbers and not under them */
@@ -163,6 +165,8 @@
 [data-dress=car][data-lost=foe] .mx-horizon[data-who=foe] .dr-shutter, [data-dress=car][data-lost=you] .mx-horizon[data-who=you] .dr-shutter { transform: none; transition: transform .16s calc(.5s + var(--at, 0) * 70ms) cubic-bezier(.5, 0, 1, 1); }
 .mx-horizon > :nth-child(2) { --at: 1; } .mx-horizon > :nth-child(3) { --at: 2; } .mx-horizon > :nth-child(4) { --at: 3; } .mx-horizon > :nth-child(5) { --at: 4; } .mx-horizon > :nth-child(6) { --at: 5; } .mx-horizon > :nth-child(n+7) { --at: 6; }
 [data-dress=car][data-lost=foe] .mx-player[data-who=foe] .dr-die:not([data-broken]), [data-dress=car][data-lost=you] .mx-player[data-who=you] .dr-die:not([data-broken]) { animation: dr-tips .7s .12s cubic-bezier(.3, 0, .4, 1) both; }
+/* Who begins, and that the other one draws a card for it, on a plate of the car's own nickel (it was a sentence across the table). */
+[data-dress=car] .mx-opens:not(.dc-tells) > span { display: inline-flex; align-items: center; gap: .6em; padding: .28em .9em .34em; border: 4px solid #a9b8bf; border-radius: 13px; background: linear-gradient(#17606b, #0f4650); color: #fff5dc; box-shadow: 0 6px 14px rgb(20 16 50 / .4), 0 0 0 1px rgb(20 36 60 / .5); pointer-events: auto; }
 /* A Vehicle says its name however small it lies: nothing else does while it is no creature. */
 @container (max-width: 54px) { .t-table[data-game=draft] .mx .mx-other:has(.mx-once) > .mx-unit-in > .mx-name { display: block; padding-bottom: 0; } .t-table[data-game=draft] .mx .mx-other:has(.mx-once) .mx-snail { top: auto; bottom: 20px; left: 2px; } }
 /* On a full table at a desk the cards are as small as that too: the name goes above, where nothing stands beside it. */
@@ -213,5 +217,9 @@
 .dc-told-snail svg { width: 38px; height: 26px; }
 .dc-told-tick { width: 26px; height: 26px; border-radius: 50%; background: var(--t-aim, #d5302c); color: #fff; } .dc-told-tick svg { width: 16px; height: 16px; } .dc-told-tick[data-of=gone] { background: var(--mx-ink); }
 .dc-told-crossed { width: 28px; height: 28px; border-radius: 50%; background: var(--t-bad, #c22a25); color: #fff; box-shadow: 0 0 0 2px var(--mx-ink); } .dc-told-crossed svg { width: 58%; }
-/* Over where it would lie the card is small, or it covers the creature that is shown standing there (2026-12-24). */
-.t-table[data-game=draft] .t-held[data-aimed] .t-held-card { scale: .5; transition: scale .16s; }
+/* Over where it would lie the card is a little smaller and hangs over the pointer, so that the creature shown standing there is seen (2026-12-24: it covered it; 2026-12-29: at half its size it was a stamp). */
+.t-table[data-game=draft] .t-held[data-aimed] .t-held-card { scale: .82; translate: 0 -26%; transition: scale .16s, translate .16s; } .t-table[data-game=draft] .t-held[data-aimed][data-from=table] .t-held-card { scale: .72; translate: 0 26%; } /* toward your own side: over the pointer it lay on the numbers one is weighing */
+@media (max-width: 700px), (max-height: 500px) { .t-table[data-game=draft] .t-held[data-aimed]:not([data-from=table]) .t-held-card { scale: .62; translate: 0 16%; } } /* over a finger it hangs already: higher it left the window */
+.t-table[data-game=draft] .t-held[data-falls] .t-held-card { translate: none; }
+/* Whoever is pulled out of the row is not there meanwhile. */
+.t-table[data-game=draft] .mx-row .mx-unit[data-carried] > .mx-unit-in { opacity: .28; filter: grayscale(.7); transition: opacity .12s; }

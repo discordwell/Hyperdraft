@@ -230,6 +230,14 @@ export function refusedAt(moves: readonly Move[], hold: Hold, spot: Spot): strin
   return moves.find((m) => !can(m) && m.source === hold.source && spotsOf(m).join() === at.join())?.why_not ?? null;
 }
 
+/** Why a card cannot be played itself, where all that would still take it is something else on the table (`game.moves` gives that move to the card once more):
+ * Archive Sprint, which The Broken Auction would have bought, was told to choose what it goes for, and nothing said that the deck was too small for it (SCP, 2026-12-29). */
+export function ownRefusal(moves: readonly Move[], hold: Hold): string | null {
+  const open = openTo(moves, hold);
+  if (hold.source === null || hold.picked.length || !open.length || !open.every((m) => moves.some((o) => o.id === m.id && o.source !== m.source))) return null;
+  return moves.find((m) => m.source === hold.source && !can(m) && spotsOf(m).length === 0)?.why_not ?? null;
+}
+
 /** The spots it is refused at so, each with the move that says why. */
 export const refusedSpots = (moves: readonly Move[], { source, picked }: Hold): ReadonlyMap<Spot, readonly Move[]> => new Map(
   picked.length ? [] : moves.filter((m) => !can(m) && m.source === source && spotsOf(m).length === 1).map((m): [Spot, Move[]] => [spotsOf(m)[0], [m]]));
