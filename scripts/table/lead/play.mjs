@@ -381,7 +381,16 @@ if (!FILM && !process.env.MATCH && looksAt) {
   await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play', { timeout: 20000 })
 }
 
+/** A game that holds its first hand out to be read waits for a press (Depths; the owner's word for all games, 2026-12-29). */
+const reads = async () => {
+  if (game !== 'depths') return
+  const go = page.locator('.dp-first-go')
+  for (let i = 0; i < 10 && !await go.count(); i++) await wait(200)
+  if (!await go.count()) return
+  await wait(2200); await shot(`play-${game}-${size}-first-hand`); reel?.mark('the first hand has been read'); await (touch ? go.tap() : go.click()).catch(() => {}); await wait(400)
+}
 // ---------------------------------------------------------------- the match
+await reads()
 let n = 0, before = '', s = null
 const laidDown = `${process.env.HANDS ?? `${homedir()}/hands`}/lines/${process.env.MATCH}.json`, line = existsSync(laidDown) ? JSON.parse(readFileSync(laidDown)) : [] // near_end.py
 const kinds = new Set()

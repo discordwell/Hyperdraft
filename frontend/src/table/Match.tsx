@@ -174,7 +174,7 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
           <Motion covered={covered} opens={opens} onDeals={setDealing} />
           <Sounds covered={covered} opens={opens} ends={ended !== 'no'} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
-          <TurnCalls table={table} game={game} opens={opens} covered={covered || dealing} />
+          <TurnCalls table={table} game={game} opens={opens} covered={covered || dealing || !!table.held} />
           <Announce />
           <Held />
           <AskedChoice />

@@ -245,8 +245,8 @@
 /* A boat on her card (Face.tsx): the light comes from above as in the sea, and the water is as deep as she goes. */
 .dp-face-boat { position: absolute; inset: 0; overflow: hidden; border-radius: 1px; background: linear-gradient(104deg, transparent 22%, rgb(226 250 232 / .3) 27%, transparent 34%, transparent 42%, rgb(226 250 232 / .2) 46%, transparent 52%, transparent 62%, rgb(226 250 232 / .14) 66%, transparent 71%), linear-gradient(#8fd0c4, #3f9a9f 26%, #17606f 58%, #0b3446); }
 .dp-face-boat[data-lies=deep] { background: linear-gradient(104deg, transparent 24%, rgb(206 240 236 / .16) 28%, transparent 34%, transparent 50%, rgb(206 240 236 / .1) 54%, transparent 60%), linear-gradient(#4f9fa9, #226b80 28%, #0f4058 60%, #061d2c); }
-.dp-face-boat:is([data-lies=on], [data-lies=over]) { background: linear-gradient(transparent 55%, rgb(232 250 238 / .85) 55.6%, rgb(120 196 190 / .5) 58%, transparent 63%), linear-gradient(transparent 56%, #3f9a9f 56%, #14566a 78%, #0b3446), url('./paint/sky.webp') 30% 0 / auto 62% no-repeat, #cfd8cf; }
-.dp-face-boat img { position: absolute; max-width: none; filter: brightness(1.28) contrast(1.06) drop-shadow(0 6px 7px rgb(3 24 34 / .5)); }
+.dp-face-boat:is([data-lies=on], [data-lies=over]) { --at: calc(56% - var(--up, 0%)); background: linear-gradient(transparent calc(var(--at) - 1%), rgb(232 250 238 / .85) calc(var(--at) - .4%), rgb(120 196 190 / .5) calc(var(--at) + 2%), transparent calc(var(--at) + 7%)), linear-gradient(transparent var(--at), #3f9a9f var(--at), #14566a calc(var(--at) + 22%), #0b3446), url('./paint/sky.webp') 30% 0 / auto 62% no-repeat, #cfd8cf; }
+.dp-face-boat img { position: absolute; max-width: none; margin-top: calc(-1 * var(--up, 0%)); filter: brightness(1.28) contrast(1.06) drop-shadow(0 6px 7px rgb(3 24 34 / .5)); }
 .dp-face-price, .dp-face-worth, .dp-face .dp-reach { --s: 23.5cqw; position: absolute; }
 /* What a boat costs and what one gets for it stand at one edge, the left one: a fan leaves that free of every card. */
 .dp-face-price { left: -5cqw; top: -8cqw; display: flex; }
@@ -459,7 +459,7 @@
   .dp-orders[data-side=you] { top: 44px; left: 10px; } /* over the water: the sun lay on them in the first rounds (Q4, 2026-12-29) */
   .dp-face[data-size=hand] .dp-reach { bottom: 21cqw; } .dp-face[data-size=hand] .dp-face-name { padding-bottom: 27cqw; } .dp-face[data-size=hand]:has(.dp-face-worth) .dp-face-name { padding-left: 23cqw; } /* the foot of a card lies below the window's edge there, so a long name stands beside the numbers: under them it ran up over the hull (2026-12-28) */
   .t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(9px); }
-  .dp-face[data-size=hand] .dp-face-boat { top: -13cqw; } /* her keel is clear of the name */
+  .dp-hand .dp-face-boat { --up: 12%; } /* her keel is clear of the name */
   .dp-hand .t-hand-card .dp-face-name { padding-left: 21cqw; letter-spacing: 0; } .dp-hand .t-hand-card:not([data-raised], [data-held]) .dp-face-name { font-size: min(11.5px, max(0px, calc((var(--t-step) - 58px) * 99))); }
   .dp-hand .t-hand-card:not(:last-child, [data-raised], [data-held]) .dp-face-name { padding-right: 0; width: var(--t-step); box-sizing: border-box; }
   /* The next cards make way for the one that is up, and keep their prices in sight. */
@@ -469,3 +469,22 @@
   .t-table[data-game=depths] .t-announce-card { flex-direction: row-reverse; align-items: flex-end; }
   .t-table[data-game=depths] .t-announce-words { padding: 8px 10px; border-radius: 3px 0 0 3px; }
 }
+
+/* The first hand (FirstHand.tsx): large, over the dimmed sea, every card to be read. */
+.dp[data-first] .dp-hand { visibility: hidden; }
+.dp-first { position: absolute; inset: var(--t-strip) 0 0; z-index: 60; display: grid; align-content: center; justify-items: center; gap: clamp(10px, 3vh, 30px); overflow: auto; background: radial-gradient(120% 90% at 50% 46%, rgb(3 20 30 / .78), rgb(3 20 30 / .5)); cursor: pointer; transition: background .3s; }
+.dp-first[data-covered] { visibility: hidden; }
+.dp-first > div { display: grid; grid-template-columns: repeat(var(--across), var(--wide)); gap: 18px; align-items: start; }
+.dp-first-card { width: var(--wide); transform-origin: 0 0; } .dp-first-card > .dp-face { width: 100%; aspect-ratio: 1; box-shadow: 0 0 0 2px #d9cfb4, 0 12px 26px rgb(1 5 9 / .6); }
+.dp-first-card .dp-face[data-size=hand][data-kind] .dp-face-name { font-size: min(13cqw, 26px); padding: 8cqw 3cqw 15cqw 6cqw; } .dp-first-card .dp-face[data-size=hand] .dp-reach { bottom: 9cqw; }
+.dp-first-card > div:last-child { box-sizing: border-box; margin-top: 6px; padding: 9px 11px 11px; min-height: 5.2em; border-radius: 3px; background: linear-gradient(#efe6c9, #d9cda9); color: #14242b; font: 400 21px/1.13 var(--dp-face); text-transform: uppercase; letter-spacing: .025em; box-shadow: 0 0 0 2px #2a1b07; transition: opacity .12s; }
+.dp-first-card small { display: block; font-size: .78em; color: #1c5a60; } .dp-first-card p { margin: 3px 0 0; }
+.dp-first-go { min-width: 220px; min-height: 56px; border: 0; border-radius: 5px; color: #1f1605; font: 400 32px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .05em; background: linear-gradient(100deg, transparent 30%, rgb(255 246 214 / .5) 42%, transparent 56%), linear-gradient(#e9c981, #cda253 35%, #8d6829); box-shadow: 0 0 0 2px #2a1b07, inset 0 1px 0 #fff0c4, inset 0 -2px 3px #6d4c19, 0 6px 16px rgb(2 12 18 / .6); cursor: pointer; }
+.dp-first-go:hover { filter: brightness(1.12); }
+.dp-first[data-goes] { background: transparent; pointer-events: none; } .dp-first[data-goes] :is(.dp-first-go, .dp-first-card > div:last-child) { opacity: 0; }
+@media (max-width: 699px), (max-height: 479px) {
+  .dp-first { gap: 8px; align-content: safe center; } .dp-first > div { gap: 8px; }
+  .dp-first-card > div:last-child { min-height: 0; margin-top: 3px; padding: 5px 7px 7px; font-size: 15.5px; line-height: 1.08; letter-spacing: .01em; }
+  .dp-first-go { min-width: 150px; min-height: 44px; font-size: 23px; }
+}
+@media (min-width: 700px) and (max-height: 479px) { .dp-first-card > .dp-face { aspect-ratio: 1.12; } .dp-first-go { position: absolute; right: 10px; bottom: 8px; } }

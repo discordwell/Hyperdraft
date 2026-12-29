@@ -16,6 +16,8 @@ import { swarms, type DepthsBeat } from './beats';
 import { areDown } from './descent';
 import { DEPTHS, DEPTH_NAMES, canFire, isBoat, sideOf, type Answer, type Card, type DepthsBoard, type Next, type Shot, type Side } from './board-state';
 import { Face, fetchPaintings } from './Face';
+import { FirstHand, readsFirst } from './FirstHand';
+import { isTaught } from '../../memory';
 import { dearer, firesBack, forecast, risks, savedBy, type Risk } from './forecast';
 import { says } from './losses';
 import glassUrl from './paint/glass.webp?url';
@@ -276,6 +278,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   useEffect(() => { // the page has turned under what went down from the door
     if (!covered) areDown();
   }, [covered]);
+  const [first, setFirst] = useState(() => readsFirst(board, table, isTaught(table.page?.id ?? '')));
   const berths = useRef(new Berths()), spreads = useRef(() => {});
   const aside = useRef(-1), above = useRef(0);
   const { W, H } = useSize(root);
@@ -462,7 +465,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const nobody = board.active === 'foe' && (board.foe.unguarded || drone);
   return (
     <div
-      ref={root} className="dp" data-turn={board.active} data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-over={held && !mine && !held.launches && held.depth !== null ? '' : undefined} data-shot={shot ? '' : undefined} data-asks={asksThings ? '' : undefined} data-looks={play.preview?.move.kind === 'look' ? '' : undefined} data-finds={beat?.kind === 'found' ? '' : undefined} data-lost={lost ? '' : undefined} data-left={left === true ? '' : undefined} data-done={left === false ? '' : undefined}
+      ref={root} className="dp" data-turn={board.active} data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-over={held && !mine && !held.launches && held.depth !== null ? '' : undefined} data-shot={shot ? '' : undefined} data-asks={asksThings ? '' : undefined} data-looks={play.preview?.move.kind === 'look' ? '' : undefined} data-first={first ? '' : undefined} data-finds={beat?.kind === 'found' ? '' : undefined} data-lost={lost ? '' : undefined} data-left={left === true ? '' : undefined} data-done={left === false ? '' : undefined}
       onPointerOver={(e) => point(e.pointerType === 'mouse' ? e.target as Element : null)} onPointerLeave={() => point(null)}
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px`, '--answer': `${m.answer}px` } as CSSProperties}
     >
@@ -535,6 +538,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       <Orders side={board.foe} who="foe" beat={beat} />
       <Foe />
       <Purse held={held} lens={lens} />
+      {first && <FirstHand m={m} onDone={() => setFirst(false)} />}
       <Hand className="dp-hand" fan={m.phone ? 10 : 7} above={!m.phone}>{(c) => <Face id={c.id} card={play.card(c.id)} size="hand" />}</Hand>
       <Controls className="dp-controls" />
     </div>

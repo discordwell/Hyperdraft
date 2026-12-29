@@ -4,7 +4,7 @@ import { slug } from '../../kit/Inspect';
 import { toReader } from '../../kit/sides';
 import { Board } from './Board';
 import { beat, goesOn, leaves, tell } from './beats';
-import { DEPTH_NAMES, canFire, isBoat, sideOf, type Card, type DepthsBoard } from './board-state';
+import { DEPTH_NAMES, canFire, isBoat, reaches, sideOf, type Card, type DepthsBoard } from './board-state';
 import { Face } from './Face';
 import { Ending } from './Ending';
 import { Story } from './Story';
@@ -20,7 +20,6 @@ import './door.css';
 import './read.css';
 import './lesson.css';
 
-const reaches = (c: Card) => (c.top === undefined || c.floor === undefined ? '' : c.top === c.floor ? `${DEPTH_NAMES[c.top]} only` : `${DEPTH_NAMES[c.top]} to ${DEPTH_NAMES[c.floor]}`);
 const depthName = (depth: number) => `${depth === 0 ? 'the ' : ''}${DEPTH_NAMES[depth]}`;
 const paid = ([t, s]: readonly [number, number]) => [t && `${t} ${t === 1 ? 'Torpedo' : 'Torpedoes'}`, s && `${s} Sonar`].filter(Boolean).join(' and ') || 'nothing';
 const KINDS: Partial<Record<Card['kind'], string>> = { order: 'Order', standing: 'Standing order: it stays', mine: 'Mine', boat: 'Boat' };
@@ -60,6 +59,7 @@ export default defineGame<DepthsBoard>({
     '--t-font': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif", '--t-display': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif",
   },
   drifts: 'floats', // under water
+  dealsItself: true, // large, to be read (FirstHand.tsx)
   Board,
   Face,
   Ending,
