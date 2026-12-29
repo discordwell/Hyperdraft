@@ -156,7 +156,7 @@ class Minecraft(TableGame):
             "lanes": [{"name": name, "lit": C.lane_lit(w, n), "torch": w.torch[n], "room": C.LANE_ROOM,
                        "you": ground(me, n), "foe": ground(1 - me, n)} for n, name in enumerate(C.LANES)],
             "you": side(me), "foe": side(1 - me),
-            "asked": {"seat": "you" if w.ask.seat == me else "foe", "by": w.names[w.ask.source],
+            "asked": {"seat": "you" if w.ask.seat == me else "foe", "by": w.names[w.ask.source], "source": w.ask.source,
                       "options": [o for o in w.ask.options if o[:2] == "sq" or o in cards]} if w.ask else None,
             "cards": cards,
         }

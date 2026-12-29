@@ -48,6 +48,7 @@ What can I do without? The card you burn is gone from your hand for good reason 
 - The enemy's hand as a number, and those of its cards you have seen.
 - Both decks as a number, and what the next draw from an empty one takes: stones, then life. Both graveyards.
 - At each hero, on a small plate with a sword, the most that what stands on the other side can deal to it in that side's turn, with the Taunts before it killed first. At yours, beside it, what one card lying open in their hearth adds: taken back, paid for with that turn's mana, and with no chance in it.
+- Who comes down, by weight (half of Attack and health together, and a third of a point for each mana), in three steps and nothing between them: a small one just lands; from 4.5 on its leads ring and its neighbours tremble; from 8.5 on (ten cards) it has a moment, 0.4 s longer, for which nothing waits that can be pressed: the day goes behind the window, it falls, the table knocks, and the country of its hero answers (`doing.ts`, `ANSWERS` in `Blows.tsx`).
 - In a preview: the move as it goes when no hidden trap springs, and beside it each trap that still could, with what it would do to the one that moves.
 - A question a card asks, and among what.
 
