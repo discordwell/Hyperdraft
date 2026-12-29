@@ -42,7 +42,7 @@ export function Cord({ still = false, tells }: { still?: boolean; tells?: (words
       {BEADS.map((b) => (
         <span key={b.step} className="mg-bead" data-large={b.large ? '' : undefined} data-on={board.step === b.step || board.step === b.with ? '' : undefined}>
           {flag('you', b, stops.get(`you:${b.step}`))}
-          <span className="mg-bead-in" title={b.name}>{b.large && <svg viewBox="0 0 24 24" aria-hidden><path d={b.sign} /></svg>}</span>
+          <span className="mg-bead-in" title={[b.name, ...(['you', 'foe'] as const).flatMap((who) => (board.stops?.[who].includes(b.step) ? [`${who === 'you' ? 'The red flag: here you are asked in your own turn' : 'The blue flag: here you are asked in their turn'}, if there is something you could do`] : []))].join('. ')}>{b.large && <svg viewBox="0 0 24 24" aria-hidden><path d={b.sign} /></svg>}</span>
           {flag('foe', b, stops.get(`foe:${b.step}`))}
         </span>
       ))}

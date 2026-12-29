@@ -13,9 +13,10 @@ import { BeforeHand, Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, Yard
 import { isBlow, setsOut, strikesAs, timesOf, type Blow, type Clock as Times } from './beat';
 import { WhoBlocks } from './does';
 import { foresee, NOTHING } from './foresee';
-import { coreAt, grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Homes, type Meets, type Spot } from './layout';
+import { coreAt, grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Homes, type Lying, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { fetchForMatch, fetchPhotographs } from './pictures';
+import { useTurnGoes } from './Shift';
 import { Smash } from './Smash';
 import { isShot } from './strike';
 import { isDead, shopOf, type Clankers, type Robot } from './types';
@@ -109,6 +110,10 @@ const LASTS = 3000;
 /** What they have built or welded stays to be read while the hall goes on, until the sign is wanted for something else (`gives`): reading it costs nobody time. */
 function useLasting<T extends { id: string }>(order: T | null, gives: boolean): T | null {
   const last = useRef<T | null>(null), [, over] = useState(0), id = order?.id;
+  useTurnGoes(() => { // it was theirs, and the turn is another's now
+    last.current = null;
+    over((n) => n + 1);
+  });
   if (order) last.current = order;
   else if (gives) last.current = null;
   useEffect(() => {
@@ -130,6 +135,9 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const { zone, hold, by, preview, bind } = play;
   const happening = !!table.beat || (!!table.coming && table.beats.length > 0);
   const done = !!table.over && !table.lookingBack, seen = useMemo(() => (done ? NOTHING : foresee(board, preview as Preview | null)), [done, board, preview]);
+
+  /** A workshop is down: that is a step before the match is called over. */
+  const fallen = done || (!table.lookingBack && Math.min(board.you.workshop, board.foe.workshop) <= 0);
 
   const on = (who: Who) => (board === now ? zone(`${who}.robots`) : board[who].robots.map((id) => ({ id, ghost: false })));
   const you = on('you'), foe = on('foe');
@@ -158,22 +166,24 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   // Whoever climbs out of a wreck stands where that one stood.
   const found = useRef(laid), places = useMemo(() => {
     const was = found.current, at = (id: string) => was.get(id) ?? was.get((board.cards[id] as Robot | undefined)?.out_of ?? '');
-    if (!happening || ![...laid.keys()].every(at)) return laid;
+    if (!(happening || fallen) || ![...laid.keys()].every(at)) return laid; // and once it is over nobody goes home: they hurried back into rank while the workshop burnt, and pulled the eye away (the film report, 2026-12-29)
     return [...laid.keys()].every((id) => was.has(id)) ? was : new Map([...was, ...[...laid.keys()].map((id) => [id, at(id)!] as const)]);
     // `laid` says who stands there.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [happening, laid]);
+  }, [happening, fallen, laid]);
   useLayoutEffect(() => {
-    if (!happening) found.current = laid;
-  }, [happening, laid]);
+    if (!happening && !fallen) found.current = laid;
+  }, [happening, fallen, laid]);
   const cores = useMemo(() => ({ you: coreAt(hall, 'you'), foe: coreAt(hall, 'foe') }), [hall]);
   const fight = !!board.attack;
-  const lying = useMemo(() => yardOf(hall, board.yard.length, fight, !fight ? [] : [...places].flatMap(([id, spot]) => {
+  const lies = useRef<Lying[]>(), lying_ = useMemo(() => yardOf(hall, board.yard.length, fight, !fight ? [] : [...places].flatMap(([id, spot]) => {
     const card = board.cards[id], size = card && sizeOf(card, spot);
     return size ? [{ x: spot.x, w: size.w, top: spot.y - size.h }] : [];
     // Who stands there is in `places`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   })), [hall, board.yard.length, fight, places]);
+  const lying = fallen && lies.current?.length === lying_.length ? lies.current : lying_;
+  useLayoutEffect(() => { lies.current = lying; });
   const { s } = hall;
   useEffect(() => {
     void fetchForMatch(now, hall.phone);
@@ -201,7 +211,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const last = useRef({ board, places });
   // The fight is over: they walk home one after another, and the frame leaves that to us (`data-own-way`, only while this is drawn for the first time).
   // One is lifted out of the hall: the others close its gap once it hangs over their heads.
-  const { el } = play, { board: was, places: stood } = last.current, walking = useRef<Animation[]>([]), moves = was !== board && !table.over && !table.lookingBack && !still();
+  const { el } = play, { board: was, places: stood } = last.current, walking = useRef<Animation[]>([]), moves = was !== board && !fallen && !table.lookingBack && !still();
   const home = !moves ? null : was.attack && !board.attack ? homeward(hall, stood, places, was.attack, Math.max(0.6, Math.min(1, (table.pace || 1300) / 1300)))
     : table.step && isLifted(was, board, table.step) ? new Map([...places.keys()].filter((id) => stood.has(id)).map((id) => [id, { wait: liftsMs(table.pace) * 0.5, ms: 300 }])) : null;
   // What lies there waits until they are home: both at once pulled the eye two ways.

@@ -198,6 +198,7 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
       const card = raw.why && !/^(rate|dry|gain)$/.test(raw.why as string); // the card that does it: named, and seen to do it while it stands there
       const source = it && here(raw.by) ? raw.by! : null;
       const why = raw.why === 'dry' ? ': no card left to draw' : card ? ` to ${source ? named(source) : String(raw.why)}` : source ? ` from ${named(source)}` : '';
+      if (n < 0 && floors(raw.by) && !/^(rate|dry)$/.test(String(raw.why))) return { kind: 'blow', striker: raw.by, struck: seat, dealt: -n, ends: endsIt(board, seat, -n), set, by: seat, says: `loses ${much(-n)} to ${named(raw.by)}` }; // whoever stands there and takes some by his own text goes and takes it: a Loan Shark stood still beside a thin line (2026-12-29)
       const debt = raw.why === 'rate'; // its red slips have flown there: no line is drawn to say who did it
       const says = raw.why === 'rate' ? `pays the bill of ${-n} Capital` : `${n > 0 ? `gains ${n} Capital` : `loses ${much(-n)}`}${why}`;
       const words = raw.why === 'dry' ? 'No cards left' : undefined;
@@ -215,9 +216,13 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
       const from = raw.by && !ids.includes(raw.by) && board.cards[raw.by] ? ` from ${named(raw.by)}` : ''; // Compound Interest's stood under "You end the turn", as if one had borrowed (2026-12-28)
       const idles = (c: string) => all.slice(at).some((r) => r.what === 'now' && idle({ what: 'debt', id: c, n }, r));
       return {
-        kind: 'air', ...doneBy(ids, [raw]), targets: ids, words: n > 0 ? `Debt +${n}` : `Debt −${-n}`, good: n < 0, much: Math.abs(n), says: borrowed ? null : line(`${both(ids)} ${ids.length > 1 ? 'have' : 'has'} ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} Debt${from}${cash ? `, for ${cash} Cash` : ''}${ids.every(idles) ? ', and no Attack from it this turn' : ''}`),
+        kind: 'air', ...doneBy(ids, [raw]), targets: ids, good: n < 0, much: Math.abs(n), says: borrowed ? null : line(`${both(ids)} ${ids.length > 1 ? 'have' : 'has'} ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} Debt${from}${cash ? `, for ${cash} Cash` : ''}${ids.every(idles) ? ', and no Attack from it this turn' : ''}`),
         set: Object.assign(cash ? { [`${home}.cash`]: n0(board[home].cash) + cash } : {}, ...ids.map((c) => ({ ...more(c, 'debt', n), ...(!idles(c) && more(c, 'attack', n)) }))),
       };
+    }
+    case 'use': { // whoever does something to another of his side goes and does it, and then it is done
+      const on = step.targets.find((t) => t !== id && floors(t));
+      return home && on ? { kind: 'blow', striker: id, struck: on, dealt: 0, says: null } : null;
     }
     case 'ready': // the clock has got to him and rings: he is up, and may attack once more
       return home ? { kind: 'wake', targets: [id], says: line(`${named(id)} is ready again`), lasts: takes(WAKES_MS, home === 'you'), set: { [`${id}.spent`]: false, [`${id}.can_attack`]: step.board.cards[id]?.can_attack ?? true } } : null;
@@ -312,11 +317,11 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
       const ids = together((r) => r.what === 'insured');
       if (!ids) return null;
       const set = Object.fromEntries(ids.flatMap((c) => { const now = step.board.cards[c] as Card | undefined, stays = floors(c) && now?.health != null; return stays ? [[`${c}.health`, now.health], [`${c}.debt`, 0], [`${c}.attack`, now.attack], [`${c}.gear`, now.gear ?? []]] : []; }));
-      return { kind: 'insured', targets: ids, words: 'Insured', good: true, drops: ids.flatMap((c) => { const had = num((board.cards[c] as Card).debt) ?? 0; return had ? [{ id: c, n: had }] : []; }), set, says: line(ids.length > 1 ? `${both(ids)} are insured: they stay, and their Debt is gone` : `${named(id)} is insured: it stays, and its Debt is gone`) };
+      return { kind: 'insured', targets: ids, good: true, drops: ids.flatMap((c) => { const had = num((board.cards[c] as Card).debt) ?? 0; return had ? [{ id: c, n: had }] : []; }), set, says: line(ids.length > 1 ? `${both(ids)} are insured: they stay, and their Debt is gone` : `${named(id)} is insured: it stays, and its Debt is gone`) };
     }
     case 'link': return { kind: 'bet', source: id, targets: [String(raw.to)], words: 'Bet', says: line(`${named(id)} bets against ${named(raw.to)}`) };
-    case 'rate': return { kind: 'rate', targets: ['tape'], words: `Rate ${n > 0 ? '+' : '−'}${Math.abs(n)}`, says: `The Rate is ${Math.abs(n)} ${n > 0 ? 'higher' : 'lower'}` };
-    case 'tape': return { kind: 'rate', targets: ['tape'], words: `Rate ${String(raw.rate)}`, says: `The Rate of day ${String(raw.day)} is now ${String(raw.rate)}` };
+    case 'rate': return { kind: 'rate', targets: ['tape'], set: { tape: step.board.tape }, says: `The Rate is ${Math.abs(n)} ${n > 0 ? 'higher' : 'lower'}` };
+    case 'tape': return { kind: 'rate', targets: ['tape'], set: { tape: step.board.tape }, says: `The Rate of day ${String(raw.day)} is now ${String(raw.rate)}` };
     case 'burn': return { kind: 'burn', targets: [seat], words: 'Hand full', by: seat, says: 'has a full hand: the card drawn is lost' };
     default: return null;
   }
