@@ -82,7 +82,7 @@ Of what lies on each other the uppermost is told, a small sign too that lets the
 
 A finger that has rested as long as one that asks plays, answers and presses nothing when it is lifted, whatever lies under it; a card taken up before stays taken up.
 
-On a phone a card taken up out of the hand covers none of these signs, no number of yours (`stat:you.…`), no button and no place it can go to: it rises less there, or stands aside (`upFrom` in `kit/clear.ts`).
+On a phone a card taken up out of the hand covers none of these signs, no number of yours (`stat:you.…`), no button and no place it can go to: it rises less there, or stands aside (`upFrom` in `kit/clear.ts`), by about half its width; `--t-aside: 2.2` on your hand lets it go 2.2 of its widths before it comes out smaller, where the ground beside the hand is free. Of a place that is larger than what one must see of it, mark that part with `data-core` (a child of the place): Minecraft's lanes run on under the other base.
 
 ## Panels
 
