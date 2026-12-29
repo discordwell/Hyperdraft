@@ -156,7 +156,7 @@ const voices: Record<string, Voice> = {
     drone(s, 0, note('D2'), 0.88, 1.3, 420);
     for (let i = 0; i < 7; i++) gut(s, 0.12 + 0.66 * (i / 7) ** 0.75, note('D3') * 2 ** (i / 12), 0.14, 0.16 + i * 0.07);
   }), 1),
-  breaks: v(1000, 'great', (s) => s.hall(0.8, 1700, -12, () => { // the pole snaps, and the banner is torn from it and falls
+  breaks: v(1000, 'ends', (s) => s.hall(0.8, 1700, -12, () => { // the pole snaps, and the banner is torn from it and falls
     wood(s, 0, 420, 1, 0.09);
     knock(s, 0.002, 2100, 1, 0.012);
     wood(s, 0.05, 260, 0.7, 0.13);
@@ -367,4 +367,5 @@ export default {
   },
   room: (at) => (at.page === 'match' && at.board.you.life <= 5 ? ['hall', 'warp'] : ['hall']),
   hears,
+  music: () => import('./music'),
 } satisfies Palette<MagicBoard>;

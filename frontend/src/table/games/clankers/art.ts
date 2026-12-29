@@ -35,9 +35,13 @@ export const cutOf = (card: Pick<Card, 'art'>): Cut | null => cutNamed(fileOf(ca
 /** What is left of an AI whose workshop is down (`scripts/art/clankers/plain.py`): its picture, and how it lies over the whole one, in parts of that one's box. */
 export interface Wreck { src: string; x: number; y: number; w: number; h: number }
 const lies = BROKEN as unknown as Record<string, [number, number, number, number]>;
+/** So far under where the whole one stood a wreck may reach, in parts of its height: that is behind the front of the shelf. One that has more to it is made smaller. */
+const SINKS = 0.08;
 const wreckNamed = (file: string): Wreck | null => {
   const name = file.replace('δ', 'delta'), src = cuts[`./cuts/${name}_broken.webp`], at = lies[name];
-  return src && at ? { src, x: at[0], y: at[1], w: at[2], h: at[3] } : null;
+  if (!src || !at) return null;
+  const [x, y, w, h] = at, k = Math.min(1, (1 + SINKS - y) / h); // Mirthbot was cut out down to its jaw, and its wreck has feet: they stood beside the shelf in the air
+  return { src, x: x + (w * (1 - k)) / 2, y, w: w * k, h: h * k };
 };
 export const wreckOf = (card: Pick<Card, 'art'>): Wreck | null => wreckNamed(fileOf(card));
 

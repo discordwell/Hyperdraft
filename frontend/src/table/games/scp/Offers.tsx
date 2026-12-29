@@ -6,7 +6,7 @@ import { MoveButton, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import type { Move } from '../../types';
 import { Face } from './Face';
-import { unit, type Row, type Site } from './plan';
+import { sideways, unit, type Row, type Site } from './plan';
 import { placesOf, type Scp } from './types';
 import { useLeaving } from './useLeaving';
 import { asksFor } from './words';
@@ -39,7 +39,8 @@ export function Offers({ s, row }: { s: Site; row: Row }) {
   if (!gone) last.current = board;
   for (const m of table.moves) for (const id of [m.source, ...m.targets]) if (id) moves.current.set(id, m); // it lies there as it was while your answer is on its way
   const { cards } = last.current, { places, all } = usePlaces(last.current, q), title = asksFor(q?.left ?? 1, all), n = places.length, spread = useRef<HTMLDivElement>(null);
-  const [x, y, width] = row.hand, [across, up, gap] = s.phone ? [66, 0, 6] : [128, 42, 12], wide = width / s.u;
+  // On a phone held sideways they have the whole width over the hand: half as wide as those in the hand, nobody could read them (2026-12-29).
+  const side = sideways(s), [x, y, width] = side ? [16 - s.x, row.hand[1], s.w - 32] : row.hand, [across, up, gap] = s.phone ? [66, 0, 6] : side ? [98 / s.u, (98 * 1.4 + 6) / s.u, 9 / s.u] : [128, 42, 12], wide = width / s.u;
   const step = n > 1 ? Math.min(across + gap, (wide - across) / (n - 1)) : 0, left = (wide - across - step * (n - 1)) / 2;
   useLayoutEffect(() => { // out of the pile they lie in
     const from = q && el(q.kind === 'back' ? 'zone:you.graveyard' : 'zone:you.library')?.getBoundingClientRect();

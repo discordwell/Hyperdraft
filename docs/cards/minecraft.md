@@ -73,6 +73,8 @@ The other seven decks of the old game are in the code and are not dealt.
 - **After a change to `scene/land.js` or to the cameras in `scene/places.ts` run `scripts/minecraft-art/door.mjs` again.** Until the land is built in the browser, and wherever there is no WebGL, a painting of it made by that script stands there, and figures and squares are laid over it.
 - **Whatever has the look of a floor square is taken for one to build on.** Beside each base the floor went on for one more square in every row, only to fill the picture, and "Your base is full" was not believed. Now the meadow begins there (`L.edge` in `scene/land.js`).
 - **What must be known this turn has to stay on the board.** A refusal is read for about three seconds. Why a worker did not mine in the dark was gone before the player's next look, and it was put down as a lost press. So a lane that nobody can mine any more is pale, and a player who has acted is grey like a tired mob.
+- **The music** (`games/minecraft/music.ts`) is written in steps on a ladder of five, G A B D E by day and G B♭ C D F by night, so every tune in it has both skies at once: write a new one in steps too. Under a bar only the bass may leave the ladder. C5 with G5 soon after it on wood is "your turn" and is taken out wherever it comes about;
+  whatever else is changed among the sounds, G and D are the two notes both ladders have.
 - **Three new players, 28 December 2026:** what they ran into and what became of it is in [hands/minecraft.md](hands/minecraft.md), what their six matches say about the decks in [hands/minecraft.balance.md](hands/minecraft.balance.md).
 
 **Tried, and did not work**
