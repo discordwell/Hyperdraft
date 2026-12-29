@@ -2,7 +2,8 @@
 
     python scripts/school/mistakes.py RUN [--ways none]
 
-From the bank of turns (``bank.py``, ``claims.py``), which knows for each what else could have been done. "A hundred turns" are a hundred turns of any kind, so the last column is what a newcomer would save by keeping this one rule.
+From the bank of turns (``bank.py``, ``claims.py``), which knows for each what else could have been done. "Worth there" is asked in the turns where the rule was broken: a rule can be true on average and
+right to break where it was. "A hundred turns" are a hundred turns of any kind, so the last column is what a newcomer would save by keeping this one rule.
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ from pathlib import Path
 
 import run as school
 from bank import told
-from claims import Turn
+from claims import Turn, runs_out
 from measure import decisions, spread
 from sayable import proven
 
@@ -38,15 +39,19 @@ def main() -> None:
         kept = school.read(folder / own[0] / own[1])
         setup = school.setup_of(kept)
         match = Match("mistakes", setup)
-        line = next(x for i, (_, x) in enumerate(decisions(match, kept["log"])) if i == turn["n"])
-        t, played = Turn(turn["board"], turn["foe"]), told(match.rules, turn["board"], line)
+        t, played = Turn(turn["board"], turn["foe"]), []
+        for i, (game, line) in enumerate(decisions(match, kept["log"])):  # the whole turn, also what came after a card was turned up
+            board = match.rules.board(game, match.guest) if i >= turn["n"] else None
+            if board and school.turn_of(board) != school.turn_of(turn["board"]):
+                break
+            played += told(match.rules, board, line) if board else []
         known = [json.loads(f.read_text()) for end in (".fresh", ".end") if (f := path.with_suffix(end)).exists()]
         for c in rules:
             if not c.when(t):
                 continue
             by: dict[bool, int] = {}
             for i, way in enumerate(turn["ways"]):
-                does = c.follows(t, way["moves"])
+                does = c.follows(t, way["moves"]) if runs_out(run.game, way) else None
                 if does is not None and (does not in by or way["first"] > turn["ways"][by[does]]["first"]):
                     by[does] = i
             did = c.follows(t, played)

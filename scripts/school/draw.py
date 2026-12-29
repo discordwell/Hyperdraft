@@ -61,6 +61,8 @@ def tested(folder: Path) -> tuple[list[dict[str, Any]], dict[str, list[dict[str,
         return [], {}
     counts, rows, own = {**by["counts"]["claims"], **by["counts"]["new claims"]}, [], {}
     for id, c in quick.items():
+        if id not in counts and f"not:{id}" not in counts:  # a question of ours, and nobody's belief
+            continue
         v, who = claims.both(c, whole[id]), counts.get(id, {})
         keepers, takers, against = who.get("learners", 0), who.get("note takers", 0), counts.get(f"not:{id}", {}).get("learners", 0)
         rows.append({"id": id, "claim": c["says"], "verdict": v["verdict"], "worth": v["worth"], "off": v["off"], "turns": c["turns"], "held": keepers + takers, "against": against,
