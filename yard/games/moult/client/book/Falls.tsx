@@ -25,6 +25,9 @@ const FALLS: Readonly<Record<string, Falling>> = {
   "ground/hanger-wood": { what: "leaf", fill: "#c56f30", rib: "#6d3517" },
   "ground/hollow-beech": { what: "leaf", fill: "#b9773c", rib: "#6b3f1a" },
   "ground/fallen-oak": { what: "leaf", fill: "#8d9b57", rib: "#4f5b2c" },
+  "ground/gate": { what: "leaf", fill: "#5f8a4c", rib: "#2c4a26" },
+  "ground/lane": { what: "leaf", fill: "#9a9a4a", rib: "#57581f" },
+  "ground/yard": { what: "leaf", fill: "#c08a45", rib: "#6d441d" },
   "ground/sand-pit": { what: "sand", ways: [[0.2, 0.44, 0.34, 0.61], [0.4, 0.5, 0.54, 0.67], [0.6, 0.57, 0.74, 0.73]] },
   "ground/chalk-hole": { what: "chalk", ways: [[0.2, 0.5, 0.45, 0.86], [0.7, 0.5, 0.92, 0.88]] },
 };

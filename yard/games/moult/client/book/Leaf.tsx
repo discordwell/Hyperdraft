@@ -11,7 +11,7 @@ import { floorOf } from "../stage/told.ts";
 import { Border } from "./Border.tsx";
 import { LINE } from "../hand/lay.ts";
 import { INK } from "../inks.ts";
-import { GROUND } from "../stage/ground.ts";
+import { actOf, footOf } from "../stage/places.ts";
 import { Field } from "./Field.tsx";
 import type { FieldOf } from "./Field.tsx";
 import type { Free } from "./Falls.tsx";
@@ -31,8 +31,9 @@ export const miniatureOn = (rect: Rect, feet: number): Rect => {
 /** How far inside a miniature's edge its picture begins, its border painted `k` as large. */
 const inside = (k: number): number => (k === 1 ? BORDER - 2 : BORDER * k - 1.5);
 
+const FIELDS: readonly FieldOf[] = ["gold", "gold", "blue", "dark"];
 /** What a ground stands on: the wood on gold, Hasp on deep blue, the King's house on dark. */
-export const fieldOf = (ground: string | null): FieldOf => (ground === null ? "gold" : /\bhasp-/.test(ground) ? "blue" : /\bking-/.test(ground) ? "dark" : "gold");
+export const fieldOf = (ground: string | null): FieldOf => FIELDS[actOf(ground)] ?? "gold";
 
 /** The lines ruled for the words, px of the page: one every so many, and where the first of them stands under figures whose feet are at `feet`. */
 export const RULED = { every: LINE, thick: 1, colour: INK.line, alpha: 0.26 } as const;
@@ -46,7 +47,7 @@ export function Miniature(props: { readonly ground: string | null; readonly fiel
       {props.children}
       {url === undefined ? <>{props.along !== true && <Behind field={props.field} />}<div className="b-floor" data-field={props.field} /></> : props.along === true ? <div className="b-ground b-along">{[0, 1, 2, 3].map((i) => <img key={i} src={url} alt="" draggable={false} />)}</div> : <Painting className="b-ground" url={url} lies={ON_FOOT} />}
       {props.free !== undefined && props.ground !== null && <Falls ground={props.ground} free={props.free} />}
-      {props.foot !== undefined && <div className="b-feet" style={{ height: props.foot.h, background: GROUND }} />}
+      {props.foot !== undefined && <div className="b-feet" style={{ height: props.foot.h, background: footOf(props.ground) }} />}
       <Border k={props.k ?? 1} of={props.field} />
     </div>
   );
