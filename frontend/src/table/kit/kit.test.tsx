@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
+import { meantOf } from '../reading';
 import type { Beat, Board, Move, Step } from '../types';
 import { AskedChoice, Choice } from './Choice';
 import { goesDown } from './carry';
@@ -96,6 +97,16 @@ describe('a card held up to be read', () => {
     const closed = places({ hold: { source: 'b', picked: [] }, carried: true });
     expect(places({ table: { coming: { source: 'b', by: 'you', targets: [] }, beat: null } })).toBe(closed);
     expect(places({})).not.toBe(closed);
+  });
+
+  // 29, Yu-Gi-Oh!: a first hand held up to be read lies wider than the row, and a press on Stratos took up the Swords Woman beside him.
+  it('where a board lays it otherwise, the card under the finger is the one that is meant', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.matches('.t-hand-card') ? 206 : 130; });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(990);
+    const hand = ['a', 'b', 'c', 'd', 'e'], page = render(at(seat({ zone: () => hand.map((id) => ({ id, ghost: false, n: 1 })) }), <Hand placed />));
+    lies(page.container.querySelector('.t-hand')!, 0, 400, 1080, 450);
+    const all = hand.map((id, i) => { const el = page.container.querySelector<HTMLElement>(`[data-thing=${id}]`)!; lies(el, 216 * i, 400, 206, 450); return el; });
+    expect(all.map((el, i) => meantOf(el, 216 * i + 103).dataset.thing)).toEqual(hand);
   });
 });
 
@@ -308,6 +319,27 @@ describe('what comes to the table', () => {
     expect(said).toEqual(['dealt', 'dealt', 'dealt']);
     rerender(page(false, 'b')); // whoever takes a card up has it, and the match goes on
     expect(ways[1].finish).toHaveBeenCalled();
+    expect(deals).toEqual([true, false]);
+  });
+
+  // 29 (the owner: a first hand "is the one quiet moment in which one reads one's cards, nothing moves"): they began a second after the coin.
+  it('and while a first hand is held up to be read they do not begin, however long that is, and at once with a press', () => {
+    const board = { turn: 1, you: { hand: ['a'], deck: 9 }, foe: {}, cards: { a: { name: 'A' } } } as unknown as Board, deals: boolean[] = [];
+    moves(() => ({}));
+    const step = { n: 0, kind: 'deal', by: null, source: null, targets: [], placement: null, beats: [], board } as unknown as Step;
+    const page = (reads: boolean) => at(
+      seat({ game: { Face: () => null, dealsItself: true, opening: 500 }, table: { step, steps: [step], beat: null }, board, keys: () => [], el: () => null }),
+      <><div className="t-play">{reads && <i data-reads-first="" />}</div><Motion onDeals={(on) => void deals.push(on)} /></>,
+    );
+    const { unmount } = render(page(false));
+    vi.advanceTimersByTime(600);
+    expect(deals).toEqual([true, false]);
+    unmount();
+    deals.length = 0;
+    render(page(true));
+    vi.advanceTimersByTime(60_000);
+    expect(deals).toEqual([true]);
+    fireEvent.pointerDown(document.body);
     expect(deals).toEqual([true, false]);
   });
 
