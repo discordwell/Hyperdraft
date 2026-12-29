@@ -51,6 +51,25 @@ function letDown(s: Synth) {
   for (const at of [0.26, 0.39]) glass(s, at, 1480, 0.08, 0.4);
 }
 
+/** Thick card and the glass over it give way at 0; the pieces are gone after 0.6 s, the beads that lay on it click down from 0.38 on, and the people breathe in. `great`: lower, and a second ring goes over the court at 0.14. */
+function breaks(s: Synth, great: boolean) {
+  const low = great ? 0.72 : 1;
+  thump(s, 0, 104 * low, great ? 0.36 : 0.24, 1.1);
+  s.burst({ at: 0, dur: 0.05, type: 'highpass', freq: 1500 * low, q: 0.7, attack: 0.0006, peak: 1.1 });
+  s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: 1100 * low, to: 420, q: 0.7, attack: 0.001, peak: 1.3 });
+  for (let i = 0, n = great ? 17 : 11; i < n; i++) { // the pieces, thick at the start
+    const at = 0.012 + 0.56 * (i / n) ** 1.7, far = 1 - (0.75 * i) / n;
+    glass(s, at, s.between(900, 2600) * low, s.between(0.05, 0.13), 0.6 * far);
+    s.burst({ at, dur: s.between(0.012, 0.03), type: 'bandpass', freq: s.between(700, 2300) * low, q: 1, attack: 0.0008, peak: 1 * far });
+  }
+  if (great) {
+    thump(s, 0.14, 74, 0.34, 0.9);
+    glass(s, 0.14, 330, 0.6, 0.4);
+  }
+  for (let i = 0; i < 3; i++) glass(s, 0.38 + i * 0.045, 1250 + 160 * i, 0.09, 0.3);
+  crowd(s, 0.16, 0.2, great ? 0.24 : 0.06, great ? 0.7 : 0.46, 540, great ? 0.6 : 0.42);
+}
+
 /** Light runs together, higher and tighter, for so many seconds. */
 function gathers(s: Synth, dur: number, tones: readonly number[]) {
   s.burst({ at: 0, dur, type: 'bandpass', freq: 500, to: 4600, q: 1.1, attack: dur * 0.85, peak: 0.6 });
@@ -151,7 +170,7 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
     case 'heal': return [{ voice: 'heal', pan, gain }];
     case 'status': return [{ voice: 'status', pan }];
     case 'shrug': case 'well': return [{ voice: 'heal', pan, gain: -4 }];
-    case 'ko': return [{ voice: 'fall', pan }];
+    case 'ko': return [{ voice: (m.before.cards[b.on ?? '']?.prizes ?? 1) > 1 ? 'fallGreat' : 'fall', pan }];
     case 'prize': return [...(b.last && (b.seat === 'you' || !still()) ? [{ voice: 'last', after: still() ? 0.05 : TURNED_MS / 1000, pitch: b.seat === 'you' ? 0 : -2 }] : []), { voice: 'prize', after: 0.05 }, ...((b.n ?? 1) > 1 ? [{ voice: 'prize', after: 0.17, gain: 1 }] : [])];
     case 'flip': return [{ voice: 'coin' }, { voice: b.heads ? 'heads' : 'tails', after: 0.56 }];
     case 'draw': return draws(b.n ?? 1);
@@ -251,13 +270,8 @@ export default {
     counter: voice(220, 'works', (s) => { s.modal(0, [{ f: s.vary(340, 0.03), decay: 0.16, amp: 0.8 }, { f: 910, decay: 0.05, amp: 0.35 }]); s.burst({ at: 0, dur: 0.01, type: 'bandpass', freq: 2100, q: 1.2, attack: 0.0005, peak: 0.6 }); }),
     heal: voice(560, 'works', (s) => { for (const [i, f] of [523, 698, 880].entries()) glass(s, i * 0.075, f, 0.32, 0.6); }, 2),
     status: voice(420, 'works', (s) => s.chain(s.osc('triangle', s.vary(415, 0.03), 0, 0.36, 277), s.filter('bandpass', 900, 1), s.env(0, 0.02, 0.36, 1)), 2),
-    fall: voice(1150, 'kills', (s) => { // Knocked Out: it tips, comes down, and the people breathe in
-      s.tone({ type: 'triangle', freq: 392, to: 98, at: 0, dur: 0.38, peak: 0.5, attack: 0.02 });
-      swish(s, 0.1, 0.3, 1900, 420, 0.5);
-      card(s, 0.42, 1, 1);
-      thump(s, 0.42, 84, 0.3, 0.9);
-      crowd(s, 0.34, 0.2, 0.08, 0.44, 540, 0.45);
-    }, 2),
+    fall: voice(1050, 'kills', (s) => breaks(s, false), 2), // Knocked Out: the card breaks, and what lay on it goes with it
+    fallGreat: voice(1500, 'kills', (s) => breaks(s, true), 2), // one that is worth two Prize cards
     // the coin
     coin: voice(640, 'works', (s) => { glass(s, 0, 2350, 0.3, 0.8); for (let i = 0; i < 11; i++) s.modal(0.06 + i * 0.047, [{ f: s.vary(3100, 0.01), decay: 0.03, amp: 0.18 + 0.02 * i }]); }, 2),
     heads: voice(420, 'shown', (s) => { card(s, 0, 0.1, 0.5); glass(s, 0, 1568, 0.34); glass(s, 0.06, 2093, 0.3, 0.7); }, 1),
