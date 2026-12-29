@@ -9,6 +9,7 @@ import { useFlicker } from './flicker';
 import { Gem } from './Gem';
 import { beds, type Box, type Layout } from './layout';
 import { Lit, Pane, Picture, useScale } from './Pane';
+import type { Refused } from './refused';
 import { windowsLeft } from './setIn';
 import { Effects, Mark, type Sign } from './signs';
 import { kiln, trough as troughJob } from './stage';
@@ -117,7 +118,7 @@ export function Fire({ cool }: { cool?: boolean }) {
 /** The flame in the sound a match begins with. */
 const LIT_MS = 420;
 
-export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
+export function Kiln({ side, layout, refused }: { side: Side; layout: Layout; refused: Refused | null }) {
   const { board, hold, aim, open, preview } = usePlay<Hearthstone>();
   const { w, h } = layout.kiln, got = useBaked(kiln(layout, useScale()));
   const mine = board.active === 'you' && board.phase === 'main', asked = board.ask?.by === 'you' ? board.ask : null;
@@ -140,7 +141,7 @@ export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
     const lit = setTimeout(flare, LIT_MS, true), burns = setTimeout(flare, LIT_MS + 900, false);
     return () => { clearTimeout(lit); clearTimeout(burns); };
   }, [covered]);
-  const roars = flares || (aim === 'place:hearth' && open('place:hearth')), sinks = !roars && typeof after === 'number' && after < 1;
+  const roars = flares || !!refused || (aim === 'place:hearth' && open('place:hearth')), sinks = !roars && typeof after === 'number' && after < 1;
   const tells = takes ? `Drag a card here to burn it: it becomes a stone. This turn you can burn ${left === 1 ? 'one more' : left}.` : mine && side.tended ? 'One card a turn goes in or out, and this turn it has.' : 'On your turn you drag a card here to burn it: it becomes a stone.';
   const mouth = (h * 0.44 + (40 * w) / 300) / h;
   return (
@@ -150,6 +151,7 @@ export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
     >
       <span className="hs-mouth" style={{ left: '24%', width: '52%', top: `${100 - mouth * 100}%`, height: '46%' }}><Fire /></span>
       <Picture of={got?.on} className="hs-kiln-brick" />
+      {refused && <b key={refused.n} className="hs-why" role="status">{refused.why}</b>}
       {mine && (
         <span className="hs-pips">
           {Array.from({ length: Math.max(1, left) }, (_, i) => <i key={i} data-on={i < left ? '' : undefined} data-goes={typeof after === 'number' && i >= after && i < left ? '' : undefined}><Mark sign="flame" /></i>)}

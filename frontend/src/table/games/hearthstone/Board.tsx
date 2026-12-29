@@ -15,6 +15,7 @@ import { layout, type Layout } from './layout';
 import { Wall } from './Light';
 import { Lit, Pane, Scale, useScale } from './Pane';
 import { UsePower } from './Power';
+import { useRefused } from './refused';
 import { useSetIn } from './setIn';
 import { Effects, Mark } from './signs';
 import { aside, disc, field, scaleOf, standing } from './stage';
@@ -163,7 +164,7 @@ function InHand({ board, table, phone, kept }: BoardProps<Hearthstone> & { phone
 function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; box: RefObject<HTMLElement> }) {
   useSetIn(box);
   const { zone, preview, sent, table: { coming } } = usePlay<Hearthstone>();
-  const doing = useDoing(), left = useLeft(board);
+  const doing = useDoing(), left = useLeft(board), refused = useRefused();
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
   const [kept] = useState(() => table.steps.some((s) => s.by === 'you' && s.kind === 'done')); // the first hand was not chosen here: it lies in the hand from the start
   const then = preview?.board as Hearthstone | undefined;
@@ -186,13 +187,14 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
       </Place>
       {(['foe', 'you'] as const).map((who) => <Stones key={who} who={who} side={board[who]} layout={l} />)}
       {(['foe', 'you'] as const).map((who) => (
-        <span key={who} className="hs-mana" data-who={who} style={at(l.mana[who])} data-next={turns(who) ? undefined : ''} data-say={manaSays(board[who], who, turns(who))}
+        <span key={who} className="hs-mana" data-who={who} style={at(l.mana[who])} data-next={turns(who) ? undefined : ''} data-poor={who === 'you' && refused?.by === 'mana' ? refused.n % 2 : undefined} data-say={manaSays(board[who], who, turns(who))}
           aria-label={`${who === 'you' ? 'Your' : 'Their'} mana ${turns(who) ? `left: ${board[who].mana}` : `next turn: ${board[who].mana_next_turn}`}`}>
           <Gem kind="mana" of={mana(who)} floats={false} would={who === 'you' ? left : null} />
+          {who === 'you' && refused?.why && refused.by !== 'kiln' && <b key={refused.n} className="hs-why" role="status">{refused.why}</b>}
         </span>
       ))}
       {(['foe', 'you'] as const).map((who) => <Piles key={who} who={who} side={board[who]} layout={l} />)}
-      <Kiln side={board.you} layout={l} />
+      <Kiln side={board.you} layout={l} refused={refused?.by === 'kiln' ? refused : null} />
       {mulligan && !kept ? <Opening board={board} /> : (
         <Place name="hand" exact className="hs-hand" style={at(l.hand)} label="Your hand">
           <InHand board={board} table={table} phone={l.phone} kept={kept} />
