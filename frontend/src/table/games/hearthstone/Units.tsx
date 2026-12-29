@@ -79,18 +79,22 @@ function Threat({ who, side }: { who: Who; side: Side }) {
   return (
     <span ref={bind(`threat:${who}`)} className="hs-threat" aria-label={name} data-say={own ? `${name}. ${text}` : undefined} data-own-touch={own ? '' : undefined} data-kills={kills ? '' : undefined}
       data-change={all(then) === all(side) ? undefined : (all(then) < all(side)) === (who === 'you') ? 'good' : 'bad'}>
-      {kills && <Mark sign="skull" />}
-      {(then.threat > 0 || !fire(then)) && <Numeral text={then.threat ? `-${then.threat}` : '0'} />}
-      {fire(then) > 0 && <i><Mark sign="flame" /><Numeral text={`-${fire(then)}`} /></i>}
+      {/* A blow that may come and not one that has: "-3" beside the life was read as what had just been lost, in two rounds of players (2026-12-29). */}
+      <Mark sign={kills ? 'skull' : 'sword'} />
+      {(then.threat > 0 || !fire(then)) && <Numeral text={String(then.threat)} />}
+      {fire(then) > 0 && <i><Mark sign="flame" /><Numeral text={`${then.threat > 0 ? '+' : ''}${fire(then)}`} /></i>}
     </span>
   );
 }
 
 /** What the red number at a hero's life says, taken apart: `next`: in the turn that comes and not in the one that is on. */
 export function dealing(side: Side, who: Who, next: boolean, kills: boolean, name: (id: string) => string, power: string): { name: string; text: string } {
-  const fire = side.threat_from_their_hearth ?? 0, by = Number(side.threat_by_power) || 0, there = side.threat - by, theirs = who === 'you';
-  const parts = [there > 0 && [there, 'with what is in play'], by > 0 && [by, `with the hero power (${name(power)})`], fire > 0 && [fire, `with ${name(side.threat_from_their_hearth_by ?? '')} from their fire`]].filter((p) => p !== false);
-  const sum = parts.map(([n, how], i) => `${parts.length > 1 ? `${n} ` : ''}${i || parts.length > 1 ? how : String(how)[0].toUpperCase() + String(how).slice(1)}`).join(', ');
+  const fire = side.threat_from_their_hearth ?? 0, by = Number(side.threat_by_power) || 0, there = side.threat - by, theirs = who === 'you', hero = `the hero power (${name(power)})`;
+  const all = (what: (string | false)[]) => `With ${what.filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')}`;
+  // With the one card out of their fire it is another turn, whose mana may not pay for the power too: so it is told as a whole, and not as so much more.
+  const from = name(side.threat_from_their_hearth_by ?? '');
+  const sum = fire > 0 ? `${all([there > 0 && 'what is in play', !!side.threat_from_their_hearth_with_power && hero, `${from} from their fire`])}${side.threat ? `. Without ${from} it is ${side.threat}` : ''}`
+    : there > 0 && by > 0 ? `${there} with what is in play, ${by} with ${hero}` : there > 0 || by > 0 ? all([there > 0 && 'what is in play', by > 0 && hero]) : '';
   return {
     name: `${theirs ? 'They' : 'You'} can deal ${side.threat + fire} ${next ? 'next turn' : 'this turn'}`,
     text: `${sum || 'Nothing in play can reach the hero'}. ${kills ? `That is enough to kill ${theirs ? 'you' : 'them'}.` : `Cards in ${theirs ? 'their' : 'your'} hand are not counted.`}`,

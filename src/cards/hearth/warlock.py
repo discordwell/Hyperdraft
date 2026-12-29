@@ -70,8 +70,8 @@ def _hell(g, me, src, t):
         g.hit(g.sides[seat].hero_id, 3, src.id, me, spell=True)
 
 
-spell(W, "all_burns", "Everything Burns", 4, "Deal {3} damage to everyone. Melt the enemy's face-down stones.", "ravnica/rix_maadi_dungeon_palace", _hell,
-      across="They deal {3} damage to everyone. They melt your face-down stones.")
+spell(W, "all_burns", "Everything Burns", 4, "Deal {3} damage to everyone. Melt the enemy's face-down Traps.", "ravnica/rix_maadi_dungeon_palace", _hell,
+      across="They deal {3} damage to everyone. They melt your face-down Traps.")
 
 minion(W, "pit_lord", "Pit Lord", 4, 6, 6, "Taunt. When played: Take 4 damage.", "kamigawa/hidetsugu_devouring_chaos", "Taunt",
        play=_scorched(4),
@@ -99,13 +99,13 @@ minion(W, "burning_mare", "Burning Mare", 5, 5, 5, "Charge. After this attacks, 
 
 def _pyre(g, me, m, seat, info):
     if seat == me:
-        g.burn_top(me)
+        g.burn_top(me, asks=False)
         g.hit(own_hero(g, me), 1, m.id, me)
 
 
-minion(W, "pyre_tender", "Pyre Tender", 3, 1, 5, "At the end of your turn, burn the top card of your deck and take 1 damage.",
+minion(W, "pyre_tender", "Pyre Tender", 3, 1, 5, "At the end of your turn, burn the top card of your deck and take 1 damage. An Ember that needs a target does nothing then.",
        "ravnica/burning_tree_shaman", on={"end": _pyre}, worth=1.5,
-       across="At the end of their turn, they burn the top card of their deck and take 1 damage.")
+       across="At the end of their turn, they burn the top card of their deck and take 1 damage. An Ember that needs a target does nothing then.")
 
 
 def _last_fire(g, me, src, t):
