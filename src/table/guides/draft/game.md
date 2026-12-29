@@ -30,7 +30,7 @@ Keep three or four lands with something to do by the third turn. Two lands with 
 
 ## The card you won
 
-In a run the card you took from the last deck you beat starts in your hand, an eighth card beside your seven, and the other side has seen it. It stays when you send your hand back. Take what is good on the first three turns: a strong card for one to four mana won about ten matches in a hundred more than a poor one, the great six-mana creatures hardly any more than a poor one.
+In a run the card you took from the last deck you beat starts in your hand, an eighth card beside your seven, and the other side has seen it. It stays when you send your hand back, and while you hold it you keep eight cards at the end of a turn. Take what is good on the first three turns: a strong card for one to four mana won about ten matches in a hundred more than a poor one, the great six-mana creatures hardly any more than a poor one.
 
 ## When it is decided
 

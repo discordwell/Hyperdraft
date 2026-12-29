@@ -1,14 +1,14 @@
 {
- "commit": "3b70ed16c00ae5c2f7fc37cb9c2bd697f0216690",
+ "commit": "501bbd361c83db6df659e4091c811f0b72e6a3d2",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-28T04:09:51Z",
+ "moved": "2026-12-29T02:10:40Z",
  "news": {
-  "said": "Taking one of two is safe again",
-  "at": "2026-12-28T04:09:51Z"
+  "said": "A finished run's shop visit adds up right when you paid to take a card out.",
+  "at": "2026-12-29T02:10:40Z"
  }
 }

@@ -8,6 +8,7 @@ import type { Shown } from './compare';
 import { Thing } from './things';
 
 const ASIDE_MS = 240;
+const ON_IT = 0.17; // of its width: so much of a card is seen under the next one of the same
 /** The hand gives its place to cards that are to be chosen from, and comes back: the board's style says where to, this makes it a way and not a jump. What flies to
  * the hand is measured in the same moment, so it sets off only after that. */
 export function useAside(box: RefObject<HTMLElement | null>, away: boolean): void {
@@ -30,11 +31,13 @@ export interface HandProps {
   aside?: boolean;
   /** Cards of it that stand elsewhere for now: raised to answer a question, say. The others close up. */
   without?: readonly string[];
+  /** Cards for which it says the same lie on one another, each a little to the right of the one before, and take the room of one: a long hand can be read then. */
+  alike?: (card: Shown) => string | null;
   /** What is drawn on each card. Default: the game's `Face`. */
   children?: (card: Shown) => ReactNode;
 }
 
-export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = false, without, children }: HandProps) {
+export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = false, without, alike, children }: HandProps) {
   const play = usePlay();
   const box = useRef<HTMLDivElement | null>(null);
   const { bind } = play;
@@ -57,35 +60,38 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = fals
     return () => watch.disconnect();
   }, []);
   useAside(box, aside);
-  const all = play.zone(zone), cards = without?.length ? all.filter((c) => !without.includes(c.id)) : all;
+  const all = play.zone(zone), here = without?.length ? all.filter((c) => !without.includes(c.id)) : all;
+  const same = here.map((c, i) => (alike && !c.ghost ? alike(c) : null) ?? i), cards = alike ? here.filter((_, i) => same.indexOf(same[i]) === i).flatMap((c) => here.filter((_, i) => same[i] === same[here.indexOf(c)])) : here;
   const { hold, raised, carried } = play;
   const n = cards.length;
   const spread = n > 1 ? Math.min(fan, n * 3.2) : 0;
   const lean = size.card * 1.4 * Math.sin((spread / 2) * (Math.PI / 180)); // how far the outer cards lean out of their own width
   // So much of a card is free beside the next one: a game that has numbers there lays them by it (`--t-step`).
-  const step = n > 1 ? Math.min(size.card * 0.93, (size.width - size.card - 2 * lean) / (n - 1)) : 0;
+  const heaps = new Set(same).size, on = (n - heaps) * size.card * ON_IT, step = heaps > 1 ? Math.min(size.card * 0.93, (size.width - size.card - 2 * lean - on) / (heaps - 1)) : 0;
+  const lies: number[] = [];
+  cards.forEach((c, i) => lies.push(i ? lies[i - 1] + (same[here.indexOf(c)] === same[here.indexOf(cards[i - 1])] ? size.card * ON_IT : step) : -((heaps - 1) * step + on) / 2));
   const reach = Math.max(0, (size.width - size.card * 1.5) / 2); // a raised card is larger: the outermost still comes up whole
   const side = Math.max(0, (size.width - size.card) / 2 - lean); // pushed aside by one that comes up, they stay in the window
   const at = (id: string | null | undefined) => cards.findIndex((c) => c.id === id && !c.ghost);
   const out = at(carried ? hold?.source : play.table.coming?.source); // gone with the pointer, or held up over the board: the others close up behind it
   const up = hold === null ? at(raised) : carried ? -1 : at(hold.source); // one that points at its target stays up, where it lies
   const { looking } = play, read = hold === null && looking && !play.pointer.current.touch ? at(looking.id) : -1;
-  const way = read < 0 || step === 0 && n > 1 ? null : makesWay({ n, up: read, wide: size.read, card: size.card, box: size.width - 2 * lean, step });
+  const way = read < 0 || !size.card && n > 1 ? null : makesWay({ n, up: read, wide: size.read, card: size.card, box: size.width - 2 * lean, lies });
+  const left = out < 0 ? 0 : out < n - 1 ? lies[out + 1] - lies[out] : out ? lies[out] - lies[out - 1] : 0; // the room of the one that is gone
   const { Face } = play.game;
   return (
     <div ref={ref} className={`t-hand ${className}`} style={{ '--t-step': `${Math.max(0, step)}px` } as CSSProperties} data-hand="" role="group" aria-label="Your hand">
       <span className="t-hand-gauge" aria-hidden><i className="t-read-gauge" /></span>
       {cards.map((c, i) => {
-        const off = i - (n - 1) / 2;
-        const turn = n > 1 ? (off / (n - 1)) * spread : 0;
-        const x = way ? way.at[i] : off * step + (out < 0 || i === out ? makesRoom(i, up, size.card) : (i < out ? 0.5 : -0.5) * step);
+        const long = lies[n - 1] - lies[0], turn = long ? (lies[i] / long) * spread : 0;
+        const x = way ? way.at[i] : lies[i] + (out < 0 || i === out ? makesRoom(i, up, size.card) : (i < out ? 0.5 : -0.5) * left);
         return (
           <Thing
             key={c.id} id={c.id} ghost={c.ghost} className="t-hand-card"
-            data-lies={Math.round(off * step)}
+            data-lies={Math.round(lies[i])}
             data-raised={i === up && (hold === null || (play.points && play.by !== 'tap')) && !play.ways ? '' : undefined}
             style={{
-              '--x': `${Math.max(-side, Math.min(side, x))}px`, '--up-x': `${Math.max(-reach, Math.min(reach, off * step))}px`, '--turn': `${turn}deg`,
+              '--x': `${Math.max(-side, Math.min(side, x))}px`, '--up-x': `${Math.max(-reach, Math.min(reach, lies[i]))}px`, '--turn': `${turn}deg`,
               '--sink': `${Math.abs(turn) ** 1.6 * 0.42}px`, zIndex: i + 1, ...(way && i === read && { '--read-x': `${way.middle}px` }),
               ...(i === out && play.sent && { visibility: 'hidden' }), // played: what is pressed here is the card beside it
             } as CSSProperties}

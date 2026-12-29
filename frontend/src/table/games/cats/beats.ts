@@ -1,5 +1,6 @@
 /** What happens in a trick, as the table shows it: how long each part stays, and its line in the log. */
 import type { Beat, Step } from '../../types';
+import { PACE_MS } from '../../pace';
 import { countMs, lastsFor, sharesOf, type Gains } from './count';
 import { lastsOf } from './fight';
 import { layoutOf, windowBox, type Layout } from './layout';
@@ -10,7 +11,10 @@ const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
 /** A cat that does something in the house it does not lie in, and at which place there. */
 export interface Work { cat: string; side: Who; place: PlaceName }
 /** A beat with the names of the cats and places in it, for the board to draw. */
-export type CatBeat = Beat & { cat?: string | null; /** Whose doing it is that it goes, and what that one does to it: "drives". */ sent_by?: string; does?: string; /** As how many cats it counts where it lies. */ counts?: number; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: { cat: string } | null; gains?: Gains; /** Who gets the points that are counted out here, where it is one cat. */ paid?: string; /** Of the two that fight, the one whose power the other stops. */ hushed?: string | null; works?: readonly Work[] };
+export type CatBeat = Beat & { cat?: string | null; /** Whose doing it is that it goes, and what that one does to it: "drives". */ sent_by?: string; does?: string; /** As how many cats it counts where it lies. */ counts?: number; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: { cat: string } | null; gains?: Gains; /** Who gets the points that are counted out here, where it is one cat. */ paid?: string; /** Of the two that fight, the one whose power the other stops. */ hushed?: string | null; works?: readonly Work[];
+  /** The two of a trick go home together: whom the one that won has by the scruff, and what each of the two came to (`Part`), that one first. Of a fight: they will. */ takes?: string; both?: readonly [Part, Part]; /** They go from where they fought, and not from where they sat. */ ring?: boolean };
+/** What a beat of the server's said of one cat. */
+export interface Part { cat: string; gains?: Gains; set?: Beat['set'] }
 
 /** The room in this window. */
 export const roomNow = (): Layout => { const { w, h } = windowBox(); return layoutOf(w, h); };
@@ -28,6 +32,19 @@ function comesMs(who: Who, place: PlaceName, at: Layout): number {
   return Math.round(Math.min(820, 440 + far * (at.phone ? 0.8 : who === 'you' ? 0.3 : 0.5)));
 }
 
+/** A round is over: so long after its last cat lies down the next one is rung in, ms. Until then what it brought flies to the houses. */
+export const RINGS_MS = 460;
+/** And so long nothing of theirs begins, in parts of the pace: until the last number in your hand has been turned over, or the points are on their plates, and a breath. */
+export function rests({ board }: Step<CatsBoard>, before: CatsBoard): number {
+  if (board.turn <= before.turn || board.phase === 'over') return 0;
+  const { hand } = board.you, turned = board.you.couch_better === before.you.couch_better ? 0 : 330 + 75 * (hand.length - 1), paid = board.you.score === before.you.score && board.foe.score === before.foe.score ? 0 : 560;
+  return (Math.max(RINGS_MS - 60, turned, paid) + 190) / PACE_MS;
+}
+/** From where they sat, the one that won jumps over to the other first, ms. */
+export const OVER_MS = 210;
+/** How long two of them are on their way home, ms: the one that won, and the other a little before it. */
+export const CARRIED = 0.88;
+
 /** So many ms after this beat begins the cat that goes somewhere in it comes down there (as the frame lets it fly): what it changes, it changes then. 0 where nobody goes anywhere. */
 export function landsMs(beat: CatBeat | null | undefined, trick: Trick | null, at: Layout): number {
   if (!beat?.side || !beat.place || !/^(lies|moves|visits)$/.test(beat.kind)) return 0;
@@ -35,7 +52,13 @@ export function landsMs(beat: CatBeat | null | undefined, trick: Trick | null, a
   if (beat.kind === 'visits') return comesMs(beat.side, beat.place, at);
   const { you, foe } = at.stand, stood = trick && beat.cat ? at.stand[(beat.cat === trick.lead) === (trick.by === 'you') ? 'you' : 'foe'] : { x: (you.x + foe.x) / 2, y: you.y };
   const from = beat.kind === 'moves' ? middle(beat.side, beat.place) : stood, to = middle(beat.to_side ?? beat.side, beat.to_place ?? beat.place);
-  return Math.round(Math.min(720, 380 + Math.hypot(to.x - from.x, to.y - from.y) * 0.4));
+  return Math.round(Math.min(720, 380 + Math.hypot(to.x - from.x, to.y - from.y) * 0.4)) + (beat.takes && !beat.ring ? OVER_MS : 0);
+}
+
+/** The rules lay the beaten cat down first, and the one that won right after it. Where both lie down at one place in the house of the winner, they are told as one: whoever comes here is the first of the two, and what comes back is the second. */
+function takenBy(step: Step<CatsBoard>, board: CatsBoard, i: number): CatBeat | null {
+  const beats = step.beats as unknown as CatBeat[], [b, next] = [beats[i], beats[i + 1]], t = (beats.slice(0, i).find((l) => l.kind === 'fight') as unknown as Trick | undefined) ?? board.trick, two = [t?.lead, t?.answer];
+  return b?.kind === 'lies' && next?.kind === 'lies' && !!t?.winner && b.side === t.winner && next.side === b.side && next.place === b.place && two.includes(b.cat) && two.includes(next.cat) ? next : null;
 }
 
 /** Why the winner won, for the log. */
@@ -67,15 +90,16 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
   const bare = { kind: b.kind, set: b.set }; // whom it names, and who wins, is left out: the frame would give it more time for one than for another (`fallsOn`), and a fight is as long whoever wins it
   const i = step.beats.indexOf(raw as Beat), next = step.beats[i + 1] as CatBeat | undefined;
   /** It lasts so many ms at the common pace, as pace.ts reckons (`tellingOf`): in a move of theirs what falls on you has more of that, unless it is only on its way to something that does, and the second of a kind has less. */
-  const forMs = (ms: number, least = 1.01) => { // what lasts no longer than others may be cut a little (`THERE`)
-    const mine = (l: CatBeat | undefined) => board.cards[l?.cat ?? '']?.owner === 'you', falls = (l: CatBeat | undefined) => l?.side === 'you' || mine(l), onYou = falls(b) && !(falls(next) && !(b.kind === 'moves' && mine(b)));
+  const forMs = (ms: number, least = 1.01, carried?: string | null) => { // what lasts no longer than others may be cut a little (`THERE`)
+    const mine = (l: CatBeat | undefined) => board.cards[l?.cat ?? '']?.owner === 'you', falls = (l: CatBeat | undefined) => l?.side === 'you' || mine(l), onYou = (falls(b) || board.cards[carried ?? '']?.owner === 'you') && !(falls(next) && !(b.kind === 'moves' && mine(b)));
     let nth = 0;
-    while (step.beats[i - 1 - nth]?.kind === b.kind) nth++;
+    while (!carried && step.beats[i - 1 - nth]?.kind === b.kind) nth++;
     return Math.max(least, lastsFor(ms, theirs && !onYou, nth));
   };
   /** Who brings a friend is hardly on his way when she comes running after him; and whoever brings what is counted out then is down before that, as is who sends others off next, or has filled a bowl. */
   const sends = !!b.cat && next?.sent_by === b.cat && next.cat !== b.cat;
   const during = (lasts: number) => (next?.kind === 'visits' ? forMs(BESIDE_MS, 0) : next?.kind === 'counts' || next?.kind === 'fills' || sends ? forMs(landsMs(b, board.trick, roomNow()) + 60) : lasts);
+  const lies = (): CatBeat => ({ ...b, lasts: during(0.95) + last, says: `${cat} ${walked(b, (step.beats.find((f) => f.kind === 'fight') ?? board.trick)?.winner) ? 'goes home' : 'lies down'}${b.counts === 2 ? ' and counts as two' : ''}: ${house} ${b.place}` }); // a sunbeam rose by 6 for the two that lay down, and nothing said why (a player, 2026-12-28)
   switch (b.kind) {
     case 'leads': return theirs ? { ...b, acts: true, down: true, lasts: 2, says: undefined } : null; // yours is the step itself
     case 'meets': return { ...bare, acts: theirs, down: true, lasts: theirs ? 1.7 : 1.15, says: undefined }; // as long as it is on its way: when it is down, they fight
@@ -83,9 +107,17 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
       const t = board.trick, won = b.winner === t?.by, [lead, answer] = b.numbers as [number, number];
       const [best, other] = won ? [b.lead, b.answer] : [b.answer, b.lead], [n, m] = won ? [lead, answer] : [answer, lead];
       const home = (step.beats as unknown as CatBeat[]).some((l) => l.cat === other && walked(l, b.winner)) ? { cat: other as string } : null;
-      return { ...bare, kind: 'bout', home, down: true, lasts: lastsOf(theirs), says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}${b.hushed ? `. ${name(b.hushed)} had no power against ${name(b.hushed === best ? other : best)}` : ''}` };
+      const taken = takenBy(step, board, i + 1);
+      return { ...bare, kind: 'bout', home, ...(taken ? { takes: other as string } : {}), down: true, lasts: lastsOf(theirs), says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}${b.hushed ? `. ${name(b.hushed)} had no power against ${name(b.hushed === best ? other : best)}` : ''}` };
     }
-    case 'lies': return { ...b, lasts: during(0.95) + last, says: `${cat} ${walked(b, (step.beats.find((f) => f.kind === 'fight') ?? board.trick)?.winner) ? 'goes home' : 'lies down'}${b.counts === 2 ? ' and counts as two' : ''}: ${house} ${b.place}` }; // a sunbeam rose by 6 for the two that lay down, and nothing said why (a player, 2026-12-28)
+    case 'lies': {
+      if (takenBy(step, board, i)) return null; // told with the one that has it
+      const first = i > 0 && takenBy(step, board, i - 1) ? step.beats[i - 1] as unknown as CatBeat : null;
+      if (!first) return lies();
+      const both: CatBeat = { ...b, set: { ...first.set, ...b.set }, works: [...first.works ?? [], ...b.works ?? []], takes: first.cat!, both: [{ cat: first.cat!, gains: first.gains, set: first.set }, { cat: b.cat!, gains: b.gains, set: b.set }], ring: step.beats[i - 2]?.kind === 'fight', gains: undefined };
+      const lands = landsMs(both, board.trick, roomNow()), waits = next?.kind === 'visits' ? BESIDE_MS : lands + (next?.kind === 'counts' || next?.kind === 'fills' || sends ? 60 : 130);
+      return { ...both, lasts: forMs(waits, next?.kind === 'visits' ? 0 : 1.01, first.cat) + last, says: `${name(first.cat)} and ${cat} lie down${first.counts === 2 || b.counts === 2 ? `, and ${first.counts === 2 ? name(first.cat) : cat} counts as two` : ''}: ${house} ${b.place}` };
+    }
     case 'moves': return { ...b, lasts: during(1.1), says: `${sent ?? `${cat} goes`} to ${HOUSE[b.to_side ?? 'you']} ${b.to_place}` };
     case 'leaves': return { ...b, lasts: 1.2, says: sent ? `${sent} away` : `${cat} runs off` };
     case 'returns': return { ...b, lasts: 1.1, says: `${cat} goes back to ${house} hand` };

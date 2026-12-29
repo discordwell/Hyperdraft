@@ -39,8 +39,8 @@ interface Always {
   id: string;
   level: Level;
   pool: string[];
-  /** What the cards so far would make together; null while there are too few to say. */
-  plan: { colours: string; name: string; line: string } | null;
+  /** What the cards so far would make together, and which of them it is made of; null while there are too few to say. */
+  plan: { colours: string; name: string; line: string; cards: string[] } | null;
   picks: { made: number; of: number };
   least: number;
   cards: Record<string, PackCard>;

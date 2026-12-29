@@ -53,7 +53,7 @@ The other cards and the older decks of the CLAN set are in the code and are not 
 
 ## What the board must show
 
-- Every robot as what it is made of: the chassis and each part on it, in order, with its own power and body, the damage on it, and which one is outermost. Beside it the two sums: how hard it hits, and how much body stands before the workshop.
+- Every robot as what it is made of: the chassis and each part on it, in order, and the damage on it. Beside it the two sums: how hard it hits, and how much body stands before the workshop. At rest that is all, with one sign on each part that can still be used: five parts with all their numbers were a heap, and nobody saw the figure. A part's own power and body, and which one is outermost, come when one points at the robot, holds a finger on it or a part over it, and on every part a hit is about to hurt.
 - Free mounts, and for a part in hand where it can go and what it costs there.
 - Who is ready, who is exhausted, who was built this turn, who is held.
 - The yard between the two sides, with the same numbers.
