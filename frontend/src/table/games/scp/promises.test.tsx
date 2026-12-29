@@ -23,7 +23,7 @@ import { beat as sentBeat, lands, leaves } from './sent-ways';
 import { Story } from './Story';
 import { Suspects, Taken } from './Suspects';
 import { Torn } from './Torn';
-import type { Card, Scp } from './types';
+import type { Card, Cell, Scp } from './types';
 import { useCarry } from './useCarry';
 import { useLeaving } from './useLeaving';
 import { usesOf } from './Uses';
@@ -117,12 +117,32 @@ it('what is looked at, what goes back and what is wrecked is seen', () => {
   expect(looks('thieves')[0].beat).toMatchObject({ kind: 'look', card: 'k7', says: 'Behind the curtain of cell 1: The Concrete Saint, a monster' });
   expect(looks('thieves')[0].board.cells[0].card).toBe('in/1'); // the one in its cell stays shut until then
   expect(looks('guards').map((p) => p.beat.kind)).not.toContain('look');
+  const poor = board([], { you: side('guards', [], { money: 3 }), cards: saint, cells: [cell(1, 'k7')] }); // The Press Conference, and 3 money: no question comes
+  expect(told(poor, poor, { what: 'poor', place: 'cell/1', n: 4 }, { what: 'look', place: 'cell/1', card: 'k7' })[0].beat).toMatchObject({ kind: 'poor', n: 4, says: 'The guards have 3 money and cannot pay 4' });
   const slips = step(board([]), [OPEN, { what: 'slips', card: 'k', place: 'cell/1' }]);
   expect([cameBack({ coming: null, step: slips }), cameBack({ coming: {}, step: slips }), cameBack({ coming: null, step: step(board([]), [OPEN]) })]).toEqual(['k', undefined, undefined]);
   const doors = (...those: string[]) => board([], { cells: [cell(1, null, 0, those)] });
   expect([['k', 'x2'], ['x1', 'x2']].map((was) => told(doors(...was), doors('x2'), { what: 'wreck', card: 'k' })[0].beat.targets)).toEqual([['k'], ['x1']]);
   const inside = board([], { run: { place: 'cell/1' } }), opened = (...more: object[]) => sentBeat(OPEN, inside, step(board([]), [OPEN, { what: 'steal', worth: 2 }, ...more], { by: 'foe', kind: 'run' }))!;
   expect([opened().holds, (opened({ what: 'draw', side: 'you', n: 1 }).holds as number) < 1]).toEqual([undefined, true]);
+});
+
+// 29: the lie that burned a thief out with an empty hand hung for half as long as any other, for it had taken no card.
+it('what burns the thieves out hangs longer than what burns their cards', () => {
+  const lie = (hand: string[], cards: string[], ...more: object[]) => told(board(hand), board([]), OPEN, { what: 'lie', n: 2 }, { what: 'burn', cards, n: 2 }, ...more)[0].beat as Shown, end = { what: 'over', cause: 'burned out', winner: 'foe' };
+  const lives = lie(['a', 'b'], ['a', 'b']), dies = lie([], [], end), half = lie(['a'], ['a'], end);
+  expect([lives.missing, dies.missing, half.missing]).toEqual([0, 2, 1]);
+  expect(dies.lasts!).toBeGreaterThan(lives.lasts!);
+  const theirs = told(board([]), board([]), { what: 'play', card: 'k' }, { what: 'burn', cards: [], n: 1 }, end).map((p) => p.beat).find((b) => b.kind === 'burn')!; // a card of the guards' own turn
+  expect(theirs).toMatchObject({ missing: 1, by_card: 'k' });
+});
+
+// 29: a card that breaks in was held over the door of a cell; what lies there is unsure in a preview, the page threw, and the card was lost out of the hand.
+it('a break-in whose outcome is unsure has a stake all the same', () => {
+  const unsure = { unsure: true } as never, at = { ...cell(1, 'k'), takes: { burns: [0, 2], money: [0, 1] }, lies: [] } as unknown as Cell;
+  const then = board([], { run: { place: 'cell/1', takes: { burns: [0, 3], money: unsure }, lies: unsure } });
+  expect(stakeOf(at, board(['a']), false, then)).toEqual({ burns: [0, 3], money: [0, 0], hand: 0 });
+  expect(stakeOf({ ...at, lies: unsure }, board(['a']), false).money).toEqual([0, 0]);
 });
 
 // What the guards lay stays hidden: neither how long it is on its way nor when the next move begins may tell a monster, a lie and a door from one another.

@@ -20,12 +20,12 @@ Burn Moonlit Warden, Lantern Goblin or Temple Guardian first. Falling Star does 
 
 - Cloud Reader as a stone, then Rising Tide: 5 to every enemy minion.
 - Mirror Twin, then burn Rising Tide: 2 to every enemy minion for no mana. Star Charts with the Twin in play does an Ember three times.
-- Echo costs 1 and repeats the best Ember in your hearth: Rising Tide's against many small ones, Falling Star's 2 for the last points of life.
+- Echo costs 1 and repeats the best Ember in your hearth: Rising Tide's against many small ones, Falling Star's 2 for the last points of Health.
 - Cold Moon on a full enemy side is a turn won: nothing there attacks.
 - Moonlit Warden before a large minion: it freezes whatever it fights, every turn.
 
 ## Traps
 
-- Do not spend Falling Star on a minion that Rising Tide will kill next turn: it is a fifth of the enemy's life.
+- Do not spend Falling Star on a minion that Rising Tide will kill next turn: it is a fifth of the enemy's Health.
 - The Moon Queen counts what is still in the hearth, for her price and for what she does. Do not take Ember cards back just before her.
 - Embers are not spells: Cloud Reader does not make them stronger.

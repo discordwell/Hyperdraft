@@ -8,9 +8,10 @@ import { Face, focusOf } from './Face';
 import { GREAT, clothSize, curtainOf } from './curtain';
 import { POWER } from './lamps';
 import { Sign, type SignName } from './marks';
+import { Doom } from './Doom';
 import { Pouch } from './Pouch';
 import { doorway, lootAt, onBoard, type Site } from './plan';
-import { CURTAIN, part, shake } from './tempo';
+import { CURTAIN, TORN_MS, part, shake } from './tempo';
 import { Torn } from './Torn';
 import { known, placeNumber, sideOf, type Scp } from './types';
 import type { Shown } from './words';
@@ -75,6 +76,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
     if (shown.outcome === 'stolen' && last) say('full', { after: at(CURTAIN.counts) }); // what is locked up last has the shutters for it
     if (shown.outcome === 'locked') say('shutters', { after: at(CURTAIN.bars) });
     if (burns) say('ashes', { after: at(CURTAIN.ashes), gain: Math.min(3, shown.burned.length - 2) });
+    if (shown.missing) say('doom', { after: (at(CURTAIN.dooms) + (burns ? (TORN_MS * k) / 1000 : 0)) });
     // Once, as it comes up.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -100,8 +102,8 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
   const t = Object.fromEntries(Object.entries(CURTAIN).map(([name, ms]) => [`--${name}`, `${Math.round(ms * k)}ms`]));
   return (
     <div
-      ref={own} className="scp-reveal" data-outcome={shown.outcome} data-gone={gone ? '' : undefined} role="alert"
-      style={{ ...t, '--k': k, '--from': `translate(${from.x}px, ${from.y}px) scale(${from.w / s.w}, ${from.h / s.h})` } as CSSProperties}
+      ref={own} className="scp-reveal" data-outcome={shown.outcome} data-ends={shown.missing ? '' : undefined} data-gone={gone ? '' : undefined} role="alert"
+      style={{ ...t, '--k': k, '--late': `${burns ? Math.round(TORN_MS * k) : 0}ms`, '--from': `translate(${from.x}px, ${from.y}px) scale(${from.w / s.w}, ${from.h / s.h})` } as CSSProperties}
     >
       <div className="scp-reveal-back">
         <Painting className="scp-reveal-art" art={card.art} width={320} focus={focusOf(card)} />
@@ -136,6 +138,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
           ))}
         </div>
       </div>
+      {shown.missing > 0 && <><Doom n={shown.missing} /><i className="scp-consumes" aria-hidden /></>}
       {mineBurn && <Torn hand={shown.hand} burned={shown.burned} s={s} k={k} find={find} />}
       {burns && !mineBurn && (
         <div className="scp-ashes">
@@ -152,7 +155,20 @@ export const Fire = () => <i className="scp-fire" aria-hidden>{EMBERS.map(([x, d
 
 /** Cards that burn, or that are shown, outside a break-in's end. */
 export function Spread({ cards, burning }: { cards: string[]; burning: boolean }) {
-  const { board, table } = usePlay<Scp>(), after = (table.coming?.board ?? board) as Scp, ms = useRef(table.beatMs).current;
+  const { board, table } = usePlay<Scp>(), after = (table.coming?.board ?? board) as Scp, ms = useRef(table.beatMs).current, missing = Number(table.beat?.missing ?? 0), by = table.beat?.by_card as string | null | undefined;
+  const ends = useRef({ missing, by }).current, cause = ends.by ? after.cards[ends.by] ?? board.cards[ends.by] : undefined, k = part(ms, 'burning');
+  useEffect(() => {
+    if (ends.missing) say('doom', { after: ((still() ? 0 : CURTAIN.dooms) * k) / 1000 });
+    // Once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (ends.missing) return ( // a card the guards played has burned them out: it stands there, and beside it what there was to burn
+    <div className="scp-spread" data-ends="" data-burning="" style={{ '--k': k, '--long': `${Math.min(ms, 800)}ms`, '--row': 3, ...Object.fromEntries((['searches', 'dooms', 'takes'] as const).map((name) => [`--${name}`, `${Math.round(CURTAIN[name] * k)}ms`])), '--late': '0ms' } as CSSProperties}>
+      {known(cause) && <b className="scp-doomed-by"><Face id={ends.by!} card={cause} size="hand" /></b>}
+      {cards.map((id, i) => <span key={id} style={{ '--i': i } as CSSProperties}><Face id={id} card={after.cards[id] ?? board.cards[id]} size="unit" /><Fire /></span>)}
+      <Doom n={ends.missing} /><i className="scp-consumes" aria-hidden />
+    </div>
+  );
   return (
     <div className="scp-spread" data-burning={burning ? '' : undefined} style={{ '--long': `${ms}ms`, '--row': cards.length > 6 ? 4 : 3 } as CSSProperties}>
       {cards.map((id, i) => <span key={id} style={{ '--i': i } as CSSProperties}><Face id={id} card={after.cards[id] ?? board.cards[id]} size="unit" />{burning && <Fire />}</span>)}

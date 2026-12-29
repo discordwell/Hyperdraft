@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { answer, place, question, thing } from '../../kit/acting';
 import { tellOf, toldAt } from '../../kit/signs';
 import MatchPage from '../../Match';
+import { PACE_MS } from '../../pace';
 import { markIntro } from '../../memory';
 import { loadGame, type GameModule } from '../../module';
 import recorded from '../../recorded/kindling.json';
@@ -387,4 +388,12 @@ it('a card of theirs speaks to you', () => {
 // Late in a long turn a flight asked for a time before it began, and the table tripped (2026-12-23).
 it('nothing sets off before the moment it flies in, however short that is', () => {
   for (let ms = 0; ms <= 1200; ms += 5) expect(flight(ms, 0.45, 160, 300).sets).toBeGreaterThanOrEqual(0);
+});
+
+// Counted against a blow and not against the pace, the breath after a giant was five seconds of a table where nothing happened (2026-12-29).
+it('the table is a giant\'s for a breath the first time it comes, and never long', () => {
+  const board = (turn_of: Who) => ({ ...position({ y10: creature('Old Ruin', 'vast', { form: 'oldruin' }) }), turn_of }) as unknown as KinBoard;
+  const step = (n: number) => ({ n, by: 'foe', kind: 'grow', source: 'y10', board: board('foe'), beats: [{ kind: 'grow', id: 'y10', form: 'oldruin' }] }) as unknown as Step<KinBoard>;
+  const ms = (n: number) => game.leaves!(step(n), board('foe'), undefined) * PACE_MS;
+  expect([ms(4) > 500, ms(4) < 1000, ms(9)]).toEqual([true, true, 0]);
 });

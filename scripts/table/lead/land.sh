@@ -7,6 +7,9 @@ set -eu
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); cd "$here/../../.."
 branch=$(git branch --show-current); [ -n "$branch" ] && [ "$branch" != main ] || { echo "Stand on a branch of your own."; exit 1; }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "Commit first:"; git status --short | head; exit 1; }
+# A file that others import and that was never added is green here and breaks everybody else (kit/tug.ts, 2026-12-29).
+left=$(git ls-files -o --exclude-standard -- frontend/src src | while read -r f; do n=$(basename "${f%.*}"); ! git grep -qE "(from|import\()[ ]*['\"][^'\"]*/$n['\"]|(from|import) [a-zA-Z_.]*\b$n\b" -- frontend/src src || echo "$f"; done)
+[ -z "$left" ] || { echo "Imported, and not in the repository (git add):"; echo "$left"; exit 1; }
 exec 7> "$(git rev-parse --path-format=absolute --git-common-dir)/land.lock"; flock 7  # one at a time, of all worktrees of this clone
 git fetch -q origin cards/main main
 GIT_LFS_SKIP_SMUDGE=1 git merge -q --no-edit origin/cards/main || { echo "A conflict with cards/main. Resolve it here, commit, and land again:"; git diff --name-only --diff-filter=U; exit 1; }

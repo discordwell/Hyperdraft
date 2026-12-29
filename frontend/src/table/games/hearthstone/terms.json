@@ -16,5 +16,5 @@
   "Stealth": "Cannot be attacked or chosen until it attacks.",
   "Windfury": "Can attack twice each turn.",
   "Freeze": "It misses its next attack.",
-  "Armor": "Is lost before life."
+  "Armor": "Is lost before Health."
 }

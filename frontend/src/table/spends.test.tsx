@@ -358,6 +358,24 @@ describe('a button', () => {
     await waitFor(() => expect(made()).toEqual(['end']));
   });
 
+  // 29, Kindling: let go over the hand, the card was back in it, and the press meant for "Put back" ended the turn and lost the match.
+  it('that said "Put back" is not yet "End turn" to who presses it as what was held goes home', async () => {
+    server.match = page([step(0)], [HIT, END]);
+    await sit();
+    pull(el('bolt'), table());
+    expect(button('Put back')).toBeInTheDocument();
+    under(el('rock'));
+    point('pointermove', window, 40, 300);
+    letGo('mouse', [40, 300]);
+    await later(450);
+    press(end(), 'mouse', 700, 500);
+    await later(100);
+    expect(made()).toEqual([]);
+    await later(600);
+    press(end(), 'mouse', 700, 500);
+    await waitFor(() => expect(made()).toEqual(['end']));
+  });
+
   // 23: "whatever lies under it, and whether or not it had something to explain": a finger that has rested plays, answers and presses nothing when it is lifted.
   // 24: but half a second on "End turn" is a slow press, and did nothing.
   it('or a place, or a target, is not pressed by a finger that has rested on it, and the big one is by a slow press', async () => {
