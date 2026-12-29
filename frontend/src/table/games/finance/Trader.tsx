@@ -256,6 +256,7 @@ export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; g
       data-goes={table.beat?.kind === 'hurt' && list(table.beat.goes).includes(id) ? '' : undefined}
       data-cut={list(table.beat?.cuts).includes(id) ? '' : undefined}
       data-does={list(table.beat?.doers).includes(id) ? '' : undefined}
+      data-weighed={play.hold?.source === id ? '' : undefined /* how much he borrows is asked beside him, not on him */}
       data-leap={table.beat?.taken === id ? Math.round(170 * u) : undefined}
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}
       style={{ left: phone ? Math.max(3 * u, Math.min(lay.W - wide - 3 * u, spot.x - wide / 2)) : spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}

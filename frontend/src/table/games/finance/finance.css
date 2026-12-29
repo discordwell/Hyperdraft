@@ -693,9 +693,9 @@ button.fi-pin { cursor: pointer; }
   .fi-name { font-size: calc(21 * var(--u)); padding: 1px 7px 2px; } .fi-sign { width: calc(32 * var(--u)); } .fi-signs { bottom: calc(62 * var(--u)); } .fi-half-word { width: calc(84 * var(--u)); height: calc(84 * var(--u)); }
   /* Your ledge. */
   .fi-turn { --ropes: calc(312 * var(--u)); top: calc(var(--t-strip, 40px) + 366 * var(--u)); }
-  .fi-way { --slip: 28px; } .t-choice:has(.fi-way) { translate: 64px 0; }
+  .fi-way { --slip: 28px; } .t-choice:has(.fi-way) { translate: none; }
   .fi-ledge { border-top-width: 4px; }
-  .fi-pump:not([data-can=spot]) { --idle: 1; } /* its handle lay on the Attack of whoever stands at the left end */
+  .fi-pump { --idle: 1; } /* its handle lay on the Attack of whoever stands at the left end, and on his Debt while one borrowed */
   .fi-cash small, .fi-pump small { font-size: calc(20.5 * var(--u)); padding: 0 4px; } .fi-till .fi-pile { left: calc(136 * var(--u)); }
   .fi .fi-hand { left: calc(300 * var(--u)); right: calc(298 * var(--u)); bottom: calc(4 * var(--u)); height: calc(152 * var(--u)); --t-card-w: calc(164 * var(--u)); }
   .fi-hand .t-hand-card { height: 100%; aspect-ratio: auto; } .t-play[data-holding] .fi-hand .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: 0 0; }
