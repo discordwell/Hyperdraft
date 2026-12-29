@@ -661,19 +661,7 @@ class Match:
         except KeyError as gone:
             raise Stale(f"{gone} is not there any more") from gone
         for entry in log:
-            what, _, rest = entry.partition(":")
-            if what == "undo":
-                match.undo(match.mover)
-            elif what == "fault":
-                match.log.append(entry)
-                match._add(None, "fault", rest)
-                match._publish()
-            elif what == "still":
-                match.replayed_unseen()
-            elif what == "concede":
-                match.concede(match.seats[int(rest or setup.you or 0)])
-            else:
-                match._again(entry)
+            match.again(entry)
         return match
 
     @classmethod
@@ -742,6 +730,22 @@ class Match:
         mine = json.loads(json.dumps(self.written()[1]))
         return mark(mine) == kept["mark"] if "mark" in kept else (
             mine["steps"] == kept["steps"] and all(mine[k] == kept[k] for k in PLACE))
+
+    def again(self, entry: str) -> None:
+        """Do what one entry of a ``log`` says."""
+        what, _, rest = entry.partition(":")
+        if what == "undo":
+            self.undo(self.mover)
+        elif what == "fault":
+            self.log.append(entry)
+            self._add(None, "fault", rest)
+            self._publish()
+        elif what == "still":
+            self.replayed_unseen()
+        elif what == "concede":
+            self.concede(self.seats[int(rest or self.setup.you or 0)])
+        else:
+            self._again(entry)
 
     def _again(self, move_id: str) -> None:
         if self.mover is None:

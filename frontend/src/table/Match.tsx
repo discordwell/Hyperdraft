@@ -5,6 +5,7 @@ import { DRAFT, decksOf, doorOf } from '../routes';
 import { useCovered, useTurning } from '../turning';
 import { useWikiHere, useWikiSoon } from '../wiki/here';
 import { table as server, type TableError } from './api';
+import { courseOf, useDearest, type Way } from './dearest';
 import { End } from './End';
 import { backWords, CallBack, Connect, drafterWords, guestWords, quietWords, Said } from './Guest';
 import { Intro } from './Intro';
@@ -13,7 +14,7 @@ import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
 import { PACES, codeOf, endLesson, forget, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import { endsIn, turnIn, turnOf, type GameModule } from './module';
-import type { Step, Who } from './types';
+import type { Dearest, Step, Who } from './types';
 import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
 import { usePlay } from './here';
@@ -111,12 +112,26 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
   });
   const [opens] = useState(() => !!lesson && now.steps.filter((s) => s.by === 'you').length <= (lesson.before?.length ?? 0)); // a lesson's first moves are made before the board is seen
   const [ended, setEnded] = useState<'no' | 'told' | 'aside' | 'again'>('no');
-  const table = useMemo<Table>(() => (ended === 'aside' ? { ...now, ended: null } : now), [now, ended]);
+  const look = useDearest(page), [way, setWay] = useState<Way>('yours');
+  const playAgain = (as: Way) => {
+    setWay(as);
+    setEnded('aside');
+    now.replay(courseOf(now.steps, look!, as), look!.at);
+  };
+  const theEnd = () => {
+    now.replay(null);
+    setPanel(null);
+    setEnded('again');
+  };
+  const table = useMemo<Table>(() => (ended !== 'aside' ? now : {
+    ...now, ended: null, ...(now.replayed && look ? { onward: way === 'yours' ? { word: look.better, go: () => playAgain('better') } : { word: THE_END, go: theEnd } } : {}),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [now, ended, look, way]);
   const { busy, failed, open } = useOpening();
   const tell = useMemo(() => teller(game, page), [game, page]);
 
   const over = !!table.over;
-  const empty = !!page.guest && page.guest.name === null && !over; // the other seat waits for an AI
+  const empty = !!page.guest && page.guest.name === null && !page.over; // the other seat waits for an AI
   const { wait } = table, wiki = useWikiHere();
   useWikiSoon();
   wiki.page.current = () => onTable(game, table.board!, table);
@@ -180,6 +195,7 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
           {(ended === 'told' || ended === 'again') && over && (
             <End
               seen={ended === 'again'} table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(decksOf(game.id))}
+              dearest={look && { says: look.says, onPress: () => playAgain('yours') }}
               onLookBack={(n) => {
                 setEnded('aside');
                 if (n === undefined) setPanel('log');
@@ -191,21 +207,38 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
       )}
       strip={(
         <>
-          <Strip
+          {table.replayed && look ? <Again table={table} tell={tell} look={look} way={way} onWay={playAgain} onEnd={theEnd} /> : <Strip
             begins={dealing}
             table={table} game={game} tell={tell} panel={panel} setPanel={show}
-            onEnd={ended === 'aside' ? () => {
-              table.revisit(null);
-              setPanel(null);
-              setEnded('again');
-            } : undefined}
-          />
+            onEnd={ended === 'aside' ? theEnd : undefined}
+          />}
           {lesson && <LessonSlip lesson={lesson} onOver={endOfLesson} />}
         </>
       )}
     >
       <Taught lesson={lesson}><Board board={table.board!} table={table} /></Taught>
     </PlayProvider>
+  );
+}
+
+const THE_END = 'The end';
+const WAYS: readonly Way[] = ['yours', 'better'];
+/** The strip while the turn that cost the match is played again: the two ways, what is done, and the way back to the last page. */
+function Again({ table, tell, look, way, onWay, onEnd }: { table: Table; tell: ReturnType<typeof teller>; look: Dearest; way: Way; onWay: (way: Way) => void; onEnd: () => void }) {
+  const { steps, step, coming } = table, say = coming ?? step!, done = say.n > look.at;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !isAside()) onEnd(); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [onEnd]);
+  return (
+    <header className="t-strip" data-back="" data-ways="">
+      <span className="t-strip-ways" role="group" aria-label={look.says}>
+        {WAYS.map((as) => <button key={as} type="button" className="t-button" aria-pressed={as === way} onClick={() => onWay(as)}>{look[as]}</button>)}
+      </span>
+      <span className="t-strip-said" aria-live="polite">{done ? tell(say, steps[say.n - 1].board, STRIP) || say.label : look.says}</span>
+      <button type="button" className="t-button t-main" onClick={onEnd}><Back />{THE_END}</button>
+    </header>
   );
 }
 
@@ -252,7 +285,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
   }, [table, at, onEnd]);
   const toggle = (p: Panel) => setPanel(panel === p ? null : p);
   /** Back to the last page, from the last board and from a look back: "Back to now" led to a board without its buttons (Cats, 2026-12-28). */
-  const end = onEnd && <button type="button" className="t-button t-main" onClick={onEnd}><Back />{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>;
+  const end = onEnd && <button type="button" className="t-button t-main" onClick={onEnd}><Back />{table.over?.won && !page!.watch ? 'You won' : THE_END}</button>;
 
   if (table.lookingBack) {
     return (
@@ -428,7 +461,7 @@ function TurnCalls({ table, game, opens, covered }: { table: Table; game: GameMo
     setCall({ words, to, brief: known >= KNOWN }); // each a call of its own: the same words twice are said twice
   };
   // Their turn began without a sign: a thin line at the edge, and the first card was on its way (three games of three, 2026-12-29).
-  const whose = table.board && !table.over && !table.lookingBack ? turnOf(table.board, game) : null, whoseWas = useRef(whose);
+  const whose = table.board && !table.over && !table.lookingBack && !table.replayed ? turnOf(table.board, game) : null, whoseWas = useRef(whose);
   useEffect(() => {
     if (table.lookingBack) return;
     const before = whoseWas.current;

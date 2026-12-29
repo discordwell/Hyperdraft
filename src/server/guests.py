@@ -23,7 +23,7 @@ from pydantic import Field
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 
-from src.server import openings
+from src.server import dearest, openings
 from src.server.routes import draft, table
 from src.table import store
 from src.table.drafting import Chair
@@ -219,6 +219,14 @@ async def _their_turn(seated: At, chair: Place, until: float) -> str:
         said += [_made(played, stopped)] if played else [f"Stopped: {stopped}."] if stopped else []
 
 
+async def _dearest(chair: Place, until: float) -> str:
+    """The turn that cost the guest a match it has lost; empty as long as the match runs."""
+    if not isinstance(chair, Seat) or dearest.loser(chair.match) != chair.seat:
+        return ""
+    ready, look = await dearest.look_back(chair.match, until - LEAST_S - time.monotonic())
+    return look["told"] if look else "No turn stands out as the one that cost you the match." if ready else "Which turn cost you the most is still being worked out: `look` again."
+
+
 @server.tool(annotations=READS, structured_output=False, meta=READY)
 async def games() -> str:
     """The games and decks you can play."""
@@ -301,11 +309,11 @@ async def look(
     code: Code,
     find: Annotated[Optional[str], Field(description="Only your moves with this word in them, a card's name for one: for a list that was cut short")] = None,
 ) -> str:
-    """The whole position again, with every card's text and all your moves."""
+    """The whole position again, with every card's text and all your moves. After a match you lost, also the turn that cost you the most."""
     async def do(seated: At, chair: Place, until: float) -> str:
         if find and find.strip() and isinstance(chair, Seat):
             return await asyncio.to_thread(chair.sought, find)
-        return await asyncio.to_thread(chair.report, True)
+        return f"{await asyncio.to_thread(chair.report, True)}\n\n{await _dearest(chair, until)}".strip()
     return await _at_the_table(code, do)
 
 

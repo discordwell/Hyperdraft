@@ -167,6 +167,21 @@ export interface Page<B extends Board = Board> {
   late?: boolean;
   /** The move was not made: it would lose you the match. Sent again as it is, it is made. */
   loses?: boolean;
+  /** You have lost it, in a game that names the turn that cost it (`Dearest`). */
+  dearest?: boolean;
+}
+
+/** The turn that cost a lost match (`src/table/dearest.py`), in the server's words. Between the steps `at` and `to` it was played; `steps` follow on `at`: the better way, played out. */
+export interface Dearest<B extends Board = Board> {
+  turn: number;
+  /** "Turn 4 cost you the most". */
+  says: string;
+  /** What the two ways are called. */
+  yours: string;
+  better: string;
+  at: number;
+  to: number;
+  steps: Step<B>[];
 }
 
 export type Preview<B extends Board = Board> = { ok: true; sure: boolean; board: B } | { ok: false; reason: string };

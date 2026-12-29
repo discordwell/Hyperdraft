@@ -19,6 +19,7 @@ from src.table import keep, telling
 from src.table.patience import on_the_clock
 
 if TYPE_CHECKING:
+    from src.table.dearest import Bounds
     from src.table.road import Way
 
 log = logging.getLogger(__name__)
@@ -90,6 +91,7 @@ class TableGame:
     lets: frozenset[str] = frozenset()  # kinds of answer that leave a move as it was foreseen: a guest's line goes on after them
     waves: frozenset[str] = frozenset()  # the ids of such answers, in a game where they are no step of their own
     way: Optional["Way"] = None  # what the road has to know of this game (``road.py``); None: no road leads through it
+    dearest: Mapping[str, "Bounds"] = {}  # by deck: when the turn is named that cost whoever plays it a lost match (``dearest.py``). A deck that is not in it is one nobody has counted for, and none is named
     tells: bool = False  # whether a ``forced`` move is a step of its own, seen like one the person made, and part of what a preview shows
     replies: int = 3  # deals in which the other side's answer to the best line is looked at and told
 

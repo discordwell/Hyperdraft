@@ -70,6 +70,9 @@
 .t-strip .t-button { min-height: 30px; }
 /* A look back turns the colours round, over whatever strip a game has of its own: its words lay there in the strip's own colour (2026-12-28). */
 .t-table .t-strip.t-strip.t-strip[data-back] { background: var(--t-ink); color: var(--t-ground); }
+.t-strip-ways { display: flex; gap: 4px; }
+.t-table .t-strip.t-strip.t-strip[data-back] .t-strip-ways > .t-button { background: none; color: inherit; }
+.t-table .t-strip.t-strip.t-strip[data-back] .t-strip-ways > .t-button[aria-pressed=true],
 .t-table .t-strip.t-strip.t-strip[data-back] .t-icon[aria-pressed=true] { background: var(--t-ground); color: var(--t-ink); }
 
 /* ---- the first lesson: a slip that hangs from the strip in a row of its own, so that it lies over nothing. A game dresses it (`lesson.css`). */
@@ -190,6 +193,9 @@
 .t-over-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .t-over-ways .t-main { flex: 1 0 100%; min-height: 60px; font: 700 22px var(--t-display); }
 .t-over-record { font-size: 15px; }
+.t-over-dearest { min-height: 44px; }
+.t-end-dearest { min-height: 44px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; line-height: 1.1; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.t-ending .t-end-dearest { text-decoration: none; }
 .t-over-record .t-record { justify-content: center; }
 
 /* ---- pages with one thing to say */

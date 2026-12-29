@@ -18,6 +18,7 @@ from src.ai.hearthstone.win import Eyes, _twin, _unknown, look, veiled
 from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, END, HAND_MAX, HEARTH_MAX, KEYWORDS, LATE_FIRE, LIFE, MINION, POISON, SHIELD, SPELL,
                                          STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Move, Option, boosted, words)
 from src.table import telling
+from src.table.dearest import Bounds
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.road import Way
@@ -101,12 +102,17 @@ def _way(d: Def, o: Option, bonus: int, atk: int, hp: int) -> dict[str, Any]:
     return {"name": d.name, "kind": d.kind, "art": picture(d), "text": text, **body}
 
 
+#: When the turn that cost a lost match is named, class by class (docs/cards/hearthstone.md has the count). A class that is not here is never told of one.
+DEAREST = {"Druid": Bounds(), "Hunter": Bounds(), "Mage": Bounds(), "Paladin": Bounds(), "Priest": Bounds(), "Rogue": Bounds(), "Shaman": Bounds(), "Warlock": Bounds(), "Warrior": Bounds()}
+
+
 class Hearthstone(TableGame):
     # owner 2026-12-22, on its name: "Nine Fires is a good name."
     id, name, port, hand = "hearthstone", "Nine Fires", PORT, HAND
     looks = 8  # of three deals all agreed one time in nine on what one card in three decides
     passing = {"Game.log": None}
     way = Fires()
+    dearest = DEAREST
 
     def decks(self) -> list[Deck]:
         return [Deck(cls, cls, hero.text, across=hero.across, art=picture(hero)) for cls in registry.CLASSES for hero in [CARDS[f"hero_{cls}"]]]

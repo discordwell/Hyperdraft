@@ -64,6 +64,9 @@ export interface EndingProps<B extends Board = Board> {
   decks: ReactElement | null;
   /** "Look back", `.t-end-back`. */
   back: ReactElement;
+  /** "Turn 4 cost you the most", `.t-end-dearest`: it shows that turn again. Null after most matches, and at first after every one: it is worked out while the
+   * page stands, so it needs a place of its own where its coming moves nothing. */
+  dearest?: ReactElement | null;
   /** Somebody looked back and returned: everything stands there at once, nothing moves and nothing is heard. */
   seen: boolean;
   /** As it stands at the end. */
