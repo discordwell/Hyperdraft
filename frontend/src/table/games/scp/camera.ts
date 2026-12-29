@@ -66,7 +66,7 @@ export function travel(way: Way, s: Site, { left, frames, back = false }: { left
     for (const f of inner) if (f) f.style.transform = p.next;
   };
   const clear = () => {
-    if (from) Object.assign(from.style, { transform: '', visibility: '' });
+    if (from) Object.assign(from.style, { transform: '', visibility: '', willChange: '' });
     for (const f of holes) Object.assign(f.style, { clipPath: '', opacity: '' });
     for (const f of inner) if (f) f.style.transform = '';
   };
@@ -78,6 +78,7 @@ export function travel(way: Way, s: Site, { left, frames, back = false }: { left
     if (t < 1) next = requestAnimationFrame(go);
     else if (!back) clear();
   };
+  if (from) from.style.willChange = 'transform'; // it is stretched, and not painted anew for each picture: on a slow machine a part of it was black for a moment (2026-12-29)
   draw(back ? 1 : 0);
   next = requestAnimationFrame(go);
   return () => {
