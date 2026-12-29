@@ -104,6 +104,20 @@ def test_no_turn_ends_dead_to_what_stands_across():
         assert s.phase != "over", [m.label for m in line]
 
 
+def test_somebody_stays_at_home_when_the_blow_can_come_out_of_their_hand():
+    """Mirth's seven robots take 9 and Forge has 30 left: it sent all three of its own, and what Mirth added out of its hand was the end in 22 of 100
+    matches played on from there, in 1 where one of the three stayed to block (2026-12-29)."""
+    s = laid(7, ("forge", "mirth"), 5, (30, 28), ("Carbon-Steel Drudge, Apex Coilgun, Heavy Assembly, Ironclad Foreman, Big Swing, BUZZSAW MK-III",
+                                                  "Crowd Marcher, Skitterswarm, Skitterswarm, Joyful Walker"),
+             (0, "Salvager-7: Modular Railgun", 2), (0, "Smelter Frame: Sacrificial Plating, Buzzsaw Arm", 3), (1, "Sparkbot", "tired", 1), (1, "Whirring Initiate"),
+             (1, "Affection-Bot", "tired"), (1, "Tinkerling", "tired"), (1, "Tinkerling"), (1, "Affection-Bot: Scout Drone"), (1, "Affection Module"))
+    s.seats[1].machines.append(piece(s, "Mass-Production Line"))
+    bot = Bot("p1", HARD, random.Random(0))
+    while s.phase == "main" and s.active == 0:
+        C.do(s, bot.move(s))
+    assert s.sent and any(r.ready for r in s.seats[0].floor)
+
+
 def test_a_line_that_won_on_one_floor_may_lose_on_another():
     """Loop Engine runs Subroutine Cascade again, the Tinkerlings break, and Ethos walks in. Where a Joyful Walker stands, each of them
     costs its workshop 1 and it is Ethos that falls: Hard, which tries what won before first, broke down there (22)."""

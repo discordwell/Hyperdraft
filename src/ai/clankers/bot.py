@@ -41,16 +41,20 @@ class Level:
     ahead: int = 4
     trust: float = 2.0  # how many tries the search's own word counts for
     able: bool = False  # the quick player who plays them on: the abler one
+    heeds: bool = False  # and one who takes a win of its turn that no block can stop, with what it has in hand as well
     foe: bool = False  # its opening hand goes by the other side's deck as well
     sure: int = 0  # moves tried in looking for a win this turn, and for the other side's next turn after each plan
     near: float = 999.0  # it does not look for a win while more than this would be left of the workshop, by a quick count
 
 
 QUICKEST = Level(beam=1, depth=6, ends=1, attacks=1, after=1, reply=False)
+#: Hard counts what stands across from it (``win.py``), and of what the other side adds out of its hand it knew only what QUICKEST does with it:
+#: Forge stayed at home with 25 left before nine small robots and a Joybomb, and was dead (won from there: 1 of 100, and 58 the other way, 2026-12-29).
+HEEDING = replace(QUICKEST, sure=600, near=8.0)
 QUICKER = Level(beam=2, depth=6, ends=3, attacks=2, after=1, reply=True)
 REGULAR = Level(beam=3, depth=5, ends=3, attacks=1, after=1, reply=False, seconds=1.0)
 QUICK = Level(beam=6, depth=7, ends=8, attacks=2, after=2, reply=True)
-HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True, tries=60, seconds=2.5, sure=4500, foe=True)
+HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True, tries=60, seconds=2.5, sure=4500, foe=True, heeds=True)
 GUIDE = HARD  # what a guest is advised by
 
 JUDGE = learned()
@@ -417,7 +421,7 @@ class Bot:
                     w = C.clone(deal)
                     self._play(w, x.moves)
                     x.tries += 1
-                    x.won += play_on(w, self.me, random.Random(seed), s.turn + lv.ahead, QUICKER if lv.able else QUICKEST, self.end)
+                    x.won += play_on(w, self.me, random.Random(seed), s.turn + lv.ahead, HEEDING if lv.heeds else QUICKER if lv.able else QUICKEST, self.end)
             alive.sort(key=lambda x: -x.won / x.tries)
             alive = alive[:(len(alive) + 1) // 2]
         return alive[0].moves
