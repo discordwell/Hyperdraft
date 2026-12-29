@@ -13,7 +13,7 @@ import type { Struck } from './Board';
 import { across, grownFor, inPack, roomAt, sizeOf, type Hall, type Lying, type Meets, type Spot, type Way } from './layout';
 import { Cutout, Duo, Machine, Pips, pipsReach, Tags, Worn, partsOf, useHandled, usePart, useStands } from './Machine';
 import { Crate, Digits, Live, Lock, Papers, Price, Sign, says } from './signs';
-import { flings, inFront, isShot, moves, recoil, revs, settles, strike, thrown, walks } from './strike';
+import { LANDS, SLIDES, drawnDown, flings, inFront, isShot, moves, recoil, revs, settles, strike, thrown, walks } from './strike';
 import SAID from './said.json';
 import { bulkOf, isDead, isPart, shopOf, type Card, type Clankers, type Robot } from './types';
 
@@ -165,8 +165,10 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, meant, who, struck
 /** Where a part sat that has just been shot off, and which way the blow goes. */
 export interface Torn { x: number; y: number; w: number; turn: number; way: 1 | -1 }
 
-export function YardAt({ id, board, at, hall, taken, torn }: { id: string; board: Clankers; at: Lying; hall: Hall; taken: boolean; torn: Torn | null }) {
-  const can = useStands(id) === 'use';
+/** The light edge of a part that flies, or that you can weld from now on. */
+const EDGE = 'drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4)';
+export function YardAt({ id, i, board, at, hall, taken, torn, waits }: { id: string; /** The how manieth lying there. */ i: number; board: Clankers; at: Lying; hall: Hall; taken: boolean; torn: Torn | null; /** The fight is over: so many ms until the robots are home. */ waits?: number }) {
+  const can = useStands(id) === 'use', could = useRef(can);
   const { preview } = usePlay<Clankers>();
   const card = board.cards[id], costs = card?.cost ?? board.yard_price, poor = !can && board.active === 'you' && costs > board.you.compute, cut = card && cutOf(card);
   const { s, phone } = hall, thin = cut ? Math.min(1, (at.w * 0.82) / ((at.w * cut.h) / cut.w)) : 1, w = at.w * thin * Math.min(1.12, (card && hangOf(card).size) ?? 1), h = cut ? (w * cut.h) / cut.w : w;
@@ -174,17 +176,46 @@ export function YardAt({ id, board, at, hall, taken, torn }: { id: string; board
   // Shot off a robot, it flies, and clatters down here.
   useLayoutEffect(() => {
     if (!torn || !fig.current?.animate || still()) return;
-    const from = { x: (torn.x - at.x) * s, y: (torn.y - (at.y - h / 2)) * s, grown: torn.w / w, turn: torn.turn }, takes = 470 + Math.min(130, Math.hypot(from.x, from.y) * 0.18);
-    fig.current.animate(thrown(from, torn.way, (phone ? 0.5 : 1) * s), { duration: takes, fill: 'backwards' });
-    marks.current?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], { duration: takes + 60 });
-    say('clank', { after: (takes * 0.76) / 1000, pan: ((at.x / hall.w) * 2 - 1) * 0.7 });
+    const from = { x: (torn.x - at.x) * s, y: (torn.y - (at.y - h / 2)) * s, grown: torn.w / w, turn: torn.turn }, takes = 640 + Math.min(150, Math.hypot(from.x, from.y) * 0.2);
+    // A blow shakes the floor, and what is moved is a layer of its own: all that lies on it is under the smoke then. So it flies outside of it, as a picture of itself.
+    const thing = fig.current.parentElement!, flies = document.createElement('div'), { left, top, width, height } = thing.style;
+    Object.assign(flies.style, { left, top, width, height, zIndex: '2050', pointerEvents: 'none' });
+    flies.append(fig.current.cloneNode(true));
+    thing.closest('.clk')?.append(flies);
+    const shown = flies.firstElementChild!, flight = shown.animate(thrown(from, torn.way, (phone ? 0.5 : 1) * s), { duration: takes, fill: 'both' });
+    shown.firstElementChild?.animate([{ filter: EDGE }, { filter: EDGE, offset: LANDS }, { filter: 'none' }], { duration: takes });
+    flight.onfinish = () => flies.remove();
+    fig.current.animate([{ opacity: 0 }, { opacity: 0 }], { duration: takes });
+    marks.current?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.85 }, { opacity: 1 }], { duration: takes + 60 });
+    say('clank', { after: (takes * LANDS) / 1000, pan: ((at.x / hall.w) * 2 - 1) * 0.7 });
+    return () => flies.remove();
     // It flies once, when it comes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Once the robots are home it comes down the line, one after another, each heard as it is there.
+  const lay = useRef({ x: at.x, y: at.y, w }), lies = useRef(0);
+  useLayoutEffect(() => {
+    const was = lay.current;
+    lay.current = { x: at.x, y: at.y, w };
+    if (waits === undefined || (was.x === at.x && was.y === at.y) || !fig.current?.animate || still()) return;
+    const delay = waits + i * 70;
+    lies.current = performance.now() + delay + SLIDES;
+    fig.current.animate(drawnDown({ x: (was.x - at.x) * s, y: (was.y - at.y) * s, grown: was.w / w }), { duration: SLIDES, delay, fill: 'backwards' });
+    marks.current?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.85 }, { opacity: 1 }], { duration: SLIDES + delay });
+    if (i < 3) say('slides', { after: delay / 1000, gain: -3 * i, pan: ((at.x / hall.w) * 2 - 1) * 0.7 });
+    // As the fight ends.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waits, at.x, at.y]);
+  // From this moment on you can weld it, once it lies where it is taken up: a light runs over it.
+  useLayoutEffect(() => {
+    if (can && !could.current && !still()) fig.current?.firstElementChild?.animate([{ filter: 'brightness(1)' }, { filter: `brightness(1.75) ${EDGE}`, offset: 0.35 }, { filter: 'brightness(1)' }], { duration: 460, delay: Math.max(0, lies.current - performance.now()) + i * 90 });
+    could.current = can;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [can]);
   if (!card || !cut) return null;
   const plate = doesWide(card), aside = plate && Math.min(0, w * 0.55 + at.r * ((card.power ? 2.4 : 1.3) - plate - 1.05)); // a sign wider than its part has the price beside it
   return (
-    <Thing id={id} className="clk-lying" data-taken={taken ? '' : undefined} style={{ left: (at.x - w / 2) * s, top: (at.y - h) * s, width: w * s, height: h * s, '--row': Math.round(at.y) } as CSSProperties}>
+    <Thing id={id} className="clk-lying" data-own-way={waits === undefined ? undefined : ''} data-taken={taken ? '' : undefined} style={{ left: (at.x - w / 2) * s, top: (at.y - h) * s, width: w * s, height: h * s, '--row': Math.round(at.y) } as CSSProperties}>
       <span ref={fig} className="clk-fig"><Cutout card={card} /></span>
       <span ref={marks} className="clk-marks" style={{ '--aside': `${aside * s}px` } as CSSProperties}>
         <span className="clk-duo" style={{ left: '55%', top: '64%', fontSize: at.r * s }}><Duo card={card} /></span>
@@ -197,11 +228,16 @@ export function YardAt({ id, board, at, hall, taken, torn }: { id: string; board
 
 /** How far down a workshop is, seen on its AI: a hole for each third, then smoke and a lean; at nothing it hangs over, dark. */
 const wornOf = (left: number): number => (left <= 0 ? 4 : [0.6, 0.35, 0.15].filter((part) => left <= part * SAID.numbers.workshop).length);
+/** Where the AI of a side stands in its box, and how large it is there. */
+export function aiAt(hall: Hall, who: Who, card: Card): { mid: number; foot: number; w: number; high: number } {
+  const { phone } = hall, cut = cutOf(card), h = phone ? 88 : 262, wide = phone ? 96 : 238, w = cut ? Math.min(wide, (h * cut.w) / cut.h) : wide;
+  return { mid: across(hall, who, phone ? 146 : 742 * hall.k), foot: phone ? hall.wall + 12 : 348, w, high: cut ? (w * cut.h) / cut.w : h };
+}
 /** What lies ahead leaves nothing of it. */
 const isDown = (next: unknown): boolean => typeof next === 'number' && next <= 0;
 /** The AI whose workshop this is, on its box, and how much of the workshop is left. */
 export function Core({ who, board, struck, hall, next, open, at }: { who: Who; board: Clankers; struck: Struck | null; hall: Hall; next: unknown; open?: Ahead; at: { x: number; y: number } }) {
-  const side = board[who], card = board.cards[side.core], cut = cutOf(card);
+  const side = board[who], card = board.cards[side.core];
   const blow = struck?.beat, loss = blow && lossOf(blow, who, struck!.clock);
   // The hit comes by way of a robot in between, or straight; only then is anything seen of it.
   const times = loss ? struck!.clock : null, there = loss?.at ?? 0, late = times ? there + times.gives - times.hits : 0;
@@ -218,9 +254,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
     moves(ai.current, plain(frames), { duration: times.ends + (there > times.hits ? 160 : 0), composite: 'add' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [struck]);
-  const { s, phone } = hall, h = phone ? 88 : 262, wide = phone ? 96 : 238;
-  const w = cut ? Math.min(wide, (h * cut.w) / cut.h) : wide, high = cut ? (w * cut.h) / cut.w : h;
-  const mid = across(hall, who, phone ? 146 : 742 * hall.k), foot = phone ? hall.wall + 12 : 348;
+  const { s, phone } = hall, { mid, foot, w, high } = aiAt(hall, who, card);
   const box = phone ? 100 : 236, deep = phone ? 17 : 52;
   const worn = wornOf(left), row = loss ? blow!.volley ?? (blow!.fires && blow!.wave) ?? blow!.answers?.find((a) => a.side === who) : undefined;
   return (

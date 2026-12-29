@@ -27,6 +27,8 @@ export interface DepthsBeat extends Beat {
   answer?: { by: string; at: string; blow: Blow };
   /** Who might step in, for all that the one who fires knows. */
   stirs?: string[];
+  /** Where an order is laid. */
+  depth?: number;
   /** An order after which nobody can guard: it is seen at every boat of theirs. */
   unguards?: boolean;
   /** Theirs, out of their hand, and nobody has seen what it is: the card goes into the water with its back up. */
@@ -82,6 +84,7 @@ function goesTo(step: Step<DepthsBoard>, board: DepthsBoard, by: Who, raw: Raw):
   const { flagship, boats } = board[by], has = (kind: string) => step.beats.some((b) => b.kind === kind);
   const own = step.targets.find((id) => boats.includes(id));
   if (own) return { to: own, into: 'hull' };
+  if (raw.card === 'Cold Layer') return { to: flagship, into: 'layer' };
   return { to: flagship, into: step.board[by].standing.includes(raw.source as string) ? 'orders' : has('light') || LIGHT.has(raw.card as string) ? 'sun' : raw.card === 'Star Shell' ? 'sky' : has('charge') ? 'rack' : raw.card === OVER_ALL ? 'over' : FROM_THE_BOW.has(raw.card as string) ? 'bow' : 'hull' };
 }
 /** For so long a card is on its way, against the other beats. */
@@ -153,10 +156,10 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
     const card = raw.source as string, by = step.by, is = step.board.cards[card];
     if (!by || !is) return null;
     const side = board[by], { to, into } = goesTo(step, board, by, raw), [torpedoes, sonar] = is.price ?? [0, 0];
-    return { kind: 'goes', card, to, into, ...(raw.card === 'Saturation Strike' ? { unguards: true } : {}), says: null, targets: [to], acts: by === 'you', down: true, lasts: GOES[by], set: { // it is paid for as it leaves the hand
+    return { kind: 'goes', card, to, into, ...(raw.card === 'Saturation Strike' ? { unguards: true } : {}), ...(into === 'layer' ? { depth: is.at ?? 0 } : {}), says: null, targets: [to], acts: by === 'you', down: true, lasts: GOES[by], set: { // it is paid for as it leaves the hand
       [`${by}.torpedoes`]: Math.max(0, side.torpedoes - torpedoes), [`${by}.sonar`]: Math.max(0, side.sonar - sonar),
       ...(by === 'you' ? { 'you.hand': side.hand.filter((id) => id !== card) } : { 'foe.hand_size': side.hand_size - 1 }),
-      ...(into === 'orders' ? { cards: { ...board.cards, [card]: is }, [`${by}.standing`]: [...side.standing, card] } : {}),
+      ...(into === 'orders' || into === 'layer' ? { cards: { ...board.cards, [card]: is }, [`${by}.standing`]: [...side.standing, card] } : {}),
     } };
   }
   switch (kind) {

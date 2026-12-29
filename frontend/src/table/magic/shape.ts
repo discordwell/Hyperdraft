@@ -106,8 +106,9 @@ export interface Combat {
   lanes: Lane[];
   /** null while the other side chooses something of its own in the middle of it: that is not told, and so neither is how it ends.
    * `between`: a life that is still open, from the least it can come to to the most, as they block and as the choices on
-   * the way go. `comes`: who stands there after it and does not now. Who `dies`, and who `maybe` does, may stand beside the fight. */
-  result: { you: number; foe: number; dies: string[]; maybe?: string[]; between?: Partial<Record<Who, [number, number]>>; comes?: { name: string; art: string; by: Who; n: number }[] } | null;
+   * the way go. `comes`: who stands there after it and does not now. Who `dies`, and who `maybe` does, may stand beside the fight.
+   * `answers`: what the other side has on the table and can still use; the numbers hold if it does not. */
+  result: { answers?: string[]; you: number; foe: number; dies: string[]; maybe?: string[]; between?: Partial<Record<Who, [number, number]>>; comes?: { name: string; art: string; by: Who; n: number }[] } | null;
   could: { blocker: string; attacker: string; blocker_dies: boolean; attacker_dies: boolean }[];
 }
 
