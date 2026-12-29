@@ -64,6 +64,15 @@ function tanks(s: Synth, dur: number, from: number, to: number, attack: number):
   knock(s, 0, 900, 0.5);
 }
 
+/** A pack that gains: the engine rooms answer one after another, and with each shot of a turn a step higher. */
+const grows = Object.fromEntries(([['D4', 'A4'], ['F4', 'C5'], ['G4', 'D5'], ['A4', 'E5'], ['C5', 'G5']] as const).map((notes, i) => [`grows${i + 1}`, v(620, -13 + i * 0.8, (s) => {
+  notes.forEach((name, k) => {
+    struck(s, { at: k * 0.085, f: note(name), ring: 0.24, peak: 0.7 + 0.2 * k, modes: MODES.bell, dull: 1.25 });
+    knock(s, k * 0.085, 1500 + 200 * i, 0.4, 0.008);
+  });
+  screw(s, 0, 0.42, 10 + 3 * i, 18 + 5 * i, 520 + 60 * i, 0.5, 0.4);
+}, 1)])) as Record<`grows${1 | 2 | 3 | 4 | 5}`, Voice>;
+
 const voices = { // drawn in this order: what is heard first comes first
   // the hand: a chart, and brass that clicks
   press: v(100, -14, (s) => {
@@ -277,6 +286,15 @@ const voices = { // drawn in this order: what is heard first comes first
     struck(s, { at: 0, f: note('A4'), ring: 0.22, peak: 0.3, modes: MODES.bell, dull: 1.5 });
     screw(s, 0, 0.48, 12, 26, 480, 1, 0.45);
   }, 2),
+  unguards: v(640, -11, (s) => { // plates give, one after another
+    for (let i = 0; i < 3; i++) {
+      struck(s, { at: i * 0.07, f: s.vary(466 - 74 * i, 0.03), ring: 0.13, peak: 0.8 - 0.12 * i, modes: MODES.steel, dull: 1.15 });
+      knock(s, i * 0.07, 2300 - 300 * i, 0.8, 0.009);
+    }
+    scrape(s, 0.18, 0.2, 760, 300, 0.3);
+    rising(s, 0.2, 0.35, 5, 430, 0.12);
+  }, 2),
+  ...grows,
   mend: v(620, -11, (s) => {
     for (const [i, at] of [0, 0.11, 0.22].entries()) {
       struck(s, { at, f: s.vary(523 + 60 * i, 0.02), ring: 0.09, peak: 0.6, modes: MODES.steel, dull: 1.3 });

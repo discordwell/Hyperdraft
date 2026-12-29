@@ -158,7 +158,7 @@ export interface Blow {
 }
 /** Something is heard, now or `after` seconds; `pan` -1 at the left edge, 1 at the right. */
 /** What the water lets be heard by itself, on the picture where it happens (`sound.ts` has them all). */
-export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'throws' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'plunges' | 'ping' | 'echo' | 'takes' | 'play' | 'hushes' | 'pulls';
+export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'throws' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'plunges' | 'unguards' | `grows${1 | 2 | 3 | 4 | 5}` | 'ping' | 'echo' | 'takes' | 'play' | 'hushes' | 'pulls';
 /** So much has just been taken from a boat (below 0), or mended on it, by the blow that lands in this picture. */
 export type Tells = (id: string, by: number, sofar?: number) => void;
 export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: number }) => void;
@@ -167,7 +167,7 @@ export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: num
 export type How = 'charges' | 'heavy' | 'dive' | 'volley' | 'pressure';
 
 /** Where a card goes to do its work: into a boat, into the water over all of them, or into something that stands beside it; or into the sea, and it is a boat from there on. */
-export type Into = 'hull' | 'bow' | 'over' | 'sun' | 'rack' | 'orders' | 'sea';
+export type Into = 'hull' | 'bow' | 'over' | 'sun' | 'sky' | 'rack' | 'orders' | 'sea';
 /** A card on its way there. `card`: what is seen of it, `w` wide and drawn `grown` as large, from `at` on; null where nothing is to move. */
 export interface Errand {
   who: Who;
@@ -179,6 +179,8 @@ export interface Errand {
   spot: (() => { at: XY; w: number } | null) | null;
   /** It is there. */
   there?: () => void;
+  /** From then on nobody on the other side can guard. */
+  unguards?: boolean;
 }
 
 interface Torpedo {
@@ -249,6 +251,11 @@ const PALL = 0.75;
 /** A mine's chain has run out after so many seconds, and she hangs still after so many. */
 const CHAIN = 0.7;
 const MOORED = 3.4;
+/** The shield of the signs (`Guard` in signs.tsx), 48 wide and 50 high, and where it cracks, from its middle. */
+const SHIELD = typeof Path2D === 'undefined' ? null! : new Path2D('M5 5H43V21C43 36 34 45 24 45S5 36 5 21Z');
+const CRACK: readonly (readonly [number, number])[] = [[3, -40], [3, -14], [-5, -6], [4, 1], [-4, 9], [2, 16], [2, 40]];
+/** It breaks after so many seconds, and its halves are gone so many later. */
+const [BREAKS_UP, SHARDS] = [0.26, 0.5];
 /** Whoever is struck lies before all others for so long. */
 const STRUCK = 0.9;
 /** For so long a boat's lamps blink when it passes an order on. */
@@ -287,6 +294,8 @@ export class Stage {
   /** Chains whose mine is gone: they fall. */
   private slack: (Chain & { t: number })[] = [];
   private specks: Speck[] = [];
+  /** Shields that break over the boats that wear them, for so many seconds already; below 0 their turn is still to come. */
+  private shields: { id: string; t: number }[] = [];
   private shoal = new Shoal();
   private afloat = false;
   private rings: Ring[] = [];
@@ -391,7 +400,25 @@ export class Stage {
       this.say('plunges', { pan: this.pan(b?.x ?? this.amid('foe').x) });
     } else if (o.who === 'you') this.say('play', {});
     o.there?.();
+    if (o.unguards) this.unguards(o.who === 'you' ? 'foe' : 'you', o.to);
     this.rests = false;
+  }
+
+  /** Over every boat of a side a shield comes up and breaks, those nearest to who ordered it first. On dark ones too: nobody can guard is said of them all. */
+  private unguards(who: Who, by: string): void {
+    const from = this.where(by) ?? this.amid(who);
+    const boats = [...this.bodies.values()].filter((b) => b.who === who && b.sinking === null && !b.ghost).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
+    this.shields = boats.map((b, i) => ({ id: b.id, t: -0.09 - 0.07 * Math.min(i, 6) }));
+    if (boats.length) this.say('unguards', { pan: this.pan(boats[0].x), after: 0.3 });
+  }
+
+  /** A pack gains by each shot: its lamps blink, one boat after another, and it is heard a step higher each time. */
+  grows(ids: readonly string[], shots: number): void {
+    const boats = ids.flatMap((id) => this.bodies.get(id) ?? []);
+    if (!boats.length) return;
+    if (!this.still) boats.forEach((b, i) => { b.signals = -0.07 * i; });
+    this.rests = false;
+    this.say(`grows${clamp(shots, 1, 5) as 1 | 2 | 3 | 4 | 5}`, { pan: this.pan(boats.reduce((n, b) => n + b.x, 0) / boats.length), gain: boats[0].who === 'you' ? 0 : -4 });
   }
 
   /** The water over the middle of a side's boats. */
@@ -415,14 +442,14 @@ export class Stage {
     if (!o?.card || !m) return;
     const t = clamp((performance.now() - o.began) / Math.max(120, o.ms - 25), 0, 1), { el, w, grown } = o.card;
     const spot = o.spot?.(), z = m.phone ? 0.7 : 1, sea = o.into === 'sea', end = spot?.w ?? (sea ? 62 : 34) * z, berth = this.view!.poses.get(o.to)?.berth;
-    const to = spot ? this.inSea(spot.at) : sea ? { x: berth?.x ?? o.from.x, y: m.water } : o.into === 'over' ? this.amid(o.who) : (o.into === 'bow' ? this.bow(o.to) : this.where(o.to)) ?? o.from;
+    const to = spot ? this.inSea(spot.at) : o.into === 'sky' ? { x: m.W * 0.5, y: m.phone ? 58 : 74 } : sea ? { x: berth?.x ?? o.from.x, y: m.water } : o.into === 'over' ? this.amid(o.who) : (o.into === 'bow' ? this.bow(o.to) : this.where(o.to)) ?? o.from;
     const far = Math.hypot(to.x - o.from.x, to.y - o.from.y);
-    const over = { x: mix(o.from.x, to.x, 0.4), y: Math.min(o.from.y, to.y) - (o.into === 'orders' ? 0 : sea ? 12 * z : clamp(far * 0.16, 16, 90) * z) }; // up and over, and down into her; the orders lie at the upper edge
+    const over = { x: mix(o.from.x, to.x, 0.4), y: Math.min(o.from.y, to.y) - (o.into === 'orders' || o.into === 'sky' ? 0 : sea ? 12 * z : clamp(far * 0.16, 16, 90) * z) }; // up and over, and down into her; the orders lie at the upper edge
     const u = t * (0.4 + 0.6 * t), p = curve(o.from, to, over, u);
     if (dt && p.y > m.water && Math.random() < dt * 130) this.specks.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 30, vy: -30 - Math.random() * 40, s: (1.5 + Math.random() * 3) * z, l: 0.5 + Math.random() * 0.4, m: 0.9, c: '#dff0e6' });
     const k = mix(grown, end / w, smooth(0, 0.72, u)) * (spot ? 1 : 1 - 0.55 * smooth(0.86, 1, u)), at = this.onScreen(p);
     el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -50%) rotate(${(Math.sin(u * Math.PI) * clamp((to.x - o.from.x) / 40, -9, 9)).toFixed(2)}deg) scale(${k.toFixed(4)})`;
-    if (o.into === 'over') el.style.opacity = `${1 - smooth(0.82, 1, u)}`; // the water takes it
+    if (o.into === 'over' || o.into === 'sky') el.style.opacity = `${1 - smooth(0.82, 1, u)}`; // the water takes it
     if (t === 1) this.lands();
   }
 
@@ -533,7 +560,7 @@ export class Stage {
       this.glows.set(key, { ...w, on: true, a: known?.a ?? (this.last ? 0 : 1) });
       if (known || !this.last || !key.startsWith('flare')) continue;
       const b = { x: m.W * 0.5, y: w.depth ? m.band[w.depth] : m.water + 20 }, by = this.bears === null ? null : this.above(this.bears); // out of the boat that was given it, up into the air, and down
-      this.torpedoes.push(flying({ from: '', to: '', a: by ?? { x: m.W * 0.56, y: 30 }, b, c: by ? { x: mix(by.x, b.x, 0.6), y: -m.water * 1.3 } : { x: m.W * 0.47, y: m.water * 0.4 }, dur: by ? 0.8 : 0.6, as: 'star' }));
+      this.torpedoes.push(flying({ from: '', to: '', a: by ?? { x: m.W * 0.5, y: m.phone ? 58 : 74 }, b, c: by ? { x: mix(by.x, b.x, 0.6), y: -m.water * 1.3 } : { x: m.W * 0.47, y: m.water * 0.4 }, dur: by ? 0.8 : 0.6, as: 'star' }));
     }
   }
 
@@ -934,6 +961,7 @@ export class Stage {
     this.trails = [];
     this.rings = [];
     this.slack = [];
+    this.shields = [];
     this.blasts.clear();
     this.fresh.clear();
     this.held = this.jolt = this.parts = 0;
@@ -1018,9 +1046,9 @@ export class Stage {
     if (this.still) return;
     const { eye, sees } = this;
     const o = this.torpedoes.find((x) => x.glides === null && x.delay <= 0 && x.left > 0 && (x.blow?.n ?? 0) > 0);
-    if (o) Object.assign(sees, o.b, { z: clamp(0.045 + 0.02 * o.blow!.n + (o.blow!.sinks ? 0.03 : 0), 0, 0.18), until: this.T + 0.34 });
+    if (o) Object.assign(sees, this.frames([o.from, o.to], o.b, clamp(0.045 + 0.02 * o.blow!.n + (o.blow!.sinks ? 0.03 : 0), 0, 0.18), m), { until: this.T + 0.34 });
     const lost = [...this.bodies.values()].find((b) => b.card.flagship && b.sinking !== null);
-    if (lost && lost.sinking! < BREAKS + 0.5) Object.assign(sees, this.centre(lost), { z: 0.2, until: this.T + 0.1 });
+    if (lost && lost.sinking! < BREAKS + 0.5) Object.assign(sees, this.frames([lost.id], this.centre(lost), 0.2, m), { until: this.T + 0.1 });
     const goal = !held && this.T < sees.until ? sees.z : 0;
     const k = 1 - Math.exp(-dt * (eye.z > 0.01 ? 7 : 1000));
     if (goal) Object.assign(eye, { x: mix(eye.x, sees.x, k), y: mix(eye.y, sees.y, k) });
@@ -1028,6 +1056,20 @@ export class Stage {
     if (!goal && eye.z < 0.0008) eye.z = 0;
     const by = 1 + eye.z + this.jolt * 0.016;
     this.sea.style.transform = this.live.style.transform = by === 1 ? '' : `translate(${(this.shift.x + eye.z * (m.W / 2 - eye.x)).toFixed(1)}px, ${(this.shift.y + eye.z * (m.H / 2 - eye.y)).toFixed(1)}px) scale(${by.toFixed(4)})`;
+  }
+
+  /** As close to `at` as `z`, or so far off that all of these boats are seen whole: who struck lay past the edge of the window as it hit (2026-12-29). */
+  private frames(ids: readonly string[], at: XY, z: number, m: Metrics): XY & { z: number } {
+    const boats = ids.flatMap((id) => this.bodies.get(id) ?? []), edge = m.phone ? 4 : 10, foot = m.phone ? 34 : 56; // her numbers hang there
+    const along = (lows: number[], highs: number[], from: number, to: number): [number, number, number] => {
+      const [a, b] = [Math.max(from, Math.min(...lows)), Math.min(to, Math.max(...highs))];
+      return [a, b, (to - from) / Math.max(1, b - a) - 1];
+    };
+    const [l, r, wide] = along(boats.map((b) => b.x - b.long / 2), boats.map((b) => b.x + b.long / 2), edge, m.W - edge);
+    const [t, f, tall] = along(boats.map((b) => b.y - this.high(b) * 0.6), boats.map((b) => b.y + this.high(b) * 0.4 + foot), m.phone ? 40 : 44, m.H);
+    const near = clamp(Math.min(z, wide, tall), 0, z), by = 1 + near;
+    if (!boats.length || near < 0.004) return { ...at, z: boats.length ? 0 : z };
+    return { x: clamp(at.x, (r * by - (m.W - edge)) / near, (l * by - edge) / near), y: clamp(at.y, (f * by - m.H) / near, (t * by - (m.phone ? 40 : 44)) / near), z: near };
   }
 
   private shift: XY = { x: 0, y: 0 };
@@ -1521,7 +1563,7 @@ export class Stage {
 
   /** Nothing goes anywhere: only the swell, the light and what drifts in the water. */
   private isStill({ held, focus, poses, mine }: View): boolean {
-    return !held && !this.eye.z && [...this.glows.values()].every((w) => w.a === 1) && !this.tip && !this.now && !this.flash && !this.surge && !this.jolt && !this.blasts.busy && this.noon === (mine ? 1 : 0) && !this.torpedoes.length && !this.trails.length && !this.rings.length && !this.specks.length && !this.errand && !this.pall && !this.slack.length
+    return !held && !this.eye.z && [...this.glows.values()].every((w) => w.a === 1) && !this.tip && !this.now && !this.flash && !this.surge && !this.jolt && !this.blasts.busy && this.noon === (mine ? 1 : 0) && !this.torpedoes.length && !this.trails.length && !this.rings.length && !this.specks.length && !this.errand && !this.pall && !this.slack.length && !this.shields.length
       && Math.abs(this.dim - (focus ? 0.4 : 0)) < 0.01
       && [...this.bodies.values()].every((b) => b.sinking === null && b.born === 1 && !b.shake && !b.took && Math.abs(b.vx) + Math.abs(b.vy) < 4 && b.veil === (poses.get(b.id)?.berth.seen === 'hull' ? 0 : 1)
         && b.tube === (poses.get(b.id)?.tube ?? 0) && b.hush === (poses.get(b.id)?.hidden ? 1 : 0) && b.lamp === (poses.get(b.id)?.ready ? 1 : 0) && b.near === (this.over === b.id ? 1 : 0) && !b.vents && b.signals === null && b.opens === null && b.moors === null);
@@ -1653,6 +1695,8 @@ export class Stage {
     }
     g.globalAlpha = 1;
     this.blasts.over(g, m.water);
+    for (const s of this.shields) this.shield(g, m, s, dt);
+    this.shields = this.shields.filter((s) => s.t < BREAKS_UP + SHARDS);
     if (this.flash > 0) {
       g.globalCompositeOperation = 'screen';
       g.fillStyle = `rgba(120,170,150,${Math.min(1, this.flash) * 0.2})`;
@@ -1844,8 +1888,11 @@ export class Stage {
       }
       if (b.hush > 0) { // what the other side sees of it
         const w = b.long * (1 + 2 * SOFT);
-        g.globalAlpha = alpha * own * b.hush * 0.5;
-        g.drawImage(dress.shade, -w / 2, y - b.long * SOFT, w, (w * dress.shade.height) / dress.shade.width);
+        const h = (w * dress.shade.height) / dress.shade.width;
+        g.globalAlpha = alpha * own * b.hush * 0.3;
+        g.drawImage(dress.shade, -w / 2, y - b.long * SOFT, w, h);
+        g.globalAlpha = alpha * own * b.hush * 0.85; // her outline, as theirs have it: at Deep and Crush one's own were black lumps on black (2026-12-29)
+        g.drawImage(dress.rim, -w / 2, y - b.long * SOFT, w, h);
       }
       const glow = Math.max(this.held > 0 && b.shake > 0.4 ? 0.9 : (b.shake - 0.5) * 0.9, b.near * 0.3, this.view!.held?.finger && this.view!.held.target === b.id ? this.locks * 0.6 : 0, this.struck?.id === b.id ? this.struck.near * 0.45 : 0); // the blow lights it up, and so does the finger that points at it, and a little the pointer
       if (glow > 0.01) {
@@ -2083,6 +2130,34 @@ export class Stage {
       }
     }
     g.globalAlpha = 1;
+  }
+
+  /** It stands over the boat, cracks, and its halves go down on both sides. */
+  private shield(g: CanvasRenderingContext2D, m: Metrics, s: { id: string; t: number }, dt: number): void {
+    const b = this.bodies.get(s.id), was = s.t, t = s.t += dt;
+    if (!b || t < 0) return;
+    const c = this.centre(b), high = m.phone ? 34 : 56, up = Math.min(1, t / 0.12), q = this.still ? 0 : clamp((t - BREAKS_UP) / SHARDS, 0, 1), k = (high / 50) * (1.5 - 0.5 * up), out = clamp((t - BREAKS_UP) / SHARDS, 0, 1);
+    if (was < BREAKS_UP && t >= BREAKS_UP && !this.still) for (let i = 0; i < 12; i++) this.specks.push({ x: c.x, y: c.y + (Math.random() - 0.5) * high * 0.8, vx: (Math.random() - 0.5) * 230 * (m.phone ? 0.6 : 1), vy: -Math.random() * 90, s: 0.8 + Math.random() * 0.8, l: 0.3 + Math.random() * 0.3, m: 0.6, c: '#cfeee6' });
+    for (const side of [-1, 1]) {
+      g.save();
+      g.globalAlpha = up * (1 - out) ** 0.7;
+      g.translate(c.x + side * q * high * 0.55, c.y + q * q * high * 0.9);
+      g.rotate(side * q * 0.8);
+      g.scale(k, k);
+      g.beginPath(); // its half, along the crack
+      CRACK.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y));
+      g.lineTo(side * 40, 40);
+      g.lineTo(side * 40, -40);
+      g.closePath();
+      g.clip();
+      g.translate(-24, -25);
+      g.fillStyle = t < BREAKS_UP ? '#2d7377' : '#5b2016';
+      g.fill(SHIELD);
+      g.strokeStyle = '#f1ead3';
+      g.lineWidth = 3.6;
+      g.stroke(SHIELD);
+      g.restore();
+    }
   }
 
   /** The cross of a periscope: it closes on what will be hit. The torpedo waits in its tube. */

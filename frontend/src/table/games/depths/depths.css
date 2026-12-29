@@ -197,8 +197,10 @@
 .dp-tubes i[data-gone] { opacity: .2; }
 .dp-tubes i[data-paid] { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
+  .dp-power[data-grows] > .dp-plate:first-child { animation: dp-grows .46s var(--late, 0s) cubic-bezier(.2, 1.4, .4, 1) backwards; }
   .dp-order[data-works] { animation: dp-works .55s cubic-bezier(.2, .8, .3, 1); }
 }
+@keyframes dp-grows { 30% { scale: 1.62; filter: brightness(1.5) drop-shadow(0 0 12px #ffd98a); } }
 @keyframes dp-works { 25% { scale: 1.3; box-shadow: 0 0 0 3px #f6dd95, 0 0 26px 6px rgb(255 220 140 / .8); } }
 @media (prefers-reduced-motion: no-preference) { /* what is paid leaves by the nose, what comes is pushed in from behind, one after another */
   .dp-tubes i { animation: dp-racked .26s calc(var(--i) * 40ms) cubic-bezier(.2, .9, .3, 1) backwards; }
@@ -218,9 +220,9 @@
 .dp-hand .t-hand-card[data-can=no] .dp-face-boat { filter: brightness(.84) saturate(.75); }
 .dp-hand .t-hand-card:not([data-can=use]) .dp-face-worth, .dp-hand .t-hand-card[data-can=no] .dp-face-price { opacity: .85; }
 .t-play:not([data-holding]):not([data-watching]) .dp-hand .t-hand-card[data-can=use] .dp-face { box-shadow: 0 0 0 2px #f6dd95, 0 0 18px rgb(255 220 140 / .5), 0 10px 22px rgb(1 5 9 / .7); }
-.t-play[data-watching] .dp-hand { transform: translateY(64px); }
+.t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(64px); } /* while your own shot is told it stays: the next card can be taken from it */
 .dp:is([data-held=boat], [data-shot]) .dp-hand { transform: translateY(108px); } /* it is not needed now, and the water below is */
-.dp > .dp-hand { transition: transform .25s .45s, opacity .5s; } /* it goes at once and comes back a little later: not between letting go and the shot, nor from one Drone to the next */
+.dp > .dp-hand { transition: transform .25s .2s, opacity .5s; } /* it goes at once and comes back a little later: not between letting go and the shot, nor from one Drone to the next */
 :is(.t-play[data-watching] .dp, .dp[data-held=boat], .dp[data-shot], .dp[data-lost]) > .dp-hand { transition-delay: 0s; }
 
 .dp-face { --s: calc(100cqw * .235); container-type: inline-size; position: relative; width: 100%; aspect-ratio: 1; border-radius: 2px; box-shadow: 0 0 0 2px #d9cfb4, 0 10px 22px rgb(1 5 9 / .7); background: #0f2a35; color: var(--dp-salt); }
@@ -293,9 +295,9 @@
 
 /* Their card is held up in the sky on their side, beside what they hold, its words to the left of it: no boat lies there. A shape in the dark has nothing to read. */
 .t-table[data-game=depths] .t-announce-card { left: auto; right: 336px; top: calc(var(--t-strip) + 8px); display: flex; flex-direction: row-reverse; align-items: flex-end; width: max-content; translate: none; }
-.t-table[data-game=depths] .t-announce-face { flex: none; width: clamp(132px, 21vh, 210px); }
+.t-table[data-game=depths] .t-announce-face { flex: none; width: clamp(150px, 29vh, 320px); } /* large enough to be read from where one sits (2026-12-29) */
 .t-table[data-game=depths] .t-announce-card:has(.t-announce-face > .dp-face[data-back]) { display: none; }
-.t-table[data-game=depths] .t-announce-words { max-width: 230px; margin: 0; border-radius: 3px 0 0 3px; }
+.t-table[data-game=depths] .t-announce-words { max-width: 300px; margin: 0; border-radius: 3px 0 0 3px; }
 
 /* ---- the door */
 .dp-door { position: relative; display: block; overflow: hidden; background: var(--dp-sea); }
@@ -368,7 +370,7 @@
   .dp-hand.t-hand { left: 12px; right: 12px; height: 112px; bottom: 92px; }
   .dp-hand .t-hand-card { bottom: auto; }
   .dp-face-boat img[data-slim] { translate: -17% -50%; } /* only the left half of a card is seen here: its tower lies in it */
-  .t-play[data-watching] .dp-hand { transform: translateY(26px); }
+  .t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(26px); }
   .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -46px) scale(1.4); }
   .dp-purse { left: 10px; bottom: 10px; gap: 12px; }
   .dp-dial { width: 60px; height: 60px; box-shadow: 0 0 0 3px #6d5327, 0 0 0 4px #241a0a; }
@@ -407,7 +409,7 @@
 @media (min-width: 700px) and (max-height: 479px) {
   .dp-hand.t-hand { left: 234px; right: 150px; height: 95px; bottom: 0; }
   .dp-face[data-size=hand] .dp-reach { bottom: 21cqw; } .dp-face[data-size=hand] .dp-face-name { padding-bottom: 27cqw; } .dp-face[data-size=hand]:has(.dp-face-worth) .dp-face-name { padding-left: 23cqw; } /* the foot of a card lies below the window's edge there, so a long name stands beside the numbers: under them it ran up over the hull (2026-12-28) */
-  .t-play[data-watching] .dp-hand { transform: translateY(34px); }
+  .t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(34px); }
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--x), 4px); }
   .t-table[data-game=depths] .t-choice { bottom: 110px; }
   .t-table[data-game=depths] .t-announce-card { bottom: 96px; }
