@@ -308,7 +308,7 @@ export function Announce() {
     const told = playedOf(coming, table.steps[coming.n - 1]?.board, game.beat), toward = told.flatMap((b) => b.beat.toward ?? []);
     const inside = told.flatMap((b) => [...(b.beat.targets ?? []), ...Object.keys(b.beat.set ?? {}).map((path) => path.split('.')[0])]);
     const uses = coming.source === shows.id && coming.targets.length > 0 && !!zonesOf(board).get(shows.id) && !el(thing(shows.id))?.closest('[data-hand]'); // whoever stands there and does it is seen doing it (Finance's Magpie, 2026-12-29)
-    const about = [...new Set([...coming.targets, ...inside, ...(uses ? [shows.id] : [])])].filter((at) => uses || at !== shows.id).flatMap((at) => el(thing(at)) ?? []).filter((e) => !e.closest('[data-hand]'));
+    const about = [...new Set([...coming.targets, ...inside, ...(uses ? [shows.id] : [])])].filter((at) => uses || at !== shows.id).flatMap((at) => el(thing(at)) ?? []).filter((e) => !e.closest('[data-hand], [data-may-cover]')); // `data-may-cover`: something large whose number stays free of it (Finance's banner on a phone held sideways: the card kept off it, and lay on the third Trader)
     const others = play.keys().flatMap((key) => (key.startsWith('thing:') && key !== thing(shows.id) ? el(key) ?? [] : [])).filter((e) => !about.includes(e) && !e.closest('[data-hand]'));
     // It stands clear, and from there it goes on toward what it is for, over none of them.
     let last = '';
