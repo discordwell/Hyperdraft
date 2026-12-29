@@ -132,7 +132,7 @@
 .mc-pile { position: absolute; pointer-events: none; }
 .mc-core { position: absolute; visibility: hidden; pointer-events: none; }
 .mc-gives { position: absolute; z-index: 0; padding: .14em; background: rgb(36 31 63 / .86); box-shadow: inset 0 .14em 0 #15112a, 0 .1em 0 rgb(255 250 240 / .2); font-size: var(--bit); transform: translate(-50%, -50%); } /* a niche cut into the rock: whoever stands before it takes the press */
-.mc-gives .mc-bits { width: 2em; }
+.mc-gives .mc-bits { display: flex; width: 2em; line-height: 1; }
 .mc-gives .mc-bits .mc-bit { margin: 0; }
 .mc-gives[data-mined] { opacity: .45; } .mc-gives[data-mined] .mc-bit { filter: grayscale(1) brightness(.7); }
 .mc-gives[data-idle] { opacity: .55; }
