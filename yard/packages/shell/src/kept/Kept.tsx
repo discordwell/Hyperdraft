@@ -37,8 +37,7 @@ import type { KeptRun } from "./shelf.ts";
 import { keptDrawer } from "./shelf.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold, TurnTold } from "./story.ts";
 import { logOf, tellKept, useFar, useTold } from "./telling.ts";
-import { gave } from "./story.ts";
-import { added } from "./tale.ts";
+import { dealsOf } from "./deals.ts";
 import { sameBuild } from "./tell.ts";
 import { DELETE_WORDS, KEEP_WORDS, TOLD_WORDS } from "./words.ts";
 
@@ -451,40 +450,27 @@ function Offer({ offer, story, phone }: { readonly offer: OfferTold; readonly st
   const took = [...(offer.got.cards ?? [])], out = (i: number): CardKey | null => (i < 0 ? null : took.splice(i, 1)[0]!);
   // Of two alike on offer, as many are ringed as were taken. One that came better than it lay there is the same card, and stands as it came.
   const same = offer.cards.map((c) => out(took.indexOf(c))), taken = same.map((t, i) => t ?? out(took.findIndex((k) => cardOf(k) === cardOf(offer.cards[i]!))));
-  // What a visit to a shop cost in all is no price of the one card given away there (a player, 2026-12-28: "−225 Out" beside it).
-  const { gold, ...things } = offer.got, paid = offer.shop && gold !== undefined, shown = { cards: taken.flatMap((t) => t ?? []), relics: offer.relics };
-  // Each thing that was bought has its own price under it; a deal for what did not lie there stands by itself, with its own.
-  const deals = [...(offer.each ?? [])], priceOf = (is: (d: Got) => boolean): number | undefined => {
-    const i = deals.findIndex((d) => d.gold !== undefined && is(d)), d = deals[i];
-    if (d === undefined) return undefined;
-    const { gold: price, ...rest } = d;
-    deals[i] = rest;
-    return price;
-  };
-  const priced = (price: number | undefined, thing: ReactNode): ReactNode => (price === undefined ? thing : <span data-kept-price="" className="col" style={{ alignItems: "center", gap: 2 }}>{thing}<Change of="gold" n={price} line={price < 0 ? `You paid ${-price} for it.` : undefined} /></span>);
-  const cards = offer.cards.map((c, i) => ((t) => <Fragment key={`card ${i}`}>{priced(t === null ? undefined : priceOf((d) => d.cards?.includes(t) === true), <Face face={story.faces[t ?? c]} phone={phone} taken={t !== null} />)}</Fragment>)(taken[i]!));
-  const relics = offer.relics.map((r) => ((has) => <Fragment key={`relic ${r}`}>{priced(has ? priceOf((d) => d.relics?.includes(r) === true) : undefined, <Relic id={r} story={story} size={phone ? 36 : 40} left={!has} />)}</Fragment>)(offer.got.relics?.includes(r) === true));
-  // What went for nothing but itself is told together, after the deals that cost something.
-  const others = offer.each === undefined ? [paid ? things : offer.got] : [...deals.filter((d) => d.gold !== undefined), deals.filter((d) => d.gold === undefined).reduce(added, {})].filter(gave);
-  const all = (
+  const shown = { cards: taken.flatMap((t) => t ?? []), relics: offer.relics }, { cards, relics, others, all } = dealsOf(offer, taken);
+  const priced = (key: string, price: number | undefined, thing: ReactNode): ReactNode => (price === undefined ? <Fragment key={key}>{thing}</Fragment> : <span key={key} data-kept-price="" className="col" style={{ alignItems: "center", gap: 2 }}>{thing}<Change of="gold" n={price} line={price < 0 ? `You paid ${-price} for it.` : undefined} /></span>);
+  const sum = all !== null && (
     <div style={ROW}>
       {offer.each !== undefined && <small style={{ opacity: 0.8 }}>In all</small>}
-      <Change of="gold" n={gold ?? 0} line={(gold ?? 0) < 0 ? `You paid ${-(gold ?? 0)} here.` : undefined} />
+      <Change of="gold" n={all} line={all < 0 ? `You paid ${-all} here.` : undefined} />
     </div>
   );
   return (
     <div data-kept-offer={offer.shop ? "shop" : ""} className="col" style={{ gap: 6 }}>
       <div style={{ ...ROW, ...(offer.each === undefined ? {} : { alignItems: "flex-start" }) }}>
-        {cards}
-        {relics}
+        {offer.cards.map((c, i) => priced(`card ${i}`, cards[i], <Face face={story.faces[taken[i] ?? c]} phone={phone} taken={taken[i] !== null} />))}
+        {offer.relics.map((r, i) => priced(`relic ${r}`, relics[i], <Relic id={r} story={story} size={phone ? 36 : 40} left={offer.got.relics?.includes(r) !== true} />))}
       </div>
-      {paid && offer.each === undefined && all}
+      {offer.each === undefined && sum}
       {others.map((d, i) => (
         <div key={i} data-kept-deal="" style={ROW}>
           <Gains got={d} story={story} phone={phone} shown={shown} />
         </div>
       ))}
-      {paid && (offer.each?.filter((d) => d.gold !== undefined).length ?? 0) > 1 && all}
+      {offer.each !== undefined && sum}
     </div>
   );
 }

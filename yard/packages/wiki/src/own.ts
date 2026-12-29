@@ -66,8 +66,10 @@ export type OwnStop = { readonly id: string; readonly name: string; readonly lin
  * `signs`: the pictures the fight's page shows for what the part tells, in their order, over its sentences.
  *
  * `painted`: paintings under its sentences, by art key, each with its caption.
+ *
+ * `siteAlone`: the manual leaves it out, for it says all of it in another place.
  */
-export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly place?: "first" | "moves"; readonly signs?: readonly OwnSign[]; readonly painted?: readonly { readonly art: string; readonly says: string }[] };
+export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly siteAlone?: true; readonly place?: "first" | "moves"; readonly signs?: readonly OwnSign[]; readonly painted?: readonly { readonly art: string; readonly says: string }[] };
 /** One picture of a game's page with its number and what it says: `glyphs`, names of the client's glyph set. */
 export type OwnSign = { readonly glyphs: readonly string[]; readonly n: string; readonly says: string };
 
@@ -145,6 +147,11 @@ export type WikiOwn = {
   readonly strongDeck?: readonly CardId[];
   /** What an enemy's page shows from its game's module data, by its id: how hard it pushes, whether it hides (looker-rules F4). */
   readonly enemyParts?: (enemyId: string) => readonly OwnPart[];
+  /**
+   * Of those, the sentences the manual leaves to the page, for it says them in a section of their own or promises nothing past Act 1
+   * (2026-12-28: the Beast's said the same three sentences under three things, and how each is in Acts 2 and 3).
+   */
+  readonly onPageAlone?: (enemyId: string) => ReadonlySet<string>;
   /**
    * A foe in the game's own words: what kind of foe it is, and who it is in a sentence. A game that gives it tells every
    * foe's moves itself (`OwnPart` placed `moves`), so no page of its site shows the kit's intent chips, their key or their

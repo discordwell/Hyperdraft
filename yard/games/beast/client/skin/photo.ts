@@ -11,15 +11,18 @@ export type Picture = { readonly texture: THREE.Texture; here: boolean; readonly
 const DRAWN = 320, BLUR = 0.022;
 
 const texture = (): THREE.Texture => Object.assign(new THREE.Texture(), { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 });
-/** Off a page (a test), and for a file the build has not, nothing comes and nobody waits. */
-const nothing = (here = false): Picture => ({ texture: texture(), here, came: Promise.resolve(), hurry: () => {} });
 /** Whether they count as here off a page: a test that measures a blow wants whoever strikes in the photograph he strikes in, and not in the one he stands in. */
 export const OFF_PAGE = { here: false };
+/** Off a page (a test), and for a file the build has not, nothing comes and nobody waits. Asked each time, for a figure keeps the pictures it has once been given. */
+const nothing = (there = false): Picture => {
+  let set = false;
+  return { texture: texture(), get here() { return set || (there && OFF_PAGE.here); }, set here(is) { set = is; }, came: Promise.resolve(), hurry: () => {} };
+};
 
 /** `now`: the stage stands with it now; else it is only ahead, and nothing stands in for it. */
 export function pictureOf(of: Photo | null, now = true): Picture {
   if (of === null) return nothing();
-  if (typeof Image === "undefined") return nothing(OFF_PAGE.here);
+  if (typeof Image === "undefined") return nothing(true);
   const map = texture(), shows = (image: HTMLImageElement | HTMLCanvasElement): void => {
     // What the card holds of it has the other one's size.
     map.dispose();

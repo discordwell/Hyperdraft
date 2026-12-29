@@ -69,7 +69,7 @@ function enemyRow(model: Model, e: EnemyFacts): string[] {
   const hp = mechFoeBody(model.game, e.def.id) ?? (hard.length === 1 && hard[0] === e.hpRegular ? String(e.hpRegular) : `${e.hpRegular} (Hard ${hard.join(" or ")})`);
   // What its game's module data says of it (own.ts `enemyParts`: the third game's push and class; looker-rules F4).
   const { first, moves, after } = placed(model.own.enemyParts?.(e.def.id) ?? []);
-  const lines = (parts: readonly OwnPart[]): string[] => parts.flatMap((p) => p.lines);
+  const alone = model.own.onPageAlone?.(e.def.id), lines = (parts: readonly OwnPart[]): string[] => parts.flatMap((p) => p.lines).filter((l) => alone?.has(l) !== true);
   const kit = moves.length > 0 ? [...lines(moves), ...besides(model.game, e.def).map(plainSentence)] : e.behaviour.sentences.map(plainSentence);
   return [e.def.name, roleSaid(model.game, e.def.role), hp, [...lines(first), ...kit, ...lines(after)].join(" ")];
 }
@@ -204,7 +204,7 @@ export function packManual(model: Model): Manual {
         ],
       },
       // The run between fights, where the game tells it (own.ts `runParts`; looker-rules F9): a section a part.
-      ...(model.own.runParts ?? []).filter((p) => (p.act ?? 1) <= 1).map((p): ManualSection => ({ id: slugOf(p.title), title: p.title, blocks: p.lines.map((text) => ({ kind: "p", text })) })),
+      ...(model.own.runParts ?? []).filter((p) => (p.act ?? 1) <= 1 && p.siteAlone !== true).map((p): ManualSection => ({ id: slugOf(p.title), title: p.title, blocks: p.lines.map((text) => ({ kind: "p", text })) })),
       ...chapters,
       cardsSection(model, ""),
       relicsSection(model, ""),

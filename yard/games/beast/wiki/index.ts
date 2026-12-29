@@ -36,7 +36,7 @@ import { dareTuning } from "../mechanics/dare/tuning.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { exampleWords } from "./examples.ts";
 import { BASED_ON, LICENCE_LINE, NOTICE } from "./notice.ts";
-import { caseParts, enemyParts, letIn, mapStops, oneHandPays, runParts } from "./parts.ts";
+import { caseParts, enemyParts, letIn, mapStops, onPageAlone, oneHandPays, runParts } from "./parts.ts";
 import { READINGS, STRONG_DECK } from "./readings.ts";
 import { WAS } from "./was.ts";
 
@@ -261,6 +261,7 @@ export const wikiData: PackWikiData = {
     pays: (id) => oneHandPays(game, id),
     caseParts: (id) => caseParts(game, id),
     enemyParts: (id) => enemyParts(game, id),
+    onPageAlone: (id) => onPageAlone(game, id),
     runParts: runParts(game),
     stops: mapStops(game),
     was: WAS,
