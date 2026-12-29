@@ -453,7 +453,7 @@
   /* A name is whole or it is not there: from eight cards on there is no room for one, and picture, price and numbers say which it is (2026-12-29). */
   .dp-hand .t-hand-card:not(:last-child, [data-raised], [data-held]) .dp-face-name { padding-right: 0; padding-left: 21cqw; width: var(--t-step); box-sizing: border-box; letter-spacing: 0; font-size: min(12px, max(0px, calc(var(--t-step) * .135)), max(0px, calc((var(--t-step) - 54px) * 99))); }
   /* The next cards make way for the one that is up, and keep their prices in sight. */
-  .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -34px) scale(1.24); } .dp-hand .t-hand-card { transition: margin .16s ease-out; } .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) ~ .t-hand-card { margin-left: 30px; } .dp-hand .t-hand-card:has(~ :is([data-raised], [data-held=tap])) { margin-left: -8px; }
+  .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -34px) scale(1.24); } .dp-hand .t-hand-card { transition: margin .16s ease-out; } .dp-hand .t-hand-card:has(~ :is([data-raised], [data-held=tap])) { margin-left: -24px; }
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--x), 4px); }
   .t-table[data-game=depths] .t-choice { bottom: 6px; } .t-table[data-game=depths]:has(.t-choice-one) .dp-hand { opacity: 0; } /* in place of the hand: over the water they lay on what the shot would do (2026-12-29) */
   .t-table[data-game=depths] .t-announce-card { display: flex; left: 232px; right: 138px; bottom: 6px; width: auto !important; justify-content: center; align-items: flex-end; } /* over the hand, which nobody needs in their turn, and not over the boats it is about */
