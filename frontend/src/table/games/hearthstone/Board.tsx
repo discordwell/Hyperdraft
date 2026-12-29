@@ -19,6 +19,7 @@ import { useRefused } from './refused';
 import { useSetIn } from './setIn';
 import { Effects, Mark } from './signs';
 import { aside, disc, field, scaleOf, standing } from './stage';
+import { useTurnPanes } from './TurnPane';
 import { Hero, Minion, Piles } from './Units';
 import { doesOf, known, type Answer, type Hearthstone, type Side } from './types';
 
@@ -163,6 +164,7 @@ function InHand({ board, table, phone, kept }: BoardProps<Hearthstone> & { phone
 /** Everything on the board, once it is known how large the board is. */
 function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; box: RefObject<HTMLElement> }) {
   useSetIn(box);
+  useTurnPanes(l, { you: 'Your turn', foe: 'Their turn' });
   const { zone, preview, sent, table: { coming } } = usePlay<Hearthstone>();
   const doing = useDoing(), left = useLeft(board), refused = useRefused();
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
