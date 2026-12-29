@@ -120,6 +120,8 @@ export interface Side {
 export interface Lane {
   attacker: string;
   blocker: string | null;
+  /** The card of the attacker because of which what gets through counts double; `through` has it already. */
+  doubled_by?: string | null;
   through: number;
   /** With what each of the two hits when they meet; null for one that breaks on the way, or is not there. */
   attacker_hits_for: number | null;
@@ -141,6 +143,8 @@ export interface Attack {
   workshop_after: number;
   /** The most that can be left, if they stand in the way as well as they can: before they have been asked. */
   workshop_if_they_block?: number | null;
+  /** And who of them stands in the way then. */
+  who_would_block?: string[];
   /** And of the workshop of whoever attacks: a Containment Sergeant that stands in the way answers each part that comes off. A match on an older server does not say it. */
   own_workshop_after?: number;
   /** How many attacks more the machines last that hit those on their way, by their ids; at 0 one is empty, and goes. */

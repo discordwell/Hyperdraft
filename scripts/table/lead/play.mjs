@@ -293,6 +293,8 @@ const make = async (m, s, name, fresh) => {
     if (m.kind === 'back under') { // marked, and then all marked ones by the button
       await tap(from); await wait(420); await look('held')
       await tapOn(page.locator('.t-controls button').filter({ hasText: 'Put back' }).first())
+    } else if (touch && game === 'clankers' && m.kind === 'back') { // the big button names it
+      await tap(from); await wait(420); await look('held'); await tapOn(page.locator('.t-controls .t-end').first())
     } else if (touch && !to.length && /^(pick|choose|promote|drop)$/.test(m.kind)) { // only marked; the same again takes it
       await tap(from); await wait(420); await look('held'); if (await unmoved(s)) await tap((await thing(m.source)) ?? from)
     } else if (touch) {
@@ -415,7 +417,7 @@ const reads = async () => {
   if (!['depths', 'yugioh'].includes(game)) return
   const go = page.locator(game === 'depths' ? '.dp-first-go' : '.t-play:has([data-reads-first]) .t-controls .t-end')
   for (let i = 0; i < 10 && !await go.count(); i++) await wait(200)
-  if (!await go.count()) return
+  if (!await go.count()) return page.waitForFunction(() => !document.querySelector('.dp-first'), null, { timeout: 6000 }).catch(() => null) // a hand that is known goes down by itself
   await wait(2200); await shot(`play-${game}-${size}-first-hand`); reel?.mark('the first hand has been read'); await (touch ? go.tap() : go.click()).catch(() => {}); await wait(400)
 }
 // ---------------------------------------------------------------- the match

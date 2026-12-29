@@ -304,6 +304,13 @@ it('on a phone the whole pack lies there by name, a finger sees a card large bef
   touch(document.querySelector('[data-large]')!);
   expect(tiles()).toEqual(['Knight', 'Dragon', 'Elf, taken', 'Drake, taken']);
   expect(document.querySelector('.dr-flight > .mx-face')).not.toBeNull(); // it flies as the card it is: without the clothes of one a black box flew there
+  // And the two one has taken stay: they lay in the pile that went to the neighbour.
+  const { mock } = HTMLElement.prototype.animate as unknown as ReturnType<typeof vi.fn>, already = mock.calls.length;
+  SVGElement.prototype.animate = HTMLElement.prototype.animate;
+  now += DEAF_MS + 1;
+  fireEvent.click(button('Pass to Ada'));
+  const goes = mock.contexts.slice(already).filter((el, i) => (el as Element).matches('.dr-tile') && JSON.stringify(mock.calls[already + i][0]).includes('translate(')).map((el) => (el as HTMLElement).dataset.card);
+  expect(goes).toEqual(['Knight', 'Dragon']);
 });
 
 // Two who filmed it, 2026-12-29: at every change of turns the blind first showed the name of whose turn was over.

@@ -158,6 +158,8 @@ export interface Suspect {
 
 export interface Scp extends Board {
   last_turn: number;
+  /** So many cards must go before your turn is over. */
+  drops?: number;
   active: Who;
   you: SideState;
   foe: SideState;

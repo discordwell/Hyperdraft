@@ -169,7 +169,7 @@ def costs(rules: TableGame, setup: Setup, seat: str, deck: str, made: Sequence[C
 
 def _regulars(rules: TableGame, decks: Mapping[str, str], seed: int) -> dict[str, Any]:
     """Our Regular for both sides, on no clock."""
-    return {who: on_the_clock(rules.bot(who, deck, "regular", seed_for(seed, who, 0)), None) for who, deck in decks.items()}
+    return {who: on_the_clock(rules.yardstick(who, deck, seed_for(seed, who, 0)), None) for who, deck in decks.items()}
 
 
 def to_the_end(rules: TableGame, game: Any, seat: str, line: Line, decks: Mapping[str, str], seed: int) -> float:
@@ -243,6 +243,8 @@ def look_back(setup: Setup, log: Sequence[str], side: int, rules: Optional[Table
         return None
     to = over_at(match.seen[seat], to, before)
     play_on(instead, seat, before)
+    if not rules.seen_better(match.seen[seat][to].board, instead.seen[seat][-1].board):
+        return None
     answered = rules.rounds or before.get("active") == "foe"  # one move in what both sides do
     if answered and not looks_better(match, instead, log, seat, to, dearest.seed):
         return None
