@@ -98,6 +98,18 @@ describe('in a match', () => {
     expect(can('bolt')).toBe('use');
   });
 
+  // 29, Nine Fires: in the middle of a turn sentence, dots and Skip were gone at once, a step still open, and the board grew: had one done something wrong?
+  it('has a last word, which stands until your turn is over', async () => {
+    const own = [1, 2, 3, 4].map((n) => step(n, 'you', RING, n));
+    server.match = page([deal, ...own], [BURN, RING, END], { id: 'm1' });
+    open();
+    await waitFor(() => expect(lesson()).toHaveTextContent('From here on the match is yours.'));
+    await later(3000);
+    expect(lesson()).not.toBeNull();
+    fireEvent.click(button('Close'));
+    expect(lesson()).toBeNull();
+  });
+
   // 24, Finance and Clankers: "You cannot pay any back today, so end your turn" stood over their attack.
   it('has no line of your turn over theirs', async () => {
     server.moved = page([burnt, step(2, 'foe', RING, 2, { board: board(2, { active: 'foe' }) })], [], { turn: 'foe', moving: 'foe' });

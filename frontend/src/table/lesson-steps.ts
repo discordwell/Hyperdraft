@@ -44,6 +44,8 @@ export interface LessonStep extends Told {
   or?: readonly Act[];
   /** What to try first where it cannot be done yet. */
   else?: readonly Told[];
+  /** In so many of your turns you may do other things before the lesson leaves you alone, if more than `LETS`: for a step that has to wait for the match to get there. */
+  lets?: number;
 }
 export interface Lesson {
   /** Of the match. */
@@ -57,12 +59,16 @@ export interface Lesson {
   else?: readonly Told[];
   /** Said when nothing of it can be done this turn; the button that ends the turn is pointed out. */
   later: string;
+  /** The last word, once it is over (`OVER`, if none is given): it stands until your turn ends. */
+  last?: string;
 }
 
 /** In so many of your turns you may do other things than the step says: after that you are playing your own match, and nobody goes on talking. */
 const LETS = 2;
 /** Over a question that the lesson has no line for. */
 export const ASKED = 'Answer this as you like.';
+/** It went away in the middle of a turn without a word, a step still open, and the board grew: had one done something wrong? (Nine Fires, 2026-12-29) */
+export const OVER = 'From here on the match is yours.';
 /** While they play: a line of your turn over theirs is not true (Clankers, Finance: "end your turn" stood over their attack, 2026-12-24). */
 export const THEIRS = 'Now it is their turn.';
 
@@ -144,7 +150,7 @@ export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly M
     }).find((t) => t.moves.length) : undefined;
   const last = open.length && !told ? endMove([...moves]) : undefined;
   const end = last && ENDS_TURN.test(last.kind) ? last : undefined; // not the "Done" of a question that the lesson knows nothing of
-  return { done, over: turns.size > LETS, say: told?.say ?? (end ? lesson.later : ASKED), moves: told?.moves ?? (end ? [end] : []) };
+  return { done, over: turns.size > (step.lets ?? LETS), say: told?.say ?? (end ? lesson.later : ASKED), moves: told?.moves ?? (end ? [end] : []) };
 }
 
 const WAIT_S = 10; // for the other side's part of an opening

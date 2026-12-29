@@ -1,9 +1,9 @@
 /** A game's first lesson over its board (`lesson-steps.ts`): the slip under the strip says the one thing to do, and only that is lit. */
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { sayAfterAll } from './audio';
 import { Here, usePlay, type Play } from './here';
 import { spotsOf } from './kit/acting';
-import { follow, THEIRS, type Lesson, type Now } from './lesson-steps';
+import { follow, OVER, THEIRS, type Lesson, type Now } from './lesson-steps';
 import type { Move } from './types';
 
 const SMALLEST = 12.5; // px, of its letters
@@ -30,12 +30,20 @@ export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => v
   const all = lesson.steps.length, over = !!now?.over || !!table.over, whole = now?.done === all;
   const leave = useRef(onOver);
   leave.current = onOver;
+  // Its last word stands until your turn is over: in the middle of one the board would grow under your hand.
+  const [parts, part] = useState(false), ended = !!table.over;
   useEffect(() => {
+    part(false);
     if (!over) return;
-    const timer = setTimeout(() => leave.current(), whole ? LAST_MS : 0);
+    const timer = setTimeout(() => (ended ? leave.current() : part(true)), whole ? LAST_MS : 0);
     return () => clearTimeout(timer);
-  }, [over, whole]);
-  return <Slip done={now ? now.done : null} of={all} say={say} ticked={ticked} onOver={onOver}>{now && <Breath moves={now.moves} />}</Slip>;
+  }, [over, whole, ended]);
+  useEffect(() => {
+    if (!parts || !theirs) return;
+    const timer = setTimeout(() => leave.current(), LAST_MS);
+    return () => clearTimeout(timer);
+  }, [parts, theirs]);
+  return <Slip done={now ? now.done : null} of={all} say={parts ? lesson.last ?? OVER : say} ticked={ticked && !parts} out={parts ? 'Close' : undefined} onOver={onOver}>{now && <Breath moves={now.moves} />}</Slip>;
 }
 
 /** The slip is as high as it is: a sentence with a long name in it is written smaller, and does not hang over the board (on a phone; Yu-Gi-Oh!, Cats, 2026-12-24). */
@@ -46,11 +54,13 @@ const fits = (p: HTMLParagraphElement | null) => {
 };
 
 /** The slip itself: how far it has come, the sentence, and the way out of it. */
-export function Slip({ done, of, say, ticked, onOver, children }: {
+export function Slip({ done, of, say, ticked, out = 'Skip', onOver, children }: {
   /** Of the steps, those that are done. Null: nobody knows. `of` 0: it is one sentence by itself. */
   done: number | null; of: number; say: string;
   /** What it says has been done. */
-  ticked: boolean; onOver: () => void; children?: ReactNode;
+  ticked: boolean;
+  /** The word on the way out. */
+  out?: string; onOver: () => void; children?: ReactNode;
 }) {
   const heard = useRef({ done, off: () => {} });
   useEffect(() => {
@@ -68,7 +78,7 @@ export function Slip({ done, of, say, ticked, onOver, children }: {
         </span>
       )}
       <p key={say} ref={fits} aria-live="polite">{say}</p>
-      <button type="button" className="t-button" onClick={onOver}>Skip</button>
+      <button type="button" className="t-button" onClick={onOver}>{out}</button>
       {children}
     </aside>
   );
