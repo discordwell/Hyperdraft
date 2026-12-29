@@ -19,7 +19,6 @@ import { Art } from "./Art.tsx";
 import { OFFER_ZONES } from "./asked.ts";
 import { wordsOf } from "./card/faces.ts";
 import { titleOf } from "./card/name.ts";
-import { Glyph } from "./Glyph.tsx";
 import { lookFace } from "./sort.ts";
 import type { Offered, Works } from "./works-with.ts";
 import { worksLine, worksWith } from "./works-with.ts";
@@ -53,15 +52,18 @@ export function worksOn(anchor: Element): Works | null {
   return on.length === 1 ? (said.get(on[0]!) ?? null) : null;
 }
 
-/** The deck, as the game's own sign has it, or two cards. */
-function Deck({ size }: { readonly size: number }) {
-  if (useStore().game.glyphs["deck"] !== undefined) return <Glyph name="deck" size={size} />;
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none" }}>
-      <path d="M8 3h11a1 1 0 0 1 1 1v13M4 7h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinejoin: "round" }} />
-    </svg>
-  );
-}
+/**
+ * Two links of a chain: these belong together. Regression (cold readers of two games, 2026-12-29): the deck's own sign stood there, a card behind a card, and with
+ * a number beside it was read as so many copies. Of three signs drawn for it at this size, each put before a reader who knew nothing, two pieces
+ * that fit were taken for a move and two cards with a line between them for a dumbbell; this one for "how many cards in my deck work with this one".
+ */
+const Links = () => (
+  <svg width={17} height={14} viewBox="0 0 17 14" aria-hidden="true" style={{ flex: "none" }}>
+    {/* On whole pixels, the ends of the two one pixel apart in the middle, and longer than round: rounder, and closer to the number, it was two noughts.
+        Hardly wider than the deck was, so that it lies on no card's name. */}
+    <path d="M4 4h3a3 3 0 0 1 0 6H4a3 3 0 0 1 0-6zM10 4h3a3 3 0 0 1 0 6h-3a3 3 0 0 1 0-6z" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2 }} />
+  </svg>
+);
 
 const OfHis = ({ of, side }: { readonly of: Beside; readonly side: number }) => (
   <span aria-hidden="true" style={{ display: "inline-block", width: side, height: side, flex: "none" }}>
@@ -72,7 +74,7 @@ const OfHis = ({ of, side }: { readonly of: Beside; readonly side: number }) => 
 /** So many of his things are drawn beside the number; the explanation names them all. */
 const THINGS = 3;
 
-const LOOK: CSSProperties = { position: "absolute", top: -9, right: -9, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, height: 22, padding: "0 6px 0 4px", borderRadius: 11, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--on-paper)", fontSize: 14, fontWeight: 700, lineHeight: "20px", letterSpacing: 0, textTransform: "none", whiteSpace: "nowrap" };
+const LOOK: CSSProperties = { position: "absolute", top: -9, right: -9, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 4, height: 22, padding: "0 5px 0 4px", borderRadius: 11, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--on-paper)", fontSize: 14, fontWeight: 700, lineHeight: "20px", letterSpacing: 0, textTransform: "none", whiteSpace: "nowrap" };
 
 function Sign({ works, style }: { readonly works: Works; readonly style?: CSSProperties | undefined }) {
   const ref = useRef<HTMLSpanElement>(null), called = useStore().game.words.cards, { n, things } = works, none = n === 0 && things.length === 0;
@@ -83,7 +85,7 @@ function Sign({ works, style }: { readonly works: Works; readonly style?: CSSPro
     <span ref={ref} role="img" aria-label={worksLine(works, called)} data-works-with={n} style={{ ...LOOK, ...(none ? { opacity: 0.65 } : {}), ...style }}>
       {(n > 0 || none) && (
         <>
-          <Deck size={14} />
+          <Links />
           {n}
         </>
       )}
@@ -120,7 +122,7 @@ export function WorksSaid(props: { readonly thing: Lies } | { readonly face: Car
 /** The line under an explanation's words: the same sign, and what it stands for. */
 export const WorksLine = ({ works }: { readonly works: Works }) => ((called) => (
   <div data-tip-works="" style={{ marginTop: 6, paddingTop: 5, borderTop: "var(--stroke-hair) dashed currentColor", fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-    <span style={{ marginRight: 5, verticalAlign: "-2px" }}>{works.n === 0 && works.things.length > 0 ? <OfHis of={works.things[0]!} side={16} /> : <Deck size={14} />}</span>
+    <span style={{ marginRight: 5, verticalAlign: "-2px" }}>{works.n === 0 && works.things.length > 0 ? <OfHis of={works.things[0]!} side={16} /> : <Links />}</span>
     {worksLine(works, called)}
   </div>
 ))(useStore().game.words.cards);

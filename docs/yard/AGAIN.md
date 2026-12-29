@@ -114,6 +114,8 @@ From the lists `yard/games/*/hands.md`, since the 27th. Where nothing else is sa
   the 28th** (`theme/touch.ts`): a finger that begins where nothing takes it rolls the nearest list. What can be dragged keeps its finger.
 - **After an upgrade the page closes at once, and nothing says which card got better:** Make Them Work!, Last Train 27. **Made by:** the page was made for the choice, and what came of it was left to
   each game; seven had made something of their own. **Changed on the 28th** (`ui/Better.tsx`): in the others the card stands over the page that comes, turns over and goes to the deck. A press goes through it.
+- **The small number on an offer is taken for copies:** cold readers of Put It Down and Make Them Work! 29. **Made by:** the deck's own sign stood beside it, a card behind a card. **Changed on the 29th** (`ui/WorksWith.tsx`): two links of a
+  chain, chosen from three signs by what readers who knew nothing took each for. A new sign is drawn at its own size and read cold before it goes in.
 - **The tests of a shared rule lean on one game's cards:** core's on Harrow's, three red on the 28th as soon as its shop had finds of its own. **Changed that day:** they build the few things they need.
 
 ## What has held since the 22nd
