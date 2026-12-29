@@ -15,6 +15,7 @@ from src.ai.core.port import Action
 from src.cards.cats.house import BREED_TEXT, CATS, DECKS
 from src.engine import cat_house as E
 from src.table import telling
+from src.table.dearest import Bounds
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
@@ -27,6 +28,8 @@ GUEST_LOOKS = 60_000  # at most, for one look at a turn: some three seconds
 class Cats(TableGame):
     id, name, port = "cats", "Cats", PORT
     passing = {"House.events": None}
+    rounds = True
+    dearest = {name: Bounds() for name in DECKS}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.name, d.name, d.line, art=f"cat:{d.head.key}") for d in DECKS.values()]
