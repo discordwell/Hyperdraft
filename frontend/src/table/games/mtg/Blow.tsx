@@ -7,7 +7,7 @@ import type { MagicBoard } from '../../magic';
 import { AWAY, exiledOf, goesAway, takesIn } from '../../magic/away';
 import { Bits, burst, wool, type Bit } from '../../magic/bits';
 import { BOLT, bolt, glowOf, isLightning, shakes, springs } from '../../magic/bolt';
-import { clockOf, isLast } from '../../magic/clock';
+import { clockOf, isLast, useFallen } from '../../magic/clock';
 import { flares, gives, jolts, stepsBack, weigh } from '../../magic/felt';
 import type { Hit } from '../../magic/strikes';
 import type { Who } from '../../types';
@@ -38,6 +38,7 @@ interface Drawn {
 }
 
 const LASTS = 700; // ms a mark stays once it has landed
+const FALLS = 130; // ms from the blow until who died of it comes undone (`.ty-fig[data-fell]`)
 /** Marks that travel from the one who strikes. */
 const FLIES: readonly Shown[] = ['arrow', 'bolt', 'fire', 'wave', 'stone', 'web', 'drain', 'ring', 'frost', 'sting'];
 
@@ -117,7 +118,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       if (!b) continue;
       const x = b.x + b.w * 0.34 * Math.ceil(beside / 2) * (beside % 2 ? 1 : -1), y = b.y + b.h * 0.16 * Math.min(2, beside);
       const pan = (b.x / wide) * 1.2 - 0.6, dx = a ? x - a.x : 0, dy = a ? y - a.y : 1, far = Math.hypot(dx, dy) || 1, struck = el(`thing:${to}`);
-      if (!whom && to === board.you.id && !beside) say('hurt', { after: lands / 1000, pan, gain: last ? -3 : Math.min(3, n * 0.5 - 2) });
+      if (!whom && to === board.you.id && !beside) say(n <= 2 ? 'nick' : n < 6 ? 'hurt' : 'maim', { after: lands / 1000, pan, gain: last ? -3 : n <= 2 ? n - 2 : n < 6 ? n * 0.6 - 2.4 : 0 });
       else if (whom || !last && !beside) say(!whom || dies ? weight : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan, gain: Math.min(2, n * 0.4 - 1.5) });
       if (dies) say('tear', { after: (felt + 30) / 1000, pan });
       if (ends) { say('slam', { after: lands / 1000, pan, gain: 2 }); say('breaks', { after: felt / 1000, pan }); } // the last blow is one
@@ -156,6 +157,23 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
+
+  // Whoever dies of a blow comes undone there and then, and the next one strikes after it (somebody who came from Hearthstone, 2026-12-29: two dead stood
+  // there with a skull for a second and a half while others flew over them).
+  const fallen = useFallen(), lay = useRef(fallen);
+  useLayoutEffect(() => {
+    const fresh = [...fallen].filter((id) => !lay.current.has(id)), home = own.current?.getBoundingClientRect();
+    lay.current = fallen;
+    if (still() || !home || lookingBack) return;
+    fresh.forEach((id, nth) => {
+      const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), r = on?.getBoundingClientRect(), after = FALLS + nth * 60;
+      if (!on?.width || !r?.width) return;
+      say('unravel', { after: after / 1000, gain: -3, pan: ((r.left + r.width / 2) / window.innerWidth) * 1.2 - 0.6 });
+      bits.current?.add(unravel(on, { x: r.left - home.left, y: r.top - home.top, w: r.width, h: r.height, torn: thing!.dataset.fell === 'torn' ? 0.42 : 1, after, k: r.width / on.offsetWidth || 1 }));
+    });
+    // Those who have fallen, once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fallen]);
 
   // A spell happens: its card goes at whom it is aimed at, who may be gone by now, and what it does is felt there.
   useLayoutEffect(() => {
@@ -269,7 +287,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     });
     if (waits) for (const gone of document.querySelectorAll<HTMLElement>('.t-moving > .ty-fig:is([data-gone=leaves], [data-gone=moves]):not([data-flung])')) for (const a of gone.getAnimations()) a.effect?.updateTiming({ delay: waits });
     let nth = 0;
-    for (const gone of document.querySelectorAll<HTMLElement>('.t-moving > .ty-fig[data-gone=dies]:not([data-unravels])')) {
+    for (const gone of document.querySelectorAll<HTMLElement>('.t-moving > .ty-fig[data-gone=dies]:not([data-unravels], [data-fell])')) {
       gone.dataset.unravels = '';
       const on = gone.querySelector<HTMLCanvasElement>('.ty-on'), r = on?.getBoundingClientRect();
       if (!on?.width || !r?.width) continue;

@@ -96,7 +96,7 @@ function Stake({ cell, card }: { cell: Cell; card: Card | undefined }) {
   const { board, hold, by, preview } = usePlay<Scp>(), drag = hold && by === 'drag' ? '' : undefined; // a card carried there lies over the curtain
   const sure = known(card) && card.kind === 'monster', takes = stakeOf(cell, board, sure, hold ? (preview?.board as Scp | undefined) : undefined), costs = <Taken {...takes} />, free = takes.burns[1] + takes.money[1] === 0;
   if (cell === board.office) return <span className="scp-stake" data-drag={drag} data-of="office"><b><Sign is="card" />1<i>/{board.foe.hand_size}</i></b>{!free && costs}</span>;
-  if (sure) return <span className="scp-stake" data-drag={drag} data-sure=""><b><Sign is="open" />+{card.worth}</b>{!free && costs}</span>;
+  if (sure) return <span className="scp-stake" data-drag={drag} data-sure=""><b><Sign is="open" />+{card.gets?.[1] ?? card.worth}</b>{!free && costs}</span>;
   return <span className="scp-stake" data-drag={drag}>{costs}</span>;
 }
 
@@ -133,9 +133,9 @@ function useRose(n: number): number {
 }
 
 const APART = 10; // px between the tape and the card
-/** Whose trade it is to let a card go on the one that lies there. At a desk it goes along at the side of the card that is held: under
+/** What letting go there would do, a lie or whose trade. It goes along at the side of the card that is held: under
  *  it, no more than its lower edge was seen (2026-12-24). On a phone the picture is small, and it hangs from that. */
-function Trade({ by, beside }: { by: Card; beside: boolean }) {
+function Beside({ beside, className, children }: { beside: boolean; className: string; children: ReactNode }) {
   const own = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     if (!beside) return;
@@ -150,7 +150,7 @@ function Trade({ by, beside }: { by: Card; beside: boolean }) {
     follow();
     return () => cancelAnimationFrame(next);
   }, [beside]);
-  return <span ref={own} className="scp-meant scp-tape scp-trade"><By card={by} /><Sign is="swap" /></span>;
+  return <span ref={own} className={`scp-meant scp-tape ${className}`}>{children}</span>;
 }
 
 function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: number; s: Site; seen: Scp; flight: Flight | null; looked: boolean }) {
@@ -193,8 +193,8 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
         {breaking && (!hold || play.by === 'tap') && <span className={`scp-meant${run ? '' : ' scp-tape'}`} data-move={run?.id} data-ready={hold || play.marked?.placement === cell.place ? '' : undefined}>{run ? <MoveButton move={run} className="scp-tape">Break in</MoveButton> : 'Break in'}</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
         {/* A door goes into a cell too, and only when it lay there did one see as what (2026-12-27). */}
-        {hold && aimed?.kind === 'lay' && aimed.placement === cell.place && lies(aimed) && <span className="scp-meant scp-tape" data-ready={play.by === 'tap' ? '' : undefined}><Sign is="lie" />A lie</span>}
-        {trade && <Trade by={trade} beside={!s.phone} />}
+        {hold && aimed?.kind === 'lay' && aimed.placement === cell.place && lies(aimed) && (play.by === 'tap' ? <span className="scp-meant scp-tape" data-ready=""><Sign is="lie" />A lie</span> : <Beside beside className="scp-as-what"><Sign is="lie" />A lie</Beside>)}
+        {trade && <Beside beside={!s.phone} className="scp-trade"><By card={trade} /><Sign is="swap" /></Beside>}
         {worked.shown && <span className="scp-worked scp-tape" data-gone={worked.gone ? '' : undefined}>{worked.shown}</span>}
         {tomorrow && !hold && <span className="scp-lock"><span className="scp-tape" data-off="" data-say={SAYS.noNight}><Sign is="lock" /><Sign is="moon" className="scp-not-yet" /></span></span>}
         {lock && !hold && !(meant && aimed?.kind === 'heat') && <span className="scp-lock" data-move={lock.id} data-meant={aimed === lock ? '' : undefined}><MoveButton move={lock} className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}

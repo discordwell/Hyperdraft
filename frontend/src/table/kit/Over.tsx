@@ -2,7 +2,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { LOSES, POINTER, usePlay, type Play } from '../here';
 import { aboutOf } from '../module';
-import type { Step } from '../types';
+import type { Step, Who } from '../types';
 import { played as playedOf } from '../beats';
 import { TABLE, refusalOf, thing } from './acting';
 import { clearOf, covered, leavesAt, upFrom, type Box } from './clear';
@@ -445,7 +445,8 @@ export function TakenUp() {
 /** A few words where they are needed: why a thing cannot be used, or that a card did not work. */
 export function Notes() {
   const play = usePlay(), { game, notes, note, el, keys, pointer, looking, hold, table } = play;
-  const said = !!notes && !hold && !!looking && notes.at === thing(looking.id) && refusalOf(table.moves, looking.id, game.refusal) === notes.words; // it stands on what is read already, and is stressed there
+  const mute = !!notes?.at?.startsWith('thing:') && !!document.querySelector('.t-board [data-own-refusal]'); // the board says it on its own stuff
+  const said = mute || (!!notes && !hold && !!looking && notes.at === thing(looking.id) && refusalOf(table.moves, looking.id, game.refusal) === notes.words); // it stands on what is read already, and is stressed there
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
@@ -473,7 +474,7 @@ export function Notes() {
   }, [notes, note]);
   return (
     <div role="status" aria-live="polite">
-      {notes && !said && <div ref={own} key={notes.n} className="t-note">{notes.words === LOSES && <Skull />}{notes.words}</div>}
+      {notes && !said && <div ref={own} key={notes.n} className="t-note t-stuff">{notes.words === LOSES && <Skull />}{notes.words}</div>}
     </div>
   );
 }
@@ -490,20 +491,35 @@ export function LastCards() {
     const box = own.current, at = zone && el(zone)?.getBoundingClientRect();
     if (box && at) place(box, at);
   }, [zone, el]);
-  return zone ? <div ref={own} className="t-note" data-forecast="">Takes the last card</div> : null;
+  return zone ? <div ref={own} className="t-note t-stuff" data-forecast="">Takes the last card</div> : null;
 }
 
-/** What is called out; `brief`: in a breath, in whatever way the game has it come. */
-export interface Call { words: string; brief: boolean }
-/** Says that it is your turn, once, and gets out of the way. It lies on the line between the halves, where a board marks that with `data-seam`. */
+/** What is called out, and to whom the turn goes; `brief`: in a breath, in whatever way the game has it come. */
+export interface Call { words: string; to: Who; brief: boolean }
+/** What `t-turn` tells: the turn goes over to `to` now, and its sign has `ms`. */
+export interface TurnGoes { to: Who; ms: number; brief: boolean }
+/** How long the sign is there, as parts of the pace, and at the most in ms: it is a turn's first moment and no pause in it. */
+const SIGN = { full: [0.68, 900], brief: [0.4, 520] } as const;
+/** Says whose turn has begun, once, and gets out of the way: yours comes down to you, theirs goes up to them. It lies on the line between the halves, where a board marks that
+ * with `data-seam`. In that moment `.t-play` sends `t-turn`, also where nothing is written. The plate is made of what the game's panels are made of, or is a sign of its own (`TurnSign`). */
 export function Banner({ call }: { call: Call | null }) {
-  const [shown, setShown] = useState<(Call & { n: number; seam?: number }) | null>(null);
-  useEffect(() => {
+  const { game: { TurnSign }, table: { pace } } = usePlay();
+  const [shown, setShown] = useState<(Call & { n: number; ms: number; seam?: number }) | null>(null);
+  useLayoutEffect(() => {
     if (!call) return;
-    const seam = document.querySelector('[data-seam]')?.getBoundingClientRect();
-    setShown((was) => ({ ...call, n: (was?.n ?? 0) + 1, seam: seam && seam.top + seam.height / 2 }));
-    const timer = setTimeout(() => setShown(null), call.brief ? 400 : 950);
+    const seam = document.querySelector('[data-seam]')?.getBoundingClientRect(), [part, most] = SIGN[call.brief ? 'brief' : 'full'], ms = Math.min(most, part * pace);
+    setShown((was) => ({ ...call, ms, n: (was?.n ?? 0) + 1, seam: seam && seam.top + seam.height / 2 }));
+    document.querySelector('.t-play')?.dispatchEvent(new CustomEvent<TurnGoes>('t-turn', { bubbles: true, detail: { to: call.to, ms, brief: call.brief } }));
+    const timer = setTimeout(() => setShown(null), ms);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [call]);
-  return shown ? <div className="t-banner" data-brief={shown.brief ? '' : undefined} key={shown.n} style={shown.seam === undefined ? undefined : { bottom: 'auto', height: 2 * shown.seam }} aria-live="polite"><span>{shown.words}</span></div> : null;
+  if (!shown || (!shown.words && !TurnSign)) return null;
+  const { to, words, brief, ms, n, seam } = shown;
+  if (TurnSign) return <TurnSign key={n} to={to} words={words} brief={brief} ms={ms} />;
+  return (
+    <div className="t-banner" data-to={to} data-brief={brief ? '' : undefined} key={n} style={{ animationDuration: `${ms}ms`, ...(seam === undefined ? {} : { bottom: 'auto', height: 2 * seam }) }} aria-live="polite">
+      <span className="t-stuff">{words}</span>
+    </div>
+  );
 }

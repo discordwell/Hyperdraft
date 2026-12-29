@@ -56,6 +56,24 @@ export function goesTo(cards: readonly HTMLElement[], at: DOMRect, to: DOMRect, 
   });
 }
 
+/** What one has won comes to the front, whole and large, and stands there until `ms` are over; what comes then takes it from there. */
+export function comesForward(card: HTMLElement, colour: string, ms: number): Animation | null {
+  const r = card.getBoundingClientRect(), page = card.closest('.dr')!.getBoundingClientRect(), wide = Math.min(320, page.height * 0.46), up = 300;
+  const x = page.left + page.width / 2 - r.left - r.width / 2, y = page.top + page.height * 0.46 - r.top - r.height / 2, k = wide / card.offsetWidth;
+  say('prize', { after: up / 1000 - 0.04 });
+  if (still()) return null;
+  const home = sheet?.el.getBoundingClientRect();
+  if (sheet && home) {
+    const [cx, cy] = [page.left + page.width / 2 - home.left, page.top + page.height * 0.46 - home.top];
+    sheet.bits.add([ring(cx, cy, wide * 1.15, '#ffe89a', up, 520), ...burst(scrap, { x: cx, y: cy, dx: 0, dy: -1, wide: 6.3, n: 34, speed: 620, colours: ['#ffe89a', '#f4bb2f', '#fffaf0', colour], after: up, size: 0.8, falls: 900, lives: 720 })]);
+  }
+  const there = `translate(${x}px, ${y}px) rotate(-2deg)`;
+  return card.animate([
+    { transform: 'none', zIndex: 50, easing: 'cubic-bezier(.3,.6,.3,1)' }, { transform: `${there} scale(${k * 1.06})`, zIndex: 50, offset: up / ms, easing: 'ease-out' },
+    { transform: `${there} scale(${k})`, zIndex: 50, offset: (up + 130) / ms }, { transform: `translate(${x}px, ${y - 5}px) rotate(-1.2deg) scale(${k})`, zIndex: 50 },
+  ], { duration: ms, fill: 'forwards' });
+}
+
 const FOIL = ['#ffe89a', '#f4bb2f', '#d5402f', '#fff6d0', '#e59a1e'];
 /** Foil comes off a packet, at a place on the page. */
 export function foil(x: number, y: number, n: number, way = 0): void {

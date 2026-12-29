@@ -185,9 +185,23 @@ function useRises(of: keyof typeof PILES | null): string[] {
   return Array.isArray(zone) ? [...new Set(table.moves.filter((m) => m.why_not === null && m.source && zone.includes(m.source)).map((m) => m.source!))] : [];
 }
 
+/** How long one flies to its pile, ms. */
+const ARRIVES = 320;
+/** What lies there, once it does: the pile grows when the card has come, and not as it sets out. */
+function useArrived(zone: readonly string[]): readonly string[] {
+  const { table } = usePlay<DuelBoard>(), [had, setHad] = useState(zone), waits = zone.length > had.length && !table.lookingBack && !still();
+  useEffect(() => {
+    if (!waits) return setHad(zone);
+    const there = setTimeout(() => setHad(zone), ARRIVES);
+    return () => clearTimeout(there);
+  }, [zone, waits]);
+  return waits ? had : zone;
+}
+const NONE: readonly string[] = [];
+
 function Lying({ side, of, at, label }: { side: Side; of: keyof typeof PILES; at: Rect; label: string }) {
-  const court = useCourt(), { board } = usePlay<DuelBoard>(), zone = board[side][of], n = Array.isArray(zone) ? zone.length : 0;
-  const top = Array.isArray(zone) ? zone[zone.length - 1] : undefined, s = solid(court, blockAt(court, at, 0)), card = top ? board.cards[top] : undefined, { sign, say } = PILES[of];
+  const court = useCourt(), { board } = usePlay<DuelBoard>(), all = board[side][of], zone = useArrived(Array.isArray(all) ? all : NONE), n = zone.length;
+  const top = zone[zone.length - 1], s = solid(court, blockAt(court, at, 0)), card = top ? board.cards[top] : undefined, { sign, say } = PILES[of];
   const rises = useRises(side === 'you' ? of : null);
   return (
     <div className="yg-pile" data-of={of} data-side={side} data-none={n ? undefined : ''} data-say={n ? undefined : say} style={boxStyle(s)}>

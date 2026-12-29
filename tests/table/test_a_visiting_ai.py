@@ -57,6 +57,35 @@ def test_each_side_reads_the_same_match_and_nothing_it_cannot_see(game):
         assert match.steps[-1].board != match.seen[match.guest][-1].board
 
 
+# 29: laying a creature in Kindling told every form it can become whole, twice: 2,000 letters a line, 60 of 100 letters a visiting AI read. So did an Energy in
+# Pokémon with every attack.
+@pytest.mark.parametrize("game", GAMES)
+def test_what_a_move_changed_at_a_card_is_told_in_a_line_and_not_in_a_page(game):
+    match, rng = seat_two(game, 3), random.Random(3)
+    for _ in range(60):
+        if match.ended is not None:
+            break
+        before, move = match.board(seat=match.guest), rng.choice(moves_of(match))
+        assert match.act(move.id, match.mover) is None
+        for line in match.rules.changes(before, match.board(seat=match.guest)):
+            assert len(line) < 500, (move.label, line)
+
+
+# 29: past eighty moves the list ends with "`look` with find=<word> lists the ones you ask for", and `look` took no such word.
+def test_the_moves_a_long_list_leaves_out_are_found_by_a_word(monkeypatch):
+    match = seat_two("kindling", 3)
+    while match.mover != match.guest or len(moves_of(match)) < 4:
+        assert match.act(moves_of(match)[0].id, match.mover) is None
+    chair, listed = chair_in(match), telling.listed
+    monkeypatch.setattr(telling, "listed", lambda moves: listed(moves, 1))
+    left_out = [m for m in moves_of(match) if telling.short(m.id) not in chair.report(whole=True).split()]
+    monkeypatch.setattr(telling, "listed", listed)
+    assert left_out
+    for move in left_out:
+        assert telling.short(move.id) in chair.sought(move.label.split()[-1])
+    assert "Nobody" in chair.sought("Nobody")
+
+
 # 22: the other side read which cards of an opening hand went back under the deck.
 def test_a_card_put_back_before_the_first_turn_is_not_named_to_the_other_side():
     match = seat_two("clankers", 21)

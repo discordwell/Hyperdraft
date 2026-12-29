@@ -241,7 +241,7 @@
 .t-door-ai .t-button:not(.t-main), .t-learn { background: color-mix(in srgb, var(--t-ink) 12%, transparent); color: var(--t-ink); }
 .t-ways { display: flex; gap: 10px; }
 .t-learn { min-height: 60px; padding-inline: 22px; font-size: 18px; }
-.t-learn[data-new] { box-shadow: 0 0 0 3px var(--t-accent); } /* nobody has played it here: this is where to begin */
+.t-learn[data-new] { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-ink) 62%, transparent); } /* nobody has played it here: this is where to begin. An edge of its own: the ring of a chosen deck said that it was chosen (2026-12-29) */
 .t-start { min-height: 60px; min-width: 168px; font: 700 24px var(--t-display); }
 
 @media (max-width: 700px) {

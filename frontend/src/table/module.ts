@@ -247,6 +247,9 @@ export interface GameModule<B extends Board = Board> {
   cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>, whose: (side: Who) => string) => string;
   /** How long the board shows the last blow, in ms, before the last page comes. Default: 1300. */
   ends?: (steps: readonly Step<B>[]) => number;
+  /** A line about the other side begins with "They", and not with the name of its deck: where a deck is called like a card, "Gardevoir attacks" was told
+   * of a Mimikyu. An AI that sits there keeps its own name. */
+  they?: true;
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
@@ -265,6 +268,13 @@ export interface GameModule<B extends Board = Board> {
   yourMove?: (board: B) => string | undefined;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Empty: it is heard and not written, where the table itself says whose turn it is. Default: "Your turn". The same words stand in full twice in a match, then for a breath (`.t-banner[data-brief]`). */
   banner?: (board: B) => string | null;
+  /** The same as their turn begins, when yours has ended. Null: nothing. Empty: as `banner`. Default: "Their turn". */
+  theirBanner?: (board: B) => string | null;
+  /** The sign at the change of turns in your game's own stuff, in place of the plate: a lantern, a hook of the crane. It comes, is read and goes within `ms`, wherever it likes;
+   * nobody waits for it and it takes no press. It comes also where `words` are empty (`banner: () => ''`). Default: a plate of the same stuff as your panels (`.t-stuff`),
+   * which `.t-banner` and `.t-banner[data-to=foe]` place and dress. A board that has a scene of its own for it listens to `t-turn` instead (it bubbles from `.t-play`; `detail`:
+   * `to`, `ms`, `brief`). The light, the sound (`turn`, `theirs`) and the big button that turns over go with any of them. */
+  TurnSign?: ComponentType<{ to: Who; words: string; brief: boolean; ms: number }>;
 
   /** The move on the big button by your hand (`Controls`): it ends the turn, the attack, the answering. Default: the one
    * of kind end_turn, end, pass or done, or the only one that starts at nothing. */
