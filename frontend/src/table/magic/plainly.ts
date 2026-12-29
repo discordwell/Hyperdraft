@@ -17,7 +17,7 @@ export function plainly(card: Pick<Card, 'text' | 'name'>): Line[] {
   const fits = (t: string) => KNOWN[t].length <= room && !!(room -= KNOWN[t].length + 2);
   const lines = own.split('\n').filter(Boolean).flatMap((line): Line[] => {
     const parts = line.split(/, |; /), keys = parts.map(keyOf);
-    if (!keys.every(Boolean)) return [{ text: line }];
+    if (!keys.every(Boolean)) return [{ text: /[\w}]$/.test(line) ? `${line}.` : line }]; // "Enchant creature": where lines run on, it ends
     return parts.map((part, i) => ({ lead: (part[0].toUpperCase() + part.slice(1)).replace(/\.$/, ''), means: fits(keys[i]!) ? KNOWN[keys[i]!] : undefined }));
   });
   const led = lines.flatMap(({ lead }) => (lead ? [keyOf(lead)!] : [])), inside = termsIn(lines.map((l) => l.text ?? '').join('\n'), KNOWN, card.name).filter((t) => !led.includes(t) && fits(t));
