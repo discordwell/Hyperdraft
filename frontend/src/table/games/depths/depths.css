@@ -130,7 +130,7 @@
 .dp-coming { position: absolute; z-index: 12; opacity: .6; pointer-events: none; filter: brightness(1.2) drop-shadow(0 0 5px #ffe7a6); animation: t-in .16s; }
 .dp-boat[data-struck] :is(.dp-hull > :not(:first-child), .dp-guard, .t-fate) { display: none; } /* the blow is there: what it might do is over */
 /* What a look finds is told once the echo is back and she has been seen: a plate named her while she was still black (2026-12-29). */
-.t-table[data-game=depths]:has(.dp[data-finds]) .t-read:not([data-pinned]) { visibility: hidden; } .t-table[data-game=depths]:has(.dp[data-finds]) .t-announce-card { animation: dp-echo .62s step-end backwards; } @keyframes dp-echo { from { visibility: hidden; } to { visibility: visible; } }
+.t-table[data-game=depths]:has(.dp[data-finds]) .t-read:not([data-pinned]) { visibility: hidden; } .t-table[data-game=depths]:has(.dp[data-finds]) .t-announce-card { animation: dp-echo .62s step-end backwards; } @keyframes dp-echo { from { opacity: 0; } to { opacity: 1; } } /* not by `visibility`: the frame gives her face one of its own */
 /* It would be found, and that costs nothing. */
 .dp-boat[data-dark][data-spot] .dp-eye { height: calc(var(--s) * 1.05); }
 /* What a blow took, over the tower of who it struck (losses.ts). */

@@ -96,6 +96,7 @@
 .fi-doom svg { width: 74%; height: 74%; }
 /* How much a blow takes of the Capital, and a bill. The frame's small number at the edge of the banner says it no second time. */
 .fi-took { position: absolute; left: 0; top: 0; z-index: 3; width: max-content; font: 900 1em / 1 var(--t-display); letter-spacing: -.03em; color: #fff; -webkit-text-stroke: .13em #1d1430; paint-order: stroke fill; filter: drop-shadow(0 .05em .08em rgb(20 10 40 / .5)); pointer-events: none; }
+.fi:has(.fi-took[data-on=you]) .fi-banner[data-who=you] :is(.fi-left, .fi-black, .fi-red, .fi-more, .fi-ruin), .fi:has(.fi-took[data-on=foe]) .fi-banner[data-who=foe] :is(.fi-left, .fi-black, .fi-red, .fi-more, .fi-ruin) { visibility: hidden; } /* what is foreseen comes back once the number of what has fallen is gone */
 .fi-lent { position: absolute; left: 0; top: 0; z-index: 4; display: grid; place-items: center; aspect-ratio: .84; margin: 0; padding-top: .04em; background: linear-gradient(100deg, #e6403a, var(--red) 60%, #b91f27); clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 97%, 75% 100%, 50% 94%, 25% 100%, 0 97%, 4% 50%); color: var(--cream); font: 900 1em / 1 var(--t-display); transform: translate(-50%, -50%); pointer-events: none; }
 .fi-took[data-of=red] { -webkit-text-stroke-color: var(--red-2); }
 .t-table[data-game=finance] .t-float[data-of$='.capital'][data-way=bad] { display: none; }
