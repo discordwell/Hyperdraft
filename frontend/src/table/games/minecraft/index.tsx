@@ -1,5 +1,6 @@
 import { slug } from '../../kit/Inspect';
 import { toReader } from '../../kit/sides';
+import { dealLesson } from '../../lesson-steps';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign } from './art';
 import { beat, goesOn, leaves, saysGone, tell } from './beats';
@@ -7,6 +8,7 @@ import { MOBS, bare, byLane, dies, keepsAwake, say, type Kind, type McBoard, typ
 import { Land, Leader, Stander } from './Door';
 import { Ending } from './Ending';
 import { Face } from './Face';
+import { goInstead } from './leaves';
 import { isSmall } from './scene/places';
 import { MEET_MS } from './scene/stage';
 import { usesOf, withSigns } from './signs';
@@ -137,6 +139,10 @@ export default defineGame<McBoard>({
   goesOn,
   leaves,
   lesson,
+  learn: () => {
+    goInstead([lesson.decks.you, lesson.decks.foe]);
+    return dealLesson('minecraft', lesson);
+  },
   tell,
   saysGone,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),

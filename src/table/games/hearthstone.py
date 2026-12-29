@@ -135,14 +135,22 @@ class Hearthstone(TableGame):
         cards: dict[str, Any] = {}
         played, came = _came_to(g)
 
+        # Cold Moon, printed with 1, read "They deal 2 damage" and did 2, while Cloud Reader lay in their hearth: a player waited for 3 (2026-12-29). So it is said that it is counted in.
+        raises: dict[int, str] = {}
+
+        def raised(bonus: int) -> str:
+            return f"{bonus} more from {raises.get(bonus) or 'your cards'}"
+
         def show(id: int, d: Def, mine: bool = True, bonus: int = 0, **more: Any) -> str:
             cards[str(id)] = {"name": d.name, "kind": d.kind, "class": d.cls, "cost": d.cost, "art": picture(d), "tribe": d.tribe,
-                              **printed(d, bonus), **({} if mine else turned(d, bonus)), **more}
+                              **printed(d, bonus), **({} if mine else turned(d, bonus)), **({"raised": raised(bonus)} if bonus and "{" in d.text else {}), **more}
             return str(id)
 
         def side(i: int) -> dict[str, Any]:
             s, own = g.sides[i], i == me
             bonus = g.spell_damage(i)
+            by = [d.name for d in (*(CARDS[m.key] for m in s.board if CARDS[m.key].spell_damage), *(x.card.d for x in s.hearth if not x.down and "spell_damage" in (x.card.d.glow or {})))]
+            raises[bonus] = " and ".join(dict.fromkeys(by))
             hero, power = CARDS[f"hero_{s.cls}"], CARDS[s.cls]
 
             def ways(d: Def, atk: int = 0, hp: int = 0) -> dict[str, Any]:

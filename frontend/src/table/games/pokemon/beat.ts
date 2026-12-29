@@ -34,7 +34,7 @@ function says(b: PkBeat, board: PokemonBoard, step?: { kind: string }): string |
   if (b.kind === 'counters' && board.ask?.lay?.each) return null; // your own, one by one: `tell` says it of all of them
   if (on && b.left !== undefined && on.hp_left !== undefined) return b.left === on.hp_left ? null : `${on.name}: ${on.hp_left} → ${b.left} HP`;
   if (b.kind === 'mulligan') return `shows a hand without a Basic Pokémon: ${dealtAgain(b)}`;
-  if (b.kind === 'prize' && b.seat && b.n) return `${b.n} Prize card${b.n > 1 ? 's' : ''} taken, ${Math.max(0, board[b.seat].prizes_left - b.n)} left`;
+  if (b.kind === 'prize' && b.seat && b.n) return `${b.seat === 'you' ? 'You take' : 'They take'} ${b.n} Prize card${b.n > 1 ? 's' : ''}, ${Math.max(0, board[b.seat].prizes_left - b.n)} left`; // both sides can take some in one step
 }
 
 const HAND: Partial<Record<PkBeat['kind'], 1 | -1>> = { draw: 1, find: 1, recover: 1, prize: 1, discard: -1 };

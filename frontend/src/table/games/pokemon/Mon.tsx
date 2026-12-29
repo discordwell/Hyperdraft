@@ -422,6 +422,7 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
   const state = {
     className: active ? 'pk-power' : 'pk-ability',
     'data-off': card.ability_silenced || not || card.ability_used ? '' : undefined, 'data-doing': doing ? '' : undefined,
+    style: { '--most': Math.max(...label.split(/[ -]/).map((word) => word.length)) } as CSSProperties, // the longest word has to fit across a small card
     ...(again?.source === id && { 'data-aimed': '' }),
   };
   if (active && move && (!hold || hold.source === source || hold.source === id)) {
