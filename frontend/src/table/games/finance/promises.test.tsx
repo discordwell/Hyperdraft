@@ -10,7 +10,7 @@ import type { Beat, Move, Step } from '../../types';
 import { beat, inOrder } from './beat';
 import { timing } from './blow';
 import { Face } from './Face';
-import { Hand, freshMs, useFirstHand } from './Hand';
+import { Hand, Kept, freshMs, useFirstHand, useKept } from './Hand';
 import finance from './index';
 import { lastBlow } from './last';
 import { layoutOf, plate, seated, type Seats } from './layout';
@@ -151,6 +151,23 @@ it('a card that comes for one given back lies in its gap, each card once, and th
   expect(result.current).toEqual(['x', 'b', 'y', 'd']);
   act(() => { vi.advanceTimersByTime(freshMs(2)); });
   expect(result.current).toBeNull();
+});
+
+// 29 (2026-12-29, the third look): after "Keep all" the large cards were gone in one picture, the small ones came up in a heap, and then jumped into the street and fell in a second time:
+// two things brought them in, the frame and the game. And "Your turn" and the first card of the turn came through them.
+it('the hand that is kept goes down once, brought in by the game alone, and the turn waits for it', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame'] });
+  const { result, rerender } = renderHook(({ cards }: { cards: string[] | null }) => useKept(cards, false), { initialProps: { cards: ['a', 'b'] as string[] | null } });
+  expect(result.current).toBeNull();
+  rerender({ cards: null });
+  expect(result.current).toEqual(['a', 'b']);
+  act(() => { vi.advanceTimersByTime(3000); });
+  expect(result.current).toBeNull();
+  const at = (phase: string) => ({ phase, you: { hand: ['a', 'b'], floor: [], capital: 40 }, foe: { floor: [], capital: 40 }, cards: {} }) as unknown as FinanceBoard;
+  expect(finance.leaves!({ by: 'foe', kind: 'keep', board: at('main'), source: null } as unknown as Step<FinanceBoard>, at('deal'))).toBeGreaterThan(0.3);
+  const toy = Object.assign(document.createElement('div'), { animate: vi.fn(() => ({ cancel: () => {} })) });
+  render(<Here.Provider value={{ board: { you: { hand: ['a'] }, cards: { a: { name: 'Stag', draw: 'stag' } } }, table: { moves: [] }, el: (key: string) => (key === 'thing:a' ? toy : undefined), bind: () => () => {} } as unknown as Play}><Kept cards={['a']} /></Here.Provider>);
+  expect(toy.dataset.ownWay).toBe('');
 });
 
 // 24: the page broke as a match ended: whoever is out has 0, and the rules tell what was wanting.
