@@ -1,7 +1,7 @@
 # Where this game stands, for whoever takes it over
 
 What the game is stands in `own.md`, and what players by hand have found in `hands.md`. This page is the rest: what is open, in what order, what
-did not work, how one plays and counts it by program, and what surprised. Last written on 29 December 2026, 21:45 UTC.
+did not work, how one plays and counts it by program, and what surprised. Last written on 30 December 2026, 00:20 UTC.
 
 ## Where it stands
 
@@ -38,6 +38,18 @@ Twelve stories in elevators and ten on buses, told and with their numbers in `co
   27 on Hard. A won run meets seven of them (4 to 10), about half of them buses. The program that knows it takes bets by what they are worth on average and mostly leaves the wrong bus.
 - A run saved in an elevator before that goes on in it (`stillThere` in `client/engine.ts`).
 - `players/look.mjs --names` had measured the pages an act opens with, on which no name stands, since those were painted: it goes on to the map now, and a plan without a name is a fault.
+
+## Act 1 has eight stops (since 29 December)
+
+It was the shortest first act of all our games: six stops, 14 cards shown, 5 of them taken (`docs/yard/balance/pools.md`). The owner likes the longer acts. Any way
+through it has a fight and an encounter more now (`ACTS` in `content/cities.ts`, the hours by `hourOf`), and with so many more cards Bryce fell in four days and not in
+six, so his week and those of his guests grew with it (`lunch` and `last1` in `fight/people.ts`).
+
+- `pnpm yard pools` counts 16 cards shown on 4.6 offers in it, and 6.7 that join. That is still the fewest of all.
+- 600 whole runs each on the same seeds, before and after: a first-time player on Regular 35 and 37 of 100 won, whoever knows it on Hard 13 and 14. Two or three points either way may be chance.
+- Bryce costs what he did: 26 patience and 5 days on Regular (27 and 6 before), 17 and 4 on Hard (15 and 5).
+- The act takes 110 presses and 19 days on Regular in place of 93 and 17.
+- It is longer than act 2 now, which has seven stops. A run saved before keeps its own map, but meets the larger Bryce at its end.
 
 ## Relocating (since 29 December)
 
