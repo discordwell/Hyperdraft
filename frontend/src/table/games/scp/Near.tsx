@@ -4,10 +4,11 @@ import { Controls, Hand, MoveButton, Painting, Pile, Stat, usePlay } from '../..
 import { Carried, Left, Match, type LetGo } from './Carried';
 import { Doom } from './Doom';
 import { Face } from './Face';
+import { lineEnd } from './House';
 import { Sign } from './marks';
 import { Offers, offers } from './Offers';
 import { box, rowOf, sideways, unit, type Rect, type Row, type Site } from './plan';
-import { SAYS, span } from './words';
+import { SAYS, span, tooLate } from './words';
 import { known, moveAt, refusedUnder, type Scp } from './types';
 import { useCarry } from './useCarry';
 
@@ -99,8 +100,11 @@ function Gone({ at }: { at: Rect }) {
 
 /** On a card a finger has lifted, when it needs no target: only the cells are lit, and there it would be laid as a lie. */
 function PlayIt({ id }: { id: string }) {
-  const { hold, by, table } = usePlay<Scp>();
-  const move = hold?.source === id && by === 'tap' ? table.moves.find((m) => m.source === id && m.kind === 'play' && m.placement === null && !m.targets.length && m.why_not === null) : undefined;
+  const { hold, by, table } = usePlay<Scp>(), up = hold?.source === id && by === 'tap';
+  // It came up all the same where another card can take it (The Broken Auction), and nothing said why it cannot be played itself (2026-12-29).
+  const why = up && !table.moves.some((m) => m.source === id && m.kind !== 'use' && m.why_not === null) ? table.moves.find((m) => m.source === id && m.why_not !== null)?.why_not : undefined;
+  const move = up ? table.moves.find((m) => m.source === id && m.kind === 'play' && m.placement === null && !m.targets.length && m.why_not === null) : undefined;
+  if (why) return <span className="scp-playit"><span className="scp-tape scp-why">{why}</span></span>;
   return move ? <span className="scp-playit"><MoveButton move={move} className="scp-tape">Play it</MoveButton></span> : null;
 }
 
@@ -122,13 +126,13 @@ function Late() {
 /** The guards can burn cards in their own turn too, and more than you hold: said where you end yours (2026-12-27: two of three new players lost by it unwarned). */
 function Night() {
   const { board, table } = usePlay<Scp>(), { night, you } = board;
-  return table.yours && night && night.burns > you.hand_size ? <span className="scp-night" data-say={SAYS.night(night.burns, night.by, you.hand_size)}><Sign is="burn" />{span([0, night.burns])}<em><Sign is="skull" />?</em></span> : null;
+  return table.yours && night && night.burns > you.hand_size ? <span className="scp-night" data-say={SAYS.night(night.burns, night.by, you.hand_size, tooLate(board.cards, you.hand))}><Sign is="burn" />{span([0, night.burns])}<em><Sign is="skull" />?</em></span> : null;
 }
 
 /** `away`: they are in the corridor, and what can be pressed is there. `over`: the match is, and nothing can. */
 export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void; away: boolean; over: boolean }) {
   const { board, table } = usePlay<Scp>(), guards = board.you.side === 'guards', asked = offers(board) !== null, burnedOut = over && !guards && table.over?.cause === 'burned out';
-  const flame = useCallback(onFlame, [onFlame]), row = rowOf(s, !guards), more = sideways(s) ? Math.min(88, Math.max(0, board.you.hand.length - 8) * 26) : 0, // eleven cards were strips of 17 px there: they lie over the things on the table then (2026-12-29)
+  const flame = useCallback(onFlame, [onFlame]), row = rowOf(s, !guards), free = row.hand[0] - (guards ? 684 : lineEnd(board, board.you)) * s.u - 6, more = sideways(s) ? Math.max(0, Math.min(88, free, (board.you.hand.length - 8) * 26)) : 0, // eleven cards were strips of 17 px there: they have the room that the crew and their things leave, and no more, for those are pressed (2026-12-29)
     [x, y, width] = [row.hand[0] - more, row.hand[1], row.hand[2] + more], own = { '--u': `${row.u}px` };
   return (
     <div className="scp-near" data-side={board.you.side} data-thumb={row.u === s.u && !s.phone ? undefined : ''}>

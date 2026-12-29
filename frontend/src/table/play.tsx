@@ -1128,6 +1128,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (Math.hypot(dx, dy) <= (wanted(s, press.id) ? WANDERS : SLACK)) return;
       press.pulled = true;
       clearTimeout(timer);
+      // A part of the thing that a pull takes by itself, where a press means the whole (`data-pulls`): a drone was pulled off the robot it rode on, and the robot came along (Clankers, 2026-12-29).
+      const part = press.target.closest<HTMLElement>('[data-pulls]')?.dataset.pulls;
+      if (part && !s.hold && usable(part)) {
+        press.id = part;
+        press.tug?.lets();
+        press.tug = null;
+      }
       if (press.tug) {
         if (!sideways(press, x, y)) return press.tug.to(dx, dy); // it cannot be used, and comes along as far as it goes
         press.tug.lets(); // along the hand the next one is looked at

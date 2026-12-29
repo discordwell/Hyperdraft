@@ -6,7 +6,7 @@ import { say } from '../../audio';
 import type { Who } from '../../types';
 import { cutOf, hangOf, wreckOf } from './art';
 import { clockOf, lossOf, strikesAs, styleOf, type SetsOut } from './beat';
-import { atMost, Does, doesWide, Hangs, Left, Wards, doingOf, type Ahead } from './does';
+import { Does, Left, type Ahead } from './does';
 import { fades } from './fades';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
@@ -21,6 +21,13 @@ const aboutTo = <T,>(seen: ReadonlyMap<string, T>, id: string): T | undefined =>
 
 /** One that goes at a workshop goes before the numbers of all it passes; one that fights another, behind the other's. */
 const OVER_ALL = 1880, OVER_FIGURES = 990;
+
+/** Over a robot that the other side's programs do nothing to: a bell of glass. The crossed-out sign on its armour told it to nobody (2026-12-29). */
+const Glass = () => (
+  <svg className="clk-glass" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+    <path d="M3 97V46C3 16 25 3 50 3S97 16 97 46V97Z" /><path className="clk-glass-light" d="M12 70V46C12 27 24 14 40 11" /><path className="clk-glass-foot" d="M0 97H100" />
+  </svg>
+);
 
 export function RobotAt({ id, board, spot, hall, seen, ghost, meant, who, struck, meets, sets, home }: {
   id: string; board: Clankers; spot: Spot; hall: Hall; seen: Foreseen; ghost?: boolean; who: Who; struck: Struck | null;
@@ -140,19 +147,17 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, meant, who, struck
   return (
     <Thing
       id={id} ghost={ghost} label={robot.called} className="clk-robot" data-own-way={home ? '' : undefined} data-side={who} data-tired={tired ? '' : undefined} data-dead={isDead(table.over, who) && !table.lookingBack ? '' : undefined}
-      data-sent={robot.sent ? '' : undefined} data-goes={style && (isShot(style) ? 'shot' : 'hand')} data-hit={isHit ? '' : undefined} data-gone={gone ? '' : undefined} data-told-of={meant ? '' : undefined} data-read={play.looking && (play.looking.id === id || robot.parts.includes(play.looking.id)) ? '' : undefined}
+      data-sent={robot.sent ? '' : undefined} data-goes={style && (isShot(style) ? 'shot' : 'hand')} data-hit={isHit ? '' : undefined} data-can-help={wards ? '' : undefined} data-gone={gone ? '' : undefined} data-told-of={meant ? '' : undefined} data-read={play.looking && (play.looking.id === id || robot.parts.includes(play.looking.id)) ? '' : undefined}
       style={{ left: px(spot.x) - box.w / 2, top: px(spot.y) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--way': way } as CSSProperties}
     >
-      <span ref={fig} className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} stands={px((spot.spread + 1.1) * spot.r)} lost={seen.lost} goes={seen.goes} part={ghost ? undefined : part} /></span>
-      {!ghost && <span className="clk-marks clk-tags" data-quiet="rest"><Tags rides={(id) => who === 'you' && board.active === 'you' && board.phase === 'building' && !hold && table.moves.length > 0 && !table.moves.some((m) => m.source === id && m.why_not === null)} rests only={!tag || !!spot.behind} stake={(id) => asked.spots.has(`thing:${id}`)} robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag || (phone ? 7.2 : 10.5))} lost={seen.lost} goes={seen.goes} hit={seen.part} under={px(spot.under ?? 0)} keeps={(y) => roomAt(hall, spot.y - h + y / s, tag).map((x) => px(x - spot.x + w / 2)) as [number, number]} over={doingOf(robot) ? sums - lifts - does * 2.56 : undefined} own={(id) => (handled(id) ? 'thing' : 'look')} /></span>}
+      <span ref={fig} className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} stands={px((spot.spread + 1.1) * spot.r)} lost={seen.lost} goes={seen.goes} part={ghost ? undefined : part} />{robot.out_of_reach && <Glass />}</span>
+      {!ghost && <span className="clk-marks clk-tags" data-quiet="rest"><Tags rides={(id) => who === 'you' && board.active === 'you' && board.phase === 'building' && !hold && table.moves.length > 0 && !table.moves.some((m) => m.source === id && m.why_not === null && m.kind !== 'send')} rests only={!tag || !!spot.behind} stake={(id) => asked.spots.has(`thing:${id}`)} robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag || (phone ? 7.2 : 10.5))} lost={seen.lost} goes={seen.goes} hit={seen.part} under={px(spot.under ?? 0)} keeps={(y) => roomAt(hall, spot.y - h + y / s, tag).map((x) => px(x - spot.x + w / 2)) as [number, number]} own={(id) => (handled(id) ? 'thing' : 'look')} /></span>}
       <span className="clk-marks">
         <span className="clk-sums" style={{ fontSize: px(spot.r), '--spread': `${spot.spread}em`, top: sums } as CSSProperties}>
           <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" late={struck?.clock.gives ?? 0} fades={less('power')} tight={spot.tight} />
           <Pips robot={robot} parts={parts} lost={seen.lost} goes={seen.goes} extra={coming && isPart(coming) ? coming : undefined} />
           <Live of={`${id}.body`} kind="nut" n={robot.body} next={body} gone={gone} label="body" late={struck?.clock.gives ?? 0} fades={less('body')} tight={spot.tight} />
           <span className="clk-chassis" style={{ fontSize: does, bottom: lifts }}>
-            {wards && <Wards />}
-            <Does card={robot} />
             {(robot.stays_exhausted_next_turn || robot.stays_exhausted_this_turn || (robot.held_by && !marked)) && <Lock />}
           </span>
           {dear && <Sign kind="dial" n={price} className="clk-dear" />}
@@ -213,11 +218,10 @@ export function YardAt({ id, i, board, at, hall, taken, torn, waits }: { id: str
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [can]);
   if (!card || !cut) return null;
-  const plate = doesWide(card), aside = plate && Math.min(0, w * 0.55 + at.r * ((card.power ? 2.4 : 1.3) - plate - 1.05)); // a sign wider than its part has the price beside it
   return (
     <Thing id={id} className="clk-lying" data-own-way={waits === undefined ? undefined : ''} data-taken={taken ? '' : undefined} style={{ left: (at.x - w / 2) * s, top: (at.y - h) * s, width: w * s, height: h * s, '--row': Math.round(at.y) } as CSSProperties}>
       <span ref={fig} className="clk-fig"><Cutout card={card} /></span>
-      <span ref={marks} className="clk-marks" style={{ '--aside': `${aside * s}px` } as CSSProperties}>
+      <span ref={marks} className="clk-marks">
         <span className="clk-duo" style={{ left: '55%', top: '64%', fontSize: at.r * s }}><Duo card={card} /></span>
         {board.phase === 'building' || board.phase === 'attacking' || board.phase === 'attacked'
           ? <Price n={costs} then={preview && preview.move.kind !== 'end' ? preview.board.cards[id]?.cost : undefined} off={!can && !poor} poor={poor} size={`${at.r * (phone ? 1.05 : 1.12) * s}px`} /> : null}
@@ -236,8 +240,17 @@ export function aiAt(hall: Hall, who: Who, card: Card): { mid: number; foot: num
 /** What lies ahead leaves nothing of it. */
 const isDown = (next: unknown): boolean => typeof next === 'number' && next <= 0;
 /** The AI whose workshop this is, on its box, and how much of the workshop is left. */
-export function Core({ who, board, struck, hall, next, open, at }: { who: Who; board: Clankers; struck: Struck | null; hall: Hall; next: unknown; open?: Ahead; at: { x: number; y: number } }) {
-  const side = board[who], card = board.cards[side.core];
+/** From what is left if nobody stands in the way, to what is left if they do it as well as they can. One number in a broken ring, under a shield crossed out, was
+ * taken for a promise in four rounds of new players, and another one came (2026-12-29). */
+const isRange = (on: Ahead | undefined, n: unknown, best: number | null | undefined): boolean => on === 'open' && typeof n === 'number' && typeof best === 'number' && best > Math.max(0, n);
+const Range = ({ lo, hi }: { lo: number; hi: number }) => (
+  <svg className="clk-range" viewBox="-2.9 -1.1 5.8 2.2" role="img" aria-label={`${Math.max(0, lo)} to ${hi}`}>
+    <path d="M-2.75 0-2.2-.95H2.2L2.75 0 2.2 .95H-2.2Z" /><Digits n={`${Math.max(0, lo)}-${hi}`} high={1.05} ink="#fff3d8" />
+  </svg>
+);
+
+export function Core({ who, board, struck, hall, next, open, best, at }: { who: Who; board: Clankers; struck: Struck | null; hall: Hall; next: unknown; open?: Ahead; /** What is left of it if its side stands in the way as well as it can. */ best?: number | null; at: { x: number; y: number } }) {
+  const side = board[who], card = board.cards[side.core], ranged = isRange(open, next, best);
   const blow = struck?.beat, loss = blow && lossOf(blow, who, struck!.clock);
   // The hit comes by way of a robot in between, or straight; only then is anything seen of it.
   const times = loss ? struck!.clock : null, there = loss?.at ?? 0, late = times ? there + times.gives - times.hits : 0;
@@ -269,9 +282,9 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
       </span>
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
-        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={isDown(next)} below later={open === 'back' || open === 'dash'} maybe={open === 'open'} atMost={atMost(open, next)} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
+        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={ranged ? undefined : next} gone={!ranged && isDown(next)} below side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
         {lost.map(({ n, nth, up }, i) => <Lost key={nth} n={n} up={up || i < lost.length - 1} />)}
-        {open && next !== undefined && <Hangs on={open} n={next} by={board.foe.new_robots_attack_at_once_by} />}
+        {ranged && <Range lo={next as number} hi={best!} />}
         <span className="clk-rule" data-fires={blow?.fires?.some((f) => !f.lob) && blow.side !== who ? '' : undefined}><span style={{ fontSize: phone ? 8.5 : Math.max(7, 13.5 * s) }}><Does card={card} /></span></span>
       </span>
     </Thing>
@@ -279,12 +292,12 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
 }
 
 /** The robot one carries hangs before the whole hall, and hid the number its blow makes (a critic, 2026-12-24): their workshop's number is drawn once more, before it. */
-export const BeforeHand = ({ n, next, open, at, hall }: { n: number; next: unknown; open?: Ahead; at: { x: number; y: number }; hall: Hall }) => (
+export const BeforeHand = ({ n, next, open, best, at, hall }: { n: number; next: unknown; open?: Ahead; best?: number | null; at: { x: number; y: number }; hall: Hall }) => (
   <div className="clk-before" aria-hidden>
     <span className="clk-core" data-side="foe">
       <span className="clk-shop" style={{ left: at.x * hall.s, top: at.y * hall.s, fontSize: (hall.phone ? 19 : 43) * hall.s }}>
-        <span className="clk-live"><Sign kind="nut" n={n} next={next} gone={isDown(next)} below maybe={open === 'open'} side={-1} /></span>
-        {open && <Hangs on={open} n={next} />}
+        <span className="clk-live"><Sign kind="nut" n={n} next={isRange(open, next, best) ? undefined : next} gone={!isRange(open, next, best) && isDown(next)} below side={-1} /></span>
+        {isRange(open, next, best) && <Range lo={next as number} hi={best!} />}
       </span>
     </span>
   </div>
@@ -347,7 +360,7 @@ export function TheirStore({ board, hall }: { board: Clankers; hall: Hall }) {
   return (
     <div className="clk-store" style={{ left: x * s, top: y * s, fontSize: Math.max(9.5, (phone ? 9.5 : 19) * s) }}>
       <span ref={bind('zone:foe.hand')} {...says(`Their hand: ${foe.hand_size}`, SAID.hand)}><Papers n={foe.hand_size} /></span>
-      <span ref={bind('zone:foe.library')} style={{ position: 'relative' }} {...says(`Their deck: ${foe.library}`, SAID.deck.foe)}><Crate n={foe.library} />{board.phase !== 'mulligan' && <Drawn left={foe.library} />}</span>
+      <span ref={bind('zone:foe.library')} style={{ position: 'relative' }} {...says(`Their deck: ${foe.library}`, SAID.deck.foe)}><Crate n={foe.library} few />{board.phase !== 'mulligan' && <Drawn left={foe.library} />}</span>
       {board.active === 'foe' && board.phase !== 'mulligan' && <TheirDial n={paid} />}
     </div>
   );
@@ -428,7 +441,7 @@ export function Programs({ who, board, hall, taken }: { who: Who; board: Clanker
 }
 
 export const Photo = memo(function Photo({ card, small, does }: { card: Card; small?: boolean; /** What it does lies on the corner of the picture. */ does?: boolean }) {
-  return <span className="clk-print" data-small={small ? '' : undefined}><Cutout card={card} />{does && <span className="clk-print-does"><Does card={card} /></span>}{!small && <b>{card.name}</b>}</span>;
+  return <span className="clk-print" data-small={small ? '' : undefined}><Cutout card={card} />{does && <Does card={card} />}{!small && <b>{card.name}</b>}</span>;
 });
 
 /** The chalk on the floor: who goes at whom, and where what is left of it goes. */

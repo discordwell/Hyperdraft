@@ -241,16 +241,15 @@ def look_back(setup: Setup, log: Sequence[str], side: int, rules: Optional[Table
     instead = played(rules, setup, log[:choice.began], seat, dearest.best)
     if instead is None:
         return None
-    if rules.rounds:
-        to = over_at(match.seen[seat], to, before["turn"])
-        play_round(instead, seat, before["turn"])
-        if not looks_better(match, instead, log, seat, to, dearest.seed):
-            return None
+    to = over_at(match.seen[seat], to, before)
+    play_on(instead, seat, before)
+    answered = rules.rounds or before.get("active") == "foe"  # one move in what both sides do
+    if answered and not looks_better(match, instead, log, seat, to, dearest.seed):
+        return None
     steps, says = instead.seen[seat][choice.at + 1:], f"{rules.turn_name(before)} {did}"
-    ours = [move for c in made if choice.at <= c.at and c.to <= turn.to for move in c.line]
-    lines = {YOURS: rules.line(ours), BETTER: rules.line(dearest.best)}
+    lines = {YOURS: standing(match.seen[seat][choice.at + 1:to + 1]), BETTER: steps}
     return {"turn": turn.turn, "says": says, "yours": YOURS, "better": BETTER, "at": choice.at, "to": to, "stood": stood(before), "steps": packed(before, steps),
-            "told": "\n".join([f"{says}. There you stood so:", rules.tell(before), *(f"{who}: {'; '.join(line)}." for who, line in lines.items())])}
+            "told": "\n".join([f"{says}. There you stood so:", rules.tell(before), *(f"{way}: {'; '.join(('They: ' if s.by == 'foe' else '') + s.label for s in line if s.by)}." for way, line in lines.items())])}
 
 
 def played(rules: TableGame, setup: Setup, log: Sequence[str], seat: str, line: Line) -> Optional[Match]:
@@ -268,16 +267,28 @@ def played(rules: TableGame, setup: Setup, log: Sequence[str], seat: str, line: 
     return match
 
 
-def over_at(steps: Sequence[Step], at: int, turn: int) -> int:
-    """The step with which the round ``turn``, still on at step ``at``, was over."""
-    return next((s.n for s in steps[at:] if s.board["turn"] != turn), len(steps) - 1)
+def _whose(board: dict[str, Any]) -> tuple[Any, Any]:
+    """Which turn it is, and in a game that says so, whose."""
+    return board["turn"], board.get("active")
 
 
-def play_round(match: Match, seat: str, turn: int) -> None:
-    """Our Regular plays both sides on until the round is over: what one cat was worth is seen when somebody has answered it."""
+def over_at(steps: Sequence[Step], at: int, before: dict[str, Any]) -> int:
+    """The step with which the turn of the board ``before`` was over, looked for from step ``at`` on."""
+    return next((s.n for s in steps[at:] if _whose(s.board) != _whose(before)), len(steps) - 1)
+
+
+def play_on(match: Match, seat: str, before: dict[str, Any]) -> None:
+    """Our Regular goes on for both sides until the turn of the board ``before`` is over, or in a game of rounds the round, as it did in the whole matches that
+    found the better way. A line stops at a card it turned up or where the other side may answer; what one cat was worth is seen when somebody has answered it."""
     bots = _regulars(match.rules, dict(zip(match.seats, match.setup.decks)), match.setup.seed)
-    while match.ended is None and match.seen[seat][-1].board["turn"] == turn:
+    while match.ended is None and _whose(match.seen[seat][-1].board) == _whose(before):
         match.again(bots[match.mover].decide(match.game, match.rules.port.decision(match.game), match.rules.port).id)
+
+
+def standing(steps: Sequence[Step]) -> list[Step]:
+    """Without those that were taken back, and without the taking back."""
+    gone = {n for s in steps if s.undoes is not None for n in range(s.undoes, s.n + 1)}
+    return [s for s in steps if s.n not in gone]
 
 
 def looks_better(match: Match, instead: Match, log: Sequence[str], seat: str, to: int, seed: int) -> bool:

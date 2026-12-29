@@ -19,7 +19,7 @@ import { Face, fetchPaintings } from './Face';
 import { FirstHand, TheyBegin, readsFirst } from './FirstHand';
 import { isTaught } from '../../memory';
 import { dearer, firesBack, forecast, risks, savedBy, type Risk } from './forecast';
-import { says } from './losses';
+import { Struck, says, useLeft } from './losses';
 import glassUrl from './paint/glass.webp?url';
 import { LOWEST, covers, nameAt, numbersOf, onHull, shownAt, spread, tall, type Box, type Ringed, type Tags } from './scene/crowd';
 import { fetchHulls, hullOf, hullUrl, outlineOf } from './scene/hulls';
@@ -274,7 +274,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const root = useRef<HTMLDivElement>(null);
   const sea = useRef<HTMLCanvasElement>(null);
   const live = useRef<HTMLCanvasElement>(null);
-  const stage = useRef<Stage | null>(null), covered = useCovered();
+  const stage = useRef<Stage | null>(null), covered = useCovered(), [struck] = useState(() => new Struck());
   useEffect(() => { // the page has turned under what went down from the door
     if (!covered) areDown();
   }, [covered]);
@@ -380,8 +380,12 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const up = document.querySelector('.t-announce-face')?.getBoundingClientRect(); // read before the frame takes the card away: from there its boats go in, wherever it was on its way
   const told = useRef<{ beat: unknown; step: number | null; raised: 'you' | 'foe' | null }>({ beat: null, step: null, raised: null });
   useLayoutEffect(() => {
-    const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say, (id, by, sofar) => says(root.current!, stage.current!, id, by, sofar));
+    const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say, (id, by, sofar, was) => {
+      if (by < 0 && was !== undefined) struck.takes(id, was, sofar ?? -by);
+      says(root.current!, stage.current!, id, by, sofar);
+    });
     const n = table.step?.n ?? null;
+    if (table.lookingBack || n !== told.current.step) struck.over();
     if (table.lookingBack || (n !== told.current.step && (table.step?.kind === 'undo' || (told.current.step !== null && n !== null && Math.abs(n - told.current.step) > 1)))) s.settle();
     if (beat !== told.current.beat && beat?.kind !== 'goes' && !beat?.unseen) s.lands();
     if (beat && beat !== told.current.beat) {
@@ -495,7 +499,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       {mine && boats.map((b) => play.open(`thing:${b.id}`) && <span key={b.id} className="dp-near" style={reach(b, m, play.open(`place:depth_${b.depth}`))} />)}
       {boats.map((b) => (
         <Boat
-          key={b.id} b={b} m={m} stage={stage} lie={lie} comes={!!beat?.unseen && beat.to === b.id} then={then.get(b.id)} may={cost && b.id === held!.id ? undefined : may.get(b.id)} told={!!mark && held!.finger && b.id === held!.target} quiet={!!focus && !focus.has(b.id)} grows={grown.get(b.id)} saved={b.id === saved} nobody={b.who === 'you' && nobody}
+          key={b.id} b={b} m={m} stage={stage} struck={struck} lie={lie} comes={!!beat?.unseen && beat.to === b.id} then={then.get(b.id)} may={cost && b.id === held!.id ? undefined : may.get(b.id)} told={!!mark && held!.finger && b.id === held!.target} quiet={!!focus && !focus.has(b.id)} grows={grown.get(b.id)} saved={b.id === saved} nobody={b.who === 'you' && nobody}
           guards={shot ? shot.guards[b.id] : mark?.guards[b.id]} stepsIn={b.who === 'you' && !shot ? guardsLater(b.id) : undefined} later={!!shot && !shot.seen} own={shot?.to === b.id} found={b.id === finds} lensed={lens.over?.targets[0] === b.id} again={taps === b.id ? again : lens.armed && lens.over?.targets[0] === b.id ? notYet('look', pointer.current.touch) : null} usable={usable.has(b.id)} look={table.moves.some((x) => x.kind === 'look' && x.targets[0] === b.id && x.why_not === null)}
         />
       ))}
@@ -626,8 +630,8 @@ function Comes({ card, left, mine, cost }: { card: Card; left: number | null; mi
   );
 }
 
-function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, grows, saved, nobody, guards, stepsIn, later, own, found, lensed, usable, look, again }: {
-  b: Berth; m: Metrics; stage: React.RefObject<Stage>;
+function Boat({ b, m, stage, struck, lie, comes: sinks, then, may, told, quiet, grows, saved, nobody, guards, stepsIn, later, own, found, lensed, usable, look, again }: {
+  b: Berth; m: Metrics; stage: React.RefObject<Stage>; struck: Struck;
   /** Where each boat's numbers lie, from its middle. */
   lie: React.RefObject<Map<string, Box>>;
   /** Its card is on its way into the water, and it sinks to its place from there. */
@@ -681,7 +685,7 @@ function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, grows, s
   const gives = !!hold && !mine && !spot && !meant && open(`place:depth_${b.depth}`); // a boat pulled to that depth goes there, and is not held up by a hull it cannot fire at, nor by the numbers on it
   const shares = spot && !mine && open(`place:depth_${b.depth}`);
   const numbers = b.seen !== 'dark' && typeof card.left === 'number';
-  const { now: counts, then: will, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = came ? null : will, now = came ? card.left : counts; // the blow has struck: the number is there, and nothing is foreseen any more
+  const { then: will, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = came ? null : will, now = useLeft(struck, id, card.left); // the blow has struck: nothing is foreseen any more
   const lit = b.depth <= (table.board?.light ?? 0), helpless = nobody && !!card.loaded && !card.keys?.includes('Aircraft');
   const seen = mine ? preview?.change(`${id}.seen`)?.to : undefined; // what the move in the hand would make of it
   const sure = then ?? card.left ?? 0; // only what is worse than that is worth a word

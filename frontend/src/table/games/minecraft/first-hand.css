@@ -1,0 +1,27 @@
+/* The first hand stands in the middle until one presses, with the land dark behind it, and each card says in words what it does (decided by the coordinator, 29 December 2026: one began
+ * without having looked at one's cards). It is higher there than in the hand: the picture with its cost, its name, its sentence. A press on it, or anywhere, takes it down into the hand. */
+.mc::before { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: rgb(20 14 38 / .66); opacity: 0; transition: opacity .1s; } /* gone before the cards are down, which an upright phone draws under it again */
+.mc-card-says { display: none; }
+.t-play[data-looks] .mc {
+  --tall: 1.74; --art: 70cqw; --said: 7.6cqw;
+  &::before { opacity: 1; pointer-events: auto; transition-duration: .35s; }
+  .mc-slide { z-index: 5; clip-path: none; pointer-events: none; }
+  .t-hand.mc-hand .t-hand-card.t-hand-card { --covered: 0px; aspect-ratio: 1 / var(--tall); pointer-events: none; }
+  .mc-hand .t-hand-card .mc-card.mc-card { aspect-ratio: auto; }
+  .mc-hand .t-hand-card .mc-card.mc-card .mc-card-art { inset: 4cqw 4cqw auto; height: var(--art); }
+  .mc-hand .t-hand-card .mc-card.mc-card .mc-card-plate { top: calc(var(--art) - 15cqw); bottom: auto; }
+  .mc-hand .t-hand-card .mc-card.mc-card .mc-card-name { display: grid; inset: calc(var(--art) + 4cqw) 3cqw auto; height: 19cqw; min-height: 0; font-size: 10.5cqw; }
+  .mc-hand .t-hand-card .mc-card.mc-card .mc-card-says { display: block; position: absolute; inset: calc(var(--art) + 24cqw) 6cqw auto; color: var(--name, var(--ink)); font: 500 var(--said) / 1.24 var(--t-font); text-align: center; text-wrap: balance; }
+  .mc-hand :is(.mc-card-name, .mc-card-says) { text-rendering: geometricPrecision; } /* it is drawn small and shown large */
+}
+@media (min-width: 700px) and (max-height: 500px) {
+  .t-play[data-looks] .mc { --tall: 1.76; --art: 58cqw; --said: 9.2cqw;
+    .mc-hand .t-hand-card .mc-card.mc-card .mc-card-plate { top: calc(var(--art) - 17cqw); left: auto; right: 5cqw; }
+    .mc-hand .t-hand-card .mc-card.mc-card .mc-card-name { height: 24cqw; font-size: 11.6cqw; }
+    .mc-hand .t-hand-card .mc-card.mc-card .mc-card-says { inset: calc(var(--art) + 29cqw) 4cqw auto; line-height: 1.14; } }
+}
+@media (max-width: 699.98px) {
+  .t-play[data-looks] .mc { --tall: 2.36; --art: 72cqw; --said: 11cqw;
+    .mc-hand .t-hand-card .mc-card.mc-card .mc-card-name { top: calc(var(--art) + 7cqw); height: 27cqw; font-size: 13cqw; }
+    .mc-hand .t-hand-card .mc-card.mc-card .mc-card-says { inset: calc(var(--art) + 36cqw) 4cqw auto; line-height: 1.14; } }
+}
