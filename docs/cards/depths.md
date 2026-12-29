@@ -98,6 +98,7 @@ The wiki is `src/wiki/depths.py`; `tests/table/test_depths_rules.py` plays what 
 - **Whoever fires and whoever is hit are both in the picture:** the eye goes only as close to a strike as both are whole (`frames` in `scene/stage.ts`).
 - **What is written over the water is an icon and its number.** The two sentences that told once what a shield means are gone (29 December 2026): beads run from a boat that can guard to the torpedo, a sight lies on the one that is fired at, and an alarm says that it is one's own move.
 - **Pulled onto a dark enemy, a boat that could fire stays and says why she cannot;** one that has fired goes to that depth. Players wanted both (24 and 29 December).
+- **A newly painted boat goes into the water with one command,** `python scripts/depths-hull/put.py`: it takes every picture that has come to `assets/card_art/depths/fleet/` (orders: `docs/cards/orders/depths-boats.json`), cuts it out, floats it at its waterline and measures its black shape and size; `--look` shows it first, `--sheet` all boats side by side. A boat without a new picture keeps its old hull.
 - **A new hull: look at both its ends.** Four were cut off straight by the edge of their painting. Players saw it on the Night Hunter and on Aurora.
 - `client-tests` can end with exit 1 though every test passed ("document is not defined", from `stands` in `frontend/src/turning.ts`, after the last test of Depths). It comes by chance: run it again.
 
