@@ -719,9 +719,20 @@ const untold = (told: boolean, fight: Combat | null): Combat | null => (told || 
 
 /** A spell that will find nobody is held over the table: it glowed like any other, went, and nothing came of it (Overrun without a creature, 2026-12-29). */
 function Idle() {
-  const { hold, preview, board, sent } = usePlay<MagicBoard>(), id = hold?.source;
-  if (!id || sent || preview?.move.source !== id || !preview.sure || !idle(id, board, preview.board as MagicBoard)) return null;
-  return <p className="t-note t-stuff mx-idle" role="status">Nothing on the table would change</p>;
+  const { hold, board, sent, table } = usePlay<MagicBoard>(), id = sent ? null : hold?.source, [none, setNone] = useState<string | null>(null), { look, moves } = table;
+  const casts = id ? moves.filter((m) => m.source === id && m.kind === 'cast' && !m.why_not) : [], one = casts.length === 1 && !casts[0].targets.length ? casts[0] : null;
+  useEffect(() => {
+    if (!one || !id) return;
+    let live = true;
+    void look(one).then((then) => { if (live && then.ok && then.sure && idle(id, board, then.board)) setNone(id); });
+    return () => {
+      live = false;
+      setNone(null);
+    };
+    // `look` answers the same until the next step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [one?.id, board]);
+  return none && none === id ? <p className="t-note t-stuff mx-idle" role="status">Nothing on the table would change</p> : null;
 }
 
 /** On a phone held sideways the card a tap has taken up lies whole along the foot of the page (`anew.css`): it stood there half under the edge, and what it does was to be read only by holding a finger on it. Not while a card of
