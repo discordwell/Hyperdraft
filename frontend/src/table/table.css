@@ -70,6 +70,9 @@
 .t-strip .t-button { min-height: 30px; }
 /* A look back turns the colours round, over whatever strip a game has of its own: its words lay there in the strip's own colour (2026-12-28). */
 .t-table .t-strip.t-strip.t-strip[data-back] { background: var(--t-ink); color: var(--t-ground); }
+.t-strip-ways { display: flex; gap: 4px; }
+.t-table .t-strip.t-strip.t-strip[data-back] .t-strip-ways > .t-button { background: none; color: inherit; }
+.t-table .t-strip.t-strip.t-strip[data-back] .t-strip-ways > .t-button[aria-pressed=true],
 .t-table .t-strip.t-strip.t-strip[data-back] .t-icon[aria-pressed=true] { background: var(--t-ground); color: var(--t-ink); }
 
 /* ---- the first lesson: a slip that hangs from the strip in a row of its own, so that it lies over nothing. A game dresses it (`lesson.css`). */
@@ -90,6 +93,8 @@
 .t-play { position: relative; flex: 1; min-height: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .t-board { position: absolute; inset: 0; }
 .t-play[data-back] .t-board { filter: saturate(.75); }
+/* While somebody looks back the table steps aside for the list (`Log.tsx`): whole, and nothing of it under the list. */
+.t-play { transition: transform .26s cubic-bezier(.3, .7, .3, 1); } .t-table[data-lies] > .t-play, .t-table[data-lies] .t-play { transform: translateX(var(--lies-at, 0px)) scale(var(--lies, 1)); transform-origin: 0 50%; border-radius: 14px; overflow: clip; box-shadow: 0 0 0 2px var(--t-line), 0 16px 46px rgb(0 0 0 / .35); }
 .t-overlay { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
 .t-overlay > * { pointer-events: auto; }
 .t-spare { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
@@ -191,6 +196,9 @@
 .t-over-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .t-over-ways .t-main { flex: 1 0 100%; min-height: 60px; font: 700 22px var(--t-display); }
 .t-over-record { font-size: 15px; }
+.t-over-dearest { min-height: 44px; }
+.t-end-dearest { min-height: 44px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; line-height: 1.1; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.t-ending .t-end-dearest { text-decoration: none; }
 .t-over-record .t-record { justify-content: center; }
 
 /* ---- pages with one thing to say */
@@ -257,6 +265,7 @@
   .t-strip-turn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .t-strip-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-overflow: clip; text-wrap: balance; font-size: 13px; line-height: 1.2; }
   .t-strip-said[data-long] { -webkit-line-clamp: 3; font-size: 11.5px; line-height: 1.15; }
+  .t-strip[data-ways] { padding-inline: 4px; } .t-strip[data-ways] .t-button { padding-inline: 9px; } .t-strip[data-ways] .t-strip-said { -webkit-line-clamp: 3; font-size: 11.5px; line-height: 1.15; }
   .t-strip:has(.t-strip-call) .t-icon:not([aria-label='Menu'], [aria-label='What happened']) { display: none; }
   .t-strip .t-icon { width: 40px; height: 40px; }
   .t-strip .t-icon + .t-icon { margin-left: -6px; }
@@ -264,6 +273,7 @@
   .t-menu-air { display: flex; }
   .t-menu-pace { gap: 6px; } .t-stuff .t-menu-pace > .t-button { padding: 0 11px; font-size: 16px; }
   .t-shade { place-items: end center; padding: 8px; }
+  .t-table[data-lies] .t-play { transform-origin: 50% 0; } .t-table[data-lies] .t-shade[data-side] { background: none; pointer-events: none; } .t-table[data-lies] .t-shade[data-side] > .t-log.t-log.t-log { max-height: 40dvh; }
   .t-shade[data-side] { background: color-mix(in srgb, #0b1110 52%, transparent); pointer-events: auto; place-items: end center; padding: 8px; }
   .t-shade:not([data-from]) .t-sheet.t-stuff { width: 100%; max-height: calc(100dvh - var(--t-strip) - 16px - var(--front-is, 0px)); } .t-log .t-sheet-body { width: auto; }
   .t-table .t-stuff.t-large.t-large.t-large { padding-inline: var(--rim-phone, 16px); }
@@ -299,6 +309,7 @@
   .t-strip-decks { display: none; }
   .t-strip-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-overflow: clip; text-wrap: balance; line-height: 1.2; }
 }
+@media (max-height: 500px) and (min-width: 701px) { .t-table[data-lies] .t-log .t-sheet-body { width: 236px; } .t-table[data-lies] .t-log li button { padding: 4px 7px; font-size: 15px; } }
 @media (max-height: 500px) and (min-width: 701px) { /* a phone on its side: the ways to begin take one line, and over it the decks lie whole in one row that slides */
   .t-shade > .t-intro { width: min(812px, 100%); } /* the introduction: its picture beside its words, and the way on in sight */
   .t-intro > .t-sheet-body { display: grid; grid-template: auto auto 1fr auto / minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px 20px; }

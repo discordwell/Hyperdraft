@@ -12,7 +12,7 @@ export interface Way {
 const STEADY = 0.36;
 const FAR = 0.58;
 /** So fast, in parts of its way a second; where they lie close to each other faster, or it would never be out of the tube. */
-export const calm = (long: number, phone: boolean): number => Math.min(0.75, Math.max(0.42, (phone ? 180 : 330) / long));
+export const calm = (long: number, phone: boolean): number => Math.min(1.05, Math.max(0.7, (phone ? 300 : 550) / long)); // it is off at once: at half of this it hung before its own bow (2026-12-29)
 
 /** Where it is so many seconds after it has left the tube, as long as nobody has decided. */
 export function glide(s: number, speed: number): Way {

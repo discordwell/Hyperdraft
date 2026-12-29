@@ -15,7 +15,7 @@ cd "$top" && mkdir -p shots/still
 one() {
   read -ra w <<< "$1"; name=${w[0]} size=${w[1]} laid=${w[2]}; do=(); for d in "${w[@]:3}"; do do+=("${d/#shot:/shot:$name-}"); done
   case $laid in
-  run:*) IFS=: read -r _ stage seed <<< "$(sed -E 's/run:(pick|over):/run:\1_/' <<< "$laid")"; stage=${stage/_/:}; id=$(python scripts/cube/lay.py "$stage" ${seed:-} 2>> shots/still/laid | tail -n 1); path=/draft/draft/run/$id;;
+  run:*) IFS=: read -r _ stage seed <<< "$(sed -E 's/run:(pick|over|ends):/run:\1_/' <<< "$laid")"; stage=${stage/_/:}; id=$(python scripts/cube/lay.py "$stage" ${seed:-} 2>> shots/still/laid | tail -n 1); path=/draft/draft/run/${id%% *};;
   match:*) id=$(curl -s -H 'Content-Type: application/json' -d "{\"game\":\"draft\",\"level\":\"regular\",\"seed\":${laid#match:}}" "http://127.0.0.1:$port/api/table" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])'); path=/play/$id;;
   scene:*) IFS=: read -r _ file nth <<< "$laid"; id=$(eval "python scripts/cube/scene.py $(sed -n "${nth}p" "$file")" 2>> shots/still/laid | head -n 1); path=/play/$id;;
   *) path=$laid;;
