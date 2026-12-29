@@ -225,7 +225,7 @@ job("picket", "The Parahuman Picket", "goi/goi-parahuman-picket-anomaly",
 job("stampede", "The Civic Panic", "szb/szb-civic-panic-anomaly",
     "This turn, the first break-in into each place takes no action.", cost=3, _play=lambda s, c: s.once.add("free runs"))
 job("bell", "The Volunteer Bell", "eth/eth-volunteer-bell-anomaly",
-    "Draw 3 cards. If it burns instead, draw 2.", cost=1, _play=lambda s, c: s.draw(THIEVES, 3),
+    "Draw 3 cards. If it burns instead, draw 2 when the burning is over.", cost=1, _play=lambda s, c: s.draw(THIEVES, 3),
     _burned=lambda s, c: s.draw(THIEVES, 2))
 job("injury", "The Moral Injury", "eth/eth-moral-injury-anomaly",
     "Burn a card of your choice and gain 4 money. If it burns itself, gain 4.", cost=0,
@@ -256,7 +256,7 @@ def _shepherd_picks(s, c, kind, x, options):
 
 
 job("god", "The Twelve-Minute God", "kbo/kbo-twelve-minute-god-anomaly",
-    "Burn your whole hand, then draw as many cards. If it burns, it comes back to your hand.", cost=1,
+    "Burn your whole hand, then draw as many cards. If it burns, it comes back to your hand when the burning is over.", cost=1,
     _if=lambda s, c: len(s.hand[THIEVES]) > 1, _play=_whole_hand, _burned=_again)
 job("shepherd", "The Last Shepherd", "kbo/kbo-last-shepherd-anomaly",
     "Take up to 2 cards back from your discard pile.", cost=1, _if=lambda s, c: bool(s.gone[THIEVES]),

@@ -126,6 +126,12 @@
 
 .t-log ol { display: grid; gap: 2px; }
 .t-log h3 { margin: 12px 0 4px; font: inherit; font-size: 16px; opacity: .8; }
+/* The turn that cost the match, in the place of its heading and no higher than that, so that nothing in the list moves as it comes. */
+.t-log h3[data-cost] { opacity: 1; line-height: 1.25; }
+.t-log li h3 > .t-button { position: relative; display: block; width: max-content; max-width: 100%; min-height: 0; height: 34px; margin: -10px 0 -4px; padding: 0 13px 0 10px; border: 0; border-radius: var(--key-round, var(--t-radius)); background: var(--key, var(--t-accent)); color: var(--key-ink, var(--t-accent-ink)); box-shadow: var(--key-edge, none); font-weight: 700; font-size: 16px; letter-spacing: 0; word-spacing: .08em; white-space: nowrap; }
+.t-log li h3 > .t-button::after { content: ''; position: absolute; inset: -5px 0; }
+.t-log li h3 > .t-button:hover { background: var(--key, var(--t-accent)); filter: brightness(1.12); }
+.t-log li h3 > .t-button > svg { display: inline-block; width: 1.1em; height: 1.1em; margin-right: .35em; vertical-align: -.18em; }
 .t-log li button { width: 100%; padding: 6px 10px; border: 0; border-left: 4px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; text-transform: inherit; letter-spacing: inherit; text-shadow: inherit; cursor: pointer; }
 .t-log li button:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
 .t-log li ul { display: grid; gap: 3px; margin: 0; padding: 0 10px 8px 27px; list-style: none; font-size: 16px; line-height: 1.25; opacity: .86; }

@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import importlib
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from random import Random
 from typing import Any, Callable, Iterator, NamedTuple, Optional
 
@@ -820,6 +820,16 @@ def fight(s: State) -> None:
         resolve_fight(s)
 
 
+def why_no_target(s: State, i: int, c: Card) -> str:
+    """Why a program finds nothing to be used on: what keeps it off, if it would find something otherwise. "There is no part to take" stood on a
+    Garbage Collector while a Tungsten Carapace lay plainly on their robot (a new player, 2026-12-29)."""
+    bare, by = clone(s), None
+    for one in (x for r in bare.seats[1 - i].floor for x in (r, *r.parts)):
+        if "sealed" in one.card.on:
+            by, one.card = one.card.name, replace(one.card, on={k: v for k, v in one.card.on.items() if k != "sealed"})
+    return f"{by} keeps your programs off" if by and c.needs(bare, i) else c.lacks
+
+
 def forecast(s: State) -> State:
     """The attack under way, fought out in a copy with the blocks as they stand now. Its log says what happened."""
     c = clone(s)
@@ -1145,7 +1155,7 @@ def refused(s: State) -> list[tuple[Move, str]]:
             elif not cheap:
                 out.append((("weld", x), dear(min(price(s, i, c, r) for _, r in on))))
         elif c.kind == PROGRAM:
-            why = dear(price(s, i, c)) or (None if c.needs is None or c.needs(s, i) else c.lacks)
+            why = dear(price(s, i, c)) or (None if c.needs is None or c.needs(s, i) else why_no_target(s, i, c))
             if why:
                 out.append((("run", x), why))
     for p in s.yard:

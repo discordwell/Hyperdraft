@@ -78,6 +78,8 @@ export interface Card {
 }
 
 export interface Robot extends Card {
+  /** Programs of the other side do nothing to it. */
+  out_of_reach?: boolean;
   called: string;
   /** While the move is still told in which it climbed out of that wreck: it stands where that one stood. */
   out_of?: string;
@@ -137,6 +139,8 @@ export interface Attack {
   lanes: Lane[];
   /** What the fight leaves of the workshop; below 0 by how much it is lost. */
   workshop_after: number;
+  /** The most that can be left, if they stand in the way as well as they can: before they have been asked. */
+  workshop_if_they_block?: number | null;
   /** And of the workshop of whoever attacks: a Containment Sergeant that stands in the way answers each part that comes off. A match on an older server does not say it. */
   own_workshop_after?: number;
   /** How many attacks more the machines last that hit those on their way, by their ids; at 0 one is empty, and goes. */

@@ -1,5 +1,6 @@
 /** What a blow leaves on cloth: the weave opens, the bare warp shows in it, the ends of the wool stand out all round, and it is sewn shut again. (Two filmers, 2026-12-29: a blue wave, a yellow
  *  lightning sign, a row of teeth were "stickers from another box".) */
+import { atRest } from '../../kit/Over';
 import type { Bit } from '../../magic/bits';
 import type { Mark } from './blows';
 
@@ -32,13 +33,13 @@ export const flash = (x: number, y: number, r: number, after: number): Bit => ({
   },
 });
 
-/** `on`: whom it is on; it goes with it as that one gives way. `x`, `y`: where it is struck, along (`dx`, `dy`), `after` ms from now; at `size` 1 a claw is some 130 px long. `wool`: what is woven there. */
+/** `on`: whom it is on; it goes with it wherever that one is driven. `x`, `y`: where it is struck, along (`dx`, `dy`), `after` ms from now; at `size` 1 a claw is some 130 px long. `wool`: what is woven there. */
 export function gash({ on, x, y, dx, dy, size, mark, wool, after }: { on: Element | null | undefined; x: number; y: number; dx: number; dy: number; size: number; mark: Mark; wool: readonly string[]; after: number }): Bit[] {
   const kind = OPENED[mark], a = Math.atan2(dy, dx), burns = kind === 'burnt';
-  let was: DOMRect | undefined;
+  // Where that one stands: it may have been pushed aside already when the first picture of it is drawn, and the hole was beside the banner then.
+  const thing = on?.closest<HTMLElement>('.t-thing'), was = on && (thing ? atRest(thing, () => on.getBoundingClientRect()) : on.getBoundingClientRect());
   const goes = (c: CanvasRenderingContext2D) => {
     const r = on?.isConnected ? on.getBoundingClientRect() : undefined;
-    was ??= r;
     if (r && was) c.translate(r.left + r.width / 2 - was.left - was.width / 2, r.top + r.height / 2 - was.top - was.height / 2);
   };
   // What only pulls at it (a wave, a web, a drain) draws loops of wool out of the weave.

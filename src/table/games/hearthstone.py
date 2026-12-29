@@ -819,7 +819,7 @@ def _no_room(g: Game, seat: int, card: Card) -> int:
     """How many of those that this card summons when it is played now would not come, for the side holds six. Sworn Brothers' copy was lost so, with its mana, and nothing
     had said it before (a player, 2026-12-29)."""
     s = g.sides[seat]
-    if len(s.board) < 3 or g.active != seat or g.ask is not None or "ummon" not in card.d.text.split("Ember:")[0] or g.play_refusal(seat, card) is not None:
+    if g.over or len(s.board) < 3 or g.active != seat or g.ask is not None or "ummon" not in card.d.text.split("Ember:")[0] or g.play_refusal(seat, card) is not None:
         return 0
     n = g.clone()
     n.log = []
