@@ -319,6 +319,10 @@ const make = async (m, s, name, fresh) => {
   const tray = page.locator('.pk-spread[data-lays]'), marks = page.locator('.pk-spread[data-lays] [data-thing]:has(.t-chosen), .pk-beads [data-thing]:has(.t-chosen), .pk-hand [data-thing]:has(.t-chosen)') // an Energy too: pressed twice it was not chosen, and Hail Blade struck for 0 in every match by program (2026-12-29)
   if (!m.source && to.length && !to.includes(null)) {
     for (const g of to) { const before = await marks.count(); await tap(g); await wait(420); await look('aim'); if (await unmoved(s) && (await marks.count()) <= before) await tap(g); await wait(150) }
+    for (let i = 0; i < 4 && await unmoved(s) && await seen(page.locator('.t-end[data-lays], .pk-spread .t-button')).filter({ hasText: /^\d+ more$/ }).count(); i++) { // two go, and this was the first
+      const next = seen(page.locator(':is(.pk-hand, .pk-spread) [data-thing][data-can="spot"]:not(:has(.t-chosen))')); if (!(await next.count())) break
+      await tapOn(next.first()); await wait(400)
+    }
     return 'board'
   }
   const many = m.kind === 'pick' && !m.source && !to.length && await tray.count() ? /^(?:(\d+) |None$)/.exec(m.label) : null
