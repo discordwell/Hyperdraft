@@ -79,14 +79,14 @@ function useFading(form: string) {
   return mark;
 }
 
-const AT_ONCE = 300; // ms: the second of two quick presses is not meant for the word the first one brought
+const AT_ONCE = 300; // ms: the second of two quick touches is not meant for the word the first one brought
 
 /** What the word on the wall says is done by pressing it. A mouse that only comes to it is shown what would be.
  * The press does not take the focus from the shadow: that lets go of what it shows, and the word was gone before it was pressed. */
 function Press({ move, ...own }: { move: Move } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { make, rest, by, sent } = usePlay<KinBoard>(), came = useRef(0);
+  const { make, rest, by, sent, pointer } = usePlay<KinBoard>(), came = useRef(0);
   useEffect(() => { came.current = performance.now(); }, []);
-  return <button type="button" tabIndex={-1} data-place={move.placement ?? undefined} disabled={by === 'drag' || sent} {...own} onMouseDown={(e) => e.preventDefault()} onClick={() => performance.now() - came.current > AT_ONCE && make(move)}
+  return <button type="button" tabIndex={-1} data-place={move.placement ?? undefined} disabled={by === 'drag' || sent} {...own} onMouseDown={(e) => e.preventDefault()} onClick={() => (!pointer.current.touch || performance.now() - came.current > AT_ONCE) && make(move)}
     onPointerEnter={(e) => e.pointerType === 'mouse' && rest(move)} onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null, move)} />;
 }
 
@@ -99,7 +99,7 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
   const m = measure(b.form);
   const s = m.shadow ?? { x: 0, y: 0, w: 1, h: 1, r: m.r };
   const needs = form?.needs ?? [];
-  const short = list(b.short_of) ?? needs;
+  const short = list(b.short_of) ?? list(was?.short_of) ?? needs; // whatever comes off the deck, it has what it had (two new players, 2026-12-29)
   const full = short.length === 0;
   const open = full && b.ready === true;
   const wants = wantsOf(needs, short, lights);
@@ -148,7 +148,9 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
       </span>
       <i className="kin-hit" style={{ clipPath: dark }} />
       {/* As with every creature here, what comes of it is shown first and then done: a finger's first touch shows it, a mouse has seen it when it presses, be it ever so quick: it was one press or two, and nobody could tell which (a new player, 2026-12-28). */}
-      {move && !move.why_not && <MoveButton move={move} twice className="kin-step-in"><i className="kin-hit" style={{ clipPath: dark }} /></MoveButton>}
+      {/* Its cups and its name are pressed as it is: the name lit up under the mouse, and a press there did nothing (a new player, 2026-12-29). */}
+      {move && !move.why_not && <MoveButton move={move} twice className="kin-step-in"><i className="kin-hit" style={{ clipPath: dark }} />
+        <i className="kin-hit" data-of="name" style={{ top: u(hang - 4), width: u(cup * Math.max(3.6, needs.length * 1.15)), height: u(cup * 1.75) }} /></MoveButton>}
     </Place>
     <span className="kin-wants" data-aside={aside ? '' : undefined} style={{ ...at(plan, [cx, half.edge - tall + hang]), '--c': u(cup * (needs.length > 3 && !plan.wide ? 0.9 : 1)) } as CSSProperties}>
       <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={!w.empty && i >= needs.length - missed ? 'comes' : undefined} />)}</span>

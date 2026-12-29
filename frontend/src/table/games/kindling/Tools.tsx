@@ -4,6 +4,7 @@ import { Controls, usePlay } from '../../kit';
 import { read, write } from '../../memory';
 import { underLights, usePlan } from './layout';
 import { Bell, Spool } from './signs';
+import type { KinBoard } from './types';
 
 const BELL = 'The bell ends your turn, once you have answered what you are asked.';
 const STRIKE = 'Attacking ends your turn.'; // the lead's words, 2026-12-24
@@ -13,10 +14,13 @@ const STRUCK = 'hyperdraft:table:kindling-struck', KNOWS = 3; // how often they 
 const BESIDE = 262; // px it needs to the left of a finger, where neither that nor the number over the enemy is covered: over their bench its first letter was cut off
 
 export function Tools() {
-  const { aimed } = usePlay(), strikes = aimed?.kind === 'attack';
+  const { aimed, hold, board, sent, make } = usePlay<KinBoard>(), strikes = aimed?.kind === 'attack', takes = aimed?.kind === 'take' && !sent ? aimed : null;
   return (
     <div className="kin-tools" data-say={strikes ? STRIKE : undefined} style={{ top: underLights(usePlan()) }}>
-      <Controls />
+      {/* "Put back" is as large as the bell and what is about it: a card let go a finger's breadth over it was played (a new player on a phone, 2026-12-29). */}
+      {hold?.source && board.you.hand?.includes(hold.source) && <i className="kin-tool-room" data-hand="" />}
+      {/* The bell takes the one that is raised, as it answers every other question; the press leaves the focus with that one, or it is let go. */}
+      <Controls>{takes && <button type="button" className="t-button t-end" onMouseDown={(e) => e.preventDefault()} onClick={() => make(takes)}>Take</button>}</Controls>
       <i className="kin-tool-pictures" aria-hidden><Spool /><span className="kin-rings" title={strikes ? undefined : BELL}><Bell /></span></i>
     </div>
   );

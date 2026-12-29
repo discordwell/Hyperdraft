@@ -15,11 +15,11 @@ import { closeFore, leaveFore, openFore, sewFore } from './fore';
 const files = import.meta.glob<string>('./front/*.webp', { eager: true, query: '?url', import: 'default' });
 const front = (name: string) => files[`./front/${name}.webp`];
 
-interface Leader { src: string; /** Looks to the right in their picture. */ right?: true; tall: number; /** Of their height, what stands above the sill. */ over?: number; /** From the middle of the cell to where they begin. */ from?: number; /** Kneels, and not in the water. */ up?: number; voice: string; gain: number }
+interface Leader { src: string; /** Looks to the right in their picture. */ right?: true; tall: number; /** Of their height, what stands above the sill. */ over?: number; /** From the middle of the cell to where they begin: with their width it ends before 444, where the decks' names stand. */ from?: number; /** Kneels, and not in the water. */ up?: number; voice: string; gain: number }
 const thief = (painting: string) => personOf(`hero-${painting}.png`)!;
 /** Who leads each deck, by its id, and what one hears of them. */
 export const GUARDS: Record<string, Leader> = {
-  corridor: { src: front('vela'), tall: 392, over: 0.985, from: 100, voice: 'door-set', gain: 0 },
+  corridor: { src: front('vela'), tall: 392, over: 0.985, from: 74, voice: 'door-set', gain: 0 },
   blackfiles: { src: front('vale'), tall: 404, over: 0.81, from: 42, voice: 'trap', gain: -9 },
   nightshift: { src: front('rem'), right: true, tall: 436, over: 0.905, from: 70, voice: 'heat', gain: 2 },
   secondchance: { src: front('salt'), right: true, tall: 404, over: 0.985, from: 104, voice: 'coin', gain: 0 },
