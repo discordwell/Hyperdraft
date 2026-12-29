@@ -25,7 +25,7 @@ export const landing = (beatMs: number) => Math.min(560, Math.max(240, beatMs));
 const LARGE = 1.45; // what is thrown, against the size it is written with
 
 /** One thing thrown: `n` paper shapes, each with its way, its turn and its moment. */
-export function Throw({ t, from, to, unit, d, lands }: { t: Thrown; from: Point; to: Point; unit: number; d: number; lands: number }) {
+export function Throw({ t, from, to, unit, d, lands }: { t: Thrown; from: Point; to: Point; unit: number; d: number; lands: number; f?: number }) {
   const n = t.n ?? 1;
   const size = (t.size ?? 60) * unit * (t.act === 'at' || t.act === 'close' || t.act === 'sweep' || t.act === 'wash' ? 1.15 : t.act === 'beam' ? 1 : LARGE);
   const spread = (t.spread ?? 60) * unit;
@@ -128,9 +128,9 @@ const RAYS = `${Array.from({ length: 18 }, (_, i) => {
 }).join('')}Z`;
 
 /** What a blow took, on the star that was held against it while it was aimed. It is there for `ms` and then it is gone, before what comes next. */
-export function Wound({ n, x, y, size, ms }: { n: number; x: number; y: number; size: number; ms: number }) {
+export function Wound({ n, x, y, size, ms, after = 0 }: { n: number; x: number; y: number; size: number; ms: number; after?: number }) {
   return (
-    <span className="kin-wound" style={{ left: px(x), top: px(y), '--s': px(size), animationDuration: `${ms.toFixed(0)}ms` } as CSSProperties}>
+    <span className="kin-wound" style={{ left: px(x), top: px(y), '--s': px(size), animationDuration: `${ms.toFixed(0)}ms`, animationDelay: `${after}ms` } as CSSProperties}>
       <Burst /><b>{n}</b>
     </span>
   );
