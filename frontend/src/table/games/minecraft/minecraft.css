@@ -130,6 +130,7 @@
 .mc-bits .mc-bit { margin: 0 -.06em; }
 .mc-lack { filter: brightness(.64) saturate(1.35); } /* in its own colour: which of them it is decides which lane one mines */
 .mc-pile { position: absolute; pointer-events: none; }
+.mc-core { position: absolute; visibility: hidden; pointer-events: none; }
 .mc-gives { position: absolute; z-index: 0; padding: .14em; background: rgb(36 31 63 / .86); box-shadow: inset 0 .14em 0 #15112a, 0 .1em 0 rgb(255 250 240 / .2); font-size: var(--bit); transform: translate(-50%, -50%); } /* a niche cut into the rock: whoever stands before it takes the press */
 .mc-gives .mc-bits { width: 2em; }
 .mc-gives .mc-bits .mc-bit { margin: 0; }
@@ -382,7 +383,7 @@
 /* five cards lie side by side with their cost and numbers free; more than that push along, a whole card at a time */
 .mc[data-phone] .mc-hand { --t-card-w: min(90px, 27.2cqw); --step: calc((100cqw - var(--t-card-w)) / (var(--seen) - 1)); width: max(100%, calc(var(--t-card-w) + (var(--cards) - 1) * var(--step))); transform: translateX(var(--slide, 0)); transition: transform .28s cubic-bezier(.2, .8, .25, 1); }
 .mc-slide[data-sliding] .mc-hand { transition: none; }
-.mc-slide[data-crowded] .t-hand-card:not(:last-child, [data-raised], [data-held]) .mc-card-name { bottom: 3cqw; height: 20cqw; font-size: 9cqw; line-height: .98; }
+@media (min-height: 501px) { .mc-slide[data-crowded] .t-hand-card:not(:last-child, [data-raised], [data-held]) .mc-card-name { bottom: 3cqw; height: 20cqw; font-size: 9cqw; line-height: .98; } }
 .mc-slide[data-crowded] .t-hand-card:not([data-raised], [data-held]) .mc-card-name i { display: none; }
 .mc-slide[data-crowded] .t-hand-card:not([data-raised], [data-held]) .mc-num { padding: 0 1.4cqw; }
 .mc-slide[data-crowded] .mc-card-cost { font-size: 15cqw; }
@@ -418,7 +419,6 @@
   .mc-card:not(.mc-back) .mc-card-in { display: flex; flex-direction: column; align-items: flex-start; }
   .mc-card-art { inset: 6cqw; }
   .mc-card .mc-card-plate { bottom: 7cqw; }
-  .mc:not([data-phone]) .mc-hand .mc-card-plate { bottom: 21cqw; } /* the hand there stands a little below the edge of the window */
   .mc-card .mc-card-in .mc-card-cost { position: relative; inset: auto; width: calc(100% - max(0px, var(--covered, 0px) - 4cqw)); font-size: max(20.5cqw, 18px); filter: none; background: #241f3f; }
   .mc-card-signs { position: relative; inset: auto; margin: 3cqw 0 0 3.5cqw; }
   .mc-price { gap: 0 1cqw; padding: 1.5cqw 0; }
@@ -428,6 +428,27 @@
   .mc-kind b { display: block; right: 0; bottom: 0; font-size: .88em; }
   .mc-kind[data-short] { margin: 0; }
   .mc-kind[data-short] .mc-bit { filter: brightness(.7) saturate(1.3); }
+}
+/* On a phone held sideways a card of the hand is as wide as high, and whole: what it costs stands one under the other in the corner that no neighbour covers, under it its numbers, at its foot
+   its name, written as large as its longest word lets it (a figure cut off by the window's edge, and two villagers told apart by a numeral; 29 December 2026). */
+@media (min-width: 700px) and (max-height: 500px) {
+  .t-table[data-game=minecraft] .t-turns > [data-side=you] { height: 9px; } /* the light of your turn ends under the names */
+  .mc .mc-slide { margin-bottom: calc(var(--foot) * -.045 + 3px); }
+  .mc .mc-hand { --t-card-w: calc(var(--foot) - 4px); --t-aside: 2.2; }
+  .mc-hand .mc-card .mc-card-in { padding: 0; }
+  .mc-hand .mc-card .mc-card-art { inset: 5cqw 5cqw 30cqw; }
+  .mc-hand .mc-card .mc-card-art .mc-picture { inset: 1cqw 0 0 24cqw; max-width: none; width: calc(100% - 24cqw); height: calc(100% - 1cqw); }
+  .mc-hand .mc-card .mc-card-in .mc-card-cost { position: absolute; inset: 5cqw auto auto 5cqw; width: auto; font-size: 21cqw; background: rgb(36 31 63 / .9); }
+  .mc-hand .mc-card-cost .mc-price { display: grid; grid-auto-flow: row; gap: 0; padding: .06em .1em; }
+  .mc-hand .mc-price .mc-kind { width: 1.42em; height: .96em; }
+  .mc-hand .mc-price:has(> :nth-child(3)) { font-size: 15cqw; } .mc-hand .mc-price:has(> :nth-child(4)) { grid-template-columns: auto auto; font-size: 17cqw; }
+  .mc-hand .mc-card .mc-card-signs { position: absolute; inset: 7cqw 7cqw auto auto; margin: 0; }
+  .mc-hand .mc-card .mc-card-plate { left: 4cqw; bottom: 30.5cqw; }
+  .mc-hand .mc-card .mc-num { height: 20cqw; padding: 0 2cqw; font-size: 19cqw; line-height: 20cqw; }
+  .mc-hand .mc-card .mc-card-name { display: grid; inset: auto calc(var(--covered) + 3.5cqw) 3.5cqw 3cqw; height: auto; min-height: 26cqw; background: var(--stone); font: 600 clamp(9px, calc((93cqw - var(--covered)) / var(--long) / .57), 13.6cqw) / .94 var(--t-font); letter-spacing: -.02em; }
+  .mc-hand .mc-card-name i { display: none; }
+  .t-table .t-play[data-holding] .mc-hand .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: none; }
+  .t-table .t-play .mc-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x, var(--x)), 0) scale(1.9); }
 }
 @media (max-width: 380px) { .mc-slide[data-crowded] .t-hand-card:not([data-raised], [data-held]) .mc-card-plate { left: 3.5cqw; gap: .8cqw; } .mc-slide[data-crowded] .t-hand-card:not([data-raised], [data-held]) .mc-num { padding: 0 .8cqw; gap: .8cqw; } }
 

@@ -303,6 +303,9 @@ function useRefuses(): readonly string[] {
   return notes?.at ? table.moves.find((m) => m.why_not === notes.words && notes.at === `thing:${m.source}`)?.targets ?? [] : [];
 }
 
+/** Of a lane as a place for a card this is what must be seen: your half of it. The rest, with their base, may lie under the card one has taken up. */
+const Core = ({ box }: { box: Box }) => <i data-core="" className="mc-core" style={useBox(box)} />;
+
 function Lane({ n, board, places }: Standing & { n: number }) {
   const lane = board.lanes[n];
   const refuses = useRefuses();
@@ -312,6 +315,7 @@ function Lane({ n, board, places }: Standing & { n: number }) {
   const torch = places.round(places.torch(n), 12, 24 * (places.phone ? 0.85 : 1));
   return (
     <Spot name={`lane${n}`} className="mc-lane" box={around(places.laneBox(n), places.laneBox(n, mid, 1), ...theirs.map((q) => places.squareBox('foe', q)))} label={`The ${lane.name}, ${lane.lit ? 'lit' : 'dark'}`}>
+      <Core box={places.laneBox(n, 0.12, mid)} />
       <Spot name={`base${n}`} box={around(places.laneBox(n, mid, 1), ...theirs.map((q) => places.squareBox('foe', q)))} label={`Their base down the ${lane.name}`}>
         <Gives who="foe" n={n} board={board} places={places} />
         {theirs.map((q) => <Square key={q} who="foe" q={q} board={board} places={places} />)}
