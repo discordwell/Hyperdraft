@@ -49,7 +49,7 @@
 .dp-plate[data-tube=fires] { filter: drop-shadow(0 0 3px #ffe7a6) drop-shadow(0 0 7px rgb(255 214 120 / .9)); }
 .dp-sand { position: absolute; right: -10%; top: -34%; height: 72%; width: auto; }
 .dp-plate[data-foe] .dp-sand { right: auto; left: -10%; }
-.dp-plate[data-is=hull] b { color: var(--dp-ink); padding-bottom: .12em; }
+.dp-plate[data-is=hull] b { color: var(--dp-ink); padding-bottom: .12em; } .dp-plate[data-is=hull][data-foe] b { color: #ffe3d6; } .dp-plate[data-is=hull][data-foe][data-then] b { color: #ffc48f; }
 .dp-plate[data-is=torpedo] b { color: #1d1507; font-size: calc(var(--s) * .72); padding-left: .1em; }
 .dp-plate[data-is=torpedo] { height: calc(var(--s) * .87); }
 .dp-plate[data-is=sonar] b { color: #dcf3e2; }
