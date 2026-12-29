@@ -7,7 +7,7 @@ export { magicTable, Aims, Asked, Buried, Uses, useLeaving, useStays };
 export { plain, type Dress } from './dress';
 /** The board undressed. */
 export const MagicTable = magicTable(plain);
-export { Face as MagicFace, named } from './face';
+export { Anew, named } from './face';
 export { fit } from './fit';
 export { saysItself } from './plainly';
 export { awayIn, countersSay, lifeSays, marksSay, speedSays, throughSays } from './says';

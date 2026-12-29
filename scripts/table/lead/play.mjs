@@ -144,7 +144,9 @@ const place = (name) => page.evaluate((name) => {
   return n >= cards.length ? { x: Math.min(box.right - 2, cards.at(-1).right + 8), y } : { x: Math.max(box.left + 2, cards[n].left - 6), y }
 }, name)
 // Kindling: what a card does to one of your own is done at the seal that hangs over it while the card is up; on the creature itself every card is food.
-const goals = async (m) => [...(m.placement !== null && m.kind !== 'mana' ? [await place(m.placement)] : []), ...await Promise.all(m.targets.map(async (t) => (game === 'kindling' && await place(`on_${t}`)) || thing(t)))]
+/** Clankers lets a drone down on any free spot of one's own floor, and the rules name no place for it. */
+const ownFloor = () => page.evaluate(() => { const r = document.querySelector('.clk-floor').getBoundingClientRect(); for (let v = .9; v > .4; v -= .05) for (let u = .96; u > .55; u -= .04) { const x = r.x + r.width * u, y = r.y + r.height * v, on = document.elementFromPoint(x, y); if (on?.closest('[data-place]')?.dataset.place === 'floor' && !on.closest('[data-thing], button')) return { x, y } } return null })
+const goals = async (m) => [...(game === 'clankers' && m.kind === 'down' ? [await ownFloor()] : []), ...(m.placement !== null && m.kind !== 'mana' ? [await place(m.placement)] : []), ...await Promise.all(m.targets.map(async (t) => (game === 'kindling' && await place(`on_${t}`)) || thing(t)))]
 /** An empty spot of the table, near its middle and well beside a card that is up. */
 const free = () => page.evaluate(() => {
   const b = document.querySelector('.t-board').getBoundingClientRect(), up = document.querySelector('.t-hand-card[data-held]')?.getBoundingClientRect()
@@ -263,6 +265,11 @@ const onTable = async (m, s) => {
   if (await unmoved(s) && await does.count()) { await tapOn(does.first()); await wait(500) }
   return true
 }
+/** Kindling: a card that is food for the one it is let go on and does something to it asks which is meant, by two seals. */
+const which = async (m) => {
+  const seal = game === 'kindling' ? page.locator(`.kin-both:not([hidden]) [data-thing^="${m.kind === 'feed' ? 'feed' : 'play'}_"]`) : null
+  if (seal && await seal.count()) { await shot(`which-${m.source}`); await tapOn(seal.first()); await wait(300) }
+}
 const make = async (m, s, name, fresh) => {
   const look = async (what) => { await clash(what); return fresh ? shot(`${name}-${what}`) : null }, from = m.source ? await thing(m.source) : null, to = await goals(m)
   make.ends = { from, to }
@@ -272,7 +279,7 @@ const make = async (m, s, name, fresh) => {
     if (await use.count()) { await tapOn(use); await wait(500) }
     if (!(await goals(m)).includes(null)) for (const i of to.keys()) {
       const g = (await goals(m))[i]; if (!g) break
-      await tap(g); await wait(420); if (touch && await unmoved(s)) await tap(g); await wait(200)
+      await tap(g); await wait(420); await which(m); if (touch && await unmoved(s)) await tap(g); await wait(200)
     }
     if (await unmoved(s)) {
       const own = page.locator(`.t-choice-one[data-move="${quoted(m.id)}"]`), same = one.filter({ hasText: m.label })
@@ -286,6 +293,8 @@ const make = async (m, s, name, fresh) => {
     if (m.kind === 'back under') { // marked, and then all marked ones by the button
       await tap(from); await wait(420); await look('held')
       await tapOn(page.locator('.t-controls button').filter({ hasText: 'Put back' }).first())
+    } else if (touch && game === 'clankers' && m.kind === 'back') { // the big button names it
+      await tap(from); await wait(420); await look('held'); await tapOn(page.locator('.t-controls .t-end').first())
     } else if (touch && !to.length && /^(pick|choose|promote|drop)$/.test(m.kind)) { // only marked; the same again takes it
       await tap(from); await wait(420); await look('held'); if (await unmoved(s)) await tap((await thing(m.source)) ?? from)
     } else if (touch) {
@@ -295,7 +304,7 @@ const make = async (m, s, name, fresh) => {
       else if (!to.length && await uses.count()) await tapOn(uses) // the big button names what is taken up (Pokémon)
       else if (to.length || !(await page.locator('.t-choice').count())) for (const i of to.length ? to.keys() : [0]) {
         const g = to.length ? (await goals(m))[i] ?? to[i] : await free()
-        await tap(g); await wait(to.length ? 420 : 0); if (to.length) await look('aim')
+        await tap(g); await wait(to.length ? 420 : 0); if (to.length) await look('aim'); await which(m)
         if (to.length && await unmoved(s) && !(await one.count()) && !(await onTable(m, s))) await tap(g)
         await wait(150)
       }
@@ -306,7 +315,7 @@ const make = async (m, s, name, fresh) => {
       if (g) { await part(.2); await wait(260); g = (await goals(m))[0] ?? g } // the table makes room once a card is up: the place is where it is then
       else { await page.mouse.move(from.x, from.y - 40, { steps: 3 }); await wait(120); g = await free() }
       for (let i = 1; i <= 8; i++) { await part(i / 8); await wait(14) }
-      await wait(380); if (game !== 'clankers' && await unseen()) tell('the card that is pulled cannot be seen under the pointer'); await look('aim'); await page.mouse.up(); await wait(200)
+      await wait(380); if (game !== 'clankers' && await unseen()) tell('the card that is pulled cannot be seen under the pointer'); await look('aim'); await page.mouse.up(); await wait(200); await which(m)
       if (await page.locator('.t-note').filter({ hasText: 'if you mean it' }).count()) { await tap(g); await wait(200) } // a spell that harms, let go on what is yours, asks first
       for (let i = 1; i < to.length; i++) { const t = (await goals(m))[i]; if (t) { await page.mouse.move(t.x, t.y); await wait(330); await tap(t); await wait(200) } }
     }
@@ -420,7 +429,7 @@ for (; n < Number(count); n++) {
   s = await mine()
   if (!s) tell('the turn never came back')
   if (!s || s.over) break
-  await page.waitForFunction(() => !document.querySelector('.t-play[data-dealing]'), null, { timeout: 6000 }).catch(() => null) // what is asked about the first hand comes when it lies there
+  await page.waitForFunction(() => !document.querySelector('.t-play[data-dealing]'), null, { timeout: 12000 }).catch(() => null) // what is asked about the first hand comes when it lies there, and it may be looked at in the middle first (`looksAtHand`)
   await wait(420)
   await clash('at rest')
   // Attacks first, the end of the turn last, among the rest a mixture; what only undoes or marks comes after the end.

@@ -327,12 +327,12 @@ def _turned(whose: re.Match) -> str:
     return word.replace("their", "your").replace("Their", "Your") if word[0] in "tT" else word.replace("your", "their").replace("Your", "Their")
 
 
-def _at_most(s: C.State, open_: int) -> int:
-    """What is left of the workshop under attack if its side stands in the way as well as it can; ``open_``: if nobody does."""
+def _at_most(s: C.State, open_: int) -> tuple[int, list[str]]:
+    """What is left of the workshop under attack if its side stands in the way as well as it can, and who does; ``open_``: if nobody does."""
     before = C.clone(s)
     C.fight(before)
     if before.phase != "block":
-        return open_
+        return open_, []
     side = 1 - s.active
 
     def left(blocks: dict[str, str]) -> int:
@@ -348,7 +348,8 @@ def _at_most(s: C.State, open_: int) -> int:
             for b, more in by.items():
                 if b not in taken and n + more > best.get(taken | {b}, (-1, {}))[0]:
                     best[taken | {b}] = n + more, {**blocks, x: b}
-    return max(open_, *(left(blocks) for _, blocks in sorted(best.values(), key=lambda one: -one[0])[:3]))
+    most, blocks = max(((left(blocks), blocks) for _, blocks in sorted(best.values(), key=lambda one: -one[0])[:3]), key=lambda one: one[0])
+    return (most, list(blocks.values())) if most > open_ else (open_, [])
 
 
 def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
@@ -380,9 +381,10 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
                       "blocker_breaks": theirs["breaks"], "blocker_loses": theirs["loses"], "blocker_body_after": theirs["left"],
                       "parts_after": mine["parts"] | theirs["parts"]})
     left = {m.id: C.water(m) for m in then.seats[1 - s.active].machines if "water" in m.card.on}
+    most, steps_in = _at_most(s, then.seats[1 - s.active].life) if s.phase == "main" else (None, [])
     return {"by": side_of[s.active], "lanes": lanes,
             "water_after": {m.id: left.get(m.id, 0) for m in s.seats[1 - s.active].machines if "water" in m.card.on},
-            "workshop_after": then.seats[1 - s.active].life, "workshop_if_they_block": _at_most(s, then.seats[1 - s.active].life) if s.phase == "main" else None,
+            "workshop_after": then.seats[1 - s.active].life, "workshop_if_they_block": most, "who_would_block": steps_in,
             "own_workshop_after": then.seats[s.active].life,
             "workshop_at_the_end_of_the_turn": C.turn_ended(then, to_the_end=True, surely=True).seats[1 - s.active].life, "ends_the_match": then.phase == "over"}
 

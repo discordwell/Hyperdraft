@@ -285,7 +285,7 @@ def _answers(match: Match, seat: str, foe: str, moves: tuple[Action, ...], deck:
     for n in range(match.rules.replies):
         if time.monotonic() > until and dealt:
             break
-        world, bot = fork_for_seat(match.game, seat, port, random.Random(seed + n)), match.rules.bot(foe, deck, "regular", seed + n)
+        world, bot = fork_for_seat(match.game, seat, port, random.Random(seed + n)), match.rules.yardstick(foe, deck, seed + n)
         try:
             for move in moves:
                 if match.rules.lets:  # it may answer in the middle of the line

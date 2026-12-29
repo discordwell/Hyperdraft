@@ -86,8 +86,8 @@ function under(id: string, where: 'body' | 'cups'): Element {
   return part && Number(mouth!.style.getPropertyValue('--up')) > y ? part : being;
 }
 const word = () => $('.kin')!.dataset.lets ?? $('.kin-lets')?.textContent?.toLowerCase() ?? null;
-/** Pulled out of the hand to there and let go: what the page said that this does, and what it did. */
-async function drop(card: string, there: () => Element) {
+/** Pulled out of the hand to there and let go: what the page said that this does, and what it did. `then`: what is done before the card is put back. */
+async function drop(card: string, there: () => Element, then?: () => void) {
   point('pointerdown', $(`.t-hand-card[data-thing="${card}"]`)!, HAND, 'mouse');
   point('pointermove', $('.kin')!, [400, 300], 'mouse');
   await waitFor(() => expect(holding()).toBe(true), { interval: 2 });
@@ -98,6 +98,7 @@ async function drop(card: string, there: () => Element) {
   const says = word();
   point('pointerup', at, THERE, 'mouse');
   await act(async () => { await new Promise((ok) => setTimeout(ok, 0)); });
+  if (then) await act(async () => { then(); await new Promise((ok) => setTimeout(ok, 0)); });
   fireEvent.keyDown(document.body, { key: 'Escape' });
   await waitFor(() => expect(holding()).toBe(false), { interval: 2 });
   const made = sent.splice(0);
@@ -105,25 +106,70 @@ async function drop(card: string, there: () => Element) {
   return { says, made: made[0]?.split(':')[0] ?? null };
 }
 
-// On one of your own creatures every card is food, wherever on it, in front, on the bench, large or small, fed already or not. What a card does to it is done
-// at its seal over its head, and what aims at nobody on the wall. A charm was burnt that was meant to be played (2026-12-24), Hold Fast and Harvest were played
-// that were meant to be food (2026-12-27 and 29), and Bad Bargain, let go on Moonwing to feed it, felled it and lost the match (2026-12-29).
-it('a card let go on one of your creatures is only ever fed to it, and what it does to one is done at the seal over its head', async () => {
-  const own = ['x0', 'y00'], toOne = Object.entries(hands['some, not fed']).filter(([, { card, moves }]) => (card as { acts_on?: string[] }).acts_on || moves.some(([, kind, , targets]) => kind === 'play' && targets.some((t) => own.includes(t)))).map(([id]) => id);
+// On one of your own creatures every card is food, wherever on it, in front, on the bench, large or small, fed already or not, but for one that also does something
+// to this very one: neither is guessed then, and two seals ask. A charm was burnt that was meant to be played (2026-12-24), Hold Fast and Harvest were played that were
+// meant to be food (2026-12-27 and 29), Bad Bargain, let go on Moonwing to feed it, felled it and lost the match, and Sudden Spring and Prism were burnt (2026-12-29).
+it('a card let go on one of your creatures is fed to it, or asks where it could also be played on it, and is played at the seal over its head', async () => {
+  const own = ['x0', 'y00'], cardsOf = hands['some, not fed'];
+  const does = (card: string, id: string) => ((cardsOf[card].card as { acts_on?: string[] }).acts_on ?? []).includes(id) || cardsOf[card].moves.some(([, kind, , targets]) => kind === 'play' && (targets[0] === id || (targets.length === 2 && targets[1] === id && !own.includes(targets[0]))));
+  const toOne = Object.keys(cardsOf).filter((card) => own.some((id) => does(card, id)));
   expect(toOne).toEqual(expect.arrayContaining(['bargain', 'holdfast', 'harvest', 'spring', 'secondhelping', 'homesick', 'wake', 'fingers', 'pourover']));
-  const seal = (id: string) => $(`.kin-spot:has([data-thing=${id}]) .t-place.kin-seal`);
+  const seal = (id: string) => $(`.kin-spot:has([data-thing=${id}]) .t-place.kin-seal`), asked = (what: string, id: string) => $(`.kin-both:not([hidden]) [data-thing=${what}_${id}]`);
   for (const [fed, front] of [[false, 'grown'], [true, 'grown'], [false, 'vast']] as const) {
-    const cards = fed || front === 'vast' ? ['bargain', 'holdfast', 'secondhelping', 'workshop'] : [...toOne, 'bellows', 'workshop'], eaten = fed ? { says: null, made: null } : { says: 'feed', made: 'feed' };
+    const cards = fed || front === 'vast' ? ['bargain', 'holdfast', 'secondhelping', 'workshop'] : [...toOne, 'bellows', 'workshop'];
     await deal(fed, cards, front);
     for (const card of cards) {
-      for (const id of own) expect([card, id, fed, await drop(card, () => under(id, 'body'))]).toEqual([card, id, fed, eaten]);
+      for (const id of own) {
+        const both = !fed && does(card, id), stood: boolean[] = [];
+        expect([card, id, fed, await drop(card, () => under(id, 'body'), () => stood.push(!!asked('feed', id), !!asked('play', id)))]).toEqual([card, id, fed, fed || both ? { says: null, made: null } : { says: 'feed', made: 'feed' }]);
+        expect([card, id, stood]).toEqual([card, id, [both, both]]);
+      }
     }
     for (const card of ['bargain', 'secondhelping']) expect([card, await drop(card, () => seal('x0')!)]).toEqual([card, { says: 'play', made: 'play' }]);
-    expect((await drop('bargain', () => under('y00', 'cups'))).made).toBe(eaten.made);
+    if (!fed) {
+      // One touch on one of the two does it, and one anywhere else puts the card back.
+      for (const [card, id, by] of [['bargain', 'x0', 'touch'], ['secondhelping', 'y00', 'mouse'], ['holdfast', 'x0', 'touch']]) {
+        for (const what of ['feed', 'play']) expect([card, by, (await drop(card, () => under(id, 'body'), () => tap(asked(what, id)!, by))).made]).toEqual([card, by, what]);
+      }
+      // `drop` ends with Escape, which would put it back too: here the board itself has to.
+      point('pointerdown', $('.t-hand-card[data-thing="bargain"]')!, HAND, 'mouse');
+      point('pointermove', under('x0', 'body'), THERE, 'mouse');
+      await waitFor(() => expect(holding()).toBe(true), { interval: 2 });
+      point('pointerup', under('x0', 'body'), THERE, 'mouse');
+      await waitFor(() => expect(asked('feed', 'x0')).toBeTruthy(), { interval: 2 });
+      fireEvent.click($('.kin-both-away')!);
+      await waitFor(() => expect(holding()).toBe(false), { interval: 2 });
+      expect(sent).toEqual([]);
+    }
+    expect((await drop('bellows' in cardsOf && cards.includes('bellows') ? 'bellows' : 'workshop', () => under('y00', 'cups'))).made).toBe(fed ? null : 'feed');
     for (const card of ['holdfast', 'workshop']) expect([card, await drop(card, () => $('.kin-frame')!)]).toEqual([card, { says: 'play', made: 'play' }]);
     cleanup();
   }
-}, 20_000);
+}, 60_000);
+
+// A tap on his line told of the front, one on his picture took hold of the candles behind the bill, and nobody was chosen (2026-12-29).
+it('who begins is chosen by touching his line in the question that names him, and nothing is touched through it', async () => {
+  const cards = { moss: creature('Mossling'), eight: creature('Eightlet') };
+  await open({ ...position(cards, {}, { front: null, bench: [], hand: ['moss', 'eight'] }), deciding: 'open' }, ['moss', 'eight'].map((source) => moveOf(`open:${source}`, 'open', { source })));
+  await waitFor(() => expect(document.querySelectorAll('.kin-bill li').length).toBe(2));
+  const line = () => [...document.querySelectorAll('.kin-bill li')].find((e) => e.textContent!.includes('Mossling'))!;
+  tap($('.kin-bill > b')!);
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 0)); });
+  expect([sent.splice(0), $('.t-read, .t-note')]).toEqual([[], null]);
+  tap(line().querySelector('b')!);
+  await waitFor(() => expect(sent.splice(0)).toEqual(['open:moss']));
+});
+
+// It shone with the last candle burning, nobody in front and a creature in the hand: ringing it then lost the match (2026-12-29).
+it('the bell shines when nothing is left to do, and not while nobody stands in front and somebody could', async () => {
+  const hand = { twiglet: { ...creature('twiglet'), kind: 'creature' } }, bare = position(hand, {}, { front: null, bench: [], hand: ['twiglet'] });
+  for (const [moves, shines] of [[[moveOf('lay', 'lay', { source: 'twiglet', placement: 'front' })], false], [[], true]] as const) {
+    await open(bare, [...moves]);
+    await waitFor(() => expect($('.kin-still')).toBeTruthy());
+    expect($('.kin-still')!.hasAttribute('data-none')).toBe(shines);
+    cleanup();
+  }
+});
 
 it('what aims at theirs is played on them, and a creature is laid where a ring is free', async () => {
   for (const fed of [false, true]) {

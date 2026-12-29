@@ -4,7 +4,7 @@ import { useTurning } from '../../../../turning';
 import { playOf } from '../../../../routes';
 import { say } from '../../../audio';
 import { Slip } from '../../../Lesson';
-import { COLOURS, Cost, MagicFace, NAMES, Pip, frameOf, type Colour } from '../../../magic';
+import { COLOURS, Cost, Anew, NAMES, Pip, frameOf, type Colour } from '../../../magic';
 import { draft, keep, type Lists, type PackCard, type Settled } from './api';
 import { Cloth, Disc, Num, Pane, PeopleDefs, Person } from '../car';
 import { Curve, Lines, Stacks, byCost, bySight, lengthOf } from './piles';
@@ -133,9 +133,9 @@ export function Build({ run, does, onSkip }: PartProps<Settled>) {
       </h2>
       {phone ? trade : swap && (
         <div className="dr-swap">
-          <div {...asCard(swap.out)} data-does="−"><MagicFace id={swap.out} card={run.cards[swap.out]} size="tiny" /></div><b>{swap.out}</b>
+          <div {...asCard(swap.out)} data-does="−"><Anew id={swap.out} card={run.cards[swap.out]} size="tiny" /></div><b>{swap.out}</b>
           {trade}
-          <b>{swap.in}</b><div {...asCard(swap.in)} data-does="+"><MagicFace id={swap.in} card={run.cards[swap.in]} size="tiny" /></div>
+          <b>{swap.in}</b><div {...asCard(swap.in)} data-does="+"><Anew id={swap.in} card={run.cards[swap.in]} size="tiny" /></div>
         </div>
       )}
       {!still && laid.length > 1 && <button type="button" className="t-button dr-undo" aria-label="Undo" data-say="Takes back what you changed last." onClick={undo}>↶</button>}
@@ -155,7 +155,7 @@ export function Build({ run, does, onSkip }: PartProps<Settled>) {
         {phone ? <>{count}<Two deck={deck.spells} rest={rest} cards={run.cards} side={phone === 'side'} marks={swap ? { [swap.out]: '−', [swap.in]: '+' } : undefined} lit={lit} /></>
           : <><Deck deck={deck} cards={run.cards} count={count} /><Rest names={rest} cards={run.cards} lit={lit} /></>}
         {run.prize && (
-          <div className="dr-prize"><div {...asCard(run.prize)} data-glide={run.prize}><MagicFace id={run.prize} card={run.cards[run.prize]} size="hand" /></div><InHand card={run.prize} /></div>
+          <div className="dr-prize"><div {...asCard(run.prize)} data-glide={run.prize}><Anew id={run.prize} card={run.cards[run.prize]} size="hand" /></div><InHand card={run.prize} /></div>
         )}
         <div className="dr-foe">
           {watch ? <Theirs>Building</Theirs>
@@ -265,7 +265,7 @@ function Rest({ names, cards, lit }: { names: string[]; cards: Record<string, Pa
           <div key={k} className="dr-stack-cards">
             {sorted.slice(k * each, (k + 1) * each).map((n, i, pile) => (
               <div key={n} {...asCard(n)} {...asMeant(lit, n)} className="dr-card" data-glide={n} data-cut={cut(pile.length) ? '' : undefined} style={{ '--i': i, '--open': `${Math.max(26, room.h - i * step)}px` } as CSSProperties}>
-                <MagicFace id={n} card={cards[n]} size="hand" />{i < pile.length - 1 && <span className="dr-title" data-frame={frameOf(cards[n])} style={lengthOf(n, cards[n])} aria-hidden><b>{n}</b><Cost of={cards[n].cost} /></span>}
+                <Anew id={n} card={cards[n]} size="hand" />{i < pile.length - 1 && <span className="dr-title" data-frame={frameOf(cards[n])} style={lengthOf(n, cards[n])} aria-hidden><b>{n}</b><Cost of={cards[n].cost} /></span>}
               </div>
             ))}
           </div>

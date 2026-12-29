@@ -40,7 +40,9 @@ export function Needle() {
     const lay = el(`thing:${id}`)?.getBoundingClientRect(), row = el('hand'), wide = hung.offsetWidth, high = hung.offsetHeight, u = wide / 104, first = pointer.current, soon = still() ? 1 : 0.3;
     let frame = 0, last = first.x, turn = 0, speed = 0, lean = 0, off = [0, 0], over: string | null = null, side = 1;
     // From where it lay in the hand it comes to the pointer, as large as it was.
-    const at = lay?.width ? { x: lay.left + lay.width / 2, y: lay.top + lay.height / 2, k: lay.width / wide, out: 0 } : { x: first.x, y: first.y + HANGS * u, k: 1, out: 1 }, whole = at.k;
+    const at = lay?.width ? { x: lay.left + lay.width / 2, y: lay.top + lay.height / 2, k: lay.width / wide, out: 0 } : { x: first.x, y: first.y + HANGS * u, k: 1, out: 1 };
+    // Over the hand it is as large as one that is lifted there, however large it was read before it was pulled: taken back it was a poster without words, cut off at the strip (a filmer, 2026-12-29).
+    const whole = Math.min(at.k, ((el(`thing:${id}`)?.offsetWidth ?? wide) * 1.3) / wide);
     const swing = () => {
       const { x, y, touch } = pointer.current, r = home.getBoundingClientRect(), top = row?.getBoundingClientRect().top ?? Infinity, aimed = (on.current && el(on.current)?.getBoundingClientRect()) || null;
       const out = aimed ? 1 : Math.max(0, Math.min(1, (top - y) / LEAVES));
