@@ -1,6 +1,7 @@
 /** Your hand: balloons that wait on the ledge, each tied to its price. The opening hand is shown as whole cards. */
-import { useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Hand as Fan, MoveButton, Stat, Thing, usePlay } from '../../kit';
+import { still } from '../../kit/motion';
 import { sprite } from './art';
 import { Face } from './Face';
 import { Coin, Fitted } from './signs';
@@ -49,6 +50,44 @@ export function Opening() {
       </div>
     </div>
   );
+}
+
+/** How long the cards that came for those given back are held out to you, so many of them, in ms; `leaves` in index.tsx keeps the first turn waiting as long. */
+export const freshMs = (n: number): number => 900 + 330 * n;
+/** Those you gave back in the first hand, and what came for them: the rules draw it behind the cards you kept. */
+export const freshIn = (before: FinanceBoard, now: FinanceBoard): string[] => {
+  const gone = before.you.hand.filter((id) => !now.you.hand.includes(id)).length;
+  return before.phase === 'deal' && gone ? now.you.hand.slice(before.you.hand.length - gone, before.you.hand.length) : [];
+};
+/** What came for the cards you gave back is shown large, one beside the other, and goes down to its place in the hand: nobody knew what he had got (2026-12-29). */
+export function Fresh() {
+  const { board, table: { lookingBack }, el } = usePlay<FinanceBoard>(), was = useRef(board), own = useRef<HTMLDivElement>(null), [came, setCame] = useState<string[]>([]);
+  useLayoutEffect(() => {
+    const ids = lookingBack ? [] : freshIn(was.current, board);
+    was.current = board;
+    if (ids.length) setCame(ids);
+  }, [board, lookingBack]);
+  useLayoutEffect(() => {
+    if (!came.length) return;
+    const all = freshMs(came.length), done = setTimeout(() => setCame([]), all), press = () => setCame([]);
+    window.addEventListener('pointerdown', press);
+    const moves: Animation[] = [];
+    if (!still()) [...own.current?.children ?? []].forEach((it, i) => {
+      const lies = el(`thing:${came[i]}`), a = it.getBoundingClientRect(), b = lies?.getBoundingClientRect(), at = (ms: number) => Math.min(1, ms / all);
+      if (!lies || !b?.width || typeof it.animate !== 'function') return;
+      moves.push(lies.animate([{ opacity: 0 }, { opacity: 0 }], { duration: all - 60 }));
+      moves.push(it.animate([
+        { translate: '0 -46vh', rotate: `${i % 2 ? 9 : -9}deg`, scale: '.5', opacity: 0, easing: 'cubic-bezier(.2,.7,.3,1)' }, { translate: '0 -46vh', opacity: 0, offset: at(i * 110) }, { translate: '0 0', rotate: '0deg', scale: '1.04', opacity: 1, offset: at(330 + i * 110), easing: 'ease-out' }, { translate: '0 0', scale: '1', opacity: 1, offset: at(430 + i * 110) },
+        { translate: '0 0', rotate: '0deg', scale: '1', opacity: 1, offset: at(all - 330), easing: 'cubic-bezier(.5,0,.9,.6)' }, { translate: `${b.left + b.width / 2 - a.left - a.width / 2}px ${b.top + b.height / 2 - a.top - a.height / 2}px`, scale: String(b.width * 0.7 / a.width), opacity: 0.2 },
+      ], { duration: all, fill: 'both' }));
+    });
+    return () => {
+      clearTimeout(done);
+      window.removeEventListener('pointerdown', press);
+      moves.forEach((one) => one.cancel());
+    };
+  }, [came, el]);
+  return came.length ? <div ref={own} className="fi-fresh" style={{ '--n': came.length } as CSSProperties} aria-hidden>{came.map((id) => <span key={id}><Face id={id} card={board.cards[id]} size="large" /></span>)}</div> : null;
 }
 
 /** Traders in a discard that a card of the hand can bring back: they lie spread out while that card is held. */
