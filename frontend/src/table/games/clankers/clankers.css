@@ -260,6 +260,13 @@
 .clk-trolley { width: 0; height: 0; z-index: 9; }
 .clk-trolley svg { position: absolute; width: 2.3em; height: 1.6em; left: -1.15em; bottom: -.35em; overflow: visible; }
 .clk-hook { width: 0; height: 0; z-index: 2111; }
+/* The lamp the crane carries over as the turn changes: its light on the figures, under all numbers. */
+.clk-hangs { width: 0; height: 0; z-index: 960; } .clk-lamp > * { position: absolute; }
+.clk-lamp > i { left: 0; top: 34em; opacity: 0; transform-origin: 50% 0; clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%); background: linear-gradient(rgb(255 238 178 / .8), rgb(255 228 146 / .4) 40%, rgb(255 224 138 / .3)); }
+.clk-lamp > svg { left: -50em; top: -8em; width: 100em; height: 62em; opacity: 0; }
+.clk-lamp > b { left: -36em; top: 26em; width: 72em; height: 22em; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #fffbe6, #ffd968 55%, transparent); }
+.clk-gauge > svg[data-over] { animation: clk-over .17s linear; }
+@keyframes clk-over { 50% { transform: scaleX(.04); } }
 .clk-hook svg { position: absolute; width: 40em; height: 44em; left: -20em; top: -16em; }
 .clk-load { width: 0; height: 0; z-index: 2110; } /* before the bench too: it is lifted out of the hand and laid back in it */
 .clk-load[data-theirs] { z-index: 2107; } /* theirs behind their order, and an empty hook behind the sign's words */

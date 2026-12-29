@@ -1,0 +1,26 @@
+/* The turn's sign (Turn.tsx). --way: 1 goes to the right, to them; -1 to the left, to you. */
+.pk-turn { --u: min(calc(100vw / 1728), calc((100dvh - 40px) / 894)); --way: -1; --lit: #ffd84d; --lamp: #ffb300; position: fixed; inset: 0; z-index: 45; overflow: clip; pointer-events: none !important; }
+.pk-turn[data-to=foe] { --way: 1; --lit: #ffd9d2; --lamp: #f0503c; }
+.pk-turn > i { position: absolute; }
+.pk-turn-light { top: 0; bottom: 0; left: 50%; width: 70vw; margin-left: -35vw; opacity: 0; background: radial-gradient(50% 60% at 50% 52%, color-mix(in srgb, var(--lit) 78%, transparent), color-mix(in srgb, var(--lit) 26%, transparent) 55%, transparent); animation: pk-turn-light var(--ms) cubic-bezier(.3, .2, .3, 1) both; }
+.pk-turn-disc { box-sizing: border-box; border: calc(9 * var(--u)) solid var(--lit); border-radius: 50%; opacity: 0; box-shadow: 0 0 calc(30 * var(--u)) calc(6 * var(--u)) var(--lamp), inset 0 0 calc(26 * var(--u)) var(--lamp); animation: pk-turn-disc calc(var(--ms) * .62) calc(var(--ms) * .34) cubic-bezier(.1, .7, .3, 1) both; }
+.pk-turn-disc[data-n='1'] { animation-delay: calc(var(--ms) * .46); }
+.pk-turn-band { position: absolute; left: 0; right: 0; top: calc(40px + 208 * var(--u)); display: grid; place-items: center; height: calc(156 * var(--u)); background: linear-gradient(90deg, transparent, rgb(13 24 56 / .93) 20% 80%, transparent); animation: pk-turn-opens var(--ms) both; }
+.pk-turn-band::before, .pk-turn-band::after { content: ''; position: absolute; left: 0; right: 0; height: calc(5 * var(--u)); background: linear-gradient(90deg, transparent, var(--lamp) 22%, var(--lit) 50%, var(--lamp) 78%, transparent); }
+.pk-turn-band::before { top: 0; } .pk-turn-band::after { bottom: 0; }
+.pk-turn-band b { padding: 0 .1em .06em; font: 900 calc(124 * var(--u))/1 var(--t-display); letter-spacing: -.02em; white-space: nowrap; color: transparent; background: radial-gradient(circle, var(--lit) 50%, color-mix(in srgb, var(--lamp) 74%, #0a1330) 74%) 0 0 / max(3px, calc(6 * var(--u))) max(3px, calc(6 * var(--u))); background-clip: text; filter: drop-shadow(0 0 calc(18 * var(--u)) color-mix(in srgb, var(--lamp) 60%, transparent)); animation: pk-turn-words var(--ms) both; }
+.pk-turn[data-brief] .pk-turn-band { height: calc(108 * var(--u)); top: calc(40px + 232 * var(--u)); } .pk-turn[data-brief] .pk-turn-band b { font-size: calc(82 * var(--u)); }
+@media (max-width: 700px) {
+  .pk-turn { --p: min(calc(100vw / 390), calc((100dvh - 44px) / 800)); --u: calc(.5 * var(--p)); }
+  .pk-turn-band, .pk-turn[data-brief] .pk-turn-band { top: calc(44px + 262 * var(--p)); }
+}
+@media (prefers-reduced-motion: reduce) { .pk-turn > i { display: none; } .pk-turn-band, .pk-turn-band b { animation: none; } } /* it stands there, and is gone */
+@keyframes pk-turn-light { 0% { transform: translateX(calc(var(--way) * -52vw)); opacity: 0; } 30% { opacity: .9; } 70% { opacity: .75; } 100% { transform: translateX(calc(var(--way) * 34vw)); opacity: 0; } }
+@keyframes pk-turn-disc { 0% { transform: scale(.55); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(1.32); opacity: 0; } }
+@keyframes pk-turn-opens { 0% { clip-path: inset(50% 0); } 16%, 82% { clip-path: inset(0); } 100% { clip-path: inset(50% 0); } }
+@keyframes pk-turn-words {
+  0% { transform: translateX(calc(var(--way) * -62vw)) skewX(calc(var(--way) * -14deg)); animation-timing-function: cubic-bezier(.1, .7, .3, 1); }
+  26% { transform: translateX(calc(var(--way) * -1.6vw)); animation-timing-function: linear; }
+  76% { transform: translateX(calc(var(--way) * 1.6vw)); animation-timing-function: cubic-bezier(.7, 0, .9, .4); }
+  100% { transform: translateX(calc(var(--way) * 62vw)) skewX(calc(var(--way) * -14deg)); }
+}

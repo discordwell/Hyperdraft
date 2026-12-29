@@ -17,7 +17,7 @@ A card gets 1 cheaper with every turn it lies in the hearth, and stays that chea
 
 What you burn also does something:
 
-- **Ember**: happens when the card is burned, at no cost.
+- **Ember**: happens when the card is burned, at no cost, out of the hand or off the top of the deck. One that needs a target asks for it; only what burns as the turn ends (Pyre Tender) cannot ask, and such an Ember does nothing.
 - **Glow**: works for as long as the card is a stone.
 - **Trap**: burned face down, never played. It springs once, on the enemy's turn, and stays as an ordinary stone.
 - **Melt**: a stone is destroyed.
@@ -45,7 +45,7 @@ What can I do without? The card you burn is gone from your hand for good reason 
 - Every minion with its Attack and health now, its words, whether it can attack.
 - The enemy's hand as a number, and those of its cards you have seen.
 - Both decks as a number, and what the next draw from an empty one takes: stones, then life. Both graveyards.
-- At each hero, the most that what stands on the other side can deal to it in that side's turn, with the Taunts before it killed first. At yours, beside it, what one card lying open in their hearth adds: taken back, paid for with that turn's mana, and with no chance in it.
+- At each hero, on a small plate with a sword, the most that what stands on the other side can deal to it in that side's turn, with the Taunts before it killed first. At yours, beside it, what one card lying open in their hearth adds: taken back, paid for with that turn's mana, and with no chance in it.
 - In a preview: the move as it goes when no hidden trap springs, and beside it each trap that still could, with what it would do to the one that moves.
 - A question a card asks, and among what.
 
@@ -59,6 +59,9 @@ One page a deck in `src/table/guides/hearthstone/`: the plan, what to keep, the 
 - **Whoever melts a stone has melted it, whosever it was (28 December 2026; a player's Forge Maiden gave no burn for Stone Breaker).** That made the Warrior stronger: the same deals before and after, Regular 414 and 471 of 803, Hard 124 and 128 of 210. It is Stone Breaker that does it, not the Master of the Forge. One Stone Breaker less and a second Red Mask in his deck: Regular 302 of 622, Hard 238 of 400. That mends Regular and not Hard, so the list stayed as it is ([what nine matches showed](hands/hearthstone.balance.md)). `scripts/table/before_after.py` plays such a comparison for any game and deck.
 - **A power that shows a card is only taken up by the first press, and that is meant:** it cannot be undone. Plate Up is such a one only in a turn in which a stone was melted, so the same press uses it on one turn and asks on another (a player took that for a lost press).
 - **A new card has three other places beside its class's file.** `CHOOSY` in `src/ai/hearthstone/win.py`, if what it does hangs on the card that is chosen for it: left out, Hard may call a win sure that rests on a card it has not seen. `COUNTS` and `MAKES` in `src/table/games/hearthstone.py`, if it counts something or asks for a stone or a card: left out, its number is missing on the page.
+- **A bare red number is a blow that has landed; what may come stands on a plate** (`.hs-threat`). A "-3" beside the life was read as what had just been lost in both rounds of new players.
+- **On a phone held sideways the board is laid out for itself** (`broad` in `layout.ts`): each hearth stands three by three beside the window, which has all the height over the hand. The wall is painted from the same numbers.
+- **The bots end their turn and count on it that it is over** (`end_turn()` in `bot.py`, `win.py`): nothing that happens as a turn ends may ask a question.
 - **`worth=` on a card does nothing any more.** What a card is worth is learned and lies in `src/ai/hearthstone/judge.json`; one that is not in there counts by its Attack, health and cost alone.
 - **That a stone gets 1 cheaper each turn (`MELLOW`) is what makes burning a choice.** Without it, and without Ember, Glow and Trap, a bot that chose what to burn won 45 of 100 against one that burned the cheapest; with them 66. On Hard one that burns by lot wins 20.
 - **The opening hands, 4 and 6 cards and 1 more mana for the second, are counted.** With 3 and 6 the one who begins won 39 of 100 on Hard, now 48 to 54 (1,000 matches a count).

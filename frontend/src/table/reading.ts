@@ -181,6 +181,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       hush(target);
       if (looking?.pinned) return;
       if (!looking) on = null;
+      else if (!on && looking.id === '') on = looking.at ?? null; // the mouse had gone on before the page showed it: it closes all the same
       if (on) {
         if (target && !e.buttons && stays(at.x, at.y)) return;
         on = null;
