@@ -276,7 +276,9 @@ class Teller<G extends GameShape> {
   }
 
   private chosen(key: ActionKey, a: RunLook, b: RunLook, before: ObsOf<G>, named: boolean, got: Got): void {
-    const { offers, act, map } = a;
+    // What is paid on a page of its own, as for a card that goes, is of the visit it comes back to. Regression (2026-12-28): "In all" stood over a price it had not counted.
+    const back = a.offers === undefined && got.gold !== undefined && b.offers?.shop === true && this.now.offer === `${b.act}:${b.map?.at ?? b.day}:shop`;
+    const { act, map } = a, offers = back ? b.offers : a.offers;
     if (offers !== undefined) {
       const { shop, cards, relics } = offers, sig = `${act}:${map?.at ?? a.day}:${shop ? "shop" : [...cards.map(keyOf), ...relics.map((r) => r.relic)].join()}`;
       if (this.now.offer !== sig) {
