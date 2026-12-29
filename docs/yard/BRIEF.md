@@ -6897,3 +6897,17 @@ About 05:47 to 05:53 UTC. A first toy showed a deck of punched cards that runs b
 Told that this is a real contest of 1962, the busy beaver, the longest program that still stops:
 
 > literal busy beaver: the game
+
+### 5.247 Relocating people for energy (Make Them Work!, 2026-12-29)
+
+About 19:55 UTC, after having played it on this Mac:
+
+> okay I like make them work. [...]
+>
+> "Make them work" seems pretty good so far. I'd like the option to spend energy to relocate people.
+
+### 5.248 More of the Turing machine, more ways to build loops (Busy Beaver, 2026-12-29)
+
+In the same message, of the toy with a row of punched cards:
+
+> Busy beaver we need more turing machine things, More ways to build loops. IDK about Busy Beaver.
