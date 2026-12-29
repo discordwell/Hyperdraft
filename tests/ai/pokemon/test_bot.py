@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from src.ai.pokemon import win
+from src.ai.pokemon import registry, win
 from src.ai.pokemon.bot import Bot
 from src.ai.pokemon.policy import Policy
 from src.cards.pokemon.printed.cards import CARDS
@@ -199,6 +199,30 @@ def energy_goes_to_whoever_it_does_something_for(shuffle: int) -> bool:
                                 energy_goes_to_whoever_it_does_something_for])
 def test_a_position_out_of_a_match_is_played_well(so):
     assert [so(shuffle) for shuffle in range(2)] == [True, True]
+
+
+def test_a_look_ends(monkeypatch):
+    """Promise: no look for a win, or for a safe end of the turn, makes more positions than it was given, whatever the other side is asked on the
+    way. Its answers and the coins were not counted, up to nearly twice as many (29th)."""
+    made, real, looks = [0], win.made, 0
+
+    def counted(g: C.Game, move: tuple[str, ...]) -> C.Game:
+        made[0] += 1
+        return real(g, move)
+
+    monkeypatch.setattr(win, "made", counted)
+    for seed, decks in enumerate((("Dragapult", "Festival"), ("Miraidon", "Gardevoir"))):
+        g = registry.build_match(seed, *decks, lambda s: None, lambda s: None).game
+        bots = [Bot(seat, "regular", random.Random(seed)) for seat in ("p1", "p2")]
+        while not g.over and g.turn < 14:
+            me = C.mover(g)
+            if g.turn > 5 and g.asked is None and g.phase == "main":
+                for look in (lambda w: win.Watch(me, g.turn, Policy(), 60).refuge(w), lambda w: win.Search(me, g.turn, 60).line(w)):
+                    made[0], looks = 0, looks + 1
+                    look(win.blind(g, me))
+                    assert made[0] <= 60
+            C.make(g, bots[me].move(g))
+    assert looks > 50
 
 
 def test_the_safe_way_out_is_one_that_is_there():
