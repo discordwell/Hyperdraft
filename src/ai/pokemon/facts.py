@@ -66,16 +66,19 @@ def lack(have: str, cost: str) -> int:
     return max(short, len(cost) - len(have))
 
 
+CHEAPER = ("Seasoned Skill", "Excited Heart")  # Abilities that make the own attack cost less by the other side's Prize cards
+
+
 class Dues:
-    """What the attacks of one Pokémon cost as things stand, and those of what it can still become: Blood Moon takes one less for each
-    Prize card the other side has won, and with the Sparkling Crystal a Tera Pokémon may be one Energy short."""
+    """What the attacks of one Pokémon cost as things stand, and those of what it can still become: Blood Moon and Combustion Blast take one
+    less for each Prize card the other side has won, and with the Sparkling Crystal a Tera Pokémon may be one Energy short."""
 
     __slots__ = ("costs", "main", "short")
 
     def __init__(self, g: Game, me: int, m: Mon):
         card = g.cards[m.cards[-1]]
         self.costs, self.main, self.short = LORE.costs[card.n], LORE.main[card.n], 0
-        if card.ability is not None and card.ability.name == "Seasoned Skill":
+        if card.ability is not None and card.ability_named(*CHEAPER):
             self.costs = [g.cost(me, m, a) for a in card.attacks]
             self.main = self.costs[0]
         elif m.tool and LORE.tera[card.n] and g.tool(m) == "Sparkling Crystal":
@@ -100,7 +103,7 @@ def given(g: Game, a: Any) -> str:
 FLAT: list[Optional[tuple[tuple[str, int], ...]]] = [None] * (max(BY_NUMBER) + 1)
 for _card in BY_NUMBER.values():
     if _card.kind == POKEMON and not any(a.most or a.amount for a in _card.attacks) and not _card.ability_named(
-            "Festival Lead", "Seasoned Skill") and _card.name != "Mimikyu" and "tera" not in _card.tags:
+            "Festival Lead", *CHEAPER) and _card.name != "Mimikyu" and "tera" not in _card.tags:
         FLAT[_card.n] = tuple((a.cost, a.damage) for a in _card.attacks)
 
 
