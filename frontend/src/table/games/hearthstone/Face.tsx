@@ -34,6 +34,7 @@ export function signsOf(card: Card, id: string, board?: Hearthstone): string | u
     out.push(card.trap === null ? `Taken back it costs ${card.cost}, and ${whose ? 'they' : 'you'} have ${less}`
       : `${sides[whose].face_down?.includes?.(id) ? 'It lies face down still.' : 'It has sprung.'} Taken back, it leaves ${whose ? 'them' : 'you'} ${less}`);
   }
+  if (card.no_room) out.push(`${card.no_room === 1 ? 'One' : card.no_room} that it summons will find no room now.`);
   return out.filter(Boolean).join('\n') || undefined;
 }
 

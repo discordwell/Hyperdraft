@@ -545,7 +545,7 @@ class Game:
         out = []
         for _ in range(n):
             if len(self.sides[seat].board) >= BOARD_MAX:
-                self.note("crowd", key=key, seat=seat)
+                self.note("crowd", key=key, seat=seat, n=n - len(out))
                 break
             m = Minion(self.new_id(), CARDS[key])
             self._sized(seat, m)

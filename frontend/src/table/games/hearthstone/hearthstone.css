@@ -344,6 +344,7 @@
 .hs-stone:is([data-can=spot], [data-aimed], [data-struck])::after { background: var(--t-aim); }
 /* The one that is chosen stands out, and the end of the line does not lie over it and its neighbour (a phone, 2026-12-29). */
 .hs-stone[data-aimed] { scale: 1.42; z-index: 4; }
+.hs-trough:has(.hs-stone[data-aimed]) .hs-price { visibility: hidden; } /* a price lay over the sign of what the Ember would do */
 .t-table[data-game=hearthstone]:has(.hs-stone[data-aimed]) .t-line circle { r: 4px; }
 .hs-price { --g: 40cqw !important; right: -8cqw; bottom: -8cqw; }
 /* While one is to be chosen, a stone or a card wears what choosing it does, larger than a price is: it is what one compares. */

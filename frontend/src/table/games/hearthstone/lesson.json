@@ -3,7 +3,7 @@
   "decks": {"you": "Paladin", "foe": "Warrior"},
   "later": "Do anything else you like, then end your turn.",
   "steps": [
-    {"say": "Rest on a card to read it, tap one to swap it, but keep this good hand.", "do": {"kind": "done"}},
+    {"say": "Rest on a card to read it, tap one to swap it, but keep this hand.", "do": {"kind": "done"}},
     {"say": "Burn The Field Marshal, and it gives 1 mana every turn.", "do": {"kind": "burn", "card": "The Field Marshal"}, "or": [{"kind": "burn"}],
       "else": [{"say": "Burn {card}, and it gives 1 mana every turn.", "do": {"kind": "burn"}}] },
     {"say": "Spend that mana on one of the cards you kept.", "do": {"kind": "play", "card": "you.hand", "at": "table"}, "or": [{"kind": "play"}, {"kind": "power"}],
