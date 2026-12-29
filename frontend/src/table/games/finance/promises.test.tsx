@@ -354,7 +354,7 @@ function slips(card: Partial<Card>, moves: Partial<Move>[], steps: Partial<Step>
   const make = vi.fn(), note = vi.fn();
   const board = { turn: 7, cards: {}, you: { floor: ['s1'] } };
   const table = { yours: true, moves: moves.map((m) => ({ id: `${m.kind}${m.x}`, label: '', source: 's1', why_not: null, ...m })), steps: steps.map((s, n) => ({ n, undoes: null, by: 'you', source: 's1', board, ...s })), step: { board } };
-  const play = { board, table, preview: null, bind: () => () => {}, rest: () => {}, make, note, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } } } as unknown as Play;
+  const play = { board, table, preview: null, bind: () => () => {}, el: () => null, rest: () => {}, make, note, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } } } as unknown as Play;
   const { container } = render(<Here.Provider value={play}><Credit id="s1" card={{ credit: 4, ...card } as Card} debt={card.debt!} lay={layoutOf(1728, 894)} room={292} /></Here.Provider>);
   return [...container.querySelectorAll('.fi-credit > *')].map((place) => {
     make.mockClear();
@@ -381,7 +381,7 @@ it('where a Debt has been paid back this turn no click borrows it again', () => 
 it('under a finger a slip first shows what it pays back, and pays at the second touch; a click pays at once', () => {
   const make = vi.fn(), rest = vi.fn(), pay = { id: 'repay1', label: '', kind: 'repay', x: 1, source: 's1', why_not: null } as Move, board = { turn: 7, cards: {}, you: { floor: ['s1'] } };
   const table = { yours: true, moves: [pay], steps: [], step: { board } };
-  const play = { board, table, preview: null, aimed: pay, bind: () => () => {}, rest, make, note: vi.fn(), pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } } } as unknown as Play;
+  const play = { board, table, preview: null, aimed: pay, bind: () => () => {}, el: () => null, rest, make, note: vi.fn(), pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } } } as unknown as Play;
   const { container } = render(<Here.Provider value={play}><Credit id="s1" card={{ credit: 1, debt: 1 } as Card} debt={1} lay={layoutOf(1728, 894)} room={292} /></Here.Provider>);
   const press = (pointerType: string) => { const slip = container.querySelector('.fi-slip-button')!; fireEvent(slip, new PointerEvent('pointerdown', { bubbles: true, pointerType })); fireEvent.click(slip, { detail: 1, clientX: 400 }); };
   press('touch');
