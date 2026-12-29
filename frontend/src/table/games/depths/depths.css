@@ -301,7 +301,7 @@
 .t-table[data-game=depths]:has(.dp[data-over]) .t-held-card { scale: .46; translate: 28% -28%; } /* over the depth it is meant for: it hid the boat it would hit, and what would be left of her (F6, 2026-12-29) */
 .t-table[data-game=depths] .t-float { font: 400 52px/1 var(--dp-face); text-transform: uppercase; -webkit-text-stroke: 9px #7d2413; }
 .t-table[data-game=depths] .t-float[data-way=good] { -webkit-text-stroke-color: #1f5f55; }
-.t-table[data-game=depths] .t-note { background: #e9e1ca; color: #14242b; border-radius: 2px; font-weight: 500; font-size: 16px; }
+.t-table[data-game=depths] .t-note.t-note { max-width: 420px; padding: 12px 26px 13px; font: 400 20px/1.14 var(--dp-face); text-transform: uppercase; letter-spacing: .035em; text-align: center; text-wrap: balance; } /* cut into the plate as all that is told is */
 /* Two portholes, and the board's own button to put the boat back. */
 .t-table[data-game=depths] .t-choice { padding: 0; background: none; box-shadow: none; }
 .t-table[data-game=depths] .t-choice-close { display: none; }
