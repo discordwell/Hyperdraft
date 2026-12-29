@@ -45,7 +45,7 @@ _PART = re.compile(r"\b(Ember|Glow|Trap): ")
 
 
 def picture(d: Def) -> str:
-    return f"/api/pic/card/beyond/{d.art}.png"
+    return f"/api/pic/{d.art}.webp" if d.art.startswith("fires/") else f"/api/pic/card/beyond/{d.art}.png"  # the later ones lie beside the board's own code
 
 
 def printed(d: Def, bonus: int = 0, across: bool = False) -> dict[str, Any]:
@@ -376,6 +376,10 @@ class Hearthstone(TableGame):
                     continue
                 out.append({"kind": "turned", "source": None, "targets": [], "set": {}, "shows": str(top.id), "drawn_from": f"zone:{by}.deck", "glance": True, "lasts": 1.7, "says": None})
                 show("burns", i, source=str(top.id), down=True, by=by, says=f"burns {top.d.name} from the deck")
+            elif what == "crowd" and not any(b["kind"] == "crowd" for b in out):
+                # Sworn Brothers came alone, for five stood there, and not a word said why (a player, 2026-12-29).
+                first(i)
+                show("crowd", i, targets=[str(e["at"].sides[e["seat"]].hero_id)], words="Side is full", good=False, by=by, says=f"has no room for {CARDS[e['key']].name}")
             elif what == "full" and e["seat"] == me:
                 first(i)
                 lost = next(c.d.name for c in e["at"].sides[me].grave if c.id == e["card"])
