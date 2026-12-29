@@ -97,8 +97,8 @@ export class Cartoon {
   readonly shapes: Shape[];
   readonly marks: Mark[] = [];
   readonly sun: [number, number];
-  /** A painting the size of the drawing, seen inside the outline `d`. */
-  picture: { image: CanvasImageSource; d: string } | null = null;
+  /** A painting the size of the drawing, seen inside the outline `d`; `a`: how much of the glass itself it covers. */
+  picture: { image: CanvasImageSource; d: string; a?: number } | null = null;
 
   constructor(readonly w: number, readonly h: number, ground: Ground) {
     this.shapes = [{ d: null, c: ground.c, cut: ground.cut, v: ground.v }];
