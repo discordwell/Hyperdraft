@@ -228,7 +228,7 @@ export default defineGame<DuelBoard>({
   tell,
   beat,
   leaves,
-  goesOn: (step, last) => (last.by === 'you' && letGo(step)) || undefined,
+  goesOn: (step, last) => (last.by !== 'you' ? undefined : step.by === 'foe' && step.kind === 'pass' && step.beats.length ? 'yours' : letGo(step) || undefined),
   reads,
   modeName,
   pickWord,

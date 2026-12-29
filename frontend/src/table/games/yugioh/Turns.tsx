@@ -50,7 +50,7 @@ const STRIKES = 0.28;
 /** Whose turn it is lies across the canal: one slab with a side for each. It comes up out of the water with the side of whoever has played, turns over
  *  in the air and falls on both banks with the other one up; then the water has it again. */
 export function TurnSign({ to, words, ms }: { to: Side; words: string; brief: boolean; ms: number }) {
-  const own = useRef<HTMLDivElement>(null);
+  const own = useRef<HTMLDivElement>(null), first = usePlay<DuelBoard>().board.turn <= 1; // nobody has played before it: it comes up as it lies
   useLayoutEffect(() => {
     const lands = still() ? undefined : setTimeout(() => {
       const at = footOf(own.current);
@@ -62,7 +62,7 @@ export function TurnSign({ to, words, ms }: { to: Side; words: string; brief: bo
     return () => clearTimeout(lands);
   }, [to, ms]);
   return (
-    <div className="yg-turn-sign" data-to={to} style={{ '--ms': `${ms}ms` } as CSSProperties} aria-live="polite" aria-label={words}>
+    <div className="yg-turn-sign" data-first={first ? '' : undefined} data-to={to} style={{ '--ms': `${ms}ms` } as CSSProperties} aria-live="polite" aria-label={words}>
       <div ref={own} className="yg-turn-slab" aria-hidden>
         <b data-face="you">{to === 'you' ? words : 'Your turn'}</b><b data-face="foe">{to === 'foe' ? words : 'Their turn'}</b><i data-edge="near" /><i data-edge="far" />
       </div>

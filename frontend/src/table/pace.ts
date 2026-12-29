@@ -269,7 +269,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     return { id, fresh, glance: about?.glance };
   };
   // The game says that it only goes on with the last step (the spell just read happens): done on the spot, whomever it falls on, and its card is not held up again.
-  const goes = n > 1 && theirs ? game.goesOn?.(step, last, steps) : undefined, does = goes === true || typeof goes === 'number';
+  const goes = n > 1 && theirs ? game.goesOn?.(step, last, steps) : undefined, does = goes === true || goes === 'yours' || typeof goes === 'number', mine = !theirs || goes === 'yours';
   const used = theirs ? usedBefore(steps, n, others) : 0, readable = theirs ? game.reads?.(step) : false;
   const first = used || readable === null || (does && step.source === last.source) ? null : hold(cardOf(step, last.board), last.board, theirs && readable !== false);
   const own = acts && !first?.fresh ? null : first;
@@ -286,7 +286,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const goesOn = onWith(n) || (theirs && step.targets.length > 0 && !points.length);
   if (step.placement !== null && step.placement in last.board.cards) points.push(step.placement);
   const reads = words.length ? reading(words[0]) * tempo(to.waited, OnYou) * (onWith(n + 1) && ANSWERS.test(steps[n + 1].kind) ? ASKS : 1) : 0;
-  const swift = USED[Math.min(theirs ? met : 0, USED.length - 1)] * (goesOn ? GOES_ON : 1); // what falls on you keeps its time
+  const swift = mine ? 1 : USED[Math.min(met, USED.length - 1)] * (goesOn ? GOES_ON : 1); // what falls on you keeps its time
   const turned = inside.map((b) => hold(cardIn(b.beat), b.board, !b.beat.glance));
   const upTo = (card: Held) => (card.fresh ? reading(words[first?.fresh ? 1 : 0] ?? 0) : KNOWN);
 
@@ -301,9 +301,9 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     const shows = (beat.lasts ?? 1) > 1 && on[i] !== OnYou && !at[i].some((id) => id in last.board.cards), f = shows ? OnThem : on[i];
     // The blow is on its way: what comes of it has the time.
     const leads = f === OnYou && on[i + 1] === OnYou && fallsOn(board(i - 1), board(i), [], game.dies) !== OnYou;
-    const there = i > 0 && !turned[i - 1] && at[i].some((id) => at[i - 1].includes(id)); // the eye is on it already
+    const eye = i ? at[i - 1] : goes === 'yours' ? [last.source, ...last.targets] : [], there = !turned[i - 1] && at[i].some((id) => eye.includes(id)); // the eye is on it already
     const next = LUNGES.test(beat.kind) ? Math.max(BLOWS[1], BLOWS[0] ** run) : again(run);
-    const all = BEAT[!theirs && f !== Aside ? OnYou : leads ? OnThem : f] * (beat.lasts ?? 1) * next * (there && (beat.lasts ?? 1) <= 1 ? THERE : 1) * tempo(to.waited, f) * (f === OnYou ? 1 : swift);
+    const all = BEAT[mine && f !== Aside ? OnYou : leads ? OnThem : f] * (beat.lasts ?? 1) * next * (there && (beat.lasts ?? 1) <= 1 ? THERE : 1) * tempo(to.waited, f) * (f === OnYou ? 1 : swift);
     return leads ? Math.max(all, Math.min(FLIES, BEAT[OnThem] * (beat.lasts ?? 1))) : shows ? Math.max(all, SHOWS) : all;
   });
   const { pace = PACE_MS } = to, lands = (of: Beat | Step<B>, has: number) => (landsAt(game as Reader<Board>, of, has * pace) ?? 0) / pace;

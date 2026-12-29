@@ -21,7 +21,7 @@
 .yg-dusk { position: absolute; inset: 0; z-index: -3; background: linear-gradient(#5d4a86, #b06a72); mix-blend-mode: multiply; opacity: 0; transition: opacity .6s; }
 .yg-court[data-sun=dusk] .yg-dusk { opacity: .62; }
 .yg-hush { position: absolute; inset: 0; z-index: -3; opacity: 0; transition: opacity .16s; pointer-events: none; } /* they make up their minds: all else falls back */
-.yg-hush[data-on] { opacity: 1; transition-duration: .5s; }
+.yg-hush[data-on] { opacity: 1; transition: opacity .4s .24s; }
 .yg-defs { position: absolute; width: 0; height: 0; }
 .yg-sign { width: 1em; height: 1em; flex: none; }
 
@@ -71,6 +71,8 @@
 .yg-shade path[data-sun=dusk] { fill: rgb(52 24 74 / .44); opacity: 0; }
 .yg-court[data-sun=dusk] .yg-shade path[data-sun=dusk] { opacity: 1; }
 .yg-court[data-sun=dusk] .yg-shade path[data-sun=noon] { opacity: 0; }
+/* until the coin lies there nothing knows who begins */
+.yg-court[data-tossed] :is(.yg-dusk, .yg-corner, .yg-shade path[data-sun=dusk]) { opacity: 0; } .yg-court[data-tossed] .yg-shade path[data-sun=noon] { opacity: 1; } .t-table:has(.yg-court[data-tossed]) .t-strip-turn { visibility: hidden; }
 .yg-front { fill: var(--front); }
 .yg-side-face { fill: var(--side); }
 .yg-grain { fill: url(#yg-grain); opacity: .28; } /* black where the stone is dark, clear where it is light: what `multiply` would make of it, which cost a render pass for each block in every picture */
@@ -92,7 +94,7 @@
 .yg-dims { background: linear-gradient(100deg, transparent 4%, rgb(24 20 58 / .78) 40% 60%, transparent 96%); }
 .yg-rift { position: absolute; left: 50%; top: 50%; width: calc(150 * var(--s)); height: calc(330 * var(--s)); margin: calc(-165 * var(--s)) calc(-75 * var(--s)); background: radial-gradient(closest-side, #fbf6ff 12%, #b48cff 34%, rgb(104 58 208 / .55) 62%, transparent); pointer-events: none; }
 .yg-light { background: radial-gradient(closest-side, #fffef4 45%, #ffe7a0); box-shadow: 0 0 calc(40 * var(--s)) calc(10 * var(--s)) rgb(255 224 130 / .9); }
-.yg-over { position: absolute; inset: 0; background: linear-gradient(135deg, var(--edge), var(--top) 30%, var(--front)); }
+.yg-over { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(135deg, var(--edge), var(--top) 30%, var(--front)); } .yg-over svg { width: 62%; aspect-ratio: 1; fill: none; stroke: var(--cut); stroke-width: 5; }
 .yg-block[data-ghost] { opacity: .92; }
 .yg-court[data-lands] .yg-pad[data-aimed] .yg-pad-top > * { opacity: 0; }
 .t-table:has(.yg-court:is([data-lands], [data-carry])) .t-held { display: none; } /* it is seen where it will stand, or goes itself */
@@ -115,12 +117,9 @@
 .yg-mon[data-fights] .yg-strength { opacity: 0; transition: none; } /* its number is in the fight, and comes back to it at home */
 .yg-edge { position: absolute; inset: 0; z-index: 1; display: flex; align-items: flex-end; justify-content: flex-start; gap: calc(4 * var(--s)); pointer-events: none; }
 .yg-block:not([data-ghost]) > .yg-body:not([data-held], [data-goes]) > :is(.yg-edge, .yg-passed) > * { pointer-events: auto; } /* what hangs out of a stone is still that stone */
-.yg-block[data-side=you] .yg-edge { align-items: flex-start; }
 .yg-block .yg-chip { font-size: min(calc(48 * var(--s)), calc(var(--w) * .26)); }
 .yg-strength { margin: 0 0 -.3em -.36em; }
-.yg-block[data-side=you] .yg-strength { margin: -.42em 0 0 -.3em; }
-.yg-aim { position: absolute; left: 32%; width: 36%; top: 12%; height: 24%; pointer-events: none; } /* where an arrow ends: on the picture, and never on the number, which hangs at the foot of theirs and at the head of yours */
-.yg-block[data-side=you] .yg-aim { top: auto; bottom: 14%; }
+.yg-aim { position: absolute; left: 32%; width: 36%; top: 12%; height: 24%; pointer-events: none; } /* where an arrow ends: on the picture, and never on the number, which hangs at the foot */
 .yg-strength .t-then { position: static; translate: none; transform: none; margin-left: .2em; padding: .06em .16em 0; } .yg-strength .t-stat[data-change] .t-now { opacity: .5; } /* both numbers whole, side by side */
 .yg-way { font-size: .62em; }
 .yg-chip.yg-becomes { background: var(--yg-gold); box-shadow: 0 .09em 0 #a8791c, 0 .22em .3em rgb(20 20 50 / .38); animation: yg-in .14s; } /* as gold as whatever is only looked at */
@@ -129,10 +128,8 @@
 .yg-way[data-way=down] { color: #6d2b6b; }
 .yg-chip[data-solid] .yg-way { color: inherit; } /* green on red is seen by few */
 .yg-back .yg-edge { align-items: flex-end; justify-content: center; }
-.yg-back[data-side=you] .yg-edge { align-items: flex-end; }
 .yg-back .yg-chip { font-size: max(13px, calc(24 * var(--s))); margin-bottom: -.35em; padding: .2em .32em; gap: .28em; }
 .yg-back .yg-chip .yg-sign { width: .95em; height: .95em; }
-.yg-back[data-side=you] .yg-edge .yg-chip { margin-bottom: 1.3em; } /* over the number of the monster that stands before it */
 .yg-sleeps { opacity: .85; }
 .yg-ask { color: #fff; background: var(--yg-red); box-shadow: 0 .09em 0 #741020, 0 .22em .3em rgb(20 20 50 / .38); animation: yg-beckon 2.4s ease-in-out infinite; }
 .yg-passed { position: absolute; top: -.5em; left: 50%; width: max-content; z-index: 1; display: grid; justify-items: center; gap: .2em; transform: translateX(-50%); font: 400 max(12px, calc(20 * var(--s)))/1 Nib, var(--t-font); white-space: nowrap; pointer-events: none; }
@@ -174,8 +171,9 @@
 .yg-last-night { background: rgb(12 8 34 / .74); }
 .yg-flash { position: absolute; inset: 0; z-index: 12; background: #fffdf2; opacity: 0; pointer-events: none; }
 .yg-looms { position: absolute; z-index: -1; inset: 22% -8% -12%; border-radius: 50%; background: radial-gradient(closest-side, rgb(16 12 40 / .82) 40%, rgb(16 12 40 / .5) 72%, transparent); pointer-events: none; }
-.yg-appears { position: absolute; z-index: 7; pointer-events: none; mask: radial-gradient(closest-side, #000 46%, rgb(0 0 0 / .72) 68%, transparent); }
-.yg-appears img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.yg-appears { position: absolute; z-index: 7; pointer-events: none; mask: radial-gradient(50% 62% at 50% 42%, #000 62%, rgb(0 0 0 / .72) 80%, transparent), linear-gradient(transparent, #000 5%); mask-composite: intersect; } /* its head is whole, up to the edge of the window */
+.yg-appears img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+.yg-strikes-last { z-index: 12; } /* under the life it strikes */
 .yg-appears::after { content: ''; position: absolute; inset: 0; background: radial-gradient(closest-side, transparent 52%, var(--el)); mix-blend-mode: soft-light; }
 .yg-wells { position: absolute; z-index: -2; translate: -50% -50%; background: radial-gradient(closest-side, var(--el) 26%, color-mix(in srgb, var(--el) 52%, transparent) 56%, transparent); pointer-events: none; }
 .yg-iced { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -208,6 +206,9 @@
 .yg-turn-sign { position: fixed; left: 50%; top: var(--yg-water); z-index: 45; width: 0; height: 0; perspective: 1000px; pointer-events: none; animation: yg-sign-shows var(--ms) both; }
 .yg-turn-slab { --deep: calc(max(9px, 17 * var(--s))); position: absolute; display: grid; transform-style: preserve-3d; translate: -50% -50%; font: 400 clamp(25px, calc(66 * var(--s)), 72px)/1 Nib, var(--t-display); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; animation: yg-turns-over var(--ms) both; }
 .yg-turn-sign[data-to=foe] .yg-turn-slab { animation-name: yg-turns-back; }
+.yg-turn-sign[data-first][data-to=you] .yg-turn-slab { animation-name: yg-comes-up; } .yg-turn-sign[data-first][data-to=foe] .yg-turn-slab { animation-name: yg-comes-up-red; }
+@keyframes yg-comes-up { 0% { transform: translateZ(-80px) rotateX(48deg) scale(.7); animation-timing-function: cubic-bezier(.2, .6, .4, 1); } 16% { transform: translateZ(170px) rotateX(26deg); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 28% { transform: rotateX(12deg); animation-timing-function: ease-out; } 34% { transform: translateZ(9px) rotateX(7deg); } 40%, 82% { transform: rotateX(12deg); animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 100% { transform: translateZ(-120px) rotateX(52deg) scale(.94); } }
+@keyframes yg-comes-up-red { 0% { transform: translateZ(-80px) rotateX(228deg) scale(.7); animation-timing-function: cubic-bezier(.2, .6, .4, 1); } 16% { transform: translateZ(170px) rotateX(206deg); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 28% { transform: rotateX(192deg); animation-timing-function: ease-out; } 34% { transform: translateZ(9px) rotateX(187deg); } 40%, 82% { transform: rotateX(192deg); animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 100% { transform: translateZ(-120px) rotateX(232deg) scale(.94); } }
 .yg-turn-slab b { grid-area: 1 / 1; padding: .3em 1.1em .18em; text-align: center; font-weight: 400; backface-visibility: hidden; transform: translateZ(calc(var(--deep) / 2)); background: linear-gradient(#fbf6ea, #e9dfcb); color: #1f3585; text-shadow: 0 1.5px 0 #fff; box-shadow: inset 0 0 0 2px #fffaf0, inset 0 0 0 calc(7 * var(--s)) #e4d8c1, inset 0 0 0 calc(9 * var(--s)) #b08a3c; }
 .yg-turn-slab b[data-face=foe] { transform: rotateX(180deg) translateZ(calc(var(--deep) / 2)); background: linear-gradient(#a9545f, #8a3d49); color: #ffe3c4; text-shadow: 0 2px 0 #571c28; box-shadow: inset 0 0 0 2px #c9727c, inset 0 0 0 calc(7 * var(--s)) #93444f, inset 0 0 0 calc(9 * var(--s)) #ffd9b0; }
 .yg-turn-slab i { position: absolute; left: 0; right: 0; top: calc(50% - var(--deep) / 2); height: var(--deep); background: #a99b84; }
@@ -252,7 +253,7 @@
 .yg-foe.t-place::after { inset: 0; border: 0; border-radius: 0; box-shadow: none; background: linear-gradient(rgb(255 70 60 / .34), rgb(255 70 60 / .12)); opacity: 1; }
 .yg-foe.t-place:not([data-can], [data-struck])::after { display: none; } /* nobody can strike there now: it only says why */
 .yg-foe.t-place[data-aimed]::after { background: linear-gradient(rgb(255 60 50 / .5), rgb(255 60 50 / .26)); }
-.yg-stance { position: absolute !important; z-index: 10; display: grid; justify-items: center; gap: .1em; padding: calc(14 * var(--s)) calc(18 * var(--s)); transform: translate(-50%, 0); font: 400 calc(46 * var(--s))/1 Nib, var(--t-font); }
+.yg-stance { position: absolute !important; z-index: 10; display: grid; justify-items: center; gap: .1em; padding: calc(14 * var(--s)) calc(18 * var(--s)); transform: translate(-50%, -100%); font: 400 calc(46 * var(--s))/1 Nib, var(--t-font); }
 .yg-stance.t-place::after { inset: calc(5 * var(--s)); border: 0; border-radius: 0; z-index: -1; background: #ffe2a0; box-shadow: inset 0 0 0 calc(4 * var(--s)) var(--yg-gold), 0 .1em .3em rgb(20 20 50 / .4); opacity: 1; }
 .yg-stance.t-place[data-aimed]::after { background: var(--yg-gold); }
 .yg-turns { padding: 0; }
@@ -265,12 +266,16 @@
 .yg-life-floor { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: grid; place-items: center; font-family: Nib, var(--t-font); font-weight: 400; line-height: .8; color: #93142f; }
 .yg-life[data-side=you] .yg-life-floor { color: #1f3a96; }
 .yg-life[data-low] .yg-life-floor { color: #c2182b; }
+.yg-court .yg-life[data-staged] { z-index: 13; } /* over whatever strikes it: it is read the whole time it falls */
+.yg-life[data-staged]::before { content: ''; position: absolute; inset: -14% -7%; z-index: -1; background: radial-gradient(closest-side, rgb(18 14 44 / .5), transparent); animation: yg-in .3s; } /* it lies in its own shade: read on every stone */
 .yg-life-floor { --rim: calc(2.6 * var(--s)); text-shadow: var(--rim) 0 #f6eedd, calc(-1 * var(--rim)) 0 #f6eedd, 0 var(--rim) #f6eedd, 0 calc(-1 * var(--rim)) #f6eedd, calc(.7 * var(--rim)) calc(.7 * var(--rim)) #f6eedd, calc(-.7 * var(--rim)) calc(.7 * var(--rim)) #f6eedd, calc(.7 * var(--rim)) calc(-.7 * var(--rim)) #f6eedd, calc(-.7 * var(--rim)) calc(-.7 * var(--rim)) #f6eedd; } /* read in any light */
 .yg-life-floor .t-then { display: none; }
 .yg-life-floor .t-stat[data-change] .t-now { opacity: 1; }
 .yg-loss { position: absolute; left: 50%; transform-origin: 0 50%; top: 86%; z-index: 7; padding: .16em .3em .06em; background: var(--yg-red); color: #fff3df; font: 400 calc(62 * var(--s))/1 Nib, var(--t-font); box-shadow: 0 .12em 0 #741020, 0 .3em .4em rgb(20 20 50 / .4); transform: translateX(-50%); white-space: nowrap; animation: yg-in .16s; }
 .yg-life[data-side=foe] .yg-loss { left: calc(100% + 8 * var(--s)); top: 12%; transform: none; } /* beside it: over it there is no room on a phone, and on it the life could not be read (29 December 2026) */
 .yg-life[data-side=you] .yg-loss { left: 0; top: 97%; transform: none; }
+.yg-life[data-staged] .yg-loss { left: calc(100% + 8 * var(--s)); top: 12%; transform: none; }
+.yg:not([data-phone]) .yg-court[data-asked] .yg-life[data-staged][data-side=you] .yg-loss { left: auto; right: calc(100% + 8 * var(--s)); } /* the question lies to its right */
 .yg-life:has(.yg-loss) { z-index: 7; } /* over the stones that stand before it and beside it, and their shadows */
 .yg-life[data-side=you]:has(.yg-loss) .yg-more { left: calc(100% - 14 * var(--s)); top: 99%; bottom: auto; } /* beside what this blow takes */
 .yg-loss[data-good] { background: #1c7a5e; box-shadow: 0 .12em 0 #0f4d3b, 0 .3em .4em rgb(20 20 50 / .4); }
@@ -343,8 +348,14 @@
 .yg-face-title { display: none; position: absolute; inset: auto 5cqw 5cqw; padding: 3cqw 2cqw 3.4cqw; background: rgb(28 33 64 / .88); color: #fff6e2; font: 600 max(13.5px, 11.6cqw)/1.06 var(--t-font); letter-spacing: -.01em; text-align: center; text-wrap: balance; }
 .yg-face[data-tone=spell] .yg-face-title { background: rgb(9 62 60 / .92); }
 .yg-face[data-tone=trap] .yg-face-title { background: rgb(62 22 66 / .92); }
-.t-table:has(.yg:not([data-phone], [data-short])) :is(.yg-hand, .t-held) .yg-face-title { display: block; }
-.t-table:has(.yg:not([data-phone])) :is(.yg-hand, .t-held) .yg-face[data-size=hand] .yg-face-numbers[data-low] { top: -4cqw; bottom: auto; }
+.t-table:has(.yg) :is(.yg-hand, .t-held, .yg-answer) .yg-face-title { display: block; }
+.t-table:has(.yg) :is(.yg-hand, .t-held, .yg-answer) .yg-face .yg-face-numbers[data-low] { top: -4cqw; bottom: auto; }
+/* On a phone too every card says what it is called, spells and traps as well, as large as its longest word lets it: nobody could say what they held (29 December 2026). */
+.t-table:has(.yg:is([data-phone], [data-short])) :is(.yg-hand, .t-held, .yg-answer) .yg-face-title { --free: min(100cqw, var(--t-step, 100cqw)); inset: auto calc(100cqw - var(--free) + 3px) 3px 3px; padding: 3px 1px 4px; font-size: clamp(7.5px, calc((var(--free) - 9px) / (var(--long) * .53)), var(--most, 13px)); line-height: 1; overflow-wrap: normal; }
+.t-table:has(.yg[data-phone]) .yg-hand .t-thing:not(:last-child) .yg-face-title { --free: calc(var(--t-step, 100cqw) - 5px); } /* they lean, and the next one lies over their foot */
+.t-table:has(.yg[data-short]) :is(.yg-hand, .t-held) .yg-face-title { --most: 11px; padding: 2px 1px 3px; }
+.t-table:has(.yg[data-short]) .yg-hand .yg-face[data-size=hand] .yg-face-numbers[data-low], .yg[data-short] .yg-hand .yg-face-numbers { top: -8px; left: -3px; } .t-table:has(.yg[data-short]) .yg-hand .yg-face-numbers .yg-chip[data-tone=attack] { font-size: 16px; } .yg[data-short] .yg-hand .yg-face-numbers .yg-chip:not([data-tone=attack]) { font-size: 11px; } /* between the two one sees who it is */
+.t-table:has(.yg:is([data-phone], [data-short])) .yg-hand .t-thing:last-child .yg-face-title, .t-table:has(.yg:is([data-phone], [data-short])) :is(.t-held, .yg-answer) .yg-face-title { --free: 100cqw; }
 .yg-hand { position: absolute; z-index: 8; transition: transform .3s, filter .2s; }
 .yg-court:is([data-asked], [data-words]) .yg-hand { filter: brightness(.58) saturate(.8); } /* it stays where it is while they ask, and steps back: what one holds is part of the answer (the owner's critic, 2026-12-25) */
 .yg-hand .t-hand { height: 100%; }
@@ -352,7 +363,15 @@
 .yg-held { display: block; }
 .yg-held .yg-ends { position: absolute; left: -.15em; top: 36%; z-index: 1; font-size: max(13px, calc(22 * var(--s))); padding: .2em .3em; } .yg-held .yg-ends .yg-sign { width: .9em; height: .9em; }
 .yg-hand .t-thing::after { display: none; }
-.t-play[data-holding] .yg-hand .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: 0 3%; } /* a step back, and the numbers at their feet still in the window */
+.yg[data-short] .yg-hand .t-hand-card { top: 0; aspect-ratio: auto; height: var(--yg-card-h); } .t-table:has(.yg[data-short]) :is(.yg-hand, .t-held) .yg-held, .t-table:has(.yg[data-short]) :is(.yg-hand, .t-held) .yg-held .yg-face { height: 100%; aspect-ratio: auto; } /* whole, down to its foot */
+/* Taken up by a finger it comes up, the same way whichever it is and wherever its places are; the others fall back. The frame let one stay down whose place lay over it. */
+.yg:is([data-phone], [data-short]) .yg-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x, var(--x)), 0); }
+.yg:is([data-phone], [data-short]) .yg-hand .t-hand-card .yg-held { transform-origin: 50% 100%; transition: transform .14s cubic-bezier(.25, 1.35, .45, 1); }
+.yg:is([data-phone], [data-short]) .yg-hand .t-hand-card:is([data-raised], [data-held=tap]) .yg-held { transform: translateY(-5px) scale(1.22); }
+.yg[data-phone] .yg-hand .t-hand-card .yg-held { transform-origin: 50% 0; } .yg[data-phone] .yg-hand .t-hand-card:is([data-raised], [data-held=tap]) .yg-held { transform: scale(1.12); } /* there is room below; above stand the buttons */
+.yg:is([data-phone], [data-short]) .yg-hand .t-hand-card:is([data-raised], [data-held=tap]) .yg-face { box-shadow: 0 0 0 3px var(--yg-gold), 0 5px 0 3px var(--front), 0 0 20px 4px rgb(255 205 92 / .8); }
+.t-play[data-holding] .yg:is([data-phone], [data-short]) .yg-hand .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) .yg-face-art { filter: brightness(.7) saturate(.8); }
+.t-play[data-holding] .yg:not([data-short]) .yg-hand .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: 0 3%; } .t-play[data-holding] .yg[data-short] .yg-hand .t-hand-card { translate: none; } /* a step back, and the numbers at their feet still in the window */
 .yg-hand .t-hand-card[data-can=use] .yg-face { box-shadow: 0 0 0 3px var(--yg-gold), 0 5px 0 3px var(--front), 0 0 18px rgb(255 205 92 / .55), 0 12px 16px rgb(20 20 50 / .4); }
 .yg-hand .t-hand-card[data-can=spot] .yg-face { box-shadow: 0 0 0 4px var(--yg-gold), 0 5px 0 4px var(--front), 0 12px 16px rgb(20 20 50 / .4); }
 .yg-hand .t-hand-card[data-aimed] .yg-face { box-shadow: 0 0 0 6px #ff3434, 0 12px 16px rgb(20 20 50 / .4); }
@@ -360,7 +379,7 @@
 .t-hand-card:is([data-raised], [data-held=tap], [data-can=spot]) .yg-held .yg-face-art { filter: none; }
 
 /* ---- the buttons: slabs too */
-.yg-corner { position: absolute; z-index: 9; display: flex; align-items: flex-end; justify-content: flex-end; pointer-events: none; }
+.yg-corner { transition: opacity .18s; position: absolute; z-index: 9; display: flex; align-items: flex-end; justify-content: flex-end; pointer-events: none; }
 .yg-court[data-done] .yg-corner { opacity: 0; transition: opacity .1s; } /* nothing more is asked; a press there still goes on to the end */
 .yg-controls { flex-direction: row; align-items: stretch; gap: calc(12 * var(--s)); }
 .yg-controls .t-button { flex-direction: column; min-height: 0; border-radius: 0; font: 400 max(17px, calc(33 * var(--s)))/1 Nib, var(--t-font); }
@@ -372,16 +391,15 @@
 .yg-controls .t-button:active:not([aria-disabled=true]) { transform: translateY(calc(8 * var(--s))); }
 
 /* ---- an attack: two numbers that meet */
-.yg-fight { position: absolute; z-index: 12; display: grid; justify-items: center; gap: calc(5 * var(--s)); transform: translate(-50%, -50%); pointer-events: none; }
-.yg-big { display: flex; align-items: center; gap: .1em; padding: .1em .2em .02em; background: #f6eedd; color: #b8202f; font: 400 calc(68 * var(--s))/1 Nib, var(--t-font); box-shadow: 0 .07em 0 #c4b8a2, 0 .2em .3em rgb(20 20 50 / .45); }
+.yg-fight { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+.yg-big { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: .1em; padding: .1em .2em .02em; background: #f6eedd; color: #b8202f; font: 400 calc(68 * var(--s))/1 Nib, var(--t-font); box-shadow: 0 .07em 0 #c4b8a2, 0 .2em .3em rgb(20 20 50 / .45); }
 .yg-big[data-tone=guard] { color: #1f3585; }
 .yg-fight[data-by=you] .yg-big:last-child, .yg-fight[data-by=foe] .yg-big:first-child { translate: 0 var(--back); transition: translate .3s cubic-bezier(.3, 0, .3, 1); } /* it goes with the one that attacks */
 .yg-fight[data-by] .yg-big:is(:first-child, :last-child)[data-ends] { transition: translate .11s calc(var(--meets) - .11s) cubic-bezier(.7, 0, 1, .7); }
 .yg-big .yg-sign { width: .56em; height: .56em; }
 .yg-big:first-child { animation: yg-from-above .3s cubic-bezier(.4, 0, .3, 1.5); }
 .yg-big:last-child { animation: yg-from-below .3s cubic-bezier(.4, 0, .3, 1.5); }
-.yg-big[data-ends] { --go: -1; }
-.yg-big[data-ends][data-who=foe] { --go: 1; }
+.yg-big { --go: -1; } .yg-big[data-who=foe] { --go: 1; } /* towards the other */
 .yg-big[data-ends=wins] { z-index: 1; animation: yg-wins .34s calc(var(--meets) - .06s) both; }
 .yg-big[data-ends=held] { animation: yg-held .34s calc(var(--meets) - .06s) both; }
 .yg-big[data-ends=broken] { animation: yg-broken .36s var(--meets) cubic-bezier(.3, .3, .7, 1) both; }
@@ -602,11 +620,11 @@
 @keyframes yg-in { from { opacity: 0; } }
 @keyframes yg-rise { from { opacity: 0; transform: translateY(60px); } }
 @keyframes yg-crack { from { stroke-dashoffset: 260; } }
-@keyframes yg-wins { 18% { transform: translateY(calc(var(--go) * .42em)) scale(1.12); } 36% { transform: translateY(calc(var(--go) * .42em)) scale(1.3); } }
-@keyframes yg-held { 18% { transform: translateY(calc(var(--go) * .3em)); } 60% { transform: translateY(calc(var(--go) * -.3em)) rotate(-3deg) scale(.94); } }
-@keyframes yg-broken { 14% { transform: translateY(calc(var(--go) * -.16em)) rotate(5deg) scale(1.06); opacity: 1; } 100% { transform: translate(.5em, calc(var(--go) * -1.1em)) rotate(24deg) scale(.8); opacity: 0; } }
-@keyframes yg-from-above { from { transform: translateY(calc(-120 * var(--s))); opacity: 0; } }
-@keyframes yg-from-below { from { transform: translateY(calc(120 * var(--s))); opacity: 0; } }
+@keyframes yg-wins { 18% { transform: translate(-50%, -50%) scale(1.14); } 36% { transform: translate(-50%, -50%) scale(1.36); } }
+@keyframes yg-held { 18% { transform: translate(-50%, -50%) scale(1.06); } 60% { transform: translate(-50%, calc(-50% + var(--go) * -.3em)) rotate(-3deg) scale(.94); } }
+@keyframes yg-broken { 14% { transform: translate(-50%, calc(-50% + var(--go) * -.16em)) rotate(5deg) scale(1.06); opacity: 1; } 100% { transform: translate(calc(-50% + .5em), calc(-50% + var(--go) * -1.1em)) rotate(24deg) scale(.8); opacity: 0; } }
+@keyframes yg-from-above { from { transform: translate(-50%, calc(-50% - 90 * var(--s))); opacity: 0; } }
+@keyframes yg-from-below { from { transform: translate(-50%, calc(-50% + 90 * var(--s))); opacity: 0; } }
 @keyframes yg-turn { from { transform: perspective(900px) rotateY(180deg) scale(.6); } }
 @keyframes yg-beckon { 50% { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .yg-turn-sign .yg-turn-slab { animation: none; } .yg-turn-sign[data-to=foe] .yg-turn-slab { transform: rotateX(180deg); } .yg-back .yg-body { animation: none !important; } .yg-dusk, .yg-shade path, .yg-fight[data-by] .yg-big:is(:first-child, :last-child)[data-ends] { transition: none; } .yg-water { display: none; } }
@@ -638,6 +656,7 @@
 .yg[data-phone] .yg-loss { left: 0; top: 74%; transform: none; font-size: 30px; }
 .yg[data-phone] .yg-life[data-side=foe] .yg-loss { left: calc(100% + 4px); top: 12%; bottom: auto; }
 .yg[data-phone] .yg-life[data-side=you] .yg-loss { top: auto; bottom: 98%; } /* under it stands what they can take (28 December 2026) */
+.yg[data-phone] .yg-life[data-staged] .yg-loss { left: auto; right: -8px; top: 74%; bottom: auto; font-size: 34px; } /* whole in the window, beside whoever strikes */
 .yg[data-phone] .yg-life:has(.yg-loss) { z-index: 15; }
 .yg[data-phone] .yg-mon .yg-strength { margin-left: 0; }
 .t-table:has(.yg[data-phone]) .t-float:is([data-of$='.atk'], [data-of$='.def']) { margin-top: -22px; font-size: 22px; -webkit-text-stroke-width: 5px; } /* over the numbers: beside its own stands that of the next one */
@@ -649,7 +668,6 @@
 /* A finger's question, on a phone and on its side: letting it be and putting back share one place, firing has its own over it, and
  * nothing that comes there means the opposite of what one has just touched there. */
 .yg:is([data-phone], [data-short]) .yg-question { --big: clamp(56px, calc(var(--yg-under) * .34), 84px); --fires: 44px; }
-.yg[data-short] .yg-stance { transform: translate(-50%, -100%); } /* over its head: at its foot it lay on the hand (29 December 2026) */
 .yg[data-short] .yg-question { --big: 62px; }
 .yg[data-short] .yg-question .yg-says:not([data-reads]) { display: none; } /* the strip says it: here it lay on the very monsters one weighs (29 December 2026) */ .yg[data-short] [data-asked]:not([data-turned]) .yg-chain { top: calc(4px + var(--wide) * .67); } /* two lines, under the card they are about */
 .yg:is([data-phone], [data-short]) .yg-question .yg-controls { flex: none; flex-direction: column-reverse; gap: 10px; min-height: min(138px, calc(var(--yg-under) - 110px)); margin-bottom: 8px; } /* as high as with both, where there is room: nothing moves at a touch */
@@ -666,10 +684,10 @@
 .yg[data-phone] .yg-question[data-many] .yg-controls:is(*, :has([data-back])) { flex: 0 0 100%; flex-direction: row-reverse; justify-content: center; }
 .yg[data-phone] .yg-question[data-many] .yg-controls .t-button { width: 150px !important; }
 /* What it costs stands behind your piles, where your buttons are gone, and not on the words. */
-.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] :is(.yg-loss, .yg-danger, .yg-spared) { left: 57.5vw; top: 0; bottom: auto; font-size: 27px; }
-.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] :is(.yg-danger, .yg-spared) { font-size: 20px; }
-.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] .yg-more { left: auto; right: calc(100% - 100vw + 12px); top: 36px; font-size: 17px; }
-.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you]:has(.yg-loss, .yg-danger, .yg-spared) { z-index: 3; }
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you]:not([data-staged]) :is(.yg-loss, .yg-danger, .yg-spared) { left: 57.5vw; top: 0; bottom: auto; font-size: 27px; }
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you]:not([data-staged]) :is(.yg-danger, .yg-spared) { font-size: 20px; }
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you]:not([data-staged]) .yg-more { left: auto; right: calc(100% - 100vw + 12px); top: 36px; font-size: 17px; }
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you]:not([data-staged]):has(.yg-loss, .yg-danger, .yg-spared) { z-index: 3; }
 .yg[data-phone] .yg-held .yg-face-numbers .yg-chip[data-tone=attack] { font-size: min(20cqw, calc(68cqw / max(1, var(--n, 1) - 1))); padding: .16em .14em .08em; } /* as large as what the next card leaves to see */
 .yg[data-phone] .yg-held .yg-chip[data-tone=attack] .yg-sign { display: none; }
 /* while its weather goes over a phone, the card in the middle steps aside: it would lie over all it is about */
@@ -857,8 +875,8 @@
 .yg-strikes .yg-body { animation: yg-pic-strikes 4.6s infinite both cubic-bezier(.4, 0, .3, 1); }
 .yg-target .yg-body { animation: yg-pic-falls 4.6s infinite both; }
 .yg-target .yg-crack { animation: yg-pic-crack2 4.6s infinite both; }
-.yg-strength-screen .yg-fight { left: calc(864 * var(--s)); top: calc(286 * var(--s)); animation: yg-pic-numbers 4.6s infinite both; }
-.yg-strength-screen .yg-big { animation: none; }
+.yg-strength-screen .yg-fight { inset: auto; display: grid; justify-items: center; gap: calc(5 * var(--s)); transform: translate(-50%, -50%); left: calc(864 * var(--s)); top: calc(286 * var(--s)); animation: yg-pic-numbers 4.6s infinite both; }
+.yg-strength-screen .yg-big { position: static; transform: none; animation: none; }
 .yg-strength-screen .yg-loss { left: calc(1018 * var(--s)); top: calc(150 * var(--s)); animation: yg-pic-numbers 4.6s infinite both; }
 @keyframes yg-pic-comes { 0%, 12% { transform: none; opacity: 1; } 28%, 60% { transform: translateY(calc(232 * var(--s))); opacity: 1; } 70%, 92% { transform: translateY(calc(290 * var(--s))) scale(.94); opacity: 0; } 93% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes yg-pic-crack { 0%, 49% { opacity: 0; } 51%, 70% { opacity: 1; } 71%, 100% { opacity: 0; } }
@@ -868,4 +886,15 @@
 @keyframes yg-pic-falls { 0%, 62% { opacity: 1; transform: none; } 72%, 92% { opacity: 0; transform: translateY(calc(40 * var(--s))) scale(.94); } 93% { transform: none; opacity: 0; } 100% { opacity: 1; } }
 @keyframes yg-pic-crack2 { 0%, 34% { opacity: 0; } 37%, 100% { opacity: 1; } }
 @keyframes yg-pic-numbers { 0%, 24% { opacity: 0; } 32%, 74% { opacity: 1; } 82%, 100% { opacity: 0; } }
-@media (max-width: 700px) { .yg-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -9%) scale(1.16); } }
+
+/* A browser moves a finger's tap onto the nearest thing that answers a press: a touch on a card 10 px beside "Let it happen" let it happen (29 December 2026). One that has a look of its own while it is pressed counts as such a thing, and keeps its tap. */
+.yg .t-thing:active { --pressed: 1; }
+.yg-stands-up { z-index: 10; } .yg-stands-up img { object-position: 50% 35%; }
+/* a note stands clear of the number that hangs over a card's head */
+.t-table:has(.yg) .t-note { margin-top: -20px; }
+/* the card you answer with is in one place, and its words lie beside its way */
+.yg-answer[data-held=drag] .yg-face { opacity: .16; }
+.yg:not([data-phone], [data-short]) .yg-question:has(.yg-answer[data-held=drag]) .yg-says { transition: translate .16s; translate: calc(-100% - 40 * var(--s)) calc(100% + 96 * var(--s)); }
+/* who aims at somebody is done with the panel that offered something else */
+.t-table:has(.yg-court[data-fight]) .t-choice:not(:has([data-aimed])) { opacity: 0; pointer-events: none; }
+.yg[data-short] .yg-pad { z-index: 5; } .yg[data-short] .yg-pad-top small { font-size: 11px; } .yg[data-short] .yg-pad[data-half] small { display: none; }

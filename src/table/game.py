@@ -159,6 +159,11 @@ class TableGame:
         can list them: a preview then calls sure only what is. None: ``looks`` deals are drawn."""
         return None
 
+    def tries(self, game: Any, seat: str) -> Optional[list[Any]]:
+        """Deals (``fork.as_world``) that between them put every card the other side may hold hidden wherever it may lie: a move is said to win the match only if it does in
+        all of them. Default: ``worlds``. None: a few are drawn, which is enough where ``foresee`` itself knows from the open cards whether anything could step in."""
+        return self.worlds(game, seat)
+
     def heard(self, game: Any, action: Action) -> str:
         """What the other side is told of ``action``, taken in ``game``: its label, unless that names something hidden
         ("Plays a secret"); "" for what does not concern it."""
