@@ -1,7 +1,7 @@
 /**
  * "Again" is answered at the press: what the last page says goes, and the table is cleared, yours to your side and theirs to theirs, while the next match is asked for. So the page that is
  * turned then is the bare table, and the next one is laid on it: they do not shine through each other (all twelve games, 2026-12-29). A game that clears its table itself hangs
- * something of its own over it in the same press (`turnsBehind`), and nothing is done here.
+ * something of its own over it in the same press (`turnsBehind`), and nothing is done here. What a board draws beside its things goes by its own CSS: `.t-table[data-clears]`.
  */
 import { goesFirst, isHung } from '../../turning';
 import { say } from '../audio';
@@ -13,7 +13,7 @@ const ROOM = 0.18;
 
 /** Gives back what lays all of it down again: no match has come. */
 export function clearsTable(end: HTMLElement | null): () => void {
-  const page = end?.closest('.t-table');
+  const page = end?.closest<HTMLElement>('.t-table');
   if (!end || !page || isHung() || still() || document.hidden || typeof end.animate !== 'function') return () => {};
   const { innerHeight: high, innerWidth: wide } = window, all: Animation[] = [];
   all.push(end.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SAID_MS, easing: 'ease-out', fill: 'forwards' }));
@@ -24,6 +24,10 @@ export function clearsTable(end: HTMLElement | null): () => void {
     all.push(el.animate([{ translate: '0 0' }, { translate: `0 ${y}px` }], { duration: GOES_MS, delay: Math.min(MOST_MS, i * APART_MS), easing: 'cubic-bezier(.35, .1, .8, .6)', fill: 'forwards', composite: 'add' }));
   });
   if (things.length) say('back', { gain: 3 });
+  page.dataset.clears = '';
   goesFirst(Promise.allSettled(all.map((a) => a.finished)));
-  return () => { for (const a of all) a.cancel(); };
+  return () => {
+    delete page.dataset.clears;
+    for (const a of all) a.cancel();
+  };
 }
