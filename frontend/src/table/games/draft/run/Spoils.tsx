@@ -35,7 +35,8 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
   const own = useRef<HTMLDivElement>(null);
   const room = useRoom(own);
   const phone = usePhone();
-  const size = fit(fits.length, room.w, room.h, 12, 290), high = Math.max(room.h * 0.7, room.h - (rest.length ? 34 + 21 * Math.ceil(rest.length / 3) : 0)), tiles = tiled(fits.length, room.w - 16, high);
+  const names = !phone ? 1 : room.w < 480 ? 2 : 3; // side by side: three on a phone held upright cut the names
+  const size = fit(fits.length, room.w, room.h, 12, 290), high = Math.max(room.h * 0.7, room.h - (rest.length ? 34 + 21 * Math.ceil(rest.length / names) : 0)), tiles = tiled(fits.length, room.w - 16, high);
   useGlide(root, held ?? '', () => ({ how: 'over', at: seatOf(root.current), opens: true }), run.cards);
   useEffect(() => { if (held) say('ready', { after: 0.35 }); }, [held]);
   // What is left of their deck goes back to them, and the card that was taken goes on with you.
@@ -58,7 +59,7 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
   const others = rest.length > 0 && (
     <section className="dr-others" aria-label="No land of yours pays for these">
       <h2 data-say={`You can take one of these, but no land in your deck pays ${coloursOf(colours.join(''), 'or')}.`}><LandSign />{colours.map((c) => <Pip key={c} of={c} />)}</h2>
-      <Lines names={rest} cards={run.cards} columns={phone ? 3 : 1} ghost={held /* it is where one holds it up, and glides there */} />
+      <Lines names={rest} cards={run.cards} columns={names} ghost={held /* it is where one holds it up, and glides there */} />
     </section>
   );
   return (

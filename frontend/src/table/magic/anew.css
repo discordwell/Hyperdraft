@@ -6,6 +6,8 @@
 .mx-anew > p { grid-area: 4 / 1 / 5 / 3; margin: 1cqw 0 0; padding: 2cqw 2.6cqw; border-radius: 0 0 2.4cqw 2.4cqw; background: #fffdf6; white-space: pre-line; overflow: hidden; font-size: 7.2cqw; } .mx-anew[data-long='1'] > p { font-size: 6.5cqw; } .mx-anew[data-long='2'] > p { font-size: 5.7cqw; } .mx-anew[data-long='3'] > p { font-size: 4.9cqw; }
 .mx-anew > strong { position: absolute; right: 2.6cqw; bottom: 2.2cqw; padding: .1em .45em; border-radius: 2.2cqw; background: linear-gradient(#fffdf6, #f3e8d2); box-shadow: 0 0 0 1cqw #17130f; font: 700 9cqw/1.15 var(--t-font); }
 
+.mx-anew:has(> p:empty) { grid-template-rows: auto minmax(0, 1fr) auto; } .mx-anew > p:empty { display: none; } /* a land: its picture has the room */
+
 /* 1. An old print one points at, holds up or has to decide about: larger it was the same grey letters on black, only larger. */
 :is(.dr-pack-card:hover, .t-read, .dr-looked, [data-first] .t-hand-card, .t-announce-card:not(:has(.t-announce-words))) .mx-face[data-old] > .mx-anew { display: grid; }
 [data-first] .t-hand-card .mx-face[data-old] > .mx-face-cost { z-index: 2; }
