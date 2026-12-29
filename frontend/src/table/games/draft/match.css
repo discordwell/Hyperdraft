@@ -242,3 +242,5 @@
   [data-first] .t-hand-card .mx-face-name { display: grid; place-content: center; position: absolute; left: 4.5cqw; right: 4.5cqw; top: 66cqw; height: 24cqw; --fit: calc(86cqw / var(--one) / .53); background: color-mix(in srgb, var(--edge) 26%, #fffaf0); box-shadow: 0 0 0 1.5px #17130f; color: #14243c; text-align: center; text-wrap: balance; font: 600 clamp(10px, max(min(var(--fit), 13px), min(calc(86cqw / var(--two) / .53), 12.5px)), 13px)/1.04 var(--t-font); }
 }
 @media (hover: hover) { [data-dress=car] .mx-row :is(.mx-unit, .mx-other):not([data-tapped]):hover > .mx-unit-in { translate: 0 -5px; } [data-dress=car] .mx-row :is(.mx-unit, .mx-other):hover > .mx-unit-in > .t-painting { filter: brightness(1.1); } }
+/* The mark of a card one has won is whole where a phone shows the hand: at the head of the card, over its printed cost, which stands in signs at the other corner. */
+@media (max-height: 500px) and (orientation: landscape) { .t-table[data-game=draft] .t-hand-card .mx-won { left: auto; right: 4%; top: 2.5%; padding: .15em .55em; clip-path: none; font-size: 13px; } }

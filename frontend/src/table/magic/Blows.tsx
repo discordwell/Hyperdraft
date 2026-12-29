@@ -11,7 +11,7 @@ import { clockOf, isLast, useFallen } from './clock';
 import { graveOf, heaves, revives, wisps } from './dead';
 import { DRAWS, reach } from './reach';
 import { climbs, great, useRise } from './rises';
-import { flares, gives, jolts, stepsBack, weigh } from './felt';
+import { flares, gives, jolts, onTime, stepsBack, weigh } from './felt';
 import { RIP } from './rip';
 import { STEAMS, clears, passes, steam } from './steam';
 import { Stage, hardOf, hush, rowOf, stands, took, type Place } from './struck';
@@ -170,6 +170,7 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
     if (from && to && most >= 1.5) jolts(lying(), to.x - from.x, to.y - from.y, most, felt, false);
     const mine = hits.filter(([, t]) => t === board.you.id).reduce((sum, [, , n]) => sum + n, 0);
     if (mine) own.current?.querySelector('.mx-ache')?.animate([{ opacity: 0 }, { opacity: Math.min(0.95, 0.35 + mine * 0.08), offset: 0.12 }, { opacity: 0 }], { duration: 620, delay: lands, easing: 'ease-out' });
+    onTime(own.current?.parentElement); // by the clock of its number and its sound
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
@@ -261,6 +262,7 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
     if (does === 'burn' && ends) jolts(lying(), dx, dy, 12, lands, false);
     if (lit && from) bits.current?.add(bolt({ from: springs(item ? { x: from.x, y: from.y - from.h * 0.2 /* out of its painting */ } : from, first, top.by, own.current!.getBoundingClientRect()), to: hits.map((t) => lay(t)!), lands, much: Number(top.text.match(/(\d+) damage/)?.[1] ?? 2), last: ends, glow: glowOf(spell) }));
     else if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...lay(t)!, spent: !card(t), from: does === 'burn' ? from : null, n: null, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
+    onTime(own.current?.parentElement);
     return () => [strikes, ...gone].forEach((a) => a?.cancel()); // from there the frame takes it to its pile
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -276,6 +278,7 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
     heaves(pile);
     revives(face);
     bits.current?.add([ring(x, y, r.width, '#8a6fd0', 0, 380), ...(face ? wisps({ x, y }, () => { const f = face.getBoundingClientRect(); return f.width ? { x: f.left + f.width / 2 - home.left, y: f.top + f.height / 2 - home.top } : null; }, r.width) : []), ...burst(scrap, { x, y, dx: 0, dy: who === 'you' ? -1 : 1, wide: 1.1, n: 14, speed: 420, colours: ['#4b3a86', '#8a6fd0', '#fff6e2'], size: 0.7, falls: 700 })]);
+    onTime(own.current?.parentElement);
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
@@ -402,6 +405,19 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
 
   // The match is over: what the loser had falls off the table (`data-lost` in magic.css), and the shutters come down over their window. It stays dark round them until the last page.
   const ended = useRef(table.over !== null);
+  // On the last page the light falls on one of those who struck, and not on whoever stands in the middle (a Soldier that had done nothing; 2026-12-29).
+  const { over, steps } = table;
+  useEffect(() => {
+    if (!over || !lost) return;
+    const id = board[lost].id, hits = (steps[steps.length - 1]?.beats ?? []).flatMap((b) => ((b as { blows?: Hit[] }).blows ?? []).filter(([, to]) => to === id)), by = [...hits].sort((a, b) => b[2] - a[2]).find(([who]) => el(`thing:${who}`));
+    const timer = setTimeout(() => {
+      const at = by && lay(by[0]);
+      veil.current?.style.setProperty('--at', at ? `${at.x}px ${at.y}px` : '-40% 50%');
+    }, still() ? 0 : 460); // until then the die breaks there, and they walk home
+    return () => clearTimeout(timer);
+    // Once, as it is over.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [over !== null, lost]);
   useEffect(() => { // somebody looks at the table again: the die is where it was
     if (!lost && table.over) out.clears();
   }, [lost, table.over, out]);

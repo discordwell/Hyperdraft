@@ -219,7 +219,7 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
   const whole = fightOf(preview?.board as MagicBoard | undefined)?.result, change = whole ? null : preview?.change(`${who}.life`);
   const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !change ? { least, most, asked: !!board.ask /* told anew then: a part of it may have come true already */ } : null, 0);
   const to = typeof change?.to === 'number' ? change.to : null, dies = to !== null && to <= 0 && side.life > 0; // a spell that wins is told like a blow that does (the critic, 2026-12-24: "-1" beside the die read "d1")
-  const after = will ?? went ?? (dies ? { least: to!, most: to! } : null), says = lifeSays(board, who, after ?? (to === null ? null : { least: to, most: to }), after && !dies ? fight : null);
+  const after = will ?? went ?? (dies ? { least: to!, most: to! } : null), says = side.life <= 0 || isLast(table.beat) ? undefined /* nothing explains itself any more once the end has begun: "-3 life. At 0 they lose." */ : lifeSays(board, who, after ?? (to === null ? null : { least: to, most: to }), after && !dies ? fight : null);
   const waits = board.ask?.kind === 'mulligan' ? board.active === who : who === 'you' && table.yours; // before the first turn, who begins
   return (
     <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name} data-say={says}>
