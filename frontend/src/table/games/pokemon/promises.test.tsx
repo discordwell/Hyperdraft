@@ -10,7 +10,8 @@ import game from './index';
 import recorded from '../../recorded/pokemon.json';
 import { PokemonHand } from './Hand';
 import { force } from './Mon';
-import type { PokemonBoard } from './types';
+import { markSays } from './says';
+import type { Card, PokemonBoard } from './types';
 
 declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
 
@@ -296,6 +297,12 @@ it('the last Energy that is discarded for an attack tells the attack, and counte
   expect(none('alone', { name: 'Evolution', lacks: 'Duskull and Pidgey' })).toMatch(/, with none in the deck for Duskull and Pidgey$/);
   const asks = { ask: { ...ASK, where: 'play', lay: { many: 3, each: 10, put: { [foe]: 2 } } } };
   expect(game.tell!(step({ by: 'you', label: '1 damage counter', targets: [foe], beats: [{ kind: 'counters', on: foe, n: 10, left: 40 }] }, board(40)), board(50, asks))).toBe('puts 3 damage counters: 3 on Charmander (70\u00a0→\u00a040\u00a0HP)');
+});
+
+// Bloodmoon Ursaluna ex had just knocked one out, the next was still to be chosen, and its sign said "It can't attack this turn" (2026-12-29).
+it.each([[true, 'this turn'], [false, 'in its next turn']])('one that rests is said to rest in the turn in which it does (now: %s)', (now, when) => {
+  const card = { ...cards[me], side: 'foe', notes: ["Can't attack"], attacks: [{ name: 'Blood Moon', cannot: now ? "Bloodmoon Ursaluna ex can't attack this turn" : undefined }] } as unknown as Card;
+  expect(markSays("Can't attack", card, { ...fight, whose_turn: 'foe' } as unknown as PokemonBoard)).toContain(when);
 });
 
 // "Strike for 0" lay where "Hail Blade" had just been pressed, and the next press gave the whole turn away (2026-12-29). So does whatever may be left with nothing chosen.

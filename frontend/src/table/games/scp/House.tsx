@@ -115,7 +115,7 @@ function DoorSlab({ id, place, i, s, mine, aimed, hangs }: { id: string; place: 
       {sees ? <><Sign is={door.door!} /><Stat of={`${id}.strength`} floats={false} /></> : <span className="scp-door-blind">?</span>}
       {mine && sees && !shut && (board.run?.dark && board.run.place === `cell/${place}` // it had its price there still, and the guards waited to be asked (2026-12-28)
         ? <span className="scp-door-price" data-stays="" data-say={SAYS.stays}><Sign is="close" not /></span> : <Closes at={door.cost} />)}
-      {aimed && shut && <span className="scp-door-toll" data-no={through || price === null ? '' : undefined}>{through ? <>{door.door === 'shot' ? '−' : '+'}{door.bite}<Sign is={door.door === 'shot' ? 'burn' : 'heat'} /></> : price === null ? '✕' : <><Sign is="coin" />{price}</>}</span>}
+      {aimed && shut && <span className="scp-door-toll" data-no={!door.past && (through || price === null) ? '' : undefined}>{door.past /* The Borrowed Lock lay ready, and a red cross stood there (2026-12-29) */ ? <Sign is="walk" /> : through ? <>{door.door === 'shot' ? '−' : '+'}{door.bite}<Sign is={door.door === 'shot' ? 'burn' : 'heat'} /></> : price === null ? '✕' : <><Sign is="coin" />{price}</>}</span>}
     </Thing>
   );
 }
@@ -163,6 +163,7 @@ const BREATH = [2.6, 2.2, 1.8, 1.45, 1.2, 1];
 
 function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: number; s: Site; seen: Scp; flight: Flight | null; looked: boolean }) {
   const play = usePlay<Scp>(), { board, table, aim, aimed, hold } = play;
+  const no = !!hold?.source && table.moves.some((m) => m.source === hold.source && m.placement === cell.place && m.why_not !== null); // a post held over a full cell was played upstairs (2026-12-29)
   const guards = board.you.side === 'guards', id = cell.card, card = id === null ? undefined : board.cards[id], sees = known(card);
   const r = s.house.places[place], c = corridorOf(s, place), who = sideOf(board, 'guards'), office = place === 0;
   const aimedAt = aimed?.placement?.replace('heat/', 'cell/'), meant = !hold && (aim === `place:${cell.place}` || aimedAt === cell.place) && !(aimed && aimedAt !== cell.place);
@@ -184,7 +185,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
     <>
       <Place
         name={cell.place} theirs={cell.place} className="scp-cell" style={box(r)} label={placeName(place)}
-        data-office={office ? '' : undefined} data-drop="" data-seen={sees ? '' : undefined} data-guards={guards ? '' : undefined} data-meant={meant ? '' : undefined}
+        data-office={office ? '' : undefined} data-drop="" data-seen={sees ? '' : undefined} data-guards={guards ? '' : undefined} meant={no}
         data-say={office ? SAYS.office(board[who].hand_size, board.office.open_to_run !== false) : id === null ? SAYS.empty(guards) : undefined} onClick={() => why && table.yours && play.note(why, `place:${cell.place}`)}
       >
         {office ? <Office who={who} seen={seen} /> : id !== null && (

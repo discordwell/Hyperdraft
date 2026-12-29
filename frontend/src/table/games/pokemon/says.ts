@@ -65,7 +65,7 @@ export const MARKS: Readonly<Record<string, { name: string; says: string }>> = {
   "Can't retreat": { name: "Can't retreat", says: "It can't retreat" },
   'Attacks and retreat cost 1 more': { name: '1 Energy more', says: 'Its attacks and its retreat each cost 1 Energy more' },
 };
-export const markSays = (note: string, card: Card, board: PokemonBoard): string => `${MARKS[note]?.says ?? note} ${board.whose_turn === card.side ? 'this turn' : 'in its next turn'}.`;
+export const markSays = (note: string, card: Card, board: PokemonBoard): string => `${MARKS[note]?.says ?? note} ${board.whose_turn === card.side && (note !== "Can't attack" || card.attacks?.some((a) => a.cannot)) ? 'this turn' : 'in its next turn'}.`; // it had just attacked, and "this turn" was over for it (2026-12-29)
 
 export const worthSays = (prizes: number): string => `When it is Knocked Out, the other side takes ${prizes} Prize cards.`;
 
