@@ -7,7 +7,7 @@
  * back comes back changed (`varied`, and the drum by chance). One phrase is the court's own: E B C, B A, G♯ A F, G♯; its answer goes up to D
  * and all the way home. When they have the upper hand the sun goes down in it: one note of the seven sinks, G♯ to G (`shaded`), and the same
  * phrase is another. Close to the end it hurries (`PACE`): with claps and the phrase when they are nearly beaten, the drum alone when you are.
- * The match ends on the open fifth A E: won, that falls home to D major, where the bowls of the last page are; lost, it sinks a step, to G minor.
+ * The match ends on the flute's high E and fingers that run out: won, it is home in D major, where the bowls of the last page are; lost, the flute sinks, to G minor.
  */
 import type { Music, Note } from '../../audio';
 import { knock } from '../../audio/stuff';
@@ -456,8 +456,11 @@ export default {
   },
   begin,
   ends: {
-    // The open fifth, under the bowl that rings on: whose court is it?
-    holds: [ends('pipes', 0.9, 2, -0.4, 45, 9), ends('pipes', 1.3, 1, 0.35, 52, 9)],
+    // The flute behind the wall holds one note, and the fingers run slower and slower: whose court is it? (Not the open fifth A E: Depths holds that.)
+    holds: [
+      ends('ney', 0.8, 2, 0.5, 76, 4.6), ends('ney', 6.2, -1, 0.5, 76, 4.4),
+      ...[1.2, 1.42, 1.65, 1.89, 2.14, 2.42, 2.73, 3.08, 3.48, 3.95, 4.5, 5.15, 5.9, 6.8, 7.9].map((at, i) => ends('ka', at, 3 - i * 0.6, 0.15)), ends('dum', 1.2, -3), ends('dum', 3.48, -6),
+    ],
     // With the first bowl it is home, and in the sun: its own phrase on D, and the hands.
     win: [
       ends('dum', 0.24, 1), ends('low', 0.24, 1, 0.05, 50, 1.6), ends('pipes', 0.24, 2, -0.4, 54, 5.4), ends('pipes', 0.5, 1, 0.35, 57, 5.2),

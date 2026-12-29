@@ -40,13 +40,13 @@ export function spray(box: HTMLElement | null, kind: Kind, { x, y, dx = 0, dy = 
     const bit = document.createElement('i');
     bit.className = 'fi-bit';
     bit.dataset.kind = kind;
-    Object.assign(bit.style, { width: `${px}px`, height: `${px}px` });
+    Object.assign(bit.style, { width: `${px}px`, height: `${px}px`, opacity: '0' }); // nothing to be seen before it is thrown
     if (of) Object.assign(bit.style, { backgroundImage: `url(${of})`, backgroundPosition: `${20 + Math.random() * 60}% ${20 + Math.random() * 60}%`, backgroundSize: `${size * 6}px auto` });
     fly(box, bit, Array.from({ length: POINTS }, (_, k): Keyframe => {
       const t = k / (POINTS - 1), s = t * life / 1000;
       return kind === 'dust'
         ? { translate: `${x + vx * s * (1 - 0.6 * t)}px ${y + vy * s * (1 - 0.6 * t) - 14 * t}px`, scale: String(0.5 + 1.5 * t), opacity: 0.6 * (1 - t) }
         : { translate: `${x + vx * s}px ${y + vy * s + gravity * s * s / 2}px`, rotate: `${spin * s}deg`, scale: kind === 'coin' ? `${Math.max(0.15, Math.abs(Math.cos(t * 9 + i)))} 1` : '1', opacity: t < 0.72 ? 1 : (1 - t) / 0.28 };
-    }), { duration: life, delay: wait });
+    }), { duration: life, delay: wait, fill: 'forwards' });
   }
 }
