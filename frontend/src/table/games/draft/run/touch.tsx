@@ -212,7 +212,7 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
       cancelAnimationFrame(hand.frame);
       hang();
       say('lift', { pan: pan(e.clientX) });
-      Object.assign(own.style, { position: 'absolute', left: `${-width / 2}px`, top: `${-Math.min((whole ? width * 1.393 : r.height) / 2, 130)}px`, width: `${width}px`, height: `${width * 1.393}px`, margin: '0', transform: 'none', transformOrigin: '50% 130px', transition: 'transform .16s' });
+      Object.assign(own.style, { position: 'absolute', left: `${-width / 2}px`, top: `${-Math.min((whole ? width * 1.393 : r.height) / 2, 130)}px`, width: `${width}px`, height: `${whole ? width * 1.393 : r.height}px`, margin: '0', transform: 'none', transformOrigin: '50% 130px', transition: 'transform .16s' });
       copy.current?.replaceChildren(own);
     };
     const move = (e: PointerEvent) => {
@@ -504,25 +504,23 @@ function closes(el: HTMLElement, way: Animation, to: DOMRect, ms: number): void 
   last.onfinish = last.oncancel = () => { delete el.dataset.flies; };
 }
 
-/** The painting on a card as it is printed, in parts of its size: how far from its top its middle lies, and how wide it is. */
-const PAINTED = { middle: 0.3325, wide: 0.912 };
 /** A card goes into its line: it flies there as the whole card it was, closes round its painting as it comes, and lies in it after `ms`. */
 function intoLine(el: HTMLElement, card: HTMLElement, from: DOMRect, to: DOMRect, ms: number): void {
   // The face keeps its own clothes: dressed as the copy it lost what makes a card of it, and a black box with letters a hand high flew to the pile (eleven picks of eleven, 2026-12-29).
-  const own = document.createElement('div'), high = from.width * 1.393, scale = to.width / PAINTED.wide / from.width, half = to.height / high / scale / 2;
+  const own = document.createElement('div'), high = card.offsetHeight * (from.width / (card.offsetWidth || from.width)) || from.width * 1.393, small = Math.max(0.13, (to.height * 1.5) / high);
   const list = el.closest('.dr-two')?.getBoundingClientRect(), y = to.top + to.height / 2, to_y = list ? Math.max(list.top, Math.min(list.bottom, y)) : y; // under the edge of its list: it goes in there
   own.className = 'dr-copy dr-flight';
   const face = copyOf(card);
   face.removeAttribute('style');
   own.append(face);
-  Object.assign(own.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${high}px`, transformOrigin: `50% ${PAINTED.middle * 100}%` });
+  Object.assign(own.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${high}px` });
   el.closest('.dr')!.parentElement!.append(own);
-  const [dx, dy] = [to.left + to.width / 2 - from.left - from.width / 2, to_y - from.top - high * PAINTED.middle], side = (1 - PAINTED.wide) * 50;
-  const whole = 'inset(0% 0% 0% 0% round 5.5% / 3.95%)', strip = `inset(${(PAINTED.middle - half) * 100}% ${side}% ${(1 - PAINTED.middle - half) * 100}% ${side}% round 0%)`;
+  // The card one has read is seen all the way, whole, and grows smaller into its row. (Cut down to a strip of its painting on the way, it went out of sight at the head of the list; 2026-12-29.)
+  const [dx, dy] = [to.left + to.width / 2 - from.left - from.width / 2, to_y - from.top - high / 2];
   const flight = own.animate([
-    { transform: 'none', clipPath: whole, easing: 'cubic-bezier(.4,0,.5,1)' },
-    { transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(${1 + (scale - 1) * 0.5})`, clipPath: whole, offset: 0.45, easing: 'cubic-bezier(.4,0,.6,1)' },
-    { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, clipPath: strip },
+    { transform: 'none', easing: 'cubic-bezier(.4,0,.5,1)' },
+    { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 10}px) scale(${(1 + small) / 2})`, offset: 0.5, easing: 'cubic-bezier(.4,0,.6,1)' },
+    { transform: `translate(${dx}px, ${dy}px) scale(${small})` },
   ], { duration: ms, fill: 'forwards' });
   flight.onfinish = flight.oncancel = () => own.remove();
   el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: ms });

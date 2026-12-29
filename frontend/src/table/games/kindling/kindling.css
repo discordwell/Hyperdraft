@@ -266,6 +266,14 @@
 @media (hover: hover) { .kin-seal[data-aimed] .kin-seal-cost.kin-seal-cost { left: 50%; bottom: auto; top: 92%; translate: -50% 0; } } /* over it hangs the card one holds */
 .kin-spot[data-front]:has(.kin-seal) { z-index: 5; } /* before the cups of the shadows: what it costs lay under them (a new player, 2026-12-29) */
 .kin-seal-cost svg { display: block; width: 1em; height: 1em; }
+/* Two of them, large, where a card was let go that can be either: which is meant is asked (`Both`). The line from the card, which waits in the hand, would lie across them. */
+.kin-both { position: absolute; display: flex; gap: calc(var(--s) * .3); translate: min(max(-50%, 10px - var(--x)), var(--right) - 100% - 10px) -50%; pointer-events: none; } .kin-both[hidden] { display: none; }
+.kin-both > .kin-seal { position: relative; flex: none; translate: none; pointer-events: auto; cursor: pointer; } .kin-both > .kin-seal::after { display: none; }
+.kin-both > .kin-seal > .kin-verb { font-size: max(1em, 14px); }
+.kin-both .kin-seal-cups { display: flex; align-items: center; justify-content: center; --c: calc(var(--s) * .42); background: #f4e6c4; }
+.kin-both-away { position: absolute; inset: 0; z-index: 4; margin: 0; padding: 0; border: 0; background: #1c263033; cursor: pointer; }
+.kin-spot:has(.kin-both:not([hidden])) { z-index: 8 !important; }
+.t-table:has(.kin-both:not([hidden])) .t-line { display: none; }
 .kin-seal-candle { width: .3em; height: .9em; border-radius: .08em; background: linear-gradient(#ffb42a 0 30%, #fbf1d9 30%); }
 .t-play[data-holding] :is(.kin-power, .kin-reach) { visibility: hidden; } /* the seal hangs there now */
 .kin-lets { position: absolute; left: 0; top: 0; z-index: 25; pointer-events: none; }
@@ -883,5 +891,3 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 .kin[data-strikes] :is(.kin-will, .kin-blow) { opacity: 0; transition: opacity .1s; }
 .kin[data-strikes] .kin-at[data-then] { animation: none; }
 @media (min-width: 701px) and (max-height: 500px) { .kin-asks.kin-bill[data-of=open] { --p: 30px; left: 33%; top: 45%; width: calc(960 * var(--u)); padding: 6px 12px 8px; gap: 5px; } .kin-bill > b { font-size: 15px; } .kin-bill ul { gap: 5px; } .kin-bill li { gap: 9px; } .kin-bill p { font-size: 12.5px; line-height: 1.2; } }
-/* On a small screen two signs have room beside the bell; a third stood on the lights of their bench. The match lies on the table there anyway. */
-@media (max-width: 700px), (max-height: 500px) { .kin-still:has(> :nth-child(3)) > [data-of=feed] { display: none; } }

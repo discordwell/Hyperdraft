@@ -200,7 +200,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** The press closed a description by its shade: what lay dark under it is not pressed (it ended a turn; Nine Fires on a phone, 2026-12-29). */
   const shaded = useRef(false);
   /** A button in full view beside a mere plate, which the press on it closes as well: it is pressed at the first touch (Clankers on a phone, 2026-12-29). A thing one would take up is read first. */
-  const through = useRef<HTMLElement | null>(null), passes = useRef(false);
+  const through = useRef<HTMLElement | null>(null), passes = useRef(false), onShown = useRef(false); // the last: the press began on the card of theirs that is held up
   const pressedAt = useRef<Pressed>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect; left?: number } | null>(null);
@@ -1041,8 +1041,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return mount.contains(under) && dataset(under, 'hand') === null;
     };
 
+    /** The card of theirs that is held up lets every press through to what lies under it: a pile opened, where "I have read it" was meant. */
+    const overShown = (e: PointerEvent) => !!live.current.table.shows && [...document.querySelectorAll('.t-announce-card:not(.t-thing), .t-announce-card:not(.t-thing) > *')].some((part) => part.contains(e.target as Element) || inside(part.getBoundingClientRect(), e.clientX, e.clientY));
     const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined, touch: e.pointerType !== 'mouse', n: (pressedAt.current.n ?? 0) + 1 };
       strayed.current = false;
+      onShown.current = overShown(e);
       const shade = (e.target as Element).closest?.<HTMLElement>('.t-read-shade');
       shaded.current = !!shade;
       const under = shade ? buttonUnder(e.clientX, e.clientY) : null;
@@ -1059,7 +1062,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
     const clicking = (e: MouseEvent) => {
       if (passes.current) return;
-      if ((strayed.current || shaded.current) && e.detail > 0) {
+      if ((strayed.current || shaded.current || onShown.current) && e.detail > 0) {
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -1071,6 +1074,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
     const down = (e: PointerEvent) => {
       const s = live.current;
+      if (onShown.current) return;
       if (s.by === 'drag' && s.table.yours && !s.sent) {
         if (e.pointerId !== acting.current && !e.isPrimary) return;
         drop(); // nothing else is down: it was let go where the page did not see it
@@ -1214,6 +1218,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
 
     const up = (e: PointerEvent) => {
+      if (onShown.current && !another(e)) { // read: it goes on at once. Who has held it with a finger goes on as that is lifted (`keep`)
+        if (performance.now() - (pressedAt.current.at ?? 0) < PRESS_MS) live.current.table.next();
+        return;
+      }
       if (another(e)) return;
       clearTimeout(timer);
       belated(e);

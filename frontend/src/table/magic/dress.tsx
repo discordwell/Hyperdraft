@@ -4,6 +4,7 @@
  * look is a stylesheet of its own under `.mx[data-dress=<name>]`, over the plain one in `magic.css`.
  */
 import type { ComponentType, CSSProperties, ReactNode } from 'react';
+import type { FaceProps } from '../module';
 import type { Who } from '../types';
 import { Painting } from '../kit';
 import { ground } from './mana';
@@ -24,6 +25,8 @@ export interface Dress {
   /** Under everything. `colours`: those of a side's deck, as far as they are known. */
   Ground: ComponentType<{ board: MagicBoard; colours: Record<Who, Colour[]> }>;
   Land: ComponentType<LandProps>;
+  /** What a card looks like that lies open: in the hand, on the stack, in a question. Without it: the printed one. */
+  Face?: ComponentType<FaceProps<Card>>;
   /** Where a side's lands will lie, while there are fewer than this many. */
   Empty?: ComponentType<{ lands: number }>;
   /** `now`: the number; `after`: what the fight on the table leaves of it. */

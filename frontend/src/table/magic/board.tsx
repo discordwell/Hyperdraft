@@ -4,12 +4,12 @@
  * In a fight the attackers come to the middle and blockers stand before them, each pair tied together, and every one that
  * will fall, what gets through and both lives after it are shown before anybody agrees to it.
  */
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { say as hear } from '../audio';
 import { Here, type Play } from '../here';
 import type { Beat, Move, Step, Who } from '../types';
-import { aboutOf, type BoardProps } from '../module';
+import { aboutOf, type BoardProps, type FaceProps } from '../module';
 import { useSeasoned } from '../seasoned';
 import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Stat, Thing, unpack, useArrival, usePlay, Words, type Preview } from '../kit';
 import { changeAt, diesByDefault, fatesOf, goesHome } from '../kit/compare';
@@ -18,7 +18,7 @@ import { still } from '../kit/motion';
 import { standsBeside } from './beside';
 import { Blows, standsIn } from './Blows';
 import { InAir, clockOf, isLast, metIn, useAir, useEnded, useFallen, useFlying, useForetold } from './clock';
-import { Face, useFlat, useLarge } from './face';
+import { Face as Printed, useFlat, useLarge } from './face';
 import { fit } from './fit';
 import { useGift } from './gift';
 import type { Point } from '../kit/drift';
@@ -43,6 +43,7 @@ import { athome, buriedIn, cardAt, COLOURS, drawn, fightOf, has, lastTold, outOf
 
 const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 const Worn = createContext<Dress>(plain);
+const useFace = () => useContext(Worn).Face ?? Printed;
 
 // ------------------------------------------------------------------------------------------------ what will come of it
 
@@ -319,7 +320,7 @@ function hangs(id: string, lies: HTMLElement | null): Hangs | null {
  *  table, lies in a pile at the right, the next one on top, or at the left where it would lie on what it is aimed at or on what is asked
  *  for; on a phone, where that can be the whole row, over the hand. */
 function Stack() {
-  const play = usePlay<MagicBoard>(), { board, card, el, table, game } = play, Held = game.Face, asks = table.yours || table.lookingBack;
+  const play = usePlay<MagicBoard>(), { board, card, el, table, game } = play, Held = game.Face, Face = useFace(), asks = table.yours || table.lookingBack;
   const box = useRef<HTMLDivElement>(null), stands = useRef(new Map<string, Hangs | null>()), was = useRef(new Map<string, DOMRect>()), told = useRef<string | null>(null);
   const top = board.stack[0], here = new Set(board.stack.map((it) => it.id)); // a counterspell is aimed at what lies under it
   for (const it of board.stack) {
@@ -528,6 +529,7 @@ const TO: Readonly<Record<string, string>> = { top: 'Keep it on top', bottom: 'P
 /** The top cards of the library, looked at. One or two, it is one question and has one shape (2026-12-24): over each where it comes to lie, under it the
  *  answers that keep it, and under all of them what sends them away. */
 function LookedAt({ moves }: { moves: Move[] }) {
+  const Face = useFace();
   const { board, preview, card } = usePlay<MagicBoard>();
   const seen = [...new Set(moves.flatMap((m) => m.targets))], one = seen.length < 2;
   const { you } = (preview?.board as MagicBoard | undefined) ?? board, top = preview || you.top.length ? you.top : seen;
@@ -563,8 +565,8 @@ export function useStays(asks: ReactNode): ReactNode {
 }
 
 /** A question the game asks, with the answers that are on no card. */
-export const Asked = () => useStays(asked(usePlay<MagicBoard>()));
-function asked({ board, table, card, laid, el }: Play<MagicBoard>): ReactNode {
+export const Asked = () => useStays(asked(usePlay<MagicBoard>(), useFace()));
+function asked({ board, table, card, laid, el }: Play<MagicBoard>, Face: ComponentType<FaceProps<Card>>): ReactNode {
   const { ask } = board;
   if (!table.yours || !ask || !['choice', 'target', 'divide', 'mulligan'].includes(ask.kind) || giftOf(table.moves)) return null; // what is only given stands on the big button
   const words = ask.lay ? [] : table.moves.filter((m) => ['choose', 'mark', 'keep', 'mulligan'].includes(m.kind) && !m.targets.length);
@@ -760,7 +762,7 @@ function useTaken(): '' | undefined {
 }
 
 function Table({ board, table }: BoardProps<MagicBoard>) {
-  const { name: dress, Ground, Tells } = useContext(Worn);
+  const { name: dress, Ground, Tells } = useContext(Worn), Face = useFace();
   const { preview, hold, card } = usePlay<MagicBoard>(), soon = useSoon() as unknown as Play;
   const page = table.page!;
   const now = useMemo(() => lastTold(fightOf(board), table.steps as Step<MagicBoard>[], table.step?.n ?? 0), [board, table.steps, table.step]), told = useForetold(now);

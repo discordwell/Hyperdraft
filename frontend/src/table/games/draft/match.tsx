@@ -1,6 +1,6 @@
 /** A match in the dining car: a land is a pane, a spent one has its blind down, and what is still open lights that side's cloth. */
 import { useEffect, useRef, useState } from 'react';
-import { COLOURS, type Dress } from '../../magic';
+import { Anew, COLOURS, type Dress } from '../../magic';
 import { introSeen, lessonAt, markIntro } from '../../memory';
 import { usePlay } from '../../kit';
 import type { MagicBoard } from '../../magic';
@@ -33,6 +33,7 @@ function Tells({ asked }: { asked: boolean }) {
 
 export const diningCar: Dress = {
   name: 'car',
+  Face: Anew,
   Ground,
   Tells,
   Land: ({ colour, tapped, pays }) => <Pane of={colour ?? COLOURS[0]} blind={tapped || (pays && 'half')} />,
