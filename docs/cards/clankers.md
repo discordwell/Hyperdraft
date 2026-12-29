@@ -75,6 +75,15 @@ The other cards and the older decks of the CLAN set are in the code and are not 
 
 - **Mirth's sudden wins are left as they are** (29 December 2026). In 38 of 130 matches (Hard without play-outs on both seats) it won in one turn out of 24 workshop or more, 11 of them by its fourth turn. The other side had seen it: 5 to 16 robots stood there the turn before, 10 in the middle. And it could have done something: of the turns it could have played instead some lived through the blow in 33 of the 38, in all 11 of the early ones, and in 18 some went on to win. Joybomb was in 26, Swarm Surge in 22; the number the board foretells was a third of what came, as it says itself ("What they play first is not counted").
 
+- **Both levels stand where they shall for somebody new** (the school, 29 December 2026: a model that knows card games and not this one, four decks against the other three, both seats): it wins 32 ±6 of 100 against Hard (76 of 240) and 62 ±8 against Regular
+  (90 of 144). At our own page newcomers had won every match against Hard, six of six: few matches of good players say nothing about a level. Who begins seems to matter more to a newcomer than to the bots: against Hard 40 of 100 won as first and 23 as second (17 ±12 apart),
+  between bots the first wins 53. It lies with Ethos (14 of 30 as first, 5 as second), Mirth (13, 7) and Bulwark (11, 5), not with Forge (10, 11); nobody has looked into why.
+- **What Hard does not see: a blow that comes partly out of the hand.** Before it ends a turn it asks whether what stands across from it surely wins (`win.py`), and there the other hand is blank. What the hand adds it learns only from its play-outs, and the quick player
+  in them overlooks wins. So its Forge sends everything against Mirth's crowd, or stays at home before one Joybomb too many. In 32 of the 76 matches Hard lost to the school's newcomers the last blow was larger than all the power that stood there as the turn began.
+- **The mend is ready and is not in, on purpose:** branch `cards/why-hard-clankers` (`Level.heeds`: whoever plays the turns on takes a win of its turn that no block can stop, with its hand; the lines of a visiting AI have had that for long). It makes Hard harder, and Hard is where it
+  shall be. Take it when Hard is to be harder. On 212 turns out of Hard's matches against itself the choice differs in 37, and from there the new one wins 5.4 ±4.4 of 100 more (80 whole matches each way). Whole matches of the new Hard against the old one were ended early, when it was clear that it stays out: 56 ±7 of 100 for the new one in 178,
+  all of them as the first player, who wins 53 anyway: no proof. So first count it from both seats, and the decks again: Forge gained most. It thinks about a third longer (six matches).
+
 **Tried, and did not work**
 
 - Holding Ethos's second turn by a Cascade that needs somebody to hit: 80 of 750 deals with 15 or more after 79. By 3 compute in the second player's second turn: about 7.5 of 100 after 10.5, and it touches every deck. By a Core for 4: 3 of 600 deals with 20 or more after 29, but its third turn is halved too.
