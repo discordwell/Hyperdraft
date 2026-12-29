@@ -183,7 +183,10 @@ export function PlayProvider({ game, table, begins = false, children, strip, ove
   const [chosen, setWays] = useState<Move[] | null>(null);
   const [nowhere, setNowhere] = useState(NONE);
   const [raised, setRaised] = useState<string | null>(null);
-  const [looking, setLooking] = useState<Look | null>(null);
+  const [lookedAt, setLooking] = useState<Look | null>(null);
+  // Behind a first hand that is held up nothing is pointed at: what a mine gives stood over the card that lay before it (Minecraft, 2026-12-29).
+  const looking = begins ? null : lookedAt;
+  useLayoutEffect(() => { if (!begins) setLooking(null); }, [begins]);
   const [notes, setNotes] = useState<Note | null>(null);
   const [preview, setPreview] = useState<Asked | null>(null);
   const [winner, setWinner] = useState<Move | null>(null); // of the few things what is held can go to, the one that wins the match: known before it is aimed at

@@ -111,6 +111,11 @@ export const markIntro = (game: string): void => write(INTRO, [...new Set([...re
 /** Where each game's first lesson stands: the match it is given in, or null once it is over. Not there: it was never begun. */
 const LESSON = 'hyperdraft:table:lesson';
 const lessons = (): Record<string, string | null> => read<Record<string, string | null>>(LESSON, {});
+const HANDS = 'hyperdraft:table:hands';
+/** Whether each of these cards has been in a first hand of this game here. */
+export const knowsHand = (game: string, names: readonly string[]): boolean => { const known = read<Record<string, string[]>>(HANDS, {})[game] ?? []; return names.every((name) => known.includes(name)); };
+export const markHand = (game: string, names: readonly string[]): void => { const all = read<Record<string, string[]>>(HANDS, {}); write(HANDS, { ...all, [game]: [...new Set([...all[game] ?? [], ...names])] }); };
+
 export const lessonAt = (game: string): string | null | undefined => lessons()[game];
 /** `at`: the match it is given in, or the draft. */
 export const lessonIn = (game: string, at: string): void => write(LESSON, { ...lessons(), [game]: at });
