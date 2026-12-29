@@ -6,7 +6,7 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Shown } from "./door.ts";
 import { lay } from "./pace.ts";
 import type { Ev, Fight, Man } from "./rules.ts";
-import { clone } from "./rules.ts";
+import { clone, seat } from "./rules.ts";
 
 /** What the page shows at a moment. `night`: the round it is in, or null by day. `total`: the hours handed over in this turn so far. */
 export type Now = { readonly fight: Fight; readonly playing: boolean; readonly night: number | null; readonly total: number; /** And by each of his, who has handed over anything. */ readonly by: ReadonlyMap<number, number> };
@@ -44,6 +44,7 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
     case "sits": v.sits = e.on; break;
     case "horn": v.horn = { left: false, now: true }; break;
     case "aim": v.aim = [e.id, ...v.aim.filter((id) => id !== e.id)]; break;
+    case "seat": seat(v.crew, e.id, e.to); break;
     case "signs": ((m) => m !== undefined && (m.free = 0))(find(v, e.id)); break;
     case "join":
       gone(v, e.man.id);
@@ -95,7 +96,8 @@ export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => 
   const run = useRef<Run | null>(null), tells = useRef(each);
   tells.current = each;
   if (run.current?.of !== shown) {
-    const plays = shown.ev.length > 0 && shown.was !== null;
+    // Whoever was set down on another place by hand sits there already.
+    const plays = shown.ev.length > 0 && shown.was !== null && shown.ev[0]!.t !== "seat";
     run.current = { of: shown, at: plays ? lay(shown.ev, shown.fight.over).at : [], v: clone(plays ? shown.was! : shown.fight), i: 0, night: null, total: 0, by: new Map(), done: !plays };
   }
   useEffect(() => {

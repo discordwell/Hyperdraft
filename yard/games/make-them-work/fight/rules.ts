@@ -18,6 +18,8 @@ const HELD = 10;
 const MOST_WORKS = 3000;
 /** What Doug's own work costs him for each step he is on. */
 const TIRED = 1;
+/** What it costs to have somebody of his row sit somewhere else in it, however far that is. The owner, 2026-12-29: "I'd like the option to spend energy to relocate people." */
+export const MOVING = 1;
 /** The day a gift is wanted back, and what it is made of. */
 export const DUE = 3;
 const GIFT = { energy: 3, cards: 2 } as const;
@@ -110,6 +112,8 @@ export type Ev =
   | { readonly t: "pair"; readonly a: number; readonly b: number }
   | { readonly t: "sits"; readonly on: boolean }
   | { readonly t: "aim"; readonly id: number }
+  /** Somebody takes another place in his row: the `to`th from the left, once they have got up. */
+  | { readonly t: "seat"; readonly id: number; readonly to: number }
   | { readonly t: "horn" }
   /** Somebody comes into the room, down from upstairs or, with `man`, from outside. */
   | { readonly t: "arrive"; readonly id: number; readonly man?: Man; readonly top?: true }
@@ -616,6 +620,12 @@ function finish(f: Fight, night: boolean, ev: Log): void {
   morning(f, ev);
 }
 
+/** Somebody of a row takes the `to`th place in it, and the others close up. */
+export function seat(row: Man[], id: number, to: number): void {
+  const i = row.findIndex((m) => m.id === id);
+  if (i >= 0) row.splice(to, 0, ...row.splice(i, 1));
+}
+
 /** The hours a Job Offer takes somebody with: so many for each in his row. */
 export const offerLimit = (f: Pick<Fight, "crew">, each: number): number => each * f.crew.length;
 /** The numbers of a card's first verb, for what is asked before it is played. */
@@ -658,8 +668,9 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
       if (who === "all") ev?.push({ t: "cans", side: 0, by: 0, n });
     },
     last(times) {
-      const m = mine(a);
-      f.crew.push(...f.crew.splice(f.crew.indexOf(m), 1));
+      const m = mine(a), to = f.crew.length - 1;
+      seat(f.crew, m.id, to);
+      ev?.push({ t: "seat", id: m.id, to });
       for (let i = 0; i < times; i++) work(f, 0, m, ev);
     },
     sip(times) {
@@ -835,6 +846,7 @@ export const outdoes = (a: Man, b: Man): boolean => a.who !== b.who && !b.rivals
 export type Do =
   | { readonly key: string; readonly kind: "end" | "overtime" | "sit" | "horn" }
   | { readonly key: string; readonly kind: "aim"; readonly at: number }
+  | { readonly key: string; readonly kind: "seat"; readonly at: number; readonly to: number }
   | { readonly key: string; readonly kind: "play"; readonly uid: string; readonly a: number | null; readonly b: number | null };
 
 /** Whether a card for the open table would do anything now: emails can only go where there are some. */
@@ -866,6 +878,8 @@ export function idle(f: Fight, uid: string): Missing | null {
   return missing.includes(null) ? null : missing[0]!;
 }
 
+/** The key of having somebody of his row sit in the `to`th place of it. */
+export const seatKey = (id: number, to: number): string => `seat:${id}:${to}`;
 /** Everything that can be done now. */
 export function legal(f: Fight): readonly Do[] {
   if (f.over !== null) return [];
@@ -884,6 +898,7 @@ export function legal(f: Fight): readonly Do[] {
   out.push({ key: "sit", kind: "sit" });
   if (f.room.length > 1) for (const m of f.room) if (!m.full && m.id !== f.aim[0]) out.push({ key: `aim:${m.id}`, kind: "aim", at: m.id });
   if (f.horn?.left === true) out.push({ key: "horn", kind: "horn" });
+  if (f.energy >= MOVING) f.crew.forEach((m, i) => f.crew.forEach((_, to) => to !== i && out.push({ key: seatKey(m.id, to), kind: "seat", at: m.id, to })));
   return out;
 }
 
@@ -911,6 +926,11 @@ export function apply(f: Fight, key: string, ev: Log = null): Fight {
       ev?.push({ t: "aim", id: at });
       break;
     }
+    case "seat":
+      f.energy -= MOVING;
+      seat(f.crew, Number(x), Number(a));
+      ev?.push({ t: "seat", id: Number(x), to: Number(a) });
+      break;
     case "play": play(f, x!, id(a), id(b), ev);
   }
   return f;

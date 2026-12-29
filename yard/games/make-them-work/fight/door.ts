@@ -28,10 +28,11 @@ function said(f: Fight, a: Do): string {
     case "sit": return f.sits ? `${PEOPLE[ME]!.name} gets up` : `${PEOPLE[ME]!.name} sits down`;
     case "horn": return "Lean on the horn";
     case "aim": return `${whoIs(f, a.at)} first`;
+    case "seat": return `Relocate ${whoIs(f, a.at)} to place ${a.to + 1}`;
     case "play": return `${words.name(cardOf(f, a.uid).id)}${a.a === null ? "" : `: ${whoIs(f, a.a)}`}${a.b === null ? "" : ` outdoes ${whoIs(f, a.b)}`}`;
   }
 }
-const acts = (f: Fight): readonly FightAct[] => legal(f).map((a) => ({ key: a.key, kind: a.kind, moves: a.kind === "aim", text: said(f, a) }));
+const acts = (f: Fight): readonly FightAct[] => legal(f).map((a) => ({ key: a.key, kind: a.kind, moves: a.kind === "aim" || a.kind === "seat", text: said(f, a) }));
 
 /** Who has signed so far, whoever sits at the top included once the fight is won. Those who came along were there before. */
 export function signedOf(f: Fight): readonly string[] {

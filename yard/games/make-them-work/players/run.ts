@@ -90,6 +90,8 @@ export const pilots: Pilots<Mine> = { looks: (seed) => whole(kit.looks(seed), NE
 export const keepsTo = (kinds: number) => (seed: number): Player<Mine> => whole(kit.knows(seed), EXPERT, kinds);
 /** The one who knows, who never takes these cards and never takes these people along: what one of them is worth is how much less is won without. */
 export const without = (never: ReadonlySet<string>) => (seed: number): Player<Mine> => whole(kit.knows(seed), EXPERT, Infinity, never);
+/** Either of them, who has nobody relocated: what that is worth is how much less is won so. */
+export const still: Pilots<Mine> = { looks: (seed) => whole(kit.looks(seed), { ...NEWCOMER, still: true }, null), knows: (seed) => whole(kit.knows(seed), { ...EXPERT, still: true }, Infinity) };
 /** The one who knows, whose run is built round one person, who is never sent home, and who does without these others. */
 export const builtOn = (round: Round, never: ReadonlySet<string>) => (seed: number): Player<Mine> => whole(kit.knows(seed), EXPERT, Infinity, never, round);
 export type { ChairsAct };

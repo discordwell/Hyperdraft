@@ -1,14 +1,16 @@
 // Whoever plays a fight for the counts: a turn is some cards and then END TURN or OVERTIME, and every player weighs the same plans by
 // what the row alone would make of the days after it. How many plans are kept and how many days are looked at makes one a newcomer and another an expert.
 
-import { type Fight, apply, clone, legal } from "../fight/rules.ts";
-import { cardOf } from "../fight/rules.ts";
+import { type Does, PEOPLE } from "../fight/people.ts";
+import { type Do, type Fight, apply, cardOf, clone, legal } from "../fight/rules.ts";
 
 export type Sight = {
   /** How many plans go on after each card, and how many days are looked at. */
   readonly beam: number; readonly deep: number;
   /** The most cards and presses in one turn. */
   readonly long?: number;
+  /** Has nobody relocated: to count what that is worth. */
+  readonly still?: boolean;
 };
 export const EXPERT: Sight = { beam: 5, deep: 3 }, NEWCOMER: Sight = { beam: 1, deep: 1 };
 
@@ -35,8 +37,19 @@ export function worth(f: Fight, deep: number): number {
   return Math.max(best, val(at, deep));
 }
 
+/** Whose job hangs on who sits beside them, or begins at the left. */
+const BESIDE: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork", "next"]);
+/** The rows worth a look: one of those anywhere, and anybody else next to one of them, or first, or last. Of two who change places one goes. */
+function seats(f: Fight, a: Extract<Do, { kind: "seat" }>): boolean {
+  const i = f.crew.findIndex((m) => m.id === a.at);
+  if (a.to === i - 1) return false;
+  if (BESIDE.has(PEOPLE[f.crew[i]!.who]!.does) || a.to === 0 || a.to === f.crew.length - 1) return true;
+  const rest = f.crew.toSpliced(i, 1);
+  return [rest[a.to - 1], rest[a.to], rest[a.to + 1]].some((m) => m !== undefined && BESIDE.has(PEOPLE[m.who]!.does));
+}
+
 /** The keys of the best turn it finds, its end the last of them. */
-export function think(was: Fight, { beam, deep, long = 8 }: Sight): readonly string[] {
+export function think(was: Fight, { beam, deep, long = 8, still = false }: Sight): readonly string[] {
   const judge = (x: Fight): readonly [number, string] => ["end", "ot"].map((k) => [worth(apply(clone(x), k), deep), k] as const).reduce((a, b) => (b[0] > a[0] ? b : a));
   type Plan = { readonly f: Fight; readonly keys: readonly string[]; readonly v: number };
   const [v0, k0] = judge(was);
@@ -47,6 +60,7 @@ export function think(was: Fight, { beam, deep, long = 8 }: Sight): readonly str
       const seen = new Set<string>();
       for (const a of legal(p.f)) {
         if (a.kind === "end" || a.kind === "overtime" || (a.kind === "sit" && p.keys.includes("sit"))) continue;
+        if (a.kind === "seat" && (still || !seats(p.f, a))) continue;
         if (a.kind === "aim" && p.keys.at(-1)?.startsWith("aim") === true) continue;
         if (a.kind === "play") {
           const c = cardOf(p.f, a.uid), same = `${c.id}+${c.level}:${a.a}:${a.b}`;

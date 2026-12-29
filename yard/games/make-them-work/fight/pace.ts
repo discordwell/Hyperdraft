@@ -21,6 +21,8 @@ export type Laid = { readonly at: readonly number[]; readonly ms: number };
 const squeezed = (t: number): number => (t <= EASY ? t : EASY + (LIMIT - EASY) * (1 - Math.exp(-(t - EASY) / (LIMIT - EASY))));
 
 export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
+  // Whoever was set down by hand sits there already, and nothing plays.
+  if (ev.length === 1 && ev[0]!.t === "seat") return { at: [0], ms: 0 };
   const works = ev.reduce((n, e) => n + (e.t === "work" ? 1 : 0), 0), at: number[] = [];
   // `hold`: the moments that are as long in the longest night as in the shortest.
   let t = 0, i = 0, night = false, hold = 0;
@@ -42,6 +44,7 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "horn": t += 1250; break;
       case "sits": t += 150; break;
       case "aim": t += 60; break;
+      case "seat": t += 260; break;
       case "full": t += night ? 260 : 420; break;
       case "anew": hold += SEEN * 1.6; break;
       case "grow": t += 160; break;
