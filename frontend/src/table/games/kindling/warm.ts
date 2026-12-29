@@ -59,6 +59,8 @@ export function warmPhotos(cards: readonly (Card | undefined)[], width: 280 | 48
 }
 
 /** The cut figures a card may show: for a creature its own, the smoke it leaves, and whatever it may become next. */
+/** Before anybody stands in front only those who may begin are seen, with the shadows of what they can become. */
+export const firstFigures = (card: Card): string[] => (card.kind === 'creature' ? [paper(card.form), ...(card.grows_into ?? []).map(shadow)] : []);
 export function figuresOf(card: Card): string[] {
   if (card.kind !== 'creature') return [];
   const next = card.can_become?.map((b) => b.form) ?? card.grows_into ?? [];
