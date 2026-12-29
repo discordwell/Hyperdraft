@@ -6911,3 +6911,23 @@ About 19:55 UTC, after having played it on this Mac:
 In the same message, of the toy with a row of punched cards:
 
 > Busy beaver we need more turing machine things, More ways to build loops. IDK about Busy Beaver.
+
+### 5.249 On the site; the mower scene, the slop, random encounters, one's own people as they come up (Make Them Work!, 2026-12-29)
+
+About 20:08 UTC. The first sentence answers the question whether the game may go on the public site once relocating is in:
+
+> Yeah go ahead and do that. The mower scene for Make Them Work was supposed to be like the ending scene, although you're smiling. I think it's fine to have it at the beginning and I think it's fine to have it where you're smiling and the big boss is mowing your lawn.
+>
+> Some of the text is still Claude slop. The elevator, like 30 floors, and it stops where? Doesn't need that text.
+>
+> if we're going to do that we could have a little bit different pool. It says "Elevator Pitch" and then under "Random Encounter," when you hover over, the title is "Elevator Pitch." Or ride the bus. And events do event things.
+>
+> [...]
+>
+> for "Make them work," I do like the conceit of getting your enemies so you kind of add them dynamically. Say that the one game, Monster Train, is like: place your dudes and have them fight their dudes. They do an initial draw and then your dudes come up as cards kind of.
+
+### 5.250 How large the pool is, and how often one sees a card (every game, 2026-12-29)
+
+In the same message:
+
+> I do like the slightly longer slightly more complicated acts. In general for these kinds of games, maybe "careful" is the wrong word but we need to be aware of what the card pool is and how many times we are expected to see a card in the average course of play. if we have shorter acts with fewer opportunities to add cards, that does change balancing.
