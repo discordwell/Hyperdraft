@@ -28,7 +28,7 @@ function told(before: McBoard, beats: Told[], more: { by?: 'you' | 'foe'; after?
   });
 }
 /** How long the moments of a step of theirs last after so much of their turn has been waited for, in ms at the common pace. */
-const lasts = (steps: Step[], n: number, waited = 0) => tellingOf(steps, n, minecraft as never, { others: (s) => s?.by === 'foe', read: () => true, waited });
+const lasts = (steps: Step[], n: number, waited = 0) => tellingOf(steps, n, minecraft as never, { others: (s) => s?.by === 'foe', waited });
 const hurt = (id: string, left: number, n = 1) => ({ is: 'hurt', id, n, left }), dies = (id: string) => ({ is: 'die', id });
 
 // 23: who was struck struck back a second later, since the core tells it last; a Creeper came back after its blast, to fall; three in the light burned
