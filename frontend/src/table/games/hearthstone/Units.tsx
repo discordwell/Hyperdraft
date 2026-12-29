@@ -73,6 +73,7 @@ function Threat({ who, side }: { who: Who; side: Side }) {
   const fire = (s: Side) => s.threat_from_their_hearth ?? 0, all = (s: Side) => s.threat + fire(s);
   const will = preview?.board[who] as Side | undefined, then = will && typeof all(will) === 'number' ? will : side;
   if (board.phase !== 'main' || (table.over && !table.lookingBack) || (!all(side) && !all(then))) return null; // a match given up stays in its turn, and no turn comes
+  if (will && (['you', 'foe'] as const).some((w) => (preview!.board[w] as Side).life === 0)) return null; // the move that is weighed ends it: a skull with a 0 stood at who falls
   const kills = all(then) >= Number(then.life) + Number(then.armor);
   const own = !hold && standing(side.hero) !== 'spot'; // else what is touched here is the hero
   const { name, text } = dealing(then, who, board.active === who, kills, (id) => card(id)?.name ?? 'a card', board[who === 'you' ? 'foe' : 'you'].power);
@@ -125,7 +126,7 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
         {(broken || cracked > 0) && <Fall who={who} l={layout} art={hero.art} cracked={cracked} broken={broken} stood={stood} late={threw.current ? 0 : lands} />}
         <Gem kind="attack" of={`${side.hero}.attack`} className="hs-attack" quiet label="Attack" floats={false} />
         <Gem kind="armor" of={`${who}.armor`} className="hs-armor" quiet label="Armor" floats={false} />
-        <Gem kind="health" of={`${who}.life`} className="hs-health" label="Life" most={hero.max_health} floats={false} />
+        <Gem kind="health" of={`${who}.life`} className="hs-health" label="Health" most={hero.max_health} floats={false} />
         <Threat who={who} side={side} />
       </Thing>
       <div className="hs-arms" data-who={who} style={at(layout.arms[who])}>
@@ -160,7 +161,7 @@ export function Piles({ who, side, layout }: { who: Who; side: Side; layout: Lay
       <Pile of={`${who}.deck`} label={`${name} deck`}><Back edge={edge} /></Pile>
       {side.next_turn_draw_takes > 0 && <Gem kind="mana" n={-side.next_turn_draw_takes} className="hs-burnt" label={`${name} mana next turn:`}
         says={`${name} deck has too few cards for the next draw. The oldest ${side.next_turn_draw_takes === 1 ? 'stone goes' : `${side.next_turn_draw_takes} stones go`} back to ${name.toLowerCase()} hand instead.`} />}
-      {side.next_turn_draw_hurts > 0 && <Gem kind="health" n={-side.next_turn_draw_hurts} className="hs-burnt" label={`${name} life next turn:`} says={`${name} deck and hearth have too little for the next draw, so it hurts ${name.toLowerCase()} hero.`} />}
+      {side.next_turn_draw_hurts > 0 && <Gem kind="health" n={-side.next_turn_draw_hurts} className="hs-burnt" label={`${name} Health next turn:`} says={`${name} deck and hearth have too little for the next draw, so it hurts ${name.toLowerCase()} hero.`} />}
     </span>
   );
   const grave = (

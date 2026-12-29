@@ -32,6 +32,8 @@ const NEXT = 45;
 const SPARKS = 40, GATHERS = 460;
 /** Several that are called stand there one after the other, those with weight farther apart, and all of them within this. */
 const APART = 90, APART_HEAVY = 190, ALL_CALLED = 500;
+/** What has weight hangs so much longer over its place before it falls into it, in ms for each of its weight (at most 12). */
+const HANGS = 9;
 /** From this weight on the window feels it when somebody comes down in it: one that is called is then put together over its place, and falls into it. */
 export const HEAVY = 4;
 /** Stones that shine again in the middle of a turn (Five Stars): the first of them once the coin has flashed, and one after the other. */
@@ -175,7 +177,7 @@ function risen(before: Hearthstone, board: Hearthstone, called: readonly string[
  * out of the fire: `self`, the one that is played, is there before anybody it calls. */
 function landings(board: Hearthstone, set: string | null, called: readonly string[], self: string | undefined, { setsIn, sparks, slow }: { setsIn: number; sparks: number; slow: number }): Map<string, Landing> {
   const out = new Map<string, Landing>(), weight = (id: string) => weightOf(known(board.cards[id]) ? board.cards[id] : undefined);
-  if (set !== null) out.set(set, { starts: 0, at: setsIn, weight: weight(set) });
+  if (set !== null) out.set(set, { starts: 0, at: setsIn + weight(set) * HANGS * slow, weight: weight(set) });
   const first = (id: string) => (id === self ? 0 : 1), all = [...called].sort((a, b) => first(a) - first(b) || weight(a) - weight(b)), most = ALL_CALLED / Math.max(1, all.length - 1);
   let last = -Infinity;
   for (const id of all) {
