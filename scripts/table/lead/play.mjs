@@ -288,6 +288,8 @@ const make = async (m, s, name, fresh) => {
     if (m.kind === 'back under') { // marked, and then all marked ones by the button
       await tap(from); await wait(420); await look('held')
       await tapOn(page.locator('.t-controls button').filter({ hasText: 'Put back' }).first())
+    } else if (touch && game === 'clankers' && m.kind === 'back') { // the big button names it
+      await tap(from); await wait(420); await look('held'); await tapOn(page.locator('.t-controls .t-end').first())
     } else if (touch && !to.length && /^(pick|choose|promote|drop)$/.test(m.kind)) { // only marked; the same again takes it
       await tap(from); await wait(420); await look('held'); if (await unmoved(s)) await tap((await thing(m.source)) ?? from)
     } else if (touch) {
