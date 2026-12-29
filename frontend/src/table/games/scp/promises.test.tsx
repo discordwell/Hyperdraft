@@ -241,6 +241,9 @@ it('a press on a cell and a card let go do what stands ready there', () => {
   const sales = (why_not: string | null) => ['mon', 'lie'].map((card) => move(card, 'use', { source: 'auction', targets: [card], why_not }));
   expect(moves(sales(null), thieves).slice(2).map((m) => [m.source, m.targets])).toEqual([['mon', ['auction']], ['lie', ['auction']]]);
   expect(moves(sales('Once a turn'), thieves)).toHaveLength(2);
+  // 29: Rotation Drill could not begin with the last cell, and after the third no other but the last could be chosen.
+  const swaps = [['mon', 'lie'], ['mon', 'wall'], ['lie', 'wall']].map((two) => move(two.join(), 'play', { source: 'past', targets: two }));
+  expect(['mon', 'lie', 'wall'].map((first) => moves(swaps, guards).filter((m) => m.targets[0] === first).map((m) => m.targets[1]).sort())).toEqual([['lie', 'wall'], ['mon', 'wall'], ['lie', 'mon']]);
 });
 
 // 27, a phone: whoever let the finger rest on the lamp was told what it is, and from then on it stayed where it was however far the finger went.

@@ -1,0 +1,81 @@
+/** The painted strikes. One large thing goes at the enemy, as large as the blow is hard, a few small ones after it; and what it is made of says what it does where it
+ * lands: fire bursts, rain breaks, a wheel bites and springs back in sparks, leaves scatter, claws tear and stay for a blink. */
+import type { CSSProperties } from 'react';
+import type { Sprite, Thrown } from './blows';
+import { painted, strikesAs, type Kind } from './strikes';
+import { Sparks, jitter, px, type Point } from './Throw';
+
+/** So far along it, from its tail to its head, is what touches first. */
+const HEAD: Record<Kind, number> = { ember: 0.86, drop: 0.78, leaf: 0.7, gear: 0.5, claws: 0.5 };
+/** How large it is against the others. */
+const LARGE: Record<Kind, number> = { ember: 1.12, drop: 1, leaf: 1, gear: 0.8, claws: 1.3 };
+const FLASH: Record<Kind, string> = { ember: '#ff9a3c', drop: '#7fc4ff', leaf: '#e6d36a', gear: '#ffc257', claws: '#ff6a4d' };
+const SPARK: Partial<Record<Kind, readonly string[]>> = { ember: ['#fff3b0', '#ffb347', '#ff6b2c'], gear: ['#fffbe0', '#ffd23a', '#ff9a3c'] };
+
+/** `wide`: of the great one, from a blow of 1 to one of 7 and more. */
+const wideOf = (f: number, unit: number) => (112 + 196 * f) * unit;
+/** The angle of a way, for a picture that looks to the right and is turned round when it goes to the left. */
+const slant = (dx: number, dy: number, d: number) => (Math.atan2(dy, Math.abs(dx)) * 180 * d) / Math.PI;
+
+function One({ kind, of, tint, w, act, style, ms, delay }: { kind: Kind; of: Sprite; tint?: string; w: number; act: string; style: Record<string, string | number>; ms: number; delay: number }) {
+  return (
+    <span className="kin-strike" data-act={act} style={{ width: px(w), '--head': `${HEAD[kind] * 100}%`, ...style, animationDuration: `${ms.toFixed(0)}ms`, animationDelay: `${delay.toFixed(0)}ms` } as CSSProperties}>
+      <img src={painted(of)} alt="" decoding="sync" style={tint ? { filter: tint } : undefined} />
+    </span>
+  );
+}
+
+/** From here to there in an arc: where it is and how it lies at its beginning, in the middle and as it lands. */
+function way(from: { x: number; y: number }, to: { x: number; y: number }, up: number, d: number) {
+  const [dx, dy] = [to.x - from.x, to.y - from.y], mid = { x: from.x + dx * 0.55, y: from.y + dy * 0.5 - up };
+  return {
+    '--x0': px(from.x), '--y0': px(from.y), '--xm': px(mid.x), '--ym': px(mid.y), '--x1': px(to.x), '--y1': px(to.y), '--d': d,
+    '--r0': `${slant(mid.x - from.x, mid.y - from.y - up * 0.6, d).toFixed(1)}deg`, '--rm': `${slant(dx, dy, d).toFixed(1)}deg`, '--r1': `${slant(to.x - mid.x, to.y - mid.y + up * 0.6, d).toFixed(1)}deg`,
+  };
+}
+
+export function Strike({ t, from, to, unit, d, lands, f }: { t: Thrown; from: Point; to: Point; unit: number; d: number; lands: number; f: number }) {
+  const { kind, tint } = strikesAs(t.sprite, t.colour), w = wideOf(f, unit) * LARGE[kind], of = t.sprite;
+  const hit = { x: to.x - d * to.w * 0.12, y: to.y - to.h * 0.04 }, takes = Math.max(200, lands * 0.62), few = Math.round(1 + 4 * f);
+  const small = (n: number, draw: (i: number, r: (k: number) => number) => React.ReactNode) => Array.from({ length: n }, (_, i) => draw(i, (k) => jitter(i, k)));
+  if (kind === 'claws') {
+    const n = t.n && t.n > 1 ? 2 : 1; // the second one the other way
+    return <>
+      {small(n, (i) => <One key={i} kind={kind} of={of} tint={tint} w={w} act="tears" ms={430} delay={lands - 60 + i * 120} style={{ '--x1': px(hit.x + d * to.w * 0.1), '--y1': px(hit.y + i * 16 * unit), '--d': i ? -d : d }} />)}
+      <Flash at={hit} w={w * 0.8} colour={FLASH.claws} delay={lands - 10} />
+    </>;
+  }
+  if (t.act === 'back') { // drunk out of whom it struck, and home
+    return <>{small(2 + Math.round(3 * f), (i, r) => {
+      const start = { x: to.x + r(1) * to.w * 0.3, y: to.y + r(2) * to.h * 0.3 };
+      return <One key={i} kind={kind} of={of} tint={tint} w={w * (0.34 + (r(3) + 0.5) * 0.16)} act="flies" ms={300} delay={lands - 30 + i * 46} style={way(start, from, (40 + r(4) * 40) * unit, -d)} />;
+    })}</>;
+  }
+  if (t.act === 'rise') { // flames out of the cloth round it
+    return <>{small(3 + few, (i, r) => (
+      <One key={i} kind={kind} of={of} tint={tint} w={w * (0.6 + (r(1) + 0.5) * 0.35)} act="rises" ms={420} delay={lands * 0.6 + i * 34} style={{ '--x1': px(to.x + r(2) * to.w * 0.95), '--y0': px(to.y + to.h * 0.62), '--y1': px(to.y - to.h * (0.05 + (r(3) + 0.5) * 0.35)), '--r1': `${(r(4) * 24).toFixed(0)}deg` }} />
+    ))}</>;
+  }
+  const falls = t.act === 'fall', first = (sideways: number): Point => (falls ? { ...from, x: hit.x - d * (90 + sideways) * unit, y: to.y - to.h * 1.35 } : { ...from, y: from.y + sideways * unit });
+  const spins = kind === 'gear' ? { '--r0': `${-150 * d}deg`, '--rm': `${-50 * d}deg`, '--r1': `${20 * d}deg` } : {};
+  return <>
+    {small(few, (i, r) => { // after it, and each a little beside it
+      const at = { x: hit.x + r(1) * to.w * (falls ? 0.9 : 0.5), y: hit.y + r(2) * to.h * 0.5 };
+      return <One key={`s${i}`} kind={kind} of={of} tint={tint} w={w * (0.3 + (r(3) + 0.5) * 0.22)} act="flies" ms={takes} delay={lands - takes + 34 + i * 26} style={{ ...way(first(r(4) * 120), at, falls ? 0 : (t.arc ?? 30) * unit * (0.6 + r(5)), d), ...(kind === 'gear' && spins) }} />;
+    })}
+    <One kind={kind} of={of} tint={tint} w={w} act="flies" ms={takes} delay={lands - takes} style={{ ...way(first(0), hit, falls ? 0 : Math.min(60, t.arc ?? 30) * unit, d), ...spins }} />
+    <Flash at={hit} w={w * (kind === 'ember' ? 1.5 : 1.05)} colour={tint ? '#ff6a6a' : FLASH[kind]} delay={lands - 14} />
+    {kind === 'gear' ? <One kind={kind} of={of} w={w} act="springs" ms={460} delay={lands} style={{ '--x0': px(hit.x), '--y0': px(hit.y), '--x1': px(hit.x - d * w * 0.75), '--y1': px(hit.y - w * 0.62), '--ym': px(hit.y + to.h * 0.5), '--r0': `${20 * d}deg`, '--r1': `${-230 * d}deg`, '--d': d }} />
+      : small(3 + Math.round(6 * f), (i, r) => { // it goes to pieces
+        const a = kind === 'leaf' ? Math.PI * (0.15 + 0.7 * (r(6) + 0.5)) : (i / (3 + 6 * f)) * Math.PI * 2 + r(6), far = w * (0.42 + (r(7) + 0.5) * 0.4), [x, y] = [Math.cos(a) * far * 1.15 + d * w * 0.12, Math.sin(a) * far * (kind === 'leaf' ? 1.2 : 0.9)], s = x < 0 ? -1 : 1;
+        return <One key={`p${i}`} kind={kind} of={of} tint={tint} w={w * (0.17 + (r(8) + 0.5) * 0.13)} act={kind === 'leaf' ? 'flutters' : kind === 'drop' ? 'drips' : 'bursts'} ms={kind === 'leaf' ? 760 : 430} delay={lands - 6 + i * 6}
+          style={{ '--x0': px(hit.x), '--y0': px(hit.y), '--x1': px(hit.x + x), '--y1': px(hit.y + y), '--r1': `${slant(x, y, s).toFixed(0)}deg`, '--d': s, '--drop': px(w * 0.34) }} />;
+      })}
+    {SPARK[kind] && <Sparks x={hit.x} y={hit.y} w={w * 0.7} h={w * 0.9} n={Math.round(6 + 14 * f)} size={(8 + 6 * f) * unit} colours={SPARK[kind]!} delay={lands - 10} over={70} />}
+  </>;
+}
+
+/** The light of the blow, in the moment it lands. */
+function Flash({ at, w, colour, delay }: { at: { x: number; y: number }; w: number; colour: string; delay: number }) {
+  return <i className="kin-flash" style={{ left: px(at.x), top: px(at.y), '--s': px(w), '--l': colour, animationDelay: `${delay.toFixed(0)}ms` } as CSSProperties} />;
+}

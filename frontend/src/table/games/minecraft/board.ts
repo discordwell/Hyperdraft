@@ -109,6 +109,8 @@ export const dies = (from: string, to: string | null): boolean => /mobs|base|bed
 export const standsAt = (side: Side, at: At | null | undefined): string | null => (typeof at === 'number' ? side.base[at].piece : at ?? null);
 /** At 0 they wake in a Bed: one stands, and nothing there keeps them awake. */
 export const wakes = (side: Side): boolean => side.bed !== null && side.kept_awake_by == null;
+/** Who stands in this base and keeps its Bed from waking anybody, by name. */
+export const keepsAwake = (side: Side, cards: McBoard['cards']): string | null => (side.bed === null || wakes(side) ? null : cards[standsAt(side, side.kept_awake_by) ?? '']?.name ?? null);
 export const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 export const MOBS = new Set<Kind>(['folk', 'monster']);
 
