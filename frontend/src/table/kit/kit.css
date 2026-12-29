@@ -117,7 +117,7 @@
 .t-controls[data-down] .t-end { scale: .965; filter: brightness(.86); }
 /* While the page is dark behind a card that is held up, a press beside it only closes that: the button does not look ready then. Beside a mere plate it is pressed (play.tsx). */
 .t-table:has(.t-read-shade:not([data-clear])) .t-controls .t-end { opacity: .42; filter: saturate(.25); }
-.t-controls[data-rests] .t-end { opacity: .5; filter: saturate(.4); } /* what was held has just been put back, and a press there meant that */
+.t-controls[data-rests] .t-end { filter: saturate(.4); animation: t-wakes var(--rests, .7s) cubic-bezier(.6, 0, .9, .6) both; } @keyframes t-wakes { from { opacity: .36; } to { opacity: .8; } } /* what was held has just been put back, and a press there meant that */
 .t-choice[data-at] { padding: var(--rim, 8px); border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
 .t-choice[data-at] .t-choice-one { min-height: 44px; }
 /* How much of one and the same: a flat strip of numbers. The word for the second touch stands on the rim of its number, and no number moves for it. */

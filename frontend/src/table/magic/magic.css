@@ -25,7 +25,7 @@
 .mx-face { position: relative; width: 100%; aspect-ratio: 488 / 680; container-type: inline-size; }
 .mx-face > .t-painting { position: relative; border-radius: 5.5cqw; /* as round as the oldest cards are: no white corners */ box-shadow: 0 1cqw 3cqw rgb(20 16 24 / .45); background: none; } .mx-face > .t-blank { visibility: hidden; }
 /* What they play is held up as one card: its name and its painting, and under them its words once, large enough to read. */
-.mx-face-pt, .mx-face-name { display: none; }
+.mx-face-pt { display: none; }
 .mx-face[data-lies] { aspect-ratio: 680 / 488; } .mx-face.mx-face[data-lies] > .t-painting.t-painting { position: absolute; left: 50%; top: 50%; width: calc(100% * 488 / 680); height: auto; aspect-ratio: 488 / 680; translate: -50% -50%; rotate: 90deg; } .mx-face[data-lies] > .mx-blank { display: none; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { aspect-ratio: 488 / 422; min-height: 0; overflow: clip; border-radius: 12px 12px 0 0; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
@@ -160,9 +160,14 @@
 .mx[data-fight] .mx-row > [data-side=right] { left: calc(var(--edge-left) + var(--lanes) + (var(--off) + .04) * var(--w)); }
 .mx[data-fight] .mx-row > [data-side=left] { right: calc(100% - var(--edge-left) + (var(--off) + .04) * var(--w)); }
 .mx-row[data-who=you] { top: calc(var(--far) + var(--row) + var(--mid)); }
-/* Stormed by many (`stormed`): whoever may block stands in one row before you, over your window, each with its name and its numbers free, and your hand gives way for as long as that lasts. */
-.mx[data-fight][data-before] .mx-row[data-who=you] { --tall: 17.5cqh; --long: calc(100cqw - 380px); display: flex; top: calc(var(--far) + 2 * var(--row) + var(--mid) + 6px); height: var(--tall); z-index: 5; --w: max(min((var(--tall) - 8px) * var(--a), var(--long) / var(--n1) - var(--gap)), min((var(--tall) / 2 - 6px) * var(--a), var(--long) / var(--n2) - var(--gap))); }
-.mx[data-fight][data-before] .mx-row[data-who=you] > * { position: relative; inset: auto; } .mx[data-before] .t-hand.mx-hand { translate: 0 7cqh; transition: translate .3s; }
+/* Stormed by many (`stormed`): the field has three lines then, and all three are on it: they, whoever stands in their way, and before you whoever still may, each with its name and its numbers free. Your lands, your lamp and your
+   mana stay in sight, for one weighs an answer by them (they lay under a row over the window for an hour of 2026-12-29). */
+.mx[data-fight][data-before] { --half: calc((2 * var(--row) + var(--mid)) / 3); --pad: 10px; --lane: clamp(5px, .7cqw, 14px); }
+.mx[data-fight][data-before] .mx-row[data-who=you] { --long: calc(100cqw - 60px); display: flex; top: calc(var(--far) + 2 * var(--half)); height: var(--half); --w: max(min((var(--half) - 10px) * var(--a), var(--long) / var(--n1) - var(--gap)), min((var(--half) / 2 - 6px) * var(--a), var(--long) / var(--n2) - var(--gap))); }
+.mx[data-fight][data-before] .mx-row[data-who=you] > * { position: relative; inset: auto; }
+/* And nobody leaves the line one attacks in: with one blocker more the ninth had stood alone in a second line, as if it had got through. */
+.mx[data-fight][data-line] { --two: 0px; --three: 0px; }
+@media (max-height: 500px) and (orientation: landscape) { .mx[data-fight][data-before] { --a: 2.05; } } /* low as they are there, they are wide enough for their names */
 .mx-unit { position: relative; width: var(--w); aspect-ratio: var(--a, 1.34); flex: none; border-radius: 11px; }
 .mx-unit-in { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; border: max(3px, calc(var(--w) * .022)) solid var(--edge); border-radius: inherit; background: var(--edge); box-shadow: 0 2px 0 rgb(0 0 0 / .28), 0 9px 18px -4px rgb(24 18 34 / .42); transition: transform .25s; }
 .mx-name { position: absolute; left: 0; right: 0; bottom: 0; padding: .16em 36cqw .2em .5em; overflow: hidden; background: var(--edge); color: #fff; font: 700 max(11px, min(6.6cqw, 104cqw / var(--chars, 16)))/1.15 var(--t-font); text-wrap: balance; } /* the whole name: a long one is smaller, and in a small one it takes two lines */
@@ -192,7 +197,8 @@
 .mx-unit[data-same] { margin-left: max(var(--w) * -.7, min(var(--gap), var(--gap) - (var(--full) * (var(--w) + var(--gap)) - var(--long)) / var(--more))); } [data-side] > .mx-unit[data-same] { margin-left: calc(var(--w) * -.7); }
 .mx-tab { width: calc(var(--w) * .27); height: calc(var(--w) * .3); overflow: hidden; border: 3px solid var(--edge); border-bottom: 0; border-radius: 7px 7px 0 0; background: var(--edge); }
 .mx-spent { position: absolute; left: 50%; top: 40%; z-index: 4; translate: -50% -50%; font-size: calc(var(--w) * .19); } .mx-spent .mx-pip { background: var(--mx-ink); color: #fff; box-shadow: 0 0 0 2px #fff; }
-.mx-skull { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; border-radius: inherit; background: rgb(30 8 16 / .5); color: #fff; font-size: min(70px, calc(var(--w) * .38)); pointer-events: none; }
+/* It may die, or not: a small skull with what is open about it, at the corner. A dark tile with a question mark lay over the face and the name of everybody in a fight one had to weigh (2026-12-29). */
+.mx-skull { position: absolute; right: 4px; top: 4px; z-index: 4; display: flex; align-items: center; gap: 1px; padding: 3px 7px 3px 5px; border-radius: 99px; background: #17130f; box-shadow: 0 0 0 2px var(--mx-paper); color: var(--mx-paper); font: 800 max(15px, 12cqw)/1 var(--t-font); pointer-events: none; } .mx-skull svg { width: 1.15em; height: 1.15em; } @media (max-height: 500px), (max-width: 700px) { .mx-skull { right: auto; left: 2px; top: 18px; padding: 1px 4px 1px 2px; font-size: 12px; } } .mx-through[data-spared] b { opacity: .55; }
 .mx-other { position: relative; width: calc(var(--w) * .56); aspect-ratio: .84; flex: none; }
 /* What the fight would bring: a guest that is not there yet. */
 .mx-comes { position: relative; display: grid; grid-template-rows: 1fr auto; width: calc(var(--w) * .62); aspect-ratio: 1; overflow: hidden; border: 3px dashed var(--mx-paper); border-radius: 10px; background: var(--mx-paper); color: var(--mx-ink); opacity: .86; }
@@ -230,12 +236,12 @@
 .mx-bits { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Before the last blow of a match (`stepsBack`): over all but whoever strikes, with a hole where it lands. */
 .mx-veil { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(circle at var(--at, 50% 50%), #0a0f2200 58px, #0a0f22aa 150px, #0a0f22d9 360px); }
-.mx-blow { position: absolute; width: clamp(96px, 17cqh, 150px); aspect-ratio: 1; margin: calc(clamp(96px, 17cqh, 150px) / -2); display: grid; place-items: center; }
+.mx-blow { position: absolute; width: var(--high); aspect-ratio: 1; margin: calc(var(--high) / -2); display: grid; place-items: center; }
 .mx-blow > * { grid-area: 1 / 1; } .mx-blow svg { width: 100%; height: 100%; overflow: visible; scale: var(--size); opacity: 0; animation: mx-mark 500ms calc(var(--late) - 30ms) forwards; }
 /* thrown: small on its way, whole when it lands */
 .mx-blow[data-thrown] :is(.mx-m-cut, .mx-m-pop) { animation: none; } .mx-blow[data-thrown] svg { rotate: var(--turn); animation: mx-thrown var(--flew) calc(var(--late) - var(--flew)) cubic-bezier(.5, 0, .9, .7) forwards, mx-mark 500ms var(--late) forwards; } .mx-blow[data-spent] svg { animation-duration: var(--flew), 90ms; } /* at a player: it is gone as it lands, and the lamp jumps */
-.mx-blow b { opacity: 0; color: #fff; font: 900 calc(46px * var(--size))/1 var(--t-font); -webkit-text-stroke: 9px #14243c; paint-order: stroke fill; animation: mx-hurt 520ms calc(var(--late) + 60ms) forwards; }
-.mx-flash { width: 150%; height: 150%; place-self: center; margin: -25%; border-radius: 50%; background: radial-gradient(#fff 0 14%, #fff1c4bb 32%, #ffd98000 68%); opacity: 0; animation: mx-flash .18s var(--late) ease-out; }
+.mx-blow b { opacity: 0; color: #fff; font: 900 calc(var(--high) * .5 * var(--size))/1 var(--t-font); -webkit-text-stroke: .2em #14243c; paint-order: stroke fill; animation: mx-hurt 520ms calc(var(--late) + 60ms) forwards; }
+.mx-flash { width: 100%; height: 100%; place-self: center; border-radius: 50%; background: radial-gradient(#fff 0 14%, #fff1c4bb 32%, #ffd98000 68%); opacity: 0; animation: mx-flash .18s var(--late) ease-out; }
 .mx-ache { position: fixed; inset: 0; opacity: 0; background: radial-gradient(120% 100% at 50% 40%, #b0232f00 46%, #c4242f99 86%, #d5303acc); }
 .mx-m-cut { stroke-dasharray: 1; animation: mx-cut 90ms calc(var(--late) - 30ms + var(--after) * .5) ease-out both; } .mx-m-pop { transform-origin: 0 0; animation: mx-pop 130ms calc(var(--late) - 30ms + var(--after) * .5) cubic-bezier(.2, 1.6, .5, 1) both; }
 .mx-m-jaw { animation: mx-jaw 130ms calc(var(--late) - 110ms) cubic-bezier(.6, 0, 1, .6) both; } .mx-m-jaw[data-low] { --way: -1; }
@@ -399,3 +405,5 @@
 
 /* What is given is not ringed like what is taken away (`gift.ts`). */
 .mx [data-gift] { --t-aim: var(--t-good); } .t-table:has([data-gift]:is([data-aimed], [data-struck])) .t-line:not([data-quiet]) { --t-aim: var(--t-good); }
+.mx > .t-note.t-note.mx-idle { position: absolute; left: 50%; top: calc(var(--far) + var(--row) + var(--mid) * .5); translate: -50% -50%; z-index: 30; }
+.mx-answers[data-either] { display: grid; gap: 7px; } .mx-answers[data-either] .t-button { justify-self: stretch; text-align: left; }

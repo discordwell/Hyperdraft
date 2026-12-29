@@ -22,6 +22,13 @@ import './draft.css';
 import './read.css';
 import './lesson.css';
 
+/** What an ability of theirs does has been read once this turn: the next time it waits for less. */
+const first = new Map<string, number>();
+const known = (what: string, n: number): boolean => {
+  const at = first.get(what);
+  if (at === undefined || n < at) first.set(what, n);
+  return at !== undefined && n > at;
+};
 const LIES = 640; // ms until what was laid down has touched the table and been looked at
 
 export default defineGame<MagicBoard>({
@@ -53,7 +60,7 @@ export default defineGame<MagicBoard>({
     const heavy = [...board.you.creatures, ...board.foe.creatures].filter((id) => !stood.includes(id) && (great(board.cards[id]) || graveOf(before, id))).map((id) => Math.max(graveOf(before, id) ? 600 : 0, standsIn(board.cards[id])));
     const theirs = ({ foe }: MagicBoard) => [...foe.creatures, ...foe.others, ...foe.lands], last = board.active === 'foe' && next?.board.active === 'you' && theirs(board).some((id) => !theirs(before).includes(id));
     // What a card of theirs does by itself hangs at it in words: until those can have been read nothing else begins.
-    const does = board.stack[0], reads = does?.by === 'foe' && does.kind !== 'spell' && does.text && !before.stack.some((it) => it.id === does.id) ? Math.min(1500, 420 + 60 * partOf(does.text).split(/\s+/).length) : 0;
+    const does = board.stack[0], reads = does?.by === 'foe' && does.kind !== 'spell' && does.text && !before.stack.some((it) => it.id === does.id) ? Math.min(1300, 380 + 48 * partOf(does.text).split(/\s+/).length) * (known(`${board.turn} ${does.name}`, step.n) ? 0.4 : 1) : 0;
     return Math.max(last ? LIES : 0, reads, clears(before, board) ? STEAMS + PASSES + 420 : 0, made && 480 + 85 * made, rising(step, before, board), ...heavy) / PACE_MS;
   },
   Board: magicTable(diningCar),

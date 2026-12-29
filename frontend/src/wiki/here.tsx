@@ -99,7 +99,7 @@ export class Shut extends Component<{ onFail: () => void; children: ReactNode },
 }
 
 /** Fetched a while after the page stands, so that the first press of the button finds it. */
-export function useWikiSoon(ms = 4000): void {
+export function useWikiSoon(ms = 25_000): void { // 0.3 MB that few open: after what the match itself fetches as it begins (2026-12-29); the book fetches it at once when it is pressed
   const { ready } = useWikiHere();
   useEffect(() => {
     const timer = setTimeout(ready, ms);
