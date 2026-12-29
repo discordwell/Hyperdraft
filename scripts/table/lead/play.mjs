@@ -282,6 +282,7 @@ const make = async (m, s, name, fresh) => {
     return 'board'
   }
   if (await page.locator('.t-controls .t-end:not([data-quiet])').count() && /(?<!s)end|pass|done/.test(m.kind)) {
+    await page.waitForFunction(() => !document.querySelector('.t-controls[data-rests]'), null, { timeout: 3000 }).catch(() => null) // "End turn" has just taken another word's place
     const press = (o) => (touch ? end.tap(o) : end.click(o))
     await press({ timeout: 4000 }).catch(async () => {
       const covered = await page.evaluate(() => {

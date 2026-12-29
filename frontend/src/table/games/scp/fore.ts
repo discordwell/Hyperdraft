@@ -21,18 +21,40 @@ export function sewFore(): void {
   if (!still()) HALVES.forEach(([, seed]) => cloth(seed));
 }
 
-export function closeFore(): void {
-  clearTimeout(forgotten);
-  if (hung || still() || document.hidden) return;
-  hung = document.createElement('div');
-  hung.className = 'scp-fore';
-  hung.setAttribute('aria-hidden', 'true');
+/** Who meets whom, before it: yours on the left, theirs on the right, and they look at each other. */
+export type Meets = readonly ({ src: string; right?: true } | undefined)[];
+function sewn(who: Meets): HTMLElement {
+  const all = document.createElement('div');
+  all.className = 'scp-fore';
+  all.setAttribute('aria-hidden', 'true');
   for (const [side, seed] of HALVES) {
-    const half = hung.appendChild(document.createElement('div')), own = half.appendChild(document.createElement('canvas')), of = cloth(seed);
+    const half = all.appendChild(document.createElement('div')), own = half.appendChild(document.createElement('canvas')), of = cloth(seed);
     half.className = `scp-fore-${side}`;
     Object.assign(own, { width: of.width, height: of.height });
     own.getContext('2d')?.drawImage(of, 0, 0);
   }
+  who.slice(0, 2).forEach((one, i) => {
+    if (!one) return;
+    const img = Object.assign(document.createElement('img'), { src: one.src, alt: '', className: `scp-fore-who scp-fore-${i ? 'theirs' : 'yours'}` });
+    img.toggleAttribute('data-turned', !!one.right === !!i);
+    all.append(img);
+  });
+  return all;
+}
+
+/** A match that is opened by its address or reloaded: the curtain hangs there from the first moment, and opens on a house that stands. The page was blank until then (2026-12-29). */
+export function hangFore(): void {
+  if (hung || still() || document.hidden) return;
+  hung = sewn([]);
+  hung.dataset.shut = '';
+  document.body.append(hung);
+  leaveFore();
+}
+
+export function closeFore(who: Meets = []): void {
+  clearTimeout(forgotten);
+  if (hung || still() || document.hidden) return;
+  hung = sewn(who);
   document.body.append(hung);
   hung.getBoundingClientRect(); // it stands open for one moment, or it would not be seen to close
   hung.dataset.shut = '';
