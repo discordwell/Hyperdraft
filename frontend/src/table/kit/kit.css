@@ -105,10 +105,14 @@
 .t-choice-by > * { width: 100% !important; }
 .t-again { display: block; margin-top: 6px; padding: 5px 10px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); font-size: 14px; max-width: calc(var(--t-card-w) * 1.1); }
 .t-again[data-yet] { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 55%, transparent); color: inherit; } /* it stands there from the first look, and the first click lights it */
+.t-choice-one:has(> .t-again[data-over]) { position: relative; } /* a word that comes with the first press lies on the card: under it, it pushed all the others to other places (Nine Fires on a phone, 2026-12-29) */
+.t-again[data-over] { position: absolute; z-index: 2; left: 50%; bottom: 8px; translate: -50% 0; width: max-content; max-width: calc(100% + 26px); margin: 0; box-shadow: 0 3px 10px rgb(0 0 0 / .45); }
 .t-again-word { padding: 2px 9px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); }
 /* It stands on the button's edge: nothing moves under the finger that presses again. */
 .t-again-word[data-loses] { position: absolute; z-index: 1; left: 50%; bottom: calc(100% - 11px); margin: 0; translate: -50% 0; font-size: 13px; line-height: 1.5; white-space: nowrap; pointer-events: none; box-shadow: 0 0 0 2px var(--t-accent-ink); } :where(.t-button:has(> .t-again-word[data-loses])) { position: relative; }
 .t-controls .t-end > .t-again-word[data-loses] { left: auto; right: max(0px, calc(50% - 56px)); translate: none; } /* a small button in the corner is narrower than the word, which would hang over the edge of the screen, on a phone held sideways too */
+.t-controls[data-down] .t-end { scale: .965; filter: brightness(.86); }
+.t-controls[data-rests] .t-end { opacity: .5; filter: saturate(.4); } /* what was held has just been put back, and a press there meant that */
 @media (max-width: 700px), (max-height: 480px) { .t-controls .t-end > .t-again-word[data-loses] { bottom: calc(100% - 4px); } } /* off the words of a button that is hardly higher than they are */
 .t-choice[data-at] { padding: var(--rim, 8px); border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
 .t-choice[data-at] .t-choice-one { min-height: 44px; }
@@ -151,7 +155,7 @@
 /* What they play is read at the edge of their half, not over what it is about to do: a game with their side elsewhere says where (`left`, `right`, `top`). */
 .t-announce-card { position: fixed; left: 5vw; top: calc(var(--t-strip) + 4vh); z-index: 48; transition: none; /* with less motion everything has one, of no length, and it was measured where it had just stood and laid back over its target (`standClear`) */ width: min(250px, 40vw, 27vh); pointer-events: none !important; animation: t-announce .22s cubic-bezier(.2, .8, .25, 1); }
 .t-announce-card .t-announce-words { margin: 10px 0 0; padding: 10px 14px 12px; border-radius: 10px; background: var(--t-panel); color: var(--t-panel-ink); font-size: 17px; line-height: 1.35; text-align: center; text-wrap: balance; box-shadow: 0 10px 26px rgb(0 0 0 / .3); }
-.t-note { position: fixed; z-index: 80; max-width: min(320px, calc(100vw - 16px)); padding: 8px 14px; border-radius: 9px; background: #14191c; color: #fff; font-weight: 600; white-space: pre-line; box-shadow: 0 6px 24px rgb(0 0 0 / .4); pointer-events: none; animation: t-rise .14s; } :is(.t-note, .t-again-word) > svg { display: inline-block; width: 1.3em; height: 1.3em; margin-right: .4em; vertical-align: -.27em; }
+.t-note.t-note { position: fixed; } .t-note { z-index: 80; max-width: min(320px, calc(100vw - 16px)); padding: 10px 16px 11px; border-radius: 9px; background: #14191c; color: #fff; font-weight: 600; white-space: pre-line; box-shadow: 0 6px 24px rgb(0 0 0 / .4); pointer-events: none; animation: t-rise .14s; } :is(.t-note, .t-again-word) > svg { display: inline-block; width: 1.3em; height: 1.3em; margin-right: .4em; vertical-align: -.27em; }
 /* Whose turn it is: a light along your edge or along theirs (kit/Turns.tsx), in the light of what can act (`--t-can`) and of what hurts, or a theme's `--t-turn` and `--t-turn-foe`. */
 .t-turns { position: fixed; inset: var(--t-strip) 0 0; z-index: 44; overflow: clip; pointer-events: none !important; --lights: var(--t-turn, var(--t-can)); }
 .t-turns > * { position: absolute; left: 0; right: 0; }
@@ -161,9 +165,10 @@
 .t-turns[data-lit=you] > [data-side=you], .t-turns[data-lit=foe] > [data-side=foe] { opacity: 1; scale: 1; }
 .t-turns > b { top: 0; height: 46%; opacity: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--lights) 42%, transparent) 50%, transparent); }
 .t-turns > b[data-to=foe] { --lights: var(--t-turn-foe, var(--t-bad)); }
-.t-banner { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none !important; animation: t-banner .95s both; }
-.t-banner[data-brief] { animation-duration: .4s !important; } /* from the third turn on; the same time stands in `Banner` */
-.t-banner span { box-shadow: 0 0 46px color-mix(in srgb, var(--t-turn, var(--t-can)) 70%, transparent); padding: 10px 44px 12px; border-radius: 99px; background: var(--t-ink); color: var(--t-ground); font: 700 40px/1.1 var(--t-display); }
+.t-banner { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none !important; animation: t-banner .9s both; }
+.t-banner[data-to=foe] { --t-can: var(--t-turn-foe, var(--t-bad)); --t-turn: var(--t-turn-foe, var(--t-bad)); animation-name: t-banner-foe; }
+/* A plate of the game's own stuff. Three times the one class: it has its size from here and all else from `read.css`. */
+.t-banner.t-banner.t-banner > span { position: relative; padding: .24em 1.05em .34em; font: 700 clamp(30px, 7vh, 60px)/1.05 var(--t-display); white-space: nowrap; }
 
 /* ---- the card under the pointer (kit/Inspect.tsx). How it stands is here; what it is made of is the game's, `games/<id>/read.css`. */
 .t-read-gauge { position: absolute; width: var(--t-read-w, 280px); visibility: hidden; }
@@ -220,7 +225,7 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
   .t-announce-card > .t-announce-face { flex: none; width: 132px; }
   .t-table:has(.t-announce-card) .t-moving { z-index: 49; } /* the words take the whole width here: what passes meanwhile goes by in front of them */
   .t-announce-card > .t-announce-words { max-width: 226px; margin: 0; font-size: 15px; }
-  .t-banner span { font-size: 28px; }
+  .t-banner.t-banner.t-banner > span { font-size: 34px; }
 }
 
 /* A phone on its side: a card of theirs stands beside its words as well. In the width of the card alone they ran off the foot of the page (Nine Fires, Kindling; 2026-12-27). Where it hangs is each game's. */
@@ -241,7 +246,24 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
 .t-announce-back > * { width: 100% !important; height: 100% !important; aspect-ratio: auto !important; margin: 0; } /* it covers its face to the edge */
 .t-announce-card[data-beside] > .t-announce-words { position: absolute; right: calc(100% + 10px); bottom: 0; width: max-content; max-width: 100%; margin: 0; } /* under it they would hide what it is about (`standClear`) */
 @keyframes t-announce { from { opacity: 0; transform: translateY(-40px) scale(.7); } }
-@keyframes t-banner { 0% { opacity: 0; transform: translateY(-38px) scale(.94); animation-timing-function: cubic-bezier(.15, .8, .3, 1); } 24% { opacity: 1; transform: none; } 72% { opacity: 1; transform: translateY(3px); animation-timing-function: ease-in; } 100% { opacity: 0; transform: translateY(34px) scale(.97); } } /* the way the light goes: to you */
+@keyframes t-banner { /* it swings down out of their half, stands a moment, and goes on to you */
+  0% { opacity: 0; transform: perspective(900px) translateY(-15vh) rotateX(86deg) scale(.86); animation-timing-function: cubic-bezier(.2, .6, .35, 1); }
+  9% { opacity: 1; }
+  25% { transform: perspective(900px) rotateX(-20deg) scale(1.05); animation-timing-function: ease-in-out; }
+  39% { transform: perspective(900px) rotateX(8deg); animation-timing-function: ease-in-out; }
+  50% { transform: perspective(900px); }
+  76% { opacity: 1; transform: perspective(900px) translateY(3px); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  100% { opacity: 0; transform: perspective(900px) translateY(19vh) rotateX(-34deg) scale(.88); }
+}
+@keyframes t-banner-foe { /* the same way back */
+  0% { opacity: 0; transform: perspective(900px) translateY(15vh) rotateX(-86deg) scale(.86); animation-timing-function: cubic-bezier(.2, .6, .35, 1); }
+  9% { opacity: 1; }
+  25% { transform: perspective(900px) rotateX(20deg) scale(1.05); animation-timing-function: ease-in-out; }
+  39% { transform: perspective(900px) rotateX(-8deg); animation-timing-function: ease-in-out; }
+  50% { transform: perspective(900px); }
+  76% { opacity: 1; transform: perspective(900px) translateY(-3px); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  100% { opacity: 0; transform: perspective(900px) translateY(-19vh) rotateX(34deg) scale(.88); }
+}
 @media (prefers-reduced-motion: reduce) {
   .t-banner { animation: none !important; } /* it stands there, and is gone */
   .t-float.t-float { animation: t-float-stands 1.15s both !important; } /* and so does a number that changed */

@@ -94,6 +94,8 @@ export interface Play<B extends Board = Board> {
   /** Where the card stood that was read last: taken up, it comes from there. */
   readAt: MutableRefObject<{ id: string; rect: DOMRect } | null>;
   notes: Note | null;
+  /** How often what was held has been put back. */
+  putBack: number;
   /** The move that was pressed and not made, because it loses the match, by id: its button says so, and a second press makes it. */
   fatal: string | null;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
