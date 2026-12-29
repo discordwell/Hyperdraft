@@ -21,7 +21,7 @@ import { strikesOf } from './strikes';
 import { Tools } from './Tools';
 import { BENCH, SIDES, foretold, known, type KinBoard } from './types';
 import { Wall } from './Wall';
-import { figuresOf, warm, warmPhotos } from './warm';
+import { figuresOf, firstFigures, warm, warmPhotos } from './warm';
 
 export function KinTable({ board }: BoardProps<KinBoard>) {
   const plan = usePlanOfWindow();
@@ -47,6 +47,11 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   const seen = coming?.board ?? board; // theirs is on its way: its pictures are there when it comes
   useEffect(() => {
     const later = setTimeout(() => {
+      if (!seen.you.front && !seen.you.bench.length) { // the way in is short: what comes after the first choice is fetched after it
+        const first = [...(seen.you.hand ?? []), seen.foe.front].flatMap((id) => (id && seen.cards[id] ? [seen.cards[id]] : []));
+        warm(first.flatMap(firstFigures));
+        return warmPhotos(first, 280);
+      }
       const cards = Object.values(seen.cards);
       warm(cards.flatMap(figuresOf));
       warmPhotos(cards, 280);
@@ -59,6 +64,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   // What they are about to hold up, and what may be read in the hand and on the table, large.
   useEffect(() => {
     warmPhotos(steps.slice(-20).filter((s) => s.by === 'foe' && s.source && /^(open|play|lay|power)$/.test(s.kind)).map((s) => s.board.cards[s.source!]), 480);
+    if (!seen.you.front) return;
     const later = setTimeout(() => warmPhotos([...(seen.you.hand ?? []), ...SIDES.flatMap((w) => [seen[w].front, ...seen[w].bench])].map((id) => (id ? seen.cards[id] : undefined)), 480), 1500);
     return () => clearTimeout(later);
   }, [steps, seen]);
