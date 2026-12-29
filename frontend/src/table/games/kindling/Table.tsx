@@ -17,7 +17,7 @@ import { PlanHere, at, u, usePlan, usePlanOfWindow } from './layout';
 import { Candles, Night, PlaceOnWall, Room } from './Room';
 import { Candle, Flame, Match, Wisp } from './signs';
 import { Back, Slip } from './Slip';
-import { allPainted } from './strikes';
+import { strikesOf } from './strikes';
 import { Tools } from './Tools';
 import { BENCH, SIDES, foretold, known, type KinBoard } from './types';
 import { Wall } from './Wall';
@@ -50,7 +50,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
       const cards = Object.values(seen.cards);
       warm(cards.flatMap(figuresOf));
       warmPhotos(cards, 280);
-      warm(allPainted);
+      warm(strikesOf(cards));
     }, dawns && steps.length < 2 ? 900 : 0);
     return () => clearTimeout(later);
   }, [seen, dawns, steps.length]);
