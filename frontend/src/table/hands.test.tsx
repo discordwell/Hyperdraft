@@ -582,6 +582,25 @@ describe('a finger', () => {
     expect(made()).toEqual(['end']);
   });
 
+  // 29, Cats on a phone: a cat was held to be read, then the open book in the strip was tapped, and nothing opened. What the strip has plays nothing: it answers, dark or not.
+  it('that closes a description presses the button of the strip it falls on', async () => {
+    await sit();
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 10, 200, 'touch');
+    await later(600);
+    point('pointerup', window, 10, 200, 'touch');
+    const shade = document.querySelector<HTMLElement>('.t-read-shade')!, menu = document.querySelector<HTMLElement>('.t-strip [data-opens=menu]')!;
+    expect(shade.dataset.clear).toBeUndefined();
+    document.elementsFromPoint = () => [...(shade.isConnected ? [shade] : []), menu];
+    point('pointerdown', shade, 300, 10, 'touch');
+    under(menu);
+    point('pointerup', menu, 300, 10, 'touch');
+    fireEvent.click(menu, { detail: 1, clientX: 300, clientY: 10 });
+    await later(300);
+    expect(read()).toBeNull();
+    expect(document.querySelector('.t-strip [data-opens=menu]')).toHaveAttribute('aria-pressed', 'true');
+  });
+
   // 29, Clankers on a phone: beside the plate of a sign "End turn" stood green and in full view, and the press on it only closed the plate. What one sees decides: a button in the
   // bright is pressed, and a thing one would take up is read first.
   it.each(BY)('beside a mere plate presses the button that is seen there, and takes nothing up: %s', async (by) => {

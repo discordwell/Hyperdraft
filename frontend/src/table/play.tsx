@@ -566,7 +566,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   // And once the answer is there, until the step that brings it has been seen: nothing foreseen goes away and comes again.
   const holds = promised !== null && ahead(promised, table), later = holds && table.step!.n > promised.at;
   const kept = useMemo(() => (holds ? against(promised.seen, board, game.dies ?? diesByDefault, later) : null), [holds, later, promised, board, game]);
-  const seen = looked ?? kept;
+  const seen = looked ?? (kept?.wins ? { ...kept, wins: false } : kept); // that it wins is said while one decides, and not again while it is won
   const spent = promised !== null && !holds && !table.lookingBack && table.step!.n > promised.at;
   useLayoutEffect(() => {
     if (spent) setPromised(null);
@@ -1000,7 +1000,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       strayed.current = false;
       const shade = (e.target as Element).closest?.<HTMLElement>('.t-read-shade');
       shaded.current = !!shade;
-      through.current = shade?.dataset.clear !== undefined ? buttonUnder(e.clientX, e.clientY) : null;
+      const under = shade ? buttonUnder(e.clientX, e.clientY) : null;
+      through.current = shade?.dataset.clear !== undefined || under?.closest('.t-strip') ? under : null; // a button of the strip plays nothing: it answers through a dark shade too (Cats' book, 2026-12-29)
       touchedOn.current = e.pointerType !== 'mouse' && dataset(e.target as Element, 'thing') !== null ? e.target as Element : null;
     };
     const releasing = (e: PointerEvent) => {
