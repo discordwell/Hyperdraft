@@ -486,16 +486,6 @@ export const ram = (at: At, u: number, hits: number, holds: number): Paint => (g
   g.restore();
   return true;
 };
-export const flash = (w: number, h: number, bright: number, holds: number): Paint => (g, t) => {
-  if (t >= holds + 0.09) return false;
-  g.save();
-  g.globalAlpha = t < holds ? bright : bright * (1 - (t - holds) / 0.09);
-  g.fillStyle = '#fff4d8';
-  g.fillRect(0, 0, w, h);
-  g.restore();
-  return true;
-};
-
 /** A soft ring of light: something is mended or made stronger. */
 export function glow(at: At, r: number): Paint {
   return (g, t) => {

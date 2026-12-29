@@ -19,13 +19,14 @@ import { homedir } from 'node:os'
 const [, , game, size = 'desk', port = '8400', count = '60', seed = '7', deck, foe] = process.argv
 const base = /^\d+$/.test(port) ? `http://127.0.0.1:${port}` : port, FILM = Boolean(process.env.FILM), WHY = Boolean(process.env.WHY)
 const { page, touch, shot, problems, close } = await open({ size })
-/** A card hangs on the pointer and is drawn by nobody: for twenty minutes on 29 December 2026 it was so in all twelve games, and every match by program was green. */
+/** (Not Clankers: its own crane carries what is pulled, and the frame's copy is hidden there.) A card hangs on the pointer and is drawn by nobody: for twenty minutes on 29 December 2026 it was so in all twelve games, and every match by program was green. */
 const unseen = () => page.evaluate(() => {
   const card = document.querySelector('.t-held:not([hidden]) .t-held-card'), id = card?.closest('.t-held').dataset.card
-  const shows = (el) => { let much = 1; for (let e = el; e; e = e.parentElement) { const is = getComputedStyle(e); much *= is.visibility === 'hidden' || is.display === 'none' ? 0 : Number(is.opacity) } return el.getBoundingClientRect().width || el === card ? much : 0 }
+  const shows = (el) => { let much = 1; for (let e = el; e; e = e.parentElement) { const is = getComputedStyle(e); much *= is.visibility === 'hidden' || is.display === 'none' ? 0 : Number(is.opacity) } return el === card || el.getBoundingClientRect().width ? much : 0 }
   if (!card || shows(card) >= .5) return false
-  // In Depths it is the boat already, and in Yu-Gi-Oh! the stone, where it will stand.
-  return !document.querySelector('.t-board .dp-ghost') && ![...document.querySelectorAll('.t-board [data-ghost]')].some((e) => e.dataset.thing === id && shows(e) >= .5)
+  // A board that draws it where it would stand, or lets the thing itself go with the pointer (Yu-Gi-Oh!'s stones), shows it there and not twice; in Depths it is the boat already.
+  const own = id ? [...document.querySelectorAll(`.t-board [data-thing="${CSS.escape(id)}"]:is([data-ghost], :has([data-held], [data-goes]))`)] : []
+  return !document.querySelector('.t-board .dp-ghost') && !own.some((e) => shows(e) >= .5)
 }).catch(() => false)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), looks = [], sent = [], said = new Map(), stands = new Map()
 const tell = (what) => said.set(what, (said.get(what) ?? 0) + 1)
@@ -270,7 +271,7 @@ const make = async (m, s, name, fresh) => {
       if (g) { await part(.2); await wait(260); g = (await goals(m))[0] ?? g } // the table makes room once a card is up: the place is where it is then
       else { await page.mouse.move(from.x, from.y - 40, { steps: 3 }); await wait(120); g = await free() }
       for (let i = 1; i <= 8; i++) { await part(i / 8); await wait(14) }
-      await wait(380); if (await unseen()) tell('the card that is pulled cannot be seen under the pointer'); await look('aim'); await page.mouse.up(); await wait(200)
+      await wait(380); if (game !== 'clankers' && await unseen()) tell('the card that is pulled cannot be seen under the pointer'); await look('aim'); await page.mouse.up(); await wait(200)
       for (let i = 1; i < to.length; i++) { const t = (await goals(m))[i]; if (t) { await page.mouse.move(t.x, t.y); await wait(330); await tap(t); await wait(200) } }
     }
     if (await page.locator('.t-choice').count() && await unmoved(s)) { await look('ways'); await twice(one.first(), s, 150) }
@@ -304,6 +305,10 @@ const finish = async (m, s) => {
   for (let i = 0; i < 20 && await unmoved(s); i++) await wait(100)
   const laid = seen(page.locator('.t-controls .t-end[data-lays]:not([aria-disabled]), .pk-spread .t-main:not([aria-disabled])'))
   if (await unmoved(s) && await laid.count()) { await tapOn(laid.first()); await wait(900) }
+  // "Burn Ring of the Hammer: hurt nobody": laid in the fire it asks for its target, and a button says that it is to have none.
+  const none = /: ([^:]+)$/.exec(m.label)?.[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const says = none ? seen(page.locator('button:not([aria-disabled])').filter({ hasText: new RegExp(`^${none}$`, 'i') })) : null
+  if (says && await unmoved(s) && await says.count()) { await tapOn(says.first()); await wait(900) }
   const done = page.locator('.t-controls .t-end:not([aria-disabled])').filter({ hasText: /^Done$/ }) // aimed at one of up to two
   if (await unmoved(s) && make.ends.to.length && await done.count()) { await tapOn(done.first()); await wait(900) }
   const loses = page.locator('.t-controls .t-end:not([aria-disabled])').filter({ has: page.locator('[data-loses]') }) // it would lose the match: the button asks for a second press

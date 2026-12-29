@@ -31,6 +31,7 @@ export function hears(m: Moment<MagicBoard>): Cue[] | null {
     const [had, has] = [before, after].map((b) => (b.ask?.picked ?? []).filter((id) => b.you.hand.includes(id)).length);
     if (step.by === 'you' && before.ask && after.ask && had !== has && !heard.length) heard.push({ voice: has > had ? 'lift' : 'back' });
     if (step.kind === 'attack' && after.combat) heard.push({ voice: 'unfurl', gain: Math.min(3, after.combat.lanes.length - 2) });
+    if (step.kind === 'attack' && after.combat?.by === 'foe') heard.push({ voice: 'alarm', after: 0.2 }); // a table without that voice says nothing more
     return heard;
   }
   const fell = step.beats.some((b) => b.kind === 'blow'), top = step.kind === 'resolve' ? before.stack[0] : undefined;
@@ -43,6 +44,6 @@ export function hears(m: Moment<MagicBoard>): Cue[] | null {
     if (lands) heard.push({ voice: 'open', after: 0.12, gain: Math.min(2, lands - 4) + (who === 'you' ? 0 : -4) });
     if (used) heard.push({ voice: 'tap', after: 0.04, gain: Math.min(2, used - 3) + (who === 'you' ? 0 : -3) });
   }
-  const dead = after.you.life <= 0 || after.foe.life <= 0; // nobody is healed out loud beside a broken die: a lifelink that comes after the last blow
-  return heard.filter((cue, i) => !(dead && cue.voice === 'heal') && heard.findIndex((other) => other.voice === cue.voice) === i);
+  const dead = after.you.life <= 0 || after.foe.life <= 0; // how it breaks the board says itself (`Blows`), and nobody is healed out loud beside a broken die: a lifelink that comes after the last blow
+  return heard.filter((cue, i) => !(dead && (cue.voice === 'heal' || LOST.has(cue.voice) || cue.voice === 'hurt')) && heard.findIndex((other) => other.voice === cue.voice) === i);
 }

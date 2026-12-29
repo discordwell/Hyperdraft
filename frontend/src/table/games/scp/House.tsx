@@ -17,6 +17,7 @@ import { box, lifted, lootOf, slotOf, spot, unit, type Rect, type Site } from '.
 import { RAISES_MS, lateFor, useConfers, type Flight } from './Sent';
 import { Taken } from './Suspects';
 import { ARREST, part } from './tempo';
+import { shapeOf } from './shape';
 import { useLeaving } from './useLeaving';
 import { Pool, useStirs } from './Water';
 import { SAYS, cameBack, spanOf, stakeOf, wreckedIn } from './words';
@@ -201,6 +202,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
       </Place>
       <Place name={cell.corridor} theirs={cell.corridor} className="scp-shaft" style={box(c)} label={`The way to ${office ? 'the office' : `cell ${place}`}`} data-say={SAYS.way}>
         {cell.doors.map((d, i) => <DoorSlab key={d} id={d} place={place} i={i} s={s} mine={guards} aimed={breaking && !aimed?.targets.includes(d)} />)}
+        {table.beat?.kind === 'unasked' && table.beat.place === cell.place && <span className="scp-unasked" data-say={SAYS.unasked(Number(table.beat.n))}>{table.beat.n ? <><Sign is="coin" not />{String(table.beat.n)}</> : <Sign is="close" not />}</span>}
         {comes && <span className="scp-door scp-door-comes" style={box(relative(slotOf(s, place, 0), c))}><Sign is={comes.door!} />{comes.strength}</span>}
         {guards && breaksIn({ ...table, board }) === cell.place && <Struck />}
       </Place>
@@ -241,9 +243,11 @@ function Office({ who, seen }: { who: 'you' | 'foe'; seen: Scp }) {
 }
 
 function Upstairs({ s }: { s: Site }) {
-  const { board, table, bind, aimed } = usePlay<Scp>(), h = s.house, who = sideOf(board, 'guards'), side = board[who];
+  const { board, table, bind, aimed, hold } = usePlay<Scp>(), h = s.house, who = sideOf(board, 'guards'), side = board[who];
   // Where a card goes that is held over the wall and no free cell: onto the next shelf, or to what is thrown away (2026-12-28: over a full cell only its price was seen).
-  const openly = who === 'you' && aimed?.kind === 'play' && aimed.placement === null && !aimed.targets.length ? board.cards[aimed.source ?? '']?.kind : undefined;
+  // From when it is lifted, faintly: a post was let go over a cell, and lay there as a lie (2026-12-29). Bright, once letting go plays it there.
+  const plays = who === 'you' && aimed?.kind === 'play' && aimed.placement === null && !aimed.targets.length;
+  const openly = who === 'you' && (plays || table.moves.some((m) => m.source === hold?.source && m.kind === 'play' && m.placement === null && !m.targets.length && m.why_not === null)) ? board.cards[(plays ? aimed.source : hold?.source) ?? '']?.kind : undefined;
   const goes = openly === 'post' ? h.posts[side.table.length] : openly === 'order' ? h.gone : undefined;
   const rooms = side.table.length <= h.posts.length ? h.posts : side.table.map((_, i): Rect => {
     const [x0, y0] = h.posts[0], x1 = h.posts[h.posts.length - 1][2], w = (x1 - x0) / side.table.length;
@@ -252,7 +256,9 @@ function Upstairs({ s }: { s: Site }) {
   const windows = side.won.flatMap((id) => Array.from({ length: Math.max(1, board.cards[id]?.worth ?? 1) }, () => id)).slice(0, Math.max(side.score, 0));
   const draw = who === 'you' ? table.moves.find((m) => m.kind === 'draw') : undefined;
   return (
-    <>
+    // Theirs takes no card of yours: on a phone a finger on it played the one that was held (2026-12-29). `data-meant`: what will not have it is no open board.
+    <div className="scp-upstairs" data-meant={who === 'you' ? undefined : ''}>
+      {who !== 'you' && <i className="scp-not-here" style={box([h.boss[0], h.boss[1], h.vault[h.vault.length - 1][2], h.places[0][1]])} aria-hidden />}
       <Thing id={side.boss} className="scp-room" style={box(h.boss)}><Painting art={board.cards[side.boss]?.art} width={130} focus="50% 20%" /></Thing>
       {side.table.map((id, i) => <Thing key={id} id={id} className="scp-room" style={box(rooms[i])}><Painting art={board.cards[id]?.art} width={112} /></Thing>)}
       {h.deck && (
@@ -270,7 +276,7 @@ function Upstairs({ s }: { s: Site }) {
           </span>
         ))}
       </div>
-      {goes && <span className="scp-goes" style={box(goes)} aria-hidden />}
+      {goes && <span className="scp-goes" data-faint={plays ? undefined : ''} style={box(goes)} aria-hidden />}
       {s.phone && <span className="scp-vault-n scp-cut" data-say={SAYS.lockedUp(side.score, side.target)} style={box([h.vault[0][0], h.vault[0][3] + 1, h.vault[h.vault.length - 1][2], h.places[0][1]])}><Sign is="lock" /><Stat of={`${who}.score`} label="Locked up" /><i>/{side.target}</i></span>}
       {!s.phone && (
         <>
@@ -279,7 +285,7 @@ function Upstairs({ s }: { s: Site }) {
           <Label r={[h.vault[0][0], 0, h.vault[h.vault.length - 1][2], h.vault[0][3]]} say={SAYS.lockedUp(side.score, side.target)} wide><Sign is="lock" /><Stat of={`${who}.score`} /><i>/{side.target}</i></Label>
         </>
       )}
-    </>
+    </div>
   );
 }
 
@@ -287,9 +293,20 @@ const Label = ({ r, children, wide, say }: { r: Rect; children: ReactNode; wide?
   <span className="scp-label scp-cut" data-say={say} style={box([r[0] - (wide ? 0 : 20), r[3] + 3, r[2] + (wide ? 0 : 20), r[3] + 35])}>{children}</span>
 );
 
+/** The figure, and what of its box a finger or the mouse meets: beside a shoulder it was whoever stands behind (2026-12-29). */
+function Cut({ src, left }: { src: string; left: boolean }) {
+  const [is, setIs] = useState<{ shape?: string; ratio: number }>({ ratio: 0.62 });
+  return (
+    <>
+      <img src={src} alt="" draggable={false} data-left={left ? '' : undefined} onLoad={({ currentTarget: img }) => setIs({ shape: shapeOf(img), ratio: img.naturalWidth / (img.naturalHeight || 1) })} />
+      <i className="scp-body-hit" style={{ clipPath: is.shape, aspectRatio: is.ratio }} aria-hidden />
+    </>
+  );
+}
+
 /** The thieves in the drain, cut out of their paintings, with what each can break; and their gear, as pictures of it. */
 function Drain({ s, lit, over }: { s: Site; lit: boolean; over: boolean }) {
-  const { board, table, bind } = usePlay<Scp>(), own = useRef<HTMLDivElement>(null), who = sideOf(board, 'thieves'), side = board[who], theirs = who === 'foe';
+  const { board, table, bind, hold, aimed } = usePlay<Scp>(), own = useRef<HTMLDivElement>(null), who = sideOf(board, 'thieves'), side = board[who], theirs = who === 'foe';
   const all = [side.boss, ...side.table].map((id) => ({ id, card: board.cards[id], person: board.cards[id] ? personOf(board.cards[id].art) : null }));
   const people = all.filter((a) => a.person), gear = all.filter((a) => !a.person);
   const crew = useCrew(people.map((a) => a.id), lit, over, theirs && !s.phone), up = crew.climb;
@@ -317,8 +334,12 @@ function Drain({ s, lit, over }: { s: Site; lit: boolean; over: boolean }) {
   // What they still held lies beside its number, where they stood, as far as their gear (2026-12-28: five dark pictures the size of a fingernail, and nobody knew what they were).
   const held = theirs && !s.phone && wonBy(table, board) ? side.hand : [], from = 172, room = Math.min(224, Math.max(150, (gear.length ? stands[people.length][0] : x1) - 12 - from));
   const [bx, by, b, gap] = lootOf(s), load = lifted(s, stands.slice(0, Math.min(2, people.length)));
+  // Where whoever you hold would stand, or what you hold would lie: faint while it is held, bright once letting go plays it (2026-12-29: only the price changed).
+  const played = !theirs ? table.moves.find((m) => m.source === hold?.source && m.kind === 'play' && m.placement === null && !m.targets.length && m.why_not === null) : undefined, comer = played ? board.cards[hold!.source!] : undefined;
+  const face = comer && personOf(comer.art), broad = (face ? 0.62 : 0.5) * tall, next = Math.min(x1 - broad, x0 + k * line.reduce((n, b) => n + wide(b), 0)), high = face ? tall * 0.94 : tall * 0.5;
   return (
     <div ref={own} className="scp-crew">
+      {comer && (comer.kind === 'crew' || comer.kind === 'gear') && <span className="scp-awaited" data-now={aimed?.source === hold?.source && aimed?.kind === 'play' ? '' : undefined} data-person={face ? '' : undefined} style={box([next, foot - high, next + broad, foot])} aria-hidden>{face && <img src={face} alt="" />}</span>}
       {/* the first stands before the second, and is painted last: the leader, whom nobody may hide (2026-12-23) */}
       {line.map((a, i) => {
         const [, head] = stands[i];
@@ -327,7 +348,7 @@ function Drain({ s, lit, over }: { s: Site; lit: boolean; over: boolean }) {
             {a.person ? (
               <Climbs id={a.id} home={stands[i]} s={s} crew={crew} nth={i}>
                 {led?.targets?.[0] === a.id && <i className="scp-beam" aria-hidden />}
-                <img src={a.person} alt="" draggable={false} data-left={looksLeft(a.card.art) ? '' : undefined} />
+                <Cut src={a.person} left={looksLeft(a.card.art)} />
                 {a.card?.kind === 'crew' && <span className="scp-tag">{(a.card.breaks ?? []).map((d) => <Sign key={d} is={d} />)}<Stat of={`${a.id}.power`} floats={false} /></span>}
               </Climbs>
             ) : <Painting art={a.card?.art} width={100} />}

@@ -332,13 +332,16 @@ it('a card that holds others out stands there once', async () => {
   expect([house.querySelectorAll('.scp-offers-by').length, house.querySelectorAll('.scp-asks').length]).toEqual([1, 0]);
 }, 20_000);
 
-// 24: "Your loot is worth 9 points", on an empty wall.
+// 24: "Your loot is worth 9 points", on an empty wall. 29: "The Red Rite's loot is worth 10 points", and nobody could tell of what.
 it('the last page hangs up every monster that was won, and they come to the score', async () => {
-  const { steps, over } = (await last()).won, at = steps[steps.length - 1].board;
-  const { container } = render(<Ending won={over!.won} words="" cause="" told={null} did={null} story={null} record={null} again={<i />} decks={null} back={<i />} seen board={at} table={null as never} />);
-  const hung = [...container.querySelectorAll('.scp-end-loot > span b')].map((el) => Number(el.textContent));
-  expect([hung.length, hung.reduce((sum, n) => sum + n, 0)]).toEqual([at.you.won.length, at.you.score]);
-  expect(container.querySelector<HTMLElement>('.scp-end')!.dataset.winner).toBe(at.you.side);
+  for (const { steps, over, decks } of Object.values(await last())) {
+    const at = steps[steps.length - 1].board, whose = over!.won ? 'you' : 'foe', points = /^(stolen|locked up)$/.test(over!.cause);
+    const { container, unmount } = render(<Ending won={over!.won} words="" cause="" told={null} did={null} story={null} record={null} again={<i />} decks={null} back={<i />} seen board={at} table={{ over, page: { decks } } as never} />);
+    const hung = [...container.querySelectorAll('.scp-end-loot > span b')].map((el) => Number(el.textContent));
+    if (over!.won || points) expect([hung.length, hung.reduce((sum, n) => sum + n, 0)]).toEqual([at[whose].won.length, at[whose].score]);
+    expect(container.querySelector<HTMLElement>('.scp-end')!.dataset.winner).toBe(at[whose].side);
+    unmount();
+  }
 });
 
 // 23: from the guards' chair the thieves held a card up with the guards' own back on it, and it turned over into one of theirs.
