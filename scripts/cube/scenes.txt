@@ -5,3 +5,4 @@
 "hand=['Banefire','Burst Lightning','Unbreakable Formation','Swords to Plowshares'], mine=['Monastery Swiftspear'], theirs=['Gurmag Angler','Soul Warden'], colours='WR'"
 "hand=['Overrun','Unbreakable Formation'], theirs=['Gurmag Angler'], colours='WG'"
 "hand=['Charming Prince','Plains'], mine=['Kor Skyfisher','Wall of Omens'], theirs=['Gurmag Angler'], colours='WG'"
+"hand=['Control Magic','Experiment One','Deadbridge Goliath','Cloudfin Raptor'], mine=['Llanowar Elves'], theirs=['Soulherder','Cloudkin Seer'], grave=['Call of the Herd'], colours='UG'"

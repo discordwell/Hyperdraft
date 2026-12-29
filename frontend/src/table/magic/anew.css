@@ -63,15 +63,15 @@
   }
 
   /* 3. The card one has taken up lies along the foot of the page, whole, over the hand it came out of and under all that it may be aimed at, until it is cast or put back. */
-  .mx[data-takes] .t-hand-card:is([data-held=tap], [data-raised]) { left: 0; bottom: auto; top: 0; margin: 0; width: calc(100cqw - 258px); height: 98px; aspect-ratio: auto; transform: none !important; translate: 0 -12px !important; transition: none; z-index: 40 !important; animation: mx-takes .16s cubic-bezier(.2, .8, .3, 1);
+  .mx[data-takes] .t-hand-card:is([data-held=tap], [data-raised]) { left: 0; bottom: auto; top: 0; margin: 0; width: min(100%, calc(100cqw - 258px)); /* no wider than the row it lies in: with a card of the graveyard at its left that row begins further in, and it lay over the round button (2026-12-29) */ height: 98px; aspect-ratio: auto; transform: none !important; translate: 0 -12px !important; transition: none; z-index: 40 !important; animation: mx-takes .16s cubic-bezier(.2, .8, .3, 1);
     & > .mx-face { aspect-ratio: auto; height: 100%; } & > .mx-face > :not(.mx-anew) { display: none; }
-    & .mx-anew { display: grid; grid-template: auto minmax(0, 1fr) / 116px minmax(0, 1fr) auto; padding: 4px; border-radius: 10px; box-shadow: 0 0 0 2px var(--t-can), 0 8px 18px rgb(10 14 30 / .5); }
+    & .mx-anew { display: grid; grid-template: auto minmax(0, 1fr) / clamp(76px, 20cqw, 116px) minmax(0, 1fr) auto; padding: 4px; border-radius: 10px; box-shadow: 0 0 0 2px var(--t-can), 0 8px 18px rgb(10 14 30 / .5); }
     & .mx-anew-art { grid-area: 1 / 1 / 3 / 2; border-radius: 6px 0 0 6px; }
     & .mx-anew > b { grid-area: 1 / 2; padding: 3px 8px 3px 10px; border-radius: 0; font-size: 17px; } & .mx-anew-cost { grid-area: 1 / 3; padding: 0 10px 0 0; border-radius: 0 6px 0 0; font-size: 17px; }
     & .mx-anew > small { display: none; }
     & .mx-anew.mx-anew > p { display: block; grid-area: 2 / 2 / 3 / 4; margin: 1px 0 0; padding: 4px 10px; border-radius: 0 0 6px; font-size: 14.5px; line-height: 1.2; } & .mx-anew.mx-anew:is([data-long='2'], [data-long='3']) > p { font-size: 12.8px; line-height: 1.15; }
     & .mx-anew:has(> p:empty) > small { display: block; grid-area: 2 / 2 / 3 / 4; border-radius: 0 0 6px; padding: 3px 10px; font-size: 14px; } & .mx-anew[data-many] > p { white-space: normal; } & .mx-anew.mx-anew[data-long='3'] > p { font-size: 11.6px; } /* the lines of a choice one after another: the fourth was cut */
-    & .mx-anew > strong { position: absolute; right: auto; left: 74px; bottom: 6px; padding: 1px 6px 2px; border-radius: 6px; box-shadow: 0 0 0 1.5px #17130f; font-size: 15px; }
+    & .mx-anew > strong { position: absolute; right: auto; left: calc(clamp(76px, 20cqw, 116px) - 42px); bottom: 6px; padding: 1px 6px 2px; border-radius: 6px; box-shadow: 0 0 0 1.5px #17130f; font-size: 15px; }
   }
   @keyframes mx-takes { from { opacity: .3; transform: translateY(26px) scale(.92); } }
 
