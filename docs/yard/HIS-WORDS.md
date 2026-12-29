@@ -8,6 +8,8 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - "I like not providing a single structure": tell every game to offer three artifacts, or how many things a shop has, and it "is inevitably going to end up with just a bunch of kind of shitty Slay the Spire clones". (12-22)
 - Small touches: in Pelagic "you pick an artifact at the artifact spots and you're simply given a random one when you beat an elite [...] this kind of small variance in gameplay. I actually like that." (12-22)
 - A game leans into one thing. Pelagic is "built around 'you're going to take damage' and minimizing how much inevitable damage you take. And really leaning into that." (12-22)
+- "My preferences have changed": a game where one reads or debugs code "is just not the thing to make". Wanted instead: "something inspired by old-style programming threatened by AI", and "having to build the most complex
+  automation you can that *doesn't* go infinite". (12-29, Busy Beaver) An old idea is no order for the same game.
 
 **Power and risk**
 - Of a bonus that stopped at the tenth: it "absolutely should go past the 10th; if you've made that kind of degenerate build you should get to enjoy it!" (12-26)
@@ -68,6 +70,7 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - Of a last battle that was "a slog": two ways to win move one bar, what hits a boss's parts hits the boss, and a great turn may do all it can. (12-27, BRIEF 5.220)
 - "Ordinary hallway fights should cost health and often can cost a lot of health." (12-04)
 - A deck that plays fifteen cards a turn needs a foe that minds: "some sort of a time eater". (12-12, to Codex)
+- Of an AI that shows which card it expects next: "if you can see its guesses you're going to do something different :) but it is a good counter to things that are combos that have to be played in sequence". (12-29)
 
 **How hard**
 - "Generally high-HP enemies are a less fun way of adding difficulty; slightly stronger across the board re: ramp-up, damage, and health is better." (12-26)
@@ -78,6 +81,7 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
 - The strongest player wins "about 25% of the time" (12-02, "I'm just guessing"), "20% of the time" (12-12, to Codex).
 - Balance is tested by "agents that see an api-like interface for what the player-visible gamestate is + tools. Mouse play is for like a final quality pass." (12-25) How: [players/README.md](players/README.md).
 - A strong card that no test player takes "is a failure of the agent harness". (12-25) A thin deck has a worth too: "if you have an idea of how good each card is and you're drawing your more valuable cards every turn it increases value".
+- "How do you learn to play? How do you develop strategies for these things?" (12-29) What agents did with that, and that nobody was seen to get better: `docs/school/` on the branch `cards/school`.
 
 **Played many times**
 - "If I'm going to play this a lot, the events and [...] crew that joins will need variety. They're good scenes but we need more." (12-27) What a player has not seen comes first.
@@ -128,6 +132,7 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
   jokes are the people's, never the monsters'.
 - The world's one idea is how its main thing is drawn: "really just think bioengineering that is how you draw the main ship". (12-23) "Half
   the art looked like ships, like sailing ships, it just didn't fit my sci-fi bioengineering concept."
+- Of an office built out of office supplies, for a game about an office: "that's like a little bit recursive?" (12-29) A look that repeats the subject says it twice.
 
 **The story**
 - A run's own record as "a way to make a dynamically generated story": pages "from component pieces--e.g. which boss you fought, how well you're doing, how long you're taking, story events encountered / choices made." (12-26)
