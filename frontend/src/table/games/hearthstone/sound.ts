@@ -135,6 +135,18 @@ const voices: Record<string, Voice> = {
     embers(s, 0.18, 0.75, 26, 0.6);
     shatter(s, 0.2, 0.24, 6, 1900, 0.16); // it cracks as it melts
   }),
+  turned: v(1050, 'shown', (s) => { // off the top of the deck, and held up in the flames until it takes: 0.95
+    s.burst({ at: 0, dur: 0.1, type: 'bandpass', freq: 2500, to: 3700, q: 1.6, attack: 0.05, peak: 0.5 });
+    glass(s, 0.07, s.vary(note('G5'), 0.02), 0.22, 0.5);
+    s.chain(s.noise(0.12, 0.9), s.filter('bandpass', 260, 0.7, { to: 900, at: 0.12, until: 0.85 }), s.swell(0.12, 0.62, 0.06, 0.2, 1.1));
+    embers(s, 0.2, 0.2, 5, 0.35);
+    s.grains({ at: 0.35, span: 0.6, count: 26, dur: [0.002, 0.009], freq: [900, 3400], q: 1.3, db: [-18, -5], accel: 0.6 }); // thicker and thicker
+  }, 2),
+  flares: v(440, 'works', (s) => { // the kiln flares up for what is thrown into it
+    flame(s, 0, 0.4, 108, 1.1);
+    s.burst({ at: 0, dur: 0.14, type: 'lowpass', freq: 700, to: 260, q: 0.6, attack: 0.012, peak: 0.9 });
+    embers(s, 0.02, 0.3, 11, 0.6);
+  }, 2),
   burnCold: v(900, 'works', (s) => { // theirs, which is blue
     flame(s, 0, 0.6, 128, 0.9);
     embers(s, 0.02, 0.5, 18, 0.55);
@@ -167,6 +179,13 @@ const voices: Record<string, Voice> = {
     glass(s, 0, s.vary(note('A5'), 0.01), 0.08, 0.7);
     knock(s, 0, 1500, 0.4, 0.01);
   }),
+  poor: v(190, 'drawn', (s) => { // the stone that would have to pay shakes in its bed
+    for (const [at, k] of [[0, 1], [0.055, 0.55]] as const) {
+      struck(s, { at, f: s.vary(224, 0.03), ring: 0.07, peak: k, modes: MODES.casting, dull: 1.8 });
+      knock(s, at, 620, 0.9 * k, 0.018);
+    }
+    thud(s, 0, 142, 0.09, 0.5);
+  }, 2),
   drop: v(140, 'lifted', (s) => {
     paper(s, 0, 0.09, 1900, 800, 0.8);
     knock(s, 0, 1400, 0.5, 0.012);
@@ -305,7 +324,7 @@ const voices: Record<string, Voice> = {
     glass(s, 0.13, s.vary(note('E5'), 0.02), 0.2, 0.3);
     swish(s, 0.12, 0.16, 700, 2600, 0.7);
   }, 2),
-  homeGreat: v(760, 'light', (s) => { // the same with a giant in it: the frame is empty, and the leads settle
+  homeGreat: v(470, 'light', (s) => { // the same with a giant in it: the frame is empty, and the leads settle
     thud(s, 0, 96, 0.26, 0.9);
     s.burst({ at: 0, dur: 0.46, type: 'lowpass', freq: 620, to: 150, q: 0.6, attack: 0.014, peak: 2 });
     swish(s, 0.12, 0.22, 320, 1500, 0.9);
@@ -408,15 +427,19 @@ const voices: Record<string, Voice> = {
     for (let i = 0; i < 22; i++) glass(s, 0.75 + 0.95 * (i / 22) ** 1.3, s.between(1000, 3900), 0.1, s.between(0.1, 0.34) * (1 - i / 34));
   }), 1),
   // ---- the match
-  end: v(460, 'works', (s) => { // the great disc is turned on
-    scrape(s, 0, 0.2, 420, 260, 0.6);
-    s.burst({ at: 0, dur: 0.24, type: 'lowpass', freq: 380, attack: 0.05, peak: 0.9 });
-    wood(s, 0.22, 168, 1, 0.12);
-    struck(s, { at: 0.22, f: 420, ring: 0.1, peak: 0.6, modes: MODES.casting });
+  end: v(620, 'works', (s) => { // the great disc is turned on, and its iron pin falls home
+    scrape(s, 0, 0.2, 420, 260, 0.7);
+    s.burst({ at: 0, dur: 0.26, type: 'bandpass', freq: 260, to: 330, q: 0.7, attack: 0.09, peak: 1.5 });
+    thud(s, 0.22, 116, 0.2, 0.55);
+    wood(s, 0.22, 232, 0.7, 0.16);
+    struck(s, { at: 0.222, f: 318, ring: 0.26, peak: 0.5, modes: MODES.casting, dull: 1.4 });
+    leads(s, 0.25, 3, 0.12, 0.4);
   }, 2),
-  theirs: v(1000, 'theirs', (s) => { // the light goes over to them
-    sings(s, 0, note('D4'), 0.9, 0.8);
-    sings(s, 0.05, note('G4'), 0.7, 0.35);
+  theirs: v(1000, 'theirs', (s) => { // the light goes over to them: what `turn` rises by, this falls by
+    swish(s, 0, 0.18, 1700, 460, 0.35);
+    for (const [name, at, k] of [['D5', 0.03, 0.5], ['A4', 0.11, 0.65], ['D4', 0.2, 0.8]] as const) glass(s, at, note(name), 0.6, k);
+    thud(s, 0.2, 128, 0.12, 0.4);
+    sings(s, 0.1, note('D4'), 0.8, 0.5);
     s.burst({ at: 0, dur: 0.7, type: 'bandpass', freq: 900, to: 340, q: 0.7, attack: 0.2, peak: 0.35 });
   }, 1),
   turn: v(1100, 'yours', (s) => { // the sun is in your window
@@ -486,7 +509,7 @@ function cuesOf(d: Doing): Cue[] {
   if (d.threw) put('thrown', 0, 0, by === 'you' ? 0.45 : -0.45); // the one before it is there
   if (d.kind === 'stone') return all;
   if (d.kind === 'trap') put('springs');
-  if (d.kind === 'turned') put('draw', 0, 2, 0.4); // the top card slides off the deck
+  if (d.kind === 'turned') put('turned', 0, 0, 0.4); // the top card slides off the deck, and catches fire
   if (d.born) {
     put(by === 'you' ? 'burn' : 'burnCold', by === 'you' ? (SWALLOWED * slow - 170) + d.farther : 0, 0, by === 'you' ? -0.4 : 0.3);
     if (board[by].face_down.includes(d.born)) put('trap', (by === 'you' ? BORN : THEIRS_BORN) * slow - 120);
@@ -537,7 +560,8 @@ function cuesOf(d: Doing): Cue[] {
   for (const who of ['you', 'foe'] as const) for (const id of before[who].minions) {
     if (board.you.minions.includes(id) || board.foe.minions.includes(id)) continue;
     const c = cardIn(d, id);
-    if (!d.home.has(id) && nth < 3) put((c?.cost ?? 0) >= 6 ? 'fallGreat' : 'fall', (d.hits.get(id)?.at ?? 100) + 70 + nth * 55, -2.5 * nth++, side(d, id));
+    const great = (c?.cost ?? 0) >= 6;
+    if (!d.home.has(id) && nth < 3) put(great ? 'fallGreat' : 'fall', (d.hits.get(id)?.at ?? 100) + 70 + nth * 55, (great ? 0 : -1.5) - 2.5 * nth++, side(d, id));
   }
   for (const [id, c] of Object.entries(board.cards)) if (known(c) && c.frozen && !before.cards[id]?.frozen && before.cards[id]) { put('ice', (d.hits.get(id)?.at ?? 100) + 40); break; }
 
@@ -594,8 +618,8 @@ export default {
     /** Somebody is nearly down: the wind presses on the window, and something beats under it. */
     storm: {
       seconds: 43, level: -22, draw(s) {
-        s.from(-0.3, () => s.air({ type: 'bandpass', freq: 480, q: 4, peak: 0.7, sways: { times: 5, by: 0.6, moves: 0.3 } }));
-        s.from(0.4, () => s.air({ type: 'bandpass', freq: 860, q: 6, peak: 0.4, sways: { times: 3, by: 0.8, moves: 0.25 } }));
+        s.from(-0.3, () => s.air({ type: 'bandpass', freq: 480, q: 4, peak: 0.7, sways: { times: 5, by: 0.38, moves: 0.3 } }));
+        s.from(0.4, () => s.air({ type: 'bandpass', freq: 860, q: 6, peak: 0.4, sways: { times: 3, by: 0.5, moves: 0.25 } }));
         s.strew(3, (at, i) => drone(s, at, [110, 98, 82.4][i], 5, 0.12));
         s.strew(4, (from, i) => { for (let k = 0, at = from; k < 2 + (i % 2); k++, at += s.between(0.9, 1.3)) thud(s, at, 92, 0.32, k ? 0.16 : 0.24); }); // it beats, and it waits
         s.strew(6, (at) => s.from(s.between(-0.7, 0.7), () => leads(s, at, 6, 0.4, 0.2)));
