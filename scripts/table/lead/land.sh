@@ -23,7 +23,7 @@ wiki=$(grep -E '^(src/wiki|frontend/src/wiki/looks)/' <<< "$mine" | grep -oE 'ca
 advice() {
   local ids red=0; ids=$([ -z "$games" ] || python "$here/reads_client.py" $games)
   [ -z "$ids" ] || timeout 100 python -m pytest -q -n 3 $ids || red=1
-  [ -z "$wiki" ] || timeout 100 python -m pytest -q -n 2 -k "$wiki" tests/wiki || [ $? = 5 ] || red=1  # 5: no test of that name
+  [ -z "$wiki" ] || timeout 100 python -m pytest -q -n 2 -k "$wiki or who_asks_finds" tests/wiki || [ $? = 5 ] || red=1  # 5: no test of that name
   return $red
 }
 python -c "import src.server.main" > "$said/server" 2>&1 & server=$!
