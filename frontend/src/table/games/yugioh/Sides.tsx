@@ -57,13 +57,14 @@ function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: 
     }
     setTaken((last) => ({ by, n: (last?.n ?? 0) + 1 }));
     let frame = 0;
-    const began = performance.now(), ms = life ? Math.min(COUNTS, 200 + Math.abs(by) * 0.13) : 0; // the last of it is gone at once
+    const began = performance.now(), ms = Math.min(COUNTS, 200 + Math.abs(by) * 0.13);
     const count = () => {
-      const t = ms ? Math.min(1, (performance.now() - began) / ms) : 1;
+      const t = Math.min(1, (performance.now() - began) / ms);
       now.textContent = String(was.current.shown = t === 1 ? life : Math.round((from + (life - from) * (1 - (1 - t) ** 2)) / 10) * 10);
       if (t < 1) frame = requestAnimationFrame(count);
     };
-    count();
+    if (life) count();
+    else was.current.shown = 0; // the last of it runs out as the frame counts it: said here as well, it was 0, and 500, and 0
     const box = digits.current!;
     if (by < 0) {
       const way = (side === 'you' ? 1 : -1) * (phone ? 0.5 : 1);
