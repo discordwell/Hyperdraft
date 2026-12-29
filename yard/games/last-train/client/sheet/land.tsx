@@ -447,6 +447,81 @@ const STRETCHES: Partial<Readonly<Record<LandId, Marks>>> = {
       GRASS,
     ],
   },
+  // The same company house, over and over.
+  commute: {
+    big: [
+      {
+        w: 58,
+        h: 34,
+        draw: (a, b) => (
+          <>
+            {[-39, 0, 39].map((x) => (
+              <g key={x} transform={`translate(${x} 0)`}>
+                <Path d="M-15 2V-16L0 -29L15 -16V2ZM6 -24V-32H11V-18Z" fill={a} />
+                <Path d="M-4 -13H4V-4H-4Z" fill={INK.lemon} o={0.75} />
+                <path d="M-18 -14L0 -30L18 -14" stroke={b} strokeWidth={3} fill="none" strokeLinejoin="round" />
+              </g>
+            ))}
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 14, h: 5, draw: (a) => <path d="M-14 0H14M-6 -6H20" stroke={a} strokeWidth={3.5} strokeLinecap="round" /> },
+      { w: 12, h: 12, draw: (a) => <Path d="M-13 0Q-13 -3 -7 -3V-9Q0 -14 7 -9V-3Q13 -3 13 0Z" fill={a} /> },
+    ],
+  },
+  // The works themselves, their furnaces lit.
+  mill: {
+    big: [
+      {
+        w: 46,
+        h: 78,
+        draw: (a, b) => (
+          <>
+            <Path d="M-40 4L-35 -50H-23L-18 4ZM-20 4V-20L-4 -32V-20L12 -32V-20L28 -32V-20L38 -26V4Z" fill={a} />
+            <Path d="M-8 4V-6A7 7 0 0 1 6 -6V4ZM14 4V-6A7 7 0 0 1 28 -6V4Z" fill={mix(INK.lemon, a, 0.2)} />
+            <Path d="M-30 -54Q-38 -66 -24 -70Q-14 -78 -2 -70Q12 -70 10 -62Q-6 -66 -14 -58Q-22 -56 -30 -54Z" fill={b} />
+          </>
+        ),
+      },
+      {
+        w: 32,
+        h: 50,
+        draw: (a, _b) => (
+          <>
+            <path d="M-26 4V-46H26V4" stroke={a} strokeWidth={6} fill="none" />
+            <Path d="M-14 -34H12L7 -16H-9Z" fill={a} />
+            <Path d="M-13 -30L-17 2H-12L-9 -28Z" fill={mix(INK.lemon, a, 0.2)} />
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 14, h: 5, draw: (a) => <path d="M-14 0H14M-6 -6H20" stroke={a} strokeWidth={3.5} strokeLinecap="round" /> },
+      { w: 17, h: 14, draw: (a, b) => <><Path d="M-16 0H-2V-7H-16ZM1 0H15V-7H1ZM-8 -8H7V-14H-8Z" fill={a} /><path d="M-15 -6H-3M2 -6H14M-7 -13H6" stroke={b} strokeWidth={2} /></> },
+    ],
+  },
+  // All the luggage there ever was.
+  baggage: {
+    big: [
+      {
+        w: 48,
+        h: 52,
+        draw: (a, b) => (
+          <>
+            <Path d="M-46 2V-13H-18V2ZM12 2V-15H44V2ZM-32 -15V-29H-4V-15ZM-2 -17V-33H26V-17ZM-16 -34V-46H12V-34Z" fill={a} />
+            <Path d="M-16 2V-13H10V2ZM28 -17V-27H40V-17Z" fill={mix(a, b, 0.5)} />
+            <path d="M-38 -12V1M-26 -12V1M20 -14V1M36 -14V1M-24 -28V-16M-12 -28V-16M6 -32V-18M18 -32V-18M-8 -45V-35M4 -45V-35M-5 -46V-50H1V-46" stroke={b} strokeWidth={2.4} fill="none" />
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 13, h: 15, draw: (a, b) => <><Path d="M-12 0V-11H12V0Z" fill={a} /><path d="M-4 -11V-15H4V-11M-7 -10V-1M7 -10V-1" stroke={b} strokeWidth={2.4} fill="none" /></> },
+      { w: 11, h: 11, draw: (a, b) => <><Path d="M-9 0V-8H9V0Z" fill={mix(a, b, 0.5)} /><Path d="M-11 -8V-12H11V-8Z" fill={a} /></> },
+    ],
+  },
 };
 
 /** The marks of the land each act's line begins in. */

@@ -14,7 +14,7 @@ type Stretch = { readonly from: number; readonly land: string };
 /** Each act's stretches, by the map's row each begins on (0 the act's first stop, 10 its last station). */
 const ROAD = {
   1: [{ from: 0, land: "yards" }, { from: 3, land: "bottoms" }, { from: 6, land: "backs" }, { from: 9, land: "stumps" }],
-  2: [{ from: 0, land: "flats" }],
+  2: [{ from: 0, land: "flats" }, { from: 3, land: "commute" }, { from: 6, land: "mill" }, { from: 9, land: "baggage" }],
   3: [{ from: 0, land: "rims" }],
 } as const satisfies Readonly<Record<ActNo, readonly Stretch[]>>;
 
@@ -78,6 +78,9 @@ export const PLATES: Readonly<Record<LandId, string>> = {
   backs: "bg/low_country/backs",
   stumps: "bg/low_country/stumps",
   flats: "bg/steerworks/flats",
+  commute: "bg/steerworks/commute",
+  mill: "bg/steerworks/mill",
+  baggage: "bg/steerworks/baggage",
   rims: "bg/over_the_moon/trestles",
   siding: "bg/low_country/siding",
   landing: "bg/low_country/landing",
