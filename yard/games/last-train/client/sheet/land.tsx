@@ -527,6 +527,62 @@ const STRETCHES: Partial<Readonly<Record<LandId, Marks>>> = {
       { w: 11, h: 11, draw: (a, b) => <><Path d="M-9 0V-8H9V0Z" fill={mix(a, b, 0.5)} /><Path d="M-11 -8V-12H11V-8Z" fill={a} /></> },
     ],
   },
+  // The moon's own ground: craters.
+  moonback: {
+    big: [{ w: 48, h: 22, draw: (a, b) => <><ellipse cx={0} cy={-9} rx={47} ry={15} fill={b} opacity={0.75} /><ellipse cx={3} cy={-7} rx={37} ry={10} fill={a} opacity={0.75} /></> }],
+    small: [
+      { w: 20, h: 10, draw: (a, b) => <><ellipse cx={0} cy={-4} rx={19} ry={6.5} fill={b} opacity={0.75} /><ellipse cx={1} cy={-3} rx={14} ry={4} fill={a} opacity={0.75} /></> },
+      { w: 9, h: 5, draw: (a) => <ellipse cx={0} cy={-2} rx={8} ry={3} fill={a} opacity={0.7} /> },
+    ],
+  },
+  // Frozen over: firs under snow, and the one who waits there.
+  frozen: {
+    big: [
+      {
+        w: 24,
+        h: 60,
+        draw: (a) => (
+          <>
+            <Path d="M-23 0L0 -28L23 0ZM-18 -16L0 -42L18 -16ZM-12 -32L0 -58L12 -32Z" fill={a} />
+            <Path d="M-13 -12L0 -28L13 -12L5 -15L0 -10L-6 -15ZM-10 -28L0 -42L10 -28L3 -31L-3 -26ZM-7 -43L0 -58L7 -43L0 -46Z" fill={INK.white} o={0.85} />
+          </>
+        ),
+      },
+      {
+        w: 24,
+        h: 52,
+        draw: (a) => (
+          <>
+            <Path d="M-15 1Q-22 -20 0 -20Q22 -20 15 1ZM-10 -18Q-14 -34 0 -34Q14 -34 10 -18Z" fill={INK.white} o={0.85} />
+            <Path d="M-22 -33Q0 -38 22 -33Q12 -36 10 -46Q0 -42 -10 -46Q-12 -36 -22 -33Z" fill={a} />
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 22, h: 9, draw: () => <Path d="M-21 0Q-14 -9 0 -8Q15 -9 21 0Z" fill={INK.white} o={0.6} /> },
+      { w: 12, h: 30, draw: (a) => <><Path d="M-11 0L0 -28L11 0Z" fill={a} /><Path d="M-6 -13L0 -28L6 -13L0 -16Z" fill={INK.white} o={0.85} /></> },
+    ],
+  },
+  // What still stands of the trestle, alight.
+  trestle: {
+    big: [
+      {
+        w: 34,
+        h: 64,
+        draw: (a, _b) => (
+          <>
+            <Path d="M-20 -44Q-22 -54 -13 -64Q-12 -56 -6 -58Q-6 -66 2 -72Q3 -62 9 -60Q14 -64 14 -70Q24 -56 19 -44Z" fill={INK.lemon} o={0.9} />
+            <path d="M-26 2L-13 -44M26 2L13 -44M-19 -44H19M-16 -28H16M-21 -12H21M-17 -27L20 -13M17 -27L-20 -13" stroke={a} strokeWidth={5} fill="none" strokeLinecap="round" />
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 12, h: 16, draw: (a) => <><Path d="M-9 -4Q-8 -12 -1 -17Q0 -10 5 -11Q10 -7 8 -4Z" fill={INK.lemon} o={0.9} /><path d="M-11 0L11 -4M-10 -4L10 0" stroke={a} strokeWidth={4} strokeLinecap="round" /></> },
+      { w: 15, h: 7, draw: (a) => <path d="M-14 0L-4 -3L2 0L14 -5" stroke={a} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" /> },
+    ],
+  },
 };
 
 /** The marks of the land each act's line begins in. */

@@ -22,8 +22,10 @@ players ran into) and `playtests/readings/last-train.md` (how hard it is, counte
 - **The land behind the train is a journey** (29 December 2026). An act has four stretches, passed in order (stops 1 to 3, 4 to 6, 7 to
   9, 10 and 11), and each boss waits in a land of his own that no run has seen before it meets him. Which lies where: `client/lands.ts`.
   Act 1 has all of its: the pens, a drowned forest, a town seen from behind, a felled wood; the Hangman's hillside of last carriages, the
-  Queen's landing with what she has won, Doctor Sulfur's bottle trees. Act 2 has its stretches (the works on the horizon, a
-  platform of commuters, the works' hall from inside, the mountains of luggage); its bosses' lands and act 3 are being painted. A fight with a place in its name has it standing in whatever
+  Queen's landing with what she has won, Doctor Sulfur's bottle trees. Act 2: the works on the horizon, a platform of
+  commuters, the works' hall from inside, the mountains of luggage; the Company Town's earlier models sunk in the slag, what Old Bessemer
+  has left of a town, the Copy Works' yard of casts. Act 3: the canyon's rims, the moon's own back, Hell frozen over, the burning trestle;
+  the Devil's three lands are being painted. A fight with a place in its name has it standing in whatever
   stretch it is fought in (`NAMED` there): a gate, a fence going up, a dairy, a rodeo ground, torn-up track, a farm put out of doors.
   How one is made: a sheet of three rows, a band of sky, a band of ground, each painted from a flat plan; `art/lands.py` cuts them into
   strips and writes `client/rail/lands.json`; `client/rail/land.ts` `stretch` draws them. The act's map shows them too (`sheet/land.tsx` `STRETCHES`). The first stretch of each act is the old one, cut by `art/land.py`.
