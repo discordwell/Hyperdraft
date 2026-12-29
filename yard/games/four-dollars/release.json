@@ -1,14 +1,14 @@
 {
- "commit": "849b235889885121dc277e5af9d5236c832603ca",
+ "commit": "501bbd361c83db6df659e4091c811f0b72e6a3d2",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-28T23:38:42Z",
+ "moved": "2026-12-29T01:46:06Z",
  "news": {
-  "said": "On a phone a swipe beside a list rolls it too.",
-  "at": "2026-12-28T23:38:42Z"
+  "said": "A finished run shows what each thing in a shop cost, and a turn that cost you nothing says 0.",
+  "at": "2026-12-29T01:46:06Z"
  }
 }
