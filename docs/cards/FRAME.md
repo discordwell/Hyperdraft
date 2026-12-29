@@ -68,7 +68,7 @@ What the module says:
 
 - `about(card, id, board)`: `text` (what is printed; where a card is theirs and says "you", its other reading: `toReader(card)` in `kit/sides.ts`), `now` (what is on it now), `line` (its kind), `terms` (words it has that its text does not say), `made` (what it is made of, drawn by you).
 - `says(card, where)`: what the face says already in the `hand`, in a `row`, on the `table`: any of "name", "line", "text". That is not told again.
-- `plain`: words of `terms` that the first two pages explain and the table shows. They are told only when somebody touches them in a card held open.
+- `plain`: words of `terms` that the first two pages explain and the table shows. They are told only when somebody touches them in a card held open. `about` may give such words for one card too (`plain`: what nearly every creature on the table has; there its own sentence comes first, and the rest once the note is held open).
 
 On an element: `data-small` holds a large thing up with its picture all the same (a shadow that will be somebody), `data-small="no"` never; `data-says="name"` is `says` for this one; `data-asks` on a question of yours keeps the strip off it.
 
