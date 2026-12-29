@@ -9,6 +9,8 @@ export interface Round {
   round: number;
   n: number;
   place: PlaceName;
+  /** The one it was led for: whoever wins may pick another. */
+  led: PlaceName;
   winner: Who;
   best: string;
   other: string;
@@ -44,7 +46,7 @@ export function roundsOf(steps: readonly Step<CatsBoard>[]): Round[] {
     if (fight) {
       const won = fight.winner === before.trick?.by;
       const [best, other] = (won ? [fight.lead, fight.answer] : [fight.answer, fight.lead]) as [string, string];
-      rounds.set(before.turn, { round: before.turn, n: step.n, place: fight.place as PlaceName, winner: fight.winner as Who, best, other, swing: 0, before, after: step.board, beats, without });
+      rounds.set(before.turn, { round: before.turn, n: step.n, place: fight.place as PlaceName, led: fight.place as PlaceName, winner: fight.winner as Who, best, other, swing: 0, before, after: step.board, beats, without });
     } else if (here) Object.assign(here, { after: step.board, beats: [...here.beats, ...beats], without: together(here.without, here.swing, without, lead(step.board) - lead(before)) }); // the winner had something more to choose
     const now = rounds.get(before.turn);
     if (!now) continue;
@@ -148,43 +150,49 @@ export function deedOf({ beats, best, other, winner, before }: Pick<Round, 'beat
  * did or does, then a bowl that has not enough, then who won; and where none of them did it alone, who won and what brought most.
  * `cat`: whom it tells of, whose head stands over the round; whoever won where it names nobody. */
 export function tellOf(round: Round, card: (id: string) => CatCard | undefined): { line: string; cat: string } {
-  const { place, winner, best, other, swing, before, after, beats, without } = round, way = Math.sign(swing), fav: Who = swing > 0 ? 'you' : 'foe', not = OTHER[fav];
-  const name = (id: string | null | undefined) => (id && card(id)?.name) || 'somebody', beat = `${name(best)} beat ${name(other)}`, over = `${beat} for the ${place}`;
+  const told = mostOf(round, card), { best } = round, name = (id: string | null | undefined) => (id && card(id)?.name) || 'somebody', does = told.cat === best ? null : doing(best, round, card, name);
+  // What the winner did as well is told after it: Loud Kevin's four cats stood there, and nothing of the one that was taken and turned the match (a player, 2026-12-29).
+  return does && /^(sent|drove|took|woke|won, and traded)\b/.test(does) ? { ...told, line: `${told.line}. ${name(best)} ${does}` } : told;
+}
+
+function mostOf(round: Round, card: (id: string) => CatCard | undefined): { line: string; cat: string } {
+  const { place, led, winner, best, other, swing, before, after, beats, without } = round, way = Math.sign(swing), fav: Who = swing > 0 ? 'you' : 'foe', not = OTHER[fav];
+  const name = (id: string | null | undefined) => (id && card(id)?.name) || 'somebody', beat = `${name(best)} beat ${name(other)}`, over = `${beat} for the ${led}${led === place ? '' : `, and ${winner === 'you' ? 'you' : 'they'} picked the ${place}`}`;
   const tell = (line: string, cat = best) => ({ line, cat });
   const cats = Object.entries(without.cats).map(([cat, n]) => ({ cat, left: n * way, does: doing(cat, round, card, name) })).filter((c) => c.does).sort((a, b) => a.left - b.left);
   const sick = (without.sick[not] ?? swing) * way, well = (without.sick[fav] ?? swing) * way, [most] = cats, half = Math.abs(swing) / 2;
   const decides = (left: number, than: number) => left <= than && left <= (most?.left ?? Infinity);
-  /** A cat and what it did as a whole sentence; `alone`: without who won, where it did it all. */
-  const tells = ({ cat, does }: (typeof cats)[number], alone: boolean) => {
-    if (/^(you|they)\b/.test(does!)) return `${beat}, and ${does}`;
-    if (/^won\b/.test(does!) || (alone && (cat === other ? / \d+ cats from / : /^(sent|drove|took|went|came)\b/).test(does!))) return `${name(cat)} ${does}`;
+  /** Who met whom, and then the cat and what it did: "Eclipse makes each cat in their sunbeam worth less" named neither of the two that had met (a player, 2026-12-29). */
+  const tells = ({ cat, does }: (typeof cats)[number]) => {
+    if (/^(you|they)\b/.test(does!)) return over; // they picked the place
     if (cat === other) return `${name(other)} lost to ${name(best)}, and ${does}`; // whose head stands there is named first: it was taken for the cat that won (a player, 2026-12-28)
-    if (alone && winner === fav && cat !== best) return `${name(cat)} ${does}`;
+    if (/^won\b/.test(does!)) return `${name(cat)} ${does!.replace(/^won/, `won against ${name(other)}`)}`;
     return `${over}, ${winner === fav ? 'and' : 'but'} ${cat === best ? '' : `${name(cat)} `}${does}`;
   };
   if (!swing) {
     const deed = deedOf(round)?.cat, does = deed ? doing(deed, round, card, name) : null;
-    return deed && does ? tell(tells({ cat: deed, left: 0, does }, true), deed) : tell(over);
+    return deed && does ? tell(tells({ cat: deed, left: 0, does }), deed) : tell(over);
   }
   const ill = () => {
     const by = beats.filter((b) => b.kind === 'fills' && b.side === not).pop()?.cat;
-    if (before[not].sick) return tell(winner === not && place === 'bowl' ? `${over}, but everybody there is sick` : `everybody at ${HOUSE[not]} bowl is sick`);
-    return by ? tell(`${name(by)} came to ${HOUSE[not]} bowl, and everybody there got sick`, by) : tell(`everybody at ${HOUSE[not]} bowl got sick`);
+    if (before[not].sick) return tell(winner === not && place === 'bowl' ? `${over}, but everybody there is sick` : `${over}: everybody at ${HOUSE[not]} bowl is sick`);
+    if (by === best || by === other || !by) return tell(`${beat}, and everybody at ${HOUSE[not]} bowl got sick`, by ?? best);
+    return tell(`${beat}, and ${name(by)} came to ${HOUSE[not]} bowl: everybody there got sick`, by);
   };
   if (decides(sick, 0)) return ill();
-  if (most && most.left <= 0) return tell(tells(most, true), most.cat);
-  if (well <= 0) return most && most.left <= half ? tell(tells(most, true), most.cat) : tell(`nobody at ${HOUSE[fav]} bowl is sick any more`);
+  if (most && most.left <= 0) return tell(tells(most), most.cat);
+  if (well <= 0) return most && most.left <= half ? tell(tells(most), most.cat) : tell(`${over}, and nobody at ${HOUSE[fav]} bowl is sick any more`);
 
   if (winner === fav) {
-    if (most && most.left <= half) return tell(tells(most, false), most.cat);
+    if (most && most.left <= half) return tell(tells(most), most.cat);
     const came = [best, other].filter((cat) => after[fav][place].includes(cat) && !before[fav][place].includes(cat)).length;
     return tell(came ? `${beat}: ${came === 1 ? 'one cat' : 'two cats'} ${at(fav, place)}` : over);
   }
   if (decides(sick, half)) return ill();
-  if (most && most.left <= half) return tell(tells(most, false), most.cat);
+  if (most && most.left <= half) return tell(tells(most), most.cat);
   if (after[fav][place].includes(other)) return tell(`${over}, but ${name(other)} went home to ${HOUSE[fav]} ${place}`, other);
   const sent = [other, best].map((cat) => ({ cat, left: 0, does: doing(cat, round, card, name) })).find((c) => /^(sent|drove|took|won, and traded)\b/.test(c.does ?? '')); // nothing alone did it: what one saw (two bowls were traded, and without that the full one had cost as much: a player, 2026-12-29)
-  return sent ? tell(tells(sent, false), sent.cat) : tell(over);
+  return sent ? tell(tells(sent), sent.cat) : tell(over);
 }
 
 /** How far a round went whose way: "4 points their way". */

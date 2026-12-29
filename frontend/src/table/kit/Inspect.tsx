@@ -187,7 +187,7 @@ export function Inspect() {
     const text = (alone ? [first] : [first, said.includes('text') ? null : about.text, about.now, ...worn.lines]).filter(Boolean).join('\n') || undefined, used = termsIn([...words, ...worn.lines].join('\n'), spoken, card.name);
     // Of a sign its sentence is enough, and a word in it is explained when it is touched: the list knows nothing of the moment. One with no more than a name, or that is only such a word, means what the list says.
     const means = (t: string) => (has.includes(t) ? own[t] : spoken[t]);
-    const listed = (mark ? used.filter((t) => !mark.text || t.toLowerCase() === mark.text.toLowerCase()) : [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t))))
+    const listed = (mark ? used.filter((t) => !mark.text || t.toLowerCase() === mark.text.toLowerCase()) : [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t))).filter((t) => pinned || !about.plain?.includes(t)))
       .filter((t, i, all) => all.findIndex((o) => means(o) === means(t)) === i); // "exhaust" and "exhausted": said once
     const say = pinned ? ask : undefined;
     return {
@@ -247,7 +247,7 @@ export function Inspect() {
       const from = touch ? null : byOf(at, page), free = from ? { ...room, height: from.foot - room.top } : room;
       fitted(it, up, free.height, free.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
-      const others = () => [...boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks], .t-button), .t-ending button') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)]; // its own numbers may hang out of it
+      const others = () => [...boxes(page?.querySelectorAll('.t-board :is([data-thing], [data-asks], .t-button), .t-ending button') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)]; // its own numbers may hang out of it; and it lay over two cards of the hand (Minecraft, 2026-12-29)
       const to = from ? besideOf(from.box, own, others(), free) : way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one, .t-board .t-button') ?? [], at), room) // on the board they keep off its buttons: they lay over "Turn back" (2026-12-24)
         : besideOf(was, own, others(), room);
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });

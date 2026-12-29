@@ -17,13 +17,16 @@ export function named(name: string): CSSProperties {
   return { '--one': name.length, '--two': Math.min(name.length, ...two) } as CSSProperties;
 }
 
-const LOW = '(max-height: 500px) and (orientation: landscape)', low = () => (typeof matchMedia === 'function' ? matchMedia(LOW) : null);
-/** A phone held sideways: a printed card has no room there to be read in. */
-export const useFlat = (): boolean => useSyncExternalStore((told) => {
-  const is = low();
+const asks = (query: string) => (typeof matchMedia === 'function' ? matchMedia(query) : null);
+const useMedia = (query: string): boolean => useSyncExternalStore((told) => {
+  const is = asks(query);
   is?.addEventListener?.('change', told);
   return () => is?.removeEventListener?.('change', told);
-}, () => !!low()?.matches);
+}, () => !!asks(query)?.matches);
+/** A phone held sideways: a printed card has no room there to be read in. */
+export const useFlat = (): boolean => useMedia('(max-height: 500px) and (orientation: landscape)');
+/** A finger held on any card, wherever it lies, brings the same: the card itself, large, and its words. On a creature it brought a page of words without its card (2026-12-29). */
+export const useLarge = (): { 'data-small'?: string } => (useMedia('(pointer: coarse)') ? { 'data-small': '' } : {});
 
 const LONG = [70, 130, 210]; // letters of a text, and by them its size
 /** The same card set anew, in the type and the words of the table: a phone held sideways and the prints of before 2003 leave nothing to be read. `magic.css` says where it stands in place of the printed one, and

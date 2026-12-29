@@ -10,7 +10,7 @@ import { fetchAll, picture, sprite } from './art';
 import { Acts, Blows, Dues, Joins, Numbers, Losses, Throws, Loans } from './Blows';
 import { bangsOf, letGo, takenAt } from './blow';
 import { Face } from './Face';
-import { Grave, Hand, Opening, useFirstHand } from './Hand';
+import { Grave, Hand, Kept, Opening, useFirstHand, useKept } from './Hand';
 import { Homeward } from './Homeward';
 import { Breath } from './Breath';
 import { Crash } from './Crash';
@@ -227,7 +227,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     || (board.phase === 'block' && board.active === 'foe' && (attack?.as_it_stands?.you.capital ?? 1) <= 0)) && !coming;
   useEffect(() => { if (peril) say('peril', { after: 0.25 }); }, [peril]);
   const force = attack?.as_it_stands?.foe.fight_takes?.find(({ why }) => why === 'attack')?.n ?? 0; // what the black strip says too: some get stronger as they attack
-  const firstHand = useFirstHand(board, table.lookingBack), deal = firstHand !== null;
+  const firstHand = useFirstHand(board, table.lookingBack), deal = firstHand !== null, goesDown = useKept(firstHand, table.lookingBack);
   const first = table.steps.filter((s) => s.by === 'you').length < 2, [begins] = useState(!deal && first); // a lesson: its first move is made before the board is seen
   /** The bell opens the day: at its stroke the flags run out along the line and the banners are let down (`data-opens` in finance.css). A press goes past it. */
   const [opens, opening] = useState(() => deal && table.step?.n === 0 && !still());
@@ -297,6 +297,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       {!deal && <Grave />}
       {!deal && <Hand deals={begins && first} />}
       {firstHand && <Opening cards={firstHand} />}
+      {goesDown && <Kept cards={goesDown} />}
       {deal && opens && <i className="fi-first-bell" style={{ backgroundImage: `url(${picture('bell.0')})` }} onAnimationEnd={() => opening(false)} aria-hidden />}
       <div className="fi-controls" data-end={lifted ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined} onClick={press}>
         <Controls />

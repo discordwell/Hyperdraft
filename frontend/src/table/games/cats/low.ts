@@ -37,7 +37,7 @@ export function whole(W: number): Plan {
     you: {
       couch: { x: couch, y: 520, w: yc },
       beam: [[Y.sunbeam.mid - ys * 0.52, floor], [Y.sunbeam.mid + ys * 0.22, floor], [Y.sunbeam.mid + ys * 0.62, 526], [Y.sunbeam.mid - ys * 0.4, 526]], beamFrom: 0.24, beamTo: 0.66,
-      bowl: { x: Y.bowl.mid, y: 470, w: yb },
+      bowl: { x: Y.bowl.mid, y: 470, w: yb }, sun: { x: Y.sunbeam.mid - 240 * f, y: floor + 6, w: 490 * f, h: 156 },
       head: { x: wall + 62, y: 154, u: 0.96 }, shelf: { x: wall + 62, y: 154, w: 130 }, score: { x: wall + 156, y: 90, h: 98 }, next: [wall + 112, 40], rule: { x: wall, y: 190, w: 226, h: 60 },
       signs: { couch: { x: couch + yc / 2, y: 490 }, sunbeam: { x: Y.sunbeam.mid + ys * 0.1, y: 494 }, bowl: { x: Y.bowl.mid, y: 446 } },
       sign: 58,
@@ -47,9 +47,9 @@ export function whole(W: number): Plan {
     foe: {
       couch: { x: F.couch.mid - fc / 2, y: 192, w: fc },
       beam: [[F.sunbeam.mid - fs * 0.45, 108], [F.sunbeam.mid + fs * 0.3, 108], [F.sunbeam.mid + fs * 0.58, 202], [F.sunbeam.mid - fs * 0.5, 202]], beamFrom: 0.4, beamTo: 0.92,
-      bowl: { x: F.bowl.mid, y: 180, w: fb },
+      bowl: { x: F.bowl.mid, y: 180, w: fb }, sun: { x: F.sunbeam.mid - 168 * f, y: 110, w: 336 * f, h: 94 },
       head: { x: headX + 44, y: 150, u: 0.86 }, shelf: { x: headX + 44, y: 150, w: 110 }, score: { x: headX + 172, y: 62, h: 84 }, next: [headX - 34, 60], rule: { x: headX + 104, y: 142, w: 172, h: 56 },
-      signs: { couch: { x: F.couch.mid, y: 174 }, sunbeam: { x: F.sunbeam.mid - fs * 0.06, y: 104 }, bowl: { x: F.bowl.mid, y: 158 } },
+      signs: { couch: { x: F.couch.mid, y: 174 }, sunbeam: { x: F.sunbeam.mid - fs * 0.06, y: 86 }, bowl: { x: F.bowl.mid, y: 158 } },
       sign: 48,
       touch: { couch: { x: F.couch.mid - F.couch.w / 2, y: 20, w: F.couch.w - 6, h: 194 }, sunbeam: { x: F.sunbeam.mid - F.sunbeam.w / 2, y: 84, w: F.sunbeam.w - 6, h: 134 }, bowl: { x: F.bowl.mid - F.bowl.w / 2, y: 84, w: F.bowl.w - 6, h: 134 } },
       u: 0.66,
@@ -82,7 +82,7 @@ export function near(W: number, view: PlaceName): Plan {
     you: {
       couch: view === 'couch' ? { x: right - 345 * f, y: 520, w: 690 * f } : mine.couch,
       beam: view === 'sunbeam' ? [[right - 270 * f, floor], [right + 120 * f, floor], [right + 380 * f, 526], [right - 360 * f, 526]] : mine.beam, beamFrom: 0.2, beamTo: 0.6,
-      bowl: view === 'bowl' ? { x: right, y: 462, w: 270 * f } : mine.bowl,
+      bowl: view === 'bowl' ? { x: right, y: 462, w: 270 * f } : mine.bowl, ...(view === 'sunbeam' ? { sun: { x: right - 330 * f, y: floor + 4, w: 680 * f, h: 152 } } : {}),
       head: { x: half + 62, y: 140, u: 0.88 }, shelf: { x: half + 62, y: 140, w: 124 }, score: { x: half + 176, y: 72, h: 108 }, next: [half + 116, 30], rule: { x: half + 20, y: 152, w: 220, h: 62 },
       signs: signs({ couch: { x: right, y: 482 }, sunbeam: { x: right + 20, y: 494 }, bowl: { x: right, y: 428 } }, yChips), sign: 84, signOf: size(84, 62), away: others,
       touch: { couch: { x: half, y: 220, w: W - half, h: 304 }, sunbeam: { x: half, y: 300, w: W - half, h: 224 }, bowl: { x: half, y: 300, w: W - half, h: 224 }, ...part(yChips, 130, 76) } as HouseAt['touch'],
@@ -91,7 +91,7 @@ export function near(W: number, view: PlaceName): Plan {
     foe: {
       couch: view === 'couch' ? { x: 56, y: 252, w: 440 * f } : theirs.couch,
       beam: view === 'sunbeam' ? [[120 * f, 150], [420 * f, 150], [540 * f, 260], [70 * f, 260]] : theirs.beam, beamFrom: 0.36, beamTo: 0.92,
-      bowl: view === 'bowl' ? { x: 290 * f, y: 238, w: 180 * f } : theirs.bowl,
+      bowl: view === 'bowl' ? { x: 290 * f, y: 238, w: 180 * f } : theirs.bowl, ...(view === 'sunbeam' ? { sun: { x: 64, y: 172, w: 500 * f, h: 90 } } : {}),
       head: { x: half - 244, y: 140, u: 0.84 }, shelf: { x: half - 244, y: 140, w: 116 }, score: { x: half - 130, y: 74, h: 92 }, next: [half - 316, 50], rule: { x: half - 240, y: 126, w: 190, h: 56 },
       signs: signs({ couch: { x: 56 + 150 * f, y: 226 }, sunbeam: { x: 290 * f, y: 146 }, bowl: { x: 290 * f, y: 206 } }, fChips), sign: 72, signOf: size(72, 54), away: others,
       touch: { couch: { x: 30, y: 20, w: 520 * f, h: 256 }, sunbeam: { x: 30, y: 130, w: 540 * f, h: 150 }, bowl: { x: 30, y: 130, w: 540 * f, h: 150 }, ...part(fChips, 116, 66) } as HouseAt['touch'],
