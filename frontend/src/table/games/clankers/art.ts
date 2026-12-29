@@ -2,6 +2,7 @@
  * The paintings as they stand in the hall: each cut out of its picture, brought into the hall's light and given its
  * shadow (`scripts/art/clankers/`). Every card has one but the programs, which are photographs on the bench.
  */
+import BROKEN from './broken.json';
 import SIZES from './cuts.json';
 import { fileOf, type Card, type Shop } from './types';
 import type { Who } from '../../types';
@@ -30,6 +31,15 @@ export function cutNamed(file: string): Cut | null {
   return cut;
 }
 export const cutOf = (card: Pick<Card, 'art'>): Cut | null => cutNamed(fileOf(card));
+
+/** What is left of an AI whose workshop is down (`scripts/art/clankers/plain.py`): its picture, and how it lies over the whole one, in parts of that one's box. */
+export interface Wreck { src: string; x: number; y: number; w: number; h: number }
+const lies = BROKEN as unknown as Record<string, [number, number, number, number]>;
+const wreckNamed = (file: string): Wreck | null => {
+  const name = file.replace('δ', 'delta'), src = cuts[`./cuts/${name}_broken.webp`], at = lies[name];
+  return src && at ? { src, x: at[0], y: at[1], w: at[2], h: at[3] } : null;
+};
+export const wreckOf = (card: Pick<Card, 'art'>): Wreck | null => wreckNamed(fileOf(card));
 
 export const hallOf = (phone: boolean, shop: Shop, who: Who): string =>
   halls[`./hall/${phone ? 'phone' : 'desk'}-${shop}-${who === 'you' ? 'right' : 'left'}.webp`];

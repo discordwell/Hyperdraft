@@ -4,7 +4,7 @@ import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
-import { bodyOf, cutOf } from './art';
+import { bodyOf, cutOf, wreckOf } from './art';
 import { closes, lossOf, programOf, sideOf, strikesAs, styleOf, timesOf, wavesOf, weighs, type Blow } from './beat';
 import type { Struck } from './Board';
 import { aiAt, machineSize, standsAt } from './Floor';
@@ -187,8 +187,8 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
       if (!last) return;
       // The breath is over: it breaks, and falls off its shelf in pieces.
       const gives = ms + clock.gives - clock.hits, card = was.cards[was[side].core], cut = cutOf(card), ai = aiAt(hall, side, card);
-      if (cut) later(gives, shards(picture(cut.src), { x: ai.mid, y: ai.foot - ai.high / 2, w: ai.w, h: ai.high, under: hall.phone ? 46 : 240 }, false, goes, 0.7, seed + 9));
-      for (const [ms2, dx, dy, k] of [[20, 0, -110, 1], [230, 52, -150, 0.65], [440, -30, -50, 0.9]]) {
+      if (cut) later(gives, shards(picture(cut.src), { x: ai.mid, y: ai.foot - ai.high / 2, w: ai.w, h: ai.high, under: hall.phone ? 46 : 240, part: wreckOf(card) ? 0.56 : undefined }, false, goes, 0.7, seed + 9));
+      for (const [ms2, dx, dy, k] of [[20, 0, -110, 1], [210, 52, -150, 0.65]]) { // and then it is quiet: what is left of it is looked at
         later(gives + ms2, burst({ x: core.x + dx * u, y: core.y + dy * u }, { size: size * k, hard: 1, way: 0, paint: paintOf(side), floor: core.y + (hall.phone ? 60 : 210), holds: 0.03, seed: seed + ms2 }));
       }
       hear('dies', gives, core.x);

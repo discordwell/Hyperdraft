@@ -1,5 +1,5 @@
 /** `/play/<match>`: a board with the frame around it. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { DRAFT, decksOf, doorOf } from '../routes';
 import { useCovered, useTurning } from '../turning';
@@ -29,9 +29,10 @@ import { Motion } from './kit/motion';
 import { Announce, Banner, type Call, Held, LastCards, Notes, TakenUp } from './kit/Over';
 import { Turns } from './kit/Turns';
 import { Sheet } from './kit/Sheet';
-import { Back, BookSign, LogSign, MenuSign, PlaceSign, SoundSign } from './kit/icons';
-import { PLACE_LOUD, onSounds, placeLoud, say as hear, setPlaceLoud, soundOn, soundsOf, switchSound, type PlaceLoud } from './audio';
+import { Back, BookSign, LogSign, MenuSign, PlaceSign } from './kit/icons';
+import { PLACE_LOUD, musicLoud, onSounds, placeLoud, say as hear, setMusicLoud, setPlaceLoud, soundOn, soundsOf, type PlaceLoud } from './audio';
 import { Sounds } from './Sounds';
+import { SoundSwitch, useHasMusic, useSoundOn } from './SoundSwitch';
 
 const SHORT = 12; // letters that stand beside the game's name and the turn on a phone; more take their room
 const STRIP = 100; // letters the strip has room for on a phone
@@ -283,7 +284,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
       {end}
       <span className="t-strip-decks">{page!.watch && `${nameOf(page!, 'you')}, `}{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
       <button type="button" className="t-icon" aria-label="What happened" title="What happened" data-opens="log" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
-      <SoundSwitch game={game.id} />
+      <SoundAndPlace game={game.id} />
       {/* The owner, 2026-12-24: "Probably next to the menu, just have a wiki button." How it plays is in the menu, so that there is one book. */}
       {game.wiki && <button type="button" className="t-icon" aria-label="Wiki" title="Wiki" data-opens="wiki" onPointerEnter={wiki.ready} onClick={() => wiki.open()}><BookSign /></button>}
       <button type="button" className="t-icon" aria-label="Menu" title="Menu" data-opens="menu" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')}><MenuSign /></button>
@@ -291,17 +292,12 @@ function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
   );
 }
 
-/** One switch for all the card games, and beside it how loud the place is. */
-function SoundSwitch({ game }: { game: string }) {
-  const [on, setOn] = useState(soundOn);
-  const [loud, setLoud] = useState(placeLoud), rooms = useSyncExternalStore(onSounds, () => hasRooms(game));
-  const press = () => {
-    switchSound(!on);
-    setOn(!on);
-  };
+/** The switch, and beside it how loud the place is. */
+function SoundAndPlace({ game }: { game: string }) {
+  const on = useSoundOn(), [loud, setLoud] = useState(placeLoud), rooms = useSyncExternalStore(onSounds, () => hasRooms(game));
   return (
     <>
-      <button type="button" className="t-icon" role="switch" aria-checked={on} aria-label="Sound" title={on ? 'Sound is on' : 'Sound is off'} onClick={press}><SoundSign off={!on} /></button>
+      <SoundSwitch />
       {on && rooms && (
         <button type="button" className="t-icon t-air" aria-label={`The sound of the place: ${LOUD_WORDS[loud]}`} title={`The sound of the place: ${LOUD_WORDS[loud]}`} onClick={() => setLoud(turnPlace(loud))}><PlaceSign loud={loud} /></button>
       )}
@@ -350,6 +346,7 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
         ))}
       </div>
       <PlaceInMenu game={game.id} />
+      <MusicInMenu game={game.id} />
       {game.seasoned && <MoreButtons game={game.id} are={game.seasoned.are} />}
       <div className="t-menu-ways">
         {onCall && <button type="button" className="t-button" onClick={onCall}>{backWords(page.guest!.name!)}</button>}
@@ -390,6 +387,23 @@ function PlaceInMenu({ game }: { game: string }) {
       <span>The place</span>
       {LOUDS.map((l) => <button key={l} type="button" className="t-button" aria-pressed={l === loud} onClick={() => choose(l)}>{l === 'made' ? 'As made' : l === 'quiet' ? 'Quiet' : 'Off'}</button>)}
     </div>
+  );
+}
+
+/** The music of a game that has one: heard as the slider is moved, kept for all of them. */
+function MusicInMenu({ game }: { game: string }) {
+  const [loud, setLoud] = useState(musicLoud), on = useSoundOn();
+  if (!useHasMusic(game) || !on) return null;
+  const move = (e: ChangeEvent<HTMLInputElement>) => {
+    const to = Number(e.target.value) / 100;
+    setMusicLoud(to);
+    setLoud(to);
+  };
+  return (
+    <label className="t-menu-pace t-menu-music">
+      <span>Music</span>
+      <input type="range" min={0} max={100} step={5} value={Math.round(loud * 100)} style={{ '--is': loud } as CSSProperties} aria-valuetext={loud ? `${Math.round(loud * 100)} of 100` : 'Off'} onChange={move} />
+    </label>
   );
 }
 

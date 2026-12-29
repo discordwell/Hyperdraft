@@ -17,6 +17,7 @@ import { PRESS_MS } from './reading';
 import { useTold } from './told';
 import { Painting } from './kit/face';
 import { BookSign } from './kit/icons';
+import { MuteHere } from './SoundSwitch';
 import { Ways } from './Ways';
 import { roadOf, roads, roadsOf } from './road/api';
 import { RoadWay } from './road/RoadWay';
@@ -94,7 +95,7 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
       <div className="t-door-picture" aria-hidden>
         {Picture ? <Picture you={you} foe={foe} going={busy !== null && !come} picks={ready} decks={served.decks} ahead={ahead} /> : <Painting art={decks.get(you)?.art} width={1280} />}
       </div>
-      <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link className="t-button t-door-wiki" to={wikiOf(game.id)}><BookSign /> Wiki</Link>}</nav>
+      <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link className="t-button t-door-wiki" to={wikiOf(game.id)}><BookSign /> Wiki</Link>}<MuteHere game={game.id} /></nav>
       <header className="t-door-head">
         <h1>{game.name}</h1>
         <p>{game.line}</p>

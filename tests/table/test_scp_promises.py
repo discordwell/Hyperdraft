@@ -157,6 +157,14 @@ def test_the_guards_are_told_why_nobody_asked_them_to_close_a_door():
         assert [b["n"] for b in told["guards"]] == [n] and told["thieves"] == [], (money, told)
 
 
+# 29: the guards held a card that would burn more than the thieves had, and nothing said that it would win.
+def test_the_board_says_for_whom_a_match_is_won():
+    at = At(theirs="broadcast", guards=True, their_money=9)
+    assert at.board("guards")["ended"] is None
+    at.do(("play", "broadcast"))
+    assert (at.lost, at.board("guards")["ended"], at.board("thieves")["ended"]) == (True, "you", "foe")
+
+
 # 29: "+1" stood on The Paperclip Colony in a cell, and carried out it counted 2: she had one already.
 def test_a_monster_in_its_cell_says_what_it_will_count():
     for stolen, counts in (("", 1), ("colony", 2), ("colony colony", 3)):
