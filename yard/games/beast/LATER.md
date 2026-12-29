@@ -27,7 +27,7 @@ looked at in the running page.
 
 ## Sounds
 
-- The Fox Captain's Sidearm as one dry shot and his Open Fire as a burst of three, and SCP-610 heard
+- The Fox Captain's Sidearm as one dry shot and his Open Fire as a burst of three, and SCP-610 (gone since 2026-12-29) heard
   as wet flesh: commit 58d9b123f25 on `play/comes-whole`. It clashes with today's copy in three files.
 
 ## The page

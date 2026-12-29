@@ -69,7 +69,7 @@ const lineOf = (l: StoryLine): Line => ({ who: speakerOf(l.by), says: l.text });
 // ---- the pieces ------------------------------------------------------------------------------------------------------
 
 /**
- * A thing of the act: one of its own kinds (act2/things.ts), Act 1's SCP-610, which is under the floor here too, or since
+ * A thing of the act: one of its own kinds (act2/things.ts), Act 1's SCP-1507, which is here too, or since
  * 2026-12-25 another of Act 1's at this act's size (content/sizes.ts): its small numbers, asked for so ("we can use the variety
  * later as well"), and who got out of its Hard rooms.
  */
@@ -221,7 +221,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The Quiet Room, who can hear him: what eats every sound eats it on its own side of the bars, so while it is loose the heaps that
   // hide behind it pop without a sound.
   { key: "a2_quiet_room", scene: "a2-quiet", kind: "middle", things: ["quiet", "balloons", "balloons"], hides: ["balloons"], people: [RUTH_BEHIND] },
-  // The last guard post, one of four a run, each with one more at its door on Hard: SCP-610 at two of them, and somebody else at the
+  // The last guard post, one of four a run, each with one more at its door on Hard: SCP-1507 at two of them, and somebody else at the
   // others (2026-12-25: every run ended the act on the same red heap). The Control Room, is a loud one among the four: his
   // net holds the rest of the hand, and nothing he aims finds the cats. SCP-2662 hides behind them.
   { key: "a2_late", scene: "a2-late", kind: "post", things: ["suit", "security", "suit"], hardDoor: true, waits: [0, 1, 1], people: [RUNNER_HIDING] },

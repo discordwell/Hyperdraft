@@ -752,6 +752,8 @@ export type FoeSign = {
     | "topples"
     /** What it rode has fallen to this card of hers (or to what is no card's, on itself), and it jumps at her, past her walls (`n`: what it lands for). */
     | "jumps"
+    /** The King strikes back at once, past her walls, as this card of hers brings him to a notch of his health (`n`: what it lands for). */
+    | "answers"
     /**
      * The King's walking house: a foot comes down on a block (`n`: what it strikes for), what stands there holds it (`by`:
      * the wall; none for the shield she carries), the house falls over, and a piece falls off it onto a block and stands
@@ -787,7 +789,7 @@ export type FoeSign = {
   readonly takes?: number;
   /** She has thrown him a bone (Throw It a Bone): the blow is the front foe's in her place, and `n` is what he hits him for. */
   readonly turned?: true;
-  /** The card or thing of hers that brought it about (`steps`, `holds`). */
+  /** The card or thing of hers that brought it about (`steps`, `holds`, and `sheds` where a card knocked the piece off, which has fallen by then). */
   readonly by?: number;
   /** What came off the King's number (`chips`) or The Geode's health (`knocks`), and what his is with nothing off it (`chips`, `patched`, `gilds`). */
   readonly off?: number;

@@ -97,6 +97,8 @@ export function when(ev: Ev | null): When {
     case "go": return ev.last === true ? plain(420, 420, 1480 + GLAD.ms) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
     // A crate that crashes is heard as it lands, and the next one comes soon; and who goes with him has seen him go.
     case "tell": return ev.crash !== undefined ? plain(20, 90, 330) : ev.after !== undefined ? plain(120, 300, 640) : ev.music === true ? plain(60, 180, 620) : plain(60, 140, 480);
+    // His door is heard before he comes out of it.
+    case "next": return plain(0, 120, 260);
     // He is hit still, at `wind`, and sits up at `at`.
     case "wakes": return plain(60, 170, 560);
     case "round": return plain(80, 420, 760);

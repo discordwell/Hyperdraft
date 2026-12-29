@@ -57,7 +57,7 @@ async function kept(page: Page): Promise<{ readonly keys: readonly string[]; rea
   return { keys: readRunLog(page.shelf.text(run.runId)!).log.actions.map((a) => a.key), story: page.shelf.story(run.runId)! };
 }
 
-/** A run played by chance, with a step gone back over now and then, through a release after each so many presses. */
+/** A run played by chance, with a step gone back over now and then, through a release after each so many presses, and one early on, so that a short run meets two as well. */
 async function through(client: GameClient<GameShape>, every: number) {
   const storage = memoryStore(), r = rand(7919);
   let builds = 1, page = pageOf(client, storage, "build 1");
@@ -66,7 +66,7 @@ async function through(client: GameClient<GameShape>, every: number) {
   for (let n = 1; !over(page) && n < 3_000; n++) {
     if (r() < 0.08 && page.undo()) page.settleNow();
     press(page, choice(page, r));
-    if (over(page) || n % every !== 0) continue;
+    if (over(page) || (n % every !== 0 && n !== 5)) continue;
     page = pageOf(client, storage, `build ${++builds}`);
     expect(page.continueRun()).toBe(true);
     page.settleNow();

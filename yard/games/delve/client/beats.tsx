@@ -43,7 +43,7 @@ import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { MADE, STONE_FLIES, heardBeats, heardByNone, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
-import { HOUSE_COMES, HOUSE_DRAWS, HOUSE_LIFTS, HOUSE_MS, HOUSE_NEARS } from "./house-moves.ts";
+import { HOUSE_COMES, HOUSE_DRAWS, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS } from "./house-moves.ts";
 import { hauls, onFours } from "./skin/cast.ts";
 import { giltAt } from "./skin/gilded.ts";
 import { FALL as MASON_FALL } from "./skin/mason.ts";
@@ -912,7 +912,7 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
 const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns", "lowers", "digs", "loosens", "frost", "gnaws", "bursts", "spreads", "burns", "sparks", "blows"]);
 
 /** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Den Mother's snap, the Watch's spear and the pick in the row, and what one does as it falls. */
-const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "topples" || s.kind === "jumps";
+const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "topples" || s.kind === "jumps" || s.kind === "answers";
 
 /** A felled foe's last act (2026-12-22): from the blow that fells it to its own is one move, which its fall's beat is a part of. */
 function lastBeat(sign: FoeSign): LastBeat {
@@ -1009,6 +1009,12 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (brokeOut(list, i, sign.foe)) {
     const rises: readonly Beat[] = off || sign.kind !== "erupts" || !("block" in sign.on) ? [] : [{ beat: "own", move: COMES_UP, who: foeFigure(sign.foe), n: sign.on.block, ms: HOLD.comesUp }];
     return brokeOut(list, i, sign.foe, true) ? [...rises, strikesNow()] : rises;
+  }
+  // The King strikes back in the Work (2026-12-28): his staff comes up under the card that hurt him, a piece of his house falls onto it, and in gold he goes for her himself.
+  if (sign.kind === "answers" && !off) {
+    const he = asShown(sign.foe, at)?.enemy, n = "card" in sign.on ? standsAt(sign.on.card, at) : undefined, who = foeFigure(sign.foe);
+    if (n !== undefined && he === HOUSED) return [{ beat: "own", move: HOUSE_LOSES, who, n, ms: HOUSE_MS.loses }];
+    if (n !== undefined && he === VILLAIN) return [{ beat: "own", move: KING_HEAVES, who, n, ms: HOLD.heaves }];
   }
   if (OF_HOUSE.has(sign.kind)) return houseBeats(sign, list.flatMap((x) => (isBlock(x) || x.e !== "mech" ? [] : [signIn(x)])).filter((s): s is FoeSign => s?.foe === sign.foe && OF_HOUSE.has(s.kind)), off ? HOLD.moves : null);
   if (act !== undefined && sign.kind === "treads") return treadBeats(sign, act, hitsNext(), at);
@@ -1407,7 +1413,7 @@ function paidBeats(beats: readonly Beat[], at: At): readonly Beat[] {
 }
 
 /** The signs of a blow a foe strikes beside its move, past her walls (course/foes `beside`). */
-const BESIDE: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "jumps", "treads"]);
+const BESIDE: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "jumps", "treads", "answers"]);
 /** What the keepsakes ask of an event's place in the log (keeps.tsx `partBeats`). */
 function withinOf(cue: EventCue, at: At): Within {
   const k = cue.within.findIndex((x) => x.block === "enemyAct"), theirs = k >= 0, told = before(cue);

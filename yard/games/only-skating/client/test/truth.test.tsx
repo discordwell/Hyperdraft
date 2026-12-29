@@ -11,7 +11,9 @@ import type { Game, GameState } from "../../../../packages/core/src/index.ts";
 import { legalActions, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, FIGHTS as PLACES, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
-import { edit, endTurn, fightOf, lineIn, plantHand, read } from "../../test/helpers/fight.ts";
+import { KINDS } from "../../mechanics/types.ts";
+import type { FightOpts } from "../../test/helpers/fight.ts";
+import { edit, endTurn, fightOf, lineIn, plantHand, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import type { Asked } from "./truth/boards.ts";
 import { boardOf, goesOn, isAt, moveOf, randOf, worn } from "./truth/boards.ts";
@@ -116,6 +118,30 @@ describe("what the page says before", () => {
       expect(asked).toBeGreaterThan(1);
       expect(sweep!.text).toContain(`Snap up to ${COUNT[asked - 1]} from your hand.`);
     }
+  });
+  // What 1,600 dealt fights found that the page had wrong or left out (2026-12-28): that a landing fells all three and keeps the next one out, where it hit
+  // nobody (Same as his, On the Nose); that the line goes back on her draw pile, by a card that counts for nothing any more (From the Top); who steps in where a card of hers fells the last of them after the
+  // landing (Dominoes: he hit her for 4, and LAND said nothing of him); the coin Bail Money pays where a card takes all her health (Break a Leg said 0,
+  // and 337 went); what boils over on a Style (Wax was the eighth card, and 12 hit her); and what a trick adds that happens twice, the first time for
+  // nothing ("+4.5 for each", and 9 came).
+  it("is also what comes of a landing, or a card, that sets off something else", () => {
+    const out: string[] = [], told = (what: string, s: GameState): Look => lookAt(game, s, (of, says) => out.push(`${what}: ${of}: ${says}`))!;
+    const held = (at: string, hand: readonly string[], opts: FightOpts = {}): GameState => plantHand(game, fightOf(game, fight(at), [...hand, ...STARTER], { hp: 60, act: PLACES[at]!.act, ...opts }), hand, 9);
+    const laid = (s: GameState, k = 0): GameState => play(game, s, read(game, s).enc.piles.hand[k]!.uid as number).state;
+    const falls = laid(edit(game, held("a2-seal", ["dominoes"]), (es) => es.enc.enemies.forEach((e, i) => void (e.hp = i === 0 ? 1 : 40)))), { enemies, waves } = read(game, endTurn(game, falls, `land:${read(game, falls).enc.enemies[0]!.uid as number}`).state).enc;
+    expect([waves[0]!.came, enemies.length]).toEqual([1, 1]);
+    endsHold(told("the others fall after it", falls));
+    const nose = laid(edit(game, held("a2-debt", ["on_the_nose"]), (es) => es.enc.enemies.forEach((e) => void (e.hp = 1)))), his = KINDS.findIndex((k) => lineIn(game, nose).bar[k] === 0);
+    endsHold(told("keeps the next one out", edit(game, nose, (es) => void (lineIn(game, es.state).spot.trick!.on = [his]))));
+    endsHold(told("counts for nothing by now", edit(game, laid(laid(held("a1-pilgrims", ["from_the_top", "ollie_180"]))), (es) => void Object.assign(lineIn(game, es.state).cards[0]!, { share: 0 }))));
+    const cards: readonly (readonly [string, GameState])[] = [
+      ["pays with all her coin", held("a3-rewrite", ["break_a_leg"], { hp: 3, gold: 337, parts: ["bail_money"] })],
+      ["is the eighth", edit(game, held("a2-gravy", ["wax"]), (es) => void (lineIn(game, es.state).spot.trick!.n = 7))],
+      ["scores the second time only", edit(game, laid(held("a3-masks", ["deja_vu", "tough_crowd"], { fixed: [1] })), (es) => void (lineIn(game, es.state).hushed = true))],
+      ["has spent all her energy the first time", edit(game, held("a3-masks", ["full_send"], { parts: ["twin_tail"] }), (es) => void (lineIn(game, es.state).hushed = true))],
+    ];
+    for (const [what, s] of cards) cardSays(told(what, s), read(game, s).enc.piles.hand[0]!.uid as number);
+    expect(out).toEqual([]);
   });
   // The everyday round. Regressions its places found (2026-12-23 to 25): ALL DOWN with nothing under it took 7, or 6, or the flood's 24 where the
   // last to go was a Bailiff paid by it; three Pressed Men marked as fallen, and one fell.

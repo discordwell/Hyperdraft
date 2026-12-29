@@ -5,7 +5,6 @@ import type { DesignBox, StageFigure, StageScene } from "../../../../packages/sh
 import type { EncounterView, EnemyView } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { beastsIn } from "../../mechanics/beasts.ts";
-import { LOYS } from "../../mechanics/beasts/loy.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
 import { viewOf } from "../../mechanics/moult.ts";
 import type { Model } from "../engine.tsx";
@@ -14,26 +13,15 @@ import { shellOf } from "../shells.ts";
 import { HERO, began, encounterOf, enemyId, layoutOf, standing, weightOf } from "../table.tsx";
 import type { Layout } from "../table.tsx";
 import { beastOf } from "./beasts.ts";
+import { placeOf } from "./places.ts";
 import { hurdleAt } from "./reach.ts";
 import { SUIT, lordOf, onKnees } from "./suit.ts";
 import { SAME, inPit, numbered, pitOf } from "./told.ts";
 
-/** The ground a fight is on, by the fight; else its act's own. What of it is painted is the leaf's to know (book/pictures.ts). */
-const GROUNDS: Readonly<Record<string, string>> = {
-  a1_antlion: "sand-pit", a1_stag: "fallen-oak", a1_hornet: "hollow-beech", a1_wallfish: "chalk-hole", a1_dor: "fallen-oak", a1_forty: "hollow-beech",
-  a2_men: "hasp-street", a2_beetles: "hasp-street", a2_drill: "hasp-street", a2_door: "hasp-street", a2_locks: "hasp-street",
-  a2_cellar: "hasp-kitchen", a2_tank: "hasp-kitchen", a2_thumb: "hasp-kitchen", a2_victualler: "hasp-kitchen",
-  a2_nine: "hasp-front", a2_robber: "hasp-front", a2_upholsterer: "hasp-street", a2_porter: "hasp-front",
-  // Out on the King's back whatever lives there, and the Barber-Surgeon, who is as pale as the walls of the house.
-  a3_seam: "king-back", a3_coursers: "king-back", a3_kennels: "king-back", a3_vinegar: "king-back", a3_battery: "king-back", a3_stall: "king-back", a3_chair: "king-back", a3_back: "king-back",
-  a3_tongue: "king-door", ...Object.fromEntries(LOYS.map((id) => [id, "king-door"])),
-};
-const OF_ACT: Readonly<Record<string, string>> = { a1: "hanger-wood", a2: "hasp-stair", a3: "king-stairs" };
 /** Which fight has these foes, for the last page, which knows nothing else of it. */
 const fightOf = (foes: string): string => Object.values(game.content.cases).find((c) => c.enemies.map((e) => e.enemy).join() === foes)?.id ?? "";
 export function groundOf(enc: Pick<EncounterView, "enemies"> & Partial<Pick<EncounterView, "case">>): string {
-  const id: string = enc.case?.id ?? fightOf(enc.enemies.map((e) => e.enemy).join()), own = GROUNDS[id] ?? OF_ACT[id.slice(0, 2)] ?? "hanger-wood";
-  return `ground/${own}`;
+  return placeOf(enc.case?.id ?? fightOf(enc.enemies.map((e) => e.enemy).join())) ?? "ground/hanger-wood";
 }
 
 /** The state of a beast that has a picture of its own, by the trait that says it is in it. */

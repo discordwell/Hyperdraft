@@ -66,6 +66,8 @@ const lowered = ({ pin, knob, top, wrist, shoulder }: Lever): string => {
     transformed.y -= drops * arm * under * (1. - smoothstep(${n(top)}, ${n(top + 0.06)}, position.y));`;
 };
 
+/** Whether this is a photograph of somebody, or what is seen through its hole: flat, and looked at from before it only. */
+export const isSheet = (node: THREE.Object3D): node is THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> => node instanceof THREE.Mesh && node.userData["sheet"] === true;
 /** A photograph of him, his feet at the origin and his height 1, that can be bent. */
 function sheet(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE.IUniform<number>>>, map: THREE.Texture, light: number, lever?: Lever): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
   const { size: [w, h], foot: [x, y] } = shot, tall = shot.tall / high, plane = new THREE.PlaneGeometry(w / tall, h / tall, ...(lever === undefined ? [10, 24] as const : [36, 64] as const)).translate(((w / 2 - x) / tall) * (shot.flip === true ? -1 : 1), (y - h / 2) / tall, 0);
@@ -77,7 +79,7 @@ function sheet(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE
   };
   material.customProgramCacheKey = () => `film figure ${high} ${JSON.stringify(lever)}`;
   isFilm(material);
-  return Object.assign(new THREE.Mesh(plane, material), { userData: { uniforms } });
+  return Object.assign(new THREE.Mesh(plane, material), { userData: { uniforms, sheet: true } });
 }
 
 /** What is seen through the hole in a photograph, laid into its four corners, with as many of its doors open as `opens` says. */
@@ -98,7 +100,7 @@ function through(shot: Shot, high: number, uniforms: Readonly<Record<string, THR
   };
   material.customProgramCacheKey = () => `film through ${high} ${doors.join()}`;
   isFilm(material);
-  return new THREE.Mesh(plane, material);
+  return Object.assign(new THREE.Mesh(plane, material), { userData: { sheet: true } });
 }
 
 type Lever = { readonly pin: number; readonly knob: number; readonly top: number; readonly wrist: number; readonly shoulder: number };
@@ -130,14 +132,25 @@ export type Seen = {
   readonly doors?: readonly (readonly [from: number, to: number])[];
   /** Where it is seen again behind itself, in its heights, and how much of it. */
   readonly copies?: readonly (readonly [across: number, much: number])[];
+  /** Who joins it, each a photograph of its own (photo-files.ts `joinersOf`): how it is while the next of them is there, and where that one stands, in its heights. */
+  readonly joins?: readonly { readonly so: Stance; readonly at: readonly [across: number, up: number, size: number] }[];
 };
+/** One who has joined it, with its photographs; `there`: whether it has. */
+export type Joiner = { readonly shots: Shots; readonly pictures: readonly Picture[]; readonly at: readonly [across: number, up: number, size: number]; readonly there: () => boolean };
+/** How long one takes to step up to the rest, in seconds, and from how far off it comes, and how high it hops, in its heights. */
+const STEPS_UP = { took: 0.32, from: 0.16, hop: 0.07 };
+/** Where each more of SCP-1507 stands: before the rest, for it is to be seen that one more has come. */
+const JOIN_THE_FLOCK: NonNullable<Seen["joins"]> = [
+  { so: "arm_1", at: [0.17, -0.03, 1] }, { so: "arm_2", at: [-0.62, -0.04, 1] }, { so: "arm_3", at: [0.76, -0.03, 1.04] },
+  { so: "arm_4", at: [-0.26, -0.06, 1] }, { so: "arm_5", at: [0.5, -0.06, 1] }, { so: "arm_6", at: [-0.06, -0.08, 1.02] },
+];
 export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   // SCP-9192 a puddle, SCP-4743 with its air out, SCP-650 in another pose each turn: nobody has ever seen it move.
   squonk: { winds: true, as: { puddle: 2, sleeps: 3 } },
   balloons: { as: { popped: 2, sleeps: 3 } },
   tapper: { as: { pose_1: 1, pose_3: 1 }, bendsFrom: 1, jumps: true },
   // SCP-966 is gone while the next card misses it, and SCP-1779 fatter by what it has eaten.
-  shoes: { winds: true, gone: { unseen: 0.86 } },
+  shoes: { winds: true, gone: { unseen: 0.72 } },
   // The people, and what else is flesh or as soft.
   moth: { winds: true }, guard: { winds: true }, chair: { winds: true }, hands: { winds: true }, third_chair: { winds: true }, captain: { winds: true }, a2_security: { winds: true }, penguin: { winds: true },
   lizard: { winds: true, grown: { fed_1: 0.06, fed_2: 0.06, fed_3: 0.06 } },
@@ -185,6 +198,8 @@ export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   a3_extra_dog: { winds: true }, a3_scp_035: { winds: true }, a3_pole: { winds: true }, runner: { winds: true },
   a3_scrap: { bendsFrom: 1 }, a3_gator: { as: { sleeps: 3 }, bendsFrom: 1, jumps: true },
   a3_truck: { bendsFrom: 1 },
+  // SCP-1507: plastic on steel rods, and one more of them for each card he has played this turn (mechanics/cage/foes/rats.ts).
+  rats: { as: { sleeps: 3 }, bendsFrom: 0.5, joins: JOIN_THE_FLOCK },
 };
 /**
  * Where one is seen that nobody sees go, from where the stage has it, in its own heights: where it last stood, for as long as it is on its way; and in
@@ -286,7 +301,7 @@ export function fighting(jumps: boolean): (mood: Mood, leans: number, at: number
 }
 
 /** `him`: the drawn man whose hips he goes with, null for a thing that is no man. `root`: what he stands in, his feet half its height under its middle. `pose`: which of his he is in at a moment. `looks`: which way whoever speaks stands from him, -1 to 1, 0 for nobody. One whose second or third is not here yet stays as he stands. `goes`: whether he goes where the drawn man's hips go; one who is photographed in a stance of his own does not. */
-export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly Picture[], pose: (leans: number) => Pose, looks: () => number, goes = true, { bendsFrom = 0, copies = [], doors = [], lever, rolls, upright }: Seen = {}, inside: readonly [shut: Picture, open: Picture] | null = null, places: (() => Placed) | null = null): Worn {
+export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly Picture[], pose: (leans: number) => Pose, looks: () => number, goes = true, { bendsFrom = 0, copies = [], doors = [], lever, rolls, upright }: Seen = {}, inside: readonly [shut: Picture, open: Picture] | null = null, places: (() => Placed) | null = null, joiners: readonly Joiner[] = []): Worn {
   const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 }, bends: { value: bendsFrom }, drops: { value: 0 }, wind: { value: 0 } };
   const each = shotsIn(shots), made = (shot: Shot, k: number) => sheet(shot, shots.high, uniforms, pictures[k]!.texture, him === null ? THING_EXPOSED : EXPOSED, lever?.at[k]);
   const all = each.map(made), group = new THREE.Group();
@@ -317,7 +332,15 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
     hole.geometry.boundingBox = new THREE.Box3();
     group.add(hole);
   }
-  group.add(...behind.flatMap(({ of }) => of), ...all);
+  // Nobody measures it by those who have joined it.
+  const joined = joiners.map(({ shots: its, pictures: shown, at: [x, y, size], there }, n) => {
+    const of = shotsIn(its).slice(0, 3).map((shot, k) => sheet(shot, its.high, uniforms, shown[k]!.texture, THING_EXPOSED)), one = new THREE.Group().add(...of);
+    for (const each of of) each.geometry.boundingBox = new THREE.Box3();
+    one.scale.setScalar(size);
+    one.position.set(x, y, 0.02 + 0.006 * n);
+    return { one, of, x, y, there, shown, much: 0 };
+  });
+  group.add(...joined.map(({ one }) => one), ...behind.flatMap(({ of }) => of), ...all);
   root.add(group);
   const hips = new THREE.Vector3(), head = new THREE.Vector3(), seen = all.map((_, k) => Number(k === 0));
   // By what `root` hangs in, for `root` itself may be held back from where the stage has him.
@@ -345,6 +368,15 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
         if (hole != null) [hole.visible, hole.material.opacity, hole.position.z] = [one.visible, one.material.opacity, one.position.z - 0.002];
         for (const { much, of } of behind) [of[k]!.visible, of[k]!.material.opacity] = [one.visible, seen[k]! * there * much];
       });
+      for (const it of joined) {
+        const comes = it.there(), first = it.shown[0]!;
+        if (comes && !first.here) void first.hurry();
+        const goal = Number(comes && first.here), sort = to <= 2 && it.shown[to]?.here === true ? to : 0;
+        it.much = still ? goal : it.much + Math.max(-took / STEPS_UP.took, Math.min(took / STEPS_UP.took, goal - it.much));
+        it.one.visible = it.much > 0.02;
+        it.one.position.set(it.x + STEPS_UP.from * (1 - it.much), it.y + STEPS_UP.hop * Math.sin(Math.PI * it.much), it.one.position.z);
+        it.of.forEach((each, k) => { each.visible = k === sort; each.material.opacity = Math.min(1, 2 * it.much) * there; });
+      }
       const at = places?.() ?? null;
       if (at !== null) {
         group.visible = at.here;

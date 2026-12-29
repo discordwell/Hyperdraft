@@ -1,8 +1,13 @@
 // Where the cards' pictures are drawn (skin/stills.ts): a canvas of its own with him, the moth and every thing beside them,
 // which goes with the last of the game's pictures and comes back by itself for one that is asked for after that.
 
+import * as THREE from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { isSheet } from "../skin/body/film-figure.ts";
+import { missedIn } from "../skin/photo.ts";
+import { castHim, castThing, lacks, makeSet, pose } from "../skin/set.ts";
 import { shotOf } from "../skin/shots.ts";
+import { STAGED } from "../skin/staged.ts";
 import { makePictures } from "../skin/stills.ts";
 
 /** What the photographs of whoever is on a card come over. */
@@ -77,3 +82,34 @@ it("takes no picture of anybody whose photograph is still on its way", async () 
   line.open = true;
   await shown(pictures, "jump_scare");
 });
+
+// Regression (seen, 2026-12-29): since they are photographs, whoever turned his back on us was not there at all, whoever looked aside was a sliver, and whoever
+// was asleep or out of his wits had faded away: sixteen cards, THERE, THERE with nobody under his arm.
+it("shows everybody who stands in a card's picture, from before", async () => {
+  const set = makeSet(castHim(), castThing()), gone: string[] = [];
+  let seen = 0;
+  for (const card of Object.keys(STAGED)) {
+    const shot = shotOf(card);
+    if ((shot.staged?.people ?? shot.staged?.others) === undefined) continue;
+    for (const make of lacks(set, shot, card)) make();
+    await Promise.all(missedIn(() => void pose(set, card, shot)));
+    const { eye } = pose(set, card, shot);
+    set.scene.updateMatrixWorld(true);
+    eye.updateMatrixWorld(true);
+    for (const one of set.crowd.children) {
+      const sheets = sheetsOf(one);
+      if (sheets.length === 0) continue;
+      seen++;
+      const out = sheets.filter((sheet) => sheet.visible && sheet.material.opacity === 1);
+      const to = (sheet: THREE.Object3D): number => new THREE.Vector3(0, 0, 1).transformDirection(sheet.matrixWorld).dot(eye.getWorldPosition(new THREE.Vector3()).sub(sheet.getWorldPosition(new THREE.Vector3())).normalize());
+      if (out.length === 0 || out.some((sheet) => to(sheet) < 0.5)) gone.push(card);
+    }
+  }
+  expect(gone).toEqual([]);
+  expect(seen).toBeGreaterThan(80);
+}, 60_000);
+const sheetsOf = (one: THREE.Object3D) => {
+  const sheets: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
+  one.traverse((node) => { if (isSheet(node)) sheets.push(node); });
+  return sheets;
+};

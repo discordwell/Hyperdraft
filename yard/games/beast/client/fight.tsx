@@ -2642,7 +2642,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         return (
           <div key={uid}>
             {drops && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, pointerEvents: "none" }} />}
-            {/* The thing as drawn takes a card dropped on it too, however wide it reaches (SCP-610's heap). */}
+            {/* The thing as drawn takes a card dropped on it too, however wide it reaches (SCP-1507's flock). */}
             {drops && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ ...at(body.get(t.figure) ?? rect), pointerEvents: "none" }} />}
             {t.stand === "loose" && <NumbersOf figure={t.figure} box={figureBox(s, e.enemy as string, played)} />}
             {/* Its own hover keeps off its sign (`data-tip-clear`), which a card held changes as he points at it. */}

@@ -6,7 +6,7 @@ import { INK } from "../client/skin.tsx";
 import { type End, PLACES } from "./beam.ts";
 
 /** In px beside people of 150 to 190, from left to right as they stand. */
-const SIZES: Readonly<Record<string, readonly [w: number, h: number]>> = { gloves: [34, 32], webbing: [40, 34], cage: [62, 96], cake: [84, 116], bowl: [62, 54], rice: [84, 66], oil: [30, 42], thermos: [26, 92], ladder: [62, 78], sewing: [84, 66], truck: [48, 84], watch: [24, 26] };
+const SIZES: Readonly<Record<string, readonly [w: number, h: number]>> = { gloves: [34, 32], webbing: [40, 34], cage: [62, 96], cake: [84, 116], bowl: [62, 54], rice: [84, 66], oil: [30, 42], thermos: [26, 92], ladder: [62, 78], sewing: [84, 66], truck: [48, 84], chair: [82, 84], watch: [24, 26] };
 const ORDER = Object.keys(SIZES);
 /** How far behind the front of the lid their feet are. */
 export const BACK = 13;
@@ -27,6 +27,17 @@ export function Skateboard({ at, long }: { readonly at: End; readonly long: numb
           {[21, w - 21].map((x) => <g key={x}><path d={`M${x - 6} 12h12l-3 5h-6Z`} fill={INK.slate} /><circle cx={x} cy={h - 5} r={4.5} fill={INK.ivory} stroke={INK.lacquer} strokeWidth={2} /></g>)}
         </g>
       )}
+    </g>
+  );
+}
+
+/** The cushion lies on the middle seat, at the front of the lid, for whoever comes out of his door. ../client/moving.ts dents it. */
+function Cushion({ long }: { readonly long: number }) {
+  const url = whole("relic.cushion"), [w, h] = ((p) => (p === null ? [78, 24] : [p.w, p.h]) as readonly [number, number])(painted("relic.cushion"));
+  return (
+    <g data-thing="r:cushion" style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}>
+      <ellipse cx={long / 2} cy={0} rx={w * 0.5} ry={4} fill={INK.lacquer} opacity={0.4} />
+      {url !== null ? <image href={url} x={(long - w) / 2} y={3 - h} width={w} height={h} /> : <svg x={(long - w) / 2} y={3 - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: shapeOf("relic/cushion") }} />}
     </g>
   );
 }
@@ -70,6 +81,7 @@ export function Things({ lid, long, leans, k, falls }: { readonly lid: readonly 
   const water = whole("relic.bowl.water");
   return (
     <>
+      {lid.includes("cushion") && <Cushion long={long} />}
       {standing(lid, long).map(({ id, url, left, w, h }) => {
         return (
           <g key={id} data-thing={`r:${id}`} style={{ transformBox: "fill-box", transformOrigin: "50% 100%", ...(id === "cake" ? { transform: bears(k), transition: "transform 160ms ease-out" } : {}) }}>

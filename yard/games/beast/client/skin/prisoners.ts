@@ -2,10 +2,11 @@
 // key says it behind a `+`, as a stance's does: the first, the second or the third of his kind, by the order they came to
 // the fight in, so he is the same man for as long as he is in it.
 
-/** How many of them there are: the D-class (staff.ts), those of the Maz Hatters, who come by four (units2.ts), the small fry (fodder/), those of the other numbers who come in twos and threes (scps/), the two small ones the Doorman brings (fodder/), and what comes after SCP-3125 (big/spider.ts). */
+/** How many of them there are: the D-class (staff.ts), those of the Maz Hatters, who come by four (units2.ts), the small fry (fodder/), those of the other numbers who come in twos and threes (scps/), the two small ones the Doorman brings (fodder/), what comes after SCP-3125 (big/spider.ts), and whoever has a second one photographed (figures/film/shots.json). */
 const PEOPLE: Readonly<Record<string, number>> = {
   "enemy/beast_moth": 3, "enemy/beast_a2_specimen": 4,
   "enemy/beast_balloons": 3, "enemy/beast_hut": 3, "enemy/beast_gorilla": 2, "enemy/beast_pin": 4, "enemy/beast_lizard": 3, "enemy/beast_scout": 2,
+  "enemy/beast_guard": 2, "enemy/beast_hands": 2, "enemy/beast_shoes": 2, "enemy/beast_a2_patient": 2, "enemy/beast_chair": 2, "enemy/beast_bear": 2, "enemy/beast_rats": 2,
   "enemy/beast_a3_spider": 5,
   "enemy/beast_a2_gull": 4, "enemy/beast_a2_suit": 3, "enemy/beast_a3_scrap": 3,
   "enemy/beast_squonk": 3, "enemy/beast_a2_brass": 2, "enemy/beast_a3_squid": 3, "enemy/beast_a3_corgi": 3, "enemy/beast_a3_goat": 4, "enemy/beast_a3_gator": 3,

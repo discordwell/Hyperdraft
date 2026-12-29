@@ -7,6 +7,7 @@
 
 import * as THREE from "three";
 import { eyeAt } from "./eye.ts";
+import { makeRuin } from "./church.ts";
 import type { beaconAt } from "./light.ts";
 import { bandMap, cloudMap, dice, fogMap, moonMap, rippleMap, starMap } from "./paint.ts";
 import type { Doing, Elsewhere, Guest, Place } from "./places.ts";
@@ -68,6 +69,8 @@ export type Frame = {
   cover: number;
   /** How near the beacon is, 0 to 1. */
   near: number;
+  /** What of the drowned church stands near in the water, on the foes' side. */
+  church?: number;
   /** 0 to 1 each: the sea held still, the moon turned to blood, morning coming up behind it all, every light but the last put out. */
   calm: number; blood: number; dawn: number; dark: number;
   /** Where the fight goes on, if not under this sky (places.ts); and for a page's place, what Pip does there. */
@@ -442,6 +445,14 @@ export function makeNight(act: number, beacons: number) {
   }
 
   // The other places this fight can go on in, each built before it is needed.
+  // One piece at a time, made as its fight begins: a few thousand corners in one mesh, drawn once and once more for the water's picture of it.
+  let church: { readonly ruin: number; readonly mesh: THREE.Mesh } | null = null;
+  function churchIs(ruin: number) {
+    if (ruin === (church?.ruin ?? 0)) return;
+    if (church !== null) { church.mesh.removeFromParent(); church.mesh.geometry.dispose(); (church.mesh.material as THREE.Material).dispose(); }
+    church = ruin === 0 ? null : { ruin, mesh: makeRuin(ruin) };
+    if (church !== null) coast.add(church.mesh);
+  }
   const elsewhere = new Map<Place, Elsewhere>();
   let here: Place | null = null, skies = night, swell = night.swell;
   function build(place: Place): Elsewhere {
@@ -494,6 +505,7 @@ export function makeNight(act: number, beacons: number) {
   function set(f: Frame) {
     go(f.place);
     stand(f.near);
+    churchIs(f.church ?? 0);
     const eyeHigh = f.view?.eye ?? HORIZON;
     if (f.view !== undefined) {
       coast.visible = false;

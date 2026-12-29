@@ -40,8 +40,8 @@ export type FoeCtx = {
   readonly steps: (who: FoeRef, block: number, by?: number) => void;
   /** What its blow beside its move (`Foe.beside`) lands for on her now, her keepsakes and its statuses in it, before her Guard; 0 for a foe with none. */
   readonly beside: () => number;
-  /** Strikes that blow at Wren, dealt as a move's hit is, and says so first by its own sign with that number. One it makes as it falls has none of its statuses. */
-  readonly strike: (sign: FoeSign["kind"], on: FoeSign["on"]) => void;
+  /** Strikes that blow at Wren, dealt as a move's hit is, and says so first by its own sign with that number. One it makes as it falls has none of its statuses. `amount`: one its rule sizes as it strikes, past her walls. */
+  readonly strike: (sign: FoeSign["kind"], on: FoeSign["on"], amount?: number) => void;
   /** One hit of its move at Wren, `amount` as `first` gives it, that none of her walls meets; her Guard does. `most`: what is left of it, where something took the rest already. */
   readonly strikeOver: (amount: number, most?: number) => void;
   /** One hit at Wren that comes through the ground, dealt as a move's hit is: neither her walls nor her Guard meet it. `most`: what is left of it for her, where something held the rest. */

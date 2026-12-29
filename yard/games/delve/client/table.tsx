@@ -20,6 +20,7 @@ import { notchesBehind } from "../mechanics/course/foes/foe.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
 import { type Called, IT, calledOf } from "../mechanics/course/foes/called.ts";
 import { FLEES, NOTCHED, ringsSaid } from "../mechanics/course/foes/counts.ts";
+import { PIECE } from "../mechanics/course/names.ts";
 import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
 import { HOUSE, KINGS } from "../content/act3/index.ts";
@@ -135,6 +136,8 @@ export function burntBlocks(m: Pick<Model, "obs" | "shown" | "view">): { readonl
   const o = pageObs(m), at = o?.turn?.burns?.gaps ?? [];
   return { at, closed: at.length > 0 && m.view?.closed === encounterOf(o?.inner ?? null)?.turn };
 }
+/** The blocks where a piece of the King's house stands that a card of hers knocked off, each with its health as it does. */
+const fellOnCards = (signs: readonly FoeSign[]): readonly { readonly block: number; readonly health: number }[] => signs.flatMap((s) => (s.kind === "sheds" && s.by !== undefined && "block" in s.on ? [{ block: s.on.block, health: s.n ?? 0 }] : []));
 /** The course as the page's own turn has it, its seam as far down, and each wall's health as far up or down, as the replay has come. */
 export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView | null {
   const o = pageObs(m), course = courseOf(o), turn = encounterOf(o?.inner ?? null)?.turn;
@@ -144,7 +147,10 @@ export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView 
   const full = foesDid(m).findLast((s) => s.kind === "fills")?.n;
   const ore = full ?? Math.max(0, course.seam.ore - out);
   const down = m.view?.downed?.turn === turn ? m.view!.downed!.uids : [];
-  const blocks = course.blocks.map((had) => {
+  // A piece that fell on a card stands there from the end of the Work on, before the feet come down: they are held by it.
+  const fell = new Map(fellOnCards(foesDid(m)).map((x) => [x.block, x.health])), then = courseOf(m.obs)?.blocks;
+  const blocks = course.blocks.map((began) => {
+    const its = fell.has(began.at) ? then?.[began.at]?.stands : undefined, had = its?.piece === undefined ? began : { ...began, stands: { ...its, health: fell.get(began.at)! } };
     // Regression (2026-12-24, seen on the page): the wall One Last Job had thrown down stood on its block, whole and with all its health, as the foes hit her past it.
     const was = had.stands !== null && down.includes(had.stands.uid) ? { ...had, stands: null } : had;
     // The ore is out of the block as it is dug. Regression (a stranger's round, 2026-12-23): all of it dug, it stayed drawn there until the foes were done.
@@ -2905,6 +2911,11 @@ export function laidWalls(o: DelveObs): ReadonlyMap<number, Outcome["walls"][num
     const after = turn.after.walls.find((w) => w.at === l.at);
     if (card === undefined || wall === undefined || fires.length === 0 || after === undefined) continue;
     if (after.back > 0 || after.robbed !== undefined || after.health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: cardLabel(card), ...after });
+  }
+  // A piece of the King's house stands where it fell on a card (2026-12-28).
+  for (const { block } of fellOnCards(turn.after.signs)) {
+    const after = turn.after.walls.find((w) => w.at === block);
+    if (after !== undefined) out.set(block, { name: PIECE, ...after });
   }
   return out;
 }

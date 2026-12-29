@@ -5,6 +5,7 @@
 // for a picture itself: ten at once had held the story's first back for thirteen seconds on a slow line (2026-12-23).
 
 import { GROUNDS } from "../book/pictures.ts";
+import { placesIn } from "./places.ts";
 import { MANNER } from "../book/manner.ts";
 import { PLATES } from "../pages/pictures.ts";
 import { awaited, quiet } from "../../../../packages/shell/src/art/coming.ts";
@@ -88,7 +89,7 @@ export function ahead(act: number): void {
   near = beastsOf(act).map((dir) => `${dir}rest`).filter((pic) => PICTURES[pic] !== undefined).slice(0, 6);
   for (const pic of near) had.delete(pic);
   const drawn = (names: readonly string[]): Wanted[] => names.map((n) => ({ drawn: n }));
-  const grounds = Object.values(GROUNDS);
+  const grounds = placesIn(act).map((g) => GROUNDS[g]);
   first = [...plates(drawings()), ...plates([MANNER.book?.vellum.url, ...TELLS.map((name) => PLATES[name])]), ...drawn(OPENS), ...plates([...grounds.slice(0, 1), ...["cut", "crusher", "plate", "eyes"].map((c) => PLATES[`card/${c}`])]), ...drawn(["hero/soft", ...near.slice(0, 2)])];
   line = [
     ...drawn(MOVES), ...drawn(near), ...beastsOf(act).flatMap(under).flatMap(urlsOf).map((url) => ({ url })),

@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 06:24 UTC.
+Last changed: 29 December 2026, 05:25 UTC.
 
 ## Where it stands
 
@@ -20,12 +20,16 @@ Last changed: 28 December 2026, 06:24 UTC.
    its own LAND does, so both can wear the fallen figure though one LAND fells one. Pointing at one LAND could show on every bar what that one does.
 2. **No Brakes**, the one large thing of 28 December, is in the game: a rare part with which the kind of trick a turn begins with does not go stale that turn, the second of that kind counts twice, the third three times. Its rule, its
    words, what was counted and each picture of its show stand in [round.md](../../../docs/yard/only-skating/round.md). All of the show is built but the last step, the rising edge of the place; nobody has looked at it in a flat place yet. It is the only thing with which a line goes round for good, and only in a deck of eight to eleven cards
-   with two or three free tricks of one kind that draw; 70,000 small decks without it were tried and none goes round. Not known yet: how often people who go for it have it going by the end of Act 1 (meant: at most one run in ten) and by
-   the Last Park (a third to a half). Count that first, then somebody new plays with it by hand.
+   with two or three free tricks of one kind that draw; 70,000 small decks without it were tried and none goes round.
+   **How often it comes together,** counted on 29 December (`players/brakes.ts`): of 1,200 roads by somebody who goes for it from the start none has it going by the end of Act 1 (meant: at most one in ten), 5 of 100 by the end of Act 2 and 32 before the
+   Last Park (meant: a third to a half). With its one place in Act 2 it was 18, because the part was seldom met and not because the deck was not there; so it lies at the Private View in Act 3 too. Nothing about its strength was touched. Next, somebody
+   new plays with it by hand; whole runs with somebody who goes for it are not counted.
    A first look on 28 December, the strongest player, forty runs on Hard (3b0e78bed5): 10 runs held it and 4 of those won, 5 of the 30 without it. That is more, and with so few runs it can still be luck (about one time in seven).
-   No turn failed to end, and the longest fight with it took 14 turns. Whether its line went round in those runs was not asked.
-   After it: **the first boss falls while he has cost two health.** His blows change, not his health; chosen as the next piece on 28 December and not begun. Scout stays as it is: three of them from the start win 8 of 40 runs, without
-   them 11 of 40. Mixtape is not counted yet.
+   No turn failed to end, and the longest fight with it took 14 turns.
+   **The Pay Wagon shoots at the line she rides on with** since 29 December, 2 for each trick in it: "one more trick makes it bigger, and they hit me while I ride", asked by the first boss ([bosses.md](../../../docs/yard/only-skating/bosses.md), 1, with the
+   counts). On Hard the strongest pays it 10 health where it paid 7, and the three bosses of the act take 10, 10 and 8. **On Regular they are still over too soon to be felt:** the strongest fells them in about two turns, so each has one move, and no blow
+   mends that. The Giant and the Clock hit there as on Hard now; the strongest pays 0.4, 3.5 and 2, a first run 1, 9 and 5, and nobody ends. What would change it is their health on Regular (`APART`, `content/level.ts`), which was not to be touched.
+   Scout stays as it is: three of them from the start win 8 of 40 runs, without them 11 of 40. Mixtape is not counted yet.
 3. Nothing waits for a later act any more (the owner, 27 December: "if you find a combo enabler early you can build your run around it"). Built and up: what keeps a strong part seldom is how rare it is and what it asks
    ([pairs.md](../../../docs/yard/only-skating/pairs.md), "Where each half lies"). A boss's part that a deck is built round lies on a hard fight's table about once in five runs before the first boss, never in a shop. Somebody new
    tried to break the first act with all of it and found no pair that locks runs often. Three parts help little when they come early ([later.md](../../../docs/yard/only-skating/later.md)).
@@ -33,7 +37,7 @@ Last changed: 28 December 2026, 06:24 UTC.
    Off, was left out: Harrow has that idea.) The count under an offer says only which kind of card the piece's own words name (`mechanics/line/names.ts`, a closed list), and nothing on any page, the wiki's included, gives away what one
    of these four goes with; it stays so. Next, somebody new plays with them and is asked nothing about them.
    Counted alone in 60 fights: Jammed Scoreboard 15.5, Magazine Shin Guards 13.6, Tow Rope 8.9, Hand-Me-Downs 4.7, beside Heavy Wheels 12.7. The Shin Guards are strong for an uncommon one and stay; Hand-Me-Downs and the Tow Rope do
-   little in the first act. Found on the way and not mended: at `a3-rewrite` Break a Leg said 0 coin and 337 came; at `a1-pilgrims`, `a2-seal`, `a2-air` and `a3-early` LAND does not say that whoever steps in next hits her at once.
+   little in the first act.
 5. How hard. Counted on 25 December, runs won of 40: on Hard the strongest 8 (of 39), one with a person's habits 7, a first run 5; on Regular a first run 21 (of 39). Regular is kinder than asked for;
    two further steps are reckoned and not built ([later.md](../../../docs/yard/only-skating/later.md), top). Act 1 is never made harder to fill a table.
    Counted again on 28 December, forty first runs on Hard after nothing waited for a later act any more (c1fbf923a9, the same starts): 5 won, as before, though five other ones. Where they end has moved to the back: 1 in Act 1, 11 in
@@ -65,10 +69,12 @@ From `yard/`, after `pnpm install`:
 | What | Command |
 |---|---|
 | Can it be played through at all | `node harness/bin/yard.ts playable --game only-skating --out FILE` |
+| Is what the page foretells what happens | `client/test/truth.test.tsx`, whose head says how more fights are dealt, at one place, with one part, or one of them told event by event |
 | Its page | `pnpm client:build --game only-skating`, then `packages/shell/dist/only-skating` |
 | Its tests | the page: `node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts`; the rules: `... run --project game --project game-isolated --tags-filter '!sweep' games/only-skating/test`. What each is for: [tests.md](../../../docs/yard/only-skating/tests.md) |
 | Whole runs, a newcomer who knows such games | `node packages/sim/bin/play-build.ts --game only-skating --tree --player genre --from 0 --runs 20 --out FILE.jsonl` (Hard; with `--regular` Regular) |
 | Whole runs, a person's habits, the strongest | the same with `--player habits`, `--player strongest` |
+| How often No Brakes comes together | `node games/only-skating/players/brakes.ts --runs 200` |
 | What each card saves | `pnpm yard count learn`, `decks`, `cards` with `--game only-skating` ([BALANCE.md](../../../docs/yard/BALANCE.md), page two) |
 | Played by hand by somebody new | [`tools/hands/README.md`](../../tools/hands/README.md) |
 | Read by somebody new | [`tools/lead/cold.md`](../../tools/lead/cold.md) |
@@ -92,4 +98,8 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 - **The player of `pnpm yard count` does not get to know this game:** after 4,800 fights it wins no more than before. A line is one long thought, and it thinks one turn. Use the players above.
 - **Two minutes of every build are the wiki's file** (`packages/wiki/bin/entries.ts`, 105 s of work, measured 28 December): 69 of them reckon the odds of a run exactly (`packages/wiki/src/plan/odds.ts`, `Ways.add` and
   what calls it), 35 play the foes' turns. Whoever makes the first quicker helps every game's build. A build that cannot make the file goes out without it and says so in one line only: read that line.
+- **What the page leaves out is nearly always what one thing sets off in another.** 3,000 dealt fights on 28 and 29 December, with every number and sentence of theirs held against what came: a landing kept the next one out, so whoever stood in front counted as the last one, and it hit nobody
+  where LAND said that it fells three and ends the fight; Dominoes felled the last of them after the landing, and who stepped in hit her unsaid; Bail Money paid all her coin for a card that said 3 health; a Style was the eighth card at the pot. Each is
+  mended where it began, all seven stand in one test, and LAND now says whom a card of hers fells after it ("Then Front Trooper falls too."). One is left, met once: with
+  Take the Hit first in the line and the Jammed Scoreboard in her bag, a card that makes her wipe out says 12 points and brings 15, for the first card has just got more.
 - A sum on the page is true only when it comes from the card played on a copy of the fight. Every sum typed beside its rule was found wrong sooner or later.

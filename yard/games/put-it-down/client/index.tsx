@@ -24,6 +24,7 @@ import { Costs, Key } from "./key.tsx";
 import { lesson } from "./lesson.ts";
 import { audio } from "./music.ts";
 import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, mapIn, mapOf, pileOf } from "./pages.tsx";
+import { names, together } from "../content/goes.ts";
 import { keptOf } from "./kept.ts";
 import { RunCorner, clock, faceOf, floorNow, landingNow, uidOf } from "./parts.tsx";
 import { SettingsPage } from "./settings.tsx";
@@ -82,6 +83,7 @@ export default defineGame<Shape>({
   words: {
     title: env["VITE_YARD_TITLE"] ?? "Ground",
     hook: env["VITE_YARD_HOOK"] ?? null,
+    cards: "keys",
     // 2026-12-27: what the last fight's page says before any other opens. ("You put it down." was taken for a piano that has arrived, and "You got past them all." for the whole house, with so many floors still over them, 12-28.)
     over: { won: `You carried it up ${ACTS * TO_AN_ACT} floors.`, lost: "It was too heavy." },
     purse: clock,
@@ -108,6 +110,7 @@ export default defineGame<Shape>({
   hooks: null,
   upgradesOf: ({ id: card, tier }) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1)] : []),
   better: "own",
+  worksWith: { together, names },
   wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)), frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   runSaid: (obs, end) => ((o) => ({ where: `on floor ${floorNow(o)}`, by: "at" in o.page && o.page.at === "fight" ? { name: GROUP_NAMES[o.page.group] ?? o.page.group, foe: null } : null }))(end?.before ?? obs),
   stood,

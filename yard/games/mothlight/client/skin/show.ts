@@ -70,6 +70,8 @@ export type Lights = {
   readonly cover: number;
   /** How near this act's beacon is, 0 to 1 (light.ts `nearOf`). */
   readonly near: number;
+  /** What of the drowned church stands near in the water (church.ts). */
+  readonly church?: number;
   readonly beacon: Frame["beacon"];
   /** 1: every light but the foes' eyes is out. */
   readonly dark: number;
@@ -594,7 +596,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     const glows: Glow[] = [host !== null ? host.glow() : { x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn * (end?.pool ?? 1), color: WARMTH.clone().lerp(own, held === null ? 0 : OWN).lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...blows.slice(0, 2), ...offered, ...eyes, ...(end?.glows ?? [])];
     const sway = 0.09 * Math.sin(time * 0.13);
     night.set({
-      place: end !== null ? "home" : inside ? within.place : null, ...(l.doing === undefined ? {} : { doing: l.doing }), guest, ...(end === null ? {} : { view: end.view }), time, half, ground: water, sway, glows, foes, rings: [...(host?.rings?.() ?? []), ...sky.rings].slice(-4), beacon: l.beacon, cover: l.cover, near: l.near, calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark,
+      place: end !== null ? "home" : inside ? within.place : null, ...(l.doing === undefined ? {} : { doing: l.doing }), guest, ...(end === null ? {} : { view: end.view }), time, half, ground: water, sway, glows, foes, rings: [...(host?.rings?.() ?? []), ...sky.rings].slice(-4), beacon: l.beacon, cover: l.cover, near: l.near, church: l.church ?? 0, calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark,
       catching: { x: lamp?.x ?? 0, z: 0.3, r: Math.max(0, l.catching) / 145, power: l.catching < 0 ? 0 : Math.max(0, 1 - l.catching / 1500) },
     });
     const seen = (inside ? 1 : 1 - 0.9 * l.cover) * (1 - sky.dark), above = night.skies();

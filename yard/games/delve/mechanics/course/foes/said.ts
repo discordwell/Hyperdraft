@@ -61,7 +61,7 @@ export const saidThere = (s: Sign, x: Sign): boolean => saidBy(s, x) && (s.kind 
  * lode that goes twice takes its number off the King's twice. Regression (2026-12-25): the text had a list of its own without
  * the last four, and said 24 of a card that took 45 off.
  */
-export const LANDS: ReadonlySet<SignKind> = new Set<SignKind>(["pick", "rolls", "treads", "bite", "snaps", "spear", "jumps", "stretch", "opens", "topples", "chips", "knocks"]);
+export const LANDS: ReadonlySet<SignKind> = new Set<SignKind>(["pick", "rolls", "treads", "bite", "snaps", "spear", "jumps", "stretch", "opens", "topples", "chips", "knocks", "answers"]);
 
 /** Each mark once: a foe that stops three hits of one card stops that card, and a number said again is the last one said. One that `LANDS` is kept each time. */
 function each(signs: readonly Sign[]): readonly Sign[] {

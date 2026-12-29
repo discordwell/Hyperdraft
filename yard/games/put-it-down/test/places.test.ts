@@ -27,6 +27,13 @@ test("the last minute of the morning spent between the fights makes them as late
   expect([20, 21].map((gold) => after(home(gold, 5), "rest:down", "leave").own.late)).toEqual([true, false]);
 });
 
+// Two new players saw half an hour gone before they had picked a key, and nothing said that BACK gives it back (12-28).
+test("where nobody is home the minutes for tuning go with the key that is picked, and looking costs none", () => {
+  const s = home(100, 16), list = after(s, "rest:tune"), tuned = after(list, keys(list).find((k) => k.startsWith("pick:"))!);
+  expect([list.gold, after(list, "back").gold, after(list, "back").place, tuned.gold < s.gold, tuned.place]).toEqual([s.gold, s.gold, { at: "rest" }, true, { at: "rest" }]);
+  expect(tuned.deck.filter((c) => c.level > 0).length).toBe(s.deck.filter((c) => c.level > 0).length + 1);
+});
+
 // A stranger won the hardest floor and was handed the one thing that did nothing for his deck (12-24).
 test("a hard floor lays out more than one thing for the lid, and one of them or none is taken up, before the keys", () => {
   const start = rules.newRun({ seed: 1, difficulty: "hard" }), group = Object.keys(GROUPS).find((id) => GROUPS[id]!.rank === "hard")!;

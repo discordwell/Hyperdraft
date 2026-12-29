@@ -15,7 +15,7 @@ import { COURSE, PLACES, placeIndex } from "../types.ts";
 import { cardData, snapsOf } from "./data.ts";
 import { oneCard } from "./deals.ts";
 import { oreOf } from "./forge.ts";
-import { atPoint } from "./keepsakes.ts";
+import { atPoint, keepsakeId } from "./keepsakes.ts";
 import { kindId } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
 import { PLACE_NAMES, cardText, raiseTold } from "./words.ts";
@@ -206,3 +206,8 @@ export const offersCard = (game: Game, run: RunState, card: CardId): boolean =>
 
 /** Whether a run may be offered this keepsake: it can still do what it says. */
 export const offersKeepsake = (game: Game, run: RunState, relic: RelicId): boolean => canAct(game, run, game.content.relics[relic]?.says ?? "");
+
+/** The keepsakes met more often than others as rare, and how many times. Deep Pocket (2026-12-28, next.md, point 3): it lets a plan reach over two hands, and lay before 11 of 80 runs on Hard. */
+const MET_MORE: Readonly<Record<string, number>> = { [keepsakeId("saltpouch")]: 3 };
+/** How many times as likely a thing is wherever one is drawn (core `Mechanic.likelier`). */
+export const likelier = (_game: Game, _run: RunState, thing: CardId | RelicId): number => MET_MORE[thing] ?? 1;

@@ -411,6 +411,7 @@ export const PICTURES: Readonly<Record<string, Picture>> = {
   "room.suburb-kitchen": { url: new URL("./painted/room.suburb-kitchen.webp", import.meta.url).href, w: 1672, h: 941 },
   "room.suburb-living": { url: new URL("./painted/room.suburb-living.webp", import.meta.url).href, w: 1672, h: 941 },
   "room.suburb-school": { url: new URL("./painted/room.suburb-school.webp", import.meta.url).href, w: 1672, h: 941 },
+  "room.suburb-step": { url: new URL("./painted/room.suburb-step.webp", import.meta.url).href, w: 1672, h: 941 },
   "room.suburb-street": { url: new URL("./painted/room.suburb-street.webp", import.meta.url).href, w: 1672, h: 941 },
   "room.suburb-sunroom": { url: new URL("./painted/room.suburb-sunroom.webp", import.meta.url).href, w: 1672, h: 941 },
   "room.workshop": { url: new URL("./painted/room.workshop.webp", import.meta.url).href, w: 1672, h: 941 },

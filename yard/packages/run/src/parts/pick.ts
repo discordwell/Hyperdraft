@@ -33,7 +33,7 @@ export const pick: AskPage<"pick"> = {
       w.spend("removal", ask.price);
       s.removals++;
       s.place.shelf.removal = null;
-    }
+    } else if (ask.back && ask.price > 0) w.spend("events", ask.price);
     w.moment(DONE[ask.why]);
     if (ask.then) {
       w.say(ask.then);
