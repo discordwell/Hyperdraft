@@ -13,11 +13,11 @@ export const cues: CueTable<Shape> = {
   beats(cue, at) {
     if (cue.t !== "event") return [];
     if (cue.event.e === "moment") return [{ beat: "hold", ms: cue.event.shown.ms }, ...heardIn(cue.event.shown, at.obs?.own.far ?? 0)];
-    // What came of an answer in an elevator, or of lying down, is seen before the next page.
+    // What came of lying down is seen before the next page.
     const was = at.before?.page, first = at.log?.find((x) => "e" in x);
-    if (first === cue.event && was !== undefined && "at" in was && (was.at === "event" || was.at === "rest")) {
+    if (first === cue.event && was !== undefined && "at" in was && was.at === "rest") {
       const now = at.obs?.page, picks = now !== undefined && "ask" in now && now.ask === "pick";
-      return [{ beat: "hold", ms: was.at === "event" ? (picks ? 1500 : 2600) : picks ? 0 : 1500, press: "ends" }];
+      return [{ beat: "hold", ms: picks ? 0 : 1500, press: "ends" }];
     }
     // A card taken is seen written on his list, and one that is bought goes there.
     if (cue.event.e === "card" && cue.event.what === "added" && was !== undefined) {

@@ -48,6 +48,7 @@ export type RunWords<B extends string = string> = {
   remove(n: number): string;
   upgrade(n: number): string;
   copy(n: number): string;
+  change(n: number): string;
   draft(rarity: Sold | null): string;
   artifact(): string;
   gain(name: string): string;
@@ -70,6 +71,7 @@ export type Worths<B extends string = string> = {
   readonly remove?: number;
   readonly upgrade?: number;
   readonly copy?: number;
+  readonly change?: number;
   readonly promise?: number;
   /** What each beginning costs or gives. */
   readonly next?: Readonly<Record<B, number>>;
@@ -125,6 +127,7 @@ const all = <B extends string>(say: RunWords<B>, of: Worths<B>) => {
     remove: verb<N, H>({ run: (c, p) => c.pick("remove", p.n), can: (at, p) => at.deck.length > p.n, words: (p) => say.remove(p.n), worth: (p) => p.n * (of.remove ?? 0), picks: true }),
     upgrade: verb<N, H>({ run: (c, p) => c.pick("upgrade", p.n), can: (at, _p, t) => at.deck.some((c) => t.more(c.id, c.level)), words: (p) => say.upgrade(p.n), worth: (p) => p.n * upgrade, picks: true }),
     copy: verb<N, H>({ run: (c, p) => c.pick("copy", p.n), words: (p) => say.copy(p.n), worth: (p) => p.n * (of.copy ?? 0), picks: true }),
+    change: verb<N, H>({ run: (c, p) => c.pick("change", p.n), can: (at) => at.deck.length > 1, words: (p) => say.change(p.n), worth: (p) => p.n * (of.change ?? 0), picks: true, needs: () => [{ part: "offers" }] }),
     artifact: verb<None, H>({ run: (c) => c.artifact(), words: () => say.artifact(), worth: (_p, at) => ((of.artifact ?? 0) * acts(at)) / at.acts, needs: () => [{ part: "artifacts" }] }),
     gain: verb<{ readonly id: string }, H>({ run: (c, p) => c.gain(p.id), can: (at, p) => !at.artifacts.includes(p.id), words: (p, t) => say.gain(t.name(p.id)), worth: (p, at, t) => t.artifactWorth(p.id, at), needs: (p) => [{ part: "artifacts", id: p.id }] }),
     fight: verb<{ readonly rank: "fight" | "hard" }, H>({ run: (c, p) => c.fight(p.rank), words: (p) => say.fight(p.rank), worth: (p, at) => { const f = of.fight?.[p.rank]; return f ? f.pays - f.costs * dear(at) ** 2 : 0; }, needs: (p) => [{ rank: p.rank }] }),

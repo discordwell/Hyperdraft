@@ -1,0 +1,88 @@
+// Random encounters: what the owner has ruled, and what the page promises.
+
+import { expect, test } from "vitest";
+import { loose, pick } from "../../../packages/run/src/index.ts";
+import type { RunState, Use } from "../../../packages/run/src/index.ts";
+import { elsewhere } from "../content/cities.ts";
+import type { Mine } from "../content/index.ts";
+import { game } from "../content/index.ts";
+import { engine } from "../client/engine.ts";
+
+type S = RunState<Mine>;
+const { rules } = game;
+const step = (s: S, key: string): S => ((r) => { if (!r.ok) throw new Error(r.why); return r.state; })(rules.step(s, key));
+
+/** Every encounter met on the way through so many runs in which no fight is lost: he goes on wherever he likes and takes any choice there is. */
+function met(runs: number, each: (s: S) => void): void {
+  for (let seed = 1; seed <= runs; seed++) {
+    const d = loose(seed);
+    let s = rules.newRun({ seed, difficulty: "regular" });
+    for (let i = 0; i < 400 && rules.ended(s) === null; i++) {
+      if (s.place.at === "encounter" && s.asks.length === 0 && s.place.done === null) each(s);
+      // Whoever fights is let through: only the way counts here.
+      if (s.place.at === "fight" && s.asks.length === 0) s = s.place.rank === "boss" ? { ...rules.newRun({ seed: seed * 100 + s.act, difficulty: "regular" }), act: 9 } : { ...s, place: { at: "chart" } };
+      if (s.act === 9) break;
+      s = step(s, pick(d, rules.legal(s)).key);
+    }
+  }
+}
+
+// The owner, 29 December 2026 (BRIEF 5.249): "Moving the player should be an optional thing", "It only makes sense if you have multiple paths",
+// "with the chance to take more encounters, but on a different path than the one that you had chosen".
+test("a bus that goes somewhere else is a choice, passes nothing over, and comes only where there is another street with more on it", () => {
+  let came = 0;
+  met(60, (s) => {
+    if (s.place.at !== "encounter" || s.place.id !== "wrongbus") return;
+    came++;
+    const at = s.chart.stops.find((x) => x.id === s.path.at(-1))!, others = elsewhere(s), keys = rules.legal(s).map((a) => a.key);
+    expect(others.length).toBeGreaterThan(0);
+    for (const x of others) {
+      expect(at.next).not.toContain(x.id);
+      expect(x.row).toBe(at.row + 1);
+      expect(x.next.some((id) => !["rest", "boss"].includes(s.chart.stops.find((y) => y.id === id)!.kind))).toBe(true);
+    }
+    const goes = (then: S): string[] => rules.legal(then).flatMap((a) => (a.do === "go" ? [a.stop] : [])).sort();
+    expect(keys).toContain("leave");
+    expect(goes(step(s, "leave"))).toEqual([...at.next].sort());
+    const on = step(s, "choose:stay"), new_ = others[0]!.id;
+    expect(goes(on)).toEqual([...at.next, ...others.map((x) => x.id)].sort());
+    // Only the next stop is free: from there on the streets hold again.
+    const there = step(on, `go:${new_}`);
+    expect(there.own.roams).toBe(false);
+  });
+  expect(came).toBeGreaterThan(0);
+});
+
+test("what a choice says it takes and gives is what happens, a gamble one of its two ways, and none comes twice in a run", () => {
+  const sum = (uses: readonly Use[], v: string): number => uses.reduce((n, u) => n + (u.v === v ? Number(u["n"]) : 0), 0);
+  met(40, (s) => {
+    expect(new Set(s.shown.events).size).toBe(s.shown.events.length);
+    const { page } = rules.observe(s);
+    if (!("at" in page) || page.at !== "encounter") throw new Error("no encounter");
+    for (const o of page.options.filter((x) => x.shut === null)) {
+      const then = step(s, `choose:${o.id}`), ways = o.gives.flatMap((u) => (u.v === "chance" ? [u["win"], u["lose"]] : [])) as (readonly Use[])[];
+      const came = (ways.length === 0 ? [[]] : ways).map((way) => ((all) => [sum(all, "heal") - sum(all, "hurt"), sum(all, "gold") - sum(all, "pay")])([...o.pays, ...o.gives, ...way]));
+      if (o.gives.some((u) => u.v === "purse") || o.pays.some((u) => u.v === "office")) continue;
+      expect(came, `${page.id} ${o.id}`).toContainEqual([then.health - s.health, then.gold - s.gold]);
+    }
+  });
+});
+
+test("what no run has met yet comes before what one has, and a run saved in an elevator of an earlier build goes on", () => {
+  const known = ["accounts", "mirror", "movers", "clipboard", "voice", "pitch", "leaving", "alarms", "retired", "sleep", "bet"];
+  let first: string | null = null;
+  for (let seed = 1; seed < 40 && first === null; seed++) {
+    let s = engine.newRun({ seed, difficulty: "regular", variant: null }, { runs: 1, met: known });
+    const d = loose(seed);
+    for (let i = 0; i < 60 && first === null; i++) {
+      if (s.place.at === "fight" && s.asks.length === 0) { if (s.place.rank === "boss") break; s = { ...s, place: { at: "chart" } }; }
+      if (s.place.at === "encounter" && s.chart.stops.find((x) => x.id === s.path.at(-1))!.kind === "unknown") first = s.place.id;
+      else s = step(s, pick(d, rules.legal(s)).key);
+    }
+    if (first !== null) {
+      const { met: _, later: __, settled: ___, roams: ____, ...own } = s.own, old = { ...s, own, place: { at: "event", id: "bet" }, asks: [] };
+      expect(engine.migrateSave?.(old as never)?.place).toMatchObject({ at: "encounter", id: "bet", done: null });
+    }
+  }
+  expect(first).toBe("club");
+});

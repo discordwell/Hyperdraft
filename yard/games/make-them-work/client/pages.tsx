@@ -24,10 +24,9 @@ import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { FRIDGE } from "../content/index.ts";
-import { EVENTS } from "../content/events.ts";
 import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
 import { GEAR, slotOf, wornOf } from "../content/gear.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES,  LAST_NIGHT, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, postOf, wonBy, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES,  LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho } from "../fight/people.ts";
@@ -37,7 +36,7 @@ import { CityPlan } from "./city.tsx";
 import { wareUid } from "./cues.ts";
 import type { Looks } from "./figure/index.tsx";
 import { dotOf, useSharp } from "./figure/canvas.tsx";
-import { Bedroom, BusHome, BusWindow, Elevator, FIRST_DAY, Face, GivenIn, Hanging, Him, Kitchen, Mower, Neighbour, Opens, Room, RoomWon, Shift, Striver, Tag, hasOpening } from "./figure/index.tsx";
+import { Bedroom, BusHome, BusWindow, FIRST_DAY, Face, GivenIn, Hanging, Him, Kitchen, Mower, Neighbour, Opens, Room, RoomWon, Shift, Striver, Tag, hasOpening } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
@@ -172,7 +171,7 @@ export function MapPage(props: Props) {
         {phone && <span style={{ fontSize: 14 }}>{DAYS[m.obs.act - 1]}</span>}
         {!phone && (
           <div data-words="story" style={{ fontSize: 16, lineHeight: 1.25, textWrap: "pretty" }}>
-            {CITIES[city]?.sight}
+            {m.obs.own.roams ? <b>{ROAMS}</b> : CITIES[city]?.sight}
             <span style={{ display: "grid", placeItems: "center", margin: "12px 0 4px" }}><Striver id={owns} free={1} seed={1} w={side - 24} h={BESIDE.boss} /></span>
             {DAYS[m.obs.act - 1]} in the calendar of {inSentence(owns).replace(/^The /, "the ")}.
           </div>
@@ -237,9 +236,9 @@ function Evening({ still }: { readonly still: boolean }) {
 const Back = ({ n, all }: { readonly n: number; readonly all: boolean }) => <span className="display" aria-label={all ? "All your patience is back" : `${n} patience back`} style={{ marginLeft: 14, display: "inline-flex", alignItems: "baseline", gap: 6, fontSize: "var(--fs-lg)" }}><span style={{ alignSelf: "center", display: "inline-flex" }}><Glyph name="health" size={20} /></span>{all ? "all of it back" : `+${n}`}</span>;
 
 /** What a piece he wears does for a page, said where it does it: `n` for each piece that does it. */
-type Does = { readonly v: string; readonly n?: number; readonly by?: number };
+type Does = { readonly v: string; readonly n?: number; readonly by?: number | string };
 const wearing = (on: readonly { readonly id: string }[], v: string): readonly { readonly id: string; readonly n: number }[] =>
-  on.flatMap(({ id }) => ((g): readonly Does[] => [...(g?.always ?? []), ...(g?.when ?? []).flatMap((w) => (w.on === "fightWon" ? w.does : []))])(GEAR[id]).flatMap((u) => (u.v === v ? [{ id, n: u.n ?? u.by ?? 0 }] : [])));
+  on.flatMap(({ id }) => ((g): readonly Does[] => [...(g?.always ?? []), ...(g?.when ?? []).flatMap((w) => (w.on === "fightWon" ? w.does : []))])(GEAR[id]).flatMap((u) => (u.v === v ? [{ id, n: u.n ?? Number(u.by ?? 0) }] : [])));
 /** `of`: what it did is in the sum beside it already, and stands in brackets. */
 const Worn = ({ id, text, of = false }: { readonly id: string; readonly text: string; readonly of?: boolean }) => (
   <span style={{ marginLeft: of ? 8 : 12, whiteSpace: "nowrap" }}>{of ? `(${words.name(id)} ${text})` : <>{words.name(id)} <b className="display" style={{ fontSize: "var(--fs-lg)" }}>{text}</b></>}</span>
@@ -270,7 +269,7 @@ export function OfferPage(props: Props) {
   return (
     <>
     <Page
-      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{obs.act === 1 && signedAt(obs).length < 2 && QUIET.first}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + heals.reduce((n, x) => n + x.n, 0)} all={obs.health >= obs.healthMax} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${brim ? "up to " : ""}${x.n}`} of />)}</>} over={<Evening still={still} />}
+      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{obs.act === 1 && signedAt(obs).length < 2 && QUIET.first}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{obs.own.settled.filter((x) => x.n !== 0).map((x) => <span key={x.by} style={{ marginLeft: 12, whiteSpace: "nowrap" }}>{LATER[x.by]} <b className="display" style={{ fontSize: "var(--fs-lg)" }}>{x.n < 0 ? "−" : "+"}${Math.abs(x.n)}</b></span>)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + heals.reduce((n, x) => n + x.n, 0)} all={obs.health >= obs.healthMax} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${brim ? "up to " : ""}${x.n}`} of />)}</>} over={<Evening still={still} />}
       foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), atTop(obs))} h={foot} w={w} still={still} sweeps={atTop(obs) && obs.act === 1} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
@@ -373,19 +372,6 @@ export function PickPage(props: Props) {
   );
 }
 
-/** A thing to choose: what it is called, and under it what it does. `shut`: the verb of it that can't be done now. */
-function Choice(props: { readonly at: string; readonly word: string; readonly shut: string | null; readonly faint: boolean; readonly onTake: () => void; readonly children: ReactNode }) {
-  const phone = useForm() === "phone";
-  return (
-    <span onClickCapture={() => void (props.shut === null && props.onTake())} style={{ flex: "0 1 380px", minWidth: 0, display: "flex", opacity: props.faint ? 0.35 : 1 }}>
-    <ActionButton actionKey={props.at} {...(props.shut === null ? { tip: null } : { reason: SHUT[props.shut] ?? "You can't do it now." })} style={{ flex: 1, minWidth: 0, minHeight: phone ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: phone ? 6 : 14, padding: phone ? 10 : 20, textTransform: "none", whiteSpace: "normal" }}>
-      <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-xl)" }}>{props.word}</span>
-      {props.children}
-    </ActionButton>
-    </span>
-  );
-}
-
 export function RestPage(props: Props) {
   const { box: { size: { w, h } } } = props, page = placeOf(props.model, "rest"), him = looksOf(props.model), phone = useForm() === "phone", [lies, lie] = useState(false);
   if (page === null || him === null) return null;
@@ -404,55 +390,6 @@ export function RestPage(props: Props) {
       </Told>
       {last && <p data-words="story" style={{ position: "absolute", left: 0, right: 0, bottom: phone ? 94 : 206, margin: 0, textAlign: "center", fontSize: phone ? 15 : 22, lineHeight: 1.6 }}><span style={PLATE}>{LAST_NIGHT.says}</span></p>}
       <Bar {...props} />
-    </div>
-  );
-}
-
-type Uses = At<"event">["choices"][number]["pays"];
-/** What is counted, large over its words. */
-const SUMS: Readonly<Record<string, { readonly glyph: "gold" | "health"; readonly sign: "+" | "−" }>> = { pay: { glyph: "gold", sign: "−" }, gold: { glyph: "gold", sign: "+" }, hurt: { glyph: "health", sign: "−" }, heal: { glyph: "health", sign: "+" } };
-/** His list, small: a line of it is underlined, or crossed off. */
-const Listed = ({ by, h }: { readonly by: "upgrade" | "remove"; readonly h: number }) => (
-  <svg aria-hidden="true" width={h * 0.8} height={h} viewBox="0 0 16 20" shapeRendering="crispEdges"><path d="M0 0H16V20H0Z" fill="var(--ink)" /><path d="M1 1H15V19H1Z" fill="var(--game-list)" /><path d="M3 4H12M3 7H10M3 16H11" stroke="var(--game-kerb)" /><path d="M3 11H12" stroke="var(--game-kerb)" strokeWidth="2" />{by === "upgrade" ? <path d="M2 13.500H14" stroke="var(--game-red)" /> : <path d="M2 11H14" stroke="var(--game-red)" />}</svg>
-);
-/** One side of a trade in its words, with the card or the artifact it is about under them. */
-const Side = (props: { readonly of: Uses; readonly small: boolean }) => props.of.map((u, i) => {
-  const id = String(u["id"]);
-  return (
-    <span key={i} className="col" style={{ alignItems: "center", gap: 8, flex: 1 }}>
-      {SUMS[u.v] !== undefined && <span className="display" aria-label={words.words([u])} style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: props.small ? 24 : 40, lineHeight: 1.1, ...(SUMS[u.v]!.sign === "−" ? { color: "var(--focus)" } : {}) }}><Glyph name={SUMS[u.v]!.glyph} size={props.small ? 20 : 32} />{SUMS[u.v]!.sign}{SUMS[u.v]!.glyph === "gold" ? "$" : ""}{String(u["n"])}</span>}
-      {(u.v === "upgrade" || u.v === "remove") && <Listed by={u.v} h={props.small ? 52 : 84} />}
-      {SUMS[u.v] === undefined && !(props.small && u.v === "card") && <span style={{ fontSize: props.small ? 15 : "var(--fs-lg)" }}>{words.words([u])}</span>}
-      {u.v === "card" && <Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + i)} w={props.small ? 112 : 150} h={props.small ? 144 : 210} zone="event" tips kindWord={false} />}
-      {u.v === "piece" && <><Art artKey={`relic/${id}`} w={props.small ? 64 : 96} h={props.small ? 64 : 96} style={{ width: props.small ? 64 : 96, height: props.small ? 64 : 96 }} fit="contain" /><span data-words="rules" style={{ fontSize: props.small ? 14 : 18 }}>{words.artifactWords(id)}</span></>}
-    </span>
-  );
-});
-
-/** Beside what can be done in an elevator: he, and whoever is in it; and how wide that is. */
-const INSIDE = { x0: 104, x1: 264 } as const, LIFT = { desk: 0.42, phone: 0.3 } as const;
-export function EventPage(props: Props) {
-  const { box: { size: { w, h } } } = props, page = placeOf(props.model, "event"), him = looksOf(props.model), phone = useForm() === "phone", [chosen, choose] = useState<string | null>(null);
-  const story = page === null ? undefined : EVENTS[page.id];
-  if (page === null || story === undefined || him === null) return null;
-  const top = barOf(phone), wide = Math.round(w * LIFT[phone ? "phone" : "desk"]), pad = phone ? 12 : 32;
-  return (
-    <div style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
-      <div style={{ position: "absolute", left: 0, top }}><Elevator holds={page.id} chosen={chosen} him={him} w={wide} h={h - top} part={INSIDE} /></div>
-      <Bar {...props} />
-      <div data-region="event" className="col" style={{ position: "absolute", left: wide, right: 0, top, bottom: 0, padding: `0 ${pad}px`, boxSizing: "border-box", alignItems: "center", justifyContent: "center" }}>
-        <Fitted room={h - top - (phone ? 12 : 48)} gap={phone ? 8 : 24}>
-          <div style={{ textAlign: "center" }}>
-            <h1 className="display" style={{ fontSize: phone ? 24 : "var(--fs-title)", lineHeight: 1.1, margin: 0 }}>{words.name(page.id)}</h1>
-            <p data-words="story" style={{ margin: phone ? "2px 0 0" : "14px auto 0", maxWidth: 640, fontSize: phone ? 15 : "var(--fs-lg)", lineHeight: 1.3 }}><span style={{ display: "grid", placeItems: "center" }}><span style={{ gridArea: "1 / 1", visibility: chosen === null ? undefined : "hidden" }}>{story.says}</span>{chosen !== null && <span role="status" style={{ gridArea: "1 / 1" }}>{story.then[chosen]}</span>}</span></p>
-          </div>
-          <div data-region="choices" className="row" style={{ width: w - wide - 2 * pad, gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
-            {page.choices.map((c) => <Choice key={c.id} at={`choose:${c.id}`} word={story.named[c.id] ?? c.id} shut={c.shut} faint={chosen !== null && chosen !== c.id} onTake={() => choose(c.id)}><span className={phone ? "row" : "col"} style={{ alignSelf: "stretch", alignItems: phone ? "flex-start" : "center", gap: phone ? 16 : 8, flexWrap: "nowrap" }}><Side of={c.pays} small={phone} /><Side of={c.gives} small={phone} /></span></Choice>)}
-          </div>
-          <span style={{ visibility: chosen === null ? undefined : "hidden" }}><GoOn at="leave" word="WAIT IT OUT" /></span>
-        </Fitted>
-      </div>
-      <UndoButton style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"] }} />
     </div>
   );
 }

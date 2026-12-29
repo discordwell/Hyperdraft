@@ -3,7 +3,7 @@
 // waits at the end of the act: it has its hour, one sees who or what it is, and where somebody is double-booked the way
 // forks (letter 692).
 
-import type { Chart, Die, MapOf, Stop, StopKind } from "../../../packages/run/src/index.ts";
+import type { Chart, Die, MapOf, RunState, Stop, StopKind } from "../../../packages/run/src/index.ts";
 import { ahead, pick, rows } from "../../../packages/run/src/index.ts";
 import { BUILDINGS, GROUPS, readWho } from "../fight/people.ts";
 import type { Mine } from "./index.ts";
@@ -35,12 +35,12 @@ export const CITIES: Readonly<Record<string, City>> = {
   sanfrancisco: { act: 4, name: "San Francisco" },
 };
 
-const promised = (fights: number, most: number) => [{ kinds: ["fight", "hard"] as const, least: fights, most }, { kinds: ["unknown"] as const, least: 1, most: 3 }];
-/** What the acts have in common: offices everywhere, a job fair on every way, a break room before the last building. */
+const promised = (fights: number, most: number) => [{ kinds: ["fight", "hard"] as const, least: fights, most }, { kinds: ["unknown", "ride"] as const, least: 1, most: 3 }];
+/** What the acts have in common: offices everywhere, a closing-down sale on every way, a bed before the last building. `unknown` is an elevator, `ride` a bus (events.ts). */
 const act = (n: number, wide: readonly number[], fair: readonly [number, number], fights: readonly [number, number]): MapOf<Mine> =>
   rows<Mine>({
     rows: n, ends: wide.slice(0, 2), wide, ways: { apart: 2, fork: 2, join: 1 }, whole: { 0: "fight", [n - 1]: "rest" }, across: [{ kind: "shop", from: fair[0], to: fair[1] }],
-    others: { fight: { weight: 5 }, unknown: { weight: 4 }, hard: { weight: 3, from: 2 }, rest: { weight: 1, from: 3 } },
+    others: { fight: { weight: 5 }, unknown: { weight: 2.2 }, ride: { weight: 2 }, hard: { weight: 3, from: 2 }, rest: { weight: 1, from: 3 } },
     promises: promised(...fights), once: ["shop", "hard", "rest"], forks: "differ",
   });
 
@@ -89,6 +89,12 @@ function met(d: Die, act: number, stops: readonly Laid[]): ReadonlyMap<string, s
 /** Who is at the end of the last act is a matter of which city it is (the owner, 2026-12-27: "eventually ending in either New York or San Francisco"). */
 const LAST: Readonly<Record<string, readonly string[]>> = { newyork: ["rooflawn", "plsfix", "smalltable"], sanfrancisco: ["posted", "lighthouse"] };
 
+/** The stops at the next hour on the other streets: where a bus can let him off if he stays on it. None where nothing but a bed would come after them: another street has to have more on it than one stop. */
+export function elsewhere({ chart: { stops }, path }: Pick<RunState<Mine>, "chart" | "path">): readonly Laid[] {
+  const at = stops.find((s) => s.id === path.at(-1)), beds = Math.max(...stops.filter((s) => s.kind !== "boss").map((s) => s.row));
+  return at === undefined || at.row + 2 >= beds ? [] : stops.filter((s) => s.row === at.row + 1 && !at.next.includes(s.id));
+}
+
 /** Whether one of its ways goes past a luxury apartment and another one does not: whoever goes there gives something else up for it. */
 function apart(stops: readonly { readonly id: string; readonly row: number; readonly kind: string; readonly next: readonly string[] }[]): boolean {
   const ways = (id: string): readonly boolean[] => {
@@ -100,7 +106,7 @@ function apart(stops: readonly { readonly id: string; readonly row: number; read
 
 export const map: MapOf<Mine> = {
   kinds: ACTS[0]!.map.kinds,
-  ahead: ({ chart, path }) => ahead(chart, path),
+  ahead: (s) => [...ahead(s.chart, s.path), ...(s.own.roams === true ? elsewhere(s) : [])].sort((a, b) => a.col - b.col),
   draw(d, n) {
     const city = pick(d, Object.keys(CITIES).filter((id) => CITIES[id]!.act === n));
     let { stops } = ACTS[n - 1]!.map.draw(d, n);

@@ -88,9 +88,9 @@ const d = (line: readonly Pt[]): string => `M${line.map(([x, y]) => `${x.toFixed
  * What tells one kind of stop from another at a glance: a sign of its own shape, large, on a ground of its own. Whoever
  * is raided has a square ground, as a house has; where nobody is raided it is round.
  */
-const GROUNDS: Readonly<Record<string, { readonly ground: string; readonly ink: string; readonly round?: true; readonly scale?: number }>> = {
+export const GROUNDS: Readonly<Record<string, { readonly ground: string; readonly ink: string; readonly round?: true; readonly scale?: number }>> = {
   fight: { ground: "var(--game-slate)", ink: "var(--paper)" }, hard: { ground: "var(--game-plum)", ink: "var(--paper)", scale: 1.12 }, boss: { ground: "var(--ink)", ink: "var(--paper)", scale: 1.3 },
-  shop: { ground: "var(--game-amber)", ink: "var(--ink)", round: true }, rest: { ground: "var(--game-moss)", ink: "var(--paper)", round: true }, unknown: { ground: "var(--paper)", ink: "var(--ink)", round: true },
+  shop: { ground: "var(--game-amber)", ink: "var(--ink)", round: true }, rest: { ground: "var(--game-moss)", ink: "var(--paper)", round: true }, unknown: { ground: "var(--paper)", ink: "var(--ink)", round: true }, ride: { ground: "var(--paper)", ink: "var(--ink)", round: true },
 };
 
 /** The night bus, parked beside the stop it waits at. */

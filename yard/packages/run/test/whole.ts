@@ -11,10 +11,10 @@ const VERBS = {
   ...runVerbs<Begin>({
     gold: (n) => `Get ${n} gold`, pay: (n) => `Pay ${n} gold`, heal: (n) => `Heal ${n}`, mend: (p) => `Mend ${p} in 100`, hurt: (n) => `Lose ${n} health`, healthMax: (n) => `${n} most health`,
     card: (name, n, up) => `Get ${n} ${name}${up ? "+" : ""}`, lose: (name) => `Lose ${name}`, stays: (name) => `${name} stays`, salvage: () => "Take back a card you left",
-    next: (how) => `The next fight begins ${how}`, promise: (id) => `Later: ${id}`, remove: (n) => `Take out ${n}`, upgrade: (n) => `Upgrade ${n}`, copy: (n) => `Copy ${n}`,
+    next: (how) => `The next fight begins ${how}`, promise: (id) => `Later: ${id}`, remove: (n) => `Take out ${n}`, upgrade: (n) => `Upgrade ${n}`, copy: (n) => `Copy ${n}`, change: (n) => `Change ${n}`,
     draft: (rarity) => `Take a ${rarity ?? "new"} card`, artifact: () => "Find an artifact", gain: (name) => `Get ${name}`, fight: (rank) => `Win a ${rank} fight`,
     offer: (n) => `${n} more cards on offer`, price: (p) => `Shops ask ${p} in 100 more`, rests: (p) => `Rests mend ${p} in 100 more`,
-  }, { gold: 0.3, healthMax: 2, leastMax: 10, low: { under: 0.4, times: 1.5 }, artifact: 20, draft: { common: 6, uncommon: 10, rare: 20 }, remove: 5, upgrade: 8, copy: 6, promise: 10, next: { tired: -5, rested: 5, crowned: 8 }, fight: { fight: { pays: 12, costs: 8 }, hard: { pays: 24, costs: 16 } }, offer: 10, price: 20, rests: 15 }),
+  }, { gold: 0.3, healthMax: 2, leastMax: 10, low: { under: 0.4, times: 1.5 }, artifact: 20, draft: { common: 6, uncommon: 10, rare: 20 }, remove: 5, upgrade: 8, copy: 6, change: 6, promise: 10, next: { tired: -5, rested: 5, crowned: 8 }, fight: { fight: { pays: 12, costs: 8 }, hard: { pays: 24, costs: 16 } }, offer: 10, price: 20, rests: 15 }),
   might: verb<{ readonly n: number }>({ words: (p) => `Might ${p.n}`, worth: (p) => p.n * 3 }),
 };
 const CARDS: Record<string, Card> = { ...least.cards, debt: { rarity: "curse", build: "curse", cost: null, does: [], up: [] }, oath: { rarity: "curse", build: "curse", cost: null, bound: true, does: [], up: [] } };
