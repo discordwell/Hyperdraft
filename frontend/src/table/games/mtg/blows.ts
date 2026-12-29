@@ -57,3 +57,10 @@ export function doesOf(it: Item, card: Card | undefined): { does: Does; n: strin
   if (does === 'grow') return { does, n: /gets? (\+\d+)\/\+\d+/.exec(text)?.[1] ?? '' };
   return { does: does === 'stop' ? 'counter' : does === null || does === 'hold' || does === 'seize' ? 'aim' : does, n: '' };
 }
+
+/** What a card does to each of several it is aimed at, where that is not the same to all ("Return target permanent to its owner's hand. It deals 4 damage to any
+ *  target"): one of its sentences each. Empty for all others. */
+export function aimsOf(card: Card | undefined): { does: Does; n: string }[] {
+  const each = (card?.text ?? '').split(/(?<=\.)\s+|\n/).filter((said) => /\btarget\b/.test(said)).map((text) => doesOf({ id: '', kind: 'ability', name: '', by: 'you', card: null, text, targets: [''], x: null } as unknown as Item, undefined));
+  return new Set(each.map(({ does }) => does)).size > 1 ? each : [];
+}
