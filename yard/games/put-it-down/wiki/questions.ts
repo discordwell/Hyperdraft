@@ -61,6 +61,8 @@ export const DECK = KEPT.filter((id) => comesTo(id, 0, []) !== null);
 
 const SHOVE = { far: num("shove", "push"), each: num("shove", "push", "push"), tuned: num("shove", "push", "push", 1) }, WAX = num("wax", "soap"), PLAY = num("play", "chorus"), SIT = 3;
 const HUM = num("hum", "chorus"), ENCORE = { once: num("encore", "chorus"), each: num("encore", "chorus", "each") }, BEATS = 1 + lidNum("cage");
+/** How many keys less one draws with the music stand. */
+const LESS = ARTIFACTS.stand.always[0].less;
 /** How many different things there are to be offered. */
 const PLAIN = Object.values(ARTIFACTS).filter((a) => a.tier === "plain").length;
 /** The rungs there are after the Lent Watch. */
@@ -205,7 +207,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "chair-counts", q: `How much does the ${name("chair")} keep for him?`, a: "All that he could have carried and did not have to when the turn ended. A crate under his end carries first, and what he does not need the next time is kept again, so it adds up. If he puts his back into the pull there is nothing left over.", also: ["does the Deck Chair add up", "does the Deck Chair work for her", "how strong can he get with the Deck Chair"] },
   ],
   "r:stand": [
-    { id: "stand-full", q: `How many keys can I hold with the ${name("stand")}?`, a: `${HAND}, as always. With ${HAND} in your hand you draw none, and a ${name("stuck")} stays in it too.`, also: ["does the Music Stand keep a Stuck Key", "why did I draw nothing with the Music Stand", "do I still draw five with the Music Stand"] },
+    { id: "stand-full", q: `How many keys can I hold with the ${name("stand")}?`, a: `${HAND}, as always. You draw ${BOOK.draws - LESS} each turn, or as many as there is still room for, and a ${name("stuck")} stays in your hand too.`, also: ["does the Music Stand keep a Stuck Key", "why did I draw nothing with the Music Stand", "do I still draw five with the Music Stand"] },
   ],
   "r:cushion": [
     { id: "cushion-who", q: `Who sits down on the ${name("cushion")}?`, a: "Whoever comes out of a door, or out of the lift, for the first time. Whoever fell off gets on at the end as always, and so does the next one while somebody has the middle seat.", also: ["does the Velvet Cushion work for those who fell off", "why did he not sit on the cushion", "does the cushion hold two"] },

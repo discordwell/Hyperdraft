@@ -245,13 +245,14 @@ function Landed(props: { readonly model: Model; readonly size: Size; /** The gro
       </div>
       {/* The front of the piano as the fight left it, and the landing is seen down to it, until the board has come up. */}
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: bed, bottom: 0, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 22px, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: "3px solid #4a4852" }} />
-      {/* What the bar says is read on a dark ground. */}
-      {phone && <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: PHONE_BAR + 6, background: "linear-gradient(180deg, rgb(23 22 27 / .92) 0, rgb(23 22 27 / .74) 60%, transparent 100%)" }} />}
+      {phone && <BarGround w={w} />}
     </div>
   );
 }
 
 /** The landing on which an act or the run ended (12-27): won, the lift as the last fight left it, or the landing beyond the corner, and the two; lost, everybody who was `left` with the piano. The terrace in the evening, `bg/won`, waits for floor 40. */
+/** On a phone the bar lies on the painted landing, and what it says is read on a dark ground. On the page after the lift it lay across a door and a railing without one (a new player, 12-28). */
+const BarGround = ({ w }: { readonly w: number }) => <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: PHONE_BAR + 6, background: "linear-gradient(180deg, rgb(23 22 27 / .92) 0, rgb(23 22 27 / .74) 60%, transparent 100%)" }} />;
 function Ends({ model: { obs: o }, size, left }: { readonly model: Model; readonly size: Size; readonly left: Seen["left"] | null }) {
   const phone = useForm() === "phone", pace = usePace(1);
   if (o === null) return null;
@@ -272,6 +273,7 @@ function Ends({ model: { obs: o }, size, left }: { readonly model: Model; readon
           {left !== null && <Stay l={l} f={left} />}
         </div>
       </div>
+      {won && phone && <BarGround w={size.w} />}
     </div>
   );
 }

@@ -152,14 +152,34 @@ Under the piano, beside the counts, stands a sign for each of Heavier Than He Lo
 
 **If He Goes, I Go** is built and left out: when somebody goes home, everybody at the same end wants it a third less, behind the doors too. On the two floors it was played through in the page it did much, and more than Keep Playing on the eleventh (8 fights of 100 against 1), but over whole runs a deck with it won 51 of 100 and one without 56, and by the player who looks a turn further 56 and 63. Two or three stand on the lid at a time, are worn down alike and go home in one throw. One line in `fight/cards.ts` brings it back.
 
+**Who's Next?** (12-28) is the key for one great turn. The best turn of a run took 2.8 times what a usual one takes, because a throw more costs all the strength one of the two has. With this key a throw is paid by what it is thrown for: when it sends
+somebody home, the next one comes out of his door and gets on, the piano is level again for nothing, and one more throw is there that counts twice as much; and so on, 2, 4, 8, until one sends nobody home. Tuned, everybody on the floor gets on again too.
+
+| What is so | Why |
+|---|---|
+| Only a throw goes on, no music and no push | The throw is the blow of this game. A key or a tune that sent somebody home would give throws for sitting still |
+| It counts twice as much each time | Without it the key was good and no more (44 of 100 won with it from the first floor on, 41 without the doubling), and no turn grew: whoever comes out of a door is fresh, and wants all he ever wanted |
+| The next one gets on at once | There is somebody to throw, and a whole floor can go home in one turn |
+| It ends by itself | No number says how often. A floor is made ready first, with music, crates or To and Fro, and what one has made ready is what comes home |
+| The sign of an open door under the piano says what the next throw counts, also while one is still holding this one | One sees before letting go that it goes on, and who gets on |
+
+From the ninth floor on one turn took three quarters of a floor in 28 fights of 100 where a run had the key from the start, and in 6 where there was no such key.
+
+**Crate Under It** asks for a crate now (12-28): it takes one off that end of the piano, yours or the aunt's, and puts it under. It asked for one black key and was right on every floor. What it carries has stayed as it was. With it from the first floor on 41 runs of 100 were won
+where 58 were before, and 29 with nothing: as a good key of its kind should.
+
+**Three things that are good for anybody** (12-28), and whose best use is said nowhere, not in the wiki's ways either: the Deck Chair (his strength that was left over is there in the next turn), the Music Stand (keys that were not played stay in the hand) and the Velvet Cushion
+(whoever comes out of a door takes the middle seat). What we know of them: every strength of his is a place more with Put Your Back into It, and hers as well with I've Got It; two throws of a hand are played in the same turn if one waits; whoever sits in the middle counts four times with Best Seat in the
+House, and falls in with In You Go. Tried and dropped: black keys that keep for the next turn (24 of 100 won with it where 30 did with nothing: four a turn are enough for a hand), a chair for both of them (59) and a cushion for everybody who gets on (64), which were the best things in the game by far.
+
 **A key that is no longer to be had** (`gone` in `fight/cards.ts`) is never offered or sold and not in the book, and a run that was saved with it plays it as before: Let It Hang, And Up, Over to You, Hoist.
 
 Each of four has a key that stays for the whole fight and counts the keys of the deck: so many for every one that throws once more, has a crate, is music, breaks a rung. It lies in the first hand of every fight, and says what it comes to with this deck, also where it is offered: so every key one takes afterwards makes it more. While these keys counted what had been done in the fight, four keys of a way won less than two, for a floor is over in four turns. Three quicker ones (Seasick, Encore, Look What You Did) still count the fight, and that number stands under the piano with its sign (`fight/counts.ts`).
 
 | Way | What is counted | Keys that make it | Keys that pay for it | Its thing on the lid |
 |---|---|---|---|---|
-| There and back | keys that throw once more; for Seasick swings: a throw the other way than the one before | Get On Then, Seesaw, Foot Against It, As We Were | To and Fro (stays), Seasick | the oil tin |
-| Crates | keys with a crate | One More Crate, That Goes Up Too, Stand Back, Counterweight, Coming Through, Round Again | Mind Your Heads (stays) | the hand truck |
+| There and back | keys that throw once more; for Seasick swings: a throw the other way than the one before | Get On Then, Seesaw, Foot Against It, As We Were, Who's Next? | To and Fro (stays), Seasick | the oil tin |
+| Crates | keys with a crate; Crate Under It takes one | One More Crate, That Goes Up Too, Stand Back, Counterweight, Coming Through, Round Again | Mind Your Heads (stays) | the hand truck |
 | Music | keys with music; for Encore each time there was any | Hum Along, Lullaby, Play Something, Keep Playing | Encore, Keep Playing (stays) | the birdcage |
 | Rungs to spend | keys that break a rung; for Look What You Did the rungs they broke, not those a weight broke | Never Mind My Back, All You've Got, Just for a Second | Already Scratched (stays), Look What You Did | the stepladder |
 

@@ -37,7 +37,8 @@ export const VERBS = {
   brings: bends("brings", (n) => `A fight begins with ${n === 1 ? "a crate" : `${n} crates`} at each end`, 8),
   seats: bends("cushion", () => "Whoever comes out of a door takes the middle seat, if nobody has it", 12),
   chairs: bends("chair", () => "Strength he does not need when a turn ends he has in the next one besides", 14),
-  keeps: bends("stand", () => "Keys you have not played stay in your hand", 14),
+  // Without the one less it won 5 runs of 100 too many by itself (384 on Hard, 12-28).
+  keeps: verb<{ readonly n: number; readonly less: number }>({ rule: (r, p) => { r["stand"] = p.n; r["cards"] = (r["cards"] ?? 0) - p.less; }, words: (p) => `Keys you have not played stay in your hand, and you draw ${p.less} less each turn`, worth: () => 12 }),
   rides: bends("skate", (n) => `It lies at one end. The next slide or push away from the last two places there, a crate's too, takes it to the other end and counts ${n} places more`, 4),
 };
 
