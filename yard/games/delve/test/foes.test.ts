@@ -64,6 +64,17 @@ describe("the King", () => {
     expect([chip.n! < 20, firstOf(read(t.next, game)).hp]).toEqual([true, GOLD.hp[1]]);
     expect([turn([]).lost, t.lost]).toEqual([20, chip.n]);
   });
+
+  // Asked for on 2026-12-28, as whoever beat him lost nothing: he strikes back at the card that brings him to a notch, and where her Guard lies says what she loses.
+  it("strikes back at once at the card that brings him to a notch, and the Guard laid to its left meets that", () => {
+    const turn = (row: Row) => {
+      const f = fight([{ key: "kinggold", move: "Put On the Gold" }], row, (es, c) => { Object.assign(c.foes![firstOf(es).uid]!, { n: 12, whole: 12 }); firstOf(es).hp = firstOf(es).maxHp / 2 + 1; }), t = asShown(f);
+      return { at: on(t, "answers"), by: f.uids, lost: t.lost };
+    };
+    const [bare, before, after] = [turn([{ kind: "pick", tier: 4 }]), turn(["brace", { kind: "pick", tier: 4 }]), turn([{ kind: "pick", tier: 4 }, "brace"])];
+    expect(bare.at).toEqual([{ card: bare.by[0] }]);
+    expect([before.lost < bare.lost, after.lost]).toEqual([true, bare.lost]);
+  });
 });
 
 // As asked, 2026-12-24. Regression: the ice stayed where it had been counted from, beside the block that had been frozen.

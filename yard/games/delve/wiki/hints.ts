@@ -162,7 +162,7 @@ export const hints: Hints = {
     delve_stowe: "Keep your tallest wall on the block he has broken: his next blow comes up there, and your Guard doesn't meet it. Be quick, as that blow grows. Lay what must land on the left, because his men step onto the right.",
     delve_kinghouse: "Keep a wall with more health than its step on one of the two blocks in its shadow. It falls over, and next turn only the other foot kicks. On Hard its left foot comes down on turn one already: have a wall or Guard for that in your first Work.",
     // The words of the Great Blow as asked, 2026-12-25.
-    delve_kinggold: "Hit him with small cards first. Each takes its hit off his number, so he strikes softer and the next hit gets in whole. The Great Blow, on turn three, passes your walls: by then have small hits for his number, or Guard.",
+    delve_kinggold: "Hit him with small cards first. Each takes its hit off his number, so he strikes softer and the next hit gets in whole. The Great Blow, on turn three, passes your walls: by then have small hits for his number, or Guard. At each notch of his health he strikes back at the card that brought him there, so lay Guard left of your big hits.",
   },
 
   // The first morning's own, each with what it may come with.
