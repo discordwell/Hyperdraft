@@ -13,11 +13,14 @@ import lesson from './lesson.json';
 import { uses, withSigns } from './manual';
 import { diningCar } from './match';
 import { Roll } from './Roll';
+import { isPerson } from './car';
 import { allKept, learn, runOf } from './run/api';
 import { RunPage } from './run/RunPage';
 import './draft.css';
 import './read.css';
 import './lesson.css';
+
+const LIES = 640; // ms until what was laid down has touched the table and been looked at
 
 export default defineGame<MagicBoard>({
   ...magic,
@@ -30,20 +33,24 @@ export default defineGame<MagicBoard>({
     '--t-good': '#0c7a4c', '--t-bad': '#c22a25', '--t-can': '#0f9a62', '--t-turn': '#4be3a4', '--t-aim': '#d5302c',
     '--t-font': "'Jost', 'Futura', 'Century Gothic', 'URW Gothic', sans-serif",
   },
+  // A ready deck is no person: "Counters' life ran out" (2026-12-29: "Life's life ran out").
+  cause: (over, last, page, whose) => magic.cause!(over, last, page, (who) => (who === 'foe' && !isPerson(page.decks.foe.name) ? 'Their' : whose(who))),
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   outOf,
-  ends: (steps) => (still() ? 1300 : byBlow(steps) ? 500 : 1700), // after a blow the loser's side has been falling since it was felt
+  ends: (steps) => (still() ? 1300 : byBlow(steps) ? 500 : 1300), // after a blow the loser's side has been falling since it was felt
   drifts: 'heavy', // level, as what goes by a window: the card and its words are one
   // Who makes others sends them out one after the other, and all of them lie there before anything else is done.
   // Who has left and comes back at once stands again.
   // One that may end the match, or was dead, has come down before anything else is done, and what lifts a whole row is through with it.
-  leaves: (step, before) => {
+  // And the last thing they do in their turn is down, and has been seen to lie there, before yours begins: its landing fell between your card and your button (2026-12-29).
+  leaves: (step, before, next) => {
     const { kind, board } = step, stood = [...before.you.creatures, ...before.foe.creatures];
     const top = kind === 'resolve' ? before.stack[0] : undefined;
     if (blinks(top, before.cards[top?.card ?? ''])) return 0.45;
     const made = Object.keys(board.cards).filter((id) => board.cards[id].token && !(id in before.cards)).length;
     const heavy = [...board.you.creatures, ...board.foe.creatures].filter((id) => !stood.includes(id) && (great(board.cards[id]) || graveOf(before, id))).map((id) => Math.max(graveOf(before, id) ? 600 : 0, standsIn(board.cards[id])));
-    return Math.max(made && 480 + 85 * made, rising(step, before, board), ...heavy) / PACE_MS;
+    const theirs = ({ foe }: MagicBoard) => [...foe.creatures, ...foe.others, ...foe.lands], last = board.active === 'foe' && next?.board.active === 'you' && theirs(board).some((id) => !theirs(before).includes(id));
+    return Math.max(last ? LIES : 0, made && 480 + 85 * made, rising(step, before, board), ...heavy) / PACE_MS;
   },
   Board: magicTable(diningCar),
   Face: MagicFace,

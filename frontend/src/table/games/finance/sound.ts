@@ -88,7 +88,7 @@ const voices: Record<string, Voice> = {
     squeak(s, 0.05, 0.12, 210 * 1.24 ** k, 262 * 1.24 ** k, 0.12 + 0.07 * k);
   } }])),
   blocked: { ms: 340, level: 'light', variants: 2, draw: (s) => { bonk(s, 0, 190, 0.18, 1); thud(s, 0, 110, 0.12, 0.6); squeak(s, 0.02, 0.18, 700, 420, 0.5); } },
-  fall: { ms: 480, level: 'kills', variants: 3, draw: (s) => { s.through([s.filter('lowpass', 8000)], () => s.burst({ at: 0, dur: 0.07, type: 'highpass', freq: 500, attack: 0.0005, peak: 1.4 })); s.burst({ at: 0, dur: 0.035, type: 'bandpass', freq: s.vary(1700, 0.15), q: 0.6, attack: 0.0005, peak: 1.3 }); s.tone({ type: 'sine', freq: 330, to: 92, at: 0, dur: 0.2, peak: 1.2, attack: 0.0008 }); s.burst({ at: 0.004, dur: 0.2, type: 'lowpass', freq: 620, to: 180, attack: 0.004, peak: 1.3 }); echo(s, 0, 1); for (const at of [0.06, 0.12, 0.21]) flap(s, at + s.between(0, 0.02), 0.16, 1500); } },
+  fall: { ms: 560, level: 'kills', variants: 3, draw: (s) => { s.through([s.filter('lowpass', 7000)], () => s.burst({ at: 0, dur: 0.07, type: 'highpass', freq: 500, attack: 0.001, peak: 0.95 })); s.burst({ at: 0, dur: 0.04, type: 'bandpass', freq: s.vary(1700, 0.15), q: 0.6, attack: 0.001, peak: 0.9 }); s.tone({ type: 'sine', freq: 330, to: 88, at: 0, dur: 0.34, hold: 0.06, peak: 1.25, attack: 0.0015 }); s.tone({ type: 'triangle', freq: 520, to: 170, at: 0, dur: 0.2, hold: 0.02, peak: 0.45, attack: 0.0015 }); s.burst({ at: 0.004, dur: 0.32, type: 'lowpass', freq: 700, to: 180, attack: 0.004, peak: 1.4 }); echo(s, 0, 1); for (const at of [0.06, 0.12, 0.21]) flap(s, at + s.between(0, 0.02), 0.16, 1500); } },
   /** The last of a whole string: the loudest thing in the street. It comes back from the houses, and the scraps come down after it. */
   boom: { ms: 1300, level: 'ends', variants: 2, draw: (s) => s.hall(0.9, 1700, -9, () => {
     s.through([s.filter('lowpass', 7000)], () => s.burst({ at: 0, dur: 0.1, type: 'highpass', freq: 420, attack: 0.0005, peak: 1.5 }));
@@ -143,7 +143,7 @@ const voices: Record<string, Voice> = {
   stamp: { ms: 260, level: 'light', variants: 2, draw: (s) => { thud(s, 0, 105, 0.2, 1); s.modal(0, [{ f: s.vary(430, 0.04), decay: 0.09, amp: 0.4 }, { f: s.vary(1060, 0.04), decay: 0.05, amp: 0.25 }]); paper(s, 0.012, 0.05, 0.5); } },
   // A great thumb comes down on somebody: all the air goes out of him at once. And one of his places for Debt breaks off its row.
   pressed: { ms: 560, level: 'blow', variants: 2, draw: (s) => { thud(s, 0, 78, 0.26, 1.2); bonk(s, 0, 152, 0.16, 0.8); air(s, 0.02, 0.34, 3100, 480, 1, 0.01); squeak(s, 0.03, 0.17, 760, 250, 0.7); squeak(s, 0.23, 0.13, 270, 420, 0.4); } },
-  snap: { ms: 130, level: 'works', ...often, draw: (s) => { s.burst({ at: 0, dur: 0.012, type: 'highpass', freq: 2600, attack: 0.0005, peak: 1.1 }); s.modal(0, [{ f: s.vary(940, 0.02), decay: 0.07, amp: 0.6 }, { f: s.vary(1720, 0.02), decay: 0.035, amp: 0.35 }]); s.burst({ at: 0.03, dur: 0.07, type: 'bandpass', freq: 1500, to: 700, q: 0.9, peak: 0.3 }); } },
+  snap: { ms: 190, level: 'works', ...often, draw: (s) => { s.burst({ at: 0, dur: 0.012, type: 'highpass', freq: 2600, attack: 0.001, peak: 0.5 }); s.modal(0, [{ f: s.vary(470, 0.02), decay: 0.13, amp: 0.5 }, { f: s.vary(940, 0.02), decay: 0.1, amp: 0.6 }, { f: s.vary(1720, 0.02), decay: 0.05, amp: 0.3 }]); s.burst({ at: 0.03, dur: 0.07, type: 'bandpass', freq: 1500, to: 700, q: 0.9, peak: 0.3 }); } },
   envelope: { ms: 330, level: 'played', variants: 2, draw: (s) => { paper(s, 0, 0.16, 0.9); s.burst({ at: 0.2, dur: 0.05, type: 'lowpass', freq: 1200, peak: 1 }); s.tone({ type: 'sine', freq: 210, to: 130, at: 0.2, dur: 0.06, peak: 0.7 }); } },
   plank: { ms: 300, level: 'shown', variants: 2, draw: (s) => { thud(s, 0, 88, 0.18, 1); s.modal(0, [{ f: s.vary(310, 0.04), decay: 0.16, amp: 0.7 }, { f: s.vary(742, 0.04), decay: 0.09, amp: 0.4 }, { f: s.vary(1390, 0.04), decay: 0.05, amp: 0.2 }]); thud(s, 0.115, 104, 0.08, 0.28); } },
   rate: { ms: 340, level: 'works', variants: 2, draw: (s) => { flap(s, 0, 0.8, 800); flap(s, 0.09, 0.9, 700); s.modal(0.17, [{ f: 523, decay: 0.16, amp: 0.5 }, { f: 1244, decay: 0.09, amp: 0.3 }]); thud(s, 0.17, 120, 0.1, 0.8); } },
@@ -206,6 +206,7 @@ const weather = (rate: number) => ['street', ...(rate >= 2 ? ['rain'] : []), ...
 export default {
   voices,
   rooms: { street, rain, storm },
+  music: () => import('./music'),
   room: (at) => (at.page === 'match' ? weather(rateOf(at.board)) : at.page === 'end' && at.won === false ? ['street', 'rain'] : ['street']),
   hears({ is, step, steps, beat, before, after, usual, theirs, told = theirs }) {
     const nth = told && steps ? nthIn(step, steps) : 0;

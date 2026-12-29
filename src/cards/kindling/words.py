@@ -31,13 +31,13 @@ _AIM = {
 _WHEN = {
     "fed": "Each time it is fed: ", "grown": "When it becomes this: ", "grown up": "When it grows up: ", "fall": "When it falls: ",
     "felled": "When its attack makes an enemy fall: ", "came": "When it comes to the front: ", "foe came": "When an enemy comes to the front across from it: ",
-    "dawn": "At the start of your turn: ", "laid": "When you lay it: ", "charm": "Each time you play a charm: ",
+    "dawn": "At the start of your turn: ", "laid": "When you lay it: ", "charm": "After each charm you play: ",
     "any fall": "When any creature falls: ", "once": "Once a turn: ",
 }
 _IF = {
     "foe hurt": "if the enemy in front is hurt", "foe bigger": "if the enemy in front is larger",
     "just came": "if it came to the front this turn", "one fell": "if one of yours fell since your last turn",
-    "unlit": "if it is on the bench and holds no light", "bench": "if this one is on the bench", "front": "if this one is in front",
+    "unlit": "if it is on the bench and holds no light", "bench": "if this one is on the bench", "front": "if this one is in front by then",
 }
 _ALWAYS = {
     "claws": "Its attacks do {n} more damage.", "free step": "It steps back for free.", "health": "It has {n} more health.",
@@ -264,11 +264,12 @@ _BECAUSE = {
 
 @_told
 def strikes(a: Attack, blows: tuple[int, ...], own: int, count: int, more: Iterable[tuple[str, int]] = (), whom: str = "", less: int = 0,
-            cost: int = 0, has: int = 0, mine: bool = True, grown: bool = False) -> str:
+            cost: int = 0, has: int = 0, mine: bool = True, grown: bool = False, picked: str = "") -> str:
     """The number of an attack, and what it is made of: "Its attack does 6: Take Root 5, and 1 from Claw. It asks for 3 lights and has 5."
 
     ``blows``: each of them, and what follows is of the first; ``own``: what of it is the attack's; ``count``: how many it has counted for that; ``more``: what else adds to it,
-    by the name of a card or a haunt, or by the condition it asks for; ``less``: what ``whom``, whom it strikes, takes off."""
+    by the name of a card or a haunt, or by the condition it asks for; ``less``: what ``whom``, whom it strikes, takes off, or ``picked``,
+    where the attack picks whom it hurts."""
     does = f"{'would do' if grown or has < cost else 'does'} {sum(blows)}"
     it = f"{'Grown, its' if grown else 'Its'} attack"
     asks = f" It asks for {_n(cost, 'light') if cost else 'no light'}" + (f" and has {has or 'none'}." if cost else ".")
@@ -281,6 +282,8 @@ def strikes(a: Attack, blows: tuple[int, ...], own: int, count: int, more: Itera
         at = _read(_AIM[a.aim], mine)
         vain = [why for why, _ in more]  # only the blow at the one in front grows by these: with two Ringmistresses behind it the paw stayed at 3 (a new player, 2026-12-28)
         said = f" {', '.join(vain[:-1])}{' and ' if vain[1:] else ''}{vain[-1]} add{'s' * (len(vain) == 1)} nothing to that." if vain else ""
+        if picked and less:
+            return f"{it} {does}: {a.name} {struck[0].n} to {at}, and {picked} takes {less} less.{said}{asks}"
         return f"{it}, {a.name}, {does} to {at}.{said}{asks}" if blows[0] else f"{it} {does}: {a.name} does {struck[0].n} to {at}, and there is none.{asks}"
     if isinstance(a.hit, Per) and a.hit != MIRROR:
         if not own:

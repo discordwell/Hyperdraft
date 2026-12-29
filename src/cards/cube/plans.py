@@ -30,7 +30,7 @@ PLANS: dict[str, Plan] = {p.pair: p for p in (
          "Leafkin Avenger", ("big", "bigs")),
     Plan("GW", "Counters", "Play many small creatures and keep putting +1/+1 counters on them, until they are too big to block.",
          "Good-Fortune Unicorn", ("counter", "counters", "tokens")),
-    Plan("WB", "Life", "Gain a little life every turn. Some of your creatures grow or hurt them each time you do.",
+    Plan("WB", "Lifegain", "Gain a little life every turn. Some of your creatures grow or hurt them each time you do.",
          "Indulging Patrician", ("gain", "gains")),
     Plan("UR", "Spells", "Play a few creatures that get stronger with every spell, then cast several cheap spells in a turn and attack.",
          "Balmor, Battlemage Captain", ("spell", "spells")),

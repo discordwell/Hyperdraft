@@ -71,4 +71,5 @@ export function Signs({ card, waits = false }: { card?: Card; waits?: boolean })
 }
 
 /** On "End turn": so many cards go out of the hand. */
-export const throwsSign = (n: number) => <span className="mx-throws"><svg viewBox="0 0 14 18" aria-hidden><rect x="1.500" y="1.500" width="11" height="15" rx="2" /></svg>−{n}</span>;
+export const OneCard = () => <svg className="mx-one-card" viewBox="0 0 14 18" aria-hidden><rect x="1.500" y="1.500" width="11" height="15" rx="2" /></svg>;
+export const throwsSign = (n: number) => <span className="mx-throws"><OneCard />−{n}</span>;

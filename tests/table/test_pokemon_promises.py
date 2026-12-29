@@ -82,6 +82,38 @@ def test_a_preview_never_calls_a_coin_sure():
         assert match.preview(blow.id)["board"]["cards"][foe]["hp_left"] == UNSURE
 
 
+def test_a_card_that_nobody_has_seen_is_a_card_back_in_every_preview():
+    """The preview of Phantom Dive put an Iono into the hand, face up, where the last Prize card would come: the player had looked through the deck, so in every deal
+    the last one was the same (2026-12-29). The same goes for whatever comes out of a deck, a hand or the Prize cards, on either side."""
+    g = position([("Dragapult ex", "RP")], [("Raikou", "", 110), "Raikou"], hand=["Iono"], prizes=(1, 6))
+    g.seats[0].looked = True
+    match = seated(g)
+    after = match.preview(next(m.id for m in match.legal() if m.label.startswith("Phantom Dive")))
+    assert after["board"]["you"]["hand"][1:] == [UNSURE] and not after["sure"]
+
+    rng, drawn, looked = random.Random(3), 0, 0
+    for decks in (("Dragapult", "Charizard"), ("Gardevoir", "Miraidon"), ("Chien-Pao", "Festival")):
+        match = Match("m", Setup("pokemon", decks, 0, "regular", 11))
+        for _ in range(120):
+            if match.foe_step():
+                continue
+            if match.ended is not None:
+                break
+            was, moves = match.board(), [a for a in match.legal() if not a.disabled_reason]
+            said = {a.id: match.preview(a.id) for a in moves}
+            assert not [a.label for a in moves if {*said[a.id]["board"]["cards"]} - {*was["cards"], a.source, *a.targets}]
+            assert was["you"]["prize_cards_known"] or not any(p["board"]["you"]["prize_cards_known"] for p in said.values())
+            move = rng.choice([a for a in moves if a.kind != "end"] or moves)
+            match.act(move.id)
+            here = match.board()
+            came = {*here["you"]["hand"]} - {*was["cards"], *move.targets}
+            if came and move.kind != "end" and here["whose_turn"] == "you":
+                drawn += 1
+                assert not said[move.id]["sure"], move.label
+            looked += here["you"]["prize_cards_known"] is not None
+    assert drawn and looked
+
+
 def test_after_a_knock_out_the_next_one_is_dragged_to_the_front():
     """Each could only be pressed (22nd): what the page is told must begin at the Pokémon and end at the front."""
     match = seated(position(["Dusknoir", "Raikou", "Iron Hands ex"], ["Charizard ex"]))
@@ -326,7 +358,7 @@ def test_every_question_that_takes_cards_shows_them_and_takes_them():
                 chosen = rng.sample(every, rng.randint(lay["least"], min(lay["many"], len(every))))
                 for i, one in enumerate(chosen):
                     c = left[next(o for o, alike in lay["of"].items() if one in alike)].pop(0)
-                    if after.asked is None or after.asked.source != asked.source or len(C.moves(after)) == 1 and ("pick", c) not in C.moves(after):
+                    if after.asked is None or (after.asked.source, after.asked.kind) != (asked.source, asked.kind) or len(C.moves(after)) == 1 and ("pick", c) not in C.moves(after):
                         break  # only cards alike are left, and the rules take them without asking
                     assert ("pick", c) in C.moves(after), (seed, asked.source, chosen)
                     had = after.left(after.mon(c)) if "hits" in lay else 0

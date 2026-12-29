@@ -25,9 +25,9 @@ class Fleet:
 FLEETS: dict[str, Fleet] = {f.id: f for f in (
     Fleet("wolfpack", "Wolfpack", "Find one boat, then fire several of yours at it in one turn. Boats with Pack hit harder with each shot before their own.",
           "They find one of your boats, then fire several of theirs at it in one turn. Boats with Pack hit harder with each shot before their own.", f"{C.ART}pack_leader_u_99.png", C.WOLF_FLAG, (
-        (C.WOLF_CUB, 3), (C.SEA_SCOUT, 3), (C.PACK_RUNNER, 2), (C.COASTAL_RAIDER, 2), (C.ECHO_REPEATER, 2),
-        (C.OLD_CAMPAIGNER, 2), (C.PACK_LEADER, 2), (C.THE_ACE, 2), (C.HAMMERHEAD, 1), (C.LONG_HUNTER, 1),
-        (C.WOLF_ADMIRAL, 2), (C.RELOAD, 2), (C.SATURATION_STRIKE, 2), (C.WOLFPACK_DOCTRINE, 2), (C.PERISCOPE_SWEEP, 2))),
+        (C.WOLF_CUB, 3), (C.SEA_SCOUT, 3), (C.PACK_RUNNER, 2), (C.COASTAL_RAIDER, 3), (C.ECHO_REPEATER, 2),
+        (C.OLD_CAMPAIGNER, 2), (C.PACK_LEADER, 3), (C.THE_ACE, 3), (C.HAMMERHEAD, 1),
+        (C.WOLF_ADMIRAL, 2), (C.RELOAD, 2), (C.SATURATION_STRIKE, 2), (C.WOLFPACK_DOCTRINE, 2))),
     Fleet("silent", "Silent Hunter", "Fire from boats the enemy has not found: they hit harder. Then go dark again.",
           "They fire from boats you have not found: those hit harder. Then they go dark again.", C.PHANTOM.art, C.SILENT_FLAG, (
         (C.LISTENING_POST, 3), (C.STALKER, 3), (C.SNORKEL_BOAT, 2), (C.DIESEL_WHISPER, 3), (C.RUBBER_DECOY, 2),
@@ -37,7 +37,7 @@ FLEETS: dict[str, Fleet] = {f.id: f for f in (
           "They launch many small Drones and fire them all. Their other boats make them stronger.", C.LIGHT_CARRIER.art, C.CARRIER_FLAG, (
         (C.RECON_DRONE, 2), (C.ESCORT_FRIGATE, 3), (C.PATROL_BOMBER, 1), (C.LIGHT_CARRIER, 2), (C.HUNTER_KILLER, 3),
         (C.FLEET_CARRIER, 2), (C.FLEET_ADMIRAL, 2), (C.CRASH_BOAT, 2), (C.STAR_SHELL, 2), (C.DAWN_SORTIE, 2),
-        (C.DRONE_SWARM, 2), (C.DITCHING_RUN, 2), (C.AIR_COVER, 1), (C.CHART_PLOT, 2), (C.PERISCOPE_SWEEP, 2))),
+        (C.DRONE_SWARM, 1), (C.DITCHING_RUN, 2), (C.AIR_COVER, 1), (C.CHART_PLOT, 3), (C.PERISCOPE_SWEEP, 2))),
     Fleet("deep", "Deep Strike", "Dive with a boat every turn. Each dive draws you cards, repairs your Flagship or damages theirs.",
           "One of their boats dives every turn. Each dive draws them cards, repairs their Flagship or damages yours.", C.TRITON.art, C.DEEP_FLAG, (
         (C.PRESSURE_PROBE, 3), (C.BATHYSCAPHE, 2), (C.DEEP_LURKER, 3), (C.SALVAGE_DIVER, 1), (C.PRESSURE_VETERAN, 3),

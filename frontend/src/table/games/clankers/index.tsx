@@ -61,6 +61,9 @@ const goesOn = (board: Clankers, id?: string): string =>
   (board.attack?.lanes.some((l) => l.blocker && l.through > 0 && (!id || id === l.attacker || id === l.blocker)) ? ` ${SAID.ahead.through}` : '');
 
 /** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, why its price is not the printed one, and that a photograph on the wall is of a program that was run. */
+/** Ms from the last blow's end to the last page: the smoke is gone after the first, and what is left of their machine has a second of being looked at. */
+const LOOKED_AT = 2100;
+
 function nowOf(card: Card, id: string, board: Clankers): string | undefined {
   if (card.held_by) return `[locked] ${card.held_by} is on it: it can neither attack nor block.`;
   if (card.stays_exhausted_next_turn) return `[locked] It stays exhausted in ${card.side === 'you' ? 'your' : 'their'} next turn too.`;
@@ -131,8 +134,8 @@ export default defineGame<Clankers>({
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${Math.ceil(board.turn / 2)}`), // the rules count both sides' turns
   goesOn: (step, last) => (step.kind === 'block' && last.kind === 'block') || undefined, // who steps into the way does it with the others (`useCrowd`)
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
-  pickWord: ({ kind }) => ({ send: 'Send it', back: 'Call back' }[kind] ?? 'This one'),
-  fires: ({ kind }) => kind === 'send' || kind === 'back' || undefined, // "Put back" left one that had been sent in the attack (a new player on a phone, 2026-12-28)
+  pickWord: ({ kind }) => ({ send: 'Send it', back: 'Call back', run: 'Run it' }[kind] ?? 'This one'),
+  fires: ({ kind }) => kind === 'send' || kind === 'back' || kind === 'run' || undefined, // "Put back" left one that had been sent in the attack (a new player on a phone, 2026-12-28)
   atOnce: (move, _board, touch) => move.kind === 'pick' && !touch, // the pointer has shown what it does; a program out of the hand asks no more, also when it draws a card
   gathers: { kind: 'back under', word: (n) => `Put back ${n}` },
   endWord: (move, board) => ({
@@ -147,7 +150,7 @@ export default defineGame<Clankers>({
   ends: (steps) => {
     paintAhead(steps);
     const last = steps[steps.length - 1]?.board, n = last ? last[last.you.workshop > last.foe.workshop ? 'foe' : 'you'].robots.length : 0;
-    return n ? Math.max(700, allDown(n) + 260) : 1200;
+    return Math.max(LOOKED_AT, n ? allDown(n) + 260 : 0);
   },
   heavy: () => 0.1, // its weight is in Smash.tsx (`feels`): a robot whose whole box is moved would be drawn behind the workshop while it hops
   dies: (from, to) => /robots/.test(from) && to === null,

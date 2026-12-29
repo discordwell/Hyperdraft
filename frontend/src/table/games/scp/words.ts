@@ -25,7 +25,7 @@ export function takesOf({ takes, lies }: Pick<Cell, 'takes' | 'lies'>, sure = fa
  *  the hand, and it may change what a lie takes (2026-12-27: five cards stood over The Broken Curfew, and one of the five was itself). */
 export function stakeOf(cell: Cell, board: Scp, sure: boolean, then?: Scp): Takes & { hand: number } {
   const run = then?.run?.place === cell.place && Array.isArray(then.run.takes?.burns) ? then.run : null;
-  return { ...takesOf(run ?? cell, sure), hand: (run ? then! : board).you.hand_size };
+  return { ...takesOf(run ?? (cell.way ? { ...cell, takes: cell.way } : cell), sure), hand: (run ? then! : board).you.hand_size };
 }
 
 const NUMBER = ['', 'one', 'two', 'three', 'four'];
@@ -62,14 +62,19 @@ export const SAYS = {
   /** 2026-12-23: it speaks of what lies there. On a monster you know, how much of what it needs is there; on a lie you know, what the heat adds; else both. */
   heat: (n: number, on: Card | undefined) => {
     if (known(on) && on.kind === 'monster') return n >= (on.need ?? 0) ? `${n} heat: enough to lock this monster up.` : `${n} of the ${on.need} heat this monster needs to be locked up.`;
-    if (known(on)) return n ? `${n} heat: this lie burns ${some(n, 'card')} more.` : '0 heat. Each one makes this lie burn 1 card more.';
-    return n ? `${n} heat: a lie burns ${some(n, 'card')} more, and a monster that needs ${n === 1 ? 1 : `${n} or less`} can be locked up.` : '0 heat. Each one makes a lie burn 1 card more, and brings a monster nearer to being locked up.';
+    if (known(on)) return n ? `${n} heat${n >= 5 ? ', the most there can be' : ''}: this lie burns ${some(n, 'card')} more.` : '0 heat. Each one makes this lie burn 1 card more.';
+    return n ? `${n} heat${n >= 5 ? ', the most there can be' : ''}: a lie burns ${some(n, 'card')} more, and a monster that needs ${n === 1 ? 1 : `${n} or less`} can be locked up.` : '0 heat. Each one makes a lie burn 1 card more, and brings a monster nearer to being locked up.';
   },
-  office: (n: number) => `The guards' hand: ${n}. Whoever breaks in here sees one card of it: a monster is stolen, anything else stays.`,
+  office: (n: number, open = true) => open ? `The guards' hand: ${n}. Whoever breaks in here sees one card of it: a monster is stolen, anything else stays.` : `The guards' hand: ${n}. The office has been broken into this turn, and only once a turn can it be.`,
+  officeHeat: (n: number) => `${n} heat, as long as this break-in lasts. If the card seen in the office is no monster, ${some(n, 'card')} burn${n === 1 ? 's' : ''}.`, // an alarm before the office said +1, and no heat was to be seen anywhere (2026-12-29)
+  among: (known: string[], maybe: string[]) => [known.length > 0 && `${known.join(' and ')} ${known.length > 1 ? 'are' : 'is'} among them.`, maybe.length > 0 && `${maybe.join(' and ')} may be among them.`, 'Which of them you see is chance.'].filter(Boolean).join(' '), // two cards one knew lay there with their backs up, and nobody could tell whether one may choose (2026-12-29)
+  maybe: (names: string[]) => `You have seen ${names.join(' and ')} here. Since then the guards laid a card face down that you could not see: ${names.length > 1 ? 'each of these' : 'it'} is still here, or it was laid.`,
   cameBack: "It went back to the guards' hand.",
   empty: (guards: boolean) => (guards ? 'An empty cell. Any card can be laid here, face down.' : 'An empty cell. There is nothing in it to steal.'),
   way: 'Up to 3 doors can stand here.',
+  unasked: (n: number) => (n ? `Closing this door costs ${n}, and you have less.` : 'You can close no more doors in this break-in.'),
   poor: (n: number) => `The guards have less than the ${n} money that would keep this card hidden.`,
+  dark: 'The guards can close no more doors in this break-in.', // the card had flown by, and nothing was left of it at the doors one was not asked about (2026-12-29)
   stays: 'It stays open: the guards can close no more doors in this break-in.',
   lie: (n: number, money: number, by?: LieBy[]) => `This lie burns ${some(n, 'card')} of whoever opens it${money ? `, and takes ${money} money` : ''}.${blame(by)}`,
   nights: (n: number) => `Laid ${some(n, 'round')} ago. With enough heat the guards can lock up a monster, but not in the turn it was laid.`,
@@ -93,14 +98,14 @@ export const SAYS = {
 };
 
 /** A button at a door says two words and a price; this is what it means. */
-export function sayWay({ kind, label, why_not }: Move, office: boolean, hand = Infinity, then?: string): string {
+export function sayWay({ kind, label, why_not }: Move, office: boolean, hand = Infinity, then?: string, back = 0): string {
   const n = priceIn(label);
   if (why_not) return `${why_not}.`;
   switch (kind) {
     case 'break': return `${label.replace(/ breaks it:.*$/, '')} breaks the door for ${n || 'no'} money, and you walk on.`;
     case 'way': return `${label}.`;
     case 'take': return `${label}. ${/\bburns?$/.test(label) && (n ?? 0) > hand ? `You have ${hand}, so you lose the match.` : 'The door stays closed behind you.'}${then ? ` What is behind it can burn ${then} of your cards then.` : ''}`;
-    case 'back': return 'The break-in ends here.';
+    case 'back': return `The break-in ends here.${back ? ` It brings you ${back} money.` : ''}`;
     case 'open': return office ? 'One of their cards, at random. A monster is stolen, anything else stays.' : 'The curtain opens. A monster is stolen, a lie burns your cards.';
     case 'close': return `It stays closed from now on. You pay ${n || 'nothing'}.`;
     case 'leave': return 'They walk on through it.';
@@ -122,12 +127,12 @@ export function aboutCard(card: Card, id?: string, board?: Scp): About {
   const cell = board && placesOf(board).find((c) => c.card === id), wiki = `card-src-cards-scp-${card.side}-${slug(card.name ?? '')}`;
   if (!known(card)) return unknown(card, cell, Array.isArray(board?.unseen?.monsters) ? Math.max(0, ...board.unseen.monsters.map((m) => m.burns ?? 0)) : 0);
   const what = card.door ? `${KIND_WORD[card.kind]} · ${DOOR_WORD[card.door]}` : card.kind === 'crew' && card.breaks?.length ? `Crew · breaks ${card.breaks.map((b) => `${DOOR_WORD[b].toLowerCase()}s`).join(', ')}` : KIND_WORD[card.kind];
-  if (cell && card.kind !== 'monster') return { text: [SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by), card.kind === 'trap' && toReader(card)!.replace(/^A lie\. /, '')].filter(Boolean).join(' '), line: what, wiki }; // nothing else it can do counts there
+  if (cell && card.kind !== 'monster') return { text: [SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by), card.kind === 'trap' && toReader(card)!.replace(/^A lie\. /, ''), board?.you.side === 'guards' && 'It keeps the cell until somebody opens it.'].filter(Boolean).join(' '), line: what, wiki }; // nothing else it can do counts there
   const lines: string[] = [];
   if (card.kind === 'monster') lines.push(`Worth ${card.worth}. With ${card.need} heat the guards can lock it up, but not in the turn it was laid.`);
   if (card.gets && card.gets.some((n) => n !== card.worth)) lines.push(`Now it counts ${card.gets[0]} for the guards and ${card.gets[1]} for the thieves.`);
   if (card.door) {
-    lines.push(card.shut ? `Closed. Strength ${card.strength}.` : `Strength ${card.strength}. ${closing(card)}`);
+    lines.push(card.shut ? `Closed. Strength ${card.strength}${/stronger/i.test(card.text ?? '') ? ' in all' : ''}.` : `Strength ${card.strength}. ${closing(card)}`);
     if (card.bite) lines.push(card.door === 'shot' ? `Walking on burns ${card.bite}.` : `Walking on puts ${card.bite} heat behind it.`);
   }
   if (card.kind === 'crew') lines.push(`Power ${card.power}: every money paid adds 1.`);
@@ -238,7 +243,11 @@ export function onCurtain(raw: Raw, all: Raw[], { cards }: Scp): boolean {
 
 /** "burns 2 cards: Chief Sato, Dead Drop", for the record: the great picture shows the same. */
 const burning = (burned: string[], { cards }: Scp, back: Record<string, Card> = {}): string => `burns ${some(burned.length, 'card')}: ${burned.map((c) => nameIn(c, back, cards)).join(', ')}`;
-const nameIn = (id: string, back: Record<string, Card>, cards: Scp['cards']): string | undefined => (back[id] ? `${back[id].name}${back[id].returns ? ', which goes back to the hand' : ''}` : cards[id]?.name);
+/** With what the card does as it burns: the thieves drew two for it, and nothing said why (2026-12-29). */
+const nameIn = (id: string, back: Record<string, Card>, cards: Scp['cards']): string | undefined => {
+  const card = back[id] ?? cards[id], does = /If it burns(?: instead| itself)?, ([^.]+)\./.exec(card?.text ?? '')?.[1];
+  return !card ? undefined : back[id]?.returns ? `${card.name}, which goes back to the hand` : `${card.name}${does ? ` (${does})` : ''}`;
+};
 /** Cards that burned and are in the thieves' hidden hand again: what they are, for they burned before everybody's eyes. */
 const backIn = (raws: Raw[]): Record<string, Card> => Object.assign({}, ...raws.filter((b) => b.what === 'burn' && b.back).map((b) => b.back));
 const shownAs = (back: Record<string, Card>): Record<string, Card> => Object.fromEntries(Object.entries(back).map(([id, card]) => [`cards.${id}`, card]));
@@ -310,6 +319,10 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
     }
     case 'poor': // nobody asks the guards, for they cannot pay: a new player looked for the choice (2026-12-29)
       return place > 0 ? { kind: 'poor', place: b.place, n, lasts: 1.3, sound: 'refuse', says: `The guards have ${board[sideOf(board, 'guards')].money} money and cannot pay ${n}` } : null;
+    case 'unasked': { // the thieves are past an open door of yours, and nobody asked you: they waited for it, or looked for it in the list (2026-12-29)
+      const purse = board[sideOf(board, 'guards')].money;
+      return { kind: 'unasked', place: b.place as string, n, lasts: 1.1, sound: 'refuse', says: n ? `You have ${purse} money, and closing ${name(b.card)} costs ${n}` : `${name(b.card)} stays open: the guards can close no more doors in this break-in` };
+    }
     case 'look': { // the guards know what lies there, and see that the thieves do now (`scp-laid-known`)
       const card = b.card as string | null;
       if (sideOf(board, 'thieves') !== 'you' || !card || !known(after.cards[card]) || place < 1) return null;

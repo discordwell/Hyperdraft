@@ -37,6 +37,8 @@
 .scp-front[data-gone=even] .scp-front-dark { animation: scp-goes-dark-2 .4s linear; }
 @keyframes scp-goes-dark { 0%, 100% { opacity: 0; } 12% { opacity: .7; } 20% { opacity: .3; } 30%, 72% { opacity: .95; } 80% { opacity: .35; } 88% { opacity: .75; } }
 @keyframes scp-goes-dark-2 { 0%, 100% { opacity: 0; } 12% { opacity: .7; } 20% { opacity: .3; } 30%, 72% { opacity: .95; } 80% { opacity: .35; } 88% { opacity: .75; } }
+@keyframes scp-rooms-dark { 0%, 100% { background: #2b303a; box-shadow: 0 0 0 5px #2b303a; } 12% { background: #10141a; box-shadow: 0 0 0 5px #10141a; } 20% { background: #20242c; box-shadow: 0 0 0 5px #20242c; } 30%, 72% { background: #070a0e; box-shadow: 0 0 0 5px #070a0e; } 80% { background: #1e222a; box-shadow: 0 0 0 5px #1e222a; } 88% { background: #0e1218; box-shadow: 0 0 0 5px #0e1218; } }
+@keyframes scp-rooms-dark-2 { 0%, 100% { background: #2b303a; box-shadow: 0 0 0 5px #2b303a; } 12% { background: #10141a; box-shadow: 0 0 0 5px #10141a; } 20% { background: #20242c; box-shadow: 0 0 0 5px #20242c; } 30%, 72% { background: #070a0e; box-shadow: 0 0 0 5px #070a0e; } 80% { background: #1e222a; box-shadow: 0 0 0 5px #1e222a; } 88% { background: #0e1218; box-shadow: 0 0 0 5px #0e1218; } }
 .scp-front[data-near='1'] .scp-front-saint { transform: scale(1.09); }
 .scp-front[data-near='2'] .scp-front-saint { transform: translateX(-1%) scale(1.2); }
 .scp-front[data-near='3'] .scp-front-saint { transform: translateX(-2%) scale(1.36); }
@@ -59,6 +61,14 @@
 [data-game=scp] .t-seat-words[data-pointed] small { visibility: hidden; } /* a room is pointed at: this is not who plays */
 [data-game=scp] .t-seat-decks { -webkit-touch-callout: none; }
 .t-seat-deck[aria-checked=true] .scp-deckface .t-painting { filter: brightness(1.45); }
+.scp-deckhead { display: none; }
+@media (max-aspect-ratio: 1/1), (min-aspect-ratio: 1001/1000) and (max-height: 500px), (min-aspect-ratio: 1001/1000) and (max-width: 900px) {
+  .scp-deckface > .t-painting { display: none; }
+  .scp-deckhead { display: block; position: absolute; inset: 0; overflow: clip; background: linear-gradient(#8fb0a6, #547a71); filter: brightness(.82); transition: filter .15s; }
+  .scp-deckface[data-side=thieves] > .scp-deckhead { background: linear-gradient(#5f7f8a, #2f4d58); }
+  .scp-deckhead > img { position: absolute; left: 50%; top: 5%; height: 330%; width: auto; max-width: none; translate: var(--head) 0; }
+  .t-seat-deck[aria-checked=true] .scp-deckhead { filter: brightness(1.12); }
+}
 .scp-deckface::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 3px 8px rgb(0 0 0 / .75); }
 
 [data-game=scp] .t-door:not(.t-wiki-door) {
@@ -152,8 +162,11 @@
   [data-game=scp] .t-door-head p { left: 50%; translate: -50% 0; top: calc(var(--o) + 566 * var(--u) + 4px); width: min(54%, 420px); font-size: 12px; line-height: 1.15; text-align: center; text-shadow: 0 1px 3px #000; }
   [data-game=scp] .t-seat-words { top: calc(var(--rooms) - 79px); }
   [data-game=scp] .t-seat ~ .t-seat .t-seat-words { left: auto; right: var(--side); }
-  [data-game=scp] .t-seat-words small { font-size: 12px; line-height: 1.1; } [data-game=scp] .t-seat-words strong { font-size: min(21px, 2.5vw); } [data-game=scp] .t-seat-words p { margin-top: 2px; font-size: 12.5px; line-height: 1.17; }
+  [data-game=scp] .t-seat-words small { position: relative; top: -5px; /* its tails ran into the name (2026-12-29) */ font-size: 12px; line-height: 1.1; } [data-game=scp] .t-seat-words strong { font-size: min(21px, 2.5vw); } [data-game=scp] .t-seat-words p { margin-top: 2px; font-size: 12.5px; line-height: 1.17; }
   .t-table[data-game=scp] .t-door .t-seat-decks { --row: 34px; top: var(--rooms); translate: 0 -100%; width: var(--panel); grid-template: repeat(2, var(--row)) / repeat(4, minmax(0, 1fr)); gap: 5px; background: #2b303a; box-shadow: 0 0 0 5px #2b303a; }
+  /* their wall goes dark with the house: it stood there as two pale boxes (2026-12-29) */
+  .t-table[data-game=scp]:has(.scp-front[data-gone=odd]) .t-door .t-seat-decks { animation: scp-rooms-dark .4s linear; }
+  .t-table[data-game=scp]:has(.scp-front[data-gone=even]) .t-door .t-seat-decks { animation: scp-rooms-dark-2 .4s linear; }
   .t-table[data-game=scp] .t-door .t-seat ~ .t-seat .t-seat-decks { left: auto; right: var(--side); }
   .t-table[data-game=scp] .t-door .t-seat-deck::before { inset: -2px; }
   [data-game=scp] .t-seat-decks::before, [data-game=scp] .t-seat-decks::after { content: none; }

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
 import { Arrow, Painting, Thing, useArrival, usePlay } from '../../kit';
 import { isUnsure, type Move, type Who } from '../../types';
+import { turnsUp } from './arrive';
 import { stoodWith } from './beat';
 import { Cracks } from './Breaks';
 import { useChosen } from './chosen';
@@ -18,6 +19,9 @@ import type { Card, PokemonBoard, Strike } from './types';
 /** How wide the Active is drawn. */
 const FRONT = 360;
 
+/** So large, a Pokémon ex and an ACE SPEC are seen to be the shiny cards they are: light runs over them, at once where one is held up to be read, now and then in play. */
+const SHINES = 340;
+
 /** A whole card's picture. Until it has come, the card is there in its colour, with its name and the sign of what it is. */
 export function Scan({ card, width, className = '' }: { card: Card; width: number; className?: string }) {
   const colour = card.type ? COLOURS[card.type] : card.kind === 'Supporter' ? '#e08a4a' : card.kind === 'Stadium' ? '#5fae5c' : card.kind === 'Tool' ? '#8d6bc0' : '#4c9fd4';
@@ -32,6 +36,7 @@ export function Scan({ card, width, className = '' }: { card: Card; width: numbe
     <div className={`pk-scan ${className}`} data-rim={card.art?.startsWith('pokemon/swsh') ? 'yellow' : undefined} style={{ '--kind': colour, backgroundImage: layers(here) } as CSSProperties} onLoadCapture={keep}>
       {!here.length && <span className="pk-scan-plain"><b>{card.name}</b><i>{card.type ? <Glyph type={card.type} /> : card.kind === 'Supporter' ? <PersonSign /> : card.kind === 'Stadium' && <FlagSign />}</i><small>{card.stage ?? card.kind}</small></span>}
       <Painting art={card.art} width={width} alt="" />
+      {width >= SHINES && ((card.prizes ?? 1) > 1 || card.ace_spec) && <i className="pk-foil" data-large={width === FRONT ? undefined : ''} aria-hidden />}
     </div>
   );
 }
@@ -95,7 +100,7 @@ function Beads({ id, card }: { id: string; card: Card }) {
   const then = preview && (preview.board as PokemonBoard).cards[id]?.energy;
   const later = Array.isArray(then) ? then.filter((e) => typeof e?.id === 'string') : now;
   const coming = later.filter((e) => !now.some((n) => n.id === e.id));
-  const wanted = (e: string) => asked.spots.has(`thing:${e}`);
+  const wanted = (e: string) => asked.spots.has(`thing:${e}`) || hold?.source === e; // pulled to another, it is still the same thing
   const waits = card.side === 'you' && !coming.length && moves.some((m) => m.why_not === null && m.targets[0] === id
     && (hold ? hold.source === m.source && find(m.source ?? '')?.kind === 'Energy' : m.kind === 'energy' && id === board.you.active));
   return (
@@ -434,7 +439,7 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
 
 /** `comes` is who would stand here instead after the previewed move. Not where this one is Knocked Out: it is hit, and the "KO" lies over its own card (2026-12-28: it lay over Manaphy, who comes in after Dreepy). */
 export function Mon({ id, ghost = false, active = false, comes }: { id: string; ghost?: boolean; active?: boolean; comes?: string }) {
-  const { card: find, preview, board, hold, aimed, make, table: { beat } } = usePlay<PokemonBoard>(), told = useTold(id);
+  const { card: find, preview, board, hold, aimed, make, table: { beat, step, steps } } = usePlay<PokemonBoard>(), told = useTold(id);
   const evolves = useEvolves(id, active), now = find(id), card = evolves && !evolves.open ? evolves.was : now;
   const falls = useLaid(id).left === 0 && !ghost;
   const waits = active || ghost ? null : card?.art;
@@ -452,7 +457,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
   const tool = card.tool ?? (then && typeof then.tool?.name === 'string' ? then.tool : null);
   const notes = card.notes ?? [], worn = evolves?.was ?? card; // its Hit Points climb when it is back in its place
   return (
-    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-small={active ? undefined : board.ask?.where === 'play' ? 'no' : '' /* while one of them is to be chosen it is told in words: the large card lay over the others */} data-fallen={card.fallen ? '' : undefined} data-down={card.fallen ? '' : undefined /* it has been seen to go, and nobody waits for it */}
+    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-small={active ? undefined : board.ask?.where === 'play' ? 'no' : '' /* while one of them is to be chosen it is told in words: the large card lay over the others */} data-fallen={card.fallen ? '' : undefined} data-own-way={whose === 'foe' && step?.board === board && turnsUp(steps[step.n - 1]?.board as PokemonBoard | undefined, board) ? '' : undefined /* it turns over where it lies: Lands.tsx */} data-down={card.fallen ? '' : undefined /* it has been seen to go, and nobody waits for it */}
       data-evolves={evolves ? (evolves.open ? 'open' : 'glows') : undefined} data-great={evolves?.is.stage === 'Stage 2' ? '' : undefined} data-leaves={next ? '' : undefined} data-new={!board.cards[id] ? '' : undefined}
       style={{ '--type': COLOURS[card.type ?? 'Colorless'] } as CSSProperties}>
       <div className="pk-stand">

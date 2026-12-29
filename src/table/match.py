@@ -36,6 +36,7 @@ from src.table.patience import Patience, on_the_clock
 log = logging.getLogger(__name__)
 
 LONGEST = 100  # moves in a line that is looked at. Some can be made for ever (a setting, on and off), and each takes its time
+ANSWERS = 60  # so many answers to a question are looked at before what asks it is taken to spare the match
 LOSES_IN = 8  # deals in which a move has to lose the match before whoever makes it is warned
 UNSURE = {"unsure": True}  # stands in a preview's board where the deals disagree
 MAYBE = {**UNSURE, "maybe": True}  # a card that lies there in some of the deals only: so many more there may be
@@ -224,9 +225,18 @@ class Match:
     def loses(self, move_ids: list[str], seat: Optional[str] = None) -> bool:
         """Whether a line of ``seat``'s moves ends the match in its own defeat, as far as it may know that, where something else it can
         do now does not: the last trick of a match that is lost whatever one plays is no slip."""
-        return self.ahead(move_ids, seat)["lost"] and any(
-            a.id != move_ids[0] and not a.disabled_reason and a.kind not in self.rules.asides and not self.ahead([a.id], seat)["lost"]
-            for a in self.legal(seat))
+        if not self.ahead(move_ids, seat)["lost"]:
+            return False
+        plays = lambda moves: [a.id for a in moves if not a.disabled_reason and a.kind not in self.rules.asides]
+        looks = 0
+        for other in plays(self.legal(seat)):
+            if other == move_ids[0] or self.ahead([other], seat)["lost"]:
+                continue
+            answers = plays(self.moves_after([other], seat or self.you))  # one that only asks something first spares nothing if every answer loses
+            looks += len(answers)
+            if not answers or looks > ANSWERS or any(not self.ahead([other, answer], seat)["lost"] for answer in answers):
+                return True
+        return False
 
     def _ahead(self, now: Standing, me: str, move_ids: list[str], reason: Optional[str]) -> dict[str, Any]:
         worlds, moves, certain = [self._deal_again(now, me, 0)], [], True
@@ -256,8 +266,11 @@ class Match:
         lost = reason is None and self._all_lost(worlds, me)
         if lost and not (certain and len(worlds) == 1):  # what is hidden decided part of it: only what every deal says is said
             lost = self._all_lost(self._other_deals(now, me, moves, max(self.rules.looks, LOSES_IN)), me)
-        return {"played": len(moves), "reason": reason, "sure": certain and len(worlds) == 1, "moves": moves, "board": agreed(boards, was=self.board(now.game, me)),
-                "lost": lost}
+        was = self.board(now.game, me)
+        board, hid = agreed(boards, was=was), False
+        if not self.rules.makes:
+            board, hid = covered(board, {*was["cards"], *(cid for move in moves for cid in (move.source, *move.targets) if cid)})
+        return {"played": len(moves), "reason": reason, "sure": certain and len(worlds) == 1 and not hid, "moves": moves, "board": board, "lost": lost}
 
     def _all_lost(self, worlds: list[tuple[Any, Counter]], me: str) -> bool:
         return all(end is not None and end.winner not in (None, me) for end in (self.rules.port.outcome(game) for game, _ in worlds))
@@ -778,6 +791,21 @@ def _lying(board: dict[str, Any]) -> dict[str, list[str]]:
 
     look(board, "")
     return zones
+
+
+def covered(board: dict[str, Any], seen: set[str]) -> tuple[dict[str, Any], bool]:
+    """``board`` with every card that is not among ``seen`` told as unsure, and whether there was one. All deals can agree on a card that nobody has seen:
+    by luck, or because it is the last one left. The preview of an attack put a player's last Prize card into the hand, face up (Pokémon, 2026-12-29)."""
+    hidden = {cid for cid in board["cards"] if cid not in seen}
+
+    def cover(part: Any) -> Any:
+        if isinstance(part, dict):
+            return {key: cover(inside) for key, inside in part.items() if key not in hidden}
+        if isinstance(part, (list, tuple)):
+            return [cover(inside) for inside in part]
+        return dict(UNSURE) if isinstance(part, str) and part in hidden else part
+
+    return (cover(board), True) if hidden else (board, False)
 
 
 def agreed(boards: list[Any], cards: Optional[set[str]] = None, was: Any = None) -> Any:

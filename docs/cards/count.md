@@ -1,6 +1,6 @@
 # What whole matches say about the balance
 
-Counted on 27 and 28 December 2026: our own two bots on both seats of all twelve card games, every match written down card by card. No number of any game was changed for it; since then three cards of the Wolfpack in Depths ask for more (see there).
+Counted on 27 and 28 December 2026: our own two bots on both seats of all twelve card games, every match written down card by card. No number of any game was changed for it; since then three cards of the Wolfpack in Depths ask for more (see there), and Goat Control in Yu-Gi-Oh! has another list ([yugioh.md](yugioh.md)).
 Each game's own page has two lines of this in its last part.
 
 **Regular beats Hard** stands for how much playing well is worth: Regular is the first-timer who knows such games, Hard (here with nobody waiting for it) the strongest there is. Every pairing of two different decks is played
@@ -13,7 +13,7 @@ at all four seatings as often as each other. `40 ±7`: 40 of 100, between 33 and
 2. **Pokémon.** Decided early and played on: over after turn 8 of 12, in 21 ±6 of 100 by turn 4. The decks stand far apart (Dragapult 58 ±7, Gardevoir 40 ±7), and Regular beats Hard in 35 ±6. The cards are printed ones; the choice of the six decks is ours.
 3. **Magic.** The only game with more than one pairing surely beyond 60 to 40: Dimir over Golgari 83 ±21, Mono-Red over Dimir 81 ±19, Dimir over Azorius 80 ±20. Regular beats Hard in 35 ±7, and who begins wins 58 ±5.
 
-After them one deck each: the Shadow Cats in Cats and the Shaman in Nine Fires, both 40 ±7. Clankers and Kindling need no hand.
+After them one deck each: the Shadow Cats in Cats and the Shaman in Nine Fires, both 40 ±7. Clankers and Kindling need no hand, said this count. It asks for turns that end a match, and so it passed over one that decides it early: as the second player Ethos took 15 or more of 40 in its second turn in one deal of ten. Mended on 29 December 2026 ([clankers.md](clankers.md)); the table below is of the time before.
 
 | Game | matches | first-timer beats strongest | best deck | weakest deck | pairings surely beyond 60 to 40 | who begins wins | of 100 cards in hand played | over after turn | won in one turn from under 50 | great turns a match | the trick with most great turns, of 100 matches of its deck | longest turn: bots / those who never stop | broke |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -41,7 +41,7 @@ How to read it:
 
 - **Depths: does the Wolfpack win in one turn?** 31 ±7 of 100 of its matches (154) end in a turn of its own that takes 15 or more of the Flagship's 25 hull; for the other three fleets together 5 ±2 (450). It is 68 ±11 of 100 of all its wins, as frequent on Regular as on Hard, in round 5 at the median and in round 2 at the earliest. Nearly half of these turns began with the 3 Torpedoes every turn brings. Saturation Strike, Wolf Admiral or Quick Reload was in all but 4 of the 47; Pack is what makes them large, since each shot is one larger than the one before.
 - **Clankers: does one robot with everything welded on it win?** Only with Forge: 11 ±3 of 100 by its own fourth turn, 25 by its fifth (589). It has to be earned: a player with that one idea and no other wins 29 ±9 of 100 against Regular and 6 ±5 against Hard.
-- **Cats: does one round overturn a won match?** In 19 ±3 of 100 matches (609) some round moves the difference of the scores by 15 or more, a third of them by Princess Mayhem the Fourth. A lead of 20 or more at the start of round 9 or 10 was never lost (101 such rounds), one of 10 to 14 before the last round in 6 ±4 of 100. Whoever was hit so had mostly been ahead in points, but gave itself only 40 of 100 before the round: the score deceives, the position does not.
+- **Cats: does one round overturn a won match?** In 19 ±3 of 100 matches (609) some round moves the difference of the scores by 15 or more, a third of them by Princess Mayhem the Fourth (since 29 December she needs two cats of her own at the place, [cats.md](cats.md)). A lead of 20 or more at the start of round 9 or 10 was never lost (101 such rounds), one of 10 to 14 before the last round in 6 ±4 of 100. Whoever was hit so had mostly been ahead in points, but gave itself only 40 of 100 before the round: the score deceives, the position does not.
 
 The answers on Depths and Cats were read out of the same files, from what stood on the board before and after each turn (`was`, `is`). For Clankers 876 further matches were played by a program that is not kept, which wrote down how much each robot took.
 
@@ -59,7 +59,7 @@ So this was asked of every game in which a side has a life: how many of its matc
 | Clankers, Mirth | 22 (110 of 490) | 32 of the 110 | the robots, most of which have stood there since the turn before; what makes them strong comes out of the hand |
 | Clankers, Forge | 8 (39 of 478) | 14 of the 39 | the one robot that carries everything |
 
-Every other deck of these eight games stays under 18. **Only the Wolfpack breaks the rule**, and only it was changed. Mirth is the next to look at: a third of such turns come early.
+Every other deck of these eight games stays under 18. **Only the Wolfpack breaks the rule**, and only it was changed. Mirth was looked at on 29 December: the crowd stands there to be seen, and in 33 of 38 such matches another last turn would have lived ([clankers.md](clankers.md)). It stays.
 New players named the same one: of the turns they called their best, only the Wolfpack's took everything out of nothing. In Finance two of three won early with Bull Run (To the Moon on
 the Bull Calf, on a day when borrowing costs nothing); in the count that deck ends 2 of 100 so.
 

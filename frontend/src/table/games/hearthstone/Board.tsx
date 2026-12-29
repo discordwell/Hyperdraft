@@ -19,6 +19,7 @@ import { useRefused } from './refused';
 import { useSetIn } from './setIn';
 import { Effects, Mark } from './signs';
 import { aside, disc, field, scaleOf, standing } from './stage';
+import { useStood } from './stood';
 import { useTurnPanes } from './TurnPane';
 import { Hero, Minion, Piles } from './Units';
 import { doesOf, known, type Answer, type Hearthstone, type Side } from './types';
@@ -82,10 +83,10 @@ function Ask({ board }: { board: Hearthstone }) {
   // Cards that lie nowhere on the board (the dead) are held out to be chosen from, over everything that lies there.
   const [away, setAway] = useState(false);
   useLayoutEffect(() => setAway(picks.some((m) => m.targets.length > 0 && el(`thing:${m.targets[0]}`) === null)), [picks, el]);
-  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap the cards to swap</div> : null;
+  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap any cards to swap them</div> : null;
   const asks = hold?.source ? card(hold.source) : undefined;
   const low = board.foe.hearth.some((id) => (ask ? picks.some((m) => m.targets.includes(id)) : asked.spots.has(`thing:${id}`))) ? '' : undefined; // off their stones when one of them is to be chosen
-  if (hold?.picked.length && !sent && asks) return <div className="hs-ask" data-low={low}><span>{asks.name}: choose a target<small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
+  if (hold?.picked.length && !sent && asks) return <div className="hs-ask" data-low={low}><span><b className="hs-whose">{asks.name}: choose a target</b><b>Choose a target</b><small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
   if (ask?.by !== 'you') return null;
   const over = away && el('root');
   if (over) return createPortal(<div className="hs-lie"><Choice moves={picks} title={ask.what} /></div>, over);
@@ -127,18 +128,21 @@ export function manaSays(side: Side, who: 'you' | 'foe', now: boolean): string {
   return `${from}${but}`;
 }
 
-/** Your mana with the stone you hold taken back: told from the moment it is taken up, for once it is over the hand its price is what one looks at. */
-function useLeft({ you }: Hearthstone): number | null {
-  const { hold, sent, table } = usePlay<Hearthstone>(), [left, setLeft] = useState<{ of: string; mana: number } | null>(null);
-  const move = !sent && hold?.source != null && you.hearth.includes(hold.source) ? table.moves.find((m) => m.kind === 'take' && m.source === hold.source && m.why_not === null) : undefined;
+interface Left { of: string; mana: number; next: number }
+/** Your mana with a stone taken back, this turn's and the next one's: told from the moment it is taken up, for once it is over the hand its price is what one looks at; and with
+ * a mouse as soon as one points at it. Eight of twelve newcomers taught themselves to take a card back as soon as it was cheap: what that costs in the turns to come has to be
+ * seen before it is done (2026-12-29). */
+function useLeft({ you }: Hearthstone): Left | null {
+  const { hold, sent, table, looking } = usePlay<Hearthstone>(), [left, setLeft] = useState<Left | null>(null), of = sent ? null : hold ? hold.source : looking?.id;
+  const move = of != null && you.hearth.includes(of) ? table.moves.find((m) => m.kind === 'take' && m.source === of && m.why_not === null) : undefined;
   useEffect(() => {
     if (!move) return;
     let live = true;
-    void table.look(move).then((seen) => live && seen.ok && setLeft({ of: move.id, mana: seen.board.you.mana }));
+    void table.look(move).then((seen) => live && seen.ok && setLeft({ of: move.id, mana: seen.board.you.mana, next: seen.board.you.mana_next_turn }));
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [move?.id]);
-  return move && left?.of === move.id ? left.mana : null;
+  return move && left?.of === move.id ? left : null;
 }
 
 /** Dust in the light, over whose turn it is: where each begins, its size, how far it drifts and in how many seconds. */
@@ -166,7 +170,7 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
   useSetIn(box);
   useTurnPanes(l);
   const { zone, preview, sent, table: { coming } } = usePlay<Hearthstone>();
-  const doing = useDoing(), left = useLeft(board), refused = useRefused();
+  const doing = useDoing(), left = useLeft(board), refused = useRefused(), stood = useStood(zone('you.minions'));
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
   const [kept] = useState(() => table.steps.some((s) => s.by === 'you' && s.kind === 'done')); // the first hand was not chosen here: it lies in the hand from the start
   const then = preview?.board as Hearthstone | undefined;
@@ -184,7 +188,7 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
           <div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
         </Place>
         <div className="hs-half" data-who="you" style={inner('you')} aria-label={`Your side: ${row('you')}`} data-say="Drag a card here to play it."><Lit className="hs-field" job={field(l, 'you', k, heroArt('you'))} />{board.active === 'you' && <Motes />}
-          <div className="hs-row">{zone('you.minions').map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
+          <div className="hs-row">{stood.map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
         </div>
         <i className="hs-bar" data-seam="" style={{ top: `${((half.you.y - w.y) / w.h) * 100}%` }} />
       </Place>
@@ -192,10 +196,15 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
       {(['foe', 'you'] as const).map((who) => (
         <span key={who} className="hs-mana" data-who={who} style={at(l.mana[who])} data-next={turns(who) ? undefined : ''} data-poor={who === 'you' && refused?.by === 'mana' ? refused.n % 2 : undefined} data-say={manaSays(board[who], who, turns(who))}
           aria-label={`${who === 'you' ? 'Your' : 'Their'} mana ${turns(who) ? `left: ${board[who].mana}` : `next turn: ${board[who].mana_next_turn}`}`}>
-          <Gem kind="mana" of={mana(who)} floats={false} would={who === 'you' ? left : null} />
-          {who === 'you' && refused?.why && refused.by !== 'kiln' && <b key={refused.n} className="hs-why" role="status">{refused.why}</b>}
+          <Gem kind="mana" of={mana(who)} floats={false} would={who === 'you' ? left?.mana : null} />
         </span>
       ))}
+      {turns('you') && (
+        <span className="hs-mana hs-next" data-who="you" data-next="" style={at({ x: l.mana.you.x + l.mana.you.w * 0.63, y: l.mana.you.y + l.mana.you.h * 0.6, w: l.mana.you.w * 0.56, h: l.mana.you.h * 0.56 })}
+          data-say={manaSays(board.you, 'you', false)} aria-label={`Your mana next turn: ${board.you.mana_next_turn}`}>
+          <Gem kind="mana" of="you.mana_next_turn" floats={false} would={left?.next} />
+        </span>
+      )}
       {(['foe', 'you'] as const).map((who) => <Piles key={who} who={who} side={board[who]} layout={l} />)}
       <Kiln side={board.you} layout={l} refused={refused?.by === 'kiln' ? refused : null} />
       {mulligan && !kept ? <Opening board={board} /> : (

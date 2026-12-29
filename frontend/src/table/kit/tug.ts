@@ -25,12 +25,12 @@ export function tug(id: string, el: HTMLElement | null): Tug | null {
     to: (dx, dy) => {
       const far = Math.hypot(dx, dy) || 1, comes = MOST * (1 - Math.exp((-STIFF * far) / MOST));
       at = { x: (dx / far) * comes, y: (dy / far) * comes };
-      for (const e of parts(id, el)) e.style.translate = `${at.x.toFixed(1)}px ${at.y.toFixed(1)}px`;
+      for (const e of parts(id, el)) Object.assign(e.style, { transition: 'none', translate: `${at.x.toFixed(1)}px ${at.y.toFixed(1)}px` }); // a hand's cards glide to where they are told, and would begin anew with every pixel
     },
     lets: () => {
       const { x, y } = at;
       for (const e of parts(id, el)) {
-        e.style.translate = '';
+        Object.assign(e.style, { translate: '', transition: '' });
         e.animate?.([{ translate: `${x}px ${y}px`, easing: 'cubic-bezier(.3, 0, .7, .4)' }, { translate: `${-0.16 * x}px ${-0.16 * y}px`, offset: 0.42, easing: 'ease-out' }, { translate: `${0.07 * x}px ${0.07 * y}px`, offset: 0.7 }, { translate: '0 0' }], { duration: HOME_MS });
       }
     },

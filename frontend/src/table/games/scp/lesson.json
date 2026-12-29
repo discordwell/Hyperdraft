@@ -20,6 +20,7 @@
         { "say": "You cannot pay for this one, so turn back.", "do": { "kind": "back" } }
       ] },
     { "say": "That was a lie, which burned your cards, so draw one, because without cards you lose.", "do": { "kind": "draw" }, "or": [{ "kind": "end_turn" }],
-      "else": [{ "say": "That was a lie, which burned your cards, so end your turn and then draw.", "do": { "kind": "end_turn" } }] }
+      "else": [{ "say": "That was a lie, which burned your cards, so end your turn and then draw.", "do": { "kind": "end_turn" } }] },
+    { "say": "Carry a match to your money to gain 2, because doors and people cost money.", "do": { "kind": "gain" }, "or": [{ "kind": "end_turn" }] }
   ]
 }

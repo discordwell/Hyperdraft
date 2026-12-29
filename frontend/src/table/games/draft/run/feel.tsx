@@ -39,6 +39,12 @@ export function comesDown(at: DOMRect, colour: string, after: number): void {
   ]);
 }
 
+/** It says no where it lies. */
+export function shakes(el: HTMLElement): void {
+  if (still()) return;
+  el.animate?.([{ translate: '0 0' }, { translate: '-7px 0', offset: 0.18 }, { translate: '6px 0', offset: 0.42 }, { translate: '-3px 0', offset: 0.7 }, { translate: '0 0' }], { duration: 300, easing: 'ease-out' });
+}
+
 /** Cards are gathered into a heap in the middle of where they lie, and the heap goes to somebody, who looks down at it: `ms` in all. */
 export function goesTo(cards: readonly HTMLElement[], at: DOMRect, to: DOMRect, ms: number, who?: Element | null): Animation[] {
   const middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }), heap = middle(at), goal = middle(to), gathered = 0.42;
@@ -74,6 +80,16 @@ export function comesForward(card: HTMLElement, colour: string, ms: number): Ani
   ], { duration: ms, fill: 'forwards' });
 }
 
+/** Paper is thrown from both sides of the table, `after` ms from now. */
+export function cheers(after: number): void {
+  if (still()) return;
+  setTimeout(() => {
+    if (!sheet) return;
+    const { width, height } = sheet.el.getBoundingClientRect(), colours = ['#ffe89a', '#f4bb2f', '#d5402f', '#fffaf0', '#0f8a55', '#3b96d6'];
+    sheet.bits.add([-1, 1].flatMap((side) => [0, 260, 620].flatMap((late) => burst(scrap, { x: side < 0 ? 0 : width, y: height * 0.9, dx: -side * 0.75, dy: -1, wide: 0.7, n: 26, speed: Math.hypot(width, height) * 0.92, colours, size: 0.95, after: late, falls: 760, lives: 1700 }))));
+  }, after);
+}
+
 const FOIL = ['#ffe89a', '#f4bb2f', '#d5402f', '#fff6d0', '#e59a1e'];
 /** Foil comes off a packet, at a place on the page. */
 export function foil(x: number, y: number, n: number, way = 0): void {
@@ -96,11 +112,13 @@ export { useCovered } from '../../../../turning';
 
 /** A slice of the pile is so wide, for its painting. */
 export const SLICE = 160;
+/** And a tile of the pack on a phone. */
+export const TILE = 250;
 /** The pictures of these cards, fetched and unpacked before they are turned up: at most `most` ms are waited for them. Then, before
- *  one of them can be taken, their paintings as they lie on the pile. */
-export function atHand(names: readonly string[], cards: Record<string, PackCard>, most: number): Promise<unknown> {
+ *  one of them can be taken, their paintings as they lie on the pile. On a phone (`tiles`) the paintings are what lies in the pack, and the cards come after. */
+export function atHand(names: readonly string[], cards: Record<string, PackCard>, most: number, tiles = false): Promise<unknown> {
   const all = (of: 'face' | 'art', width: number) => Promise.all(names.flatMap((n) => (cards[n]?.[of] ? [unpack(drawn(cards[n][of]!), width)] : [])));
-  const faces = all('face', 320);
-  void faces.then(() => all('art', SLICE));
-  return Promise.race([faces, new Promise((done) => { setTimeout(done, most); })]);
+  const first = tiles ? all('art', TILE) : all('face', 320);
+  void first.then(() => (tiles ? all('face', 320) : all('art', SLICE)));
+  return Promise.race([first, new Promise((done) => { setTimeout(done, most); })]);
 }

@@ -130,6 +130,15 @@ def test_a_lead_promises_what_their_likely_best_answer_leaves():
     assert better / deals < bets.LIKELY + 0.05, "and mostly none that is better"
 
 
+# A cat that beat all thirteen of theirs had "0 ... +4" over the sunbeam and "+3 ... 6" over the bowl: one of them spoils the sunbeam, and is named
+# (a player, 2026-12-29). Where more than one brings the least, nobody is.
+def test_the_one_cat_that_brings_the_worst_of_a_lead_is_named():
+    t = Table("brigadier sneaky:0", "eclipse sleek:1 sleek:2 sleek:3", lies="sneaky:1@sunbeam sneaky:2@sunbeam")
+    worst = [bet(t.h, 0, t.cat("brigadier", 0), place) for place in (E.SUNBEAM, E.BOWL)]
+    assert [b["lost"] for b in worst] == [None, None] and [b["won"]["you"]["points"][0] for b in worst] == [0, 6]
+    assert [b["answered"]["you"]["worst"]["points"] for b in worst] == [["eclipse"], []]
+
+
 # The same with their hand in sight: no guess is left in it, and the cats of their deck are out of it.
 def test_a_lead_is_sure_of_what_is_seen():
     answers = ("toby", "sleek:9", "fluffy:2")
@@ -218,6 +227,14 @@ def test_nothing_on_the_board_hangs_on_what_lies_hidden():
                 assert GAME.board(other, seat) == GAME.board(h, seat)
             E.play(h, rng.choice(E.legal(h)))
     assert blankets
+
+
+# 29: her trade came out of nothing for whoever met it. Both see where she could trade as long as she may still come, and the trade then happens there alone.
+def test_where_the_princess_could_trade_is_told_before_she_is_led():
+    of = {"lies": f"{cats(2, 'bowl')} sneaky:7@couch", "their_lies": "sneaky:8@bowl sneaky:9@couch"}
+    h = Table(f"mayhem {CALM}", f"sneaky:9 {CALM}", **of).h
+    assert [GAME.board(h, seat)[who]["trades_at"] for seat, who in (("p1", "you"), ("p2", "foe"), ("p1", "foe"))] == [["bowl"], ["bowl"], []]
+    assert [place for place in E.PLACES if "sneaky:7" in (t := played("mayhem", "sneaky:9", place, **of)).at(1, place) or "sneaky:0" in t.at(1, place)] == ["bowl"]
 
 
 # The sign between the two cats says which number wins, and the lesson names cats that really win, those that bring both home, and when none does.

@@ -1,7 +1,7 @@
 /**
  * Cards in the hand on the pages of a draft: a press does the usual thing with a card, a drag carries it to a place, resting
- * on it or pressing it long holds it up to be read. A finger's tap on one that cannot be read where it lies holds it up first, and
- * a tap on that does the usual thing. A card is marked with `data-card` (`asCard`), a place with `data-drop`. A sign of the page is
+ * on it or pressing it long holds it up to be read. A finger's tap on one that cannot be read where it lies shows it large first, over the
+ * page or at the place the page has for that (`onLook`), and the next tap on it does the usual thing. A card is marked with `data-card` (`asCard`), a place with `data-drop`. A sign of the page is
  * told as at every table (`table/reading.ts`).
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
@@ -11,7 +11,7 @@ import { say } from '../../../audio';
 import type { Look } from '../../../here';
 import { useReading } from '../../../reading';
 import type { PackCard } from './api';
-import { Air, DEAF_MS, comesDown, edgeOf, pan, still, useCovered } from './feel';
+import { Air, DEAF_MS, comesDown, edgeOf, pan, shakes, still, useCovered } from './feel';
 import { READABLE, Reading, type Does } from './reading';
 import { Meaning } from './signs';
 
@@ -21,7 +21,9 @@ const PRESS_MS = 430;
 const SPOT = 60; // px: so near is the same spot
 const PULL = 12; // px: a card that is held up under the finger comes along from here on
 const CARRIED = 150; // px: so wide hangs a card in the hand that lay there as a line, or was held up
-const LINE = '.dr-line';
+/** What shows a part of a card only, with the whole of it under that. */
+const LINE = '.dr-line, .dr-tile';
+const NO_MS = 2600; // so long it stands there why not, unless something is pressed
 
 /** What an element needs that is a card. (`data-look`: it is no sign of the page, whatever it is called.) */
 export const asCard = (name: string, called = name) => ({ 'data-card': name, 'data-look': '', role: 'button', tabIndex: 0, 'aria-label': called });
@@ -65,7 +67,7 @@ const Carry = createContext<Carried | null>(null);
 /** What is being carried, and over what. */
 export const useCarried = () => useContext(Carry);
 
-export function Cards({ cards, came = '', does = () => null, why = () => undefined, note = () => undefined, onTap = () => undefined, onDrop = () => undefined, onShow, children, className }: {
+export function Cards({ cards, came = '', does = () => null, why = () => undefined, note = () => undefined, no = () => undefined, onTap = () => undefined, onDrop = () => undefined, onShow, looked = null, onLook, children, className }: {
   cards: Record<string, PackCard>;
   /** Another word whenever all of it is laid out anew (the next pack): for a moment nothing of that is taken. */
   came?: string;
@@ -75,10 +77,15 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
   why?: (name: string) => string | undefined;
   /** And what else is to be known of it here, that does not stand on it. */
   note?: (name: string) => string | undefined;
+  /** Why the usual thing cannot be done with it now. */
+  no?: (name: string) => string | undefined;
   onTap?: (name: string) => void;
   onDrop?: (name: string, place: string) => void;
   /** The card a finger holds up, before it does anything with it. */
   onShow?: (name: string | null) => void;
+  /** The page has a place where the card a finger has touched stands large (`data-large`); null: a press beside all cards. `looked`: the one it touched last. */
+  onLook?: (name: string | null) => void;
+  looked?: string | null;
   children: ReactNode;
   className?: string;
 }) {
@@ -86,8 +93,9 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
   const copy = useRef<HTMLDivElement>(null);
   const [carried, setCarried] = useState<Carried | null>(null);
   const [read, setRead] = useState<Read | null>(null);
-  const live = useRef({ does, onTap, onDrop, carried, read });
-  live.current = { does, onTap, onDrop, carried, read };
+  const [why_not, setNo] = useState<{ at: HTMLElement; words: string; n: number } | null>(null);
+  const live = useRef({ does, no, onTap, onDrop, carried, read, looked, onLook });
+  live.current = { does, no, onTap, onDrop, carried, read, looked, onLook };
   const press = useRef<(e: PointerEvent, at: HTMLElement | null, shown?: HTMLElement) => void>(() => undefined);
   const [page, setPage] = useState<HTMLElement | null>(null);
   const [sign, setSign] = useState<Look | null>(null);
@@ -111,9 +119,9 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
     /** `shown`: the card held up, where it is that one which is pressed. `kept`: so long that it is held up now, under the finger. `held`: a button
      *  of its own, which only shows its card to a finger that stays. */
 
-    let pressed: { pointer: number; name: string; el: HTMLElement; shown?: HTMLElement; x: number; y: number; touch: boolean; leafs: boolean; rolls: boolean; deaf: boolean; held: boolean; kept?: boolean } | null = null;
+    let pressed: { pointer: number; name: string; el: HTMLElement; shown?: HTMLElement; x: number; y: number; touch: boolean; rolls: boolean; deaf: boolean; held: boolean; kept?: boolean } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let leans: HTMLElement | null = null; // the card the pointer lies on
+    let under: HTMLElement | null = null; // the card the pointer lies on
     let rests: { x: number; y: number } | null = null; // where the mouse has lain since it was let go: what comes under it by itself is not wanted closer
     let pressedLong = false; // the click that ends it is none
     const hand = { x: 0, y: 0, atX: 0, atY: 0, lean: 0, frame: 0 };
@@ -158,11 +166,6 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
       empty();
       setCarried(null);
     };
-    const flat = () => {
-      leans?.style.removeProperty('--tx');
-      leans?.style.removeProperty('--ty');
-      leans = null;
-    };
     const begin = (e: PointerEvent, at: HTMLElement | null, shown?: HTMLElement) => {
       if (live.current.carried) {
         if (pressed?.pointer !== e.pointerId && !e.isPrimary) return; // another finger
@@ -172,9 +175,10 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
       if (e.button !== 0) return;
       if (live.current.read && !shown) setRead(null);
       pressedLong = false;
-      if (!at) return;
+      setNo(null);
+      if (!at) return e.pointerType !== 'mouse' ? live.current.onLook?.(null) : undefined;
       const touch = e.pointerType !== 'mouse';
-      pressed = { pointer: e.pointerId, name: at.dataset.card!, el: at, shown, x: e.clientX, y: e.clientY, touch, leafs: touch && !shown && at.closest('[data-leaf]') !== null, rolls: touch && !shown && inRoll(at), deaf: !shown && deaf(at, e.clientX, e.clientY), held: !shown && at.matches('button') };
+      pressed = { pointer: e.pointerId, name: at.dataset.card!, el: at, shown, x: e.clientX, y: e.clientY, touch, rolls: touch && !shown && inRoll(at), deaf: !shown && deaf(at, e.clientX, e.clientY), held: !shown && at.matches('button') };
       if (touch) {
         timer = setTimeout(() => {
           if (!pressed) return;
@@ -200,9 +204,7 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
       const own = whole ? copyOf(whole) : by.el.cloneNode(true) as HTMLElement;
       for (const mark of ['data-card', 'data-glide', 'style', 'role', 'tabindex']) if (whole || mark.startsWith('data')) own.removeAttribute(mark);
       if (whole) own.className = 'dr-copy';
-      own.style.removeProperty('--tx');
-      own.style.removeProperty('--ty');
-      flat();
+      under = null;
       by.el.dataset.lifted = '';
       Object.assign(hand, { x: e.clientX, y: e.clientY, atX: by.x, atY: by.y, lean: 0 });
       cancelAnimationFrame(hand.frame);
@@ -214,12 +216,7 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
     const move = (e: PointerEvent) => {
       if (rests && Math.hypot(e.clientX - rests.x, e.clientY - rests.y) > 3) {
         rests = null;
-        if (leans && !pressed && e.pointerType === 'mouse' && !live.current.read) wants(leans);
-      }
-      if (leans && !pressed && e.pointerType === 'mouse') { // it leans to the pointer that lies on it
-        const r = leans.getBoundingClientRect();
-        leans.style.setProperty('--tx', `${((e.clientX - r.left) / r.width - 0.5) * 2}`);
-        leans.style.setProperty('--ty', `${((e.clientY - r.top) / r.height - 0.5) * 2}`);
+        if (under && !pressed && e.pointerType === 'mouse' && !live.current.read) wants(under);
       }
       if (pressed?.pointer !== e.pointerId) return;
       const far = Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y);
@@ -228,7 +225,7 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
         clearTimeout(timer);
         if (pressed.held) return;
         const aside = Math.abs(e.clientX - pressed.x), down = e.clientY - pressed.y;
-        if (!pressed.kept && ((pressed.leafs && aside > down * 0.9) || (pressed.rolls && Math.abs(down) > aside * 0.9))) { // the finger leafs through the pack, or pushes the list up
+        if (!pressed.kept && pressed.rolls && Math.abs(down) > aside * 0.9) { // the finger pushes the list up
           pressed = null;
           return;
         }
@@ -241,6 +238,15 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
         if (over !== null && over !== pressed.el.closest<HTMLElement>('[data-drop]')?.dataset.drop) say('aim', { pan: pan(e.clientX) });
         setCarried({ name: pressed.name, over });
       }
+    };
+    /** It cannot be: it says so where it lies. */
+    const refuses = (name: string, at: HTMLElement): boolean => {
+      const words = live.current.no?.(name);
+      if (!words) return false;
+      say('refuse');
+      shakes(at);
+      setNo({ at, words, n: performance.now() });
+      return true;
     };
     /** The usual thing is done with it. */
     const act = (name: string, from: Went) => {
@@ -259,8 +265,9 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
       if (!was) return;
       if (carrying) {
         const card = held(), from = card?.getBoundingClientRect(), place = placeAt(e.clientX, e.clientY);
+        const goes = place !== null && !(place === 'mine' && live.current.does(was.name) === '+' && refuses(was.name, was.el));
         moved.set(was.name, { from: from ?? null, card: card ?? undefined });
-        if (place !== null) live.current.onDrop(was.name, place);
+        if (goes) live.current.onDrop(was.name, place);
         requestAnimationFrame(() => { // the page has drawn what came of it
           empty();
           if (moved.delete(was.name) && was.el.isConnected) home(was.el, from, card);
@@ -270,9 +277,24 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
       }
       if (was.kept) pressedLong = true;
       if (was.deaf || was.kept || was.held) return;
-      const does = live.current.does(was.name);
-      if (was.shown ? !does : !does || (was.touch && was.el.clientWidth <= READABLE)) return setRead(was.shown ? null : { name: was.name, at: was.el, way: was.touch ? 'finger' : 'pinned', told: !does });
-      went.current = { at: performance.now(), x: e.clientX, y: e.clientY, row: was.leafs ? was.el.closest('[data-leaf]') : null };
+      const does = live.current.does(was.name), { looked, onLook } = live.current, large = was.el.dataset.large !== undefined;
+      if (onLook && was.touch && !was.shown && (large ? !does : !does || looked !== was.name)) {
+        say('lift', { pan: pan(e.clientX), gain: -4 });
+        return onLook(large ? null : was.name);
+      }
+      if (does && refuses(was.name, was.shown ?? was.el)) return;
+      if (onLook && was.touch) { // it goes from where it stands large
+        const face = was.shown ?? root.current?.querySelector<HTMLElement>('[data-large] > .mx-face');
+        went.current = { at: performance.now(), x: e.clientX, y: e.clientY, row: null };
+        setRead(null);
+        say('take', { pan: pan(e.clientX) });
+        return act(was.name, { from: face?.getBoundingClientRect() ?? null, card: face ?? undefined });
+      }
+      if (was.shown ? !does : !does || (was.touch && was.el.clientWidth <= READABLE)) {
+        say(was.shown ? 'back' : 'lift', { pan: pan(e.clientX), gain: -4 });
+        return setRead(was.shown ? null : { name: was.name, at: was.el, way: was.touch ? 'finger' : 'pinned', told: !does });
+      }
+      went.current = { at: performance.now(), x: e.clientX, y: e.clientY, row: null };
       setRead(null);
       say('take', { pan: pan(e.clientX) });
       act(was.name, { from: was.shown?.getBoundingClientRect() ?? null, card: was.shown });
@@ -281,10 +303,9 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
       if (e.pointerType !== 'mouse' || e.buttons) return;
       clearTimeout(timer);
       const at = cardAt(e.target), { read } = live.current;
-      if (at !== leans) {
-        flat();
+      if (at !== under) {
         if (at) say('over', { pan: pan(e.clientX) });
-        leans = at;
+        under = at;
       }
       if (read?.way === 'rests' && read.name !== at?.dataset.card) setRead(null);
       if (at && !rests && (!read || read.way === 'rests')) wants(at);
@@ -300,7 +321,7 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
     const leave = () => {
       if (pressed) return;
       clearTimeout(timer);
-      flat();
+      under = null;
       if (live.current.read?.way === 'rests') setRead(null);
     };
     const key = (e: KeyboardEvent) => {
@@ -314,6 +335,7 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
           e.preventDefault();
           const name = at.dataset.card!;
           if (!live.current.does(name)) return setRead({ name, at, way: 'pinned' });
+          if (refuses(name, at)) return;
           say('take');
           act(name, { from: null });
         }
@@ -354,9 +376,23 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
       <div ref={root} className={`dr ${className ?? ''}`} data-carrying={carried ? '' : undefined}>{children}<Air /></div>
       <div ref={copy} className="dr-carried" aria-hidden />
       {read && cards[read.name] && <Reading key={read.name} {...read} card={cards[read.name]} why={why(read.name)} note={note(read.name)} does={does(read.name)} onClose={() => setRead(null)} onBeside={beside} onPress={(e, face) => press.current(e, read.at, face)} />}
+      {why_not && <No key={why_not.n} at={why_not.at} words={why_not.words} onOver={() => setNo(null)} />}
       {sign?.at && !read && !carried && <Meaning at={sign.at} finger={sign.pinned ? pointer.current : null} onClose={() => setSign(null)} />}
     </Carry.Provider>
   );
+}
+
+/** Why not, over the card it is about, until something is pressed. */
+function No({ at, words, onOver }: { at: HTMLElement; words: string; onOver: () => void }) {
+  const own = useRef<HTMLParagraphElement>(null), over = useRef(onOver);
+  over.current = onOver;
+  useLayoutEffect(() => {
+    const box = own.current!, r = at.getBoundingClientRect(), low = innerHeight <= LOW, free = low ? 6 : (document.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0) + 6;
+    Object.assign(box.style, { left: `${Math.max(8, Math.min(innerWidth - 8 - box.offsetWidth, r.left + r.width / 2 - box.offsetWidth / 2))}px`, top: `${Math.max(free, r.top + r.height * 0.42 - box.offsetHeight / 2)}px` });
+    const timer = setTimeout(() => over.current(), NO_MS);
+    return () => clearTimeout(timer);
+  }, [at]);
+  return <p ref={own} className="t-note t-stuff" role="status">{words}</p>;
 }
 
 /** How cards come that were not there before: `out` of the packet they were in, `over` the table from the hand of a neighbour (both

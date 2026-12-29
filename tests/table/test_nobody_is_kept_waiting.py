@@ -9,12 +9,16 @@ import threading
 import pytest
 
 from src.ai.yugioh.port import SEATS, DuelGame
+from src.engine.cat_house import ROUNDS
 from src.server import guests
 from src.server.routes import table
 from src.table import store
 from src.table.game import Dealt, Setup, table_game
+from src.table.games.cats import GAME as CATS
 from src.table.games.yugioh import GAME as YUGIOH
 from src.table.match import Match
+from tests.table.cats_house import CALM
+from tests.table.cats_house import Table as House
 from tests.table.matches import begin, enabled, theirs
 from tests.table.mtg_table import do
 from tests.table.mtg_table import table as laid
@@ -141,6 +145,19 @@ def test_a_press_is_said_to_lose_the_match_only_where_it_surely_does_and_another
         match = Match("guess", Setup("yugioh", ("warrior", "goat"), 0, "regular", seed), Laid())
         guesses = [a.id for a in match.legal() if a.kind == "guess"]
         assert [match.loses([a]) for a in guesses] == [False, True, False], "nothing they can hold there answers a summon"
+
+
+# Cats, 29: at 2 points to 18 the last cat came back to the hand with a warning, for Madam Inkblot asks something before the match is over; and every
+# answer to that loses as well. Where one of them wins, whoever plays the other cat is warned.
+@pytest.mark.parametrize("they_have, warned", [("sleek:5@bowl sleek:4@bowl sleek:3@bowl sleek:5@sunbeam sleek:4@sunbeam", False), ("sleek:5@sunbeam sleek:4@sunbeam", True)])
+def test_a_question_before_the_end_spares_nothing_if_every_answer_loses(they_have, warned):
+    class Laid(type(CATS)):
+        def deal(self, setup):
+            return Dealt(House(f"sleek:2 {CALM}", "sleek:1 inkblot", lies=they_have, round=ROUNDS).lead("sleek:2", "sunbeam").h, SEATS, {SEATS[0]: self.bot(SEATS[0], "Snack Rush", "regular", 1)})
+    match = Match("last", Setup("cats", ("Snack Rush", "Couch Empire"), 1, "regular", 1), Laid())
+    plain, asks = [a.id for a in match.legal()]
+    assert match.ahead([plain])["lost"] and not match.ahead([asks])["lost"] and match.moves_after([asks], match.you), "the scene is not the one"
+    assert match.loses([plain]) is warned
 
 
 # 24: a setting can be put on and off for ever. Fourteen requests with a line of 4,000 of those held every thread of the tables for more than a minute.

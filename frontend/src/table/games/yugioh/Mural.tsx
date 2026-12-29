@@ -46,6 +46,16 @@ function Leader({ deck }: { deck: string }) {
   return plain && art ? <img key={art} className="yg-mural" data-plain="" src={address(art)} alt="" /> : <canvas key={key} ref={canvas} className="yg-mural" />;
 }
 
+/** Where the painting has burnt its way through the wall it glows on, and small sparks go up from its edge. A few small things, so that a page left alone is no
+ *  photograph and no machine has to paint the whole of it anew. */
+const SPARKS = Array.from({ length: 18 }, (_, i) => {
+  const any = (k: number) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1, right = i % 6 === 5; // the same each time, and in no row
+  return { left: `${right ? 95 + any(1) * 4 : 6 + any(1) * 13}%`, top: `${12 + any(2) * 86}%`, '--wide': `${4 + any(3) ** 2 * 8}px`, '--goes': `${(any(4) - 0.35) * 90}px`, '--up': `${-70 - any(5) * 150}px`, animationDuration: `${5.2 + any(6) * 5}s`, animationDelay: `${-any(7) * 10}s` } as CSSProperties;
+});
+function Sparks({ deck }: { deck: string }) {
+  return <span className="yg-sparks" aria-hidden style={{ '--el': lightOf({ attribute: fiveOf(deck)[0]?.[2] }) } as CSSProperties}>{SPARKS.map((style, i) => <i key={i} style={style} />)}</span>;
+}
+
 interface Fanned { deck: string; x: number; y: number; from: [number, number]; w: number }
 /** The leader in the middle, the others to either side. */
 const SPOT = [0, -1, 1, -2, 2], POINTS = 110, STAYS = 1700;
@@ -114,5 +124,5 @@ export function Mural({ you, foe, going }: { you: string; foe: string; going?: b
   const own = useRef<HTMLSpanElement>(null), [page, setPage] = useState<HTMLElement | null>(null);
   useEffect(() => setPage(own.current?.closest<HTMLElement>('.t-table') ?? null), []);
   useEffect(() => { for (const deck of [you, foe]) void relief(deck); }, [you, foe]); // they are in the floor of the match that is asked for next
-  return <span className="yg-door" ref={own} data-going={going || undefined}><img className="yg-door-floor" src={floor} alt="" /><Leader deck={you} />{page && <Fan at={page} />}</span>;
+  return <span className="yg-door" ref={own} data-going={going || undefined}><img className="yg-door-floor" src={floor} alt="" /><Leader deck={you} /><Sparks deck={you} />{page && <Fan at={page} />}</span>;
 }

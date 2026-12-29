@@ -305,6 +305,20 @@ def test_a_card_lands_where_the_table_says():
     assert [Scene(hand=[name]).do("set", name).d.back[0].index(None) for name in ("Mirror Force", "Pot of Greed")] == [0, 0]
 
 
+# 29 December 2026: "What it let pass is written on it, for both of you", and after a dozen small things a summon of 1900 was not.
+def test_a_card_that_has_seen_much_still_tells_the_greatest_of_each_kind():
+    s = Scene(their_backs=["Mirror Force"])
+    b = next(b for b in s.d.back[1] if b)
+    b.born = s.d.turn - 1
+    told = lambda: {kind: max(n for k, n in b.seen if k == kind) for kind, _ in b.seen}
+    for _ in range(12):
+        Y._let_pass(s.d, 1, ("chain", 0))
+    Y._let_pass(s.d, 1, ("summon", 1400))
+    for n in (300, 1900, 500):
+        Y._let_pass(s.d, 1, ("summon", n))
+    assert told() == {"chain": 0, "summon": 1900} and len(b.seen) == 12
+
+
 # ---- what the page is told of a move, beat by beat
 
 def beats(s: Scene, *moves: tuple, seat: str = ME) -> list[dict]:
@@ -363,7 +377,7 @@ def test_what_still_lies_face_down_is_seen_when_the_match_is_over():
 
 # 22, the promise: deal everything a side cannot see anew, and its board, its moves, and what a visiting AI is told and advised do not change.
 def test_nothing_a_side_reads_hangs_on_what_is_hidden():
-    match, rng, looked = Match("0" * 16, Setup("yugioh", ("warrior", "goat"), None, "regular", 2, guest=0)), random.Random(2), 0
+    match, rng, looked = Match("0" * 16, Setup("yugioh", ("warrior", "goat"), None, "regular", 3, guest=0)), random.Random(3), 0
 
     def reads(game: DuelGame, advised: bool) -> list:
         d, shown = HAND.decision(game), GAME.board(game, match.guest)

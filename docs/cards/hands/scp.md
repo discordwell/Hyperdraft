@@ -5,119 +5,34 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - E = scp2-desk: knows card games, at a desk, Regular and then Hard
 - X = scp2-wiki: reads the wiki first and plays to win, Hard and then Regular
 - Q = scp2-phone: on a phone held sideways, Regular and then Hard
+- F = scp3-desk: knows card games, at a desk, Regular and then Hard
+- Y = scp3-wiki: reads the wiki first and plays to win, Hard and then Regular
+- R = scp3-phone: on a phone held sideways, Regular and then Hard
 
 ## WRONG
 
-### X7 WRONG: the wiki's picture of the table points at things that are not there or lie under the list
-where: match 1, after the end, picture 090
-did: "Look back" on the last page, then the book at the top, with the list "What happened" still open
-expected: that each bright spot shows a thing I can ask about
-saw: "Serpent-Speaker Ilya" and "Chief Sato" name two empty dark patches (both figures are gone from the table after the win); behind the list "What happened" three spots are cut out where cells 3 and 4, my hand and the match box would be, and one sees green pieces of the list in them
-
-### Q19 WRONG: in the wiki the names of the cards on my table lie on one another
-where: match 2, turn 8, picture 175
-did: pressed the book at the top during my turn
-expected: each card's name to be readable, and each to have its own place to press
-saw: "The Recursive Hallway" half under "The Blindfold Theater", "The Quiet Motorcade" under "The Hostile Benefactor" and "The Debt Chapel", "Rook Team Helix" and "Agent No-Name" cut by their neighbours
-cleared up (picture 182): the wiki's search answers it: "No. A cell holds one card. The Night-Shift Archivist changes it for another, and Witness Relocation takes it back into your hand." The table itself never says it
+### F9 WRONG: a card I have seen in the office turns its back again, and I took that for its being gone
+where: match 2, turn 8 to turn 10, pictures 180, 184, 189
+did: saw The Amnestic Broadcast in the office in turn 8; it stood face up in the office window until my turn ended
+expected: that it stays face up while it is still there, as the window shows known cards among backs; so five backs in turn 9 told me it had been laid in cell 4
+saw: in turn 10 I found The Amnestic Broadcast in the office again; it had been there all the time, shown as a back in turns 9 and 10
 
 
 ## CANNOT TELL
 
-### X5 CANNOT TELL: a card with 5 heat gets no more of it, and nothing told me so
-where: match 1, turns 6 to 8, pictures 071, 077, 085, 088
-did: broke in while cell 1 and cell 3 had 5 heat each
-expected: 6, because the deck's page says "Captain Nora Rem: When the thieves break in, every other laid card gets 1 heat"
-saw: cells 1 and 3 stay at 5; the list says only "Cell 2: +1 heat, Cell 4: +1 heat"
-
-### X6 CANNOT TELL: the guards had a monster ready and left it lying
-where: match 1, rounds 5 to 7, pictures 068 and 075
-did: left cell 4 alone in round 5, with 1 heat on it
-expected: with 1 heat The Oracle Mold can be locked up in the guards' next turn, so when they did not, I took the card for a lie or a big monster
-saw: they gained money instead, and locked The Oracle Mold up one round later
-cleared up (point 5): I asked the wiki "how much heat can a card have", and it said "5 heat at most." (picture 089). On the table, and under "Heat" on the page "Words and signs", it does not stand.
-
-### X9 CANNOT TELL: one of my doors was passed over without a word
-where: match 2, round 5, pictures 127 to 129 and 134
-did: closed The Black Vault with 1 money in hand; behind it stood Containment Door Zero, which costs 2 to close
-expected: to be told at that door that I cannot pay, or a line in the list
-saw: the next door I was asked about was The Recursive Hallway; Containment Door Zero stands neither on the way nor in the list
-added to point 8 (picture 145): it stands in the list a second time, in round 7: "which burns 2 cards: , The Last Shepherd. The thieves gain 2 money." When the match was over their hand lay open, and The Twelve-Minute God was in it.
-
-### X10 CANNOT TELL: two small laughing masks on the last page say nothing
-where: match 2, the end, pictures 143 and 144
-did: rested the mouse on them
-expected: words, as the same mask on the game's first page says "Won on Hard." when the mouse rests on it
-saw: nothing came; one mask is larger than the other
-added to point 10: looking again, my mouse (758,562) rested between the two masks and on neither, so that nothing came may be my doing. On the first page the larger one stands for the match won on Hard, so the smaller is probably Regular (picture 147).
-
-### Q5 CANNOT TELL: how far a card must be pulled before it counts as played
-where: match 1, turn 5, picture 066-1
-did: pulled The Quiet Motorcade from my hand to the left and a little upwards, to a place just at the upper edge of my cards, and let go
-expected: played, since other cards were played when I let go of them a little further up
-saw: nothing played, and another card, Marshal Rane Cross, stood raised instead. Nothing said that I had not gone far enough
-
-### Q10 CANNOT TELL: whether the 6 of The Bureaucratic Labyrinth already counts my cards
-where: match 1, turn 8, pictures 094 and 095
-did: held the door to read it, with 5 cards in my hand
-expected: to be told what it costs me now and what it would cost with a card less
-saw: "Closed. Strength 6. 1 stronger for each card in the thieves' hand." read like that it is 6 and 5 more; the button "Break it -5" for a crew of power 1 says it is 6 in all
-
-### Q16 CANNOT TELL: how I get my own card out of a cell again
-where: match 2, turn 5, pictures 152 and 153
-did: had laid The Midnight Budget as a lie behind my three doors in cell 1; the thieves did not come; now wanted to lay The Clockwork Saint there
-expected: a way to take the lie back, to throw it away or to lay the new card over it; pressing the card would say so
-saw: "A card lies here already" while I held the new card over the cell; the window about the lie names only what it burns. Nothing on the page says whether the cell stays taken for good
-
-### Q17 CANNOT TELL: that a post let go of over a cell is laid there as a lie
-where: match 2, turn 5, picture 158
-did: pulled The Reality Anchors, a post for 3 money, up onto the board and let go over cell 3, as I had played cards by letting go somewhere on the board in match 1
-expected: 3 money gone and the post at work
-saw: it lay in cell 3 as a lie, no money gone. "Undo" gave it back; the place for posts is the row above (picture 159), and only a yellow frame there says so while I hold the card
-
-### Q18 CANNOT TELL: what The Broken Curfew did, with which the thieves walked past both my doors
-where: match 2, round 6 to 7, pictures 167-1, 167-3, 168, 170
-did: had two doors before cell 2 and 1 money, enough for "0" and "1", and waited to be asked "Close it" as twice before; afterwards opened "What happened" and pressed the line of that card
-expected: to be asked at each door, or to be told why not, and to be able to read the card that did it
-saw: "The Red Rite plays The Broken Curfew: cell 2", "Behind the last door: The Clockwork Saint". No question at the doors, both still stand open. The line leads back to that moment but the card's own words are nowhere to be read there
-cleared up a turn later (picture 173-2): the card's words show for a moment while it is played: "The thieves break in. The guards can close no more doors this time." In round 6 I had only got to see its back and then the theft; the list of what happened still does not give the words
-
 
 ## UNFINISHED
-
-### E7 UNFINISHED: the same question, close this door or not, is asked in two different forms
-where: match 2, turn 4 of the thieves, picture 086 against 087 and 094 (written down after the match)
-did: was asked at the first door ever in my match, and again at the next ones
-expected: the same two buttons each time
-saw: the first time a green box over the picture, "Choose one", "Close The Bureaucratic Labyrinth: 1" and "Leave The Bureaucratic Labyrinth open"; from the next door on two yellow strips, "Close it −1" and "Leave it open"
-
-### X4 UNFINISHED: on the last page the words under "Behind the other curtains" are squeezed
-where: match 1, the end, picture 087
-did: won, and looked at the page that came
-expected: each card with its name and "A lie" readable side by side, as in the row of the loot above
-saw: names set in narrow columns of three lines, "A lie" broken into "A" and "lie" under three of the four, but on one line under the fourth
-
-### Q9 UNFINISHED: the name of a door lies half on the door frame
-where: match 1, turn 7, picture 088
-did: came to The Night Desk
-expected: the name inside the door, as with the other doors
-saw: "The Night Desk" lies across the lower edge of the frame above the door
-
-### Q12 UNFINISHED: the elbow of the leader touches the words about her deck
-where: between the matches, picture 115
-did: chose The Long Corridor on the first page
-expected: picture and words apart, as with the other decks
-saw: her arm with the folder reaches out of the stage up to the last letter of "Put strong doors in front of a cell, and keep"
 
 
 ## Mended, or meant so
 
-### ~~E1 WRONG: the clipboard of the woman in the big picture lies over the first letter of the deck's name~~
+### ~~E1 WRONG: the clipboard of the woman in the big picture lies over the first letter of the deck's name~~  (also Q12)
 where: first page, before match 1, picture 003
 did: pressed "The Long Corridor" on the right, under "Against"
 expected: the name stands free, as "The Black Files" did in picture 002
 saw: the clipboard's corner touches and covers part of the "T" of "The Long Corridor"
 **looked up:** mended in 63cb4772b8
+**looked up:** Q12: the same leader, moved in since
 
 ### ~~E2 WRONG: in "the cells lie open" the word "lie" is underlined as if it were the game's word for a trap~~
 where: match 1, turn 1, the book, picture 024
@@ -154,6 +69,13 @@ expected: "The Red Rite breaks into cell 1", as the top names the thieves' other
 saw: "Your turn" above "Choose one: Close The Bureaucratic Labyrinth: 1 / Leave The Bureaucratic Labyrinth open"; for a moment I thought their turn was already over
 **looked up:** mended in f047378716: the top says that they break into the cell
 
+### ~~E7 UNFINISHED: the same question, close this door or not, is asked in two different forms~~
+where: match 2, turn 4 of the thieves, picture 086 against 087 and 094 (written down after the match)
+did: was asked at the first door ever in my match, and again at the next ones
+expected: the same two buttons each time
+saw: the first time a green box over the picture, "Choose one", "Close The Bureaucratic Labyrinth: 1" and "Leave The Bureaucratic Labyrinth open"; from the next door on two yellow strips, "Close it −1" and "Leave it open"
+**looked up:** mended in 9f81e0e378: on a slow machine the frame asked too, before the corridor stood; now only the door asks
+
 ### ~~X1 CANNOT TELL: the wiki gives two different lengths for a match~~
 where: before match 1, wiki, "How to play", pictures 004 and 014
 did: read "How a match goes" and then the small questions under "Guards and thieves"
@@ -175,6 +97,36 @@ expected: to read what I am breaking in for, as the name stood there before I pr
 saw: the yellow "Break in" covers the name, only "old" is left of it
 **looked up:** mended in f047378716: the strip stands over the name
 
+### ~~X4 UNFINISHED: on the last page the words under "Behind the other curtains" are squeezed~~
+where: match 1, the end, picture 087
+did: won, and looked at the page that came
+expected: each card with its name and "A lie" readable side by side, as in the row of the loot above
+saw: names set in narrow columns of three lines, "A lie" broken into "A" and "lie" under three of the four, but on one line under the fourth
+**looked up:** mended in c95a3e92c0: the other curtains have a row of their own, each name in one line
+
+### ~~X5 CANNOT TELL: a card with 5 heat gets no more of it, and nothing told me so~~
+where: match 1, turns 6 to 8, pictures 071, 077, 085, 088
+did: broke in while cell 1 and cell 3 had 5 heat each
+expected: 6, because the deck's page says "Captain Nora Rem: When the thieves break in, every other laid card gets 1 heat"
+saw: cells 1 and 3 stay at 5; the list says only "Cell 2: +1 heat, Cell 4: +1 heat"
+**looked up:** mended in 83121b07ed: at 5 the heat says that it is the most there can be
+
+### ~~X6 CANNOT TELL: the guards had a monster ready and left it lying~~
+where: match 1, rounds 5 to 7, pictures 068 and 075
+did: left cell 4 alone in round 5, with 1 heat on it
+expected: with 1 heat The Oracle Mold can be locked up in the guards' next turn, so when they did not, I took the card for a lie or a big monster
+saw: they gained money instead, and locked The Oracle Mold up one round later
+cleared up (point 5): I asked the wiki "how much heat can a card have", and it said "5 heat at most." (picture 089). On the table, and under "Heat" on the page "Words and signs", it does not stand.
+**looked up:** meant so: the computer left it for a round; its strength is not touched, it stands in scp.balance.md
+
+### ~~X7 WRONG: the wiki's picture of the table points at things that are not there or lie under the list~~  (also Q19)
+where: match 1, after the end, picture 090
+did: "Look back" on the last page, then the book at the top, with the list "What happened" still open
+expected: that each bright spot shows a thing I can ask about
+saw: "Serpent-Speaker Ilya" and "Chief Sato" name two empty dark patches (both figures are gone from the table after the win); behind the list "What happened" three spots are cut out where cells 3 and 4, my hand and the match box would be, and one sees green pieces of the list in them
+**looked up:** passed on: the wiki's picture of the table belongs to all twelve games, see frame-asks.md
+**looked up:** Q19: the shared wiki's: a line in frame-asks.md with both pictures
+
 ### ~~X8 WRONG: the list "What happened" names a burned card with nothing at all~~  (also Q15)
 where: match 2, round 5, picture 134
 did: opened the clock to see what the thieves had done
@@ -182,6 +134,22 @@ expected: the names of both cards that burned
 saw: "Behind the last door: The Concrete Saint, which burns 2 cards: The Crowded Safehouse, . The thieves gain 2 money." After the comma there is only a full stop. They had 3 cards before and 2 after, so I think it was The Twelve-Minute God, which comes back to the hand when it burns; the list does not say so.
 **looked up:** mended in 1c82be2c02: it is The Twelve-Minute God, and it says that it goes back to the hand
 **looked up:** Q15: the same card, The Twelve-Minute God
+
+### ~~X9 CANNOT TELL: one of my doors was passed over without a word~~
+where: match 2, round 5, pictures 127 to 129 and 134
+did: closed The Black Vault with 1 money in hand; behind it stood Containment Door Zero, which costs 2 to close
+expected: to be told at that door that I cannot pay, or a line in the list
+saw: the next door I was asked about was The Recursive Hallway; Containment Door Zero stands neither on the way nor in the list
+added to point 8 (picture 145): it stands in the list a second time, in round 7: "which burns 2 cards: , The Last Shepherd. The thieves gain 2 money." When the match was over their hand lay open, and The Twelve-Minute God was in it.
+**looked up:** mended in e806783f6e and 83121b07ed: a crossed-out coin with the price at that door, and a line in what happened
+
+### ~~X10 CANNOT TELL: two small laughing masks on the last page say nothing~~
+where: match 2, the end, pictures 143 and 144
+did: rested the mouse on them
+expected: words, as the same mask on the game's first page says "Won on Hard." when the mouse rests on it
+saw: nothing came; one mask is larger than the other
+added to point 10: looking again, my mouse (758,562) rested between the two masks and on neither, so that nothing came may be my doing. On the first page the larger one stands for the match won on Hard, so the smaller is probably Regular (picture 147).
+**looked up:** mended in 9f81e0e378: the pointer lay between the two signs; each reaches further now
 
 ### ~~Q1 WRONG: while I carried the match to a cell, a window opened over the page and darkened the cells I was carrying it to~~  (also Q14)
 where: match 1, turn 1, picture 024
@@ -214,6 +182,13 @@ expected: the big button changes with the card picked, "Take The Broken Auction"
 saw: The Broken Auction is the raised card with "Take" on it, and the big yellow button beside it still reads "Take Agent No-Name"
 **looked up:** mended in 945ee3b6c9, for every game: a press on another card takes the mark off the first
 
+### ~~Q5 CANNOT TELL: how far a card must be pulled before it counts as played~~
+where: match 1, turn 5, picture 066-1
+did: pulled The Quiet Motorcade from my hand to the left and a little upwards, to a place just at the upper edge of my cards, and let go
+expected: played, since other cards were played when I let go of them a little further up
+saw: nothing played, and another card, Marshal Rane Cross, stood raised instead. Nothing said that I had not gone far enough
+**looked up:** mended in 9f81e0e378: the outline of who or what you hold turns bright as soon as letting go plays it
+
 ### ~~Q6 WRONG: a card I was still holding slipped back into my hand~~  (also Q7)
 where: match 1, turn 6, pictures 073 and 074
 did: took hold of The Door That Opens Sideways, moved over cell 1 (an arrow went from the card to the cell, picture 073), then moved on, still holding, down to the first door of cell 1
@@ -230,6 +205,20 @@ expected: at the second door the row on the right still shows the third door, "5
 saw: at The Night Desk only the curtain and heat 1 (picture 088); after breaking it I stood before The Recursive Hallway, strength 5, and had to pay 1 more
 **looked up:** mended in 1c82be2c02: the first door was wrecked and still counted
 
+### ~~Q9 UNFINISHED: the name of a door lies half on the door frame~~
+where: match 1, turn 7, picture 088
+did: came to The Night Desk
+expected: the name inside the door, as with the other doors
+saw: "The Night Desk" lies across the lower edge of the frame above the door
+**looked up:** mended in 9f81e0e378: the name stands on the door
+
+### ~~Q10 CANNOT TELL: whether the 6 of The Bureaucratic Labyrinth already counts my cards~~
+where: match 1, turn 8, pictures 094 and 095
+did: held the door to read it, with 5 cards in my hand
+expected: to be told what it costs me now and what it would cost with a card less
+saw: "Closed. Strength 6. 1 stronger for each card in the thieves' hand." read like that it is 6 and 5 more; the button "Break it -5" for a crew of power 1 says it is 6 in all
+**looked up:** mended in 83121b07ed: "Strength 6 in all"
+
 ### ~~Q11 CANNOT TELL: why the last Paperclip Colony counted 2 when it was announced as 1~~
 where: match 1, turn 9, pictures 104 and 109
 did: stole The Paperclip Colony from cell 2 as my last monster
@@ -244,6 +233,376 @@ did: carried the door Last-Door Protocol over cell 1; the cell and the ladder be
 expected: to read the difference between letting go in the cell and letting go on the ladder
 saw: only the right end of a yellow tag sticks out behind the card, no word of it to be read
 **looked up:** mended in f8e788e376: the strip stands beside the card that is held
+
+### ~~Q16 CANNOT TELL: how I get my own card out of a cell again~~
+where: match 2, turn 5, pictures 152 and 153
+did: had laid The Midnight Budget as a lie behind my three doors in cell 1; the thieves did not come; now wanted to lay The Clockwork Saint there
+expected: a way to take the lie back, to throw it away or to lay the new card over it; pressing the card would say so
+saw: "A card lies here already" while I held the new card over the cell; the window about the lie names only what it burns. Nothing on the page says whether the cell stays taken for good
+**looked up:** mended in 83121b07ed: "It keeps the cell until somebody opens it."
+
+### ~~Q17 CANNOT TELL: that a post let go of over a cell is laid there as a lie~~
+where: match 2, turn 5, picture 158
+did: pulled The Reality Anchors, a post for 3 money, up onto the board and let go over cell 3, as I had played cards by letting go somewhere on the board in match 1
+expected: 3 money gone and the post at work
+saw: it lay in cell 3 as a lie, no money gone. "Undo" gave it back; the place for posts is the row above (picture 159), and only a yellow frame there says so while I hold the card
+**looked up:** mended in 9f81e0e378: the room of a post lights up as soon as it is lifted, and "A lie" stands beside the card over a cell
+
+### ~~Q18 CANNOT TELL: what The Broken Curfew did, with which the thieves walked past both my doors~~
+where: match 2, round 6 to 7, pictures 167-1, 167-3, 168, 170
+did: had two doors before cell 2 and 1 money, enough for "0" and "1", and waited to be asked "Close it" as twice before; afterwards opened "What happened" and pressed the line of that card
+expected: to be asked at each door, or to be told why not, and to be able to read the card that did it
+saw: "The Red Rite plays The Broken Curfew: cell 2", "Behind the last door: The Clockwork Saint". No question at the doors, both still stand open. The line leads back to that moment but the card's own words are nowhere to be read there
+cleared up a turn later (picture 173-2): the card's words show for a moment while it is played: "The thieves break in. The guards can close no more doors this time." In round 6 I had only got to see its back and then the theft; the list of what happened still does not give the words
+**looked up:** mended in e806783f6e and 83121b07ed: a crossed-out door, and "The guards can close no more doors in this break-in"
+
+### ~~Q20 UNFINISHED: a line about a crew member stops in the middle~~
+where: match 2, turn 9, picture 203
+did: held the thieves' third crew member, The Volunteer King
+expected: "Crew · breaks shots" or something like it, as with the others ("Crew · breaks alarms")
+saw: "Crew · breaks", and nothing after it
+**looked up:** mended in 809d82428a: whoever breaks nothing is "Crew"
+
+### ~~Q21 CANNOT TELL: which of the thieves I am holding~~
+where: match 2, turn 9, pictures 202 and 203
+did: put my finger on the shoulder of the last figure (in orange) to read him
+expected: his card
+saw: the card of Agent No-Name, who stands behind him; the figures overlap, and only a press on the small "0" at his feet opened his own card
+**looked up:** mended in 9f81e0e378: a finger meets the figure where it can be seen, and not the box round it
+
+### ~~Q22 CANNOT TELL: the small sign that asks me to throw cards away has no words, and its picture lies under its own rivets~~
+where: match 2, end of turn 9, picture 206
+did: pressed "End turn" with 8 cards in hand
+expected: a sentence like "Choose two" before, saying how many to throw away and why
+saw: a sign at the top with a bin and "2", grey dots lying over the bin and the number, "Your choice" above, and yellow frames round my cards; nowhere that more than 6 may not be kept
+**looked up:** mended in 809d82428a as far as the rivets go; the bin and its number explain themselves when they are touched
+
+### ~~Q23 UNFINISHED: on the last page of a lost match everything is pushed against the edges~~
+where: match 2, after round 10, picture 216
+did: looked at the page after the match had ended
+expected: the same room round the title as on "You won" (picture 109)
+saw: the tops of the letters of "You lost" touch the upper frame, "A lie 5" stands right on the yellow button "Again on Hard". Two masks at the lower edge, one laughing, one grey and broken, have no word beside them
+**looked up:** mended in c95a3e92c0: the page has room round its words
+
+### ~~Q24 CANNOT TELL: which monsters make up the thieves' 10 points~~
+where: match 2, after round 10, picture 216
+did: looked at the page after the match had ended
+expected: the stolen monsters with their points, as on "You won" in match 1
+saw: only the sum, "The Red Rite's loot is worth 10 points", and "What they never opened"
+**looked up:** mended in c95a3e92c0: what the winner took hangs there with its points, also when it is lost
+
+### ~~Q25 WRONG: the thieves carried out Rain Inside the Elevator and kept their money~~
+where: match 2, round 10, pictures 185, 215-7, 217
+did: laid that monster in cell 3 because the wiki's card says "Carrying it out costs the thieves all their money."
+expected: their money to go to 0 when they stole it
+saw: "Stolen +2", and on the last table their money still reads 9. It was the steal that ended the match; whether that is why, nothing says
+**looked up:** meant so: the match is won with the points, before what the monster does (tried: in the middle of a match their money goes to 0, with the winning steal it stays)
+
+### ~~Q26 WRONG: three burned cards without any name in the list of what happened~~
+where: match 2, after round 10, picture 217
+did: pressed "Look back" on the last page
+expected: the names of the cards burned
+saw: "Burned: , ," above "The Red Rite draws 2 cards"; the same fault as point 15
+**looked up:** mended in 88e22fafc2: every burned card is named, also one that was drawn again
+
+### ~~F1 CANNOT TELL: the thieves lost no cards when they stole The Concrete Saint, as far as the table showed~~
+where: match 1, turn 5, picture 052 (and 052-2)
+did: I laid The Concrete Saint, the thieves broke in and carried it out
+expected: "The thieves lose 2 cards before they can carry it out": their hand goes from 5 to 3
+saw: the hand stood at 5 before and at 5 after; nothing on the table said why
+added: "What happened" (picture 053) says "which burns 2 cards: The Volunteer Bell, The Broken Auction" and then "The Graves Job draws 2 cards". It does not say what made them draw. I only know because I had read The Volunteer Bell in round 1 ("If it burns instead, they draw 2").
+**looked up:** mended in 0b900cbe6d: "What happened" says what a card does as it burns
+
+### ~~F2 WRONG: the sign that asks me to throw a card away lies on top of my deck~~  (also Y5)
+where: match 1, turn 8, picture 063
+did: ended the turn with 7 cards in hand
+expected: a request beside my hand, where the choice is made
+saw: a green plate with a bin and "1" at the top edge of the table, covering the upper left of the deck and the edge of the slot beside it; the only words are "Your choice" in the top bar
+**looked up:** mended in 0b900cbe6d: the sign stands over the hand, with how many you hold and how many stay
+**looked up:** Y5: the same sign
+
+### ~~F3 WRONG: words over the table and a cut-off tick while I choose for Rotation Drill~~
+where: match 1, turn 13, pictures 093 and 094
+did: played Rotation Drill and pressed cell 3 as the first of two cards
+expected: a clear mark on what I may press, and a whole tick on what I chose
+saw: the plate "Choose what it goes for, or put it back" lies over the deck, the thrown-away pile and the first locked-up pictures; the four cells I may press carry no outline (other choices outline them in yellow); it does not say that two are wanted; the round yellow tick on the chosen cell is cut off by the cell's top and right edge
+**looked up:** mended in b6eff7290a: each cell that may be chosen has its yellow frame, the tick is whole, and either cell may be the first (cell 4 could not)
+
+### ~~F4 WRONG: the numbers show one card thrown away while I have marked three~~
+where: match 1, turn 14, picture 102
+did: at the end of my turn marked three cards of nine to throw away
+expected: my hand going from 9 to 6 and the thrown-away pile from 5 to 8, since these numbers show in red what a press will do
+saw: hand "9" to "8", pile "5" to "6"; the button beside it says "Throw away 3"
+**looked up:** mended in 4cf28ac34c, for every game: the numbers count all that are marked (9 to 6, 5 to 8)
+
+### ~~F5 CANNOT TELL: the thieves paid 5 for a door and then turned back from the curtain behind it~~
+where: match 1, turn 13, picture 099; also turn 14, picture 104
+did: closed The Black Vault before cell 2 with The Answer Box behind it, 0 heat
+expected: whoever pays to break the last door opens the curtain
+saw: "breaks the door with Chief Sato, for 5", then "turns back". A turn later "breaks into the office", then "turns back" at The Front Desk, which would have cost 1 and they had 2 and the 2 of The Getaway Tunnel. Nothing on the page tells why.
+**looked up:** meant so: that is how the computer plays; its strength is not touched, it stands in scp.balance.md
+
+### ~~F6 CANNOT TELL: the heat of the other cells turns red while I hold a match over cell 2~~
+where: match 2, turn 1, picture 121
+did: held a match over cell 2
+expected: red numbers show what my move will change, as elsewhere on the table
+saw: the flames and "0" of cells 1 and 3 turned red, still "0"; nothing says what would happen to them
+**looked up:** mended in b6eff7290a: a 0 stays black
+
+### ~~F7 WRONG: "Take one" in the office takes nothing when the card is no monster~~
+where: match 2, turn 2, pictures 131 and 132; the same button in turn 5, picture 151
+did: walked past The Front Desk and pressed "Take one"
+expected: a card taken out of the guards' three, as the button says
+saw: the guards still had 3; a small picture of The Blindfold Theater had turned face up in the office window and nothing said that I had only looked at it. The rules page has it right: "A monster is stolen. Anything else stays."
+**looked up:** mended in 6f12d2aaa5: the button says "See a card"
+
+### ~~F8 CANNOT TELL: a second break-in into the office in one turn simply does not happen~~
+where: match 2, turn 7, pictures 168, 168-1, 170, 171
+did: carried my last match to the office after I had been in it once that turn
+expected: a break-in, as with the match before; or a word why not
+saw: the match lay lit over the office without the sign "Break in", then was back in its box. No words. The office had gone dark; the text when I rest the pointer on it says nothing of a limit. I took it for a lost action until the box told me "Actions left: 1".
+added: the wiki, found by typing "office twice", under "Why can't I break into this cell?": "The office can be broken into once a turn." How to play, "A break-in" and "Behind the curtain" had not told me on the parts I read.
+**looked up:** mended in 6f12d2aaa5: "The office is on its guard until your next turn"
+
+### ~~Y1 WRONG: the note about one possible card covers the other possible cards I am comparing~~
+where: tutorial, round 1, pictures 010 and 011
+did: rested the pointer on the second of the three possible cards behind the curtain, then on the "8 /29" sign
+expected: the note beside or under the row, so that I can read it and see the row
+saw: the note "The Concrete Saint. The thieves lose 2 cards..." lies over the first card of the same row and hides its number; the note "You have not seen 29 of the guards' cards: 8 of them are monsters." lies over the numbers of the second and third card and over the small cards below
+**looked up:** mended in 0b900cbe6d
+
+### ~~Y2 CANNOT TELL: a black drop on a string with a 0 hangs over the monster I open~~
+where: tutorial, round 1, picture 012-1
+did: pressed "Open it" and Rain Inside the Elevator came
+expected: only what I steal and what it costs (Stolen +2, -3 money, +3 money stand below and are plain)
+saw: a big black drop or sack on a string with "0" and an orange zigzag at its foot; no word says what it counts
+**looked up:** mended in 0b900cbe6d: the coin's sign stands on the pouch
+
+### ~~Y3 WRONG: pressing the card I had picked up picked up its neighbour instead~~
+where: tutorial, round 1, pictures 015 and 016
+did: pressed The Volunteer Bell (it stood up, larger), then pressed it again in the middle of its picture, at 889,670
+expected: that it is played, or put down
+saw: The Red-String Office stands there picked up now; the Bell is back in the fan
+**looked up:** mended in 0b900cbe6d: a second press on the card puts it back (tried again with the same movements)
+
+### ~~Y4 CANNOT TELL: where a picked-up job card wants to go~~
+where: tutorial, round 1, picture 015
+did: pressed The Volunteer Bell once
+expected: some place on the table lights up, as the outline of a person did for Agent No-Name and as the dashed frame does for The Red-String Office
+saw: nothing lit; only "Put back" where "End turn" stood
+**looked up:** mended in 0b900cbe6d: the pile a job goes to is outlined while it is held
+
+### ~~Y6 CANNOT TELL: whether the tutorial is over~~
+where: tutorial, round 2, pictures 023 and 025
+did: drew a card, the fourth of four dots
+expected: a word that this was all, or the end of the match
+saw: the yellow note and "Skip" are gone without a word, everything on the page has moved and grown, and I stand in the middle of a match with 1 money
+**looked up:** passed on: the tutorial's end belongs to all twelve games
+
+### ~~Y7 CANNOT TELL: how I get money~~
+where: tutorial, round 2, picture 025
+did: went through all four steps; I now have 1 money and three of my cards cost more
+expected: that the tutorial shows how money comes in, since breaking a door and playing a person both take it
+saw: not one word about it; money did not come at the start of round 2 either
+added: resting the pointer on my money says "Your money: 1. It pays for cards and for doors. One action takes 2 more.", and on the matchbox "Carry a match to a cell to break in, to your money, or to your deck." (pictures 026, 027)
+**looked up:** mended in 0b900cbe6d: a step of the tutorial for it
+
+### ~~Y8 WRONG: the wiki marks "lies" as the word for a trap where it means "is lying there"~~
+where: wiki, Decks, The Serpent's Hand, picture 036
+did: read "How do I win with The Serpent's Hand?"
+expected: the dotted underline only under the game's own word lie, as in "few lies fool them for long"
+saw: "Look at a card for 1 money each turn, and go in where a monster lies." has the same dotted line under "lies", so that it reads as if I should go in where a monster is a lie
+**looked up:** mended in dbde45b3ba: three sentences say it in other words
+
+### ~~Y9 CANNOT TELL: how I get from the tutorial's match to a match of my own~~
+where: after the tutorial, menu, pictures 047 and 048
+did: opened the menu (the three lines at the top right) and pressed "Leave, and come back later"
+expected: the game's first page, where Regular, Hard and the decks are
+saw: a page of twelve other games; SCP: Subvert has only "Continue" there, no way to begin anew, so I must go back in and press "Give up"
+**looked up:** passed on: the tutorial's match belongs to all twelve games
+
+### ~~Y10 WRONG: the tutorial I left is counted as a match I lost~~
+where: first page, picture 053
+did: gave up the match the tutorial had left me in (see 9), then rested the pointer on the small mask at the top right
+expected: nothing counted, since I only took the tutorial
+saw: "Lost on Regular."
+**looked up:** passed on: the count of matches belongs to all twelve games
+
+### ~~Y11 UNFINISHED: the yellow frame round my own figure does not fit him~~
+where: match 1, turn 1, picture 054
+did: began the match as The Serpent's Hand
+expected: his outline lit, as the outline of a person was lit in the tutorial
+saw: a yellow frame with round corners lies across the middle of the figure; his face, his back and the tail of his coat stand out of it
+**looked up:** mended in 0b900cbe6d: light on the figure's own edge
+
+### ~~Y12 CANNOT TELL: why the office went dark after I broke in, and whether I may go again~~
+where: match 1, turn 2, pictures 072 and 073
+did: broke into the office, stole The Mirror That Interviews You, had one action left and rested the pointer on the office
+expected: a word that it is shut for this turn, as the picture is black now
+saw: only "The guards' hand: 2. Whoever breaks in here sees one card of it: a monster is stolen, anything else stays."
+
+added to 12: the wiki, asked for "office twice", says under "Why can't I break into this cell?": "The office can be broken into once a turn." (picture 089)
+**looked up:** mended in 0b900cbe6d: the office says that it has been broken into this turn
+
+### ~~Y13 CANNOT TELL: Archive Sprint would not be played and asks me to choose something~~
+where: match 1, turn 8, picture 098
+did: carried Archive Sprint (0) to the middle of the table and let go, exactly as in turn 1 and turn 7, when it was played at once
+expected: the top five cards of my deck to choose from
+saw: "Choose what it goes for, or put it back", an arrow from the card to the spot where I let go, and nothing on the table lit that I could choose
+**looked up:** mended in 4cf28ac34c and 9f805a52fb: "It looks at 5 cards, and your deck has 3"
+
+### ~~Y14 WRONG: an action was spent on drawing a card while I was choosing what Archive Sprint goes for~~
+where: match 1, turn 8, pictures 098 and 099
+did: pressed my deck while the page said "Choose what it goes for, or put it back" (the card looks at the top five of that deck)
+expected: that my deck is what the card goes for, or that nothing happens
+saw: Archive Sprint went back into my hand, one match burnt down and I drew a card; "Undo" is grey, so the action cannot be taken back
+**looked up:** mended in b6eff7290a: a press on the deck or the money puts back what is held, and does no more
+
+### ~~Y15 WRONG: in the preview over the office one thing lies on the other~~
+where: match 1, turn 8, picture 100
+did: held The Door That Opens Sideways over the outer door of the office
+expected: to read what the break-in may cost
+saw: the yellow sign "1" (money) lies over the last of the little cards that may burn and over "0-2", and the dark box covers the word "Office", the inner door's "4" and the outer door's "?"
+
+added to 13: the wiki says "Look at the top 5 cards of your deck and take 2. You need five cards in your deck." (picture 107). I had three. The card itself says nothing of it, neither on its face nor when I rest the pointer on it (picture 106), and it looks as playable as the others: bright, with a yellow price
+**looked up:** mended in b6eff7290a: what the break-in may cost stands in the office, and the doors are free
+
+### ~~Y16 CANNOT TELL: what an alarm does when it stands before the office~~
+where: match 1, turn 9, pictures 110 and 111
+did: walked on through The Blindfold Theater on the way to the office; the button said "Walk on +1" with the flame
+expected: heat on something, since the wiki says "Walking on through it puts heat on what is behind it"
+saw: "You walk on: 1 heat", and no heat to be seen anywhere: the office shows no flame, before or after
+**looked up:** mended in b6eff7290a: the heat hangs beside the office
+
+### ~~Y17 CANNOT TELL: why I was not asked to close a door when they broke into cell 1~~
+where: match 2, turn 6, pictures 144, 145-1 and 145-2
+did: ended the turn with 5 money, The Camera Choir open before cell 1 and "0" as its price
+expected: to be asked "Close it / Leave it open", as in turn 3
+saw: they went right through and stole The Concrete Saint; I was asked nothing. The card The Broken Curfew flew by with "The guards can close no more doors this time." I found it only on the picture on the way; on the table nothing is left of it
+**looked up:** mended in 6f12d2aaa5: a crossed-out door stands in the corridor for as long as no door can be closed
+
+### ~~Y18 UNFINISHED: the corridor scene stands small and crooked in the page~~
+where: match 2, turn 6, picture 145-1 (on the way)
+did: watched The Graves Job play The Broken Curfew
+expected: the corridor to fill the page, as it does at every other door
+saw: the corridor is drawn small and to the left, with bare grey strips above, below and beside it, a piece of green wall standing loose at the right edge, and the floor broken off and drawn a second time below
+
+added to 17: "What happened" (the round clock at the top right) says it: "The Camera Choir stays open: the guards can close no more doors in this break-in" (picture 149)
+**looked up:** mended in 6f12d2aaa5: the opening grew before the corridor in it did, at every break-in; now both move by one clock
+
+### ~~R1 WRONG: my hand lies over the door I have just set at cell 2, so its strength and price cannot be read~~
+where: match 1, turn 1, picture 037
+did: pulled The Bureaucratic Labyrinth onto the ladder of cell 2
+expected: to read "strength | price" on the door like on the door of cell 1 ("6 | 1")
+saw: the left card of my hand covers the plate of that door; only a sliver of it looks out
+**looked up:** mended in 0b900cbe6d: on a phone held sideways the hand ends where the doors begin
+
+### ~~R2 WRONG: the words on the big button fill it to the very edge, three lines for one button~~
+where: match 1, turn 2, picture 048
+did: pressed cell 1 with a heated Paperclip Colony in it
+expected: words with room around them, as in "Lock up The Oracle Mold in cell 2" (picture 045)
+saw: "Lock up The Paperclip Colony in cell 1" in three lines, the first one touching the upper edge of the button and the last one the lower
+**looked up:** mended in 0b900cbe6d: "Lay it there", "Set the door", "Lock it up", "Heat it", "Play it"; what and where stands lit on the board
+
+### ~~R3 WRONG: the heat being counted down runs into the number of the next cell~~
+where: match 1, turn 2, picture 048 (also 045 at cell 3)
+did: pressed cell 1 to lock it up, before confirming
+expected: heat of cell 1 and the number "2" of the next cell apart
+saw: "1 0/12": the "/1" of the heat and the "2" of cell 2 stand against each other as if it were 12
+**looked up:** mended in 0b900cbe6d: smaller heat on a phone held sideways
+
+### ~~R4 WRONG: a card held over the place where it is played covers that place and sticks out over the top of the page~~
+where: match 1, turn 5, picture 063
+did: pulled The Amnestic Broadcast up to the marked slot of thrown-away cards
+expected: to see the marked slot light up under the card
+saw: the card hides the slot completely, its picture is cut off by the upper edge, and it covers "Your turn" beside it; only the count "2 3" under it tells me I am over the slot
+**looked up:** mended in 0b900cbe6d: a card held over the place where it is played is smaller and can be seen through
+
+### ~~R5 WRONG: a card let go on the lower edge of the thrown-away slot is laid into cell 3 as a lie instead of being played~~
+where: match 1, turn 5, picture 065
+did: pulled The Amnestic Broadcast to 975,180 (the slot reaches from about 100 to 182, cell 3 begins at 996,224) and let go
+expected: it is played, burning 3 cards, as when I let go at 975,140 one move before
+saw: it lies in cell 3 behind a curtain, "0" heat, one action gone, no question asked. Undo is lit
+**looked up:** mended in 0b900cbe6d: above the cells a card is always played, never laid (tried again with the same movements)
+
+### ~~R6 CANNOT TELL: while I held the winning card over its slot, nothing said that it wins~~
+where: match 1, turn 5, picture 068
+did: held the second Amnestic Broadcast over the slot; the thieves had 1 card in hand and 3 would burn
+expected: some sign of the win, since the page shows every other result beforehand (money 6 to 4, hand 1 to 0)
+saw: the thieves' hand going to "0" in small yellow, and my three remaining actions fading, which I could not explain; the match was won when I let go
+**looked up:** mended in dbde45b3ba and 0b900cbe6d: a tape on the held card says "You win"
+
+### ~~R7 WRONG: holding another card right after closing a card's words shows me the first card again~~
+where: match 2, turn 1, pictures 077, 078, 079
+did: held the first card of my hand, pressed beside its words to close them, at once held the second card (825,620), then the same for the third (895,620)
+expected: the words of the second and of the third card
+saw: both times "The Quiet Motorcade" again, the first card. With a pause between closing and holding (pictures 086 to 088) the right cards came
+**looked up:** not repeated: with the same movements on her match, also with a processor 6 and 14 times slower and no pause between, the second and third card came
+
+### ~~R8 CANNOT TELL: why The Burning Elevator cannot be used on the Office's door~~
+where: match 2, turn 1, picture 096
+did: held The Burning Elevator
+expected: to be able to point it at the Office's closed door (wall, 4), as it says "Wreck a door, open or closed."
+saw: "There is nothing to use it on", without a word why that door does not count
+**looked up:** mended in 9f805a52fb: "The Front Desk cannot be wrecked"
+
+### ~~R9 CANNOT TELL: when pulling a card to the side takes the card out and when it only leafs through my hand~~
+where: match 2, turn 1, pictures 098-1 and 099
+did: pulled The Crowded Safehouse from 868,630 to 600,650 in one go; nothing was played. Then the same way in two steps (take, over)
+expected: the card comes with my finger both times
+saw: the first time the hand was leafed through and the finger ended on another card (The Quiet Motorcade large), the second time The Crowded Safehouse hung at my finger, ready to be played
+**looked up:** meant so: along the hand a finger leafs through it, up out of it a card comes along. Sideways it stays so, or whoever leafs past the last card would play it
+
+### ~~R10 CANNOT TELL: Rook Team Helix is not stronger at the second door of the cell~~
+where: match 2, turn 2, pictures 101, 107, 110
+did: broke into cell 1, which has two doors; the outer one was left open, at the inner one, The Black Vault (wall, 8), I was asked to pay
+expected: power 4 there and a price of 4, because Helix says "3 stronger against every door after the first in a break-in" and this is the second door on the way
+saw: "Break it -7", power 1; I had 6 money and had to turn back. If a door that stands open does not count, no word says so
+**looked up:** mended in 9f805a52fb: "every closed door after the first"
+
+### ~~R11 WRONG: the pictures at the curtain promise 2 burned cards for The Blank Folder, but it also took my crew~~
+where: match 2, turn 3, picture 117 (before opening) and 121 (after)
+did: at the last door of cell 2 I looked at the three possible lies shown there: 4 cards, 2 cards, 6 money and +2, and pressed "Open it"
+expected: with the folder at worst 2 burned cards, as its picture says
+saw: 2 cards burned, and Rook Team Helix is gone from play. Only its own words ("It also arrests one of the crew"), found afterwards, tell of it; the picture at the curtain does not
+**looked up:** mended in 9f805a52fb: one of the crew stands on the folder's picture too; on The Quiet Recital's, the actions that end
+
+### ~~R12 UNFINISHED: "What happened" says the same loss twice~~
+where: match 2, turn 3, picture 121
+did: opened the list of what happened
+expected: one line for the lost crew
+saw: "Rook Team Helix is lost" and right under it "Gone: Rook Team Helix"
+
+(added to 8, match 2, turn 6, picture 144: inside the Office break-in the door The Front Desk carries a sign of a crossed-out broken door, so it can never be wrecked. The sign is not on the board, where I was choosing.)
+**looked up:** mended in b6eff7290a
+
+### ~~R13 WRONG: the bubble "Tap again" lies over the number it changes~~
+where: match 2, turn 6, picture 149
+did: pressed my money to take 2 more
+expected: old and new number, as when I hold a card (8 small above 6, picture 063)
+saw: "Tap again" covers the small old number down to one stroke; only the new "3" is to be read
+**looked up:** mended in b6eff7290a: the words hang higher
+
+### ~~R14 WRONG: the five cards to choose from are too small to read on a phone~~
+where: match 2, turn 8, picture 160
+did: played Archive Sprint
+expected: cards about as large as in my hand, with names I can read
+saw: five cards half as wide as those in my hand; the names ("The Counterfeit Oracle", "Rook Team Helix") are about 10 dots high in the picture, 5 on the page, letters running together; "Choose two" lies over the doors and heat of cell 2
+**looked up:** mended in 6f12d2aaa5: nearly twice as wide, over the hand and not in its place
+
+### ~~R15 WRONG: the number of cards a break-in may burn leaves out the doors on the way, though they are open to see~~
+where: match 2, turn 9, pictures 180 and 181
+did: pressed cell 1 (heat 1, two closed alarms, each adds 1 heat), then cell 3 (heat 1, closed shot Commander Slate Rook, which burns 1), with 3 cards in hand
+expected: the warning to count them: in cell 1 up to 5, enough to lose the match; in cell 3 one more than behind the curtain
+saw: "0-3" both times, no skull. The doors carry a red cross, but not what they do
+**looked up:** mended in de8c51ef1a and 6f12d2aaa5: "0–5" with the skull, and on each door what walking through it does
+
+### ~~R16 WRONG: the red cross of a door hidden by my hand hangs on a card of my hand~~
+where: match 2, turn 9, picture 181
+did: pressed cell 3, whose door lies under my hand
+expected: the cross beside the door's number
+saw: the cross at the top corner of my card Rook Team Helix, as if that card were meant; a hand of the figure on the ladder also looks out between two of my cards
+**looked up:** mended in 0b900cbe6d: the hand ends where the doors begin, and nothing of a door lies under it
 
 
 ## After each fight
@@ -305,6 +664,71 @@ Regular. I played the thieves, The Serpent's Hand (Serpent-Speaker Ilya), agains
 - Turns with nothing to decide: round 3 (no wall breaker, only money and cards to take). From round 6 on the first break-in of each turn was always the same: go to the first door, turn back, take 3 money from The Quiet Motorcade.
 - My best turn: round 8. Broke in at cell 1 with 1 money to see the new door and turned back (+3), took 2 money, broke in again through three doors (5, free, 2) and stole the monster worth 4. It needed The Quiet Motorcade, The Getaway Tunnel (2 money for doors) and Rook Team Helix, who is 3 stronger after the first door.
 - Their best turn: round 3. The Amnestic Broadcast for 2 money burned The Broken Auction and Chief Sato, the two cards I wanted most; it needed my break-in of the turn before. It left me without a wall breaker for two rounds, in which they locked up two monsters (from 1 to 4 points).
+
+# Match 2
+Hard. I played the guards, The Long Corridor (Warden Vela Cross), against the thieves, The Red Rite (Sister Redline). Lost, 3 points of 6 against 10 of 9. Ten rounds.
+
+- What it asked: to lay a monster behind doors and get one thief turn past it; to judge what the thieves could pay for in one turn, in money and in cards; to use other cards as lies so that they spend money and cards on nothing; to keep the monsters in my hand out of reach, since the office is raided too.
+- As it began: 5 money, 6 cards, two monsters and two doors among them. At my best: end of round 3, 3 points against 2. At my lowest before the end: round 9 and 10, 0 money, 3 against 5, the thieves with 10 money and 6 cards. At the end: 3 against 10.
+- From when I knew: not until the last thief turn. I laid three cards at once in round 10 (The Basement Ocean behind three closed doors, Rain Inside the Elevator and a lie without doors); if the Ocean had lain there one turn longer I would have had the match in my hand. From the moment they broke into cell 2 first it was over.
+- Cards I did not want by then: The Midnight Budget, laid as a lie with 5 heat in cell 1 in round 4 and never opened; it kept my three doors there useless for the rest of the match. The two Concrete Saints, thrown away in round 9, because each was only something to steal.
+- Turns with nothing to decide: none that I noticed; round 5 came nearest (nothing to lay behind doors, so I drew two cards, took money and set up a post).
+- My best turn: round 3. Two more heat on The Basement Ocean and locked it up for 3 points, then drew a card. It needed the turn before: a third door, the Ocean and 2 heat, at a moment when the thieves had 2 money and 2 cards.
+- Their best turn: round 10. The Counterfeit Oracle into cell 2, through all three closed doors, took the Ocean (3); then The Twelve-Minute God for new cards and money; then the open cell with the Rain (2). From 5 to 10 points in one turn. It needed 10 money and 7 cards at its beginning, Rook Team Helix and Agent No-Name in the crew. Next to it round 6: The Broken Curfew for 2 money past two doors I could not close, for 3 points, and The Last Shepherd brought the same card back to their hand.
+
+### F
+
+# Match 1
+
+- Strength: Regular. My deck: The Black Files (guards). The other side: The Graves Job (thieves).
+- Won, 6 points to 8, in round 15.
+- What it asked of me: to choose which laid cards the thieves would open. From round 9 on, to hide a monster among lies for one thieves' turn, then give it all its heat and lock it up inside my own next turn.
+- How I stood: at the start 5 money, 6 cards, thieves 5 cards. At my lowest, round 12: 4 points to their 8, both Helpful Knives still needed (1 point each) and any one theft would have ended it. At the end 5 money, 9 cards; thieves 4 money, 7 cards.
+- From which turn on I knew: only round 15, when The Helpful Knife had lain through their turn and I had the three actions it needs. In round 11 I thought it was lost, when the Mirror was carried out for their points 7 and 8.
+- The card I did not want by then: The Night Desk and Commander Slate Rook. Marshal Rane Cross stood there from round 1 with power 4 against shots and broke both for nothing. I threw them away.
+- Turns in which there was nothing to decide: round 15 (heat, heat, lock up). Round 5 nearly (lock up, then lay the next monster behind the vault).
+- Best turn of mine: round 3. The Amnestic Broadcast burned 2 (one break-in the turn before) after The Carbon-Copy Ghost with 3 heat had burned 4: from 7 cards to 1, and they did not dare open cell 2 in the turn after. It needed their break-in into the Ghost.
+- Also round 14: Knife heated twice, locked up, the second Knife laid in the same cell. It needed the thieves to have left the unheated card in cell 3 alone.
+- Best turn of theirs: round 11. The Door That Opens Sideways past The Black Vault: 2 points and 3 money. They had turned back at that vault one action before, opened a lie in cell 3 and drew 2 cards for it with The Red-String Office.
+
+### Y
+
+# Before the matches
+Tutorial (The Graves Job v The Black Files, Regular): four steps, about one and a half turns; stood at 2 of 9 when it let go of me. Gave that match up to get to one of my own. Then read in the wiki: How to play, Hints, Decks, Words, A break-in, Behind the curtain, The end of a turn, The guards' turn, The site, The Serpent's Hand, The Black Files.
+
+# Match 1
+Strength: Hard. My deck: The Serpent's Hand (thieves). Other side: The Black Files (guards). Won, 9 to 0, in round 9.
+What it asked of me: to find out which of four curtains hid a monster, to keep enough cards in hand that nothing could burn me out, and to see that the monsters were in the office and not in the cells.
+As it began: 5 money, 6 cards, 0 points; three doors before cell 1 already in their first turn. At my lowest: turn 4, 2 points and an empty hand for a moment (The Answer Box burned my last 4 cards, The Red-String Office gave me 2 back). At the end: 9 points, 9 money, 5 cards.
+From when I knew: turn 7. The Cover Story showed me their hand: three of five cards were monsters worth 2, and all four cells were stopped up with lies I had already looked at.
+Card I did not want by then: Archive Sprint, because my deck had fewer than five cards and it could not be played; before that the second and third Chief Sato, sold at The Broken Auction.
+Turns with nothing to decide: none quite, but in turns 5, 6 and 8 the first action was always the same (Sato breaks the front desk for 1 money, take one card) and the rest was drawing.
+My best turn: turn 2. The Counterfeit Oracle took me through three doors of cell 1 (a shot burned 1 card, two alarms only added heat), The Mirror That Interviews You went back to their hand, and the next action stole it from the office with Chief Sato for 1 money: 2 points. For it there had to be: Sato on the table since turn 1, the Auction's 3 money, and no wall among the three doors.
+Their best turn: turn 1 and 2 taken together: The Answer Box laid without a door in cell 2. When I opened it in turn 4 it burned 4 cards (1, 2 more for the card, 1 for the heat the siren had put there) and gave them 2 money. For it there had to be: the heat from The Leaked Siren I had walked through myself, and my not having looked at that cell.
+
+# Match 2
+Strength: Regular. My deck: The Long Corridor (guards). Other side: The Graves Job (thieves). Won, 7 to 8 (I needed 6, they 9), in round 9.
+What it asked of me: to keep one cell behind three doors, to have money left for closing them in their turn, and to have a monster lie through one of their turns and be locked up in the next.
+As it began: 5 money, 6 cards, two doors, two monsters, two posts in hand. At my lowest: the beginning of turn 8, 5 points to their 8, all cells empty; one more theft of any monster would have ended it. At the end: 7 points, 6 money, 5 cards.
+From when I knew: only in turn 9, when it was my turn again and The Concrete Saint still lay in cell 1. After turn 5 (5 of 6 points) I had thought it would be over in turn 7.
+Card I did not want by then: The Basement Ocean, the second one: 4 heat is one turn more than The Concrete Saint needs, and in my hand it was only something to steal from the office. Before that The Oracle Mold, which I had laid without a door and lost.
+Turns with nothing to decide: turn 9 (three heat, lock up). In their turns nothing was asked of me in turns 1, 2, 4, 5, 6 and 7.
+My best turn: turn 3. The Breach Drill put 3 heat on The Basement Ocean, which had 1 already, one action locked it up for 3 points, and The Singing Vending Machine was laid and heated in the empty cell in the same turn. For it there had to be: the Ocean laid in turn 1 behind Containment Door Zero and Last-Door Protocol, 1 heat from turn 2, the Drill drawn in turn 2 and 2 money.
+What saved it: in their turn 8 they came past Last-Door Protocol with The Door That Opens Sideways; I closed The Camera Choir for nothing (Warden Vela Cross), they had nobody who breaks an alarm, and The Reality Anchors let nobody walk on.
+Their best turn: turn 7. The Broken Curfew into cell 1, so that I could close nothing, Chief Sato through the one closed door for 2 money, Rain Inside the Elevator stolen (2 points, it cost them 14 money), then the second Rain Inside the Elevator out of cell 2, which had no door: 4 points in one turn, from 4 to 8. For it there had to be: the Curfew (their second in two turns), Chief Sato on the table since turn 4, and my two open doors that had never been closed.
+
+### R
+
+# Match 1: Regular, The Night Shift (me, guards) against The Graves Job (thieves). Won in round 5.
+
+- How it ended: the thieves' hand was empty when a card had to burn. Points 4 of 6 for me, 2 of 9 for them.
+- What it asked of me: lay small monsters behind cheap walls, choose which to heat and lock up, keep money for closing doors and for burning, count the thieves' hand.
+- Standing: began with 5 money, 6 cards, 0 points. Lowest: after their round 4, both my laid monsters stolen in one turn, board empty, 4 to 2 points, but 8 money and two Amnestic Broadcasts in hand. End: 4 points, 4 money, 2 cards.
+- Knew how it would end: from the start of turn 5, when they had broken in twice and held 4 cards: two Broadcasts burn 3 each. From turn 4 on I thought I would win either way (steal and burn, or leave them and be locked up).
+- Card I did not want by then: The Midnight Directive (3 actions next turn): the match was decided in the turn at hand.
+- Turns with nothing to decide: none quite; turn 2 (heat and lock two monsters) went almost by itself.
+- Best turn, mine: turn 5, two Amnestic Broadcasts for 4 money, six burns against 4 cards. It needed their two break-ins of the turn before, and 4 money saved. Turn 4 set it up: Red Room Static locked up, which put 2 heat on both others, so that they had to come.
+- Best turn, theirs: round 4, broke The Silver Lattice with Chief Sato and stole The Paperclip Colony, then The Helpful Knife from the cell without a door, for 3 money each, and played The Volunteer Bell. It needed Sato, The Getaway Tunnel and 5 money.
 
 ---
 

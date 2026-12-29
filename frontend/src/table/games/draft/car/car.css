@@ -16,7 +16,8 @@
 .dr-tally { animation: dr-counts .34s cubic-bezier(.2, .8, .3, 1); } @keyframes dr-counts { 0% { transform: scale(.5) rotate(14deg); opacity: 0; } 60% { transform: scale(1.18) rotate(-3deg); opacity: 1; } }
 .dr-tally b { font: 700 21px/1 var(--t-font); } .dr-tally .mx-pip { font-size: 15px; }
 
-.dr-person { display: block; overflow: visible; }
+.dr-person { display: block; overflow: visible; transform-origin: 50% 100%; animation: dr-breathes 4.7s ease-in-out infinite alternate; --blinks: 5.9s; } .dr-person[data-who=Ada] { animation-duration: 3.9s; animation-delay: -1.7s; --blinks: 4.7s; } .dr-person[data-who=Cleo] { animation-duration: 4.3s; animation-delay: -3.1s; --blinks: 7.3s; } /* each in their own time */
+.dr-lid { opacity: 0; animation: dr-blinks var(--blinks) steps(1) infinite; } @keyframes dr-breathes { to { scale: 1.006 1.018; } } @keyframes dr-blinks { 0% { opacity: 0; } 70% { opacity: 1; } 72.4% { opacity: 0; } 76% { opacity: 1; } 78% { opacity: 0; } }
 .dr-lamp { position: relative; z-index: 3; flex: none; display: block; width: 86px; height: 134px; align-self: end; margin: 0 8px; pointer-events: none; }
 .dr-lamp svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dr-lamp::before { pointer-events: none; /* its light is not the lamp, for who asks what is drawn there */ content: ''; position: absolute; inset: -50px -110px; background: radial-gradient(closest-side, rgb(255 236 168 / .75), rgb(255 226 150 / .28) 45%, transparent); opacity: 0; transition: opacity .5s; }
@@ -39,7 +40,7 @@
 .dr-tag::before { content: ''; position: absolute; left: 11px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #6d5b86; box-shadow: 0 0 0 4px #d9453a; }
 .dr-tagged { display: inline-block; filter: drop-shadow(0 4px 3px rgb(40 30 80 / .45)); } .dr-tag[data-tone=good] { background: #c9f2d2; } .dr-tag[data-tone=bad] { background: #ffc4b2; }
 .dr-coin { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fdfcf6, #c9ccd4 70%, #9ea6b6); box-shadow: inset 0 0 0 1px rgb(20 36 60 / .3), 0 2px 2px rgb(20 16 50 / .35); color: #14243c; font: 700 16px/1 var(--t-font); }
-.dr-coin[data-both] { width: auto; padding-inline: .4em; border-radius: 99px; font-size: .86em; }
+.dr-coin.dr-coin[data-both] { width: auto; padding-inline: .4em; border-radius: 99px; font-size: .86em; white-space: nowrap; } /* on a phone it broke in two */
 .dr-cardback { display: block; width: 100%; height: 100%; }
 
 @media (max-width: 700px) {
@@ -47,4 +48,4 @@
   .dr-tally { bottom: 3px; width: 26px; padding: 3px 0 1px; border-width: 2px; border-radius: 5px; } .dr-tally b { font-size: 15px; } .dr-tally .mx-pip { font-size: 11px; } .dr-shutter { background-size: auto, 100% 6px; } .dr-blind { border-bottom-width: 2px; }
   .dr-go { width: 92px; font-size: 17px; } .dr-tag { min-height: 34px; font-size: 16px; padding-left: 32px; } .dr-coin { width: 22px; height: 22px; font-size: 13px; }
 }
-@media (prefers-reduced-motion: reduce) { .dr-shutter, .dr-blind, .dr-lamp *, .dr-lamp::before, .dr-go { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dr-person, .dr-lid { animation: none; } .dr-shutter, .dr-blind, .dr-lamp *, .dr-lamp::before, .dr-go { transition: none; } }

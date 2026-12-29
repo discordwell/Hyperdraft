@@ -2,14 +2,15 @@ import { slug } from '../../kit/Inspect';
 import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign } from './art';
-import { beat, goesOn, tell } from './beats';
-import { MOBS, bare, dies, say, type Kind, type McBoard, type McCard } from './board';
+import { beat, goesOn, leaves, saysGone, tell } from './beats';
+import { MOBS, bare, byLane, dies, keepsAwake, say, type Kind, type McBoard, type McCard } from './board';
 import { Land, Leader, Stander } from './Door';
 import { Ending } from './Ending';
 import { Face } from './Face';
 import { isSmall } from './scene/places';
 import { MEET_MS } from './scene/stage';
 import { usesOf, withSigns } from './signs';
+import { Turn } from './Turn';
 import { World } from './World';
 import words from './words.json';
 import lesson from './lesson.json';
@@ -25,6 +26,13 @@ const plateOf = (card: McCard): (string | null)[] => [
   card.frozen ? 'Frozen' : card.tired ? 'Tired' : null,
   bare(card) ? null : `${MOBS.has(card.kind) ? `Attack ${card.attack}, health` : 'Health'} ${card.health} of ${card.max_health}`,
 ];
+
+/** A Wall whose player stands out before it, with nobody on guard: whoever strikes there strikes them. Three unbroken walls stood, and 3 health were gone (29 December 2026). */
+function passes(card: McCard, board: McBoard): string | undefined {
+  const side = card.side && board[card.side];
+  if (!side || !side.open || !/block|building/.test(card.kind) || card.square == null || board.lanes[card.square % 3].name !== side.stands) return undefined;
+  return card.side === 'you' ? `You stand out in the ${side.stands}, before it, and nobody guards you there: they can strike you past it.` : `They stand out in the ${side.stands}, before it, and nobody guards them there: you can strike them past it.`;
+}
 
 /** By day you go and take what you want; the figure is in your hand. */
 function Day() {
@@ -70,6 +78,7 @@ export default defineGame<McBoard>({
   Board: World,
   Face,
   Ending,
+  TurnSign: Turn,
   Picture: Land,
   DeckFace: Stander,
   DeckStands: Leader,
@@ -81,7 +90,8 @@ export default defineGame<McBoard>({
   wiki: true,
   signs: withSigns,
   uses: ({ name }) => usesOf(name),
-  about: (card) => ({
+  about: (card, _, board) => ({
+    now: card.keywords.includes('Bed') && card.side && keepsAwake(board[card.side], board.cards) ? `${keepsAwake(board[card.side], board.cards)} stands in this base: the Bed wakes nobody now.` : passes(card, board),
     text: toReader({ text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''), across: card.across }),
     line: [
       ...(card.side ? plateOf(card) : []), KINDS[card.kind], bare(card) ? null : /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : card.side ? null : COMES[card.comes ?? ''],
@@ -102,6 +112,11 @@ export default defineGame<McBoard>({
   again: (id, _, touch) => touch && id === 'sword', // it goes nowhere; for a finger the big button says "Craft", where a wooden sign lay over materials and hand and did not look like a button (28 December 2026)
   // Whom a Skinwalker becomes, where a Wall goes up: Undo takes it back. A finger sees first what comes of it.
   atOnce: (move, { asked }, touch) => !touch && !move.chance && asked?.seat === 'you',
+  // a step to the next lane is on the big button once it is shown, as a dig and a strike are
+  fires: ({ kind }) => kind === 'step' || undefined,
+  pickWord: ({ kind }) => (kind === 'step' ? 'Step' : undefined),
+  showsFirst: true, // with one free square a card was played by the touch that shows it where there are two
+  moves: byLane,
   // A pile that is pressed: you go and mine there, or if you cannot, a worker who stands there.
   comesFor: (place, moves, board) => {
     const n = /^pile(\d)$/.exec(place)?.[1];
@@ -120,9 +135,15 @@ export default defineGame<McBoard>({
   yesWord: () => 'Copy it', // a Skinwalker, where only one mob stands
   beat,
   goesOn,
+  leaves,
   lesson,
   tell,
+  saysGone,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),
-  cause: (over) => (/oil/.test(over.cause) ? (over.won ? 'They are compleated' : 'You are compleated') : over.won ? 'They fell, with no Bed to wake in' : 'You fell, with no Bed to wake in'),
+  cause: (over, last) => {
+    if (/oil/.test(over.cause)) return over.won ? 'They are compleated' : 'You are compleated';
+    const [who, whose, whom] = over.won ? (['They', 'their', 'them'] as const) : (['You', 'your', 'you'] as const), awake = keepsAwake(last.board[over.won ? 'foe' : 'you'], last.board.cards);
+    return awake ? `${who} fell. ${awake} stood in ${whose} base, and the Bed did not wake ${whom}` : `${who} fell, with no Bed to wake in`; // it had said "no Bed" over a Bed (29 December 2026)
+  },
   dies,
 });

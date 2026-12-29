@@ -922,8 +922,24 @@ def _asked_for_show(d: Duel, seat: int, what: tuple) -> bool:
 def _let_pass(d: Duel, seat: int, what: tuple) -> None:
     """Its face-down cards saw this and stayed down; the other side may draw its own conclusions."""
     for b in d.back[seat]:
-        if b is not None and not b.up and b.born < d.turn and len(b.seen) < 12:
-            b.seen += (what,)
+        if b is not None and not b.up and b.born < d.turn:
+            b.seen = _and_this(b.seen, what)
+
+
+def _and_this(seen: tuple, what: tuple) -> tuple:
+    """What a card has seen, with this. It keeps twelve; when it is full, a greater thing takes the place of the smallest of its kind, and one of a new kind
+    that of one it has seen more than once: what it tells is the greatest of each kind."""
+    if len(seen) < 12:
+        return seen + (what,)
+    same = [i for i, (kind, _) in enumerate(seen) if kind == what[0]]
+    if same:
+        least = min(same, key=lambda i: int(seen[i][1]))
+        return seen if seen[least][1] >= what[1] else seen[:least] + (what,) + seen[least + 1:]
+    kinds = [kind for kind, _ in seen]
+    for i, kind in enumerate(kinds):
+        if kind != NOT and kinds.count(kind) > 1:
+            return seen[:i] + seen[i + 1:] + (what,)
+    return seen
 
 
 def _chain_on(d: Duel, seat: int, passes: int) -> None:

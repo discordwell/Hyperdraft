@@ -3,14 +3,89 @@
 Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/NNN.jpg`. To stand where the player stood: `KEPT=PLAYER.lead/kept/NNN.json` (the last one at or before the picture) with `seat.sh`.
 
 - E = pokemon2-desk: knows card games, at a desk, Regular and then Hard
+- Q = pokemon2-phone: on a phone held sideways, Regular and then Hard
+- F = pokemon3-desk: knows card games, at a desk, Regular and then Hard
+- Y = pokemon3-wiki: reads the wiki first and plays to win, Hard and then Regular
+- R = pokemon3-phone: on a phone held sideways, Regular and then Hard
 
 ## WRONG
+
+### Q12 WRONG: my deck lies over the Energy of my fifth bench card
+where: match 2, turn 3, picture 129
+did: pulled the Darkness Energy onto the upper left Munkidori
+expected: the round moon at its lower edge whole, as on the other Munkidori below it
+saw: only the top edge of the sign sticks out above the deck pile. The same on their side: the two Water Energy of the right-hand Chien-Pao ex are nearly wholly under their deck
+
+### Q14 WRONG: tapping Gardevoir ex as the one to take the 30 from opens Psychic Embrace instead
+where: match 2, turn 3, pictures 140 and 141
+did: pressed the lower Munkidori (Adrena-Brain); an orange 30 with a "-" stood on Drifloon and on Gardevoir ex; tapped Gardevoir ex
+expected: the 30 is taken from her, then I choose whom of theirs it goes to
+saw: Adrena-Brain is gone and "Use Psychic Embrace" stands there
+
+### R6 WRONG: the sign "Attack once more" lies over the cards in my hand
+where: match 1, turn 2, picture 056
+did: attacked once with Do the Wave while Festival Grounds was in play
+expected: a hint that does not cover cards
+saw: "Attack once more" covers the names of Buddy-Buddy Poffin and Festival Grounds in the hand
 
 
 ## CANNOT TELL
 
+### Q13 CANNOT TELL: two buttons at once, "Use Psychic Embrace" and "Use", and no word whether they do the same
+where: match 2, turn 3, picture 137
+did: pressed Gardevoir ex, then Drifloon as the one to get the Energy
+expected: one button; before I chose Drifloon "Use Psychic Embrace" gave the Energy to Gardevoir ex herself
+saw: the arrow points at Drifloon, "Use Psychic Embrace" still stands in its white box at the left (over my hand), and "Use" at the right. I pressed "Use"
+
+### Q15 CANNOT TELL: Adrena-Brain shows 30 on two of my cards and red frames on theirs, and no word what to press first
+where: match 2, turn 3, picture 140
+did: pressed Munkidori
+expected: a line such as "from which of yours?" and then "to which of theirs?"
+saw: "-" and "30" on Drifloon and on Gardevoir ex, red frames round all six of theirs, no text; it looks as if 30 would leave both. On the bench the "-" covers half of Gardevoir ex's "30"
+(under 14, seen later, picture 144: with Munkidori chosen, a finger resting on Gardevoir ex brings her page, and it says "30 damage goes over from here with your press." The press gave Psychic Embrace.)
+(under 3, cleared up in part, picture 145: the cross comes when the finger lifts; in picture 019 it was still resting. The card itself is left out and the last lines stay cut off at the lower edge.)
+(under 15, cleared up, picture 146: theirs first, then "Use", and only then a line comes: "Adrena-Brain: take damage counters from".)
+
+### F6 CANNOT TELL: The round place under their Active Pokemon turned from white to gold
+where: match 1, turn 3, picture 041
+did: knocked out Bloodmoon Ursaluna ex; Drakloak, then Dragapult ex stood there
+expected: gold under my side, white under theirs, as in turns 1 and 2
+saw: both places gold now, with no word on what gold means
+
+### F8 CANNOT TELL: The list does not say what Iono did to my hand
+where: after match 1, "Look back", turn 3, picture 054
+did: looked for why my hand was other cards, and fewer, when my turn 3 came
+expected: how many cards each side put away and drew
+saw: only "They play Iono"
+
+(to 6) Cleared up on the first page, picture 057: the place seems to take the colour of the Pokemon's type (Lightning yellow, Dragon dull gold, Colorless white).
+
+### F9 CANNOT TELL: A yellow "+1" on the Fire Energy in my first hand, with no word why
+where: match 2, setting up, picture 058
+did: pressed "Hard" and looked at my first hand
+expected: seven cards, as in match 1
+saw: eight cards and "+1" on the Fire Energy; nothing said the other side had drawn a new hand, which is the reason I know for an extra card
+
+### Y4 CANNOT TELL: the tutorial stopped in the middle of the match without a word
+where: tutorial, turn 3, picture 032
+did: sent in Miraidon ex after Raikou was Knocked Out
+expected: a sixth step or a sentence that the tutorial is done, because the sixth dot had just begun
+saw: the sentence, the six dots and "Skip" are gone, everything on the page is a little larger and in other places, and the match goes on. The four round signs at the lower right (Energy, person, flag, arrows) were never spoken of; I found out by resting on them
+
 
 ## UNFINISHED
+
+### F7 UNFINISHED: The list of what happened says "They choose: Done"
+where: after match 1, "Look back", turn 3, picture 054
+did: rolled "What happened" back to their turn 3
+expected: a sentence saying what Super Rod put back into their deck, as Night Stretcher has one ("which brings back Psychic Energy")
+saw: "They play Super Rod", then "They choose: Done"
+
+### Y2 UNFINISHED: two of the four cards offered first came as plain yellow boxes without a picture
+where: tutorial, turn 1, picture 011
+did: pressed the red Ability "Tandem Unit"
+expected: four cards to choose from
+saw: Iron Hands ex, an empty yellow box, Miraidon ex, an empty yellow box; at the next look (012) the pictures were there
 
 
 ## Mended, or meant so
@@ -95,6 +170,150 @@ expected: the round Energy and Supporter signs at the right to be grey, as they 
 saw: both signs stood in full colour, with "Basic Grass Energy" and three kinds of Supporter in my hand, none of them edged
 **looked up:** mended with the landing after 53e92d450e, with a test: between two attacks the four signs are grey, and pointing at one says that only the second attack is left
 
+### ~~Q1 UNFINISHED: the big blue button says "Bench 1" / "Bench 2" in tiny letters~~  (also R4)
+where: match 1, turn 1, pictures 015 and 016
+did: played Buddy-Buddy Poffin and pressed one, then two Dreepy
+expected: words as large as on the same button before ("Play", "End turn", "Ready")
+saw: "Bench 2" in letters about a third of that size in the middle of the big blue button
+**looked up:** mended in 4e1e86bb42: the words on the big button are as large as "Play" and "End turn"
+**looked up:** R4: the same
+
+### ~~Q2 WRONG: the cards to choose from lie over one another, and the frames round them are cut off at top and bottom~~
+where: match 1, turn 1, pictures 014 to 016
+did: played Buddy-Buddy Poffin
+expected: whole cards beside each other; the blue tray is about 800 dots wide and holds only two
+saw: two Dreepy overlap in the middle of an empty tray, the yellow and white frames are only upright lines, and an "x3" sits on the seam between the two, so I could not tell at first whether there are two, three or six Dreepy
+**looked up:** mended in 4e1e86bb42: cards that are alike lie whole beside each other where there is room, their frames too
+
+### ~~Q3 WRONG: the page about a card on the other side's bench has no cross to close it, and its last line is cut off~~
+where: match 1, turn 1, picture 019
+did: held a finger on Fezandipiti ex on the other side's bench
+expected: the same page as for a card of my hand (picture 008): the card, a cross in the corner, the Wiki button
+saw: no card picture, no cross in the corner, and at the lower edge the top of a grey button cut off. A tap beside it closed it
+**looked up:** handed to the frame's builder: the words about a card on the Bench, held with a finger, run off the foot of the page and have no cross
+
+### ~~Q4 WRONG: the round signs above the big button slide up over the other side's cards~~
+where: match 1, turn 2, picture 023
+did: pressed my Drakloak on the bench
+expected: the row of round signs stays below the field, as in picture 022
+saw: the row moves up; the purple eye sign covers the lower corner of Iron Thorns ex and touches its Energy sign, and the number under their discard pile is half covered
+**looked up:** mended in 4e1e86bb42: the button keeps its height whatever it says, so the signs stay where they are
+
+### ~~Q5 UNFINISHED: "None" and "Bench it" are tiny and hang out over the edge of the blue tray, while the place of the big button stands empty~~  (also R3)
+where: match 1, turn 2, picture 027 (also 014)
+did: played a second Buddy-Buddy Poffin, one Dreepy to choose from
+expected: "Bench it" at the place of the big blue button, as with "Bench 2" in picture 016
+saw: two small pills beyond the right edge of the tray, "Bench it" squeezed against the purple eye sign, and nothing at the big button's place
+**looked up:** mended in 4e1e86bb42: the only card that fits is taken with the big button; "None" stands inside the tray
+**looked up:** R3: the same
+
+### ~~Q6 WRONG: the small sign with the price of retreating is cut off by the right edge of the screen~~  (also R5)
+where: match 1, turn 2, picture 039
+did: pressed the round sign with the two arrows
+expected: "0" and a whole Energy sign
+saw: "0" and an Energy sign whose right part is off the screen
+**looked up:** mended in 4e1e86bb42
+**looked up:** R5: the same
+
+### ~~Q7 WRONG: a second tap on the same place of the small Raikou takes the counter back instead of putting another~~
+where: match 1, turn 3, pictures 053 and 054 (placing the six 10s of Phantom Dive)
+did: tapped the middle of Raikou (upper row of their bench) twice, as I had tapped Iron Thorns ex three times just before
+expected: 20 on Raikou, as three taps gave 30 on Iron Thorns ex
+saw: "2 left to place" as before. After one tap a round "-" as large as half the card appears where the finger was, so the next tap hits it; the "-" also covers half of the "10" beside it
+**looked up:** mended in 4e1e86bb42: the minus hangs under a small card and not on it
+
+### ~~Q8 WRONG: the fifth card of the other side's bench lies partly under their deck~~
+where: match 1, turn 5, picture 062
+did: nothing, their bench had filled up
+expected: five whole cards
+saw: the lower edge of the right-hand Iron Hands ex is covered by the deck pile
+**looked up:** mended in 4e1e86bb42: the piles stand on the free edge beside the court
+
+### ~~Q9 WRONG: a full hand of ten cards overlaps so that the marks and names at the right edges of the cards are covered~~
+where: match 1, turn 5, picture 062
+did: nothing, ten different cards in hand
+expected: each card's name and yellow frame whole
+saw: the yellow frames of the playable cards run into and under each other ("Iono" / "Arven" / "Earthen Vessel"), Drakloak has no frame of its own to be seen, and I have to look twice at which card is lit
+**looked up:** mended in 4e1e86bb42: ten cards and more are a little smaller there and lie side by side
+
+### ~~Q10 CANNOT TELL: "They hit their Kirlia" when it was my Kirlia~~
+where: match 2, their turn 2, picture 098-10
+did: ended my turn with TM Evolution, two Kirlia on my bench
+expected: words that say it is mine ("They hit your Kirlia")
+saw: "They hit their Kirlia: 90 damage, and Kirlia is Knocked Out"; read by itself it says they hit their own card
+**looked up:** mended in 4e1e86bb42: "They hit your Kirlia"
+
+### ~~Q11 CANNOT TELL: the round Energy sign turns into a lit moon while I hold no Energy~~
+where: match 2, turn 3, picture 120 (also turn 2, picture 107)
+did: threw my only Psychic Energy away for Earthen Vessel
+expected: the sign goes grey or stays a purple eye, for my hand holds only Gardevoir ex, Gardevoir ex and Iono
+saw: a dark moon in a gold ring, as if I could attach a Darkness Energy now
+**looked up:** mended in 4e1e86bb42: the sign keeps the kind it had until the card that asks is through
+
+### ~~F1 WRONG: With the pointer resting on the first hand card, pressing its neighbour (Miraidon ex) picks the first card again~~
+where: match 1, setting up, picture 006
+did: rested the pointer on Iron Thorns ex (205,715), then pressed Miraidon ex at 345,715, where it had stood in picture 003
+expected: Miraidon ex chosen, because that is where Miraidon ex lay in the hand
+saw: the enlarged Iron Thorns ex and its text lie over Miraidon ex (only a sliver of it is left at the right), and the button offered "Start with Iron Thorns ex"
+**looked up:** handed to the frame's builder: a card that is read covers its neighbour, and a press there means the one that is read
+
+### ~~F2 CANNOT TELL: A press on "Ready" straight after benching a Pokemon did nothing~~
+where: match 1, setting up, picture 009
+did: pressed Iron Thorns ex (it went to the Bench), then at once "Ready"
+expected: the match to begin, "Ready" was blue the whole time
+saw: Iron Thorns ex on the Bench, "No more Basic Pokémon.", "Ready" still waiting
+**looked up:** handed to the frame's builder: "Ready" was deaf for a moment after the card had gone down, and looked awake
+
+### ~~F3 WRONG: Pressing the enlarged card puts it away and does not play it~~
+where: match 1, turn 1, picture 017
+did: rested the pointer on Electric Generator, it came up large; pressed the large card in its lower part (692,600)
+expected: Electric Generator played, as I was pressing the card itself, which had a yellow rim in the hand
+saw: the large card gone, nothing played, no word about it. (With Iron Thorns ex in point 1 a press on the large text beside the small card did count as a press on that card)
+**looked up:** handed to the frame's builder: a press on the large card puts it away
+
+### ~~F4 WRONG: The Energy for Energy Switch cannot be pulled from one Pokemon to the other~~
+where: match 1, turn 1, picture 032
+did: at "Energy Switch: move which Energy?" pulled the lit Energy from Miraidon ex on the Bench onto Iron Hands ex
+expected: the Energy to move, since Energy from the hand and from Electric Generator is pulled onto a Pokemon just like that, and the Energy to move was lit
+saw: nothing happened, the same question, no word about it
+**looked up:** mended in 4e1e86bb42, with a test: an Energy pulled from one Pokémon onto the other is both answers
+
+### ~~F5 UNFINISHED: The question for Energy Switch breaks off in the middle~~
+where: match 1, turn 1, picture 033
+did: pressed the Energy to move
+expected: a whole question, as the one before it ("move which Energy?")
+saw: "Energy Switch: Lightning Energy to", with nothing after it
+**looked up:** mended in 4e1e86bb42: "Energy Switch: Lightning Energy to which Pokémon?"
+
+### ~~Y1 CANNOT TELL: a yellow "+3" sits on the Energy pile in my hand and no word says what it counts~~
+where: tutorial, setting up, picture 003
+did: nothing, only looked at my first hand
+expected: a number on a card to be about that card; the pile already says x4 at its foot
+saw: "+3" on the Basic Energy card. I guess it is the "3 more for you" of picture 003-2, but those three need not be Energy
+**looked up:** mended in 4e1e86bb42: a card's back and "+3" stand beside the hand, not on a card
+
+### ~~Y3 WRONG: the large card that comes up when I rest on a card lies over the tutorial's sentence~~
+where: tutorial, turn 1, picture 012
+did: rested on Iron Thorns ex in the choice
+expected: to read the card and still see what the tutorial asks
+saw: "... and they come straight to your Bench."; the words "Take two," and my Prize cards are covered
+**looked up:** handed to the frame's builder: the card that is read lies over the tutorial's sentence
+
+### ~~R1 WRONG: the text about a deck is cut off with three dots~~
+where: first page, picture 002
+did: looked at the first page
+expected: to read what each deck does before choosing
+saw: "onto your Bench, and you attack…" and "60 more on their Bench where y…"; the rest is missing
+Added at picture 004: a tap on the cut text of Festival ("attack twice…") does not show the rest either.
+**looked up:** mended in 4e1e86bb42: the whole text stands there
+
+### ~~R2 CANNOT TELL: "costs Colorless less" does not say how much less~~
+where: match 1, turn 1, picture 018
+did: held the finger on the other side's Bloodmoon Ursaluna ex
+expected: a number or a sign, as the attack below it shows five signs
+saw: "Blood Moon used by this Pokémon costs Colorless less for each Prize card your opponent has taken."
+**looked up:** mended in 4e1e86bb42: "costs 1 Colorless Energy less"; the sign printed on the card had become a bare word
+
 
 ## After each fight
 
@@ -123,6 +342,43 @@ saw: both signs stood in full colour, with "Basic Grass Energy" and three kinds 
 - Turns with nothing to decide: turn 6 (two Frigibax of 60 HP, two attacks of 100); turn 5 nearly.
 - My best turn: turn 3. Night Stretcher for Applin, a second Thwackey, Arven for Defiance Band and another Night Stretcher, two Boom Boom Groove for Grass Energy and Dipplin, then Do the Wave twice for 130: Chien-Pao ex Knocked Out, 2 Prize cards. It needed Festival Grounds, five on the Bench, the Energy I had just drawn, and to be behind in Prize cards for the Band.
 - Their best turn: turn 2. Baxcalibur and Arctibax out of Frigibax in one turn, four Water Energy onto Chien-Pao ex, two of them discarded for 120 on Dipplin. It needed Baxcalibur, and the Water Energy that Shivery Chill had fetched.
+
+### Q
+
+# Match 1
+- Regular. My deck Dragapult, theirs Miraidon. Won, 6 prizes to 0, on my turn 6. I went first.
+- What it asked: which two cards to throw away for Ultra Ball; whom to give the one Energy of a turn; where to put the six 10s of Phantom Dive so that the next hit of 200 knocks a bench card out; when to use Boss's Orders and on whom; whom to leave in front.
+- How I stood: start: Latias ex alone (the only Basic in hand), 6 prizes each. Lowest: turn 6, Latias ex 60/210 and Dragapult ex 180/320, but no prize lost. End: Dragapult ex 180/320 in front, Latias ex 60, two Drakloak.
+- I knew how it would end from turn 5: 4 prizes left, both attackers loaded, Boss's Orders came with Recon Directive, theirs had only Raikou with Energy.
+- Card I did not want by then: Drakloak (the third, no Dreepy to put it on), and Rare Candy, because no second Dragapult ex was in the deck to be found.
+- Turns with nothing to decide: none; turn 1 nearly (one Basic, one Energy, one Poffin).
+- My best turn: turn 4. Phantom Dive knocked out Iron Thorns ex (200 left because I had put 30 on it a turn before) and put 50 on Miraidon ex and 10 on Latias ex; the same turn Crispin and the Energy of the turn loaded Latias ex fully. It needed the 30 from the turn before, two Energy on Dragapult ex, and Crispin.
+- Their best turn: turn 4 to 5: Prime Catcher pulled out Latias ex, Tandem Unit brought two Iron Hands ex, Battle Cage stopped my six 10s for the bench. It hit only for 30.
+
+### F
+
+# Match 1: Regular, I play Miraidon, they play Dragapult. Won, 4 turns each (they went first)
+- Asked of me: get three Energy onto a Pokemon that can attack on the first turn (Electric Generator only reaches the Bench, so somebody has to be switched in), then count 160 + 120 on Bloodmoon Ursaluna ex (260 HP) and 220 + 120 on Dragapult ex (320 HP), so that the second hit is Iron Hands ex's Amp You Very Much, which takes one more Prize card.
+- As it began: Iron Thorns ex, Miraidon ex, Iono, Night Stretcher, Electric Generator, Bravery Charm, one Energy in hand. Lowest: 200 of 270 HP on Miraidon ex, 6 to 3 Prize cards; I never lost a Pokemon. End: 0 Prize cards left for me, 6 for them.
+- Knew how it would end: from turn 3, when Electric Generator showed two Energy and Arven could fetch Switch: 220 now, 120 the turn after. In truth from turn 2, as Iron Hands ex took three Prize cards while they had only Drakloak without Energy.
+- Card I did not want: the second Battle Cage; it lay in my hand from turn 2 to the end, since the first one stayed in play. Iron Thorns ex sat on the Bench all match.
+- Turns with nothing to decide: turn 4 (retreat, attack, over).
+- My best turn: turn 1. Tandem Unit put Iron Hands ex on the Bench, two Electric Generators gave it three Energy, Professor's Research found the second Generator, Switch, Energy Switch and a Bravery Charm; Arm Press for 160 on the first turn. It needed the two Generators to hit (1 and 2 Energy in five cards) and Switch.
+- Their best turn: turn 3. Both Drakloak and Dragapult ex in the turn after losing Ursaluna ex, and Iono took my hand of seven down to three. It had no Energy on Dragapult ex, so no attack came of it.
+
+### Y
+
+# Fights
+
+## Tutorial (Regular, Miraidon against Festival): won, 11 turns, 6 Prize cards to 3
+- asked of me: get three Energy onto one Pokemon, and later live without Energy for five turns
+- began: 220 HP Miraidon ex in front, 3 more cards because they had no Basic Pokemon; lowest: turn 5 to 10, one Prize card to take and no attacker with Energy; end: Photon Blaster 220 on Thwackey
+- knew it: turn 9, when Boss's Orders had stuck Thwackey in front a second time and it did nothing
+- did not want: Nest Ball and Battle Cage, x2 each, bench full
+- nothing to decide: turns 7 and 10 (only End turn)
+- best turn of mine: turn 4, free retreat through Latias ex, Switch back so that Miraidon ex may attack again, Boss's Orders on Fezandipiti ex, 220 for two Prize cards. Theirs: turn 5, Dipplin attacked twice (Festival Grounds), Knocked Out Miraidon ex and did 140 to the next one
+
+### R
 
 # The first round, 27 and 28 December 2026
 

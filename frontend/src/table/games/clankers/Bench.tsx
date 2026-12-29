@@ -13,7 +13,7 @@ import { isPart, type Card, type Clankers } from './types';
 
 const LEAN = [-3, 2.4, -1.8, 1.4, -2.6, 2];
 
-export function Item({ id, card, i, box, named = true }: { id: string; card: Card | undefined; i: number; box: { w: number; h: number }; /** The letters of a name come out large enough to be read. */ named?: boolean }) {
+export function Item({ id, card, i, box, named = true, called = false }: { id: string; card: Card | undefined; i: number; box: { w: number; h: number }; /** The letters of a name come out large enough to be read. */ named?: boolean; /** Its name stands under it. */ called?: boolean }) {
   const { table, preview, board } = usePlay<Clankers>(), stands = useStands(id);
   if (!card) return null;
   const cut = cutOf(card), can = !table.yours || stands !== 'no';
@@ -32,6 +32,7 @@ export function Item({ id, card, i, box, named = true }: { id: string; card: Car
       ) : <span className="clk-lies clk-print-box" style={{ transform: `rotate(${LEAN[i % 6]}deg)` }}><Photo card={card} does small={!named} /></span>}
       <Price n={cost} then={preview && preview.move.kind !== 'end' ? preview.board.cards[id]?.cost : undefined} off={!can && !poor} poor={poor} />
       {cut && <span className="clk-duo"><Duo card={card} /></span>}
+      {called && <b className="clk-called">{card.name}</b>}
     </span>
   );
 }
@@ -66,12 +67,13 @@ export function Bench({ board, hall }: { board: Clankers; hall: Hall }) {
   const { table, bind } = usePlay<Clankers>();
   const { s, phone } = hall, all = table.moves.find((m) => m.kind === 'send_all');
   const n = Math.max(1, board.you.hand.length);
-  const card = phone ? Math.min(118, 366 / Math.max(3.1, n * 0.86)) : Math.min(212, (1290 * hall.k) / Math.max(5, n));
+  const lays = board.phase === 'mulligan'; // before the first turn they lie large on the floor, where one chooses among them
+  const card = phone ? (lays ? 118 : Math.min(132, 366 / Math.max(2.8, n * 0.7))) : Math.min(212, ((lays ? 1240 : 1290) * hall.k) / Math.max(5, n));
   // With ten and more in it, who holds parts and no robot gets one card a turn: each keeps its numbers beside the next one's.
   const free = n > 1 ? Math.min(card * 0.93, (378 - card) / (n - 1)) : card;
   return (
-    <div className="clk-bench" data-hand="" style={{ top: hall.bench * s, '--t-card-w': `${card * s}px`, ...(phone && { '--tag': `${Math.min(11, free / 4.8) * s}px` }) } as CSSProperties}>
-      <Hand fan={0} className="clk-hand">{(c) => <Item id={c.id} card={board.cards[c.id]} i={board.you.hand.indexOf(c.id) + 6} box={{ w: card * s, h: (phone ? 96 : 158) * s }} named={(phone ? 9 : 13) * s >= 8} />}</Hand>
+    <div className="clk-bench" data-hand="" data-lays={lays ? '' : undefined} style={{ top: hall.bench * s, '--hand': `${hall.hand * s}px`, '--t-card-w': `${card * s}px`, ...(phone && { '--tag': `${Math.min(11, free / 4.8) * s}px` }) } as CSSProperties}>
+      <Hand fan={0} className="clk-hand">{(c) => <Item id={c.id} card={board.cards[c.id]} i={board.you.hand.indexOf(c.id) + 6} box={{ w: card * s, h: (lays ? (phone ? 92 : 212) : phone ? hall.hand - 34 : 158) * s }} named={!lays && (phone ? 9 : 13) * s >= 8} called={lays} />}</Hand>
       <Gauge board={board} hall={hall} />
       <span ref={bind('zone:you.library')} className="clk-left" style={{ fontSize: Math.max(10, (phone ? 11 : 16) * s) }} {...says(`Your deck: ${board.you.library}`, SAID.deck.you)}><Crate n={board.you.library} /></span>
       <Controls className="clk-box-of-buttons">{all && <MoveButton move={all} className="clk-all">Send all</MoveButton>}</Controls>

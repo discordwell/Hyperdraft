@@ -82,6 +82,7 @@ export function Figure({ id, ghost, spot, dyes, doom, fell, size, fights, worn =
       </span>
       {flies && over && <Cloud />}
       <Chosen id={id} />
+      <i className="ty-aimed-at" data-line-end="" />
     </Thing>
   );
 }
@@ -139,7 +140,7 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, f
   if (!card) return null;
   const at: CSSProperties = { transform: `translate(${u(spot.x)}, ${u(spot.y)})`, zIndex: Math.round(spot.z * 10), ...((spot.close || spot.bare) && spot.room && { '--room': spot.room - 6, '--digits': `${was.p}${was.t}`.length }) } as CSSProperties;
   if (has(card, 'Planeswalker') && !has(card, 'Creature')) {
-    const says = num(card.loyalty), now = says === undefined ? undefined : Math.max(0, Math.min(says + (air ?? 0), stood.current)) /* a blow larger than what it had takes only that */, hurt = fall?.hurt ?? 0, after = num(then?.cards[id]?.loyalty) ?? (says === undefined ? undefined : says - hurt), changes = after !== undefined && after !== now;
+    const says = num(card.loyalty), now = says === undefined ? undefined : Math.max(0, air === null ? says : Math.min(says + air, stood.current)) /* a blow larger than what it had takes only that */, hurt = fall?.hurt ?? 0, after = num(then?.cards[id]?.loyalty) ?? (says === undefined ? undefined : says - hurt), changes = after !== undefined && after !== now;
     return (
       <div className="ty-plate" data-of={id} data-fell={fell ? '' : undefined} data-kind="loyalty" data-ghost={ghost ? '' : undefined} style={at}>
         <span className="ty-tag"><span className="ty-loyalty" ref={bind(`stat:${id}.loyalty`)} data-say={`${now} loyalty. Damage takes it away, and at 0 it is gone.`}>{now}</span>{(changes || fall?.dies) && <em className="ty-will" data-dies={fall?.dies ? '' : undefined} data-way={after! > now! ? 'up' : 'down'} data-say={fall?.dies ? 'It is gone after this.' : `After this it has ${after} loyalty.`}>{fall?.dies ? <Skull /> : after}</em>}</span>

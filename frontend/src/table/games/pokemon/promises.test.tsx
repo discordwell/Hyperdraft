@@ -6,6 +6,7 @@ import MatchPage from '../../Match';
 import { Here, type Play } from '../../here';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
+import game from './index';
 import recorded from '../../recorded/pokemon.json';
 import { PokemonHand } from './Hand';
 import { force } from './Mon';
@@ -217,6 +218,59 @@ it.each([['mouse', false, true], ['mouse', true, false], ['touch', false, false]
     fireEvent.click(big());
   }
   await makes(`pick|${id}`);
+});
+
+// After a Knock Out one sends in a new Active while it is still their turn: "Your turn" stood over that question, and came once more when it was (2026-12-29).
+it.each(['you', 'foe'] as const)('the turn is called for whoever is up, and not for who only answers (%s)', (up) => {
+  const board = { ...fight, turn: 4, whose_turn: up } as unknown as Parameters<NonNullable<typeof game.banner>>[0];
+  expect([game.banner!(board), game.theirBanner!(board)]).toEqual(up === 'you' ? ['Your turn', null] : [null, 'Their turn']);
+});
+
+// Whoever opened the page in the middle of a question had, on a phone, all cards of the hand on one heap once it was answered (2026-12-29).
+it('the cards of the hand lie beside each other after a question that was open when the page came', async () => {
+  const wide = { clientWidth: 390, offsetWidth: 87 }, was = Object.keys(wide).map((of) => [of, Object.getOwnPropertyDescriptor(HTMLElement.prototype, of)!] as const);
+  for (const [of, px] of Object.entries(wide)) Object.defineProperty(HTMLElement.prototype, of, { configurable: true, get: () => px });
+  try {
+    const hand = ['Arven', 'Iono', 'Switch', 'Nest Ball'].map((name, i) => [`h${i}`, { ...cards.c28, name }] as const), found = hand.slice(0, 2).map(([id]) => id);
+    const held = { you: { ...fight.you, hand: hand.map(([id]) => id) }, cards: { ...cards, ...Object.fromEntries(hand) } };
+    then = [{ n: 1, by: 'you', kind: 'stop', label: 'None', source: null, targets: [], placement: null, board: { ...fight, ...held }, beats: [], undoes: null }];
+    await sit('fight', { board: { ...held, ask: { ...ASK, words: 'Nest Ball', source: 'Nest Ball', where: 'deck', options: found, may_stop: 'None' } }, moves: [...found.map((o) => pick(o, `Put ${o} on the Bench`)), { ...END, id: 'stop', kind: 'stop', label: 'None' }] });
+    fireEvent.click([...document.querySelectorAll<HTMLElement>('.pk-spread button')].find((b) => b.textContent === 'None')!);
+    await waitFor(() => expect($('.pk-spread:not([data-goes])')).toBeNull());
+    const at = [...document.querySelectorAll<HTMLElement>('.pk-hand .t-hand-card')].map((e) => e.style.getPropertyValue('--x'));
+    expect(at).toHaveLength(4);
+    for (const [i, x] of at.slice(1).entries()) expect(parseFloat(x) - parseFloat(at[i])).toBeGreaterThan(60); // of 87 px that a card is wide
+  } finally {
+    for (const [of, as] of was) Object.defineProperty(HTMLElement.prototype, of, as);
+  }
+});
+
+// "Move which Energy?", and then "to which Pokémon?": who pulled the lit Energy from the one onto the other had done nothing, and no word said so (2026-12-29).
+it.each(['mouse', 'touch'])('Energy Switch: an Energy pulled from one Pokémon onto the other is both answers (%s)', async (by) => {
+  const [energy] = (cards[me] as unknown as { energy: { id: string }[] }).energy;
+  await sit('fight', { board: { ask: { ...ASK, words: 'Energy Switch: move which Energy?', source: 'Energy Switch', where: 'energy', options: [energy.id] } }, moves: [pick(energy.id, 'Move Energy'), pick(benched, 'Move it')] });
+  const on = thing(benched), bead = $(`.pk-beads [data-thing="${energy.id}"]`);
+  on.getBoundingClientRect = () => new DOMRect(60, 600, 100, 140);
+  pull(bead, on, [110, 670], by);
+  await makes(`pick|${energy.id}`, `pick|${benched}`);
+});
+
+// Counters stood ready on both of mine that were hurt, and the press on the second one, to take them from her, took up her own Ability instead (2026-12-29).
+it.each(['mouse', 'touch'])('Adrena-Brain: the damage comes from the one of yours that was pressed, and no other Ability is taken up (%s)', async (by) => {
+  const other = fight.you.bench[1], foe = fight.foe.active!, brain = { ...ABILITY, id: `ability|${benched}|${foe}`, source: benched, targets: [foe], label: 'Use Adrena-Brain, Munkidori (Bench 1)' };
+  const { theirs } = await sit('fight', {
+    board: { cards: { ...cards, [benched]: { ...cards[benched], ability: { name: 'Adrena-Brain', text: 'Move up to 3 damage counters.' }, gives: { [other]: 3, [me]: 2 } } } },
+    moves: [...MOVES, brain, pick(me, 'Take from Dragapult ex', []), pick('2', 'Move 2 damage counters', [])],
+  });
+  press($('.pk-bench[data-who=you] .pk-ability'), by);
+  await waitFor(() => expect(document.querySelectorAll('.pk-gives')).toHaveLength(1));
+  expect(thing(other).querySelector('.pk-gives')).toBeTruthy();
+  fireEvent.click(thing(me).querySelector('.pk-gives-from')!);
+  await waitFor(() => expect(thing(me).querySelector('.pk-gives')!.textContent).toBe('20'));
+  expect(document.querySelectorAll('.pk-gives')).toHaveLength(1);
+  press(theirs, by);
+  if (by === 'touch') fireEvent.click(await screen.findByText('Use'));
+  await makes(brain.id, `pick|${me}`, 'pick|2');
 });
 
 // Festival Lead: between its two attacks Energy and Supporter stood in full colour, though nothing but the second attack was left (2026-12-29).

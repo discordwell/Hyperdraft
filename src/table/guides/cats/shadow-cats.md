@@ -10,7 +10,7 @@ The Shadow Loaf is an answer: she beats any cat of 8 or better, and takes ninete
 
 Whispertoes is 11 when she leads and 3 when she answers: always lead her. One-Tooth Eduardo and The Landlord win nineteen leads in twenty and nine answers in ten: you know their numbers, so you know when it is close.
 
-Princess Mayhem the Fourth is your strongest card, because you see whether anybody in their hand is smaller than she is. Lead her where they have two cats more than you.
+Princess Mayhem the Fourth is your strongest card, because you see whether anybody in their hand is smaller than she is. Win a round for that place first, for she trades only where two of your own lie; then lead her where they have two cats more than you.
 
 The Cat Burglar takes the one cat that holds their house together (Mittens, Tabitha, Loafington). Midnight Pancake wakes a cat that does harm in your house, Eclipse before all others, or Doctor Naptime, to lie down a second time.
 
@@ -26,7 +26,7 @@ The Landlord, Doctor Naptime and your scrappy cats do not lead unseen. Eclipse i
 
 ## Against the other houses
 
-- Couch Empire: a little better than even. Princess Mayhem the Fourth for the couch, once two or more lie there. Until then the sunbeam and the couch as well as the bowl: in the matches you lose, two leads in three go to the bowl.
+- Couch Empire: a little better than even. Princess Mayhem the Fourth for the couch, once two or more lie there on your side too. Until then the sunbeam and the couch as well as the bowl: in the matches you lose, two leads in three go to the bowl.
 - Naptime Tyrants: your hardest match. The same for their sunbeam, and the couch before the bowl.
 - Snack Rush: even. Their bowl holds 7, so feeding it does nothing, and yours is the one that gets sick: keep Doctor Naptime. Lead for the couch and the sunbeam, and beat what they lead for the bowl.
 - Greg's Diary: your best match, though he leads after each loss. Let him win what is worth nothing. The Cat Burglar and The Shadow Loaf do most here.

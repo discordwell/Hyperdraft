@@ -109,7 +109,7 @@ function ComesTo({ words, harm }: { words: string; harm: number[] }) {
 
 /** The answer is lit, on the board, in the pile or in the hand: the button need not say where it stands, nor what is printed on a card that lies there. */
 const WORDS: [RegExp, string][] = [
-  [/^\w+ Energy to (.*?)(?: \((?:Active|Bench \d)\))?$/, 'To $1'], // the question says which
+  [/^(?:\w+ Energy|Move it) to (.*?)(?: \((?:Active|Bench \d)\))?$/, 'To $1'], // the question says which
   [/^Put .+ on the Bench$/, 'Bench it'],
   [/^(Take|Shuffle) back .+$/, '$1 it back'],
   [/^Take from .+$/, 'Take them'], // the counters stand on whom they come from
@@ -162,7 +162,7 @@ export function Asked({ board }: { board: PokemonBoard }) {
   if (table.coming && (!ask || ask.where === 'words')) return null; // answered, and what comes of it is shown now
   if (!ask) {
     const wait = board.foe_is_asked && board.whose_turn !== 'foe' && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
-    return wait ? <div className="pk-asked"><strong>{wait}</strong></div> : null;
+    return wait ? <div className="pk-asked" data-said={board.second_attack ? '' : undefined /* the strip says it too, `yourMove` */}><strong>{wait}</strong></div> : null;
   }
   const { moves } = table;
   const stop = moves.find((m) => m.kind === 'stop');

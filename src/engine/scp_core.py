@@ -728,6 +728,8 @@ class Site:
                     return True
             return False
         if run.dark or door in run.passed_by or self.price(door, run.place) > self.money[GUARDS]:
+            if self.log is not None and door not in run.passed_by:  # why nobody asks the guards; the price is for their ears only (`beats`)
+                self.tell("unasked", place=run.place, card=door, n=0 if run.dark else self.price(door, run.place))
             run.at += 1
             return True
         return False

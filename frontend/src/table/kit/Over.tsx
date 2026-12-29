@@ -136,7 +136,7 @@ export function Held() {
   return (
     <>
       <div ref={box} className="t-held" data-card={source ?? undefined} data-aimed={aim ? '' : undefined} data-falls={sent ? '' : undefined} hidden={!carried} />
-      {lines && <Line from={() => (from ?? el(thing(source!)))?.getBoundingClientRect() ?? null}
+      {lines && <Line from={() => (from ? meant(from) : el(thing(source!))?.getBoundingClientRect() ?? null)}
         to={() => (aim && aim !== TABLE ? meant(el(aim)) : null)} follow={!sent && by !== 'tap'} sure={!!aim && aim !== TABLE} />}
     </>
   );
@@ -386,7 +386,7 @@ export function Announce() {
         <Line good={beat?.good} key={`${coming.n}.${beats.length}${spot}`} sure to={() => meant(el(spot))} from={() => origin()?.getBoundingClientRect() ?? null}
           under={() => (card.current && origin() === card.current ? partsOf(box.current) : [])} />
       ))}
-      {beat?.words && table.beatMs >= READ_MS && <Said key={`${coming.n}.${beats.length}`} words={beat.words} good={beat.good} at={spots.length ? spots : from !== null ? [thing(from)] : []} />}
+      {beat?.words && !beat.seen && table.beatMs >= READ_MS && <Said key={`${coming.n}.${beats.length}`} words={beat.words} good={beat.good} at={spots.length ? spots : from !== null ? [thing(from)] : []} />}
     </>
   );
 }

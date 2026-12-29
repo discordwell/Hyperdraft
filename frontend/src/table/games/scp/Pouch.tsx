@@ -43,7 +43,7 @@ export function Pouch({ had, pays, spills, k, s }: { had: number; pays: number; 
           <path className="scp-pouch-seam" d="M58 300L72 286 84 304 97 284 110 305 124 287 142 301 132 322 100 330 68 322Z" />
         </g>
       </svg>
-      <b>{holds}</b>
+      <b><Sign is="coin" />{holds}</b>
     </div>
   );
 }

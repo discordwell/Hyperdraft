@@ -1,6 +1,6 @@
 /** The paintings are asked for before they are needed, and kept: none comes late onto a board that is there already. */
 import { pic } from '../../kit';
-import { cutFiles, cutOf, hallsOf } from './art';
+import { cutFiles, cutOf, hallsOf, wreckOf } from './art';
 import { shopOf, type Card, type Clankers, type Shop } from './types';
 
 const kept = new Map<string, HTMLImageElement>();
@@ -35,5 +35,6 @@ export function fetchPhotographs(cards: Iterable<Pick<Card, 'art' | 'name'>>): v
 export async function fetchForMatch(board: Clankers, phone: boolean): Promise<void> {
   if (typeof Image === 'undefined' || !Image.prototype.decode) return;
   await Promise.all(Object.values(board.cards).flatMap((card) => cutOf(card)?.src ?? []).map(fetched));
+  void Promise.all([board.you.core, board.foe.core].flatMap((id) => (board.cards[id] ? wreckOf(board.cards[id])?.src ?? [] : [])).map(fetched)); // one of the two will be wanted, at the last blow
   await fetchForDoor([shopOf(board.cards[board.you.core]?.name), shopOf(board.cards[board.foe.core]?.name)], phone);
 }

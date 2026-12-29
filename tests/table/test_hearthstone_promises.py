@@ -38,6 +38,19 @@ def test_nothing_of_their_hidden_cards_is_shown():
     assert str(jaws) not in seen(game, me)["cards"]
 
 
+def test_a_trap_that_goes_out_of_their_deck_into_their_hearth_is_not_named():
+    """"Hunter burns Jaws off the top of the deck": their Beetle Keeper had died, and what it hides was told (found on 29 December 2026)."""
+    for mine in (False, True):
+        game, me, foe = table(*("Hunter", "Mage") if mine else ("Mage", "Hunter"))
+        keeper, [dragon] = stand(game, me if mine else foe, "beetle_keeper"), hold(game, me, "red_sky_dragon")
+        game.core.sides[me].mana = 9
+        before, burn = Hearth(game.core.clone()), next(a for a in legal(game).values() if a.id == f"burn:{dragon}:{keeper}")
+        make(game, burn.id)
+        [trap] = [x.card for x in game.core.sides[me if mine else foe].hearth if x.down]
+        told = " ".join(f"{b.get('says')} {b.get('shows')}" for b in GAME.beats(before, game, burn, SEATS[me]))  # which are unseen is no secret, but which one it is
+        assert ("face down" in told, trap.d.name in told, f" {trap.id}" in told) == (not mine, mine, mine), told
+
+
 def test_dealing_the_hidden_again_keeps_what_is_known():
     """A trap that had been seen and was set again turned into a "?" (22nd)."""
     game, me, foe = table("Mage", "Hunter")
@@ -635,3 +648,15 @@ def test_a_card_speaks_to_the_one_who_reads_it():
     assert mine["Stone Breaker"] == "When played: They melt a stone in your hearth." and mine["Banner Bearer"] == CARDS["banner_bearer"].text
     lay(game, foe, "jaws", down=True)
     assert {t["name"]: t["across"] for t in seen(game)["foe"]["traps_unseen"]}["Jaws"].startswith("When you play a minion, they")
+
+
+def test_what_they_can_deal_counts_the_ember_their_power_burns_again():
+    """The Rogue took Red Sky Dragon back and burned it again for 2 in every turn, and "They can deal 12" left it out (player, 29 December 2026)."""
+    game, me, foe = table("Mage", "Rogue")
+    [dragon] = lay(game, foe, "red_sky_dragon")
+    said = seen(game, me)["you"]
+    assert (said["threat"], said["threat_from_their_hearth"], said["threat_from_their_hearth_burned"]) == (0, 2, str(dragon))
+    make(game, "end")
+    make(game, next(a.id for a in legal(game).values() if a.kind == "power" and str(dragon) in a.targets))
+    make(game, f"burn:{dragon}:{game.core.sides[me].hero_id}")
+    assert game.core.sides[me].life == LIFE - 2

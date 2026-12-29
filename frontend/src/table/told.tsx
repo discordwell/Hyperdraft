@@ -85,9 +85,11 @@ export function useTold<T extends HTMLElement>(touched = true): Told<T> {
           held.current = false;
           e.preventDefault();
           e.stopPropagation();
-        } else if (ask(e.target)?.at.matches('button')) {
+        } else {
+          const now = ask(e.target);
           clearTimeout(timer.current);
-          tell(null);
+          if (now?.at.matches('button')) tell(null);
+          else if (now && e.detail) tell(now); // a mark that is pressed says what it is, also to a mouse that was there already
         }
       },
       onContextMenu: (e) => { if (held.current) e.preventDefault(); },
@@ -96,10 +98,35 @@ export function useTold<T extends HTMLElement>(touched = true): Told<T> {
   };
 }
 
-/** Under its mark, or over it where the page ends, and inside the page (on a phone it was cut off after "Won on R", 2026-12-27). */
+const GAP = 8, NARROW = 168; // px; and so wide it is at the least, where that finds it a free place
+/** At its mark, inside the page (on a phone it was cut off after "Won on R", 2026-12-27), where it lies on nothing that is written there: under it, over it, or beside it, narrower if
+ * need be. On the last page it lay on the sentence above and on the edge of "Again" (Clankers), and at a door on the name of the game ("Cat" was left of "Cats"; 2026-12-29). */
 function beside(el: HTMLElement | null, at: Element): void {
   if (!el) return;
-  const mark = at.getBoundingClientRect(), { width, height } = el.getBoundingClientRect(), { clientWidth: wide, clientHeight: high } = document.documentElement;
-  el.style.left = `${Math.max(8, Math.min(wide - 8 - width, mark.left))}px`;
-  el.style.top = `${mark.bottom + 8 + height > high - 8 ? mark.top - 8 - height : mark.bottom + 8}px`;
+  const mark = at.getBoundingClientRect(), { clientWidth: wide, clientHeight: high } = document.documentElement;
+  // Of what is written its letters count, whatever element holds them, and not its box: a heading's goes on across the page. Nor does it lie on a button or on another mark.
+  const page = at.closest('.t-table') ?? document.body, seen = (e: Element) => e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false;
+  const written: DOMRect[] = [...page.querySelectorAll('button, a, [data-tells]')].filter((e) => !e.contains(at) && !at.contains(e) && seen(e)).map((e) => e.getBoundingClientRect());
+  const text = document.createTreeWalker(page, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let n = text.nextNode(); n; n = text.nextNode()) {
+    if (!n.nodeValue!.trim() || el.contains(n) || !seen(n.parentElement!) || n.parentElement!.closest('.t-record-words')) continue; // the last is only for who has it read aloud
+    range.selectNodeContents(n);
+    const size = parseFloat(getComputedStyle(n.parentElement!).fontSize); // a line's box is up to twice as high as its letters (Cats' name: 62 px for 32)
+    for (const r of range.getClientRects?.() ?? []) written.push(new DOMRect(r.left, r.top + r.height / 2 - size * 0.38, r.width, size * 0.76));
+  }
+  const row = [...(at.closest('.t-record')?.querySelectorAll('.t-record-last, .t-record-now') ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width), from = Math.min(mark.left, ...row.map((r) => r.left)), to = Math.max(mark.right, ...row.map((r) => r.right)); // beside one mark stands the next: beside all of them there is room
+  const lies = (x: number, y: number, w: number, h: number) => written.reduce((sum, r) => sum + Math.max(0, Math.min(x + w, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + h, r.bottom) - Math.max(y, r.top)), 0);
+  let best: { x: number; y: number; most: string; covers: number } | null = null;
+  for (const most of ['', `${NARROW}px`]) {
+    el.style.maxWidth = most;
+    const { width: w, height: h } = el.getBoundingClientRect(), along = Math.max(GAP, Math.min(wide - GAP - w, mark.left)), level = Math.max(GAP, Math.min(high - GAP - h, mark.top + (mark.height - h) / 2));
+    for (const [x, y] of [[along, mark.bottom + GAP], [along, mark.top - GAP - h], [to + GAP, level], [from - GAP - w, level]]) {
+      if (x < GAP || y < GAP || x + w > wide - GAP || y + h > high - GAP) continue;
+      const covers = lies(x, y, w, h);
+      if (!best || covers < best.covers) best = { x, y, most, covers };
+    }
+    if (best?.covers === 0) break;
+  }
+  const { x, y, most } = best ?? { x: GAP, y: GAP, most: '' };
+  Object.assign(el.style, { maxWidth: most, left: `${x}px`, top: `${y}px` });
 }

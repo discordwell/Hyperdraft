@@ -287,8 +287,12 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
   return mine || ghost || held;
 }
 
+/** On a card of the table a finger means that card, and not the place it stands on: the first touch on a monster laid down the trap that was up (29 December 2026).
+ * What is pulled still goes to the place, whoever stands there. */
+export const useMeant = () => (['drag', 'click'].includes(usePlay().by ?? '') ? undefined : '');
+
 function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean; fight: Fight | null; lift?: Lifted }) {
-  const court = useCourt(), { board, lands, table } = usePlay<DuelBoard>(), card = useCard(id, ghost), stopped = useStopped().includes(id), costs = useEnds(ghost ? card?.stands ?? null : null);
+  const meant = useMeant(), court = useCourt(), { board, lands, table } = usePlay<DuelBoard>(), card = useCard(id, ghost), stopped = useStopped().includes(id), costs = useEnds(ghost ? card?.stands ?? null : null);
   const high = useArrival(typeof card?.atk === 'number' ? card.atk : 0, null, lands === null || ghost ? null : lift?.late ?? 0).now; // as high as it is strong, and it grows as the light gets there
   const block = court.monster(side, slot, row, card?.stands ?? 'atk', high), s = useSolid(block);
   const { own, held, goes } = useCarry(id, block, side, ghost ? null : fight, ghost), ownWay = useLanding(id, own, card, ghost, block);
@@ -302,11 +306,11 @@ function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side
     <Thing
       id={id} ghost={ghost} exact className="yg-block yg-mon" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
       data-side={side} data-tone={down && card.hidden ? side : toneOf(undefined, side)} data-stands={card.stands} data-fights={fight && (goes || fight.t === id) ? '' : undefined}
-      data-done={done ? '' : undefined} data-own-way={ownWay ? '' : undefined} data-works={!ghost && worksThere(board, id) ? '' : undefined}
+      data-done={done ? '' : undefined} data-own-way={ownWay ? '' : undefined} data-works={!ghost && worksThere(board, id) ? '' : undefined} data-meant={meant}
     >
-      <div ref={own} className="yg-body" data-held={held ? '' : undefined} data-goes={goes ? '' : undefined} data-meant={goes ? '' : undefined}>
+      <div ref={own} className="yg-body" data-held={held ? '' : undefined} data-goes={goes ? '' : undefined} data-line-end={goes ? '' : undefined}>
         <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={down && !(side === 'foe' && table.over)} />{!ghost && <Breaks id={id} />}</Stone>
-        <i className="yg-aim" data-meant="" aria-hidden />
+        <i className="yg-aim" data-line-end="" aria-hidden />
         <span className="yg-edge">
           <Strength id={id} card={card} late={lift?.late} reached={typeof card.atk === 'number' ? high : undefined} />
           {!ghost && <Becomes id={id} card={card} side={side} />}
@@ -319,7 +323,7 @@ function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side
 }
 
 export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean }) {
-  const court = useCourt(), play = usePlay<DuelBoard>(), { board, table } = play, card = useCard(id, ghost), wait = useWait(), costs = useEnds(ghost && !card?.up ? 'set' : null);
+  const court = useCourt(), play = usePlay<DuelBoard>(), { board, table } = play, card = useCard(id, ghost), wait = useWait(), meant = useMeant(), costs = useEnds(ghost && !card?.up ? 'set' : null);
   const own = useRef<HTMLDivElement>(null), ownWay = useLanding(id, own, card, ghost);
   const up = !!card?.up, link = board.chain.find((l) => l.card === id), away = up && (table.shows?.id === id || !!link) && (link ? isUp(board, link) : isHeld(card, side, board)) && !(play.sent && play.aimed?.targets.includes(id)), live = up || !!card?.live, s = useSolid(court.back(side, slot, row, live));
   useTurned(id, own, card, ghost || away ? undefined : up ? 'up' : 'set');
@@ -327,7 +331,7 @@ export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side
   const guess = side === 'foe' && !!card?.hidden && board.guess.at.includes(id) && !board.guess.done && board.active === 'you';
   return (
     <Thing
-      id={id} ghost={ghost} className="yg-block yg-back" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
+      id={id} ghost={ghost} data-meant={meant} className="yg-block yg-back" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
       data-side={side} data-tone={card.hidden ? side : toneOf(card, side)} data-up={up ? '' : undefined} data-live={live ? '' : undefined}
       data-guess={guess ? '' : undefined} data-own-way={ownWay || away ? '' : undefined} data-away={away && !pointsOut(play) ? '' : undefined} data-works={!ghost && worksThere(board, id) ? '' : undefined} data-stirs={ghost ? undefined : stirOf(board, wait, id)}
     >
@@ -363,6 +367,8 @@ interface Pads {
   slots: number[] | null;
   /** It has one way only and may be let go anywhere in its row: the hollow it comes to is lit, and it goes there. */
   loose?: boolean;
+  /** Only one hollow is left: the farther half of it is for one way, the nearer for the other. */
+  halves?: boolean;
 }
 
 /** Face-up on the left and face-down on the right, always. A trap has one way only, and on a phone its whole row for it: null. */
@@ -374,21 +380,21 @@ function usePads(): Pads | null {
   const now = row === 'backs' && open('place:set') && (open('table') || [...asked.spots.keys()].some((s) => s.startsWith('thing:')));
   const ways: Way[] = row === 'monsters' ? (['atk', 'set'] as const).filter((way) => open(`place:${way}`)) : now ? [...(open('table') ? ['play' as const] : []), 'set'] : [];
   if (!ways.length) return row === 'backs' && !court.phone && down >= 0 && open('place:set') ? { side, row, ways: ['set'], slots: [down], loose: true } : null;
-  return { side, row, ways, slots: court.phone || up < 0 || (ways.length > 1 && up === down) ? null : ways.map((way) => (way === 'set' ? down : up)) };
+  return { side, row, ways, slots: court.phone || up < 0 ? null : ways.map((way) => (way === 'set' ? down : up)), halves: !court.phone && ways.length > 1 && up === down };
 }
 
 /** A piece of the floor to put a card on, with what it means there. */
-function Pad({ way, at, card, wide, loose }: { way: Way; at: Block; card: Card; wide: number; loose?: boolean }) {
+function Pad({ way, at, card, wide, loose, half }: { way: Way; at: Block; card: Card; wide: number; loose?: boolean; half?: boolean }) {
   const court = useCourt(), { aim, board, hold } = usePlay<DuelBoard>(), monster = card.kind === 'monster', costs = useEnds(way), late = costs || way !== 'atk' ? undefined : board.no_attack?.[hold?.source ?? ''];
   const quad = flat(court, at, 4), box = { left: Math.min(quad[0][0], quad[3][0]), top: quad[0][1] };
   const size: [number, number] = [at.w * court.s, at.d * 0.91 * court.s];
   const sign = way === 'atk' ? 'blade' : way === 'play' ? 'spell' : monster ? 'shield' : 'waits';
   const own = {
-    className: 'yg-pad', 'data-say': costs ?? (late && `${late}.`), 'data-way': way, 'data-row': monster ? 'monsters' : 'backs',
+    className: 'yg-pad', 'data-say': costs ?? (late && `${late}.`), 'data-way': way, 'data-row': monster ? 'monsters' : 'backs', 'data-half': half ? '' : undefined,
     style: { left: box.left, top: box.top, width: Math.max(quad[1][0], quad[2][0]) - box.left, height: quad[2][1] - box.top },
   };
   const top = (
-    <span className="yg-pad-top" style={{ width: size[0], height: size[1], transform: laid(size[0], size[1], quad.map(([x, y]) => [x - box.left, y - box.top])), fontSize: `${Math.min(wide * court.s * 0.26, 52)}px` }}>
+    <span className="yg-pad-top" style={{ width: size[0], height: size[1], transform: laid(size[0], size[1], quad.map(([x, y]) => [x - box.left, y - box.top])), fontSize: `${Math.min(wide * court.s * (half ? 0.17 : 0.26), 52)}px` }}>
       <span data-tone={way === 'atk' ? 'attack' : 'guard'}><Sign name={sign} />{monster && (way === 'atk' ? card.atk : card.def)}{late && <Sign name="waits" className="yg-late" />}{costs && <Sign name="ended" className="yg-late" />}</span>
       <small>{WAYS[way].word}</small>
     </span>
@@ -407,9 +413,10 @@ function PadsOf({ pads, card }: { pads: Pads; card: Card }) {
     : way === 'play' ? court.phone ? [-98, 438] : [0, 280] : court.phone ? [232, 170] : [300, 280]);
   return ways.map((way, i) => {
     const [x, w] = over(way, i);
+    const pit = pits && slots ? pits[slots[i]] : null, part = pit && pads.halves ? { ...pit, z: pit.z + (i - 0.5) * pit.d * 0.5, d: pit.d * 0.47 } : pit;
     return (
-      <Pad key={way} way={way} card={card} loose={pads.loose} wide={court.phone ? (monsters ? 176 : 116) : monsters ? 222 : 132}
-        at={pits && slots ? pits[slots[i]] : { x, y: 0, z: mid.z, w, h: 0, d: monsters && !court.phone ? 226 : mid.d }} />
+      <Pad key={way} way={way} card={card} loose={pads.loose} half={pads.halves} wide={court.phone ? (monsters ? 176 : 116) : monsters ? 222 : 132}
+        at={part ?? { x, y: 0, z: mid.z, w, h: 0, d: monsters && !court.phone ? 226 : mid.d }} />
     );
   });
 }

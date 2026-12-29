@@ -4,7 +4,7 @@ Burn several cards in one turn. Many of your cards hurt you too, so you must win
 
 You are the fastest: more than eight in ten of your matches are over within seven turns each, and most of the others you lose.
 
-Early, burn and burn: every stone is mana now. Your largest minions get cheap there, or wait for Lord Under the Fire.
+Early, burn and burn: every stone is mana now. But Smoke Drinker goes down first and then you burn, for each burn after him makes him larger. Your largest minions get cheap there, or wait for Lord Under the Fire.
 
 In the middle, Ash Fiend, then burn: Feed the Fire, Midnight Rite and each attack of Burning Mare burn cards beside the turn's own, and each makes him larger. Hearth Keeper lets you burn twice every turn. Feed the Fire with a dear card kills any minion and leaves you its stone, for as much of your own Health.
 
@@ -18,7 +18,7 @@ Pit Lord is better burned first than played on turn three, when his 4 Health are
 
 ## Lines
 
-- Lord Under the Fire burned on your first turn costs 4 on your sixth. Take it back and play it in the same turn.
+- Lord Under the Fire burned on your first turn costs 2 on your eighth. With seven stones take it back and play it in the same turn.
 - Feed the Fire: the damage is the printed cost of the card you burn, to the minion and to you. Burn the smallest card that kills.
 - With 16 Health left on the other side, eight stones and 8 mana, The Last Fire ends the match.
 - Midnight Rite: burn the cheaper of the two cards you draw, for its printed cost is what it hurts.

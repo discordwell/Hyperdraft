@@ -80,9 +80,9 @@ def _hidden(g, me, m):
         g.burn(me, card, down=True)
 
 
-minion(H, "beetle_keeper", "Beetle Keeper", 2, 2, 2, "When this dies, a trap from your deck goes face down into your hearth.",
+minion(H, "beetle_keeper", "Beetle Keeper", 2, 2, 2, "When this dies, burn a trap from your deck.",
        "ravnica/drudge_beetle", dies=_hidden, worth=2,
-       across="When this dies, a trap from their deck goes face down into their hearth.")
+       across="When this dies, they burn a trap from their deck.")
 
 
 def _again(g, me, m, seat, info):
@@ -107,7 +107,7 @@ def _hounds(g, me, src, t):
 
 
 spell(H, "loose_the_hounds", "Open the Pit", 3, "Summon a 1/1 Hound with Charge for each enemy minion.",
-      "ravnica/skarrg_the_rage_pits", _hounds, playable=lambda g, me: None if g.sides[1 - me].board else "There are no enemy minions",
+      "ravnica/skarrg_the_rage_pits", _hounds, playable=lambda g, me: no_room(g, me) if g.sides[1 - me].board else "There are no enemy minions",
       across="They summon a 1/1 Hound with Charge for each of your minions.")
 
 

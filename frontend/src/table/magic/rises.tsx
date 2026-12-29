@@ -20,8 +20,8 @@ export function risen({ kind }: Pick<Step, 'kind'>, before: MagicBoard, now: Mag
   return ids.length > 1 ? { ids, much: Math.max(...ids.map(more)) / 2 } : { ids: [], much: 0 };
 }
 
-/** One that makes them so much larger has its moment; what comes every turn is quick. */
-const GREAT = 4, LEAVES = [80, 170], EVERY = [55, 95], ROW = [300, 620];
+/** One that makes them so much larger has its moment; what comes every turn is quicker, and still one after the other: four counters in 0.17 s were one noise (two filmers, 2026-12-29). */
+const GREAT = 4, LEAVES = [80, 170], EVERY = [110, 110], ROW = [440, 660];
 /** When each of `n` is reached, in ms after it leaves whoever does it. */
 export const reachedAt = (n: number, much: number): number[] => {
   const k = much >= GREAT ? 1 : 0;
@@ -30,7 +30,7 @@ export const reachedAt = (n: number, much: number): number[] => {
 /** How long it is until the last of them has been seen to be reached, in ms; 0 where no row rises. */
 export function rising(step: Pick<Step, 'kind'>, before: MagicBoard, now: MagicBoard): number {
   const { ids, much } = risen(step, before, now);
-  return ids.length ? reachedAt(ids.length, much)[ids.length - 1] + (much >= GREAT ? 230 : 120) : 0;
+  return ids.length ? reachedAt(ids.length, much)[ids.length - 1] + (much >= GREAT ? 260 : 220) : 0;
 }
 
 /** Whoever makes the row rise: who came with the same step, where the step is of the spell that fetched them. */

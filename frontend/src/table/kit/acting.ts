@@ -118,7 +118,7 @@ export const answerOf = (move: Move, nameOf: (id: string) => string | undefined)
 /** What the big button says that makes the move a finger's first touch has shown, by its kind. One that is not here is made by a second touch. */
 const DOES: Readonly<Record<string, string>> = {
   play: 'Play', cast: 'Cast', land: 'Play', summon: 'Summon', call: 'Summon', set: 'Set', attack: 'Attack', strike: 'Strike', hit: 'Strike', fire: 'Fire', burn: 'Burn', launch: 'Launch',
-  weld: 'Weld', yard: 'Weld', build: 'Build', block: 'Block', energy: 'Attach', evolve: 'Evolve', craft: 'Craft', mine: 'Mine', use: 'Use', act: 'Use', ability: 'Use', power: 'Use', retreat: 'Retreat',
+  weld: 'Weld', yard: 'Weld', build: 'Build', block: 'Block', energy: 'Attach', evolve: 'Evolve', craft: 'Craft', mine: 'Mine', work: 'Mine', use: 'Use', act: 'Use', ability: 'Use', power: 'Use', retreat: 'Retreat',
 };
 export const doesOf = (move: Move): string | undefined => (move.source === null ? undefined : DOES[move.kind]);
 
@@ -228,6 +228,14 @@ export function refusalOf(moves: readonly Move[], id: string, say = eachWay): st
 export function refusedAt(moves: readonly Move[], hold: Hold, spot: Spot): string | null {
   const at = [...hold.picked, spot];
   return moves.find((m) => !can(m) && m.source === hold.source && spotsOf(m).join() === at.join())?.why_not ?? null;
+}
+
+/** Why a card cannot be played itself, where all that would still take it is something else on the table (`game.moves` gives that move to the card once more):
+ * Archive Sprint, which The Broken Auction would have bought, was told to choose what it goes for, and nothing said that the deck was too small for it (SCP, 2026-12-29). */
+export function ownRefusal(moves: readonly Move[], hold: Hold): string | null {
+  const open = openTo(moves, hold);
+  if (hold.source === null || hold.picked.length || !open.length || !open.every((m) => moves.some((o) => o.id === m.id && o.source !== m.source))) return null;
+  return moves.find((m) => m.source === hold.source && !can(m) && spotsOf(m).length === 0)?.why_not ?? null;
 }
 
 /** The spots it is refused at so, each with the move that says why. */

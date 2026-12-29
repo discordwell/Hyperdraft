@@ -514,6 +514,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
 
 export default {
   voices,
+  music: () => import('./music'),
   rooms: {
     /** Noon over the court: the channel runs, a warm wind comes and goes, now and then a drop falls into a bowl; high up a bird of prey,
      *  and once a gate far off. */
@@ -548,7 +549,7 @@ export default {
         s.from(0.4, () => s.air({ type: 'bandpass', freq: 520, q: 2.2, peak: 0.12, sways: { times: 6, by: 0.6, moves: 0.35 } }));
         s.hall(2.2, 800, -5, () => {
           for (const [at, name] of [[3, 'D3'], [13.6, 'Bb2'], [24.8, 'C3'], [36, 'G2']] as const) bowl(s, at, note(name), 4.2, 0.2);
-          s.strew(6, (at, i) => s.from([-0.6, 0.5, -0.2, 0.7, 0.1, -0.45][i], () => rubble(s, at, 0.5, 4, 260, 0.07)));
+          s.strew(6, (at, i) => s.from([-0.6, 0.5, -0.2, 0.7, 0.1, -0.45][i], () => rubble(s, at, 0.5, 4, 260, 0.045)));
         });
       },
     },

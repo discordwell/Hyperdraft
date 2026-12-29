@@ -4,7 +4,7 @@ import { Pile, Sheet, Skull, Stat, Thing, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { Face } from './Face';
-import { useFight } from './Field';
+import { useFight, useMeant } from './Field';
 import { useLoss } from './Fight';
 import { jolt } from './grit';
 import { flat, laid, solid, type Block, type Court, type Rect } from './layout';
@@ -47,7 +47,7 @@ function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: 
     const hard = Math.min(1, -by / 2400);
     if (by && told) {
       if (by > 0) say('heal');
-      else if (side === 'you') say('hurt', { gain: (hard - 1) * 9, pan: -0.4 });
+      else if (side === 'you') say('hurt', { gain: (hard - 1) * 6, pan: -0.4 });
       if (!life && !(table.beats[table.beats.length - 2] as { rams?: boolean } | undefined)?.rams) say('slam', { gain: side === 'you' ? -4 : 0, pan: -0.5 }); // one that rams it is heard by itself
       else if (life && Math.abs(by) >= 300) say('counts', { after: 0.06, pan: -0.5 });
     }
@@ -202,14 +202,14 @@ const NONE: readonly string[] = [];
 function Lying({ side, of, at, label }: { side: Side; of: keyof typeof PILES; at: Rect; label: string }) {
   const court = useCourt(), { board } = usePlay<DuelBoard>(), all = board[side][of], zone = useArrived(Array.isArray(all) ? all : NONE), n = zone.length;
   const top = zone[zone.length - 1], s = solid(court, blockAt(court, at, 0)), card = top ? board.cards[top] : undefined, { sign, say } = PILES[of];
-  const rises = useRises(side === 'you' ? of : null);
+  const rises = useRises(side === 'you' ? of : null), meant = useMeant();
   return (
     <div className="yg-pile" data-of={of} data-side={side} data-none={n ? undefined : ''} data-say={n ? undefined : say} style={boxStyle(s)}>
       <Pile of={`${side}.${of}`} label={label}>
         <span className="yg-lying" data-tone={card && card.kind !== 'monster' ? card.kind : side} style={{ width: s.size[0], height: s.size[1], transform: s.lay }}>{card ? <Top card={card} width={artWidth(court.phone)} /> : <Sign name={sign} />}</span>
         {n > 0 && <Count of={of} label={label} n={n} />}
       </Pile>
-      {rises.map((id, i) => <Thing key={id} id={id} className="yg-rises" style={{ left: `${i * 22}%` }}><Face id={id} card={board.cards[id]} size="tiny" /></Thing>)}
+      {rises.map((id, i) => <Thing key={id} id={id} data-meant={meant} className="yg-rises" style={{ left: `${i * 22}%` }}><Face id={id} card={board.cards[id]} size="tiny" /></Thing>)}
     </div>
   );
 }
@@ -237,13 +237,13 @@ export function Piles({ side }: { side: Side }) {
 /** Their hand from behind; a card you have seen go there shows its face. */
 export function Theirs() {
   const court = useCourt(), { board, bind } = usePlay<DuelBoard>(), { hand, hand_size: n } = board.foe, r = court.theirs, tall = r.height, wide = tall * 0.78;
-  const wait = useWait(), stirs = wait?.side === 'foe' && !wait.decided && !lying(board, 'foe').length; // it can only come out of there
+  const wait = useWait(), meant = useMeant(), stirs = wait?.side === 'foe' && !wait.decided && !lying(board, 'foe').length; // it can only come out of there
   const size = typeof n === 'number' ? n : hand.length, step = size > 1 ? Math.min(wide + 5 * court.s, (r.width - wide) / (size - 1)) : 0, from = court.phone ? 0 : r.width - wide - step * (size - 1);
   return (
     <div ref={bind('zone:foe.hand')} className="yg-theirs" data-stirs={stirs ? '' : undefined} style={{ ...r }} role="group" aria-label={`Their hand: ${size}`} data-say="You see only the cards that were shown to you.">
       {Array.from({ length: size }, (_, i) => {
         const at: CSSProperties = { left: from + i * step, width: wide, height: tall }, id = hand[i];
-        return id ? <Thing key={id} id={id} className="yg-theirs-card" style={at}><Face id={id} card={board.cards[id]} size="tiny" /></Thing>
+        return id ? <Thing key={id} id={id} data-meant={meant} className="yg-theirs-card" style={at}><Face id={id} card={board.cards[id]} size="tiny" /></Thing>
           : <span key={`?${i}`} className="yg-theirs-card yg-stone" data-tone="foe" style={at}><Spiral /></span>;
       })}
     </div>

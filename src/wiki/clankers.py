@@ -107,6 +107,8 @@ MANUAL = (
         ("Can I go on building after the attack?", "Yes, as long as the compute lasts.", "build after attacking", "play cards after the attack", "is my turn over after the attack", "play more cards after the attack", "can i still do something after attacking", "after the attack can i go on", "does attacking end my turn", "is my turn over when i attack"),
         ("Does a robot that breaks in the fight still count?", "No, it is gone first. A Containment Sergeant that breaks takes nothing off for the parts that come off in the same fight.",
          "my sergeant broke and they lost nothing", "parts came off and their workshop lost nothing", "does it still work when it breaks in the same fight", "do they break at the same moment"),
+        ("Does a part that is taken into a hand come off?", "No. A part comes off when a hit has used up all its body. Garbage Collector takes one into a hand, and a Containment Sergeant takes nothing off their workshop for that.",
+         "garbage collector took my part and the sergeant did nothing", "they took my part and their workshop lost nothing", "does taking a part count as coming off", "what does comes off mean", "where did my part go after garbage collector"),
         ("Is a robot that blocked exhausted?", "No. It attacks on your turn as usual.", "can a robot that blocked attack", "does blocking tire a robot", "block and then attack next turn", "my robot blocked can it attack now"),
         ("Can I choose which robot I attack?", "No. You send, they choose who stands in the way.", "can i attack a robot directly", "attack their robot", "hit a certain robot", "pick who blocks"),
         ("How do I attack?", "Drag your robots over to their side, all that shall attack. Then press Attack. What nobody stops hits their workshop.",
@@ -225,6 +227,8 @@ WORDS = (
     ("outermost", "The part that was welded on last. It is hit first.", "hits"),
     ("power", "How hard it hits.", "hits"),
     ("body", "How much it takes before it comes off or breaks. Damage stays.", "hits"),
+    ("comes off", "A hit has used up all its body, and it falls into the yard. A part that is taken into a hand, or goes to another robot, does not come off.", "yard"),
+    ("come off", "A hit has used up all their body, and they fall into the yard. A part that is taken into a hand, or goes to another robot, does not come off.", "yard"),
     ("mounts", "Room for parts on a chassis. Each part takes one, a few big guns take two.", "robots"),
     ("yard", "The strip between the workshops, where everything lies that came off a robot. On your turn you may weld any of it for {YARD} compute.", "yard"),
     ("ready", "It can attack on your turn, and block on theirs.", "attack"),
@@ -262,7 +266,7 @@ SIDES = {
 
 
 # What the board explains beside a card: the words nobody can guess.
-SAID = ("outermost", "mounts", "yard", "exhaust", "exhausted", "Drone")
+SAID = ("outermost", "mounts", "comes off", "come off", "yard", "exhaust", "exhausted", "Drone")
 
 
 # Beside a part in the yard. A lance that had grown "for good" lay there small again, and nobody knew who may take it (players, 2026-12-27).
@@ -298,7 +302,7 @@ def build() -> schema.WikiPayload:
         title="Clankers",
         rules_version=render.rules_version(numbers, cards),
         manual=[render.section(numbers, id, heading, paragraphs, _PROOF[id], questions) for id, heading, paragraphs, questions, _ in MANUAL],
-        glossary=[render.glossary_entry(numbers, term[0].upper() + term[1:], says, _PROOF[where]) for term, says, where in WORDS if term != "exhaust"],
+        glossary=[render.glossary_entry(numbers, term[0].upper() + term[1:], says, _PROOF[where]) for term, says, where in WORDS if term not in ("exhaust", "come off")],
         cards=cards,
         decks=[render.deck(d.name, {_key(n): d.cards.count(n) for n in dict.fromkeys(d.cards)}, line=d.line, art=picture(d.core)) for d in decks.values()],
     )

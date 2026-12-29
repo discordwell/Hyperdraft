@@ -51,7 +51,7 @@ export default defineGame<KinBoard>({
   whose: (board) => board.turn_of ?? (board.whose === 'over' ? null : board.whose),
   banner: (board) => (board.turn_of === 'foe' || board.deciding === 'open' || board.no_attack_yet ? null : 'Your turn'), // whoever begins is asked who stands in front, and needs no third word for it
   says: (_, where) => (where === 'hand' ? ['name'] : []),
-  plain: ['feed', 'grow', 'candle', 'burns'], // what the first pages are about; and whoever burns another says all of it
+  plain: ['feed', 'grow', 'candle', 'burns', 'light', 'lights', 'step back', 'steps back'], // what the first pages are about; and whoever burns another says all of it
   about,
   beat,
   leaves: stays,
@@ -83,5 +83,7 @@ export default defineGame<KinBoard>({
   sole: () => true, // with one creature there to be lit, Lamplighter lights that one: it was a pull and two taps (2026-12-24)
   pickWord: (m) => (/^(open|promote)$/.test(m.kind) ? 'To the front' : m.kind === 'attack' ? 'Attack' : m.label),
   endsToo: (m) => m.kind === 'attack',
+  // Moonwing's blow asks one thing more, and the bell went on saying only "Put back" (a new player, 2026-12-29).
+  wants: (held, { you }) => (held === you.front ? 'Who comes?' : undefined),
   dies: (from, to, card) => /front|bench/.test(from) && (to === null ? card.form !== 'jack' : /ghosts$/.test(to)), // Jack of Knives goes back to their hand by himself, and leaves a ghost when he falls
 });

@@ -97,14 +97,14 @@ def action(h: E.House, move: int) -> Action:
         return Action(f"place:{place}", goes(h, move), "place", placement=place, chance=chance)
     best = h.trick.best
     choice, decline = h.cats[best].power.offers
+    home = [c for c in (best, h.trick.other) if (h.where(c) or (None,))[0] == h.trick.winner]
+    both = "them" if len(home) != 1 else "him" if home[0] == best else h.cats[home[0]].name
     if move == E.PASS:
-        return Action("pass", decline, "pass", chance=chance)
+        return Action("pass", decline.format(both=both), "pass", chance=chance)
     cat, to = move >> 2, E.PLACES[move & 3]
     _, place = h.where(cat)
     moves = "{to}" in choice
-    home = [c for c in (best, h.trick.other) if (h.where(c) or (None,))[0] == h.trick.winner]
-    label = choice.format(cat=h.cats[cat].name, place=E.PLACES[place], to=to,
-                          both="them" if len(home) == 2 else f"only {h.cats[cat].name}")
+    label = choice.format(cat=h.cats[cat].name, place=E.PLACES[place], to=to, both=both if len(home) != 1 else f"only {both}")
     return Action(f"choose:{cat_id(cat)}" + (f":{to}" if moves else ""), label, "choose", source=cat_id(cat),
                   placement=to if moves else None, chance=chance)
 

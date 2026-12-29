@@ -1,13 +1,16 @@
 """Kindling on the table: six decks, and the two rows of creatures as one side sees them."""
 from __future__ import annotations
 
+import random
 import time
+from dataclasses import replace
 from typing import Any, Iterable, Optional
 
+from src.ai.core.fork import as_world
 from src.ai.core.port import Action, Decision
 from src.ai.core.seeds import bot_rng
 from src.ai.kindling import registry
-from src.ai.kindling.port import HAND, PORT, SIDE, KindlingGame, heard, move_id
+from src.ai.kindling.port import HAND, PORT, SIDE, KindlingGame, deals, heard, move_id
 from src.ai.kindling.quick import play_on
 from src.cards.kindling import BOOK, DECKS, words
 from src.engine import kindling_core as C
@@ -58,12 +61,16 @@ def _counted(st: State, side: int, b: Being, a: C.Attack) -> int:
     return C.mirrored(st, side) if a.hit == C.MIRROR else C.amount(st, side, b, a.hit)
 
 
-def _elsewhere(st: State, side: int, b: Being, a: C.Attack) -> Optional[int]:
-    """What an attack takes from somebody it picks, where it does nothing to the one in front (Collect the Hurt); 0 while there is nobody. None: it is no such attack."""
+def _elsewhere(st: State, side: int, b: Being, a: C.Attack) -> Optional[tuple[int, Optional[Being], int]]:
+    """What an attack takes from somebody it picks, where it does nothing to the one in front (Collect the Hurt): the most it can, from whom, and what that one takes off;
+    0 while there is nobody. None: it is no such attack."""
     does = next((d.n for d in a.does if d.op == "hurt" and d.who == "target"), None) if a.hit == 0 else None
     if does is None:
         return None
-    return does if C.reached(st, side, a.does, C.aimed(st, side, a.aim, b)) else 0
+    able = [st.find(id)[1] for id in C.reached(st, side, a.does, C.aimed(st, side, a.aim, b))]
+    on = min(able, key=lambda x: C.spared(st, 1 - side, x), default=None)
+    less = min(does, C.spared(st, 1 - side, on)) if on is not None else 0
+    return (does - less if on is not None else 0), on, less
 
 
 def _hands_over(does: Iterable[C.Do]) -> int:
@@ -85,7 +92,7 @@ def _in_hand(st: State, side: int, id: str, card: Card) -> dict[str, Any]:
         out["fells_own"] = True  # it is never one slip away: the page has a skull where it is let go (a new player lost two candles by it, 2026-12-29)
     for a, said in zip(card.attacks, out.get("attacks", ())):
         there = _elsewhere(st, side, b, a)
-        said["damage"] = max(0, _counted(st, side, b, a)) if there is None else there
+        said["damage"] = max(0, _counted(st, side, b, a)) if there is None else there[0]
     return out
 
 
@@ -116,13 +123,14 @@ def _attack(st: State, side: int, b: Being, a: C.Attack, mine: bool, grown: Opti
     in front without asking. ``grown``: who would become ``b`` to strike so."""
     foe, holds, cost = st.sides[1 - side].front, len((grown or b).lights), C.cost(st, side, a)
     there, own, more = _elsewhere(st, side, b, a), _counted(st, side, b, a), _more(st, side, b, a)
-    blows = C.blows(st, side, b, a) if there is None else (there,)
-    less = C.own(st, foe, "hide") + C.aura(st, 1 - side, "all hide") + foe.guard if foe is not None and own > 0 else 0
+    blows = C.blows(st, side, b, a) if there is None else (there[0],)
+    less = there[2] if there is not None else C.spared(st, 1 - side, foe) if foe is not None and own > 0 else 0
     count = C.count(st, side, b, a.hit.what) if isinstance(a.hit, C.Per) and a.hit != C.MIRROR else 0
     also = C.hits_too(st, side, b, a)
     return {"name": a.name, "cost": cost, "lights_short": max(0, cost - holds), "damage": sum(blows), "times": a.times, **({"also": also} if also else {}),
             "fells": foe is not None and there is None and sum(blows) >= C.left(st, foe), "text": words.attack_more(a),
-            "says": words.strikes(a, blows, own, count, more, foe.form.name if foe else "", less, cost, holds, mine, grown is not None)}
+            "says": words.strikes(a, blows, own, count, more, foe.form.name if foe else "", less, cost, holds, mine, grown is not None,
+                                  there[1].form.name if there is not None and there[1] is not None else "")}
 
 
 def _ghost_gives(st: State, form: Card) -> tuple[str, ...]:
@@ -364,7 +372,7 @@ class Kindling(TableGame):
     tells = True
 
     def decks(self) -> list[Deck]:
-        return [Deck(d.id, d.name, d.line, art=d.art) for d in DECKS.values()]
+        return [Deck(d.id, d.name, d.line, art=d.art, across=d.across) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "dawn", "storm"  # short, leans a little to the newcomer, and the lead changes hands in two of three
@@ -390,6 +398,9 @@ class Kindling(TableGame):
     def forced(self, game: KindlingGame, decision: Decision, moves: list[Action]) -> Optional[Action]:
         """Who comes to the front, and which card is taken, where there is one: that was asked twice in each match (2026-12-24). The rules ask all the same."""
         return moves[0] if len(moves) == 1 and moves[0].kind in ("promote", "take") else None
+
+    def worlds(self, game: KindlingGame, seat: str) -> list[KindlingGame]:
+        return [as_world(replace(game, st=st), seat) for st in deals(game.st, SIDE[seat], random.Random(0))]
 
     def library(self, game: KindlingGame, seat: str) -> list[str]:
         return [card.name for _, card in game.st.sides[SIDE[seat]].deck]

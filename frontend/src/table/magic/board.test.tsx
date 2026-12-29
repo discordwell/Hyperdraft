@@ -254,6 +254,15 @@ it.each([
   expect(await seen(() => one(`.ty-plate[data-of=seer] ${css}`)?.textContent, '0')).toEqual([stood, '0']);
 });
 
+// 2026-12-29: after his +2 Ugin's shield said 7 with a small 9 over it, for the rest of the turn.
+it('a planeswalker who has gained loyalty has the new number, and no other beside it', async () => {
+  const ugin = (loyalty: number) => board({ you: side('p1', { others: ['seer'] }), cards: { seer: spell('Faerie Seer', 'Planeswalker', { loyalty }) } });
+  await sit('mtg', ugin(7), []);
+  then('act', ugin(9), { by: 'you', label: 'Faerie Seer: +2', source: 'seer' });
+  const all = await seen(() => `${one('.ty-plate[data-of=seer] .ty-loyalty')!.textContent} ${one('.ty-plate[data-of=seer] .ty-will')?.textContent ?? ''}`, '9 ');
+  expect(all.filter((is) => is !== '7 ')).toEqual(['9 ']); // the old one is seen first, unless a full machine looks only after the change
+});
+
 // 2026-12-23: who died in a fight went home to its row first and fell there.
 it('who dies in a fight falls in its lane under the blow, and never stands whole again', async () => {
   const foe = side('p2', { creatures: ['titan'] });
@@ -369,7 +378,7 @@ it('a newcomer sees the first hand at once, who begins, and one line of what to 
   const first = (ask: MagicBoard['ask']) => board({ step: ask ? 'mulligan' : 'main1', ask }), told = () => screen.queryByText(/^Drag your creatures/);
   await sit('draft', first(asks('mulligan', 'You begin, and draw no card on that turn.')), [move('keep', 'keep', { label: 'Keep this hand' }), move('mulligan', 'mulligan', { label: 'Draw a new hand' })], {}, false);
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect([told(), screen.getByText('You begin, and draw no card on that turn.'), screen.getByRole('button', { name: /^New hand/ })].every(Boolean)).toBe(true);
+  expect([told(), screen.getByLabelText('You begin, and draw no card on that turn.'), screen.getByRole('button', { name: /^New hand/ })].every(Boolean)).toBe(true);
   expect([...document.querySelectorAll('.dr-lamp[data-lit]')].map((e) => e.closest<HTMLElement>('[data-who]')!.dataset.who)).toEqual(['you']);
   then('keep', first(null), { by: 'you' }, [move('pass', 'pass')]);
   fireEvent.click(screen.getByRole('button', { name: 'Keep this hand' }));

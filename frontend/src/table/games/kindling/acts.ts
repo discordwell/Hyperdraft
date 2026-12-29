@@ -5,17 +5,17 @@ type Pose = (x: number, y: number, turn?: number, wide?: number, tall?: number) 
 const pose: Pose = (x, y, turn = 0, wide = 1, tall = 1) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(1)}deg) scale(${wide.toFixed(3)}, ${tall.toFixed(3)})`;
 const REST = pose(0, 0);
 
-/** Who stands behind the table: so wide, with so much of it under the table's edge, in px. */
-export interface Deep {
+/** One of the vast in front: so wide and so tall, in px. */
+export interface Heavy {
   w: number;
-  deep: number;
+  h: number;
 }
-/** Behind the table nobody jumps or tips over so far that one sees where the figure ends: it leans from its foot, slowly, for it is large. */
-const rooted = ({ w, deep }: Deep): Pose => (x, y, turn = 0, wide = 1, tall = 1) => {
-  const up = Math.min(-y * 0.3, deep * 0.4), most = (Math.asin(Math.min(1, (deep * 0.9 - Math.max(0, up)) / (w * 0.5 * Math.max(1, Math.abs(wide))))) * 180) / Math.PI;
-  return pose(x, -up, Math.max(-most, Math.min(most, turn * 0.7)), wide, tall);
+/** So large a one neither jumps nor tips over: it leans from its foot, slowly. */
+const rooted = ({ w, h }: Heavy): Pose => (x, y, turn = 0, wide = 1, tall = 1) => {
+  const most = (Math.asin(Math.min(1, (h * 0.09) / (w * 0.5))) * 180) / Math.PI;
+  return pose(x, -Math.min(-y * 0.3, h * 0.04), Math.max(-most, Math.min(most, turn * 0.7)), wide, tall);
 };
-const poseOf = (behind?: Deep): Pose => (behind ? rooted(behind) : pose);
+const poseOf = (heavy?: Heavy): Pose => (heavy ? rooted(heavy) : pose);
 
 interface Swing {
   wind: string;
@@ -48,8 +48,8 @@ export const held = (f: number) => 50 + 40 * f;
 const BACK = 300;
 
 /** The whole blow of the one that strikes. It `lands` after so many ms, and stands there a moment. */
-export function strikes(motion: Motion, dx: number, dy: number, h: number, d: number, lands: number, f: number, behind?: Deep): { frames: Keyframe[]; ms: number } {
-  const { wind, way = [], hit } = swingOf(motion, dx, dy, h, d, poseOf(behind));
+export function strikes(motion: Motion, dx: number, dy: number, h: number, d: number, lands: number, f: number, heavy?: Heavy): { frames: Keyframe[]; ms: number } {
+  const { wind, way = [], hit } = swingOf(motion, dx, dy, h, d, poseOf(heavy));
   const ms = lands + held(f) + BACK;
   const drawn = Math.min(190, Math.max(100, lands * 0.44)), goes = drawn + lands * 0.1;
   const at = (t: number, transform: string, easing = 'linear', opacity = 1): Keyframe => ({ transform, easing, opacity, offset: Math.min(1, t / ms) });
@@ -61,21 +61,21 @@ export function strikes(motion: Motion, dx: number, dy: number, h: number, d: nu
 }
 
 /** It has just struck and will again after `next` ms: a step back, and in once more. */
-export function strikesAgain(motion: Motion, dx: number, dy: number, h: number, d: number, next: number, f: number, behind?: Deep): { frames: Keyframe[]; ms: number } {
-  const { hit } = swingOf(motion, dx, dy, h, d, poseOf(behind));
+export function strikesAgain(motion: Motion, dx: number, dy: number, h: number, d: number, next: number, f: number, heavy?: Heavy): { frames: Keyframe[]; ms: number } {
+  const { hit } = swingOf(motion, dx, dy, h, d, poseOf(heavy));
   const ms = next + held(f) + BACK;
   const at = (t: number, transform: string, easing = 'linear'): Keyframe => ({ transform, easing, offset: Math.min(1, t / ms) });
   return { ms, frames: [
-    at(0, hit), at(held(f), hit, 'cubic-bezier(.2,.7,.4,1)'), at(next * 0.62, poseOf(behind)(dx * 0.12, 0, -10 * d, 0.98, 1.02), 'cubic-bezier(.6,0,.9,.6)'), at(next, hit), at(next + held(f), hit, 'cubic-bezier(.25,.8,.35,1)'), at(ms, REST),
+    at(0, hit), at(held(f), hit, 'cubic-bezier(.2,.7,.4,1)'), at(next * 0.62, poseOf(heavy)(dx * 0.12, 0, -10 * d, 0.98, 1.02), 'cubic-bezier(.6,0,.9,.6)'), at(next, hit), at(next + held(f), hit, 'cubic-bezier(.25,.8,.35,1)'), at(ms, REST),
   ] };
 }
 
 /** How whoever is hit lies in the air. */
-export const thrown = (d: number, h: number, f: number, behind?: Deep) => poseOf(behind)(d * h * (0.05 + 0.13 * f), -h * 0.02 * f, d * (4 + 10 * f), 1 - 0.05 * f, 1 - 0.03 * f);
+export const thrown = (d: number, h: number, f: number, heavy?: Heavy) => poseOf(heavy)(d * h * (0.05 + 0.13 * f), -h * 0.02 * f, d * (4 + 10 * f), 1 - 0.05 * f, 1 - 0.03 * f);
 
 /** Whoever is hit is white for a blink, thrown back the way the blow goes, and comes back; or stays there, if it was the last. */
-export function givesWay(d: number, h: number, f: number, stays: boolean, behind?: Deep): { frames: Keyframe[]; ms: number } {
-  const away = thrown(d, h, f, behind), stand = 40 + held(f), ms = stand + 330;
+export function givesWay(d: number, h: number, f: number, stays: boolean, heavy?: Heavy): { frames: Keyframe[]; ms: number } {
+  const away = thrown(d, h, f, heavy), stand = 40 + held(f), ms = stand + 330;
   const at = (t: number, transform: string, filter: string, easing = 'linear'): Keyframe => ({ transform, filter, easing, offset: t / ms });
   const [white, plain] = ['brightness(2.6) saturate(.3)', 'brightness(1) saturate(1)'];
   if (stays) return { ms, frames: [at(0, REST, white), at(40, away, white), at(stand, away, white), at(stand + 40, away, plain), at(ms, away, 'brightness(.8) saturate(.7)')] };

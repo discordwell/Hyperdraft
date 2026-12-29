@@ -215,11 +215,12 @@ export function hushed() {
 
 const SIGN = 6000; // square px: one larger than this is a place and no sign
 const FREE = 3; // px between it and what is held clear of it
-/** What a person who has a card in hand still needs to see, on a small window: where it can go, what it is paid with and the rest of their own numbers, the signs about it, and the buttons. */
+/** What a person who has a card in hand still needs to see, on a small window: where it can go, what it is paid with and the rest of their own numbers, the signs about it, what the game
+ * marks `data-weighed` just then (the rock that has what the card still lacks), and the buttons. */
 export function neededOf({ keys, el }: Pick<Play, 'keys' | 'el'>, board: Element): Box[] {
   const signs = [...board.querySelectorAll<HTMLElement>('[data-say], [title], .t-stat')].filter((e) => !e.closest('[data-thing], [data-place]') && e.offsetWidth * e.offsetHeight < SIGN);
   const mine = keys().filter((key) => key.startsWith('stat:you.')).map(el);
-  return [...new Set([...board.querySelectorAll<HTMLElement>('[data-can=spot], .t-controls > *'), ...mine, ...signs])].flatMap((e) => {
+  return [...new Set([...board.querySelectorAll<HTMLElement>('[data-can=spot], [data-weighed], .t-controls > *'), ...mine, ...signs])].flatMap((e) => {
     const r = e && !e.closest('[data-hand]') ? e.getBoundingClientRect() : null;
     return r?.width ? { left: r.left - FREE, top: r.top - FREE, width: r.width + 2 * FREE, height: r.height + 2 * FREE } : [];
   });
