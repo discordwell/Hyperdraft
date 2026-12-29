@@ -595,3 +595,104 @@ export function smoke(r: Rect, n: number, u: number, t0: number, ms: number): Ac
     },
   };
 }
+
+/** What flies up in a country when something great comes down before its window. */
+export type Answer = 'sparks' | 'embers' | 'crows' | 'doves' | 'stars' | 'petals' | 'leaves' | 'green' | 'spray' | 'dust';
+interface Flight { n: number; fill: readonly string[]; r: number; up: number; falls: number; shape: 'leaf' | 'spark' | 'drop' }
+/** By day the windows are bright: what flies before them has colour, and no light of its own. */
+const FLIES: Readonly<Record<Exclude<Answer, 'crows' | 'doves' | 'stars'>, Flight>> = {
+  petals: { n: 40, fill: ['#ff8fb8', '#ffb6d0', '#fff1f5', '#e8608f'], r: 9, up: 500, falls: 170, shape: 'leaf' },
+  leaves: { n: 36, fill: ['#e8871e', '#c94d14', '#f2b632', '#8c2f12'], r: 11, up: 540, falls: 210, shape: 'leaf' },
+  green: { n: 36, fill: ['#5fae2c', '#2f7a22', '#a8d84a', '#1d5a24'], r: 12, up: 540, falls: 200, shape: 'leaf' },
+  sparks: { n: 54, fill: ['#ff8a1e', '#ffc13a', '#e2480f', '#fff0b0'], r: 3.6, up: 800, falls: 760, shape: 'spark' },
+  embers: { n: 50, fill: ['#ff7a2b', '#e02a1a', '#ffb347', '#7a1420'], r: 4.4, up: 520, falls: 40, shape: 'spark' },
+  spray: { n: 80, fill: ['#ffffff', '#d3f3f8', '#7fcbd8', '#3e9fb8'], r: 5, up: 860, falls: 1500, shape: 'drop' },
+  dust: { n: 30, fill: ['#efe3cc', '#d9c9a8'], r: 4, up: 240, falls: 120, shape: 'drop' },
+};
+/** It is seen behind whoever stands there (`stand`: their panes), nearest to where it came down (`at`) first and highest. Sizes are those of a window 190 px high. */
+export function answers(what: Answer, window: Rect, stand: readonly Rect[], at: Spot, t0: number, ms = 1500): Act {
+  const u = window.h / 190, birds = what === 'crows' || what === 'doves', stars = what === 'stars', f = birds || stars ? null : FLIES[what as keyof typeof FLIES];
+  const all = Array.from({ length: f?.n ?? (stars ? 10 : 13) }, () => {
+    const x = window.x + window.w * rnd(0.02, 0.98), way = x < at.x ? -1 : 1, off = Math.abs(x - at.x) / window.w;
+    return { x, way, late: rnd(0, 0.08) + off * 0.3, vx: way * rnd(20, 110) * u, vy: -(f?.up ?? 0) * u * rnd(0.5, 1.05) * (1.1 - Math.min(0.6, off)), r: rnd(0.65, 1.3), fill: f ? pick(f.fill) : '#fff', turn: rnd(0, TAU), fast: rnd(-5, 5), high: rnd(0, 1) };
+  });
+  return {
+    t0, ms, draw(x, t, s) {
+      const behind = new Path2D();
+      behind.rect(window.x, window.y, window.w, window.h);
+      for (const r of stand) if (r.y < window.y + window.h && r.y + r.h > window.y) behind.rect(r.x, r.y, r.w, r.h);
+      x.clip(behind, 'evenodd');
+      if (what === 'spray') for (const [far, colour, edge] of [[1, '#2f86a6', '#9fdbe6'], [0.62, '#57b4c9', '#ffffff']] as const) { // the sea comes up against the glass, highest where it came down
+        const up = Math.sin(Math.PI * clamp(s / 0.85)) * far, y = (X: number) => window.y + window.h * (1.03 - up * (0.2 + 0.5 * Math.exp(-(((X - at.x) / (window.w * 0.3)) ** 2)))) + Math.sin((X - window.x) / (26 * u) + s * 7 * far + far * 5) * 5 * u * up;
+        x.beginPath();
+        x.moveTo(window.x, window.y + window.h);
+        for (let i = 0; i <= 60; i++) x.lineTo(window.x + (window.w * i) / 60, y(window.x + (window.w * i) / 60));
+        x.lineTo(window.x + window.w, window.y + window.h);
+        x.globalAlpha = 0.9 * clamp(up * 5);
+        x.fillStyle = colour;
+        x.fill();
+        x.strokeStyle = edge;
+        x.lineWidth = 5 * u * far;
+        x.stroke();
+      }
+      for (const p of all) {
+        const v = s - p.late;
+        if (v <= 0) continue;
+        const fade = clamp(v * 9) * clamp((1 - t) * 3.2);
+        x.save();
+        x.globalAlpha = fade;
+        x.lineCap = x.lineJoin = 'round';
+        if (birds) { // off the roofs, and away over them
+          const span = (15 + 11 * p.r) * u, flap = Math.sin(v * 19 + p.turn) * 0.8, dark = what === 'crows';
+          x.translate(p.x + p.way * (50 + 190 * p.r) * v * u, window.y + window.h * (1.02 - p.high * 0.25) - (190 + 110 * p.high) * v * u + 40 * v * v * u);
+          x.beginPath();
+          x.moveTo(-span, -span * flap);
+          x.quadraticCurveTo(-span * 0.45, -span * (0.42 + flap * 0.4), 0, -span * 0.08);
+          x.quadraticCurveTo(span * 0.45, -span * (0.42 + flap * 0.4), span, -span * flap);
+          x.quadraticCurveTo(span * 0.4, -span * (0.05 + flap * 0.2), 0, span * 0.26);
+          x.quadraticCurveTo(-span * 0.4, -span * (0.05 + flap * 0.2), -span, -span * flap);
+          x.fillStyle = dark ? '#141a33' : '#ffffff';
+          x.fill();
+          if (!dark) {
+            x.strokeStyle = '#7d8cae';
+            x.lineWidth = 1.3 * u;
+            x.stroke();
+          }
+        } else if (stars) { // they fall out of the evening
+          const run = Math.min(1, v * 1.7), X = p.x - 210 * run * u, Y = window.y + window.h * (p.high * 0.55 - 0.1) + 110 * run * u, long = 120 * u * Math.min(1, v * 6), tail = x.createLinearGradient(X, Y, X + long, Y - long * 0.53);
+          tail.addColorStop(0, '#fffdf0');
+          tail.addColorStop(1, 'rgba(255,236,170,0)');
+          x.globalAlpha = fade * clamp((1 - run) * 5);
+          x.strokeStyle = tail;
+          x.lineWidth = 4.4 * u * p.r;
+          x.beginPath();
+          x.moveTo(X, Y);
+          x.lineTo(X + long, Y - long * 0.53);
+          x.stroke();
+          x.fillStyle = '#ffffff';
+          x.beginPath();
+          x.arc(X, Y, 4 * u * p.r, 0, TAU);
+          x.fill();
+        } else if (f) {
+          const slow = (1 - Math.exp(-1.9 * v)) / 1.9, X = p.x + p.vx * slow * 1.6 + (f.shape === 'leaf' ? Math.sin(v * 4 + p.turn) * 16 * u : 0), Y = window.y + window.h * 1.02 + p.vy * slow + 0.5 * f.falls * u * v * v, r = f.r * p.r * u;
+          x.translate(X, Y);
+          x.fillStyle = x.strokeStyle = p.fill;
+          x.beginPath();
+          if (f.shape === 'spark') { // each draws its own way after it
+            const vy = p.vy * Math.exp(-1.9 * v) + f.falls * u * v, vx = p.vx * 1.6 * Math.exp(-1.9 * v);
+            x.lineWidth = 2 * r;
+            x.moveTo(0, 0);
+            x.lineTo(-vx * 0.05, -vy * 0.05);
+            x.stroke();
+          } else {
+            x.rotate(p.turn + p.fast * v);
+            if (f.shape === 'leaf') x.ellipse(0, 0, r, r * (0.22 + 0.4 * Math.abs(Math.cos(v * 5 + p.turn))), 0, 0, TAU);
+            else x.arc(0, 0, r, 0, TAU);
+            x.fill();
+          }
+        }
+        x.restore();
+      }
+    },
+  };
+}
