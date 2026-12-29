@@ -336,9 +336,10 @@ export class Stage {
   /** How hard the whole table is shaken, and which way. */
   private jolt = 0;
   private jolted: XY = { x: 1, y: 0 };
-  /** How high the light stands: 1 in my turn. And the surge of it as the turn begins. */
+  /** How high the light stands: 1 in my turn. And the surge of it as the turn begins; as it ends the dark goes over the other way. */
   private noon = 1;
   private surge = 0;
+  private dusk = 0;
   /** No boat closes a gap before then. */
   private parts = 0;
   private over: string | null = null;
@@ -489,7 +490,7 @@ export class Stage {
   set(view: View): void {
     const { m } = view;
     const size = `${m.W}x${m.H}`;
-    const begins = view.mine && this.view !== null && !this.view.mine;
+    const begins = view.mine && this.view !== null && !this.view.mine, ends = !view.mine && !!this.view?.mine;
     this.view = view;
     this.rests = false;
     if (!this.last) this.noon = view.mine ? 1 : 0;
@@ -536,6 +537,7 @@ export class Stage {
       if (!view.poses.has(id) && b.sinking === null && !(b.ghost && view.held?.id === id && view.held.launches)) this.bodies.delete(id);
     }
     if (begins && this.last) this.dawns();
+    if (ends && this.last && !this.still) this.dusk = 1;
     this.lights(view);
     if (!view.telling) this.bears = null;
     this.hold(view);
@@ -1349,6 +1351,7 @@ export class Stage {
     this.specks = this.specks.filter((s) => (s.l -= dt) > 0);
     this.flash = Math.max(0, this.flash - dt * (1.2 + this.flash * 2.4));
     this.surge = Math.max(0, this.surge - dt * 1.1);
+    this.dusk = Math.max(0, this.dusk - dt * 1.25);
     if (this.pall && (this.pall.t += dt) > PALL * 1.35) this.pall = null;
     this.noon = clamp(this.noon + (view.mine ? 1 : -1) * dt * 2.4, 0, 1);
     for (const p of this.leaks) {
@@ -1580,7 +1583,7 @@ export class Stage {
 
   /** Nothing goes anywhere: only the swell, the light and what drifts in the water. */
   private isStill({ held, focus, poses, mine }: View): boolean {
-    return !held && !this.eye.z && [...this.glows.values()].every((w) => w.a === 1) && !this.tip && !this.now && !this.flash && !this.surge && !this.jolt && !this.blasts.busy && this.noon === (mine ? 1 : 0) && !this.torpedoes.length && !this.trails.length && !this.rings.length && !this.specks.length && !this.errand && !this.pall && !this.slack.length && !this.shields.length
+    return !held && !this.eye.z && [...this.glows.values()].every((w) => w.a === 1) && !this.tip && !this.now && !this.flash && !this.surge && !this.dusk && !this.jolt && !this.blasts.busy && this.noon === (mine ? 1 : 0) && !this.torpedoes.length && !this.trails.length && !this.rings.length && !this.specks.length && !this.errand && !this.pall && !this.slack.length && !this.shields.length
       && Math.abs(this.dim - (focus ? 0.4 : 0)) < 0.01
       && [...this.bodies.values()].every((b) => b.sinking === null && b.born === 1 && !b.shake && !b.took && Math.abs(b.vx) + Math.abs(b.vy) < 4 && b.veil === (poses.get(b.id)?.berth.seen === 'hull' ? 0 : 1)
         && b.tube === (poses.get(b.id)?.tube ?? 0) && b.hush === (poses.get(b.id)?.hidden ? 1 : 0) && b.lamp === (poses.get(b.id)?.ready ? 1 : 0) && b.near === (this.over === b.id ? 1 : 0) && !b.vents && b.signals === null && b.opens === null && b.moors === null);
@@ -1632,7 +1635,7 @@ export class Stage {
     this.chains(g, dt, m);
     for (const b of order) if (!near(b)) this.boat(g, b, lightOf(b), view);
     this.dim = mix(this.dim, ends ? 0.6 : last ? 0.62 : ringing ? 0.3 : focus ? 0.4 : 0, 1 - Math.exp(-dt * (last ? 14 : 7)));
-    const dusk = 1 - (1 - this.dim) * (0.72 + 0.28 * smooth(0, 1, this.noon)); // their turn: the light stands lower
+    const dusk = 1 - (1 - this.dim) * (0.64 + 0.36 * smooth(0, 1, this.noon)); // their turn: the light stands lower
     if (dusk > 0.01) {
       g.fillStyle = `rgba(3,14,24,${dusk})`;
       g.fillRect(0, m.water + 3, m.W, m.H);
@@ -1640,6 +1643,7 @@ export class Stage {
       g.fillRect(0, 0, m.W, m.water + 3);
     }
     if (this.surge > 0) this.dawn(g, m);
+    if (this.dusk > 0) this.nightfall(g, m);
     for (const r of this.rings) this.ring(g, m, r);
     this.blasts.under(g, m.water);
     for (const b of order) {
@@ -1752,6 +1756,14 @@ export class Stage {
     g.fillStyle = G;
     g.fillRect(x - w, 0, 2 * w, m.H);
     g.restore();
+  }
+
+  /** Their turn: a shadow goes through the water once, from my side to theirs. */
+  private nightfall(g: CanvasRenderingContext2D, m: Metrics): void {
+    const t = 1 - this.dusk, x = mix(-m.W * 0.25, m.W * 1.2, t), w = m.W * 0.42, a = Math.sin(Math.min(1, t * 1.05) * Math.PI) * 0.5, G = g.createLinearGradient(x - w, 0, x + w, 0);
+    for (const [at, k] of [[0, 0], [0.55, 1], [1, 0]]) G.addColorStop(at, `rgba(2,10,18,${(a * k).toFixed(3)})`);
+    g.fillStyle = G;
+    g.fillRect(x - w, m.water + 3, 2 * w, m.H);
   }
 
   /** Ink in the water: from where the card went in it spreads over one side and sinks past every boat to the floor. */
