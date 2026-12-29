@@ -64,6 +64,8 @@ How to play each of them, for a person or an AI, is in `src/table/guides/depths/
 
 `frontend/src/table/games/depths/`. The sea is painted in the browser (`scene/paint.ts`) and everything that moves in it is drawn by one `Stage` (`scene/stage.ts`): React says how things stand and what has just happened, springs do the rest. The boats are cut from the cards' own paintings (`hulls/`). What a hand takes hold of are the frame's `Thing`s, which ride on the boats. `beats.ts` says what each of the server's beats looks like; a card that strikes without a torpedo gets its look in `BLOWS`.
 
+Its music (`music.ts`, 29 December 2026) is a boat under way at night, in D minor because the bell, the Sonar and the end of a match are. Twelve sections of eight bars go round in five minutes and never come back quite the same; one phrase, A D E F E D, is the boat's own. At the door there is no engine yet. In a match it runs three strokes to a bar; once a Flagship has lost a quarter of its hull, or three boats lie on the ground, twice as many and a valve that ticks. When theirs is at 40 of 100 or less the harmony brightens and the engine gallops; when yours is, the engine stops, the bass goes down step by step and the hull beats like a heart.
+
 The wiki is `src/wiki/depths.py`; `tests/table/test_depths_rules.py` plays what it says.
 
 ## What the screen must make plain

@@ -177,6 +177,15 @@ A game's own are in `games/<id>/sound.ts`: `voices` (the frame's names in its ow
 - **A place breathes and does not hum**: no tone that stands, nothing that comes round within half a minute, and two or three things that happen far off now and then, each from its own side.
 - `node hear.mjs <game> [voice]` (in `frontend/`) measures loudness, peak, clicks and how long each holds the page, and says which voices stand beside their rung. With a film of a match (`FILM=1`, `scripts/table/lead/play.mjs`) `--film ../shots/film-<game>-desk/film.json` prints the match as it was heard: how loud and how often each voice was, and what drowned it.
 
+**Music** (Depths has the first, 29 December 2026; a game without one is as it was). `music: () => import('./music')` beside the `rooms`: a file of its own, which is fetched only when it is to be heard. `audio/band.ts` plays it, `Music` in `audio/types.ts` says what it is made of, `games/depths/music.ts` is the example.
+
+- **It is notes, not a recording.** `instruments` are tones drawn like voices, once, in idle moments and after every sound of the match (Depths: 31, 13 MB, about a second); `begin(seed).bar(scene)` writes the next bar. A bar is laid a second ahead and only played, so nothing is drawn while a match runs, and a page that stands still for less than that second is not heard to.
+- **It follows the match by `scene(at)`**: what belongs to a scene enters with the next bar. Somebody near the end is not the same for you and for them.
+- **It ends.** With the blow that ends the match it breaks off into `ends.holds`; `ends.win` and `ends.loss` are laid with the sound `win` or `loss` of the last page, counted from its first moment, and are written to that sound's own notes.
+- **It is under everything**: -30 LUFS, 14 dB under a common blow, 5 dB less for a great one and 9 for the last. It must not sound like something that tells: Depths' Sonar in the music is an octave under the one that finds somebody, and its bell is left out, for that is your turn.
+- The slider is in the menu (`MusicInMenu`), kept for all games. At 0 nothing of it is fetched, drawn or counted. A page in the background is silent, and it goes on from there.
+- `node hear.mjs <game> --music` measures it: every scene's loudness, what may pierce, what a small speaker loses, how often a bar comes back in ten minutes, what it costs. Nobody hears a wrong chord that way: hold the notes against each other in a test (`games/depths/music.test.ts`). A film (`FILM=1`) has `sound.webm`, all that left the page, and `--film` says which sounds the music covered.
+
 ## Watching, and an AI in a seat
 
 The other side's moves are shown one at a time at the pace the person set. A card it plays, or uses for what its words say, is held up large with its words (`about().text`): the first time for as long as those words take to read (up to two and a half seconds), and just long enough to be known again after that, in later matches too: the browser remembers which cards it has shown (`memory.ts`, by name and text, so a card whose words change is new again). The same where `reads(step)` says no: it only burns, or pays for something.
