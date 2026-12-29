@@ -84,6 +84,9 @@ it('a curtain shows all it takes, before anything else comes', () => {
   const [shown, ...more] = told(board(hand), board(['b', 'c', 'd']), OPEN, { what: 'money', side: 'you', n: -8 }, { what: 'lie', card: 'k', n: 1 }, burn('a'), { what: 'money', side: 'foe', n: 2 });
   expect([more.length, shown.board.you.money, shown.board.foe.money]).toEqual([0, 1, 11]);
   expect(shown.beat).toMatchObject({ kind: 'reveal', outcome: 'lie', pays: 8, burned: ['a'], brings: [{ side: 'guards', what: 'money', n: 2 }] });
+  // 29: The Blank Folder took Chief Sato too, and the picture said only what became of cards and money.
+  const crew = (table: string[]) => { const at = board(hand, { cards: { ...NAMED, k: { ...LIE, text: 'A lie. It also arrests one of the crew.' }, sato: { name: 'Chief Sato', kind: 'crew', art: '' } }, you: side('thieves', hand, { table }) }); return told(at, at, OPEN, { what: 'lie', card: 'k', n: 0 })[0].beat.arrests; };
+  expect([crew(['sato']), crew([])]).toEqual([true, undefined]);
   const { container } = render(<Torn hand={['a', 'b', 'c']} burned={['b', 'c']} s={{ u: 1, w: 1728, h: 890, x: 0, y: 0, phone: false } as Site} k={1} find={(id) => NAMED[id] as unknown as Card} />);
   expect([...container.querySelectorAll('.scp-torn > span')].map((card) => card.hasAttribute('data-burns'))).toEqual([false, true, true]); // only the history said which
 });
@@ -191,6 +194,7 @@ it('the stake of a break-in with a card is what that break-in would take, from t
   expect(stakeOf(there, before, false, then('cell/1', 4))).toMatchObject({ burns: [0, 4], hand: 4 });
   expect(stakeOf(there, before, false, then('cell/1', 2))).toMatchObject({ burns: [0, 2], hand: 4 });
   expect(stakeOf(there, before, false, then('cell/2', 2))).toMatchObject({ burns: [0, 4], hand: 5 });
+  expect(stakeOf(there, before, false, undefined, true)).toMatchObject({ burns: [0, 4], hand: 4 }); // 29: past the only door the curtain opens at once, and no preview knows what then
 });
 
 // 23: "If it is a lie: 1" stood over a curtain that could take all four cards. 24: "0" stood there, and their last card burned. What opening it can take is a
@@ -341,6 +345,15 @@ it('asks with every answer side by side, and says how many actions their next tu
 it('a card that holds others out stands there once', async () => {
   const house = await asked((was) => ({ question: { who: 'you', kind: 'pick', card: was.you.graveyard[0], cards: was.you.graveyard.slice(1, 3) } }), (was) => was.you.graveyard.slice(1, 3).map((id) => answer(`pick:${id}`, `Take ${id}`, { source: id })));
   expect([house.querySelectorAll('.scp-offers-by').length, house.querySelectorAll('.scp-asks').length]).toEqual([1, 0]);
+}, 20_000);
+
+// 29: a lie leans in its cell on cardboard, and a monster breathes there: to the guards. Were it so on the thieves' page as well, they had only to look.
+it('what is a lie and what a monster is seen in its cell by the guards alone', async () => {
+  const laid = (was: Scp) => ({ cards: { ...was.cards, m9: { name: 'The Concrete Saint', kind: 'monster', worth: 2, need: 3, art: '' }, l9: LIE }, cells: [cell(1, 'm9'), cell(2, 'l9'), cell(3), cell(4)], question: { who: 'you', kind: 'press', card: was.you.graveyard[0], cards: [] } });
+  const marks = (house: HTMLElement) => ['[data-lie]', '[style*="--breath"]'].map((mark) => house.querySelectorAll(`.scp-laid${mark}`).length), pay = () => [answer('pick:0/1', 'Show them cell 1', { placement: 'cell/1', chance: true }), answer('pick:1/1', 'Pay them 4 money', {})];
+  const guards = marks(await asked(laid, pay)); // the match that is kept is theirs
+  cleanup();
+  expect([guards, marks(await asked((was) => ({ ...laid(was), you: was.foe, foe: was.you }), pay))]).toEqual([[1, 1], [0, 0]]);
 }, 20_000);
 
 // 24: "Your loot is worth 9 points", on an empty wall. 29: "The Red Rite's loot is worth 10 points", and nobody could tell of what.

@@ -1,4 +1,5 @@
 /** Finance: a parade on Wall Street. Every Trader is a balloon; its Debt is the air in it, and the Rate is the weather. */
+import { still } from '../../kit/motion';
 import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
 import { FinanceTable } from './Board';
@@ -6,7 +7,7 @@ import { beat } from './beat';
 import { landsIn } from './blow';
 import { blowUp, Ending } from './Ending';
 import { Face } from './Face';
-import { freshIn, freshMs } from './Hand';
+import { freshIn, freshMs, KEPT_MS } from './Hand';
 import { goesOn } from './goes';
 import TERMS from './terms.json';
 import { BillScreen, BorrowScreen, Door, DeckBalloon, Leads } from './Screens';
@@ -70,7 +71,10 @@ export default defineGame<FinanceBoard>({
       card.holds_cash ? `It holds ${card.holds_cash} Cash.` : null,
       // One with a use of its own is laid on whoever it is for: nothing on it told how, nor from when on (2026-12-29).
       card.side !== 'you' || card.used_this_turn === undefined || board.phase !== 'main' ? null : card.used_this_turn ? 'Used this turn.' : card.kind === 'trader' ? (card.just_came ? 'It can do this from your next turn.' : 'Drag it onto the Trader that is to die.') : card.holds_cash ? 'Drag it onto the Trader that is to get it.' : null,
-      ...(card.gear ?? []).map((g) => `Wears ${g.name}${g.text ? `: ${toReader(g)}` : '.'}`),
+      ...[...new Set((card.gear ?? []).map((g) => g.name))].map((name) => {
+        const same = card.gear!.filter((g) => g.name === name);
+        return `Wears ${same.length > 1 ? `${same.length} ` : ''}${name}${same[0].text ? `: ${toReader(same[0])}` : '.'}`; // two pairs of boots said the same thing twice (2026-12-29)
+      }),
     ].filter(Boolean).join('\n'),
     terms: [...(card.keywords ?? []).map((k) => ({ fast: 'Fast', slips: 'Slips past', tramples: 'Tramples', insured: 'Insured' })[k] ?? ''), ...termsIn(card), ...(card.credit ? ['Debt'] : [])],
   }),
@@ -93,6 +97,7 @@ export default defineGame<FinanceBoard>({
   // "Take one": the cards lie there open, and Undo puts back the one that was taken. Where something new was turned up by it a finger points it out first.
   atOnce: (move, _board, touch) => move.kind === 'pick' && !(touch && move.chance),
   together,
+  goesHome: true, // its gavel stayed up, its arrow hung on the pointer, and one had to press "Put back" (2026-12-29)
   pickWord: (move) => ({ block: 'Step in', unblock: 'Call back', pick: 'Take it' }[move.kind] ?? move.label), // who and whom is ringed in the street
   lands: (of, has) => landsIn(of as Beat, has ?? 500),
   ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)
@@ -109,7 +114,8 @@ export default defineGame<FinanceBoard>({
   // Who bursts, two who become one and a banner that is torn have the street to themselves before the next thing begins, in parts of the pace.
   leaves: (step, before) => {
     const fresh = step.by === 'you' ? freshIn(before, step.board).length : 0;
-    if (fresh) return freshMs(fresh) / PACES[readPace()];
+    const kept = before.phase === 'deal' && step.board.phase !== 'deal' && !still() ? KEPT_MS : 0; // they go down to the ledge, and only then the turn is called
+    if (fresh || kept) return ((fresh ? freshMs(fresh) : 0) + kept) / PACES[readPace()];
     const all = (['you', 'foe'] as const).map((who) => ({ gone: before[who].floor.filter((id) => !step.board.you.floor.includes(id) && !step.board.foe.floor.includes(id)).length, lost: before[who].capital - step.board[who].capital }));
     const gone = all[0].gone + all[1].gone, lost = Math.max(all[0].lost, all[1].lost), its = step.kind === 'play' && step.source ? step.board.cards[step.source] : undefined;
     return Math.max(gone > 2 ? 0.6 : gone ? 0.36 : 0, lost >= 7 ? 0.55 : lost > 0 ? 0.32 : 0, its?.kind === 'trader' && (its.cost ?? 0) >= 5 ? 0.4 : 0);

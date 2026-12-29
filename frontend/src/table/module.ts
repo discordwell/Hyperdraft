@@ -64,6 +64,9 @@ export interface EndingProps<B extends Board = Board> {
   decks: ReactElement | null;
   /** "Look back", `.t-end-back`. */
   back: ReactElement;
+  /** "Turn 4 cost you the most", `.t-end-dearest`: it shows that turn again. Null after most matches, and at first after every one: it is worked out while the
+   * page stands, so it needs a place of its own where its coming moves nothing. */
+  dearest?: ReactElement | null;
   /** Somebody looked back and returned: everything stands there at once, nothing moves and nothing is heard. */
   seen: boolean;
   /** As it stands at the end. */
@@ -96,6 +99,8 @@ export interface About {
   made?: ReactNode;
   /** Terms this card has that its text does not say; each is explained from `terms`. */
   terms?: string[];
+  /** Those of all its terms that are told only once it is held open: here one mostly knows them by now, and its own words come first. */
+  plain?: readonly string[];
   /** Its page in the wiki, when it has one: an anchor there. */
   wiki?: string;
 }
@@ -231,8 +236,10 @@ export interface GameModule<B extends Board = Board> {
    * also where `last` was your own (you fire, and this is their answer), or this is yours to theirs (they attack, and you have said who blocks).
    * A number: as true, and it is told in so much of the pace (0.1: a tenth). For what is done over and over (four attackers step forward, five of
    * them borrow): each is still seen, and heard if the game says so. `steps`: the match, of which these are two.
+   * 'yours': as true, and what comes of it has the time of a deed of yours: they were asked and let your attack go on, and it lands as soon as one that
+   * nobody could answer. The time told whom they were waiting for, 1.3 s against 0.4 (Yu-Gi-Oh!, 29 December 2026).
    * Default, and for undefined: what is picked or chosen (`ANSWERS` in pace.ts), which still has its time when it falls on you. */
-  goesOn?: (step: Step<B>, last: Step<B>, steps: readonly Step<B>[]) => boolean | number | undefined;
+  goesOn?: (step: Step<B>, last: Step<B>, steps: readonly Step<B>[]) => boolean | number | 'yours' | undefined;
   /** How their card goes while it is read, from where it is held up toward what it is for, in the hand of this table (`kit/drift.ts`). Default: `slides`. */
   drifts?: Drifts;
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
@@ -258,6 +265,8 @@ export interface GameModule<B extends Board = Board> {
   /** It deals the first hand itself, for the eye and for the ear (`deal`, which the frame lets be heard 0.45 s after the match has begun). Default: the
    * frame deals it out of `zone:you.library` or `zone:you.deck`, a card at a time, each heard as it lies down (`dealt`). */
   dealsItself?: boolean;
+  /** The first hand stands in the middle first, large, each card whole beside the next, before it goes down into the hand: 1.1 s, or until a press or a key. `.t-play[data-looks]` until then. */
+  looksAtHand?: boolean;
   /** So many ms a match begins with something of the game's own, before the first hand leaves its deck, counted from when the board stands (nothing of it is `data-arriving`, nor `data-begins`: it can be seen, and what it begins with waits);
    * a press or a key ends the wait. Together with the deal it is over in about two seconds.
    * With `dealsItself` its own deal is in it: they do not begin, and you are not called, before it is over. */
@@ -309,7 +318,7 @@ export interface GameModule<B extends Board = Board> {
   sole?: (move: Move, board: B) => boolean;
   /** What a card that has been put where it goes, or has had its first answer, asks for next ("Find which?"). It stands where the big button
    * is, and the place of Undo takes the card back. Default: nothing, and the big button puts it back. */
-  wants?: (held: string, board: B) => string | undefined;
+  wants?: (held: string, board: B, picked: readonly string[]) => string | undefined;
   /** The word on the button that says yes ("Both"), where a question has one answer on the board beside letting it be ("Neither"). Undefined: no such
    * button, the thing itself is touched. Default: none; the game that says a word has a place for the button beside Undo and the big one. */
   yesWord?: (move: Move, board: B) => string | undefined;
@@ -329,6 +338,8 @@ export interface GameModule<B extends Board = Board> {
   brings?: (move: Move, board: B, fewer: ReadonlyMap<string, number>) => readonly string[];
   /** Whether the question that is open stands between two answers of such a press: Undo takes back all of it. */
   between?: (board: B) => boolean;
+  /** While something is still to be chosen (a second target, how much, with what) what is held over its target shows what every way comes to alike; of several amounts, what the least does. Default: nothing is shown until one move is meant. */
+  partly?: boolean;
   /** Of a card that wants a second target the first is given by the first touch, for nothing is shown of it alone. Default: pointed out first. */
   firstAtOnce?: boolean;
   /** The question that is open, over what the page holds out for it because it lies nowhere on the board. Default: "Choose one". */
@@ -365,6 +376,8 @@ export interface GameModule<B extends Board = Board> {
   /** Your moves as a hand is to find them: another `placement` for one, or one once more from a card of the hand that something on the table
    * takes (`source`). They keep their `id`: what is made is the server's own move. Default: as they came. */
   moves?: (all: Move[], board: B) => Move[];
+  /** Whether a card out of the hand that is let go on the board where nothing takes it goes home, as it does in Hearthstone. Default: it stays up and goes on being aimed, by presses. */
+  goesHome?: boolean;
   /** What is said when a card out of the hand is let go on the board where nothing takes it and nothing there says why: where it goes. Default: nothing. */
   elsewhere?: (spots: ReadonlyMap<string, readonly Move[]>, board: B) => string | null;
   /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */

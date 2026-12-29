@@ -41,9 +41,9 @@ const Two = ({ is, className }: { is: (form: 'desk' | 'phone') => string; classN
 );
 
 const first = () => [front(`house-${typeof matchMedia === 'function' && matchMedia(HIGH).matches ? 'phone' : 'desk'}`), front('saint')];
-if (typeof window !== 'undefined' && !/^\/play\//.test(window.location.pathname)) first().forEach(fetchAhead); // on the way to the door
+if (typeof window !== 'undefined' && !/^\/play\//.test(window.location.pathname)) first().forEach((src) => void fetchAhead(src)); // on the way to the door
 /** The shelf stands until the house does, but not for long. */
-export const paintsFront = () => Promise.race([Promise.all(first().map(fetchAhead)), new Promise((late) => setTimeout(late, 700))]);
+export const paintsFront = () => Promise.race([Promise.all(first().map((src) => fetchAhead(src))), new Promise((late) => setTimeout(late, 700))]);
 
 /** The light goes for the first time a second and a half after the page has come up, before the eyes of whoever has come (2026-12-24: after eight
  *  nobody was looking any more), and then every eight seconds. It is quite dark after so long, and all that is moved is moved then. */

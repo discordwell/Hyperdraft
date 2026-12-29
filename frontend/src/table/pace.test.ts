@@ -38,17 +38,18 @@ async function turnsOf(game: string) {
   const module = (await loadGame(game))!;
   const steps = stepsOf(recorded[`./recorded/${game}.json`]);
   const turns: number[] = [];
-  let waited = 0, blow = Infinity, still = 0;
+  let waited = 0, lasts = 0, blow = Infinity, still = 0;
   for (let n = 1; n <= steps.length; n++) {
-    if (steps[n]?.by !== 'foe' && waited) {
-      turns.push(waited * PACE_MS / 1000);
-      waited = 0;
+    if (steps[n]?.by !== 'foe' && lasts) {
+      turns.push(lasts * PACE_MS / 1000);
+      waited = lasts = 0;
     }
     if (!steps[n]) continue;
     const told = tellingOf(steps, n, module, { ...THEIRS, read: () => false, waited, still });
     still = told.still;
     if (steps[n].by !== 'foe') continue;
-    waited += all(told);
+    waited += all(told) - told.read;
+    lasts += all(told);
     if (fallsOn(steps[n - 1].board, steps[n].board, [], module.dies) === Falls.OnYou) blow = Math.min(blow, all(told) * PACE_MS / 1000);
   }
   return { turns: turns.sort((a, b) => a - b), blow };
@@ -72,6 +73,41 @@ it.each(['hearthstone', 'depths', 'yugioh'])('%s: none of their turns takes as l
   expect(turns[turns.length >> 1]).toBeLessThan(15 / 2);
   expect(turns.at(-1)).toBeLessThan(15);
   expect(blow).toBeGreaterThan(0.3);
+});
+
+// Twelve who filmed six games, 2026-12-29: a card of theirs with eight lines was up for as long as one with a line and a half.
+it('a card of theirs that you meet for the first time stays the longer the more it says', () => {
+  const board = (words: number, hand: string[], minions: string[], life = 20) => ({ cards: { x: { name: 'Xerxes', text: Array(words).fill('word').join(' ') } }, you: { life, hand: [] }, foe: { hand, minions } }) as unknown as Board;
+  const steps = (words: number, life: number, then: Partial<Step>[] = []) => stepsOf([{ board: board(words, ['x'], []) }, { by: 'foe', kind: 'play', source: 'x', board: board(words, [], ['x'], life) }, ...then]);
+  const stands = (all: Step[]) => tellingOf(all, 1, {}, { ...THEIRS, read: () => false }).stands * PACE_MS, up = (words: number) => stands(steps(words, 15));
+  expect(up(30)).toBeGreaterThan(up(7) * 1.7);
+  expect(up(30)).toBeGreaterThan(2500);
+  expect(up(200)).toBeLessThan(3050); // four seconds were a pause (Yu-Gi-Oh!, the same day)
+  // A land of theirs with four lines stood there for three seconds, the spell that killed one's best creature for one (Magic, the same day).
+  expect(stands(steps(30, 20))).toBeLessThan(1300);
+  expect(stands(steps(30, 20, [{ by: 'foe', kind: 'trigger', source: 'x', board: board(30, [], ['x'], 15) }]))).toBeGreaterThan(2500);
+});
+
+// The nine lines of one that had just been summoned came up again as it used its power, 2026-12-29.
+it('a card of theirs that has just been held up is not held up again for what it does next', () => {
+  const board = (hand: string[], minions: string[]) => ({ cards: { x: { name: 'Xerxes', text: 'When it comes, it takes one of yours.' }, y: { name: 'Yolanda', text: 'It hides.' } }, you: { hand: [] }, foe: { hand, minions } }) as unknown as Board;
+  const uses: Partial<Step> = { by: 'foe', kind: 'ability', source: 'x', board: board([], ['x', 'y']) };
+  const held = (...steps: Partial<Step>[]) => inTurn(stepsOf([{ board: board(['x', 'y'], []) }, ...steps]), {}).slice(1).map((t) => t.own?.id ?? null);
+  expect(held({ by: 'foe', kind: 'play', source: 'x', board: board(['y'], ['x']) }, { ...uses, board: board(['y'], ['x']) })).toEqual(['x', null]);
+  expect(held({ by: 'foe', kind: 'play', source: 'x', board: board(['y'], ['x']) }, { by: 'foe', kind: 'play', source: 'y', board: board([], ['x', 'y']) }, uses)).toEqual(['x', 'y', 'x']);
+});
+
+// The sign of the turn came down over a number that was still falling (Finance, Magic, 2026-12-29).
+it('a life that has just gone down is read before the turn goes over, whoever paid it', () => {
+  const board = (active: string, you: number, foe: number) => ({ active, cards: {}, you: { life: you }, foe: { life: foe } }) as unknown as Board;
+  const goes = (from: 'you' | 'foe', you: number, foe: number) => {
+    const to = from === 'you' ? 'foe' : 'you';
+    return inTurn(stepsOf([{ board: board(from, 20, 20) }, { by: from, kind: 'pays', board: board(from, you, foe) }, { by: to, kind: 'turn', board: board(to, you, foe) }]), {})[2].before * PACE_MS;
+  };
+  for (const from of ['you', 'foe'] as const) for (const [you, foe] of [[18, 20], [20, 18]]) expect(goes(from, you, foe)).toBeGreaterThan(400);
+  expect(goes('foe', 20, 20)).toBe(0);
+  const bill = { kind: 'bill', targets: ['foe'], set: { 'foe.life': 10 } }, [, ends] = inTurn(stepsOf([{ board: board('foe', 20, 20) }, { by: 'foe', kind: 'end', beats: [bill] as unknown as Step['beats'], board: board('you', 20, 10) }]), {});
+  expect(ends.beats[0] * PACE_MS).toBeGreaterThan(400);
 });
 
 // 2026-12-23: a creature of yours was still on its way out when your turn was called, or when their next blow fell.

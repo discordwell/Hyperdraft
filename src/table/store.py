@@ -10,7 +10,7 @@ The setup and the moves stay for good, and by them a match opens under the rules
 steps go a day after it is over, or when it was left alone for a week. While there is no room for them, only a match that
 has them on the disk has them written anew, and those nobody has moved in for the longest make room (``sweep``).
 
-A match with a guest has a third small file named after the guest's code, which says which match it sits in; the code of
+A match that was looked back at has what came out in ``<id>.dearest``, for good. A match with a guest has a third small file named after the guest's code, which says which match it sits in; the code of
 a guest who drafts says which draft, for all its matches. Only the server writes these files, and a name from outside
 becomes a path only when it is an id or a code and nothing else."""
 from __future__ import annotations
@@ -125,6 +125,28 @@ def _free(folder: Path) -> int:
     return shutil.disk_usage(folder).free if folder.is_dir() else FREE_LEAST
 
 
+def look_back(match_id: str, folder: Optional[Path] = None) -> Optional[dict[str, Any]]:
+    """What came out when somebody looked back at a match that was over (``dearest.py``): empty where there was nothing to say, None where nobody has looked, or
+    what they wrote down cannot be read."""
+    path = _path(match_id, folder)
+    beside = path and path.with_suffix(".dearest")
+    try:
+        told = json.loads(beside.read_text()) if beside and beside.is_file() else None
+        return told if isinstance(told, dict) else None
+    except (OSError, ValueError) as why:
+        log.warning("%s.dearest cannot be read: %r", match_id, why)
+        return None
+
+
+def keep_look(match_id: str, told: Optional[dict[str, Any]], folder: Optional[Path] = None) -> None:
+    """It stays for good, as the moves do: four thousand letters, and seconds of work."""
+    if path := _path(match_id, folder):
+        beside = path.with_suffix(".dearest")
+        half = beside.with_name(beside.name + ".new")
+        half.write_text(_text(told or {}))
+        half.replace(beside)
+
+
 def sits_at(code: str, folder: Optional[Path] = None) -> dict[str, str]:
     """Where a guest's code sits: {"match": id} or {"draft": id}, or nothing. A file the disk does not hand out now raises."""
     path = (folder or FOLDER) / f"{code}.json"
@@ -166,7 +188,7 @@ def _or_stale(read: Callable) -> Callable:
     return reading
 
 
-def _setup(record: dict[str, Any]) -> Setup:
+def setup_in(record: dict[str, Any]) -> Setup:
     """The setup as it was: JSON has made lists of the pairs in it, one for each seat, and a compiled core takes no list."""
     pairs = lambda held: {name: tuple(value) if isinstance(value, list) else value for name, value in held.items()}
     return Setup(**{**pairs(record["setup"]), "options": pairs(record["setup"]["options"])})
@@ -176,7 +198,7 @@ def _setup(record: dict[str, Any]) -> Setup:
 def setup_of(match_id: str, folder: Optional[Path] = None) -> Optional[Setup]:
     """What the match was dealt from, also when it cannot be taken up any more. Raises ``Stale`` when that cannot be read."""
     record = _record(match_id, folder)
-    return None if record is None else _setup(record)
+    return None if record is None else setup_in(record)
 
 
 @_or_stale
@@ -186,7 +208,7 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
     record = _record(match_id, folder)
     if record is None:
         return None
-    setup, guest, match = _setup(record), record.get("guest"), None
+    setup, guest, match = setup_in(record), record.get("guest"), None
     try:
         match = Match.replay(match_id, setup, record["log"] if "log" in record else record["moves"])
         if "steps" not in record and "mark" not in record:  # begun before 2026-12-22: it holds its moves and no more
@@ -221,7 +243,7 @@ def _save_steps(match: Match, path: Path, now: Standing) -> None:
         have = 0 if anew else there[who]
         for before, step in zip([None, *steps] if have == 0 else steps[have - 1:], steps[have:]):
             told = {f.name: getattr(step, f.name) for f in dataclasses.fields(Step)}
-            told["board"] = _changes(before.board if before else {}, step.board)
+            told["board"] = changes(before.board if before else {}, step.board)
             lines.append(json.dumps([who, told], separators=(",", ":")) + "\n")
     if anew:
         _replace(path, "".join(lines))
@@ -237,7 +259,7 @@ def _load_steps(path: Path, count: dict[str, int]) -> dict[str, list[Step]]:
     for who, told in _lines(path):
         steps = seen[who]
         if len(steps) < count[who]:
-            board = _changed(steps[-1].board if steps else {}, told["board"])
+            board = changed(steps[-1].board if steps else {}, told["board"])
             steps.append(Step(**{**told, "board": board, "targets": tuple(told["targets"])}))
     if any(len(seen[who]) != n for who, n in count.items()):
         raise Stale("the steps that were shown are not there")
@@ -253,22 +275,22 @@ def _lines(path: Path) -> Iterator[list]:
                 yield json.loads(line)
 
 
-def _changes(was: Any, now: Any) -> Any:
+def changes(was: Any, now: Any) -> Any:
     """What makes ``now`` of ``was``: ``[now]``, or for two dicts the changes by key, and under "" the keys that went."""
     if type(was) is not dict or type(now) is not dict:
         return [now]
-    out = {str(key): _changes(was.get(key), value) for key, value in now.items() if key not in was or was[key] != value}
+    out = {str(key): changes(was.get(key), value) for key, value in now.items() if key not in was or was[key] != value}
     return {**out, "": gone} if (gone := [str(key) for key in was if key not in now]) else out
 
 
-def _changed(was: Any, changes: Any) -> Any:
+def changed(was: Any, changes: Any) -> Any:
     if type(changes) is list:
         return changes[0]
     gone = changes.get("", ())
     now = {key: value for key, value in was.items() if key not in gone}
     for key, change in changes.items():
         if key:
-            now[key] = _changed(was.get(key), change)
+            now[key] = changed(was.get(key), change)
     return now
 
 

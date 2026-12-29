@@ -70,23 +70,11 @@ export const Pane: MatchSign = ({ won }) => {
   );
 };
 
-/** Pokémon: a ball, shut on what was caught, or open and empty. */
-export const Ball: MatchSign = ({ won }) => {
-  if (won) {
-    const round = <circle cx="12" cy="12" r="9.600" />;
-    return (
-      <Drawn edge={round}>
-        <g fill="#fbfaf4">{round}</g><path d="M2.400 12A9.600 9.600 0 0 1 21.600 12Z" fill="#ee3b32" /><path d="M5.800 8.600A7 7 0 0 1 9.600 5.300" stroke="#ffc6bd" strokeWidth="1.700" strokeLinecap="round" fill="none" />
-        <path d="M2.400 12H21.600" stroke={INK} strokeWidth="2.200" /><circle cx="12" cy="12" r="3.200" fill="#fbfaf4" stroke={INK} strokeWidth="1.900" />
-      </Drawn>
-    );
-  }
-  const low = <path d="M2.600 14.600H21.400A9.400 7.800 0 0 1 2.600 14.600Z" />, lid = <path d="M3.300 9.600A9.400 8.400 0 0 1 20.200 2.700Z" />;
-  return (
-    <Drawn edge={<>{low}{lid}</>}>
-      <g fill="#c3c6cf">{low}</g><g fill="#8d6f75">{lid}</g><path d="M3.300 9.600 20.200 2.700" stroke={INK} strokeWidth="1.600" /><circle cx="12" cy="15.600" r="2.200" fill="#c3c6cf" stroke={INK} strokeWidth="1.600" />
-    </Drawn>
-  );
+/** Pokémon: the gold star off the back of its cards; lost, it is dull and broken. */
+export const Star: MatchSign = ({ won }) => {
+  const star = <path d="M12.00 1.60L14.07 7.01L19.35 4.65L16.99 9.93L22.40 12.00L16.99 14.07L19.35 19.35L14.07 16.99L12.00 22.40L9.93 16.99L4.65 19.35L7.01 14.07L1.60 12.00L7.01 9.93L4.65 4.65L9.93 7.01Z" />;
+  if (won) return <Drawn edge={star}><g fill="#ffc93c">{star}</g><path d="M12.00 5.80L13.19 9.14L16.38 7.62L14.86 10.81L18.20 12.00L14.86 13.19L16.38 16.38L13.19 14.86L12.00 18.20L10.81 14.86L7.62 16.38L9.14 13.19L5.80 12.00L9.14 10.81L7.62 7.62L10.81 9.14Z" fill="#fff0b8" /><circle cx="12" cy="12" r="2" fill="#1d3f8f" /></Drawn>;
+  return <Drawn edge={star}><g fill="#8b93a8">{star}</g><path d="M13.500 2.500L10.800 8L14 11.500L10.200 16L12 21.500" stroke={INK} strokeWidth="1.900" strokeLinejoin="round" strokeLinecap="round" fill="none" /></Drawn>;
 };
 
 /** Magic: a banner on its pole, whole or in rags; red, for it lies on a blue tapestry with pale flowers and on pale linen. */

@@ -1,7 +1,7 @@
 // A camera for a page: every picture the browser draws with its time, and every sound it starts with its name, its time and how loud it is.
 //   await listenIn(page)               before the page is opened, or the sounds have no names
 //   const reel = await film(page, './shots/film-x'); reel.mark('attack Bear'); ... await reel.end()
-// Writes film.json { frames: [[ms, file]], sounds: [{ ms, name, seconds, gain, pan }], marks: [{ ms, say }], moments: [{ ms, is, id, by, heavy }], heard: ms } and the pictures,
+// Writes film.json { frames: [[ms, file]], sounds: [{ ms, name, seconds, gain, pan }], marks: [{ ms, say }], moments: [{ ms, is, id, by, heavy }] (is: t-lands, t-blow; held and goes: a card of theirs is held up, with so many words, and is taken down), heard: ms } and the pictures,
 // and sound.webm: what left the page's loudspeaker, from `heard` on, music and all.
 // `python scripts/table/lead/sheet.py ./shots/film-x` lays it out. What the other side does begins a mark of its own, and so does each change of turns.
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -27,11 +27,16 @@ const hook = () => {
   for (const is of ['t-lands', 't-blow'])
     document.addEventListener(is, ({ detail: d }) => moments.push({ ms: now(), is, id: d.id ?? d.at, by: d.by, heavy: round(d.heavy) }), true)
   document.addEventListener('t-turn', ({ detail: d }) => marks.push({ ms: now(), say: `the turn goes to ${d.to}` }), true)
-  let was = ''
+  let was = '', held = null // the card of theirs that is held up to be read
   setInterval(() => {
     const said = document.querySelector('.t-play[data-watching]') ? document.querySelector('.t-strip-said')?.textContent ?? '' : ''
     if (said !== was && said) marks.push({ ms: now(), say: `they: ${said}` })
     was = said
+    const card = document.querySelector('.t-announce-card'), up = card?.dataset.card ?? null
+    if (up === held) return
+    if (held) moments.push({ ms: now(), is: 'goes', id: held })
+    if (up) moments.push({ ms: now(), is: 'held', id: up, words: (card.querySelector('.t-announce-words')?.textContent ?? '').split(/\s+/).filter(Boolean).length })
+    held = up
   }, 40)
   // The name of a sound goes with it from the file to the moment it starts.
   const read = Response.prototype.arrayBuffer, decode = BaseAudioContext.prototype.decodeAudioData, connect = AudioNode.prototype.connect

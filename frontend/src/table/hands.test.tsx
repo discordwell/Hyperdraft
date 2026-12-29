@@ -440,6 +440,18 @@ describe('a finger', () => {
     await waitFor(() => expect(made()).toEqual(['burn']));
   });
 
+  // 29, SCP on a phone: the picture of a card that was held up was touched to close it, and stayed. The next tap, meant for "Lock up", only closed it.
+  it('that touches the picture of what it reads closes it', async () => {
+    await sit();
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 10, 200, 'touch');
+    await later(600);
+    point('pointerup', window, 10, 200, 'touch');
+    fireEvent.click(document.querySelector('.t-read-face')!, { detail: 1, clientX: 40, clientY: 80 });
+    await later(300);
+    expect(document.querySelector('.t-read')).toBeNull();
+  });
+
   // 28, Magic, twice: a wide wall was pulled up into the fight, let go over the head of its own place, and went back without a word.
   it('that has pulled a large thing well away lets it go where it goes, though part of its own place is still there', async () => {
     server.match = page([step(0)], [move('fight', { source: 'imp', placement: 'fire' })]);
@@ -484,6 +496,19 @@ describe('a finger', () => {
     point('pointermove', window, 12, 198, 'touch');
     point('pointermove', window, 14, 120, 'touch');
     expect([read(), held('bolt')]).toEqual([null, 'drag']);
+  });
+
+  // 29, Minecraft on a phone held sideways: read, and then pulled flat to a lane left of the hand, the card stayed, for the finger's first step had opened its neighbour.
+  it('that reads a card and pulls it out flat in a straight line takes it along, though it passes over another', async () => {
+    server.match = page([step(0)], [HIT, ROCK]);
+    await sit();
+    lies(hand(), 0, 200, 390, 110);
+    document.elementFromPoint = (x, y) => (y < 200 ? table() : el(x < 110 ? 'bolt' : 'rock'));
+    point('pointerdown', el('bolt'), 30, 300, 'touch');
+    await later(600);
+    expect(read()).toBe('Bolt');
+    [[100, 276], [165, 252], [230, 228], [310, 198], [340, 186]].forEach(([x, y]) => point('pointermove', window, x, y, 'touch'));
+    expect([read(), held('bolt'), held('rock')]).toEqual([null, 'drag', undefined]);
   });
 
   // 27, the draft: their enchantment lay under the place of the fight, and a tap on it told nothing; nor did one on a tag. Only a finger that stayed was told.
@@ -580,6 +605,92 @@ describe('a finger', () => {
     press(end, by, 300, 380);
     await later(300);
     expect(made()).toEqual(['end']);
+  });
+
+  // 29, Clankers on a phone: with an explanation open a card was pulled out of the hand at once; it was not taken, and its own explanation opened.
+  it.each([80, 300])('that pulls a card out from under an open description takes the card along, after %i ms', async (rests) => {
+    await sit();
+    lies(hand(), 0, 250, 600, 100);
+    lies(el('imp'), 200, 40, 120, 160);
+    under(el('imp'));
+    point('pointerdown', el('imp'), 250, 100, 'touch');
+    await later(600);
+    point('pointerup', window, 250, 100, 'touch');
+    expect(read()).toBe('Imp');
+    const shade = document.querySelector<HTMLElement>('.t-read-shade')!;
+    document.elementsFromPoint = () => [...(shade.isConnected ? [shade] : []), el('bolt')];
+    point('pointerdown', shade, 30, 300, 'touch');
+    await later(rests);
+    under(table());
+    point('pointermove', window, 34, 260, 'touch');
+    await later(20);
+    point('pointermove', window, 40, 180, 'touch');
+    await later(500);
+    expect([held('bolt'), read()]).toEqual(['drag', null]);
+  });
+
+  // 29, Cats, Clankers and Nine Fires on a phone: a card that could not be played just then was read and pulled; its text stayed open, and nothing said why it did not come.
+  it('that has read a card it cannot play and pulls it is told why, and the text is gone', async () => {
+    server.match = page([step(0)], [{ ...HIT, why_not: 'Needs 3 mana' }, ROCK]);
+    await sit('rock');
+    lies(hand(), 0, 250, 600, 100);
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 30, 300, 'touch');
+    await later(600);
+    expect(read()).toBe('Bolt');
+    under(table());
+    point('pointermove', window, 34, 260, 'touch');
+    point('pointermove', window, 40, 180, 'touch');
+    await later(40);
+    expect([read(), held('bolt'), note()]).toEqual([null, undefined, 'Needs 3 mana']);
+  });
+
+  // 29, Nine Fires on a phone: the large card that had just been read still lay over a minion, and a pull on that minion did nothing.
+  it('that pulls on a picture held up takes along what lies under it, and a tap there takes nothing', async () => {
+    const reads = async () => {
+      under(el('rock'));
+      point('pointerdown', el('rock'), 60, 300, 'touch');
+      await later(600);
+      point('pointerup', window, 60, 300, 'touch');
+      const face = document.querySelector<HTMLElement>('.t-read-face')!;
+      document.elementsFromPoint = () => [...(face.isConnected ? [face] : []), el('bolt')];
+      return face;
+    };
+    await sit();
+    const tapped = await reads();
+    point('pointerdown', tapped, 30, 200, 'touch');
+    await later(60);
+    point('pointerup', tapped, 30, 200, 'touch');
+    await later(300);
+    expect([held('bolt'), made()]).toEqual([undefined, []]);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await later(300);
+    const pulled = await reads();
+    point('pointerdown', pulled, 30, 200, 'touch');
+    under(table());
+    point('pointermove', window, 34, 170, 'touch');
+    point('pointermove', window, 60, 90, 'touch');
+    await later(60);
+    expect([held('bolt'), read()]).toEqual(['drag', null]);
+  });
+
+  // 29, Cats on a phone: a cat was held to be read, then the open book in the strip was tapped, and nothing opened. What the strip has plays nothing: it answers, dark or not.
+  it('that closes a description presses the button of the strip it falls on', async () => {
+    await sit();
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 10, 200, 'touch');
+    await later(600);
+    point('pointerup', window, 10, 200, 'touch');
+    const shade = document.querySelector<HTMLElement>('.t-read-shade')!, menu = document.querySelector<HTMLElement>('.t-strip [data-opens=menu]')!;
+    expect(shade.dataset.clear).toBeUndefined();
+    document.elementsFromPoint = () => [...(shade.isConnected ? [shade] : []), menu];
+    point('pointerdown', shade, 300, 10, 'touch');
+    under(menu);
+    point('pointerup', menu, 300, 10, 'touch');
+    fireEvent.click(menu, { detail: 1, clientX: 300, clientY: 10 });
+    await later(300);
+    expect(read()).toBeNull();
+    expect(document.querySelector('.t-strip [data-opens=menu]')).toHaveAttribute('aria-pressed', 'true');
   });
 
   // 29, Clankers on a phone: beside the plate of a sign "End turn" stood green and in full view, and the press on it only closed the plate. What one sees decides: a button in the

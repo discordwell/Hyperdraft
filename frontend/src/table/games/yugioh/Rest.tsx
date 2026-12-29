@@ -8,6 +8,8 @@ import type { DuelBoard } from './types';
 
 const BIRD = '<svg viewBox="-104 -60 208 120"><path d="M0-36C6-32 9-24 10-15C34-28 62-26 98-4C76-7 60 1 46 6C33 9 20 9 11 11C10 21 12 30 19 41L0 35L-19 41C-12 30-10 21-11 11C-20 9-33 9-46 6C-60 1-76-7-98-4C-62-26-34-28-10-15C-9-24-6-32 0-36Z"/></svg>';
 const LEAF = '<svg viewBox="-20 -12 40 24"><ellipse cx="1" cy="2" rx="17" ry="8" fill="#0d3f66" opacity=".35"/><path d="M-17 0C-8-11 8-10 17-1C8 9-8 9-17 0Z" fill="#d9a13b"/><path d="M-17 0C-8-11 8-10 17-1Z" fill="#f0c765"/><path d="M-19 0L15-1" stroke="#8a5a1c" stroke-width="1.4"/></svg>';
+/** One breath, and how long until the next one draws his, from and by so much more, in ms. */
+const BREATHES = 1900, BREATHS = [2300, 1500];
 const FIRST = 3200, EVERY = [55000, 75000], GLIDES = 3800, DRIFTS = 15000;
 /** When something may come by next: about once a minute, however often somebody moved in between (critic-14d, 2026-12-24: every 6 to 11 s). */
 let due = 0, came = Math.floor(Math.random() * 4);
@@ -55,5 +57,29 @@ export function Rest() {
       if (flown?.isConnected) flown.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).onfinish = () => flown.remove();
     };
   }, [calm, court]);
+  // Whoever stands there is alive: one after the other they draw breath in their stone, and the light goes over them. Never two at once, and for a moment only:
+  // without a graphics card all of a stone is painted again while something in it moves (two pairs of eyes, 29 December 2026: "the table stands like a photograph").
+  useEffect(() => {
+    if (!calm || still()) return;
+    let timer: ReturnType<typeof setTimeout>, last: Element | null = null, moves: Animation[] = [];
+    const next = () => {
+      timer = setTimeout(() => {
+        const all = [...document.querySelectorAll('.yg-mon:not([data-ghost], [data-stands=set]) .yg-paint')], some = all.length > 1 ? all.filter((e) => e !== last) : all, one = some[Math.floor(Math.random() * some.length)], art = one?.querySelector<HTMLElement>('.t-painting');
+        if (art && !document.hidden && typeof art.animate === 'function') {
+          last = one;
+          moves = [
+            art.animate([{ scale: '1', translate: '0 0', easing: 'cubic-bezier(.4, 0, .4, 1)' }, { scale: '1.07', translate: '0 -1.6%', offset: 0.42, easing: 'cubic-bezier(.4, 0, .5, 1)' }, { scale: '1', translate: '0 0' }], { duration: BREATHES }),
+            art.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.16)', offset: 0.42 }, { filter: 'brightness(1)' }], { duration: BREATHES }),
+          ];
+        }
+        next();
+      }, BREATHS[0] + Math.random() * BREATHS[1]);
+    };
+    next();
+    return () => {
+      clearTimeout(timer);
+      moves.forEach((m) => m.cancel());
+    };
+  }, [calm]);
   return <div ref={own} className="yg-rest" aria-hidden />;
 }

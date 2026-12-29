@@ -1,4 +1,5 @@
 /** The two pictures of the introduction. They are made of the board's own parts. */
+import kilnOf from './room/kiln.webp';
 import { useEffect } from 'react';
 import { bake, useBaked, type Job } from './bake';
 import { Gem } from './Gem';
@@ -16,7 +17,7 @@ const CRACK: Job = { what: 'cracks', w: 224, h: 292, seed: 2, much: 2 };
 
 /** A card goes into the fire, and shines as a stone; one more mana. Then the same again. */
 export function BurnScreen() {
-  const brick = useBaked({ what: 'kiln', w: 200, h: 206, k: K }), places = beds(TROUGH, 4);
+  const brick = useBaked({ what: 'kiln', w: 200, h: 206, k: K, art: kilnOf }), places = beds(TROUGH, 4);
   useEffect(() => { for (const job of [jobOf(MINE, 'pane', 'warm', K), jobOf(THEIRS, 'hero', 'cool', K, SIZE), CRACK]) void bake(job, true); }, []);
   return (
     <Scale.Provider value={K}>

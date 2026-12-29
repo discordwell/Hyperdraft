@@ -4,8 +4,8 @@ from src.cards.hearth.kit import *
 P = "Paladin"
 R = "retainer"
 
-hero(P, "Lady Shirogane", "kamigawa/the_wandering_emperor", "Summon small soldiers turn after turn. Your other cards make those soldiers stronger.",
-     across="They summon small soldiers turn after turn. Their other cards make those soldiers stronger.")
+hero(P, "Lady Shirogane", "kamigawa/the_wandering_emperor", "Wins late. Summon small soldiers every turn, and make them stronger with your other cards.",
+     across="They win late. They summon small soldiers every turn, and make them stronger with their other cards.")
 token(P, R, "Retainer", 1, 1, 1, "", "kamigawa/kondas_hatamoto")
 
 

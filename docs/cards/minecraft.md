@@ -73,12 +73,18 @@ The other seven decks of the old game are in the code and are not dealt.
 - **After a change to `scene/land.js` or to the cameras in `scene/places.ts` run `scripts/minecraft-art/door.mjs` again.** Until the land is built in the browser, and wherever there is no WebGL, a painting of it made by that script stands there, and figures and squares are laid over it.
 - **Whatever has the look of a floor square is taken for one to build on.** Beside each base the floor went on for one more square in every row, only to fill the picture, and "Your base is full" was not believed. Now the meadow begins there (`L.edge` in `scene/land.js`).
 - **What must be known this turn has to stay on the board.** A refusal is read for about three seconds. Why a worker did not mine in the dark was gone before the player's next look, and it was put down as a lost press. So a lane that nobody can mine any more is pale, and a player who has acted is grey like a tired mob.
-- **The music** (`games/minecraft/music.ts`) is written in steps on a ladder of five, G A B D E by day and G B♭ C D F by night, so every tune in it has both skies at once: write a new one in steps too. Under a bar only the bass may leave the ladder. C5 with G5 soon after it on wood is "your turn" and is taken out wherever it comes about;
+- **The music** (`games/minecraft/music.ts`) is written in steps on a ladder of five, G A B D E by day and G B♭ C D F by night, so every tune in it has both skies at once: write a new one in steps too. Under a bar only the bass may leave the ladder. C5 with G5 soon after it on wood is "your turn" and is taken out wherever it comes about; one D4 alone on wood is "their turn", so a bar struck by itself is never that. Near your end one tongue of iron says a low G on and on: no heart, for Depths and Finance have one;
   whatever else is changed among the sounds, G and D are the two notes both ladders have.
 - **What a lane gives lies in its rock** (`Gives` in World.tsx), and never over it: there it lay on the lane behind, was read as that one's, and got under numbers, figures and the oil. Five points of one player were this one thing.
 - **Nobody in a lane moves because their player comes out** (`standIn` in scene/crowd.ts keeps the place at the ore free): the next press fell on somebody else. On a wide screen all numbers of a lane stand on one line, each under its own; only where a pair has less than `legible` px (`PLATE`) does every second one go a line higher.
 - **Whom one aims at stays free:** a figure that is held stands beside whom it will strike and not at the pointer (`Wish` in scene/stage.ts).
 - **Three new players, 28 December 2026:** what they ran into and what became of it is in [hands/minecraft.md](hands/minecraft.md), what their six matches say about the decks in [hands/minecraft.balance.md](hands/minecraft.balance.md).
+
+- **Where a striker stops is one rule, `stopsAt` in `scene/stage.ts`**, and the drawing and the camera both ask it. The close picture at the last blow goes only as near as striker and struck are both whole.
+- **A blow is shown once** (`foretold` in `scene/stage.ts`): the scene shows the contact, the board tells of it later, on a slow machine much later. Whoever it kills falls from the contact on (`topples`).
+- **Without a graphics card the land needs seconds for a new light**: it is worked out, and then painted in many pictures. Sky and figures wait for it, two seconds at most. Figures breathe and flames move only with one; nobody has looked at that on a real machine.
+- **How loud a sound is comes from `audio/ladder.ts`; what a mob is made of from `MADE` in `sound.ts`.** A new mob wants a line there, or it has the plain swing.
+- **Counted again on 29 December 2026, too few to say anything** (48 matches, 16 judged turn by turn): 4 of 13 turns come after a match is decided, 5 of 13 before. No rule was changed for it.
 
 **Tried, and did not work**
 
@@ -87,4 +93,7 @@ The other seven decks of the old game are in the code and are not dealt.
 - A third Explore Map in the Miner for his third Strip Mine: 61 of 100 against the Builder on Hard, 39 against the Horrors on Regular.
 - Cards that need no dark, so that the Horrors are stuck less: they are, and win 47 of 100 on Regular after 54.
 - A wooden sign with one line on it ("Craft an Iron Sword ...") as the way to make the sword on a phone: it lay over the materials and the hand, and nobody took it for a button. Now the first touch shows the price and the new strike where they stand, and the big button says "Craft".
+- The held card made see-through so that it hides nothing: neither it nor what lay under it could be read. Now it is small and above the pointer, and the mob stands half seen where it will come.
+- Cards of the usual shape, only larger, in the hand of a phone held sideways: they hid the whole cave. Square ones are as readable and hide nothing.
+- The sky tied to the moment the new light is worked out: the land still stood in the old one for seconds.
 - Naming a bad pairing after 100 matches: two that stood at 64 and 62 came to 56 and 54 after 290.

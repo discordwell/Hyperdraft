@@ -7,7 +7,7 @@ import type { Cue, Moment, Palette, Rung, Voice } from '../../audio';
 import { bell, chain, creak, drone, embers, flame, glass, knock, MODES, note, paper, scrape, shatter, slap, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
-import { BLOW, BORN, CAST, HEAVY, SMOKES, SWALLOWED, THEIRS_BORN, armedAt, cardIn, doingOf, lookOf, meltedOf, slowness, type Doing } from './doing';
+import { BLOW, BORN, CAST, HEAVY, SMOKES, heftOf, SWALLOWED, THEIRS_BORN, armedAt, cardIn, doingOf, lookOf, meltedOf, slowness, type Doing } from './doing';
 import type { Look } from './paint/blow';
 import { known, shining, type Hearthstone } from './types';
 
@@ -246,6 +246,16 @@ const voices: Record<string, Voice> = {
     s.burst({ at: 0, dur: 0.12, type: 'bandpass', freq: 780, to: 340, q: 0.6, attack: 0.001, peak: 1.6 });
     leads(s, 0.02, 11, 0.44, 0.9);
     creak(s, 0.1, 0.3, 120, 0.25);
+  }), 2),
+  looms: v(560, 'way', (s) => { // it grows dark, and somebody very large hangs over his place: the air is pressed out from under him, and the glass begins to strain
+    s.burst({ at: 0, dur: 0.46, type: 'lowpass', freq: 150, to: 620, q: 0.8, attack: 0.36, peak: 1.5 });
+    sings(s, 0.05, s.vary(note('D3'), 0.004), 0.4, 0.5);
+    creak(s, 0.16, 0.22, 170, 0.3);
+  }),
+  deep: v(2200, 'great', (s) => s.hall(1.2, 900, -10, () => { // the great ones' own note, under the glass: a bell as large as the window, and the table under it
+    for (const [k, amp, dur] of [[1, 0.8, 1.9], [2, 0.6, 1.5], [3.01, 0.42, 1.1], [4.17, 0.3, 0.8], [6.3, 0.16, 0.5]] as const) s.chain(s.osc('sine', note('G1') * k, 0, dur), s.swell(0, 0.006, 0.05, dur - 0.06, 0.6 * amp));
+    thud(s, 0, 54, 0.5, 1.1);
+    thud(s, 0.17, 72, 0.22, 0.35); // the table knocks once more
   }), 2),
   gather: v(900, 'works', (s) => { // pieces come from all sides and find their places; joined at 0.46
     for (let i = 0; i < 15; i++) glass(s, 0.45 * (1 - (1 - i / 15) ** 1.7), s.between(1500, 3900), 0.05, 0.1 + 0.02 * i);
@@ -493,7 +503,7 @@ const voices: Record<string, Voice> = {
 // ---- when they are heard
 
 const GREAT_HOME = 6;
-const SETS: readonly [least: number, voice: string][] = [[8.5, 'setGreat'], [4, 'set'], [0, 'setLight']];
+const SETS = ['setLight', 'set', 'setGreat'] as const;
 const WINDS: Partial<Record<Look, string>> = { Beast: 'leap', Druid: 'leap', Rogue: 'vanish', Mage: 'gathers', Priest: 'gathers', Warlock: 'gathers', Hunter: 'gathers', Shaman: 'gathers', Dragon: 'gathers' };
 const minions = (b: Hearthstone, who: 'you' | 'foe', id: string) => { const { minions: all } = b[who], i = all.indexOf(id); return i < 0 ? null : (i - (all.length - 1) / 2) * 0.13; };
 /** From where it is heard: the heroes stand at the sides. */
@@ -517,10 +527,11 @@ function cuesOf(d: Doing): Cue[] {
   }
   for (const [id, lies] of d.ashes) { put('burnCold', lies - THEIRS_BORN * slow, 0, side(d, id)); put('stone', lies, 0, -0.2); }
   let nthCalled = 0;
-  for (const [id, { at: lies, weight }] of d.lands) { // out of a hand, or out of the fire: a giant is as heavy
+  for (const [id, { at: lies, weight, great }] of d.lands) { // out of a hand, or out of the fire: a giant is as heavy
+    if (great) { put('looms', lies - 430 * slow, 0, side(d, id)); put('deep', lies, 0, side(d, id) * 0.5); }
     const heavy = weight >= HEAVY;
     if (id !== d.set) put(heavy ? 'rises' : 'gather', lies - 460, nthCalled++ ? -3 : 0, side(d, id));
-    if (id === d.set || heavy) put(SETS.find(([least]) => weight >= least)![1], lies, 0, side(d, id));
+    if (id === d.set || heavy) put(SETS[heftOf(weight)], lies, 0, side(d, id));
   }
   for (const [id, { at: lost, weight }] of d.home) put(weight >= GREAT_HOME ? 'homeGreat' : 'home', lost, Math.min(0, weight - 4), side(d, id));
   if (d.kind === 'power') put('disc', 70, 0, by === 'you' ? -0.45 : 0.45);

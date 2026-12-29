@@ -203,12 +203,12 @@ const PARADE = {
 const STROLL = { chords: chords('F . D7 . Gm . C7 . F F7 Bb Bbm F/C C7 F C7') };
 const OFFICE = { chords: chords('F . . . F7 . . . Bb7 . . . F . . . Bb7 . Bo . F/C . D7 . G7 . C7 . F D7 G7 C7') };
 const CLIMB = { chords: chords('F . F#o . Gm . G#o . F/C . D7 . G7 . C7 .') };
-/** The tuba tries the pump by itself, and does not get far. */
+/** The tuba tries the pump by itself, and does not get far; then it goes the other way, and under the high note the low one sinks. */
 const TRIES = {
   chords: chords('Fm . . . . . . . Db . . . . . . . Bbm . Fm . C7 . . . Fm . . . Fm . . .'),
   sung: tune(
     'C2 .5 Ab2 1 C2 .5 A2 1 C2 .5 Bb2 1 - .5 Ab2 1 F2 1.5 - .5', '- 8', 'Db2 .5 Ab2 1 Db2 .5 Bb2 1 Db2 .5 Db3 2.5 C3 1.5 - .5', '- 8',
-    'Bb2 1.5 Ab2 .5 G2 2 Ab2 1.5 G2 .5 F2 2', 'G2 1.5 F2 .5 E2 2 C2 2 - 2', 'C2 .5 A2 1 C2 .5 Bb2 1 C2 .5 C3 2.5 - 2', 'Ab2 1 G2 1 F2 2 - 4',
+    'Db3 .5 Bb2 1 Db3 .5 F2 1 - 1', 'C3 .5 Ab2 1 C3 .5 F2 1 - 1', 'C3 .5 G2 1 C3 .5 E2 1 C3 .5 C2 2.5 - 2', 'C2 .5 A2 1 C2 .5 Bb2 1 C2 .5 C3 2.5 - 2', 'Ab2 1 G2 1 F2 2 - 4',
   ),
 };
 const SIGHS = {

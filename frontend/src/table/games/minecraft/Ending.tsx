@@ -3,7 +3,7 @@
  * on. Whoever struck the last blow comes out of the land and stands beside the sign (`Stage.front`); who fell lies where they fell
  * (`Stage.fell`), the land goes down until the words stand over every head, and nothing else is laid over it.
  */
-import { Fragment, createElement, isValidElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, createElement, isValidElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import type { EndingProps } from '../../module';
@@ -11,6 +11,7 @@ import { BUILT, builder, builtOf, type Mood } from './blocks';
 import { Sign } from './art';
 import { MOBS, type McBoard } from './board';
 import { toFront } from './front';
+import { arrived, dawns, leftBehind, useClears } from './leaves';
 import { LOW, isPhone } from './scene/places';
 import { FRONT } from './scene/stage';
 import './ending.css';
@@ -79,6 +80,12 @@ function Words({ text, mood, night, seen, letters: { built, sharp, b, top, w, h 
 }
 
 function Stands({ w, h, ...all }: EndingProps<McBoard> & { w: number; h: number }) {
+  const clears = useClears(), busy = !!(all.again as ReactElement<{ busy?: boolean }>).props.busy, was = useRef(busy);
+  useEffect(() => { // no match has come, and the page says so
+    if (was.current && !busy) arrived();
+    was.current = busy;
+  }, [busy]);
+  useEffect(() => leftBehind, []);
   const { won, words, cause, told, record, again, decks, back, seen, board } = all, phone = isPhone(w), low = !phone && h <= LOW, mood: Mood = won === null ? 'none' : won ? 'won' : 'lost';
   const fell = won === null || !/oil/.test(all.table.over?.cause ?? '') ? null : board[won ? 'foe' : 'you'];
   const night = board.clock.now === 'night', winner = winnerOf(all), spot = useRef<HTMLElement>(null), sign = useRef<HTMLDivElement>(null), [tall, setTall] = useState(0);
@@ -112,12 +119,17 @@ function Stands({ w, h, ...all }: EndingProps<McBoard> & { w: number; h: number 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="mc-end" data-mood={mood} data-time={night ? 'night' : 'day'} data-phone={phone ? '' : undefined} data-low={low ? '' : undefined} style={{ '--h': `${h / 100}px` } as CSSProperties}>
+    <div className="mc-end" data-clears={clears ? '' : undefined} data-mood={mood} data-time={night ? 'night' : 'day'} data-phone={phone ? '' : undefined} data-low={low ? '' : undefined} style={{ '--h': `${h / 100}px` } as CSSProperties}>
       <Words text={words} mood={mood} night={night} seen={seen} letters={letters} />
       <div className="mc-end-foot">
         {winner && <i ref={spot} className="mc-end-spot" aria-hidden />}
-        <div ref={sign} className="mc-end-sign">
-          <p className="mc-end-board">{cause}{fell && <span className="mc-end-oil"><Sign of="drop" />{fell.oil}</span>}</p>
+        <div
+          ref={sign} className="mc-end-sign"
+          onClickCapture={(e) => { // a road leads to another page
+            if ((e.target as Element).closest('.t-end-again:not([disabled])') && !all.table.page?.run) dawns(document.querySelector('.mc')?.getBoundingClientRect().top ?? 0);
+          }}
+        >
+          <p className="mc-end-board">{cause}{fell && <span className="mc-end-oil"><Sign of="drop" />{Math.min(fell.oil, fell.oil_limit)}</span>}</p>
           {told && <p className="mc-end-board">{short(told)}</p>}
           {record && <div className="mc-end-board">{record}</div>}
           {again}

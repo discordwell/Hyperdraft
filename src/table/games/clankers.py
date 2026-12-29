@@ -41,7 +41,7 @@ FIVES = {"forge": ("Modular Railgun", "Forge-Cannon", "Heavy Assembly", "Apex Co
          "ethos": ("Heuristic Lance", "Loop Engine", "Subroutine Core", "Reroute Power", "Subroutine Cascade"),
          "mirth": ("Joybuzzer", "Crowd Marcher", "Hum-Swarm Alpha", "Skitterswarm", "Swarm Surge"),
          "bulwark": ("Riot Mortar", "Embankment", "Vault Chassis", "Workshop Sprinkler", "Repair Subroutine")}
-PAINTED = {"Affection Module": "affectionexe_add_on", "Maintenance Frame": "bulwark_frame", "Forge Stoke": "forge_stoke_furnace"}  # the paintings that are not called what their card is
+PAINTED = {"Affection Module": "affectionexe_add_on", "Maintenance Frame": "bulwark_frame", "Forge Stoke": "forge_stoke_furnace", "Big Swing": "big_swing_sky"}  # the paintings that are not called what their card is
 
 
 def picture(name: str) -> str:
@@ -61,6 +61,9 @@ class Clankers(TableGame):
 
     def printed(self) -> dict[str, Any]:
         return C.catalog()
+
+    def turn_name(self, board: dict[str, Any]) -> str:
+        return f"Turn {(board['turn'] + 1) // 2}"  # the rules count both sides' turns
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)

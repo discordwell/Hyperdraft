@@ -77,6 +77,7 @@ class ShowsTheDoor(Power):
     theirs = "{rosette}When she wins, they may move {head:theirs}one of their cats {signpost:theirs}to another place."
     short = "Wins: move one of your cats"
     offers = ("Move {cat} to the {to}", "Move nobody")
+    wants = "Move one of yours?"
 
     def asks(self, h, t):
         return [PASS] + [4 * cat + to for cat, place in cats_at(h, t.winner) for to in (0, 1, 2) if to != place]
@@ -255,6 +256,7 @@ class EatsNextDoor(Power):
     theirs = "{rosette}When he wins, they may send all they take home to eat {dish:to}at your bowl."
     short = "Wins: send both to their bowl"
     offers = ("Send {both} to their bowl", "Take {both} home")
+    wants = "To their bowl?"
 
     def asks(self, h, t):
         home = [cat for cat in (t.best, t.other) if (h.where(cat) or (None,))[0] == t.winner]  # one may have run off
@@ -332,6 +334,7 @@ class SacrificesWereMade(Power):
     theirs = f"{{rosette}}When she wins, {{off:theirs}}they may send one of their cats away {{plate:+{price}}}for {price} points."
     short = f"Wins: a cat of yours for {price} points"
     offers = ("Send {cat} away", "Keep them all")
+    wants = "Send one away?"
 
     def asks(self, h, t):
         return [PASS] + [4 * cat for cat, _ in cats_at(h, t.winner)]
@@ -362,6 +365,7 @@ class WakesSomebody(Power):
     theirs = "{rosette}When she wins, they may wake {head:theirs}one of their cats: {quilt:to theirs}it goes to their hand."
     short = "Wins: take one cat back"
     offers = ("Wake {cat}", "Let them sleep")
+    wants = "Wake one of yours?"
 
     def asks(self, h, t):
         return [PASS] + [4 * cat for cat, _ in cats_at(h, t.winner)]
@@ -389,6 +393,7 @@ class Burgles(Power):
     short = "Wins: steal a cat"
     does = "takes"
     offers = ("Take {cat} from their {place}", "Take nobody")
+    wants = "Take one of theirs?"
 
     def asks(self, h, t):
         return [4 * cat for cat, _ in cats_at(h, 1 - t.winner)] + [PASS]
@@ -535,13 +540,13 @@ def _deck(name: str, line: str, head: str, cats: str) -> CatDeck:
 
 DECKS: dict[str, CatDeck] = {d.name: d for d in (
     _deck("Couch Empire", "Get cats onto your couch first. Each one there adds 2 to the number of your other cats, so you win more rounds.", "karen",
-          "mittens crumpet ottoman snuggles toby brigadier whiskers primadonna pomf twin inkblot duchess burglar bartholomew"),
+          "mittens crumpet ottoman snuggles toby brigadier whiskers primadonna unobserved twin inkblot duchess burglar bartholomew"),
     _deck("Naptime Tyrants", "Fill the sunbeam: 2 points for each cat, and there your cats come home even when they lose.", "reginald",
-          "bartholomew loafington landlord pomf marshmallow toby doctor biscuit whiskers tabitha crumpet snuggles knives delilah"),
+          "bartholomew loafington landlord pomf marshmallow toby doctor biscuit whiskers cinnamon crumpet snuggles knives delilah"),
     _deck("Snack Rush", "Win rounds for the bowl. It gives the most points, and yours feeds 7 cats before they get sick.", "mayhem3",
-          "snuggles cinnamon dinners kevin mayhem pomf landlord earl whiskers brigadier carnage delilah toby eclipse"),
+          "snuggles cinnamon dinners kevin mayhem pomf landlord biscuit whiskers brigadier carnage delilah toby eclipse"),
     _deck("Shadow Cats", "You see their hand, so you know which rounds you can win. Your cats steal, hide and come back.", "gary",
-          "unobserved landlord twin knives whispertoes shadowloaf burglar eclipse pancake dinners mayhem phantom eduardo doctor"),
+          "unobserved landlord snuggles knives whispertoes shadowloaf burglar eclipse pancake tufts mayhem phantom eduardo doctor"),
     _deck("Greg's Diary", "Lose a round with a cat that is good at losing. In the next one you play first, and your number is 2 higher.", "greg",
           "tufts phantom knives crumpet cinnamon brigadier inkblot loafington pillow kevin burglar tabitha mayhem garyjunior"),
     _deck("Naptime Denial", "Spoil their house: the sunbeam gives them 1 point a cat, and an overfull bowl costs them points.", "zoomies",

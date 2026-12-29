@@ -8,7 +8,7 @@ import { Back, Face, focusOf } from './Face';
 import { Glow } from './glow';
 import { Light } from './House';
 import { bakedHall, hallLights, POWER } from './lamps';
-import { DoorPainting, frontOf, OnLeaf, Padlock, useBolts } from './DoorPainting';
+import { DoorPainting, FrontLeaf, frontOf, OverSeam, useBolts } from './DoorPainting';
 import { box, doorway, onBoard, unit, type Site } from './plan';
 import { Cloth } from './Reveal';
 import { Shatter } from './Shatter';
@@ -73,11 +73,11 @@ function Leaves({ door, open, half, wide, broken: forced, falls, act, k = 1 }: {
     <div ref={own} className="scp-leaves" data-open={open ? '' : undefined} data-half={half ? '' : undefined} data-wide={wide ? '' : undefined} data-slam={slam ? '' : undefined} data-falls={falls} data-broken={broken && !falls && known(door) ? '' : undefined} data-front={front} data-had={had.current && open ? '' : undefined}>
       {(['l', 'r'] as const).map((side) => (
         <div key={side} className={`scp-leaf scp-leaf-${side}`}>
-          {known(door) ? <><DoorPainting door={door} />{front && <OnLeaf front={front} side={side} />}</> : <span className="scp-leaf-blind" />}
+          {known(door) ? (front ? <FrontLeaf front={front} door={door} side={side} /> : <DoorPainting door={door} />) : <span className="scp-leaf-blind" />}
         </div>
       ))}
       {broken && !falls && known(door) && <Shatter door={door} />}
-      {front === 'night-desk' && had.current && <Padlock />}
+      {front && <OverSeam front={front} had={had.current} />}
       {falls === 'down' && <i className="scp-burst scp-lands" aria-hidden>{LANDS.map(([x, w, half], i) => <i key={i} className="scp-dust" style={{ '--x': x, '--y': 94, '--w': w, '--i': 0, '--gives': `${LIE_MS[half] - 60}ms` } as CSSProperties} />)}</i>}
       {slam && <i className="scp-sparks" aria-hidden>{SPARKS.map(([x, y, a], i) => <i key={i} style={{ '--x': x, '--y': y, '--a': `${a}deg`, '--i': i } as CSSProperties} />)}</i>}
     </div>

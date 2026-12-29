@@ -95,9 +95,9 @@ def to_bench(g: Game, me: int, got: tuple) -> None:
     g.shuffle_deck(me)
 
 
-def fill_bench(g: Game, me: int, name: str, what: str, test: Callable[[Card], bool], high: int) -> None:
+def fill_bench(g: Game, me: int, name: str, one: str, many: str, test: Callable[[Card], bool], high: int, words: str = "put {} on your Bench") -> None:
     most = min(high, g.room(me))  # "up to 2" was asked where one place was left (2026-12-29)
-    search(g, me, name, what.replace("Basics", "up to 2 Basics" if most > 1 else "a Basic"), test, most, to_bench, label="Put {} on the Bench")
+    search(g, me, name, words.format(f"up to {most} {many}" if most > 1 else f"a {one}"), test, most, to_bench, label="Put {} on the Bench")
 
 
 def basic(card: Card) -> bool:
@@ -391,8 +391,9 @@ def _grows_to(g: Game, me: int, m: Mon) -> list[str]:
 def _evolve_next(g: Game, me: int, done: tuple, left: int) -> None:
     can = [m.id for m in g.seats[me].bench if m.id not in done and _grows_to(g, me, m)] if left else []
     if can:
-        g.ask(me, "target", "Evolution: which Pokémon evolves?", can, _evolve_who, done, left, stop="No more" if done else "None",
-              label="Evolve {}", source="Evolution", idle=True)
+        # The second is a choice of its own, also where only one is left: "Evolve Kirlia" evolved a Ralts as well (2026-12-29).
+        g.ask(me, "target", "Evolution: which Pokémon evolves?" if not done else "Evolution: one more?", can, _evolve_who, done, left, stop="No more" if done else "None",
+              label="Evolve {}", source="Evolution", idle=not done)
     else:
         g.shuffle_deck(me)
 
@@ -537,7 +538,7 @@ def restart(g: Game, me: int, mid: str, target: None) -> None:
 
 
 def tandem_unit(g: Game, me: int, mid: str, target: None) -> None:
-    fill_bench(g, me, "Tandem Unit", "put up to 2 Lightning Pokémon on your Bench",
+    fill_bench(g, me, "Tandem Unit", "Lightning Pokémon", "Lightning Pokémon",
                lambda card: basic(card) and card.type == "L", 2)
 
 
@@ -942,7 +943,7 @@ def _box(g: Game, me: int, paid: tuple) -> None:
 
 
 def artazon(g: Game, me: int, mid: None, target: None) -> None:
-    fill_bench(g, me, "Artazon", "put a Basic Pokémon on your Bench", lambda card: basic(card) and no_rule_box(card), 1)
+    fill_bench(g, me, "Artazon", "Basic Pokémon", "Basic Pokémon", lambda card: basic(card) and no_rule_box(card), 1)
 
 
 trainer("Arven", fetch_kinds("Arven", ("an Item", kind_of(ITEM)), ("a Tool", kind_of(TOOL))), can=needs_deck, chance=True)
@@ -955,9 +956,9 @@ trainer("Crispin", crispin, can=needs_deck, chance=True)
 trainer("Kieran", kieran)
 trainer("Black Belt's Training", black_belt)
 trainer("Buddy-Buddy Poffin", lambda g, me, t: fill_bench(
-    g, me, "Buddy-Buddy Poffin", "bench Basics with 70 HP or less", lambda card: basic(card) and card.hp <= 70, 2),
+    g, me, "Buddy-Buddy Poffin", "Basic with 70 HP or less", "Basics with 70 HP or less", lambda card: basic(card) and card.hp <= 70, 2, "bench {}"),
     can=no_room, chance=True)
-trainer("Nest Ball", lambda g, me, t: fill_bench(g, me, "Nest Ball", "put a Basic Pokémon on your Bench", basic, 1),
+trainer("Nest Ball", lambda g, me, t: fill_bench(g, me, "Nest Ball", "Basic Pokémon", "Basic Pokémon", basic, 1),
         can=no_room, chance=True)
 trainer("Ultra Ball", ultra_ball, can=lambda g, me: others(g, me, 2) or needs_deck(g, me), chance=True)
 trainer("Rare Candy", rare_candy, can=candy_can, aims=candy_aims)
@@ -975,7 +976,7 @@ trainer("Energy Switch", energy_switch, can=energy_switch_can)
 trainer("Unfair Stamp", unfair_stamp, can=fell_last_turn, chance=True)
 trainer("Prime Catcher", prime_catcher, can=no_foe_bench, aims=foe_bench)
 trainer("Precious Trolley", lambda g, me, t: fill_bench(
-    g, me, "Precious Trolley", "put Basic Pokémon on your Bench", basic, 5), can=no_room, chance=True)
+    g, me, "Precious Trolley", "Basic Pokémon", "Basic Pokémon", basic, 5), can=no_room, chance=True)
 trainer("Secret Box", secret_box, can=lambda g, me: others(g, me, 3) or needs_deck(g, me), chance=True)
 trainer("Hyper Aroma", lambda g, me, t: search(
     g, me, "Hyper Aroma", "take up to 3 Stage 1 Pokémon", lambda card: card.stage == 1, 3, to_hand),

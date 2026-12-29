@@ -17,7 +17,7 @@ import { THEY, YOU, byName, whyOf } from './why';
 import './ending.css';
 
 /** In units: the words, the pane under them, and the one that is pressed. */
-const SIZES = { desk: { words: [880, 268], pane: [880, 168], bar: [330, 76] }, phone: { words: [374, 132], pane: [374, 262], bar: [342, 58] } } as const;
+const SIZES = { desk: { words: [880, 268], pane: [880, 168], bar: [330, 76], cost: [430, 58] }, phone: { words: [374, 132], pane: [374, 262], bar: [342, 58], cost: [300, 50] } } as const;
 const sizesOf = (l: Layout) => SIZES[l.phone ? 'phone' : 'desk'];
 /** On a phone held sideways a unit is a third of a pixel: there it hangs larger than the board behind it, so that it is read and pressed. */
 const grownOf = (l: Layout) => (aside(l) ? 1.42 : 1);
@@ -26,12 +26,15 @@ const wordsJob = (l: Layout, text: string, mood: Mood): Job => ({ what: 'words',
 const plainJob = (l: Layout, of: 'pane' | 'bar', mood: Mood, did = true): Job =>
   ({ what: 'plain', of, mood, w: sizesOf(l)[of][0], h: sizesOf(l)[of][1], k: scaleOf(l) * grownOf(l), at: of === 'bar' || l.phone ? [] : did ? [159, 515] : [515] });
 
+/** The small pane that is let down under the other two when the turn that cost the match is known: it hangs where nothing else does, so nothing moves for it. It is made of what is pressed here. */
+const costJob = (l: Layout, mood: Mood): Job => ({ what: 'plain', of: 'key', mood, w: sizesOf(l).cost[0], h: sizesOf(l).cost[1], k: scaleOf(l) * grownOf(l), at: [] });
+
 /** While the hero falls, so that the words stand there when they are due. */
 export function cutAhead(steps: readonly Step<Hearthstone>[]): void {
   const last = steps[steps.length - 1]?.board, box = document.querySelector('.hs');
   if (!last || !box?.clientWidth || (last.you.life > 0 && last.foe.life > 0)) return; // somebody gave up
   const l = layout(box.clientWidth, box.clientHeight), mood = moodOf(last.you.life > 0);
-  for (const job of [wordsJob(l, `You ${mood}`, mood), plainJob(l, 'pane', mood), plainJob(l, 'bar', mood)]) void bake(job);
+  for (const job of [wordsJob(l, `You ${mood}`, mood), plainJob(l, 'pane', mood), plainJob(l, 'bar', mood), ...(mood === 'lost' ? [costJob(l, mood)] : [])]) void bake(job);
 }
 
 /** What decided it; after a match somebody gave up, or nobody won, the last thing that was done. */
@@ -42,7 +45,7 @@ function Why({ won, told, table }: Pick<EndingProps<Hearthstone>, 'won' | 'told'
   return said ? <p>{said}</p> : null;
 }
 
-function Hung({ l, won, words, cause, told, did, record, again, decks, back, table }: EndingProps<Hearthstone> & { l: Layout }) {
+function Hung({ l, won, words, cause, told, did, record, again, decks, back, dearest, table }: EndingProps<Hearthstone> & { l: Layout }) {
   const mood = moodOf(won), size = sizesOf(l), job = wordsJob(l, words, mood), light = useBaked(job)?.small;
   const card = did && known(did.card) ? did.card : null;
   const box = ([w, h]: readonly [number, number]) => ({ '--w': w, '--h': h }) as CSSProperties;
@@ -59,6 +62,7 @@ function Hung({ l, won, words, cause, told, did, record, again, decks, back, tab
           {decks}{back}
         </div>
       </div>
+      <div className="hs-end-cost" style={box(size.cost)} role="status">{dearest && <><Lit job={costJob(l, mood)} />{dearest}</>}</div>
     </div>
   );
 }

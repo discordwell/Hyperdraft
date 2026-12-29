@@ -124,6 +124,38 @@ def _one_by_one(happens: Happening, parts: list[dict[str, Any]]) -> list[Happeni
         Happening("part", "", board, happens.by, beats=({"kind": "part"},)) for board in rest)]
 
 
+def _struck_first(things: list[Happening]) -> list[Happening]:
+    """What a spell or an ability does to somebody is a beat of its own on the board as it was ("falls"): it gets there, and only then has anybody lost
+    life or fallen (two filmers, 2026-12-29: a number fell a third of a second before the bolt). ``item`` is the spell as it lay on the stack, ``targets``
+    whom it strikes. Of a spell of several parts each strikes whom it changes, and the first also those it is aimed at and does nothing to."""
+    out, was, at = list(things), None, 0
+    while at < len(out):
+        h = out[at]
+        last = at + 1
+        while h.kind == "resolve" and last < len(out) and out[last].kind == "part":
+            last += 1
+        if h.kind == "resolve" and was is not None and was["stack"]:
+            item, boards = was["stack"][0], [was, *(step.board or was for step in out[at:last])]
+            hits = [_changed_by(old, new, item["targets"]) for old, new in zip(boards, boards[1:])]
+            there = {*was["cards"], was["you"]["id"], was["foe"]["id"]}
+            hits[0] = [*(t for t in item["targets"] if t in there and not any(t in hit for hit in hits)), *hits[0]]
+            for i, hit in enumerate(hits, at):
+                if hit:
+                    out[i] = replace(out[i], beats=({"kind": "falls", "source": h.source, "targets": hit, "item": item},))
+        was, at = out[last - 1].board or was, last
+    return out
+
+
+def _changed_by(was: dict[str, Any], now: dict[str, Any], aimed: Sequence[str]) -> list[str]:
+    """Who has left the table between two boards, who has lost life, and which of ``aimed`` is not what it was."""
+    sides, rows = ("you", "foe"), ("creatures", "others", "lands")
+    stands = {i for who in sides for row in rows for i in now[who][row]}
+    fell = [i for who in sides for row in rows[:2] for i in was[who][row] if i not in stands]
+    bled = [was[who]["id"] for who in sides if now[who]["life"] < was[who]["life"]]
+    other = [t for t in aimed if t in was["cards"] and was["cards"][t] != now["cards"].get(t)]
+    return list(dict.fromkeys([*(t for t in aimed if t in fell or t in bled or t in other), *fell, *bled]))
+
+
 class _Watched:
     """A port that, on the match's own game, keeps what happens inside a move for ``during``, as each reader sees it. A
     copy is not watched."""
@@ -138,6 +170,7 @@ class _Watched:
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
         parts: dict[str, list[dict[str, Any]]] = {seat: [] for seat in said}
         own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
+        hung = {seat: _spells(view.board(game, seat)) for seat in said if seat != mover} if asks is not None else {}
         since, lay = len(game.state.event_log), [i for i, o in game.state.objects.items() if o.zone in _UNPLAYED]
 
         def tell(g: Any, kind: str, source: Optional[str], **facts: Any) -> None:
@@ -171,7 +204,10 @@ class _Watched:
                 things[0] = Happening("move", first.label if first.kind in ("attack", "block") else said[seat], first.board)
             else:
                 things.insert(0, Happening("move", said[seat], own.get(seat) if things else None))
-            told[seat] = shown_first(things, came, lambda i: mana_value(game.state.objects[i], game.state))
+            told[seat] = shown_first(_struck_first(things), came, lambda i: mana_value(game.state.objects[i], game.state))
+            # A spell that something is chosen for as it is cast lies on the stack only now: nobody was shown it, and it killed the best creature on the table (Bitter Triumph, 2026-12-29).
+            if seat in hung and (cast := [i for i in _spells(told[seat][0].board or view.board(game, seat)) if i not in hung[seat]]):
+                told[seat][0] = replace(told[seat][0], ends="cast", source=cast[0][0], targets=cast[0][1])
         object.__setattr__(game, _TOLD, told)
         return result
 
@@ -194,6 +230,10 @@ def _said(game: Any, reader: str, a: Action, mover: str) -> str:
         a = Action("choose:" + json.dumps(person(game, mover)["picked"], separators=(",", ":")), "", "choose")
     raw = next((r for r in P.PORT.legal(game, P.PORT.decision(game)) if r.id == a.id), a)
     return plain(Words(game, reader).move(raw, mover))
+
+
+def _spells(board: dict[str, Any]) -> list[tuple[str, tuple[str, ...]]]:
+    return [(i["id"], tuple(i["targets"])) for i in board["stack"] if i["kind"] == "spell"]
 
 
 _UNNAMED = re.compile(r"Choose (a card|\d+ cards)$")

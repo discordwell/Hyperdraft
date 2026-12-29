@@ -1,6 +1,7 @@
 /** How the match went, painted on the flank of the last page: the hull of both Flagships from turn to turn, and the turn that took the most from each. */
 import { standing } from '../../Log';
 import { Skull } from '../../kit/icons';
+import { Plate } from './signs';
 import type { Step, Who } from '../../types';
 import { SIDES, type DepthsBoard } from './board-state';
 
@@ -67,12 +68,12 @@ export function Story({ steps, onRound }: { steps: readonly Step<DepthsBoard>[];
         const i = worst(side), t = turns[i];
         return t.took[side] > 1 && (
           <button
-            key={side} type="button" className="dp-story-blow" data-side={side} data-under={amid(t, side) < amid(t, side === 'you' ? 'foe' : 'you') ? '' : undefined} style={{ left: `${((x(i) + x(i + 1)) / 2 / W) * 100}%`, top: `${((y(t.left[side]) + y(t.left[side] + t.took[side])) / 2 / H) * 100}%` }}
+            key={side} type="button" className="dp-story-blow" data-side={side} data-last={i === turns.length - 1 ? '' : undefined} data-under={(y(t.left[side]) + y(t.left[side] + t.took[side])) / 2 / H < 0.45 /* over a line that runs along the top it lay on the name above the chart (2026-12-29) */ || amid(t, side) < amid(t, side === 'you' ? 'foe' : 'you') ? '' : undefined} style={{ left: `${((x(i) + x(i + 1)) / 2 / W) * 100}%`, top: `${((y(t.left[side]) + y(t.left[side] + t.took[side])) / 2 / H) * 100}%` }}
             onClick={() => onRound(t.at[side])} aria-label={`Round ${t.round}: ${names[side]} lost ${t.took[side]}`} data-say={`Round ${t.round} took ${t.took[side]} hull from ${names[side]}, more than any other turn. Press it to look back.`}
           >−{t.took[side]}</button>
         );
       })}
-      {SIDES.map((side) => <b key={side} className="dp-story-left" data-side={side} style={{ top: `${ends(side)}%` }}>{last[side].hull > 0 ? last[side].hull : <Skull />}</b>)}
+      {SIDES.map((side) => <b key={side} className="dp-story-left" data-side={side} style={{ top: `${ends(side)}%` }}>{last[side].hull > 0 ? <Plate is="hull" foe={side === 'foe'} max={last[side].hull_max}>{last[side].hull}</Plate> : <Skull />}</b>)}
     </div>
   );
 }

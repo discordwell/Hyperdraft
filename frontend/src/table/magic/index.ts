@@ -7,8 +7,9 @@ export { magicTable, Aims, Asked, Buried, Uses, useLeaving, useStays };
 export { plain, type Dress } from './dress';
 /** The board undressed. */
 export const MagicTable = magicTable(plain);
-export { Face as MagicFace } from './face';
+export { Face as MagicFace, named } from './face';
 export { fit } from './fit';
+export { saysItself } from './plainly';
 export { awayIn, countersSay, lifeSays, marksSay, speedSays, throughSays } from './says';
 export { printed, signsWith, wordsAs, type Draw } from './told';
 export { magic, outOf } from './rules';
@@ -22,3 +23,4 @@ export { Out } from './rip';
 export { CROSS, Undone, comesToNothing } from './countered';
 export { buriedIn, cardAt, COLOURS, drawn, has, outOfIt, spent, SPENT, sure, type Card, type Colour, type Combat, type Item, type Lane, type MagicBoard, type Side } from './shape';
 import './magic.css';
+import './anew.css';

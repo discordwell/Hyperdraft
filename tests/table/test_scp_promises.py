@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import random
 import re
+from dataclasses import asdict
 
 import pytest
 
@@ -178,6 +179,62 @@ def test_the_guards_are_told_why_nobody_asked_them_to_close_a_door():
 
 
 # 29: the guards held a card that would burn more than the thieves had, and nothing said that it would win.
+def test_a_monster_that_gets_away_says_so_and_not_what_it_is_worth():
+    """29: "+2" stood over The Mirror That Interviews You, and it went back to the guards' hand."""
+    for key, scene, how in (("mirror", {}, "slips"), ("ocean", dict(money=2), "stays"), ("ocean", dict(money=3), None), ("saint", dict(hand=FIVE), None)):
+        at = At(f"{key} 1", **scene)
+        c = at.id(key)
+        at.s.seen.add(c)
+        assert at.board()["cards"][f"k{c}"]["escapes"] == how, key
+        at.run(1)
+        assert (at.where(key) != "won") == (how is not None), key
+
+
+def test_what_is_promised_over_a_cell_or_a_door_can_come():
+    """29: "+2" for a break-in that could not bring them, as "0-3" the round before where it was up to 5. In every position of whole matches: a monster one knows of gives what stands over it or gets
+    away as it says, what opening it takes is taken, and the price on each closed door is the price asked there."""
+    seen = {"monsters": 0, "away": 0, "doors": 0}
+    for seed in range(24):
+        for s in played(seed):
+            if s.to_move() != (THIEVES, "main"):
+                continue
+            board = GAME.board(Game(s), "thieves")
+            for p, cell in enumerate(board["cells"], 1):
+                card = board["cards"].get(cell["card"] or "", {})
+                if card.get("kind") == MONSTER:
+                    ahead = s.clone()
+                    ahead.log, ahead.run = [], C.Run(p, [])
+                    ahead.do(("open",))
+                    if ahead.over is not None:  # it burned their last card, and the skull says so
+                        continue
+                    won = [e["worth"] for e in ahead.log if e["what"] == "steal"]
+                    assert won == ([] if card["escapes"] else [card["gets"][1]]), (seed, card["name"])
+                    burned = sum(e["n"] for e in ahead.log if e["what"] == "burn")
+                    assert cell["takes"]["burns"] == [burned] * 2, (seed, card["name"], cell["takes"])
+                    seen["monsters"] += 1
+                    seen["away"] += bool(card["escapes"])
+                if ("run", p) not in s.moves() or not any(d in s.shut for d in s.cells[p].doors):
+                    continue
+                ahead = s.clone()
+                ahead.money[GUARDS] = 0  # nobody closes another
+                ahead.do(("run", p))
+                for _ in range(20):
+                    if ahead.to_move() == (GUARDS, "close"):
+                        ahead.do(("leave",))
+                    elif ahead.run is None or ahead.to_move() != (THIEVES, "door"):
+                        break
+                    else:
+                        door = ahead.run.path[ahead.run.at]
+                        asked = [ahead.toll(door, x, p) for x in ahead.breakers(door)]
+                        if door in s.shut:
+                            assert board["cards"][f"k{door}"]["break_for"] == (min(asked) if asked else None), (seed, s.cards[door].name)
+                            seen["doors"] += 1
+                        if ("take",) not in ahead.moves():
+                            break
+                        ahead.do(("take",))
+    assert min(seen.values()) > 5, seen
+
+
 def test_turning_back_says_what_it_brings():
     """29: The Quiet Motorcade paid 3 for it, and nothing at the door said so."""
     at = At("saint 0 zero+", "saint 0 zero+", crew="motorcade").run(1)
@@ -205,11 +262,15 @@ def test_a_card_that_has_nothing_to_do_says_why():
         assert [m.disabled_reason for m in offered(at, key) if m.placement is None and not m.targets] == [why], key
 
 
-def test_the_board_says_for_whom_a_match_is_won():
-    at = At(theirs="broadcast", guards=True, their_money=9)
-    assert at.board("guards")["ended"] is None
-    at.do(("play", "broadcast"))
-    assert (at.lost, at.board("guards")["ended"], at.board("thieves")["ended"]) == (True, "you", "foe")
+@pytest.mark.parametrize("theirs, wins", [("", True), ("god", False)])
+def test_a_card_that_wins_the_match_says_so_while_it_is_held(theirs, wins):
+    class Laid(type(GAME)):
+        def deal(self, setup):
+            dealt = super().deal(setup)
+            dealt.game.site = At(theirs="broadcast", hand=theirs, guards=True, their_money=9).s
+            return dealt
+    match = Match("0" * 16, Setup("scp", PAIRS[0], 0, "regular", 1), Laid())
+    assert [match.preview(a.id)["won"] for a in match.legal() if a.kind == "play"] == [wins]
 
 
 # 29: "+1" stood on The Paperclip Colony in a cell, and carried out it counted 2: she had one already.
@@ -510,6 +571,31 @@ def test_a_card_that_is_shuffled_in_again_is_forgotten():
         at.s.deck[GUARDS] = []
         at.s.draw(GUARDS, 9)
         assert at.where(key) == "hand" and not at.known(key), key
+
+
+# 29: the guards see a lie lean on cardboard and a monster breathe. What the thieves are sent as one or the other is laid is the same to the letter, and their page has nothing
+# else to go by: neither what it shows, nor what it plays, nor how long it waits. (The computer thinks as long after the one as after the other, too: measured at 54 positions.)
+def test_a_monster_and_a_lie_are_laid_alike_for_the_thieves():
+    compared = 0
+    for seed in range(1, 40):
+        m, rng = Match("a" * 16, Setup("scp", ("blackfiles", "graves"), 0, "quick", seed, guest=1)), random.Random(seed)
+        for _ in range(70):
+            site, ways = m.game.site, [a for a in m.legal(m.mover) if not a.disabled_reason] if m.mover else []
+            if not ways:
+                break
+            lays: dict[tuple[bool, str], str] = {}
+            for a in ways if site.to_move() == (GUARDS, "main") else ():
+                if a.kind == "lay" and a.source and (c := int(a.source[1:])) not in site.seen:
+                    lays[site.cards[c].kind == MONSTER, a.id.split(":")[2]] = a.id
+            for at in {at for monster, at in lays if monster and (False, at) in lays}:
+                sent = [Match.replay("a" * 16, m.setup, [*m.log, lays[monster, at]]).seen[m.guest] for monster in (True, False)]
+                assert json.dumps([asdict(s) for s in sent[0]], sort_keys=True) == json.dumps([asdict(s) for s in sent[1]], sort_keys=True), (seed, at)
+                compared += 1
+            pick = quick.pick(site, rng)
+            m.act(next((a.id for a in ways if move_of(a.id) == pick), ways[0].id), m.mover)
+        if compared > 12:
+            return
+    raise AssertionError(compared)
 
 
 # 29: a card seen in the office lay there with its back up after the guards had laid another one, and a new player took it for the one that was gone. It may be either, and the

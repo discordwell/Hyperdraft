@@ -57,13 +57,14 @@ function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: 
     }
     setTaken((last) => ({ by, n: (last?.n ?? 0) + 1 }));
     let frame = 0;
-    const began = performance.now(), ms = life ? Math.min(COUNTS, 200 + Math.abs(by) * 0.13) : 0; // the last of it is gone at once
+    const began = performance.now(), ms = Math.min(COUNTS, 200 + Math.abs(by) * 0.13);
     const count = () => {
-      const t = ms ? Math.min(1, (performance.now() - began) / ms) : 1;
+      const t = Math.min(1, (performance.now() - began) / ms);
       now.textContent = String(was.current.shown = t === 1 ? life : Math.round((from + (life - from) * (1 - (1 - t) ** 2)) / 10) * 10);
       if (t < 1) frame = requestAnimationFrame(count);
     };
-    count();
+    if (life) count();
+    else was.current.shown = 0; // the last of it runs out as the frame counts it: said here as well, it was 0, and 500, and 0
     const box = digits.current!;
     if (by < 0) {
       const way = (side === 'you' ? 1 : -1) * (phone ? 0.5 : 1);
@@ -97,9 +98,15 @@ export function Life({ side }: { side: Side }) {
   const own = useRef<HTMLDivElement>(null), taken = useTaken(side, own);
   const quad = flat(court, court.life[side]), left = Math.min(quad[0][0], quad[3][0]), top = quad[0][1];
   const w = Math.round(Math.max(quad[1][0], quad[2][0]) - left), h = Math.round(quad[2][1] - top), life = board[side].life;
-  const digits = String(life).length, gone = fallen(board, table.over) === side;
+  const digits = String(life).length, gone = fallen(board, table.over) === side, box = useRef<HTMLDivElement>(null), was = useRef({ x: 0, y: 0, w: 0, court: '' }), staged = court.staged === side;
+  useLayoutEffect(() => { // out into the middle, and home again
+    const from = was.current, now = { x: left + w / 2, y: top + h / 2, w, court: `${court.W} ${court.H}` };
+    was.current = now;
+    if (!from.w || from.court !== now.court || (from.x === now.x && from.y === now.y) || still() || typeof box.current?.animate !== 'function') return;
+    box.current.animate([{ translate: `${from.x - now.x}px ${from.y - now.y}px`, scale: String(from.w / now.w) }, { translate: '0 0', scale: '1' }], { duration: 260, easing: 'cubic-bezier(.3, 0, .15, 1)' });
+  });
   return (
-    <div className="yg-life" data-side={side} data-low={life <= 2000 ? '' : undefined} data-gone-out={gone ? '' : undefined} style={{ left, top, width: w, height: h }}>
+    <div ref={box} className="yg-life" data-staged={staged ? '' : undefined} data-side={side} data-low={life <= 2000 ? '' : undefined} data-gone-out={gone ? '' : undefined} style={{ left, top, width: w, height: h }}>
       <span ref={own} className="yg-life-floor" data-weighed="" data-asks="" aria-label={`${side === 'you' ? 'Your' : 'Their'} life: ${life}`} data-say={side === 'you' ? 'At 0 you lose.' : 'At 0 they lose.'} style={{ width: w, height: h, transform: laid(w, h, quad.map(([x, y]) => [x - left, y - top])), fontSize: `${w / Math.max(2.32, digits * 0.585)}px` }}>
         {gone ? <><b>{life}</b><b aria-hidden>{life}</b></> : <Stat of={`${side}.life`} floats={false} />}
       </span>

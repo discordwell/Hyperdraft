@@ -9,7 +9,7 @@ import { useBaked, type Job } from './cloth/bake';
 import { CREAM, INK, LAND, mix, seedOf, type Dye } from './cloth/dye';
 import { HANG, PAD, SHEET_W, type Cut } from './cloth/weave';
 import { Lights, Sheet, u, useGrain } from './Cloth';
-import { cutOf, paintingOf, sizeOf } from './cut';
+import { cutOf, heartOf, paintingOf, sizeOf } from './cut';
 import type { Spot } from './layout';
 
 /** What the fight or the move in the hand does to a creature. */
@@ -62,15 +62,15 @@ export const Body = memo(function Body({ card, dyes, lit = false, dim = false }:
   );
 });
 
-export function Figure({ id, ghost, spot, dyes, doom, fell, size, fights, worn = [] }: {
-  id: string; ghost: boolean; spot: Spot; dyes: Dye[]; doom: boolean | 'away'; /** It has been struck down in this fight, and comes undone while the others go on: it had been foretold and was half undone, or not. */ fell?: 'torn' | 'whole'; size: { w: number; h: number }; fights: boolean; worn?: string[];
+export function Figure({ id, ghost, spot, dyes, awake = false, doom, fell, size, fights, worn = [] }: {
+  id: string; ghost: boolean; spot: Spot; dyes: Dye[]; /** The match is over: who has won is not grey because it has struck. */ awake?: boolean; doom: boolean | 'away'; /** It has been struck down in this fight, and comes undone while the others go on. */ fell?: boolean; size: { w: number; h: number }; fights: boolean; worn?: string[];
 }) {
   const play = usePlay<MagicBoard>(), card = cardAt(play, id, ghost), pays = !ghost && spent(play.board, play.preview?.board as MagicBoard | undefined, id);
-  const { w, h } = size;
-  const flies = !!card?.keywords?.includes('flying'), over = !cutOf(card).low, tapped = !!card?.tapped && !fights;
+  const { w, h } = size, heart = heartOf(card);
+  const flies = !!card?.keywords?.includes('flying'), over = !cutOf(card).low, tapped = !!card?.tapped && !fights && !awake;
   return (
     <Thing
-      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-pays={pays ? '' : undefined} data-doom={doom === 'away' ? doom : doom ? '' : undefined} data-fell={fell} data-gift={useGift(id) ? '' : undefined} data-close={spot.close ? '' : undefined}
+      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-pays={pays ? '' : undefined} data-doom={doom === 'away' ? doom : doom ? '' : undefined} data-fell={fell ? '' : undefined} data-gift={useGift(id) ? '' : undefined} data-close={spot.close ? '' : undefined}
       style={{ width: u(w), height: u(h), zIndex: Math.round(spot.z * 10), '--k': spot.k, transform: `translate(${u(spot.x - w / 2)}, ${u(spot.y - h)}) scale(${spot.k.toFixed(3)})` } as CSSProperties}
     >
       {flies && !over && <Cloud />}
@@ -82,7 +82,7 @@ export function Figure({ id, ghost, spot, dyes, doom, fell, size, fights, worn =
       </span>
       {flies && over && <Cloud />}
       <Chosen id={id} />
-      <i className="ty-aimed-at" data-line-end="" />
+      <i className="ty-aimed-at" data-line-end="" style={{ left: `${heart.x * 100}%`, top: `${heart.y * 100}%` }} />
     </Thing>
   );
 }

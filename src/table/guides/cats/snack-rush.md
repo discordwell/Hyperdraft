@@ -6,7 +6,7 @@ The bowl is the first half of the plan. In the matches you win, half of the late
 
 ## What to keep
 
-The Brigadier wins nearly every lead: use him where the place matters. The Bedraggled Earl for when their bowl is nearly full: he wins and both cats go there. Princess Mayhem the Fourth and Jealous Delilah do more early in a hand, Toby late.
+The Brigadier wins nearly every lead: use him where the place matters. Biscuit early: win or lose he lies down in your house, and your next cat is 3 better. Princess Mayhem the Fourth and Jealous Delilah do more early in a hand, Toby late.
 
 The Landlord wins four leads in five and three answers in four, and is paid for the couch you leave them.
 
@@ -29,7 +29,7 @@ Maximum Carnage runs everybody else off the couch he lands on: send him to their
 ## Against the other houses
 
 - Couch Empire: about even. Only eating loses. Contest the couch in the first rounds and lead Princess Mayhem the Fourth for it: that is the best trick you have in any match.
-- Naptime Tyrants: your hardest match, they win nearly three in five. She does the same for their sunbeam.
-- Shadow Cats: even. They see what you hold, but your bowl does not mind them: keep leading for it. Theirs is sick in one match of three, and Doctor Naptime is what saves them.
+- Naptime Tyrants: about even. She does the same for their sunbeam.
+- Shadow Cats: even at best, and your hardest match against a strong player. They see what you hold, but your bowl does not mind them: keep leading for it. Theirs is sick in one match of three, and Doctor Naptime is what saves them.
 - Greg's Diary: a little harder than even. He is glad to lose to you. Lead for the sunbeam too.
 - Naptime Denial: even. Your sunbeam pays 1, so the bowl and the couch.

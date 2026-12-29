@@ -104,7 +104,7 @@ DECKS: dict[str, dict[str, int]] = {
 
 # One sentence for the shelf, and the card on the box.
 LINES: dict[str, str] = {
-    "Charizard": "Evolve Charmander into Charizard ex: it brings its own Fire Energy, and does more damage for each Prize card they have taken.",
+    "Charizard": "Evolve Charmander into Charizard ex: it brings its own Fire Energy, and does more damage for each Prize card the other side has taken.",
     "Chien-Pao": "With Baxcalibur in play, attach all the Water Energy in your hand. Then discard it for one huge attack.",
     "Miraidon": "Strong Pokémon that need no evolving. Miraidon ex puts them onto your Bench, and you attack early.",
     "Gardevoir": "Discard Energy, and Gardevoir ex attaches it again, as often as you like. Each one costs that Pokémon 20 HP.",
@@ -114,6 +114,16 @@ LINES: dict[str, str] = {
 FACES: dict[str, str] = {
     "Charizard": "Charizard ex", "Chien-Pao": "Chien-Pao ex", "Miraidon": "Miraidon ex", "Gardevoir": "Gardevoir ex",
     "Dragapult": "Dragapult ex", "Festival": "Dipplin",
+}
+# What Hard puts beside a deck where nobody has chosen the other one: the two that do best against it, one of them by the toss, new for each match. The owner's own
+# decision, 2026-12-29. Counted Hard against Hard, 150 to 272 matches a pairing: count again when a deck or Hard changes.
+ANSWERS: dict[str, tuple[str, str]] = {
+    "Charizard": ("Chien-Pao", "Festival"),
+    "Chien-Pao": ("Miraidon", "Festival"),
+    "Dragapult": ("Miraidon", "Chien-Pao"),
+    "Festival": ("Dragapult", "Miraidon"),
+    "Gardevoir": ("Charizard", "Chien-Pao"),
+    "Miraidon": ("Charizard", "Gardevoir"),
 }
 # The five cards that make a deck, its face in the middle.
 FIVES: dict[str, tuple[str, str, str, str, str]] = {

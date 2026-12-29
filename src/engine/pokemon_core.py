@@ -812,7 +812,7 @@ def _place_bench(g: Game, seat: int) -> None:
     s = g.seats[seat]
     basics = g.names(c for c in s.hand if _basic(g.cards[c]))
     if g.room(seat) > 0:
-        g.ask(seat, "opening_bench", "Put Pokémon on your Bench." if basics else "No more Basic Pokémon.", basics, _bench_placed, stop="Ready", where="hand",
+        g.ask(seat, "opening_bench", "You may put more Pokémon on your Bench." if basics else "No more Basic Pokémon.", basics, _bench_placed, stop="Ready", where="hand",
               label="Put {} on the Bench", secret=True, always=True)
 
 
@@ -928,7 +928,8 @@ def knockouts(g: Game) -> None:
 def _promote(g: Game, seat: int) -> None:
     s = g.seats[seat]
     if s.active is None and s.bench:
-        g.ask(seat, "promote", "Choose your new Active Pokémon.", [m.id for m in s.bench], _promoted, label="Send in {}")
+        theirs = g.phase == "main" and g.mover != seat  # by an Ability, before their attack: who was asked took it for the end of their turn (2026-12-29)
+        g.ask(seat, "promote", "Choose your new Active Pokémon." + (" Their turn goes on." if theirs else ""), [m.id for m in s.bench], _promoted, label="Send in {}")
 
 
 def _promoted(g: Game, seat: int, pick: str) -> None:

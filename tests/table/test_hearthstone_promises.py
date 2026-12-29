@@ -335,22 +335,22 @@ def test_the_flame_says_what_one_open_card_in_their_fire_adds():
 
     def adds():
         you = seen(game)["you"]
-        return you["threat_from_their_hearth"], int(you["threat_from_their_hearth_by"] or 0)
+        return you["threat_from_their_hearth"], you["threat_from_their_hearth_by"]
 
     lay(game, foe, "old_river", "horned_king")
-    assert adds() == (0, 0), "more than they can pay"
-    [shot] = lay(game, foe, "aimed_shot")
+    assert adds() == (0, None), "more than they can pay"
+    lay(game, foe, "aimed_shot")
     bare, by = adds()
-    assert bare > 0 and by == shot
+    assert bare > 0 and by == "Aimed Shot"
     stand(game, foe, "hound")  # it deals more beside a Beast
     assert adds()[0] > bare
     s.hearth[-1] = s.hearth[-1]._replace(down=True)
-    assert adds() == (0, 0), "nobody has seen it"
+    assert adds() == (0, None), "nobody has seen it"
     s.hearth[-1] = s.hearth[-1]._replace(down=False)
     make(game, "end")
     assert adds()[0] > bare, "in their own turn, until they have burned or taken back"
     s.tended = "burn"
-    assert adds() == (0, 0)
+    assert adds() == (0, None)
 
     game, me, foe = table("Warrior", "Hunter")  # whose Arrow costs mana too
     make(game, "end")
@@ -462,6 +462,20 @@ def test_a_card_lost_to_a_full_hand_is_shown():
     [beat] = [b for b in GAME.beats(before, game, end, SEATS[me]) if b["kind"] == "full"]
     assert beat["shows"] == str(lost.id) and lost.d.name in beat["says"] and lost.id in {c.id for c in s.grave}
     assert not [b for b in GAME.beats(before, game, end, SEATS[foe]) if b["kind"] == "full"]
+
+
+def test_who_was_aimed_at_and_then_strikes_is_told_of_too():
+    """Two Mercy Turned took 8 Armor when a healer was played on one of them, and the list said 4 (a player, 2026-12-29)."""
+    game, me, foe = table("Priest", "Warrior")
+    turned = [stand(game, me, "mercy_turned") for _ in range(2)]
+    game.core.minion(turned[0])[1].hp -= 4
+    [healer] = hold(game, me, "wandering_healer")
+    game.core.sides[me].mana = 9
+    before, play = Hearth(game.core.clone()), next(a for a in legal(game).values() if a.source == str(healer) and str(turned[0]) in a.targets)
+    make(game, play.id)
+    side = [x.core.sides[foe] for x in (before, game)]
+    told = [int(n) for b in GAME.beats(before, game, play, SEATS[me]) for n in re.findall(r"their hero \u2212(\d+)", b["says"] or "")]
+    assert len(told) == 2 and sum(told) == side[0].life + side[0].armor - side[1].life - side[1].armor
 
 
 def test_mirror_maiden_is_seen_before_she_is_a_copy():
@@ -655,8 +669,33 @@ def test_what_they_can_deal_counts_the_ember_their_power_burns_again():
     game, me, foe = table("Mage", "Rogue")
     [dragon] = lay(game, foe, "red_sky_dragon")
     said = seen(game, me)["you"]
-    assert (said["threat"], said["threat_from_their_hearth"], said["threat_from_their_hearth_burned"]) == (0, 2, str(dragon))
+    assert (said["threat"], said["threat_from_their_hearth"], said["threat_from_their_hearth_burned"]) == (0, 2, "Red Sky Dragon")
     make(game, "end")
     make(game, next(a.id for a in legal(game).values() if a.kind == "power" and str(dragon) in a.targets))
     make(game, f"burn:{dragon}:{game.core.sides[me].hero_id}")
     assert game.core.sides[me].life == LIFE - 2
+
+
+def test_a_card_lies_where_the_board_names_it_first():
+    """The page takes the first place that names a card for the place it lies in. What the tutorial points at stood before the sides' own rows: a minion that died had only
+    "moved", did not break, and was missing in "What happened" (two players, 29 December 2026)."""
+    def first_places(value, path=""):
+        if isinstance(value, str) and value in board["cards"]:
+            places.setdefault(value, path)
+        elif isinstance(value, list):
+            for v in value:
+                first_places(v, path)
+        elif isinstance(value, dict):
+            for key, v in value.items():
+                if key != "cards" or path:
+                    first_places(v, f"{path}.{key}" if path else key)
+    rng, seen_in = random.Random(3), set()
+    for seed in range(4):
+        game = table(*CLASSES[seed * 2:seed * 2 + 2])[0]
+        while not game.core.over and game.core.turn < 24:
+            for seat in (0, 1):
+                board, places = seen(game, seat), {}
+                first_places(board)
+                seen_in |= {re.sub(r"^(you|foe)\.", "", p) for p in places.values()}
+            make(game, rng.choice(list(legal(game))))
+    assert seen_in <= {"hero", "power", "weapon", "hearth", "hand", "minions", "graveyard", "ask.cards"}, seen_in

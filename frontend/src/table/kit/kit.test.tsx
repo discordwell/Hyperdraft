@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
 import type { Beat, Board, Move, Step } from '../types';
 import { AskedChoice, Choice } from './Choice';
+import { goesDown, laidOut } from './carry';
 import { covered, upFrom, type Box } from './clear';
 import { Painting } from './face';
 import { flies } from './flies';
@@ -104,6 +105,21 @@ it.each<[string, [number, number, number, number][]]>([['your life', [[2, 600, 1
   const to = upFrom(box(4, 612, 132, 183), box(8, 720, 88, 122), all, box(4, 0, 382, 844));
   expect(covered(to, all)).toBe(0);
   expect([to.width >= 88, to.left >= 4]).toEqual([true, true]);
+});
+
+// 29, Minecraft on a sideways phone: a taken-up card stayed as small as in the hand, with free ground a card's width beside it.
+it('a card taken up goes further aside, where the game says there is room, and comes up large', () => {
+  const box = (left: number, top: number, width: number, height: number): Box => ({ left, top, width, height }), lane = [box(280, 260, 160, 45)];
+  const up = (far: number) => upFrom(box(265, 230, 156, 156), box(303, 304, 82, 82), lane, box(4, 0, 836, 390), far);
+  expect([covered(up(2.2), lane), up(2.2).width > 1.5 * up(0).width]).toEqual([0, true]);
+});
+
+it.each<[string, number, [number, number], [number, number, number, number], number]>([['at a desk', 5, [150, 210], [70, 50, 1590, 640], 1], ['on a phone held sideways', 5, [88, 88], [34, 48, 776, 240], 1], ['on an upright phone', 5, [86, 120], [16, 48, 358, 650], 2], ['seven of them', 7, [150, 210], [70, 50, 1590, 640], 1]])('a first hand is looked at in the middle, whole and larger: %s', (_, n, [width, height], [left, top, wide, high], rows) => {
+  const all = laidOut(n, { width, height }, { left, top, width: wide, height: high }), half = { x: (width * all[0].grown) / 2, y: (height * all[0].grown) / 2 };
+  expect([all.length, new Set(all.map(({ y }) => y)).size]).toEqual([n, rows]);
+  expect(all[0].grown).toBeGreaterThan(1.2);
+  for (const { x, y } of all) expect(x - half.x >= left && x + half.x <= left + wide && y - half.y >= top && y + half.y <= top + high).toBe(true);
+  expect(all.every((a, i) => all.every((b, j) => i === j || Math.abs(a.x - b.x) >= 2 * half.x || Math.abs(a.y - b.y) >= 2 * half.y))).toBe(true);
 });
 
 // 23, Finance: Whale stood at its place at once instead of flying there, for the way home was laid over the way down.
@@ -377,4 +393,14 @@ it('a picture the server refused is asked for again, and is there once the serve
   } finally {
     delete (Image.prototype as Partial<HTMLImageElement>).decode;
   }
+});
+
+// 29 December 2026: a monster that came to the furthest row hung over it half behind the strip, without its head.
+it('what comes down on the table hangs over its place whole, also right under the upper edge', () => {
+  const top = (room: number) => { // of the thing, below the board's upper edge, where it hangs
+    const hangs = goesDown(40, -300, 1.5, 0.6, undefined, { room, tall: 200 }).frames[1], [, y] = String(hangs.translate).split(' ').map(parseFloat);
+    return room + y - ((Number(hangs.scale) - 1) * 200) / 2;
+  };
+  expect(top(10)).toBeGreaterThanOrEqual(0);
+  expect(top(600)).toBeLessThan(600 - 50); // where there is room it is lifted as before
 });

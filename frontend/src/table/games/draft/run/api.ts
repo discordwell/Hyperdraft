@@ -84,6 +84,12 @@ let begun: Run | null = null;
 /** The draft that was begun on the page before, as long as nothing has been asked of it: it is there at once, and nobody waits for it twice. */
 export const handed = (id: string): Run | null => (begun?.id === id ? begun : null);
 
+/** Fetches a draft before its page is opened: from the last page of a match one goes there with the next press, and that waited a second and a half for it (2026-12-29). */
+export async function readies(id: string): Promise<Run> {
+  const run = await draft.look(id);
+  return (begun = run);
+}
+
 async function ask<T = Run>(path: string, body?: unknown): Promise<T> {
   begun = null;
   const answer = await fetch(`/api/draft${path}`, body === undefined ? undefined : {
@@ -121,6 +127,8 @@ export interface Kept {
   level: Level;
   /** How far it has come, in words. */
   at: string;
+  /** The match that is played now, and what was won and lost before it. */
+  plays?: { match: string; won: number; lost: number };
   /** It has not come further than the tutorial: another one may take its place. */
   learns?: boolean;
 }
@@ -130,6 +138,8 @@ export function allKept(): Kept[] {
 }
 export const kept = (): Kept | null => allKept()[0] ?? null;
 export const unkeep = (id: string): void => write(KEPT, allKept().filter((k) => k.id !== id));
+/** What stood before this match of a draft, as long as it is the one that is played. */
+export const before = (match: string): { won: number; lost: number } | null => allKept().find((k) => k.plays?.match === match)?.plays ?? null;
 /** Remembers where the draft stands. One that was left standing here and is over now goes into the record. One that is begun takes the place
  * of the one played last, as a match does; the tutorial takes only another tutorial's, and what stands goes on standing. */
 export function keep(run: Run): void {
@@ -139,8 +149,9 @@ export function keep(run: Run): void {
     return unkeep(run.id);
   }
   const learns = isTutorial(run) && run.phase === 'pick' && run.round === 1;
+  const now = run.phase === 'play' ? run.matches.find((m) => m.won === null) : undefined;
   const stand = here ? others : learns ? others.filter((k) => !k.learns) : others.slice(1);
-  write(KEPT, [{ id: run.id, level: run.level, at: learns ? `Tutorial, ${run.pool.length} cards taken` : whereOf(run), learns }, ...stand]);
+  write(KEPT, [{ id: run.id, level: run.level, at: learns ? `Tutorial, ${run.pool.length} cards taken` : whereOf(run), learns, ...(now && { plays: { match: now.match, won: (run as Settled).record[0], lost: (run as Settled).record[1] } }) }, ...stand]);
 }
 
 /** The person's place by its name: theirs, or the AI's that sits in it. */

@@ -3,6 +3,9 @@
 import { bake, type Job } from './bake';
 import { beds, layout, openings, type Layout } from './layout';
 import { jobOf } from './Pane';
+import kilnOf from './room/kiln.webp';
+import tableOf from './room/table.webp';
+import wallOf from './room/wall.webp';
 import { sceneOf } from './scenes';
 
 type Who = 'you' | 'foe';
@@ -13,14 +16,16 @@ const BEDS = 9; // stones a hearth holds, as the rules have it
 export const aside = (l: Layout): boolean => !l.phone && l.u < 0.5;
 export const scaleOf = (l: Layout): number => Math.round(l.u * (typeof devicePixelRatio === 'number' ? Math.min(2, devicePixelRatio) : 1) * 100) / 100;
 
+/** What the room is made of, here and at the door. */
+export const PAINTED = { wall: wallOf, boards: tableOf };
 export const room = (l: Layout): Job =>
-  ({ what: 'room', w: l.W, h: l.H, k: l.phone ? Math.min(2, l.u * 1.6) : Math.min(1.25, l.u), openings: openings(l), table: l.table, phone: l.phone });
+  ({ what: 'room', w: l.W, h: l.H, k: l.phone ? Math.min(2, l.u * 1.6) : Math.min(1.25, l.u), openings: openings(l), table: l.table, phone: l.phone, ...PAINTED });
 /** `hero`: his painting, for the country behind the lattice. */
 export const field = (l: Layout, whose: Who, k: number, hero: string | null | undefined): Job =>
   ({ what: 'field', whose, w: l.half[whose].w, h: l.half[whose].h, k, rise: whose === 'foe' ? l.window.rise : 0, quarry: l.quarry, scene: sceneOf(hero) });
 export const trough = (l: Layout, whose: Who, k: number, count = BEDS): Job =>
   ({ what: 'trough', whose, w: l.trough[whose].w, h: l.trough[whose].h, k, beds: beds(l.trough[whose], count), bed: l.trough[whose].bed });
-export const kiln = (l: Layout, k: number): Job => ({ what: 'kiln', w: l.kiln.w, h: l.kiln.h, k });
+export const kiln = (l: Layout, k: number): Job => ({ what: 'kiln', w: l.kiln.w, h: l.kiln.h, k, art: kilnOf });
 export const disc = (l: Layout, k: number): Job => ({ what: 'disc', w: Math.round((l.phone ? 96 : 164) * k) });
 
 /** All that stands there before the first card does. `heroes`: the paintings of the two. */

@@ -1,13 +1,15 @@
 /** Won or lost, by what, and the last blow; then again. A game that has an `Ending` places all of it over its own board; without one it stands on a sheet. */
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTurning } from '../turning';
+import { say } from './audio';
+import { PlaySign } from './kit/icons';
 import { newView } from './kit/signs';
+import { clearsTable } from './kit/clears';
 import type { GameModule } from './module';
 import { causeOf, insideOf, resultOf, type Teller } from './Log';
 import { LEVEL_WORDS, type Board } from './types';
 import type { Table } from './useTable';
 import { isTaught } from './memory';
-import { lastOf, recordOf } from './record';
 import { GuestRecord, YourRecord } from './YourRecord';
 import { roadOf, roadsOf } from './road/api';
 
@@ -19,6 +21,8 @@ export interface EndProps {
   onDecks: () => void;
   /** At one step of the match, or with the whole log beside it. */
   onLookBack: (n?: number) => void;
+  /** The turn that cost the match, once it is known, and the way to it. `hung`: it has been seen here. */
+  dearest?: { says: string; onPress: () => void; hung: boolean; onHung: () => void } | null;
   again: 'ready' | 'busy' | 'failed';
   /** It has been seen, and is asked for again. */
   seen?: boolean;
@@ -32,6 +36,27 @@ function Main({ className, busy = false, onPress, children }: { className: strin
   const own = useRef<HTMLButtonElement>(null);
   useEffect(() => own.current?.focus({ preventScroll: true }), []);
   return <button ref={own} type="button" className={className} disabled={busy} onClick={onPress}>{children}</button>;
+}
+
+/** It is let down so long after the page stands, ms, and so long after somebody has come back to it: whoever was looking back as it became known saw a plate that said nothing of being new (a new
+ * player pressed "Again", 2026-12-29). */
+const HANGS_MS = 1300, HANGS_AGAIN_MS = 450;
+
+/** The line about the turn that cost the match: it comes down before somebody's eyes, and is heard. */
+function useCost(dearest: EndProps['dearest'], seen: boolean) {
+  const [hangs, setHangs] = useState(dearest?.hung ?? false), [stood] = useState(() => performance.now()), known = !!dearest;
+  useEffect(() => {
+    if (!known || hangs) return;
+    const timer = setTimeout(() => {
+      setHangs(true);
+      dearest.onHung();
+      say('down');
+    }, Math.max(0, stood + (seen ? HANGS_AGAIN_MS : HANGS_MS) - performance.now()));
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [known, hangs]);
+  const [was] = useState(hangs);
+  return dearest && hangs ? <button type="button" className="t-end-dearest" data-comes={was ? undefined : ''} onClick={dearest.onPress}><PlaySign />{dearest.says}</button> : null;
 }
 
 /** What there is to say of the last blow: a line, and the card that did it. */
@@ -53,9 +78,16 @@ function blowOf({ table, game, tell }: Pick<EndProps, 'table' | 'game' | 'tell'>
   return { told: did?.says ?? (blows || inside.pop()?.says) ?? null, did: null };
 }
 
-export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, seen = false }: EndProps) {
+export function End({ table, game, tell, onAgain, onDecks, onLookBack, dearest, again, seen = false }: EndProps) {
   const go = useTurning(), [came] = useState(() => performance.now());
-  const { over, page, steps } = table, own = useRef<HTMLDivElement>(null);
+  const { over, page, steps } = table, own = useRef<HTMLDivElement>(null), cost = useCost(dearest, seen);
+  const laid = useRef(() => {}); // what has gone for a match that did not come lies there again
+  useEffect(() => { if (again === 'failed') laid.current(); }, [again]);
+  useEffect(() => () => laid.current(), []);
+  const deal = () => {
+    onAgain();
+    setTimeout(() => { laid.current = clearsTable(own.current); }); // a game that clears its table itself has begun by then
+  };
   useLayoutEffect(() => newView(own.current), []); // what a mouse at rest had opened on the board lay over this page (2026-12-24)
   if (!over || !page) return null;
   const { Face, Story, Ending } = game;
@@ -64,9 +96,9 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, se
   const words = resultOf(over, page), cause = causeOf(game, over, steps[steps.length - 1], page), { told, did } = blowOf({ table, game, tell });
   const story = Story && !over.broke ? <Story steps={steps} onRound={onLookBack} /> : null;
   const record = page.watch || page.run || isTaught(page.id) ? null : page.guest ? <GuestRecord game={page.game} />
-    : lastOf(recordOf(page.game).matches).last.length > 1 ? <YourRecord game={page.game} of="matches" level={page.level} ends /> : null; // of a first match it would say again what stands above it
+    : <YourRecord game={page.game} of="matches" level={page.level} just={over.won === null ? undefined : over.won ? 'won' : 'lost'} />;
   const most = after ? { word: after.word, onPress: () => go(after.to) }
-    : { word: page.watch ? 'Watch another' : `Again ${page.guest ? `against ${page.guest.name ?? 'your AI'}` : `on ${LEVEL_WORDS[page.level]}`}`, onPress: onAgain, busy: again === 'busy' };
+    : { word: page.watch ? 'Watch another' : `Again ${page.guest ? `against ${page.guest.name ?? 'your AI'}` : `on ${LEVEL_WORDS[page.level]}`}`, onPress: deal, busy: again === 'busy' };
   const failed = again === 'failed' && <p className="t-end-failed" role="alert">The server did not answer. Try again.</p>;
   const about = { role: 'dialog', 'aria-label': 'The match is over', 'data-won': over.won === null ? 'none' : String(over.won) };
   /** Who still presses "Next" does not leave by a button nobody has seen. */
@@ -84,6 +116,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, se
           again={<Main className="t-end-again" busy={most.busy} onPress={most.onPress}>{most.word}</Main>}
           decks={after ? null : <button type="button" className="t-end-decks" onClick={onDecks}>Other decks</button>}
           back={<button type="button" className="t-end-back" onClick={() => onLookBack()}>Look back</button>}
+          dearest={cost}
         />
         {failed}
       </div>
@@ -106,6 +139,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, se
           {!after && <button type="button" className="t-button" onClick={onDecks}>Other decks</button>}
           <button type="button" className="t-button" onClick={() => onLookBack()}>Look back</button>
         </div>
+        {page.dearest && <div className="t-over-dearest" role="status">{cost}</div>}
         {failed}
       </div>
     </div>

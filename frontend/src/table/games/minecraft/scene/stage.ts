@@ -115,6 +115,8 @@ const FROM = (weight: number) => 0.7 + weight * 0.7; // so high over the land it
 export const FRONT = { after: 180, ms: 900, leaps: 4 };
 /** While the world stands still it goes on by so much of itself: what hangs in the air is seen to hang. */
 const CREEPS = 0.05;
+/** From the open base a blow has struck to its player, who stands elsewhere, ms. */
+const CROSSES = 170;
 /** All look to where a Bed has broken: they turn, look, and turn back, ms. */
 const LOOKS_AT = { turns: 190, looks: 850, back: 300 };
 /** A match begins: the two come down so long after each other, look at each other, the other nods and you nod back, ms. And so long it is until the first card comes (`opening` in index.tsx). */
@@ -260,6 +262,9 @@ export class Stage {
   private lightsAt: number | null = null; // a torch is in the air: until then the land is as dark as it was
   private asked: View[] = []; // whose light the worker still has to tell
   private lit: View | null = null; // whose light there is
+  /** For so long, ms, sky and figures wait for the land at most: what is lit decides what may come, and a picture must not tell the wrong hour for longer. */
+  private static readonly WAITS = 2000;
+  private shown: View | null = null; // and in whose the land stands there, painted to the end: without a graphics card that takes seconds more
   private next: { light: NonNullable<Told['light']>; view: View } | null = null; // and what comes after the land that is being painted
   private skyKey = '';
   private sheet = 0; // which of the two skies is seen
@@ -278,6 +283,7 @@ export class Stage {
   private pointer: { x: number; y: number } | null = null;
   private held: { id: string; dx: number; dy: number; x: number; y: number; px: number; py: number; lean: number; since: number; at?: P3; size?: number; stays?: boolean } | null = null;
   private wish: Wish = {};
+  private rock: HTMLCanvasElement | null = null;
   private pointed: string | null = null;
   private whole = false; // the land lies there in its present light
   /** Who stands on the land can be seen; the land itself is the painting of it until `onReady`. */
@@ -561,24 +567,24 @@ export class Stage {
     if (a.weight > 0.55) this.jolts.push({ t, by: 0.5 * a.weight });
   }
 
-  /** One strikes another in its own way; without a target it swings where it stands. `ms`: until the board says what came of it. `back`: what it is struck back with. */
-  strike(id: string, targets: string[], n = 1, blow: Blow = 'slash', ms = 380, back = 0, stands?: number) {
+  /** One strikes another in its own way; without a target it swings where it stands. `ms`: until the board says what came of it. `back`: what it is struck back with. `spot`: the open base it lands on, from where the blow goes over to who is hurt by it. */
+  strike(id: string, targets: string[], n = 1, blow: Blow = 'slash', ms = 380, back = 0, stands?: number, spot?: P3) {
     if (this.held?.id === id) this.letGo();
     const by = this.live.get(id);
     const met = targets.map((k) => this.live.get(k)).find((l) => l && l !== by);
-    const hits = Math.max(MEETS[0], Math.min(MEETS[1], ms));
-    const t = this.now() + Math.max(0, ms - hits); // a slow pace waits before the blow, and not in it
+    const crosses = spot && !calm() ? Math.min(CROSSES, ms * 0.3) : 0, hits = Math.max(MEETS[0], Math.min(MEETS[1], ms - crosses));
+    const t = this.now() + Math.max(0, ms - crosses - hits); // a slow pace waits before the blow, and not in it
     if (by) {
-      by.act = { how: 'strike', at: t, lasts: hits + (stands ?? HOLD) + BACK, stands, to: met?.a.at, from: by.let ? { at: by.let.at, size: by.let.size } : by.act && by.goes && { at: by.goes, size: by.a.size }, blow, hits };
+      by.act = { how: 'strike', at: t, lasts: hits + (stands ?? HOLD) + BACK, stands, to: spot ?? met?.a.at, from: by.let ? { at: by.let.at, size: by.let.size } : by.act && by.goes && { at: by.goes, size: by.a.size }, blow, hits };
       by.let = undefined;
     }
     if (by && met) {
       const force = forceOf(n);
-      const { at } = met.a;
+      const at = spot ?? met.a.at;
       const away = Math.hypot(at[0] - by.a.at[0], at[2] - by.a.at[2]) || 1;
       this.wayOf = [(at[0] - by.a.at[0]) / away, (at[2] - by.a.at[2]) / away];
       const from: P3 = [by.a.at[0], by.a.at[1] + by.a.up + 0.62, by.a.at[2] + 0.15];
-      const to: P3 = [at[0], at[1] + met.a.up + 0.5, at[2] + 0.1];
+      const to: P3 = spot ? [at[0], at[1] + 0.3, at[2]] : [at[0], at[1] + met.a.up + 0.5, at[2] + 0.1];
       const leaves = Math.min(WIND_MS, hits * WIND); // what is shot leaves when the drawing back is done
       const fly = (what: string, over: Partial<Shot>) => this.shots.push({ fig: shot(what), from, to, born: t + leaves, lasts: hits - leaves, arc: 0.5, size: 1, spin: 0, ...over });
       if (blow === 'arrow') { fly('arrow', {}); fly('arrow', { born: t + leaves + 50, from: [from[0], from[1] + 0.12, from[2]], arc: 0.7 }); }
@@ -590,8 +596,12 @@ export class Stage {
         this.flashes.push({ at: to, born: t + hits - 12, lasts: HOLD + 100, r: 0.5 + force * 0.75, col: [1, 0.95, 0.8], a: 0.65 + force * 0.35 });
         this.sparks(to, t + hits, force);
       }
-      if (blow === 'slam') this.dust(at, t + hits, 0.8);
-      for (const k of targets) if (this.live.has(k)) { this.hurt(k, n, t + hits - this.now()); this.live.get(k)!.foretold = true; }
+      if (blow === 'slam' || spot) this.dust(at, t + hits, spot ? 0.4 + force * 0.6 : 0.8);
+      if (spot) { // what it struck off goes over to them, and only then do they feel it
+        const on: P3 = [met.a.at[0], met.a.at[1] + met.a.up + 0.55, met.a.at[2] + 0.15];
+        for (let i = 0; i < 6 + Math.round(force * 6) && crosses; i++) this.shots.push({ fig: chip(i % 3 ? 0xff5a4a : 0xffe9a8, true), from: to, to: [on[0] + (hash(i, 91) - 0.5) * 0.35, on[1] + (hash(i, 92) - 0.5) * 0.4, on[2]], born: t + hits + i * 6, lasts: Math.max(60, crosses - i * 6), arc: 0.35 + hash(i, 93) * 0.3, size: 2.6 - i * 0.12, spin: 360 });
+      }
+      for (const k of targets) if (this.live.has(k)) { this.hurt(k, n, t + hits + crosses - this.now()); this.live.get(k)!.foretold = true; }
       if (back) { // the two meet
         met.act = { how: 'strike', at: t + hits - ANSWERS, lasts: ANSWERS + HOLD + BACK, to: by.a.at, blow: 'answer', hits: ANSWERS };
         this.hurt(id, back, t + hits - this.now(), true);
@@ -774,11 +784,11 @@ export class Stage {
   }
 
   /** The same of somebody who falls for good: they and whoever strikes them (`by`), as the two meet, are both seen whole. */
-  nears(id: string, ms: number, by?: string) {
+  nears(id: string, ms: number, by?: string, spot?: P3) {
     const a = this.live.get(id)?.a, striker = by && by !== id ? this.live.get(by)?.a : undefined;
     if (!a || !this.places || calm()) return;
     const all = [this.covers(a, a.at)];
-    if (striker) all.push(this.covers(striker, stopsAt(striker.at, a.at, this.live.get(by!)!.act?.blow)));
+    if (striker) all.push(this.covers(striker, stopsAt(striker.at, spot ?? a.at, this.live.get(by!)!.act?.blow)));
     this.onNear?.(around(...all), ms, 0.95);
   }
 
@@ -834,6 +844,12 @@ export class Stage {
   stand() {
     for (const l of this.live.values()) l.down = l.cheers = undefined;
     this.wake(200);
+  }
+
+  /** What lies under the hand is copied to there with the next picture, before the land is seen larger. */
+  ground(to: HTMLCanvasElement | null) {
+    this.rock = to;
+    this.wake(120);
   }
 
   /** Somebody digs: the pile jumps, and what it gives flies out of it and to where it is kept, a point of the page. */
@@ -1020,10 +1036,11 @@ export class Stage {
     const gap = t - this.last;
     this.last = t;
     if (this.lightsAt !== null && t >= this.lightsAt) { this.lightsAt = null; this.lightUp(); }
-    this.backdrop(view, places);
+    if (painter.soft && this.shown !== this.lit && t - this.litAt > Stage.WAITS) this.shown = this.lit;
+    this.backdrop((painter.soft && (this.shown ?? this.lit)) || view, places); // without a graphics card sky and figures wait for the land, or it was night over a land in daylight for three seconds (29 December 2026)
     if (!land || !this.litAt) return 0;
     const { soft } = painter;
-    const seen = soft ? this.lit! : view; // without a graphics card the light changes in one go, once it is worked out
+    const seen = soft ? this.shown ?? this.lit! : view; // without a graphics card the light changes in one go, once the land has been painted in it
     const sky = soft ? SKY[seen.hour] : this.sky(t);
     const s = t / 1000;
     const night = sky.dark > 0.6;
@@ -1051,6 +1068,7 @@ export class Stage {
       let up = a.up;
       let tip = 0;
       let nod = 0;
+      let rises = 0;
       const squash = [...(a.squash ?? [1, 1, 1])];
       /** So far down it lies, 0 to 1: over the way it was struck and along its lane, on the ground. Across, a body was longer than a lane is wide, and hung over its edge (29 December 2026). */
       const lays = (g: number) => {
@@ -1110,7 +1128,7 @@ export class Stage {
       if (l.gone && t >= l.gone) {
         const k = (t - l.gone) / (a.as === 'thing' ? BREAKS : fallsFor(this.pace));
         if (k >= 1) { this.live.delete(id); continue; }
-        if (l.leaves) up += l.leaves === 'up' ? k * k * 1.8 : -ease(k) * 1.5;
+        if (l.leaves) up += rises = l.leaves === 'up' ? k * k * 1.8 : -ease(k) * 1.5;
         else if (a.as !== 'thing' && l.down === undefined) lays(Math.min(1, k / LIES) ** 2); // or it lies there already
         if (l.leaves !== 'down') fade = Math.min(fade, a.as === 'thing' ? 1 - k : l.killed && t < l.down! + TOPPLES ? 1 : (1 - k) / (1 - LIES)); // not before it lies there
       }
@@ -1202,7 +1220,7 @@ export class Stage {
         at = mix(at, l.front.at, k);
         size += (l.front.size - size) * k;
         yaw += (l.front.yaw - yaw) * k;
-        up = (a.up > 0.2 ? 0.16 * k : 0) + leaps * 0.3 * size * (1 - goesOut * 0.5);
+        up = (a.up > 0.2 ? 0.16 * k : 0) + leaps * 0.3 * size * (1 - goesOut * 0.5) + rises * size;
         how = goesOut < 1 ? 'walk' : 'cheer';
         if (goesOut === 1 && !quiet) press(squash, Math.sin(Math.min(1, (t - l.front.t - FRONT.ms) / 260) * Math.PI) * (0.08 + a.weight * 0.1));
       }
@@ -1323,16 +1341,22 @@ export class Stage {
     }
     const cam = (sx || sy) && !quiet ? { ...places.cam, VP: mat.mul(mat.move(sx, sy, 0), places.cam.VP) } : places.cam;
     const { L } = places;
-    const light = { torches, sky, cave: seen.caveLit ? 0.75 : 0, rim: sky.rimAmt > 0.02 ? { col: sky.rim, px: [Math.max(-1, Math.min(1, sky.sunDir[0] * 2)) * RIM * sky.rimAmt, 1.15 * RIM * sky.rimAmt] as [number, number] } : undefined };
+    const lightOf = (of: View, sky: Sky, torches: number[][]) => ({ torches, sky, cave: of.caveLit ? 0.75 : 0, rim: sky.rimAmt > 0.02 ? { col: sky.rim, px: [Math.max(-1, Math.min(1, sky.sunDir[0] * 2)) * RIM * sky.rimAmt, 1.15 * RIM * sky.rimAmt] as [number, number] } : undefined });
+    const light = lightOf(seen, sky, torches), lit = this.lit!;
     const done = painter.paint(soft
-      ? [{ items: [ground], ...light }, { ...still, ...light, marks: pools }, { ...stirs, ...light, marks }]
+      ? [{ items: [ground], ...lightOf(lit, SKY[lit.hour], lit.lamps.map((l) => [...l])) }, { ...still, ...light, marks: pools }, { ...stirs, ...light, marks }]
       : [{ items: [ground, ...still.items, ...stirs.items], ...light, blobs: [...still.blobs, ...stirs.blobs], glows: [...still.glows, ...stirs.glows], marks: [...pools, ...marks] }], cam, {
-      keep: soft ? [`${this.litAt}`, `${stands}${JSON.stringify([pools, view.eyes])}`, stirred ? `${t}` : `${ghosts}${JSON.stringify(marks)}`] : undefined,
+      keep: soft ? [`${this.litAt}`, `${seen.hour}${stands}${JSON.stringify([pools, view.eyes])}`, stirred ? `${t}` : `${ghosts}${JSON.stringify(marks)}`] : undefined,
       shadowBox: places.phone ? { c: L.at(L.cx + 6, L.floor + 8, L.z[1] + 10), r: 6.4 } : { c: L.at(L.w / 2, L.floor + 12, L.back + 22), r: 8.2 + L.out / U },
-      vol: { min: land.min, size: land.size }, volMix: this.litAt === 1 || soft ? 1 : ease(Math.min(1, (t - this.litAt) / 600)), time: quiet ? 0 : s, dpr, sunDir: sky.sunDir,
+      vol: { min: land.min, size: land.size }, volMix: this.litAt === 1 || soft ? 1 : ease(Math.min(1, (t - this.litAt) / 600)), time: quiet ? 0 : s, dpr, sunDir: soft ? SKY[lit.hour].sunDir : sky.sunDir,
       caveBox: [L.x0 / U, L.x1 / U, (L.z[2] - L.back) / U, 0], caveTop: (L.H[1] - L.floor) / U,
       hz: places.phone ? [0.42, 0, 0, (-0.42 * (L.mx + L.tile * 6 + L.lane + 1)) / U] : [0, 0, -0.62, 0.093],
     });
+    if (this.rock) { // in the same picture: afterwards the browser has let go of it
+      const from = Math.round(places.foot * dpr), to = this.rock, g = to.getContext?.('2d');
+      if (g && high > from) { to.width = wide; to.height = high - from; g.drawImage(canvas, 0, from, wide, high - from, 0, 0, wide, high - from); }
+      this.rock = null;
+    }
     if (this.onStanding) { this.onStanding(); this.onStanding = null; }
     for (const l of this.live.values()) if (l.seen && t >= l.born) {
       if (done || t >= l.born + COMES) l.lies ??= painter.painted(); // before the land is painted only what stands still is
@@ -1343,6 +1367,7 @@ export class Stage {
     if (!done) this.busy = Math.max(this.busy, t + 60);
     else {
       this.whole = true;
+      if (this.shown !== this.lit) { this.shown = this.lit; this.busy = Math.max(this.busy, t + 60); } // the sky and all who stand there come after in the next picture
       if (this.onReady) { this.onReady(); this.onReady = null; }
       if (this.next) this.light(this.next);
     }

@@ -10,7 +10,7 @@ import type { Beat, Move, Step } from '../../types';
 import { beat, inOrder } from './beat';
 import { timing } from './blow';
 import { Face } from './Face';
-import { Hand } from './Hand';
+import { Hand, Kept, freshMs, useFirstHand, useKept } from './Hand';
 import finance from './index';
 import { lastBlow } from './last';
 import { layoutOf, plate, seated, type Seats } from './layout';
@@ -112,7 +112,7 @@ it('what stands on a banner adds up, also where cards give more than the bill ta
 it('who looks back after the end finds the banner and the Traders where they were', () => {
   const lie = new Set<string>(), animate = vi.fn(function fall(this: HTMLElement, _: Keyframe[], timing: KeyframeAnimationOptions) {
     const name = this.className;
-    if (timing.fill === 'forwards') lie.add(name);
+    if (timing.fill === 'forwards' || timing.fill === 'both') lie.add(name);
     return { cancel: () => lie.delete(name) } as unknown as Animation;
   });
   Object.assign(HTMLElement.prototype, { animate });
@@ -123,6 +123,51 @@ it('who looks back after the end finds the banner and the Traders where they wer
     rerender(street(false));
     expect([...lie]).toEqual([]);
   } finally { delete (HTMLElement.prototype as Partial<HTMLElement>).animate; }
+});
+
+// 29 (2026-12-29, two who saw it for the first time): five attackers took 18, and while my Capital fell 34, 29, 25, 21 the foot of my banner said +5, +9, +13: what was foreseen of the
+// whole attack stayed, and was held against what I had left. While blows fall a banner says what is.
+it('while the blows of an attack fall no banner says what was foreseen of it', () => {
+  const attack = { line: ['a', 'b'], blocks: {}, may_block: {}, as_it_stands: { you: { ...side(16, 0), fight_takes: [{ why: 'attack', n: 18 }] }, foe: side(35, 1), tape: [], die: ['a'] } };
+  const seen = (capital: number, beat: Beat | null) => {
+    const { unmount } = render(street({ active: 'foe', phase: 'block', you: side(capital, 0), foe: side(35, 1), tape: [], cards: {}, attack }, { table: { moves: [], beats: [], beat, yours: !beat } }));
+    const all = [...document.querySelectorAll('.fi-banner')[0].querySelectorAll('.fi-capital, .fi-left, .fi-black, .fi-red, .fi-more, .fi-ruin')].map((e) => e.textContent);
+    unmount();
+    return all;
+  };
+  expect(seen(34, null)).toEqual(['34', '16', '\u221218']);
+  for (const left of [29, 25, 21]) expect(seen(left, { kind: 'blow', struck: 'you', striker: 'a', dealt: 5 } as unknown as Beat)).toEqual([String(left)]);
+});
+
+// 29 (2026-12-29): after "Swap 2" the two new cards lay large in the middle of the row, over two that had been kept, and once more at its end.
+it('a card that comes for one given back lies in its gap, each card once, and the hand is held out before it goes down', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const at = (phase: string, hand: string[]) => ({ phase, you: { hand } }) as unknown as FinanceBoard;
+  const { result, rerender } = renderHook(({ board }) => useFirstHand(board, false), { initialProps: { board: at('deal', ['a', 'b', 'c', 'd']) } });
+  expect(result.current).toEqual(['a', 'b', 'c', 'd']);
+  rerender({ board: at('main', ['b', 'd', 'x', 'y', 'drawn']) });
+  expect(result.current).toEqual(['x', 'b', 'y', 'd']);
+  act(() => { vi.advanceTimersByTime(1000); });
+  expect(result.current).toEqual(['x', 'b', 'y', 'd']);
+  act(() => { vi.advanceTimersByTime(freshMs(2)); });
+  expect(result.current).toBeNull();
+});
+
+// 29 (2026-12-29, the third look): after "Keep all" the large cards were gone in one picture, the small ones came up in a heap, and then jumped into the street and fell in a second time:
+// two things brought them in, the frame and the game. And "Your turn" and the first card of the turn came through them.
+it('the hand that is kept goes down once, brought in by the game alone, and the turn waits for it', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame'] });
+  const { result, rerender } = renderHook(({ cards }: { cards: string[] | null }) => useKept(cards, false), { initialProps: { cards: ['a', 'b'] as string[] | null } });
+  expect(result.current).toBeNull();
+  rerender({ cards: null });
+  expect(result.current).toEqual(['a', 'b']);
+  act(() => { vi.advanceTimersByTime(3000); });
+  expect(result.current).toBeNull();
+  const at = (phase: string) => ({ phase, you: { hand: ['a', 'b'], floor: [], capital: 40 }, foe: { floor: [], capital: 40 }, cards: {} }) as unknown as FinanceBoard;
+  expect(finance.leaves!({ by: 'foe', kind: 'keep', board: at('main'), source: null } as unknown as Step<FinanceBoard>, at('deal'))).toBeGreaterThan(0.3);
+  const toy = Object.assign(document.createElement('div'), { animate: vi.fn(() => ({ cancel: () => {} })) });
+  render(<Here.Provider value={{ board: { you: { hand: ['a'] }, cards: { a: { name: 'Stag', draw: 'stag' } } }, table: { moves: [] }, el: (key: string) => (key === 'thing:a' ? toy : undefined), bind: () => () => {} } as unknown as Play}><Kept cards={['a']} /></Here.Provider>);
+  expect(toy.dataset.ownWay).toBe('');
 });
 
 // 24: the page broke as a match ended: whoever is out has 0, and the rules tell what was wanting.
@@ -161,7 +206,7 @@ it('the number comes down as the blow lands, not before and not as long again af
 it('names what took the last Capital', () => {
   const ends = recorded.ends as unknown as Record<string, { won: boolean; before: FinanceBoard; after: FinanceBoard; beats: unknown[] }>;
   const told = ({ won, before, after, beats }: (typeof ends)[string]) => lastBlow([{ n: 0, by: 'you', undoes: null, board: before, beats: [] }, { n: 1, by: 'foe', undoes: null, board: after, beats }, { n: 2, by: null, undoes: null, board: after, beats: [] }] as unknown as Step<FinanceBoard>[], won)?.says;
-  const names = { Hyena: /^Hyena takes your/, 'won by Hyena': /^Hyena takes their/, Stag: /^Stag takes/, bill: /^Your bill takes/, debt: /^The Debt of 2 dead Traders takes/, Default: /^Default takes/, 'Grizzly and Debt': /^Grizzly and the Debt of Fox take/, 'attack and Debt': /^Stag and the Debt of Unicorn take/, dry: /empty library/ };
+  const names = { Hyena: /^Hyena takes your/, 'won by Hyena': /^Hyena takes their/, Stag: /^Stag (hits (you|them) for \d+ and )?takes (your|their) last \d+ Capital\.$/, bill: /^Your bill takes/, debt: /^The Debt of 2 dead Traders takes/, Default: /^Default takes/, 'Grizzly and Debt': /^Grizzly and the Debt of Fox take/, 'attack and Debt': /^Stag and the Debt of Unicorn take/, dry: /empty library/ };
   expect(Object.keys(names).sort()).toEqual(Object.keys(ends).sort());
   for (const [name, says] of Object.entries(names)) expect(told(ends[name])).toMatch(says);
 });
@@ -309,7 +354,7 @@ function slips(card: Partial<Card>, moves: Partial<Move>[], steps: Partial<Step>
   const make = vi.fn(), note = vi.fn();
   const board = { turn: 7, cards: {}, you: { floor: ['s1'] } };
   const table = { yours: true, moves: moves.map((m) => ({ id: `${m.kind}${m.x}`, label: '', source: 's1', why_not: null, ...m })), steps: steps.map((s, n) => ({ n, undoes: null, by: 'you', source: 's1', board, ...s })), step: { board } };
-  const play = { board, table, preview: null, bind: () => () => {}, rest: () => {}, make, note, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } } } as unknown as Play;
+  const play = { board, table, preview: null, bind: () => () => {}, el: () => null, rest: () => {}, make, note, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } } } as unknown as Play;
   const { container } = render(<Here.Provider value={play}><Credit id="s1" card={{ credit: 4, ...card } as Card} debt={card.debt!} lay={layoutOf(1728, 894)} room={292} /></Here.Provider>);
   return [...container.querySelectorAll('.fi-credit > *')].map((place) => {
     make.mockClear();
@@ -336,7 +381,7 @@ it('where a Debt has been paid back this turn no click borrows it again', () => 
 it('under a finger a slip first shows what it pays back, and pays at the second touch; a click pays at once', () => {
   const make = vi.fn(), rest = vi.fn(), pay = { id: 'repay1', label: '', kind: 'repay', x: 1, source: 's1', why_not: null } as Move, board = { turn: 7, cards: {}, you: { floor: ['s1'] } };
   const table = { yours: true, moves: [pay], steps: [], step: { board } };
-  const play = { board, table, preview: null, aimed: pay, bind: () => () => {}, rest, make, note: vi.fn(), pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } } } as unknown as Play;
+  const play = { board, table, preview: null, aimed: pay, bind: () => () => {}, el: () => null, rest, make, note: vi.fn(), pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } } } as unknown as Play;
   const { container } = render(<Here.Provider value={play}><Credit id="s1" card={{ credit: 1, debt: 1 } as Card} debt={1} lay={layoutOf(1728, 894)} room={292} /></Here.Provider>);
   const press = (pointerType: string) => { const slip = container.querySelector('.fi-slip-button')!; fireEvent(slip, new PointerEvent('pointerdown', { bubbles: true, pointerType })); fireEvent.click(slip, { detail: 1, clientX: 400 }); };
   press('touch');
@@ -496,6 +541,17 @@ it('who is played stands there before what he does, and is paid for as he comes;
   expect([comes.beat.kind, comes.board.you.floor, comes.board.you.cash, comes.board.foe.floor, home.beat.kind]).toEqual(['come', ['stag', 'calf', 'whale'], 3, ['fox'], 'home']);
   const [goes, dies] = plays('saw', 3, ['stag', 'calf'], { what: 'leave', id: 'fox', to: 'discard', debt: 0 });
   expect([goes.beat.kind, goes.board.you.cash, goes.board.you.hand.includes('saw'), dies.beat.kind]).toEqual(['throw', 6, false, 'burst']);
+});
+
+// 29 (2026-12-29, the third look): Bear Market made a Squirrel's Attack of 1 into -1, and the next one made 0 into -2, which half a second later came back with a green +2.
+it('no Attack is told to be less than 0, and one that stays as it is says nothing', () => {
+  const cards = { ...before.cards, fox: { ...before.cards.fox, attack: 1 }, bear: { name: 'Bear Market', kind: 'fixture', cost: 2 } }, was = { ...before, cards, you: { ...before.you, fixtures: ['bear'] } } as unknown as FinanceBoard;
+  const after = (attack: number) => ({ ...was, cards: { ...cards, fox: { ...cards.fox, attack } } }) as unknown as FinanceBoard;
+  const lent = (n: number) => ({ what: 'lends', id: 'fox', attack: n, health: 0, by: 'bear' });
+  const attacks = (n: number, from: FinanceBoard, to: FinanceBoard) => shown('you', [lent(n)], to, from).map(({ board }) => board.cards.fox.attack);
+  expect(attacks(-2, was, after(0))).toEqual([0]);
+  expect(attacks(-2, after(0), after(0))).toEqual([0]);
+  expect(attacks(2, after(0), after(1))).toEqual([1]);
 });
 
 // 23: Riptide took one of four attackers, and their banner went on saying "26, -4".

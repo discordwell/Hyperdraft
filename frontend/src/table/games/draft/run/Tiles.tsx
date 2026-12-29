@@ -5,9 +5,9 @@
  */
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Painting } from '../../../kit';
-import { COLOURS, Cost, MagicFace, Pip, drawn, frameOf } from '../../../magic';
+import { COLOURS, Cost, MagicFace, Pip, drawn, frameOf, named } from '../../../magic';
 import { Tick } from '../../../kit/icons';
-import type { PackCard, Picking } from './api';
+import type { PackCard, Picking, Run } from './api';
 import { TILE } from './feel';
 import { Lines, byCost, lengthOf } from './piles';
 import { DeckSign, some } from './signs';
@@ -16,25 +16,20 @@ import type { Told } from './tutorial';
 import { countOf } from './Window';
 import { WORDS } from './words';
 
-const GAP = 6, SLIM = 0.9; // px; and how much narrower than high a tile may be before its name suffers
+export const GAP = 6;
+const SLIM = 0.9; // how much narrower than high a tile may be before its name suffers
 
 /** So many side by side that each tile is as large as it can be. */
-export function tiled(n: number, w: number, h: number): { across: number; rows: number } {
+export function tiled(n: number, w: number, h: number, slim = SLIM): { across: number; rows: number } {
   let best = { across: 1, rows: n, size: 0 };
   for (let rows = 1; rows <= n; rows++) {
-    const across = Math.ceil(n / rows), size = Math.min((w - GAP * (across - 1)) / across, ((h - GAP * (rows - 1)) / rows) * SLIM);
+    const across = Math.ceil(n / rows), size = Math.min((w - GAP * (across - 1)) / across, ((h - GAP * (rows - 1)) / rows) * slim);
     if (size > best.size) best = { across, rows, size };
   }
   return best;
 }
 
-/** By this a name stands as large as its plate has room for it on one line, or on the two that come out most alike: so many letters has the longer one. */
-export function named(name: string): CSSProperties {
-  const words = name.split(' '), two = words.slice(1).map((_, i) => Math.max(words.slice(0, i + 1).join(' ').length, words.slice(i + 1).join(' ').length));
-  return { '--one': name.length, '--two': Math.min(name.length, ...two) } as CSSProperties;
-}
-
-function Tile({ name, card, taken, looked, meant }: { name: string; card: PackCard; taken: boolean; looked: boolean; meant: object }) {
+export function Tile({ name, card, taken = false, looked = false, meant = {} }: { name: string; card: PackCard; taken?: boolean; looked?: boolean; meant?: object }) {
   return (
     <div {...asCard(name, taken ? `${name}, taken` : name)} {...meant} className="dr-tile" data-pack-card="" data-frame={frameOf(card)} data-glide={taken ? undefined : name} data-taken={taken ? '' : undefined} data-looked={looked ? '' : undefined} aria-pressed={taken}>
       <Painting art={drawn(card.art)} width={TILE} />
@@ -59,7 +54,7 @@ export function Tiles({ run, taken, looked, told }: { run: Picking; taken: reado
 
 const LINE_PX = [18, 25], BETWEEN = 2;
 /** What is yours by name, how many of each colour over it; or, in its place, the card a finger has touched. */
-export function Own({ run, names, taken, over, looked, onList, children }: { run: Picking; names: string[]; taken: readonly string[]; over: string | null; looked: string | null; onList: () => void; /** What of it goes together. */ children: ReactNode }) {
+export function Own({ run, pack, names, mine: held = names, taken, over, looked, onList, children }: { run: Pick<Run, 'cards' | 'guest'>; /** What one may take from. */ pack: readonly string[]; names: string[]; /** What of it a touch puts back. */ mine?: readonly string[]; taken: readonly string[]; over: string | null; looked: string | null; onList: () => void; /** What of it goes together. */ children?: ReactNode }) {
   const roll = useRef<HTMLDivElement>(null), room = useRoom(roll), count = countOf(names, run.cards), newest = over ?? taken[taken.length - 1];
   const line = Math.max(LINE_PX[0], Math.min(LINE_PX[1], room.h / Math.max(1, names.length) - BETWEEN));
   // The newest is in sight.
@@ -69,7 +64,7 @@ export function Own({ run, names, taken, over, looked, onList, children }: { run
     const top = at.offsetTop - box.offsetTop;
     if (top < box.scrollTop || top + at.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top - box.clientHeight / 2;
   }, [newest, room.h]);
-  const mine = !!looked && names.includes(looked), can = !!looked && run.pack.includes(looked) && !run.guest;
+  const mine = !!looked && held.includes(looked), can = !!looked && pack.includes(looked) && !run.guest;
   return (
     <div className="dr-own" data-looks={looked ? '' : undefined}>
       <p className="dr-tallies" role="img" aria-label={COLOURS.filter((c) => count[c]).map((c) => `${count[c]} ${WORDS[c]}`).join(', ') || 'No colours yet'}>

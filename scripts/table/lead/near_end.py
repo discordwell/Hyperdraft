@@ -31,6 +31,8 @@ def choose(match: Match, bot, dice: random.Random):
     if len(open_moves) == 1:
         return open_moves[0]
     d = rules.port.decision(match.game)
+    if d.kind == "choice" and getattr(getattr(match.game, "state", None), "pending_choice", d) is None:
+        return open_moves[0]  # only a person is asked this (Magic: how the damage of an attacker is divided)
     with counted(Counter(1 << 24)), uncollected():  # its copies must not use up the match's ids
         would = bot.decide(match.game, d, rules.port).id
     same = next((a for a in open_moves if a.id == would), None)
@@ -50,7 +52,10 @@ def choose(match: Match, bot, dice: random.Random):
 
 def played(game: str, decks: tuple[str, str], seed: int, until: float):
     """The match to its end, and how many moves had been made as each of the person's turns began."""
-    match = Match(uuid.uuid4().hex[:16], Setup(game, decks, 0, "regular", seed))
+    try:
+        match = Match(uuid.uuid4().hex[:16], Setup(game, decks, 0, "regular", seed))
+    except ValueError:  # SCP: each side has its own seat, and the first match is played from the second
+        match = Match(uuid.uuid4().hex[:16], Setup(game, decks[::-1], 1, "regular", seed))
     bot, dice, begun, turn = match.rules.bot(match.you, decks[0], "hard", seed), random.Random(seed), [], None
     while match.ended is None and time.monotonic() < until:
         if match.bot_to_move:

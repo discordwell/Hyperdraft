@@ -265,7 +265,7 @@ def about() -> list[Row]:
          "gravekeepers spy which monster", "spy brings guard", "gravekeeper spy attacked"),
         ("Gravekeeper's Guard", "What if Gravekeeper’s Guard sends a monster back?", "It goes to its owner’s hand, and they can summon it again. So take one that cost them Tributes, or a stolen or brought-back one. A Token is gone, and one from outside the deck goes back there.",
          "gravekeepers guard which monster", "guard send back", "gravekeeper guard on a fusion"),
-        ("Mystic Tomato", "Whom should Mystic Tomato bring?", "A second Tomato holds longest, and Sangan fetches a monster when it falls. Spirit Reaper cannot be destroyed in battle, but he comes in attack with 300, so you lose the difference while he is attacked. It works only when battle destroys the Tomato.",
+        ("Mystic Tomato", "Whom should Mystic Tomato bring?", "With Monarchs a second Tomato holds longest; Goat Control has only the one. Sangan fetches a monster when it falls. Spirit Reaper cannot be destroyed in battle, but he comes in attack with 300, so you lose the difference while he is attacked. It works only when battle destroys the Tomato.",
          "mystic tomato which monster", "tomato did nothing", "what can mystic tomato summon"),
         ("Kuriboh", "How do I use Kuriboh?", "Keep it in your hand. When they attack, discard it, and that one attack costs you no life. Your monster can still fall. It is the only monster that answers from the hand.",
          "kuriboh from the hand", "when do i discard kuriboh", "kuriboh did not save my monster"),

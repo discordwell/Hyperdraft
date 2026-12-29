@@ -160,6 +160,14 @@
 .mx[data-fight] .mx-row > [data-side=right] { left: calc(var(--edge-left) + var(--lanes) + (var(--off) + .04) * var(--w)); }
 .mx[data-fight] .mx-row > [data-side=left] { right: calc(100% - var(--edge-left) + (var(--off) + .04) * var(--w)); }
 .mx-row[data-who=you] { top: calc(var(--far) + var(--row) + var(--mid)); }
+/* Stormed by many (`stormed`): the field has three lines then, and all three are on it: they, whoever stands in their way, and before you whoever still may, each with its name and its numbers free. Your lands, your lamp and your
+   mana stay in sight, for one weighs an answer by them (they lay under a row over the window for an hour of 2026-12-29). */
+.mx[data-fight][data-before] { --half: calc((2 * var(--row) + var(--mid)) / 3); --pad: 10px; --lane: clamp(5px, .7cqw, 14px); }
+.mx[data-fight][data-before] .mx-row[data-who=you] { --long: calc(100cqw - 60px); display: flex; top: calc(var(--far) + 2 * var(--half)); height: var(--half); --w: max(min((var(--half) - 10px) * var(--a), var(--long) / var(--n1) - var(--gap)), min((var(--half) / 2 - 6px) * var(--a), var(--long) / var(--n2) - var(--gap))); }
+.mx[data-fight][data-before] .mx-row[data-who=you] > * { position: relative; inset: auto; }
+/* And nobody leaves the line one attacks in: with one blocker more the ninth had stood alone in a second line, as if it had got through. */
+.mx[data-fight][data-line] { --two: 0px; --three: 0px; }
+@media (max-height: 500px) and (orientation: landscape) { .mx[data-fight][data-before] { --a: 2.05; } } /* low as they are there, they are wide enough for their names */
 .mx-unit { position: relative; width: var(--w); aspect-ratio: var(--a, 1.34); flex: none; border-radius: 11px; }
 .mx-unit-in { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; border: max(3px, calc(var(--w) * .022)) solid var(--edge); border-radius: inherit; background: var(--edge); box-shadow: 0 2px 0 rgb(0 0 0 / .28), 0 9px 18px -4px rgb(24 18 34 / .42); transition: transform .25s; }
 .mx-name { position: absolute; left: 0; right: 0; bottom: 0; padding: .16em 36cqw .2em .5em; overflow: hidden; background: var(--edge); color: #fff; font: 700 max(11px, min(6.6cqw, 104cqw / var(--chars, 16)))/1.15 var(--t-font); text-wrap: balance; } /* the whole name: a long one is smaller, and in a small one it takes two lines */
@@ -189,7 +197,8 @@
 .mx-unit[data-same] { margin-left: max(var(--w) * -.7, min(var(--gap), var(--gap) - (var(--full) * (var(--w) + var(--gap)) - var(--long)) / var(--more))); } [data-side] > .mx-unit[data-same] { margin-left: calc(var(--w) * -.7); }
 .mx-tab { width: calc(var(--w) * .27); height: calc(var(--w) * .3); overflow: hidden; border: 3px solid var(--edge); border-bottom: 0; border-radius: 7px 7px 0 0; background: var(--edge); }
 .mx-spent { position: absolute; left: 50%; top: 40%; z-index: 4; translate: -50% -50%; font-size: calc(var(--w) * .19); } .mx-spent .mx-pip { background: var(--mx-ink); color: #fff; box-shadow: 0 0 0 2px #fff; }
-.mx-skull { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; border-radius: inherit; background: rgb(30 8 16 / .5); color: #fff; font-size: min(70px, calc(var(--w) * .38)); pointer-events: none; }
+/* It may die, or not: a small skull with what is open about it, at the corner. A dark tile with a question mark lay over the face and the name of everybody in a fight one had to weigh (2026-12-29). */
+.mx-skull { position: absolute; right: 4px; top: 4px; z-index: 4; display: flex; align-items: center; gap: 1px; padding: 3px 7px 3px 5px; border-radius: 99px; background: #17130f; box-shadow: 0 0 0 2px var(--mx-paper); color: var(--mx-paper); font: 800 max(15px, 12cqw)/1 var(--t-font); pointer-events: none; } .mx-skull svg { width: 1.15em; height: 1.15em; } @media (max-height: 500px), (max-width: 700px) { .mx-skull { right: auto; left: 2px; top: 18px; padding: 1px 4px 1px 2px; font-size: 12px; } } .mx-through[data-spared] b { opacity: .55; }
 .mx-other { position: relative; width: calc(var(--w) * .56); aspect-ratio: .84; flex: none; }
 /* What the fight would bring: a guest that is not there yet. */
 .mx-comes { position: relative; display: grid; grid-template-rows: 1fr auto; width: calc(var(--w) * .62); aspect-ratio: 1; overflow: hidden; border: 3px dashed var(--mx-paper); border-radius: 10px; background: var(--mx-paper); color: var(--mx-ink); opacity: .86; }
@@ -227,12 +236,12 @@
 .mx-bits { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Before the last blow of a match (`stepsBack`): over all but whoever strikes, with a hole where it lands. */
 .mx-veil { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(circle at var(--at, 50% 50%), #0a0f2200 58px, #0a0f22aa 150px, #0a0f22d9 360px); }
-.mx-blow { position: absolute; width: clamp(96px, 17cqh, 150px); aspect-ratio: 1; margin: calc(clamp(96px, 17cqh, 150px) / -2); display: grid; place-items: center; }
+.mx-blow { position: absolute; width: var(--high); aspect-ratio: 1; margin: calc(var(--high) / -2); display: grid; place-items: center; }
 .mx-blow > * { grid-area: 1 / 1; } .mx-blow svg { width: 100%; height: 100%; overflow: visible; scale: var(--size); opacity: 0; animation: mx-mark 500ms calc(var(--late) - 30ms) forwards; }
 /* thrown: small on its way, whole when it lands */
 .mx-blow[data-thrown] :is(.mx-m-cut, .mx-m-pop) { animation: none; } .mx-blow[data-thrown] svg { rotate: var(--turn); animation: mx-thrown var(--flew) calc(var(--late) - var(--flew)) cubic-bezier(.5, 0, .9, .7) forwards, mx-mark 500ms var(--late) forwards; } .mx-blow[data-spent] svg { animation-duration: var(--flew), 90ms; } /* at a player: it is gone as it lands, and the lamp jumps */
-.mx-blow b { opacity: 0; color: #fff; font: 900 calc(46px * var(--size))/1 var(--t-font); -webkit-text-stroke: 9px #14243c; paint-order: stroke fill; animation: mx-hurt 520ms calc(var(--late) + 60ms) forwards; }
-.mx-flash { width: 150%; height: 150%; place-self: center; margin: -25%; border-radius: 50%; background: radial-gradient(#fff 0 14%, #fff1c4bb 32%, #ffd98000 68%); opacity: 0; animation: mx-flash .18s var(--late) ease-out; }
+.mx-blow b { opacity: 0; color: #fff; font: 900 calc(var(--high) * .5 * var(--size))/1 var(--t-font); -webkit-text-stroke: .2em #14243c; paint-order: stroke fill; animation: mx-hurt 520ms calc(var(--late) + 60ms) forwards; }
+.mx-flash { width: 100%; height: 100%; place-self: center; border-radius: 50%; background: radial-gradient(#fff 0 14%, #fff1c4bb 32%, #ffd98000 68%); opacity: 0; animation: mx-flash .18s var(--late) ease-out; }
 .mx-ache { position: fixed; inset: 0; opacity: 0; background: radial-gradient(120% 100% at 50% 40%, #b0232f00 46%, #c4242f99 86%, #d5303acc); }
 .mx-m-cut { stroke-dasharray: 1; animation: mx-cut 90ms calc(var(--late) - 30ms + var(--after) * .5) ease-out both; } .mx-m-pop { transform-origin: 0 0; animation: mx-pop 130ms calc(var(--late) - 30ms + var(--after) * .5) cubic-bezier(.2, 1.6, .5, 1) both; }
 .mx-m-jaw { animation: mx-jaw 130ms calc(var(--late) - 110ms) cubic-bezier(.6, 0, 1, .6) both; } .mx-m-jaw[data-low] { --way: -1; }
@@ -282,7 +291,7 @@
 /* ---- the stack */
 .mx-stack { right: 26px; top: 40cqh; z-index: 12; display: flex; flex-direction: column; align-items: flex-end; width: 176px; transform: translateY(-50%); }
 .mx-stack[data-left] { right: auto; left: 26px; }
-.mx-hangs .t-announce-face { display: block; } .t-table:has(.mx-hangs) .t-goes-on { display: none; } /* it has not been taken down */
+.t-announce-card:not(.mx-hangs) { z-index: 49; } /* what a spell turns up stands before the spell: it came out behind it (2026-12-29) */ .mx-hangs .t-announce-face { display: block; } .t-table:has(.mx-hangs) .t-goes-on { display: none; } /* it has not been taken down */
  .t-moving .mx-hangs .t-announce-words { display: none; } /* what goes to its pile has been read */
 .t-moving > .mx-hangs.t-announce-card[data-laid] > .t-announce-face { width: 100%; } /* and goes there as large as it lies on what it was aimed at */
 .t-table > .mx-says { position: fixed; z-index: 51; width: max-content; max-width: min(280px, 72vw); margin: 0; padding: 7px 12px 8px; border-radius: 9px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 6px 16px rgb(20 14 30 / .4); font-size: 15px; line-height: 1.3; text-align: center; text-wrap: balance; pointer-events: none; animation: mx-says .2s cubic-bezier(.2,.8,.3,1); }
@@ -330,7 +339,7 @@
 .mx-opens { left: 0; right: 0; top: calc(var(--far) + 1.5 * var(--row) + var(--mid)); z-index: 3; padding: 0 24px; translate: 0 -50%; text-align: center; text-wrap: balance; font: 700 clamp(19px, 2.1cqw, 34px)/1.2 var(--t-font); pointer-events: none !important; animation: mx-opens .5s ease-out both; }
 @keyframes mx-opens { from { opacity: 0; } }
 .mx-beside > :has(.mx-new-hand) { flex-basis: 100%; padding: 7px 10px; font-size: 17px; white-space: normal; }
-.mx-asked[data-kind=mulligan] { padding: 14px 20px; } .mx-asked[data-kind=mulligan], .mx[data-asked=mulligan] .t-controls { transition: opacity .2s .5s; } .t-play[data-deals] :is(.mx-asked[data-kind=mulligan], .mx[data-asked=mulligan] .t-controls) { opacity: 0; pointer-events: none; transition: none; } /* first the cards, and then the question */ .mx-asked[data-kind=mulligan] .mx-answers { margin: 0; } .mx-asked[data-kind=mulligan] .t-button { min-height: 54px; font-size: 19px; }
+.mx-asked[data-kind=mulligan] { padding: 14px 20px; } .mx-asked[data-kind=mulligan], .mx[data-asked=mulligan] .mx-buttons { transition: opacity .2s .5s; } .t-play[data-deals] :is(.mx-asked[data-kind=mulligan], .mx[data-asked=mulligan] .mx-buttons) { opacity: 0; pointer-events: none; transition: none; } /* first the cards, and then the question */ .mx-asked[data-kind=mulligan] .mx-answers { margin: 0; } .mx-asked[data-kind=mulligan] .t-button { min-height: 54px; font-size: 19px; }
 
 .mx-uses { z-index: 60; display: flex; gap: 8px; visibility: hidden; }
 .mx-uses[data-open] { visibility: visible; }
@@ -383,9 +392,12 @@
 /* ---- the end: what the loser had goes over the edge of the table, card by card, and their window is shut */
 .mx[data-lost=foe] .mx-row[data-who=foe] .mx-unit-in, .mx[data-lost=you] .mx-row[data-who=you] .mx-unit-in { animation: mx-lost .72s calc(.22s + var(--at, 0) * 75ms) cubic-bezier(.4, 0, .9, .7) both; }
 .mx[data-lost=foe] .mx-row[data-who=foe] { --way: -1; } .mx[data-lost=you] .mx-row[data-who=you] { --way: 1; }
-.mx-great-die { position: absolute !important; z-index: 2; margin: 0; } .mx-great-die > b { font-size: calc(37px * var(--k)) !important; -webkit-text-stroke-width: calc(5px * var(--k)) !important; }
+/* Whoever is struck, large, where one looks (struck.ts): the stone with its number, and behind it the face. */
+.mx-struck { position: absolute; z-index: 2; } .mx-struck > .dc-foe { position: absolute; left: -18%; bottom: 40%; width: 136%; height: 142%; align-self: auto; filter: drop-shadow(0 8px 8px rgb(20 16 50 / .5)); }
+.mx-took { position: absolute; z-index: 5; color: #ff5a4a; font: 900 60px/1 var(--t-font); -webkit-text-stroke: .16em #fff6e2; paint-order: stroke fill; filter: drop-shadow(0 4px 3px rgb(20 16 50 / .55)); }
+.mx-great-die { position: absolute !important; z-index: 2; margin: 0; left: 0; top: 0; width: 100% !important; } .mx-great-die > b { font-size: calc(var(--wide) * .43) !important; -webkit-text-stroke-width: calc(var(--wide) * .06) !important; }
 /* It stays dark round them, a little less so: one sees them fall. Their hand goes dark as a whole (each card has a height of its own, and the veil lay between them). */
-.mx[data-last] .t-hand.mx-hand { z-index: 2; } .mx[data-lost] .mx-veil { opacity: .74; transition: opacity .4s; } .mx[data-lost] :is(.mx-lanes .mx-unit, .mx-lanes .mx-through, .mx-buttons) { filter: brightness(.5) saturate(.6); }
+.mx[data-last] .t-hand.mx-hand { z-index: 2; } .mx[data-lost] .mx-veil { opacity: .74; transition: opacity .4s; } .t-table:not(:has(.dc-end)) .mx[data-lost] .mx-blows { z-index: 62; } .t-table:not(:has(.dc-end)) .mx[data-lost] .mx-veil { z-index: 61; opacity: .92; } /* until the last page stands: that is not in the dark */ /* over all that still moves: whoever walked home from the fight was in the light once more, and it went dark a second time (2026-12-29) */
 .mx[data-lost] :is(.mx-asked, .mx-stack) { opacity: 0; transition: opacity .2s; } /* what was asked or waited in that fight is over with it */
 .mx-row > :nth-child(2) { --at: 1; } .mx-row > :nth-child(3) { --at: 2; } .mx-row > :nth-child(4) { --at: 3; } .mx-row > :nth-child(5) { --at: 4; } .mx-row > :nth-child(n+6) { --at: 5; }
 @keyframes mx-lost { 22% { transform: translateY(calc(var(--way) * -12px)) rotate(-3deg) scale(1.05); } 100% { transform: translateY(calc(var(--way) * 46vh)) rotate(calc(17deg - var(--at, 0) * 9deg)); } }
@@ -393,3 +405,6 @@
 
 /* What is given is not ringed like what is taken away (`gift.ts`). */
 .mx [data-gift] { --t-aim: var(--t-good); } .t-table:has([data-gift]:is([data-aimed], [data-struck])) .t-line:not([data-quiet]) { --t-aim: var(--t-good); }
+.mx > .t-note.t-note.mx-idle { position: absolute; left: 50%; top: calc(var(--far) + var(--row) + var(--mid) * .5); translate: -50% -50%; z-index: 30; }
+.mx-answers[data-either] { display: grid; gap: 8px; } .mx-answers[data-either] .t-button { justify-self: stretch; background: #fff; box-shadow: inset 0 0 0 2px var(--mx-ink); text-align: left; } .mx:has(.mx-answers[data-either]) { --t-aim: var(--t-can); } /* what one may press for its good is not ringed like what one hurts */
+@media (max-height: 500px) and (orientation: landscape) { .mx-answers[data-either] { display: flex; flex-wrap: nowrap; } .mx-answers[data-either] .t-button { font-size: 14.5px; line-height: 1.1; padding-inline: 10px; } .mx-asked:has([data-either]) :is(p, .mx-asked-from) { display: none; } } /* three in a row beside the round button; who asks stands lit on the table */

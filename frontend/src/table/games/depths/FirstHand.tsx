@@ -1,0 +1,99 @@
+/**
+ * The first hand, large in the middle of the sea, each card with what it does in words; whatever is pressed, it goes down to where a hand lies and the match begins.
+ * Owner, 2026-12-29, for every game: "It is the one quiet moment in which one reads one's cards, nothing moves, and nobody can choose what to give back without knowing what it
+ * does." A table in a fight is seen, and has signs and numbers only.
+ */
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCovered } from '../../../turning';
+import { isAside } from '../../aside';
+import { say } from '../../audio';
+import { still } from '../../kit/motion';
+import { toReader } from '../../kit/sides';
+import { usePlay } from '../../kit';
+import type { BoardProps } from '../../module';
+import { reaches, type Card, type DepthsBoard } from './board-state';
+import { Face } from './Face';
+import { Telegraph } from './Telegraph';
+import type { Metrics } from './scene/layout';
+import TERMS from './terms.json';
+
+const COMES = 420, APART = 110, GOES = 340;
+
+/** As a match begins, and before anything of yours has been done in it: one that is come back to goes on. */
+export const readsFirst = (board: DepthsBoard, { step, steps, page, lookingBack }: BoardProps<DepthsBoard>['table'], taught: boolean): boolean => (
+  board.round === 1 && !lookingBack && !page?.watch && !taught && board.you.hand.length > 0 && step?.n === 0 && !steps.some((s) => s.by === 'you') && typeof document.body.animate === 'function');
+
+/** What a card does: its own words, and what each of its keywords means. */
+const says = (card: Card): string[] => [toReader(card) ?? '', ...(card.keys ?? []).flatMap((key) => ((TERMS as Record<string, string>)[key] ? [`${key}: ${(TERMS as Record<string, string>)[key]}`] : []))].filter(Boolean);
+
+const SIGN_MS = 1100, READ_MS = 760;
+/** The very first turn is theirs: it has its sign too, before anything of theirs moves (2026-12-29). */
+export function TheyBegin({ onDone }: { onDone: () => void }) {
+  const { wait } = usePlay<DepthsBoard>().table, done = useRef(onDone);
+  useLayoutEffect(() => {
+    wait(true, 'hand');
+    say('theirs', { after: 0.1 });
+    const goes = setTimeout(() => wait(false, 'hand'), READ_MS), gone = setTimeout(() => done.current(), SIGN_MS);
+    return () => { clearTimeout(goes); clearTimeout(gone); wait(false, 'hand'); };
+  }, [wait]);
+  return <Telegraph to="foe" words="Their turn" brief={false} ms={SIGN_MS} />;
+}
+
+export function FirstHand({ m, onDone }: { m: Metrics; onDone: () => void }) {
+  const { board, table, el } = usePlay<DepthsBoard>(), covered = useCovered(), own = useRef<HTMLDivElement>(null), [goes, setGoes] = useState(false), cards = board.you.hand;
+  const { wait } = table;
+  useLayoutEffect(() => {
+    wait(true, 'hand');
+    return () => wait(false, 'hand');
+  }, [wait]);
+  const across = m.phone && !m.lies ? Math.min(3, cards.length) : cards.length, wide = Math.floor(Math.min(m.phone ? 150 : 214, (m.W - (m.phone ? 20 : 130)) / across - (m.phone ? 8 : 18)));
+  useLayoutEffect(() => { // out of the deck, one after another
+    if (covered || still()) return;
+    const deck = el('zone:you.library')?.getBoundingClientRect(), all = [...own.current!.querySelectorAll<HTMLElement>('.dp-first-card')];
+    all.forEach((card, i) => {
+      const r = card.getBoundingClientRect(), from = deck?.width ? `${deck.left + deck.width / 2 - r.left - r.width / 2}px ${deck.top + deck.height / 2 - r.top - r.height / 2}px` : '0 120px';
+      card.animate([{ translate: from, scale: '.2', opacity: 0, easing: 'cubic-bezier(.2, .8, .3, 1)' }, { opacity: 1, offset: 0.3 }, { translate: '0 0', scale: '1', opacity: 1 }], { duration: COMES, delay: i * APART, fill: 'backwards' });
+      say('dealt', { after: (i * APART + COMES * 0.7) / 1000 });
+    });
+  }, [covered, el]);
+  const go = () => {
+    if (goes) return;
+    setGoes(true);
+    if (still()) return onDone();
+    say('drop');
+    for (const card of own.current!.querySelectorAll<HTMLElement>('.dp-first-card')) {
+      const to = el(`thing:${card.dataset.of}`)?.getBoundingClientRect(), r = card.querySelector('.dp-face')!.getBoundingClientRect();
+      if (to?.width) card.animate([{ translate: '0 0', scale: '1' }, { translate: `${to.left - r.left}px ${to.top - r.top}px`, scale: String(to.width / r.width) }], { duration: GOES, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'forwards' });
+    }
+    setTimeout(onDone, GOES);
+  };
+  const leave = useRef(go);
+  leave.current = go;
+  useEffect(() => {
+    if (covered) return;
+    const key = (e: KeyboardEvent) => {
+      if (isAside() || !/^(Escape|Enter| )$/.test(e.key)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      leave.current();
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, [covered]);
+  return (
+    <div ref={own} className="dp-first" role="dialog" aria-label="Your first hand" data-goes={goes ? '' : undefined} data-covered={covered ? '' : undefined} style={{ '--wide': `${wide}px`, '--across': across } as CSSProperties} onPointerDown={(e) => e.stopPropagation()} onClick={go}>
+      <div>
+        {cards.map((id) => {
+          const card = board.cards[id] as Card, line = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
+          return (
+            <section key={id} className="dp-first-card" data-of={id}>
+              <Face id={id} card={card} size="hand" />
+              <div>{line && <small>{line}</small>}{says(card).map((words) => <p key={words}>{words}</p>)}</div>
+            </section>
+          );
+        })}
+      </div>
+      <button type="button" className="dp-first-go">Begin</button>
+    </div>
+  );
+}

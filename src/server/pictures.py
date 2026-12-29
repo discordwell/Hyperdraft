@@ -34,7 +34,7 @@ from .client_pages import file_inside
 HERE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("HYPERDRAFT_PICTURES", HERE))
 MADE = Path(os.environ.get("HYPERDRAFT_PICTURES_MADE", HERE / "storage" / "pictures"))
-WIDTHS = (160, 320, 640, 1280)
+WIDTHS = (160, 320, 640, 960, 1280)  # 960: a card that is read, 480 wide, on a screen of double density
 MADE_MOST = 20_000  # small pictures kept; every one can be made again
 #: Where each set lies: in the checkout, then in the built client (production mounts SCP's there).
 SETS = {
@@ -42,6 +42,7 @@ SETS = {
     "scp": ("frontend/public/scp-art", "frontend/dist/scp-art"),
     "clankers": ("frontend/public/clankers-art", "frontend/dist/clankers-art"),
     "finance": ("frontend/src/table/games/finance/art",),
+    "fires": ("frontend/src/table/games/hearthstone/cards",),
 }
 POKEMON_CARDS = HERE / "src/cards/pokemon/printed/cards.json"
 KINDS = (".png", ".jpg", ".jpeg", ".webp")

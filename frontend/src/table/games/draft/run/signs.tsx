@@ -26,9 +26,9 @@ const GoneSign = () => <Drawn><path d="M4 4h7a1.5 1.5 0 0 1 1.5 1.5v3.7H10v5.6h2
 export const HandSign = () => <Drawn>{[-27, 0, 27].map((by) => <path key={by} transform={`rotate(${by} 12 23)`} stroke="var(--under, #fff9ec)" strokeWidth={1.3} d="M8.7 4.5h6.6a1.4 1.4 0 0 1 1.4 1.4v11.6H7.3V5.9a1.4 1.4 0 0 1 1.4-1.4Z" />)}</Drawn>;
 export const WandSign = () => <Drawn><path {...line} strokeWidth={3} d="m4 20 8.5-8.5" /><path d={`${STAR(16, 8, 7)}${STAR(6, 6, 4)}`} /></Drawn>;
 export const SwapSign = () => <Drawn><path {...line} d="M20 8H4.5m4-4.2L4.3 8l4.2 4.2M4 16h15.5m-4-4.2 4.2 4.2-4.2 4.2" /></Drawn>;
-const WonSign = () => <Drawn><path d="M12 1.5a10.5 10.5 0 1 1 0 21 10.5 10.5 0 0 1 0-21ZM6.4 12.6l4 4.2 7.4-8.3-1.9-1.7-5.6 6.2-2.1-2.2-1.8 1.8Z" /></Drawn>;
-const LostSign = () => <Drawn><circle {...line} strokeWidth={2} cx="12" cy="12" r="9.5" /><path {...line} d="m8.5 8.5 7 7m0-7-7 7" /></Drawn>;
-const NextSign = ({ now }: { now: boolean }) => <Drawn><circle {...line} strokeWidth={2} cx="12" cy="12" r="9.5" />{now && <circle cx="12" cy="12" r="5" />}</Drawn>;
+export const WonSign = () => <Drawn><path d="M12 1.5a10.5 10.5 0 1 1 0 21 10.5 10.5 0 0 1 0-21ZM6.4 12.6l4 4.2 7.4-8.3-1.9-1.7-5.6 6.2-2.1-2.2-1.8 1.8Z" /></Drawn>;
+export const LostSign = () => <Drawn><circle {...line} strokeWidth={2} cx="12" cy="12" r="9.5" /><path {...line} d="m8.5 8.5 7 7m0-7-7 7" /></Drawn>;
+export const NextSign = ({ now }: { now: boolean }) => <Drawn><circle {...line} strokeWidth={2} cx="12" cy="12" r="9.5" />{now && <circle cx="12" cy="12" r="5" />}</Drawn>;
 
 /** `count` of them: "1 card", "3 cards". */
 export const some = (count: number, of: string, more = `${of}s`): string => `${count} ${count === 1 ? of : more}`;
@@ -96,7 +96,7 @@ export function Meaning({ at, finger, onClose }: { at: HTMLElement; finger: { x:
     const tip = finger ? { left: finger.x - FINGER.left, top: finger.y - FINGER.up, right: finger.x - FINGER.left + FINGER.wide, foot: finger.y - FINGER.up + FINGER.high } : null;
     const left = Math.min(sign.left, tip?.left ?? sign.left), head = Math.min(sign.top, tip?.top ?? sign.top);
     const from = { left, top: head, width: Math.max(sign.left + sign.width, tip?.right ?? 0) - left, height: Math.max(sign.top + sign.height, tip?.foot ?? 0) - head };
-    const to = besideOf(from, { width: box.offsetWidth, height: box.offsetHeight }, [], { left: 8, top, width: innerWidth - 16, height: innerHeight - top - 8 });
+    const to = besideOf(from, { width: box.offsetWidth, height: box.offsetHeight }, [...document.querySelectorAll('.dr-go')].map((e) => e.getBoundingClientRect()) /* never over what one presses next */, { left: 8, top, width: innerWidth - 16, height: innerHeight - top - 8 });
     Object.assign(box.style, { left: `${to.left}px`, top: `${to.top}px` });
     box.dataset.side = to.side;
   });
@@ -110,8 +110,7 @@ export function Meaning({ at, finger, onClose }: { at: HTMLElement; finger: { x:
   );
 }
 
-const EXTRA = 'as an eighth card. It does not count among the seven you may keep at the end of a turn.';
 /** A card that is in the first hand of a match, beside the seven. `instead`: the one that lay there until now. */
 export const inHand = (card: string, instead?: string | null) =>
-  instead ? `${card} takes the place of ${instead}: it is in your first hand from the next match on, ${EXTRA} ${instead} is yours to put into your deck.` : `${card} is in your first hand from the next match on, until you win another, ${EXTRA}`;
+  `${card} lies in your first hand from the next match on, as an eighth card. ${instead ? `${instead} makes room for it, and may go into your deck` : 'The next card you win takes its place'}.`;
 export const InHand = ({ card, instead }: { card: string; instead?: string | null }) => <Sign sign={<HandSign />} name="One more in hand" says={inHand(card, instead)}>+1</Sign>;

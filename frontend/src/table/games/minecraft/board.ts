@@ -99,7 +99,7 @@ export interface McBoard extends Board {
   lanes: LaneNow[];
   you: Side;
   foe: Side;
-  asked: { seat: Who; by: string; options: string[] } | null;
+  asked: { seat: Who; by: string; source: string; options: string[] } | null;
   cards: Record<string, McCard>;
 }
 

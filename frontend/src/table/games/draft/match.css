@@ -102,13 +102,13 @@
 .t-table[data-game=draft] .mx-counters { background: radial-gradient(circle at 32% 26%, #e8fffb, #37c1c9 40%, #0a6f93 90%); color: #06283c; box-shadow: 0 2px 3px rgb(20 16 50 / .6); }
 .mx-lane .mx-unit[data-tapped] > .mx-unit-in { transform: none; } .mx-lane .mx-unit[data-tapped] > .mx-unit-in::after { content: none; }
 .t-table[data-game=draft] :is(.mx-unit[data-doom] > .mx-unit-in, .mx-unit[data-down] > .mx-half > .mx-unit-in) > .t-painting { filter: grayscale(1) sepia(.35) hue-rotate(205deg) brightness(.66) contrast(1.1) !important; }
-.t-table[data-game=draft] .mx-skull { background: none; } .t-table[data-game=draft] .mx-skull svg { width: 1.5em; height: 1.05em; padding: .1em .12em .1em .42em; clip-path: polygon(.28em 0, 100% 0, 100% 100%, .28em 100%, 0 68%, 0 32%); background: radial-gradient(circle at .3em 50%, #c8bfe0 0 .06em, #d9453a .07em .13em, transparent .14em), var(--mx-ink); color: #fff3cf; transform: rotate(-7deg) translateY(-22%); }
 
 /* A life that changes says by how much beside the die and never on it: over their head, and over your lamp. */
 .t-table[data-game=draft] .t-float[data-of$='foe.life'] { translate: -100% -50%; margin-left: -56px; } .t-table[data-game=draft] .t-float[data-of$='you.life'] { translate: 0 -50%; margin-left: 56px; }
 @media (max-width: 700px), (max-height: 500px) { .t-table[data-game=draft] .t-float[data-of$='.life'] { translate: 0 -50%; margin-left: 30px; } .t-table[data-game=draft] .t-float[data-of$='foe.life'] { margin-left: 42px; } } /* to its left ends the page */
 
 /* Beside six cards or more a question is no wider than what the hand leaves free: it lay on the cost of the last one. */
+.t-table[data-game=draft]:has(.mx[data-last]):not(:has(.dc-end)) .t-read { opacity: 0; transition: opacity .12s; } /* the note on their portrait counts no further once the last blow falls */
 @media (min-width: 701px) and (min-height: 501px) { [data-dress=car]:has(.mx-hand > :nth-child(6 of .t-hand-card)) .mx-asked:not(.mx-ends) { max-width: 228px; } }
 
 /* what a newcomer is told, on their half before the first turn */
@@ -126,7 +126,7 @@
 @container (max-width: 80px) { .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in > .mx-pt { min-width: 0; padding: .08em .28em 0; font-size: 12.5px; box-shadow: 0 0 0 1.5px var(--mx-ink); } .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in > .mx-name { padding: 0 .2em .5em; font-size: clamp(8px, calc(287cqw / var(--chars, 16)), 9px); } .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in > .mx-signs { max-width: calc(100cqw - 32px); } .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in > .mx-signs:has(> :nth-child(2)) > * { width: 12px; height: 12px; } .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in > .mx-signs:has(> :nth-child(4)) > * { width: 10px; height: 10px; } .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in:not(:has(> .mx-damage)) > .mx-counters { right: 32px; min-width: 14px; padding: .1em; font-size: 11px; } }
 /* A wound foretold stands in the middle of the picture: over the numbers lay what a spell of one's own makes of them at the same time (Prowess), and of the two only the gain was to be read (2026-12-29). */
 .t-table[data-game=draft] .mx .mx-unit:has(> .mx-unit-in > .mx-pt .t-then) .mx-hurt { inset: 40% auto auto 50%; translate: -50% -50%; font-size: max(17px, 17cqw); }
-@media (max-width: 700px), (max-height: 500px) { .t-table[data-game=draft] .mx .mx-unit:has(> .mx-unit-in > .mx-pt .t-then) .mx-hurt { inset: auto auto 2px 2px; translate: none; font-size: 15px; z-index: 3; } } /* there the new strength takes the middle, and the wound stands beside it, over the signs */
+@media (max-width: 700px), (max-height: 500px) { .t-table[data-game=draft] .mx .mx-unit:has(> .mx-unit-in > .mx-pt .t-then) .mx-hurt { inset: 2px auto auto 2px; translate: none; font-size: 15px; z-index: 3; } } /* there the new strength takes the middle and the card in the hand often covers the foot: the wound stands above both */
 /* what the numbers will be: a plate like theirs over them. White on red, on their upper edge, it was taken for damage. */
 [data-dress=car] .mx-pt .t-then { bottom: calc(100% + .3em); min-width: 1.35em; padding: .1em .2em .04em; border-radius: .3em; background: #fffdf6; box-shadow: 0 0 0 2.5px var(--mx-ink), 0 4px 6px rgb(30 20 60 / .4); color: var(--mx-ink); font-weight: 700; line-height: 1; } [data-dress=car] .mx-pt [data-change=good] .t-then { color: #0f7f47; } [data-dress=car] .mx-pt [data-change=bad] .t-then { color: #c22a25; }
 /* what an attacker of yours wears looks out over the foot of who blocks it: the name there stands above that, and the tag beside it */
@@ -226,3 +226,22 @@
 .t-table[data-game=draft] .t-held[data-falls] .t-held-card { translate: none; }
 /* Whoever is pulled out of the row is not there meanwhile. */
 .t-table[data-game=draft] .mx-row .mx-unit[data-carried] > .mx-unit-in { opacity: .28; filter: grayscale(.7); transition: opacity .12s; }
+
+/* ---- the first hand: seven cards one decides about lie large and side by side in the middle, every one to be read without pointing, and go down into the hand when one keeps them. (Small at the lower
+   edge, under an empty table, four of seven covered by the next; both who filmed it anew, 2026-12-29.) */
+[data-dress=car] .t-hand.mx-hand { transition: top .32s cubic-bezier(.3, .7, .2, 1); }
+@media (min-width: 701px) and (min-height: 501px) {
+  [data-dress=car][data-first] .t-hand.mx-hand { --t-card-w: min(222px, calc((100cqw - 90px) / 6.7)); left: 40px; right: 40px; top: calc(50cqh - var(--t-card-w) * .8); z-index: 11; }
+  [data-dress=car][data-first] .mx-opens:not(.dc-tells) { top: calc(var(--far) + .42 * var(--row)); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  [data-dress=car][data-first]:not(:has(.mx-again)) .t-hand.mx-hand { --t-card-w: min(105px, calc((100cqw - 160px) / 6.62)); left: 6px; right: auto; width: calc(100cqw - 160px); top: calc(var(--far) + 5px); height: calc(100cqh - var(--far) - 11px); z-index: 11; }
+  [data-dress=car][data-first]:not(:has(.mx-again)) .t-hand-card { aspect-ratio: auto; height: 100%; }
+  [data-dress=car][data-first] .mx-beside:has(.mx-new-hand) { position: absolute; right: 0; bottom: 142px; width: 134px; } [data-dress=car][data-first] .t-controls > :not(.t-end) { display: none; }
+  [data-dress=car][data-first] .mx-opens:not(.dc-tells) { left: auto; right: 8px; top: calc(var(--far) + 14px); bottom: auto; translate: none; padding: 0; width: 136px; font-size: 15px; } [data-dress=car][data-first] :is(.mx-near) { visibility: hidden; }
+}
+@media (hover: hover) { [data-dress=car] .mx-row :is(.mx-unit, .mx-other):not([data-tapped]):hover > .mx-unit-in { translate: 0 -5px; } [data-dress=car] .mx-row :is(.mx-unit, .mx-other):hover > .mx-unit-in > .t-painting { filter: brightness(1.1); } }
+/* The mark of a card one has won is whole where a phone shows the hand: at the head of the card, over its printed cost, which stands in signs at the other corner. */
+@media (max-height: 500px) and (orientation: landscape) { .t-table[data-game=draft] .t-hand-card .mx-won { left: auto; right: 4%; top: 2.5%; padding: .15em .55em; clip-path: none; font-size: 13px; } }
+/* The tear of one who will fall begins under its name where that stands above. */
+@media (max-height: 500px), (max-width: 700px) { .t-table[data-game=draft] .mx .mx-unit > .mx-rip { top: 17px; height: calc(100% - 17px); } }

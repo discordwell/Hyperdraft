@@ -1,4 +1,5 @@
 /** The room you live in: their house across the garden, the trick on the window sill, your places, your hand on your blanket. */
+import { Leans } from './Leans';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useCovered } from '../../../turning';
 import type { BoardProps } from '../../module';
@@ -15,10 +16,10 @@ import { uncovers } from './door/cover';
 import { boutOf, hardOf, type Bout } from './fight';
 import { useStirring } from './idle';
 import rules from './rules.json';
-import { CROWD, layoutOf, poseAt, ringOf, windowBox, type Area, type HouseAt, type Layout } from './layout';
+import { CROWD, isSideways, layoutOf, poseAt, ringOf, windowBox, type Area, type HouseAt, type Layout } from './layout';
 import { Mark, Marks, comesTrue, markJob, marksIn } from './Marks';
 import { PlainRoom } from './Plain';
-import { portraitAhead } from './Portrait';
+import { paintingAhead } from './Portrait';
 import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
 import { ROUND } from './Story';
@@ -74,7 +75,7 @@ const handOf = (at: Layout, { you, cards }: CatsBoard): Job[] =>
   you.hand.flatMap((id) => (cards[id] ? [catJob(cards[id].key, 'sit', at.hand.u * at.s), ...marksIn(cards[id].says).map((of) => markJob(of, at.marks.hand))] : []));
 
 /** The plan of the room for this box, as large as it is now. */
-export function useLayoutOf(box: React.RefObject<HTMLElement>): Layout {
+export function useLayoutOf(box: React.RefObject<HTMLElement>, view: PlaceName | null | 'door' = null): Layout {
   // The first drawing goes by the window: a board that stands later has no places yet when the frame looks for them.
   const [size, setSize] = useState(windowBox);
   useLayoutEffect(() => {
@@ -87,7 +88,8 @@ export function useLayoutOf(box: React.RefObject<HTMLElement>): Layout {
     watch.observe(el);
     return () => watch.disconnect();
   }, [box]);
-  return useMemo(() => layoutOf(size.w, size.h), [size]);
+  const door = view === 'door', near = door || !isSideways(size.w, size.h) ? null : view;
+  return useMemo(() => layoutOf(size.w, size.h, near, door), [size, near, door]);
 }
 
 /** The place the held cat is over, or was put on. */
@@ -108,18 +110,31 @@ const mine = ({ phase, trick }: CatsBoard, yours: boolean): boolean => yours && 
 /** The place that is fought for: none any more once somebody has given up. */
 const stakeOf = ({ phase, trick }: CatsBoard, ended: boolean): PlaceName | null => (!ended && trick && phase === 'answer' ? trick.place : null);
 
+/** The one place that counts now, on a phone held sideways: the one that is fought for, until everybody is at home there. */
+const viewOf = ({ trick, phase }: CatsBoard, table: BoardProps<CatsBoard>['table']): PlaceName | null =>
+  (table.ended === null && trick?.place && (phase === 'answer' || (table.beat && phase !== 'choose' && phase !== 'place')) ? trick.place : null);
+
 export function Board({ board, table }: BoardProps<CatsBoard>) {
-  const box = useRef<HTMLDivElement>(null), at = useLayoutOf(box);
+  const box = useRef<HTMLDivElement>(null), at = useLayoutOf(box, viewOf(board, table));
   // While a place is asked for, the cats lying in it are not in the way of the hand.
-  const places = [...usePlay<CatsBoard>().asked.spots.keys()].some((s) => s.startsWith('place:'));
+  const { asked, hold } = usePlay<CatsBoard>(), weighs = hold !== null; // what a move would do is read now, and not the rules of the houses
+  const places = [...asked.spots.keys()].some((s) => s.startsWith('place:'));
   useStirring(box);
   const turning = useCovered();
   useEffect(() => { // the page has turned under the room of the door
     if (!turning) uncovers();
   }, [turning]);
+  const last = table.coming?.board ?? board, over = last.phase === 'over' && last.you.score !== last.foe.score, won = last.you.score > last.foe.score;
+  useEffect(() => {
+    if (over) paintingAhead(last.you.head.key, won);
+  }, [over, won, last.you.head.key]);
   const veiled = useVeiled(at, board), ended = table.ended !== null;
+  useEffect(() => { // the room as one leans in to each of the places, painted while nobody waits
+    if (at.low) for (const place of PLACES) for (const what of ['room', 'hedge'] as const) void bake({ what, at: layoutOf(at.W, at.H, place), px: dense() }, LATER);
+  }, [at.low, at.W, at.H]);
   return (
-    <div className="cats" ref={box} data-phone={at.phone ? '' : undefined} data-phase={board.phase} data-leads={board.phase === 'lead' && table.yours && !table.lookingBack ? '' : undefined} data-asking={places ? '' : undefined} data-staked={stakeOf(board, ended) ? '' : undefined} data-tells={ended && isCounted(board) ? '' : undefined} style={{ '--k': at.s } as CSSProperties}>
+    <div className="cats" ref={box} data-phone={at.phone ? '' : undefined} data-low={at.low ? (at.you.away ? 'near' : 'whole') : undefined} data-weighs={at.low && weighs ? '' : undefined} data-phase={board.phase} data-leads={board.phase === 'lead' && table.yours && !table.lookingBack ? '' : undefined} data-asking={places ? '' : undefined} data-staked={stakeOf(board, ended) ? '' : undefined} data-tells={ended && isCounted(board) ? '' : undefined} style={{ '--k': at.s } as CSSProperties}>
+      <Leans at={at} />
       <Room at={at} board={board} table={table} />
       <div className="cats-veil" data-veils={veiled === 'room' ? '' : undefined} data-waits={veiled ? '' : undefined} aria-hidden />
     </div>
@@ -175,7 +190,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
           {hold && <div className="cats-wall" data-hand="" style={{ ...areaOf(at.wall), zIndex: Z.tools - 1 }} aria-hidden />}
         </>
       )}
-      {spots.map((s, i) => s.guest ? !clears && <Shade key={`${s.id} ${s.who}${s.ghost ? '~' : ''}`} spot={s} at={at} late={late} /> : <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} carry={going && (s.id === going.best || s.id === going.lost) && !s.ghost ? going : null} patches={s.where === 'ears' ? leaves : patches[s.who]} />)}
+      {spots.map((s, i) => s.guest ? !clears && <Shade key={`${s.id} ${s.who}${s.ghost ? '~' : ''}`} spot={s} at={at} late={late} /> : <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} carry={going && (s.id === going.best || s.id === going.lost) && !s.ghost ? going : null} patches={s.away ? null : s.where === 'ears' ? leaves : patches[s.who]} />)}
       {(['foe', 'you'] as const).map((who) => <div key={who} ref={sews[who]} className="cats-patches" style={{ zIndex: who === 'foe' ? Z.foe + 3 : Z.signs - 1 }} />)}
       <div ref={pin} className="cats-patches cats-leaves" style={{ zIndex: Z.gone }} />
       <div className="cats-fx" data-behind="" style={{ zIndex: Z.sill + 1 }} aria-hidden />
@@ -286,7 +301,6 @@ function useWarm(at: Layout, { you, foe, cards, turn, rounds }: CatsBoard) {
     for (const [house, { u }] of [[you, at.you], [foe, at.foe]] as const) for (const id of [...PLACES.flatMap((p) => house[p]), ...house.hand]) if (cards[id]) for (const pose of ['sit', 'leap'] as const) void bake(catJob(cards[id].key, pose, u * at.s), LATER);
     for (const { head } of [you, foe]) for (const [pose, mood] of [['sit', 'up'], ['sit', 'back'], ['loaf', 'back']] as const) void bake(catJob(head.key, pose, at.tally.u * at.s, mood), LATER);
     for (const name of PLACES) void bake({ what: 'sign', name, px: pxFor(ROUND / 118) }, LATER);
-    portraitAhead(you.head.key);
     void document.fonts?.load('800 40px Alegreya', 'You won lost 0123456789');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn >= rounds, at]);
@@ -425,11 +439,12 @@ function Places({ who, at, board, stake, house: now, score, comes, tells, grown,
           ? <Place key={p} name={p} theirs={p} label={NAMES[p]} className="cats-place" {...look} data-of={p} style={{ ...areaOf(house.touch[p]), zIndex: z }} />
           : <div key={p} className="cats-place" {...look} data-of={p} data-theirs="" style={{ ...areaOf(house.touch[p]), zIndex: z }} />;
       })}
-      <span className="cats-at cats-bowl" data-who={who} data-scene={scene} style={{ left: house.bowl.x, top: house.bowl.y, zIndex: (mine ? Z.you + 7 : Z.foe + (house.round && side.counts.bowl >= CROWD ? 1 : 2)) }}>
+      {!house.away?.includes('bowl') && <span className="cats-at cats-bowl" data-who={who} data-scene={scene} style={{ left: house.bowl.x, top: house.bowl.y, zIndex: (mine ? Z.you + 7 : Z.foe + (house.round && side.counts.bowl >= CROWD ? 1 : 2)) }}>
         <Painted job={{ what: 'bowl', fill: Math.min(1.5, Math.round(fill * 4) / 4), sick: side.sick, px: pxFor(bowl) }} style={{ left: BOWL_BOX[0] * bowl, top: BOWL_BOX[1] * bowl, width: BOWL_BOX[2] * bowl, height: BOWL_BOX[3] * bowl }} />
         {scene === 'sick' && <b className="cats-sick-word">Sick!</b>}
-      </span>
-      {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} told={tells} late={late || undefined} place={p} size={house.sign} over={leading ? over : null} under={leading ? over : undefined} up={mine && !at.phone ? house.signs[p].y - house.touch[p].y - 14 * s : undefined} ends={mine ? [house.touch[p].x + edge - house.signs[p].x, house.touch[p].x + house.touch[p].w - edge - house.signs[p].x] : undefined} tall={mine ? [house.touch[p].y - house.signs[p].y, house.touch[p].y + house.touch[p].h - house.signs[p].y] : undefined} k={s} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: !mine ? Z.foe + 3 : p === 'sunbeam' && !at.phone && fights ? Z.sill + 1 : Z.signs }} />)}
+      </span>}
+      {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} told={tells} late={late || undefined} place={p} size={house.signOf?.[p] ?? house.sign} chip={house.away?.includes(p)} over={leading ? over : null} under={leading ? over : undefined} up={mine && !at.phone ? house.signs[p].y - house.touch[p].y - 14 * s : undefined} ends={mine ? [house.touch[p].x + edge - house.signs[p].x, house.touch[p].x + house.touch[p].w - edge - house.signs[p].x] : undefined} tall={mine ? [house.touch[p].y - house.signs[p].y, house.touch[p].y + house.touch[p].h - house.signs[p].y] : undefined} k={s} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: !mine ? Z.foe + 3 : p === 'sunbeam' && !at.phone && fights ? Z.sill + 1 : Z.signs }} />)}
+      {house.away?.map((p) => <span key={p} className="cats-chip-of" style={{ left: house.signs[p].x - house.signOf![p] * 0.5, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} aria-hidden><Token place={p} size={house.signOf![p] * 0.9} /></span>)}
       <Head who={who} house={house} side={side} score={score} comes={comes} told={tells} grown={grown} board={board} s={s} mine={mine} over={over} />
     </>
   );
@@ -476,12 +491,12 @@ function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: C
   const beaten = loser && collar && beatenBy[1] != null ? { key: loser.key, number: beatenBy[1], x: collar[0], y: collar[1] } : null; // whose number is knocked off, and where its collar is
   return (
     <>
-      <span className="cats-stake" data-aside={fight?.bout ? (fight.bout.ends ? 'took' : gives ? 'gave' : '') : undefined} data-gives={stage === 'meets' && gives ? '' : undefined} style={{ ...areaOf(at.stake), zIndex: Z.sill, ...(fight?.bout ? { '--ms': `${fight.bout.ms}ms` } : {}) } as CSSProperties}>
+      <span className="cats-stake" data-aside={fight?.bout ? (fight.bout.ends ? 'took' : gives ? 'gave' : '') : undefined} data-gives={stage === 'meets' && gives ? '' : undefined} data-chooses={chooses ? '' : undefined} style={{ ...areaOf(at.stake), zIndex: Z.sill, ...(fight?.bout ? { '--ms': `${fight.bout.ms}ms` } : {}) } as CSSProperties}>
         {(place || about) && <span className="cats-stake-place" data-look="stake" data-small="no"><Token key={place ?? '?'} place={place} size={size} /></span>}
         {marks.length > 0 && <span className="cats-stake-marks" data-look="stake" data-small="no" key={marks.join()}>{marks.map((of) => (of.startsWith('arrow') && phase === 'lead' ? <span key={of} className="cats-lead" data-who={board.leader} style={{ width: size * high, height: size * high, '--big': `${size * high * 2}px`, '--on': `${board.turn > 1 ? RINGS_MS : BEGINS_MS}ms`, ...from } as CSSProperties}><Mark of={of} size={size * high * 2} /></span> : <Mark key={of} of={of} size={size * high} />))}</span>}
         {chooses && <span className="cats-stake-marks" data-small="no" data-look={(trick!.winner === trick!.by ? trick!.lead : trick!.answer) ?? undefined}><Marks says={chooses.says} high={size * 0.6} wide={at.stake.w} told /></span>}
       </span>
-      {rivals && !trick?.answer && <Rivals rivals={rivals} box={at.rivals[trick?.covered ? 'covered' : 'open']} blanket={trick?.covered ? { x: at.stand[trick.by].x, y: at.stand[trick.by].y - 46 * at.standU * at.s } : null} held={hold !== null} />}
+      {rivals && !trick?.answer && <Rivals rivals={rivals} box={at.rivals[trick?.covered ? 'covered' : 'open']} blanket={trick?.covered ? { x: at.stand[trick.by].x, y: at.stand[trick.by].y - 46 * at.standU * at.s } : null} held={hold !== null} bold={at.low} />}
       {fight?.bout && fight.best.breed === 'scrappy' && !still() && <Cloud bout={fight.bout} u={big * 0.62} style={{ left: ring.mid, top: ring.y - 62 * big, zIndex: Z.stand + 4 }} />}
       {fight?.bout && trick?.winner && (struck || !still()) && (
         <Blow of={fight.best.key} bout={fight.bout} hard={hardOf(trick, board)} u={big * 0.72} over={fight.best.breed === 'scrappy' ? Z.stand + 5 : Z.curtain} style={{ left: fight.best.breed === 'scrappy' ? ring.mid : ring.mid + (trick.winner === 'you' ? -ring.half : ring.half), top: ring.y - 66 * big }} />

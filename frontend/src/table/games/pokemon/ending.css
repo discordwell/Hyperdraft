@@ -51,7 +51,7 @@
    lamp, the path. */
 .pk-final[data-painted] { --H: calc(100dvh - var(--t-strip, 40px)); --W: max(100vw, calc(var(--H) * 1.7769)); --high: calc(var(--W) / 1.7769); --cut: .62; --at-x: .259; --at-y: .688; }
 .pk-final[data-painted][data-mood=lost] { --at-x: .21; --at-y: .655; }
-.pk-final[data-painted=tall] { --W: max(100vw, calc(var(--H) / 1.7769)); --high: calc(var(--W) * 1.7769); --cut: .5; --at-x: .5; --at-y: .7; }
+.pk-final[data-painted=tall] { --W: max(100vw, calc(var(--H) / 1.7769)); --high: calc(var(--W) * 1.7769); --cut: .5; --at-x: .497; --at-y: .672; }
 .pk-final[data-painted=tall][data-mood=lost] { --at-x: .385; --at-y: .752; }
 .pk-final[data-painted] .pk-final-place > img { inset: auto; left: calc((100vw - var(--W)) / 2); top: calc((var(--H) - var(--high)) * var(--cut)); width: var(--W); height: var(--high); max-width: none; transform-origin: calc(var(--at-x) * 100%) calc(var(--at-y) * 100%); }
 .pk-final[data-painted] .pk-final-did { left: calc((100vw - var(--W)) / 2 + var(--W) * var(--at-x)); top: calc((var(--H) - var(--high)) * var(--cut) + var(--high) * var(--at-y)); }
@@ -61,6 +61,7 @@
 .pk-final[data-painted] .pk-final-says { isolation: isolate; }
 .pk-final[data-painted] .pk-final-says::before { content: ''; position: absolute; z-index: -1; inset: 22% -9% -14%; background: radial-gradient(closest-side, rgb(9 18 52 / .74), rgb(9 18 52 / .5) 55%, transparent); } /* the crowd and the lines of the floor lay through the words */
 .pk-final[data-painted=wide][data-mood=lost] .pk-final-ways { bottom: calc(140 * var(--u)); } /* above what lies on the bench */
+.pk-final[data-painted=wide][data-mood=lost] .pk-final-record { top: auto; bottom: calc(100% + 14 * var(--u)); } /* under the button it lay on the towel */
 .pk-final-paper { inset: 0; overflow: clip; pointer-events: none; }
 .pk-final-paper i { position: absolute; left: var(--x); top: -40px; width: calc(max(9px, 15 * var(--u)) * var(--s)); height: calc(max(13px, 23 * var(--u)) * var(--s)); border-radius: 2px; background: var(--colour); animation: pk-paper var(--ms) var(--late) linear infinite; }
 

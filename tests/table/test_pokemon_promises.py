@@ -89,7 +89,7 @@ def test_a_card_that_nobody_has_seen_is_a_card_back_in_every_preview():
     g.seats[0].looked = True
     match = seated(g)
     after = match.preview(next(m.id for m in match.legal() if m.label.startswith("Phantom Dive")))
-    assert after["board"]["you"]["hand"][1:] == [UNSURE] and not after["sure"]
+    assert after["board"]["you"]["hand"][1:] == [{**UNSURE, "new": True}] and not after["sure"]
 
     rng, drawn, looked = random.Random(3), 0, 0
     for decks in (("Dragapult", "Charizard"), ("Gardevoir", "Miraidon"), ("Chien-Pao", "Festival")):
@@ -112,6 +112,18 @@ def test_a_card_that_nobody_has_seen_is_a_card_back_in_every_preview():
                 assert not said[move.id]["sure"], move.label
             looked += here["you"]["prize_cards_known"] is not None
     assert drawn and looked
+
+
+def test_the_second_pokemon_of_evolution_is_chosen_by_whoever_attacks():
+    """Kirlia was pressed, the button said "Evolve Kirlia", and one of two Ralts evolved as well: to the table they were the same, and it answered for the player (2026-12-29)."""
+    for bench in (["Kirlia", "Ralts", "Ralts"], ["Kirlia", "Ralts"]):
+        match = seated(position([("Scream Tail", "P", 0, "Technical Machine: Evolution"), *bench], ["Dreepy", "Dreepy"], deck=("Gardevoir ex", "Kirlia", "Kirlia", *["Psychic Energy"] * 6)))
+        match.act(next(m.id for m in match.legal() if m.label.startswith("Evolution")))
+        match.act(next(m.id for m in match.legal() if m.label.startswith("Evolve Kirlia")))
+        assert {m.kind for m in match.legal()} == {"pick", "stop"}
+        match.act(next(m.id for m in match.legal() if m.kind == "stop"))
+        board = match.board()
+        assert sorted(board["cards"][mon]["name"] for mon in board["you"]["bench"]) == sorted(["Gardevoir ex", *bench[1:]])
 
 
 def test_after_a_knock_out_the_next_one_is_dragged_to_the_front():
@@ -458,3 +470,29 @@ def test_what_is_thrown_away_or_taken_says_what_asked_for_it():
         told |= {(b["kind"], b.get("asked_by")) for b in GAME.beats(before, g, action, SEATS[1]) if b["kind"] in ("discard", "recover")}
         move = g.asked and ("pick", g.asked.options[0])
     assert told == {(kind, "Superior Energy Retrieval") for kind in ("discard", "recover")}
+
+
+# --- The deck across the table ------------------------------------------------------------------------------------------------------------
+
+def test_hard_puts_a_deck_that_answers_yours_beside_it_where_nobody_has_chosen(tmp_path, monkeypatch):
+    """Decided by the coordinator, 2026-12-29: one of the two best answers, by the toss, new for each match. What somebody has chosen stays, a rematch keeps the pairing,
+    and Regular knows nothing of it. It holds for whoever opens a match, a visiting AI too."""
+    from fastapi.testclient import TestClient
+
+    from src.cards.pokemon.printed.decks import ANSWERS
+    from src.server.main import app
+    from src.table import store
+
+    assert set(ANSWERS) == set(DECKS) and all(set(two) <= set(DECKS) - {deck} and len(set(two)) == 2 for deck, two in ANSWERS.items())
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    with TestClient(app) as site:
+        served = next(g for g in site.get("/api/table/games").json()["games"] if g["id"] == "pokemon")["decks"]
+        assert {d["id"]: tuple(d["answers"]) for d in served} == ANSWERS
+        opened = lambda **ask: site.post("/api/table", json={"game": "pokemon", **ask}).json()
+        foe = lambda **ask: opened(**ask)["decks"]["foe"]["id"]
+        for deck, two in ANSWERS.items():
+            assert {foe(deck=deck, level="hard", seed=seed) for seed in range(4)} == set(two)
+        assert foe(deck="Charizard", foe_deck="Gardevoir", level="hard") == "Gardevoir"
+        assert {foe(deck="Charizard", level="regular", seed=seed) for seed in range(4)} == {"Miraidon"}
+        first = opened(deck="Dragapult", level="hard")
+        assert site.post(f"/api/table/{first['id']}/again").json()["decks"] == first["decks"]

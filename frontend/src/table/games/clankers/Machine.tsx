@@ -117,14 +117,16 @@ export interface MachineProps {
   tag?: number;
   /** Parts a hit is about to take off. */
   lost?: ReadonlySet<string>;
+  /** Parts that are about to leave it whole: only their pale place stays. */
+  goes?: ReadonlySet<string>;
   /** What a hit is about to leave of a part that stays on. */
   hit?: ReadonlyMap<string, number>;
   /** What each part is wrapped in; default a plain box. */
-  part?: (id: string, box: { className: string; style: CSSProperties; 'data-lost'?: string }, inside: ReactNode) => ReactNode;
+  part?: (id: string, box: { className: string; style: CSSProperties; 'data-lost'?: string; 'data-goes'?: string }, inside: ReactNode) => ReactNode;
 }
 
 /** The figure alone: chassis, shadow and parts. */
-export function Machine({ robot, parts, w, h, way, unit = 'px', stands = 0, lost, part }: MachineProps) {
+export function Machine({ robot, parts, w, h, way, unit = 'px', stands = 0, lost, goes, part }: MachineProps) {
   const u = (n: number) => `${n.toFixed(2)}${unit}`;
   const body = bodyOf(robot), flip = body.looks !== way;
   return (
@@ -135,7 +137,7 @@ export function Machine({ robot, parts, w, h, way, unit = 'px', stands = 0, lost
       <Cutout card={robot} flip={flip} className="clk-body" />
       <Worn card={robot} flip={flip} level={wounds(robot.chassis_body, robot.chassis_full_body)} />
       {bolted(robot, parts, w, h, way).map((p) => {
-        const box = { className: 'clk-part', 'data-lost': lost?.has(p.id) ? '' : undefined, style: { left: u(p.x - p.w / 2), top: u(p.y - p.h / 2), width: u(p.w), height: u(p.h) } };
+        const box = { className: 'clk-part', 'data-lost': lost?.has(p.id) ? '' : undefined, 'data-goes': goes?.has(p.id) ? '' : undefined, style: { left: u(p.x - p.w / 2), top: u(p.y - p.h / 2), width: u(p.w), height: u(p.h) } };
         const inside = <><Cutout card={p.card} turn={p.turn} flip={p.flip} /><Worn card={p.card} turn={p.turn} flip={p.flip} level={wounds(p.card.body, p.card.full_body)} /></>;
         return <Fragment key={p.id}>{part ? part(p.id, box, inside) : <span {...box}>{inside}</span>}</Fragment>;
       })}
@@ -159,9 +161,9 @@ function Cart({ w, h, unit, stands }: { w: number; h: number; unit: string; stan
 const USED = 1.2;
 /** What each part does and its two numbers, on the part. `rests`: nobody points at it. Then only a part that is at stake has its numbers, and of the others
  * whichever can still be used has its sign, alone and right on it; the CSS brings all of it back for whoever points. */
-export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, hit, own, rests, only, stake, under = 0, over = Infinity, keeps = () => [-Infinity, Infinity] }: MachineProps & { rests?: boolean; /** There is no room for their numbers: only what can be taken by its sign has it. */ only?: boolean; /** Of these parts one is asked for. */ stake?: (id: string) => boolean; /** From where to where the hall is free so far down from its top, counted from the left of its box. */ keeps?: (y: number) => readonly [number, number]; /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
+export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, goes, hit, own, rests, only, rides, stake, under = 0, over = Infinity, keeps = () => [-Infinity, Infinity] }: MachineProps & { rests?: boolean; /** Of a drone on one of yours: it has been put there, or has climbed, this turn already. */ rides?: (id: string) => boolean; /** There is no room for their numbers: only what can be taken by its sign has it. */ only?: boolean; /** Of these parts one is asked for. */ stake?: (id: string) => boolean; /** From where to where the hall is free so far down from its top, counted from the left of its box. */ keeps?: (y: number) => readonly [number, number]; /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
   if (!tag) return null;
-  const all = bolted(robot, parts, w, h, way);
+  const all = bolted(robot, parts, w, h, way).filter(({ id }) => !goes?.has(id));
   const pairs = all.map(({ card, x, y }) => ({ x, y: y + tag * 0.2, wide: (card.power && card.body !== undefined ? 4.9 : 2.6) + doesWide(card), disc: !!doingOf(card)?.when || !!card.drone /* its rotor lay over the number above it (2026-12-27) */ }));
   const spread = (of: typeof pairs) => apart(of, tag, w, under > 0 ? Math.min(h * 0.66, under + tag * 1.2) : -Infinity, over - tag * 1.34);
   const free = (of: { x: number; y: number }[]) => of.map(({ x, y }, i) => {
@@ -170,7 +172,7 @@ export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, hit
   });
   const first = free(spread(pairs)), at = free(spread(pairs.map((pair, i) => ({ ...pair, x: first[i].x })))); // what had to step aside may lie on another there
   const ready = (robot as Robot).ready, staked = (id: string) => !!lost?.has(id) || !!hit?.has(id) || !!stake?.(id);
-  const used = !rests ? [] : all.filter(({ id, card }) => (only || !staked(id)) && !!doingOf(card) && (own?.(id) === 'thing' || (!only && stillUsed(card, ready))));
+  const used = !rests ? [] : all.filter(({ id, card }) => (only || !staked(id)) && !!doingOf(card) && (own?.(id) === 'thing' || (!only && (stillUsed(card, ready) || (card.drone && !!rides?.(id))))));
   const alone = apart(used.map(({ card, x, y }) => ({ x, y, wide: USED * (doesWide(card) + 0.4), disc: true })), tag, w, under > 0 ? under + tag * 1.4 : -Infinity, over - tag * 1.6);
   return (
     <>
@@ -179,7 +181,7 @@ export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, hit
           <Duo card={card} gone={lost?.has(id)} first={i === all.length - 1} then={hit?.get(id)} ready={ready} />
         </span>
       ))}
-      {used.map(({ id, card }, i) => <span key={`${id} used`} className="clk-used" {...(own?.(id) === 'thing' && { 'data-thing': id })} style={{ left: `${alone[i].x}${unit}`, top: `${alone[i].y}${unit}`, fontSize: `${tag * USED}${unit}` }}><Does card={card} ready={ready} /></span>)}
+      {used.map(({ id, card }, i) => <span key={`${id} used`} className="clk-used" {...(own?.(id) === 'thing' && { 'data-thing': id })} style={{ left: `${alone[i].x}${unit}`, top: `${alone[i].y}${unit}`, fontSize: `${tag * USED}${unit}` }}><Does card={card.drone && own?.(id) !== 'thing' && rides?.(id) ? { ...card, not_yet_this_turn: true } : card} ready={ready} /></span>)}
     </>
   );
 }
@@ -202,8 +204,8 @@ const rowsOf = (n: number) => ({ cols: n > 3 ? 2 : 1, per: Math.ceil(n / (n > 3 
 export const pipsReach = (robot: Robot, parts: readonly { card: Card }[]): number => rowsOf(parts.reduce((n, { card }) => n + (card.takes_mounts ?? 1), 0) + robot.free_mounts).per * 0.335;
 
 /** Its mounts, filled from below as they were welded: the uppermost filled one is hit first. */
-export function Pips({ robot, parts, lost, extra }: { robot: Robot; parts: readonly { id: string; card: Card }[]; lost?: ReadonlySet<string>; extra?: Card }) {
-  const taken = parts.flatMap(({ id, card }) => Array.from({ length: card.takes_mounts ?? 1 }, () => ({ kind: card.kind, state: lost?.has(id) ? 'lost' : 'on' })));
+export function Pips({ robot, parts, lost, goes, extra }: { robot: Robot; parts: readonly { id: string; card: Card }[]; lost?: ReadonlySet<string>; goes?: ReadonlySet<string>; extra?: Card }) {
+  const taken = parts.flatMap(({ id, card }) => Array.from({ length: card.takes_mounts ?? 1 }, () => ({ kind: card.kind, state: lost?.has(id) ? 'lost' : goes?.has(id) ? 'free' : 'on' })));
   if (extra) for (let i = 0; i < (extra.takes_mounts ?? 1); i++) taken.push({ kind: extra.kind, state: 'comes' });
   const n = Math.max(taken.length, taken.length - (extra ? extra.takes_mounts ?? 1 : 0) + robot.free_mounts);
   if (!n) return null;

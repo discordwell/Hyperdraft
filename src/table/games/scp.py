@@ -117,9 +117,9 @@ def _swap(s: Any, a: int, b: int) -> None:
         cell.card = other.get(cell.card, cell.card)
 
 
-def carried(s: Any, c: int, place: int = 1) -> dict[str, int]:
+def carried(s: Any, c: int, place: int = 1) -> dict[str, Any]:
     """What the thieves lose if the monster ``c`` is what they find in this place now: how many cards burn, and how much money
-    goes. The rules let them find it there, in a copy."""
+    goes; and ``escapes`` where they do not get it: it "slips" back to the hand, or "stays" (29: "+2" stood over The Mirror, and it went back). The rules let them find it there, in a copy."""
     ahead = s.clone()
     ahead.log, ahead.run = [], C.Run(place, [])
     ahead.flags.pop("ending", None)
@@ -129,7 +129,8 @@ def carried(s: Any, c: int, place: int = 1) -> dict[str, int]:
         ahead.cells[place].card = c
     ahead.do(("open",))
     return {"burns": sum(e["n"] for e in ahead.log if e["what"] == "burn"),
-            "money": -sum(e["n"] for e in ahead.log if e["what"] == "money" and e["side"] == THIEVES and e["n"] < 0)}
+            "money": -sum(e["n"] for e in ahead.log if e["what"] == "money" and e["side"] == THIEVES and e["n"] < 0),
+            "escapes": next((e["what"] for e in ahead.log if e["what"] in ("slips", "stays")), None)}
 
 
 def night(s: Any) -> Optional[dict[str, Any]]:
@@ -179,12 +180,12 @@ def night(s: Any) -> Optional[dict[str, Any]]:
 
 def unseen(s: Any, me: int) -> dict[str, Any]:
     """What is ``left`` as the thieves can count it: how many cards, and which of them are monsters, with what each takes from
-    them as they carry it out. It says nothing of where any of them lies."""
+    them as they carry it out. It says nothing of where any of them lies, nor whether one would get away: of two alike one may have done so already."""
     one = {s.cards[c]: c for c in left(s)}
     count = Counter(s.cards[c] for c in left(s))
     monsters = [m for m in count if m.kind == MONSTER]
     return {"cards": count.total(), "monsters": [
-        {"name": m.name, "art": art(m), **worded(m.text, GUARDS, me), "need": m.need, "worth": m.worth, "left": count[m], **carried(s, one[m])}
+        {"name": m.name, "art": art(m), **worded(m.text, GUARDS, me), "need": m.need, "worth": m.worth, "left": count[m], **{k: n for k, n in carried(s, one[m]).items() if k != "escapes"}}
         for m in sorted(monsters, key=lambda m: (-m.worth, -m.need, m.name))]}
 
 
@@ -265,6 +266,9 @@ class SCP(TableGame):
 
     def printed(self) -> dict[str, Any]:
         return C.BOOK
+
+    def turn_name(self, board: dict[str, Any]) -> str:
+        return f"Round {board['turn']}"
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
@@ -395,7 +399,13 @@ class SCP(TableGame):
             shut = d in s.shut
             if not shut and card_id(s, d, me).startswith("door"):
                 return show(d, shut=False)
-            ways = [s.toll(d, x, place) for x in s.breakers(d)]
+            before = [x for x in s.cells[place].doors if x in s.shut]
+            there = s
+            if s.run is None and shut and before.index(d):  # Rook Team Helix is stronger at every closed door after the first of a break-in
+                there = s.clone()
+                there.run = C.Run(place, [])
+                there.run.met = before.index(d) + 1
+            ways = [there.toll(d, x, place) for x in s.breakers(d)]
             cost, by = costs.get(d) or (s.price(d, place), priced(s, d, place))
             return show(d, shut=shut, strength=s.strength(d, place), bite=s.bite(d, place), cost=cost, cost_by=by,
                         holds=s.holds(d), break_for=min(ways) if ways else None)
@@ -435,7 +445,6 @@ class SCP(TableGame):
 
         run = s.run
         return {"turn": min((s.turn + 1) // 2, C.MAX_TURNS // 2), "last_turn": C.MAX_TURNS // 2, "active": "you" if s.seat == me else "foe",
-                "ended": None if s.over is None else "you" if s.over[0] == me else "foe",  # in a preview too: nothing said that the card one held would win (2026-12-29)
                 "you": side(me), "foe": side(1 - me),
                 "office": {**cell(OFFICE), "open_to_run": "office" not in s.once,
                            # 29: a card they had seen there turned its back, and a new player took that for its being gone: it may lie there yet, or was laid since. The bots go by the same.
@@ -497,9 +506,13 @@ class SCP(TableGame):
     def _way(s: Any, place: int) -> Optional[dict[str, list[int]]]:
         """What going in here and opening it can take, where the thieves have to walk through closed doors: nobody of the crew breaks them, or they have not the money. 29: "0-3" stood
         over a cell with 1 heat behind two alarms that nobody broke, and it was up to 5. None where they can break every door, or do not get in."""
-        doors, purse, walks = s.cells[place].doors, s.money[THIEVES], []
-        for d in (d for d in doors if d in s.shut):
-            ways = [s.toll(d, x, place) for x in s.breakers(d)]
+        begun = s.clone()
+        begun.break_in(place)
+        doors, purse, walks = s.cells[place].doors, s.money[THIEVES] + (begun.run.purse if begun.run else 0), []  # The Getaway Tunnel pays for doors too
+        for n, d in enumerate(d for d in doors if d in s.shut):
+            if begun.run:
+                begun.run.met = n + 1  # Rook Team Helix is stronger at every one after the first
+            ways = [begun.toll(d, x, place) for x in begun.breakers(d)]
             if ways and min(ways) <= purse:
                 purse -= min(ways)
             elif s.holds(d):

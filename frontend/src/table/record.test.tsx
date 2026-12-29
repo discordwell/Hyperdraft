@@ -1,9 +1,11 @@
 /** Your record on every door (the owner, 22 December 2026): what counts in it and what does not, and that each sign says what it stands for. */
 import { fireEvent, render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, it } from 'vitest';
 import { leftMatches, remember } from './memory';
 import { countMatch, countRun, recordOf } from './record';
 import type { Page } from './types';
+import { Ways } from './Ways';
 import { YourRecord } from './YourRecord';
 
 let n = 0;
@@ -44,21 +46,46 @@ it('a draft counts as one, however often its end is seen, and the best of them s
   expect(recordOf('draft').runs.regular).toMatchObject({ played: 3, won: 1, streak: 1, top: [3, 0] });
 });
 
-it('each sign says what it came to, under a mouse, and under a finger until that touches elsewhere; who has no record is shown none', () => {
+// Seven new players of five games asked what the one small sign was that stood there after their first match (2026-12-29): each has its number now, from the first match on.
+it('is a score, a sign and its number for won and for lost, told in words to a mouse and to a finger until that touches elsewhere; who has no record is shown none', () => {
   const strip = () => render(<YourRecord game="cats" />).container;
   expect(strip()).toBeEmptyDOMElement();
-  play(true, false);
-  const el = strip(), told = () => document.querySelector('.t-record-told')?.textContent, signs = [...el.querySelectorAll('.t-record-last > i')];
+  play(true);
+  const read = (el: Element) => [...el.querySelectorAll('.t-record-score > *')].map((e) => (e.querySelector('svg') ? 'sign' : e.textContent)).join(' ');
+  expect(read(strip())).toBe('sign 1 won sign 0 lost');
+  play(false);
+  const el = strip(), told = () => document.querySelector('.t-record-told')?.textContent;
+  expect(read(el)).toBe('sign 1 won sign 1 lost');
   const touch = (on: Element) => fireEvent(on, new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
-  touch([...el.querySelectorAll('i svg')].pop()!);
-  expect(told()).toMatch(/^Lost on Hard/);
+  touch(el.querySelector('svg')!);
+  expect(told()).toMatch(/^On Hard: 1 won, 1 lost/);
   touch(document.body);
   expect(told()).toBeUndefined();
   // A mouse that pointed at it, and pressed it, was told nothing (2026-12-27).
   const mouse = (what: string, on: Element) => fireEvent(on, new PointerEvent(what, { bubbles: true, pointerType: 'mouse' }));
-  expect(signs.map((sign) => { mouse('pointerover', sign.querySelector('svg')!); return told()?.split(' ')[0]; })).toEqual(['Won', 'Lost']);
-  mouse('pointerout', signs[1]);
+  mouse('pointerover', el.querySelector('svg')!);
+  expect(told()).toMatch(/^On Hard/);
+  mouse('pointerout', el.querySelector('svg')!);
   expect(told()).toBeUndefined();
+});
+
+it('stands on the button of the strength it counts, and the other button is bare', () => {
+  play(true, true);
+  const { container } = render(<MemoryRouter><Ways game="cats" levels={['regular', 'hard']} first="regular" busy={false} isNew={false} onPlay={() => {}} /></MemoryRouter>);
+  expect([...container.querySelectorAll('.t-start')].map((b) => [b.firstChild!.textContent, b.querySelector('.t-record-score')?.textContent ?? null, b.querySelector('.t-record-now')?.textContent ?? null]))
+    .toEqual([['Regular', null, null], ['Hard', '2won0lost', '2in a row']]);
+});
+
+// The same button twice, in twenty looks at twelve doors (2026-12-29).
+it('one strength is the first button of the door, the other stands beside it where it always stands', () => {
+  const ways = (first: 'regular' | 'hard') => {
+    const { container, unmount } = render(<MemoryRouter><Ways levels={['regular', 'hard']} first={first} busy={false} isNew={false} onPlay={() => {}} onLearn={() => {}} /></MemoryRouter>);
+    const is = [...container.querySelectorAll('button')].map((b) => [b.textContent, b.matches('.t-main')]);
+    unmount();
+    return is;
+  };
+  expect(ways('regular')).toEqual([['Regular', true], ['Hard', false], ['Tutorial', false]]);
+  expect(ways('hard')).toEqual([['Regular', false], ['Hard', true], ['Tutorial', false]]);
 });
 
 // Every game's record was the same row of check boxes (2026-12-24).
@@ -67,7 +94,7 @@ it('every game has a sign of its own for a match, and won and lost do not look a
   expect(games.length).toBeGreaterThan(11);
   const signs = games.flatMap((game) => [true, false].map((won) => {
     countMatch(ended(won, { game }));
-    const { container, unmount } = render(<YourRecord game={game} />), sign = [...container.querySelectorAll('.t-record-last > i')].pop()!.innerHTML;
+    const { container, unmount } = render(<YourRecord game={game} />), sign = container.querySelectorAll('.t-record-score > i')[won ? 0 : 1].innerHTML;
     unmount();
     return sign;
   }));

@@ -9,7 +9,7 @@ import { say } from '../audio';
 import { changeAt, dealsHand, diesByDefault, fatesOf, handOf, zonesOf } from './compare';
 import { thing } from './acting';
 import { ARMOUR, GREAT, LIFE, wholeLife } from '../heard';
-import { DRAWN_MS, drawn, goesDown, heavyOf, leavesDeck } from './carry';
+import { DRAWN_MS, HOME_MS, LOOKED_MS, drawn, goesDown, heavyOf, laidOut, leavesDeck, type Stands } from './carry';
 import { endOf, middleOf, onward, type Point } from './drift';
 import { beside, flies } from './flies';
 import { landsAt, LUNGES, reach, RECOILS_MS, recoils, strikes, swingOf, SWINGS, type Swing } from './strike';
@@ -25,6 +25,8 @@ type Snapshot = Map<string, Stood> | null;
 export const still = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const GOES_APART = 45; // ms between two cards of a first hand that go down from the middle
+const SEES_MS = 700; // so long one looks at one's first hand before they begin
 const LOOKS = ['position', 'inset', 'display', 'width', 'height', 'margin', 'objectFit', 'objectPosition', 'borderRadius', 'clipPath', 'filter', 'opacity', 'transform', 'zIndex', 'mixBlendMode', 'gridArea', 'flex', 'maskImage'] as const;
 /** A picture that is there with the next frame: a copied `img` is a blank sheet until the browser has gone to look for it again. */
 function painted(from: HTMLImageElement): HTMLElement | null {
@@ -193,9 +195,11 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
   private over: HTMLDivElement | null = null;
   /** The first hand: it waits in the deck, or its cards leave it. */
   private dealing: 'waits' | 'leaves' | null = null;
-  private then: { frame?: number; timer?: ReturnType<typeof setTimeout> } = {};
+  private then: { frame?: number; timer?: ReturnType<typeof setTimeout>; looks?: ReturnType<typeof setTimeout> } = {};
   /** What is on its way to the hand. */
   private flights = new Map<string, Animation>();
+  /** The first hand stands in the middle, to be looked at: when the first of its cards goes on to its place, ms from the deal. */
+  private looks: number | null = null;
   /** The card held up over the board that is about to change. */
   private up: { id: string; rect: DOMRect; face: HTMLElement; /** Where it was on its way to. */ goal: Point | null } | null = null;
 
@@ -231,8 +235,10 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     cancelAnimationFrame(this.then.frame ?? 0);
     clearTimeout(this.then.timer);
     this.dealing = on;
+    table?.toggleAttribute('data-dealing', on !== null); // until the last card lies there: what is asked about the hand comes after it
     if (on === 'waits' && table) table.dataset.deals = '';
     if (on !== 'leaves') {
+      this.seen();
       if (on === null) delete table?.dataset.deals;
       onDeals?.(on !== null);
       return;
@@ -243,10 +249,36 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
         return el && to?.width ? [{ id, el, to }] : [];
       });
       delete table?.dataset.deals;
-      cards.forEach(({ id, el, to }, i) => this.comesToHand(id, el, to, deckOf(play, 'you.hand'), leavesDeck(i, cards.length), true));
-      this.then.timer = setTimeout(() => this.deals(null), leavesDeck(cards.length - 1, cards.length));
+      const lie = leavesDeck(cards.length - 1, cards.length) + DRAWN_MS, looks = play.game.looksAtHand && this.props.step?.n === 0 && cards.length > 0 ? this.middleOf(cards) : null;
+      if (looks) {
+        this.looks = lie + LOOKED_MS;
+        table?.setAttribute('data-looks', '');
+        this.then.looks = setTimeout(this.seen, this.looks);
+        PRESSES.forEach((press) => window.addEventListener(press, this.seen, true));
+      }
+      cards.forEach(({ id, el, to }, i) => this.comesToHand(id, el, to, deckOf(play, 'you.hand'), leavesDeck(i, cards.length), true, undefined, looks ? { ...looks[i], until: lie + LOOKED_MS + i * GOES_APART } : undefined));
+      this.then.timer = setTimeout(() => this.deals(null), looks ? lie + LOOKED_MS + cards.length * GOES_APART + HOME_MS : lie + (play.table.page?.turn === 'foe' ? SEES_MS : 0)); // it lies there, and has been seen: they began while the last card was in the air (2026-12-29)
     });
   }
+
+  /** Between the strip at the head and the hand itself. */
+  private middleOf(cards: { el: HTMLElement; to: DOMRect }[]): Stands[] {
+    const { el } = cards[0], board = this.props.play.el('zone:board')?.getBoundingClientRect(), top = (board?.top ?? 0) + 8, foot = Math.min(...cards.map(({ to }) => to.top)) - 8;
+    return laidOut(cards.length, { width: el.offsetWidth, height: el.offsetHeight }, { left: window.innerWidth * 0.04, top, width: window.innerWidth * 0.92, height: foot - top });
+  }
+
+  /** It has been looked at, or somebody has pressed: it goes down into the hand. */
+  private seen = () => {
+    if (this.looks === null) return;
+    clearTimeout(this.then.looks);
+    PRESSES.forEach((press) => window.removeEventListener(press, this.seen, true));
+    for (const flies of this.flights.values()) if (Number(flies.currentTime) < this.looks) flies.currentTime = this.looks;
+    this.looks = null;
+    this.props.play.el('zone:board')?.closest('.t-play')?.removeAttribute('data-looks');
+    if (this.dealing !== 'leaves') return;
+    clearTimeout(this.then.timer);
+    this.then.timer = setTimeout(() => this.deals(null), HOME_MS + this.flights.size * GOES_APART);
+  };
 
   getSnapshotBeforeUpdate(prev: Drawn): Snapshot {
     const { step, board, play } = this.props;
@@ -424,7 +456,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
   private goesDown(el: HTMLElement, id: string, to: DOMRect, x: number, y: number, grown: number, { after = 0, new: fresh = false } = {}) {
     const { play, board } = this.props;
     const card = board.cards[id], heavy = play.game.heavy?.(card, id, board) ?? heavyOf(card);
-    const { frames, ms, lands } = goesDown(x, y, grown, heavy, offCentre(el));
+    const edge = play.el('zone:board')?.getBoundingClientRect(), { frames, ms, lands } = goesDown(x, y, grown, heavy, offCentre(el), edge?.height ? { room: Math.max(0, to.top - edge.top - 8), tall: to.height } : undefined);
     fromNow(el.animate(frames, { duration: ms, delay: after, fill: 'backwards' }));
     if (fresh) fromNow(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, delay: after, fill: 'backwards' }));
     el.dataset.lands = String(Math.round(performance.now() + after + lands)); // on its way down until then
@@ -458,24 +490,29 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
   }
 
   /** It comes to a hand. `heard`: one of a whole hand, and each of those is heard as it lies down. Where no deck of its side is to be seen, a whole
-   * hand is dealt from beyond the right edge, and a single card comes from below. `open`: where it lay face up on its deck. */
-  private comesToHand(id: string, el: HTMLElement, to: DOMRect, seen: DOMRect | undefined, delay: number, heard: boolean, open?: DOMRect) {
+   * hand is dealt from beyond the right edge, and a single card comes from below. `open`: where it lay face up on its deck. `looks`: where it stands in the window first, and until when. */
+  private comesToHand(id: string, el: HTMLElement, to: DOMRect, seen: DOMRect | undefined, delay: number, heard: boolean, open?: DOMRect, looks?: Stands & { until: number }) {
     const deck = open ?? (!seen?.width && heard ? new DOMRect(window.innerWidth, to.top, to.width, to.height) : seen);
     let flies: Animation, ms = 260;
     if (deck?.width && this.over) {
       const a = centre(deck), b = centre(to), away = { x: a.x - b.x, y: a.y - b.y }, grown = Math.min(3, Math.max(0.3, deck.width / to.width));
       ms = DRAWN_MS;
-      flies = this.draws(el, to, away, awayBy(el, away.x, away.y, grown), grown, delay, !!open);
+      flies = this.draws(el, to, away, awayBy(el, away.x, away.y, grown), grown, delay, !!open, looks && { ...looks, x: looks.x - b.x, y: looks.y - b.y });
     } else flies = fromNow(el.animate([{ opacity: 0, translate: '0 45%' }, { opacity: 1, translate: '0 0' }], { duration: ms, easing: 'cubic-bezier(.2,.8,.25,1)', delay, fill: 'backwards' }));
     this.flights.set(id, flies);
     flies.onfinish = flies.oncancel = () => this.flights.delete(id);
-    if (heard) say('dealt', { after: (delay + ms - TOUCHES_MS) / 1000, pan: (centre(to).x / window.innerWidth - 0.5) * 0.8 });
+    if (heard) say('dealt', { after: (delay + ms - TOUCHES_MS) / 1000, pan: ((looks?.x ?? centre(to).x) / window.innerWidth - 0.5) * 0.8 });
   }
 
-  /** Drawn from the deck: its back goes first, and it turns over on the way, unless it lay there `open`. */
-  private draws(el: HTMLElement, to: DOMRect, from: { x: number; y: number }, moved: { x: number; y: number }, grown: number, delay: number, open: boolean): Animation {
-    const { face, ms } = drawn(moved.x, moved.y, grown, open), { back } = drawn(from.x, from.y, grown);
-    const comes = fromNow(el.animate(face, { duration: ms, delay, fill: 'backwards' }));
+  /** Drawn from the deck: its back goes first, and it turns over on the way, unless it lay there `open`. `looks`: it stands there until then, and goes on to its place. */
+  private draws(el: HTMLElement, to: DOMRect, from: { x: number; y: number }, moved: { x: number; y: number }, grown: number, delay: number, open: boolean, looks?: Stands & { until: number }): Animation {
+    const rest = looks && { ...awayBy(el, looks.x, looks.y, looks.grown), grown: looks.grown }, { face, ms } = drawn(moved.x, moved.y, grown, open, rest), { back } = drawn(from.x, from.y, grown, false, looks);
+    const all = looks ? looks.until - delay + HOME_MS : ms, there = { rotate: '0 1 0 0deg', opacity: 1, zIndex: 40 };
+    const frames: Keyframe[] = !rest ? face : [
+      ...face.map((f) => ({ ...f, offset: (Number(f.offset) * ms) / all })),
+      { ...there, translate: `${rest.x}px ${rest.y}px`, scale: String(rest.grown), offset: 1 - HOME_MS / all, easing: 'cubic-bezier(.45, 0, .2, 1)' }, { ...there, translate: '0 0', scale: '1' },
+    ];
+    const comes = fromNow(el.animate(frames, { duration: all, delay, fill: 'backwards' }));
     const sample = this.over?.querySelector<HTMLElement>('.t-moving-back');
     if (!sample || open) return comes;
     const flies = copyOf(sample), w = el.offsetWidth, h = el.offsetHeight;

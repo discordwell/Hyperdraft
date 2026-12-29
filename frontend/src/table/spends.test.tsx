@@ -4,7 +4,7 @@
  */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Hand, MoveButton, Place, Thing } from './kit';
 import type { Page } from './types';
 import {
@@ -124,12 +124,15 @@ describe('what is taken up', () => {
   });
 
   // 24, SCP: the Archivist was laid instead of the Answer Box: she had come up on the way there, and her raised edge lay over the next one's place.
-  it('with a mouse is the card whose place in the hand lies there, not the one that has come up over it', async () => {
+  // 29, Pokemon: nor where the neighbour has gone aside for it, further than a card is wide.
+  it.each([0, 180])('with a mouse is the card whose place in the hand lies there, not the one that has come up over it; the other gone aside by %i', async (aside) => {
     await sit();
     lies(hand(), 0, 250, 200, 100);
     for (const [name, at] of [['bolt', -30], ['rock', 30]] as const) {
-      lies(el(name), 50 + at, 250, 100, 100);
+      const x = at + (name === 'rock' ? aside : 0);
+      lies(el(name), 50 + x, 250, 100, 100);
       el(name).dataset.lies = `${at}`;
+      el(name).style.setProperty('--x', `${x}px`);
       Object.defineProperty(el(name), 'offsetWidth', { value: 100 });
     }
     under(el('bolt'));
@@ -138,6 +141,73 @@ describe('what is taken up', () => {
     point('pointermove', window, 300, 100);
     letGo();
     await waitFor(() => expect(made()).toEqual(['rock']));
+  });
+
+  // 29, Pokemon: the mouse rests on a card of the hand and it comes up large; pressed there, above its place in the hand, it went away and nothing was played.
+  it('is the card that has come up large, where the mouse presses it while it is still seen', async () => {
+    const spies = (['offsetWidth', 'offsetHeight'] as const).map((side) => vi.spyOn(HTMLElement.prototype, side, 'get').mockReturnValue(100));
+    await sit();
+    lies(hand(), 0, 720, 600, 100);
+    lies(el('rock'), 40, 720, 60, 100);
+    under(el('rock'));
+    point('pointermove', el('rock'), 60, 750);
+    point('pointerover', el('rock'), 60, 750);
+    await later(200);
+    const large = document.querySelector<HTMLElement>('.t-read')!, [x, y] = [parseFloat(large.style.left) + 50, parseFloat(large.style.top) + 5];
+    expect(y).toBeLessThan(720);
+    under(table());
+    point('pointerout', el('rock'), x, y);
+    point('pointerover', table(), x, y);
+    point('pointerdown', table(), x, y);
+    point('pointerup', window, x, y);
+    await later(40);
+    expect(held('rock')).toBeDefined();
+    spies.forEach((spy) => spy.mockRestore());
+  });
+
+  // 29, Clankers on a phone: a tapped card jumps 45 px for a moment, the second of two quick taps went after it onto the table, and that played it.
+  it('is not played by the second of two quick taps, which goes where the card is seen to jump', async () => {
+    await sit();
+    press(el('rock'), 'touch', 30, 300);
+    await later(180);
+    press(table(), 'touch', 32, 252);
+    await later(400);
+    expect([held('rock'), made()]).toEqual([undefined, []]);
+    press(el('rock'), 'touch', 30, 300);
+    await later(400);
+    press(table(), 'touch', 200, 80);
+    await waitFor(() => expect(made()).toEqual(['rock']));
+  });
+
+  // 29, Clankers on a phone: a drone on a robot is lifted as it is tapped, the second quick tap went after it onto the floor, and it climbed down.
+  it('nor is a thing of the table that is lifted as it is tapped', async () => {
+    server.match = page([step(0, board({ you: { hand: ['bolt'], units: ['cub', 'owl'] } }))], [HIT, move('down', { source: 'cub', placement: 'field' }), END]);
+    await sit();
+    press(el('cub'), 'touch', 300, 200);
+    await later(180);
+    press(place('field'), 'touch', 288, 163);
+    await later(400);
+    expect(made()).toEqual([]);
+    press(el('cub'), 'touch', 300, 200);
+    await later(180);
+    press(el('owl'), 'touch', 288, 163); // what it stood on
+    await later(400);
+    expect(made()).toEqual([]);
+  });
+
+  // 29, Nine Fires and Kindling on a phone: the tap on the attacker that would win the match showed nothing, for a finger aims at nothing before it presses.
+  it.each(BY)('says that it wins as soon as it is taken up, and no longer once it is let go: %s', async (by) => {
+    server.preview = { ok: true, sure: true, won: true, board: board({}, { units: [] }) };
+    server.match = page([step(0)], [HIT, END]);
+    await sit();
+    press(el('bolt'), by, 30, 200);
+    await later(400);
+    expect(screen.getByText('You win')).toBeInTheDocument();
+    press(el('imp'), by, 30, 200);
+    await later(400);
+    if (by === 'touch') press(el('imp'), by, 30, 200); // the first tap marks it
+    await waitFor(() => expect(made()).toEqual(['hit']));
+    expect(screen.queryByText('You win')).toBeNull();
   });
 
   // 22: a blocker in Magic could not be taken back: another stood where it was let go, and the hand's box reaches up there.
@@ -298,6 +368,47 @@ describe('a button', () => {
     await later(700);
     press(button('End turn'), 'touch', 600, 500);
     await waitFor(() => expect(made().slice(0, 2)).toEqual(['hit', 'end']));
+  });
+
+  // 29, the class of it, in all twelve: whatever the big button said a moment ago, the same place pressed again ends no turn. Nine Fires' player came 1.7 s after the second tap on his target.
+  const big = () => document.querySelector<HTMLElement>('.t-controls .t-end')!;
+  it.each<[string, number[], () => Promise<void>]>([
+    ['the word itself was pressed', [120], async () => {
+      for (const id of ['bolt', 'imp']) { press(el(id), 'touch', 30, 200); await later(400); }
+      press(big(), 'touch', 600, 500);
+    }],
+    ['a second tap on the target played it', [1700], async () => {
+      for (const id of ['bolt', 'imp', 'imp']) { press(el(id), 'touch', 30, 200); await later(400); }
+    }],
+    ['what was held was let go over the hand', [1700], async () => {
+      const row = document.querySelector('[data-hand]')!;
+      lies(row, 0, 250, 600, 100);
+      pull(el('bolt'), table(), 'touch');
+      point('pointermove', window, 300, 100, 'touch');
+      under(row);
+      point('pointermove', window, 300, 300, 'touch');
+      letGo('touch', [300, 300]);
+    }],
+    ['a question was answered on the table', [1700], async () => {
+      press(el('imp'), 'touch', 30, 200);
+      await later(400);
+      if (!made().length) press(el('imp'), 'touch', 30, 200);
+    }],
+  ])('pressed in the same place again at once ends no turn: %s', async (how, at, plays) => {
+    server.match = /question/.test(how) ? page([step(0)], [pick('imp'), move('none', { kind: 'done', label: 'None' })], { ask: 'choice' }) : page([step(0)], [HIT, END]);
+    server.moved = page([step(1)], [HIT, END]);
+    await sit(/question/.test(how) ? 'imp' : undefined);
+    await plays();
+    for (const ms of [...at, 150]) { // and the second of two quick ones there does not mean it either
+      await later(ms);
+      press(big(), 'touch', 600, 500);
+      await later(20);
+      expect(made()).not.toContain('end');
+    }
+    await later(450);
+    expect(big()).toHaveTextContent('End turn');
+    press(big(), 'touch', 600, 500); // pressed again after it has shaken its head: that means it
+    await waitFor(() => expect(made()).toContain('end'));
   });
 
   // 28, Nine Fires on a phone: a hero's power went on saying only "Put back" when the rest had their word, and so did a Pokémon's retreat.

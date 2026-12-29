@@ -62,7 +62,7 @@
   "Giving every creature a light or two. Feed one until it has the form you want. A vast form needs four lights, and you usually feed once a turn.",
   "Leaving the ghost of your own large creature on the table. It gives two or three lights for one feeding. After their attack your turn comes first, and they can take what you leave.",
   "Having nobody on the bench. If your front falls and you hold no creature either, their next attack puts out a candle.",
-  "Keeping a small creature in the hand while the bench has room. Laying one costs nothing, also when few of your candles still burn.",
+  "Keeping a small creature in the hand while the bench has room. Laying one costs nothing, also when few of your candles still burn. Only when you are about to grow a [Grand Finale] of your own do they stay in the hand: he hurts them too.",
   "Ending the turn without the attack you have. A small one attacks for free, and the damage stays.",
   "Leaving a creature small to save its lights for the vast form. Growing uses no lights up. On the bench, take the first step early, because a creature grows only once a turn.",
   "Feeding a crystal when a single light would do. Keep it for the turn in which its two lights finish a form.",
@@ -71,7 +71,7 @@
  ],
  "helps": {
   "storm": "They can feed four cards in one turn, so a [Sizzle] may grow and attack for 7 at once. Fell it while it is small, and keep a small creature in front when they hold many cards.",
-  "orchard": "They heal, so small attacks achieve little. Grow a vast one before they do. [The Quiet Judge] fells whoever is in front and already hurt. He grows from [Gatepaw], so once they have one, keep your hurt large ones on the bench.",
+  "orchard": "They heal, so small attacks achieve little. Grow a vast one before they do. They win most when their first large tree stands by their third turn, so hold it up: fell [Twiglet] while it is small, on the bench too, or take lights with [Pinch the Wick]. [The Quiet Judge] fells whoever is in front and already hurt. He grows from [Gatepaw], so once they have one, keep your hurt large ones on the bench.",
   "fen": "[The Fen King] is fed every ghost at once and hits harder for each, so feed your own ghosts to someone before he comes. [Webmother] stops you from stepping back, even from their bench, so bring a large one forward only if it can survive there. [Slip Away] and [Changing of the Guard] still work.",
   "thieves": "[Light Fingers] takes two lights from any of your creatures. Grow in the turn you have the lights, because the form stays when they are taken. Attack early, because they are weak until they have a vast one.",
   "tent": "They attack from the first turn, and [Sip] and [Alley Reaper] do more to whoever is hurt. Step a hurt creature back for an unhurt one, best one with 5 or 6 health. Grow a vast one early.",

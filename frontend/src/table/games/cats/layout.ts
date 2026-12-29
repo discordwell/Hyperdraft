@@ -3,6 +3,7 @@
  * phone) and scaled from there; what a longer or wider window has over goes to the floor and the walls. No page here:
  * plain numbers, so that the painter in its worker and the page go by the same ones.
  */
+import { LOW, near, whole } from './low';
 import { frameOf } from './paint/cat';
 import type { PoseName } from './paint/poses';
 import type { PlaceName, Who } from './types';
@@ -18,6 +19,8 @@ export interface HouseAt {
   /** The sunlight on the floor: far left, far right, near right, near left. */
   beam: [Dot, Dot, Dot, Dot];
   bowl: { x: number; y: number; w: number };
+  /** The room of the sunbeam in which many sit in ranks, on a phone held sideways (`ranks`). */
+  sun?: Area;
   /** On a phone: the room round the bowl in which many can sit (`crowd`). */
   round?: Area;
   /** The head of the house: feet, and how large. */
@@ -34,6 +37,10 @@ export interface HouseAt {
   /** Where each place's number stands (its middle), and how high it is. Yours stand at the front of each place, the sunbeam's on the near edge of the light, and the cats in the sun lie so far up that it is on none of them (`beamTo`); theirs where the wall ends, over the light. */
   signs: Record<PlaceName, { x: number; y: number }>;
   sign: number;
+  /** Where one place is larger than the others: how large the sign and the cats of each are; and of whom only the sign is left. */
+  signOf?: Record<PlaceName, number>;
+  uOf?: Record<PlaceName, number>;
+  away?: readonly PlaceName[];
   /** What to touch when a place is meant. */
   touch: Record<PlaceName, Area>;
   /** How large a cat lies here when there are few. */
@@ -41,6 +48,8 @@ export interface HouseAt {
 }
 export interface Layout {
   phone: boolean;
+  /** A phone held sideways (low.ts). */
+  low?: boolean;
   W: number;
   H: number;
   /** Pixels to a unit of the drawing. */
@@ -86,7 +95,7 @@ export interface Layout {
   tally: Record<Who, { x: number; y: number }> & { u: number; plate: number; words: Area };
 }
 
-const scaled = (v: unknown, s: number, key = ''): unknown =>
+const scaled = (v: unknown, s: number, key = ''): unknown => key === 'uOf' ? v :
   typeof v === 'number' ? (['u', 'standU', 'k', 'paper', 'beamFrom', 'beamTo'].includes(key) ? v : v * s)
     : Array.isArray(v) ? v.map((x) => scaled(x, s, key))
       : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scaled(x, s, k)]))
@@ -97,7 +106,15 @@ export const LEAST = 24;
 /** So high the faces beside a blanket need to be large enough for their numbers, in two rows. */
 const FACES = 62;
 
-export function layoutOf(width: number, height: number): Layout {
+/** Whether the board is that of a phone held sideways. */
+export const isSideways = (width: number, height: number): boolean => height < 480 && width > height * 1.5;
+
+/** `view`: the one place that is looked at now, on a phone held sideways. `door`: the room of the door, which is a desk's there as well: nobody plays in it. */
+export function layoutOf(width: number, height: number, view: PlaceName | null = null, door = false): Layout {
+  if (!door && isSideways(width, height)) {
+    const s = height / LOW, at = scaled(view ? near(width / s, view) : whole(width / s), s) as Omit<Layout, 's'>;
+    return { ...at, marks: { ...at.marks, high: Math.max(LEAST, at.marks.high), hand: Math.max(LEAST, at.marks.hand) }, s };
+  }
   const phone = width < 700;
   const s = phone ? width / 390 : Math.min(width / 1728, height / 894);
   const plain = phone ? small(height / s) : large(width / s, height / s);
@@ -249,8 +266,8 @@ function small(H: number): Omit<Layout, 's'> {
 
 /** Where two cats fight: in the middle of the garden, near each other and as much larger as it has room for. */
 export interface Ring { mid: number; y: number; half: number; grow: number }
-export function ringOf({ phone, stand: { you, foe }, standU, s }: Pick<Layout, 'phone' | 'stand' | 'standU' | 's'>): Ring {
-  const grow = phone ? 1.36 : 1.65;
+export function ringOf({ phone, low, stand: { you, foe }, standU, s }: Pick<Layout, 'phone' | 'low' | 'stand' | 'standU' | 's'>): Ring {
+  const grow = low ? 1.2 : phone ? 1.36 : 1.65;
   return { mid: (you.x + foe.x) / 2, y: you.y, half: (phone ? 68 : 100) * standU * s * grow, grow };
 }
 
@@ -288,6 +305,16 @@ export function crowd({ round, bowl, signs, sign }: HouseAt & { round: Area }, n
   }
   return best?.cells ?? [];
 }
+/** From so many on they sit there in ranks as for a photograph, each with a face of its own: ten and more lay in a heap in which none could be told from another (a player, 2026-12-29). */
+const RANKS = 7;
+function ranks({ x, y, w, h }: Area, n: number): NonNullable<Seat['cell']>[] {
+  const rows = [1, 2, 3].reduce((best, r) => (Math.min(w / Math.ceil(n / r), h / r) > Math.min(w / Math.ceil(n / best), h / best) ? r : best)), across = Math.ceil(n / rows), size = Math.min(w / across, (h / rows) * 1.2);
+  return Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / across), many = Math.min(across, n - row * across);
+    return { x: x + w / 2 + (i - row * across - many / 2) * size, y: y + (h / rows) * row, w: size, h: h / rows, row };
+  });
+}
+
 /** A sitting cat whose head fills its place, and is no larger than those who lie about the house. Its head and ears are about 64 wide and 66 high in its own units. */
 function inCell(key: string, cell: NonNullable<Seat['cell']>, most: number, s: number): Seat {
   const { size, head: [, up, , big] } = frameOf(key, 'sit'), u = Math.min(most * 1.1, (Math.min(cell.w / 64, cell.h / 66) / (size * big)) * 1.02 / s), z = u * s * size;
@@ -295,7 +322,8 @@ function inCell(key: string, cell: NonNullable<Seat['cell']>, most: number, s: n
 }
 
 /** Where `ids` lie at a place of a house, the first who came first. `sick`: they lie on their backs round the bowl. */
-export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: string) => string, sick = false, s = 1): Seat[] {
+export function seats(house: HouseAt, place: PlaceName, ids: string[], keys: (id: string) => string, sick = false, s = 1): Seat[] {
+  const at = house.uOf ? { ...house, u: house.uOf[place] } : house;
   const n = ids.length, pose = (id: string, i: number) => poseAt(keys(id), place, i);
   if (place === 'couch') {
     const { x, y, w } = at.couch, q = w / 506;
@@ -310,6 +338,7 @@ export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: s
       };
     });
   }
+  if (place === 'sunbeam' && at.sun && n >= RANKS) return ranks(at.sun, n).map((cell, i) => inCell(keys(ids[i]), cell, at.u, s));
   if (place === 'sunbeam') {
     const [a, b, c, d] = at.beam;
     const rows = n <= 2 ? 1 : n <= 6 ? 2 : n <= 12 ? 3 : 4, per = Math.ceil(n / rows);

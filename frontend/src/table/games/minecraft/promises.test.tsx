@@ -184,6 +184,32 @@ it('a golem who guards every lane is struck from the lane one goes to, with no l
   await waitFor(() => expect(sent).toEqual(['hit:0:g']));
 });
 
+// 29: after the press on Again the last page stood there for two seconds. Now the morning of the next match comes over it at once; and if none comes, nobody is left behind it.
+it('Again is answered at once by the first morning, which goes again if no match comes', async () => {
+  const [first] = dealt(world), over = { ...page, last: 1, turn: null, ask: null, moves: [], over: { won: true, cause: 'health', turns: 1 }, steps: [first, { ...first, n: 1, by: 'you', kind: 'strike', label: 'You strike' }] } as unknown as Page;
+  show(over);
+  const again = await waitFor(() => document.querySelector<HTMLElement>('.t-end-again')!, { timeout: 4000 }).then(() => screen.findByText(/^Again on/, {}, { timeout: 4000 }));
+  let fails = (_: Error) => {};
+  vi.stubGlobal('fetch', (url: string) => (url.endsWith('/again') ? new Promise((_, no) => { fails = no; }) : Promise.resolve(new Response(JSON.stringify(over)))));
+  await new Promise((r) => setTimeout(r, 900)); // who still presses "Next" does not leave by it
+  fireEvent.click(again);
+  await waitFor(() => expect([all('.mc-dawn').length, all('.mc-end[data-clears]').length]).toEqual([1, 1]));
+  fails(new TypeError('Failed to fetch'));
+  await waitFor(() => expect([all('.mc-dawn').length, all('.mc-end[data-clears]').length, screen.queryAllByRole('alert').length]).toEqual([0, 0, 1]), { timeout: 12000 });
+}, 30000);
+
+// 29: 12 less 8, and the heart said 10; a player lay dead, and the heart said 4.
+it('the heart says what is left from the hit on, and never a number between', async () => {
+  const seen = new Set<string>(), before: McBoard = { ...world, you: { ...world.you, health: 12 } };
+  await open(before);
+  const number = () => document.querySelector('.mc-life[data-who=you] .t-now')!.textContent!;
+  new MutationObserver(() => seen.add(number())).observe(document.querySelector('.mc-life[data-who=you]')!, { childList: true, subtree: true, characterData: true });
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ ...page, last: 1, steps: [{ ...page.steps[0], n: 1, by: 'foe', kind: 'strike', board: { ...before, you: { ...before.you, health: 4 } }, beats: [{ is: 'player', side: 'you', n: 8, left: 4 }] }] })));
+  fireEvent.click(document.querySelector('.t-end')!);
+  await waitFor(() => expect(number()).toBe('4'), { timeout: 4000 });
+  expect([...seen].filter((n) => !['12', '4'].includes(n))).toEqual([]);
+});
+
 // 24: two struck one after another, the second "−1" lay on the first, and one blow was read where there were two.
 it('of two blows on a player the second number takes the place of the first', async () => {
   const seen: string[] = [];
@@ -198,7 +224,7 @@ it('of two blows on a player the second number takes the place of the first', as
 // 24: a Skinwalker's question took two presses of the mouse; a finger, which cannot point first, is shown what comes of it.
 it.each([['mouse', true], ['touch', false]] as const)('whom a Skinwalker becomes: one press of the %s is enough: %s', async (by, enough) => {
   const start = stand({ hills: ['s'] }, { hills: ['z'] }), becomes = { ...start, cards: { ...start.cards, s: { ...start.cards.s, attack: 4 } } };
-  const sent = show({ ...page, ask: 'choose', steps: dealt({ ...start, asked: { seat: 'you', by: 'Skinwalker', options: ['z', 's'] } }), moves: [move('choose:z', { kind: 'choose', targets: ['z'] }), move('choose:s', { kind: 'choose' })] }, becomes);
+  const sent = show({ ...page, ask: 'choose', steps: dealt({ ...start, asked: { seat: 'you', by: 'Skinwalker', source: 's', options: ['z', 's'] } }), moves: [move('choose:z', { kind: 'choose', targets: ['z'] }), move('choose:s', { kind: 'choose' })] }, becomes);
   await waitFor(() => expect(thing('z')?.dataset.can).toBe('spot'));
   click(thing('z'), 10, 10, by);
   await waitFor(() => expect(enough ? sent.length : all('[data-thing=s] .t-then').length).toBe(1));
@@ -242,7 +268,8 @@ it('a wall says when its player stands before it with nobody on guard, and only 
 // 23: "Tired" stood on the plate and nowhere in what is told of a mob; a card of theirs spoke to you and meant them.
 it('what the plate under a mob says is the first of what is told of it, and one of theirs speaks to you', () => {
   const told = (more: object) => minecraft.about!({ ...stand({ hills: ['g'] }).cards.g, keywords: ['Reach'], says: 'You draw a card.', ...more } as never, 'g', world as never);
-  expect([told({}).line, told({ tired: true }).line, told({ tired: true, frozen: true }).line].map((line) => line!.split(' ')[0])).toEqual(['Attack', 'Tired', 'Frozen']);
+  expect([told({}).line, told({ tired: true }).line, told({ tired: true, frozen: true }).line].map((line) => line!.split(' ')[0])).toEqual(['Monster', 'Tired', 'Frozen']);
+  expect([told({}).plain, told({ side: undefined }).plain]).toEqual([expect.arrayContaining(['Tired', 'Worker', 'Quick']), undefined]); // a note on a mob was a paragraph of 55 words; in the hand each word is explained
   expect([told({ tired: true }).terms, told({}).text, told({ side: 'foe', across: 'They draw a card.' }).text]).toEqual([['Tired', 'Reach'], 'You draw a card.', 'They draw a card.']);
   for (const word of ['Tired', 'Frozen']) expect(minecraft.terms![word]).toBeTruthy();
 });

@@ -262,7 +262,9 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
         card = held.card
         kind = "launch" if card.kind in (C.BOAT, C.MINE) else "play"
         if card.torpedoes > side.torpedoes or card.sonar > side.sonar:
-            why = f"Costs {price_of(card)}. You have {_count(side.torpedoes, 'Torpedo').replace('Torpedos', 'Torpedoes')} and {side.sonar} Sonar"
+            short = [_count(side.torpedoes, "Torpedo").replace("Torpedos", "Torpedoes")] if card.torpedoes > side.torpedoes else []
+            short += [f"{side.sonar} Sonar"] if card.sonar > side.sonar else []
+            why = f"Costs {price_of(card)}. You have {' and '.join(short)}"  # what is missing, and not all there is (2026-12-29)
         elif kind == "launch":
             why = "There is no room at its depths"
         elif card.idle is not None and card.idle(sea, me):

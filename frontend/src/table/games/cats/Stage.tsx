@@ -42,14 +42,14 @@ export interface Spot extends Seat {
   mark?: Mark;
   /** What its tag says; none on a cat that lies in a house. */
   tag?: number | string | null;
-  /** What it is worth to a cat that comes to the hand when none of them is played any more: she had no number to keep, and showed the one printed on her (a player, 2026-12-28). */
-  fresh?: number | string | null;
   covered?: boolean;
   won?: boolean;
   /** Its number was beaten: it is broken. */
   lost?: boolean;
   /** One of your cats asks for another, and it may be this one: it sits up. So far its head is over where it lay, px. */
   asked?: number;
+  /** It lies at a place that is not looked at now. */
+  away?: boolean;
   /** On a couch with many: where its patch stands, from its feet, clear of the others' and of the sign (`MANY`). In a crowd round a bowl: at the corner of its own place. */
   patch?: [number, number];
   /** Its kind changes nothing in this trick: it answers, and is not Fluffy. */
@@ -94,7 +94,7 @@ const MANY = 4;
 /** Where the cats of a house's place lie, those a preview would bring among them, and the shades of those who count there from the other house. `awake`: so many waves of them have sat up. `sits`: who has sat up for a moment, on the part of the page where it lies: nothing goes anywhere. */
 function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], find: (id: string) => CatCard | undefined, who: Who, awake: number, sits: ReadonlySet<string>): Spot[] {
   // At the end they sit up: on a phone held sideways above the panel that comes then, elsewhere a row further down, for they are higher now (the film report, 2026-12-29).
-  const low = at.s < 0.5 && !at.phone, house: HouseAt = who === 'you' && awake > 0 ? { ...at[who], ...(low ? { beamFrom: 0.14, beamTo: 0.5 } : at.phone ? {} : { beamFrom: 0.34 }) } : at[who], out: Spot[] = [];
+  const low = !!at.low || (at.s < 0.5 && !at.phone), away = at[who].away, house: HouseAt = who === 'you' && awake > 0 ? { ...at[who], ...(low ? { beamFrom: 0.14, beamTo: 0.42 } : at.phone ? {} : { beamFrom: 0.34 }) } : at[who], out: Spot[] = [];
   for (const place of PLACES) {
     const guests = zone(`${OTHER[who]}.${place}`).filter((c) => inBoth(find(c.id))).map((c) => ({ ...c, guest: true }));
     const all = [...zone(`${who}.${place}`).map((c) => ({ ...c, guest: false })), ...guests], cats = [...all.filter((c) => !c.ghost), ...all.filter((c) => c.ghost)], sick = place === 'bowl' && board[who].sick;
@@ -111,7 +111,7 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
       const patch: [number, number] | null = c.guest ? null : s.cell ? [s.cell.x + s.cell.w - s.x - crowded(s.cell) * 0.4, s.cell.y + s.cell.h - s.y - crowded(s.cell) * 0.3]
         : place === 'couch' && cats.length >= MANY ? [seat[i].x - s.x, hangs(s.u * at.s) - sewnOn(s.u * at.s) * (seat[i].y < seat[0].y ? 0.9 : 0.35)] : null;
       out.push({
-        ...s, ...(counted ? { pose: 'sit' as const } : {}), ...(patch ? { patch } : {}), id: c.id, ghost: c.ghost, guest: c.guest, card, where: 'house', who, place, mood: sick && !up && !counted ? 'sick' : 'up',
+        ...s, ...(counted ? { pose: 'sit' as const } : {}), ...(patch ? { patch } : {}), id: c.id, ghost: c.ghost, guest: c.guest, card, where: 'house', who, place, away: away?.includes(place), mood: sick && !up && !counted ? 'sick' : 'up',
         z: (who === 'you' ? Z.you : Z.foe) + (s.cell ? (who === 'you' ? [6, 8, 9] : [0, 2, 3])[s.cell.row] /* the first row sits behind the bowl (Board.tsx) */ : Math.max(0, Math.min(rows, Math.round(((s.y - top) / (end - top)) * rows)))),
         box: s.cell ?? { x: s.x + bx, y: s.y + by, w, h },
       });
@@ -159,13 +159,13 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
   const middle = (i: number) => (full ? from + i * far : at.hand.x + at.hand.w / 2 + (i - (n - 1) / 2) * step), leans = (c: Shown) => (at.phone && lies(c) ? -tagAt(find(c.id)?.key ?? 'tabitha', 'loaf', handU * at.s)[0] : 0);
   const rows = n ? rowsUnder(hand.map((c) => (c.ghost ? '' : find(c.id)?.says)), hand.map((_, i) => middle(i)), far, at.marks.hand, [5, at.W - 5]) : [];
   hand.forEach((c, i) => {
-    const mark = c.ghost || last ? undefined : board.marks[c.id], card = find(c.id), lost = mark?.wins === false;
+    const given = c.ghost ? undefined : board.marks[c.id], mark = last ? undefined : given, card = find(c.id), lost = mark?.wins === false;
     const here = middle(i), x = here + leans(c), y = base + (edgeAt(at.lap, here) - at.lap.y) * 0.3;
     const raised = play.raised === c.id && !play.hold, there = play.hold?.source === c.id && play.by === 'tap' ? over : null; // touched, and then a place: it stays where it is
     out.push({
       id: c.id, ghost: c.ghost, card, where: 'hand', who: 'you', x, y, u: handU, flip: false,
       pose: lies(c) ? 'loaf' : 'sit', mood: lost ? 'back' : 'up', z: raised || play.hold?.source === c.id ? Z.raised : Z.hand + i, mark, idle: answers && card?.breed !== 'fluffy', vain: answers && mark?.number !== undefined && inVain(card, mark, trick!.place, rivalHushes, trick!.place ? board.you.counts[trick!.place] : undefined),
-      box: { x: here - far / 2, y: at.hand.y, w: far, h: at.hand.h }, tag: last ? undefined : numberOf(mark, card, there), fresh: last && !c.ghost && board.marks[c.id] ? numberOf(board.marks[c.id], card, null) : undefined, won: mark?.wins === true, nth: i, row: { ...rows[i], x: rows[i].x - here }, turns: there ? 0 : hopMs(i, n, !!better) + HOP_UP + (better ? better.after : 0), couch: better ? n - 1 - i : undefined,
+      box: { x: here - far / 2, y: at.hand.y, w: far, h: at.hand.h }, tag: last && !given ? undefined : numberOf(given, card, there), won: mark?.wins === true, nth: i, row: { ...rows[i], x: rows[i].x - here }, turns: there ? 0 : hopMs(i, n, !!better) + HOP_UP + (better ? better.after : 0), couch: better && !last ? n - 1 - i : undefined,
       aside: up >= 0 && i !== up ? 1 / (i - up) : goes >= 0 && i !== goes ? -0.6 / (i - goes) : 0,
     });
   });
@@ -196,13 +196,13 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
 /** She will be in your hand again. In a look at a move the hand may be unknown. */
 const zoneIn = ({ you }: CatsBoard, id: string) => Array.isArray(you.hand) && you.hand.includes(id);
 
-/** The number on a cat's collar, as it is shown. In the hand one that has changed stays until its cat hops (`turnScene`, `couchScene`), and is turned over then: `way`, upwards or downwards. After the last trick none is asked for any more, and it keeps the one it has. */
-function useTurned({ id, where, tag: is, fresh, turns = 0, couch, ghost, card }: Spot, at: Layout): { tag: Spot['tag']; way?: 'up' | 'down' } {
+/** The number on a cat's collar, as it is shown. In the hand one that has changed stays until its cat hops (`turnScene`, `couchScene`), and is turned over then: `way`, upwards or downwards. After the last trick no cat hops for it, but the number is what the rules give: a couch at +8 stood beside a hand that had not heard of it (a player, 2026-12-29). */
+function useTurned({ id, where, tag: is, turns = 0, couch, ghost, card }: Spot, at: Layout): { tag: Spot['tag']; way?: 'up' | 'down' } {
   const { table, el } = usePlay<CatsBoard>(), hand = where === 'hand' && !ghost, kept = useRef<Spot['tag']>(null), wasBack = useRef(table.lookingBack);
-  // After the last trick a cat keeps the number it had; after a look back, when each would have one of another round, all have their own (a player, 2026-12-28).
-  const tag = is !== undefined || !hand ? is ?? null : (table.lookingBack || wasBack.current ? null : kept.current ?? fresh) ?? card?.number ?? null, now = hand ? tag : null, [shown, show] = useState<{ tag: Spot['tag']; way?: 'up' | 'down' }>({ tag: now });
+  // Where a board gives none it keeps the number it had; after a look back, when each would have one of another round, all have their own (a player, 2026-12-28).
+  const tag = is !== undefined || !hand ? is ?? null : (table.lookingBack || wasBack.current ? null : kept.current) ?? card?.number ?? null, now = hand ? tag : null, [shown, show] = useState<{ tag: Spot['tag']; way?: 'up' | 'down' }>({ tag: now });
   useEffect(() => {
-    if (is !== undefined || fresh != null || table.lookingBack || wasBack.current) kept.current = now; // what is printed on her is no number she had
+    if (is !== undefined || table.lookingBack || wasBack.current) kept.current = now; // what is printed on her is no number she had
   });
   useEffect(() => {
     if (shown.tag === now) return;
@@ -381,7 +381,7 @@ export function Stander({ spot, at, bout, order, waits, stands, veiled, carry = 
   const sewnTop = Math.min(ty + (tagged ? 0 : hangs(u)), at.hand.y - sewn / 2 - box.y - py); // clear of the hand, whose cats are touched there
   return (
     <Thing
-      id={id} ghost={ghost} className="cats-thing" data-where={where} data-hand={where === 'hand' ? '' : undefined} data-up={up ? '' : undefined} data-comes-back={back ? '' : undefined}
+      id={id} ghost={ghost} className="cats-thing" data-away={spot.away ? '' : undefined} data-where={where} data-hand={where === 'hand' ? '' : undefined} data-up={up ? '' : undefined} data-comes-back={back ? '' : undefined}
       data-home={homeOf(spot)} data-waits={waits ? '' : undefined} data-air={air ? '' : undefined} data-own-way={ownWay ? '' : undefined}
       data-leap={where === 'ears' || !leaps ? undefined : Math.round(70 * at.k * s)} data-mood={spot.mood} data-asked={spot.asked === undefined ? undefined : ''} data-crowd={spot.cell ? '' : undefined} data-bout={fights} data-near={stage ?? undefined}
       style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: spot.z, '--nth': order, ...(spot.asked === undefined ? {} : { '--rise': `${spot.asked}px` }), ...(spot.aside ? { '--aside': spot.aside.toFixed(2) } : {}) } as CSSProperties}
@@ -399,12 +399,12 @@ export function Stander({ spot, at, bout, order, waits, stands, veiled, carry = 
           {!air && tag != null && where !== 'ears' && !(spot.lost && fights && !still()) /* it is knocked off (`Knocked`) */ && <Tag key={way ? `${tag}` : ''} r={r} won={spot.won} lost={spot.lost} way={way} style={{ left: tx, top: ty }}>{tag}</Tag>}
           {spot.covered && spot.who === 'foe' && key && <Sign of="peek" size={Math.max(LEAST, r * 1.7)} style={{ position: 'absolute', left: tx, top: ty - r * 2.3, translate: '-50% -50%' }} />}
           {!air && card?.breed && !clears && !ill && spot.patch && patches && createPortal(<span className="cats-patch-of" data-crowd={spot.cell ? '' : undefined} data-look={id} data-small="no" data-ghost={ghost ? '' : undefined} style={{ left: spot.x + spot.patch[0], top: spot.y + spot.patch[1] }}>{where === 'ears' && tag != null && <Tag r={pinned * 0.6} style={{ left: -pinned * 0.6, top: 0 }}>{tag}</Tag>}<Patch of={card.breed} size={where === 'ears' ? pinned : sewn} plain style={where === 'ears' && tag != null ? { position: 'absolute', left: pinned * 0.6, top: 0, translate: '-50% -50%' } : undefined} /></span>, patches)}
-          {!air && card?.breed && !clears && !ill && !(spot.patch && patches) && <Patch of={card.breed} size={sewn} idle={spot.idle} plain={!tagged} counted={!spot.idle} style={{ position: 'absolute', left: tx, top: tagged ? ty : sewnTop, translate: where === 'hand' ? '46% -38%' : tagged ? '35% 20%' : '-50% -50%' }} />}
+          {!air && card?.breed && !clears && !ill && !(spot.patch && patches) && <Patch of={card.breed} size={sewn} idle={spot.idle} plain={!tagged} style={{ position: 'absolute', left: tx, top: tagged ? ty : sewnTop, translate: where === 'hand' ? '46% -38%' : tagged ? '35% 20%' : '-50% -50%' }} />}
         </span>
       </span>
       {where === 'hand' && !ghost && (
         <>
-          {key && <span className="cats-dangle" aria-hidden><Cat k={key} pose="dangle" u={at.hand.u * s * 1.05} live={false} />{[null, ...(places ? PLACES : [])].map((place) => <Tag key={place} r={at.tag} at={place} way={place ? (places![place]! > Math.min(...PLACES.map((p) => places![p]!)) ? 'up' : 'down') : undefined} style={{ left: 0, top: tagAt(key, 'dangle', at.hand.u * s * 1.05)[1] }}>{(place ? places![place] : spot.tag) ?? '?'}</Tag>)}{card?.breed && <Patch of={card.breed} size={at.tag * 1.5} idle={spot.idle} counted={!spot.idle} style={{ position: 'absolute', left: 0, top: tagAt(key, 'dangle', at.hand.u * s * 1.05)[1], translate: '35% 20%' }} />}</span>}
+          {key && <span className="cats-dangle" aria-hidden><Cat k={key} pose="dangle" u={at.hand.u * s * 1.05} live={false} />{[null, ...(places ? PLACES : [])].map((place) => <Tag key={place} r={at.tag} at={place} way={place ? (places![place]! > Math.min(...PLACES.map((p) => places![p]!)) ? 'up' : 'down') : undefined} style={{ left: 0, top: tagAt(key, 'dangle', at.hand.u * s * 1.05)[1] }}>{(place ? places![place] : spot.tag) ?? '?'}</Tag>)}{card?.breed && <Patch of={card.breed} size={at.tag * 1.5} idle={spot.idle} style={{ position: 'absolute', left: 0, top: tagAt(key, 'dangle', at.hand.u * s * 1.05)[1], translate: '35% 20%' }} />}</span>}
           <Marks className="cats-label" says={card?.says} high={spot.row?.size ?? at.marks.hand} wide={spot.row?.w ?? box.w} told={spot.vain ? false : null} style={{ translate: `${spot.row?.x ?? 0}px 0` }} />
         </>
       )}
