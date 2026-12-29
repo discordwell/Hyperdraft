@@ -62,6 +62,13 @@ def a_turn(matches: Iterable[dict[str, Any]], part: str | None = None) -> tuple[
     return mean, 1.96 * off, sum(counts)
 
 
+def against(matches: list[dict[str, Any]], way: str, base: str, lo: int = 1, hi: int = 999) -> tuple[float, float, int]:
+    """What a turn cost more, or less, than those of ``base`` who had the same deals: the mean over the matches both have played, its margin, and how many."""
+    by = {(m["way"], m["learner"], m["k"]): sum(t["cost"] for t in m["turns"]) / len(m["turns"]) for m in matches if m["turns"] and lo <= m["k"] <= hi}
+    apart = [cost - by[base, n, k] for (w, n, k), cost in by.items() if w == way and (base, n, k) in by]
+    return (*spread(apart), len(apart)) if len(apart) > 1 else (0.0, 0.0, len(apart))
+
+
 def blocks(matches: list[dict[str, Any]], size: int) -> list[tuple[int, int]]:
     most = max((m["k"] for m in matches), default=0)
     return [(a, min(most, a + size - 1)) for a in range(1, most + 1, size)]
@@ -85,6 +92,12 @@ def main() -> None:
             m, off, n = a_turn(these)
             row.append(f"{m:6.2f} +-{off:4.2f} ({n:4}) {sum(x['won'] for x in these):3}/{len(these):<3}")
         print(f"{f'{lo}-{hi}' if hi < 999 else 'all':>10} " + "".join(f"{r:>26}" for r in row))
+    if "none" in ways:
+        print("\nthe same deals, against those who remember nothing")
+        half = max(m["k"] for m in matches) // 2
+        for way in ways:
+            if way != "none":
+                print(f"{way:>10} " + "; ".join(f"{name} {d:+.2f} +-{off:.2f} ({n})" for name, lo, hi in (("first half", 1, half), ("second half", half + 1, 999), ("all", 1, 999)) for d, off, n in [against(matches, way, "none", lo, hi)]))
     names = sorted({name for m in matches for t in m["turns"] for name in t["parts"]})
     print("\nby what was decided, first half of the matches against the second")
     half = max(m["k"] for m in matches) // 2
