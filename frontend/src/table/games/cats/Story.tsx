@@ -11,13 +11,13 @@ import type { CatsBoard } from './types';
 export const ROUND = 18;
 
 /** Ten rounds are narrow for a finger: it slides over them, and the line below tells of the one that is under it, at first of the one that
- * turned the match. The line, or that round touched again, leads back to it; a mouse, which sees where it is, goes there at once. */
-export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; onRound: (n: number) => void }) {
+ * turned the match, or, as soon as the page says which cost you the most, of that. The line, or that round touched again, leads back to it; a mouse, which sees where it is, goes there at once. */
+export function Story({ steps, onRound, dearest }: { steps: readonly Step<CatsBoard>[]; onRound: (n: number) => void; dearest?: number | null }) {
   const [picked, pick] = useState<number | null>(null), finger = useRef({ down: false, came: false }), last = steps[steps.length - 1]?.board, rounds = roundsOf(steps);
   if (!last || !rounds.length) return null;
-  const at = turningOf(rounds, last.you.score - last.foe.score, last.rounds), turned = rounds.find((r) => r.round === at), told = rounds.find((r) => r.round === picked) ?? turned, most = Math.max(...rounds.map((r) => Math.abs(r.swing)), 1);
+  const at = dearest ?? turningOf(rounds, last.you.score - last.foe.score, last.rounds), turned = rounds.find((r) => r.round === at), told = rounds.find((r) => r.round === picked) ?? turned, most = Math.max(...rounds.map((r) => Math.abs(r.swing)), 1);
   const cat = (id: string) => last.cards[id] ?? steps.map((s) => s.board.cards[id]).find(Boolean);
-  const heads = rounds.map((r) => tellOf(r, cat).cat); // whom its line tells of
+  const says = told && tellOf(told, cat);
   const tell = (round: number) => {
     if (round === told?.round) return;
     pick(round);
@@ -36,7 +36,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
       <div className="cats-story-row">
         <span className="cats-story-sides" aria-hidden>{(['you', 'foe'] as const).map((who) => <span key={who}><Head k={last[who].head.key} u={0.5} style={{ left: '50%', top: '54%' }} /></span>)}</span> {/* over the line it went your way, under it theirs (what a face there stands for was not said: a player, 2026-12-29) */}
         <div className="cats-story-rounds" data-beside=".cats-story" onPointerDown={slides} onPointerMove={slides}>
-          {rounds.map((r, i) => (
+          {rounds.map((r) => (
             <button
               key={r.round} type="button" data-way={r.swing > 0 ? 'you' : r.swing < 0 ? 'foe' : undefined} data-turned={r === turned ? '' : undefined} data-told={r === told ? '' : undefined}
               onPointerEnter={(e) => e.pointerType === 'mouse' && tell(r.round)} onFocus={(e) => e.currentTarget.matches(':focus-visible') && tell(r.round)}
@@ -48,13 +48,12 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
             >
               <Token place={r.place} size={ROUND} />
               <i />
-              <b className="cats-story-n"><Num size="1em">{r.swing ? `+${Math.abs(r.swing)}` : 0}</Num></b> {/* what the round was worth, on the side it went to; whose doing it was, the one that is told shows by a face. (With a face over each round nobody knew what the faces stood for: five players.) */}
-              <span className="cats-story-cat" data-look={heads[i]}><Head k={cat(heads[i])?.key ?? 'tabitha'} u={0.5} style={{ left: '50%', top: '54%' }} /></span>
+              <b className="cats-story-n"><Num size="1em">{r.swing ? `+${Math.abs(r.swing)}` : 0}</Num></b> {/* what the round was worth, on the side it went to. Whose doing it was shows by a face in the line below: with faces over the rounds nobody knew what they stood for (five players), and one stood on the number of its round (2026-12-29) */}
             </button>
           ))}
         </div>
       </div>
-      {told && <button type="button" className="cats-story-line" onClick={() => onRound(told.n)}><b>Round {told.round}</b>: {tellOf(told, cat).line}.{` ${wentBy(told.swing) || 'Nobody gained on the other'}.`}</button>}
+      {told && says && <button type="button" className="cats-story-line" onClick={() => onRound(told.n)}><span className="cats-story-cat" data-look={says.cat}><Head k={cat(says.cat)?.key ?? 'tabitha'} u={0.3} style={{ left: '50%', top: '54%' }} /></span><b>Round {told.round}</b>: {says.line}.{` ${wentBy(told.swing) || 'Nobody gained on the other'}.`}</button>}
     </div>
   );
 }
