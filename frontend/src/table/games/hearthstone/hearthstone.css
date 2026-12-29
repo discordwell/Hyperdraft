@@ -17,7 +17,7 @@
   --burst: polygon(50% 0%, 61% 15%, 79% 10%, 80% 28%, 98% 35%, 87% 50%, 98% 65%, 80% 72%, 79% 90%, 61% 85%, 50% 100%, 39% 85%, 21% 90%, 20% 72%, 2% 65%, 13% 50%, 2% 35%, 20% 28%, 21% 10%, 39% 15%);
   --shield: polygon(50% 0, 74% 8%, 98% 8%, 97% 50%, 84% 76%, 50% 100%, 16% 76%, 3% 50%, 2% 8%, 26% 8%);
 }
-.t-table[data-game=hearthstone] .t-strip { background: #453d3a; box-shadow: 0 1px 0 #2a2523, 0 2px 9px rgb(0 0 0 / .35); }
+.t-table[data-game=hearthstone] .t-strip { z-index: 43; /* a minion that draws back for its blow lay over who attacks whom */ background: #453d3a; box-shadow: 0 1px 0 #2a2523, 0 2px 9px rgb(0 0 0 / .35); }
 .t-table[data-game=hearthstone] .t-banner span { padding: .14em 1.1em .2em; font-size: clamp(20px, min(3.2vh, 5.4vw), 30px); background: #453d3a; color: #fbeecb; border-radius: 6px; box-shadow: 0 10px 40px rgb(0 0 0 / .5), inset 0 0 0 2px #8a7a5a; }
 .hs { position: absolute; inset: 0; overflow: clip; background: #8c8176; }
 .hs > * { position: absolute; }
@@ -486,6 +486,7 @@
  * sideways the row of six, as tall as the longest words in it, lay over it, and the match could not begin (2026-12-29). `play.mjs` looks at it. */
 .hs[data-phase=mulligan] .hs-controls { z-index: 11; }
 .hs-opening { pointer-events: none; }
+.hs[data-broad][data-phase=mulligan] .hs-disc { visibility: hidden; } /* it lay over the last line of the sixth card */
 .hs-opening > * { pointer-events: auto; }
 .hs-opening { --gap: calc((38 - 3 * var(--n)) * var(--u)); left: 50%; top: calc(164 * var(--u)); z-index: 10; display: flex; justify-content: center; gap: var(--gap); translate: -50% 0; }
 .hs-dealt { width: min(196 * var(--u), (1072 * var(--u) - (var(--n) - 1) * var(--gap)) / var(--n)); border-radius: 0; transition: transform .2s, filter .2s; }

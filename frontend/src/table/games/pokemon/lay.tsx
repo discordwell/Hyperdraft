@@ -35,6 +35,11 @@ export function lays(board: PokemonBoard, laid: Laid): Laying | null {
   return { due, ready: n === due || over, word: n === due ? `Place all ${n}` : over ? `Place ${n}` : `${due - n} left to place` };
 }
 
+/** Nothing is chosen, something could be, and the big button goes on without it ("None", "Nobody", "Strike for 0"): it lies where the attack has just been pressed, and one
+ * press too many gave a whole turn away (2026-12-29). So it is not lit, and its first press asks. "No more" is said after something was chosen. */
+export const leavesOut = ({ ask, phase }: PokemonBoard, laid: Laid, moves: readonly Move[]): boolean => (
+  !!ask?.may_stop && phase !== 'setup' && !laid.size && !ask.picked.length && ask.may_stop !== 'No more' && !(ask.lay?.harm && ask.lay.harm[0] > 0) && moves.some((m) => m.kind !== 'stop' && m.why_not === null));
+
 /** What the button does with so many: "Discard 2", "Bench 2". */
 const doing = (does: string, n: number) => does.replace(/^Put \{\} on the Bench$/, 'Bench {}').replace('{}', String(n));
 
@@ -74,7 +79,8 @@ export function useLaid(id: string): { n: number; energy?: Type; left: number | 
 /** The attack as it is with what is chosen for it: what it does, and whether that is enough. */
 export function useHarm(a: Strike, by: string): Strike {
   const { laid, table } = usePlay<PokemonBoard>(), board = table.step?.board, ask = board?.ask;
-  if (!ask?.lay?.harm || ask.source !== a.name || by !== board!.you.active || !(laid.size || ask.lay.got)) return a; // "up to 240" until one is chosen
+  if (!ask?.lay?.harm || ask.source !== a.name || by !== board!.you.active) return a;
+  if (!laid.size && !ask.lay.got) return { ...a, knocks_out: false }; // "up to 240" until one is chosen: KO stood beside a button that struck for 0 (2026-12-29)
   const now = takes(board!, laid, board!.foe.active!);
   return { ...a, now, now_most: undefined, knocks_out: fallen(board!, laid).includes(board!.foe.active!) };
 }
@@ -88,7 +94,7 @@ export function LaidOn({ id, name }: { id: string; name: string }) {
   const { n, energy } = useLaid(id);
   if (!n) return null;
   const { each, hits } = table.step!.board.ask!.lay!;
-  if (hits) return <Chosen />;
+  if (hits) return <>{hits[id] === 0 && <span className="pk-laid pk-safe" data-say="Nothing of it gets through: it is protected."><b className="pk-counter">0</b></span>}<Chosen /></>;
   return (
     <>
       <span key={n} className="pk-laid">{energy ? <b className="pk-more-energy">+{n}</b> /* the beads themselves lie at its foot already */ : <b className="pk-counter">{each! * n}</b>}</span>
