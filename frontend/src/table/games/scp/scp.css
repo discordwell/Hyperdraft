@@ -73,6 +73,12 @@
 .scp-label { display: flex; align-items: center; justify-content: center; gap: .3em; font-size: calc(26 * var(--u)); white-space: nowrap; pointer-events: none; }
 .scp-label .scp-sign { font-size: .9em; }
 .scp-window { overflow: clip; }
+/* Behind bars, once it is there: they come down when it has flown in (`Reveal`). */
+.scp-window[data-look]::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgb(20 46 40 / .55) 0 calc(1 * var(--u)), #d8e6dc calc(1 * var(--u)) calc(2 * var(--u)), #6f9b8f calc(2 * var(--u)) calc(4 * var(--u)), #2a5348 calc(4 * var(--u)) calc(5 * var(--u)), transparent calc(5 * var(--u)) calc(17 * var(--u))) calc(6 * var(--u)) 0; animation: scp-gate-falls .15s .46s cubic-bezier(.6, 0, 1, .6) backwards; }
+.scp[data-phone] .scp-window[data-look]::after { background: repeating-linear-gradient(90deg, #cfe0d3 0 calc(1 * var(--u)), transparent calc(1 * var(--u)) calc(4 * var(--u))) calc(1.500 * var(--u)) 0; }
+.scp-window[data-first] { animation: scp-window-lit .8s .44s; }
+@keyframes scp-window-lit { 12% { box-shadow: 0 0 calc(34 * var(--u)) calc(8 * var(--u)) rgb(226 255 240 / .95); filter: brightness(1.7); } }
+@keyframes scp-gate-falls { from { transform: translateY(-102%); } }
 .scp-window .t-painting { padding: calc(6 * var(--u)) calc(6 * var(--u)) 0; filter: brightness(1.2); animation: scp-in .5s; }
 
 /* ---- a place: its curtain is light (`glow.ts`), what is known of it lies over that */
@@ -86,6 +92,31 @@
 .scp-cell[data-guards] .scp-laid > .t-painting { left: 36%; width: 64%; }
 .scp-laid-name { position: absolute; z-index: 2; right: 0; bottom: 0; left: 16%; padding: calc(22 * var(--u)) calc(8 * var(--u)) calc(8 * var(--u)); background: linear-gradient(transparent, rgb(12 8 10 / .85) 62%); color: #fff8ea; font-size: calc(17 * var(--u)); line-height: 1.05; text-align: center; text-wrap: balance; }
 .scp-cell[data-guards] .scp-laid-name { left: 36%; }
+/* What the guards see of their own, and the thieves never do. A lie is a picture on cardboard that leans in its cell, propped on a foot; a monster breathes, and faster the hotter it is. */
+.scp-cell[data-guards] .scp-laid[data-lie] > .t-painting { box-sizing: border-box; left: 42%; top: calc(16 * var(--u)); width: 52%; height: calc(100% - 34 * var(--u)); rotate: -1.8deg; transform-origin: 40% 100%; border: solid #d3bc92; border-width: calc(3 * var(--u)) calc(3 * var(--u)) calc(6 * var(--u)); box-shadow: calc(4 * var(--u)) calc(3 * var(--u)) 0 calc(-1 * var(--u)) #8a7250, calc(12 * var(--u)) calc(9 * var(--u)) calc(12 * var(--u)) rgb(0 0 0 / .5); }
+.scp-cell[data-guards] .scp-laid[data-lie]::after { content: ''; position: absolute; left: 60%; bottom: calc(8 * var(--u)); width: 26%; height: calc(9 * var(--u)); background: linear-gradient(#a68c62, #6f5a3b); clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%); }
+.scp-cell[data-guards] .scp-laid[data-lie] > .scp-laid-name { left: 43%; right: 7%; bottom: calc(23 * var(--u)); padding: calc(20 * var(--u)) calc(5 * var(--u)) calc(5 * var(--u)); rotate: -1.8deg; }
+.scp[data-phone] .scp-cell[data-guards] .scp-laid[data-lie] > .t-painting { left: 39%; top: calc(11 * var(--u)); width: 59%; height: calc(100% - 17 * var(--u)); rotate: -.7deg; border-width: calc(2 * var(--u)) calc(2 * var(--u)) calc(3 * var(--u)); box-shadow: calc(2 * var(--u)) calc(3 * var(--u)) calc(4 * var(--u)) rgb(0 0 0 / .55); }
+.scp[data-phone] .scp-cell[data-guards] .scp-laid[data-lie] > .scp-laid-name { left: 40%; right: auto; bottom: auto; padding: calc(14 * var(--u)) calc(4 * var(--u)) 0; rotate: -.7deg; }
+.scp[data-phone] .scp-cell[data-guards] .scp-laid[data-lie]::after { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .scp-cell[data-guards] .scp-laid[data-monster] > .t-painting { transform-origin: 50% 92%; animation: scp-breathes var(--breath, 2.6s) ease-in-out infinite alternate; }
+  .scp-cell[data-guards]:has(> .scp-heats) .scp-laid[data-monster] > .t-painting { animation: scp-starts .5s cubic-bezier(.3, 0, .4, 1), scp-breathes var(--breath, 2.6s) .5s ease-in-out infinite alternate; }
+}
+@keyframes scp-breathes { from { scale: 1; } to { scale: 1.035; } }
+@keyframes scp-starts { 14% { scale: 1.12; filter: brightness(1.9); } 40% { scale: 1.02; } 58% { scale: 1.07; filter: brightness(1.45); } }
+/* As it is laid (`Falls`, `BUILDS`): the cloth falls over all of it, a monster stirs behind it, and it is drawn aside for them alone. */
+.scp-falls-over { position: absolute; inset: 0; z-index: 4; overflow: clip; pointer-events: none; animation: scp-falls-gone var(--laid) both; }
+.scp-falls-over > .scp-cloth { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 0 0; animation: scp-falls-over var(--laid) both; }
+@keyframes scp-falls-over { 0%, 28% { transform: translateY(-103%); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 44% { transform: none; } 48% { transform: scaleY(1.04); } 53%, 80% { transform: none; animation-timing-function: cubic-bezier(.5, 0, .3, 1); } 100% { transform: scaleX(.36); } }
+@keyframes scp-falls-gone { 0%, 95% { opacity: 1; } 100% { opacity: 0; } }
+.scp-falls-over[data-monster]::after { content: ''; position: absolute; left: 26%; top: 14%; width: 56%; height: 78%; border-radius: 48% 52% 40% 44%; background: radial-gradient(closest-side at 44% 38%, rgb(255 176 176 / .62), rgb(255 90 110 / .3) 46%, transparent), radial-gradient(closest-side at 60% 74%, rgb(30 0 8 / .55), transparent); opacity: 0; animation: scp-stirs var(--laid); }
+@keyframes scp-stirs { 0%, 55% { opacity: 0; transform: scale(.7); } 62% { opacity: 1; transform: scale(1.06, 1); } 67% { opacity: .25; transform: scale(.94); } 74% { opacity: 1; transform: translateX(6%) scale(1.14, 1.06); } 82%, 100% { opacity: 0; transform: scale(.8); } }
+.scp-cell[data-guards]:has(> .scp-falls-over) .scp-laid > .t-painting { animation: scp-whole .46s; }
+.scp-cell[data-guards]:has(> .scp-falls-over) .scp-laid[data-lie] > .t-painting { animation: scp-whole .46s, scp-wobbles .4s .66s cubic-bezier(.3, 0, .4, 1); }
+.scp-cell[data-guards]:has(> .scp-falls-over) .scp-laid > .scp-laid-name { animation: scp-in .16s .7s backwards; }
+@keyframes scp-whole { from, to { left: 0; top: 0; width: 100%; height: 100%; rotate: none; border-width: 0; box-shadow: none; } }
+@keyframes scp-wobbles { 0% { rotate: -1.8deg; } 22% { rotate: 4deg; } 50% { rotate: -4.5deg; } 76% { rotate: 0deg; } }
 .scp-laid-known { position: absolute; z-index: 2; top: calc(16 * var(--u)); right: calc(8 * var(--u)); padding: calc(4 * var(--u)); border-radius: 50%; background: rgb(12 30 33 / .8); color: var(--chalk); font-size: calc(24 * var(--u)); }
 .scp-unasked { position: absolute; z-index: 6; left: 50%; top: 50%; translate: -50% -50%; display: flex; align-items: center; gap: .15em; padding: .22em .4em; border-radius: 4px; background: rgb(12 30 33 / .9); color: #f1efe4; font-size: calc(36 * var(--u)); animation: scp-stamped .3s backwards cubic-bezier(.3, 1.6, .5, 1); }
 .scp-scene .scp-unasked { top: 46%; font-size: calc(84 * var(--u)); }
@@ -209,6 +240,50 @@
 .scp-door > .scp-sign { font-size: .92em; }
 .scp-door:not([data-shut]) { color: #4c4a42; opacity: .9; text-shadow: none; }
 .scp-door:not([data-shut]):has(.t-stat) { padding: 0 calc(4 * var(--u)); gap: .22em; border-radius: 4px; background: rgb(243 239 226 / .86); font-size: calc(23 * var(--u)); inset-inline: 12%; }
+/* What door it is: its front as in the corridor (`HouseFront`), from a sheet of all of them. Shut it lies across the way, and the number stands before it on the iron it is made of; open,
+   its leaves are in the wall on both sides, and the plate with its price hangs between them (2026-12-29: they were green slabs with a number, whatever they were). */
+.scp-house-front { position: absolute; inset: 0; overflow: clip; border-radius: 2px; pointer-events: none; }
+.scp-house-front > i { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; overflow: clip; transition: translate .34s cubic-bezier(.6, 0, .3, 1); box-shadow: 0 0 calc(5 * var(--u)) rgb(0 0 0 / .6); }
+.scp-house-front > i + i { left: 50%; }
+.scp-house-front > i::before { content: ''; position: absolute; left: 0; top: 50%; width: 200%; aspect-ratio: 25 / 8; translate: 0 -50%; background: url(./fronts/house.webp) 0 calc(var(--n) * 100% / 14) / 100% 1500%; }
+.scp-house-front > i + i::before { left: -100%; }
+.scp-door.scp-door:not([data-shut]):has(> .scp-house-front) { background: none; }
+.scp-door:not([data-shut]):has(> .scp-house-front)::before { content: ''; position: absolute; inset: 0 14%; border-radius: 3px; background: rgb(243 239 226 / .9); }
+.scp-door:not([data-shut]) > .scp-house-front { inset: 0 -9%; }
+.scp-door:not([data-shut]) > .scp-house-front > i { translate: -61% 0; }
+.scp-door:not([data-shut]) > .scp-house-front > i + i { translate: 61% 0; }
+.scp-door[data-shut] > .scp-house-front > i { translate: 28% 0; }
+.scp-door[data-shut] > .scp-house-front::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #35705f 22%, rgb(47 102 87 / .9) 34%, rgb(47 102 87 / 0) 60%); box-shadow: inset 0 calc(1.5 * var(--u)) 0 rgb(225 240 230 / .6), inset 0 calc(-4 * var(--u)) calc(5 * var(--u)) rgb(0 0 0 / .45); }
+.scp-door[data-shut]:has(> .scp-house-front) { justify-content: flex-start; padding-left: calc(12 * var(--u)); }
+.scp-door:has(> .scp-house-front) > :not(.scp-house-front, .scp-door-toll, .t-fate) { position: relative; z-index: 1; }
+.scp[data-phone] .scp-house-front > i { width: 100%; height: 50%; bottom: auto; }
+.scp[data-phone] .scp-house-front > i + i { left: 0; top: 50%; }
+.scp[data-phone] .scp-door:not([data-shut]) > .scp-house-front > i { translate: 0 -74%; }
+.scp[data-phone] .scp-door:not([data-shut]) > .scp-house-front > i + i { translate: 0 74%; }
+.scp[data-phone] .scp-door:not([data-shut]):has(> .scp-house-front)::before { inset: 11% 0; }
+.scp[data-phone] .scp-house-front > i::before { left: 0; top: 0; width: 100%; height: 200%; aspect-ratio: auto; translate: none; background: url(./fronts/house-tall.webp) calc(var(--n) * 100% / 14) 0 / 1500% 100%; }
+.scp[data-phone] .scp-house-front > i + i::before { top: -100%; }
+.scp[data-phone] .scp-door:not([data-shut]) > .scp-house-front { inset: 0; z-index: 0; }
+.scp[data-phone] .scp-door[data-shut] > .scp-house-front > i { translate: none; }
+.scp[data-phone] .scp-door[data-shut] > .scp-house-front::after { background: linear-gradient(rgb(28 66 56 / .5) 30%, rgb(28 66 56 / .62) 60%, rgb(28 66 56 / .2)); }
+.scp[data-phone] .scp-door[data-shut]:has(> .scp-house-front) { justify-content: center; padding-left: 0; }
+/* A door of yours goes up (`Hangs`): as large as a door, on its hinges, what holds it goes home, and it is small again. */
+.scp-door[data-hangs] { animation: scp-hides 790ms; } /* `BUILDS.flies` and `.door` */
+@keyframes scp-hides { 0%, 29% { visibility: visible; } 30%, 99% { visibility: hidden; } }
+.scp-hangs { z-index: 40; pointer-events: none; filter: drop-shadow(0 calc(26 * var(--u)) calc(30 * var(--u)) rgb(0 0 0 / .55)); }
+.scp-hangs > .scp-leaves { overflow: clip; }
+.scp-hangs .scp-leaves[data-hung] .scp-leaf { transition: none; animation: scp-swings-shut .3s cubic-bezier(.5, 0, .8, .7) backwards; }
+@keyframes scp-swings-shut { 0% { transform: rotateY(calc(var(--side) * 78deg)); } 84% { transform: none; } 92% { transform: rotateY(calc(var(--side) * 6deg)); } }
+.scp-hangs .scp-leaves[data-hung][data-front=lattice] .scp-leaf { animation-name: scp-unfolds; }
+@keyframes scp-unfolds { 0% { transform: scaleX(.12); } 88% { transform: scaleX(1.02); } }
+.scp-hangs .scp-leaves[data-hung][data-front=team] .scp-leaf { animation: none; }
+.scp-hangs .scp-behind-shields { animation: scp-in .1s .3s backwards; }
+.scp-leaves[data-hung] .scp-rod > img { animation: scp-rod-home .1s calc(.3s + var(--i) * 85ms) cubic-bezier(.5, 0, 1, .7) backwards; }
+@keyframes scp-rod-home { from { transform: translateX(var(--back)); } }
+.scp-leaves[data-hung] .scp-beacon::before { animation: scp-lit-once .5s .3s; }
+@keyframes scp-lit-once { 20%, 60% { opacity: 1; } }
+.scp-hangs .scp-leaves[data-hung] .scp-horn { animation: scp-howls .24s .32s ease-in-out 2; }
+.scp-hangs .scp-leaves[data-hung] .scp-screen { animation: scp-screen-out .6s calc(.22s + var(--i) * 24ms) backwards; }
 /* one that is wrecked in the house (The Burning Elevator): its halves break out of the wall, one after the other, and are gone down the shaft */
 .scp-door.scp-door[data-falls] { padding: 0; opacity: 1; background: none; inset-inline: 0; }
 .scp-door[data-fate=leaves] > .t-fate[data-kind=moves] { display: none; } /* one that nobody has closed yet: it does not go home, it is gone (`DoorSlab`) */
@@ -1044,6 +1119,12 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-bar::after { content: ''; position: absolute; inset: auto 0 0; height: 25%; background: radial-gradient(circle, #dfe9df 0 calc(6 * var(--u)), #1d443b calc(7 * var(--u)) calc(9 * var(--u)), transparent calc(10 * var(--u))) 50% 50% / calc(190 * var(--u)) 100%; }
 .scp-bar-t { top: 0; translate: 0 -74%; animation: scp-bar-t calc(170ms * var(--k)) calc(var(--bars) - 170ms * var(--k)) cubic-bezier(.6, 0, 1, .5) both; }
 .scp-bar-b { bottom: 0; scale: 1 -1; translate: 0 74%; animation: scp-bar-b calc(170ms * var(--k)) calc(var(--bars) - 170ms * var(--k)) cubic-bezier(.6, 0, 1, .5) both; }
+/* Once they are down it throws itself against the shutters, and they hold. */
+.scp-bar::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 70%, rgb(255 244 214 / .55)); opacity: 0; animation: scp-struck calc(300ms * var(--k)) var(--runs); }
+.scp-reveal[data-outcome=locked]:not([data-gone]) .scp-bar-t { animation: scp-bar-t calc(170ms * var(--k)) calc(var(--bars) - 170ms * var(--k)) cubic-bezier(.6, 0, 1, .5) both, scp-rattles calc(300ms * var(--k)) var(--runs); }
+.scp-reveal[data-outcome=locked]:not([data-gone]) .scp-bar-b { animation: scp-bar-b calc(170ms * var(--k)) calc(var(--bars) - 170ms * var(--k)) cubic-bezier(.6, 0, 1, .5) both, scp-rattles calc(300ms * var(--k)) var(--runs); }
+@keyframes scp-struck { 16% { opacity: 1; } 60%, 100% { opacity: 0; } }
+@keyframes scp-rattles { 14% { transform: translateY(calc(-16 * var(--u))) rotate(-.25deg); } 34% { transform: translateY(calc(9 * var(--u))) rotate(.15deg); } 56% { transform: translateY(calc(-4 * var(--u))); } 78% { transform: none; } }
 .scp-reveal[data-gone] :is(.scp-ashes, .scp-torn) { opacity: 0; transition: opacity .1s; }
 .scp-reveal[data-gone] .scp-bar { translate: 0 0; transition: translate .1s cubic-bezier(.6, 0, 1, .6); } /* shut for good, and carried off */
 .scp-reveal[data-gone] .scp-reveal-words { opacity: 0; transition: opacity .08s; animation: none; }
@@ -1159,7 +1240,8 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 }
 @keyframes scp-lunges { /* against the shutters, as they fall */
   0% { transform: scale(1.24); animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 12% { transform: scale(1.03); animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
-  26% { transform: scale(1.22) translate(0, 1.2%); animation-timing-function: cubic-bezier(.1, .7, .3, 1); } 33% { transform: scale(1.08) translate(0, -.6%); } 38% { transform: scale(1.11); animation-timing-function: linear; } 100% { transform: scale(1.05); }
+  26% { transform: scale(1.22) translate(0, 1.2%); animation-timing-function: cubic-bezier(.1, .7, .3, 1); } 32% { transform: scale(1.07) translate(0, -.6%); } 34.500% { transform: scale(1.04); animation-timing-function: cubic-bezier(.6, 0, 1, .5); }
+  37% { transform: scale(1.3) translate(0, 1.6%); animation-timing-function: cubic-bezier(.1, .7, .3, 1); } /* and once more when they are down: `runs` */ 45% { transform: scale(1.07) translate(0, -.5%); } 52% { transform: scale(1.09); animation-timing-function: linear; } 100% { transform: scale(1.04); }
 }
 @keyframes scp-looks { 0% { transform: scale(1.14); animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 12% { transform: scale(1.06); animation-timing-function: linear; } 100% { transform: none; } }
 @keyframes scp-near { from { transform: scale(1.05); } to { transform: scale(1.12); } }
