@@ -12,8 +12,8 @@ const nameOf = (of: Sprite): string | undefined => [of, SAME[of], STANDS_IN[of]]
 export const painted = (of: Sprite): string | undefined => PAINTED[nameOf(of) ?? ''];
 
 /** What a painted thing does as it lands. */
-export type Kind = 'ember' | 'drop' | 'gear' | 'leaf' | 'claws';
-const KIND: Record<string, Kind> = { ember: 'ember', sun: 'ember', drop: 'drop', wave: 'drop', gear: 'gear', coin: 'gear', leaf: 'leaf', petal: 'leaf', feather: 'leaf', root: 'leaf', claws: 'claws', blade: 'claws', scythe: 'claws', jaw: 'claws' };
+export type Kind = 'ember' | 'drop' | 'gear' | 'leaf' | 'claws' | 'moon';
+const KIND: Record<string, Kind> = { ember: 'ember', sun: 'ember', drop: 'drop', wave: 'drop', gear: 'gear', coin: 'gear', leaf: 'leaf', petal: 'leaf', feather: 'leaf', root: 'leaf', claws: 'claws', blade: 'claws', scythe: 'claws', jaw: 'claws', moon: 'moon' };
 /** The drops are painted as rain: blood and poison are the same in another colour. */
 const TINT: Record<string, string> = { '#c22a45': 'hue-rotate(143deg) saturate(1.25)', '#a273ea': 'hue-rotate(52deg)' };
 /** Whether `Strike` draws it: it has a painting, and that has a way to land. */
@@ -37,8 +37,17 @@ export function burstOf(card: Card | undefined, form: Card | undefined): Burst |
   const much = (l: Light) => needs.filter((n) => n === l).length + (throws.includes(l) ? 0.5 : 0), most = [...needs].sort((a, b) => much(b) - much(a))[0];
   return most && BY_LIGHT[most];
 }
-export function giantOf(card: Card | undefined, form: Card | undefined): string | undefined {
+/** The painting of a giant's blow: where its heart is in it, as shares of its square, and the light of that. All are thrown to the right. Leaf and sun have none of their
+ * own yet: the torn cloth of the moon is leaves in green, and the fire a sun in gold. */
+interface Giant { src: string; heart: readonly [number, number]; light: string; tint?: string }
+const GIANTS: Record<Burst, Omit<Giant, 'src'> & { as?: Burst }> = {
+  fire: { heart: [0.25, 0.53], light: '#ffb14a' }, rain: { heart: [0.15, 0.62], light: '#a8e2ff' }, brass: { heart: [0.27, 0.54], light: '#ffd9a0' }, moon: { heart: [0.17, 0.49], light: '#b98cff' },
+  leaf: { heart: [0.17, 0.49], light: '#cdf08a', as: 'moon', tint: 'hue-rotate(-190deg) saturate(1.1) brightness(1.6)' }, sun: { heart: [0.25, 0.53], light: '#ffe68a', as: 'fire', tint: 'hue-rotate(22deg) saturate(1.1) brightness(1.35)' },
+};
+export function giantOf(card: Card | undefined, form: Card | undefined): Giant | undefined {
   const burst = burstOf(card, form);
-  return burst && PAINTED[`giant.${burst}`];
+  if (!burst) return undefined;
+  const { as, tint, ...giant } = GIANTS[burst], own = PAINTED[`giant.${burst}`], src = own ?? PAINTED[`giant.${as}`];
+  return src ? { ...giant, src, tint: own ? undefined : tint } : undefined;
 }
 export const allPainted: readonly string[] = Object.values(PAINTED);

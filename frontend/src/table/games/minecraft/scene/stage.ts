@@ -239,6 +239,10 @@ export function paintBackdrop(canvas: HTMLCanvasElement, { hour, station }: Pick
   });
 }
 
+/** Where on the page whoever is held hangs: so far from the pointer; `beside` whom it will strike, wherever the pointer is on them; and right of `far.from` so far to the left of the
+ * pointer, so that one sees at whom of theirs one points. It hung over them and hid them, with its numbers on theirs (29 December 2026). */
+export interface Wish { dx?: number; dy?: number; beside?: { x: number; y: number } | null; far?: { from: number; by: number } }
+
 export class Stage {
   private painter: Painter | null;
   private worker: Worker | null = null;
@@ -273,7 +277,7 @@ export class Stage {
   private dpr = 1;
   private pointer: { x: number; y: number } | null = null;
   private held: { id: string; dx: number; dy: number; x: number; y: number; px: number; py: number; lean: number; since: number; at?: P3; size?: number; stays?: boolean } | null = null;
-  private wish = { dx: 0, dy: 0 };
+  private wish: Wish = {};
   private pointed: string | null = null;
   private whole = false; // the land lies there in its present light
   /** Who stands on the land can be seen; the land itself is the painting of it until `onReady`. */
@@ -393,11 +397,11 @@ export class Stage {
       } else if (throws && before && a.as === 'thing' && !a.fade && !calm() && (!was || was.gone) && this.live.has(throws)) {
         goes.set(a.id, { after: this.toss(this.live.get(throws)!, a, t), ms: 140, by: null });
       } else if (!was || was.gone) {
-        const card = out?.id === a.id && before && a.as !== 'monster' && this.places && !calm() ? this.overPage(a, out.x, out.y) : null;
+        const card = out?.id === a.id && before && this.places && !calm() ? this.overPage(a, out.x, out.y) : null; // a monster too: it rose from the ground far from the card one was looking at (29 December 2026)
         const after = card ? STEPS_OUT : COMES * LANDS;
         this.live.set(a.id, { a, from: a.at, moved: 0, takes: SLIDE, by: GOES, born: before && !a.fade && !card && !calm() ? t : -1e6, hurt: 0, force: 0, dir: [0, 0], let: card ? { ...card, t, ms: STEPS_OUT } : undefined });
         if (before && !a.fade) {
-          if (a.as !== 'monster') this.lands(a, t + after);
+          if (a.as !== 'monster' || card) this.lands(a, t + after);
           goes.set(a.id, { after, ms: 140, by: null });
         }
       } else {
@@ -500,8 +504,8 @@ export class Stage {
   }
 
   /** One of the figures goes with the pointer, a little off it while it hangs over something. */
-  hold(id: string | null, pointer: { x: number; y: number } | null, dx = 0, dy = 0) {
-    this.wish = { dx, dy };
+  hold(id: string | null, pointer: { x: number; y: number } | null, wish: Wish = {}) {
+    this.wish = wish;
     if (id !== this.held?.id) {
       this.letGo();
       this.held = id && pointer ? { id, dx: 0, dy: 0, x: pointer.x, y: pointer.y, px: pointer.x, py: pointer.y, lean: 0, since: this.now() } : null;
@@ -1204,10 +1208,11 @@ export class Stage {
       }
       const hand = this.held?.id === id ? this.held : null;
       if (hand) {
-        const p = hand.stays ? hand : this.pointer!;
+        const { beside, far } = this.wish, p = hand.stays ? hand : beside ?? this.pointer!;
         const e = Math.min(1, gap / 70);
-        hand.dx += (this.wish.dx - hand.dx) * e;
-        hand.dy += (this.wish.dy - hand.dy) * e;
+        const [dx, dy] = hand.stays || beside ? [0, 0] : [far && p.x > far.from ? -far.by : this.wish.dx ?? 0, this.wish.dy ?? 0];
+        hand.dx += (dx - hand.dx) * e;
+        hand.dy += (dy - hand.dy) * e;
         // it follows a little behind, and hangs back the more the faster it is taken along
         const after = quiet ? 1 : 1 - Math.exp(-gap / 38);
         const was = hand.px;

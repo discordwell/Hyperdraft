@@ -3,7 +3,7 @@ import type { Preview } from '../../here';
 import { changeAt, fatesOf, patched } from '../../kit/compare';
 import { still } from '../../kit/motion';
 import type { Beat, Move, Step, Who } from '../../types';
-import { BED_MS, COMING_MS, LAST_MS, MOBS, WAKE_MS, blasts, comingOf, dies, known, other, standsAt, type BedAt, type Mats, type McBoard, type McCard, type Stuff } from './board';
+import { BED_MS, COMING_MS, LAST_MS, MOBS, WAKE_MS, blasts, comingOf, dies, guardsFrom, known, other, standsAt, type BedAt, type Mats, type McBoard, type McCard, type Stuff } from './board';
 
 type Log = {
   is: string; id?: string; side?: Who; lane?: number; was?: number; target?: string; n?: number; left?: number; now?: number;
@@ -43,9 +43,10 @@ export const meets = (board: McBoard, by: Who, lane: number, striker?: McCard): 
 
 /** Whose armor takes its share of a strike of yours: of whoever it falls on in the end, and yours, if you strike a mob that strikes back. Three of
  *  a sword on somebody in armor took nothing, and that was to be read only afterwards, on a heart that had stayed as it was (2026-12-24). */
-export function armored(board: McBoard, { kind, source, targets, placement }: Move, then: McBoard): Record<Who, boolean> {
+export function armored(board: McBoard, move: Move, then: McBoard): Record<Who, boolean> {
+  const { kind, source, targets, placement } = move;
   if (kind !== 'strike' && kind !== 'hit') return { you: false, foe: false };
-  const { you, foe, cards } = board, lane = /^base(\d)$/.exec(placement ?? '')?.[1], victim = cards[targets[0]];
+  const { you, foe, cards } = board, whom = guardsFrom(move, board), lane = whom ? undefined : /^base(\d)$/.exec(placement ?? '')?.[1], victim = cards[whom ?? targets[0]];
   const falls = targets.includes(foe.id) || (lane !== undefined && meets(board, 'you', Number(lane), cards[source ?? '']) === foe.id) || then.foe.health < foe.health;
   const back = kind === 'hit' && !!victim && MOBS.has(victim.kind) && !!victim.attack && !cards[you.gear.weapon ?? '']?.keywords.includes('Ranged');
   return { you: you.armor > 0 && back, foe: foe.armor > 0 && falls };
@@ -233,7 +234,8 @@ const words = (mats: Mats, sign = '+') => Object.entries(mats).filter(([, n]) =>
 
 /** What was played is no longer held up over the board from the moment it does something there; an event is spent with it. */
 export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard>): Beat | null {
-  const told = beatOf(raw, board, step);
+  const told = isLate(step, raw) ? null : beatOf(raw, board, step);
+  if (told?.words && !still()) told.seen = true; // it happens there: the sky darkens, the stone goes over, the card is torn; the word for it lay across the lanes
   if (told?.kind === 'cast') return told; // its card stays where it is until what comes out of it is there
   const { by, source } = step;
   const bed = told?.bed as BedAt | undefined, drives = bed && drivesOn(step, raw, board[bed.who].bed);
@@ -305,7 +307,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       if (!there) return null;
       const set = fallen([id, ...fall]);
       const goes = !!breaks && [id, ...fall].includes(breaks);
-      return { kind: 'die', ...(doesOf(step, board).destroys.includes(id) && { says: null }), lasts: goes ? ofBeat(BED_MS.flies + BED_MS.still) : lasts, bed, breaks: goes, tnt, set };
+      return { kind: 'die', ...(doesOf(step).destroys.some((l) => l.id === id) && { says: null }), lasts: goes ? ofBeat(BED_MS.flies + BED_MS.still) : lasts, bed, breaks: goes, tnt, set };
     }
     case 'wake': {
       const lost = [...new Set(Object.values(board[side].gear))].flatMap((g) => (g && known(board.cards[g]) ? [board.cards[g].name] : []));
@@ -368,15 +370,24 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
   }
 }
 
+/** The match is decided before this: nothing is dug, counted or drawn any more. Their pickaxe brought "+4 wood" in the largest letters of the match after I had fallen (29 December 2026). */
+const isLate = ({ beats, board }: Step<McBoard>, raw: Raw): boolean => {
+  const all = beats as unknown as Log[], end = all.findIndex(({ is, side = 'you', left, now }) => (is === 'player' && !left && board[side].health <= 0) || (is === 'oil' && Number(now) >= board[side].oil_limit));
+  return end >= 0 && all.indexOf(raw as unknown as Log) > end;
+};
+
 /** What a step does beside a blow, for its own sentence: what it puts into the stock of who makes it, and what of the other side's it destroys. "You play Strip Mine" said nothing of six kinds
  * of stuff, and a Wall was gone after "plays Ender Dragon on the front forest square of your base" (29 December 2026). */
-function doesOf({ kind, by, targets, beats }: Step<McBoard>, before: McBoard): { gets: Mats; destroys: string[] } {
+function doesOf(step: Step<McBoard>): { gets: Mats; destroys: Log[] } {
+  const { kind, by, targets, beats } = step;
   const all = beats as unknown as Log[], gets: Mats = {}, digs = /^(mine|work|end_turn)$/.test(kind); // a dig says so already
-  if (!digs && !all.some((l) => l.is === 'rob')) for (const l of all) if (l.is === 'gain' && l.side === by) for (const [what, n] of Object.entries(l.mats ?? {})) gets[what as Stuff] = (gets[what as Stuff] ?? 0) + (n ?? 0);
+  if (!digs && !all.some((l) => l.is === 'rob')) for (const l of all) if (l.is === 'gain' && l.side === by && !isLate(step, l as unknown as Raw)) for (const [what, n] of Object.entries(l.mats ?? {})) gets[what as Stuff] = (gets[what as Stuff] ?? 0) + (n ?? 0);
   const struck = kind !== 'play' || all.some((l) => /^(strike|hit)$/.test(l.is)), hurt = new Set(all.flatMap((l) => (l.is === 'hurt' ? [l.id] : [])));
-  const destroys = struck ? [] : all.flatMap((l) => (l.is === 'die' && l.id && !hurt.has(l.id) && !targets.includes(l.id) && known(before.cards[l.id]) && before.cards[l.id].side !== by ? [l.id] : []));
+  const destroys = struck ? [] : all.flatMap((l) => (l.is === 'die' && l.name && !hurt.has(l.id) && !targets.includes(l.id!) && l.side !== by ? [l] : []));
   return { gets, destroys };
 }
+/** Whether that sentence names what is gone (`GameModule.saysGone`). */
+export const saysGone = (step: Step<McBoard>, name: string): boolean => doesOf(step).destroys.some((l) => l.name === name);
 /** "Wall and 2 Torches". */
 const listed = (names: string[]): string => {
   const said = [...new Set(names)].map((name) => { const n = names.filter((one) => one === name).length; return n > 1 ? `${n} ${name}${/(ch|s|x)$/.test(name) ? 'es' : 's'}` : name; });
@@ -392,7 +403,7 @@ export function tell(step: Step<McBoard>, before: McBoard): string {
   if (mob && step.kind === 'strike') return `· ${known(who) ? who.name : mob[1]} strikes ${mob[3]}`;
   if (mob && ['strike', 'work', 'step'].includes(step.kind)) return `has ${mob[1]} ${mob[2].slice(0, -1)} ${mob[3]}`;
   const plain = said.replace(/^(You|They) strike/, 'strikes').replace(/^(Mine|Play|Craft)\b/, (verb) => `${verb.toLowerCase()}s`).replace(' yourself', '');
-  const { gets, destroys } = doesOf(step, before), got = words(gets).replaceAll('  ', ', '), card = step.board.cards[step.source ?? ''];
-  if (destroys.length && known(card)) return `plays ${card.name} and destroys ${step.by === 'foe' ? 'your' : 'their'} ${listed(destroys.map((id) => before.cards[id].name))}`; // where it stands one sees; a phone's line has no room for both
+  const { gets, destroys } = doesOf(step), got = words(gets).replaceAll('  ', ', '), card = step.board.cards[step.source ?? ''];
+  if (destroys.length && known(card)) return `plays ${card.name} and destroys ${step.by === 'foe' ? 'your' : 'their'} ${listed(destroys.map((l) => l.name!))}`; // where it stands one sees; a phone's line has no room for both
   return plain === said && step.kind === 'choose' ? `chooses: ${said}` : got ? `${plain} (${got})` : plain; // in brackets, which a phone's line leaves out
 }

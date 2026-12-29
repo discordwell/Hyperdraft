@@ -63,21 +63,25 @@ function smallOf(beat: CatBeat | null, more: Record<Who, number>): Share[] {
 
 /** The numbers on the two plates, each change at its own time and none before the one that came first. */
 function usePlates({ you, foe }: CatsBoard) {
-  const [scores, show] = useState({ you: you.score, foe: foe.score }), due = useRef({ you: { at: 0, timers: [] as ReturnType<typeof setTimeout>[] }, foe: { at: 0, timers: [] as ReturnType<typeof setTimeout>[] } });
+  const [scores, show] = useState({ you: you.score, foe: foe.score }), due = useRef({ you: { at: 0, last: 0, shown: 0, timers: [] as ReturnType<typeof setTimeout>[] }, foe: { at: 0, last: 0, shown: 0, timers: [] as ReturnType<typeof setTimeout>[] } });
   const set = (who: Who, n: number) => show((was) => (was[who] === n ? was : { ...was, [who]: n }));
   /** `ms` 0: now, whatever was still on its way. */
   const puts = (who: Who, n: number, ms: number, then?: () => void) => {
-    const now = performance.now(), mine = due.current[who];
+    const now = performance.now(), mine = due.current[who], nth = ++mine.last;
     if (ms <= 0) {
       mine.timers.splice(0).forEach(clearTimeout);
       mine.at = now;
+      mine.shown = nth;
       set(who, n);
       return;
     }
     mine.at = Math.max(mine.at, now + ms);
     const timer = setTimeout(() => {
       mine.timers = mine.timers.filter((t) => t !== timer);
-      set(who, n);
+      if (nth > mine.shown) { // two that are due at once come in either order: a clock knows no part of a millisecond
+        mine.shown = nth;
+        set(who, n);
+      }
       then?.();
     }, mine.at - now);
     mine.timers.push(timer);

@@ -78,6 +78,8 @@ export interface Cell {
   lies?: Lie[];
   lies_by?: LieBy[];
   takes?: Takes;
+  /** The same with what the closed doors do on the way that the thieves can only walk through, if there are any. */
+  way?: Takes;
 }
 
 /** The least and the most that opening a place can take from the thieves, over every card that may lie there: a monster can take some too. */
@@ -111,6 +113,8 @@ export interface Run {
   office: boolean;
   /** The guards can close no more doors this time (The Broken Curfew). */
   dark?: boolean;
+  /** What turning back here and now brings the thieves, money (The Quiet Motorcade). */
+  back?: number;
   at: number;
   met: number;
   path: string[];
@@ -155,7 +159,8 @@ export interface Scp extends Board {
   ended?: Who | null;
   you: SideState;
   foe: SideState;
-  office: Cell & { open_to_run: boolean };
+  /** `maybe`: what the thieves have seen in there and lost sight of, for the guards have laid a card since. */
+  office: Cell & { open_to_run: boolean; maybe?: { name: string; art: string }[] };
   cells: Cell[];
   unseen: Unseen;
   /** To thieves whose turn it is: the most cards the guards can burn in their own next turn, and with which of the cards not seen yet. */
@@ -191,10 +196,16 @@ export const cellOf = (board: Scp, { placement, targets }: Pick<Move, 'placement
   placement ?? placesOf(board).find(({ doors }) => doors.some((d) => targets.includes(d)))?.place ?? null;
 
 /** The place a point is over, and the move a match, a lamp or one of the crew makes there. */
+const placeUnder = (under: Element | null) => under?.closest<HTMLElement>('[data-place]')?.dataset.place?.replace(/^door\//, 'cell/');
+/** Why a match or a lamp does nothing there: the second one carried to the office went back into its box without a word (2026-12-29). */
+export const refusedUnder = (moves: readonly Move[], under: Element | null): { why: string; place: string } | null => {
+  const place = placeUnder(under), why = place && moves.find((m) => m.source === null && m.kind === 'run' && m.placement === place && m.why_not !== null)?.why_not;
+  return place && why ? { why, place: `place:${place}` } : null;
+};
 export function moveAt(moves: readonly Move[], under: Element | null): Move | null {
   const own = under?.closest<HTMLElement>('[data-move]')?.dataset.move;
   if (own) return moves.find((m) => m.id === own && m.why_not === null) ?? null;
-  const place = under?.closest<HTMLElement>('[data-place]')?.dataset.place?.replace(/^door\//, 'cell/');
+  const place = placeUnder(under);
   const there = place ? moves.filter((m) => m.source === null && m.placement?.replace(/^heat\//, 'cell/') === place && m.why_not === null && !m.targets.length) : [];
   return there.find((m) => m.kind === 'heat') ?? there[0] ?? null; // a lamp is heat, also where the lock is ready
 }

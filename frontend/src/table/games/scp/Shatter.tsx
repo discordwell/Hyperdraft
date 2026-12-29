@@ -1,8 +1,7 @@
 /** A door that is broken: cracks run out from where it was struck, what is in the middle falls inwards in pieces, and a jagged edge stays, for the door still
  *  stands there afterwards (a film, 2026-12-29: it slid open whole, like one that somebody had the key to). All of it hangs on `--gives` of the scene. */
 import type { CSSProperties } from 'react';
-import { Painting } from '../../kit';
-import { focusOf } from './Face';
+import { DoorPainting } from './DoorPainting';
 import type { Card } from './types';
 
 /** Where it is struck, and the edge of the hole round it, in hundredths of the doorway. It goes down to the floor: they walk through it. */
@@ -22,7 +21,7 @@ const PIECES = EDGE.map((from, i) => {
 const CRACKS = EDGE.map(([x, y], i) => `M${HIT[0]} ${HIT[1]}L${(HIT[0] + (x - HIT[0]) * 0.55 + (i % 2 ? 2.6 : -2.6)).toFixed(1)} ${(HIT[1] + (y - HIT[1]) * 0.5 + (i % 3 ? 2 : -2)).toFixed(1)} ${x} ${y}`);
 
 export function Shatter({ door }: { door: Card }) {
-  const painted = <Painting art={door.art} width={700} focus={focusOf(door)} />;
+  const painted = <DoorPainting door={door} />;
   return (
     <div className="scp-shatter" aria-hidden>
       <div className="scp-rim" style={{ clipPath: RIM }}>{painted}</div>

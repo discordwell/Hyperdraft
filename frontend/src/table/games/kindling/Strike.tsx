@@ -1,16 +1,17 @@
 /** The painted strikes. One large thing goes at the enemy, as large as the blow is hard, a few small ones after it; and what it is made of says what it does where it
- * lands: fire bursts, rain breaks, a wheel bites and springs back in sparks, leaves scatter, claws tear and stay for a blink. */
+ * lands: fire bursts, rain breaks, a wheel bites and springs back in sparks, leaves scatter, a crescent cuts and shivers, claws tear and stay for a blink. What one of
+ * the vast throws only flies: what it does there is `Giant`, one painting and nothing beside it. */
 import type { CSSProperties } from 'react';
 import type { Sprite, Thrown } from './blows';
-import { painted, strikesAs, type Kind } from './strikes';
+import { painted, strikesAs, type giantOf, type Kind } from './strikes';
 import { Sparks, jitter, px, type Point } from './Throw';
 
 /** So far along it, from its tail to its head, is what touches first. */
-const HEAD: Record<Kind, number> = { ember: 0.86, drop: 0.78, leaf: 0.7, gear: 0.5, claws: 0.5 };
+const HEAD: Record<Kind, number> = { ember: 0.86, drop: 0.78, leaf: 0.7, gear: 0.5, claws: 0.5, moon: 0.9 };
 /** How large it is against the others. */
-const LARGE: Record<Kind, number> = { ember: 1.12, drop: 1, leaf: 1, gear: 0.8, claws: 1.3 };
-const FLASH: Record<Kind, string> = { ember: '#ff9a3c', drop: '#7fc4ff', leaf: '#e6d36a', gear: '#ffc257', claws: '#ff6a4d' };
-const SPARK: Partial<Record<Kind, readonly string[]>> = { ember: ['#fff3b0', '#ffb347', '#ff6b2c'], gear: ['#fffbe0', '#ffd23a', '#ff9a3c'] };
+const LARGE: Record<Kind, number> = { ember: 1.12, drop: 1, leaf: 1, gear: 0.8, claws: 1.3, moon: 0.9 };
+const FLASH: Record<Kind, string> = { ember: '#ff9a3c', drop: '#7fc4ff', leaf: '#e6d36a', gear: '#ffc257', claws: '#ff6a4d', moon: '#b98cff' };
+const SPARK: Partial<Record<Kind, readonly string[]>> = { ember: ['#fff3b0', '#ffb347', '#ff6b2c'], gear: ['#fffbe0', '#ffd23a', '#ff9a3c'], moon: ['#fdf4ff', '#c9a2ff', '#8a5cf0'] };
 
 /** `wide`: of the great one, from a blow of 1 to one of 7 and more. */
 const wideOf = (f: number, unit: number) => (112 + 196 * f) * unit;
@@ -34,10 +35,11 @@ function way(from: { x: number; y: number }, to: { x: number; y: number }, up: n
   };
 }
 
-export function Strike({ t, from, to, unit, d, lands, f }: { t: Thrown; from: Point; to: Point; unit: number; d: number; lands: number; f: number }) {
+export function Strike({ t, from, to, unit, d, lands, f, only }: { t: Thrown; from: Point; to: Point; unit: number; d: number; lands: number; f: number; /** It only flies there. */ only?: boolean }) {
   const { kind, tint } = strikesAs(t.sprite, t.colour), w = wideOf(f, unit) * LARGE[kind], of = t.sprite;
   const hit = { x: to.x - d * to.w * 0.12, y: to.y - to.h * 0.04 }, takes = Math.max(200, lands * 0.62), few = Math.round(1 + 4 * f);
   const small = (n: number, draw: (i: number, r: (k: number) => number) => React.ReactNode) => Array.from({ length: n }, (_, i) => draw(i, (k) => jitter(i, k)));
+  if (only && (kind === 'claws' || t.act === 'rise')) return null;
   if (kind === 'claws') {
     const n = t.n && t.n > 1 ? 2 : 1; // the second one the other way
     return <>
@@ -48,7 +50,7 @@ export function Strike({ t, from, to, unit, d, lands, f }: { t: Thrown; from: Po
   if (t.act === 'back') { // drunk out of whom it struck, and home
     return <>{small(2 + Math.round(3 * f), (i, r) => {
       const start = { x: to.x + r(1) * to.w * 0.3, y: to.y + r(2) * to.h * 0.3 };
-      return <One key={i} kind={kind} of={of} tint={tint} w={w * (0.34 + (r(3) + 0.5) * 0.16)} act="flies" ms={300} delay={lands - 30 + i * 46} style={way(start, from, (40 + r(4) * 40) * unit, -d)} />;
+      return <One key={i} kind={kind} of={of} tint={tint} w={w * (0.34 + (r(3) + 0.5) * 0.16)} act="flies" ms={300} delay={lands + (only ? 260 : -30) + i * 46} style={way(start, from, (40 + r(4) * 40) * unit, -d)} />;
     })}</>;
   }
   if (t.act === 'rise') { // flames out of the cloth round it
@@ -64,15 +66,31 @@ export function Strike({ t, from, to, unit, d, lands, f }: { t: Thrown; from: Po
       return <One key={`s${i}`} kind={kind} of={of} tint={tint} w={w * (0.3 + (r(3) + 0.5) * 0.22)} act="flies" ms={takes} delay={lands - takes + 34 + i * 26} style={{ ...way(first(r(4) * 120), at, falls ? 0 : (t.arc ?? 30) * unit * (0.6 + r(5)), d), ...(kind === 'gear' && spins) }} />;
     })}
     <One kind={kind} of={of} tint={tint} w={w} act="flies" ms={takes} delay={lands - takes} style={{ ...way(first(0), hit, falls ? 0 : Math.min(60, t.arc ?? 30) * unit, d), ...spins }} />
-    <Flash at={hit} w={w * (kind === 'ember' ? 1.5 : 1.05)} colour={tint ? '#ff6a6a' : FLASH[kind]} delay={lands - 14} />
+    {!only && <><Flash at={hit} w={w * (kind === 'ember' ? 1.5 : 1.05)} colour={tint ? '#ff6a6a' : FLASH[kind]} delay={lands - 14} />
     {kind === 'gear' ? <One kind={kind} of={of} w={w} act="springs" ms={460} delay={lands} style={{ '--x0': px(hit.x), '--y0': px(hit.y), '--x1': px(hit.x - d * w * 0.75), '--y1': px(hit.y - w * 0.62), '--ym': px(hit.y + to.h * 0.5), '--r0': `${20 * d}deg`, '--r1': `${-230 * d}deg`, '--d': d }} />
       : small(3 + Math.round(6 * f), (i, r) => { // it goes to pieces
         const a = kind === 'leaf' ? Math.PI * (0.15 + 0.7 * (r(6) + 0.5)) : (i / (3 + 6 * f)) * Math.PI * 2 + r(6), far = w * (0.42 + (r(7) + 0.5) * 0.4), [x, y] = [Math.cos(a) * far * 1.15 + d * w * 0.12, Math.sin(a) * far * (kind === 'leaf' ? 1.2 : 0.9)], s = x < 0 ? -1 : 1;
         return <One key={`p${i}`} kind={kind} of={of} tint={tint} w={w * (0.17 + (r(8) + 0.5) * 0.13)} act={kind === 'leaf' ? 'flutters' : kind === 'drop' ? 'drips' : 'bursts'} ms={kind === 'leaf' ? 760 : 430} delay={lands - 6 + i * 6}
           style={{ '--x0': px(hit.x), '--y0': px(hit.y), '--x1': px(hit.x + x), '--y1': px(hit.y + y), '--r1': `${slant(x, y, s).toFixed(0)}deg`, '--d': s, '--drop': px(w * 0.34) }} />;
       })}
-    {SPARK[kind] && <Sparks x={hit.x} y={hit.y} w={w * 0.7} h={w * 0.9} n={Math.round(6 + 14 * f)} size={(8 + 6 * f) * unit} colours={SPARK[kind]!} delay={lands - 10} over={70} />}
+    {SPARK[kind] && <Sparks x={hit.x} y={hit.y} w={w * 0.7} h={w * 0.9} n={Math.round(6 + 14 * f)} size={(8 + 6 * f) * unit} colours={SPARK[kind]!} delay={lands - 10} over={70} />}</>}
   </>;
+}
+
+/** So long the number of a giant's blow waits for its painting, in ms. */
+export const GIANT_FIRST = 250;
+
+/** The blow of one of the vast: once, large, out of its own heart, which lies on whoever it hits; `size` is its square. `inIt` is that one, dark in the light for a blink. */
+export function Giant({ of, at, size, d, lands, inIt }: { of: NonNullable<ReturnType<typeof giantOf>>; at: { x: number; y: number }; size: number; d: number; lands: number; inIt?: React.ReactNode }) {
+  const [x, y] = of.heart;
+  return (
+    <span className="kin-giant" style={{ '--after': `${(lands - 16).toFixed(0)}ms`, '--l': of.light, '--s': px(size), '--d': d } as CSSProperties}>
+      <i className="kin-giant-behind" style={{ left: px(at.x), top: px(at.y) }} />
+      <img src={of.src} alt="" decoding="sync" style={{ left: px(at.x - x * size), top: px(at.y - y * size), transformOrigin: `${x * 100}% ${y * 100}%`, ...(of.tint && { '--tint': of.tint }) } as CSSProperties} />
+      <i className="kin-giant-heart" style={{ left: px(at.x), top: px(at.y) }} />
+      {inIt}
+    </span>
+  );
 }
 
 /** The light of the blow, in the moment it lands. */

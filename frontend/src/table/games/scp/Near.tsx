@@ -8,7 +8,7 @@ import { Sign } from './marks';
 import { Offers, offers } from './Offers';
 import { box, rowOf, sideways, unit, type Rect, type Row, type Site } from './plan';
 import { SAYS, span } from './words';
-import { moveAt, type Scp } from './types';
+import { moveAt, refusedUnder, type Scp } from './types';
 import { useCarry } from './useCarry';
 
 const Box = () => (
@@ -28,6 +28,8 @@ function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: num
     setHint(true);
     play.note(what, 'zone:tokens');
   }, (last, move) => {
+    const no = move ? null : refusedUnder(table.moves, document.elementFromPoint(last.x, last.y));
+    if (no) play.note(no.why, no.place);
     const board = play.el('zone:board')?.getBoundingClientRect(), box = play.el('zone:tokens')?.getBoundingClientRect();
     if (board && box) setGone((g) => ({ key: (g?.key ?? 0) + 1, x: last.x - board.left - s.x - row.x, y: last.y - board.top - s.y - row.y, home: move ? null : { x: box.left + box.width / 2 - last.x, y: box.top + box.height / 3 - last.y } }));
   });
@@ -124,7 +126,8 @@ function Night() {
 /** `away`: they are in the corridor, and what can be pressed is there. `over`: the match is, and nothing can. */
 export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void; away: boolean; over: boolean }) {
   const { board, table } = usePlay<Scp>(), guards = board.you.side === 'guards', asked = offers(board) !== null, burnedOut = over && !guards && table.over?.cause === 'burned out';
-  const flame = useCallback(onFlame, [onFlame]), row = rowOf(s, !guards), [x, y, width] = row.hand, own = { '--u': `${row.u}px` };
+  const flame = useCallback(onFlame, [onFlame]), row = rowOf(s, !guards), more = sideways(s) ? Math.min(88, Math.max(0, board.you.hand.length - 8) * 26) : 0, // eleven cards were strips of 17 px there: they lie over the things on the table then (2026-12-29)
+    [x, y, width] = [row.hand[0] - more, row.hand[1], row.hand[2] + more], own = { '--u': `${row.u}px` };
   return (
     <div className="scp-near" data-side={board.you.side} data-thumb={row.u === s.u && !s.phone ? undefined : ''}>
       {guards && <div className="scp-desk" style={s.phone ? { position: 'absolute', left: unit(-400), width: unit(1200), top: unit(611), height: unit(900) } : { position: 'absolute', left: unit(694), width: unit(4000), top: unit(642), height: unit(900) }} />}

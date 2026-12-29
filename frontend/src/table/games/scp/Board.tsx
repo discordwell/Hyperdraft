@@ -9,6 +9,7 @@ import { BACK_MS, travel, wayIn } from './camera';
 import { Corridor } from './Corridor';
 import { warmGreat } from './curtain';
 import { Face } from './Face';
+import { fetchStage } from './Ending';
 import { DARK_MS, Fallen, Robbed, goneAt, robbedOf } from './Fallen';
 import { openFore } from './fore';
 import type { Glow } from './glow';
@@ -127,8 +128,7 @@ function useCamera(own: RefObject<HTMLElement | null>, s: Site, run: Run | null,
     been.current = inside;
     if (!run || lookingBack) return;
     const [house, hall, world] = ['.scp-dive', '.scp-hall', '.scp-world'].map((of) => own.current!.querySelector(of));
-    const moved = travel(wayIn(s, placeNumber(run.place)), s, { left: house, frames: [hall, world], back: !inside });
-    return () => moved.forEach((a) => a.cancel());
+    return travel(wayIn(s, placeNumber(run.place)), s, { left: house, frames: [hall, world], back: !inside });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inside, there]);
 }
@@ -195,6 +195,8 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const run = scene.gone && veil.shown ? null : scene.shown; // left behind the curtain
   usePaintings(table.steps);
   const { you: mine, foe: theirs } = table.page?.decks ?? {};
+  const ends = table.page?.over;
+  useEffect(() => { if (ends) fetchStage(ends.won, board.you.side, ends.cause); }, [ends, board.you.side]);
   useEffect(() => [theirs, mine].forEach((deck) => deck && deckAhead(deck.id)), [mine, theirs]); // of theirs several cards are seen with every turn, of yours one is drawn
   const hangs = run && !run.office ? board.cells[placeNumber(run.place) - 1]?.heat : undefined, at = run ? placeNumber(run.place) + 1 : 0;
   useEffect(() => { // the great curtain is painted while they are still at the doors
