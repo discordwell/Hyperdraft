@@ -500,6 +500,14 @@ it('lets a mine strike once, and go to the boat she takes', () => {
   expect(told[1].set).toEqual({ 'foe.boats': [FOE] });
 });
 
+// A Drone slipped out of its carrier, the card was drawn and the torpedoes came in, and then a sign said that it was my turn (29).
+it('calls your turn after what they end with, and before what it brings you', () => {
+  const step = oneStep({ by: 'foe', kind: 'end', beats: [{ kind: 'strike', card: 'Black Sea Doctrine', sources: [FOE], targets: [ME] }, { kind: 'hurt', target: ME, n: 1 }, { kind: 'draw', who: 'you' }, { kind: 'enter', target: 's1' }] }, { ...dealt, you: { ...dealt.you, boats: [ME, 's1'] }, cards: { ...dealt.cards, s1: boat('Drone', { depth: 0 }) } } as unknown as DepthsBoard);
+  const kinds = (of: Step<DepthsBoard>) => of.beats.map((raw) => beat(raw as never, dealt, of)).map((b) => b && (b.calls ? 'calls' : b.kind));
+  expect(kinds(step)).toEqual(['strike', 'hurt', 'calls', 'enter']);
+  expect(kinds(oneStep({ by: 'foe', kind: 'end', beats: [{ kind: 'draw', who: 'you' }] }))).toEqual([null]); // the frame calls it by itself then
+});
+
 // Your own card flew past the boat it was for and hung in their corner, while the boat had long been loaded (23).
 it('brings your own card to the boat it is for before anything comes of it', () => {
   const order = { name: 'Quick Reload', kind: 'order', price: [2, 1] }, s1 = boat('Wolf Cub', { loaded: false }), before = { ...dealt, you: { ...dealt.you, hand: ['h1'], boats: [ME, 's1'] }, cards: { ...dealt.cards, h1: order, s1 } } as unknown as DepthsBoard;
