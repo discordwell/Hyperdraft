@@ -83,5 +83,7 @@ export default defineGame<KinBoard>({
   sole: () => true, // with one creature there to be lit, Lamplighter lights that one: it was a pull and two taps (2026-12-24)
   pickWord: (m) => (/^(open|promote)$/.test(m.kind) ? 'To the front' : m.kind === 'attack' ? 'Attack' : m.label),
   endsToo: (m) => m.kind === 'attack',
+  // Moonwing's blow asks one thing more, and the bell went on saying only "Put back" (a new player, 2026-12-29).
+  wants: (held, { you }) => (held === you.front ? 'Who comes?' : undefined),
   dies: (from, to, card) => /front|bench/.test(from) && (to === null ? card.form !== 'jack' : /ghosts$/.test(to)), // Jack of Knives goes back to their hand by himself, and leaves a ghost when he falls
 });

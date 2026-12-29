@@ -5,6 +5,7 @@ rembg's ``birefnet-general-lite`` (or the model that ``cuts.json`` names for it)
     python scripts/kindling/figures.py <paintings> <alphas> [card id ...]
 
 Writes ``frontend/src/table/games/kindling/figures/<id>.webp``, ``<id>.shadow.webp``, ``<id>.ghost.webp`` and ``figures.json``.
+A figure that was painted whole and is cut out already lies in ``whole/<card id>.webp`` and needs neither painting nor alpha: nothing of it is made up.
 After it runs ``feet.py``, for those whose painting ends before they do, and then ``edges.py``.
 """
 from __future__ import annotations
@@ -23,6 +24,7 @@ sys.path.insert(0, str(ROOT))
 from src.cards.kindling import BOOK  # noqa: E402
 
 OUT = ROOT / "frontend/src/table/games/kindling/figures"
+WHOLE = Path(__file__).parent / "whole"
 N = 1254
 FAR = 300
 TALL = {1: 500, 2: 660, 3: 940}
@@ -195,7 +197,8 @@ def ghost(rgb, a):
     return rgba(c, al)
 
 
-def bake(card, paintings: Path, alphas: Path) -> dict:
+def cut(card, paintings: Path, alphas: Path):
+    """The figure out of its painting, with ``FAR`` round it: its colours, its alpha, the alpha its shadow has, and what else that shadow has by hand."""
     rgb = np.asarray(Image.open(paintings / card.art.removeprefix("card/")).convert("RGB").resize((N, N)))
     model, lo, hi = FROM.get(card.id, ("birefnet-general-lite", 0.3, 0.8))
     a = np.zeros((N, N))
@@ -215,7 +218,17 @@ def bake(card, paintings: Path, alphas: Path) -> dict:
         whole = a
     beyond = hand.get("beyond", [])
     rgb, a = reach(rgb, a, beyond if beyond else [{"points": p, "round": True, "along": way(p)} for p in bulges(a)])
-    whole = np.maximum(cv2.copyMakeBorder(whole, FAR, FAR, FAR, FAR, cv2.BORDER_CONSTANT), a)
+    return rgb, a, np.maximum(cv2.copyMakeBorder(whole, FAR, FAR, FAR, FAR, cv2.BORDER_CONSTANT), a), hand.get("more", [])
+
+
+def bake(card, paintings: Path, alphas: Path) -> dict:
+    if (own := WHOLE / f"{card.id}.webp").exists():
+        im = np.asarray(Image.open(own).convert("RGBA"))
+        rgb, a, more, far = im[..., :3], im[..., 3] / 255, [], 0
+        whole, (high, wide) = a, a.shape
+    else:
+        rgb, a, whole, more = cut(card, paintings, alphas)
+        far, high, wide = FAR, N, N
     ys, xs = np.where(a > 0.2)
     box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
     x0, y0, x1, y1 = box
@@ -224,14 +237,14 @@ def bake(card, paintings: Path, alphas: Path) -> dict:
     out.save(OUT / f"{card.id}.webp", quality=80, method=6, alpha_quality=90)
     info = {"r": round(out.width / out.height, 4), "pad": round(pad / out.height, 4), "box": box}
     if card.size > 1:
-        s, info["shadow"] = shadow(whole, hand.get("more", []), box)
+        s, info["shadow"] = shadow(whole, more, box)
         s.save(OUT / f"{card.id}.shadow.webp", quality=60, method=6, alpha_quality=70)
     g = ghost(small_rgb, small_a)
     g.save(OUT / f"{card.id}.ghost.webp", quality=66, method=6, alpha_quality=80)
     info["ghost"] = round(g.width / g.height, 4)
     x, y, r, *looks = FACES.get(card.id, (0, 0, 0))
     if r:
-        info["face"] = [round((x * N / 10 + FAR - x0) / (x1 - x0), 3), round((y * N / 10 + FAR - y0) / (y1 - y0), 3), round(r * N / 10 / (y1 - y0), 3)]
+        info["face"] = [round((x * wide / 10 + far - x0) / (x1 - x0), 3), round((y * high / 10 + far - y0) / (y1 - y0), 3), round(r * high / 10 / (y1 - y0), 3)]
     if looks:
         info["looks"] = looks[0]
     del info["box"]
