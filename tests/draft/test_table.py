@@ -432,3 +432,21 @@ def test_a_borrowed_creature_says_until_when():
         t = Table(s if at else s.pick("Soul Warden"))
         return t.board["cards"][t.named("Soul Warden")].get("lent")
     assert lent("Claim the Firstborn", "Soul Warden") == "end" and lent("Sower of Temptation") == "Sower of Temptation"
+
+
+# Three players in two rounds (2026-12-28 and 29) called it a fault that Smuggler's Copter, "you may draw a card", drew by itself and then asked what goes.
+def test_whether_one_draws_and_discards_is_asked():
+    t = Table(Scene(mine=["Smuggler's Copter", "Vorstclaw"], colours="B"))
+    t.scene.do(next(m for m in D.moves(t.game.g) if m[0] == "act"))
+    while t.game.g.ask.kind == "choice":
+        t.scene.pick("Vorstclaw")
+    deck = len(t.game.g.lib[0])
+    t.scene.attack("Smuggler's Copter")
+    assert t.game.g.ask.options == (True, False) and len(t.game.g.lib[0]) == deck
+
+
+# Reported by players, 2026-12-29: the price for playing it stood over a card whose Ninjutsu alone could be paid.
+def test_a_card_in_the_hand_shows_the_price_that_can_be_paid():
+    s = Scene(hand=["Throat Slitter"], mine=["Slither Blade"], colours="UB").attack("Slither Blade")
+    card = Table(s).board["cards"][s.id("Throat Slitter")]
+    assert (card["cost"], card["printed"]) == ("{2}{B}", "{4}{B}")

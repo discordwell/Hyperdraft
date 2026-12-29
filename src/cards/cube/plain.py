@@ -36,7 +36,7 @@ rule("Walking Ballista", enters=lambda g, o, x: x,
 
 
 def _loot(c):
-    if c.may_draw("Draw a card, then discard one?"):
+    if c.may("Draw a card, then discard one?"):      # three players in two rounds called it a fault that it drew by itself (2026-12-29)
         c.draw(1)
         c.discard(1)
 

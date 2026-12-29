@@ -100,7 +100,7 @@ const WIDE = 38;
 /** Half as wide as the ears of a cat that is carried, and how far over a finger or a mouse they reach, in the units of a wide room. */
 const EARS = { half: 38, finger: 86, mouse: 32 };
 /** On a phone the cat that is carried hangs over the place, and over what it would bring: that stands at the end of the place where she is not, px
- * from its sign (`ends`: the left and the right one). On the couch, where the sign is in the middle, it is the left arm; elsewhere where it
+ * from its sign (`ends`: the left and the right one). On the couch and in the sun, where the sign is in the middle, it is the left end; at the bowl where it
  * always is, at the right, until she comes there. Null: where it always is.
  * In a wide room it is at the upper edge of the place, `up` over its sign, and in the middle until her ears reach it (`ends`: those of the place).
  * `here`: she is over this place. A lead says so itself (`under`); an answer goes to the whole table, and there it is where the pointer is (`tall`: from where to where the place reaches). */
@@ -119,7 +119,7 @@ function useClear(on: boolean, under: PlaceName | null | undefined, place: Place
       }
       const by = (end: number) => Math.abs(x - end) < HANGS * k;
       const whole = (end: number) => Math.max(WIDE * k - from, Math.min(innerWidth - WIDE * k - from, end)); // the ticket stands about it
-      stand(place === 'couch' ? whole(by(left) ? right : left) : by(right) ? whole(left) : null);
+      stand(place === 'bowl' ? (by(right) ? whole(left) : null) : whole(by(left) ? right : left));
     };
     clear();
     window.addEventListener('pointermove', clear);
