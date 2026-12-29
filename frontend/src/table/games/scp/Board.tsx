@@ -177,7 +177,7 @@ function useEnd(won: SideName | null, told: boolean, crew: number, guards: boole
 const LEAVES = Object.fromEntries(Object.entries(STOLEN).map(([name, ms]) => [`--${name}`, `${ms}ms`]));
 
 export function Table({ board, table }: BoardProps<Scp>) {
-  const [own, s] = useSite();
+  const [own, s] = useSite(), { hold } = usePlay<Scp>();
   const [flame, setFlame] = useState<{ x: number; y: number } | null>(null);
   const beat = table.beat, { reveal, gone } = useCurtain(table);
   const sent = useSent(board), { flight } = sent, looked = useLooked(board), after = (table.coming ?? table.step)?.board;
@@ -228,7 +228,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
     newView(own.current);
   }, [view]);
   return (
-    <div ref={own} className="scp" style={{ '--way': `${Math.round(wayUp(table.pace))}ms`, ...LEAVES, '--off': unit((s.w - s.x) / s.u) } as CSSProperties} data-own-light="" data-won={won ?? undefined} data-told={won !== null && told ? '' : undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-fresh={shift?.to === 'you' ? '' : undefined} data-inside={inside ? '' : undefined} data-over={gone ? '' : undefined} data-spent={spent ? (spent.burns ? 'burns' : 'goes') : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
+    <div ref={own} className="scp" style={{ '--way': `${Math.round(wayUp(table.pace))}ms`, ...LEAVES, '--off': unit((s.w - s.x) / s.u) } as CSSProperties} data-own-light="" data-won={won ?? undefined} data-told={won !== null && told ? '' : undefined} data-phone={s.phone ? '' : undefined} data-holds={hold?.source ? board.cards[hold.source]?.kind : undefined} data-side={board.you.side} data-fresh={shift?.to === 'you' ? '' : undefined} data-inside={inside ? '' : undefined} data-over={gone ? '' : undefined} data-spent={spent ? (spent.burns ? 'burns' : 'goes') : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
       <Filters />
       <div className="scp-dive">
         <HouseLight s={s} seen={seen} flame={flame ?? pyre} on={!inside} looked={looked} told={told} />

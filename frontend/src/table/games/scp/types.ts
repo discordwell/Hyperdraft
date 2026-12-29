@@ -25,6 +25,8 @@ export type Card = {
   returns?: boolean;
   /** Of a monster in its cell: what it counts now for the guards, and for the thieves: a Colony counts more for whoever has one. */
   gets?: [number, number];
+  /** Of a monster in its cell: whoever finds it now does not get it. */
+  escapes?: 'slips' | 'stays' | null;
   /** Of a monster in its cell: what it takes from the thieves who carry it out now. */
   burns?: number;
   money?: number;
