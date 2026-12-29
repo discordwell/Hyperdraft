@@ -18,6 +18,14 @@ from typing import Any, Iterable, Optional
 import road
 
 OPEN = (2.0, 98.0)
+#: Student's 97.5% point by degrees of freedom: a handful of runs is no crowd.
+T = {1: 12.71, 2: 4.30, 3: 3.18, 4: 2.78, 5: 2.57, 6: 2.45, 7: 2.36, 8: 2.31, 9: 2.26, 10: 2.23, 11: 2.20, 12: 2.18, 15: 2.13, 20: 2.09, 30: 2.04}
+
+
+def student(df: int) -> float:
+    return 1.96 if df > 60 else T[max(d for d in T if d <= df)]
+
+
 Decided = dict[str, Any]
 
 
@@ -30,7 +38,7 @@ def ratio(pairs: Iterable[tuple[float, float]]) -> tuple[float, float]:
     mean = sum(a for a, _ in pairs) / over
     if n < 2:
         return mean, 0.0
-    return mean, 1.96 * (sum((a - mean * b) ** 2 for a, b in pairs) / (n - 1) / n) ** 0.5 / (over / n)
+    return mean, student(n - 1) * (sum((a - mean * b) ** 2 for a, b in pairs) / (n - 1) / n) ** 0.5 / (over / n)
 
 
 def given_away(runs: Iterable[Decided], what: Optional[Iterable[str]] = None) -> tuple[float, float, int]:

@@ -1,6 +1,6 @@
 """Did a group get better? The question as it was fixed before the runs were looked at (docs/school/road-1.md).
 
-    python scripts/school/road/learned.py RUN [--early 1-3] [--late 4-6] [--against none,again]
+    python scripts/school/road/learned.py RUN [--early 1-3] [--late 4-6] [--against none,again] [--but-last]
 
 Learner n of every group plays the same runs. For each learner: what a decision gave away (curve.py) in its late runs less what it gave
 away in its early ones. From that is taken the same of the learners with its number in the control groups. Six such differences, one a
@@ -12,11 +12,8 @@ import argparse
 import json
 from pathlib import Path
 
-from curve import given_away  # first: ``road`` puts the folder above in front, which has a curve.py too
+from curve import given_away, student  # first: ``road`` puts the folder above in front, which has a curve.py too
 import road
-
-#: Student's 97.5% point by degrees of freedom.
-T = {1: 12.71, 2: 4.30, 3: 3.18, 4: 2.78, 5: 2.57, 6: 2.45, 7: 2.36, 8: 2.31, 9: 2.26, 10: 2.23, 11: 2.20}
 
 
 def span(said: str) -> range:
@@ -26,7 +23,7 @@ def span(said: str) -> range:
 
 def mean_off(xs: list[float]) -> str:
     n, m = len(xs), sum(xs) / len(xs)
-    off = T[n - 1] * (sum((x - m) ** 2 for x in xs) / (n - 1) / n) ** 0.5 if n > 1 else float("inf")
+    off = student(n - 1) * (sum((x - m) ** 2 for x in xs) / (n - 1) / n) ** 0.5
     return f"{m:+.2f} +-{off:.2f} ({n} learners)" + ("  <- the margin leaves nothing out" if m + off < 0 or m - off > 0 else "")
 
 
@@ -36,12 +33,16 @@ def main() -> None:
     p.add_argument("--early", default="1-3")
     p.add_argument("--late", default="4-6")
     p.add_argument("--against", default="none,again")
+    p.add_argument("--but-last", action="store_true", help="without the last fight, where our quick player is a poor judge of who plays better than he does")
     a = p.parse_args()
     early, late, controls = span(a.early), span(a.late), a.against.split(",")
     runs: dict[tuple[str, int], dict[int, dict]] = {}
     for path in (road.HOME / a.run).glob("*-*/*.cost.json"):
         way, _, n = path.parent.name.rpartition("-")
-        runs.setdefault((way, int(n)), {})[int(path.name.split(".")[0])] = json.loads(path.read_text())
+        one = json.loads(path.read_text())
+        if a.but_last:
+            one["rows"] = [r for r in one["rows"] if (r["act"], r["day"]) != (3, 15)]
+        runs.setdefault((way, int(n)), {})[int(path.name.split(".")[0])] = one
     ways = sorted({way for way, _ in runs})
     if missing := [c for c in controls if c not in ways]:
         raise SystemExit(f"{a.run} has no group {', '.join(missing)}")

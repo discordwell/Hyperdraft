@@ -18,3 +18,10 @@
 **Beside it, and only as hints:** the level of `review` and `other` over all six runs against the newcomers; fights by themselves; runs won. Whatever they say, none of them is called learning. No word about cards, events or shops by themselves: the proof does not carry it.
 
 **Rules.** Nobody looks at what was given away before all 144 runs are played and measured. No runs are added because the answer is close. A learner that does not finish its runs is left out, with his number in every group, and that is said. Runs won may be looked at after two runs a learner, for one purpose: to decide whether another run is made on Hard. It changes nothing here.
+
+## Added while the first runs were being played, from the trial alone
+
+29 December 2026. Nothing of `road-1` had been looked at but whether its learners were playing. The question and how it is answered stay as they are above.
+
+- **The margin will be wider than said.** The eight runs of the trial lie 1.4 from one another and not 1.0 to 1.1, so expect about 1.5; a true fall has to be about 2 of the 4 to be seen four times in five. With six learners a group only a great change can be seen.
+- **The last fight is where the measure is weakest.** There a choice is worth what our quick player still wins, and some learners play that boss better than he does: two of the trial's runs began it at 0 and 4 of 100 and won. One such turn can count for a hundred. So the same figures without the last fight are given beside the answer, as one more hint, and not in its place (`learned.py road-1 --but-last`).
