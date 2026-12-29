@@ -168,10 +168,6 @@ From the ninth floor on one turn took three quarters of a floor in 28 fights of 
 **Crate Under It** asks for a crate now (12-28): it takes one off that end of the piano, yours or the aunt's, and puts it under. It asked for one black key and was right on every floor. What it carries has stayed as it was. With it from the first floor on 41 runs of 100 were won
 where 58 were before, and 29 with nothing: as a good key of its kind should.
 
-**Three things that are good for anybody** (12-28), and whose best use is said nowhere, not in the wiki's ways either: the Deck Chair (his strength that was left over is there in the next turn), the Music Stand (keys that were not played stay in the hand) and the Velvet Cushion
-(whoever comes out of a door takes the middle seat). What we know of them: every strength of his is a place more with Put Your Back into It, and hers as well with I've Got It; two throws of a hand are played in the same turn if one waits; whoever sits in the middle counts four times with Best Seat in the
-House, and falls in with In You Go. Tried and dropped: black keys that keep for the next turn (24 of 100 won with it where 30 did with nothing: four a turn are enough for a hand), a chair for both of them (59) and a cushion for everybody who gets on (64), which were the best things in the game by far.
-
 **A key that is no longer to be had** (`gone` in `fight/cards.ts`) is never offered or sold and not in the book, and a run that was saved with it plays it as before: Let It Hang, And Up, Over to You, Hoist.
 
 Each of four has a key that stays for the whole fight and counts the keys of the deck: so many for every one that throws once more, has a crate, is music, breaks a rung. It lies in the first hand of every fight, and says what it comes to with this deck, also where it is offered: so every key one takes afterwards makes it more. While these keys counted what had been done in the fight, four keys of a way won less than two, for a floor is over in four turns. Three quicker ones (Seasick, Encore, Look What You Did) still count the fight, and that number stands under the piano with its sign (`fight/counts.ts`).

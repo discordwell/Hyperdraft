@@ -16,10 +16,6 @@ export const ARTIFACTS = {
   // The thermos gives 2 after every fight whatever broke them: with 2 here as well there was nothing to choose between the two (a new player, 12-28).
   ladder: { tier: "plain", always: [{ v: "spare", n: 3 }] },
   thermos: { tier: "plain", when: [{ on: "fightWon", does: [{ v: "heal", n: 2 }] }] },
-  // Good for anybody, and what goes with them best is said nowhere: his back in the pull, a chain of throws, the best seat in the house.
-  cushion: { tier: "plain", always: [{ v: "seats", n: 1 }] },
-  chair: { tier: "plain", always: [{ v: "chairs", n: 1 }] },
-  stand: { tier: "plain", always: [{ v: "keeps", n: 1, less: 1 }] },
   gloves: { tier: "event", always: [{ v: "hers", n: 1 }] },
   cake: { tier: "event", always: [{ v: "slips", n: 5, tunes: 3 }] },
   watch: { tier: "event", always: [{ v: "price", by: -0.25 }] },
