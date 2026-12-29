@@ -9,3 +9,8 @@
   .t-table[data-game=hearthstone] .t-lesson > p { margin: 3px 0 0 4px; padding: 14px 18px 3px 21px; font-size: 16px; line-height: 1.05; }
   .t-table[data-game=hearthstone] .t-lesson-steps { left: 31px; top: 8px; }
 }
+/* The first hand under the tutorial's sentence, which says all that the board's own line does. Held sideways the board is 60 px lower there, and the words of the cards went under its edge and over the button. */
+.t-table[data-game=hearthstone]:has(.t-lesson) .hs[data-phase=mulligan] .hs-ask { display: none; }
+.t-table[data-game=hearthstone]:has(.t-lesson) .hs[data-broad] .hs-opening { top: 4px; }
+.t-table[data-game=hearthstone]:has(.t-lesson) .hs[data-broad] .hs-dealt > .hs-card { width: 84px; }
+.t-table[data-game=hearthstone]:has(.t-lesson) .hs[data-broad] .hs-dealt .hs-scroll { margin-top: 3px; font-size: 12.5px; }

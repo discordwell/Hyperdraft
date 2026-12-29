@@ -167,7 +167,7 @@
 .t-hand > .t-hand-card { --free: calc(var(--t-step) - 5cqw - 1px); }
 .t-hand > .t-hand-card:is(:last-child, [data-raised], [data-held]) { --free: 200cqw; } /* it lies over the others */
 .t-hand .hs-card .hs-health { --over: max(0px, (57cqw - var(--free)) * 99); right: auto; left: max(-4cqw, min(104cqw - var(--g), var(--free) - var(--g) + 1cqw) - var(--over)); bottom: clamp(-4cqw, var(--over) - 4cqw, 25cqw); }
-.t-hand .hs-plate { left: min(50cqw, var(--free) / 2 + max(0px, var(--free) - 70cqw)); box-sizing: border-box; flex-wrap: wrap; gap: 1.5cqw min(7cqw, var(--free) * .08); min-width: min(44cqw, var(--free)); max-width: calc(var(--free) + 2cqw); padding-inline: min(8cqw, var(--free) * .06); font-size: clamp(12px, var(--free) * .86 / var(--wide), 19cqw); }
+.t-hand .hs-plate { width: max-content; left: min(50cqw, var(--free) / 2 + max(0px, var(--free) - 70cqw)); box-sizing: border-box; flex-wrap: wrap; gap: 1.5cqw min(7cqw, var(--free) * .08); min-width: min(44cqw, var(--free)); max-width: calc(var(--free) + 2cqw); padding-inline: min(8cqw, var(--free) * .06); font-size: clamp(12px, var(--free) * .86 / var(--wide), 19cqw); }
 .t-hand .hs-tab { max-width: calc(var(--free) + 2cqw); box-sizing: border-box; flex-wrap: wrap; justify-content: center; padding-inline: min(3cqw, var(--free) * .05); row-gap: 1px; }
 .t-hand .hs-plate .hs-effect { flex-wrap: wrap; justify-content: center; }
 .hs-plate, .hs-tab, .hs-piles .t-pile-count { font-family: var(--t-display); }
@@ -437,6 +437,7 @@
 .hs-controls .t-button { position: absolute; border-radius: 6px; font-family: var(--t-display); }
 .hs-controls .t-end { right: calc(12 * var(--u)); bottom: calc(7 * var(--u)); width: calc(172 * var(--u)); min-height: calc(46 * var(--u)); padding: 0 6px; font-size: calc(28 * var(--u)); line-height: 1.05; border-radius: 3px; background: var(--stone); color: var(--carved); text-shadow: var(--cut); box-shadow: var(--hewn); }
 .hs-controls .t-end[data-quiet] { color: #4a3d36; }
+.hs[data-phase=mulligan]:not([data-phone], [data-broad]) .hs-controls .t-end { font-size: calc(22 * var(--u)); white-space: nowrap; } /* in two lines it stood over half the sun and moon */
 /* While it rests the frame makes it half transparent: here the sun and the moon behind it came through its word (2026-12-29). */
 .t-table[data-game=hearthstone] :is([data-slow] .hs-controls, .hs-controls[data-rests]) .t-end { opacity: 1; filter: saturate(.5) brightness(.93); }
 .hs-controls .t-end::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(150 * var(--u)); }
@@ -454,6 +455,7 @@
 /* ---- said on the iron between the rows */
 .hs-ask { left: 50%; top: calc(38 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: var(--stone); color: var(--carved); text-shadow: var(--cut); font: 700 24px / 1.1 var(--t-display); box-shadow: var(--hewn); border-radius: 3px; }
 .hs-ask:not(:has(button)) { padding-right: 20px; }
+.hs-ask b { font-weight: inherit; } .hs:not([data-broad]) .hs-whose + b, .hs[data-broad] .hs-whose { display: none; } /* held sideways its name took two lines, and the words hung over your mana (a player, 2026-12-29); the card itself stands up there */
 .hs:not([data-phone]) .hs-ask[data-low] { top: calc(647 * var(--u)); translate: -50% -50%; }
 .hs-ask small { display: block; margin-top: 3px; font: 400 15px / 1.25 var(--t-font); text-align: center; }
 .hs-ask .t-button { background: #8e1527; color: #fff6e2; }
