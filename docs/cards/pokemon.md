@@ -63,6 +63,16 @@ Then attack, which ends the turn. Whoever goes first can neither attack nor play
 - **The place** changes with the Stadium in play.
 - **A move's steps** come as `beats`: flips, cards taken, damage, Knock Outs, Prize cards. `beat.ts` gives each its picture and time.
 
+## What is ours and what is theirs
+
+The cards are the printed ones, and nothing off a card or of the printed game stands in the repository or is drawn on the page beside them. Everything drawn was gone through with that eye on 29 December 2026.
+
+- **Changed, because it was somebody else's mark:** the match won (a Poké Ball, now the gold star of our card back) and lost (the same star, dull and cracked); the coin's heads side (a ring, a small ring and a line through both; now the star, light on dark, while tails is dark on light, so that they are told apart small and without colours); the middle of the court (now a plain ring); Fire Blast and Combustion Blast (a flame with five arms; now a ball of fire that bursts); the card back; the places of the Stadiums (no windmill over timbered houses, no street of stalls with a gate, no cage, no blue court under a cliff).
+- **Kept:** the ten signs of the Energies. They are our own drawings of the same motifs in the same colours (flame, drop, leaf, bolt, eye, moon, fist, hexagon, claws, star), for a player matches them with the signs in the printed costs, and no card can be read without them.
+- **Kept:** the orange discs for damage counters, which many games have; the yellow rim round the picture of an older card, which only continues the card's own edge while the picture loads.
+- **Never ours to begin with:** the signs of the Special Conditions, the person, the flag and the arrows, KO, the Prize signs, the attacks, the meadow, the halls of the last page.
+- **For a new picture:** lay the printed card beside it before it is ordered. If somebody who knows the cards would call it by its name, it is too near.
+
 ## The decks
 
 | Deck | How it wins | Its ACE SPEC |

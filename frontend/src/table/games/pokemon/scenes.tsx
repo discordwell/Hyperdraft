@@ -4,8 +4,8 @@
  * 440 units are what a phone sees.
  */
 import { memo, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { MeadowLive, MeadowStill } from './Meadow';
-import { fetched, groundOf, isHere } from './places';
+import { MeadowLive, MeadowSky, MeadowStill } from './Meadow';
+import { usePainted } from './places';
 
 const Cloud = ({ x, y, s = 1, o = 1 }: { x: number; y: number; s?: number; o?: number }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`} opacity={o}>
@@ -244,22 +244,10 @@ const ON: Record<string, () => ReactNode> = {
   'Battle Cage': () => <Court line="#f2f8ff" opacity={0.75} />,
 };
 
-/** The painting of a place, once it is there; until then, and for a place that has none, the drawing. */
-function usePainted(name: string): ReturnType<typeof groundOf> {
-  const [one] = useState(() => groundOf(name)), [, tick] = useState(0), there = !!one && isHere(one.at);
-  useEffect(() => {
-    if (!one || there) return undefined;
-    let on = true;
-    void fetched(one.at).then(() => { if (on) tick((n) => n + 1); });
-    return () => { on = false; };
-  }, [one, there]);
-  return there ? one : undefined;
-}
-
 /** A place as a picture: on the door, and beside words. The meadow's clouds are on a sheet of their own, so that they can go by without the meadow being painted again. */
 export const Scenery = memo(function Scenery({ name }: { name: string }) {
   const place = PLACES[name], painted = usePainted(name);
-  if (painted) { // both lie so that the floor begins at 338 of the sheet, as it is drawn
+  if (painted && place) { // both lie so that the floor begins at 338 of the sheet, as it is drawn
     return (
       <svg className="pk-painted" viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden>
         <image href={painted.at} preserveAspectRatio="none" {...(painted.tall ? { x: 611, y: -3, width: 506, height: 899 } : { x: -5, y: -83, width: 1738, height: 979 })} />
@@ -267,11 +255,13 @@ export const Scenery = memo(function Scenery({ name }: { name: string }) {
       </svg>
     );
   }
-  return (
-    <>
-      <svg viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden>{place ? place.draw() : <MeadowStill court={CHALK} />}</svg>
-      {!place && <svg className="pk-sky" viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden>{CLOUDS}</svg>}
-    </>
+  if (place) return <svg viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden>{place.draw()}</svg>;
+  return ( // the clouds go by behind the mountains
+    <div className="pk-sheets">
+      <svg viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden><MeadowSky /></svg>
+      <svg className="pk-sky" viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden>{CLOUDS}</svg>
+      <svg className={painted ? 'pk-painted' : undefined} viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden><MeadowStill court={CHALK} /></svg>
+    </div>
   );
 });
 

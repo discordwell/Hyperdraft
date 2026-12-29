@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 /** The paintings behind the last page, wide and for a phone held upright. One that is not there yet leaves the drawn hall. */
 const PAINTED = import.meta.glob<string>('./end/*.webp', { eager: true, query: '?url', import: 'default' });
 export type Mood = 'won' | 'lost' | 'none';
@@ -22,7 +24,7 @@ export function endPlacesAhead(): void {
 
 /** The painted ground of a Stadium, wide and for a phone held upright. */
 const GROUNDS = import.meta.glob<string>('./ground/*.webp', { eager: true, query: '?url', import: 'default' });
-const NAMES: Readonly<Record<string, string>> = { Artazon: 'village', 'Festival Grounds': 'festival', 'Battle Cage': 'hall' };
+const NAMES: Readonly<Record<string, string>> = { '': 'meadow', Artazon: 'village', 'Festival Grounds': 'festival', 'Battle Cage': 'hall' };
 /** As narrow as the tall ones are; on a wider one they would leave the sides bare. */
 const narrow = (): boolean => typeof matchMedia === 'function' && matchMedia('(max-width: 700px) and (max-aspect-ratio: 11/20)').matches;
 export const groundOf = (stadium: string): { at: string; tall: boolean } | undefined => {
@@ -43,3 +45,16 @@ export function fetched(at: string): Promise<void> {
 }
 /** All three, while the first cards are looked at: any of them may come with the next card. */
 export const groundsAhead = (): void => { for (const name of Object.keys(NAMES)) { const one = groundOf(name); if (one) void fetched(one.at); } };
+{ const meadow = typeof matchMedia === 'function' ? groundOf('') : undefined; if (meadow) void fetched(meadow.at); } // the door and every match begin there
+
+/** The painting of a place, once it is there; until then, and for a place that has none, the drawing. */
+export function usePainted(name: string): ReturnType<typeof groundOf> {
+  const [one] = useState(() => groundOf(name)), [, tick] = useState(0), there = !!one && isHere(one.at);
+  useEffect(() => {
+    if (!one || there) return undefined;
+    let on = true;
+    void fetched(one.at).then(() => { if (on) tick((n) => n + 1); });
+    return () => { on = false; };
+  }, [one, there]);
+  return there ? one : undefined;
+}
