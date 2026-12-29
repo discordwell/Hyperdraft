@@ -95,7 +95,7 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
       say('unsew');
       if (!still()) for (const id of [...creatures, ...lands]) {
         const thing = before.creatures.has(id) || before.lands.has(id) ? null : el(`thing:${id}`), on = thing?.querySelector<HTMLElement>('.ty-on, svg');
-        on?.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 260, easing: `steps(${ROWS})` });
+        on?.animate?.([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 260, easing: `steps(${ROWS})` });
       }
     }
     if (!before || lookingBack || n < before.n || step?.undoes != null || !home || !table) return;
