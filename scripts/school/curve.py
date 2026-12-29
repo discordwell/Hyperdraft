@@ -2,7 +2,7 @@
 
     python scripts/school/curve.py RUN [--block 4]
 
-A turn counts while the match is open: the best line there still wins between 10 and 97 of 100. In a lost position nothing costs anything any more,
+The first hand is no turn: it costs everybody next to nothing, and is left out. A turn counts while the match is open: the best line there still wins between 10 and 97 of 100. In a lost position nothing costs anything any more,
 and whoever throws a match away early would look careful for the rest of it. What a turn cost is the sum over its decisions.
 A block is four matches: both decks across the table, each from both seats.
 """
@@ -26,7 +26,7 @@ def turns(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         by.setdefault((r["phase"], r["turn"]), []).append(r)
     out = []
     for (phase, turn), rs in by.items():
-        if OPEN[0] <= rs[0]["best"] <= OPEN[1]:
+        if phase != "mulligan" and OPEN[0] <= rs[0]["best"] <= OPEN[1]:
             parts: dict[str, float] = defaultdict(float)
             for r in rs:
                 for name, cost in r["parts"].items():
