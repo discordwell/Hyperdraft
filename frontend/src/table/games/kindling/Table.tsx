@@ -18,7 +18,7 @@ import { Candles, Night, PlaceOnWall, Room } from './Room';
 import { Candle, Flame, Match, Wisp } from './signs';
 import { Back, Slip } from './Slip';
 import { allPainted } from './strikes';
-import { StrikeSays, Tools } from './Tools';
+import { Tools } from './Tools';
 import { BENCH, SIDES, foretold, known, type KinBoard } from './types';
 import { Wall } from './Wall';
 import { figuresOf, warm, warmPhotos } from './warm';
@@ -130,7 +130,6 @@ function On({ board }: { board: KinBoard }) {
       <Tools />
       {SIDES.map((who) => !board[who].candles && <Night key={who} who={who} />)}
       <Asked board={board} />
-      <StrikeSays />
       <LetsSay />
       <Fx />
       <Chooses />

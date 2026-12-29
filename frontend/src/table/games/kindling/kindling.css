@@ -203,6 +203,7 @@
 .kin-being[data-asleep] .kin-paper { animation-duration: 6.5s; }
 /* Who would go back a size stands there pale, and before it the one it would be. */
 .kin-being[data-less] .kin-body { opacity: .34; }
+.kin-being[data-home] .kin-body { opacity: .5; } /* he will not stand there any more */
 .kin-less { position: absolute; left: 50%; bottom: 0; translate: -50% 0; pointer-events: none; animation: kin-lessens .2s cubic-bezier(.3, 1.5, .5, 1); }
 .kin-less img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 2px #fffbe8) drop-shadow(0 0 calc(12 * var(--u)) #ffe98a); }
 .kin-less img[data-turned] { scale: -1 1; }
@@ -244,6 +245,8 @@
 .kin-seal[data-fells] { background: conic-gradient(from 210deg, #3a0f16, #c9484f, #6e1c26, #3a0f16, #a92a3b, #3a0f16); }
 .kin-seal-cost { position: absolute; left: 72%; bottom: 62%; display: flex; align-items: center; gap: .12em; padding: .12em .34em; border-radius: .4em; background: #221c32; color: #fbf1d9; font: 400 max(calc(var(--s) * .3), 12px)/1.1 var(--t-display); font-variant-numeric: lining-nums; white-space: nowrap; }
 .kin-spot:not([data-front]) .kin-seal-cost { left: 50%; bottom: 84%; translate: -50% 0; } /* beside it hangs the next one */
+@media (hover: hover) { .kin-seal[data-aimed] .kin-seal-cost.kin-seal-cost { left: 50%; bottom: auto; top: 92%; translate: -50% 0; } } /* over it hangs the card one holds */
+.kin-spot[data-front]:has(.kin-seal) { z-index: 5; } /* before the cups of the shadows: what it costs lay under them (a new player, 2026-12-29) */
 .kin-seal-cost svg { display: block; width: 1em; height: 1em; }
 .kin-seal-candle { width: .3em; height: .9em; border-radius: .08em; background: linear-gradient(#ffb42a 0 30%, #fbf1d9 30%); }
 .t-play[data-holding] :is(.kin-power, .kin-reach) { visibility: hidden; } /* the seal hangs there now */
@@ -778,8 +781,9 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 /* An attack ends the turn: the bell stirs while one is aimed. */
 /* A strike rings the bell: while one is aimed it is lit and swings, and a press there makes it. */
 .kin[data-aims=attack] .kin-tools .kin-bell { opacity: 1; animation: kin-rung 1s infinite cubic-bezier(.3, 0, .6, 1); filter: drop-shadow(0 0 calc(5 * var(--u)) #fff3c4) drop-shadow(0 0 calc(16 * var(--u)) #ffd257); }
-.kin-says { position: absolute; z-index: 14; translate: -50% calc(26 * var(--u)); padding: .3em .8em .36em; border-radius: 3px; background: #fbf3df; color: #2b2f4a; font: 500 max(calc(18 * var(--u)), 14px)/1.2 var(--t-font); white-space: nowrap; box-shadow: 0 3px 10px #2a224066; pointer-events: none; animation: kin-asks .16s ease-out; }
-.kin-says[data-touch] { translate: calc(-100% - 44px) -64px; } /* beside the finger */
+.kin-says { position: absolute; z-index: 14; right: 0; bottom: calc(100% - 6 * var(--u)); padding: .3em .8em .36em; border-radius: 3px; background: #fbf3df; color: #2b2f4a; font: 500 max(calc(18 * var(--u)), 14px)/1.2 var(--t-font); white-space: nowrap; box-shadow: 0 3px 10px #2a224066; pointer-events: none; animation: kin-asks .16s ease-out; }
+.kin-says[hidden] { display: none; }
+@media (max-width: 700px) { .kin-says { padding: .25em .6em .3em; font-size: 12px; } } /* beside your paw, and not on it */
 .kin-comet { position: absolute; animation: kin-to-them both cubic-bezier(.5, 0, .9, .6); }
 .kin-comet i { position: absolute; width: calc(var(--s) * 3); height: var(--s); left: calc(var(--s) * -2.5); top: calc(var(--s) / -2); transform-origin: 83.4% 50%; background: radial-gradient(circle calc(var(--s) / 2) at 83.4% 50%, #fffef4 32%, var(--l) 58%, transparent), linear-gradient(to right, transparent, color-mix(in srgb, var(--l) 80%, #fff6c8) 78%, transparent 84%); -webkit-mask: radial-gradient(ellipse at 80% 50%, #000 30%, transparent 72%); mask: radial-gradient(ellipse at 80% 50%, #000 30%, transparent 72%); }
 @keyframes kin-to-them { from { opacity: 0; } 12% { opacity: 1; } 99% { opacity: 1; } to { opacity: 0; translate: var(--dx) var(--dy); } }

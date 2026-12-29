@@ -110,7 +110,7 @@ export function strike(s: Strike): { undo: () => void; goOn: () => void } {
   if (s.last) {
     say('nears', { after: Math.max(0, met - NEARS), pan: s.pan * 0.5 });
     say('last', { after: met, pan: s.pan * 0.6 });
-  } else say(stops && !s.falls.from ? 'blocked' : s.hard > 0.62 ? 'slam' : s.hard > 0.24 ? 'hit' : 'graze', { after: met, gain: (s.hard > 0.62 ? (s.hard - 1) * 6 : 0) - (s.life && s.way === 1 ? 4 : 0), pan: s.pan }); // your own life says `hurt` at the same moment: one blow, not two
+  } else say(stops && !s.falls.from ? 'blocked' : s.hard > 0.62 ? 'slam' : s.hard > 0.24 ? 'hit' : 'graze', { after: met, gain: (s.hard > 0.62 ? (s.hard - 1) * 6 : 0) - (s.life && s.way === 1 ? 2 : 0), pan: s.pan }); // your own life says `hurt` at the same moment: one blow, not two
   let own: Animation | undefined, stays = !!s.ends;
   if (still()) return { undo: () => {}, goOn: () => {} };
   const { way, whole, meets, hard } = s, near = NEAR.has(s.kind), holds = meets * (s.last ? 0.14 : HOLDS), blocked = stops, at = (ms: number) => Math.min(1, ms / whole);
