@@ -53,8 +53,8 @@ def ways(matches: list[dict[str, Any]], block: int) -> tuple[list[str], list[dic
     return [f"{lo}–{hi}" if hi > lo else str(lo) for lo, hi in cut][:shown], out
 
 
-def tested(folder: Path) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
-    """The beliefs with what both tests say of each and who held it (``words/sorted.json``: sorted by somebody who did not know the results), and the verdict for each learner's belief by itself."""
+def tested(folder: Path) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+    """The beliefs with what both tests say of each and who held it (``words/sorted.json``: sorted by somebody who did not know the results), and what of each learner's own belief was tested."""
     quick, whole = ({c["id"]: c for c in school.read(folder / name) or []} for name in ("claims.json", "claims-end.json"))
     by = school.read(folder / "words" / "sorted.json")
     if not quick or not whole or not by:
@@ -66,23 +66,20 @@ def tested(folder: Path) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]
         rows.append({"id": id, "claim": c["says"], "verdict": v["verdict"], "worth": v["worth"], "off": v["off"], "turns": c["turns"], "held": keepers + takers, "against": against,
                      "after": who.get("after matches") if keepers else who.get("note takers after matches")})
     of = {r["id"]: r for r in rows}
-    for who, b in by["beliefs"].items():
-        said = [*b["claims"], *b.get("new", [])]
-        if len(said) == 1 and b["kind"] == "claim" and not b.get("also") and said[0] in of and of[said[0]]["verdict"] in ("true", "false", "little"):  # one that says several things is not judged by one of them
-            r = of[said[0]]
-            own[who] = {"verdict": r["verdict"], "shown": f"{r['worth']:+.0f} wins of 100".replace("-", "\u2212"), "judged": b["match"][said[0]]}
+    for who, b in by["beliefs"].items():  # a belief often says several things: each that was tested is told by itself
+        own[who] = [{"since": b.get("match", {}).get(id, 0), **{k: of[id][k] for k in ("claim", "verdict", "worth")}} for id in dict.fromkeys([*b["claims"], *b.get("new", [])])
+                    if id in of and of[id]["verdict"] in ("true", "false", "little")]
     return sorted(rows, key=lambda r: (ORDER.index(r["verdict"]), -abs(r["worth"] or 0))), own
 
 
-def grown(folder: Path, shown: dict[str, Any], verdicts: dict[str, dict[str, Any]]) -> dict[str, Any]:
+def grown(folder: Path, shown: dict[str, Any], verdicts: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
     own, pages, last = folder / shown["learner"], [], 0
     for k in shown["after"]:
         if not (own / f"{k}.page.md").exists():
             continue
         page: dict[str, Any] = {"k": k, "text": (own / f"{k}.page.md").read_text()}
         if (own / f"{k}.beliefs.json").exists():
-            judged = lambda b: v if (v := verdicts.get(f"{shown['learner']}:{b['number']}")) and v["judged"] <= k else {}
-            page["beliefs"] = [{**b, **judged(b)} for b in school.beliefs(own, k)]
+            page["beliefs"] = [{**b, "tested": [t for t in verdicts.get(f"{shown['learner']}:{b['number']}", []) if t["since"] <= k]} for b in school.beliefs(own, k)]
             page["struck"] = {s["number"]: s["why"] for i in range(last + 1, k + 1) for s in (school.read(own / f"{i}.beliefs.json") or {}).get("struck", [])}
         pages.append(page)
         last = k

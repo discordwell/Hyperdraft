@@ -167,9 +167,9 @@ function grows(learner) {
     const page = learner.pages[i], before = i ? learner.pages[i - 1].beliefs : [];
     if (!page.beliefs) { list.replaceChildren(el('pre', {}, page.text)); return; }
     const was = new Map(before.map((b) => [b.number, b])), now = new Set(page.beliefs.map((b) => b.number));
-    const one = (b, mark, words) => el('li', { class: mark }, el('em', {}, words), el('span', {}, b.believe), b.verdict ? el('small', {}, el('span', { class: `verdict ${b.verdict}` }, D.verdicts[b.verdict]), b.shown ? `: ${b.shown}` : '') : null, b.against ? el('small', {}, `Against it: ${b.against}`) : null);
+    const one = (b, mark, words) => el('li', { class: mark }, el('em', {}, words), el('span', {}, b.believe), ...(b.tested ?? []).map((t) => el('small', {}, el('span', { class: `verdict ${t.verdict}` }, t.verdict === 'little' ? D.verdicts.little : `${D.verdicts[t.verdict]}, ${sign(t.worth)}`), `: ${t.claim}`)), b.against ? el('small', {}, mark === 'gone' ? `Why: ${b.against}` : `Against it: ${b.against}`) : null);
     list.replaceChildren(el('ul', { class: 'beliefs' }, ...page.beliefs.map((b) => { const old = was.get(b.number); return !old ? one(b, 'new', i ? 'new' : `match ${b.since}`) : old.believe !== b.believe ? one(b, 'other', 'reworded') : one(b, '', `match ${b.since}`); }),
-      ...before.filter((b) => !now.has(b.number)).map((b) => one({ ...b, against: page.struck?.[b.number], verdict: b.verdict }, 'gone', 'struck'))));
+      ...before.filter((b) => !now.has(b.number)).map((b) => one({ ...b, against: page.struck?.[b.number] }, 'gone', 'struck'))));
   };
   row.append(...learner.pages.map((p, i) => el('button', { type: 'button', on: { click: () => show(i) } }, `After match ${p.k}`)));
   box.append(row, list); show(0);
