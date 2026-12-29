@@ -296,8 +296,9 @@ export interface GameModule<B extends Board = Board> {
    * thing up, and the button or the next one does it. */
   atOnce?: (move: Move, board: B, touch: boolean) => boolean;
   /** Whether a card let go on this answer still asks for it: it stays up, and a press there does it. For what one hardly ever means: a Burst Lightning
-   * let go on the open table burned one's own creature, which lay nearest (2026-12-24). It is never found by being near either. Default: letting go answers. */
-  asksFirst?: (move: Move, board: B) => boolean;
+   * let go on the open table burned one's own creature, which lay nearest (2026-12-24). It is never found by being near either. Words instead of true
+   * say why, where it was let go ("It is yours. Press it if you mean it"). Default: letting go answers. */
+  asksFirst?: (move: Move, board: B) => boolean | string;
   /** Whether a card let go on its place, with one way left to go on (the only monster there is to be given up for it), takes that by itself:
    * Undo takes it back. Default: it is asked for, as with several. */
   sole?: (move: Move, board: B) => boolean;

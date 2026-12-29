@@ -2255,10 +2255,15 @@ def _end_step(g: Game) -> None:
         _to(g, "cleanup")
 
 
+def keeps(g: Game, seat: int) -> int:
+    """How many cards a hand may hold as its owner's turn ends: seven, and the card won from a deck it beat beside them."""
+    return HAND_SIZE + sum(1 for i in g.hand[seat] if i in g.prize)
+
+
 def _cleanup(g: Game) -> None:
-    hand = g.hand[g.active]
-    if len(hand) > HAND_SIZE:
-        g.ask = Ask(g.active, "choice", tuple(hand), "Discard down to seven", window="cleanup", of=len(hand) - HAND_SIZE)
+    hand, most = g.hand[g.active], keeps(g, g.active)
+    if len(hand) > most:
+        g.ask = Ask(g.active, "choice", tuple(hand), f"Discard down to {'seven' if most == HAND_SIZE else 'eight'}", window="cleanup", of=len(hand) - most)
         return
     for i in g.bf:
         o = g.obj[i]

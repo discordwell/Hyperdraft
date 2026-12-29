@@ -222,11 +222,12 @@ describe('what is taken up', () => {
 
   // 24, Magic: a Burst Lightning let go in the middle of the table burned one's own creature, which lay there.
   it('asks for whom it is where it is let go on what one hardly ever means, and a press there does it', async () => {
-    plays({ asksFirst: () => true });
+    plays({ asksFirst: () => 'It is yours' });
     await sit();
     drag(el('bolt'), el('imp'));
     await later(20);
     expect([held('bolt'), made()]).toEqual(['click', []]);
+    expect(document.body.textContent).toContain('It is yours'); // the skull stood on it, and letting go did nothing one could tell (29 December 2026)
     press(el('imp'));
     await waitFor(() => expect(made()).toEqual(['hit']));
   });

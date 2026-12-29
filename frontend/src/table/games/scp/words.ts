@@ -91,13 +91,13 @@ export const SAYS = {
 };
 
 /** A button at a door says two words and a price; this is what it means. */
-export function sayWay({ kind, label, why_not }: Move, office: boolean, hand = Infinity): string {
+export function sayWay({ kind, label, why_not }: Move, office: boolean, hand = Infinity, then?: string): string {
   const n = priceIn(label);
   if (why_not) return `${why_not}.`;
   switch (kind) {
     case 'break': return `${label.replace(/ breaks it:.*$/, '')} breaks the door for ${n || 'no'} money, and you walk on.`;
     case 'way': return `${label}.`;
-    case 'take': return `${label}. ${/\bburns?$/.test(label) && (n ?? 0) > hand ? `You have ${hand}, so you lose the match.` : 'The door stays closed behind you.'}`;
+    case 'take': return `${label}. ${/\bburns?$/.test(label) && (n ?? 0) > hand ? `You have ${hand}, so you lose the match.` : 'The door stays closed behind you.'}${then ? ` What lies behind it can burn ${then} of your cards then.` : ''}`;
     case 'back': return 'The break-in ends here.';
     case 'open': return office ? 'One of their cards, at random. A monster is stolen, anything else stays.' : 'The curtain opens. A monster is stolen, a lie burns your cards.';
     case 'close': return `It stays closed from now on. You pay ${n || 'nothing'}.`;
@@ -273,6 +273,7 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
   const place = typeof b.place === 'string' ? placeNumber(b.place) : -1;
   const name = (id: unknown) => (typeof id === 'string' ? (after.cards[id] ?? board.cards[id])?.name : undefined);
   const path = place > 0 ? `cells.${place - 1}` : 'office';
+  const walked = board.run?.on && b.place === board.run.place && before.some((x) => x.what === 'take') ? { 'run.takes': board.run.on.takes } : undefined; // the heat stood at 2, and beside it still what 1 can burn (2026-12-29)
   switch (b.what) {
     case 'run':
       // The guards see them come, through the water and up the ladder (`wayUp`).
@@ -321,8 +322,8 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
     }
     case 'heat':
       if (alone && place > 0) return null;
-      if (place === 0) return board.run ? { kind: 'heat', set: { 'run.heat': board.run.heat + n } } : null;
-      return board.cells[place - 1]?.card ? { kind: 'heat', place: b.place, set: { [`${path}.heat`]: board.cells[place - 1].heat + n }, says: `${placeName(place)}: ${n > 0 ? '+' : '−'}${Math.abs(n)} heat` } : null;
+      if (place === 0) return board.run ? { kind: 'heat', set: { 'run.heat': board.run.heat + n, ...walked } } : null;
+      return board.cells[place - 1]?.card ? { kind: 'heat', place: b.place, set: { [`${path}.heat`]: board.cells[place - 1].heat + n, ...walked }, says: `${placeName(place)}: ${n > 0 ? '+' : '−'}${Math.abs(n)} heat` } : null;
     case 'money':
       if (alone || !who || onCurtain(b, all, after)) return null;
       return { kind: 'money', set: { [`${who}.money`]: board[who].money + n }, by: who, says: n > 0 ? `gains ${n} money` : `loses ${-n} money` };

@@ -1,8 +1,8 @@
 """The Pokémon bots. ``Bot(seat, level, rng)`` answers ``decide(game, decision, port)`` for any decision of its seat.
 
 Hard plays the few moves that ``Policy`` finds worth a look on, in many deals of what it cannot see (``think.weigh``), past
-the other side's answer, and makes the one that fares best. Regular goes by the same policy at a glance, which was taught by
-what its moves led to over the whole match, and spends no card for nothing (``Bot.wasted``).
+the other side's answer, and makes the one that fares best. Regular looks at the four likeliest in a handful of deals, to the end
+of its own turn, and spends no card for nothing (``Bot.wasted``).
 
 Before it thinks, each looks for a win that is sure (``win``): Regular for one of a move or two, Hard for any. Hard also does
 not leave its turn open to a win of the other side that lies in sight, while it can (``Bot.spared``).
@@ -23,7 +23,7 @@ from src.ai.pokemon.value import Value
 from src.engine.pokemon_core import ITEM, SUPPORTER, Game
 
 EFFORTS = {
-    "regular": Effort(wide=1, deals=0, ahead=0, win=300, most=2),
+    "regular": Effort(wide=4, deals=6, ahead=0, win=300, most=2, plans=1),
     "hard": Effort(wide=8, deals=36, ahead=2, win=1500, safe=6000, plans=2, last=4),
 }
 CEILING_S = 3.0  # with a clock only: a person is waiting
@@ -54,6 +54,8 @@ class Bot:
         if len(moves) == 1:
             return self.spared(game, [Tried(moves[0], 1.0)])
         tried = self.weighed(game)
+        while len(tried) > 1 and self.gives_up(game, tried[0].move):
+            del tried[0]
         if self.level == "regular":
             return next((t.move for t in tried if not self.wasted(game, t.move)), tried[0].move)
         return self.spared(game, tried)
@@ -104,14 +106,25 @@ class Bot:
             return best
         return next((t.move for t in tried[1:5] if t.won and self.watch.safe(world, t.move)), line[0])
 
+    def gives_up(self, game: Game, move: Move) -> bool:
+        """Whether the match is lost by the move itself: Dusknoir falls by its own Cursed Blast, and the other side takes its last Prize card."""
+        if move[0] not in ("ability", "attack"):
+            return False
+        world = win.blind(game, self.me)
+        world = win.made(world, move)
+        return world.over and world.winner == 1 - self.me
+
     def wasted(self, game: Game, move: Move) -> bool:
-        """A card spent for nothing: one that finds nothing, a Technical Machine nobody then attacks with, or one that pulls
-        up a Pokémon nobody then attacks. At a glance that is not seen; Hard weighs it (and may pull one up to make time)."""
+        """A card spent for nothing: one that finds nothing, a Technical Machine nobody then attacks with, one that pulls up a Pokémon
+        nobody then attacks, or seven cards drawn out of a deck that hardly has more. A short look does not see that; Hard weighs it (and
+        may pull one up to make time)."""
         if move[0] != "play":
             return False
         card = game.cards[move[1]]
         if card.kind not in (ITEM, SUPPORTER) and not card.attacks:
             return False
+        if card.name == "Professor's Research" and len(game.seats[self.me].deck) < 9:
+            return True
         does, attacks = comes_to(game, self.me, move, self.policy, self.rng)
         for_an_attack = bool(card.attacks) or len(move) > 2 and game.owner(move[2]) != self.me
         return not does or (for_an_attack and attacks < 0.5)

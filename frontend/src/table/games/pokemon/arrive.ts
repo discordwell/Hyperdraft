@@ -73,6 +73,22 @@ export const comesDown = (was: PokemonBoard, now: PokemonBoard): string[] => [
   ...([[was.you, now.you], [was.foe, now.foe]] as const).flatMap(([a, b]) => (b.active && a.active !== b.active && a.bench.includes(b.active) ? [b.active] : [])),
 ];
 
+/** Out of what a Pokémon comes that nobody was seen to play: a pile, or the other side's hand. */
+export function cameOutOf(id: string, was: PokemonBoard, now: PokemonBoard): string | null {
+  if (!monCame(was, now).includes(id)) return null;
+  const who = now.cards[id].side ?? 'you';
+  return who === 'foe' && now.foe.hand_size < was.foe.hand_size ? 'pk:hand:foe' : was[who].discard.includes(id) ? `zone:${who}.discard` : `zone:${who}.deck`;
+}
+
+/** What a step of theirs laid down is seen to lie there before they go on, in ms at the common pace: two Dreepy had an eighth of a second between them
+ * (2026-12-29). And the number of their blow has gone from your Pokémon before you draw. */
+const SEEN_MS = 170, NEXT_MS = 90, FELT_MS = 260;
+export function seenFor(was: PokemonBoard, now: PokemonBoard, step: Pick<Step, 'by' | 'kind' | 'beats' | 'source'>, next: Pick<Step, 'kind'> | undefined): number {
+  if (step.by !== 'foe') return 0;
+  const came = comesDown(was, now), known = came.length === 1 && came[0] === step.source; // it was held up, and one knows who comes
+  return Math.max(came.length && DOWN_MS + (came.length - 1) * NEXT_MS + (known ? 0 : SEEN_MS), next?.kind === 'turn' && (step.beats as unknown as PkBeat[]).some((b) => b.kind === 'damage' && b.n) ? FELT_MS : 0);
+}
+
 /** Your cards that were not in your hand before, and where they come from. The frame deals what is drawn; the others have a way of their own. */
 export function handCame(was: PokemonBoard, now: PokemonBoard, step: Pick<Step, 'beats'> | null): { id: string; from: 'deck' | 'discard' | 'prizes' }[] {
   const prize = !!(step?.beats as unknown as PkBeat[] | undefined)?.some((b) => b.kind === 'prize' && b.seat === 'you');

@@ -226,3 +226,11 @@ def test_a_line_of_names_without_end_is_cut(guest, monkeypatch):
     monkeypatch.setattr(drafting, "found", lambda word, names: looked.append(word) or found(word, names))
     call("try_moves", moves=["Black Lotus"] * 300)
     assert 0 < len(looked) <= 60
+
+
+# Reported by a player, 2026-12-29: the tag said "Life" of eight cards of which one had to do with life.
+def test_a_plan_is_named_only_with_the_cards_it_is_made_of():
+    pool = ["Typhoid Rats", "Luminarch Aspirant", "Baleful Strix", "Blade Splicer", "Hypnotic Specter", "Dauthi Marauder", "Doom Blade", "Kokusho, the Evening Star"]
+    assert runs.plan_of(pool) is None, "one card that gains life is no plan"
+    plan = runs.plan_of([*pool, "Ajani's Pridemate"])
+    assert (plan["name"], plan["cards"]) == ("Life", ["Kokusho, the Evening Star", "Ajani's Pridemate"])

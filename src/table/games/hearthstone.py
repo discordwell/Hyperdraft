@@ -198,7 +198,7 @@ class Hearthstone(TableGame):
                 because(weapon, [], [(s.blade[0] - s.weapon.d.atk, 0, "on it")])
             strikers = _strikers(g, i, me)
             threat = _most(strikers, i) if strikers else 0
-            fire, by = _fire(strikers, i, threat) if own and strikers else (0, None)
+            fire, by, both = _fire(strikers, i, threat) if own and strikers else (0, None, False)
             short = max(0, DRAWS - len(s.deck))  # cards its next turn draws that the deck has not: its oldest stones, then blood
             return {
                 "seat": SEATS[i], "class": s.cls,
@@ -208,7 +208,7 @@ class Hearthstone(TableGame):
                 "power": show(s.power_id, power, own, power_cost=g.power_cost(i), **ways(power)),
                 "power_used": s.power_used, "life": s.life, "armor": s.armor, "threat": threat,
                 "threat_by_power": _by_power(strikers, i) if strikers else 0,
-                **({"threat_from_their_hearth": fire, "threat_from_their_hearth_by": by} if own else {}),
+                **({"threat_from_their_hearth": fire, "threat_from_their_hearth_by": by, "threat_from_their_hearth_with_power": both} if own else {}),
                 "damage_this_turn": s.hurt,
                 "mana": s.mana, "mana_next_turn": g.mana_next(i), "late_fire": LATE_FIRE if i != g.first and g.turn <= 2 else 0,
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
@@ -365,6 +365,11 @@ class Hearthstone(TableGame):
                 first(i)
                 show("tired", min(i + 1, len(log) - 1), targets=[str(e["at"].sides[e["seat"]].hero_id)], words="No cards left",
                      good=False, by=by, says=f"has no card left to draw: \u2212{e['n']}")
+            elif what == "burn" and (top := next((c for c in before.core.sides[e["seat"]].deck if c.id == e["card"]), None)) is not None:
+                # Off the top of the deck: nobody has chosen it, so it is shown before it is a stone (a player looked for it a turn later, 2026-12-29).
+                first(i)
+                out.append({"kind": "turned", "source": None, "targets": [], "set": {}, "shows": str(top.id), "drawn_from": f"zone:{by}.deck", "glance": True, "lasts": 1.7, "says": None})
+                show("burns", i, source=str(top.id), down=True, by=by, says=f"burns {top.d.name} off the top of the deck")
             elif what == "full" and e["seat"] == me:
                 first(i)
                 lost = next(c.d.name for c in e["at"].sides[me].grave if c.id == e["card"])
@@ -523,7 +528,7 @@ class Hearthstone(TableGame):
                 when = "still this turn" if (board.get("active") == "you") == (s is foe) else "next turn"
                 out.append(f"  {by} can deal {s['threat']} to {who} {when} with what is in play{' and the hero power' if s.get('threat_by_power') else ''}.")
         if isinstance(fire := you.get("threat_from_their_hearth"), int) and fire > 0:
-            out.append(f"  They can deal {fire}{' more' if you.get('threat') else ''} to you with {name(you['threat_from_their_hearth_by'])}, taken back from their hearth.")
+            out.append(f"  They can deal {you['threat'] + fire} to you with {name(you['threat_from_their_hearth_by'])}, taken back from their hearth{', and the hero power' if you.get('threat_from_their_hearth_with_power') else ''}.")
         if board.get("answers"):
             does = {None: "does not touch it", "dies": "kills it", "back": "sends it back to the hand"}
             out.append("This is how it goes if no hidden trap springs. It could be: " + "; ".join(
@@ -700,14 +705,14 @@ def _through(left: tuple[tuple[int, int], ...], walls: tuple[tuple[int, bool], .
     return best
 
 
-def _fire(w: Game, seat: int, threat: int) -> tuple[int, Optional[str]]:
+def _fire(w: Game, seat: int, threat: int) -> tuple[int, Optional[str], bool]:
     """What the side whose turn it is can deal to this hero beyond ``threat`` with the one card it may take back out of its hearth
-    and play; and that card. Only what lies open counts, and only what is sure: a stone face up, the mana that turn begins
+    and play; that card; and whether the hero power is used beside it. Only what lies open counts, and only what is sure: a stone face up, the mana that turn begins
     with, and no card that throws a die."""
     foe, hurt = 1 - seat, w.sides[seat].hurt
-    best: tuple[int, Optional[str]] = (threat, None)
+    best: tuple[int, Optional[str], bool] = (threat, None, False)
     if not w.may_take(foe) or w.sides[seat].life <= 0:
-        return 0, None
+        return 0, None, False
     # Mana that the power has used is not lost with the stone. Whoever let it burn a second card may have fallen in the power's blow.
     starts = [n for n in _powered(w, seat) if not n.over and n.ask is None and n.may_take(foe)]
     for stone in w.sides[foe].hearth:
@@ -727,13 +732,14 @@ def _fire(w: Game, seat: int, threat: int) -> tuple[int, Optional[str]]:
             for move in taken.plays(foe, card):
                 n = _surely(taken, move)
                 while n is not None:
-                    best = max(best, (dealt(n), str(card.id)), key=lambda b: b[0])
+                    if dealt(n) > best[0]:
+                        best = dealt(n), str(card.id), start.sides[foe].power_used and not w.sides[foe].power_used or _hardest(n, seat)[1]
                     # What it asks then is answered the worst way for the hero, but not with a card nobody has seen.
                     ask = n.ask if n.ask is not None and n.ask.seat == foe else None
                     picks = () if ask is None else ask.at or [c.id for c in ask.cards if not _unknown(c)]
                     after = [x for i in picks if (x := _surely(n, Move("pick", i))) is not None]
                     n = max(after, key=dealt, default=None)
-    return best[0] - threat, best[1]
+    return best[0] - threat, best[1], best[2]
 
 
 def _surely(g: Game, move: Move) -> Optional[Game]:

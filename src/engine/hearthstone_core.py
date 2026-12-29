@@ -668,14 +668,18 @@ class Game:
                 self.ember_somewhere(seat, card, more)
         return card
 
-    def burn_top(self, seat: int) -> Optional[Card]:
-        """The top card of the deck becomes a stone; its Ember needs no target of its own choosing."""
+    def burn_top(self, seat: int, asks: bool = True) -> Optional[Card]:
+        """The top card of the deck becomes a stone, and its Ember asks where it goes. As the turn ends nobody is asked any more (``asks``):
+        an Ember that needs a target does nothing then."""
         s = self.sides[seat]
         if not s.deck:
             return None
         self.blind = True
         card = s.deck.pop()
-        self.burn(seat, card, ember=not CARDS[card.key].ember_target)
+        aimed = bool(CARDS[card.key].ember_target)
+        self.burn(seat, card, ember=not aimed)
+        if aimed and asks:
+            self.ember_somewhere(seat, card)
         return card
 
     def ripen(self, seat: int, n: Optional[int] = None, only: int = 0) -> None:

@@ -7,6 +7,7 @@ from typing import Iterator
 
 import pytest
 
+from src.ai.mtg import stops
 from src.ai.mtg.port import PORT
 from src.cards.mtg import CARDS
 from src.engine.queries import get_power, get_toughness, has_ability, is_creature
@@ -106,9 +107,7 @@ def test_what_sweeps_creatures_sweeps_a_land_that_is_one(spell):
 
 def test_a_land_that_is_a_creature_counts_as_one():
     match = after({"board": ["Forest"] * 4 + [SANCTUARY, "Ouroboroid"]}, {"board": ["Llanowar Elves"]}, SANCTUARY, f"Attack them with {SANCTUARY}", "Declare the attack")
-    assert match.board()["ask"]["kind"] == "attack", "Ouroboroid has made it grow since: the attack is asked again"
-    do(match, "Declare the attack")
-    assert side(match, "foe")["life"] == 16
+    assert side(match, "foe")["life"] == 16, "Ouroboroid has made it grow since, and the attack goes on: a player of 29 December had to press twice"
     match = after({"board": ["Island"] * 7 + ["Plains", "Restless Anchorage"], "hand": ["Three Steps Ahead"]}, {}, "Restless Anchorage: {1}{W}{U}",
                   "Cast Three Steps Ahead on your Restless Anchorage")
     assert names(match, "you", "lands").count("Restless Anchorage") == 1 and names(match, "you", "creatures") == ["Restless Anchorage"], "copied"
@@ -116,6 +115,15 @@ def test_a_land_that_is_a_creature_counts_as_one():
     assert [l for l in labels(match) if "Sheriff" in l] == ["Cast Shoot the Sheriff on your Restless Cottage"], "the Sanctuary is every type, a Rogue too"
     match = after({"board": ["Swamp"] * 7 + [SANCTUARY], "hand": ["Unholy Annex"]}, {}, "Cast Unholy Annex", f"{SANCTUARY}:", "End turn")
     assert (side(match)["life"], side(match, "foe")["life"]) == (22, 18), "and a Demon"
+
+
+# The same player, the other way round: what has come to stand in the way since "Attack" was pressed is looked at before anybody runs into it.
+def test_an_attack_that_was_confirmed_is_asked_again_only_when_it_has_got_worse():
+    was, mine, theirs = [["cub", 2, 2, False, "p1"], ["elf", 1, 1, False, "p2"]], ["cub", 2, 2, False, "p1"], ["elf", 1, 1, False, "p2"]
+    for now, goes_on in (([["cub", 4, 4, False, "p1"], theirs], True), ([mine], True), ([mine, ["elf", 1, 1, True, "p2"]], True), ([mine, theirs, ["new", 1, 1, False, "p1"]], True),
+                         ([["cub", 2, 1, False, "p1"], theirs], False), ([theirs], False), ([mine, ["elf", 1, 2, False, "p2"]], False), ([mine, theirs, ["new", 1, 1, False, "p2"]], False)):
+        assert stops.holds(was, now, "p1") == goes_on, now
+    assert not stops.holds(None, was, "p1")
 
 
 # Reported 2026-12-24: a Sanctuary that Badgermole Cub had made a creature had lost its {4}.

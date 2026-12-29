@@ -347,6 +347,7 @@ s = await now()
 if (s.over) { reel?.mark('the end'); await wait(reel ? 5000 : 2600); await shot(`play-${game}-${size}-end`) }
 if (s.over && reel) {
   const again = page.getByRole('button', { name: /^Again/ }).first()
+  await again.waitFor({ timeout: 12000 }).catch(() => null) // a last page takes its time to stand up
   if (await again.count()) { reel.mark('the press on Again'); await tapOn(again); await wait(6000) } else tell('there is no Again on the last page')
 }
 if (reel) console.log('film', JSON.stringify(await reel.end()))
