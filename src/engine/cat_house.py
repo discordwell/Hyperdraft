@@ -89,6 +89,7 @@ class Power:
     again = False  # when it wins, its side leads the next round too
     quiets = False  # the other cat's power does nothing in this trick
     hides_place = False  # leading unseen, it does not say the place either
+    needs = 0  # so many cats of its house have to lie at the place already, or winning does nothing there
 
     better = None  # better(h, trick, side) -> int: how much better it is in this trick
     claims = None  # claims(mine, theirs) -> bool: it wins whatever the numbers say

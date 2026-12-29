@@ -29,5 +29,5 @@ Two losses in a row with cats that are not made for it is just two losses. Lord 
 - Shadow Cats: a hard match, as hard as Naptime Tyrants. They see what you hold, Princess Mayhem the Fourth too. Lead for the sunbeam, The Brigadier first.
 - Snack Rush: a little better than even. The sunbeam and the couch, for their bowl holds 7.
 - Naptime Tyrants: a hard match, they win nearly three in five. They do not mind losing in the sunbeam either, and a sick bowl does not hurt them while Doctor Naptime is still to come. Lead for the couch as well as the bowl.
-- Couch Empire: about even. Princess Mayhem the Fourth for the couch is the trick of the match. Keep her until two cats or more lie there.
+- Couch Empire: about even. Princess Mayhem the Fourth for the couch is the trick of the match. Keep her until more of theirs lie there than of yours, and two of yours at the least.
 - Naptime Denial: your best match. Your sunbeam pays 1 a cat. The couch and Madam Inkblot instead.

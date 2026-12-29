@@ -16,7 +16,7 @@ Toby the Tubster counts as two at the bowl: 6 points, and he stays with you when
 
 Loud Kevin chases your sunbeam to the bowl, where the same cats are worth 3. Lay him in the sunbeam while the bowl has room.
 
-Princess Mayhem the Fourth trades places: when their couch or bowl is full and yours is empty, lead her for it.
+Princess Mayhem the Fourth trades places: when their couch or bowl is full and only two of yours lie at your own, lead her for it. With fewer than two she trades nothing.
 
 Two Dinners, wherever he eats, counts at both bowls: at yours he pays, at theirs he fills.
 

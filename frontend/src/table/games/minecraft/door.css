@@ -42,6 +42,8 @@
 /* The record hangs from above on the oak of the last page (ending.css). */
 [data-game=minecraft] .t-door :is(.t-door-record:not(:empty), .t-seat-words) { box-sizing: border-box; background: #c1935a; color: #2b1a0c; box-shadow: inset 0 4px 0 #dcb57c, inset 0 -5px 0 #8a6138, inset 4px 0 0 #cda26a, inset -4px 0 0 #a87a49, 0 0 0 3px var(--ink); }
 .t-table[data-game=minecraft] .t-door .t-door-head > .t-door-record { position: absolute; z-index: 4; right: var(--side); left: auto; top: 26px; display: grid; justify-items: center; gap: 8px; min-height: 0; margin: 0; padding: 10px 18px 13px; pointer-events: auto; }
+[data-game=minecraft] .t-door-record .t-record-last::before { content: 'Your last matches'; align-self: center; margin-right: 4px; font: 600 14px/1 var(--t-font); white-space: nowrap; } /* one burnt torch alone up there was taken for a button (29 December 2026) */
+[data-game=minecraft] .t-door-record .t-record-last:has(> i:only-child)::before { content: 'Your last match'; }
 [data-game=minecraft] .t-door-record:not(:empty)::before { content: ''; position: absolute; inset: -29px 26px auto; height: 26px; border: solid #7a5330; border-width: 0 8px; box-shadow: -3px 0 0 var(--ink), 3px 0 0 var(--ink); }
 
 [data-game=minecraft] :is(.t-seat, .t-seat-now) { display: contents; }
@@ -136,6 +138,8 @@
   [data-game=minecraft] .t-door:has(.t-record-guest) .mc-door-name { top: 62px; } [data-game=minecraft] .t-door:has(.t-record-guest) .t-door-head p { top: 109px; } [data-game=minecraft] .t-door:has(.t-record-guest) .t-continue { top: 114px; }
   .t-table[data-game=minecraft] .t-door-record .t-record-last > i:nth-last-child(n + 6) { display: none; } /* beside the ways out there is room for the last five, as on the shelf */
   [data-game=minecraft] .t-door-record:not(:empty)::before { content: none; }
+  [data-game=minecraft] .t-door-record .t-record-last::before { content: 'Last matches'; margin-right: 2px; font-size: 12px; } [data-game=minecraft] .t-door-record .t-record-last:has(> i:only-child)::before { content: 'Last match'; }
+  [data-game=minecraft] .t-seat-deck[aria-checked=true] .mc-shadow { top: 70%; height: 24%; } /* a long name lay on the whole of it */
   [data-game=minecraft] .t-seat-face { --large: calc(2.7 * var(--u)); left: 24%; top: calc(var(--land) + .555 * var(--high)); }
   [data-game=minecraft] .t-seat ~ .t-seat .t-seat-face { --large: calc(2.45 * var(--u)); left: 77%; top: calc(var(--land) + .42 * var(--high)); }
   [data-game=minecraft] .t-seat-words { left: auto; right: var(--side); bottom: auto; top: calc(var(--land) + .425 * var(--high)); width: 53%; min-height: 0; padding: 11px 10px 9px; }
@@ -189,6 +193,7 @@
   [data-game=minecraft] .t-door .t-continue { left: 50%; top: calc(1.19 * var(--u) + 2px); translate: -50% 0; max-width: none; min-height: 34px; padding: 0 12px 4px; font-size: 15px; white-space: nowrap; }
   [data-game=minecraft] .t-door:has(.t-continue) .t-door-head p { opacity: 0; }
   [data-game=minecraft] .t-door-record:not(:empty)::before { content: none; }
+  [data-game=minecraft] .t-seat-deck[aria-checked=true] .mc-shadow { top: 64%; height: 36%; } /* a long name lay on the whole of it (29 December 2026) */
   [data-game=minecraft] .t-seat-words { min-height: 80px; padding: 5px 9px 8px; }
   [data-game=minecraft] .t-seat-words :is(small, strong) { display: inline; font-size: 12px; } [data-game=minecraft] .t-seat-words small { margin-right: .4em; } [data-game=minecraft] .t-seat-words strong { font-size: 16px; }
   [data-game=minecraft] .t-seat-words p { margin-top: 1px; font-size: 12px; line-height: 1.15; }
