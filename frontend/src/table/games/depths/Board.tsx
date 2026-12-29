@@ -211,7 +211,7 @@ const STEP_ASIDE = 16; // quarters of its own width it may stand off to either s
 const STEP_KEEPS = 0.6; // px² of a number it rather covers than to stand a pixel further off
 
 /** So wide is what a shot comes to, written over a finger, against the height of its plates. */
-const TOLD = { sure: 2.9, perhaps: 5.4 };
+const TOLD = { sure: 2.9, perhaps: 6.9 };
 /** Open water over the finger that points at `id`, or beside it: a thumb covers the boat itself and all that lies under it. */
 function overFinger(stage: Stage, lie: Map<string, Box>, m: Metrics, id: string, from: string, wide: number, was: React.MutableRefObject<number>): XY | null {
   const at = stage.where(id), mine = stage.where(from);
@@ -570,7 +570,7 @@ function Comes({ card, left, mine, cost }: { card: Card; left: number | null; mi
   return (
     <span className="dp-blow dp-comes" role="img" aria-label={`${card.name}: hull ${is}, would be ${left ?? is}${cost ? `. ${mine.name} may ${cost.left === 0 ? 'sink' : `lose ${lost ?? 'something'}`}` : ''}`}>
       <Plate is="hull" max={card.hull}>{is}</Plate><To />{left === 0 ? <Skull /> : <Plate is="hull" max={card.hull} then="less">{left ?? is}</Plate>}
-      {cost && <span className="dp-cost"><Guard who={cost.open ? 'may' : 'can'} /><Plate is="hull" maybe>{cost.left === 0 ? <Skull /> : lost === null ? '?' : `−${lost}`}</Plate></span>}
+      {cost && <span className="dp-cost"><Guard who={cost.open ? 'may' : 'can'} /><img className="dp-cost-boat" src={hullUrl(hullOf(mine))} alt="" draggable={false} /><Plate is="hull" maybe>{cost.left === 0 ? <Skull /> : lost === null ? '?' : `−${lost}`}</Plate></span>}
     </span>
   );
 }
