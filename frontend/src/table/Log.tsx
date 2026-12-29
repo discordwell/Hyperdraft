@@ -11,12 +11,15 @@ import { Sheet } from './kit/Sheet';
 /** `most`: for a line of so many letters; a longer one goes without what stands in brackets at its end. */
 export type Teller = (step: Step, before: Board, most?: number) => ReactNode;
 
-/** Who a side is, as the frame names it: "You", the AI that sits there, or its deck. */
-export function nameOf(page: Omit<Page, 'steps'>, who: Who): string {
+/** Who a side is, as the frame names it: "You", the AI that sits there, or its deck; "They" at a table that says so (`GameModule.they`). */
+export function nameOf(page: Omit<Page, 'steps'>, who: Who, game?: Pick<GameModule, 'they'>): string {
   if (page.guest?.side === who) return page.guest.name ?? 'Your AI';
+  if (game?.they && who === 'foe' && !page.watch) return 'They';
   return who === 'you' && !page.watch ? 'You' : page.decks[who].name;
 }
 
+/** "You play", "They play". */
+const MANY = /^(You|They)$/;
 /** What else one does in the same line; other words that end so after an "and" are things. */
 const ALSO = /(?<= and )(burns|deals|destroys|does|draws|feeds|finds|gains|gets|goes|has|heals|is|leaves|loses|plays|puts|returns|steals|takes|wins)\b/g;
 /** "plays a card and draws one" as said to the one who does it: "play a card and draw one". */
@@ -88,8 +91,8 @@ export function tellBeat({ beat, board }: Played, before: Board, game: GameModul
   if (beat.says === null) return null;
   if (beat.says) {
     if (beat.by !== 'you' && beat.by !== 'foe') return beat.says; // a game may say there what did it: "battle"
-    const name = nameOf(page, beat.by);
-    return `${name} ${name === 'You' ? toYou(beat.says) : beat.says}`;
+    const name = nameOf(page, beat.by, game);
+    return `${name} ${MANY.test(name) ? toYou(beat.says) : beat.says}`;
   }
   const called = (id: string | null | undefined) => (id ? (board.cards[id] ?? before.cards[id])?.name : undefined);
   const shown = called(cardIn(beat));
@@ -102,7 +105,7 @@ export function tellBeat({ beat, board }: Played, before: Board, game: GameModul
     const change = changeAt(before, board, path);
     const [whom, ...field] = path.split('.');
     if (!change?.by || UNSEEN.test(path)) continue; // how many cards a hand holds is no news
-    const name = whom === 'you' || whom === 'foe' ? nameOf(page, whom) : called(whom);
+    const name = whom === 'you' || whom === 'foe' ? nameOf(page, whom, game) : called(whom);
     if (name && !(told && saidBy(told, path, name, change, before, board, called))) parts.push(`${name}: ${field.join(' ').replace(/_/g, ' ')} ${change.from} → ${change.to}`);
   }
   const gone = [...fatesOf(before, board, game.dies ?? diesByDefault)].flatMap(([id, f]) => (f.kind === 'dies' ? before.cards[id]?.name ?? called(id) ?? [] : [])); // as it was called when it stood there
@@ -138,12 +141,12 @@ export function insideOf(step: Step, before: Board, game: GameModule, page: Omit
 export function teller(game: GameModule, page: Omit<Page, 'steps'>): Teller {
   return (step, before, most = Infinity) => {
     if (step.by === null) return step.label;
-    const name = nameOf(page, step.by), draw = game.signs ?? String;
+    const name = nameOf(page, step.by, game), draw = game.signs ?? String;
     const who = <b className="t-who" data-who={step.by}>{name}</b>;
     if (!game.tell) return <>{who}: {draw(step.label)}</>;
     const all = game.tell(step, before), said = name.length + all.length > most ? all.replace(/ \([^()]*\)$/, '') : all;
     if (/^· /.test(said)) return draw(said.slice(2));
-    return said && <>{who} {draw(name === 'You' ? toYou(said) : said)}</>;
+    return said && <>{who} {draw(MANY.test(name) ? toYou(said) : said)}</>;
   };
 }
 

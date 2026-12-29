@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { played } from '../../beats';
 import { beat, leaves } from './beat';
 import { castOf } from './cast';
+import { isUp } from './held';
 import { duel, step } from './scene.fixture';
 import { greatest, historyOf } from './Story';
 import { clockOf } from './strike';
@@ -100,4 +101,28 @@ it('a spell that takes monsters counts among the greatest blows, by what they co
   const hurt = (n: number) => ({ what: 'hurt', who: 'you', n, card: 'x' }), vortex = [{ what: 'works', who: 'foe', card: 'v' }, ...['a', 'b'].map((card) => ({ what: 'destroy', who: 'you', card }))];
   const steps = ([[8000, ['a', 'b'], []], [7200, ['a', 'b'], [hurt(800)]], [6300, ['a', 'b'], [hurt(900)]], [5300, ['a', 'b'], [hurt(1000)]], [5300, [], vortex], [0, [], [hurt(5300)]]] as const).map(([life, monsters, beats], n) => step(at(life, [...monsters], n + 1), [...beats], { n, by: 'foe' }));
   expect(greatest(historyOf(steps).blows, 'you').map((b) => b.at.n)).toEqual([3, 4, 5]);
+});
+
+// 29 December 2026: Lava Golem, put on their side by the player, was held up to be read, with a second one still in the hand.
+it('what you put on their side yourself is not held up to you, and has left your hand', () => {
+  const before = duel({ m: blade }, { hand: ['m'], hand_size: 1 }), after = duel({ m: blade }, {}, { monsters: ['m'] });
+  const seen = told(before, [...special('foe', 'hand'), gives], after, { kind: 'pick', targets: ['t'] });
+  expect(seen.map((b) => [b.what, b.shows ?? null, b.board.you.hand])).toEqual([['land', null, []], ['heal', null, []]]);
+});
+
+// 29 December 2026: the player's typhoon broke Snatch Steal in its row, a second one hung unharmed over the table, and then it said "Nothing happens".
+it('a card of theirs that has been answered lies where it is struck, and is seen to break once', () => {
+  const steal = { name: 'Snatch Steal', kind: 'spell', yours: false, up: true }, board = duel({ s: steal, t: { name: 'Typhoon', kind: 'spell', yours: true, up: true } }, { backs: ['t'] }, { backs: ['s'] }, { active: 'foe', chain: [{ ...link('s'), targets: ['x'] }] });
+  const seen = told(board, [{ what: 'answer', who: 'you', card: 't', targets: ['s'] }, { what: 'works', who: 'you', card: 't' }, { what: 'destroy', who: 'foe', card: 's' }, { what: 'nothing', who: 'foe', card: 's' }], duel(board.cards, {}, { grave: ['s'] }), { kind: 'answer', source: 't' });
+  expect(isUp(board, board.chain[0])).toBe(true);
+  expect(seen.map((b) => [b.what, isUp(b.board, b.board.chain[0])])).toEqual([['answer', false], ['works', false], ['destroy', false]]);
+  const stopped = told(board, [{ what: 'nothing', who: 'foe', card: 's' }])[0]; // stopped, and not destroyed: struck out, without a word
+  expect([stopped.words, stopped.board.chain[0].undone]).toEqual([undefined, true]);
+});
+
+// 29 December 2026: Lava Golem took 1000 as their turn began, and the last page put it into the player's turn, whose end had begun theirs.
+it('what falls as a turn begins belongs to that turn on the last page', () => {
+  const at = (life: number, active: string) => duel({ g: blade }, {}, { life }, { active, turn: active === 'you' ? 2 : 3 }), hurt = (n: number) => ({ what: 'hurt', who: 'foe', n, card: 'g' });
+  const steps = [step(at(8000, 'you'), [], { n: 0 }), step(at(6500, 'foe'), [hurt(500), { what: 'turn_begins', who: 'foe', turn: 3 }, hurt(1000)], { n: 1, kind: 'end' })];
+  expect(historyOf(steps).blows.map((b) => [b.much, b.at.turn])).toEqual([[500, 'Your turn 1'], [1000, 'Their turn 1']]);
 });
