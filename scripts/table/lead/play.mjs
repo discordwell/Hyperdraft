@@ -6,10 +6,14 @@
 //   LEVEL=hard     against Hard
 //   WORDS=1        also what stands on the table in four words and more while nobody points (none should: FRAME.md, "No sentence stands on the table")
 //   FILM=1         a film at a person's pace with every sound in it, ./shots/film-GAME-SIZE; `sheet.py` lays it out
+//   MATCH=ID       goes on in this match of the server's (near_end.py lays one down shortly before its end) and leaves the door and the wiki out
+//   DOOR=1         with FILM=1: the film begins at the door, with the press on Regular or Hard, and goes on after the last page with the press on Again
 //   WHY=1          what was sent and pressed where something was wrong
 // How a move is touched is the frame's rule (docs/cards/FRAME.md, "Moves become touch by their fields"); a game that draws a way of its own has its line below.
 import { open } from './browse.mjs'
 import { film, listenIn } from './film.mjs'
+import { existsSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 
 const [, , game, size = 'desk', port = '8400', count = '60', seed = '7', deck, foe] = process.argv
 const base = /^\d+$/.test(port) ? `http://127.0.0.1:${port}` : port, FILM = Boolean(process.env.FILM), WHY = Boolean(process.env.WHY)
@@ -20,6 +24,7 @@ const tellAll = async (from = '') => { for (const p of await problems()) if (!fr
 if (FILM) await listenIn(page)
 
 // ---------------------------------------------------------------- the door and the wiki
+if (!process.env.MATCH && !process.env.DOOR) {
 await page.goto(`${base}/draft/${game}`)
 await page.waitForSelector('.t-start, .t-door-ready', { timeout: 30000 }); await wait(500)
 await shot(`play-${game}-${size}-door`); await tellAll('door: ') // its decks scroll sideways on a phone
@@ -29,19 +34,43 @@ for (let i = 0; i < 40 && (await letters()) < 300; i++) await wait(500)
 await wait(2500) // the small door is drawn into it later, and may take the page with it
 if ((await letters()) < 300) tell('the wiki is an empty page')
 await shot(`play-${game}-${size}-wiki`); await tellAll('wiki: ')
+}
 
 // ---------------------------------------------------------------- the match, as somebody who has played before
-const id = await page.evaluate(async ({ film, ...asked }) => {
+let reel = null
+const byDoor = async () => {
+  await page.goto(`${base}/draft/${game}`)
+  await page.evaluate((game) => {
+    localStorage.setItem('hyperdraft:table:intro', JSON.stringify([game])); localStorage.setItem('hyperdraft:table:lesson', JSON.stringify({ [game]: null }))
+    localStorage.setItem('hyperdraft:table:seasoned', '["mtg","draft"]')
+  }, game)
+  reel = await film(page, `./shots/film-${game}-${size}`)
+  reel.mark('the door opens'); await page.reload(); await page.waitForSelector('.t-start', { timeout: 30000 }); await wait(4500)
+  const level = page.locator('.t-start').nth(process.env.LEVEL === 'hard' ? 1 : 0), box = await level.boundingBox()
+  if (!touch) { reel.mark('the pointer goes to the button'); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 }); await wait(500) }
+  reel.mark('the press that begins the match'); await (touch ? level.tap() : level.click())
+  await page.waitForURL(/\/play\/\w+/, { timeout: 30000 }); await page.waitForSelector('.t-play', { timeout: 20000 })
+  return page.url().match(/\/play\/(\w+)/)[1]
+}
+const dealt = () => page.evaluate(async ({ film, ...asked }) => {
   localStorage.setItem('hyperdraft:table:intro', JSON.stringify([asked.game]))
   localStorage.setItem('hyperdraft:table:lesson', JSON.stringify({ [asked.game]: null }))
   localStorage.setItem('hyperdraft:table:seasoned', '["mtg","draft"]')
   if (!film) localStorage.setItem('hyperdraft:table:pace', '"fast"')
   return (await (await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(asked) })).json()).id
 }, { film: FILM, game, level: process.env.LEVEL ?? 'regular', seed: Number(seed), ...(deck ? { deck } : {}), ...(foe ? { foe_deck: foe } : {}) })
+if (process.env.MATCH) await page.goto(`${base}/draft/${game}`)
+const id = FILM && process.env.DOOR ? await byDoor() : process.env.MATCH ?? await dealt()
+if (process.env.MATCH) await page.evaluate((game) => { // seasoned, as `dealt` has it
+  localStorage.setItem('hyperdraft:table:intro', JSON.stringify([game])); localStorage.setItem('hyperdraft:table:lesson', JSON.stringify({ [game]: null }))
+  localStorage.setItem('hyperdraft:table:seasoned', '["mtg","draft"]')
+}, game)
 page.on('requestfinished', (r) => { if (r.url().endsWith('/preview')) looks.push(r.timing().responseEnd) })
 page.on('request', (r) => { if (/\/move$/.test(r.url())) sent.push(r.postData()) })
-await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play', { timeout: 20000 })
-const reel = FILM ? await film(page, `./shots/film-${game}-${size}`) : null
+if (!reel) {
+  await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play', { timeout: 20000 })
+  if (FILM) reel = await film(page, `./shots/film-${game}-${size}`)
+}
 
 const now = () => page.evaluate(async (i) => {
   const p = await (await fetch(`/api/table/${i}?since=999999`)).json()
@@ -271,6 +300,7 @@ const finish = async (m, s) => {
 
 // ---------------------------------------------------------------- the match
 let n = 0, before = '', s = null
+const laidDown = `${process.env.HANDS ?? `${homedir()}/hands`}/lines/${process.env.MATCH}.json`, line = existsSync(laidDown) ? JSON.parse(readFileSync(laidDown)) : [] // near_end.py
 const kinds = new Set()
 for (; n < Number(count); n++) {
   s = await mine()
@@ -281,7 +311,9 @@ for (; n < Number(count); n++) {
   const rank = (m) => (m.kind === 'attack' ? 0 : /^Do not choose/.test(m.label) ? 11
     : /^toss|^stop|^hold|^swap|put_back|mulligan|^unguard/.test(m.kind) || (m.kind === 'guard' && before === 'guard') ? 10
       : /end|pass|done|keep/.test(m.kind) ? 9 : 2) + ((n * 7 + m.id.length * 3) % 5) / 5
-  const m = [...s.moves].sort((a, b) => rank(a) - rank(b))[0], what = m.kind + m.targets.length, fresh = !kinds.has(what); kinds.add(what)
+  const next = line.findIndex((id) => s.moves.some((o) => o.id === id)), won = next < 0 ? null : s.moves.find((o) => o.id === line[next])
+  if (won) line.splice(0, next + 1)
+  const m = won ?? [...s.moves].sort((a, b) => rank(a) - rank(b))[0], what = m.kind + m.targets.length, fresh = !kinds.has(what); kinds.add(what)
   if (!reel && (fresh || n % 8 === 3)) {
     const back = s.moves.some((o) => o.kind === 'back')
     const not = (i) => s.moves.some((o) => o.source === i && (o.kind === 'mana' || (back && /^(send|back)$/.test(o.kind))))
@@ -311,6 +343,10 @@ for (; n < Number(count); n++) {
 }
 s = await now()
 if (s.over) { reel?.mark('the end'); await wait(reel ? 5000 : 2600); await shot(`play-${game}-${size}-end`) }
+if (s.over && reel) {
+  const again = page.getByRole('button', { name: /^Again/ }).first()
+  if (await again.count()) { reel.mark('the press on Again'); await tapOn(again); await wait(6000) } else tell('there is no Again on the last page')
+}
 if (reel) console.log('film', JSON.stringify(await reel.end()))
 await tellAll()
 looks.sort((a, b) => a - b)
