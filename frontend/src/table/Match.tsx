@@ -1,5 +1,5 @@
 /** `/play/<match>`: a board with the frame around it. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { DRAFT, decksOf, doorOf } from '../routes';
 import { useCovered, useTurning } from '../turning';
@@ -30,7 +30,7 @@ import { Announce, Banner, type Call, Held, LastCards, Notes, TakenUp } from './
 import { Turns } from './kit/Turns';
 import { Sheet } from './kit/Sheet';
 import { Back, BookSign, LogSign, MenuSign, PlaceSign, SoundSign } from './kit/icons';
-import { PLACE_LOUD, onSounds, placeLoud, say as hear, setPlaceLoud, soundOn, soundsOf, switchSound, type PlaceLoud } from './audio';
+import { PLACE_LOUD, musicLoud, onSounds, placeLoud, say as hear, setMusicLoud, setPlaceLoud, soundOn, soundsOf, switchSound, type PlaceLoud } from './audio';
 import { Sounds } from './Sounds';
 
 const SHORT = 12; // letters that stand beside the game's name and the turn on a phone; more take their room
@@ -350,6 +350,7 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
         ))}
       </div>
       <PlaceInMenu game={game.id} />
+      <MusicInMenu game={game.id} />
       {game.seasoned && <MoreButtons game={game.id} are={game.seasoned.are} />}
       <div className="t-menu-ways">
         {onCall && <button type="button" className="t-button" onClick={onCall}>{backWords(page.guest!.name!)}</button>}
@@ -387,6 +388,23 @@ function PlaceInMenu({ game }: { game: string }) {
       <span>The place</span>
       {LOUDS.map((l) => <button key={l} type="button" className="t-button" aria-pressed={l === loud} onClick={() => choose(l)}>{l === 'made' ? 'As made' : l === 'quiet' ? 'Quiet' : 'Off'}</button>)}
     </div>
+  );
+}
+
+/** The music of a game that has one: heard as the slider is moved, kept for all of them. */
+function MusicInMenu({ game }: { game: string }) {
+  const [loud, setLoud] = useState(musicLoud);
+  if (!soundsOf(game)?.music || !soundOn()) return null;
+  const move = (e: ChangeEvent<HTMLInputElement>) => {
+    const to = Number(e.target.value) / 100;
+    setMusicLoud(to);
+    setLoud(to);
+  };
+  return (
+    <label className="t-menu-pace t-menu-music">
+      <span>Music</span>
+      <input type="range" min={0} max={100} step={5} value={Math.round(loud * 100)} style={{ '--is': loud } as CSSProperties} aria-valuetext={loud ? `${Math.round(loud * 100)} of 100` : 'Off'} onChange={move} />
+    </label>
   );
 }
 

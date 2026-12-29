@@ -78,9 +78,54 @@ export interface Moment<B extends Board = Board> {
   usual: Cue[];
 }
 
+/** What a music is played on: tones drawn once, ahead, at a few pitches; a note takes the nearest and is played a little higher or lower. */
+export interface Instrument {
+  /** The pitches it is drawn at, as MIDI counts them (62 is D4), no more than 3 from any it plays. Without: a stroke that has none. */
+  drawn?: readonly number[];
+  takes?: 1 | 2 | 3;
+  /** How long one is, its ring included. */
+  seconds: number;
+  /** How long it still sounds once a note's `long` is over, s. */
+  lets?: number;
+  /** In one channel, at any loudness: all are brought to the same, and a note's `db` says how they stand to each other. */
+  draw(s: Synth, f: number): void;
+}
+
+/** `at`: beats from the beginning of its bar, past its end too; `long`: beats until it is let go, else it rings out. */
+export interface Note {
+  on: string;
+  at: number;
+  pitch?: number;
+  long?: number;
+  db?: number;
+  pan?: number;
+}
+
+/**
+ * The music of a game: a file of its own (`games/<id>/music.ts`), which comes only when it is to be heard. It is written as notes, bar
+ * after bar, by the scene the match stands in: a part that belongs to a scene enters with the next bar.
+ */
+export interface Music<B extends Board = Board, S extends string = string> {
+  /** One beat, s, and how many are a bar. */
+  beat: number;
+  beats: number;
+  /** What brings a match of it to `MUSIC` (`band.ts`), dB: `node hear.mjs <game> --music` measures it. */
+  gain: number;
+  instruments: Record<string, Instrument>;
+  /** From the door to the hardest. */
+  scenes: readonly S[];
+  scene(at: Exclude<Place<B>, { page: 'end' }>): S;
+  /** The bars, one after another, never the same twice for another seed. */
+  begin(seed: number): { bar(scene: S): Note[] };
+  /** From the blow that ends the match it holds; and what is laid with the sound `win` or `loss` of the last page, counted from its first moment. */
+  ends: Record<'holds' | 'win' | 'loss', Note[]>;
+}
+
 export interface Palette<B extends Board = Board> {
   voices: Record<string, Voice>;
   rooms: Record<string, Room>;
+  /** `music: () => import('./music')`. */
+  music?: () => Promise<{ default: Music<B> }>;
   /** Which rooms are heard there, together. A room that stays in the list plays on without a break. */
   room(at: Place<B>): string[];
   /** What a move or a beat of it sounds like here. `undefined`: as the frame reads it (`usual`); `null`: nothing. */

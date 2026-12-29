@@ -8,12 +8,13 @@ import type { Player } from './player';
 import { PASSING, type Cue, type FrameVoice, type Palette, type Place } from './types';
 
 export type { Rung } from './ladder';
-export type { Cue, FrameVoice, Moment, Palette, Place, Room, Voice } from './types';
+export type { Cue, FrameVoice, Instrument, Moment, Music, Note, Palette, Place, Room, Voice } from './types';
 
 const own = import.meta.glob<{ default: unknown }>('../games/*/sound.ts');
 
 const KEPT = 'hyperdraft:table:sound';
 const KEPT_PLACE = 'hyperdraft:table:place';
+const KEPT_MUSIC = 'hyperdraft:table:music';
 export type PlaceLoud = 'off' | 'quiet' | 'made';
 export const PLACE_LOUD: Record<PlaceLoud, number> = { off: 0, quiet: 0.5, made: 1 };
 
@@ -36,6 +37,18 @@ export const placeLoud = (): PlaceLoud => {
 export function setPlaceLoud(loud: PlaceLoud): void {
   write(KEPT_PLACE, loud);
   player?.setPlace(PLACE_LOUD[loud]);
+}
+
+/** How loud the music is where it was never moved (`MADE`, `band.ts`): there it stands as it was made. */
+const MUSIC_MADE = 0.7;
+/** The music of every game that has one, 0 to 1. */
+export const musicLoud = (): number => {
+  const kept = read<unknown>(KEPT_MUSIC, MUSIC_MADE);
+  return typeof kept === 'number' && kept >= 0 && kept <= 1 ? kept : MUSIC_MADE;
+};
+export function setMusicLoud(loud: number): void {
+  write(KEPT_MUSIC, loud);
+  player?.setMusic(loud);
 }
 
 type Made = [typeof import('./player'), typeof import('./common')];
@@ -68,7 +81,7 @@ function wake(): void {
 
 function begin(): void {
   const [{ Player }, { common }] = made!;
-  player = new Player(context!, common, PLACE_LOUD[placeLoud()]);
+  player = new Player(context!, common, PLACE_LOUD[placeLoud()], musicLoud());
   settle();
 }
 
@@ -206,7 +219,7 @@ function settle(): void {
       return []; // a board it did not expect
     }
   };
-  player.enter(sounds, here ? rooms(here.at) : []);
+  player.enter(sounds, here ? rooms(here.at) : [], here && here.at);
 }
 
 /** The person is at a game's page, or at another place in it. */
