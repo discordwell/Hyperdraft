@@ -29,6 +29,9 @@ AHEAD = 4  # turns of either side a line is played on before the judge says who 
 BLOW = 16  # with more life than this above what stands ready against it, a hero fell in the next turn 1 time in 200
 LOOKS, ENOUGH = 160, 40  # positions looked at for the most that what stands there can deal to a hero, and how many that bring no more
 # What a card answers to that no attack brings about, or says of itself for others to ask.
+#: At the door those stand first that forgive somebody new: of 48 matches against Hard newcomers won 22, 20, 19, 16, 14, 10, 4 and 4 (the Hunter was not among them, and
+#: stands in the middle). Between the bots they are even (2026-12-29).
+FORGIVING = ("Rogue", "Warlock", "Warrior", "Shaman", "Mage", "Hunter", "Paladin", "Druid", "Priest")
 SILENT = frozenset({"price", "tax", "burns", "embers", "bright", "still", "freezes", "taken", "burned", "dimmed", "melted"})
 REPLY = 3000  # positions looked at for the other side's win after one of the best lines
 #: What one copy adds to the chance of winning, measured (``scripts/table/road_learn.py``).
@@ -46,7 +49,7 @@ _PART = re.compile(r"\b(Ember|Glow|Trap): ")
 
 
 def picture(d: Def) -> str:
-    return f"/api/pic/card/beyond/{d.art}.png"
+    return f"/api/pic/{d.art}.webp" if d.art.startswith("fires/") else f"/api/pic/card/beyond/{d.art}.png"  # the later ones lie beside the board's own code
 
 
 def printed(d: Def, bonus: int = 0, across: bool = False) -> dict[str, Any]:
@@ -115,7 +118,7 @@ class Hearthstone(TableGame):
     dearest = DEAREST
 
     def decks(self) -> list[Deck]:
-        return [Deck(cls, cls, hero.text, across=hero.across, art=picture(hero)) for cls in registry.CLASSES for hero in [CARDS[f"hero_{cls}"]]]
+        return [Deck(cls, cls, hero.text, across=hero.across, art=picture(hero)) for cls in FORGIVING for hero in [CARDS[f"hero_{cls}"]]]
 
     def first_match(self) -> tuple[str, str]:
         return "Warrior", "Rogue"  # of 40 with Regular on both sides 26 are won, and in 2 one's side is swept by round 4; Paladin against Druid: in 40 of 60 (2026-12-24)
@@ -166,6 +169,8 @@ class Hearthstone(TableGame):
                 cards[id]["cost"] = g.cost(i, c)
                 if own and (does := _chosen_for(g, i, c)):
                     cards[id]["does"] = does
+                if own and (lost := _no_room(g, i, c)):
+                    cards[id]["no_room"] = lost
                 return because(counted(c, id), _cheaper(g, i, c), [(c.atk, c.hp, "on it")])
 
             def because(id: str, costs: list[tuple[int, str]], body: list[tuple[int, int, str]]) -> str:
@@ -370,6 +375,10 @@ class Hearthstone(TableGame):
             elif what == "copy" and e["of"] and i:
                 first(i)
                 show("copy", i, source=str(e["id"]), says=f"{name(log[i - 1]['at'], e['id'])} is now a copy of {name(e['at'], e['of'])}")
+            elif what == "freeze" and str(e["id"]) not in action.targets:
+                # Whom nobody has aimed at: The Moon Queen froze Mother of the Pack, and the list had no word of it.
+                first(i)
+                show("freeze", i, targets=[str(e["id"])], says=f"{name(e['at'], e['id'])} freezes", lasts=0.5)
             elif what == "tired":
                 first(i)
                 show("tired", min(i + 1, len(log) - 1), targets=[str(e["at"].sides[e["seat"]].hero_id)], words="No cards left",
@@ -382,6 +391,10 @@ class Hearthstone(TableGame):
                     continue
                 out.append({"kind": "turned", "source": None, "targets": [], "set": {}, "shows": str(top.id), "drawn_from": f"zone:{by}.deck", "glance": True, "lasts": 1.7, "says": None})
                 show("burns", i, source=str(top.id), down=True, by=by, says=f"burns {top.d.name} from the deck")
+            elif what == "crowd" and not any(b["kind"] == "crowd" for b in out):
+                # Sworn Brothers came alone, for five stood there, and not a word said why (a player, 2026-12-29).
+                first(i)
+                show("crowd", i, targets=[str(e["at"].sides[e["seat"]].hero_id)], words="Side is full", good=False, by=by, says=f"has no room for {CARDS[e['key']].name}")
             elif what == "full" and e["seat"] == me:
                 first(i)
                 lost = next(c.d.name for c in e["at"].sides[me].grave if c.id == e["card"])
@@ -792,6 +805,18 @@ def _changed(was: dict[str, Any], now: dict[str, Any]) -> dict[str, Any]:
     for side in ("you", "foe"):
         out |= {f"{side}.{k}": v for k, v in now[side].items() if was[side][k] != v}
     return out | {f"cards.{i}": c for i, c in now["cards"].items() if was["cards"].get(i) != c}
+
+
+def _no_room(g: Game, seat: int, card: Card) -> int:
+    """How many of those that this card summons when it is played now would not come, for the side holds six. Sworn Brothers' copy was lost so, with its mana, and nothing
+    had said it before (a player, 2026-12-29)."""
+    s = g.sides[seat]
+    if len(s.board) < 3 or g.active != seat or g.ask is not None or "ummon" not in card.d.text.split("Ember:")[0] or g.play_refusal(seat, card) is not None:
+        return 0
+    n = g.clone()
+    n.log = []
+    n.do(next(iter(g.plays(seat, card))))
+    return sum(e["n"] for e in n.log if e["what"] == "crowd" and e["seat"] == seat)
 
 
 def _taken_back(g: Game, seat: int, card: Card) -> int:

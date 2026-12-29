@@ -104,6 +104,8 @@ export default defineGame<Hearthstone>({
   // Molten Steel, let go where every card is let go, took the Forge Maiden who stood there for its target without a word (2026-12-29).
   asksFirst: (move, board) => {
     const at = move.targets[0], aim = move.kind === 'play' && at ? board.cards[move.source ?? '']?.aim : undefined, mine = at === board.you.hero || board.you.minions.includes(at);
+    const lost = move.kind === 'play' ? Number(board.cards[move.source ?? '']?.no_room) || 0 : 0;
+    if (lost) return `${lost === 1 ? 'One' : lost} that it summons will find no room. Press it if you mean it`;
     return aim === 'foe' && mine ? 'It is yours. Press it if you mean it' : aim === 'own' && !mine ? 'It is theirs. Press it if you mean it' : false;
   },
   modeName: (move, board) => { const way = board.cards[move.source ?? '']?.ways?.[move.modes[0]]; return way && <WayPane way={way} />; },

@@ -342,6 +342,10 @@
 /* That a stone may be taken back is said quietly: in full gold round every one of them it called for what is seldom right. */
 .hs-stone[data-can=use]:not(:hover, :focus-visible)::after { opacity: .38; }
 .hs-stone:is([data-can=spot], [data-aimed], [data-struck])::after { background: var(--t-aim); }
+/* The one that is chosen stands out, and the end of the line does not lie over it and its neighbour (a phone, 2026-12-29). */
+.hs-stone[data-aimed] { scale: 1.42; z-index: 4; }
+.hs-trough:has(.hs-stone[data-aimed]) .hs-price { visibility: hidden; } /* a price lay over the sign of what the Ember would do */
+.t-table[data-game=hearthstone]:has(.hs-stone[data-aimed]) .t-line circle { r: 4px; }
 .hs-price { --g: 40cqw !important; right: -8cqw; bottom: -8cqw; }
 /* While one is to be chosen, a stone or a card wears what choosing it does, larger than a price is: it is what one compares. */
 .hs-price.hs-does { --g: 50cqw !important; right: -12cqw; bottom: -12cqw; }
@@ -464,6 +468,7 @@
 .hs-ask:not(:has(button)) { padding-right: 20px; }
 .hs-ask b { font-weight: inherit; } .hs:not([data-broad]) .hs-whose + b, .hs[data-broad] .hs-whose { display: none; } /* held sideways its name took two lines, and the words hung over your mana (a player, 2026-12-29); the card itself stands up there */
 .hs:not([data-phone]) .hs-ask[data-low] { top: calc(647 * var(--u)); translate: -50% -50%; }
+.hs:not([data-phone], [data-broad]) .hs-ask.hs-ask[data-beds]:not([style]) { left: auto; right: calc(436 * var(--u)); top: calc(647 * var(--u)); translate: 0 -50%; }
 .hs-ask small { display: block; margin-top: 3px; font: 400 15px / 1.25 var(--t-font); text-align: center; }
 .hs-ask .t-button { background: #8e1527; color: #fff6e2; }
 /* The dead held out to be chosen from; Undo stays free. */
@@ -623,6 +628,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs-threat .hs-numeral path { fill: var(--blood); stroke: none; }
 .hs-threat .hs-mark { width: .86em; height: .86em; color: var(--sign); }
 .hs-threat > i .hs-mark { color: #ffb347; }
+.hs-threat > .hs-more { gap: 0; margin-left: .1em; } .hs-threat > .hs-more .hs-mark { width: .74em; height: .74em; color: #b9aebd; } .hs-more > b { font-size: .78em; color: #e6dbe6; }
 .hs[data-phone] .hs-threat { left: calc(34 * var(--u)); bottom: calc(33 * var(--u)); font-size: calc(17 * var(--u)); }
 .hs[data-phone] .hs-hero[data-who=you]:has(.hs-attack .hs-will) .hs-threat { bottom: calc(64 * var(--u)); }
 .hs[data-phone] .hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(34 * var(--u)); bottom: calc(30 * var(--u)); }
