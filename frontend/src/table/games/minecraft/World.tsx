@@ -224,13 +224,17 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
 
 // ── the ground ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** What the card (or the thing to craft) that one looks at still lacks, and this lane of yours gives: now, or if none does now, the next time you dig
+/** What the card (or the thing to craft) that one looks at still lacks. A finger that touches one it cannot pay for is told so there. */
+function useLack({ you }: McBoard): Mats {
+  const { raised, hold, looking, notes, card } = usePlay<McBoard>(), id = raised ?? hold?.source ?? looking?.id ?? notes?.at?.replace(/^thing:/, '') ?? '';
+  return lacks(you, you.crafts?.[id] ?? (you.hand.includes(id) ? card(id)?.cost : undefined));
+}
+
+/** What of that this lane of yours gives: now, or if none does now, the next time you dig
  *  there. Four of five cards wanted redstone for five turns, and where it comes from stood small over the cave and nowhere else (2026-12-24). */
-function useSought(who: Who, { lanes, you }: McBoard, n: number): Stuff[] {
-  const { raised, hold, looking, notes, card } = usePlay<McBoard>();
-  const id = raised ?? hold?.source ?? looking?.id ?? notes?.at?.replace(/^thing:/, '') ?? ''; // a finger that touches one it cannot pay for is told so there
+function useSought(who: Who, board: McBoard, n: number): Stuff[] {
+  const lack = useLack(board), { lanes } = board, now = lanes[n].you;
   if (who === 'foe') return [];
-  const lack = lacks(you, you.crafts?.[id] ?? (you.hand.includes(id) ? card(id)?.cost : undefined)), now = lanes[n].you;
   return STUFFS.filter((s) => lack[s] && (now.gives[s] || (now.gives_deeper?.[s] && !lanes.some((l) => l.you.gives[s]))));
 }
 
@@ -347,12 +351,12 @@ const comesFrom = (stuff: Stuff, crafts?: Side['crafts']): string => [
 ].filter(Boolean).join(' ');
 
 function Purse({ who }: { who: Who }) {
-  const { board } = usePlay<McBoard>();
+  const { board } = usePlay<McBoard>(), lack = useLack(board!);
   // yours have their places; of theirs only what there is
   return (
     <div className="mc-purse" data-who={who}>
       {STUFFS.filter((s) => who === 'you' || board.foe.materials[s] > 0).map((s) => (
-        <span key={s} className="mc-niche" data-of={s} data-say={comesFrom(s, board[who].crafts)}><Stat of={`${who}.materials.${s}`} className="mc-stuff" floats={false} label={`${who === 'you' ? 'Your' : 'Their'} ${s}`}><Bit of={s} /></Stat></span>
+        <span key={s} className="mc-niche" data-of={s} data-lacks={who === 'you' && lack[s] ? '' : undefined} data-say={comesFrom(s, board[who].crafts)}><Stat of={`${who}.materials.${s}`} className="mc-stuff" floats={false} label={`${who === 'you' ? 'Your' : 'Their'} ${s}`}><Bit of={s} /></Stat></span>
       ))}
     </div>
   );
