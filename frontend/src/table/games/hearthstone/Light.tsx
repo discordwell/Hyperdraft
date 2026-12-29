@@ -23,7 +23,7 @@ function rays(l: Layout, board: Hearthstone, k: number): Ray[] {
   const all: Ray[] = [], put = (job: Job, box: Box, much: number) => all.push({ job, box, much });
   for (const who of ['you', 'foe'] as const) {
     const side = board[who], edge = who === 'you' ? 'warm' as const : 'cool' as const, now = board.active === who, hero = board.cards[side.hero];
-    put(field(l, who, k), l.half[who], now ? 0.8 : 0.35);
+    put(field(l, who, k, known(hero) ? hero.art : null), l.half[who], now ? 0.8 : 0.35);
     if (hero) put(jobOf(hero.art, 'hero', edge, k, [l.hero[who].w, l.hero[who].h]), l.hero[who], now ? 1 : 0.45);
     const step = Math.min(l.pane[0] + 20, l.window.w / Math.max(1, side.minions.length)), middle = l.window.x + l.window.w / 2;
     side.minions.forEach((id, i) => {

@@ -176,7 +176,10 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
     const item = el(`thing:${top.id}`), source = by ? el(`thing:${by}`) : item ?? (top.card ? el(`thing:${top.card}`) : null), from = source && lay(by ?? (item ? top.id : top.card!));
     const lands = beatMs * Number(beat!.there ?? 1), wind = Math.min(150, beatMs * 0.32), hits = top.targets.filter((t) => t !== by && lay(t)), first = hits[0] && lay(hits[0]);
     const out = coming ? exiledOf(board, coming.board, top.text) : null, spell = top.card ? card(top.card) : undefined, lit = does === 'burn' && !by && isLightning(spell), ends = !!coming && (coming.board.you.life <= 0 || coming.board.foe.life <= 0);
-    if (first) say(lit ? 'bolt' : does === 'kill' && hits.every((t) => out?.has(t)) ? 'back' : does, { after: Math.max(0, lands - (lit ? BOLT.finds : does === 'kill' ? 70 : does === 'seize' ? 110 : 0)) / 1000, pan: pan(first.x) });
+    /** It would destroy this one, and this one still stands: it cannot be destroyed, or is saved. The blade glances off. */
+    const holds = (t: string) => does === 'kill' && !!coming && /destroy/i.test(top.text || spell?.text || '') && [coming.board.you, coming.board.foe].some((s) => [...s.creatures, ...s.others, ...s.lands].includes(t));
+    if (first && hits.every(holds)) say('blocked', { after: Math.max(0, lands - 10) / 1000, pan: pan(first.x) });
+    else if (first) say(lit ? 'bolt' : does === 'kill' && hits.every((t) => out?.has(t)) ? 'back' : does, { after: Math.max(0, lands - (lit ? BOLT.finds : does === 'kill' ? 70 : does === 'seize' ? 110 : 0)) / 1000, pan: pan(first.x) });
     if (ends && first && does === 'burn') say('breaks', { after: lands / 1000, pan: pan(first.x) }); // the blow that ends the match, whoever strikes it
     if (still() || !first) return;
     let strikes: Animation | null = null;
@@ -205,6 +208,12 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
     } else if (from) (source!.querySelector<HTMLElement>('.mx-unit-in') ?? source!).animate(goes('throw', dx, dy, clock), { duration: clock.over });
     for (const t of hits) {
       const at = lay(t)!, body = el(`thing:${t}`)?.querySelector<HTMLElement>('.mx-unit-in, .mx-life');
+      if (holds(t)) { // steel on steel: sparks fly back the way it came, it hardly gives, and the sign that says why answers
+        gives(body, dx, dy, 0.4, { after: lands, turn: 0.4 });
+        body?.querySelectorAll<HTMLElement>('.mx-signs > i').forEach((sign) => sign.animate([{ scale: '1' }, { scale: '1.9', offset: 0.3 }, { scale: '1' }], { duration: 520, delay: lands, easing: 'ease-out' }));
+        bits.current?.add([ring(at.x, at.y, at.w * 0.7, '#f4f8fb', lands, 300), ...burst(scrap, { x: at.x, y: at.y, dx: -dx, dy: -dy, wide: 1.5, n: 16, speed: 640, colours: ['#ffffff', '#c9d6e2', '#ffe89a'], after: lands - 10, size: 0.55 })]);
+        continue;
+      }
       if (does === 'grow') body?.animate([{ transform: 'none' }, { transform: 'scale(1.16)', offset: 0.35 }, { transform: 'none' }], { duration: 420, delay: lands - 40, easing: 'ease-out', composite: 'add' });
       else flares(body, lands - 30, lands + (lit ? BOLT.stands : 40), lit ? 2.3 : 1.8);
       if (blink) {

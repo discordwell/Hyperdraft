@@ -26,7 +26,7 @@ const unseen = () => page.evaluate(() => {
   const id = card?.closest('.t-held')?.dataset.card, own = id && document.querySelector(`.t-board [data-thing="${CSS.escape(id)}"]:is([data-ghost], :has([data-held], [data-goes]))`)
   if (own?.getBoundingClientRect().width) return false
   for (let e = card; e; e = e.parentElement) { const is = getComputedStyle(e); shows *= is.visibility === 'hidden' || is.display === 'none' ? 0 : Number(is.opacity) }
-  return shows !== null && shows < .5
+  return shows !== null && shows < .5 && !document.querySelector('.t-board .dp-ghost') // in Depths it is the boat already
 }).catch(() => false)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), looks = [], sent = [], said = new Map(), stands = new Map()
 const tell = (what) => said.set(what, (said.get(what) ?? 0) + 1)
@@ -307,6 +307,8 @@ const finish = async (m, s) => {
   if (await unmoved(s) && await laid.count()) { await tapOn(laid.first()); await wait(900) }
   const done = page.locator('.t-controls .t-end:not([aria-disabled])').filter({ hasText: /^Done$/ }) // aimed at one of up to two
   if (await unmoved(s) && make.ends.to.length && await done.count()) { await tapOn(done.first()); await wait(900) }
+  const loses = page.locator('.t-controls .t-end:not([aria-disabled])').filter({ has: page.locator('[data-loses]') }) // it would lose the match: the button asks for a second press
+  if (await unmoved(s) && await loses.count()) { await tapOn(loses.first()); await wait(900) }
 }
 
 // ---------------------------------------------------------------- the first hands

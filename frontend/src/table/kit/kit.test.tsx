@@ -246,6 +246,19 @@ describe('a number', () => {
     Reflect.deleteProperty(document, 'elementsFromPoint');
   });
 
+  // 29, Minecraft: their figure stood before a rock no larger than a sign, was outlined, and the rock was explained.
+  it('of a figure tells before the small sign that is drawn behind it', () => {
+    render(at(seat(), <><i data-testid="rock" data-say="Mined this turn." /><Thing id="foe" data-say="They strike for 1."><i data-testid="hood" /></Thing></>));
+    const [rock, hood] = ['rock', 'hood'].map((id) => screen.getByTestId(id)), foe = hood.parentElement!;
+    const box = (el: Element, width: number, height: number) => { el.getBoundingClientRect = () => ({ left: 0, top: 0, right: width, bottom: height, width, height }) as DOMRect; };
+    box(rock, 60, 40); box(hood, 120, 170); box(foe, 120, 170);
+    document.elementsFromPoint = () => [hood, foe, rock];
+    expect(toldAt(document.body, 30, 20, false, () => false)).toEqual({ sign: foe });
+    document.elementsFromPoint = () => [rock];
+    expect(toldAt(document.body, 30, 20, false, () => false)).toEqual({ sign: rock });
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+  });
+
   // 28, Nine Fires: on the last page a player rested the mouse on the sign of a match, and the words of a card behind the page covered "You won".
   it('tells nothing of a card that lies behind the last page', () => {
     render(at(seat(), <><Thing id="imp"><i data-testid="body" /></Thing><div className="t-ending"><i data-testid="mark" /></div></>));

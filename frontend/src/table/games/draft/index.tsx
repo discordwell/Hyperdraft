@@ -12,6 +12,7 @@ import { intro } from './intro';
 import lesson from './lesson.json';
 import { uses, withSigns } from './manual';
 import { diningCar } from './match';
+import { Roll } from './Roll';
 import { allKept, learn, runOf } from './run/api';
 import { RunPage } from './run/RunPage';
 import './draft.css';
@@ -47,6 +48,7 @@ export default defineGame<MagicBoard>({
   Board: magicTable(diningCar),
   Face: MagicFace,
   Ending,
+  TurnSign: Roll,
   Picture,
   DoorTop,
   Run: RunPage,
