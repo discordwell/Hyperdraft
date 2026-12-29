@@ -29,6 +29,7 @@ export const PLACES: Readonly<Record<string, string>> = {
   "ground/leafloft": new URL("./pic/leafloft.webp", import.meta.url).href,
   "ground/linen": new URL("./pic/linen.webp", import.meta.url).href,
   "ground/log": new URL("./pic/log.webp", import.meta.url).href,
+  "ground/luggage": new URL("./pic/luggage.webp", import.meta.url).href,
   "ground/mushrooms": new URL("./pic/mushrooms.webp", import.meta.url).href,
   "ground/roofs": new URL("./pic/roofs.webp", import.meta.url).href,
   "ground/roots": new URL("./pic/roots.webp", import.meta.url).href,
