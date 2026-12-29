@@ -206,13 +206,16 @@ const plates = (stage: Stage, lie: Map<string, Box>, but?: string): Box[] => [..
 });
 
 /** The arrows to the depths a held boat can go to stand in its line, and aside or a little higher where the numbers of whoever lies there
- * already would be under one: on a phone it lay over them (2026-12-24). */
+ * already would be under one, or her own: on a phone it lay over them (2026-12-24). Once there it stays while she is held, however the boats rock: a finger is on its way to it (2026-12-29). */
 function useSteps(root: React.RefObject<HTMLElement>, stage: React.RefObject<Stage>, lie: React.RefObject<Map<string, Box>>, held: string | undefined, m: Metrics) {
   useLayoutEffect(() => {
     const signs = root.current?.querySelectorAll<HTMLElement>('.dp-step');
     if (!signs?.length || !stage.current) return;
-    const taken = plates(stage.current, lie.current!, held), start = m.lead + (m.phone ? 92 : 130) /* the name of the depth */, end = m.phone ? m.W - 4 : m.middle;
+    const taken = plates(stage.current, lie.current!), start = m.lead + (m.phone ? 92 : 130) /* the name of the depth */, end = m.phone ? m.W - 4 : m.middle;
     for (const sign of signs) {
+      const whose = `${held} ${m.W} ${m.H}`;
+      if (sign.dataset.whose === whose) continue;
+      sign.dataset.whose = whose;
       sign.style.translate = '';
       const at = boxOf(root.current!, stepSigns(sign)), box = { w: at.w + 6, h: at.h + 6 };
       const cost = (dx: number, dy: number) => (at.x - at.w / 2 + dx < start || at.x + at.w / 2 + dx > end ? Infinity : taken.reduce((n, o) => n + covers({ x: at.x + dx, y: at.y + dy, ...box }, o), 0) + (Math.abs(dx) + 2 * Math.abs(dy)) * STEP_KEEPS);
@@ -225,6 +228,8 @@ function useSteps(root: React.RefObject<HTMLElement>, stage: React.RefObject<Sta
     }
   });
 }
+/** Over every boat (`zIndex` of `Boat`) and its numbers, wherever they rock to: the held boat's hull took four of ten touches on a lit arrow, and was put back (2026-12-29). */
+const OVER_BOATS = 20;
 const STEP_ASIDE = 16; // quarters of its own width it may stand off to either side
 const STEP_KEEPS = 0.6; // px² of a number it rather covers than to stand a pixel further off
 
@@ -254,10 +259,10 @@ function beside(stage: Stage, lie: Map<string, Box>, m: Metrics, a: XY, b: XY, a
   const box = { w: s * 3.1, h: s * 1.35 };
   const taken = plates(stage, lie);
   taken.push({ ...a, w: s * 1.7, h: s * 1.7 }, { ...b, w: s * 1.3, h: s * 1.3 }); // the torpedo itself, and where it strikes
-  const spots = along.flatMap((t) => [[0, -0.8], [0, 0.9], [0, -1.7], [0, 1.8], [-2.2, 0], [2.2, 0]].map(([x, y]) => ({
+  const spots = along.flatMap((t) => [[0, -0.8], [0, 0.9], [0, -1.7], [0, 1.8], [-2.2, 0], [2.2, 0], [2.2, -1.5], [2.2, 1.5]].map(([x, y]) => ({
     x: clamp(mix(a.x, b.x, t) + x * s, box.w / 2 + 4, m.W - box.w / 2 - 4), y: clamp(mix(a.y, b.y, t) + y * s, m.phone ? m.water + box.h * 0.4 : m.water - s, m.hand - box.h / 2), // on a phone the sky is full of what they have
   })));
-  const cost = (p: XY, i: number) => taken.reduce((n, o) => n + covers({ ...p, ...box }, o), 0) + i * s * 6 - (i === was.current ? s * s * 0.3 : 0); // it stays where it is while that is nearly as good
+  const cost = (p: XY, i: number) => taken.reduce((n, o) => n + covers({ ...p, ...box }, o), 0) + i * s - (i === was.current ? s * s * 0.3 : 0); // it stays where it is while that is nearly as good
   was.current = spots.reduce((best, p, i) => (cost(p, i) < cost(spots[best], best) ? i : best), 0);
   return spots[was.current];
 }
@@ -487,7 +492,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
             <span className="dp-mark" style={{ top: (d ? m.band[d] : m.water) - top, left: m.lead }} role="img" aria-label={DEPTH_NAMES[d]} data-say={depthSays(board, d)} />
             <span className="dp-open" style={{ width: m.W, '--lies': `${(d ? m.band[d] : m.water) - top}px` } as CSSProperties} />
             <span className="dp-depth-name" style={{ left: beside }}>{DEPTH_NAMES[d]}</span>
-            {steps && <span className="dp-step" data-down={down ? '' : undefined} style={{ left: Math.max(berth.x, m.lead + (m.phone ? 116 : 160)), top: flags }}><svg viewBox="0 0 30 20" aria-hidden><path d="M3 16L15 4L27 16" /></svg>{price > 0 && <Plate is="sonar">{price}</Plate>}{taps === 'step' && held!.depth === d && <Again data-say={again!} />}</span>}
+            {steps && <span className="dp-step" data-down={down ? '' : undefined} style={{ left: Math.max(berth.x, m.lead + (m.phone ? 116 : 160)), top: flags, zIndex: OVER_BOATS }}><svg viewBox="0 0 30 20" aria-hidden><path d="M3 16L15 4L27 16" /></svg>{price > 0 && <Plate is="sonar">{price}</Plate>}{taps === 'step' && held!.depth === d && <Again data-say={again!} />}</span>}
           </Place>
         );
       })}
