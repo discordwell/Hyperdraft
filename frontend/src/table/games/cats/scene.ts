@@ -527,7 +527,7 @@ export function runsOff(thing: HTMLElement, { x, y, who, where }: Pick<Down, 'x'
 export function backToShelves(tally: HTMLElement, at: Layout): () => void {
   const { k, s } = at, ms = 460, runs: (Animation | null)[] = [], room = tally.closest('.cats');
   say('scurry', { after: 0.03, gain: 2, pan: -0.2 });
-  say('scurry', { after: 0.08, gain: -5, pitch: 3, theirs: true });
+  say('scurry', { after: 0.08, pitch: 3, theirs: true });
   for (const who of ['foe', 'you'] as const) {
     const { x, y } = at.tally[who], { head, score } = at[who], one = tally.querySelector(`[data-who=${who}]`), theirs = who === 'foe', pan = panOf(head.x, at);
     const way = (tx: number, ty: number, size: number, high: number): Keyframe[] => Array.from({ length: 10 }, (_, i) => {
@@ -539,7 +539,7 @@ export function backToShelves(tally: HTMLElement, at: Layout): () => void {
     runs.push(moves(boss, way(head.x, head.y, head.u / at.tally.u, 120 * k * s), ms, { delay, fill: 'forwards', easing: 'cubic-bezier(.35,.1,.6,1)' }), moves(plate, way(score.x, score.y + score.h / 2, score.h / at.tally.plate, 60 * k * s), ms + 40, { delay: delay + 30, fill: 'forwards', easing: 'cubic-bezier(.35,.1,.6,1)' }));
     runs.push(moves(plate?.querySelector('.cats-plate'), [0.3, 0.45, 0.6].map((offset, i) => ({ offset, transform: i === 1 ? 'scaleX(0)' : 'none' })), ms, { delay: delay + 30 }));
     say('play', { after: delay / 1000, pan, theirs, gain: 3 });
-    say('thump', { after: (delay + ms) / 1000, pan, theirs, gain: theirs ? 0 : 3 });
+    say('thump', { after: (delay + ms) / 1000, pan, theirs, gain: 2 });
     if (boss) setTimeout(() => lands(boss.querySelector('.cats-act'), 0.6), delay + ms);
   }
   moves(room?.querySelector('.cats-basket'), [0, -6, 5, -5, 4, -2, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 520, { delay: 260 });
