@@ -19,9 +19,10 @@ const sum = (kind: Kind, shown: readonly Shown[]): string => (
   shown.length === 1 ? `Last ${kind === 'runs' ? 'draft' : 'match'}: ${cameTo(shown[0]).toLowerCase()}`
     : kind === 'runs' ? `Last ${shown.length} drafts` : `Last ${shown.length} matches: ${shown.filter((e) => e.won > e.lost).length} won`);
 /** What this one came to, and the best there has been at its strength. */
-const says = (kind: Kind, one: Shown, tally: Tally | undefined): string => {
+const says = (kind: Kind, one: Shown, tally: Tally | undefined, ends?: 'this' | 'before'): string => {
   const best = !tally ? '' : kind === 'runs' ? ` Your best draft there: ${(tally as RunTally).top.join('–')}.` : tally.best > 1 ? ` Your best there: ${tally.best} in a row.` : '';
-  return `${cameTo(one)} on ${LEVEL_WORDS[one.level]}.${best}`;
+  const came = `${cameTo(one)} on ${LEVEL_WORDS[one.level]}`;
+  return `${ends ? `${ends === 'this' ? 'This match' : 'An earlier match'}: ${came.charAt(0).toLowerCase()}${came.slice(1)}` : came}.${best}`;
 };
 const inARow = (kind: Kind, { streak, best, won, played }: Tally, level: Level): string => (
   `${streak} ${kind === 'runs' ? 'drafts without a loss' : 'won'} in a row on ${LEVEL_WORDS[level]}, ${best} at best. ${won} of ${played} won in all.`);
@@ -35,6 +36,8 @@ interface Props {
   level?: Level;
   /** For a small place, a box on the shelf: the last six, of drafts the last three. */
   few?: boolean;
+  /** On the last page of a match, which is the newest of them: it says so, and so do those before it. ("Won on Hard" was taken for the match just over, 2026-12-29.) */
+  ends?: boolean;
 }
 
 function One({ of: Sign, one: { won, lost } }: { of: MatchSign; one: Pick<Shown, 'won' | 'lost'> }) {
@@ -42,7 +45,7 @@ function One({ of: Sign, one: { won, lost } }: { of: MatchSign; one: Pick<Shown,
   return <>{Array.from({ length: won + lost }, (_, i) => <Sign key={i} won={i < won} />)}</>;
 }
 
-export function YourRecord({ game, of, level, few = false }: Props) {
+export function YourRecord({ game, of, level, few = false, ends = false }: Props) {
   const record = recordOf(game), kind = of ?? (Object.keys(record.runs).length ? 'runs' : 'matches');
   const totals: Partial<Record<Level, Tally>> = record[kind], { last, level: latest } = lastOf(totals);
   const { own, on, label } = useTold<HTMLSpanElement>(!few);
@@ -53,7 +56,7 @@ export function YourRecord({ game, of, level, few = false }: Props) {
     <span ref={own} className="t-record" data-few={few || undefined} {...on}>
       <span className="t-record-words">{sum(kind, shown)}</span>
       <span className="t-record-last" role="img" aria-label={`The newest at the end: ${shown.map((e) => `${cameTo(e)} on ${LEVEL_WORDS[e.level]}`).join(', ')}`}>
-        {shown.map((e) => <i key={e.id} data-level={e.level} data-tells={says(kind, e, totals[e.level])}><One of={Sign} one={e} /></i>)}
+        {shown.map((e, i) => <i key={e.id} data-level={e.level} data-now={ends && i === shown.length - 1 ? '' : undefined} data-tells={says(kind, e, totals[e.level], !ends ? undefined : i === shown.length - 1 ? 'this' : 'before')}><One of={Sign} one={e} /></i>)}
       </span>
       {row && <span className="t-record-now" role="img" aria-label={row} data-tells={row}><Laurel /><b>{tally!.streak}</b><Laurel right /></span>}
       {label}
