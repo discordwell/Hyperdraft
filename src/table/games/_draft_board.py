@@ -79,7 +79,7 @@ def side(game: DraftGame, s: int, me: int, show: Any) -> dict[str, Any]:
         "graveyard": [show(i) for i in g.grave[s]], "exile": [show(i) for i in g.exile if g.obj[i].owner == s],
         "pool": {c: g.pool[s].count(c) for c in "WUBRGC" if c in g.pool[s]}, "mana": mana,
         "land_drop": g.active == s and g.lands[s] < 1,
-        **({"throws": n} if g.active == s and (n := len(g.hand[s]) - D.HAND_SIZE) > 0 else {}),  # so many are thrown away at the end of the turn
+        **({"throws": n} if g.active == s and (n := len(g.hand[s]) - D.keeps(g, s)) > 0 else {}),  # so many are thrown away at the end of the turn
         "bodies": [show(i) for i in held if g.obj[i].card.creature and g.obj[i].card.evoke is None],  # the creatures in the hand that come to stay, for the tutorial
         "first_lands": [show(i) for i in _first_lands(g, s, held)],  # and the lands to play first
     }

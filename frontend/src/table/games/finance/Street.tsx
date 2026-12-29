@@ -8,7 +8,7 @@ import { isPainted, paints } from './art';
 import { fly } from './bits';
 import { BREATH, OPENS_AFTER, OPENS_MS, holdsBack } from './blow';
 import type { Layout } from './layout';
-import { billSays, fightSays, flagSays, leftSays, ownSays, slipSays, stoppable, sum, type Blocked } from './says';
+import { billSays, fightSays, flagSays, gainSays, leftSays, ownSays, slipSays, stoppable, sum, type Blocked } from './says';
 import { Coin, Crate, Fitted, Scraps, Slip, Star, TapAgain, Weather, minus } from './signs';
 import { drawn, list, num, rateOn, telling, type FinanceBoard } from './types';
 
@@ -73,10 +73,11 @@ export function Tape() {
   );
 }
 
-/** A side's Capital: a long banner. What the lined-up attack or the card in the hand takes hangs black at its foot, and the coming bill red, with what is left over the tear. */
+/** A side's Capital: a long banner. What the lined-up attack or the card in the hand takes hangs black at its foot, and the coming bill red, with what is left over the tear;
+ *  where more comes in until then than goes, a strip of its own cloth is pinned there. The number, less the strips, is always what is left. */
 export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
-  const { phone, u } = lay;
+  const { phone, side, u } = lay;
   const { now, after } = telling(board, preview);
   const cap = board[who].capital, told = now[who].capital /* the number says this itself */, fought = after[who].capital;
   const hit = Math.max(0, cap - fought), card = Math.max(0, cap - told);
@@ -87,12 +88,14 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const took = card + (hit > card ? sum(after[who].fight_takes) : 0), says = Math.max(hit, took); // a blow may be more than there is left
   const bill = cap > 0 && fought > 0 ? Math.max(0, fought - after[who].capital_after_bill) : 0; // who is out by then pays none
   const left = bill || after[who].bill || fought <= 0 ? after[who].capital_after_bill : fought;
-  const [base, each] = phone ? (who === 'you' ? [62, 4.4] : [56, 3.2]) : who === 'you' ? [150, 7.6] : [120, 6];
+  const [base, each] = phone ? (who === 'you' ? [62, 4.4] : [56, 3.2]) : side ? (who === 'you' ? [100, 6] : [96, 5.2]) : who === 'you' ? [150, 7.6] : [120, 6];
   const label = (phone ? 24 : 50) * u;
   const long = (n: number) => Math.min(44, Math.max(0, n)) * each * u;
   const ends = left <= 0 ? (phone ? 8 : 16) * u : 0; // the star stands at its foot, clear of its number
   const black = hit ? Math.max(label, long(hit)) + (bill ? 0 : ends) : 0, red = bill ? Math.max(label, long(bill)) + (phone ? 6 : 14) * u + ends : 0;
-  const gold = Math.max((left !== cap ? (phone ? 56 : 130) : phone ? 40 : 100) * u, base * u + long(cap) - black - red);
+  /** What comes in until then and is more than what goes (2026-12-29: 29, an attack of 9, and 21 was left). */
+  const gain = left > 0 ? Math.max(0, left - (Math.max(cap, told) - (hit ? says : 0) - bill)) : 0, more = gain ? label + (phone ? 6 : 14) * u : 0;
+  const gold = Math.max((left !== cap ? (phone ? 56 : 130) : phone ? 40 : 100) * u, base * u + long(cap) - black - red - more);
   const whose = who === 'you' ? 'Your' : 'Their';
   // What it has lost is torn off its foot and comes down.
   const pole = useRef<HTMLDivElement | null>(null);
@@ -103,7 +106,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const real = board[who].capital, was = useRef({ real, tall: 0, black: 0, red: 0 }); // what a card would cost is shown, and nothing falls for it
   const fell = real < was.current.real;
   useLayoutEffect(() => {
-    const before = was.current, tall = gold + black + red, el = pole.current;
+    const before = was.current, tall = gold + black + red + more, el = pole.current;
     was.current = { real, tall, black, red };
     if (real >= before.real || !el || table.lookingBack || still()) return;
     const paid = /^(bill|capital)$/.test(table.beat?.kind ?? ''), off = Math.max((phone ? 16 : 34) * u, before.tall - tall), lean = who === 'you' ? 1 : -1;
@@ -117,7 +120,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
       { translate: `${lean * -14 * u}px ${190 * u}px`, rotate: `${lean * -13}deg`, opacity: 1, offset: 0.7, easing: 'linear' }, { translate: `${lean * 6 * u}px ${290 * u}px`, rotate: `${lean * 6}deg`, opacity: 0 },
     ], { duration: 880, delay: real <= 0 ? BREATH : 0 }); // the last of it hangs on until the banner falls
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [real, gold, black, red]);
+  }, [real, gold, black, red, more]);
   return (
     <div
       className="fi-banner" data-who={who} data-fell={fell ? '' : undefined} ref={ref} data-struck={table.beat?.targets?.includes(who) ? '' : undefined}
@@ -126,10 +129,11 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
       <div className="fi-cloth">
         <div className="fi-gold" style={{ height: gold }}>
           <span data-say={`${whose} Capital: ${cap}. At 0 ${who === 'you' ? 'you are' : 'they are'} out.`}><Stat of={`${who}.capital`} held={holdsBack(table)} className="fi-capital" label={`${whose} Capital`} /></span>
-          {cap > 0 && left !== told && <span className="fi-left" data-open={open ? '' : undefined} data-say={leftSays(who, left, { card: card > 0, attack: hit > card, bill: bill > 0 }, blocked)}>{Math.max(0, left)}</span>}
+          {cap > 0 && left !== told && <span className="fi-left" data-open={open ? '' : undefined} data-say={leftSays(who, left, { card: card > 0, attack: hit > card, bill: bill > 0, gain }, blocked)}>{Math.max(0, left)}</span>}
         </div>
         {hit > 0 && <div className="fi-black" data-open={open ? '' : undefined} style={{ height: black }} data-say={fightSays(who, after[who], card, blocked)}>{minus(-says)}</div>}
         {bill > 0 && <div className="fi-red" style={{ height: red }} data-say={billSays(who, after[who], bill)}>{minus(-bill)}</div>}
+        {gain > 0 && <div className="fi-more" data-open={open ? '' : undefined} style={{ height: more }} data-say={gainSays(who, after[who], gain, struck && !hit, blocked)}>+{gain}</div>}
       </div>
       {left <= 0 && cap > 0 && <Star className="fi-ruin" says={`${who === 'you' ? 'You' : 'They'} would be out${open ? ', if nobody blocks' : ''}.`} />}
       <TapAgain at={`thing:${who}`} />
@@ -197,7 +201,7 @@ export function TheirHand({ lay }: { lay: Layout }) {
   const { board: { foe } } = usePlay<FinanceBoard>();
   const n = foe.hand_size, held = `${n} ${n === 1 ? 'card' : 'cards'} in their hand`;
   return (
-    <div className="fi-their" title={held} style={{ top: lay.counts - (lay.phone ? 31 : 124) * lay.u }}>
+    <div className="fi-their" title={held} style={{ top: lay.counts - (lay.phone ? 31 : lay.side ? 116 : 124) * lay.u }}>
       <div className="fi-bunch" data-their-hand="" aria-label={held}>
         {Array.from({ length: n }, (_, i) => {
           const at = i - (n - 1) / 2;

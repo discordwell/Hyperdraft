@@ -48,7 +48,10 @@ def main(out: Path) -> int:
             if not any(making.rglob("*.so")):  # it says so itself, and ends well all the same
                 shutil.rmtree(making)
                 return f"{game}: NOT COMPILED, it would run as plain Python\n{(ran.stdout + ran.stderr)[-1200:]}"
-            making.rename(kept)
+            try:
+                making.rename(kept)
+            except OSError:  # another run has just laid the same there
+                shutil.rmtree(making)
             said = "compiled"
         shutil.copytree(kept, out, dirs_exist_ok=True)
         return f"{game}: {said}"

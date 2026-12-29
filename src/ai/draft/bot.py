@@ -456,7 +456,7 @@ def picked(h: D.Game, a: D.Ask, seat: int, known: frozenset) -> tuple[Any, int]:
     options = answers(h, a)
     if len(options) == 1:
         return options[0], 0
-    if a.window in ("cleanup", "bottom") or a.prompt in ("Discard", "Discard down to seven"):
+    if a.window in ("cleanup", "bottom") or a.prompt == "Discard":
         return Mind.worst(h, a), 0
     sign, best, best_v = 1 if a.seat == seat else -1, options[0], None
     for option in options[:14]:

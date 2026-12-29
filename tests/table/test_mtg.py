@@ -44,6 +44,30 @@ def test_you_are_asked_when_you_could_answer_and_only_then():
     assert (match.board()["active"], match.board()["step"]) == ("foe", "end"), "and once more before their turn is over"
 
 
+# 2026-12-29, a new player: seven lands open and a Jeskai Revelation in hand, and two spells of theirs went by without a question.
+def test_a_spell_that_can_go_back_to_their_hand_is_one_you_could_answer():
+    revelation = {"board": ["Island", "Mountain", "Plains"] * 3, "hand": ["Jeskai Revelation"]}
+    match = table(revelation, {"board": ["Island"] * 5, "hand": ["Stock Up"], "library": ["Swamp"] * 9}, active="foe", bot=lambda: Passer(["Cast Stock Up"]))
+    assert match.board()["ask"]["kind"] == "respond" and may(match, "Cast Jeskai Revelation on their Stock Up and them")
+
+
+# 2026-12-29, the same player: one and the same card named its price in two orders, and wore the sign of a price that has changed.
+def test_a_price_has_the_order_that_is_printed():
+    own = card(table({"board": ["Island"], "hand": ["Jeskai Revelation"]}, {}), "Jeskai Revelation")
+    assert (own["cost"], own.get("printed")) == ("{4}{U}{R}{W}", None)
+
+
+# 2026-12-29, the same player: Mistrise Village was used, and nothing on the page said that it holds now.
+def test_what_shelters_your_next_spell_stands_on_your_cards_until_it_is_cast():
+    match = table({"board": ["Mistrise Village", "Island", "Mountain", "Mountain"], "hand": ["Hexing Squelcher", "Shock", "Island"]}, {})
+    sheltered = lambda: {i for i in names(match, "you", "hand") if "can't be countered" in card(match, i).get("keywords", ())}
+    assert sheltered() == set()
+    do(match, "Mistrise Village: {U}")
+    assert sheltered() == {"Hexing Squelcher", "Shock"}
+    do(match, "Cast Hexing Squelcher")
+    assert sheltered() == set()
+
+
 # 2026-12-28, three players at once: while they were asked for their first hand the other side stood there with no card and 60 in its library.
 def test_both_sides_hold_their_seven_before_either_is_asked_to_keep_them():
     decks = ("mono_red_netdeck", "azorius_simulacrum_netdeck")

@@ -151,7 +151,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   useEffect(() => {
     if (!walksOn) return;
     say(shot ? 'shots' : 'klaxon', { after: 0.04 });
-    say('latch', { after: 0.2, gain: -8 });
+    say('latch', { after: 0.2, gain: -3 });
     shake(crowd.current, 0.4, 40);
   }, [walksOn, shot]);
   const k = act ? pace.current.k : 1, [gives] = givesTo(act);

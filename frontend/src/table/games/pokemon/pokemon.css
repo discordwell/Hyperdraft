@@ -77,7 +77,12 @@
 .pk-evolve-comes { position: fixed; z-index: 43; border-radius: 4.6% / 3.3%; pointer-events: none; }
 .pk-evolve-comes u { position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; box-shadow: 0 0 14px 5px rgb(255 246 200 / .9); }
 .t-table:has(.pk[data-own-spent]) .t-moving > [data-gone]:not([data-gone=dies]) { visibility: hidden; }
-.pk-mon[data-fallen] { animation: pk-fall .78s linear both; transform-origin: 50% 100%; pointer-events: none; }
+.pk-mon[data-fallen] { visibility: hidden; pointer-events: none; } /* its pieces are in Breaks.tsx */
+.pk-mon[data-fallen]::before { display: none; }
+.pk-cracks { position: absolute; inset: 0; z-index: 6; width: 100%; height: 100%; overflow: visible; fill: none; pointer-events: none; stroke-linejoin: bevel; }
+.pk-cracks path { stroke-dasharray: 1; animation: pk-cracks .13s cubic-bezier(.1, .8, .3, 1) both; }
+.pk-cracks [data-of=deep] { stroke: #14182c; stroke-width: 2.6; opacity: .8; }
+.pk-cracks [data-of=lit] { stroke: color-mix(in srgb, var(--lit) 40%, #fff); stroke-width: 1.1; }
 .pk-mon[data-can=use] .pk-scan:first-of-type, .pk-mon[data-can=use] > .pk-stand { box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 calc(18 * var(--u)) calc(7 * var(--u)) rgb(255 205 40 / .85); }
 .pk-mon[data-can=spot] > .pk-stand { box-shadow: 0 0 0 calc(4 * var(--u)) #fff, 0 0 0 calc(8 * var(--u)) var(--t-can); }
 .pk-mon[data-side=foe][data-can=spot] > .pk-stand { box-shadow: 0 0 0 calc(4 * var(--u)) #fff, 0 0 0 calc(8 * var(--u)) var(--t-aim); }
@@ -223,7 +228,7 @@
 .pk-strike:is([aria-disabled], [data-off]):hover { background: rgb(14 24 52 / .82); }
 .pk-strike:is([aria-disabled], [data-off]) > .pk-force { opacity: .72; }
 .pk-strike:is([aria-disabled], [data-off]) .pk-bead[data-empty] { background: none; outline-color: color-mix(in srgb, var(--bead) 45%, #fff); color: color-mix(in srgb, var(--bead) 45%, #fff); }
-.pk-strike:is([aria-disabled], [data-off]) .pk-strike[data-pulled] { z-index: 60; transition: none; rotate: -3deg; pointer-events: none; }
+.pk-strike[data-pulled] { z-index: 60; transition: none; rotate: -3deg; pointer-events: none; }
 .pk-strike[data-over] { scale: 1.12; }
 .pk-strike[data-lit] { box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can), 0 0 calc(20 * var(--u)) calc(4 * var(--u)) rgb(255 205 40 / .9); }
 .pk-ko { position: absolute; right: calc(-10 * var(--u)); top: calc(-16 * var(--u)); font-size: calc(30 * var(--u)); rotate: 8deg; }
@@ -470,8 +475,20 @@
 .pk-said i { display: inline-block; width: .9em; height: .9em; margin-right: .1em; vertical-align: -.1em; color: var(--bead); }
 .pk-said[data-way=heal] { -webkit-text-stroke-color: var(--t-good); }
 .pk-said[data-way=status] { -webkit-text-stroke-color: var(--bead); }
-.pk-out { font-size: 120px; rotate: -9deg; animation: pk-number 1s .4s both; }
-.pk-fell { inset: 0; }
+.pk-out { font-size: max(42px, calc(var(--w) * .37)); rotate: -9deg; animation: pk-number 1s .36s both; }
+.pk-out[data-great] { font-size: max(52px, calc(var(--w) * .48)); }
+.pk-fell { inset: 0; z-index: 1; }
+.pk-burst, .pk-said { z-index: 2; } /* the number is read while the card breaks under it */
+.pk-breaks { width: 0; height: 0; }
+.pk-breaks > * { position: absolute; }
+.pk-piece { left: calc(var(--w) * -.5); top: calc(var(--w) * -.6984); width: var(--w); aspect-ratio: 63 / 88; border-radius: 4.6% / 3.3%; background: center / 100% 100% var(--lit); }
+.pk-breaks-flash { left: calc(var(--w) * -.5); top: calc(var(--w) * -.6984); width: var(--w); aspect-ratio: 63 / 88; border-radius: 4.6% / 3.3%; background: #fff; animation: pk-breaks-flash .15s ease-out both; }
+.pk-breaks-light { width: calc(var(--w) * 3); height: calc(var(--w) * 3); margin: calc(var(--w) * -1.5); border-radius: 50%; background: radial-gradient(closest-side, #fff, color-mix(in srgb, var(--lit) 75%, #fff) 18%, color-mix(in srgb, var(--lit) 55%, transparent) 42%, transparent); animation: pk-breaks-light .55s cubic-bezier(.1, .7, .3, 1) both; }
+.pk-breaks[data-great] .pk-breaks-light { width: calc(var(--w) * 4.6); height: calc(var(--w) * 4.6); margin: calc(var(--w) * -2.3); animation-duration: .8s; }
+.pk-breaks-rays { width: calc(var(--w) * 5); height: calc(var(--w) * 5); margin: calc(var(--w) * -2.5); border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--lit) 55%, #fff) 0 5deg, transparent 9deg 24deg); mask: radial-gradient(closest-side, transparent 12%, #000 26%, transparent 92%); animation: pk-breaks-rays .8s cubic-bezier(.1, .8, .3, 1) both; }
+.pk-breaks-ring { width: calc(var(--w) * 2.4); height: calc(var(--w) * 2.4); margin: calc(var(--w) * -1.2); box-sizing: border-box; border: calc(var(--w) * .03) solid color-mix(in srgb, var(--lit) 45%, #fff); border-radius: 50%; animation: pk-breaks-ring .5s cubic-bezier(.1, .7, .3, 1) both; }
+.pk-breaks-ring[data-second] { animation-delay: .14s; animation-duration: .65s; }
+.pk-bead-spills { position: absolute; }
 .pk-fell > * { position: absolute; }
 .pk-ow { inset: 0; opacity: 0; animation: pk-ow .5s .05s ease-out; background: radial-gradient(75% 80% at 62% 45%, transparent 55%, rgb(214 40 40 / calc(.25 + .4 * var(--hard)))); }
 .pk-flying > div { position: absolute; left: 0; top: 0; width: 170px; will-change: transform; filter: drop-shadow(0 8px 14px rgb(20 35 60 / .45)); }
@@ -528,7 +545,23 @@
 /* ---- the frame, in this game's clothes */
 /* A card that has not come yet is a card already: pale stock with its frame. */
 [data-game=pokemon] .t-seat-deck { background: linear-gradient(rgb(255 255 255 / .55), rgb(255 255 255 / .25)), linear-gradient(160deg, #dbe9f4, #a9c8dd); }
-@media (min-width: 701px) { [data-game=pokemon] .t-announce-card { left: auto; right: 1.6vw; top: calc(var(--t-strip) + 12px); } } /* over their Prizes and their Bench, beside the two in front */
+/* A card they play is laid down before you, at the foot of the court over your own hand, which steps back: nothing of the fight, of their Bench or of
+ * what the card does lies under it (their corner, 2026-12-29: on a phone held sideways it lay over their Active for two seconds). */
+.t-table[data-game=pokemon] .t-announce-card { --u: min(calc(100vw / 1728), calc((100dvh - 40px) / 894)); left: calc(50% + 62 * var(--u)); right: auto; top: auto; bottom: calc(12 * var(--u)); display: block; width: calc(206 * var(--u)) !important; max-width: none; translate: -100% 0; } /* beside the foot of the one it is played for, not under it */
+.t-table[data-game=pokemon] .t-announce-card > .t-announce-face { width: auto; }
+.t-table[data-game=pokemon] .t-announce-card > .t-announce-words { position: absolute; right: calc(100% + 16 * var(--u)); bottom: calc(12 * var(--u)); width: max-content; max-width: calc(460 * var(--u)) !important; margin: 0; padding: calc(13 * var(--u)) calc(20 * var(--u)) calc(15 * var(--u)); border-radius: calc(16 * var(--u)); font-size: max(14px, calc(20 * var(--u))); }
+.t-table[data-game=pokemon]:has(.pk[data-turn=foe]):has(.t-announce-card) .pk-hand { opacity: .22; transform: translateY(16%); transition: transform .2s, opacity .2s; }
+.pk[data-turn=foe] .pk-hand { transition: transform .3s .3s, opacity .3s .3s; } /* it does not come back between one card and the next */
+@media (min-width: 701px) and (max-height: 500px) {
+  .t-table[data-game=pokemon] .t-announce-card { bottom: 4px; width: 100px !important; }
+  .t-table[data-game=pokemon] .t-announce-card > .t-announce-words { right: calc(100% + 8px); bottom: 4px; max-width: 262px !important; padding: 8px 12px 10px; font-size: 14px; line-height: 1.25; }
+}
+@media (max-width: 700px) {
+  .t-table[data-game=pokemon] .t-announce-card { --p: min(calc(100vw / 390), calc((100dvh - 44px) / 800)); left: calc(8 * var(--p)); bottom: calc(6 * var(--p)); width: calc(112 * var(--p)) !important; translate: none; }
+  .t-table[data-game=pokemon] .t-announce-card > .t-announce-words { right: auto; left: calc(100% + 8 * var(--p)); bottom: 0; width: calc(254 * var(--p)); box-sizing: border-box; max-width: none !important; padding: calc(8 * var(--p)) calc(12 * var(--p)) calc(9 * var(--p)); font-size: calc(14 * var(--p)); line-height: 1.2; }
+}
+/* Yours does its work in the middle, where you let it go. */
+.t-table[data-game=pokemon]:has(.pk[data-turn=you]) .t-announce-card { left: 50%; right: auto; top: 47%; bottom: auto; width: min(230px, 42vw, 40dvh) !important; translate: -50% -50%; }
 [data-game=pokemon] .t-back { aspect-ratio: 63 / 88; background: center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 63 88%22%3E%3Crect width=%2263%22 height=%2288%22 rx=%223.2%22 fill=%22%231c3f86%22/%3E%3Crect x=%223.5%22 y=%223.5%22 width=%2256%22 height=%2281%22 rx=%222%22 fill=%22%232d62b8%22/%3E%3Cpath d=%22M3.5 60C18 50 18 34 31.5 30S52 12 59.5 8v32C48 46 45 60 31.5 64S12 78 3.5 82Z%22 fill=%22%234c86d9%22 opacity=%22.7%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 1 30 0Z%22 fill=%22%23e23c2f%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 0 30 0Z%22 fill=%22%23f7f5ee%22/%3E%3Cpath d=%22M16.5 44h30%22 stroke=%22%2317274a%22 stroke-width=%223%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%2215%22 fill=%22none%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%224.6%22 fill=%22%23f7f5ee%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3C/svg%3E"); }
 [data-game=pokemon] .t-back .t-face-in { visibility: hidden; }
 [data-game=pokemon] .t-line path, [data-game=pokemon] .t-line circle { stroke-width: 4; }
@@ -686,7 +719,6 @@
   .pk-toss { top: calc(520 * var(--p)); }
   .pk-toss .pk-coin { width: calc(120 * var(--p)); height: calc(120 * var(--p)); }
   .pk-said { font-size: 28px; }
-  .pk-out { font-size: 64px; }
   .pk-burst b { font-size: 46px; }
   .pk-flying > div { width: 110px; }
   .pk-passes > div { width: calc(56 * var(--p)); }
@@ -705,14 +737,7 @@
 @keyframes pk-pop { from { scale: .2; opacity: 0; } }
 @keyframes pk-pulse { to { opacity: .55; } }
 @keyframes pk-becomes { 0%, 35% { opacity: .15; filter: brightness(2.4); } 75%, 100% { opacity: 1; filter: none; } }
-@keyframes pk-fall {
-  0% { transform: none; }
-  16% { transform: perspective(900px) translateY(-3%) rotateX(-7deg); filter: brightness(1.5) saturate(.5); animation-timing-function: cubic-bezier(.6, 0, .95, .6); }
-  54% { transform: perspective(900px) rotateX(76deg); filter: brightness(1.05) saturate(.35); opacity: 1; } /* it meets the ground: FELL_MS in Fx.tsx */
-  63% { transform: perspective(900px) rotateX(70deg); opacity: 1; }
-  72% { transform: perspective(900px) rotateX(77deg); opacity: 1; filter: saturate(.3); }
-  100% { transform: perspective(900px) rotateX(78deg); opacity: 0; filter: saturate(.3); }
-}
+@keyframes pk-cracks { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes pk-sky { from { transform: translateX(-2.5%); } to { transform: translateX(2.5%); } }
 @keyframes pk-more { to { translate: 5px 0; } }
 @keyframes pk-spread { from { opacity: 0; transform: var(--pile, translateY(26px) scale(.965)); } 50% { opacity: 1; } }
@@ -746,6 +771,10 @@
   .pk-burst b, .pk-said, .pk-out, .pk-shown, .pk-ward svg, .pk-veil { animation: none !important; }
   .pk-burst > :not(b) { display: none; }
 }
+@keyframes pk-breaks-flash { from { opacity: .95; } to { opacity: 0; } }
+@keyframes pk-breaks-light { 0% { transform: scale(.25); opacity: 1; } 30% { opacity: .85; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes pk-breaks-rays { 0% { transform: scale(.2); opacity: 1; } 45% { opacity: .8; } 100% { transform: scale(1) rotate(14deg); opacity: 0; } }
+@keyframes pk-breaks-ring { from { transform: scale(.12); opacity: 1; } to { transform: scale(1); opacity: 0; } }
 @keyframes pk-pane { 0% { opacity: 0; transform: scale(1.1); } 10%, 40% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.02); } }
 @keyframes pk-ward { 0% { transform: scale(.2); opacity: 0; animation-timing-function: cubic-bezier(.2, .9, .3, 1); } 15% { transform: scale(1.14); opacity: 1; } 24%, 74% { transform: none; opacity: 1; } 100% { transform: translateY(-6%) scale(1.04); opacity: 0; } }
 @keyframes pk-veil { 0% { opacity: 1; clip-path: circle(0 at var(--x) var(--y)); animation-timing-function: cubic-bezier(.1, .7, .3, 1); } 28%, 64% { opacity: 1; clip-path: circle(150% at var(--x) var(--y)); } 100% { opacity: 0; clip-path: circle(150% at var(--x) var(--y)); } }
