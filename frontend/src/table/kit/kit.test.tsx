@@ -13,7 +13,7 @@ import { flies } from './flies';
 import { useArrival } from './foreseen';
 import { Hand } from './Hand';
 import { Motion } from './motion';
-import { goalOf, Held, standClear } from './Over';
+import { goalOf, Held, Notes, standClear } from './Over';
 import { Pile } from './Pile';
 import { Sheet } from './Sheet';
 import { makesWay, overRow, stepsAside } from './read';
@@ -132,6 +132,17 @@ it.each<[string, number, [number, number], [number, number, number, number], num
   expect(all[0].grown).toBeGreaterThan(1.2);
   for (const { x, y } of all) expect(x - half.x >= left && x + half.x <= left + wide && y - half.y >= top && y + half.y <= top + high).toBe(true);
   expect(all.every((a, i) => all.every((b, j) => i === j || Math.abs(a.x - b.x) >= 2 * half.x || Math.abs(a.y - b.y) >= 2 * half.y))).toBe(true);
+});
+
+// 29, Minecraft: a card that could not be paid was let go on the left, and why stood over the other player's face, as high as the card had been let go.
+it.each([['let go elsewhere, over the place it goes back to', 330, 690], ['come up where it lies, over its head', 1130, 610]])('why a card cannot be played is said of one %s', (_, left, over) => {
+  const hand = document.createElement('div'), card = document.createElement('div'), home = { currentTime: 0 };
+  hand.dataset.hand = '';
+  hand.append(card);
+  card.getAnimations = () => [home] as unknown as Animation[];
+  card.getBoundingClientRect = () => (home.currentTime ? new DOMRect(1130, 700, 160, 230) : new DOMRect(left, 620, 160, 230)); // on its way, or risen
+  render(at(seat({ notes: { words: 'You need 1 redstone more', at: 'thing:crawler', n: 1 }, game: {}, table: { steps: [], step: null, moves: [] }, el: (key: string) => (key === 'thing:crawler' ? card : null) }), <Notes />));
+  expect(parseFloat(document.querySelector<HTMLElement>('.t-note')!.style.top)).toBe(over);
 });
 
 // 23, Finance: Whale stood at its place at once instead of flying there, for the way home was laid over the way down.
