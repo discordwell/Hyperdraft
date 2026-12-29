@@ -577,8 +577,18 @@ function asked({ board, table, card, laid, el }: Play<MagicBoard>): ReactNode {
     for (const id of new Set(aims.map((m) => m.targets[0]))) el(`thing:${id}`)?.animate?.([{ scale: '1' }, { scale: '1.12', offset: 0.3 }, { scale: '1', offset: 0.55 }, { scale: '1.08', offset: 0.75 }, { scale: '1' }], { duration: 620, easing: 'ease-in-out' });
   };
   if (ends.length) return <LookedAt moves={ends} />;
+  /** At a desk its answers stand beside the creature that asks: in the corner, over one's own deck, two of the three were found. */
+  const beside = (own: HTMLElement | null) => {
+    const at = aims.length && ask.source && innerWidth > 700 && innerHeight > 500 ? el(`thing:${ask.source}`) : null, table_ = own?.offsetParent;
+    if (!own || !at || !table_) return;
+    let [x, y] = [0, 0]; // where it will stand: it may still be on its way there
+    for (let e: Element | null = at; e instanceof HTMLElement && e !== table_; e = e.offsetParent) [x, y] = [x + e.offsetLeft, y + e.offsetTop];
+    const right = x + at.offsetWidth + 18, left = right + own.offsetWidth < table_.clientWidth - 14 ? right : x - 18 - own.offsetWidth;
+    if (left < 14) return;
+    Object.assign(own.style, { left: `${left}px`, right: 'auto', bottom: 'auto', top: `${Math.max(14, y + at.offsetHeight / 2 - own.offsetHeight / 2)}px` });
+  };
   return (
-    <div className="mx-asked" data-asks="" data-kind={ask.kind} data-about={about}>
+    <div ref={beside} className="mx-asked" data-asks="" data-kind={ask.kind} data-about={about}>
       {about ? <span data-look={about}><Face id={about} card={card(about)} size="unit" /></span> : source && <span className="mx-asked-from" data-look={ask.source!}><Painting art={drawn(source.art)} width={90} /></span>}
       <div>
         {!!ask.prompt && <p>{aims.length ? `${source?.name ?? 'Choose'}: one of these` : withSigns(asking(ask.prompt, source?.text))}{ask.lay ? <Count of={ask.lay.of} got={ask.lay.got.length + [...laid.values()].reduce((sum, n) => sum + n, 0)} /> : (ask.most ?? 1) > 1 && ask.kind === 'target' && <Count of={ask.most!} got={ask.picked.length} />}</p>}
