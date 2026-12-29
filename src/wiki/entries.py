@@ -33,7 +33,8 @@ stands for a word of the glossary, which says it), and then what it looks like, 
 entry, by its address. `same`: what players of other games say for what this one calls otherwise, one word for one,
 `{"mana": "energy"}`; the search looks for both."""
 CREDITS = {"scp": "The world is that of the SCP Wiki (scp-wiki.wikidot.com) and its many authors, under CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0). What this game makes of it is shared under the same licence.",
-           "depths": "Its music and its sounds are our own. They are drawn in your browser while you play: there is no recording in them, and nobody else's tune."}
+           "depths": "Its music and its sounds are our own. They are drawn in your browser while you play: there is no recording in them, and nobody else's tune.",
+           "mtg": "Its music and its sounds are our own. They are drawn in your browser while you play: there is no recording in them, and nobody else's tune."}
 """Whose work a game builds on and under what licence, a page of its own; at the door it stands as `GameModule.credit`."""
 QUESTIONS = json.loads((Path(__file__).parent / "questions.json").read_text(encoding="utf-8"))
 SIX = ("win", "turn", "attack", "block", "cannot", "pay")  # what everybody asks first, of every game; offered where a search finds nothing
