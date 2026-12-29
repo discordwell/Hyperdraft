@@ -277,11 +277,16 @@ class CloseEnough(Power):
 
 
 class TradesPlaces(Power):
-    says = "{rosette}When she wins, {swap}first trade every cat at that place with theirs."
-    theirs = "{rosette}When she wins, {swap}they first trade every cat at that place with yours."
-    short = "Wins: swaps that place with theirs"
+    #: So many of your own have to lie there: a trade needs something to give, and both see it a round before. Without it her trade was the
+    #: largest swing in every third match, for nothing, and nobody could answer it (2026-12-29).
+    needs = 2
+    says = f"{{rosette}}When she wins where {{head:{needs}}}{needs} or more of your cats lie, {{swap}}first trade every cat there with theirs."
+    theirs = f"{{rosette}}When she wins where {{head:{needs} theirs}}{needs} or more of their cats lie, {{swap}}they first trade every cat there with yours."
+    short = f"Wins with {needs} there: swaps that place with theirs"
 
     def won(self, h, t, side):
+        if h.totals[side][t.place] < self.needs:
+            return
         place, mine, theirs = t.place, h.lie[side][t.place][:], h.lie[1 - side][t.place][:]
         for cat in mine:
             h.move(cat, side, place, 1 - side, place, sent_by=t.best)

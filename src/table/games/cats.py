@@ -12,7 +12,7 @@ from src.ai.cat_house.port import PORT, SEATS, action, cat_id, covered, heard, m
 from src.ai.cats import registry
 from src.ai.core.fork import as_world
 from src.ai.core.port import Action
-from src.cards.cats.house import BREED_TEXT, DECKS
+from src.cards.cats.house import BREED_TEXT, CATS, DECKS
 from src.engine import cat_house as E
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
@@ -192,7 +192,7 @@ class Cats(TableGame):
             return {"head": {"key": head.key, "name": head.name, "text": E.plain(says)},
                     "hand": [show(c, side) for c in hand], "hand_size": len(h.hand[side]), "library": len(h.library[side]),
                     "comes": _comes(h, side), "stays": _stays(h, side) if side == me else [], **{E.PLACES[p]: [show(c, side) for c in h.lie[side][p]] for p in range(3)},
-                    "counts": {E.PLACES[p]: t[p] for p in range(3)},
+                    "counts": {E.PLACES[p]: t[p] for p in range(3)}, "trades_at": _trades_at(h, side, me),
                     "better": E.better(h, side), "couch_better": E.couch(h, side), "sun_each": E.sun_each(h, side),
                     "bowl_each": E.SICK_POINTS if E.sick(h, side) else E.BOWL_POINTS, "holds": E.holds(h, side),
                     "sick": E.sick(h, side), "next": h.next[side], "points": E.points(h, side), "score": E.score(h, side)}
@@ -525,6 +525,15 @@ def _says(h: E.House, side: int, me: int) -> list[tuple[str, str]]:
     return [couch(), (_points(p["sunbeam"]), sunbeam()), (_points(p["bowl"]), bowl())]
 
 
+def _trades_at(h: E.House, side: int, me: int) -> list[str]:
+    """The places where a cat this house may still play would trade all that lies there (Princess Mayhem): both see it before she is led.
+    She counts as long as ``me`` cannot know that she will not come."""
+    left = [c for c in h.hand[side] if side == me or h.seen[me] >> c & 1]
+    if _comes(h, side) or side != me and len(left) < len(h.hand[side]):
+        left += h.library[me] if side == me else E.unknown(h, me)
+    return [E.PLACES[p] for p in range(3) if any(0 < h.cats[c].power.needs <= h.totals[side][p] for c in left)]
+
+
 def _comes(h: E.House, side: int) -> int:
     """How many cats of the side's basket still come to its hand."""
     return min(E.MORE, len(h.library[side])) if h.round <= E.HALF else 0
@@ -655,6 +664,8 @@ def _told(board: dict[str, Any]) -> Iterator[str]:
                f"{cats(h['sunbeam'])}")
         yield (f"  bowl, {say(n['bowl'])} cats, holds {say(h['holds'])}{', SICK' if h['sick'] is True else ''}, "
                f"{say(p['bowl'])} points: {cats(h['bowl'])}")
+        if h["trades_at"] and isinstance(h["trades_at"], list):
+            yield f"  {CATS['mayhem'].name}, if {who.lower()} still have her, could trade all that lies at the {' or the '.join(h['trades_at'])}"
         if p["more"] or p["couch"]:
             yield f"  other points: {say(p['more'])} from powers, {say(p['couch'])} from the couch"
         hand = h["hand"] if isinstance(h["hand"], list) else []
