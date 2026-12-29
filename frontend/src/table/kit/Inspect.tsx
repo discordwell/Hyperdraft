@@ -135,7 +135,7 @@ function closes(it: HTMLElement | null) {
 }
 
 export function Inspect() {
-  const { looking, hold, by, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay(), wiki = useWikiHere();
+  const { looking, hold, by, game, board, card: find, look, el, keys, pointer, table, readAt, notes } = usePlay(), wiki = useWikiHere();
   const box = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<string[]>([]), wanted = useRef<string | null>(null);
   const pinned = !!looking?.pinned, id = hold && (by === 'drag' || !(pinned || looking?.id === '')) ? null : looking?.id ?? null; // a finger may ask about anything with a card taken up, a mouse about signs
@@ -248,8 +248,9 @@ export function Inspect() {
       fitted(it, up, free.height, free.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
       const others = () => [...boxes(page?.querySelectorAll('.t-board :is([data-thing], [data-asks], .t-button), .t-ending button') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)]; // its own numbers may hang out of it; and it lay over two cards of the hand (Minecraft, 2026-12-29)
-      const to = from ? besideOf(from.box, own, others(), free) : way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one, .t-board .t-button') ?? [], at), room) // on the board they keep off its buttons: they lay over "Turn back" (2026-12-24)
-        : besideOf(was, own, others(), room);
+      const numbers = () => boxes(keys().flatMap((key) => (key.startsWith('stat:') ? el(key) ?? [] : [])).filter((e) => !e.closest('[data-hand]')), at); // it lay on their life and on a creature's number (the draft, 2026-12-29)
+      const to = from ? besideOf(from.box, own, others(), free, numbers()) : way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one, .t-board .t-button') ?? [], at), room) // on the board they keep off its buttons: they lay over "Turn back" (2026-12-24)
+        : besideOf(was, own, others(), room, numbers());
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });
       it.dataset.side = to.side;
       return null;
