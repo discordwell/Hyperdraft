@@ -528,7 +528,7 @@ function cuesOf(d: Doing): Cue[] {
 
   // The blows, the hardest of those that land together.
   const look = source ? lookOf(source) : 'Neutral', attack = d.kind === 'attack';
-  if (attack && source) put(WINDS[look] ?? 'swing', (BLOW.back + BLOW.drive) * slow - 240, 0, side(d, d.source));
+  if (attack && source) put((source.kind === 'minion' && WINDS[look] === 'gathers' ? undefined : WINDS[look]) ?? 'swing', (BLOW.back + BLOW.drive) * slow - 240, 0, side(d, d.source));
   const lands = new Map<number, { much: number; id: string; many: number }>();
   let healed = Infinity;
   for (const [id, { much, at: when }] of d.hits) {

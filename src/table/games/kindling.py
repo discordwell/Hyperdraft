@@ -12,6 +12,7 @@ from src.ai.kindling.quick import play_on
 from src.cards.kindling import BOOK, DECKS, words
 from src.engine import kindling_core as C
 from src.engine.kindling_core import Being, Card, State
+from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import short, value
@@ -267,6 +268,12 @@ def _said_attack(a: Any) -> str:
     return text + f" ({value(lacks)} light{'' if lacks == 1 else 's'} short)"
 
 
+def _said_growth(c: dict[str, Any]) -> list[str]:
+    """Whom it may become, and what that waits for."""
+    return [f"{value(g['name'])}: " + ("can grow now" if g.get("ready") is True else f"short of {_said_lights(g['short_of'])}" if g.get("short_of") else "next turn")
+            for g in c.get("can_become") or [] if isinstance(g, dict) and "name" in g]
+
+
 def _said_being(cards: dict[str, Any], id: Any) -> str:
     c = cards.get(id) if isinstance(id, str) else None
     if not isinstance(c, dict) or "full_health" not in c:
@@ -275,10 +282,7 @@ def _said_being(cards: dict[str, Any], id: Any) -> str:
             f"holds {_said_lights(c['lights'])}"]
     if isinstance(c.get("attacks"), list) and c["attacks"]:
         said.append("; ".join(map(_said_attack, c["attacks"])))
-    for g in c.get("can_become") or []:
-        if isinstance(g, dict) and "name" in g:
-            said.append(f"{value(g['name'])}: " + ("can grow now" if g.get("ready") is True else f"short of {_said_lights(g['short_of'])}" if g.get("short_of")
-                                                  else "next turn"))
+    said += _said_growth(c)
     if isinstance(c.get("haunts"), list) and c["haunts"]:
         said.append("haunts " + ", ".join(value(h.get("name", "?")) if isinstance(h, dict) else "?" for h in c["haunts"]))
     said += [f"{k.replace('_', ' ')}{'' if c[k] is True else ' ' + value(c[k])}"
@@ -327,6 +331,33 @@ def tell(board: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+#: Of a creature, what is said in words of its own below, or stands in its text already; of a side, what its moves say.
+UNSAID = frozenset({"can_step_back", "can_lay", "lacks", "lights_to_step_back", "attacks", "can_become", "form", "size", "marks", "powers", "ghost", "haunts", "family", "candles_if_it_falls", "hands_over", "swallows"})
+
+
+def changes(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+    """What a move did, a line for each card: a creature's numbers, how it strikes now and whom it may become now."""
+    said = telling.changes(before, after, UNSAID)
+    for id, now in after["cards"].items():
+        was = before["cards"].get(id)
+        if not (isinstance(was, dict) and isinstance(now, dict) and "full_health" in was and "full_health" in now) or was == now:
+            continue
+        more = [f"now {value(now['name'])}, {value(now['size'])}"] if was["name"] != now["name"] else []
+        for says in (lambda c: list(map(_said_attack, c["attacks"])) if isinstance(c.get("attacks"), list) else ["?"], _said_growth,
+                     lambda c: ["haunts " + value(h.get("name", "?")) if isinstance(h, dict) else "haunts ?" for h in c.get("haunts") or [] if isinstance(c["haunts"], list)]):
+            old = says(was)
+            more += [x for x in says(now) if x not in old]
+        if not more:
+            continue
+        head = f"[{short(id)}] "
+        i = next((i for i, line in enumerate(said) if line.startswith(head)), None)
+        if i is None:
+            said.append(f"{head}{value(now['name'])}: " + ", ".join(more))
+        else:
+            said[i] += ", " + ", ".join(more)
+    return said
+
+
 class Kindling(TableGame):
     id, name, port, hand = "kindling", "Kindling", PORT, HAND
     passing = {"State.events": None, "KindlingGame.last": []}
@@ -349,6 +380,9 @@ class Kindling(TableGame):
 
     def tell(self, board: dict[str, Any]) -> str:
         return tell(board)
+
+    def changes(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+        return changes(before, after)
 
     def heard(self, game: KindlingGame, action: Action) -> str:
         return heard(game.st, action)

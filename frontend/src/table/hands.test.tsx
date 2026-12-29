@@ -544,6 +544,27 @@ describe('a finger', () => {
     expect(read()).toBe('Rock');
   });
 
+  // 29, Nine Fires on a phone: the page was dark behind a description, and the press beside it that closed it ended the turn too, for "End turn" lay under the shade.
+  it.each(BY)('that closes a description presses nothing that lies under its shade: %s', async (by) => {
+    await sit();
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 10, 200, 'touch');
+    await later(600);
+    point('pointerup', window, 10, 200, 'touch');
+    const shade = document.querySelector('.t-read-shade')!, end = document.querySelector<HTMLElement>('.t-controls .t-end')!;
+    document.elementsFromPoint = () => [...(shade.isConnected ? [shade] : []), end];
+    point('pointerdown', shade, 300, 380, by);
+    under(end);
+    point('pointerup', end, 300, 380, by);
+    fireEvent.click(end, { detail: 1, clientX: 300, clientY: 380 }); // the browser gives the click to what is there when the finger goes up
+    await later(300);
+    expect(read()).toBeNull();
+    expect(made()).toEqual([]);
+    press(end, by, 300, 380);
+    await later(300);
+    expect(made()).toEqual(['end']);
+  });
+
   // 22, on a slow phone: the card's sheet opened under a drag, and the drag was lost; a tap opened the sheet, and the next one only closed it.
   it('is known by when it went up and where it went, not by when the page hears of it', async () => {
     await sit();

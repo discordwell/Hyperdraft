@@ -61,7 +61,7 @@ function Head({ game, road, wrong, onAgain, children }: { game: GameModule; road
   const wiki = useWikiHere();
   return (
     <header className="t-strip rd-head" data-said="">
-      <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>
+      <Link className="t-strip-name" to={doorOf(game.id)} aria-label={`Back to ${game.name}`}><svg viewBox="0 0 10 16" width=".5em" height=".8em" aria-hidden><path d="M8.2 1.8L2 8l6.2 6.2" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg> {game.name}</Link>
       {road && <Track road={road} game={game} />}
       <span className="t-strip-said" role={wrong ? 'alert' : undefined}>{wrong ?? (road && SAYS[road.phase]?.(road))}</span>
       {wrong && onAgain && <button type="button" className="t-button" onClick={onAgain}>Try again</button>}

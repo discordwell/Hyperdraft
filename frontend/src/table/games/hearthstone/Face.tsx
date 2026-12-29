@@ -24,7 +24,10 @@ export const emberOf = (card: Card): string => card.ember_across ?? card.ember ?
 export function signsOf(card: Card, id: string, board?: Hearthstone): string | undefined {
   const sides = board ? [board.you, board.foe] : [], out = [card.why], n = card.health;
   if (card.kind === 'weapon' && n !== undefined) out.push(`Breaks after ${n} ${sides.some((s) => s.weapon === id) ? 'more ' : ''}blow${n === 1 ? '' : 's'}.`);
-  const whose = sides.findIndex((s) => s.hearth?.includes?.(id)), less = '1 mana less from then on.'; // each stone gives 1
+  if (card.token && card.kind === 'minion' && sides.some((s) => s.minions?.includes?.(id))) out.push('It is no card: sent back to a hand, it is gone.');
+  const whose = sides.findIndex((s) => s.hearth?.includes?.(id)), its = sides[whose];
+  // Each stone gives 1. In its own turn that is gone at once, unless as much has been spent already (4 mana stayed 4 as one was taken back, and nobody had said so; a player, 2026-12-29).
+  const spent = whose >= 0 && board!.active === (whose ? 'foe' : 'you') && Number(its.mana) <= its.hearth.length, less = `1 mana less from ${spent ? `${whose ? 'their' : 'your'} next turn` : 'then'} on.`;
   if (whose >= 0) {
     out.push(card.trap === null ? `Taken back it costs ${card.cost}, and ${whose ? 'they' : 'you'} have ${less}`
       : `${sides[whose].face_down?.includes?.(id) ? 'It lies face down still.' : 'It has sprung.'} Taken back, it leaves ${whose ? 'them' : 'you'} ${less}`);
