@@ -3,7 +3,7 @@ import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign } from './art';
 import { beat, goesOn, leaves, saysGone, tell } from './beats';
-import { MOBS, bare, dies, keepsAwake, say, type Kind, type McBoard, type McCard } from './board';
+import { MOBS, bare, byLane, dies, keepsAwake, say, type Kind, type McBoard, type McCard } from './board';
 import { Land, Leader, Stander } from './Door';
 import { Ending } from './Ending';
 import { Face } from './Face';
@@ -116,6 +116,7 @@ export default defineGame<McBoard>({
   fires: ({ kind }) => kind === 'step' || undefined,
   pickWord: ({ kind }) => (kind === 'step' ? 'Step' : undefined),
   showsFirst: true, // with one free square a card was played by the touch that shows it where there are two
+  moves: byLane,
   // A pile that is pressed: you go and mine there, or if you cannot, a worker who stands there.
   comesFor: (place, moves, board) => {
     const n = /^pile(\d)$/.exec(place)?.[1];

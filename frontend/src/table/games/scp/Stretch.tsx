@@ -8,11 +8,13 @@ import { Back, Face, focusOf } from './Face';
 import { Glow } from './glow';
 import { Light } from './House';
 import { bakedHall, hallLights, POWER } from './lamps';
+import { DoorPainting, frontOf, OnLeaf, Padlock, useBolts } from './DoorPainting';
 import { box, doorway, onBoard, unit, type Site } from './plan';
 import { Cloth } from './Reveal';
 import { Shatter } from './Shatter';
 import { known, placeNumber, sideOf, type Card, type Run, type Scp } from './types';
 import { LIE_MS, SLAM_MS, shake } from './tempo';
+import { SAYS } from './words';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 
@@ -25,7 +27,8 @@ export function HallLight({ run, s, seen, on, glow, ready }: { run: Run | null; 
   const { board, table } = usePlay<Scp>(), left = useRef<HTMLDivElement>(null), old = useRef<HTMLCanvasElement>(null), wide = useRef<HTMLCanvasElement>(null), way = useMemo(() => wayOn(s), [s]);
   const door = run?.door ? board.cards[run.door] : undefined, last = run?.door === null, heat = run ? heatOf(board, run) : 0;
   const shut = !!door?.shut, lit = useMemo(() => lightsOf(door, last, heat), [shut, last, heat]); // eslint-disable-line react-hooks/exhaustive-deps
-  const at = run && on ? `${run.place} ${run.at} ${last}` : null, was = useRef({ at, lit });
+  const at = run && on ? `${run.place} ${run.at} ${last}` : null, was = useRef({ at, lit }), ends = useRef<() => void>();
+  useEffect(() => () => ends.current?.(), []);
   useLayoutEffect(() => {
     const before = was.current, scene = left.current?.closest('.scp');
     was.current = { at, lit };
@@ -34,7 +37,8 @@ export function HallLight({ run, s, seen, on, glow, ready }: { run: Run | null; 
     if (old.current) glow?.copy(before.lit, old.current, all);
     if (wide.current) glow?.copy(lit, wide.current, all, way.far, way.eye);
     glow?.cut(lit);
-    travel(way, s, { left: left.current, frames: [scene.querySelector('.scp-hall'), scene.querySelector('.scp-world')] });
+    ends.current?.();
+    ends.current = travel(way, s, { left: left.current, frames: [scene.querySelector('.scp-hall'), scene.querySelector('.scp-world')] });
     for (const words of scene.querySelectorAll('.scp-guards, .scp-said')) words.animate?.({ opacity: [0, 0, 1] }, 460); // what is said of the next door comes with it
   });
   return (
@@ -51,8 +55,11 @@ export function HallLight({ run, s, seen, on, glow, ready }: { run: Run | null; 
 
 /** The two halves of a door. They slam when it is closed before your eyes, and slide apart when it is broken; of one that is wrecked they come loose,
  *  and fall one after the other into the next stretch (2026-12-24: gone for good, it slid aside like any other). */
-function Leaves({ door, open, half, wide, broken, falls }: { door: Card | undefined; open: boolean; half: boolean; wide: boolean; broken: boolean; falls: Now['falls'] }) {
+function Leaves({ door, open, half, wide, broken: forced, falls, act, k = 1 }: { door: Card | undefined; open: boolean; half: boolean; wide: boolean; broken: boolean; falls: Now['falls']; act?: string; k?: number }) {
   const { table } = usePlay<Scp>(), first = useRef(open), slam = first.current && !open && !table.lookingBack, own = useRef<HTMLDivElement>(null);
+  const front = frontOf(known(door) ? door : undefined), had = useRef(!open), broken = forced && !front; // one with a front of its own does not go to pieces: its bolts go, or its lamps
+  if (!open) had.current = true;
+  useBolts(front, slam ? 'slams' : !open ? 'shut' : had.current ? 'opens' : 'open', act, k, table.lookingBack || !!falls);
   useEffect(() => {
     if (!slam) return;
     say('slam-door', { after: still() ? 0 : SLAM_MS / 1000 });
@@ -63,13 +70,14 @@ function Leaves({ door, open, half, wide, broken, falls }: { door: Card | undefi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [falls]);
   return (
-    <div ref={own} className="scp-leaves" data-open={open ? '' : undefined} data-half={half ? '' : undefined} data-wide={wide ? '' : undefined} data-slam={slam ? '' : undefined} data-falls={falls} data-broken={broken && !falls && known(door) ? '' : undefined}>
+    <div ref={own} className="scp-leaves" data-open={open ? '' : undefined} data-half={half ? '' : undefined} data-wide={wide ? '' : undefined} data-slam={slam ? '' : undefined} data-falls={falls} data-broken={broken && !falls && known(door) ? '' : undefined} data-front={front} data-had={had.current && open ? '' : undefined}>
       {(['l', 'r'] as const).map((side) => (
         <div key={side} className={`scp-leaf scp-leaf-${side}`}>
-          {known(door) ? <Painting art={door.art} width={700} focus={focusOf(door)} /> : <span className="scp-leaf-blind" />}
+          {known(door) ? <><DoorPainting door={door} />{front && <OnLeaf front={front} side={side} />}</> : <span className="scp-leaf-blind" />}
         </div>
       ))}
       {broken && !falls && known(door) && <Shatter door={door} />}
+      {front === 'night-desk' && had.current && <Padlock />}
       {falls === 'down' && <i className="scp-burst scp-lands" aria-hidden>{LANDS.map(([x, w, half], i) => <i key={i} className="scp-dust" style={{ '--x': x, '--y': 94, '--w': w, '--i': 0, '--gives': `${LIE_MS[half] - 60}ms` } as CSSProperties} />)}</i>}
       {slam && <i className="scp-sparks" aria-hidden>{SPARKS.map(([x, y, a], i) => <i key={i} style={{ '--x': x, '--y': y, '--a': `${a}deg`, '--i': i } as CSSProperties} />)}</i>}
     </div>
@@ -84,7 +92,7 @@ const SPARKS = [[-1, 18, -150], [1, 24, -35], [-1, 41, 170], [1, 47, 12], [-1, 6
 const SEEN_MS = 900, MIX_MS = 620;
 /** The guards' cards on the office's table: face down to the thieves, who take the one they point at; whose they are sees them. */
 function OfficeTable({ cards, count, take, blind }: { cards: string[]; count: number; take: Move | undefined; blind: boolean }) {
-  const { board, make, rest } = usePlay<Scp>(), [picked, setPicked] = useState<number | null>(null), knows = blind && cards.length > 0;
+  const { board, make, rest } = usePlay<Scp>(), [picked, setPicked] = useState<number | null>(null), knows = blind && cards.length > 0, { maybe } = board.office;
   // By chance, whatever they know of the hand: a card they had seen lay there with the same back as the others, and nobody could tell whether it could be chosen (2026-12-27).
   const [mixed, setMixed] = useState(false), mixes = blind && !!take && !mixed;
   useEffect(() => { // as they stand before it, and not while it is seen through a door
@@ -102,6 +110,13 @@ function OfficeTable({ cards, count, take, blind }: { cards: string[]; count: nu
   return (
     <div className="scp-table">
       <Painting art={FRONT_ROOM} width={700} />
+      {blind && (knows || !!maybe?.length) && (
+        <div className="scp-among" data-late={mixes ? '' : undefined} data-own-touch="" data-say={SAYS.among(cards.map((id) => board.cards[id]?.name ?? ''), maybe?.map((m) => m.name) ?? [])}>
+          {cards.map((id) => <Painting key={id} art={board.cards[id]?.art} width={80} alt={board.cards[id]?.name} />)}
+          {maybe?.map((m, i) => <Painting key={`m${i}`} className="scp-not-sure" art={m.art} width={80} alt={m.name} />)}
+          <b>?</b>
+        </div>
+      )}
       <span data-mixes={mixes ? '' : undefined} style={{ '--seen': `${knows ? SEEN_MS : 0}ms`, '--mix': `${MIX_MS}ms` } as CSSProperties}>
         {Array.from({ length: count }, (_, i) => {
           const id = blind && mixed ? undefined : cards[i], style = { '--i': i, '--n': count } as CSSProperties;
@@ -110,7 +125,7 @@ function OfficeTable({ cards, count, take, blind }: { cards: string[]; count: nu
             <button key={i} type="button" style={style} data-picked={picked === i ? '' : undefined} aria-label={`Card ${i + 1} of ${count}`} onClick={() => point(i)}>
               <Back side="guards" />
               {id && <span className="scp-table-known"><Face id={id} card={board.cards[id]} size="unit" /></span>}
-              {picked === i && <b>Take it</b>}
+              {picked === i && <b>See it</b>}
             </button>
           );
         })}
@@ -132,6 +147,9 @@ interface Now {
   wide: boolean;
   /** It is broken by force, and not opened. */
   broken: boolean;
+  /** How whoever is at it gets past it, and at what pace (`givesTo`, `part`). */
+  act?: string;
+  k?: number;
   take: Move | undefined;
   /** It is wrecked with this blow: its halves come loose, and then they are down. */
   falls: 'loose' | 'down' | undefined;
@@ -163,7 +181,7 @@ export function Doorway({ run, at, s, hall, now, children }: { run: Run; at: num
         {!last ? been.current && <Beyond run={run} at={at + 1} s={s} hall={hall} />
           : run.office ? <OfficeTable cards={board[guards].hand} blind={guards !== 'you'} count={board[guards].hand_size} take={now?.take} />
           : <Hung card={there ? board.cards[there] : undefined} heat={heat} place={placeNumber(run.place)} guards={guards === 'you'} />}
-        {!last && <Leaves door={door} open={open} half={!!now?.half} wide={!!now?.wide} broken={!!now?.broken} falls={now?.falls} />}
+        {!last && <Leaves door={door} open={open} half={!!now?.half} wide={!!now?.wide} broken={!!now?.broken} falls={now?.falls} act={now?.act} k={now?.k} />}
         {!last && !known(door) && <b className="scp-doorway-q">?</b>}
         {children}
       </div>

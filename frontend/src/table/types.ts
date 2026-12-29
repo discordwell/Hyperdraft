@@ -63,6 +63,8 @@ export type Beat = {
   targets?: string[];
   /** Said at the targets: "Countered", "Guarded". A number that `set` changes says so by itself. */
   words?: string;
+  /** What they say is seen on the table itself (night falls, a stone goes over): they stand in the list of what happened, and do not float over it. */
+  seen?: boolean;
   /** It is good for whom it happens to: green instead of red. */
   good?: boolean;
   /** The board from this beat on, by path: `{ 'c12.health': 2, 'foe.minions': [...] }`. */
@@ -169,7 +171,8 @@ export interface Page<B extends Board = Board> {
   loses?: boolean;
 }
 
-export type Preview<B extends Board = Board> = { ok: true; sure: boolean; board: B } | { ok: false; reason: string };
+/** `won`: it wins the match, whatever is hidden. */
+export type Preview<B extends Board = Board> = { ok: true; sure: boolean; won?: boolean; board: B } | { ok: false; reason: string };
 
 export interface GameOnTable {
   id: string;
