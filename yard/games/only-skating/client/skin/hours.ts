@@ -103,7 +103,7 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   // The Deep End: the painted noon, as blue as in every picture of it, and sand in the air under it.
   'sand-dust': { sky: [1.3, 2.2, 2.7], far: 1, rim: [1, .84, .5], haze: { her: [.4, .46, .5], them: [.22, .34, .46] }, falls: 'ash' },
   // Act 1, the city. The stair, at three hours: cold rain and no light yet; the first of it, thin and pink; and the last.
-  'rain-before-day': { sky: [.4, .52, .86], dye: [.22, .4, .5], far: .6, rim: [.62, .6, 1], haze: { her: [.14, .29, .4], them: [.11, .23, .33] }, falls: 'rain' },
+  'rain-before-day': { sky: [.4, .52, .86], dye: [.22, .4, .5], far: .6, rim: [.62, .6, 1], haze: { her: [.14, .29, .4], them: [.2, .37, .5] }, falls: 'rain' },
   'first-light': { sky: [1.04, 1.02, .94], dye: [1.28, .98, .78], far: 1, rim: [1, .7, .5], haze: { her: [.4, .4, .44], them: [.46, .39, .36] }, falls: 'nothing' },
   'late-dusk': { sky: [.86, .52, .6], far: .74, rim: [1, .36, .24], haze: { her: [.28, .3, .5], them: [.28, .2, .36] }, falls: 'ash' },
   // The saint's foot: evening through the smoke of a thousand candles; and at night they are all the light there is.
