@@ -1,4 +1,5 @@
 /** What flies and strikes in an attack: paper shapes in a box of 100, in one colour with a pale edge. */
+import { painted } from './strikes';
 import type { ReactNode } from 'react';
 import type { Sprite } from './blows';
 import { GLYPHS } from './signs';
@@ -57,6 +58,6 @@ const SHAPES: Record<Sprite, ReactNode> = {
   wave: P('M0 100C4 54 22 22 54 12C80 4 98 22 96 42C94 56 78 60 72 50C68 42 76 34 82 38C78 28 62 30 56 44C48 64 66 90 100 100Z'),
 };
 
-export const Shape = ({ of, colour }: { of: Sprite; colour?: string }) => (
+export const Shape = ({ of, colour }: { of: Sprite; colour?: string }) => (painted(of) ? <img className="kin-sprite" src={painted(of)} alt="" decoding="sync" /> :
   <svg viewBox="-6 -10 112 120" className="kin-sprite" data-of={of} style={{ color: colour }} aria-hidden><g fill="currentColor" fillRule="evenodd">{SHAPES[of]}</g></svg>
 );
