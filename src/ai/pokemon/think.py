@@ -142,8 +142,11 @@ def idle(g: Game, me: int, move: Move) -> bool:
         stores, spare = Stores(g, me), 0 if s.attached else 1
         return not any(might(g, me, m, foe, known(g, m).have, spare, stores) for m in s.mons()) and not damage_now(
             g, 1 - me, foe, s.active, known(g, foe).have, 1)
-    if move[0] == "play" and len(move) > 2 and g.cards[move[1]].kind == C.TOOL and g.cards[move[1]].attacks:
-        return not machine_works(g, me, g.mon(move[2]), g.cards[move[1]])
+    if move[0] == "play" and len(move) > 2 and g.cards[move[1]].kind == C.TOOL:
+        tool, to = g.cards[move[1]], g.face(g.mon(move[2]))
+        if tool.attacks:
+            return not machine_works(g, me, g.mon(move[2]), tool)
+        return (tool.name == "Sparkling Crystal" and not LORE.tera[to.n]) or (tool.name == "Bravery Charm" and to.stage > 0)
     harder = move[0] == "play" and g.cards[move[1]].name == "Black Belt's Training" or move == ("pick", "harder")
     return harder and foe is not None and "ex" not in g.face(foe).tags
 
@@ -362,6 +365,8 @@ def behind(t: Tried, best: Tried, same: bool = True, errors: float = 2.2) -> boo
     n = min(len(t.won), len(best.won))
     gaps = [b - a for a, b in zip(t.won, best.won)]
     mean = sum(gaps) / n
+    if n < 2:  # no time for a second deal
+        return mean > 0
     error = math.sqrt((sum((x - mean) ** 2 for x in gaps) + 0.01) / (n * (n - 1)))
     return mean > errors * error or (same and mean >= 0 and mean + error < 0.006)
 
