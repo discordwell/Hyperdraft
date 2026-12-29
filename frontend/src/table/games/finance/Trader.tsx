@@ -207,7 +207,7 @@ function useSwing(air: MutableRefObject<HTMLSpanElement | null>, blocks: boolean
 
 /** `goes`: it is on its way into the attack (true) or home (false), and the board does not say so yet. */
 export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>>; goes?: boolean }) {
-  const { board, table, preview, card: find } = usePlay<FinanceBoard>();
+  const play = usePlay<FinanceBoard>(), { board, table, preview, card: find } = play;
   const card = drawn(find(id));
   const own = useComing(id, ghost || !card, card?.draw, card?.cost ?? 1, lay.u, stood), air = useRef<HTMLSpanElement>(null);
   const comes = spot.fights === undefined ? null : spot.fights === -1 ? 'you' : 'foe', who = card?.side === 'foe' ? 'foe' : 'you'; // whose attack it is, once somebody blocks
@@ -223,7 +223,7 @@ export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; g
   /** While a card of theirs is read, whoever it is for is marked: that stood only in the small line at the top (2026-12-29). */
   const meant = !ghost && !table.beat && !!table.shows && table.coming?.by === 'foe' && table.coming.source !== id && table.coming.targets.includes(id);
   const debt = num(then?.cards[id]?.debt) ?? card.debt ?? 0;
-  const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
+  const doomed = !table.beat && !play.sent && !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
   const left = then?.cards[id]?.gear, saved = Array.isArray(left) && left.length < (card.gear ?? []).length; // it would die, and its insurance goes instead: without a word one had to guess why no star stood over it (2026-12-24)
   const s = sprite(card.draw, debt), empty = sprite(card.draw);     // it swells about its own middle
   const grown = Math.max(0, (card.attack ?? 0) - (card.debt ?? 0) - (card.printed_attack ?? card.attack ?? 0)) + Math.max(0, (card.health ?? 0) - (card.printed_health ?? card.health ?? 0)); // by whatever it has taken in

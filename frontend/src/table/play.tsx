@@ -1158,7 +1158,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
           drop();
         } else if (s.asked.whole.length && overBoard(e)) {
           setBy('click'); // let go on the open board: what else can be done with it is asked
-        } else if (was?.hand && hasThings(s.asked) && overBoard(e)) {
+        } else if (was?.hand && !game.goesHome && hasThings(s.asked) && overBoard(e)) {
           setBy('click'); // a card taken out of the hand goes on being aimed
           note(BESIDE, POINTER);
           say('refuse');
