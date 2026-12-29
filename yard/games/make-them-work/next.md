@@ -10,8 +10,8 @@ did not work, how one plays and counts it by program, and what surprised. Last w
 - It is a whole game from the title to both ends. Thirteen people have played it by hand, each new to it, at a desk and on a phone, on Regular and on
   Hard; most who came as far as the last building have won it, and the last three, on 28 December, all did. Their rounds are told in `hands.md`,
   worst first, crossed out when mended, and under them the great turns and what they had cost.
-- After a win the title changes and nothing says so: whoever has won on Hard sees Saturday, 11:40, he asleep and the strivers mowing; whoever has won on
-  Regular the first street with his own lawn mown (`client/figure/won.js`). There is no third step of difficulty (main, 28 December).
+- The last picture is the first one again (`Last` in `client/figure/drawn/scene.js`; the owner, 29 December): the same bed, the same cut, he beams, Tess holds a reel for him,
+  and the last boss mows where Bryce mowed on the first morning, the others smaller behind. After a win the title shows it too (`client/lawn.ts`). There is no third step of difficulty (main, 28 December).
 - `told.md`: what three players who saw it for the first time told of their whole evening, 28 December. Read it before anything is changed.
 - `evenings.md`: five fights, one for each who is higher up, pressed out card by card, printed by `players/evening.ts`.
 - `pictures.md`: every picture the game shows, what is drawn by program now and what would be painted, in what order. A painter works on the first

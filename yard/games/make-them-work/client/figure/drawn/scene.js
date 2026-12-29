@@ -36,11 +36,13 @@ export function tag(P, x, y) { // 31 x 21
 // the same tag as it hangs on him, seen from the bed's foot: 15 x 19
 let small = null
 const tagOn = (P, x, y) => { small ||= dots(LITTLE); P.rect(x + 5, y - 3, 5, 3, '#2f1a1e'); P.rect(x + 6, y - 3, 3, 3, '#b9bbc4'); P.rect(x - 1, y - 1, 17, 21, '#2f1a1e'); P.rect(x, y, 15, 19, '#efe8d6'); P.rect(x, y, 15, 4, '#b8483a'); for (let k = 0; k < 5; k++) P.rect(x + 2 + k * 2.4, y + 1, 1, 2, '#f6efdf'); P.c.drawImage(small, x + 2 + P.x, y + 5 + P.y); P.rect(x + 3, y + 16, 9, 1, '#8b8378') }
-// her phone, turned a little our way, and what they are laughing at: Bryce, mowing, in the reel
-function reel(P, x, y, t) {
+// her phone, turned a little our way, and what they are laughing at: whoever mows out there, in the reel. Hair, skin, what they wear above and below
+const REEL = { rival: ['#3a2823', '#d79a6c', '#e2704a', '#3d4664'], father: ['#b9b5ae', '#c98e64', '#3a5580', '#ddd0ae'], mail: ['#dedcd8', '#ead0bc', '#9a3044', '#2a2630'], admissions: ['#b9b5ae', '#8f5c40', '#6ca88b', '#5a4a66'], investor: ['#2a2630', '#a06e4e', '#f0e8d8', '#e6dcc8'], twelve: ['#5a3a28', '#e3b592', '#4f7ba8', '#4a4a55'] }
+function reel(P, x, y, t, who) {
+  const [hair, skin, top, legs] = REEL[who] ?? REEL.rival
   const k = Math.floor(t * 5) % 2, m = Math.floor(t * 4) % 9; P.poly([[x - 1, y + 2], [x + 16, y - 1], [x + 19, y + 28], [x + 2, y + 31]], '#1f1a22'); P.poly([[x, y + 3], [x + 15, y], [x + 18, y + 27], [x + 3, y + 30]], '#3a3440')
   P.poly([[x + 1, y + 5], [x + 14, y + 2], [x + 15, y + 13], [x + 2, y + 16]], '#c4dfe9'); P.poly([[x + 2, y + 15], [x + 15, y + 12], [x + 16, y + 25], [x + 3, y + 28]], '#8bc05c'); P.poly([[x + 2, y + 21], [x + 15, y + 18], [x + 15, y + 20], [x + 2, y + 23]], '#7bae50')
-  const a = x + 3 + (m > 4 ? 9 - m : m), b = y + 9 - Math.round((a - x) / 5); P.rect(a, b, 3, 2, '#3a2823'); P.rect(a + 1, b + 1, 2, 2, '#d79a6c'); P.rect(a - 1, b + 1, 1, 2, '#f2eee4'); P.rect(a, b + 3, 3, 4, '#e2704a'); P.rect(a + 3, b + 4, 2, 1, '#d79a6c'); P.rect(a, b + 7, 3, 2, '#3d4664'); P.rect(a + (k ? 0 : 1), b + 9, 1, 3, '#d79a6c'); P.rect(a + (k ? 2 : 1), b + 9, 1, 3, '#d79a6c'); P.rect(a + 4, b + 5, 1, 5, '#4a4a52'); P.rect(a + 4, b + 9, 5, 3, '#c8402f'); P.rect(a + 5, b + 8, 2, 1, '#4a4a52')
+  const a = x + 3 + (m > 4 ? 9 - m : m), b = y + 9 - Math.round((a - x) / 5); P.rect(a, b, 3, 2, hair); P.rect(a + 1, b + 1, 2, 2, skin); P.rect(a - 1, b + 1, 1, 2, hair); P.rect(a, b + 3, 3, 4, top); P.rect(a + 3, b + 4, 2, 1, skin); P.rect(a, b + 7, 3, 2, legs); P.rect(a + (k ? 0 : 1), b + 9, 1, 3, legs); P.rect(a + (k ? 2 : 1), b + 9, 1, 3, legs); P.rect(a + 4, b + 5, 1, 5, '#4a4a52'); P.rect(a + 4, b + 9, 5, 3, '#c8402f'); P.rect(a + 5, b + 8, 2, 1, '#4a4a52')
   P.rect(x + 13, y + 20, 2, 2, '#f0f0ea'); P.rect(x + 13, y + 23, 2, 1, '#f0f0ea')
   // her fingers round it
   P.rect(x + 16, y + 17, 5, 13, '#2f1a1e'); for (let q = 0; q < 4; q++) { P.rect(x + 16, y + 17 + q * 3, 4, 3, q % 2 ? '#c58f6a' : '#cf9a74'); P.rect(x + 16, y + 19 + q * 3, 4, 1, '#9a6a4e') } P.rect(x + 1, y + 24, 4, 7, '#2f1a1e'); P.rect(x + 1, y + 25, 3, 6, '#cf9a74')
@@ -52,9 +54,9 @@ class Outside {
   constructor(late, strivers) {
     this.late = late; const c = (this.c = soft(WW, WH)); this.g = c.getContext('2d'); this.P = new Pix(this.g); this.t = 0
     if (!late) { this.bryce = { p: CAST.bryce.make(true), cut: new Cut(84, 80, 73, { zoom: 0.68, x: 42, pitch: 8 }), x: 118, dir: 1, y: 74 }; this.crew = [this.bryce]; this.tess = this.tessCut() }
-    else { // the nearest last; Bryce, whom we know, in front with his phone
-      const ids = (strivers ?? ['rival', 'fund', 'vest', 'hand']).filter((id, i, l) => l.indexOf(id) === i), him = ids.includes('rival'), rest = ids.filter((id) => id !== 'rival').slice(0, him ? 8 : 9), all = [...rest, ...(him ? ['rival'] : [])], n = all.length, col = ['#5a86a8', '#d8a63c', '#7a9a4c', '#a8605a', '#6a6a8c', '#4f8f86', '#c0784a', '#8c6a9a', '#5c7a5a']
-      this.crew = all.map((id, i) => { const near = n === 1 ? 1 : i / (n - 1), front = id === 'rival', zoom = front ? 0.68 : 0.44 + near * 0.2; return { id, front, p: front ? CAST.bryce.make(true) : mowing(() => someone(id), col[i % 9]), cut: new Cut(Math.round(130 * zoom), Math.round(126 * zoom), Math.round(114 * zoom), { zoom, x: 64 * zoom, pitch: 8 }), x: 80 + ((i * 4 + 1) % (n % 2 ? n : n + 1) + 0.5) / (n + 1) * 122, dir: hash(i, 22) > 0.5 ? 1 : -1, y: Math.round(54 + near * 27), speed: 0.7 + hash(i, 23) * 0.5 } })
+    else { // the last boss of the run where Bryce was on the first morning, as large and as fast; the others behind, the nearest last
+      const [boss = 'father', ...others] = strivers ?? [], shift = boss === 'twelve' ? ['twelve', 'twelve', 'twelve'] : [], rest = [...shift, ...others.filter((id, i, l) => id !== boss && l.indexOf(id) === i)].slice(0, 6).reverse(), n = rest.length, col = ['#5a86a8', '#d8a63c', '#7a9a4c', '#a8605a', '#6a6a8c', '#4f8f86', '#c0784a', '#8c6a9a'], lane = (i) => n === 1 ? 90 : 72 + ((n > 3 ? [2, 0, 4, 1, 5, 3].filter((k) => k < n)[i] : i) + 0.5) / n * 136, who = (id, i) => (id === 'rival' ? CAST.bryce.make(true) : mowing(() => someone(id), col[i % 8]))
+      this.crew = [...rest.map((id, i) => { const near = n === 1 ? 0.5 : i / (n - 1), zoom = 0.3 + near * 0.13; return { p: who(id, i), cut: new Cut(Math.round(130 * zoom), Math.round(126 * zoom), Math.round(114 * zoom), { zoom, x: 64 * zoom, pitch: 8 }), x: lane(i), dir: hash(i, 22) > 0.5 ? 1 : -1, y: Math.round(53 + near * 8), lo: lane(i) - 13, hi: lane(i) + 13, speed: 0.7 + hash(i, 23) * 0.5 } }), (this.boss = { id: boss, p: who(boss, 3), cut: new Cut(84, 80, 73, { zoom: 0.68, x: 42, pitch: 8 }), x: 118, dir: 1, y: 74 })]
     }
     this.base = this.ground()
   }
@@ -83,16 +85,15 @@ class Outside {
     P.rect(7, 7, 44, 38, '#efe9da'); if (!L) { P.rect(9, 9, 40, 34, '#f0d9a0'); P.rect(9, 9, 40, 5, '#e2c684'); P.rect(9, 30, 9, 13, '#d9cdb8'); this.g.drawImage(this.tess.c, 9, 9); P.rect(9, 38, 40, 5, '#8f7f9a'); P.rect(9, 38, 40, 1, '#ab9cb6') } else { P.rect(9, 9, 40, 34, '#7f95a0'); P.rect(9, 9, 15, 34, '#dcd3c2'); P.rect(34, 9, 15, 34, '#dcd3c2'); P.rect(20, 9, 1, 34, '#c3b8a6'); P.rect(38, 9, 1, 34, '#c3b8a6') }
     P.rect(5, 45, 48, 3, '#f6f0e2'); P.rect(5, 48, 48, 1, '#77858c')
     for (const m of this.crew) { // to and fro
-      const speed = m.speed ?? 1, turnT = m.turn ?? 0; const beat = 1.15 / speed ** 0.5; m.p2 = ((m.p2 ?? hash(m.y)) + dt / beat) % 1; const lo = this.late ? 74 : 116, hi = this.late ? 200 : 168
+      const speed = m.speed ?? 1, turnT = m.turn ?? 0; const beat = 1.15 / speed ** 0.5; m.p2 = ((m.p2 ?? hash(m.y)) + dt / beat) % 1; const { lo = 116, hi = 168 } = m
       if (turnT > 0) { m.turn -= dt; if (m.turn <= 0) m.dir *= -1 } else { m.x += m.dir * (m.far ?? 20) * m.cut.r.zoom * dt / beat; if ((m.x > hi && m.dir > 0) || (m.x < lo && m.dir < 0)) m.turn = 0.7 }
       const ch = blank(); m.far = walk(ch, m.p2, 0.55, m.turn > 0 ? 0.35 : 1); MOW(ch); const a = m.turn > 0 ? smooth(1 - m.turn / 0.7) : 0, from = m.dir > 0 ? 80 : -80; ch.yaw = -30 + (m.dir > 0 ? mix(from, 280, a) : mix(from, -280, a)); ch.headYaw = m.dir > 0 ? -16 : 16; ch.face.mouth = { teeth: true }
-      if (L && m.front) { ch.arm[1] = { w: 1, at: (B, N) => ({ p: add(B.sh[1], [0, 9, 0].map((v, k) => v + B.base[2][k] * 15)), d: [0, 1, 0], n: mul(B.base[2], -1), pole: add(mul(B.base[0], 1), [0, -1, 0]), curl: 40, prop: 'phone' }) }; ch.headPitch = -10 }
       const k = m.cut; if (this.crew.length < 6 || !m.drawn || (Math.floor(this.t * 12) + m.y) % 2) { k.draw(m.p, ch); m.drawn = true } P.rect(m.x - 9, m.y - 1, 20, 2, q('long')); this.g.drawImage(k.c, Math.round(m.x - k.r.X), Math.round(m.y - k.r.ground))
     }
-    if (L) { P.rect(33, 51, 2, 36, '#2f1a1e'); P.rect(33, 51, 1, 36, '#b08a5c'); P.rect(12, 39, 43, 18, '#2f1a1e'); P.rect(13, 40, 41, 16, '#e9dfc6'); P.text('MAKE THEM', 16, 42, '#2f2a38', F3); P.text('WORK', 26, 49, '#2f2a38', F3) }
-    // his own grass, knee-high, close to the window; late it is as short as the rest
+    // his own grass, knee-high, close to the window; late it is as short as the rest, and what flowered in it lies about
     if (!L) { const sway = Math.floor(this.t * 2) % 4; for (let x = 0; x < 112; x++) { const edge = clamp((114 - x) / 34) ** 0.6, hh = 1 + (13 + hash(x, 2) * 12) * edge, y = WH - hh, lean = hash(x, 9) > 0.7 && sway > 1 ? 1 : 0; P.rect(x + lean, y, 1, 3, q('longHi')); P.rect(x, y + 2, 1, hh, hash(x, 5) > 0.45 ? q('long') : '#527248') }
       for (let k = 0; k < 13; k++) { const x = 4 + k * 8.2 + hash(k, 3) * 5, y = WH - 15 - hash(k, 7) * 11; if (hash(k, 8) > 0.35) { P.rect(x - 1, y, 3, 2, '#e8c33e'); P.rect(x, y - 1, 1, 1, '#f4dc74') } else { P.rect(x - 1, y - 1, 3, 3, '#e8e6da'); P.rect(x, y, 1, 1, '#c9c6b8') } P.rect(x, y + 2, 1, 4, '#6f8f52') } }
+    else for (let k = 0; k < 16; k++) { const x = 3 + k * 7 + hash(k, 3) * 5, y = WH - 3 - hash(k, 7) * 16; P.rect(x, y, 3, 1, q('long')); if (k % 5 === 1) { P.rect(x + 1, y - 1, 2, 1, '#e8c33e'); P.rect(x + 3, y, 3, 1, '#6f8f52') } }
     return this.c
   }
 }
@@ -117,7 +118,6 @@ function furniture(P, late) {
   // nightstand and clock
   P.rect(7, 147, 41, 44, '#2f1f22'); P.rect(8, 148, 39, 42, R.bed); P.rect(6, 145, 43, 4, '#2f1f22'); P.rect(7, 146, 41, 2, R.bed2); P.rect(12, 155, 31, 13, R.bed2); P.rect(12, 155, 31, 1, R.bed); P.rect(26, 160, 4, 2, '#d8b25c'); P.rect(12, 172, 31, 13, R.bed2); P.rect(26, 177, 4, 2, '#d8b25c'); P.rect(8, 189, 39, 1, R.bed3)
   P.rect(9, 129, 33, 17, '#1f1a22'); P.rect(10, 130, 31, 14, '#3a3440'); P.rect(12, 132, 27, 11, '#16141a'); const s = typeof late === 'string' ? late : late ? '11:40' : '7:00'; P.text(s, 12 + Math.ceil((27 - wide(s) + (s.length > 4 ? 2 : 0)) / 2) + (s.length > 4 ? -1 : 0), 134, '#f0604a')
-  if (late === true) { P.rect(43, 143, 3, 2, '#e8a23c'); P.rect(47, 143, 3, 2, '#e8a23c'); P.rect(43, 143, 1, 1, '#f6c878') }
   // bed: head end, side, feet
   P.rect(54, 92, 10, 99, '#2f1f22'); P.rect(55, 93, 8, 97, R.bed); P.rect(55, 93, 2, 97, R.bed2); P.rect(53, 90, 12, 4, '#2f1f22'); P.rect(54, 91, 10, 2, R.bed2)
   P.rect(62, 150, 244, 24, late === true ? '#e6ddca' : '#b9bcc4'); P.rect(62, 172, 244, 12, '#2f1f22'); P.rect(62, 173, 244, 10, R.bed); P.rect(62, 173, 244, 2, R.bed2); P.rect(62, 184, 240, 7, late === true ? '#6f5345' : '#4d403f'); P.rect(300, 128, 9, 63, '#2f1f22'); P.rect(301, 129, 7, 61, R.bed); P.rect(301, 129, 2, 61, R.bed2)
@@ -146,14 +146,20 @@ function hanging(what = 'hoodie') {
   p.N = { ...p.N, belly: 0, chestD: -2, back: -2, armOut: long ? 0.3 : 0.34, elbow: 0, shUp: -2.4 }; const g = back ? p.wear.top[p.wear.top.length - 1] : { ...p.wear.top[1], hood: 2.2, bag: 1.8 }; p.wear.top = [g]; p.wear.extra = []; k.draw(p, c)
   const keep = back ? [g.mat, g.ribMat, g.collarMat, 'button', 'cord', 'zip', 'braid'] : ['hoodie', 'string', 'stain']; for (let i = 0; i < k.r.idx.length; i++) if (k.r.idx[i] && !keep.includes(k.f.mats[(k.r.idx[i] - 1) >> 3])) k.d.data[i * 4 + 3] = 0; k.g.putImageData(k.d, 0, 0); return k.c
 }
+// He on his side in his bed, as large and at the same place on the first Saturday and on the last: up to his chin under the blanket, both hands on the sheet.
+const lies = () => { const k = new Cut(272, 104, 68, { zoom: 2.35, pitch: 14, x: 234 }); k.r.lie = tilt(90); k.r.at0 = [0, 10.5, 0]; return k }
+function inBed(p, hair, shirt, colours) {
+  p.bust = true; p.hair = hair; p.N.oneEar = 1; p.N.ear = 1.15; p.wear.top = [{ ...shirt, hem: -20, noSleeves: true }]; p.colours = { ...p.colours, ...all(colours) }
+  p.wear.extra = [{ draw: (f) => { pillow(f, -80.5, 1.5, 0, 14.5, 5.2, 14); bedding(f, { from: -69, to: 12, top: (x) => curve([[-70, 21], [-60, 23.5], [-48, 20], [-36, 19], [-22, 16], [-10, 13.5], [2, 10.5], [9, 10], [14, 1]], x), front: (x) => curve([[-70, 14], [-46, 14], [-30, 15], [-18, 17], [-6, 13], [14, 11]], x), fold: 0.28, sheet: 5 }) } }]
+}
+const hands = (pull, [x, y] = [0, 0]) => [0, 1].map((i) => ({ w: 1, at: () => ({ p: [(i ? 5.4 : -4.4) + x, 71.4 - i * 1.0 + pull * 0.9 + y, 15.8], d: [i ? -0.2 : 0.2, -1, 0.1], n: [0, 0, -1], pole: [i ? 0.1 : -0.1, -1, -0.5], curl: 112, thumb: 0.2 }) }))
 // Saturday, 7:00
 export class First {
   constructor({ day = 0, clock = '7:00' } = {}) {
     this.clock = clock; this.out = new Outside(false); this.t = 0; this.back = null
-    const p = (this.p = inWorkShirt(hero(day))); p.bust = true; p.hair = bedHair(false); p.N.oneEar = 1; p.N.ear = 1.15; p.wear.top = [{ ...workShirt, hem: -20, noSleeves: true }]; p.colours = { ...p.colours, ...all({ blanket: '#5f6f8c', stripe: '#8a5f6c', sheet: '#cdd2d8', bags: '#a4645a', iris: '#6a4226' }) }
-    p.wear.extra = [{ draw: (f) => { pillow(f, -80.5, 1.5, 0, 14.5, 5.2, 14); bedding(f, { from: -69, to: 12, top: (x) => curve([[-70, 21], [-60, 23.5], [-48, 20], [-36, 19], [-22, 16], [-10, 13.5], [2, 10.5], [9, 10], [14, 1]], x), front: (x) => curve([[-70, 14], [-46, 14], [-30, 15], [-18, 17], [-6, 13], [14, 11]], x), fold: 0.28, sheet: 5 }) } }]
+    const p = (this.p = inWorkShirt(hero(day))); inBed(p, bedHair(false), workShirt, { blanket: '#5f6f8c', stripe: '#8a5f6c', sheet: '#cdd2d8', bags: '#a4645a', iris: '#6a4226' })
     this.hook = hanging()
-    this.cut = new Cut(272, 104, 68, { zoom: 2.35, pitch: 14, x: 234 }); this.cut.r.lie = tilt(90); this.cut.r.at0 = [0, 10.5, 0]
+    this.cut = lies()
   }
   tick(dt) {
     this.t += dt; const o = this.out.tick(dt), b = this.out.bryce, t = this.t, c = blank(), beat = t % 6.4
@@ -161,7 +167,7 @@ export class First {
     c.face.gx = clamp((b.x - 146) / 26, -1, 1) * 0.2 + 0.1; c.face.gy = clamp((b.x - 146) / 32, -1, 1) * -1; c.yaw = -34; c.headYaw = 0; c.headRoll = -6; c.headPitch = -4
     c.face.fury = 1; c.face.lid = beat > 5.2 && beat < 5.35 ? 0.2 : 1.85 - (Math.floor(t * 9) % 23 === 0 ? 0.35 : 0); c.face.brow = -0.1; c.face.browA = 1.4; c.face.mouth = beat > 1.4 && beat < 5 ? { open: 1, teeth: true, grit: true, l: -0.5, r: -0.5, w: 1 } : { l: -1.0, r: -1.0, w: 0.95 }
     const pull = beat > 1.4 && beat < 5 ? 1 : 0
-    for (const i of [0, 1]) c.arm[i] = { w: 1, at: () => ({ p: [i ? 5.4 : -4.4, 71.4 - i * 1.0 + pull * 0.9, 15.8], d: [i ? -0.2 : 0.2, -1, 0.1], n: [0, 0, -1], pole: [i ? 0.1 : -0.1, -1, -0.5], curl: 112, thumb: 0.2 }) }
+    c.arm = hands(pull)
     const key = [Math.round(c.face.gy * 4), c.face.lid, pull].join(); if (key !== this.key) { this.key = key; this.cut.draw(this.p, c) }
     this.o = o
   }
@@ -172,37 +178,34 @@ export class First {
   }
 }
 
-// Saturday, 11:40
+// Saturday, 11:40: the first picture again (the owner, 2026-12-29: "The mower scene for Make Them Work was supposed to be like the ending
+// scene, although you're smiling ... you're smiling and the big boss is mowing your lawn"). The bed, the window, where his head lies, his
+// hands on the sheet, the sign and the slippers are where they were; what is new is his face, she, the reel, and who is out there.
 export class Last {
   constructor({ day = 1, gear = { torso: 'jacket' }, strivers = null } = {}) {
-    this.out = new Outside(true, strivers); this.t = 0; const Z = 1.95
-    const d = (this.doug = hero(day)); d.bust = true; if (day > 0.7) d.hair = bedHair(true); d.wear.top = [{ ...hero(day).wear.top[0], skip: false, hem: 3, off: 0.9, loose: 0.2, hang: 0.3, noSleeves: false, sleeve: 0.36 }]; d.wear.extra = []
+    this.out = new Outside(true, strivers); this.t = 0
+    const p = (this.p = hero(day)); inBed(p, bedHair(false), { ...p.wear.top[0], skip: false, off: 0.9 }, { blanket: '#7d8fae', stripe: '#b8707a', sheet: '#f2ead8' })
+    this.hook = hanging(gear.torso ?? 'hoodie'); this.cut = lies(); const at = (who) => { const c = blank(); c.yaw = -34; return this.cut.f.bones(who.N, c).head.at([0, 8, 0]) }, then = at(hero(0)), now = at(p); this.moved = [now[0] - then[0], now[1] - then[1]]; this.cut.r.at0 = [this.moved[1], 10.5 - this.moved[0], 0]
     const t = (this.tess = CAST.tess.make()); t.bust = true; t.wear.top = [{ name: 'sleep', mat: 'sleep', off: 0.5, loose: 0.9, hang: 0.6, bag: 0.6, hem: 5, flare: 0, sleeve: 0.4, neckDrop: 2, detail: (f, N, B, g, ch) => { for (const h of [N.chestH + 1.5, N.chestH - 2.5, N.chestH - 6.5]) f.r.stroke(Array.from({ length: 9 }, (_, i) => f.onTop(N, B, g, h, -72 + i * 18, ch)), f.code('sleepLine', 2), 2, 'sleep') } }]; t.colours = { ...t.colours, ...all({ sleep: '#d9b7a6', sleepLine: '#b56a5c' }) }
-    this.a = new Cut(150, 140, 120, { zoom: Z, pitch: 6, x: 100 }); this.a.r.lie = tilt(20); this.b = new Cut(170, 140, 120, { zoom: Z, pitch: 6, x: 96 }); this.b.r.lie = tilt(30); this.a.r.at0 = [0, -43, 0]; this.b.r.at0 = [0, -40, 0]
-    for (const k of [this.a, this.b]) { const o = k.r, h = k === this.a ? 42 : 39, m = o.lie; o.at0 = [-(m[1][0] * h), -(m[1][1] * h), 0] } // they sit: the hips stay where they are
-    const cols = all({ blanket: '#7d8fae', stripe: '#b8707a', sheet: '#f2ead8' }), top = (x) => curve([[-14, 8], [-4, 10], [4, 11.5], [16, 11], [28, 15], [37, 19.5], [46, 14], [58, 9.5], [72, 9], [80, 9.5], [85, 1]], x)
-    this.bed = new Cut(270, 104, 58, { zoom: Z, pitch: 14, x: 60 }).things(cols, (f) => bedding(f, { from: -11, to: 84, top, front: (x) => curve([[0, 15], [30, 16], [40, 17], [84, 12]], x), fold: 0.7, sheet: 5, drop: 15, seed: 2 }))
-    this.pil = new Cut(120, 110, 100, { zoom: Z, pitch: 6, x: 40 }).things(cols, (f) => { pillow(f, 4, 26, -6, 15, 6, 13, 62, 'p1'); pillow(f, 14, 12, 2, 15, 6, 13, 50, 'p2') })
-    this.coat = hanging(gear.torso ?? 'hoodie'); this.jacket = hanging('uniform')
+    this.b = new Cut(190, 150, 0, { zoom: 2.1, pitch: 6 }); this.b.r.lie = tilt(48)
+    this.pil = new Cut(120, 100, 88, { zoom: 2.1, pitch: 6, x: 52 }).things(all({ sheet: '#f2ead8' }), (f) => pillow(f, 0, 14, -6, 17, 6.5, 13, 58, 'hers'))
   }
   tick(dt) {
-    this.t += dt; this.o = this.out.tick(dt); const t = this.t, beat = t % 7.2, laugh = beat < 3.4, bob = laugh ? (Math.floor(t * 7) % 2 ? 1 : 0) : 0, key = [laugh, bob, beat > 5 && beat < 5.17, beat > 4.6].join(); if (key === this.key) return; this.key = key
-    const blink = beat > 5 && beat < 5.17, c = blank(), q = blank(), mouth = (w) => (laugh ? { open: 2.1 + bob * 0.5, teeth: true, l: 1.3, r: 1.3, w } : { l: 1.5, r: 1.7, w })
-    // he: leaning back, one arm behind her
-    c.yaw = 20; c.headYaw = -30; c.headPitch = 10 - bob * 2; c.headRoll = -8; c.face.laugh = 1; c.face.lid = laugh ? 0 : blink ? 0 : 0.62; c.face.brow = laugh ? 0.9 : 0.3; c.face.browA = -0.7; c.face.mouth = mouth(1.05); c.face.gx = 0.6; c.face.gy = -0.6; for (const i of [0, 1]) c.sh[i].up = bob * 0.8
-    c.arm[1] = { w: 1, at: (B) => ({ p: add(B.sh[1], add(mul(B.base[0], 9), [0, -16, -6])), d: [0, -1, 0], n: [0, 0, 1], pole: [1, 0, -1], curl: 30 }) }
-    c.arm[0] = { w: 1, at: (B) => ({ p: add(B.sh[0], add(mul(B.base[0], -12), [0, -16, 0])), d: [0, -1, 0], n: [0, 0, -1], pole: mul(B.base[0], -1), curl: 30 }) }
-    // she: against his shoulder, one hand flat on his chest
-    q.yaw = 14; q.headYaw = -14; q.headRoll = 14 + bob * 2; q.headPitch = laugh ? -2 - bob * 3 : 9; q.face.laugh = 1; q.face.lid = laugh ? 0 : blink ? 0 : 0.66; q.face.brow = 0.8; q.face.browA = -0.5; q.face.mouth = mouth(1.1); q.face.gx = 0.5; q.face.gy = -0.4; for (const i of [0, 1]) q.sh[i].up = (1 - bob) * 0.7
-    q.arm[0] = { w: 1, at: (B, N) => ({ p: add(B.surface(N.waistH + 2, -6, 5), [0, 0, 0]), d: add(mul(B.chest.m[0], 0.9), mul(B.chest.m[1], 0.2)), n: mul(B.chest.m[2], -1), pole: add(mul(B.chest.m[0], -1), [0, -1, 0]), curl: 40 }) }
-    q.arm[1] = { w: 1, at: (B, N) => ({ p: add(B.chest.o, add(mul(B.chest.m[2], 13), add(mul(B.chest.m[0], 7), mul(B.chest.m[1], -2)))), d: add(mul(B.chest.m[1], 0.9), mul(B.chest.m[2], 0.2)), n: add(mul(B.chest.m[2], -1), mul(B.chest.m[0], -0.35)), pole: add(mul(B.chest.m[0], 1), mul(B.chest.m[1], -1)), curl: 60, thumb: 0.4 }) }
-    this.a.draw(this.doug, c); this.b.draw(this.tess, q)
-    const p = this.a.f.onTop(this.doug.N, this.a.f.B, this.doug.wear.top[0], this.doug.N.chestH - 1, 4, c, 0.5); this.at = [Math.round(this.a.r.sx(p)), Math.round(this.a.r.sy(p))]; const u = this.b.f.B.arm[1].wrist; if (!this.ph) this.ph = [Math.round(this.b.r.sx(u)), Math.round(this.b.r.sy(u))]
+    this.t += dt; this.o = this.out.tick(dt); const t = this.t, beat = t % 7.2, laugh = beat < 3.4, bob = laugh && Math.floor(t * 7) % 2 ? 1 : 0, blink = beat > 5 && beat < 5.17
+    const key = [laugh, bob, blink].join(); if (key === this.key) return; this.key = key
+    // he lies as he lay then, and beams at us
+    const c = blank(); c.yaw = -34; c.headYaw = 0; c.headRoll = -6; c.headPitch = -4 + bob; c.face.laugh = 1; c.face.lid = blink ? 0 : 0.92; c.face.brow = 0.9; c.face.browA = -0.6; c.face.gx = 0; c.face.gy = 0; c.face.mouth = { open: 2 + bob * 0.4, teeth: true, l: 1.5, r: 1.5, w: 1.25 }
+    c.arm = hands(0, this.moved); this.cut.draw(this.p, c)
+    // she looks over his shoulder at what she holds
+    const q = blank(), mouth = laugh ? { open: 2.1 + bob * 0.5, teeth: true, l: 1.3, r: 1.3, w: 1.1 } : { l: 1.5, r: 1.7, w: 1.1 }
+    q.yaw = 10; q.headYaw = -4; q.headRoll = 24 + bob * 2; q.headPitch = laugh ? 2 - bob * 3 : 9; q.face.laugh = 1; q.face.lid = blink ? 0 : laugh ? 0.5 : 0.7; q.face.brow = 0.8; q.face.browA = -0.5; q.face.mouth = mouth; q.face.gx = 0.5; q.face.gy = -0.4; for (const i of [0, 1]) q.sh[i].up = (1 - bob) * 0.7
+    q.arm[1] = { w: 1, at: (B) => ({ p: add(B.chest.o, add(mul(B.chest.m[2], 14), add(mul(B.chest.m[0], 9), mul(B.chest.m[1], 5)))), d: add(mul(B.chest.m[1], 0.9), mul(B.chest.m[2], 0.2)), n: add(mul(B.chest.m[2], -1), mul(B.chest.m[0], -0.35)), pole: add(mul(B.chest.m[0], 1), mul(B.chest.m[1], -1)), curl: 60, thumb: 0.4 }) }
+    seat(this.b, this.tess, q, 60, 50); const u = this.b.f.B.arm[1].wrist; if (!this.ph) this.ph = [Math.round(this.b.r.sx(u)), Math.round(this.b.r.sy(u))]
   }
   paint(ctx, w, h) {
-    const x = Math.round((w - SW) / 2), y = Math.round((h - SH) / 2), P = new Pix(ctx, x, y), A = [20, 24], B = [82, 36]; room(P, true); ctx.drawImage(this.o, x + WX, y + WY); curtains(P, true)
-    P.rect(25, 30, 5, 4, '#4a3c40'); ctx.drawImage(this.coat, x - 13, y + 27); P.rect(73, 36, 5, 4, '#4a3c40'); ctx.drawImage(this.jacket, x + 36, y + 33); furniture(P, true); slippers(P, 226, 190)
-    ctx.drawImage(this.pil.c, x + 40, y + 48); ctx.drawImage(this.a.c, x + A[0], y + A[1]); tagOn(P, A[0] + this.at[0] - 14, A[1] + this.at[1] + 1); ctx.drawImage(this.b.c, x + B[0], y + B[1]); reel(P, B[0] + this.ph[0] - 9, B[1] + this.ph[1] - 28, this.t); ctx.drawImage(this.bed.c, x + 66, y + 92)
+    const x = Math.round((w - SW) / 2), y = Math.round((h - SH) / 2), P = new Pix(ctx, x, y), B = [46, 38]; room(P, true); ctx.drawImage(this.o, x + WX, y + WY); curtains(P, true)
+    P.rect(25, 40, 5, 4, '#4a3c40'); ctx.drawImage(this.hook, x - 13, y + 37); furniture(P, true); P.rect(341, 118, 3, 70, '#2f1a1e'); P.rect(342, 118, 1, 70, '#b08a5c'); signBoard(P, 308, 92, true); slippers(P, 226, 190)
+    ctx.drawImage(this.pil.c, x + 27, y + 34); ctx.drawImage(this.b.c, x + B[0], y + B[1]); ctx.drawImage(this.cut.c, x + 38, y + 84); reel(P, B[0] + this.ph[0] - 9, B[1] + this.ph[1] - 28, this.t, this.out.boss.id); tag(P, 122, 143)
   }
 }
 

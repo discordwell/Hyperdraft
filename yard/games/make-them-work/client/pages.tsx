@@ -27,21 +27,22 @@ import { FRIDGE } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
 import { GEAR, slotOf, wornOf } from "../content/gear.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES,  LAST_NIGHT, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, postOf, wonBy, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
-import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho } from "../fight/people.ts";
+import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho, worksOf } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
 import { useCarry } from "./carry.ts";
 import { CityPlan } from "./city.tsx";
 import { wareUid } from "./cues.ts";
 import type { Looks } from "./figure/index.tsx";
 import { dotOf, useSharp } from "./figure/canvas.tsx";
-import { Bedroom, BusHome, BusWindow, Elevator, FIRST_DAY, Face, GivenIn, Hanging, Him, Kitchen, Mower, Neighbour, Opens, Room, RoomWon, Shift, Striver, Tag, hasOpening } from "./figure/index.tsx";
+import { Bedroom, BusHome, BusWindow, Elevator, FIRST_DAY, Face, GivenIn, Hanging, Him, Kitchen, Mower, Neighbour, Opens, Room, Shift, Striver, Tag, hasOpening } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
 import { lastNight, metAt, signedAt, townOf, turnOf } from "./town.ts";
+import { keepLawn, lawnKept } from "./lawn.ts";
 import { Bar, CORNER, CardButton, Fitted, GoOn, Gold, PLATE, Page, Pile, barOf, faceOf, key, looksOf, meaning, thingOf, uidOf, useAdds } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
@@ -53,24 +54,20 @@ const askOf = <K extends string>(m: Model, ask: K): Ask<K> | null => ((p) => (p 
 // ---------------------------------------------------------------------------
 // Before a run, and the map.
 
-/** Of the first picture beside the title: from his bed to the window she looks out of, and on a desk up to the foot of the bed. */
-const BESIDE_TITLE = { desk: { x1: 308 }, phone: { x1: 200 }, /** From his shoulder to the first who mow: they are the news in it. */ asleep: { x0: 66, x1: 268 } } as const;
+/** Of the picture beside the title: from his bed to the window she looks out of, and on a desk up to the foot of the bed. Once he has won, on a phone too as far as whoever mows. */
+const BESIDE_TITLE = { desk: { x1: 308 }, phone: { x1: 200 }, won: { x0: 46, x1: 306 } } as const;
 /** All of it, up to the other curtain and the sign, where it stands beside the title at the same size of dot. */
 const WHOLE = 434;
 const besideTitle = (room: number, sharp: number): { readonly x1: number } => ((dot) => ({ x1: dot(WHOLE) === dot(BESIDE_TITLE.desk.x1) ? WHOLE : BESIDE_TITLE.desk.x1 }))((x1: number) => dotOf(sharp, room / x1 + 0.001, Math.floor));
-/**
- * The first page: his room, a Saturday at seven in the morning, and one mower outside. The owner's agent, 2026-12-28, of
- * whoever has won on Hard: "from then on the title shows Saturday, 11:40, he asleep and the strivers mowing, and not the
- * street of the first morning. Whoever won on Regular sees the street with one lawn mown. No word about it anywhere."
- */
+/** The first page: his room, a Saturday at seven in the morning, and one mower outside; and once he has won, the last picture of that run. No word about it anywhere. */
 export function TitlePage({ box: { size: { w, h } } }: Props) {
   // The shell's title is a column of 440 on a desk, and on a phone two of them, its name and what can be pressed.
   const phone = useForm() === "phone", sharp = useSharp(), room = phone ? Math.min(w * 0.36, w - 540) : w - 500;
-  const { hard, regular } = useStore().past.streaks, won = hard.wins > 0 ? "hard" : regular.wins > 0 ? "regular" : null;
-  const box = { w: room, h, part: phone ? BESIDE_TITLE[won === "hard" ? "asleep" : "phone"] : besideTitle(room, sharp) };
+  const { hard, regular } = useStore().past.streaks, won = hard.wins + regular.wins > 0;
+  const box = { w: room, h, part: phone ? BESIDE_TITLE[won ? "won" : "phone"] : besideTitle(room, sharp) };
   return (
     <>
-      <div style={{ position: "absolute", left: 0, top: 0 }}>{won === null ? <Room at="7:00" {...box} him={FIRST_DAY} mows={[]} /> : <RoomWon on={won} {...box} />}</div>
+      <div style={{ position: "absolute", left: 0, top: 0 }}>{won ? <Room at="11:40" {...box} {...lawnKept()} /> : <Room at="7:00" {...box} him={FIRST_DAY} mows={[]} />}</div>
       <div style={{ position: "absolute", left: room, right: 0, top: 0, bottom: 0, background: "var(--ground)" }}><Title /></div>
     </>
   );
@@ -94,7 +91,7 @@ function Told(props: { readonly w: number; readonly h: number; /** Where the pic
 /** The way on from such a page, and UNDO beside it: it is at the bottom right of every page. */
 const Way = ({ at }: { readonly at: string }) => <span className="row" style={{ gap: useForm() === "phone" ? 8 : 16, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at={at} word="GO ON" /><UndoButton /></span>;
 /** On a phone a picture may lose a little of its ceiling and its floor, to be larger. */
-const LOW_ROOM = { y0: 8, y1: 195 } as const, LOW_KITCHEN = { y0: 14, y1: 200 } as const, LOW_BUS = { x0: -142, x1: 419, y0: 22, y1: 180 } as const, LOW_NIGHT = { y0: 46, y1: 212 } as const, LOW_SHIFT = { y0: 34, y1: 214 } as const;
+const LOW_ROOM = { y0: 8, y1: 195 } as const, /** So far to the left that no button lies over whoever mows. */ LOW_LAST = { ...LOW_ROOM, x0: 44, x1: 419 } as const, LOW_KITCHEN = { y0: 14, y1: 200 } as const, LOW_BUS = { x0: -142, x1: 419, y0: 22, y1: 180 } as const, LOW_NIGHT = { y0: 46, y1: 212 } as const, LOW_SHIFT = { y0: 34, y1: 214 } as const;
 
 /** The first two screens of a run: the same morning and what it means, and the list on his fridge (letter 699). */
 export function FirstMorning({ screen, box: { size: { w, h } }, skip, dots, go }: IntroDrawn) {
@@ -479,37 +476,36 @@ export function SeamPage(props: Props) {
 
 /** How wide what is told of the end is, beside the last picture. */
 const TOLD = { desk: 430, phone: 318 } as const;
-/** So many of them are told by name under the picture; the others are round the back. */
-const NAMED = { desk: 10, phone: 4 } as const;
 
 export function EndPage(props: Props) {
-  const { model: m, box: { size: { w, h } } } = props, phone = useForm() === "phone", form = phone ? "phone" : "desk", [home, goHome] = useState(false);
+  const { model: m, box: { size: { w, h } } } = props, phone = useForm() === "phone", form = phone ? "phone" : "desk", [on, goOn] = useState(0);
   const page = placeOf(m, "end"), him = looksOf(m);
   if (page === null || m.obs === null || him === null) return null;
   const end = ENDINGS[page.won ? "won" : "lost"];
-  const mows = page.won ? m.obs.own.signed.toReversed() : [];
-  // Whoever one remembers is told first: the last one at the top, the first one, and those who came along to the end.
-  const top = GROUPS[m.obs.chart.boss]?.foes[0], first = m.obs.own.signed.find((who) => PEOPLE[who]?.rung === "owner");
-  const named = [...new Set([...[top, first].filter((x) => x !== undefined), ...m.obs.own.along, ...mows])].filter((x) => mows.includes(x)).slice(0, NAMED[form]), more = mows.length - named.length;
-  const wide = w - TOLD[form], under = !page.won ? 0 : phone ? 54 : 96;
+  // Whoever stood at the top of the last building is in front, where Bryce was on the first morning.
+  const top = GROUPS[m.obs.chart.boss]?.foes[0] ?? "", mows = page.won ? [top, ...m.obs.own.signed.toReversed().filter((who) => who !== top)] : [];
+  const wide = w - TOLD[form];
   // From the last city to his own bed there is one more ride (letter 714, 2026-12-27). Who drives has signed, and is no owner.
   const { drives, says } = homeRide([...new Set(m.obs.own.signed)].filter((who) => PEOPLE[who]?.rung !== "owner" && !m.obs!.own.along.includes(who)), turnOf(m.obs));
-  if (page.won && !home && drives !== undefined)
+  // Two pages first, each its picture and what is said of it: that ride, and the first morning's page once more, where nothing has moved but who lies there and who mows.
+  const steps = page.won ? [...(drives === undefined ? [] : ["ride"]), "saturday"] : [], step = steps[on];
+  if (step !== undefined)
     return (
-      <div data-region="ending" style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
-        <Told w={w} h={h} right={<UiButton control="home" onClick={() => goHome(true)} style={{ minHeight: phone ? 44 : 52 }}>GO ON</UiButton>} picture={(w, h) => <BusHome w={w} h={h} him={him} drives={drives} others={[...new Set([...m.obs!.own.along, ...m.obs!.own.signed.toReversed()])].filter((who) => who !== drives).slice(0, 3)} part={phone ? LOW_BUS : undefined} />}>
-          <h1 className="display" style={{ margin: 0, fontSize: phone ? 17 : "var(--fs-xl)", lineHeight: 1.1 }}>{WAY.home}</h1>
-          <p style={{ margin: 0 }}>{inSentence(drives)} drives. "{says}"</p>
+      <div data-region="ending" data-step={step} style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
+        <Told w={w} h={h} right={<UiButton control="home" onClick={() => goOn(on + 1)} style={{ minHeight: phone ? 44 : 52 }}>GO ON</UiButton>} picture={(w, h) => (step === "saturday" ? <Room at="11:40" w={w} h={h} him={him} mows={mows} part={phone ? LOW_LAST : undefined} /> : <BusHome w={w} h={h} him={him} drives={drives!} others={[...new Set([...m.obs!.own.along, ...m.obs!.own.signed.toReversed()])].filter((who) => who !== drives).slice(0, 3)} part={phone ? LOW_BUS : undefined} />)}>
+          {step === "saturday" ? <p style={{ margin: 0, fontSize: phone ? 18 : 26 }}>{mowsNow(inSentence(top), worksOf(top) === "work")}</p> : <>
+            <h1 className="display" style={{ margin: 0, fontSize: phone ? 17 : "var(--fs-xl)", lineHeight: 1.1 }}>{WAY.home}</h1>
+            <p style={{ margin: 0 }}>{inSentence(drives!)} drives. "{says}"</p>
+          </>}
         </Told>
       </div>
     );
   const lostTo = m.obs.act > 1 ? metAt(m.obs, m.obs.chart.stops.find((s) => s.id === m.obs!.chart.at) ?? m.obs.chart.stops[0]!)[0] : undefined;
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
-      <div style={{ position: "absolute", left: 0, top: 0 }}>{page.won ? <LastPicture w={wide} h={h - under} him={him} mows={mows} /> : lostTo !== undefined ? <GivenIn town={townOf(m.obs)} beaten={lostTo} w={wide} h={h} him={him} part={GIVEN_IN} /> : <Room at="5:00" w={wide} h={h} him={him} mows={[]} part={ENDS} />}</div>
-      {under > 0 && <p data-region="mows" data-words="story" style={{ position: "absolute", left: 0, bottom: 0, width: wide, height: under, margin: 0, boxSizing: "border-box", padding: phone ? "0 10px" : "0 32px", display: "grid", alignContent: "center", textAlign: "center", textWrap: "balance", fontSize: phone ? 15 : 20, lineHeight: 1.3 }}><span><b>On the lawn:</b> {named.map((id) => PEOPLE[id]?.name).join(", ")}{more > 0 && `, and ${more} more round the back`}.</span></p>}
+      <div style={{ position: "absolute", left: 0, top: 0 }}>{page.won ? <LastPicture w={wide} h={h} him={him} mows={mows} /> : lostTo !== undefined ? <GivenIn town={townOf(m.obs)} beaten={lostTo} w={wide} h={h} him={him} part={GIVEN_IN} /> : <Room at="5:00" w={wide} h={h} him={him} mows={[]} part={ENDS} />}</div>
       <div className="col" style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: TOLD[form], boxSizing: "border-box", padding: phone ? "50px 8px 8px" : 24, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, overflowY: "auto" }}>
-        <p data-words="story" style={{ margin: 0, textAlign: "center", textWrap: "balance", fontSize: phone ? 14 : "var(--fs-lg)" }}>{page.won ? wonBy(mows.length, m.obs.difficulty === "hard", m.obs.own.biggest) : farOf(m.obs.act, cityName(cityOf(m.obs.chart)), m.obs.own.signed.length)}<br />{"father" in end && top === "father" ? end.father : end.says}</p>
+        <p data-words="story" style={{ margin: 0, textAlign: "center", textWrap: "balance", fontSize: phone ? 14 : "var(--fs-lg)" }}>{page.won ? wonBy(m.obs.own.signed.length, m.obs.difficulty === "hard", m.obs.own.biggest) : <>{farOf(m.obs.act, cityName(cityOf(m.obs.chart)), m.obs.own.signed.length)}<br />{ENDINGS.lost.says}</>}</p>
         <EndingParts title={end.title} />
       </div>
       {m.shell.undoDepth > 0 && <UndoButton style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"] }} />}
@@ -527,6 +523,7 @@ const LAUGHS = 6500, LOOKS = 9500;
  */
 function LastPicture(props: { readonly w: number; readonly h: number; readonly him: Looks; readonly mows: readonly string[] }) {
   const [tag, setTag] = useState(false);
+  useEffect(() => keepLawn(props), [props.mows.join()]);
   useEffect(() => {
     const waits = [setTimeout(() => setTag(true), LAUGHS), setTimeout(() => setTag(false), LAUGHS + LOOKS)];
     return () => waits.forEach(clearTimeout);

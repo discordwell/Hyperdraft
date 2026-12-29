@@ -20,7 +20,6 @@ import { KITCHEN, WINDOW, paintInKitchen, paintInWindow, paintKitchen, paintWind
 import { drawMower } from "./mow.ts";
 import { CARD, lowest, onCard } from "./cards.ts";
 import { gloves, wornOn } from "./worn.js";
-import { drawWon } from "./won.js";
 import { OPENS_SIZE, paintOpens } from "./opens.ts";
 import { HERO, MOW_PACE, MOW_SHEET, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
 
@@ -316,20 +315,16 @@ export const GivenIn = ({ town, him, beaten, ...box }: OnBus & { readonly town: 
 export const Tag = (props: { readonly w: number; readonly h: number; readonly him: Looks }) => <Scene {...props} name="tag" says="The tag with the old photograph, and he beside it" low asks={worn(props.him)} />;
 
 const ROOMS = {
-  "7:00": ["first", `${NAME} lies awake, and outside somebody mows`], "11:40": ["last", `${NAME} lies in bed and laughs, and outside they mow his lawn`], "5:00": ["lost", `${NAME} is up, and films himself with a smoothie`],
+  "7:00": ["first", `${NAME} lies awake, and outside somebody mows`], "11:40": ["last", `${NAME} lies in the same bed and beams, ${PARTNER} has a reel for him, and outside they mow his lawn`], "5:00": ["lost", `${NAME} is up, and films himself with a smoothie`],
 } as const;
 /**
  * His room. The owner, 2026-12-27: "The ending is a reference to the 4chan pic with the guy angry in bed while his boomer
  * neighbor mows the lawn. Instead he's happy, watching reels in bed with his girlfriend, and the strivers are mowing his
- * lawn." `at` is what the clock says: "7:00" on the first Saturday, he awake and furious; "11:40" on the last, both in
- * bed; "5:00" where he gave in. `mows`: who is out there, by who they are, the last first.
+ * lawn." `at` is what the clock says: "7:00" on the first Saturday, he awake and furious; "11:40" on the last, the same
+ * picture and he beams (the owner, 2026-12-29); "5:00" where he gave in. `mows`: who is out there, the last boss first.
  */
 export const Room = ({ at, him, mows, ...box }: { readonly at: keyof typeof ROOMS; readonly w: number; readonly h: number; readonly him: Looks; readonly mows: readonly string[]; readonly part?: Partial<Part> | undefined }) => (
   <Scene {...box} name={ROOMS[at][0]} says={ROOMS[at][1]} asks={{ ...worn(him), strivers: mows }} />
-);
-/** His room beside the title, once he has won on `on` (letter 727). */
-export const RoomWon = ({ on, ...box }: { readonly on: "regular" | "hard"; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name="won" size={SCENE_SIZE} says={on === "hard" ? `${NAME} sleeps, and outside they mow` : `${NAME} lies awake, and outside his grass is short`} paint={(canvas, t, wide, high) => drawWon(canvas, on, { w: wide, h: high, t })} />
 );
 /**
  * An act begins: he stands before what he has to take on, a street, a city of three floors, a larger one before dawn, and in
