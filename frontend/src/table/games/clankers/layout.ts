@@ -65,14 +65,18 @@ export interface Spot {
   spread: number;
   /** Another stands before it: what its parts are worth is told when one points at it. */
   behind?: boolean;
+  /** There is no room beside its numbers for what they will be. */
+  tight?: boolean;
   /** So far down from its top the numbers of one that stands behind it reach. */
   under?: number;
 }
 
+/** So far out from the middle of a number the ring of what it will be reaches, in radii (`clk-will` in clankers.css). */
+const RING = 2.62;
 /** One place: a robot `h` tall in `cell` of the floor's width, its two numbers as large and as far apart as fit in there. */
 function stand(hall: Hall, x: number, y: number, h: number, cell: number, wide = cell * (hall.phone ? 1.2 : 1.3)): Spot {
-  const want = hall.phone ? 8 + h * 0.068 : 9 + h * 0.073, r = Math.min(want, cell / 4.5);
-  return { x, y, h, r, spread: Math.max(1.12, Math.min(hall.phone ? 1.6 : 1.9, cell / (2 * r) - 1.13)), wide };
+  const want = hall.phone ? 8 + h * 0.068 : 9 + h * 0.073, r = Math.min(want, cell / 4.5), spread = Math.max(1.12, Math.min(hall.phone ? 1.6 : 1.9, cell / (2 * r) - 1.13));
+  return { x, y, h, r, spread, wide, tight: cell < 2 * (spread + RING) * r };
 }
 
 interface Floor {
@@ -141,7 +145,7 @@ const roomFor = (hall: Hall, n: number): number => ROOMS[hall.phone ? 'phone' : 
 /** The small ones are set by eye, so that the fourth moves the first three as little as can be. The best place comes first. */
 const FLOOR: Record<number, readonly (readonly [d: number, y: number, h: number])[]> = {
   3: [[330, 694, 318], [645, 694, 240], [150, 412, 205]], // the second beside the first, its head under the workshop's number
-  7: [[350, 694, 222], [530, 694, 222], [170, 694, 222], [710, 694, 222], [360, 446, 196], [165, 446, 196], [556, 446, 196]],
+  7: [[350, 694, 222], [530, 694, 222], [170, 694, 222], [710, 694, 222], [360, 446, 196], [165, 446, 196], [548, 456, 156]], // the last one under the machine at the wall, and not before it
 };
 
 /** The places of a side where nobody fights, the best ones first: in front, and there in the middle. */
@@ -155,7 +159,7 @@ function ground(hall: Hall, who: Who, room: number, yard: boolean): Spot[] {
     return room === 3 ? [column[1], column[2], column[0]] : column.reverse(); // the first one stands in the middle
   }
   if (FLOOR[room]) return FLOOR[room].map(([d, y, h]) => stand(hall, across(hall, who, d * hall.k), y, h, room === 3 ? h * 1.1 : 180 * hall.k));
-  return best(ranks(hall, who, room, { lo: 96 * hall.k, hi: 850 * hall.k, low: 696, top: 392, roof: 236, tall: 300, short: { y: 486, hi: 636 * hall.k } }));
+  return best(ranks(hall, who, room, { lo: 96 * hall.k, hi: 850 * hall.k, low: 696, top: 392, roof: 236, tall: 300, short: { y: 560, hi: 636 * hall.k } }));
 }
 
 /** A side at home: for how many it is laid out, and who has which place there. */
@@ -193,7 +197,7 @@ export function homesOf(hall: Hall, board: Clankers, zone: (who: Who) => readonl
 
 /** The whole side. */
 const AT_HOME = (hall: Hall): Floor => (hall.phone ? { lo: 12, hi: 192, low: hall.bench - 16, top: hall.wall + 96, roof: hall.wall + 24, tall: 112 }
-  : { lo: 120 * hall.k, hi: 852 * hall.k, low: 690, top: 400, roof: 270, tall: 240, short: { y: 496, hi: 640 * hall.k } });
+  : { lo: 120 * hall.k, hi: 852 * hall.k, low: 690, top: 400, roof: 270, tall: 240, short: { y: 560, hi: 640 * hall.k } });
 
 /** Two that fight stand face to face with nothing between them, and a hand's breadth of floor is round each pair: one sees who fights whom (three pairs were six
  * robots shoulder to shoulder; the critic, 2026-12-23). */
@@ -307,7 +311,7 @@ function pack(hall: Hall, attack: Attack, cards: Clankers['cards'], rest: readon
   const roof = back + (waiting.length ? (phone ? 14 : 22) : phone ? 16 : -136);
   const lo = line ? line.aside[0].lo - 4 : phone ? 2 : theirs < 3 ? -84 : 8; // with nobody in their way they come over the line, up to whoever stands there
   const hi = Math.min(850 * k, Math.max(lo + 640 * k, ...goes.map((id) => Math.abs((home.get(id)?.x ?? hall.mid) - hall.mid)))); // nobody goes back to attack
-  const places = ranks(hall, by, goes.length, phone ? { lo, hi: 192, low: line?.aside[0].low ?? hall.bench - 16, top: hall.wall + 72, roof, tall: 112, over: line ? 1.9 : undefined } : { lo, hi, low: 698, top: 440, roof, tall: line?.tall ?? 270, short: { y: 486, hi: Math.min(hi, 636 * k), lo: behind } });
+  const places = ranks(hall, by, goes.length, phone ? { lo, hi: 192, low: line?.aside[0].low ?? hall.bench - 16, top: hall.wall + 72, roof, tall: 112, over: line ? 1.9 : undefined } : { lo, hi, low: 698, top: 440, roof, tall: line?.tall ?? 270, short: { y: 560, hi: Math.min(hi, 636 * k), lo: behind } });
   nearest(goes, places, stood, true).forEach((spot, id) => spots.set(id, spot));
   return { spots, tall: line?.tall ?? 999, aside: line?.aside ?? [AT_HOME(hall)] };
 }

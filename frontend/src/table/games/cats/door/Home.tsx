@@ -12,7 +12,7 @@ import type { Deck } from '../../../types';
 import { lands, moves } from '../act';
 import { FIRST, LATER, SHOWN, bake, type Job } from '../bake';
 import { wordOf } from '../Blow';
-import { Butterfly, Lamp, LookOver, catsAhead, makeAhead, useLayoutOf } from '../Board';
+import { Butterfly, Lamp, Lights, LookOver, catsAhead, makeAhead, useLayoutOf } from '../Board';
 import { decksOf, introAhead } from '../Door';
 import { Cat, Drawing, Head, Painted, Unseen, bodyOf, catJob, dense, pxFor } from '../Drawn';
 import type { Layout } from '../layout';
@@ -59,7 +59,7 @@ export function DoorPicture({ you, foe, going = false, decks = [] }: { you: stri
       {leaves && <LookOver at={at} after={470} />}
       <Painted rank={FIRST} job={{ what: 'hedge', at, px }} className="cats-hedge" style={{ left: at.win.x, top: at.hedge.y - 34 * at.k * at.s, width: at.win.w, height: at.hedge.h + 34 * at.k * at.s, zIndex: 7 }} />
       <Butterfly at={at} />
-      <Lamp who="foe" at={at} /><Lamp who="you" at={at} />
+      <Lights at={at} /><Lamp who="foe" at={at} /><Lamp who="you" at={at} />
       {at.curtains.map(({ x, y, w, h }, i) => <Painted key={i} job={{ what: 'curtain', w, h, px, flip: i === 1 }} className="cats-curtain" stirs style={{ left: x, top: y, width: w, height: h, zIndex: 12, transformOrigin: i ? '80% 0' : '20% 0' }} />)}
       {decks.map((d, i) => <Peek key={d.id} deck={d.id} who="foe" spot={chinAt(at, i, decks.length)} out={leaves || d.id === foe} cast={cast} />)}
       <House key={`you${again}`} at={at} who="you" deck={you} decks={decks} leaves={leaves} back={again > 0} cast={cast} />

@@ -93,6 +93,7 @@
 .dp-boat[data-lowest][data-seen=hull] .dp-tags { bottom: auto; top: 0; translate: -50% -38%; } /* below them lies the hand */
 .dp-boat[data-quiet] .dp-tags { opacity: .3; }
 .dp-boat[data-quiet] .dp-tags:has(.dp-guard) { opacity: 1; } .dp-boat[data-quiet] .dp-tags:has(.dp-guard) > :not(.dp-guard) { opacity: .3; } /* who is left to guard is seen while another fires */
+.dp-boat { translate: none !important; } /* a boat that may not do it shakes in the water (`no` in scene/stage.ts): the frame's own pull took her numbers off her */
 .dp-boat[data-lensed] .dp-tags { opacity: 0; } .dp-boat[data-lensed] .t-fate { left: calc(50% + 92px); } /* beside the glass: it covered what the look costs (Y8, 2026-12-29) */
 .dp-boat[data-flag] .dp-hull { --s: calc(var(--s0) * 1.42); --big: calc(var(--s0) * 1.3); }
 .dp-boat[data-small] { --s: calc(var(--s0) * .82); }
@@ -223,7 +224,7 @@
 .dp-hand .t-hand-card[data-can=no] .dp-face-boat { filter: brightness(.84) saturate(.75); }
 .dp-hand .t-hand-card:not([data-can=use]) .dp-face-worth, .dp-hand .t-hand-card[data-can=no] .dp-face-price { opacity: .85; }
 .t-play:not([data-holding]):not([data-watching]) .dp-hand .t-hand-card[data-can=use] .dp-face { box-shadow: 0 0 0 2px #f6dd95, 0 0 18px rgb(255 220 140 / .5), 0 10px 22px rgb(1 5 9 / .7); }
-.t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(64px); } /* while your own shot is told it stays: the next card can be taken from it */
+.t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(16px); } /* a little lower, and still to be read: one plans in their turn (2026-12-29). While your own shot is told it stays */
 .dp:is([data-held=boat], [data-shot]) .dp-hand { transform: translateY(108px); } /* it is not needed now, and the water below is */
 .dp > .dp-hand { transition: transform .25s .2s, opacity .5s; } /* it goes at once and comes back a little later: not between letting go and the shot, nor from one Drone to the next */
 :is(.t-play[data-watching] .dp, .dp[data-held=boat], .dp[data-shot], .dp[data-lost]) > .dp-hand { transition-delay: 0s; }
@@ -300,7 +301,7 @@
 .t-table[data-game=depths]:has(.dp[data-over]) .t-held-card { scale: .46; translate: 28% -28%; } /* over the depth it is meant for: it hid the boat it would hit, and what would be left of her (F6, 2026-12-29) */
 .t-table[data-game=depths] .t-float { font: 400 52px/1 var(--dp-face); text-transform: uppercase; -webkit-text-stroke: 9px #7d2413; }
 .t-table[data-game=depths] .t-float[data-way=good] { -webkit-text-stroke-color: #1f5f55; }
-.t-table[data-game=depths] .t-note { background: #e9e1ca; color: #14242b; border-radius: 2px; font-weight: 500; font-size: 16px; }
+.t-table[data-game=depths] .t-note.t-note { max-width: 420px; padding: 12px 26px 13px; font: 400 20px/1.14 var(--dp-face); text-transform: uppercase; letter-spacing: .035em; text-align: center; text-wrap: balance; } /* cut into the plate as all that is told is */
 /* Two portholes, and the board's own button to put the boat back. */
 .t-table[data-game=depths] .t-choice { padding: 0; background: none; box-shadow: none; }
 .t-table[data-game=depths] .t-choice-close { display: none; }
@@ -396,7 +397,7 @@
   .dp-hand.t-hand { left: 12px; right: 12px; height: 112px; bottom: 92px; }
   .dp-hand .t-hand-card { bottom: auto; }
   .dp-face-boat img[data-slim] { translate: -17% -50%; } /* only the left half of a card is seen here: its tower lies in it */
-  .t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(26px); }
+  .t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(9px); }
   .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -46px) scale(1.4); }
   .dp-purse { left: 10px; bottom: 10px; gap: 12px; }
   .dp-dial { width: 60px; height: 60px; box-shadow: 0 0 0 3px #6d5327, 0 0 0 4px #241a0a; }
@@ -436,7 +437,7 @@
   .dp-orders[data-side=foe] { top: 44px; right: 156px; }
   .dp-orders[data-side=you] { top: 44px; left: 6px; } /* over the water: the sun lay on them in the first rounds (Q4, 2026-12-29) */
   .dp-face[data-size=hand] .dp-reach { bottom: 21cqw; } .dp-face[data-size=hand] .dp-face-name { padding-bottom: 27cqw; } .dp-face[data-size=hand]:has(.dp-face-worth) .dp-face-name { padding-left: 23cqw; } /* the foot of a card lies below the window's edge there, so a long name stands beside the numbers: under them it ran up over the hull (2026-12-28) */
-  .t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(34px); }
+  .t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(9px); }
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--x), 4px); }
   .t-table[data-game=depths] .t-choice { bottom: 6px; } .t-table[data-game=depths]:has(.t-choice-one) .dp-hand { opacity: 0; } /* in place of the hand: over the water they lay on what the shot would do (2026-12-29) */
   .t-table[data-game=depths] .t-announce-card { display: flex; left: 232px; right: 138px; bottom: 6px; width: auto !important; justify-content: center; align-items: flex-end; } /* over the hand, which nobody needs in their turn, and not over the boats it is about */

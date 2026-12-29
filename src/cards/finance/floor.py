@@ -662,7 +662,7 @@ def _whale(f, me, aims):
             f.leave(p, "hand")
 
 
-_trader("Whale", 6, 5, 7, 4, "When it comes, their Traders that cost 3 or less go back to their hand.", POOL, play=_whale)
+_trader("Whale", 6, 5, 7, 4, "When it comes, their Traders that cost 3 or less go back to their hand. They pay the Debt.", POOL, play=_whale)
 _fixture("Dark Pool", 2, "The first order you lay face down each turn draws you a card.", POOL,
          ordered=lambda f, me, seat, card: _pool(f, me, seat, card))
 
@@ -675,7 +675,7 @@ def _pool(f, me, seat, card):
 
 _hidden("Piranhas", 2, "When they play a Trader: 5 damage to it.", "comes",
         lambda f, me, what: f.hurt(what, 5))
-_hidden("Riptide", 2, "When they attack: their strongest attacker goes back to their hand.", "attack",
+_hidden("Riptide", 2, "When they attack: their strongest attacker goes back to their hand, and they pay its Debt.", "attack",
         lambda f, me, what: f.leave(what, "hand"))
 _hidden("Tripwire", 1, "When they borrow: the Trader they borrow on dies.", "borrow", lambda f, me, what: f.kill(what))
 _hidden("Undertow", 3, "When they play a Trader: it comes to you instead.", "comes", lambda f, me, what: f.take(what, me.seat))

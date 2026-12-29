@@ -5,10 +5,11 @@
  * picture of that card in a golden rim, with a skull on it where the creature would fall. Before, the body stood for playing where a card could be played on it:
  * a charm was burnt that way and Hold Fast played (December 24 and 27), and Bad Bargain, let go on the middle of Moonwing to feed it, felled it: three of
  * three new players took one for the other, and it lost one of them the match (2026-12-29).
- * What aims at nobody is played on the wall. One of the vast hides a part of that, and is food as all are; the frame of the place hangs before it.
+ * What aims at nobody is played on the wall. One of the vast hides a part of that: on its body it is food as all are, and its wings are the wall for such a
+ * card (Call the Pack, let go in the middle of the table, was burnt by the tip of a wing, 2026-12-29). The frame of the place hangs before it.
  * The card of a creature is laid beside them, where a ring is free.
  */
-import { useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Painting, Place, Skull, usePlay } from '../../kit';
 import { TABLE, hasThings, place, thing } from '../../kit/acting';
 import { u } from './layout';
@@ -28,6 +29,8 @@ export interface Halves {
   seal: 'here' | 'wall' | null;
   /** What letting go now does: feeds it, plays the card, or nothing, for nobody may feed any more. */
   doing: 'feed' | 'play' | 'shut' | null;
+  /** What is held would be played on the wall. */
+  wall: boolean;
   /** The pointer has come to it, or left it. */
   comes: (part: Part | null) => void;
 }
@@ -42,7 +45,29 @@ export function useHalves(id: string, own: boolean): Halves {
   const part = over?.hold === hold ? over.part : null;
   const doing = play.ways ? null : aim === mouth ? 'feed' : (here && aim === on) || (wall && aim === TABLE) ? 'play' : full && part === 'mouth' ? 'shut' : null;
   // Aimed at things, it finds the nearest of them, and a creature that is none of them does not stand in its way.
-  return { eats, full: full && (here || wall || !hasThings(play.asked)), seal: here ? 'here' : wall ? 'wall' : null, doing, comes: (to) => setOver(to && { hold, part: to }) };
+  return { eats, wall: goesOnTheWall(card) && play.open(TABLE), full: full && (here || wall || !hasThings(play.asked)), seal: here ? 'here' : wall ? 'wall' : null, doing, comes: (to) => setOver(to && { hold, part: to }) };
+}
+
+const LETS = { feed: 'Feed', play: 'Play', swallow: 'Swallow' } as const;
+/** What letting go does where one points with a line: it stands over the ball at the line's end and goes along with it. At the creature it lay under that ball, or
+ * under the card, the seal or a note, each in its turn (five points of two new players, 2026-12-29). What is carried has its word on the card (`useLets`). */
+export function LetsSay() {
+  const { hold, aim, ways, points, sent, card, pointer, board } = usePlay<KinBoard>(), own = useRef<HTMLElement>(null), source = hold?.source;
+  const word = !source || ways || !points || sent || !aim ? null : aim.startsWith('place:mouth_') ? 'feed' : aim.startsWith('place:on_') ? (card(source)?.swallows ? 'swallow' : 'play')
+    : aim.startsWith('thing:') && board.you.hand?.includes(source) ? 'play' : null;
+  useLayoutEffect(() => {
+    const me = own.current, room = me?.parentElement;
+    if (!me || !room || !word) return;
+    const goes = ({ x, y }: { x: number; y: number }) => {
+      const r = room.getBoundingClientRect(), up = pointer.current.touch ? 46 : 30, half = me.offsetWidth / 2 + 4, top = y - r.top - up - me.offsetHeight;
+      me.style.translate = `${(Math.max(half, Math.min(r.width - half, x - r.left)) - me.offsetWidth / 2).toFixed(1)}px ${(top < 4 ? y - r.top + up : top).toFixed(1)}px`;
+    };
+    goes(pointer.current);
+    const on = (e: PointerEvent) => goes({ x: e.clientX, y: e.clientY });
+    window.addEventListener('pointermove', on);
+    return () => window.removeEventListener('pointermove', on);
+  }, [word, pointer]);
+  return word && <b ref={own} className="kin-verb kin-lets" data-on="" role="status">{LETS[word]}</b>;
 }
 
 /** What letting go of the card one carries does now, or what a second tap does with the one that was tapped. It stands at the card itself
@@ -62,7 +87,7 @@ export function Mouth({ id, halves: { eats, full, comes }, whole, shape, stand }
   halves: Halves;
   /** How far up from its feet it reaches, how far down, and how wide it is. */
   whole: readonly [number, number, number];
-  /** One of the vast: only where its figure is, for past that is the wall. */
+  /** One of the vast: only where its figure is. */
   shape?: string;
   /** On the table: so far up from its feet it is only so wide. */
   stand: readonly [number, number];
@@ -77,7 +102,7 @@ export function Mouth({ id, halves: { eats, full, comes }, whole, shape, stand }
     ? <Place name={`mouth_${id}`} exact className="kin-mouth" style={reach}><span className="kin-part" {...over} /></Place>
     // The rules say once for all of them why nobody is fed: that is told at the one that is pointed at.
     : <div className="kin-mouth" style={reach}><span className="kin-part" data-place="mouth" data-meant="" {...over}
-        onPointerEnter={() => { comes('mouth'); bind('place:mouth')(el(thing(id))); }} /></div>;
+        onPointerEnter={() => { comes('mouth'); const being = el(thing(id)); bind('place:mouth')(being?.querySelector<HTMLElement>('.kin-seal-cost') ?? being?.querySelector<HTMLElement>('.kin-seal') ?? being); }} /></div>;
 }
 
 /** Where what is held is played on this one: the card itself, small, in a golden rim. One that would fell it has a skull, and the candles that go. */
@@ -86,7 +111,7 @@ export function Seal({ id, at, size, out }: { id: string; at: 'here' | 'wall'; s
   const own = <>
     <i className="kin-seal-face">{held && <Painting art={held.art} width={120} />}</i>
     {fells && <b className="kin-seal-cost"><Skull />{held?.fells_own ? `−${out}` : null}{held?.fells_own && <i className="kin-seal-candle" />}</b>}
-    <span className="kin-verb" data-on={aim === place(`on_${id}`) || at === 'wall' && aim === TABLE ? '' : undefined}>{held?.swallows ? 'Swallow' : 'Play'}</span>
+    {aim !== place(`on_${id}`) && !(at === 'wall' && aim === TABLE) && <span className="kin-verb">{held?.swallows ? LETS.swallow : LETS.play}</span>}
   </>;
   const more = { className: 'kin-seal', style: { '--s': size } as CSSProperties, 'data-fells': fells ? '' : undefined };
   return at === 'here' ? <Place name={`on_${id}`} exact asks {...more}>{own}</Place> : <span {...more} data-wall="">{own}</span>;

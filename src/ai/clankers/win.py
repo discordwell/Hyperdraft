@@ -156,7 +156,7 @@ class Search:
     def idle(self, s: C.State, c: C.Card) -> bool:
         """Whether a robot built after the attack does nothing more this turn."""
         q = s.seats[self.me]
-        return s.fought and len(q.floor) > 0 and q.core.name != "BULWARK-9" and not c.acts and not any([x in c.on for x in HELPS])
+        return s.fought and len(q.floor) > 0 and q.core.name != "BULWARK-9" and not c.acts and ("waits" in c.on or not any([x in c.on for x in HELPS]))
 
     # ------------------------------------------------------------ the last blow
     def blow(self, s: C.State) -> Optional[Line]:
@@ -280,7 +280,7 @@ def _promise(s: C.State, q: C.Seat, c: C.Card, now: float, strongest: int, tired
             n = now + tired
         elif name == "Big Swing":
             n = 0.0
-        return n + 2 * sum([1 for r in q.floor if r.card.name == "Containment Scribe"])
+        return n + 2 * sum([1 for r in q.floor if r.card.name == "Containment Scribe" and not r.fresh])
     if name in ("Apex Coilgun", "Heavy Assembly") or name == "Reactor Shell" and q.compute >= 6:
         return float(c.power + strongest)
     if name in ("Affection Module", "Sparkbot"):
@@ -302,8 +302,9 @@ def after(s: C.State, me: int) -> int:
     n = C.overtime(s.turn + 1) + 2 * have.count("Riot Mortar")
     n += fires(s, me) + (2 if q.core.name == "BULWARK-9" else 0)
     have += there
-    if "Containment Scribe" in have:
-        n += 2 * have.count("Containment Scribe") * (sum([1 for x in q.hand if s.names[x].kind == C.PROGRAM]) + 2 * have.count("Loop Engine"))
+    scribes = sum([1 for r in q.floor if r.card.name == "Containment Scribe" and not r.fresh])
+    if scribes:
+        n += 2 * scribes * (sum([1 for x in q.hand if s.names[x].kind == C.PROGRAM]) + 2 * have.count("Loop Engine"))
     if "Containment Sergeant" in have:
         n += sum([len(r.parts) for _, r in C.robots(s)]) + 1
     if "Joyful Walker" in have:

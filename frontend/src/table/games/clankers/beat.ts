@@ -463,6 +463,11 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       }
       return withAnswers({ kind: 'off', targets: [e.robot!], set, off, says: `${comeOff(board, off)} ${name(board, e.robot)}` });
     }
+    case 'to hand': { // taken off a robot by a card, with nobody hit: two parts were gone after their turn, and neither the table nor the list said how (a new player, 2026-12-29)
+      const last = nth > 0 ? (step.beats[nth - 1] as unknown as Told) : undefined, part = e.card;
+      if (!part || last?.what !== 'off' || (last.off?.[0] ?? last.part) !== part || !board.cards[last.robot!]) return null;
+      return { kind: 'taken', targets: [], set, lasts: 0.6, says: `${name(board, part)} goes from ${name(board, last.robot)} into ${e.side === 'you' ? 'your' : 'their'} hand` };
+    }
     case 'breaks': {
       const broken = (group?.all ?? [e]).flatMap((x) => (x.robot && sideOf(board, x.robot) ? [x.robot] : []));
       if (!broken.length) return null; // it was seen to break already
