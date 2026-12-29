@@ -1,0 +1,43 @@
+/* The pick on a phone (Tiles.tsx): the pack as tiles, what is yours beside it (on its side) or under it (upright), and the others at the table with the button. */
+@media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
+  .dr-pick-in, .dr-pick-in[data-few] { grid-template: minmax(0, 1fr) 308px / minmax(0, 1fr); } .dr-pick-in > .dr-window { display: none; }
+  .dr-pick-in .dr-mine { grid-template: 'own heads' minmax(0, 1fr) 'own go' 96px / minmax(0, 1fr) 156px; gap: 4px 10px; padding: 4px 10px max(8px, env(safe-area-inset-bottom)); justify-items: center; align-items: stretch; } .dr-pick-in .dr-mine::before { inset: 0 170px 4px 5px; border-radius: 10px; }
+  .dr-pick-in .dr-mine > .dr-go { grid-area: go; width: 92px; margin: 0; align-self: end; }
+
+  .dr-tiles { margin: 0; padding: 8px 9px 3px; align-content: stretch; justify-items: stretch; gap: var(--gap); grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--across), minmax(0, 1fr)); }
+  .dr-tile { container-type: inline-size; position: relative; min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); border: 3px solid var(--edge); border-radius: 8px; background: var(--edge); box-shadow: 0 0 0 1.5px #17130f, 0 3px 5px rgb(40 30 80 / .45); overflow: hidden; }
+  .dr-tile > .t-painting { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
+  .dr-tile > .mx-cost { position: absolute; left: 0; top: 0; z-index: 1; padding: 2px 3px 2px 2px; border-radius: 0 0 8px 0; background: #17130f; font-size: 14.5px; gap: 1px; } .dr-tile > .mx-cost:empty { display: none; }
+  .dr-tile > strong { position: relative; grid-row: 2; justify-self: end; z-index: 1; padding: 3px 4px 3px 5px; border-radius: 7px 0 0 0; background: linear-gradient(#fffdf6, #f3e8d2); box-shadow: 0 0 0 1.5px #17130f; color: #14243c; font: 700 13.5px/1 var(--t-font); }
+  .dr-tile > b { position: relative; grid-row: 3; z-index: 2; display: grid; place-content: center; min-height: 17px; padding: 2px 2px 1px; background: color-mix(in srgb, var(--edge) 26%, #fffaf0); border-top: 1.5px solid #17130f; color: #14243c; text-align: center; text-wrap: balance; --fit: calc((100cqw - 6px) / var(--one) / .53); font: 600 clamp(9.5px, max(min(var(--fit), 13.5px), min(calc((100cqw - 6px) / var(--two) / .53), 12.5px)), 13.5px)/1.04 var(--t-font); }
+  .dr-tile > .dr-whole { display: none; }
+  .dr-tile[data-looked] { z-index: 1; box-shadow: 0 0 0 1.5px #17130f, 0 0 0 4.5px #fffdf0, 0 4px 10px rgb(40 30 80 / .6); }
+  .dr-tile[data-taken] { box-shadow: 0 0 0 1.5px #17130f, 0 0 0 4.5px #17a868; } .dr-tile[data-taken] > .t-painting { filter: brightness(.62) saturate(.7); }
+  .dr-tick { position: absolute; z-index: 2; left: 50%; top: calc(50% - 8px); translate: -50% -50%; } .dr-tick > svg { display: block; box-sizing: content-box; width: 24px; height: 24px; padding: 5px; border-radius: 50%; background: #0f8a55; box-shadow: 0 0 0 2.5px #fffaf0, 0 3px 8px rgb(0 0 0 / .5); color: #fffaf0; }
+  .dr-tile[data-meant] { box-shadow: 0 0 0 1.5px #17130f, 0 0 0 5px #17c17b, 0 0 12px 6px rgb(40 220 150 / .7); } .dr-tile[data-meant=cost] > .mx-cost { box-shadow: 0 0 0 3px #17c17b, 0 0 8px 4px rgb(40 220 150 / .8); }
+
+  .dr-own { grid-area: own; container-type: size; position: relative; align-self: stretch; justify-self: stretch; min-height: 0; display: grid; grid-template: 25px auto minmax(0, 1fr) / minmax(0, 1fr); --large: min(100cqw, (100cqh - 38px) / 1.3934); }
+  .dr-tallies { margin: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 3px; } .dr-tallies > span { display: flex; align-items: center; gap: 2px; font: 700 16px/1 var(--t-font); letter-spacing: -.02em; } .dr-tallies .mx-pip { font-size: 16px; } .dr-tallies [data-none] { opacity: .38; }
+  .dr-own .dr-plan { grid-area: 2 / 1; width: auto; justify-self: start; margin: 1px 0 4px; } .dr-own .dr-plan .dr-tag { min-height: 23px; padding: 1px 9px 1px 25px; gap: 4px; font-size: 14px; } .dr-own .dr-plan .dr-tag::before { left: 9px; width: 7px; height: 7px; margin-top: -3.5px; box-shadow: 0 0 0 3px #d9453a; }
+  .dr-roll { grid-row: 3; min-height: 0; overflow: clip auto; overscroll-behavior: contain; scrollbar-width: none; padding: 1px 4px; margin: 0 -4px; } .dr .dr-roll [data-card] { touch-action: pan-y; } .dr-roll .dr-line { padding: 0 3px 0 6px; } .dr-roll .dr-line > b { font-size: clamp(10.5px, var(--name), 13px); }
+  .dr-looked { position: absolute; inset: 0; z-index: 3; display: grid; justify-items: center; align-content: start; } .dr-own[data-looks] > :not(.dr-looked) { visibility: hidden; }
+  .dr-looked > [data-card] { position: relative; width: var(--large); animation: dr-nears .15s cubic-bezier(.2, .8, .3, 1); } @keyframes dr-nears { from { opacity: 0; transform: scale(.88); } }
+  .dr-takes { position: absolute; left: 0; right: 0; top: calc(100% + 5px); box-sizing: border-box; display: grid; place-items: center; height: 33px; min-height: 0; padding: 0; background: #0f7f47; color: #fff; font-size: 17px; box-shadow: 0 3px 6px rgb(40 30 80 / .4); } .dr-takes[data-back] { background: #fff9ec; color: #14243c; } .dr-looked:has(.dr-list) .dr-takes { right: 50px; }
+  .dr-list { position: absolute; right: calc(50cqw - var(--large) / 2); top: calc(var(--large) * 1.3934 + 5px); box-sizing: border-box; width: 44px; height: 33px; min-height: 0; padding: 0; display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 14px; box-shadow: 0 3px 6px rgb(40 30 80 / .4); }
+
+  .dr-heads { grid-area: heads; position: relative; display: flex; justify-content: space-between; width: 100%; min-height: 0; } .dr-heads .dr-who { width: 50px; display: block; align-self: start; height: 118px; } .dr-heads .dr-bust { display: block; width: 46px; height: 62px; border-radius: 8px; }
+  .dr-heads .dr-who-is { position: absolute; left: 0; right: 0; top: 64px; padding: 0; display: grid; justify-items: center; gap: 1px; color: var(--t-ink); font-size: 12px; } .dr-heads .dr-who-is b { font-size: 14px; } .dr-heads .dr-who-is > span { min-height: 14px; }
+  .dr-heads .dr-who .dr-packet, .dr-heads .dr-who[data-seat='2'] .dr-packet { left: 26px; right: auto; bottom: auto; top: 26px; width: 25px; height: 35px; } .dr-heads .dr-packet b { min-width: 18px; height: 17px; padding: 0 2px; font-size: 13px; right: -6px; bottom: -4px; box-shadow: 0 0 0 1.5px var(--t-ink); }
+}
+/* Upright, but with the bars of a browser about it. */
+@media (max-width: 700px) and (max-height: 800px) and (orientation: portrait) {
+  .dr-pick-in, .dr-pick-in[data-few] { grid-template-rows: minmax(0, 1fr) 246px; } .dr-pick-in .dr-mine { grid-template: 'own heads' minmax(0, 1fr) 'own go' 88px / minmax(0, 1fr) 150px; } .dr-pick-in .dr-mine > .dr-go { width: 86px; font-size: 16px; }
+}
+/* On its side: the pack at the left, then what is yours, then the others over one another, each with the pack they hold. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .dr-pick-in, .dr-pick-in[data-few] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 336px; } .dr-tiles { padding: 7px 5px 7px 17px; }
+  .dr-pick-in .dr-mine { grid-template: 'own heads' minmax(0, 1fr) 'own go' 92px / minmax(0, 1fr) 94px; gap: 2px 8px; padding: 7px 16px 7px 5px; } .dr-pick-in .dr-mine::before { inset: 3px 115px 3px 1px; } .dr-pick-in .dr-mine > .dr-go { width: 90px; font-size: 17px; }
+  .dr-own { --large: min(100cqw, (100cqh - 38px) / 1.3934); }
+  .dr-heads { flex-direction: column; justify-content: space-between; } .dr-heads .dr-who { width: 100%; height: 76px; } .dr-heads .dr-bust { width: 52px; height: 60px; } .dr-heads .dr-who-is { top: auto; bottom: 0; right: 0; display: flex; justify-content: flex-start; gap: 4px; } .dr-heads .dr-who .dr-packet, .dr-heads .dr-who[data-seat='2'] .dr-packet { left: 54px; top: 11px; width: 30px; height: 42px; } .dr-heads .dr-who[data-seat='2'] .dr-who-is { flex-direction: row; }
+}
+@media (prefers-reduced-motion: reduce) { .dr-looked > [data-card] { animation: none; } }

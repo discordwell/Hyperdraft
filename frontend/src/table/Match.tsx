@@ -26,7 +26,7 @@ import { AskedChoice } from './kit/Choice';
 import { Controls } from './kit/things';
 import { Inspect } from './kit/Inspect';
 import { Motion } from './kit/motion';
-import { Announce, Banner, type Call, Held, LastCards, Notes, TakenUp } from './kit/Over';
+import { Announce, Banner, type Call, Held, LastCards, Notes, TakenUp, Wins } from './kit/Over';
 import { Turns } from './kit/Turns';
 import { Sheet } from './kit/Sheet';
 import { Back, BookSign, LogSign, MenuSign, PlaceSign } from './kit/icons';
@@ -165,6 +165,7 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
           <SpareControls />
           <Inspect />
           <LastCards />
+          <Wins />
           <TakenUp />
           <Notes />
           {panel === 'log' && <Log table={table} game={game} tell={tell} onClose={() => setPanel(null)} />}

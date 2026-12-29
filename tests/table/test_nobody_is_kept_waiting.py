@@ -147,6 +147,29 @@ def test_a_press_is_said_to_lose_the_match_only_where_it_surely_does_and_another
         assert [match.loses([a]) for a in guesses] == [False, True, False], "nothing they can hold there answers a summon"
 
 
+# 29: "nothing told me that the card I was holding would win" (SCP). What is foretold to win the match wins it, and where the deal of what is hidden decides, nothing is said.
+def test_a_move_that_wins_the_match_is_foretold_and_is_true():
+    foretold = 0
+    for seed in range(40):
+        match, rng = begin("cats", seed), random.Random(seed)
+        while not match.ended:
+            theirs(match)
+            if not (moves := [a.id for a in enabled(match)]):
+                continue
+            shown = {a: match.preview(a) for a in moves}
+            wins = [a for a in moves if shown[a]["won"]]
+            move = rng.choice(wins or moves)
+            match.act(move)
+            if wins:
+                assert match.ended and match.ended.winner == match.you
+                foretold += 1
+            elif match.ended and shown[move]["sure"]:
+                assert match.ended.winner != match.you, "it won, and nothing had said so"
+        if foretold > 2:
+            return
+    raise AssertionError("no match was won by a move of one's own")
+
+
 # Cats, 29: at 2 points to 18 the last cat came back to the hand with a warning, for Madam Inkblot asks something before the match is over; and every
 # answer to that loses as well. Where one of them wins, whoever plays the other cat is warned.
 @pytest.mark.parametrize("they_have, warned", [("sleek:5@bowl sleek:4@bowl sleek:3@bowl sleek:5@sunbeam sleek:4@sunbeam", False), ("sleek:5@sunbeam sleek:4@sunbeam", True)])

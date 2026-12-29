@@ -7,12 +7,13 @@
  * tunes can follow one another like an echo; what moves the harmony is the bass alone.
  * The land's own tune goes up three times and comes down once: 1 2 5 3, 2 3 6 5, 8 6 5 3 2, 1.
  * It follows the life of the two as well: when it costs, the thumb piano runs and the big bars push; when they are nearly gone it dances in
- * two; when you are, a slow heart is left, the pipe, and a bass that goes down. While a monster stands somewhere, something knocks on hollow
+ * two; when you are, it is down in a hole: the floor is gone, one tongue of the thumb piano says the same low G over and over, and the pipe climbs
+ * out a rung at a time and slides back (no heart beats in it: Depths and Finance have that). While a monster stands somewhere, something knocks on hollow
  * wood far off, and never in time. The match ends on an open fifth over G: won, that leads home to C, where the last page's notes are; lost, to
  * G minor, where its other notes are.
  */
 import type { Music, Note } from '../../audio';
-import { knock, thud } from '../../audio/stuff';
+import { knock } from '../../audio/stuff';
 import { seeded } from '../../audio/synth';
 import { MOBS, wakes, type McBoard, type Side } from './board';
 
@@ -28,13 +29,14 @@ const BEAT = 60 / 80, BEATS = 3, BARS = 8;
 // What it is played on.
 
 const instruments: Music['instruments'] = {
-  /** Wooden bars under a soft mallet, each with a tube under it that answers a moment later. */
-  bars: { drawn: [62, 67, 72, 77, 82], takes: 2, seconds: 2.4, rings: 0.9, draw: (s, f) => s.hall(1.4, 1700, -12, () => {
-    const p = s.vary(f, 0.0015), ring = 1.9 * (392 / f) ** 0.5;
+  /** Wooden bars under a soft mallet, each with a tube under it that answers a moment later. Wood is soon silent: what rings on is a vibraphone, and the draft has that. */
+  bars: { drawn: [62, 67, 72, 77, 82], takes: 2, seconds: 1.6, rings: 0.5, draw: (s, f) => s.hall(0.9, 1700, -15, () => {
+    const p = s.vary(f, 0.0015), ring = 0.85 * (392 / f) ** 0.6;
     s.tone({ type: 'sine', freq: p, at: 0, dur: ring, attack: 0.004, peak: 0.66 });
     s.tone({ type: 'sine', freq: p * 1.0015, at: 0, dur: ring * 0.7, attack: 0.045, peak: 0.24 });
-    s.tone({ type: 'sine', freq: p * 3.97, at: 0, dur: 0.2, attack: 0.002, peak: s.between(0.07, 0.12) });
-    knock(s, 0, f * 2.1, 0.2, 0.022);
+    s.tone({ type: 'sine', freq: p * 3.97, at: 0, dur: 0.16, attack: 0.002, peak: s.between(0.14, 0.2) });
+    knock(s, 0, f * 2.1, 0.42, 0.02);
+    knock(s, 0, 430, 0.3, 0.03);
   }) },
   /** The big ones, that carry it. The octaves over it say it where a phone has no bass. */
   low: { drawn: [40, 45, 50], seconds: 1.9, lets: 0.16, rings: 0.4, draw(s, f) {
@@ -94,9 +96,14 @@ const instruments: Music['instruments'] = {
     for (const [m, dur, peak] of [[1, 0.3, 0.8], [2.31, 0.16, 0.5], [4.1, 0.07, 0.2]] as const) s.tone({ type: 'sine', freq: p * m, at: 0, dur, attack: 0.005, peak });
     s.burst({ at: 0, dur: 0.05, type: 'lowpass', freq: 460, attack: 0.004, peak: 0.4 });
   }) },
-  /** A hand flat on a wooden box, or a heart. */
-  box: { takes: 2, seconds: 1, draw(s) {
-    s.through([s.filter('lowpass', 430, 0.5)], () => thud(s, 0, 88, 0.26));
+  /** A hand over the mouth of a clay pot: a soft low note that goes up. What falls is a heart (Depths) or a block that is set down here. */
+  pot: { takes: 2, seconds: 0.8, draw(s) {
+    s.through([s.filter('lowpass', 620, 0.5)], () => {
+      const f = s.vary(98, 0.03);
+      s.tone({ type: 'sine', freq: f, to: f * 1.45, at: 0, dur: 0.42, attack: 0.022, hold: 0.04, peak: 0.7 });
+      s.tone({ type: 'triangle', freq: 2 * f, to: 2.9 * f, at: 0, dur: 0.3, attack: 0.026, peak: 0.3 });
+      s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: 420, q: 1.2, attack: 0.03, peak: 0.12 });
+    });
   } },
   /** Seeds in a gourd. */
   seeds: { takes: 3, seconds: 0.2, draw(s) {
@@ -104,7 +111,7 @@ const instruments: Music['instruments'] = {
   } },
 };
 /** How they stand to each other, dB. */
-const MIX = { bars: -3.5, low: -4, thumb: -8, pipe: -4.5, breath: -11.5, drop: -12, trunk: -9, box: -8.5, seeds: -21 } as const;
+const MIX = { bars: -3.5, low: -4, thumb: -8, pipe: -4.5, breath: -11.5, drop: -12, trunk: -9, pot: -8.5, seeds: -21 } as const;
 type On = keyof typeof MIX;
 
 // The two ladders, and the harmony under them.
@@ -135,7 +142,8 @@ const CAVE: Harmony = { day: [C, Bm, Em, Am, G, C, D, G], night: [Eb, Bb, Cm, Gm
 const DANCE: Harmony = { day: [G, Am, C, G, C, Em, D, D], night: [Gm, Bb, Eb, Gm, Bb, Eb, F, F] };
 const CLIMB: Harmony = { day: [C, D, Em, G, C, D, Em, D], night: [Eb, F, Gm, Bb, Eb, F, Gm, F] };
 const BROAD: Harmony = { day: [G, Bm, C, G, Em, C, G, D], night: [F, Gm, Bb, Gm, Eb, Bb, Gm, F] };
-const SINKS: Harmony = { day: twice([G, Fs, Em, D]), night: twice([Gm, F, Eb, Dm]) };
+/** To and fro between two chords, and nowhere. */
+const ROCKS: Harmony = { day: twice([C, Em, Am, Em]), night: twice([Eb, Gm, Cm, Gm]) };
 const ASKS: Harmony = { day: twice([Em, C, Am, D]), night: twice([Gm, Eb, Cm, Ab]) };
 /** The bass does not move any more. */
 const STAYS: Harmony = { day: over(38, [D, G, Em, Am, D, G, Am, D]), night: over(38, [Dm, Gm, F, Bb, Dm, Bb, Gm, Dm]) };
@@ -157,7 +165,8 @@ const RUNS: Tune = [
   [12, 1, 0.75], [12.75, 2, 0.25], [13, 4, 0.5], [13.5, 3, 1.5], [15, 2, 0.75], [15.75, 3, 0.25], [16, 5, 0.5], [16.5, 4, 1.5], [18, 5, 0.5], [18.5, 6, 0.5], [19, 5, 0.5], [19.5, 4, 1], [20.5, 3, 0.5], [21, 5, 2.5],
 ];
 const SHINES: Tune = [[0, 2, 3], [3, 3, 3], [6, 4, 3], [9, 3, 2], [11, 4, 1], [12, 5, 4], [17, 4, 1], [18, 3, 3], [21, 1, 2.5]];
-const FALLS: Tune = [[0, 3, 3], [3, 2, 2.5], [6, 1, 5], [12, 2, 3], [15, 0, 2.5], [18, -2, 5]];
+/** From the ground up to the first rung, to the second, to the third, and back. */
+const RUNGS: Tune = [[1, -2, 1], [2, 0, 3.5], [7, -2, 1], [8, 1, 3.5], [13, -2, 1], [14, 2, 2], [16, 3, 1.5], [17.5, 1, 0.5], [18, 0, 4.5]];
 /** Its head, and no more of it. */
 const TRIES: Tune = [[0, 0, 1.5], [1.5, 1, 0.5], [2, 2, 3], [12, 0, 1.5], [13.5, 1, 0.5], [14, 2, 1], [15, 1, 3]];
 /** Its head again and again, a step higher each time, and it never comes down. */
@@ -168,7 +177,7 @@ const HEADS: Tune = [[0, 0, 0.5], [0.5, 1, 0.5], [1, 3, 1.5], [6, 1, 0.5], [6.5,
 interface Section {
   chords: Harmony; tune?: Tune; by?: 'bars' | 'pipe' | 'thumb'; echo?: 'bars' | 'pipe'; thumb?: 'airy' | 'flows'; low?: 'one' | 'lilt'; pad?: boolean; chop?: boolean; stray?: boolean; drops?: number;
 }
-type World = Sky | 'dance' | 'heart' | 'edge';
+type World = Sky | 'dance' | 'hole' | 'edge';
 /** The last of each day and night leads to its first, which has the land's own tune: with that a match begins. */
 const FORM: Record<World, readonly Section[]> = {
   day: [
@@ -209,15 +218,15 @@ const FORM: Record<World, readonly Section[]> = {
     { chords: DANCE, tune: RUNS, by: 'thumb', chop: true },
     { chords: CLIMB, tune: HEADS, by: 'bars', echo: 'pipe', thumb: 'airy' },
   ],
-  heart: [
-    { chords: SINKS, tune: FALLS, by: 'pipe', pad: true },
-    { chords: ASKS, pad: true, stray: true, drops: 2 },
+  hole: [
+    { chords: ROCKS, tune: RUNGS, by: 'pipe', drops: 2 },
+    { chords: ASKS, pad: true, stray: true, drops: 3 },
     { chords: ASKS, tune: TRIES, by: 'bars', pad: true, drops: 1 },
-    { chords: SINKS, thumb: 'airy', drops: 2 },
+    { chords: ROCKS, thumb: 'airy', drops: 4 },
   ],
   edge: [{ chords: STAYS, tune: HEADS, by: 'bars', thumb: 'flows' }, { chords: STAYS, thumb: 'flows', chop: true, drops: 2 }, { chords: STAYS, tune: HEADS, by: 'pipe', echo: 'bars', thumb: 'flows' }, { chords: STAYS, thumb: 'airy', stray: true, drops: 2 }],
 };
-const worldOf = ({ sky, life }: Now): World => (life === 'you' ? 'heart' : life === 'them' ? 'dance' : life === 'both' ? 'edge' : sky);
+const worldOf = ({ sky, life }: Now): World => (life === 'you' ? 'hole' : life === 'them' ? 'dance' : life === 'both' ? 'edge' : sky);
 /** A section comes up and draws back a little, bar by bar, dB. */
 const ARC = [-1, -0.6, -0.2, 0.3, 0.7, 0.9, 0.5, -0.6] as const;
 
@@ -243,15 +252,19 @@ const STROKES: Record<'one' | 'lilt' | 'push' | 'dance' | 'stays', readonly Stro
   dance: [[[0, 1, 0, 0.8], [1, 1, -5, 0.4], [1.5, 5, -2, 0.8], [2.5, 5, -5, 0.4]], [[0, 1, 0, 0.8], [1, 5, -5, 0.4], [1.5, 1, -2, 0.8], [2.25, 1, -7, 0.2], [2.5, 5, -4, 0.4]]],
   stays: [[[0, 1, 0, 0.4], [0.5, 1, -6, 0.4], [1.5, 1, -2, 0.4], [2, 1, -6, 0.4]], [[0, 1, 0, 0.4], [1, 1, -3, 0.4], [2, 1, -3, 0.4], [2.5, 1, -7, 0.4]]],
 };
-/** The hand on the box: the beat and dB. As a heart it beats twice in a bar, 53 a minute. */
-const HANDS: Record<'costs' | 'you' | 'them' | 'both', readonly (readonly [at: number, db: number])[]> = {
-  costs: [[0, -3], [1.5, -7]], you: [[0, 1], [0.45, -4], [1.5, -1], [1.95, -6]], them: [[0, -2], [1.5, -3], [2.5, -8]], both: [[0, 0], [0.45, -5], [1.5, 0], [1.95, -5]],
+/** The hand on the pot: the beat and dB. */
+const HANDS: Record<'costs' | 'them' | 'both', readonly (readonly [at: number, db: number])[]> = {
+  costs: [[0, -3], [1.5, -7]], them: [[0, -2], [1.5, -3], [2.5, -8]], both: [[0, 0], [1, -3], [2, -3]],
 };
+/** Down in the hole one tongue goes on by itself, G under either sky, every other beat: so it falls on the bar only every other time. */
+const TONGUE = 55, EVERY = 2;
+/** One D alone on wood is "their turn" (`sound.ts`): a bar that is struck by itself is never that. */
+const THEIRS = 62;
 
 /** The bars from `seed` on. */
 export function begin(seed: number): { bar(scene: string): Note[] } {
   const rng = seeded(seed), chance = (p: number) => rng() < p, one = <T>(of: readonly T[]): T => of[Math.floor(rng() * of.length)], between = (a: number, b: number) => a + rng() * (b - a);
-  const nth: Record<World, number> = { day: FORM.day.length - 2, night: FORM.night.length - 2, dance: -1, heart: -1, edge: -1 }; // by day and by night it begins with the last
+  const nth: Record<World, number> = { day: FORM.day.length - 2, night: FORM.night.length - 2, dance: -1, hole: -1, edge: -1 }; // by day and by night it begins with the last
   const heard = { day: new Map<Tune, number>(), night: new Map<Tune, number>() }; // under a new sky it is first told as it is
   let sky: Sky | null = null, world: World, now: Section, tune: Tune, figure: Figure, plays: 'airy' | 'flows' | undefined, lies = 0, wet = new Set<number>(), k = BARS;
   let before: { pitch?: number; at: number }[] = []; // what the bar before this one struck on wood and iron, by the beats of this one
@@ -310,7 +323,7 @@ export function begin(seed: number): { bar(scene: string): Note[] } {
       const run = [79, 74, 67, 62, 55];
       (sky === 'night' ? run : run.reverse()).forEach((pitch, i) => say('thumb', i / 2, { pitch, db: 1 - i * 0.6, pan: 0.3 - i * 0.15 }));
       say('pipe', 0, { pitch: 62, long: 2.9, db: -2, pan: -0.1 });
-      if (life !== 'whole') HANDS[life].forEach(([at, db]) => say('box', at, { db }));
+      if (life !== 'whole' && life !== 'you') HANDS[life].forEach(([at, db]) => say('pot', at, { db }));
       world = worldOf(is);
       open(true);
       return done();
@@ -332,10 +345,11 @@ export function begin(seed: number): { bar(scene: string): Note[] } {
       for (const [i, pitch] of [held[0], held[2] ?? held[1]].entries()) if (fits(pitch, from, from + long)) say('breath', 0.2 + i * between(0.2, 0.5), { pitch, long: long - 0.8, db: i ? -1.5 : 0, pan: i ? 0.45 : -0.45 });
     }
 
-    // The big bars and the box.
+    // The big bars and the pot.
     const low = life === 'you' ? null : life === 'both' ? 'stays' : life === 'them' ? 'dance' : life === 'costs' ? (now.low === 'lilt' ? 'push' : 'lilt') : door ? now.low && 'one' : now.low;
     if (low) for (const [at, which, db, long] of one(STROKES[low])) say('low', at, { pitch: which === 5 ? fifth(bass) : bass, long, db: db + between(-0.5, 0.5) });
-    if (life !== 'whole') for (const [at, db] of HANDS[life]) if (life !== 'costs' || at === 0 || chance(0.7)) say('box', at, { db: db + between(-0.5, 0.5) });
+    if (life === 'you') for (let at = (EVERY - (from % EVERY)) % EVERY; at < BEATS; at += EVERY) if (!chance(0.06)) say('thumb', at, { pitch: TONGUE, db: (at ? -1.5 : 0) + between(-1, 0.5), pan: -0.1 });
+    if (life !== 'whole' && life !== 'you') for (const [at, db] of HANDS[life]) if (life !== 'costs' || at === 0 || chance(0.7)) say('pot', at, { db: db + between(-0.5, 0.5) });
     if (run) for (let i = 0; i < 6; i++) say('seeds', i / 2, { db: [0, -6, -3][i % 3] + between(-1, 1), pan: 0.35 });
     else if (life === 'costs') for (const at of [0.5, 2]) say('seeds', at, { db: between(-5, -2), pan: 0.35 });
 
@@ -374,7 +388,7 @@ export function begin(seed: number): { bar(scene: string): Note[] } {
       const first = one([0, 0.5, 1, 1.5]), n = one([3, 4, 5]);
       for (const [i, at] of [first, first + one([1, 1.5])].entries()) {
         const pitch = high(n - 2 * i + (chance(0.4) ? 3 * i : 0));
-        if (at < BEATS && pitch >= 60 && !(i && chance(0.35)) && fits(pitch, from + at, from + at + 1.2)) say('bars', at, { pitch, db: -4 - 3 * i, pan: (pitch - 72) / 26 });
+        if (at < BEATS && pitch >= 60 && pitch !== THEIRS && !(i && chance(0.35)) && fits(pitch, from + at, from + at + 1.2)) say('bars', at, { pitch, db: -4 - 3 * i, pan: (pitch - 72) / 26 });
       }
     }
 
