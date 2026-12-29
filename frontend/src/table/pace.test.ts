@@ -74,6 +74,17 @@ it.each(['hearthstone', 'depths', 'yugioh'])('%s: none of their turns takes as l
   expect(blow).toBeGreaterThan(0.3);
 });
 
+// Twelve who filmed six games, 2026-12-29: a card of theirs with eight lines was up for as long as one with a line and a half.
+it('a card of theirs that you meet for the first time stays the longer the more it says', () => {
+  const up = (words: number) => {
+    const board = (hand: string[], minions: string[]) => ({ cards: { x: { name: 'Xerxes', text: Array(words).fill('word').join(' ') } }, you: { hand: [] }, foe: { hand, minions } }) as unknown as Board;
+    return tellingOf(stepsOf([{ board: board(['x'], []) }, { by: 'foe', kind: 'play', source: 'x', board: board([], ['x']) }]), 1, {}, { ...THEIRS, read: () => false }).stands * PACE_MS;
+  };
+  expect(up(30)).toBeGreaterThan(up(7) * 1.7);
+  expect(up(30)).toBeGreaterThan(2500);
+  expect(up(200)).toBeLessThan(4000);
+});
+
 // 2026-12-23: a creature of yours was still on its way out when your turn was called, or when their next blow fell.
 it('what their deed took from you is down before their next blow and before your turn is called; your own move waits for nothing', () => {
   const side = { life: 20, hand: [], graveyard: [] as string[] };

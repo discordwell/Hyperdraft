@@ -56,15 +56,15 @@ const instruments: Music['instruments'] = {
       s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: s.vary(430, 0.06), q: 1.4, attack: 0.004, peak: 0.7 });
     });
   } },
-  /** The low string, plucked with the flesh of the finger. */
-  bass: { drawn: [40, 45, 50], seconds: 2.4, lets: 0.3, rings: 0.9, draw(s, f) {
-    s.through([s.filter('lowpass', 900, 0.5), ...body(s, [210, 4])], () => {
-      s.tone({ type: 'sine', freq: f, at: 0, dur: 1.7, attack: 0.012, hold: 0.06, peak: 0.62 });
-      s.tone({ type: 'triangle', freq: 2 * f, at: 0, dur: 1.2, attack: 0.009, hold: 0.04, peak: 0.42 });
-      s.tone({ type: 'sine', freq: 3 * f, at: 0, dur: 0.7, attack: 0.007, peak: 0.2 });
-      s.tone({ type: 'sine', freq: 4.01 * f, at: 0, dur: 0.4, attack: 0.006, peak: 0.1 });
-      s.burst({ at: 0, dur: 0.05, type: 'bandpass', freq: 330, q: 0.9, attack: 0.008, peak: 0.2 });
-    });
+  /** The low string under a short bow that leaves it again. Not plucked: the draft and Yu-Gi-Oh! have the plucked ones. */
+  bass: { drawn: [40, 45, 50], seconds: 2.6, lets: 0.2, draw(s, f) {
+    const bow = s.filter('lowpass', 420, 0.7);
+    bow.frequency.setValueAtTime(420, 0);
+    bow.frequency.linearRampToValueAtTime(950, 0.07);
+    bow.frequency.setTargetAtTime(560, 0.1, 0.25);
+    bowed(s, bow, f, 2.6, [0, 4], 0.4);
+    s.chain(bow, ...body(s, [210, 4], [430, 5], [900, 4]), s.env(0, 0.045, 0.9, 1, 1.1));
+    s.burst({ at: 0, dur: 0.12, type: 'bandpass', freq: 780, q: 0.8, attack: 0.02, peak: 0.1 });
   } },
   /** The viol, which has the verses: a bow that takes hold, swells and lets go, and hardly trembles. */
   viol: { drawn: [55, 60, 65, 70, 75], seconds: 4, lets: 0.5, draw: (s, f) => s.hall(1.9, 1700, -8, () => {
@@ -75,7 +75,7 @@ const instruments: Music['instruments'] = {
     out.gain.linearRampToValueAtTime(0.72, 1.9);
     out.gain.setTargetAtTime(0, 2, 0.28);
     bow.frequency.setValueAtTime(f * 1.6, 0);
-    bow.frequency.linearRampToValueAtTime(Math.min(1500, f * 4.4), 0.12);
+    bow.frequency.linearRampToValueAtTime(Math.min(1550, f * 4.6), 0.12);
     bow.frequency.linearRampToValueAtTime(Math.min(1700, f * 5), 0.6);
     bow.frequency.linearRampToValueAtTime(Math.min(1300, f * 3), 2);
     const waver = s.ctx.createGain();
@@ -83,15 +83,15 @@ const instruments: Music['instruments'] = {
     waver.gain.linearRampToValueAtTime(5, 1.2); // cents
     s.osc('sine', s.vary(5.1, 0.04), 0, 3.2).connect(waver);
     for (const o of [...bowed(s, bow, f, 3.2, [0], 0.55), ...bowed(s, bow, f, 3.2, [4.5], 0.2)]) waver.connect(o.detune);
-    s.chain(bow, ...body(s, [290, 4], [480, 5], [1150, 3]), s.filter('highpass', 150, 0.6), s.filter('lowpass', 2300, 0.6), out);
+    s.chain(bow, ...body(s, [f, -6], [480, 3], [950, 6]), s.filter('highpass', 190, 0.6), s.filter('lowpass', 1750, 0.6), out); // thin below and full in the middle, as a string is and a horn is not
     s.burst({ at: 0, dur: 0.1, type: 'bandpass', freq: f * 3, q: 0.9, attack: 0.03, peak: 0.07 }); // the hair on the string
-    s.burst({ at: 0.05, dur: 1.9, type: 'bandpass', freq: 1400, q: 0.8, attack: 0.5, peak: 0.018 });
+    s.burst({ at: 0.05, dur: 1.9, type: 'bandpass', freq: 1400, q: 0.8, attack: 0.5, peak: 0.03 });
   }) },
   /** Low strings, many: each comes in under the others. */
   strings: { drawn: [40, 45, 51, 57, 63], seconds: 6.4, lets: 1.5, draw: (s, f) => s.hall(2.2, 1000, -8, () => {
     const out = s.swell(0, 0.5, 4, 1.7);
     bowed(s, out, f, 6.3, [-7.5, -1.2, 6.8], 0.3);
-    s.chain(out, s.filter('lowpass', Math.max(420, f * 2.6), 0.5, { to: Math.max(700, f * 4), at: 0, until: 2 }), ...body(s, [250, 3], [520, 2]));
+    s.chain(out, s.filter('lowpass', Math.max(700, f * 3.6), 0.5, { to: Math.min(1250, Math.max(950, f * 5)), at: 0, until: 1.6 }), ...body(s, [f, -4], [250, 2], [560, 4], [900, 4]));
   }) },
   /** A small harp: round, no edge, longer than a string of the game's own and without its knock. */
   harp: { drawn: [58, 63, 68, 73, 78, 83], takes: 2, seconds: 3, lets: 0.4, rings: 0.85, draw: (s, f) => s.hall(2, 2000, -9, () => {
@@ -102,7 +102,7 @@ const instruments: Music['instruments'] = {
   }) },
 };
 /** How they stand to each other, dB. */
-const MIX = { treadle: -8, shuttle: -15, caught: -18, reed: -13, bass: -6, viol: -3, strings: -11, harp: -8 } as const;
+const MIX = { treadle: -8, shuttle: -15, caught: -18, reed: -13, bass: -8.5, viol: -3, strings: -11, harp: -8 } as const;
 type On = keyof typeof MIX;
 
 // Harmony: a chord a measure.
@@ -441,8 +441,8 @@ export default {
   },
   begin,
   ends: {
-    // One thread is left, on E, over an A: it may go up or down from there.
-    holds: [ends('strings', 0.6, 45, 5.2, 1), ends('strings', 0.7, 64, 5.2, 3, 0.1), ends('strings', 5.3, 45, 5, -1), ends('strings', 5.5, 64, 5, 1, 0.1)],
+    // One thread is left, on E, and nothing under it: the bow turns on it, each time softer. It may go up or down from there.
+    holds: [0.6, 2.9, 5.2, 7.5, 9.8].map((at, i) => ends('viol', at, 64, 2.4, 1 - 2 * i, -0.15)),
     // It goes up. The band is beaten in at 0.5 (`win` in `sound.ts`), in D major; then the tail of the verses, home.
     win: [
       ends('strings', 0.5, 38, 5.8, 2), ...[54, 57, 62].map((p, i) => ends('strings', 0.5, p, 5.8, 3, [-0.5, 0.45, 0.1][i])), ends('viol', 0.52, 66, 0.85, -1, -0.15),

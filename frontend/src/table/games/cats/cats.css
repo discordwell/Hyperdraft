@@ -247,6 +247,8 @@
 @keyframes cats-offers { 0% { opacity: 0; scale: .9; } 34% { opacity: 1; scale: 1.03; } 60% { opacity: 1; scale: 1; } }
 @keyframes cats-glows-up { 0% { opacity: 0; } 36% { opacity: 1; } 60% { opacity: .8; } }
 .cats-stake-place + .cats-stake-marks { margin-top: calc(-14px * var(--k)); }
+.cats:not([data-phone]) .cats-stake[data-chooses] { flex-direction: row; gap: calc(16px * var(--k)); translate: 0 calc(-14px * var(--k)); } /* your cats sit up to be chosen, and those at the back of your sunbeam reach into the grass */
+.cats:not([data-phone]) .cats-stake[data-chooses] > .cats-stake-marks { margin: 0; }
 .cats-patch { position: relative; flex: none; display: inline-block; vertical-align: -.3em; rotate: -5deg; pointer-events: none; }
 .cats-patches { position: absolute; inset: 0; pointer-events: none; }
 .cats-patch-of { position: absolute; width: 0; height: 0; display: grid; place-items: center; place-content: center; animation: t-in .14s; transition: left .24s, top .24s; }
@@ -259,6 +261,7 @@
 .cats[data-phone] .cats-rivals { min-height: var(--high); } /* over the line that says which number wins, not on it */
 .cats-rivals[data-flat] { flex-direction: row; align-items: center; }
 .cats-rivals.cats-rivals-on { inset: 0; z-index: 13; min-height: 0; translate: none; } .cats-rivals-on > b { position: absolute; translate: -50% -50%; pointer-events: auto; }
+.cats-rivals > b:has(> :only-child) { padding: 3px; }
 .cats-rivals > b, .cats-beats { display: flex; align-items: center; gap: 3px; padding: 1px 10px 1px 4px; border-radius: 99px; background: rgb(28 18 52 / .78); color: #fff6e0; }
 .cats-rivals > span { display: grid; grid-template-columns: repeat(var(--per), var(--r)); }
 .cats-rival { position: relative; width: var(--r); height: var(--r); pointer-events: auto; }

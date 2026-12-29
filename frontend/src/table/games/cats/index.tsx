@@ -105,6 +105,7 @@ export default defineGame<CatsBoard>({
   pickWord,
   fires: ({ kind }) => PLAYS.test(kind),
   yesWord: (move, board) => (move.kind === 'choose' ? pickWord(move, board) : undefined),
+  yourMove: ({ wants }) => wants ?? undefined,
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,
   theirBanner: () => null, // a round, not a turn: who leads is rung in

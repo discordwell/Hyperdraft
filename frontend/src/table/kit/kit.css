@@ -159,6 +159,7 @@
 /* What they play is read at the edge of their half, not over what it is about to do: a game with their side elsewhere says where (`left`, `right`, `top`). */
 .t-announce-card { position: fixed; left: 5vw; top: calc(var(--t-strip) + 4vh); z-index: 48; transition: none; /* with less motion everything has one, of no length, and it was measured where it had just stood and laid back over its target (`standClear`) */ width: min(250px, 40vw, 27vh); pointer-events: none !important; animation: t-announce .22s cubic-bezier(.2, .8, .25, 1); }
 .t-announce-card .t-announce-words { margin: 10px 0 0; padding: 10px 14px 12px; border-radius: 10px; background: var(--t-panel); color: var(--t-panel-ink); font-size: 17px; line-height: 1.35; text-align: center; text-wrap: balance; box-shadow: 0 10px 26px rgb(0 0 0 / .3); }
+.t-note[data-wins] { display: flex; align-items: center; gap: 7px; padding: 7px 12px; font-size: 19px; font-weight: 800; white-space: nowrap; animation: t-wins .32s cubic-bezier(.3, 1.5, .5, 1); } .t-note[data-wins] svg { height: 1.5em; flex: none; } @keyframes t-wins { from { opacity: 0; scale: .6; } }
 .t-note.t-note { position: fixed; } .t-note { z-index: 80; max-width: min(320px, calc(100vw - 16px)); padding: 10px 16px 11px; border-radius: 9px; background: #14191c; color: #fff; font-weight: 600; white-space: pre-line; box-shadow: 0 6px 24px rgb(0 0 0 / .4); pointer-events: none; animation: t-rise .14s; } :is(.t-note, .t-again-word) > svg { display: inline-block; width: 1.3em; height: 1.3em; margin-right: .4em; vertical-align: -.27em; }
 /* Whose turn it is: a light along your edge or along theirs (kit/Turns.tsx), in the light of what can act (`--t-can`) and of what hurts, or a theme's `--t-turn` and `--t-turn-foe`. */
 .t-turns { position: fixed; inset: var(--t-strip) 0 0; z-index: 44; overflow: clip; pointer-events: none !important; --lights: var(--t-turn, var(--t-can)); }
@@ -185,7 +186,7 @@
 .t-table[data-asked] .t-board :is([data-say], [title], [data-titled], [role=img], .t-stat):not([data-thing], [data-look], .t-place) { pointer-events: auto !important; } /* for the one question of what is drawn at a point (kit/signs.ts) */
 .t-read-face { flex: none; align-self: center; width: calc(100% * var(--fit, 1)); }
 /* A phone on its side: the words of a card stand beside it, both on the same foot. */
-.t-read[data-abreast] { flex-direction: row; align-items: flex-end; } .t-read[data-abreast] > .t-read-face { align-self: flex-end; } .t-read[data-abreast] > .t-read-words { flex: 1 1 0; box-sizing: border-box; max-height: inherit; margin: 0; }
+.t-read[data-abreast] { flex-direction: row; align-items: flex-end; } .t-read[data-abreast] > .t-read-face { align-self: flex-end; } .t-read[data-abreast][data-turned] { flex-direction: row-reverse; } .t-read[data-abreast] > .t-read-words { flex: 1 1 0; box-sizing: border-box; max-height: inherit; margin: 0; }
 .t-read-words { position: relative; display: grid; align-content: start; gap: 6px; padding: 10px 14px 12px; background: var(--t-panel); color: var(--t-panel-ink); font: 500 16px/1.32 var(--t-font); text-wrap: pretty; }
 .t-read[data-pinned] .t-read-words { min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .t-whole { white-space: nowrap; }

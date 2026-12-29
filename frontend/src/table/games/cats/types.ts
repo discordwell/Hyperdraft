@@ -76,6 +76,8 @@ export interface Mark extends Partial<Record<PlaceName, number>> {
 }
 
 export interface CatsBoard extends Board {
+  /** What the one that won asks of you, "Send one away?"; null while nothing is asked. */
+  wants?: string | null;
   rounds: number;
   phase: 'lead' | 'answer' | 'place' | 'choose' | 'over';
   leader: Who;

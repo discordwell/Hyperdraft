@@ -52,7 +52,9 @@ const GOES_OVER = [0.45, 0.45, 0.3];
 /** A card held up to be known again, and one with nothing on it to weigh (a plain land). */
 const KNOWN = 0.38;
 /** The same card held up for the third time in a match, and from then on: a glance says which it is. */
-const WELL = 0.22;
+const WELL = 0.3;
+/** But no card is up for less, however long their turn has been: 0.2 s is a flicker, and one did not know what it had been (a filmer, 2026-12-29). */
+const SEEN = 0.24;
 /** One that a beat turns up is seen to turn, so much for each of its `lasts`. */
 const TURNED = 0.44;
 const GLANCE = 0.25;
@@ -66,9 +68,10 @@ const ASKS = 0.75;
 /** The same thing used or played for the second time in a match, and from the third on: you know what it does. */
 const USED = [1, 0.75, 0.5];
 
-/** To read a card nobody has shown you before: a moment to see what it is, and then its words; for a second and a half at the common
- * pace at the most. Who wants longer lays the pointer on it (`Announce`), and what it does is seen in any case. */
-export const reading = (words: number): number => Math.min(1.15, 0.5 + 0.1 * words);
+/** To read a card nobody has shown you before: a moment to see what it is, and then its words, so long as there are any: at the common pace a second and a half for seven, three for
+ * thirty, and never four. It had stopped at a second and a half for all: fifty words got what seven get (twelve filmers in six games, 2026-12-29). Who wants longer lays the pointer or a
+ * finger on it (`Announce`), and who is done presses "Next". */
+export const reading = (words: number): number => Math.min(2.9, 0.5 + 0.1 * Math.min(words, 6) + 0.055 * Math.max(0, words - 6));
 
 /** The nth of the same kind in a row. */
 const again = (nth: number): number => Math.max(0.5, 0.82 ** nth);
@@ -335,7 +338,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const before = quiet ? 0 : Math.max(still, bare ? 0 : goesOver(steps, n, game), step.kind === 'turn' ? restsIn(steps, n, game) : 0, does || (goesOn && f !== OnYou) ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : Math.max(LEFT[was], was !== Unseen && cardOf(last, steps[n - 2].board) !== null && game.reads?.(last) !== false ? DID : 0) * (was === OnYou ? 1 : faster));
   const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
   const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
-    : own ? (well ? WELL : own.glance ? GLANCE : KNOWN) * known // a glance is as short as it gets: not `USED` as well
+    : own ? Math.max(SEEN, (well ? WELL : own.glance ? GLANCE : KNOWN) * known) // a glance is as short as it gets: not `USED` as well
       : bare || quiet || (does && !points.length) ? 0 : (acts ? ACTS : (goesOn && inside.length ? NOTHING : inside.length ? BEGINS : POINTS)[f]) * faster;
   if (typeof goes === 'number') return { ...told(before, all ? 0 : goes), beats: beats.map((b) => b / all * goes) };
   return told(before, stands);

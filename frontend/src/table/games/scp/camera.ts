@@ -51,22 +51,39 @@ function onTheWay({ eye, out, far, hole }: Way, { w, h }: Site, e: number): { le
   return { left: about(eye, out ** e), edge: `inset(${inset})`, next: about(eye, far ** (1 - e)) };
 }
 
-const STEPS = 16;
-/** Nothing is seen of it, and only the page itself can move it. What a browser can move without the page (a `transform` alone) it begins some 60 ms later on a slow machine: the
- *  opening grew before the corridor in it did, and bare wall stood round that at every break-in (2026-12-29). */
-const TOGETHER = { outlineOffset: '0px' };
-/** Everything on its way at once. `left`: what is gone away from, seen only that long; `frames`: what the opening shows, each with
- *  what grows inside it. `back`: the same way back, and it stays out there. */
-export function travel(way: Way, s: Site, { left, frames, back = false }: { left: Element | null; frames: (Element | null)[]; back?: boolean }): Animation[] {
-  if (still()) return [];
-  const t = Array.from({ length: STEPS + 1 }, (_, i) => (back ? 1 - i / STEPS : i / STEPS)), at = t.map((k) => onTheWay(way, s, eased(k)));
-  const duration = back ? BACK_MS : way.ms, fill = back ? 'forwards' : 'none';
-  const moved = [left?.animate?.(at.map((p) => ({ transform: p.left, visibility: 'visible' })), { duration })];
-  for (const frame of frames) moved.push(
-    frame?.animate?.(at.map((p, i) => ({ clipPath: p.edge, opacity: way.seen ? 1 : Math.min(1, t[i] * 6), ...TOGETHER })), { duration, fill }),
-    frame?.firstElementChild?.animate?.(at.map((p) => ({ transform: p.next, ...TOGETHER })), { duration, fill }),
-  );
-  return moved.filter((a): a is Animation => !!a);
+/** So long the first picture of it may take. Later it goes on without that: who stands in the corridor comes by a clock of their own, and stood over the house on a very slow machine. */
+const LATE_MS = 90;
+/** Everything on its way at once. `left`: what is gone away from, seen only that long; `frames`: what the opening shows, each with what grows inside it. `back`: the same way back,
+ *  and it stays out there. Returned is what ends it. All of it is set by hand in one go for each picture: of animations the browser runs some without the page, so that on a slow
+ *  machine the opening was ahead of the corridor in it, and bare wall stood round that at every break-in (2026-12-29). */
+export function travel(way: Way, s: Site, { left, frames, back = false }: { left: Element | null; frames: (Element | null)[]; back?: boolean }): () => void {
+  if (still()) return () => {};
+  const from = left as HTMLElement | null, holes = frames.filter((f): f is HTMLElement => !!f), inner = holes.map((f) => f.firstElementChild as HTMLElement | null);
+  const draw = (t: number) => {
+    const p = onTheWay(way, s, eased(t));
+    if (from) Object.assign(from.style, { transform: p.left, visibility: 'visible' });
+    for (const f of holes) Object.assign(f.style, { clipPath: p.edge, opacity: way.seen ? '1' : `${Math.min(1, t * 6)}` });
+    for (const f of inner) if (f) f.style.transform = p.next;
+  };
+  const clear = () => {
+    if (from) Object.assign(from.style, { transform: '', visibility: '' });
+    for (const f of holes) Object.assign(f.style, { clipPath: '', opacity: '' });
+    for (const f of inner) if (f) f.style.transform = '';
+  };
+  const took = back ? BACK_MS : way.ms, asked = performance.now();
+  let began: number | null = null, next = 0;
+  const go = (now: number) => {
+    const t = Math.min(1, (now - (began ??= Math.min(now, asked + LATE_MS))) / took);
+    draw(back ? 1 - t : t);
+    if (t < 1) next = requestAnimationFrame(go);
+    else if (!back) clear();
+  };
+  draw(back ? 1 : 0);
+  next = requestAnimationFrame(go);
+  return () => {
+    cancelAnimationFrame(next);
+    clear();
+  };
 }
 /** Out again, when they turn back. */
 export const BACK_MS = 340;

@@ -282,6 +282,8 @@ it('the line of a round says who did it, in whose house, and whose way it went',
   expect(told('bowl', 'you', ['doctor', 'dinners'], [{ bowl: [...three, 'snuggles'], score: 22 }, {}], { is: [{ sunbeam: [...three, 'snuggles'] }, { score: 2 }], without: { cats: { snuggles: 4 } }, beats: goes('doctor', 'you', 'bowl', 'you', 'sunbeam') })).toMatch(/Doctor Naptime .*your bowl .*your sunbeam.* 24 points their way/);
   // 28, X3: "Toby the Tubster counts as two cats in your sunbeam. 7 points your way": he had made the bowl sick until then, and the Doctor sent them all out of it
   expect(told('couch', 'foe', ['carnage', 'doctor'], [{ bowl: [...three, 'toby'], score: -5, sick: true }, {}], { is: [{ sunbeam: [...three, 'toby'], score: 5 }, { score: 3 }], without: { cats: { toby: -11, doctor: 1 }, sick: { you: -13 } }, beats: goes('doctor', 'you', 'bowl', 'you', 'sunbeam') })).toMatch(/Doctor Naptime .*your bowl .*your sunbeam.* 7 points your way/);
+  // 29, G9: "Princess Mayhem beat The Cat Burglar for the bowl. 18 points their way": she had traded two bowls, and without that the full one had cost as much
+  expect(told('bowl', 'you', ['mayhem', 'carnage'], [{ bowl: [...three, 'x'], score: 12 }, {}], { is: [{ bowl: ['mayhem', 'carnage'], score: 6 }, { bowl: [...three, 'x'], score: 12 }], beats: goes('mayhem', 'you', 'bowl', 'foe', 'bowl') })).toMatch(/Princess Mayhem won, and traded .*both bowls.* 18 points their way/);
   // the winner had something more to choose: both together
   expect(told('couch', 'you', ['inkblot', 'landlord'], [{}, {}], { is: [{ score: 2, bowl: ['landlord'] }, {}], without: { cats: { landlord: -9 } } }, { is: [{ score: 6, bowl: ['landlord'] }, {}] })).toMatch(/The Landlord lost to .*, and .* 6 points your way/);
 });
