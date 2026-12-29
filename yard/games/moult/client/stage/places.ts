@@ -66,10 +66,24 @@ export const ACT2: Readonly<Record<string, Place>> = {
   luggage: { fights: ["a2_porter"], litter: crumbs("#a8774a", "#6d4e33", "#d2bd92"), foot: "#3f3429" },
 };
 export const ACT3: Readonly<Record<string, Place>> = {
-  // Out on the King's back whatever lives there, and the Barber-Surgeon, who is as pale as the walls of the house.
-  "king-back": { fights: ["a3_seam", "a3_coursers", "a3_kennels", "a3_vinegar", "a3_battery", "a3_stall", "a3_chair", "a3_back"] },
-  "king-stairs": { fights: ["a3_passage", "a3_embrasure", "a3_corridor", "a3_table", "a3_petitions", "a3_aubrey", "a3_boxer", "a3_dowager", "a3_nineteen"] },
-  "king-door": { fights: ["a3_tongue", "a3_loy", "a3_loy_you", "a3_loy_squire"] },
+  // Out on the King's back whatever lives there.
+  "king-back": { fights: ["a3_seam", "a3_back"], litter: STONE },
+  "king-stairs": { fights: ["a3_corridor"], litter: STONE },
+  battery: { fights: ["a3_battery", "a3_embrasure"], litter: STONE, foot: "#27345e" },
+  // Built on to the King's side.
+  barber: { fights: ["a3_chair", "a3_stall"], litter: crumbs("#eef0e6", "#8fb8b0", "#4f61a0"), foot: "#2f403e" },
+  // Between his legs.
+  underking: { fights: ["a3_coursers", "a3_kennels"], litter: crumbs("#d6b566", "#b08f46", "#e8d299"), foot: "#46381c" },
+  table: { fights: ["a3_table", "a3_vinegar"], litter: crumbs("#8a6a4c", "#efe7d2", "#5c4332"), foot: "#2f211b" },
+  // In the gap between his old shell and the new one.
+  seam: { fights: ["a3_passage"], litter: { leaf: false, bits: [ink("#ccd68a", 0.9), ink("#aab566", 0.85), ink("#ece8d8")] }, foot: "#3a3d22" },
+  petitions: { fights: ["a3_petitions"], litter: crumbs("#efe3c2", "#d8c79b", "#4f61a0"), foot: "#33241a" },
+  mouth: { fights: ["a3_tongue"], litter: crumbs("#b2924f", "#8a6e38", "#d3b877"), foot: "#3b2f1a" },
+  oldshells: { fights: ["a3_nineteen"], litter: crumbs("#c9bb98", "#8d7f66", "#5e7fa0"), foot: "#38322a" },
+  nursery: { fights: ["a3_aubrey"], litter: crumbs("#e8c878", "#f0e6cc", "#b58d4e"), foot: "#4a371d" },
+  ring: { fights: ["a3_boxer"], litter: crumbs("#d8bb84", "#b99a63", "#ead6a9"), foot: "#46371f" },
+  dowager: { fights: ["a3_dowager"], litter: crumbs("#b8a9cc", "#8d7fa6", "#e6dccf"), foot: "#2d2338" },
+  "king-door": { fights: ["a3_loy", "a3_loy_you", "a3_loy_squire"], litter: STONE },
 };
 
 const ACTS = [ACT1, ACT2, ACT3] as const, ALL: Readonly<Record<string, Place>> = { ...ACT1, ...ACT2, ...ACT3 };
