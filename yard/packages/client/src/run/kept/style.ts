@@ -89,6 +89,9 @@ button.last-run:is(:hover, :focus-visible) { translate: 0 -2px; filter: none; ou
 .kept-foe { position: relative; display: inline-flex; align-items: flex-end; }
 .kept-foe b, .kept-card b { font-weight: 400; font-size: 24px; line-height: 1; color: var(--form-ink); }
 .kept-lost { padding: 2px 12px; rotate: -4deg; font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1; text-transform: uppercase; color: var(--form-stamp); border: 4px solid var(--form-stamp); }
+.kept-shelf { align-items: flex-start; }
+.kept-priced { display: inline-flex; flex-direction: column; align-items: center; gap: 10px; }
+[data-kept-offer] > .kept-row + .kept-row { margin-top: 10px; }
 .kept-turns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .kept-turn { box-sizing: border-box; min-width: 46px; height: 48px; padding: 3px 6px; display: inline-flex; flex-direction: column; align-items: center; justify-content: space-between; line-height: 1; color: var(--form-ink); border: 1.5px solid color-mix(in srgb, var(--form-ink) 60%, transparent); }
 .kept-turn small { font-size: 17px; opacity: 0.8; }

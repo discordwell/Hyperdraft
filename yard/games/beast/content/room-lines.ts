@@ -60,7 +60,7 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   catcher: { in: [it(one("moth"), "Run! There's a house after me!"), he("How big?"), it(one("moth"), "Two bedrooms!")] },
   drains: { comes: [it(one("guard"), "I wasn't asleep."), he("You were snoring!")] },
   // Why somebody of the Foundation stands beside an SCP is seen in the room and never said (2026-12-27, the owner: "invisible lore"
-  // that doesn't "force the lore onto the player"). So this line, The Wish's, The Meeting's and The Flagpole's are jokes and no reasons.
+  // that doesn't "force the lore onto the player"). So this line, The Wish's, The Meeting's and The Open Box's are jokes and no reasons.
   guards: { in: [it(GUARD, "It thinks I'm its mother.")] },
   wish: { in: [it(SHIELD, "I read most of it.")] },
   wheels: { in: [he("Hi, Doctor! Your legs just growled at me!")] },
@@ -99,6 +99,9 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   a2_boss_3199: { in: [he("Excuse me. Is this your egg?")] },
   // Act 3.
   a3_dogs: { in: [ruth("Whatever you do, don't throw anything."), he("FETCH!")] },
+  // Three of the Yard's places lie outdoors, each in a season of its own: the Foundation hands them out (2026-12-29).
+  a3_first_out: { in: [he("It snowed!"), ruth("Staff get the winter.")] },
+  a3_extra_dog: { in: [ruth("It's always October here. The dogs liked it."), he("Good dogs!"), ruth("One of them isn't bronze.")] },
   a3_dock: { in: [ruth("There's nothing behind that door."), he("Then who's that?")] },
   a3_pole: { in: [it(three("hands"), "He's on our side."), he("Does he know?")] },
   a3_gate: gate(ruth("You told me that was everybody."), he("They looked busy!")),

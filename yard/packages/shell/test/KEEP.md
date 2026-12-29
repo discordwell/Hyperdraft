@@ -124,6 +124,8 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Where the lost fight can't be begun again a sentence says so, on the last page and the kept one (as asked, 2026-12-28): lookback, kept-page
 - The deck of a kept run has every card as that deck had it at the end (a player by hand, 2026-12-28): kept
 - Both cards of a pair stand among those offered, a card made better by one raise of two levels at the level it had, and one that came better than it lay in a shop is framed as taken (players by hand and one game's lead, 2026-12-28): kept, kept-page
+- Each thing bought in a shop has its own price on a kept run's page, and the sum of them last (a player by hand, 2026-12-28): kept-page
+- After an upgrade the card that got better is seen as it was and as it is, and in no fight (players of two games, 2026-12-28): better
 - A card that was out of the last fight stands after the others in a kept run's deck, under the game's word for it (two players by hand, 2026-12-28): kept
 - What "Why did I lose?" found stands on the lost run's last page from then on, a new build between or not (the owner, 2026-12-24; a player by hand, 2026-12-28): lookback
 - What it has found before it is whole stays when its page is left, and it goes on from there for whoever opens it again, the kept run's page and the last page alike (a player by hand, 2026-12-28): lookback. That the whole of it takes a minute and a half at most is kept in packages/lookback/test/asks.test.ts

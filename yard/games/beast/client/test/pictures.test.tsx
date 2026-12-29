@@ -18,7 +18,8 @@ import { fakeReplayer, ManualClock } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { CorridorAlive } from "../alive.tsx";
-import { ACT_PLATE, artWith, FINAL_NAMES, look, ROOMS, stage } from "../art.tsx";
+import { ACT_PLATE, artWith, FINAL_NAMES, look, stage } from "../art.tsx";
+import { ROOMS } from "../rooms.ts";
 import { formOf } from "../camera-menu.tsx";
 import { blinkBy, givesAt, nextIn } from "../gives-way.tsx";
 import client from "../index.tsx";

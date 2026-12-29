@@ -37,6 +37,7 @@ import { keptIn } from "../kept/shelf.ts";
 import { WayBack } from "../ui/WayBack.tsx";
 import { fingerCanTouch } from "../theme/touch.ts";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
+import { BetterLayer } from "../ui/Better.tsx";
 import { RefusedLayer } from "../ui/Refused.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { FrameLine, FramePage, windowClip } from "../ui/Frame.tsx";
@@ -745,6 +746,7 @@ export function App() {
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
           <FxLayer fx={store.fx} glyphs={store.game.glyphs} travelled={() => store.stageApi?.travelled?.() ?? null} drawnAt={(who) => store.stageApi?.drawnAt?.(who) ?? null} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} {...(store.game.stamps === undefined ? {} : { stamps: store.game.stamps })} />
+          <BetterLayer />
         </div>
       )}
       {Over !== undefined && !alone && (

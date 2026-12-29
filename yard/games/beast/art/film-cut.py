@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """film-cut.py FROM TABLE.json [FILE...] : puts photographed figures into the game (client/skin/body/film-figure.ts). TABLE: {"shots": {file:
-[painting under FROM, tall]}, "who": {figure: [high, stands, strikes, frightened, and what else]}, "reasons": {fight: {figure: [whose, stands]}}, "fallen": {file: painting}, "bits": [file of one round whom small things fly], "wide": {file: how wide its picture may get}, "through": {file with a hole in it: [what is seen there, shut and open]}, "behind": {file: painting}}.
+[painting under FROM, tall]}, "who": {figure: [high, stands, strikes, frightened, and what else]}, "reasons": {fight: {figure: [whose, stands]}}, "fallen": {file: painting}, "bits": [file of one round whom small things fly], "finer": {file: how much larger than the rest it is kept, for one who sits and is large on the stage}, "wide": {file: how wide its picture may get}, "through": {file with a hole in it: [what is seen there, shut and open]}, "behind": {file: painting}}.
 Each is cut out clean, made 640 px high as he stands upright and no wider than 860, written to client/skin/figures/film/<file>.webp, and its measures into shots.json there. `tall`: how high he would stand upright in the painting, in its px,
 judged by head, hands and boots; a third number says where across the picture his middle is, for one who has no foot under him.
 With files named, those and the new ones alone are cut."""
@@ -9,7 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
 from scipy import ndimage as nd
-D=os.path.join(sys.argv[1],''); T=json.load(open(sys.argv[2])); SHOTS,WHO=T['shots'],T['who']   # high: film-figure.ts `Shots.high`
+D,T=(os.path.join(sys.argv[1],''),json.load(open(sys.argv[2]))) if os.path.basename(sys.argv[0])=='film-cut.py' else ('',{'shots':{},'who':{}}); SHOTS,WHO=T['shots'],T['who']   # high: film-figure.ts `Shots.high`; film-trophy.py takes `clean` alone
 O=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../client/skin/figures/film/')
 HIGH,WIDE,LONG=640,860,480   # as he stands upright; the widest a picture gets; one who lies on the floor
 def clean(im,bits=False):   # bits: what flies about him is part of him (coins out of a bag), and no speck the painter left
@@ -24,7 +24,7 @@ def clean(im,bits=False):   # bits: what flies about him is part of him (coins o
     return Image.fromarray(np.dstack([np.where((dist>7)[...,None],own,rgb*(1-w)+near*w),al*255]).clip(0,255).astype('uint8'))
 def made(f):
     src,tall,*mid=SHOTS[f]
-    im=Image.open(D+src+'.png').convert('RGBA'); half=min(1,1.4*HIGH/tall); r=clean(im.resize((round(im.width*half),round(im.height*half)),Image.LANCZOS),f in T.get('bits',())); A=np.asarray(r)[...,3]; ys,xs=np.where(A>12); r=r.crop((max(0,xs.min()-3),max(0,ys.min()-3),xs.max()+4,ys.max()+4)); k=min(HIGH/(tall*half),T.get('wide',{}).get(f,WIDE)/r.width); r=r.resize((round(r.width*k),round(r.height*k)),Image.LANCZOS)
+    im=Image.open(D+src+'.png').convert('RGBA'); fine=HIGH*T.get('finer',{}).get(f,1); half=min(1,1.4*fine/tall); r=clean(im.resize((round(im.width*half),round(im.height*half)),Image.LANCZOS),f in T.get('bits',())); A=np.asarray(r)[...,3]; ys,xs=np.where(A>12); r=r.crop((max(0,xs.min()-3),max(0,ys.min()-3),xs.max()+4,ys.max()+4)); k=min(fine/(tall*half),T.get('wide',{}).get(f,WIDE)/r.width); r=r.resize((round(r.width*k),round(r.height*k)),Image.LANCZOS)
     r.save(O+f+'.webp',quality=80,method=6); A=np.asarray(r)[...,3]; low=int(np.flatnonzero((A>128).any(1))[-1]); c=np.flatnonzero((A[max(0,low-24):low+1]>128).any(0))
     more={}
     if f in T.get('through',{}):   # what is one flat black on it (the inside of the Doorman's coat) is a hole, with something behind it: its corners, from the top left round, and the two pictures of what is there

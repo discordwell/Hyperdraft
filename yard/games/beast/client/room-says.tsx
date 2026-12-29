@@ -229,9 +229,10 @@ export function TalkAt(props: { readonly lines: readonly Said[]; readonly room: 
           // Shut in, over its cell and the price on it; else over its intent.
           const head = s.feet.y - s.height, cell = m.told?.won === true ? counts.find((c) => c.x <= s.feet.x && s.feet.x <= c.x + c.w && c.y < head && c.y + c.h > head) : undefined;
           const over = m.told?.won === true ? (cell?.y ?? head) - (phone ? 6 : 14) : Math.min(head, s.intent.y - INTENT_ROOM);
-          const bodies = [...l.stands.values()].filter((at) => at !== s).map((at) => ({ x: at.feet.x - 0.24 * at.height, y: at.feet.y - at.height, w: 0.48 * at.height, h: at.height }));
+          const bodyOf = (at: typeof s): Rect => ({ x: at.feet.x - 0.24 * at.height, y: at.feet.y - at.height, w: 0.48 * at.height, h: at.height }), bodies = [...l.stands.values()].filter((at) => at !== s && at !== him).map(bodyOf);
+          // Nor on him, where what he has lost stands. Regression (filmed, 2026-12-28): what a gorilla had said lay on his chest under the -4 as it walked into the cage.
           const signs = there.flatMap((e) => ((at) => (at === undefined || at === s ? [] : [{ x: at.intent.x - INTENT_REACH / 2, y: at.intent.y - INTENT_ROOM, w: INTENT_REACH, h: INTENT_ROOM }]))(l.stands.get(thingFigure(e.uid as unknown as number))));
-          const spot = thingSpot({ head: { x: s.feet.x, y: head }, half: s.height * 0.24, over, size, room, name, clear: [column, ...signs, ...counts], bodies });
+          const spot = thingSpot({ head: { x: s.feet.x, y: head }, half: s.height * 0.24, over, size, room, name, clear: [column, ...signs, ...counts, ...(s === him ? [] : [bodyOf(him)])], bodies });
           const style: CSSProperties = { position: "absolute", left: spot.x, top: spot.y, width: spot.w, display: "flex", justifyContent: "center" };
           return <div key={`${x.line.text}${i}`} style={style}>{bubble(x, spot.from, { tail: spot.tail })}</div>;
         });

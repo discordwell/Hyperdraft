@@ -18,7 +18,7 @@ A card, a sign, a rule, a person, a sentence squeezed until it only sounds. **Sa
 
 ## 2. Not the world he named, but what comes to mind first; or the same everywhere
 Household and Victorian things in space, light out of a parcel, the generic monster, one bust sixteen times. **29 times, 20 after the rule of the 22nd,** mostly when it was painted.
-- **Met in:** Harrow 3, 7, 12; Delve! 10, 19; Only Skating 19, 23; the Beast 21, 24; HOLD FAST 22, 23, 26, 27; Moult 23; the monster game 24; Santa Claude 25; every game's pictures 22, 24; the Beast's rooms of act 3 28.
+- **Met in:** Harrow 3, 7, 12; Delve! 10, 19; Only Skating 19, 23; the Beast 21, 24; HOLD FAST 22, 23, 26, 27; Moult 23; the monster game 24; Santa Claude 25; every game's pictures 22, 24; the Beast's rooms of act 3 28, and by our own look the same day the sixty-three of its acts 1 and 2.
 - **Made by:** our own orders: all eight for Santa Claude's hero let light come out of the parcel, and the table for a set of pictures wanted another light in every row. And a correction
   reached the thing he pointed at and no other: "Everything Victorian goes" stood in the order with nobody's name beside it, and HOLD FAST's Burning Glass came back as City Mirror. On the 28th, sixteen rooms of the Beast, and
   the same day rooms of Make Them Work!, found by its own painter: every order of the set held the same camera, the same one picture to go by and the same shabby house, with
@@ -26,7 +26,8 @@ Household and Victorian things in space, light out of a parcel, the generic mons
 - **Changed on the 27th:** the painting tool ends every order with plain light; a set may have one light. `own.md` has a line "Not in this game" that goes into every order. What does not
   belong is taken out of the whole game on the same day, by one named agent, as the kettles were on the 24th: they never came back.
 - **Changed on the 28th:** the painting tool refuses five orders or more that are the same words with another thing in them, and after a set it lays all of them small on one sheet. Before a
-  set is ordered there is a list with one line for each: what it is for in this world, what shape, what light, what colour; no two alike.
+  set is ordered there is a list with one line for each: what it is for in this world, what shape, what light, what colour; no two alike. Places are drawn as plans in a few flat colours first
+  ([`plan.py`](../../yard/tools/art/plan.py)), and what looks alike among them is seen before anything is paid for or placed.
 
 ## 3. One remark becomes a law, or a detailed order of his is carried out in parts
 **26 times, 21 after the first rule against it.**
@@ -109,8 +110,10 @@ From the lists `yard/games/*/hands.md`, since the 27th. Where nothing else is sa
 - **A word or a sign on a thing one can take: does a tap on it explain, or take?** Harrow, Mothlight, HOLD FAST, Moult, PONDEROUS, Delve!, Make Them Work! 26 to 28. Mothlight takes, Moult explains. **Made by:** the shared rule that a word
   on a card or a button takes no press of its own ([shell/pointing.md](shell/pointing.md), 6), which a player on a phone does not expect of a word that is underlined. **Changed on the 28th** (`ui/asked.ts`): on what is on offer a finger's tap
   on an underlined word explains it, and the tap that shuts it takes nothing. Harrow, which draws its own page, has no line under its words on a phone.
-- **A finger that begins on the empty room beside or above a list does not roll it:** Mothlight, Only Skating 28. Open: the list is as wide as its cards, and the room beside it belongs to nobody.
-- **After an upgrade the page closes at once, and nothing says which card got better:** Make Them Work!, Last Train 27. Open.
+- **A finger that begins on the empty room beside or above a list does not roll it:** Mothlight, Only Skating 28. **Made by:** the list is as wide as its cards, and the room beside it belonged to nobody. **Changed on
+  the 28th** (`theme/touch.ts`): a finger that begins where nothing takes it rolls the nearest list. What can be dragged keeps its finger.
+- **After an upgrade the page closes at once, and nothing says which card got better:** Make Them Work!, Last Train 27. **Made by:** the page was made for the choice, and what came of it was left to
+  each game; seven had made something of their own. **Changed on the 28th** (`ui/Better.tsx`): in the others the card stands over the page that comes, turns over and goes to the deck. A press goes through it.
 - **The tests of a shared rule lean on one game's cards:** core's on Harrow's, three red on the 28th as soon as its shop had finds of its own. **Changed that day:** they build the few things they need.
 
 ## What has held since the 22nd

@@ -71,6 +71,18 @@ it("frames a card that was taken, once, as it came, though it came better than i
   expect(drawn.says()).toMatch(/Ram\+.*Oar.*75.*Out.*Net/);
 });
 
+// Regression (a player by hand, 2026-12-28): of a visit to a shop only the sum of all of it stood there, and nothing said what one thing had cost.
+it("has its own price at each thing that was bought in a shop, and the sum of them last", async () => {
+  const face = (card: string, name: string) => plainFace({ uid: 0, card, name, text: `${name}.`, type: "Attack", rarity: "common", cost: null });
+  const story: KeptStory = {
+    v: 1, whole: true, relics: { bell: { name: "Bell", text: "" } }, end: null, acts: [{ act: 1, map: MAP }], faces: { ram: face("ram", "Ram"), oar: face("oar", "Oar"), net: face("net", "Net") },
+    stops: [{ act: 1, at: "0.0", kind: "fight", name: "The Stall", parts: [{ t: "offer", shop: true, cards: ["oar", "ram"], relics: ["bell"], got: { gold: -90, cards: ["ram"], relics: ["bell"], gone: ["net"] }, each: [{ gold: -20, gone: ["net"] }, { gold: -40, relics: ["bell"] }, { gold: -30, cards: ["ram"] }] }] }],
+  };
+  const store = shelved("x");
+  store.shelf.tell("r-1", story);
+  expect((await page(store)).says()).toMatch(/Oar.*Ram.*30.*40.*20.*Out.*Net.*In all.*90/);
+});
+
 // Seen by the coordinator, 2026-12-28: "Why did I lose?" needs the last fight alone, and was gone from every run that had gone through a release.
 it.each([["asks why he lost a run that went through builds, in the one that played its last fight", true], ["says in a sentence that a later one can't", false]] as const)("%s", async (_, mine) => {
   const lost: FightTold = { t: "fight", id: "tug", name: "The Tug", foes: [], from: 4, cost: 4, took: 2, result: "lost", turns: [] };

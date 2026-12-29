@@ -1,4 +1,4 @@
-// Act three, the Yard (A4, the acts rough, the act-three author, 2026-12-19): every encounter of the act, written from
+// Act three, the Way Out, called the Yard until 2026-12-28 (A4, the acts rough, the act-three author, 2026-12-19): every encounter of the act, written from
 // the story's Act 3 (bible/story.ts 7.3; docs/yard/beast/story/synthesis.md 7.3, 6.2 and 8) in act one's shape
 // (content/act1/index.ts `ACT_ONE`), so the pack's shared files join the three acts the same way: `ACT_THREE.cases`,
 // `.enemies` (act3/things.ts), `.people`, `.act` and `.leads`, `.flags` and `.passed` (its Hard rooms walked past), and
@@ -123,7 +123,7 @@ export type Piece = {
   /**
    * Only so many of them, from the front, hit on turn one: each other waits that turn, its next hit over its head, and then
    * goes its own way (things.ts `actThreeOpens`). 2026-12-22: the act's two first rooms opened on 15 and 21, two of its Hard
-   * rooms on 20 and Over the Fence on 18, which no hand could stop.
+   * rooms on 20 and The Boathouse on 18, which no hand could stop.
    */
   readonly hitFirst?: 1 | 2;
   /**
@@ -164,7 +164,7 @@ const QUEUE: Way = { id: wayId("queue"), at: 0.95 };
  * LIGHTER, 2026-12-22: what a room costs is to come from its rule and not from its company. On Hard this act's plain
  * fights took 14 health each where they had taken 8, the Queue 27. Each room below that names this lost one thing or one
  * wave. The same decks and shuffles, 60 health at the door, a cheap search, health lost before and after: the Queue 43 and
- * 25, Over the Fence 37 and 15, the Floodlights 36 and 18, the Kennels 30 and 14, the Gatehouse 29 and 8, First One Out 25
+ * 25, The Boathouse 37 and 15, Speed Check 36 and 18, the Kennels 30 and 14, the Control Hall 29 and 8, First One Out 25
  * and 17, the Flagpole 25 and 21, the Extra Dog 23 and 12 (5 to 11 fights each).
  */
 // 2026-12-24, THE NUMBERS: asked for so, three of four one meets here are SCPs, and what soldiers there are is one task force, the
@@ -179,10 +179,10 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // The cold opens, one a run: the yard at night, the first fight. Together.
   // Loose Dogs, how often to aim: the two others bring each scare back bigger, and are harder to hold for it.
   { key: "a3_dogs", scene: "a3-first-dogs", kind: "open", things: ["corgi", "corgi", "corgi"], hardDoor: ["lizard", "gorilla"], waits: [0, 1, 2], people: [RUTH_BEHIND] },
-  // The Loading Dock, just enough bars: three doors stand there with nothing behind them, and with bars to spare each leaves in his.
+  // Too Many Doors, just enough bars: three doors stand there with nothing behind them, and with bars to spare each leaves in his.
   { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["squid", "squid", "squid"], hardDoor: ["balloons", "squonk"], hitFirst: 1, people: [RUTH_BEHIND] },
 
-  // Row 2. Over the Fence, who goes in last: the crab reaches over the wire and takes that one out again, and the dog brings every scare
+  // Row 2. The Boathouse, who goes in last: the crab reaches over the wire and takes that one out again, and the dog brings every scare
   // aimed at the crab back bigger. 2026-12-25: two SCP-3008-2 stood here, dressed by a real shop and with one more rule about bars.
   { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["corgi", "crab"], hardDoor: ["goat"], waits: [0, 1], people: [RUTH_BEHIND] },
   // Row 2 (2026-12-24, the small fry): Spare Parts, whether to put them all away before he builds. While one of them flies every
@@ -196,7 +196,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // Row 2, one hand long: three asleep on what the gate took off people.
   { key: "a3_kept", scene: "a3-kept", kind: "odd", oneHand: "lost", things: ["hut", "squonk", "gator"], sizes: { gator: { nerve: 23, hard: 35, push: 10 } }, people: [RUTH_BEHIND] },
 
-  // Row 3. The Floodlights, which to put away first: two of the lamps are a truck's, which leans on every bar, and what flies round them
+  // Row 3. Speed Check, which to put away first: two of the lamps are a truck's, which leans on every bar, and what flies round them
   // takes half of each.
   { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["truck", "scrap", "scrap"], hitFirst: 1, hardDoor: ["hider", "gorilla"], people: [RUTH_BEHIND] },
   // Some Assembly Required (2026-12-24, the small fry), who goes in first: the statue butts whoever runs in while it's loose, and
@@ -214,9 +214,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // the Unknown rooms, of which there were four and a run may come to more.
   // Visitor Parking, all the bars before a scare: the statue smashes what he adds once anything is in, and the house eats what is up.
   { key: "a3_parking", scene: "a3-parking", kind: "odd", things: ["hut", "goat"], hitFirst: 1, hardDoor: ["hut"], people: [RUTH_BEHIND] },
-  // The Marquee, whom to aim at: each heap that pops frightens the rest, and the dog fetches every card that is not for it.
+  // Low Tide, whom to aim at: each heap that pops frightens the rest, and the dog fetches every card that is not for it.
   { key: "a3_marquee", scene: "a3-marquee", kind: "fight", things: ["balloons", "corgi", "balloons"], waits: [0, 2, 1], hardDoor: ["corgi", "scrap"], people: [RUTH_BEHIND] },
-  // The Cash Machine, what flies first or the lizards: they get heavier every turn, and it takes half of the bars for them.
+  // Coins Only, what flies first or the lizards: they get heavier every turn, and it takes half of the bars for them.
   { key: "a3_cash", scene: "a3-cash", kind: "fight", things: ["lizard", "lizard", "scrap"], waits: [0, 2, 1], hardDoor: ["scrap"], people: [RUTH_BEHIND] },
   // It's Been Raining, two doors in two turns: the alligators break together, and the puddle runs in with tomorrow's first card.
   { key: "a3_raining", scene: "a3-raining", kind: "odd", things: ["gator", "squonk", "gator"], waits: [0, 2, 1], people: [RUTH_BEHIND] },
@@ -249,9 +249,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // First One Out, whom noise can reach: the big one lies across the road, so whatever he aims lands on it, and only what
   // scares the whole road gets to the truck behind it, which leans on the bars all that while.
   { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "truck"], waits: [0, 1], hardDoor: ["scrap", "hider"], people: [RUTH_BEHIND] },
-  // The Flagpole, many small cards and no big one: SCP-076-2 takes only so much of each. And the shield goes in before he can.
+  // The Open Box, many small cards and no big one: SCP-076-2 takes only so much of each. And the shield goes in before he can.
   { key: "a3_pole", scene: "a3-pole", kind: "middle", things: ["hands", "pole"], hitFirst: 1, hardDoor: ["goat"], people: [RUTH_BEHIND] },
-  // The Old Watchtower, the crab first or both in one turn: it takes the last one back out, and the door at the tower's foot stays
+  // The Bigger Boat, the crab first or both in one turn: it takes the last one back out, and the door at the tower's foot stays
   // for no bar too many.
   { key: "a3_watchtower", scene: "a3-watchtower", kind: "middle", things: ["crab", "squid"], waits: [1, 0], hardDoor: ["hider"], people: [RUTH_BEHIND] },
 
@@ -267,7 +267,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // The Queue, who may go first: the statue butts whoever runs in before it does, and a scare aimed at it comes back bigger from the dog. Then a
   // house that saw them queue. 2026-12-22 (`LIGHTER`): three things and two waves in place of six and three.
   { key: "a3_queue", scene: "a3-late", kind: "post", things: ["corgi", "goat"], waits: [0, 1], then: [{ things: ["hut"], via: QUEUE }], hardDoor: ["gorilla"], people: [RUTH_BEHIND] },
-  // The Gatehouse, all he learned of them: Nine-Tailed Fox at once, the shield first, a ram for every door without the Breacher, and the
+  // The Control Hall, all he learned of them: Nine-Tailed Fox at once, the shield first, a ram for every door without the Breacher, and the
   // officer dearest in company. Nobody is at its door on Hard.
   { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "post", things: ["hands", "third_chair", "captain"], waits: [0, 1, 2], people: [RUTH_BEHIND] },
   // The Extra Dog, whom to leave loose: it sits while it has company and gets up when it is alone. One that wants to play with it

@@ -12,7 +12,7 @@ const STEP = '[data-region="guide"][data-lesson-step]';
 const SKIP = `${STEP} [data-control="lesson-skip"]`;
 const LONG = "A sentence longer than any a lesson has, so that it goes on in a second line beside the signs of the corner.";
 
-// Regression (a newcomer in Make Them Work!, 2026-12-27): with more than some thirty letters SKIP lay under the deck's sign in
+// Regression (a newcomer, 2026-12-27): with more than some thirty letters SKIP lay under the deck's sign in
 // the corner. A finger there opened the deck, and nobody could leave.
 test("however long the lesson's sentence is, a finger on SKIP leaves it", async ({ page, browserName }) => {
   await opened(page);

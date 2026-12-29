@@ -38,7 +38,7 @@ import { toner } from './body/toner.ts';
 import { aping, type Aping } from './aped.ts';
 import { FOES, foeNow, foeOf, hasFoe, unseen, waitsFor as waitsForFoe, type Fits, type Worn } from './body/foes.ts';
 import { fallenStill, foeStill, stillName } from './body/foe-still.ts';
-import { SEEN_AS, fighting, filmFigure, jumping, shotsIn, type Pose, type Seen } from './body/film-figure.ts';
+import { SEEN_AS, fighting, filmFigure, winding, jumping, shotsIn, type Pose, type Seen } from './body/film-figure.ts';
 import { photograph, shotsOf } from './body/film-files.ts';
 import type { Man as Trained } from './man.ts';
 
@@ -213,7 +213,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   /** The trained man one of the others is built on, and what stands in his place out of a painting. */
   let trained: Trained | null = null, wearing: Worn | null = null;
   /** What it is seen as in photographs beside its three; nothing for one who has none. */
-  let filmed: Seen = {}, jumps: ReturnType<typeof jumping> | null = null, seenAt: readonly [x: number, y: number] | null = null;
+  let filmed: Seen = {}, jumps: ReturnType<typeof jumping> | null = null, winds: ReturnType<typeof winding> | null = null, apart = 0, seenAt: readonly [x: number, y: number] | null = null;
   let ended: Act | null = null, won: Won | typeof SITS | null = null;
   let goes: Goes | null = null;
   // How far to its side of the middle its blow ends, in the rig's units, where it has said so.
@@ -525,8 +525,9 @@ export function makeCast(key: string, close = false, once = false, prints = fals
         root.scale.y *= pose.tall ?? 1;
       }
     }
-    if (jumps !== null && on !== null) {
-      const seen = jumps.goes([here, on.position.y / (on.scale.y || 1)], took, leant);
+    if ((jumps !== null || winds !== null) && on !== null) {
+      const seen = (jumps ?? winds)!.goes([here, on.position.y / (on.scale.y || 1)], took, leant);
+      apart = seen[0];
       seenAt = [on.position.x + (root.position.x + seen[0]) * on.scale.x, on.position.y + (root.position.y + seen[1]) * on.scale.y];
       return seen;
     }
@@ -556,8 +557,11 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   let waits: Pick<Figure, 'stale' | 'comes'> = {};
   if (hero !== null && hasBody()) {
     const here = bodyNow();
-    man = here === null ? makeStill() : here.makes(here.file, stoodStill && !prints, once, prints);
-    if (!prints) stoodStill = here === null;
+    // Not he who is stood for pictures that are taken once (stills.ts). Regression (2026-12-29, one visit in nine on a slow machine): his still had stood on the stage, so on the first
+    // card whose picture was taken he was going on from that, and stood there at rest on SURPRISE! for as long as the page was open; and on the stage he jumped, for he had been told already.
+    const plays = !prints && !once;
+    man = here === null ? makeStill() : here.makes(here.file, stoodStill && plays, once, prints);
+    if (plays) stoodStill = here === null;
     root.add(man.root);
     root.updateMatrixWorld(true);
     hero.dress(man, { unit: rig.scale.x, across: rig.position.x });
@@ -574,8 +578,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     }
   }
   // Whoever comes for him out of a painting (body/foes.ts): his body goes where the trained man's bones go, who is unseen from here on. Sized by that one, so the page's places for his health and his next move hold for both.
-  // Of her finger on ENTER (enter_key.ts) there is no photograph yet: it is her drawn hand, never all of her.
-  const foe = foeOf(kind), shots = hero !== null || kind === 'a3_enter' ? null : shotsOf(foe ?? kind, whoOf(key), small);
+  const foe = foeOf(kind), shots = hero !== null ? null : shotsOf(foe ?? kind, whoOf(key), small);
   if (shots !== null) {
     // A thing that is no man is taken off the stage whole, measured as it is by now, and its photographs go where it goes (`carried`).
     const him = foe === null ? null : (trained as Trained | null);
@@ -588,8 +591,9 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     // Both who speak stand at the left of everybody; Ruth, who is in no fight, speaks in her second and is afraid with him in her third.
     const ruth = foe === 'ruth';
     filmed = SEEN_AS[foe ?? Object.entries(FIRST_NAMES).find(([, figure]) => figure === kind)?.[0] ?? kind] ?? {};
-    if (filmed.jumps === true && !small) {
-      jumps = jumping();
+    if (filmed.winds === true && !small) winds = winding();
+    if (filmed.jumps === true && !small) jumps = jumping();
+    if (jumps !== null || winds !== null) {
       // Nor does it tip over as it strikes. The stage tips and moves whoever strikes once it has asked how he stands, so this is worked out as it is drawn.
       const drawn = carried.updateMatrix.bind(carried);
       carried.updateMatrix = () => {
@@ -620,7 +624,8 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     const seenTo = fighting(jumps !== null);
     const poses = (leans: number): Pose => {
       // One that jumps is home again before the stage is done.
-      const does = seenTo(mood, jumps?.back() === true ? 0 : leans, last);
+      const seen = seenTo(mood, jumps?.back() === true ? 0 : leans, last), does = seen === 1 && winds?.holds() === true ? 0 : seen;
+      wearing?.winds?.(winds?.much() ?? 0);
       if (does !== 1) blow = null;
       return does === 1 ? (blow ??= now(filmed.hits) ?? 1) : does || (now(filmed.as) ?? 0);
     };
@@ -651,7 +656,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
   if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, heeds: (what) => { heeds = what; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { planted: true as const, face: man.face, shades: man.shades, ...(man.makes === undefined ? {} : { makes: man.makes }), ...(man.lit === undefined ? {} : { lit: man.lit }), ...(man.shoes === undefined ? {} : { shoes: man.shoes }) }), ...waits };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
-  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(strikes === null ? {} : { reach: () => Math.abs(strikes! * rig.scale.x + middle.x) }), ...(ape === null && wearing === null ? {} : { planted: true as const }), ...(wearing === null ? {} : { trails: false as const }), ...waits };
+  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(strikes === null ? {} : { reach: () => Math.abs(strikes! * rig.scale.x + middle.x) }), ...(ape === null && wearing === null ? {} : { planted: true as const }), ...(wearing === null ? {} : { trails: false as const }), ...(jumps === null && winds === null ? {} : { apart: () => apart }), ...waits };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

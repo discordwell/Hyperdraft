@@ -391,7 +391,7 @@ const commands = commandsAt(false), commandsAll = commandsAt(true);
  */
 export const SLAMS = "slams";
 /** How far short of his middle the one with the door stands, and what is under his livery, in its own heights; when the blow leaves, of the 500 to it; and how many steps he takes each way. */
-const DOOR = 0.24, TIDE = 0.76, SWUNG = 425;
+const DOOR = 0.24, TIDE = 0.57, SWUNG = 425;
 export const STEPS = 2;
 /** Quicker and quicker to the blow. */
 const strikes = (t: number, from: number): number => (max(0, t - from) / (500 - from)) ** 2;
@@ -801,7 +801,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   gate_guard: "braced",
   extra_dog: "braced",
   pole: "braced",
-  runner: "looms",
+  runner: "braced",
   rats: "heaps",
   third_chair: "braced",
   tapper: "braced",
@@ -824,7 +824,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   head: "braced",
   vents: "crouches",
   white: "braced",
-  quiet: "looms",
+  quiet: "braced",
   copy: "cocks",
   patient: "braced",
   // The small fry, by the blow where they have more than one (2026-12-24; fodder/).

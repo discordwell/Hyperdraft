@@ -32,7 +32,7 @@ export const CREDITS: Credits = [
     title: "Story",
     lines: [
       { line: `The game's setting and the things in it come from the SCP Wiki and the many authors who write it, under CC BY-SA 3.0. ${SHARED}`, page: BY_SA },
-      { line: "Content relating to the SCP Foundation, including the SCP Foundation logo, is licensed under Creative Commons Sharealike 3.0 and all concepts originate from https://scpwiki.com/ and its authors.", page: `${WIKI}/licensing-guide` },
+      { line: "Content relating to the SCP Foundation, including the SCP Foundation logo, is licensed under Creative Commons Sharealike 3.0 and all concepts originate from https://scpwiki.com/ and its authors. The signs on the last gate, the front door, the storm drains' wall and the landing pad are drawn after that logo.", page: `${WIKI}/licensing-guide` },
       ...BIBLE_CREDITS,
       { line: "The SCP Wiki and its authors have not endorsed this game.", page: null },
     ],

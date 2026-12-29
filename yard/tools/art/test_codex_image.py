@@ -260,7 +260,7 @@ class StandIn(unittest.TestCase):
             return [x for v in value for x in self.absolute(v)]
         return [value] if isinstance(value, str) and (os.path.isabs(value) or str(self.home) in value) else []
 
-    # Regression (2026-12-27): with the plan's allowance used up, a batch painted on from the credits the login holds and said nothing.
+    # Regression (2026-12-27): with the plan's allowance used up, a batch painted on and said nothing. (This login holds no credits; with some it goes on, since the 28th.)
     def test_with_the_plans_allowance_used_up_the_next_picture_waits_until_it_starts_anew(self):
         anew = time.time() + 3
         os.environ["FAKE_CODEX_USED"] = self.env["FAKE_CODEX_USED"] = f"96:{anew}"

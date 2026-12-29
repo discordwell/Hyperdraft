@@ -4,7 +4,7 @@
 // (story.ts), whatever build that was told in; a run whose story nobody can tell any more shows what its last line says.
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { useStore } from "../app/context.tsx";
 import type { Later } from "../app/later.ts";
 import { useLater } from "../app/later.ts";
@@ -37,6 +37,7 @@ import type { KeptRun } from "./shelf.ts";
 import { keptDrawer } from "./shelf.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold, TurnTold } from "./story.ts";
 import { logOf, tellKept, useFar, useTold } from "./telling.ts";
+import { dealsOf } from "./deals.ts";
 import { sameBuild } from "./tell.ts";
 import { DELETE_WORDS, KEEP_WORDS, TOLD_WORDS } from "./words.ts";
 
@@ -374,7 +375,7 @@ function Turn({ turn, phone }: { readonly turn: FightTold["turns"][number]; read
 }
 
 function Fight({ fight, story, phone }: { readonly fight: FightTold; readonly story: KeptStory; readonly phone: boolean }) {
-  const { glyphs } = useStore().game, line = fightLine(fight, glyphs);
+  const { glyphs, words } = useStore().game, line = fightLine(fight, glyphs);
   return (
     <div data-kept-fight={fight.result ?? ""} className="col" style={{ gap: 6 }}>
       <div style={ROW}>
@@ -388,7 +389,7 @@ function Fight({ fight, story, phone }: { readonly fight: FightTold; readonly st
       </div>
       {fight.turns.length > 0 && (
         <div style={{ ...ROW, gap: 4 }}>
-          <small style={{ opacity: 0.8 }}>{wordOf(glyphs, "health")} by turn</small>
+          <small style={{ opacity: 0.8 }}>{wordOf(glyphs, "health")} by {words.turn ?? "turn"}</small>
           {fight.turns.map((t) => (
             <Turn key={t.n} turn={t} phone={phone} />
           ))}
@@ -449,26 +450,27 @@ function Offer({ offer, story, phone }: { readonly offer: OfferTold; readonly st
   const took = [...(offer.got.cards ?? [])], out = (i: number): CardKey | null => (i < 0 ? null : took.splice(i, 1)[0]!);
   // Of two alike on offer, as many are ringed as were taken. One that came better than it lay there is the same card, and stands as it came.
   const same = offer.cards.map((c) => out(took.indexOf(c))), taken = same.map((t, i) => t ?? out(took.findIndex((k) => cardOf(k) === cardOf(offer.cards[i]!))));
-  // What a visit to a shop cost in all is no price of the one card given away there (a player, 2026-12-28: "−225 Out" beside it).
-  const { gold, ...things } = offer.got, paid = offer.shop && gold !== undefined;
+  const shown = { cards: taken.flatMap((t) => t ?? []), relics: offer.relics }, { cards, relics, others, all } = dealsOf(offer, taken);
+  const priced = (key: string, price: number | undefined, thing: ReactNode): ReactNode => (price === undefined ? <Fragment key={key}>{thing}</Fragment> : <span key={key} data-kept-price="" className="col" style={{ alignItems: "center", gap: 2 }}>{thing}<Change of="gold" n={price} line={price < 0 ? `You paid ${-price} for it.` : undefined} /></span>);
+  const sum = all !== null && (
+    <div style={ROW}>
+      {offer.each !== undefined && <small style={{ opacity: 0.8 }}>In all</small>}
+      <Change of="gold" n={all} line={all < 0 ? `You paid ${-all} here.` : undefined} />
+    </div>
+  );
   return (
     <div data-kept-offer={offer.shop ? "shop" : ""} className="col" style={{ gap: 6 }}>
-      <div style={ROW}>
-        {offer.cards.map((c, i) => (
-          <Face key={i} face={story.faces[taken[i] ?? c]} phone={phone} taken={taken[i] !== null} />
-        ))}
-        {offer.relics.map((r) => (
-          <Relic key={r} id={r} story={story} size={phone ? 36 : 40} left={offer.got.relics?.includes(r) !== true} />
-        ))}
+      <div style={{ ...ROW, ...(offer.each === undefined ? {} : { alignItems: "flex-start" }) }}>
+        {offer.cards.map((c, i) => priced(`card ${i}`, cards[i], <Face face={story.faces[taken[i] ?? c]} phone={phone} taken={taken[i] !== null} />))}
+        {offer.relics.map((r, i) => priced(`relic ${r}`, relics[i], <Relic id={r} story={story} size={phone ? 36 : 40} left={offer.got.relics?.includes(r) !== true} />))}
       </div>
-      {paid && (
-        <div style={ROW}>
-          <Change of="gold" n={gold} line={gold < 0 ? `You paid ${-gold} here.` : undefined} />
+      {offer.each === undefined && sum}
+      {others.map((d, i) => (
+        <div key={i} data-kept-deal="" style={ROW}>
+          <Gains got={d} story={story} phone={phone} shown={shown} />
         </div>
-      )}
-      <div style={ROW}>
-        <Gains got={paid ? things : offer.got} story={story} phone={phone} shown={{ cards: taken.flatMap((t) => t ?? []), relics: offer.relics }} />
-      </div>
+      ))}
+      {offer.each !== undefined && sum}
     </div>
   );
 }

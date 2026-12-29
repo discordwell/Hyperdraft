@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import * as THREE from "three";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
 import { open } from "../../../../packages/shell/node/figures.ts";
 import { figureOf as readFigure, type Figure } from "../../../../packages/shell/src/cinema/figure/read.ts";
@@ -27,7 +27,8 @@ import { FOES as THINGS, keyOf } from "../../mechanics/cage/foes/index.ts";
 import { foeFight, type ThingPut } from "../../test/helpers/foe-fight.ts";
 import { bodies, landsAt, roomOf } from "../aim.ts";
 import { cagedLines } from "../shares.ts";
-import { ROOMS, figureDrawn, figureScale, look } from "../art.tsx";
+import { figureDrawn, figureScale, look } from "../art.tsx";
+import { ROOMS } from "../rooms.ts";
 import { DRESS } from "../dress.tsx";
 import { ringAround } from "../fight.tsx";
 import client from "../index.tsx";
@@ -38,7 +39,7 @@ import { BONES as HIS_BONES } from "../skin/body/bones.ts";
 import { shotsOf } from "../skin/body/film-files.ts";
 import { FOES, foeIs, foeOf, type FoeId } from "../skin/body/foes.ts";
 import { MOUTHS } from "../skin/body/faces.ts";
-import { bodyIs } from "../skin/body/man.ts";
+import { bodyComing, bodyIs } from "../skin/body/man.ts";
 import { makeOne, type One } from "../skin/body/one.ts";
 import { BONES, worn } from "../skin/body/worn.ts";
 import { roomNamed } from "../skin/brush.ts";
@@ -53,6 +54,7 @@ import { pictureOr } from "../skin/outline.ts";
 import { OUTLINES } from "../skin/outlines.ts";
 import { Painted } from "../skin/painted.tsx";
 import { placeIn, roomPhoto } from "../skin/photo-files.ts";
+import { OFF_PAGE } from "../skin/photo.ts";
 import { TALL, placeFor, type Body, type Room } from "../skin/places.ts";
 import { dressedAs } from "../skin/prisoners.ts";
 import { pose } from "../skin/set.ts";
@@ -67,7 +69,7 @@ import { boxAt, plainly, storeAt } from "./page.tsx";
 import { BY_RULE, COMMAND, KEYS, writeTables } from "./tables.ts";
 
 const WRITES = process.env["TABLES"] === "write";
-it.runIf(WRITES)("the tables are written anew", writeTables, 600_000);
+it.runIf(WRITES)("the tables are written anew", writeTables, 1_800_000);
 
 /** A canvas that writes down what is done with its pen, and what the browser does to it. */
 type Made = { readonly canvas: HTMLCanvasElement; readonly done: string[]; readonly lose: () => void };
@@ -275,7 +277,7 @@ describe.skipIf(WRITES)("the outlines", () => {
   const HAVE = KEYS.filter((key) => OUTLINES[key] !== undefined);
   // Whoever stands in a body out of a file is measured by that, not by the man drawn in code under it, whom nobody sees.
   const WORN = new Map((Object.keys(FOES) as FoeId[]).map((id) => [id, id === "a3_gate_one" ? PORTER : `enemy/beast_${id}`]));
-  beforeAll(wearBodies);
+  beforeAll(wearBodies, 240_000);
   afterAll(() => WORN.forEach((_, id) => foeIs(id, null)));
   const atRest = (key: string): Cast => { const f = madeOnce(key); lives(f)(1); return f; };
 
@@ -566,6 +568,9 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
   // nobody, jaws that shut past him at the picture's edge.
   it("whoever strikes him has it on him as each blow lands, neither short of him nor past him, and off him between two; the machine and O5 do it from where they stand", () => {
     const wrong: string[] = [];
+    // Each in the photograph he strikes in: the Doorman was measured by the coat he holds out as he stands (2026-12-28).
+    OFF_PAGE.here = true;
+    onTestFinished(() => void (OFF_PAGE.here = false));
     for (const [key, pose, of] of STRIKE) {
       const m = modelOf(key === "scp_3125" ? caughtPart() : foeFight([key], ["duck"]).s), who = thingFigure(standing(m).find((e) => (e.enemy as string).endsWith(key))!.uid as unknown as number);
       for (const { size, box } of TWO) {
@@ -830,6 +835,17 @@ describe.skipIf(WRITES)("the bodies out of files", () => {
     }
     return readFigure(scene, []);
   }
+
+  // Regression (2026-12-29): on a slow line his still stood on the stage first, and the first card whose picture was taken after that had him going on from it: at rest on SURPRISE!, for the whole visit.
+  it("has him go on from his still on the stage alone, and not where a picture is taken of him once", () => {
+    const goesOn: boolean[] = [];
+    bodyComing(null);
+    makeCast("hero", true);
+    bodyIs(body(), (file, after, once) => (goesOn.push(after), makeOne(file, after, once)));
+    makeCast("hero", true, true);
+    makeCast("hero", true);
+    expect(goesOn).toEqual([false, true]);
+  });
 
   it("carry him through every motion he has: no joint lost, no sole in the floor, no hand further off than his arm is long, one mouth", () => {
     let one: One | null = null;

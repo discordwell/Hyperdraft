@@ -9,6 +9,7 @@ import { isFilm } from "../film.ts";
 import type { Mood } from "../kit.ts";
 import type { Man } from "../man.ts";
 import type { Picture } from "../photo.ts";
+import { isMissed } from "../photo.ts";
 import type { Stance } from "../foe-acts.ts";
 import { unsqueezed } from "../unsqueezed.ts";
 import type { Worn } from "./foes.ts";
@@ -44,14 +45,15 @@ const BREATHES = { much: 0.0055, every: 3.7 } as const, SHIFTS = { much: 0.006, 
 const LAG = { pulls: 190, stills: 15, most: 0.09 } as const;
 
 const BENDS = `
-  uniform float breath, shift, lag, looks, bends, drops;
+  uniform float breath, shift, lag, looks, bends, drops, wind;
   vec3 bent(vec3 at, float up){
     if (bends >= 1.) return at;
     float over = smoothstep(max(.12, bends), 1., up), loose = bends > .12 ? smoothstep(bends, bends + .1, up) : 1.;
     float off = (up - .7) / .11, chest = loose * exp(-off * off), head = smoothstep(.82, .9, up);
     at.x += (shift + lag * over) * over + breath * chest * (at.x > 0. ? 1. : -1.) * .5;
     at.y += loose * breath * smoothstep(.45, .8, up);
-    at.x += looks * head;
+    at.x += looks * head + wind * .13 * up * up;
+    at.y -= max(0., wind) * .045 * up;
     return at;
   }
 `;
@@ -106,6 +108,8 @@ export type Seen = {
   readonly as?: Partial<Record<Stance, Pose>>;
   /** The one its blow is seen in, where it was so before it. */
   readonly hits?: Partial<Record<Stance, Pose>>;
+  /** Flesh: it draws its weight back before it strikes, and is held there for a moment. */
+  readonly winds?: true;
   /** How far it is gone from the picture, and how much larger it is, while it is so. */
   readonly gone?: Partial<Record<Stance, number>>;
   readonly grown?: Partial<Record<Stance, number>>;
@@ -129,18 +133,20 @@ export type Seen = {
 };
 export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   // SCP-9192 a puddle, SCP-4743 with its air out, SCP-650 in another pose each turn: nobody has ever seen it move.
-  squonk: { as: { puddle: 2, sleeps: 3 } },
+  squonk: { winds: true, as: { puddle: 2, sleeps: 3 } },
   balloons: { as: { popped: 2, sleeps: 3 } },
   tapper: { as: { pose_1: 1, pose_3: 1 }, bendsFrom: 1, jumps: true },
   // SCP-966 is gone while the next card misses it, and SCP-1779 fatter by what it has eaten.
-  shoes: { gone: { unseen: 0.86 } },
-  lizard: { grown: { fed_1: 0.06, fed_2: 0.06, fed_3: 0.06 } },
+  shoes: { winds: true, gone: { unseen: 0.86 } },
+  // The people, and what else is flesh or as soft.
+  moth: { winds: true }, guard: { winds: true }, chair: { winds: true }, hands: { winds: true }, third_chair: { winds: true }, captain: { winds: true }, a2_security: { winds: true }, penguin: { winds: true },
+  lizard: { winds: true, grown: { fed_1: 0.06, fed_2: 0.06, fed_3: 0.06 } },
   // He of SCP-738 over his desk; the jeeps; and the door SCP-303 leans out of, which stands in two places at once.
   gold: { bendsFrom: 0.55, jumps: true },
   scout: { as: { sleeps: 3 }, bendsFrom: 1 },
   // Asleep in a room one hand long, as SCP-9192, SCP-4743 and the jeeps are.
-  gorilla: { as: { sleeps: 3 } },
-  bear: { as: { sleeps: 3 } },
+  gorilla: { winds: true, as: { sleeps: 3 } },
+  bear: { winds: true, as: { sleeps: 3 } },
   hut: { as: { sleeps: 3 } },
   twin: { bendsFrom: 1, jumps: true },
   // The bosses. The Grey Man's hand is out while the next card costs one of the hand, and the same exposure caught him twice before.
@@ -160,12 +166,24 @@ export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   pin: { bendsFrom: 1 },
   // The corridor in the Doorman's coat, a door of it open for each card at work (mechanics/cage/ring.ts), the nearest first, left and right by turns.
   a3_gate_one: { doors: [[-0.1, 0.205], [0.795, 1.1], [0.205, 0.31], [0.69, 0.795], [0.31, 0.375], [0.632, 0.69], [0.375, 0.42]] },
-  a2_brass: { bendsFrom: 1 },
+  a2_brass: { as: { sleeps: 3 }, bendsFrom: 1 },
+  // Act 2's: flesh, and what is of tin. SCP-058's sting is longer each turn, and it is hardly there while the next card misses it; those SCP-049 has made are down on their knees in the cage.
+  a2_robot: { bendsFrom: 1 },
+  a2_grub: { winds: true }, a2_gull: { winds: true }, a2_ink: { winds: true }, a2_quiet: { winds: true }, a2_scp_106: { winds: true },
+  // Who shoots or screams from his place is in his blow at once: the shot was seen after it had hit (filmed, 2026-12-29).
+  a2_hawk: { bendsFrom: 0.55 },
+  a2_patient: { winds: true, as: { lies: 2 } },
+  a2_vents: { winds: true, gone: { hides: 0.7 }, grown: { sting_2: 0.05, sting_3: 0.05, sting_4: 0.05 } },
   a2_scp_914: { as: { gapes: 1 }, bendsFrom: 1, upright: true },
-  a2_scp_049: { as: { writes: 2 } },
-  a2_hider: { gone: { order: 0.6 } },
-  a3_corgi: { grown: { grown_1: 0.06, grown_2: 0.06, grown_3: 0.06, grown_4: 0.06 } },
-  a3_crab: { as: { claw_in: 1 } },
+  a2_scp_049: { as: { writes: 3 } },
+  a2_hider: { winds: true, as: { sleeps: 3 }, gone: { order: 0.6 } },
+  a3_corgi: { winds: true, as: { sleeps: 3 }, grown: { grown_1: 0.06, grown_2: 0.06, grown_3: 0.06, grown_4: 0.06 } },
+  a3_crab: { winds: true, as: { claw_in: 1 } },
+  // Act 3's. SCP-7566 has its door out while it would take the cage's; SCP-1175's statues have their horns down while another might be the next one in; SCP-682 lies back
+  // against the ground in the cage and as it grows back; and the alligator is in one puddle, and then in another.
+  a3_squid: { winds: true, as: { measures: 1, sleeps: 3 } }, a3_goat: { winds: true, as: { shoulders: 1, sleeps: 3 } }, a3_scp_682: { winds: true, as: { coiled: 2, knits: 2 } },
+  a3_extra_dog: { winds: true }, a3_scp_035: { winds: true }, a3_pole: { winds: true }, runner: { winds: true },
+  a3_scrap: { bendsFrom: 1 }, a3_gator: { as: { sleeps: 3 }, bendsFrom: 1, jumps: true },
   a3_truck: { bendsFrom: 1 },
 };
 /**
@@ -205,6 +223,37 @@ export function jumping(): { readonly goes: (at: Spot, took: number, leans: numb
     },
   };
 }
+/**
+ * Flesh before its blow: it draws its weight back where it stands and is held there for a moment, while the stage has it on its way already, and is
+ * at him with the blow in the time that is left, so no turn is longer for it. Not who shoots or strikes from his place: he is in his blow for less time
+ * than he would be held. `much`: how far it is drawn back, 1 all the way, and thrown forward under 0.
+ */
+export function winding(): { readonly goes: (at: Spot, took: number, leans: number) => Spot; readonly much: () => number; readonly holds: () => boolean } {
+  let home: Spot = [0, 0], was: Spot = home, since: number | null = null, off = false, stays = false;
+  const ease = (x: number): number => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+  return {
+    // Asked while it is in its blow, and in the first moment before `goes` knows of that.
+    holds: () => !stays && (since === null || since < WINDS.holds),
+    much: () => (since === null || stays ? 0 : since < WINDS.holds ? ease(since / WINDS.back) : since < WINDS.holds + WINDS.goes ? 1 - 1.5 * ease((since - WINDS.holds) / WINDS.goes) : -0.5 * (1 - ease((since - WINDS.holds - WINDS.goes) / WINDS.rests))),
+    goes(at, took, leans) {
+      if (leans <= LEANS) {
+        [since, home, was, off, stays] = [null, at, at, false, false];
+        return [0, 0];
+      }
+      if (took > 0) off ||= Math.hypot(at[0] - was[0], at[1] - was[1]) / took > SETS_OFF.speed;
+      was = at;
+      since = since === null ? 0 : since + Math.max(0, took);
+      if (!off && since > SETS_OFF.within) stays = true;
+      if (stays) return [0, 0];
+      const there = Math.min(1, Math.max(0, (since - WINDS.holds) / WINDS.goes)) ** 2;
+      return [(home[0] - at[0]) * (1 - there), (home[1] - at[1]) * (1 - there)];
+    },
+  };
+}
+/** Whoever goes over is off at this speed at the least, in his heights a second, within so many seconds; a lunge on the spot is slower. */
+const SETS_OFF = { speed: 3, within: 0.04 } as const;
+/** So long, in seconds, it takes to draw back; until it is let go; to be at him, which the stage is a quarter of a second after it set off; and to come to rest. */
+const WINDS = { back: 0.075, holds: 0.13, goes: 0.095, rests: 0.25 } as const;
 /** How far, in its heights, it lunges at the least, and in how many seconds after it drew back. */
 const LUNGES = { far: 0.2, within: 0.15 } as const;
 /** How much of its way home it still has as it is seen to be there. */
@@ -238,7 +287,7 @@ export function fighting(jumps: boolean): (mood: Mood, leans: number, at: number
 
 /** `him`: the drawn man whose hips he goes with, null for a thing that is no man. `root`: what he stands in, his feet half its height under its middle. `pose`: which of his he is in at a moment. `looks`: which way whoever speaks stands from him, -1 to 1, 0 for nobody. One whose second or third is not here yet stays as he stands. `goes`: whether he goes where the drawn man's hips go; one who is photographed in a stance of his own does not. */
 export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly Picture[], pose: (leans: number) => Pose, looks: () => number, goes = true, { bendsFrom = 0, copies = [], doors = [], lever, rolls, upright }: Seen = {}, inside: readonly [shut: Picture, open: Picture] | null = null, places: (() => Placed) | null = null): Worn {
-  const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 }, bends: { value: bendsFrom }, drops: { value: 0 } };
+  const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 }, bends: { value: bendsFrom }, drops: { value: 0 }, wind: { value: 0 } };
   const each = shotsIn(shots), made = (shot: Shot, k: number) => sheet(shot, shots.high, uniforms, pictures[k]!.texture, him === null ? THING_EXPOSED : EXPOSED, lever?.at[k]);
   const all = each.map(made), group = new THREE.Group();
   // Those behind him go over into the next picture as he does, and nobody measures him by them.
@@ -271,7 +320,8 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
   group.add(...behind.flatMap(({ of }) => of), ...all);
   root.add(group);
   const hips = new THREE.Vector3(), head = new THREE.Vector3(), seen = all.map((_, k) => Number(k === 0));
-  const reads = (): number => { if (him === null) return 0; root.updateWorldMatrix(true, true); return root.worldToLocal(him.pelvis.getWorldPosition(hips)).x; };
+  // By what `root` hangs in, for `root` itself may be held back from where the stage has him.
+  const reads = (): number => { if (him === null) return 0; root.updateWorldMatrix(true, true); return (root.parent ?? root).worldToLocal(him.pelvis.getWorldPosition(hips)).x; };
   const rest = reads();
   const light = new THREE.Color(1, 1, 1), pale = new THREE.Color();
   // Two in one room do not breathe as one.
@@ -283,8 +333,8 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
       const took = Math.min(0.05, Math.max(0, time - last)), still = time === 0;
       last = time;
       // Which of them he is in, and how far into it.
-      const wants = pose(leans), to = pictures[wants]?.here === true ? wants : 0;
-      if (to !== wants) pictures[wants]?.hurry();
+      const wants = pose(leans), his = pictures[wants], to = his?.here === true ? wants : 0;
+      if (his?.here === false) isMissed(his.hurry());
       all.forEach((one, k) => {
         const on = Number(k === to);
         seen[k] = still || took === 0 ? on : seen[k]! + Math.max(-1, Math.min(1, on - seen[k]!)) * Math.min(1, took / TURNS);
@@ -322,6 +372,9 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
         uniforms.lag.value += speed * took;
       }
       was = here;
+    },
+    winds(much) {
+      uniforms.wind.value = much;
     },
     drops(teeth) {
       uniforms.drops.value = teeth * (lever?.tooth ?? 0);

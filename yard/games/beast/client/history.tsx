@@ -252,7 +252,7 @@ export const HISTORY_TIPS = {
 } as const;
 
 /** The place each act's plan is of (story 5.2), as the sheet's title block names it. */
-const PLACES = ["The Deep Cells", "The Offices", "The Yard"] as const;
+const PLACES = ["The Deep Cells", "The Offices", "The Way Out"] as const;
 const placeOf = (act: number): string => PLACES[act - 1] ?? `Act ${act}`;
 
 // ---- a past plan --------------------------------------------------------------------------------------------------------

@@ -13,6 +13,7 @@ import { hisFace } from "./paws.ts";
 import { SECTION_THINGS, buildSectionThing } from "./wiki-things.ts";
 import { SCP_OBJECTS } from "./scp-objects.ts";
 import type { Stance } from "../caged-how.ts";
+import { trophyPhotos } from "./photo-files.ts";
 
 // Each trophy as the object it is named for, built from the shapes the cast and his props are (kit.ts), and its picture
 // for a locker, the machine and the bag. The same object as its small drawing (art.tsx `TROPHY_DRAWN`), which the bar
@@ -416,7 +417,7 @@ function makeTrophies(): Omit<Pictures, "soon"> & { /** Has every one drawn in t
   return {
     of: (relic) => (none(relic) ? "none" : queue.of(nameOf(relic))),
     ask: (relic, told) => (none(relic) ? () => {} : queue.ask(nameOf(relic), told)),
-    soon: () => { if (!unavailable()) queue.soon([], [...SHELF, ...Object.keys(ROOM_THINGS), ...Object.keys(TROPHIES), ...Object.keys(CAGE_THINGS)]); },
+    soon: () => { if (!unavailable()) queue.soon([], [...SHELF, ...Object.keys(ROOM_THINGS), ...Object.keys(TROPHIES).filter((key) => trophyPhotos(key) === null), ...Object.keys(CAGE_THINGS)]); },
   };
 }
 export const trophies = makeTrophies();

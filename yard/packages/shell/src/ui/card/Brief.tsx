@@ -19,6 +19,8 @@ export const LOW = 90;
 /** From this width a low face's cost and foot stand side by side at its top; narrower, the foot goes under. */
 const ABREAST = 52;
 const FOOT = 26;
+/** Between a name and the frame at its two sides, where a face is not low, in px. */
+const CLEAR = 2;
 
 const step = (px: number, wrap = false, more: Partial<NameStep> = {}): NameStep => ({ px, wrap, ...more });
 const TIGHT = { track: "-0.04em" } as const;
@@ -50,12 +52,13 @@ export function BriefFace(props: { readonly face: CardFace; readonly w: number; 
   useLayoutEffect(() => {
     const el = name.current;
     if (el === null) return;
-    const fits = el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1;
+    // Regression (a phone player, 2026-12-28): a name a pixel too long stood in the frame of its card, the last letter cut.
+    const fits = el.scrollWidth <= el.clientWidth + (low ? 1 : 0) && el.scrollHeight <= el.clientHeight + 1;
     if (!fits) setFit({ key, step: now + 1 });
     else if (fit.key !== key) setFit({ key, step: now });
   }, [key, now]);
   const inner = w - 2 * edge;
-  const line: CSSProperties = s === undefined ? {} : { ...nameBox(s), ...(low ? { paddingTop: 1, paddingBottom: 1, lineHeight: 1.05 } : {}), maxHeight: (s.wrap ? 2.3 : 1.2) * s.px + 0.3 * s.px, textAlign: "center", fontSize: s.px, fontWeight: 750, letterSpacing: s.track ?? 0, textTransform: "none" };
+  const line: CSSProperties = s === undefined ? {} : { ...nameBox(s), ...(low ? { paddingTop: 1, paddingBottom: 1, lineHeight: 1.05 } : { marginInline: CLEAR }), maxHeight: (s.wrap ? 2.3 : 1.2) * s.px + 0.3 * s.px, textAlign: "center", fontSize: s.px, fontWeight: 750, letterSpacing: s.track ?? 0, textTransform: "none" };
   return (
     <>
       <div style={{ position: "absolute", left: edge, right: edge, top: edge, bottom: low || foot === null ? edge : FOOT + edge, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: low ? 5 : 3 }}>

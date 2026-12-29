@@ -85,6 +85,7 @@ export function makeStage(style:Cinema): Theatre {
       rises:who=>scene.rises(who),
       strikes:who=>scene.strikes(who),
       manned:who=>scene.manned(who),
+      apart:who=>scene.apart(who)*(director.rigs.get(who)?.height??0),
       answers:who=>scene.answers(who),
       watches:who=>scene.watches(who),
       front:(who,pose,using=null,by=null,to)=>{ const rig = director.rigs.get(who), reach = rig !== undefined && pose.startsWith("attack") ? scene.reach(who,rig.art,using,by,to) : null; return rig === undefined || reach === null ? null : reach*UNIT*rig.height; },

@@ -24,6 +24,7 @@
 
 import type { ArtTable, Drawn, Rect, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
+import { ROOMS } from "./rooms.ts";
 import type { FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { GIVES_WAY } from "./unlocks.ts";
@@ -40,7 +41,7 @@ import { DIRECTOR, PIZZA_BOX, PORTER, SIDE_DOOR, SMUDGE } from "./skin/names.ts"
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import type { View } from "./framing.ts";
 import { PAGE_KEPT, carriedOn, layIn } from "./framing.ts";
-import { placeIn, roomPhoto } from "./skin/photo-files.ts";
+import { placeIn, roomPhoto, trophyPhotos } from "./skin/photo-files.ts";
 import type { Wholes } from "./whole.ts";
 import { DAY_ONE, wholeOf, wholesIn, withPainting } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
@@ -361,8 +362,8 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a3_big_moth: 0.95,
   beast_a3_storm_arm: 0.91,
   beast_a3_gate_guard: 1.15,
-  beast_a3_extra_dog: 0.74,
-  beast_a3_extra_dog_up: 0.74,
+  beast_a3_extra_dog: 1.0,
+  beast_a3_extra_dog_up: 1.0,
   beast_a3_pole: 1.0,
   // The small fry (2026-12-24): on all fours and half a man high, both of them, and a man as tall as the others.
   // A squad as high as a hand, a ball knee-high and its pins a little higher; and two that hang in the air, the floor under them reckoned in.
@@ -371,7 +372,7 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_king: 0.36,
   beast_pin: 0.42,
   beast_balloons: 0.88,
-  beast_a3_scrap: 1.05,
+  beast_a3_scrap: 0.8,
   beast_gorilla: 0.46,
   beast_penguin: 0.5,
   beast_a2_suit: 0.92,
@@ -384,21 +385,22 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_squonk: 0.48,
   beast_a2_robot: 0.6,
   beast_a2_brass: 0.54,
-  beast_a2_ink: 1.0,
+  beast_a2_ink: 0.5,
   beast_a2_grub: 1.0,
   beast_a2_hawk: 0.98,
-  beast_a2_hider: 1.3,
+  beast_a2_hider: 0.76,
   beast_a2_snake: 1.15,
   beast_a3_squid: 1.0,
   beast_a3_corgi: 1.2,
   beast_a3_goat: 1.15,
   beast_a3_gator: 0.42,
-  beast_a3_truck: 1.3,
+  beast_a3_truck: 1.1,
   beast_a3_crab: 1.15,
   // The figure pass (2026-12-21): the bosses, the famous SCPs and SCP-3125's things, which stood at one size (0.7) before.
   beast_grey: 1.0,
   beast_scp_173: 0.98,
-  beast_scp_096: 0.92,
+  // A third taller than a man as it stands; seldom, for it sits (2026-12-28, by the wiki's 2.38 m).
+  beast_scp_096: 1.2,
   beast_scp_1048: 0.5,
   beast_bear: 0.34,
   // Its ears are as long as its neck and its head together; its body is as large as it was at 0.86 (2026-12-25).
@@ -414,7 +416,7 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a2_scp_106: 0.76,
   beast_a3_scp_079: 0.91,
   beast_a3_scp_035: 0.95,
-  beast_a3_scp_682: 1.25,
+  beast_a3_scp_682: 0.78,
   beast_a3_gate_two: 1.34,
   // Whom he lets in (2026-12-26): a man in a helmet, and the one in his furnace again at half the size.
   beast_a3_celebrant: 1.0,
@@ -906,7 +908,7 @@ function actPlateOf(caseId: string): string | null {
 /** The flat plate a fight stands before where the 3D cannot be: its room's, or its act's hall for a room that has none (the Old Wing, the later acts' rooms). */
 const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] !== undefined || roomNamed(key) === null ? key : (actPlateOf(Object.keys(ROOMS).find((c) => roomOf(c) === key) ?? "") ?? ART.hall));
 /** A room as it was filmed, by its backdrop's key (skin/photo-files.ts): in the wiki and where the 3D cannot be as on the 3D stage. */
-export const filmed = (key: string): string | null => (key.startsWith("bg/") ? (roomPhoto(placeIn(key))?.url ?? null) : null);
+export const filmed = (key: string): string | null => (key.startsWith("bg/") ? (roomPhoto(placeIn(key))?.url ?? null) : key.startsWith("relic/") ? (trophyPhotos(key.slice("relic/".length))?.still ?? null) : null);
 /** The title's hall by its lamps alone, where a page has neither the picture nor its small copy. */
 const titleDusk: Drawn = ({ w, h }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}"><radialGradient id="g" cx="52%" cy="50%" r="60%"><stop offset="0" stop-color="#4a4d42"/><stop offset="1" stop-color="#141510"/></radialGradient><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
 const drawnBackdrop = (key: string): Drawn => (key === ART.title ? titleDusk : key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-")));
@@ -969,131 +971,6 @@ export const stage: StageTable = {
   pool: "rings",
   // The fight's picture stays standing under what a won fight pays (room-behind.tsx), and as a lost run ends (rewind.tsx).
   pages: ["fight", "reward", "service", "ending"],
-};
-
-/**
- * The rooms of the Deep Cells that are not the hall, by the piece whose fight stands in it (content/fights.ts), each the
- * style's plate `bg.cells.<room>` (compose/grounds.py `ROOMS`): the laundry's dryers, the boiler room, the showers, the
- * padded cell, the isolation room's blank walls, the room with no door, the deep store's crates, the prize cupboard, the
- * gym's wall bars, the night shift's lockers and Cell Nine's tally. The rest stand in the hall: on the block, down the
- * block, in its cells' doorways. Regression (the three lookers, T7 r5 to r7; LN165): every fight stood in the one
- * corridor, the laundry and Cell Nine too.
- */
-export const ROOMS: Readonly<Record<string, string>> = {
-  beast_laundry: "laundry",
-  beast_barricade: "boiler",
-  beast_showers: "showers",
-  beast_padded: "padded",
-  beast_eyes: "isolation",
-  beast_more: "isolation",
-  beast_fire_door: "fire_door",
-  beast_crates: "crates",
-  beast_prizes: "cupboard",
-  // 2026-12-22: Lost Property is where the cup came from.
-  beast_lost: "cupboard",
-  beast_gym: "gym",
-  beast_lockers: "lockers",
-  beast_cell_nine: "nine",
-  // 2026-12-23, asked for so: most fights of a floor stood in the hall, whichever a run opened with too. One of these opens it.
-  beast_catcher: "stair",
-  beast_drains: "drains",
-  beast_wheels: "swing_doors",
-  beast_moths: "light_well",
-  beast_drain: "own_cell",
-  beast_pair: "next_door",
-  beast_guards: "corner",
-  beast_chairs: "lengthwise",
-  beast_coat_rack: "coat_rack",
-  beast_room_096: "cube",
-  beast_room_1048: "bench",
-  beast_third_chair: "rammed_door",
-  beast_a2_quiet_room: "quiet",
-  beast_a2_late: "control",
-  beast_a2_surgery: "ward",
-  beast_a3_radio: "radio",
-  beast_a3_machine_room: "levers",
-  beast_a3_reptile: "tank",
-  beast_a2_filing: "filing",
-  beast_a2_canteen: "canteen",
-  beast_a2_lift: "goods_lift",
-  beast_a2_post: "post_room",
-  beast_a2_clockworks: "clockworks",
-  beast_a2_rot: "rot",
-  beast_feeding: "kitchen",
-  beast_lift: "service_lift",
-  beast_tenant: "paper_cell",
-  beast_wish: "wish_cell",
-  beast_mirror: "mirror",
-  beast_a3_dogs: "lamp_post",
-  beast_a3_fence: "long_legs",
-  beast_a3_more: "last_van",
-  beast_a3_pole: "flagpole",
-  beast_a3_watchtower: "watchtower",
-  beast_a3_gatehouse: "gatehouse",
-  beast_a2_boss: "brass_lift",
-  // 2026-12-24, asked for so: a deep one, its seven steps seen at a glance.
-  beast_a2_boss_1471: "garage",
-  beast_a3_mask: "curtain",
-  beast_a2_nets: "shadow_board",
-  beast_a2_rats: "name_plate",
-  beast_a2_copies: "copier",
-  beast_a2_overtime: "night_shift",
-  beast_a2_mid: "spare_room",
-  beast_a2_department: "no_department",
-  beast_a3_kept: "scanner",
-  beast_boss: "last_wall",
-  // 2026-12-23: the wing at the end of the block, for the thing that has been in it ten thousand years.
-  beast_years: "old_wing",
-  // 2026-12-23, asked for so: the Offices' fights that are told in a place of their own.
-  beast_a2_meeting: "meeting",
-  beast_a2_lab: "lab",
-  beast_a2_lab_last: "lab_last",
-  beast_a2_typing: "speakers",
-  beast_a2_desk: "typing",
-  beast_a2_burned: "burned",
-  beast_a2_white_room: "white_room",
-  // The Yard's.
-  beast_a3_floodlights: "floodlights",
-  beast_a3_kennels: "kennels",
-  beast_a3_bowls: "kennels",
-  beast_a3_storm_drains: "storm_drains",
-  beast_a3_dock: "dock",
-  // 2026-12-23: the corridor before its chamber, half mopped.
-  beast_room_173: "chamber",
-  // 2026-12-24: the small fry's fights, in rooms that were built for others.
-  beast_gorillas: "cloakroom",
-  beast_balloons: "party",
-  beast_huts: "neighbours",
-  beast_change: "cupboard",
-  beast_league: "gym",
-  beast_good_time: "good_time",
-  beast_small_arms: "ramp",
-  beast_hold_these: "corner_balloons",
-  beast_a2_lunch: "canteen",
-  beast_a2_casual: "tailor",
-  beast_a3_parts: "helipad",
-  beast_a3_assembly: "gatehouse",
-  // 2026-12-25: more Fights, and those with who got out, in rooms that were built for others.
-  beast_a2_cash: "night_shift",
-  beast_a2_birthday: "meeting",
-  beast_a2_waiting: "ward",
-  beast_out_173: "cupboard",
-  beast_out_096: "corner_balloons",
-  beast_out_1048: "bench",
-  beast_a2_out_173: "filing",
-  beast_a2_out_914: "post_room",
-  beast_a2_out_049: "ward",
-  beast_a2_out_106: "rot",
-  beast_a3_marquee: "long_legs",
-  beast_a3_cash: "scanner",
-  beast_a3_raining: "storm_drains",
-  // Not under the lamp post (2026-12-25): SCP-173 stands before the post and its hood, and the man who sits up there looked hanged.
-  beast_a3_out_173: "floodlights",
-  beast_a3_out_914: "last_van",
-  beast_a3_out_049: "kennels",
-  beast_a3_out_079: "levers",
-  beast_a3_out_035: "curtain",
-  beast_a3_out_682: "tank",
 };
 
 /**

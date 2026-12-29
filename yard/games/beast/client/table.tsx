@@ -902,7 +902,8 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     const box = boxOf(s, size(uid).reach);
     stands.set(s.id, s);
     homes.push(box);
-    lines.set(uid, { x: box.x, y: Math.round(s.feet.y), w: box.w, h: PLATE_H });
+    // The computer stands where its room's photograph has it (skin/machine.ts), near the picture's edge.
+    lines.set(uid, { x: box.x, y: Math.round(s.feet.y), w: Math.min(box.w, win.x + win.w - box.x), h: PLATE_H });
     things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });
   }
   const doors: Stand[] = [];

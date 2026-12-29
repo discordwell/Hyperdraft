@@ -5,11 +5,12 @@
 // any more shows what its last line says.
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ActNo, CardFaceView, CaseId, RelicId } from "@yard/core";
 import type { CityDistrict } from "@yard/content-noir";
 import { DISTRICT_IDS, noir, noirCity, whereOf } from "@yard/content-noir";
 import { SURE_MS } from "../../../../shell/src/app/starts.ts";
+import { dealsOf } from "../../../../shell/src/kept/deals.ts";
 import { fileName, saveFile } from "../../../../shell/src/kept/file.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold } from "../../../../shell/src/kept/story.ts";
 import { useFar, useTold } from "../../../../shell/src/kept/telling.ts";
@@ -344,7 +345,8 @@ function Turn({ turn }: { readonly turn: FightTold["turns"][number] }) {
   return (
     <span {...tip} className="kept-turn num" data-kept-turn={turn.n}>
       <small>{turn.n}</small>
-      <b data-got={turn.cost < 0 || undefined}>{turn.cost === 0 ? "" : signed(-turn.cost)}</b>
+      {/* Regression (players by hand, 2026-12-28): the box of a turn that cost nothing was empty, as if it had not been told. */}
+      <b data-got={turn.cost <= 0 || undefined}>{turn.cost === 0 ? "0" : signed(-turn.cost)}</b>
     </span>
   );
 }
@@ -440,15 +442,44 @@ function Offer({ offer, story, act }: { readonly offer: OfferTold } & Of) {
   // Of two alike on offer, as many are ringed as were taken.
   const took = [...(offer.got.cards ?? [])];
   const taken = offer.cards.map((c) => ((i) => i >= 0 && took.splice(i, 1).length > 0)(took.indexOf(c)));
-  return (
-    <div data-kept-offer={offer.shop ? "shop" : ""}>
-      <div className="kept-row">
-        {offer.cards.map((c, i) => ((face) => face !== null && <CardPicture key={i} face={face} act={act} as={taken[i]! ? "taken" : "left"} />)(faceOf(story, c)))}
-        {offer.relics.map((r) => (
-          <Relic key={r} id={r} story={story} act={act} as={offer.got.relics?.includes(r) === true ? "taken" : "left"} />
-        ))}
-        <Gains got={offer.got} story={story} act={act} shown={offer} />
+  const { cards, relics, others, all } = dealsOf(offer, offer.cards.map((c, i) => (taken[i]! ? c : null)));
+  const priced = (key: string, price: number | undefined, thing: ReactNode): ReactNode =>
+    price === undefined ? <Fragment key={key}>{thing}</Fragment> : (
+      <span key={key} className="kept-priced" data-kept-price="">
+        {thing}
+        <Change of="coin" n={price} line={`You paid ${-price} for it.`} />
+      </span>
+    );
+  const things = (
+    <>
+      {offer.cards.map((c, i) => ((face) => face !== null && priced(`card ${i}`, cards[i], <CardPicture face={face} act={act} as={taken[i]! ? "taken" : "left"} />))(faceOf(story, c)))}
+      {offer.relics.map((r, i) => priced(`relic ${r}`, relics[i], <Relic id={r} story={story} act={act} as={offer.got.relics?.includes(r) === true ? "taken" : "left"} />))}
+    </>
+  );
+  // A reward, and a shop of before each deal was told: what it gave and cost stands in one row with what lay there.
+  if (offer.each === undefined)
+    return (
+      <div data-kept-offer={offer.shop ? "shop" : ""}>
+        <div className="kept-row">
+          {things}
+          <Gains got={offer.got} story={story} act={act} shown={offer} />
+        </div>
       </div>
+    );
+  return (
+    <div data-kept-offer="shop">
+      <div className="kept-row kept-shelf">{things}</div>
+      {others.map((d, i) => (
+        <div key={i} className="kept-row" data-kept-deal="">
+          <Gains got={d} story={story} act={act} shown={offer} />
+        </div>
+      ))}
+      {all !== null && (
+        <div className="kept-row">
+          <small>In all</small>
+          <Change of="coin" n={all} line={`You paid ${-all} there.`} />
+        </div>
+      )}
     </div>
   );
 }

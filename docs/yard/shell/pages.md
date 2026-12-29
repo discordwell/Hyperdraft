@@ -102,6 +102,8 @@ tomorrow's stand there side by side, with what changes marked. The look is the g
 />
 ```
 
+- **Which card got better is seen after it** (`src/ui/Better.tsx`), with nothing to do for it: outside a fight, a card of the deck that a step made better stands over whatever page comes, turns over with its new words marked, and
+  goes to the deck's sign. Nobody waits: presses go through it, and the next one sends it off. A game with a film of its own says `better: "own"` in its client.
 - **It takes the room it is given**: what is left of a column, or a whole drawer. Name the drawer in `views.wide`, and give it a
   width on a phone by `views.drawerRoom`, for `wide` is a desk's alone.
 - Give it each card by itself: equal ones are put together (`onceEach`), by all that is seen of them or by `copy`. The list shows

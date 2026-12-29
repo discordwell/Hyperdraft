@@ -148,6 +148,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   wiki: { cardFace, meant: meantBy, why, thingPage: tipPage, foes: { stills, key: look.figureArt }, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
   upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
+  better: "own",
   coached,
   // Its first fight comes in as every later one does (2026-12-24: that was the lesson's end, which no longer lies before it).
   comesIn: true,

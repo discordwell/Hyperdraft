@@ -610,7 +610,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       {b.choice === null && <PhoneCaptions r={l.phone.caption} said={b.said} />}
       {m.told?.opens !== undefined && <LastOpens which={m.told.opens.on} l={l} u={0.7} />}
       <ScriptOver m={m} cut={cut} {...talkRoom} />
-      <RoomSays m={m} {...talkRoom} />
+      <RoomSays key={enc.case.id as string} m={m} {...talkRoom} />
       <GateSays m={m} l={l} px={14} w={230} />
       <Lamps m={m} l={l} />
       <Films m={m} />

@@ -33,6 +33,13 @@ export const himself = (url: string): Photo => ({ url, small: url === HIM ? SMAL
 export const personPhoto = (file: string): Photo | null => photoIn(PEOPLE, SMALL_PEOPLE, "./figures/film", file);
 export const roomPhoto = (room: string): Photo | null => photoIn(ROOMS, SMALL_ROOMS, "./rooms/film", room);
 
+const TROPHIES: Urls = import.meta.glob<string>("./trophies/film/*.webp", { query: "?url", import: "default", eager: true });
+/** A trophy's photographs by its id: as it stands, and, of one that lives (../trophy-lives.ts), as it is while its rule works; null for one with none. Each is made by art/film-trophy.py. */
+export function trophyPhotos(relic: string): { readonly still: string; readonly works: string | null } | null {
+  const file = (name: string): string | undefined => TROPHIES[`./trophies/film/${name}.webp`], key = relic.replace(/^beast_/, ""), still = file(key);
+  return still === undefined ? null : { still, works: file(`${key}_works`) ?? null };
+}
+
 /** The acts' halls, by their backdrops' keys. */
 const HALLS: Readonly<Record<string, string>> = { "bg/cells/hall": "hall_1", "bg/offices/filing": "hall_2", "bg/yard/gate": "hall_3" };
 /** A place's name among the photographs, by its backdrop's key: a room by its own, a hall by its act's. */

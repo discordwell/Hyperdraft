@@ -79,6 +79,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   upgradesOf,
+  better: "own",
   slice,
   cues: heard(cues),
   stage,

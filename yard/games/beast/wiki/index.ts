@@ -8,7 +8,7 @@
 // - `sectionTitles`: the two modules' sections by the player's words.
 // - `examples`, `exampleWords`: the rules' executable examples (examples/), each shown with the rules bible/rules.json
 //   says it shows, and the sentences for what the cage and the dares show in them (./examples.ts).
-// - `pictures`: the picture table, each thing's picture where the art run's final is named otherwise than its id;
+// - `pictures`: the picture table, each thing's picture where it is named otherwise than its id; `files`, the photographs;
 //   `drawings`, the people drawn in code where none is painted; `cardPictures`, what draws the cards' own shots.
 // - `credits`, `licence`, `basedOn`: the client's own list (../client/credits.ts), the notice that the wiki is shared
 //   under CC BY-SA 4.0 (./notice.ts), and the last boss's page linking its credit.
@@ -20,19 +20,23 @@ import type { MechChips } from "../../../packages/wiki/src/intents.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
+import { BOSSES_LATER } from "../client/acts.ts";
 import { CREDITS } from "../client/credits.ts";
 import { svg } from "../client/lines.ts";
+import { ROOMS } from "../client/rooms.ts";
+import shotsFile from "../client/skin/figures/film/shots.json" with { type: "json" };
 import { GREY_MAN_DRAWN } from "../client/skin/shut_in.ts";
 import { calledWhen } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { UNMET } from "../content/undealt.ts";
+import { firstOf } from "../content/units.ts";
 import { examples } from "../examples/index.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { exampleWords } from "./examples.ts";
 import { BASED_ON, LICENCE_LINE, NOTICE } from "./notice.ts";
-import { caseParts, enemyParts, letIn, mapStops, oneHandPays, runParts } from "./parts.ts";
+import { caseParts, enemyParts, letIn, mapStops, onPageAlone, oneHandPays, runParts } from "./parts.ts";
 import { READINGS, STRONG_DECK } from "./readings.ts";
 import { WAS } from "./was.ts";
 
@@ -67,36 +71,41 @@ const LOOSE_AHEAD = Object.values(game.content.map?.passed ?? {}).length > 0;
 /** The trophies a Lockers stop offers (content/map.ts, the kind that `does: "prize"`). */
 const STORES = Object.values(game.content.map?.kinds ?? {}).flatMap((k) => (k.does.does === "prize" ? [k.does.relics ?? 0] : []))[0];
 
-/**
- * Each fight's own room, by its case, as the client draws it (client/art.tsx `ROOMS`): the style's plate of that room in
- * the Deep Cells. Every other Act 1 fight stands in the hall, and each later act's on its act's plate (`ACT_PLATE`).
- */
-const ROOMS: Readonly<Record<string, string>> = {
-  beast_laundry: "laundry",
-  beast_barricade: "boiler",
-  beast_showers: "showers",
-  beast_padded: "padded",
-  beast_fire_door: "fire_door",
-  beast_crates: "crates",
-  beast_prizes: "cupboard",
-  beast_gym: "gym",
-  beast_lockers: "lockers",
-  beast_cell_nine: "nine",
+/** The photographs the game is played in (client/skin/photo-files.ts), by the keys the wiki names them by: a path from the repo's root each. */
+const FILM = "yard/games/beast/client/skin";
+const HALLS: Readonly<Record<number, string>> = { 1: "hall_1", 2: "hall_2", 3: "hall_3" };
+const LAST: readonly string[] = BOSSES_LATER.cases.last;
+/** The place each fight stands in, as the client has it (client/art.tsx `stage`). */
+const placeOf = (id: string, act: number): string => (LAST.includes(id) ? "containment" : (ROOMS[id] ?? HALLS[act]!));
+const PLACES = new Set([...Object.values(HALLS), ...Object.values(game.content.cases).map((c) => placeOf(c.id, c.act))]);
+
+type Standing = { readonly stands: { readonly file: string } };
+/** Who has a photograph of himself standing there, by his kind (client/skin/figures/film/shots.json); of several alike, the first. */
+const SHOTS = shotsFile as unknown as Readonly<Record<string, Standing>>;
+const standing = (id: string): string | null => {
+  const kind = firstOf(id).replace(/^beast_(?:a[23]_)?/, ""), its = SHOTS[kind] ?? SHOTS[`${kind}-1`] ?? SHOTS[firstOf(id).replace(/^beast_/, "")];
+  return its === undefined ? null : its.stands.file;
 };
-const ACT_PLATE: Readonly<Record<number, string>> = { 1: "bg/cells/hall", 2: "bg/offices/filing", 3: "bg/yard/gate" };
 
 /**
  * The picture table (W1 r1, looker-rules F1, looker-screen 1: no page showed a picture): each key the wiki names whose
- * art run final is named otherwise, as the client draws it: every fight's place, its room's plate or its act's; and the
- * people the style drew, by their figures. A card has its own shot (`cardPictures`), as in the game.
+ * picture is named otherwise: every fight's place, by its photograph (2026-12-28: they had stood as drawn plates, all of an act's the
+ * same one, since the game itself was filmed); and the people the style drew, by their figures. A card has its own shot
+ * (`cardPictures`), as in the game.
  */
 const PICTURES: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, ROOMS[c.id] === undefined ? ACT_PLATE[c.act]! : `bg/cells/${ROOMS[c.id]!}`])),
+  ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, `place/${placeOf(c.id, c.act)}`])),
   "person/beast_keeper": "char/keeper/idle",
   "person/beast_runner": "char/runner/idle",
   // The Doorman comes back in one shape, whomever he brings (2026-12-26, BRIEF 5.69).
   "char/beast_a3_gate_chains/idle": "char/beast_a3_gate_two/idle",
   "char/beast_a3_gate_fire/idle": "char/beast_a3_gate_two/idle",
+};
+
+const FILES: Readonly<Record<string, string>> = {
+  "bg/cells/hall": `${FILM}/rooms/film/hall_1.webp`, "bg/offices/filing": `${FILM}/rooms/film/hall_2.webp`, "bg/yard/gate": `${FILM}/rooms/film/hall_3.webp`,
+  ...Object.fromEntries([...PLACES].map((room) => [`place/${room}`, `${FILM}/rooms/film/${room}.webp`])),
+  ...Object.fromEntries(Object.keys(game.content.enemies).flatMap((id) => { const file = standing(id); return file === null ? [] : [[`char/${id}/idle`, `${FILM}/figures/film/${file}.webp`]]; })),
 };
 
 /** The Grey Man, of whom no final is painted, on his own page as the game's story draws him (2026-12-22). */
@@ -234,6 +243,7 @@ export const wikiData: PackWikiData = {
   // The rules that have an example: the floor the build never drops below (`pnpm wiki:check --game beast --raise-baseline`).
   baseline: fileURLToPath(new URL("./coverage.json", import.meta.url)),
   pictures: PICTURES,
+  files: FILES,
   drawings: DRAWINGS,
   cardPictures: "yard/games/beast/client/skin/plain/cards.ts",
   glyphs: GLYPHS,
@@ -251,6 +261,7 @@ export const wikiData: PackWikiData = {
     pays: (id) => oneHandPays(game, id),
     caseParts: (id) => caseParts(game, id),
     enemyParts: (id) => enemyParts(game, id),
+    onPageAlone: (id) => onPageAlone(game, id),
     runParts: runParts(game),
     stops: mapStops(game),
     was: WAS,

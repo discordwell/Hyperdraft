@@ -10,6 +10,8 @@ SCP Wiki's pages are under (CC BY-SA 3.0), which allows an adaptation under it.
 **The credit.** The game's setting and the things in it come from the SCP Wiki (https://scp-wiki.wikidot.com) and the
 many authors who write it. The game takes these entries by name:
 
+- The SCP Foundation logo, from the SCP Wiki, page licensing-guide, licensed under CC BY-SA 3.0.
+  The signs on the last gate, the front door, the storm drains' wall and the landing pad are drawn after it.
 - "SCP-3125" ("The Escapee") by qntm, from the SCP Wiki, page scp-3125, licensed under CC BY-SA 3.0. A fight of Act 3
   is based on it.
 - "There Is No Antimemetics Division" by qntm, from the SCP Wiki, page antimemetics-division-hub, licensed under CC

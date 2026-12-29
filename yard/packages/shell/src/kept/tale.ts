@@ -6,12 +6,11 @@
 // by what its engine says of each step (`Engine.marks`), its fights. A story is never changed in place. Pure: no DOM, no store.
 
 import type { RunLog, RunMark } from "@yard/protocol";
-import type { ActionKey, CardFace, Engine, EventOf, GameClient, GameShape, Log, ObsOf, Profiles, StateOf } from "../game.ts";
+import type { ActionKey, CardFace, Engine, EventOf, GameClient, GameShape, Log, ModelOf, ObsOf, Profiles, StateOf } from "../game.ts";
 import { offeredAs } from "../game.ts";
 import type { MapFacts } from "../page.ts";
 import type { FightsKept } from "../lookback/kept.ts";
 import { didBy } from "../session/did.ts";
-import type { SortCardView } from "../ui/sort.ts";
 import { plainFace } from "../ui/sort.ts";
 import type { CardLook, RelicLook, RunLook } from "./look.ts";
 import { lookOf, tierOf } from "./run-look.ts";
@@ -43,11 +42,17 @@ export function faceAt(printed: CardFace, tier: number, above: () => readonly Ca
   return faces.find((f) => f.tier === tier) ?? (faces.some((f) => f.tier !== undefined) ? null : (faces[raises - 1] ?? null));
 }
 
+/** A card as the game draws it with `tier` raises, or null where it says nothing of it. `obs`: the state it is held in. */
+export function drawnAs<G extends GameShape>(game: Pick<Tells<G>, "sort" | "wiki" | "upgradesOf">, c: CardLook, obs: ObsOf<G>, model: () => ModelOf<G>): CardFace | null {
+  const { sort, wiki, upgradesOf } = game, own = sort === undefined || sort === "own" ? undefined : sort.face?.({ uid: 0, ...c }, obs), printed = own ?? wiki?.cardFace?.(c.card) ?? null;
+  return own !== undefined || printed === null ? printed : faceAt(printed, tierOf(c), () => upgradesOf?.(printed, model()));
+}
+
 /** What of a card's key is the card, whatever its tier. */
 const cardOf = (key: CardKey): string => key.replace(/\+\d+$/, "");
 
 /** A deck by what tells its cards apart: each its number, and where it has none, the how manieth of its kind it is. */
-function byNumber(deck: readonly CardLook[]): ReadonlyMap<string, CardLook> {
+export function byNumber(deck: readonly CardLook[]): ReadonlyMap<string, CardLook> {
   const seen = new Map<CardKey, number>();
   return new Map(
     deck.map((c) => {
@@ -121,11 +126,8 @@ class Teller<G extends GameShape> {
   /** A card's key, and with it the card as it was seen last. Regression (a player by hand, 2026-12-28): it stood as it was seen first, and in one deck cards from before a relic had their old cost beside others with the new one. */
   private face(c: CardLook, obs: ObsOf<G>): CardKey {
     const key = keyOf(c);
-    const { sort, wiki, upgradesOf } = this.game, tier = tierOf(c), card: SortCardView = { uid: 0, ...c };
-    const own = sort === undefined || sort === "own" ? undefined : sort.face?.(card, obs);
-    const printed = own ?? wiki?.cardFace?.(c.card) ?? null;
-    const face = own !== undefined || printed === null ? printed : faceAt(printed, tier, () => upgradesOf?.(printed, this.model() as never));
-    this.put({ faces: { ...this.now.faces, [key]: { ...(face ?? plainFace(card)), uid: 0, id: c.card, tier } } });
+    const face = drawnAs(this.game, c, obs, () => this.model() as never) ?? plainFace({ uid: 0, ...c });
+    this.put({ faces: { ...this.now.faces, [key]: { ...face, uid: 0, id: c.card, tier: tierOf(c) } } });
     return key;
   }
 
@@ -274,7 +276,9 @@ class Teller<G extends GameShape> {
   }
 
   private chosen(key: ActionKey, a: RunLook, b: RunLook, before: ObsOf<G>, named: boolean, got: Got): void {
-    const { offers, act, map } = a;
+    // What is paid on a page of its own, as for a card that goes, is of the visit it comes back to. Regression (2026-12-28): "In all" stood over a price it had not counted.
+    const back = a.offers === undefined && got.gold !== undefined && b.offers?.shop === true && this.now.offer === `${b.act}:${b.map?.at ?? b.day}:shop`;
+    const { act, map } = a, offers = back ? b.offers : a.offers;
     if (offers !== undefined) {
       const { shop, cards, relics } = offers, sig = `${act}:${map?.at ?? a.day}:${shop ? "shop" : [...cards.map(keyOf), ...relics.map((r) => r.relic)].join()}`;
       if (this.now.offer !== sig) {
@@ -282,7 +286,10 @@ class Teller<G extends GameShape> {
         this.put({ offer: sig });
       }
       const { parts } = this.stop, at = parts.findLastIndex((p) => p.t === "offer"), open = parts[at];
-      if (gave(got) && open?.t === "offer") this.setStop({ ...this.stop, parts: parts.map((p, i) => (i === at ? { ...open, got: added(open.got, got) } : p)) });
+      if (!gave(got) || open?.t !== "offer") return;
+      // A visit that an older build has begun to tell has no deals of its own, and goes on so.
+      const each = !shop || (open.each === undefined && gave(open.got)) ? {} : { each: [...(open.each ?? []), got] };
+      this.setStop({ ...this.stop, parts: parts.map((p, i) => (i === at ? { ...open, got: added(open.got, got), ...each } : p)) });
       return;
     }
     const goes = goesOn(a, b);
@@ -312,7 +319,7 @@ class Teller<G extends GameShape> {
 }
 
 /** Two steps' gains as one's. */
-function added(a: Got, b: Got): Got {
+export function added(a: Got, b: Got): Got {
   const n = (k: "hp" | "most" | "gold") => ((a[k] ?? 0) + (b[k] ?? 0) === 0 ? {} : { [k]: (a[k] ?? 0) + (b[k] ?? 0) });
   const l = (k: "cards" | "gone" | "better" | "relics" | "lost") => (a[k] === undefined && b[k] === undefined ? {} : { [k]: [...(a[k] ?? []), ...(b[k] ?? [])] });
   return { ...n("hp"), ...n("most"), ...n("gold"), ...l("cards"), ...l("gone"), ...l("better"), ...l("relics"), ...l("lost") };
