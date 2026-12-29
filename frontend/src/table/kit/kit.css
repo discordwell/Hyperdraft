@@ -184,7 +184,7 @@
 .t-table[data-asked] .t-board :is([data-say], [title], [data-titled], [role=img], .t-stat):not([data-thing], [data-look], .t-place) { pointer-events: auto !important; } /* for the one question of what is drawn at a point (kit/signs.ts) */
 .t-read-face { flex: none; align-self: center; width: calc(100% * var(--fit, 1)); }
 /* A phone on its side: the words of a card stand beside it, both on the same foot. */
-.t-read[data-abreast] { flex-direction: row; align-items: flex-end; } .t-read[data-abreast] > .t-read-face { align-self: flex-end; } .t-read[data-abreast] > .t-read-words { flex: 1 1 0; box-sizing: border-box; max-height: inherit; margin: 0; }
+.t-read[data-abreast] { flex-direction: row; align-items: flex-end; } .t-read[data-abreast] > .t-read-face { align-self: flex-end; } .t-read[data-abreast][data-turned] { flex-direction: row-reverse; } .t-read[data-abreast] > .t-read-words { flex: 1 1 0; box-sizing: border-box; max-height: inherit; margin: 0; }
 .t-read-words { position: relative; display: grid; align-content: start; gap: 6px; padding: 10px 14px 12px; background: var(--t-panel); color: var(--t-panel-ink); font: 500 16px/1.32 var(--t-font); text-wrap: pretty; }
 .t-read[data-pinned] .t-read-words { min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .t-whole { white-space: nowrap; }

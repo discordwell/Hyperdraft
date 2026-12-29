@@ -41,7 +41,7 @@ export function Hand({ deals = false }: { deals?: boolean }) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <Fan className={deals ? 'fi-hand fi-deals' : 'fi-hand'} fan={0} above>{(c) => <Waiting id={c.id} nth={you.hand.indexOf(c.id)} />}</Fan>;
+  return <Fan className={`fi-hand${deals ? ' fi-deals' : ''}${you.hand.length > 7 ? ' fi-many' : ''}`} fan={0} above>{(c) => <Waiting id={c.id} nth={you.hand.indexOf(c.id)} />}</Fan>;
 }
 
 /** So long the first hand is held out once more, with what came for the cards that were given back, in ms; `leaves` in index.tsx keeps the first turn waiting as long. */

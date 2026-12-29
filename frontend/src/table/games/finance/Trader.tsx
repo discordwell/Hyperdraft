@@ -40,15 +40,16 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
   if (!places) return null;
   const back = old ? repay.find((m) => m.x === 1) : undefined, not = locked ? repay.find((m) => m.x === old + 1) : undefined;
   const { slip: width, more } = plate(lay, room, places, debt);
-  const box = { '--slip': `${width || (lay.phone ? 17 : lay.side ? 32 : 27) * lay.u}px` } as CSSProperties;
+  const box = { '--slip': `${width || (lay.phone ? 17 : lay.side ? 46 : 27) * lay.u}px` } as CSSProperties;
   const put = (move: Move | undefined, key: string | number, slip: JSX.Element) =>
     move ? <MoveButton key={key} move={move} twice={move.kind === 'repay'} className="fi-slip-button" says={slipDoes(move)}>{slip}</MoveButton> : <span key={key}>{slip}</span>;
   const will = num((preview?.board as FinanceBoard | undefined)?.cards[id]?.debt_taken_this_turn) ?? locked;
-  if (!width) { // no room for each: one slip with the sum, and one with how many more it can take, whose place stays when there is no more
+  if (!width) { // no room for each: one slip with the sum, and one with how many more it can take, whose place stays when there is no more. On a phone held sideways it is always so, the one
+    // over the other and as large as Attack and Health: seven abreast had a 7 there of 7 px (2026-12-29)
     return (
       <span className="fi-credit" style={box}>
         {debt > 0 && put(back ?? not, 'debt', <Slip locked={will > 0 && will === debt}>{debt}</Slip>)}
-        {more && put(borrow[0], 'more', <Slip open className={borrow.length ? 'fi-now' : places > debt ? '' : 'fi-full'}>{places - debt > 1 ? places - debt : undefined}</Slip>)}
+        {more && put(borrow[0], 'more', <Slip open className={borrow.length ? 'fi-now' : places > debt ? '' : 'fi-full'}>{places - debt > (lay.side ? 0 : 1) ? places - debt : undefined}</Slip>)}
       </span>
     );
   }
@@ -232,7 +233,7 @@ export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; g
   const foot = (phone ? 14 : side ? 30 : 26) * u;
   const turned = who === 'foe' && (lined || comes !== null) && !LOOKS_LEFT.test(card.draw); // theirs come from the right
   const edge = who === 'foe' ? spot.x : lay.W - spot.x, kept = phone && (lined || comes !== null) ? Math.max(0, w * 0.56 + h * 0.1 + 3 * u - edge) * (who === 'foe' ? 1 : -1) : 0; // leaning forward it would put its head out of the window
-  const step = (spot.fights ?? (!lined ? 0 : who === 'you' ? -1 : 1)) * (phone ? 16 : 24) * u;
+  const step = (spot.fights ?? (!lined ? 0 : who === 'you' ? -1 : 1)) * (phone ? 16 : side ? 40 : 34) * u; // clearly out of the row
   const go = table.yours ? table.moves.find((m) => (m.kind === 'send' || m.kind === 'back') && m.source === id && m.why_not === null) : undefined;
   const wide = Math.max(w * 0.86, Math.min(spot.room * 0.92, (phone ? 70 : 150) * u));
   const { scale: fits } = plate(lay, spot.room, placesOf(card, debt), debt);

@@ -7,7 +7,7 @@ import { picture, sprite } from './art';
 import { fly, spray } from './bits';
 import { letsLoose } from './Breath';
 import { callOf } from './calls';
-import { blowOf, FLIES_MS, LOOKS_LEFT, RINGS_MS, SWELLS, gives, landsIn, letGo, path, wayOf, weightOf, type Way } from './blow';
+import { blowOf, FLIES_MS, LARGE_LOAN, LOOKS_LEFT, RINGS_MS, SWELLS, gives, landsIn, letGo, path, wayOf, weightOf, type Way } from './blow';
 import { Slip, Star } from './signs';
 import type { Burst, Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
@@ -203,11 +203,11 @@ export function Dues({ stood, burst, taken }: { stood: MutableRefObject<Map<stri
     const paid = (Array.isArray(beat.owes) ? beat.owes : []) as { id: string; n: number; to?: string }[], due = Math.min(6, paid.reduce((sum, o) => sum + o.n, 0));
     const side = beat.to === 'you' ? -0.55 : 0.55, flight = Math.max(170, Math.min(470, beatMs * 0.8)), apart = Math.min(240, beatMs * 0.35); // the first is there before the Capital goes, at any pace
     const ids = burst?.ids ?? [], last = ids.length - 1, string = last > 0 && beat.kind === 'burst' && beat.pair !== true, water = beat.water !== undefined, bangs = burst?.at ?? [], wide = base?.width || 1;
-    ids.forEach((id, i) => { // the more it owed, the louder
+    ids.forEach((id, i) => { // the larger it is and the more it owed, the louder; the smallest stays under a hit on somebody's Capital (`hits`)
       const at = stood.current.get(id), owed = at?.debt ?? 0, after = (still() ? bangs[i] - SWELLS : bangs[i]) / 1000, pan = string && at ? ((at.x + at.w / 2) / wide - 0.5) * 1.2 : side / 2;
       const small = at ? Math.max(-5, Math.min(5, (170 - at.w * 1728 / wide / (wide < 700 ? 2.2 : 1)) / 22)) : 0; // a whale bursts deeper than a roach
       if (string && i === last) say('boom', { after, pan: pan / 2, gain: Math.min(3, ids.length - 3) });
-      else say('fall', { after, pan, ...(string ? { gain: -3 + 3 * i / last, pitch: Math.min(7, i * 1.5) } : { gain: Math.min(4, owed) - 3, pitch: small }) });
+      else say('fall', { after, pan, ...(string ? { gain: -5 + 4 * i / last, pitch: Math.min(7, i * 1.5) } : { gain: Math.min(0, -3.5 - small * 0.6 + Math.min(4, owed) / 2), pitch: small }) });
       if (!i && !string) say('gasp', { after: 0.2, gain: Math.min(4, owed) - 4 });
     });
     const there = beatMs - 25; // of a string: all of it is at the banner
@@ -350,7 +350,11 @@ export function Numbers() {
     const comes = new MutationObserver((changes) => {
       for (const number of changes.flatMap((c) => [...c.addedNodes])) {
         const of = number instanceof HTMLElement && number.matches('.t-float') ? number.dataset.of ?? '' : '', stat = of.startsWith('stat:') ? find.current(of) : undefined;
-        const his = stat?.closest('.fi-trader');
+        const his = stat?.closest<HTMLElement>('.fi-trader');
+        if (his?.dataset.lent !== undefined && of.endsWith('.attack')) {
+          (number as HTMLElement).remove(); // the slip on him says it
+          continue;
+        }
         if (his) for (const [was, { stat: of }] of all) if (was !== number && his.contains(of) && was.dataset.step !== (number as HTMLElement).dataset.step) { was.remove(); all.delete(was); } // of what was done to him before nothing is left: -8, -1, +8 and +1 stood on one calf (2026-12-29)
         if (stat?.closest('.fi-trader')) all.set(number as HTMLElement, { stat, half: (number as HTMLElement).offsetWidth * 0.62, up: (number as HTMLElement).offsetHeight * 0.62 });
       }
@@ -363,6 +367,39 @@ export function Numbers() {
     };
   }, []);
   return <i ref={own} hidden />;
+}
+
+/** Much Debt taken at once: the slip with its number is clapped on the balloon, which is blown up by it stroke upon stroke, and then it goes in among his numbers. "Borrows 8" had 400 ms and
+ *  a small green number, and one found its 11 Attack when the turn was over (2026-12-29). */
+export function Loans() {
+  const { table: { beat, beats, beatMs, coming, lookingBack }, el } = usePlay<FinanceBoard>(), own = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = own.current, street = box?.closest<HTMLElement>('.fi'), much = beat?.kind === 'air' && !beat.good ? Number(beat.much) || 0 : 0;
+    if (!box || !street || much < LARGE_LOAN || lookingBack || still()) return;
+    const base = box.getBoundingClientRect(), u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1, ms = Math.max(640, Math.min(1100, beatMs)), strokes = Math.min(4, Math.ceil(much / 2));
+    for (const was of street.closest('.t-table')?.querySelectorAll<HTMLElement>('.t-float') ?? []) if (Number(was.dataset.lands) < performance.now() - 120) was.remove(); // what was before is over
+    for (const id of beat!.targets ?? []) {
+      const it = el(`thing:${id}`), air = it?.querySelector<HTMLElement>('.fi-air'), row = it?.querySelector<HTMLElement>('.fi-credit, .fi-row'), pin = it?.querySelector<HTMLElement>('.fi-pin');
+      if (!it || !air || !row || typeof air.animate !== 'function') continue;
+      it.dataset.lent = '';
+      setTimeout(() => delete it.dataset.lent, ms);
+      const swells = Array.from({ length: strokes }, (_, i): Keyframe[] => { const k = (i + 1) / strokes, at = 0.1 + 0.42 * k; return [{ scale: `${1 + 0.3 * k - 0.1} ${1 + 0.3 * k - 0.14}`, offset: at - 0.21 / strokes }, { scale: `${1 + 0.34 * k} ${1 + 0.34 * k}`, offset: at }]; }).flat();
+      air.animate([{ scale: '1' }, ...swells, { scale: '1.28', offset: 0.74, easing: 'ease-in-out' }, { scale: '1' }], { duration: ms });
+      over(it, 30, ms);
+      pin?.animate([{ scale: '1' }, { scale: '1', offset: 0.78 }, { scale: '1.55', offset: 0.88, easing: 'ease-in-out' }, { scale: '1' }], { duration: ms * 1.12 });
+      const a = air.getBoundingClientRect(), b = row.getBoundingClientRect(), slip = document.createElement('b'), tall = Math.max(70 * u, Math.min(130 * u, a.height * 0.62)) * (base.width < 700 ? 0.7 : 1);
+      slip.className = 'fi-lent';
+      slip.textContent = String(much);
+      Object.assign(slip.style, { height: `${tall}px`, fontSize: `${tall * 0.62}px` });
+      const at = `${a.left + a.width / 2 - base.left}px ${a.top + a.height * 0.52 - base.top}px`, home = `${b.left + b.width / 2 - base.left}px ${b.top + b.height / 2 - base.top}px`;
+      fly(box, slip, [
+        { translate: at, scale: '2', rotate: '-14deg', opacity: 0, easing: 'cubic-bezier(.3,0,.6,1)' }, { translate: at, scale: '.92', rotate: '-4deg', opacity: 1, offset: 0.1 }, { translate: at, scale: '1.16', rotate: '-4deg', opacity: 1, offset: 0.52 },
+        { translate: at, scale: '1.12', rotate: '-4deg', opacity: 1, offset: 0.76, easing: 'cubic-bezier(.5,0,.9,.5)' }, { translate: home, scale: '.3', rotate: '0deg', opacity: 1 },
+      ], { duration: ms });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat?.kind === 'air' && `${coming?.n}.${beats.length}`]);
+  return <div ref={own} className="fi-bits" aria-hidden />;
 }
 
 /** How much a blow or a bill takes: all of it, also where less was left; whole in the window at its largest, and alone, for the one before it is gone as it lands. Every
@@ -399,6 +436,8 @@ function comesToTheMiddle(street: HTMLElement, banner: HTMLElement, u: number, d
 }
 /** Before the others for so long; apart from the way it goes, which then runs on the compositor and is not late on a slow page: the number stood there before the banner had come. */
 export const over = (it: HTMLElement, zIndex: number, duration: number): Animation => it.animate([{ zIndex }, { zIndex }], { duration });
+/** A hit on somebody's Capital: what brings them nearer to losing is louder than a balloon that bursts beside it, the more so the more it takes (it was the other way round, 2026-12-29). */
+const hits = (n: number, how: { after?: number; pan: number }): Parameters<typeof say> => (n >= 7 ? ['slam', { ...how, gain: 1 + Math.min(1.5, (n - 7) / 3) }] : n >= 4 ? ['hit', { ...how, gain: n / 2 - 0.5 }] : ['graze', { ...how, gain: n - 1 }]);
 /** Light round the place, behind the two whom it is about. */
 function blazes(street: HTMLElement, at: { x: number; y: number }, wait: number) {
   const box = street.querySelector<HTMLElement>('.fi-behind'), it = document.createElement('i'), spot = `${at.x}px ${at.y}px`;
@@ -416,7 +455,7 @@ export function Losses() {
     const pan = who === 'you' ? -0.55 : 0.55;
     if (ends) say('slam', { pan: pan / 3, after: still() ? 0 : COMES_MS / 1000 });
     else if (beat.kind === 'bill') say('paid', { pan, gain: Math.min(3, lost - 4) }); // one sound for one loss
-    else say(lost >= 4 ? 'hit' : 'graze', { pan, gain: lost >= 4 ? -3 : 0 });
+    else say(...hits(lost, { pan }));
     const banner = el(`thing:${who}`), box = own.current, street = box?.closest<HTMLElement>('.fi');
     if (!banner || !box || !street || typeof banner.animate !== 'function') return;
     const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1, side = who === 'you' ? 1 : -1, r = banner.getBoundingClientRect(), base = street.getBoundingClientRect();
@@ -462,7 +501,8 @@ export function Blows() {
       const call = weight || !dealt ? callOf(board.cards[String(beat.striker)]?.draw) : null; // the small blows of a crowd have none
       if (call) say(call.voice, { gain: -2, pan: -pan / 2, pitch: call.pitch });
       if (!still()) say('swish', { after: wound / 1000 * 0.75, gain: weight * 2 - 4, pan: -pan / 2 });
-      say(!dealt ? 'bump' : side ? (['graze', 'hit', 'slam', 'slam'] as const)[weight] : (['bump', 'thump', 'thump', 'thump'] as const)[weight], { after, pan, gain: weight === 3 ? 2 : side ? 0 : weight - 1 });
+      if (side && dealt) say(...hits(weight === 3 ? 12 : dealt, { after, pan }));
+      else say((['bump', 'thump', 'thump', 'thump'] as const)[weight], { after, pan, gain: weight - 1 });
       if (side) say('coins', { after: weight === 3 && !still() ? holds / 1000 : after + 0.09, gain: Math.min(6, dealt) - 6, pan });
     };
     const box = own.current, street = box?.closest<HTMLElement>('.fi');

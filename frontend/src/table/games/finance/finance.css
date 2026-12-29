@@ -94,6 +94,7 @@
 .fi-doom svg { width: 74%; height: 74%; }
 /* How much a blow takes of the Capital, and a bill. The frame's small number at the edge of the banner says it no second time. */
 .fi-took { position: absolute; left: 0; top: 0; z-index: 3; width: max-content; font: 900 1em / 1 var(--t-display); letter-spacing: -.03em; color: #fff; -webkit-text-stroke: .13em #1d1430; paint-order: stroke fill; filter: drop-shadow(0 .05em .08em rgb(20 10 40 / .5)); pointer-events: none; }
+.fi-lent { position: absolute; left: 0; top: 0; z-index: 4; display: grid; place-items: center; aspect-ratio: .84; margin: 0; padding-top: .04em; background: linear-gradient(100deg, #e6403a, var(--red) 60%, #b91f27); clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 97%, 75% 100%, 50% 94%, 25% 100%, 0 97%, 4% 50%); color: var(--cream); font: 900 1em / 1 var(--t-display); transform: translate(-50%, -50%); pointer-events: none; }
 .fi-took[data-of=red] { -webkit-text-stroke-color: var(--red-2); }
 .t-table[data-game=finance] .t-float[data-of$='.capital'][data-way=bad] { display: none; }
 
@@ -231,7 +232,7 @@
 .fi .fi-trader:is(:hover, [data-aimed], [data-held], [data-acting], [data-does], [data-struck], :focus-visible) { z-index: 24; }
 .fi-body { position: absolute; z-index: var(--z); left: 0; right: 0; top: 0; height: var(--h); animation: fi-sway 5s steps(20) var(--sway) infinite alternate; transform-origin: 50% 160%; pointer-events: none; }
 /* Whoever of theirs strikes, or steps in between, turns to you. */
-.fi-body { transition: scale .2s ease-in-out, translate .2s ease-in-out; } .fi-trader[data-turned] .fi-body { scale: -1 1; }
+.fi-body { transition: scale .2s ease-in-out, translate .2s ease-in-out, filter .2s; } .fi-trader[data-turned] .fi-body { scale: -1 1; }
 .fi-trader[data-rest] .fi-body, .t-play[data-holding] .fi-body { animation-play-state: paused; }
 .fi-air { position: absolute; inset: 0; transition: transform .25s; transform-origin: 50% 100%; }
 .fi-air img { transition: left .3s cubic-bezier(.3, 1.9, .5, 1), top .3s cubic-bezier(.3, 1.9, .5, 1), width .3s cubic-bezier(.3, 1.9, .5, 1), height .3s cubic-bezier(.3, 1.9, .5, 1); }
@@ -254,6 +255,9 @@
 .fi-slip-button:hover:not([aria-disabled=true]) { transform: translateY(calc(2 * var(--u))) scale(1.12); }
 .fi-trader[data-who=foe] .fi-pin > img { transform: rotate(204deg); }
 :is(.fi-trader[data-rest] .fi-pin, .fi-pin.fi-lying) > img { transform: rotate(97deg); filter: brightness(1.5) saturate(.4) opacity(.8); }
+/* While an attack is being lined up the others of that side stand back, pale: seven in a row, and one could not see at a look who goes (2026-12-29). */
+.fi[data-marches=you] .fi-trader[data-who=you]:not([data-lined], [data-fights], [data-held], [data-aimed], :hover) :is(.fi-body, .fi-row), .fi[data-marches=foe] .fi-trader[data-who=foe]:not([data-lined], [data-fights], [data-held], [data-aimed], :hover) :is(.fi-body, .fi-row) { filter: saturate(.55) brightness(.72); }
+.fi-row { transition: filter .2s; }
 .fi-trader[data-lined] .fi-pin > img { transform: rotate(0) scale(1.12); filter: drop-shadow(0 0 5px #ffe27a); }
 .fi-trader[data-who=foe][data-lined] .fi-pin > img { transform: rotate(180deg) scale(1.12); }
 button.fi-pin { cursor: pointer; }
@@ -407,6 +411,7 @@ button.fi-pin { cursor: pointer; }
 .fi[data-phase=deal] .fi-controls .t-undo { display: none; }
 .fi-ask { position: relative; z-index: 44; } .fi-ask .t-choice { bottom: calc(212 * var(--u)); } /* over the hand, which one chooses by (2026-12-29) */
 .fi-ask .t-choice-one { width: calc(214 * var(--u)); }
+.fi > .fi-ask.t-goes:has([data-taken]) { z-index: 15 !important; } /* on its way out it lies over the Traders, as it did, and under the card that was taken: a Weasel stood on the cards (2026-12-29) */
 .fi-ask [data-look] { display: block; width: 100%; }
 
 /* ---- a card held up */
@@ -652,6 +657,9 @@ button.fi-pin { cursor: pointer; }
   .t-table[data-game=finance] .t-float { font-size: 25px; -webkit-text-stroke-width: 5px; }
   .fi-pin { width: calc(58 * var(--u)); font-size: calc(33 * var(--u)); } .fi-patch { width: calc(56 * var(--u)); font-size: calc(33 * var(--u)); outline-width: 1px; outline-offset: -3px; }
   .fi-coin { width: calc(48 * var(--u)); font-size: calc(28 * var(--u)); }
+  .fi-trader .fi-credit { flex-direction: column; gap: 1px; margin: calc(-18 * var(--u)) 0 calc(-12 * var(--u)); } .fi-trader .fi-credit .fi-slip { display: grid; width: var(--slip); height: calc(35 * var(--u)); aspect-ratio: auto; } .fi-trader .fi-credit .fi-slip svg { display: none; }
+  .fi-trader .fi-credit .fi-slip { border-radius: 3px; background: var(--red); box-shadow: 0 1px 2px rgb(40 8 30 / .5); } .fi-trader .fi-credit .fi-slip[data-open] { background: rgb(30 18 50 / .55); box-shadow: inset 0 0 0 1px rgb(255 250 240 / .5); } .fi-trader .fi-credit .fi-slip.fi-now[data-open] { box-shadow: inset 0 0 0 1.5px #fff; }
+  .fi-trader .fi-credit .fi-slip b, .fi-trader .fi-credit .fi-slip[data-open] b { font-size: calc(29 * var(--u)); } .fi-trader .fi-credit .fi-slip.fi-full { display: none; }
   .fi-tape { gap: calc(10 * var(--u)); padding-top: calc(10 * var(--u)); } .fi-tape::before { top: calc(9 * var(--u)); }
   .fi-flag-cloth { width: calc(108 * var(--u)); height: calc(64 * var(--u)); } .fi-flag-cloth small { display: none; } .fi-flag-cloth:has(small) { padding-top: 0; }
   .fi-flag[data-today] .fi-flag-cloth { width: calc(148 * var(--u)); height: calc(86 * var(--u)); }
@@ -673,10 +681,13 @@ button.fi-pin { cursor: pointer; }
   .fi-waiting .fi-row { bottom: calc(47 * var(--u)); gap: clamp(26 * var(--u), var(--t-step, 200px) - 88 * var(--u), 68 * var(--u)); } .fi-waiting :is(.fi-pin, .fi-patch) { width: calc(40 * var(--u)); font-size: calc(24 * var(--u)); }
   .fi-waiting-name, .fi-waiting-name[data-long] { --wide: max(var(--t-step), 120 * var(--u)); left: calc(50% - var(--wide) / 2); right: auto; width: var(--wide); top: calc(100% - 45 * var(--u)); bottom: auto; font-size: clamp(8.5px, calc(var(--t-step) * .15), calc(21 * var(--u))); line-height: 1; white-space: normal; text-wrap: balance; }
   .fi-hand .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transform: translate(var(--up-x), -22%) scale(1.12); }
+  /* Eight and more: no names, which ran into each other; each is larger instead, and says its name as it is touched (2026-12-29). */
+  .fi-many .fi-waiting-name { display: none; } .fi-many .fi-waiting-air { bottom: calc(26 * var(--u)); height: calc(120 * var(--u)); } .fi-many .fi-waiting .fi-row { bottom: calc(10 * var(--u)); gap: max(4 * var(--u), var(--t-step, 200px) - 106 * var(--u)); } .fi-many .fi-waiting .fi-coin { bottom: calc(102 * var(--u)); } .fi-many .fi-waiting :is(.fi-pin, .fi-patch) { width: calc(44 * var(--u)); font-size: calc(27 * var(--u)); }
   .fi-controls .t-button { font-size: calc(22 * var(--u)); } .fi-controls .t-controls .t-end > .t-again-word[data-loses] { bottom: calc(100% + 26px); } /* clear of Undo, the way back */
   .fi-toll .fi-slip b { font-size: calc(32 * var(--u)); }
-  .fi .fi-buried { width: calc(190 * var(--u)); } .fi-ask .t-choice-one { width: calc(248 * var(--u)); } .fi-ask .t-choice { bottom: calc(156 * var(--u)); } .t-table[data-game=finance] .fi-ask .t-choice.t-stuff { gap: 5px; padding: 15px 26px 28px; } .t-table[data-game=finance] .fi-ask .t-choice .t-choice-head { font-size: 17px; } .t-table[data-game=finance] .fi-ask .t-choice > .t-choice-by { width: 112px; right: calc(100% + 12px); }
+  .fi .fi-buried { width: calc(190 * var(--u)); } .fi-ask .t-choice-one { width: calc(248 * var(--u)); } .fi-ask .t-choice { bottom: calc(156 * var(--u)); } .t-table[data-game=finance] .fi-ask .t-choice.t-stuff { gap: 0; padding: 14px 24px 25px; translate: 62px 0; } .t-table[data-game=finance] .fi-ask .t-choice .t-choice-head { position: absolute; left: 50%; top: -11px; translate: -50% 0; padding: 0 12px 2px; border-radius: 9px; background: var(--cream); font-size: 16px; } .t-table[data-game=finance] .fi-ask .t-choice > .t-choice-by { width: 106px; right: calc(100% + 10px); } /* the Rates, both Capitals and the hand are what one chooses by: it lay over the four flags and the 36 (2026-12-29) */
   /* The first hand: as large as so many cards can be, and all of it can be read. */
+  .fi-first-bell { width: calc(112 * var(--u)); height: calc(112 * var(--u)); margin-left: calc(-56 * var(--u)); } /* before the flags, and over no card: it hung a second long before the middle one while one began to read (2026-12-29) */
   .fi-opening { gap: 7px; padding: 12px 0 40px; } .fi-opening h2 { order: 2; font-size: 16px; } /* at the button it goes with, and off the four flags */ .fi-opening > div { flex-wrap: nowrap; gap: 10px; }
   .fi .fi-first { width: min(150px, 57vh - 74px, calc((100vw - 34px) / var(--n) - 10px)); } .fi[data-phase=deal] .fi-controls { bottom: 14px; }
 }
