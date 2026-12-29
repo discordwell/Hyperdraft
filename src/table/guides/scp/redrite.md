@@ -11,7 +11,7 @@ Good: the Borrowed Lock, the Volunteer Bell, the Debt Chapel. The Broken Curfew 
 ## Lines
 
 - The Last Shepherd takes back two of what burned.
-- Rook Team Helix is 3 stronger against every door after the first. Walk through the outer door for 2 cards and let Helix break the inner one: so you get into a cell with two closed doors.
+- Rook Team Helix is 3 stronger against every closed door after the first. Walk through the outer door for 2 cards and let Helix break the inner one: so you get into a cell with two closed doors.
 - The Counterfeit Oracle goes to the hottest cell: a lie burns nothing and pays its heat. You have three.
 - The Hostile Benefactor lets a lie take your money first, 2 for each card. Play it when you have more money than cards.
 - The Debt Chapel pays 1 money for each burned card. Play it before the first burn.

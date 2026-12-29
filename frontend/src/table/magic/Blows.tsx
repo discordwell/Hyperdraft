@@ -97,6 +97,27 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
     setDrawn((now) => [...now, ...fresh]);
     setTimeout(() => setDrawn((now) => now.filter((d) => !fresh.includes(d))), Math.max(...fresh.map((d) => d.late)) + STAYS + 60);
   };
+  const dieOut = useRef<{ die: HTMLElement; was: HTMLElement } | null>(null);
+  /** The life that ends the match comes out of its corner to the middle of the table, large, in `ms`: there it is struck, and there it breaks, `after` that. Where its middle is then. */
+  const comesOut = (id: string, ms: number, after: number, life = board[id === board.you.id ? 'you' : 'foe'].life): ReturnType<typeof lay> => {
+    const was = el(`thing:${id}`)?.querySelector<HTMLElement>('.dr-die'), home = own.current?.getBoundingClientRect(), at = lay(id);
+    if (!was || !home || !at || dieOut.current || typeof was.animate !== 'function') return at;
+    const wide = home.height * (home.height < 460 ? 0.36 : 0.25), x = home.width / 2, y = home.height * 0.355, die = was.cloneNode(true) as HTMLElement;
+    die.classList.add('mx-great-die');
+    Object.assign(die.style, { left: `${x - wide / 2}px`, top: `${y - wide / 2}px`, width: `${wide}px` });
+    die.style.setProperty('--k', `${wide / at.w}`);
+    own.current!.append(die);
+    was.style.visibility = 'hidden';
+    dieOut.current = { die, was };
+    if (!still()) die.animate([{ transform: `translate(${at.x - x}px, ${at.y - y}px) scale(${at.w / wide})`, easing: 'cubic-bezier(.3,.7,.3,1)' }, { transform: 'none' }], { duration: ms, fill: 'backwards' });
+    const left = `${Math.min(0, life)}`;
+    setTimeout(() => {
+      die.dataset.broken = '';
+      const number = die.querySelector('b');
+      if (number) number.textContent = left;
+    }, still() ? 0 : after);
+    return { x, y, w: wide, h: wide };
+  };
   const pan = (x: number) => (x / (own.current?.clientWidth || 1)) * 1.2 - 0.6;
   const lying = () => own.current?.parentElement?.querySelectorAll<HTMLElement>(LIES) ?? [];
   const paper = (id: string) => [EDGES[frameOf(card(id))] ?? EDGES.C, '#fff6e2', EDGES[frameOf(card(id))] ?? EDGES.C];
@@ -107,16 +128,18 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
     const clock = clockOf(beatMs, beat), last = isLast(beat), { wind, lands, felt, over } = clock, moved = new Set<string>(), hits = beat.blows as Hit[], dying = new Set((beat.falls as string[] | undefined) ?? []), struck = new Set<string>();
     say('swing', { after: Math.max(0, wind - 20) / 1000 });
     if (last) say('brink');
+    const ending = last ? hits.map(([, to]) => to).find((to) => !card(to)) : undefined, out = ending ? comesOut(ending, wind * 0.8, felt) : null;
+    const lies = (id: string) => (out && id === ending ? out : lay(id));
     draw(hits.flatMap(([from, to, one], nth) => {
       // Several who come for a player at once are one blow to them: its light, its sound and its weight are of all together.
-      const a = lay(from), b = lay(to), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to), again = !whom && struck.has(to), n = whom ? one : hits.reduce((sum, [, t, m]) => sum + (t === to ? m : 0), 0);
+      const a = lay(from), b = lies(to), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to), again = !whom && struck.has(to), n = whom ? one : hits.reduce((sum, [, t, m]) => sum + (t === to ? m : 0), 0);
       if (!b) return [];
       struck.add(to);
       if (again) { /* heard already */ } else if (!whom && to === board.you.id) say('hurt', { after: lands / 1000, pan: pan(b.x), gain: last ? -3 : Math.min(3, n * 0.5 - 2) });
       else if (whom || !last) say(!whom || dies ? weigh(n, dies || n >= 4) : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan: pan(b.x), gain: Math.min(2, n * 0.4 - 1.5) });
       if (last && !whom && !again) { broke.current = true; say('slam', { after: lands / 1000, pan: pan(b.x), gain: 2 }); say('breaks', { after: felt / 1000, pan: pan(b.x) }); } // the last blow is one
       const mine: Omit<Drawn, 'key'>[] = whom || way === 'throw' ? [{ mark, x: b.x, y: b.y, from: way === 'throw' ? a : null, n: whom ? n : null /* a life says itself what it loses */, spent: !whom, size: Math.min(1.5, 0.8 + n * 0.09), late: lands, flew: lands - wind }] : [];
-      if (last && !whom && !again) mine.push({ mark: 'smash', x: b.x, y: b.y, from: null, n: null, size: 0.8, late: lands, flew: 0 });
+      if (last && !whom && !again) mine.push({ mark: 'smash', x: b.x, y: b.y, from: null, n: null, size: out ? 1.6 : 0.8, late: lands, flew: 0 });
       if (!a || still()) return mine;
       if (!whom && !again) startles(el(`thing:${to}`), b.x - a.x, n, felt, last);
       const thing = el(`thing:${from}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1;
@@ -129,20 +152,20 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
         thing!.animate([{ zIndex: met ? 29 : 30 }, { zIndex: met ? 29 : 30 }], { duration: over });
       }
       if (again) return mine;
-      const hit = el(`thing:${to}`)?.querySelector<HTMLElement>('.mx-unit-in, .mx-life');
+      const hit = out && to === ending ? dieOut.current?.die : el(`thing:${to}`)?.querySelector<HTMLElement>('.mx-unit-in, .mx-life');
       flares(hit, lands, felt, 1.5 + Math.min(0.9, n * 0.12));
       gives(hit, dx, dy, n * (whom ? 0.8 : 1.3), { after: felt, turn: 0.6 });
       bits.current?.add(burst(scrap, { x: b.x, y: b.y, ...(whom && { dx, dy }), n: last && !whom ? 60 : Math.min(30, 3 + n * 2.4 + (dies ? 8 : 0)), speed: last && !whom ? 1150 : 280 + Math.min(620, n * 80), colours: whom ? paper(to) : ['#fff6e2', '#d5302c', '#f2b632'], after: felt - 15, size: 0.8 + Math.min(0.7, n * 0.08), falls: 1300 }));
       return mine;
     }));
     if (still()) return;
-    const fell = last && hits.map(([, t]) => t).find((t) => !card(t)), end = fell && lay(fell);
+    const fell = last && hits.map(([, t]) => t).find((t) => !card(t)), end = fell && lies(fell);
     if (end) {
       veil.current?.style.setProperty('--at', `${end.x}px ${end.y}px`);
       const over = own.current?.parentElement?.querySelectorAll<HTMLElement>('.mx-lanes .mx-unit, .mx-lanes .mx-through, .mx-buttons') ?? []; // what lies higher than the veil
       stepsBack([...over].filter((e) => !hits.some(([by]) => by === e.dataset.thing)), veil.current, wind, beatMs);
     }
-    const [from, to] = [lay(hits[0][0]), lay(hits[0][1])], most = last ? 14 : Math.max(...hits.map(([, t, n]) => (card(t) ? n * 0.55 + (dying.has(t) ? 2 : 0) : n)));
+    const [from, to] = [lay(hits[0][0]), lies(hits[0][1])], most = last ? 14 : Math.max(...hits.map(([, t, n]) => (card(t) ? n * 0.55 + (dying.has(t) ? 2 : 0) : n)));
     if (from && to && most >= 1.5) jolts(lying(), to.x - from.x, to.y - from.y, most, felt, false);
     const mine = hits.filter(([, t]) => t === board.you.id).reduce((sum, [, , n]) => sum + n, 0);
     if (mine) own.current?.querySelector('.mx-ache')?.animate([{ opacity: 0 }, { opacity: Math.min(0.95, 0.35 + mine * 0.08), offset: 0.12 }, { opacity: 0 }], { duration: 620, delay: lands, easing: 'ease-out' });
@@ -176,7 +199,8 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
     // One of yours that strikes for the spell strikes from where it stands, and is not struck itself.
     const by = does === 'burn' && top.targets.length > 1 && /creature you control\b.*\bdeals damage equal to its power to/is.test((top.card && card(top.card)?.text) || '') ? top.targets[0] : null;
     const item = el(`thing:${top.id}`), source = by ? el(`thing:${by}`) : item ?? (top.card ? el(`thing:${top.card}`) : null), from = source && lay(by ?? (item ? top.id : top.card!));
-    const lands = beatMs * Number(beat!.there ?? 1), wind = Math.min(150, beatMs * 0.32), hits = top.targets.filter((t) => t !== by && lay(t)), first = hits[0] && lay(hits[0]);
+    const lands = beatMs * Number(beat!.there ?? 1), wind = Math.min(150, beatMs * 0.32), hits = top.targets.filter((t) => t !== by && lay(t));
+    const over = coming && does === 'burn' ? hits.find((t) => !card(t) && coming.board[t === board.you.id ? 'you' : 'foe'].life <= 0) : undefined, out0 = over ? comesOut(over, lands * 0.7, lands + 40, coming!.board[over === board.you.id ? 'you' : 'foe'].life) : null, first = hits[0] && (hits[0] === over ? out0 : lay(hits[0]));
     const out = coming ? exiledOf(board, coming.board, top.text) : null, spell = top.card ? card(top.card) : undefined, lit = does === 'burn' && !by && isLightning(spell), ends = !!coming && (coming.board.you.life <= 0 || coming.board.foe.life <= 0);
     /** It would destroy this one, and this one still stands: it cannot be destroyed, or is saved. The blade glances off. */
     const holds = (t: string) => does === 'kill' && !!coming && /destroy/i.test(top.text || spell?.text || '') && [coming.board.you, coming.board.foe].some((s) => [...s.creatures, ...s.others, ...s.lands].includes(t));
@@ -212,7 +236,7 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
       ], { duration: blink ? beatMs : lands, fill: 'forwards' });
     } else if (from) (source!.querySelector<HTMLElement>('.mx-unit-in') ?? source!).animate(goes('throw', dx, dy, clock), { duration: clock.over });
     for (const t of hits) {
-      const at = lay(t)!, body = el(`thing:${t}`)?.querySelector<HTMLElement>('.mx-unit-in, .mx-life');
+      const at = (t === over ? out0 : lay(t))!, body = t === over ? dieOut.current?.die : el(`thing:${t}`)?.querySelector<HTMLElement>('.mx-unit-in, .mx-life');
       if (holds(t)) { // steel on steel: sparks fly back the way it came, it hardly gives, and the sign that says why answers
         gives(body, dx, dy, 0.4, { after: lands, turn: 0.4 });
         body?.querySelectorAll<HTMLElement>('.mx-signs > i').forEach((sign) => sign.animate([{ scale: '1' }, { scale: '1.9', offset: 0.3 }, { scale: '1' }], { duration: 520, delay: lands, easing: 'ease-out' }));
@@ -232,8 +256,8 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
       bits.current?.add(burst(scrap, { x: at.x, y: at.y, ...(does === 'grow' ? { dx: 0, dy: -1, wide: 1.6 } : from && { dx, dy }), n: 12, speed: 420, colours, after: lands - 10 }));
     }
     if (does === 'burn' && ends) jolts(lying(), dx, dy, 12, lands, false);
-    if (lit && from) bits.current?.add(bolt({ from: springs(item ? { x: from.x, y: from.y - from.h * 0.2 /* out of its painting */ } : from, first, top.by, own.current!.getBoundingClientRect()), to: hits.map((t) => lay(t)!), lands, much: Number(top.text.match(/(\d+) damage/)?.[1] ?? 2), last: ends, glow: glowOf(spell) }));
-    else if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...lay(t)!, spent: !card(t), from: does === 'burn' ? from : null, n: null, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
+    if (lit && from) bits.current?.add(bolt({ from: springs(item ? { x: from.x, y: from.y - from.h * 0.2 /* out of its painting */ } : from, first, top.by, own.current!.getBoundingClientRect()), to: hits.map((t) => (t === over ? out0 : lay(t))!), lands, much: Number(top.text.match(/(\d+) damage/)?.[1] ?? 2), last: ends, glow: glowOf(spell) }));
+    else if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...(t === over ? out0 : lay(t))!, spent: !card(t), from: does === 'burn' ? from : null, n: null, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
     return () => [strikes, ...gone].forEach((a) => a?.cancel()); // from there the frame takes it to its pile
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -364,19 +388,27 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
 
   // The match is over: what the loser had falls off the table (`data-lost` in magic.css), and the shutters come down over their window. It stays dark round them until the last page.
   const ended = useRef(table.over !== null);
+  useEffect(() => { // somebody looks at the table again: the die is where it was
+    if (lost || !dieOut.current) return;
+    if (table.over) {
+      dieOut.current.die.remove();
+      dieOut.current.was.style.removeProperty('visibility');
+      dieOut.current = null;
+    }
+  }, [lost, table.over]);
   useEffect(() => {
     if (!lost || ended.current) return;
     ended.current = true;
-    const side = board[lost], at = lay(side.id);
+    const side = board[lost], none = !broke.current && side.life <= 0, at = none ? comesOut(side.id, 160, 200) : dieOut.current ? null : lay(side.id);
     if (at) veil.current?.style.setProperty('--at', `${at.x}px ${at.y}px`);
-    if (!broke.current && side.life <= 0 && at) { // an ability took the last of it, and nobody struck: it breaks no less for that
-      say('slam', { pan: pan(at.x), gain: 1 });
-      say('breaks', { after: 0.08, pan: pan(at.x) });
-      draw([{ mark: 'smash', x: at.x, y: at.y, from: null, n: null, size: 0.8, late: 40, flew: 0 }]);
+    if (none && at) { // an ability took the last of it, and nobody struck: it breaks no less for that
+      say('slam', { after: 0.17, pan: pan(at.x), gain: 1 });
+      say('breaks', { after: 0.25, pan: pan(at.x) });
+      draw([{ mark: 'smash', x: at.x, y: at.y, from: null, n: null, size: 1.5, late: 190, flew: 0 }]);
       if (!still()) {
-        startles(el(`thing:${side.id}`), lost === 'foe' ? 1 : -1, 12, 40, true);
-        jolts(lying(), 0, lost === 'foe' ? -1 : 1, 12, 40, false);
-        bits.current?.add(burst(scrap, { x: at.x, y: at.y, n: 60, speed: 1150, colours: ['#fff6e2', '#d5302c', '#f2b632'], after: 25, size: 1.5, falls: 1300 }));
+        startles(el(`thing:${side.id}`), lost === 'foe' ? 1 : -1, 12, 190, true);
+        jolts(lying(), 0, lost === 'foe' ? -1 : 1, 12, 190, false);
+        bits.current?.add(burst(scrap, { x: at.x, y: at.y, n: 60, speed: 1150, colours: ['#fff6e2', '#d5302c', '#f2b632'], after: 180, size: 1.5, falls: 1300 }));
       }
     }
     say('spread', { after: 0.32, gain: side.creatures.length > 2 ? 1 : -4 });

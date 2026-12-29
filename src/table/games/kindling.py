@@ -1,13 +1,16 @@
 """Kindling on the table: six decks, and the two rows of creatures as one side sees them."""
 from __future__ import annotations
 
+import random
 import time
+from dataclasses import replace
 from typing import Any, Iterable, Optional
 
+from src.ai.core.fork import as_world
 from src.ai.core.port import Action, Decision
 from src.ai.core.seeds import bot_rng
 from src.ai.kindling import registry
-from src.ai.kindling.port import HAND, PORT, SIDE, KindlingGame, heard, move_id
+from src.ai.kindling.port import HAND, PORT, SIDE, KindlingGame, deals, heard, move_id
 from src.ai.kindling.quick import play_on
 from src.cards.kindling import BOOK, DECKS, words
 from src.engine import kindling_core as C
@@ -390,6 +393,9 @@ class Kindling(TableGame):
     def forced(self, game: KindlingGame, decision: Decision, moves: list[Action]) -> Optional[Action]:
         """Who comes to the front, and which card is taken, where there is one: that was asked twice in each match (2026-12-24). The rules ask all the same."""
         return moves[0] if len(moves) == 1 and moves[0].kind in ("promote", "take") else None
+
+    def worlds(self, game: KindlingGame, seat: str) -> list[KindlingGame]:
+        return [as_world(replace(game, st=st), seat) for st in deals(game.st, SIDE[seat], random.Random(0))]
 
     def library(self, game: KindlingGame, seat: str) -> list[str]:
         return [card.name for _, card in game.st.sides[SIDE[seat]].deck]

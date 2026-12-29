@@ -31,6 +31,7 @@
 .mc-end .mc-end-board:nth-child(2) { font-size: 19px; }
 .mc-end .mc-end-board:empty { display: none; } /* a match nobody won is in no record */
 .mc-end-board .t-record { gap: 4px 12px; font-size: 16px; justify-content: center; }
+.mc-end-board .t-record-words { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } /* two bare torches on a board of their own: five times in six matches nobody knew what they were (29 December 2026) */
 .mc-end-sign > .t-end-again { min-width: 400px; min-height: 64px; padding: 4px 26px 8px; background: #f7c52c; color: #3b2410; font-size: 28px; box-shadow: inset 0 4px 0 #ffe98a, inset 0 -7px 0 #c98a14, 0 0 0 3px #231a33; }
 .mc-end-sign > .t-end-again:hover { background: #ffd64a; }
 .mc-end-sign > .t-end-again:active { translate: 0 3px; }
@@ -47,8 +48,10 @@
 
 /* a phone held sideways: the sign lay on the words (27 December 2026) */
 .mc-end[data-low] .mc-end-foot { bottom: 5px; gap: 18px; }
-.mc-end[data-low] .mc-end-spot { width: 190px; height: 170px; margin: 0 0 4px -208px; }
-.mc-end[data-low][data-mood=lost] .mc-end-spot { margin: 0 -208px 4px 0; }
+/* and moved towards whoever has won it leaves free who lies at the other gate: of one's own figure a hat and an arm were seen (29 December 2026) */
+.mc-end[data-low]:is([data-mood=won], [data-mood=lost]) .mc-end-foot { margin-left: -46px; } .mc-end[data-low][data-mood=lost] .mc-end-foot { margin-left: 46px; }
+.mc-end[data-low] .mc-end-spot { width: 190px; height: 170px; margin: 0 0 4px -162px; }
+.mc-end[data-low][data-mood=lost] .mc-end-spot { margin: 0 -162px 4px 0; }
 .mc-end[data-low] .mc-end-sign { width: 400px; gap: 6px; padding-bottom: 3px; }
 .mc-end[data-low] .mc-end-sign::before { inset: -10px 62px -8px; border-width: 0 14px; }
 .mc-end[data-low] .mc-end-board { min-width: 300px; padding: 3px 14px 6px; }

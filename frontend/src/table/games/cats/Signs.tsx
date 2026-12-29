@@ -5,7 +5,7 @@
  */
 import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { usePlay, useSeen } from '../../kit';
-import { answeredSays, beatsOf, betAt, betOf, between, isLead, leadBrings, mayBecome, outcomes, rivalsSay, signed, takes, ticketSays, wayOf, type Answered, type Bet, type Change, type Rival, type Span } from './bets';
+import { answeredSays, beatsOf, betAt, betOf, between, isLead, leadBrings, mayBecome, outcomes, rivalsSay, signed, takes, ticketSays, wayOf, worstOf, type Answered, type Bet, type Change, type Rival, type Span } from './bets';
 import { Drawing, Head, Num } from './Drawn';
 import type { Area } from './layout';
 import { Mark } from './Marks';
@@ -144,7 +144,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, under, up
     if (who === 'foe' && !over) return null;
     return (couch ? ['better', 'points'] as const : [undefined]).map((only) => {
       const all = leadBrings(lead, who, only);
-      return all && !(over === place && all.kind === 'points') && <Ticket key={all.kind} by={all.by} who={who} kind={all.kind} tile={couch} say={answeredSays(lead, board.cards, only)}>{between(all.by)}</Ticket>;
+      return all && !(over === place && all.kind === 'points') && <Ticket key={all.kind} by={all.by} who={who} kind={all.kind} tile={couch} cat={who === 'you' ? worstOf(lead, all.kind) : undefined} size={Math.max(20, size * 0.66)} say={answeredSays(lead, board.cards, only)}>{between(all.by)}</Ticket>;
     });
   };
   const mouths = place === 'bowl' && <Mouths eat={house.counts.bowl} then={typeof eats === 'number' ? eats : null} holds={house.holds} thenHolds={thenHolds} says={said} />, carried = here && (!!up || aside !== null); // then the cat hangs over them
@@ -152,8 +152,11 @@ export function PlaceSign({ who, house, told, late, place, size, over, under, up
     const [kind, by] = points.some(Boolean) ? ['points', points] as const : ['better', better] as const;
     return by.some(Boolean) ? <Ticket by={by} who={who} kind={kind} say={ticketSays({ by, who, kind, if: bet?.won && bet.lost ? who : null, mostly: true })}>{between(by)}</Ticket> : null;
   };
+  const trader = house.trades_at?.includes(place) ? Object.keys(board.cards).find((id) => board.cards[id].owner === who && /\{swap\}/.test(board.cards[id].says ?? '')) : undefined; // yours shows it once she is in your hand
+  const turn = Math.max(34, size * 1.12);
   return (
     <span ref={own} className="cats-sign" data-aside={aside === null ? undefined : ''} data-who={who} data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place && !helps ? '' : undefined} data-over={up && here ? '' : undefined} style={{ '--h': `${size}px`, '--up': up, '--aside': `${aside ?? 0}px`, ...style } as CSSProperties}>
+      {trader && <span className="cats-trades" data-look={trader} data-small="no" style={{ '--r': `${turn}px` } as CSSProperties}><Mark of="swap" size={turn} /></span>}
       {couch && (
         <span ref={bind(`stat:${who}.couch_better`)} data-late={late} data-good={goodFor(who)} className="cats-brass" {...said}>
           <Num size={`calc(var(--h) * ${house.couch_better > 9 || house.couch_better < -9 ? 0.52 : 0.66})`}>{signed(house.couch_better)}</Num>
@@ -194,8 +197,8 @@ export function Score({ who, house, n = house.score, comes, told, grown, size, o
   const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`, comes), { points: { more } } = house, was = useRef(n), by = useRef(0);
   if (was.current !== n) [by.current, was.current] = [n - was.current, n];
   const bet = hold && betOf(board, hold, over), there = !!over && !!betAt(board, hold, over), lead = there && bet && isLead(bet) ? bet : null, brings = lead && leadBrings(lead, who, 'points'); // against a blanket the place says it
-  // Which cat it is that would cost you so much has its face there: the faces by the window are those that beat yours, and it need not be one of them (a player, 2026-12-28).
-  const costs = who === 'you' && lead && brings && brings.by[0] < 0 && brings.by[0] < brings.by[2] && lead.rivals.length > 1 ? lead.answered.you.by ?? undefined : undefined;
+  // Which cat it is that brings the worst of it has its face there: the faces by the window are those that beat yours, and it need not be one of them (two players, 2026-12-28 and 29).
+  const costs = who === 'you' && lead && brings ? worstOf(lead, 'points') : undefined;
   return (
     <span className="cats-score" data-who={who} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
       <span className="cats-grows" style={{ scale: `${grown ?? 1}` }}>
@@ -218,34 +221,35 @@ const Paw = () => (
   <svg viewBox="0 0 40 36" aria-hidden><path fill="currentColor" d="M20 15c6 0 12 7 12 13 0 5-5 6-12 6S8 33 8 28c0-6 6-13 12-13Z" /><ellipse cx="6.5" cy="15" rx="4" ry="5.5" fill="currentColor" /><ellipse cx="15" cy="7" rx="4.2" ry="6" fill="currentColor" /><ellipse cx="25" cy="7" rx="4.2" ry="6" fill="currentColor" /><ellipse cx="33.5" cy="15" rx="4" ry="5.5" fill="currentColor" /></svg>
 );
 
-/** Whom of theirs your cat may meet, by face: under a blanket all who may lie there, else only who beats it. */
-export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; box: Area; blanket: boolean; held: boolean }) {
+/** Whom of theirs your cat may meet, by face: under a blanket all who may lie there, else only who beats it. `blanket`: its middle; there stands how many of them your
+ * cat beats, so that the faces have their box to themselves and none of them is too small for its number (four and six had none, a player, 2026-12-29). */
+export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; box: Area; blanket: { x: number; y: number } | null; held: boolean }) {
   const { board } = usePlay<CatsBoard>(), { told, none } = beatsOf(all);
   const rivals = blanket ? all : all.filter(([, , beats]) => beats !== false);
-  const line = Math.max(24, Math.min(34, box.h * 0.27)), counts = held || !blanket, flat = counts && box.h < line * 1.9; // too low for the number over the faces: beside them
-  const room = flat ? box.h : box.h - line - 4, wide = flat ? box.w - line * (1.5 + told.length * 0.45) : box.w;
+  const line = Math.max(24, Math.min(34, box.h * 0.27)), flat = !blanket && box.h < line * 1.9; // too low for the number over the faces: beside them
+  const room = flat || blanket ? box.h : box.h - line - 4, wide = flat ? box.w - line * (1.5 + told.length * 0.45) : box.w;
   let r = 0, rows = 1; // the largest faces that fit
   for (let n = 1; n <= 4; n++) {
     const each = Math.min(room / n, wide / Math.ceil(rivals.length / n), 52);
     if (each > r) [r, rows] = [each, n];
   }
-  return (
+  const count = <b role="img" aria-label={`beats ${told}`} data-say={rivalsSay(all, !!blanket)} style={blanket ? { left: blanket.x, top: blanket.y } : undefined}><Mark of={none ? 'torn' : 'rosette'} size={line} /><Num size={line * 0.72}>{told}</Num></b>; // it beats so many of them
+  return (<>
+    {blanket && held && <span className="cats-rivals cats-rivals-on">{count}</span>}
     <span className="cats-rivals" data-flat={flat ? '' : undefined} style={{ left: box.x, top: box.y + box.h, width: box.w, zIndex: 10, '--high': `${box.h}px`, '--r': `${r}px`, '--per': Math.ceil(rivals.length / rows) } as CSSProperties}>
-      {counts && ( // it beats so many of them
-        <b role="img" aria-label={`beats ${told}`} data-say={rivalsSay(all, blanket)}><Mark of={none ? 'torn' : 'rosette'} size={line} /><Num size={line * 0.72}>{told}</Num></b>
-      )}
+      {!blanket && count}
       <span>
         {rivals.map(([key, number, beats]) => (
           <span className="cats-rival" key={key} data-look={`~${key}`} data-beats={beats === null ? 'open' : beats ? '' : undefined} aria-label={board.cards[`~${key}`]?.name}>
             <Head k={key} u={r / 72} style={{ left: '50%', top: '54%' }} />
-            {r > 30 && board.cards[`~${key}`] && <Patch of={board.cards[`~${key}`].breed} idle={!blanket && board.cards[`~${key}`].breed !== 'fluffy'} size={r * 0.4} style={{ position: 'absolute', left: '2%', top: '62%' }} />}
-            {number !== null && r > 30 && <Tag r={r * 0.19} style={{ left: '80%', top: '80%' }}>{number}</Tag>}
+            {r > 34 && board.cards[`~${key}`] && <Patch of={board.cards[`~${key}`].breed} idle={!blanket && board.cards[`~${key}`].breed !== 'fluffy'} size={r * 0.4} style={{ position: 'absolute', left: '2%', top: '62%' }} />}
+            {(number !== null || blanket) && r > 20 && <Tag r={Math.max(8.5, r * 0.19)} style={{ left: '80%', top: '80%' }}>{number ?? '?'}</Tag>}
             {blanket && held && beats === false && <span className="cats-beaten"><Mark of="rosette" size={r * 0.5} /></span>} {/* the count's own sign on each it counts: the ringed ones were taken for them (a player, 2026-12-28) */}
           </span>
         ))}
       </span>
     </span>
-  );
+  </>);
 }
 
 /** The place a trick is about, as a thing. */

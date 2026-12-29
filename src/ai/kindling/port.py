@@ -183,7 +183,7 @@ def turns_up(st: State, m: Move) -> bool:
         C.do(after, m)
         if after.looking and not st.looking:
             return True
-        return any(e["kind"] == "draw" and e["side"] == me for e in after.events) or m.kind == "play" and any(e["kind"] == "feed" for e in after.events)
+        return any(e["kind"] in ("draw", "none") and e["side"] == me for e in after.events) or m.kind == "play" and any(e["kind"] == "feed" for e in after.events)
     return False
 
 
@@ -395,6 +395,33 @@ def redeal(st: State, me: int, rng: random.Random) -> None:
         st.looking, rest = tuple(rest[:len(looked)]), rest[len(looked):]
     foe.deck = rest
     st.seed = rng.getrandbits(32)
+
+
+def deals(st: State, me: int, rng: random.Random) -> list[State]:
+    """The deals of what is hidden from ``me`` that a move can tell apart: every two lights that can lie on top of its deck, other cards on top each time, and only creatures
+    or none there. In three deals drawn blindly a deck of mostly two lights gave the same two each time, and Second Helping showed them as if they were known (2026-12-29)."""
+    deck = sorted(st.sides[me].deck, key=_order)
+    by_light: dict[tuple[str, ...], list[C.Held]] = {}
+    for held in deck:
+        by_light.setdefault(held[1].lights, []).append(held)
+    kinds, tops = list(by_light), []
+    for i, first in enumerate(kinds):
+        for k, second in enumerate(kinds[i:], i):
+            left = {kind: rng.sample(held, len(held)) for kind, held in by_light.items()}
+            if first != second or len(left[first]) > 1:
+                two = (first, second) if (i + k) % 2 else (second, first)
+                tops.append([left[kind].pop() for kind in (*two, kinds[(i + k + 1) % len(kinds)]) if left[kind]])  # whoever draws a card for being fed is fed the third
+    if len(kinds) == 1:
+        tops += [[held] for held in {held[1].id: held for held in deck}.values()]
+    tops += [sorted(deck, key=lambda held: (held[1].kind == C.KIN) == last) for last in (False, True)]
+    out = []
+    for top in tops:
+        world = st.copy()
+        redeal(world, me, rng)
+        ids, mine = {held[0] for held in top}, world.sides[me]
+        mine.deck = [held for held in mine.deck if held[0] not in ids] + top[::-1]  # the last one is the next drawn
+        out.append(world)
+    return out
 
 
 def _order(held: C.Held) -> tuple[str, str]:

@@ -1058,7 +1058,7 @@ export class Stage {
   }
 
   /** The eye comes closer to where a torpedo will strike, by `z`, the more the harder it does, and goes back when it has seen it.
-   * A Flagship that is lost it watches break up, and goes back as she goes down. */
+   * A Flagship that is lost it watches break up, large and in the middle, and goes back as she goes down: she went at the edge of the picture (2026-12-29). */
   private eye = { x: 0, y: 0, z: 0 };
   private sees: XY & { z: number; until: number } = { x: 0, y: 0, z: 0, until: 0 };
   private looks(dt: number, { held, m }: View): void {
@@ -1067,7 +1067,11 @@ export class Stage {
     const o = this.torpedoes.find((x) => x.glides === null && x.delay <= 0 && x.left > 0 && (x.blow?.n ?? 0) > 0);
     if (o) Object.assign(sees, this.frames([o.from, o.to], o.b, clamp(0.045 + 0.02 * o.blow!.n + (o.blow!.sinks ? 0.03 : 0), 0, 0.18), m), { until: this.T + 0.34 });
     const lost = [...this.bodies.values()].find((b) => b.card.flagship && b.sinking !== null);
-    if (lost && lost.sinking! < BREAKS + 0.5) Object.assign(sees, this.frames([lost.id], this.centre(lost), 0.2, m), { until: this.T + 0.1 });
+    if (lost && lost.sinking! < BREAKS + 0.8) {
+      const { z } = this.frames([lost.id], this.centre(lost), m.phone ? 0.6 : 0.5, m), to = this.centre(lost);
+      const amid = (at: number, of: number) => (z ? clamp(of / 2 + ((1 + z) * (at - of / 2)) / z, 0, of) : at); // so far that no edge of the sea comes into the picture
+      Object.assign(sees, { x: amid(to.x, m.W), y: amid(to.y, m.H), z, until: this.T + 0.1 });
+    }
     const goal = !held && this.T < sees.until ? sees.z : 0;
     const k = 1 - Math.exp(-dt * (eye.z > 0.01 ? 7 : 1000));
     if (goal) Object.assign(eye, { x: mix(eye.x, sees.x, k), y: mix(eye.y, sees.y, k) });
@@ -1495,6 +1499,8 @@ export class Stage {
     const t = was + dt;
     b.sinking = t;
     b.shake = t < BREAKS ? 0.35 + t * 0.4 : 0;
+    const off = (s: number) => 1 - 0.4 * smooth(0, BREAKS + 0.35, s); // she faces the middle, and has some way on her still
+    b.x = m.W / 2 + ((b.x - m.W / 2) * off(t)) / off(was);
     const c = this.centre(b);
     const at = (s: number) => was < s && t >= s;
     for (let i = 0; i < 5; i++) {

@@ -21,7 +21,8 @@ def kinds(s: C.Sea, id: str) -> set[str]:
 def test_the_wiki_is_whole_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
-    assert {c.key.name for c in page.cards} == set(CARDS)
+    met = {card.name for fleet in FLEETS.values() for card in (*fleet.cards, fleet.flagship)}
+    assert {c.key.name for c in page.cards} == met | {"Drone"}, "what one can meet, and no card that has left its fleet"
     terms, words = (json.loads(client_source(f"games/depths/{name}.json")) for name in ("terms", "words"))
     assert terms == dict(KEYWORDS.values())
     assert {**words, **terms} == {g.term: g.sentence for g in page.glossary}, "a word touched on the board says what it says here"

@@ -17,8 +17,8 @@ export interface Bet {
   /** Of a cat you lead: what each house changes by when they answer it as well as they probably can. */
   answered?: Answered;
 }
-/** `by`: the key of the one cat of theirs that brings these points, where it is one alone. */
-export type Answered = Record<Who, { points: number; better: number; by?: string | null }>;
+/** `by`: the key of the one cat of theirs that brings these points, where it is one alone; `worst`: of the one that alone brings your least. */
+export type Answered = Record<Who, { points: number; better: number; by?: string | null; worst?: Record<keyof Change, string | null> }>;
 export const isLead = (bet: Bet): bet is Bet & { answered: Answered } => bet.answered !== undefined;
 /** By your cat. While you lead, by the place as well. */
 export type Bets = Record<string, Bet | Record<PlaceName, Bet>>;
@@ -78,11 +78,16 @@ export const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 /** "+3 to 11", "−3 to +4"; "+6" where there is no doubt. */
 export const between = ([least, , most]: Span): string => (least === most ? signed(most) : `${signed(least)} to ${least > 0 || most <= 0 ? most : signed(most)}`).replace(/-/g, '−');
 
-/** The kinds of cat that may lie under the blanket, before you hold an answer over it, with the number each has whatever answers it. */
-export function covered(board: CatsBoard): Rival[] | null {
+/** The kinds of cat that may lie under the blanket, the biggest number first, with the number each has whatever answers it; and against `bet`, with what it comes to there.
+ * They keep their places whatever you hold: they stood in a new order for every cat one pulled (a player, 2026-12-29). */
+export function covered(board: CatsBoard, bet: Bet | null = null): Rival[] | null {
   if (!board.trick?.covered) return null;
   const all = Object.values(board.bets).filter(isBet), same = (key: string) => { const met = new Set(all.map((bet) => bet.rivals.find(([k]) => k === key)?.[1] ?? null)); return met.size === 1 ? [...met][0] : null; };
-  return all.length ? [...all[0].rivals].sort(([a], [b]) => a.localeCompare(b)).map(([key]) => [key, same(key), null]) : null;
+  if (!all.length) return null;
+  return all[0].rivals.map(([key]): Rival => [key, same(key), null]).sort(([a, m], [b, n]) => (n ?? -1) - (m ?? -1) || a.localeCompare(b)).map(([key, number, open]) => {
+    const [, now, beats] = bet?.rivals.find(([k]) => k === key) ?? [key, null, open];
+    return [key, now ?? number, beats];
+  });
 }
 
 /** How many of those it may meet a cat beats, at the least and at the most: some may or may not beat it. */
@@ -121,6 +126,12 @@ export function leadBrings(bet: Bet & { answered: Answered }, who: Who, only?: k
   return far({ points, better }[kind]) ? { by: { points, better }[kind], kind } : null;
 }
 
+/** Whose face hangs on your sign over a cat you lead: of the one cat that alone brings its worst end, where that is not the likely one. */
+export function worstOf(bet: Bet & { answered: Answered }, kind: keyof Change): string | undefined {
+  const { worst, [kind]: likely } = bet.answered.you, least = leadBrings(bet, 'you', kind)?.by[0];
+  return least !== undefined && least < likely ? worst?.[kind] ?? undefined : undefined;
+}
+
 /** The same in words: "You most likely get at least 3 points, at best you get 7, at worst nothing. The best answer they are likely to have brings them 5 points, at worst they lose 2."
  * Who it is is named where it is one cat: a player could not tell how a cat that always stays with its owner may bring nothing (2026-12-28; it was Knives). */
 export function answeredSays(bet: Bet & { answered: Answered }, cards: CatsBoard['cards'], only?: keyof Change): string {
@@ -136,7 +147,8 @@ export function answeredSays(bet: Bet & { answered: Answered }, cards: CatsBoard
     const likely = bet.answered[who][all.kind];
     return ([[2, 'at best'], [0, 'at worst']] as const).filter(([at]) => all.by[at] !== likely).map(([at, when]) => {
       const n = all.by[at];
-      return `, ${when} ${!n ? 'nothing' : all.kind === 'better' ? step(n) : `${whose} ${n > 0 ? 'get' : 'lose'} ${likely ? Math.abs(n) : points(n)}`}`;
+      const rival = at === 0 && who === 'you' ? cards[`~${worstOf(bet, all.kind)}`]?.name : undefined;
+      return `, ${when} ${!n ? 'nothing' : all.kind === 'better' ? step(n) : `${whose} ${n > 0 ? 'get' : 'lose'} ${likely ? Math.abs(n) : points(n)}`}${rival ? `, against ${rival}` : ''}`;
     }).join('');
   };
   if (only === 'better' && !foe.better && !leadBrings(bet, 'foe', only)) return `${mine}${ends('you', 'you')}.`; // "brings them nothing" stood at the couch, and their score got 2

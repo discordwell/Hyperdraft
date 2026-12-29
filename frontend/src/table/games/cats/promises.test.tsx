@@ -3,7 +3,7 @@ import { act, fireEvent, render, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Step } from '../../types';
 import { beatOf, whyWon } from './beats';
-import type { Answered, Bet, Span } from './bets';
+import { covered, worstOf, type Answered, type Bet, type Rival, type Span } from './bets';
 import { sharesOf, uncounted, type Gains } from './count';
 import { useCounting } from './Counting';
 import { Painted } from './Drawn';
@@ -120,6 +120,9 @@ it('a ticket over a cat you lead goes from the worst to the best that may come',
   };
   expect(told(ends([0, 2, 24], [0, 0, 0]), ends([0, 0, 0], [0, 6, 9]), 2, 5)).toEqual(['good 0 to +24', 'bad 0 to +9']);
   expect(told(ends([3, 3, 3], [5, 5, 5]), null, 3, 5)).toEqual(['good +3', 'bad +5']);
+  // G1: a cat that beats all of them had "0 ... +4" in the sunbeam and "+3 ... 6" at the bowl, and nothing said why.
+  const spoilt = (least: number, likely: number) => worstOf({ rivals: [], won: ends([least, 4, 4], [0, 0, 0]), lost: null, asks: [], answered: { you: { points: likely, better: 0, worst: { points: 'eclipse', better: null } }, foe: { points: 0, better: 0 } } }, 'points');
+  expect([spoilt(0, 2), spoilt(0, 0)]).toEqual(['eclipse', undefined]);
 });
 
 // 29, R3: under the blanket lay Two Dinners or Jealous Delilah. Over my couch stood a green "~ +2", and it fell from +4 to 0. R1: Crumpet sits on her owner's
@@ -135,6 +138,16 @@ it('a couch says all that an answer may do to it, and in green only what is good
   expect(couch({ covered: true, place: 'couch' }, ends([-4, 2, 2]))).toEqual([['both', '−4 to +2']]);
   expect(couch({ covered: true, place: 'couch' }, ends([1, 1, 2]))).toEqual([['good', '+1 to 2']]);
   expect(couch({ covered: false, place: 'couch' }, ends([1, 1, 1]), ['foe'])).toEqual([['good', '+1']]);
+});
+
+// 29, R5: beside a blanket four and six faces had no number on a phone, and stood in a new order for every cat that was pulled.
+it('every face beside a blanket has its number, and keeps its place whatever you hold', () => {
+  const lies: [string, number][] = [['ash', 4], ['bat', 12], ['cow', 6], ['doe', 2], ['elk', 6], ['fox', 9]], against = (mine: number) => ({ rivals: lies.map(([key, n]): Rival => [key, n, n >= mine]).sort((a, b) => Number(b[2]) - Number(a[2])), won: null, lost: null, asks: [] });
+  const bets = { five: against(5), nine: against(9) };
+  [holds, board] = [null, boardOf({ phase: 'answer', leader: 'foe', trick: { covered: true, place: 'bowl' }, bets } as never)];
+  const shown = (bet: Bet | null) => { const { container, unmount } = render(<Rivals rivals={covered(board, bet)!} box={{ x: 0, y: 0, w: 85, h: 62 }} blanket={{ x: 0, y: 0 }} held={!!bet} />), all = [...container.querySelectorAll<HTMLElement>('.cats-rival')].map((f) => `${f.dataset.look} ${f.querySelector('.cats-tag svg')?.getAttribute('aria-label')}`); unmount(); return all; };
+  const all = ['~bat 12', '~fox 9', '~cow 6', '~elk 6', '~ash 4', '~doe 2'];
+  expect([shown(null), shown(bets.five), shown(bets.nine)]).toEqual([all, all, all]);
 });
 
 // 28, E1: The Penumbra Twin was held over the bowl. She counts on the couch wherever she lies, and nothing stood there until she had won.
@@ -157,7 +170,7 @@ it('where it hangs on who wins, a ticket says what comes of either end', () => {
 // R, 24 (ADDENDUM-55): the sign by the window counted the cats that beat yours, and is read as those that yours beats.
 it('the sign by the window counts the cats of theirs that yours beats', () => {
   board = boardOf({});
-  const says = (...beaten: (boolean | null)[]) => { const { container, unmount } = render(<Rivals rivals={beaten.map((b, i) => [`cat${i}`, 3, b])} box={{ x: 0, y: 0, w: 200, h: 100 }} blanket={false} held />), said = container.querySelector('b')!.getAttribute('aria-label'); unmount(); return said; };
+  const says = (...beaten: (boolean | null)[]) => { const { container, unmount } = render(<Rivals rivals={beaten.map((b, i) => [`cat${i}`, 3, b])} box={{ x: 0, y: 0, w: 200, h: 100 }} blanket={null} held />), said = container.querySelector('b')!.getAttribute('aria-label'); unmount(); return said; };
   expect([says(false, false, true), says(true, null, false), says(true, true, true)]).toEqual(['beats 2/3', 'beats 1-2/3', 'beats 0/3']); // `b`: it beats yours
 });
 
@@ -166,6 +179,7 @@ it('the sign by the window counts the cats of theirs that yours beats', () => {
 it('the signs beside a fight are lit by what comes true in it', () => {
   const met: Fared = { won: true, leads: true, place: 'couch', counts: false, by: false, hushed: false }, all = (says: string, ...how: Partial<Fared>[]) => how.map((more) => comesTrue(says, { ...met, ...more }));
   expect(all('{rosette}When he wins, {arrow}you lead.', {}, { won: false }, { won: null }, { hushed: true })).toEqual([true, false, null, false]);
+  expect(all('{rosette}When she wins where {head:2}2 or more of your cats lie, {swap}first trade every cat there with theirs.', { there: 1 }, { there: 2 }, { there: 1, won: null }, { there: 2, won: null })).toEqual([false, true, false, null]); // Princess Mayhem won with one there, and her signs were lit for a trade that never came
   expect(all('{torn}When he loses, {plate:+4}4 points.', {}, { won: false }, { won: null }, { won: false, hushed: true })).toEqual([false, true, null, false]);
   expect(all('{sofa}On the couch {brass:+3}3 better.', {}, { place: 'bowl' })).toEqual([true, false]);
   expect(all('{sofa:theirs}On their couch', { theirs: true }, { theirs: true, place: 'bowl' }, { place: 'bowl' })).toEqual([true, false, true]);

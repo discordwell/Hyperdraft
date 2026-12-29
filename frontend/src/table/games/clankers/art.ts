@@ -2,6 +2,7 @@
  * The paintings as they stand in the hall: each cut out of its picture, brought into the hall's light and given its
  * shadow (`scripts/art/clankers/`). Every card has one but the programs, which are photographs on the bench.
  */
+import BROKEN from './broken.json';
 import SIZES from './cuts.json';
 import { fileOf, type Card, type Shop } from './types';
 import type { Who } from '../../types';
@@ -30,6 +31,19 @@ export function cutNamed(file: string): Cut | null {
   return cut;
 }
 export const cutOf = (card: Pick<Card, 'art'>): Cut | null => cutNamed(fileOf(card));
+
+/** What is left of an AI whose workshop is down (`scripts/art/clankers/plain.py`): its picture, and how it lies over the whole one, in parts of that one's box. */
+export interface Wreck { src: string; x: number; y: number; w: number; h: number }
+const lies = BROKEN as unknown as Record<string, [number, number, number, number]>;
+/** So far under where the whole one stood a wreck may reach, in parts of its height: that is behind the front of the shelf. One that has more to it is made smaller. */
+const SINKS = 0.08;
+const wreckNamed = (file: string): Wreck | null => {
+  const name = file.replace('δ', 'delta'), src = cuts[`./cuts/${name}_broken.webp`], at = lies[name];
+  if (!src || !at) return null;
+  const [x, y, w, h] = at, k = Math.min(1, (1 + SINKS - y) / h); // Mirthbot was cut out down to its jaw, and its wreck has feet: they stood beside the shelf in the air
+  return { src, x: x + (w * (1 - k)) / 2, y, w: w * k, h: h * k };
+};
+export const wreckOf = (card: Pick<Card, 'art'>): Wreck | null => wreckNamed(fileOf(card));
 
 export const hallOf = (phone: boolean, shop: Shop, who: Who): string =>
   halls[`./hall/${phone ? 'phone' : 'desk'}-${shop}-${who === 'you' ? 'right' : 'left'}.webp`];
