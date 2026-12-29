@@ -18,7 +18,9 @@ const LEAN = [-3, 2.4, -1.8, 1.4, -2.6, 2];
 /** A card of the first hand has a sheet of paper to itself: its picture, its name, its words and its numbers. The words were decided by the coordinator, 29 December 2026: "It is the one quiet
  * moment in which one reads one's cards, nothing moves, and nobody can choose what to give back without knowing what it does". `box`: the sheet inside its edges; the picture has what the words leave. */
 function Job({ card, box, i, letter }: { card: Card; box: { w: number; h: number }; i: number; /** The height of its small letters, in px. */ letter: number }) {
-  const text = toReader(card) || KIND[card.kind], takes = card.takes_mounts ?? 1, mounts = card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : takes > 1 ? `takes ${takes} mounts` : null, lines = Math.ceil((text.length * letter * 0.54) / box.w + 0.15);
+  // What all drones do is one long sentence: beside what only this one does it ran out of the sheet on a phone (2026-12-29). There "drone" says it, and whoever holds the card reads the rest.
+  const all = toReader(card) || KIND[card.kind], shared = card.drone ? all.indexOf('Drone:') : -1, text = shared > 0 ? all.slice(0, shared).trim() : all, takes = card.takes_mounts ?? 1;
+  const mounts = card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : takes > 1 ? `takes ${takes} mounts` : shared > 0 ? 'drone' : null, lines = Math.ceil((text.length * letter * (box.w < 9 * letter ? 0.6 : 0.54)) / box.w + 0.15);
   const high = Math.max(box.w * 0.3, Math.min(box.w * 1.05, box.h - letter * (2.9 + (mounts ? 1.05 : 0) + lines * 1.14 + 3.4)));
   const cut = cutOf(card), k = cut ? Math.min((box.w * 0.92) / cut.w, high / cut.h) : 0;
   return (

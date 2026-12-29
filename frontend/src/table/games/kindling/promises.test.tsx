@@ -162,6 +162,32 @@ it('who begins is chosen by touching his line in the question that names him, an
   await waitFor(() => expect(sent.splice(0)).toEqual(['open:moss']));
 });
 
+// The mark went as the mouse left the card, "Attack" became "Put back" under it, and the press called off an attack that would have won (2026-12-29).
+it('what was chosen in the panel of an attack stays chosen on the way to the bell, past every other card', async () => {
+  const used = ['u0', 'u1', 'u2'];
+  await open(position({ x0: creature('x0'), x1: creature('x1'), y00: creature('y00'), y10: creature('y10'), ...Object.fromEntries(used.map((id) => [id, creature(id)])) }, { foe: side('x1', ['y10']) }, { used }),
+    used.map((id) => moveOf(`attack:${id}`, 'attack', { source: 'x0', targets: ['x1', id] })));
+  await waitFor(() => expect($('[data-thing=x0]')).toBeTruthy());
+  tap($('[data-thing=x0]')!, 'mouse');
+  await waitFor(() => expect(holding()).toBe(true));
+  tap($('[data-thing=x1]')!, 'mouse');
+  await waitFor(() => expect(document.querySelectorAll('.t-choice [data-move]').length).toBe(3));
+  const card = (id: string) => $(`.t-choice [data-move="attack:${id}"]`)!, bell = () => $('.t-end')!;
+  const mouse = (on: Element, leaves?: Element) => act(() => {
+    if (leaves) fireEvent.pointerLeave(leaves, { pointerType: 'mouse' });
+    fireEvent.pointerMove(on, { pointerType: 'mouse', clientX: 10 + used.length, clientY: 90 });
+  });
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 420)); }); // the tap that brought the panel up is none on a card of it
+  mouse(card('u1'));
+  tap(card('u1'), 'mouse');
+  await waitFor(() => expect(bell().textContent).toBe('Attack'));
+  mouse(card('u2'), card('u1'));
+  mouse(bell(), card('u2'));
+  expect(bell().textContent).toBe('Attack');
+  tap(bell(), 'mouse');
+  await waitFor(() => expect(sent.splice(0)).toEqual(['attack:u1']));
+});
+
 // It shone with the last candle burning, nobody in front and a creature in the hand: ringing it then lost the match (2026-12-29).
 it('the bell shines when nothing is left to do, and not while nobody stands in front and somebody could', async () => {
   const hand = { twiglet: { ...creature('twiglet'), kind: 'creature' } }, bare = position(hand, {}, { front: null, bench: [], hand: ['twiglet'] });
