@@ -53,6 +53,8 @@
 .scp .t-stat[data-change=unsure] .t-now { font-size: inherit; opacity: 1; }
 
 /* ---- upstairs */
+.scp-upstairs { display: contents; }
+.scp-not-here { position: absolute; }
 .scp-room { overflow: clip; }
 .scp .t-thing.scp-room, .scp-door, .scp-laid, .scp .t-place { border-radius: 2px; }
 .scp-room > .t-painting { padding: calc(8 * var(--u)) calc(8 * var(--u)) 0; filter: brightness(1.55) contrast(1.02); }

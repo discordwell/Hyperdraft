@@ -100,7 +100,7 @@ export function Life({ side }: { side: Side }) {
   const digits = String(life).length, gone = fallen(board, table.over) === side;
   return (
     <div className="yg-life" data-side={side} data-low={life <= 2000 ? '' : undefined} data-gone-out={gone ? '' : undefined} style={{ left, top, width: w, height: h }}>
-      <span ref={own} className="yg-life-floor" data-asks="" aria-label={`${side === 'you' ? 'Your' : 'Their'} life: ${life}`} data-say={side === 'you' ? 'At 0 you lose.' : 'At 0 they lose.'} style={{ width: w, height: h, transform: laid(w, h, quad.map(([x, y]) => [x - left, y - top])), fontSize: `${w / Math.max(2.32, digits * 0.585)}px` }}>
+      <span ref={own} className="yg-life-floor" data-weighed="" data-asks="" aria-label={`${side === 'you' ? 'Your' : 'Their'} life: ${life}`} data-say={side === 'you' ? 'At 0 you lose.' : 'At 0 they lose.'} style={{ width: w, height: h, transform: laid(w, h, quad.map(([x, y]) => [x - left, y - top])), fontSize: `${w / Math.max(2.32, digits * 0.585)}px` }}>
         {gone ? <><b>{life}</b><b aria-hidden>{life}</b></> : <Stat of={`${side}.life`} floats={false} />}
       </span>
       {taken && !gone && <span key={taken.n} className="yg-loss yg-taken" data-good={taken.by > 0 ? '' : undefined} style={{ '--hard': Math.min(1, Math.abs(taken.by) / 2400) } as CSSProperties}>{taken.by > 0 ? '+' : '-'}{Math.abs(taken.by)}</span>}

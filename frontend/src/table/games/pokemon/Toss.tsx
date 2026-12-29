@@ -5,6 +5,7 @@ import { usePlay } from '../../kit';
 import type { Who } from '../../types';
 import { Coin } from './signs';
 import { still } from './strikes';
+import { MEETS_MS } from './Meets';
 import type { PokemonBoard } from './types';
 
 const FALLS_MS = 560; // `pk-coin-…` in pokemon.css, as `.pk-toss` lasts
@@ -14,7 +15,7 @@ const PRESSES = ['pointerdown', 'keydown'] as const;
 /** Whom the coin fell for, as long as nobody has said who begins. */
 const fellFor = (board: PokemonBoard): Who | null => (board.turn > 0 ? null : board.ask?.where === 'words' ? 'you' : board.foe_is_asked ? 'foe' : null);
 /** They answer at once, and nothing of the match begins before the coin lies there: it rolls to them as they do, ms. */
-export const rolls = (n: number, board: PokemonBoard): number => (n === 0 && fellFor(board) === 'foe' && !still() ? FALLS_MS : 0);
+export const rolls = (n: number, board: PokemonBoard): number => (n === 0 && fellFor(board) === 'foe' && !still() ? MEETS_MS + FALLS_MS : 0);
 
 /** `up`: it is in the air or has just come down; the question comes when it is gone. */
 export function useToss(): { who: Who; up: boolean } | null {
@@ -33,8 +34,13 @@ export function useToss(): { who: Who; up: boolean } | null {
         PRESSES.forEach((press) => window.removeEventListener(press, over, true));
       };
     }
-    const look = setInterval(() => !document.querySelector('.t-covered') && setStage('up'), 60); // not behind the page before
-    return () => clearInterval(look);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const look = setInterval(() => { // not behind the page before; and when the two have faced each other (Meets.tsx)
+      if (document.querySelector('.t-covered')) return;
+      clearInterval(look);
+      timer = setTimeout(setStage, document.querySelector('.pk-meets') ? MEETS_MS : 0, 'up');
+    }, 60);
+    return () => { clearInterval(look); clearTimeout(timer); };
   }, [stage, who]);
   return who && stage !== 'over' ? { who, up: stage === 'up' } : null;
 }
