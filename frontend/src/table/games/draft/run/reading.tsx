@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Strip, hasWords } from '../../../kit/Inspect';
 import { amongOf, besideOf } from '../../../kit/read';
 import { termsIn } from '../../../kit/Words';
-import { MagicFace, magic } from '../../../magic';
+import { MagicFace, magic, saysItself } from '../../../magic';
 import type { PackCard } from './api';
 import { useMeans } from './signs';
 
@@ -34,8 +34,9 @@ export function Reading({ card, why, note, at, way, told: tells, does, onClose, 
 }) {
   const words = useMemo(() => {
     const about = magic.about!(card, card.name, null as never);
-    return [...new Set([...(about.terms ?? []), ...termsIn(about.text ?? '', magic.spoken!, card.name)])];
-  }, [card]);
+    const itself = way === 'finger' || (way === 'rests' && at.dataset.grows !== undefined); // it is the card set anew that one sees there, and it says so much itself
+    return [...new Set([...(about.terms ?? []), ...termsIn(about.text ?? '', magic.spoken!, card.name)])].filter((t) => !itself || !saysItself(card, t));
+  }, [card, way, at]);
   const means = useMeans(words, way !== 'rests'), told = useMemo(() => ({ why, text: note, means }), [why, note, means]);
   if (way === 'finger') return <Raised card={card} at={at} told={(tells && told.means.length) || why || note ? told : null} does={does} onBeside={onBeside} onPress={onPress} />;
   return <Beside card={card} at={at} told={told} pinned={way === 'pinned'} onClose={onClose} />;
@@ -95,7 +96,7 @@ function Beside({ card, at, told, pinned, onClose }: { card: PackCard; at: HTMLE
 
 /**
  * By a finger: the whole card, as large as in a pack and never beyond an edge. With `does` the next tap on it does that. Beside it
- * the page can be pressed on: it goes, and the card pressed there comes.
+ * the page can be pressed on: it goes, and the card pressed there comes. A second tap on the same one does what the next tap on the card does.
  */
 function Raised({ card, at, told, does, onBeside, onPress }: { card: PackCard; at: HTMLElement; told: Told | null; does: Does; onBeside: (e: PointerEvent) => void; onPress: (e: PointerEvent, face: HTMLElement) => void }) {
   const own = useRef<HTMLDivElement>(null), face = useRef<HTMLDivElement>(null);
@@ -104,7 +105,6 @@ function Raised({ card, at, told, does, onBeside, onPress }: { card: PackCard; a
     const under = (sel: string) => document.querySelector(sel)?.getBoundingClientRect().bottom ?? 0;
     const window = under('.dr-build .dr-window'); // the lands stay in sight: they are what the next tap changes
     const lands = window > 0 && !low && !told && innerHeight - window > PACKS * TALL + 40;
-    (box.previousElementSibling as HTMLElement).style.setProperty('--clear', `${lands ? window : 0}px`);
     const top = low ? 6 : 6 + (lands ? window : under('.t-strip')), high = innerHeight - top - (does ? 22 : 8);
     box.style.width = `${Math.min(PACKS, innerWidth - 24)}px`;
     const wide = Math.max(LEAST, Math.min(PACKS, innerWidth - 24, (high - (low || !words ? 0 : words.offsetHeight)) / TALL));
@@ -113,9 +113,11 @@ function Raised({ card, at, told, does, onBeside, onPress }: { card: PackCard; a
     if (low && words) box.dataset.abreast = r.left + r.width / 2 > innerWidth / 2 ? 'left' : 'right';
     box.style.width = low && words ? `${wide + Math.min(ABREAST, innerWidth - 24 - wide)}px` : `${Math.max(wide, words ? Math.min(PACKS, innerWidth - 24) : 0)}px`;
     box.style.maxHeight = `${high}px`;
-    const w = box.offsetWidth, h = box.offsetHeight, small = r.height < 150;
-    const y = !told || !small ? r.top + r.height / 2 - h / 2 : r.top + r.height / 2 > innerHeight / 2 ? r.top - 34 - h : r.bottom + 34; // held, it stands clear of the finger; for the next tap it lies under it
-    Object.assign(box.style, { left: `${low ? Math.max(8, Math.min(innerWidth - 8 - w, r.left + r.width / 2 - w / 2)) : (innerWidth - w) / 2}px`, top: `${Math.max(top, Math.min(top + high - h, y))}px` });
+    // On the other half of the list: what lies beside the one that was touched stays free, and the next is read with one more touch. (Every card says what it does where one chooses; the owner, 29 December 2026.)
+    const w = box.offsetWidth, h = box.offsetHeight, list = at.closest('.dr-two, .dr-spread, .dr-over-table')?.getBoundingClientRect() ?? new DOMRect(8, top, innerWidth - 16, high);
+    const [x, y] = [r.left + r.width / 2 < list.left + list.width / 2, r.top + r.height / 2 < top + high / 2];
+    const left = low ? (x ? list.right - w : list.left) : (innerWidth - w) / 2, down = low ? top + (high - h) / 2 : y ? Math.max(r.bottom + 12, top + high - h) : Math.min(r.top - 12 - h, top);
+    Object.assign(box.style, { left: `${Math.max(8, Math.min(innerWidth - 8 - w, left))}px`, top: `${Math.max(top, Math.min(top + high - h, down))}px` });
   }, [at, told, does]);
   return (
     <>

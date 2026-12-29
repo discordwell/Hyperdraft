@@ -9,6 +9,7 @@ export { plain, type Dress } from './dress';
 export const MagicTable = magicTable(plain);
 export { Face as MagicFace, named } from './face';
 export { fit } from './fit';
+export { saysItself } from './plainly';
 export { awayIn, countersSay, lifeSays, marksSay, speedSays, throughSays } from './says';
 export { printed, signsWith, wordsAs, type Draw } from './told';
 export { magic, outOf } from './rules';
