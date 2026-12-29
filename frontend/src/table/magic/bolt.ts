@@ -80,12 +80,13 @@ export interface Bolt {
 }
 export function bolt({ from, to, lands, much, last, veiled, glow, ink = '#14243c' }: Bolt): Bit[] {
   const wide = Math.min(30, 12 + much * 2.6) * (last ? 1.45 : 1) * Math.min(1, 0.62 + Math.hypot((to[0]?.x ?? 0) - from.x, (to[0]?.y ?? 0) - from.y) / 900);
-  const { dims, finds, stands, gap, again, fades } = BOLT, begins = lands - finds, dark = veiled ? 0 : last ? 0.5 : 0.3, on = begins - dims;
+  const { dims, finds, stands, gap, again, fades } = BOLT, begins = lands - finds, dark = veiled ? 0 : last ? 0.5 : Math.min(0.32, 0.06 + much * 0.05), on = begins - dims;
   const ways = to.map((t, i) => { const a = i ? to[i - 1] : from; return [strokeOf(a, t), strokeOf(a, t)] as const; });
+  const white = last ? 0.66 : Math.max(0, Math.min(0.34, (much - 2) * 0.08)); // a Shock whitened the table like the blow that wins (a filmer, 2026-12-29)
   const sky: Bit = { // the light of the whole table
     after: on, lives: dims + LIVES,
     draw(c, t) {
-      const s = t - dims, flash = (at: number, k: number) => (s >= at && s < at + 90 ? k * (1 - (s - at) / 90) : 0), light = Math.max(flash(finds, last ? 0.6 : 0.42), flash(finds + stands + gap, last ? 0.34 : 0.2));
+      const s = t - dims, flash = (at: number, k: number) => (s >= at && s < at + 90 ? k * (1 - (s - at) / 90) : 0), light = Math.max(flash(finds, white), flash(finds + stands + gap, white * 0.5));
       const dim = dark * (s < 0 ? t / dims : Math.max(0, 1 - s / LIVES));
       const { clientWidth: w, clientHeight: h } = c.canvas;
       c.globalAlpha = light || dim;

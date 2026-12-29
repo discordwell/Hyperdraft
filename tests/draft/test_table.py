@@ -277,7 +277,7 @@ def test_a_fight_is_told_blow_by_blow_and_ends_at_nought():
     lives = [h.board["you"]["life"] for h in told]
     assert lives[0] == 8 and lives == sorted(lives, reverse=True)
     blows = [h for h in told if h.kind == "damage"][-1].beats
-    assert [[n for _, to, n in b["blows"] if to == SEATS[0]] for b in blows if any(to == SEATS[0] for _, to, _ in b["blows"])] == [[1], [7, 1, 6]]
+    assert [[n for _, to, n in b["blows"] if to == SEATS[0]] for b in blows if any(to == SEATS[0] for _, to, _ in b["blows"])] == [[1], [1], [6, 7]]  # the smallest first, and with the one that is enough whoever is left
     assert [i for b in blows for i in b["falls"]] == [knight] and t.game.g.over == 1 and knight in t.board["you"]["graveyard"]
 
 
