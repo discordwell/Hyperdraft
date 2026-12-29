@@ -6845,3 +6845,23 @@ About 16:55 and 17:00 UTC, of the sixteen rooms of Act 3 on one page, and of the
 About 17:02 UTC, again of SCP-3125's room:
 
 > like the computer should be there in the first phase! Maybe not like a single terminal but the room should be set up so that having a computer makes sense
+
+### 5.242 The card games, super polished (the twelve card games, 2026-12-29)
+
+About 02:02 UTC, dictated; the first of three things in one message:
+
+> All right I'd like you to go ahead and run through the card games. [...] We can ramp up the work on making those super polished.
+
+### 5.243 The engineer on a PIP becomes a proper HYPERDRAFT game (a new roguelike, 2026-12-29)
+
+The second thing in the same message. It is about an older prototype of the owner's: a junior software engineer on a thirty-day performance improvement plan, card fights in the hallway that buy seconds for real pieces of code with a real bug in them.
+
+> There was another thing that I want to be a proper HYPERDRAFT game. This was sort of a roguelike that I think I have a repo for on my GitHub. The basic premise was you're an engineer. I don't remember if you're on a pip or something but it's basically a card game about being a software engineer, kind of roguelike style.
+>
+> I want you to see that it's old work. I want you to look into that because now is a time to really get the card games good
+
+### 5.244 Agents that learn to play (every game, 2026-12-29)
+
+The third, the end of the same sentence:
+
+> and also to have agents figuring out how to learn: how do you learn to play? How do you develop strategies for these things?
