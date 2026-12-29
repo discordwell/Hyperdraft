@@ -440,6 +440,18 @@ describe('a finger', () => {
     await waitFor(() => expect(made()).toEqual(['burn']));
   });
 
+  // 29, SCP on a phone: the picture of a card that was held up was touched to close it, and stayed. The next tap, meant for "Lock up", only closed it.
+  it('that touches the picture of what it reads closes it', async () => {
+    await sit();
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 10, 200, 'touch');
+    await later(600);
+    point('pointerup', window, 10, 200, 'touch');
+    fireEvent.click(document.querySelector('.t-read-face')!, { detail: 1, clientX: 40, clientY: 80 });
+    await later(300);
+    expect(document.querySelector('.t-read')).toBeNull();
+  });
+
   // 28, Magic, twice: a wide wall was pulled up into the fight, let go over the head of its own place, and went back without a word.
   it('that has pulled a large thing well away lets it go where it goes, though part of its own place is still there', async () => {
     server.match = page([step(0)], [move('fight', { source: 'imp', placement: 'fire' })]);
