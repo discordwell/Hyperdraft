@@ -251,8 +251,8 @@ export interface GameModule<B extends Board = Board> {
   drawsApart?: number;
   /** How far apart several come to the table that nobody played (`outOf`: two Pokémon out of a deck), in ms, where each is worth a look. Default: 85. */
   apart?: number;
-  /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */
-  Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
+  /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. `dearest`: the turn that the page says cost the most, once it says so: one page names one. */
+  Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void; dearest?: number | null }>;
   /** The last page in the game's own stuff, over its own board, which stays lit. It comes when `ends` is over, together with the sound of the end.
    * Default: a sheet. */
   Ending?: ComponentType<EndingProps<B>>;

@@ -39,9 +39,9 @@ const COUNTS = 460, STAYS = 1050;
 
 /** Life runs down to what is left, and what was taken is said by a slab that comes down on it. */
 function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: number } | null {
-  const { phone } = useCourt(), { board, table } = usePlay<DuelBoard>(), life = board[side].life, was = useRef({ life, shown: life }), [taken, setTaken] = useState<{ by: number; n: number } | null>(null);
+  const { phone } = useCourt(), { board, table } = usePlay<DuelBoard>(), life = board[side].life, was = useRef({ life, shown: life }), n = table.step?.n ?? 0, stood = useRef(n), [taken, setTaken] = useState<{ by: number; n: number } | null>(null);
   useLayoutEffect(() => {
-    const by = life - was.current.life, from = was.current.shown, told = !table.lookingBack && table.step?.kind !== 'undo';
+    const by = life - was.current.life, from = was.current.shown, told = !table.lookingBack && table.step?.kind !== 'undo' && (n === stood.current || n === stood.current + 1); // from the last page to the turn that cost the match, and back, nobody is healed or hurt
     was.current.life = life;
     const now = digits.current?.querySelector('.t-now');
     const hard = Math.min(1, -by / 2400);
@@ -66,7 +66,7 @@ function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: 
     if (life) count();
     else was.current.shown = 0; // the last of it runs out as the frame counts it: said here as well, it was 0, and 500, and 0
     const box = digits.current!;
-    if (by < 0) {
+    if (by < 0 && typeof box.animate === 'function') {
       const way = (side === 'you' ? 1 : -1) * (phone ? 0.5 : 1);
       if (!life) box.animate([{ translate: '0 0', scale: '1' }, { translate: `0 ${way * 14}px`, scale: '.94', offset: 0.1 }, { translate: `0 ${way * 14}px`, scale: '.94' }], { duration: 600, easing: 'ease-out' }); // it is driven in, and stays so until the floor breaks
       else box.animate([{ translate: '0 0', scale: '1' }, { translate: `0 ${way * (6 + hard * 16)}px`, scale: '.94', offset: 0.18 }, { translate: `0 ${way * (3 + hard * 8)}px`, scale: '.97', offset: 0.36 }, { translate: `0 ${-way * 2}px`, scale: '1.01', offset: 0.7 }, { translate: '0 0', scale: '1' }], { duration: 240 + hard * 160, easing: 'ease-out' });
@@ -74,6 +74,7 @@ function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: 
     }
     return () => cancelAnimationFrame(frame);
   }, [life]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { stood.current = n; });
   useEffect(() => {
     if (!taken) return;
     const end = setTimeout(() => setTaken(null), STAYS);

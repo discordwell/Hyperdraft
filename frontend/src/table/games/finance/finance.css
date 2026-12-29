@@ -693,7 +693,9 @@ button.fi-pin { cursor: pointer; }
   .fi-name { font-size: calc(21 * var(--u)); padding: 1px 7px 2px; } .fi-sign { width: calc(32 * var(--u)); } .fi-signs { bottom: calc(62 * var(--u)); } .fi-half-word { width: calc(84 * var(--u)); height: calc(84 * var(--u)); }
   /* Your ledge. */
   .fi-turn { --ropes: calc(312 * var(--u)); top: calc(var(--t-strip, 40px) + 366 * var(--u)); }
-  .fi-way { --slip: 28px; } .t-choice:has(.fi-way) { translate: none; }
+  /* How much is asked beside the pump, over the hand, and low enough for the numbers of the row: it lay on the Trader who was to borrow (2026-12-29). */
+  .fi-way { --slip: 27px; } .t-table[data-game=finance] .t-choice.t-stuff:has(.fi-way) { left: 170px !important; top: auto !important; bottom: 3px !important; translate: none; padding: 7px 16px 17px; }
+  .t-choice.t-stuff:has(.fi-way) .t-choice-one.t-choice-one { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; min-height: 44px; height: 44px; padding: 3px 12px; }
   .fi-ledge { border-top-width: 4px; }
   .fi-pump { --idle: 1; } /* its handle lay on the Attack of whoever stands at the left end, and on his Debt while one borrowed */
   .fi-cash small, .fi-pump small { font-size: calc(20.5 * var(--u)); padding: 0 4px; } .fi-till .fi-pile { left: calc(136 * var(--u)); }

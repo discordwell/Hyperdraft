@@ -22,7 +22,7 @@ export interface EndProps {
   /** At one step of the match, or with the whole log beside it. */
   onLookBack: (n?: number) => void;
   /** The turn that cost the match, once it is known, and the way to it. `hung`: it has been seen here. */
-  dearest?: { says: string; onPress: () => void; hung: boolean; onHung: () => void } | null;
+  dearest?: { turn: number; says: string; onPress: () => void; hung: boolean; onHung: () => void } | null;
   again: 'ready' | 'busy' | 'failed';
   /** It has been seen, and is asked for again. */
   seen?: boolean;
@@ -94,7 +94,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, dearest, 
   const road = roadsOf(page.game).at, last = over.won && !!road && road.id === page.run && road.won + 1 === road.of;
   const after = !page.run ? null : game.Run ? game.after?.(page) : { to: roadOf({ game: page.game, id: page.run }), word: last ? 'The deck you made' : over.won ? 'To their cards' : 'Back to the road' };
   const words = resultOf(over, page), cause = causeOf(game, over, steps[steps.length - 1], page), { told, did } = blowOf({ table, game, tell });
-  const story = Story && !over.broke ? <Story steps={steps} onRound={onLookBack} /> : null;
+  const story = Story && !over.broke ? <Story steps={steps} onRound={onLookBack} dearest={cost && dearest ? dearest.turn : null} /> : null;
   const record = page.watch || page.run || isTaught(page.id) ? null : page.guest ? <GuestRecord game={page.game} />
     : <YourRecord game={page.game} of="matches" level={page.level} just={over.won === null ? undefined : over.won ? 'won' : 'lost'} />;
   const most = after ? { word: after.word, onPress: () => go(after.to) }

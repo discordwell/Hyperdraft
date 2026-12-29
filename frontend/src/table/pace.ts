@@ -75,9 +75,9 @@ const GOES_ON = 0.7;
 /** The same thing used or played for the second time in a match, and from the third on: you know what it does. */
 const USED = [1, 0.75, 0.5];
 
-/** To read a card of theirs that the person sees for the first time in this match, whatever it does: so long as it stands still. About four words a second, at the common pace 1.2 s at the least
+/** To read a card of theirs that the person sees for the first time in this match, and has not met in three matches before (`Listener.knows`), whatever it does: so long as it stands still. About four words a second, at the common pace 1.2 s at the least
  * and two and a half at the most. Fifty words had got what seven get (twelve filmers in six games); at four seconds a card stood there like a pause; and with 1.2 s, its way there included, sixteen
- * words went by unread (Depths, Finance; all 2026-12-29). One without words is only seen. Who is done presses "Next" or the card, and who wants longer lays the pointer or a finger on it. */
+ * words went by unread (Depths, Finance; all 2026-12-29). One without words is only seen, and one that is known stands for `LEAST`, at its first coming in a match. Who is done presses "Next" or the card, and who wants longer lays the pointer or a finger on it. */
 const LEAST = 0.93;
 const reading = (words: number): number => Math.max(LEAST, Math.min(1.9, 0.19 * words));
 /** On its way up a card cannot be read: so long is that (`WAY_MS` in kit/Over.tsx). */
@@ -170,6 +170,8 @@ export interface Telling<B extends Board = Board> {
 export interface Listener {
   /** Whether a step is somebody else's, to be told; the person's own shows at once. */
   others: (step: Step | undefined) => boolean;
+  /** Whether the person has met this card in so many matches that they know what it says (`knowsCard`). Default: no. */
+  knows?: (name: string, text: string) => boolean;
   /** How long the person has waited since they last did something, without what they read meanwhile. */
   waited: number;
   /** `more` of all they have done since then. */
@@ -301,7 +303,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const acts = inside.some((b) => b.beat.acts);
 
   const upSoFar = steps.slice(1, n).flatMap((s, i) => heldIn(s, steps[i].board, game as Reader<Board>)), seen = new Set(upSoFar);
-  const words: number[] = [];
+  const words: number[] = [], knows: boolean[] = [];
   const hold = (id: string | null, board: B, reads = true): Held | null => {
     if (id === null) return null;
     const card = step.board.cards[id] ?? board.cards[id], there = id in step.board.cards ? step.board : board;
@@ -309,7 +311,10 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     const says = about?.announced ?? about?.text;
     const fresh = reads && !!says && !seen.has(card.name) && !seen.has(as);
     if (as) seen.add(as);
-    if (fresh) words.push(about!.announced === null ? 0 : says!.split(/\s+/).length); // null: it lies on the table to be read
+    if (fresh) {
+      words.push(about!.announced === null ? 0 : says!.split(/\s+/).length); // null: it lies on the table to be read
+      knows.push(!!to.knows?.(card.name, printed(game as Reader<Board>, id, there)));
+    }
     return { id, fresh, glance: about?.glance };
   };
   // The game says that it only goes on with the last step (the spell just read happens): done on the spot, whomever it falls on, and its card is not held up again.
@@ -339,7 +344,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const at = inside.map(({ beat }) => named(beat));
   const on = inside.map((_, i) => fallsOn(board(i - 1), board(i), at[i], game.dies)), f = Math.max(fallsOn(last.board, step.board, points, game.dies), ...on) as Falls;
   const readIn = (nth: number) => {
-    const full = words[nth] ? COMES + reading(words[nth]) : GLANCED;
+    const full = !words[nth] ? GLANCED : COMES + (knows[nth] && f !== OnYou ? LEAST : reading(words[nth]));
     return readable === 'little' && f !== OnYou ? Math.min(LITTLE, full) : Math.min(full, Math.max(COMES + (f === OnYou ? LEAST_ON_YOU : LEAST), LEAST + MORE_A_TURN - (to.more ?? 0)));
   }, upTo = (card: Held) => (card.fresh ? readIn(first?.fresh ? 1 : 0) : KNOWN);
   const reads = words.length ? readIn(0) : 0;
