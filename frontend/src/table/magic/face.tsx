@@ -31,7 +31,7 @@ export const useLarge = (): { 'data-small'?: string } => (useMedia('(pointer: co
 
 const LONG = [70, 130, 210]; // letters of a text, and by them its size
 const sizeOf = (letters: number) => { const at = LONG.findIndex((n) => letters <= n); return at < 0 ? LONG.length : at; };
-/** The same card set anew, in the type and the words of the table. The owner, 29 December 2026, for every hand that is being chosen, the packs of a draft with it: "nobody can choose what to give back without knowing what it does".
+/** The same card set anew, in the type and the words of the table. Decided by the coordinator, 29 December 2026, for every hand that is being chosen, the packs of a draft with it: "nobody can choose what to give back without knowing what it does".
  *  At the size of a pack or a first hand the printed words cannot be read. `anew.css` says where it stands in place of the printed one, and
  *  how it is laid out there: upright, as a tall strip in the first hand, lying in the hand one holds, or without its words where those stand beside it. */
 function Anew({ card }: { card: Card }) {
