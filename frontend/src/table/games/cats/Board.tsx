@@ -288,7 +288,7 @@ function useWarm(at: Layout, { you, foe, cards, turn, rounds }: CatsBoard) {
     for (const [house, { u }] of [[you, at.you], [foe, at.foe]] as const) for (const id of [...PLACES.flatMap((p) => house[p]), ...house.hand]) if (cards[id]) for (const pose of ['sit', 'leap'] as const) void bake(catJob(cards[id].key, pose, u * at.s), LATER);
     for (const { head } of [you, foe]) for (const [pose, mood] of [['sit', 'up'], ['sit', 'back'], ['loaf', 'back']] as const) void bake(catJob(head.key, pose, at.tally.u * at.s, mood), LATER);
     for (const name of PLACES) void bake({ what: 'sign', name, px: pxFor(ROUND / 118) }, LATER);
-    portraitAhead(you.head.key, at);
+    portraitAhead(you.head.key);
     void document.fonts?.load('800 40px Alegreya', 'You won lost 0123456789');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn >= rounds, at]);
@@ -493,7 +493,10 @@ function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: C
 /** What a cat on the sill does, in its signs, under it. `quiet`: they go at each other. When that is decided, what came true is lit, and the rest fades. `walks`: it lost, and goes home. */
 function Does({ id, leads, at, board, trick, struck, walks, quiet }: { id: string; leads: boolean; at: Layout; board: CatsBoard; trick: Trick; struck: boolean; walks: boolean; quiet: boolean }) {
   const card = board.cards[id], who: Who = leads === (trick.by === 'you') ? 'you' : 'foe', { x, y } = at.marks[who], other = board.cards[(leads ? trick.answer : trick.lead) ?? ''];
+  const lay = useRef(0); // before anybody was taken home, or traded
+  if (!struck && trick.place) lay.current = board[who].counts[trick.place];
   const told = comesTrue(card?.says, {
+    there: trick.place ? struck ? lay.current : board[who].counts[trick.place] : undefined,
     won: struck ? trick.winner === who : null, leads, place: trick.place, counts: ((leads ? trick.parts : trick.answer_parts) ?? []).some(([what]) => what === 'power'), by: trick.why === 'power', hushed: hushes(other), theirs: who === 'foe',
   });
   if (!card) return null;

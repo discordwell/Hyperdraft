@@ -152,8 +152,11 @@ export function PlaceSign({ who, house, told, late, place, size, over, under, up
     const [kind, by] = points.some(Boolean) ? ['points', points] as const : ['better', better] as const;
     return by.some(Boolean) ? <Ticket by={by} who={who} kind={kind} say={ticketSays({ by, who, kind, if: bet?.won && bet.lost ? who : null, mostly: true })}>{between(by)}</Ticket> : null;
   };
+  const trader = house.trades_at?.includes(place) ? Object.keys(board.cards).find((id) => board.cards[id].owner === who && /\{swap\}/.test(board.cards[id].says ?? '')) : undefined; // yours shows it once she is in your hand
+  const turn = Math.max(34, size * 1.12);
   return (
     <span ref={own} className="cats-sign" data-aside={aside === null ? undefined : ''} data-who={who} data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place && !helps ? '' : undefined} data-over={up && here ? '' : undefined} style={{ '--h': `${size}px`, '--up': up, '--aside': `${aside ?? 0}px`, ...style } as CSSProperties}>
+      {trader && <span className="cats-trades" data-look={trader} data-small="no" style={{ '--r': `${turn}px` } as CSSProperties}><Mark of="swap" size={turn} /></span>}
       {couch && (
         <span ref={bind(`stat:${who}.couch_better`)} data-late={late} data-good={goodFor(who)} className="cats-brass" {...said}>
           <Num size={`calc(var(--h) * ${house.couch_better > 9 || house.couch_better < -9 ? 0.52 : 0.66})`}>{signed(house.couch_better)}</Num>

@@ -176,6 +176,7 @@ it('the sign by the window counts the cats of theirs that yours beats', () => {
 it('the signs beside a fight are lit by what comes true in it', () => {
   const met: Fared = { won: true, leads: true, place: 'couch', counts: false, by: false, hushed: false }, all = (says: string, ...how: Partial<Fared>[]) => how.map((more) => comesTrue(says, { ...met, ...more }));
   expect(all('{rosette}When he wins, {arrow}you lead.', {}, { won: false }, { won: null }, { hushed: true })).toEqual([true, false, null, false]);
+  expect(all('{rosette}When she wins where {head:2}2 or more of your cats lie, {swap}first trade every cat there with theirs.', { there: 1 }, { there: 2 }, { there: 1, won: null }, { there: 2, won: null })).toEqual([false, true, false, null]); // Princess Mayhem won with one there, and her signs were lit for a trade that never came
   expect(all('{torn}When he loses, {plate:+4}4 points.', {}, { won: false }, { won: null }, { won: false, hushed: true })).toEqual([false, true, null, false]);
   expect(all('{sofa}On the couch {brass:+3}3 better.', {}, { place: 'bowl' })).toEqual([true, false]);
   expect(all('{sofa:theirs}On their couch', { theirs: true }, { theirs: true, place: 'bowl' }, { place: 'bowl' })).toEqual([true, false, true]);
