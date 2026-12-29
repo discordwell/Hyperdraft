@@ -164,7 +164,7 @@ it('a card in the pile shows itself until the picture of its slice has come', as
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(130);
   Object.defineProperty(HTMLImageElement.prototype, 'decode', { configurable: true, value: () => new Promise<void>((ok) => { come = ok; }) });
-  const slice = render(<Slices names={['Bolt']} cards={{ Bolt: { ...cards.Bolt, art: '/own' } }} across />).container.querySelector('.dr-slice')!, shows = () => [slice.querySelector('.dr-whole img')?.getAttribute('src'), [...slice.children].some((el) => el.tagName === 'IMG')];
+  const slice = render(<Slices names={['Bolt']} cards={{ Bolt: { ...cards.Bolt, art: '/own' } }} across />).container.querySelector('.dr-slice')!, shows = () => [slice.querySelector('.dr-whole .mx-face > img')?.getAttribute('src'), [...slice.children].some((el) => el.tagName === 'IMG')];
   expect([...shows(), slice.hasAttribute('data-bare')]).toEqual(['/f', false, true]);
   await act(async () => come());
   expect([shows()[1], slice.hasAttribute('data-bare')]).toEqual([true, false]);

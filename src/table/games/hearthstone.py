@@ -327,7 +327,7 @@ class Hearthstone(TableGame):
         that the step's own line tells (``says`` is null); a move that sets nothing off is seen on the board after it."""
         log, me, out = after.core.log or [], SEATS.index(seat), []
         shown = self.board(before, seat)  # what the beats so far have shown
-        mover, own = action.source, {action.source, *action.targets, None}
+        mover, own = action.source, {action.source, None}  # who was only aimed at strikes for reasons of its own
         blow, told = -1, -1  # the last entry of the blow itself; up to where everything is shown
         thrown = self._thrown(before, log, action)
 

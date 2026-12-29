@@ -156,3 +156,6 @@ export const canFire = (card: Card): boolean => Object.keys(card.aims ?? {}).len
 
 /** It is in the water, and not in a hand. */
 export const isBoat = (card: Card): boolean => typeof card.depth === 'number';
+
+/** Where it can lie, in words. */
+export const reaches = (c: Card) => (c.top === undefined || c.floor === undefined ? '' : c.top === c.floor ? `${DEPTH_NAMES[c.top]} only` : `${DEPTH_NAMES[c.top]} to ${DEPTH_NAMES[c.floor]}`);
