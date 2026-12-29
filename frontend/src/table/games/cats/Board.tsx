@@ -456,7 +456,7 @@ function Head({ who, house, side, score, comes, told, grown, board, s, mine, ove
 /** What the trick is about, between the two cats: the place, and which number wins it; before that, whose move it is. All of it in signs, that say themselves to who points at them (`stake` of the board). */
 function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: CatsBoard; over: PlaceName | null; fight: Fight | null; struck: boolean; stands: Set<string> }) {
   const { hold, table } = usePlay<CatsBoard>(), stage = stageOf(board, table), { trick } = board, phase = board.phase === 'lead' && trick ? 'answer' : board.phase, // they lead just now
-    under = !hold && covered(board), bet = betOf(board, hold, over), rivals = trick?.by === 'foe' && !trick.covered ? null : bet?.rivals ?? under;
+    bet = betOf(board, hold, over), rivals = trick?.by === 'foe' && !trick.covered ? null : trick?.covered ? covered(board, bet) : bet?.rivals;
   const held = hold?.source ? board.cards[hold.source] : undefined;
   const mine = table.yours, place = trick?.place ?? null; // while one is carried its place says what it is worth, and nothing else does
   const size = (at.phone ? 58 : 92) * at.s, best = trick && bestOf(trick, board), ring = still() ? { ...ringOf(at), half: (at.stand.you.x - at.stand.foe.x) / 2, grow: 1 } : ringOf(at), big = at.standU * at.s * ring.grow; // where nothing moves they stay where they sit
@@ -476,7 +476,7 @@ function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: C
         {marks.length > 0 && <span className="cats-stake-marks" data-look="stake" data-small="no" key={marks.join()}>{marks.map((of) => (of.startsWith('arrow') && phase === 'lead' ? <span key={of} className="cats-lead" data-who={board.leader} style={{ width: size * high, height: size * high, '--big': `${size * high * 2}px`, '--on': `${board.turn > 1 ? RINGS_MS : BEGINS_MS}ms`, ...from } as CSSProperties}><Mark of={of} size={size * high * 2} /></span> : <Mark key={of} of={of} size={size * high} />))}</span>}
         {chooses && <span className="cats-stake-marks" data-small="no" data-look={(trick!.winner === trick!.by ? trick!.lead : trick!.answer) ?? undefined}><Marks says={chooses.says} high={size * 0.6} wide={at.stake.w} told /></span>}
       </span>
-      {rivals && !trick?.answer && <Rivals rivals={rivals} box={at.rivals[trick?.covered ? 'covered' : 'open']} blanket={!!trick?.covered} held={hold !== null} />}
+      {rivals && !trick?.answer && <Rivals rivals={rivals} box={at.rivals[trick?.covered ? 'covered' : 'open']} blanket={trick?.covered ? { x: at.stand[trick.by].x, y: at.stand[trick.by].y - 46 * at.standU * at.s } : null} held={hold !== null} />}
       {fight?.bout && fight.best.breed === 'scrappy' && !still() && <Cloud bout={fight.bout} u={big * 0.62} style={{ left: ring.mid, top: ring.y - 62 * big, zIndex: Z.stand + 4 }} />}
       {fight?.bout && trick?.winner && (struck || !still()) && (
         <Blow of={fight.best.key} bout={fight.bout} hard={hardOf(trick, board)} u={big * 0.72} over={fight.best.breed === 'scrappy' ? Z.stand + 5 : Z.curtain} style={{ left: fight.best.breed === 'scrappy' ? ring.mid : ring.mid + (trick.winner === 'you' ? -ring.half : ring.half), top: ring.y - 66 * big }} />
