@@ -213,5 +213,9 @@
 .dc-told-snail svg { width: 38px; height: 26px; }
 .dc-told-tick { width: 26px; height: 26px; border-radius: 50%; background: var(--t-aim, #d5302c); color: #fff; } .dc-told-tick svg { width: 16px; height: 16px; } .dc-told-tick[data-of=gone] { background: var(--mx-ink); }
 .dc-told-crossed { width: 28px; height: 28px; border-radius: 50%; background: var(--t-bad, #c22a25); color: #fff; box-shadow: 0 0 0 2px var(--mx-ink); } .dc-told-crossed svg { width: 58%; }
-/* Over where it would lie the card is small, or it covers the creature that is shown standing there (2026-12-24). */
-.t-table[data-game=draft] .t-held[data-aimed] .t-held-card { scale: .5; transition: scale .16s; }
+/* Over where it would lie the card is a little smaller and hangs over the pointer, so that the creature shown standing there is seen (2026-12-24: it covered it; 2026-12-29: at half its size it was a stamp). */
+.t-table[data-game=draft] .t-held[data-aimed] .t-held-card { scale: .82; translate: 0 -26%; transition: scale .16s, translate .16s; } .t-table[data-game=draft] .t-held[data-aimed][data-from=table] .t-held-card { scale: .72; translate: 0 26%; } /* toward your own side: over the pointer it lay on the numbers one is weighing */
+@media (max-width: 700px), (max-height: 500px) { .t-table[data-game=draft] .t-held[data-aimed]:not([data-from=table]) .t-held-card { scale: .62; translate: 0 16%; } } /* over a finger it hangs already: higher it left the window */
+.t-table[data-game=draft] .t-held[data-falls] .t-held-card { translate: none; }
+/* Whoever is pulled out of the row is not there meanwhile. */
+.t-table[data-game=draft] .mx-row .mx-unit[data-carried] > .mx-unit-in { opacity: .28; filter: grayscale(.7); transition: opacity .12s; }
