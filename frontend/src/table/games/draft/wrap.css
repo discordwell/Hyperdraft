@@ -10,9 +10,12 @@
 .dr-wrap[data-way=left] .dr-wrap-top { clip-path: inset(-2% 0 80% calc((1 - var(--torn)) * 100%)); transform-origin: calc((1 - var(--torn)) * 100%) 10%; transform: translateY(calc(var(--torn) * -7px)) rotate(calc(var(--torn) * -13deg)); }
 .dr-wrap[data-way=left] .dr-wrap-top[data-holds] { clip-path: inset(-2% calc(var(--torn) * 100%) 80% 0); transform: none; }
 .dr-wrap[data-torn] .dr-wrap-top { animation: dr-tear .5s cubic-bezier(.2, .7, .5, 1) forwards; } .dr-wrap[data-way=left][data-torn] .dr-wrap-top { animation-name: dr-tear-left; }
-.dr-wrap[data-torn] .dr-wrap-body { animation: dr-fall .3s cubic-bezier(.5, 0, .8, .6) forwards; }
+.dr-wrap[data-torn] .dr-wrap-body { animation: dr-off .36s forwards; }
+.dr-wrap-cards { position: absolute; left: 12%; right: 12%; top: 13%; } .dr-wrap-cards > i { position: absolute; inset: 0; border-radius: 5.5% / 3.95%; background: #17130f; box-shadow: 0 0 0 1px rgb(255 255 255 / .16); transform: translate(3px, 3px) rotate(2deg); } .dr-wrap-cards > i:first-child { transform: translate(-3px, 5px) rotate(-3deg); } .dr-wrap-cards > .mx-face { position: relative; }
+.dr-wrap[data-torn]:hover { transform: none; }
 @keyframes dr-tear { to { transform: translate(150px, -170px) rotate(130deg); opacity: 0; } } @keyframes dr-tear-left { to { transform: translate(-150px, -170px) rotate(-130deg); opacity: 0; } }
-@keyframes dr-fall { 25% { transform: translateY(-8px) scale(1.02, .985); opacity: 1; } to { transform: translateY(120px) scale(.94); opacity: 0; } }
+/* It is pulled down off the cards, whole as it is. */
+@keyframes dr-off { 0% { animation-timing-function: ease-out; } 20% { transform: translateY(-7px) scale(1.015, .99); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } to { transform: translateY(150%) rotate(3deg); } }
 .dr-wrap-shine { display: none; }
 .dr-wrap[data-alive]:not([data-torn]) .dr-wrap-shine { position: absolute; inset: 12% 2.5% 3%; overflow: hidden; display: block; pointer-events: none; }
 .dr-wrap[data-alive] .dr-wrap-shine::after { content: ''; position: absolute; inset: -10% auto -10% 0; width: 46%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .42) 45%, rgb(255 255 255 / .1) 60%, transparent); transform: translateX(-120%); animation: dr-shine 4.6s 1.2s ease-in-out infinite; }
