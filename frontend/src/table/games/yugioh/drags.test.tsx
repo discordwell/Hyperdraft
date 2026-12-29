@@ -231,3 +231,20 @@ it.each(['mouse', 'touch'])('with one up that may strike at them, their life com
   await waitFor(() => expect(middle()).toBe('home'));
   expect(sent).toEqual([]);
 });
+
+// Raiza without a tribute was pulled, refused, and put back with Escape; it stood there raised for as long as nothing else was pressed (29 December 2026): the press
+// had given it the focus, and the key made that seen.
+it('a card that the mouse has pressed does not stay up when Escape puts it back, and one that the keyboard went to keeps its place', async () => {
+  await sit('fought');
+  const card = thing('Exiled Force');
+  card.focus();
+  lies = card;
+  point('pointerdown', card, 800, 600, 'mouse');
+  fireEvent.keyDown(card, { key: 'Escape' });
+  expect(document.activeElement).not.toBe(card);
+  point('pointerup', window, 800, 600, 'mouse');
+  fireEvent.keyDown(window, { key: 'Escape' });
+  card.focus();
+  fireEvent.keyDown(card, { key: 'Escape' });
+  expect(document.activeElement).toBe(card);
+});
