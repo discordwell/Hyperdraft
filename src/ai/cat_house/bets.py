@@ -14,7 +14,7 @@ A bet is plain values for the board::
      "asks": ["foe"],                         # who may have something to choose then
      "answered": {"you": {"points": 3, "better": 0, "by": "knives"}, "foe": {...}}}   # of a lead: what each house changes by when they
                                               # answer it well, and with which cat, where only one of those as good for them brings that
-                                              # "you" has "worst" too: {"points": "eclipse", "better": None}, the one cat that alone brings your least
+                                              # "you" has "worst" too: {"points": ["eclipse"], "better": []}, the one or two cats that alone bring your least
 """
 from __future__ import annotations
 
@@ -143,11 +143,11 @@ def bet(h: E.House, me: int, cat: int, place: Optional[int] = None) -> dict[str,
 
 def _with_worst(told: dict[str, dict[str, Any]], ways: dict[str, list[tuple[Worth, list[Worth]]]]) -> dict[str, dict[str, Any]]:
     """Who it is that brings your least end: a cat that beat all thirteen had "0 ... +4" in the sunbeam, and nobody could tell why (a player,
-    2026-12-29; it was Eclipse, who spoils it wherever she lies)."""
-    def worst(at: int) -> Optional[str]:
+    2026-12-29; it was Eclipse, who spoils it wherever she lies). Nobody, where more than two do."""
+    def worst(at: int) -> list[str]:
         least = {key: min(end[at] for _, open_ in here for end in open_) for key, here in ways.items()}
         those = [key for key, n in least.items() if n == min(least.values())]
-        return those[0] if len(those) == 1 < len(least) else None
+        return those if len(those) <= 2 and len(those) < len(least) else []
 
     return {**told, "you": {**told["you"], "worst": {"points": worst(0), "better": worst(1)}}}
 

@@ -136,7 +136,7 @@ def test_the_one_cat_that_brings_the_worst_of_a_lead_is_named():
     t = Table("brigadier sneaky:0", "eclipse sleek:1 sleek:2 sleek:3", lies="sneaky:1@sunbeam sneaky:2@sunbeam")
     worst = [bet(t.h, 0, t.cat("brigadier", 0), place) for place in (E.SUNBEAM, E.BOWL)]
     assert [b["lost"] for b in worst] == [None, None] and [b["won"]["you"]["points"][0] for b in worst] == [0, 6]
-    assert [b["answered"]["you"]["worst"]["points"] for b in worst] == ["eclipse", None]
+    assert [b["answered"]["you"]["worst"]["points"] for b in worst] == [["eclipse"], []]
 
 
 # The same with their hand in sight: no guess is left in it, and the cats of their deck are out of it.

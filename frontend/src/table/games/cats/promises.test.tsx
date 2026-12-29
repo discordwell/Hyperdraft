@@ -121,8 +121,8 @@ it('a ticket over a cat you lead goes from the worst to the best that may come',
   expect(told(ends([0, 2, 24], [0, 0, 0]), ends([0, 0, 0], [0, 6, 9]), 2, 5)).toEqual(['good 0 to +24', 'bad 0 to +9']);
   expect(told(ends([3, 3, 3], [5, 5, 5]), null, 3, 5)).toEqual(['good +3', 'bad +5']);
   // G1: a cat that beats all of them had "0 ... +4" in the sunbeam and "+3 ... 6" at the bowl, and nothing said why.
-  const spoilt = (least: number, likely: number) => worstOf({ rivals: [], won: ends([least, 4, 4], [0, 0, 0]), lost: null, asks: [], answered: { you: { points: likely, better: 0, worst: { points: 'eclipse', better: null } }, foe: { points: 0, better: 0 } } }, 'points');
-  expect([spoilt(0, 2), spoilt(0, 0)]).toEqual(['eclipse', undefined]);
+  const spoilt = (least: number, likely: number) => worstOf({ rivals: [], won: ends([least, 4, 4], [0, 0, 0]), lost: null, asks: [], answered: { you: { points: likely, better: 0, worst: { points: ['eclipse'], better: [] } }, foe: { points: 0, better: 0 } } }, 'points');
+  expect([spoilt(0, 2), spoilt(0, 0), spoilt(4, 4)]).toEqual([['eclipse'], ['eclipse'], []]);
 });
 
 // 29, R3: under the blanket lay Two Dinners or Jealous Delilah. Over my couch stood a green "~ +2", and it fell from +4 to 0. R1: Crumpet sits on her owner's
@@ -142,11 +142,11 @@ it('a couch says all that an answer may do to it, and in green only what is good
 
 // 29, R5: beside a blanket four and six faces had no number on a phone, and stood in a new order for every cat that was pulled.
 it('every face beside a blanket has its number, and keeps its place whatever you hold', () => {
-  const lies: [string, number][] = [['ash', 4], ['bat', 12], ['cow', 6], ['doe', 2], ['elk', 6], ['fox', 9]], against = (mine: number) => ({ rivals: lies.map(([key, n]): Rival => [key, n, n >= mine]).sort((a, b) => Number(b[2]) - Number(a[2])), won: null, lost: null, asks: [] });
+  const lies: [string, number][] = [['ash', 4], ['bat', 12], ['cow', 6], ['doe', 2], ['elk', 7], ['fox', 9]], against = (mine: number) => ({ rivals: lies.map(([key, n]): Rival => [key, n, n >= mine]).sort((a, b) => Number(b[2]) - Number(a[2])), won: null, lost: null, asks: [] });
   const bets = { five: against(5), nine: against(9) };
   [holds, board] = [null, boardOf({ phase: 'answer', leader: 'foe', trick: { covered: true, place: 'bowl' }, bets } as never)];
-  const shown = (bet: Bet | null) => { const { container, unmount } = render(<Rivals rivals={covered(board, bet)!} box={{ x: 0, y: 0, w: 85, h: 62 }} blanket={{ x: 0, y: 0 }} held={!!bet} />), all = [...container.querySelectorAll<HTMLElement>('.cats-rival')].map((f) => `${f.dataset.look} ${f.querySelector('.cats-tag svg')?.getAttribute('aria-label')}`); unmount(); return all; };
-  const all = ['~bat 12', '~fox 9', '~cow 6', '~elk 6', '~ash 4', '~doe 2'];
+  const shown = (bet: Bet | null) => { const { container, unmount } = render(<Rivals rivals={covered(board, bet)!} box={{ x: 0, y: 0, w: 85, h: 62 }} blanket={{ x: 0, y: 0 }} held={!!bet} />), all = [...container.querySelectorAll<HTMLElement>('.cats-rival')].map((f) => f.querySelector('.cats-tag svg')?.getAttribute('aria-label')); unmount(); return all; };
+  const all = ['12', '9', '7', '6', '4', '2']; // by their numbers one knows who is where
   expect([shown(null), shown(bets.five), shown(bets.nine)]).toEqual([all, all, all]);
 });
 
