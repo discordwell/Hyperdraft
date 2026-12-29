@@ -15,18 +15,6 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### U2 WRONG: tapping Mossling's line in the question does not choose him; a dark scrap "In front" lies over the question instead
-where: match 1, turn 1, picture 005
-did: tapped the words of Mossling's line in the box "Who begins in front?"
-expected: that he goes to the front, because the box asks and lists the two answers with pictures
-saw: a dark scrap that says only "In front" with a cross; it covers "Who" and the name "Eightlet" in the box, and nothing on it can be read further
-
-### U3 WRONG: a tap on Mossling's picture in the question goes through the box and takes hold of the candles behind it
-where: match 1, turn 1, picture 007
-did: tapped the small picture of Mossling in the box "Who begins in front?"
-expected: that he is chosen, or at least that I am told about him
-saw: "6 of your 6 candles burn. When a creature of yours falls, a small one puts out 1, a grown one 2, a vast one 3. At none you have lost." The candles stand hidden behind the box; the scrap covers the question
-
 
 ## CANNOT TELL
 
@@ -50,20 +38,8 @@ saw: my deck went from 35 to 33, theirs from 35 to 34; no word why
 
 Added to 1, 2 and 3: cleared up by the book sign at the top (pictures 020 to 022). "Light: What a creature holds when it has been fed." The star cup is "Here any light will do". "You draw two cards at the start of your turn. Whoever begins draws only one in the first turn and cannot attack in it."
 
-### U1 CANNOT TELL: "gets its lights" is said of Mossling before anything on the page has said what lights are
-where: match 1, turn 1, picture 004
-did: pressed Regular
-expected: to choose who begins from words I can follow
-saw: "When it falls, the next one to come to the front gets its lights." Only candles are lit on the page; two little glasses with a drop and a star stand by the enemy's shadow, without a word
-
 
 ## UNFINISHED
-
-### U4 UNFINISHED: the scrap "In front" is only a title, with nothing under it
-where: match 1, turn 2, picture 044 (and picture 005)
-did: tapped the ring on the table at my creature's feet
-expected: a sentence on what standing in front means, as every other scrap has one
-saw: a dark scrap with the two words "In front" and a cross, nothing else; it covers part of the shadows' cups
 
 
 ## Mended, or meant so
@@ -769,6 +745,80 @@ saw: a larger candle on Storm in a Jar (won on Hard) and a smaller one on Thieve
 **looked up:** open: the size of a candle on a deck is the strength; to go for the last build
 **looked up:** one size for both is asked of the frame, whose sign it is
 
+### ~~U1 CANNOT TELL: "gets its lights" is said of Mossling before anything on the page has said what lights are~~
+where: match 1, turn 1, picture 004
+did: pressed Regular
+expected: to choose who begins from words I can follow
+saw: "When it falls, the next one to come to the front gets its lights." Only candles are lit on the page; two little glasses with a drop and a star stand by the enemy's shadow, without a word
+**looked up:** mended in c5e71b44ff: where lights are first named in the question the five are drawn beside the word
+
+### ~~U2 WRONG: tapping Mossling's line in the question does not choose him; a dark scrap "In front" lies over the question instead~~
+where: match 1, turn 1, picture 005
+did: tapped the words of Mossling's line in the box "Who begins in front?"
+expected: that he goes to the front, because the box asks and lists the two answers with pictures
+saw: a dark scrap that says only "In front" with a cross; it covers "Who" and the name "Eightlet" in the box, and nothing on it can be read further
+**looked up:** mended in c5e71b44ff: a touch on his line chooses him, with a test
+
+### ~~U3 WRONG: a tap on Mossling's picture in the question goes through the box and takes hold of the candles behind it~~
+where: match 1, turn 1, picture 007
+did: tapped the small picture of Mossling in the box "Who begins in front?"
+expected: that he is chosen, or at least that I am told about him
+saw: "6 of your 6 candles burn. When a creature of yours falls, a small one puts out 1, a grown one 2, a vast one 3. At none you have lost." The candles stand hidden behind the box; the scrap covers the question
+**looked up:** mended in c5e71b44ff: nothing is touched through the box
+
+### ~~U4 UNFINISHED: the scrap "In front" is only a title, with nothing under it~~
+where: match 1, turn 2, picture 044 (and picture 005)
+did: tapped the ring on the table at my creature's feet
+expected: a sentence on what standing in front means, as every other scrap has one
+saw: a dark scrap with the two words "In front" and a cross, nothing else; it covers part of the shadows' cups
+**looked up:** mended in c5e71b44ff: no title without a sentence
+
+### ~~U5 WRONG: two "Swallow" signs over neighbouring bench creatures lie on one another~~
+where: match 1, turn 2, picture 052
+did: pulled Mirewyrm (two Eightlets stand side by side on my bench) to the enemy
+expected: a sign I can read over each creature
+saw: the left one reads "Swallov", its end is under the right one's sign
+**looked up:** mended in c5e71b44ff: every second word hangs lower on a phone
+
+### ~~U6 CANNOT TELL: while I choose who comes to the front, the shadows of what Eightlet may grow into do not tell me what they are~~
+where: match 1, turn 3, pictures 056 and 057
+did: tapped Eightlet under "Who comes to the front?", then tapped the green shadow behind it
+expected: the card of that form, as a tap on Mossling's shadow gave in turn 1
+saw: Eightlet was put back on the bench and the shadows went away; no word about them
+**looked up:** asked of the frame: while somebody is picked out by a finger, a tap on a shadow puts back instead of telling its card
+
+### ~~U7 WRONG: Mirewyrm came back with three leaves where its ghost showed four~~
+where: match 1, turn 3, pictures 054 and 065
+did: played Call Them Back on the ghost of Mirewyrm
+expected: four leaves, because the card says "holding its ghost's lights" and the ghost stood there with four green signs ("Fed to a creature, it gives" four leaves)
+saw: Mirewyrm on my bench with three leaves and 5 damage instead of 6. The Tangle's "when it is fed to a creature" may be why; nothing on the ghost told the fourth leaf from the others
+**looked up:** the rule stands: The Tangle's leaf is added when the ghost is fed, and Call Them Back feeds nobody. The card says "its ghost's own lights" since c7bd812ad0, and the wiki says it at The Tangle; the ghost still shows four
+
+### ~~U8 CANNOT TELL: "Mirewyrm is asleep" does not say what it may still do, or for how long~~
+where: match 1, turn 4, pictures 070 and 071
+did: tapped the round "zz" sign at my creature in front
+expected: words on whether it can attack or step back, and when it wakes
+saw: "Mirewyrm is asleep", nothing more; its paw still shows 7 in full colour
+
+   Cleared up, point 8 (picture 078): it can neither attack nor step back: Webmother would not go to the front, and only the tap on her afterwards said "Mirewyrm is asleep". How long it lasts I still do not know.
+**looked up:** mended in c7bd812ad0: "asleep this turn, unless it grows", and its paw is pale; stood there at three sizes
+
+### ~~U9 WRONG: Webmother cannot be pulled to the front, and while I pull her she stands inside Alley Reaper with nothing said~~
+where: match 1, turn 4, pictures 076 and 077
+did: pulled Webmother from the bench to the ring in front, as I had done with Mirewyrm the turn before
+expected: that they change places
+saw: she followed the finger only a little way and stood behind Alley Reaper, one heart and one paw over the other; when I let go she went back, without a word why
+
+   Cleared up, point 8 further (picture 086, after the match, in "What happened"): "Mirewyrm falls asleep until its next turn is over", from their charm Lullaby. The sign on the creature itself did not say it.
+**looked up:** not so as it looks: pulled there again, "Mirewyrm is asleep ..." stood over her from the first moment of the pull for about three seconds; the player held on longer and saw it neither then nor on letting go. Asked of the frame to say it once more there
+
+### ~~U10 WRONG: the count of my wins lies against the word "Regular" on the button~~
+where: after match 1, first page, picture 088
+did: pressed "Other decks" on the last card of the match
+expected: the word and the count under it apart
+saw: the small lit candle of "1 0" runs into the tail of the g in "Regular"
+**looked up:** the button of the first page is the frame's: asked there
+
 
 ## After each fight
 
@@ -981,5 +1031,13 @@ Won, 7 turns.
 
 ### U
 
+# Match 1: Regular, The Fen King's Court (me) against Storm in a Jar: won in turn 5
 
+- What it asked of me: which creature gets the one card I feed, and whether to grow at once. Then what to do when a wyrm of 15 health fell in one turn.
+- How I stood: began 6 candles to 6, with Mossling in front and two moon/leaf cards to grow him at once. Lowest: 3 candles to 4 in turn 3, Mirewyrm gone, two Eightlets of 4 health left. End: 3 candles to 0, Mirewyrm at 9 of 15.
+- From when I knew: turn 3, when Call Them Back brought Mirewyrm back with 15 health and he put out three candles at a stroke (1 left to them, 3 to me). Turn 4 he slept and I was unsure for one turn whether they could do 12 damage.
+- The card I did not want by then: The Wake. No ghost was worth feeding when I could, because Call Them Back had used mine and they fed theirs at once.
+- Turns with nothing to decide: turn 4 after I had fed (he slept, nobody could come to the front, only End turn was left); turn 5 (one attack wins).
+- My best turn: turn 3. Call Them Back (Mirewyrm back on the bench, 3 leaves), Rot Stone fed to him (7 damage), Eightlet steps back for free, he attacks The Clockwright with 7 health left: 4 candles to 1. It needed: his ghost still on the table, the charm just drawn, a small creature in front.
+- Their best turn: turn 3. They fed the ghost of Stormchaser to Cogbubble, grew it into The Clockwright and hit for 8, after 2 small damage: Mirewyrm fell from 9, three of my candles. It needed the ghost I had made for them, and that I had not used Swallow (4 more health).
 

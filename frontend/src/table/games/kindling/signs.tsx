@@ -94,9 +94,9 @@ const PAW = (
 );
 /** The paw alone, without a number. */
 export const PawSign = () => <svg viewBox="0 0 100 100" aria-hidden>{PAW}</svg>;
-/** What an attack takes, over a dot for each light it asks for. */
-export const Paw = ({ children, cost = 0, has = 0 }: { children?: ReactNode; cost?: number; has?: number }) => (
-  <span className="kin-num kin-paw" data-short={has < cost ? '' : undefined}>
+/** What an attack takes, over a dot for each light it asks for; pale where it cannot be made for want of them, or asleep ("its paw still shows 7 in full colour", a new player, 2026-12-29). */
+export const Paw = ({ children, cost = 0, has = 0, asleep = false }: { children?: ReactNode; cost?: number; has?: number; asleep?: boolean }) => (
+  <span className="kin-num kin-paw" data-short={has < cost || asleep ? '' : undefined}>
     <svg viewBox="0 0 100 100" aria-hidden>{PAW}</svg>
     <b>{children}</b>
     {cost > 0 && <span className="kin-pips" aria-label={`asks for ${cost} lights`}>{Array.from({ length: cost }, (_, i) => <i key={i} data-on={i < has ? '' : undefined} />)}</span>}

@@ -123,7 +123,7 @@ def _do(d: Do, aim: tuple[str, ...], named: str, mine: bool) -> str:
         "seek": lambda: f"{they}look at the top {n} cards of your deck and take {'a creature' if d.light == KIN else 'one'}; the rest go under it",
         "tuck": lambda: f"{they}put {who} under your deck",
         "regain": lambda: f"{they}take {who} back into your hand",
-        "back": lambda: f"{_AIM[aim[0]]} comes back to life on your bench as what it was, holding its ghost's lights",
+        "back": lambda: f"{_AIM[aim[0]]} comes back to life on your bench as what it was, holding its ghost's own lights",
         "eat ghost": lambda: f"{'it' if d.who == 'self' else _AIM[aim[1]]} is fed {_AIM[aim[0]]}",
         "light": lambda: f"{'it' if d.who == 'self' else who} gains {'a' if n == 1 else n} {d.light} light{'' if n == 1 else 's'}",
         "unlight": lambda: f"{'it' if d.who == 'self' else who} loses its {'newest light' if n == 1 else f'{n} newest lights'}",

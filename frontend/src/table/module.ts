@@ -247,6 +247,8 @@ export interface GameModule<B extends Board = Board> {
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
    * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */
   leaves?: (step: Step<B>, before: B, next?: Step<B>) => number;
+  /** Cards that are drawn together leave the deck so many ms apart, and each is heard as it lies down: for a game whose hand is filled up, where "why did two come?" is asked. Default: all but at once. */
+  drawsApart?: number;
   /** How far apart several come to the table that nobody played (`outOf`: two Pokémon out of a deck), in ms, where each is worth a look. Default: 85. */
   apart?: number;
   /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */

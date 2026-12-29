@@ -33,6 +33,10 @@ export function StepSign() {
   return <span className="mg-step" data-who={board.active} role="img" aria-label={bead.name}><svg viewBox="0 0 24 24" aria-hidden><path d={sign} fill="currentColor" /></svg>{board.stops?.[board.active].includes(bead.step) && <i className="mg-flag" data-who={board.active} data-up="" />}</span>;
 }
 
+/** What a step says of itself: its name, and in one sentence whether one is asked there. (A filmer, 2026-12-29: two sentences about a red and a blue flag were a riddle.) */
+const askedAt = (name: string, whose: readonly Who[]): string => (
+  whose.length ? `${name}. ${whose.length > 1 ? 'You are' : `In ${whose[0] === 'you' ? 'your' : 'their'} turn you are`} asked here if you could do something.` : name);
+
 /** `still`: only to look at. `tells`: hears what a flag that was pressed does from now on. */
 export function Cord({ still = false, tells }: { still?: boolean; tells?: (words: string) => void }) {
   const { board, table } = usePlay<MagicBoard>();
@@ -45,11 +49,11 @@ export function Cord({ still = false, tells }: { still?: boolean; tells?: (words
     return tells ? <span key={who} className="mg-mast" data-who={who} onClick={() => tells(`${bead.name}: you ${up ? 'do not stop' : 'stop'} there in ${who === 'you' ? 'your' : 'their'} turn`)}>{button}</span> : button;
   };
   return (
-    <div className="mg-cord" data-who={board.active} role="group" aria-label="The steps of the turn, and where you stop" onClick={(e) => (e.target as Element).closest('.mg-flag') && setSeasoned('mtg', true)}>
+    <div className="mg-cord" data-beside=".mg-cord" /* what a step says stands over the whole row, and not on it */ data-who={board.active} role="group" aria-label="The steps of the turn, and where you stop" onClick={(e) => (e.target as Element).closest('.mg-flag') && setSeasoned('mtg', true)}>
       {BEADS.map((b) => (
         <span key={b.step} className="mg-bead" data-large={b.large ? '' : undefined} data-on={board.step === b.step || board.step === b.with ? '' : undefined}>
           {flag('you', b, stops.get(`you:${b.step}`))}
-          <span className="mg-bead-in" title={[b.name, ...(['you', 'foe'] as const).flatMap((who) => (board.stops?.[who].includes(b.step) ? [`${who === 'you' ? 'The red flag: here you are asked in your own turn' : 'The blue flag: here you are asked in their turn'}, if there is something you could do`] : []))].join('. ')}>{b.large && <svg viewBox="0 0 24 24" aria-hidden><path d={b.sign} /></svg>}</span>
+          <span className="mg-bead-in" title={askedAt(b.name, (['you', 'foe'] as const).filter((who) => board.stops?.[who].includes(b.step)))}>{b.large && <svg viewBox="0 0 24 24" aria-hidden><path d={b.sign} /></svg>}</span>
           {flag('foe', b, stops.get(`foe:${b.step}`))}
         </span>
       ))}

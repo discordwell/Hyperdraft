@@ -345,7 +345,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
       const shown = landed?.id === id ? landed.rect : next && fate ? stood.get(`held:${id}`)?.rect : undefined; // out of the card held up, unless a beat has laid it down already
       if (shown && up?.id === id) taken = true;
       if (dealt && !shown) {
-        this.comesToHand(id, el, to, deckOf(play, fate!.to), lands + (hand ? leavesDeck(nth, comes.length) : nth * APART_MS), hand, stood.get(`open:${id}`)?.rect);
+        this.comesToHand(id, el, to, deckOf(play, fate!.to), lands + (hand ? leavesDeck(nth, comes.length) : nth * Math.min(play.game.drawsApart ?? APART_MS, 1600 / Math.max(1, comes.length - 1))), hand || (!!play.game.drawsApart && comes.length > 1), stood.get(`open:${id}`)?.rect);
         nth++;
         continue;
       }

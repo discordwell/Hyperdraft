@@ -174,7 +174,7 @@
   .t-table[data-game=scp] .t-door .t-seat-deck::before { inset: -2px; }
   [data-game=scp] .t-seat-decks::before, [data-game=scp] .t-seat-decks::after { content: none; }
   [data-game=scp] .t-door-foot { width: 100%; gap: 3px; padding: 0 12px 19px; }
-  [data-game=scp] .t-ways { gap: 8px; } [data-game=scp] .t-ways > .t-button.t-button { min-width: 0; min-height: 42px; padding-inline: 18px; } [data-game=scp] .t-ways > .t-start.t-start[data-first] { min-width: 144px; gap: 1px; padding-block: 1px; line-height: .86; } [data-game=scp] .t-ways > .t-start.t-start[data-first]:has(.t-record, [data-tells]) { gap: 5px; font-size: 21px; } /* its g ran into the count (2026-12-29) */
+  [data-game=scp] .t-ways { gap: 8px; } [data-game=scp] .t-ways > .t-button.t-button { min-width: 0; min-height: 42px; padding-inline: 18px; } [data-game=scp] .t-ways > .t-start.t-start[data-first] { min-width: 144px; gap: 1px; padding-block: 1px; line-height: .86; } [data-game=scp] .t-ways > .t-start.t-start[data-first]:has(.t-record, [data-tells]) { gap: 4px; padding-block: 4px 1px; font-size: 21px; } /* its g ran into the count (2026-12-29) */
   [data-game=scp] .t-door-ai > .t-button { min-height: 32px; } [data-game=scp] .t-door-ai .t-watch { min-height: 32px; padding-block: 0; font-size: 13px; }
   [data-game=scp] .t-door .t-continue { position: absolute; bottom: 24px; right: 12px; display: block; box-sizing: border-box; width: calc(var(--panel) - 20px); padding: 6px 10px; font-size: 12.5px; line-height: 1.2; text-align: left; white-space: normal; }
   [data-game=scp] .t-door:has(.scp-front[data-guards=left]) .t-continue { right: auto; left: 12px; }
