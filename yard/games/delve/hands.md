@@ -51,6 +51,8 @@ Whole runs from the title to the last page, every press made and looked at by wh
 
 ## Can't tell
 
+86. The King strikes back at the card that brings him to a notch of his health, and only words say that the notch is why: the red number on the card is read rightly, its cause is not. To do: the notches this Work will pass light up on his bar (`client/table.tsx`, the cuts of the health bar). (A cold reader, 29 December)
+87. In his house: the roof that flies off and what she loses were not taken for one thing, for she stands beside the house while the piece lands on the card. To do: the piece goes by way of her. (A cold reader, 29 December)
 84. The number of your cards that interact with a card on offer lies on the corner that says how rare the card is, and on a phone on the pluses of a long name. To do: another place for it (`works` in `client/skin.tsx`). Tried: at the card's foot, where the stall's price tags cover it. Not tried: in the upper right of the picture; there a card without a picture has words.
 23. Two Fieldstones and two marked blocks: which of the two rolls down which block can only be read in the words of each mark. To do: a small 1 on the one stone and on its block, a 2 on the other's. (P8)
 42. A Mattock on green ore hit and did not dig, for its level was too low, and the dashed edge of the ore sign did not tell. The sign's words do say it. To do: the level that is lacking as a number at the sign (`SeamChip` in `client/course.tsx`, from `faceSoft` in `client/table.tsx`). (P17)

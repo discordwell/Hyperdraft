@@ -30,14 +30,8 @@ the first alone if one is enough:
 2. **He is there only every other turn.** On turn three he slips away and is out of reach through the
    next Work, as the Great Digger is under the ground. What is meant for him goes to the two beside him.
 
-## Two more for Hard, from the last look at its fights
+## One more for Hard, from the last look at its fights
 
-- **The King in Gold** ends most of those he ends on turns five to eight, by a number that grows
-  threefold each turn. Tried and not taken: a first blow of 24 on turn one, and twice as much each
-  time. The fights then last longer, and that ends more of them: 13 of 31 strong packs, against an
-  aim of three in ten (commit ade1d8d3569 on `play/delve-hard-3-gold`). If he is taken up again, let
-  him grow more slowly and leave turn one alone: a first plate of 14, and each later one two and a
-  half times the one before.
 - **Miner, Hound and Mender** costs the strongest 6 health a meeting. The Mender could get up everyone
   who lies fallen on his turn, not one a turn, so that it matters whom one fells first. Not played;
   about 15 a meeting is a guess. The same Mender stands in three more rooms, so keep it to this one.
@@ -46,7 +40,7 @@ the first alone if one is enough:
 
 Nothing here is wrong today. Each goes against a ruling for all games that is younger than it.
 
-- **Harder by health.** On Hard most foes of Acts 2 and 3 have 1.4 to 2.5 times their health, the King three times, and hit for about
+- **Harder by health.** On Hard most foes of Acts 2 and 3 have 1.4 to 2.5 times their health, the King in his house three times, and hit for about
   what they do on Regular (`GROWS` in content/hard.ts). BRIEF 5.199 asks for a little more of everything: how fast they grow, what
   they hit for and what they stand.
 - **A turn that only puts up Guard.** The Digger's Stand Firm, the Stair Watch's Hold the Stair and Lower the Spear, the Hod-carrier's
