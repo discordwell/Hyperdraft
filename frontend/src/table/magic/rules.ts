@@ -115,7 +115,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' 
   says: (card, where) => (where === 'table' || card.token ? [] : isRoom(card) ? ['name', 'line'] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
   about: (card, id, board) => {
     const text = card.text.replace(/ ?\([^)]*\)/g, '').replace(/\n\/\/\n/g, '\n' /* between two doors */), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
-    const tapped = card.tapped && !card.keywords?.includes('stays tapped') ? 'Tapped: it has been used, and stands up again when its side’s next turn begins.' : undefined;
+    const tapped = card.tapped && !card.keywords?.includes('stays tapped') ? 'Tapped: it cannot be used. It stands up again when its side’s next turn begins.' : undefined;
     const land = has(card, 'Land');
     const far = !!board?.foe.hand.includes(id) && !!card.cost; // a card of their hand that lies open shows its painting only: what it costs and how strong it is stands over its words
     return { text: far ? `${card.cost}${card.power === undefined ? '' : `  ${card.power}/${card.toughness}`}\n${text}` : text, now: [leaves, tapped, wornSays(id, board), heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves ? `${text}\n${leaves}` : far ? text : undefined, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase()) || (t === 'Planeswalker' && has(card, t))) };
@@ -148,7 +148,8 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' 
     && [you, foe].some((s) => [s.id, ...s.creatures, ...s.others, ...s.lands].includes(move.targets[0])),
   asksFirst: ({ kind, source, targets: [at], modes }, { you, cards }) => {
     const card = cards[source ?? ''];
-    return kind === 'cast' && [you.id, ...you.creatures, ...you.others, ...you.lands].includes(at) && HURTS.test(modes.map((m) => card?.modes?.[m]).filter(Boolean).join('. ') || (card?.text ?? ''));
+    return kind === 'cast' && [you.id, ...you.creatures, ...you.others, ...you.lands].includes(at) && HURTS.test(modes.map((m) => card?.modes?.[m]).filter(Boolean).join('. ') || (card?.text ?? ''))
+      && (at === you.id ? 'That is you. Press it if you mean it' : 'It is yours. Press it if you mean it');
   },
   firstAtOnce: true, // 2026-12-28: an arrow to the first target of Electrolyze, and nothing said that it wanted a second touch
   question: ({ ask, cards }) => (ask?.prompt ? withSigns(asking(ask.prompt, cards[ask.source ?? '']?.text)) : undefined),
