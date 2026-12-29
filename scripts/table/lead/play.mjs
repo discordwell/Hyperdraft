@@ -277,8 +277,18 @@ const make = async (m, s, name, fresh) => {
     if (await page.locator('.t-choice').count() && await unmoved(s)) { await look('ways'); await twice(one.first(), s, 150) }
     return 'board'
   }
+  // Pokémon's tray where several may be taken: a press marks a card and the next one takes the mark back, and one button gives all that are marked.
+  const tray = page.locator('.pk-spread[data-lays]'), marks = tray.locator('[data-thing]:has(.t-chosen)')
   if (!m.source && to.length && !to.includes(null)) {
-    for (const g of to) { await tap(g); await wait(420); await look('aim'); if (await unmoved(s)) await tap(g); await wait(150) }
+    for (const g of to) { const before = await marks.count(); await tap(g); await wait(420); await look('aim'); if (await unmoved(s) && (await marks.count()) <= before) await tap(g); await wait(150) }
+    return 'board'
+  }
+  const many = m.kind === 'pick' && !m.source && !to.length && await tray.count() ? /^(?:(\d+) |None$)/.exec(m.label) : null
+  if (many) { // how many of cards that are all alike: all lie marked, a press takes one off
+    for (let i = 0; i < 12 && await marks.count() > Number(many[1] ?? 0); i++) { await tapOn(marks.last()); await wait(280) }
+    await look('aim')
+    const give = seen(page.locator('.t-controls .t-end[data-lays]'))
+    await tapOn(await give.count() ? give.first() : seen(page.locator('.pk-spread-head .t-button:not(.pk-see)')).last())
     return 'board'
   }
   if (await page.locator('.t-controls .t-end:not([data-quiet])').count() && /(?<!s)end|pass|done/.test(m.kind)) {
