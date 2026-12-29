@@ -75,6 +75,8 @@ The cards are the printed ones, and nothing off a card or of the printed game st
 
 ## The decks
 
+**Hard answers your deck.** Where nobody has chosen the other deck, Hard takes one of the two that do best against yours, by the toss (`ANSWERS` in `src/cards/pokemon/printed/decks.py`); the door shows it with a die. A deck somebody chose stays, a rematch keeps the pairing, Regular knows nothing of it. Decided by the coordinator on 29 December 2026; the owner has not seen the question.
+
 | Deck | How it wins | Its ACE SPEC |
 |---|---|---|
 | **Charizard** (Fire) | Charizard ex brings three Fire Energy with it when it evolves and hits 30 harder for every Prize card the other side has taken. Falling behind makes it stronger, and Radiant Charizard cheaper, which is no ex and gets past a Mimikyu. Dusknoir falls to put 13 counters where they are wanted; Chi-Yu ends the other side's Stadium | Unfair Stamp |
