@@ -3,7 +3,7 @@ import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { say } from '../../audio';
 import type { Step } from '../../types';
 import { Head, Num } from './Drawn';
-import { deedOf, roundsOf, tellOf, turningOf, wentBy } from './rounds';
+import { roundsOf, tellOf, turningOf, wentBy } from './rounds';
 import { Token } from './Signs';
 import type { CatsBoard } from './types';
 
@@ -38,7 +38,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
         <div className="cats-story-rounds" data-beside=".cats-story" onPointerDown={slides} onPointerMove={slides}>
           {rounds.map((r, i) => (
             <button
-              key={r.round} type="button" data-way={r.swing > 0 ? 'you' : r.swing < 0 ? 'foe' : undefined} data-did={r.swing ? undefined : deedOf(r)?.who} data-turned={r === turned ? '' : undefined} data-told={r === told ? '' : undefined}
+              key={r.round} type="button" data-way={r.swing > 0 ? 'you' : r.swing < 0 ? 'foe' : undefined} data-turned={r === turned ? '' : undefined} data-told={r === told ? '' : undefined}
               onPointerEnter={(e) => e.pointerType === 'mouse' && tell(r.round)} onFocus={(e) => e.currentTarget.matches(':focus-visible') && tell(r.round)}
               onClick={() => {
                 if (!finger.current.came) onRound(r.n);
@@ -48,7 +48,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
             >
               <Token place={r.place} size={ROUND} />
               <i />
-              {!r.swing && <b className="cats-story-nil"><Num size={12}>0</Num></b>} {/* a round without a head was taken for one that is missing (three players, 2026-12-28), and one with a head and no 0 for one that brought something (2026-12-29) */}
+              <b className="cats-story-n"><Num size="1em">{r.swing ? `+${Math.abs(r.swing)}` : 0}</Num></b> {/* what the round was worth, on the side it went to; whose doing it was, the one that is told shows by a face. (With a face over each round nobody knew what the faces stood for: five players.) */}
               <span className="cats-story-cat" data-look={heads[i]}><Head k={cat(heads[i])?.key ?? 'tabitha'} u={0.5} style={{ left: '50%', top: '54%' }} /></span>
             </button>
           ))}

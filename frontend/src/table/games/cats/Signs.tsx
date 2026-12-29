@@ -15,11 +15,11 @@ import type { Breed, CatCard, CatsBoard, House, PlaceName, Who } from './types';
 
 export const BREEDS: Record<Breed, string> = { sleek: 'Sleek', fluffy: 'Fluffy', scrappy: 'Scrappy', sneaky: 'Sneaky' };
 
-/** The patch that says what kind of cat it is. `idle`: its kind changes nothing in this trick; `plain`: without a number; `counted`: what it is better by for leading is in the number beside it, and a "+2" there would be added to it once more (a player, 2026-12-27). */
-export function Patch({ of, size, idle, plain, counted, style }: { of: Breed; size: number; idle?: boolean; plain?: boolean; counted?: boolean; style?: CSSProperties }) {
+/** The patch that says what kind of cat it is. `idle`: its kind changes nothing in this trick; `plain`: without the arrow. A "+2" stood on it in the rounds in which it does not count, and nobody knew whether the number beside it had it (two players): the number is always the number. */
+export function Patch({ of, size, idle, plain, style }: { of: Breed; size: number; idle?: boolean; plain?: boolean; style?: CSSProperties }) {
   return (
     <span className="cats-patch" role="img" aria-label={BREEDS[of]} data-idle={idle ? '' : undefined} style={{ width: size, height: size, ...style }}>
-      <Drawing name={of} n={of !== 'sleek' || plain ? undefined : counted ? COUNTED : rules.leads} u={size / 100} style={{ left: '50%', top: '50%' }} />
+      <Drawing name={of} n={of !== 'sleek' || plain ? undefined : COUNTED} u={size / 100} style={{ left: '50%', top: '50%' }} />
     </span>
   );
 }
