@@ -14,6 +14,8 @@ export interface DepthsBeat extends Beat {
   /** The card that goes to `to`, or to somewhere else on the table, before it does anything. */
   card?: string;
   into?: Into;
+  /** The name of the card that strikes. */
+  strikes?: string;
   /** A card strikes: how it looks, the boats it goes out from, everything it hits, and whose it is. */
   how?: How;
   sources?: string[];
@@ -167,7 +169,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       const whose = sideOf(board, hits[0]) === 'you' ? 'foe' : 'you';
       const how = BLOWS[card] ?? 'pressure';
       const boats = board[whose].boats;
-      return { kind, from: sources[0], to: hits[0], hits, sources, whose, how, blows: Object.fromEntries(hits.map((hit) => [hit, blowOn(step, raw, hit)])), says: step.kind === 'play' ? null : `${card} strikes`, ...(how === 'volley' ? { lasts: 1 + 0.14 * (sources.length - 1) } : { lasts: (thrown(raw) ? THROWN[whose] : 1) * (twice(all, nth - 2) ? AGAIN : 1) }), ...(how === 'dive' ? { set: { [`${whose}.boats`]: boats.filter((b) => !sources.includes(b)) } } : {}) }; // of a volley one after another strikes, and the hull falls with the last
+      return { kind, from: sources[0], to: hits[0], strikes: card, hits, sources, whose, how, blows: Object.fromEntries(hits.map((hit) => [hit, blowOn(step, raw, hit)])), says: step.kind === 'play' ? null : `${card} strikes`, ...(how === 'volley' ? { lasts: 1 + 0.14 * (sources.length - 1) } : { lasts: (thrown(raw) ? THROWN[whose] : 1) * (twice(all, nth - 2) ? AGAIN : 1) }), ...(how === 'dive' ? { set: { [`${whose}.boats`]: boats.filter((b) => !sources.includes(b)) } } : {}) }; // of a volley one after another strikes, and the hull falls with the last
     }
     case 'run':
       return { kind, from: raw.source as string, to: id, blows: { [id]: blowOn(step, raw, id) }, ...(asked(board, raw) && little(board, raw.source as string, id) ? { lasts: SWARM.run } : board.cards[raw.source as string]?.stirs ? { lasts: HOME } : {}) };

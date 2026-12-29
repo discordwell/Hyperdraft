@@ -23,7 +23,7 @@ import { fetchHulls, hullOf, hullUrl, outlineOf } from './scene/hulls';
 import { Berths, LIFTED, ON_ITS_WAY, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
 import { clamp, mix, type XY } from './scene/maths';
 import { Stage, type Errand, type Held, type Pose, type View } from './scene/stage';
-import { Again, Chart, Disc, Eye, Guard, Loss, Paid, Pennant, Plate, To, Wreck } from './signs';
+import { Again, Chart, Disc, Eye, Guard, Loss, ORDERS, Paid, Pennant, Plate, To, Wreck } from './signs';
 
 type P = Play<DepthsBoard>;
 type Move = P['table']['moves'][number];
@@ -466,8 +466,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
         </Rider>
       )}
 
-      <Orders side={board.you} who="you" comes={beat?.into === 'orders' ? beat.card : undefined} />
-      <Orders side={board.foe} who="foe" comes={beat?.into === 'orders' ? beat.card : undefined} />
+      <Orders side={board.you} who="you" beat={beat} />
+      <Orders side={board.foe} who="foe" beat={beat} />
       <Foe />
       <Purse held={held} lens={lens} />
       <Hand className="dp-hand" fan={m.phone ? 10 : 7}>{(c) => <Face id={c.id} card={play.card(c.id)} size="hand" />}</Hand>
@@ -752,14 +752,21 @@ class Goes extends Component<Going> {
   }
 }
 
-/** `comes`: the one that is still on its way to its place. */
-function Orders({ side, who, comes }: { side: Side; who: 'you' | 'foe'; comes?: string }) {
-  const { board } = usePlay<DepthsBoard>();
+/** Whether a standing order does its work in this beat: its small card lights up then. */
+function works({ name, waits }: Partial<Card>, beat: DepthsBeat | null, who: 'you' | 'foe', board: DepthsBoard): boolean {
+  if (!beat || !name || waits) return false;
+  if (beat.strikes === name) return beat.whose === who;
+  const of = (id?: string) => (id !== undefined && sideOf(board, id) === who ? board.cards[id] : undefined);
+  return name === 'Wolfpack Doctrine' ? beat.kind === 'fire' && !!of(beat.from) && board[who].shots > 0 : name === 'Air Cover' ? beat.kind === 'fire' && of(beat.from)?.name === 'Drone' : false;
+}
+function Orders({ side, who, beat }: { side: Side; who: 'you' | 'foe'; beat: DepthsBeat | null }) {
+  const { board } = usePlay<DepthsBoard>(), comes = beat?.into === 'orders' ? beat.card : undefined; // still on its way to its place
   if (!side.standing.length && !side.unguarded) return null;
   return (
     <div className="dp-orders" data-side={who}>
       {side.standing.map((id) => (
-        <Thing key={id} id={id} className="dp-order" data-own-way="" style={{ visibility: id === comes ? 'hidden' : undefined }}><Painting art={board.cards[id]?.art} width={170} />{/* the one its card had in the hand: it is there at once */}
+        <Thing key={id} id={id} className="dp-order" data-own-way="" data-works={works(board.cards[id] ?? {}, beat, who, board) ? '' : undefined} style={{ visibility: id === comes ? 'hidden' : undefined }}><Painting art={board.cards[id]?.art} width={170} />{/* the one its card had in the hand: it is there at once */}
+          {ORDERS[board.cards[id]?.name] && <span className="dp-order-does" aria-hidden>{ORDERS[board.cards[id].name](who === 'foe', !!board.cards[id].waits)}</span>}
           {board.cards[id]?.at !== undefined && <Pennant depth={board.cards[id].at!} />}
           {board.cards[id]?.next?.hits !== undefined && <Hits next={board.cards[id].next!} who={who} />}</Thing>
       ))}
@@ -975,7 +982,7 @@ function Purse({ held, lens: { own, out, over, armed, hand } }: { held: Held | n
       <button
         type="button" className="dp-dial" ref={bind('sonar')} onClick={tells} {...hand} data-say={`It pays for looking and for diving. ${you.sonar_a_turn} more each turn, up to ${board.cap}.\nTo look, pull the glass onto a dark shape.`}
         style={{ backgroundImage: `url(${glassUrl})` }} data-out={out ? '' : undefined} aria-label={`${you.sonar} Sonar${s === you.sonar ? '' : `, would be ${s}`}`}
-      ><b key={you.sonar}>{you.sonar}</b>{s !== you.sonar && <em>{s}</em>}</button>
+      ><b key={you.sonar}>{you.sonar}</b>{s !== you.sonar && <em><To />{s}</em>}</button>
       <span ref={own} className="dp-lens" data-out={out ? '' : undefined} data-over={over ? '' : undefined} data-armed={armed ? '' : undefined} data-poor={over?.why_not ? '' : undefined} style={{ '--glass': `url(${glassUrl})` } as CSSProperties} aria-hidden>
         {over && <b>{board.cards[over.targets[0]]?.look}</b>}
       </span>
@@ -983,7 +990,7 @@ function Purse({ held, lens: { own, out, over, armed, hand } }: { held: Held | n
         <span className="dp-tubes">
           {Array.from({ length: most.current }, (_, i) => <i key={i} data-paid={i >= rack ? '' : undefined} data-gone={i >= t ? '' : undefined} style={{ '--i': i % 5, '--o': i % 2, '--c': Math.floor(i / 5), '--n': i - rack } as CSSProperties} />)}
         </span>
-        <b key={you.torpedoes}>{you.torpedoes}</b>{t !== you.torpedoes && <em>{t}</em>}
+        <b key={you.torpedoes}>{you.torpedoes}</b>{t !== you.torpedoes && <em><To />{t}</em>}
       </button>
       <span className="dp-piles">
         <Pile of="you.library" label="Your deck"><Chart /></Pile>

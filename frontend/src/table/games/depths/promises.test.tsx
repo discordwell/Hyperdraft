@@ -572,6 +572,20 @@ it('a boat let go in free water lies there, also past the middle, and never on o
   expect(mine.x + mine.long / 2).toBeLessThan(theirs.x - theirs.long / 2);
 });
 
+// A Sea Scout let go where a Wolf Cub lay was put with her stern over its bow, and their Flagship dived onto the dark boat before her, with half a depth of empty water
+// beside them (29).
+it('two boats of one depth do not touch while there is water beside them', () => {
+  const m = measure(1728, 934), art = (name: string) => `card/depths/submarine_fleet/${name}.png`, berths = new Berths();
+  const cub = boat('Wolf Cub', { art: art('u_boat_wolf_cub') }), scout = boat('Sea Scout', { art: art('sea_wolf_scout') }), flag = (depth: number): Card => ({ ...dealt.cards.f1, seen: true, known: true, art: art('wolf_at_the_door'), depth: depth as Card['depth'] });
+  const sea = (turn: number, mine: string[], depth: number) => ({ round: turn, active: 'you', light: 0, you: { boats: ['f0', ...mine] }, foe: { boats: ['f1', 't0'] }, cards: { f0: { ...dealt.cards.f0, depth: 2 }, f1: flag(depth), t0: dark(1), cub, scout } }) as unknown as DepthsBoard;
+  const apart = (all: Map<string, Berth>, a: string, b: string) => { const [x, y] = [all.get(a)!, all.get(b)!].sort((p, q) => p.x - q.x); return y.x - y.long / 2 - (x.x + x.long / 2); };
+  berths.lay(sea(1, [], 2), m);
+  for (const id of ['cub', 'scout']) { berths.put(id, m.W / 2, m); berths.lay(sea(1, id === 'cub' ? ['cub'] : ['cub', 'scout'], 2), m); }
+  const all = berths.lay(sea(1, ['cub', 'scout'], 3), m);
+  expect(apart(all, 'cub', 'scout')).toBeGreaterThan(0);
+  expect(apart(all, 'f1', 't0')).toBeGreaterThan(0);
+});
+
 // Three Drones came at once, and the third lay across the bow of a Frigate, with free water at the other end of their row (28).
 it('of boats that nobody put anywhere, one lies in the water that is still free, at the far end of the row as well', () => {
   const m = measure(1500, 811), berths = new Berths(), art = (name: string) => `card/depths/submarine_fleet/${name}.png`, cruiser = { art: art('heavy_cruiser_escort') };
