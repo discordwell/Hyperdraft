@@ -42,7 +42,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
     }
   })();
   if (odd === "rises") return side === 0 && higher.row > 0 ? `${hand} ${hours(higher.row * k)}. Every morning everybody in your row goes up a step.` : `${says} Goes up a step every morning.`;
-  if (side === 1 && odd === "fails") return `When this week is full he starts again at once, a step higher and with two new people if there is room for them, twice. ${says} Every morning the week gets longer, by a third of all its hours.`;
+  if (side === 1 && odd === "fails") return `When his week is full he starts again at once. He does that twice, each time a step higher, and two new people come in if there is room. ${says} Every morning the week gets longer, by a third of all its hours.`;
   if (side === 1 && odd === "opens") return `${says} There are two of them, and another one every ${OPENS === 3 ? "third" : `${OPENS}th`} day. All of them have to be full on the same day, or in the morning the full ones are half free again.`;
   return says;
 }
