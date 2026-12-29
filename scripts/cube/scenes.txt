@@ -4,3 +4,4 @@
 "mine=['Soul Warden','Kor Skyfisher','Blade Splicer','Wall of Omens','Attended Knight'], theirs=['Llanowar Elves','Hellrider','Gurmag Angler','Reflector Mage','Mulldrifter'], hand=['Doom Blade','Overrun','Plains'], colours='WG'" --theirs 'Llanowar Elves' Hellrider 'Gurmag Angler' 'Reflector Mage' Mulldrifter
 "hand=['Banefire','Burst Lightning','Unbreakable Formation','Swords to Plowshares'], mine=['Monastery Swiftspear'], theirs=['Gurmag Angler','Soul Warden'], colours='WR'"
 "hand=['Overrun','Unbreakable Formation'], theirs=['Gurmag Angler'], colours='WG'"
+"hand=['Charming Prince','Plains'], mine=['Kor Skyfisher','Wall of Omens'], theirs=['Gurmag Angler'], colours='WG'"
