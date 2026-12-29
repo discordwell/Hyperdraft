@@ -519,7 +519,7 @@
 .t-table:has(.cats-end[data-phone]:not([data-clears])) .cats-basket { translate: 0 150%; }
 /* at the end those in your sun sit up, and the first of them would have its number on her ears: it goes to the corner of the light */
 .cats:not([data-phone]) .cats-sign[data-who=you][data-place-sign=sunbeam] { transition: translate .3s; }
-.t-table:has(.cats-end:not([data-clears])) .cats:not([data-phone]) .cats-sign[data-who=you][data-place-sign=sunbeam] { translate: calc(-172px * var(--k)) 0; }
+.t-table:has(.cats-end:not([data-clears])) .cats:not([data-phone]) .cats-sign[data-who=you][data-place-sign=sunbeam] { translate: calc(-226px * var(--k)) 0; }
 /* a win of yours is painted, and hung over the shelf your head has left (Portrait.tsx) */
 .cats-portrait { position: absolute; visibility: hidden; transform: rotate(-1deg); transform-origin: 50% -12%; }
 .cats-portrait[data-there] { visibility: visible; }

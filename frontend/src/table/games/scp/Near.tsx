@@ -6,7 +6,7 @@ import { Doom } from './Doom';
 import { Face } from './Face';
 import { Sign } from './marks';
 import { Offers, offers } from './Offers';
-import { box, rowOf, unit, type Rect, type Row, type Site } from './plan';
+import { box, rowOf, sideways, unit, type Rect, type Row, type Site } from './plan';
 import { SAYS, span } from './words';
 import { moveAt, type Scp } from './types';
 import { useCarry } from './useCarry';
@@ -133,7 +133,7 @@ export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: n
           </div>
         )}
       </div>
-      <div className="scp-hand" data-low={asked ? '' : undefined} style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={!board.cards[c.id]?.door && (board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /><Fated id={c.id} /></>}</Hand></div>
+      <div className="scp-hand" data-low={asked ? '' : undefined} data-rests={sideways(s) && !table.yours && !table.busy ? '' : undefined} style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={!board.cards[c.id]?.door && (board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /><Fated id={c.id} /></>}</Hand></div>
       {burnedOut && <div className="scp-hand scp-no-hand" style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Doom n={1} still /></div>}
       <Offers s={s} row={row} />
     </div>

@@ -5,6 +5,7 @@ import { Skull } from '../../kit/icons';
 import type { Step } from '../../types';
 import { taken, type Happened } from './beat';
 import { Face } from './Face';
+import { Sign } from './signs';
 import { other, SIDES, type Card, type DuelBoard, type Side } from './types';
 
 const W = 400, H = 132, HEAD = 12, SHOWN = 3;
@@ -46,7 +47,8 @@ export function historyOf(steps: readonly Step<DuelBoard>[]): { points: Point[];
       if (b.what === 'hurt' && b.who && b.n) {
         const much = Math.min(b.n, left[b.who]); // no more than there was, as the table has it
         left[b.who] -= much;
-        return much > 0 ? [{ at, who: b.who, much, card: b.card ?? null }] : [];
+        const guessed = all.slice(0, n).reverse().find((o) => o.what !== 'burn')?.what === 'guess'; // the card one guessed at has not done it
+        return much > 0 ? [{ at, who: b.who, much, card: guessed ? null : b.card ?? null }] : [];
       }
       if (b.what !== 'works' || !b.who || !b.card) return [];
       const who = other(b.who), gone = taken(all, n, before, ['destroy', 'banish']).filter((id) => before[who].monsters.includes(id));
@@ -96,6 +98,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<DuelBoard>[]; o
           const card = cardOf(b.card);
           return (
             <button key={i} type="button" onClick={() => onRound(b.at.n)} onPointerEnter={() => setNear(b.at)} onPointerLeave={() => setNear(null)} title={`Look back at this: ${card?.name ?? 'a wrong guess'}${b.fell ? ` took ${b.fell === 1 ? 'a monster' : `${b.fell} monsters`}` : ''}`}>
+              {!b.card && <span className="yg-story-face yg-story-guess"><Sign name="asks" /></span>}
               {card && b.card && <span className="yg-story-face" data-look={b.card}><Face id={b.card} card={card} size="tiny" /></span>}
               {b.fell ? <b className="yg-story-fell"><Skull />{b.fell}</b> : <b>-{b.much}</b>}
               <small>{b.at.turn}</small>
