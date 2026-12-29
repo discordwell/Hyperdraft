@@ -92,7 +92,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
 /** Whose shadows are on each side's part of the wall. */
 function useShown(board: KinBoard, pointed: string | null): Record<Who, string | null> {
   const { hold, aim, aimed, looking, preview, table } = usePlay<KinBoard>();
-  const fed = aim?.startsWith('place:mouth_') ? aim.slice('place:mouth_'.length) : aimed?.placement?.startsWith('mouth_') ? aimed.placement.slice('mouth_'.length) : null;
+  const fed = [aim, hold?.picked[0], aimed?.placement && `place:${aimed.placement}`].find((s) => s?.startsWith('place:mouth_'))?.slice('place:mouth_'.length) ?? null;
   const taking = aim?.startsWith('thing:') ? aim.slice('thing:'.length) : aim?.startsWith('place:on_') ? aim.slice('place:on_'.length) : null; // a charm over it
   const kept = keepsTheWall(table), now = { rests: table.yours, meant: [fed, taking, hold?.source], pointed };
   // Who begins is chosen by what becomes of him: before anybody stands there the wall is his whom one looks at (a new player, 2026-12-27).

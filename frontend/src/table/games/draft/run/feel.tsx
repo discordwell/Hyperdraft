@@ -123,8 +123,8 @@ export const TILE = 250;
 /** The pictures of these cards, fetched and unpacked before they are turned up: at most `most` ms are waited for them. Then, before
  *  one of them can be taken, their paintings as they lie on the pile. On a phone (`tiles`) the paintings are what lies in the pack, and the cards come after. */
 export function atHand(names: readonly string[], cards: Record<string, PackCard>, most: number, tiles = false): Promise<unknown> {
-  const all = (of: 'face' | 'art', width: number) => Promise.all(names.flatMap((n) => (cards[n]?.[of] ? [unpack(drawn(cards[n][of]!), width)] : [])));
-  const first = tiles ? all('art', TILE) : all('face', 320);
-  void first.then(() => (tiles ? all('face', 320) : all('art', SLICE)));
+  const all = (width: number) => Promise.all(names.flatMap((n) => (cards[n]?.art ? [unpack(drawn(cards[n].art!), width)] : [])));
+  const first = all(TILE);
+  if (!tiles) void first.then(() => all(SLICE));
   return Promise.race([first, new Promise((done) => { setTimeout(done, most); })]);
 }

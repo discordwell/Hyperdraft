@@ -1,7 +1,6 @@
 """What a seat sees of a drafted match (the shape is ``src/table/games/mtg.py``'s), and how a combat will end."""
 from __future__ import annotations
 
-import json
 import random
 from collections import Counter
 from statistics import fmean as mean
@@ -11,7 +10,6 @@ from src.ai.draft import combat
 from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, on_table, still_placed, way_words, ways
 from src.ai.draft.value import value
 from src.ai.draft.words import Words, listed
-from src.cards.cube import PRINTED
 from src.engine import draft_core as D
 from src.table.game import Happening
 from src.table.games._as_cast import as_cast, bullets
@@ -26,11 +24,6 @@ BEGINS = ("They begin. You draw a card on your first turn.", "You begin, and dra
 HIDDEN = {"too big for power 2": "can't be blocked by power 2 or less", "unblockable": "can't be blocked", "cannot block": "can't block"}
 ENDINGS = 24        # as many ways the open choices can go are played out for a preview of a fight
 DEALS = 4           # and where cards nobody has seen come into it, each in so many deals of them
-
-
-#: Sets printed in the frame of before 2003: grey letters on black, and words the rules have not used for twenty years ("Summon Specter", "Ignore this effect if opponent has no cards left in hand").
-_OLD_SETS = frozenset("lea leb 2ed arn atq 3ed leg drk fem 4ed ice hml all mir vis 5ed por wth tmp sth exo p02 usg ulg 6ed uds ptk mmq nem pcy inv pls 7ed apc ody tor jud ons lgn scg".split())
-OLD = frozenset(c["name"] for c in json.loads(PRINTED.read_text(encoding="utf-8")) if c["set"] in _OLD_SETS)
 
 
 def picture(card: D.Card, kind: str = "art") -> str:
@@ -115,7 +108,7 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
     out: dict[str, Any] = {
         "name": c.name, "types": [t for t in order if t in c.types], "line": c.type_line, "text": c.text,
         "cost": c.printed_cost or None, "value": c.mv, "colors": sorted(c.colors, key=D.COLORS.index), "rarity": c.rarity,
-        "art": picture(c), "face": picture(c, "face"), "artist": c.artist, "token": o.token, "old": c.name in OLD,
+        "art": picture(c), "face": picture(c, "face"), "artist": c.artist, "token": o.token,
         "prize": o.zone == "hand" and o.id in g.prize,
     }
     if o.zone == "hand" and o.owner == me and not c.land:
