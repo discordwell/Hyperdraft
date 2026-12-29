@@ -35,7 +35,7 @@ export function Fight() {
     </span>
   );
   return (
-    <div className="yg-fight" key={`${fight.a}${fight.t}`} data-by={side} data-seen={aimed ? '' : undefined} style={{ '--meets': `${clockOf(table.beatMs, beat ?? {}).meets}ms`, '--back': `${side === 'you' ? back : -back}px` } as CSSProperties}>
+    <div className="yg-fight" data-last={beat?.last ? '' : undefined} key={`${fight.a}${fight.t}`} data-by={side} data-seen={aimed ? '' : undefined} style={{ '--meets': `${clockOf(table.beatMs, beat ?? {}).meets}ms`, '--back': `${side === 'you' ? back : -back}px` } as CSSProperties}>
       {side === 'you' ? <>{their}{own}</> : <>{own}{their}</>}
     </div>
   );

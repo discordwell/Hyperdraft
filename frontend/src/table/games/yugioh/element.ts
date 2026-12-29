@@ -326,10 +326,11 @@ const STAYS = 620;
 export function strikesLast(court: Element, painting: HTMLImageElement, colour: string, from: { x: number; y: number; w: number }, at: { x: number; y: number; w: number; h: number }, way: -1 | 1, ms: number, part: number): void {
   const { width: W, height: H } = court.getBoundingClientRect(), tall = H > W, size = tall ? Math.min(W * 1.04, H * 0.58) : H;
   const x = tall ? W / 2 : W * (way === -1 ? 0.34 : 0.66), y = !tall ? H / 2 : way === -1 ? Math.min(H - size * 0.42, at.y + at.h * 0.5 + size * 0.5) : Math.max(size * 0.5, at.y - at.h * 0.5 - size * 0.44);
-  const holder = figure(court, painting, colour, x, y, size), far = Math.hypot(at.x - x, at.y - y) || 1, [ux, uy] = [(at.x - x) / far, (at.y - y) / far], turn = Math.sign(ux) || 1, all = ms + STAYS;
+  const holder = figure(court, painting, colour, x, y, size), far = Math.hypot(at.x - x, at.y - y) || 1, [ux, uy] = [(at.x - x) / far, ((at.y - y) / far) * (tall ? 1 : 0.35)], turn = Math.sign(ux) || 1, all = ms + STAYS;
   const goes = Math.min(size * 0.4, Math.max(size * 0.15, far - size * 0.28 - at.w * 0.2 * Math.abs(ux))), when = (t: number) => (t * ms) / all;
   const pose = (along: number, scale: number, lean: number): Keyframe => ({ translate: `${(ux * along).toFixed(1)}px ${(uy * along).toFixed(1)}px`, scale: scale.toFixed(3), rotate: `${(lean * turn).toFixed(2)}deg` });
   holder.classList.add('yg-strikes-last');
+  if (!tall) holder.style.transformOrigin = '50% 16%'; // it grows downwards: its head stays in the window as it strikes
   const moves = fromNow(holder.animate([
     { translate: `${from.x - x}px ${from.y - y}px`, scale: (from.w / size).toFixed(3), rotate: '0deg', opacity: 0, easing: 'cubic-bezier(.1, .7, .3, 1)' },
     { ...pose(0, 1, 0), opacity: 1, offset: when(part * 0.26), easing: 'ease-in-out' }, { ...pose(-size * 0.05, 1.02, -2), opacity: 1, offset: when(part * 0.55), easing: 'ease-in-out' },
