@@ -89,8 +89,11 @@ export function listen(): void {
   }
   for (const press of PRESSES) window.addEventListener(press, wake, true);
   const at = (e: Event, what: string) => (e.target instanceof Element ? e.target.closest(what) : null);
+  let began: Element | null = null;
+  window.addEventListener('pointerdown', (e) => void (began = at(e, GIVES)), true);
   window.addEventListener('click', (e) => {
     const on = at(e, GIVES);
+    if (e.detail > 0 && on !== began) return; // what comes up under the finger is not what was pressed
     if (on && !at(e, '[data-thing], .t-pile[data-look]')) say(on.getAttribute('aria-disabled') === 'true' ? 'refuse' : 'press');
   }, true);
   window.addEventListener('pointerover', (e) => {

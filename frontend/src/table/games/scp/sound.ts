@@ -403,7 +403,7 @@ function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
   const from = outOf(step);
   if (from) { // what comes out of the office or the water says itself on its way (`Sent.tsx`, `Water.tsx`)
     if (step.kind === 'end_turn') return usual.filter((cue) => cue.voice !== 'draw');
-    if (step.source === null && (from === 'office' || sentOf(before, after).length)) return [];
+    if (step.source === null && sentOf(before, after).length) return []; // where nothing is seen on its way, it is heard as it stands there
     if (step.source !== null && step.kind === 'play' && from === 'water') return [{ voice: 'play' }]; // and whoever that is comes up later (`useHired`)
   }
   switch (step.kind) {

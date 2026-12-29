@@ -23,6 +23,7 @@ import { AGAIN_MS, Mon, Scan, takeUp } from './Mon';
 import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
 import { platesOf, withSigns } from './manual';
+import { endPlacesAhead } from './places';
 import { cardSays, onIt } from './says';
 import { still } from './strikes';
 import { Place as Court, Scenery, isDark } from './scenes';
@@ -30,6 +31,7 @@ import { Back, Bead, COLOURS, FlagSign, PersonSign, SwapSign } from './signs';
 import { Toss, rolls, useToss } from './Toss';
 import type { Card, PkBeat, PokemonBoard, Side, Type } from './types';
 import { TERMS } from './terms';
+import { Turn } from './Turn';
 import './pokemon.css';
 import './meadow.css';
 import './lesson.css';
@@ -152,7 +154,8 @@ function Once({ side }: { side: Side }) {
   ];
   const stays = !!front && (!!front.notes?.includes("Can't retreat") || !!front.conditions?.some((c) => /^(Asleep|Paralyzed)$/.test(c)));
   /** Why it cannot be done at all in this turn. */
-  const no = (key: string): string | null => (key === 'supporter_played_this_turn' && board.turn === 1 ? 'No Supporter on the very first turn'
+  const no = (key: string): string | null => (board.second_attack ? 'After the first attack only the second one is left' // the signs stood in full colour (2026-12-29)
+    : key === 'supporter_played_this_turn' && board.turn === 1 ? 'No Supporter on the very first turn'
     : key === 'stadium_played_this_turn' && side.no_stadium_on_its_turn ? 'Scorching Earth: no Stadium this turn'
       : key === 'retreated_this_turn' && stays ? `${front!.name} can't retreat this turn` : null);
   return (
@@ -220,6 +223,8 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
     const soon = mine && theirs ? setTimeout(() => void decksAhead([theirs, mine]), 1500) : undefined;
     return () => clearTimeout(soon);
   }, [mine, theirs]);
+  const near = board.turn > 0 && Math.min(board.you.prizes_left, board.foe.prizes_left) <= 2;
+  useEffect(() => { if (near) endPlacesAhead(); }, [near]);
   const won = table.ended?.won ?? null; // put away, the last page leaves the table as it stood: who had lost lay flat there and could not be read (2026-12-28)
   const toss = useToss();
   const then = hold && preview ? (preview.board as PokemonBoard).stadium : undefined;
@@ -420,6 +425,7 @@ export default defineGame<PokemonBoard>({
   leaves: (step, before, next) => Math.max(rolls(step.n, step.board) * (COMMON_MS / PACES[readPace()]), growsFor(before, step.board, step, !next || next.kind === 'turn'), seenFor(before, step.board, step, next), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
   outOf: (id, _step, before, now) => cameOutOf(id, before, now),
   they: true,
+  TurnSign: Turn,
   turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'Setting up'), // the rules count both sides' turns: "Turn 4" stood over my second (critic-11b, 2026-12-24)
   whose: (board) => (board.turn ? board.whose_turn : null),
   banner: (board) => (board.turn ? 'Your turn' : null),

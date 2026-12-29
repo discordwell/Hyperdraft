@@ -304,6 +304,8 @@ const finish = async (m, s) => {
   if (await unmoved(s) && await laid.count()) { await tapOn(laid.first()); await wait(900) }
   const done = page.locator('.t-controls .t-end:not([aria-disabled])').filter({ hasText: /^Done$/ }) // aimed at one of up to two
   if (await unmoved(s) && make.ends.to.length && await done.count()) { await tapOn(done.first()); await wait(900) }
+  const loses = page.locator('.t-controls .t-end:not([aria-disabled])').filter({ has: page.locator('[data-loses]') }) // it would lose the match: the button asks for a second press
+  if (await unmoved(s) && await loses.count()) { await tapOn(loses.first()); await wait(900) }
 }
 
 // ---------------------------------------------------------------- the first hands

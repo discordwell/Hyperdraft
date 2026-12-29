@@ -228,15 +228,20 @@ export function YardAt({ id, i, board, at, hall, taken, torn, waits }: { id: str
 
 /** How far down a workshop is, seen on its AI: a hole for each third, then smoke and a lean; at nothing it hangs over, dark. */
 const wornOf = (left: number): number => (left <= 0 ? 4 : [0.6, 0.35, 0.15].filter((part) => left <= part * SAID.numbers.workshop).length);
+/** Where the AI of a side stands in its box, and how large it is there. */
+export function aiAt(hall: Hall, who: Who, card: Card): { mid: number; foot: number; w: number; high: number } {
+  const { phone } = hall, cut = cutOf(card), h = phone ? 88 : 262, wide = phone ? 96 : 238, w = cut ? Math.min(wide, (h * cut.w) / cut.h) : wide;
+  return { mid: across(hall, who, phone ? 146 : 742 * hall.k), foot: phone ? hall.wall + 12 : 348, w, high: cut ? (w * cut.h) / cut.w : h };
+}
 /** What lies ahead leaves nothing of it. */
 const isDown = (next: unknown): boolean => typeof next === 'number' && next <= 0;
 /** The AI whose workshop this is, on its box, and how much of the workshop is left. */
 export function Core({ who, board, struck, hall, next, open, at }: { who: Who; board: Clankers; struck: Struck | null; hall: Hall; next: unknown; open?: Ahead; at: { x: number; y: number } }) {
-  const side = board[who], card = board.cards[side.core], cut = cutOf(card);
+  const side = board[who], card = board.cards[side.core];
   const blow = struck?.beat, loss = blow && lossOf(blow, who, struck!.clock);
   // The hit comes by way of a robot in between, or straight; only then is anything seen of it.
   const times = loss ? struck!.clock : null, there = loss?.at ?? 0, late = times ? there + times.gives - times.hits : 0;
-  const hit = useArrival(side.workshop, null, late), left = hit.came ? side.workshop : hit.now, lost = useLoss(left), ai = useRef<HTMLSpanElement>(null);
+  const hit = useArrival(side.workshop, null, late), left = hit.came ? side.workshop : hit.now, lost = useLoss(left, loss ? blow : null), ai = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const u = (hall.phone ? 0.24 : 0.36) * hall.s, plain = (frames: Keyframe[]) => frames.map(({ translate, rotate, scale, ...f }) => ({ ...f, transform: `translate(${String(translate).replace(' ', ', ')}) rotate(${rotate}) scale(${String(scale).replace(' ', ', ')})` }));
     if (blow?.thrown === side.core) moves(ai.current, plain(strike('gun', struck!.clock, { way: who === 'you' ? -1 : 1, go: 0, goY: 0, u: u * 1.3 })), { duration: struck!.clock.ends });
@@ -249,9 +254,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
     moves(ai.current, plain(frames), { duration: times.ends + (there > times.hits ? 160 : 0), composite: 'add' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [struck]);
-  const { s, phone } = hall, h = phone ? 88 : 262, wide = phone ? 96 : 238;
-  const w = cut ? Math.min(wide, (h * cut.w) / cut.h) : wide, high = cut ? (w * cut.h) / cut.w : h;
-  const mid = across(hall, who, phone ? 146 : 742 * hall.k), foot = phone ? hall.wall + 12 : 348;
+  const { s, phone } = hall, { mid, foot, w, high } = aiAt(hall, who, card);
   const box = phone ? 100 : 236, deep = phone ? 17 : 52;
   const worn = wornOf(left), row = loss ? blow!.volley ?? (blow!.fires && blow!.wave) ?? blow!.answers?.find((a) => a.side === who) : undefined;
   return (
@@ -266,7 +269,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
         <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={isDown(next)} below later={open === 'back' || open === 'dash'} maybe={open === 'open'} atMost={atMost(open, next)} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
-        {lost.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < lost.length - 1} />)}
+        {lost.map(({ n, nth, up }, i) => <Lost key={nth} n={n} up={up || i < lost.length - 1} />)}
         {open && next !== undefined && <Hangs on={open} n={next} by={board.foe.new_robots_attack_at_once_by} />}
         <span className="clk-rule" data-fires={blow?.fires?.some((f) => !f.lob) && blow.side !== who ? '' : undefined}><span style={{ fontSize: phone ? 8.5 : Math.max(7, 13.5 * s) }}><Does card={card} /></span></span>
       </span>
@@ -293,8 +296,12 @@ const Lost = ({ n, up, small }: { n: number; up: boolean; /** Dark on the bright
   </svg>
 );
 const STANDS = 1000;
-function useLoss(left: number): { n: number; nth: number }[] {
-  const was = useRef(left), [lost, setLost] = useState<{ n: number; nth: number }[]>([]);
+/** `comes`: the next blow at it, as it begins: what the last one took makes room for it. */
+function useLoss(left: number, comes: object | null = null): { n: number; nth: number; up?: boolean }[] {
+  const was = useRef(left), [lost, setLost] = useState<{ n: number; nth: number; up?: boolean }[]>([]);
+  useLayoutEffect(() => {
+    if (comes) setLost((all) => (all.length ? all.map((one) => ({ ...one, up: true })) : all));
+  }, [comes]);
   useLayoutEffect(() => {
     const n = was.current - left;
     was.current = left;
