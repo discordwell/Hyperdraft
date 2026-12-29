@@ -125,6 +125,7 @@
 .dp-cost { display: inline-flex; align-items: center; gap: 3px; margin-left: calc(var(--answer) * .3); }
 .dp-cost .dp-guard { height: calc(var(--answer) * .74); }
 .dp-boat[data-told] :is(.dp-tags, .t-fate) { opacity: 0; }
+.dp[data-shot] .dp-boat[data-side=you][data-usable] .dp-guard { height: calc(var(--s0) * 1.45); filter: drop-shadow(0 0 7px #ffe7a6); } /* who can step in is seen without looking for it (2026-12-29) */
 .dp-would { --s: calc(var(--s0) * .92); display: inline-flex; align-items: center; gap: 2px; padding: 2px 5px; border-radius: 5px; background: rgb(6 32 42 / .82); box-shadow: 0 0 0 2px #ffe7a6; animation: t-in .14s; } .dp-would > :is(.dp-down, .dp-guard) { height: calc(var(--s) * .8); width: auto; } .dp-would > .dp-down[data-up] { scale: 1 -1; } .dp-would > .dp-pennant { height: calc(var(--s) * 1.1); width: auto; }
 .dp-coming { position: absolute; z-index: 12; opacity: .6; pointer-events: none; filter: brightness(1.2) drop-shadow(0 0 5px #ffe7a6); animation: t-in .16s; }
 .dp-boat[data-struck] :is(.dp-hull > :not(:first-child), .dp-guard, .t-fate) { display: none; } /* the blow is there: what it might do is over */
@@ -281,8 +282,8 @@
 .dp-telegraph:not([data-to=you]) > [data-side=you], .dp-telegraph:not([data-to=foe]) > [data-side=foe] { filter: brightness(.42) saturate(.6); }
 @media (prefers-reduced-motion: no-preference) {
   .dp-telegraph { animation: dp-telegraph var(--ms) both; }
-  .dp-telegraph[data-to=you] b { animation: dp-tells-you var(--ms) both; } .dp-telegraph[data-to=foe] b { animation: dp-tells-foe var(--ms) both; }
-  .dp-telegraph[data-to=you] > [data-side=you], .dp-telegraph[data-to=foe] > [data-side=foe] { animation: dp-tells calc(var(--ms) * .5) both; }
+  .dp-telegraph[data-to=you] b { animation: dp-tells-you calc(var(--ms) * .55) both; } .dp-telegraph[data-to=foe] b { animation: dp-tells-foe calc(var(--ms) * .55) both; }
+  .dp-telegraph[data-to=you] > [data-side=you], .dp-telegraph[data-to=foe] > [data-side=foe] { animation: dp-tells calc(var(--ms) * .3) both; }
 }
 @keyframes dp-telegraph { from { opacity: 0; transform: translateY(-34px) scale(.84); animation-timing-function: cubic-bezier(.2, .9, .3, 1.2); } 16%, 82% { opacity: 1; transform: none; } 82% { animation-timing-function: ease-in; } to { opacity: 0; transform: translateY(-26px) scale(.94); } }
 @keyframes dp-tells-you { from, 22% { rotate: -58deg; animation-timing-function: cubic-bezier(.5, 0, .3, 1.5); } 46%, to { rotate: 58deg; } }
@@ -338,6 +339,10 @@
 /* ---- the door */
 .dp-door { position: relative; display: block; overflow: hidden; background: var(--dp-sea); }
 .dp-door canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: t-in .5s; }
+.dp-door > :is(.dp-door-rays, .dp-door-swell, .dp-door-by) { position: absolute; pointer-events: none; }
+.dp-door-rays { left: -10%; right: -10%; top: var(--water); height: 62%; opacity: .5; background: repeating-linear-gradient(101deg, transparent 0 7%, rgb(236 255 240 / .2) 8.500%, transparent 11% 16%, rgb(236 255 240 / .12) 17%, transparent 19% 24%); mask: linear-gradient(#000, transparent 92%); -webkit-mask: linear-gradient(#000, transparent 92%); transform-origin: 30% 0; }
+.dp-door-swell { left: -8%; width: 116%; top: calc(var(--water) - 5px); height: 16px; background: url('./paint/waves.webp') 0 38% / 900px auto repeat-x; opacity: .5; mask: linear-gradient(transparent, #000 40%, transparent); -webkit-mask: linear-gradient(transparent, #000 40%, transparent); }
+.dp-door-by { left: 0; top: calc(var(--water) + 2px); width: clamp(120px, 15vw, 250px); translate: 104vw 0; } .dp-door-by > img { display: block; width: 100%; transform: scaleX(-1); filter: brightness(.9) contrast(.92); mask: linear-gradient(#000 var(--under, 78%), transparent); -webkit-mask: linear-gradient(#000 78%, transparent); }
 .dp-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(6 22 32 / .28), rgb(6 22 32 / 0) 34%); }
 /* Each Flagship lies in open water (DoorSea measures it), as large as that lets it be: yours rides, theirs goes by in the dark and is gone again. */
 .dp-door-boat { position: absolute; left: var(--mine-x); top: var(--mine-y); width: var(--mine-w); translate: -50% -50%; }
@@ -345,6 +350,8 @@
 .dp-door-boat > .dp-pic-hull { position: static; display: block; width: 100%; } .dp-door-boat > .dp-pic-hull[data-dark] { transform: scaleX(-1); }
 @media (prefers-reduced-motion: no-preference) {
   .dp-door-boat { animation: dp-comes-up .6s cubic-bezier(.2, .8, .3, 1) backwards; }
+  .dp-door-rays { animation: dp-door-rays 11s ease-in-out infinite alternate; } .dp-door-swell { animation: dp-door-swell 7s ease-in-out infinite alternate; }
+  .dp-door-by { animation: dp-door-by 64s linear infinite; animation-delay: -21s; } .dp-door-by > img { animation: dp-door-rides 4.6s ease-in-out infinite alternate; }
   .dp-door-boat > .dp-pic-hull { animation: dp-ride 5.6s ease-in-out infinite alternate; }
   .dp-door-boat > .dp-pic-hull[data-dark] { animation: dp-goes-by 26s linear infinite; animation-delay: -5s; }
 }
@@ -361,6 +368,10 @@
 .dp-descent[data-now] > * { transition: none; }
 @keyframes dp-comes-up { from { opacity: 0; transform: translateY(44px) rotate(-3deg) scale(.92); } }
 @keyframes dp-ride { from { translate: 0 -6px; rotate: -.9deg; } to { translate: 0 7px; rotate: .8deg; } }
+@keyframes dp-door-rays { from { transform: skewX(-5deg) translateX(-2%); opacity: .3; } to { transform: skewX(6deg) translateX(3%); opacity: .62; } }
+@keyframes dp-door-swell { from { transform: translate(-3%, 2px); } to { transform: translate(3%, -2px); } }
+@keyframes dp-door-by { from { translate: 104vw 0; } to { translate: -30vw 0; } }
+@keyframes dp-door-rides { from { transform: scaleX(-1) rotate(-.7deg) translateY(-1.5px); } to { transform: scaleX(-1) rotate(.7deg) translateY(2px); } }
 @keyframes dp-goes-by { 0% { translate: 14% 3%; opacity: 0; } 8%, 92% { opacity: 1; } 100% { translate: -14% -2%; opacity: 0; } }
 .t-table[data-game=depths] .t-door-head h1 { font: 400 clamp(64px, 9vw, 132px)/.86 var(--dp-face); text-transform: uppercase; letter-spacing: .01em; color: #fff9e4; text-shadow: 0 3px 0 rgb(12 36 46 / .7), 0 0 40px rgb(8 34 44 / .55); }
 .t-table[data-game=depths] .t-door-head > p { font-weight: 600; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 16px rgb(8 30 40 / .8); }
