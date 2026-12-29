@@ -87,7 +87,7 @@ function useLandingHeard(game: string, theirs: boolean): void {
     const lands = ({ detail: { id, heavy, x } }: CustomEvent<Lands>) => {
       const waited = touched(id), own = soundsOf(game)?.voices;
       if (waited || saidSoFar() !== before || (own?.play && !own.down)) return; // paper on wood is not what its cards are made of
-      say('down', { gain: 7 * heavy - 4, pan: (x / window.innerWidth - 0.5) * 0.8, theirs: by.current });
+      say('down', { gain: 6 * heavy - 2, pan: (x / window.innerWidth - 0.5) * 0.8, theirs: by.current });
     };
     document.body.addEventListener('t-lands', begins, true);
     document.body.addEventListener('t-lands', lands);

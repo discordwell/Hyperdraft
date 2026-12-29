@@ -168,11 +168,11 @@ Every sound is drawn in the page, none is a file. A game without a sound of its 
 
 A game's own are in `games/<id>/sound.ts`: `voices` (the frame's names in its own stuff, and names of its own), `rooms` (the place that is heard under it all), `room(moment)` which of them, and `hears(moment)` for cues the frame cannot know. A component says one itself with `say('weld', { pan, after, gain })`, and `say('laid', { touch: id })` is heard at the moment the thing with that id touches the table.
 
-- **Levels.** `level: 0` is the greatest blow there is, a hit is -3, a graze -7, a card laid down -9, one that goes -13, the pointer -23. How loud that leaves the page is one number for all twelve, `LOUD` in `audio/player.ts`; do not make up for it in a game. A place has -18 to -24: 20 dB under a common blow.
+- **How loud** a sound is follows from what it tells the player: a voice names its rung on the one ladder of all games, `level: 'blow'` (`table/audio/ladder.ts` has them all, from the blow that ends the match to the pointer, each with its words). A cue's `gain` is for the weight of the one thing (a giant, one point or ten), a few dB. Theirs is as audible as yours. How loud all of it leaves the page is one number, `LOUD` in `audio/player.ts`; do not make up for it in a game. A place has -18 to -24.
 - **A blow** has a click (what touches), a body (60 to 160 Hz for something heavy, 200 to 400 for something light) and a tail that says the room. What is heard most often is the softest and the shortest, and has three takes (`variants: 3`).
 - **One thing is heard once.** The frame says `down` only if nothing else was said in that moment and the game has one. A game whose things say themselves how they come down has none.
 - **A place breathes and does not hum**: no tone that stands, nothing that comes round within half a minute, and two or three things that happen far off now and then, each from its own side.
-- `node hear.mjs <game> [voice]` (in `frontend/`) measures loudness, peak, clicks and how long each holds the page.
+- `node hear.mjs <game> [voice]` (in `frontend/`) measures loudness, peak, clicks and how long each holds the page, and says which voices stand beside their rung. With a film of a match (`FILM=1`, `scripts/table/lead/play.mjs`) `--film ../shots/film-<game>-desk/film.json` prints the match as it was heard: how loud and how often each voice was, and what drowned it.
 
 ## Watching, and an AI in a seat
 
