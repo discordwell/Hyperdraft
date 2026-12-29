@@ -39,16 +39,10 @@ export function comesDown(at: DOMRect, colour: string, after: number): void {
   ]);
 }
 
-/** On a phone the cards lie in a row that is pushed along. What flew out of it was cut off at its edge, and as they were gathered the row grew short and all of them
- *  slid to its beginning: the pack for Ada flew off at the other side (2026-12-29). Until the answer is called it is no such row, and they lie where they lay. */
-export function loosens(row: HTMLElement | null | undefined): () => void {
-  if (!row || row.scrollWidth <= row.clientWidth + 1) return () => undefined;
-  const at = row.scrollLeft;
-  Object.assign(row.style, { overflow: 'visible', position: 'relative', left: `${-at}px`, zIndex: '6' });
-  return () => {
-    for (const name of ['overflow', 'position', 'left', 'z-index']) row.style.removeProperty(name);
-    row.scrollLeft = at;
-  };
+/** It says no where it lies. */
+export function shakes(el: HTMLElement): void {
+  if (still()) return;
+  el.animate?.([{ translate: '0 0' }, { translate: '-7px 0', offset: 0.18 }, { translate: '6px 0', offset: 0.42 }, { translate: '-3px 0', offset: 0.7 }, { translate: '0 0' }], { duration: 300, easing: 'ease-out' });
 }
 
 /** Cards are gathered into a heap in the middle of where they lie, and the heap goes to somebody, who looks down at it: `ms` in all. */
@@ -59,10 +53,10 @@ export function goesTo(cards: readonly HTMLElement[], at: DOMRect, to: DOMRect, 
   if (still()) return [];
   who?.animate([{ transform: 'none' }, { transform: 'translateY(5px) rotate(-2.5deg)' }, { transform: 'none' }], { duration: 620, delay: ms - 90, easing: 'ease-in-out' });
   return cards.map((el, i) => {
-    const r = el.getBoundingClientRect(), { x, y } = middle(r), askew = ((i * 37) % 13) - 6, hidden = r.right > at.right + 4 || r.left < at.left - 4; // beyond the edge of the row
+    const r = el.getBoundingClientRect(), { x, y } = middle(r), askew = ((i * 37) % 13) - 6;
     return el.animate([
-      { transform: 'none', easing: 'cubic-bezier(.5,0,.6,1)', opacity: hidden ? 0 : 1 }, ...(hidden ? [{ opacity: 0, offset: gathered * 0.94 }] : []),
-      { transform: `translate(${heap.x - x + i * 0.6}px, ${heap.y - y - i * 0.6}px) rotate(${askew}deg) scale(.9)`, offset: gathered, easing: 'cubic-bezier(.5,0,.5,1)', opacity: 1 },
+      { transform: 'none', easing: 'cubic-bezier(.5,0,.6,1)' },
+      { transform: `translate(${heap.x - x + i * 0.6}px, ${heap.y - y - i * 0.6}px) rotate(${askew}deg) scale(.9)`, offset: gathered, easing: 'cubic-bezier(.5,0,.5,1)' },
       { transform: `translate(${goal.x - x}px, ${goal.y - y}px) rotate(${askew / 3}deg) scale(${to.width / r.width})` },
     ], { duration: ms, fill: 'forwards' });
   });
@@ -84,6 +78,16 @@ export function comesForward(card: HTMLElement, colour: string, ms: number): Ani
     { transform: 'none', zIndex: 50, easing: 'cubic-bezier(.3,.6,.3,1)' }, { transform: `${there} scale(${k * 1.06})`, zIndex: 50, offset: up / ms, easing: 'ease-out' },
     { transform: `${there} scale(${k})`, zIndex: 50, offset: (up + 130) / ms }, { transform: `translate(${x}px, ${y - 5}px) rotate(-1.2deg) scale(${k})`, zIndex: 50 },
   ], { duration: ms, fill: 'forwards' });
+}
+
+/** Paper is thrown from both sides of the table, `after` ms from now. */
+export function cheers(after: number): void {
+  if (still()) return;
+  setTimeout(() => {
+    if (!sheet) return;
+    const { width, height } = sheet.el.getBoundingClientRect(), colours = ['#ffe89a', '#f4bb2f', '#d5402f', '#fffaf0', '#0f8a55', '#3b96d6'];
+    sheet.bits.add([-1, 1].flatMap((side) => [0, 260, 620].flatMap((late) => burst(scrap, { x: side < 0 ? 0 : width, y: height * 0.9, dx: -side * 0.75, dy: -1, wide: 0.7, n: 26, speed: Math.hypot(width, height) * 0.92, colours, size: 0.95, after: late, falls: 760, lives: 1700 }))));
+  }, after);
 }
 
 const FOIL = ['#ffe89a', '#f4bb2f', '#d5402f', '#fff6d0', '#e59a1e'];
@@ -108,11 +112,13 @@ export { useCovered } from '../../../../turning';
 
 /** A slice of the pile is so wide, for its painting. */
 export const SLICE = 160;
+/** And a tile of the pack on a phone. */
+export const TILE = 250;
 /** The pictures of these cards, fetched and unpacked before they are turned up: at most `most` ms are waited for them. Then, before
- *  one of them can be taken, their paintings as they lie on the pile. */
-export function atHand(names: readonly string[], cards: Record<string, PackCard>, most: number): Promise<unknown> {
+ *  one of them can be taken, their paintings as they lie on the pile. On a phone (`tiles`) the paintings are what lies in the pack, and the cards come after. */
+export function atHand(names: readonly string[], cards: Record<string, PackCard>, most: number, tiles = false): Promise<unknown> {
   const all = (of: 'face' | 'art', width: number) => Promise.all(names.flatMap((n) => (cards[n]?.[of] ? [unpack(drawn(cards[n][of]!), width)] : [])));
-  const faces = all('face', 320);
-  void faces.then(() => all('art', SLICE));
-  return Promise.race([faces, new Promise((done) => { setTimeout(done, most); })]);
+  const first = tiles ? all('art', TILE) : all('face', 320);
+  void first.then(() => (tiles ? all('face', 320) : all('art', SLICE)));
+  return Promise.race([first, new Promise((done) => { setTimeout(done, most); })]);
 }

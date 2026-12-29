@@ -185,7 +185,7 @@ describe('what happened', () => {
     expect(leftMatches().small.id).toBe('m1');
     server.moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], [], over(false, 'conceded'));
     for (const name of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(button(name));
-    expect(await screen.findByLabelText(/newest at the end.*Lost on Hard/, undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByLabelText('On Hard: 1 won, 1 lost.', undefined, { timeout: 5000 })).toBeInTheDocument();
     expect(recordOf('small').matches.hard).toMatchObject({ played: 2, won: 1, lost: 1 });
     expect(leftMatches()).toEqual({});
   });
