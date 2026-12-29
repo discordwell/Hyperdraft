@@ -558,6 +558,27 @@ it('holds a first hand with a new card in it until something is pressed, and let
   } finally { Reflect.deleteProperty(document.body, 'animate'); }
 }, 15_000);
 
+// "End turn" came up under the finger that had pressed "Begin": the second of two quick presses gave the first turn away, eight times of eight, and there was no Undo (29).
+it('takes no press on "End turn" for 0.8 s after the first hand has been put away, and then takes it', async () => {
+  Object.assign(document.body, { animate: () => ({}) });
+  localStorage.removeItem('hyperdraft:depths:hands');
+  const later = (ms: number) => act(() => new Promise((then) => setTimeout(then, ms))), ends = () => screen.getByRole('button', { name: /End turn/ });
+  try {
+    const sent = open(dealt, [end]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Begin' }), { detail: 1 });
+    await waitFor(() => expect($('.dp-first')).toBeNull());
+    await waitFor(() => expect(ends()).toBeTruthy());
+    for (const detail of [1, 0, 1]) { // a finger, a key, and a finger once more
+      fireEvent.click(ends(), { detail });
+      await later(200);
+    }
+    expect(sent).toEqual([]);
+    await later(1000);
+    fireEvent.click(ends(), { detail: 1 });
+    await waitFor(() => expect(sent).toEqual(['end']));
+  } finally { Reflect.deleteProperty(document.body, 'animate'); }
+}, 15_000);
+
 // Your own card flew past the boat it was for and hung in their corner, while the boat had long been loaded (23).
 it('brings your own card to the boat it is for before anything comes of it', () => {
   const order = { name: 'Quick Reload', kind: 'order', price: [2, 1] }, s1 = boat('Wolf Cub', { loaded: false }), before = { ...dealt, you: { ...dealt.you, hand: ['h1'], boats: [ME, 's1'] }, cards: { ...dealt.cards, h1: order, s1 } } as unknown as DepthsBoard;
