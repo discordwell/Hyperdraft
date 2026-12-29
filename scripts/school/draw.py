@@ -72,6 +72,23 @@ def tested(folder: Path) -> tuple[list[dict[str, Any]], dict[str, list[dict[str,
     return sorted(rows, key=lambda r: (ORDER.index(r["verdict"]), -abs(r["worth"] or 0))), own
 
 
+def gains(groups: list[dict[str, Any]], base: str, up_to: int) -> list[dict[str, Any]]:
+    """Matches won more than by those of ``base`` (a run and a way in it) who had the same deals, for each group of learners."""
+    def won(run: str, way: str) -> dict[tuple[int, int], float]:
+        folder = school.HOME / run
+        return {(int(own.name.rpartition("-")[2]), k): float(bool(kept["over"]["won"])) for own in (school.learners(folder) if folder.exists() else ()) if own.name.rpartition("-")[0] == way
+                for k, _, kept in school.matches(own) if k <= up_to}
+    run, _, way = base.partition(":")
+    floor, out = won(run, way), []
+    for g in groups:
+        got = won(*g["who"].split(":"))
+        apart = [100 * (v - floor[at]) for at, v in got.items() if at in floor]
+        if len(apart) >= g.get("least", 110):  # a group is told when its matches are played, and not before
+            m, off = spread(apart)
+            out.append({**g, "gain": round(m, 1), "off": round(off, 1), "of": len(apart), "share": round(100 * sum(got.values()) / len(got))})
+    return sorted(out, key=lambda g: -g["gain"])
+
+
 def grown(folder: Path, shown: dict[str, Any], verdicts: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
     own, pages, last = folder / shown["learner"], [], 0
     for k in shown["after"]:
@@ -91,7 +108,8 @@ def game(words: dict[str, Any], beside: Path) -> dict[str, Any]:
     named, lines = ways([m for m in curve.load(folder) if m["way"] in NAMES and m["k"] <= words.get("upTo", 999)], words.get("block", 4))
     beliefs, verdicts = tested(folder) if words.get("claimsHeading") else ([], {})
     moments = [{**m, "picture": f"data:image/webp;base64,{base64.b64encode((beside / m['picture']).read_bytes()).decode()}"} for m in words.get("moments", [])]
-    return {**words, "blocks": named, "ways": lines, "bots": bots(run.game, run.deck), "learners": [grown(folder, s, verdicts) for s in words.get("learners", [])], "moments": moments, "claims": beliefs}
+    return {**words, "blocks": named, "ways": lines, "bots": bots(run.game, run.deck), "learners": [grown(folder, s, verdicts) for s in words.get("learners", [])], "moments": moments, "claims": beliefs,
+            "gains": gains(words["gains"]["groups"], words["gains"]["base"], words["gains"].get("upTo", 20)) if words.get("gains") else [], "gainsWords": words.get("gains", {})}
 
 
 def main() -> None:

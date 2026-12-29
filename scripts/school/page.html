@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The school</title>
 <style>
-:root{color-scheme:light;--ground:#f6f4ee;--card:#fff;--ink:#191919;--soft:#5f5c55;--line:#dedad0;--none:#00b894;--notes:#f47230;--review:#257de0;--practice:#f2a600;--pointed:#6a4ce2;--shown:#ee7fac;--taught:#008a17;--good:#0a7a2a;--bad:#b3261e;--half:#8a5a00;--wash:#ece8dd}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--ground:#131312;--card:#1c1c1a;--ink:#efede7;--soft:#a5a199;--line:#33322e;--none:#00a888;--notes:#e76624;--review:#338ced;--practice:#d28e05;--pointed:#9887ef;--shown:#e24d8b;--taught:#0aac23;--good:#5bc97a;--bad:#ff8a80;--half:#e0b050;--wash:#26251f}}
-:root[data-theme="dark"]{color-scheme:dark;--ground:#131312;--card:#1c1c1a;--ink:#efede7;--soft:#a5a199;--line:#33322e;--none:#00a888;--notes:#e76624;--review:#338ced;--practice:#d28e05;--pointed:#9887ef;--shown:#e24d8b;--taught:#0aac23;--good:#5bc97a;--bad:#ff8a80;--half:#e0b050;--wash:#26251f}
+:root{color-scheme:light;--ground:#f6f4ee;--card:#fff;--ink:#191919;--soft:#5f5c55;--line:#dedad0;--none:#00b894;--notes:#f47230;--review:#257de0;--practice:#f2a600;--pointed:#6a4ce2;--shown:#ee7fac;--taught:#008a17;--opus:#5f5c55;--good:#0a7a2a;--bad:#b3261e;--half:#8a5a00;--wash:#ece8dd}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--ground:#131312;--card:#1c1c1a;--ink:#efede7;--soft:#a5a199;--line:#33322e;--none:#00a888;--notes:#e76624;--review:#338ced;--practice:#d28e05;--pointed:#9887ef;--shown:#e24d8b;--taught:#0aac23;--opus:#a5a199;--good:#5bc97a;--bad:#ff8a80;--half:#e0b050;--wash:#26251f}}
+:root[data-theme="dark"]{color-scheme:dark;--ground:#131312;--card:#1c1c1a;--ink:#efede7;--soft:#a5a199;--line:#33322e;--none:#00a888;--notes:#e76624;--review:#338ced;--practice:#d28e05;--pointed:#9887ef;--shown:#e24d8b;--taught:#0aac23;--opus:#a5a199;--good:#5bc97a;--bad:#ff8a80;--half:#e0b050;--wash:#26251f}
 *{box-sizing:border-box}
 body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.55 ui-sans-serif,system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 main{max-width:1040px;margin:0 auto;padding:40px 16px 96px}
@@ -15,7 +15,8 @@ h1,h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;f
 h1{font-size:clamp(32px,5vw,50px);margin:0 0 14px}
 h2{font-size:clamp(24px,3vw,31px);margin:64px 0 8px}
 p{max-width:68ch;margin:0 0 14px}
-.lead{font-size:20px}
+.lead{font-size:19px}
+.answer{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(23px,3.1vw,31px);line-height:1.32;max-width:30em;margin:6px 0 26px;text-wrap:pretty}
 .soft,figcaption{color:var(--soft);font-size:15px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin:18px 0}
 .row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-bottom:10px}
@@ -57,7 +58,7 @@ const svg = (tag, props = {}, ...inside) => { const e = document.createElementNS
 const paras = (text) => (text ?? '').split('\n\n').filter(Boolean).map((t) => el('p', {}, t));
 const say = (n) => (Math.round(n * 10) / 10).toFixed(1);
 
-main.append(el('h1', {}, D.title), ...paras(D.lead).map((p) => (p.className = 'lead', p)));
+main.append(el('h1', {}, D.title), ...(D.answer ? [el('p', { class: 'answer' }, D.answer)] : []), ...paras(D.lead).map((p) => (p.className = 'lead', p)));
 
 /** Lines over blocks of matches: a way each, with its margin as a wash, and our bots as dashed lines across. */
 function curves(game) {
@@ -105,15 +106,17 @@ function curves(game) {
   return box;
 }
 
-/** What a page did on the same turns: a dot and its margin for each, left of the middle line is better than no page. */
-function exam(rows) {
+/** How much better or worse than a bare start: a dot and its margin each, right of the line is better. */
+function dots(rows, words) {
   const plot = el('div', { class: 'plot' }), draw = () => {
-  const W = Math.max(300, plot.clientWidth || 980), small = W < 640, H = 34 * rows.length + 44, L = small ? 128 : 260, R = 90, most = Math.ceil(Math.max(2, ...rows.map((r) => Math.abs(r.gain) + r.off)));
-  const x = (v) => L + (W - L - R) * (v + most) / (2 * most), s = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'What each page was worth on the same turns' });
-  for (let v = -most; v <= most; v += most > 5 ? 2 : 1) { s.append(svg('line', { x1: x(v), x2: x(v), y1: 6, y2: H - 34, stroke: v ? 'var(--line)' : 'var(--soft)' })); const t = svg('text', { x: x(v), y: H - 14, 'text-anchor': 'middle' }); t.textContent = v > 0 ? `+${v}` : v; s.append(t); }
-  rows.forEach((r, i) => { const yy = 24 + 34 * i, t = svg('text', { x: L - 14, y: yy + 4, 'text-anchor': 'end', class: 'end' }), n = svg('text', { x: W - R + 12, y: yy + 4, class: 'end' }); t.textContent = small ? r.short ?? r.name : r.name; n.textContent = `${r.gain > 0 ? '+' : ''}${say(r.gain)} ±${say(r.off)}`;
-    s.append(t, n, svg('line', { x1: x(r.gain - r.off), x2: x(r.gain + r.off), y1: yy, y2: yy, stroke: `var(--${r.id})`, 'stroke-width': 2, opacity: .55 }), svg('circle', { cx: x(r.gain), cy: yy, r: 5.5, fill: `var(--${r.id})`, stroke: 'var(--card)', 'stroke-width': 2 })); });
-  plot.replaceChildren(s); };
+    const W = Math.max(300, plot.clientWidth || 980), small = W < 640, H = 38 * rows.length + 46, L = small ? 134 : 300, R = small ? 62 : 90;
+    const lo = Math.min(-5, ...rows.map((r) => r.gain - r.off)), hi = Math.max(5, ...rows.map((r) => r.gain + r.off)), x = (v) => L + (W - L - R) * (v - lo) / (hi - lo), step = hi - lo > 24 ? 10 : 5;
+    const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': words }), say = (at, t) => { const e = svg('text', at); e.textContent = t; s.append(e); };
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { s.append(svg('line', { x1: x(v), x2: x(v), y1: 4, y2: H - 40, stroke: v ? 'var(--line)' : 'var(--soft)' })); say({ x: x(v), y: H - 22, 'text-anchor': 'middle' }, v ? sign(v) : '0'); }
+    say({ x: L, y: H - 4 }, words);
+    rows.forEach((r, i) => { const y = 24 + 38 * i; say({ x: L - 14, y: y + 4, 'text-anchor': 'end', class: 'end' }, small ? r.short : r.name); say({ x: W - R + 12, y: y + 4, class: 'end' }, `${sign(r.gain)} ±${Math.round(r.off)}`);
+      s.append(svg('line', { x1: x(r.gain - r.off), x2: x(r.gain + r.off), y1: y, y2: y, stroke: `var(--${r.id})`, 'stroke-width': 2, opacity: .6 }), svg('circle', { cx: x(r.gain), cy: y, r: 6, fill: `var(--${r.id})`, stroke: 'var(--card)', 'stroke-width': 2 })); });
+    plot.replaceChildren(s); };
   new ResizeObserver(draw).observe(plot);
   return el('div', { class: 'box' }, plot);
 }
@@ -176,13 +179,15 @@ function grows(learner) {
   return box;
 }
 
-for (const g of D.games) {
-  main.append(el('h2', {}, g.heading), ...paras(g.words), curves(g));
-  if (g.exam?.length) main.append(el('h2', {}, g.examHeading), ...paras(g.examWords), exam(g.exam));
-  for (const l of g.learners ?? []) main.append(el('h2', {}, l.heading), ...paras(l.words), grows(l));
-  if (g.moments?.length) main.append(el('h2', {}, g.momentsHeading), ...paras(g.momentsWords), ...g.moments.map((m) => el('figure', {}, el('img', { src: m.picture, alt: m.alt, loading: 'lazy' }), el('figcaption', {}, m.words))));
-  if (g.claims?.length) main.append(el('h2', {}, g.claimsHeading), ...paras(g.claimsWords), cloud(g.claims), claims(g.claims));
-}
+/** What a game's page may show, each under its heading; ``order`` in the words says in which order. */
+const PARTS = {
+  moments: (g) => g.moments?.length ? [el('h2', {}, g.momentsHeading), ...paras(g.momentsWords), ...g.moments.map((m) => el('figure', {}, el('img', { src: m.picture, alt: m.alt, loading: 'lazy' }), el('figcaption', {}, m.words)))] : [],
+  gains: (g) => g.gains?.length ? [el('h2', {}, g.gainsWords.heading), ...paras(g.gainsWords.words), dots(g.gains, g.gainsWords.axis)] : [],
+  curve: (g) => [el('h2', {}, g.heading), ...paras(g.words), curves(g)],
+  learners: (g) => (g.learners ?? []).flatMap((l) => [el('h2', {}, l.heading), ...paras(l.words), grows(l)]),
+  claims: (g) => g.claims?.length ? [el('h2', {}, g.claimsHeading), ...paras(g.claimsWords), cloud(g.claims), claims(g.claims)] : [],
+};
+for (const g of D.games) for (const part of g.order ?? Object.keys(PARTS)) main.append(...PARTS[part](g));
 main.append(...(D.after ?? []).flatMap((s) => [el('h2', {}, s.heading), ...paras(s.words)]));
 </script>
 </body>

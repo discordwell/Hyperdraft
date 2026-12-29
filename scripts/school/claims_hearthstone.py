@@ -154,6 +154,7 @@ CLAIMS = [
     Claim("keep tracker", "Do not burn The Old Tracker.", lambda t: main(t) and "The Old Tracker" in held(t), lambda t, m: "The Old Tracker" not in burned(m) if burned(m) else None),
     Claim("take back", "Take a cheap big card back instead of burning another.", lambda t: main(t) and any(t.card(i).get("printed_cost", 0) >= 5 and t.card(i).get("cost", 9) <= 3 for i in t.you["hearth"]),
           lambda t, m: any(t.card(x["source"]).get("printed_cost", 0) >= 5 for x in m if x["kind"] == "take") if burned(m) or taken(m) else None),
+    Claim("back at all", "Take a card back, whichever, instead of burning one.", lambda t: main(t) and bool(t.you["hearth"]), lambda t, m: True if taken(m) or any(x["id"].startswith("back+") for x in m) else False if burned(m) else None),
     Claim("back at five", "With five stones, take a card back.", lambda t: main(t) and len(t.you["hearth"]) == 5, lambda t, m: True if taken(m) or any(x["id"].startswith("back+") for x in m) else False if burned(m) else None),
     # cards
     Claim("drinker first", "Play Smoke Drinker before you burn, so that it grows.", lambda t: main(t) and "Smoke Drinker" in held(t),

@@ -1,11 +1,11 @@
 {
  "title": "How agents learn to play Nine Fires",
- "lead": "Agents that had never seen the game sat down against our strongest computer player and played match after match. They got the rules from our wiki, their deck and the board, and nothing else. What we changed between them is what they may keep from one match to the next.\n\nWhat came out so far: a page of their own wins them a few more matches from the first evening on, and after that they stop getting better. Half of what they write down they cross out again, almost never because it was wrong: they need the room. So we took every belief they had and tested it.",
+ "lead": "Agents that had never seen Nine Fires sat down against our strongest computer player, with the rules, their deck and the board, and nothing else. What we changed between them is what they may keep from one match to the next. Here are two turns where something they had written down won a match, and one where it lost one.",
  "games": [
   {
    "run": "fires-1",
-   "heading": "What a turn costs them",
-   "words": "We take each turn they played and play it on a hundred times: from what the agent did, and from the best thing we can find there. The difference is what the turn gave away, in wins of a hundred. Lower is better.\n\nAll play the Hunter, against the Priest and the Rogue, and everyone gets the same deals. If they learned, the lines would fall. They do not: a turn gives away as much in match 20 as in match 1. Press “Matches won” for the other half: those with a page win about three in ten, those without about two.",
+   "heading": "The flat line",
+   "words": "We take each turn they played and play it on a hundred times: from what the agent did, and from the best thing we can find there. The difference is what the turn gave away, in wins of a hundred.\n\nIf they learned, the lines would fall. They do not. Match 20 looks like match 1, whether they remember nothing, write themselves a page, go over each match, practise in between, or have somebody tell them after each match which turn cost them most.",
    "learners": [
     {
      "learner": "review-1",
@@ -41,17 +41,82 @@
    ],
    "claimsHeading": "What they came to believe, and whether it is so",
    "claimsWords": "Twelve agents who keep a list and six who write freely left nearly four hundred beliefs. Somebody who did not know the results sorted them into sixty that can be tested. For each we took hundreds of turns where it could be followed or not, and played both on: a few turns ahead, and again to the very end.\n\nWhat many believe is no truer than what one believes. Eight of twelve told themselves to take a big card back as soon as it is cheap, most after two matches. It is the dearest mistake we found: with three stones or fewer in the hearth it was never right, in 274 turns. We found nobody who wrote down the rule that holds: burn until six stones lie there, and only then take back.",
-   "upTo": 20
+   "upTo": 20,
+   "order": [
+    "moments",
+    "gains",
+    "curve",
+    "learners",
+    "claims"
+   ],
+   "gains": {
+    "base": "fires-1:none",
+    "upTo": 20,
+    "heading": "What a page is worth",
+    "axis": "more matches won of 100 than with no page",
+    "words": "Everybody here plays the same deals: the Hunter against the Priest and the Rogue. With no page and no memory an agent wins 21 of 100. Each dot says how many more it wins with what is named beside it, and the line how sure that is.\n\nThe pages could hardly be more different: their own notes, their own beliefs, some twenty lines that a program had proven, our handbook. They are worth about the same.\n\nWhy? They do follow the proven page: they burn traps first in 93 turns of 100 instead of 68, and keep the Rat in hand in 74 instead of 38. But the rules that are worth most they followed before anybody told them. A turn that breaks none of our rules still gives away six wins of a hundred, one that breaks a rule seven. The rest is in the turn itself: whom to attack, in what order, with what. No sentence says that.",
+    "groups": [
+     {
+      "who": "fires-1:notes",
+      "id": "notes",
+      "name": "writes itself a page",
+      "short": "own notes"
+     },
+     {
+      "who": "fires-1:review",
+      "id": "review",
+      "name": "goes over each match, keeps beliefs",
+      "short": "goes over it"
+     },
+     {
+      "who": "fires-1:practice",
+      "id": "practice",
+      "name": "goes over it and practises",
+      "short": "practises"
+     },
+     {
+      "who": "fires-1:pointed",
+      "id": "pointed",
+      "name": "is told which turn cost most",
+      "short": "told the turn"
+     },
+     {
+      "who": "fires-1:shown",
+      "id": "shown",
+      "name": "is shown the better line too",
+      "short": "shown better"
+     },
+     {
+      "who": "fires-tested:tested",
+      "id": "taught",
+      "name": "reads a page of proven lines",
+      "short": "tested page"
+     },
+     {
+      "who": "fires-handbook:handbook",
+      "id": "taught",
+      "name": "reads our handbook",
+      "short": "handbook"
+     },
+     {
+      "who": "fires-other:other",
+      "id": "none",
+      "name": "reads a page about another deck",
+      "short": "other deck"
+     }
+    ]
+   }
   }
  ],
  "after": [
   {
-   "heading": "Why they stop getting better",
-   "words": "They go over the wrong turn. In 94 lost matches we asked which turn decided it. Eleven times they named the turn that had really given most away. Sixty-eight times they named one of the last two, when it was long over.\n\nSo two new groups are playing now. After each match somebody who knows the game tells the first group which turn cost them most, and nothing else. The second is also shown what would have been better."
+   "heading": "They go over the wrong turn",
+   "words": "In 94 lost matches we asked which turn decided it. Eleven times they named the turn that had really given most away. Sixty-eight times they named one of the last two, when it was long over.\n\nWe tried to help: after each match one group is told which turn cost them most, and another is also shown what would have been better. Neither wins more than those who go over the match alone."
   },
   {
-   "heading": "What comes next here",
-   "words": "Those two groups. A page made only of what was tested, given to fresh agents beside our own handbook: does the next one play better the same evening? A smaller model that learns by itself. Kindling, where the same agents hold their own against our strongest player from the first match on. And a roguelike."
+   "heading": "What is being counted now",
+   "words": "A page about another deck, which should be of no use at all: if that helps too, it is the reading and not what one reads. A page that says nothing about cards and only how to go about a turn. The same evening with Opus, which thinks longer. Kindling. And a roguelike, Moult."
   }
- ]
+ ],
+ "answer": "Hardly at all by playing. After twenty matches an agent plays a turn no better than in its first. A page to read before it sits down, its own or ours, wins it about one more match in ten, and a page of nothing but proven lines is worth no more than the rest."
 }
