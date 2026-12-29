@@ -23,7 +23,7 @@ PLACE = {1: "low_country", 2: "steerworks", 3: "over_the_moon"}
 # sky, floor: the painting and which band of it. foot: how much of the near country's foot runs through between its things, px,
 # and from where on the sheet that is taken; lift: how much more of it lies under all that stands there, px; whole: its two rows are one
 # building, and meet; hill: how far the far country is lifted over what is near, px; out: boxes on the sheet that are painted out;
-# alone: px of empty air beside the far country, where there is only one of it. near, far: how high its tallest thing stands over the rail at most, px. mist: how much
+# orb: a painting of its own for what hangs in the sky, in the moon's place. near, far: how high its tallest thing stands over the rail at most, px. mist: how much
 # of the sky's own low colour lies over near and far. small, big: cells of the ground's sheet that lie about on it.
 LANDS = {
     "bottoms": dict(act=1, sky=("a1a.skies", 0), floor=("a1a.floors", 0), near=300, far=96, mist=(.20, .10), foot=34, small=(0, 1, 2), big=(3,), moons=[(330, 262, .8)], ),
@@ -38,7 +38,7 @@ LANDS = {
     "models": dict(act=2, sky=("a2b.skies", 0), floor=("a2b.floors", 1), near=280, far=110, mist=(.15, .10), small=(12, 13, 14), big=(15,), moons=[(320, 150, 1.9)]),
     "leftovers": dict(act=2, sky=("a2b.skies", 1), floor=("a2c.floors", 0), near=290, far=70, mist=(.05, .0), out=[(955, 368, 1315, 598)], small=(16, 17, 18), big=(19,)),
     "casts": dict(act=2, sky=("a2b.skies", 2), floor=("a2c.floors", 1), near=240, far=66, mist=(.04, .26), small=(20, 21, 22), big=(23,), moons=[(-420, 262, .9), (0, 262, .9), (420, 262, .9)]),
-    "moonback": dict(act=3, sky=("a3.skies", 0), floor=("a3a.floors", 0), near=240, far=286, mist=(.05, .0), alone=1000, small=(0, 1, 2), big=(3,)),
+    "moonback": dict(act=3, sky=("a3.skies", 0), floor=("a3a.floors", 0), near=270, far=120, mist=(.04, .14), foot=22, small=(0, 1, 2), big=(3,), moons=[(330, 226, .86)], orb="world"),
     "frozen": dict(act=3, sky=("a3.skies", 1), floor=("a3a.floors", 1), near=280, far=236, mist=(.05, .16), foot=20, lift=12, out=[(992, 366, 1138, 468), (1000, 468, 1036, 545)], small=(4, 5, 6), big=(7,), says=dict(snow=True)),
     "trestle": dict(act=3, sky=("a3.skies", 2), floor=("a3b.floors", 0), near=296, far=190, mist=(.05, .26), small=(8, 9, 10), big=(11,), track=3, embers=True, out=[(554, 112, 574, 148), (957, 88, 975, 104), (956, 134, 981, 170), (1474, 63, 1496, 112), (759, 400, 777, 430), (1136, 390, 1168, 459)], says=dict(bare=True)),
     "rim": dict(act=3, sky=("a3b.skies", 0), floor=("a3b.floors", 1), near=170, far=110, mist=(.04, .16), small=(12, 13, 14), big=(15,)),
@@ -218,6 +218,15 @@ def moon(size=147):
     return rgba(bg[141:288, 319:466], ramp((34 - r) / 2) + .54 * np.exp(-np.maximum(r - 32, 0) / 10))
 
 
+def hangs(w):
+    """What hangs in a stretch's sky: the act's moon, or a painting of its own."""
+    if "orb" not in w:
+        return moon()
+    im = painting(w["orb"]).convert("RGBA")
+    im = im.crop(im.getbbox())
+    return im.resize((190, round(190 * im.height / im.width)), Image.Resampling.LANCZOS)
+
+
 def flake():
     y, x = np.mgrid[-9:10, -9:10]
     return rgba(np.full((19, 19, 3), 246.), ramp((8.6 - np.hypot(x, y)) / 5))
@@ -258,11 +267,6 @@ def build(land):
     cuts.strip("near", near, [(10, 6)])
     flames = embers(near) if w.get("embers") else []
     far = misted(joined([tall(far, w["far"]).resize((W, min(far.height, w["far"])), Image.Resampling.LANCZOS)], W - 60, 0), low, w["mist"][1])
-    if w.get("alone"):
-        # One of a kind in the sky: this much empty air goes by before it comes again.
-        wide = Image.new("RGBA", (far.width + w["alone"], far.height))
-        wide.paste(far, (0, 0))
-        far = wide
     if w.get("hill"):
         # The far country stands on a hill, over what is near.
         up = Image.new("RGBA", (far.width, far.height + w["hill"]))
@@ -278,23 +282,23 @@ def build(land):
     for n, cell in enumerate(w["big"]):
         things[cell] and cuts.add(f"big{n}", things[cell])
     if w.get("moons"):
-        cuts.add("moon", moon())
+        cuts.add("moon", hangs(w))
     if w.get("says", {}).get("snow"):
         cuts.add("flake", flake())
     got = cuts.pack()
     line = w.get("track", act if act != 3 else 1)
-    plate(land, line, act, w, far.width)
+    plate(land, line, act, w)
     return dict(act=act, strips=got["strips"], frames=got["frames"], track=line, **({"moons": w["moons"]} if w.get("moons") else {}), **({"flames": flames} if flames else {}), **w.get("says", {}))
 
 
-def first(land, key, wide=None):
+def first(land, key):
     """A strip as it is painted, without its smeared copies."""
     im = Image.open(OUT / f"{land}-{key}.webp")
-    wide = wide or {"near": 2 * W, "floor": 2 * W, "sky": W - 96, "far": W - 60, "track": 1464}[key]
+    wide = {"near": 2 * W, "floor": 2 * W, "sky": W - 96, "far": W - 60, "track": 1464}[key]
     return im.crop((2, 0, 2 + wide, im.height)).convert("RGBA")
 
 
-def plate(land, line, act, w, wide):
+def plate(land, line, act, w):
     """All of it at rest, one picture: what stands there until the strips have come, and behind a stop's page."""
     out = Image.new("RGBA", (W, 941))
     def lay(im, y, at):
@@ -304,10 +308,10 @@ def plate(land, line, act, w, wide):
             x += im.width
     lay(first(land, "sky"), 0, 0)
     for x, up, size in w.get("moons", []):
-        m = moon()
+        m = hangs(w)
         m = m.resize((round(m.width * size), round(m.height * size)), Image.Resampling.LANCZOS)
         out.alpha_composite(m, (round(W / 2 + x - m.width / 2), max(0, round(RAIL - up - m.height / 2))))
-    far, near = first(land, "far", wide), first(land, "near")
+    far, near = first(land, "far"), first(land, "near")
     lay(far, RAIL - far.height, 0)
     lay(near, RAIL - near.height, 0)
     lay(first(land, "floor"), RAIL, 0)

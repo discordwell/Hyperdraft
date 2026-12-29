@@ -396,7 +396,8 @@ function stretch(land: Own, back: Container, art: Sheet, add: Add, aloft: Contai
     const mid = middle(g);
     const air = airAt(rail, scale);
     sky.draw(g, rail - SKY.h * air, SKY.h * air, air, FROM - .019 * way);
-    for (const [x, up, size] of lit) moons.put(art["moon"]!, mid + x * air, rail - up * air, size * air);
+    // None hangs half behind the page's bar.
+    for (const [x, up, size] of lit) moons.put(art["moon"]!, mid + x * air, Math.max(rail - up * air, SKY_TOP - 6 + .42 * art["moon"]!.height * size * air), size * air);
     moons.end();
     // A roof ends at the bar. Everything else gets smaller where little room is under that, far and near alike.
     const room = Math.max(60, rail - SKY_TOP);
@@ -671,7 +672,7 @@ function country(id: LandId, images: Images, program: GlProgram, aloft: Containe
       if (named !== null) {
         named.come = g.moving ? Math.min(1, named.come + g.dt / NAMED.comes) : 1;
         // As high as the sky lets it, with a little of that left over it.
-        const k = Math.min(nearAt(scale), (rail - SKY_TOP + 10) / named.texture.height);
+        const k = Math.min(large, (rail - SKY_TOP + 10) / named.texture.height);
         const x = middle(g) + (NAMED.first + .534 * (way - named.from)) * large;
         const step = NAMED.every * large, wide = named.texture.width * k * .5;
         for (let at = x - Math.floor((x - view.left + wide) / step) * step; at - wide < view.right; at += step) placed.put(named.texture, at, rail - named.texture.height * k * .5, k * (1 + .5 * rush), k, named.come);
