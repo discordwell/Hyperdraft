@@ -1,6 +1,6 @@
 /** Kindling: small paper creatures on a table at night. What each may become stands as a shadow on the wall, and you feed it light. */
 import { defineGame } from '../../module';
-import { beat, reigns } from './beat';
+import { beat, stays } from './beat';
 import { DeckFace, DoorPicture } from './Door';
 import { Ending } from './Ending';
 import lesson from './lesson.json';
@@ -11,6 +11,7 @@ import { Story } from './Story';
 import { KinTable } from './Table';
 import type { Move } from '../../types';
 import type { KinBoard } from './types';
+import { TurnSign } from './Tools';
 import { modeName } from './Ways';
 import { TERMS, about, tell } from './words';
 import './kindling.css';
@@ -53,12 +54,13 @@ export default defineGame<KinBoard>({
   plain: ['feed', 'grow', 'candle', 'burns'], // what the first pages are about; and whoever burns another says all of it
   about,
   beat,
-  leaves: reigns,
+  leaves: stays,
   lands: () => 0, // 'hurt' begins with the contact: what draws back before it is the 'blow' (Fx.tsx)
   ends: () => 950, // whoever lost falls first (kindling.css: a match ends)
   tell,
   Story,
   Ending,
+  TurnSign,
   reads: (step) => step.kind !== 'feed', // it burns, and what it says does not matter
   modeName,
   // Whoever stands in front is the front: one of the bench that is let go anywhere on it changes places with it.

@@ -297,9 +297,14 @@ async def sit(code: Code, name: Annotated[str, Field(description="Your name, as 
 
 
 @server.tool(annotations=READS, structured_output=False, meta=READY)
-async def look(code: Code) -> str:
+async def look(
+    code: Code,
+    find: Annotated[Optional[str], Field(description="Only your moves with this word in them, a card's name for one: for a list that was cut short")] = None,
+) -> str:
     """The whole position again, with every card's text and all your moves."""
     async def do(seated: At, chair: Place, until: float) -> str:
+        if find and find.strip() and isinstance(chair, Seat):
+            return await asyncio.to_thread(chair.sought, find)
         return await asyncio.to_thread(chair.report, True)
     return await _at_the_table(code, do)
 

@@ -135,7 +135,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   before.current = front ?? undefined;
   const queue = [front, ...people.filter((p) => p !== front).slice(0, s.phone ? 1 : 3)], figures = people.filter((p) => queue.includes(p)); // whoever comes forward walks there
   const breaker = run.closed?.by ? board.cards[run.closed.by] : undefined; // who stands in front, and what it takes him, while you are asked whether you close it
-  const ahead = run.path.slice(run.at + 1), behind = cell?.card ? board.cards[cell.card] : undefined;
+  const ahead = run.ahead ?? run.path.slice(run.at + 1), behind = cell?.card ? board.cards[cell.card] : undefined;
   const sure = known(behind) && behind.kind === 'monster', then = run.on && takesOf({ ...run, takes: run.on.takes }, sure), on = aimed?.kind === 'take' ? run.on : null; // to whoever means to walk on, what it can take once they have
   const takes = on ? then! : takesOf(run, sure), { burns, money } = takes, hand = on ? on.hand : board[thieves].hand_size;
   const state = last ? 'last' : shut ? 'shut' : 'open';
@@ -184,7 +184,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
             })}
             {!last && (run.office ? <span className="scp-ahead-cell" data-say={SAYS.office(board[guards].hand_size)}><Back side="guards" /></span>
               : <span className="scp-ahead-cell" data-look={cell?.card ?? undefined} data-small={known(behind) ? undefined : ''}>{known(behind) ? <Painting art={behind.art} width={110} /> : <Cloth power={POWER[Math.min(5, heat)] + 0.1} folds={5} seed={2} small={60} />}</span>)}
-            {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat(heat, behind)}><Sign is="heat" /><Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat" /></span>}
+            {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat(on?.heat ?? heat, behind)}><Sign is="heat" />{on ? <span className="t-stat" data-change=""><span className="t-now">{heat}</span><span className="t-then">{on.heat}</span></span> /* the card may be opened in that move, and an empty cell foretold as 0 heat */ : <Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat" />}</span>}
             {!run.office && !!behind?.nights && <span className="scp-nights" data-say={SAYS.nights(behind.nights)}>{Array.from({ length: Math.min(behind.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </span>
           {burns[1] + money[1] > 0 && (

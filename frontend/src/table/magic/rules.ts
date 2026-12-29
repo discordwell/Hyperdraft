@@ -114,7 +114,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' 
   signs: withSigns,
   says: (card, where) => (where === 'table' || card.token ? [] : isRoom(card) ? ['name', 'line'] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
   about: (card, id, board) => {
-    const text = card.text.replace(/ ?\([^)]*\)/g, '').replace(/\n\/\/\n/g, '\n' /* between two doors */), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
+    const text = card.text.replace(/ ?\([^)]*\)/g, '').replace(/\n\/\/\n/g, '\n' /* between two doors */).trim(), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
     const tapped = card.tapped && !card.keywords?.includes('stays tapped') ? 'Tapped: it cannot be used. It stands up again when its side’s next turn begins.' : undefined;
     const land = has(card, 'Land');
     const far = !!board?.foe.hand.includes(id) && !!card.cost; // a card of their hand that lies open shows its painting only: what it costs and how strong it is stands over its words

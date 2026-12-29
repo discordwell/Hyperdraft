@@ -75,5 +75,12 @@ export function fetchPaintings(board: DuelBoard, phone: boolean) {
     for (const c of board.unseen) add(c.art, width);
   }
   for (const c of [...Object.values(board.cards), ...board.unseen]) if (c.kind === 'monster' && ((c as { tributes?: number }).tributes || Number((c as { atk?: number }).atk) >= 2500)) add(c.art, WHOLE);
+  // Whoever may end the match with its next blow stands over the court for it (`finishes` in towers.ts): that one first.
+  for (const [side, by] of [['you', 'foe'], ['foe', 'you']] as const) if (board[side].can_lose >= board[side].life) for (const id of board[by].monsters) {
+    const art = id && board.cards[id]?.art;
+    if (!art || asked.has(`${art} ${WHOLE}`)) continue;
+    asked.add(`${art} ${WHOLE}`);
+    queue.unshift([art, WHOLE]);
+  }
   void go();
 }

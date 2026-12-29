@@ -21,6 +21,8 @@ export type Card = {
   cost_by?: string[];
   need?: number;
   worth?: number;
+  /** Of a monster in its cell: what it counts now for the guards, and for the thieves: a Colony counts more for whoever has one. */
+  gets?: [number, number];
   /** Of a monster in its cell: what it takes from the thieves who carry it out now. */
   burns?: number;
   money?: number;
@@ -108,6 +110,8 @@ export interface Run {
   at: number;
   met: number;
   path: string[];
+  /** The doors still to come after the one they stand at. Not `path` from `at` on: a wrecked one is no longer in it. */
+  ahead?: string[];
   purse: number;
   no_way_back: boolean;
   door: string | null;
@@ -117,7 +121,7 @@ export interface Run {
   lies_by?: LieBy[];
   takes?: Takes;
   /** Before a closed door one can walk through: what opening the place can take once that is done, and the cards the thieves have left then. */
-  on?: { takes: Takes; hand: number } | null;
+  on?: { takes: Takes; hand: number; heat: number } | null;
   /** The guards are asked whether they close the door: who breaks it for the least once it is closed, and for how much. Nobody: both null. */
   closed?: { by: string | null; for: number | null } | null;
 }

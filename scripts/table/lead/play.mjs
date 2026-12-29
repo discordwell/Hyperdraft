@@ -1,13 +1,14 @@
 // Plays a whole match through a game's page with a real pointer (a mouse at a desk, a finger on a phone), and says what a person would trip over.
 //   node scripts/table/lead/play.mjs GAME [desk|phone|side] [PORT=8400] [MOVES=60] [SEED=7] [DECK] [FOE'S DECK]
 // It touches only what stands on the board. `wrong` in the last lines: errors in the page, what sticks out of the window, moves that could only be made in the
-// frame's own panel or not at all, a card that was played by pressing it without pulling it, a wiki that is empty. `preview_ms`: how long one waits to see what
+// frame's own panel or not at all, a card that was played by pressing it without pulling it, one that cannot be seen while it is pulled, a wiki that is empty. `preview_ms`: how long one waits to see what
 // a move would do. Pictures: ./shots/play-GAME-SIZE-*.png. Exit 1 when something was wrong; look at the picture first, a slow machine makes faults of its own.
 //   LEVEL=hard     against Hard
 //   WORDS=1        also what stands on the table in four words and more while nobody points (none should: FRAME.md, "No sentence stands on the table")
 //   FILM=1         a film at a person's pace with every sound in it, ./shots/film-GAME-SIZE; `sheet.py` lays it out
 //   MATCH=ID       goes on in this match of the server's (near_end.py lays one down shortly before its end) and leaves the door and the wiki out
 //   DOOR=1         with FILM=1: the film begins at the door, with the press on Regular or Hard, and goes on after the last page with the press on Again
+//   TURNS=1        ends its turn as soon as it can: a film of nothing but the change of turns
 //   WHY=1          what was sent and pressed where something was wrong
 // How a move is touched is the frame's rule (docs/cards/FRAME.md, "Moves become touch by their fields"); a game that draws a way of its own has its line below.
 import { open } from './browse.mjs'
@@ -18,6 +19,12 @@ import { homedir } from 'node:os'
 const [, , game, size = 'desk', port = '8400', count = '60', seed = '7', deck, foe] = process.argv
 const base = /^\d+$/.test(port) ? `http://127.0.0.1:${port}` : port, FILM = Boolean(process.env.FILM), WHY = Boolean(process.env.WHY)
 const { page, touch, shot, problems, close } = await open({ size })
+/** A card hangs on the pointer and is drawn by nobody: for twenty minutes on 29 December 2026 it was so in all twelve games, and every match by program was green. */
+const unseen = () => page.evaluate(() => {
+  const card = document.querySelector('.t-held:not([hidden]) .t-held-card'); let shows = card ? 1 : null
+  for (let e = card; e; e = e.parentElement) { const is = getComputedStyle(e); shows *= is.visibility === 'hidden' || is.display === 'none' ? 0 : Number(is.opacity) }
+  return shows !== null && shows < .5
+}).catch(() => false)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), looks = [], sent = [], said = new Map(), stands = new Map()
 const tell = (what) => said.set(what, (said.get(what) ?? 0) + 1)
 const tellAll = async (from = '') => { for (const p of await problems()) if (!from || !p.startsWith('off the side')) tell(from + p) }
@@ -261,7 +268,7 @@ const make = async (m, s, name, fresh) => {
       if (g) { await part(.2); await wait(260); g = (await goals(m))[0] ?? g } // the table makes room once a card is up: the place is where it is then
       else { await page.mouse.move(from.x, from.y - 40, { steps: 3 }); await wait(120); g = await free() }
       for (let i = 1; i <= 8; i++) { await part(i / 8); await wait(14) }
-      await wait(380); await look('aim'); await page.mouse.up(); await wait(200)
+      await wait(380); if (await unseen()) tell('the card that is pulled cannot be seen under the pointer'); await look('aim'); await page.mouse.up(); await wait(200)
       for (let i = 1; i < to.length; i++) { const t = (await goals(m))[i]; if (t) { await page.mouse.move(t.x, t.y); await wait(330); await tap(t); await wait(200) } }
     }
     if (await page.locator('.t-choice').count() && await unmoved(s)) { await look('ways'); await twice(one.first(), s, 150) }
@@ -345,9 +352,10 @@ for (; n < Number(count); n++) {
   const rank = (m) => (m.kind === 'attack' ? 0 : /^Do not choose/.test(m.label) ? 11
     : /^toss|^stop|^hold|^swap|put_back|mulligan|^unguard/.test(m.kind) || (m.kind === 'guard' && before === 'guard') ? 10
       : /end|pass|done|keep/.test(m.kind) ? 9 : 2) + ((n * 7 + m.id.length * 3) % 5) / 5
+  const ends = process.env.TURNS && s.moves.find((m) => /^(end|end_turn|pass|done|keep)$|^go:end/.test(m.kind) || /^go:end/.test(m.id))
   const next = line.findIndex((id) => s.moves.some((o) => o.id === id)), won = next < 0 ? null : s.moves.find((o) => o.id === line[next])
   if (won) line.splice(0, next + 1)
-  const m = won ?? [...s.moves].sort((a, b) => rank(a) - rank(b))[0], what = m.kind + m.targets.length, fresh = !kinds.has(what); kinds.add(what)
+  const m = won ?? ends ?? [...s.moves].sort((a, b) => rank(a) - rank(b))[0], what = m.kind + m.targets.length, fresh = !kinds.has(what); kinds.add(what)
   if (!reel && (fresh || n % 8 === 3)) {
     const back = s.moves.some((o) => o.kind === 'back')
     const not = (i) => s.moves.some((o) => o.source === i && (o.kind === 'mana' || (back && /^(send|back)$/.test(o.kind))))

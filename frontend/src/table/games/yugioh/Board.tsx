@@ -33,22 +33,23 @@ import noon from './court.webp';
 import low from './court-phone.webp';
 import grain from './grain.webp';
 import type { Table as Shown } from '../../useTable';
-import type { DuelBoard } from './types';
+import { SIDES, type DuelBoard } from './types';
 
 const FLOORS = { court: noon, 'court-phone': low };
 
 function Scene({ board, court }: { board: DuelBoard; court: Court }) {
-  const { table, hold, sent, looking, zone, landed, el } = usePlay<DuelBoard>(), answers = useAnswers(), fight = useFight();
+  const { table, hold, sent, looking, zone, landed, el, preview } = usePlay<DuelBoard>(), answers = useAnswers(), fight = useFight();
   const asked = answers.length > 0;
   // While an answer does its work it stands in the middle, turned up, with the light behind it.
   const turned = !!board.chain.length && table.beats.some((b) => (b as { what?: string }).what === 'answer') ? board.chain[board.chain.length - 1].by : undefined;
   const carries = !!hold?.source && board.you.monsters.includes(hold.source);
-  const lands = !!hold?.source && ['you.monsters', 'you.backs'].some((path) => zone(path).some((c) => c.ghost && c.id === hold.source));
+  // It is drawn where it would stand, unless somebody stands there still who is given up for it: then it stays in the hand that holds it.
+  const then = preview?.board as DuelBoard | undefined, lands = !!hold?.source && !!then && SIDES.some((s) => (['monsters', 'backs'] as const).some((row) => then[s]?.[row]?.some((id, i) => id === hold.source && board[s][row][i] === null)));
   const picks = (!!hold && !sent) || board.asks?.asked === 'you', words = board.asks?.asked === 'you' && !sent && inWords(table.moves).length > 1, over = table.over, done = !table.lookingBack && (!!over || !board.you.life || !board.foe.life), sun = board.active === 'you' ? 'noon' : 'dusk', falls = table.beat as { what?: string; card?: string } | null;
   return (
     <div
       className="yg-court" data-own-blow="" data-own-light="" data-own-spent={board.chain.length || (falls?.what === 'land' && great(board.cards[falls.card ?? ''])) ? '' : undefined} data-sun={sun} data-asked={asked ? '' : undefined} data-words={words ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lays={!sent && hold?.source && board.you.hand.includes(hold.source) ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
-      data-turned={turned} data-over={over ? '' : undefined} data-done={done ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
+      data-plays={['play', 'answer'].includes(falls?.what ?? '') ? '' : undefined} data-turned={turned} data-over={over ? '' : undefined} data-done={done ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
     >
       <img className="yg-floor" decoding="sync" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
       <Relief side="foe" /><Relief side="you" />
@@ -177,6 +178,8 @@ export function Table({ board }: BoardProps<DuelBoard>) {
     for (const [name, value] of [['--s', `${court.s}px`], ['--t-card-w', `${court.card[0]}px`], ['--yg-card-h', `${court.card[1]}px`], ['--yg-water', `${Math.round((own.current?.getBoundingClientRect().top ?? 0) + court.project(0, 0, 0)[1])}px`], ['--yg-guess', `"Right: it is destroyed. Wrong: you lose ${cost}."`]]) table?.style.setProperty(name, value);
   }, [court, cost]);
   useEffect(() => fetchPaintings(board, court.phone), [board, court.phone]);
+  const comes = table.coming?.board as DuelBoard | undefined; // whoever comes out of an extra deck has not been seen before
+  useEffect(() => { if (comes) fetchPaintings(comes, court.phone); }, [comes, court.phone]);
   const dull = isDull(table);
   return (
     <Place3.Provider value={court}>

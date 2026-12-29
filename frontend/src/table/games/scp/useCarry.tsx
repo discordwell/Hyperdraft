@@ -32,7 +32,8 @@ export function useCarry(find: (under: Element | null) => Move | null, tapped?: 
       const h = held.current;
       if (!h || h.pointer !== e.pointerId) return;
       if (!h.far && Math.hypot(e.clientX - h.x, e.clientY - h.y) < 7) return;
-      if (!h.far && h.read) live.current.play.look(null);
+      if (h.read) live.current.play.look(null); // also when it had set out already and rested on its way: the panel stayed, darkened the cells and nothing could be aimed at (2026-12-29)
+      h.read = false;
       if (!h.far) live.current.play.drop(); // only now: a finger that rests on it to read leaves the card taken up where it is (2026-12-23)
       h.far = true;
       setAt({ x: e.clientX, y: e.clientY, from: { x: h.x, y: h.y } });

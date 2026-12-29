@@ -153,7 +153,7 @@ _add("Village Reinforcements", EVENT, "2w1i", text="{n} guards come into one lit
      aim=lambda w, seat: _roomy(w, seat, True), does=_reinforce)
 
 # ── buildings and blocks ────────────────────────────────────────────────────
-_add("Crafting Table", BUILDING, "1w", hp=3, keys="masonry", text="The Walls you craft cost 1 stone less and have {n} more health. Your Iron Sword costs 1 iron less and deals {n} more.", n=C.MASONRY)
+_add("Crafting Table", BUILDING, "1w", hp=3, keys="masonry", text="The Walls you craft cost 1 stone less and have {n} more health. Your Iron Sword costs 1 iron less and deals {n} more. A second one adds nothing.", n=C.MASONRY)
 
 
 def _smelt(w: World, m: Piece, what: str, **f) -> None:
@@ -189,13 +189,13 @@ def _tower(w: World, m: Piece) -> None:
 
 
 # Keeps one lane free of small mobs, from its ground to your back wall. Which lane is the question.
-_add("Village Watchtower", BUILDING, "1w2s", hp=5, text="When your turn ends, it hits every enemy mob in its lane, and in that column of your base, for {n}.", n=2, turn_ends=_tower)
+_add("Village Watchtower", BUILDING, "1w2s", hp=5, text="When your turn ends, it hits every enemy mob in its lane, and on the three squares of your base behind that lane, for {n}.", n=2, turn_ends=_tower)
 # One column nothing gets past, however big it is.
 _add("Iron Door", BLOCK, "1s1i", hp=8, keys="holds stops", text="A strike at it goes no further. Mobs that climb or dig must break it like any other.")
 # Turns the village into an army, day and night.
 _add("Beacon", BUILDING, "2i1r", hp=6, keys="glows beams", text="Your folk have +{n} attack, and all three lanes are lit for them.", n=1,
      lead=lambda w, m, other: m.card.n if other.card.kind == FOLK else 0)
-_add("Enchanting Table", BUILDING, "2s1r", hp=4, keys="enchants", text="Your own strikes deal {n} more.", n=C.ENCHANTED)
+_add("Enchanting Table", BUILDING, "2s1r", hp=4, keys="enchants", text="Your own strikes deal {n} more. A second one adds nothing.", n=C.ENCHANTED)
 
 
 def _spawner(w: World, m: Piece) -> None:
@@ -210,7 +210,7 @@ def _spawner(w: World, m: Piece) -> None:
 _add("Zombie Child", MONSTER, "", 2, 1, "burns", token=True)
 # Behind the cave it pays by day as well; at night they must light the column it looks at.
 _add("Monster Spawner", BUILDING, "2s", hp=3,
-     text="When your turn ends, a {Zombie Child} comes onto a dark square in that column of the other base, or else into its lane, if that is dark.", turn_ends=_spawner)
+     text="When your turn ends, a {Zombie Child} comes onto a dark square of the other base behind its lane, or else into the lane, if that is dark.", turn_ends=_spawner)
 
 # ── digging and gear ────────────────────────────────────────────────────────
 _add("Explore Map", EVENT, "1w", text="Dig one lane one deeper. Draw a card.",
@@ -257,7 +257,7 @@ def _guardian(w: World, m: Piece, what: str, **f) -> None:
 
 
 # Makes your mining trip a strike.
-_add("Elder Guardian", FOLK, "2s2i", 3, 6, "both", "Comes in light or dark. When you mine a lane, every enemy mob in it, and in that column of your base, takes {n}.", n=1, hears=_guardian)
+_add("Elder Guardian", FOLK, "2s2i", 3, 6, "both", "Comes in light or dark. When you mine a lane, every enemy mob in it, and on the three squares of your base behind it, takes {n}.", n=1, hears=_guardian)
 
 
 def _warden(w: World, m: Piece) -> None:
@@ -277,7 +277,7 @@ def _dragon(w: World, m: Piece) -> None:
 
 
 # For the turn their walls hold you up.
-_add("Ender Dragon", MONSTER, "1i1r2d", 7, 7, "flies both", "Comes in light or dark. As it comes, it destroys every block in the other base.", come=_dragon)
+_add("Ender Dragon", MONSTER, "1i1r2d", 7, 7, "flies both", "Comes in light or dark. As it comes, it destroys every block in the other base; buildings stay.", come=_dragon)
 
 
 def _lift(w: World, m: Piece, target: str, n: int) -> None:
@@ -511,7 +511,7 @@ def _skin_ask(w: World, m: Piece) -> list[str]:
     return [*others, m.id] if others else []  # its own id: it stays what it is
 
 
-_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it may become a copy of any mob that was played as a card, but does not do what that one does as it comes.", ask=_skin_ask,
+_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it may become a fresh copy of any mob on the table that was played as a card, but does not do what that one does as it comes.", ask=_skin_ask,
      chosen=lambda w, m, t: t != m.id and C.become(w, m, w.pieces[t].card))
 _add("Fog Roll", EVENT, "1r", text="Until your next turn it is dark everywhere: no sun, no torch. Draw a card.", does=lambda w, seat, _: (C.fog(w), C.draw(w, seat)))
 _add("Drag to the Dark", EVENT, "1i1r", text="Destroy an enemy mob that stands in the dark.",

@@ -21,6 +21,8 @@ const LEAVE_MS = 380;
 const SEEN_MS = 1100; // what an AI took lies lifted out for so long before the pack goes on
 const opened = (run: Picking) => `hyperdraft:draft:opened:${run.id}:${run.round}`;
 const FULL = 14;
+const RARE = /mythic|special/; // eight of the 240: one or two in a draft; of the merely rare a pack holds up to eight, and eight lights say nothing
+const OFF_MS = 330; // the packet is off the cards
 
 export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
   const watch = run.guest !== null;
@@ -81,7 +83,10 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
     };
   }, [moved, run, toward, show]);
 
-  const open = useCallback(() => {
+  /** Where the cards of the packet stood when it was off them. */
+  const outOf = useRef<DOMRect | undefined>(undefined);
+  const open = useCallback((from?: DOMRect) => {
+    outOf.current = from;
     try {
       sessionStorage.setItem(opened(run), '1');
     } catch { /* it is sealed again after a reload */ }
@@ -108,8 +113,8 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
   // A new pack comes out of the hand on the other side, or out of the packet just torn.
   const arrives = (): Coming | null => {
     if (sealed) return null;
-    const out = run.pack.length === FULL, el = root.current?.querySelector(out ? '[data-pack]' : `[data-packet="${run.passing === 'left' ? 3 : 1}"]`);
-    return { how: out ? 'out' : 'over', at: el?.getBoundingClientRect() };
+    if (run.pack.length === FULL) return { how: 'out', at: outOf.current, shine: run.pack.filter((n) => RARE.test(run.cards[n]?.rarity ?? '')) };
+    return { how: 'over', at: root.current?.querySelector(`[data-packet="${run.passing === 'left' ? 3 : 1}"]`)?.getBoundingClientRect() };
   };
   useGlide(root, `${run.picks.made} ${sealed} ${taken.join()}`, arrives, run.cards);
 
@@ -205,7 +210,7 @@ function useHeld(run: Picking, taken: string[]): { names: string[]; over: string
 const THUMBS = 58; // px: on a phone, the row of small ones under the pack and what lies between them
 const PULL = 230; // px across the packet, and its top is off
 /** A packet as it is bought. Pull across its top and the foil comes off under your finger; tap it and it is torn at once. */
-function Packet({ run, onOpen, meant }: { run: Picking; onOpen: () => void; meant: boolean }) {
+function Packet({ run, onOpen, meant }: { run: Picking; onOpen: (from?: DOMRect) => void; meant: boolean }) {
   const own = useRef<HTMLButtonElement>(null);
   const [torn, setTorn] = useState(false);
   const rip = useRef({ part: 0, way: 1, x: null as number | null, pulled: false, frame: 0 });
@@ -229,7 +234,8 @@ function Packet({ run, onOpen, meant }: { run: Picking; onOpen: () => void; mean
     setTorn(true);
     foil(x, y, 26);
     say('torn', { pan: pan(x) });
-    setTimeout(onOpen, still() ? 0 : 230);
+    say('slide', { after: 0.06, pan: pan(x) });
+    setTimeout(() => onOpen(own.current?.querySelector('.dr-wrap-cards')?.getBoundingClientRect()), still() ? 0 : OFF_MS);
   };
   /** All the way, by itself. */
   const goes = () => {
@@ -275,7 +281,7 @@ function Packet({ run, onOpen, meant }: { run: Picking; onOpen: () => void; mean
         }}
         onPointerCancel={() => { rip.current.x = null; }}
         aria-label="Tear the pack open">
-        <Wrap nth={run.round as 1 | 2 | 3} />
+        <Wrap nth={run.round as 1 | 2 | 3} top={torn && <MagicFace id={run.pack[FULL - 1]} card={run.cards[run.pack[FULL - 1]]} size="large" />} />
       </button>
     </div>
   );
