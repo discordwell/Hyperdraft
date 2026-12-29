@@ -69,7 +69,7 @@ gear("halokey", "The Halo Key", "szb/szb-halo-key-anomaly",
 gear("borrowedlock", "The Borrowed Lock", "szb/szb-borrowed-lock-anomaly", "Throw it away to walk past one closed door.",
      cost=1, _way=lambda s, c, d, p: True, _go=_spend_lock)
 gear("motorcade", "The Quiet Motorcade", "szb/szb-quiet-motorcade-anomaly",
-     "The first time you turn back each turn, gain 3 money.", cost=1,
+     "The first time you turn back each turn, gain 3 money. A second one adds nothing.", cost=1,
      _back=lambda s, c, p: (s.once.add("motorcade"), s.gain(THIEVES, 3)) if "motorcade" not in s.once else None)
 gear("safehouse", "The Crowded Safehouse", "goi/goi-crowded-safehouse-anomaly",
      "Lies burn 1 card less. You may keep 2 cards more.", cost=2, _stake=lambda s, c: -1, _limit=lambda s, c: 2)

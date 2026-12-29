@@ -19,7 +19,7 @@
 .clk-end-plate { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: calc(var(--s) * 18px); box-sizing: border-box; padding: 0 calc(var(--s) * 36px) calc(var(--s) * 6px) calc(var(--s) * 40px); }
 .clk-end-why { display: grid; gap: calc(var(--s) * 6px); min-width: 0; }
 .clk-end-why > p { text-wrap: balance; }
-.clk-end-why > p:first-child { font-size: calc(var(--s) * 25px); font-weight: 700; line-height: 1.06; }
+.clk-end-why > p:first-child { font-size: calc(var(--s) * 22px); /* a long name makes three lines of it */ font-weight: 700; line-height: 1.06; }
 .clk-end-why :is(.t-record, .t-record-guest) { gap: calc(var(--s) * 4px) calc(var(--s) * 12px); font-size: max(14px, calc(var(--s) * 16px)); }
 .clk-end-ways { display: grid; justify-items: center; gap: calc(var(--s) * 3px); }
 /* The crane's own switch, as at the bench. */

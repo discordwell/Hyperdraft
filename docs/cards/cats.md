@@ -124,6 +124,8 @@ By house, named of played, and it or one within 5: Couch Empire 13 of 22, 12. Gr
 - **Whose head stands over a round is asked both ways:** one player wanted the cat that did it, another the cat that won. It is the one that did it, and the line begins with its name, so that the two agree.
 - **Why a forecast is not what one expects:** `python scripts/table/cats_bet.py MATCH CAT PLACE` prints what each answer they may have would bring, best for them first. The sign over a cat goes from the worst to the best of these; the words of the sign name the first that they are likely enough to hold, "you most likely get at least 3". (The sign began there once: "+3 ... 6" over a cat that one of nine beats, and a player missed the 0.)
 
+- **On Hard the Shadow Cats win more than their share, and it is The Shadow Loaf** (29 December 2026, the lists of that day, 2,500 looks a move): 58 ±4 of 100 (503 matches; Naptime Denial 66, Snack Rush 63, Greg 56, Couch 52, Tyrants 51, each ±10). With Pillow Princess in her place they win 40 for 59 on the same 275 deals, 19 ±7 less, and less against all five. Who sees their hand knows when they must play 8 or better, and she wins nine rounds in ten. Taking her out goes too far: the deck needs a part of her, and nothing was changed.
+
 **Tried, and did not work**
 
 - Madam Inkblot in the Shadow Cats: on Hard they then beat Naptime Denial in 73 of 100 (three lists with her, 78, 87 and 72 matches), for she sends away for 4 points each what Denial gives them to do harm. Without her 55 ±12 for Denial. Loud Kevin beside her: 39 on Regular and 60 on Hard.

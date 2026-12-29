@@ -6,7 +6,7 @@ import { doorOf, playOf } from '../../../../routes';
 import { say } from '../../../audio';
 import { YourRecord } from '../../../YourRecord';
 import { LogSign } from '../../../kit/icons';
-import { MagicFace, Pip } from '../../../magic';
+import { Anew, Pip } from '../../../magic';
 import { draft, nameAt, runOf, type Settled } from './api';
 import { Cloth, Disc, Lamp, Num, PeopleDefs, Person, isPerson } from '../car';
 import { Curve, Lines, Stacks, byCost } from './piles';
@@ -29,7 +29,7 @@ function Feast({ run, names }: { run: Settled; names: string[] }) {
   return (
     <>
       <div className="dr-fan" style={{ '--n': n } as CSSProperties}>
-        {names.map((name, i) => <div key={name} {...asCard(name)} data-glide={name} data-won={run.won.includes(name) ? '' : undefined} style={{ '--i': i - (n - 1) / 2 } as CSSProperties}><MagicFace id={name} card={run.cards[name]} size="large" /></div>)}
+        {names.map((name, i) => <div key={name} {...asCard(name)} data-glide={name} data-won={run.won.includes(name) ? '' : undefined} style={{ '--i': i - (n - 1) / 2 } as CSSProperties}><Anew id={name} card={run.cards[name]} size="large" /></div>)}
       </div>
       <p className="dr-beaten">{run.matches.map((m, i) => (
         <Link key={m.match} to={playOf(m.match)} style={{ '--i': i } as CSSProperties} data-won={m.won ? '' : undefined} aria-label={`${m.won ? 'Beat' : 'Lost to'} ${m.name}`} data-say={`You ${m.won ? 'beat' : 'lost to'} ${m.name}. Press to look at how it went.`}>{isPerson(m.name) && <span className="dr-bust"><Person name={m.name} flip={i > 0} /></span>}<b>{m.won ? <WonSign /> : <LostSign />}{m.name}</b></Link>

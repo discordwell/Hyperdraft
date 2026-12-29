@@ -1,7 +1,7 @@
 import { defineGame } from '../../module';
 import { still } from '../../kit/motion';
 import { PACE_MS } from '../../pace';
-import { MagicFace, magic, magicTable, outOf, type MagicBoard } from '../../magic';
+import { Anew, magic, magicTable, outOf, type MagicBoard } from '../../magic';
 import { standsIn } from '../../magic/Blows';
 import { graveOf } from '../../magic/dead';
 import { great, rising } from '../../magic/rises';
@@ -64,7 +64,7 @@ export default defineGame<MagicBoard>({
     return Math.max(last ? LIES : 0, reads, clears(before, board) ? STEAMS + PASSES + 420 : 0, made && 480 + 85 * made, rising(step, before, board), ...heavy) / PACE_MS;
   },
   Board: magicTable(diningCar),
-  Face: MagicFace,
+  Face: Anew,
   Ending,
   TurnSign: Roll,
   Picture,

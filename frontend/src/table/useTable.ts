@@ -9,15 +9,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { brought } from './ahead';
 import { LOSES } from './here';
 import { TableError, table } from './api';
-import { cardOf, type Held } from './beats';
-import { markRead, wasRead } from './memory';
+import { type Held } from './beats';
 import { turnOf, type GameModule } from './module';
-import { PACE_MS, atIt, inPart, printed, tellingOf, upFor, type Reader, type Telling } from './pace';
+import { PACE_MS, atIt, tellingOf, upFor, type Reader } from './pace';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
 import { beginsNowhere } from './kit/acting';
 
-/** Held up for so much of the pace, a card has been read. */
-const SEEN = 0.3;
 /** So much of the pace a turn that is played again is seen as it stood. */
 const LOOKED_AT = 0.9;
 /** Their answer to what you did in your own turn, ms: thought about for no longer, it is a part of what you did. */
@@ -203,33 +200,27 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   // Show the steps one after another: the person's own at once, everybody else's announced before it happens (`pace.ts`).
   const last = steps.length - 1;
   const watch = !!page?.watch;
-  const gameId = page?.game ?? '';
   const show = useCallback((n: number) => setShown((s) => Math.max(s, n)), []);
   const current = steps[shown] as Step<B> | undefined;
   const begins = course?.at === shown; // the board that a course begins with is seen before anything is done on it
   const next = steps[shown + 1] as Step<B> | undefined;
   const others = useCallback((s: Step | undefined) => s?.by === 'foe' || (s?.by === 'you' && (watch || course !== null || s.kind === 'alone')), [watch, course]);
-  const going = useRef<{ by: Step['by']; parts: number }>({ by: null, parts: 0 }); // how long one side has been told without a break
+  const going = useRef<{ by: Step['by']; parts: number; more: number }>({ by: null, parts: 0, more: 0 }); // how long one side has been told without a break
   const rest = useRef({ n: -1, at: 0, still: 0 }); // what the step on the screen had still falling as it came there
-  const first = useRef<{ of: Step<B>; as: typeof game; told: Telling<B> } | null>(null);
   const told = useMemo(() => {
     if (!next || !current) return null;
     const { n, at, still } = rest.current;
-    const says = tellingOf(steps, next.n, (game ?? {}) as Reader<B>, {
+    return tellingOf(steps, next.n, (game ?? {}) as Reader<B>, {
       others, pace,
-      read: (name, text) => wasRead(gameId, name, text),
-      waited: next.by === null || next.by === going.current.by ? going.current.parts : 0,
+      ...(next.by === null || next.by === going.current.by ? { waited: going.current.parts, more: going.current.more } : { waited: 0 }),
       still: n !== current.n ? 0 : others(next) ? still : Math.max(0, still - (Date.now() - at) / pace), // before a move of your own time has gone by that nothing was told in
     });
-    // What came after it since says whether the card falls on the person: then it stays longer to be read. All else is as it was begun.
-    const { told: was } = first.current?.of === next && first.current.as === game ? first.current : { told: null };
-    first.current = { of: next, as: game, told: was ? (says.stands > was.stands ? { ...was, stands: says.stands, read: says.read } : was) : says };
-    return first.current.told;
-  }, [next, current, game, others, gameId, pace, steps]);
+    // Not on `steps`: those before `next` do not change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [next, current, game, others, pace]);
   const begun = next && beaten.step === next.n ? beaten.beat + 1 : 0; // of the beats of `next`
   const stopped = paused || waits || game === null;
   const came = useRef({ step: -1, at: 0 }); // when the step on the screen came there
-  const stood = useRef<{ n: number; at: number } | null>(null); // since when the next one is announced
   const hidden = useRef(false); // the match has not been opened yet
   const atOnce = useRef(0); // how many followed in one frame
   const reads = useRef({ up: false, on: false, then: null as (() => void) | null }); // a card is held up; it is being read on; what waits for that
@@ -244,16 +235,13 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   useLayoutEffect(() => {
     if (came.current.step !== shown || hidden.current) came.current = { step: shown, at: Date.now() }; // nobody looked at it behind the page before
     hidden.current = waits && shown <= 0;
-    if (stopped || stood.current?.n !== announced) stood.current = null;
     if (!next || (stopped && current)) return; // the deal is always shown
-    if (announced === next.n) stood.current ??= { n: announced, at: Date.now() };
-    const up = stood.current ? Date.now() - stood.current.at : 0;
     const { before, stands, beats } = told ?? { before: 0, stands: 0, beats: [] };
     const looked = Date.now() - came.current.at; // the board stood there while the next step was still being thought of
     const landed = () => {
-      const { by, parts } = going.current;
+      const { by, parts, more } = going.current, own = told?.more ?? 0;
       const takes = before + stands + beats.reduce((sum, b) => sum + b, 0) - (told?.read ?? 0);
-      going.current = next.by === null || next.by === by ? { by, parts: parts + takes } : { by: next.by, parts: takes };
+      going.current = next.by === null || next.by === by ? { by, parts: parts + takes, more: more + own } : { by: next.by, parts: takes, more: own };
       rest.current = { n: next.n, at: Date.now(), still: told?.still ?? 0 };
       show(next.n);
     };
@@ -264,10 +252,10 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
       if (!beats.length && !stands) then = landed;
     } else if (begun < beats.length) {
       // What the other side did just now (a block) is seen before our own step (the damage) begins.
-      ms = begun > 0 ? pace * beats[begun - 1] : Math.max(0, pace * stands - (others(next) ? up : looked));
+      ms = begun > 0 ? pace * beats[begun - 1] : others(next) ? pace * stands : Math.max(0, pace * stands - looked);
       then = () => setBeaten({ step: next.n, beat: begun });
     } else {
-      ms = beats.length ? pace * beats[beats.length - 1] : Math.max(0, pace * stands - up);
+      ms = pace * (beats.length ? beats[beats.length - 1] : stands);
       then = landed;
     }
     if (ms === 0 && atOnce.current < 20) { // React stops a page that follows itself 50 times
@@ -376,24 +364,6 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const open = useMemo(() => (!page || page.turn === 'you' ? page?.moves ?? [] : asked.current.filter((m) => did === null || m.source !== did.source)), [page, did]);
   const beatMs = pace * (told?.beats[begun - 1] ?? 0), standsMs = coming ? pace * (told?.stands ?? 0) : 0;
 
-  // A card is read once it has been held up for a while, or played by the person: no match holds it up as new again.
-  const fresh = shows?.fresh ? shows.id : null;
-  useEffect(() => {
-    if (fresh === null || !coming) return;
-    const since = Date.now();
-    return () => {
-      const there = fresh in coming.board.cards ? coming.board : steps[coming.n - 1].board;
-      if (Date.now() - since >= pace * SEEN && there.cards[fresh] && !inPart(game ?? {}, fresh, there)) markRead(gameId, there.cards[fresh].name, printed(game ?? {}, fresh, there));
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fresh, coming?.n]);
-  useEffect(() => {
-    const id = current?.by === 'you' && !watch && current.n > 0 ? cardOf(current, steps[current.n - 1].board) : null;
-    const card = id === null ? undefined : current!.board.cards[id];
-    if (card) markRead(gameId, card.name, printed(game ?? {}, id!, current!.board));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current, watch, gameId, game]);
-
   const replay = useCallback((to: Step<B>[] | null, at = 0) => {
     const n = to ? at : held.current.length - 1;
     setCourse(to && { steps: to, at });
@@ -401,7 +371,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     setShown(n);
     setAnnounced(n);
     setBeaten({ step: -1, beat: -1 });
-    going.current = { by: null, parts: 0 };
+    going.current = { by: null, parts: 0, more: 0 };
     rest.current = { n: -1, at: 0, still: 0 };
   }, []);
 

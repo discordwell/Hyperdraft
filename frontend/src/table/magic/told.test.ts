@@ -31,11 +31,14 @@ it('the record says once who is gone and where to, in the line of what did it', 
 
 // 2026-12-24: "Combat damage: you take 9" on the last page as soon as somebody had blocked, and not who had hit.
 it('the last page names all who hit in the last fight, blocked or not, or that the lands did not come', () => {
-  const at = (life: number, lands = 4) => board(side('p1', ['elf'], { life, lands: Array(lands).fill('l') }), side('p2', ['a', 'b', 'c', 'h'], { lands: Array(6).fill('l') }), { turn: 13 });
+  const at = (life: number, lands = 4) => board(side('p1', ['elf'], { life, lands: Array.from({ length: lands }, (_, i) => `l${i}`) }), side('p2', ['a', 'b', 'c', 'h'], { lands: Array.from({ length: 6 }, (_, i) => `m${i}`) }), { turn: 13 });
   const fight = (lands?: number) => [step('attack', '', at(9, lands)), step('damage', '', at(7, lands), { by: 'foe', beats: [blow(['h', 'p1', 2])] }),
     step('damage', '', at(-1, lands), { by: 'foe', beats: [blow(['a', 'p1', 3]), blow(['b', 'elf', 2], ['elf', 'b', 1]), blow(['c', 'p1', 3], ['h', 'p1', 2])] }), step('over', '', at(-1, lands))];
   expect(lastSaid(fight(), false)).toBe('Hellrider and two Goblins hit you for 10');
   expect(lastSaid(fight(3), false)).toBe('3 lands in 7 turns.');
+  // 2026-12-29: "1 land in 6 turns", and the other one had fought as a creature and fallen: with it they were four.
+  const awake = (b: MagicBoard) => ({ ...b, you: { ...b.you, creatures: [...b.you.creatures, 'tomb'] }, cards: { ...b.cards, tomb: { name: 'Overgrown Tomb', line: 'Land Creature' } } }) as unknown as MagicBoard;
+  expect(lastSaid(fight(3).map((s, i) => (i ? s : { ...s, board: awake(s.board) })), false)).toBe('Hellrider and two Goblins hit you for 10');
   // 2026-12-28: "Elf Warrior, ? and Myr hit them for 8": a token that dies in the fight is on no board after it.
   const without = (gone: string, b: MagicBoard) => ({ ...b, cards: Object.fromEntries(Object.entries(b.cards).filter(([id]) => id !== gone)) });
   expect(lastSaid(fight().map((s) => (s.kind === 'attack' ? s : { ...s, board: without('h', s.board) })), false)).toBe('Hellrider and two Goblins hit you for 10');

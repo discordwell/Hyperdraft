@@ -80,6 +80,9 @@ function Opening({ board }: { board: Hearthstone }) {
   );
 }
 
+/** What it does with whoever is chosen now: that this is as it is played, and what it cost, is known. */
+const bare = (words: string | undefined) => words?.replace(/^When played: /, '').replace(/ Costs \d.*$/, '');
+
 function Ask({ board, l }: { board: Hearthstone; l: Layout }) {
   const { table, el, hold, sent, card, asked } = usePlay<Hearthstone>();
   const { ask } = board, picks = table.moves.filter((m) => m.kind === 'pick'), none = picks.find((m) => m.source === null && m.targets.length === 0);
@@ -94,7 +97,7 @@ function Ask({ board, l }: { board: Hearthstone; l: Layout }) {
   // At a desk it lay over stones, yours or theirs, with half the window empty: it stands there then, or over the free beds of your hearth (a player of the tutorial, 2026-12-29).
   const wide = !l.phone && !l.broad, free = wide && !board.foe.minions.length, beds = wide && !free && board.you.hearth.length <= 4 ? '' : undefined;
   const at = { 'data-low': low, 'data-beds': beds, style: free ? { top: `calc(${l.half.foe.y + l.half.foe.h / 2} * var(--u))`, translate: '-50% -50%' } : undefined };
-  if (hold?.picked.length && !sent && asks) return <div className="hs-ask" {...at}><span><b className="hs-whose">{asks.name}: choose a target</b><b>Choose a target</b><small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
+  if (hold?.picked.length && !sent && asks) return <div className="hs-ask" {...at}><span><b className="hs-whose">{asks.name}: choose a target</b><b>Choose a target</b><small>{hold.picked[0] === 'place:hearth' ? asks.ember : bare(asks.in_play)}</small></span></div>;
   if (ask?.by !== 'you') return null;
   const over = away && el('root');
   if (over) return createPortal(<div className="hs-lie"><Choice moves={picks} title={ask.what} /></div>, over);

@@ -799,6 +799,7 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
       if (beat.spell === 'Drag to the Dark') stage.leaves(at!, 'down');
     }
     else if (beat.kind === 'reaches' && beat.source) stage.sends(beat.source, beat.targets!, beat.good ? MENDS : SAPS, beatMs);
+    else if (typeof beat.breathes === 'string') stage.breathes(beat.breathes, beat.blows as string[], beatMs);
     else if (beat.kind === 'gust' && beat.source) stage.gust(beat.source, beat.blows as string[], beatMs);
     else if (beat.kind === 'hurt' && at) {
       stage.took(at, n);

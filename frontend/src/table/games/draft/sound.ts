@@ -85,6 +85,11 @@ const voices: Record<string, Voice> = {
   }, 2),
   ready: v(260, 'press', (s) => glass(s, 0, note('E6'), 0.34, 0.8), 1), // a spoon against a glass
 
+  wakes: v(300, 'works', (s) => { // somebody's ability goes off: two glasses touch, the higher one after the lower
+    glass(s, 0, note('F5'), 0.12, 0.7);
+    glass(s, 0.075, note('C6'), 0.2, 0.8);
+  }, 2),
+
   // the packs
   rip: v(110, 'way', (s) => rips(s, 0, s.between(0.055, 0.085), 1500, 5200)),
   foil: v(300, 'shown', (s) => rips(s, 0, 0.25, 1300, 5600), 3),

@@ -14,7 +14,7 @@ import type { McBoard } from './board';
 
 type Told = Record<string, unknown>;
 /** What the world alone says of a moment (beats.ts, for World.tsx). */
-type Moment = Beat & { bed?: object | null; breaks?: boolean; falls?: boolean; last?: boolean; card?: string; block?: string; lands?: string; fells?: string[]; faller?: string; into?: number };
+type Moment = Beat & { bed?: object | null; breaks?: boolean; falls?: boolean; last?: boolean; card?: string; block?: string; lands?: string; fells?: string[]; faller?: string; into?: number; breathes?: string; blows?: string[] };
 const HILLS = 1;
 const step = (board: McBoard, by: 'you' | 'foe', beats: Told[], more: object = {}) => ({ ...page.steps[0], n: 1, by, kind: 'strike', board, beats, ...more }) as unknown as Step<McBoard>;
 /** The moments of the step that leads from `before` to `after`: what each is, what is heard in it, and the board as it stands then. */
@@ -28,7 +28,7 @@ function told(before: McBoard, beats: Told[], more: { by?: 'you' | 'foe'; after?
   });
 }
 /** How long the moments of a step of theirs last after so much of their turn has been waited for, in ms at the common pace. */
-const lasts = (steps: Step[], n: number, waited = 0) => tellingOf(steps, n, minecraft as never, { others: (s) => s?.by === 'foe', read: () => true, waited });
+const lasts = (steps: Step[], n: number, waited = 0) => tellingOf(steps, n, minecraft as never, { others: (s) => s?.by === 'foe', waited });
 const hurt = (id: string, left: number, n = 1) => ({ is: 'hurt', id, n, left }), dies = (id: string) => ({ is: 'die', id });
 
 // 23: who was struck struck back a second later, since the core tells it last; a Creeper came back after its blast, to fall; three in the light burned
@@ -74,6 +74,16 @@ it('who is felled by the blow back falls in the same moment, and what is gone wi
   expect([wakes.says, wakes.board.you.health, wakes.board.you.bed, wakes.board.you.strike]).toEqual(['wakes in the Bed, without the Diamond Sword', 20, null, 1]);
   const ends = told({ ...before, you: { ...before.you, bed: null } }, blows, { kind: 'hit', after: { ...after, you: { ...after.you, health: 0 } } });
   expect(ends.at(-1)!.last).toBe(true); // whom nothing wakes falls for good, and that stays a moment of its own
+});
+
+// 29: the Ender Dragon roared, and then a torch, another torch and a wall fell over by themselves, one after another.
+it('what falls as the Ender Dragon comes falls by her breath, and all of it at once', () => {
+  const things = { w: { name: 'Wall', kind: 'block' as const, side: 'foe' as const }, i: { name: 'Iron Door', kind: 'block' as const, side: 'foe' as const } }, start = stand({ hand: ['d'] }, {}, { ...things, d: { name: 'Ender Dragon', attack: 7, health: 7, max_health: 7, keywords: ['Flies'] } });
+  const base = (pieces: (string | null)[]) => start.foe.base.map((q, n) => ({ ...q, piece: pieces[n] ?? q.piece })), before: McBoard = { ...start, foe: { ...start.foe, base: base(['w', 'i']) } };
+  const after: McBoard = { ...stand({ hills: ['d'] }, {}, { d: { name: 'Ender Dragon', attack: 7, health: 7, max_health: 7, keywords: ['Flies'] } }) };
+  const [comes, falls, ...more] = told(before, [{ is: 'come', id: 'd', side: 'you', place: 'lane1' }, dies('w'), dies('i')], { kind: 'play', source: 'd', after });
+  expect([comes.breathes, comes.blows, comes.board.foe.base.slice(0, 2).map((q) => q.piece)]).toEqual(['d', ['w', 'i'], ['w', 'i']]);
+  expect([falls.board.foe.base.slice(0, 2).map((q) => q.piece), falls.heard.includes('slam'), more]).toEqual([[null, null], true, []]);
 });
 
 // 29: a full board of theirs was fifteen to twenty seconds of watching, and the sixth blow took as long as the first.

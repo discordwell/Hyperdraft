@@ -147,13 +147,14 @@ def _struck_first(things: list[Happening]) -> list[Happening]:
 
 
 def _changed_by(was: dict[str, Any], now: dict[str, Any], aimed: Sequence[str]) -> list[str]:
-    """Who has left the table between two boards, who has lost life, and which of ``aimed`` is not what it was."""
+    """Who has left the table between two boards or has been hurt there, who has lost life, and which of ``aimed`` is not what it was."""
     sides, rows = ("you", "foe"), ("creatures", "others", "lands")
     stands = {i for who in sides for row in rows for i in now[who][row]}
     fell = [i for who in sides for row in rows[:2] for i in was[who][row] if i not in stands]
+    hurt = [i for who in sides for i in was[who]["creatures"] if i in stands and (now["cards"][i].get("damage") or 0) > (was["cards"][i].get("damage") or 0)]
     bled = [was[who]["id"] for who in sides if now[who]["life"] < was[who]["life"]]
     other = [t for t in aimed if t in was["cards"] and was["cards"][t] != now["cards"].get(t)]
-    return list(dict.fromkeys([*(t for t in aimed if t in fell or t in bled or t in other), *fell, *bled]))
+    return list(dict.fromkeys([*(t for t in aimed if t in fell or t in bled or t in other), *fell, *hurt, *bled]))
 
 
 class _Watched:
