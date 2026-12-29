@@ -75,11 +75,17 @@ def shipped(commit: str, m: dict) -> dict[str, str]:
     return {name: live[name] for name in [*real.values(), "manifest.json"]}
 
 
-def gaps(commit: str, m: dict, folder: str) -> tuple[list[str], list[str]]:
-    """The build's pictures the folder lacks, and those it holds as another painting."""
-    frozen = blobs("HEAD", folder)
-    want = shipped(commit, m)
-    return sorted(f for f in want if f not in frozen), sorted(f for f, b in want.items() if f in frozen and frozen[f] != b)
+def gaps(commit: str, m: dict, folder: str, held: dict[str, str] | None = None) -> tuple[list[str], list[str]]:
+    """The build's pictures the folder on main lacks, and those it holds as another painting than the pinned commit's own copy of that folder.
+
+    A frozen folder may be the live one at the sizes the screens draw, so its bytes are held against the same folder in the
+    pinned commit, and against the live folder only where that commit has none. `held` stands in for what main holds.
+    Regression (Harrow, 2026-12-29): 139 pictures of B-frozen-pool on main were older than the build that was live.
+    """
+    held = blobs("HEAD", folder) if held is None else held
+    own = blobs(commit, folder)
+    want = {name: own.get(name, blob) for name, blob in shipped(commit, m).items()}
+    return sorted(f for f in want if f not in held), sorted(f for f, b in want.items() if f in held and held[f] != b)
 
 
 def test_each_pin_names_a_folder_that_holds_every_picture_its_build_ships():
@@ -94,6 +100,6 @@ def test_each_pin_names_a_folder_that_holds_every_picture_its_build_ships():
 
 def test_the_check_catches_a_freeze_older_than_the_build():
     gid, p, m = pins()[0]
-    missing, other = gaps(p["commit"], m, "art-runs/yard-noir/final/B-frozen-acts")
+    missing, other = gaps(p["commit"], m, p["art"], held=blobs("HEAD", "art-runs/yard-noir/final/B-frozen-acts"))
     assert "manifest.json" in other
     assert len(missing) > 0 and len(other) > 0
