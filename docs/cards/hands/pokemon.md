@@ -9,6 +9,8 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - R = pokemon3-phone: on a phone held sideways, Regular and then Hard
 - G = pokemon4-desk: knows card games, at a desk, Regular and then Hard
 - S = pokemon4-phone: on a phone held sideways, Regular and then Hard
+- H = pokemon5-desk: knows card games, at a desk, Regular and then Hard
+- T = pokemon5-phone: on a phone held sideways, Regular and then Hard
 
 ## WRONG
 
@@ -34,6 +36,33 @@ expected: one little box that says what the ball counts
 saw: a white box to the left "On Regular: 1 won, 0 lost." and at the same time a black box to the right with the same words, lying close over the "0"
 **looked up:** with the frame's builder: one of the two boxes is the browser's own
 
+### T11 WRONG: the name of their stadium card lies under Dragapult ex's strip with the 320
+where: match 1, turn 10, their turn, picture 101-5
+did: looked at the picture on the way, after they had put their own stadium in place of my Battle Cage
+expected: the card with its whole name between the two strips, as "Battle Cage" stood there before
+saw: "Arta" and the rest covered by the strip "320", the card itself moved to the right and half over their hand
+
+added to 11: in "Look back" (picture 102) "Artazon" stands free beside the strip, so it was only so while the card was moving to its place.
+**looked up:** true for a moment, while the new Stadium flies to its place: open
+
+### T14 WRONG: a press for "Play" ended my turn at once, because "End turn" stands in the very same place
+where: match 2, turn 1, pictures 122-1 and 122
+did: pulled Ralts onto the Bench, pressed where Buddy-Buddy Poffin had been in my hand, then pressed the big button at the lower right for "Play". My hand had slid to the middle meanwhile, so my finger hit the gap between two cards and no card was up (my own haste)
+expected: that nothing happens without a card up, or that I am asked, with Poffin, Nest Ball, Bravery Charm and an attack still to be used; the game does ask "Press again if you mean it" elsewhere
+saw: my turn was over, "Undo" greyed out, and they knocked out two Ralts
+
+added to 6: the words-only box stands there while the finger rests; when the finger is lifted the box jumps to another place and shows the card, the words and the cross (match 2, turn 2, Mimikyu, pictures 125 and 126). There the last line, "Pokémon are not changed by Weakness or Resistance.", is cut through at the lower edge.
+
+added to 3 and 4: match 2, turn 2, picture 131: this time the untrue box even lies over my hand, the heading of Artazon's box and the first card of its row.
+**looked up:** the button said "End turn" and no card was up: open, whether it should ask once while an attack can still be made
+
+### T15 WRONG: Munkidori's box is cut off at the bottom, its button is an empty grey piece
+where: match 2, turn 5, picture 191
+did: held the finger on Munkidori in Artazon's box
+expected: the whole text with the Wiki button under it, as with Mimikyu
+saw: under the line about "Confused:" only the upper half of a grey button without a word; the box is cut off there
+**looked up:** true, open: the same box as T6
+
 
 ## CANNOT TELL
 
@@ -58,8 +87,33 @@ expected: that it grows with the Prize cards I have taken; the card itself says 
 saw: "does more damage for each Prize card they have taken"; under "Against", "they" reads as the Charizard side
 **looked up:** with the builder of the computer's play: "each Prize card the other side has taken"
 
+### H2 CANNOT TELL: the sign with the wind lines says "The sound of the place: as made", and I do not know what "as made" is
+where: match 1, turn 4, picture 046
+did: rested the pointer on the third sign at the top right
+expected: words saying whether the sound is on, off, loud or low
+saw: "The sound of the place: as made"
+**looked up:** true, open: the sign of the place's sound is the shared frame's, asked of its builder
+
+### T8 CANNOT TELL: a card pulled out of Arven's row onto my hand goes back without a word
+where: match 1, turn 4, pictures 064 and 065
+did: pulled Prime Catcher from "Arven: take an Item" down to my hand at the lower left and let go
+expected: that it is taken, since Energy can be pulled out of Electric Generator's row, and hand cards are pulled too
+saw: the row as before, nothing chosen, nothing said; only pressing the card works
+
+added to 3 and 4: Night Stretcher's box, which has no button "None", took the chosen card at the first press (match 1, turn 5, picture 073). So it goes wrong where "None" stands in the box and one card is to be chosen.
+**looked up:** true, open: a card is taken out of a row by a press, only Energy is pulled
+
 
 ## UNFINISHED
+
+### T6 UNFINISHED: Iron Thorns ex shows no card picture and no cross where Raikou and Iron Hands ex do
+where: match 1, turn 1, pictures 022 and 023
+did: held the finger on Raikou, then on Iron Thorns ex, in the box of Tandem Unit
+expected: the same kind of big card with its words beside it and a cross to close it
+saw: for Iron Thorns ex a wide box of words only, without the card, without cross and Wiki button; its last line "Pokémon of these decks has one." stands right on the lower edge
+
+added to 5: in picture 025, a moment later, the box lies on top of the card and the words are free; it was only so just after pressing.
+**looked up:** true, open: the large card of the shared frame has no room for much text on a phone held sideways, asked of its builder
 
 
 ## Mended, or meant so
@@ -607,6 +661,128 @@ saw: "Hail" and a stump of "Blade"; the four ticks cover the rest and part of th
 (to 9) again (match 2, turn 6, picture 162): with five Energy picked the ticks also lie over the lower half of the 300.
 **looked up:** mended in 79b2177aa5: the ticks hang under the Energy
 
+### ~~H1 CANNOT TELL: a small round picture with a die sits on the corner of the button Hard and no words say what it means~~
+where: before match 1, first page, pictures 002 and 003
+did: rested the pointer on it
+expected: a word about it, because it changes its picture (Gardevoir, then Miraidon) while "Against Dragapult" stays chosen
+saw: nothing came; it may mean that Hard brings a random deck instead of the chosen Dragapult, or not
+**looked up:** mended in 4620c58226: until somebody chooses the other deck a die lies in its place, and beside it stands what Regular and Hard bring; the small round picture is gone
+
+### ~~H3 WRONG: Hard brought another deck than the one the page named as the other side's~~
+where: before match 2, pictures 051 and 052
+did: chose Charizard and pressed Hard, while the right side said "Against Dragapult" and Dragapult was framed
+expected: Dragapult on the other side, as on Regular
+saw: "Charizard v Chien-Pao, Hard". This clears up point 1: the round picture with the die is the deck Hard brings; nothing on the page says so in words
+**looked up:** mended in 4620c58226, with a test: the page names no deck that a button would not bring
+
+### ~~H4 WRONG: the attack Evolution evolved one Pokemon of the page's choosing and never let me choose two~~
+where: match 2, turn 1, pictures 065, 066-1, 066
+did: attached Technical Machine: Evolution to the Active Charmander, pressed Evolution, then "Use Evolution"
+expected: to pick two of my four on the Bench (I wanted Charmander and Duskull), because the words said "Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon"
+saw: no question; one Charmander became Charmeleon, Duskull and Pidgey stayed as they were, and "Their turn" came at once. Before the press only that Charmander showed a mark, 70 to 100, and no word said that I could still mark others
+added after reading "What happened": it says only "You attack with Evolution", "You evolve Charmander into Charmeleon". Perhaps my deck held no card for Duskull and Pidgey and only one Charmeleon, so nothing was left to choose; the page did not say so. To be looked at when I next see my deck.
+added on turn 2, picture 076: that was it. My deck holds no card for Pidgey and had none for Duskull (the only Dusclops was in my hand) and no second Charmeleon. So nothing was lost against the words of the card; what stays is that the page did not say so, though with Arven it does ("None in your deck", picture 074-1).
+**looked up:** the rules were right: the two Charmanders are alike, his deck held one Charmeleon, no Pidgeotto, and its one Dusclops was in his hand; with one more it asks. Mended in 8fe8f538fe: at the end it says for whom the deck held none
+
+### ~~H5 WRONG: the list "What happened" counts one Energy too few for their attack~~
+where: match 2, turn 3, pictures 083-10 and 084
+did: opened "What happened" to add up why Hail Blade did 180
+expected: three lines of 60, because the attack does 60 for each Water Energy discarded
+saw: "They discard Water Energy for 60 more" twice, then "They attack with Hail Blade: 180 to Charizard ex"; the third Energy left Chien-Pao ex (one was still on it as the 180 stood there, then none) without a line
+**looked up:** mended in d065a3d668, with a test: the last Energy was told only as the attack; now each of them has its 60
+
+### ~~H6 CANNOT TELL: I used their Stadium Artazon and in the pictures I got nothing came and nothing was said~~
+where: match 2, turn 3, pictures 095, 096-1, 096
+did: pressed Artazon, which was framed as usable, then "Use Artazon"
+expected: my deck to choose from, or "None in your deck" as after Arven (picture 074-1)
+saw: the same field as before; only the frame round Artazon was gone. Probably my deck held no Pokemon it could take
+added after reading "What happened" (picture 099): "You use Artazon, which finds nothing". So it was told there, and only there as far as I saw.
+**looked up:** it was said, for a second and a half: mended in a1beea2cc1, it stays two and a half
+
+### ~~T1 CANNOT TELL: a small round picture with a die hangs between the buttons Hard and Tutorial~~
+where: first page, before match 1, picture 002
+did: looked at the page
+expected: to know which button it belongs to and what it does; it has no words
+saw: a round Gardevoir picture with a die on it, lying over the upper edges of "Hard" and "Tutorial"
+**looked up:** mended in 4620c58226, as H1
+
+### ~~T2 WRONG: the top of both dark prize boxes and of their hand lies under the bar at the top~~
+where: match 1, setting up, picture 003
+did: pressed Regular, looked at the table
+expected: whole boxes, with a heading saying what the six empty places are, since the left one has words under it ("One for each Knock Out, two for an ex. Six win")
+saw: boxes begin in the middle, cut by the bar; the right box has no words; their seven cards are cut to a strip with the 7 on it
+**looked up:** mended in 8fe8f538fe: on a phone held sideways both boxes stand clear of the bar; their hand looks in from above on purpose
+
+### ~~T3 WRONG: with Nest Ball chosen, "Take it" answers "Nothing is chosen. Press again if you mean it."~~
+where: match 1, turn 1, pictures 012 and 013
+did: played Arven, pressed Nest Ball in the row "Arven: take an Item" (it stood out with a white frame, a card back lay down in my hand for it, and the button became "Take it"), then pressed "Take it"
+expected: Nest Ball comes to my hand, because the button said "Take it" and Nest Ball was marked
+saw: a box at the top left: "Nothing is chosen. Press again if you mean it." Nest Ball still marked, the button still "Take it"; I cannot tell whether pressing again takes Nest Ball or takes nothing
+
+added to 3: pressing "Take it" once more did take Nest Ball (picture 015), so the words "Nothing is chosen" were untrue.
+**looked up:** mended in 8fe8f538fe, with a test: the card was chosen and would have been taken; the page's own question before an empty answer did not look at a single chosen card
+
+### ~~T4 WRONG: the same untrue "Nothing is chosen. Press again if you mean it." with Nest Ball~~
+where: match 1, turn 1, picture 018
+did: played Nest Ball, pressed Miraidon ex in the row, then "Bench it"
+expected: Miraidon ex goes on my Bench
+saw: "Nothing is chosen. Press again if you mean it." while Miraidon ex stands marked; same as 3, so it comes with each choice from the deck
+**looked up:** mended in 8fe8f538fe, as T3: it came with every box that has "None" and gives one card
+
+### ~~T5 WRONG: my benched Miraidon ex lies over the heading of the box with the choice~~
+where: match 1, turn 1, picture 021
+did: pressed Miraidon ex on my Bench, then "Use Tandem Unit"
+expected: the box "Tandem Unit: put up to 2 Lightning Pokémon on your Bench" on top of everything, words free
+saw: the card covers "Your deck" ("Your d...") and touches the words "Tandem Unit:"
+**looked up:** mended in 8fe8f538fe: the light of its Ability lifted it over the box that opened meanwhile
+
+### ~~T7 WRONG: the round minus button under Raikou is half covered by the box of Electric Generator~~
+where: match 1, turn 1, picture 028
+did: pulled one of the two Energy cards from the box onto Raikou
+expected: a whole button to take it back with
+saw: only the left half of the round "-" stands out beside the box, and the Energy on Raikou lies under the box too; "+1" lies across the first letter of Raikou's name
+
+added to 6: Fezandipiti ex in my hand (match 1, turn 3, picture 045) also comes as words only, without card picture and cross; it seems to happen with cards that have much text.
+
+added to 3 and 4: again with Arven and Electric Generator, match 1, turn 3, picture 049. But with Tandem Unit ("up to 2", round red ticks) the first press on "Bench 1" / "Bench 2" worked at once.
+
+added to 7: with the Energy on Miraidon ex, the Bench place nearer the middle, no minus button can be seen at all, and neither the Energy on it: all under the box (match 1, turn 4, picture 062). "Undo" stays as a way back.
+**looked up:** mended in 8fe8f538fe: on a phone held sideways the box for Energy stands beside the Bench; at a desk the disc of the Active Pokémon had taken the press of the inner minus
+
+### ~~T9 CANNOT TELL: whose turn is meant by "It can't attack this turn." on Bloodmoon Ursaluna ex~~
+where: match 1, turn 6, pictures 077 and 078
+did: held the small dark sign with the claw marks beside Ursaluna, right after it had knocked out my Miraidon ex, when I had to choose my new Active Pokémon
+expected: whether it can attack in their next turn; its card says "During your next turn, this Pokémon can't attack."
+saw: "It can't attack this turn." though it had attacked in this same turn a moment before
+**looked up:** mended in a1beea2cc1, with a test: "in its next turn"
+
+### ~~T10 WRONG: the words "To Fezandipiti ex" do not fit into their button~~
+where: match 1, turn 6, picture 087
+did: played Energy Switch, chose Raikou's Energy, then pressed Fezandipiti ex on my Bench
+expected: a button whose words can be read whole, as "Take it" or "Play"
+saw: three lines, "To" cut off at the button's upper edge and "ex" at its lower edge
+**looked up:** mended in a1beea2cc1: the words get smaller until they fit, and the button no longer grows over the discard pile
+
+### ~~T12 WRONG: on the button Regular the little signs with 0 and 1 run into the word above them~~
+where: first page after match 1, picture 105
+did: pressed "Other decks" after the match
+expected: my result (0 won, 1 lost) to stand clear of the word
+saw: the tail of the "g" in "Regular" lies on the "0" and the yellow sign; no word says what the two signs are
+
+added to 1: the round picture has changed from Gardevoir to Charizard (picture 105), while Dragapult stays marked under "Against"; still no word about it.
+**looked up:** mended in a1beea2cc1: the score stands clear of the word
+
+### ~~T13 CANNOT TELL: how many cards "so many" are~~
+where: match 2, setting up, picture 110
+did: pressed the small dark sign "+1" at the right edge
+expected: a sentence with the number, as the sign says +1
+saw: "Their first hand had no Basic Pokémon and was dealt again. You drew so many more cards for it."
+
+added to 1: match 2 on Hard was against Chien-Pao, the last round picture I had seen (106), though "Against Dragapult" stood on the page. So the round picture with the die says whom Hard draws by lot; no word on the page said so.
+
+added to 3 and 4: the same with Artazon and Ralts, match 2, turn 1, picture 119.
+**looked up:** mended in a1beea2cc1: "You drew 1 more card for it"
+
 
 ## After each fight
 
@@ -775,6 +951,40 @@ Hard. My deck Chien-Pao, the other side's Gardevoir. Won, 6 Prize cards to 3, in
 - Turns with nothing to decide: none.
 - My best turn: turn 5. Shivery Chill, Concealed Cards and Superior Energy Retrieval brought five Water Energy into my hand after one had been discarded, a second Baxcalibur came down through Ultra Ball, and Hail Blade for 240 knocked out Gardevoir ex with exactly its 240 HP: 2 Prize cards. It needed Baxcalibur in play, Energy in the discard pile and spare cards to throw away. The second Baxcalibur mattered: they knocked out the first one in the next turn.
 - Their best turn: turn 5. Munkidori moved 30 damage from Gardevoir ex onto Chien-Pao ex, which left it on 190 HP, a second Gardevoir ex came down, Gardevoir ex went in front with three Psychic Energy, and Miracle Force did exactly 190: 2 Prize cards. It needed Psychic Energy in the discard pile, Darkness Energy on Munkidori, and my attack for 0 the turn before, which had left Munkidori standing.
+
+### H
+
+# Match 1: Regular, Festival (me) against Dragapult: won
+- Turns: 4 of mine; they went first. Won because they had no Pokemon left; Prizes 5 to 0.
+- What it asked of me: fill the Bench to five on turn 1, have Dipplin, Thwackey and Festival Grounds together on turn 2, then see that Black Belt's Training would leave Ursaluna ex at exactly 110.
+- Start: one Applin with 40 HP and no other Basic. Lowest: that same moment; nothing of mine was ever damaged. End: Dipplin at 80 of 80, full Bench, 10 cards in hand.
+- I knew from turn 2, when Latias ex fell and they had only Manaphy at 50 HP and nothing else; sure on turn 4 when the button said KO and their Bench was empty.
+- Card I did not want by then: Fezandipiti ex. It draws only after a Knock Out of mine, there was none, and my Bench was full. The second Festival Grounds and Nest Ball could not be played either.
+- Turns with nothing to decide: turn 4, one attack.
+- My best turn: turn 3. Thwackey took Hyper Aroma, that brought two Dipplin and a Thwackey, the second Thwackey took Boss's Orders, Black Belt's Training; Do the Wave 110 on Manaphy (Knocked Out) and 150 on Bloodmoon Ursaluna ex. It needed Festival Grounds, Vitality Band, five on the Bench.
+- Their best turn: turn 2, Crispin, two Energy on Latias ex and a free retreat; it needed one more Energy to attack and fell first. They never attacked.
+
+# Match 2: Hard, Charizard (me) against Chien-Pao: won
+- Turns: 5 of mine; I had chosen to go second. Prizes 6 to 5.
+- What it asked of me: count Prizes against damage each turn (Burning Darkness grows by 30 for each Prize they have taken), find Charizard ex twice, and on turn 4 not leave a Charizard ex with 150 HP in front of a side that needed two Prizes.
+- Start: Charmander alone, but with two Poffin, two Rare Candy, Arven and Energy in hand. Lowest: turn 5, one Prize left on both sides, a Charmander with 70 HP Active and no Rare Candy or Charizard in hand. End: a fresh Charizard ex at 330.
+- I knew only on turn 5, when Professor's Research brought Rare Candy and two Charizard ex. Before that I thought it won after turn 3 (2 to 4) and was wrong: they took two Prizes at once in their next turn.
+- Cards I did not want by then: Chi-Yu, three of them in hand on turn 4 (its attack throws away a Stadium for 40). Buddy-Buddy Poffin on turn 5, because my deck held no small Basic any more.
+- Turns with nothing to decide: none.
+- My best turn: turn 3. Rare Candy made Duskull into Dusknoir, Boss's Orders pulled Mew ex in, Cursed Blast knocked out Chien-Pao ex on the Bench (10 HP left), Burning Darkness knocked out Mew ex: four Prizes for one. It needed the 210 damage of the turn before, Dusknoir from Unfair Stamp and the Rare Candy I drew that turn. After it turn 4: Nest Ball for Radiant Charizard, which cost only one Fire Energy because they had taken four Prizes, and the hurt Charizard ex went to the Bench.
+- Their best turn: turn 4, straight after. Concealed Cards, Irida for Chien-Pao ex and Superior Energy Retrieval, Super Cold twice onto Radiant Greninja, Moonlight Shuriken for 90 each on Duskull and Pidgey: two Prizes, from 4 to 2. It needed Baxcalibur and two of my Benched Pokemon with 60 HP.
+
+### T
+
+## Match 1: Regular, my Miraidon against Dragapult. Lost, 5 Prize cards to 6, in turn 10 (they went first, I had 9 turns)
+
+- What it asked: which Pokémon to put on the Bench with Tandem Unit, on whom to lay each Energy, whom to send forward and when to pull one of theirs forward, and in the end whom to hide behind.
+- How I stood: at the start one Iron Hands ex, Arven, Generator and three Energy. Turn 2 first Knock Out by Raikou (Switch). Best after turn 5: 1 Prize card left for me, 3 for them. Lowest: turn 6 on, when Bloodmoon Ursaluna ex knocked out Miraidon ex with 240 for no Energy: 1 to 1, and I had 2 Energy on the table. End: 1 to 0.
+- From when I knew: from their turn 7, when Manaphy came down. Fezandipiti ex with 3 Energy would have hit Drakloak (90) on their Bench for 100 and won; Manaphy forbids damage on the Bench. After that I had only Iron Thorns ex to hold them and waited for Boss's Orders or Prime Catcher, which their Iono had put away in turn 5.
+- Card I did not want by then: Nest Ball (three of them, Bench full), and the last Electric Generator, which found nothing twice in the match.
+- Turns with nothing to decide: turn 8 (one Energy, end turn). Turn 7 was nearly so: only Iron Thorns ex stopped Ursaluna.
+- My best turn: turn 5. Fezandipiti's three cards, Night Stretcher for Raikou, Boss's Orders on Latias ex (210), Photon Blaster 220: two Prize cards. It needed three Energy on Miraidon ex from the Generator the turn before and Boss's Orders left to me by Iono.
+- Their best turn: turn 6. Dragapult put aside, Bloodmoon Ursaluna ex forward after I had taken 5 Prize cards, Blood Moon for nothing, 240 on Miraidon ex with exactly 240 HP left; the 30 damage counters of Phantom Dive on it the turn before had to be there.
 
 # The first round, 27 and 28 December 2026
 
