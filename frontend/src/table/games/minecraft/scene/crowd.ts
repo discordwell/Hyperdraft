@@ -96,7 +96,7 @@ const DEPTHS: readonly (readonly number[])[][] = [
 ];
 /** And between what they stand, in cells from the gate: their player at the ore, who has his place there also while he is elsewhere (he came out, and everybody he found there moved over
  * from under the pointer, 29 December 2026), and the brook. Numbers of two sides that meet over it want `last`, and nobody reaches farther than `over` across it: a dragon hid whom he was to strike. */
-const EDGE = { gate: 19, brook: 55, last: [47, 47, 48.6, 48.6], over: [4, 4, 4, 9] }, NUMBERS = 9.2, AIR = 1.5, CENTRE = 35.5, HALF_A_BODY = 6;
+const EDGE = { gate: 12, brook: 55, last: [47, 47, 48.6, 48.6], over: [4, 4, 4, 9] }, NUMBERS = 9.2, AIR = 1.5, CENTRE = 35.5, HALF_A_BODY = 6;
 /** `whole`: so far apart two pairs of numbers are drawn whole (`PLATE`), in cells. */
 function alongOf(shapes: Shape[], whole: number): number[] {
   const reach = shapes[shapes.length - 1].right, last = Math.min(EDGE.last[shapes.length - 1], EDGE.brook + EDGE.over[shapes.length - 1] - reach), first = EDGE.gate + shapes[0].left, room = Math.min(EDGE.brook - reach, last) - first, sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
