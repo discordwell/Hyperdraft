@@ -180,6 +180,8 @@ def _printed(d: Duel, cid: str, me: int, side: Optional[int] = None) -> dict[str
         out["given"] = True
     if c.kind == Y.MONSTER:
         out |= {"level": c.level, "attribute": c.attribute, "race": c.race, "atk": c.atk, "def": c.df, "tributes": 0 if c.sub == "fusion" else Y.tributes(c), "flips": c.sub == "flip"}
+        if "no_normal" in c.tags:
+            out["own_way"] = True
     return out
 
 

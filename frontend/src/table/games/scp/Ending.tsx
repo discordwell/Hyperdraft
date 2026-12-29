@@ -9,6 +9,7 @@ import { still } from '../../kit/motion';
 import type { EndingProps } from '../../module';
 import { Face, focusOf } from './Face';
 import { closeFore, leaveFore, openFore } from './fore';
+import { leaderOf } from './Front';
 import { Cloth, greatPower } from './Reveal';
 import { known, sideOf, type Scp } from './types';
 import './ending.css';
@@ -19,8 +20,8 @@ const wideness = (words: string) => [...words].reduce((sum, c) => sum + (/[mwMWN
 /** ms after the page has come: the first picture is on its nail, and the next after it; many hang faster. */
 const HANGS = { first: 700, next: 210, all: 1300 } as const;
 /** What the winner has won, one picture after the other on the bare wall (2026-12-24: "your loot is worth 9 points", and none of it was there). */
-function Loot({ board, seen }: Pick<EndingProps<Scp>, 'board' | 'seen'>) {
-  const won = board.you.won.filter((id) => known(board.cards[id])), n = won.length, next = Math.min(HANGS.next, HANGS.all / n);
+function Loot({ board, whose, seen }: Pick<EndingProps<Scp>, 'board' | 'seen'> & { whose: 'you' | 'foe' }) {
+  const won = board[whose].won.filter((id) => known(board.cards[id])), n = won.length, next = Math.min(HANGS.next, HANGS.all / n);
   useEffect(() => {
     if (seen) return;
     if (still()) return say('kept');
@@ -38,7 +39,12 @@ function Loot({ board, seen }: Pick<EndingProps<Scp>, 'board' | 'seen'>) {
   );
 }
 
-export function Ending({ won, words, cause, told, did, story, record, again, decks, back, board, seen }: EndingProps<Scp>) {
+/** How it ended for whoever looks: what the light on the leader is, and which stage they stand on. */
+type How = 'away' | 'locked' | 'robbed' | 'burned' | 'caught';
+const howOf = (won: boolean | null, side: string, cause: string | undefined): How | undefined => (won === null ? undefined
+  : side === 'thieves' ? (won ? 'away' : cause === 'burned out' ? 'burned' : 'caught') : won ? 'locked' : 'robbed');
+
+export function Ending({ won, words, cause, told, did, story, record, again, decks, back, board, table, seen }: EndingProps<Scp>) {
   const winner = won === null ? 'none' : (sideOf(board, 'guards') === 'you') === won ? 'guards' : 'thieves';
   const busy = !!(again.props as { busy?: boolean }).busy, went = useRef(false);
   useEffect(() => { // the next match begins behind the same curtain as one from the door
@@ -47,18 +53,21 @@ export function Ending({ won, words, cause, told, did, story, record, again, dec
     else if (went.current) leaveFore();
     went.current = busy;
   }, [busy]);
-  const loot = won === true && board.you.won.length > 0;
+  // Also when it is lost: "10 points", and nobody could tell of what (2026-12-29).
+  const whose = won ? 'you' : 'foe', loot = won !== null && board[whose].won.length > 0 && (won || /^(stolen|locked up)$/.test(table.over?.cause ?? ''));
+  const how = howOf(won, board.you.side, table.over?.cause), leader = leaderOf(table.page?.decks.you.id);
   return (
-    <div className="scp-end" data-winner={winner} data-mood={won === null ? 'none' : won ? 'won' : 'lost'} data-loot={loot ? '' : undefined}>
+    <div className="scp-end" data-winner={winner} data-mood={won === null ? 'none' : won ? 'won' : 'lost'} data-loot={loot ? '' : undefined} data-how={how}>
       <div className="scp-end-room">
         <div className="scp-end-wall">
           <h2 style={{ '--n': wideness(words) } as CSSProperties}>{words}</h2>
           <p className="scp-end-cause">{cause}</p>
-          {loot && <Loot board={board} seen={seen} />}
+          {loot && <Loot board={board} whose={whose} seen={seen} />}
           {story ?? (told && <div className="scp-end-told">{did && known(did.card) && <span><Face id={did.id} card={did.card} size="unit" /></span>}<p>{told}</p></div>)}
           <div className="scp-end-ways">{again}{decks}{back}</div>
           {record}
         </div>
+        {leader && how && <div className="scp-end-leader" aria-hidden>{how === 'caught' && <i className="scp-end-beam" />}<img src={leader.src} alt="" draggable={false} data-turned={leader.right ? undefined : ''} style={{ '--under': 1 - (leader.over ?? 1) } as CSSProperties} /></div>}
         {(['l', 'r'] as const).map((side) => <div key={side} className={`scp-end-cloth scp-end-${side}`}><Cloth power={greatPower(won ? 3 : 1)} folds={7} seed={side === 'l' ? 2 : 5} small={150} /></div>)}
       </div>
     </div>

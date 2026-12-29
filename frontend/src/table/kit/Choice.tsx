@@ -57,10 +57,11 @@ export function Choice({ moves, title, children, onClose, at, aims = [], onAim }
       const under = Math.max(r.bottom, ...told) + 10;
       const top = by.closest('[data-hand]') || under + h > window.innerHeight - 8 ? r.top - h - 10 : under;
       const usual = { left: Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)), top: Math.max(48, top) };
-      // Beside it, where that would lie on what the card can be aimed at (the draft, 2026-12-28: on a phone held sideways, a card of the graveyard).
+      // Beside it, where that would lie on what the card can be aimed at (the draft, 2026-12-28: on a phone held sideways, a card of the graveyard), or on
+      // what a game says is weighed in every choice (`data-weighed`: Yu-Gi-Oh!'s lives, 2026-12-29: "you lose 1500" lay on the 2800 it would come off).
       const rects = (of: string) => [...document.querySelectorAll(of)].filter((e) => !box.contains(e)).map((e) => e.getBoundingClientRect()).filter((e) => e.width);
       const free = (spot: typeof usual, of: DOMRect[]) => !of.some((e) => spot.left < e.right && spot.left + w > e.left && spot.top < e.bottom && spot.top + h > e.top);
-      const aims = rects('.t-thing[data-can=spot], .t-place[data-asks]'), level = Math.min(r.top, window.innerHeight - h - 8);
+      const aims = rects('.t-thing[data-can=spot], .t-place[data-asks], [data-weighed]'), level = Math.min(r.top, window.innerHeight - h - 8);
       const beside = free(usual, aims) ? undefined : [r.right + 10, r.left - w - 10].map((left) => ({ left, top: level })).find((s) => s.left >= 8 && s.left + w <= window.innerWidth - 8 && s.top >= 48 && free(s, [...aims, ...rects('.t-button')]));
       const { left, top: down } = beside ?? usual;
       Object.assign(box.style, { inset: 'auto', margin: '0', left: `${left}px`, top: `${down}px` });

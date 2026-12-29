@@ -29,8 +29,7 @@ export function Ending({ won, words, cause, told, did, story, record, again, dec
             {told && !did && <p className="dp-end-told">{told}</p>}
           </div>
           {story}
-          <div className="dp-end-ways">{again}{decks}{back}</div>
-          {record}
+          <div className="dp-end-ways">{again}{decks}{back}{record}</div>{/* the signs at the end of the row: under it, their words lay on the big button (Y10, 2026-12-29) */}
         </div>
       </div>
       <i className="dp-end-silt" aria-hidden />
