@@ -58,7 +58,7 @@ function chooses(ask: Question, { many, least = 0, does = '{}', harm, hits, coun
 
 /** The cards of the question that is open lie in the tray: out of the deck, the discard pile or the hand, to be taken or to be laid on Pokémon. What
  * stands on the table is touched there, and who begins the match goes from the hand to its place. */
-export const inTray = ({ ask, phase }: PokemonBoard): boolean => !!ask && phase !== 'setup' && (/^(deck|discard|hand)$/.test(ask.where) || !!ask.lay?.cards);
+export const inTray = ({ ask, phase }: PokemonBoard): boolean => !!ask && phase !== 'setup' && (/^(deck|discard)$/.test(ask.where) || !!ask.lay?.cards); // of the hand it is asked in the hand
 
 /** The answers as the tray gives them: of cards alike any one stands for how many are taken, and an Energy card goes onto each Pokémon that may have it. */
 export function trayMoves(all: Move[], { ask }: PokemonBoard): Move[] {

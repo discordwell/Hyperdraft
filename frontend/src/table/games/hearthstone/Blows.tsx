@@ -13,7 +13,7 @@ import { usePlay } from '../../kit';
 import { beside, flies } from '../../kit/flies';
 import { copyOf, fromNow, still } from '../../kit/motion';
 import { bake, baked, type Job } from './bake';
-import { BLOW, BORN, GROWS, HEAVY, Now, SET, SMOKES, SWALLOWED, THEIRS_BORN, armedAt, burnsIn, cardIn, inTime, lookOf, meltedOf, turnedInto, type Doing } from './doing';
+import { BLOW, BORN, GROWS, HEAVY, Now, SET, SMOKES, SWALLOWED, THEIRS_BORN, armedAt, burnsIn, cardIn, heftOf, inTime, lookOf, meltedOf, turnedInto, type Doing } from './doing';
 import { readJob, upJob } from './Face';
 import { beds, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
@@ -184,6 +184,7 @@ export function Blows({ l }: { l: Layout }) {
   return (
     <>
       <i className="hs-felt" aria-hidden />
+      <i className="hs-loom" aria-hidden />
       <canvas ref={canvas} className="hs-shards" aria-hidden />
     </>
   );
@@ -210,6 +211,9 @@ interface Stage {
 
 /** The card of theirs that was held up last: which it was, where its pane was when it left, and whether that has been seen to go. */
 interface HeldUp { id: string; rect: DOMRect; gone?: boolean }
+
+/** How the country behind a window answers a great one that comes down before it. */
+const ANSWERS: Readonly<Record<string, acts.Answer>> = { Warrior: 'sparks', Rogue: 'crows', Mage: 'stars', Priest: 'petals', Paladin: 'doves', Hunter: 'leaves', Druid: 'green', Shaman: 'spray', Warlock: 'embers' };
 
 const centre = (r: { left: number; top: number; width: number; height: number }): Spot => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
@@ -291,12 +295,12 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, go
   /** How far from its middle a pane reaches, that way. */
   const reaches = (b: Body, x: number, y: number) => Math.min(b.w / 2 / Math.max(0.01, Math.abs(x)), b.h / 2 / Math.max(0.01, Math.abs(y)));
   /** The panes near by rattle in their leads, the nearer the sooner. */
-  const rattle = (at: Spot, much: number, late: number, not: readonly (string | null | undefined)[]) => {
+  const rattle = (at: Spot, much: number, late: number, not: readonly (string | null | undefined)[], most = 7) => {
     if (much <= 0) return;
     for (const id of standing(board)) {
       const to = stands.get(id), e = el(`thing:${id}`);
       if (!to || !e || not.includes(id)) continue;
-      const far = Math.hypot(to.x - at.x, to.y - at.y), a = (Math.min(7, much) * pane) / (1 + far / (420 * u)), way = to.x < at.x ? -1 : 1;
+      const far = Math.hypot(to.x - at.x, to.y - at.y), a = (Math.min(most, much) * pane) / (1 + far / (420 * u)), way = to.x < at.x ? -1 : 1;
       go(e, [{ transform: 'none' }, { transform: `translate(${way * a}px, ${-a * 0.6}px) rotate(${way * a * 0.09}deg)` }, { transform: `translate(${-way * a * 0.6}px, ${a * 0.3}px)` }, { transform: `translate(${way * a * 0.3}px, 0)` }, { transform: 'none' }], { duration: 260, delay: late + far * 0.12, composite: 'add' });
     }
   };
@@ -520,16 +524,37 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, go
     x.translate(-at.x, -at.y);
     act.draw(x, t, s);
   } });
+  /** A great one has a moment: while it hangs there the day behind the window goes, for a breath; it comes down, the day is back with a blow, the table knocks, and the country of
+   * whoever's window it is answers. Theirs is felt at the edges of the room as well. */
+  const greatOne = (to: Spot, lies: number, who: 'you' | 'foe') => {
+    const goes = Math.min(lies, 520 * slow), from = lies - goes, panes = [...document.querySelectorAll<HTMLElement>('.hs-half > .hs-dim')];
+    for (const e of panes) go(e, [{ opacity: 0, easing: 'ease-out' }, { opacity: 1, offset: 0.45 }, { opacity: 1, offset: 0.94, easing: 'ease-in' }, { opacity: 0 }], { duration: goes + 40, delay: from });
+    for (const e of document.querySelectorAll<HTMLElement>('.hs-half > .hs-field')) go(e, [{ filter: 'brightness(1.55) saturate(1.1)', easing: 'cubic-bezier(.1,.6,.3,1)' }, { filter: 'none' }], { duration: 760, delay: lies });
+    for (const other of standing(board)) if (stands.get(other) !== to) go(el(`thing:${other}`)?.querySelector('.hs-glass'), [{ filter: 'none' }, { filter: 'brightness(.62)', offset: 0.45 }, { filter: 'brightness(.62)', offset: 0.94 }, { filter: 'none' }], { duration: goes + 40, delay: from });
+    // The knock goes through the table: what is near feels it first.
+    for (const e of document.querySelectorAll<HTMLElement>('.hs-window, .hs-hero, .hs-kiln, .hs-trough, .hs-mana, .hs-power, .hs-piles, .hs-disc, .t-hand > .t-hand-card')) {
+      const r = e.getBoundingClientRect(), far = Math.hypot(r.left + r.width / 2 - to.x, r.top + r.height / 2 - to.y), hop = (e.matches('.t-hand-card') ? 11 : 6) * (who === 'foe' ? 1.5 : 1) * u / (1 + far / (1100 * u)) + 1;
+      go(e, [{ translate: '0 0', easing: 'ease-out' }, { translate: `0 ${-hop}px`, offset: 0.3, easing: 'ease-in' }, { translate: `0 ${hop * 0.35}px`, offset: 0.62 }, { translate: `0 ${-hop * 0.18}px`, offset: 0.8 }, { translate: '0 0' }], { duration: 330, delay: lies + 10 + (far / u) * 0.02, composite: 'add' });
+    }
+    const half = box(l.half[who]), stand = [...board.you.minions, ...board.foe.minions].flatMap((m) => { const e = el(`thing:${m}`), at = stands.get(m); return e && at ? [{ x: at.x - e.offsetWidth / 2, y: at.y - e.offsetHeight / 2, w: e.offsetWidth, h: e.offsetHeight }] : []; });
+    sheet.add(acts.answers(ANSWERS[board[who].class] ?? 'dust', half, stand, to, t0 + lies + 60), acts.dust(glass.x, glass.x + glass.w, glass.y, 34, u, t0 + lies + 60));
+    if (who === 'foe') go(root.querySelector('.hs-loom'), [{ opacity: 0, easing: 'ease-out' }, { opacity: 1, offset: 0.45 }, { opacity: 1, offset: 0.86 }, { opacity: 0 }], { duration: goes * 1.5, delay: from }); // red is for a wound
+  };
   /** It comes down in its frame, out of a hand or out of the fire: that gives under it, light runs out along the leads, splinters and dust jump, and what is near rattles. */
-  const comesDown = (id: string, e: HTMLElement, to: Spot, weight: number, lies: number, who: 'you' | 'foe', on = (act: Act) => act) => {
-    const wide = e.offsetWidth, foot = { x: to.x, y: to.y + e.offsetHeight * 0.46 };
+  const comesDown = (id: string, e: HTMLElement, to: Spot, weighs: number, lies: number, who: 'you' | 'foe', on = (act: Act) => act, great = false) => {
+    const wide = e.offsetWidth, foot = { x: to.x, y: to.y + e.offsetHeight * 0.46 }, heft = heftOf(weighs), weight = heft ? [0, 6.5, 12][heft] : weighs;
+    if (heft) { // its lead rings: a second light runs out after the first, and the pane trembles in its setting
+      sheet.add(on(acts.ripple(to, box(l.half[who]), leads, '#fffdf2', t0 + lies + 120, (260 + heft * 150) * pane, 520, 0.4 + heft * 0.2)));
+      go(e, [0, 0.9, -0.7, 0.45, -0.25, 0].map((a) => ({ transform: `rotate(${a * heft}deg)` })), { duration: 340, delay: lies + 60, composite: 'add' });
+    }
+    if (great) greatOne(to, lies, who);
     go(e, [{ transform: `translateY(${(2 + weight * 0.7) * pane}px) scale(${1.035 + weight * 0.006}, ${0.95 - weight * 0.008})` }, { transform: `translateY(${-(1 + weight * 0.3) * pane}px) scale(.99,1.014)`, offset: 0.42 }, { transform: 'none' }], { duration: 150 + weight * 9, delay: lies, composite: 'add' });
     go(e.querySelector('.hs-glass'), [{ filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], { duration: 300, delay: lies });
     sheet.add(on(acts.ripple(to, box(l.half[who]), leads, who === 'foe' ? '#cfe8ff' : '#fff0b0', t0 + lies, (150 + weight * 46) * pane, 420 + weight * 22, 0.45 + weight * 0.045)));
     for (const side of [-1, 1]) sheet.add(on(acts.splinters({ x: foot.x + side * wide * 0.46, y: foot.y }, { n: 5 + Math.round(weight * 1.2), colours: ['#fff6d6', '#ffd98a', '#d8c9b0'], u: pane, way: side > 0 ? -0.5 : Math.PI + 0.5, spread: 1.3, speed: 230 + weight * 26, size: 2.4 + weight * 0.12 }, t0 + lies, 420)));
     if (weight >= 3) sheet.add(acts.dust(to.x - wide, to.x + wide, glass.y, Math.round(weight * 2), u, t0 + lies + 70));
-    rattle(to, 1.4 + weight * 0.75, lies, [id]); // whoever stands beside it jumps, before a small one too
-    if (weight < 4.5) return;
+    rattle(to, heft ? [0, 6.5, 13][heft] : 1.4 + weight * 0.75, lies, [id], 13); // whoever stands beside it jumps, before a small one too
+    if (!heft) return;
     // The table feels it: the stones hop in their beds.
     for (const w of ['you', 'foe'] as const) for (const [i, stone] of board[w].hearth.entries()) {
       const bed = bedOf(w, i), hop = ((weight - 3) * 1.1 * u) / (1 + Math.hypot(bed.x - to.x, bed.y - to.y) / (900 * u));
@@ -537,20 +562,28 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, go
     }
   };
   /** How high over its place one hangs before it comes down, and how large it is there. */
-  const hangs = (weight: number) => ({ up: (26 + weight * 4.5) * pane, size: 1.14 + weight * 0.012 });
+  const hangs = (weight: number, to: Spot, high: number) => {
+    const heft = heftOf(weight), size = [1.15, 1.2, 1.55][heft], y = to.y - [34, 58, 96][heft] * pane;
+    return { up: to.y - (heft === 2 ? Math.max(glass.y + (high * size) / 2, y) : y), size }; // a great one is seen whole: in the upper window it comes out of the room towards the glass, for over it their hearth would cut off its head
+  };
 
   // ---- a minion is set into the window
   if (d.set) {
     const id = d.set, e = el(`thing:${id}`), out = letGo ?? eye?.rect ?? null, to = stands.get(id);
     if (e && to) {
-      const { at: lies, weight } = d.lands.get(id)!, { up, size } = hangs(weight), far = out ? { x: centre(out).x - to.x, y: centre(out).y - to.y, grown: Math.min(eye ? 4 : 1.6, out.width / e.offsetWidth) } : { x: 0, y: -50 * pane, grown: 1.15 };
-      go(e, [
+      const { at: lies, weight, great } = d.lands.get(id)!, { up, size } = hangs(weight, to, e.offsetHeight), far = out ? { x: centre(out).x - to.x, y: centre(out).y - to.y, grown: Math.min(eye ? 4 : 1.6, out.width / e.offsetWidth) } : { x: 0, y: -50 * pane, grown: 1.15 };
+      go(e, great ? [ // up it goes, hangs there while it grows dark, and falls
+        { transform: `translate(${far.x}px, ${far.y}px) scale(${Math.max(0.6, far.grown)})`, zIndex: 40, easing: 'cubic-bezier(.2,.7,.3,1)' },
+        { transform: `translate(0, ${-up}px) scale(${size})`, zIndex: 40, offset: 0.4, easing: 'ease-in-out' },
+        { transform: `translate(0, ${-up}px) scale(${size * 1.05})`, zIndex: 40, offset: 0.78, easing: 'cubic-bezier(.6,0,.9,.55)' },
+        { transform: 'none', zIndex: 40 },
+      ] : [
         { transform: `translate(${far.x}px, ${far.y}px) scale(${Math.max(0.6, far.grown)})`, zIndex: 40, easing: 'cubic-bezier(.3,.6,.5,1)' },
         { transform: `translate(${far.x * 0.12}px, ${far.y * 0.12 - up}px) scale(${size})`, zIndex: 40, offset: 0.56, easing: 'cubic-bezier(.7,0,1,.6)' },
         { transform: 'none', zIndex: 40 },
       ], { duration: lies });
       if (eye) shines(e, lies);
-      comesDown(id, e, to, weight, lies, by);
+      comesDown(id, e, to, weight, lies, by, undefined, great);
       paid(to);
     }
   }
@@ -559,7 +592,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, go
   d.called.forEach((id) => {
     const e = el(`thing:${id}`), to = stands.get(id), c = cardIn(d, id), who = board.you.minions.includes(id) ? 'you' as const : 'foe' as const;
     if (!e || !to || !c) return;
-    const { starts, at: stood, weight } = d.lands.get(id)!, heavy = weight >= HEAVY, { up, size } = heavy ? hangs(weight) : { up: 0, size: 1 }, ms = stood - starts, joined = ms * (heavy ? 0.6 : 1);
+    const { starts, at: stood, weight, great } = d.lands.get(id)!, heavy = weight >= HEAVY, { up, size } = heavy ? hangs(weight, to, e.offsetHeight) : { up: 0, size: 1 }, ms = stood - starts, joined = heavy ? Math.min(ms * 0.6, 290 * slow) : ms;
     const stone = d.rises.get(id), lay = stone && (['you', 'foe'] as const).find((w) => before[w].hearth.includes(stone)), from = (lay ? bedOf(lay, before[lay].hearth.indexOf(stone)) : d.source ? origin(d.source) : undefined) ?? spot(board[who].hero) ?? to;
     const job = jobOf(c.art, 'pane', who === 'you' ? 'warm' : 'cool', k, l.pane), w = e.offsetWidth, h = e.offsetHeight, on = rides(e, to, w), nth = [...d.lands.keys()].indexOf(id);
     const hides = go(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 3000, fill: 'backwards' });
@@ -577,7 +610,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, go
       if (heavy) {
         go(e, [{ transform: `translateY(${-up}px) scale(${size})`, zIndex: 40, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: 'none', zIndex: 40 }], { duration: ms - joined, delay: shows });
         sheet.add(on(acts.glow({ x: to.x, y: to.y - up }, 150 * pane, '#fff4cc', t0 + gone + shows - 20, 300)));
-        comesDown(id, e, to, weight, gone + lies, who, on);
+        comesDown(id, e, to, weight, gone + lies, who, on, great);
         return;
       }
       sheet.add(on(acts.ripple(to, box(l.half[who]), leads, who === 'foe' ? '#cfe8ff' : '#fff0b0', t0 + gone + lies, 240 * pane, 440, 0.6)), on(acts.glow(to, 130 * pane, '#fff4cc', t0 + gone + lies - 40, 300)));
