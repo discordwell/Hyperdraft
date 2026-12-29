@@ -80,6 +80,7 @@
 .scp-cell.t-place::after, .scp-shaft.t-place::after { inset: calc(-3 * var(--u)); border-radius: 3px; }
 .t-play:not([data-holding]) .scp:not([data-asked]) .scp-cell[data-can=spot]:not([data-aimed])::after { opacity: 0; }
 .scp-laid { position: absolute; inset: 0; overflow: clip; }
+.t-table:has(.scp[data-holds=door]) .t-held:not([data-falls]) .t-held-card { scale: .84; opacity: .84; } /* it is as wide as the doorway it goes to, and hid that this may have a second one (2026-12-29) */
 .scp-laid:is([data-can=spot], [data-aimed], :has(> .t-chosen)) { overflow: visible; } /* what may be chosen had its yellow frame cut away, and what was chosen half its tick (Rotation Drill, 2026-12-29) */
 .scp-laid > .t-painting { position: absolute; top: calc(8 * var(--u)); right: 0; left: 16%; width: 84%; height: calc(100% - 8 * var(--u)); filter: brightness(1.18); }
 .scp-cell[data-guards] .scp-laid > .t-painting { left: 36%; width: 64%; }
@@ -338,7 +339,7 @@
 .scp-take > .t-again-word { display: none; }
 .scp-offer em { position: absolute; z-index: 2; left: 0; top: calc(var(--card) * .28); padding: .16em .36em .08em; border-radius: calc(4 * var(--u)); background: #26241c; color: #f7e26a; font: 700 calc(21 * var(--u)) / 1 var(--t-display); pointer-events: none; }
 .scp-take[data-aimed] > .scp-card { transform: translateY(calc(-6 * var(--u))) scale(1.16); }
-.scp-take[data-aimed] > .scp-tape { opacity: 1; }
+.scp-take[data-aimed] > .scp-tape { opacity: 1; pointer-events: auto; } /* pressed, it takes the card: it hung there and put it back (2026-12-29) */
 .scp-offers-by { position: absolute; left: calc(50% - 27 * var(--u)); bottom: calc(100% + 9 * var(--u)); translate: -50% 0; display: flex; align-items: center; gap: calc(10 * var(--u)); padding: calc(5 * var(--u)) max(17px, 16 * var(--u)) calc(5 * var(--u)) max(12px, 9 * var(--u)); white-space: nowrap; pointer-events: auto; } /* its rivets do not grow smaller with it: one lay on the last letter of "Choose two" */
 .scp-offers-by > span { width: calc(27 * var(--u)); }
 .scp-offers-by > b { font: 700 max(11px, calc(20 * var(--u))) / 1.1 var(--t-display); }
@@ -377,6 +378,8 @@
 .scp .scp-bare { position: relative; }
 .scp .scp-bare > .t-again-word { position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 1px); margin: 0; padding: .28em .8em .24em; translate: -50% 0; border-radius: 99px; background: #1f5a50; color: #fff; font: 700 13px/1.1 var(--t-display); white-space: nowrap; pointer-events: none; }
 .scp .scp-pile > .scp-bare > .t-again-word { bottom: 38%; }
+.scp-pile:has(> .scp-bare > .t-again-word) { z-index: 5; overflow: visible; } /* on a phone the word is wider than its shelf: "p aga" (2026-12-29) */
+.scp-pile:has(> .scp-bare > .t-again-word) .scp-card { height: 100%; aspect-ratio: auto; } /* and the card ends where the shelf does */
 .scp-near[data-thumb] .scp-bare:has(.t-then) > .t-again-word { bottom: calc(100% + 15px); } /* the number that was stands there, small, over the one that will be (2026-12-29) */
 .scp-tokens { cursor: grab; touch-action: none; }
 .scp-tokens .scp-token { position: absolute; }
@@ -618,7 +621,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp:not([data-phone]) .scp-scene[data-state=last] > .scp-world .scp-behind > .scp-laid-name { padding-bottom: calc(76 * var(--u)); } /* over the two strips of tape */
 .scp-leaves { position: absolute; inset: 0; z-index: 2; perspective: calc(1500 * var(--u)); perspective-origin: 50% 45%; }
 .scp-leaf { will-change: transform; /* painted once: at the end of its slam it was gone for a picture on a slow machine */ position: absolute; top: 0; width: 50%; height: 100%; overflow: clip; background: linear-gradient(90deg, #3a4644, #5d6e69 42%, #44514d); transition: translate .5s cubic-bezier(.7, 0, .25, 1); }
-.scp-leaf .t-painting { position: absolute; top: 0; width: 200%; max-width: none; height: 100%; filter: brightness(1.45) contrast(1.02); }
+.scp-leaf .t-painting { position: absolute; top: 0; width: 200%; max-width: none; height: 100%; filter: brightness(var(--lit, 1.45)) contrast(1.02); }
 .scp-leaf-l { --side: 1; left: 0; transform-origin: 0 50%; box-shadow: 2px 0 0 #0a0506; }
 .scp-leaf-r { --side: -1; left: 50%; transform-origin: 100% 50%; }
 .scp-leaf-r .t-painting { left: -100%; }
@@ -702,19 +705,26 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-dial-turn { animation: scp-dial calc(.62s * var(--k)) steps(9) both; }
 [data-act=venn] .scp-figure[data-breaking] img, [data-act=kane] .scp-figure[data-breaking] img { animation-name: scp-pries; }
 .scp-scene:is([data-act=venn], [data-act=kane], [data-act=helix]) .scp-doorway[data-now] > .scp-leaves[data-open] .scp-leaf { animation-name: scp-bursts; }
-/* ---- three doors with a front of their own (`DoorPainting.tsx`, `BOLTS`): what holds them goes first, and has gone when the leaves part. `--by`: when that is */
+/* ---- the doors with a front of their own (`DoorPainting.tsx`, `BOLTS`): what holds them goes first, and has gone when the leaves part. `--by`: when that is */
 .scp-leaves { --by: 250ms; }
 .scp-scene[data-act] .scp-doorway[data-now] > .scp-leaves { --by: var(--gives); }
-.scp-rods { position: absolute; top: 0; left: 0; width: 200%; height: 100%; filter: brightness(1.45) contrast(1.02); }
-.scp-leaf-r > .scp-rods { left: -100%; }
-.scp-leaves[data-front=front-desk] :is(.t-painting, .scp-rods) { filter: brightness(1.02) contrast(1.02); } /* it is painted light */
+.scp-leaves[data-front=front-desk] { --lit: 1.02; } /* these are painted lighter than the cards */
+.scp-leaves[data-front=zero] { --lit: 1; }
+.scp-leaves[data-front=labyrinth] { --lit: 1.12; }
+.scp-leaves[data-front=hallway] { --lit: 1.25; }
+.scp-leaves[data-front=lattice] { --lit: 1.02; }
+.scp-leaves[data-front=team] { --lit: 1.55; }
+.scp-leaves[data-front=theater] { --lit: 1.15; }
+.scp-on { position: absolute; top: 0; left: 0; width: 200%; height: 100%; filter: brightness(var(--lit, 1.45)) contrast(1.02); }
+.scp-leaf-r > .scp-on { left: -100%; }
+.scp-on > img { position: absolute; }
 .scp-rod { position: absolute; overflow: clip; }
 .scp-rod > img { position: absolute; top: 0; height: 100%; max-width: none; transition: transform 80ms cubic-bezier(.5, 0, 1, .7) calc(210ms + var(--i) * 85ms); } /* home, once the leaves have met */
 .scp-leaves[data-open] .scp-rod > img { transform: translateX(var(--back)); transition: transform 90ms cubic-bezier(.5, 0, 1, .7) calc(var(--by) - 90ms - (var(--n) - 1 - var(--i)) * 85ms); }
-.scp-leaves[data-had]:is([data-front=night-desk], [data-front=front-desk]) .scp-leaf { transition: translate .3s cubic-bezier(.6, 0, .25, 1) var(--by); }
+.scp-leaves[data-had]:is([data-front=night-desk], [data-front=front-desk], [data-front=zero], [data-front=labyrinth]) .scp-leaf { transition: translate .3s cubic-bezier(.6, 0, .25, 1) var(--by); }
 .scp-scene[data-act] .scp-doorway[data-now] > .scp-leaves[data-open] .scp-rod > img { transition: none; animation: scp-shoots calc(90ms * var(--k)) calc(var(--by) - (90ms + (var(--n) - 1 - var(--i)) * 85ms) * var(--k)) cubic-bezier(.5, 0, 1, .7) both; }
 @keyframes scp-shoots { from { transform: none; } }
-.scp-hanging-lock { position: absolute; inset: 0; z-index: 3; pointer-events: none; filter: brightness(1.45) contrast(1.02); }
+.scp-hanging-lock { position: absolute; inset: 0; z-index: 3; pointer-events: none; filter: brightness(var(--lit, 1.45)) contrast(1.02); }
 .scp-hanging-lock > img { position: absolute; }
 .scp-leaves[data-slam] > .scp-hanging-lock { animation: scp-lock-hangs .2s .33s backwards; }
 @keyframes scp-lock-hangs { from { opacity: 0; transform: translateY(-3%); } 60% { opacity: 1; transform: translateY(.6%); } }
@@ -735,6 +745,69 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-scene[data-act] .scp-doorway[data-now] > .scp-leaves[data-open] .scp-beacon::before { opacity: 0; animation: none; }
 .scp-scene[data-act] .scp-doorway[data-now] > .scp-leaves[data-open] .scp-beacon::after { animation: scp-lamp-out calc(170ms * var(--k)) calc(var(--by) - 230ms * var(--k)) both; }
 @keyframes scp-beacon-turns { to { transform: rotate(180deg); } }
+/* The wheel of the vault spins, and goes into the wall with the left leaf, plate and all: so that leaf goes further. */
+.scp-over { z-index: 1; overflow: visible; background: none; box-shadow: none; pointer-events: none; }
+.scp-over > .scp-on:last-child { filter: brightness(var(--lit)) drop-shadow(0 calc(9 * var(--u)) calc(7 * var(--u)) rgb(0 0 0 / .5)); }
+.scp-over > .scp-on:first-child { filter: brightness(var(--lit)) drop-shadow(0 calc(5 * var(--u)) calc(6 * var(--u)) rgb(0 0 0 / .4)); }
+.scp-wheel { transition: transform .32s .12s cubic-bezier(.3, 0, .2, 1); }
+.scp-leaves[data-open] .scp-wheel { transform: rotate(-226deg); }
+.scp-leaves[data-had][data-open] .scp-wheel { animation: scp-from-home calc(520ms * var(--k, 1)) calc(var(--by) - 250ms * var(--k, 1)) cubic-bezier(.35, 0, .3, 1) both; }
+@keyframes scp-from-home { from { transform: none; } }
+.scp-leaves[data-front=zero][data-open]:not([data-half]) .scp-leaf-l { translate: -148% 0; }
+.scp-scene[data-act]:not([data-act=venn], [data-act=kane], [data-act=helix]) .scp-doorway[data-now] > .scp-leaves[data-front=zero][data-open]:not([data-falls]) .scp-leaf-l { translate: none; animation-name: scp-parts-far; }
+@keyframes scp-parts-far { 0% { transform: none; animation-timing-function: cubic-bezier(0, .7, .4, 1); } 12%, 28% { transform: translateX(-4%); animation-timing-function: cubic-bezier(.6, 0, .25, 1); } 100% { transform: translateX(-149%); } }
+/* The ribbon round the files tears: its halves swing down from their hooks, and the seal drops. */
+.scp-ribbon { transform-origin: calc(50% - var(--side) * 48%) 20%; filter: drop-shadow(0 calc(5 * var(--u)) calc(3 * var(--u)) rgb(0 0 0 / .45)); transition: transform .2s .3s cubic-bezier(.3, 0, .2, 1); }
+.scp-leaves[data-open] .scp-ribbon { transform: rotate(calc(var(--side) * 84deg)); }
+.scp-leaves[data-had][data-open] .scp-ribbon { animation: scp-swings-down calc(720ms * var(--k, 1)) calc(var(--by) - 250ms * var(--k, 1)) both; }
+@keyframes scp-swings-down { 0% { transform: none; animation-timing-function: cubic-bezier(.5, 0, 1, .7); } 36% { transform: rotate(calc(var(--side) * 101deg)); animation-timing-function: ease-in-out; } 62% { transform: rotate(calc(var(--side) * 72deg)); animation-timing-function: ease-in-out; } 82% { transform: rotate(calc(var(--side) * 90deg)); } }
+/* Doors within a door: the smallest opens first, each on its own hinges, and the largest last. Shut they fall to the other way round. */
+.scp-leaves:is([data-front=hallway], [data-front=lattice], [data-front=team]) .scp-leaf { background: none; box-shadow: none; }
+.scp-leaves[data-front=hallway] .scp-leaf { filter: brightness(var(--lit)) contrast(1.02); }
+.scp-leaves[data-front=hallway] .t-painting { filter: none; }
+.scp-within { position: absolute; inset: 0; transition: transform .16s calc(.17s + var(--n) * 30ms) cubic-bezier(.6, 0, 1, .6); }
+.scp-leaves[data-open]:not([data-falls]) .scp-within { transform: perspective(calc(1100 * var(--u))) rotateY(calc(var(--side) * 80deg)); }
+.scp-leaves[data-had][data-open]:not([data-falls]) .scp-within { animation: scp-from-home calc(210ms * var(--k, 1)) calc(var(--by) - (250ms - (5 - var(--n)) * 36ms) * var(--k, 1)) cubic-bezier(.5, 0, .3, 1) both; }
+.scp-leaves:is([data-front=hallway], [data-front=theater])[data-open] .scp-leaf { translate: none; transform: rotateY(calc(var(--side) * 84deg)); }
+.scp-leaves:is([data-front=hallway], [data-front=theater])[data-half] .scp-leaf { transform: rotateY(calc(var(--side) * 46deg)); }
+.scp-leaves:is([data-front=hallway], [data-front=theater])[data-wide] .scp-leaf { transform: rotateY(calc(var(--side) * 90deg)); }
+.scp-leaves[data-had]:is([data-front=hallway], [data-front=theater], [data-front=lattice]) .scp-leaf { transition: transform .3s cubic-bezier(.6, 0, .25, 1) var(--by); }
+.scp-leaves[data-slam]:is([data-front=hallway], [data-front=theater], [data-front=lattice]) .scp-leaf { transition: transform .19s cubic-bezier(.6, 0, 1, .6); }
+.scp-scene[data-act] .scp-doorway[data-now] > .scp-leaves:is([data-front=hallway], [data-front=theater])[data-open]:not([data-falls]) .scp-leaf { transform: none; animation-name: scp-bursts; }
+/* A grille: the latch turns up, and each half is folded to its side. One sees through it. */
+.scp-leaves[data-front=lattice] .scp-leaf { background: rgb(16 26 32 / .38); }
+.scp-leaves[data-front=lattice] .scp-over { background: none; }
+.scp-leaves[data-front=lattice] .t-painting { filter: brightness(var(--lit)) drop-shadow(0 calc(4 * var(--u)) calc(3 * var(--u)) rgb(0 0 0 / .5)); }
+.scp-latch { transform-origin: 77.900% 48.400%; filter: drop-shadow(0 calc(3 * var(--u)) calc(2 * var(--u)) rgb(0 0 0 / .5)); transition: transform .12s .28s cubic-bezier(.5, 0, 1, .7); }
+.scp-leaves[data-open] .scp-latch { transform: rotate(82deg); }
+.scp-leaves[data-had][data-open] .scp-latch { animation: scp-latch-turns calc(190ms * var(--k, 1)) calc(var(--by) - 230ms * var(--k, 1)) both; }
+@keyframes scp-latch-turns { from { transform: none; animation-timing-function: cubic-bezier(.4, 0, .6, 1); } 70% { transform: rotate(94deg); } }
+.scp-leaves[data-front=lattice][data-open] .scp-leaf { translate: none; transform: scaleX(.15); }
+.scp-leaves[data-front=lattice][data-wide] .scp-leaf { transform: scaleX(.05); }
+.scp-leaves[data-front=lattice][data-half] .scp-leaf { transform: scaleX(.6); }
+.scp-scene[data-act] .scp-doorway[data-now] > .scp-leaves[data-front=lattice][data-open]:not([data-falls]) .scp-leaf { transform: none; animation-name: scp-folds; }
+@keyframes scp-folds { 0% { transform: none; animation-timing-function: cubic-bezier(0, .7, .4, 1); } 12%, 24% { transform: scaleX(.96); animation-timing-function: cubic-bezier(.6, 0, .2, 1); } 82% { transform: scaleX(.07); } 90% { transform: scaleX(.12); } 100% { transform: scaleX(.09); } }
+/* Shields: they step aside, those at the seam first and behind the others, and two lamps flare up. */
+.scp-behind-shields { position: absolute; inset: 0; background: #07090a; transition: opacity .1s .24s; }
+.scp-leaves[data-open] .scp-behind-shields { opacity: 0; transition: opacity .12s calc(var(--by) - 210ms * var(--k, 1)); }
+.scp-shield { position: absolute; inset: 0; z-index: calc(2 - var(--in)); transition: transform .2s calc((var(--row) * 40ms) + (1 - var(--in)) * 20ms) cubic-bezier(.6, 0, 1, .6); }
+.scp-leaves[data-front=team][data-open] .scp-leaf { translate: none; }
+.scp-leaves[data-front=team][data-open]:not([data-falls]) .scp-shield { transform: translateX(calc(var(--side) * (-46% - var(--in) * 50%))); }
+.scp-leaves[data-front=team][data-half] .scp-shield { transform: translateX(calc(var(--side) * var(--in) * -44%)); }
+.scp-leaves[data-front=team][data-wide] .scp-shield { transform: translateX(calc(var(--side) * (-51% - var(--in) * 51%))); }
+.scp-leaves[data-front=team][data-had][data-open]:not([data-falls]) .scp-shield { animation: scp-steps-aside calc(420ms * var(--k, 1)) calc(var(--by) - (210ms - (1 - var(--in)) * 90ms - var(--row) * 50ms) * var(--k, 1)) cubic-bezier(.55, 0, .25, 1) both; }
+@keyframes scp-steps-aside { from { transform: none; } 22% { transform: translate(calc(var(--side) * var(--in) * 3%), calc(-1.6% + var(--row) * 2.6%)); } }
+.scp-scene[data-act] .scp-doorway[data-now] > .scp-leaves[data-front=team][data-open]:not([data-falls]) .scp-leaf { animation: none; }
+.scp-worklamp { position: absolute; left: 13.600%; top: 6.400%; width: 150%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, #fff 6%, rgb(255 246 214 / .85) 14%, rgb(255 236 180 / .3) 40%, transparent); mix-blend-mode: screen; opacity: 0; }
+.scp-leaf-r .scp-worklamp { left: 86.400%; }
+.scp-leaves[data-had][data-open] .scp-worklamp { animation: scp-flares calc(520ms * var(--k, 1)) calc(var(--by) - 250ms * var(--k, 1)) both; }
+@keyframes scp-flares { 0%, 100% { opacity: 0; } 12% { opacity: 1; } 22% { opacity: .25; } 32%, 60% { opacity: 1; } }
+/* The blindfold slips off its windows, and the padded doors swing. */
+.scp-linen { transform-origin: 14% 40%; filter: drop-shadow(0 calc(4 * var(--u)) calc(3 * var(--u)) rgb(0 0 0 / .45)); transition: opacity .1s .3s; }
+.scp-leaf-r .scp-linen { transform-origin: 86% 40%; }
+.scp-leaves[data-open] .scp-linen { opacity: 0; }
+.scp-leaves[data-had][data-open] .scp-linen { animation: scp-slips calc(460ms * var(--k, 1)) calc(var(--by) - 250ms * var(--k, 1)) both; }
+@keyframes scp-slips { 0% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.4, 0, .8, .6); } 30% { transform: translateY(18%) rotate(calc(var(--side) * 24deg)); animation-timing-function: cubic-bezier(.5, .2, 1, .8); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--side) * 6%), 262%) rotate(calc(var(--side) * 66deg)) scaleX(.8); } }
 @keyframes scp-lamp-out { 0% { opacity: 0; } 25% { opacity: .9; } 45% { opacity: .2; } 70%, 100% { opacity: 1; } }
 .scp-cracks path { stroke-dasharray: 1; animation: scp-draw calc(.22s * var(--k)) calc((.18s + var(--i) * .035s) * var(--k)) both, scp-bursts-out calc(.1s * var(--k)) calc(var(--gives) + 70ms * var(--k)) forwards; }
 @keyframes scp-bursts-out { to { opacity: 0; } }
@@ -796,6 +869,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 @keyframes scp-shot { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes scp-unlock { to { transform: rotate(38deg); } }
 .scp-said { position: absolute; left: 50%; translate: -50% 0; top: calc(62 * var(--u)); /* all of it on the door: half of it lay on the frame */ width: max-content; pointer-events: auto; line-height: 1.1; color: #fff3e4; text-align: center; font-size: calc(30 * var(--u)); text-shadow: 0 1px 4px rgb(0 0 0 / .7); }
+.scp-said::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgb(12 17 18 / .5); box-shadow: 0 0 .5em .4em rgb(12 17 18 / .5); } /* it lay on brass and bare steel (2026-12-29) */
 .scp-ours { position: absolute; left: calc(70 * var(--u)); top: calc(118 * var(--u)); display: grid; gap: calc(14 * var(--u)); }
 .scp-ours .scp-money, .scp-guards .scp-money { font-size: calc(84 * var(--u)); }
 .scp-ours > span, .scp-guards > .scp-money { position: relative; }
@@ -1055,8 +1129,8 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 }
 /* a phone held sideways: the slips are for a finger, and stand on the floor clear of Undo */
 @media (min-width: 701px) and (max-height: 480px) {
-  .scp-hand { transition: translate .22s cubic-bezier(.3, .7, .3, 1); }
-  .scp-hand .t-hand-card .scp-card { aspect-ratio: 5 / 6.3; } /* as high as there is room under the lowest doors, which it covered (2026-12-29) */
+  .scp-hand { z-index: 5; /* who waits on a ladder stood before the cards and hid a price (2026-12-29) */ transition: translate .22s cubic-bezier(.3, .7, .3, 1); }
+  .scp-hand .t-hand-card, .scp-hand .t-hand-card .scp-card { aspect-ratio: 5 / 5.7; } /* as high as there is room under the lowest doors, which it covered, and with its last line of signs over the edge of the page (2026-12-29) */
   .scp-hand[data-rests] { translate: 0 30px; } /* in their turn it lies low, and the house can be seen */
   .scp-hand .scp-card-art .t-painting { filter: brightness(1.32) contrast(1.04); }
   .scp-ways { top: auto; bottom: 7px; right: calc(50% - 390px + 92px); gap: 8px; }

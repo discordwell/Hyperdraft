@@ -156,3 +156,23 @@ def test_the_wiki_shows_every_card_and_names_a_test_for_what_it_tells():
     assert {e.proof for e in [*page.manual, *page.glossary]} <= {f"tests/table/test_mtg_rules.py::{name}" for name in globals()}
     assert {e.key.name for deck in page.decks for e in deck.cards} == {c.key.name for c in page.cards} and len(page.decks) >= 8
     assert all(c.art.startswith("mtg/art/") and (c.rules_text or c.face.stats) for c in page.cards)
+
+
+def test_a_spell_gets_there_before_anybody_is_hurt():
+    """2026-12-29, two filmers: a number fell, and a plate was gone, a third of a second before the bolt."""
+    def struck(match) -> list:
+        """For each part of a spell whom it strikes, by name, and whether all of them still stood unhurt on the board before it."""
+        out = []
+        for was, now in zip(match.steps, match.steps[1:]):
+            for beat in (b for b in now.beats if b["kind"] == "falls"):
+                cards = was.board["cards"]
+                out.append(([cards[t]["name"] if t in cards else t for t in beat["targets"]], all(not cards[t].get("damage") for t in beat["targets"] if t in cards)))
+        return out
+
+    bolt = after({"board": ["Mountain"], "hand": ["Shock"]}, {"board": [ELVES]}, f"Cast Shock on their {ELVES}")
+    assert struck(bolt) == [([ELVES], True)] and names(bolt, "foe", "creatures") == []
+    burn = after({"board": ["Mountain"], "hand": ["Shock"]}, {}, "Cast Shock on them")
+    assert struck(burn) == [([side(burn, "foe")["id"]], True)] and side(burn, "foe")["life"] == 18
+    assert struck(after({"board": ["Forest"], "hand": [ELVES]}, {}, f"Cast {ELVES}")) == [], "nobody is struck by what only comes"
+    sweep = after({"board": ["Plains"] * 4, "hand": ["Day of Judgment"]}, {"board": [ELVES, SENTINEL]}, "Cast Day of Judgment")
+    assert [set(who) for who, _ in struck(sweep)] == [{ELVES, SENTINEL}]

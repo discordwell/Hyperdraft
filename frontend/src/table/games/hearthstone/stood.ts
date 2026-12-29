@@ -18,14 +18,16 @@ function gapAt(x: number): number {
 }
 
 export function useStood(minions: Shown[]): Shown[] {
-  const { hold, sent, pointer, table } = usePlay<Hearthstone>(), [gap, setGap] = useState<{ id: string; at: number } | null>(null), id = hold?.source ?? null;
+  const { hold, pointer, table } = usePlay<Hearthstone>(), [gap, setGap] = useState<{ id: string; at: number } | null>(null);
+  const id = hold?.source ?? null, lies = !!hold?.picked.length; // it is down, and asks for its target: that is pressed somewhere else (a player, 2026-12-29)
   useEffect(() => {
-    if (id === null) return;
+    if (id === null || lies) return;
     const see = () => setGap((was) => { const at = gapAt(pointer.current.x); return was?.id === id && was.at === at ? was : { id, at }; });
     see();
-    window.addEventListener('pointermove', see);
-    return () => window.removeEventListener('pointermove', see);
-  }, [id, sent, pointer]);
+    const ways = ['pointermove', 'pointerdown'] as const; // a finger that taps the table has not moved there
+    for (const way of ways) window.addEventListener(way, see);
+    return () => { for (const way of ways) window.removeEventListener(way, see); };
+  }, [id, lies, pointer]);
 
   const key = (m: string) => `${table.page!.id} ${m}`, stand = minions.filter((m) => !m.ghost), seen = new Set(stand.map((m) => key(m.id)));
   for (const was of PLACES.keys()) if (!seen.has(was)) PLACES.delete(was);

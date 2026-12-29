@@ -1,14 +1,14 @@
 {
- "commit": "2db228dc61cd565994f42d8066c33b86ba5f7323",
+ "commit": "0f3a05f40964da6c0b4244f6a7738793e2c8a3af",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-29T05:37:49Z",
+ "moved": "2026-12-29T07:11:11Z",
  "news": {
-  "said": "Act 1 is a journey now: from the cattle pens through a drowned forest and past the back of a town to a felled wood, with the first chimneys of the Steelworks behind it.",
-  "at": "2026-12-29T05:37:49Z"
+  "said": "Every act is a journey now, through four places one after another, and each boss waits in a place of his own that you haven't seen before.",
+  "at": "2026-12-29T07:11:11Z"
  }
 }

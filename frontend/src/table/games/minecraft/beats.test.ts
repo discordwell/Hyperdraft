@@ -76,6 +76,12 @@ it('who is felled by the blow back falls in the same moment, and what is gone wi
   expect(ends.at(-1)!.last).toBe(true); // whom nothing wakes falls for good, and that stays a moment of its own
 });
 
+// 29: what fell on you was heard within 1.2 dB over a whole match, one health lost or five.
+it('what falls on you is heard by how much it takes', () => {
+  const heard = (n: number) => told(stand({}, { hills: ['m'] }), [{ is: 'strike', id: 'm', target: 'you', n }, { is: 'player', side: 'you', n, left: 20 - n }], { by: 'foe' })[1].heard;
+  expect([1, 3, 6].map(heard)).toEqual([['graze'], ['hurt'], ['hurt', 'slam']]);
+});
+
 // 29: seventy blows in eight films had one voice, whoever struck.
 it('one hears what a mob is made of as it comes and as it strikes, and people have the plain swing', () => {
   const strikes = (name: string) => told(stand({}, { hills: ['m'] }, { m: { name } }), [{ is: 'strike', id: 'm', target: 'you', n: 2 }, { is: 'player', side: 'you', n: 2, left: 18 }], { by: 'foe' })[0].heard;

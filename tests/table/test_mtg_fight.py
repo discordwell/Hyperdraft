@@ -61,7 +61,16 @@ def test_the_match_is_over_at_the_first_0():
     match = after({"board": ["Burnout Bashtronaut", "Demon Wall"]}, {"life": 1}, "Attack them with Burnout Bashtronaut", "Declare the attack")
     assert [s.kind for s in match.steps].count("damage") == 1 and match.ended, "nor does the second blow follow the first strike"
     match = after({"board": ["Llanowar Elves", "Craterhoof Behemoth", "Badgermole Cub"]}, {"life": 6}, "Attack with everything", "Declare the attack")
-    assert [[n for _, _, n in b["blows"]] for b in struck(match).beats] == [[1], [5, 2]]
+    assert [[n for _, _, n in b["blows"]] for b in struck(match).beats] == [[1], [2], [5]]
+    match = after({"board": ["Llanowar Elves", "Craterhoof Behemoth", "Badgermole Cub"]}, {"life": 1}, "Attack with everything", "Declare the attack")
+    assert len(struck(match).beats) == 1, "nobody strikes after the blow that was enough"
+
+
+# 2026-12-29, a filmer: the blow that won was struck in the same moment as two other fights, and nobody could say who had struck it.
+def test_the_blow_that_ends_the_match_is_the_last_and_alone():
+    match = after({"board": ["Craterhoof Behemoth", "Badgermole Cub", "Llanowar Elves"]}, {"board": ["Demon Wall"], "life": 3}, "Attack with everything", "Declare the attack", bot=Hitter)
+    beats, them = struck(match).beats, side(match, "foe")["id"]
+    assert match.ended and [[n for _, to, n in b["blows"] if to == them] for b in beats] == [[], [1], [2]]
 
 
 def test_nobody_is_hurt_yet_when_a_side_says_it_does_not_block():

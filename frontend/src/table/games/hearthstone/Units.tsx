@@ -85,6 +85,8 @@ function Threat({ who, side }: { who: Who; side: Side }) {
       <Mark sign={kills ? 'skull' : 'sword'} />
       {(then.threat > 0 || !fire(then)) && <Numeral text={String(then.threat)} />}
       {fire(then) > 0 && <i><Mark sign="flame" /><Numeral text={`${then.threat > 0 ? '+' : ''}${fire(then)}`} /></i>}
+      {/* What they hold may come on top of it: read as all there is, 16 stood there and 30 came, 14 of them from three cards of the hand (a player, 2026-12-29). */}
+      {who === 'you' && !kills && board.foe.hand_size > 0 && <i className="hs-more"><Mark sign="card" /><b>?</b></i>}
     </span>
   );
 }
@@ -94,12 +96,12 @@ export function dealing(side: Side, who: Who, next: boolean, kills: boolean, nam
   const fire = side.threat_from_their_hearth ?? 0, by = Number(side.threat_by_power) || 0, there = side.threat - by, theirs = who === 'you', hero = `the hero power (${name(power)})`;
   const all = (what: (string | false)[]) => `With ${what.filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')}`;
   // With the one card out of their fire it is another turn, whose mana may not pay for the power too: so it is told as a whole, and not as so much more.
-  const from = [side.threat_from_their_hearth_by, side.threat_from_their_hearth_burned].flatMap((id) => (id ? name(id) : [])).join(' and ');
+  const from = [side.threat_from_their_hearth_by, side.threat_from_their_hearth_burned].filter(Boolean).join(' and ');
   const sum = fire > 0 ? `${all([there > 0 && 'what is in play', !!side.threat_from_their_hearth_with_power && hero, `${from} from their fire`])}${side.threat ? `. Without ${from} it is ${side.threat}` : ''}`
     : there > 0 && by > 0 ? `${there} with what is in play, ${by} with ${hero}` : there > 0 || by > 0 ? all([there > 0 && 'what is in play', by > 0 && hero]) : '';
   return {
     name: `${theirs ? 'They' : 'You'} can deal ${side.threat + fire} ${next ? 'next turn' : 'this turn'}`,
-    text: `${sum || 'Nothing in play can reach the hero'}. ${kills ? `That is enough to kill ${theirs ? 'you' : 'them'}.` : `Cards in ${theirs ? 'their' : 'your'} hand are not counted.`}`,
+    text: `${sum || 'Nothing in play can reach the hero'}. ${kills ? `That is enough to kill ${theirs ? 'you' : 'them'}.` : `${theirs ? 'What they hold in their hand can come on top of it' : 'Cards in your hand are not counted'}.`}`,
   };
 }
 

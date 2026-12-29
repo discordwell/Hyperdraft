@@ -7,6 +7,15 @@ import { turnsBehind } from '../../../../turning';
 const THINS_MS = 260, FORGOTTEN_MS = 5000;
 let own: HTMLElement | null = null, forgotten: ReturnType<typeof setTimeout> | undefined;
 
+/** The room as it stands, painted things and all. */
+export function pictureOf(room: HTMLElement): HTMLElement {
+  const copy = room.cloneNode(true) as HTMLElement, from = room.querySelectorAll('canvas');
+  copy.querySelectorAll('canvas').forEach((c, i) => {
+    if (from[i].width && from[i].height) c.getContext('2d')?.drawImage(from[i], 0, 0);
+  });
+  return copy;
+}
+
 export function covers(room: HTMLElement): void {
   if (own) return;
   for (const run of room.getAnimations?.({ subtree: true }) ?? []) { // whoever is still on the way is there now
@@ -17,10 +26,7 @@ export function covers(room: HTMLElement): void {
       run.commitStyles();
     } catch { /* it is of something that is not drawn */ }
   }
-  const box = room.getBoundingClientRect(), copy = room.cloneNode(true) as HTMLElement, from = room.querySelectorAll('canvas');
-  copy.querySelectorAll('canvas').forEach((c, i) => {
-    if (from[i].width && from[i].height) c.getContext('2d')?.drawImage(from[i], 0, 0);
-  });
+  const box = room.getBoundingClientRect(), copy = pictureOf(room);
   own = document.createElement('div');
   own.className = 'cats-cover';
   own.setAttribute('aria-hidden', 'true');

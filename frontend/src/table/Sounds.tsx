@@ -136,6 +136,9 @@ function useHandHeard(): void {
     if (!pointer.current.touch) return say('over');
     setTimeout(() => was.current.source === null && was.current.raised === raised && say('over', { gain: 7 }), TAKES_MS); // a finger passes over nothing: the card it touches is meant, and that made no sound on a phone (2026-12-29)
   });
+  // What a finger points out in answer to a question, before a second touch gives it: a card to be thrown away was chosen in silence (Yu-Gi-Oh!, 29 December 2026).
+  const points = pointer.current.touch && !hold ? marked?.id ?? null : null;
+  useEffect(() => { if (points !== null) say('aim'); }, [points]);
   // Every creature a dragged card only passes over ticked, and the last of them right under the drop: heard is where it stops.
   const aimed = useRef(aim);
   useEffect(() => {

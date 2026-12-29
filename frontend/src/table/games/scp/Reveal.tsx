@@ -124,6 +124,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
             {points && <i>+{shown.n}</i>}
             {!points && shown.n > 0 && <i><Sign is="burn" />−{shown.n}</i>}
             {!points && shown.pays > 0 && <i><Sign is="coin" />−{shown.pays}</i>}
+            {shown.arrests && <i><Sign is="crew" />−1</i>}
           </span>
           {points && (shown.burns > 0 || shown.pays > 0) && (
             <span className="scp-reveal-what" data-way={wayOf('guards')}>

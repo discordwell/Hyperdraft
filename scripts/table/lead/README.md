@@ -29,6 +29,7 @@ git lfs pull                                              # the paintings, 2.7 G
 | `goes_on.py open\|check` | before and after a deploy: do the open matches go on |
 | `own_words.py OLD NEW`, then `--live "SENTENCE"` | a sentence only the new build has, and whether the live site shows it: so one knows that a deploy is through |
 | `heavy.sh COMMAND` | three heavy things at a time on this machine; the others wait |
+| `wander.py GAME` | two who choose at random play match after match and every board is drawn: positions that cannot be drawn, moves that break the match or never come back |
 | `kinds.py` | lines that run as plain Python and throw once compiled |
 | `names_gone.py` | names gone from `src/cards`; the deploy refuses more than 30 |
 | `reads_client.py GAME...` | the Python tests that read these games' client |

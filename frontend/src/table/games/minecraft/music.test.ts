@@ -53,7 +53,7 @@ it('a bar that is struck by itself is never "their turn", D on wood; and near yo
   }
   for (const scene of ['day you', 'night you']) {
     const all = play(scene).flat();
-    expect(all.some((n) => n.on === 'box')).toBe(false);
+    expect(all.some((n) => n.on === 'pot')).toBe(false);
     expect(all.filter((n) => n.on === 'thumb' && n.pitch === 55).length).toBeGreaterThan(TEN);
   }
 });

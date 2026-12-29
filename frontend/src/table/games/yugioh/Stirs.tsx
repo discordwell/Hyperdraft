@@ -13,6 +13,8 @@ import type { DuelBoard } from './types';
 /** How often they stir, as a part of the pace, and how long after one another, in ms. */
 const ROUND = 0.33, APART = 70;
 const FALLS = 90;
+/** As long as nobody would notice that they are asked, nothing stirs: only where it really takes them time, ms. */
+const BREATH = 240;
 
 /** A stone that something moves under: its near edge comes up, rattles and drops. `much`: 1 the most there is. */
 const rattle = (much: number, s: number): Keyframe[] => [0, -1, 0.9, -0.8, 0.6, -0.5, 0].map((turn, i, all) => {
@@ -29,14 +31,17 @@ export function Stirs() {
     return still() || typeof at.animate !== 'function' ? null : at.animate(rattle(much, court.s), { duration: ms, delay: i * APART });
   });
   const waits = wait && !wait.decided ? `${board.moment!.cards?.[0]}>${board.moment!.target}` : null;
+  const stirred = useRef(false);
   useEffect(() => {
+    stirred.current = false;
     if (!waits) return;
     let n = 0, moves: (Animation | null)[] = [], next: ReturnType<typeof setTimeout>;
     const round = () => {
+      stirred.current = true;
       moves = stir(Math.min(1, 0.45 + n++ * 0.28), pace * ROUND * 0.8);
       next = setTimeout(round, pace * ROUND);
     };
-    next = setTimeout(round, 40);
+    next = setTimeout(round, BREATH);
     return () => {
       clearTimeout(next);
       moves.forEach((m) => m?.cancel());
@@ -44,7 +49,7 @@ export function Stirs() {
   }, [waits]); // eslint-disable-line react-hooks/exhaustive-deps
   // They lie still: all of them come down at once, and it is quiet for a moment before the blow.
   useEffect(() => {
-    if (!wait?.decided) return;
+    if (!wait?.decided || !stirred.current) return;
     const fall = stones().filter((at) => !wait.by || !at.closest(`[data-thing="${wait.by}"]`));
     fall.slice(0, 3).forEach((at, i) => say('lies', { after: (FALLS - 10 + i * 22) / 1000, gain: -i * 4, pan: panOf(court, footOf(at)?.x ?? 0), theirs: side === 'foe' }));
     if (still()) return;

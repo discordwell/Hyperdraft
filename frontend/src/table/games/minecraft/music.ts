@@ -13,7 +13,7 @@
  * G minor, where its other notes are.
  */
 import type { Music, Note } from '../../audio';
-import { knock, thud } from '../../audio/stuff';
+import { knock } from '../../audio/stuff';
 import { seeded } from '../../audio/synth';
 import { MOBS, wakes, type McBoard, type Side } from './board';
 
@@ -96,11 +96,13 @@ const instruments: Music['instruments'] = {
     for (const [m, dur, peak] of [[1, 0.3, 0.8], [2.31, 0.16, 0.5], [4.1, 0.07, 0.2]] as const) s.tone({ type: 'sine', freq: p * m, at: 0, dur, attack: 0.005, peak });
     s.burst({ at: 0, dur: 0.05, type: 'lowpass', freq: 460, attack: 0.004, peak: 0.4 });
   }) },
-  /** A hand flat on a wooden box. */
-  box: { takes: 2, seconds: 1, draw(s) {
-    s.through([s.filter('lowpass', 900, 0.5)], () => { // short, and the box is heard: a deep soft one is the heart of Depths
-      thud(s, 0, 124, 0.13, 0.8);
-      knock(s, 0, 270, 0.55, 0.035);
+  /** A hand over the mouth of a clay pot: a soft low note that goes up. What falls is a heart (Depths) or a block that is set down here. */
+  pot: { takes: 2, seconds: 0.8, draw(s) {
+    s.through([s.filter('lowpass', 620, 0.5)], () => {
+      const f = s.vary(98, 0.03);
+      s.tone({ type: 'sine', freq: f, to: f * 1.45, at: 0, dur: 0.42, attack: 0.022, hold: 0.04, peak: 0.7 });
+      s.tone({ type: 'triangle', freq: 2 * f, to: 2.9 * f, at: 0, dur: 0.3, attack: 0.026, peak: 0.3 });
+      s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: 420, q: 1.2, attack: 0.03, peak: 0.12 });
     });
   } },
   /** Seeds in a gourd. */
@@ -109,7 +111,7 @@ const instruments: Music['instruments'] = {
   } },
 };
 /** How they stand to each other, dB. */
-const MIX = { bars: -3.5, low: -4, thumb: -8, pipe: -4.5, breath: -11.5, drop: -12, trunk: -9, box: -8.5, seeds: -21 } as const;
+const MIX = { bars: -3.5, low: -4, thumb: -8, pipe: -4.5, breath: -11.5, drop: -12, trunk: -9, pot: -8.5, seeds: -21 } as const;
 type On = keyof typeof MIX;
 
 // The two ladders, and the harmony under them.
@@ -250,7 +252,7 @@ const STROKES: Record<'one' | 'lilt' | 'push' | 'dance' | 'stays', readonly Stro
   dance: [[[0, 1, 0, 0.8], [1, 1, -5, 0.4], [1.5, 5, -2, 0.8], [2.5, 5, -5, 0.4]], [[0, 1, 0, 0.8], [1, 5, -5, 0.4], [1.5, 1, -2, 0.8], [2.25, 1, -7, 0.2], [2.5, 5, -4, 0.4]]],
   stays: [[[0, 1, 0, 0.4], [0.5, 1, -6, 0.4], [1.5, 1, -2, 0.4], [2, 1, -6, 0.4]], [[0, 1, 0, 0.4], [1, 1, -3, 0.4], [2, 1, -3, 0.4], [2.5, 1, -7, 0.4]]],
 };
-/** The hand on the box: the beat and dB. */
+/** The hand on the pot: the beat and dB. */
 const HANDS: Record<'costs' | 'them' | 'both', readonly (readonly [at: number, db: number])[]> = {
   costs: [[0, -3], [1.5, -7]], them: [[0, -2], [1.5, -3], [2.5, -8]], both: [[0, 0], [1, -3], [2, -3]],
 };
@@ -321,7 +323,7 @@ export function begin(seed: number): { bar(scene: string): Note[] } {
       const run = [79, 74, 67, 62, 55];
       (sky === 'night' ? run : run.reverse()).forEach((pitch, i) => say('thumb', i / 2, { pitch, db: 1 - i * 0.6, pan: 0.3 - i * 0.15 }));
       say('pipe', 0, { pitch: 62, long: 2.9, db: -2, pan: -0.1 });
-      if (life !== 'whole' && life !== 'you') HANDS[life].forEach(([at, db]) => say('box', at, { db }));
+      if (life !== 'whole' && life !== 'you') HANDS[life].forEach(([at, db]) => say('pot', at, { db }));
       world = worldOf(is);
       open(true);
       return done();
@@ -343,11 +345,11 @@ export function begin(seed: number): { bar(scene: string): Note[] } {
       for (const [i, pitch] of [held[0], held[2] ?? held[1]].entries()) if (fits(pitch, from, from + long)) say('breath', 0.2 + i * between(0.2, 0.5), { pitch, long: long - 0.8, db: i ? -1.5 : 0, pan: i ? 0.45 : -0.45 });
     }
 
-    // The big bars and the box.
+    // The big bars and the pot.
     const low = life === 'you' ? null : life === 'both' ? 'stays' : life === 'them' ? 'dance' : life === 'costs' ? (now.low === 'lilt' ? 'push' : 'lilt') : door ? now.low && 'one' : now.low;
     if (low) for (const [at, which, db, long] of one(STROKES[low])) say('low', at, { pitch: which === 5 ? fifth(bass) : bass, long, db: db + between(-0.5, 0.5) });
     if (life === 'you') for (let at = (EVERY - (from % EVERY)) % EVERY; at < BEATS; at += EVERY) if (!chance(0.06)) say('thumb', at, { pitch: TONGUE, db: (at ? -1.5 : 0) + between(-1, 0.5), pan: -0.1 });
-    if (life !== 'whole' && life !== 'you') for (const [at, db] of HANDS[life]) if (life !== 'costs' || at === 0 || chance(0.7)) say('box', at, { db: db + between(-0.5, 0.5) });
+    if (life !== 'whole' && life !== 'you') for (const [at, db] of HANDS[life]) if (life !== 'costs' || at === 0 || chance(0.7)) say('pot', at, { db: db + between(-0.5, 0.5) });
     if (run) for (let i = 0; i < 6; i++) say('seeds', i / 2, { db: [0, -6, -3][i % 3] + between(-1, 1), pan: 0.35 });
     else if (life === 'costs') for (const at of [0.5, 2]) say('seeds', at, { db: between(-5, -2), pan: 0.35 });
 

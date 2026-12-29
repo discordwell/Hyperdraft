@@ -17,7 +17,7 @@ const RAYS = [-0.5, 2.7, 0.55, -2.1, 1.5, -1.25, 3.5, 0.05], EACH = 900, FULL = 
 interface Scar { /** How far it is open, 1 to 3. */ open: number; d: string }
 /** The cracks in the stone round a life that is no longer whole. None goes over the water. */
 function scars(court: Court, side: Side, life: number): Scar[] {
-  const { x, z } = court.life[side], lost = Math.max(0, FULL - life);
+  const { x, z } = court.lair[side], lost = Math.max(0, FULL - life);
   return RAYS.slice(0, Math.ceil(lost / EACH)).map((a, i) => {
     const open = Math.min(3, Math.ceil(((lost - i * EACH) / EACH) * 3));
     return { open, d: cracks(court, { x, z }, [{ a, wide: 5 + 2 * open, steps: open + (court.phone ? 1 : 2) }], (at) => (side === 'foe' ? at <= -24 : at >= 24), 7 + i * 131) };
@@ -26,7 +26,7 @@ function scars(court: Court, side: Side, life: number): Scar[] {
 
 export function Relief({ side }: { side: Side }) {
   const court = useCourt(), { board, table } = usePlay<DuelBoard>(), { life } = board[side], deck = table.page?.decks[side].id ?? '', own = useRelief(deck), at = court.relief?.[side];
-  const split = useMemo(() => scars(court, side, life), [court, side, life]), seen = useRef(false), [x, y] = court.project(court.life[side].x, 0, court.life[side].z);
+  const split = useMemo(() => scars(court, side, life), [court, side, life]), seen = useRef(false), [x, y] = court.project(court.lair[side].x, 0, court.lair[side].z);
   const stone = useRef<HTMLCanvasElement | null>(null), late = useRef(!own), had = useRef(life);
   const lay = useCallback((page: HTMLCanvasElement | null) => {
     stone.current = page;

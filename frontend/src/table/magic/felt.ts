@@ -1,4 +1,9 @@
 /** What a blow does to whom it hits and to all that lies round it: larger and louder the more it took. */
+import { fromNow } from '../kit/motion';
+
+/** All that has just been set moving `within` goes by the clock of its sound and its numbers, and not from whenever the browser draws it first: on a busy machine a number fell and the cloth was torn
+ * 0.15 s before the one who strikes had moved. To be called at the end of what sets it moving. */
+export const onTime = (within: Element | null | undefined): void => within?.getAnimations?.({ subtree: true }).forEach((a) => { if (a.startTime === null && a.constructor.name === 'Animation') fromNow(a); });
 
 export type Weight = 'graze' | 'hit' | 'slam';
 export const weigh = (n: number, dies = false): Weight => (dies || n >= 5 ? 'slam' : n <= 1 ? 'graze' : 'hit');

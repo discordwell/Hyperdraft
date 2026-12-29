@@ -34,9 +34,10 @@ export function useSpent(own: RefObject<HTMLElement | null>, s: Site, { coming, 
   const id = coming?.by === 'you' && coming.kind === 'play' && coming.source !== null && shows?.id === coming.source && coming.board.you.graveyard.includes(coming.source) ? coming.source : null;
   useEffect(() => { if (id && landed.current?.id === id) landed.current = null; }, [id, landed]); // held up from there now, and to its pile from where it is held
   const cell = id && cellOf(coming!.board, coming!), place = cell ? s.house.places[placeNumber(cell)] : undefined;
+  const has = (what: string) => coming!.beats.some((b) => (b as unknown as { what: string }).what === what);
   const now: Spent | null = id ? {
-    id, card: coming!.board.cards[id] as Card, at: place ? [(place[0] + place[2]) / 2, (place[1] + place[3]) / 2] : [s.house.size[0] * 0.5, s.house.size[1] * 0.58],
-    burns: !!place && !still() && coming!.beats.some((b) => (b as unknown as { what: string }).what === 'heat'),
+    id, card: coming!.board.cards[id] as Card, at: place ? [(place[0] + place[2]) / 2, (place[1] + place[3]) / 2] : [s.house.size[0] * 0.5, s.house.size[1] * (!s.phone && has('burn') ? 0.8 : 0.58)], // what it burns of theirs is held up over it: it lay on what those cards do (2026-12-29)
+    burns: !!place && !still() && has('heat'),
     laid: grip.current !== 'tap',
   } : null;
   const { shown } = useLeaving(now, BURNS_MS), [x, y] = shown?.at ?? [0, 0];

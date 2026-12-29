@@ -13,7 +13,8 @@ import { Field, useFight } from './Field';
 import { Fight } from './Fight';
 import { artWidth } from './first';
 import { Guessed } from './Guessed';
-import { fetchPaintings, ready } from './paintings';
+import { stands } from './element';
+import { fetchPaintings, paintingOf, ready } from './paintings';
 import { Burns } from './Burns';
 import { Passing } from './Passing';
 import { courtOf, type Court } from './layout';
@@ -24,6 +25,7 @@ import { Shards } from './Shards';
 import { Felt, Life, Piles, Theirs } from './Sides';
 import { Chip, Place3, ends, useCourt } from './Slab';
 import { Sign } from './signs';
+import { useStaged } from './stage';
 import { Stirs } from './Stirs';
 import { thrown } from './thrown';
 import { isHeld } from './held';
@@ -34,6 +36,9 @@ import low from './court-phone.webp';
 import grain from './grain.webp';
 import type { Table as Shown } from '../../useTable';
 import { SIDES, type DuelBoard } from './types';
+
+/** How wide a card of so many is on a phone held sideways: together they fill the hand, and lie hardly over one another. */
+const wideOf = ({ hand }: Court, n: number) => Math.round(Math.max(58, Math.min(92, hand.width / (1 + 0.93 * (n - 1)))));
 
 const FLOORS = { court: noon, 'court-phone': low };
 
@@ -71,7 +76,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       {turned && table.shows && <div className="yg-rays" data-by={turned} />}
       <Chain turned={turned} />
       <Guessed />
-      <div className="yg-hand" style={{ ...court.hand, '--n': board.you.hand.length } as CSSProperties}><Hand fan={court.phone ? 7 : 3} without={asked ? [...answers, ...zone('you.hand').flatMap((c) => (c.ghost ? [c.id] : []))] : undefined}>{(c) => <HandCard id={c.id} />}</Hand></div>
+      <div className="yg-hand" style={{ ...court.hand, '--n': board.you.hand.length, ...(court.short && { '--t-card-w': `${wideOf(court, board.you.hand.length)}px` }) } as CSSProperties}><Hand fan={court.phone ? 7 : 3} without={asked ? [...answers, ...zone('you.hand').flatMap((c) => (c.ghost ? [c.id] : []))] : undefined}>{(c) => <HandCard id={c.id} />}</Hand></div>
       {asked ? <Question answers={answers} /> : <div className="yg-corner" style={{ ...court.controls }}><Controls className="yg-controls" /></div>}
       <Passing board={board} beat={table.beat} step={table.coming ?? table.step} landed={landed} court={court} el={el} cast={castOf(board, table)} />
       <Tray />
@@ -79,9 +84,21 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <div className="yg-grit" data-of="chips" aria-hidden />
       <Shards />
       <Thrown />
+      <StandsUp />
       <Dealt />
     </div>
   );
+}
+
+/** What you play yourself is as large a thing as what they play: it stands up out of its stone as it goes off (`stands`). */
+function StandsUp() {
+  const { board, table, el } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string; who?: string } | null, id = beat?.what === 'play' && (beat.who ?? 'you') === 'you' ? beat.card : undefined, card = id ? board.cards[id] : undefined;
+  const now = id && card && !isHeld(card, 'you', board) && !table.lookingBack ? `${table.coming?.n}.${id}` : null;
+  useLayoutEffect(() => {
+    const court = document.querySelector('.yg-court'), at = now && (el(`thing:${id}`)?.querySelector('.yg-top') ?? el(`thing:${id}`))?.getBoundingClientRect(), painting = card?.art ? paintingOf(card.art) : null;
+    if (court && at && at.width && painting && !still() && typeof court.animate === 'function') stands(court, painting, '#ffe08a', at);
+  }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }
 
 /** A card you play goes from where you let it go to where it lies while it works; one that lay on the court has not left its hollow. */
@@ -180,10 +197,10 @@ export function Table({ board }: BoardProps<DuelBoard>) {
   useEffect(() => fetchPaintings(board, court.phone), [board, court.phone]);
   const comes = table.coming?.board as DuelBoard | undefined; // whoever comes out of an extra deck has not been seen before
   useEffect(() => { if (comes) fetchPaintings(comes, court.phone); }, [comes, court.phone]);
-  const dull = isDull(table);
+  const dull = isDull(table), staged = useStaged(court);
   return (
-    <Place3.Provider value={court}>
-      <div ref={own} className="yg" data-phone={court.phone ? '' : undefined} data-short={court.short ? '' : undefined} data-dull={dull ? '' : undefined} style={{ '--s': `${court.s}px`, '--yg-line': `${court.controls.top}px`, '--yg-under': `${court.H - court.controls.top - court.controls.height}px` } as CSSProperties}><Scene board={board} court={court} /></div>
+    <Place3.Provider value={staged}>
+      <div ref={own} className="yg" data-phone={court.phone ? '' : undefined} data-short={court.short ? '' : undefined} data-staged={staged.staged} data-dull={dull ? '' : undefined} style={{ '--s': `${court.s}px`, '--yg-line': `${court.controls.top}px`, '--yg-under': `${court.H - court.controls.top - court.controls.height}px` } as CSSProperties}><Scene board={board} court={court} /></div>
     </Place3.Provider>
   );
 }

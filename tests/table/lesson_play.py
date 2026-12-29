@@ -73,7 +73,7 @@ def _is(what: str, id: Optional[str], boards: Iterable[dict[str, Any]]) -> bool:
     if id is None:
         return False
     for board in boards:
-        if re.match(r"(you|foe)\.", what):
+        if re.match(r"(you|foe|points)\.", what):
             here = _at(board, what)
             if id in (here if isinstance(here, (list, tuple)) else [here]):
                 return True
