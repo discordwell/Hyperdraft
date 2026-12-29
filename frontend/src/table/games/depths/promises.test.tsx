@@ -438,6 +438,18 @@ it('counts up what falls together, writes a blow that falls by itself alone, and
   document.querySelectorAll('.dp-took').forEach((e) => e.remove());
 });
 
+// The second volley of a match was taken off what the first had found: five torpedoes at 20 made it 23, 22, 21, 19, 16 (29).
+it('takes each torpedo of a volley off the hull that stood there, volley after volley, and it never rises under a blow', () => {
+  const board = document.createElement('div'), sea = { above: () => ({ x: 0, y: 0 }), follow: () => {} };
+  board.innerHTML = '<i data-thing="v1"><span class="dp-hull"><i class="dp-plate"><b>25</b></i></span></i>';
+  const plate = board.querySelector('b')!, read = (n: number) => sharesOf({ n, sinks: false }, n).map((of) => { says(board, sea, 'v1', -of.n, of.sofar); return Number(plate.textContent); });
+  expect(read(3)).toEqual([24, 23, 22]);
+  plate.textContent = '20'; // and something else took two
+  expect(read(5)).toEqual([19, 18, 17, 16, 15]);
+  says(board, sea, 'v1', -6);
+  expect(plate.textContent).toBe('9'); // one blow by itself is there on the picture it strikes
+});
+
 const oneStep = (more: object, board: DepthsBoard = dealt) => ({ n: 1, by: 'you', label: '', source: null, targets: [], placement: null, undoes: null, beats: [], board, ...more }) as unknown as Step<DepthsBoard>;
 const toldTo = (all: Step<DepthsBoard>[], n: number) => tellingOf(all as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => true, waited: 0, still: 0 });
 
