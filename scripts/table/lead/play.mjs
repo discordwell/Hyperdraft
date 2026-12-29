@@ -21,9 +21,11 @@ const base = /^\d+$/.test(port) ? `http://127.0.0.1:${port}` : port, FILM = Bool
 const { page, touch, shot, problems, close } = await open({ size })
 /** A card hangs on the pointer and is drawn by nobody: for twenty minutes on 29 December 2026 it was so in all twelve games, and every match by program was green. */
 const unseen = () => page.evaluate(() => {
-  const card = document.querySelector('.t-held:not([hidden]) .t-held-card'); let shows = card ? 1 : null
-  for (let e = card; e; e = e.parentElement) { const is = getComputedStyle(e); shows *= is.visibility === 'hidden' || is.display === 'none' ? 0 : Number(is.opacity) }
-  return shows !== null && shows < .5 && !document.querySelector('.t-board .dp-ghost') // in Depths it is the boat already
+  const card = document.querySelector('.t-held:not([hidden]) .t-held-card'), id = card?.closest('.t-held').dataset.card
+  const shows = (el) => { let much = 1; for (let e = el; e; e = e.parentElement) { const is = getComputedStyle(e); much *= is.visibility === 'hidden' || is.display === 'none' ? 0 : Number(is.opacity) } return el.getBoundingClientRect().width || el === card ? much : 0 }
+  if (!card || shows(card) >= .5) return false
+  // In Depths it is the boat already, and in Yu-Gi-Oh! the stone, where it will stand.
+  return !document.querySelector('.t-board .dp-ghost') && ![...document.querySelectorAll('.t-board [data-ghost]')].some((e) => e.dataset.thing === id && shows(e) >= .5)
 }).catch(() => false)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), looks = [], sent = [], said = new Map(), stands = new Map()
 const tell = (what) => said.set(what, (said.get(what) ?? 0) + 1)
