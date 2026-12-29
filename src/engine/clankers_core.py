@@ -1191,7 +1191,8 @@ def _refused_on(s: State, i: int) -> list[tuple[Move, str]]:
                     if (why := _no_room(r, c) or _dear(seat, price(s, i, c, r, yard=kind == "yard")))]
     out += [(("climb", d.id, r.id), why) for d in seat.floor if d.card.kind != CHASSIS and d.ready and not d.used and d.id in up
             for r in seat.floor if r is not d and (why := _no_room(r, d.card))]
-    return out
+    # Pulled at right after it had been welded on, a drone stayed where it was, and not a word was given (two new players, 2026-12-29).
+    return out + [(("down", p.id), "It came onto this robot this turn, and stays until your next one") for r in seat.floor for p in r.parts if p.card.drone and p.used]
 
 
 def _no_room(r: Robot, c: Card) -> Optional[str]:

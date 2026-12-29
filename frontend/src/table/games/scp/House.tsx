@@ -222,8 +222,8 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
               {((n: ReactNode) => (more ? <MoveButton move={more} twice className="scp-bare">{n}</MoveButton> : n))(<><Sign is="heat" />{breaking ? <span className="t-stat"><span className="t-now">{cell.heat}</span></span> /* the card is gone then, and a 0 stood beside nothing (2026-12-27) */ : <Stat of={`cells.${place - 1}.heat`} good={guards ? 'up' : 'down'} label="Heat" />}{monster && <i>/{card.need}</i>}</>)}
             </span>
             {guards && sees && !monster && <span className="scp-cut scp-bait" data-say={SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by)}><Sign is="burn" /><Stat of={`cells.${place - 1}.lie_burns`} floats={false} label="This lie burns" /></span>}
-            {guards && monster && !card.nights && <span className="scp-nights" data-none="" data-say={SAYS.noNight}><Sign is="moon" /></span>}
-            {!!card?.nights && <span className="scp-nights" data-say={SAYS.nights(card.nights)}>{Array.from({ length: Math.min(card.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
+            {guards && (trade || (monster && !card.nights)) /* what is traded in is laid this turn: four moons stood on under it (2026-12-29) */ && <span className="scp-nights" data-none="" data-say={SAYS.noNight}><Sign is="moon" /></span>}
+            {!!card?.nights && !trade && <span className="scp-nights" data-say={SAYS.nights(card.nights)}>{Array.from({ length: Math.min(card.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </>
         )}
       </div>
