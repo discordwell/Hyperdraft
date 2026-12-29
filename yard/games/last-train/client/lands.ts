@@ -20,6 +20,7 @@ const ROAD = {
 
 /** The land a boss waits in, where he has one of his own. */
 const BOSS = {
+  a1_hangman: "siding",
   a1_queen: "landing",
   a1_show: "bottles",
 } as const satisfies Readonly<Record<string, string>>;
@@ -78,6 +79,7 @@ export const PLATES: Readonly<Record<LandId, string>> = {
   stumps: "bg/low_country/stumps",
   flats: "bg/steerworks/flats",
   rims: "bg/over_the_moon/trestles",
+  siding: "bg/low_country/siding",
   landing: "bg/low_country/landing",
   bottles: "bg/low_country/bottles",
 };
