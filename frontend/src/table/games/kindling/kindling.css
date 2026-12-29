@@ -459,7 +459,6 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 .kin-fx > span { display: contents; }
 .kin-sprite { display: block; width: 100%; height: 100%; overflow: visible; object-fit: contain; }
 .kin-sprite g { stroke: #fff8e6; stroke-width: 5; paint-order: stroke; stroke-linejoin: round; }
-.kin-sprite:is([data-of=web], [data-of=ring], [data-of=lash]) g { stroke: none; filter: drop-shadow(0 1px 2px #2a224099); }
 /* The painted strikes (`Strike.tsx`): each lies with its head at the point it goes to. Before its moment none is seen (`forwards`, not `both`). */
 .kin-strike { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: var(--head) 50%; }
 .kin-strike > :is(img, canvas) { display: block; width: 100%; height: auto; }
@@ -518,7 +517,6 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 @keyframes kin-in-it { 0% { opacity: 0; } 10% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; } }
 .kin-dims { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(circle at var(--x) var(--y), #0b103000 calc(var(--r) * .3), #0b1030a8 calc(var(--r) * 1.7)); animation: kin-dims .62s var(--after) both; }
 @keyframes kin-dims { 0% { opacity: 0; } 7% { opacity: 1; } 48% { opacity: 1; animation-timing-function: ease-out; } 100% { opacity: 0; } }
-.kin-sprite[data-of=puff] g { stroke: none; opacity: .82; filter: blur(2px); }
 .kin-thrown { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); opacity: 0; animation: kin-fly .33s both linear; }
 @keyframes kin-fly { 0% { opacity: 0; transform: translate(var(--x0), var(--y0)) rotate(var(--r0)) scale(.4); } 12% { opacity: 1; } 50% { transform: translate(var(--xm), var(--ym)) rotate(calc((var(--r0) + var(--r1)) / 2)) scale(1); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) rotate(var(--r1)) scale(1); } }
 .kin-thrown[data-act=at] { animation: kin-stamp .3s both cubic-bezier(.2, 1.4, .4, 1); }
