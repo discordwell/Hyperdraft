@@ -7,6 +7,7 @@ import { beat, goesOn, leaves, tell } from './beats';
 import { DEPTH_NAMES, canFire, isBoat, sideOf, type Card, type DepthsBoard } from './board-state';
 import { Face } from './Face';
 import { Ending } from './Ending';
+import { Story } from './Story';
 import { DoorSea, Hidden, Path } from './Screens';
 import { Eye, Plate, Price, withSigns } from './signs';
 import lesson from './lesson.json';
@@ -58,6 +59,7 @@ export default defineGame<DepthsBoard>({
   Board,
   Face,
   Ending,
+  Story,
   Picture: DoorSea,
   DeckFace: ({ deck }) => <Painting art={deck.art} width={320} />,
   intro: [
