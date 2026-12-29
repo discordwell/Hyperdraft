@@ -62,7 +62,10 @@ export function plateOn(places: Places, at: P3, up: number): Box {
 /** So wide are a mob's two numbers with their signs and the line around them (minecraft.css), and a little air. `line`: every mob of a row has its own under it on one line as long as
  * there is so much room for each; they draw closer for it, and only where there is less every second one goes a line higher (`high`). `least`: closer they lose their signs. All of it px. */
 export const PLATE = { small: { whole: 57, legible: 44, least: 38, line: 22 }, large: { whole: 90, legible: 56, least: 42, line: 30 } };
-export const plateFor = ({ phone, tight }: Places) => PLATE[phone || tight ? 'small' : 'large'];
+/** On a phone held sideways a pair does without its two signs before it goes to a second line, which lay across the bodies: white is what it deals, red what it has left
+ * (29 December 2026). So much each, or there is no air between two pairs and three of them are one strip, "0 1 2 3 5 5" (27 December). */
+const LOW_PLATE = { ...PLATE.small, legible: 33 };
+export const plateFor = ({ phone, tight }: Places) => (!phone && tight ? LOW_PLATE : PLATE[phone ? 'small' : 'large']);
 
 /** A player, whoever they are and whatever they come to wear: nobody changes places for a sword. */
 const PLAYERS = [hero('raider'), hero('raider', { weapon: 'Diamond Sword', armor: 'Diamond Armor' })];
