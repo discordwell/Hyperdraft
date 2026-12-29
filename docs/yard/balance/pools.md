@@ -11,14 +11,14 @@ Counted on 29 December on Hard, Make Them Work! with the encounters of that afte
 
 1. **One cannot count on a certain card, but on a kind of card.** A run of ours shows 53 to 98 cards, one of the Spire's 90. But eight of our pools hold about 100 to 200 cards, and its one holds 72. So in those
    a given common comes in four to six of ten runs and not in nine, and a common taken in Act 1 is shown once more in 30 to 60 of 100 runs and not in 85. The far end is Harrow: a given one of its 111 uncommons comes
-   in 2.7 of ten, and after Act 1 in two. Yet cards of one *kind of deck* come as often as in the Spire, 10 to 23 a run against 12, for our kinds are larger. So a deck here is built round a
+   in 2.7 of ten, and after Act 1 in two. Yet cards of one *kind of deck* come about as often as in the Spire, mostly 10 to 23 a run against 12, for our kinds are larger. So a deck here is built round a
    kind. A card that wants a second one of itself, or one certain other, is hardly ever a plan, but where one can ask for it (Opal Finch in Harrow).
 2. **In five games a rare is seen oftener than a common:** Santa Claude, Make Them Work!, Put It Down, Mothlight, Delve. A boss pays three rares, and there are 7 to 20 of them. In the first three a given rare
    comes in more than seven of ten runs: that is a card one can count on.
-3. **Make Them Work! has the shortest first act of all,** 6 stops with 4 offers and 14 cards, of which 5 join. The others show 22 to 34. Its later acts are longer (7, 8 and 9 stops), so nothing can be begun
-   until the second. All of Delve's acts are short, 7 stops: a run shows two of its cards in five, and a deck gets 15 in the whole run.
-4. **HOLD FAST's ship is built in Act 1.** Of 18 parts that join her, 14 do so there; elsewhere it is a third to a half. As Act 2 begins her racks are full (0.8 of 16 empty), and she has 21 parts from there to
-   the end. In Acts 2 and 3 she is shown as many again and takes four or five, each in another's place.
+3. **Make Them Work! has the shortest first act of all,** 6 stops with 4 offers and 14 cards, of which 5 join. The others show 22 to 34. Its later acts are longer (7, 8 and 9 stops), so little can be begun
+   before the second. All of Delve's acts are short, 7 stops: a run shows two of its cards in five, and a deck gets 15 in the whole run.
+4. **HOLD FAST's ship is built in Act 1.** Of 18 parts that join her, 14 do so there; elsewhere it is a third to a half. As Act 2 begins her racks are full (0.8 of 16 empty, in 12 runs that were fought), and she has 21 parts
+   from there to the end. In Acts 2 and 3 she is shown as many again and takes four or five, each in another's place.
 5. **What is the same in every run is seldom the cards.** Pelagic has 7 plain fights an act and a run meets 6 of them, so a given one comes in 8.5 of ten runs (the Spire 4, our others 1 to 5). Each of
    Ponderous' 17 parts comes in nine of ten, each of the 20 people of Make Them Work! in nine, three times a run, and each of Put It Down's 15 things in eight.
 
@@ -26,12 +26,12 @@ Moult and Everybody Back In stand nearest to the Spire.
 
 ## What one could change
 
-Proposals, each for the game's lead. A longer act gives cards and takes health, so its foes are set again after it.
+Proposals, each for the game's lead; but for the two that were tried, their numbers are sums. A longer act gives cards and takes health, so its foes are set again after it.
 
 | Game | What | Why |
 |---|---|---|
 | Make Them Work! | Two more stops in Act 1, one of them a fight | Tried in a copy: 19 cards on 5 or 6 offers in Act 1, 7 or 8 join instead of 5. He likes the longer acts |
-| | Ten more rares, or bosses that pay one rare and two others | A given rare in about 5 of ten runs instead of 7 |
+| | Ten more rares, or bosses that pay one rare and two others | A given rare in 5 or 6 of ten runs instead of 7 (a sum, not tried) |
 | | Each city has people of its own, and a run meets 12 of the 20 | Who comes along is then another row each time |
 | Delve! | Two more stops in each act | Tried in a copy: 71 cards instead of 56, 19 join instead of 15, a given common in 4.8 of ten |
 | Pelagic | Five more plain fights an act | A given one in 5 of ten runs. Its cards need nothing |
