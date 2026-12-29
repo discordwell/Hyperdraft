@@ -1276,6 +1276,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
   .scp-hand .scp-card-art .t-painting { filter: brightness(1.32) contrast(1.04); }
   .scp-ways { top: auto; bottom: 7px; right: calc(50% - 390px + 92px); gap: 8px; }
   .scp .scp-ways .scp-tape { min-height: 42px; padding: 0 .8em; font-size: 14.5px; }
+  .scp-ways:has(> :nth-child(3)) { gap: 5px; } .scp .scp-ways:has(> :nth-child(3)) .scp-tape { padding: 0 .5em; font-size: 14px; } /* the third ran under Undo (2026-12-29) */
   .scp-figure .scp-tag { bottom: 58px; }
   .scp-take > .scp-tape { bottom: -46px; padding: .6em 1em .5em; font-size: 14px; } /* under the card that has grown, and not on its signs */
 }
@@ -1351,10 +1352,13 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-story-one > b span { display: inline-flex; align-items: center; color: var(--t-ink-2); }
 .scp-story button { min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: 12.5px/1.2 var(--t-font); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 @keyframes scp-turned { from { opacity: 0; transform: perspective(400px) rotateY(88deg); } to { opacity: 1; transform: none; } }
+.scp-hand .t-hand-card:has(> .scp-fated:not([data-is=gone])) { z-index: 40 !important; } /* the next card lay over what it brings (2026-12-29) */
 .scp-hand .t-hand-card > .scp-fated { position: absolute; z-index: 2; left: 50%; top: 33%; width: auto; height: auto; translate: -50% -50%; display: inline-flex; align-items: center; gap: .1em; padding: .22em .4em .14em; border-radius: calc(5 * var(--u)); background: #26241c; color: #ffe873; font: 700 calc(var(--t-card-w) * .27) / 1 var(--t-display); pointer-events: none; }
 .scp-hand .t-gathered { display: none; } .scp-hand .t-hand-card[data-gathered]:not([data-raised]) > .scp-fated { left: 27%; filter: none; } /* the bin is what it is marked for */
 .scp-hand .t-hand-card > .scp-fated:is([data-is=burn], [data-is=gone]) { color: #ffb09a; font-size: calc(var(--t-card-w) * .34); }
 .scp-hand .t-hand-card > .scp-playit { position: absolute; z-index: 2; left: 50%; top: 38%; width: auto; height: auto; translate: -50% -100%; rotate: -2deg; } /* over its own picture: over the card lies a cell */
+.scp-playit.scp-playit:has(> .scp-why) { width: 94%; top: 52%; rotate: none; }
+.scp .scp-playit > .scp-tape.scp-why, .t-held .scp-playit > .scp-tape.scp-why { display: block; padding: .5em .5em .4em; background: #ded8c6; color: #3a372c; font-size: max(11.500px, calc(var(--t-card-w) * .1)); line-height: 1.14; white-space: normal; text-align: center; text-wrap: balance; }
 .scp .scp-playit .scp-tape { font-size: calc(13 * var(--u)); min-height: calc(30 * var(--u)); }
 .scp-vault-n { display: flex; align-items: center; justify-content: flex-end; gap: .22em; font-size: calc(17 * var(--u)); }
 .scp-vault-n i { opacity: .65; font-size: .8em; }
