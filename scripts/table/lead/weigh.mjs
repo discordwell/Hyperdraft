@@ -1,13 +1,16 @@
 // weigh.mjs PORT [GAME...]   How long somebody waits, and for which files: the first page, the door, the first hand, the last page; then the same on a second visit.
 //   A phone's line (10 Mbit/s, 60 ms) and a processor four times slower, nothing kept from before; the pixels of real screens (desk 2, phone 3).
 //   SIZES="desk side"   which.   FILES=12: so many of the largest files are named.   OUT=DIR: DIR/GAME-SIZE.json with every file, for a comparison.   LINE=10 CPU=4
-//   BUDGET=1: one line a game, against `weigh.json` beside this file; what is over it is said. It never fails: advice.
+//   BUDGET=1: one line a game, against `weigh.json` beside this file (MB: `way` from the press on its picture to the first hand, `then` in the twelve seconds after that); what is over it
+//   is said. It never fails: advice. Bytes, for they are exact; the seconds of a crowded machine differ threefold from hour to hour.
+// Scripts and styles as the build packs them: `node press.mjs dist/assets` first, or they weigh four times as much here as on the site.
 // "Stands": it can be pressed, every picture and typeface on the page has come, and nothing says it is still arriving. The last page is reached by giving up at the first hand:
 // the worst case, for whoever plays a match has given the page ten minutes to fetch it.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
 
 const { chromium } = createRequire(join(process.env.PLAYWRIGHT_FROM ?? process.cwd(), 'x.js'))('playwright')
 const [, , port, ...named] = process.argv, base = `http://127.0.0.1:${port}`, games = named.length ? named : ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp']
@@ -34,7 +37,14 @@ async function weigh(game, form) {
     cdp.on('Network.requestWillBeSent', (e) => { if (/^https?:/.test(e.request.url)) files.set(e.requestId, { url: e.request.url, asked: phase, bytes: 0, kept: false, type: e.type }) })
     cdp.on('Network.requestServedFromCache', (e) => { const f = files.get(e.requestId); if (f) f.kept = true })
     cdp.on('Network.dataReceived', (e) => { const f = files.get(e.requestId); if (f) f.bytes += e.encodedDataLength })
-    cdp.on('Network.loadingFinished', (e) => { const f = files.get(e.requestId); if (f && !f.kept) { f.bytes = Math.max(f.bytes, e.encodedDataLength); f.came = phase } })
+    cdp.on('Network.loadingFinished', async (e) => {
+      const f = files.get(e.requestId)
+      if (!f || f.kept) return
+      f.bytes = Math.max(f.bytes, e.encodedDataLength); f.came = phase
+      if (!/\/api\/(?!pic)|\/$|\/(draft|play)\//.test(new URL(f.url).pathname) || f.bytes < 2000) return
+      const { body } = await cdp.send('Network.getResponseBody', { requestId: e.requestId }).catch(() => ({ body: '' })) // the site's front packs these on the way, the server here does not: they weigh what is packed
+      if (body) f.bytes = Math.min(f.bytes, gzipSync(body).length)
+    })
     const bytes = () => [...files.values()].reduce((n, f) => n + (f.kept ? 0 : f.bytes), 0)
     const stands = async (name, ask, press) => {
       phase = name
@@ -70,9 +80,11 @@ for (const form of (process.env.SIZES ?? (budget ? 'side' : 'desk side')).split(
   const one = await weigh(game, form)
   if (process.env.OUT) { mkdirSync(process.env.OUT, { recursive: true }); writeFileSync(join(process.env.OUT, `${game}-${form}.json`), JSON.stringify(one, null, 1)) }
   if (budget) {
-    const way = one.visits[0].phases.filter((p) => ['door', 'first hand'].includes(p.name)), ms = way.reduce((n, p) => n + (p.ms ?? MOST_MS), 0), weighs = way.reduce((n, p) => n + p.bytes, 0), of = budget[game] ?? budget.any
-    const over = [ms / 1000 > of.seconds && `${s(ms)} s, meant are ${of.seconds}`, weighs / 1e6 > of.mb && `${mb(weighs)} MB, meant are ${of.mb}`].filter(Boolean)
-    console.log(over.length ? `ADVICE ${game} (${form}): its way in takes ${over.join('; ')}. Largest: ${one.visits[0].files.filter((f) => ['door', 'first hand'].includes(f.asked)).slice(0, 4).map((f) => `${f.url.split('/').pop().slice(0, 60)} ${mb(f.bytes)}`).join(', ')}` : `${game} (${form}): its way in ${s(ms)} s, ${mb(weighs)} MB, within what is meant`)
+    const by = Object.fromEntries(one.visits[0].phases.map((p) => [p.name, p])), way = [by.door, by['first hand']], weighs = way.reduce((n, p) => n + p.bytes, 0) / 1e6, then = by['after the first hand'].bytes / 1e6, of = { ...budget.any, ...budget[game] }
+    const over = [weighs > of.way && `its way in weighs ${weighs.toFixed(1)} MB, meant are ${of.way}`, then > of.then && `${then.toFixed(1)} MB follow in the first seconds of the match, meant are ${of.then}`].filter(Boolean)
+    const largest = one.visits[0].files.filter((f) => f.asked !== 'first page' && f.asked !== 'last page').slice(0, 4).map((f) => `${f.url.split('/').pop().replace(/-[\w-]{8}(?=\.)/, '').slice(0, 60)} ${mb(f.bytes)}`).join(', ')
+    const took = `${s(way.every((p) => p.ms !== null) ? way.reduce((n, p) => n + p.ms, 0) : null)} s here`
+    console.log(over.length ? `ADVICE ${game} (${form}): ${over.join('; ')} (${took}). Largest: ${largest}` : `${game} (${form}): ${weighs.toFixed(1)} MB on the way in, ${then.toFixed(1)} MB after it, within what is meant (${took})`)
     continue
   }
   console.log(said(one).join('\n'))

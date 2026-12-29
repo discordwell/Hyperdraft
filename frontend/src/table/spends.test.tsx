@@ -165,6 +165,20 @@ describe('what is taken up', () => {
     spies.forEach((spy) => spy.mockRestore());
   });
 
+  // 29, Clankers on a phone: a tapped card jumps 45 px for a moment, the second of two quick taps went after it onto the table, and that played it.
+  it('is not played by the second of two quick taps, which goes where the card is seen to jump', async () => {
+    await sit();
+    press(el('rock'), 'touch', 30, 300);
+    await later(180);
+    press(table(), 'touch', 32, 252);
+    await later(400);
+    expect([held('rock'), made()]).toEqual([undefined, []]);
+    press(el('rock'), 'touch', 30, 300);
+    await later(400);
+    press(table(), 'touch', 200, 80);
+    await waitFor(() => expect(made()).toEqual(['rock']));
+  });
+
   // 29, Nine Fires and Kindling on a phone: the tap on the attacker that would win the match showed nothing, for a finger aims at nothing before it presses.
   it.each(BY)('says that it wins as soon as it is taken up, and no longer once it is let go: %s', async (by) => {
     server.preview = { ok: true, sure: true, won: true, board: board({}, { units: [] }) };
@@ -343,14 +357,14 @@ describe('a button', () => {
   // 29, the class of it, in all twelve: whatever the big button said a moment ago, the same place pressed again ends no turn. Nine Fires' player came 1.7 s after the second tap on his target.
   const big = () => document.querySelector<HTMLElement>('.t-controls .t-end')!;
   it.each<[string, number[], () => Promise<void>]>([
-    ['the word itself was pressed', [120, 300], async () => {
+    ['the word itself was pressed', [120], async () => {
       for (const id of ['bolt', 'imp']) { press(el(id), 'touch', 30, 200); await later(400); }
       press(big(), 'touch', 600, 500);
     }],
-    ['a second tap on the target played it', [120, 900, 700], async () => {
+    ['a second tap on the target played it', [1700], async () => {
       for (const id of ['bolt', 'imp', 'imp']) { press(el(id), 'touch', 30, 200); await later(400); }
     }],
-    ['what was held was let go over the hand', [120, 900, 700], async () => {
+    ['what was held was let go over the hand', [1700], async () => {
       const row = document.querySelector('[data-hand]')!;
       lies(row, 0, 250, 600, 100);
       pull(el('bolt'), table(), 'touch');
@@ -359,7 +373,7 @@ describe('a button', () => {
       point('pointermove', window, 300, 300, 'touch');
       letGo('touch', [300, 300]);
     }],
-    ['a question was answered on the table', [120, 900, 700], async () => {
+    ['a question was answered on the table', [1700], async () => {
       press(el('imp'), 'touch', 30, 200);
       await later(400);
       if (!made().length) press(el('imp'), 'touch', 30, 200);
@@ -369,15 +383,15 @@ describe('a button', () => {
     server.moved = page([step(1)], [HIT, END]);
     await sit(/question/.test(how) ? 'imp' : undefined);
     await plays();
-    for (const ms of at) {
+    for (const ms of [...at, 150]) { // and the second of two quick ones there does not mean it either
       await later(ms);
       press(big(), 'touch', 600, 500);
       await later(20);
       expect(made()).not.toContain('end');
     }
-    await later(2600);
+    await later(450);
     expect(big()).toHaveTextContent('End turn');
-    press(big(), 'touch', 600, 500);
+    press(big(), 'touch', 600, 500); // pressed again after it has shaken its head: that means it
     await waitFor(() => expect(made()).toContain('end'));
   });
 
@@ -491,7 +505,7 @@ describe('a button', () => {
     press(end(), 'mouse', 700, 500);
     await later(100);
     expect(made()).toEqual([]);
-    await later(2000);
+    await later(600);
     press(end(), 'mouse', 700, 500);
     await waitFor(() => expect(made()).toEqual(['end']));
   });

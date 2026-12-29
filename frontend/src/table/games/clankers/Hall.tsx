@@ -10,7 +10,7 @@ import { Cutout } from './Machine';
 import { dust } from './paints';
 import { fetchForDoor, fetchPhotographs } from './pictures';
 import { nowOf, settles } from './strike';
-import { SHOPS, type Card, type Shop } from './types';
+import type { Card, Shop } from './types';
 
 /** How heavily each comes down, as its body on the table would (`bulkOf`): a deck says nothing of it. */
 export const HEAVY: Record<Shop, number> = { forge: 0.92, bulwark: 0.83, ethos: 0.58, mirth: 0.5 };
@@ -30,7 +30,7 @@ function Half({ shop, side, phone }: { shop: Shop; side: 'left' | 'right'; phone
 export function DoorHall({ you, foe }: { you: string; foe: string }) {
   const [mine, theirs] = [you, foe].map((id) => id as Shop), phone = usePhone();
   const line = useRef<HTMLDivElement>(null), cart = useRef<HTMLDivElement>(null), was = useRef({ you, foe });
-  useEffect(() => void fetchForDoor([mine, theirs], phone, SHOPS), [mine, theirs, phone]);
+  useEffect(() => void fetchForDoor([mine, theirs], phone), [mine, theirs, phone]);
   useLayoutEffect(() => {
     const side = was.current.you !== you ? 'you' : was.current.foe !== foe ? 'foe' : null, crane = cart.current?.parentElement;
     was.current = { you, foe };

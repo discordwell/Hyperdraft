@@ -1,5 +1,6 @@
 /** The painted strikes: one for each thing that flies, and a large one for each light the vast strike with. A strike without a painting is drawn (`sprites.tsx`). */
-import { BLOWS, type Sprite, type Thrown } from './blows';
+import { hasCome } from '../../kit/soon';
+import { BLOWS, JAWS, type Sprite, type Thrown } from './blows';
 import type { Card, Light } from './types';
 
 const PAINTED = Object.fromEntries(Object.entries(import.meta.glob<string>('./strikes/*.webp', { eager: true, query: '?url', import: 'default' })).map(([path, url]) => [path.slice('./strikes/'.length, -'.webp'.length), url]));
@@ -26,7 +27,7 @@ const TINT: Record<string, string> = {
   'blade #c22a45': 'hue-rotate(-48deg) saturate(1.5) brightness(.8)', 'thorn #a273ea': 'hue-rotate(215deg) brightness(1.2)', 'thorn #3a2f52': 'saturate(.4) brightness(.7)',
 };
 /** Whether `Strike` draws it: it has a painting, and that has a way to land. What bursts out of the enemy is many small things, but for the rings. */
-export const isPainted = ({ sprite, act }: Pick<Thrown, 'sprite' | 'act'>): boolean => !!KIND[nameOf(sprite) ?? ''] && (act !== 'burst' || sprite === 'ring');
+export const isPainted = ({ sprite, act }: Pick<Thrown, 'sprite' | 'act'>): boolean => !!KIND[nameOf(sprite) ?? ''] && (act !== 'burst' || sprite === 'ring') && hasCome(painted(sprite)!);
 export function strikesAs(of: Sprite, colour: string | undefined): { kind: Kind; tint?: string } {
   const kind = KIND[nameOf(of) ?? ''];
   return { kind, tint: TINT[`${kind} ${colour}`] };
@@ -54,6 +55,10 @@ const GIANTS: Record<Burst, Omit<Giant, 'src'>> = {
 };
 export function giantOf(card: Card | undefined, form: Card | undefined): Giant | undefined {
   const burst = burstOf(card, form), src = burst && PAINTED[`giant.${burst}`];
-  return src ? { ...GIANTS[burst], src } : undefined;
+  return src && hasCome(src) ? { ...GIANTS[burst], src } : undefined; // a blow whose painting is still on its way is thrown as it was before there were paintings
 }
-export const allPainted: readonly string[] = Object.values(PAINTED);
+/** The paintings of what this card strikes with, as it stands and as each of these forms. All of them, 2.3 MB, were fetched with the first hand (2026-12-29). */
+export function strikesOf(card: Card, forms: readonly (Card | undefined)[]): string[] {
+  const thrown = [card, ...forms].flatMap((c) => c?.attacks ?? []).flatMap(({ name }) => (BLOWS[name] ?? []).flatMap((t) => (typeof t === 'string' ? [] : painted(t.sprite) ?? []))), vast = forms.flatMap((form) => { const of = burstOf({ ...card, size: form?.size ?? card.size, form: form?.form ?? card.form, attacks: form?.attacks ?? card.attacks }, form); return of ? [PAINTED[`giant.${of}`]] : []; });
+  return [...new Set([...thrown, ...vast, painted(JAWS.sprite) ?? ''])].filter(Boolean);
+}

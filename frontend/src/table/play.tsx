@@ -11,7 +11,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Here, LOSES, NEAR, NOT_YET, POINTER, type Grip, type Look, type Note, type Play } from './here';
+import { Here, LOSES, NEAR, NOT_YET, POINTER, type Grip, type Look, type Note, type Play, type Pressed } from './here';
 import type { GameModule } from './module';
 import { overRow } from './kit/read';
 import { OWN, PRESS_MS, meantOf, besideRead, dataset, lookOf, rowOf, useReading } from './reading';
@@ -68,7 +68,7 @@ const AWAY_FINGER = 30;
 const LEFT = 0.4;
 const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still lift a card out of the hand
 const SLOW_MS = 1000;
-const TWICE_MS = 350; // two clicks closer than this are one act
+const TWICE_MS = 350, JUMPS = 90; // two clicks closer than this are one act; px about the first
 const SEEN_MS = 250; // so long the large card is still seen, or was just now, where the mouse left it
 const PULLED = 12; // px a finger goes that takes along the card it holds open to be read: more than one lying still wanders
 const BESIDE = 'Choose what it goes for, or put it back', OF_HAND = 'Choose a card of your hand, or put it back';
@@ -170,6 +170,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const usedAt = useRef<{ id: string | null; at: number }>({ id: null, at: 0 }); // what one click has used, and when
   const markedAt = useRef(0); // when it was, or what is held was taken up
   const laidAt = useRef<{ id: string | null; at: number }>({ id: null, at: 0 }); // the thing pressed last for a question that is laid out
+  const tookAt = useRef({ x: NaN, y: NaN }); // where the tap was that took up what is held
   const cameAt = useRef<{ spot: Spot; at: number } | null>(null); // the place that was pressed for somebody to come there, and when
   const shownAt = useRef<{ spot: Spot; x: number; y: number } | null>(null); // where a finger last aimed what is held
   const askedAt = useRef(0); // when the board that asks this came up
@@ -199,7 +200,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const shaded = useRef(false);
   /** A button in full view beside a mere plate, which the press on it closes as well: it is pressed at the first touch (Clankers on a phone, 2026-12-29). A thing one would take up is read first. */
   const through = useRef<HTMLElement | null>(null), passes = useRef(false);
-  const pressedAt = useRef<{ x: number; y: number; at?: number; word?: string }>({ x: -999, y: -999 });
+  const pressedAt = useRef<Pressed>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect; left?: number } | null>(null);
   const letGoOn = useRef<{ source: string | null; on: string; n: number } | null>(null); // the card played last (null: an answer that was pulled), and the thing it was let go on
@@ -779,6 +780,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const take = (it: string, from: { x: number; y: number } | null = { x, y }) => {
       pick(it, touch ? 'tap' : 'click', from);
       markedAt.current = at;
+      tookAt.current = { x, y };
     };
     if (s.table.lookingBack) return;
     if (s.table.watching) {
@@ -842,7 +844,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
         return;
       }
     }
-    if (s.hold && taken.current?.high && at - markedAt.current <= TWICE_MS && onself(x, y)) { // the second of two quick ones, where the large card was: not for what lay under it
+    // A card that was tapped jumps for a moment (`TakenUp`), and the second of two quick taps goes where it is seen in the air: not for the table behind it (Clankers' Joybuzzer was played, 2026-12-29).
+    const jumped = touch && s.hold?.source && id !== s.hold.source && Math.hypot(x - tookAt.current.x, y - tookAt.current.y) < JUMPS && el(thing(s.hold.source))?.matches('.t-hand-card');
+    if (s.hold && at - markedAt.current <= TWICE_MS && (jumped || (taken.current?.high && onself(x, y)))) { // the second of two quick ones, where the large card was: not for what lay under it
       drop();
       return;
     }
@@ -1012,7 +1016,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return mount.contains(under) && dataset(under, 'hand') === null;
     };
 
-    const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined };
+    const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined, touch: e.pointerType !== 'mouse', n: (pressedAt.current.n ?? 0) + 1 };
       strayed.current = false;
       const shade = (e.target as Element).closest?.<HTMLElement>('.t-read-shade');
       shaded.current = !!shade;

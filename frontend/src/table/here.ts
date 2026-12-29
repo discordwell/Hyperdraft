@@ -17,6 +17,8 @@ export interface Preview {
 }
 
 export type Grip = 'drag' | 'click' | 'tap';
+/** The last press on the page: where, when, on which button's word, by a finger or not, and the how manyth it was. */
+export interface Pressed { x: number; y: number; at?: number; word?: string; touch?: boolean; n?: number }
 
 export interface Look {
   /** The card's; a sign, which is no card, has none (''), and says of itself what it means (`kit/signs.ts`). */
@@ -104,7 +106,7 @@ export interface Play<B extends Board = Board> {
   fatal: string | null;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
   /** Where it was last pressed down. */
-  pressedAt: MutableRefObject<{ x: number; y: number; at?: number; word?: string }>;
+  pressedAt: MutableRefObject<Pressed>;
   /** Where the held card was when the board changed, for it to land from. `hidden`: nobody saw it there (it lay in a deck), and it comes with its back up. */
   landed: MutableRefObject<{ id: string; rect: DOMRect; hidden?: boolean } | null>;
 

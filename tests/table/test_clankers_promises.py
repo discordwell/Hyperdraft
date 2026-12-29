@@ -9,7 +9,7 @@ from dataclasses import replace
 from src.ai.clankers.port import HAND, ClankersGame
 from src.engine import clankers_core as C
 from src.table.game import Setup
-from src.table.games.clankers import GAME, Clankers
+from src.table.games.clankers import GAME, Clankers, picture
 from src.table.match import Match
 from src.table.sides import across
 from tests.client import client_source
@@ -472,3 +472,10 @@ def test_every_card_that_does_something_has_a_sign_that_the_page_draws():
     assert not wrong, "the number is all that the page shows of the card, and it is tuned in another file"
     timed = {n for n in signs if re.search(r"^(When a part|Each time|At the (start|end) of)\b", C.says(C.card(n)))}
     assert timed and all(":" in signs[n] for n in timed), "what does it at a certain time says when"
+
+
+# 29: a phone fetched the robots and parts of all four workshops. The page fetches those of the two that play, by this list.
+def test_the_page_knows_what_each_workshop_may_draw():
+    cut = json.loads(client_source("games/clankers/cuts.json"))
+    names = {deck: [re.sub(r"\.\w+$", "", picture(card).split("/")[-1]).lower().replace("δ", "delta") for card in dict.fromkeys(of.cards)] for deck, of in C.decks().items()}
+    assert json.loads(client_source("games/clankers/decks.json")) == {deck: [name for name in dict.fromkeys(of) if name in cut] for deck, of in names.items()}

@@ -290,7 +290,7 @@ class TurnsOver extends Component<{ to: Who | null; within: RefObject<HTMLElemen
 }
 
 const CALM_MS = 900; // the pause after which a press where "Next" stood is meant for the button that came up there
-const RESTS_MS = 700, WAKES_MS = 2400; // so long "End turn" takes no press where another word has just stood: pressed, that word; and gone without a press on it
+const RESTS_MS = 700, WAKES_MS = 2400, MEANS_MS = 400; // so long "End turn" takes no press where another word has just stood: that word pressed, or a mouse; and gone without a press on it under a finger
 
 /** Undo and the button that ends the turn. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
@@ -335,7 +335,8 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     const from = pressedAt.current!, to = pointer.current!, tapped = Math.hypot(to.x - from.x, to.y - from.y) < NEAR;
     // The word was pressed: only a second press at once is one too many. It went without that press (a second tap on the target, a card let go over the hand): the finger may still be on
     // its way to the word, and End turn stands there. One came after 1.7 s and gave the turn away (Nine Fires on a phone, 2026-12-29).
-    const ms = from.word === undefined ? WAKES_MS : RESTS_MS, back = were.current.putBack !== putBack, came = face === 'ends' && were.current.face === 'word';
+    // A mouse sees the word it goes to.
+    const ms = from.word === undefined && from.touch ? WAKES_MS : RESTS_MS, back = were.current.putBack !== putBack, came = face === 'ends' && were.current.face === 'word';
     if (back || came) setRests(({ n }) => (back || tapped ? { n: n + 1, ms } : { n: 0, ms: 0 }));
     were.current = { face, putBack };
   }, [face, putBack, pointer, pressedAt]);
@@ -356,6 +357,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     const timer = setTimeout(() => { if (!waiting.current) setDown(false); }, 120);
     return () => clearTimeout(timer);
   }, [down, waits]);
+  const shook = useRef({ n: -9, at: 0 }); // the press that was refused last
   /** Who hurries the other side along must not end the turn that comes, nor let an attack through, by one press too many. */
   const calm = (e: MouseEvent<HTMLElement>) => {
     const on = (e.target as Element).closest<HTMLElement>('.t-end');
@@ -365,8 +367,13 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     }
     if (!on || e.detail === 0) return;
     if (resting) { // it answers all the same: "Ready", pressed at once after a card was laid, did nothing and said nothing (Pokémon, 2026-12-29)
-      on.animate?.([{ translate: '0 0' }, { translate: '-5px 0', offset: 0.25 }, { translate: '4px 0', offset: 0.55 }, { translate: '0 0' }], { duration: 220 });
-      return e.stopPropagation();
+      const { n = 0, at: now = 0 } = pressedAt.current!, { n: was, at: then } = shook.current;
+      // Pressed once more after the shake, and nothing else between: that means it (the coordinator, 2026-12-29). The second of two quick ones does not.
+      if (n !== was + 1 || now - then < MEANS_MS) {
+        shook.current = { n, at: n === was + 1 ? then : now };
+        on.animate?.([{ translate: '0 0' }, { translate: '-5px 0', offset: 0.25 }, { translate: '4px 0', offset: 0.55 }, { translate: '0 0' }], { duration: 220 });
+        return e.stopPropagation();
+      }
     }
     if (table.offline && face === 'ends') { // an attack was still on its way when the server fell silent, and the press meant for "Attack with 1" ended the turn (the draft, 2026-12-29)
       e.stopPropagation();
