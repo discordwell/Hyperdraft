@@ -203,8 +203,8 @@
    you have and can craft with it is a small bag at its side */
 .mc-foot { position: absolute; inset: auto 0 0; height: var(--foot); display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr) calc(var(--foot) * .98); align-items: center; gap: calc(var(--foot) * .06) 24px; padding: calc(var(--foot) * .085) 22px calc(var(--foot) * .045); }
 /* while the world goes up close to somebody (useClose), the rock stays where it is */
-.mc-rock { position: absolute; inset: auto 0 0; height: var(--foot); opacity: 0; pointer-events: none; background: #56526e; box-shadow: 0 -4px 0 #7b7893, 0 -7px 0 #35304f; }
-.mc[data-time=night] .mc-rock { background: #1c2246; box-shadow: 0 -4px 0 #343c6b, 0 -7px 0 #11142e; }
+/* it is a picture of that very rock, taken as the world goes (`Stage.ground`): a plain blue slab had opened there (29 December 2026) */
+.mc .mc-rock { inset: auto 0 0; height: var(--foot); opacity: 0; pointer-events: none; }
 .mc[data-phone] .mc-rock { display: none; }
 /* a Bed breaks: all but it goes dark, and the hearts */
 .mc-hush { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(circle at var(--at, 50% 50%), transparent 11vmax, rgb(16 9 34 / .72) 34vmax); }

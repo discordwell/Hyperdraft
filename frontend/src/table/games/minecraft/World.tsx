@@ -21,6 +21,8 @@ import { useFront } from './front';
 import { BREAKS, LAND_MS, Stage, fallsFor, inPurse, shot, type Sent } from './scene/stage';
 import { useCovered } from '../../../turning';
 import { TABLE, type Question } from '../../kit/acting';
+import { useSeen, wayOf } from '../../kit/foreseen';
+import { newView } from '../../kit/signs';
 import { flies } from '../../kit/flies';
 import { fromNow, still, type Lands } from '../../kit/motion';
 import words from './words.json';
@@ -407,6 +409,19 @@ function atNone(who: Who, side: Side, cards: McBoard['cards']): string {
       : `At 0 ${they} wake in ${their} Bed once, with ${side.max_health} and without ${their} gear.`;
 }
 
+/** The number in the heart is what is left from the moment of the hit on. The frame counts a number down in steps, and on a busy machine it stood at one of them: 4,
+ * with its player dead on the ground (29 December 2026). */
+function Health({ who, side, children }: { who: Who; side: Side; children?: ReactNode }) {
+  const { now, then, went, came } = useSeen(`${who}.health`), change = then ?? went, is = came ? side.health : now;
+  return (
+    <span className="t-stat mc-life-n" data-change={wayOf(change)} data-came={came ? '' : undefined} data-good="up" aria-label={`${who === 'you' ? 'Your health' : 'Their health'} ${is}${then ? `, would be ${then.to}` : ''}`}>
+      {children}
+      <span className="t-now">{String(is)}</span>
+      {change && <span className="t-then" data-went={then ? undefined : ''}>{String(change.to)}</span>}
+    </span>
+  );
+}
+
 /** The life of a side: a heart over its base, and what else hangs on it. */
 function Life({ who, side }: { who: Who; side: Side }) {
   const { table, preview, board } = usePlay<McBoard>();
@@ -418,7 +433,7 @@ function Life({ who, side }: { who: Who; side: Side }) {
     <div className="mc-life" data-who={who}>
       <span ref={heart} className="mc-heart" data-broken={fails ? 'next' : wakes(side) ? undefined : ''} data-say={atNone(who, side, board.cards)} data-low={side.health <= 6 ? '' : undefined} style={{ '--full': `${Math.min(100, (side.health / side.max_health) * 100)}%`, '--cracked': CRACKED } as CSSProperties}>
         <Sign of="heart" /><i><Sign of="heart" /></i>
-        <Stat of={`${who}.health`} className="mc-life-n" floats={false} label={who === 'you' ? 'Your health' : 'Their health'}>{holds && <span className="t-then">{side.health}</span>}</Stat>
+        <Health who={who} side={side}>{holds && <span className="t-then">{side.health}</span>}</Health>
       </span>
       <div className="mc-life-more">
         <strong>{table.page?.decks[who].name}</strong>
@@ -727,14 +742,14 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     const by = (id: string) => blowOf(board?.cards[id]);
     const bed = beat.bed as BedAt | undefined;
     const bedAt = bed && bed.q >= 0 ? places.square(bed.who, bed.q) : undefined;
-    const ends = beat.ends && !bed ? board?.[beat.ends as Who].id : undefined;
+    const ends = beat.ends && !bed ? board?.[beat.ends as Who].id : undefined, spot = typeof beat.into === 'number' ? places.square(at === board?.you.id ? 'you' : 'foe', beat.into) : undefined;
     if (typeof beat.tnt === 'string') stage.blast(beat.tnt);
     else if (beat.kind === 'hurt' && coming?.kind === 'play' && coming.source && coming.source in (board?.cards ?? {}) && Object.keys(beat.beside ?? {}).length) stage.wave(coming.source);
     for (const [id, much] of Object.entries((beat.beside ?? {}) as Record<string, number>)) stage.took(id, much);
     if (beat.kind === 'strike' && beat.source) {
-      stage.strike(beat.source, beat.targets ?? [], n, by(beat.source), beatMs, typeof beat.back === 'number' ? beat.back : 0, bed ? (at === board?.[bed.who].bed ? ONTO_BED : TO_BED) : ends && at === ends ? ONTO_LAST : undefined);
+      stage.strike(beat.source, beat.targets ?? [], n, by(beat.source), beatMs, typeof beat.back === 'number' ? beat.back : 0, bed ? (at === board?.[bed.who].bed ? ONTO_BED : TO_BED) : ends && at === ends ? ONTO_LAST : undefined, spot);
       if (bedAt) stage.near(bedAt, beatMs);
-      else if (ends) stage.nears(ends, beatMs, beat.source);
+      else if (ends) stage.nears(ends, beatMs, beat.source, spot);
     }
     else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source), beatMs);
     else if (beat.kind === 'cast' && beat.source && own.current) { // from the card, which is held up over the land or lies in your hand
@@ -977,6 +992,8 @@ function useClose(stage: Stage | null, own: RefObject<HTMLDivElement>, places: P
     let there: { goes: Animation[]; back: () => Animation[] } | null = null;
     stage.onNear = (what, ms, much = 1) => {
       if (there) return;
+      newView(own.current); // the land slides under a mouse at rest: a note about a square had opened over the killing blow (29 December 2026)
+      stage.ground(own.current!.querySelector<HTMLCanvasElement>('canvas.mc-rock'));
       const free = own.current!.querySelector<HTMLElement>('.mc-foot')!.offsetTop, x = what.left + what.width / 2, y = what.top + what.height / 2;
       const fits = Math.min((places.w * 0.88) / Math.max(1, what.width), (free * 0.92) / Math.max(1, what.height)); // all of it stays in sight, over the hand
       const [close, at, up] = closeTo(x, y, Math.max(1, Math.min(fits, 1 + (places.phone ? 0.6 : 1.1) * much)), what.width ? 1 : undefined), transformOrigin = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
@@ -990,10 +1007,13 @@ function useClose(stage: Stage | null, own: RefObject<HTMLDivElement>, places: P
       if (!there) return;
       const { goes, back } = there;
       there = null;
+      newView(own.current);
       runs.current = back();
       goes.forEach((run) => run.cancel());
     };
     stage.onClose = (x, y, ms, yours) => {
+      newView(own.current);
+      stage.ground(own.current!.querySelector<HTMLCanvasElement>('canvas.mc-rock'));
       const [close] = closeTo(x, y, (places.phone ? 1.5 : 1.85) - (yours ? 0.3 : 0));
       const lasts = ms + 240;
       const frames = [{ transform: 'none', easing: 'cubic-bezier(.3, 0, .2, 1)' }, { transform: close, offset: (0.36 * ms) / lasts }, { transform: close, offset: (0.92 * ms) / lasts, easing: 'cubic-bezier(.4, 0, .2, 1)' }, { transform: 'none' }];
@@ -1235,7 +1255,7 @@ export function World({ board }: BoardProps<McBoard>) {
       <Life who="you" side={board.you} />
       <Life who="foe" side={board.foe} />
       <Foe board={board} />
-      <i className="mc-rock" aria-hidden />
+      <canvas className="mc-rock" aria-hidden />
       <div className="mc-foot">
         <Purse who="you" />
         <Crafts side={board.you} />

@@ -86,7 +86,9 @@ function Ask({ board, l }: { board: Hearthstone; l: Layout }) {
   // Cards that lie nowhere on the board (the dead) are held out to be chosen from, over everything that lies there.
   const [away, setAway] = useState(false);
   useLayoutEffect(() => setAway(picks.some((m) => m.targets.length > 0 && el(`thing:${m.targets[0]}`) === null)), [picks, el]);
-  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap any cards to swap them</div> : null;
+  // Glow, Ember and Melt stand on the first hand, and that a card can be held to be told what they mean nothing said (four players on phones, 2026-12-29).
+  const rests = typeof matchMedia === 'function' && matchMedia('(hover: hover)').matches;
+  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">{rests ? 'Click a card to swap it, rest on it to read it' : 'Tap a card to swap it, hold it to read it'}</div> : null;
   const asks = hold?.source ? card(hold.source) : undefined;
   const low = board.foe.hearth.some((id) => (ask ? picks.some((m) => m.targets.includes(id)) : asked.spots.has(`thing:${id}`))) ? '' : undefined; // off their stones when one of them is to be chosen
   // At a desk it lay over stones, yours or theirs, with half the window empty: it stands there then, or over the free beds of your hearth (a player of the tutorial, 2026-12-29).

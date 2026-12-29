@@ -31,6 +31,8 @@ def choose(match: Match, bot, dice: random.Random):
     if len(open_moves) == 1:
         return open_moves[0]
     d = rules.port.decision(match.game)
+    if d.kind == "choice" and getattr(getattr(match.game, "state", None), "pending_choice", d) is None:
+        return open_moves[0]  # only a person is asked this (Magic: how the damage of an attacker is divided)
     with counted(Counter(1 << 24)), uncollected():  # its copies must not use up the match's ids
         would = bot.decide(match.game, d, rules.port).id
     same = next((a for a in open_moves if a.id == would), None)

@@ -43,12 +43,9 @@ export function Coin({ heads }: { heads: boolean }) {
   const side = (front: boolean) => (
     <svg viewBox="0 0 100 100" className="pk-coin-side" data-side={front ? 'heads' : 'tails'} aria-hidden>
       <circle cx="50" cy="50" r="49" fill={front ? '#d99a16' : '#8c98a6'} />
-      <circle cx="50" cy="50" r="42" fill={front ? '#ffd44d' : '#d3dbe3'} />
-      {front ? (
-        <g stroke="#a86f08" strokeWidth="5" fill="none">
-          <circle cx="50" cy="50" r="27" /><path d="M23 50h54" /><circle cx="50" cy="50" r="8" fill="#ffd44d" />
-        </g>
-      ) : <path d="m50 24 7.5 17.5 19 1.8-14.3 12.7 4.2 18.6L50 64.8 33.6 74.6l4.2-18.6L23.5 43.3l19-1.8Z" fill="#8c98a6" />}
+      <circle cx="50" cy="50" r="42" fill={front ? '#1d3f9a' : '#d3dbe3'} />
+      {front ? <><path d="M50.0 12.0L57.3 32.4L76.9 23.1L67.6 42.7L88.0 50.0L67.6 57.3L76.9 76.9L57.3 67.6L50.0 88.0L42.7 67.6L23.1 76.9L32.4 57.3L12.0 50.0L32.4 42.7L23.1 23.1L42.7 32.4Z" fill="#ffd44d" /><circle cx="50" cy="50" r="8.500" fill="#1d3f9a" /></> // the star of the card's back, light on dark; the other side is dark on light: told apart small, and without colours
+        : <path d="m50 24 7.500 17.500 19 1.800-14.300 12.700 4.200 18.600L50 64.800 33.600 74.600l4.200-18.600L23.500 43.300l19-1.800Z" fill="#7d8998" />}
       <path d="M22 34a34 34 0 0 1 22-17" stroke="#fff" strokeWidth="5" strokeLinecap="round" fill="none" opacity=".7" />
     </svg>
   );
