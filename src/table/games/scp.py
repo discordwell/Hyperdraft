@@ -408,7 +408,7 @@ class SCP(TableGame):
                 real = s.cards[at.card].kind == MONSTER
                 now: dict[str, Any] = {"laid": True, "nights": (s.turn - at.laid) // 2, "known": at.card in s.seen}
                 if mine_or_known and real:
-                    now.update(need=s.need(at.card, p), can_lock=s.can_lock(p), **carried(s, at.card, p))
+                    now.update(need=s.need(at.card, p), can_lock=s.can_lock(p), gets=[s.worth(at.card, who) for who in (GUARDS, THIEVES)], **carried(s, at.card, p))
                 out["card"] = show(at.card, **now)
                 out["changed"] = at.moved >= s.turn - 1 and at.moved >= 0
                 out["lies"] = [] if mine_or_known and real else lies(s, at.heat, me, at.card if mine_or_known else -1)
@@ -465,7 +465,7 @@ class SCP(TableGame):
 
     @staticmethod
     def _on(s: Any, me: int, door: int) -> Optional[dict[str, Any]]:
-        """What opening the place can take once somebody has walked through this closed door, and how many cards they have left then: an alarm puts its heat
+        """What opening the place can take once somebody has walked through this closed door, how much heat is there and how many cards they have left then: an alarm puts its heat
         there first, a shot burns some of them. The card may be opened in that very move (The Blindfold Theater), so no later board can say it."""
         kind = s.cards[door].door
         if kind not in (C.ALARM, C.SHOT):
@@ -476,7 +476,7 @@ class SCP(TableGame):
             run.heat += n
         elif kind == C.ALARM:
             ahead.heat(run.place, n)
-        return {"takes": SCP._stake(ahead, me, unseen(ahead, me)["monsters"])[1], "hand": max(0, len(s.hand[THIEVES]) - (n if kind == C.SHOT else 0))}
+        return {"takes": SCP._stake(ahead, me, unseen(ahead, me)["monsters"])[1], "heat": run.heat if run.place == OFFICE else ahead.cells[run.place].heat, "hand": max(0, len(s.hand[THIEVES]) - (n if kind == C.SHOT else 0))}
 
     @staticmethod
     def _stake(s: Any, me: int, monsters: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, list[int]]]:
