@@ -19,13 +19,15 @@ export type Act =
   | 'wash'
   | 'beam';
 export type Sprite =
-  | Need | 'drop' | 'star' | 'puff' | 'gear' | 'bolt' | 'thorn' | 'note' | 'root' | 'claws' | 'paw' | 'gavel' | 'page' | 'hand' | 'shield' | 'ring' | 'scythe'
-  | 'jaw' | 'web' | 'needle' | 'feather' | 'coin' | 'mask' | 'zz' | 'lash' | 'fist' | 'confetti' | 'blade' | 'petal' | 'wave';
+  | Need | 'drop' | 'star' | 'puff' | 'gear' | 'bolt' | 'thorn' | 'note' | 'root' | 'claws' | 'paw' | 'ring' | 'scythe'
+  | 'jaw' | 'web' | 'needle' | 'feather' | 'coin' | 'mask' | 'zz' | 'lash' | 'confetti' | 'blade' | 'petal' | 'wave';
 
 export interface Thrown {
   act: Act;
   sprite: Sprite;
   n?: number;
+  /** How it sounds where it lands, if not as this thing does (`OF` in sound.ts). */
+  sounds?: string;
   /** In units of the desk's plan. */
   size?: number;
   colour?: string;
@@ -65,11 +67,11 @@ export const BLOWS: Record<string, [Motion, ...Thrown[]]> = {
   'Take Root': ['rear', t('rise', 'root', 6, 170, '#6b4a2a', { spread: 230 })],
   Scratch: ['pounce', t('at', 'claws', 1, 150, PALE)],
   Pounce: ['pounce', t('at', 'paw', 1, 170, '#e0a53a')],
-  Verdict: ['rear', t('sweep', 'gavel', 1, 260, '#8a5f2a')],
-  'Read Aloud': ['cast', t('fly', 'page', 8, 58, '#fbf1d9', { spread: 170, arc: 60 })],
-  'Sticky Hands': ['charge', t('at', 'hand', 1, 130, '#7ba35c')],
+  Verdict: ['rear'],
+  'Read Aloud': ['cast', t('fly', 'feather', 8, 58, '#fbf1d9', { spread: 170, arc: 60 })],
+  'Sticky Hands': ['charge', t('fly', 'drop', 3, 40, '#7ba35c', { arc: 40 })],
   'Old Names': ['cast', t('fly', 'puff', 6, 70, MOON, { spread: 160, arc: 70 }), t('at', 'moon', 1, 120, MOON)],
-  'Shield Bash': ['charge', t('at', 'shield', 1, 170, '#8f9a9c'), t('burst', 'ring', 1, 220, PALE)],
+  'Shield Bash': ['charge', t('burst', 'ring', 1, 220, PALE, { sounds: 'clack' })],
   Reap: ['swing', t('sweep', 'scythe', 1, 330, PALE)],
   Gape: ['charge', t('close', 'jaw', 1, 330, '#6f8a3a')],
   Web: ['cast', t('fly', 'web', 1, 190, PALE, { arc: 20 }), t('at', 'web', 1, 210, PALE)],
@@ -89,14 +91,14 @@ export const BLOWS: Record<string, [Motion, ...Thrown[]]> = {
   Shake: ['shake', t('fly', 'note', 4, 44, EMBER, { arc: 90, spread: 90 })],
   Shriek: ['stretch', t('burst', 'ring', 3, 260, EMBER)],
   Whip: ['swing', t('sweep', 'lash', 1, 300, BLOOD)],
-  Punchline: ['pounce', t('at', 'fist', 1, 170, BLOOD), t('burst', 'confetti', 14, 34, SUN)],
+  Punchline: ['pounce', t('at', 'blade', 2, 170, BLOOD), t('burst', 'confetti', 14, 34, SUN)],
   Encore: ['rear', t('rise', 'ember', 16, 92, EMBER, { spread: 340 })],
   Curtain: ['stretch', t('fall', 'confetti', 24, 40, BLOOD, { spread: 380 }), t('rise', 'ember', 7, 70, EMBER, { spread: 260 })],
   Sip: ['charge', t('back', 'drop', 4, 30, BLOOD, { arc: 60 })],
   Cornered: ['pounce', t('at', 'claws', 2, 200, BLOOD)],
   Lunge: ['charge', t('close', 'jaw', 1, 190, '#8d3b44')],
   Toast: ['swing', t('back', 'drop', 11, 38, BLOOD, { arc: 130, spread: 120 })],
-  Peck: ['hop', t('fly', 'needle', 2, 52, '#e8a53a', { arc: 10 })],
+  Peck: ['hop', t('fly', 'feather', 2, 52, '#e8a53a', { arc: 10 })],
   Flare: ['stretch', t('fly', 'ember', 6, 46, SUN, { spread: 130, arc: 50 })],
   Charge: ['charge', t('burst', 'ring', 1, 240, SUN), t('burst', 'feather', 7, 44, PALE)],
   'Fan the Fire': ['swing', t('fly', 'ember', 10, 54, EMBER, { spread: 150 }), t('fly', 'feather', 4, 50, SUN, { spread: 170, arc: 60 })],

@@ -69,7 +69,7 @@ const PULLED = 0.8; // of a beat: until whoever is seized is half over the table
 const LIES = 0.4; // of a beat: who fell in the last blow is down before everybody goes home
 
 /** The blows of one lane as the frame shows them: what they leave of whom they hit stands on the board from then on. */
-export function blowOf(raw: Record<string, unknown>, board: MagicBoard, step?: Step<MagicBoard>): Beat {
+export function blowOf(raw: Record<string, unknown>, board: MagicBoard, step?: Step<MagicBoard>): Beat | null {
   // It goes to what it is aimed at (`Blows`), and as it gets there the board changes: yours at once, theirs is followed with the eye.
   if (raw.kind === 'falls') {
     // Magic's own says itself what lay there and whom this part of it strikes. What ends the match has the time its banner needs.
@@ -83,7 +83,10 @@ export function blowOf(raw: Record<string, unknown>, board: MagicBoard, step?: S
   if (raw.kind === 'part') return { ...(raw as Beat), lasts: 0.01 }; // the next thing a spell does begins with it: how long the one before has is said by `leaves`
   if (raw.kind === 'comes') return { ...(raw as Beat), glance: step?.by === 'you' }; // one you have just picked yourself needs no reading
   if (raw.kind !== 'blow') return raw as Beat;
-  const set: Record<string, number> = {}, hits = raw.blows as Hit[];
+  // Once a life is gone the match is decided: of the blows that would still fall only one at the other life is shown. A second attacker, in one beat with a pair that fought, had broken the
+  // same life twice, and the light came back on for it (2026-12-29).
+  const over = board.you.life <= 0 || board.foe.life <= 0, set: Record<string, number> = {}, hits = (raw.blows as Hit[]).filter(([, to]) => !over || [board.you, board.foe].some((side) => side.id === to && side.life > 0));
+  if (!hits.length) return null;
   const name = (id: string) => (id === board.you.id ? 'you' : id === board.foe.id ? 'them' : board.cards[id]?.name ?? '?');
   for (const [, to, n] of hits) {
     const who = (['you', 'foe'] as const).find((w) => board[w].id === to);
@@ -101,7 +104,7 @@ export function blowOf(raw: Record<string, unknown>, board: MagicBoard, step?: S
   // No line from the frame: the creature goes there itself.
   // The last of a match has all the time it wants.
   const last = (['you', 'foe'] as const).some((w) => (set[`${w}.life`] ?? 1) <= 0);
-  return { ...(raw as Beat), targets: [], last, lasts: last ? (set['you.life'] <= 0 ? 3.6 : 3.7 /* a second after it has broken it is said: at 5 one waited for two (2026-12-29) */) : (mine || board.active === 'you' ? 1.3 : 1.8) + (falls.length && ends ? LIES : 0), says: `${hitsOf(hits, name)}${dead.length ? `. ${goneOf(dead, board, step!.board)}` : ''}`, set, falls };
+  return { ...(raw as Beat), blows: hits, targets: [], last, lasts: last ? (set['you.life'] <= 0 ? 3.6 : 3.7 /* a second after it has broken it is said: at 5 one waited for two (2026-12-29) */) : (mine || board.active === 'you' ? 1.3 : 1.8) + (falls.length && ends ? LIES : 0), says: `${hitsOf(hits, name)}${dead.length ? `. ${goneOf(dead, board, step!.board)}` : ''}`, set, falls };
 }
 
 /** What is done, without what it costs, when it comes, and the words in brackets that only explain. */

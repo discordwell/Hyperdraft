@@ -2,8 +2,8 @@
 
     python scripts/table/pairs.py kindling 4a1059cd6d^ 4a1059cd6d HEAD --kind hh --seconds 1500 --out ~/data --first 0
 
-Each commit's rules are laid out apart and compiled. Every pairing of two different decks is dealt in both seat orders, round after round, and every rule plays the same rounds; a line
-stands for a finished match in ``OUT/<commit>.<kind>.<first>.jsonl``, and further runs with other ``--first`` add rounds. ``--page`` only reads what lies there: what each deck and
+Each commit's rules are laid out apart and compiled. Every pairing of two different decks is dealt in both seat orders, round after round, and every rule plays the same rounds; a commit may read COMMIT+NAME, with
+``OUT/NAME.patch`` laid over it. A line stands for a finished match in ``OUT/<commit>.<kind>.<first>.jsonl``, and further runs with other ``--first`` add rounds. ``--page`` only reads what lies there: what each deck and
 each pairing wins of 100 with its 95% margin, and how many of the deals both rules played turned either way.
 """
 from __future__ import annotations
@@ -30,6 +30,10 @@ def play(root: str, game: str, kind: str, first: int, until: float, nth: int, of
     import count
     from src.ai.core import bench
     rules, registry, n = count.table_game(game), bench.load(game), 0
+    if kind == "qq":  # Kindling's Hard at a fifth of its time, which gives nearly Hard's table (docs/cards/kin.md)
+        from dataclasses import replace
+        from src.ai.kindling.bot import HARD, Bot
+        registry.BOTS["hard"], kind = (lambda seed, deck: lambda seat: Bot(seat, replace(HARD, turns=24, deals=4, again=16), count.bot_rng(seed))), "hh"
     pairs, round_ = [p for p in count.pairs(registry, rules) if not touched or touched & {*p}], first
     with open(out, "w") as f:
         while time.time() < until:
@@ -73,7 +77,7 @@ def page(folder: Path, commits: list[str], kind: str, touched: set[str]) -> None
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("game"), p.add_argument("commits", nargs="+")
-    p.add_argument("--kind", choices=("rr", "hh"), default="rr"), p.add_argument("--seconds", type=float, default=600), p.add_argument("--first", type=int, default=0)
+    p.add_argument("--kind", choices=("rr", "hh", "qq"), default="rr", help="Regular, Hard, or Kindling's Hard at a fifth of its time"), p.add_argument("--seconds", type=float, default=600), p.add_argument("--first", type=int, default=0)
     p.add_argument("--out", type=Path, default=Path("shots/pairs")), p.add_argument("--cores", type=int, default=1, help="processes for each of the commits")
     p.add_argument("--touched", default="", help="the decks whose matches the change can turn (with commas): only theirs are played under the later commits")
     p.add_argument("--page", action="store_true"), p.add_argument("--play", nargs=6, help=argparse.SUPPRESS)
@@ -89,8 +93,11 @@ def main() -> int:
             roots = {}
             for c in a.commits:
                 root = roots[c] = Path(folder) / c.replace("^", "_")
-                packed = subprocess.run(["git", "archive", c, "src", "scripts", "data", "Dockerfile"], cwd=HERE, check=True, capture_output=True).stdout
+                commit, _, patch = c.partition("+")
+                packed = subprocess.run(["git", "archive", commit, "src", "scripts", "data", "Dockerfile"], cwd=HERE, check=True, capture_output=True).stdout
                 tarfile.open(fileobj=io.BytesIO(packed)).extractall(root, filter="data")
+                if patch:
+                    subprocess.run(["patch", "-p1", "-s", "-i", str((a.out / f"{patch}.patch").resolve())], cwd=root, check=True)
                 made = subprocess.run([sys.executable, "scripts/table/lead/cores.py", f"{root}/compiled"], cwd=root, capture_output=True, text=True)
                 if made.returncode:
                     print(f"{c}: not compiled, plays slowly\n{made.stdout[-300:]}{made.stderr[-300:]}")

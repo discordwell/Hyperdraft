@@ -1,6 +1,6 @@
 /** A card on its way over the cloth, in one piece from where it was last seen: a land to the blossom it opens as, a creature to
  *  where it is woven, a spell at whom it is aimed at. */
-import { copyOf } from '../../kit/motion';
+import { copyOf, fromNow } from '../../kit/motion';
 import { INK } from './cloth/dye';
 import type { Bit } from '../../magic/bits';
 
@@ -118,7 +118,7 @@ export function stepsUp(banner: HTMLElement, over: DOMRect, mine: boolean, until
     const p = plate.getBoundingClientRect();
     if (p.right > lies.left && p.left < lies.right && p.bottom > lies.top && p.top < foot) plate.animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.92 }, { opacity: 1 }], { duration: until });
   }
-  queueMicrotask(() => banner.animate([from ?? home, there], { duration: Math.min(UP, way), easing: 'cubic-bezier(.3,.9,.3,1)' }));
+  queueMicrotask(() => fromNow(banner.animate([from ?? home, there], { duration: Math.min(UP, way), easing: 'cubic-bezier(.3,.9,.3,1)' })));
   const goes = () => {
     up.delete(banner);
     Object.assign(banner.style, { translate: '', scale: '' });

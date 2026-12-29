@@ -319,6 +319,10 @@
 .ty[data-first] :is(.mx-asked, .mx-asked > div) { display: contents; }
 .ty[data-first] .mx-asked p { position: absolute; z-index: 11; left: 0; right: 0; top: var(--says); translate: 0 -50%; color: var(--cream); font-size: calc(var(--u) * 34); line-height: 1; text-align: center; white-space: nowrap; text-shadow: 0 0 3px var(--ink), 0 0 5px var(--ink), 0 0 9px var(--ink); pointer-events: none; animation: ty-says .3s backwards; } @keyframes ty-says { from { opacity: 0; } }
 .ty[data-asked=mulligan] .t-fate, .ty[data-asked=mulligan] .ty-buttons, .ty[data-first] :is(.ty-turn, .ty-beside) { display: none; } /* new cards are new cards: a question mark on each says no more */
+/* Who begins has it on the banner; what that means is said by pointing at it. The answers come when the last card lies (two filmers, 2026-12-29: the buttons stood there before the hand). */
+.ty[data-asked=mulligan] .mx-asked p { display: none; }
+.ty-begins { position: absolute; display: grid; place-items: center; width: calc(var(--u) * 78); height: calc(var(--u) * 78); border-radius: 50%; background: var(--gold); color: var(--ink); font: 800 calc(var(--u) * 34)/1 Grenze, Palatino, serif; box-shadow: 0 0 0 calc(var(--u) * 2.5) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 4.5) #8a5f2a; pointer-events: auto; }
+.ty[data-first] :is(.mx-answers, .t-controls) { transition: opacity .2s; } .t-play[data-dealing] .ty[data-first] :is(.mx-answers, .t-controls) { opacity: 0; pointer-events: none; }
 .mx-new-hand { display: grid; gap: calc(var(--u) * 3); } .mx-new-hand small { font: 600 .56em/1.1 Grenze, serif; opacity: .85; white-space: normal; text-wrap: balance; }
 .ty[data-first] :is(.mx-answers, .ty-buttons) { position: absolute; z-index: 15; left: 50%; right: auto; top: var(--answers); bottom: auto; width: calc(var(--u) * 620); margin: 0; transform: translateX(-50%); }
 .ty[data-first] :is(.mx-answers, .t-controls) { display: flex; flex-flow: row nowrap; gap: calc(var(--u) * 16); } .ty[data-first] .mx-answers { flex-direction: row-reverse; animation: ty-says .3s backwards; }
@@ -330,10 +334,8 @@
 .ty-bits { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ty-blow { position: absolute; width: 0; height: 0; opacity: 0; animation: ty-felt .56s calc(var(--late) - 40ms) both; }
 .ty-blow > svg { position: absolute; left: calc(var(--u) * -84); top: calc(var(--u) * -84); width: calc(var(--u) * 168); height: calc(var(--u) * 168); overflow: visible; scale: var(--size); }
-.ty-blow[data-flies] { animation-delay: calc(var(--late) - var(--flew)); }
-.ty-blow[data-flies] > svg { animation: ty-flies var(--flew) calc(var(--late) - var(--flew)) both cubic-bezier(.5, 0, .9, .7); }
-.ty-blow[data-mark=arrow] > svg { rotate: var(--turn); }
 .ty-blow > b { position: absolute; left: 0; top: 0; font: 800 calc(var(--u) * 64 * var(--size))/1 Grenze, serif; color: var(--cream); -webkit-text-stroke: calc(var(--u) * 10) var(--down); paint-order: stroke fill; animation: ty-took .56s calc(var(--late) + 60ms) both cubic-bezier(.2, .8, .3, 1); }
+.ty .mx-took { font-family: Grenze, Palatino, serif; font-weight: 800; letter-spacing: -.02em; color: var(--cream); -webkit-text-stroke: .16em var(--down); paint-order: stroke fill; text-shadow: none; }
 .ty-flash { position: absolute; left: calc(var(--u) * -110); top: calc(var(--u) * -110); width: calc(var(--u) * 220); height: calc(var(--u) * 220); border-radius: 50%; background: radial-gradient(#fffbe6 0 16%, #ffe9a9aa 34%, #ffdf8d00 70%); opacity: 0; animation: ty-flash .18s var(--late) ease-out; }
 .ty-ache { inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(120% 100% at 50% 40%, #b0232f00 46%, #c4242f99 86%, #d5303acc); }
 .ty-draw { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: ty-draw .22s ease-out forwards; }
