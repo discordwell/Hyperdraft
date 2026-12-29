@@ -24,6 +24,7 @@ import {
   initialRun,
   isOffered,
   joinsTake,
+  mechLikelier,
   mechOfferWeight,
   modulePays,
   moneyWord,
@@ -576,7 +577,8 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
   const { finds } = game.content.economy;
   const found = relics.filter((d) => d.found === true);
   // The road's finds weigh together what the act's one find weighs in a draw: a run meets one of them an act (core `roadRelics`).
-  const weighs = (d: RelicDef): number => relicOdds(game.content, d.rarity) / (d.found === true ? found.length : 1);
+  // One the module makes likelier for every run weighs so much more (core `Mechanic.likelier`, asked of a run that holds nothing yet).
+  const weighs = (d: RelicDef): number => (relicOdds(game.content, d.rarity) * mechLikelier(game, run, d.id)) / (d.found === true ? found.length : 1);
   const poolOf = (from: readonly RelicDef[], weight?: (d: RelicDef) => number): Pool => ({
     leaves,
     holds: from.map((d) => {
