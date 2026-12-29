@@ -67,6 +67,7 @@
 .fi-slip .fi-slip-lock rect { fill: var(--cream); } .fi-slip .fi-slip-lock path { fill: none; stroke: var(--cream); stroke-width: 2.6; }
 .fi-slip:has(b) .fi-slip-lock { transform: translate(9px, -7px) scale(.8); }
 .fi-slip b { position: relative; font: 800 calc(var(--slip, calc(26 * var(--u))) * .5) / 1 var(--t-display); white-space: nowrap; }
+.fi-trader .fi-slip:not([data-open]) b { font-size: calc(var(--slip) * .68); }
 .fi-slip[data-open] path { fill: rgb(30 18 50 / .28); stroke: rgb(255 250 240 / .7); stroke-width: 1.4; stroke-dasharray: 3.5 2.6; }
 .fi-slip[data-open] svg { filter: none; }
 .fi-slip[data-open] b { font-size: calc(var(--slip, calc(26 * var(--u))) * .78); } .fi-slip[data-open]:has(b) path { stroke-dasharray: 5 11 10 19.7 10 11.5 10 19.7 5 0; } /* only its corners: the dashes beside a 4 read as -4- (2026-12-29) */
