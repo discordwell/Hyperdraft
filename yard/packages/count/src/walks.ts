@@ -47,14 +47,17 @@ async function onCore(id: string, how: How): Promise<Walk> {
   compareRiskWrites(false);
   const game = await loadGame(gameRefOf(manifestOf(id)));
   const bot = makeBot(game, parseFlags(splitFlags(SKILLS.greedy.flags)).spec);
-  // In the Beast's game how a fight goes says how many cards it pays: there they are played, and the way is any.
-  const plays = how.fought || game.rules.mechanics.defining.offer !== undefined;
+  const quick = { difficulty: how.difficulty, floor: SPARED, fightTurns: 0, takes: TAKES, anyWay: true } as const;
+  // Where a fight can pay more cards than it would as it begins (the Beast: one more than his fullest cell held), it is played all the same.
+  const most = game.rules.mechanics.defining.offer?.span(game, "normal").most ?? 0;
+  const grows = most > 0 && playSeenRun(game, bot, quick, 1).cards.every((o) => o.s !== "normal" || o.ids.length < most);
+  const plays = how.fought || grows;
   const laid = (what: string) => (o: SeenOffer): Offer => ({ act: o.a, from: FROM[o.s] ?? "event", what, ids: o.ids, took: o.took ?? [] });
   return {
     stock: stockOf(game),
     ...(plays && !how.fought ? { goes: "every fight played, any way over the map as likely as another" } : {}),
     run(seed) {
-      const r = playSeenRun(game, bot, { difficulty: how.difficulty, floor: SPARED, ...(plays ? { fightTurns: LONG } : { fightTurns: 0, takes: TAKES }), ...(how.fought ? {} : { anyWay: true as const }) }, seed);
+      const { anyWay, ...played } = quick, r = playSeenRun(game, bot, how.fought ? { ...played, fightTurns: LONG } : plays ? { ...played, anyWay, fightTurns: LONG } : quick, seed);
       return {
         seed, end: r.result, whole: r.result === "won", deck: r.deck, stops: r.stops,
         offers: [...r.cards.map(laid(CARD)), ...r.relics.map(laid("artifact")), ...r.given.map((o): Offer => ({ act: o.a, from: "given", what: o.s === "card" ? CARD : "artifact", ids: o.ids, took: o.ids }))],
