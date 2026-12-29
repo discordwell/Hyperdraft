@@ -19,6 +19,7 @@ import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, goesHome, zoneOf } from './kit/compare';
 import { isAside } from './aside';
+import { say } from './audio';
 import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
 import { signOn, tappedAt, toldAt } from './kit/signs';
@@ -883,6 +884,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     else if (s.hold && hasThings(s.asked)) {
       const no = refusedUnder(x, y);
       note(no?.why ?? BESIDE, no?.spot ?? POINTER);
+      say('refuse'); // it stays up, and what was meant did not take it: that was not heard (Pokémon, 2026-12-29)
     } else {
       const no = refusedUnder(x, y), idle = !s.hold && !s.aim && !s.mark;
       if (!idle) drop();
@@ -1159,6 +1161,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         } else if (was?.hand && hasThings(s.asked) && overBoard(e)) {
           setBy('click'); // a card taken out of the hand goes on being aimed
           note(BESIDE, POINTER);
+          say('refuse');
         } else {
           drop();
           const over = !!was?.hand && overBoard(e), where = over ? game.elsewhere?.(s.asked.spots, s.board) : null;
