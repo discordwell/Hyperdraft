@@ -4,7 +4,7 @@ import { Place, Skull, Thing, useArrival, usePlay } from '../../kit';
 import { thing } from '../../kit/acting';
 import { isUnsure, type Who } from '../../types';
 import { measure, outline, paper, shadow, turned } from './figures';
-import { Mouth, Seal, useHalves } from './Halves';
+import { Both, Mouth, Seal, useHalves } from './Halves';
 import { LEAST, at, least, u, usePlan } from './layout';
 import { Picture } from './Picture';
 import { Burst, COLOURS, Cup, HauntSign, Heart, Paw, StateSign } from './signs';
@@ -99,7 +99,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const cups = cupsOf(lights, then?.lights);
   // What is held can be fed to it: an empty cup waits for each light that would come.
   const held = play.card(play.hold?.source ?? '');
-  const passed = held?.hands_over && own && play.hold?.picked.length === 1 ? play.card(play.hold.picked[0].replace(/^(thing:|place:on_)/, ''))?.lights?.slice(-held.hands_over) : held?.hands_on; // who gets them is asked by the cups that wait for them
+  const passed = held?.hands_over && own && play.hold && /^(1|2 thing:play_)/.test(`${play.hold.picked.length} ${play.hold.picked[1] ?? ''}`) ? play.card(play.hold.picked[play.hold.picked.length - 1].replace(/^(thing:play_|thing:|place:on_)/, ''))?.lights?.slice(-held.hands_over) : held?.hands_on; // who gets them is asked by the cups that wait for them
   const waits = eats ? doing !== 'feed' && held?.gives : play.asked.spots.has(thing(id)) && !(list(then?.lights)?.length! > lights.length) && passed;
   if (waits) cups.push(...waits.map((of) => ({ of, state: 'asked' as const })));
   const health = known(c.health) ?? 0;
@@ -139,6 +139,8 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   // It comes, grows and strikes in a way of its own (Fx.tsx), and the frame does not slide it.
   const step = play.table.coming ?? play.table.step;
   const ownWay = !ghost && ((beat?.id === id && (/^(lay|grow|shrink)$/.test(beat.kind) || (beat.kind === 'front' && !!beat.comes))) || (step?.kind === 'attack' && step.source === id));
+
+  const asking = own && play.hold?.picked[0] === `place:mouth_${id}`;
 
   const figure = (
     <span className="kin-body" style={{ height: '100%', bottom: 0 }}>
@@ -195,11 +197,12 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       {!!c.powers_left && who === 'you' && <i className="kin-reach" style={{ ...off(0, -h - (plan.wide ? 6 : 2)), '--s': u(sign) } as CSSProperties} />}
       {!!c.powers_left && who === 'you' && <span className="kin-at kin-mark kin-power" data-own-touch="" data-say={c.marks?.power} style={{ ...off(0, -h - (plan.wide ? 6 : 2)), '--s': u(sign) } as CSSProperties}><StateSign of="power" /></span>}
       {seal && <span className="kin-seal-at" style={vast ? off(-out * h * m.r * 0.42, -h * 0.62) : off(0, -h - plan.seal.over)}><Seal id={id} at={seal} size={least(front ? plan.seal.front : plan.seal.bench, 36)} out={c.candles_if_it_falls ?? 1} /></span>}
+      {(halves.both || asking) && <span className="kin-seal-at" style={off(0, front ? -h * 0.58 : -h - plan.seal.over)}><Both id={id} size={least(plan.seal.front * (front ? 1.45 : 1.1), front ? 62 : 52)} out={c.candles_if_it_falls ?? 1} style={{ '--x': u(point[0]), '--right': u(plan.w - point[0]) } as CSSProperties} /></span>}
     </Thing>
   );
   return (
     <Place name={own && !eats ? `mouth_${id}` : undefined} theirs={who === 'foe' ? `mouth_${id}` : undefined} exact className="kin-spot" data-front={front ? '' : undefined}
-      data-size={size} data-glows={doing === 'feed' || doing === 'play' ? 'on' : eats || seal ? '' : undefined} style={{ ...at(plan, point), '--h': u(h), '--i': front ? 0 : spot } as CSSProperties}>
+      data-size={size} data-glows={doing === 'feed' || doing === 'play' || doing === 'asks' || asking ? 'on' : eats || seal ? '' : undefined} style={{ ...at(plan, point), '--h': u(h), '--i': front ? 0 : spot } as CSSProperties}>
       {body}
       {own && <Mouth id={id} halves={halves} stand={stand} whole={[h, part[1], vast ? across : front ? Math.max(across, part[2]) : part[2]]}
         shape={vast ? outline(c.form, turned(c.form, half.faces), (share) => u(h * share), false, { core: halves.wall ? plan.belly / across : 1, stands, foot: part[2] / across }) : undefined} />}
