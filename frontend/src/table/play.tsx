@@ -1227,6 +1227,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         pressed.current = null; // a button still down no longer holds it
         drop();
         setLooking(null);
+        setRaised(null); // the mouse may be anywhere by now: the card stood up out of the hand as if it were chosen (Yu-Gi-Oh!, 29 December 2026)
       } else if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && (s.left.length || s.table.undo.can)) {
         e.preventDefault();
         if (s.left.length) lay(null, true);
