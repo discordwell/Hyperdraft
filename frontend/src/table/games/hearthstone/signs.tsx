@@ -53,7 +53,8 @@ const READS: [RegExp, (m: RegExpExecArray) => Effect][] = [
   [/[Dd]eal (?:damage equal|as much damage)/, () => ({ sign: 'spark' })],
   [/[Dd]estroy all the others/, () => ({ sign: 'splinters' })],
   [/[Dd]estroy (?!all the others)/, () => ({ sign: 'skull' })],
-  [/\b[Ss]ummon (a|one|two|three|all four)\b/, (m) => ({ sign: 'body', n: count(m[1]) })],
+  [/\b[Ss]ummon (?!a copy)(a|one|two|three|all four)\b/, // of whom, is chosen only as it is played (Call Them Back)
+    (m) => ({ sign: 'body', n: count(m[1]) })],
   [/[Gg]ive .*?(\+\d+\/\+\d+)/, (m) => ({ sign: 'up', n: m[1] })],
   [/(\+\d+) Attack/, (m) => ({ sign: 'sword', n: m[1] })],
   [/[Rr]estore (\d+) Health/, (m) => ({ sign: 'heart', n: m[1] })],
