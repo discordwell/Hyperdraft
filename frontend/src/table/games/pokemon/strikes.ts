@@ -866,6 +866,7 @@ export const STRIKES: Record<string, Strike> = {
   'Scorching Earth': { lasts: 1.7, body: DRUM, draws: [surge(FIRE), flashes(FIRE)] },
   Combustion: { lasts: 1.3, body: LOOSE, draws: [thrown(DROP, '#ffc55a', '#ff5a10', { size: 0.24, many: 5, arc: 0.15, trail: FIRE }), flashes(FIRE)] },
   'Fire Blast': { lasts: 1.8, body: BRACE, draws: [flameStar, flashes(FIRE)] },
+  'Combustion Blast': { lasts: 2.2, body: BRACE, draws: [stream(FIRE, { many: 150, thick: 0.2, spread: 0.5, rises: 0.7 }), flameStar, flashes(FIRE)], lit: FIRE.light[1] },
   'Burning Darkness': { lasts: 2.1, body: BRACE, draws: [stream(DARK_FIRE, { many: 170, thick: 0.17, spread: 0.46, rises: 0.9 }), flashes(DARK_FIRE)], lit: DARK_FIRE.light[1] },
   // the birds
   Gust: { lasts: 1.3, body: LOOSE, draws: [rings(WIND, 4)] },

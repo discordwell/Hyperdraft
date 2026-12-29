@@ -9,7 +9,7 @@ import type { Card } from './types';
 /** Cards with their picture in a frame, and where across the card the Pokémon stands in it. On every other one it fills the card. */
 const FRAMED: Record<string, number> = {
   'swsh9-41': 0.56, 'swsh10-46': 0.58, 'swsh12-68': 0.46, 'sv4-56': 0.47, 'sv4pt5-155': 0.5, 'sv4pt5-160': 0.52, 'sv6-14': 0.52, 'sv6-15': 0.52,
-  'sv6-17': 0.56, 'sv6-44': 0.42, 'sv8pt5-21': 0.5, 'sv8pt5-42': 0.42, 'me1-31': 0.45, 'me1-48': 0.5,
+  'sv6-17': 0.56, 'sv6-44': 0.42, 'sv8pt5-21': 0.5, 'sv8pt5-42': 0.42, 'me1-31': 0.45, 'me1-48': 0.5, 'pgo-11': 0.44,
 };
 const TAGGED = new Set(['sv4-56', 'sv8pt5-42']); // Future or Ancient stands in the frame's corner
 // All of these are parts of the card's width or height, as it is printed.
