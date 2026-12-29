@@ -236,7 +236,7 @@ function Opens({ l, w, f, last, gone }: { readonly l: Lay; readonly w: number; r
   return (
     <div data-region="opens" style={{ position: "absolute", left: 0, width: w, top: l.his.y - (phone ? 40 : 84), height: phone ? 80 : 168, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 1 : 4, background: "var(--ink)", color: "var(--paper)", zIndex: 25, pointerEvents: "none", opacity: gone ? 0 : 1, transition: "opacity .5s", textAlign: "center" }}>
       <b className="display" style={{ fontSize: phone ? 30 : 60, lineHeight: 1, color: "var(--focus)", whiteSpace: "nowrap" }}>{PEOPLE[boss]!.name}</b>
-      <span style={{ fontSize: phone ? 14 : 24 }}>{last ? "The last boss there is. After this one everybody goes home." : "The whole town works for this one."}</span>
+      <span style={{ fontSize: phone ? 14 : 24 }}>{last ? "The last boss." : "The whole town works for this one."}</span>
     </div>
   );
 }
