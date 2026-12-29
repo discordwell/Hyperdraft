@@ -462,8 +462,9 @@ export function Notes() {
     const about = notes.at && notes.at !== POINTER ? el(notes.at) : null;
     // A card of the hand that was read or pulled is still up over the table: it is said where it goes back to.
     const rest = about ? atRest(about, () => about.getBoundingClientRect()) : undefined, up = about?.closest('[data-hand]') && about.getBoundingClientRect();
-    // One that has only come up a little has its price at its top, and that is mostly what is spoken of (Depths, 2026-12-29).
-    const there = rest && up && up.top < rest.top && rest.top - up.top < rest.height ? new DOMRect(rest.x, up.top, rest.width, rest.bottom - up.top) : rest;
+    // One that has only come up a little has its price at its top, and that is mostly what is spoken of (Depths, 2026-12-29). One let go elsewhere is on its way home, and it was said over the other player's face (Minecraft, 2026-12-29).
+    const above = !!rest && !!up && Math.abs(up.x + up.width / 2 - rest.x - rest.width / 2) < rest.width / 2;
+    const there = above && up.top < rest.top && rest.top - up.top < rest.height ? new DOMRect(rest.x, up.top, rest.width, rest.bottom - up.top) : rest;
     // Half the table is no spot to say it at: then it is said at the pointer too.
     const at = notes.at === POINTER || (there && there.width * there.height > window.innerWidth * window.innerHeight * VAST) ? new DOMRect(p.x, p.y - 12, 0, 0) : there;
     place(box, at);

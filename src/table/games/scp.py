@@ -107,6 +107,18 @@ def left(s: Any) -> list[int]:
             if s.hidden_from(THIEVES, c)]
 
 
+def passes(s: Any, place: int) -> set[int]:
+    """The closed doors before this place that the thieves cannot break now, and that one of them or a thing of theirs gets them past: each does it once."""
+    ways, out = [c for c in s.table[THIEVES] if "way" in s.cards[c].on], set()
+    for d in s.cells[place].doors:
+        if d in s.shut and not any(s.toll(d, x, place) <= s.money[THIEVES] for x in s.breakers(d)):
+            by = next((c for c in ways if s.cards[c].on["way"](s, c, d, place)), None)
+            if by is not None:
+                ways.remove(by)
+                out.add(d)
+    return out
+
+
 def _swap(s: Any, a: int, b: int) -> None:
     """Two of the guards' cards the thieves have not seen change places."""
     other = {a: b, b: a}
@@ -408,7 +420,7 @@ class SCP(TableGame):
             ways = [there.toll(d, x, place) for x in s.breakers(d)]
             cost, by = costs.get(d) or (s.price(d, place), priced(s, d, place))
             return show(d, shut=shut, strength=s.strength(d, place), bite=s.bite(d, place), cost=cost, cost_by=by,
-                        holds=s.holds(d), break_for=min(ways) if ways else None)
+                        holds=s.holds(d), break_for=min(ways) if ways else None, **({"past": True} if me == THIEVES and d in passes(s, place) else {}))
 
         def cell(p: int) -> dict[str, Any]:
             at, costs = s.cells[p], closing(s, p)
