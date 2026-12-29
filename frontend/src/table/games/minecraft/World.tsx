@@ -723,14 +723,14 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     const by = (id: string) => blowOf(board?.cards[id]);
     const bed = beat.bed as BedAt | undefined;
     const bedAt = bed && bed.q >= 0 ? places.square(bed.who, bed.q) : undefined;
-    const ends = beat.ends && !bed ? board?.[beat.ends as Who].id : undefined;
+    const ends = beat.ends && !bed ? board?.[beat.ends as Who].id : undefined, spot = typeof beat.into === 'number' ? places.square(at === board?.you.id ? 'you' : 'foe', beat.into) : undefined;
     if (typeof beat.tnt === 'string') stage.blast(beat.tnt);
     else if (beat.kind === 'hurt' && coming?.kind === 'play' && coming.source && coming.source in (board?.cards ?? {}) && Object.keys(beat.beside ?? {}).length) stage.wave(coming.source);
     for (const [id, much] of Object.entries((beat.beside ?? {}) as Record<string, number>)) stage.took(id, much);
     if (beat.kind === 'strike' && beat.source) {
-      stage.strike(beat.source, beat.targets ?? [], n, by(beat.source), beatMs, typeof beat.back === 'number' ? beat.back : 0, bed ? (at === board?.[bed.who].bed ? ONTO_BED : TO_BED) : ends && at === ends ? ONTO_LAST : undefined);
+      stage.strike(beat.source, beat.targets ?? [], n, by(beat.source), beatMs, typeof beat.back === 'number' ? beat.back : 0, bed ? (at === board?.[bed.who].bed ? ONTO_BED : TO_BED) : ends && at === ends ? ONTO_LAST : undefined, spot);
       if (bedAt) stage.near(bedAt, beatMs);
-      else if (ends) stage.nears(ends, beatMs, beat.source);
+      else if (ends) stage.nears(ends, beatMs, beat.source, spot);
     }
     else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source), beatMs);
     else if (beat.kind === 'cast' && beat.source && own.current) { // from the card, which is held up over the land or lies in your hand
