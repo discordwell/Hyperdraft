@@ -81,12 +81,14 @@ export function blowOf(raw: Record<string, unknown>, board: MagicBoard, step?: S
   // Who falls of it; and with the last of the fight whoever falls though nobody struck them.
   const hit = (b: Partial<Beat>) => ((b as { blows?: Hit[] }).blows ?? []).map(([, to]) => to), all = step?.beats ?? [], ends = all[all.length - 1] === raw;
   const dead = step ? fallen(board, step.board).filter((id) => (hits.some(([, to]) => to === id) || (ends && !all.some((b) => hit(b).includes(id))))) : [];
+  // Who is struck more than once falls by the last of it. (The draft's rules say it themselves.)
+  const later = all.slice(all.findIndex((b) => b === raw) + 1), falls = (raw.falls as string[] | undefined) ?? dead.filter((id) => !later.some((b) => hit(b).includes(id)));
   // Long enough to draw back, to be there for a moment, and to see what comes of it. What falls on the person has more time already (`pace.ts`).
   const mine = hits.some(([, to]) => to === board.you.id || board.you.creatures.includes(to));
   // No line from the frame: the creature goes there itself.
   // The last of a match has all the time it wants.
   const last = (['you', 'foe'] as const).some((w) => (set[`${w}.life`] ?? 1) <= 0);
-  return { ...(raw as Beat), targets: [], last, lasts: last ? (set['you.life'] <= 0 ? 3.6 : 5) : (mine || board.active === 'you' ? 1.3 : 1.8) + ((raw.falls as string[] | undefined)?.length && step?.beats[step.beats.length - 1] === raw ? LIES : 0), says: `${hitsOf(hits, name)}${dead.length ? `. ${goneOf(dead, board, step!.board)}` : ''}`, set };
+  return { ...(raw as Beat), targets: [], last, lasts: last ? (set['you.life'] <= 0 ? 3.6 : 5) : (mine || board.active === 'you' ? 1.3 : 1.8) + (falls.length && ends ? LIES : 0), says: `${hitsOf(hits, name)}${dead.length ? `. ${goneOf(dead, board, step!.board)}` : ''}`, set, falls };
 }
 
 /** What is done, without what it costs, when it comes, and the words in brackets that only explain. */
