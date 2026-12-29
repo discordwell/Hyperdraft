@@ -33,7 +33,9 @@ stands for a word of the glossary, which says it), and then what it looks like, 
 entry, by its address. `same`: what players of other games say for what this one calls otherwise, one word for one,
 `{"mana": "energy"}`; the search looks for both."""
 CREDITS = {"scp": "The world is that of the SCP Wiki (scp-wiki.wikidot.com) and its many authors, under CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0). What this game makes of it is shared under the same licence.",
-           "depths": "Its music and its sounds are our own. They are drawn in your browser while you play: there is no recording in them, and nobody else's tune."}
+           "depths": "Its music and its sounds are our own. They are drawn in your browser while you play: there is no recording in them, and nobody else's tune.",
+           "mtg": "Its music and its sounds are our own. They are drawn in your browser while you play: there is no recording in them, and nobody else's tune.",
+           "minecraft": "Its music and its sounds are our own. They are drawn in your browser while you play: there is no recording in them, and nobody else's tune, not Minecraft's own either."}
 """Whose work a game builds on and under what licence, a page of its own; at the door it stands as `GameModule.credit`."""
 QUESTIONS = json.loads((Path(__file__).parent / "questions.json").read_text(encoding="utf-8"))
 SIX = ("win", "turn", "attack", "block", "cannot", "pay")  # what everybody asks first, of every game; offered where a search finds nothing
@@ -85,7 +87,8 @@ def _marker(wiki: WikiPayload) -> Mark:
         def link(m: re.Match[str]) -> str:
             to = exact[m[1]] if m[1] else loose[m[2].lower()]
             plain_word = m[0].lower() in _PLAIN_WORDS and (m[0][0].islower() or not m.string[:m.start()].rstrip()[-1:].isalpha())
-            if not to or to in said or plain_word:
+            heads = m.string[m.end():m.end() + 1] == ":"  # "Ember: ..." is thick on every card, also where its text has named an Ember before (Echo)
+            if not to or (to in said and not heads) or plain_word:
                 return m[0]
             said.add(to)
             return f"[[{to}|{m[0]}]]"

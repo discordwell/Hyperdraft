@@ -305,7 +305,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       if (!there) return null;
       const set = fallen([id, ...fall]);
       const goes = !!breaks && [id, ...fall].includes(breaks);
-      return { kind: 'die', ...(doesOf(step, board).destroys.includes(id) && { says: null }), lasts: goes ? ofBeat(BED_MS.flies + BED_MS.still) : lasts, bed, breaks: goes, tnt, set };
+      return { kind: 'die', ...(doesOf(step).destroys.some((l) => l.id === id) && { says: null }), lasts: goes ? ofBeat(BED_MS.flies + BED_MS.still) : lasts, bed, breaks: goes, tnt, set };
     }
     case 'wake': {
       const lost = [...new Set(Object.values(board[side].gear))].flatMap((g) => (g && known(board.cards[g]) ? [board.cards[g].name] : []));
@@ -370,13 +370,15 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
 
 /** What a step does beside a blow, for its own sentence: what it puts into the stock of who makes it, and what of the other side's it destroys. "You play Strip Mine" said nothing of six kinds
  * of stuff, and a Wall was gone after "plays Ender Dragon on the front forest square of your base" (29 December 2026). */
-function doesOf({ kind, by, targets, beats }: Step<McBoard>, before: McBoard): { gets: Mats; destroys: string[] } {
+function doesOf({ kind, by, targets, beats }: Step<McBoard>): { gets: Mats; destroys: Log[] } {
   const all = beats as unknown as Log[], gets: Mats = {}, digs = /^(mine|work|end_turn)$/.test(kind); // a dig says so already
   if (!digs && !all.some((l) => l.is === 'rob')) for (const l of all) if (l.is === 'gain' && l.side === by) for (const [what, n] of Object.entries(l.mats ?? {})) gets[what as Stuff] = (gets[what as Stuff] ?? 0) + (n ?? 0);
   const struck = kind !== 'play' || all.some((l) => /^(strike|hit)$/.test(l.is)), hurt = new Set(all.flatMap((l) => (l.is === 'hurt' ? [l.id] : [])));
-  const destroys = struck ? [] : all.flatMap((l) => (l.is === 'die' && l.id && !hurt.has(l.id) && !targets.includes(l.id) && known(before.cards[l.id]) && before.cards[l.id].side !== by ? [l.id] : []));
+  const destroys = struck ? [] : all.flatMap((l) => (l.is === 'die' && l.name && !hurt.has(l.id) && !targets.includes(l.id!) && l.side !== by ? [l] : []));
   return { gets, destroys };
 }
+/** Whether that sentence names what is gone (`GameModule.saysGone`). */
+export const saysGone = (step: Step<McBoard>, name: string): boolean => doesOf(step).destroys.some((l) => l.name === name);
 /** "Wall and 2 Torches". */
 const listed = (names: string[]): string => {
   const said = [...new Set(names)].map((name) => { const n = names.filter((one) => one === name).length; return n > 1 ? `${n} ${name}${/(ch|s|x)$/.test(name) ? 'es' : 's'}` : name; });
@@ -392,7 +394,7 @@ export function tell(step: Step<McBoard>, before: McBoard): string {
   if (mob && step.kind === 'strike') return `· ${known(who) ? who.name : mob[1]} strikes ${mob[3]}`;
   if (mob && ['strike', 'work', 'step'].includes(step.kind)) return `has ${mob[1]} ${mob[2].slice(0, -1)} ${mob[3]}`;
   const plain = said.replace(/^(You|They) strike/, 'strikes').replace(/^(Mine|Play|Craft)\b/, (verb) => `${verb.toLowerCase()}s`).replace(' yourself', '');
-  const { gets, destroys } = doesOf(step, before), got = words(gets).replaceAll('  ', ', '), card = step.board.cards[step.source ?? ''];
-  if (destroys.length && known(card)) return `plays ${card.name} and destroys ${step.by === 'foe' ? 'your' : 'their'} ${listed(destroys.map((id) => before.cards[id].name))}`; // where it stands one sees; a phone's line has no room for both
+  const { gets, destroys } = doesOf(step), got = words(gets).replaceAll('  ', ', '), card = step.board.cards[step.source ?? ''];
+  if (destroys.length && known(card)) return `plays ${card.name} and destroys ${step.by === 'foe' ? 'your' : 'their'} ${listed(destroys.map((l) => l.name!))}`; // where it stands one sees; a phone's line has no room for both
   return plain === said && step.kind === 'choose' ? `chooses: ${said}` : got ? `${plain} (${got})` : plain; // in brackets, which a phone's line leaves out
 }

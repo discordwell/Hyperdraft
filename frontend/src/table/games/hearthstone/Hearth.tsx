@@ -120,7 +120,7 @@ export function Fire({ cool }: { cool?: boolean }) {
 const LIT_MS = 420;
 
 export function Kiln({ side, layout, refused }: { side: Side; layout: Layout; refused: Refused | null }) {
-  const { board, hold, aim, open, preview } = usePlay<Hearthstone>();
+  const { board, hold, aim, open, preview, table } = usePlay<Hearthstone>();
   const { w, h } = layout.kiln, got = useBaked(kiln(layout, useScale()));
   const mine = board.active === 'you' && board.phase === 'main', asked = board.ask?.by === 'you' ? board.ask : null;
   const takes = mine && (asked ? asked.into === 'hearth' : side.burns_left > 0);
@@ -144,11 +144,13 @@ export function Kiln({ side, layout, refused }: { side: Side; layout: Layout; re
   }, [covered]);
   const roars = flares || !!refused || (aim === 'place:hearth' && open('place:hearth')), sinks = !roars && typeof after === 'number' && after < 1;
   const tells = takes ? `Drag a card here to burn it: it becomes a stone. This turn you can burn ${left > 1 ? left : side.tended ? 'one more' : 'one'}.` : mine && side.tended ? 'One card a turn goes in or out, and this turn it has.' : 'On your turn you drag a card here to burn it: it becomes a stone.';
+  // Nothing burned yet, and no mana left for a card or the power: a turn that ends so costs 17 wins of 100, and one of newcomers' turns in 35 did (2026-12-29).
+  const waits = takes && !asked && !side.tended && !hold && !table.moves.some((m) => m.why_not === null && (m.kind === 'power' || (m.kind === 'play' && m.source !== null && board.you.hand.includes(m.source))));
   const mouth = (h * 0.44 + (40 * w) / 300) / h;
   return (
     <Place
       name="hearth" exact asks className="hs-kiln" style={at(layout.kiln)} label="The kiln" data-say={tells}
-      data-fire={roars ? 'roars' : takes && !sinks ? 'burns' : 'glows'} data-calls={hold && open('place:hearth') ? '' : undefined}
+      data-fire={roars ? 'roars' : takes && !sinks ? 'burns' : 'glows'} data-calls={hold && open('place:hearth') ? '' : undefined} data-waits={waits ? '' : undefined}
     >
       <span className="hs-mouth" style={{ left: '24%', width: '52%', top: `${100 - mouth * 100}%`, height: '46%' }}><Fire /></span>
       <Picture of={got?.on} className="hs-kiln-brick" />
