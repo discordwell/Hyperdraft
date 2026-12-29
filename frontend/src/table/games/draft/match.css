@@ -252,3 +252,6 @@
 @media (max-height: 500px) and (orientation: landscape) { .t-table[data-game=draft] .t-hand-card .mx-won { left: auto; right: 4%; top: 2.5%; padding: .15em .55em; clip-path: none; font-size: 13px; } }
 /* The tear of one who will fall begins under its name where that stands above. */
 @media (max-height: 500px), (max-width: 700px) { .t-table[data-game=draft] .mx .mx-unit > .mx-rip { top: 17px; height: calc(100% - 17px); clip-path: polygon(-10% -20%, 110% -20%, 110% calc(100% - 22px), calc(100% - 50px) calc(100% - 22px), calc(100% - 50px) 120%, -10% 120%); } } /* and goes under the numbers: it lay on the first of them while one chose who blocks */
+/* A press on a button is the button's, whatever card hangs over it: under one a finger had taken up, "Cast" put the card back (2026-12-29). Between the buttons the card can be pressed. */
+[data-dress=car]:has(.t-hand-card[data-held]) .mx-buttons, [data-dress=car]:has(.t-hand-card[data-raised]) .mx-buttons { z-index: 41; pointer-events: none; }
+[data-dress=car]:has(.t-hand-card[data-held]) .mx-buttons button, [data-dress=car]:has(.t-hand-card[data-raised]) .mx-buttons button { pointer-events: auto; }
