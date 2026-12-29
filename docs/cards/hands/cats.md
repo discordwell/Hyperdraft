@@ -773,20 +773,8 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ### WRONG
 
-#### F5 WRONG: the word "You lost" lies over a cat that sits on the grass
-where: match 2, after the last turn, picture 087
-did: looked at the last page after it had come to rest
-expected: the cats who ran off to be seen whole or not at all, as the other one (The Alley Phantom, on the right) nearly is
-saw: Sergeant Snuggles sits at the left edge of the grass, half of him behind the "Y" of "You lost"; the large winning cat also covers one or two of the ten cats in their sunbeam, so I could not count who lay there
-
 
 ### CANNOT TELL
-
-#### R5 CANNOT TELL: the faces beside the blanket have no numbers when there are four or six of them
-where: match 2, rounds 7 and 9, pictures 095, 099
-did: looked at who might be under the blanket, to choose my answer
-expected: a number on every face, as with one face (071: 9) and with two (035: 12 and 13)
-saw: bare round faces only. The numbers came only by holding each face, one after another (102 to 105: "Now 4", "Now 6", "Now 2", "Now 12"). While I pulled a cat, ribbons marked whom it beats, and the four faces changed their order for each cat I pulled (100, 101, 106), so I had to find them anew each time.
 
 
 ### UNFINISHED
@@ -823,6 +811,13 @@ expected: a choice to send Earl and Reginald to their bowl, because his card say
 saw: Reginald lay in their sunbeam already, and the button said "Send only this one to their bowl". I guess it is because Reginald goes home when he loses, but the card does not say that this comes before the Earl's power
 **looked up:** mended in ac88419425: his card says "all you take home" and no longer "both cats", and the buttons "Take him home" and "Send only him to their bowl"
 
+#### ~~F5 WRONG: the word "You lost" lies over a cat that sits on the grass~~
+where: match 2, after the last turn, picture 087
+did: looked at the last page after it had come to rest
+expected: the cats who ran off to be seen whole or not at all, as the other one (The Alley Phantom, on the right) nearly is
+saw: Sergeant Snuggles sits at the left edge of the grass, half of him behind the "Y" of "You lost"; the large winning cat also covers one or two of the ten cats in their sunbeam, so I could not count who lay there
+**looked up:** mended in f63b7c43f2: who ran off is out of the garden when the words come, and the pair stands clear of the cats in their sunbeam. Looked at on the last page of this very match, on three sizes
+
 #### ~~R1 CANNOT TELL: while I pull Crumpet out, nothing shows whether she comes to my own couch~~
 where: match 1, round 1, picture 020 (her own card: 008)
 did: pulled Crumpet over the dashed ring opposite their Mister Whiskers (9), still holding her
@@ -852,6 +847,13 @@ saw: a black box "Won on Regular." over the last letters of "Cats", so the title
 
 (To 1, from match 2, picture 080-2: once Crumpet had answered, a green "+1" did stand at my couch before she sat down. In match 1 it stood there neither while I pulled nor in the pictures after.)
 **looked up:** mended in 832b6c4e07: at every door the note stands before its mark where it would cover the name of the game; in Cats it is of the same felt as the others
+
+#### ~~R5 CANNOT TELL: the faces beside the blanket have no numbers when there are four or six of them~~
+where: match 2, rounds 7 and 9, pictures 095, 099
+did: looked at who might be under the blanket, to choose my answer
+expected: a number on every face, as with one face (071: 9) and with two (035: 12 and 13)
+saw: bare round faces only. The numbers came only by holding each face, one after another (102 to 105: "Now 4", "Now 6", "Now 2", "Now 12"). While I pulled a cat, ribbons marked whom it beats, and the four faces changed their order for each cat I pulled (100, 101, 106), so I had to find them anew each time.
+**looked up:** mended in f63b7c43f2 with a test: every face beside a blanket has its number and keeps its place whatever is held; how many of them the cat beats stands on the blanket
 
 
 ### After each fight
