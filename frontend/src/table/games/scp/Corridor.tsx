@@ -192,7 +192,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
             {!run.office && !!behind?.nights && <span className="scp-nights" data-say={SAYS.nights(behind.nights)}>{Array.from({ length: Math.min(behind.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </span>
           {burns[1] + money[1] > 0 && (
-            <span className="scp-risk" data-say={SAYS.risk(span(burns), span(money), run.lies_by, burns[1] > hand)}><Taken {...takes} hand={hand} /></span>
+            <span className="scp-risk" data-say={SAYS.risk(span(burns), span(money), run.lies_by, burns[1] > hand, run.called)}><Taken {...takes} hand={hand} /></span>
           )}
           {last && !run.office && (mine || !known(behind)) && <Suspects unseen={board.unseen} lies={run.lies} heat={heat} mine={mine} />}
         </div>
