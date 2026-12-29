@@ -266,7 +266,7 @@
 .yg-life-floor { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: grid; place-items: center; font-family: Nib, var(--t-font); font-weight: 400; line-height: .8; color: #93142f; }
 .yg-life[data-side=you] .yg-life-floor { color: #1f3a96; }
 .yg-life[data-low] .yg-life-floor { color: #c2182b; }
-.yg-court .yg-life[data-staged] { z-index: 13; } /* over whatever strikes it: it is read the whole time it falls */
+.yg-court .yg-life[data-staged] { z-index: 14; } /* over whatever strikes it: it is read the whole time it falls */
 .yg-life[data-staged]::before { content: ''; position: absolute; inset: -14% -7%; z-index: -1; background: radial-gradient(closest-side, rgb(18 14 44 / .5), transparent); animation: yg-in .3s; } /* it lies in its own shade: read on every stone */
 .yg-life-floor { --rim: calc(2.6 * var(--s)); text-shadow: var(--rim) 0 #f6eedd, calc(-1 * var(--rim)) 0 #f6eedd, 0 var(--rim) #f6eedd, 0 calc(-1 * var(--rim)) #f6eedd, calc(.7 * var(--rim)) calc(.7 * var(--rim)) #f6eedd, calc(-.7 * var(--rim)) calc(.7 * var(--rim)) #f6eedd, calc(.7 * var(--rim)) calc(-.7 * var(--rim)) #f6eedd, calc(-.7 * var(--rim)) calc(-.7 * var(--rim)) #f6eedd; } /* read in any light */
 .yg-life-floor .t-then { display: none; }
@@ -391,7 +391,7 @@
 .yg-controls .t-button:active:not([aria-disabled=true]) { transform: translateY(calc(8 * var(--s))); }
 
 /* ---- an attack: two numbers that meet */
-.yg-fight { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+.yg-fight { position: absolute; inset: 0; z-index: 12; pointer-events: none; transition: opacity .14s; } .yg-fight[data-last] { opacity: 0; } /* the life has the word */
 .yg-big { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: .1em; padding: .1em .2em .02em; background: #f6eedd; color: #b8202f; font: 400 calc(68 * var(--s))/1 Nib, var(--t-font); box-shadow: 0 .07em 0 #c4b8a2, 0 .2em .3em rgb(20 20 50 / .45); }
 .yg-big[data-tone=guard] { color: #1f3585; }
 .yg-fight[data-by=you] .yg-big:last-child, .yg-fight[data-by=foe] .yg-big:first-child { translate: 0 var(--back); transition: translate .3s cubic-bezier(.3, 0, .3, 1); } /* it goes with the one that attacks */
