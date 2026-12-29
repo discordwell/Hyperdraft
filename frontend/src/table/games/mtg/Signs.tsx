@@ -22,6 +22,10 @@ export function Blossom({ dyes }: { dyes: Dye[] }) {
     </svg>
   );
 }
+/** On a land that can do more than give mana: a paw for one that gets up as a creature, a star for any other (a player, 2026-12-29: which of these eight discs is it?). */
+export const MoreIn = ({ wakes }: { wakes: boolean }) => (
+  <svg className="ty-more-in" viewBox="0 0 24 24" aria-hidden><path d={wakes ? 'M12 12c3.600 0 6.500 3 6.500 6 0 2.200-1.600 3.400-3.400 3.400-1.200 0-2-.600-3.100-.600s-1.900.600-3.100.600c-1.800 0-3.400-1.200-3.400-3.400 0-3 2.900-6 6.500-6ZM4.300 8.200c1.500 0 2.500 1.500 2.500 3.200S5.800 14 4.300 14 1.800 13 1.800 11.300s1-3.100 2.500-3.100ZM19.700 8.200c1.500 0 2.500 1.400 2.500 3.100S21.200 14 19.700 14s-2.500-.900-2.500-2.600 1-3.200 2.500-3.200ZM8.700 2.500c1.500 0 2.500 1.600 2.500 3.500s-1 3.300-2.500 3.300S6.200 7.900 6.200 6s1-3.500 2.500-3.500ZM15.300 2.500c1.500 0 2.500 1.600 2.500 3.500s-1 3.300-2.500 3.300-2.500-1.400-2.500-3.300 1-3.500 2.500-3.500Z' : 'M12 1.500 14.300 9.700 22.500 12l-8.200 2.300L12 22.500l-2.300-8.200L1.500 12l8.200-2.300L12 1.500Z'} fill="currentColor" /></svg>
+);
 const Glyph = ({ of }: { of: Dye }) => (of === 'C' ? <svg viewBox="0 0 24 24"><path d="M12 3.500 19.500 12 12 20.500 4.500 12Z" fill="none" stroke="currentColor" strokeWidth="2.600" /></svg> : <Sign of={of} />);
 
 const pole = (from: number, to: number) => <>

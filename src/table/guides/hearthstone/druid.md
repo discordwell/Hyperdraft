@@ -6,7 +6,7 @@ Early, Sapling Rite is a second stone in one turn, and that card is 3 cheaper al
 
 In the middle, hold the table with Wild Swing and The Woods Walk until the first giant. Awaken brings any minion straight out of the hearth for 5, whatever it costs, and it attacks minions at once.
 
-Late, a giant a turn, taken back and played in the same turn. Ember Mountain costs 1 less for each stone, The Green Star deals damage equal to your stones, Petal Beast is as large as your hearth.
+Late, with seven stones or more, a giant a turn, taken back and played in the same turn. Ember Mountain costs 1 less for each stone, The Green Star deals damage equal to your stones, Petal Beast is as large as your hearth.
 
 ## What to keep
 

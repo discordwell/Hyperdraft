@@ -36,6 +36,7 @@ from src.table.patience import Patience, on_the_clock
 log = logging.getLogger(__name__)
 
 LONGEST = 100  # moves in a line that is looked at. Some can be made for ever (a setting, on and off), and each takes its time
+ANSWERS = 60  # so many answers to a question are looked at before what asks it is taken to spare the match
 LOSES_IN = 8  # deals in which a move has to lose the match before whoever makes it is warned
 UNSURE = {"unsure": True}  # stands in a preview's board where the deals disagree
 MAYBE = {**UNSURE, "maybe": True}  # a card that lies there in some of the deals only: so many more there may be
@@ -224,9 +225,18 @@ class Match:
     def loses(self, move_ids: list[str], seat: Optional[str] = None) -> bool:
         """Whether a line of ``seat``'s moves ends the match in its own defeat, as far as it may know that, where something else it can
         do now does not: the last trick of a match that is lost whatever one plays is no slip."""
-        return self.ahead(move_ids, seat)["lost"] and any(
-            a.id != move_ids[0] and not a.disabled_reason and a.kind not in self.rules.asides and not self.ahead([a.id], seat)["lost"]
-            for a in self.legal(seat))
+        if not self.ahead(move_ids, seat)["lost"]:
+            return False
+        plays = lambda moves: [a.id for a in moves if not a.disabled_reason and a.kind not in self.rules.asides]
+        looks = 0
+        for other in plays(self.legal(seat)):
+            if other == move_ids[0] or self.ahead([other], seat)["lost"]:
+                continue
+            answers = plays(self.moves_after([other], seat or self.you))  # one that only asks something first spares nothing if every answer loses
+            looks += len(answers)
+            if not answers or looks > ANSWERS or any(not self.ahead([other, answer], seat)["lost"] for answer in answers):
+                return True
+        return False
 
     def _ahead(self, now: Standing, me: str, move_ids: list[str], reason: Optional[str]) -> dict[str, Any]:
         worlds, moves, certain = [self._deal_again(now, me, 0)], [], True

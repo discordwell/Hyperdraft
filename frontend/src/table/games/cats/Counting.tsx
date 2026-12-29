@@ -126,7 +126,7 @@ export function useCounting(at: Layout, board: CatsBoard, table: BoardProps<Cats
     for (const [i, who] of SIDES.entries()) {
       const is = board[who].score, row = rows[i];
       if (is === before[who]) continue;
-      if (quiet || !beat) puts(who, is, quiet ? late : 0);
+      if (quiet || !beat) puts(who, is, !quiet || table.lookingBack ? 0 : counts && row.length ? pops[pops.length - 1] : late);
       else if (!row.length && is > before[who]) pays(who, before[who], is - before[who], late || 1, () => moved(who, is - before[who], 0, true));
       else if (!row.length) puts(who, is, late || 1);
       else {

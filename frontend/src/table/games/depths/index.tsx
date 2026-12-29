@@ -45,7 +45,8 @@ function stands(card: Card, id: string, board: DepthsBoard): string {
   const hurt = typeof card.hull === 'number' && typeof card.left === 'number' && card.left < card.hull ? `Hull ${card.left} of ${card.hull}.` : ''; // the numbers stand on her; how much there was does not
   const fires = !card.loaded ? `${card.keys?.includes('Aircraft') ? 'It has no torpedo.' : 'It has no torpedo, so it cannot step in for another boat.'} ${mine ? 'Your' : 'Their'} next turn loads one.` : card.waits ? (mine ? '' : 'Launched this turn: it can fire from their next turn on.')
     : canFire(card) ? '' : mine && board.active === 'you' && !board.shot ? 'It is loaded, and sees nobody it can hit.' : '';
-  const goes = mine && board.active === 'you' && !board.shot && !card.fresh ? (card.moved ? 'It has changed its depth this turn.' : 'It can go up or down one depth this turn.') : ''; // how often, nothing said (F2, 2026-12-29)
+  const ways = [card.depth! > (card.top ?? 0) && 'up', card.depth! < (card.floor ?? 4) && 'down'].filter(Boolean); // a ship of the Surface goes nowhere (Y5, 2026-12-29)
+  const goes = mine && board.active === 'you' && !board.shot && !card.fresh ? (card.moved ? 'It has changed its depth this turn.' : ways.length ? `It can go ${ways.join(' or ')} one depth this turn.` : '') : ''; // how often, nothing said (F2, 2026-12-29)
   return [hurt, seen, fires, goes].filter(Boolean).join(' '); // of one of mine that was launched this turn the frame says why it does nothing
 }
 

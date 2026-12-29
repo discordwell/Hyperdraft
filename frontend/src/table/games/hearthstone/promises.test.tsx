@@ -140,7 +140,7 @@ it('what turns into something else is told of as what it was', () => {
 
 // On a phone Awaken, held to be aimed at a stone, lay over the first stones and went back into the hand; at a desk Quick Hands lay over the stone above it (2026-12-23).
 it.each([
-  ['a phone', /@media \(max-width: 700px\) \{([\s\S]*?)\n\}/, [[390, 620], [390, 880]]],
+  ['a phone', /@media \(max-width: 700px\) and \(max-aspect-ratio: 5\/4\) \{([\s\S]*?)\n\}/, [[390, 620], [390, 880]]],
   ['a desk', /\/\* -+ your hand.*?\*\/([\s\S]*?)\n\/\* -{4} /, [[1366, 640], [1920, 1080]]],
 ] as const)('a card that points at a stone of your own does not lie over the stones, on %s', (where, part, sizes) => {
   const css = process.getBuiltinModule('fs').readFileSync('src/table/games/hearthstone/hearthstone.css', 'utf8'), sheet = document.head.appendChild(document.createElement('style'));
