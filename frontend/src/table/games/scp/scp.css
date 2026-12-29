@@ -74,9 +74,9 @@
 .scp-label .scp-sign { font-size: .9em; }
 .scp-window { overflow: clip; }
 /* Behind bars, once it is there: they come down when it has flown in (`Reveal`). */
-.scp-window[data-look]::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgb(20 46 40 / .55) 0 calc(1 * var(--u)), #d8e6dc calc(1 * var(--u)) calc(2 * var(--u)), #6f9b8f calc(2 * var(--u)) calc(4 * var(--u)), #2a5348 calc(4 * var(--u)) calc(5 * var(--u)), transparent calc(5 * var(--u)) calc(17 * var(--u))) calc(6 * var(--u)) 0; animation: scp-barred .15s .46s cubic-bezier(.6, 0, 1, .6) backwards; }
+.scp-window[data-look]::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgb(20 46 40 / .55) 0 calc(1 * var(--u)), #d8e6dc calc(1 * var(--u)) calc(2 * var(--u)), #6f9b8f calc(2 * var(--u)) calc(4 * var(--u)), #2a5348 calc(4 * var(--u)) calc(5 * var(--u)), transparent calc(5 * var(--u)) calc(17 * var(--u))) calc(6 * var(--u)) 0; animation: scp-gate-falls .15s .46s cubic-bezier(.6, 0, 1, .6) backwards; }
 .scp[data-phone] .scp-window[data-look]::after { background: repeating-linear-gradient(90deg, #cfe0d3 0 calc(1 * var(--u)), transparent calc(1 * var(--u)) calc(4 * var(--u))) calc(1.500 * var(--u)) 0; }
-@keyframes scp-barred { from { transform: translateY(-102%); } }
+@keyframes scp-gate-falls { from { transform: translateY(-102%); } }
 .scp-window .t-painting { padding: calc(6 * var(--u)) calc(6 * var(--u)) 0; filter: brightness(1.2); animation: scp-in .5s; }
 
 /* ---- a place: its curtain is light (`glow.ts`), what is known of it lies over that */
@@ -270,18 +270,18 @@
 @keyframes scp-hides { 0%, 29% { visibility: visible; } 30%, 99% { visibility: hidden; } }
 .scp-hangs { z-index: 40; pointer-events: none; filter: drop-shadow(0 calc(26 * var(--u)) calc(30 * var(--u)) rgb(0 0 0 / .55)); }
 .scp-hangs > .scp-leaves { overflow: clip; }
-.scp-leaves[data-hung] .scp-leaf { transition: none; animation: scp-swings-shut .3s cubic-bezier(.5, 0, .8, .7) backwards; }
+.scp-hangs .scp-leaves[data-hung] .scp-leaf { transition: none; animation: scp-swings-shut .3s cubic-bezier(.5, 0, .8, .7) backwards; }
 @keyframes scp-swings-shut { 0% { transform: rotateY(calc(var(--side) * 78deg)); } 84% { transform: none; } 92% { transform: rotateY(calc(var(--side) * 6deg)); } }
-.scp-leaves[data-hung][data-front=lattice] .scp-leaf { animation-name: scp-unfolds; transform-origin: 0 50%; }
-.scp-leaves[data-hung][data-front=lattice] .scp-leaf-r { transform-origin: 100% 50%; }
+.scp-hangs .scp-leaves[data-hung][data-front=lattice] .scp-leaf { animation-name: scp-unfolds; }
 @keyframes scp-unfolds { 0% { transform: scaleX(.12); } 88% { transform: scaleX(1.02); } }
-.scp-leaves[data-hung][data-front=team] .scp-leaf { animation: none; }
+.scp-hangs .scp-leaves[data-hung][data-front=team] .scp-leaf { animation: none; }
+.scp-hangs .scp-behind-shields { animation: scp-in .1s .3s backwards; }
 .scp-leaves[data-hung] .scp-rod > img { animation: scp-rod-home .1s calc(.3s + var(--i) * 85ms) cubic-bezier(.5, 0, 1, .7) backwards; }
 @keyframes scp-rod-home { from { transform: translateX(var(--back)); } }
 .scp-leaves[data-hung] .scp-beacon::before { animation: scp-lit-once .5s .3s; }
 @keyframes scp-lit-once { 20%, 60% { opacity: 1; } }
-.scp-leaves[data-hung] .scp-horn { animation: scp-howls .24s .32s ease-in-out 2; }
-.scp-leaves[data-hung] .scp-screen { animation: scp-goes-out .6s calc(.22s + var(--i) * 24ms) backwards; }
+.scp-hangs .scp-leaves[data-hung] .scp-horn { animation: scp-howls .24s .32s ease-in-out 2; }
+.scp-hangs .scp-leaves[data-hung] .scp-screen { animation: scp-screen-out .6s calc(.22s + var(--i) * 24ms) backwards; }
 /* one that is wrecked in the house (The Burning Elevator): its halves break out of the wall, one after the other, and are gone down the shaft */
 .scp-door.scp-door[data-falls] { padding: 0; opacity: 1; background: none; inset-inline: 0; }
 .scp-door[data-fate=leaves] > .t-fate[data-kind=moves] { display: none; } /* one that nobody has closed yet: it does not go home, it is gone (`DoorSlab`) */
