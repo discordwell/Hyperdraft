@@ -104,15 +104,23 @@ const GAP = 8, NARROW = 168; // px; and so wide it is at the least, where that f
 function beside(el: HTMLElement | null, at: Element): void {
   if (!el) return;
   const mark = at.getBoundingClientRect(), { clientWidth: wide, clientHeight: high } = document.documentElement;
-  const written = [...(at.closest('.t-table') ?? document.body).querySelectorAll<HTMLElement>('h1, h2, p, small, strong, b, span, button, a')]
-    .filter((e) => e !== el && !e.contains(at) && !at.contains(e) && (e.matches('button, a') || [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.nodeValue!.trim())))
-    .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+  // Of what is written its letters count, whatever element holds them, and not its box: a heading's goes on across the page. Nor does it lie on a button or on another mark.
+  const page = at.closest('.t-table') ?? document.body, seen = (e: Element) => e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false;
+  const written: DOMRect[] = [...page.querySelectorAll('button, a, [data-tells]')].filter((e) => !e.contains(at) && !at.contains(e) && seen(e)).map((e) => e.getBoundingClientRect());
+  const text = document.createTreeWalker(page, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let n = text.nextNode(); n; n = text.nextNode()) {
+    if (!n.nodeValue!.trim() || el.contains(n) || !seen(n.parentElement!) || n.parentElement!.closest('.t-record-words')) continue; // the last is only for who has it read aloud
+    range.selectNodeContents(n);
+    const size = parseFloat(getComputedStyle(n.parentElement!).fontSize); // a line's box is up to twice as high as its letters (Cats' name: 62 px for 32)
+    for (const r of range.getClientRects?.() ?? []) written.push(new DOMRect(r.left, r.top + r.height / 2 - size * 0.38, r.width, size * 0.76));
+  }
+  const row = [...(at.closest('.t-record')?.querySelectorAll('.t-record-last, .t-record-now') ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width), from = Math.min(mark.left, ...row.map((r) => r.left)), to = Math.max(mark.right, ...row.map((r) => r.right)); // beside one mark stands the next: beside all of them there is room
   const lies = (x: number, y: number, w: number, h: number) => written.reduce((sum, r) => sum + Math.max(0, Math.min(x + w, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + h, r.bottom) - Math.max(y, r.top)), 0);
   let best: { x: number; y: number; most: string; covers: number } | null = null;
   for (const most of ['', `${NARROW}px`]) {
     el.style.maxWidth = most;
     const { width: w, height: h } = el.getBoundingClientRect(), along = Math.max(GAP, Math.min(wide - GAP - w, mark.left)), level = Math.max(GAP, Math.min(high - GAP - h, mark.top + (mark.height - h) / 2));
-    for (const [x, y] of [[along, mark.bottom + GAP], [along, mark.top - GAP - h], [mark.right + GAP, level], [mark.left - GAP - w, level]]) {
+    for (const [x, y] of [[along, mark.bottom + GAP], [along, mark.top - GAP - h], [to + GAP, level], [from - GAP - w, level]]) {
       if (x < GAP || y < GAP || x + w > wide - GAP || y + h > high - GAP) continue;
       const covers = lies(x, y, w, h);
       if (!best || covers < best.covers) best = { x, y, most, covers };
