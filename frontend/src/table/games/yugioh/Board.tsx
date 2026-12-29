@@ -10,7 +10,7 @@ import { castOf } from './cast';
 import { Dealt } from './Dealt';
 import { Face } from './Face';
 import { Field, useFight } from './Field';
-import { Fight } from './Fight';
+import { Fight, Warned } from './Fight';
 import { artWidth } from './first';
 import { Guessed } from './Guessed';
 import { stands } from './element';
@@ -72,11 +72,11 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <Field risen={answers} />
       <Blow /><Burns />
       <Sky />
-      <Fight />
+      <Fight /><Warned />
       {turned && table.shows && <div className="yg-rays" data-by={turned} />}
       <Chain turned={turned} />
       <Guessed />
-      <div className="yg-hand" style={{ ...court.hand, '--n': board.you.hand.length, ...(court.short && { '--t-card-w': `${wideOf(court, board.you.hand.length)}px` }) } as CSSProperties}><Hand fan={court.phone ? 7 : 3} without={asked ? [...answers, ...zone('you.hand').flatMap((c) => (c.ghost ? [c.id] : []))] : undefined}>{(c) => <HandCard id={c.id} />}</Hand></div>
+      <div className="yg-hand" style={{ ...court.hand, '--n': board.you.hand.length, ...(court.short && { '--t-card-w': `${wideOf(court, board.you.hand.length)}px` }) } as CSSProperties}><Hand above={!court.phone && !court.short} fan={court.phone ? 7 : 3} without={asked ? [...answers, ...zone('you.hand').flatMap((c) => (c.ghost ? [c.id] : []))] : undefined}>{(c) => <HandCard id={c.id} />}</Hand></div>
       {asked ? <Question answers={answers} /> : <div className="yg-corner" style={{ ...court.controls }}><Controls className="yg-controls" /></div>}
       <Passing board={board} beat={table.beat} step={table.coming ?? table.step} landed={landed} court={court} el={el} cast={castOf(board, table)} />
       <Tray />
@@ -92,7 +92,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
 
 /** What you play yourself is as large a thing as what they play: it stands up out of its stone as it goes off (`stands`). */
 function StandsUp() {
-  const { board, table, el } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string; who?: string } | null, id = beat?.what === 'play' && (beat.who ?? 'you') === 'you' ? beat.card : undefined, card = id ? board.cards[id] : undefined;
+  const { board, table, el } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string; who?: string } | null, id = ['play', 'answer'].includes(beat?.what ?? '') && (beat!.who ?? 'you') === 'you' ? beat!.card : undefined, card = id ? board.cards[id] : undefined;
   const now = id && card && !isHeld(card, 'you', board) && !table.lookingBack ? `${table.coming?.n}.${id}` : null;
   useLayoutEffect(() => {
     const court = document.querySelector('.yg-court'), at = now && (el(`thing:${id}`)?.querySelector('.yg-top') ?? el(`thing:${id}`))?.getBoundingClientRect(), painting = card?.art ? paintingOf(card.art) : null;

@@ -512,6 +512,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
     case 'works': case 'swallow': return null; // heard as it goes off (Blow.tsx, maw.ts)
     case 'negate': case 'nothing': return [{ voice: card?.yours === false ? 'stopped' : 'undone' }];
     case 'discard': return (b as { burns?: boolean }).burns ? null : (b as { lost?: boolean }).lost ? [{ voice: 'shown', gain: 2 }, { voice: 'tossed', after: 0.56, pan: 0.6 }] : [{ voice: 'tossed', pan: 0.3 }];
+    case 'mill': return [{ voice: 'shown', gain: 1 }, { voice: 'tossed', after: 0.56, pan: 0.6 }];
     case 'guess': return null; // Guessed says it, with the stamp
     case 'up': case 'bare': return [{ voice: 'turnup' }];
     case 'turn': case 'down': return [{ voice: b.stands === 'atk' ? 'turnup' : 'block' }];

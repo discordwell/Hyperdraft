@@ -126,7 +126,7 @@ export interface DuelBoard extends Board {
   chain: { card: string; by: Side; targets: string[]; undone: boolean }[];
   guess: { at: string[]; cost: number; done: boolean };
   /** `chosen`: what has been picked already for the same thing, as the first of the two that Mobius takes. */
-  asks: { asked: Side; card: string | null; what: string; may?: boolean; chosen?: string[] } | null;
+  asks: { asked: Side; card: string | null; what: string; may?: boolean; chosen?: string[]; /** Of one that asks for several, how many are still wanted. */ left?: number } | null;
   clashes: Record<string, Record<string, Clash>>;
   /** The moves, by id, that close the battle while another monster could still attack. */
   ends_battle?: string[];

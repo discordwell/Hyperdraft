@@ -32,7 +32,7 @@ const on = (court: Court, what: React.ReactNode, more: object) => render(<Here.P
 /** What card `s` holds out to be picked, and from where to where that lies on the page. */
 function asked(what: string, moves: Move[], board: DuelBoard, court = courtOf(1728, 894)) {
   const spots = new Map(moves.filter((m) => m.targets.length && !(m.targets[0] in board.cards)).map((m) => [`thing:${m.targets[0]}`, [m]]));
-  const { container } = on(court, <Tray />, { board: { ...board, asks: { asked: 'you', card: 's', what } }, table: { moves, ask: 'choice', yours: true }, asked: { spots, whole: [] } });
+  const { container } = on(court, <Tray />, { board: { ...board, asks: { asked: 'you', card: 's', what } }, table: { moves, ask: 'choice', yours: true, steps: [], step: null, busy: false }, aim: null, asked: { spots, whole: [] } });
   const tray = container.querySelector<HTMLElement>('.yg-tray'), top = parseFloat(tray?.style.getPropertyValue('--yg-from') ?? ''), foot = top + parseFloat(tray?.style.getPropertyValue('--yg-room') ?? '');
   return { container, tray, top, foot, clear: ([from, to]: readonly [number, number] | number[]) => foot <= from || top >= to };
 }
