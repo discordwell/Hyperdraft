@@ -87,6 +87,25 @@ describe('your turn', () => {
     expect(all()).toEqual(['Your turn', 'Your turn', 'Your turn, a breath']);
   });
 
+  // 29, Magic and the draft: the button was gold and the card drawn half a second before the sign and its sound.
+  it('is called out before the card of it is drawn and the button is yours', async () => {
+    const mine = { active: 'you', you: { hand: ['bolt'] } }, theirs = { active: 'foe', turn: 4, you: { hand: ['bolt'] } };
+    server.match = page([step(0, board(mine))], [END]);
+    server.moved = page([step(1, board(theirs), { by: 'foe', kind: 'turn' }), step(2, board({ ...theirs, foe: { life: 9, units: ['imp', 'imp2'] } }), { by: 'foe', source: 'imp' }), step(3, board({ ...mine, turn: 5, you: { hand: ['bolt', 'rock'] } }), { kind: 'turn' })], [END]);
+    open();
+    await waitFor(() => expect(button('End turn')).toBeDefined());
+    await later(2500);
+    const seen: string[] = [];
+    eachPicture(() => {
+      const is = [document.querySelector('.t-banner')?.textContent === 'Your turn' && 'sign', thing('rock') && 'card', screen.queryByRole('button', { name: 'End turn' }) && 'button'].filter(Boolean).join(' ');
+      if (seen.at(-1) !== is) seen.push(is);
+    });
+    press(button('End turn'));
+    await waitFor(() => expect(seen.at(-1)).toContain('card'), { timeout: 8000 });
+    expect(seen.slice(seen.indexOf('sign'), -1).every((is) => is === 'sign')).toBe(true);
+    expect(seen).toContain('sign');
+  });
+
   // 22, Kindling: asked something in their half of the turn, one's own half was then not called out.
   it('is called out also when you had to answer in it before', async () => {
     plays({ banner: (b: Board) => (b.you.asked ? null : 'Now you') });

@@ -21,6 +21,16 @@
 .hs-end-bar > .t-end-again:active { background: rgb(20 0 6 / .25); }
 .hs-end-ways > button { border-radius: 4px; }
 .hs-end-ways > button:hover { background: rgb(60 20 20 / .12); }
+/* The turn that cost the match hangs on two short chains under the rest, when it is known. */
+.hs-end-cost { top: calc(452 * var(--u)); left: calc(var(--w) / -2 * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); }
+.hs-end-cost:empty { visibility: hidden; }
+.hs-end-cost > .hs-glass { position: absolute; }
+.hs-end-cost::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 92%; height: calc(18 * var(--u)); border: solid #2b2630; border-width: 0 calc(4 * var(--u)); }
+.hs-end-cost:not(:empty) { filter: drop-shadow(0 calc(6 * var(--u)) calc(9 * var(--u)) rgb(16 8 12 / .5)); }
+.hs-end-cost > .t-end-dearest { position: absolute; inset: 0; width: 100%; min-height: 0; padding: 0; border-radius: 4px; font-size: calc(25 * var(--u)); }
+.hs-end-cost > .t-end-dearest::after { content: ''; position: absolute; inset: -8px 0; } /* under a finger it is higher than it looks */
+.hs-end-cost > .t-end-dearest:hover { background: rgb(255 240 200 / .25); }
+.t-ending:not([data-again]) .hs-end-cost:not(:empty) { transform-origin: 50% calc(-20 * var(--u)); animation: hs-end-hangs .55s backwards; }
 /* Whoever still stands in the window goes out of the light as the words come down: their numbers looked out from under the pane (2026-12-29). */
 .t-table[data-game=hearthstone] .hs-row { transition: opacity .45s; } .t-table[data-game=hearthstone]:has(.hs-end) .hs-row { opacity: 0; }
 /* The day has come in: the board stands in it. */
@@ -41,7 +51,7 @@
   100% { transform: none; }
 }
 @keyframes hs-end-lights { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .t-ending .hs-end :is(.hs-end-words, .hs-on, .hs-end-light, .hs-end-pane) { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .t-ending .hs-end :is(.hs-end-words, .hs-on, .hs-end-light, .hs-end-pane, .hs-end-cost) { animation: none !important; } }
 
 .hs-end[data-phone] { font-size: 16px; }
 .hs-end[data-phone] .hs-end-words { top: calc(-6 * var(--u)); }
@@ -54,11 +64,13 @@
 .hs-end[data-phone] .hs-end-why .t-record { font-size: 14px; gap: 4px 10px; }
 .hs-end[data-phone] .hs-end-ways { grid-column: 1 / -1; gap: 0 26px; font-size: 16px; }
 .hs-end[data-phone] .hs-end-bar > .t-end-again { padding: 0 44px; font-size: 23px; }
+.hs-end[data-phone] .hs-end-cost { top: calc(404 * var(--u)); } .hs-end[data-phone] .hs-end-cost > .t-end-dearest { font-size: 18px; }
 .hs-end[data-phone] .hs-end-light { left: calc(-230 * var(--u)); top: calc(400 * var(--u)); width: calc(390 * var(--u)); height: calc(150 * var(--u)); }
 
 /* A phone on its side (`grownOf`): what is pressed is 40 px high there. */
 .hs-end[data-small] { scale: var(--grown); transform-origin: 0 0; }
 .hs-end[data-small] .hs-end-ways { gap: calc(4 * var(--u)) 0; font-size: calc(24 * var(--u)); }
 .hs-end[data-small] :is(.t-end-again, .t-end-decks, .t-end-back) { min-height: 28px; padding-inline: 5px; }
+.hs-end[data-small] .hs-end-cost { top: calc(446 * var(--u)); height: calc(72 * var(--u)); } .hs-end[data-small] .hs-end-cost > .t-end-dearest { font-size: calc(32 * var(--u)); }
 .hs-end[data-small] .hs-end-why { font-size: calc(26 * var(--u)); }
 .hs-end[data-small] .hs-end-why .t-record { --sign: 13px; font-size: calc(22 * var(--u)); }

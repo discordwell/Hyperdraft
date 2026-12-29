@@ -793,7 +793,7 @@
   .pk-end .t-controls :is(.pk-use, .t-end[data-lays], .t-yes) { padding: 0 6px; font-size: 15px; }
   .pk-end .t-undo { padding: 0; } .pk-end .t-undo > span { font-size: 22px; line-height: .9; }
   .pk-price { left: auto; right: 0; gap: 4px; padding: 2px 4px 2px 9px; border-radius: 15px; font-size: 18px; translate: none; } .pk-price .pk-bead { --size: 22px; }
-  .pk-hand { width: calc(100vw - 236px); left: 10px; }
+  .pk-hand { width: calc(100vw - 236px); left: 10px; } .pk-dealt-more { left: auto; right: -214px; bottom: 74px; } /* over Undo, in the row of the round signs, which are not there yet */
   .pk-piles { top: calc(286 * var(--u)); } .pk-piles[data-who=you] { left: calc(-72 * var(--u)); } .pk-piles[data-who=foe] { right: calc(-72 * var(--u)); } /* on the free edge: they covered the fifth of the Bench */
   .pk-end .t-undo { width: 62px; line-height: 1.05; } .pk-end .t-undo[data-back] { font-size: 13px; }
   .pk .pk-end .t-controls.t-controls .t-end[data-lays], .pk:has(.pk-spread[data-marked]) .pk-end .t-controls .t-end.t-end { font-size: 17px; }
@@ -914,4 +914,4 @@
 @media (min-width: 701px) { .pk-asked:has(> .pk-comes-to) { top: calc(430 * var(--u)); } }
 @media (min-width: 701px) and (max-height: 500px) { .pk:has(.pk-spread) .pk-hand .pk-heap.pk-heap.pk-heap { left: 0; padding: 0 2px; font-size: 10px; } }
 /* In the wiki a card's picture is its painting, from under the name on: heads and names were cut through (2026-12-29). */
-[data-game=pokemon] .gw-art img { object-view-box: inset(11% 4% 22% 4%); }
+[data-game=pokemon] .gw-art img { object-view-box: inset(15% 4% 20% 4%); }

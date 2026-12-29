@@ -1,7 +1,7 @@
 import { doorOf, playOf } from '../routes';
 import { bring } from './ahead';
 import { keepCode } from './memory';
-import { drawable, type Board, type GameOnTable, type OpenMatch, type Page, type Preview } from './types';
+import { drawable, type Board, type Dearest, type GameOnTable, type OpenMatch, type Page, type Preview } from './types';
 
 /** The server answered, and the answer is no: 404 the match is gone, 410 the game changed too much for it to go on. */
 export class TableError extends Error {
@@ -48,5 +48,7 @@ export const table = {
   move: <B extends Board>(id: string, move: string, at: number, line?: readonly string[]) => ask<Page<B>>(`/${id}/move`, { move, at, line }),
   preview: <B extends Board>(id: string, move: string, at: number) => ask<Preview<B>>(`/${id}/preview`, { move, at }).then(drawable),
   undo: <B extends Board>(id: string, at: number) => ask<Page<B>>(`/${id}/undo`, { at }),
+  /** What a lost match was lost by, held for up to `wait` seconds until it is known. */
+  dearest: (id: string, wait: number, signal?: AbortSignal) => ask<{ ready: boolean; look: Dearest | null }>(`/${id}/dearest?wait=${wait}`, undefined, signal, wait),
   concede: <B extends Board>(id: string, at: number) => ask<Page<B>>(`/${id}/concede`, { at }),
 };

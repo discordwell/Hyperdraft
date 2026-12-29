@@ -55,6 +55,23 @@ What can I do without? The card you burn is gone from your hand for good reason 
 
 One page a deck in `src/table/guides/hearthstone/`: the plan, what to keep, the lines, the traps, what beats it. An AI that sits down with the deck reads the same pages.
 
+## The turn that cost a lost match
+
+How it is found is in [TABLE.md](TABLE.md). Counted on 29 December 2026 with the rules of cards/main as of 8dbcd4d63c, against 160 whole matches a turn that the measure had not seen (`scripts/table/dearest.py`). It names a turn that is 10 wins of 100 dearer than the next, by three quarters whole matches (20, or 40 where turns are close) and a quarter our judge.
+
+| | A turn is named | The dearest itself | It, or one within 5 wins of 100 | Worth nothing |
+|---|---|---|---|---|
+| 300 fresh lost matches, all nine classes, Regular against Hard with one turn in four played badly | 149 (50 of 100) | 139 (88 to 96 of 100) | 144 (92 to 99) | 1 |
+| of these the 100 on which nothing was chosen | 53 | 47 (77 to 95) | 50 (85 to 98) | 0 |
+| 173 lost matches of newcomers, the Hunter against Priest and Rogue, rules of f319edb144 | 76 (44) | 71 (86 to 97) | 73 (89 to 99) | 2 |
+
+By class, named of played, and it or one within 5: Druid 14 of 34, 13. Hunter 14 of 27, 14. Mage 12 of 28, 12. Paladin 21 of 40, 20. Priest 12 of 30, 11. Rogue 18 of 31, 18. Shaman 19 of 40, 19. Warlock 20 of 37, 19. Warrior 19 of 33, 18. No class falls out of the row, and a dozen a class cannot say more.
+
+- **The bounds stand class by class in `DEAREST`** (`src/table/games/hearthstone.py`), and nothing else has to be touched to change them. A class that is taken out is never told of a turn.
+- **"Cost you much", for a turn 4 to 10 ahead, is switched off:** the dearest or one within 5 in 80 of 100. Give `Bounds.much` a lower number and it is said.
+- **What a card turned up inside a turn is worth has one number for all classes** (`PIECE`, 4.2 of 100). Newcomers' matches say 9 for the Rogue and 1 for the Shaman; with a number for each, 4 of 200 matches named another turn, no more of them right.
+- Our judge alone, held against its own longer look, was right in 95 to 100 of 100; against whole matches in 65 to 78. Do not go back to it to save time.
+
 ## For whoever builds on
 
 - **Counted in whole matches (28 December 2026, [count.md](count.md)):** the Shaman is the weakest of the nine, 40 ±7 of 100, and no better in strong hands; Rogue over Warlock is the one pairing surely beyond 60 to 40 (79 ±18, 19 matches). Four Winds, Forest Kirin, Lantern Goblin and The Woods Walk are played in 2 to 5 of 100 times they come to a hand; they are only ever burned.
