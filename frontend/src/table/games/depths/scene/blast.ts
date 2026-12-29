@@ -22,6 +22,7 @@ interface Blast extends XY {
 }
 
 /** A plate, a rivet, a length of rail. */
+export interface Skin { of: HTMLCanvasElement; x: number; y: number; k: number }
 interface Piece extends XY {
   vx: number;
   vy: number;
@@ -31,8 +32,11 @@ interface Piece extends XY {
   h: number;
   l: number;
   m: number;
+  /** Its torn outline, from -1 to 1 each way. */
+  edge: readonly [number, number][];
+  /** Out of which picture it was torn, where in it its middle lay, and how large that is drawn. */
+  skin?: Skin;
   c: string;
-  cut: number;
 }
 
 /** Water a hull throws aside as it goes in: to both sides along it, and up off the bow where it is at the surface. */
@@ -47,7 +51,9 @@ interface Wash extends XY {
 const WASHES = 1.05;
 
 /** Steel in the light and in shadow, red lead, brass. */
-const STEEL = ['#26363a', '#3f5153', '#556663', '#17252b', '#6d3a2a', '#8a7446'];
+const STEEL = ['#1d2a2e', '#2b3a3d', '#354346', '#141f24', '#3b2a22'];
+/** A plate as it tears: five to seven corners, none of them right. It was a flat pennant in one colour, at the closest the eye ever comes (2026-12-29). */
+const torn = (): [number, number][] => { const n = 5 + Math.floor(Math.random() * 3); return Array.from({ length: n }, (_, i) => { const a = ((i + Math.random() * 0.6) / n) * 2 * Math.PI, far = 0.62 + Math.random() * 0.5; return [Math.cos(a) * far, Math.sin(a) * far]; }); };
 
 interface Brushes {
   light: HTMLCanvasElement;
@@ -193,10 +199,10 @@ export class Blasts {
   }
 
   /** `r`: how far it reaches; `dir`: which way the blow went; `torn`: how many pieces come off. */
-  add(at: XY, { r, dir, up, torn }: { r: number; dir: XY; up: boolean; torn: number }): void {
+  add(at: XY, { r, dir, up, torn, from }: { r: number; dir: XY; up: boolean; torn: number; /** Out of whom they are torn: a part of her painting for each. */ from?: () => Skin | undefined }): void {
     this.blasts.push({ x: at.x, y: at.y, t: 0, r, an: Math.random() * 6, dir, up, brush: Math.floor(Math.random() * 3) });
     if (this.blasts.length > 6) this.blasts.shift();
-    this.tear(at, torn, r, dir);
+    this.tear(at, torn, r, dir, from);
   }
 
   wash(at: XY, long: number, k: number, up: boolean): void {
@@ -205,15 +211,14 @@ export class Blasts {
   }
 
   /** Pieces of a hull, thrown the way the blow went. */
-  tear(at: XY, n: number, r: number, dir: XY): void {
+  tear(at: XY, n: number, r: number, dir: XY, from?: () => Skin | undefined): void {
     for (let i = 0; i < n; i++) {
       const a = Math.atan2(dir.y, dir.x) + (Math.random() - 0.5) * 3.4;
       const v = r * (1.4 + Math.random() * 3.4);
       const big = Math.random();
       this.pieces.push({
         x: at.x, y: at.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - r * 0.9, an: a, spin: (Math.random() - 0.5) * 14,
-        w: r * (0.05 + big * big * 0.17), h: r * (0.025 + Math.random() * 0.05), l: 1.1 + Math.random() * 1.1, m: 1.9, c: STEEL[Math.floor(Math.random() * STEEL.length)], cut: Math.random(),
-      });
+        w: r * (0.05 + big * big * 0.15), h: r * (0.035 + big * 0.07), edge: torn(), skin: from?.(), l: 1.1 + Math.random() * 1.1, m: 1.9, c: STEEL[Math.floor(Math.random() * STEEL.length)],       });
     }
     if (this.pieces.length > 90) this.pieces.splice(0, this.pieces.length - 90);
   }
@@ -305,18 +310,25 @@ export class Blasts {
       g.translate(p.x, p.y);
       g.rotate(p.an);
       g.globalAlpha = clamp(p.l * 1.8, 0, 1);
-      g.fillStyle = p.c;
       g.beginPath();
-      g.moveTo(-p.w, -p.h);
-      g.lineTo(p.w * (0.3 + p.cut * 0.7), -p.h);
-      g.lineTo(p.w, p.h * (p.cut - 0.3));
-      g.lineTo(p.w * 0.4, p.h);
-      g.lineTo(-p.w * (0.5 + p.cut * 0.5), p.h);
+      p.edge.forEach(([x, y], n) => g[n ? 'lineTo' : 'moveTo'](x * p.w, y * p.h));
       g.closePath();
+      g.fillStyle = p.c;
       g.fill();
-      g.globalAlpha *= 0.5;
-      g.fillStyle = '#dbe6da'; // the edge the light catches
-      g.fillRect(-p.w, -p.h, p.w * 1.4, Math.max(0.6, p.h * 0.35));
+      if (p.skin) { // a piece of her own painting, with her rivets and her rust
+        g.save();
+        g.clip();
+        const { of, x, y, k } = p.skin;
+        g.drawImage(of, -x * k, -y * k, of.width * k, of.height * k);
+        g.fillStyle = 'rgba(6,12,16,.38)';
+        g.fill();
+        g.restore();
+      }
+      const hot = clamp((p.l - 0.9) * 1.3, 0, 1); // the torn edge glows, and goes out in the water
+      g.lineWidth = Math.max(0.8, p.h * 0.16);
+      g.lineJoin = 'round';
+      g.strokeStyle = hot > 0.05 ? `rgba(${Math.round(90 + 165 * hot)},${Math.round(50 + 96 * hot)},${Math.round(34 + 26 * hot)},${0.55 + 0.4 * hot})` : 'rgba(8,16,20,.8)';
+      g.stroke();
       g.restore();
     }
     for (const b of this.blasts) {

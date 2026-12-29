@@ -188,7 +188,7 @@ describe('the door', () => {
     expect(chosen()).toEqual(['Deck b', 'Deck a']);
   });
 
-  // The owner's own decision, 2026-12-29: where nobody has chosen the other deck, Hard puts one that answers yours beside it.
+  // Decided by the coordinator, 2026-12-29: where nobody has chosen the other deck, Hard puts one that answers yours beside it.
   it.each([
     ['Regular', [], 'b'], ['Hard', [], 'c'], ['Hard', ['b'], 'b'], ['Hard', ['b', 'b'], 'c'],
   ])('%s plays the deck that is right for it, after %j was pressed among theirs: %s', async (word, pressed, foe) => {

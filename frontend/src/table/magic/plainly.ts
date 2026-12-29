@@ -1,5 +1,5 @@
-/** The words of a card, and what the ones that are Magic's own mean, as far as a card has room for it: "Reach" and "Evolve" alone say nothing to somebody who has to choose.
- *  (A card one may choose says what it does: decided by the coordinator, 29 December 2026.) */
+/** The words of a card, and what the ones that are Magic's own mean, as far as a card has room for it: "Reach" and "Evolve" alone say nothing to somebody who has to choose. (Decided by the coordinator, 29 December 2026: "nobody can choose
+ *  what to give back without knowing what it does".) */
 import { termsIn } from '../kit/Words';
 import type { Card } from './shape';
 import { TERMS } from './signs';

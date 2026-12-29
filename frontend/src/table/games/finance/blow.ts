@@ -53,8 +53,11 @@ export function blowOf(beat: Beat | null | undefined, beatMs: number): (Timing &
   return { dealt, weight, ...timing(weight, beatMs, beat.poised === true, beat.struck === 'you' || beat.struck === 'foe') };
 }
 
+/** A last loss without a blow, by a card, a bill or the Debt of who dies: so long after its beat has begun it falls, in ms. The banner is in the middle by then, with what is still on it, and what is
+ *  owed has flown there (the 0 stood on it before anything had struck it, 2026-12-29). */
+export const END_LANDS = 600;
 /** When what a beat takes is taken: as its blow lands, or as what a Trader lets fly at them gets there. Null: at once. */
-export const landsIn = (beat: Beat | null | undefined, beatMs: number): number | null => blowOf(beat, beatMs)?.lands ?? (beat?.kind === 'hurt' && beat.flies === true ? Math.min(260, beatMs * 0.62) : null);
+export const landsIn = (beat: Beat | null | undefined, beatMs: number): number | null => blowOf(beat, beatMs)?.lands ?? (beat?.ends === true && (beat.kind === 'bill' || beat.kind === 'capital') ? Math.min(END_LANDS, beatMs * 0.86) : beat?.kind === 'hurt' && beat.flies === true ? Math.min(260, beatMs * 0.62) : null);
 
 /** The board itself holds back what such a beat takes until then (`useStruck`): its numbers do not wait a second time. */
 export const holdsBack = ({ beat, beatMs }: { beat: Beat | null; beatMs: number }): boolean => landsIn(beat, beatMs) !== null;
