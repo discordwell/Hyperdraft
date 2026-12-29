@@ -63,6 +63,8 @@ Every other deck of these eight games stays under 18. **Only the Wolfpack breaks
 New players named the same one: of the turns they called their best, only the Wolfpack's took everything out of nothing. In Finance two of three won early with Bull Run (To the Moon on
 the Bull Calf, on a day when borrowing costs nothing); in the count that deck ends 2 of 100 so.
 
+**It passed over Quick Money in Finance**, which stood under 18 as well: 10.9 ±2.1 of 100 on Hard in all, but 8.8 ±1.9 by its own fourth turn, more early ends than any deck in the table but the Wolfpack, and mostly out of the hand. New players met it in two of two matches on Hard. Its list was changed on 29 December ([finance.md](finance.md)). So look at the early ends for themselves, and at how much of the turn had stood on the table. The table of all twelve games above is of the time before.
+
 ## What not to trust
 
 - **Programs are no people.** Regular stands for a first-timer who knows such games, and nobody has held that against a person yet. The nearest there is: AI models that saw a game for the first time and played it by its page (`hands/`) won 43 of 50 matches against Regular and 26 of 48 against Hard, so they do better against Hard than Regular's bot does.

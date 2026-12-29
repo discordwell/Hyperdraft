@@ -18,7 +18,7 @@ Work goes on the branch `cards/main`; `main` is what is deployed. The row on the
 | Clankers | `clankers` | robots of welded parts; what falls off anybody may bolt on | 22 of 100 matches of Mirth end in one turn, a third of those by turn four |
 | SCP: Subvert | `scp` | guards hide monsters, thieves steal them; two sides that differ | new players are burned out in round 4 before they know their hand is their life |
 | Depths | `depths` | submarines; you cannot shoot what you cannot see | the Wolfpack: 20 of 100 matches end in one turn, and it wins 28 of 100 against Carrier |
-| Finance | `finance` | traders on borrowed money, the bill comes at the end of the turn | Old Money 45 of 100; the judge of a position is too sure of itself |
+| Finance | `finance` | traders on borrowed money, the bill comes at the end of the turn | on Hard Quick Money beats Old Money some 60 times in 100, on Regular Bear Raid The Deep End 66; the judge of a position is too sure of itself |
 | Yu-Gi-Oh! | `yugioh` | five decks of about 2005; face-down cards ask their owner | Dragons: 43 to 45 of 100, and 3 to 4 of 10 cards in their hand cannot be played; Burn over Goat Control 61 ±2 on Regular, 46 ±4 on Hard |
 | Minecraft | `minecraft` | two bases, three lanes, night and light | crowded lanes on small phones |
 | Magic | `mtg` | eight tournament decks on the shared engine | three of 28 pairings surely beyond 60 to 40 |
