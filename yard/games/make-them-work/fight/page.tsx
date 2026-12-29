@@ -162,7 +162,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   // Somebody of his who is a card (joins.ts) is held: there is a place more in the row, and over one of them they sit there already.
   const joins = useHandNow((n) => n !== null && n.by !== "read" && n.uid !== null && f.cards.some((c) => uidOf(c.uid) === n.uid && whoOf(c.id) !== null));
   // Whom of his it is held over.
-  const at_held = lifted !== null && seats !== null ? lifted.id : holds === null || joins ? null : ((id) => (f.crew.some((x) => x.id === id) ? id : null))(Number(holds.split(":").at(-1)));
+  const at_held = lifted !== null && seats !== null ? lifted.id : holds === null ? null : joins ? (with_?.crew.find((x) => x.card === holds.split(":")[2])?.id ?? null) : ((id) => (f.crew.some((x) => x.id === id) ? id : null))(Number(holds.split(":").at(-1)));
   const did = seats !== null ? seatKey(lifted!.id, lifted!.to!) : holds === null ? null : holds.slice(FIGHT.length), over = with_ !== null && with_.over === null ? ahead(with_) : null, of = (a: Ahead | null): Turn | null => (a === null ? null : late ? a.night : a.end);
   const at_ = can && !hands && pointed !== null ? f.room.find((x) => x.id === pointed && x.top !== true && !x.full) : undefined;
   const ghost: Man | null = at_ !== undefined && hasSeat(f, at_.who) && PEOPLE[at_.who]!.rung !== "owner" ? { ...at_, id: GHOST, rivals: [] } : null;

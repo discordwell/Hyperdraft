@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { game } from "../content/index.ts";
-import { cardOfWho, joinRules } from "../fight/joins.ts";
+import { TUNE, cardOfWho, joinRules } from "../fight/joins.ts";
 import { HIGHER_THERE, PEOPLE } from "../fight/people.ts";
 import { type Fight, apply, clone, start } from "../fight/rules.ts";
 import { pilots } from "./run.ts";
@@ -26,8 +26,8 @@ export function fight(s: Snap, along: readonly string[], patience = PLENTY, late
     if (!came && f.day >= 3) {
       came = true;
       f = clone(f);
-      const week = PEOPLE[late!]!.week;
-      if (drawn) f = { ...f, cards: [...f.cards, { uid: "c999", id: cardOfWho(late!), level: 0 }], hand: [...f.hand, "c999"] };
+      const week = PEOPLE[late!]?.week ?? 0;
+      if (drawn) f = { ...f, cards: [...f.cards, { uid: "c999", id: PEOPLE[late!] === undefined ? late! : cardOfWho(late!), level: 0 }], hand: [...f.hand, "c999"] };
       else if (f.crew.length < 10) f.crew.push({ id: ++f.ids, who: late!, step: 1, free: week, week, cans: 0, asleep: false, rivals: [], more: 0, full: false });
     }
     const hand = f.hand.join(" "), day = f.day;
@@ -51,8 +51,9 @@ export const lot = (...of: readonly (string | number)[]): number => {
 export const mate = (at: number, i: number): string => ((of) => of[Math.floor(lot(at, i, "who") * of.length)]!)(lot(at, i, "rung") < 0.2 ? HIGHER : WHITE);
 
 if (process.argv[1] === import.meta.filename) {
-  const { values: v } = parseArgs({ options: { snap: { type: "string" }, from: { type: "string", default: "" }, part: { type: "string", default: "0/1" }, what: { type: "string", default: "alone" }, difficulty: { type: "string", default: "regular" }, /** With the rules of the trial (fight/joins.ts), and how much whoever is higher up does there. */ people: { type: "string" }, only: { type: "string", default: "" } } });
+  const { values: v } = parseArgs({ options: { snap: { type: "string" }, from: { type: "string", default: "" }, part: { type: "string", default: "0/1" }, what: { type: "string", default: "alone" }, difficulty: { type: "string", default: "regular" }, /** With the rules of the trial (fight/joins.ts), and how much whoever is higher up does there. */ people: { type: "string" }, tune: { type: "string", default: "{}" }, only: { type: "string", default: "" } } });
   if (v.people !== undefined) Object.assign(HIGHER_THERE, JSON.parse(v.people));
+  Object.assign(TUNE, JSON.parse(v.tune));
   if (v.snap !== undefined) {
     const [a, b] = v.snap.split("-").map(Number) as [number, number];
     for (let seed = a; seed <= (b ?? a); seed++) {
