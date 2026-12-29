@@ -124,12 +124,26 @@ def _raised(deck: Deck) -> Row:
             f"where are the big creatures of {deck.name}", f"what can {deck.name} grow", f"large creatures of {deck.name}")
 
 
+def _wins(deck: str, plan: str, *also: str) -> Row:
+    """The page of these three decks did not say how one wins with them (a new player, 2026-12-29); of the others a way to win in `hints/kindling.json` says it."""
+    return (f"d:{deck}", f"How do I win with {DECKS[deck].name}?", plan, f"{DECKS[deck].name} plan", f"tips for {DECKS[deck].name}", f"i always lose with {DECKS[deck].name}", *also)
+
+
 def about() -> list[Row]:
     return in_general([
         *(_becomes(c) for c in _CARDS if c.size == 1 and c.id in BOOK.grows),
         *(_reached(c) for c in _CARDS if c.size > 1),
         *(_beat(c) for c in beaten()),
         *(_raised(d) for d in DECKS.values()),
+        _wins("fen", "Stand small creatures in front that you can spare, and leave a few ghosts on the table. The Wake feeds one to a creature besides the card you feed that turn. "
+              "Grow The Fen King when three or more ghosts lie there, theirs or yours: he is fed all of them as he comes, and his attack does 2 more damage for each haunt he carries. With three it does 11.",
+              "how does the fen king win", "when do i grow the fen king"),
+        _wins("thieves", "Take the light they need next. Snitch takes the newest one of whoever it attacks, and Light Fingers moves two of theirs to one of your creatures. "
+              "Homesick makes a vast creature a grown one again. Meanwhile grow Nobody on your bench: his attack does 6 damage, and the enemy in front goes back one size.",
+              "how do the thieves win", "how do i keep them small"),
+        _wins("storm", "Keep Bellows and Storm Glass until you can use them in one turn. Sizzle does 1 damage to the enemy in front each time it is fed. As Stormchaser it lets you feed one more card, "
+              "and does more damage for each you have fed. A Monsoon Wyrm draws you a card for each one you feed it.",
+              "how does the storm win", "how do i feed many cards in one turn"),
         *(_crystal(c) for c in BOOK.cards.values() if len(c.lights) > 1),
 
         # Dragonets

@@ -160,6 +160,8 @@ export function Blows({ l }: { l: Layout }) {
       for (const b of s.beats) { // and of a trap that springs, on whoever's move
         const trap = b.kind === 'trap' && b.source ? s.board.cards[b.source] : undefined;
         if (known(trap)) void bake((board.you.hearth.includes(b.source!) ? readJob : upJob)(trap), true);
+        const top = b.kind === 'turned' && b.shows ? s.board.cards[b.shows] : undefined; // and of the card that comes off a deck: its pane, and the stone it burns to
+        if (known(top)) for (const job of [(s.by === 'you' ? readJob : upJob)(top), jobOf(top.art, 'stone', s.by === 'you' ? 'warm' : 'cool', k, l.trough[s.by === 'you' ? 'you' : 'foe'].bed)]) void bake(job, true);
       }
       const card = s.by === 'foe' && s.source !== null && s.kind !== 'attack' ? s.board.cards[s.source] : undefined;
       if (!known(card) || card.kind === 'hero') continue;
@@ -442,13 +444,13 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   // ---- a card goes into the fire, and its stone into the bed
   if (d.born) {
     const id = d.born, e = el(`thing:${id}`), stone = cardIn(d, id), i = board[by].hearth.indexOf(id), bed = bedOf(by, i), [w, h] = [l.trough[by].bed[0] * u, l.trough[by].bed[1] * u];
-    const picture = (stone && stoneOf(stone.art, by)?.on) || null, lies = (by === 'you' ? BORN : THEIRS_BORN) * slow, into = SWALLOWED * slow;
+    const picture = (stone && stoneOf(stone.art, by)?.on) || null, lies = (by === 'you' ? BORN : THEIRS_BORN) * slow + d.farther, into = SWALLOWED * slow + d.farther;
     if (e && i >= 0) {
-      const start = by === 'you' ? (letGo ? centre(letGo) : mouth) : eye?.id === id ? centre(eye.rect) : spot(board.foe.hero)!;
+      const start = eye?.id === id ? centre(eye.rect) : by === 'you' ? (letGo ? centre(letGo) : mouth) : spot(board.foe.hero)!;
       settles(id, by, lies);
       if (by === 'you') {
-        const big = l.phone ? 66 * u : 112 * u;
-        sheet.add(acts.swallowed(start, mouth, picture, [big, big * 1.12], t0, into), acts.glow(mouth, l.kiln.w * 0.72 * u, '#ff8a2a', t0 + into - 20, 440, 0.75),
+        const big = l.phone ? 66 * u : 112 * u, off = eye?.id === id && stone ? { of: baked(readJob(stone))?.on ?? picture, size: [eye.rect.width, eye.rect.height] as const } : null; // held up, it goes as it is
+        sheet.add(acts.swallowed(start, mouth, off?.of ?? picture, off?.size ?? [big, big * 1.12], t0, into), acts.glow(mouth, l.kiln.w * 0.72 * u, '#ff8a2a', t0 + into - 20, 440, 0.75),
           acts.embers(mouth, l.phone ? 18 : 34, l.phone ? u * 0.55 : u, t0 + into - 10, { up: 620, wide: 0.62, from: 44, ms: 1000 }), acts.molten(mouth, bed, picture, [w, h], t0 + into, lies - into));
       } else if (eye?.id === id && stone) { // the pane they held up burns together into the stone, on its way
         const pane = baked(upJob(stone)) ?? baked(jobOf(stone.art, 'pane', 'cool', k, l.pane)), r = eye.rect, foot = { x: start.x, y: r.bottom - r.height * 0.1 };

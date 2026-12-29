@@ -40,7 +40,7 @@ export const SIGNS: Readonly<Record<string, Draw>> = {
   plate: gem('armor'),
   uses: gem('uses'),
   burst: gem('blow'),
-  deals: takes(),
+  deals: takes(<Mark sign="sword" />),
   adds: takes(<Mark sign="flame" />),
   kills: on('kills', 'skull'),
   flame: on('ember', 'flame'),
