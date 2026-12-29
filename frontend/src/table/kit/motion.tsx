@@ -232,6 +232,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     cancelAnimationFrame(this.then.frame ?? 0);
     clearTimeout(this.then.timer);
     this.dealing = on;
+    table?.toggleAttribute('data-dealing', on !== null); // until the last card lies there: what is asked about the hand comes after it
     if (on === 'waits' && table) table.dataset.deals = '';
     if (on !== 'leaves') {
       if (on === null) delete table?.dataset.deals;

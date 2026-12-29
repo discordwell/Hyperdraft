@@ -6,6 +6,7 @@
 //   LEVEL=hard     against Hard
 //   WORDS=1        also what stands on the table in four words and more while nobody points (none should: FRAME.md, "No sentence stands on the table")
 //   FILM=1         a film at a person's pace with every sound in it, ./shots/film-GAME-SIZE; `sheet.py` lays it out
+//   RUN=ID         with MATCH: the draft it is a match of (scripts/cube/lay.py ends:W prints both)
 //   MATCH=ID       goes on in this match of the server's (near_end.py lays one down shortly before its end) and leaves the door and the wiki out
 //   DOOR=1         with FILM=1: the film begins at the door, with the press on Regular or Hard, and goes on after the last page with the press on Again
 //   TURNS=1        ends its turn as soon as it can: a film of nothing but the change of turns
@@ -75,6 +76,7 @@ if (process.env.MATCH) await page.evaluate((game) => { // seasoned, as `dealt` h
   localStorage.setItem('hyperdraft:table:intro', JSON.stringify([game])); localStorage.setItem('hyperdraft:table:lesson', JSON.stringify({ [game]: null }))
   localStorage.setItem('hyperdraft:table:seasoned', '["mtg","draft"]')
 }, game)
+if (process.env.RUN) { await page.goto(`${base}/draft/${game}/run/${process.env.RUN}`); await wait(2500) } // the match is one of a run, whose page has been seen before it: the browser knows how the run stands
 page.on('requestfinished', (r) => { if (r.url().endsWith('/preview')) looks.push(r.timing().responseEnd) })
 page.on('request', (r) => { if (/\/move$/.test(r.url())) sent.push(r.postData()) })
 if (!reel) {

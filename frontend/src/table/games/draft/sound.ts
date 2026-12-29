@@ -234,7 +234,7 @@ const voices: Record<string, Voice> = {
     china(s, 0.004, 0.14, 0.5);
     s.burst({ at: 0, dur: 0.04, type: 'bandpass', freq: s.vary(2300, 0.08), q: 0.9, attack: 0.0006, peak: 0.9 });
   }),
-  rush: v(320, 'way', (s) => { // it is felt coming
+  rush: v(460, 'way', (s) => { // it is felt coming
     s.burst({ at: 0, dur: 0.29, type: 'bandpass', freq: 260, to: 1900, q: 0.7, attack: 0.25, peak: 1.9 });
     s.burst({ at: 0, dur: 0.27, type: 'lowpass', freq: 120, to: 420, q: 0.8, attack: 0.24, peak: 1.2 });
   }, 1),

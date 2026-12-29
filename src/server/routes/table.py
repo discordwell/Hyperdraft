@@ -16,9 +16,10 @@ import time
 import uuid
 from typing import Any, Callable, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from src.server import dearest
 from src.server.openings import counted
 from src.server.quiet import quiet_s, touched
 from src.table import store
@@ -184,7 +185,13 @@ def _page(seated: Seated, since: int) -> dict[str, Any]:
         "over": None if over is None else {
             "won": None if over.winner is None else over.winner == match.you, "cause": over.cause, "turns": over.turns,
             "broke": match.broke},
+        "dearest": _lost_here(seated),  # there may be a turn to name (``dearest_turn``)
     }
+
+
+def _lost_here(seated: Seated) -> bool:
+    """The match is over, and the person at the page has lost it in a game that names the turn that cost it."""
+    return not watched(seated) and dearest.loser(seated.match) == seated.match.you
 
 
 def _guest(seated: Seated) -> Optional[dict[str, Any]]:
@@ -314,6 +321,19 @@ async def look(match_id: str, since: int = -1, wait: float = 0.0) -> dict[str, A
     if (empty or not _owed(seated)) and seated.now.ended is None:
         await seated.until(news, min(max(wait, 0.0), MAX_WAIT_S))
     return _page(seated, since)
+
+
+@router.get("/{match_id}/dearest")
+async def dearest_turn(match_id: str, request: Request, wait: float = 0.0) -> dict[str, Any]:
+    """The turn that cost the person at the page a match they have lost, and the better way to play it; ``look`` is None where none stands out. While it
+    is still being worked out ``ready`` is false, after at most ``wait`` seconds. Nothing is ever said of a match that runs."""
+    seated = await _at(match_id)
+    if seated.match.ended is None:
+        raise HTTPException(status_code=403, detail="The match is not over.")
+    if not _lost_here(seated):
+        return {"ready": True, "look": None}
+    ready, look = await dearest.look_back(seated.match, min(wait, MAX_WAIT_S), request.is_disconnected)
+    return {"ready": ready, "look": look and {k: v for k, v in look.items() if k != "told"}}
 
 
 @router.post("/{match_id}/move")

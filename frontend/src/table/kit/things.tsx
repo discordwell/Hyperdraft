@@ -1,6 +1,7 @@
 /** The marks a board is made of: a thing (card, unit, hero), a place, a row with gaps, a number, and buttons for moves. */
 import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { LOSES, NOT_YET, usePlay } from '../here';
+import { turnOf } from '../module';
 import type { Move, Who } from '../types';
 import { answerOf, doesOf, endMoveOf, endWordOf, marksOnly, stopOf, thing, yesOf } from './acting';
 import { UNKNOWN, type Value } from './compare';
@@ -304,10 +305,15 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   }, [bind]);
   // The button stays where it is while a move is on its way or they answer it, and while one's own move is still being shown: one can
   // end the turn before the last blow has come back.
-  const plays = table.watching && !table.lookingBack && table.page?.turn === 'you' && table.steps.slice((table.step?.n ?? 0) + 1).every((s) => s.by === 'you');
+  const whose = turnOf(board, game); // the turn that comes to you is called out first: the button is theirs until then
+  const plays = table.watching && !table.lookingBack && table.page?.turn === 'you' && table.steps.slice((table.step?.n ?? 0) + 1).every((s) => s.by === 'you' && turnOf(s.board, game) === whose);
   const offered = (game.endMove ?? endMoveOf)(plays ? table.page!.moves : table.moves), last = useRef(offered), waits = table.busy || sent || table.answers;
-  if (!waits) last.current = offered;
-  const end = waits ? last.current : offered;
+  const opens = useRef(whose === null); // "Keep this hand" stood once more in the corner after it had been pressed (Magic, 2026-12-29)
+  if (!waits) {
+    last.current = offered;
+    opens.current = whose === null;
+  }
+  const end = !waits ? offered : opens.current && whose !== null ? undefined : last.current;
   const count = useRef(0); // how many are marked; while they go, one after another, how many there were
   if (!waits && !queued) count.current = gathered.size;
   const most = game.gathers?.most?.(board) ?? 0;
@@ -318,7 +324,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   /** Touching the one thing that answers says yes; a button says so, beside the one that says no. */
   const yes = hold || laying || waits || plays || marked ? undefined : yesOf(table.moves, table.ask, end), yesWord = yes && game.yesWord?.(yes, board);
   const back = !!laying && !laying.going && laid.size > 0; // Undo takes back what was laid last, before any move
-  const theirs = !end && !stop && !laying && !yes && table.watching && !table.page?.watch;
+  const theirs = !end && !stop && !laying && !yes && table.watching && !table.page?.watch && !table.replayed;
   // "Play", "Mine", "Attack" and "Put back" stand where "End turn" stands. When a move goes through sooner than the finger thought, or what was held is put back, its next tap
   // ended the turn, and nothing takes that back: a lost match in Kindling, four turns of three new players in Minecraft and the draft (2026-12-29). Whoever has pulled a card over
   // the table has the way back to the button to go, and waits for nothing.
@@ -376,7 +382,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       <TurnsOver to={theirs ? 'foe' : end ? 'you' : null} within={own} />
       {/* While a card is raised to answer them, the place of Undo puts it back. */}
       {fires ? <button type="button" className="t-button t-undo" data-back="" onClick={drop}><span aria-hidden>↓</span> Put back</button>
-        : wants ? <button type="button" className="t-button t-undo" onClick={drop}><span aria-hidden>↶</span> Undo</button> : !table.page?.watch && <button
+        : wants ? <button type="button" className="t-button t-undo" onClick={drop}><span aria-hidden>↶</span> Undo</button> : !table.page?.watch && !table.replayed && <button
         type="button" className="t-button t-undo" aria-disabled={!(back || undo.can) || undefined}
         title={back ? 'Take the last one back' : undo.can ? 'Take the last move back' : undo.why ?? undefined}
         onClick={() => (back ? lay(null, true) : undo.can ? void undo.take() : note(waits || plays ? NOT_YET : undo.why ?? 'Nothing to undo', 'controls'))}
@@ -395,9 +401,8 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
           : most > 1 && count.current ? <button type="button" className="t-button t-end" aria-disabled={count.current < most || undefined} onClick={() => !waits && !queued && (count.current < most ? note(`Choose ${most - count.current} more`, 'controls') : makeAll())}>{game.gathers!.word(count.current, most)}</button>
           : end && count.current ? <button type="button" className="t-button t-end" onClick={() => !waits && !queued && makeAll(end)}>{game.gathers!.word(count.current, count.current)}</button>
           : end ? <MoveButton move={end} className="t-end" says={game.endSays?.(end, board)}>{(game.endWord ?? endWordOf)(end, board)}{game.endSign?.(end, board)}</MoveButton>
-            : table.watching && (
-              <button type="button" className="t-button t-end" data-quiet="" data-next="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>
-            )}
+            : table.watching ? <button type="button" className="t-button t-end" data-quiet="" data-next="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>
+            : table.onward && <button type="button" className="t-button t-end" onClick={table.onward.go}>{table.onward.word}</button>}
       {table.page?.watch && !table.over && (
         <button type="button" className="t-button t-pause" aria-pressed={table.paused} onClick={() => table.pause(!table.paused)}>{table.paused ? 'Go on' : 'Pause'}</button>
       )}
