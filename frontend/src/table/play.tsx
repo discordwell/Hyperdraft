@@ -22,6 +22,7 @@ import { isAside } from './aside';
 import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
 import { signOn, tappedAt, toldAt } from './kit/signs';
+import { shakes, tug, type Tug } from './kit/tug';
 import { foreseen, isShown } from './trips';
 import { NONE, TABLE, answer, can, doesOf, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takesUp, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
@@ -44,6 +45,8 @@ const staysLit = (table: Table, made: Move | null): ReadonlySet<string> => {
 };
 
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
+/** What is held says why it cannot go there to who stays or lets go, not to who passes on the way to something else: slips jumped up under the hand (Depths, 2026-12-29). */
+const STAYS_MS = 260;
 const STILL = 22; // px apart two touches still are one place
 
 /** On the word that hangs over the upper edge of a held thing, or as near below it as a finger lands that means it. */
@@ -84,6 +87,8 @@ interface Press {
   hand: boolean;
   at: number;
   told?: boolean;
+  /** It cannot be used, and comes along as far as it goes. */
+  tug?: Tug | null;
   /** It began on a button that lies on the thing, which has the press; pulled, it is the thing that comes along (a Trader taken by its belly, just over its
    * places for Debt, borrowed on the way to their banner and did not attack: Finance on a phone, 2026-12-28). */
   button?: boolean;
@@ -160,6 +165,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const shownAt = useRef<{ spot: Spot; x: number; y: number } | null>(null); // where a finger last aimed what is held
   const askedAt = useRef(0); // when the board that asks this came up
   const refused = useRef<Spot | null>(null); // the thing or place under the pointer that what is held cannot go to
+  const stays = useRef<ReturnType<typeof setTimeout>>(); // and it is told why once the pointer has stayed there
   const taken = useRef<{ x: number; y: number; high?: boolean; ground?: DOMRect } | null>(null); // where it was taken up, and where it stood then, until it has been put somewhere
   const [rested, setRested] = useState<Move | null>(null);
   const [chosen, setWays] = useState<Move[] | null>(null);
@@ -233,8 +239,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setMade(null);
   }, []);
   /** Put it back; not once it has been played. */
+  const [putBack, setPutBack] = useState(0);
   const drop = useCallback(() => {
-    if (!underWay.current) clear();
+    if (underWay.current) return;
+    if (live.current.hold) setPutBack((n) => n + 1);
+    clear();
   }, [clear]);
 
   // A new board puts down whatever was held, in the same frame.
@@ -870,8 +879,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (!idle) drop();
       const why = no?.why ?? (id === null ? null : refusalOf(s.moves, id, game.refusal));
       const told = touch && idle && !why && !(id !== null && isCard(id)) && mount ? tappedAt(mount, x, y, isCard) : null; // what lies there under something else, and a sign: as a finger that rests there is told
-      if (why) note(why, no?.spot ?? thing(id!));
-      else if (told) setLooking(lookOf(told, true));
+      if (why) {
+        if (idle && !no && id !== null) shakes(id, el(thing(id)));
+        note(why, no?.spot ?? thing(id!));
+      } else if (told) setLooking(lookOf(told, true));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
   }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, isCard, spotAt, onself, athome, refusedUnder, nowhere, sole, unseen, el, game, mount]);
@@ -1060,10 +1071,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
           if (asks === 'next') give(thing(press.id));
           return;
         }
+        press.tug?.to(dx, dy);
         if (press.told || !s.table.yours) return; // known only once the last move is back
         const why = !s.hold ? refusalOf(s.moves, press.id, game.refusal) : !s.sent && mustWait(s, press.id) ? BESIDE : null;
         if (!why) return;
         press.told = true;
+        if (!s.hold) {
+          press.tug = tug(press.id, el(thing(press.id)));
+          press.tug?.to(dx, dy);
+        }
         note(why, thing(press.id));
       }
     };
@@ -1083,7 +1099,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
         setAim(spot);
         // Held over what it cannot be aimed at, that says why.
         const no = spot === null ? refusedUnder(e.clientX, e.clientY) : null;
-        if ((no?.spot ?? null) !== refused.current) note(no?.why ?? null, no?.spot);
+        if ((no?.spot ?? null) !== refused.current) {
+          clearTimeout(stays.current);
+          note(null);
+          if (no) stays.current = setTimeout(() => refused.current === no.spot && live.current.hold && note(no.why, no.spot), STAYS_MS);
+        }
         refused.current = no?.spot ?? null;
       } else if (!s.hold && (!touch || pressed.current?.lent) && !s.ways && s.table.yours) {
         const spot = s.asked.spots.size ? spotAt(e.clientX, e.clientY, false) : null;
@@ -1099,6 +1119,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const was = pressed.current;
       pressed.current = null;
       acting.current = null;
+      was?.tug?.lets();
       if (e.pointerType !== 'mouse') setRaised(null);
       const s = live.current;
       if (s.by === 'drag' && s.hold && !s.sent) {
@@ -1158,6 +1179,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const cancel = (e: PointerEvent) => {
       if (another(e)) return;
       clearTimeout(timer);
+      pressed.current?.tug?.lets();
       pressed.current = null;
       acting.current = null;
       setRaised(null);
@@ -1270,13 +1292,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** Whether a press on it takes it along with what is held (`game.together`). */
   const along = useCallback((id: string) => !!hold?.source && !hold.picked.length && !!game.together?.(id, hold.source, moves, board).some((m) => m.source === hold.source), [game, hold, moves, board]);
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, fatal: fatal?.move.id ?? null, pointer, pressedAt, landed,
+    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, putBack, fatal: fatal?.move.id ?? null, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : along(id) ? 'use' : null)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || ledBy(spot, asked.spots, hold, board) !== null || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, fatal, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
+  }), [putBack, game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, fatal, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
 
   return (
     <Here.Provider value={value}>

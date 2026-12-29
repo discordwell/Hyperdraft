@@ -8,6 +8,7 @@
 //   FILM=1         a film at a person's pace with every sound in it, ./shots/film-GAME-SIZE; `sheet.py` lays it out
 //   MATCH=ID       goes on in this match of the server's (near_end.py lays one down shortly before its end) and leaves the door and the wiki out
 //   DOOR=1         with FILM=1: the film begins at the door, with the press on Regular or Hard, and goes on after the last page with the press on Again
+//   TURNS=1        ends its turn as soon as it can: a film of nothing but the change of turns
 //   WHY=1          what was sent and pressed where something was wrong
 // How a move is touched is the frame's rule (docs/cards/FRAME.md, "Moves become touch by their fields"); a game that draws a way of its own has its line below.
 import { open } from './browse.mjs'
@@ -345,9 +346,10 @@ for (; n < Number(count); n++) {
   const rank = (m) => (m.kind === 'attack' ? 0 : /^Do not choose/.test(m.label) ? 11
     : /^toss|^stop|^hold|^swap|put_back|mulligan|^unguard/.test(m.kind) || (m.kind === 'guard' && before === 'guard') ? 10
       : /end|pass|done|keep/.test(m.kind) ? 9 : 2) + ((n * 7 + m.id.length * 3) % 5) / 5
+  const ends = process.env.TURNS && s.moves.find((m) => /^(end|end_turn|pass|done|keep)$|^go:end/.test(m.kind) || /^go:end/.test(m.id))
   const next = line.findIndex((id) => s.moves.some((o) => o.id === id)), won = next < 0 ? null : s.moves.find((o) => o.id === line[next])
   if (won) line.splice(0, next + 1)
-  const m = won ?? [...s.moves].sort((a, b) => rank(a) - rank(b))[0], what = m.kind + m.targets.length, fresh = !kinds.has(what); kinds.add(what)
+  const m = won ?? ends ?? [...s.moves].sort((a, b) => rank(a) - rank(b))[0], what = m.kind + m.targets.length, fresh = !kinds.has(what); kinds.add(what)
   if (!reel && (fresh || n % 8 === 3)) {
     const back = s.moves.some((o) => o.kind === 'back')
     const not = (i) => s.moves.some((o) => o.source === i && (o.kind === 'mana' || (back && /^(send|back)$/.test(o.kind))))
