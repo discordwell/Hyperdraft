@@ -246,14 +246,18 @@ function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard;
     : idle ? `${why ?? `${who === 'you' ? 'You have' : 'They have'} acted this turn, and no worker can mine here now`}. The next time: ${say(gives)}.`
     : !board.lanes[n].lit ? `${who === 'you' ? 'You' : 'They'} can mine here, once a turn: ${say(gives)}. It is dark: Folk mine only where it is lit.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`
     : `${who === 'you' ? 'You or a worker' : 'They or a worker of theirs'} can mine here, once a turn: ${say(gives)}. A worker adds its own.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`;
+  const floats = (left: number, top: number) => (
+    <span className="mc-gives" data-mined={mined ? '' : undefined} data-idle={idle ? '' : undefined} data-sought={sought.length ? '' : undefined} style={{ left, top }} data-say={says}>
+      <Bits of={gives} sought={sought} />
+      {later.length > 0 && <><i className="mc-later" /><Bits of={Object.fromEntries(later.map((s) => [s, 1]))} sought={later} /></>}
+    </span>
+  );
+  // what floats over your rock is part of it: pressed there, nothing came of it (29 December 2026)
+  if (who === 'you') return <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says}>{floats(box.width / 2, 0)}</Spot>;
   return (
     <>
-      {who === 'you' ? <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says} />
-        : <i className="mc-pile" style={{ left: box.left - x, top: box.top - y, width: box.width, height: box.height }} data-say={says} />}
-      <span className="mc-gives" data-mined={mined ? '' : undefined} data-idle={idle ? '' : undefined} data-sought={sought.length ? '' : undefined} style={{ left: box.left + box.width / 2 - x, top: box.top - y }} data-say={says}>
-        <Bits of={gives} sought={sought} />
-        {later.length > 0 && <><i className="mc-later" /><Bits of={Object.fromEntries(later.map((s) => [s, 1]))} sought={later} /></>}
-      </span>
+      <i className="mc-pile" style={{ left: box.left - x, top: box.top - y, width: box.width, height: box.height }} data-say={says} />
+      {floats(box.left + box.width / 2 - x, box.top - y)}
     </>
   );
 }
