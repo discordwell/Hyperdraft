@@ -19,6 +19,8 @@ export interface HouseAt {
   /** The sunlight on the floor: far left, far right, near right, near left. */
   beam: [Dot, Dot, Dot, Dot];
   bowl: { x: number; y: number; w: number };
+  /** The room of the sunbeam in which many sit in ranks, on a phone held sideways (`ranks`). */
+  sun?: Area;
   /** On a phone: the room round the bowl in which many can sit (`crowd`). */
   round?: Area;
   /** The head of the house: feet, and how large. */
@@ -303,6 +305,16 @@ export function crowd({ round, bowl, signs, sign }: HouseAt & { round: Area }, n
   }
   return best?.cells ?? [];
 }
+/** From so many on they sit there in ranks as for a photograph, each with a face of its own: ten and more lay in a heap in which none could be told from another (a player, 2026-12-29). */
+const RANKS = 7;
+function ranks({ x, y, w, h }: Area, n: number): NonNullable<Seat['cell']>[] {
+  const rows = [1, 2, 3].reduce((best, r) => (Math.min(w / Math.ceil(n / r), h / r) > Math.min(w / Math.ceil(n / best), h / best) ? r : best)), across = Math.ceil(n / rows), size = Math.min(w / across, (h / rows) * 1.2);
+  return Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / across), many = Math.min(across, n - row * across);
+    return { x: x + w / 2 + (i - row * across - many / 2) * size, y: y + (h / rows) * row, w: size, h: h / rows, row };
+  });
+}
+
 /** A sitting cat whose head fills its place, and is no larger than those who lie about the house. Its head and ears are about 64 wide and 66 high in its own units. */
 function inCell(key: string, cell: NonNullable<Seat['cell']>, most: number, s: number): Seat {
   const { size, head: [, up, , big] } = frameOf(key, 'sit'), u = Math.min(most * 1.1, (Math.min(cell.w / 64, cell.h / 66) / (size * big)) * 1.02 / s), z = u * s * size;
@@ -326,6 +338,7 @@ export function seats(house: HouseAt, place: PlaceName, ids: string[], keys: (id
       };
     });
   }
+  if (place === 'sunbeam' && at.sun && n >= RANKS) return ranks(at.sun, n).map((cell, i) => inCell(keys(ids[i]), cell, at.u, s));
   if (place === 'sunbeam') {
     const [a, b, c, d] = at.beam;
     const rows = n <= 2 ? 1 : n <= 6 ? 2 : n <= 12 ? 3 : 4, per = Math.ceil(n / rows);
