@@ -18,13 +18,15 @@ from measure import decisions
 
 from src.table.match import Match
 
+BANKS = {"bank": "any turn", "five": "five stones", "six": "six stones and more", "eight": "eight stones and more"}
+
 
 def main() -> None:
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     folder, _ = school.open_run(sys.argv[1])
     claim, rows = next(c for c in CLAIMS if c.id == "back at all"), []
-    for bank in ("bank", "five"):
+    for bank, name in BANKS.items():
         for path in sorted((folder / bank).glob("*.json")):
             turn = school.read(path)
             t, by = Turn(turn["board"], turn["foe"]), {}
@@ -48,7 +50,7 @@ def main() -> None:
             card = t.card(took["source"] or took["id"].split(":")[1])
             fares = lambda i: {"moves": [m["id"] for m in turn["ways"][i]["moves"]], "words": [m["label"] for m in turn["ways"][i]["moves"]],
                                "quick": round(100 * sum(quick[str(i)]) / len(quick[str(i)]), 1), "whole": round(100 * sum(whole[str(i)]) / len(whole[str(i)]), 1)}
-            rows.append({"bank": "any turn" if bank == "bank" else "five stones", "setup": kept["setup"], "moves": kept["log"][:before], "turn": t.board["turn"], "stones": len(t.you["hearth"]), "hand": len(t.you["hand"]),
+            rows.append({"bank": name, "setup": kept["setup"], "moves": kept["log"][:before], "turn": t.board["turn"], "stones": len(t.you["hearth"]), "hand": len(t.you["hand"]),
                          "mana": t.you["mana"], "took": card.get("name"), "took_costs": card.get("cost"), "printed": card.get("printed_cost"), "back": fares(by[True]), "burn": fares(by[False])})
     Path(sys.argv[2]).write_text("\n".join(json.dumps(r, separators=(",", ":")) for r in rows) + "\n")
     print(f"{len(rows)} turns, {Path(sys.argv[2]).stat().st_size // 1000} KB")
