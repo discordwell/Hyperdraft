@@ -240,6 +240,12 @@ const voices: Record<string, Voice> = {
     creak(s, 0, 0.2, 210, 0.35);
     cloth(s, 0, 0.3, 300, 1400, 0.4);
   }),
+  unsew: v(420, 'works', (s) => { // the thread runs back through the cloth, stitch after stitch, and is drawn tight
+    for (let i = 0; i < 9; i++) knock(s, i * 0.026, 2500 - i * 150, 0.5 - i * 0.025, 0.006);
+    s.burst({ at: 0, dur: 0.24, type: 'bandpass', freq: 2700, to: 750, q: 1.6, attack: 0.02, peak: 0.8 });
+    gut(s, 0.22, s.vary(note('A3'), 0.006), 0.18, 0.6);
+    cloth(s, 0.22, 0.08, 900, 350, 0.5);
+  }),
   pour: v(2200, 'great', (s) => s.hall(0.9, 1300, -13, () => { // a whole library runs off its spool, and the pile that is left falls shut
     for (let i = 0; i < 34; i++) {
       const at = 1.12 * (i / 34) ** 0.72;

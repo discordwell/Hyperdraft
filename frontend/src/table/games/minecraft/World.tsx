@@ -72,7 +72,7 @@ function useScene(board: McBoard): { seen: McBoard; light: McBoard; ghosts: Set<
   const cards = { ...board.cards };
   const keep = (list: { id: string; ghost?: boolean }[]) => list.flatMap((c) => {
     if (!c.ghost) return [c.id];
-    const face = card(c.id);
+    const face = then?.cards[c.id] ?? card(c.id); // as it will stand there: its face in the hand has no lane, and nobody was seen where a mob would come (29 December 2026)
     if (!known(face) || c.id === hold?.source && MOBS.has(face.kind) && face.lane === undefined) return [];
     cards[GHOST + c.id] = face as McCard;
     ghosts.add(GHOST + c.id);

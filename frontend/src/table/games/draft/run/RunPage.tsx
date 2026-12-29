@@ -7,6 +7,7 @@ import { useWikiHere, useWikiSoon } from '../../../../wiki/here';
 import { CallBack, Connect, drafterWords, quietWords, Said } from '../../../Guest';
 import { codeOf, endLesson, lessonAt } from '../../../memory';
 import { BookSign } from '../../../kit/icons';
+import { MuteHere } from '../../../SoundSwitch';
 import { TableError } from '../../../api';
 import { LEVEL_WORDS } from '../../../types';
 import { draft, handed, keep, unkeep, type Run } from './api';
@@ -113,6 +114,7 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
         {wrong && !run && <button type="button" className="t-button" onClick={look}>Try again</button>}
         {run && <span className="t-strip-decks">{LEVEL_WORDS[run.level]}</span>}
         <button type="button" className="t-button dr-wiki" onClick={onIntro}>How it plays</button>
+        <MuteHere game="draft" />
         <button type="button" className="t-icon" aria-label="Wiki" title="Wiki" data-opens="wiki" onPointerEnter={wiki.ready} onClick={() => wiki.open()}><BookSign /></button>
       </header>
       {run === null ? <span className="t-waiting dr-waiting" data-arriving="" aria-label="Loading" />

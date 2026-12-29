@@ -19,6 +19,7 @@ import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, goesHome, zoneOf } from './kit/compare';
 import { isAside } from './aside';
+import { say } from './audio';
 import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
 import { signOn, tappedAt, toldAt } from './kit/signs';
@@ -883,6 +884,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     else if (s.hold && hasThings(s.asked)) {
       const no = refusedUnder(x, y);
       note(no?.why ?? BESIDE, no?.spot ?? POINTER);
+      say('refuse'); // it stays up, and what was meant did not take it: that was not heard (Pokémon, 2026-12-29)
     } else {
       const no = refusedUnder(x, y), idle = !s.hold && !s.aim && !s.mark;
       if (!idle) drop();
@@ -1051,6 +1053,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (Math.hypot(dx, dy) <= (wanted(s, press.id) ? WANDERS : SLACK)) return;
       press.pulled = true;
       clearTimeout(timer);
+      if (press.tug) {
+        if (!sideways(press, x, y)) return press.tug.to(dx, dy); // it cannot be used, and comes along as far as it goes
+        press.tug.lets(); // along the hand the next one is looked at
+        press.tug = null;
+      }
       if (s.by === 'drag' && s.table.yours && !s.sent) return; // else what is held is the last move's
       if (press.id !== null && ownIsTold(s.table) && s.table.page!.moves.some((m) => can(m) && m.source === press.id)) s.table.skip(); // and comes along
       // On a phone a finger slides along the hand to look through it, and up out of it, even at a flat angle, to take the card.
@@ -1081,7 +1088,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
           if (asks === 'next') give(thing(press.id));
           return;
         }
-        press.tug?.to(dx, dy);
         if (press.told || !s.table.yours) return; // known only once the last move is back
         const why = !s.hold ? refusalOf(s.moves, press.id, game.refusal) : !s.sent && mustWait(s, press.id) ? BESIDE : null;
         if (!why) return;
@@ -1155,6 +1161,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         } else if (was?.hand && hasThings(s.asked) && overBoard(e)) {
           setBy('click'); // a card taken out of the hand goes on being aimed
           note(BESIDE, POINTER);
+          say('refuse');
         } else {
           drop();
           const over = !!was?.hand && overBoard(e), where = over ? game.elsewhere?.(s.asked.spots, s.board) : null;
