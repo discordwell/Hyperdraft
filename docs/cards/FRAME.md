@@ -115,6 +115,12 @@ Every `Thing`, and every card of a `<Hand>`, has this without asking; a game tha
 - **What cannot be used** comes up a hand's breadth when it is pulled and springs back, or shakes where it lies when it is pressed (`kit/tug.ts`), and the reason stands on your panels' stuff. A board that does it itself has `data-own-refusal` on its root and reads `play.notes` (`at`: "thing:c12", `words`).
 - **A match ends** `ends(steps)` ms after its last blow (1.3 s if the module does not say): the light goes down, and the page about it stands up from the table.
 
+## The turn that cost a lost match
+
+After a lost match, in a game that has counted for it (`TABLE.md`), one line comes on the last page when it is known, some seconds after the page: "Turn 4 cost you the most". Pressed, it puts the page aside, and that turn is played again on your board, a move at a time like the other side's (`table.replay`, `table.replayed`); the big button then says "Better", and the same board is played the better way; then "The end". The strip has both ways and the way back all the while (`Again` in `Match.tsx`). A board needs nothing for it: `table.over` is null meanwhile, no move is offered, and the steps are steps like any others.
+
+**Your `Ending` gets it as `dearest`,** a button `.t-end-dearest`, null until it is known and after most matches for good. Give it a place of its own where its coming moves nothing: Nine Fires lets a small pane down on two chains under the rest. Without an `Ending` it stands at the foot of the sheet, whose room is kept for it.
+
 ## Moves become touch by their fields
 
 - `source` is what is picked up; then `placement`, then each of `targets` in order, is asked for one at a time; then `modes` or `x`, if several moves are left, in a Choice.
@@ -130,6 +136,7 @@ Every `Thing`, and every card of a `<Hand>`, has this without asking; a game tha
 - **One pointer acts at a time.** A board that listens to the pointer itself compares `pointerId`: on a phone another finger may rest on it.
 - **A deck running low** says "3 left" from five cards on, "Empty" at none, wherever a `<Pile>` shows it, and a move that would take its last card says so there (any element bound as `zone:you.library` or `zone:you.deck`).
 - **No sentence stands on the table** (the owner, 23 December 2026: "an icon with numbers is all you need"): what the end of a turn leaves open or threatens is a sign with its number where it belongs, explained under the pointer and by a held finger. The frame has no reminder over the end button any more.
+- **Whether anything is left to do** stands on `.t-controls`: `data-ends` while the big button would end the turn, and `data-spent` with it once no other move can be made. Dress the two so that one knows it without reading (Minecraft: plain wood, then gold). A game that does nothing with it looks as before.
 - **The big button** by the hand is the move of kind `end`, `end_turn`, `pass` or `done`, or the only one that starts at nothing ("Let it hit", "Attack with two"). `endMove` picks another; `endWord` words it. Where a move takes one card of several (an opening hand swapped card by card), `gathers: { kind, word }` lets a click mark the cards, and the button then makes all of those moves and its own.
 - **Another way to the same move**: the module's `moves(all, board)` gives your moves as a hand is to find them, one at another `placement`, or once more from a card of the hand (SCP: a press on a monster that is ready is the lock, and a card let go on a laid one is the Archivist's trade). They keep their `id`.
 - **A view that changes under a mouse at rest** (a door in a corridor, a page of your own) calls `newView(el)`: what was being read closes, and nothing opens until the mouse moves on. The last page does it by itself.

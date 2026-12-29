@@ -14,9 +14,10 @@ const PRESSES = ['pointerdown', 'keydown'] as const, FLIES = 1000, LIES = 420, G
   return `${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`;
 }).join('L');
 
-export function toss(court: Court, who: Side): void {
+/** `told`: it lies there, and everybody may know. */
+export function toss(court: Court, who: Side, told: () => void): void {
   const into = document.querySelector<HTMLElement>('.yg-court');
-  if (!into) return;
+  if (!into) return told();
   const z = who === 'you' ? 150 : -170, [x0, y0] = court.project(0, 0, 0), [x, y] = court.project(0, 0, z), [near] = court.project(100, 0, z), w = Math.min(190 * court.s * (court.phone ? 1.25 : 1), (near - x) * 2.4);
   const holder = document.createElement('i'), disc = document.createElement('i'), shade = document.createElement('i');
   Object.assign(holder, { className: 'yg-coin' });
@@ -31,7 +32,10 @@ export function toss(court: Court, who: Side): void {
   const lies = who === 'you' ? 48 : 48 + 180;
   disc.style.transform = `rotateX(${lies}deg)`;
   const away = () => holder.remove();
-  if (still() || typeof holder.animate !== 'function') return void setTimeout(away, TOSSED);
+  if (still() || typeof holder.animate !== 'function') {
+    told();
+    return void setTimeout(away, TOSSED);
+  }
   const high = Math.min(330 * court.s, y0 * 0.72), up = `${x0 - x}px ${y0 - y}px`;
   const goes = [
     disc.animate([ // up it goes ever more slowly, and down ever faster
@@ -48,6 +52,7 @@ export function toss(court: Court, who: Side): void {
     down = true;
     PRESSES.forEach((press) => document.removeEventListener(press, skip));
     say('coinlands');
+    told();
     const foot = { x, y, w: w * 1.05, h: w * 0.7 };
     dust(foot, 0.6);
     chips(x, y, [0, who === 'you' ? 1 : -1], 0.2, STONE[who]);

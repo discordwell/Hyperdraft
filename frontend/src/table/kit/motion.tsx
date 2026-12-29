@@ -232,6 +232,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     cancelAnimationFrame(this.then.frame ?? 0);
     clearTimeout(this.then.timer);
     this.dealing = on;
+    table?.toggleAttribute('data-dealing', on !== null); // until the last card lies there: what is asked about the hand comes after it
     if (on === 'waits' && table) table.dataset.deals = '';
     if (on !== 'leaves') {
       if (on === null) delete table?.dataset.deals;
@@ -425,7 +426,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
   private goesDown(el: HTMLElement, id: string, to: DOMRect, x: number, y: number, grown: number, { after = 0, new: fresh = false } = {}) {
     const { play, board } = this.props;
     const card = board.cards[id], heavy = play.game.heavy?.(card, id, board) ?? heavyOf(card);
-    const { frames, ms, lands } = goesDown(x, y, grown, heavy, offCentre(el));
+    const edge = play.el('zone:board')?.getBoundingClientRect(), { frames, ms, lands } = goesDown(x, y, grown, heavy, offCentre(el), edge?.height ? { room: Math.max(0, to.top - edge.top - 8), tall: to.height } : undefined);
     fromNow(el.animate(frames, { duration: ms, delay: after, fill: 'backwards' }));
     if (fresh) fromNow(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, delay: after, fill: 'backwards' }));
     el.dataset.lands = String(Math.round(performance.now() + after + lands)); // on its way down until then

@@ -218,3 +218,16 @@ describe.each(['fought', 'over', 'sheep', 'king', 'kings', 'frog'] as const)('wi
     expect(n).toBeGreaterThan(0);
   });
 });
+
+// Whoever is struck at stands in the middle of their own side: at the left edge the greatest blows of a match were half out of the picture (29 December 2026).
+it.each(['mouse', 'touch'])('with one up that may strike at them, their life comes out into the middle, and goes home when that is put back (%s)', async (by) => {
+  await sit('frog');
+  const middle = () => { const life = find('.yg-life[data-side=foe]')!; return life.dataset.staged === undefined ? 'home' : Math.round((parseFloat(life.style.left) + parseFloat(life.style.width) / 2) / 1728 * 100); };
+  expect(middle()).toBe('home');
+  if (by === 'mouse') carry('Sangan', () => find('.yg-floor'));
+  else press('Sangan', by);
+  await waitFor(() => expect(middle()).toBe(50));
+  fireEvent.keyDown(window, { key: 'Escape' });
+  await waitFor(() => expect(middle()).toBe('home'));
+  expect(sent).toEqual([]);
+});

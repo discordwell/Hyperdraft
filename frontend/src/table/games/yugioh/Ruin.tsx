@@ -30,7 +30,8 @@ export function ends(steps: readonly Step<DuelBoard>[]): number {
 function cracksOf(court: Court, who: Side): string {
   const { x, z } = court.life[who], river = 24, steps = court.phone ? 9 : 15;
   const rows = (court.monster(who, 0, [], 'atk', 0).z + court.back(who, 0, [], true).z) / 2, aim = Math.atan2(rows - z, court.W / court.s / 4 - x);
-  const rays = ([[-0.2, 1], [0.26, 1], [-0.6, 0.6], [1.1, 0.5], [2.3, 0.4], [-1.9, 0.4], [3.2, 0.4]] as const).map(([a, much]) => ({ a: aim + a, wide: 14 + 20 * much, steps: Math.ceil(steps * much) }));
+  const all = court.staged ? ([[0.12, 1], [3.02, 1], [0.7, 0.7], [2.5, 0.7], [-0.55, 0.7], [3.65, 0.7], [1.6, 0.5], [-1.5, 0.5]] as const).map(([a, much]) => [a - aim, much] as const) : null; // from the middle to both sides
+  const rays = (all ?? [[-0.2, 1], [0.26, 1], [-0.6, 0.6], [1.1, 0.5], [2.3, 0.4], [-1.9, 0.4], [3.2, 0.4]] as const).map(([a, much]) => ({ a: aim + a, wide: 14 + 20 * much, steps: Math.ceil(steps * much) }));
   return cracks(court, { x, z }, rays, (at) => (who === 'foe' ? at <= -river : at >= river)); // the water keeps it from the other side
 }
 

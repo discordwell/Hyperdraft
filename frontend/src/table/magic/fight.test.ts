@@ -1,4 +1,5 @@
 /** Who stands where in a fight, and with which number: what one looks at moves nobody, and nothing is pressed by accident. */
+import { hardOf, rowOf } from './struck';
 import { expect, it } from 'vitest';
 import { answer, question, thing } from '../kit/acting';
 import type { Move, Step } from '../types';
@@ -7,7 +8,7 @@ import { between, lays, withLaid } from './lay';
 import { standAside, widest } from './ranks';
 import { magic } from './rules';
 import { clockOf } from './clock';
-import { goes, type Way } from './strikes';
+import { blowOf, goes, type Way } from './strikes';
 import { athome, fightOf, lastTold, weighed, type Combat, type Lane, type MagicBoard } from './shape';
 
 const lane = (attacker: string, more: Partial<Lane> = {}): Lane => ({ attacker, at: 'p2', blockers: [], dies: false, kills: [], through: 1, ...more });
@@ -101,4 +102,19 @@ it('a spell for two is given to either of them first, but where the first one ge
 it('nobody goes out of sight as they strike', () => {
   const ways: Way[] = ['run', 'swoop', 'pounce', 'ram', 'dash', 'slide', 'throw'];
   expect(ways.filter((way) => goes(way, 0, 200, clockOf(800, null)).some((frame) => 'opacity' in frame))).toEqual([]);
+});
+
+// Four who filmed both games anew, 2026-12-29: a hit for 1 and one for 8 were the same thud, and seven blows in a row were one noise seven times.
+it('a blow at a life weighs by what was left of it, and one after another on the same life are a row', () => {
+  expect([[1, 20], [2, 20], [4, 20], [8, 20], [6, 13], [6, 40], [2, 4]].map(([n, had]) => hardOf(n, had))).toEqual(['nick', 'nick', 'hurt', 'maim', 'maim', 'hurt', 'hurt']);
+  const blow = (to: string) => ({ kind: 'blow', blows: [['a', to, 1]] }), beats = [blow('foe'), blow('elf'), blow('foe'), blow('foe'), blow('foe')];
+  expect([0, 2, 3, 4].map((i) => rowOf(beats, i, 'foe'))).toEqual([{ nth: 0, of: 1 }, { nth: 0, of: 3 }, { nth: 1, of: 3 }, { nth: 2, of: 3 }]);
+});
+
+// 2026-12-29, seen in a film: the second of two attackers struck a life that was gone already, and the die broke twice.
+it('the life that ends the match is struck to nothing once', () => {
+  const board = (life: number) => ({ stack: [], active: 'you', cards: { a: { name: 'Ant' }, b: { name: 'Bat' } }, you: { id: 'p1', life: 20, creatures: ['a', 'b'] }, foe: { id: 'p2', life, creatures: [] } }) as unknown as MagicBoard;
+  const blow = (by: string) => ({ kind: 'blow', blows: [[by, 'p2', 3]] });
+  expect(blowOf(blow('a'), board(3))).toMatchObject({ last: true, set: { 'foe.life': 0 } });
+  expect(blowOf(blow('b'), board(0))).toBeNull();
 });
