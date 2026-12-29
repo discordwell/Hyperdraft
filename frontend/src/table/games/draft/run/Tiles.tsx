@@ -5,7 +5,7 @@
  */
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Painting } from '../../../kit';
-import { COLOURS, Cost, MagicFace, Pip, drawn, frameOf, named } from '../../../magic';
+import { COLOURS, Cost, Anew, Pip, drawn, frameOf, named } from '../../../magic';
 import { Tick } from '../../../kit/icons';
 import type { PackCard, Picking, Run } from './api';
 import { TILE } from './feel';
@@ -37,7 +37,7 @@ export function Tile({ name, card, taken = false, looked = false, meant = {} }: 
       {card.power !== undefined && <strong>{card.power}/{card.toughness}</strong>}
       <b style={named(name)}>{name}</b>
       {taken && <span className="dr-tick"><Tick /></span>}
-      <div className="dr-whole" aria-hidden><MagicFace id={name} card={card} size="large" /></div>
+      <div className="dr-whole" aria-hidden><Anew id={name} card={card} size="large" /></div>
     </div>
   );
 }
@@ -77,7 +77,7 @@ export function Own({ run, pack, names, mine: held = names, taken, over, looked,
       {looked && (
         <div className="dr-looked">
           <div key={looked} {...asCard(looked, can ? (mine ? `Put ${looked} back` : `Take ${looked}`) : looked)} data-large="" style={lengthOf(looked, run.cards[looked])}>
-            <MagicFace id={looked} card={run.cards[looked]} size="large" />
+            <Anew id={looked} card={run.cards[looked]} size="large" />
             {can && <span className="t-button dr-takes" data-back={mine ? '' : undefined} aria-hidden>{mine ? 'Put back' : 'Take'}</span>}
           </div>
           {names.length > 0 && <button type="button" className="t-button dr-list" aria-label="Your cards" data-say="What you have taken so far." onClick={onList}><DeckSign />{names.length}</button>}

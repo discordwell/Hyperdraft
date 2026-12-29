@@ -1006,7 +1006,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (opened.press.hand) opened.press.way.points.push({ x, y });
       if (Math.hypot(x - opened.press.x, y - opened.press.y) <= PULLED) return;
       const read = opened.press, aside = read.hand && beside(read.way.from, x, y);
-      const out = aside || !sideways(read, x, y), press = out && read.hand && (aside || straight(read.way.points)) ? { ...read, id: read.way.from, ...read.way.points[0] } : read;
+      const out = aside || !sideways(read, x, y), press = out && read.hand && (aside || straight(read.way.points)) ? { ...read, id: read.way.from, ...read.way.points[0] } : { ...read, id: partOf(read) ?? read.id };
       if (!out && !beside(press.id, x, y)) {
         const id = under(x, y);
         if (id === null || id === press.id || !isCard(id)) return;
@@ -1024,6 +1024,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
       pressed.current = { ...press, pulled: true };
       setRaised(null); // the neighbour it passed
       flushSync(() => pick(press.id!, 'drag', { x: press.x, y: press.y }));
+    };
+    const partOf = (press: Press): string | undefined => {
+      const part = press.target.closest<HTMLElement>('[data-pulls]')?.dataset.pulls;
+      return part && usable(part) ? part : undefined;
     };
     const usable = (id: string | null) =>
       id !== null && live.current.table.yours && !live.current.sent && !mustWait(live.current, id)
@@ -1133,8 +1137,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       press.pulled = true;
       clearTimeout(timer);
       // A part of the thing that a pull takes by itself, where a press means the whole (`data-pulls`): a drone was pulled off the robot it rode on, and the robot came along (Clankers, 2026-12-29).
-      const part = press.target.closest<HTMLElement>('[data-pulls]')?.dataset.pulls;
-      if (part && !s.hold && usable(part)) {
+      const part = s.hold ? undefined : partOf(press);
+      if (part) {
         press.id = part;
         press.tug?.lets();
         press.tug = null;

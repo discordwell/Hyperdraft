@@ -321,12 +321,20 @@ const voices: Record<string, Voice> = {
     for (const [i, name] of (['D3', 'A3', 'D4', 'E4', 'A4'] as const).entries()) gut(s, 0.3 + i * 0.05, note(name), 1, 0.6);
   }), 1),
   // The last page, to its picture: the words are sewn on in 0.4 s, and the band under them is beaten in at 0.5.
-  win: v(2600, 'great', (s) => s.hall(1, 1900, -12, () => {
-    for (let i = 0; i < 9; i++) knock(s, i * 0.048, 1900 + i * 70, 0.45, 0.007); // stitch after stitch
-    for (const [i, name] of (['D4', 'F#4', 'A4', 'B4'] as const).entries()) gut(s, 0.02 + i * 0.1, note(name), 0.5, 0.45);
-    beam(s, 0.5, 104, 0.7);
-    for (const [i, name] of (['D3', 'A3', 'F#4', 'A4', 'D5', 'F#5'] as const).entries()) gut(s, 0.52 + i * 0.045, note(name), 1.7, 0.7);
-    bell(s, 0.76, note('D4'), 1.3, 0.28, 4);
+  // It is the fullest sound of a match: it was as loud as one card that is dealt (a filmer, 2026-12-29).
+  win: v(4200, 'kills', (s) => s.hall(1.1, 2100, -11, () => {
+    for (let i = 0; i < 9; i++) knock(s, i * 0.048, 1900 + i * 70, 0.4, 0.007); // stitch after stitch
+    for (const [i, name] of (['D4', 'F#4', 'A4', 'B4'] as const).entries()) gut(s, 0.02 + i * 0.11, note(name), 0.6, 0.6);
+    beam(s, 0.5, 104, 1);
+    thud(s, 0.5, 73, 0.4, 0.8);
+    for (const [i, name] of (['D2', 'A2', 'D3', 'F#3', 'A3', 'D4', 'F#4', 'A4', 'D5', 'F#5'] as const).entries()) gut(s, 0.51 + i * 0.026, note(name), 2.2, 0.85);
+    bell(s, 0.76, note('D4'), 1.6, 0.34, 4);
+    for (const [i, name] of (['G2', 'D3', 'G3', 'B3', 'D4', 'G4', 'B4'] as const).entries()) gut(s, 1.12 + i * 0.022, note(name), 0.9, 0.7);
+    for (const [i, name] of (['A2', 'E3', 'A3', 'C#4', 'E4', 'A4', 'C#5'] as const).entries()) gut(s, 1.42 + i * 0.022, note(name), 0.8, 0.75);
+    beam(s, 1.78, 104, 1);
+    thud(s, 1.78, 73, 0.5, 1);
+    for (const [i, name] of (['D2', 'A2', 'D3', 'F#3', 'A3', 'D4', 'F#4', 'A4', 'D5', 'F#5', 'A5'] as const).entries()) gut(s, 1.79 + i * 0.024, note(name), 2.8, 1);
+    for (const [at, name] of [[1.86, 'D4'], [2.04, 'A4'], [2.24, 'D5']] as const) bell(s, at, note(name), 1.9, 0.36, 4);
   }), 1),
   loss: v(2700, 'great', (s) => s.hall(0.9, 900, -10, () => { // and begin to come out again
     for (let i = 0; i < 9; i++) knock(s, i * 0.048, 1700 - i * 50, 0.5, 0.007);

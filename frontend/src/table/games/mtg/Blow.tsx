@@ -39,6 +39,8 @@ interface Drawn {
   size: number;
   /** Whom it falls on has run so far to meet it, and goes home with the number. */
   met?: { x: number; y: number };
+  /** Its number stands so far over the place, out of the flames. */
+  up?: number;
   /** ms until it has landed, and how long it has flown. */
   late: number;
   flew: number;
@@ -91,10 +93,14 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
   const burns = (d: Omit<Drawn, 'key' | 'at'>, high: number, wide?: number, lives?: number) => bits.current?.add(blaze({ x: d.x, y: d.y + high * 0.54, size: high / 104, wide, lives, lands: d.late, from: d.flew && (d.dx || d.dy) ? { x: d.x + d.dx, y: d.y + d.dy } : undefined, flew: d.flew }));
   const draw = (some: Omit<Drawn, 'key' | 'at'>[]) => {
     if (!some.length) return;
-    const fresh = some.map((d) => ({ ...d, key: ++count.current, at: performance.now() }));
-    setDrawn((now) => [...now, ...fresh]);
+    // They are put there when they are due: with a delay of the page's own they were seen up to a tenth of a second before the body they stand on had been hit.
+    const first = Math.max(0, Math.min(...some.map((d) => d.late)) - 40);
+    setTimeout(() => {
+      const fresh = some.map((d) => ({ ...d, late: d.late - first, key: ++count.current, at: performance.now() }));
+      setDrawn((now) => [...now, ...fresh]);
+      setTimeout(() => setDrawn((now) => now.filter((d) => !fresh.includes(d))), LASTS + Math.max(...fresh.map((d) => d.late)));
+    }, first);
     bits.current?.add(some.map(({ x, y, met, size, late }) => flash(x + (met?.x ?? 0), y + (met?.y ?? 0), 110 * size * ((own.current?.clientHeight ?? 900) < 500 ? 0.45 : 1), late)));
-    setTimeout(() => setDrawn((now) => now.filter((d) => !fresh.includes(d))), LASTS + Math.max(...some.map((d) => d.late)));
   };
 
   useLayoutEffect(() => {
@@ -198,7 +204,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     lay.current = fallen;
     if (still() || !home || lookingBack) return;
     fresh.forEach((id, nth) => {
-      const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), r = on?.getBoundingClientRect(), after = FALLS + nth * 60;
+      const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), lift = thing?.querySelector<HTMLElement>('.ty-lift'), r = lift && on && atRest(lift, () => on.getBoundingClientRect()) /* where it falls back to, and not where the two met */, after = FALLS + nth * 60;
       if (!on?.width || !r?.width) return;
       say('unravel', { after: after / 1000, gain: Math.min(-1, -9 + ((card(id)?.power ?? 0) + (card(id)?.toughness ?? 0)) * 0.8), pan: ((r.left + r.width / 2) / window.innerWidth) * 1.2 - 0.6 });
       bits.current?.add(unravel(on, { x: r.left - home.left, y: r.top - home.top, w: r.width, h: r.height, torn: 1, after, k: r.width / on.offsetWidth || 1 }));
@@ -234,8 +240,29 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     // What a creature does by itself comes out of it; a spell is its card.
     const card0 = el(`thing:${item.id}`), from = (item.card && !spell ? box(item.card) : null) ?? box(item.id);
 
+    // What each has taken of it, by the boards before and after; of one who is gone what the spell says.
+    const taken = (t: string): number => Math.max(0, (then.cards[t]?.damage ?? 0) - (board.cards[t]?.damage ?? 0)) || (does === 'burn' && card(t) ? Number(n) || 0 : 0);
+    const counted = (some: string[]) => draw(some.flatMap((t) => { const at = box(t), n = taken(t); return at && n ? [{ mark: null, x: at.x, y: at.y, dx: 0, dy: 0, n, size: Math.min(1.5, 0.78 + n * 0.09), late: lands, flew: 0, up: does === 'burn' ? at.h * 0.32 : 0 }] : []; }));
+    // A little to each of several: a flame from the card to every one of them, and on each its number, all in one beat. (A filmer, 2026-12-29: one damage tore the whole cloth, over a life that was not hit, and no number stood anywhere.)
+    if (fell.length && does === 'burn' && much < 4) {
+      say('swing', { after: Math.max(0, wind - 20) / 1000 });
+      say('burn', { after: lands / 1000, gain: much - 3 });
+      there.current = { at: now + lands, from: null };
+      if (spell) spent.current = card0;
+      counted(fell);
+      if (still()) return;
+      for (const t of fell) {
+        const at = box(t)!, by = from ?? at, thing = el(`thing:${t}`)?.querySelector<HTMLElement>('.ty-lift'), size = (0.5 + much * 0.12) * Math.min(1, Math.hypot(at.w, at.h) / 290);
+        burns({ mark: null, x: at.x, y: at.y, dx: by.x - at.x, dy: by.y - at.y, n: null, size: 1, late: lands, flew: lands - wind }, at.h * 0.7, at.w * 0.3);
+        bits.current?.add(gash({ on: thing, x: at.x, y: at.y, dx: at.x - by.x, dy: at.y - by.y, size, mark: 'fire', wool: coloursOf(thing?.querySelector<HTMLCanvasElement>('.ty-on')), after: lands }));
+        flares(thing, lands - 20, lands + 50, 1.7);
+        gives(thing, at.x - by.x || 0.2, at.y - by.y || 1, much, { after: lands + 40, grow: Number(el(`thing:${t}`)?.style.getPropertyValue('--k')) || 1 });
+      }
+      return onTime(table);
+    }
     // It is aimed at nobody and somebody falls: the cloth is ripped from side to side, and whoever is woven there comes undone.
     if (fell.length) {
+      counted(fell);
       const x = home.width / 2, y = fell.reduce((sum, t) => sum + (box(t)?.y ?? home.height / 2), 0) / fell.length;
       say('swing', { after: Math.max(0, wind - 20) / 1000 });
       say('rip', { after: lands / 1000 });
@@ -268,7 +295,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     if (does === 'counter') cut.current = el(`thing:${first.t}`);
     if (spell && flag) spent.current = card0;
     const sourced = item.kind !== 'spell' && from; // it throws it itself
-    const marks = falls.filter(({ t }) => burn || !left.has(t)).map(({ t, x, y, w, h, life }) => ({ w, h, life, mark: sent(t) ? 'pull' as const : sews(mark), x, y, dx: sourced && burn ? sourced.x - x : 0, dy: sourced && burn ? sourced.y - y : 0, n: burn && card(t) && !sent(t) ? Number(n) || null : null, size: burn && !sent(t) ? 1 + Math.min(0.5, much * 0.08) : 1.1, late: lands, flew: sourced && burn ? lands - wind : 0 }));
+    const marks = falls.filter(({ t }) => burn || !left.has(t)).map(({ t, x, y, w, h, life }) => ({ w, h, life, mark: sent(t) ? 'pull' as const : sews(mark), x, y, dx: sourced && burn ? sourced.x - x : 0, dy: sourced && burn ? sourced.y - y : 0, n: burn && card(t) && !sent(t) ? taken(t) || null : null, size: burn && !sent(t) ? 1 + Math.min(0.5, much * 0.08) : 1.1, late: lands, flew: sourced && burn ? lands - wind : 0, up: burn && !lit ? h * 0.32 : 0 }));
     draw(marks);
     if (still()) return;
     if (!sews(mark)) for (const { t, x, y, w, h, life } of hit) {
@@ -382,7 +409,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     <div ref={own} className="ty-blows" aria-hidden>
       <canvas ref={sheet} className="ty-bits" />
       {drawn.map((d) => (
-        <span key={d.key} data-key={d.key} className="ty-blow" data-mark={d.mark ?? undefined} style={{ left: d.x, top: d.y, '--late': `${d.late}ms`, '--size': d.size, '--mx': `${d.met?.x ?? 0}px`, '--my': `${d.met?.y ?? 0}px` } as CSSProperties}>
+        <span key={d.key} data-key={d.key} className="ty-blow" data-mark={d.mark ?? undefined} style={{ left: d.x, top: d.y, '--late': `${d.late}ms`, '--size': d.size, '--mx': `${d.met?.x ?? 0}px`, '--my': `${d.met?.y ?? 0}px`, '--rise': `${-(d.up ?? 0)}px` } as CSSProperties}>
           {d.mark && <svg viewBox="-100 -100 200 200">{MARKS[d.mark]}</svg>}
           {d.n !== null && <b>{d.n}</b>}
         </span>

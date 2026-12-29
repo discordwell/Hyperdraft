@@ -1,7 +1,7 @@
 /** The packs going round: tear one open, take two, hand on the rest, and watch what comes from the other side. */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { isAside } from '../../../aside';
-import { MagicFace, Pip } from '../../../magic';
+import { Anew, Pip } from '../../../magic';
 import { Back, Booster, Cloth, Disc, PeopleDefs, Person, Tag } from '../car';
 import { say } from '../../../audio';
 import { Theirs } from './Theirs';
@@ -186,7 +186,9 @@ function handOn(root: HTMLElement | null, toward: number | null, passing: 'left'
   if (!root || !mine || toward === null) return;
   const packet = (k: number) => root.querySelector<HTMLElement>(`[data-packet="${k}"]`)!;
   const lies = (el: Element) => el.getBoundingClientRect(), x = (r: DOMRect) => r.left + r.width / 2, y = (r: DOMRect) => r.top + r.height / 2;
-  goesTo([...root.querySelectorAll<HTMLElement>('[data-pack-card]')], lies(mine), lies(packet(toward)), LEAVE_MS, packet(toward).closest('.dr-who')?.querySelector('.dr-bust .dr-person'));
+  // What one has taken stays: on a phone its two tiles lay in the pile that went to the neighbour, though one's own list kept them (2026-12-29).
+  for (const kept of root.querySelectorAll<HTMLElement>('[data-pack-card][data-taken]')) kept.animate?.([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.86' }], { duration: still() ? 1 : 150, fill: 'forwards' });
+  goesTo([...root.querySelectorAll<HTMLElement>('[data-pack-card]:not([data-taken])')], lies(mine), lies(packet(toward)), LEAVE_MS, packet(toward).closest('.dr-who')?.querySelector('.dr-bust .dr-person'));
   if (still()) return;
   for (const k of [1, 2, 3]) {
     const next = passing === 'left' ? k + 1 : k - 1;
@@ -310,7 +312,7 @@ function Packet({ run, onOpen, meant }: { run: Picking; onOpen: (from?: DOMRect)
         }}
         onPointerCancel={() => { rip.current.x = null; }}
         aria-label="Tear the pack open">
-        <Wrap nth={run.round as 1 | 2 | 3} top={torn && <MagicFace id={run.pack[FULL - 1]} card={run.cards[run.pack[FULL - 1]]} size="large" />} />
+        <Wrap nth={run.round as 1 | 2 | 3} top={torn && <Anew id={run.pack[FULL - 1]} card={run.cards[run.pack[FULL - 1]]} size="large" />} />
       </button>
     </div>
   );
@@ -329,12 +331,12 @@ function Pack({ run, taken, told }: { run: Picking; taken: string[]; told: Told 
       <div key={run.picks.made} className="dr-pack-cards">
         {run.pack.map((n, i) => (taken.includes(n) ? <span key={n} className="dr-hole" /> : (
           <div key={n} {...asCard(n, `Take ${n}`)} {...asMeant(told?.lit ?? [], n, told?.cost ? 'cost' : '')} className="dr-pack-card" data-grows="" data-pack-card="" data-glide={n} style={from(i)}>
-            <MagicFace id={n} card={run.cards[n]} size="large" />
+            <Anew id={n} card={run.cards[n]} size="large" />
           </div>
         )))}
       </div>
       {run.gone.length > 0 && (
-        <div className="dr-went"><GoneOf count={run.gone.length} watch={run.guest !== null} />{run.gone.map((n) => <div key={n} {...asCard(n)} className="dr-went-card"><MagicFace id={n} card={run.cards[n]} size="tiny" /></div>)}</div>
+        <div className="dr-went"><GoneOf count={run.gone.length} watch={run.guest !== null} />{run.gone.map((n) => <div key={n} {...asCard(n)} className="dr-went-card"><Anew id={n} card={run.cards[n]} size="tiny" /></div>)}</div>
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 /** A match won: their deck lies open on the table. One card of it is in your hand when the next match begins. */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { say } from '../../../audio';
-import { MagicFace, Pip } from '../../../magic';
+import { Anew, Pip } from '../../../magic';
 import { draft, type Settled } from './api';
 import { Cloth, Disc, PeopleDefs, Person } from '../car';
 import { Lines, Slices, byCost, pays, unpaid } from './piles';
@@ -15,6 +15,7 @@ import { Window, countOf } from './Window';
 import { coloursOf } from './words';
 
 const BACK_MS = 420; // so long what is not taken is on its way home; the next page is drawn while the heap goes the last of it
+const MOST_TALL = 1.62; // so much higher than wide a card may be
 const DRAWN_MS = 90;
 const SEEN_MS = 880; // so long the card one takes comes to the front and stands there, before it goes to its place in the hand
 
@@ -39,6 +40,7 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
   const looked = !phone || busy ? null : touched ?? (held || watch ? null : fits[0]); // '': one's own list
   const names = !phone ? 1 : room.w < 480 ? 2 : 3; // side by side: three on a phone held upright cut the names
   const size = fit(fits.length, room.w, room.h, 12, 290), high = Math.max(room.h * 0.7, room.h - (rest.length ? 34 + 21 * Math.ceil(rest.length / names) : 0)), tiles = tiled(fits.length, room.w - 16, high, 1.1);
+  const rows = Math.max(1, Math.ceil(fits.length / size.across)), tall = Math.round(Math.max(size.width * 1.3934, Math.min(size.width * MOST_TALL, (room.h - 12 * (rows - 1)) / rows)));
   useGlide(root, held ?? '', () => ({ how: 'over', at: seatOf(root.current), opens: true }), run.cards);
   useEffect(() => { if (held) say('ready', { after: 0.35 }); }, [held]);
   // What is left of their deck goes back to them, and the card that was taken goes on with you.
@@ -72,11 +74,11 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
         <PeopleDefs />
         <Sky run={run} held={held} name={phone ? null : name} />
         <h1>{watch ? `${run.guest!.name ?? 'Your AI'} beat ${name}` : `You beat ${name}, and one of these cards is yours`}</h1>
-        <div ref={own} className="dr-spread" style={{ '--w': `${size.width}px`, '--across': phone ? tiles.across : size.across, '--rows': tiles.rows, '--gap': `${GAP}px`, '--grown': size.width ? Math.max(1.06, Math.min(1.42, 330 / size.width)) : 1 } as CSSProperties}>
+        <div ref={own} className="dr-spread" style={{ '--w': `${size.width}px`, '--h': `${tall}px`, '--across': phone ? tiles.across : size.across, '--rows': tiles.rows, '--gap': `${GAP}px`, '--grown': size.width ? Math.max(1.06, Math.min(1.42, 330 / size.width)) : 1 } as CSSProperties}>
           {phone ? <div className="dr-tiles" style={{ height: high }}>{fits.map((n) => <Tile key={n} name={n} card={run.cards[n]} taken={n === held} looked={n === looked} />)}</div>
             : <div className="dr-pack-cards">{fits.map((n, i) => (n === held ? <span key={n} className="dr-hole" /> : (
               <div key={n} {...asCard(n)} className="dr-pack-card" data-grows="" data-glide={n} style={{ '--ox': size.across > 1 ? (i % size.across) / (size.across - 1) : 0.5, '--oy': Math.ceil(fits.length / size.across) > 1 ? Math.floor(i / size.across) / (Math.ceil(fits.length / size.across) - 1) : 0.5 } as CSSProperties}>
-                <MagicFace id={n} card={run.cards[n]} size="large" />
+                <Anew id={n} card={run.cards[n]} size="large" />
               </div>
             )))}</div>}
           {phone && others}
@@ -117,7 +119,7 @@ function Yours({ run, held, phone, looked, onList, children }: { run: Settled; h
     <div className="dr-mine" data-drop="mine" data-over={over ? '' : undefined}>
       {phone ? <Own run={run} pack={run.spoils!.cards} names={names} mine={held ? [held] : []} taken={was ? [was] : []} over={null} looked={over ? null : looked} onList={onList} /> : <Slices names={names} cards={run.cards} fresh={was ? [was] : []} across />}
       <div className="dr-first" data-new={held && !over ? '' : undefined} data-ghost={over ? '' : undefined}>
-        {first ? <div key={first} {...asCard(first)} data-glide={glides ? first : undefined}><MagicFace id={first} card={run.cards[first]} size="large" /></div> : <span className="dr-hole" />}
+        {first ? <div key={first} {...asCard(first)} data-glide={glides ? first : undefined}><Anew id={first} card={run.cards[first]} size="large" /></div> : <span className="dr-hole" />}
         <InHand card={first && first !== run.prize ? first : 'The card you take here'} instead={was ?? run.prize} />
       </div>
       {children}
