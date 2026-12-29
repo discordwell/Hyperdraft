@@ -368,6 +368,11 @@
 [data-fire=roars] .hs-fire { transform: scale(1.12, 1.35); }
 [data-calls] .hs-fire { transform: scale(1, 1.1); }
 .hs-kiln[data-fire=roars] { filter: brightness(1.18); }
+/* It calls when a burn is all that is left to do, and leaps up when one is about to end the turn with nothing burned. */
+.hs-kiln[data-waits] .hs-pips i[data-on] { animation: hs-waits .9s infinite alternate ease-in-out; }
+@keyframes hs-waits { to { scale: 1.24; filter: brightness(1.25); } }
+.hs:has(.hs-controls .t-end:not([data-quiet]):is(:hover, :active, :focus-visible)) .hs-kiln[data-fire=burns]:has(.hs-pips i:only-child[data-on]) { filter: brightness(1.16) drop-shadow(0 0 calc(24 * var(--u)) #ff9d2e); }
+.hs:has(.hs-controls .t-end:not([data-quiet]):is(:hover, :active, :focus-visible)) .hs-kiln[data-fire=burns]:has(.hs-pips i:only-child[data-on]) .hs-fire { transform: scale(1.12, 1.35); }
 .hs-pips { position: absolute; left: 50%; bottom: 4%; display: flex; gap: calc(8 * var(--u)); translate: -50% 0; font-size: calc(26 * var(--u)); }
 .hs-pips i { display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #3a2b2a; color: #7b6660; box-shadow: 0 0 0 calc(2 * var(--u)) #1f1716; }
 .hs-pips i[data-on] { background: #ffd873; color: #b3300c; }
