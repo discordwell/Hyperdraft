@@ -174,6 +174,15 @@ export function cardPicture(id: string, w: number, ground: string): string | nul
   const less = Array.from({ length: Math.ceil((k - 1) * 2) }, (_, i) => k - i / 2).map((by) => `@media (max-width:${44 * by - 1}px){${at(Math.max(1, by - 0.5))}}`).join("");
   return `<svg ${crisp}><style>${at(k)}${less}</style><rect width="100%" height="100%" fill="${ground}"/><svg x="50%" y="62%" overflow="visible"><g class="k">${once(`card ${id}`, () => paths(CARD.w, CARD.h, (x, y) => ink[y * CARD.w + x]!))}</g></svg></svg>`;
 }
+/**
+ * The same as small as beside a line of a phone's list, all of the thing and with a size of its own. Regression (2026-12-28): with
+ * none a browser makes a picture 150 px high, and every card of the draw pile had the empty top of its own beside it.
+ */
+export function cardStamp(id: string, side: number, ground: string): string | null {
+  const ink = onCard(id);
+  if (ink === null) return null;
+  return `<svg ${crisp} width="${side}" height="${side}" viewBox="0 ${(CARD.h - CARD.w) / 2} ${CARD.w} ${CARD.w}"><rect y="${-CARD.w}" width="${CARD.w}" height="${CARD.w * 3}" fill="${ground}"/>${once(`card ${id}`, () => paths(CARD.w, CARD.h, (x, y) => ink[y * CARD.w + x]!))}</svg>`;
+}
 /** A piece by itself, on its hook. */
 export function hung(id: string, high: number | string = "100%"): string {
   return `<svg ${crisp} width="${high}" height="${high}"${once(id, () => {

@@ -6,7 +6,7 @@ import { artErrors } from "../../../packages/shell/src/art/resolve.ts";
 import { GEAR } from "../content/gear.ts";
 import { type Build, CARDS } from "../fight/cards.ts";
 import { PEOPLE } from "../fight/people.ts";
-import { cardPicture, headOf, hung, shownOn } from "./figure/index.tsx";
+import { cardPicture, cardStamp, headOf, hung, shownOn } from "./figure/index.tsx";
 import { INK } from "./skin.tsx";
 
 const FINALS: Readonly<Record<string, string>> = {};
@@ -34,7 +34,7 @@ export const art: ArtTable = {
   figure: (key) => ((id) => (id === undefined || PEOPLE[id] === undefined ? null : `data:image/svg+xml,${encodeURIComponent(headOf(id))}`))(/^enemy\/(.+)$/.exec(key)?.[1]),
   standIn(key) {
     const [kind, id = ""] = key.split("/");
-    if (kind === "card" && CARDS[id] !== undefined) return (size) => cardPicture(id, size.w, GROUNDS[CARDS[id]!.build as Build]) ?? empty(key)(size);
+    if (kind === "card" && CARDS[id] !== undefined) return (size) => (size.w <= 44 && size.h <= 44 ? cardStamp(id, size.w, GROUNDS[CARDS[id]!.build as Build]) : cardPicture(id, size.w, GROUNDS[CARDS[id]!.build as Build])) ?? empty(key)(size);
     if (kind === "relic" && GEAR[id] !== undefined) return piece(id);
     return kind === "panel" ? room : empty(key);
   },
