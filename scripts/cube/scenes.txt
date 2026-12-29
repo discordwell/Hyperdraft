@@ -1,0 +1,1 @@
+"hand=['Banefire','Electrolyze','Arc Trail'], mine=['Monastery Swiftspear'], theirs=['Llanowar Elves','Soul Warden'], colours='UR'"

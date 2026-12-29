@@ -57,7 +57,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<Scp>[]; onRound
   const turned = raws.filter((b) => b.what === 'open').pop(), stays = turned && raws.lastIndexOf(turned) > (came ? raws.lastIndexOf(came) : -1) ? turned.card : undefined;
   const behind = (told.behind ?? []).map((at, i) => ({ ...at, late: i, id: last.cells[placeNumber(at.place) - 1]?.card ?? '' }));
   // It stood under "Behind the other curtains", and was the one that had just burned them out (2026-12-24).
-  const final = behind.filter(({ id }) => id === stays && open.has(id)), never = behind.filter(({ id }) => !open.has(id));
+  const final = behind.filter(({ id }) => id === stays && open.has(id)), never = behind.filter((at) => !final.includes(at)); // also what they had opened and left there: of four that lay there still two were named (2026-12-29)
   const by = burnedBy(raws), burner = by ? last.cards[by.card] : undefined;
   const doing = by && known(burner) && <section><p>Burned by</p><div><Opened card={burner} late={0}><b data-lie=""><Sign is="burn" />{by.n}</b></Opened></div></section>;
   if (doing && !never.length) return <div className="scp-story">{doing}</div>;

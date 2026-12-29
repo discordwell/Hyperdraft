@@ -25,6 +25,7 @@ type Snapshot = Map<string, Stood> | null;
 export const still = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const SEES_MS = 700; // so long one looks at one's first hand before they begin
 const LOOKS = ['position', 'inset', 'display', 'width', 'height', 'margin', 'objectFit', 'objectPosition', 'borderRadius', 'clipPath', 'filter', 'opacity', 'transform', 'zIndex', 'mixBlendMode', 'gridArea', 'flex', 'maskImage'] as const;
 /** A picture that is there with the next frame: a copied `img` is a blank sheet until the browser has gone to look for it again. */
 function painted(from: HTMLImageElement): HTMLElement | null {
@@ -244,7 +245,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
       });
       delete table?.dataset.deals;
       cards.forEach(({ id, el, to }, i) => this.comesToHand(id, el, to, deckOf(play, 'you.hand'), leavesDeck(i, cards.length), true));
-      this.then.timer = setTimeout(() => this.deals(null), leavesDeck(cards.length - 1, cards.length));
+      this.then.timer = setTimeout(() => this.deals(null), leavesDeck(cards.length - 1, cards.length) + DRAWN_MS + (play.table.page?.turn === 'foe' ? SEES_MS : 0)); // it lies there, and has been seen: they began while the last card was in the air (2026-12-29)
     });
   }
 

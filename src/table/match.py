@@ -208,11 +208,11 @@ class Match:
             return {"ok": False, "reason": move.disabled_reason}
         after = self.ahead(line, seat)
         return {"ok": False, "reason": after["reason"]} if after["played"] < len(line) else {
-            "ok": True, "sure": after["sure"], "board": after["board"]}
+            "ok": True, "sure": after["sure"], "won": after["won"], "board": after["board"]}
 
     def ahead(self, move_ids: list[str], seat: Optional[str] = None) -> dict[str, Any]:
         """``preview`` for a whole line of ``seat``'s moves: ``played`` says how many of them can be made from here
-        whatever is hidden, ``reason`` why it stops there, ``board`` what stands then, ``lost`` whether they have lost by it."""
+        whatever is hidden, ``reason`` why it stops there, ``board`` what stands then, ``won`` and ``lost`` whether the match is over by it for them, and how."""
         me, now = seat or self.you, self.now
         first = self._find(move_ids[0], me)
         long = "This is too long a line to be shown" if len(move_ids) > LONGEST else None
@@ -220,7 +220,7 @@ class Match:
             return self._ahead(now, me, move_ids, long or first.disabled_reason)
         except Exception:
             self._unseen(move_ids)
-            return {"played": 0, "reason": "This move cannot be shown", "sure": False, "lost": False, "moves": [], "board": self.board(now.game, me)}
+            return {"played": 0, "reason": "This move cannot be shown", "sure": False, "won": False, "lost": False, "moves": [], "board": self.board(now.game, me)}
 
     def loses(self, move_ids: list[str], seat: Optional[str] = None) -> bool:
         """Whether a line of ``seat``'s moves ends the match in its own defeat, as far as it may know that, where something else it can
@@ -263,14 +263,22 @@ class Match:
         for game, ids in worlds:
             with counted(ids.copy()):
                 boards.append(self.board(game, me))
-        lost = reason is None and self._all_lost(worlds, me)
-        if lost and not (certain and len(worlds) == 1):  # what is hidden decided part of it: only what every deal says is said
-            lost = self._all_lost(self._other_deals(now, me, moves, max(self.rules.looks, LOSES_IN)), me)
-        return {"played": len(moves), "reason": reason, "sure": certain and len(worlds) == 1, "moves": moves, "board": agreed(boards, was=self.board(now.game, me)),
-                "lost": lost}
+        ends = self._ends(worlds, me) if reason is None else None
+        if ends and not (certain and len(worlds) == 1):  # what is hidden decided part of it: only what every deal says is said
+            ends = ends if self._ends(self._other_deals(now, me, moves, max(self.rules.looks, LOSES_IN)), me) == ends else None
+        was = self.board(now.game, me)
+        board, hid = agreed(boards, was=was), False
+        if not self.rules.makes:
+            board, hid = covered(board, {*was["cards"], *(cid for move in moves for cid in (move.source, *move.targets) if cid)})
+        return {"played": len(moves), "reason": reason, "sure": certain and len(worlds) == 1 and not hid, "moves": moves, "board": board,
+                "won": ends == "won", "lost": ends == "lost"}
 
-    def _all_lost(self, worlds: list[tuple[Any, Counter]], me: str) -> bool:
-        return all(end is not None and end.winner not in (None, me) for end in (self.rules.port.outcome(game) for game, _ in worlds))
+    def _ends(self, worlds: list[tuple[Any, Counter]], me: str) -> Optional[str]:
+        """``won`` or ``lost`` where the match is over for ``me`` in all of them, and the same way."""
+        over = [self.rules.port.outcome(game) for game, _ in worlds]
+        if any(end is None or end.winner is None for end in over):
+            return None
+        return "won" if all(end.winner == me for end in over) else "lost" if all(end.winner != me for end in over) else None
 
     def moves_after(self, move_ids: list[str], seat: str) -> list[Action]:
         """What ``seat`` could do after a line of its moves, in the first deal ``ahead`` looks at."""
@@ -788,6 +796,21 @@ def _lying(board: dict[str, Any]) -> dict[str, list[str]]:
 
     look(board, "")
     return zones
+
+
+def covered(board: dict[str, Any], seen: set[str]) -> tuple[dict[str, Any], bool]:
+    """``board`` with every card that is not among ``seen`` told as unsure, and whether there was one. All deals can agree on a card that nobody has seen:
+    by luck, or because it is the last one left. The preview of an attack put a player's last Prize card into the hand, face up (Pokémon, 2026-12-29)."""
+    hidden = {cid for cid in board["cards"] if cid not in seen}
+
+    def cover(part: Any) -> Any:
+        if isinstance(part, dict):
+            return {key: cover(inside) for key, inside in part.items() if key not in hidden}
+        if isinstance(part, (list, tuple)):
+            return [cover(inside) for inside in part]
+        return dict(UNSURE) if isinstance(part, str) and part in hidden else part
+
+    return (cover(board), True) if hidden else (board, False)
 
 
 def agreed(boards: list[Any], cards: Optional[set[str]] = None, was: Any = None) -> Any:

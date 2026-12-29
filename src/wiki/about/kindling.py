@@ -149,7 +149,7 @@ def about() -> list[Row]:
         # Dragonets
         ("Sizzle", "When does Sizzle do its 1 damage?", "Each time you feed Sizzle, on the bench too: the enemy in front takes 1. With Bellows you can feed it three cards in one turn. Once it has grown it no longer does that.",
          "sizzle 1 damage", "sizzle on the bench", "what does the small dragon do"),
-        ("Skyfork", "Whom does Skyfork hit on the bench?", "Any one of theirs, for 2, in the same attack that hits the one in front. No shield takes anything off these 2. While Acornguard stands in front, their bench is safe.",
+        ("Skyfork", "Whom does Skyfork hit on the bench?", "Any one of theirs, for 2, in the same attack that hits the one in front. What takes damage off an attack takes it off these 2 as well. While Acornguard stands in front, their bench is safe.",
          "skyfork bench damage", "forked lightning two targets", "can my dragon hit the ones behind"),
         ("Stormchaser", "What counts for Stormchaser’s attack?", "Every card and ghost you have fed this turn, to whomever: 1 more damage each. In the turn it becomes Stormchaser you may feed one card more. So feed first, then attack.",
          "chase the storm damage", "stormchaser feed more", "how do i make stormchaser stronger"),
@@ -191,7 +191,7 @@ def about() -> list[Row]:
         # The reading room
         ("Quillkit", "When do I draw for Quillkit?", "Once, as it grows: 2 cards, also when it grows on the bench or through Sudden Spring.",
          "quillkit draw", "quillkit 2 cards"),
-        ("Gatepaw", "Whom does Gatepaw protect?", "All of your creatures, also while it sits on the bench: each attack does 1 less to them, and 2 less with two Gatepaws. It does nothing against charms, burns and what a power does.",
+        ("Gatepaw", "Whom does Gatepaw protect?", "All of your creatures, also while it sits on the bench: each attack does 1 less to them, and 2 less with two Gatepaws. That goes for whatever an attack hits, on the bench too. It does nothing against charms, burns and what a power does.",
          "gatepaw on the bench", "why does my attack do 1 less"),
         ("The Quiet Judge", "Why did The Quiet Judge fell my creature in one blow?", "It was hurt already. The Quiet Judge fells whoever is hurt, however much health is left, and no shield helps. To an unhurt one it does only 4. So heal yours fully with Mending, or put one without a scratch in front.",
          "lost my tree in one hit to that judge", "judge killed my 18 health creature", "how do i beat the quiet judge", "how does verdict work", "protect against the judge"),
@@ -303,7 +303,7 @@ def about() -> list[Row]:
          "lost 2 health just for walking to the front", "how do i get past acornguard", "my creature was hurt when it came forward", "cant hurt their bench", "damage for stepping forward"),
         ("Petal", "Whom does Petal heal?", "Your creature in front, by 4, each time you feed Petal itself. It can sit on the bench for that.",
          "petal heal", "how does petal work"),
-        ("Alley Reaper", "Why does Alley Reaper do nothing?", "It hits only somebody who is hurt already: 3 damage, on their bench too. As long as nobody of theirs is hurt, its attack does nothing. No shield takes anything off it, and nothing makes it stronger.",
+        ("Alley Reaper", "Why does Alley Reaper do nothing?", "It hits only somebody who is hurt already: 3 damage, on their bench too. As long as nobody of theirs is hurt, its attack does nothing. Gatepaw and Hold Fast take their part off it as off every attack, and nothing makes it stronger.",
          "alley reaper cant attack", "alley reaper bench", "reaper does 0"),
         ("Candle Eater", "How much damage does Candle Eater do?", "1, and 1 more for each of their candles that is out. So it is weak at first and strong at the end.",
          "candle eater damage", "snuff"),

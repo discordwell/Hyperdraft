@@ -5,6 +5,7 @@ import { useBaked } from './bake';
 import { useComes, useLate, useSettled } from './doing';
 import { Back, Held } from './Face';
 import { Fall } from './Fall';
+import { painted, sceneOf } from './scenes';
 import { Gem, Numeral } from './Gem';
 import { at } from './Hearth';
 import type { Layout } from './layout';
@@ -102,6 +103,11 @@ export function dealing(side: Side, who: Who, next: boolean, kills: boolean, nam
   };
 }
 
+/** The steps on whose boards a window has been seen broken already. Whoever looks back and returns to the last page comes to the same one: there it lies broken, and does not
+ * break a second time (2026-12-29). Looked back at step by step, or played again, the blow is shown whole. */
+const SEEN = new WeakSet<object>();
+const LAY = { current: false };
+
 export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layout }) {
   const play = usePlay<Hearthstone>(), { card, table, preview, board } = play, again = useSecondClick(), foreseen = useForeseen(), chosen = who === 'you' && chosenPower(play) !== null;
   const hero = card(side.hero), power = card(side.power), weapon = side.weapon ? card(side.weapon) : undefined, box = layout.hero[who];
@@ -113,8 +119,16 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
   const { beat, beats } = table, thrown = beat?.kind === 'stone' ? beat : null;
   const broken = side.life <= 0 && !thrown, stood = useRef(false);
   useEffect(() => { stood.current = !broken; }, [broken]);
+  const lay = broken && !table.lookingBack && !!table.step && SEEN.has(table.step);
+  useEffect(() => { if (broken && table.step) SEEN.add(table.step); }, [broken, table.step]);
   const ends = thrown?.into === side.hero && table.coming?.board[who].life === 0;
   const cracked = broken ? 1 : ends ? (0.8 * (beats.filter((b) => b.kind === 'stone').length - 1)) / Number(thrown.of) : arms?.life === 0 ? 0.82 : 0;
+  // The country behind his window is at hand before it can burst.
+  const art = hero?.art;
+  useEffect(() => {
+    const scene = sceneOf(art), timer = scene && setTimeout(() => void painted(scene), 5000);
+    return () => clearTimeout(timer);
+  }, [art]);
   const threw = useRef(false); // the stones have all landed when he falls
   useEffect(() => { threw.current = !!thrown; }, [thrown]);
   if (!hero || !power) return null;
@@ -123,7 +137,7 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
       <Thing id={side.hero} className="hs-hero" data-who={who} data-lit={now ? '' : undefined} data-frozen={hero.frozen ? '' : undefined} data-falls={broken ? '' : undefined} style={{ ...at(box), '--rise': box.rise / box.h } as React.CSSProperties}>
         <Pane art={hero.art} shape="hero" edge={edgeOf(who)} size={[box.w, box.h]} />
         {hero.frozen && !broken && <Over what="frost" seed={3} size={[box.w, box.h]} />}
-        {(broken || cracked > 0) && <Fall who={who} l={layout} art={hero.art} cracked={cracked} broken={broken} stood={stood} late={threw.current ? 0 : lands} />}
+        {(broken || cracked > 0) && <Fall who={who} l={layout} art={hero.art} cracked={cracked} broken={broken} stood={lay ? LAY : stood} late={threw.current ? 0 : lands} />}
         <Gem kind="attack" of={`${side.hero}.attack`} className="hs-attack" quiet label="Attack" floats={false} />
         <Gem kind="armor" of={`${who}.armor`} className="hs-armor" quiet label="Armor" floats={false} />
         <Gem kind="health" of={`${who}.life`} className="hs-health" label="Health" most={hero.max_health} floats={false} />

@@ -226,6 +226,8 @@
 .kin-part { position: absolute; translate: -50% -50%; z-index: 3; }
 .kin-hit { position: absolute; inset: 0; }
 .kin-being:has(> .kin-hit) { pointer-events: none; }
+.kin-heap { display: flex; align-items: flex-end; margin-inline: calc(var(--c) * .06); }
+.kin-heap > b { margin-left: calc(var(--c) * -.16); color: #fbf1d9; font: 400 max(calc(var(--c) * .62), 12px)/1 var(--t-display); font-variant-numeric: lining-nums; -webkit-text-stroke: 3px #26335a; paint-order: stroke; z-index: 1; }
 .kin-being > :is(.kin-hit, .kin-cups, .kin-part, .kin-reach) { pointer-events: auto; }
 /* The finger stands over the head, where nothing of the creature is: this lies under it and is pressed as the creature is. */
 .kin-reach { position: absolute; z-index: 1; width: max(calc(var(--s) * 1.5), 38px); height: max(calc(var(--s) * 1.5), 38px); translate: -50% -50%; border-radius: 50%; }
@@ -352,6 +354,8 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 .kin-stack > :nth-child(3) { rotate: 1.2deg; translate: 2px -6px; }
 .kin-piles .t-pile-count { background: #fbf1d9; color: #2b2f4a; font: 400 max(calc(18 * var(--u)), 12px)/1.3 var(--t-display); min-width: calc(28 * var(--u)); }
 .kin-piles[data-who=foe] .t-pile-count { font-size: max(calc(14 * var(--u)), 12px); min-width: calc(22 * var(--u)); padding: 0 4px; }
+/* "5 left" is wide, and lay over the number of the pile beside it. */
+.kin-piles[data-who=foe] .t-pile[data-low] .t-pile-count { bottom: auto; top: calc(100% + 8px); right: 0; }
 .kin-matches { position: absolute; left: calc(246 * var(--u)); bottom: calc(52 * var(--u)); width: calc(128 * var(--u)); height: calc(60 * var(--u)); }
 .kin-matches > span { position: absolute; left: calc(var(--i) * 5 * var(--u)); top: calc(var(--i) * 17 * var(--u)); width: 100%; rotate: calc(-13deg + var(--i) * 7deg); filter: drop-shadow(0 3px 2px #2a224066); transition: opacity .3s; }
 .kin-matches[data-who=foe] { left: 69%; top: 78.6%; bottom: auto; width: calc(104 * var(--u)); height: calc(48 * var(--u)); scale: -1 1; }
@@ -473,17 +477,24 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 @keyframes kin-flutters { 0% { opacity: 1; transform: translate(var(--x0), var(--y0)) translate(calc(-1 * var(--head)), -50%) rotate(0deg) scale(calc(var(--d) * .7), .7); } 35% { opacity: 1; transform: translate(calc((var(--x0) + var(--x1)) / 2), calc(var(--y0) - var(--drop) * .5)) translate(calc(-1 * var(--head)), -50%) rotate(calc(var(--d) * 150deg)) scale(var(--d), 1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) translate(calc(-1 * var(--head)), -50%) rotate(calc(var(--d) * 330deg)) scale(var(--d), .9); } }
 .kin-strike[data-act=rises] { animation: kin-flames-up forwards cubic-bezier(.2, .7, .4, 1); }
 @keyframes kin-flames-up { 0% { opacity: 0; transform: translate(var(--x1), var(--y0)) translate(calc(-1 * var(--head)), -50%) rotate(-90deg) scale(.35); } 20% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) translate(calc(-1 * var(--head)), -50%) rotate(calc(-90deg + var(--r1))) scale(1.05, .8); } }
+.kin-strike[data-act=drifts] { animation: kin-drifts forwards cubic-bezier(.1, .6, .4, 1); }
+@keyframes kin-drifts { 0% { opacity: .8; transform: translate(var(--x0), var(--y0)) translate(-50%, -50%) scale(calc(var(--d) * .4), .4); } 40% { opacity: .5; } 100% { opacity: 0; transform: translate(var(--x1), calc(var(--y1) - var(--drop) * .8)) translate(-50%, -50%) rotate(calc(var(--d) * 50deg)) scale(calc(var(--d) * 1.25), 1.25); } }
+/* The scythe goes round the middle of its own bow. */
+.kin-strike[data-act=swings] { transform-origin: 50% 96%; animation: kin-swings forwards; }
+@keyframes kin-swings { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)) translate(-50%, -96%) scaleX(var(--d)) rotate(-128deg) scale(.8); animation-timing-function: cubic-bezier(.5, 0, .7, .6); } 14% { opacity: 1; } 72% { opacity: 1; transform: translate(var(--x1), var(--y1)) translate(-50%, -96%) scaleX(var(--d)) rotate(-4deg); animation-timing-function: cubic-bezier(.2, .5, .5, 1); } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) translate(-50%, -96%) scaleX(var(--d)) rotate(38deg); } }
+.kin-strike[data-act=grows] { transform-origin: 50% 100%; animation: kin-roots forwards; }
+@keyframes kin-roots { 0% { opacity: 1; clip-path: inset(100% -20% 0 -20%); transform: translate(var(--x1), var(--y1)) translate(-50%, -100%) scaleX(var(--d)) rotate(calc(var(--r1) * .4)) scale(.9, .55); animation-timing-function: cubic-bezier(.2, 1, .4, 1); } 42% { clip-path: inset(-5% -20% 0 -20%); transform: translate(var(--x1), var(--y1)) translate(-50%, -100%) scaleX(var(--d)) rotate(var(--r1)) scale(1); } 86% { opacity: 1; } 100% { opacity: 0; clip-path: inset(-5% -20% 0 -20%); transform: translate(var(--x1), var(--y1)) translate(-50%, -100%) scaleX(var(--d)) rotate(var(--r1)) scale(1.03); } }
 .kin-flash { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #fffdf0, color-mix(in srgb, var(--l) 75%, #fff) 28%, color-mix(in srgb, var(--l) 45%, transparent) 55%, transparent); animation: kin-flash .3s both ease-out; }
 @keyframes kin-flash { 0% { opacity: 0; scale: .25; } 12% { opacity: 1; scale: .8; } 45% { opacity: .75; } 100% { opacity: 0; scale: 1.2; } }
 /* The blow of one of the vast: it opens out of its heart, which is where it hits, and goes on the way it was thrown. The room is dark behind it. */
 .kin-giant { display: contents; }
 .kin-giant > :is(img, canvas) { position: absolute; width: var(--s); height: var(--s); max-width: none; animation: kin-giant .66s var(--after) both; }
 @keyframes kin-giant {
-  0% { opacity: 0; transform: scale(calc(var(--d) * .1), .1); filter: var(--tint, saturate(1)) brightness(2.4); animation-timing-function: cubic-bezier(.08, .8, .3, 1); }
+  0% { opacity: 0; transform: scale(calc(var(--d) * .1), .1); filter: brightness(2.4); animation-timing-function: cubic-bezier(.08, .8, .3, 1); }
   1% { opacity: 1; }
-  20% { transform: scale(var(--d), 1); filter: var(--tint, saturate(1)) brightness(1.2); }
-  54% { opacity: 1; transform: scale(calc(var(--d) * 1.05), 1.05); filter: var(--tint, saturate(1)) brightness(1); animation-timing-function: ease-in; }
-  100% { opacity: 0; transform: translateX(calc(var(--d) * var(--s) * .07)) scale(calc(var(--d) * 1.14), 1.1); filter: var(--tint, saturate(1)) brightness(.9); }
+  20% { transform: scale(var(--d), 1); filter: brightness(1.2); }
+  54% { opacity: 1; transform: scale(calc(var(--d) * 1.05), 1.05); filter: brightness(1); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translateX(calc(var(--d) * var(--s) * .07)) scale(calc(var(--d) * 1.14), 1.1); filter: brightness(.9); }
 }
 .kin-giant > i { position: absolute; border-radius: 50%; translate: -50% -50%; }
 .kin-giant-behind { width: calc(var(--s) * 1.5); height: calc(var(--s) * 1.5); background: radial-gradient(closest-side, color-mix(in srgb, var(--l) 70%, transparent), transparent); animation: kin-giant-light .6s var(--after) both; }
@@ -686,7 +697,7 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 @media (max-width: 700px), (max-height: 500px) {
   .kin-wants > b { display: none; }
   .kin-wants > small { font-size: 12px; }
-  .kin-spot:not([data-front]) .kin-seal:not([data-aimed]) > .kin-verb { display: none; } /* so close beside each other the pictures alone say it */
+  .kin-spot:not([data-front]) .kin-seal > .kin-verb { padding: 0 4px 1px; font-size: 12px; } /* close beside each other; the pictures alone did not say what they are for (a new player, 2026-12-29) */
   /* What a number of the bench will be stands over it, for beside it is the next; and what a mark counts stands beside that mark. */
   .kin-spot:not([data-front]) .kin-will { left: 0; right: 0; bottom: 84%; width: fit-content; margin-inline: auto; }
   .kin-spot .kin-state b { right: -75%; bottom: -20%; min-width: 1.25em; padding: 0 .15em; line-height: 1.2; } /* beside its sign: over the paw a bare 3 stood, and nothing said of what (2026-12-24) */
