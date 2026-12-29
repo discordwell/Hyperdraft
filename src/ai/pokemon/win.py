@@ -303,9 +303,10 @@ class Watch:
     def refuge(self, world: Game) -> Optional[Line]:
         """How ``me`` may end the turn from here without lying open: the line ``policy`` finds most natural."""
         start = key(world)
-        if start not in self.lines:
-            self.lines[start] = self._refuge(world, start)
-        return self.lines[start]
+        line = self.lines.get(start)
+        if start not in self.lines or (line and line[0] not in C.moves(world)):  # the same position with another card of the same name in it
+            line = self.lines[start] = self._refuge(world, start)
+        return line
 
     def _refuge(self, world: Game, start: tuple) -> Optional[Line]:
         waiting: list[tuple[float, int, Game, Line]] = [(0.0, 0, world, ())]
