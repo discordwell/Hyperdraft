@@ -8,6 +8,7 @@ import type { Who } from '../../types';
 import { Asked } from './Asked';
 import { PASSES_MS, burning, forget, quickness, sideOf } from './beat';
 import { Chooses } from './Chooses';
+import { Chosen } from './Chosen';
 import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
 import { LetsSay, useLets } from './Halves';
@@ -154,6 +155,7 @@ function On({ board }: { board: KinBoard }) {
       <LetsSay />
       <Fx />
       <Chooses />
+      <Chosen />
     </>
   );
 }
