@@ -9,6 +9,7 @@ import type { Move, Step, Who } from '../../types';
 import { Asked, askedFor, modeName, onlySaid, pickWord, wordOf } from './Asked';
 import { beat } from './beat';
 import { Choice, useChosen } from './chosen';
+import { onTheTable } from './answers';
 import { BEAD_MS, COMMON_MS, DOWN_MS, ENDS_MS, begunFor, cameOutOf, energyCame, growsFor, seenFor } from './arrive';
 import { Ending } from './Ending';
 import { HeldUp } from './Evolve';
@@ -388,7 +389,7 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
 
 /** What the tray gives (lay.tsx). Who waits on the Bench goes in when it is pulled onto the Active, as the Active goes back when it is pulled onto them: one retreat, from either end (2026-12-28: nothing happened, and nothing said why). And an Energy card of the hand goes where an Ability can attach it too, once the turn's own is used (Super Cold): dropped on a Pokémon, it is the Ability that does it. */
 function moves(every: Move[], board: PokemonBoard): Move[] {
-  const all = trayMoves(every, board);
+  const all = onTheTable(trayMoves(every, board), board);
   const own = new Set(all.flatMap((m) => (m.kind === 'energy' && !m.why_not ? [m.source] : []))), said = new Set<string>();
   return all.map(onItself).concat(all.flatMap((m) => {
     const card = m.kind === 'ability' && !m.why_not ? board.cards[m.source!.split(':')[0]]?.attaches : null, way = `${card} ${m.targets[0]}`;
@@ -411,7 +412,7 @@ const switched = (all: Move[], { ask, you, cards }: PokemonBoard): Move[] => (as
 const fromTheBench = (all: Move[]): Move[] => all.flatMap((m) => {
   const [goes] = m.targets;
   return m.kind === 'retreat' && !m.why_not && !all.some((o) => o.kind === 'ability' && !o.why_not && o.source === goes && o.targets.includes(m.source!))
-    ? [{ ...m, source: goes, targets: [m.source!], pulled: true }] : [];
+    ? [{ ...m, source: goes, targets: [m.source!, ...m.targets.slice(1)], pulled: true }] : [];
 });
 
 const Show = ({ cards, children, place = '' }: { cards: [string, string][]; children?: ReactNode; place?: string }) => (
@@ -484,7 +485,10 @@ export default defineGame<PokemonBoard>({
   turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'Setting up'), // the rules count both sides' turns: "Turn 4" stood over my second (critic-11b, 2026-12-24)
   whose: (board) => (board.turn ? board.whose_turn : null),
   // Who only sends in a new Active at the end of the other side's turn is not up yet: "Your turn" stood over that question, and came once more (2026-12-29).
-  fires: (move) => (move.kind === 'ability' && !move.targets.length ? false : undefined), // the button that names it makes it: `Foot`
+  fires: (move) => (move.kind === 'ability' && !move.targets.length ? false // the button that names it makes it: `Foot`
+    : move.kind === 'retreat' || move.targets.length > 1 ? true : undefined),
+  firstAtOnce: true, // whom it hits or who comes in is shown by what is asked next: the attack, the Energy
+  wants: (_, board, picked) => (picked.some((p) => p === `thing:${board.foe.active}`) ? 'Which attack?' : 'Which Energy?'),
   yourMove: (board) => (board.second_attack ? 'Attack once more' : onSide() && onlySaid(board) ? askedFor(board.ask!) : undefined),
   banner: (board) => (board.turn && board.whose_turn === 'you' ? 'Your turn' : null),
   theirBanner: (board) => (board.turn && board.whose_turn === 'foe' ? 'Their turn' : null),

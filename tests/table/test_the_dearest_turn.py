@@ -18,6 +18,7 @@ from src.server.routes import table
 from src.table import dearest, store
 from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match
+from tests.table.matches import begin, walk
 from tests.table.nine_fires import hold, seated, stand
 from tests.table.nine_fires import table as laid
 
@@ -83,6 +84,19 @@ def test_it_is_told_of_no_other_match_than_the_one_it_was_worked_out_for():
     assert dearest.unpacked(look, match.steps[:look["at"]]) is None
     assert dearest.unpacked(look, lost(own_life=2).steps) is None
     assert dearest.look_back(match.setup, ["a move of other rules", *match.log], 0, match.rules) is None
+
+
+# "You played: The Brigadier answers; Duchess Velvet for the couch. Better: The Brigadier answers" (Cats, 29 December 2026). What one cat was worth is seen when
+# somebody has answered it.
+def test_in_a_game_of_rounds_each_move_is_judged_by_itself_and_the_round_is_played_to_its_end():
+    match, rng = begin("cats", 3), random.Random(3)
+    walk(match, rng, 99)
+    made = dearest.choices(Match("again", match.setup), match.log, match.you)
+    assert len(made) >= 10 and all(len(c.line) == 1 for c in made)
+    for c in made[:6]:
+        turn, instead = match.steps[c.at].board["turn"], dearest.played(match.rules, match.setup, match.log[:c.began], match.you, c.line)
+        dearest.play_round(instead, match.you, turn)
+        assert instead.steps[-1].board["turn"] != turn and match.steps[dearest.over_at(match.steps, c.to, turn)].board["turn"] != turn
 
 
 # ── beside the server ────────────────────────────────────────────────────────

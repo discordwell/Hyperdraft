@@ -11,7 +11,7 @@ import type { CatsBoard } from './types';
 
 const HOP_MS = 45; // from one letter to the next
 
-function Laid({ at, won, words, cause, told, story, record, again, decks, back, board, table, seen }: EndingProps<CatsBoard> & { at: Layout }) {
+function Laid({ at, won, words, cause, told, story, record, again, decks, back, dearest, board, table, seen }: EndingProps<CatsBoard> & { at: Layout }) {
   const clears = useClears(), { head } = board.you, src = paintingOf(head.key, won), painted = won === true && !!src, lost = won === false;
   const [comes, setComes] = useState(() => painted && !seen && !still()), [large, setLarge] = useState(comes); // the picture first, and then the words and the ways on
   const hangs = (to: boolean) => {
@@ -53,6 +53,7 @@ function Laid({ at, won, words, cause, told, story, record, again, decks, back, 
         >{again}{decks}{back}</div>
       </div>
       {src && <Portrait src={src} name={head.name} at={at} to={lost ? floor : nailedOf(at, board.you.counts.couch)} lost={lost} large={large} comes={comes} onLarge={hangs} />}
+      {lost && dearest && <div className="cats-end-cost" role="status" style={{ left: floor.x + floor.w / 2, top: floor.y + floor.w * 2 / 3 }}>{dearest}</div>}
     </div>
   );
 }
