@@ -331,7 +331,7 @@ export const TICK_MS = 42, TICKS = 9;
 /** It is there: the plate of the house takes it point by point, each heard a step higher than the one before it (`since`: after how many others). With the last cat (`sum`: what all came to) there is light behind yours and the head of the house hops, the more the higher. `many`: they were counted out. */
 export function paidScene(room: Element | null, who: Who, by: number, since: number, sum: number | null, many: boolean, at: Layout): void {
   const { x, y, h } = at[who].score, px = h / 104, theirs = who === 'foe', ticks = Math.min(TICKS, by), told = (ticks * TICK_MS) / 1000;
-  for (let k = 0; k < ticks; k++) say('tick', { after: (k * TICK_MS) / 1000, pitch: LADDER[Math.min(LADDER.length - 1, since + k)] - (theirs ? 5 : 0), pan: panOf(x, at), theirs, gain: (theirs ? -5 : 0) + Math.min(3, (since + k) * 0.4) });
+  for (let k = 0; k < ticks; k++) say('tick', { after: (k * TICK_MS) / 1000, pitch: LADDER[Math.min(LADDER.length - 1, since + k)] - (theirs ? 5 : 0), pan: panOf(x, at), theirs, gain: Math.min(3, (since + k) * 0.4) });
   if (sum === null || !many || sum < 3) burst(layerOf(room), { shape: 'spark', n: 3 + Math.min(6, by), ink: GOLD, x, y, way: -90, wide: 360, far: 130 * px, sinks: 14 * px, size: 0.62 * Math.max(0.4, px), ms: 460 });
   if (sum === null) return;
   const high = 10 + 3.4 * Math.min(10, sum), head = room?.querySelector(`.cats-boss[data-thing=${who}_head] .cats-act`);
@@ -503,6 +503,47 @@ export function endScene(room: Element | null, winner: Who, at: Layout, wakes: (
     burst(layerOf(room), { shape: 'heart', n: 5, ink: ['#e04b72', '#f08ab0', '#ffd978'], x, y: house.couch.y - 40 * px, way: -90, wide: 110, far: 190 * px, sinks: -50 * px, size: 0.75 * Math.max(0.55, px), ms: 1300, after: 200 + i * 170 });
   }
   return () => timers.forEach(clearTimeout);
+}
+
+/** The room is cleared for the next match (again.ts): yours run into the basket, who is nearest to it first, theirs down behind the hedge. `runs` says which way it faces, as it sets off; what comes back has it home again. */
+export function runsOff(thing: HTMLElement, { x, y, who, where }: Pick<Down, 'x' | 'y' | 'who' | 'where'>, at: Layout, runs: (way: 'left' | 'right') => void): () => void {
+  if (where === 'hand') {
+    const gone = moves(thing, [{ opacity: 0 }, { opacity: 0 }], 1, { fill: 'forwards' });
+    return () => gone?.cancel();
+  }
+  const { basket, hedge, k, s } = at, yours = who === 'you' && where !== 'gone', px = k * s, to = yours ? { x: basket.x, y: basket.y - basket.w * 0.42 } : { x: x + (at.win.x + at.win.w / 2 - x) * 0.22, y: hedge.y + hedge.h + 74 * px * 0.6 };
+  const [dx, dy] = [to.x - x, to.y - y], far = Math.hypot(dx, dy), delay = yours ? 30 + (far / at.W) * 330 : 20 + ((x * 7) % 130), ms = yours ? 250 + (far / at.W) * 200 : 250, high = yours ? 90 * px : 26 * px, steps = 8;
+  const flight = moves(thing, Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps;
+    return { translate: `${(dx * t).toFixed(1)}px ${(dy * t - high * 4 * t * (1 - t)).toFixed(1)}px`, scale: (1 - (yours ? 0.45 : 0.1) * t).toFixed(3), opacity: i === steps ? 0 : 1, ...(yours ? { zIndex: 36 } : {}) };
+  }), ms, { delay, fill: 'forwards', easing: 'cubic-bezier(.35,.1,.6,1)' }), timer = setTimeout(() => runs(dx < 0 ? 'left' : 'right'), delay);
+  return () => {
+    clearTimeout(timer);
+    flight?.cancel();
+  };
+}
+
+/** And the heads of the two houses leap from the sill back on their shelves, each with its plate, which is turned over on the way: it has nothing on it any more. */
+export function backToShelves(tally: HTMLElement, at: Layout): () => void {
+  const { k, s } = at, ms = 460, runs: (Animation | null)[] = [], room = tally.closest('.cats');
+  say('scurry', { after: 0.03, gain: 2, pan: -0.2 });
+  say('scurry', { after: 0.08, gain: -5, pitch: 3, theirs: true });
+  for (const who of ['foe', 'you'] as const) {
+    const { x, y } = at.tally[who], { head, score } = at[who], one = tally.querySelector(`[data-who=${who}]`), theirs = who === 'foe', pan = panOf(head.x, at);
+    const way = (tx: number, ty: number, size: number, high: number): Keyframe[] => Array.from({ length: 10 }, (_, i) => {
+      const t = i / 9;
+      return { translate: `${((tx - x) * t).toFixed(1)}px ${((ty - y) * t - high * 4 * t * (1 - t)).toFixed(1)}px`, scale: (1 + (size - 1) * t).toFixed(3) };
+    });
+    const boss = one?.querySelector<HTMLElement>('.cats-tally-boss'), plate = one?.querySelector<HTMLElement>('.cats-tally-plate'), delay = theirs ? 90 : 150;
+    runs.push(moves(boss?.querySelector('.cats-act'), [{ transform: 'none' }, { transform: 'scale(1.12, .78)', offset: 0.7, easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: 'none' }], delay));
+    runs.push(moves(boss, way(head.x, head.y, head.u / at.tally.u, 120 * k * s), ms, { delay, fill: 'forwards', easing: 'cubic-bezier(.35,.1,.6,1)' }), moves(plate, way(score.x, score.y + score.h / 2, score.h / at.tally.plate, 60 * k * s), ms + 40, { delay: delay + 30, fill: 'forwards', easing: 'cubic-bezier(.35,.1,.6,1)' }));
+    runs.push(moves(plate?.querySelector('.cats-plate'), [0.3, 0.45, 0.6].map((offset, i) => ({ offset, transform: i === 1 ? 'scaleX(0)' : 'none' })), ms, { delay: delay + 30 }));
+    say('play', { after: delay / 1000, pan, theirs, gain: 3 });
+    say('thump', { after: (delay + ms) / 1000, pan, theirs, gain: theirs ? 0 : 3 });
+    if (boss) setTimeout(() => lands(boss.querySelector('.cats-act'), 0.6), delay + ms);
+  }
+  moves(room?.querySelector('.cats-basket'), [0, -6, 5, -5, 4, -2, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 520, { delay: 260 });
+  return () => runs.forEach((run) => run?.cancel());
 }
 
 /** Both have as many: in both houses everybody sits up and looks across, yours first, and somebody asks. */

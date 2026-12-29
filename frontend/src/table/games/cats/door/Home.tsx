@@ -23,7 +23,7 @@ import { PlainRoom } from '../Plain';
 import { panOf } from '../scene';
 import type { Who } from '../types';
 import type { Act, Actor, Cast } from './cast';
-import { covers, leaves as leavesCover, uncovers } from './cover';
+import { leaves as leavesCover, leavesFor, uncovers } from './cover';
 import { HOMES, basketAt, chinAt, isLow, isShort, livesIn, placesOf, zOf, type Lies, type Spot } from './places';
 import { follows, isAwake, lives } from './life';
 import { bows, jumps, rests, type Way } from './runs';
@@ -74,18 +74,7 @@ function useLeaving(going: boolean, box: React.RefObject<HTMLElement>): { leaves
     if (going && !leaves && !still() && !document.hidden) {
       set(true);
       box.current?.closest<HTMLElement>('.t-door')?.setAttribute('data-leaves', '');
-      turnsBehind(new Promise<void>((away) => {
-        const now = () => {
-          clearTimeout(timer);
-          window.removeEventListener('pointerdown', now, true);
-          window.removeEventListener('keydown', now, true);
-          if (box.current) covers(box.current);
-          away();
-        };
-        const timer = setTimeout(now, STARTS_MS);
-        window.addEventListener('pointerdown', now, true);
-        window.addEventListener('keydown', now, true);
-      }));
+      if (box.current) leavesFor(box.current, STARTS_MS);
       say('scurry', { after: 0.05, gain: 2, pan: -0.2 });
     }
     if (going || !leaves) return;
