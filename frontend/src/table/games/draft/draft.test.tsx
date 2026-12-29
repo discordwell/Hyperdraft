@@ -297,9 +297,12 @@ it('on a phone the whole pack lies there by name, a finger sees a card large bef
   touch(tile('Elf'));
   touch(tile('Elf'));
   expect([large(), tiles()]).toEqual([undefined, ['Knight', 'Dragon', 'Elf, taken', 'Drake']]);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 10, top: 10, right: 110, bottom: 150, width: 100, height: 140, x: 10, y: 10 } as DOMRect);
+  vi.stubGlobal('DOMRect', class { constructor(public left = 0, public top = 0, public width = 0, public height = 0) {} });
   touch(tile('Drake'));
   touch(document.querySelector('[data-large]')!);
   expect(tiles()).toEqual(['Knight', 'Dragon', 'Elf, taken', 'Drake, taken']);
+  expect(document.querySelector('.dr-flight > .mx-face')).not.toBeNull(); // it flies as the card it is: without the clothes of one a black box flew there
 });
 
 // Two who filmed it, 2026-12-29: at every change of turns the blind first showed the name of whose turn was over.
@@ -322,4 +325,18 @@ it('the end of a match in a draft names what comes next, and only the match that
     return game.after!({ run: 'r', id, over: { won } } as never)!.word;
   };
   expect([next([0, 0], true), next([1, 0], false), next([1, 1], true), next([1, 0], true, 'm0')]).toEqual(['Take a card', 'Back to the table', 'To the end', 'Back to the table']);
+});
+
+// 2026-12-29: the large button was dead until two cards were taken, and said nothing.
+it('pressed too early the button of the pick says what is still to be done', async () => {
+  answer = picking(1, [], ['Knight', 'Dragon', 'Elf', 'Drake']);
+  await run();
+  now += DEAF_MS + 1;
+  fireEvent.click(button('Take two'));
+  expect(screen.getByText('Take two cards out of the pack')).toBeInTheDocument();
+  tap(button('Take Knight'), 'mouse', 5);
+  now += DEAF_MS + 1;
+  fireEvent.click(screen.getByRole('button', { name: /^One more/ }));
+  expect(screen.getByText('Take one more card out of the pack')).toBeInTheDocument();
+  expect(sent.some(([to]) => to.endsWith('/pick'))).toBe(false);
 });

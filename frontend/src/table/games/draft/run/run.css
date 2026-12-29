@@ -46,8 +46,8 @@
 .dr-unpaid > *::after { content: ''; position: absolute; left: 50%; top: -12%; width: 3px; height: 124%; margin-left: -1.5px; border-radius: 2px; background: #c3202c; box-shadow: 0 0 0 1.5px #fff9ec; transform: rotate(45deg); }
 /* Under the mouse it comes nearer, bright, and the others step back a little: with a sheen over it and 1.06 as large it had been the palest card on the page (2026-12-29). `grownAt` in reading.tsx has the same numbers. */
 @media (hover: hover) {
-  .dr-pack-card:hover { z-index: 5; transform-origin: calc(var(--ox, .5) * 100%) calc(var(--oy, .5) * 100%); transform: scale(var(--grown, 1.06)); /* and does not lean: in perspective its letters are drawn small and blown up */ }
-  .dr-pack-card[data-grows]:hover .mx-face { filter: brightness(1.05) drop-shadow(0 16px 18px rgb(30 20 60 / .55)); } .dr-pack-cards:has(> [data-grows]:hover) > .dr-pack-card:not(:hover) .mx-face { filter: brightness(.82) saturate(.85); }
+  .dr:not([data-carrying]) .dr-pack-card:hover { z-index: 5; transform-origin: calc(var(--ox, .5) * 100%) calc(var(--oy, .5) * 100%); transform: scale(var(--grown, 1.06)); /* and does not lean: in perspective its letters are drawn small and blown up */ }
+  .dr:not([data-carrying]) .dr-pack-card[data-grows]:hover .mx-face { filter: brightness(1.05) drop-shadow(0 16px 18px rgb(30 20 60 / .55)); } .dr:not([data-carrying]) .dr-pack-cards:has(> [data-grows]:hover) > .dr-pack-card:not(:hover) .mx-face { filter: brightness(.82) saturate(.85); }
 }
 .dr-pack-card:active { transform: scale(.985); }
 .dr-pack-card:focus-visible, .dr-card:focus-visible { outline: 3px solid var(--t-can); outline-offset: 2px; border-radius: 10px; }
@@ -77,7 +77,7 @@
 .dr-whole { --whole: calc((var(--sh) - 6px) * 1.635); display: none; position: absolute; left: 50%; top: 0; width: var(--whole); margin: calc(var(--whole) * -.1575) 0 0 calc(var(--whole) * -.5); } .dr-slice:is([data-bare], [data-flies]) > .dr-whole { display: block; }
 .dr-slice[data-flies], .dr-slice[data-flies][data-fresh] { overflow: visible; border-color: transparent; background: none; box-shadow: none; } .dr-slice[data-flies] > .t-painting { visibility: hidden; }
 .dr [data-flies] { pointer-events: none; } /* what flies past under the pointer is not wanted closer */
-@media (hover: hover) { .dr-slice:hover { transform: translateY(-5px); z-index: 2; } }
+@media (hover: hover) { .dr:not([data-carrying]) .dr-slice:hover { transform: translateY(-5px); z-index: 2; } }
 .dr-slice[data-fresh] { box-shadow: 0 0 0 3px #fffdf0, 0 0 14px 5px rgb(255 226 130 / .95); } .dr-slice[data-ghost] { box-shadow: 0 0 0 3px var(--t-can), 0 0 12px 3px rgb(15 154 98 / .6); }
 .dr-mine .dr-plan { flex: none; display: grid; justify-items: start; margin: 0; }
 .dr-mine > .dr-who { width: 258px; height: 142px; align-self: end; /* the last picks have a higher row, and her name hung alone at its top */ margin: -8px 0 -10px; padding-right: 36px; flex-direction: row-reverse; gap: 6px; } .dr-mine > .dr-who .dr-bust { width: 124px; } .dr-mine > .dr-who .dr-person { top: max(6px, calc(100% - 190px)); } /* named over her pack, as the two across are, and her face is free */
@@ -178,6 +178,9 @@
 @media (hover: hover) { .dr-fan > [data-card]:hover { translate: 0 -22px; } }
 .dr-beaten { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; display: flex; justify-content: center; gap: 3vw; } .dr-beaten > a { position: relative; display: grid; justify-items: center; color: #14243c; text-decoration: none; font: 700 21px/1 var(--t-font); } .dr-beaten .dr-bust { display: block; width: calc(var(--bust) * .84); height: var(--bust); overflow: hidden; } .dr-beaten .dr-person { animation: dr-bows .8s calc(1.5s + var(--i) * .22s) cubic-bezier(.4, 0, .3, 1) both; transform-origin: 50% 100%; } @keyframes dr-bows { to { transform: translateY(7%) rotate(9deg); } }
 .dr-beaten b { position: absolute; bottom: 7px; padding: 4px 10px 5px; border-radius: 7px; background: #fff9ec; box-shadow: 0 0 0 2px #14243c, 0 4px 7px rgb(40 30 80 / .4); } .dr-over-decks { margin-top: 12px; }
+
+.dr-early.t-note.t-note { position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; width: max-content; max-width: 220px; font: 600 16px/1.25 var(--t-font); text-align: center; } @media (max-width: 700px), (max-height: 500px) { .dr-early.t-note.t-note { left: auto; right: 0; translate: none; } }
+.dr-go[aria-disabled=true] { cursor: default; filter: drop-shadow(0 3px 2px rgb(40 30 80 / .3)); } .dr-go[aria-disabled=true]:hover { transform: none; }
 
 /* ---- what the tutorial means: a light round the card, which comes and goes, and one round what it costs; the packet and the button breathe */
 .dr-pack-card[data-meant]::before { content: ''; position: absolute; inset: -1px; border-radius: 5%; box-shadow: 0 0 0 5px #17c17b, 0 0 20px 9px rgb(40 220 150 / .75); animation: dr-meant 1.7s ease-in-out infinite; } @keyframes dr-meant { 50% { opacity: .4; } }
