@@ -41,7 +41,7 @@ import { DIRECTOR, PIZZA_BOX, PORTER, SIDE_DOOR, SMUDGE } from "./skin/names.ts"
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import type { View } from "./framing.ts";
 import { PAGE_KEPT, carriedOn, layIn } from "./framing.ts";
-import { placeIn, roomPhoto } from "./skin/photo-files.ts";
+import { placeIn, roomPhoto, trophyPhotos } from "./skin/photo-files.ts";
 import type { Wholes } from "./whole.ts";
 import { DAY_ONE, wholeOf, wholesIn, withPainting } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
@@ -362,8 +362,8 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a3_big_moth: 0.95,
   beast_a3_storm_arm: 0.91,
   beast_a3_gate_guard: 1.15,
-  beast_a3_extra_dog: 0.74,
-  beast_a3_extra_dog_up: 0.74,
+  beast_a3_extra_dog: 1.0,
+  beast_a3_extra_dog_up: 1.0,
   beast_a3_pole: 1.0,
   // The small fry (2026-12-24): on all fours and half a man high, both of them, and a man as tall as the others.
   // A squad as high as a hand, a ball knee-high and its pins a little higher; and two that hang in the air, the floor under them reckoned in.
@@ -372,7 +372,7 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_king: 0.36,
   beast_pin: 0.42,
   beast_balloons: 0.88,
-  beast_a3_scrap: 1.05,
+  beast_a3_scrap: 0.8,
   beast_gorilla: 0.46,
   beast_penguin: 0.5,
   beast_a2_suit: 0.92,
@@ -394,7 +394,7 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a3_corgi: 1.2,
   beast_a3_goat: 1.15,
   beast_a3_gator: 0.42,
-  beast_a3_truck: 1.3,
+  beast_a3_truck: 1.1,
   beast_a3_crab: 1.15,
   // The figure pass (2026-12-21): the bosses, the famous SCPs and SCP-3125's things, which stood at one size (0.7) before.
   beast_grey: 1.0,
@@ -416,7 +416,7 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a2_scp_106: 0.76,
   beast_a3_scp_079: 0.91,
   beast_a3_scp_035: 0.95,
-  beast_a3_scp_682: 1.25,
+  beast_a3_scp_682: 0.78,
   beast_a3_gate_two: 1.34,
   // Whom he lets in (2026-12-26): a man in a helmet, and the one in his furnace again at half the size.
   beast_a3_celebrant: 1.0,
@@ -908,7 +908,7 @@ function actPlateOf(caseId: string): string | null {
 /** The flat plate a fight stands before where the 3D cannot be: its room's, or its act's hall for a room that has none (the Old Wing, the later acts' rooms). */
 const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] !== undefined || roomNamed(key) === null ? key : (actPlateOf(Object.keys(ROOMS).find((c) => roomOf(c) === key) ?? "") ?? ART.hall));
 /** A room as it was filmed, by its backdrop's key (skin/photo-files.ts): in the wiki and where the 3D cannot be as on the 3D stage. */
-export const filmed = (key: string): string | null => (key.startsWith("bg/") ? (roomPhoto(placeIn(key))?.url ?? null) : null);
+export const filmed = (key: string): string | null => (key.startsWith("bg/") ? (roomPhoto(placeIn(key))?.url ?? null) : key.startsWith("relic/") ? (trophyPhotos(key.slice("relic/".length))?.still ?? null) : null);
 /** The title's hall by its lamps alone, where a page has neither the picture nor its small copy. */
 const titleDusk: Drawn = ({ w, h }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}"><radialGradient id="g" cx="52%" cy="50%" r="60%"><stop offset="0" stop-color="#4a4d42"/><stop offset="1" stop-color="#141510"/></radialGradient><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
 const drawnBackdrop = (key: string): Drawn => (key === ART.title ? titleDusk : key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-")));

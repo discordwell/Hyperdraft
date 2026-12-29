@@ -69,7 +69,7 @@ import { boxAt, plainly, storeAt } from "./page.tsx";
 import { BY_RULE, COMMAND, KEYS, writeTables } from "./tables.ts";
 
 const WRITES = process.env["TABLES"] === "write";
-it.runIf(WRITES)("the tables are written anew", writeTables, 600_000);
+it.runIf(WRITES)("the tables are written anew", writeTables, 1_800_000);
 
 /** A canvas that writes down what is done with its pen, and what the browser does to it. */
 type Made = { readonly canvas: HTMLCanvasElement; readonly done: string[]; readonly lose: () => void };

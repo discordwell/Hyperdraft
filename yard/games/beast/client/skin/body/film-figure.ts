@@ -176,8 +176,13 @@ export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   a2_scp_914: { as: { gapes: 1 }, bendsFrom: 1, upright: true },
   a2_scp_049: { as: { writes: 3 } },
   a2_hider: { winds: true, as: { sleeps: 3 }, gone: { order: 0.6 } },
-  a3_corgi: { grown: { grown_1: 0.06, grown_2: 0.06, grown_3: 0.06, grown_4: 0.06 } },
-  a3_crab: { as: { claw_in: 1 } },
+  a3_corgi: { winds: true, as: { sleeps: 3 }, grown: { grown_1: 0.06, grown_2: 0.06, grown_3: 0.06, grown_4: 0.06 } },
+  a3_crab: { winds: true, as: { claw_in: 1 } },
+  // Act 3's. SCP-7566 has its door out while it would take the cage's; SCP-1175's statues have their horns down while another might be the next one in; SCP-682 lies back
+  // against the ground in the cage and as it grows back; and the alligator is in one puddle, and then in another.
+  a3_squid: { winds: true, as: { measures: 1, sleeps: 3 } }, a3_goat: { winds: true, as: { shoulders: 1, sleeps: 3 } }, a3_scp_682: { winds: true, as: { coiled: 2, knits: 2 } },
+  a3_extra_dog: { winds: true }, a3_scp_035: { winds: true }, a3_pole: { winds: true }, runner: { winds: true },
+  a3_scrap: { bendsFrom: 1 }, a3_gator: { as: { sleeps: 3 }, bendsFrom: 1, jumps: true },
   a3_truck: { bendsFrom: 1 },
 };
 /**
@@ -328,7 +333,7 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
       last = time;
       // Which of them he is in, and how far into it.
       const wants = pose(leans), to = pictures[wants]?.here === true ? wants : 0;
-      if (to !== wants) pictures[wants]?.hurry();
+      if (to !== wants) void pictures[wants]?.hurry();
       all.forEach((one, k) => {
         const on = Number(k === to);
         seen[k] = still || took === 0 ? on : seen[k]! + Math.max(-1, Math.min(1, on - seen[k]!)) * Math.min(1, took / TURNS);

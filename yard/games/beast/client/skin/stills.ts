@@ -4,8 +4,10 @@ import { callHelper, composed } from "./compose-away.ts";
 import { shut } from "./kit.ts";
 import { wantBody } from "./body/files.ts";
 import { foeHere } from "./body/foe-files.ts";
+import { photographsHere } from "./body/film-files.ts";
 import { foeOf } from "./body/foes.ts";
 import { castKind } from "./cast.ts";
+import { whoOf } from "./prisoners.ts";
 import { pictureTook } from "./body/fur-much.ts";
 import { HIGH, WIDE } from "./paint.ts";
 import { idleMoment, pictureQueue, type Pictures } from "./queue.ts";
@@ -37,6 +39,7 @@ async function open(idle: () => Promise<void>): Promise<Studio> {
   // He is on nearly every one of them, and a D-class on half of them: until their bodies are here a card wears its sign.
   await wantBody();
   await foeHere("moth");
+  await photographsHere("moth");
   await idle();
   const renderer = timed("canvas", () => {
     const made = new THREE.WebGLRenderer({ alpha: true });
@@ -74,8 +77,9 @@ const unseen = (): boolean => typeof document !== "undefined" && document.hidden
 async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, idle: () => Promise<void>): Promise<{ readonly url: string; readonly face: number; readonly image: HTMLImageElement }> {
   // Whoever else of the cast is in it, too: built now out of a painting that is not here, he would be his stand-in on this card for the page's life.
   for (const { who } of shot.staged?.others ?? []) {
-    const foe = foeOf(castKind(who) ?? "");
+    const kind = castKind(who) ?? "", foe = foeOf(kind);
     if (foe !== null) await foeHere(foe);
+    await photographsHere(foe ?? kind, whoOf(who));
   }
   for (const make of lacks(set, shot, card)) { await idle(); timed("cast", make); }
   await idle();
