@@ -151,7 +151,7 @@ export const foretold = (card: Card | undefined, cards: Record<string, Card>): B
   ? [{ form: f, name: cards[f].name, short_of: cards[f].needs!, ready: false, health: cards[f].health, attack: cards[f].attacks?.slice(-1)[0] }] : []));
 
 /** Whom a move is done to. What a card or a jaw does to one of your own is found at the seal over its head, a place by itself (`moves` in index.tsx). */
-export const whom = ({ placement, targets }: Pick<Move, 'placement' | 'targets'>): string | undefined => (placement?.startsWith('on_') ? placement.slice('on_'.length) : targets[0]);
+export const whom = ({ placement, targets }: Pick<Move, 'placement' | 'targets'>): string | undefined => (/^(on|mouth)_/.test(placement ?? '') ? placement!.replace(/^(on|mouth)_/, '') : targets[0]);
 
 /** A value of a previewed board, or undefined where something hidden decides it. */
 export const known = <T,>(v: T | undefined | null): T | undefined => (v === null || v === undefined || isUnsure(v) ? undefined : v);

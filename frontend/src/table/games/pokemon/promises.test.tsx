@@ -290,7 +290,10 @@ it('the last Energy that is discarded for an attack tells the attack, and counte
   const foe = fight.foe.active!, board = (hp: number, more: object = {}) => ({ ...fight, cards: { ...cards, [me]: { ...cards[me], name: 'Gardevoir ex', hp_left: hp }, [foe]: { ...cards[foe], name: 'Charmander', hp_left: hp } }, ...more }) as unknown as PokemonBoard;
   const step = (more: object, after: PokemonBoard) => ({ n: 2, by: 'foe', kind: 'pick', label: '', source: null, targets: [], placement: null, board: after, beats: [], undoes: null, ...more }) as never;
   const beats = [{ kind: 'strike', name: 'Hail Blade', by: foe, on: me, n: 360 }, { kind: 'damage', on: me, n: 360, left: 0 }, { kind: 'ko', on: me }];
-  expect(game.tell!(step({ label: 'Discard Water Energy from Chien-Pao ex (Bench 4): 60 more', beats }, board(0)), board(310))).toBe('attacks with Hail Blade: 360 to Gardevoir ex, and Gardevoir ex is Knocked Out');
+  expect(game.tell!(step({ label: 'Discard Water Energy from Chien-Pao ex (Bench 4): 60 more', beats }, board(0)), board(310))).toBe('discards Water Energy for 60 more, and Hail Blade strikes: 360 to Gardevoir ex, and Gardevoir ex is Knocked Out');
+  const none = (kind: string, more: object) => game.tell!(step({ by: 'you', kind, label: kind === 'stadium' ? 'Use Artazon' : 'Evolve Charmander (Bench 2)', targets: kind === 'stadium' ? [] : [foe], beats: [{ kind: 'nothing', where: 'deck', seat: 'you', ...more }] }, board(50)), board(50));
+  expect(none('stadium', { name: 'Artazon', sought: 'Artazon: put a Basic Pokémon on your Bench' })).toMatch(/, which finds nothing$/);
+  expect(none('alone', { name: 'Evolution', lacks: 'Duskull and Pidgey' })).toMatch(/, with none in the deck for Duskull and Pidgey$/);
   const asks = { ask: { ...ASK, where: 'play', lay: { many: 3, each: 10, put: { [foe]: 2 } } } };
   expect(game.tell!(step({ by: 'you', label: '1 damage counter', targets: [foe], beats: [{ kind: 'counters', on: foe, n: 10, left: 40 }] }, board(40)), board(50, asks))).toBe('puts 3 damage counters: 3 on Charmander (70\u00a0→\u00a040\u00a0HP)');
 });
@@ -310,6 +313,19 @@ it.each([['Hail Blade', 'Strike for 0'], ['Evolution', 'None'], ['Motivate', 'No
   ahead += 1000;
   fireEvent.click(big()!);
   await makes('stop');
+});
+
+// Nest Ball stood marked, the button said "Take it", and its press was answered with "Nothing is chosen" (2026-12-29, a player on a phone).
+it('one card chosen out of the deck with a finger is taken at the first press of the button that says so', async () => {
+  await sit('fight', {
+    board: { ask: { ...ASK, words: 'Arven: take an Item', source: 'Arven', where: 'deck', options: ['c900'], may_stop: 'None' }, cards: { ...cards, c900: { ...cards[benched], id: 'c900', name: 'Nest Ball' } } },
+    moves: [pick('c900', 'Take Nest Ball'), { ...END, id: 'stop', kind: 'stop', label: 'None' }],
+  });
+  await waitFor(() => expect($('.pk-spread [data-thing="c900"]').dataset.can).toBe('spot'));
+  press($('.pk-spread [data-thing="c900"]'), 'touch');
+  await waitFor(() => expect(big()?.textContent).not.toBe('None'));
+  fireEvent.click(big()!);
+  await makes('pick|c900');
 });
 
 it.each(['mouse', 'touch'])('Hail Blade goes off with the Energy that is chosen, at the first press (%s)', async (by) => {

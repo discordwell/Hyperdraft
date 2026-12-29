@@ -1,5 +1,5 @@
 /** How long the other side's turns are, worked out from matches that were played: on Hard, by the bot, against cards nobody has read before. */
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { loadGame } from './module';
 import { Falls, PACE_MS, fallsOn, tellingOf, type Reader, type Telling } from './pace';
 import positions from './recorded/pokemon.json';
@@ -24,7 +24,7 @@ function stepsOf(kept: readonly Recorded[]): Step[] {
   return steps;
 }
 
-const THEIRS = { others: (s: Step | undefined) => s?.by === 'foe', read: () => true, waited: 0 };
+const THEIRS = { others: (s: Step | undefined) => s?.by === 'foe', waited: 0 };
 /** The steps told one after another, the last of which is to be looked at. */
 function inTurn(steps: Step[], game: Reader): Telling[] {
   const told: Telling[] = [];
@@ -38,14 +38,15 @@ async function turnsOf(game: string) {
   const module = (await loadGame(game))!;
   const steps = stepsOf(recorded[`./recorded/${game}.json`]);
   const turns: number[] = [];
-  let waited = 0, lasts = 0, blow = Infinity, still = 0;
+  let waited = 0, lasts = 0, more = 0, blow = Infinity, still = 0;
   for (let n = 1; n <= steps.length; n++) {
     if (steps[n]?.by !== 'foe' && lasts) {
       turns.push(lasts * PACE_MS / 1000);
-      waited = lasts = 0;
+      waited = lasts = more = 0;
     }
     if (!steps[n]) continue;
-    const told = tellingOf(steps, n, module, { ...THEIRS, read: () => false, waited, still });
+    const told = tellingOf(steps, n, module, { ...THEIRS, waited, still, more });
+    more += told.more;
     still = told.still;
     if (steps[n].by !== 'foe') continue;
     waited += all(told) - told.read;
@@ -75,17 +76,44 @@ it.each(['hearthstone', 'depths', 'yugioh'])('%s: none of their turns takes as l
   expect(blow).toBeGreaterThan(0.3);
 });
 
-// Twelve who filmed six games, 2026-12-29: a card of theirs with eight lines was up for as long as one with a line and a half.
-it('a card of theirs that you meet for the first time stays the longer the more it says', () => {
-  const board = (words: number, hand: string[], minions: string[], life = 20) => ({ cards: { x: { name: 'Xerxes', text: Array(words).fill('word').join(' ') } }, you: { life, hand: [] }, foe: { hand, minions } }) as unknown as Board;
-  const steps = (words: number, life: number, then: Partial<Step>[] = []) => stepsOf([{ board: board(words, ['x'], []) }, { by: 'foe', kind: 'play', source: 'x', board: board(words, [], ['x'], life) }, ...then]);
-  const stands = (all: Step[]) => tellingOf(all, 1, {}, { ...THEIRS, read: () => false }).stands * PACE_MS, up = (words: number) => stands(steps(words, 15));
-  expect(up(30)).toBeGreaterThan(up(7) * 1.7);
-  expect(up(30)).toBeGreaterThan(2500);
-  expect(up(200)).toBeLessThan(3050); // four seconds were a pause (Yu-Gi-Oh!, the same day)
-  // A land of theirs with four lines stood there for three seconds, the spell that killed one's best creature for one (Magic, the same day).
-  expect(stands(steps(30, 20))).toBeLessThan(1300);
-  expect(stands(steps(30, 20, [{ by: 'foe', kind: 'trigger', source: 'x', board: board(30, [], ['x'], 15) }]))).toBeGreaterThan(2500);
+// Twelve who filmed six games, 2026-12-29: a card of theirs with eight lines was up for as long as one with a line and a half. Then, that day: four seconds were a pause (Yu-Gi-Oh!); a land with four
+// lines stood for three seconds (Magic); and sixteen words that change what looking costs were gone after 1.2 (Depths).
+describe('a card of theirs', () => {
+  const text = (words: number) => Array(words).fill('word').join(' ');
+  const COMES_MS = 364; // the way up, on which nobody can read it
+  /** Theirs come one after another, each with so many words; `twice`: the first is played again. How long each stands still, ms. */
+  const up = (words: readonly number[], { twice = false, game = {} as Reader } = {}) => {
+    const names = words.map((_, i) => `c${i}`), all = [...names, ...(twice ? ['again'] : [])];
+    const cards = Object.fromEntries(all.map((id, i) => [id, { name: id === 'again' ? 'c0' : id, text: text(words[i] ?? words[0]) }]));
+    const board = (n: number) => ({ cards, you: { life: 20, hand: [] }, foe: { hand: all.slice(n), minions: all.slice(0, n) } }) as unknown as Board;
+    const steps = stepsOf([{ board: board(0) }, ...all.map((id, i): Partial<Step> => ({ by: 'foe', kind: 'play', source: id, board: board(i + 1) }))]);
+    let more = 0;
+    return steps.slice(1).map((_, i) => {
+      const told = tellingOf(steps, i + 1, game, { ...THEIRS, more });
+      more += told.more;
+      return Math.round(told.stands * PACE_MS) - COMES_MS;
+    });
+  };
+
+  it('stands still as long as its words take the first time in a match, between 1.2 and 2.5 seconds, and only to be known again after that', () => {
+    const [few, some, many] = [3, 9, 60].map((words) => up([words])[0]);
+    expect(few).toBeGreaterThanOrEqual(1200);
+    expect(few).toBeLessThan(1300);
+    expect(some).toBeGreaterThan(2100);
+    expect(some).toBeLessThan(2400);
+    expect(many).toBeGreaterThan(2400);
+    expect(many).toBeLessThanOrEqual(2500);
+    const [first, again] = up([16], { twice: true });
+    expect(again).toBeLessThan(first / 2);
+  });
+
+  it('that is a land has little more than a second, and several new ones make a turn no more than two seconds longer', () => {
+    expect(up([30], { game: { reads: () => 'little' } })[0]).toBeLessThan(1300);
+    const four = up([60, 60, 60, 60]);
+    expect(four[0]).toBeGreaterThan(2400);
+    expect(Math.min(...four)).toBeGreaterThanOrEqual(1200);
+    expect(four.reduce((sum, ms) => sum + ms - 1209, 0)).toBeLessThan(2050);
+  });
 });
 
 // The nine lines of one that had just been summoned came up again as it used its power, 2026-12-29.

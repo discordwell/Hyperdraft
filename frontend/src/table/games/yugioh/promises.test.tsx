@@ -106,19 +106,14 @@ it('a card you play is thrown only to a place that is seen', () => {
   expect([thrown(held, { left: 0, top: 0, width: 0, height: 0 }), !!thrown(held, { left: 264, top: 200, width: 116, height: 170 })]).toEqual([null, true]);
 });
 
-// 23: a card of theirs that you hold yourself, or had read, was held up to be read again. 24: Premature Burial names its monster once it is there, and was new every time.
-it('a card of theirs is held up to be read only when its printed words are new to you', () => {
+// 23: a card of theirs that you hold yourself was held up to be read. (One you had read in an earlier match has the time of its words once in each match: decided by the coordinator, 29 December 2026.)
+it('a card of theirs is held up to be read only when you do not hold it yourself', () => {
   const storm = { name: 'Heavy Storm', kind: 'spell', sub: '', text: 'Destroy every spell and trap on the field, yours and theirs alike, and nothing else.', answers: [] };
-  const stands = (after: DuelBoard, { kind = 'play', known = '', before = duel({}) } = {}) =>
-    tellingOf([step(before, [], { n: 0 }), step(after, [], { by: 'foe', kind, source: 'x' })] as Step[], 1, yugioh, { others: (s) => s?.by === 'foe', read: (_, words) => words === known, waited: 0 }).stands;
+  const stands = (after: DuelBoard, { kind = 'play', before = duel({}) } = {}) =>
+    tellingOf([step(before, [], { n: 0 }), step(after, [], { by: 'foe', kind, source: 'x' })] as Step[], 1, yugioh, { others: (s) => s?.by === 'foe', waited: 0 }).stands;
   const fresh = stands(duel({ x: storm }, {}, { grave: ['x'] })), mine = { y: { ...storm, yours: true } };
   expect(stands(duel({ x: storm, ...mine }, { hand: ['y'] }, { grave: ['x'] }), { before: duel(mine, { hand: ['y'] }) })).toBeLessThan(fresh / 2);
   expect(stands(duel({ x: { ...storm, name: 'A card', hidden: true, kind: 'back', text: '' } }, {}, { backs: ['x'] }), { kind: 'set' })).toBeLessThan(fresh / 2);
-  // 27: a card of theirs is told as you read it ("your" for "their"), and is the card you have read all the same.
-  const charge = { ...storm, text: 'Destroy their strongest monster and all their backs.', told: 'Destroy your strongest monster and all your backs.' };
-  expect(stands(duel({ x: charge }, {}, { grave: ['x'] }), { known: charge.text })).toBeLessThan(fresh / 2);
-  const says = duel({ x: { ...storm, says: 'Holds Blue-Eyes White Dragon.' } }, {}, { backs: ['x'] });
-  expect(stands(says, { known: storm.text })).toBeLessThan(stands(says) / 2);
 });
 
 // 27: a spell played between two attacks ended them, which was said only while it was pulled over the table: whoever pulled it in one go never saw that.
@@ -146,6 +141,7 @@ describe('the first hand', () => {
   const says = () => document.querySelector('.yg-says-it')?.textContent ?? null, later = (ms = 900) => act(() => new Promise<void>((done) => { setTimeout(done, ms); }));
 
   it('says in words what each card of it does once the coin lies there, and goes with a press beside it or with a card taken up', async () => {
+    document.body.animate = (() => ({})) as unknown as typeof document.body.animate; // where nothing can move there is no coin either
     const { unmount } = render(sits());
     expect(says()).toBeNull();
     await later();
@@ -160,6 +156,7 @@ describe('the first hand', () => {
     expect(says()).not.toBeNull();
     other.rerender(sits({ hold: { source: 'm', picked: [] } }));
     expect(says()).toBeNull();
+    Reflect.deleteProperty(document.body, 'animate');
   });
 
   it('is waited for where they begin and a card of it is new to you, and only there', () => {

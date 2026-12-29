@@ -123,6 +123,11 @@ class TableGame:
         """What the page calls the turn of this board, as in "Turn 4 cost you the most" (``turnName`` of the game's module on the page)."""
         return f"Turn {board['turn']}"
 
+    def seen_better(self, own: dict[str, Any], better: dict[str, Any]) -> bool:
+        """Of the two boards with which a turn may have ended, whether anybody sees that the second is the better one, without knowing the cards. Where not, the turn is
+        not named (``dearest.py``). By default any difference counts."""
+        return own != better
+
     def at_end(self, game: Any, seat: str) -> dict[str, Any]:
         """The board from the blow that ends the match on, given up too: a game with hidden cards on the table turns them over here."""
         return self.board(game, seat)
@@ -245,6 +250,11 @@ class TableGame:
         """One of our bots for a seat of a game already dealt."""
         made = importlib.import_module(f"src.ai.{self.id}.registry").BOTS[level](seed, deck)
         return on_the_clock(made(seat) if callable(made) else made, time.monotonic)
+
+    def yardstick(self, seat: str, deck: str, seed: int) -> Any:
+        """Who plays on where a turn is weighed or an answer foreseen, for either side (``src/table/dearest.py``, ``thinking.py``): our Regular. A game whose
+        Regular slips on purpose gives one that does not: a level may be moved, what is measured by it may not."""
+        return self.bot(seat, deck, "regular", seed)
 
     def play_out(self, game: Any, seat: str, seed: int) -> Optional[float]:
         """How ``game`` ends for ``seat`` when both sides play it on from here with a quick sensible player: 1.0 won,

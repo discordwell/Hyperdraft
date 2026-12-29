@@ -164,8 +164,8 @@ it('a card in the pile shows itself until the picture of its slice has come', as
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(130);
   Object.defineProperty(HTMLImageElement.prototype, 'decode', { configurable: true, value: () => new Promise<void>((ok) => { come = ok; }) });
-  const slice = render(<Slices names={['Bolt']} cards={{ Bolt: { ...cards.Bolt, art: '/own' } }} across />).container.querySelector('.dr-slice')!, shows = () => [slice.querySelector('.dr-whole .mx-face > img')?.getAttribute('src'), [...slice.children].some((el) => el.tagName === 'IMG')];
-  expect([...shows(), slice.hasAttribute('data-bare')]).toEqual(['/f', false, true]);
+  const slice = render(<Slices names={['Bolt']} cards={{ Bolt: { ...cards.Bolt, art: '/own' } }} across />).container.querySelector('.dr-slice')!, shows = () => [slice.querySelector('.dr-whole .mx-anew img')?.getAttribute('src'), [...slice.children].some((el) => el.tagName === 'IMG')];
+  expect([...shows(), slice.hasAttribute('data-bare')]).toEqual(['/own', false, true]);
   await act(async () => come());
   expect([shows()[1], slice.hasAttribute('data-bare')]).toEqual([true, false]);
   Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
@@ -304,6 +304,13 @@ it('on a phone the whole pack lies there by name, a finger sees a card large bef
   touch(document.querySelector('[data-large]')!);
   expect(tiles()).toEqual(['Knight', 'Dragon', 'Elf, taken', 'Drake, taken']);
   expect(document.querySelector('.dr-flight > .mx-face')).not.toBeNull(); // it flies as the card it is: without the clothes of one a black box flew there
+  // And the two one has taken stay: they lay in the pile that went to the neighbour.
+  const { mock } = HTMLElement.prototype.animate as unknown as ReturnType<typeof vi.fn>, already = mock.calls.length;
+  SVGElement.prototype.animate = HTMLElement.prototype.animate;
+  now += DEAF_MS + 1;
+  fireEvent.click(button('Pass to Ada'));
+  const goes = mock.contexts.slice(already).filter((el, i) => (el as Element).matches('.dr-tile') && JSON.stringify(mock.calls[already + i][0]).includes('translate(')).map((el) => (el as HTMLElement).dataset.card);
+  expect(goes).toEqual(['Knight', 'Dragon']);
 });
 
 // Two who filmed it, 2026-12-29: at every change of turns the blind first showed the name of whose turn was over.

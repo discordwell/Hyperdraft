@@ -50,8 +50,10 @@ export function lastSaid(steps: readonly Step<MagicBoard>[], won: boolean | null
   const out = won ? 'foe' : 'you', end = steps[steps.length - 1]?.board;
   if (won === null || !end || end[out].life > 0) return null;
   // Half the other's lands is why, whoever struck.
-  const lands = end[out].lands.length, turns = Math.ceil(end.turn / 2);
-  if (lands * 2 <= end[won ? 'you' : 'foe'].lands.length) return `${won ? 'They had ' : ''}${lands || 'no'} land${lands === 1 ? '' : 's'} in ${turns} turn${turns === 1 ? '' : 's'}.`;
+  // All that have ever come, wherever they are now: "1 land in 6 turns" after two of them, for one had become a creature and fallen (a filmer, 2026-12-29).
+  const landsOf = (who: 'you' | 'foe') => new Set(steps.flatMap(({ board: { cards, [who]: side } }) => [...side.lands, ...[...side.creatures, ...side.others].filter((id) => /\bLand\b/.test(cards[id]?.line ?? ''))])).size;
+  const lands = landsOf(out), turns = Math.ceil(end.turn / 2);
+  if (lands * 2 <= landsOf(won ? 'you' : 'foe')) return `${won ? 'They had ' : ''}${lands || 'no'} land${lands === 1 ? '' : 's'} in ${turns} turn${turns === 1 ? '' : 's'}.`;
   let at = steps.length - 1;
   while (at > 0 && steps[at - 1].board[out].life <= steps[at].board[out].life) at--;
   if (steps[at].kind !== 'damage') return null;

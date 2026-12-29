@@ -100,7 +100,7 @@ const playOn = (board: Clankers, more: object = {}, table: object = {}) => ({
   board, preview: null, hold: null, aim: null, pointer: { current: {} }, asked: { spots: new Map() }, gathered: new Set(), card: () => undefined, bind: () => () => {}, el: () => null, standing: () => 'use', open: () => false,
   table: { yours: true, over: null, lookingBack: false, beats: [], coming: null, moves: [], ...table }, ...more,
 }) as unknown as Play;
-const SEEN = { body: new Map(), power: new Map(), lost: new Set<string>(), shop: {}, attack: null } as never;
+const SEEN = { body: new Map(), power: new Map(), lost: new Set<string>(), shop: {}, attack: null, if: {} } as never;
 
 // Of a drone on the robot nearest the workshop the body lay under the workshop's own number (24); the 5 of a baffle lay under a drone's sign (25).
 it('what the parts of a robot are worth lies clear of the workshop’s number and of the signs of the machines behind', () => {
@@ -165,7 +165,7 @@ it('what cannot be paid stays grey while a card is held, and its price is anothe
 /** What the page tells of a step: its blows, what is left of their workshop after each, and how long it takes. */
 function telling(was: Clankers, then: Clankers, beats: object[], more: object = {}) {
   const step = (n: number, board: Clankers, of: object) => ({ n, by: null, kind: 'start', source: null, targets: [], beats: [], placement: null, undoes: null, board, ...of });
-  const told = tellingOf([step(0, was, {}), step(1, then, { by: 'you', kind: 'fight', beats, ...more })] as unknown as Step<Clankers>[], 1, { beat }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
+  const told = tellingOf([step(0, was, {}), step(1, then, { by: 'you', kind: 'fight', beats, ...more })] as unknown as Step<Clankers>[], 1, { beat }, { others: (s) => s?.by === 'foe', waited: 0 });
   return { blows: told.inside.map((one) => one.beat as Beat & Blow), boards: told.inside.map((one) => one.board), left: told.inside.map((one) => one.board.foe.workshop), seconds: told.beats.reduce((sum, b) => sum + b * 1.3, 0) };
 }
 const crowd = (n: number, more: object = {}) => { const ids = Array.from({ length: n }, (_, i) => `r${i}`); return { ids, cards: Object.fromEntries(ids.map((id) => [id, robot({ body: 5, ...more })])) }; };
@@ -341,6 +341,12 @@ it('a drone that stands alone is foretold to break as any other robot is', () =>
 it('in an attack a robot shows what it will hit with, and a machine what the attack leaves in it', () => {
   const { power, water } = foresee(attacked('you', 'attacking', { attack: { water_after: { w: 0 } } }), null);
   expect([power.get('a'), water.get('w')]).toEqual([2, 0]);
+});
+
+// 22 came at a workshop of 23, one of it was stopped, and the match was lost: that a gun doubles what gets through stood on the gun alone (29).
+it('an attacker whose hit counts double says so, because of what, and how much arrives', () => {
+  const board = attacked('foe', 'blocks', { attack: { lanes: [{ ...lane, blocker: 'b', through: 42, doubled_by: 'Apex Coilgun' }] } });
+  expect(aboutOf(clankers, { name: 'Tinkerling', kind: 'chassis', text: '', art: '/x/tinkerling.png', parts: [], power: 5, body: 2 } as unknown as Card, 'a', board).now).toMatch(/counts double, because of Apex Coilgun: 42 /);
 });
 
 // What a part does was nowhere to be seen but in its words, and what all drones do stood before what this one does (the owner and the critic, 23). Four

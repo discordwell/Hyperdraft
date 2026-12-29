@@ -9,7 +9,7 @@ import { say } from '../audio';
 import { changeAt, dealsHand, diesByDefault, fatesOf, handOf, zonesOf } from './compare';
 import { thing } from './acting';
 import { ARMOUR, GREAT, LIFE, wholeLife } from '../heard';
-import { DRAWN_MS, HOME_MS, LOOKED_MS, drawn, goesDown, heavyOf, laidOut, leavesDeck, type Stands } from './carry';
+import { DRAWN_MS, HOME_MS, drawn, goesDown, heavyOf, laidOut, leavesDeck, type Stands } from './carry';
 import { endOf, middleOf, onward, type Point } from './drift';
 import { beside, flies } from './flies';
 import { landsAt, LUNGES, reach, RECOILS_MS, recoils, strikes, swingOf, SWINGS, type Swing } from './strike';
@@ -250,21 +250,22 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
         return el && to?.width ? [{ id, el, to }] : [];
       });
       delete table?.dataset.deals;
-      const lie = leavesDeck(cards.length - 1, cards.length) + DRAWN_MS, looks = play.game.looksAtHand && this.props.step?.n === 0 && cards.length > 0 ? this.middleOf(cards) : null;
+      const lie = leavesDeck(cards.length - 1, cards.length) + DRAWN_MS, looks = play.game.looksAtHand && this.props.step?.n === 0 && cards.length > 0 ? this.middleOf(cards, () => table?.setAttribute('data-looks', '')) : null;
       if (looks) {
-        this.looks = lie + LOOKED_MS;
-        table?.setAttribute('data-looks', '');
+        this.looks = lie + play.game.looksAtHand!;
         this.then.looks = setTimeout(this.seen, this.looks);
         PRESSES.forEach((press) => window.addEventListener(press, this.seen, true));
       }
-      cards.forEach(({ id, el, to }, i) => this.comesToHand(id, el, to, deckOf(play, 'you.hand'), leavesDeck(i, cards.length), true, undefined, looks ? { ...looks[i], until: lie + LOOKED_MS + i * GOES_APART } : undefined));
-      this.then.timer = setTimeout(() => this.deals(null), looks ? lie + LOOKED_MS + cards.length * GOES_APART + HOME_MS : lie + (play.table.page?.turn === 'foe' ? SEES_MS : 0)); // it lies there, and has been seen: they began while the last card was in the air (2026-12-29)
+      cards.forEach(({ id, el, to }, i) => this.comesToHand(id, el, to, deckOf(play, 'you.hand'), leavesDeck(i, cards.length), true, undefined, looks ? { ...looks[i], until: this.looks! + i * GOES_APART } : undefined));
+      this.then.timer = setTimeout(() => this.deals(null), looks ? this.looks! + cards.length * GOES_APART + HOME_MS : lie + (play.table.page?.turn === 'foe' ? SEES_MS : 0)); // it lies there, and has been seen: they began while the last card was in the air (2026-12-29)
     });
   }
 
-  /** Between the strip at the head and the hand itself. */
-  private middleOf(cards: { el: HTMLElement; to: DOMRect }[]): Stands[] {
+  /** Between the strip at the head and the hand itself. `shaped`: from then on the cards have the shape in which they are looked at. */
+  private middleOf(cards: { el: HTMLElement; to: DOMRect }[], shaped: () => void): Stands[] {
     const { el } = cards[0], board = this.props.play.el('zone:board')?.getBoundingClientRect(), top = (board?.top ?? 0) + 8, foot = Math.min(...cards.map(({ to }) => to.top)) - 8;
+    shaped();
+    for (const card of cards) card.to = card.el.getBoundingClientRect();
     return laidOut(cards.length, { width: el.offsetWidth, height: el.offsetHeight }, { left: window.innerWidth * 0.04, top, width: window.innerWidth * 0.92, height: foot - top });
   }
 
@@ -344,7 +345,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
       const shown = landed?.id === id ? landed.rect : next && fate ? stood.get(`held:${id}`)?.rect : undefined; // out of the card held up, unless a beat has laid it down already
       if (shown && up?.id === id) taken = true;
       if (dealt && !shown) {
-        this.comesToHand(id, el, to, deckOf(play, fate!.to), lands + (hand ? leavesDeck(nth, comes.length) : nth * APART_MS), hand, stood.get(`open:${id}`)?.rect);
+        this.comesToHand(id, el, to, deckOf(play, fate!.to), lands + (hand ? leavesDeck(nth, comes.length) : nth * Math.min(play.game.drawsApart ?? APART_MS, 1600 / Math.max(1, comes.length - 1))), hand || (!!play.game.drawsApart && comes.length > 1), stood.get(`open:${id}`)?.rect);
         nth++;
         continue;
       }

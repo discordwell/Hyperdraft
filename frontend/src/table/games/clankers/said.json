@@ -14,7 +14,8 @@
   "best": "With the best they can put in the way {left} are left.",
   "end": "At the end of this turn, with all that fires then, this workshop {left}.",
   "stands": "As the attack stands, {what}.",
-  "through": "What is left of the hit goes on into the workshop."
+  "through": "What is left of the hit goes on into the workshop.",
+  "doubled": "What gets through counts double, because of {card}: {n} for the workshop."
  },
  "lies": "As good as new: what it had gained is gone. Whoever’s turn it is may weld it on for {price} compute.",
  "lies_drone": "From here it can only be welded on, not built alone.",
@@ -31,7 +32,8 @@
  "hand": "As their turn begins they draw until they hold six, and at least one card.",
  "numbers": {
   "workshop": 40,
-  "yard": 1
+  "yard": 1,
+  "hand": 6
  },
  "shown": {
   "Ironclad Foreman": {

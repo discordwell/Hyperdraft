@@ -37,20 +37,20 @@ export interface DepthsBeat extends Beat {
 
 type Raw = Record<string, unknown>;
 /** What the next number that falls on this boat will be, seen from this beat. */
-function blowOn(step: Step<DepthsBoard>, from: Raw, id: string): Blow {
+function blowOn(step: Step<DepthsBoard>, from: Raw, id: string, was: number | undefined): Blow {
   const rest = step.beats.slice(step.beats.indexOf(from as unknown as Beat) + 1) as unknown as Raw[];
   const hurt = rest.find((b) => b.kind === 'hurt' && b.target === id);
-  return { n: Number(hurt?.n ?? 0), sinks: rest.some((b) => b.kind === 'sunk' && b.target === id) };
+  return { n: Number(hurt?.n ?? 0), sinks: rest.some((b) => b.kind === 'sunk' && b.target === id), was };
 }
 /** The shot back of a guard goes out with the last thing seen before the shooter is hurt by it. */
-function answerAt(step: Step<DepthsBoard>, raw: Raw): DepthsBeat['answer'] {
+function answerAt(step: Step<DepthsBoard>, raw: Raw, board: DepthsBoard): DepthsBeat['answer'] {
   const all = step.beats as unknown as Raw[];
   const guard = all.find((b) => b.kind === 'guard');
   if (!guard) return undefined;
   const at = guard.target as string;
   const hurt = all.findIndex((b, i) => i > all.indexOf(guard) && b.kind === 'hurt' && b.target === at);
   const before = all.slice(0, Math.max(0, hurt)).reverse().find((b) => b.kind === 'guard' || b.kind === 'hurt' || b.kind === 'sunk');
-  return before === raw ? { by: guard.source as string, at, blow: blowOn(step, raw, at) } : undefined;
+  return before === raw ? { by: guard.source as string, at, blow: blowOn(step, raw, at, board.cards[at]?.left) } : undefined;
 }
 
 /** What each card that does damage without a torpedo looks like. */
@@ -144,7 +144,7 @@ export function beat(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): Dep
   const made = beatOf(raw, board, step), tells = made && step.kind === 'end' ? whatStrikes(raw, step) : null;
   const one = made && tells ? { ...made, tells } : made;
   const quick = one && sooner(step, board, one);
-  const answer = one && answerAt(step, raw);
+  const answer = one && answerAt(step, raw, board);
   const strikes = (step.beats as unknown as Raw[]).flatMap((b, i) => (b.kind === 'strike' ? [i] : []));
   if (one && strikes.length > MANY && step.beats.indexOf(raw as unknown as Beat) >= strikes[1] && !one.shows) return { ...one, lasts: (one.lasts ?? 1) * QUICKER };
   if (one && step.by && buzzes(step) && !one.stirs?.length && !board.cards[step.source!]?.stirs) {
@@ -205,15 +205,16 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       const whose = sideOf(board, hits[0]) === 'you' ? 'foe' : 'you';
       const how = BLOWS[card] ?? 'pressure';
       const boats = board[whose].boats;
-      return { kind, from: sources[0], to: hits[0], strikes: card, hits, sources, whose, how, blows: Object.fromEntries(hits.map((hit) => [hit, blowOn(step, raw, hit)])), says: step.kind === 'play' ? null : `${card} strikes`, ...(how === 'volley' ? { lasts: 1 + 0.14 * (sources.length - 1) } : { lasts: (thrown(raw) ? THROWN[whose] : 1) * (twice(all, nth - 2) ? AGAIN : 1) }), ...(how === 'dive' ? { set: { [`${whose}.boats`]: boats.filter((b) => !sources.includes(b)) } } : {}) }; // of a volley one after another strikes, and the hull falls with the last
+      return { kind, from: sources[0], to: hits[0], strikes: card, hits, sources, whose, how, blows: Object.fromEntries(hits.map((hit) => [hit, blowOn(step, raw, hit, board.cards[hit]?.left)])), says: step.kind === 'play' ? null : `${card} strikes`, ...(how === 'volley' ? { lasts: 1 + 0.14 * (sources.length - 1) } : { lasts: (thrown(raw) ? THROWN[whose] : 1) * (twice(all, nth - 2) ? AGAIN : 1) }), ...(how === 'dive' ? { set: { [`${whose}.boats`]: boats.filter((b) => !sources.includes(b)) } } : {}) }; // of a volley one after another strikes, and the hull falls with the last
     }
     case 'run':
-      return { kind, from: raw.source as string, to: id, blows: { [id]: blowOn(step, raw, id) }, ...(asked(board, raw) && little(board, raw.source as string, id) ? { lasts: SWARM.run } : board.cards[raw.source as string]?.stirs ? { lasts: HOME } : {}) };
+      return { kind, from: raw.source as string, to: id, blows: { [id]: blowOn(step, raw, id, now?.left) }, ...(asked(board, raw) && little(board, raw.source as string, id) ? { lasts: SWARM.run } : board.cards[raw.source as string]?.stirs ? { lasts: HOME } : {}) };
     case 'guard': {
       const by = raw.source as string;
       const me = board.cards[by];
       const later = step.board.cards[by];
-      return { kind, from: by, to: id, blows: { [by]: blowOn(step, raw, by) }, set: { [by]: { ...(later && typeof later.depth === 'number' ? { ...later, damage: me?.damage, left: (later.hull ?? 0) - (me?.damage ?? 0) } : me), seen: true } } };
+      const comes = later && typeof later.depth === 'number' ? { ...later, damage: me?.damage, left: (later.hull ?? 0) - (me?.damage ?? 0) } : me;
+      return { kind, from: by, to: id, blows: { [by]: blowOn(step, raw, by, comes?.left) }, set: { [by]: { ...comes, seen: true } } };
     }
     case 'hurt':
     case 'mend': {

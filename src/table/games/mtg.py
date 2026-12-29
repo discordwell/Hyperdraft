@@ -146,14 +146,22 @@ def _struck_first(things: list[Happening]) -> list[Happening]:
     return out
 
 
+def _grown(was: dict[str, Any], now: dict[str, Any]) -> list[str]:
+    """Who has more +1/+1 counters than before."""
+    def of(board: dict[str, Any], i: str) -> int:
+        return (board["cards"][i].get("counters") or {}).get("+1/+1", 0)
+    return [i for who in ("you", "foe") for i in was[who]["creatures"] if i in now[who]["creatures"] and of(now, i) > of(was, i)]
+
+
 def _changed_by(was: dict[str, Any], now: dict[str, Any], aimed: Sequence[str]) -> list[str]:
-    """Who has left the table between two boards, who has lost life, and which of ``aimed`` is not what it was."""
+    """Who has left the table between two boards or has been hurt there, who has lost life, and which of ``aimed`` is not what it was."""
     sides, rows = ("you", "foe"), ("creatures", "others", "lands")
     stands = {i for who in sides for row in rows for i in now[who][row]}
     fell = [i for who in sides for row in rows[:2] for i in was[who][row] if i not in stands]
+    hurt = [i for who in sides for i in was[who]["creatures"] if i in stands and (now["cards"][i].get("damage") or 0) > (was["cards"][i].get("damage") or 0)]
     bled = [was[who]["id"] for who in sides if now[who]["life"] < was[who]["life"]]
     other = [t for t in aimed if t in was["cards"] and was["cards"][t] != now["cards"].get(t)]
-    return list(dict.fromkeys([*(t for t in aimed if t in fell or t in bled or t in other), *fell, *bled]))
+    return list(dict.fromkeys([*(t for t in aimed if t in fell or t in bled or t in other), *fell, *hurt, *bled]))
 
 
 class _Watched:
@@ -171,6 +179,7 @@ class _Watched:
         parts: dict[str, list[dict[str, Any]]] = {seat: [] for seat in said}
         own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
         hung = {seat: _spells(view.board(game, seat)) for seat in said if seat != mover} if asks is not None else {}
+        before = {seat: view.board(game, seat) for seat in said} if asks is not None else {}
         since, lay = len(game.state.event_log), [i for i, o in game.state.objects.items() if o.zone in _UNPLAYED]
 
         def tell(g: Any, kind: str, source: Optional[str], **facts: Any) -> None:
@@ -204,6 +213,10 @@ class _Watched:
                 things[0] = Happening("move", first.label if first.kind in ("attack", "block") else said[seat], first.board)
             else:
                 things.insert(0, Happening("move", said[seat], own.get(seat) if things else None))
+            # "When you do, put a counter on target creature": it happens as it is answered, and was never on the stack; the counter was there from one picture to the next (a filmer, 2026-12-29).
+            if seat in before and (grown := _grown(before[seat], things[0].board or view.board(game, seat))):
+                item = {"id": f"{asks.source_id}-does", "card": asks.source_id, "name": "", "by": "you" if seat == mover else "foe", "kind": "ability", "text": things[0].label, "targets": grown, "x": None}
+                things[0] = replace(things[0], beats=({"kind": "falls", "source": asks.source_id, "targets": grown, "item": item},))
             told[seat] = shown_first(_struck_first(things), came, lambda i: mana_value(game.state.objects[i], game.state))
             # A spell that something is chosen for as it is cast lies on the stack only now: nobody was shown it, and it killed the best creature on the table (Bitter Triumph, 2026-12-29).
             if seat in hung and (cast := [i for i in _spells(told[seat][0].board or view.board(game, seat)) if i not in hung[seat]]):

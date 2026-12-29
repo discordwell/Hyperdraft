@@ -19,7 +19,7 @@ import { Face, fetchPaintings } from './Face';
 import { FirstHand, TheyBegin, readsFirst } from './FirstHand';
 import { isTaught } from '../../memory';
 import { dearer, firesBack, forecast, risks, savedBy, type Risk } from './forecast';
-import { says } from './losses';
+import { Struck, says, useLeft } from './losses';
 import glassUrl from './paint/glass.webp?url';
 import { LOWEST, covers, nameAt, numbersOf, onHull, shownAt, spread, tall, type Box, type Ringed, type Tags } from './scene/crowd';
 import { fetchHulls, hullOf, hullUrl, outlineOf } from './scene/hulls';
@@ -206,13 +206,16 @@ const plates = (stage: Stage, lie: Map<string, Box>, but?: string): Box[] => [..
 });
 
 /** The arrows to the depths a held boat can go to stand in its line, and aside or a little higher where the numbers of whoever lies there
- * already would be under one: on a phone it lay over them (2026-12-24). */
+ * already would be under one, or her own: on a phone it lay over them (2026-12-24). Once there it stays while she is held, however the boats rock: a finger is on its way to it (2026-12-29). */
 function useSteps(root: React.RefObject<HTMLElement>, stage: React.RefObject<Stage>, lie: React.RefObject<Map<string, Box>>, held: string | undefined, m: Metrics) {
   useLayoutEffect(() => {
     const signs = root.current?.querySelectorAll<HTMLElement>('.dp-step');
     if (!signs?.length || !stage.current) return;
-    const taken = plates(stage.current, lie.current!, held), start = m.lead + (m.phone ? 92 : 130) /* the name of the depth */, end = m.phone ? m.W - 4 : m.middle;
+    const taken = plates(stage.current, lie.current!), start = m.lead + (m.phone ? 92 : 130) /* the name of the depth */, end = m.phone ? m.W - 4 : m.middle;
     for (const sign of signs) {
+      const whose = `${held} ${m.W} ${m.H}`;
+      if (sign.dataset.whose === whose) continue;
+      sign.dataset.whose = whose;
       sign.style.translate = '';
       const at = boxOf(root.current!, stepSigns(sign)), box = { w: at.w + 6, h: at.h + 6 };
       const cost = (dx: number, dy: number) => (at.x - at.w / 2 + dx < start || at.x + at.w / 2 + dx > end ? Infinity : taken.reduce((n, o) => n + covers({ x: at.x + dx, y: at.y + dy, ...box }, o), 0) + (Math.abs(dx) + 2 * Math.abs(dy)) * STEP_KEEPS);
@@ -225,6 +228,8 @@ function useSteps(root: React.RefObject<HTMLElement>, stage: React.RefObject<Sta
     }
   });
 }
+/** Over every boat (`zIndex` of `Boat`) and its numbers, wherever they rock to: the held boat's hull took four of ten touches on a lit arrow, and was put back (2026-12-29). */
+const OVER_BOATS = 20;
 const STEP_ASIDE = 16; // quarters of its own width it may stand off to either side
 const STEP_KEEPS = 0.6; // px² of a number it rather covers than to stand a pixel further off
 
@@ -254,10 +259,10 @@ function beside(stage: Stage, lie: Map<string, Box>, m: Metrics, a: XY, b: XY, a
   const box = { w: s * 3.1, h: s * 1.35 };
   const taken = plates(stage, lie);
   taken.push({ ...a, w: s * 1.7, h: s * 1.7 }, { ...b, w: s * 1.3, h: s * 1.3 }); // the torpedo itself, and where it strikes
-  const spots = along.flatMap((t) => [[0, -0.8], [0, 0.9], [0, -1.7], [0, 1.8], [-2.2, 0], [2.2, 0]].map(([x, y]) => ({
+  const spots = along.flatMap((t) => [[0, -0.8], [0, 0.9], [0, -1.7], [0, 1.8], [-2.2, 0], [2.2, 0], [2.2, -1.5], [2.2, 1.5]].map(([x, y]) => ({
     x: clamp(mix(a.x, b.x, t) + x * s, box.w / 2 + 4, m.W - box.w / 2 - 4), y: clamp(mix(a.y, b.y, t) + y * s, m.phone ? m.water + box.h * 0.4 : m.water - s, m.hand - box.h / 2), // on a phone the sky is full of what they have
   })));
-  const cost = (p: XY, i: number) => taken.reduce((n, o) => n + covers({ ...p, ...box }, o), 0) + i * s * 6 - (i === was.current ? s * s * 0.3 : 0); // it stays where it is while that is nearly as good
+  const cost = (p: XY, i: number) => taken.reduce((n, o) => n + covers({ ...p, ...box }, o), 0) + i * s - (i === was.current ? s * s * 0.3 : 0); // it stays where it is while that is nearly as good
   was.current = spots.reduce((best, p, i) => (cost(p, i) < cost(spots[best], best) ? i : best), 0);
   return spots[was.current];
 }
@@ -274,7 +279,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const root = useRef<HTMLDivElement>(null);
   const sea = useRef<HTMLCanvasElement>(null);
   const live = useRef<HTMLCanvasElement>(null);
-  const stage = useRef<Stage | null>(null), covered = useCovered();
+  const stage = useRef<Stage | null>(null), covered = useCovered(), [struck] = useState(() => new Struck());
   useEffect(() => { // the page has turned under what went down from the door
     if (!covered) areDown();
   }, [covered]);
@@ -380,8 +385,12 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const up = document.querySelector('.t-announce-face')?.getBoundingClientRect(); // read before the frame takes the card away: from there its boats go in, wherever it was on its way
   const told = useRef<{ beat: unknown; step: number | null; raised: 'you' | 'foe' | null }>({ beat: null, step: null, raised: null });
   useLayoutEffect(() => {
-    const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say, (id, by, sofar) => says(root.current!, stage.current!, id, by, sofar));
+    const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say, (id, by, sofar, was) => {
+      if (by < 0 && was !== undefined) struck.takes(id, was, sofar ?? -by);
+      says(root.current!, stage.current!, id, by, sofar);
+    });
     const n = table.step?.n ?? null;
+    if (table.lookingBack || n !== told.current.step) struck.over();
     if (table.lookingBack || (n !== told.current.step && (table.step?.kind === 'undo' || (told.current.step !== null && n !== null && Math.abs(n - told.current.step) > 1)))) s.settle();
     if (beat !== told.current.beat && beat?.kind !== 'goes' && !beat?.unseen) s.lands();
     if (beat && beat !== told.current.beat) {
@@ -483,7 +492,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
             <span className="dp-mark" style={{ top: (d ? m.band[d] : m.water) - top, left: m.lead }} role="img" aria-label={DEPTH_NAMES[d]} data-say={depthSays(board, d)} />
             <span className="dp-open" style={{ width: m.W, '--lies': `${(d ? m.band[d] : m.water) - top}px` } as CSSProperties} />
             <span className="dp-depth-name" style={{ left: beside }}>{DEPTH_NAMES[d]}</span>
-            {steps && <span className="dp-step" data-down={down ? '' : undefined} style={{ left: Math.max(berth.x, m.lead + (m.phone ? 116 : 160)), top: flags }}><svg viewBox="0 0 30 20" aria-hidden><path d="M3 16L15 4L27 16" /></svg>{price > 0 && <Plate is="sonar">{price}</Plate>}{taps === 'step' && held!.depth === d && <Again data-say={again!} />}</span>}
+            {steps && <span className="dp-step" data-down={down ? '' : undefined} style={{ left: Math.max(berth.x, m.lead + (m.phone ? 116 : 160)), top: flags, zIndex: OVER_BOATS }}><svg viewBox="0 0 30 20" aria-hidden><path d="M3 16L15 4L27 16" /></svg>{price > 0 && <Plate is="sonar">{price}</Plate>}{taps === 'step' && held!.depth === d && <Again data-say={again!} />}</span>}
           </Place>
         );
       })}
@@ -495,7 +504,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       {mine && boats.map((b) => play.open(`thing:${b.id}`) && <span key={b.id} className="dp-near" style={reach(b, m, play.open(`place:depth_${b.depth}`))} />)}
       {boats.map((b) => (
         <Boat
-          key={b.id} b={b} m={m} stage={stage} lie={lie} comes={!!beat?.unseen && beat.to === b.id} then={then.get(b.id)} may={cost && b.id === held!.id ? undefined : may.get(b.id)} told={!!mark && held!.finger && b.id === held!.target} quiet={!!focus && !focus.has(b.id)} grows={grown.get(b.id)} saved={b.id === saved} nobody={b.who === 'you' && nobody}
+          key={b.id} b={b} m={m} stage={stage} struck={struck} lie={lie} comes={!!beat?.unseen && beat.to === b.id} then={then.get(b.id)} may={cost && b.id === held!.id ? undefined : may.get(b.id)} told={!!mark && held!.finger && b.id === held!.target} quiet={!!focus && !focus.has(b.id)} grows={grown.get(b.id)} saved={b.id === saved} nobody={b.who === 'you' && nobody}
           guards={shot ? shot.guards[b.id] : mark?.guards[b.id]} stepsIn={b.who === 'you' && !shot ? guardsLater(b.id) : undefined} later={!!shot && !shot.seen} own={shot?.to === b.id} found={b.id === finds} lensed={lens.over?.targets[0] === b.id} again={taps === b.id ? again : lens.armed && lens.over?.targets[0] === b.id ? notYet('look', pointer.current.touch) : null} usable={usable.has(b.id)} look={table.moves.some((x) => x.kind === 'look' && x.targets[0] === b.id && x.why_not === null)}
         />
       ))}
@@ -626,8 +635,8 @@ function Comes({ card, left, mine, cost }: { card: Card; left: number | null; mi
   );
 }
 
-function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, grows, saved, nobody, guards, stepsIn, later, own, found, lensed, usable, look, again }: {
-  b: Berth; m: Metrics; stage: React.RefObject<Stage>;
+function Boat({ b, m, stage, struck, lie, comes: sinks, then, may, told, quiet, grows, saved, nobody, guards, stepsIn, later, own, found, lensed, usable, look, again }: {
+  b: Berth; m: Metrics; stage: React.RefObject<Stage>; struck: Struck;
   /** Where each boat's numbers lie, from its middle. */
   lie: React.RefObject<Map<string, Box>>;
   /** Its card is on its way into the water, and it sinks to its place from there. */
@@ -681,7 +690,7 @@ function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, grows, s
   const gives = !!hold && !mine && !spot && !meant && open(`place:depth_${b.depth}`); // a boat pulled to that depth goes there, and is not held up by a hull it cannot fire at, nor by the numbers on it
   const shares = spot && !mine && open(`place:depth_${b.depth}`);
   const numbers = b.seen !== 'dark' && typeof card.left === 'number';
-  const { now: counts, then: will, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = came ? null : will, now = came ? card.left : counts; // the blow has struck: the number is there, and nothing is foreseen any more
+  const { then: will, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = came ? null : will, now = useLeft(struck, id, card.left); // the blow has struck: nothing is foreseen any more
   const lit = b.depth <= (table.board?.light ?? 0), helpless = nobody && !!card.loaded && !card.keys?.includes('Aircraft');
   const seen = mine ? preview?.change(`${id}.seen`)?.to : undefined; // what the move in the hand would make of it
   const sure = then ?? card.left ?? 0; // only what is worse than that is worth a word

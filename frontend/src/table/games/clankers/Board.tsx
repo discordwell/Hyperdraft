@@ -261,7 +261,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <div className="clk-side" ref={bind(`zone:${who}.robots`)}>
         <Programs who={who} board={board} hall={hall} taken={load?.runs ? load.id : undefined} />
         {board[who].machines.map((id, i) => <MachineAt key={id} id={id} i={i} who={who} board={board} hall={hall} next={seen.water.get(id)} />)}
-        <Core who={who} board={now} struck={struck} hall={hall} next={seen.shop[who]} open={seen.if[who]} best={seen.attack?.workshop_if_they_block} at={cores[who]} />
+        <Core who={who} board={now} struck={struck} hall={hall} next={seen.shop[who]} open={seen.if[who]} best={seen.attack?.workshop_if_they_block} comes={!happening && board.phase === 'blocks' && seen.attack && seen.attack.by !== who ? seen.attack.lanes.reduce((n, l) => n + l.through, 0) : 0} at={cores[who]} />
       </div>
       {(who === 'you' ? you : foe).map(({ id, ghost }) => {
         const spot = places.get(id);
@@ -275,6 +275,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <Place name="floor" className="clk-floor" data-hand={stays ? '' : undefined} style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s }}>
         <Place name="over" exact className="clk-over" data-hand={sent ? '' : undefined}>{half('foe')}</Place>
         {half('you')}
+        <div className="clk-out" aria-hidden><i /><i /><i /></div>
         <div className="clk-light" aria-hidden />
         <Chalk hall={hall} goes={goes} comes={recalled} places={places} seen={seen} cores={cores} />
         {board.yard.map((id, i) => <YardAt key={id} id={id} i={i} waits={yardWaits} board={board} at={lying[i]} hall={hall} taken={hold?.source === id || (table.coming?.kind === 'yard' && table.coming.source === id)} torn={struck ? tornFrom(id, last.current, met) : null} />)}
@@ -297,7 +298,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
 const STOOD = 'clankers: stood in the way';
 /** The first time in a match that they attack, a hand pulls one of yours in front of who comes, twice, and goes. */
 function ShowsHow({ hall, from, to }: { hall: Hall; from: Spot; to: Spot }) {
-  const { s, phone } = hall, u = phone ? 0.5 : 1, a = { x: from.x, y: from.y - 80 * u }, b = { x: to.x + 0.5 * to.h + 60 * u, y: to.y - 80 * u };
+  const { s, phone } = hall, u = phone ? 0.5 : 1, a = { x: from.x, y: from.y - 80 * u }, b = { x: to.x, y: to.y - 0.42 * to.h }; // onto the one who comes, for there it counts: on the open floor before him it did nothing (a new player, 2026-12-29)
   return (
     <div className="clk-shows" aria-hidden style={{ '--x0': `${a.x * s}px`, '--y0': `${a.y * s}px`, '--x1': `${b.x * s}px`, '--y1': `${b.y * s}px`, fontSize: 62 * u * s + 8 } as CSSProperties}>
       <svg width={hall.w * s} height={hall.h * s} viewBox={`0 0 ${hall.w} ${hall.h}`}><path strokeWidth={7 * u + 1.5} strokeDasharray={`${2 * u} ${17 * u}`} d={`M${a.x} ${a.y}L${b.x} ${b.y}`} /></svg>

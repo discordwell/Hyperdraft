@@ -341,6 +341,40 @@ export function shards(img: HTMLImageElement, box: { x: number; y: number; w: nu
   };
 }
 
+/** Pieces of a workshop that goes up, flung right across the hall (`dir`) and at whoever looks: they grow as they come, dark against the fire, with a hot edge. */
+export function flung(img: HTMLImageElement, box: { x: number; y: number; w: number; h: number }, dir: 1 | -1, room: { w: number; h: number }, seed: number): Paint {
+  const R = dice(seed), lasts = 1.3;
+  const pieces = Array.from({ length: 12 }, () => {
+    const n = 4 + Math.floor(R() * 3), turn = R() * TAU, size = 0.11 + R() * 0.15;
+    return { x: (R() - 0.5) * 0.7, y: (R() - 0.5) * 0.7, shape: Array.from({ length: n }, (_, i): At => { const a = turn + (i / n) * TAU, r = size * (0.7 + R() * 0.6); return { x: Math.cos(a) * r, y: Math.sin(a) * r }; }),
+      vx: dir * (0.12 + R() * 0.86) * room.w * 0.78, vy: -(0.2 + R() * 0.75) * room.h * 1.05, near: 0.4 + R() * 2.4, spin: (R() - 0.5) * 13, waits: R() * 0.07 };
+  }).sort((a, b) => a.near - b.near);
+  return (g, t) => {
+    if (t >= lasts) return false;
+    if (!img.complete || !img.naturalWidth) return true;
+    for (const p of pieces) {
+      const at = Math.max(0, t - p.waits), k = 1 + p.near * at * (0.5 + 1.5 * at), hot = Math.max(0, 1 - at / 0.75);
+      g.save();
+      g.globalAlpha = Math.min(1, (lasts - t) / 0.25);
+      g.translate(box.x + p.x * box.w + p.vx * at, box.y + p.y * box.h + p.vy * at + room.h * 1.25 * at * at);
+      g.rotate(p.spin * at);
+      g.scale(k, k);
+      g.beginPath();
+      p.shape.forEach((q) => g.lineTo(q.x * box.w, q.y * box.w));
+      g.closePath();
+      g.lineWidth = 6;
+      g.strokeStyle = `rgba(255,${Math.round(120 + 90 * hot)},${Math.round(40 + 60 * hot)},${0.35 + 0.65 * hot})`;
+      g.stroke();
+      g.clip();
+      g.drawImage(img, (-0.5 - p.x) * box.w, (-0.5 - p.y) * box.h, box.w, box.h);
+      g.fillStyle = `rgba(26,14,18,${0.5 - 0.3 * hot})`;
+      g.fillRect(-box.w, -box.h, 2 * box.w, 2 * box.h);
+      g.restore();
+    }
+    return true;
+  };
+}
+
 /** The light of a weld: blue and white, in stabs, while its sparks run down the robot and jump on the floor; then the seam cools. */
 export function weld(at: At, r: number, floor: number): Paint {
   const R = dice(Math.round(at.x * 3 + at.y));

@@ -145,9 +145,10 @@ const buttonUnder = (x: number, y: number): HTMLElement | null => {
   return button && !button.closest('[data-thing]') && button.dataset.shows === undefined ? button : null;
 };
 
-export function PlayProvider({ game, table, children, strip, over }: {
+export function PlayProvider({ game, table, begins = false, children, strip, over }: {
   game: GameModule;
   table: Table;
+  begins?: boolean;
   /** The board: what the pointer and the keys play on. */
   children: ReactNode;
   strip?: ReactNode;
@@ -200,7 +201,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** The press closed a description by its shade: what lay dark under it is not pressed (it ended a turn; Nine Fires on a phone, 2026-12-29). */
   const shaded = useRef(false);
   /** A button in full view beside a mere plate, which the press on it closes as well: it is pressed at the first touch (Clankers on a phone, 2026-12-29). A thing one would take up is read first. */
-  const through = useRef<HTMLElement | null>(null), passes = useRef(false);
+  const through = useRef<HTMLElement | null>(null), passes = useRef(false), onShown = useRef(false); // the last: the press began on the card of theirs that is held up
   const pressedAt = useRef<Pressed>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect; left?: number } | null>(null);
@@ -635,7 +636,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const goal = marked?.source != null ? marked.placement : null;
 
   // ------------------------------------------------------------------------------------------- pointer and keys
-  const now = {
+  const now = { begins,
     table, moves, seen, questionOf, rested, hold, by, aim, mark, marked, goal, inHand, asked, ways, again, lone, board, raised, looking, laying, left, due, fewer,
     get sent() { return sent || underWay.current !== null; },
   };
@@ -678,6 +679,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const { current: from } = taken, far = from === null ? Infinity : Math.hypot(x - from.x, y - from.y);
     if (!held) return false;
     if (setDown(x, y)) return true;
+    // A lit place that is meant itself, under whoever is held and hangs over it: Finance's pump under the name of the Trader beside it. The touch that was to borrow put him back (2026-12-29).
+    if (grip !== 'drag' && !ofHand && document.elementsFromPoint?.(x, y).some((e) => { const at = e.closest<HTMLElement>('[data-place][data-meant]'); return at !== null && live.current.asked.spots.has(place(at.dataset.place!)); })) return false;
     if (far < (from?.high ? AWAY_HIGH : AWAY[ofHand ? 'hand' : 'table'])) return true;
     if (grip === 'drag' && !ofHand && from?.ground?.width && far > Math.min(from.ground.width, from.ground.height) * LEFT) return false;
     const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing]:not([data-ghost])'); // its ghost stands where it would go
@@ -993,10 +996,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const top = handTop(press);
       return press.touch && press.hand && !(y < press.y && top !== undefined && y < top - SLACK) && Math.abs(x - press.x) > (press.y - y) * UPWARD;
     };
-    /** Out of the hand at its side, onto a place where this card can go: where a phone lies on its side the fire stands beside the hand and not over it. */
+    /** Out of the hand at its side, onto a place where this card can go: where a phone lies on its side the fire stands beside the hand and not over it. What goes nowhere in
+     * particular goes to the ground a game marks with `data-lands`: SCP's gear, pulled flat to where it would lie, went back without a word (2026-12-29). */
     const beside = (id: string | null, x: number, y: number) => {
       const drawn = document.elementsFromPoint?.(x, y) ?? [document.elementFromPoint(x, y)], at = drawn.find((el) => el && !el.closest('.t-read-shade, .t-read')) ?? null, place = dataset(at, 'place'); // what is read lies over it
-      return id !== null && place !== null && dataset(at, 'hand') === null && live.current.moves.some((m) => m.source === id && m.placement === place);
+      if (id === null || dataset(at, 'hand') !== null) return false;
+      if (drawn.some((el) => el?.matches('[data-lands]')) && live.current.moves.some((m) => m.source === id && m.placement === null && !m.targets.length && m.why_not === null)) return true;
+      return place !== null && live.current.moves.some((m) => m.source === id && m.placement === place);
     };
     /** Read, and then pulled: the sheet closes and the card comes along. Along the hand the next one is read (it aimed with the first, 2026-12-24); out of it, whichever is meant
      * as when none was read: pulled flat to a lane beside the hand, the first step had opened its neighbour, which stayed there and could not be played (Minecraft, 2026-12-29). */
@@ -1006,7 +1012,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (opened.press.hand) opened.press.way.points.push({ x, y });
       if (Math.hypot(x - opened.press.x, y - opened.press.y) <= PULLED) return;
       const read = opened.press, aside = read.hand && beside(read.way.from, x, y);
-      const out = aside || !sideways(read, x, y), press = out && read.hand && (aside || straight(read.way.points)) ? { ...read, id: read.way.from, ...read.way.points[0] } : read;
+      const out = aside || !sideways(read, x, y), press = out && read.hand && (aside || straight(read.way.points)) ? { ...read, id: read.way.from, ...read.way.points[0] } : { ...read, id: partOf(read) ?? read.id };
       if (!out && !beside(press.id, x, y)) {
         const id = under(x, y);
         if (id === null || id === press.id || !isCard(id)) return;
@@ -1025,6 +1031,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
       setRaised(null); // the neighbour it passed
       flushSync(() => pick(press.id!, 'drag', { x: press.x, y: press.y }));
     };
+    const partOf = (press: Press): string | undefined => {
+      const part = press.target.closest<HTMLElement>('[data-pulls]')?.dataset.pulls;
+      return part && usable(part) ? part : undefined;
+    };
     const usable = (id: string | null) =>
       id !== null && live.current.table.yours && !live.current.sent && !mustWait(live.current, id)
       && live.current.moves.some((m) => m.source === id && m.why_not === null);
@@ -1037,8 +1047,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return mount.contains(under) && dataset(under, 'hand') === null;
     };
 
+    /** The card of theirs that is held up lets every press through to what lies under it: a pile opened, where "I have read it" was meant. */
+    const overShown = (e: PointerEvent) => !!live.current.table.shows && [...document.querySelectorAll('.t-announce-card:not(.t-thing), .t-announce-card:not(.t-thing) > *')].some((part) => part.contains(e.target as Element) || inside(part.getBoundingClientRect(), e.clientX, e.clientY));
     const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined, touch: e.pointerType !== 'mouse', n: (pressedAt.current.n ?? 0) + 1 };
       strayed.current = false;
+      onShown.current = overShown(e);
       const shade = (e.target as Element).closest?.<HTMLElement>('.t-read-shade');
       shaded.current = !!shade;
       const under = shade ? buttonUnder(e.clientX, e.clientY) : null;
@@ -1055,7 +1068,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
     const clicking = (e: MouseEvent) => {
       if (passes.current) return;
-      if ((strayed.current || shaded.current) && e.detail > 0) {
+      if ((strayed.current || shaded.current || onShown.current) && e.detail > 0) {
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -1067,6 +1080,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
     const down = (e: PointerEvent) => {
       const s = live.current;
+      if (onShown.current) return;
       if (s.by === 'drag' && s.table.yours && !s.sent) {
         if (e.pointerId !== acting.current && !e.isPrimary) return;
         drop(); // nothing else is down: it was let go where the page did not see it
@@ -1129,8 +1143,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       press.pulled = true;
       clearTimeout(timer);
       // A part of the thing that a pull takes by itself, where a press means the whole (`data-pulls`): a drone was pulled off the robot it rode on, and the robot came along (Clankers, 2026-12-29).
-      const part = press.target.closest<HTMLElement>('[data-pulls]')?.dataset.pulls;
-      if (part && !s.hold && usable(part)) {
+      const part = s.hold ? undefined : partOf(press);
+      if (part) {
         press.id = part;
         press.tug?.lets();
         press.tug = null;
@@ -1210,6 +1224,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
 
     const up = (e: PointerEvent) => {
+      if (onShown.current && !another(e)) { // read: it goes on at once. Who has held it with a finger goes on as that is lifted (`keep`)
+        if (performance.now() - (pressedAt.current.at ?? 0) < PRESS_MS) live.current.table.next();
+        return;
+      }
       if (another(e)) return;
       clearTimeout(timer);
       belated(e);
@@ -1321,6 +1339,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       } else if (e.key === 'Enter' || e.key === ' ') {
         const at = document.activeElement;
         if (at?.closest('button, a, dialog, [role=dialog]')) return;
+        if (s.begins) return e.preventDefault(); // it lays the first hand down (motion.tsx), and does nothing else
         if (s.table.watching) {
           e.preventDefault();
           s.table.next();
@@ -1408,13 +1427,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** Whether a press on it takes it along with what is held (`game.together`). */
   const along = useCallback((id: string) => !!hold?.source && !hold.picked.length && !!game.together?.(id, hold.source, moves, board).some((m) => m.source === hold.source), [game, hold, moves, board]);
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, partly, preview: seen, winner, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, putBack, fatal: fatal?.move.id ?? null, pointer, pressedAt, landed,
+    game, table, begins, board, hold, by, sent, carried, points, asked, aim, aimed, partly, preview: seen, winner, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, putBack, fatal: fatal?.move.id ?? null, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : along(id) ? 'use' : null)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || ledBy(spot, asked.spots, hold, board) !== null || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [putBack, game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, partly, seen, winner, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, fatal, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
+  }), [putBack, game, table, begins, board, zone, hold, by, sent, carried, points, asked, aim, aimed, partly, seen, winner, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, fatal, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
 
   return (
     <Here.Provider value={value}>

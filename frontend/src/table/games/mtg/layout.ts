@@ -71,7 +71,7 @@ function desk(w: number, h: number): Layout {
     piles: { foe: { y: 22, w: 62 }, you: { y: H - 372, w: 62 } },
     backs: { x: mid, y: 0, w: 50 },
     row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93, few: 1.3, tall: 240, head: 46 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1, few: 1.45, tall: H - 281 - 348, back: 158 } },
-    aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 166, rise: 0, k: 0.5, crowd: [58, W - 326] } },
+    aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 166, rise: 0, k: 0.5, crowd: [374 /* right of what your mana says */, W - 326] } },
     lane: { from: mid - 505, to: mid + 505, most: 330, top: 200, foot: H - 238, foe: 396, you: H - 282, k: 0.88, few: 1.2, tall: 214, short: [290, 520, 474] },
     wide: { x0: 262, x1: W - 184, steps: 66, top: 326, foot: 596, free: 240, few: 1.45 },
     stack: { x: mid, y: 414, k: 0.86 },
@@ -159,6 +159,8 @@ export interface Body {
   bare: number;
   /** And its name, whole. */
   says?: number;
+  /** Power and toughness together: the mightiest of a crowd stands in front. */
+  might?: number;
 }
 export interface Spot extends Foot {
   k: number;
@@ -237,11 +239,14 @@ function crammed(rank: Body[], gap: number): ReadonlySet<Body> {
  *  those in front. One place at the right is free for whoever comes. (Twelve of a side are eight kinds at most, and alike ones as one would be larger; but
  *  one of them that is tapped or struck would have to step out of it, and everybody would move.) */
 function crowd(list: Body[], row: Row): [string, Spot][] {
-  const up = (b: Body) => (b.air ? 1000 : 0) + b.h, behind = new Set([...list].sort((a, b) => up(b) - up(a) || list.indexOf(a) - list.indexOf(b)).slice(0, Math.floor(list.length / 2)));
+  // But the one that counts most stands in front, whole and a little larger: their dragon of 6/7 was half hidden behind two badgers (a filmer, 2026-12-29).
+  const by = [...list].sort((a, b) => (b.might ?? 0) - (a.might ?? 0)), chief = (by[0].might ?? 0) >= 7 && by[0].might! >= 1.5 * (by[1].might ?? 0) ? by[0] : null;
+  const up = (b: Body) => (b === chief ? -1000 : 0) + (b.air ? 1000 : 0) + (b === chief ? -b.h : b.h), behind = new Set([...list].sort((a, b) => up(b) - up(a) || list.indexOf(a) - list.indexOf(b)).slice(0, Math.floor(list.length / 2)));
   const edge = edgeOf(row), step = (row.x1 - row.x0 - 2 * edge) / list.length, seen = { near: 0, far: 0 }, bare = [true, false].map((far) => crammed(list.filter((b) => behind.has(b) === far), 2 * step));
   return list.flatMap((b) => {
     const far = behind.has(b), nth = far ? 2 * seen.far++ + 1 : 2 * seen.near++;
-    return spread(b, { ...inRank(b, row.x0 + edge + nth * step, far, row, 2 * step), bare: bare[far ? 0 : 1].has(b) });
+    const spot = inRank(b, row.x0 + edge + nth * step, far, row, 2 * step);
+    return spread(b, { ...spot, ...(b === chief && { k: spot.k * 1.22, z: spot.z + 1 }), bare: bare[far ? 0 : 1].has(b) });
   });
 }
 

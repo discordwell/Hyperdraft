@@ -3,6 +3,7 @@ import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
+import { APART } from './Bench';
 import { againOf, aheadOf, drawn, signed, standsOf, uses } from './does';
 import { Ending, paintAhead } from './Ending';
 import { Face, Rows } from './Face';
@@ -58,7 +59,8 @@ function ahead(board: Clankers, who: Who): string | undefined {
 
 /** Both that came were blocked and the workshop was to lose 5: no word there said that a hit goes on past a robot that breaks (a new player, 2026-12-28). */
 const goesOn = (board: Clankers, id?: string): string =>
-  (board.attack?.lanes.some((l) => l.blocker && l.through > 0 && (!id || id === l.attacker || id === l.blocker)) ? ` ${SAID.ahead.through}` : '');
+  (board.attack?.lanes ?? []).filter((l) => l.through > 0 && (!id || id === l.attacker || id === l.blocker)).map((l) => (l.doubled_by ? ` ${SAID.ahead.doubled.replace('{card}', l.doubled_by).replace('{n}', String(l.through))}` : l.blocker ? ` ${SAID.ahead.through}` : ''))
+    .filter((said, i, all) => all.indexOf(said) === i).join('');
 
 /** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, why its price is not the printed one, and that a photograph on the wall is of a program that was run. */
 /** Ms from the last blow's end to the last page: the smoke is gone after the first, and what is left of their machine has a second of being looked at. */
@@ -127,7 +129,7 @@ export default defineGame<Clankers>({
     return on && on !== m.targets[0] ? [{ ...m, source: on }] : [];
   }),
   // And pulled over the line by its gun or its drone it is the robot that attacks, while on your own floor the part comes off (`data-pulls`): five new players pulled one for the other.
-  ...all.flatMap((m) => (m.kind === 'send' && m.source && m.why_not === null ? (board.cards[m.source] as Robot).parts.filter((p) => all.some((x) => x.source === p)).map((p) => ({ ...m, source: p })) : []))],
+  ...all.flatMap((m) => (m.kind === 'send' && m.source && m.why_not === null ? (board.cards[m.source] as Robot).parts.filter((p) => all.some((x) => x.source === p)).map((p) => ({ ...m, source: p, pulled: true })) : []))],
   intro: [
     { title: 'Build robots out of parts', text: 'Each turn you get compute to pay for parts. A part you weld onto a robot adds its power and body at once, and the last one on is hit first. A new robot can attack from your next turn on.', picture: <WeldScreen /> },
     { title: 'Attack their workshop', text: `They can put one robot in the way of each of yours, and the power left over hits the workshop. Bring it from ${SAID.numbers.workshop} to 0 to win. Parts that were shot off lie in the yard, where either side can weld them on for ${SAID.numbers.yard} compute.`, picture: <HitScreen /> },
@@ -135,6 +137,7 @@ export default defineGame<Clankers>({
   lesson,
   tell,
   beat,
+  drawsApart: APART, // each hand is filled up to six: in every round somebody asked why two came at once (five players)
   emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
   yourMove: (board) => (board.phase === 'blocks' ? 'They attack' : undefined),
   banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : ''), // the crane's sign, the dial and the light say it; the words lay over the yard's prices (critic-14j, 2026-12-25)
