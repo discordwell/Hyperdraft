@@ -1,14 +1,14 @@
 {
- "commit": "9920b28a1bb1ba616060784ccfc558f78168e39b",
+ "commit": "501bbd361c83db6df659e4091c811f0b72e6a3d2",
  "art": "art-runs/yard-only-skating/final/vigil",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I still want to play it. I want to play the latest builds of all of the games.",
   "at": "2026-12-20T00:00:00Z"
  },
- "moved": "2026-12-28T04:29:52Z",
+ "moved": "2026-12-29T02:07:38Z",
  "news": {
-  "said": "When you lose, the page says who beat you.",
-  "at": "2026-12-27T21:37:26Z"
+  "said": "A finished run's shop visit adds up right when you paid to take a card out.",
+  "at": "2026-12-29T02:07:38Z"
  }
 }
