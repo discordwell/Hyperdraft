@@ -1,14 +1,14 @@
 {
- "commit": "849b235889885121dc277e5af9d5236c832603ca",
+ "commit": "501bbd361c83db6df659e4091c811f0b72e6a3d2",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I would like you to go ahead and put the new versions and battleship onto discordwell.com",
   "at": "2026-12-24T00:18:00Z"
  },
- "moved": "2026-12-28T23:35:54Z",
+ "moved": "2026-12-29T01:51:15Z",
  "news": {
-  "said": "A finished run shows what each thing in a shop cost, and on a phone a swipe beside a list rolls it too.",
-  "at": "2026-12-28T23:35:54Z"
+  "said": "A finished run's shop visit adds up right when you paid to take a card out.",
+  "at": "2026-12-29T01:51:15Z"
  }
 }
