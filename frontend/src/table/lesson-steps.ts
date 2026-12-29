@@ -17,7 +17,8 @@ import type { Board, Move, Page, Step, Who } from './types';
 
 /**
  * What is to be done, or was: a pattern over moves and over the steps they become. What it leaves out may be anything.
- * `card`: whose move it is; `at`: what it goes to. Either is a card's name or a path of the board whose cards are meant ("you.front");
+ * `card`: whose move it is; `at`: what it goes to. Either is a card's name or a path of the board whose cards are meant ("you.front", or "points.back", where a game
+ * puts what only its lesson points at: behind the sides, for a card's place is the first one that names it);
  * `card` can also be "it", the card the step before was done with, and `at` a place as the game's moves call it, or the beginning of one ("depth_*").
  */
 export interface Act {
@@ -89,7 +90,7 @@ const filled = (say: string, board: Board, card?: string | null) => say.replace(
 function isIt(what: string, id: string | null, boards: readonly Board[]): boolean {
   if (id === null) return false;
   return boards.some((board) => {
-    if (!/^(you|foe)\./.test(what)) return (board.cards[id] ?? board.cards[cardOf(id)])?.name === what;
+    if (!/^(you|foe|points)\./.test(what)) return (board.cards[id] ?? board.cards[cardOf(id)])?.name === what;
     const here = at(board, what);
     return Array.isArray(here) ? here.includes(id) : here === id;
   });

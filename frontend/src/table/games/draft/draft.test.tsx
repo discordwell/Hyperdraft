@@ -5,6 +5,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import DoorPage from '../../Door';
 import { lessonAt, lessonIn } from '../../memory';
+import type { MagicBoard } from '../../magic';
+import { PACE_MS } from '../../pace';
+import game from '.';
+import { Roll } from './Roll';
 import { allKept, keep, learn, type PackCard, type Picking, type Run, type Settled } from './run/api';
 import { Build, landsFor } from './run/Build';
 import { DEAF_MS } from './run/feel';
@@ -211,7 +215,7 @@ it('the card won last lies in its place beside the deck, and gives it up to the 
 });
 
 const lit = () => [...document.querySelectorAll<HTMLElement>('.dr-pack-card[data-meant]')].map((el) => el.dataset.card), slip = () => screen.queryByRole('complementary', { name: 'Tutorial' });
-const run = async (id = 'd1') => { cleanup(); at('/r', <RunPage id={id} onIntro={() => undefined} />); await screen.findByRole('button', { name: 'Take Knight' }); };
+const run = async (id = 'd1', first = 'Take Knight') => { cleanup(); at('/r', <RunPage id={id} onIntro={() => undefined} />); await screen.findByRole('button', { name: first }); };
 
 // The owner, 2026-12-24: a tutorial one can click on, at any time. It lights what it means, and lets one do otherwise.
 it('the tutorial of the draft lights the colours one has, takes any other card as well, is said in no other draft, and Skip ends it', async () => {
@@ -265,4 +269,57 @@ it('lands that were set by hand stay as they are, also when the page is opened a
   act(() => button('Swap them').click());
   expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
   expect(lands()).toBe(set);
+});
+
+// Two who filmed it, 2026-12-29: the third card was taken as well, the first went back into the pack, and nothing said so.
+it('a third card is refused in words, and the two that were taken stay taken', async () => {
+  answer = picking(1, [], ['Knight', 'Dragon', 'Elf', 'Drake']);
+  await run();
+  for (const name of ['Take Knight', 'Take Elf', 'Take Dragon']) { now += DEAF_MS + 1; tap(button(name), 'mouse', 5); }
+  expect(screen.getByText(/^You have taken two/)).toBeInTheDocument();
+  expect([...document.querySelectorAll<HTMLElement>('[data-pack-card]')].map((e) => e.dataset.card)).toEqual(['Dragon', 'Drake']);
+});
+
+// 2026-12-29: on a phone one leafed through the pack, and two and a half cards of fifteen could be read.
+it('on a phone the whole pack lies there by name, a finger sees a card large before it takes it, and a press beside the cards takes none', async () => {
+  vi.stubGlobal('innerWidth', 844);
+  vi.stubGlobal('innerHeight', 390);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.matches('.dr-tiles, .dr-tile') ? 90 : 0; });
+  answer = picking(1, ['Hawk'], ['Knight', 'Dragon', 'Elf', 'Drake']);
+  await run('d1', 'Knight');
+  const tiles = () => [...document.querySelectorAll('.dr-tile')].map((e) => e.getAttribute('aria-label')), large = () => document.querySelector<HTMLElement>('[data-large]')?.dataset.card, touch = (el: Element) => { now += DEAF_MS + 1; tap(el); };
+  const tile = (name: string) => document.querySelector(`.dr-tile[data-card=${name}]`)!;
+  expect(tiles()).toEqual(['Knight', 'Dragon', 'Elf', 'Drake']);
+  touch(tile('Elf'));
+  expect([large(), tiles()[2]]).toEqual(['Elf', 'Elf']);
+  touch(document.querySelector('.dr-pick-in')!);
+  expect([large(), tiles()[2]]).toEqual([undefined, 'Elf']);
+  touch(tile('Elf'));
+  touch(tile('Elf'));
+  expect([large(), tiles()]).toEqual([undefined, ['Knight', 'Dragon', 'Elf, taken', 'Drake']]);
+  touch(tile('Drake'));
+  touch(document.querySelector('[data-large]')!);
+  expect(tiles()).toEqual(['Knight', 'Dragon', 'Elf, taken', 'Drake, taken']);
+});
+
+// Two who filmed it, 2026-12-29: at every change of turns the blind first showed the name of whose turn was over.
+it('the blind never says the turn of the other side', () => {
+  expect((['you', 'foe'] as const).map((to) => render(<Roll to={to} words={to === 'you' ? 'Your turn' : 'Their turn'} brief={false} ms={800} />).container.textContent)).toEqual(['Your turn', 'Their turn']);
+});
+
+// Two who filmed it, 2026-12-29: your lands turned and your card came while the last creature they had cast was still in the air.
+it('what they lay down last has landed before your turn begins', () => {
+  const side = (creatures: string[]) => ({ creatures, others: [], lands: [], graveyard: [], exile: [] }), board = (active: string, creatures: string[]) => ({ active, stack: [], cards: { elf: { name: 'Elf', line: 'Creature', text: '' } }, you: side([]), foe: side(creatures) }) as unknown as MagicBoard;
+  const waits = (then: string) => game.leaves!({ kind: 'resolve', board: board('foe', ['elf']) } as never, board('foe', []), { board: board(then, ['elf']) } as never) * PACE_MS;
+  expect(waits('you')).toBeGreaterThan(500);
+  expect(waits('foe')).toBeLessThan(500);
+});
+
+// Two who filmed it, 2026-12-29: the last page of a match said nothing of the draft, and "Back to the table" not that a card waits there.
+it('the end of a match in a draft names what comes next, and only the match that is played now does', () => {
+  const next = (record: [number, number], won: boolean, id = 'm9') => {
+    keep(settled({ phase: 'play', record, matches: [...Array(record[0] + record[1]).fill({ match: 'm0', won: true }), { match: 'm9', won: null }] }));
+    return game.after!({ run: 'r', id, over: { won } } as never)!.word;
+  };
+  expect([next([0, 0], true), next([1, 0], false), next([1, 1], true), next([1, 0], true, 'm0')]).toEqual(['Take a card', 'Back to the table', 'To the end', 'Back to the table']);
 });

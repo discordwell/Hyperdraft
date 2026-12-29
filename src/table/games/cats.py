@@ -214,7 +214,7 @@ class Cats(TableGame):
         trick = self._trick(h, me, show)
         if trick and trick["blanket"] and trick["lead"] and "answer" not in trick and not covered(h, 1 - h.leader):
             cards[trick["lead"]]["breed_text"] = "Leads under a blanket, but " + ("they saw it in your hand, so they know it." if h.leader == me else "you saw it in their hand, so you know it.")
-        return {"turn": min(h.round, E.ROUNDS), "rounds": E.ROUNDS, "phase": h.phase, "leader": WHO[h.leader != me],
+        return {"turn": min(h.round, E.ROUNDS), "rounds": E.ROUNDS, "phase": h.phase, "wants": _wants(h, me), "leader": WHO[h.leader != me],
                 "trick": trick, "marks": self._marks(h, me), "known": self._known(h, me), "bets": _bets(h, me) if bet else {},
                 "you": house(me), "foe": house(1 - me), "gone": [show(c) for c in h.gone], "cards": cards}
 
@@ -531,6 +531,13 @@ def _says(h: E.House, side: int, me: int) -> list[tuple[str, str]]:
     return [couch(), (_points(p["sunbeam"]), sunbeam()), (_points(p["bowl"]), bowl())]
 
 
+def _wants(h: E.House, me: int) -> Optional[str]:
+    """What the one that won asks of you, for the head of the page."""
+    if h.phase not in (E.PLACE, E.CHOOSE) or E.to_move(h) != me:
+        return None
+    return "Which place?" if h.phase == E.PLACE else h.cats[h.trick.best].power.wants or None
+
+
 def _trades_at(h: E.House, side: int, me: int) -> list[str]:
     """The places where a cat this house may still play would trade all that lies there (Princess Mayhem): both see it before she is led.
     She counts as long as ``me`` cannot know that she will not come."""
@@ -542,11 +549,12 @@ def _trades_at(h: E.House, side: int, me: int) -> list[str]:
 
 def _trader(h: E.House, side: int, me: int) -> Optional[tuple[str, str]]:
     """What the two arrows at such a place say: whose cat it is, and what it would do there. (With only her card behind them a player did not
-    know whose she was, nor that a couch was in danger, 2026-12-29.) Yours has none before she is in your hand."""
+    know whose she was, nor that a couch was in danger, 2026-12-29.) They stand only while she may be in that hand now: another player saw all of
+    theirs, and she was not in it."""
     if not _trades_at(h, side, me):
         return None
     held = next((c for c in h.hand[side] if h.cats[c].power.needs and (side == me or h.seen[me] >> c & 1)), None)
-    if held is None and side == me:
+    if held is None and (side == me or all(h.seen[me] >> c & 1 for c in h.hand[side])):
         return None
     cat = h.cats[held if held is not None else next(c for c in E.unknown(h, me) if h.cats[c].power.needs)]
     where = "She is in your hand." if side == me else "They have her in their hand." if held is not None else "She may be in their hand."

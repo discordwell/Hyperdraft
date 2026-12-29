@@ -14,6 +14,9 @@
 /* The water of a depth takes a boat wherever it is let go. Over a boat only my own half does (the box of the depth itself):
    what lies in the other half is fired at, or says why it cannot be. */
 .dp-open { position: absolute; inset: 0 auto 0 0; }
+/* Where the card in the hand may go is lit over the whole width: the word "Surface" at the far edge was all that said it (2026-12-29). */
+.dp-open::before { content: ''; position: absolute; left: 0; right: 0; top: var(--lies); height: 74px; translate: 0 -50%; opacity: 0; transition: opacity .2s; pointer-events: none; background: linear-gradient(transparent, rgb(214 246 234 / .2) 46%, rgb(236 252 240 / .5) 50%, rgb(214 246 234 / .2) 54%, transparent); mask: linear-gradient(90deg, #000 40%, transparent 78%); -webkit-mask: linear-gradient(90deg, #000 40%, transparent 78%); }
+.t-play[data-holding] .dp:not([data-held=boat]) .dp-depth[data-can] .dp-open::before { opacity: .7; } .t-play[data-holding] .dp:not([data-held=boat]) .dp-depth[data-can][data-aimed] .dp-open::before { opacity: 1; }
 .dp-near { position: absolute; }
 .dp-depth-name { position: absolute; translate: 0 -50%; font: 400 22px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .04em; opacity: 0; transition: opacity .2s; text-shadow: 0 1px 6px #06202a; }
 .t-play[data-holding] .dp-depth:is([data-can], [data-poor]) .dp-depth-name { opacity: .75; }
@@ -46,7 +49,7 @@
 .dp-plate[data-tube=fires] { filter: drop-shadow(0 0 3px #ffe7a6) drop-shadow(0 0 7px rgb(255 214 120 / .9)); }
 .dp-sand { position: absolute; right: -10%; top: -34%; height: 72%; width: auto; }
 .dp-plate[data-foe] .dp-sand { right: auto; left: -10%; }
-.dp-plate[data-is=hull] b { color: var(--dp-ink); padding-bottom: .12em; }
+.dp-plate[data-is=hull] b { color: var(--dp-ink); padding-bottom: .12em; } .dp-plate[data-is=hull][data-foe] b { color: #ffe3d6; } .dp-plate[data-is=hull][data-foe][data-then] b { color: #ffc48f; }
 .dp-plate[data-is=torpedo] b { color: #1d1507; font-size: calc(var(--s) * .72); padding-left: .1em; }
 .dp-plate[data-is=torpedo] { height: calc(var(--s) * .87); }
 .dp-plate[data-is=sonar] b { color: #dcf3e2; }
@@ -100,7 +103,7 @@
 .dp-boat[data-small][data-flag] .dp-hull { --s: calc(var(--s0) * 1.05); }
 :is(.dp-hull, .dp-power) { display: inline-flex; align-items: center; gap: 5px; }
 .dp-boat .t-fate { inset: auto; left: 50%; top: 50%; translate: -50% -50%; background: none; font-size: calc(var(--s) * 1.5); filter: drop-shadow(0 2px 6px #04141c); }
-.dp-boat:has(.dp-plate[data-then]) .t-fate { top: 24%; }
+.dp-boat:has(.dp-plate[data-then]) .t-fate { top: 24%; } .dp-boat:not([data-seen=hull]) .t-fate { top: 0; translate: -50% -64%; } /* over the shape, and not on what the look costs (2026-12-29) */
 .dp-boat[data-saved] .t-fate { display: none; }
 .dp-look { position: relative; display: inline-grid; place-items: center; padding: 0; min-height: 0; background: none; border-radius: 50%; }
 .dp-look .dp-plate { height: calc(var(--s) * 1.28); }

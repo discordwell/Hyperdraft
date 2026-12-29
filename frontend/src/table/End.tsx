@@ -7,7 +7,6 @@ import { causeOf, insideOf, resultOf, type Teller } from './Log';
 import { LEVEL_WORDS, type Board } from './types';
 import type { Table } from './useTable';
 import { isTaught } from './memory';
-import { lastOf, recordOf } from './record';
 import { GuestRecord, YourRecord } from './YourRecord';
 import { roadOf, roadsOf } from './road/api';
 
@@ -19,6 +18,8 @@ export interface EndProps {
   onDecks: () => void;
   /** At one step of the match, or with the whole log beside it. */
   onLookBack: (n?: number) => void;
+  /** The turn that cost the match, once it is known, and the way to it. */
+  dearest?: { says: string; onPress: () => void } | null;
   again: 'ready' | 'busy' | 'failed';
   /** It has been seen, and is asked for again. */
   seen?: boolean;
@@ -53,7 +54,7 @@ function blowOf({ table, game, tell }: Pick<EndProps, 'table' | 'game' | 'tell'>
   return { told: did?.says ?? (blows || inside.pop()?.says) ?? null, did: null };
 }
 
-export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, seen = false }: EndProps) {
+export function End({ table, game, tell, onAgain, onDecks, onLookBack, dearest, again, seen = false }: EndProps) {
   const go = useTurning(), [came] = useState(() => performance.now());
   const { over, page, steps } = table, own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => newView(own.current), []); // what a mouse at rest had opened on the board lay over this page (2026-12-24)
@@ -64,11 +65,12 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, se
   const words = resultOf(over, page), cause = causeOf(game, over, steps[steps.length - 1], page), { told, did } = blowOf({ table, game, tell });
   const story = Story && !over.broke ? <Story steps={steps} onRound={onLookBack} /> : null;
   const record = page.watch || page.run || isTaught(page.id) ? null : page.guest ? <GuestRecord game={page.game} />
-    : lastOf(recordOf(page.game).matches).last.length > 1 ? <YourRecord game={page.game} of="matches" level={page.level} ends /> : null; // of a first match it would say again what stands above it
+    : <YourRecord game={page.game} of="matches" level={page.level} just={over.won === null ? undefined : over.won ? 'won' : 'lost'} />;
   const most = after ? { word: after.word, onPress: () => go(after.to) }
     : { word: page.watch ? 'Watch another' : `Again ${page.guest ? `against ${page.guest.name ?? 'your AI'}` : `on ${LEVEL_WORDS[page.level]}`}`, onPress: onAgain, busy: again === 'busy' };
   const failed = again === 'failed' && <p className="t-end-failed" role="alert">The server did not answer. Try again.</p>;
   const about = { role: 'dialog', 'aria-label': 'The match is over', 'data-won': over.won === null ? 'none' : String(over.won) };
+  const cost = dearest ? <button type="button" className="t-end-dearest" onClick={dearest.onPress}>{dearest.says}</button> : null;
   /** Who still presses "Next" does not leave by a button nobody has seen. */
   const deaf = (e: MouseEvent) => {
     if (seen || performance.now() - came > DEAF_MS) return;
@@ -84,6 +86,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, se
           again={<Main className="t-end-again" busy={most.busy} onPress={most.onPress}>{most.word}</Main>}
           decks={after ? null : <button type="button" className="t-end-decks" onClick={onDecks}>Other decks</button>}
           back={<button type="button" className="t-end-back" onClick={() => onLookBack()}>Look back</button>}
+          dearest={cost}
         />
         {failed}
       </div>
@@ -106,6 +109,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, se
           {!after && <button type="button" className="t-button" onClick={onDecks}>Other decks</button>}
           <button type="button" className="t-button" onClick={() => onLookBack()}>Look back</button>
         </div>
+        {page.dearest && <div className="t-over-dearest" role="status">{cost}</div>}
         {failed}
       </div>
     </div>

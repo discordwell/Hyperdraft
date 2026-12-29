@@ -1,14 +1,14 @@
 {
- "commit": "2db228dc61cd565994f42d8066c33b86ba5f7323",
+ "commit": "299220a0d99182392112c1ed39cba879a45f28a9",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-29T05:37:49Z",
+ "moved": "2026-12-29T06:33:00Z",
  "news": {
-  "said": "Act 1 is a journey now: from the cattle pens through a drowned forest and past the back of a town to a felled wood, with the first chimneys of the Steelworks behind it.",
-  "at": "2026-12-29T05:37:49Z"
+  "said": "Act 3 now really goes over the moon, then through a Hell that has frozen over, and out between the towers of the burning trestle; and each boss of Act 2 waits in a place that tells you about him.",
+  "at": "2026-12-29T06:33:00Z"
  }
 }

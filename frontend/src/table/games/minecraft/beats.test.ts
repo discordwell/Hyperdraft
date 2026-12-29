@@ -76,6 +76,12 @@ it('who is felled by the blow back falls in the same moment, and what is gone wi
   expect(ends.at(-1)!.last).toBe(true); // whom nothing wakes falls for good, and that stays a moment of its own
 });
 
+// 29: what fell on you was heard within 1.2 dB over a whole match, one health lost or five.
+it('what falls on you is heard by how much it takes', () => {
+  const heard = (n: number) => told(stand({}, { hills: ['m'] }), [{ is: 'strike', id: 'm', target: 'you', n }, { is: 'player', side: 'you', n, left: 20 - n }], { by: 'foe' })[1].heard;
+  expect([1, 3, 6].map(heard)).toEqual([['graze'], ['hurt'], ['hurt', 'slam']]);
+});
+
 // 29: seventy blows in eight films had one voice, whoever struck.
 it('one hears what a mob is made of as it comes and as it strikes, and people have the plain swing', () => {
   const strikes = (name: string) => told(stand({}, { hills: ['m'] }, { m: { name } }), [{ is: 'strike', id: 'm', target: 'you', n: 2 }, { is: 'player', side: 'you', n: 2, left: 18 }], { by: 'foe' })[0].heard;
@@ -158,6 +164,13 @@ it('an event of theirs says over whom it is aimed at what it does, while it is h
   const hurts = up('Disfigure', weak)!, kills = up('Putrefy', { ...before, cards: others, lanes: world.lanes })!;
   expect([hurts.fate('g'), hurts.change('g.attack')?.to, hurts.change('g.health')?.to, kills.fate('g')?.kind, kills.change('g.health')]).toEqual([null, 1, 2, 'dies', null]);
   expect(up('Goatman’s Hex', weak, [])).toBeNull(); // aimed at nobody
+});
+
+// 29: their pickaxe mined after the blow that had felled me: "+4 wood" was the largest word of the match.
+it('nothing is told after the blow that ends the match', () => {
+  const start = stand({}), over = { ...start, you: { ...start.you, health: 0, bed: null } }, blow = [{ is: 'hit', side: 'foe', lane: 1, target: 'you', n: 6 }, { is: 'player', side: 'you', n: 6, left: 0 }], mined = { is: 'gain', side: 'foe', mats: { wood: 4 } };
+  expect(told(start, [...blow, mined], { by: 'foe', after: over, kind: 'hit' }).map((m) => m.kind)).toEqual(['strike', 'hurt']);
+  expect(told(start, [blow[0], { ...blow[1], left: 14 }, mined], { by: 'foe', after: { ...start, you: { ...start.you, health: 14 } }, kind: 'hit' }).map((m) => m.kind)).toEqual(['strike', 'hurt', 'gain']);
 });
 
 // 29: "You play Strip Mine" said nothing of what it brought, and a Wall was missing after "plays Ender Dragon on the front forest square of your base".

@@ -166,6 +166,38 @@ it('who looks back from the last page sees the table as large as it was played o
   await waitFor(() => expect([all('.mc-end').length, close()]).toEqual([0, false]));
 }, 20000);
 
+// 29: an Iron Golem guards all three lanes, and to strike him was a list of three sentences, with no number on him before it.
+it('a golem who guards every lane is struck from the lane one goes to, with no list', async () => {
+  const start = stand({}, { hills: ['g'] }, { g: { name: 'Iron Golem', health: 7, max_health: 7 } }), hits = [0, 1, 2].map((n) => move(`hit:${n}:g`, { kind: 'hit', source: 'p1', targets: ['g'] }));
+  const no = [0, 1, 2].map((n) => move(`no:hit:${n}:base:base${n}`, { kind: 'hit', source: 'p1', placement: `base${n}`, why_not: 'Their mobs guard it' })), moves = [...page.moves.filter((m) => !m.id.startsWith('hit')), ...hits, ...no];
+  const after = { ...start, you: { ...start.you, stands: 'forest' }, cards: { ...start.cards, g: { ...start.cards.g, health: 6 } } };
+  const sent = show({ ...page, steps: dealt(start), moves }, after);
+  await waitFor(() => expect(thing('p1')?.dataset.can).toBe('use'));
+  const lane = () => document.querySelector('[data-place=base0]')!, rests = () => new Promise((done) => { setTimeout(done, 450); });
+  click(thing('p1'), 600, 10, 'touch');
+  await rests();
+  click(lane(), 210, 10, 'touch');
+  await waitFor(() => expect(all('[data-thing=g] .t-then').map((e) => e.textContent)).toEqual(['6']));
+  expect([sent, all('.t-choice').length]).toEqual([[], 0]);
+  await rests();
+  click(lane(), 212, 10, 'touch');
+  await waitFor(() => expect(sent).toEqual(['hit:0:g']));
+});
+
+// 29: after the press on Again the last page stood there for two seconds. Now the morning of the next match comes over it at once; and if none comes, nobody is left behind it.
+it('Again is answered at once by the first morning, which goes again if no match comes', async () => {
+  const [first] = dealt(world), over = { ...page, last: 1, turn: null, ask: null, moves: [], over: { won: true, cause: 'health', turns: 1 }, steps: [first, { ...first, n: 1, by: 'you', kind: 'strike', label: 'You strike' }] } as unknown as Page;
+  show(over);
+  const again = await waitFor(() => document.querySelector<HTMLElement>('.t-end-again')!, { timeout: 4000 }).then(() => screen.findByText(/^Again on/, {}, { timeout: 4000 }));
+  let fails = (_: Error) => {};
+  vi.stubGlobal('fetch', (url: string) => (url.endsWith('/again') ? new Promise((_, no) => { fails = no; }) : Promise.resolve(new Response(JSON.stringify(over)))));
+  await new Promise((r) => setTimeout(r, 900)); // who still presses "Next" does not leave by it
+  fireEvent.click(again);
+  await waitFor(() => expect([all('.mc-dawn').length, all('.mc-end[data-clears]').length]).toEqual([1, 1]));
+  fails(new TypeError('Failed to fetch'));
+  await waitFor(() => expect([all('.mc-dawn').length, all('.mc-end[data-clears]').length, screen.queryAllByRole('alert').length]).toEqual([0, 0, 1]), { timeout: 12000 });
+}, 30000);
+
 // 24: two struck one after another, the second "−1" lay on the first, and one blow was read where there were two.
 it('of two blows on a player the second number takes the place of the first', async () => {
   const seen: string[] = [];

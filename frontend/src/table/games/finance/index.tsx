@@ -70,7 +70,10 @@ export default defineGame<FinanceBoard>({
       card.holds_cash ? `It holds ${card.holds_cash} Cash.` : null,
       // One with a use of its own is laid on whoever it is for: nothing on it told how, nor from when on (2026-12-29).
       card.side !== 'you' || card.used_this_turn === undefined || board.phase !== 'main' ? null : card.used_this_turn ? 'Used this turn.' : card.kind === 'trader' ? (card.just_came ? 'It can do this from your next turn.' : 'Drag it onto the Trader that is to die.') : card.holds_cash ? 'Drag it onto the Trader that is to get it.' : null,
-      ...(card.gear ?? []).map((g) => `Wears ${g.name}${g.text ? `: ${toReader(g)}` : '.'}`),
+      ...[...new Set((card.gear ?? []).map((g) => g.name))].map((name) => {
+        const same = card.gear!.filter((g) => g.name === name);
+        return `Wears ${same.length > 1 ? `${same.length} ` : ''}${name}${same[0].text ? `: ${toReader(same[0])}` : '.'}`; // two pairs of boots said the same thing twice (2026-12-29)
+      }),
     ].filter(Boolean).join('\n'),
     terms: [...(card.keywords ?? []).map((k) => ({ fast: 'Fast', slips: 'Slips past', tramples: 'Tramples', insured: 'Insured' })[k] ?? ''), ...termsIn(card), ...(card.credit ? ['Debt'] : [])],
   }),
@@ -93,6 +96,7 @@ export default defineGame<FinanceBoard>({
   // "Take one": the cards lie there open, and Undo puts back the one that was taken. Where something new was turned up by it a finger points it out first.
   atOnce: (move, _board, touch) => move.kind === 'pick' && !(touch && move.chance),
   together,
+  goesHome: true, // its gavel stayed up, its arrow hung on the pointer, and one had to press "Put back" (2026-12-29)
   pickWord: (move) => ({ block: 'Step in', unblock: 'Call back', pick: 'Take it' }[move.kind] ?? move.label), // who and whom is ringed in the street
   lands: (of, has) => landsIn(of as Beat, has ?? 500),
   ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)

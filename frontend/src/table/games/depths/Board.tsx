@@ -444,9 +444,9 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
         const why = mine && hold ? refusedAt(table.moves, hold, `place:depth_${d}`) : null; // it could go there, and has not the Sonar for it
         const down = !!berth && d > berth.depth, price = down ? held!.card.dive ?? 0 : 0, steps = mine && berth && !held.pulled && ((why !== null && price > board.you.sonar) || play.open(`place:depth_${d}`));
         return (
-          <Place key={d} name={`depth_${d}`} exact className="dp-depth" label={DEPTH_NAMES[d]} data-poor={why === null ? undefined : ''} style={{ top, height: end - top, width: mine ? m.middle : m.W }}>{/* its flags on the lead line tell of it: a stray tap on the water opened a plate over half the table (2026-12-29) */}
+          <Place key={d} name={`depth_${d}`} exact className="dp-depth" label={play.open(`place:depth_${d}`) ? DEPTH_NAMES[d] : undefined} data-poor={why === null ? undefined : ''} style={{ top, height: end - top, width: mine ? m.middle : m.W }}>{/* its flags on the lead line tell of it: a stray tap on the water opened a plate over half the table (2026-12-29) */}
             <span className="dp-mark" style={{ top: (d ? m.band[d] : m.water) - top, left: m.lead }} role="img" aria-label={DEPTH_NAMES[d]} data-say={depthSays(board, d)} />
-            <span className="dp-open" style={{ width: m.W }} />
+            <span className="dp-open" style={{ width: m.W, '--lies': `${(d ? m.band[d] : m.water) - top}px` } as CSSProperties} />
             <span className="dp-depth-name" style={{ left: beside }}>{DEPTH_NAMES[d]}</span>
             {steps && <span className="dp-step" data-down={down ? '' : undefined} style={{ left: Math.max(berth.x, m.lead + (m.phone ? 116 : 160)), top: flags }}><svg viewBox="0 0 30 20" aria-hidden><path d="M3 16L15 4L27 16" /></svg>{price > 0 && <Plate is="sonar">{price}</Plate>}{taps === 'step' && held!.depth === d && <Again data-say={again!} />}</span>}
           </Place>
@@ -657,8 +657,8 @@ function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, grows, s
         {stepsIn !== undefined && <Guard key={`${stepsIn}`} who="can" data-goes={stepsIn ? undefined : ''} data-say="It can step in on their turn. Once it has fired, it cannot." />}
         {numbers && (
           <span className="dp-hull" data-came={came ? '' : undefined} role="img" aria-label={`Hull ${now}${changes ? `, would be ${will}` : ''}`}>
-            <Plate is="hull" max={card.hull}>{now}</Plate>
-            {comes !== null && <><To /><Plate is="hull" max={card.hull} then={comes > (now ?? 0) ? 'more' : comes > 0 ? 'less' : 'none'} went={!changes}>{comes}</Plate></>}
+            <Plate is="hull" foe={!mine} max={card.hull}>{now}</Plate>
+            {comes !== null && <><To /><Plate is="hull" foe={!mine} max={card.hull} then={comes > (now ?? 0) ? 'more' : comes > 0 ? 'less' : 'none'} went={!changes}>{comes}</Plate></>}
             {perhaps && <><To /><span className="dp-maybe" data-say={`If ${perhaps.ours ? 'yours fires back' : 'another boat steps in'}, this one ${perhaps.left === 0 ? 'sinks' : perhaps.left === null ? 'may be hit' : `may be left with ${perhaps.left} hull`}.${perhaps.open && perhaps.left !== null ? ' A dark boat may do worse.' : ''}`}><Plate is="hull" maybe>{perhaps.left === 0 ? <Skull /> : perhaps.left ?? '?'}</Plate></span></>}
           </span>
         )}

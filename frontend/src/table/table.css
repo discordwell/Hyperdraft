@@ -70,6 +70,9 @@
 .t-strip .t-button { min-height: 30px; }
 /* A look back turns the colours round, over whatever strip a game has of its own: its words lay there in the strip's own colour (2026-12-28). */
 .t-table .t-strip.t-strip.t-strip[data-back] { background: var(--t-ink); color: var(--t-ground); }
+.t-strip-ways { display: flex; gap: 4px; }
+.t-table .t-strip.t-strip.t-strip[data-back] .t-strip-ways > .t-button { background: none; color: inherit; }
+.t-table .t-strip.t-strip.t-strip[data-back] .t-strip-ways > .t-button[aria-pressed=true],
 .t-table .t-strip.t-strip.t-strip[data-back] .t-icon[aria-pressed=true] { background: var(--t-ground); color: var(--t-ink); }
 
 /* ---- the first lesson: a slip that hangs from the strip in a row of its own, so that it lies over nothing. A game dresses it (`lesson.css`). */
@@ -191,6 +194,9 @@
 .t-over-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .t-over-ways .t-main { flex: 1 0 100%; min-height: 60px; font: 700 22px var(--t-display); }
 .t-over-record { font-size: 15px; }
+.t-over-dearest { min-height: 44px; }
+.t-end-dearest { min-height: 44px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; line-height: 1.1; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.t-ending .t-end-dearest { text-decoration: none; }
 .t-over-record .t-record { justify-content: center; }
 
 /* ---- pages with one thing to say */
@@ -257,6 +263,7 @@
   .t-strip-turn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .t-strip-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-overflow: clip; text-wrap: balance; font-size: 13px; line-height: 1.2; }
   .t-strip-said[data-long] { -webkit-line-clamp: 3; font-size: 11.5px; line-height: 1.15; }
+  .t-strip[data-ways] { padding-inline: 4px; } .t-strip[data-ways] .t-button { padding-inline: 9px; } .t-strip[data-ways] .t-strip-said { -webkit-line-clamp: 3; font-size: 11.5px; line-height: 1.15; }
   .t-strip:has(.t-strip-call) .t-icon:not([aria-label='Menu'], [aria-label='What happened']) { display: none; }
   .t-strip .t-icon { width: 40px; height: 40px; }
   .t-strip .t-icon + .t-icon { margin-left: -6px; }
@@ -304,11 +311,12 @@
   .t-intro > .t-sheet-body { display: grid; grid-template: auto auto 1fr auto / minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px 20px; }
   .t-intro > .t-sheet-body > :not(.t-intro-pictures) { grid-column: 2; } .t-intro-pictures { grid-area: 1 / 1 / -1 / 2; align-self: center; } .t-intro-picture { height: min(340px, 60vh); }
   .t-intro h2 { font-size: 23px; } .t-intro p, .t-intro .t-intro-term { font-size: 16px; line-height: 1.35; }
-  .t-door { grid-template-rows: auto auto 1fr auto; gap: 6px; padding-top: 8px; }
+  .t-door { grid-template-rows: auto auto 1fr auto; gap: 5px; padding-top: 6px; }
   .t-table .t-door-head > .t-door-record { position: absolute; grid-area: auto; top: 8px; right: 48px; display: flex; align-items: center; gap: 18px; min-height: 44px; } /* on the line of the way out: the words of the game have the width of the page */
   .t-door-head h1 { font-size: 36px; } .t-door-head p { margin-top: 2px; font-size: 15px; line-height: 1.25; max-width: none; text-wrap: balance; }
   .t-table .t-door-seats { --face: 84px; align-self: start; gap: 20px; }
-  .t-seat { gap: 6px; } .t-seat-now { gap: 14px; } .t-seat-words small { font-size: 14px; line-height: 1.1; } .t-seat-words strong { font-size: 25px; } .t-seat-words p { margin-top: 3px; max-width: none; font-size: 15px; line-height: 1.2; }
+  .t-door-seats { grid-template-rows: auto auto; } .t-door-seats > * { grid-row: 1 / span 2; } .t-seat { grid-template-rows: subgrid; } /* the two rows of decks stand level, whichever side has more words (Kindling, 18 px apart, 2026-12-29) */
+  .t-seat { gap: 3px; } .t-seat-now { gap: 14px; align-items: start; } .t-seat-now > .t-seat-face { align-self: end; } .t-seat-words small { margin-bottom: 3px; font-size: 14px; line-height: 1.1; } .t-seat-words strong { font-size: 25px; } .t-seat-words p { margin-top: 3px; max-width: none; font-size: 15px; line-height: 1.2; }
   .t-table:not([data-game=clankers], [data-game=cats], [data-game=scp]) .t-door-seats .t-seat-decks { position: relative; display: flex; gap: 5px; margin: 0 -8px; padding: 6px 8px 7px; overflow-x: auto; scrollbar-width: none; }
   .t-table:not([data-game=clankers], [data-game=cats], [data-game=scp]) .t-door-seats .t-seat-decks::before, .t-table:not([data-game=clankers], [data-game=cats], [data-game=scp]) .t-door-seats .t-seat-decks::after { content: none; }
   .t-table:not([data-game=clankers], [data-game=cats], [data-game=scp]) .t-door-seats .t-seat-deck { flex: 0 0 44px; width: 44px; height: 44px; aspect-ratio: auto; translate: none; } .t-table:not([data-game=clankers], [data-game=cats], [data-game=scp]) .t-door-seats .t-seat-deck > span:last-child { display: none; } /* Clankers has room beside its robots, and in Cats and SCP they stand in the picture (door.css there) */
