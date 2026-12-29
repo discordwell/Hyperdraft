@@ -14,6 +14,7 @@ A bet is plain values for the board::
      "asks": ["foe"],                         # who may have something to choose then
      "answered": {"you": {"points": 3, "better": 0, "by": "knives"}, "foe": {...}}}   # of a lead: what each house changes by when they
                                               # answer it well, and with which cat, where only one of those as good for them brings that
+                                              # "you" has "worst" too: {"points": "eclipse", "better": None}, the one cat that alone brings your least
 """
 from __future__ import annotations
 
@@ -110,7 +111,7 @@ def bet(h: E.House, me: int, cat: int, place: Optional[int] = None) -> dict[str,
                else [(h.trick.lead, h.trick.place)])
     met: dict[int, list[tuple[int, bool]]] = {}
     come: dict[bool, list[list[tuple[Worth, list[Worth]]]]] = {True: [], False: []}  # by whether you win, a list for each cat met
-    asks, answered = set(), {}
+    asks, answered, ways = set(), {}, {}
     was = _worth(h, me)
     for rival, at in against:
         lead, answer = (cat, rival) if leads else (rival, cat)
@@ -120,6 +121,7 @@ def bet(h: E.House, me: int, cat: int, place: Optional[int] = None) -> dict[str,
         best, other = (lead, answer) if first else (answer, lead)
         winner, here = me if wins else 1 - me, []
         come[wins].append(here)
+        ways[rival] = here
         for friend in _brought(h, me, best, other, winner):
             w = h.copy()
             w.phase, w.trick.lead, w.trick.place = E.ANSWER, lead, at
@@ -136,7 +138,18 @@ def bet(h: E.House, me: int, cat: int, place: Optional[int] = None) -> dict[str,
     rivals = [[h.cats[c].key, _one({n for n, _ in seen}), _one({b for _, b in seen})] for c, seen in met.items()]
     rivals.sort(key=lambda r: ({True: 0, None: 1, False: 2}[r[2]], -(r[1] or 0), r[0]))
     return {"rivals": rivals, "won": _spans(come[True]), "lost": _spans(come[False]), "asks": sorted(asks)} | (
-        {"answered": _answered(h, me, answered)} if leads else {})
+        {"answered": _with_worst(_answered(h, me, answered), {h.cats[c].key: here for c, here in ways.items()})} if leads else {})
+
+
+def _with_worst(told: dict[str, dict[str, Any]], ways: dict[str, list[tuple[Worth, list[Worth]]]]) -> dict[str, dict[str, Any]]:
+    """Who it is that brings your least end: a cat that beat all thirteen had "0 ... +4" in the sunbeam, and nobody could tell why (a player,
+    2026-12-29; it was Eclipse, who spoils it wherever she lies)."""
+    def worst(at: int) -> Optional[str]:
+        least = {key: min(end[at] for _, open_ in here for end in open_) for key, here in ways.items()}
+        those = [key for key, n in least.items() if n == min(least.values())]
+        return those[0] if len(those) == 1 < len(least) else None
+
+    return {**told, "you": {**told["you"], "worst": {"points": worst(0), "better": worst(1)}}}
 
 
 def asks(h: E.House, me: int, cat: int) -> bool:
