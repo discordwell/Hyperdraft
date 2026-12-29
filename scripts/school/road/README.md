@@ -56,7 +56,9 @@ The strongest, the genre player and the lot are clearly apart; the two best are 
 
 Single kinds of choice are hints at best: roads lost about half of what was said (4.8 +-2.8 for 8.7), relics more (16.4 +-8.5 for 6.8), and cards, shops, events, rests and upgrades are open. So "gives away less" may be said, and "chooses cards better" may not.
 
-**The trial:** two learners a way, two runs each, the same runs for both ways, Sonnet at low effort. All eight came to the last boss. `none` gave away 4.0 +-2.0 and won 2 of 4, `review` 2.9 +-2.4 and won 3 of 4. That is too few to tell the two apart. It shows that everything works from end to end.
+**The first long run** (`docs/school/road-1.md`): 288 runs on Regular, twelve learners a group. Whoever keeps a page of beliefs has not been seen to learn: +0.30 +-0.71 against the newcomers, where below nothing would have been learning.
+
+**The trial before it:** two learners a way, two runs each, the same runs for both ways, Sonnet at low effort. All eight came to the last boss. `none` gave away 4.0 +-2.0 and won 2 of 4, `review` 2.9 +-2.4 and won 3 of 4. That is too few to tell the two apart. It shows that everything works from end to end.
 
 **The first long run** (`docs/school/road-1.md`): four groups of twelve learners, six runs each, 288 runs. Whoever keeps a page has not been seen to learn: +0.30 +-0.71 from the first three runs to the last three, against two groups of newcomers (below nothing would have been learning). He won 63 of 72 runs, they 57 and 51; that is a hint and was not the question.
 

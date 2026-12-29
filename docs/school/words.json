@@ -144,6 +144,44 @@
    "words": "Twelve players remembered nothing from match to match, twelve kept a page. All six decks, 480 matches against Hard. Those with a page won 57 of 100, those without 59.\n\nBut the ones who remembered nothing won 60 of their first 120 matches and 81 of the next 120. Nobody can learn who remembers nothing, so we let our own computers play the same deals. They won more of the second half too: the later deals were simply kinder. Without that check this page would now say that somebody had learned."
   },
   {
+   "heading": "In a roguelike we have not seen it either",
+   "words": "Moult is one of our own roguelikes. Forty-eight players, none of whom had ever seen it, played six runs each on Regular, 288 in all. Twelve of them went over every run and kept a page of what they believed. Before the first of them sat down we wrote down what would count as learning: from the first three runs to the last three, their decisions would have to get better by more than those of players who remember nothing.\n\nThey did not. Nobody who kept a page has been seen to get better. If they did improve, then most likely by less than 0.4 of the 2.6 chances in a hundred that a decision cost them at first. There was not much room either: somebody new already wins three runs of four.\n\nThose with a page of their own did win more runs, 63 of 72 where the two groups who remember nothing won 57 and 51, and we do not know whether that is luck. We looked at it only afterwards, and it did not grow: 10, 11, 11, 10, 12 and 9 of twelve, from the first run to the sixth.\n\nThe pages themselves sound sure enough. Eleven of the twelve end up with the same advice, to leave nearly every new card where it is and keep the deck small. Whether that is true we have not tested.",
+   "table": {
+    "head": [
+     "Of 100 chances to win, a decision gave away",
+     "runs 1 to 3",
+     "runs 4 to 6",
+     "runs won of 72"
+    ],
+    "rows": [
+     [
+      "They remember nothing",
+      "2.4",
+      "2.8",
+      "57"
+     ],
+     [
+      "The same once more, to see what chance does",
+      "2.7",
+      "2.8",
+      "51"
+     ],
+     [
+      "They had a page about another card game",
+      "2.8",
+      "2.9",
+      "55"
+     ],
+     [
+      "They kept a page of their own",
+      "2.6",
+      "3.1",
+      "63"
+     ]
+    ]
+   }
+  },
+  {
    "heading": "How hard our computers are for somebody new",
    "words": "The same newcomers tell us something else. We would like somebody new to win two of three matches against Regular and one of three against Hard. This is what those win who sit down without ever having played, with every deck in turn.\n\nEach number stands on 120 to 480 matches and is good to within 4 to 8. Cats was too hard until this morning, 52 and 20, and has been made gentler since. Pokémon is a special case: the model knows the printed cards, and plays them at least as well as our strongest computer does.",
    "table": {
@@ -180,11 +218,7 @@
      ]
     ]
    }
-  },
-  {
-   "heading": "What is being counted now",
-   "words": "Only one thing: whether anybody gets better at a roguelike, Moult. Forty-eight players, six runs each. What would count as learning was written down before the first of them sat down."
   }
  ],
- "answer": "Hardly at all, as far as we can see, neither by playing nor by reading. After twenty matches an agent plays a turn no better than in its first. A page to read before it sits down wins it perhaps one more match in sixteen, and a page about another deck does that as well as our handbook."
+ "answer": "Hardly at all, as far as we can see, neither by playing nor by reading. After twenty matches an agent plays a turn no better than in its first. A page to read before it sits down wins it perhaps one more match in sixteen, and a page about another deck does that as well as our handbook. In a roguelike, over six runs, we have not seen anybody learn either."
 }
