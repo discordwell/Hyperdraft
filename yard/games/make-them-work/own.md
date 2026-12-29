@@ -27,6 +27,10 @@ The same day, when he had heard the story:
 >
 > The ending is a reference to the 4chan pic with the guy angry in bed while his boomer neighbor mows the lawn. Instead he's happy, watching reels in bed with his girlfriend, and the strivers are mowing his lawn.
 
+2026-12-29, after playing it:
+
+> okay I like make them work. [...] "Make them work" seems pretty good so far. I'd like the option to spend energy to relocate people.
+
 **Its one tension, in a sentence a player would say:** "They can't say no to more work, and I can't stand them for much longer."
 
 **What only this game does:** Whoever is beaten works for him from then on, and all of them are on his lawn by name on the last page. The map
@@ -47,6 +51,9 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - What stays on the table is an owner's card; what makes somebody else work, an executive's.
 - Thirty of the cards count what another kind has made (`reads` of their verbs), so that a deck of several kinds beats one of a single kind.
 - One of those who signed comes along after a fight, on step 1, three at the most. Of the owners only Bryce does.
+- Anybody can be relocated: picked up by hand and set down on another place in their own row, for 1 energy however far (`MOVING`, `seat`; `fight/seat.tsx`).
+  It goes for his row, him included, and for the room, where only whoever sits at the top stays where he is. While somebody is held every number is that of
+  the turn with them there. Relocation Package, Job Swap and the Work Gloves make something of it; Hot Desk relocates too.
 - Whoever upstairs is pressed goes first, and after them the others from left to right. No press before that counts.
 - The night is the game's great moment and is played so that each round can be followed: each begins slower than the last one ended (`fight/pace.ts`).
 - Regular and Hard differ in his patience, 145 and 45, and in nothing else.

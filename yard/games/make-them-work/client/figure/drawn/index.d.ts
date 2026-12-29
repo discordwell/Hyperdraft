@@ -11,6 +11,7 @@ export type PersonAsk = {
   /** 1: a man is about 95 pixels high. Take fit(). */ readonly zoom?: number;
   /** 0 to 1: how much of the colour is gone. Whoever works for him has all of his. For him, over 0 means: on the first day only the hoodie has colour. */ readonly grey?: number;
   /** Turned further, in degrees; -60 looks to the left. */ readonly yaw?: number;
+  /** The head so far down. */ readonly nod?: number;
   /** Waiting on the chair: 0 just sat down, 1 for ages. */ readonly wait?: number;
   /** Two of a kind that should not move alike; for "mow" also the colour of the mower. */ readonly seed?: number;
   /** Him only: false leaves the sign, or the tag, away. */ readonly sign?: boolean; readonly tag?: boolean;

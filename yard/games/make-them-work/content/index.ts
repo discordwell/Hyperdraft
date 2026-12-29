@@ -2,9 +2,10 @@
 // is a Book for packages/run: what stands in it the game has, and what does not it has not (packages/run/README.md lists
 // the parts). The fight stands behind `door` (../fight).
 
-import type { Book, CardInDeck } from "../../../packages/run/src/index.ts";
+import type { Book, CardInDeck, RunState } from "../../../packages/run/src/index.ts";
 import { runOf } from "../../../packages/run/src/index.ts";
-import { CARDS, STARTER } from "../fight/cards.ts";
+import { STARTER } from "../fight/cards.ts";
+import { ALL, JOINS_PAGE, type JoinsAct, type JoinsAsk } from "../fight/joins.ts";
 import { DUE, LATE } from "../fight/rules.ts";
 import { type ChairsAct, type ChairsAsk, CHAIRS_PAGE, mayCome } from "../fight/along.ts";
 import type { Signed } from "../fight/door.ts";
@@ -38,9 +39,9 @@ export const FRIDGE = ["On his fridge hangs an old list: THIS WEEKEND. None of i
  * them. `later`: money agreed on in one that is still to come or to go, `settled`: what of it came or went with the last fight. `roams`: he stays on the
  * bus, and the next stop can be on any street.
  */
-export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean; met: string[]; later: Later[]; settled: { by: string; n: number }[]; roams: boolean };
+export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean; met: string[]; later: Later[]; settled: { by: string; n: number }[]; roams: boolean; /** His people are cards of his list, and nobody sits on a chair (fight/joins.ts). */ people?: "cards" };
 /** `bus`: the fight that begins now has the night bus outside. */
-export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: Own; /** `lift`: what an unknown stop always is. */ readonly stop: "lift" | "ride"; readonly place: Encounter; readonly ask: GearAsk | ChairsAsk; readonly page: GearAsk | ChairsAsk | EncounterSeen; readonly act: GearAct | ChairsAct; readonly hands: GearHands & MeetHands };
+export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: Own; /** `lift`: what an unknown stop always is. */ readonly stop: "lift" | "ride"; readonly place: Encounter; readonly ask: GearAsk | ChairsAsk | JoinsAsk; readonly page: GearAsk | ChairsAsk | JoinsAsk | EncounterSeen; readonly act: GearAct | ChairsAct | JoinsAct; readonly hands: GearHands & MeetHands };
 
 /** What a won fight adds to all there is to tell of the run. */
 function told(own: Own, { signed, biggest }: Signed): void {
@@ -55,7 +56,7 @@ export { STARTER };
 export const PATIENCE = 45, MORE_ON_REGULAR = 100;
 
 export const book: Book<Mine> = {
-  tongue: words, cards: CARDS, groups: GROUPS, door, map,
+  tongue: words, cards: ALL, groups: GROUPS, door, map,
   starter: STARTER,
   numbers: {
     acts: 4, health: PATIENCE,
@@ -88,16 +89,18 @@ export const book: Book<Mine> = {
     const from = mayCome((result.own as Signed).signed);
     told(w.s.own, result.own as Signed);
     settles(w, rank === "boss");
-    if (from.length > 0) w.ask({ ask: "chairs", from, came: null });
+    if (from.length > 0) w.ask(w.s.own.people === "cards" ? { ask: "joins", from } : { ask: "chairs", from, came: null });
     if (rank === "hard" || (rank === "fight" && w.die("gear")() < 0.3)) findAny(w);
   },
-  asks: { gear: DRESSING, chairs: CHAIRS_PAGE },
+  asks: { gear: DRESSING, chairs: CHAIRS_PAGE, joins: JOINS_PAGE },
   hands: (w) => ({ found: (id) => found(w, id), ...meetHands(w) }),
   // The kit's own map too, with one thing more to do on it: `places` is for places of a game's own, and that one takes the place of the kit's.
   places: { encounter: ENCOUNTER, ...({ chart: CHART } as object) },
 };
 
 export const game = { content: book, rules: runOf(book) };
+/** A run that has just begun, played as the trial is: his people are cards of his list, and nobody costs him patience. */
+export const withPeople = (s: RunState<Mine>): RunState<Mine> => ({ ...s, own: { ...s.own, bears: false, people: "cards" } });
 
 /** What the rules' panel in the page and the wiki beside it say. */
 export { ask } from "../wiki/pages.ts";

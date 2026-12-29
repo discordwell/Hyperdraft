@@ -178,6 +178,6 @@ Once or twice in every act. **On a desk one dot is 2 points here: 720 x 287 are 
 
 ## The buses (29 December)
 
-`painted/ride/`: ten buses for the encounters of that kind, and what twelve choices change in them (`NAME-CHOICE`, a lost gamble `NAME-CHOICE-lost`). Each is another bus, at another hour,
+`painted/ride/`: ten buses for the encounters of that kind, and thirteen states after a choice (`NAME-CHOICE`, a lost gamble `NAME-CHOICE-lost`). Each is another bus, at another hour,
 seen another way, and all of them are grey but Tess's own, whose poles and seats have their colours. The game draws Doug in them, his feet at 270, 275 of the 640 by 360, and whoever the story is about at 350, 275; the page shows about 216 to 424
 across, and what tells the story lies within that. The lamps of the traffic light (`race`) and the telephone on the floor (`shoulder`) are set by program and not painted.

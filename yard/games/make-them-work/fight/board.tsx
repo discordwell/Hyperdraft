@@ -16,26 +16,31 @@ import { roomIsPainted } from "../client/figure/index.tsx";
 import { Me, One, useDot } from "./crowd.tsx";
 import { type Lay, cellOf, isTight } from "./lay.ts";
 import { noiseOf } from "./noise.ts";
+import type { DropOn } from "./cards.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, inSentence } from "./people.ts";
 import { Fee, LIFTS, type Lifted, Seats, type Takes, affords, canSeat } from "./seat.tsx";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
-import { DESKS, DUE, GROWS, OPENS, TOP, type Fight, type Man, type Side, buildingOf, fee, isLate, jobIn } from "./rules.ts";
+import { DUE, GROWS, OPENS, TOP, type Fight, type Man, type Side, buildingOf, fee, freeSeats, isLate, jobIn } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf, signsOf } from "./says.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
 /** Somebody as a place a card is let go on. */
 export const placeOf = (id: number): string => `m:${id}`;
+/** A place in his row, for somebody of his who is a card (joins.ts): there is one more of them than people sit in it. */
+export const seatOf = (i: number): string => `seat:${i}`;
 /** Everybody is a place of their own, and a card is let go right on them. `held`: the card that is held; on somebody it can do nothing with it goes back to the hand, and they say why. */
-export const placesOf = (f: Fight, l: Lay, held: "foe" | "mine" | "two" | "none" | null, raises = false): readonly Place[] =>
+export const placesOf = (f: Fight, l: Lay, held: DropOn | null, raises = false): readonly Place[] =>
+  held === "seat" ? Array.from({ length: f.crew.length + 1 }, (_, i): Place => ({ name: seatOf(i), rect: ((r) => ({ ...r, x: r.x + 2, w: r.w - 4 }))(cellOf(l, 0, i, f.crew.length + 1)), says: `place ${i + 1}`, exact: true, near: 0 })) :
   ([[f.room, 1], [f.crew, 0]] as const).flatMap(([row, side]) => row.map((m, i): Place => ({
     name: placeOf(m.id), rect: ((r) => ({ ...r, x: r.x + 2, w: r.w - 4 }))(cellOf(l, side, i, row.length)), says: PEOPLE[m.who]!.name, exact: true, near: 0,
     ...(held === null || held === "none" ? {} : { shut: side === (held === "foe" ? 0 : 1) ? (side === 0 ? "for one of theirs" : "for one of yours") : raises && m.step >= TOP ? `step ${TOP} is the highest` : m.asleep ? "asleep" : "not now" }),
   })));
 
 /** Where a key of the fight is let go, for whoever plays it by hand (client/index.tsx `gesture`): the place, and the one before it for a card that takes two. */
-export function dropOf(key: string): { readonly uid: string; readonly at: string; readonly first: string | null } | null {
+export function dropOf(key: string, /** It is somebody who sits down. */ seat = false): { readonly uid: string; readonly at: string; readonly first: string | null } | null {
   const [verb, uid, a, b] = key.split(":");
   if (verb !== "play" || uid === undefined) return null;
+  if (seat) return { uid, at: seatOf(Number(a)), first: null };
   return a === undefined ? { uid, at: TABLE, first: null } : b === undefined ? { uid, at: placeOf(Number(a)), first: null } : { uid, at: placeOf(Number(b)), first: placeOf(Number(a)) };
 }
 
@@ -48,6 +53,8 @@ const nthOf = (f: Fight, m: Man): string | null => ((each) => (each === undefine
 /** All the board shows of a moment. */
 export type Scene = {
   readonly f: Fight;
+  /** How many places his row has while somebody who could sit down on one is held (joins.ts); null: as many as sit there. */
+  readonly places: number | null;
   /** The turn as it would go, by END TURN or, with the pointer on it, by OVERTIME; null while something plays. */
   readonly turn: Turn | null;
   /** The same as it stands, where `turn` is of the board with something done to it. */
@@ -115,7 +122,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
     if (turn?.goes.has(m.id) === true) lines.push("Goes home this turn: every desk is taken, and somebody who signs needs this one.");
     if (hours > 0 && COUNTS.has(who.does)) lines.push("The number is for this one's turn: it counts what the others do before.");
     if (m.asleep) lines.push(m.cans > 0 ? "Sleeps today." : "Sleeps today: no can was left after the night.");
-    if (who.does === "interns" && f.crew.length + m.step > DESKS) lines.push(f.crew.length >= DESKS ? "No desk is free, so nobody comes." : `Only ${DESKS - f.crew.length === 1 ? "one desk is" : `${DESKS - f.crew.length} desks are`} free.`);
+    if (who.does === "interns" && freeSeats(f) < m.step) lines.push(freeSeats(f) < 1 ? "No desk is free, so nobody comes." : `Only ${freeSeats(f) === 1 ? "one desk is" : `${freeSeats(f)} desks are`} free.`);
     if (m.who === ME) lines.push("Press him and he sits down, and works no more.");
     else lines.push(m.cans === 0 ? "No can, so no more rounds in Overtime." : `${m.cans === 1 ? "One can: one more round" : `${m.cans} cans: ${m.cans} more rounds`} in Overtime.`);
   }
@@ -349,7 +356,7 @@ export function Board(props: { readonly s: Scene; readonly l: Lay; readonly wind
   const { s, l, pointed, onPoint, takes } = props, { f } = s, dot = useDot(l.phone ? 1 : 2);
   const band = (r: Rect, day: string): CSSProperties => at(r, { background: s.night ? "color-mix(in srgb, var(--ink) 70%, transparent)" : day, borderBottom: "3px solid var(--game-kerb)", boxSizing: "border-box", transition: "background .5s" });
   // A painted room has two floors of its own, and is left to be seen.
-  const tint = roomIsPainted(f.group) ? { theirs: 10, his: 15 } : { theirs: 34, his: 58 }, desks = f.crew.length;
+  const tint = roomIsPainted(f.group) ? { theirs: 10, his: 15 } : { theirs: 34, his: 58 }, desks = s.places ?? f.crew.length;
   const me = <Me looks={props.looks} h={l.figure * (l.phone && !f.sits ? 0.96 : 1)} dot={dot} sits={f.sits} pose={props.pose} act={props.act} sign={!l.phone} />;
   // Both rows in one list, so that whoever signs is the same somebody who walks over.
   const all = [...f.room.map((m, i) => ({ m, i, side: 1 as const, of: f.room.length })), ...f.crew.map((m, i) => ({ m, i, side: 0 as const, of: desks }))].sort((a, b) => a.m.id - b.m.id);
@@ -364,7 +371,7 @@ export function Board(props: { readonly s: Scene; readonly l: Lay; readonly wind
       {f.lift.length > 0 && <Building s={s} l={l} windows={props.windows} />}
       <Noise s={s} l={l} />
       <Lines f={s.then ?? f} l={l} />
-      {([0, 1] as const).map((side) => <Seats key={side} l={l} side={side} n={side === 0 ? desks : f.room.length} held={s.held?.side === side && (s.then !== null || affords(f)) ? s.held : null} />)}
+      {([0, 1] as const).map((side) => <Seats key={side} l={l} side={side} n={side === 0 ? f.crew.length : f.room.length} held={s.held?.side === side && (s.then !== null || affords(f)) ? s.held : null} />)}
       {all.map(({ m, i, side, of }) => <Somebody key={m.id} s={s} l={l} m={m} side={side} i={i} of={of} me={me} pointed={pointed === m.id && !s.playing} onPoint={onPoint} takes={!s.playing && canSeat(f, side, m) ? takes(m.id, side) : undefined} />)}
       {s.ghost !== null && cellOf(l, 0, desks, desks).x >= cellOf(l, 0, desks - 1, desks).x + cellOf(l, 0, 0, desks).w * 0.9 && <Somebody key="ghost" s={s} l={l} m={{ ...s.ghost, cans: 0 }} side={0} i={f.crew.length} of={desks} me={null} pointed={false} onPoint={() => {}} ghost />}
     </div>

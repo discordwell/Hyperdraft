@@ -48,7 +48,7 @@ export function tell(v: Fight, e: Ev, end: Fight): void {
     case "signs": ((m) => m !== undefined && (m.free = 0))(find(v, e.id)); break;
     case "join":
       gone(v, e.man.id);
-      v.crew.push({ ...e.man, rivals: [] });
+      v.crew.splice(e.to ?? v.crew.length, 0, { ...e.man, rivals: [] });
       break;
     case "home": gone(v, e.id); break;
     case "arrive": {
