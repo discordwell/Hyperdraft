@@ -16,15 +16,17 @@ import { swarms, type DepthsBeat } from './beats';
 import { areDown } from './descent';
 import { DEPTHS, DEPTH_NAMES, canFire, isBoat, sideOf, type Answer, type Card, type DepthsBoard, type Next, type Shot, type Side } from './board-state';
 import { Face, fetchPaintings } from './Face';
+import { FirstHand, TheyBegin, readsFirst } from './FirstHand';
+import { isTaught } from '../../memory';
 import { dearer, firesBack, forecast, risks, savedBy, type Risk } from './forecast';
 import { says } from './losses';
 import glassUrl from './paint/glass.webp?url';
-import { LOWEST, covers, nameAt, numbersOf, onHull, spread, tall, type Box, type Ringed, type Tags } from './scene/crowd';
+import { LOWEST, covers, nameAt, numbersOf, onHull, shownAt, spread, tall, type Box, type Ringed, type Tags } from './scene/crowd';
 import { fetchHulls, hullOf, hullUrl, outlineOf } from './scene/hulls';
 import { Berths, LIFTED, ON_ITS_WAY, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
 import { clamp, mix, type XY } from './scene/maths';
 import { Stage, type Errand, type Held, type Pose, type View } from './scene/stage';
-import { Again, Chart, Disc, Eye, Guard, Loss, ORDERS, Paid, Pennant, Plate, Star, To, Wreck } from './signs';
+import { Again, Chart, Disc, Down, Eye, Guard, Loss, ORDERS, Paid, Pennant, Plate, Star, To, Wreck } from './signs';
 
 type P = Play<DepthsBoard>;
 type Move = P['table']['moves'][number];
@@ -172,6 +174,21 @@ function useSpread(play: P, root: React.RefObject<HTMLElement>, stage: React.Ref
   });
   return lie;
 }
+/** A card of theirs that is held up stands in their water, where it covers least (`shownAt`); depths.css has it from here. */
+function useShown({ table }: P, root: React.RefObject<HTMLElement>, boats: readonly Berth[], m: Metrics) {
+  const id = table.shows?.id;
+  useLayoutEffect(() => {
+    const page = root.current?.closest<HTMLElement>('.t-table'), card = id === undefined ? undefined : (table.beat?.set?.[id] ?? table.coming?.board.cards[id] ?? table.board?.cards[id]) as Card | undefined;
+    if (!page || !card || !root.current) return;
+    const upright = m.phone && !m.lies, face = upright ? 132 : m.lies ? 112 : Math.min(250, Math.max(150, m.H * 0.22)), wide = upright ? 186 : m.lies ? 200 : 280, font = m.phone ? 17 : 23;
+    const words = (card.across ?? card.text ?? '').length, high = words ? Math.ceil((words * font * 0.47) / (wide - 26)) * font * 1.16 + 24 : 0;
+    const [w, h] = upright ? [Math.max(face, words ? wide : 0), face + high] : [face + (words ? wide : 0), Math.max(face, high)];
+    const own = root.current.getBoundingClientRect(), taken = [...root.current.querySelectorAll('.dp-foe, .dp-orders')].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => ({ x: r.left - own.left + r.width / 2, y: r.top - own.top + r.height / 2, w: r.width, h: r.height }));
+    const { x, y } = shownAt(w, h, boats, new Set([...(table.coming?.targets ?? []), id!]), (b) => (b as Berth).id, m, table.board?.light ?? 0, taken);
+    for (const [name, n] of [['x', x + own.left], ['y', y + own.top], ['face', face], ['wide', wide]] as const) page.style.setProperty(`--shown-${name}`, `${Math.round(n)}px`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, table.coming?.n, m]);
+}
 /** The side a card is let go at over the water, as near as a gap is looked for. */
 const sideAt = (x: number, m: Metrics): number => Math.round(clamp(x, m.left + 60, m.right - 60) / 12) * 12;
 /** What these signs cover together, on the board. */
@@ -261,6 +278,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   useEffect(() => { // the page has turned under what went down from the door
     if (!covered) areDown();
   }, [covered]);
+  const [first, setFirst] = useState<'reads' | 'they begin' | null>(() => (readsFirst(board, table, isTaught(table.page?.id ?? '')) ? 'reads' : null));
   const berths = useRef(new Berths()), spreads = useRef(() => {});
   const aside = useRef(-1), above = useRef(0);
   const { W, H } = useSize(root);
@@ -294,6 +312,17 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     };
   }, [board, m, goes, over, hangs]);
   if (gap) held!.lies = gap;
+
+  /** The boats that the order in the hand would launch, where each would lie. */
+  const planned = play.preview?.move.kind === 'play' ? play.preview.board as DepthsBoard : null;
+  const coming = useMemo(() => {
+    const news = planned ? planned.you.boats.filter((id) => !(id in board.cards)) : [];
+    let sea = board;
+    return news.flatMap((id) => {
+      sea = { ...sea, cards: { ...sea.cards, [id]: planned!.cards[id] }, you: { ...sea.you, boats: [...sea.you.boats, id] } };
+      return berths.current.lay(sea, m, id).get(id) ?? [];
+    });
+  }, [planned, board, m]);
 
   const usable = useMemo(() => new Set(table.moves.flatMap((x) => (x.source && x.why_not === null ? [x.source] : []))), [table.moves]);
   const beat = table.beat as DepthsBeat | null;
@@ -332,7 +361,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const lost = boats.length < laid.size;
 
   /** Whether there is a shot or a card left in this turn, or one could end it: diving and looking can be done nearly always. */
-  const left = table.yours && !board.shot && board.active === 'you' ? table.moves.some((x) => x.why_not === null && /^(fire|launch|play)$/.test(x.kind)) : null;
+  const left = table.yours && !beat && !sent && !board.shot && board.active === 'you' && table.moves.some((x) => x.kind === 'end') ? table.moves.some((x) => x.why_not === null && /^(fire|launch|play)$/.test(x.kind)) : null; // before there are moves nothing is said: it flared at the start of every turn (2026-12-29)
   const view: View = {
     m, light: board.light, held, focus, pointer, mine: board.active === 'you', asks: table.yours && !!shot?.seen,
     poses: new Map(boats.map((berth): [string, Pose] => [berth.id, {
@@ -423,6 +452,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const cost = mark && held?.finger ? dearer(may.get(held.id), held.card.left ?? 0) : undefined;
   const again = secondTap(play), taps = again === null ? null : aim === TABLE ? 'sea' : aim!.startsWith('thing:') ? aim!.slice(6) : held?.launches ? 'ghost' : 'step';
   const under = lens.armed && lens.over ? lens.over.targets[0] : taps === 'ghost' ? held!.id : taps; // the boat that the next tap is for
+  useShown(play, root, boats, m);
   const lie = useSpread(play, root, stage, boats, m, focus, held, under === null ? null : { id: under, by: lens.armed ? 'glass' : !!mark && held!.finger && under === held!.target ? 'finger' : 'ring' }, spreads);
   useSteps(root, stage, lie, held?.id, m);
   const mine = !!held && isBoat(held.card);
@@ -435,7 +465,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const nobody = board.active === 'foe' && (board.foe.unguarded || drone);
   return (
     <div
-      ref={root} className="dp" data-turn={board.active} data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-over={held && !mine && !held.launches && held.depth !== null ? '' : undefined} data-shot={shot ? '' : undefined} data-asks={asksThings ? '' : undefined} data-looks={play.preview?.move.kind === 'look' ? '' : undefined} data-lost={lost ? '' : undefined} data-left={left === true ? '' : undefined} data-done={left === false ? '' : undefined}
+      ref={root} className="dp" data-turn={board.active} data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-over={held && !mine && !held.launches && held.depth !== null ? '' : undefined} data-shot={shot ? '' : undefined} data-asks={asksThings ? '' : undefined} data-looks={play.preview?.move.kind === 'look' ? '' : undefined} data-first={first === 'reads' ? '' : undefined} data-finds={beat?.kind === 'found' ? '' : undefined} data-lost={lost ? '' : undefined} data-left={left === true ? '' : undefined} data-done={left === false ? '' : undefined}
       onPointerOver={(e) => point(e.pointerType === 'mouse' ? e.target as Element : null)} onPointerLeave={() => point(null)}
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px`, '--answer': `${m.answer}px` } as CSSProperties}
     >
@@ -457,6 +487,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
           </Place>
         );
       })}
+      {coming.map(({ id, x, y, long, card }) => <img key={id} className="dp-coming" src={hullUrl(hullOf(card))} alt="" style={{ left: x - long / 2, top: y - (hullOf(card).line * long * hullOf(card).h) / hullOf(card).w, width: long }} />)}
       <Sun board={board} m={m} />
       {DEPTHS.map((d) => board.depths[d].flare && <span key={d} className="dp-star" style={{ left: m.lead, top: d ? m.band[d] : m.water + 26 }} role="img" aria-label={`A Star Shell at ${depthName(d)}`} data-say="A Star Shell lights this depth until the next turn of who played it: both sides see what lies here."><Star /></span>)}
       <Goes beat={beat?.kind === 'goes' || beat?.unseen ? beat : null} who={table.coming?.by ?? 'you'} ms={table.beatMs} el={play.el} stage={stage} />
@@ -507,7 +538,9 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       <Orders side={board.foe} who="foe" beat={beat} />
       <Foe />
       <Purse held={held} lens={lens} />
-      <Hand className="dp-hand" fan={m.phone ? 10 : 7}>{(c) => <Face id={c.id} card={play.card(c.id)} size="hand" />}</Hand>
+      {first === 'reads' && <FirstHand m={m} onDone={() => setFirst(board.active === 'foe' ? 'they begin' : null)} />}
+      {first === 'they begin' && <TheyBegin onDone={() => setFirst(null)} />}
+      <Hand className="dp-hand" fan={m.phone ? 10 : 7} above={!m.phone}>{(c) => <Face id={c.id} card={play.card(c.id)} size="hand" />}</Hand>
       <Controls className="dp-controls" />
     </div>
   );
@@ -572,6 +605,14 @@ function Rider({ stage, of, at, className = '', children }: { stage: React.RefOb
     return () => s.follow(of, null);
   });
   return <div ref={own} className={`dp-rider ${className}`}>{children}</div>;
+}
+
+/** What an order in the hand would do to this boat, where the board does not say it by itself: what a doctrine gives each of mine, and whom of theirs it keeps from stepping in. */
+function orderAt({ name = '' }: Card, mine: boolean, card: Card, unguards: boolean): ReactNode {
+  if (unguards || name === 'Air Cover') return mine ? null : <Guard who="nobody" />;
+  if (!mine) return null;
+  if (name === 'Black Sea Doctrine') return card.seen ? null : <Plate is="power">1</Plate>;
+  return name.endsWith('Doctrine') || name === 'Twin Screws' ? ORDERS[name]?.(false, true) ?? null : null;
 }
 
 /** What a shot under a finger comes to, over the finger: their hull and what is left of it, and what my boat may lose if somebody steps in. */
@@ -640,13 +681,15 @@ function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, grows, s
   const gives = !!hold && !mine && !spot && !meant && open(`place:depth_${b.depth}`); // a boat pulled to that depth goes there, and is not held up by a hull it cannot fire at, nor by the numbers on it
   const shares = spot && !mine && open(`place:depth_${b.depth}`);
   const numbers = b.seen !== 'dark' && typeof card.left === 'number';
-  const { now, then: will, went, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = will ?? went;
+  const { now: counts, then: will, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = came ? null : will, now = came ? card.left : counts; // the blow has struck: the number is there, and nothing is foreseen any more
   const lit = b.depth <= (table.board?.light ?? 0), helpless = nobody && !!card.loaded && !card.keys?.includes('Aircraft');
   const seen = mine ? preview?.change(`${id}.seen`)?.to : undefined; // what the move in the hand would make of it
   const sure = then ?? card.left ?? 0; // only what is worse than that is worth a word
   const perhaps = dearer(may, sure);
   const loads = mine && card.loaded === false && preview?.change(`${id}.loaded`)?.to === true ? (preview.board as DepthsBoard).cards[id] : undefined; // an order was held over a boat that it would load, and nothing on her changed (2026-12-28)
-  const becomes = preview && PLACES.test(preview.move.kind) ? preview.change(`${id}.power`)?.to : undefined; // at another depth, or beside another boat, it is as strong as that
+  const order = preview?.move.kind === 'play' ? table.board!.cards[preview.move.source!] as Card : undefined, deeper = order && card.kind === 'boat' ? preview!.change(`${id}.depth`)?.to : undefined;
+  const does = order && !deeper && card.kind === 'boat' ? orderAt(order, mine, card, !!(preview!.board as DepthsBoard).you.unguarded && !table.board!.you.unguarded) : null; // an order that needs no target showed its price and nothing of what it would do (2026-12-29)
+  const becomes = preview && (order || PLACES.test(preview.move.kind)) ? preview.change(`${id}.power`)?.to : undefined; // at another depth, or beside another boat, it is as strong as that
   return (
     <Thing
       id={id} className="dp-boat" data-own-way="" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-comes={sinks ? '' : undefined} data-flag={card.flagship ? '' : undefined}
@@ -660,10 +703,11 @@ function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, grows, s
         {guards !== undefined && <Guard who={later ? 'later' : !guards ? 'may' : own ? 'back' : 'can'} data-say={guardSays(guards, guards?.hull_left[id] === 0, own, later)} />}
         {mine && helpless && <Guard who="nobody" data-say="It cannot step in: nobody can guard against their shots this turn." />}
         {stepsIn !== undefined && <Guard key={`${stepsIn}`} who="can" data-goes={stepsIn ? undefined : ''} data-say="It can step in on their turn. Once it has fired, it cannot." />}
+        {(typeof deeper === 'number' || does) && <span className="dp-would">{typeof deeper === 'number' ? <><Down up={deeper < (card.depth ?? 0)} /><Pennant depth={deeper} /></> : does}</span>}
         {numbers && (
           <span className="dp-hull" data-came={came ? '' : undefined} role="img" aria-label={`Hull ${now}${changes ? `, would be ${will}` : ''}`}>
             <Plate is="hull" foe={!mine} max={card.hull}>{now}</Plate>
-            {comes !== null && <><To /><Plate is="hull" foe={!mine} max={card.hull} then={comes > (now ?? 0) ? 'more' : comes > 0 ? 'less' : 'none'} went={!changes}>{comes}</Plate></>}
+            {comes !== null && <><To /><Plate is="hull" foe={!mine} max={card.hull} then={comes > (now ?? 0) ? 'more' : comes > 0 ? 'less' : 'none'}>{comes}</Plate></>}
             {perhaps && <><To /><span className="dp-maybe" data-say={`If ${perhaps.ours ? 'yours fires back' : 'another boat steps in'}, this one ${perhaps.left === 0 ? 'sinks' : perhaps.left === null ? 'may be hit' : `may be left with ${perhaps.left} hull`}.${perhaps.open && perhaps.left !== null ? ' A dark boat may do worse.' : ''}`}><Plate is="hull" maybe>{perhaps.left === 0 ? <Skull /> : perhaps.left ?? '?'}</Plate></span></>}
           </span>
         )}

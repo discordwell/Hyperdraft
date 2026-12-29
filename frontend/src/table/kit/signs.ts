@@ -10,7 +10,7 @@ const BIG = 0.3; // of the window: a box as large as that is only what holds the
 const EDGE = { finger: 6, mouse: 2 }; // px around it that still are the sign
 const NAMED = 'button, [role=button], [role=switch], [role=img], .t-stat'; // told under a pointer by their name alone
 const SMALL = 9000; // square px: so is what is no larger than a number and its icon; an empty place of the board that has only a name tells it to a finger
-const NO_SIGN = '[data-hand], [role=dialog], [role=radiogroup], h1, h2, h3, .t-board, .t-read *, .t-note *, .t-choice-row, form, .t-record *, .t-record-guest'; // (the marks of your matches tell of themselves: `YourRecord.tsx`)
+const NO_SIGN = '[data-hand], [role=dialog], [role=radiogroup], h1, h2, h3, .t-board, .t-read *, .t-note *, .t-choice-row, form, .t-record, .t-record *, .t-record-guest, .t-record-deck'; // (the marks of your matches tell of themselves: `YourRecord.tsx`)
 const HUSHED = 'data-titled'; // a title for as long as the mouse is on it (`hushed`)
 const PANEL = '.t-sheet, .t-choice, .t-read, .t-shade, .t-ending'; // what lies over the board: nothing behind it is told of
 

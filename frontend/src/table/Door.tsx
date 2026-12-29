@@ -56,7 +56,7 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
   });
   const [you, setYou] = useState(was.you);
   const [foe, setFoe] = useState(was.foe);
-  // Where nobody has chosen the other deck, Hard puts one of the two that answer yours beside it, by the toss (`Deck.answers`; the owner's own decision, 2026-12-29).
+  // Where nobody has chosen the other deck, Hard puts one of the two that answer yours beside it, by the toss (`Deck.answers`; decided by the coordinator, 2026-12-29).
   const toss = (deck: string) => { const two = served.decks.find((d) => d.id === deck)?.answers ?? []; return two[Math.floor(Math.random() * two.length)] as string | undefined; };
   const [own, setOwn] = useState(!!(was as { own?: boolean }).own), [dealt, setDealt] = useState(() => toss(was.you)), [over, setOver] = useState<Level | null>(null);
   const against = (level: Level) => (level === 'hard' && !own && dealt ? dealt : foe), shown = over ?? was.level;
