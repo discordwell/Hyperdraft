@@ -113,7 +113,9 @@ const SPARKS: Partial<Record<Type, Voice>> = {
   }, 2),
   Lightning: voice(380, 'light', (s) => {
     s.burst({ at: 0, dur: 0.05, type: 'highpass', freq: 2200, attack: 0.0004 });
-    s.grains({ at: 0.02, span: 0.3, count: 22, dur: [0.001, 0.005], freq: [1800, 7000], q: 1.5, db: [-14, 0], accel: 1.4 });
+    s.grains({ at: 0.02, span: 0.3, count: 30, dur: [0.002, 0.008], freq: [1500, 6000], q: 1.3, db: [-12, 0], accel: 1.4 });
+    s.chain(s.osc('sawtooth', 210, 0, 0.26, 96), s.filter('bandpass', 1300, 0.9), s.env(0, 0.002, 0.26, 0.9));
+    thud(s, 0, 170, 0.12, 0.6);
   }, 2),
   Psychic: voice(520, 'light', (s) => { glass(s, 0, 880, 0.42); glass(s, 0.02, 1318, 0.34, 0.6); }, 2),
   Darkness: voice(460, 'light', (s) => s.chain(s.osc('sawtooth', 190, 0, 0.4, 55), s.filter('lowpass', 1100, 1.4, { to: 200, at: 0, until: 0.4 }), s.env(0, 0.004, 0.42, 0.9)), 2),
@@ -126,7 +128,7 @@ const PLACE: Record<string, string> = { 'Beach Court': 'shore', 'Festival Ground
 
 const DEEP = 170, LIGHT = 50; // a blow of so much is a great one; of so little, a graze
 /** What only they have to do with is heard from beside the court. */
-const BESIDE = -5;
+const BESIDE = -3;
 const side = (id: string | undefined, b: PokemonBoard): number => (!id ? 0 : id === b.you.active || b.you.bench.includes(id) ? -0.35 : 0.35);
 
 const shines = (used: 'Item' | 'Supporter'): Cue => ({ voice: used === 'Item' ? 'item' : 'supporter', after: USED_MS / 1000 });
@@ -143,7 +145,7 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
       if (!n) return [{ voice: 'blocked', pan }, ...(b.held && b.held !== b.on ? [{ voice: `cast${m.before.cards[b.held]?.type ?? 'Colorless'}`, pan, gain: -7 }] : [])]; // and who holds it off
       const yours = !!b.on && pan < 0;
       const blow: Cue = { voice: n >= DEEP ? 'slam' : n <= LIGHT && !yours ? 'graze' : 'hit', pan, gain: n >= DEEP ? Math.min(2, (n - DEEP) / 60) : (n - 110) / 40 }; // the least that falls on you is a hit
-      return [blow, ...(b.type && SPARKS[b.type] ? [{ voice: `spark${b.type}`, pan, gain: n <= LIGHT ? -4 : 0 }] : []), ...(yours ? [{ voice: 'hurt', after: 0.05, gain: n > LIGHT ? 0 : -4 }] : [])];
+      return [blow, ...(b.type && SPARKS[b.type] ? [{ voice: `spark${b.type}`, pan, gain: n <= LIGHT ? -4 : 0 }] : []), ...(yours ? [{ voice: 'hurt', after: 0.05, gain: n > LIGHT ? -3 : -6 }] : [])];
     }
     case 'counters': case 'poison': case 'burn': case 'recoil': return [{ voice: 'counter', pan, gain }];
     case 'heal': return [{ voice: 'heal', pan, gain }];
@@ -202,7 +204,7 @@ export default {
     }),
     grows: voice(520, 'works', (s) => gathers(s, 0.48, [220, 330, 495, 742]), 2), // it evolves: light gathers in it, and breaks off where it opens
     growsLast: voice(760, 'light', (s) => { gathers(s, 0.72, [147, 220, 330, 495, 742]); s.grains({ at: 0.1, span: 0.6, count: 26, dur: [0.004, 0.012], freq: [2400, 6400], q: 2.4, db: [-26, -12], accel: 0.6 }); }, 2),
-    opens: voice(1000, 'prize', (s) => {
+    opens: voice(680, 'prize', (s) => {
       thump(s, 0, 130, 0.22, 0.8);
       s.burst({ at: 0, dur: 0.34, type: 'bandpass', freq: 5200, to: 1500, q: 0.7, attack: 0.002, peak: 0.4 });
       for (const f of [440, 660, 990]) glass(s, 0, f, 0.7, 0.42);
@@ -294,7 +296,7 @@ export default {
       s.from(0.8, () => { for (const at of [2.6, 3.1, 3.45, 22, 22.42, 23.3]) s.tone({ type: 'sine', freq: s.vary(205, 0.05), to: 120, at, dur: 0.12, peak: 0.3 }); }); // a ball on another court
       s.strew(3, (at) => s.from(s.between(-0.8, 0.8), () => s.grains({ at, span: 1.6, count: 40, dur: [0.01, 0.04], freq: [2200, 5200], q: 0.8, db: [-38, -27] }))); // leaves
     } },
-    shore: { seconds: 41, tail: 5, level: -17, draw(s) {
+    shore: { seconds: 41, tail: 5, level: -18, draw(s) {
       s.air({ type: 'lowpass', freq: 640, peak: 0.48, sways: { times: 4, by: 0.25 } });
       s.strew(6, (at, i) => s.from(i % 2 ? 0.4 : -0.4, () => { // a wave comes in and runs out
         s.chain(s.noise(at, 5), s.filter('bandpass', 500, 0.5, { to: 1300, at, until: at + 2 }), s.swell(at, 1.9, 0.2, 2.6, 0.42));
@@ -322,10 +324,10 @@ export default {
     } },
     /** One of the two has a Prize card or two left: the people hold their breath, and a low note comes and goes. */
     close: { seconds: 43, level: -24, draw(s) {
-      s.air({ type: 'bandpass', freq: 480, q: 0.7, peak: 0.2, sways: { times: 4, by: 0.45, moves: 0.15 } }); // nobody on the stands sits any more
-      s.strew(3, (at, i) => drone(s, at, [147, 131, 110][i], 5, 0.26));
-      s.strew(5, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => crowd(s, at, 1.6, 0.4, 1.8, s.between(420, 620), 0.4)));
-      s.strew(4, (at) => { for (const [late, peak] of [[0, 0.5], [0.24, 0.32]]) s.tone({ type: 'sine', freq: 74, to: 52, at: at + late, dur: 0.26, attack: 0.012, peak }); }); // a heart, not all the time
+      s.air({ type: 'bandpass', freq: 480, q: 0.7, peak: 0.34, sways: { times: 4, by: 0.35, moves: 0.15 } }); // nobody on the stands sits any more
+      s.strew(3, (at, i) => drone(s, at, [147, 131, 110][i], 5, 0.16));
+      s.strew(5, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => crowd(s, at, 1.6, 0.4, 1.8, s.between(420, 620), 0.26)));
+      s.strew(4, (at) => { for (const [late, peak] of [[0, 0.26], [0.24, 0.17]]) s.tone({ type: 'sine', freq: 74, to: 52, at: at + late, dur: 0.26, attack: 0.012, peak }); }); // a heart, not all the time
     } },
   },
   room(at) {
