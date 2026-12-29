@@ -35,9 +35,9 @@ function comesMs(who: Who, place: PlaceName, at: Layout): number {
 /** A round is over: so long after its last cat lies down the next one is rung in, ms. Until then what it brought flies to the houses. */
 export const RINGS_MS = 460;
 /** And so long nothing of theirs begins, in parts of the pace: until the last number in your hand has been turned over, or the points are on their plates, and a breath. */
-export function rests({ board }: Step<CatsBoard>, before: CatsBoard): number {
+export function rests({ board, beats }: Step<CatsBoard>, before: CatsBoard): number {
   if (board.turn <= before.turn || board.phase === 'over') return 0;
-  const { hand } = board.you, turned = board.you.couch_better === before.you.couch_better ? 0 : 330 + 75 * (hand.length - 1), paid = board.you.score === before.you.score && board.foe.score === before.foe.score ? 0 : 560;
+  const { hand } = board.you, turned = board.you.couch_better === before.you.couch_better ? 0 : 330 + 75 * (hand.length - 1), paid = board.you.score === before.you.score && board.foe.score === before.foe.score ? 0 : 560 + (beats[beats.length - 1]?.kind === 'moves' ? 420 : 0); // many who were sent one after another are summed up last (`SENT_MS`)
   return (Math.max(RINGS_MS - 60, turned, paid) + 190) / PACE_MS;
 }
 /** From where they sat, the one that won jumps over to the other first, ms. */

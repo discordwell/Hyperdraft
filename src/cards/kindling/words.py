@@ -31,13 +31,13 @@ _AIM = {
 _WHEN = {
     "fed": "Each time it is fed: ", "grown": "When it becomes this: ", "grown up": "When it grows up: ", "fall": "When it falls: ",
     "felled": "When its attack makes an enemy fall: ", "came": "When it comes to the front: ", "foe came": "When an enemy comes to the front across from it: ",
-    "dawn": "At the start of your turn: ", "laid": "When you lay it: ", "charm": "Each time you play a charm: ",
+    "dawn": "At the start of your turn: ", "laid": "When you lay it: ", "charm": "After each charm you play: ",
     "any fall": "When any creature falls: ", "once": "Once a turn: ",
 }
 _IF = {
     "foe hurt": "if the enemy in front is hurt", "foe bigger": "if the enemy in front is larger",
     "just came": "if it came to the front this turn", "one fell": "if one of yours fell since your last turn",
-    "unlit": "if it is on the bench and holds no light", "bench": "if this one is on the bench", "front": "if this one is in front",
+    "unlit": "if it is on the bench and holds no light", "bench": "if this one is on the bench", "front": "if this one is in front by then",
 }
 _ALWAYS = {
     "claws": "Its attacks do {n} more damage.", "free step": "It steps back for free.", "health": "It has {n} more health.",

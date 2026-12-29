@@ -104,6 +104,9 @@ export default defineGame<McBoard>({
   again: (id, _, touch) => touch && id === 'sword', // it goes nowhere; for a finger the big button says "Craft", where a wooden sign lay over materials and hand and did not look like a button (28 December 2026)
   // Whom a Skinwalker becomes, where a Wall goes up: Undo takes it back. A finger sees first what comes of it.
   atOnce: (move, { asked }, touch) => !touch && !move.chance && asked?.seat === 'you',
+  // a step to the next lane is on the big button once it is shown, as a dig and a strike are
+  fires: ({ kind }) => kind === 'step' || undefined,
+  pickWord: ({ kind }) => (kind === 'step' ? 'Step' : undefined),
   showsFirst: true, // with one free square a card was played by the touch that shows it where there are two
   // A pile that is pressed: you go and mine there, or if you cannot, a worker who stands there.
   comesFor: (place, moves, board) => {

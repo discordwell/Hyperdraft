@@ -12,7 +12,7 @@ export function Under({ of }: { of: string }) {
   if (!held.length) return null;
   return (
     <span className="mx-under">
-      {held.slice(-MOST).map((id, i) => <span key={id} data-look={id} data-own-touch="" style={{ '--nth': i } as CSSProperties} onClick={(e) => { e.stopPropagation(); look(id, true, e.currentTarget); }}><Face id={id} card={board.cards[id]} size="tiny" /></span>)}
+      {held.slice(-MOST).map((id, i) => <span key={id} data-look={id} data-lies-open={id /* from here it goes home to a hand once its keeper has fallen */} data-own-touch="" style={{ '--nth': i } as CSSProperties} onClick={(e) => { e.stopPropagation(); look(id, true, e.currentTarget); }}><Face id={id} card={board.cards[id]} size="tiny" /></span>)}
       {held.length > MOST && <b data-say={`${held.length} cards lie in exile with it.`}>{held.length}</b>}
     </span>
   );
