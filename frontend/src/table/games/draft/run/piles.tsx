@@ -1,7 +1,7 @@
 /** Cards in stacks by what they cost, as people lay out a deck on a table: the names showing, the curve to be seen. */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Painting, unpack, unpacked } from '../../../kit';
-import { COLOURS, Cost, MagicFace, drawn, frameOf, type Colour } from '../../../magic';
+import { COLOURS, Cost, Anew, drawn, frameOf, type Colour } from '../../../magic';
 import type { Lists, PackCard } from './api';
 import { SLICE } from './feel';
 import type { Does } from './reading';
@@ -47,7 +47,7 @@ export function Stacks({ names, cards, fresh = [], ghost, width, height, whole =
             {column.map((n, i) => (
               <div key={n} {...asCard(n)} className="dr-card" data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined}
                 data-ghost={n === ghost ? '' : undefined} style={{ '--i': i } as CSSProperties}>
-                <MagicFace id={n} card={cards[n]} size="hand" />
+                <Anew id={n} card={cards[n]} size="hand" />
               </div>
             ))}
           </div>
@@ -88,7 +88,7 @@ export function Lines({ names, cards, columns, fresh = [], ghost, marks, lit = [
       {names.map((n) => (
         <div key={n} {...asCard(n)} {...asMeant(lit, n)} className="dr-line" style={lengthOf(n, cards[n])} data-does={marks?.[n] ?? undefined} data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined} data-ghost={n === ghost ? '' : undefined} data-frame={frameOf(cards[n])}>
           <Painting art={drawn(cards[n].art)} width={SLICE} /><b>{n}</b><Cost of={cards[n].cost} />
-          <div className="dr-whole" aria-hidden><MagicFace id={n} card={cards[n]} size="large" /></div>
+          <div className="dr-whole" aria-hidden><Anew id={n} card={cards[n]} size="large" /></div>
         </div>
       ))}
     </div>
@@ -133,7 +133,7 @@ function Slice({ name, card, fresh, ghost }: { name: string; card: PackCard; fre
     <div {...asCard(name)} className="dr-slice" data-frame={frameOf(card)} data-glide={ghost ? undefined : name} data-fresh={fresh ? '' : undefined}
       data-ghost={ghost ? '' : undefined} data-bare={has === art ? undefined : ''}>
       {has === art && <Painting art={art} width={SLICE} />}
-      <div className="dr-whole" aria-hidden><MagicFace id={name} card={card} size="large" /></div>
+      <div className="dr-whole" aria-hidden><Anew id={name} card={card} size="large" /></div>
     </div>
   );
 }

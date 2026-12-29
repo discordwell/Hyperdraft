@@ -1,7 +1,7 @@
 /** The packs going round: tear one open, take two, hand on the rest, and watch what comes from the other side. */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { isAside } from '../../../aside';
-import { MagicFace, Pip } from '../../../magic';
+import { Anew, Pip } from '../../../magic';
 import { Back, Booster, Cloth, Disc, PeopleDefs, Person, Tag } from '../car';
 import { say } from '../../../audio';
 import { Theirs } from './Theirs';
@@ -312,7 +312,7 @@ function Packet({ run, onOpen, meant }: { run: Picking; onOpen: (from?: DOMRect)
         }}
         onPointerCancel={() => { rip.current.x = null; }}
         aria-label="Tear the pack open">
-        <Wrap nth={run.round as 1 | 2 | 3} top={torn && <MagicFace id={run.pack[FULL - 1]} card={run.cards[run.pack[FULL - 1]]} size="large" />} />
+        <Wrap nth={run.round as 1 | 2 | 3} top={torn && <Anew id={run.pack[FULL - 1]} card={run.cards[run.pack[FULL - 1]]} size="large" />} />
       </button>
     </div>
   );
@@ -331,12 +331,12 @@ function Pack({ run, taken, told }: { run: Picking; taken: string[]; told: Told 
       <div key={run.picks.made} className="dr-pack-cards">
         {run.pack.map((n, i) => (taken.includes(n) ? <span key={n} className="dr-hole" /> : (
           <div key={n} {...asCard(n, `Take ${n}`)} {...asMeant(told?.lit ?? [], n, told?.cost ? 'cost' : '')} className="dr-pack-card" data-grows="" data-pack-card="" data-glide={n} style={from(i)}>
-            <MagicFace id={n} card={run.cards[n]} size="large" />
+            <Anew id={n} card={run.cards[n]} size="large" />
           </div>
         )))}
       </div>
       {run.gone.length > 0 && (
-        <div className="dr-went"><GoneOf count={run.gone.length} watch={run.guest !== null} />{run.gone.map((n) => <div key={n} {...asCard(n)} className="dr-went-card"><MagicFace id={n} card={run.cards[n]} size="tiny" /></div>)}</div>
+        <div className="dr-went"><GoneOf count={run.gone.length} watch={run.guest !== null} />{run.gone.map((n) => <div key={n} {...asCard(n)} className="dr-went-card"><Anew id={n} card={run.cards[n]} size="tiny" /></div>)}</div>
       )}
     </div>
   );
