@@ -86,7 +86,17 @@ async function pulls(game, name, part, rests) {
       await go(...spot); await wait(150); await touch('touchEnd'); await wait(900)
       const then = await heldNow(page), made = sent.slice(had)
       if (over === 'nothing') say(game, `${name}, let go over the hand: goes back, nothing is played`, made.length || then.how ? 'WRONG' : 'ok', made.length || then.how ? JSON.stringify({ then, made }) : '')
-      else say(game, `${name}, let go over a place: ${made.length ? `plays ${made[0]}` : then.how === 'click' || then.how === 'tap' ? 'asks what comes next' : 'goes back'}`, then.how === 'drag' ? 'WRONG' : 'ok', then.how === 'drag' ? JSON.stringify(then) : '')
+      else if (made.length || then.how) say(game, `${name}, let go over a place: ${made.length ? `plays ${made[0]}` : 'asks what comes next'}`, then.how === 'drag' ? 'WRONG' : 'ok', then.how === 'drag' ? JSON.stringify(then) : '')
+      else { // it went back: does it from there too when nothing was open?
+        await calm()
+        const own = await page.evaluate((id) => { const e = document.querySelector(`[data-hand] [data-thing="${CSS.escape(id)}"]`), r = e?.getBoundingClientRect(); if (!r) return null; for (let y = r.top + 6; y < Math.min(innerHeight, r.bottom) - 4; y += 6) for (let x = r.left + 5; x < r.right - 4; x += 5) if (document.elementFromPoint(x, y)?.closest('[data-thing]') === e) return [x, y]; return null }, at.card)
+        if (!own) say(game, `${name}, let go over a place: goes back`, 'WRONG', 'and without a description it could not be tried')
+        else {
+          await touch('touchStart', ...own); await go(width / 2, height * 0.42); await go(...spot); await wait(150); await touch('touchEnd'); await wait(900)
+          const plain = sent.slice(had).length > 0 || !!(await heldNow(page)).how
+          say(game, `${name}, let go over a place: goes back${plain ? '' : ', as it does when nothing was open'}`, plain ? 'WRONG' : 'ok', plain ? `pulled out of the hand it plays there: ${sent.at(-1)}` : '')
+        }
+      }
       await calm()
     }
   } finally { await close() }
