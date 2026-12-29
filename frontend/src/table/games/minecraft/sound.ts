@@ -135,7 +135,7 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
     case 'die': {
       const gone = Object.keys(before.cards).filter((k) => beat.set && standsIn(before, k) && !standsIn(after, k)).map((k) => before.cards[k])[0];
       if (gone?.keywords?.includes('Bed')) return [{ voice: 'splinter', gain: 3 }, { voice: 'slam', gain: 1 }]; // nobody wakes in it any more; what comes then the board says itself (`toll`, `rend`)
-      return [...blast, { voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
+      return [...blast, ...(beat.breathed ? [{ voice: 'slam', gain: 2 }, { voice: 'burn', gain: 2 }] : []), { voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
     }
     case 'dark': return blast.length ? blast : [{ voice: 'snuff' }, ...(Object.keys(before.cards).some((k) => standsIn(before, k) && !standsIn(after, k)) ? [{ voice: 'splinter', gain: -4 }] : [])];
     case 'light': return [{ voice: 'kindle', after: still() ? 0 : TOSS_MS / 1000 }]; // where it was thrown
@@ -145,7 +145,7 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
     case 'heal': return [{ voice: 'heal', pan }];
     case 'wake': return [{ voice: 'wake', pan }, { voice: 'splinter', gain: -3, after: still() ? 0 : WAKE_MS.breaks / 1000, pan }];
     case 'sky': return [{ voice: after.clock.fog && !before.clock.fog ? 'mist' : after.clock.now === 'night' ? 'dusk' : 'dawn' }];
-    case 'come': return arrives(before, after);
+    case 'come': return [...arrives(before, after), ...(beat.breathes ? [{ voice: 'spits', gain: 5, after: 0.95 }] : [])];
     case 'step': return [{ voice: 'steps' }];
     case 'gain': return [{ voice: beat.stolen ? 'pocket' : 'dig', pan }];
     case 'rob': return [{ voice: 'snatch', pan }];
@@ -229,7 +229,7 @@ export default {
     graze: voice(230, 'light', (s) => { weight(s, 0, 160, 0.12, 0.7); s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: s.vary(1700, 0.08), q: 0.7, attack: 0.003, peak: 0.7 }); s.tone({ type: 'triangle', freq: s.vary(290, 0.06), to: 160, at: 0, dur: 0.12, attack: 0.002, peak: 0.9 }); }),
     hit: voice(380, 'blow', (s) => { blow(s, 0.4); s.grains({ at: 0.05, span: 0.2, count: 7, dur: [0.008, 0.024], freq: [500, 2200], q: 1.2, db: [-24, -13], accel: 0.7 }); }),
     slam: voice(760, 'great', (s) => { blow(s, 1); s.burst({ at: 0.06, dur: 0.6, type: 'lowpass', freq: 420, to: 110, attack: 0.03, peak: 0.6 }); s.grains({ at: 0.03, span: 0.5, count: 20, dur: [0.008, 0.024], freq: [500, 2200], q: 1.2, db: [-20, -9], accel: 0.6 }); }),
-    roar: voice(900, 'blow', (s) => roar(s, 0.85), 2),
+    roar: voice(900, 'great', (s) => roar(s, 0.85), 2), // it was softer than a scratch
     hurt: voice(480, 'great', (s) => { blow(s, 0.8); s.tone({ type: 'triangle', freq: 220, to: 104, at: 0.01, dur: 0.3, attack: 0.006, peak: 0.5 }); }),
     blocked: voice(280, 'light', (s) => { stone(s, 0, 0.8, 5); wood(s, 0, 300, 0.7); weight(s, 0, 140, 0.13, 0.8); }),
     block: voice(200, 'works', (s) => { stone(s, 0, 0.6, 2); weight(s, 0, 160, 0.08, 0.3); }),
