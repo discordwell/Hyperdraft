@@ -7,6 +7,7 @@ import { bell, bubble, creak, drone, embers, flame, glass, knock, note, paper, s
 import type { Synth } from '../../audio/synth';
 import { sideOf } from './beat';
 import { BLOWS, type Sprite } from './blows';
+import { burstOf, type Burst } from './strikes';
 import type { Card, KinBoard, Light } from './types';
 
 const v = (ms: number, level: Rung, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -104,7 +105,7 @@ const voices: Record<string, Voice> = {
     }
   }, 2),
   /** Their small ones, from one foot to the other, while they choose who goes to the front. */
-  stirs: v(130, 'stirs', (s) => {
+  stirs: v(200, 'stirs', (s) => {
     cloth(s, 0, 0.6);
     cloth(s, 0.055, 0.4);
     paper(s, 0.01, 0.06, 1300, 2200, 0.35);
@@ -268,6 +269,38 @@ const voices: Record<string, Voice> = {
     struck(s, { at: 0, f: s.vary(620, 0.04), ring: 0.26, peak: 0.8, dull: 1.3 });
     wood(s, 0, 240, 0.7, 0.1);
   }, 2),
+  // The burst where a blow of one of the vast lands: under `slam`, for half a second.
+  ...(Object.fromEntries(Object.entries({
+    fire: (s) => {
+      flame(s, 0, 0.7, 82, 1.3);
+      s.burst({ at: 0, dur: 0.5, type: 'lowpass', freq: 900, to: 180, q: 0.6, attack: 0.004, peak: 1.2 });
+      embers(s, 0.02, 0.6, 24, 0.8);
+    },
+    rain: (s) => {
+      splash(s, 0, 0.6, 1500, 300, 1.2, 9);
+      s.burst({ at: 0, dur: 0.45, type: 'lowpass', freq: 520, to: 160, q: 0.6, attack: 0.004, peak: 1.4 });
+      for (let i = 0; i < 5; i++) bubble(s, 0.28 + i * 0.07, s.between(420, 900), 0.2);
+    },
+    leaf: (s) => {
+      crumple(s, 0, 0.55, 42, 1, 900);
+      breath(s, 0, 0.6, 420, 1900, 1);
+      creak(s, 0.04, 0.3, 90, 0.7);
+    },
+    sun: (s) => {
+      tines(s, ['D4', 'F#4', 'A4', 'D5'], 0, 0.012, 0.8, 0.9);
+      s.burst({ at: 0, dur: 0.5, type: 'bandpass', freq: 2600, to: 5200, q: 0.7, attack: 0.004, peak: 0.5 });
+      s.brushed(note('D3'), 0, 0.6, 0.7);
+    },
+    moon: (s) => {
+      for (const [name, peak] of [['D4', 1], ['A4', 0.7], ['E5', 0.4]] as const) glass(s, 0, note(name), 0.8, peak);
+      breath(s, 0, 0.7, 1300, 240, 0.8);
+    },
+    brass: (s) => {
+      struck(s, { at: 0, f: s.vary(147, 0.03), ring: 0.7, peak: 1, dull: 0.9 });
+      struck(s, { at: 0.004, f: s.vary(392, 0.03), ring: 0.4, peak: 0.5, dull: 1.1 });
+      for (let i = 0; i < 6; i++) wood(s, 0.09 + i * 0.055, s.vary(620, 0.05), 0.5 - i * 0.06, 0.04); // its wheels run on
+    },
+  } satisfies Record<Burst, (s: Synth) => void>).map(([of, draw]) => [`giant.${of}`, v(900, 'light', (s) => s.hall(0.6, 1500, -13, () => draw(s)), 1)]))),
   hush: v(480, 'works', (s) => breath(s, 0, 0.44, 1300, 360), 2),
   // ---- candles
   /** One of theirs goes out. */
@@ -365,9 +398,10 @@ const voices: Record<string, Voice> = {
     for (let i = 0; i < 6; i++) breath(s, i * 0.05, 0.14, 500 + 90 * i, 1100 + 120 * i, 0.3);
     tines(s, ['D5', 'A5'], 0.06, 0.12, 0.62, 0.7);
   }, 1),
-  theirs: v(700, 'theirs', (s) => {
-    tine(s, 0, note('A3'), 0.5, 0.8);
-    breath(s, 0, 0.4, 800, 360, 0.35);
+  /** Theirs: the same two teeth, the other way and lower, and a draught that lays your flames down. */
+  theirs: v(950, 'theirs', (s) => {
+    tines(s, ['A4', 'D4'], 0, 0.13, 0.6, 0.8);
+    breath(s, 0, 0.5, 1100, 380, 0.4);
   }, 1),
   /** A match is struck, and one candle after another takes it. */
   begin: v(2300, 'great', (s) => s.hall(0.9, 1800, -14, () => {
@@ -418,7 +452,7 @@ const BY_KIND: Record<string, string> = {
   guard: 'block', rage: 'rage', power: 'power', home: 'back', back: 'hush', gone: 'hush', unlight: 'dim',
 };
 
-type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' | 'foe'; n?: number; force?: number; on?: string | null; lights?: Light[]; comes?: boolean; how?: string; struck?: boolean; benched?: boolean; vast?: boolean; ends?: boolean; empty?: boolean; gone?: boolean; flames?: { n: number } };
+type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' | 'foe'; n?: number; force?: number; on?: string | null; lights?: Light[]; comes?: boolean; how?: string; struck?: boolean; striker?: string; benched?: boolean; vast?: boolean; ends?: boolean; empty?: boolean; gone?: boolean; flames?: { n: number } };
 
 /** Yours are heard a little to the left, where they stand, and theirs to the right. */
 const SIDE = 0.35;
@@ -436,7 +470,7 @@ function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard
   switch (b.kind) {
     case 'draw': case 'take': case 'regain': {
       const came = Math.min(4, Math.max(1, Math.abs(after.you.hand_size - before.you.hand_size) + Math.abs(after.foe.hand_size - before.foe.hand_size)));
-      return Array.from({ length: came }, (_, i) => ({ voice: 'draw', after: i * 0.07, gain: theirs ? -4 : 0 }));
+      return Array.from({ length: came }, (_, i) => ({ voice: 'draw', after: i * 0.07, gain: theirs ? -3 : 0 }));
     }
     case 'swallow': return [{ voice: 'leap', pan }, { voice: 'tear', after: 0.25, gain: -2, pan }, { voice: 'gulp', after: 0.34, pan }];
     case 'lay': return [{ voice: 'lay', pan, touch: b.id, after: 0.17 }];
@@ -450,7 +484,8 @@ function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard
     case 'hurt': {
       const n = b.force ?? b.n ?? 1;
       if (!n) return [{ voice: 'blocked', pan }];
-      const of = b.struck && b.how ? BLOWS[b.how]?.map((t) => (typeof t === 'string' ? undefined : OF[t.sprite])).find(Boolean) : undefined;
+      const striker = b.struck ? before.cards[b.striker ?? ''] : undefined, burst = burstOf(striker, before.cards[striker?.form ?? '']);
+      const of = burst && n >= 3 ? `giant.${burst}` : b.struck && b.how ? BLOWS[b.how]?.map((t) => (typeof t === 'string' ? undefined : OF[t.sprite])).find(Boolean) : undefined;
       return [{ voice: n >= 5 ? 'slam' : n >= 3 ? 'hit' : 'graze', gain: b.struck ? Math.min(2, (n % 2) * 1) : -3, pan }, ...(of ? [{ voice: of, gain: n >= 5 ? 2 : n >= 3 ? 0 : -3, pan }] : [])];
     }
     case 'fall': { // as the flames leave the wicks, and as they are there
@@ -487,7 +522,7 @@ const farBox = (s: Synth, names: readonly string[], peak: number): void =>
 export default {
   voices,
   rooms: {
-    night: { seconds: 37, level: -17, draw: (s) => {
+    night: { seconds: 37, level: -18, draw: (s) => {
       house(s, 15, 3);
       farBox(s, ['D5', 'A4', 'E5', 'B4', 'F#5'], 0.09);
     } },
@@ -497,7 +532,7 @@ export default {
       s.strew(3, (at, i) => drone(s, at, note((['A3', 'Bb3', 'D3'] as const)[i]), 5, 0.03));
       s.strew(3, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => flame(s, at, 0.9, 120, 0.05))); // a flame lies down in it
     } },
-    door: { seconds: 41, level: -16, draw: (s) => {
+    door: { seconds: 41, level: -18, draw: (s) => {
       house(s, 11, 2);
       farBox(s, ['A4', 'F#5', 'D5', 'B4', 'E5', 'A5', 'D4', 'F#4'], 0.12);
     } },
