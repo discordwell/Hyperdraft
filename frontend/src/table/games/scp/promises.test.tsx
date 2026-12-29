@@ -19,7 +19,7 @@ import { SIGNS } from './marks';
 import { Offers } from './Offers';
 import { rowOf, site, type Rect, type Site } from './plan';
 import { Cloth, HEAD } from './Reveal';
-import { beat as sentBeat, lands, leaves } from './sent-ways';
+import { beat as sentBeat, lands, leaves, sentOf } from './sent-ways';
 import { Story } from './Story';
 import { Suspects, Taken } from './Suspects';
 import { Torn } from './Torn';
@@ -153,6 +153,8 @@ it('everything the guards lay takes the same time', () => {
   ].map(([kind, after]) => step(after as Scp, [], { n: 2, by: 'foe', kind }));
   expect([new Set(all.map((s) => lands(s, 520))).size, new Set(all.map((s) => leaves(s, was))).size]).toEqual([1, 1]);
   expect(lands(all[0], 520)).toBeGreaterThan(0);
+  const doors = (...those: string[]) => ({ ...at(5, cell(1, null, 0, those)), cards: { k5: { name: 'The Black Vault', kind: 'door' }, 'door/1/1': { hidden: true } } }) as unknown as Scp; // 29: a second door before the same cell was simply there
+  expect(sentOf(doors('k5'), doors('door/1/1', 'k5'))).toEqual([{ what: 'door', place: 1, i: 0 }]);
 });
 
 // --- What is said ------------------------------------------------------------------------------------------------------------------------
