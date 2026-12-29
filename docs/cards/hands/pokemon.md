@@ -2,6 +2,132 @@
 
 Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/NNN.jpg`. To stand where the player stood: `KEPT=PLAYER.lead/kept/NNN.json` (the last one at or before the picture) with `seat.sh`.
 
+- E = pokemon2-desk: knows card games, at a desk, Regular and then Hard
+
+## WRONG
+
+
+## CANNOT TELL
+
+
+## UNFINISHED
+
+
+## Mended, or meant so
+
+### ~~E1 CANNOT TELL: my hand held 8 cards at the deal, the other side's 7, and the page did not say why~~
+where: match 1, setting up, picture 006
+did: pressed "Go first"
+expected: 7 cards each, as cards were dealt to both from two decks of 60
+saw: 8 cards for me, deck 52, the other side 7, deck 53; the box said only "You go first: no attack and no Supporter on that turn. Choose your Active Pokémon."
+cleared up: the clock button at the top opens "What happened": "Gardevoir shows a hand without a Basic Pokémon: 7 new cards, and 1 more for you". The hand it is said to have shown I was not shown.
+**looked up:** mended in 786c2f5c16: until the match begins the hand wears "+1", and pointing at it says why
+
+### ~~E2 CANNOT TELL: after pressing an Item card nothing on the page says what to do next~~
+where: match 1, turn 1, picture 018 and 019
+did: pressed Buddy-Buddy Poffin in my hand, which had a yellow edge
+expected: a button to play it, or a lit place to put it, as the empty Bench places had lit up for Charmander (picture 012-1)
+saw: the card stood a little higher and "End turn" became "Put back"; no place lit up and no words came
+
+(added to 2: pressing the open field between the two Active Pokémon played it)
+**looked up:** mended in 786c2f5c16: the place for the card lights up in the middle of the court; a finger has the button "Play"
+
+### ~~E3 CANNOT TELL: "small Basics" is not said to mean which~~
+where: match 1, turn 1, picture 020
+did: played Buddy-Buddy Poffin
+expected: the card's own measure (70 HP or less) in the line that asks me to choose
+saw: "Buddy-Buddy Poffin: put up to 2 small Basics on your Bench"
+**looked up:** mended in 786c2f5c16: "Basics with 70 HP or less"
+
+### ~~E4 WRONG: the page offers "up to 2" where only one can go~~
+where: match 1, turn 3, picture 040
+did: played Buddy-Buddy Poffin with four Pokémon on my Bench, one place free
+expected: to be told that I can put down one
+saw: "Buddy-Buddy Poffin: put up to 2 small Basics on your Bench", with "Charmander ×2" to choose from, and the buttons "None" and "Bench it"
+**looked up:** mended in 786c2f5c16: with one place free it asks for "a Basic"
+
+### ~~E5 CANNOT TELL: how many cards I may choose with Super Rod is not said~~
+where: match 1, turn 5, picture 054
+did: played Super Rod
+expected: "up to 3", as Buddy-Buddy Poffin's line said "up to 2"
+saw: "Super Rod: shuffle back", "Your discard pile", four cards to choose from and no number
+**looked up:** mended in 786c2f5c16: "shuffle back up to 3"; the same for the other cards that did not say how many
+
+### ~~E6 CANNOT TELL: whether Undo is meant to reach back past a look into my deck~~
+where: match 1, turn 6, pictures 061 to 063
+did: played Arven, took Ultra Ball, played it, discarded two cards, looked at all the Pokémon left in my deck, then pressed Undo three times
+expected: Undo to go grey once I had seen the deck, as it is grey after drawing cards (picture 038, after Iono)
+saw: Undo stayed white and took me all the way back to "Arven: take an Item", so I could choose again with what I had seen
+**looked up:** meant so: whoever has searched the deck once has seen all of it, so a second look shows nothing new and can be taken back; what draws cannot
+
+### ~~E7 WRONG: the words on the button do not fit it~~
+where: match 1, turn 12, picture 089
+did: pressed Chi-Yu's attack
+expected: a button with room round its words, like "Use Burning Darkness" (picture 042)
+saw: "Use / Scorching / Earth" in three lines, the first touching the upper rim and the last the lower rim of the blue button
+**looked up:** mended in 786c2f5c16: a long name stands on the button without "Use"
+
+### ~~E8 WRONG: the red count on my deck is cut off by the card beside it~~
+where: match 1, turn 14, picture 092 (also 085, 091)
+did: nothing; my deck had 5 cards left
+expected: the whole sign "5 left"
+saw: the last letter and the right edge of the red sign lie under the first Bench card
+**looked up:** mended in 786c2f5c16: the sign stands over the middle of the deck
+
+### ~~E9 WRONG: the page says one Pokémon attacked when another did~~
+where: match 1, end, picture 093 (and all through "What happened", picture 059)
+did: lost to Mimikyu's Ghost Eye
+expected: "Mimikyu attacks with Ghost Eye"; Gardevoir ex is itself a card of that deck, and none was in play
+saw: "Gardevoir attacks with Ghost Eye: 70 damage, and Chi-Yu is Knocked Out"; the other side is called by the name of its deck
+**looked up:** mended in 786c2f5c16: lines about the other side say "They", where its deck is called like a Pokémon
+
+### ~~E10 CANNOT TELL: "to it in front" in the explanation of Resistance~~
+where: match 2, turn 2, picture 112
+did: rested the pointer on Black Belt's Training
+expected: the page's own word for that place, "Active Pokémon"
+saw: "Resistance: Attacks of that type do 30 less damage to it in front."
+**looked up:** mended in 786c2f5c16: "to it while it is the Active Pokémon"
+
+### ~~E11 CANNOT TELL: whether I may still attach Energy or play a Supporter between Dipplin's two attacks~~
+where: match 2, turn 6, picture 138
+did: attacked with Do the Wave; the page said "Attack once more"
+expected: the round Energy and Supporter signs at the right to be grey, as they are once used up (picture 133), since no card in my hand had a yellow edge any more
+saw: both signs stood in full colour, with "Basic Grass Energy" and three kinds of Supporter in my hand, none of them edged
+**looked up:** mended with the landing after 53e92d450e, with a test: between two attacks the four signs are grey, and pointing at one says that only the second attack is left
+
+
+## After each fight
+
+### E
+
+# Match 1: Regular. I played Charizard, the other side Gardevoir. Lost, 5 Prize cards to 6, in 15 turns.
+
+- What it asked of me: to get past Mimikyu (120 HP with Bravery Charm, takes no damage from Pokémon ex) when all my strong attackers are ex. Only a card that pulls another Pokémon forward got me a Prize card.
+- At the beginning: Duskull Active, three Pokémon on the Bench by the end of turn 1, a Charizard ex in hand from the deal; I went first.
+- At my lowest: turn 14, three Charizard ex on the table, all of them useless against Mimikyu, no Fire Energy and no Boss's Orders left in the deck; one Prize card to go for each side.
+- At the end: 290, 130, 120 and 120 HP of Pokémon ex on my side, 1 Prize card short.
+- I knew how it would end from turn 10: Professor's Research showed two Iono, an Arven and no third Boss's Orders, and two Munkidori moved off every 40 damage that Chi-Yu could do in a turn.
+- Cards I did not want by then: Rare Candy's third Charizard ex (it cannot hurt Mimikyu), Technical Machine: Evolution (no Charmeleon and no middle step for Pidgey in the deck), Counter Catcher once I was ahead.
+- Turns with nothing to decide: 1 of mine nearly (turn 2: evolve and pass), and 11, 13, 14, 15, where I only chose who was hit next.
+- My best turn: turn 7. Pidgey had been Knocked Out, so Ultra Ball for Fezandipiti ex, its Ability drew 3, Unfair Stamp drew 5 with Boss's Orders among them; Boss's Orders on Gardevoir ex, Burning Darkness for 540 against 300 HP, 2 Prize cards. It needed the Knock Out the turn before, a free place on the Bench and Boss's Orders among eight cards.
+- Their best turn: turn 15. Boss's Orders on the Chi-Yu with 40 HP on my Bench and Ghost Eye for the last Prize card. It needed the 70 damage from two turns before. Turn 8 was near it: Counter Catcher brought Fezandipiti ex forward, which had no Energy to retreat with.
+
+# Match 2: Hard. I played Festival, the other side Chien-Pao. Won, 6 Prize cards to 1, in 6 turns.
+
+- What it asked of me: a full Bench of five and Festival Grounds in play, so that Dipplin does 100 twice; then to reach the 220 HP of Chien-Pao ex, which needed one Tool more.
+- At the beginning: three Applin, two Dipplin, a Thwackey and Manaphy in hand; Applin Active and four on the Bench by the end of turn 1; I went first.
+- At my lowest: after turn 2, one Dipplin lost to Hail Blade (120), 6 Prize cards to 5, and I had not attacked yet for want of an Energy.
+- At the end: nothing of mine damaged on the table, 23 cards in the deck, nine kinds of card in hand; the other side had no Pokémon left and one card in hand.
+- I knew how it would end from turn 4: they had Baxcalibur Active with one Energy, no card in hand and nothing that could attack.
+- Card I did not want by then: Iono, because their hand was empty and it would have given them five cards. Goldeen and Seaking also stayed in my hand; the Bench was full.
+- Turns with nothing to decide: turn 6 (two Frigibax of 60 HP, two attacks of 100); turn 5 nearly.
+- My best turn: turn 3. Night Stretcher for Applin, a second Thwackey, Arven for Defiance Band and another Night Stretcher, two Boom Boom Groove for Grass Energy and Dipplin, then Do the Wave twice for 130: Chien-Pao ex Knocked Out, 2 Prize cards. It needed Festival Grounds, five on the Bench, the Energy I had just drawn, and to be behind in Prize cards for the Band.
+- Their best turn: turn 2. Baxcalibur and Arctibax out of Frigibax in one turn, four Water Energy onto Chien-Pao ex, two of them discarded for 120 on Dipplin. It needed Baxcalibur, and the Water Energy that Shivery Chill had fetched.
+
+# The first round, 27 and 28 December 2026
+
+Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/NNN.jpg`. To stand where the player stood: `KEPT=PLAYER.lead/kept/NNN.json` (the last one at or before the picture) with `seat.sh`.
+
 - D = pokemon-desk: knows card games, at a desk, Regular and then Hard
 - W = pokemon-wiki: reads the wiki first and plays to win, Hard and then Regular
 - P = pokemon-phone: on a phone held sideways, Regular and then Hard
