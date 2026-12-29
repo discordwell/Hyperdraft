@@ -16,6 +16,8 @@ export const place = (name: string): Spot => `place:${name}`;
 export interface Hold {
   source: string | null;
   picked: readonly Spot[];
+  /** One of its uses was pressed. From then on it is aimed at as every other thing is. */
+  pressed?: boolean;
 }
 
 /** A way to use a card that is named beside it ("use:0"), and no place where it would stand. */
@@ -86,7 +88,7 @@ export function question(moves: readonly Move[], hold: Hold, nowhere = NONE): Qu
   for (const m of openTo(moves, hold, nowhere)) {
     const [next, ...more] = spotsOf(m, nowhere).slice(hold.picked.length);
     if (next === undefined) whole.push(m);
-    else if (hold.source !== null && next === thing(hold.source) && !more.length) itself.push(m);
+    else if (hold.source !== null && next === thing(hold.source) && !more.length && !hold.pressed) itself.push(m);
     else add(next, m);
   }
   if (hold.source === null && !hold.picked.length) for (const [id, m] of answering(moves)) add(thing(id), m);
@@ -149,7 +151,7 @@ export function answer(moves: readonly Move[], hold: Hold, spot: Spot, nowhere =
   if (!left) return null;
   if (left === asked.whole) return left.length === 1 ? { kind: 'move', move: left[0] } : { kind: 'ways', moves: left };
   const meant = spot === TABLE ? [...asked.spots.keys()][0] : spot;
-  const next: Hold = { source: hold.source, picked: [...hold.picked, meant] };
+  const next: Hold = { source: hold.source, picked: [...hold.picked, meant], pressed: hold.pressed || (hold.source !== null && isUse(meant)) };
   const after = question(moves, next, nowhere);
   const more = after.itself.length > 0 || [...after.spots.keys()].some((s) => s !== TABLE);
   if (more) return left.length === 1 && sole?.(left[0]) ? { kind: 'move', move: left[0] } : { kind: 'more', hold: next };
@@ -200,8 +202,8 @@ export const takesUp = (moves: readonly Move[], id: string): boolean => moves.so
 export type Standing = 'use' | 'spot' | 'held' | 'no' | null;
 
 export function standingOf(moves: readonly Move[], hold: Hold | null, id: string, asked = question(moves, hold ?? { source: null, picked: [] })): Standing {
-  if (hold?.source === id) return 'held';
   if (asked.spots.has(thing(id))) return 'spot';
+  if (hold?.source === id) return 'held';
   if (hold) return null;
   if (takesUp(moves, id)) return 'use';
   const own = moves.filter((m) => m.source === id && !m.pulled);

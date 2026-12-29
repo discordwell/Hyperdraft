@@ -119,6 +119,25 @@ it.each([['draft', 'touch'], ['mtg', 'mouse']])('%s: the second way to cast a ca
   await soon(() => expect(sent).toEqual(['warp']));
 });
 
+// 2026-12-28, two points of a player of the draft: Whirler Rogue may make itself unblockable. All others wore rings, and it alone was named in a window that lay under the
+// button of its own ability. And 2026-12-22: Mogg Fanatic, clicked twice, shot itself; so its one ability has to be pressed before it is aimed at like the rest.
+it.each(TABLES)('%s: a creature whose ability may take itself is aimed at like the others once the ability is pressed, and not before', async (game) => {
+  const aims = ['seer', 'hawk'].map((id) => move(`hide ${id}`, 'act', { source: 'seer', placement: 'use:0', targets: [id] }));
+  const uses = [{ id: '', label: 'Cannot be blocked', cost: '', tap: false }];
+  const rings = () => ['seer', 'hawk'].map((id) => document.querySelector<HTMLElement>(`.t-thing[data-thing=${id}]`)!.dataset.can);
+  await sit(game, board({ you: side('p1', { creatures: ['seer'] }), foe: side('p2', { creatures: ['hawk'] }), cards: { seer: { ...CARDS.seer, uses } } }), [...aims, move('crew', 'act', { label: 'Crew', source: 'seer', placement: 'use:1' }), move('pass', 'pass')]);
+  const it = () => one('.t-thing[data-thing=seer]')!, wait = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
+  press(it(), 'mouse');
+  await soon(() => expect(one('.mx-uses[data-open]')).not.toBeNull());
+  expect(rings()).toEqual(['held', undefined]);
+  press(one('.mx-use:not([data-off])')!, 'mouse', 500, 700);
+  await soon(() => expect(rings()).toEqual(['spot', 'spot']));
+  expect([one('.t-choice'), sent]).toEqual([null, []]);
+  await wait(500);
+  press(it(), 'mouse');
+  await soon(() => expect(sent).toEqual(['hide seer']));
+});
+
 // 2026-12-23 and 24: over a spell that is countered stood the arrow back to the hand, the same over whom Control Magic takes; a spell that wins said "-1", which read "d1".
 it('what a card held over its target would do is told as what it is: countered, taken, dead', async () => {
   const wrath: Item = { ...shot, id: 'wrath', card: 'wrath', name: 'Wrath of God', kind: 'spell', text: 'Destroy all creatures.', targets: [] };

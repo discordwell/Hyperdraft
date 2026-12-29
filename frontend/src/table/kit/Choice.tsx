@@ -60,7 +60,7 @@ export function Choice({ moves, title, children, onClose, at, aims = [], onAim }
       // Beside it, where that would lie on what the card can be aimed at (the draft, 2026-12-28: on a phone held sideways, a card of the graveyard).
       const rects = (of: string) => [...document.querySelectorAll(of)].filter((e) => !box.contains(e)).map((e) => e.getBoundingClientRect()).filter((e) => e.width);
       const free = (spot: typeof usual, of: DOMRect[]) => !of.some((e) => spot.left < e.right && spot.left + w > e.left && spot.top < e.bottom && spot.top + h > e.top);
-      const aims = rects('.t-thing[data-can=spot]'), level = Math.min(r.top, window.innerHeight - h - 8);
+      const aims = rects('.t-thing[data-can=spot], .t-place[data-asks]'), level = Math.min(r.top, window.innerHeight - h - 8);
       const beside = free(usual, aims) ? undefined : [r.right + 10, r.left - w - 10].map((left) => ({ left, top: level })).find((s) => s.left >= 8 && s.left + w <= window.innerWidth - 8 && s.top >= 48 && free(s, [...aims, ...rects('.t-button')]));
       const { left, top: down } = beside ?? usual;
       Object.assign(box.style, { inset: 'auto', margin: '0', left: `${left}px`, top: `${down}px` });
