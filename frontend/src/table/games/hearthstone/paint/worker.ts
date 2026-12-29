@@ -1,6 +1,6 @@
 /** Paints what the board asks for, away from the page: glass takes tens of milliseconds a piece and the room half a second. */
 import type { Scene } from '../scenes';
-import { glaze, type Brush, type Glass, type Sheet } from '../glass/glaze';
+import { canvas, glaze, type Brush, type Glass, type Sheet } from '../glass/glaze';
 import { Cartoon, cut, poly } from '../glass/draw';
 import outlines from '../glass/outlines.json';
 import { cracks, disc, frost } from './over';
@@ -15,10 +15,10 @@ export type Job =
   | { what: 'blind'; shape: Shape; edge: Edge; w: number; h: number }
   | { what: 'back'; edge: Edge; w: number; h: number }
   | { what: 'frost' | 'cracks'; w: number; h: number; seed: number; much?: number }
-  | { what: 'room'; w: number; h: number; k: number; openings: Opening[]; table: number; phone: boolean }
+  | { what: 'room'; w: number; h: number; k: number; openings: Opening[]; table: number; phone: boolean; /** The paintings of the wall and of the table's boards. */ wall: string; boards: string }
   | { what: 'field'; w: number; h: number; k: number; whose: 'you' | 'foe'; rise: number; quarry: number; /** The landscape behind it. */ scene?: Scene }
   | { what: 'trough'; w: number; h: number; k: number; whose: 'you' | 'foe'; beds: [number, number][]; bed: [number, number] }
-  | { what: 'kiln'; w: number; h: number; k: number }
+  | { what: 'kiln'; w: number; h: number; k: number; art: string }
   | { what: 'disc'; w: number }
   | { what: 'words'; text: string; mood: Mood; w: number; h: number; k: number }
   | { what: 'plain'; of: 'pane' | 'bar'; mood: Mood; w: number; h: number; k: number; at?: number[] };
@@ -47,7 +47,7 @@ function painting(art: string): Promise<Sheet> {
   return there;
 }
 
-/** As wide as the widest window; without it the window has its plain glass. */
+/** Without it the window has its plain glass, and the room is drawn as it was before it was painted. */
 const landscape = (art: string): Promise<ImageBitmap> => fetch(art).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`no picture: ${art}`)))).then((b) => createImageBitmap(b));
 
 const seedOf = (text: string) => [...text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
@@ -80,14 +80,21 @@ async function paint(job: Job): Promise<Glass | { on: Sheet }> {
     case 'cracks': return { on: cracks(job.w, job.h, job.seed, job.much ?? 1) };
     case 'field': return field(job.w, job.h, job.k, job.whose, job.rise, job.quarry, job.scene ? await landscape(job.scene.at).catch(() => null) : null, job.scene?.from);
     case 'trough': return trough(job.w, job.h, job.k, job.beds, job.bed, job.whose);
-    case 'kiln': return kiln(job.w, job.h, job.k);
+    case 'kiln': {
+      const painted = await landscape(job.art).catch(() => null);
+      if (!painted) return kiln(job.w, job.h, job.k);
+      const [on, x] = canvas(job.w * job.k, job.h * job.k);
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(painted, 0, 0, on.width, on.height);
+      return { on };
+    }
     case 'disc': return disc(job.w);
     case 'words': return words(job.text, job.mood, job.w, job.h, job.k);
     case 'plain': return plain(job.of, job.mood, job.w, job.h, job.k, job.at);
     case 'room': {
-      const { k } = job, wall = carve(Math.ceil(job.w * k), Math.ceil(job.h * k), job.openings.map((o) => (
+      const { k } = job, [stones, boards] = await Promise.all([job.wall, job.boards].map((art) => landscape(art).catch(() => null))), wall = carve(Math.ceil(job.w * k), Math.ceil(job.h * k), job.openings.map((o) => (
         { ...o, x: o.x * k, y: o.y * k, w: o.w * k, h: o.h * k, rise: (o.rise ?? 0) * k }
-      )), job.table * k, (job.phone ? 0.5 : 1) * k);
+      )), job.table * k, (job.phone ? 0.5 : 1) * k, stones, boards);
       return { on: wall };
     }
   }

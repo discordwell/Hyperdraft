@@ -35,7 +35,11 @@
 @media (max-width: 700px) { .t-table[data-game=mtg] .t-choice[data-at] { top: 44dvh; bottom: auto; translate: 0 -50%; gap: 6px; } .t-table[data-game=mtg] .t-choice[data-at] .t-choice-close { display: none; /* the big button says it */ } .t-table[data-game=mtg] .t-choice[data-at]:has(.t-choice-numbers) { top: 48dvh; padding: 17px 8px; } }
 /* On a phone on its side the wiki of a thing without a picture stays in sight at the foot of its words, however many they are; beside the name it lay on it (two players of 29 December). */
 @media (max-height: 500px) and (min-width: 701px) { .t-table[data-game=mtg] .t-read[data-pinned]:not(:has(.t-read-face)) .t-read-wiki { position: sticky; bottom: -8px; z-index: 1; justify-self: start; background: #cdbb8f; } }
-@media (max-height: 500px) and (min-width: 701px) { .t-table[data-game=mtg] .t-choice[data-at] { inset: calc(var(--t-strip) + 5px) 0 auto !important; margin: 0 auto !important; max-width: 640px; padding: 15px 8px; } } /* a phone on its side: over their row, for between the two is no room, and your own numbers stay free */
+@media (max-height: 500px) and (min-width: 701px) { .t-table[data-game=mtg] .t-choice[data-at]:not(:has(.ty-makes)) { inset: calc(var(--t-strip) + 5px) 0 auto !important; margin: 0 auto !important; max-width: 640px; padding: 15px 8px; } } /* a phone on its side: over their row, for between the two is no room, and your own numbers stay free */
 /* This painting comes with the paper round it (a player, 2026-12-29: a black strip at its left, a pale one at its right). In the wiki: `wiki/dress.css`. */
 .t-painting[src*="/mtg/art/Stormchaser"] { object-view-box: inset(2.2% 5.8% 8.4% 7.6%); }
 @supports not (object-view-box: inset(0)) { .t-painting[src*="/mtg/art/Stormchaser"] { transform: scale(1.18); } }
+/* Which colour a land gives is asked at the land, under the same thumb (a filmer on a phone, 2026-12-29: it opened over their creatures, 250 px away). */
+.t-table[data-game=mtg] .t-choice[data-at]:has(.ty-makes) { --rim: 14px 8px; } .t-table[data-game=mtg] .t-choice:has(.ty-makes) .t-choice-row { flex-wrap: nowrap; gap: 9px; padding: 0; }
+.t-table[data-game=mtg] .t-choice-one:has(.ty-makes) { width: 54px; min-width: 0; min-height: 50px; padding: 0; } .ty-makes .mx-pip { font-size: 32px; }
+@media (max-width: 700px) { .t-table[data-game=mtg] .t-choice[data-at]:has(.ty-makes) { top: auto; bottom: calc(100vw / 390 * 238); translate: none; } }
