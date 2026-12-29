@@ -8,6 +8,8 @@
 
 import type { ReactNode } from "react";
 import { memo, useId } from "react";
+import type { LandId } from "../lands.ts";
+import { landOnRow } from "../lands.ts";
 import { INK } from "../skin.tsx";
 import { Line, mix, n1, n2, pathOf } from "./draw.tsx";
 import type { LandInks } from "./skin.ts";
@@ -118,7 +120,12 @@ function country(act: number, round: Round, id: string): ReactNode {
 
   // The marks: the large ones first, each clear of every way, stop, water and other mark, and of the act's name.
   const kept: Box[] = [];
-  const marks = MARKS[act] ?? MARKS[1]!;
+  // What stands under a stop is what she will see out of the window there (../lands.ts): the row whose place along the line is nearest.
+  const rows = laid.rows.map((x) => W - x);
+  const marksAt = (x: number): Marks => {
+    const row = rows.reduce((near, at, i) => (Math.abs(at - x) < Math.abs(rows[near]! - x) ? i : near), 0);
+    return STRETCHES[landOnRow(act, row)] ?? MARKS[act] ?? MARKS[1]!;
+  };
   const bigs = phone ? 6 : 11;
   const most = phone ? 20 : 36;
   const clear = ([x0, y0, x1, y1]: Box): boolean =>
@@ -130,8 +137,9 @@ function country(act: number, round: Round, id: string): ReactNode {
   const set: ReactNode[] = [];
   for (let i = 0; i < 2600 && kept.length < most; i++) {
     const big = kept.length < bigs && i < 500;
-    const m = big ? marks.big[kept.length % marks.big.length]! : marks.small[Math.floor(r() * marks.small.length)]!;
     const x = r() * W;
+    const marks = marksAt(x);
+    const m = big ? marks.big[kept.length % marks.big.length]! : marks.small[Math.floor(r() * marks.small.length)]!;
     const y = sky + 30 * k + r() * (H - sky - 44 * k);
     const s = k * (big ? 1.2 : 0.9) * (0.8 + 0.35 * (y / H)) * (phone ? 1.1 : 1) * (0.85 + r() * 0.35);
     const flip = r() < 0.5 ? -1 : 1;
@@ -358,7 +366,91 @@ const stone = (w: number, h: number, body: string, lit: string): LandMark => ({
   ),
 });
 
-const MARKS: Readonly<Record<number, { readonly big: readonly LandMark[]; readonly small: readonly LandMark[] }>> = {
+type Marks = { readonly big: readonly LandMark[]; readonly small: readonly LandMark[] };
+
+/** The marks of the stretches past an act's first. */
+const STRETCHES: Partial<Readonly<Record<LandId, Marks>>> = {
+  // Old trees hung with moss, each in its pool.
+  bottoms: {
+    big: [
+      {
+        w: 46,
+        h: 62,
+        draw: (a, b) => (
+          <>
+            <ellipse cx={2} cy={1} rx={44} ry={8} fill={mix(INK.brim, a, 0.55)} opacity={0.7} />
+            <Path d="M-13 2Q-5 -8 -6 -26Q-10 -40 -3 -52L3 -50Q0 -38 5 -26Q5 -9 14 2Z" fill={a} />
+            <path d="M-6 -36L-20 -44L-32 -42M2 -34L17 -45L32 -43M-6 -24L-19 -28M4 -22L20 -27" stroke={a} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M-31 -42V-27M-24 -43V-21M-17 -42V-31M30 -43V-24M23 -44V-30M16 -43V-20M-18 -28V-16M19 -27V-13" stroke={b} strokeWidth={3.5} fill="none" strokeLinecap="round" />
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 11, h: 24, draw: (a) => <path d="M-7 0L-9 -17M0 0V-22M7 0L10 -16" stroke={a} strokeWidth={3} strokeLinecap="round" /> },
+      { w: 26, h: 6, draw: (a) => <ellipse cx={0} cy={0} rx={24} ry={5} fill={mix(INK.brim, a, 0.5)} opacity={0.7} /> },
+      GRASS,
+    ],
+  },
+  // Houses from behind: each a tall board for a front and a low shed.
+  backs: {
+    big: [
+      {
+        w: 46,
+        h: 58,
+        draw: (a, b) => (
+          <>
+            <Path d="M-43 2V-40H-32V-50H-14V-40H-3V2ZM5 2V-46H43V2Z" fill={a} />
+            <Path d="M-46 -40H0V-36H-46ZM2 -50H46V-45H2Z" fill={b} />
+            <Path d="M-40 2V-15L-23 -24L-6 -15V2ZM9 2V-18L24 -27L39 -18V2Z" fill={mix(a, b, 0.5)} />
+            <Path d="M-31 -12H-24V-4H-31ZM-19 -12H-12V-4H-19ZM20 -14H28V-5H20Z" fill={INK.lemon} o={0.85} />
+          </>
+        ),
+      },
+      {
+        w: 40,
+        h: 62,
+        draw: (a, b) => (
+          <>
+            <Path d="M-37 2V-34H-6V2ZM-2 2V-48H9V-58H26V-48H37V2Z" fill={a} />
+            <Path d="M-40 -38H-4V-33H-40ZM-4 -48H8V-44H-4ZM27 -48H40V-44H27ZM8 -61H27V-56H8Z" fill={b} />
+            <Path d="M-34 2V-13L-21 -20L-9 -13V2ZM3 2V-19L18 -29L33 -19V2Z" fill={mix(a, b, 0.5)} />
+            <Path d="M9 -15H16V-6H9ZM21 -15H28V-6H21Z" fill={INK.lemon} o={0.85} />
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 9, h: 28, draw: (a, b) => <><Path d="M-8 0V-21L0 -27L8 -21V0Z" fill={a} /><Path d="M-2 -12H3V0H-2Z" fill={b} /></> },
+      { w: 15, h: 13, draw: (a, b) => <><Path d="M-13 0V-11H-3V0Z" fill={b} o={0.7} /><Path d="M0 0Q-2 -6 0 -12H9Q11 -6 9 0Z" fill={a} /></> },
+      GRASS,
+    ],
+  },
+  // A felled wood: stacks of logs with their pale ends to one, and stumps.
+  stumps: {
+    big: [
+      {
+        w: 40,
+        h: 48,
+        draw: (a, b) => (
+          <>
+            {[[-27, -8], [-9, -8], [9, -8], [27, -8], [-18, -23], [0, -23], [18, -23], [-9, -38], [9, -38]].map(([x, y]) => (
+              <circle key={`${x} ${y}`} cx={x} cy={y} r={8} fill={b} stroke={a} strokeWidth={3} />
+            ))}
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 17, h: 17, draw: (a, b) => <><Path d="M-16 1Q-10 -3 -9 -12H9Q10 -3 16 1Z" fill={a} /><ellipse cx={0} cy={-12} rx={9} ry={3.4} fill={b} /></> },
+      { w: 12, h: 11, draw: (a, b) => <><Path d="M-11 1Q-7 -2 -6 -8H6Q7 -2 11 1Z" fill={a} /><ellipse cx={0} cy={-8} rx={6} ry={2.4} fill={b} /></> },
+      GRASS,
+    ],
+  },
+};
+
+/** The marks of the land each act's line begins in. */
+const MARKS: Readonly<Record<number, Marks>> = {
   // Fenced fields, dead trees, gates, grass and humps.
   1: {
     big: [
