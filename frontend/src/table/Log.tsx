@@ -1,11 +1,12 @@
 /** What has happened, a line a step; pressing one puts its board on the screen. */
-import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { cardIn, played, springs, type Played } from './beats';
 import { turnIn, type GameModule } from './module';
 import type { Board, Page, Step, Who } from './types';
 import { LIFE } from './heard';
 import { UNSEEN, changeAt, diesByDefault, fatesOf, type Change } from './kit/compare';
 import type { Table } from './useTable';
+import { PlaySign } from './kit/icons';
 import { Sheet } from './kit/Sheet';
 
 /** `most`: for a line of so many letters; a longer one goes without what stands in brackets at its end. */
@@ -163,7 +164,11 @@ export function standing(steps: readonly Step[]): Step[] {
   return steps.filter((s) => !gone.has(s.n));
 }
 
-export function Log({ table, game, tell, onClose }: { table: Table; game: GameModule; tell: Teller; onClose: () => void }) {
+/** The turn that cost a lost match, found where people look for the reason (three of four new players opened this list at once, and passed the line on the last page by; 2026-12-29): the step it began
+ * after, the words, and what a press on them does. */
+export interface Cost { at: number; says: string; onPress: () => void }
+
+export function Log({ table, game, tell, onClose, cost = null }: { table: Table; game: GameModule; tell: Teller; onClose: () => void; cost?: Cost | null }) {
   const { steps, step, page } = table;
   const lines = useMemo(() => standing(steps), [steps]);
   const list = useRef<HTMLOListElement>(null);
@@ -176,8 +181,17 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
   });
   // What is on the table was last told of here: the step itself may say nothing, or be the taking back of another.
   const now = told.filter(({ s }) => s.n <= (step?.n ?? 0)).pop()?.s;
+  const costly = cost && steps[cost.at] ? turnIn(game, steps[cost.at].board) : null, [opensAt] = useState(costly !== null);
+  const opened = useRef(false);
   useEffect(() => {
+    const body = list.current?.closest<HTMLElement>('.t-sheet-body'), at = !opened.current && opensAt ? list.current?.querySelector<HTMLElement>('[data-cost]') : null;
+    opened.current = true;
+    if (body && at) { // it opens at that turn; what becomes known while somebody reads moves nothing
+      body.scrollTop = at.offsetTop - body.offsetTop - 14; // not by where they are drawn: the panel is still growing out of its button
+      return;
+    }
     list.current?.querySelector('[aria-current]')?.closest('li')?.scrollIntoView?.({ block: 'nearest' }); // with what came of it, which stands under it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count, step]);
   useAsideTable(list, !!table.over || table.lookingBack);
   let turn: string | null = null;
@@ -189,7 +203,9 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
           const head = name && name !== turn ? (turn = name) : null;
           return (
             <li key={s.n}>
-              {head && <h3>{head}</h3>}
+              {head && (head !== costly ? <h3>{head}</h3> : (
+                <h3 data-cost=""><button type="button" className="t-button" onClick={cost!.onPress}><PlaySign />{cost!.says}</button></h3>
+              ))}
               <button
                 type="button" data-by={s.by ?? 'table'} data-kind={s.kind} data-look={s.source ?? undefined} aria-current={s === now ? 'step' : undefined}
                 onClick={() => {

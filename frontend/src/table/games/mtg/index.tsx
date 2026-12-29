@@ -1,8 +1,10 @@
 import { defineGame } from '../../module';
+import type { ReactNode } from 'react';
 import { slug } from '../../kit/Inspect';
 import { magic, type Card, type MagicBoard } from '../../magic';
 import { Pip } from '../../magic/mana';
 import { great, rising } from '../../magic/rises';
+import { stands as lasts } from '../../magic/struck';
 import { PACE_MS } from '../../pace';
 import type { Move } from '../../types';
 import { Table } from './Board';
@@ -14,6 +16,7 @@ import { PULL } from './flights';
 import lesson from './lesson.json';
 import { uses, withSigns } from './manual';
 import { DeckStands, Door } from './Doorway';
+import { DoesSign } from './Signs';
 import { FightScene, LandScene } from './Scenes';
 import { TurnSign } from './TurnSign';
 import { UNDONE_MS } from './unrolls';
@@ -33,6 +36,14 @@ function wayOf(move: Move, card: Card | undefined): string | undefined {
     blight: `${card.cost} and ${much === '1' ? 'a' : much} -1/-1 counter${much === '1' ? '' : 's'} on a creature of yours`, 'collect evidence': `${card.cost} and evidence: cards worth ${much} in your graveyard are exiled` }[how];
   const other = card.also?.[0]?.how;
   return also ?? (move.x === null ? `${card.cost}${other === 'warp' ? ': it stays' : other ? `: ${card.name}` : ', nothing more'}` : undefined);
+}
+
+/** With its price stands what it deals that way: one had to press one to see it (a filmer, 2026-12-29). Null: it deals the same whatever is paid, or nothing. */
+function pricedOf(move: Move, card: Card | undefined): ReactNode {
+  const says = wayOf(move, card), [, least] = /deals? (\d+) damage/.exec(card?.text ?? '') ?? [], [, kicked] = /was kicked, it deals (\d+) damage/.exec(card?.text ?? '') ?? [];
+  if (!says || !least || !kicked) return null;
+  const n = / \(kicker /.test(move.label) ? kicked : least;
+  return <span className="ty-priced">{withSigns(says.replace(', nothing more', ''))}<b role="img" aria-label={`: ${n} damage`}><DoesSign of="burn" />{n}</b></span>;
 }
 
 export default defineGame<MagicBoard>({
@@ -64,7 +75,7 @@ export default defineGame<MagicBoard>({
     return [...moves, ...you.hand.filter((id) => !meant.has(id)).map((id): Move => ({ id: `waits ${id}`, label: cards[id]?.name ?? '', kind: 'cast', source: id, targets: [], modes: [], placement: null, x: null, why_not: of ? `First choose for ${of}` : 'First answer what is asked', chance: false, attackers: [], blocks: [] }))];
   },
   // Which colour a land gives: the two signs beside it, and no words.
-  modeName: (move, board) => (move.kind === 'mana' && move.placement ? <span className="ty-makes" role="img" aria-label={`Tap for ${move.placement}`}><Pip of={move.placement} /></span> : null) ?? wayOf(move, board.cards[move.source ?? '']) ?? magic.modeName!(move, board),
+  modeName: (move, board) => (move.kind === 'mana' && move.placement ? <span className="ty-makes" role="img" aria-label={`Tap for ${move.placement}`}><Pip of={move.placement} /></span> : null) ?? pricedOf(move, board.cards[move.source ?? '']) ?? wayOf(move, board.cards[move.source ?? '']) ?? magic.modeName!(move, board),
   aimName: (move) => (move.kind === 'act' ? / on .+?: (.+)$/.exec(move.label)?.[1] : undefined), // "Vivien Reid on their Food (1 of 2): -3: Destroy target artifact"
   // A creature is woven, a land opens, and who is struck down comes undone, before your turn is called. Their own next deed waits for none of it but the fall,
   // except what the creature itself does as it comes: it is whole when it does it; and what an ability takes, a life or a card out of your hand, is seen to go.
@@ -79,6 +90,12 @@ export default defineGame<MagicBoard>({
     const most = Math.max(rising(step, before, board), ...came.filter((id) => great(board.cards[id])).map((id) => standsIn(board.cards[id]))) / PACE_MS;
     // A land that asks something as it comes (Steam Vents) is still on its way when they have answered: it opens before anything else begins.
     const opens = by === 'foe' && kind === 'choose' && board.foe.lands.some((id) => step.label.startsWith(`${board.cards[id]?.name}: `)) ? 0.5 : 0;
+    // Before the turn goes over the last deed of it is through: a life that was struck in the middle is read and has gone home, whoever came stands and has been heard to, whoever fell is gone. The beam rolled
+    // over the banner in the blow, and over a creature that was half woven (a filmer, 2026-12-29).
+    if (next && (next.kind === 'turn' || next.board.active !== board.active)) {
+      const fell = Math.max(0, ...(['you', 'foe'] as const).map((who) => before[who].life - board[who].life)), here = [...now, ...board.you.others, ...board.foe.others], gone = [...stood, ...before.you.others, ...before.foe.others].some((id) => !here.includes(id));
+      return Math.max(most, opens, kind === 'land' ? 0.5 : 0, gone ? 0.62 : 0, fell && kind !== 'attack' ? (lasts(fell) + 340) / PACE_MS : 0, came.length ? (Math.max(...came.map((id) => standsIn(board.cards[id]))) + 260) / PACE_MS : 0);
+    }
     if (next?.by === 'foe') {
       const does = came.length && (next.kind === 'attack' || (next.kind === 'trigger' && came.includes(next.source ?? ''))), size = (b: MagicBoard, id: string) => (b.cards[id]?.power ?? 0) + (b.cards[id]?.toughness ?? 0);
       const lost = (['you', 'foe'] as const).some((who) => board[who].life < before[who].life), grew = now.some((id) => stood.includes(id) && size(board, id) > size(before, id)), threw = before.foe.hand.some((id) => board.foe.graveyard.includes(id));

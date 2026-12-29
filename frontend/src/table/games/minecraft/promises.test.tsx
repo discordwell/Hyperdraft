@@ -153,6 +153,13 @@ it('who struck last comes out of where it stood to the last page, once', async (
   expect([all('.mc-body[data-out]').map((e) => e.dataset.thing), all('.mc-end img')]).toEqual([['g'], []]);
 });
 
+// 29: the table said 8 oil, and the last page 9.
+it('the last page says no more oil than one can have', async () => {
+  const board = { ...world, you: { ...world.you, oil: 9 } }, [first] = dealt(board);
+  show({ ...page, last: 1, turn: null, ask: null, moves: [], over: { won: false, cause: 'full of oil', turns: 9 }, steps: [first, { ...first, n: 1, by: 'foe', kind: 'strike', label: 'Glissa strikes', source: 'g' }] } as unknown as Page);
+  await waitFor(() => expect(document.querySelector('.mc-end-oil')?.textContent).toBe('8'), { timeout: 3000 });
+});
+
 // 29: "Look back" showed the last table as close as at the last blow: a side of it out of the window, the front lane under the cards.
 it('who looks back from the last page sees the table as large as it was played on', async () => {
   await open(world);

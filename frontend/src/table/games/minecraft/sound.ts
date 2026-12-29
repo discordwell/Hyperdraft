@@ -272,12 +272,16 @@ export default {
     theirs: voice(300, 'theirs', (s) => s.modal(0, [{ f: 294, decay: 0.3, amp: 0.8 }, { f: 770, decay: 0.09, amp: 0.2 }]), 1),
     begin: voice(1300, 'great', (s) => { thud(s, 0, 0.4); notes(s, [[196, 0.05, 0.8], [293.7, 0.17, 0.85], [440, 0.3, 0.8]], 0.6); }, 1),
     // The last page, to its picture: blocks come down at 0.12, 0.26 and 0.4 s (each says `set`), the words stand at 0.56, who struck last lands at 0.78.
-    win: voice(2300, 'great', (s) => {
-      stone(s, 0, 0.4, 0);
-      notes(s, [[261.6, 0.12, 0.4], [329.6, 0.26, 0.4], [392, 0.4, 0.4], [523.3, 0.56, 1.3], [329.6, 0.78, 1.1], [659.3, 0.78, 1.1]]);
-      flame(s, 0.5, 0.4, 0.35); // the two torches
-      thud(s, 0.56, 0.5);
-    }, 1),
+    // As loud as the blow that won it, and it lasts: it had been softer than the defeat (29 December 2026).
+    win: voice(3200, 'ends', (s) => s.hall(1.5, 2600, -13, () => {
+      stone(s, 0, 0.5, 0);
+      for (const [i, at] of [0.12, 0.26, 0.4].entries()) { stone(s, at, 0.6, 0); weight(s, at, 110 + i * 14, 0.14, 0.6); }
+      notes(s, [[261.6, 0.12, 0.35], [329.6, 0.26, 0.35], [392, 0.4, 0.35]], 0.9);
+      thud(s, 0.56, 1);
+      notes(s, [[130.8, 0.56, 2], [196, 0.56, 1.9], [261.6, 0.56, 1.8], [329.6, 0.56, 1.8], [523.3, 0.56, 1.5]]);
+      notes(s, [[392, 0.78, 1.7], [659.3, 0.78, 1.6], [784, 1.0, 1.9]], 0.9); // who struck last lands, and the top of it
+      flame(s, 0.5, 0.5, 0.35); // the two torches
+    }), 1),
     loss: voice(2300, 'great', (s) => { // laid as well, but no torch on them
       stone(s, 0, 0.4, 3);
       notes(s, [[293.7, 0.12, 0.5], [233.1, 0.56, 0.7], [196, 0.95, 0.7], [146.8, 1.35, 0.9]], 0.7);

@@ -139,7 +139,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   }, [real, gold, black, red, more]);
   return (
     <div
-      className="fi-banner" data-who={who} data-fell={fell ? '' : undefined} ref={ref} data-struck={table.beat?.targets?.includes(who) ? '' : undefined}
+      className="fi-banner" data-may-cover={side ? '' : undefined} data-who={who} data-fell={fell ? '' : undefined} ref={ref} data-struck={table.beat?.targets?.includes(who) ? '' : undefined}
     >
       <i className="fi-pole" />
       <div className="fi-cloth">
