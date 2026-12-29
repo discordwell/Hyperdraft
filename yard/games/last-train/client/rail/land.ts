@@ -8,80 +8,12 @@ import { SHOVED } from "./parts.ts";
 import { BAND } from "../layout.tsx";
 import { onRails } from "./ride.ts";
 import type { LandId } from "../lands.ts";
-import { HOME, landNamed } from "../lands.ts";
-import { CUTS } from "./land-cuts.ts";
-import LANDS from "./lands.json" with { type: "json" };
+import { landNamed } from "../lands.ts";
+import type { Act, Cuts, Own, Points, Strips } from "./land-files.ts";
+import { actOf, landFiles, namedUrl, own, table } from "./land-files.ts";
 import { FROM, SKY, airAt, farAt, nearAt } from "./lies.ts";
 
-const urls = import.meta.glob<string>("../../../../../art-runs/yard-last-train/final/night-line/land/*.webp", { eager: true, query: "?url", import: "default" });
-type Act = Going["act"];
 type Images = Record<string, HTMLImageElement>;
-type Points = readonly (readonly [number, number, number])[];
-type Cuts = {
-  torches: Points;
-  stacks: Points;
-  fires: readonly (readonly [number, number])[];
-  strips: Readonly<Record<string, readonly (readonly [number, number])[]>>;
-  frames: Readonly<Record<string, readonly [number, number, number, number]>>;
-};
-const table: Record<Act, Cuts> = CUTS;
-type Strips = Cuts["strips"];
-/**
- * A stretch past the first of its act, or a boss's own land (art/lands.py cuts them and writes lands.json): its sky, its far and
- * near country, its ground and what lies about on that. The track, the poles, the smoke and what stands by the line are its act's.
- */
-type Own = {
-  readonly act: Act;
-  readonly strips: Strips;
-  readonly frames: Cuts["frames"];
-  /** Whose track it has: plain on the ground, or the third act's timber trestle over its gap. */
-  readonly track: Act;
-  /** Moons that stand still in its sky: from the page's middle, over the rail, and how large, px of the sky's picture. */
-  readonly moons?: Points;
-  /** Fires on its near country, by that strip's px: along, over the rail, and how large. */
-  readonly flames?: Points;
-  /** Something as tall as the sky goes by in its haze now and then. */
-  readonly giant?: boolean;
-  /** Its act's mist lies before the far country. */
-  readonly mist?: boolean;
-  /** Snow falls. */
-  readonly snow?: boolean;
-  /** Its near country reaches the top of the window, however high that is: a roof stands on it. */
-  readonly tall?: boolean;
-  /** No poles and no signs stand by the line. */
-  readonly bare?: boolean;
-};
-const own = LANDS as unknown as Partial<Record<LandId, Own>>;
-/** The act whose night a land lies in. */
-const actOf = (land: LandId): Act => own[land]?.act ?? (Number(Object.entries(HOME).find(([, id]) => id === land)?.[0] ?? 1) as Act);
-
-/**
- * A land's pictures by the name each is cut under, or null where the build has not every picture of
- * it. Regression (2026-12-22): a checkout that leaves the art out builds with none, and its page asked for a picture named
- * "undefined"; there its painted place stands alone, as it does while the land is on its way.
- */
-function landFiles(land: LandId, from: Readonly<Record<string, string>> = urls): Readonly<Record<string, string>> | null {
-  const mine = own[land], act = actOf(land), base = table[act].strips;
-  const names: Readonly<Record<string, string>> = mine === undefined
-    ? Object.fromEntries([...Object.keys(base), "sheet"].map((key) => [key, `${act}-${key}`]))
-    : {
-        ...Object.fromEntries([...Object.keys(mine.strips), "things"].map((key) => [key, `${land}-${key}`])),
-        track: `${mine.track}-track`,
-        ...Object.fromEntries(["side-track", "line", "sheet", ...(mine.mist === true ? ["mist"] : [])].map((key) => [key, `${act}-${key}`])),
-        ...(mine.track === 3 ? { gorge: "3-gorge", rim: "3-rim" } : {}),
-      };
-  const out: Record<string, string> = {};
-  for (const [key, name] of Object.entries(names)) {
-    const url = Object.entries(from).find(([path]) => path.endsWith(`/land/${name}.webp`))?.[1];
-    if (url === undefined) return null;
-    out[key] = url;
-  }
-  return out;
-}
-/** The picture of what a fight has in its name. */
-const namedUrl = (name: string): string | undefined => Object.entries(urls).find(([path]) => path.endsWith(`/land/place-${name}.webp`))?.[1];
-/** Every file a land is drawn from, for what is fetched ahead (next.ts). */
-export const landUrls = (land: LandId): readonly string[] => Object.values(landFiles(land) ?? {});
 
 /** What the land is seen through once the dark is all there: plum, and little of the green. */
 const DUSK = [0.5, 0.42, 0.66] as const;
@@ -230,7 +162,8 @@ function railUnder(art: string): boolean {
   return on;
 }
 
-function stones(layer: Container, frames: Record<string, Texture>) {
+/** `every`: how far apart they lie, px of her way. `clear`: they stand high enough to be seen through the foes' track, and none is on it. */
+function stones(layer: Container, frames: Record<string, Texture>, every: number, clear: boolean) {
   const count = Object.keys(frames).filter((key) => key.startsWith("stone")).length;
   const rocks = Array.from({ length: count }, (_, i) => frames[`stone${i}`]!);
   if (count === 0) return () => {};
@@ -240,11 +173,17 @@ function stones(layer: Container, frames: Record<string, Texture>) {
     s.anchor.set(.5, .8);
     return s;
   });
-  return (g: Going) => {
+  let laid = 0;
+  let row0 = 0;
+  return (g: Going, side: number) => {
     let used = 0;
+    if (clear) {
+      if (side > 0) row0 = side;
+      laid += ((side > 0 ? 1 : 0) - laid) * (g.moving ? Math.min(1, g.dt / 240) : 1);
+    }
     const mid = middle(g);
     const range = (mid - g.view.left) / g.scale + 160;
-    const step = 306;
+    const step = every;
     const end = Math.ceil((range - g.way) / step);
     for (let i = Math.floor((-range - g.way) / step); i < end && used < pool.length; ++i) {
       const row = .16 + .66 * hash(i + 221);
@@ -256,15 +195,16 @@ function stones(layer: Container, frames: Record<string, Texture>) {
       s.position.set(x, g.rail + row * (g.view.height - g.rail));
       const size = density * (.35 + hash(i + 728) * .27) * k;
       s.scale.set((i & 1 ? -1 : 1) * size * (1 + g.rush * (1.8 + row * 1.8)), size);
-      s.alpha = .86 - .54 * g.rush;
-      s.visible = true;
+      s.alpha = (.86 - .54 * g.rush) * (s.y > row0 - 6 ? 1 - laid : 1);
+      s.visible = s.alpha > .01;
     }
     for (; used < pool.length; ++used) pool[used]!.visible = false;
   };
 }
 
 /** The big things on the open ground (art/props.py): one every few seconds, never one twice running. */
-function landmarks(layer: Container, frames: Record<string, Texture>) {
+/** `far`: they lie up by the rail, behind whoever stands on the ground. */
+function landmarks(layer: Container, frames: Record<string, Texture>, large: number, far: boolean) {
   const things = Object.keys(frames).filter((key) => key.startsWith("big")).map((key) => frames[key]!);
   if (things.length === 0) return () => {};
   const pool = Array.from({ length: 5 }, () => {
@@ -295,10 +235,11 @@ function landmarks(layer: Container, frames: Record<string, Texture>) {
       if (out.has(i) || hash(i + 661) < .2) continue;
       const texture = things[at(i)]!;
       // Behind the foes and off the second track, if one is there; further up the ground the smaller.
-      const row = .34 + .3 * hash(i + 773);
-      const y = g.rail + row * (g.view.height - g.rail);
+      const row = far ? .1 + .13 * hash(i + 773) : .34 + .3 * hash(i + 773);
       const k = g.scale * (1 + row * DEPTH);
-      const size = k * (.34 + hash(i + 1017) * .1);
+      const size = large * k * (.34 + hash(i + 1017) * .1);
+      // None of it stands up into the train's own rail.
+      const y = Math.max(g.rail + row * (g.view.height - g.rail), far ? g.rail + 40 * g.scale + texture.height * size : 0);
       const x = mid + (g.way + (i + hash(i + 804) * .8) * step) * k;
       const half = texture.width * size * (1 + g.rush) * .5;
       if (x < g.view.left - half || x > g.view.right + half) continue;
@@ -698,8 +639,9 @@ function country(id: LandId, images: Images, program: GlProgram, aloft: Containe
   const placed = cutouts(back, 4);
   const passing = wayside(act, mine?.bare === true, back, front, art, add);
   const floor = add("floor");
-  const ground = stones(back, art);
-  const big = landmarks(back, art);
+  // A stretch has fewer things of its own on its ground than the first has stones, and its large ones are painted smaller.
+  const ground = stones(back, art, mine === undefined ? 306 : 560, mine !== undefined);
+  const big = landmarks(back, art, mine === undefined ? 1 : 1.3, mine !== undefined);
   const gap = (mine?.track ?? act) === 3;
   const gorge = gap ? add("gorge") : null;
   const track = add("track");
@@ -730,8 +672,9 @@ function country(id: LandId, images: Images, program: GlProgram, aloft: Containe
       placed.end();
       passing(g);
       floor.draw(g, rail, view.height - rail, scale, FROM - way, rush, DEPTH, true);
-      ground(g);
-      big(g, g.shore > 0 ? g.shore : beside(g));
+      const row = g.shore > 0 ? g.shore : beside(g);
+      ground(g, row);
+      big(g, row);
       if (gorge) gorge.draw(g, rail, gorge.height * scale, nearAt(scale), FROM - .534 * way, rush);
       const travel = g.speed * Math.max(16.67, g.dt);
       const blur = Math.min(4, Math.max(4 * rush, Math.log2(1 + travel / 7.8)));

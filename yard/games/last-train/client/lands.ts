@@ -18,25 +18,14 @@ const ROAD = {
   3: [{ from: 0, land: "rims" }],
 } as const satisfies Readonly<Record<ActNo, readonly Stretch[]>>;
 
-/** The land each boss waits in. */
-const BOSS = {
-  a1_hangman: "siding",
-  a1_queen: "landing",
-  a1_show: "bottles",
-} as const satisfies Readonly<Record<string, string>>;
+/** The land a boss waits in, where he has one of his own. */
+const BOSS = {} as const satisfies Readonly<Record<string, string>>;
 
 /**
  * What a fight has in its name stands in the country it is fought in, whatever stretch that is (art/lands.py `PLACES`): the
  * yard's gate, the fence its riders are putting up, the crossing and the dairy the milk train is due through.
  */
-const NAMED = {
-  a1_gate: "gate",
-  a1_fences: "wire",
-  a1_crossing: "dairy",
-  a1_paint: "rodeo",
-  a1_gap: "torn",
-  a1_notice: "farm",
-} as const satisfies Readonly<Record<string, string>>;
+const NAMED = {} as const satisfies Readonly<Record<string, string>>;
 
 export type LandId = (typeof ROAD)[ActNo][number]["land"] | (typeof BOSS)[keyof typeof BOSS];
 
@@ -77,9 +66,6 @@ export const PLATES: Readonly<Record<LandId, string>> = {
   bottoms: "bg/low_country/bottoms",
   backs: "bg/low_country/backs",
   stumps: "bg/low_country/stumps",
-  siding: "bg/low_country/siding",
-  landing: "bg/low_country/landing",
-  bottles: "bg/low_country/bottles",
   flats: "bg/steerworks/flats",
   rims: "bg/over_the_moon/trestles",
 };

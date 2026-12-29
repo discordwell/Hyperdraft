@@ -24,16 +24,32 @@ PLACE = {1: "low_country", 2: "steerworks", 3: "over_the_moon"}
 # and from where on the sheet that is taken. near, far: how high its tallest thing stands over the rail at most, px. mist: how much
 # of the sky's own low colour lies over near and far. small, big: cells of the ground's sheet that lie about on it.
 LANDS = {
-    "bottoms": dict(act=1, sky=("a1a.skies", 0), floor=("a1a.floors", 0), near=300, far=96, mist=(.10, .10), foot=36, small=(0, 1, 2), big=(3,), moons=[(300, 214, .8)], says=dict(mist=True)),
-    "backs": dict(act=1, sky=("a1a.skies", 1), floor=("a1a.floors", 1), near=262, far=120, mist=(.06, .30), small=(4, 5, 6), big=(7,), moons=[(300, 236, .62)]),
-    "stumps": dict(act=1, sky=("a1a.skies", 2), floor=("a1b.floors", 0), near=286, far=150, mist=(.05, .24), foot=26, small=(8, 9, 10), big=(11,), moons=[(330, 214, .7)]),
+    "bottoms": dict(act=1, sky=("a1a.skies", 0), floor=("a1a.floors", 0), near=300, far=96, mist=(.20, .10), foot=34, small=(0, 1, 2), big=(3,), moons=[(330, 262, .8)], ),
+    "backs": dict(act=1, sky=("a1a.skies", 1), floor=("a1a.floors", 1), near=262, far=120, mist=(.06, .30), small=(4, 5, 6), big=(7,), moons=[(330, 284, .62)]),
+    "stumps": dict(act=1, sky=("a1a.skies", 2), floor=("a1a.floors", 1), near=286, far=150, mist=(.05, .24), foot=40, small=(8, 9, 10), big=(11,), moons=[(300, 250, .7)]),
     "siding": dict(act=1, sky=("a1b.skies", 0), floor=("a1b.floors", 1), near=280, far=120, mist=(.06, .30), foot=30, small=(12, 13, 14), big=(15,)),
-    "landing": dict(act=1, sky=("a1b.skies", 1), floor=("a1c.floors", 0), near=284, far=84, mist=(.05, .25), foot=14, small=(16, 17, 18), big=(19,), moons=[(330, 218, .85)]),
-    "bottles": dict(act=1, sky=("a1b.skies", 2), floor=("a1c.floors", 1), near=296, far=90, mist=(.04, .30), foot=14, small=(20, 21, 22), big=(23,), moons=[(330, 220, .7)]),
+    "landing": dict(act=1, sky=("a1b.skies", 1), floor=("a1c.floors", 0), near=284, far=84, mist=(.05, .25), foot=14, small=(16, 17, 18), big=(19,), moons=[(330, 262, .85)]),
+    "bottles": dict(act=1, sky=("a1b.skies", 2), floor=("a1c.floors", 1), near=296, far=90, mist=(.04, .30), foot=14, small=(20, 21, 22), big=(23,), moons=[(330, 262, .7)]),
+    "commute": dict(act=2, sky=("a2.skies", 0), floor=("a2a.floors", 0), near=236, far=190, mist=(.05, .22), foot=24, small=(0, 1, 2), big=(3,)),
+    "mill": dict(act=2, sky=("a2.skies", 1), floor=("a2a.floors", 1), near=313, far=230, mist=(.0, .16), small=(4, 5, 6), big=(7,), says=dict(tall=True, bare=True)),
+    "baggage": dict(act=2, sky=("a2.skies", 2), floor=("a2b.floors", 0), near=290, far=130, mist=(.05, .26), small=(8, 9, 10), big=(11,)),
+    "models": dict(act=2, sky=("a2b.skies", 0), floor=("a2b.floors", 1), near=280, far=110, mist=(.07, .28), foot=22, small=(12, 13, 14), big=(15,), moons=[(320, 150, 1.9)]),
+    "leftovers": dict(act=2, sky=("a2b.skies", 1), floor=("a2c.floors", 0), near=290, far=70, mist=(.05, .0), small=(16, 17, 18), big=(19,)),
+    "casts": dict(act=2, sky=("a2b.skies", 2), floor=("a2c.floors", 1), near=240, far=66, mist=(.04, .26), small=(20, 21, 22), big=(23,), moons=[(-420, 262, .9), (0, 262, .9), (420, 262, .9)]),
+    "moonback": dict(act=3, sky=("a3.skies", 0), floor=("a3a.floors", 0), near=150, far=290, mist=(.05, .0), small=(0, 1, 2), big=(3,)),
+    "frozen": dict(act=3, sky=("a3.skies", 1), floor=("a3a.floors", 1), near=280, far=170, mist=(.05, .20), foot=30, small=(4, 5, 6), big=(7,), says=dict(snow=True)),
+    "trestle": dict(act=3, sky=("a3.skies", 2), floor=("a3b.floors", 0), near=296, far=170, mist=(.05, .26), small=(8, 9, 10), big=(11,), track=3, embers=True, says=dict(bare=True)),
+    "rim": dict(act=3, sky=("a3b.skies", 0), floor=("a3b.floors", 1), near=170, far=110, mist=(.04, .16), small=(12, 13, 14), big=(15,)),
+    "house": dict(act=3, sky=("a3b.skies", 1), floor=("a3c.floors", 0), near=296, far=170, mist=(.08, .30), small=(16, 17, 18), big=(19,), moons=[(330, 262, .8)], says=dict(bare=True)),
+    "flies": dict(act=3, sky=("a3b.skies", 2), floor=("a3c.floors", 1), near=300, far=290, mist=(.04, .34), small=(20, 21, 22), big=(23,), says=dict(bare=True)),
 }
 # The paintings of what lies about on an act's ground, and of what its fights have in their names: columns, rows, and the cells' names.
-GROUND = {1: ("a1.ground", 6, 4)}
-PLACES = {1: ("a1.fixtures", 2, 3, ("gate", "wire", "dairy", "rodeo", "torn", "farm"))}
+GROUND = {act: (f"a{act}.ground", 6, 4) for act in (1, 2, 3)}
+PLACES = {
+    1: ("a1.fixtures", 2, 3, ("gate", "wire", "dairy", "rodeo", "torn", "farm")),
+    2: ("a2.fixtures", 2, 3, ("slag", "ice", "roundhouse", "haywire", "bandstand", "meeting")),
+    3: ("a3.fixtures", 2, 3, ("sawn", "ties", "post", "graves", "nests", "kennels")),
+}
 
 
 # How much of what is painted on the ground is kept, of 1.
@@ -45,8 +61,18 @@ def painting(name):
 
 
 def sheet(name):
-    im = painting(f"{name}.sheet").convert("RGBA")
+    im = unorange(painting(f"{name}.sheet").convert("RGBA"))
     return im.resize((W, round(im.height * W / im.width)), Image.Resampling.LANCZOS)
+
+
+def unorange(im):
+    """No orange, gold or brass is in this game: what came back so is bone."""
+    a = np.asarray(im, np.float32).copy()
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    much = ramp((r - b - 44) / 40) * ramp((r - g + 6) / 14)
+    light = a[..., :3] @ np.array([.35, .5, .15], np.float32)
+    a[..., :3] = blend(a[..., :3], light[..., None] * np.array([1.05, .96, 1.06], np.float32), much)
+    return pixels(a)
 
 
 def rows(im):
@@ -65,8 +91,9 @@ def rows(im):
         part = im.crop((0, a, im.width, b))
         wide = (np.asarray(part.getchannel("A")) > 60).sum(axis=1)
         foot = int(np.flatnonzero(wide > .12 * wide.max())[-1]) + 1
-        part = part.crop((0, 0, im.width, foot))
-        out.append(part.crop((0, part.getbbox()[1], im.width, foot)))
+        # The line it was painted on is the ground's, and not the picture's.
+        part = part.crop((0, 0, im.width, foot - 4))
+        out.append(part.crop((0, part.getbbox()[1], im.width, part.height)))
     return out
 
 
@@ -124,7 +151,7 @@ def band(name, i, of, inset=.05):
 
 
 def cells(name, cols, count):
-    im = painting(name).convert("RGBA")
+    im = unorange(painting(name).convert("RGBA"))
     im = im.resize((W, round(im.height * W / im.width)), Image.Resampling.LANCZOS)
     a = np.asarray(im.getchannel("A")) > 40
     mark, n = nd.label(nd.binary_dilation(a, iterations=5))
@@ -146,19 +173,28 @@ def cells(name, cols, count):
     return out
 
 
+def embers(near):
+    """Where the painted embers lie on the near country: along it, over the rail, and how large the fire on them is."""
+    a = np.asarray(near, np.float32)
+    hot = (a[..., 0] > 205) & (a[..., 1] > 215) & (a[..., 3] > 200)
+    mark, n = nd.label(nd.binary_dilation(hot, iterations=9))
+    out = []
+    for k, (y, x) in enumerate(nd.find_objects(mark), 1):
+        size = (hot[y, x] & (mark[y, x] == k)).sum()
+        if size > 90:
+            out.append([round((x.start + x.stop) / 2), round(near.height - (y.start + y.stop) / 2), round(float(np.clip(size ** .5 / 24, .5, 1.5)), 2)])
+    return out
+
+
 def ground(cuts, name, i, bands):
-    field = np.asarray(band(name, i, bands, .04).resize((W, 575), Image.Resampling.LANCZOS), np.float32)
-    # Its two ends meet where the least is painted: no puddle is cut in two.
+    # Its two ends go over into each other, and then the strip begins where the least is painted, so that no puddle is cut in two.
+    field = loop(np.asarray(band(name, i, bands, .04).resize((W + 160, 575), Image.Resampling.LANCZOS), np.float32), 160)
     busy = nd.uniform_filter1d(np.abs(field - nd.uniform_filter(field, (1, 401, 1), mode="wrap")).mean(axis=(0, 2)), 161, mode="wrap")
     field = np.roll(field, -int(np.argmin(busy)), axis=1)
-    field = blend(field, np.roll(field, 836, axis=1), ramp((70 - np.minimum(np.arange(W), W - 1 - np.arange(W))) / 70)[None] * np.ones((575, 1)))
     tone = nd.uniform_filter(field, (39, 143, 1), mode="wrap")
     # People and their signs stand before it: what is painted on it is held back a little.
     field = tone + (field - tone) * CALM
-    other = field - tone + np.roll(tone, 623, axis=1)
-    edge = ramp((180 - np.minimum(np.arange(W), W - 1 - np.arange(W))) / 160)[None] * np.ones((575, 1))
-    other = blend(other, field, edge)
-    im = pixels(np.hstack([field, other[:, ::-1]]))
+    im = pixels(np.hstack([field, field[:, ::-1]]))
     cuts.strip("floor", im.filter(ImageFilter.GaussianBlur(.55)), [(38, 10)])
 
 
@@ -199,6 +235,7 @@ def build(land):
     near = joined([p.resize((round(p.width * k), round(p.height * k)), Image.Resampling.LANCZOS) if k < 1 else p for p in (a, b)], 2 * W, w.get("foot", 0))
     near = misted(near, low, w["mist"][0])
     cuts.strip("near", near, [(10, 6)])
+    flames = embers(near) if w.get("embers") else []
     far = misted(joined([tall(far, w["far"]).resize((W, min(far.height, w["far"])), Image.Resampling.LANCZOS)], W - 60, 0), low, w["mist"][1])
     cuts.strip("far", far, [(3, 2)])
     ground(cuts, *w["floor"], 2)
@@ -213,7 +250,7 @@ def build(land):
         cuts.add("flake", flake())
     got = cuts.pack()
     plate(land, act, w)
-    return dict(act=act, strips=got["strips"], frames=got["frames"], track=w.get("track", act if act != 3 else 1), **({"moons": w["moons"]} if w.get("moons") else {}), **({"flames": w["flames"]} if w.get("flames") else {}), **w.get("says", {}))
+    return dict(act=act, strips=got["strips"], frames=got["frames"], track=w.get("track", act if act != 3 else 1), **({"moons": w["moons"]} if w.get("moons") else {}), **({"flames": flames} if flames else {}), **w.get("says", {}))
 
 
 def first(land, key):
@@ -256,10 +293,12 @@ if __name__ == "__main__":
     asked = sys.argv[1:]
     table = json.loads(TABLE.read_text()) if TABLE.exists() else {}
     for land in LANDS:
-        if not asked or land in asked:
+        if land in asked or (not asked and (RAW / f"{land}.sheet.webp").exists()):
             table[land] = build(land)
             print(land)
     for act in PLACES:
+        if not asked and not (RAW / f"{PLACES[act][0]}.webp").exists():
+            continue
         if not asked or f"places{act}" in asked:
             places(act)
     text = json.dumps({k: table[k] for k in LANDS if k in table}, indent=1)

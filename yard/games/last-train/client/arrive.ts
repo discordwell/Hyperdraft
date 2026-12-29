@@ -27,7 +27,7 @@ import { rigOf } from "./rail/ride.ts";
 import { inShed } from "./scene.tsx";
 import type { LandId } from "./lands.ts";
 import { PLATES, landAt } from "./lands.ts";
-import { landUrls } from "./rail/land.ts";
+import { landUrls } from "./rail/land-files.ts";
 import type { LtObs, Model } from "./shape.tsx";
 import { ART, atStation, pageObs } from "./shape.tsx";
 import { FIELD, fieldArts } from "./last-field.ts";
