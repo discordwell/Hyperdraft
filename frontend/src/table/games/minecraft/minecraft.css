@@ -18,8 +18,9 @@
 /* the last blow: everything comes a little closer to who falls */
 .mc :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform-origin: var(--last, 50% 50%); }
 @media (prefers-reduced-motion: no-preference) { .mc[data-last] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: scale(1.12); transition: transform 1.9s cubic-bezier(.12, .7, .2, 1) .17s; } }
-/* of who falls and who struck one sees the figures, and no numbers or signs on them (29 December 2026) */
-.mc[data-last] :is(.mc-plate, .mc-gives, .mc-hour) { opacity: 0; transition: opacity .15s; }
+/* of who falls and who struck one sees the figures, and no numbers or signs on them, from the moment the world goes up close to them (29 December 2026) */
+.mc:is([data-last], [data-ends]) :is(.mc-plate, .mc-gives, .mc-hour) { opacity: 0; transition: opacity .15s; }
+.mc:is([data-last], [data-ends]) .mc-body > .t-fate { display: none; }
 /* and on the last page all of the land is seen again, as far down as the words need */
 .mc[data-over] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, 0, .2, 1); }
 .mc[data-over] .mc-sky { transform: none; }
@@ -94,6 +95,20 @@
 .mc .t-stat[data-change=good] .t-then { background: #1f8f4d; }
 .mc .t-stat[data-change=bad] .t-then { background: #b3162f; }
 
+/* ---- a Bed that wakes nobody now has the cracked heart of whoever it does not wake */
+.mc-hp[data-shut] .mc-num { background: #6b6880; }
+.mc-hp[data-shut] .mc-num .mc-sign { width: 18px; height: 18px; mask: var(--cracked) 0 0 / 100% 100%; }
+/* ---- oil on whoever gets it */
+.mc-oiled { position: absolute; z-index: 9; display: grid; place-items: center; width: 74px; height: 74px; margin: -37px 0 0 -37px; pointer-events: none; animation: mc-oiled var(--ms) both; }
+.mc-oiled > * { grid-area: 1 / 1; }
+.mc-oiled .mc-sign { width: 100%; height: 100%; color: #1a1626; filter: drop-shadow(3px 0 0 #7df0c8) drop-shadow(-3px 0 0 #7df0c8) drop-shadow(0 3px 0 #7df0c8) drop-shadow(0 -3px 0 #7df0c8); }
+.mc-oiled b { position: relative; z-index: 1; margin-top: 26%; color: #7df0c8; font: 400 34px/1 Blockhand, monospace; }
+.mc-oiled[data-last] { width: 190px; height: 190px; margin: -95px 0 0 -95px; animation-name: mc-oiled-last; }
+.mc-oiled[data-last] b { font-size: 84px; }
+@keyframes mc-oiled { 0% { opacity: 0; transform: translateY(-46px) scale(.7); } 26% { opacity: 1; transform: none; } 34% { transform: scale(1.12, .88); } 46%, 76% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes mc-oiled-last { 0% { opacity: 0; transform: translateY(-120px) scale(.5); animation-timing-function: ease-in; } 9% { opacity: 1; transform: none; } 12% { transform: scale(1.16, .84); } 17%, 42% { opacity: 1; transform: none; } 58%, 100% { opacity: 0; transform: translateY(70px) scale(1.3, .3); } }
+@media (max-height: 500px) { .mc-oiled { scale: .72; } }
+
 /* ---- a card torn out of a hand: up to whoever tears it, held there, and in two along the squares */
 .mc-torn { position: absolute; z-index: 60; pointer-events: none; animation: mc-taken var(--ms) linear both; }
 .mc-torn > span { position: absolute; inset: 0; animation: mc-tears 440ms calc(var(--ms) * .58) cubic-bezier(.3, .1, .7, 1) both; }
@@ -115,7 +130,7 @@
 .mc-bits .mc-bit { margin: 0 -.06em; }
 .mc-lack { filter: brightness(.64) saturate(1.35); } /* in its own colour: which of them it is decides which lane one mines */
 .mc-pile { position: absolute; pointer-events: none; }
-.mc-gives { position: absolute; z-index: 3; padding: .14em; background: rgb(36 31 63 / .86); box-shadow: inset 0 .14em 0 #15112a, 0 .1em 0 rgb(255 250 240 / .2); font-size: var(--bit); transform: translate(-50%, -50%); } /* a niche cut into the rock */
+.mc-gives { position: absolute; z-index: 0; padding: .14em; background: rgb(36 31 63 / .86); box-shadow: inset 0 .14em 0 #15112a, 0 .1em 0 rgb(255 250 240 / .2); font-size: var(--bit); transform: translate(-50%, -50%); } /* a niche cut into the rock: whoever stands before it takes the press */
 .mc-gives .mc-bits { width: 2em; }
 .mc-gives .mc-bits .mc-bit { margin: 0; }
 .mc-gives[data-mined] { opacity: .45; } .mc-gives[data-mined] .mc-bit { filter: grayscale(1) brightness(.7); }
@@ -330,6 +345,7 @@
 .mc[data-phone] :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
 .mc[data-phone] .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
 .mc[data-phone] { --digits: 16px; }
+.mc[data-phone] .t-fate { font-size: 36px; }
 .mc[data-phone] .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
 .mc[data-phone] .mc-num .mc-sign { width: 9px; height: 9px; }
 .mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px + var(--under, 0px)); }
@@ -418,6 +434,8 @@
 }
 @media (max-height: 500px) { /* a phone on its side: the numbers are no larger than those they belong to, and stand clear of the hand (`line` in places.ts) */
   .mc:not([data-phone]) { --digits: 16px; }
+  .mc:not([data-phone]) .t-fate { font-size: 32px; } /* as wide as a mob, it lay on all of whom it was about */
+  .mc:not([data-phone]) .t-controls { --undo: 37px; } .mc:not([data-phone]) .t-controls .t-button { padding-inline: 0; font-size: 17px !important; white-space: nowrap; } .mc[data-asked]:not([data-phone]) .t-controls .t-end:not([data-quiet]) { font-size: 0 !important; } .mc:not([data-phone]) .t-undo span { display: none; } .mc[data-asked]:not([data-phone]) .t-controls .t-end:not([data-quiet])::after { font-size: 16px; } /* "Put back" stood in three lines, and the last had no feet (29 December 2026) */
   .mc:not([data-phone]) .mc-plate { gap: 1.5px; outline-width: 2px !important; outline-offset: 1.5px !important; }
   .mc:not([data-phone]) .mc-foe { gap: 7px; padding: 2px 6px; }
   .mc:not([data-phone]) .mc-life[data-who=foe] .mc-life-more { padding-top: 34px; }

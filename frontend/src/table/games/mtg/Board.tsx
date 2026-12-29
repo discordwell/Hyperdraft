@@ -34,7 +34,7 @@ import { Back, Blade, Blossom, DoesSign, Flag, MoreIn, Palm, Standard, doesSays 
 import { Bare, Beasts, Grain, Ground, Ribs, Tree, u } from './Cloth';
 import type { Dye } from './cloth/dye';
 import { crownOf } from './cloth/plants';
-import { standsIn } from './comings';
+import { standsIn, useFeltEnd } from './comings';
 import { dyesOf, manaOf, sizeOf } from './cut';
 import { laidDown } from './returns';
 import { rolledOut } from './unrolls';
@@ -338,7 +338,7 @@ function Life({ who, l, name, after, fight, unsure = false }: { who: Who; l: Lay
   const { board, bind, lands, table: { beat, beatMs } } = usePlay<MagicBoard>(), felt = beat?.kind === 'blow' ? Math.round(clockOf(beatMs, beat).felt) : undefined;
   const { id, life: is } = board[who], { now: life, came, ...at } = useArrival(is, after === is || after === null ? null : { after, asked: !!board.ask }, lands === null ? null : felt ?? lands), then = at.then?.after ?? null, will = then ?? at.went?.after ?? null, { x, y, s } = l.life[who];
   const long = String(life).length + (will === null ? 0 : will <= 0 ? 1.7 : String(will).length * 0.52); // in figures of the life: what the cloth has to hold
-  const { speed } = board[who], broken = useAir(id) === null && is <= 0; // what took the last of it has been felt
+  const { speed } = board[who], broken = useAir(id) === null && is <= 0 && life <= 0; // what took the last of it has been felt
   return (<>
     <Thing id={id} label={`${name}: ${life} life${then === null ? '' : `, would be ${then}`}`} data-say={lifeSays(board, who, then === null ? null : { least: then, most: then }, fight, unsure)} className="ty-life" data-broken={broken ? '' : undefined} data-who={who} data-low={(then ?? life) <= 5 ? '' : undefined} data-place={who === 'foe' ? 'front' : undefined}
       style={{ left: u(x), top: u(y), width: u(220 * s), height: u((l.phone ? 152 : 330) * s) }}>
@@ -620,7 +620,7 @@ function Fan({ l, n, first, children }: { l: Layout; n: number; first: boolean; 
 
 export function Table({ board, table }: BoardProps<MagicBoard>) {
   const { preview, hold, aim, card, game, asked, lands, looking } = usePlay<MagicBoard>();
-  const own = useRef<HTMLDivElement>(null), l = useEnded(useLayout(own), !!table.ended), page = table.page!, soon = useSoon();
+  const own = useRef<HTMLDivElement>(null), ended = useFeltEnd(table.ended), l = useEnded(useLayout(own), !!ended), page = table.page!, soon = useSoon();
   const then = (preview ? (preview.board as MagicBoard) : soon) ?? null, fight = open(board.combat), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), striking = struck.length > 0;
   // While the blows fall, what they were foreseen to do stays until each is felt.
   const shown = striking ? fight : open(then?.combat) ?? (then ? null : fight);
@@ -667,7 +667,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   // From here on to the right nobody stands: what is laid out to choose from hides no fight there.
   const asks = askedAt(board, offers(board, table).length > 0 || table.moves.some((m) => m.kind === 'choose' && m.placement !== null)), free = Math.max(l.W - 520, Math.min(l.W - 350, 12 + Math.max(...stands.map((s) => s.spot.x + (sizeOf(card(s.id)).w * s.spot.k) / 2), ...lanes.map((b) => b.x + b.w / 2))));
   const first = board.step === 'mulligan' && !!board.ask; // the hand is kept, given back, or a part of it goes to the bottom: one page
-  const undone = table.ended ? SIDES.filter((who) => table.ended!.won !== (who === 'you')) : [];
+  const undone = ended ? SIDES.filter((who) => ended.won !== (who === 'you')) : [];
   // On a full table a fight has some twenty pairs of numbers: whoever has no part in it any more keeps theirs to themselves until they are asked.
   const full = mode === 'full' && stands.length >= 12, may = flown?.could ?? [];
   const quiet = ({ id, who, fights }: Stand) => full && !fights && looking?.id !== id && (flown?.by === who || flown?.stage === 'blocked' || !!card(id)?.tapped || (may.length > 0 && !may.some((c) => c.blocker === id)));

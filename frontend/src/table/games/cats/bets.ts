@@ -78,11 +78,16 @@ export const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 /** "+3 to 11", "−3 to +4"; "+6" where there is no doubt. */
 export const between = ([least, , most]: Span): string => (least === most ? signed(most) : `${signed(least)} to ${least > 0 || most <= 0 ? most : signed(most)}`).replace(/-/g, '−');
 
-/** The kinds of cat that may lie under the blanket, before you hold an answer over it, with the number each has whatever answers it. */
-export function covered(board: CatsBoard): Rival[] | null {
+/** The kinds of cat that may lie under the blanket, the biggest number first, with the number each has whatever answers it; and against `bet`, with what it comes to there.
+ * They keep their places whatever you hold: they stood in a new order for every cat one pulled (a player, 2026-12-29). */
+export function covered(board: CatsBoard, bet: Bet | null = null): Rival[] | null {
   if (!board.trick?.covered) return null;
   const all = Object.values(board.bets).filter(isBet), same = (key: string) => { const met = new Set(all.map((bet) => bet.rivals.find(([k]) => k === key)?.[1] ?? null)); return met.size === 1 ? [...met][0] : null; };
-  return all.length ? [...all[0].rivals].sort(([a], [b]) => a.localeCompare(b)).map(([key]) => [key, same(key), null]) : null;
+  if (!all.length) return null;
+  return all[0].rivals.map(([key]): Rival => [key, same(key), null]).sort(([a, m], [b, n]) => (n ?? -1) - (m ?? -1) || a.localeCompare(b)).map(([key, number, open]) => {
+    const [, now, beats] = bet?.rivals.find(([k]) => k === key) ?? [key, null, open];
+    return [key, now ?? number, beats];
+  });
 }
 
 /** How many of those it may meet a cat beats, at the least and at the most: some may or may not beat it. */

@@ -69,6 +69,7 @@ export default defineGame<Hearthstone>({
   rehearses: true,
   DeckFace: DeckWindow,
   terms: TERMS,
+  spoken: { ...TERMS, dimmed: 'Such a stone gives no mana in its next turn.' },
   signs: withSigns,
   wiki: true,
   about: (card, id, board) => ({
@@ -100,6 +101,11 @@ export default defineGame<Hearthstone>({
   // A way that draws cannot be taken back, so a finger points it out before it takes it.
   // And a power that asks for nothing: the mouse has seen what it does before it presses (`useForeseen` in Power.tsx).
   atOnce: (move, _board, touch) => (move.modes.length > 0 && !(touch && move.chance)) || (!touch && !move.chance && (move.kind === 'pick' || (move.kind === 'power' && !move.targets.length))),
+  // Molten Steel, let go where every card is let go, took the Forge Maiden who stood there for its target without a word (2026-12-29).
+  asksFirst: (move, board) => {
+    const at = move.targets[0], aim = move.kind === 'play' && at ? board.cards[move.source ?? '']?.aim : undefined, mine = at === board.you.hero || board.you.minions.includes(at);
+    return aim === 'foe' && mine ? 'It is yours. Press it if you mean it' : aim === 'own' && !mine ? 'It is theirs. Press it if you mean it' : false;
+  },
   modeName: (move, board) => { const way = board.cards[move.source ?? '']?.ways?.[move.modes[0]]; return way && <WayPane way={way} />; },
   again: (id, board, touch) => touch && id === board.you.power,
   refusal: (own) => (own.find((m) => m.kind !== 'burn') ?? own[0]).why_not!, // that nothing more goes into the fire this turn is seen on the fire

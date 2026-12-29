@@ -80,6 +80,7 @@
 .scp-cell.t-place::after, .scp-shaft.t-place::after { inset: calc(-3 * var(--u)); border-radius: 3px; }
 .t-play:not([data-holding]) .scp:not([data-asked]) .scp-cell[data-can=spot]:not([data-aimed])::after { opacity: 0; }
 .scp-laid { position: absolute; inset: 0; overflow: clip; }
+.scp-laid:is([data-can=spot], [data-aimed], :has(> .t-chosen)) { overflow: visible; } /* what may be chosen had its yellow frame cut away, and what was chosen half its tick (Rotation Drill, 2026-12-29) */
 .scp-laid > .t-painting { position: absolute; top: calc(8 * var(--u)); right: 0; left: 16%; width: 84%; height: calc(100% - 8 * var(--u)); filter: brightness(1.18); }
 .scp-cell[data-guards] .scp-laid > .t-painting { left: 36%; width: 64%; }
 .scp-laid-name { position: absolute; z-index: 2; right: 0; bottom: 0; left: 16%; padding: calc(22 * var(--u)) calc(8 * var(--u)) calc(8 * var(--u)); background: linear-gradient(transparent, rgb(12 8 10 / .85) 62%); color: #fff8ea; font-size: calc(17 * var(--u)); line-height: 1.05; text-align: center; text-wrap: balance; }
@@ -365,6 +366,7 @@
 .scp .scp-bare { position: relative; }
 .scp .scp-bare > .t-again-word { position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 1px); margin: 0; padding: .28em .8em .24em; translate: -50% 0; border-radius: 99px; background: #1f5a50; color: #fff; font: 700 13px/1.1 var(--t-display); white-space: nowrap; pointer-events: none; }
 .scp .scp-pile > .scp-bare > .t-again-word { bottom: 38%; }
+.scp-near[data-thumb] .scp-bare:has(.t-then) > .t-again-word { bottom: calc(100% + 15px); } /* the number that was stands there, small, over the one that will be (2026-12-29) */
 .scp-tokens { cursor: grab; touch-action: none; }
 .scp-tokens .scp-token { position: absolute; }
 .scp-tokens[data-side=thieves] .scp-token { left: calc(12% + var(--i) * 76% / var(--n)); top: calc(-6 * var(--u)); width: calc(14 * var(--u)); rotate: calc((var(--i) - 1) * 6deg); transition: translate .2s; }
@@ -762,6 +764,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-strength { font-size: calc(136 * var(--u)); }
 /* who breaks it once it is closed, and for what: under its strength, while you are asked */
 .scp-closed { display: inline-flex; align-items: center; gap: .3em; margin-top: calc(-14 * var(--u)); font-size: calc(46 * var(--u)); line-height: 1; }
+.scp-dark { margin-top: 0; color: #ffd9d2; }
 .scp .scp-closed .scp-by { width: 1.35em; height: 1.35em; margin-block: 0; }
 .scp-said .scp-card-n { display: inline-flex; max-width: none; margin-left: .6em; vertical-align: -.16em; font-size: 1.25em; }
 .scp-said .scp-mark { color: inherit; } /* on the dark all of it is light */
@@ -1013,6 +1016,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
   .scp-ways { top: auto; bottom: 7px; right: calc(50% - 390px + 92px); gap: 8px; }
   .scp .scp-ways .scp-tape { min-height: 42px; padding: 0 .8em; font-size: 14.5px; }
   .scp-figure .scp-tag { bottom: 58px; }
+  .scp-take > .scp-tape { bottom: -46px; padding: .6em 1em .5em; font-size: 14px; } /* under the card that has grown, and not on its signs */
 }
 
 /* ---- the turn changes (`Turn.tsx`) */
@@ -1264,6 +1268,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
   & .scp-life { grid-area: 1 / 1 / 2 / 3; }
   & > .scp-sign { grid-area: 2 / 1; justify-self: end; }
   & b { grid-area: 2 / 2; justify-self: start; flex-wrap: wrap; }
+  & b em { position: absolute; left: calc(18 * var(--u)); top: 50%; margin: 0; translate: 0 -50%; } /* left of the match: under the number it lay behind "Break in" (2026-12-29) */
   & b:only-child { grid-area: 1 / 1 / 2 / 3; justify-self: center; }
   & b:only-child .scp-sign { margin-right: calc(44 * var(--u)); }
 }

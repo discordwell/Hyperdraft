@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'react';
 import { Place, Skull, Thing, useArrival, usePlay } from '../../kit';
 import { thing } from '../../kit/acting';
-import type { Who } from '../../types';
+import { isUnsure, type Who } from '../../types';
 import { measure, outline, paper, shadow, turned } from './figures';
 import { Mouth, Seal, useHalves } from './Halves';
 import { LEAST, at, least, u, usePlan } from './layout';
@@ -10,10 +10,12 @@ import { Picture } from './Picture';
 import { Burst, COLOURS, Cup, HauntSign, Heart, Paw, StateSign } from './signs';
 import { jitter } from './Throw';
 import { tintOf } from './Wall';
-import { MARKS, known, list, type Card, type KinBoard, type Light, type Size } from './types';
+import { MARKS, known, list, type Card, type KinBoard, type Light, type Need, type Size } from './types';
 
 /** Its lights, and what a previewed move adds or takes. */
-function cupsOf(now: Light[], then: Light[] | undefined): { of: Light; state?: 'comes' | 'goes' | 'asked' }[] {
+function cupsOf(now: Light[], after: Light[] | undefined): { of: Need; state?: 'comes' | 'goes' | 'asked' }[] {
+  const then = list(after), more = isUnsure(after) ? 1 : after && after.length > then!.length ? Math.max(1, after.length - now.length) : 0;
+  if (more) return [...now.map((of) => ({ of })), ...Array.from({ length: more }, () => ({ of: 'any' as const, state: 'asked' as const }))]; // off the deck: nobody knows which
   if (!then) return now.map((of) => ({ of }));
   const n = Math.max(now.length, then.length);
   return Array.from({ length: n }, (_, i) => (i >= now.length ? { of: then[i], state: 'comes' } : i >= then.length ? { of: now[i], state: 'goes' } : { of: then[i], state: then[i] === now[i] ? undefined : 'comes' }));
@@ -82,7 +84,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   // place of the bench, and a card that was let go there was fed to it (2026-12-27).
   const stand = [half.front[1] - half.edge, 2 * plan.ring.front] as const, across = h * m.r, stands = { from: 1 - stand[0] / h, wide: stand[1] / across };
   const lights = c.lights ?? list((play.preview?.board.cards[id] as Card | undefined)?.lights) ?? []; // one still in the hand: what it would hold here, and not what its card gives when it is burnt
-  const cups = cupsOf(lights, list(then?.lights));
+  const cups = cupsOf(lights, then?.lights);
   // What is held can be fed to it: an empty cup waits for each light that would come.
   const held = play.card(play.hold?.source ?? '');
   const passed = held?.hands_over && own && play.hold?.picked.length === 1 ? play.card(play.hold.picked[0].replace(/^(thing:|place:on_)/, ''))?.lights?.slice(-held.hands_over) : held?.hands_on; // who gets them is asked by the cups that wait for them
@@ -95,7 +97,8 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const blow = play.preview?.move.kind === 'attack' && left < health ? play.preview.move : undefined;
   // The star says what the paw says. What the heart loses until they are to move is another number: it stops at what is left, and they may heal first (a new player, 2026-12-28).
   const dealt = (blow?.targets[0] === id && blow.placement === null && known(play.card(blow.source ?? '')?.attacks?.[blow.modes[0] ?? 0]?.damage)) || health - left;
-  // With two blows to choose from none is foreseen yet: both stand over whom one points at, each with its number (a new player, 2026-12-29).
+  // Where more is asked than whom it strikes (which of two blows, or who comes forward after Moonwing's) nothing is foreseen yet: what each blow would do stands over
+  // whom one points at all the same (two new players, 2026-12-29).
   const mine = who === 'foe' && play.hold?.source === play.board.you.front && play.aim === thing(id) && !play.aimed ? play.card(play.hold?.source ?? '')?.attacks?.filter((a) => !a.lights_short && known(a.damage)) ?? [] : [];
   const less = then && !falls && SIZES.indexOf(then.size!) < SIZES.indexOf(size) ? then : undefined; // it would go back a size
   const room = plan.cup.room[front ? 'front' : 'bench'], each = plan.wide ? 1.08 : 0.9; // of its width, from one to the next: as close as they stand in kindling.css
@@ -149,7 +152,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
         style={{ '--tint': tintOf(play.card(grows.form), forms.filter((b) => b !== grows).map((b) => play.card(b.form))), width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` } as CSSProperties} />}
       {figure}
       {less?.form && <span className="kin-less" style={{ width: u(tallOf(less.form, less.size!) * measure(less.form).r), height: u(tallOf(less.form, less.size!)) }}><Picture src={paper(less.form)} turned={turned(less.form, half.faces)} /></span>}
-      {mine.length > 1 && <span className="kin-blows" style={{ '--s': u(num * 1.35) } as CSSProperties}>{mine.map((a) => <span key={a.name} className="kin-blow"><Burst /><b>{known(a.damage)}</b>{a.fells && <em><Skull /></em>}</span>)}</span>}
+      {mine.length > 0 && <span className="kin-blows" style={{ '--s': u(num * 1.35) } as CSSProperties}>{mine.map((a) => <span key={a.name} className="kin-blow"><Burst /><b>{known(a.damage)}</b>{a.fells && <em><Skull /></em>}</span>)}</span>}
       {blow && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{dealt}</b></span>}
       {/* They hang below where one feeds it (`Mouth`), and the light of them below that: with a card over them they are no part of the creature, or there it would be played and not fed (2026-12-24). */}
       <span className="kin-cups" data-rows={rows} style={{ ...(front ? off(...plan.cups) : under(0, least(plan.under.cups, LEAST.cups))), width: u(inRow(rows) * cup * each + 0.5), '--c': u(cup), pointerEvents: eats || halves.full ? 'none' : undefined } as CSSProperties}>

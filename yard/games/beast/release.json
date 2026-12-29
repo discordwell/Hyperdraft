@@ -1,14 +1,14 @@
 {
- "commit": "336c0365d850dd4d7a100ea504c1abb2763be02a",
+ "commit": "4ae859d70c13ff2b6b3de2e7407187538d5df8ee",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-29T04:45:18Z",
+ "moved": "2026-12-29T05:11:52Z",
  "news": {
-  "said": "The ones hiding behind the cards have been found: 17 cards had lost somebody.",
-  "at": "2026-12-29T04:45:18Z"
+  "said": "Twelve rooms nobody had been in. One of them collects ears.",
+  "at": "2026-12-29T05:11:52Z"
  }
 }

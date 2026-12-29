@@ -11,7 +11,7 @@ import type { Who } from '../../types';
 import { lastBlow } from './beat';
 import { withSigns } from './manual';
 import { Scan } from './Mon';
-import { endPlace, type Mood } from './places';
+import { endPlace, onPhone, type Mood } from './places';
 import { Scenery } from './scenes';
 import { Back, COLOURS } from './signs';
 import { still } from './strikes';
@@ -37,7 +37,7 @@ export function Ending({ won, words, cause, told: said, did, record, again, deck
   // The last move may have been the answer to what the attack asked: it has no card of its own, and tells only of the Prize card.
   const blow = did || !said ? null : lastBlow(table.steps), name = blow && nameOf(table.page!, blow.step.by!, { they: true }), line = blow && tell(blow.step, blow.before);
   const card = did?.card ?? blow?.card, id = did?.id ?? blow?.by, told = line ? <><b className="t-who" data-who={blow!.step.by}>{name}</b> {withSigns(/^(You|They)$/.test(name!) ? toYou(line) : line)}</> : said;
-  const mood: Mood = won === null ? 'none' : won ? 'won' : 'lost', wide = endPlace(mood, false), tall = endPlace(mood, true);
+  const mood: Mood = won === null ? 'none' : won ? 'won' : 'lost', [tall] = useState(onPhone), painted = endPlace(mood, tall);
   const [yours, theirs] = [board.you.prizes_taken, board.foe.prizes_taken], own = useRef<HTMLSpanElement>(null);
   const [from] = useState(() => (seen || !id ? undefined : document.querySelector(`.t-play [data-thing="${CSS.escape(id)}"] .pk-stand`)?.getBoundingClientRect())); // before the court goes down
   useLayoutEffect(() => {
@@ -55,12 +55,12 @@ export function Ending({ won, words, cause, told: said, did, record, again, deck
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="pk-final" data-mood={mood} data-alone={card ? undefined : ''} style={{ '--type': COLOURS[card?.type ?? 'Colorless'], '--comes': `${COMES_MS}ms` } as CSSProperties}>
-      <div className="pk-final-place" data-painted={wide && tall ? '' : undefined} aria-hidden>
-        {wide && tall ? <picture><source media="(max-width: 700px)" srcSet={tall} /><img src={wide} alt="" /></picture> : <><Scenery name="Battle Cage" /><i className="pk-final-dark" /><i className="pk-final-cone" /><i className="pk-final-floor" /></>}
+    <div className="pk-final" data-mood={mood} data-alone={card ? undefined : ''} data-painted={painted ? (tall ? 'tall' : 'wide') : undefined} style={{ '--type': COLOURS[card?.type ?? 'Colorless'], '--comes': `${COMES_MS}ms` } as CSSProperties}>
+      <div className="pk-final-place" aria-hidden>
+        {painted ? <img src={painted} alt="" /> : <><Scenery name="Battle Cage" /><i className="pk-final-dark" /><i className="pk-final-cone" /><i className="pk-final-floor" /></>}
       </div>
-      {won && !still() && <div className="pk-final-paper" aria-hidden>{/* beside the words, not over them */}{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ '--x': `${i % 5 ? (i * 37.7) % 47 : 91 + ((i * 7) % 8)}%`, '--s': 0.6 + ((i * 53) % 10) / 9, '--late': `${-((i * 0.71) % 9)}s`, '--ms': `${7 + ((i * 29) % 10) / 2}s`, '--sway': `${((i * 71) % 9) - 4}vw`, '--colour': ['#ffcb1f', '#e2352b', '#2458b8', '#3c9f48', '#fff'][i % 5] } as CSSProperties} />)}</div>}
-      {card && <div className="pk-final-did"><i className="pk-final-halo" aria-hidden /><span ref={own}><span className="pk-final-card"><Scan card={card} width={340} /><i aria-hidden /></span></span></div>}
+      {won && !still() && <div className="pk-final-paper" aria-hidden>{/* beside the words, not over them */}{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ '--x': `${i % 5 ? (i * 37.7) % 47 : 91 + ((i * 7) % 8)}%`, '--s': 0.6 + ((i * 53) % 10) / 9, '--late': `${-((i * 0.71) % 9)}s`, '--ms': `${7 + ((i * 29) % 10) / 2}s`, '--sway': `${((i * 71) % 9) - 4}vw`, '--colour': ['#ffd25e', '#f58a80', '#7cc3f2', '#fff3d6'][i % 4] } as CSSProperties} />)}</div>}
+      {card && <div className="pk-final-did"><i className="pk-final-halo" aria-hidden /><i className="pk-final-shade" aria-hidden /><span ref={own}><span className="pk-final-card"><Scan card={card} width={340} /><i aria-hidden /></span></span></div>}
       <div className="pk-final-says">
         <h2 data-long={words.length > 9 ? '' : undefined}>{words}</h2>
         {yours + theirs > 0 && <div className="pk-final-count">
