@@ -65,6 +65,23 @@ So somebody has to be able to *look* for it, and in this world one asks. An info
 together in some 7 of 100 runs by the end of Act 1 and 20 by the end of Act 2: earned, by money and by intention, and not by luck. That sum is on paper only; count it with
 `pnpm yard count tricks --game four-dollars --trick "rumor_mill, rumor_mill, twist_the_knife"` before and after.
 
+## 6. The telephone (29 December)
+
+He can ask now: Opal Finch lays out three cards that say one word, for $75 and $25 more each time after (`packages/content-noir/src/informant.ts`). The same starts, before and after:
+
+| | Before | After |
+|---|---|---|
+| Whoever goes for the trick (40 runs, the plain player): Rumor Mill and Twist the Knife both in the deck by the end of Act 1 / 2 / 3, of 100 runs | 0 / 0 / 0 | 5 / 20 / 20 |
+| the whole trick, Rumor Mill twice | 0 / 0 / 0 | 0 / 5 / 8 |
+| how far he gets, in fights a run | 11.7 | 12.1 |
+| Forty first runs on Hard (`genre`): won | 2 | 2 |
+| lost in Act 1 / 2 / 3 (one was cut off before) | 3 / 25 / 9 | 2 / 25 / 11 |
+| calls a run; bought at the door; relics at the end | 0; 4.8; 8.0 | 2.6; 2.4; 7.7 |
+
+So a plan can be looked for, and the game got no easier: what is paid for a call is not paid at the door. With every fight won and all the money put into calls, both cards are there in 17 / 39 / 61 of 100 runs and the
+whole trick in 4 / 15 / 31: that is the most anybody can have. Calls that never lay out a card twice brought both to 79 by the end of Act 2 at $60, and to 60 at $75: too sure, so only what the last call laid out stays away.
+**Not counted:** a strong player who asks. The strongest and the one with habits do not know that they can.
+
 ## How it was counted
 
 Whose numbers: the strongest player we have, thinking as long as it was measured with (13 of 24 won, 54%; 17 of 40 on 25 December). With a tenth of that thought it wins 1 of 32: Harrow's turns are the hardest to think through of all our games, and most of what is hard in it is there. How often cards are laid out:

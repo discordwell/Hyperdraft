@@ -293,11 +293,11 @@ describe("a folder it cannot write", () => {
 });
 
 describe("the machine's slots", () => {
-  it("are YARD_LOCK_SLOTS when it is set, and otherwise the fast cores less 4", () => {
+  it("are YARD_LOCK_SLOTS when it is set, and otherwise the fast cores less 4 on a Mac and less 1 elsewhere", () => {
     expect(capacity()).toBe(SLOTS);
     delete process.env["YARD_LOCK_SLOTS"];
     expect(capacity()).toBe(machineSlots());
-    expect(machineSlots()).toBe(Math.max(1, fastCores() - 4));
+    expect(machineSlots()).toBe(Math.max(1, fastCores() - (process.platform === "darwin" ? 4 : 1)));
     process.env["YARD_LOCK_SLOTS"] = "0";
     expect(() => capacity()).toThrow("YARD_LOCK_SLOTS needs a whole number of 1 or more");
   });

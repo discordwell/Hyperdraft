@@ -504,14 +504,14 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   musical_chairs: {
     kind: "dread", eye: { from: [0, 2, 2.1], to: [0.04, -0.12, -0.06], sees: 23 }, middle: [0.5, 0.5],
     things: [{ name: "spot", at: [0.04, -0.3, -0.06], size: 1.25, turn: [0, -Math.PI / 2] }],
-    people: [{ at: [-0.24, 0.02, 0.24], tall: 0.55, turn: [0.5, -0.2], gasps: true, thrown: 0.7 }, { at: [0.09, -0.27, -0.2], tall: 1.05, turn: [0.28, -Math.PI / 2, -0.62], thrown: 0.7, shade: [0x3a2458, 0x3a2458] }],
+    people: [{ at: [-0.24, 0.02, 0.24], tall: 0.55, turn: [0.5, -0.2], gasps: true, thrown: 0.7 }, { at: [0.19, -0.27, -0.1], tall: 1.1, turn: [0.28, -Math.PI / 2, 0.9], thrown: 0.7, shade: [0x3a2458, 0x3a2458] }],
   },
   // From the side: he is all the way down to it with both hands out, and it has stars for eyes.
   short_circuit: {
     kind: "scare", tone: 2, eye: { from: [0, 0, 2.6], to: [0, 0, 0], sees: 26 }, middle: [0.45, 0.5], burst: [0.3, 0.5],
     him: { at: [0.5, 0.05, -0.1], size: 1.05, turn: [-0.95], stance: { yaw: 0, bow: 0.65, crouch: 0.4, jaw: 0.9, nod: -0.2, near: [26, 22, 40], far: [-26, 22, 40], curl: 0 } },
     people: [{ at: [-0.52, -0.5, 0.1], tall: 1.5, turn: [0.5] }],
-    things: [-0.585, -0.515].map((x) => ({ name: "star" as const, at: [x, 0.14, 0.3] as const, size: 0.09, shade: [0xffb000, 0xffb000] as const })),
+    things: [-0.72, -0.655].map((x) => ({ name: "star" as const, at: [x, 0.13, 0.3] as const, size: 0.09, shade: [0xffb000, 0xffb000] as const })),
   },
   // His wall: every night of it, and the stroke he is at.
   tally_marks: {
@@ -794,7 +794,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   contagious: {
     kind: "dread", eye: { from: [0, 0.04, 2], to: [0, 0.02, 0], sees: 30 }, middle: [0.5, 0.5],
     people: [{ at: [0, -0.9, 0.1], tall: 2.3, turn: [0.28] }, { at: [-0.62, -0.42, -0.2], tall: 1.3, turn: [0.28] }, { at: [0.62, -0.42, -0.2], tall: 1.3, turn: [0.28] }],
-    things: [{ name: "grin", at: [-0.125, -0.005, 0.34], size: 0.34 }, { name: "grin", at: [-0.66, 0.085, -0.04], size: 0.22 }, { name: "grin", at: [0.54, 0.085, -0.04], size: 0.22 }],
+    things: [{ name: "grin", at: [-0.29, -0.01, 0.34], size: 0.28 }, { name: "grin", at: [-0.62, 0.105, -0.04], size: 0.18 }, { name: "grin", at: [0.41, 0.105, -0.04], size: 0.18 }],
   },
   // It sleeps, and he fills it up.
   nightmare_fuel: {
@@ -874,16 +874,16 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   // Low in the hall: a long snout out between the bars, and the rope that has it.
   got_your_nose: {
     kind: "hall", eye: { from: [-1.5, 0.05, 3.3], to: [-0.6, -0.08, 0.5], sees: 21 }, middle: [0.55, 0.54], burst: [0.4, 0.24],
-    others: [{ who: "enemy/beast_scp_939+curls", at: [-0.15, 0.2, 0.28], tall: 1.4, turn: [0.8] }],
+    others: [{ who: "enemy/beast_scp_939", at: [0.37, -0.07, 0.28], tall: 2, turn: [0.28] }],
     things: [
-      { name: "noose", at: [-0.52, -0.26, 0.78], turn: [-0.35, 0.35] },
-      ...[-1.14, -0.78, -0.42, -0.06, 0.3].map((x) => ({ name: "bar", at: [x, 0.15, 0.6], size: 1.3 }) as const),
+      { name: "snout_rope", at: [-0.93, -0.155, 0.78], size: 0.72, turn: [-0.35, 0.35] },
+      ...[-1.14, -0.42, -0.06, 0.3, 0.66].map((x) => ({ name: "bar", at: [x, 0.15, 0.6], size: 1.3 }) as const),
     ],
   },
   // Down one side of the rope: SCP-939 has its near end and SCP-682 its far one, and the cage's door is between them.
   tug_of_war: {
     kind: "bars", tone: 1, eye: { from: [-1.1, 0.5, 2.5], to: [0.0, -0.1, -0.3], sees: 32 }, middle: [0.5, 0.52], floor: 0.45,
-    others: [{ who: "enemy/beast_a3_scp_682+lowers", at: [1.1, 0.0, -1.66], tall: 1.2, turn: [0.45] }, { who: "enemy/beast_scp_939+springs", at: [-0.66, -0.02, 0.22], tall: 1.0, turn: [-Math.PI + 0.35] }],
+    others: [{ who: "enemy/beast_a3_scp_682+lowers", at: [1.65, 0.05, -1.66], tall: 1.2, turn: [0.28] }, { who: "enemy/beast_scp_939+springs", at: [-0.66, -0.02, 0.22], tall: 1.0, turn: [1.5] }],
     things: [{ name: "tug_rope", at: [0, 0, 0] }, { name: "way_out", at: [0.25, 0.3, -0.4], size: 1.1, turn: [-0.87] }],
   },
   // A side of the cage that turns about its middle: what stands on the one side of it goes in as what is on the other comes out.

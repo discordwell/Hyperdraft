@@ -206,7 +206,7 @@ describe("the lead board (rules 116, 120, 122)", () => {
     const s = board(11, [{ lead: mid, lastDay: 11 }, { lead: SORKIN, lastDay: 11 }]);
     expect(view(s).mustFollow).toEqual({ lead: mid, rule: 120 });
     expect(lines(s)).toContain("  Today you can only follow The Jungle Under the Viaduct: the act's midpoint lead must be followed on day 11 if it is still open (rule 120).");
-    expect(legalActions(noir, s).map((l) => l.key)).toEqual([`follow:${mid}`]);
+    expect(legalActions(noir, s).filter((l) => l.action.t !== "mech").map((l) => l.key)).toEqual([`follow:${mid}`]);
     expect(view(board(10, [{ lead: mid, lastDay: 11 }, { lead: SORKIN, lastDay: 11 }])).mustFollow).toBeNull();
   });
 });

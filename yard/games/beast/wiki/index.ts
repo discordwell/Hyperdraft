@@ -105,6 +105,7 @@ const PICTURES: Readonly<Record<string, string>> = {
 const FILES: Readonly<Record<string, string>> = {
   "bg/cells/hall": `${FILM}/rooms/film/hall_1.webp`, "bg/offices/filing": `${FILM}/rooms/film/hall_2.webp`, "bg/yard/gate": `${FILM}/rooms/film/hall_3.webp`,
   ...Object.fromEntries([...PLACES].map((room) => [`place/${room}`, `${FILM}/rooms/film/${room}.webp`])),
+  ...Object.fromEntries(Object.keys(game.content.relics).map((id) => [`relic/${id}`, `${FILM}/trophies/film/${id.replace(/^beast_/, "")}.webp`])),
   ...Object.fromEntries(Object.keys(game.content.enemies).flatMap((id) => { const file = standing(id); return file === null ? [] : [[`char/${id}/idle`, `${FILM}/figures/film/${file}.webp`]]; })),
 };
 

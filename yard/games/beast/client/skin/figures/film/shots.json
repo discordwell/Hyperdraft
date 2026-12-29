@@ -4206,5 +4206,175 @@
    ],
    "tall": 640
   }
+ },
+ "guard-2": {
+  "high": 0.855,
+  "stands": {
+   "file": "guardb-1",
+   "size": [
+    294,
+    628
+   ],
+   "foot": [
+    148,
+    625
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "guardb-2",
+   "size": [
+    666,
+    529
+   ],
+   "foot": [
+    442,
+    525
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "guardb-3",
+   "size": [
+    517,
+    609
+   ],
+   "foot": [
+    358,
+    606
+   ],
+   "tall": 640
+  }
+ },
+ "hands-2": {
+  "high": 1.0,
+  "stands": {
+   "file": "shieldb-1",
+   "size": [
+    294,
+    604
+   ],
+   "foot": [
+    142,
+    600
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "shieldb-2",
+   "size": [
+    579,
+    533
+   ],
+   "foot": [
+    311,
+    530
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "shieldb-3",
+   "size": [
+    451,
+    507
+   ],
+   "foot": [
+    225,
+    504
+   ],
+   "tall": 640
+  }
+ },
+ "shoes-2": {
+  "high": 1.0,
+  "stands": {
+   "file": "shoesb_1",
+   "size": [
+    450,
+    532
+   ],
+   "foot": [
+    227,
+    529
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "shoesb_2",
+   "size": [
+    669,
+    556
+   ],
+   "foot": [
+    465,
+    552
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "shoesb_3",
+   "size": [
+    369,
+    521
+   ],
+   "foot": [
+    236,
+    517
+   ],
+   "tall": 640
+  }
+ },
+ "a3_gator-2": {
+  "high": 1.0,
+  "stands": {
+   "file": "a3_gatorb_1",
+   "size": [
+    860,
+    286
+   ],
+   "foot": [
+    387,
+    282
+   ],
+   "tall": 294
+  },
+  "strikes": {
+   "file": "a3_gatorb_2",
+   "size": [
+    860,
+    573
+   ],
+   "foot": [
+    430,
+    570
+   ],
+   "tall": 289
+  },
+  "frightened": {
+   "file": "a3_gator_3",
+   "size": [
+    860,
+    197
+   ],
+   "foot": [
+    430,
+    193
+   ],
+   "tall": 292
+  },
+  "more": [
+   {
+    "file": "a3_gator_sleeps",
+    "size": [
+     860,
+     234
+    ],
+    "foot": [
+     430,
+     230
+    ],
+    "tall": 298
+   }
+  ]
  }
 }

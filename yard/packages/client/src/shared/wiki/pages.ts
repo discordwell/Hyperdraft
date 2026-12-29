@@ -15,9 +15,9 @@ const defOf = <K extends "cards" | "relics" | "enemies">(kind: K, id: string): D
 
 const THINGS = { c: "cards", r: "relics", e: "enemies" } as const;
 
-const { callers, door } = noir.content;
-/** The pages of whoever calls at the office or stands at its door, by the name he goes by there (games/four-dollars/wiki/events.ts lists them). */
-const CALLS: ReadonlyMap<string, string> = new Map([...(callers?.list ?? []).filter((c) => c.on?.answered === undefined).map((c) => [c.name, `v:${c.id}`] as const), ...(door?.list ?? []).map((d) => [d.name, `v:door_${d.id}`] as const)]);
+const { callers, door, informant } = noir.content;
+/** The pages of whoever calls at the office, stands at its door or is asked on its telephone, by the name he goes by there (games/four-dollars/wiki/events.ts lists them). */
+const CALLS: ReadonlyMap<string, string> = new Map([...(callers?.list ?? []).filter((c) => c.on?.answered === undefined).map((c) => [c.name, `v:${c.id}`] as const), ...(door?.list ?? []).map((d) => [d.name, `v:door_${d.id}`] as const), ...(informant === undefined ? [] : [[informant.name, "v:telephone"] as const])]);
 const CALL_PAGES: ReadonlySet<string> = new Set(CALLS.values());
 /** The page of a case: its odd rule, who is there, and each step, what it asks and what comes of it (games/four-dollars/wiki/entries.ts `caseEntry`). */
 export const pageOfCase = (caseId: string): string => `v:${caseId}`;

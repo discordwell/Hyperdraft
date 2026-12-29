@@ -354,7 +354,8 @@ const NEXT_TITLE = "When your next turn starts";
  * says so, and never that the foes act (T7 r4 fixer, 2026-12-09, looker-rules 5).
  */
 function nextLine(h: Outcome["hero"], won: boolean, dark = 0): string {
-  const snaps = h.snapped === 0 ? "" : h.snapped === 1 ? "A foe snaps back at you." : `Foes snap back at you ${h.snapped} times.`;
+  const king = h.answered === 0 ? "" : h.answered === 1 ? "The King strikes back." : `The King strikes back ${h.answered} times.`;
+  const snaps = h.snapped === 0 ? king : h.snapped === 1 ? "A foe snaps back at you." : `Foes snap back at you ${h.snapped} times.`;
   const say = (...lines: readonly string[]): string => lines.filter((x) => x !== "").join(" ");
   if (h.hp <= 0) return say("You fall as the cards activate.", snaps);
   if (won) return say("This Work ends the fight.", snaps);

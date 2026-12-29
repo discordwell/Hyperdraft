@@ -340,6 +340,8 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // What the snaps take from Wren in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer F8: her tag read "28 health
   // left" and nothing said three snaps cost the 18).
   const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped" && !turned.has(e.about?.foe ?? -1)).length + f.signs.filter((s) => s.kind === "snaps").length;
+  // The King strikes back (2026-12-28): how often, said beside the snaps.
+  const answered = f === null ? 0 : f.signs.filter((s) => s.kind === "answers").length;
   // What stands on the last block as the Work leaves the course (LN106): the forecast's own Work says which thing keeps
   // its block and which goes beside the course, so the page keeps no rule of its own on it.
   const onFace = course?.blocks[course.len - 1]?.stands?.uid ?? null;
@@ -347,7 +349,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // this end, which counts what the Work itself takes. `struck` is what of it the foes' shown hits take past her Guard and walls.
   const struck = won ? 0 : (plan?.afterBlock ?? 0);
   const next = won ? o.run.hp : Math.max(0, before.run.hp - (plan?.lost ?? 0));
-  return { hero: { was: before.run.hp, hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard, given: guardKeepsakes(game, f) }, foes, came: came.map((c) => ((n) => (n === null ? c : { ...c, blow: n }))(blowOf(c.uid))), won, signs: turnSigns(f, then), walls, sent: then.sent, honed: course?.honed ?? {}, onFace, blocks: won ? [] : (course?.blocks ?? []), ...(rolls.length === 0 ? {} : { rolls }), noise };
+  return { hero: { was: before.run.hp, hp: o.run.hp, block: enc?.block ?? 0, snapped, answered, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard, given: guardKeepsakes(game, f) }, foes, came: came.map((c) => ((n) => (n === null ? c : { ...c, blow: n }))(blowOf(c.uid))), won, signs: turnSigns(f, then), walls, sent: then.sent, honed: course?.honed ?? {}, onFace, blocks: won ? [] : (course?.blocks ?? []), ...(rolls.length === 0 ? {} : { rolls }), noise };
 }
 
 /**

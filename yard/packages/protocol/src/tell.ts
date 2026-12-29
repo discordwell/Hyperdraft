@@ -241,6 +241,7 @@ function board(b: Board, { daysOff }: Page["calls"]): string[] {
     ...of(b.news),
     ...(b.caller === undefined ? [] : [b.caller.says, ...b.caller.ways.map((x) => `  ${x}`)]),
     ...(b.door === undefined ? [] : [b.door]),
+    ...(b.telephone === undefined ? [] : [b.telephone]),
     b.daysOff === undefined ? "Leads:" : `Leads (${b.daysOff.left} ${daysOff} left${b.daysOff.loses === undefined ? "" : `; ${b.daysOff.loses}`}):`,
     ...of(b.notes).map((x) => `  ${x}`),
     ...(b.leads.length === 0 ? ["  none"] : []),

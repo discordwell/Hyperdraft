@@ -318,6 +318,7 @@ export class Session {
   room(): string | null {
     const s = this.state.screen;
     if ((s.screen === "reward" && s.stays === true) || (s.screen === "study" && s.then?.stays === true)) {
+      if (s.screen === "reward" && s.queue[0]?.choice === "card" && s.queue[0].asked !== undefined) return this.game.content.informant!.at;
       const { called, door } = this.state.run;
       const caller = door?.now?.sold === true ? undefined : this.game.content.callers?.list.find((c) => c.id === called?.at(-1)?.id);
       return caller?.at ?? noirCity.office.picture;

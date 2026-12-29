@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/four-dollars/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 05:54 UTC.
+Last changed: 29 December 2026.
 
 ## Where it stands
 
@@ -12,20 +12,19 @@ Last changed: 28 December 2026, 05:54 UTC.
 - **Nothing is in work.** In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
   what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and
   this part is done.
-- **The numbers rest.** The owner has not yet said how hard Regular and Hard shall be, and those two rest. The measure for "it has to be earned" came on 28 December: nothing here is too cheap; what is wrong is the other end, a trick one can read about and never build (point 2).
+- **The numbers rest.** The owner has not yet said how hard Regular and Hard shall be, and those two rest. The measure for "it has to be earned" came on 28 December: nothing here is too cheap; what was wrong is the other end, a trick one can read about and never build, and for that there is the telephone (point 2).
 
 ## What is open, in this order
 
-1. Of 139 points in [hands.md](hands.md) nine are open. Eight wait for paintings: his tie is green in the fights, dark red and golden yellow in the story's pictures; his office has two telephones and two colours of wall; the furnace, the coat
+1. Of 139 points in [hands.md](hands.md) eight are open, and all wait for paintings: his tie is green in the fights, dark red and golden yellow in the story's pictures; his office has two telephones and two colours of wall; the furnace, the coat
    of day 8, Hale's three portraits, the ballroom with Ashworth, the Ragman's book and the headlines of the newspaper differ between a fight and the picture after it. Look first whether the figure in the fights can take
-   the paintings' dark red tie: that one colour settles three of the eight. The ninth is small: on a phone the row of cards on YOU WON does not say how
-   many there are of each (`packages/client/src/run/end/CardRow.tsx`).
-2. **Somebody whom one can ask for a kind: first thing of the next round.** Counted on 27 December over 128 runs by program: the tricks are here and good, and nobody ever holds one. Rumor Mill twice and Twist the Knife take
-   The Mayor's Special down with nothing beside them but the starting deck, and the two were never once both laid out. The game has 301 finds, twice as many as our others, and what it lays out takes no notice of the deck. Letting
-   the rewards lean toward the deck by themselves was tried on 80 runs and does nearly nothing (both laid out by the end of Act 3 in 3 to 5 of 100 runs instead of 1). So: an informant, a stop of its own or a row at the Fence. For money
-   he lays out three cards of a kind you name: Bleeding, Drinks, Pairs and so on, about twenty cards a kind. On paper two such visits an act bring two named cards together in 7 of 100 runs by the end of Act 1 and in 20 by the end of
-   Act 2, earned by money and by intention. Before and after: `pnpm yard count tricks --game four-dollars --trick "rumor_mill, rumor_mill, twist_the_knife"`. He says what he has seen, not what goes with what; what a kind is called
-   is the word the cards themselves use (`packages/content-noir/src/speaks.ts` knows which card speaks of which).
+   the paintings' dark red tie: that one colour settles three of the eight.
+2. **Somebody whom one can ask for a kind: in the game since 29 December.** The telephone on his desk reaches Opal Finch at her switchboard. He names one of nine words the cards print (Bleeding, Drink, Paired, Grit, Scry, Exposed, Shaken,
+   Exhaust, Block), pays, and three cards that say it are laid out, one to take. No day goes. $75 the first time and $25 more each time after, as the shop asks for taking a card out. A card is of a kind when its own text has the word
+   (`packages/core/src/run/informant.ts`), so nothing is listed by hand and nothing says what goes with what. Who, which words and what it costs: `packages/content-noir/src/informant.ts`; the page: `packages/client/src/run/hub/Exchange.tsx`.
+   "Hunch" is left out on purpose: five cards say it, and a call would nearly always lay out the one that is wanted. What was counted: [balance](../../../docs/yard/balance/four-dollars.md), section 6. Not known yet: what the strongest player
+   makes of it, for only the first-run player (`genre`) and whoever goes for one trick (`count tricks`) know that they can ask. On Regular UNDO takes a call back, as it does everything between two cases, so there he can hear all nine
+   words before he keeps one; on Hard a call stands.
    Beside it: the stop at 30 cards a turn (`playsPerTurn`) is gone since 28 December. The longest turn of 128 runs had 19 cards, and no turn without end was found in 349,000 small decks, nor with tonight's early relics in them.
 3. The one large thing, chosen on 28 December and not begun: [the lie you tell Strand](../../../docs/yard/four-dollars/statement.md). From the second run on you tell him a lie before the first fight, such as "He fell down the stairs", and it
    comes true until he catches you in it. The page has every rule, number and word, three units with their files, and what is playable after the first landing. It changes how the game is played, so the owner plays it first beside

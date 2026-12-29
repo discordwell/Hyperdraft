@@ -12,11 +12,13 @@
 //   and the day's.
 // - Every number is read from the pack (numbers.ts, reads.ts).
 
+import { informant } from "../../../packages/content-noir/src/informant.ts";
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { ACTS, CASES_GROW, DEAD_FROM, HARD_BETWEEN, LESS, MISS_FROM, MORE, NO_HEAL_FROM, ON_HIM, ON_HIM_IN_ACT_3, POURS, REST, REST_HEAD_START, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, cardName, eco, floor, missAt, pays, relicName, tune } from "./numbers.ts";
 import { A_BOX, BRAKE, CASH, CRASH, DRINK, ERRAND_PAYS, GRAB, GUARD, HAY, HEAVIER, INTEREST, JAB, KID, LAST_CALL, LAST_TAG, LIES, MEAN, MORE_MEN, PAPER, PIPE, PLUMB, PROOF, PUNCH, ROUGH_UP, SNOOP, SWEET_TALK, SWING, everyTurn, exposed, hug, says, shaken, stepName } from "./reads.ts";
 
 const card = cardName;
+const call = informant.price;
 const relic = relicName;
 /** "30, 45 and 60". */
 const inTurn = (xs: readonly number[]): string => `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
@@ -368,6 +370,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:card-reward": [
     { id: "card-none", q: "Why did I get no card after that case?", a: `Some leads pay no card, and a lead shows what it pays before you follow it. ${CASH.name} pays its money as you go in, and nothing more when the case closes.`, also: ["Cash Up Front gave me no card", "do all cases pay a card"] },
     { id: "card-choice", q: "How many cards can I choose from after a case?", a: `${eco.offerSize}, as a rule. You take one of them, or none.`, also: ["how many cards are offered", "how many cards do I get to pick from", "how many cards does a reward show"] },
+    { id: "card-kind", q: "How do I get more cards of one kind?", a: `Use the telephone on your desk. You name a word such as Bleeding, and Opal Finch finds you ${eco.offerSize} cards that say it. You take one, and the day is still yours. A call costs $${call.base}, and $${call.step} more each time.`, also: ["how do I find a certain card", "can I look for a card I want", "what is the telephone for", "who is Opal Finch", "where do I find Bleeding cards"] },
   ],
   "t:fence": [
     { id: "shop-look", q: "If I only look in the shop, will it have the same things later?", a: "Yes. A look costs no day, and the goods stay the same for the rest of the act until you buy something.", also: ["can I look in the shop without spending a day", "does the shop have the same goods tomorrow"] },

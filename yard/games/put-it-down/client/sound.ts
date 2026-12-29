@@ -292,6 +292,8 @@ const heft = (w: Pick<Body, "weight"> | undefined): number => semis(5 - 2 * (w?.
 const FIVE = (f: Fight, was: Fight): readonly SoundAsk[][] => [
   ...(f.stay.heavy > was.stay.heavy ? [[{ sound: "crate.on", rate: 0.6 }, { sound: "groans", after: 90, rate: 1.2, gain: -8 }]] : []),
   ...(f.stay.racket > was.stay.racket ? [[{ sound: "crate.on" }, { sound: "note.3", after: 110, rate: semis(-12), gain: -4 }]] : []),
+  // A door flies open, and somebody calls down the stairs.
+  ...(f.stay.next > was.stay.next ? [[{ sound: "lift.opens", rate: 1.5, gain: -4 }, { sound: "goes", after: 150, rate: semis(5), gain: -2 }]] : []),
   ...(f.just.floor > was.just.floor ? [[{ sound: "held", rate: 0.8, gain: 2 }]] : []),
   ...(f.just.halves > was.just.halves ? [[{ sound: "slips", rate: 1.4, gain: -4 }]] : []),
   ...(f.stay.third + f.stay.half > was.stay.third + was.stay.half ? [[{ sound: "lift.opens", rate: 1.5, gain: -6 }]] : []),
@@ -367,7 +369,11 @@ function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
     case "wakes": return [{ sound: "word", after: at, rate: 0.72 }, ...(Object.values(ev.more).some((n) => n > 0) ? [{ sound: "groans", after: at + 60, rate: 1.5, gain: -5 } as const] : [])];
     // It scrapes round, and sets down.
     case "round": return [{ sound: "groans", after: wind, rate: 0.7 }, { sound: "crate.on", after: at, rate: 0.6 }];
-    case "thing": return [{ sound: "note.5", after: wind, rate: semis(3), gain: -8 }, { sound: "note.5", after: at, rate: semis(10), gain: -8 }];
+    // Each door that opens in a turn is a step higher than the one before, and the piano rings with it.
+    case "next": return ((n) => [{ sound: "note.4", rate: semis(degree(n * 2) - 12), gain: Math.min(3, -4 + 2 * n), dip: 3 }, { sound: "note.5", after: 90, rate: semis(degree(n * 2) - 12), gain: Math.min(2, -7 + 2 * n) }])(shown.fight.nexts ?? 1);
+    // He leans back in it, and the canvas gives.
+    case "thing": if (ev.id === "chair") return [{ sound: "crate.on", after: wind, rate: 1.5, gain: -7 }, { sound: "groans", after: at, rate: 1.6, gain: -9 }];
+      return [{ sound: "note.5", after: wind, rate: semis(3), gain: -8 }, { sound: "note.5", after: at, rate: semis(10), gain: -8 }];
     case "cake": return [{ sound: "slips", after: wind }, { sound: "over", after: at }, { sound: "fall", after: land, rate: 0.75 }, { sound: "slips", after: land + 40, rate: 0.6 }];
     case "crack": return [{ sound: "snaps", after: at }];
     // The lid claps open, he goes through the strings, and they ring on after him.

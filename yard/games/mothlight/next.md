@@ -7,6 +7,9 @@ For whoever leads it next: read this, then `own.md`, then `hands.md`. Last touch
 - Whole: three acts, a tutorial, two difficulties, a desk and a phone held sideways, a wiki. It plays from the title to the last page.
 - What new players run into is in `hands.md`, numbered for good. Two of them, a desk and a phone, both on Regular, won their first runs: at the desk the last
   boss fell in three turns, at 56 of 69 health; on the phone at 43 of 66. **Nobody new has read the wiki first and played on Hard.**
+- **The second act's fights stand where they are named for** (29 December): 26 of its 30 have a part of the drowned church in the water behind them, 13 parts in all
+  (`client/skin/church.ts`; which fight has which, and where it stands, is the table `OF`). The other four have the open sea: The Drowned Choir is the coast itself, and the rose window,
+  the bell tower and the organ are the foes. One part is one mesh of at most 3,600 triangles, drawn once and once more for the water. Not tried on a phone in the hand yet.
 - What the last round put in:
   - **A great blow goes on.** Who comes next, a room's next foes or a boss's next shape, can be hurt at once and takes what is left of the blow that felled the one before; the page
     says how much before the card is let go. A turn has no most of cards any more: it was 99, and the longest turn of 72 runs had 18. What it touches is in

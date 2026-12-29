@@ -776,7 +776,9 @@ function footlights(root: T.Group, act: number, beyond: boolean, own?: { readonl
   geo.setAttribute('drop',new T.Float32BufferAttribute(drops,1));
   geo.setIndex(index);
   const mat=new T.ShaderMaterial({
-    uniforms:{low:{value:0},field:{value:soot()},push:{value:+beyond},her:{value:new T.Vector3(...(own?.hour ?? PLAIN).haze.her)},them:{value:new T.Vector3(...(own?.hour ?? PLAIN).haze.them)}},
+    uniforms:{low:{value:0},field:{value:soot()},push:{value:+beyond},her:{value:new T.Vector3(...(own?.hour ?? PLAIN).haze.her)},them:{value:new T.Vector3(...(own?.hour ?? PLAIN).haze.them)},
+      // How its colour shifts across: rose and green, which only violet smoke hides; at an hour with a dye, that dye.
+      sway:{value:own?.hour.dye===undefined ? new T.Vector3(.048,-.024,.018) : new T.Vector3(...own.hour.dye).normalize().multiplyScalar(.04)}},
     transparent:true,depthWrite:false,side:T.FrontSide,
     vertexShader:`
       attribute vec3 station;
@@ -796,7 +798,7 @@ function footlights(root: T.Group, act: number, beyond: boolean, own?: { readonl
     fragmentShader:`
       uniform sampler2D field;
       uniform float push;
-      uniform vec3 her,them;
+      uniform vec3 her,them,sway;
       varying vec2 at,sampleAt;
       varying float shaft,near;
       void main(){
@@ -812,7 +814,7 @@ function footlights(root: T.Group, act: number, beyond: boolean, own?: { readonl
         else if(shaft>=1.5 && shaft<2.5) light=vec3(.362,.376,.663);
         else if(shaft>=2.5) light=vec3(.366,.446,.635);
         if(shaft>3.5) light=shaft<4.5?her:them;
-        light+=n.b*.15+vec3(.048,-.024,.018)*sin(sampleAt.x*14.+sampleAt.y*5.+n.g*2.);
+        light+=n.b*.15+sway*sin(sampleAt.x*14.+sampleAt.y*5.+n.g*2.);
         gl_FragColor=vec4(light*(1.+.3*near)-vec3(.044,.042,.034)*push,mist);
       }`
   });
@@ -1020,8 +1022,9 @@ function spotWorld(spot:SpotId, set:SpotSet, backdrop:string, step:Step) {
   const hour=hourOf(spot), stand=SET[spot], clock={value:0};
   const scene=new T.Group(), root=group(scene), map=horizon(front,inside,false,false,beyond,hour.flares===false);
   const sky=new T.ShaderMaterial({
-    uniforms:{clouds:{value:map},hour:{value:new T.Vector3(...hour.sky)}}, vertexShader:screenVertex,
-    fragmentShader:'varying vec2 st;uniform sampler2D clouds;uniform vec3 hour;void main(){gl_FragColor=vec4(texture2D(clouds,st).rgb*hour,1.);}'
+    uniforms:{clouds:{value:map},hour:{value:new T.Vector3(...hour.sky)},dye:{value:new T.Vector4(...(hour.dye ?? [0,0,0]),hour.dye===undefined ? 0 : .82)}}, vertexShader:screenVertex,
+    // A dye keeps the light and dark the sky is painted in, and a breath of its own colour.
+    fragmentShader:'varying vec2 st;uniform sampler2D clouds;uniform vec3 hour;uniform vec4 dye;void main(){vec3 c=texture2D(clouds,st).rgb;gl_FragColor=vec4(mix(c*hour,dot(c,vec3(.3,.55,.15))*dye.rgb,dye.a),1.);}'
   });
   mesh(layer(root,-76),sky,new T.PlaneGeometry(2600,640),0,180);
   const far=group(root);
