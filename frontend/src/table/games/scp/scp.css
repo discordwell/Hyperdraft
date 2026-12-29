@@ -417,7 +417,7 @@
 
 /* what the thieves hold up hangs over their own drain, between two ladders, and not before the guards' office */
 .t-table:has(.scp[data-side=guards]:not([data-phone])) .t-announce-card { left: calc(50% - 580 * var(--u)); top: calc(100% - 446 * var(--u)); width: calc(184 * var(--u)); translate: none; }
-.t-table:has(.scp[data-side=guards]:not([data-phone])) .t-announce-words { width: calc(248 * var(--u)); margin: calc(10 * var(--u)) 0 0 calc(-32 * var(--u)); padding: .5em .7em .6em; font-size: max(13px, calc(17 * var(--u))); line-height: 1.26; }
+.t-table:has(.scp[data-side=guards]:not([data-phone])) .t-announce-words { width: calc(290 * var(--u)); margin: calc(10 * var(--u)) 0 0 calc(-53 * var(--u)); padding: .5em .7em .6em; font-size: max(15.5px, calc(20 * var(--u))); line-height: 1.24; }
 
 /* your own card stays at the place it is for, and is not held up over the others' things (`Spent.tsx`) */
 .t-table:has(.scp[data-spent][data-spent][data-spent]) .t-announce-card { left: calc(50% + var(--spent-x) * var(--u)); top: calc(100% - var(--spent-y) * var(--u)); width: var(--t-card-w); translate: -50% -50%; }
@@ -1260,3 +1260,9 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-fore-l canvas { transform-origin: 0 0; } .scp-fore-r canvas { transform-origin: 100% 0; }
 .scp-fore[data-shut] canvas { animation: scp-fore-hangs 1.7s .34s ease-in-out infinite alternate; }
 @keyframes scp-fore-hangs { to { transform: scaleX(1.03); } }
+/* who meets whom, before the closed curtain: the wait had only cloth in it */
+.scp-fore-who { position: absolute; bottom: -3%; height: min(74%, 62vw); opacity: 0; filter: drop-shadow(0 8px 18px rgb(0 0 0 / .65)); transition: transform .3s cubic-bezier(.5, 0, .8, .5), opacity .2s; }
+.scp-fore-yours { left: 7%; transform: translateX(-60%); } .scp-fore-theirs { right: 7%; transform: translateX(60%); }
+.scp-fore-who[data-turned] { scale: -1 1; } .scp-fore-yours[data-turned] { transform: translateX(60%); } .scp-fore-theirs[data-turned] { transform: translateX(-60%); }
+.scp-fore[data-shut] > .scp-fore-who { opacity: 1; transform: none; transition: transform .5s .3s cubic-bezier(.2, .8, .3, 1), opacity .25s .3s; }
+@media (max-aspect-ratio: 1/1) { .scp-fore-who { height: 41%; } .scp-fore-yours { left: -5%; bottom: 5%; } .scp-fore-theirs { right: -5%; bottom: 52%; } } /* one over the other, and neither on the other */

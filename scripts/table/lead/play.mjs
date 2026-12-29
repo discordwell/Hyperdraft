@@ -24,9 +24,9 @@ const unseen = () => page.evaluate(() => {
   const card = document.querySelector('.t-held:not([hidden]) .t-held-card'), id = card?.closest('.t-held').dataset.card
   const shows = (el) => { let much = 1; for (let e = el; e; e = e.parentElement) { const is = getComputedStyle(e); much *= is.visibility === 'hidden' || is.display === 'none' ? 0 : Number(is.opacity) } return el === card || el.getBoundingClientRect().width ? much : 0 }
   if (!card || shows(card) >= .5) return false
-  // A board that draws it where it would stand, or lets the thing itself go with the pointer (Yu-Gi-Oh!'s stones), shows it there and not twice; in Depths it is the boat already.
+  // A board that draws it where it would stand, or lets the thing itself go with the pointer (Yu-Gi-Oh!'s stones), shows it there and not twice; in Depths it is the boat already, in Finance the balloon on the pump's hose.
   const own = id ? [...document.querySelectorAll(`.t-board [data-thing="${CSS.escape(id)}"]:is([data-ghost], :has([data-held], [data-goes]))`)] : []
-  return !document.querySelector('.t-board .dp-ghost') && !own.some((e) => shows(e) >= .5)
+  return !document.querySelector('.t-board .dp-ghost, .t-board .fi-till:is([data-pouring], [data-poured])') && !own.some((e) => shows(e) >= .5)
 }).catch(() => false)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), looks = [], sent = [], said = new Map(), stands = new Map()
 const tell = (what) => said.set(what, (said.get(what) ?? 0) + 1)
@@ -282,6 +282,7 @@ const make = async (m, s, name, fresh) => {
     return 'board'
   }
   if (await page.locator('.t-controls .t-end:not([data-quiet])').count() && /(?<!s)end|pass|done/.test(m.kind)) {
+    await page.waitForFunction(() => !document.querySelector('.t-controls[data-rests]'), null, { timeout: 3000 }).catch(() => null) // "End turn" has just taken another word's place
     const press = (o) => (touch ? end.tap(o) : end.click(o))
     await press({ timeout: 4000 }).catch(async () => {
       const covered = await page.evaluate(() => {
