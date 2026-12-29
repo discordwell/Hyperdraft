@@ -176,7 +176,7 @@ const FORM: Record<World, readonly Section[]> = {
     { chords: DOWN, thumb: 'flows', low: 'one' },
     { chords: HILLS, tune: FAR, by: 'pipe', chop: true, low: 'lilt' },
     { chords: STILL, pad: true, stray: true, drops: 4 },
-    { chords: AWAY, tune: OWN, by: 'bars', echo: 'pipe', low: 'one' },
+    { chords: AWAY, tune: OWN, by: 'bars', echo: 'pipe', low: 'lilt', drops: 1 },
     { chords: SKIPS, tune: PLAY, by: 'bars', low: 'lilt', drops: 1 },
     { chords: WIDE, thumb: 'flows', pad: true, drops: 2 },
     { chords: HILLS, tune: FAR, by: 'bars', thumb: 'airy', pad: true, low: 'one' },
@@ -190,7 +190,7 @@ const FORM: Record<World, readonly Section[]> = {
   night: [
     { chords: HOME, tune: OWN, by: 'pipe', thumb: 'airy', low: 'one', drops: 1 },
     { chords: WIDE, pad: true, drops: 5 },
-    { chords: CAVE, tune: CALLS, by: 'pipe', echo: 'bars', low: 'one' },
+    { chords: CAVE, tune: CALLS, by: 'pipe', echo: 'bars', low: 'lilt', drops: 2 },
     { chords: DOWN, thumb: 'airy', low: 'lilt', drops: 2 },
     { chords: STILL, pad: true, stray: true, drops: 3 },
     { chords: AWAY, tune: OWN, by: 'thumb', pad: true, low: 'one' },
@@ -253,7 +253,7 @@ export function begin(seed: number): { bar(scene: string): Note[] } {
   const rng = seeded(seed), chance = (p: number) => rng() < p, one = <T>(of: readonly T[]): T => of[Math.floor(rng() * of.length)], between = (a: number, b: number) => a + rng() * (b - a);
   const nth: Record<World, number> = { day: FORM.day.length - 2, night: FORM.night.length - 2, dance: -1, heart: -1, edge: -1 }; // by day and by night it begins with the last
   const heard = { day: new Map<Tune, number>(), night: new Map<Tune, number>() }; // under a new sky it is first told as it is
-  let sky: Sky | null = null, world: World, now: Section, tune: Tune, figure: Figure, lies = 0, wet = new Set<number>(), k = BARS;
+  let sky: Sky | null = null, world: World, now: Section, tune: Tune, figure: Figure, plays: 'airy' | 'flows' | undefined, lies = 0, wet = new Set<number>(), k = BARS;
   let before: { pitch?: number; at: number }[] = []; // what the bar before this one struck on wood and iron, by the beats of this one
 
   const chordAt = (beat: number): Chord => now.chords[sky!][Math.min(BARS - 1, Math.max(0, Math.floor(beat / BEATS)))];
@@ -265,7 +265,7 @@ export function begin(seed: number): { bar(scene: string): Note[] } {
   const varied = (tune: Tune): Tune => {
     const times = heard[sky!].get(tune) ?? 0, notes = tune.map((n) => [...n] as [number, number, number]);
     heard[sky!].set(tune, times + 1);
-    for (let turn = 0; turn < Math.min(3, times); turn++) {
+    for (let turn = 0; turn < (times && Math.min(3, times + 1)); turn++) {
       const i = 1 + Math.floor(rng() * (notes.length - 1)), [at, step, long] = notes[i];
       if (long >= 1.5) notes.splice(i, 1, [at, step, long - 0.5], [at + long - 0.5, Math.max(-2, step + one([-1, 0, 1])), 0.5]);
       else if (long >= 1 && chance(0.6)) [notes[i][0], notes[i][2]] = [at + 0.5, long - 0.5];
@@ -283,8 +283,8 @@ export function begin(seed: number): { bar(scene: string): Note[] } {
     now = form[nth[world]];
     k = 0;
     tune = now.tune ? varied(now.tune) : [];
-    figure = one(FIGURES[now.thumb ?? 'airy']);
-    lies = one([55, 55, 57, 60]);
+    plays = undefined;
+    lies = now.by === 'bars' ? PIPE_AT : one([55, 55, 57, 60]);
     wet = new Set([0, 1, 2, 3, 4, 5, 6].sort(() => rng() - 0.5).slice(0, now.drops ?? 0));
   };
 
@@ -342,13 +342,12 @@ export function begin(seed: number): { bar(scene: string): Note[] } {
     // The thumb piano. Where it has the tune, only the left thumb goes on beside it.
     const own = now.by === 'thumb', how = life === 'costs' ? (now.thumb ? 'flows' : 'airy') : door && now.thumb ? 'airy' : own && run ? 'airy' : now.thumb;
     if (how || own) {
-      if (k % 2 === 0 && k > 0 && chance(0.4)) figure = one(FIGURES[how ?? 'airy']);
-      if (k === 0 && how) figure = one(FIGURES[how]);
+      if (plays !== (how ?? 'airy') || (k % 2 === 0 && chance(0.4))) figure = one(FIGURES[(plays = how ?? 'airy')]);
       const half = (k % 2) * BEATS;
       for (const [beat, n] of figure) {
         const at = beat - half;
         if (at < 0 || at >= BEATS || (own && n > 2) || (ends && at > 1) || chance(at === 0 ? 0.04 : 0.13)) continue;
-        const pitch = high(n + (n > 2 && chance(0.16) ? one([-1, 1]) : 0));
+        const pitch = high((now.by === 'bars' && n > 4 ? n - 2 : n) + (n > 2 && chance(0.16) ? one([-1, 1]) : 0)); // it stays under a tune of the bars
         if (fits(pitch, from + at, from + at + 1.1)) say('thumb', at, { pitch, db: (at === 0 ? 0 : at % 1 ? -3.5 : -2) + between(-1, 1) - (now.tune ? 2.5 : 0) - (sky === 'night' && !tight ? 1 : 0), pan: n > 2 ? 0.3 : -0.3 });
       }
     }
@@ -385,11 +384,11 @@ export function begin(seed: number): { bar(scene: string): Note[] } {
       say('drop', at, { pitch, db: between(-3, 1), pan: one([-0.7, -0.4, 0.4, 0.7]) });
     }
 
-    // Whatever goes about in the dark. It knocks out of time: never on a beat, nor half way between two.
-    if (is.monsters && chance(0.65)) {
-      const half = Math.floor(rng() * 5) / 2, pan = one([-0.8, -0.6, 0.6, 0.8]), db = between(-3, 1) - (tight ? 1.5 : 0);
+    // Whatever goes about, by night nearer than by day. It knocks out of time: never on a beat, nor half way between two.
+    if (is.monsters && chance(sky === 'night' ? 0.42 : 0.24)) {
+      const half = Math.floor(rng() * 5) / 2, pan = one([-0.8, -0.6, 0.6, 0.8]), db = between(-3, 1) - (tight ? 1.5 : 0) - (sky === 'night' ? 0 : 2);
       say('trunk', half + between(0.14, 0.36), { db, pan });
-      if (chance(0.4)) say('trunk', half + 0.5 + between(0.14, 0.36), { db: db - between(2, 5), pan });
+      if (chance(0.5)) say('trunk', half + 0.5 + between(0.14, 0.36), { db: db - between(2, 5), pan });
     }
     k += 1;
     return done();
@@ -421,7 +420,7 @@ export default {
   begin,
   ends: {
     // An open fifth on G: neither day nor night, and it asks.
-    holds: [ends('breath', 0.9, 43, 7), ends('breath', 1, 55, 7, 0, -0.4), ends('breath', 1.3, 62, 7, 0, 0.4), ends('drop', 3.1, 86, 1, 0, 0.5)],
+    holds: [ends('breath', 0.3, 43, 5.4, 1), ends('breath', 0.4, 55, 5.4, 0, -0.4), ends('breath', 0.6, 62, 5.4, 0, 0.4), ends('drop', 1.7, 86, 1, 1, 0.5)],
     // The page's own notes climb C E G C and stand at 0.78. Under them it comes home to C, and then the land's tune says its head once more, there.
     win: [
       ends('low', 0.56, 48, 2, 1), ends('breath', 0.56, 48, 5, 1), ends('breath', 0.6, 55, 5, 1, -0.4), ends('breath', 0.7, 64, 5, 1, 0.4),
