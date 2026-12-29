@@ -2,7 +2,7 @@
  * Nobody is stuck, and whose turn it is, how it ended and what happened is said once and rightly. Every test names what went wrong, and when
  * (December 2026).
  */
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as audio from './audio';
@@ -196,7 +196,7 @@ describe('while a first hand is there to be looked at', () => {
   beforeEach(() => {
     HTMLElement.prototype.animate = (() => ({ currentTime: 0, finish() {}, cancel() {}, finished: Promise.resolve() })) as unknown as typeof HTMLElement.prototype.animate;
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 500, 80, 100));
-    plays({ looksAtHand: 6000, opening: 1000 });
+    plays({ looksAtHand: true, opening: 1000 });
   });
   afterEach(() => { delete (HTMLElement.prototype as Partial<HTMLElement>).animate; });
   const begins = async (more: Partial<Page>, moves?: Move[]) => {
@@ -222,9 +222,16 @@ describe('while a first hand is there to be looked at', () => {
     await waitFor(() => expect(made()).toEqual(['end']));
   });
 
-  it('it goes down by itself, and a press meant for "Begin" then does not end the turn', async () => {
+  // 29, Minecraft: it went down by itself after 6 s, with eighty words unread, and they played at once.
+  it('it lies there until somebody presses; of cards one has had there before it goes down by itself, and a press meant for "Begin" then does not end the turn', async () => {
     await begins({});
-    await waitFor(() => expect(big()).toHaveTextContent('End turn'), { timeout: 12_000 });
+    await later(60_000);
+    expect(big()).toHaveTextContent('Begin');
+    presses();
+    await waitFor(() => expect(big()).toHaveTextContent('End turn'));
+    cleanup();
+    await begins({});
+    await waitFor(() => expect(big()).toHaveTextContent('End turn'), { timeout: 4000 });
     presses();
     await later(100);
     expect(made()).toEqual([]);

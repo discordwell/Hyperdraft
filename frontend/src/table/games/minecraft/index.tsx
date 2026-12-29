@@ -88,7 +88,7 @@ export default defineGame<McBoard>({
   DeckFace: Stander,
   DeckStands: Leader,
   opening: MEET_MS,
-  looksAtHand: 6000, // five cards, each with its sentence; whoever knows them presses
+  looksAtHand: true,
   terms: { ...words.keywords, Tired: words.spoken.Tired, Frozen: words.spoken.Frozen },
   says: (_, where) => (where === 'hand' && !isSmall() ? ['name'] : []),
   spoken: words.spoken,

@@ -137,6 +137,8 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
     ...at(plan, [cx, half.edge]), width: u(wide), height: u(tall), '--tint': tint, '--share': needs.length ? 1 - short.length / needs.length : 1,
   } as CSSProperties;
   const dark = outline(b.form, mirror, (share) => u(tall * share), true);
+  // Of one that is picked out, what it may become is read by a touch, as of the one in front: there it said "It came this turn", or put him back (a new player, twice, 2026-12-29).
+  const reads = ((play.hold?.source === id && play.by === 'tap') || play.marked?.source === id) && !play.sent && play.pointer.current.touch && !(move && !move.why_not);
   const own = useFading(b.form), lit = move && play.aimed === move ? move : null;
   return (
     <>
@@ -146,6 +148,7 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
     <i ref={own} hidden />
     <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" data-who={who} data-under={`What ${who === 'you' ? 'yours' : 'theirs'} can become`} style={style}
       label={`${b.name}${full ? '' : `, missing ${short.join(' and ')}`}`} data-full={full ? '' : undefined} data-open={open ? '' : undefined} data-grows={grows ? '' : undefined}
+      data-own-touch={reads ? '' : undefined} onClick={reads ? (e) => play.look(b.look ?? b.form, true, e.currentTarget as HTMLElement) : undefined}
       data-look={b.look ?? b.form} data-small="" onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(id, e)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(null, e)}>
       <i className="kin-shade" data-turned={mirror ? '' : undefined} style={{ WebkitMaskImage: `url(${shadow(b.form)})`, maskImage: `url(${shadow(b.form)})` }} />
       <span className="kin-eyes" data-turned={mirror ? '' : undefined} aria-hidden>
