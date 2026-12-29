@@ -84,6 +84,18 @@ By house, named of played, and it or one within 5: Couch Empire 13 of 22, 12. Gr
 
 ## For whoever builds on
 
+- **How strong the two levels are (29 December 2026).** Asked of newcomers (Sonnet without a memory, all six decks, both seats, the same deals for both versions; the school, branch `cards/school`). Meant are about 67 and 33, a wish and no law (decided by the coordinator).
+
+  | Won by newcomers, of 100 | At its best | As it is served |
+  |---|---|---|
+  | Regular (120 matches) | 51 ±9 | 61 ±9 |
+  | Hard (239 and 240) | 20 ±5 | 26 ±6 |
+  | Behind at the end against Hard, the median | 8 points | 5 points |
+  | Lost to Hard by 10 points and more, of the matches that points decided | 44 | 27 |
+
+  By share alone neither step is beyond chance (+10 ±12 and +6 ±7); against its old self each level wins 37 of 100 (1,108 matches of Regular, 156 of Hard). Deck by deck on Hard, of 40, now and before: Greg's Diary 16 and 5, Naptime Denial 12 and 6, Shadow Cats 11 and 11, Snack Rush 8 and 5, Naptime Tyrants 7 and 4, Couch Empire 7 and 16. Against the Shadow Cats newcomers win 9 of 40 now, not 3.
+- **What makes them weaker is one line, `LEVELS` in `src/ai/cat_house/bot.py`:** Regular takes a cat it holds to be up to 6 points worse than its best, the nearer the more often; Hard looks 2,500 times and gives up at most 4 of 100 of its chance. Neither does so in the last round or where a won cat goes. Regular therefore wins with a bigger cat than it needs in 150 of 469 of the rounds it answers and wins (56 of 373 before), and the wiki says so.
+- **What is measured by Regular is measured by one that never slips** (`yardstick` in `src/table/games/cats.py`): "Round 7 cost you the most" and the answers a visiting AI is told to expect. It moves as the old Regular did in 889 of 889 positions, so the counts above hold.
 - **Counted in whole matches (28 December 2026, before the lists of today, [count.md](count.md)):** Naptime Tyrants won 58 ±7 of 100 and Shadow Cats 40 ±7, no pairing was surely beyond 60 to 40. One round moves the scores by 15 points or more in 19 ±3 of 100 matches, but a lead of 20 before round 9 or 10 was never lost.
 - **Hard still gets stronger with more looks, and Cats is not compiled** (`CORES` in `scripts/compile_cores.py`). With 10,000 looks it won 57 of 100 against 2,600, and a move takes .67 s. A quicker core would make it stronger, which more thinking did in none of the games where it was counted.
 - **The judge was fitted on other lists than the ones served.** `python scripts/table/learn.py` makes `src/ai/cat_house/judge.json` anew in a few minutes (`play cats`, then `fit cats`); let the new one play the old one before it goes in.

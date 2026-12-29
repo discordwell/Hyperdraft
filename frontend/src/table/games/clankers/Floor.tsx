@@ -22,6 +22,14 @@ const aboutTo = <T,>(seen: ReadonlyMap<string, T>, id: string): T | undefined =>
 /** One that goes at a workshop goes before the numbers of all it passes; one that fights another, behind the other's. */
 const OVER_ALL = 1880, OVER_FIGURES = 990;
 
+/** Round one that was built this turn and cannot attack yet. It looked like all the others, and only "Attack with all" told them apart (a new player, 2026-12-29). When the other side comes
+ * it is gone, for then it can stand in the way. */
+const Scaffold = () => (
+  <svg className="clk-scaffold" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+    {[['clk-scaffold-dark'], ['']].map(([ink]) => <path key={ink} className={ink} d="M5 -4V100M95 -4V100M0 12H100M0 58H100M5 58 95 12M5 100 95 58" />)}
+  </svg>
+);
+
 /** Over a robot that the other side's programs do nothing to: a bell of glass. The crossed-out sign on its armour told it to nobody (2026-12-29). */
 const Glass = () => (
   <svg className="clk-glass" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
@@ -129,6 +137,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, meant, who, struck
   const { s, phone } = hall, { w, h } = sizeOf(robot, spot), way = who === 'you' ? -1 : 1;
   const parts = partsOf(board.cards[id] ? board : (play.preview!.board as Clankers), robot);
   const body = aboutTo(seen.body, id), power = aboutTo(seen.power, id), gone = body === 0;
+  const rests = !ghost && robot.built_this_turn === true && robot.ready && !robot.may_attack && /built/i.test(robot.why_it_may_not_attack ?? '') && !table.over;
   const coming = hold?.source && aim === `thing:${id}` ? board.cards[hold.source] : undefined;
   const px = (n: number) => n * s;
   const box = { w: px(w), h: px(h) };
@@ -147,10 +156,10 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, meant, who, struck
   return (
     <Thing
       id={id} ghost={ghost} label={robot.called} className="clk-robot" data-own-way={home ? '' : undefined} data-side={who} data-tired={tired ? '' : undefined} data-dead={isDead(table.over, who) && !table.lookingBack ? '' : undefined}
-      data-sent={robot.sent ? '' : undefined} data-goes={style && (isShot(style) ? 'shot' : 'hand')} data-hit={isHit ? '' : undefined} data-can-help={wards ? '' : undefined} data-gone={gone ? '' : undefined} data-told-of={meant ? '' : undefined} data-read={play.looking && (play.looking.id === id || robot.parts.includes(play.looking.id)) ? '' : undefined}
+      data-sent={robot.sent ? '' : undefined} data-goes={style && (isShot(style) ? 'shot' : 'hand')} data-hit={isHit ? '' : undefined} data-can-help={wards ? '' : undefined} data-might-help={!ghost && seen.if.foe === 'open' && seen.attack?.who_would_block?.includes(id) ? '' : undefined} data-gone={gone ? '' : undefined} data-told-of={meant ? '' : undefined} data-read={play.looking && (play.looking.id === id || robot.parts.includes(play.looking.id)) ? '' : undefined}
       style={{ left: px(spot.x) - box.w / 2, top: px(spot.y) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--way': way } as CSSProperties}
     >
-      <span ref={fig} className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} stands={px((spot.spread + 1.1) * spot.r)} lost={seen.lost} goes={seen.goes} part={ghost ? undefined : part} />{robot.out_of_reach && <Glass />}</span>
+      <span ref={fig} className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} stands={px((spot.spread + 1.1) * spot.r)} lost={seen.lost} goes={seen.goes} part={ghost ? undefined : part} />{robot.out_of_reach && <Glass />}{rests && <Scaffold />}</span>
       {!ghost && <span className="clk-marks clk-tags" data-quiet="rest"><Tags rides={(id) => who === 'you' && board.active === 'you' && board.phase === 'building' && !hold && table.moves.length > 0 && !table.moves.some((m) => m.source === id && m.why_not === null && m.kind !== 'send')} rests only={!tag || !!spot.behind} stake={(id) => asked.spots.has(`thing:${id}`)} robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag || (phone ? 7.2 : 10.5))} lost={seen.lost} goes={seen.goes} hit={seen.part} under={px(spot.under ?? 0)} keeps={(y) => roomAt(hall, spot.y - h + y / s, tag).map((x) => px(x - spot.x + w / 2)) as [number, number]} own={(id) => (handled(id) ? 'thing' : 'look')} /></span>}
       <span className="clk-marks">
         <span className="clk-sums" style={{ fontSize: px(spot.r), '--spread': `${spot.spread}em`, top: sums } as CSSProperties}>
@@ -249,7 +258,7 @@ const Range = ({ lo, hi }: { lo: number; hi: number }) => (
   </svg>
 );
 
-export function Core({ who, board, struck, hall, next, open, best, at }: { who: Who; board: Clankers; struck: Struck | null; hall: Hall; next: unknown; open?: Ahead; /** What is left of it if its side stands in the way as well as it can. */ best?: number | null; at: { x: number; y: number } }) {
+export function Core({ who, board, struck, hall, next, open, best, comes, at }: { /** So much gets through to it as the attack stands, all told: 22 came and took 42, and nobody knew why the match was lost (a new player, 2026-12-29). */ comes?: number; who: Who; board: Clankers; struck: Struck | null; hall: Hall; next: unknown; open?: Ahead; /** What is left of it if its side stands in the way as well as it can. */ best?: number | null; at: { x: number; y: number } }) {
   const side = board[who], card = board.cards[side.core], ranged = isRange(open, next, best);
   const blow = struck?.beat, loss = blow && lossOf(blow, who, struck!.clock);
   // The hit comes by way of a robot in between, or straight; only then is anything seen of it.
@@ -285,6 +294,7 @@ export function Core({ who, board, struck, hall, next, open, best, at }: { who: 
         <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={ranged ? undefined : next} gone={!ranged && isDown(next)} below side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
         {lost.map(({ n, nth, up }, i) => <Lost key={nth} n={n} up={up || i < lost.length - 1} />)}
         {ranged && <Range lo={next as number} hi={best!} />}
+        {!!comes && <span className="clk-comes"><Sign kind="blade" n={comes} label={`${comes} gets through`} /></span>}
         <span className="clk-rule" data-fires={blow?.fires?.some((f) => !f.lob) && blow.side !== who ? '' : undefined}><span style={{ fontSize: phone ? 8.5 : Math.max(7, 13.5 * s) }}><Does card={card} /></span></span>
       </span>
     </Thing>

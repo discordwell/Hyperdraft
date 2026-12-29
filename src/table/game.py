@@ -246,6 +246,11 @@ class TableGame:
         made = importlib.import_module(f"src.ai.{self.id}.registry").BOTS[level](seed, deck)
         return on_the_clock(made(seat) if callable(made) else made, time.monotonic)
 
+    def yardstick(self, seat: str, deck: str, seed: int) -> Any:
+        """Who plays on where a turn is weighed or an answer foreseen, for either side (``src/table/dearest.py``, ``thinking.py``): our Regular. A game whose
+        Regular slips on purpose gives one that does not: a level may be moved, what is measured by it may not."""
+        return self.bot(seat, deck, "regular", seed)
+
     def play_out(self, game: Any, seat: str, seed: int) -> Optional[float]:
         """How ``game`` ends for ``seat`` when both sides play it on from here with a quick sensible player: 1.0 won,
         0.0 lost, 0.5 drawn, or a guess at the chance where it stops early. Uses ``game`` up, a deal of what is hidden.

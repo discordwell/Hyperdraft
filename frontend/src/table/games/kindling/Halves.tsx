@@ -153,7 +153,7 @@ export function Seal({ id, at, size, out }: { id: string; at: 'here' | 'wall'; s
   const own = <>
     <i className="kin-seal-face">{held && <Painting art={held.art} width={120} />}</i>
     {fells && <b className="kin-seal-cost"><Skull />{held?.fells_own ? `−${out}` : null}{held?.fells_own && <i className="kin-seal-candle" />}</b>}
-    {aim !== place(`on_${id}`) && !(at === 'wall' && aim === TABLE) && <span className="kin-verb">{held?.swallows ? LETS.swallow : LETS.play}</span>}
+    {aim !== place(`on_${id}`) && !(at === 'wall' && aim === TABLE) && <span className="kin-verb" data-long={held?.swallows ? '' : undefined}>{held?.swallows ? LETS.swallow : LETS.play}</span>}
   </>;
   const more = { className: 'kin-seal', style: { '--s': size } as CSSProperties, 'data-fells': fells ? '' : undefined };
   return at === 'here' ? <Place name={`on_${id}`} exact asks {...more}>{own}</Place> : <span {...more} data-wall="">{own}</span>;
