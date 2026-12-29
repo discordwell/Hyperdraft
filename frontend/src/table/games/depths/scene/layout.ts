@@ -209,8 +209,8 @@ export class Berths {
         const holds = b.id === shown || this.wants.has(b.id) ? 0.22 : 0.03; // asked before `want`, which writes its guess down
         out.set(b.id, this.gap(b, x ?? this.want(b.id, b.who, b.depth, b.long, m, rows, out) * m.W, holds, board, m, out));
       }
-      for (const d of shown === undefined ? new Set(news.map((b) => b.depth)) : []) { // the row is full, and she would hide somebody, or be hidden: it opens for her (F7, 2026-12-29)
-        const of = (from: ReadonlyMap<string, Berth>) => [...from.values()].filter((b) => b.depth === d);
+      for (const { depth: d, who } of shown === undefined ? news : []) { // the row is full, and she would hide somebody, or be hidden: it opens for her (F7, 2026-12-29)
+        const of = (from: ReadonlyMap<string, Berth>) => [...from.values()].filter((b) => b.depth === d && b.who === who);
         if (hides(of(out)) < HIDES) continue;
         const anew = of(this.all(board, m, rows));
         if (hides(anew) < hides(of(out))) for (const b of anew) out.set(b.id, b);
