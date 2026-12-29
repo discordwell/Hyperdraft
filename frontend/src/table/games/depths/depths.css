@@ -238,7 +238,7 @@
 .dp-face-worth { --s: 21cqw; left: -4cqw; top: 13cqw; display: flex; flex-direction: column; align-items: flex-start; gap: 1cqw; }
 .dp-face-name { position: absolute; inset: auto 0 0; padding: 10cqw 3cqw 18cqw 5cqw; font: 400 13.5cqw/1 var(--dp-face); text-transform: uppercase; background: linear-gradient(transparent, rgb(4 14 20 / .86) 65%); }
 /* In a full hand it stands on what the next card leaves free, in two lines or smaller. */
-.dp-hand .t-hand-card:not(:last-child, [data-raised], [data-held]) .dp-face-name { padding-right: max(3cqw, calc(101cqw - var(--t-step))); font-size: clamp(9px, calc(var(--t-step) * .172), 13.5cqw); }
+.dp-hand .t-hand-card:not(:last-child, [data-raised], [data-held]) .dp-face-name { padding-right: max(3cqw, calc(101cqw - var(--t-step))); font-size: clamp(9px, calc(var(--t-step) * .158), 13.5cqw); line-height: .92; } /* three lines of a long name end under the shield with its hull (F5, 2026-12-29) */
 /* The five depths as steps down, from the Surface on. */
 .dp-reach { z-index: 1; left: 5cqw; bottom: 12.5cqw; display: flex; gap: 1.6cqw; }
 .dp-reach i { width: 6.6cqw; height: 2.8cqw; border-radius: 1cqw; background: rgb(150 180 180 / .28); }
@@ -273,7 +273,8 @@
 .t-table[data-game=depths]:has(.t-hand-card[data-held]) .t-line, .t-table[data-game=depths] .t-announce-card ~ .t-line { display: block; }
 .t-table[data-game=depths]:has(.dp-ghost) .t-held { display: none; }
 .t-table[data-game=depths] .t-line :is(g path, circle) { fill: #f1ead3; stroke: #17262c; }
-.t-table[data-game=depths] .t-held-card { width: 150px; }
+.t-table[data-game=depths] .t-held-card { width: 150px; transition: scale .14s, translate .14s; }
+.t-table[data-game=depths]:has(.dp[data-over]) .t-held-card { scale: .46; translate: 28% -28%; } /* over the depth it is meant for: it hid the boat it would hit, and what would be left of her (F6, 2026-12-29) */
 .t-table[data-game=depths] .t-float { font: 400 52px/1 var(--dp-face); text-transform: uppercase; -webkit-text-stroke: 9px #7d2413; }
 .t-table[data-game=depths] .t-float[data-way=good] { -webkit-text-stroke-color: #1f5f55; }
 .t-table[data-game=depths] .t-note { background: #e9e1ca; color: #14242b; border-radius: 2px; font-weight: 500; font-size: 16px; }

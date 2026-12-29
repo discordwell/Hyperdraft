@@ -192,7 +192,9 @@ export class Berths {
   /** The gap that one more boat gets, near `x` (`holds`: how much that counts) and where she covers least; smaller, where there is none for all of her. The others stay where they are. */
   private gap(b: Berth, x: number, holds: number, board: DepthsBoard, m: Metrics, rows: Rows, laid: ReadonlyMap<string, Berth>): Berth {
     const { who, depth: d } = b, card = board.cards[b.id], others = [...laid.values()].filter((o) => o.id !== b.id), near = others.filter((o) => Math.abs(o.depth - d) < 2).map((o) => lain(o, m, board.light));
-    const [from, end] = this.reaches(m, d, who, rows, board), row = others.filter((o) => o.depth === d && o.who === who), k0 = Math.min(1, ...row.map((o) => o.k));
+    const [start, end] = this.reaches(m, d, who, rows, board), row = others.filter((o) => o.depth === d && o.who === who), k0 = Math.min(1, ...row.map((o) => o.k));
+    // None of theirs lies on the far side of mine: the fifth of a row went there, past my Wolf Cub (2026-12-29).
+    const from = who === 'you' ? start : Math.max(start, ...others.filter((o) => o.depth === d && o.who === 'you').map((o) => Math.min(o.x + o.long / 2, end - b.long)));
     // Let go past the middle, one of mine lies there as far as the water is free: she was squeezed in between two of mine, with empty water beside them (2026-12-27).
     const free = who === 'foe' ? end : Math.min(this.edge(m, d, who), ...others.filter((o) => o.depth === d && o.who === 'foe').map((o) => o.x - o.long / 2 - plate(m))), to = Math.max(end, Math.min(free, x + b.long / 2));
     let best = b, least = Infinity;

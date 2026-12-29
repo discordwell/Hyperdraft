@@ -2061,7 +2061,7 @@ export class Stage {
     if (!finger) this.cross(g, e, back, sure); // it would lie under the finger, and the boat lights up
   }
 
-  /** Bubbles go from each boat of mine that can take the torpedo to where it hangs: that way she is pulled. A sentence on the table had said so (2026-12-29). */
+  /** A string of beads runs from each boat of mine that can take the torpedo to where it hangs: that way she is pulled. A sentence on the table had said so (2026-12-29). */
   private offers(g: CanvasRenderingContext2D, m: Metrics, { poses }: View): void {
     const o = this.torpedoes.find((x) => x.glides !== null);
     if (!o) return;
@@ -2070,11 +2070,16 @@ export class Stage {
       if (!a || !b) continue;
       const own = id === o.to, far = Math.hypot(o.p.x - a.x, o.p.y - a.y), end = clamp(1 - (m.phone ? 26 : 56) / Math.max(1, far), 0, 1), c = { x: mix(a.x, o.p.x, 0.5), y: Math.min(a.y, o.p.y) - far * 0.12 };
       if (own || end < 0.2) continue; // she is what it is for: there is no way to go
-      const n = clamp(Math.round((far * end) / (m.phone ? 11 : 19)), 3, 16);
+      const n = clamp(Math.round((far * end) / (m.phone ? 12 : 20)), 3, 16);
       for (let i = 0; i < n; i++) {
-        const q = (i + ((this.T * 1.1) % 1)) / n, p = curve(a, o.p, c, q * end), r = (m.phone ? 2 : 3.6) * (0.75 + 0.35 * Math.sin(i * 2.4));
-        g.globalAlpha = Math.sin(q * Math.PI) ** 0.6 * 0.85;
-        g.drawImage(bubble(), p.x - r * 1.3, p.y - r * 1.3, r * 2.6, r * 2.6);
+        const q = (i + ((this.T * 1.6) % 1)) / n, p = curve(a, o.p, c, q * end), r = (m.phone ? 1.9 : 3.4) * (0.7 + 0.5 * q);
+        g.globalAlpha = Math.min(1, q * 5) * (0.6 + 0.4 * q);
+        for (const [ink, by] of [['rgba(6,32,42,.7)', 1.4], ['#a7e0d0', 0]] as const) { // the green of the shield she wears
+          g.fillStyle = ink;
+          g.beginPath();
+          g.arc(p.x, p.y, r + by, 0, 7);
+          g.fill();
+        }
       }
     }
     g.globalAlpha = 1;
