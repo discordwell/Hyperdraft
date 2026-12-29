@@ -92,6 +92,8 @@ export function inside(b: Told & { came?: number }, step: Step<KinBoard>, board:
     rage: () => `${it} does ${n} more damage this turn`,
   };
   if (b.kind === 'draw') return { says: `draws ${b.came === 1 ? 'a card' : `${b.came} cards`}${b.gave ? ` through ${name(b.gave)}` : b.lost ? ` for losing ${name(b.lost).replace(/^Ghost of /, '')}` : ''}`, by: b.who };
+  // Nothing was to be taken, and nothing said so (a new player, 2026-12-29).
+  if (b.kind === 'none') return { says: `finds no creature in the top ${n === 1 ? 'card' : `${n} cards`} of ${b.who === 'you' ? 'your' : 'their'} deck`, by: b.who };
   return { says: said[b.kind]?.() || null };
 }
 

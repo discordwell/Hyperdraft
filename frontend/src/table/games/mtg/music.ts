@@ -197,7 +197,7 @@ const FORM: Record<'cloth' | 'home' | 'pale' | 'torn', readonly Section[]> = {
     { ...part([Am, D5, Am, Em, Am, D5, G, A5]), harp: 'drops', loom: 'marks', bare: true },
     { ...join(OWN, CLOSED), by: 'harp', strings: 'held', loom: 'rests' },
     { ...verse(LOW, UNDER, UNDER_CLOSED), harp: 'rolls' },
-    { ...part([Em, G, D, Am, Em, CE, D5, A5]), strings: 'held' },
+    { ...part([Em, G, D, Am, Em, CE, D5, A5]), strings: 'held', loom: 'rests' },
     { ...verse(HIGH, UNDER, UNDER_CLOSED), harp: 'drops', strings: 'held' },
     { ...part([G, D, Em, Bm, G, D, Em, Am]), harp: 'rolls', strings: 'late' },
     { ...BROAD, by: 'strings', harp: 'drops' },
@@ -351,7 +351,7 @@ export function begin(seed: number): { bar(scene: Scene): Note[] } {
     };
 
     // The strings: each a breath after the other. What still rings of another part goes first.
-    const held = now.by !== 'strings' && there('strings') && (scene === 'both' ? now.sung.length > 0 && k % 2 === 1 : now.bare ? false : world === 'pale' || many || now.strings === 'held' || (now.strings === 'late' && k >= bars / 2) || (scene === 'costs' && !now.strings) || scene === 'door');
+    const held = now.by !== 'strings' && there('strings') && (scene === 'both' ? now.sung.length > 0 && k % 2 === 1 : now.bare ? false : world === 'pale' || many || now.strings === 'held' || ((now.strings === 'late' || scene === 'costs' || scene === 'door') && k >= bars / 2));
     const bowsBass = there('bass') && (scene === 'door' || scene === 'you' || now.loom === 'rests' || (now.by === 'strings' && !many));
     for (const half of [0, MEASURE]) {
       const here = chordAt(from + half);

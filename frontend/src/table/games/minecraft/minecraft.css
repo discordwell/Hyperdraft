@@ -447,6 +447,12 @@
   .mc:not([data-phone]) .mc-body .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
   .mc:not([data-phone]) .mc-body .mc-num .mc-sign { width: 9px; height: 9px; }
   .mc:not([data-phone]) .mc-body[data-crowd=bare] .mc-num { padding: 0 1px; }
+  /* as wide as they are high: the strip is no higher than that, and a third of it was bare stone beside cards nobody could read (29 December 2026) */
+  .mc:not([data-phone]) .mc-hand { --t-card-w: calc(var(--foot) + 1px); }
+  .t-table:has(.mc:not([data-phone])) .t-announce-card { right: 152px; } /* its words lay over their heart and what they hold (29 December 2026) */
+  .t-table:has(.mc:not([data-phone])) .t-announce-words { translate: 0 40px; }
+  .mc:not([data-phone]) .mc-hand.t-hand { height: var(--t-card-w); }
+  .mc:not([data-phone]) .mc-hand :is(.t-hand-card, .mc-card) { aspect-ratio: 1; }
 }
 @media (max-width: 388px) { /* Undo and the diamonds beside each other */
   .mc[data-phone] .mc-foot .mc-purse { grid-template-columns: repeat(5, 26px); gap: 4px; padding-left: 54px; }

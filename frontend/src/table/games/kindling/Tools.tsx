@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Controls, usePlay } from '../../kit';
 import { read, write } from '../../memory';
 import { underLights, usePlan } from './layout';
-import { Bell, Spool } from './signs';
+import { Bell, Cup, MatchSign, PawSign, Spool } from './signs';
 import type { Who } from '../../types';
 import type { KinBoard } from './types';
 
@@ -22,8 +22,24 @@ export function Tools() {
       {/* The bell takes the one that is raised, as it answers every other question; the press leaves the focus with that one, or it is let go. */}
       <Controls>{takes && <button type="button" className="t-button t-end" onMouseDown={(e) => e.preventDefault()} onClick={() => make(takes)}>Take</button>}</Controls>
       <StrikeSays />
+      <StillOpen />
       <i className="kin-tool-pictures" aria-hidden><Spool /><span className="kin-rings" title={strikes ? undefined : BELL}><Bell /></span></i>
     </div>
+  );
+}
+
+/** What this turn still holds, over the bell that ends it: a blow, a match to feed with, a creature that can grow. With none of them the bell shines. The match lay at the
+ * far end of the table, everybody in front looks lit at all times, and a player rang with a blow open that would have won (2026-12-29). */
+function StillOpen() {
+  const { table, board, hold, sent } = usePlay<KinBoard>(), can = (kind: string) => table.moves.find((m) => m.kind === kind && !m.why_not);
+  if (hold || sent || !can('end_turn')) return null;
+  const [strikes, feeds, grows] = ['attack', 'feed', 'grow'].map(can), name = (id?: string | null) => board.cards[id ?? '']?.name;
+  return (
+    <span className="kin-still" data-none={strikes || feeds || grows ? undefined : ''}>
+      {strikes && <i data-of="attack" data-say={`${name(strikes.source)} can still attack.`}><PawSign /></i>}
+      {feeds && <i data-of="feed" data-say="You can still feed a creature this turn."><MatchSign /></i>}
+      {grows && <i data-of="grow" data-say={`${name(grows.source)} can grow now.`}><Cup of={board.cards[grows.source ?? '']?.lights?.[0] ?? 'any'} /></i>}
+    </span>
   );
 }
 

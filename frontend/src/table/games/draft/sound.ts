@@ -329,7 +329,7 @@ export default {
         s.from(-0.35 + 0.7 * (i % 2), () => {
           for (const [late, loud] of [[0, 1], [0.13, 0.75]] as const) {
             const at = joint + late + s.between(0, 0.012);
-            s.burst({ at, dur: 0.09, type: 'lowpass', freq: s.vary(420, 0.12), q: 1.1, attack: 0.004, peak: 0.95 * loud });
+            s.burst({ at, dur: 0.09, type: 'lowpass', freq: s.vary(420, 0.12), q: 1.1, attack: 0.004, peak: 0.6 * loud }); // softly: the band has wheels of its own, and those keep time
             struck(s, { at, f: s.vary(290, 0.05), ring: 0.06, peak: 0.15 * loud, modes: MODES.bar });
           }
         });
@@ -349,5 +349,6 @@ export default {
     } },
   },
   room: (at) => (at.page === 'match' && at.board.you.life <= 5 ? ['rails', 'tunnel'] : ['rails']),
+  music: () => import('./music'),
   hears,
 } satisfies Palette<MagicBoard>;

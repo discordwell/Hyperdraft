@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import random
 import re
+from dataclasses import replace
 
 import pytest
 
@@ -44,7 +45,8 @@ def test_who_brings_one_forward_goes_itself_as_when_it_steps():
 
 
 def test_a_seat_is_shown_nothing_hidden():
-    """A card taken unseen was told by its id, which said which it was (22nd). And dealing the hidden again leaves the same moves."""
+    """A card taken unseen was told by its id, which said which it was (22nd). And dealing the hidden again leaves the same moves, also in whether they turn something up:
+    Call the Pack said beforehand that there was no creature among the six (2026-12-29)."""
     game, rng, unseen, moved = new_game(("storm", "thieves"), 4), random.Random(1), {}, 0
     for _ in range(120):
         if (d := PORT.decision(game)) is None:
@@ -58,13 +60,51 @@ def test_a_seat_is_shown_nothing_hidden():
             unseen[seat] = hidden
         world, here = KindlingGame(game.st.copy()), offered(game)
         PORT.redeal(world, d.seat, rng)
-        assert [(a.id, a.label) for a in offered(world)] == [(a.id, a.label) for a in here]
+        assert [(a.id, a.label, a.chance) for a in offered(world)] == [(a.id, a.label, a.chance) for a in here]
         before, move, other = game.copied(), rng.choice([a for a in here if not a.disabled_reason]), "p1" if d.seat == "p2" else "p2"
         PORT.apply(game, move)
         moved += move.kind == "take"
         named = {e.get("id") for e in RULES.beats(before, game, move, other)} & unseen[other]
         assert named <= RULES.board(game, other)["cards"].keys(), (move.kind, named)
     assert moved
+
+
+def _holds(shown, real, where=""):
+    """Where what is shown as sure is not so. A list whose length is not sure is told by what surely is in it."""
+    if isinstance(shown, dict) and ("unsure" in shown or "maybe" in shown):
+        return []
+    if isinstance(shown, dict) and isinstance(real, dict):
+        return [x for k in shown for x in (_holds(shown[k], real[k], f"{where}.{k}") if k in real else [f"{where}.{k}"])]
+    if isinstance(shown, list) and isinstance(real, list):
+        if any(isinstance(x, dict) and ("unsure" in x or "maybe" in x) for x in shown) and where.split(".")[-1] in ("hand", "looking", "used"):
+            return [f"{where}: {x}" for x in shown if isinstance(x, str) and x not in real]
+        return [f"{where}: {shown} is {real}"] if len(shown) != len(real) else [x for i, (a, b) in enumerate(zip(shown, real)) for x in _holds(a, b, f"{where}[{i}]")]
+    return [] if shown == real else [f"{where}: {shown} is {real}"]
+
+
+@pytest.mark.parametrize("deck, card", [("fen", "secondhelping"), ("tent", "secondhelping"), ("thieves", "bargain"), ("storm", "deepbreath"), ("storm", "pack"), ("thieves", "slipaway"),
+                                        ("fen", "indexowl"), ("orchard", "archive"), ("dawn", "secondhelping")])
+def test_what_a_preview_calls_sure_is_so_in_every_deal(deck, card):
+    """Second Helping, held over a creature, filled the cups of what it could become with a leaf and a moon: three deals of three had given these two (2026-12-29)."""
+    st = scene("sizzle", "acornguard", hand=[card], bench=["munch", "flitter"], foe_bench=["petal"])
+    for n in range(6):
+        random.Random(n).shuffle(st.sides[0].deck)
+        st.sides[0].deck = [(f"d{i}", BOOK.cards[c]) for i, c in enumerate(random.Random(n).sample(DECKS[deck].cards, 9 + 5 * n))]
+        match = Match("0" * 16, Setup("kindling", (deck, "storm"), 0, "regular", n))
+        there = KindlingGame(st.copy())
+        match.now = replace(match.now, game=there, mover="p1", moves=tuple(offered(there)))
+        turns_up = [a for a in match.legal() if a.source == "h0" and a.chance and not a.disabled_reason]
+        assert turns_up
+        for move in turns_up:
+            shown, false = match.preview(move.id)["board"], set()
+            for deal in range(100):
+                world = KindlingGame(st.copy())
+                PORT.redeal(world, "p1", random.Random(f"{n} {deal}"))
+                PORT.apply(world, move)
+                if (by_itself := RULES.forced(world, PORT.decision(world), offered(world))) is not None:
+                    PORT.apply(world, by_itself)
+                false |= set(_holds(shown, RULES.board(world, "p1")))
+            assert not false, (move.label, sorted(false)[:4])
 
 
 # --- What cannot be done, and what is asked ----------------------------------------------------------------------------------------------

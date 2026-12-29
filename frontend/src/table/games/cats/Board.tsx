@@ -18,7 +18,7 @@ import rules from './rules.json';
 import { CROWD, layoutOf, poseAt, ringOf, windowBox, type Area, type HouseAt, type Layout } from './layout';
 import { Mark, Marks, comesTrue, markJob, marksIn } from './Marks';
 import { PlainRoom } from './Plain';
-import { Portrait, hasPortrait, portraitAhead } from './Portrait';
+import { portraitAhead } from './Portrait';
 import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
 import { ROUND } from './Story';
@@ -151,7 +151,6 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   const spots = useSpots(at, over, struck, ended ? awake : 0, better && { by: better, after: late }, counting.sits), leading = board.phase === 'lead' && hold !== null;
   const homeOf = (id: string) => { const s = spots.find((one) => one.id === id && !one.ghost && !one.guest); return s && { x: s.x, y: s.y, u: s.u * at.s }; }, best = carry && homeOf(carry.best), lost = carry && homeOf(carry.lost), going = carry && best && lost ? { ...carry, home: { best, lost } } : null;
   const px = dense();
-  const hangs = useRef(!table.over); // a match that was over when it was opened has its picture on the wall
   const clears = useClears(), dusk = clears ? 0 : duskOf(board); // it is morning again
   useEffect(() => roomGone, []);
   useWarm(at, board);
@@ -185,7 +184,6 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
       <Tools at={at} board={board} />
       {/* The light of the two houses: while the points are counted it is low in both; then it comes back to the one that won, and goes out in the other. */}
       {ended && (['foe', 'you'] as const).map((who) => <div key={who} className="cats-out" data-who={who} data-light={clears ? 'on' : act === 'comes' || act === 'counts' ? 'low' : winner === null || winner === who ? 'on' : 'off'} style={who === 'foe' ? { ...areaOf(at.opp), zIndex: Z.ears } : { ...areaOf(between(at)), zIndex: Z.tools }} aria-hidden />)}
-      {ended && winner === 'you' && act === 'falls' && !clears && hasPortrait(board.you.head.key) && <Portrait head={board.you.head.key} name={board.you.head.name} at={at} z={Z.places} comes={hangs.current} />}
       {ended && isCounted(board) && <Tally at={at} board={board} act={act} won={ended.won} />}
     </>
   );
@@ -453,10 +451,17 @@ function Head({ who, house, side, score, comes, told, grown, board, s, mine, ove
   );
 }
 
+/** The place the cat in hand hangs over, or hung over last: whoever goes to look at the faces of those that may answer finds them there still (they went as the pointer left the place: a player, 2026-12-29). */
+function useNear(hold: Hold | null, over: PlaceName | null): PlaceName | null {
+  const last = useRef<{ of: string | null | undefined; place: PlaceName | null }>({ of: null, place: null }), of = hold?.source;
+  if (over || last.current.of !== of) last.current = { of, place: over };
+  return last.current.place;
+}
+
 /** What the trick is about, between the two cats: the place, and which number wins it; before that, whose move it is. All of it in signs, that say themselves to who points at them (`stake` of the board). */
 function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: CatsBoard; over: PlaceName | null; fight: Fight | null; struck: boolean; stands: Set<string> }) {
   const { hold, table } = usePlay<CatsBoard>(), stage = stageOf(board, table), { trick } = board, phase = board.phase === 'lead' && trick ? 'answer' : board.phase, // they lead just now
-    bet = betOf(board, hold, over), rivals = trick?.by === 'foe' && !trick.covered ? null : trick?.covered ? covered(board, bet) : bet?.rivals;
+    near = useNear(hold, over), bet = betOf(board, hold, near), rivals = trick?.by === 'foe' && !trick.covered ? null : trick?.covered ? covered(board, bet) : bet?.rivals;
   const held = hold?.source ? board.cards[hold.source] : undefined;
   const mine = table.yours, place = trick?.place ?? null; // while one is carried its place says what it is worth, and nothing else does
   const size = (at.phone ? 58 : 92) * at.s, best = trick && bestOf(trick, board), ring = still() ? { ...ringOf(at), half: (at.stand.you.x - at.stand.foe.x) / 2, grow: 1 } : ringOf(at), big = at.standU * at.s * ring.grow; // where nothing moves they stay where they sit

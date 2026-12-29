@@ -12,9 +12,9 @@ import { beside, measure, paper, shade, shadow, smoke, turned } from './figures'
 import { usePlan } from './layout';
 import { COLOURS, Flame, StateSign } from './signs';
 import { Comet, Crack, Dust, Light, Scraps, Sparks, Throw, Wound, jitter, landing, px, type Point } from './Throw';
-import { Slip } from './Slip';
+import { Back, Slip } from './Slip';
 import { giantOf, isPainted } from './strikes';
-import { Strike } from './Strike';
+import { Giant, GIANT_FIRST, Strike } from './Strike';
 import { paintNow } from './warm';
 import { SIDES, type Card, type KinBoard, type Light as Lit } from './types';
 
@@ -219,8 +219,8 @@ function Again({ of, at, children, ...rest }: { of: HTMLElement; at: Stood; chil
 function Ash({ of, at, form, mirror, burns, lies, after = 0 }: { of: HTMLElement; at: Stood; form: string; mirror: boolean; burns: number | null; lies?: string; after?: number }) {
   const own = `url(${paper(form)})`;
   return (
-    <Again of={of} at={at} className="kin-ash" data-burns={burns === null ? undefined : ''} style={burns === null ? { opacity: 0.01 } : { transform: lies, '--burns': `${burns}ms`, '--after': `${after}ms` } as CSSProperties}>
-      <i data-turned={mirror ? '' : undefined} style={{ WebkitMaskImage: own, maskImage: own }} />
+    <Again of={of} at={at} className="kin-ash" data-burns={burns === null ? undefined : ''} style={burns === null ? { opacity: 0.01 } : { transform: lies, '--burns': `${burns}ms`, '--after': `${after}ms`, '--b': px(Math.max(16, at.h * 0.15)) } as CSSProperties}>
+      <i data-turned={mirror ? '' : undefined} style={{ WebkitMaskImage: own, maskImage: own }}><b className="kin-edge" /></i>
     </Again>
   );
 }
@@ -415,9 +415,15 @@ function show(beat: Beat, s: Stage) {
       run(bodyOf(el), moved.frames, { duration: moved.ms });
       run(el?.closest('.kin-spot'), [{ zIndex: 6 }, { zIndex: 6 }], { duration: moved.ms });
       const mouth = { ...from, x: from.x + d * from.w * 0.22, y: from.y - from.h * 0.12 };
-      s.add(<>{flying.map((t, i) => { const How = isPainted(t.sprite) && t.act !== 'burst' ? Strike : Throw; return <How key={i} t={t} from={mouth} to={to} unit={unit * (to.h < 170 * unit ? 0.62 : 1)} d={d} lands={lands} f={f} />; })}</>, lands + 900);
       const giant = b.on && b.force ? giantOf(cardOf(b.id), board.cards[b.form ?? '']) : undefined;
-      if (giant) s.add(<img className="kin-giant" src={giant} alt="" decoding="sync" style={{ left: px(to.x), top: px(to.y), '--s': px(Math.min(760 * unit, Math.max(to.h, to.w) * (1.15 + 0.5 * f))), '--d': d, animationDelay: `${lands - 24}ms` } as CSSProperties} />, lands + 620);
+      const goes = giant ? flying.filter((t) => !/^(at|close|burst|rise)$/.test(t.act) && (t.act !== 'wash' || isPainted(t.sprite))) : flying; // where it lands there is one painting, and nothing beside it
+      s.add(<>{goes.map((t, i) => { const How = isPainted(t.sprite) && t.act !== 'burst' ? Strike : Throw; return <How key={i} t={t} from={mouth} to={to} unit={unit * (to.h < 170 * unit ? 0.62 : 1)} d={d} lands={lands} f={f} only={!!giant} />; })}</>, lands + 900);
+      if (giant) {
+        const at = { x: to.x - d * to.w * 0.2, y: to.y - to.h * 0.06 }, room = s.room?.getBoundingClientRect();
+        const size = Math.min((620 + 360 * f) * unit, (room?.width ?? Infinity) * 0.95), body = s.thing(b.on)?.body;
+        s.add(<Giant of={giant} at={at} size={size} d={d} lands={lands} inIt={body && <Again of={body} at={facing} className="kin-in-it" />} />, lands + 720);
+        if (s.room) s.add(createPortal(<i className="kin-dims" style={{ '--x': px(at.x), '--y': px(at.y), '--r': px(size * 0.42), '--after': `${lands - 30}ms` } as CSSProperties} />, s.room), lands + 700);
+      }
       if (b.on && !b.force) { // it does nothing: paper on paper
         const h = Math.min(to.h, 360 * unit);
         run(bodyOf(s.el(b.on)), [{}, { transform: thrown(d, h, 0, s.thing(b.on)?.heavy), offset: 0.25, easing: 'ease-in-out' }, {}], { duration: 260, delay: lands, easing: 'ease-out' });
@@ -446,16 +452,17 @@ function show(beat: Beat, s: Stage) {
       const light = COLOURS[cardOf(b.id)?.gives?.[0] ?? 'any'];
       const n = Math.round(4 + 12 * f) + (b.last ? 4 : 0);
       // A painted strike has the moment to itself: no paper star over it, and its number a blink later.
-      const drawn = !!b.struck && (BLOWS[b.how ?? ''] ?? []).some((t) => typeof t !== 'string' && t.act !== 'burst' && t.act !== 'back' && isPainted(t.sprite)), after = drawn ? 95 : 0;
+      const drawn = !!b.struck && !b.more && (BLOWS[b.how ?? ''] ?? []).some((t) => typeof t !== 'string' && t.act !== 'burst' && t.act !== 'back' && isPainted(t.sprite));
+      const striker = cardOf(b.striker), giant = !!b.struck && !b.more && !!giantOf(striker, board.cards[striker?.form ?? '']), after = giant ? GIANT_FIRST : drawn ? 95 : 0;
       s.add(<>
-        {!drawn && <Crack x={hit.x} y={hit.y} size={(110 + 210 * f) * unit * (h < 170 * unit ? 0.6 : 1)} turn={jitter(b.n ?? 1, at.x) * 60} colour={b.struck ? '#ffd66b' : light} />}
+        {!drawn && !giant && <Crack x={hit.x} y={hit.y} size={(110 + 210 * f) * unit * (h < 170 * unit ? 0.6 : 1)} turn={jitter(b.n ?? 1, at.x) * 60} colour={b.struck ? '#ffd66b' : light} />}
         <Scraps x={hit.x} y={hit.y} floor={at.y + at.h / 2} d={b.struck ? d : 0.4} n={n} reach={(90 + 190 * f) * unit} size={(13 + 12 * f) * unit} colours={[BLANK, light, '#fffaf0', light]} />
       </>, 950);
       const own = cardOf(b.id);
       if (b.took && own?.form) { // blows that come one after another do not cover each other
         const k = own.health ?? 0, small = h < 170 * unit, size = (108 + 62 * f) * unit * (small ? 0.54 : 1), ms = b.last ? Math.min(500, s.ms) : 500;
         const { x, y } = beside(at, own.form, turned(own.form, towards(who) as 1 | -1), b.struck ? -d : 0, at.y + (0.06 + jitter(k, 32) * 0.16) * h, size);
-        s.add(<Rides at={at} frames={moved.frames} ms={moved.ms}><Wound n={b.took} x={x} y={drawn ? y - size * 0.3 : y} size={size} ms={ms} after={after} /></Rides>, ms + after);
+        s.add(<Rides at={at} frames={moved.frames} ms={moved.ms}><Wound n={b.took} x={x} y={drawn && !giant ? y - size * 0.3 : y} size={size} ms={ms} after={after} /></Rides>, ms + after);
       }
       if (b.last && at.body && own?.form) s.add(<Ash key={own.form} of={at.body} at={at} form={own.form} mirror={turned(own.form, towards(who) as 1 | -1)} burns={null} />, 1600, undefined, `ash:${b.id}`);
       if (b.struck && f > 0.25) {
@@ -651,6 +658,13 @@ function show(beat: Beat, s: Stage) {
       if (at) s.add(<span className="kin-becomes" style={{ left: px(at.x), top: px(at.y - at.h * 0.15), '--s': px(76 * unit) } as CSSProperties}><StateSign of="power" /></span>, 950);
       return;
     }
+    case 'none': { // looked through, and nobody there: they rise off the deck, are leafed through and go back under it
+      const deck = s.rect(`zone:${b.who}.deck`), n = b.n ?? 0, up = b.who === 'you' ? -1 : 1;
+      if (deck) s.add(<>{Array.from({ length: n }, (_, i) => (
+        <span key={i} className="kin-leafed" style={{ left: px(deck.x), top: px(deck.y), '--w': px(deck.w * 0.86), '--dx': px((b.who === 'you' ? 1 : -1) * (i * 0.56 - 0.2) * deck.w), '--dy': px(up * deck.h * (0.95 + 0.1 * Math.sin((i / Math.max(1, n - 1)) * Math.PI))), '--r': `${(i - (n - 1) / 2) * 5}deg`, animationDelay: `${i * 45}ms`, zIndex: n - i } as CSSProperties}><Back /></span>
+      ))}</>, 1000 + n * 45);
+      return;
+    }
     case 'take': {
       const deck = s.rect('zone:you.deck');
       const back = (s.board.looking ?? []).filter((id) => id !== b.id);
@@ -739,7 +753,7 @@ function show(beat: Beat, s: Stage) {
 function Burning({ id = '', card, at: { x, y }, w, from, k, comes, burns }: { id?: string; card?: Card; at: { x: number; y: number }; w: number; from: { x: number; y: number } | null; k?: number; comes: number; burns: number }) {
   return (
     <span className="kin-burning" data-theirs={k === undefined ? '' : undefined} style={{ left: px(x), top: px(y), '--w': px(w), '--dx': px(from ? from.x - x : 0), '--dy': px(from ? from.y - y : -0.6 * w), '--k': k?.toFixed(2), '--comes': `${comes}ms`, '--burns': `${burns}ms` } as CSSProperties}>
-      <span className="kin-burning-sheet"><Slip id={id} card={card} size="hand" /></span><i />
+      <span className="kin-burning-sheet"><Slip id={id} card={card} size="hand" /></span><i /><b className="kin-edge" />
     </span>
   );
 }
