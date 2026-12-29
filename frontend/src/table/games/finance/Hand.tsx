@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { say } from '../../audio';
 import { CardBack, Hand as Fan, MoveButton, Stat, Thing, usePlay } from '../../kit';
-import { still } from '../../kit/motion';
+import { awayBy, still } from '../../kit/motion';
 import { sprite } from './art';
 import { Face } from './Face';
 import { Coin, Fitted } from './signs';
@@ -174,8 +174,8 @@ export function Kept({ cards }: { cards: readonly string[] }) {
           flights.push(toy.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1, offset: 0.86 }, { opacity: 1 }], timing));
           say('down', { after: (n * 28 + duration * 0.76) / 1000, gain: -4, pitch: n - 2, pan: (n / cards.length - 0.5) * 0.6 });
         } else if (pile?.width) { // the card of the first turn: after its sign
-          const at = middle(pile), after = KEPT_MS + SIGN_MS;
-          flights.push(toy.animate([{ translate: `${at.x - to.x}px ${at.y - to.y}px`, scale: '.3', opacity: 0 }, { opacity: 1, offset: 0.15 }, { translate: '0 0', scale: '1', opacity: 1 }], { duration: 340, delay: after, fill: 'backwards', easing: 'cubic-bezier(.3,.1,.3,1)' }));
+          const at = middle(pile), after = KEPT_MS + SIGN_MS, way = awayBy(toy, at.x - to.x, at.y - to.y, 0.3); // it lies in the hand by a `transform`, which is made smaller with it
+          flights.push(toy.animate([{ translate: `${way.x}px ${way.y}px`, scale: '.3', opacity: 0 }, { opacity: 1, offset: 0.15 }, { translate: '0 0', scale: '1', opacity: 1 }], { duration: 340, delay: after, fill: 'backwards', easing: 'cubic-bezier(.3,.1,.3,1)' }));
           say('draw', { after: after / 1000 });
         }
       }
