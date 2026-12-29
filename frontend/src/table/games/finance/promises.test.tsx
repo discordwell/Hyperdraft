@@ -1,5 +1,6 @@
 /** What the page of Finance promises: a number on it is what is paid, a press does what it says and no more, a move is told as it happened. Above each test:
  *  what a player met, and when (December 2026). */
+import { readFileSync } from 'node:fs';
 import { act, fireEvent, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { played } from '../../beats';
@@ -548,6 +549,12 @@ it('who is played stands there before what he does, and is paid for as he comes;
   expect([comes.beat.kind, comes.board.you.floor, comes.board.you.cash, comes.board.foe.floor, home.beat.kind]).toEqual(['come', ['stag', 'calf', 'whale'], 3, ['fox'], 'home']);
   const [goes, dies] = plays('saw', 3, ['stag', 'calf'], { what: 'leave', id: 'fox', to: 'discard', debt: 0 });
   expect([goes.beat.kind, goes.board.you.cash, goes.board.you.hand.includes('saw'), dies.beat.kind]).toEqual(['throw', 6, false, 'burst']);
+});
+
+// 29 (2026-12-29, the last look): a figure that turned round was drawn thinner and thinner until only its numbers hung in the air, and widened the other way. It is mirrored in one moment.
+it('who turns round is mirrored at once, and never drawn flat', () => {
+  const sheet = readFileSync('src/table/games/finance/finance.css', 'utf8'), body = sheet.match(/^\.fi-body \{ transition: ([^;]*);/m)![1];
+  expect(body.split(',').find((part) => part.trim().startsWith('scale'))).toMatch(/^\s*scale 0s\b/);
 });
 
 // 29 (2026-12-29, the third look): Bear Market made a Squirrel's Attack of 1 into -1, and the next one made 0 into -2, which half a second later came back with a green +2.
