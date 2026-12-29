@@ -3,14 +3,14 @@
  * of Energy is made of. All of it is drawn here and for this game; no tune and no cry of anything is taken from anywhere.
  * Strokes after `card.play`, `hit.attack` and `swish` of the roguelikes' yard (`origin/main:yard/packages/shell/src/audio/patches.ts`).
  */
-import type { Cue, Moment, Palette, Voice } from '../../audio';
+import type { Cue, Moment, Palette, Rung, Voice } from '../../audio';
 import { creak, drone, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { BEAD_MS, DEALT, DEAL_EVERY_MS, THEN_MS, TURNED_MS, USED_MS, energyCame, evolved, handCame, usedUp, uses, usesPower } from './arrive';
 import { still } from './strikes';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
-const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
+const voice = (ms: number, level: Rung, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
 
 /** Air that a card moves. */
 function swish(s: Synth, at: number, dur: number, from: number, to: number, peak = 1) {
@@ -62,63 +62,63 @@ function gathers(s: Synth, dur: number, tones: readonly number[]) {
 
 const CASTS: Record<Type, Voice> = {
   // The way of an attack to whom it hits, by the Energy it is made of: heard from its beginning, over before the contact.
-  Fire: voice(620, -9, (s) => {
+  Fire: voice(620, 'works', (s) => {
     s.burst({ at: 0, dur: 0.55, type: 'bandpass', freq: 320, to: 950, q: 0.6, attack: 0.16 });
     s.grains({ at: 0.06, span: 0.44, count: 26, dur: [0.004, 0.016], freq: [900, 3600], q: 2, db: [-20, -7], accel: 0.8 });
   }, 2),
-  Water: voice(620, -10, (s) => {
+  Water: voice(620, 'works', (s) => {
     s.burst({ at: 0, dur: 0.55, type: 'bandpass', freq: 700, to: 2100, q: 0.8, attack: 0.2 });
     for (let i = 0; i < 9; i++) s.tone({ type: 'sine', freq: s.between(420, 900), to: s.between(1000, 1900), at: 0.04 + i * 0.055, dur: 0.05, peak: 0.28 });
   }, 2),
-  Grass: voice(520, -11, (s) => {
+  Grass: voice(520, 'works', (s) => {
     s.grains({ at: 0, span: 0.42, count: 34, dur: [0.006, 0.022], freq: [1800, 5200], q: 1.6, db: [-16, -4], accel: 0.75 });
     swish(s, 0.1, 0.34, 900, 2300, 0.6);
   }, 2),
-  Lightning: voice(560, -9, (s) => {
+  Lightning: voice(560, 'works', (s) => {
     s.chain(s.osc('sawtooth', 92, 0, 0.5, 188), s.filter('bandpass', 1500, 1.3, { to: 3300, at: 0, until: 0.5 }), s.swell(0, 0.34, 0.1, 0.06, 0.6));
     s.grains({ at: 0, span: 0.48, count: 34, dur: [0.004, 0.012], freq: [1800, 5200], q: 1.4, db: [-20, -8], accel: 0.6 });
   }, 2),
-  Psychic: voice(680, -11, (s) => {
+  Psychic: voice(680, 'works', (s) => {
     for (const [f, to, amp] of [[392, 523, 0.5], [588, 790, 0.35], [1180, 1560, 0.12]] as const) s.chain(s.osc('sine', f, 0, 0.62, to), s.swell(0, 0.4, 0.08, 0.14, amp));
     s.burst({ at: 0.05, dur: 0.5, type: 'bandpass', freq: 2600, to: 5200, q: 3, attack: 0.3, peak: 0.25 });
   }, 2),
-  Darkness: voice(680, -10, (s) => {
+  Darkness: voice(680, 'works', (s) => {
     s.chain(s.osc('sawtooth', 138, 0, 0.6, 82), s.filter('lowpass', 900, 1.1, { to: 300, at: 0, until: 0.6 }), s.swell(0, 0.36, 0.1, 0.16, 0.7));
     s.burst({ at: 0, dur: 0.58, type: 'bandpass', freq: 1500, to: 420, q: 1.4, attack: 0.3, peak: 0.5 });
   }, 2),
-  Fighting: voice(420, -11, (s) => {
+  Fighting: voice(420, 'works', (s) => {
     s.grains({ at: 0, span: 0.24, count: 16, dur: [0.008, 0.03], freq: [300, 1200], q: 1, db: [-14, -5], accel: 0.7 });
     swish(s, 0.14, 0.24, 500, 1500);
   }, 2),
-  Metal: voice(460, -12, (s) => {
+  Metal: voice(460, 'works', (s) => {
     s.burst({ at: 0, dur: 0.36, type: 'bandpass', freq: 2400, to: 4700, q: 5, attack: 0.2 });
     glass(s, 0.04, 1240, 0.3, 0.3);
   }, 2),
-  Dragon: voice(560, -9, (s) => {
+  Dragon: voice(560, 'works', (s) => {
     s.chain(s.osc('sawtooth', 118, 0, 0.5, 74), s.filter('lowpass', 1300, 1.2, { to: 420, at: 0, until: 0.5 }), s.swell(0, 0.14, 0.18, 0.2, 0.6));
     swish(s, 0.08, 0.42, 420, 1700, 0.9);
   }, 2),
-  Colorless: voice(360, -12, (s) => swish(s, 0, 0.32, 520, 1900), 2),
+  Colorless: voice(360, 'works', (s) => swish(s, 0, 0.32, 520, 1900), 2),
 };
 
 /** What an attack leaves in the ear at its contact, on top of the blow. */
 const SPARKS: Partial<Record<Type, Voice>> = {
-  Fire: voice(420, -9, (s) => {
+  Fire: voice(420, 'light', (s) => {
     s.burst({ at: 0, dur: 0.3, type: 'lowpass', freq: 2400, to: 300, attack: 0.004 });
     s.grains({ at: 0.03, span: 0.34, count: 18, dur: [0.004, 0.014], freq: [1100, 4000], q: 2, db: [-16, -6], accel: 1.3 });
   }, 2),
-  Water: voice(420, -9, (s) => {
+  Water: voice(420, 'light', (s) => {
     s.burst({ at: 0, dur: 0.26, type: 'bandpass', freq: 2600, to: 700, q: 0.6, attack: 0.003 });
     for (let i = 0; i < 7; i++) s.tone({ type: 'sine', freq: s.between(700, 1500), to: s.between(300, 600), at: 0.05 + i * 0.045, dur: 0.05, peak: 0.25 });
   }, 2),
-  Lightning: voice(380, -7, (s) => {
+  Lightning: voice(380, 'light', (s) => {
     s.burst({ at: 0, dur: 0.05, type: 'highpass', freq: 2200, attack: 0.0004 });
     s.grains({ at: 0.02, span: 0.3, count: 22, dur: [0.001, 0.005], freq: [1800, 7000], q: 1.5, db: [-14, 0], accel: 1.4 });
   }, 2),
-  Psychic: voice(520, -10, (s) => { glass(s, 0, 880, 0.42); glass(s, 0.02, 1318, 0.34, 0.6); }, 2),
-  Darkness: voice(460, -9, (s) => s.chain(s.osc('sawtooth', 190, 0, 0.4, 55), s.filter('lowpass', 1100, 1.4, { to: 200, at: 0, until: 0.4 }), s.env(0, 0.004, 0.42, 0.9)), 2),
-  Grass: voice(320, -10, (s) => s.grains({ at: 0, span: 0.22, count: 22, dur: [0.005, 0.02], freq: [1300, 4200], q: 1.4, db: [-10, -2], accel: 1.5 }), 2),
-  Metal: voice(620, -9, (s) => s.modal(0, [{ f: s.vary(610, 0.02), decay: 0.5, amp: 0.6 }, { f: 1690, decay: 0.34, amp: 0.4 }, { f: 3310, decay: 0.2, amp: 0.25 }]), 2),
+  Psychic: voice(520, 'light', (s) => { glass(s, 0, 880, 0.42); glass(s, 0.02, 1318, 0.34, 0.6); }, 2),
+  Darkness: voice(460, 'light', (s) => s.chain(s.osc('sawtooth', 190, 0, 0.4, 55), s.filter('lowpass', 1100, 1.4, { to: 200, at: 0, until: 0.4 }), s.env(0, 0.004, 0.42, 0.9)), 2),
+  Grass: voice(320, 'light', (s) => s.grains({ at: 0, span: 0.22, count: 22, dur: [0.005, 0.02], freq: [1300, 4200], q: 1.4, db: [-10, -2], accel: 1.5 }), 2),
+  Metal: voice(620, 'light', (s) => s.modal(0, [{ f: s.vary(610, 0.02), decay: 0.5, amp: 0.6 }, { f: 1690, decay: 0.34, amp: 0.4 }, { f: 3310, decay: 0.2, amp: 0.25 }]), 2),
 };
 
 /** Which place is heard, by the Stadium in play. */
@@ -176,80 +176,80 @@ function arrives({ before, after, step }: Moment<PokemonBoard>): Cue[] {
 export default {
   voices: {
     // the hand
-    over: voice(50, -23, (s) => s.burst({ at: 0, dur: 0.03, type: 'bandpass', freq: s.vary(3000, 0.1), q: 1.4, attack: 0.003 })),
-    lift: voice(130, -17, (s) => { swish(s, 0, 0.1, 1300, 2700); s.tone({ type: 'triangle', freq: s.vary(420, 0.04), to: 520, at: 0, dur: 0.05, peak: 0.2 }); }),
-    aim: voice(90, -18, (s) => glass(s, 0, 1046, 0.07)),
-    drop: voice(110, -14, (s) => { swish(s, 0, 0.07, 2400, 1300, 0.7); card(s, 0, 0, 0.4); }), // it leaves the hand; `down` and `lands` are where it touches the court
-    back: voice(170, -16, (s) => { swish(s, 0, 0.12, 2300, 1000); card(s, 0.1, 0, 0.4); }),
-    refuse: voice(170, -13, (s) => { for (const at of [0, 0.075]) s.tone({ type: 'triangle', freq: s.vary(185, 0.02), to: 150, at, dur: 0.06, peak: at ? 0.7 : 1 }); }, 2),
-    press: voice(100, -13, (s) => { s.burst({ at: 0, dur: 0.02, type: 'bandpass', freq: s.vary(1700, 0.05), q: 1.1, attack: 0.002, peak: 0.6 }); s.tone({ type: 'triangle', freq: 540, to: 430, at: 0, dur: 0.09, peak: 0.8, attack: 0.003 }); }),
+    over: voice(50, 'pointer', (s) => s.burst({ at: 0, dur: 0.03, type: 'bandpass', freq: s.vary(3000, 0.1), q: 1.4, attack: 0.003 })),
+    lift: voice(130, 'lifted', (s) => { swish(s, 0, 0.1, 1300, 2700); s.tone({ type: 'triangle', freq: s.vary(420, 0.04), to: 520, at: 0, dur: 0.05, peak: 0.2 }); }),
+    aim: voice(90, 'press', (s) => glass(s, 0, 1046, 0.07)),
+    drop: voice(110, 'lifted', (s) => { swish(s, 0, 0.07, 2400, 1300, 0.7); card(s, 0, 0, 0.4); }), // it leaves the hand; `down` and `lands` are where it touches the court
+    back: voice(170, 'lifted', (s) => { swish(s, 0, 0.12, 2300, 1000); card(s, 0.1, 0, 0.4); }),
+    refuse: voice(170, 'drawn', (s) => { for (const at of [0, 0.075]) s.tone({ type: 'triangle', freq: s.vary(185, 0.02), to: 150, at, dur: 0.06, peak: at ? 0.7 : 1 }); }, 2),
+    press: voice(100, 'press', (s) => { s.burst({ at: 0, dur: 0.02, type: 'bandpass', freq: s.vary(1700, 0.05), q: 1.1, attack: 0.002, peak: 0.6 }); s.tone({ type: 'triangle', freq: 540, to: 430, at: 0, dur: 0.09, peak: 0.8, attack: 0.003 }); }),
     // the table
-    play: voice(180, -14, (s) => { swish(s, 0, 0.13, 1300, 2800); swish(s, 0.02, 0.1, 500, 900, 0.5); }),
-    down: voice(230, -9, (s) => { card(s, 0, 0.6); thud(s, 0, 140, 0.12, 0.45); s.grains({ at: 0.01, span: 0.12, count: 7, dur: [0.006, 0.02], freq: [600, 2000], q: 0.8, db: [-24, -14], accel: 1.6 }); }),
-    lands: voice(380, -5, (s) => { // a Pokémon comes down on the court
+    play: voice(180, 'way', (s) => { swish(s, 0, 0.13, 1300, 2800); swish(s, 0.02, 0.1, 500, 900, 0.5); }),
+    down: voice(230, 'played', (s) => { card(s, 0, 0.6); thud(s, 0, 140, 0.12, 0.45); s.grains({ at: 0.01, span: 0.12, count: 7, dur: [0.006, 0.02], freq: [600, 2000], q: 0.8, db: [-24, -14], accel: 1.6 }); }),
+    lands: voice(380, 'shown', (s) => { // a Pokémon comes down on the court
       card(s, 0, 1);
       thump(s, 0, 100, 0.2, 0.9);
       s.grains({ at: 0.02, span: 0.26, count: 14, dur: [0.01, 0.04], freq: [500, 1800], q: 0.8, db: [-22, -12], accel: 1.6 });
     }),
-    draw: voice(150, -13, (s) => swish(s, 0, s.vary(0.1, 0.1), 2700, 900)),
-    deal: voice(130, -12, (s) => { swish(s, 0, 0.07, 2500, 1200); card(s, 0.055, 0.1, 0.6); }),
-    spread: voice(420, -13, (s) => { for (let i = 0; i < 7; i++) s.burst({ at: i * 0.042 + s.between(0, 0.012), dur: 0.026, type: 'bandpass', freq: s.between(1700, 3100), q: 1.3, attack: 0.001, peak: 1 - i * 0.09 }); }),
-    energy: voice(440, -8, (s) => { // a bead set into its place, and what it wakes there
+    draw: voice(150, 'drawn', (s) => swish(s, 0, s.vary(0.1, 0.1), 2700, 900)),
+    deal: voice(130, 'drawn', (s) => { swish(s, 0, 0.07, 2500, 1200); card(s, 0.055, 0.1, 0.6); }),
+    spread: voice(420, 'drawn', (s) => { for (let i = 0; i < 7; i++) s.burst({ at: i * 0.042 + s.between(0, 0.012), dur: 0.026, type: 'bandpass', freq: s.between(1700, 3100), q: 1.3, attack: 0.001, peak: 1 - i * 0.09 }); }),
+    energy: voice(440, 'works', (s) => { // a bead set into its place, and what it wakes there
       s.burst({ at: 0, dur: 0.012, type: 'bandpass', freq: 2600, q: 1.4, attack: 0.0005, peak: 0.8 });
       glass(s, 0, s.vary(784, 0.004), 0.42);
       s.tone({ type: 'triangle', freq: 196, at: 0, dur: 0.24, peak: 0.6, attack: 0.004 });
       s.burst({ at: 0.03, dur: 0.4, type: 'bandpass', freq: 1200, to: 3400, q: 2.2, attack: 0.16, peak: 0.16 });
     }),
-    grows: voice(520, -9, (s) => gathers(s, 0.48, [220, 330, 495, 742]), 2), // it evolves: light gathers in it, and breaks off where it opens
-    growsLast: voice(760, -7, (s) => { gathers(s, 0.72, [147, 220, 330, 495, 742]); s.grains({ at: 0.1, span: 0.6, count: 26, dur: [0.004, 0.012], freq: [2400, 6400], q: 2.4, db: [-26, -12], accel: 0.6 }); }, 2),
-    opens: voice(1000, -4, (s) => {
+    grows: voice(520, 'works', (s) => gathers(s, 0.48, [220, 330, 495, 742]), 2), // it evolves: light gathers in it, and breaks off where it opens
+    growsLast: voice(760, 'light', (s) => { gathers(s, 0.72, [147, 220, 330, 495, 742]); s.grains({ at: 0.1, span: 0.6, count: 26, dur: [0.004, 0.012], freq: [2400, 6400], q: 2.4, db: [-26, -12], accel: 0.6 }); }, 2),
+    opens: voice(1000, 'prize', (s) => {
       thump(s, 0, 130, 0.22, 0.8);
       s.burst({ at: 0, dur: 0.34, type: 'bandpass', freq: 5200, to: 1500, q: 0.7, attack: 0.002, peak: 0.4 });
       for (const f of [440, 660, 990]) glass(s, 0, f, 0.7, 0.42);
     }, 2),
-    opensLast: voice(1900, -2.5, (s) => { // what the deck was built for: deeper, wider, and the people have seen it
+    opensLast: voice(1900, 'great', (s) => { // what the deck was built for: deeper, wider, and the people have seen it
       thump(s, 0, 92, 0.42, 1.1);
       s.burst({ at: 0, dur: 0.6, type: 'bandpass', freq: 6000, to: 1100, q: 0.6, attack: 0.002, peak: 0.5 });
       for (const [i, f] of [294, 440, 587, 880, 1175].entries()) glass(s, i * 0.035, f, 1.1 - i * 0.1, 0.44);
       for (const [f, at] of [[294, 0.02], [440, 0.06], [587, 0.1]] as const) s.brushed(f, at, 1, 0.3);
       crowd(s, 0.08, 0.18, 0.4, 0.9, 700, 0.6);
     }, 2),
-    stadium: voice(1500, -6, (s) => { // the place itself opens
+    stadium: voice(1500, 'shown', (s) => { // the place itself opens
       s.burst({ at: 0, dur: 0.8, type: 'bandpass', freq: 240, to: 1500, q: 0.6, attack: 0.3 });
       thump(s, 0.02, 88, 0.3, 0.7);
       crowd(s, 0.2, 0.35, 0.2, 0.6, 620, 0.5);
     }, 2),
-    retreat: voice(300, -11, (s) => { swish(s, 0, 0.14, 2100, 800); swish(s, 0.11, 0.14, 900, 2200); }),
-    ability: voice(560, -9, (s) => { s.brushed(294, 0, 0.36, 0.5); glass(s, 0.05, 1174, 0.4, 0.5); s.burst({ at: 0, dur: 0.3, type: 'bandpass', freq: 900, to: 2800, q: 1.2, attack: 0.14, peak: 0.4 }); }, 2),
-    item: voice(420, -13, (s) => { glass(s, 0, 988, 0.24, 0.7); glass(s, 0.055, 1480, 0.28, 0.6); }, 2),
-    supporter: voice(560, -12, (s) => { // someone comes to help: warm, and nearer
+    retreat: voice(300, 'drawn', (s) => { swish(s, 0, 0.14, 2100, 800); swish(s, 0.11, 0.14, 900, 2200); }),
+    ability: voice(560, 'works', (s) => { s.brushed(294, 0, 0.36, 0.5); glass(s, 0.05, 1174, 0.4, 0.5); s.burst({ at: 0, dur: 0.3, type: 'bandpass', freq: 900, to: 2800, q: 1.2, attack: 0.14, peak: 0.4 }); }, 2),
+    item: voice(420, 'works', (s) => { glass(s, 0, 988, 0.24, 0.7); glass(s, 0.055, 1480, 0.28, 0.6); }, 2),
+    supporter: voice(560, 'works', (s) => { // someone comes to help: warm, and nearer
       for (const [i, f] of [294, 440, 554].entries()) s.chain(s.osc('triangle', s.vary(f, 0.004), i * 0.035, 0.44), s.filter('lowpass', 1900, 0.7), s.swell(i * 0.035, 0.05, 0.06, 0.3, 0.5 - i * 0.08));
       s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: 700, to: 1900, q: 0.9, attack: 0.06, peak: 0.25 });
     }, 2),
-    prize: voice(620, -7, (s) => { swish(s, 0, 0.12, 1500, 3000, 0.5); s.modal(0.08, [{ f: s.vary(988, 0.004), decay: 0.4, amp: 0.6 }, { f: 1482, decay: 0.32, amp: 0.4 }, { f: 2964, decay: 0.16, amp: 0.14 }]); card(s, 0.08, 0.2, 0.4); }, 2),
-    last: voice(1700, -4, (s) => { // it is the last one, and all have seen it
+    prize: voice(620, 'prize', (s) => { swish(s, 0, 0.12, 1500, 3000, 0.5); s.modal(0.08, [{ f: s.vary(988, 0.004), decay: 0.4, amp: 0.6 }, { f: 1482, decay: 0.32, amp: 0.4 }, { f: 2964, decay: 0.16, amp: 0.14 }]); card(s, 0.08, 0.2, 0.4); }, 2),
+    last: voice(1700, 'ends', (s) => { // it is the last one, and all have seen it
       crowd(s, 0, 0.14, 0.7, 0.86, 720, 1);
       thump(s, 0, 98, 0.32, 0.6);
       for (const [i, f] of [587, 740, 880, 1175].entries()) glass(s, i * 0.05, f, 0.7, 0.5 - i * 0.07);
     }, 1),
     // blows
-    graze: voice(230, -7, (s) => { s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1700, 0.08), to: 800, q: 0.9, attack: 0.0008, peak: 0.8 }); thump(s, 0, 165, 0.12); }),
-    hit: voice(380, -3, (s) => { thump(s, 0, 116, 0.22); s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1500, 0.08), q: 0.8, attack: 0.0006, peak: 0.8 }); s.grains({ at: 0.05, span: 0.26, count: 12, dur: [0.008, 0.03], freq: [400, 1700], q: 0.9, db: [-22, -11], accel: 1.5 }); }),
-    slam: voice(900, 0, (s) => {
+    graze: voice(230, 'light', (s) => { s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1700, 0.08), to: 800, q: 0.9, attack: 0.0008, peak: 0.8 }); thump(s, 0, 165, 0.12); }),
+    hit: voice(380, 'blow', (s) => { thump(s, 0, 116, 0.22); s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1500, 0.08), q: 0.8, attack: 0.0006, peak: 0.8 }); s.grains({ at: 0.05, span: 0.26, count: 12, dur: [0.008, 0.03], freq: [400, 1700], q: 0.9, db: [-22, -11], accel: 1.5 }); }),
+    slam: voice(900, 'great', (s) => {
       thump(s, 0, 88, 0.42, 1.2);
       s.burst({ at: 0, dur: 0.09, type: 'bandpass', freq: 1300, q: 0.6, attack: 0.0006 });
       s.burst({ at: 0.02, dur: 0.6, type: 'lowpass', freq: 900, to: 160, attack: 0.01, peak: 0.5 });
       s.grains({ at: 0.06, span: 0.5, count: 18, dur: [0.01, 0.04], freq: [300, 1500], q: 0.9, db: [-18, -8], accel: 1.5 });
     }, 2),
-    hurt: voice(560, -4, (s) => { // it goes through yours, and it sinks a little
+    hurt: voice(560, 'great', (s) => { // it goes through yours, and it sinks a little
       thud(s, 0, 84, 0.32);
       s.chain(s.osc('triangle', 233, 0, 0.42, 131), s.filter('lowpass', 1400), s.env(0, 0.01, 0.46, 0.4));
     }, 2),
-    blocked: voice(320, -6, (s) => { s.modal(0, [{ f: s.vary(520, 0.03), decay: 0.26, amp: 0.7 }, { f: 1130, decay: 0.14, amp: 0.3 }]); thud(s, 0, 130, 0.13, 0.7); s.burst({ at: 0, dur: 0.012, type: 'bandpass', freq: 2200, q: 1, attack: 0.0005, peak: 0.6 }); }),
-    counter: voice(220, -9, (s) => { s.modal(0, [{ f: s.vary(340, 0.03), decay: 0.16, amp: 0.8 }, { f: 910, decay: 0.05, amp: 0.35 }]); s.burst({ at: 0, dur: 0.01, type: 'bandpass', freq: 2100, q: 1.2, attack: 0.0005, peak: 0.6 }); }),
-    heal: voice(560, -11, (s) => { for (const [i, f] of [523, 698, 880].entries()) glass(s, i * 0.075, f, 0.32, 0.6); }, 2),
-    status: voice(420, -11, (s) => s.chain(s.osc('triangle', s.vary(415, 0.03), 0, 0.36, 277), s.filter('bandpass', 900, 1), s.env(0, 0.02, 0.36, 1)), 2),
-    fall: voice(1150, -3, (s) => { // Knocked Out: it tips, comes down, and the people breathe in
+    blocked: voice(320, 'light', (s) => { s.modal(0, [{ f: s.vary(520, 0.03), decay: 0.26, amp: 0.7 }, { f: 1130, decay: 0.14, amp: 0.3 }]); thud(s, 0, 130, 0.13, 0.7); s.burst({ at: 0, dur: 0.012, type: 'bandpass', freq: 2200, q: 1, attack: 0.0005, peak: 0.6 }); }),
+    counter: voice(220, 'works', (s) => { s.modal(0, [{ f: s.vary(340, 0.03), decay: 0.16, amp: 0.8 }, { f: 910, decay: 0.05, amp: 0.35 }]); s.burst({ at: 0, dur: 0.01, type: 'bandpass', freq: 2100, q: 1.2, attack: 0.0005, peak: 0.6 }); }),
+    heal: voice(560, 'works', (s) => { for (const [i, f] of [523, 698, 880].entries()) glass(s, i * 0.075, f, 0.32, 0.6); }, 2),
+    status: voice(420, 'works', (s) => s.chain(s.osc('triangle', s.vary(415, 0.03), 0, 0.36, 277), s.filter('bandpass', 900, 1), s.env(0, 0.02, 0.36, 1)), 2),
+    fall: voice(1150, 'kills', (s) => { // Knocked Out: it tips, comes down, and the people breathe in
       s.tone({ type: 'triangle', freq: 392, to: 98, at: 0, dur: 0.38, peak: 0.5, attack: 0.02 });
       swish(s, 0.1, 0.3, 1900, 420, 0.5);
       card(s, 0.42, 1, 1);
@@ -257,22 +257,22 @@ export default {
       crowd(s, 0.34, 0.2, 0.08, 0.44, 540, 0.45);
     }, 2),
     // the coin
-    coin: voice(640, -9, (s) => { glass(s, 0, 2350, 0.3, 0.8); for (let i = 0; i < 11; i++) s.modal(0.06 + i * 0.047, [{ f: s.vary(3100, 0.01), decay: 0.03, amp: 0.18 + 0.02 * i }]); }, 2),
-    heads: voice(420, -8, (s) => { card(s, 0, 0.1, 0.5); glass(s, 0, 1568, 0.34); glass(s, 0.06, 2093, 0.3, 0.7); }, 1),
-    tails: voice(220, -9, (s) => { card(s, 0, 0.3, 0.7); glass(s, 0, 932, 0.24, 0.7); }, 1),
+    coin: voice(640, 'works', (s) => { glass(s, 0, 2350, 0.3, 0.8); for (let i = 0; i < 11; i++) s.modal(0.06 + i * 0.047, [{ f: s.vary(3100, 0.01), decay: 0.03, amp: 0.18 + 0.02 * i }]); }, 2),
+    heads: voice(420, 'shown', (s) => { card(s, 0, 0.1, 0.5); glass(s, 0, 1568, 0.34); glass(s, 0.06, 2093, 0.3, 0.7); }, 1),
+    tails: voice(220, 'shown', (s) => { card(s, 0, 0.3, 0.7); glass(s, 0, 932, 0.24, 0.7); }, 1),
     // the match
-    end: voice(320, -10, (s) => { card(s, 0, 0.3, 0.7); s.tone({ type: 'triangle', freq: 330, to: 247, at: 0.02, dur: 0.24, peak: 0.45, attack: 0.008 }); }, 2),
-    turn: voice(780, -7, (s) => { for (const [i, f] of [330, 495].entries()) { s.brushed(f, i * 0.12, 0.5, 0.5); glass(s, i * 0.12, f * 2, 0.5, 0.35); } }, 1),
-    theirs: voice(620, -12, (s) => { for (const [i, f] of [330, 247].entries()) s.brushed(f, i * 0.12, 0.38, 0.5); }, 1),
-    begin: voice(1500, -5, (s) => { crowd(s, 0, 0.5, 0.2, 0.7, 640, 0.7); thump(s, 0, 98, 0.3, 0.6); for (const [i, f] of [247, 370, 494].entries()) s.brushed(f, 0.1 + i * 0.13, 0.7, 0.4); }, 1),
+    end: voice(320, 'works', (s) => { card(s, 0, 0.3, 0.7); s.tone({ type: 'triangle', freq: 330, to: 247, at: 0.02, dur: 0.24, peak: 0.45, attack: 0.008 }); }, 2),
+    turn: voice(780, 'yours', (s) => { for (const [i, f] of [330, 495].entries()) { s.brushed(f, i * 0.12, 0.5, 0.5); glass(s, i * 0.12, f * 2, 0.5, 0.35); } }, 1),
+    theirs: voice(620, 'theirs', (s) => { for (const [i, f] of [330, 247].entries()) s.brushed(f, i * 0.12, 0.38, 0.5); }, 1),
+    begin: voice(1500, 'great', (s) => { crowd(s, 0, 0.5, 0.2, 0.7, 640, 0.7); thump(s, 0, 98, 0.3, 0.6); for (const [i, f] of [247, 370, 494].entries()) s.brushed(f, 0.1 + i * 0.13, 0.7, 0.4); }, 1),
     // The last page, to its picture: the big screen runs down on its ropes and is there at 0.35 s; its lamps catch at 0.26 and for good at 0.39.
-    win: voice(2500, -4.5, (s) => {
+    win: voice(2500, 'great', (s) => {
       letDown(s);
       crowd(s, 0.25, 0.35, 0.8, 1, 760, 0.8);
       for (const [f, at, dur] of [[294, 0.39, 0.4], [440, 0.52, 0.4], [370, 0.68, 1.3], [587, 0.68, 1.3], [880, 0.68, 1.3]] as const) { s.brushed(f, at, dur, 0.4); glass(s, at, f * 2, dur * 0.7, 0.2); }
       thump(s, 0.68, 104, 0.24, 0.5);
     }, 1),
-    loss: voice(2300, -6, (s) => { // the seats sigh
+    loss: voice(2300, 'great', (s) => { // the seats sigh
       letDown(s);
       crowd(s, 0.35, 0.25, 0.2, 1.1, 430, 0.6);
       for (const [f, at] of [[330, 0.42], [294, 0.7], [220, 1]] as const) s.brushed(f, at, at > 0.9 ? 1.1 : 0.45, 0.5);
