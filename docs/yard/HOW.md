@@ -77,6 +77,12 @@ and **what it leaves to others.** A new game reads those lines of all the older 
 As a guide: a third of the pool plain at most, half of its commons at most; half the upgrades change what multiplies.
 The pool is as large as its jobs.
 
+**How long the run and how large the pool are decided together, before the pool is written** (BRIEF 5.250; ours and the Spire side by side: [balance/pools.md](balance/pools.md)). A fight, a shop or a boss lays out three to
+six cards: 16 such offers show about 55, 25 about 80. Where a run shows as many cards of a rarity as there are, a given one comes in six of ten runs; half as many, in four; two and a half times as many, in nine.
+So count the offers first, and Act 1's by themselves: the Spire has nine there, most of ours seven to nine. To begin with, write as many commons as a run shows, half as many again of the uncommons, twice as many of
+the rares; bosses that pay three rares out of a dozen make them the cards one sees most. A deck is built round a kind of card and not round two certain ones: of each kind a run should show ten or so, four of them in Act 1.
+Foes, events and things wear out sooner than cards: count them too. An act made shorter takes cards from the deck as well as fights, so its foes are set again. `pnpm yard pools --game X` says all of it in under a minute.
+
 **Made to be played many times** (BRIEF 5.220): events and people are written with the pool and not after it, and the profile remembers them; what was never seen comes first,
 then what was seen longest ago (HOLD FAST has it; the kit takes it over from there). Each event takes up something this run already had and leaves something for a later one.
 

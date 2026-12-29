@@ -67,6 +67,7 @@ fight door ([`packages/count`](../../yard/packages/count/README.md)).
 | What becomes of a run in which nothing came together? | `pnpm yard count decks`, its last two numbers | The unluckiest quarter of chosen decks pays in Act 3 as much as the starting deck does |
 | Whom does a change hurt? | `pnpm yard count levers` | It takes more from the starting deck than from the chosen one |
 | How soon do two cards meet? | `pnpm yard count draws --cards 20 --draws 3` | |
+| How often does a run show a given card, thing, foe or event, and does a card come again? | `pnpm yard pools` ([all games](balance/pools.md)) | A rare oftener than a common; a given uncommon or rare in more than two of three runs; four or five offers in Act 1, where the Spire has nine; under ten cards of one kind of deck a run; the same foes in every run |
 | **Which tricks break it, and are they earned?** | `pnpm yard count tricks` | Nearly everybody who goes for it has it; it then goes off nearly every fight; who goes for it alone wins clearly more than who takes what is good; no great turn at all. Early by luck is no fault |
 | What is taken for nothing? | the same, its automatic takes | One with "no price" that is taken nearly always; more than about one card in thirty |
 | Is there a turn without end? | `pnpm sim:loops` | It needs only starting cards and commons. A loop is no fault by itself |
