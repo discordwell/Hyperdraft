@@ -60,13 +60,14 @@ const later = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const pause = async () => { ahead += 1000; await later(0); };
 
 /** Taken in the middle and pulled by so much of its way to the other half; what is lit then, and what is done. */
-async function pull(scene: 'ready' | 'lined', name: string, by: string, far: (to: number) => number) {
+async function pull(scene: 'ready' | 'lined', name: string, by: string, far: (to: number) => number, held: () => void = () => {}) {
   await sit(scene);
   const it = document.querySelector<HTMLElement>(`.fi-trader[data-thing="${idOf(name, scene)}"]`)!, r = styled(it), edge = styled(document.querySelector<HTMLElement>('.fi-half[data-who=you]')!).top;
   const x = r.left + r.width / 2, y = r.top + r.height / 2, to = y + far(edge - y);
   point('pointerdown', it, x, y, by);
   for (const part of [0.2, 0.5, 0.8, 1, 1]) { point('pointermove', window, x, y + (to - y) * part, by); await later(5); }
   const lit = document.querySelector('.fi-half-word[data-on]')?.textContent ?? null;
+  held();
   point('pointerup', window, x, to, by);
   await later(30);
   const made = [...sent];
@@ -99,6 +100,14 @@ it.each(HANDS)('what is lit is done when he is let go, and nothing else is: %s',
   expect(await pull('lined', 'Stag', by, () => 60)).toEqual({ lit: 'Call back', made: ['Call Stag back'] });
   expect(await pull('lined', 'Stag', by, () => -120)).toEqual({ lit: null, made: [] });
 }, 30_000);
+
+// 29 (2026-12-29): the copy at the pointer had been given the mark by which the card it is a copy of is hidden, and in all twelve games one pulled nothing that could be seen.
+it('what is pulled is seen at the pointer, and only what it is a copy of is hidden', async () => {
+  size = 'desk';
+  let hidden: Element[] = [], copy: Element | null = null;
+  await pull('ready', 'Stag', 'mouse', (to) => to, () => { hidden = [...document.querySelectorAll('[data-carried]')]; copy = document.querySelector('.t-held > .t-held-card'); });
+  expect([!!copy, hidden.length, hidden.includes(copy!)]).toEqual([true, 1, false]);
+});
 
 // Six attackers were six drags.
 it.each(HANDS)('drawn along the row he takes the others along, and they all attack: %s', async (at, by) => {

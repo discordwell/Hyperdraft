@@ -1,6 +1,6 @@
 /**
  * Every deed is seen, and looks like the one who does it. A blow draws back, drives, is held where it lands and goes home,
- * each class in its own way (a beast leaps, a rogue is gone and then there, a mage stays and throws a moon); who is struck
+ * each class in its own way (a beast leaps, a rogue is gone and then there), and what its class strikes with is seen where they touch: only a hero lets go from where he stands; who is struck
  * gives way as the blow went, and a pane that is struck dead breaks. A minion is set into the window with its weight, one
  * that is called is put together piece by piece, a card goes into the fire and comes out of it as a stone.
  *
@@ -18,6 +18,7 @@ import { readJob, upJob } from './Face';
 import { beds, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
 import * as acts from './paint/acts';
+import type { Step } from '../../types';
 import type { Rect, Spot } from './paint/acts';
 import { drawBlow, drawThrown, GLASS, HIT_MS, LONG, type Blow, type Look, type Thrown } from './paint/blow';
 import { Sheet, type Act } from './sheet';
@@ -27,7 +28,6 @@ import { dealt, known, shining, type Hearthstone } from './types';
 const backOf = (k: number): Job => ({ what: 'back', edge: 'cool', w: Math.round(44 * k), h: Math.round(58 * k) });
 const blindOf = (k: number, [w, h]: readonly [number, number]): Job => ({ what: 'blind', shape: 'stone', edge: 'cool', w: Math.round(w * k), h: Math.round(h * k) });
 
-const THROWS: ReadonlySet<Look> = new Set<Look>(['Mage', 'Priest', 'Shaman', 'Warlock', 'Hunter', 'Dragon']);
 
 /** Its middle as it is laid out, wherever it is on its way to. */
 function middle(e: HTMLElement | null): Spot | undefined {
@@ -177,7 +177,7 @@ export function Blows({ l }: { l: Layout }) {
     if (!root || !sheet || !doing || still()) return;
     const stood = spots.current, stands = measured(), let_go = landed.current, held = heldUp.current; // now: what comes up with this very change is on the page before the microtask
     // The frame has seen the same change by then: what it set moving is on its things, and a copy of what is gone lies over the board.
-    queueMicrotask(() => root.isConnected && show(doing, { l, k, root, sheet, el, stood, stands, beatMs, letGo: let_go?.rect ?? null, heldUp: held, turned: turned.current.panes }));
+    queueMicrotask(() => root.isConnected && show(doing, { l, k, root, sheet, el, stood, stands, beatMs, going: coming, letGo: let_go?.rect ?? null, heldUp: held, turned: turned.current.panes }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doing]);
 
@@ -199,6 +199,8 @@ interface Stage {
   stood: ReadonlyMap<string, Spot>;
   stands: ReadonlyMap<string, Spot>;
   beatMs: number;
+  /** The step this happens in. */
+  going: Pick<Step, 'kind' | 'source' | 'targets'> | null;
   /** Where the card was let go, and where theirs was held up. */
   letGo: DOMRect | null;
   heldUp: HeldUp | null;
@@ -211,7 +213,7 @@ interface HeldUp { id: string; rect: DOMRect; gone?: boolean }
 
 const centre = (r: { left: number; top: number; width: number; height: number }): Spot => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
-function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, letGo, heldUp, turned }: Stage) {
+function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, going, letGo, heldUp, turned }: Stage) {
   const { u } = l, { slow, by, board, before } = d, t0 = performance.now(), corner = root.getBoundingClientRect(), pane = (l.pane[0] / 160) * u;
   const over = document.querySelector<HTMLElement>('.t-moving'), source = cardIn(d, d.source), cool = by === 'foe', throws = d.beat?.kind === 'stone';
   const stands = new Map(ends), spot = (id: string) => stands.get(id) ?? stood.get(id);
@@ -390,8 +392,12 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
 
   // ---- the heroes' numbers
   for (const who of ['you', 'foe'] as const) {
-    const [was, now, hero] = [before[who], board[who], el(`thing:${board[who].hero}`)], late = throws || d.threw ? 0 : (d.hits.get(now.hero)?.at ?? HIT_MS) + 10, lost = dealt(before, board, who);
-    says(hero, '.hs-health', lost ? -lost : now.life - was.life, late);
+    const [was, now, hero] = [before[who], board[who], el(`thing:${board[who].hero}`)], late = throws || d.threw ? 0 : (d.hits.get(now.hero)?.at ?? HIT_MS) + 10, lost = dealt(before, board, who), r = hero?.getBoundingClientRect();
+    // Over his breast, where the blow is; what only his Armor took flies off that.
+    if (lost && now.life < was.life && over && r?.width) {
+      const float = flies(over, { of: `${now.hero} breast`, by: -lost, late, much: 0.2 + Math.min(12, lost) / 14 }, r.top + r.height * 0.5, () => r.left + r.width / 2);
+      if (float) float.dataset.on = 'hero';
+    } else says(hero, lost ? '.hs-armor' : '.hs-health', lost ? -lost : now.life - was.life, late);
     if (now.armor > was.armor) says(hero, '.hs-armor', now.armor - was.armor, 0);
   }
 
@@ -485,8 +491,13 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     }
   }
 
-  // ---- a trap springs: its grille flies open
+  // ---- a trap springs: its grille flies open, and whoever strikes stops in the middle of it until it has been read
   if (d.kind === 'trap' && d.source) {
+    const a = going?.kind === 'attack' ? body(going.source) : null, at = going?.targets[0] ? spot(going.targets[0]) : undefined;
+    if (a && !a.gone && at) {
+      const far = Math.hypot(at.x - a.at.x, at.y - a.at.y) || 1, x = (at.x - a.at.x) / far, y = (at.y - a.at.y) / far, side = x < 0 ? -1 : 1, back = (n: number) => `translate(${-x * n * pane}px, ${-y * n * pane - 6 * pane}px) rotate(${-side * n * 0.55}deg) scale(${1 + n * 0.004})`;
+      go(a.e, [{ transform: 'none', easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: back(25), offset: 0.12 }, { transform: back(30), offset: 0.93, easing: 'ease-in' }, { transform: 'none' }], { duration: beatMs });
+    }
     const who = before.you.hearth.includes(d.source) ? 'you' as const : 'foe' as const, i = before[who].hearth.indexOf(d.source);
     if (i >= 0) {
       const at = bedOf(who, i), small = l.phone ? 0.6 : 1;
@@ -512,13 +523,13 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   /** It comes down in its frame, out of a hand or out of the fire: that gives under it, light runs out along the leads, splinters and dust jump, and what is near rattles. */
   const comesDown = (id: string, e: HTMLElement, to: Spot, weight: number, lies: number, who: 'you' | 'foe', on = (act: Act) => act) => {
     const wide = e.offsetWidth, foot = { x: to.x, y: to.y + e.offsetHeight * 0.46 };
-    go(e, [{ transform: `translateY(${weight * 0.35 * pane}px) scale(${1.02 + weight * 0.003}, ${0.975 - weight * 0.004})` }, { transform: `translateY(${-weight * 0.12 * pane}px) scale(.995,1.008)`, offset: 0.45 }, { transform: 'none' }], { duration: 150 + weight * 9, delay: lies, composite: 'add' });
+    go(e, [{ transform: `translateY(${(2 + weight * 0.7) * pane}px) scale(${1.035 + weight * 0.006}, ${0.95 - weight * 0.008})` }, { transform: `translateY(${-(1 + weight * 0.3) * pane}px) scale(.99,1.014)`, offset: 0.42 }, { transform: 'none' }], { duration: 150 + weight * 9, delay: lies, composite: 'add' });
     go(e.querySelector('.hs-glass'), [{ filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], { duration: 300, delay: lies });
     sheet.add(on(acts.ripple(to, box(l.half[who]), leads, who === 'foe' ? '#cfe8ff' : '#fff0b0', t0 + lies, (150 + weight * 46) * pane, 420 + weight * 22, 0.45 + weight * 0.045)));
-    for (const side of [-1, 1]) sheet.add(on(acts.splinters({ x: foot.x + side * wide * 0.46, y: foot.y }, { n: 3 + Math.round(weight * 0.8), colours: ['#fff6d6', '#ffd98a', '#d8c9b0'], u: pane, way: side > 0 ? -0.5 : Math.PI + 0.5, spread: 1.3, speed: 230 + weight * 26, size: 2.4 + weight * 0.12 }, t0 + lies, 420)));
-    if (weight >= 5) sheet.add(acts.dust(to.x - wide, to.x + wide, glass.y, Math.round(weight * 2), u, t0 + lies + 70));
-    rattle(to, weight * 0.55, lies, [id]);
-    if (weight < 5.5) return;
+    for (const side of [-1, 1]) sheet.add(on(acts.splinters({ x: foot.x + side * wide * 0.46, y: foot.y }, { n: 5 + Math.round(weight * 1.2), colours: ['#fff6d6', '#ffd98a', '#d8c9b0'], u: pane, way: side > 0 ? -0.5 : Math.PI + 0.5, spread: 1.3, speed: 230 + weight * 26, size: 2.4 + weight * 0.12 }, t0 + lies, 420)));
+    if (weight >= 3) sheet.add(acts.dust(to.x - wide, to.x + wide, glass.y, Math.round(weight * 2), u, t0 + lies + 70));
+    rattle(to, 1.4 + weight * 0.75, lies, [id]); // whoever stands beside it jumps, before a small one too
+    if (weight < 4.5) return;
     // The table feels it: the stones hop in their beds.
     for (const w of ['you', 'foe'] as const) for (const [i, stone] of board[w].hearth.entries()) {
       const bed = bedOf(w, i), hop = ((weight - 3) * 1.1 * u) / (1 + Math.hypot(bed.x - to.x, bed.y - to.y) / (900 * u));
@@ -526,7 +537,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     }
   };
   /** How high over its place one hangs before it comes down, and how large it is there. */
-  const hangs = (weight: number) => ({ up: (18 + weight * 2.5) * pane, size: 1.13 + weight * 0.008 });
+  const hangs = (weight: number) => ({ up: (26 + weight * 4.5) * pane, size: 1.14 + weight * 0.012 });
 
   // ---- a minion is set into the window
   if (d.set) {
@@ -618,7 +629,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   const struck = new Set<string>();
   let ran: { id: string; to: Spot } | null = null;
   if (d.kind === 'attack' && source && d.source) {
-    const id = d.source, on = d.targets[0], a = body(id), b = body(on), look = lookOf(source), hero = source.kind === 'hero', thrown = hero || THROWS.has(look), much = d.hits.get(on)?.much ?? 0, back = d.hits.get(id)?.much ?? 0;
+    const id = d.source, on = d.targets[0], a = body(id), b = body(on), look = lookOf(source), hero = source.kind === 'hero', thrown = hero, much = d.hits.get(on)?.much ?? 0, back = d.hits.get(id)?.much ?? 0;
     const C = (BLOW.back + BLOW.drive) * slow, held = (BLOW.held + Math.min(10, much) * 4) * slow, whole = C + held + BLOW.home * slow;
     if (a && b) {
       const dx = b.at.x - a.at.x, dy = b.at.y - a.at.y, far = Math.hypot(dx, dy) || 1, way = { x: dx / far, y: dy / far }, side = dx < 0 ? -1 : 1;
@@ -646,10 +657,9 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
       struck.add(on).add(id);
       if (!thrown) ran = { id, to: { x: way.x * runs, y: way.y * runs } };
       if (back > 0) {
-        const theirs = cardIn(d, on), look2 = theirs ? lookOf(theirs) : 'Neutral', home = { x: -way.x, y: -way.y };
+        const home = { x: -way.x, y: -way.y };
         if (a.gone) falls(id, a, home, back, C + 20, ran?.to);
         else sheet.add(acts.splinters(edge, { n: 4 + back, colours: [...tint(id)], u: pane, way: Math.atan2(home.y, home.x), spread: 1.8, speed: 380 + back * 40, size: 5 }, t0 + C, 480));
-        if (THROWS.has(look2)) drawn(look2, b.at, a.at, id, back, true, C + 60);
       } else if (a.gone) falls(id, a, { x: -way.x, y: -way.y }, 0, C + 30, ran?.to);
     }
   }

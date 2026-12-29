@@ -2,7 +2,7 @@
 //   await listenIn(page)               before the page is opened, or the sounds have no names
 //   const reel = await film(page, './shots/film-x'); reel.mark('attack Bear'); ... await reel.end()
 // Writes film.json { frames: [[ms, file]], sounds: [{ ms, name, seconds, gain, pan }], marks: [{ ms, say }], moments: [{ ms, is, id, by, heavy }] } and the pictures.
-// `python scripts/table/lead/sheet.py ./shots/film-x` lays it out. What the other side does begins a mark of its own.
+// `python scripts/table/lead/sheet.py ./shots/film-x` lays it out. What the other side does begins a mark of its own, and so does each change of turns.
 import { mkdirSync, writeFileSync } from 'node:fs'
 
 const hook = () => {
@@ -13,6 +13,7 @@ const hook = () => {
   // The frame says itself when a thing touches the table and when a blow lands.
   for (const is of ['t-lands', 't-blow'])
     document.addEventListener(is, ({ detail: d }) => moments.push({ ms: now(), is, id: d.id ?? d.at, by: d.by, heavy: round(d.heavy) }), true)
+  document.addEventListener('t-turn', ({ detail: d }) => marks.push({ ms: now(), say: `the turn goes to ${d.to}` }), true)
   let was = ''
   setInterval(() => {
     const said = document.querySelector('.t-play[data-watching]') ? document.querySelector('.t-strip-said')?.textContent ?? '' : ''

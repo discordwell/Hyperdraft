@@ -110,6 +110,11 @@ export function yesOf(moves: readonly Move[], ask: string | null, pass: Move | u
   return own.length === 1 && (own[0].source !== null || own[0].targets.length > 0) ? own[0] : undefined;
 }
 
+/** What the button says that gives an answer, where the game has no word for it: the move's own label, but for one that is only the name of what it means. That
+ * stands there already, and "Red Sky Dragon (7/7)" on a button does not say what the button does (Nine Fires on a phone, 2026-12-29). */
+export const answerOf = (move: Move, nameOf: (id: string) => string | undefined): string => (
+  [move.source, ...move.targets].some((id) => { const name = id === null ? undefined : nameOf(id); return !!name && (move.label === name || move.label.startsWith(`${name} (`)); }) ? 'Choose' : move.label);
+
 /** What the big button says that makes the move a finger's first touch has shown, by its kind. One that is not here is made by a second touch. */
 const DOES: Readonly<Record<string, string>> = {
   play: 'Play', cast: 'Cast', land: 'Play', summon: 'Summon', call: 'Summon', set: 'Set', attack: 'Attack', strike: 'Strike', hit: 'Strike', fire: 'Fire', burn: 'Burn', launch: 'Launch',
