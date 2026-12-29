@@ -1134,8 +1134,9 @@ def refused(s: State) -> list[tuple[Move, str]]:
                 out.append((("block", b.id), why))
                 continue
             for x in s.sent:
-                by = None if x in s.blocks else dodges(s, b, find(s, x)[1])
-                if by:
+                if x in s.blocks:  # one in the way of each: a second one was pulled there and went back without a word (a new player, 2026-12-29)
+                    out.append((("block", b.id, x), f"{named(s, s.blocks[x], i)} already stands in its way"))
+                elif by := dodges(s, b, find(s, x)[1]):
                     out.append((("block", b.id, x), by.text.rstrip(".")))
         return out
 
