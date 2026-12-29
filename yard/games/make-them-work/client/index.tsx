@@ -19,10 +19,11 @@ import type { Model, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { FightPage } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { DeckDrawer, EndPage, EventPage, FirstMorning, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, TitlePage, mapIn, mapOf, pileOf } from "./pages.tsx";
+import { DeckDrawer, EndPage, FirstMorning, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, TitlePage, mapIn, mapOf, pileOf } from "./pages.tsx";
 import { answers, lookAt } from "./kept.ts";
 import { beside, names, together } from "../content/goes.ts";
 import { DressPage } from "./dress.tsx";
+import { EncounterPage } from "./encounter.tsx";
 import { ChairsPage } from "../fight/chairs.tsx";
 import { coached } from "../fight/lesson.ts";
 import { linesOf } from "./list.tsx";
@@ -114,7 +115,7 @@ export default defineGame<Shape>({
     fight: FightPage,
     reward: OfferPage,
     rest: RestPage,
-    services: { dress: DressPage, chairs: ChairsPage, pick: PickPage, shop: ShopPage, event: EventPage, seam: SeamPage },
+    services: { dress: DressPage, chairs: ChairsPage, pick: PickPage, shop: ShopPage, encounter: EncounterPage, seam: SeamPage },
     ending: EndPage,
     corner: RunCorner,
     full: ["map"],

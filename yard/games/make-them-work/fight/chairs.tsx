@@ -72,7 +72,7 @@ export function ChairsPage(props: Props) {
   const top = barOf(phone), wide = Math.min(phone ? 104 : 176, (w - 40) / Math.max(4, page.from.length)), figure = phone ? 76 : bears ? 126 : 150, seat = { w: phone ? 124 : 210, figure: phone ? 82 : 176 };
   // On a phone the row makes room for the two buttons beside it.
   const aside = !phone ? 0 : w < 780 ? 170 : 100;
-  const title = page.from.length > 0 ? "One of them comes along." : came !== null ? `${inSentence(came)} comes along.` : "Your row";
+  const title = page.from.length === 1 ? `${inSentence(page.from[0]!)} wants to come along.` : page.from.length > 0 ? "One of them comes along." : came !== null ? `${inSentence(came)} comes along.` : "Your row";
   return (
     <div data-region="chairs" style={{ position: "absolute", inset: 0 }}>
       <Behind {...props} at="street" clear />

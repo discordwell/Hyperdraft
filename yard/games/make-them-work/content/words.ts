@@ -7,14 +7,17 @@ import type { Work } from "../fight/cards.ts";
 import { CARDS, FIGHT_VERBS } from "../fight/cards.ts";
 import type { GearHands, Slot } from "./gear.ts";
 import { GEAR, gearVerb } from "./gear.ts";
+import type { MeetHands } from "./meet.ts";
+import { MEET_VERBS } from "./meet.ts";
 import { HERO, PARTNER, RIVAL } from "./who.ts";
 
 const RUN_VERBS = runVerbs({
   gold: (n) => `Get $${n}`, pay: (n) => `Pay $${n}`, heal: (n) => `Get ${n} patience back`, mend: (p) => `Get ${p}% of your patience back`, hurt: (n) => `Lose ${n} patience`,
   card: (name, n, up) => `Get ${n === 1 ? "" : `${n} `}${name}${up ? "+" : ""}`,
   remove: (n) => (n === 1 ? "Cross a line off your list" : `Cross ${n} lines off your list`), upgrade: (n) => (n === 1 ? "Underline a line of your list: that card gets better" : `Underline ${n} lines of your list: those cards get better`),
+  copy: (n) => (n === 1 ? "Write a line of your list a second time" : `Write ${n} lines of your list a second time`), change: (n) => `Turn ${n === 1 ? "a line" : `${n} lines`} of your list into another one, drawn by lot`, next: () => `${PARTNER} fights your next fight beside you`,
   price: (p) => `Everything at a closing-down sale costs ${-p}% less`, rests: (p) => `Lying down gives ${p}% more patience`,
-}, { gold: 0.25, low: { under: 0.4, times: 1.6 }, remove: 6, upgrade: 7, price: 15, rests: 10 });
+}, { gold: 0.25, low: { under: 0.4, times: 1.6 }, remove: 6, upgrade: 7, copy: 6, change: 7, next: { bus: 9 }, price: 15, rests: 10 });
 
 /** What a piece bends for the fight: a number of `book.numbers.rules` that the fight reads (fight/door.ts). */
 const bends = (rule: string, says: (n: number) => string, each: number) => verb<{ readonly n: number }>({ rule: (r, p) => void (r[rule] = (r[rule] ?? 0) + p.n), words: (p) => says(p.n), worth: (p) => p.n * each });
@@ -38,8 +41,8 @@ const GEAR_VERBS = {
 /** What is said over a closing-down sale, by its act: until yesterday he held that sign. The later ones say nothing. */
 export const SALES: readonly string[] = ["Somebody else holds the sign today.", "It opened yesterday."];
 /** A name for two verbs is one verb lost: the gloves' cans took the crate's, and whoever played the crate had a page that threw (2026-12-27). */
-type Twice = (keyof typeof RUN_VERBS & keyof typeof FIGHT_VERBS) | ((keyof typeof RUN_VERBS | keyof typeof FIGHT_VERBS) & keyof typeof GEAR_VERBS);
-export const VERBS: [Twice] extends [never] ? typeof RUN_VERBS & typeof FIGHT_VERBS & typeof GEAR_VERBS : Twice = { ...RUN_VERBS, ...FIGHT_VERBS, ...GEAR_VERBS };
+type Twice = (keyof typeof RUN_VERBS & keyof typeof FIGHT_VERBS) | ((keyof typeof RUN_VERBS | keyof typeof FIGHT_VERBS) & keyof typeof GEAR_VERBS) | ((keyof typeof RUN_VERBS | keyof typeof FIGHT_VERBS | keyof typeof GEAR_VERBS) & keyof typeof MEET_VERBS);
+export const VERBS: [Twice] extends [never] ? typeof RUN_VERBS & typeof FIGHT_VERBS & typeof GEAR_VERBS & typeof MEET_VERBS : Twice = { ...RUN_VERBS, ...FIGHT_VERBS, ...GEAR_VERBS, ...MEET_VERBS };
 
 export const NAMES: Readonly<Record<string, string>> = {
   // The first four are the owner's story's, 2026-12-27 (letter 699): lines from THIS WEEKEND, the list on his fridge.
@@ -60,6 +63,7 @@ export const NAMES: Readonly<Record<string, string>> = {
   dark: "Deep Pockets", mitts: "Fingerless Gloves", coat: "Green Coat", laced: "Laced Boots", flatcap: "Flat Cap",
   accounts: "Somebody from Accounts", mirror: "The Mirrored Elevator", movers: "Forty Boxes", clipboard: "The Girl with the Clipboard", voice: "Six Lunches",
   pitch: "Stuck with a Founder", leaving: "Somebody's Last Day", alarms: "The Night Shift", retired: "Retired at Forty", sleep: "An App for Sleeping", bet: "The Bet", club: "Have You Two Met?",
+  shuttle: "The Company Shuttle", wrongbus: "The Wrong Bus", dayshift: "The Day Shift", seat: "A Free Seat", better: "A Better Offer", outfit: "Nice Outfit", gymbag: "The Gym Bag", interns: "Thirty Interns", race: "The Race", shoulder: "Asleep on Your Shoulder",
 };
 /** The places on him, as the pages say them. */
 export const SLOT_NAMES: Readonly<Record<Slot, string>> = { head: "Head", torso: "Torso", pants: "Pants", feet: "Feet", gloves: "Gloves" };
@@ -71,11 +75,11 @@ export const GROUP_NAMES: Readonly<Record<string, string>> = {
   quiet: "The Quiet Floor", tower: "The Tower", gala: "The Charity Run", summit: "The Summit", waiting: "The Waiting List", pool: "The Apartment with the Pool", garden: "The Garden on the Roof",
   rooflawn: "The Lawn on the Roof", plsfix: "Pls Fix", smalltable: "The Very Small Table", calmvoice: "The Calm Voice", posted: "Keep Me Posted", lighthouse: "The House Where the Light Is Always On",
 };
-/** The kinds of stop on the map, and what each holds. The elevator's two are the owner's words, 2026-12-29: "when you hover over, the title is "Elevator Pitch"", and under it "Random Encounter". */
+/** The kinds of stop on the map, and what each holds. The two random encounters are the owner's words, 2026-12-29: the title "Elevator Pitch", "Or ride the bus", and under it "Random Encounter". */
 export const STOPS = {
   fight: { name: "Office", says: "A fight." }, hard: { name: "Luxury apartment", says: "A harder fight, and always something to wear." },
   shop: { name: "Closing-down sale", says: "Cards for sale. For a price you can also cross a line off your list for good." }, rest: { name: "A bed", says: "Get patience back, or underline a line of your list, which makes that card better." },
-  unknown: { name: "Elevator Pitch", says: "Random encounter" }, boss: { name: "The last building", says: "The boss of the city." },
+  unknown: { name: "Elevator Pitch", says: "Random encounter" }, ride: { name: "Ride the Bus", says: "Random encounter" }, boss: { name: "The last building", says: "The boss of the city." },
 } as const;
 export const RESTS: Readonly<Record<string, string>> = { lie: "Lie down", feedback: "Go over your list" };
 /** The bed before the last building of all, where she comes home as he gets up. */
@@ -176,21 +180,27 @@ export const PICKS = {
   remove: { ask: "Which line do you cross off?", gone: "It is off your list for the rest of the run.", take: "Cross it off" },
   upgrade: { ask: "Which line do you underline?", gone: "That card is better for the rest of the run.", take: "Underline it" },
   copy: { ask: "Which line do you write twice?", gone: "One more like it on your list.", take: "Write it again" },
+  change: { ask: "Which line do you give away?", gone: "Another one, drawn by lot, is written in its place.", take: "Give it away" },
 };
 /** How each kind of card is played. */
 /** Where a card is let go, in words, by what the rules call it (fight/cards.ts `dropOn`); and what each says of itself. */
 export const GOES = { foe: "one of them", mine: "one of yours", two: "two of yours", none: "your row" } as const;
 export const KINDS: Readonly<Record<(typeof GOES)[keyof typeof GOES], string>> = { "one of them": "Let go on one of them.", "one of yours": "Let go on one of yours.", "two of yours": "Let go on one of yours, then on another.", "your row": "Let go on your row." };
+/** Money that comes or goes later, by the encounter it was agreed in: whose it is, for the bar over every page and the page after a fight. */
+export const LATER: Readonly<Record<string, string>> = { accounts: "The spreadsheet", sleep: "The sleep app" };
+export const laterSays = (n: number, left: number | undefined): string => (left === undefined ? `You get $${n} once the boss of this city has signed.` : `You pay $${-n} after ${left === 1 ? "your next fight" : `each of your next ${left} fights`}.`);
+/** On the map, while the bus takes him to any street. */
+export const ROAMS = "You are still on the bus. Get off wherever you like.";
 /** Why a rest or a choice can't be taken, by the verb of it that can't be done now. */
 export const SHUT: Readonly<Record<string, string>> = {
   pay: "You don't have the money.", hurt: "You don't have the patience for it.", heal: "You have all your patience.", mend: "You have all your patience.",
-  remove: "You have no card to spare.", upgrade: "None of your cards gets better.", piece: "You have it already.",
+  remove: "You have no card to spare.", upgrade: "None of your cards gets better.", better: "None of your cards gets better.", piece: "You have it already.",
 };
 /** The owner's words for the rarities, 2026-12-27: "Rarity is white collar / executive / owner instead of common/uncommon/rare." The rules keep the kit's three. */
 export const RARITIES: Readonly<Record<string, string>> = { starter: "From your fridge", common: "White collar", uncommon: "Executive", rare: "Owner" };
 export const RARE = "How rare a card is: many are white collar, fewer are executive, and few are owner.";
 
-export const words = tongue<Hands & Work & GearHands>({
+export const words = tongue<Hands & Work & GearHands & MeetHands>({
   verbs: VERBS, cards: CARDS, artifacts: GEAR as Readonly<Record<string, Artifact>>, names: NAMES,
   phrases: { when: { fightWon: () => "After each fight" }, rest: (says) => `In a bed you can also: ${says}`, unplayable: "It can't be played." },
   weigh: { often: { fightWon: 14 }, energy: 3, dead: 6, fit: 0.7, partners: 4, rest: 0.25 },

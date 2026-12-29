@@ -126,8 +126,9 @@ export const StopReach = (props: { readonly of: { readonly x: number; readonly y
  * Who waits at a stop (2026-12-23, from a first player: "The map shows what each room pays before you go in, but not who is
  * in it"): `head` fills the stop at the size it is asked for, his kind's glyph stands small on its rim, and his name is the
  * first word of its tooltip, before what the stop pays. `page`: his page in the wiki, where his name leads to one.
+ * `line`: all that its tooltip says under the name, for a stop that is to say no more.
  */
-export type StopWho = { readonly name: string; readonly head: (size: number) => ReactNode; readonly page?: string };
+export type StopWho = { readonly name: string; readonly head: (size: number) => ReactNode; readonly page?: string; readonly line?: string };
 
 /** Which way an act runs on its map (`RunMapProps.direction`). */
 export type MapDirection = "up" | "down" | "across" | "back";
@@ -539,9 +540,9 @@ function Stop(props: {
   const kind = useKindTerm(word), short = ahead || open ? (says === "" && who === undefined && s.name === undefined ? kind?.short ?? "" : "") : "";
   const { press, right } = props.drawn?.says ?? { press: PLOT_LINE, right: MARKING };
   const marks = marking(props.planned, open && plot !== null ? () => plot(s.id) : null, right, press);
-  const line = [short, who === undefined ? stopLine(s) : `${what}${what.endsWith(".") ? "" : "."} ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? press.marked : press.mark) : marks.line].filter((x) => x !== "").join(" ");
+  const line = who?.line ?? [short, who === undefined ? stopLine(s) : `${what}${what.endsWith(".") ? "" : "."} ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? press.marked : press.mark) : marks.line].filter((x) => x !== "").join(" ");
   const tip = marks.on(useTip({ title: who?.name ?? what, line, ...marks.words }, { page: who?.page ?? page }));
-  const label = who === undefined ? word : `${who.name}, ${word}`;
+  const label = who === undefined || who.name === word ? word : `${who.name}, ${word}`;
   const size = open ? props.size * 1.12 : props.size;
   const look: CSSProperties = {
     position: "absolute",

@@ -36,6 +36,9 @@ export const glyphs: GlyphSet = {
   fire: { svg: line("M6 20L12 4l6 16M2.500 14h19"), title: "Cross off" },
   boss: { svg: fill("M11.2 0H12.8V3.5L16 6.5V10H19.5V15H22V23H14V18.5H10V23H2V15H4.5V10H8V6.5L11.2 3.5ZM7 12V14H10.5V12ZM13.5 12V14H17V12Z"), title: "The last building" },
   bus: { svg: fill("M2.5 4H20Q22 4 22.4 6L23.5 12V18.5H20.9A2.7 2.7 0 0 1 15.5 18.5H8.5A2.7 2.7 0 0 1 3.1 18.5H0.5V6Q0.5 4 2.5 4ZM2.8 6.5V11H7.2V6.5ZM9 6.5V11H13.4V6.5ZM15.2 6.5V11H21L20.2 6.5ZM5.8 17A1.5 1.5 0 1 0 5.81 17ZM18.2 17A1.5 1.5 0 1 0 18.21 17Z"), title: "The night bus" },
-  unknown: { svg: fill("M3.5 6.5L7.5 0.5L11.5 6.5ZM12.5 0.5L16.5 6.5L20.5 0.5ZM3 8.5H11.2V23.5H3ZM12.8 8.5H21V23.5H12.8Z"), title: "Elevator" },
+  unknown: { svg: fill("M3.5 6.5L7.5 0.5L11.5 6.5ZM12.5 0.5L16.5 6.5L20.5 0.5ZM3 8.5H11.2V23.5H3ZM12.8 8.5H21V23.5H12.8Z"), title: "Elevator Pitch" },
+  // From the front, so that it is not the night bus, which is seen from the side beside a fight.
+  ride: { svg: fill("M5 1H19Q21.5 1 21.5 3.500V7.500H23.500V13H21.500V20H19.500V23H15.500V20H8.500V23H4.500V20H2.500V13H0.500V7.500H2.500V3.500Q2.500 1 5 1ZM7 2.800V4.800H17V2.800ZM5 6.800V13.500H11.200V6.800ZM12.800 6.800V13.500H19V6.800ZM5 15.800V18H8V15.800ZM16 15.800V18H19V15.800Z"), title: "Ride the Bus" },
+  later: { svg: line("M12 2.500a9.500 9.500 0 1 0 0.01 0M12 7v5.500l4 2"), title: "Later" },
   find: { svg: line("M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6c-2-4-6-3-5 0M12 6c2-4 6-3 5 0"), title: "Something to wear" },
 };

@@ -40,7 +40,8 @@ export type Shape = {
   readonly action: Act<Mine>;
   readonly event: PageEvent;
   readonly view: View;
-  readonly profile: { readonly runs: number };
+  /** `met`: the random encounters of all runs so far, the longest ago first. */
+  readonly profile: { readonly runs: number; readonly met: readonly string[] };
   readonly model: Model;
   readonly local: Local;
   readonly msg: Local;
@@ -86,7 +87,7 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
     case "rest":
       return RESTS[a.id] ?? a.id;
     case "choose":
-      return "at" in page && page.at === "event" ? (EVENTS[page.id]?.named[a.id] ?? a.id) : a.id;
+      return "at" in page && page.at === "encounter" ? (page.options.find((o) => o.id === a.id)?.word ?? a.id) : a.id;
     case "back":
       return "Back";
     case "dress":
@@ -137,16 +138,22 @@ function told(e: PageEvent): string | null {
   }
 }
 
+/** Until 29 December 2026 whoever was in an elevator was the kit's `event`. */
+const stillThere = (saved: unknown): unknown => ((s) => (s.place?.at === "event" ? { ...s, place: { at: "encounter", id: s.place.id, drawn: {}, times: 0, done: null } } : s))(saved as { readonly place?: { readonly at?: string; readonly id?: string } });
+/** The encounters met by now: this run's last of all. */
+const met = (p: Shape["profile"], s: RunState<Mine>): readonly string[] => [...p.met.filter((id) => !s.shown.events.includes(id)), ...new Set(s.shown.events)];
+
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? CONTENT : null),
   // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
-  migrateSave: (saved) => carried(book, run, saved),
+  migrateSave: (saved) => carried(book, run, stillThere(saved)),
   variants: [],
   starts: { [GREAT]: greatTurn },
   variantOf: () => null,
-  newRun({ seed, difficulty }) {
-    return run.newRun({ seed, difficulty });
+  newRun({ seed, difficulty }, { met }) {
+    const s = run.newRun({ seed, difficulty });
+    return { ...s, own: { ...s.own, met: met.filter((id) => EVENTS[id] !== undefined) } };
   },
   observe: (s) => run.observe(s),
   legal: (o) => o.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),
@@ -183,9 +190,10 @@ export const engine: Engine<Shape> = {
     }),
   seedIfOver: (s) => (run.ended(s) === null ? null : s.dice.seed),
   profiles: {
-    fresh: { runs: 0 },
-    parse: (raw) => ({ runs: Number((raw as { readonly runs?: unknown } | null)?.runs) || 0 }),
+    fresh: { runs: 0, met: [] },
+    parse: (raw) => ((p) => ({ runs: Number(p?.runs) || 0, met: Array.isArray(p?.met) ? p.met.filter((x) => typeof x === "string") : [] }))(raw as { readonly runs?: unknown; readonly met?: unknown } | null),
     started: (p) => p,
-    afterRun: (p) => ({ runs: p.runs + 1 }),
+    afterRun: (p, s) => ({ runs: p.runs + 1, met: met(p, s) }),
+    left: (p, s) => ({ ...p, met: met(p, s) }),
   },
 };
