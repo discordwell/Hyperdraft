@@ -10,7 +10,7 @@ Saturation Strike for the turn with four or more shots at the Flagship. Quick Re
 
 ## Lines
 
-Sea Scout finds a Flagship at any depth for 1 Torpedo and no Sonar, Periscope Sweep for 1 Sonar and a card. Do that first, then fire.
+Sea Scout finds a Flagship at any depth for 1 Torpedo and no Sonar, and it is the only card you have that does: keep one for the turn you strike. Find first, then fire.
 
 With Echo Repeater in the water a boat you find loses its torpedo: look at the likely guards before the big shots.
 
@@ -24,9 +24,9 @@ Wolfpack Doctrine counts from your next turn on, so play it a turn before you st
 
 ## Traps
 
-Distance eats small shots. Against a Flagship at Deep or Crush go down with the pack first, one depth a turn, or use Long Hunter, whose torpedo loses nothing.
+Distance eats small shots. Against a Flagship at Deep or Crush go down with the pack first, one depth a turn.
 
-One Charge Pattern at your depth sinks everything there with 4 hull or less: Cubs, Pack Leader, Echo Repeater, Wolf Admiral. It costs Deep Strike 1 Torpedo, they have three, and it does not reach the Surface. Against Deep Strike split the pack over two depths until the turn you strike.
+One Charge Pattern at your depth sinks everything there with 4 hull or less: Cubs, The Ace, Echo Repeater, Wolf Admiral. Pack Leader and Old Campaigner live through one with 1 hull left. It costs Deep Strike 1 Torpedo, they have three, and it does not reach the Surface. Against Deep Strike split the pack over two depths until the turn you strike.
 
 ## Against Silent Hunter
 
@@ -38,4 +38,4 @@ Its boats are always seen. Kill Light Carrier first, then guards; Drones only wh
 
 ## Against Deep Strike
 
-A match that ends by round 5 is yours, of the longer ones they win three in five. Strike before Leviathan has mended and the Bathyscaphes lie in between. It dives out of sight each turn: keep a Sea Scout or a Sweep in hand for the turn you fire.
+A match that ends by round 5 is yours, of the longer ones they win three in five. Strike before Leviathan has mended and the Bathyscaphes lie in between. It dives out of sight each turn: keep a Sea Scout in hand for the turn you fire.
