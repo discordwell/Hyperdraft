@@ -197,7 +197,7 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
           {(ended === 'told' || ended === 'again') && over && (
             <End
               seen={ended === 'again'} table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(decksOf(game.id))}
-              dearest={look && { says: look.says, onPress: () => playAgain('yours'), hung, onHung: () => setHung(true) }}
+              dearest={look && { turn: look.turn, says: look.says, onPress: () => playAgain('yours'), hung, onHung: () => setHung(true) }}
               onLookBack={(n) => {
                 setEnded('aside');
                 if (n === undefined) setPanel('log');

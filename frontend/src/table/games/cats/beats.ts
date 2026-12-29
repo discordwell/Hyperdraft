@@ -76,18 +76,22 @@ export function whyWon(trick: Pick<Trick, 'why' | 'winner' | 'by' | 'lead' | 'an
 }
 
 const pointsOf = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
-/** What is counted out, for the log: on the table the numbers say it, and the cats. */
-function counted({ kind, paid, points, gains }: CatBeat, name: (id: unknown) => string): string | null {
-  if (paid) return `${pointsOf(points!)} for ${name(paid)}`;
+/** What a beat does to the score of each house, for the log; and by whom, where it is counted out on several. */
+function scored({ kind, set, gains, paid, cat }: CatBeat, board: CatsBoard, name: (id: unknown) => string): string | null {
   return (['you', 'foe'] as const).flatMap((who) => {
-    const shares = sharesOf(gains).filter((s) => s.who === who), sum = shares.reduce((n, s) => n + s.by, 0);
-    if (!sum) return [];
-    return kind === 'falls' ? `It costs ${HOUSE[who]} house ${pointsOf(-sum)}` : `${pointsOf(sum)} for ${HOUSE[who]} house: ${shares.map((s) => `${name(s.cat)} ${s.by}`).join(', ')}`;
+    const now = set?.[`${who}.score`], by = now === undefined ? 0 : Number(now) - board[who].score, whose = kind === 'points' && cat ? [cat] : paid ? [paid] : null;
+    if (!by) return [];
+    const shares = sharesOf(gains).filter((s) => s.who === who), from = whose ? whose.map(name).join(', ') : shares.length > 1 ? shares.map((s) => `${name(s.cat)} ${s.by}`).join(', ') : '';
+    return by < 0 ? `It costs ${HOUSE[who]} house ${pointsOf(-by)}` : `${pointsOf(by)} for ${HOUSE[who]} house${from && `: ${from}`}`;
   }).join('. ') || null;
 }
 
 /** How a beat of the server is shown. */
 export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Step<CatsBoard>): CatBeat | null {
+  const beat = shownAs(raw, board, step), points = beat && scored(beat, board, (id) => step.board.cards[id as string]?.name ?? board.cards[id as string]?.name ?? 'Somebody');
+  return beat && points ? { ...beat, says: beat.says ? `${beat.says}. ${points}` : points } : beat;
+}
+function shownAs(raw: Record<string, unknown>, board: CatsBoard, step: Step<CatsBoard>): CatBeat | null {
   const b = raw as CatBeat, name = (id: unknown) => step.board.cards[id as string]?.name ?? board.cards[id as string]?.name ?? 'Somebody';
   const cat = name(b.cat), sent = b.sent_by && b.sent_by !== b.cat ? `${name(b.sent_by)} ${b.does} ${cat}` : null, house = HOUSE[b.side ?? 'you'], walked = (l: CatBeat, winner: unknown) => l.kind === 'lies' && !!winner && l.side !== winner; // it lost, and was not taken
   const theirs = step.by === 'foe'; // a cat of theirs is no card that is held up: it comes over the hedge itself (`acts`)
@@ -127,8 +131,8 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
     case 'leaves': return { ...b, lasts: 1.2, says: sent ? `${sent} away` : `${cat} runs off` };
     case 'returns': return { ...b, lasts: 1.1, says: `${cat} goes back to ${house} hand` };
     case 'visits': return { ...b, lasts: forMs(landsMs(b, null, roomNow()) + 60) + last, says: `${cat} comes along to ${house} ${b.place}` };
-    case 'points': return { ...b, lasts: b.gains ? forMs(DEED_MS) : 1.1, says: `${pointsOf(b.points!)} for ${name(b.cat)}` };
-    case 'counts': case 'falls': return { ...b, lasts: forMs(countMs(Math.max(...Object.values(b.gains ?? {}).map((cats) => cats.length)))) + last, says: counted(b, name) };
+    case 'points': return { ...b, lasts: b.gains ? forMs(DEED_MS) : 1.1, says: null };
+    case 'counts': case 'falls': return { ...b, lasts: forMs(countMs(Math.max(...Object.values(b.gains ?? {}).map((cats) => cats.length)))) + last, says: null };
     case 'picks': return { ...b, lasts: 0.8, says: `${cat} picks the ${b.place}` };
     case 'again': return { ...b, lasts: 0.9, says: `${cat}: once more` };
     case 'fills': return { ...b, lasts: forMs(FILLS_MS), says: null };
