@@ -184,3 +184,11 @@ def test_a_spell_gets_there_before_anybody_is_hurt():
     # 2026-12-29: one damage to each of three was a gash across the whole cloth, and no number stood anywhere: who is hurt and lives was not named.
     little = after({"board": ["Mountain"] * 2, "hand": ["Iroh's Demonstration"]}, {"board": [ELVES, SENTINEL]}, "Cast Iroh's Demonstration")
     assert [set(who) for who, _ in struck(little)] == [{ELVES, SENTINEL}]
+
+
+def test_a_spell_that_still_asks_its_price_shows_what_it_does_in_any_case():
+    """2026-12-29, a filmer: with two creatures of one's own to choose from for the counter, Requiting Hex showed no death at its target, and not that it brings life."""
+    match = table({"board": ["Swamp"] * 4 + [ELVES, SENTINEL], "hand": ["Requiting Hex"]}, {"board": [ELVES]})
+    paid = next(a for a in match.legal() if a.label == f"Cast Requiting Hex (blight 1) on their {ELVES}")
+    then = match.preview(paid.id)["board"]
+    assert (then["foe"]["creatures"], then["you"]["life"], len(match.board()["foe"]["creatures"])) == ([], 22, 1)

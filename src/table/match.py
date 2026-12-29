@@ -262,7 +262,7 @@ class Match:
             certain = certain and all(sure for _, sure, _ in made)
             moves.append(move)
         boards = []
-        for game, ids in worlds:
+        for game, ids in [paid for world in worlds for paid in self._paid(world, me, moves)]:
             with counted(ids.copy()):
                 boards.append(self.board(game, me))
         lost = reason is None and self._all_lost(worlds, me)
@@ -278,6 +278,15 @@ class Match:
         board = agreed(boards, was=was)
         return {"played": len(moves), "reason": reason, "sure": certain and len(worlds) == 1 and not hid, "moves": moves, "board": board,
                 "won": won, "lost": lost}
+
+    def _paid(self, world: tuple[Any, Counter], me: str, moves: list[Action]) -> list[tuple[Any, Counter]]:
+        """``world`` after ``moves``; where the last of them still asks its price, as it is once each of the answers has been given: what they have in common is shown."""
+        out = []
+        for answer in self.rules.prices(world[0], moves[-1], me) if moves else ():
+            there = (fork(world[0]), world[1].copy())
+            if self._make(there, me, answer)[0] is None:
+                out.append(there)
+        return out or [world]
 
     def _all_lost(self, worlds: list[tuple[Any, Counter]], me: str) -> bool:
         return all(end is not None and end.winner not in (None, me) for end in (self.rules.port.outcome(game) for game, _ in worlds))
