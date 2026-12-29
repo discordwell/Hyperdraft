@@ -170,6 +170,7 @@ class _Watched:
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
         parts: dict[str, list[dict[str, Any]]] = {seat: [] for seat in said}
         own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
+        hung = {seat: _spells(view.board(game, seat)) for seat in said if seat != mover} if asks is not None else {}
         since, lay = len(game.state.event_log), [i for i, o in game.state.objects.items() if o.zone in _UNPLAYED]
 
         def tell(g: Any, kind: str, source: Optional[str], **facts: Any) -> None:
@@ -204,6 +205,9 @@ class _Watched:
             else:
                 things.insert(0, Happening("move", said[seat], own.get(seat) if things else None))
             told[seat] = shown_first(_struck_first(things), came, lambda i: mana_value(game.state.objects[i], game.state))
+            # A spell that something is chosen for as it is cast lies on the stack only now: nobody was shown it, and it killed the best creature on the table (Bitter Triumph, 2026-12-29).
+            if seat in hung and (cast := [i for i in _spells(told[seat][0].board or view.board(game, seat)) if i not in hung[seat]]):
+                told[seat][0] = replace(told[seat][0], ends="cast", source=cast[0][0], targets=cast[0][1])
         object.__setattr__(game, _TOLD, told)
         return result
 
@@ -226,6 +230,10 @@ def _said(game: Any, reader: str, a: Action, mover: str) -> str:
         a = Action("choose:" + json.dumps(person(game, mover)["picked"], separators=(",", ":")), "", "choose")
     raw = next((r for r in P.PORT.legal(game, P.PORT.decision(game)) if r.id == a.id), a)
     return plain(Words(game, reader).move(raw, mover))
+
+
+def _spells(board: dict[str, Any]) -> list[tuple[str, tuple[str, ...]]]:
+    return [(i["id"], tuple(i["targets"])) for i in board["stack"] if i["kind"] == "spell"]
 
 
 _UNNAMED = re.compile(r"Choose (a card|\d+ cards)$")

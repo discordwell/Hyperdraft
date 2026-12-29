@@ -1,5 +1,5 @@
 /** Pictures outside a match, built from the same sea, boats and plates: the door, and the two of the introduction. */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { say } from '../../audio';
 import { areDown, goDown, leaveDown } from './descent';
 import { fetchHulls, hullOf, hullUrl } from './scene/hulls';
@@ -18,11 +18,13 @@ const FLAGSHIPS: Record<string, string> = { wolfpack: 'shadow_vector', silent: '
 const flagshipOf = (deck: string) => hullOf({ art: `${FLAGSHIPS[deck]}.png` });
 const thin = (deck: string) => (({ w, h }) => w / h)(flagshipOf(deck));
 
+/** One of your fleet goes by at the Surface while one chooses: after the first second not one pixel of the door had moved (2026-12-29). */
+const PASSES: Record<string, string> = { wolfpack: 'coastal_raider', silent: 'diesel_whisper', carrier: 'fleet_carrier_hiryu', deep: 'steam_pinnace' };
 /** The door is the sea itself, painted before your eyes: your Flagship rides in it, and the shadow of theirs goes by. Once a match is asked for
  * both go down to where they lie when it opens (`descent.ts`). */
 export function DoorSea({ you, foe, going = false }: { you: string; foe: string; going?: boolean }) {
   const own = useRef<HTMLSpanElement>(null);
-  const [begun, setBegun] = useState(false);
+  const [begun, setBegun] = useState(false), by = hullOf({ art: PASSES[you] ?? PASSES.carrier }), [{ water }] = useState(() => measure(window.innerWidth, window.innerHeight));
   useEffect(() => {
     let live = true;
     const m = measure(window.innerWidth, window.innerHeight);
@@ -65,7 +67,9 @@ export function DoorSea({ you, foe, going = false }: { you: string; foe: string;
     went.current = going;
   }, [going, you, foe]);
   return (
-    <span ref={own} className="dp-door" data-arriving={begun ? undefined : ''}>
+    <span ref={own} className="dp-door" data-arriving={begun ? undefined : ''} style={{ '--water': `${water}px` } as CSSProperties}>
+      <i className="dp-door-rays" aria-hidden /><i className="dp-door-swell" aria-hidden />
+      <span key={`by ${you}`} className="dp-door-by" aria-hidden><img decoding="async" src={hullUrl(by)} alt="" style={{ marginTop: `${-100 * by.line * (by.h / by.w)}%` }} /></span>
       <span key={`you ${you}`} className="dp-door-boat"><img className="dp-pic-hull" decoding="sync" src={hullUrl(flagshipOf(you))} alt="" /></span>
       <span key={`foe ${foe}`} className="dp-door-boat" data-dark=""><img className="dp-pic-hull" decoding="sync" data-dark="" src={hullUrl(flagshipOf(foe))} alt="" /></span>
     </span>

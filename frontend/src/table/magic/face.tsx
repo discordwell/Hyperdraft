@@ -4,6 +4,7 @@ import { useSyncExternalStore, type CSSProperties } from 'react';
 import type { FaceProps } from '../module';
 import { CardBack, Painting } from '../kit';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
+import { plainly } from './plainly';
 import { drawn, isRoom, type Card } from './shape';
 
 const WIDTH = { tiny: 80, hand: 190, unit: 190, large: 320 } as const;
@@ -29,16 +30,19 @@ export const useFlat = (): boolean => useMedia('(max-height: 500px) and (orienta
 export const useLarge = (): { 'data-small'?: string } => (useMedia('(pointer: coarse)') ? { 'data-small': '' } : {});
 
 const LONG = [70, 130, 210]; // letters of a text, and by them its size
-/** The same card set anew, in the type and the words of the table: a phone held sideways and the prints of before 2003 leave nothing to be read. `magic.css` says where it stands in place of the printed one, and
+const sizeOf = (letters: number) => { const at = LONG.findIndex((n) => letters <= n); return at < 0 ? LONG.length : at; };
+/** The same card set anew, in the type and the words of the table. The owner, 29 December 2026, for every hand that is being chosen, the packs of a draft with it: "nobody can choose what to give back without knowing what it does".
+ *  At the size of a pack or a first hand the printed words cannot be read. `anew.css` says where it stands in place of the printed one, and
  *  how it is laid out there: upright, as a tall strip in the first hand, lying in the hand one holds, or without its words where those stand beside it. */
 function Anew({ card }: { card: Card }) {
-  const text = card.text.replace(/ ?\([^)]*\)/g, '').trim(), size = LONG.findIndex((n) => text.length <= n);
+  const lines = plainly(card), text = lines.filter((l) => !l.also).map((l) => l.lead ?? l.text!).join('\n'), many = text.split('\n').reduce((n, line) => n + Math.ceil(line.length / 70), 0) > 4;
+  const all = lines.reduce((n, l) => n + (l.lead ?? '').length + (l.text ?? '').length + (l.means ?? '').length + 1, 0), pips = card.cost?.match(/\{[^}]+\}|\d+|[A-Z]/g)?.length ?? 0;
   return (
-    <span className="mx-anew" aria-hidden data-long={size < 0 ? LONG.length : size} style={named(card.name)}>
+    <span className="mx-anew" aria-hidden data-many={many ? '' : undefined} data-long={sizeOf(text.length)} data-all={sizeOf(all)} style={{ ...named(card.name), '--pips': pips, '--kind': card.line?.length ?? 1 } as CSSProperties}>
       <span className="mx-anew-art"><Painting art={drawn(card.art)} width={250} /></span>
       <b>{card.name}</b><span className="mx-anew-cost"><Cost of={card.cost} className={card.printed ? 'mx-changed' : ''} /></span>
       <small>{card.line}</small>
-      <p>{withSigns(text)}</p>
+      <p>{lines.map((l, i) => <span key={i} data-also={l.also ? '' : undefined}>{i > 0 && '\n'}{l.lead ? <><b>{withSigns(l.lead)}</b>{l.means ? <span className="mx-means">: {l.means}</span> : '.'}</> : withSigns(l.text!)}</span>)}</p>
       {card.power !== undefined && <strong>{card.power}/{card.toughness}</strong>}
     </span>
   );
@@ -48,7 +52,7 @@ export function Face({ card, size }: FaceProps<Card>) {
   const flat = useFlat();
   if (!known(card)) return <CardBack className="mx-back" />;
   if (size === 'tiny') return <div className="mx-tiny" data-frame={frameOf(card)} data-won={card.prize ? '' : undefined}><Painting art={drawn(card.art)} width={WIDTH.tiny} /></div>;
-  const land = size === 'large' ? null : landColour(card.name), anew = (flat || card.old) && <Anew card={card} />;
+  const land = size === 'large' ? null : landColour(card.name), anew = <Anew card={card} />;
   if (land) {
     return (
       <div className="mx-face" data-size={size} data-frame="L">

@@ -1,1 +1,5 @@
-{ "any": { "way": 1.8, "then": 1.5 } }
+{
+  "any": { "way": 2.0, "then": 2.4 },
+  "cats": { "way": 0.8, "then": 0.6 },
+  "hearthstone": { "way": 1.5, "then": 1.0 }
+}

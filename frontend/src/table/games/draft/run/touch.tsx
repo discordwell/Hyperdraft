@@ -117,9 +117,9 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
   useEffect(() => {
     const el = root.current!;
     /** `shown`: the card held up, where it is that one which is pressed. `kept`: so long that it is held up now, under the finger. `held`: a button
-     *  of its own, which only shows its card to a finger that stays. */
+     *  of its own, which only shows its card to a finger that stays. `again`: it is the one that is held up already. */
 
-    let pressed: { pointer: number; name: string; el: HTMLElement; shown?: HTMLElement; x: number; y: number; touch: boolean; rolls: boolean; deaf: boolean; held: boolean; kept?: boolean } | null = null;
+    let pressed: { pointer: number; name: string; el: HTMLElement; shown?: HTMLElement; x: number; y: number; touch: boolean; rolls: boolean; deaf: boolean; held: boolean; kept?: boolean; again?: boolean } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let knob: Element | null = null; // the button it lies on
     let under: HTMLElement | null = null; // the card the pointer lies on
@@ -174,12 +174,13 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
       }
       clearTimeout(timer);
       if (e.button !== 0) return;
+      const again = !shown && live.current.read?.way === 'finger' && live.current.read.name === at?.dataset.card;
       if (live.current.read && !shown) setRead(null);
       pressedLong = false;
       setNo(null);
       if (!at) return e.pointerType !== 'mouse' ? live.current.onLook?.(null) : undefined;
       const touch = e.pointerType !== 'mouse';
-      pressed = { pointer: e.pointerId, name: at.dataset.card!, el: at, shown, x: e.clientX, y: e.clientY, touch, rolls: touch && !shown && inRoll(at), deaf: !shown && deaf(at, e.clientX, e.clientY), held: !shown && at.matches('button') };
+      pressed = { pointer: e.pointerId, name: at.dataset.card!, el: at, shown, x: e.clientX, y: e.clientY, touch, rolls: touch && !shown && inRoll(at), deaf: !shown && deaf(at, e.clientX, e.clientY), held: !shown && at.matches('button'), again };
       if (touch) {
         timer = setTimeout(() => {
           if (!pressed) return;
@@ -291,7 +292,7 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
         say('take', { pan: pan(e.clientX) });
         return act(was.name, { from: face?.getBoundingClientRect() ?? null, card: face ?? undefined });
       }
-      if (was.shown ? !does : !does || (was.touch && was.el.clientWidth <= READABLE)) {
+      if (was.shown ? !does : !does || (was.touch && was.el.clientWidth <= READABLE && !was.again)) {
         say(was.shown ? 'back' : 'lift', { pan: pan(e.clientX), gain: -4 });
         return setRead(was.shown ? null : { name: was.name, at: was.el, way: was.touch ? 'finger' : 'pinned', told: !does });
       }

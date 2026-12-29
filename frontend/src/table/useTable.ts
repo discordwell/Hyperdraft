@@ -12,7 +12,7 @@ import { TableError, table } from './api';
 import { cardOf, type Held } from './beats';
 import { markRead, wasRead } from './memory';
 import { turnOf, type GameModule } from './module';
-import { PACE_MS, atIt, inPart, printed, tellingOf, upFor, type Reader } from './pace';
+import { PACE_MS, atIt, inPart, printed, tellingOf, upFor, type Reader, type Telling } from './pace';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
 import { beginsNowhere } from './kit/acting';
 
@@ -93,8 +93,10 @@ export interface Table<B extends Board = Board> {
   /** While paused no step follows by itself: `next` still shows one. */
   paused: boolean;
   pause: (on: boolean) => void;
-  /** The same, for a panel that stands over the board. */
-  wait: (on: boolean) => void;
+  /** The same, for what stands over the board: a panel, or `by` the game itself its first hand, large and to be read. Each lets go of its own. */
+  wait: (on: boolean, by?: 'panel' | 'hand') => void;
+  /** The game holds its first hand out to be read: nobody begins, and no turn is called. */
+  held?: boolean;
   /** Show the newest board now. */
   skip: () => void;
   /** Look back at an earlier step; null returns to now. */
@@ -117,6 +119,7 @@ function goingOn<B extends Board>(steps: readonly Step<B>[], game: Pick<GameModu
 }
 
 /** `game` reads its own beats; null while it is still loading, and until then nothing goes on. */
+const NOBODY: ReadonlySet<string> = new Set();
 export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: (Reader & Pick<GameModule, 'whose'>) | null): Table<B> {
   const [page, setPage] = useState<Omit<Page<B>, 'steps'> | null>(null);
   const [went, setSteps] = useState<Step<B>[]>([]);
@@ -130,7 +133,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [paused, pause] = useState(false);
-  const [waits, wait] = useState(false);
+  const [holds, setHolds] = useState<ReadonlySet<string>>(NOBODY), waits = holds.size > 0;
+  const wait = useCallback((on: boolean, by = 'panel') => setHolds((was) => (was.has(by) === on ? was : new Set(on ? [...was, by] : [...was].filter((one) => one !== by)))), []);
   const held = useRef<Step<B>[]>([]);
   const asked = useRef<readonly Move[]>([]); // what you could do when it was last your move
   const looks = useRef(new Map<string, Promise<Preview<B>>>());
@@ -204,21 +208,25 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const others = useCallback((s: Step | undefined) => s?.by === 'foe' || (s?.by === 'you' && (watch || course !== null || s.kind === 'alone')), [watch, course]);
   const going = useRef<{ by: Step['by']; parts: number }>({ by: null, parts: 0 }); // how long one side has been told without a break
   const rest = useRef({ n: -1, at: 0, still: 0 }); // what the step on the screen had still falling as it came there
+  const first = useRef<{ of: Step<B>; as: typeof game; told: Telling<B> } | null>(null);
   const told = useMemo(() => {
     if (!next || !current) return null;
     const { n, at, still } = rest.current;
-    return tellingOf(steps, next.n, (game ?? {}) as Reader<B>, {
+    const says = tellingOf(steps, next.n, (game ?? {}) as Reader<B>, {
       others, pace,
       read: (name, text) => wasRead(gameId, name, text),
       waited: next.by === null || next.by === going.current.by ? going.current.parts : 0,
       still: n !== current.n ? 0 : others(next) ? still : Math.max(0, still - (Date.now() - at) / pace), // before a move of your own time has gone by that nothing was told in
     });
-    // Not on `steps`: those before `next` do not change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [next, current, game, others, gameId, pace]);
+    // What came after it since says whether the card falls on the person: then it stays longer to be read. All else is as it was begun.
+    const { told: was } = first.current?.of === next && first.current.as === game ? first.current : { told: null };
+    first.current = { of: next, as: game, told: was ? (says.stands > was.stands ? { ...was, stands: says.stands, read: says.read } : was) : says };
+    return first.current.told;
+  }, [next, current, game, others, gameId, pace, steps]);
   const begun = next && beaten.step === next.n ? beaten.beat + 1 : 0; // of the beats of `next`
   const stopped = paused || waits || game === null;
   const came = useRef({ step: -1, at: 0 }); // when the step on the screen came there
+  const stood = useRef<{ n: number; at: number } | null>(null); // since when the next one is announced
   const hidden = useRef(false); // the match has not been opened yet
   const atOnce = useRef(0); // how many followed in one frame
   const reads = useRef({ up: false, on: false, then: null as (() => void) | null }); // a card is held up; it is being read on; what waits for that
@@ -233,12 +241,15 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   useLayoutEffect(() => {
     if (came.current.step !== shown || hidden.current) came.current = { step: shown, at: Date.now() }; // nobody looked at it behind the page before
     hidden.current = waits && shown <= 0;
+    if (stopped || stood.current?.n !== announced) stood.current = null;
     if (!next || (stopped && current)) return; // the deal is always shown
+    if (announced === next.n) stood.current ??= { n: announced, at: Date.now() };
+    const up = stood.current ? Date.now() - stood.current.at : 0;
     const { before, stands, beats } = told ?? { before: 0, stands: 0, beats: [] };
     const looked = Date.now() - came.current.at; // the board stood there while the next step was still being thought of
     const landed = () => {
       const { by, parts } = going.current;
-      const takes = before + stands + beats.reduce((sum, b) => sum + b, 0);
+      const takes = before + stands + beats.reduce((sum, b) => sum + b, 0) - (told?.read ?? 0);
       going.current = next.by === null || next.by === by ? { by, parts: parts + takes } : { by: next.by, parts: takes };
       rest.current = { n: next.n, at: Date.now(), still: told?.still ?? 0 };
       show(next.n);
@@ -250,10 +261,10 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
       if (!beats.length && !stands) then = landed;
     } else if (begun < beats.length) {
       // What the other side did just now (a block) is seen before our own step (the damage) begins.
-      ms = begun > 0 ? pace * beats[begun - 1] : others(next) ? pace * stands : Math.max(0, pace * stands - looked);
+      ms = begun > 0 ? pace * beats[begun - 1] : Math.max(0, pace * stands - (others(next) ? up : looked));
       then = () => setBeaten({ step: next.n, beat: begun });
     } else {
-      ms = pace * (beats.length ? beats[beats.length - 1] : stands);
+      ms = beats.length ? pace * beats[beats.length - 1] : Math.max(0, pace * stands - up);
       then = landed;
     }
     if (ms === 0 && atOnce.current < 20) { // React stops a page that follows itself 50 times
@@ -429,7 +440,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
       if (coming && to >= 0 && to < told!.inside.length) setBeaten({ step: coming.n, beat: to });
       else show(Math.min(shown + 1, last));
     },
-    paused, pause, wait,
+    paused, pause, wait, held: holds.has('hand'),
     skip: () => show(last),
     revisit: setBack,
     gone, offline,

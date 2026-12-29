@@ -219,7 +219,7 @@ export const Pennant = ({ depth }: { depth: number }) => {
 export const Star = () => <svg className="dp-star-sign" viewBox="0 0 40 40" aria-hidden><path d="M20 1L24 14L36 6L27 17L39 20L27 23L36 34L24 26L20 39L16 26L4 34L13 23L1 20L13 17L4 6L16 14Z" fill="#fff2c4" stroke="#4a3310" strokeWidth="1.6" strokeLinejoin="round" /><circle cx="20" cy="20" r="6" fill="#ffd873" /></svg>;
 
 /** Down through the water: what comes of a dive. */
-const Down = () => <svg className="dp-down" viewBox="0 0 24 22" aria-hidden>{['#06202a', '#a7e0d0'].map((ink, i) => <path key={ink} d="M3 3L12 10L21 3M3 11L12 18L21 11" fill="none" stroke={ink} strokeWidth={i ? 3.2 : 7} strokeLinecap="round" strokeLinejoin="round" />)}</svg>;
+export const Down = ({ up = false }: { up?: boolean }) => <svg className="dp-down" viewBox="0 0 24 22" data-up={up ? '' : undefined} aria-hidden>{['#06202a', '#a7e0d0'].map((ink, i) => <path key={ink} d="M3 3L12 10L21 3M3 11L12 18L21 11" fill="none" stroke={ink} strokeWidth={i ? 3.2 : 7} strokeLinecap="round" strokeLinejoin="round" />)}</svg>;
 /** What a standing order does, on its small picture: at 58 px that was a dark square, and nobody could tell which of them lay there (2026-12-29). One that lies at a depth
  * has its pennant, and Black Sea Doctrine the damage it will do. */
 export const ORDERS: Readonly<Record<string, (foe: boolean, waits: boolean) => ReactNode>> = {
