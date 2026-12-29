@@ -114,6 +114,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       <span className="kin-paper" data-turned={turned(c.form, half.faces) ? '' : undefined}>
         <span className="kin-cut"><Picture src={paper(c.form)} />
           <i style={{ '--lit': last ? COLOURS[last] : '#ffe2a0', WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` } as CSSProperties} />
+          {vast && <i className="kin-sinks" style={{ WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` }} />}
           {falls && <span className="kin-torn" style={{ WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` }}><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={TORN} /></svg></span>}
         </span>
       </span>
@@ -134,6 +135,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       {!front && grows && <i className="kin-looms" data-turned={turned(grows.form, half.faces) ? '' : undefined}
         style={{ '--tint': tintOf(play.card(grows.form), forms.filter((b) => b !== grows).map((b) => play.card(b.form))), width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` } as CSSProperties} />}
       {vast ? <span className="kin-behind" style={{ height: u(h - cut) }}>{figure}</span> : figure}
+      {vast && <i className="kin-hem" />}
       {less?.form && <span className="kin-less" style={{ width: u(tallOf(less.form, less.size!) * measure(less.form).r), height: u(tallOf(less.form, less.size!)) }}><Picture src={paper(less.form)} turned={turned(less.form, half.faces)} /></span>}
       {blow && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{dealt}</b></span>}
       {/* They hang below where one feeds it (`Mouth`), and the light of them below that: with a card over them they are no part of the creature, or there it would be played and not fed (2026-12-24). */}
@@ -145,7 +147,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       {(front ? attacks : best ? [best] : []).map((a, i, { length }) => { const was = !then || then.form === c.form ? known(now[attacks.indexOf(a)]?.damage) : undefined, n = known(a.damage), comes = was !== undefined && n !== was; return (
         <span key={i} className="kin-at" data-then={n !== was ? '' : undefined} role="img" aria-label={`${known(a.name)}: ${n ?? '?'}`} data-own-touch="" data-say={known(a.says) ?? now[attacks.indexOf(a)]?.says}
           style={{ ...(front ? off(-out * plan.paw[0], plan.paw[1] - (length - 1 - i) * num * 1.12) : under(-out)), '--s': numeral } as CSSProperties}>
-          <Paw cost={a.cost} has={list((then ?? c).lights)?.length ?? 0}>{(comes ? was : n) ?? '?'}</Paw>
+          <Paw cost={a.cost} has={list(then?.lights)?.length ?? lights.length}>{(comes ? was : n) ?? '?'}</Paw>
           {comes && <em className="kin-will" data-way={n === undefined || n > was ? 'up' : 'down'}>{n ?? '?'}</em>}
         </span>
       ); })}
@@ -167,7 +169,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
     <Place name={own && !eats ? `mouth_${id}` : undefined} theirs={who === 'foe' ? `mouth_${id}` : undefined} exact className="kin-spot" data-front={front ? '' : undefined}
       data-size={size} data-glows={doing === 'feed' || (doing === 'play' && halves.meant) ? 'on' : eats || halves.meant ? '' : undefined} style={{ ...at(plan, point), '--h': u(h) } as CSSProperties}>
       {body}
-      {own && <Mouth id={id} halves={halves} stand={stand} lower={part} whole={[vast ? h - cut + half.front[1] - half.edge : h, part[1], front ? Math.max(h * m.r, part[2]) : part[2]]} />}
+      {own && <Mouth id={id} halves={halves} stand={stand} lower={vast && !halves.meant ? [plan.belly, part[1], part[2]] : part} whole={[vast ? h - cut + half.front[1] - half.edge : h, part[1], front ? Math.max(h * m.r, part[2]) : part[2]]} />}
     </Place>
   );
 }
