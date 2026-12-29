@@ -164,7 +164,8 @@ Counted on 29 December from the doors of the same sixty runs (seeds dev 0 to 59)
 | Regular, a first run | 0.7 (86), now 0.8 (86) | 6.4 (25), now **9.1** (25) | 3.5 (51), now **4.8** (48) |
 
 Of the sixty the Wagon ended 2 of the strongest's on Hard before and 1 now, none of a first run's either way; on Regular nobody ends at any of the three. Also tried on Hard, the strongest: 3 a trick 16.4; 1 a trick and 6 whatever she does 11.0, 8 whatever 14.0;
-2 a trick and 4 whatever 15.6. **On Regular no blow makes the Wagon felt:** it has 280 health there and falls to two plain landings, in 1.7 turns, so it moves once, and 8 whatever she does and 1 a trick is still only 1.5. Only its health would change that.
+2 a trick and 4 whatever 15.6. **On Regular no blow makes the Wagon felt:** it has 280 health there and falls to two plain landings, in 1.7 turns, so it moves once, and 8 whatever she does and 1 a trick is still only 1.5. Only its health would change that. Counted and not built, from the same doors on Regular with half as much health again for all three: the strongest pays 3.7, 8.1 and 3.5, a first run 5.0, 15.8 and 7.3, and 2 of 60 first runs end at the
+Clock; with a quarter more 1.4, 5.3 and 2.9, and 1.2, 13.6 and 5.8 with 1 of 60.
 
 **As it was built** (24 December, before its guns shot at her line):
 - **On the stage, before a card:** the strongbox stands in the arch of the only gate with its doors open. Two Troopers
