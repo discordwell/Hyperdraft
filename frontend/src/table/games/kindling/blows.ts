@@ -60,7 +60,7 @@ export const BLOWS: Record<string, [Motion, ...Thrown[]]> = {
   Steam: ['stretch', t('fly', 'puff', 9, 84, '#f4f6f8', { spread: 110 })],
   Rewind: ['cast', t('sweep', 'gear', 2, 190, '#d8a044')],
   'Wash Away': ['stretch', t('wash', 'wave', 1, 420, RAIN)],
-  Poke: ['charge', t('fly', 'thorn', 1, 84, '#8a6238', { arc: 0 })],
+  Poke: ['charge', t('fly', 'leaf', 1, 84, LEAF, { arc: 0 })],
   'Shake the Tree': ['shake', t('fall', 'leaf', 13, 44, LEAF, { spread: 260 })],
   Scatter: ['spin', t('fly', 'leaf', 14, 46, '#d8642a', { spread: 200, arc: 80 })],
   'Three Songs': ['cast', t('fly', 'note', 9, 48, '#f08aa8', { spread: 150, arc: 120 })],
@@ -114,7 +114,7 @@ export const BLOWS: Record<string, [Motion, ...Thrown[]]> = {
   Dive: ['dive', t('burst', 'feather', 8, 46, PALE)],
   Riposte: ['charge', t('at', 'blade', 1, 200, PALE)],
   Together: ['charge', t('fly', 'thorn', 3, 130, '#b98a43', { arc: 0, spread: 120 })],
-  'Bring It Down': ['pounce', t('close', 'jaw', 1, 180, '#7f9a7a')],
+  'Bring It Down': ['pounce', t('at', 'claws', 2, 180, '#7f9a7a')],
 };
 /** What closes over one of its own that somebody swallows, on the bench. */
 export const JAWS: Thrown = t('close', 'jaw', 1, 150, '#6f8a3a', { shut: 0.17 });

@@ -22,7 +22,7 @@ const TINT: Record<string, string> = {
   'drop #c22a45': 'hue-rotate(143deg) saturate(1.25)', 'drop #a273ea': 'hue-rotate(52deg)', 'drop #7ba35c': 'hue-rotate(-105deg) saturate(.8)', // blood, poison and slime; rain is painted
   'puff #f4f6f8': 'grayscale(1) brightness(3.6) contrast(.55)', 'puff #8a94b8': 'saturate(.4) brightness(1.7)', // steam, and forgetting; night is painted
   'ring #a273ea': 'hue-rotate(255deg) brightness(1.1)', 'ring #eef1f6': 'saturate(.25) brightness(1.5)', 'ring #ffc531': 'hue-rotate(24deg) brightness(1.3)', 'ring #ff6b2c': 'hue-rotate(10deg) brightness(1.15)',
-  'jaw #6b4aa8': 'hue-rotate(218deg)', 'jaw #8d3b44': 'hue-rotate(-58deg) saturate(1.2)', 'jaw #7f9a7a': 'saturate(.5) brightness(1.2)',
+  'jaw #6b4aa8': 'hue-rotate(218deg)', 'jaw #8d3b44': 'hue-rotate(-58deg) saturate(1.2)', 'claws #7f9a7a': 'hue-rotate(95deg) brightness(1.1)', 'claws #e0a53a': 'hue-rotate(38deg) brightness(1.25)', 'claws #a273ea': 'hue-rotate(275deg) brightness(1.1)',
   'blade #c22a45': 'hue-rotate(-48deg) saturate(1.5) brightness(.8)', 'thorn #a273ea': 'hue-rotate(215deg) brightness(1.2)', 'thorn #3a2f52': 'saturate(.4) brightness(.7)',
 };
 /** Whether `Strike` draws it: it has a painting, and that has a way to land. What bursts out of the enemy is many small things, but for the rings. */
