@@ -21,6 +21,12 @@ function piece(court: Court, top: number, foot: number, wide: number, high = 0):
   return { x: 0, y: 0, z: (far + near) / 2, d: near - far, w: wide / court.s, h: high };
 }
 
+/** One round this place across the page, before the same edge as the slab. */
+function beside(court: Court, px: number, top: number, foot: number, wide: number): Block {
+  const on = piece(court, top, foot, wide, 26);
+  return { ...on, x: court.xAt(px, on.z) };
+}
+
 /** What each line says, and how high its capitals are: as large as the half has room for. */
 function wordsAt(court: Court, side: Side, words: string) {
   const { phone, W, H, s } = court, all = words.toUpperCase().split(' ');
@@ -73,7 +79,14 @@ function Slab({ court, children }: { court: Court; children: ReactNode }) {
   );
 }
 
-function Laid({ court, won, words, cause, told, story, record, again, decks, back }: EndingProps<DuelBoard> & { court: Court }) {
+/** "Your turn 4 cost you the most" (docs/cards/FRAME.md): a stone of its own that is set down on the free floor beside the slab, some seconds after the page or never; on a phone it lies on the slab,
+ *  where nothing else ever stands. */
+function Cost({ court, children }: { court: Court; children: EndingProps<DuelBoard>['dearest'] }) {
+  const { phone, short, W, H, s } = court, stone = phone || short ? null : solid(court, beside(court, W / 2 - 757 * s, H - 176 * s, H - 40 * s, 150 * s));
+  return <div className="yg-end-cost" role="status">{children && (stone ? <div className="yg-block" data-tone="you" style={{ ...stone.box }}><Stone of={stone} still>{children}</Stone></div> : children)}</div>;
+}
+
+function Laid({ court, won, words, cause, told, story, record, dearest, again, decks, back }: EndingProps<DuelBoard> & { court: Court }) {
   const { phone } = court;
   return (
     <div className="yg-end" data-mood={won === null ? 'none' : won ? 'won' : 'lost'} data-phone={phone ? '' : undefined} data-short={court.short ? '' : undefined}>
@@ -86,7 +99,9 @@ function Laid({ court, won, words, cause, told, story, record, again, decks, bac
           <span className="yg-end-small">{decks}{back}</span>
           {phone && record}
         </div>
+        {(phone || court.short) && <Cost court={court}>{dearest}</Cost>}
       </Slab>
+      {!phone && !court.short && <Cost court={court}>{dearest}</Cost>}
     </div>
   );
 }

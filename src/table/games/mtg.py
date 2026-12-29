@@ -384,6 +384,14 @@ class MagicTable(TableGame):
         was = view.in_sight(before, seat)
         return any(i in before.state.objects and i not in was for i in view.in_sight(after, seat))
 
+    def prices(self, game: Any, action: Action, seat: str) -> list[str]:
+        """A spell that is not on the stack yet asks which creature gets the counter, or which card goes: it killed its target whatever the answer, and nothing of that was shown (a filmer, 2026-12-29)."""
+        asks = game.state.pending_choice
+        spell = None if asks is None or asks.player != seat or action.kind != "cast" else game.state.objects.get(asks.source_id)
+        if spell is None or spell.zone in (ZoneType.STACK, ZoneType.BATTLEFIELD):
+            return []
+        return [a.id for a in self.hand.legal(game, self.hand.decision(game)) if not a.disabled_reason][:8]
+
     def foresee(self, game: Any, action: Action, seat: str) -> tuple[Result, bool]:
         """The move, and what it sets going if the other seat lets it all happen. Sure when that seat could not have
         answered: it had no card or no mana, or was never handed priority."""

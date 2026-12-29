@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { table as api } from './api';
 import type { Page } from './types';
 import {
-  beats, board, button, can, CARDS, cleared, drag, eachPicture, el, END, escape, held, HIT, holding, laid, later, letGo, made, move, note, open, page, press, pull, ROCK,
+  beats, board, button, can, CARDS, cleared, drag, eachPicture, el, END, escape, held, HIT, holding, laid, later, letGo, looked, made, move, note, open, page, point, press, pull, ROCK,
   server, sit, step, table, thing,
 } from '../test/table';
 
@@ -155,6 +155,10 @@ describe('what is still being shown', () => {
     drag(el('bolt'), el('imp'));
     await waitFor(() => expect(document.querySelector('.t-announce-card')).toBeTruthy(), { timeout: 4000 });
     expect([end().textContent, screen.queryByRole('button', { name: 'Next' }), !!end().closest('[data-amid]')]).toEqual(['End turn', null, true]);
+    // Nor is it shown under a mouse what the end of the turn would lead to: their monster stood in its place while its card was still held up (Yu-Gi-Oh!, 2026-12-29).
+    point('pointermove', end(), 700, 500);
+    await later(120);
+    expect([!!document.querySelector('.t-announce-card'), looked().includes('end')]).toEqual([true, false]);
     press(end());
     expect(made()).toEqual(['hit']);
     await waitFor(() => expect(made()).toEqual(['hit', 'end']), { timeout: 4000 });
