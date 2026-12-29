@@ -283,6 +283,7 @@ export class Stage {
   private pointer: { x: number; y: number } | null = null;
   private held: { id: string; dx: number; dy: number; x: number; y: number; px: number; py: number; lean: number; since: number; at?: P3; size?: number; stays?: boolean } | null = null;
   private wish: Wish = {};
+  private rock: HTMLCanvasElement | null = null;
   private pointed: string | null = null;
   private whole = false; // the land lies there in its present light
   /** Who stands on the land can be seen; the land itself is the painting of it until `onReady`. */
@@ -845,6 +846,12 @@ export class Stage {
     this.wake(200);
   }
 
+  /** What lies under the hand is copied to there with the next picture, before the land is seen larger. */
+  ground(to: HTMLCanvasElement | null) {
+    this.rock = to;
+    this.wake(120);
+  }
+
   /** Somebody digs: the pile jumps, and what it gives flies out of it and to where it is kept, a point of the page. */
   dig(id: string, at: P3, gives: string[], keeps: (stuff: string) => [number, number] | null) {
     const l = this.live.get(id);
@@ -1345,6 +1352,11 @@ export class Stage {
       caveBox: [L.x0 / U, L.x1 / U, (L.z[2] - L.back) / U, 0], caveTop: (L.H[1] - L.floor) / U,
       hz: places.phone ? [0.42, 0, 0, (-0.42 * (L.mx + L.tile * 6 + L.lane + 1)) / U] : [0, 0, -0.62, 0.093],
     });
+    if (this.rock) { // in the same picture: afterwards the browser has let go of it
+      const from = Math.round(places.foot * dpr), to = this.rock, g = to.getContext?.('2d');
+      if (g && high > from) { to.width = wide; to.height = high - from; g.drawImage(canvas, 0, from, wide, high - from, 0, 0, wide, high - from); }
+      this.rock = null;
+    }
     if (this.onStanding) { this.onStanding(); this.onStanding = null; }
     for (const l of this.live.values()) if (l.seen && t >= l.born) {
       if (done || t >= l.born + COMES) l.lies ??= painter.painted(); // before the land is painted only what stands still is

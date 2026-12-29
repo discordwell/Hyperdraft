@@ -49,7 +49,19 @@ Which card can I do without? Everything in the hand is a card to play or a light
 
 ## For whoever builds on
 
-- **Counted in whole matches (28 December 2026, [count.md](count.md)):** Storm in a Jar is the weakest, 43 ±7 of 100, the other five stand at 49 to 54; Regular beats Hard in only 9 ±3. Call Them Back and Bad Bargain are played in 14 to 16 of 100 times they come to a hand of the Fen King or the Thieves.
+- **What an attack does by its text is an attack** (29 December 2026, a new player under Hold Fast): what lessens attacks lessens it, and what adds to them adds to it. That goes for Alley Reaper, for the 2 that Skyfork does on the bench and for the 2 of Monsoon Wyrm. Counted on the same deals with `scripts/table/pairs.py`, wins of 100 before and after, each deck by itself:
+
+  | | Regular, ±2.4 to 2.8 | Hard, ±4.5 to 5.3 |
+  |---|---|---|
+  | First Light | 51.6, 49.8 | 50.4, 49.9 |
+  | The Fen King's Court | 44.6, 44.4 | 54.8, 51.4 |
+  | The Old Orchard | 61.0, 60.4 | 50.4, 49.4 |
+  | Storm in a Jar | 45.2, 47.3 | 45.3, 49.5 |
+  | The Red Tent | 48.7, 50.3 | 51.3, 53.0 |
+  | Thieves by Moonlight | 49.0, 48.6 | 47.8, 46.4 |
+
+  Hard is Hard at a fifth of its thinking (`--kind qq`). Of the deals played under both rules Storm in a Jar turned 45 to wins and 26 to losses of 349 on Hard (+5.4 ±4.7), 67 and 32 of 1227 on Regular (+2.9 ±1.6). The other decks moved by less than 3.
+- **Counted in whole matches (28 December 2026, before that rule, [count.md](count.md)):** Storm in a Jar is the weakest, 43 ±7 of 100, the other five stand at 49 to 54; Regular beats Hard in only 9 ±3. Call Them Back and Bad Bargain are played in 14 to 16 of 100 times they come to a hand of the Fen King or the Thieves.
 - **What the quick player never does, Hard hardly ever thinks of.** Hard makes up its turns with the rules of thumb in `src/ai/kindling/quick.py` and then plays them on. If it plays oddly, or never uses a new card well, look in `pick`, `_use` and `_rest` first, and not at its effort: mending them there won it 61.5 of 100 at the same effort (400 matches).
 - **No script in the repository makes `src/ai/kindling/worths.json`,** what a position is worth. It was fitted on who won some thousand matches of Hard with itself; the scripts are on the branch `saved/cards-labs`, `coordinator/reports/next/kept/kindling/`. A creature that is not in the file counts by its size, its lights and its health alone.
 - **Regular misses wins of several moves, and that is meant:** it looks for a sure win of one move only, and plays on one turn where Hard plays on two.

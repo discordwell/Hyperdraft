@@ -242,24 +242,24 @@ STRIKERS = sorted(id for id, c in BOOK.cards.items() if c.kind == C.KIN and c.at
 
 @pytest.mark.parametrize("form", STRIKERS)
 def test_whatever_an_attack_does_is_an_attack(form):
-    """Alley Reaper did its full 3 to a creature under Hold Fast, with Gatepaw behind it: both speak of each attack (2026-12-29). Only who is felled by the words of the card falls all the same."""
-    def struck(n: int, less: int, bench: list[str]) -> dict[str, int]:
-        st = scene(form, "grandroot", bench=["munch"], foe_bench=bench, lights=("ember",) * 5)
+    """Alley Reaper did its full 3 to a creature under Hold Fast, with Gatepaw behind it: both speak of each attack (2026-12-29); and what adds to attacks adds to that
+    too (the lead, the same day). Only who is felled by the words of the card falls all the same."""
+    def struck(n: int, held: bool, rage: int) -> dict[str, int]:
+        st = scene(form, "grandroot", bench=["munch"], foe_bench=["gatepaw" if held else "quillkit", "leaffall"], lights=("ember",) * 5)
         foe = st.sides[1]
         for x in foe.beings():
             x.hurt = 1
-        foe.front.guard = less
+        foe.front.guard, st.sides[0].front.rage = 2 * held, rage
         lines = [m for m in moves(st, "attack") if "y10" not in m.targets]
-        if n >= len(lines):
-            return {}
-        return {e["id"]: e["n"] for e in told(st, lines[n]) if e["kind"] == "hurt" and e["id"] in ("x1", "y11")}
+        return {} if n >= len(lines) else {e["id"]: e["n"] for e in told(st, lines[n]) if e["kind"] == "hurt" and e["id"] in ("x1", "y11")}
 
     if any(d.op == "harder" and d.n == C.ALL for a in BOOK.cards[form].attacks for d in a.does):
         return
     seen = 0
     for n in range(12):
-        bare, held = struck(n, 0, ["quillkit", "leaffall"]), struck(n, 2, ["gatepaw", "leaffall"])
-        for id in bare:
-            assert held.get(id, 0) == max(0, bare[id] - (3 if id == "x1" else 1)), (form, n, id, bare, held)
+        bare = struck(n, False, 0)
+        for id, does in bare.items():
+            less = 3 if id == "x1" else 1
+            assert [struck(n, held, rage).get(id, 0) for held, rage in ((True, 0), (False, 3), (True, 3))] == [max(0, does - less), does + 3, max(0, does + 3 - less)], (form, n, id)
             seen += 1
     assert seen

@@ -144,7 +144,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
     <span className="kin-body" style={{ height: '100%', bottom: 0 }}>
       <span className="kin-paper" data-turned={turned(c.form, half.faces) ? '' : undefined}>
         <span className="kin-cut"><Picture src={paper(c.form)} />
-          {c.kind === 'creature' && <span className="kin-worn" style={{ WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` }}>
+          {c.kind === 'creature' && health < (c.full_health ?? health) && <span className="kin-worn" style={{ WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` }}>
             <Scorch id={id} form={c.form} left={health} most={c.full_health ?? health} fresh={beat?.kind === 'hurt' && beat.id === id} /></span>}
           <i style={{ '--lit': last ? COLOURS[last] : '#ffe2a0', WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` } as CSSProperties} />
           {falls && <span className="kin-torn" style={{ WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` }}><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={CRACKS} /><path d={CRACKS} /></svg></span>}
