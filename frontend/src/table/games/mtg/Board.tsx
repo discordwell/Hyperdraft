@@ -295,7 +295,8 @@ function ManaLeft({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
   const { board, card, preview } = usePlay<MagicBoard>(), side = board[who], whole = (n: unknown): number => (typeof n === 'number' ? n : 0), most: Partial<Record<string, number>> = side.mana ?? {};
   const left = (b: MagicBoard) => whole(b[who].mana?.total) + Object.values(b[who].pool ?? {}).reduce((sum: number, n) => sum + whole(n), 0);
   const spent = [...side.lands, ...side.creatures, ...side.others].filter((id) => card(id)?.tapped && gives(card(id))).length, all = whole(side.mana?.total) + spent, now = left(board);
-  const then = preview && (preview.board as MagicBoard).turn === board.turn ? left(preview.board as MagicBoard) : now, tree = l.trees[who][0], bed = l.beds[who];
+  // What the card in the hand leaves, the sum and each colour under it. (A filmer, 2026-12-29: the sum went down to 0 and the colours stood at 3 and 3.)
+  const paid = preview && (preview.board as MagicBoard).turn === board.turn ? (preview.board as MagicBoard) : null, then = paid ? left(paid) : now, mostThen: Partial<Record<string, number>> = paid ? paid[who].mana ?? {} : most, tree = l.trees[who][0], bed = l.beds[who];
   if (!all) return null;
   const kinds = (['W', 'U', 'B', 'R', 'G', 'C'] as const).filter((c) => dyes.includes(c) || whole(most[c])), several = kinds.length > 1;
   const says = `${now} of ${all} mana left${several && now ? `, at most ${kinds.filter((c) => whole(most[c])).map((c) => `${most[c]} ${COLOUR[c]}`).join(', ')}` : ''}.`;
@@ -303,7 +304,7 @@ function ManaLeft({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
     <span className="ty-mana" data-who={who} role="img" aria-label={says} data-say={says} data-none={now ? undefined : ''} data-will={then !== now ? '' : undefined}
       style={l.phone ? { left: u(bed.x), top: u(bed.y) } : { left: u(tree.x), top: u(tree.y - 18) }}>
       <span className="ty-mana-left">{!several && <Pip of={kinds[0] ?? 'C'} />}<b>{then}</b><small>/{all}</small></span>
-      {several && !l.phone && <span className="ty-mana-of">{kinds.map((c) => <span key={c} data-none={whole(most[c]) ? undefined : ''}><Pip of={c} />{whole(most[c])}</span>)}</span>}
+      {several && !l.phone && <span className="ty-mana-of">{kinds.map((c) => <span key={c} data-none={whole(mostThen[c]) ? undefined : ''} data-will={whole(mostThen[c]) !== whole(most[c]) ? '' : undefined}><Pip of={c} />{whole(mostThen[c])}</span>)}</span>}
     </span>
   );
 }
@@ -729,7 +730,9 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const warded = attacking || ['attack', 'block', 'divide'].includes(board.ask?.kind ?? '') ? [] : stands.filter((s) => s.who === 'foe' && card(s.id)?.ward && asked.spots.has(`thing:${s.id}`));
   // From here on to the right nobody stands: what is laid out to choose from hides no fight there.
   const asks = askedAt(board, offers(board, table).length > 0 || table.moves.some((m) => m.kind === 'choose' && m.placement !== null)), free = Math.max(l.W - 520, Math.min(l.W - 350, 12 + Math.max(...stands.map((s) => s.spot.x + (sizeOf(card(s.id)).w * s.spot.k) / 2), ...lanes.map((b) => b.x + b.w / 2))));
-  const first = board.step === 'mulligan' && !!board.ask; // the hand is kept, given back, or a part of it goes to the bottom: one page
+  // The hand is kept, given back, or a part of it goes to the bottom: one page. It is there from the first card on, also while they, who begin, still look at theirs: it was dealt small, and then laid out again.
+  const first = board.step === 'mulligan' && (!!board.ask || !table.steps.slice(0, table.step?.n).some((s) => (s.board as MagicBoard).ask));
+  const begins = board.active === 'you' ? 'You begin, and draw no card on that turn.' : 'They begin. You draw a card on your first turn.';
   const undone = ended ? SIDES.filter((who) => ended.won !== (who === 'you')) : [];
   // On a full table a fight has some twenty pairs of numbers: whoever has no part in it any more keeps theirs to themselves until they are asked.
   const full = mode === 'full' && stands.length >= 12, may = flown?.could ?? [];
@@ -750,7 +753,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           {flown && <Banners lanes={lanes} fight={flown} shown={(fight && shown) || flown} short={mode === 'short'} full={full} bare={mode === 'short' && (!l.phone || stands.some((s) => s.spot.close)) /* what gets through is what stands on its plate, and the flag says the whole */} />}
           <Life who="foe" l={l} name={foeName} after={after('foe')} fight={shown?.result ? shown : null} unsure={now === 'short' && hangsOnBlocks(fight!, board.foe.life)} />
           <Life who="you" l={l} name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} after={after('you')} fight={shown?.result ? shown : null} />
-          {board.ask?.kind === 'mulligan' && !page.watch && <span className="ty-begins" data-say={board.ask.prompt} aria-label={board.ask.prompt} style={{ left: u(l.life[board.active].x + 48), top: u(l.life[board.active].y + 186 * l.life[board.active].s) }}>{l.phone || onSide(l) ? `${board.active === 'you' ? 'You' : 'They'} begin` : '1st'}</span>}
+          {first && (board.ask?.kind ?? 'mulligan') === 'mulligan' && !page.watch && <span className="ty-begins" data-say={begins} aria-label={begins} style={{ left: u(l.life[board.active].x + 48), top: u(l.life[board.active].y + 186 * l.life[board.active].s) }}>{l.phone || onSide(l) ? `${board.active === 'you' ? 'You' : 'They'} begin` : '1st'}</span>}
           {SIDES.map((who) => <Shields key={who} who={who} l={l} />)}
           {stands.map((s) => (
             <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} fell={fell.has(s.id)} awake={!!ended} doom={undone.includes(s.who) || (table.yours && (falls.get(s.id)?.away ? 'away' : !!falls.get(s.id)?.dies))} worn={worn(s.id)} />
