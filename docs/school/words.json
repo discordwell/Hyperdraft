@@ -106,6 +106,14 @@
      }
     ]
    }
+  },
+  {
+   "run": "fires-haiku",
+   "order": [
+    "curve"
+   ],
+   "heading": "A smaller model's page gets in its way",
+   "words": "The same evening with a smaller model. It gives away twice as much on a turn and has won three matches of 480, so it has the most to learn.\n\nIt learns nothing. From about the tenth match on, those who keep a page play worse than those who remember nothing, by about two wins of a hundred on every turn, in all three groups that keep one. We can see what they do differently: they burn a card in 78 turns of 100 instead of 86, and a turn without burning is the dearest mistake there is.\n\nTen of these eighteen had written after a match or two that burning is slow. That looks like the reason, and it is not: those who never wrote it burn just as seldom. Why a growing page makes a small model forget what it did right without one, we do not know yet."
   }
  ],
  "after": [
@@ -115,7 +123,7 @@
   },
   {
    "heading": "What is being counted now",
-   "words": "A page about another deck, which should be of no use at all: if that helps too, it is the reading and not what one reads. A page that says nothing about cards and only how to go about a turn. The same evening with Opus, which thinks longer. Kindling. And a roguelike, Moult."
+   "words": "A page about another deck, which should be of no use at all: if that helps too, it is the reading and not what one reads. A page that says nothing about cards and only how to go about a turn. The proven page and our handbook once more, with twice the players. The same evening with Opus, which thinks longer. Kindling. And a roguelike, Moult."
   }
  ],
  "answer": "Hardly at all by playing. After twenty matches an agent plays a turn no better than in its first. A page to read before it sits down, its own or ours, wins it about one more match in ten, and a page of nothing but proven lines is worth no more than the rest."
