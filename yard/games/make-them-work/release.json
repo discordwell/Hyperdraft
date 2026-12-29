@@ -1,14 +1,14 @@
 {
- "commit": "191242194e86a07dceb15af93acfe8e3b7ed4774",
+ "commit": "ee44b4b8a3e5564c53c93f358c1b3668d7a31057",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yeah go ahead and do that.",
   "at": "2026-12-29T20:08:00Z"
  },
- "moved": "2026-12-29T23:30:50Z",
+ "moved": "2026-12-29T23:49:26Z",
  "news": {
-  "said": "A bet in an encounter is a bet now: once you've made it, undo no longer takes it back.",
-  "at": "2026-12-29T23:30:50Z"
+  "said": "Moving somebody no longer opens the rules by accident, and the phone shows every card whole.",
+  "at": "2026-12-29T23:49:26Z"
  }
 }
