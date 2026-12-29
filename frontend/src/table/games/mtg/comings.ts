@@ -224,16 +224,19 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
 
   // Nobody waits for the air: it goes through while the person thinks, and not under what they do.
   useEffect(() => {
-    if (still() || !yours) return;
+    if (still() || !(yours || over)) return;
     let timer: ReturnType<typeof setTimeout>;
     const breath = () => {
       const table = own.current?.parentElement;
       if (table && !document.hidden) sways(table, null, 0, 0.9);
-      timer = setTimeout(breath, 6500 + Math.random() * 5000);
+      // The match is over and its last page stands there: a thread still comes loose from the loser's half now and then.
+      const bare = over && table?.querySelector<HTMLElement>('.ty-bare'), home = own.current?.getBoundingClientRect(), r = bare ? bare.getBoundingClientRect() : null;
+      if (r && home && !document.hidden) for (let i = 0; i < 5; i++) bits.current?.add(burst(wool, { x: home.width * (0.08 + 0.84 * Math.random()), y: r.top - home.top + r.height * (bare!.dataset.who === 'foe' ? 0.94 : 0.06), dx: Math.random() - 0.5, dy: 0.4, n: 1, speed: 60, colours: ['#e8655f', '#dcb25c', '#f3e8cc', '#7fb4c9'], after: 400 + Math.random() * 3600, size: 1.1, falls: 150, lives: 1500 }));
+      timer = setTimeout(breath, over ? 4200 : 6500 + Math.random() * 5000);
     };
     timer = setTimeout(breath, 3000);
     return () => clearTimeout(timer);
-  }, [own, yours]);
+  }, [own, bits, yours, over]);
 }
 
 /** What lifts a whole row runs along it as a thread from whoever does it, to both sides, and each goes up as it is reached, a note higher than the last. */

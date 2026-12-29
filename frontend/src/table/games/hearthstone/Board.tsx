@@ -196,7 +196,6 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
         <span key={who} className="hs-mana" data-who={who} style={at(l.mana[who])} data-next={turns(who) ? undefined : ''} data-poor={who === 'you' && refused?.by === 'mana' ? refused.n % 2 : undefined} data-say={manaSays(board[who], who, turns(who))}
           aria-label={`${who === 'you' ? 'Your' : 'Their'} mana ${turns(who) ? `left: ${board[who].mana}` : `next turn: ${board[who].mana_next_turn}`}`}>
           <Gem kind="mana" of={mana(who)} floats={false} would={who === 'you' ? left?.mana : null} />
-          {who === 'you' && refused?.why && refused.by !== 'kiln' && <b key={refused.n} className="hs-why" role="status">{refused.why}</b>}
         </span>
       ))}
       {turns('you') && (
