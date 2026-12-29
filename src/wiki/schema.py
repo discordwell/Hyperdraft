@@ -134,7 +134,7 @@ class Hints(_Model):
     `yard/packages/wiki/src/hints.ts`. A card named in a line stands in square brackets."""
 
     play: list[str] = Field(min_length=1)
-    ways: list[Way] = Field(min_length=3, max_length=5)
+    ways: list[Way] = Field(min_length=3, max_length=6)
     mistakes: list[str] = Field(min_length=8, max_length=12)
     """The first sentence of each says what beginners do, the rest what to do instead."""
     helps: dict[str, str]

@@ -361,7 +361,7 @@
 .t-moving :is(.ty-lights, .mx-under) { display: none; }
 .t-moving > .ty-fig[data-unravels=on] :is(.ty-tuft, .ty-cloud, .ty-worn) { opacity: 0; transition: opacity .3s; }
 /* Struck down while others still strike: undone where it was hit, its number a moment longer. */
-.ty-fig[data-fell] .ty-lift > .ty-on { visibility: hidden; transition: visibility 0s .13s; } .ty-fig[data-fell] .ty-lift > .ty-off { opacity: 0; transition: opacity .16s .13s; } .ty-fig[data-fell=whole] .ty-lift > .ty-off { opacity: 0; transition: none; } .ty-fig[data-fell=whole] .ty-lift > .ty-on { opacity: 1; }
+.ty-fig[data-fell] .ty-lift > .ty-on { opacity: 1; visibility: hidden; transition: visibility 0s .13s; } .ty-fig[data-fell] .ty-lift > .ty-off { opacity: 0; transition: none; }
 .ty-fig[data-fell] :is(.ty-tuft, .ty-cloud, .ty-worn, .ty-lights) { opacity: 0; transition: opacity .3s .13s; } .ty-plate[data-fell] { opacity: 0; transition: opacity .25s .7s; }
 .t-moving > .ty-fig[data-fell] { visibility: hidden !important; } .t-moving > .ty-fig[data-fell] * { visibility: hidden !important; }
 @keyframes ty-in { from { opacity: 0; scale: .4; } }

@@ -11,8 +11,9 @@ import { castOf, comesAfter, strikesAfter } from './cast';
 import { lightOf } from './element';
 import { chips, dust, glare, jolt, whirl } from './grit';
 import { STONE } from './stone';
-import { blows, casts, fireOf, rakes, rolls, shoots, slashes, snaps, spits, type Stroke } from './strokes';
+import { blows, casts, fireOf, rakes, rolls, shoots, slashes, snaps, spits, twister, type Stroke } from './strokes';
 import { clockOf, hardness, poise, strike, wounds } from './strike';
+import { endsWith } from './stage';
 import { finishes } from './towers';
 import { clears, weatherOf, type Weather } from './weather';
 import type { Card, DuelBoard, Side } from './types';
@@ -43,7 +44,7 @@ function lightning(d: number): ReactNode {
   return <g className="yg-zig"><path className="yg-glow" d={zig} /><path className="yg-core" d={zig} /></g>;
 }
 
-interface Struck { key: string; kind: BlowKind; light: string; x: number; y: number; u: number; up: number; d: number; meets: number; hard: number; /** How far before the middle of what is struck the two touch. */ meet: number }
+interface Struck { key: string; kind: BlowKind; light: string; x: number; y: number; u: number; up: number; d: number; meets: number; hard: number; /** How far before the middle of what is struck the two touch. */ meet: number; /** How large the light is there. */ big: number }
 
 /** What is drawn of it goes by the same clock as the two bodies and the sound. */
 const onTime = (drawn: SVGSVGElement | null) => drawn?.getAnimations?.({ subtree: true }).forEach(fromNow);
@@ -66,8 +67,9 @@ export function Blow() {
     const middle = (b: typeof from) => flat(court, b, b.h).reduce(([x, y], p) => [x + p[0] / 4, y + p[1] / 4], [0, 0]), home = middle(from), way = reach(court, from, to, side);
     const up = side === 'you' ? -1 : 1, at = [home[0] + way[0], home[1] + way[1]], face = lifeAt(court, other), target = to ? middle(to) : [face.x, face.y], u = (from.w * court.s) / 100;
     const { attacker_falls: a = false, target_falls: t = false } = board.moment?.clash ?? {}, { whole, meets } = clockOf(table.beatMs, beat!), kind = blowOf(card), light = lightOf(card);
-    const hard = beat!.last ? 1 : hardness(Math.max(beat!.to_target ?? 0, beat!.to_attacker ?? 0), beat!.attack ?? 0, a || t), stops = !!to && !t, body = (id: string | null) => (id ? el(`thing:${id}`)?.querySelector<HTMLElement>('.yg-body') ?? null : null);
-    const meet = { x: target[0], y: to ? target[1] + (stops ? 1 : 0) * (at[1] - target[1]) * 0.42 : target[1] - up * face.h * 0.3 };
+    const hard = beat!.last ? 1 : hardness(Math.max(beat!.to_target ?? 0, beat!.to_attacker ?? 0), beat!.attack ?? 0, a || t), body = (id: string | null) => (id ? el(`thing:${id}`)?.querySelector<HTMLElement>('.yg-body') ?? null : null);
+    const top = to ? flat(court, to, to.h) : null, near = top ? (up === -1 ? top[2][1] : top[0][1]) : face.y - up * face.h * 0.42;
+    const meet = { x: target[0], y: near + (top ? up * 0.08 * (top[2][1] - top[0][1]) : 0) }; // at the edge where the two touch: both pictures stay free
     const life = (of: Side, much = 0) => {
       const [x, y] = court.project(court.life[of].x, 0, court.life[of].z);
       return much ? [{ x, y, much: Math.min(1, much / 2400) }] : [];
@@ -75,12 +77,15 @@ export function Blow() {
     const colder = /Blue-Eyes|Cyber/.test(card?.name ?? '') ? 'LIGHT' : card?.attribute === 'LIGHT' ? undefined : card?.attribute, hot = fireOf(colder);
     wounds[other] = { kind, way: up, hard, light: kind === 'breath' ? hot[1][1] : light };
     wounds[side] = { kind: 'ram', way: up === 1 ? -1 : 1, hard: hard * 0.7 };
-    const top = to ? flat(court, to, to.h) : null, stroke: Stroke = {
-      from: { x: at[0], y: at[1] + up * (to ? 0.3 : 0.2) * from.d * court.s * 0.7 }, at: to ? { x: target[0], y: target[1] } : { x: face.x, y: face.y }, w: top ? top[1][0] - top[0][0] : face.w * 0.62, h: top ? top[2][1] - top[0][1] : face.h * 1.3, way: up, meets, hard, light,
+    // The last one is dealt to the life itself, by whoever is left standing.
+    const loser = beat!.last ? endsWith(beat, board, side) : null, last = loser && lifeAt(court, loser), deals = loser === side && fight.t ? board.cards[fight.t] : card, goes = loser === 'foe' ? -1 : 1;
+    const stroke: Stroke = last ? { from: { x: court.W * (court.phone ? 0.5 : goes === -1 ? 0.4 : 0.6), y: court.phone ? last.y - goes * last.h * 1.6 : court.H * 0.5 }, at: last, w: last.w * 0.6, h: last.h * 1.3, way: goes, meets, hard, light } : {
+      from: { x: at[0], y: at[1] + up * (to ? 0.3 : 0.2) * from.d * court.s * 0.7 }, at: to ? { x: target[0], y: target[1] } : { x: face.x, y: face.y - up * face.h * 0.2 }, w: top ? top[1][0] - top[0][0] : face.w * (court.staged ? 0.44 : 0.62), h: top ? top[2][1] - top[0][1] : face.h * (court.staged ? 0.9 : 1.3), way: up, meets, hard, light,
     };
     const drawn = still() ? undefined : kind === 'slash' ? slashes(stroke) : kind === 'claws' ? rakes(stroke) : kind === 'breath' ? spits(stroke, hot) : kind === 'bite' ? snaps(stroke) : kind === 'wave' ? rolls(stroke) : kind === 'gust' ? blows(stroke, light) : kind === 'star' ? casts(stroke) : kind === 'shot' ? shoots(stroke) : undefined;
-    if (beat!.last && !still()) finishes(card, to ? { ...stroke.at, w: stroke.w, h: stroke.h } : face, meets, whole);
-    if (!still()) setNow({ key, kind, light, x: target[0], y: target[1], u, up, d: Math.max(40, Math.abs(at[1] - target[1]) / u), meets, hard, meet: Math.abs(meet.y - target[1]) / u });
+    if (last && !still()) finishes(deals, body(loser === side ? fight.t : fight.a), { x: at[0], y: at[1], w: from.w * court.s }, last, goes, meets, whole);
+    const [fx, fy, hit] = last ? [last.x, last.y, 0] : [target[0], target[1], Math.abs(meet.y - target[1]) / u];
+    if (!still()) setNow({ key, kind, light, x: fx, y: fy, u, up: last ? goes : up, d: Math.max(40, Math.abs(at[1] - target[1]) / u), meets, hard, meet: hit, big: last ? 1.5 : 0.3 + hard * 0.5 });
     ends.current?.undo();
     const { undo, goOn } = strike({
       kind, way: up, whole, meets, hard, short: to ? 0 : frontOf(court, from, side), from: body(fight.a), to: body(fight.t), falls: { from: a, to: t }, at: meet, light, pan: panOf(court, meet.x), life: to ? undefined : face, ends: !to && !!beat!.last, last: !!beat!.last, takes: [...(to ? life(other, beat!.to_target) : []), ...life(side, beat!.to_attacker)],
@@ -96,7 +101,7 @@ export function Blow() {
       <defs><radialGradient id="yg-light"><stop offset="0" stopColor="#fffdf2" /><stop offset=".3" stopColor="#fffbe8" stopOpacity=".95" /><stop offset=".55" stopColor={now.light} stopOpacity=".6" /><stop offset="1" stopColor={now.light} stopOpacity="0" /></radialGradient></defs>
       <g transform={`translate(${now.x.toFixed(1)} ${now.y.toFixed(1)}) scale(${now.u.toFixed(3)} ${(-now.u * now.up).toFixed(3)})`}>
         {now.kind === 'bolt' && lightning(now.d)}
-        <g transform={`translate(0 ${now.meet.toFixed(1)}) scale(${(0.34 + now.hard).toFixed(2)})`}><g className="yg-flare"><circle r="88" fill="url(#yg-light)" /><path className="yg-core" d={FLASH} /></g></g>
+        <g transform={`translate(0 ${now.meet.toFixed(1)}) scale(${now.big.toFixed(2)})`}><g className="yg-flare"><circle r="88" fill="url(#yg-light)" /><path className="yg-core" d={FLASH} /></g></g>
       </g>
     </svg>
   );
@@ -185,7 +190,8 @@ export function Sky() {
       if (kind === 'flood') jolt([0, 1], 10, 380); // as the two walls of it meet
       if (kind === 'hole' && !spots.length) jolt([0, 1], 10, HOLE + (cast?.shown ?? 0) - 160); // it shuts
       if (kind === 'storm' && !spots.length) [0, 170, 340].forEach((after, i) => jolt([i % 2 ? -1 : 1, 0], 6, after));
-      if (kind === 'storm') for (const at of spots.length ? spots : [middle]) whirl(at, spots.length ? 230 * court.s : court.W * 0.52, (spots.length ? 260 : 520) * court.s, Math.min(LASTS, table.beatMs * 1.7), spots.length ? 34 : 70);
+      if (kind === 'storm') for (const at of spots.length ? spots : [middle]) whirl(at, spots.length ? 250 * court.s : court.W * 0.52, (spots.length ? 260 : 520) * court.s, Math.min(LASTS, table.beatMs * 1.7), spots.length ? 30 : 60);
+      if (kind === 'storm') for (const at of spots.length ? spots : [0.24, 0.5, 0.76].map((x, i) => ({ x: court.W * x, y: middle.y + (i % 2 ? 90 : -60) * court.s }))) twister(at, (court.phone ? 520 : 360) * court.s, Math.min(at.y * 0.98 + 60 * court.s, 520 * court.s), LASTS); // a typhoon, and not a ring of dashes
     };
     const waits = after ? setTimeout(breaks, after) : undefined; // the card that does it is on its way (cast.ts)
     if (!after) breaks();

@@ -6,6 +6,9 @@ export const endPlace = (mood: Mood, tall: boolean): string | undefined => PAINT
 /** A phone held upright, where the tall ones hang. */
 export const onPhone = (): boolean => typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches;
 
+/** A phone held sideways: every band of the board has its use there (the plan in pokemon.css), and what a question says stands in the strip. */
+export const onSide = (): boolean => typeof matchMedia === 'function' && matchMedia('(min-width: 701px) and (max-height: 500px)').matches;
+
 /** Fetched while the last Prize cards are still to be taken: it stands there with the page. */
 const asked = new Set<string>();
 export function endPlacesAhead(): void {

@@ -2,7 +2,7 @@
  *  time. (Bell, coins and paper began as the recipes in the yard's `shell/src/audio/patches.ts`.) */
 import type { Cue, Palette, Room, Voice } from '../../audio';
 import type { Synth } from '../../audio/synth';
-import { pumped } from './blow';
+import { LARGE_LOAN, pumped } from './blow';
 import { calls } from './calls';
 import { nthIn } from './goes';
 import { AH, air, EH, OH, squeak, voice } from './throat';
@@ -224,7 +224,7 @@ export default {
     // What the pictures sound by themselves: a blow, a burst, Capital that is lost, Debt on its way (`Blows.tsx`). An order that does something is heard by what it does.
     const own: Record<string, Cue[] | null> = {
       blow: null, burst: null, owing: [{ voice: 'line', gain: 3 }], bill: null, throw: beat?.alone !== true ? null : list(beat.at).length ? [{ voice: 'stamp', after: 0.35 }] : [{ voice: 'slip' }], wear: null,
-      cash: null, air: beat?.good ? [{ voice: 'vent', gain: -2 }] : nth ? [{ voice: `pump${Math.min(5, 2 + nth)}`, gain: -4 }] : [{ voice: 'pump2', gain: -3 }, ...(Number(beat?.much) > 1 ? [{ voice: 'pump4', after: 0.17, gain: -3 }] : [])],
+      cash: null, air: beat?.good ? [{ voice: 'vent', gain: -2 }] : Number(beat?.much) >= LARGE_LOAN ? [{ voice: 'stamp', gain: 2 }, ...[2, 3, 4, 5].slice(0, Math.min(4, Math.ceil(Number(beat!.much) / 2))).map((k, i) => ({ voice: `pump${k}`, after: 0.1 + i * 0.13, gain: 1 }))] : nth ? [{ voice: `pump${Math.min(5, 2 + nth)}`, gain: -4 }] : [{ voice: 'pump2', gain: -3 }, ...(Number(beat?.much) > 1 ? [{ voice: 'pump4', after: 0.17, gain: -3 }] : [])],
       grow: beat?.cuts ? null : [{ voice: beat?.good === false ? 'vent' : beat?.joined || Number(beat?.ate) > 2 ? 'airl' : beat?.ate ? 'airm' : 'airs' }], home: beat?.water ? null : list(beat?.targets).length ? [{ voice: 'vent', gain: 2 }, { voice: 'back', after: 0.38, gain: 3 }] : null, join: [{ voice: 'vent', gain: -2 }, { voice: 'airm', after: 0.2 }], take: [{ voice: 'take' }], wake: null, barred: null, spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
       turn: [{ voice: 'draw' }], hurt: beat?.flies === true ? null : [{ voice: list(beat?.targets).length > 2 ? 'thump' : 'bump' }], come: null, burn: [{ voice: 'refuse' }],
     };

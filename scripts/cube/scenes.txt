@@ -1,0 +1,2 @@
+"hand=['Banefire','Electrolyze','Arc Trail'], mine=['Monastery Swiftspear'], theirs=['Llanowar Elves','Soul Warden'], colours='UR'"
+"mine=['Soul Warden','Kor Skyfisher'], theirs=['Llanowar Elves','Blade Splicer','Man-o\'-War','Hellrider'], hand=['Fumigate'], colours='WU', life=14" --line '["cast","c1","hand",[],0,false,0]'

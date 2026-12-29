@@ -477,17 +477,24 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 @keyframes kin-flutters { 0% { opacity: 1; transform: translate(var(--x0), var(--y0)) translate(calc(-1 * var(--head)), -50%) rotate(0deg) scale(calc(var(--d) * .7), .7); } 35% { opacity: 1; transform: translate(calc((var(--x0) + var(--x1)) / 2), calc(var(--y0) - var(--drop) * .5)) translate(calc(-1 * var(--head)), -50%) rotate(calc(var(--d) * 150deg)) scale(var(--d), 1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) translate(calc(-1 * var(--head)), -50%) rotate(calc(var(--d) * 330deg)) scale(var(--d), .9); } }
 .kin-strike[data-act=rises] { animation: kin-flames-up forwards cubic-bezier(.2, .7, .4, 1); }
 @keyframes kin-flames-up { 0% { opacity: 0; transform: translate(var(--x1), var(--y0)) translate(calc(-1 * var(--head)), -50%) rotate(-90deg) scale(.35); } 20% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) translate(calc(-1 * var(--head)), -50%) rotate(calc(-90deg + var(--r1))) scale(1.05, .8); } }
+.kin-strike[data-act=drifts] { animation: kin-drifts forwards cubic-bezier(.1, .6, .4, 1); }
+@keyframes kin-drifts { 0% { opacity: .8; transform: translate(var(--x0), var(--y0)) translate(-50%, -50%) scale(calc(var(--d) * .4), .4); } 40% { opacity: .5; } 100% { opacity: 0; transform: translate(var(--x1), calc(var(--y1) - var(--drop) * .8)) translate(-50%, -50%) rotate(calc(var(--d) * 50deg)) scale(calc(var(--d) * 1.25), 1.25); } }
+/* The scythe goes round the middle of its own bow. */
+.kin-strike[data-act=swings] { transform-origin: 50% 96%; animation: kin-swings forwards; }
+@keyframes kin-swings { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)) translate(-50%, -96%) scaleX(var(--d)) rotate(-128deg) scale(.8); animation-timing-function: cubic-bezier(.5, 0, .7, .6); } 14% { opacity: 1; } 72% { opacity: 1; transform: translate(var(--x1), var(--y1)) translate(-50%, -96%) scaleX(var(--d)) rotate(-4deg); animation-timing-function: cubic-bezier(.2, .5, .5, 1); } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) translate(-50%, -96%) scaleX(var(--d)) rotate(38deg); } }
+.kin-strike[data-act=grows] { transform-origin: 50% 100%; animation: kin-roots forwards; }
+@keyframes kin-roots { 0% { opacity: 1; clip-path: inset(100% -20% 0 -20%); transform: translate(var(--x1), var(--y1)) translate(-50%, -100%) scaleX(var(--d)) rotate(calc(var(--r1) * .4)) scale(.9, .55); animation-timing-function: cubic-bezier(.2, 1, .4, 1); } 42% { clip-path: inset(-5% -20% 0 -20%); transform: translate(var(--x1), var(--y1)) translate(-50%, -100%) scaleX(var(--d)) rotate(var(--r1)) scale(1); } 86% { opacity: 1; } 100% { opacity: 0; clip-path: inset(-5% -20% 0 -20%); transform: translate(var(--x1), var(--y1)) translate(-50%, -100%) scaleX(var(--d)) rotate(var(--r1)) scale(1.03); } }
 .kin-flash { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #fffdf0, color-mix(in srgb, var(--l) 75%, #fff) 28%, color-mix(in srgb, var(--l) 45%, transparent) 55%, transparent); animation: kin-flash .3s both ease-out; }
 @keyframes kin-flash { 0% { opacity: 0; scale: .25; } 12% { opacity: 1; scale: .8; } 45% { opacity: .75; } 100% { opacity: 0; scale: 1.2; } }
 /* The blow of one of the vast: it opens out of its heart, which is where it hits, and goes on the way it was thrown. The room is dark behind it. */
 .kin-giant { display: contents; }
 .kin-giant > :is(img, canvas) { position: absolute; width: var(--s); height: var(--s); max-width: none; animation: kin-giant .66s var(--after) both; }
 @keyframes kin-giant {
-  0% { opacity: 0; transform: scale(calc(var(--d) * .1), .1); filter: var(--tint, saturate(1)) brightness(2.4); animation-timing-function: cubic-bezier(.08, .8, .3, 1); }
+  0% { opacity: 0; transform: scale(calc(var(--d) * .1), .1); filter: brightness(2.4); animation-timing-function: cubic-bezier(.08, .8, .3, 1); }
   1% { opacity: 1; }
-  20% { transform: scale(var(--d), 1); filter: var(--tint, saturate(1)) brightness(1.2); }
-  54% { opacity: 1; transform: scale(calc(var(--d) * 1.05), 1.05); filter: var(--tint, saturate(1)) brightness(1); animation-timing-function: ease-in; }
-  100% { opacity: 0; transform: translateX(calc(var(--d) * var(--s) * .07)) scale(calc(var(--d) * 1.14), 1.1); filter: var(--tint, saturate(1)) brightness(.9); }
+  20% { transform: scale(var(--d), 1); filter: brightness(1.2); }
+  54% { opacity: 1; transform: scale(calc(var(--d) * 1.05), 1.05); filter: brightness(1); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translateX(calc(var(--d) * var(--s) * .07)) scale(calc(var(--d) * 1.14), 1.1); filter: brightness(.9); }
 }
 .kin-giant > i { position: absolute; border-radius: 50%; translate: -50% -50%; }
 .kin-giant-behind { width: calc(var(--s) * 1.5); height: calc(var(--s) * 1.5); background: radial-gradient(closest-side, color-mix(in srgb, var(--l) 70%, transparent), transparent); animation: kin-giant-light .6s var(--after) both; }

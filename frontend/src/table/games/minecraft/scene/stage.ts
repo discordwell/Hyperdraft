@@ -1055,6 +1055,7 @@ export class Stage {
       let up = a.up;
       let tip = 0;
       let nod = 0;
+      let rises = 0;
       const squash = [...(a.squash ?? [1, 1, 1])];
       /** So far down it lies, 0 to 1: over the way it was struck and along its lane, on the ground. Across, a body was longer than a lane is wide, and hung over its edge (29 December 2026). */
       const lays = (g: number) => {
@@ -1114,7 +1115,7 @@ export class Stage {
       if (l.gone && t >= l.gone) {
         const k = (t - l.gone) / (a.as === 'thing' ? BREAKS : fallsFor(this.pace));
         if (k >= 1) { this.live.delete(id); continue; }
-        if (l.leaves) up += l.leaves === 'up' ? k * k * 1.8 : -ease(k) * 1.5;
+        if (l.leaves) up += rises = l.leaves === 'up' ? k * k * 1.8 : -ease(k) * 1.5;
         else if (a.as !== 'thing' && l.down === undefined) lays(Math.min(1, k / LIES) ** 2); // or it lies there already
         if (l.leaves !== 'down') fade = Math.min(fade, a.as === 'thing' ? 1 - k : l.killed && t < l.down! + TOPPLES ? 1 : (1 - k) / (1 - LIES)); // not before it lies there
       }
@@ -1206,7 +1207,7 @@ export class Stage {
         at = mix(at, l.front.at, k);
         size += (l.front.size - size) * k;
         yaw += (l.front.yaw - yaw) * k;
-        up = (a.up > 0.2 ? 0.16 * k : 0) + leaps * 0.3 * size * (1 - goesOut * 0.5);
+        up = (a.up > 0.2 ? 0.16 * k : 0) + leaps * 0.3 * size * (1 - goesOut * 0.5) + rises * size;
         how = goesOut < 1 ? 'walk' : 'cheer';
         if (goesOut === 1 && !quiet) press(squash, Math.sin(Math.min(1, (t - l.front.t - FRONT.ms) / 260) * Math.PI) * (0.08 + a.weight * 0.1));
       }

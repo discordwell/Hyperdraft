@@ -462,9 +462,18 @@ it('says in a sentence what your boat did without asking you, and calls a boat a
   const guards = 'Ace guards: it takes 5 damage (3 → 0, sinks) and fires back for 4 damage (3 → 0, sinks)';
   expect(line({ kind: 'alone', label: `Your ${guards}` })).toBe('Nothing saves your Ace: it fires back for 4, which sinks Snorkel Boat');
   expect(line({ kind: 'alone', by: 'foe', label: `Their ${guards}` })).toBe(line({ kind: 'guard', by: 'foe', label: `Their ${guards}` })); // whether they could choose is theirs to know
+  // "fires back for 0, which sinks it" stood there about a Crash Boat, which sinks because it has fired (29).
+  expect(line({ kind: 'guard', by: 'foe', label: 'Their Bathyscaphe guards: it takes 4 damage (4 → 0, sinks) and fires back for 0 damage (1 → 0, sinks)' })).toBe('Silent Hunter guards with Bathyscaphe: it takes 4 and sinks');
   expect(line({ kind: 'fire', label: 'Your Echo Repeater 4 fires at contact 3: 2 damage (4 → 2)' })).toBe('You fire Echo Repeater at a dark boat');
   expect(line({ kind: 'fire', label: 'Your Echo Repeater fires at their Triton 12: 2 damage (4 → 2)' })).toBe('You fire Echo Repeater at their Triton');
   expect(line({ kind: 'launch', label: 'Launch Wolf Cub (copy 2) at Deep' })).toBe('You launch Wolf Cub at Deep');
+});
+
+// A Light Carrier let go in the middle of the sea went back into the hand without a word, and every card of the first turn is let go there (29).
+it('says where a boat can lie that is let go where it cannot', () => {
+  const says = (card: object) => game.elsewhere!(new Map([['place:depth_0', [move('launch', 'h1', { placement: 'depth_0' })]]]) as never, { ...dealt, cards: { ...dealt.cards, h1: card } } as never);
+  expect(says(boat('Light Carrier', { top: 0, floor: 0 }))).toBe('Light Carrier lies only at the Surface');
+  expect(says(boat('Coastal Raider', { top: 0, floor: 1 }))).toBe('Coastal Raider can lie from the Surface to Periscope');
 });
 
 // A mine that went off struck twice, "-5" and once more "-5", and hung on her chain unhurt meanwhile (23).
@@ -473,6 +482,7 @@ it('lets a mine strike once, and go to the boat she takes', () => {
   const step = oneStep({ by: 'foe', kind: 'end', beats: [{ kind: 'mine', target: 'm1', by: ME }, { kind: 'strike', card: 'Magnetic Mine', sources: ['m1'], targets: [ME] }, { kind: 'hurt', target: ME, n: 5 }, { kind: 'sunk', target: 'm1', card: 'Magnetic Mine' }] });
   const told = step.beats.map((raw) => beat(raw as never, before, step)!);
   expect(told[3]).toBeNull(); // she is gone with her strike, and goes down no second time
+  expect([told[0].shows, told[0].tells, told[2].tells]).toEqual(['m1', 'Magnetic Mine goes off', 'Magnetic Mine goes off']); // 5 of 25 were gone at the end of a turn, and nothing said by what (29)
   expect(told.slice(0, 3).filter((b) => b.blows?.[ME]).map((b) => [b.kind, b.blows![ME].n])).toEqual([['strike', 5]]);
   expect(told[1].set).toEqual({ 'foe.boats': [FOE] });
 });
