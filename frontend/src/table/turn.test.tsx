@@ -189,6 +189,58 @@ describe('your turn', () => {
   });
 });
 
+// 29, Minecraft: the first hand stood in the middle to be read, "End turn" was lit beside it, and one press on it ended the first turn (four tries of four, at a desk and on a phone).
+describe('while a first hand is there to be looked at', () => {
+  const big = () => document.querySelector<HTMLElement>('.t-controls .t-end');
+  const presses = () => { const b = big()!; fireEvent.pointerDown(b, { clientX: 5, clientY: 5 }); fireEvent.pointerUp(b, { clientX: 5, clientY: 5 }); fireEvent.click(b, { detail: 1, clientX: 5, clientY: 5 }); };
+  beforeEach(() => {
+    HTMLElement.prototype.animate = (() => ({ currentTime: 0, finish() {}, cancel() {}, finished: Promise.resolve() })) as unknown as typeof HTMLElement.prototype.animate;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 500, 80, 100));
+    plays({ looksAtHand: 6000, opening: 1000 });
+  });
+  afterEach(() => { delete (HTMLElement.prototype as Partial<HTMLElement>).animate; });
+  const begins = async (more: Partial<Page>, moves?: Move[]) => {
+    server.match = page([step(0)], moves, more);
+    open();
+    await waitFor(() => expect(big()).not.toBeNull());
+  };
+
+  it('the big button only lays it down, from the first moment on, and the next press at once does not end the turn', async () => {
+    await begins({});
+    expect(big()).toHaveTextContent('Begin'); // it has not come out of the deck yet
+    await later(1700);
+    expect([big()!.textContent, document.querySelector('.t-play[data-looks]')]).toEqual(['Begin', expect.anything()]);
+    presses();
+    expect(document.querySelector('.t-play[data-looks]')).toBeNull();
+    presses(); // on its way down
+    await waitFor(() => expect(big()).toHaveTextContent('End turn'));
+    presses();
+    await later(100);
+    expect(made()).toEqual([]);
+    await later(2500);
+    presses();
+    await waitFor(() => expect(made()).toEqual(['end']));
+  });
+
+  it('it goes down by itself, and a press meant for "Begin" then does not end the turn', async () => {
+    await begins({});
+    await waitFor(() => expect(big()).toHaveTextContent('End turn'), { timeout: 12_000 });
+    presses();
+    await later(100);
+    expect(made()).toEqual([]);
+  });
+
+  it('it is the same when they begin, and a key lays it down as a press does', async () => {
+    await begins({ turn: 'foe', ask: null, moving: 'foe' }, []);
+    await later(1700);
+    expect(big()).toHaveTextContent('Begin');
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(document.querySelector('.t-play[data-looks]')).toBeNull();
+    await waitFor(() => expect(big()?.textContent).not.toBe('Begin'));
+    expect(made()).toEqual([]);
+  });
+});
+
 describe('what happened', () => {
   const log = async () => {
     fireEvent.click(await screen.findByRole('button', { name: 'What happened' }));

@@ -71,16 +71,18 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 
 ## The round that cost a lost match
 
-"Round 7 cost you the most" on the last page, and that round played again ([TABLE.md](TABLE.md)). Counted on 29 December 2026 with the rules of 79786566b1, 182 fresh lost matches of all six houses (Regular against Hard, one round in four played badly), against 160 whole matches a round that the measure had not seen. Nothing was chosen on them: the bounds are Nine Fires'.
+"Round 7 cost you the most" on the last page, and that round played again ([TABLE.md](TABLE.md)). Counted on 29 December 2026 with the rules of 21ca4cd89e (before Regular and Hard were each made a step weaker), 182 fresh lost matches of all six houses (Regular against Hard, one round in four played badly), against 160 whole matches a round that the measure had not seen. The bounds are Nine Fires', nothing was chosen on these matches.
 
-| A round is named | The dearest itself | It, or one within 5 wins of 100 | Worth nothing |
-|---|---|---|---|
-| 118 (65 of 100) | 107 (84 to 95 of 100) | 112 (89 to 98) | 3 |
+| | A round is named | The dearest itself | It, or one within 5 wins of 100 | Worth nothing |
+|---|---|---|---|---|
+| **What the page names** | 40 (22 of 100) | 38 (83 to 99 of 100) | 39 (87 to 100) | 0 |
+| The measure alone | 118 (65) | 107 (84 to 95) | 112 (89 to 98) | 3 |
 
-By house, named of played, and it or one within 5: Couch Empire 13 of 22, 12. Greg's Diary 16 of 29, 16. Naptime Denial 23 of 32, 22. Naptime Tyrants 20 of 30, 18. Shadow Cats 22 of 31, 22. Snack Rush 24 of 38, 22. It takes 15 s of a core on a full machine.
+By house, named of played, and it or one within 5: Couch Empire 3 of 22, 3. Greg's Diary 5 of 29, 5. Naptime Denial 7 of 32, 7. Naptime Tyrants 11 of 30, 10. Shadow Cats 6 of 31, 6. Snack Rush 8 of 38, 8. Too few a house to say more than that none falls out. It takes 15 s of a core on a full machine.
 
-- **Each move is a choice of its own here** (`rounds` in `src/table/games/cats.py`): an answer and the cat one leads next are no line. **The round is played to its end** by Regular on both sides, their cat and who takes both: one cat put down teaches nothing.
-- **Where the better cat would really have come to no more** against the hand they held, nothing is named either (`looks_better`), so the line is there somewhat less often than the table says.
+- **"Better" has to end the round better in something one sees** (`seen_better` in `src/table/games/cats.py`): the score, or how much better the couch makes one's cats, each against theirs. The same or worse is silence. A new player saw 17 to 16 both ways, with another cat gone, and could not tell what was better about it; and whoever sees the score come out lower takes the page to be wrong. That silences 58 of the 118.
+- **Where the better cat would really have come to no more** against the hand they held, nothing is named either (`looks_better`): 20 of the 118.
+- **Each move is a choice of its own here** (`rounds`): an answer and the cat one leads next are no line. **The round is played to its end** by Regular on both sides, their cat and who takes both: one cat put down teaches nothing.
 
 ## For whoever builds on
 

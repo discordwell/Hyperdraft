@@ -201,6 +201,8 @@ export interface PkBeat {
   where?: 'deck' | 'discard';
   /** And what for: "Arven: take a Tool". Of a card that is looked at: it was the only kind there is, and has been taken. */
   sought?: string;
+  /** Evolution: for whom the deck held none, when it had one for another. Told to whoever attacks alone. */
+  lacks?: string;
   /** Of the last hand of a side that had no Basic Pokémon: so many cards the other side draws for that. */
   more?: number;
   /** Of cards off the top of the deck: none of them could be taken. */

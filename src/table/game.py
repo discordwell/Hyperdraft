@@ -123,6 +123,11 @@ class TableGame:
         """What the page calls the turn of this board, as in "Turn 4 cost you the most" (``turnName`` of the game's module on the page)."""
         return f"Turn {board['turn']}"
 
+    def seen_better(self, own: dict[str, Any], better: dict[str, Any]) -> bool:
+        """Of the two boards with which a turn may have ended, whether anybody sees that the second is the better one, without knowing the cards. Where not, the turn is
+        not named (``dearest.py``). By default any difference counts."""
+        return own != better
+
     def at_end(self, game: Any, seat: str) -> dict[str, Any]:
         """The board from the blow that ends the match on, given up too: a game with hidden cards on the table turns them over here."""
         return self.board(game, seat)

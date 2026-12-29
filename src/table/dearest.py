@@ -243,6 +243,8 @@ def look_back(setup: Setup, log: Sequence[str], side: int, rules: Optional[Table
         return None
     to = over_at(match.seen[seat], to, before)
     play_on(instead, seat, before)
+    if not rules.seen_better(match.seen[seat][to].board, instead.seen[seat][-1].board):
+        return None
     answered = rules.rounds or before.get("active") == "foe"  # one move in what both sides do
     if answered and not looks_better(match, instead, log, seat, to, dearest.seed):
         return None

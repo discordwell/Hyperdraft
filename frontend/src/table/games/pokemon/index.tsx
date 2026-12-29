@@ -330,8 +330,8 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     const left = (id: string, n: number) => { const had = (was(id)?.hp_left ?? 0) + 10 * (n - (id === step.targets[0] ? 1 : 0)); return `${had}\u00a0→\u00a0${Math.max(0, had - 10 * n)}\u00a0HP`; };
     return `puts ${all} damage counter${all > 1 ? 's' : ''}: ${Object.entries(put).map(([id, n]) => `${n} on ${was(id)?.name} (${left(id, n)})`).join(', ')}${andFalls}`;
   }
-  const lacks = beats.find((b) => b.kind === 'nothing' && b.sought)?.sought; // "For Duskull and Pidgey": Evolution found one for the other
-  const nothing = lacks ? `, with none in the deck ${lacks[0].toLowerCase()}${lacks.slice(1)}` : beats.some((b) => b.kind === 'nothing' || (b.kind === 'look' && b.missed)) ? ', which finds nothing' : '';
+  const lacks = beats.find((b) => b.lacks)?.lacks; // "Duskull and Pidgey": Evolution found one for the other
+  const nothing = lacks ? `, with none in the deck for ${lacks}` : beats.some((b) => b.kind === 'nothing' || (b.kind === 'look' && b.missed)) ? ', which finds nothing' : '';
   const held = beats.find((b) => b.held), off = held ? `: ${was(held.held)?.name} lets no damage through` : '';
   const tail = `${moved ? `: ${moved}` : hits.length ? `: ${hits.join(', ')}` : off}${moved || hits.length ? andFalls : falls && `: ${falls}`}`;
   // What goes from the discard pile into the deck, all of it with the last answer: "They choose: Done" was their Super Rod (2026-12-29).
@@ -364,11 +364,11 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
       if (moved) return `moves ${moved}${andFalls}`;
       const paid = /^Discard (.*?) from .*: (\d+ more)$/.exec(step.label);
       const struck = beats.find((b) => b.kind === 'strike' && b.name);
-      if (paid) return struck && hits.length ? `attacks with ${struck.name}${tail}` : `discards ${paid[1]} for ${paid[2]}`; // Hail Blade, one by one; the last brings the blow, and the last page told only of the Energy (2026-12-29)
+      if (paid) return `discards ${paid[1]} for ${paid[2]}${struck && hits.length ? `, and ${struck.name} strikes${tail}` : ''}`; // Hail Blade, one by one; the last brings the blow: the last page told only of the Energy, then the list left the last Energy out, and 180 did not add up (2026-12-29)
       const did = step.label.replace(/ \((?:Active|Bench \d+)\)/g, '').replace(/\btheir\b/g, step.by === 'foe' ? 'your' : 'their'), fresh = came; // "They hit their Kirlia" was yours (2026-12-29)
       if (/^Put .* on the Bench$/.test(did)) return step.kind === 'part' ? '' : `puts ${fresh.length ? counted(fresh) : did.slice(4, -13)} on the Bench`; // all that come with the last answer: one of two was left out (2026-12-28)
       if (step.kind === 'pick' && !at && fresh.length) return `puts ${counted(fresh)} on the Bench`; // several alike, taken at once
-      if (/^Evolve /.test(did) && at) return `evolves ${at} into ${card(step.targets[0])?.name}`;
+      if (/^Evolve /.test(did) && at) return `evolves ${at} into ${card(step.targets[0])?.name}${nothing}`;
       const given = /^(?:Attach )?(.* Energy) to (.*)$/.exec(did);
       if (given) return `attaches ${given[1]} to ${given[2]}`;
       if (did.startsWith('Shuffle back ')) return `shuffles${did.slice(7)}`;
