@@ -32,6 +32,7 @@ def test_every_games_wiki_leads_where_it_says(game):
     made = json.loads(get_entries(game).body)
     assert entries.faults(made) == []
     assert made["cards"] and made["decks"] and made["words"] and made["signs"] and made["asks"] and all(s["head"] for part in made["how"].values() for s in part)
+    assert [p["name"] for p in made["plans"] if not p.get("begins")] == [], "each way to win has the cards it begins with beside it: one stood on an empty sheet (2026-12-29)"
     signs = {s["sign"] for s in made["signs"]}
     assert game == "clankers" or not {(a["q"], m) for a in made["asks"] for m in re.findall(r"(?<!\[)\[[^\[\]|]+\](?!\])", a["q"] + a["a"]) if m not in signs}
 
