@@ -119,6 +119,8 @@ export interface Deck {
   side?: string | null;
   /** The pictures of the five cards that make it, its face in the middle. */
   makes?: string[];
+  /** What Hard puts beside this one, by the toss, where nobody has chosen the other deck. */
+  answers?: string[];
 }
 
 export type Level = 'regular' | 'hard';

@@ -39,6 +39,7 @@ class Deck:
     side: Optional[str] = None  # a game whose seats differ (SCP): which one this deck plays
     makes: tuple[str, ...] = ()  # the pictures of the five cards that make it, its face in the middle: they fan out on the door
     across: str = ""  # the same sentence to whoever plays against it, where "you" and "they" change places
+    answers: tuple[str, ...] = ()  # what Hard puts beside this one, by the toss, where nobody has chosen the other deck. None: the level changes nothing about the decks
 
 
 @dataclass(frozen=True)
