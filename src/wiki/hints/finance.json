@@ -4,7 +4,7 @@
   "You can also borrow, on each Trader of yours until its Credit is used up. Each Debt gives you 1 Cash now, and the Trader has 1 more Attack while the Debt is there. You can play cards, borrow and attack in any order.",
   "You attack once a turn, with any Traders that did not come this turn. Your opponent may put one blocker in front of each, and the two damage each other. An unblocked attacker takes its Attack off their Capital. Whoever attacked cannot block until your next turn.",
   "When you end your turn you pay the Rate, from 0 to 3 Capital, for every Debt you have. This repeats every turn until you pay the Debt back, for 1 Cash each. You can do so from the next turn on. The flags over the street show the Rate of today and the next three days.",
-  "The hard part is how much to borrow. When a Trader dies, its owner loses 1 Capital for each Debt on it. Attacks take about half of all Capital lost, Debt most of the rest. A match often lasts about seven turns each."
+  "The hard part is how much to borrow. When a Trader dies or goes back to a hand, its owner loses 1 Capital for each Debt on it. Attacks take about half of all Capital lost, Debt most of the rest. Most matches last four to twelve turns each, and some are over in the third."
  ],
  "ways": [
   {
@@ -20,7 +20,8 @@
   {
    "name": "Put Debt on their Traders",
    "lines": [
-    "In Bear Raid, bet against a Trader with [Weasel], put [Toxic Loan] on it and destroy it with [Foreclose]. For 4 Cash that takes 7 Capital. In The Deep End, [Loan Shark] takes 1 Capital for every Debt they get, so a [Poison Pill] that hits three attackers takes 9."
+    "In Bear Raid, bet against a Trader with [Weasel], put [Toxic Loan] on it and destroy it with [Foreclose]. For 4 Cash that takes 7 Capital.",
+    "In The Deep End, [Loan Shark] takes 1 Capital for every Debt they get, so a [Poison Pill] that hits three attackers takes 9."
    ],
    "cards": [
     "Weasel",
