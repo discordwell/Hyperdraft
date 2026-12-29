@@ -416,8 +416,8 @@ function show(beat: Beat, s: Stage) {
       run(el?.closest('.kin-spot'), [{ zIndex: 6 }, { zIndex: 6 }], { duration: moved.ms });
       const mouth = { ...from, x: from.x + d * from.w * 0.22, y: from.y - from.h * 0.12 };
       const giant = b.on && b.force ? giantOf(cardOf(b.id), board.cards[b.form ?? '']) : undefined;
-      const goes = giant ? flying.filter((t) => !/^(at|close|burst)$/.test(t.act) && (!/^(wash|rise)$/.test(t.act) || isPainted(t.sprite))) : flying; // where it lands there is one painting, and nothing beside it
-      s.add(<>{goes.map((t, i) => { const How = isPainted(t.sprite) && t.act !== 'burst' ? Strike : Throw; return <How key={i} t={t} from={mouth} to={to} unit={unit * (to.h < 170 * unit ? 0.62 : 1)} d={d} lands={lands} f={f} only={!!giant} />; })}</>, lands + 900);
+      const goes = giant ? flying.filter((t) => !/^(at|close|burst)$/.test(t.act) && (!/^(wash|rise)$/.test(t.act) || isPainted(t))) : flying; // where it lands there is one painting, and nothing beside it
+      s.add(<>{goes.map((t, i) => { const How = isPainted(t) ? Strike : Throw; return <How key={i} t={t} from={mouth} to={to} unit={unit * (to.h < 170 * unit ? 0.62 : 1)} d={d} lands={lands} f={f} only={!!giant} />; })}</>, lands + 900);
       if (giant) {
         const at = { x: to.x - d * to.w * 0.2, y: to.y - to.h * 0.06 }, room = s.room?.getBoundingClientRect();
         const size = Math.min((620 + 360 * f) * unit, (room?.width ?? Infinity) * 0.95), body = s.thing(b.on)?.body;
@@ -452,7 +452,7 @@ function show(beat: Beat, s: Stage) {
       const light = COLOURS[cardOf(b.id)?.gives?.[0] ?? 'any'];
       const n = Math.round(4 + 12 * f) + (b.last ? 4 : 0);
       // A painted strike has the moment to itself: no paper star over it, and its number a blink later.
-      const drawn = !!b.struck && !b.more && (BLOWS[b.how ?? ''] ?? []).some((t) => typeof t !== 'string' && t.act !== 'burst' && t.act !== 'back' && isPainted(t.sprite));
+      const drawn = !!b.struck && !b.more && (BLOWS[b.how ?? ''] ?? []).some((t) => typeof t !== 'string' && t.act !== 'back' && isPainted(t));
       const striker = cardOf(b.striker), giant = !!b.struck && !b.more && !!giantOf(striker, board.cards[striker?.form ?? '']), after = giant ? GIANT_FIRST : drawn ? 95 : 0;
       s.add(<>
         {!drawn && !giant && <Crack x={hit.x} y={hit.y} size={(110 + 210 * f) * unit * (h < 170 * unit ? 0.6 : 1)} turn={jitter(b.n ?? 1, at.x) * 60} colour={b.struck ? '#ffd66b' : light} />}
@@ -727,7 +727,7 @@ function show(beat: Beat, s: Stage) {
       run(swallower?.closest('.kin-spot'), [{ zIndex: 6 }, { zIndex: 6 }], { duration: moved.ms });
       s.add(<Again of={gone.body} at={gone} className="kin-swallowed" style={{ animationDuration: `${bites}ms` } as CSSProperties} />, bites);
       s.add(<>
-        <Throw t={JAWS} from={by} to={gone} unit={unit} d={d} lands={bites - 70} />
+        <Strike t={JAWS} from={by} to={gone} unit={unit} d={d} lands={bites - 70} f={0.45} />
         <Scraps x={gone.x} y={gone.y} floor={gone.y + gone.h / 2} d={-d * 0.5} n={11} reach={120 * unit} size={14 * unit} colours={[BLANK, '#fffaf0', COLOURS[cardOf(b.by)?.gives?.[0] ?? 'leaf']]} delay={bites} />
         <span className="kin-belly" style={{ left: px(by.x), top: px(by.y + by.h * 0.1), '--s': px(Math.min(by.w, by.h) * 0.9), '--l': '#ffe9a0', animationDelay: `${moved.ms - 60}ms` } as CSSProperties} />
       </>, bites + 1100);

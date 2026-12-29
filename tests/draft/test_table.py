@@ -434,6 +434,14 @@ def test_a_borrowed_creature_says_until_when():
     assert lent("Claim the Firstborn", "Soul Warden") == "end" and lent("Sower of Temptation") == "Sower of Temptation"
 
 
+# Met by a program that played real matches, 2026-12-29: once Keiga had died no board of that match could be drawn any more (KeyError: 'for good').
+def test_a_creature_taken_for_good_is_yours_and_says_nothing_of_going_back():
+    s = Scene(mine=["Keiga, the Tide Star"], hand=["Doom Blade"], theirs=["Soul Warden"], colours="B").cast("Doom Blade", "Keiga, the Tide Star")
+    t = Table(s)
+    taken = t.board["cards"][t.named("Soul Warden")]
+    assert t.named("Soul Warden") in t.board["you"]["creatures"] and "lent" not in taken and "goes back" not in taken.get("keywords", [])
+
+
 # Three players in two rounds (2026-12-28 and 29) called it a fault that Smuggler's Copter, "you may draw a card", drew by itself and then asked what goes.
 def test_whether_one_draws_and_discards_is_asked():
     t = Table(Scene(mine=["Smuggler's Copter", "Vorstclaw"], colours="B"))
