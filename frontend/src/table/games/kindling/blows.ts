@@ -1,6 +1,4 @@
 /** Every attack by its name: how the creature moves, and what goes at the enemy. */
-import type { Need } from './types';
-
 export type Motion = 'cast' | 'charge' | 'pounce' | 'rear' | 'swing' | 'spin' | 'dive' | 'sneak' | 'hop' | 'shake' | 'stretch';
 export type Act =
   /** From its mouth to the enemy, in an arc. */
@@ -19,8 +17,8 @@ export type Act =
   | 'wash'
   | 'beam';
 export type Sprite =
-  | Need | 'drop' | 'star' | 'puff' | 'gear' | 'bolt' | 'thorn' | 'note' | 'root' | 'claws' | 'paw' | 'ring' | 'scythe'
-  | 'jaw' | 'web' | 'needle' | 'feather' | 'coin' | 'mask' | 'zz' | 'lash' | 'confetti' | 'blade' | 'petal' | 'wave';
+  | 'ember' | 'rain' | 'leaf' | 'sun' | 'moon' | 'drop' | 'star' | 'puff' | 'gear' | 'bolt' | 'thorn' | 'note' | 'root' | 'claws' | 'paw' | 'ring' | 'scythe'
+  | 'jaw' | 'web' | 'needle' | 'feather' | 'coin' | 'mask' | 'lash' | 'confetti' | 'blade' | 'petal' | 'wave';
 
 export interface Thrown {
   act: Act;
@@ -86,7 +84,7 @@ export const BLOWS: Record<string, [Motion, ...Thrown[]]> = {
   Pickpocket: ['sneak', t('back', 'star', 2, 50, '#fff0c4', { arc: 80 })],
   Boo: ['stretch', t('burst', 'ring', 2, 230, MOON)],
   'Borrowed Face': ['spin', t('at', 'mask', 1, 200, '#fbf1d9')],
-  Doze: ['cast', t('fly', 'zz', 5, 56, '#8fb8f0', { arc: 110, spread: 110 })],
+  Doze: ['cast', t('fly', 'puff', 5, 56, '#8a94b8', { arc: 110, spread: 110 })],
   Forget: ['stretch', t('wash', 'puff', 9, 210, '#8a94b8'), t('burst', 'star', 7, 34, PALE)],
   Shake: ['shake', t('fly', 'note', 4, 44, EMBER, { arc: 90, spread: 90 })],
   Shriek: ['stretch', t('burst', 'ring', 3, 260, EMBER)],
