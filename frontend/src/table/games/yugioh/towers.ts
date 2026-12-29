@@ -3,7 +3,7 @@
  *  (element.ts), and all that stands there jumps. */
 import { fromNow, still } from '../../kit/motion';
 import { cracks } from './cracks';
-import { appears, erupts, lightOf } from './element';
+import { appears, erupts, lightOf, strikesLast } from './element';
 import { chips, dust, footOf, jolt } from './grit';
 import type { Block, Court } from './layout';
 import { paintingOf } from './paintings';
@@ -45,6 +45,8 @@ export function towers(block: HTMLElement, body: HTMLElement, from: DOMRect | nu
     { ...pose(x, y, from ? from.width / wide : 1.03), easing: 'cubic-bezier(.25, .1, .3, 1)' }, { ...pose(aside, -high, UP - 0.03), offset: part * OVER, easing: 'ease-in-out' }, { ...pose(0, -high, UP), offset: part * DOWN, easing: 'cubic-bezier(.7, 0, 1, .7)' },
     { ...pose(0, 0, 1), offset: part, easing: 'ease-out' }, { ...pose(0, 3 * s, 1.075, 0.89), offset: part + (1 - part) * 0.22, easing: 'ease-in-out' }, { ...pose(0, -2 * s, 0.988, 1.022), offset: part + (1 - part) * 0.6 }, pose(0, 0, 1),
   ], { duration: ms }));
+  const painting = card.art ? paintingOf(card.art) : null;
+  if (painting) fromNow(body.animate([{ opacity: 1 }, { opacity: 1, offset: part * 0.16 }, { opacity: 0, offset: part * 0.3 }, { opacity: 0, offset: part * 0.93 }, { opacity: 1, offset: part * 0.97 }, { opacity: 1 }], { duration: ms })); // it is the figure until it falls
   // Its shadow is on the floor before it is, and grows darker as it falls.
   for (const own of body.querySelectorAll('.yg-shade')) fromNow(own.animate([{ opacity: 0 }, { opacity: 0, offset: 0.98 }, { opacity: 1 }], { duration: air }));
   const lies = document.createElement('i'), night = document.createElement('i');
@@ -59,7 +61,6 @@ export function towers(block: HTMLElement, body: HTMLElement, from: DOMRect | nu
     lies.remove();
     night.remove();
   };
-  const painting = card.art ? paintingOf(card.art) : null;
   if (painting) appears(court, painting, at, lightOf(card), ms, part);
 }
 
@@ -100,8 +101,9 @@ export function quakes(court: Court, block: HTMLElement, { x, z, w }: Block, car
   ebbs.onfinish = ebbs.oncancel = () => wells.remove();
 }
 
-/** The blow that ends the match: the court falls dark, whoever strikes it stands over all of it, and goes down with it into what it meets. */
-export function finishes(card: Card | undefined, at: { x: number; y: number; w: number; h: number }, meets: number, whole: number): void {
+/** The blow that ends the match: the court falls dark, and whoever strikes stands as tall as it beside the life and strikes that. `from`: where its stone is, which
+ *  is not seen until it is over. Without its painting the stone strikes. */
+export function finishes(card: Card | undefined, body: HTMLElement | null, from: { x: number; y: number; w: number }, at: { x: number; y: number; w: number; h: number }, way: -1 | 1, meets: number, whole: number): void {
   const court = document.querySelector('.yg-court'), base = court?.getBoundingClientRect();
   if (!court || !base || typeof court.animate !== 'function') return;
   const night = document.createElement('i'), lit = document.createElement('i'), all = whole + 260;
@@ -111,8 +113,10 @@ export function finishes(card: Card | undefined, at: { x: number; y: number; w: 
   court.append(lit);
   const goes = fromNow(night.animate([{ opacity: 0, easing: 'ease-out' }, { opacity: 1, offset: (meets * 0.45) / all }, { opacity: 1, offset: (meets + 90) / all, easing: 'ease-in' }, { opacity: 0 }], { duration: all, fill: 'both' }));
   goes.onfinish = goes.oncancel = () => night.remove();
-  const flashes = fromNow(lit.animate([{ opacity: 0 }, { opacity: 0, offset: 0.001 }, { opacity: 0.6, offset: 0.08 }, { opacity: 0 }], { duration: 420, delay: meets - 20, fill: 'both' }));
+  const flashes = fromNow(lit.animate([{ opacity: 0 }, { opacity: 0, offset: 0.001 }, { opacity: 0.34, offset: 0.1 }, { opacity: 0 }], { duration: 260, delay: meets - 20, fill: 'both' }));
   flashes.onfinish = flashes.oncancel = () => lit.remove();
   const painting = card?.art ? paintingOf(card.art) : null;
-  if (painting) appears(court, painting, new DOMRect(base.left + at.x - at.w / 2, base.top + at.y - at.h / 2, at.w, at.h), lightOf(card), whole, meets / whole);
+  if (!painting) return;
+  strikesLast(court, painting, lightOf(card), from, at, way, whole, meets / whole);
+  if (body) fromNow(body.animate([{ opacity: 1 }, { opacity: 0, offset: 0.05 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], { duration: whole + 900 }));
 }

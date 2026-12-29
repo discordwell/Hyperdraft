@@ -65,6 +65,35 @@ export function slashes(s: Stroke): () => void {
   }, Math.min(1.5, window.devicePixelRatio || 1));
 }
 
+/** A typhoon: a funnel of wind and water that stands with its foot on `at`, leans this way and that, and is gone upwards. */
+export function twister(at: Point, wide: number, high: number, ms: number): () => void {
+  const strands = Array.from({ length: 96 }, () => ({ up: Math.random() ** 0.75, a: between(0, Math.PI * 2), long: between(0.5, 1.6), thick: between(0.5, 1.7), fast: between(0.8, 1.25), colour: ['#f7ecd0', '#d8c39a', '#c5ecfb', '#5cb4e4', '#ffffff'][Math.floor(Math.random() * 5)] }));
+  return paints('chips', at.x, at.y + high * 0.08, wide * 1.5, high * 1.2, ms, (to, now) => {
+    const t = now / ms, grows = 1 - (1 - clamp(t / 0.24)) ** 2, goes = clamp((t - 0.68) / 0.32), tall = high * grows, seen = clamp(t / 0.1) * (1 - goes);
+    const leans = (u: number) => Math.sin(now * 0.007 + u * 2.6) * wide * 0.1 * u, reaches = (u: number) => wide * (0.06 + 0.42 * u ** 1.4) * (0.6 + 0.4 * grows) * (1 + goes * 0.35), foot = (u: number) => -high * 0.08 - u * tall - goes * high * 0.12;
+    to.beginPath(); // the body of it, seen through
+    for (let i = 0; i <= 12; i++) to.lineTo(leans(i / 12) - reaches(i / 12), foot(i / 12));
+    for (let i = 12; i >= 0; i--) to.lineTo(leans(i / 12) + reaches(i / 12), foot(i / 12));
+    const body = to.createLinearGradient(-wide * 0.4, 0, wide * 0.4, 0);
+    for (const [k, colour] of [[0, 'rgb(236 222 190 / 0)'], [0.25, 'rgb(236 222 190 / .55)'], [0.55, 'rgb(150 200 226 / .5)'], [1, 'rgb(90 120 150 / 0)']] as const) body.addColorStop(k, colour);
+    to.globalAlpha = seen;
+    to.fillStyle = body;
+    to.fill();
+    to.lineCap = 'round';
+    for (const front of [false, true]) for (const s of strands) {
+      const a = s.a + now * 0.011 * s.fast * (1.5 - s.up * 0.8);
+      if (Math.sin(a + s.long / 2) > 0 !== front) continue;
+      const wideThere = reaches(s.up);
+      to.globalAlpha = seen * (front ? 0.95 : 0.3);
+      to.strokeStyle = s.colour;
+      to.lineWidth = Math.max(1, s.thick * wide * 0.012 * (0.5 + s.up));
+      to.beginPath();
+      to.ellipse(leans(s.up), foot(s.up), wideThere, wideThere * 0.3, 0, a, a + s.long);
+      to.stroke();
+    }
+  });
+}
+
 /** Claws: four at once, the outer ones a moment later. */
 export function rakes(s: Stroke): () => void {
   const { at, w, h, way, meets, hard, light } = s, r = room(s, 1.3), begins = Math.max(0, meets - 95), lasts = 260;
