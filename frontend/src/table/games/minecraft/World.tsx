@@ -224,13 +224,17 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
 
 // ── the ground ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** What the card (or the thing to craft) that one looks at still lacks, and this lane of yours gives: now, or if none does now, the next time you dig
+/** What the card (or the thing to craft) that one looks at still lacks. A finger that touches one it cannot pay for is told so there. */
+function useLack({ you }: McBoard): Mats {
+  const { raised, hold, looking, notes, card } = usePlay<McBoard>(), id = raised ?? hold?.source ?? looking?.id ?? notes?.at?.replace(/^thing:/, '') ?? '';
+  return lacks(you, you.crafts?.[id] ?? (you.hand.includes(id) ? card(id)?.cost : undefined));
+}
+
+/** What of that this lane of yours gives: now, or if none does now, the next time you dig
  *  there. Four of five cards wanted redstone for five turns, and where it comes from stood small over the cave and nowhere else (2026-12-24). */
-function useSought(who: Who, { lanes, you }: McBoard, n: number): Stuff[] {
-  const { raised, hold, looking, notes, card } = usePlay<McBoard>();
-  const id = raised ?? hold?.source ?? looking?.id ?? notes?.at?.replace(/^thing:/, '') ?? ''; // a finger that touches one it cannot pay for is told so there
+function useSought(who: Who, board: McBoard, n: number): Stuff[] {
+  const lack = useLack(board), { lanes } = board, now = lanes[n].you;
   if (who === 'foe') return [];
-  const lack = lacks(you, you.crafts?.[id] ?? (you.hand.includes(id) ? card(id)?.cost : undefined)), now = lanes[n].you;
   return STUFFS.filter((s) => lack[s] && (now.gives[s] || (now.gives_deeper?.[s] && !lanes.some((l) => l.you.gives[s]))));
 }
 
@@ -253,11 +257,15 @@ function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard;
     </span>
   );
   // what lies in your rock is part of it: pressed there, nothing came of it (29 December 2026)
-  if (who === 'you') return <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says}>{holds(box.width / 2, box.height / 2)}</Spot>;
+  // On a wide screen it hangs at the gate, on the base's side of it and on the line of the numbers, and covers nobody: it lay on the chest of whoever stood in the lane, and their half of
+  // it was too short for four (29 December 2026; the other way tried, two ranks with numbers over the heads of the hind one, was worse).
+  const line = places.line(n), [gate] = places.cam.project(places.L.spot(n, who === 'you' ? 0 : 1, 0.9)), wide = Math.max(16, box.width * 0.35) * 2.3, side = who === 'you' ? -1 : 1;
+  const hangs = line === null ? null : { left: gate + side * (wide / 2 + 3), top: line - 5 };
+  if (who === 'you') return <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says}>{hangs ? holds(hangs.left - box.left, hangs.top - box.top) : holds(box.width / 2, box.height / 2)}</Spot>;
   return (
     <>
       <i className="mc-pile" style={{ left: box.left - x, top: box.top - y, width: box.width, height: box.height }} data-say={says} />
-      {holds(box.left + box.width / 2 - x, box.top + box.height / 2 - y)}
+      {hangs ? holds(hangs.left - x, hangs.top - y) : holds(box.left + box.width / 2 - x, box.top + box.height / 2 - y)}
     </>
   );
 }
@@ -305,6 +313,9 @@ function useRefuses(): readonly string[] {
   return notes?.at ? table.moves.find((m) => m.why_not === notes.words && notes.at === `thing:${m.source}`)?.targets ?? [] : [];
 }
 
+/** Of a lane as a place for a card this is what must be seen: your half of it. The rest, with their base, may lie under the card one has taken up. */
+const Core = ({ box }: { box: Box }) => <i data-core="" className="mc-core" style={useBox(box)} />;
+
 function Lane({ n, board, places }: Standing & { n: number }) {
   const lane = board.lanes[n];
   const refuses = useRefuses();
@@ -314,6 +325,7 @@ function Lane({ n, board, places }: Standing & { n: number }) {
   const torch = places.round(places.torch(n), 12, 24 * (places.phone ? 0.85 : 1));
   return (
     <Spot name={`lane${n}`} className="mc-lane" box={around(places.laneBox(n), places.laneBox(n, mid, 1), ...theirs.map((q) => places.squareBox('foe', q)))} label={`The ${lane.name}, ${lane.lit ? 'lit' : 'dark'}`}>
+      <Core box={places.laneBox(n, 0.12, mid)} />
       <Spot name={`base${n}`} box={around(places.laneBox(n, mid, 1), ...theirs.map((q) => places.squareBox('foe', q)))} label={`Their base down the ${lane.name}`}>
         <Gives who="foe" n={n} board={board} places={places} />
         {theirs.map((q) => <Square key={q} who="foe" q={q} board={board} places={places} />)}
@@ -343,12 +355,12 @@ const comesFrom = (stuff: Stuff, crafts?: Side['crafts']): string => [
 ].filter(Boolean).join(' ');
 
 function Purse({ who }: { who: Who }) {
-  const { board } = usePlay<McBoard>();
+  const { board } = usePlay<McBoard>(), lack = useLack(board!);
   // yours have their places; of theirs only what there is
   return (
     <div className="mc-purse" data-who={who}>
       {STUFFS.filter((s) => who === 'you' || board.foe.materials[s] > 0).map((s) => (
-        <span key={s} className="mc-niche" data-of={s} data-say={comesFrom(s, board[who].crafts)}><Stat of={`${who}.materials.${s}`} className="mc-stuff" floats={false} label={`${who === 'you' ? 'Your' : 'Their'} ${s}`}><Bit of={s} /></Stat></span>
+        <span key={s} className="mc-niche" data-of={s} data-lacks={who === 'you' && lack[s] ? '' : undefined} data-say={comesFrom(s, board[who].crafts)}><Stat of={`${who}.materials.${s}`} className="mc-stuff" floats={false} label={`${who === 'you' ? 'Your' : 'Their'} ${s}`}><Bit of={s} /></Stat></span>
       ))}
     </div>
   );
@@ -727,6 +739,12 @@ const TO_BED = 320;
 /** Whoever strikes the last blow stays at it too. */
 const ONTO_LAST = LAST_MS.flies + 60;
 
+/** The card a spell flies out of goes with it, and is gone long before it lands: it stood before the Bed it blew up (29 December 2026). */
+function spends(card: Element): void {
+  card.animate?.([{ scale: 1 }, { scale: 1.07, offset: 0.25 }, { scale: 0 }], { duration: still() ? 1 : 240, easing: 'ease-in', fill: 'forwards' });
+  card.parentElement?.querySelector('.t-announce-words')?.animate?.([{ opacity: 0 }], { duration: still() ? 1 : 90, fill: 'forwards' });
+}
+
 /** Tells the scene what happens: the opponent's moves come as beats, your own as steps. */
 function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLDivElement>) {
   const { table, el } = usePlay<McBoard>();
@@ -749,8 +767,9 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     }
     else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source), beatMs);
     else if (beat.kind === 'cast' && beat.source && own.current) { // from the card, which is held up over the land or lies in your hand
-      const card = document.querySelector(`.t-announce-card[data-card="${CSS.escape(beat.source)}"] .t-announce-face`) ?? el(`thing:${beat.source}`);
-      stage.sends(middle(own.current, card) ?? board![coming?.by ?? 'you'].id, beat.targets!, SPELLS[beat.spell as string] ?? SPELL, beatMs);
+      const shown = document.querySelector(`.t-announce-card[data-card="${CSS.escape(beat.source)}"] .t-announce-face`);
+      stage.sends(middle(own.current, shown ?? el(`thing:${beat.source}`)) ?? board![coming?.by ?? 'you'].id, beat.targets!, SPELLS[beat.spell as string] ?? SPELL, beatMs);
+      if (shown) spends(shown);
       if (beat.spell === 'Drag to the Dark') stage.leaves(at!, 'down');
     }
     else if (beat.kind === 'reaches' && beat.source) stage.sends(beat.source, beat.targets!, beat.good ? MENDS : SAPS, beatMs);

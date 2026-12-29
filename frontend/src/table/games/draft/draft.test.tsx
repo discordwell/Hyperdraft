@@ -195,9 +195,10 @@ it('"Play Ada" keeps its word until the match is there', async () => {
 });
 
 // 2026-12-24: after a win 23 cards lay there alike, and 22 of them he could not pay for.
-it('of the cards one may choose after a win those one can pay for come first, and the others are pale', () => {
+it('of the cards one may choose after a win those one can pay for lie there as cards, and the others beside them by name', () => {
   const { container } = render(<Spoils run={settled({ phase: 'spoils', deck: { spells: ['Shock'], lands: { R: 9, W: 8 } }, spoils: { name: 'Ada', cards: ['Opt', 'Shock', 'Terminate', 'Figure', 'Golem'] } })} does={vi.fn()} show={vi.fn()} />);
-  expect([...container.querySelectorAll<HTMLElement>('.dr-pack-card')].map((el) => el.dataset.card + (el.dataset.pale === undefined ? '' : ', pale'))).toEqual(['Shock', 'Figure', 'Golem', 'Opt, pale', 'Terminate, pale']);
+  const named = (of: string) => [...container.querySelectorAll<HTMLElement>(of)].map((el) => el.dataset.card);
+  expect([named('.dr-pack-card'), named('.dr-others .dr-line')]).toEqual([['Shock', 'Figure', 'Golem'], ['Opt', 'Terminate']]);
   const can = (cost: string) => pays({ ...cards.Bolt, cost }, { W: 8, R: 9, U: 0 });
   expect([['{U/R}', '{X}{R}', '', '{U/P}'].every(can), ['{G/U}', '{R}{G}'].some(can)]).toEqual([true, false]);
 });
@@ -207,9 +208,9 @@ it('the card won last lies in its place beside the deck, and gives it up to the 
   const { container } = render(<Spoils run={settled({ phase: 'spoils', spoils: { name: 'Cleo', cards: ['Golem', 'Bolt'] } })} does={vi.fn()} show={vi.fn()} />);
   const place = () => [container.querySelector<HTMLElement>('.dr-first [data-card]')?.dataset.card, container.querySelector<HTMLElement>('.dr-first [data-say]')!.dataset.say];
   const press = (name: string) => { now += DEAF_MS + 1; tap(container.querySelector<HTMLElement>(`[data-card="${name}"]`)!, 'mouse', 5); };
-  expect(place()).toEqual(['Titan', expect.stringMatching(/^The card you take here takes the place of Titan/)]);
+  expect(place()).toEqual(['Titan', expect.stringMatching(/^The card you take here lies in your first hand from the next match on, as an eighth card\. Titan makes room for it/)]);
   press('Golem');
-  expect(place()).toEqual(['Golem', expect.stringMatching(/^Golem takes the place of Titan.*Titan is yours to put into your deck\.$/)]);
+  expect(place()).toEqual(['Golem', expect.stringMatching(/^Golem lies in your first hand.*Titan makes room for it, and may go into your deck\.$/)]);
   press('Golem');
   expect(place()[0]).toBe('Titan');
 });
@@ -297,9 +298,12 @@ it('on a phone the whole pack lies there by name, a finger sees a card large bef
   touch(tile('Elf'));
   touch(tile('Elf'));
   expect([large(), tiles()]).toEqual([undefined, ['Knight', 'Dragon', 'Elf, taken', 'Drake']]);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 10, top: 10, right: 110, bottom: 150, width: 100, height: 140, x: 10, y: 10 } as DOMRect);
+  vi.stubGlobal('DOMRect', class { constructor(public left = 0, public top = 0, public width = 0, public height = 0) {} });
   touch(tile('Drake'));
   touch(document.querySelector('[data-large]')!);
   expect(tiles()).toEqual(['Knight', 'Dragon', 'Elf, taken', 'Drake, taken']);
+  expect(document.querySelector('.dr-flight > .mx-face')).not.toBeNull(); // it flies as the card it is: without the clothes of one a black box flew there
 });
 
 // Two who filmed it, 2026-12-29: at every change of turns the blind first showed the name of whose turn was over.
@@ -322,4 +326,18 @@ it('the end of a match in a draft names what comes next, and only the match that
     return game.after!({ run: 'r', id, over: { won } } as never)!.word;
   };
   expect([next([0, 0], true), next([1, 0], false), next([1, 1], true), next([1, 0], true, 'm0')]).toEqual(['Take a card', 'Back to the table', 'To the end', 'Back to the table']);
+});
+
+// 2026-12-29: the large button was dead until two cards were taken, and said nothing.
+it('pressed too early the button of the pick says what is still to be done', async () => {
+  answer = picking(1, [], ['Knight', 'Dragon', 'Elf', 'Drake']);
+  await run();
+  now += DEAF_MS + 1;
+  fireEvent.click(button('Take two'));
+  expect(screen.getByText('Take two cards out of the pack')).toBeInTheDocument();
+  tap(button('Take Knight'), 'mouse', 5);
+  now += DEAF_MS + 1;
+  fireEvent.click(screen.getByRole('button', { name: /^One more/ }));
+  expect(screen.getByText('Take one more card out of the pack')).toBeInTheDocument();
+  expect(sent.some(([to]) => to.endsWith('/pick'))).toBe(false);
 });

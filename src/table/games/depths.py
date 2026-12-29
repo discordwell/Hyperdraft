@@ -574,6 +574,8 @@ class Depths(TableGame):
                 e["who"] = "you" if e.pop("side") == me else "foe"
             if e["kind"] == "found" and e["target"] in cards and "found" in cards[e["target"]].on:
                 e["does"] = True  # being found sets something off: its card says what
+            if e["kind"] == "mine" and (mine := before.sea.boats.get(e["target"])):  # she has shown what she is, and is in no pile afterwards: her card comes with the news
+                e["printed"] = _printed(mine.card, mine.side == me) | {"price": [mine.card.torpedoes, mine.card.sonar]}
             hidden.append(e)
         return _together(hidden)
 
