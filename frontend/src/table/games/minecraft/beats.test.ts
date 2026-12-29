@@ -14,7 +14,7 @@ import type { McBoard } from './board';
 
 type Told = Record<string, unknown>;
 /** What the world alone says of a moment (beats.ts, for World.tsx). */
-type Moment = Beat & { bed?: object | null; breaks?: boolean; falls?: boolean; last?: boolean; card?: string; block?: string; lands?: string; fells?: string[]; faller?: string };
+type Moment = Beat & { bed?: object | null; breaks?: boolean; falls?: boolean; last?: boolean; card?: string; block?: string; lands?: string; fells?: string[]; faller?: string; into?: number };
 const HILLS = 1;
 const step = (board: McBoard, by: 'you' | 'foe', beats: Told[], more: object = {}) => ({ ...page.steps[0], n: 1, by, kind: 'strike', board, beats, ...more }) as unknown as Step<McBoard>;
 /** The moments of the step that leads from `before` to `after`: what each is, what is heard in it, and the board as it stands then. */
@@ -74,6 +74,27 @@ it('who is felled by the blow back falls in the same moment, and what is gone wi
   expect([wakes.says, wakes.board.you.health, wakes.board.you.bed, wakes.board.you.strike]).toEqual(['wakes in the Bed, without the Diamond Sword', 20, null, 1]);
   const ends = told({ ...before, you: { ...before.you, bed: null } }, blows, { kind: 'hit', after: { ...after, you: { ...after.you, health: 0 } } });
   expect(ends.at(-1)!.last).toBe(true); // whom nothing wakes falls for good, and that stays a moment of its own
+});
+
+// 29: what fell on you was heard within 1.2 dB over a whole match, one health lost or five.
+it('what falls on you is heard by how much it takes', () => {
+  const heard = (n: number) => told(stand({}, { hills: ['m'] }), [{ is: 'strike', id: 'm', target: 'you', n }, { is: 'player', side: 'you', n, left: 20 - n }], { by: 'foe' })[1].heard;
+  expect([1, 3, 6].map(heard)).toEqual([['graze'], ['hurt'], ['hurt', 'slam']]);
+});
+
+// 29: "strikes your base down the hills", and the striker leapt into another lane at a player who stood there: a blow lands down its own lane, and only whom it meets there it meets at once.
+it('a blow down an open lane lands on the base of that lane when its player stands elsewhere, and on them when they stand in it', () => {
+  const lands = (stands: string, target: string) => { const b = stand({}, { hills: ['m'] }); return told({ ...b, you: { ...b.you, stands, bed: null, base: b.you.base.map((q) => ({ ...q, piece: null })) } }, [{ is: 'strike', id: 'm', target, n: 2 }, { is: 'player', side: 'you', n: 2, left: 18 }], { by: 'foe' })[0]; };
+  expect([lands('forest', 'base').into, lands('hills', 'base').into, lands('hills', 'you').into]).toEqual([1, undefined, undefined]);
+  expect(lands('forest', 'base').targets).toEqual(['p1']);
+});
+
+// 29: seventy blows in eight films had one voice, whoever struck.
+it('one hears what a mob is made of as it comes and as it strikes, and people have the plain swing', () => {
+  const strikes = (name: string) => told(stand({}, { hills: ['m'] }, { m: { name } }), [{ is: 'strike', id: 'm', target: 'you', n: 2 }, { is: 'player', side: 'you', n: 2, left: 18 }], { by: 'foe' })[0].heard;
+  expect([strikes('Wolf Pack'), strikes('Iron Golem'), strikes('Village Guard')]).toEqual([['growl'], ['iron'], ['swing']]);
+  const comes = (name: string) => told(stand({}, {}), [{ is: 'come', id: 'm', side: 'foe', place: 'lane1' }], { by: 'foe', kind: 'play', source: 'm', after: stand({}, { hills: ['m'] }, { m: { name } }) })[0].heard;
+  expect([comes('Spider'), comes('Creeper')]).toEqual([['rise', 'legs'], ['rise', 'fuse']]);
 });
 
 // 29: in eight films of whole matches the beginning of their turn was not heard once: the frame asked for it, and this game let only a drawn card through.
@@ -152,12 +173,19 @@ it('an event of theirs says over whom it is aimed at what it does, while it is h
   expect(up('Goatman’s Hex', weak, [])).toBeNull(); // aimed at nobody
 });
 
+// 29: their pickaxe mined after the blow that had felled me: "+4 wood" was the largest word of the match.
+it('nothing is told after the blow that ends the match', () => {
+  const start = stand({}), over = { ...start, you: { ...start.you, health: 0, bed: null } }, blow = [{ is: 'hit', side: 'foe', lane: 1, target: 'you', n: 6 }, { is: 'player', side: 'you', n: 6, left: 0 }], mined = { is: 'gain', side: 'foe', mats: { wood: 4 } };
+  expect(told(start, [...blow, mined], { by: 'foe', after: over, kind: 'hit' }).map((m) => m.kind)).toEqual(['strike', 'hurt']);
+  expect(told(start, [blow[0], { ...blow[1], left: 14 }, mined], { by: 'foe', after: { ...start, you: { ...start.you, health: 14 } }, kind: 'hit' }).map((m) => m.kind)).toEqual(['strike', 'hurt', 'gain']);
+});
+
 // 29: "You play Strip Mine" said nothing of what it brought, and a Wall was missing after "plays Ender Dragon on the front forest square of your base".
 it('the sentence of a card says what it brings and what it destroys, once', () => {
   const dug = [{ is: 'play', id: 's', side: 'you' }, { is: 'gain', side: 'you', mats: { wood: 3 } }, { is: 'gain', side: 'you', mats: { iron: 1, diamond: 1 } }], board = stand({}, {}, { s: { name: 'Strip Mine', kind: 'event' }, w: { name: 'Wall', kind: 'block', side: 'you' }, x: { name: 'Torch', kind: 'block', side: 'you' }, y: { name: 'Torch', kind: 'block', side: 'you' }, e: { name: 'Ender Dragon' } });
   const lines = (by: 'you' | 'foe', source: string, label: string, beats: Told[]) => { const all = step(board, by, beats, { kind: 'play', source, label }); return [minecraft.tell!(all as never, board as never), ...insideOf(all as never, board as never, minecraft as never, page, true).map((l) => l.says)]; };
   expect(lines('you', 's', 'Play Strip Mine', dug)).toEqual(['plays Strip Mine (+3 wood, +1 iron, +1 diamond)']);
-  const base = { ...board, you: { ...board.you, base: board.you.base.map((q, i) => (i < 3 ? { ...q, piece: ['w', 'x', 'y'][i] } : q)) } }, after = step(world, 'foe', ['w', 'x', 'y'].map(dies), { kind: 'play', source: 'e', label: 'Play Ender Dragon on the front forest square of your base (your Wall 4 → 0)', board: { ...world, cards: { ...world.cards, e: board.cards.e } } });
+  const base = { ...board, you: { ...board.you, base: board.you.base.map((q, i) => (i < 3 ? { ...q, piece: ['w', 'x', 'y'][i] } : q)) } }, after = step(world, 'foe', ['w', 'x', 'y'].map((id) => ({ ...dies(id), name: board.cards[id].name, side: 'you' })), { kind: 'play', source: 'e', label: 'Play Ender Dragon on the front forest square of your base (your Wall 4 → 0)', board: { ...world, cards: { ...world.cards, e: board.cards.e } } });
   expect([minecraft.tell!(after as never, base as never), ...insideOf(after as never, base as never, minecraft as never, page, true).map((l) => l.says)]).toEqual(['plays Ender Dragon and destroys your Wall and 2 Torches']);
 });
 

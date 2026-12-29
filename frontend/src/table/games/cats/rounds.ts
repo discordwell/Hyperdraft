@@ -183,7 +183,7 @@ export function tellOf(round: Round, card: (id: string) => CatCard | undefined):
   if (decides(sick, half)) return ill();
   if (most && most.left <= half) return tell(tells(most, false), most.cat);
   if (after[fav][place].includes(other)) return tell(`${over}, but ${name(other)} went home to ${HOUSE[fav]} ${place}`, other);
-  const sent = [other, best].map((cat) => ({ cat, left: 0, does: doing(cat, round, card, name) })).find((c) => /^(sent|drove|took)\b/.test(c.does ?? '')); // nothing alone did it: what one saw
+  const sent = [other, best].map((cat) => ({ cat, left: 0, does: doing(cat, round, card, name) })).find((c) => /^(sent|drove|took|won, and traded)\b/.test(c.does ?? '')); // nothing alone did it: what one saw (two bowls were traded, and without that the full one had cost as much: a player, 2026-12-29)
   return sent ? tell(tells(sent, false), sent.cat) : tell(over);
 }
 

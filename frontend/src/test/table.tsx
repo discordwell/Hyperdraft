@@ -73,6 +73,9 @@ export const server = {
   games: [] as object[],
   /** What a wiki has to say. */
   wiki: {} as object,
+  /** What it says of the turn that cost a lost match, and how often it was asked. */
+  dearest: { ready: true, look: null } as object,
+  asked: 0,
   /** What it tells whoever looks at the match after the step before. */
   comes: [] as Page[],
   /** What reached it, and the moves whose request never did. */
@@ -110,7 +113,7 @@ export function laid(): void {
   const last = page([step(1, board({}, { units: [] }))], [END]);
   Object.assign(server, {
     match: page([step(0)]), moved: last, preview: { ok: true, sure: true, board: board({}, { units: [] }) }, undone: page([step(2)]), opened: page([step(0)]), again: page([step(0)], undefined, { id: 'm2' }),
-    comes: [], sent: [], lost: [], holds: null, looks: null, down: false,
+    dearest: { ready: true, look: null }, asked: 0, comes: [], sent: [], lost: [], holds: null, looks: null, down: false,
   });
   const tell = (says: Page | object | number) => (typeof says === 'number' ? answer({ detail: 'This match is over and gone.' }, says) : answer(server.told = says as Page));
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -121,6 +124,10 @@ export function laid(): void {
     }
     if (url.startsWith('/api/wiki/')) return answer(server.wiki);
     if (url.startsWith('/api/table/games')) return answer({ games: server.games });
+    if (path === '/dearest') {
+      server.asked++;
+      return answer(server.dearest);
+    }
     if (init?.method !== 'POST') {
       const since = Number(/since=(-?\d+)/.exec(url)![1]), { looks, told } = server, news = () => server.comes.find((p) => p.last > since);
       if (since < 0) return tell(server.match);

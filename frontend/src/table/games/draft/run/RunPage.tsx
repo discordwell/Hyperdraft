@@ -17,6 +17,7 @@ import { Pick } from './Pick';
 import { Where } from './signs';
 import { Spoils } from './Spoils';
 import './run.css';
+import './pick.css'; // after it: the phone's pick lays the same parts out anew
 
 /** What a page of the run gets: the run, and a way to do something to it that shows what came of it. */
 export interface PartProps<R extends Run = Run> {

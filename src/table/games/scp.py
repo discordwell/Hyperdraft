@@ -117,9 +117,9 @@ def _swap(s: Any, a: int, b: int) -> None:
         cell.card = other.get(cell.card, cell.card)
 
 
-def carried(s: Any, c: int, place: int = 1) -> dict[str, int]:
+def carried(s: Any, c: int, place: int = 1) -> dict[str, Any]:
     """What the thieves lose if the monster ``c`` is what they find in this place now: how many cards burn, and how much money
-    goes. The rules let them find it there, in a copy."""
+    goes; and ``escapes`` where they do not get it: it "slips" back to the hand, or "stays" (29: "+2" stood over The Mirror, and it went back). The rules let them find it there, in a copy."""
     ahead = s.clone()
     ahead.log, ahead.run = [], C.Run(place, [])
     ahead.flags.pop("ending", None)
@@ -129,7 +129,8 @@ def carried(s: Any, c: int, place: int = 1) -> dict[str, int]:
         ahead.cells[place].card = c
     ahead.do(("open",))
     return {"burns": sum(e["n"] for e in ahead.log if e["what"] == "burn"),
-            "money": -sum(e["n"] for e in ahead.log if e["what"] == "money" and e["side"] == THIEVES and e["n"] < 0)}
+            "money": -sum(e["n"] for e in ahead.log if e["what"] == "money" and e["side"] == THIEVES and e["n"] < 0),
+            "escapes": next((e["what"] for e in ahead.log if e["what"] in ("slips", "stays")), None)}
 
 
 def night(s: Any) -> Optional[dict[str, Any]]:
@@ -179,12 +180,12 @@ def night(s: Any) -> Optional[dict[str, Any]]:
 
 def unseen(s: Any, me: int) -> dict[str, Any]:
     """What is ``left`` as the thieves can count it: how many cards, and which of them are monsters, with what each takes from
-    them as they carry it out. It says nothing of where any of them lies."""
+    them as they carry it out. It says nothing of where any of them lies, nor whether one would get away: of two alike one may have done so already."""
     one = {s.cards[c]: c for c in left(s)}
     count = Counter(s.cards[c] for c in left(s))
     monsters = [m for m in count if m.kind == MONSTER]
     return {"cards": count.total(), "monsters": [
-        {"name": m.name, "art": art(m), **worded(m.text, GUARDS, me), "need": m.need, "worth": m.worth, "left": count[m], **carried(s, one[m])}
+        {"name": m.name, "art": art(m), **worded(m.text, GUARDS, me), "need": m.need, "worth": m.worth, "left": count[m], **{k: n for k, n in carried(s, one[m]).items() if k != "escapes"}}
         for m in sorted(monsters, key=lambda m: (-m.worth, -m.need, m.name))]}
 
 
@@ -395,7 +396,13 @@ class SCP(TableGame):
             shut = d in s.shut
             if not shut and card_id(s, d, me).startswith("door"):
                 return show(d, shut=False)
-            ways = [s.toll(d, x, place) for x in s.breakers(d)]
+            before = [x for x in s.cells[place].doors if x in s.shut]
+            there = s
+            if s.run is None and shut and before.index(d):  # Rook Team Helix is stronger at every closed door after the first of a break-in
+                there = s.clone()
+                there.run = C.Run(place, [])
+                there.run.met = before.index(d) + 1
+            ways = [there.toll(d, x, place) for x in s.breakers(d)]
             cost, by = costs.get(d) or (s.price(d, place), priced(s, d, place))
             return show(d, shut=shut, strength=s.strength(d, place), bite=s.bite(d, place), cost=cost, cost_by=by,
                         holds=s.holds(d), break_for=min(ways) if ways else None)
@@ -417,6 +424,8 @@ class SCP(TableGame):
                 out["lies_by"] = staked(s, at.heat, out["lies"]) if out["lies"] else []
             if at.card >= 0 or p == OFFICE:
                 out["takes"] = takes(s, me, p, 0, out.get("lies", []), not_seen["monsters"])
+                if me == THIEVES and s.run is None and (way := SCP._way(s, p)):
+                    out["way"] = way
             return out
 
         def side(who: int) -> dict[str, Any]:
@@ -433,9 +442,10 @@ class SCP(TableGame):
 
         run = s.run
         return {"turn": min((s.turn + 1) // 2, C.MAX_TURNS // 2), "last_turn": C.MAX_TURNS // 2, "active": "you" if s.seat == me else "foe",
-                "ended": None if s.over is None else "you" if s.over[0] == me else "foe",  # in a preview too: nothing said that the card one held would win (2026-12-29)
                 "you": side(me), "foe": side(1 - me),
-                "office": {**cell(OFFICE), "open_to_run": "office" not in s.once},
+                "office": {**cell(OFFICE), "open_to_run": "office" not in s.once,
+                           # 29: a card they had seen there turned its back, and a new player took that for its being gone: it may lie there yet, or was laid since. The bots go by the same.
+                           **({"maybe": sorted(({"name": s.cards[c].name, "art": art(s.cards[c])} for c in (s.unplaced() if s.hand[GUARDS] else ())), key=lambda x: x["name"])} if me == THIEVES and s.over is None else {})},
                 "cells": [cell(p) for p in range(1, len(s.cells))], "unseen": not_seen,
                 "run": None if run is None else self._run(s, run, me, show, not_seen["monsters"]),
                 **({"night": night(s)} if me == THIEVES and s.to_move() == (THIEVES, "main") else {}),
@@ -459,7 +469,7 @@ class SCP(TableGame):
                "purse": run.purse, "no_way_back": run.trapped,
                "dark": run.dark, "called": run.called, "door": None if at is None else card_id(s, at, me),
                "heat": run.heat if run.place == OFFICE else here.heat,
-               "takes": opening,
+               "takes": opening, "back": SCP._back(s) if me == THIEVES else 0,
                "lies": found, "lie_burns": worst(found), "lies_by": staked(s, here.heat, found) if found and run.place != OFFICE else [],
                "closed": SCP._closed(s) if me == GUARDS and s.to_move() == (GUARDS, "close") else None,
                "on": None if at is None or at not in s.shut else SCP._on(s, me, at)}
@@ -479,6 +489,47 @@ class SCP(TableGame):
         elif kind == C.ALARM:
             ahead.heat(run.place, n)
         return {"takes": SCP._stake(ahead, me, unseen(ahead, me)["monsters"])[1], "heat": run.heat if run.place == OFFICE else ahead.cells[run.place].heat, "hand": max(0, len(s.hand[THIEVES]) - (n if kind == C.SHOT else 0))}
+
+    @staticmethod
+    def _back(s: Any) -> int:
+        """What it brings the thieves to turn back where they stand. 29: The Quiet Motorcade paid 3 for it, and the button did not say so."""
+        if ("back",) not in s.moves():
+            return 0
+        ahead = s.clone()
+        ahead.do(("back",))
+        return max(0, ahead.money[THIEVES] - s.money[THIEVES])
+
+    @staticmethod
+    def _way(s: Any, place: int) -> Optional[dict[str, list[int]]]:
+        """What going in here and opening it can take, where the thieves have to walk through closed doors: nobody of the crew breaks them, or they have not the money. 29: "0-3" stood
+        over a cell with 1 heat behind two alarms that nobody broke, and it was up to 5. None where they can break every door, or do not get in."""
+        begun = s.clone()
+        begun.break_in(place)
+        doors, purse, walks = s.cells[place].doors, s.money[THIEVES] + (begun.run.purse if begun.run else 0), []  # The Getaway Tunnel pays for doors too
+        for n, d in enumerate(d for d in doors if d in s.shut):
+            if begun.run:
+                begun.run.met = n + 1  # Rook Team Helix is stronger at every one after the first
+            ways = [begun.toll(d, x, place) for x in begun.breakers(d)]
+            if ways and min(ways) <= purse:
+                purse -= min(ways)
+            elif s.holds(d):
+                return None
+            else:
+                walks.append(d)
+        if not walks:
+            return None
+        ahead, shots = s.clone(), 0
+        ahead.run = C.Run(place, doors[:])
+        for d in walks:
+            n = ahead.bite(d, place)
+            if s.cards[d].door == C.SHOT:
+                shots += n
+            elif place == OFFICE:
+                ahead.run.heat += n
+            else:
+                ahead.heat(place, n)
+        opening = SCP._stake(ahead, THIEVES, unseen(ahead, THIEVES)["monsters"])[1]
+        return {"burns": [shots + n for n in opening["burns"]], "money": opening["money"]}
 
     @staticmethod
     def _stake(s: Any, me: int, monsters: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, list[int]]]:

@@ -6,6 +6,7 @@
 //   LEVEL=hard     against Hard
 //   WORDS=1        also what stands on the table in four words and more while nobody points (none should: FRAME.md, "No sentence stands on the table")
 //   FILM=1         a film at a person's pace with every sound in it, ./shots/film-GAME-SIZE; `sheet.py` lays it out
+//   RUN=ID         with MATCH: the draft it is a match of (scripts/cube/lay.py ends:W prints both)
 //   MATCH=ID       goes on in this match of the server's (near_end.py lays one down shortly before its end) and leaves the door and the wiki out
 //   DOOR=1         with FILM=1: the film begins at the door, with the press on Regular or Hard, and goes on after the last page with the press on Again
 //   TURNS=1        ends its turn as soon as it can: a film of nothing but the change of turns
@@ -75,6 +76,7 @@ if (process.env.MATCH) await page.evaluate((game) => { // seasoned, as `dealt` h
   localStorage.setItem('hyperdraft:table:intro', JSON.stringify([game])); localStorage.setItem('hyperdraft:table:lesson', JSON.stringify({ [game]: null }))
   localStorage.setItem('hyperdraft:table:seasoned', '["mtg","draft"]')
 }, game)
+if (process.env.RUN) { await page.goto(`${base}/draft/${game}/run/${process.env.RUN}`); await wait(2500) } // the match is one of a run, whose page has been seen before it: the browser knows how the run stands
 page.on('requestfinished', (r) => { if (r.url().endsWith('/preview')) looks.push(r.timing().responseEnd) })
 page.on('request', (r) => { if (/\/move$/.test(r.url())) sent.push(r.postData()) })
 if (!reel) {
@@ -227,8 +229,27 @@ const words = async () => {
 // ---------------------------------------------------------------- one move
 const end = page.locator('.t-controls .t-end'), one = page.locator('.t-choice-one')
 /** Makes the move on the board as a person would; says by what way: 'board', 'button', 'end', or 'panel' (the frame's own, for want of a place). */
+/** What a game must keep readable, and the signs and buttons that come and go there: on a phone held sideways seven of twelve points of a new player were one thing lying on the
+ * number of another (Pokémon, 2026-12-29). A panel, a card that is read and what flies may lie over everything. */
+const NUMBERS = { pokemon: ['.t-pile-count, .pk-hp b, .pk-hp em, .pk-prizes > b, .pk-their-hand > b, .pk-hand .pk-heap, .pk-price > b, .pk-more-energy, .pk-dealt-more',
+  '.pk-once > span, .pk-price, .pk-asked:not([data-big], .pk-tray), .t-controls .t-button, .pk-less, .pk-itself, .pk-piles > *'] }
+const clash = async (when) => {
+  if (!NUMBERS[game]) return
+  const on = await page.evaluate(([numbers, signs]) => {
+    const seen = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().width > 2, all = (of) => [...document.querySelectorAll(of)].filter(seen)
+    const said = (e) => `${e.getAttribute('aria-label') ?? (e.textContent.trim().slice(0, 24) || '')} (.${[...e.classList].join('.') || `${e.parentElement.classList[0]} ${e.tagName.toLowerCase()}`})`, out = []
+    const own = all(numbers), over = [...new Set([...all(signs), ...own])]
+    for (const n of own) for (const o of over) {
+      if (n === o || n.contains(o) || o.contains(n) || (n.closest('.pk-piles') && n.closest('.pk-piles') === o.closest('.pk-piles')) || (own.includes(o) && own.indexOf(o) < own.indexOf(n))) continue
+      const a = n.getBoundingClientRect(), b = o.getBoundingClientRect()
+      if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2.5) out.push(`${said(o)} lies on ${said(n)}`)
+    }
+    return out
+  }, NUMBERS[game])
+  for (const what of on.slice(0, 3)) { tell(`${what}, ${when}`); await shot(`play-${game}-${size}-${String(n).padStart(2, '0')}-clash`) }
+}
 const make = async (m, s, name, fresh) => {
-  const look = (what) => (fresh ? shot(`${name}-${what}`) : null), from = m.source ? await thing(m.source) : null, to = await goals(m)
+  const look = async (what) => { await clash(what); return fresh ? shot(`${name}-${what}`) : null }, from = m.source ? await thing(m.source) : null, to = await goals(m)
   make.ends = { from, to }
   if (from && to.includes(null)) { // some places come up only once it is lifted
     await tap(from); await wait(400); await look('ways')
@@ -246,7 +267,7 @@ const make = async (m, s, name, fresh) => {
     return 'board'
   }
   if (from) {
-    const button = seen(page.locator(`.t-board [data-move="${quoted(m.id)}"]`)).first(), uses = end.filter({ hasText: /^Use / }).first()
+    const button = seen(page.locator(`.t-board [data-move="${quoted(m.id)}"]`)).first(), uses = end.filter({ hasText: /^Use / }).or(seen(page.locator('.t-controls .pk-use'))).first()
     if (m.kind === 'back under') { // marked, and then all marked ones by the button
       await tap(from); await wait(420); await look('held')
       await tapOn(page.locator('.t-controls button').filter({ hasText: 'Put back' }).first())
@@ -271,6 +292,7 @@ const make = async (m, s, name, fresh) => {
       else { await page.mouse.move(from.x, from.y - 40, { steps: 3 }); await wait(120); g = await free() }
       for (let i = 1; i <= 8; i++) { await part(i / 8); await wait(14) }
       await wait(380); if (game !== 'clankers' && await unseen()) tell('the card that is pulled cannot be seen under the pointer'); await look('aim'); await page.mouse.up(); await wait(200)
+      if (await page.locator('.t-note').filter({ hasText: 'if you mean it' }).count()) { await tap(g); await wait(200) } // a spell that harms, let go on what is yours, asks first
       for (let i = 1; i < to.length; i++) { const t = (await goals(m))[i]; if (t) { await page.mouse.move(t.x, t.y); await wait(330); await tap(t); await wait(200) } }
     }
     if (await page.locator('.t-choice').count() && await unmoved(s)) { await look('ways'); await twice(one.first(), s, 150) }
@@ -283,8 +305,9 @@ const make = async (m, s, name, fresh) => {
     return 'board'
   }
   const many = m.kind === 'pick' && !m.source && !to.length && await tray.count() ? /^(?:(\d+) |None$)/.exec(m.label) : null
-  if (many) { // how many of cards that are all alike: all lie marked, a press takes one off
-    for (let i = 0; i < 12 && await marks.count() > Number(many[1] ?? 0); i++) { await tapOn(marks.last()); await wait(280) }
+  if (many) { // how many of cards that are all alike: all lie marked, a press takes one off or marks it again; what was pressed before this move may have taken some off
+    const want = Number(many[1] ?? 0), bare = tray.locator('[data-thing]:not(:has(.t-chosen))')
+    for (let i = 0; i < 12 && await marks.count() !== want; i++) { await tapOn(await marks.count() > want ? marks.last() : bare.first()); await wait(280) }
     await look('aim')
     const give = seen(page.locator('.t-controls .t-end[data-lays]'))
     await tapOn(await give.count() ? give.first() : seen(page.locator('.pk-spread-head .t-button:not(.pk-see)')).last())
@@ -367,6 +390,7 @@ for (; n < Number(count); n++) {
   if (!s) tell('the turn never came back')
   if (!s || s.over) break
   await wait(420)
+  await clash('at rest')
   // Attacks first, the end of the turn last, among the rest a mixture; what only undoes or marks comes after the end.
   const rank = (m) => (m.kind === 'attack' ? 0 : /^Do not choose/.test(m.label) ? 11
     : /^toss|^stop|^hold|^swap|put_back|mulligan|^unguard/.test(m.kind) || (m.kind === 'guard' && before === 'guard') ? 10

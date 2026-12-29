@@ -46,6 +46,21 @@ function topple(s: Synth, at: number, peak = 1): void {
   slap(s, at, 125, peak);
 }
 
+/** Whoever is hurt and does not fall says so, small, right after the blow: the vast growl, the grown grunt, the small ones squeak, and each creature has a call of its own
+ * out of these, by its name. From where its tone goes, over what, to where. */
+const CALLS = [[1, 0.8, 0.62], [0.8, 1.14, 0.72], [1, 1.02, 0.55], [0.7, 0.96, 0.9], [1.12, 0.76, 0.86], [0.92, 0.7, 0.5]] as const;
+const THROATS = { small: { f: 430, ms: 170, mouth: 1500, type: 'triangle' }, grown: { f: 188, ms: 250, mouth: 820, type: 'sawtooth' }, vast: { f: 88, ms: 420, mouth: 430, type: 'sawtooth' } } as const;
+const callOf = (form: string) => [...form].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % CALLS.length;
+const ANSWERS: Record<string, Voice> = Object.fromEntries(Object.entries(THROATS).flatMap(([size, { f, ms, mouth, type }]) => CALLS.map(([a, b, c], k) => [`answer.${size}.${k}`, v(ms + 60, 'works', (s) => {
+  const base = s.vary(f * (0.84 + 0.08 * k), 0.04), long = ms / 1000;
+  s.through([s.filter('bandpass', mouth * (0.85 + 0.07 * k), 1.3)], () => {
+    s.tone({ type, freq: base * a, to: base * b, at: 0, dur: long * 0.45, attack: 0.012, peak: 1, hold: long * 0.2 });
+    s.tone({ type, freq: base * b, to: base * c, at: long * 0.36, dur: long * 0.64, attack: 0.02, peak: 0.8 });
+  });
+  if (size === 'vast') creak(s, 0.03, long * 0.8, base * 1.6, 0.3);
+  breath(s, 0, long * 0.7, mouth * 1.6, mouth * 0.7, 0.25);
+}, 2)] as const)));
+
 const voices: Record<string, Voice> = {
   // ---- the hand
   press: v(90, 'press', (s) => {
@@ -235,6 +250,7 @@ const voices: Record<string, Voice> = {
     s.burst({ at: 0.03, dur: 0.26, type: 'bandpass', freq: 2600, to: 900, q: 0.7, attack: 0.02, peak: 0.4 }); // torn
     crumple(s, 0.04, 0.34, 16, 0.5, 600);
   }), 2),
+  ...ANSWERS,
   blocked: v(300, 'light', (s) => {
     wood(s, 0, s.vary(330, 0.03), 0.9, 0.2);
     s.burst({ at: 0, dur: 0.05, type: 'bandpass', freq: 1700, to: 1100, q: 0.8, attack: 0.0008, peak: 0.8 });
@@ -441,10 +457,10 @@ const voices: Record<string, Voice> = {
 /** Each thing that is thrown, by what it is made of. */
 const OF: Partial<Record<Sprite, string>> = {
   ember: 'scorch', sun: 'scorch', rain: 'douse', drop: 'douse', wave: 'douse', bolt: 'zap',
-  leaf: 'rustle', petal: 'rustle', thorn: 'rustle', root: 'rustle', feather: 'rustle', page: 'rustle', confetti: 'rustle',
+  leaf: 'rustle', petal: 'rustle', thorn: 'rustle', root: 'rustle', feather: 'rustle', confetti: 'rustle',
   claws: 'tear', blade: 'tear', scythe: 'tear', lash: 'tear', jaw: 'tear', needle: 'tear',
-  gear: 'clack', gavel: 'clack', shield: 'clack', coin: 'clack', fist: 'clack', paw: 'clack', hand: 'clack',
-  star: 'chime', note: 'chime', ring: 'chime', moon: 'hush', puff: 'hush', zz: 'hush', mask: 'hush', web: 'hush',
+  gear: 'clack', coin: 'clack', paw: 'clack',
+  star: 'chime', note: 'chime', ring: 'chime', moon: 'hush', puff: 'hush', mask: 'hush', web: 'hush',
 };
 /** By the kind of a beat; what needs more than its kind is told in `hears`. */
 const BY_KIND: Record<string, string> = {
@@ -476,6 +492,7 @@ function brings({ is, beat, step, before, after, theirs, usual }: Moment<KinBoar
       const came = Math.min(4, Math.max(1, Math.abs(after.you.hand_size - before.you.hand_size) + Math.abs(after.foe.hand_size - before.foe.hand_size)));
       return Array.from({ length: came }, (_, i) => ({ voice: 'draw', after: i * 0.07, gain: theirs ? -3 : 0 }));
     }
+    case 'none': return Array.from({ length: Math.min(4, b.n ?? 1) }, (_, i) => ({ voice: 'draw', after: i * 0.06, gain: theirs ? -6 : -3 }));
     case 'swallow': return [{ voice: 'leap', pan }, { voice: 'tear', after: 0.25, gain: -2, pan }, { voice: 'gulp', after: 0.34, pan }];
     case 'lay': return [{ voice: 'lay', pan, touch: b.id, after: 0.17 }];
     case 'front': return [b.comes ? { voice: 'lay', pan, touch: b.id, after: 0.17 } : { voice: 'walk', pan }];
@@ -489,8 +506,9 @@ function brings({ is, beat, step, before, after, theirs, usual }: Moment<KinBoar
       const n = b.force ?? b.n ?? 1;
       if (!n) return [{ voice: 'blocked', pan }];
       const striker = b.struck ? before.cards[b.striker ?? ''] : undefined, burst = burstOf(striker, before.cards[striker?.form ?? '']);
-      const of = burst && n >= 3 ? `giant.${burst}` : b.struck && b.how ? BLOWS[b.how]?.map((t) => (typeof t === 'string' ? undefined : OF[t.sprite])).find(Boolean) : undefined;
-      return [{ voice: n >= 5 ? 'slam' : n >= 3 ? 'hit' : 'graze', gain: b.struck ? Math.min(2, (n % 2) * 1) : -3, pan }, ...(of ? [{ voice: of, gain: n >= 5 ? 2 : n >= 3 ? 0 : -3, pan }] : [])];
+      const of = burst && n >= 3 ? `giant.${burst}` : b.struck && b.how ? BLOWS[b.how]?.map((t) => (typeof t === 'string' ? undefined : t.sounds ?? OF[t.sprite])).find(Boolean) : undefined;
+      return [{ voice: n >= 5 ? 'slam' : n >= 3 ? 'hit' : 'graze', gain: b.struck ? Math.min(2, (n % 2) * 1) : -3, pan }, ...(of ? [{ voice: of, gain: n >= 5 ? 2 : n >= 3 ? 0 : -3, pan }] : []),
+        ...(!b.last && card?.form ? [{ voice: `answer.${card.size}.${callOf(card.form)}`, after: 0.1, gain: b.struck ? 0 : -2, pan }] : [])];
     }
     case 'fall': { // as the flames leave the wicks, and as they are there
       const { n = 0 } = b.flames ?? {};

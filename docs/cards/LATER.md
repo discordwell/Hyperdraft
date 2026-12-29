@@ -5,11 +5,8 @@ Take a line out when it is done or no longer true.
 
 ## What the tenth match of a game could bring
 Each who mended a game while new players played it (28 December 2026) was asked for the one large thing they would build for somebody's tenth match. None is begun.
-- **A look back at the turn that decided the match**, named by four of them, each by itself (Depths, Yu-Gi-Oh!, Finance, Nine Fires). The new players could nearly all name the turn from which they knew the end, and not what else they could have done in it. The last page draws both lives as a curve already: a touch on its
-  steepest drop opens that turn, shows what else could have been done and what the other side had held, and lets one play on from there. Every match is kept as its moves, so only the view is missing. It would serve all twelve games.
-  *How it could be found, counted on 29 December 2026* (`costs()` and `dearest()` in `scripts/school/dearest.py` on the branch `cards/school`, 60 lines over `TableGame.lines`, `weigh` and `try_line`; no model): 0.75 s of one core a turn, 5 to 8 s a match, on the server, while the other side
-  thinks. In 96 lost matches of Nine Fires it names a turn in 89: in 75 the dearest one, in 83 that or one within 5 wins of 100 of it, in 5 one that had cost little. It may say "turn 4 cost you most"; the better line is sure to about 5 of 100 only, so it is shown when somebody asks for it. It holds for
-  every game whose `try_line` can be trusted, and not for Kindling (its quick player says 18 where whole matches say 8). Agents who were told their dearest turn after each match did not win more than those who went over it alone; of people nobody knows.
+- **The turn that cost the match, in the other games.** Nine Fires has it since 29 December 2026 ([TABLE.md](TABLE.md), "The turn that cost a lost match"): the last page names the turn, and plays it again on the table, as it was and as it would have been better. Four of those who mended a
+  game had named it, each by itself (Depths, Yu-Gi-Oh!, Finance, Nine Fires). Each game needs its own count first (`scripts/table/dearest.py`): the page there needs nothing. Not begun: "No turn lost this. They drew better." for a match no turn of which cost much; playing on from that turn; a won match's own dearest turn, for whoever looks.
 - **The road** in the other games (`ROAD.md`): waits for the owner's word. Minecraft's would keep what one has built: base and damage go along from one opponent to the next.
 - **A level between Regular and Hard** (Pokémon): Regular took no Prize card in three matches and Hard won all three, so one goes from bored to beaten with nothing between.
 - **A house of its own for each guards' deck** (SCP): a cell with two ways in, an office deep inside. "The same turn four times", said a player of the guards. It needs new rules and a fresh count.
@@ -20,7 +17,7 @@ Each who mended a game while new players played it (28 December 2026) was asked 
 ## How the computer plays, and how even the decks are
 Wins of 100, the computer against itself, unless it says otherwise; about 5 to 7 either way is luck.
 - Finance on Hard: Bear Raid wins 34 and 37 in its two worst pairings.
-- Yu-Gi-Oh!: Burn against Goat Control 37 on Hard, 68 on Regular.
+- Yu-Gi-Oh!: Burn against Goat Control 62 on Regular, 45 on Hard; Burn against Dragons 60 on Regular.
 - Kindling on Hard: 64 to 36 in the worst pairing.
 - Nine Fires: on Hard Priest wins 40 and Shaman 42; on Regular Paladin 60, and Warlock loses 70 of 100 against Paladin.
 - Magic on Hard: 15 of the 28 pairings of the eight decks lie beyond 60 to 40. They are real lists; other lists tried were no better.

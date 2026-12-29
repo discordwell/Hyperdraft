@@ -272,11 +272,11 @@ def buried(game: DraftGame) -> tuple[DraftGame, set[str]]:
     """The table once the blows have fallen, without those who died of them, and who they are. The core tells of the
     blows before it takes the dead away, and a match that is over takes nobody away any more."""
     then = game.copied()
-    h, life = then.g, then.g.life
-    h.life = [max(1, n) for n in life]
+    h, life, drawn = then.g, then.g.life, then.g.drawn
+    h.life, h.drawn = [max(1, n) for n in life], [max(0, n) for n in drawn]  # whoever has lost, by either, would be said to have lost again and again
     while D.state_based(h):
         pass
-    h.life = life
+    h.life, h.drawn = life, drawn
     return then, {i for i in game.g.bf if h.obj[i].zone != "bf" or h.obj[i].stamp != game.g.obj[i].stamp}
 
 

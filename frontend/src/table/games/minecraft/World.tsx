@@ -10,8 +10,8 @@ import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from 
 import { say as sound } from '../../audio';
 import { Bit, Bits, CRACKED, Picture, Price, Sign, drawn, landOf } from './art';
 import { armored, meets, soonOf } from './beats';
-import { arrived, isLaid, leap } from './leaves';
-import { BED_MS, LAST_MS, MOBS, STUFFS, WAKE_MS, bare, known, other, say, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
+import { arrived, isLaid, leap, useClears } from './leaves';
+import { BED_MS, LAST_MS, MOBS, STUFFS, WAKE_MS, bare, guardsFrom, known, other, say, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
 import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
 import { around, extentOf, isSmall, placesOf, type Box, type Places } from './scene/places';
@@ -20,7 +20,7 @@ import { Face } from './Face';
 import { useFront } from './front';
 import { BREAKS, LAND_MS, Stage, fallsFor, inPurse, shot, type Sent } from './scene/stage';
 import { useCovered } from '../../../turning';
-import { TABLE } from '../../kit/acting';
+import { TABLE, type Question } from '../../kit/acting';
 import { flies } from '../../kit/flies';
 import { fromNow, still, type Lands } from '../../kit/motion';
 import words from './words.json';
@@ -82,7 +82,9 @@ function useScene(board: McBoard): { seen: McBoard; light: McBoard; ghosts: Set<
 
 /** On what a strike of yours at their base down a lane falls: the first thing in its way; or else its player, who is meant where they stand if that is
  * at home before the hills, and elsewhere by the open base there (`foe0..2`). One place for one strike: both were marked, and looked like two (27 December 2026). */
-function landing(board: McBoard, n: number, striker?: McCard): string {
+function landing(board: McBoard, n: number, spots: Question['spots'], striker?: McCard): string {
+  const guard = spots.get(`place:base${n}`)?.map((m) => guardsFrom(m, board)).find(Boolean);
+  if (guard) return guard;
   const id = meets(board, 'you', n, striker);
   return id !== board.foe.id || (n === 1 && board.foe.stands === 'home') ? id : `foe${n}`;
 }
@@ -102,7 +104,7 @@ function useAims() {
   const id = hold?.source ?? '', strikes = id === board.you.id || board.cards[id]?.side === 'you';
   const open = (spot: string) => asked.spots.has(spot);
   /** A strike at their base falls on it. */
-  const met = (what: string) => strikes && LANES.some((n) => open(`place:base${n}`) && landing(board, n, board.cards[id]) === what);
+  const met = (what: string) => strikes && LANES.some((n) => open(`place:base${n}`) && landing(board, n, asked.spots, board.cards[id]) === what);
   return {
     met,
     /** It stands on ground that can be gone to, but is meant itself. What is theirs is struck or says why not, and the mob stays where it
@@ -243,7 +245,7 @@ function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard;
     : !board.lanes[n].lit ? `${who === 'you' ? 'You' : 'They'} can mine here, once a turn: ${say(gives)}. It is dark: Folk mine only where it is lit.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`
     : `${who === 'you' ? 'You or a worker' : 'They or a worker of theirs'} can mine here, once a turn: ${say(gives)}. A worker adds its own.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`;
   const holds = (left: number, top: number) => (
-    <span className="mc-gives" data-mined={mined ? '' : undefined} data-idle={idle ? '' : undefined} data-sought={sought.length ? '' : undefined} style={{ left, top, '--bit': `${Math.max(16, box.width * 0.35)}px` } as CSSProperties} data-say={says}>
+    <span className="mc-gives" data-mined={mined ? '' : undefined} data-idle={idle ? '' : undefined} data-sought={sought.length ? '' : undefined} data-weighed={sought.length ? '' : undefined} style={{ left, top, '--bit': `${Math.max(16, box.width * 0.35)}px` } as CSSProperties} data-say={says}>
       <Bits of={gives} sought={sought} />
       {later.length > 0 && <><i className="mc-later" /><Bits of={Object.fromEntries(later.map((s) => [s, 1]))} sought={later} /></>}
     </span>
@@ -552,7 +554,7 @@ function Clock({ board, places }: { board: McBoard; places: Places }) {
       <span
         className="mc-clock" data-soon={n === 1 ? '' : undefined} role="img" aria-label={`${day ? 'Night' : 'Day'} in ${turns(n)}`}
         data-say={`Your turns and theirs count. ${day ? 'By day all is lit but the cave.' : `By night only torches, and what else glows, give light.${clock.rush ? ` Blood Moon: monsters ${board.active === 'you' ? 'you play' : 'they play'} this turn may act at once.` : ''}`}`}
-      ><Sign of={day ? 'moon' : 'sun'} />{n}</span>
+      ><i key={clock.now} className="mc-turned"><Sign of={day ? 'moon' : 'sun'} /></i>{n}</span>
       {clock.fog && (
         <span className="mc-clock mc-fog" role="img" aria-label={`Fog, for ${turns(clock.fog_lifts_in)}`} data-say="Your turns and theirs count. Until it lifts all is dark, whatever sun or torch there is.">
           <Sign of="fog" />{clock.fog_lifts_in}
@@ -630,7 +632,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
     }
     if (!hold && board.asked?.seat !== 'you') return out;
     const lands = (n: number) => {
-      const what = landing(board, n, board.cards[hold?.source ?? '']), at = what === `foe${n}` ? places.square('foe', n) : where(what);
+      const what = landing(board, n, asked.spots, board.cards[hold?.source ?? '']), at = what === `foe${n}` ? places.square('foe', n) : where(what);
       return at && { what, at };
     };
     const lit = (n: number, on: boolean) => corners(L.spot(n, (places.phone ? 20 : 36) / L.lane, 0.52), (places.phone ? 1.1 : 1.25) * (on ? 1.05 : 1), (L.W[n] / 32) * 0.86, SKY, on ? 1.4 : 0.9, 5); // a crowd stands on it: the ground itself is lit
@@ -646,8 +648,9 @@ function useMarks(board: McBoard, places: Places): Mark[] {
         if (at) corners(at, 0.5 * grown, 0.44 * grown, theirs ? RED : SKY, a);
       } else if (/^place:ground/.test(spot)) corners(places.node('you', n), (places.phone ? 0.42 : 0.62) * grown, (places.phone ? 0.5 : 0.46) * grown, GOLD, a);
       else if (/^place:base/.test(spot)) {
-        const it = lands(n);
-        if (it) corners(it.at, (it.what === board.foe.id ? 0.5 : tile) * grown, (it.what === board.foe.id ? 0.44 : (L.W[n] / 32) * 0.92) * grown, RED, a);
+        const it = lands(n), elsewhere = !!asked.spots.get(spot)?.some((m) => guardsFrom(m, board));
+        if (elsewhere) lit(n, on); // the lane you would strike from
+        if (it && (on || !elsewhere)) corners(it.at, (it.what === board.foe.id ? 0.5 : tile) * grown, (it.what === board.foe.id ? 0.44 : (L.W[n] / 32) * 0.92) * grown, RED, a);
       }
       else if (/^place:sq/.test(spot)) corners(places.square('you', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
       else if (/^place:foe/.test(spot)) corners(places.square('foe', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
@@ -720,14 +723,14 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     const by = (id: string) => blowOf(board?.cards[id]);
     const bed = beat.bed as BedAt | undefined;
     const bedAt = bed && bed.q >= 0 ? places.square(bed.who, bed.q) : undefined;
-    const ends = beat.ends && !bed ? board?.[beat.ends as Who].id : undefined;
+    const ends = beat.ends && !bed ? board?.[beat.ends as Who].id : undefined, spot = typeof beat.into === 'number' ? places.square(at === board?.you.id ? 'you' : 'foe', beat.into) : undefined;
     if (typeof beat.tnt === 'string') stage.blast(beat.tnt);
     else if (beat.kind === 'hurt' && coming?.kind === 'play' && coming.source && coming.source in (board?.cards ?? {}) && Object.keys(beat.beside ?? {}).length) stage.wave(coming.source);
     for (const [id, much] of Object.entries((beat.beside ?? {}) as Record<string, number>)) stage.took(id, much);
     if (beat.kind === 'strike' && beat.source) {
-      stage.strike(beat.source, beat.targets ?? [], n, by(beat.source), beatMs, typeof beat.back === 'number' ? beat.back : 0, bed ? (at === board?.[bed.who].bed ? ONTO_BED : TO_BED) : ends && at === ends ? ONTO_LAST : undefined);
+      stage.strike(beat.source, beat.targets ?? [], n, by(beat.source), beatMs, typeof beat.back === 'number' ? beat.back : 0, bed ? (at === board?.[bed.who].bed ? ONTO_BED : TO_BED) : ends && at === ends ? ONTO_LAST : undefined, spot);
       if (bedAt) stage.near(bedAt, beatMs);
-      else if (ends) stage.nears(ends, beatMs, beat.source);
+      else if (ends) stage.nears(ends, beatMs, beat.source, spot);
     }
     else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source), beatMs);
     else if (beat.kind === 'cast' && beat.source && own.current) { // from the card, which is held up over the land or lies in your hand
@@ -831,6 +834,22 @@ function useStolen(stage: Stage | null, own: RefObject<HTMLDivElement>) {
     // once for each beat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, beat]);
+}
+
+/** What a side gets or loses in a moment of theirs stands at its place as a number: "−2 stone", "+2 stone" in words lay across the lanes (29 December 2026). */
+function useStock(own: RefObject<HTMLDivElement>) {
+  const { beat, board } = usePlay<McBoard>().table, told = useRef<McBoard | null>(null);
+  useEffect(() => {
+    const was = told.current;
+    told.current = board;
+    if (!was || !board || !own.current || !(beat?.kind === 'gain' || beat?.kind === 'rob')) return;
+    for (const who of SIDES) for (const stuff of STUFFS) {
+      const by = (board[who].materials[stuff] ?? 0) - (was[who].materials[stuff] ?? 0), at = (beat.kind === 'rob' ? by < 0 && beat.targets?.includes(board[who].id) : by > 0) && nicheOf(own.current, who, stuff)?.querySelector('.mc-stuff')?.getBoundingClientRect();
+      if (at) flies(own.current, { of: `stock ${who} ${stuff}`, by }, who === 'you' ? at.top - 16 : at.bottom + 34, () => at.left + at.width / 2);
+    }
+    // once for each beat
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat, board]);
 }
 
 /** Oil that somebody gets is seen on them: a drop with what they have now, and the one that is too much as large as they are. */
@@ -1017,6 +1036,11 @@ function useFelt(own: RefObject<HTMLDivElement>) {
       if (!by) continue;
       const home = own.current.getBoundingClientRect(), figure = el(`thing:${board[who].id}`), stands = figure && laid(figure);
       const now = beat.last || beat.ends || beat.bed ? figure?.getBoundingClientRect() : undefined; // the world is close to them
+      if (now?.width && (now.right < home.left || now.left > home.right || now.bottom < home.top + 60)) { // the picture is close to the other one, and they are outside it: at their heart
+        const heart = own.current.querySelector(`.mc-life[data-who=${who}] .mc-heart`)!.getBoundingClientRect();
+        flies(own.current, { of: `${who} life`, by }, heart.bottom + 30, () => heart.left + heart.width / 2);
+        continue;
+      }
       const [x, y] = now?.width ? [now.left - home.left + now.width / 2, now.top - home.top + now.height * 0.3] : stands ? [stands[0] + figure.offsetWidth / 2, stands[1] + figure.offsetHeight * 0.3] : [0, 0];
       flies(own.current, { of: `${who} life`, by, much: Math.min(1, Math.abs(by) / 6) }, home.top + y, () => home.left + x); // the next blow pushes it up: of two that struck one after another the second lay on the first (2026-12-24)
     }
@@ -1044,7 +1068,7 @@ const PRESSES = ['pointerdown', 'keydown'] as const;
 const WAITS_MS = 900;
 
 export function World({ board }: BoardProps<McBoard>) {
-  const { hold, by, sent, aim, aimed, marked, pointer, table, ways, el } = usePlay<McBoard>();
+  const { hold, by, asked, sent, aim, aimed, marked, pointer, table, ways, el } = usePlay<McBoard>();
   const own = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const fog = useRef<HTMLCanvasElement>(null);
@@ -1132,11 +1156,19 @@ export function World({ board }: BoardProps<McBoard>) {
     const { w, h, phone } = places;
     if (foggy) paintFog(fog.current!, w, h, phone ? 3 : 4, phone ? [0.12, 0.24, 0.37, 0.5, 0.63].map((y) => y * h) : LANES.flatMap((n) => [places.line(n)! - 62, places.line(n)! - 14]), JSON.parse(stand) as Box[]);
   }, [foggy, places, stand]);
-  useNumbers(stage, view, places);
+  // on the way to the next match whoever stands here goes: who leads and who has won up out of the picture, where the next two come from, and all others into the ground
+  const clears = useClears(), empty = useMemo(() => (clears ? { ...view, actors: view.actors.filter((a) => a.id.startsWith('ground-')) } : view), [view, clears]);
+  useLayoutEffect(() => {
+    if (clears) for (const { id, as } of view.actors) if (as !== 'thing') stage?.leaves(id, both.includes(id) || document.querySelector('[data-out]')?.getAttribute('data-thing') === id ? 'up' : 'down');
+    // as they go
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clears, stage]);
+  useNumbers(stage, empty, places);
   const marks = useMarks(board, places);
   useEffect(() => { stage?.mark(begins ? [] : marks); }, [stage, marks, begins]);
   useHappenings(stage, places, own);
   const felt = useFelt(own);
+  useStock(own);
   useClose(stage, own, places, !!hold);
   usePointed(stage, own, !!hold);
 
@@ -1150,9 +1182,16 @@ export function World({ board }: BoardProps<McBoard>) {
   useEffect(() => {
     if (sent && figure && strikesNow.current) { stage?.poise(); return; } // let go over whom it strikes, it goes on from there
     strikesNow.current = strikes;
-    const { phone } = places;
-    stage?.hold(carry ? id : null, carry ? pointer.current : null, strikes ? (phone ? -10 : -92) : over && !phone ? 34 : 0, phone ? -46 : strikes ? -20 : over ? -14 : 0);
-  }, [stage, carry, id, strikes, over, pointer, places, sent, figure]);
+    if (!carry) { stage?.hold(null, null); return; }
+    if (places.phone) { stage?.hold(id, pointer.current, { dx: strikes ? -10 : 0, dy: -46 }); return; } // a finger covers whom it strikes, and it hangs over the finger
+    const held = el(`thing:${id}`)!, half = held.offsetWidth * 0.57; // it is a seventh larger up there
+    const met = strikes ? board.cards[id!] ?? null : null, whom = !strikes ? null : aim!.startsWith('place:base') ? landing(board, Number(aim!.slice(-1)), asked.spots, met ?? undefined) : aim!.replace('thing:', '');
+    const elsewhere = !!aimed && !!guardsFrom(aimed, board) && aim!.startsWith('place:'), target = whom && !elsewhere ? el(`thing:${whom}`) ?? el(`place:${whom}`) ?? el(aim!) : null, at = target?.getBoundingClientRect(), home = own.current!.getBoundingClientRect();
+    if (at) stage?.hold(id, pointer.current, { beside: { x: at.left - home.left + at.width / 2 - Math.max(half + at.width / 2 + 4, plateFor(places).whole + 6), y: at.bottom - home.top - held.offsetHeight * 0.6 } });
+    else stage?.hold(id, pointer.current, over && !elsewhere ? { dx: 34, dy: -14 } : { far: { from: places.w / 2, by: half + 12 } });
+    // `aim` says whom it strikes on the board as it stands
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, carry, id, strikes, over, aim, pointer, places, sent, figure]);
 
   // the match is over: who won it comes to the front, and the land goes down under the words
   const front = useFront();

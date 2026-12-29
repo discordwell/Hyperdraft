@@ -7,10 +7,10 @@ import { Here, NEAR, type Play } from '../../here';
 import { Choice, Controls, Place, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { fetchAll, picture, sprite } from './art';
-import { Acts, Blows, Dues, Joins, Numbers, Losses, Throws } from './Blows';
+import { Acts, Blows, Dues, Joins, Numbers, Losses, Throws, Loans } from './Blows';
 import { bangsOf, letGo, takenAt } from './blow';
 import { Face } from './Face';
-import { Fresh, Grave, Hand, Opening } from './Hand';
+import { Grave, Hand, Opening, useFirstHand } from './Hand';
 import { Homeward } from './Homeward';
 import { Breath } from './Breath';
 import { Crash } from './Crash';
@@ -20,7 +20,7 @@ import { attackSays, billSays, stoppable } from './says';
 import { Doom, Fitted, Slip, TapAgain, minus } from './signs';
 import { Air, Sky, type Burst, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand, Weathered } from './Street';
-import { useStroke } from './Stroke';
+import { AllAttack, useStroke } from './Stroke';
 import { Till } from './Till';
 import { Trader } from './Trader';
 import { ahead, drawn, list, rateOn, telling, type FinanceBoard } from './types';
@@ -227,7 +227,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     || (board.phase === 'block' && board.active === 'foe' && (attack?.as_it_stands?.you.capital ?? 1) <= 0)) && !coming;
   useEffect(() => { if (peril) say('peril', { after: 0.25 }); }, [peril]);
   const force = attack?.as_it_stands?.foe.fight_takes?.find(({ why }) => why === 'attack')?.n ?? 0; // what the black strip says too: some get stronger as they attack
-  const deal = board.phase === 'deal';
+  const firstHand = useFirstHand(board, table.lookingBack), deal = firstHand !== null;
   const first = table.steps.filter((s) => s.by === 'you').length < 2, [begins] = useState(!deal && first); // a lesson: its first move is made before the board is seen
   /** The bell opens the day: at its stroke the flags run out along the line and the banners are let down (`data-opens` in finance.css). A press goes past it. */
   const [opens, opening] = useState(() => deal && table.step?.n === 0 && !still());
@@ -239,12 +239,14 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const near = play.pointer.current.touch ? NEAR.finger : NEAR.mouse; // it takes what is let go so close beside it too
   const reach = (who: Who): Box => {
     const wide = { x: 0, w: lay.W };
-    if (from === undefined || who !== lit) return who === 'foe' ? { ...half.foe, ...wide } : half.you;
+    if (from === undefined || who !== lit) return who === 'foe' ? { ...wide, y: 0, h: half.foe.y + half.foe.h } : half.you; // up to the strip: their banner is what one attacks, and a press on it did nothing (2026-12-29)
     return who === 'foe' ? { ...wide, y: 0, h: from - near } : { ...wide, y: from + near, h: lay.ledge - from - near };
   };
   /** Whoever the stroke of the pointer has come through comes along with the one that is held. */
   const several = useStroke(lit === 'foe' && from !== undefined ? from + top : undefined, half.you.y + top);
-  const here = useMemo(() => (several.seen ? { ...play, preview: several.seen } : play), [play, several.seen]);
+  /** With letting go every forecast is gone: skulls, green numbers and what a banner would lose stayed on whoever it was being done to (2026-12-29). */
+  const deed = !!play.sent || !!beat || coming?.by === 'you';
+  const here = useMemo(() => (deed ? (play.preview ? { ...play, preview: null } : play) : several.seen ? { ...play, preview: several.seen } : play), [play, several.seen, deed]);
   /** One that is sent steps forward at the press, and one called back goes home, not when the server has answered. */
   const going = new Map(play.going.flatMap((m) => (m.source && (m.kind === 'send' || m.kind === 'back') ? [[m.source, m.kind === 'send'] as const] : [])));
   for (const id of several.along) going.set(id, true);
@@ -267,12 +269,13 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const theirs = board.phase !== 'deal' && board.active === 'foe';
   return (
     <Here.Provider value={here as unknown as Play}>
-    <div ref={own} className="fi" data-beat={beat?.kind} data-does={beat?.source && list(beat.doers).includes(beat.source) ? '' : undefined} data-own-light="" data-own-shown="" data-mine={coming?.by === 'you' && coming.source === table.shows?.id && !table.page?.watch ? '' : undefined} data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-pulls={pulls ? '' : undefined} data-phase={board.phase} data-opens={opens && deal ? '' : undefined} onPointerDownCapture={opens ? () => opening(false) : undefined} data-loses={loses ?? undefined} data-ends={loses && !fell && !table.lookingBack ? '' : undefined} data-out={wins === null || table.lookingBack ? undefined : wins ? 'won' : 'lost'} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
+    <div ref={own} className="fi" data-beat={beat?.kind} data-deed={deed ? '' : undefined} data-marches={!table.lookingBack && won === null && aims.length ? board.active : undefined} data-does={beat?.source && list(beat.doers).includes(beat.source) ? '' : undefined} data-own-light="" data-own-shown="" data-mine={coming?.by === 'you' && coming.source === table.shows?.id && !table.page?.watch ? '' : undefined} data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-pulls={pulls ? '' : undefined} data-phase={board.phase} data-opens={opens && deal ? '' : undefined} onPointerDownCapture={opens ? () => opening(false) : undefined} data-loses={loses ?? undefined} data-ends={loses && !fell && !table.lookingBack ? '' : undefined} data-out={wins === null || table.lookingBack ? undefined : wins ? 'won' : 'lost'} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
       {[0, 1, 2, 3].map((r) => `street-${lay.phone ? 'phone' : 'desk'}${r}`).map((name, r) => <Weathered key={name} on={r === rate} src={picture(name)} />)}
       <Crowd key={rate} lay={lay} rate={rate} />
       <Light lay={lay} on={theirs ? 'foe' : 'you'} />
       {won !== true && <Air rate={rate} />}
       {!table.lookingBack && (loses || won !== null) && <i className="fi-eye" aria-hidden />}
+      <div className="fi-behind" aria-hidden />
       <Sky burst={burst} stood={stood} party={won === true && !table.lookingBack} />
       <Tape />
       {WHO.map((who) => {
@@ -293,11 +296,11 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Till pumping={!!air} />
       {!deal && <Grave />}
       {!deal && <Hand deals={begins && first} />}
-      {deal && <Opening />}
-      <Fresh />
+      {firstHand && <Opening cards={firstHand} />}
       {deal && opens && <i className="fi-first-bell" style={{ backgroundImage: `url(${picture('bell.0')})` }} onAnimationEnd={() => opening(false)} aria-hidden />}
       <div className="fi-controls" data-end={lifted ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined} onClick={press}>
         <Controls />
+        <AllAttack />
         <Bell rung={rung} />
         {!lifted && end?.kind === 'end' && bill > 0 && <span className="fi-toll" data-say={billSays('you', purse, bill)}><Slip>{minus(-bill)}</Slip>{purse.capital_after_bill <= 0 && <Doom />}</span>}
         {!lifted && end?.kind === 'fight' && <b className="fi-force" data-say={attackSays('you', force, stoppable(board, 'foe') ? 'open' : null)}>{force}</b>}
@@ -311,6 +314,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       {table.over && !table.lookingBack && <Ending won={won} was={wasOver.current} outAt={outAt.current} fell={setFell} />}
       <Throws />
       <Joins />
+      <Loans />
       <Acts />
       <Numbers />
       <Homeward stood={stood} burst={burst} taken={taken} />

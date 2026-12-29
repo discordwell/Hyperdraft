@@ -42,7 +42,7 @@ export function Ending({ won, words, cause, told, did, story, record, again, dec
               ? <span className="dp-end-mark" role="img" aria-label={card.name} data-theirs={won === false ? '' : undefined} style={{ '--of': `url("${hullUrl(hullOf(card))}")`, aspectRatio: `${hullOf(card).w} / ${hullOf(card).h}` } as CSSProperties} />
               : <span className="dp-end-card"><Face id={did.id} card={card} size="hand" /></span>)}
             <p>{cause}</p>
-            {told && !did && <p className="dp-end-told">{told}</p>}
+            {told && !did && !String(cause).includes(' by ') && <p className="dp-end-told">{told}</p>}
           </div>
           {story}
           <div

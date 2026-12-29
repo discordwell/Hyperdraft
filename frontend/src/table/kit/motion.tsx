@@ -25,6 +25,7 @@ type Snapshot = Map<string, Stood> | null;
 export const still = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const SEES_MS = 700; // so long one looks at one's first hand before they begin
 const LOOKS = ['position', 'inset', 'display', 'width', 'height', 'margin', 'objectFit', 'objectPosition', 'borderRadius', 'clipPath', 'filter', 'opacity', 'transform', 'zIndex', 'mixBlendMode', 'gridArea', 'flex', 'maskImage'] as const;
 /** A picture that is there with the next frame: a copied `img` is a blank sheet until the browser has gone to look for it again. */
 function painted(from: HTMLImageElement): HTMLElement | null {
@@ -231,6 +232,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     cancelAnimationFrame(this.then.frame ?? 0);
     clearTimeout(this.then.timer);
     this.dealing = on;
+    table?.toggleAttribute('data-dealing', on !== null); // until the last card lies there: what is asked about the hand comes after it
     if (on === 'waits' && table) table.dataset.deals = '';
     if (on !== 'leaves') {
       if (on === null) delete table?.dataset.deals;
@@ -244,7 +246,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
       });
       delete table?.dataset.deals;
       cards.forEach(({ id, el, to }, i) => this.comesToHand(id, el, to, deckOf(play, 'you.hand'), leavesDeck(i, cards.length), true));
-      this.then.timer = setTimeout(() => this.deals(null), leavesDeck(cards.length - 1, cards.length));
+      this.then.timer = setTimeout(() => this.deals(null), leavesDeck(cards.length - 1, cards.length) + DRAWN_MS + (play.table.page?.turn === 'foe' ? SEES_MS : 0)); // it lies there, and has been seen: they began while the last card was in the air (2026-12-29)
     });
   }
 
@@ -424,7 +426,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
   private goesDown(el: HTMLElement, id: string, to: DOMRect, x: number, y: number, grown: number, { after = 0, new: fresh = false } = {}) {
     const { play, board } = this.props;
     const card = board.cards[id], heavy = play.game.heavy?.(card, id, board) ?? heavyOf(card);
-    const { frames, ms, lands } = goesDown(x, y, grown, heavy, offCentre(el));
+    const edge = play.el('zone:board')?.getBoundingClientRect(), { frames, ms, lands } = goesDown(x, y, grown, heavy, offCentre(el), edge?.height ? { room: Math.max(0, to.top - edge.top - 8), tall: to.height } : undefined);
     fromNow(el.animate(frames, { duration: ms, delay: after, fill: 'backwards' }));
     if (fresh) fromNow(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, delay: after, fill: 'backwards' }));
     el.dataset.lands = String(Math.round(performance.now() + after + lands)); // on its way down until then

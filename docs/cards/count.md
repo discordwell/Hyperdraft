@@ -1,6 +1,6 @@
 # What whole matches say about the balance
 
-Counted on 27 and 28 December 2026: our own two bots on both seats of all twelve card games, every match written down card by card. No number of any game was changed for it; since then three cards of the Wolfpack in Depths ask for more (see there).
+Counted on 27 and 28 December 2026: our own two bots on both seats of all twelve card games, every match written down card by card. No number of any game was changed for it; since then three cards of the Wolfpack in Depths ask for more (see there), and Goat Control in Yu-Gi-Oh! has another list ([yugioh.md](yugioh.md)).
 Each game's own page has two lines of this in its last part.
 
 **Regular beats Hard** stands for how much playing well is worth: Regular is the first-timer who knows such games, Hard (here with nobody waiting for it) the strongest there is. Every pairing of two different decks is played
@@ -12,8 +12,9 @@ at all four seatings as often as each other. `40 ±7`: 40 of 100, between 33 and
    *Since then (28 December):* the turn asks for more, and no number was touched. Wolf Admiral has to lie in the water for a turn before it loads the others, Wolfpack Doctrine counts from the next turn on, Quick Reload is not for the Flagship. On the same 165 deals, the Wolfpack against the other three: 29 one-turn ends of 100 before, 20 after; 45 wins before, 41 after. The table below is of the time before.
 2. **Pokémon.** Decided early and played on: over after turn 8 of 12, in 21 ±6 of 100 by turn 4. The decks stand far apart (Dragapult 58 ±7, Gardevoir 40 ±7), and Regular beats Hard in 35 ±6. The cards are printed ones; the choice of the six decks is ours.
 3. **Magic.** The only game with more than one pairing surely beyond 60 to 40: Dimir over Golgari 83 ±21, Mono-Red over Dimir 81 ±19, Dimir over Azorius 80 ±20. Regular beats Hard in 35 ±7, and who begins wins 58 ±5.
+   *Since then (29 December):* these three were counted anew, 400 matches each on Hard and on Regular: Dimir over Golgari 66 ±5 and 68 ±5, Mono-Red over Dimir 63 ±6 and 72 ±5, Dimir over Azorius 72 ±5 and 79 ±4. So they are uneven, and less than 12 to 16 matches had said. A new list for Dimir evened them on Hard and not on Regular, and was not taken (`mtg.md`). The table below is of the time before.
 
-After them one deck each: the Shadow Cats in Cats and the Shaman in Nine Fires, both 40 ±7. Clankers and Kindling need no hand, said this count. It asks for turns that end a match, and so it passed over one that decides it early: as the second player Ethos took 15 or more of 40 in its second turn in one deal of ten. Mended on 29 December 2026 ([clankers.md](clankers.md)); the table below is of the time before.
+After them one deck each: the Shadow Cats in Cats (evened on 29 December, [cats.md](cats.md)) and the Shaman in Nine Fires, both 40 ±7. Clankers and Kindling need no hand, said this count. It asks for turns that end a match, and so it passed over one that decides it early: as the second player Ethos took 15 or more of 40 in its second turn in one deal of ten. Mended on 29 December 2026 ([clankers.md](clankers.md)); the table below is of the time before.
 
 | Game | matches | first-timer beats strongest | best deck | weakest deck | pairings surely beyond 60 to 40 | who begins wins | of 100 cards in hand played | over after turn | won in one turn from under 50 | great turns a match | the trick with most great turns, of 100 matches of its deck | longest turn: bots / those who never stop | broke |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|

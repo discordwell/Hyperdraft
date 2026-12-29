@@ -247,6 +247,52 @@ const voices: Record<string, Voice> = {
   dial: v(700, 'way', (s) => {
     for (let i = 0; i < 9; i++) struck(s, { at: i * 0.0689, f: s.vary(1700, 0.04), ring: 0.025, peak: i % 3 ? 0.5 : 0.8, modes: MODES.bar, dull: 1 });
   }),
+  bolt: v(170, 'works', (s) => bolt(s, 0, s.vary(430, 0.05), 0.9)), // one of a gate's, shot back or home
+  padlock: v(420, 'works', (s) => { // it springs, and lies on the stone
+    s.burst({ at: 0, dur: 0.02, type: 'bandpass', freq: 3400, q: 3, attack: 0.001, peak: 0.5 });
+    bolt(s, 0.23, 900, 0.5);
+  }),
+  wheel: v(700, 'works', (s) => { // the wheel of a vault spins on its ratchet, and its bolts come out of the wall
+    for (let i = 0; i < 8; i++) struck(s, { at: 0.02 + 0.3 * (i / 8) ** 0.85, f: s.vary(620 + 26 * i, 0.03), ring: 0.05, peak: i % 2 ? 0.35 : 0.6, modes: MODES.bar, dull: 1 });
+    s.burst({ at: 0, dur: 0.34, type: 'bandpass', freq: 380, to: 760, q: 1.6, attack: 0.1, peak: 0.6 });
+    thud(s, 0.25, 92, 0.2, 0.9);
+    iron(s, 0.25, 196, 0.35, 0.6);
+  }),
+  ribbon: v(620, 'works', (s) => { // it tears at the knot, and the lead lies on the floor
+    s.burst({ at: 0, dur: 0.11, type: 'bandpass', freq: 1700, to: 4200, q: 0.8, attack: 0.012, peak: 0.8 });
+    s.grains({ at: 0, span: 0.12, count: 20, dur: [0.002, 0.008], freq: [1200, 5200], q: 1.6, db: [-12, -2], accel: 0.8 });
+    s.burst({ at: 0.1, dur: 0.2, type: 'bandpass', freq: 900, to: 380, q: 0.7, attack: 0.05, peak: 0.4 });
+    thud(s, 0.245, 210, 0.07, 0.8);
+    struck(s, { at: 0.245, f: 410, ring: 0.05, peak: 0.6, modes: MODES.bar, dull: 1.4 });
+  }),
+  'doors-within': v(620, 'works', (s) => { // five latches, each of a larger door, and their hinges
+    for (let i = 0; i < 5; i++) {
+      const at = i * 0.036;
+      knock(s, at, 2500 - 380 * i, 0.35 + 0.13 * i, 0.012);
+      thud(s, at + 0.012, 330 - 46 * i, 0.05, 0.25 + 0.11 * i);
+    }
+    creak(s, 0.05, 0.34, 150, 0.8);
+  }),
+  grille: v(760, 'works', (s) => { // its latch, and then all its joints fold up
+    bolt(s, 0.09, 760, 0.7);
+    chain(s, 0.24, 0.3, 14, 0.75);
+    s.burst({ at: 0.22, dur: 0.32, type: 'bandpass', freq: 1900, to: 3300, q: 1.2, attack: 0.12, peak: 0.45 });
+    iron(s, 0.53, 420, 0.16, 0.5);
+  }),
+  shields: v(640, 'works', (s) => { // two lamps go on, and one shield after the other is set aside
+    s.burst({ at: 0.03, dur: 0.05, type: 'bandpass', freq: 3100, q: 3, attack: 0.001, peak: 0.4 });
+    for (const [i, at] of [0.04, 0.09, 0.13, 0.18].entries()) {
+      thud(s, at, 150 - 12 * i, 0.1, 0.6);
+      struck(s, { at, f: s.vary(290 - 14 * i, 0.04), ring: 0.09, peak: 0.45, modes: MODES.casting, dull: 1.5 });
+    }
+    boot(s, 0.26, 0.6);
+    boot(s, 0.36, 0.45);
+  }),
+  linen: v(700, 'works', (s) => { // it slips off, and the padded doors swing
+    s.burst({ at: 0, dur: 0.22, type: 'bandpass', freq: 1500, to: 620, q: 0.6, attack: 0.07, peak: 0.5 });
+    thud(s, 0.25, 118, 0.18, 0.7);
+    creak(s, 0.27, 0.3, 170, 0.6);
+  }),
   latch: v(900, 'shown', (s) => { // it gives, and the halves roll away on their rail
     bolt(s, 0, 460);
     s.burst({ at: 0.17, dur: 0.42, type: 'bandpass', freq: 260, to: 520, q: 0.8, attack: 0.16, peak: 1.1 });

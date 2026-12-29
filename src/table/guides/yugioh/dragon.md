@@ -36,7 +36,7 @@ Call of the Haunted and Premature Burial take the Dragon with them when they are
 
 ## Against Goat Control
 
-Be quick: up to turn 11 you are ahead, from turn 12 on they win two in three. Spear Dragon pierces the sheep. Do not lay your best Dragon open to Thousand-Eyes Restrict while something smaller will do.
+Be quick: up to turn 11 it is even, from turn 12 on they win six in ten. Spear Dragon pierces the sheep. Do not lay your best Dragon open to Thousand-Eyes Restrict while something smaller will do.
 
 ## Against Monarchs
 

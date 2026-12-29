@@ -48,11 +48,14 @@ export function Wall({ who, id, onPoint }: { who: Who; id: string | null; onPoin
   const { front, hand } = play.board[who], read = !play.hold && play.looking?.id === id && !!hand?.includes(id);
   const aside = read ? 'read' : !!front && front !== id && play.board.cards[front]?.size === 'vast' ? 'aside' : undefined;
   const over = play.board[who === 'you' ? 'foe' : 'you'].front, half = plan.half[who], spots = (!aside && play.board.cards[over ?? '']?.size === 'vast' && half.yields) || half[aside ?? 'shadows'];
+  // The picture of the place hangs between the shadows of one side and those of the other. The inner one moves aside for it: its cups hung lower instead, and lay on the
+  // face of every third form (Webmother's, a new player, 2026-12-29).
+  const spotOf = (i: number) => { const spot = spots[Math.min(i, spots.length - 1)]; return i > 0 && plan.wide && !aside ? [play.board.place && spots === half.shadows ? half.beside : spot[0], spot[1], HIGH] as const : spot; };
   return (
     <div className="kin-wall" data-who={who}>
       {become.map((b, i) => (
         <Shadow key={`${id} ${b.form}`} who={who} id={id} onPoint={onPoint} b={b} lights={(seen?.form === now.form ? list(seen.lights) : undefined) ?? now.lights ?? []} was={now.can_become?.find((w) => w.form === b.form)} form={forms[i]}
-          tint={tintOf(forms[i], forms.filter((_, j) => j !== i))} spot={spots[Math.min(i, spots.length - 1)]} aside={aside} />
+          tint={tintOf(forms[i], forms.filter((_, j) => j !== i))} spot={spotOf(i)} aside={aside} />
       ))}
     </div>
   );
@@ -79,6 +82,8 @@ function useFading(form: string) {
   return mark;
 }
 
+/** So far over a crown its cups may hang where nothing else does. */
+const HIGH = -30;
 const AT_ONCE = 300; // ms: the second of two quick touches is not meant for the word the first one brought
 
 /** What the word on the wall says is done by pressing it. A mouse that only comes to it is shown what would be.
@@ -99,7 +104,8 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
   const m = measure(b.form);
   const s = m.shadow ?? { x: 0, y: 0, w: 1, h: 1, r: m.r };
   const needs = form?.needs ?? [];
-  const short = list(b.short_of) ?? list(was?.short_of) ?? needs; // whatever comes off the deck, it has what it had (two new players, 2026-12-29)
+  // Whatever comes off the deck, it has what it had (two new players, 2026-12-29); what it lacked until now may come, and stands there as asked for.
+  const short = list(b.short_of) ?? list(was?.short_of) ?? needs, asks = !list(b.short_of) && short.length > 0;
   const full = short.length === 0;
   const open = full && b.ready === true;
   const wants = wantsOf(needs, short, lights);
@@ -122,7 +128,9 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
   const lower = height - tall; // a shadow with wide wings is not so tall: its crown is further down the wall
   const [top, clear] = [free - lower, half.clear - lower];
   const middle = Math.max(top, half.clear * 0.5 - lower);
-  const hang = aside ? -lower - block : middle + block <= from || middle >= to ? middle : to + block <= clear ? Math.max(to, top) : Math.max(from - block, top);
+  // A small one in front leaves more of the wall free than a grown one: under a face so high up that nothing fits over it, the cups hang there (Webmother's lay on hers, 2026-12-29).
+  const low = clear + (play.board.cards[play.board[who].front ?? '']?.size === 'small' ? half.tall.grown - half.tall.small : 0);
+  const hang = aside ? -lower - block : middle + block <= from || middle >= to ? middle : to + block <= clear || (from - block < top && to + block <= low) ? Math.max(to, top) : Math.max(from - block, top);
   const drawn = s.h / (1 - 2 * m.pad); // the figure's picture has its rim round it
   const attack = known(b.attack), hit = known(attack?.damage), health = known(b.health);
   const style = {
@@ -152,8 +160,8 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
       {move && !move.why_not && <MoveButton move={move} twice className="kin-step-in"><i className="kin-hit" style={{ clipPath: dark }} />
         <i className="kin-hit" data-of="name" style={{ top: u(hang - 4), width: u(cup * Math.max(3.6, needs.length * 1.15)), height: u(cup * 1.75) }} /></MoveButton>}
     </Place>
-    <span className="kin-wants" data-aside={aside ? '' : undefined} style={{ ...at(plan, [cx, half.edge - tall + hang]), '--c': u(cup * (needs.length > 3 && !plan.wide ? 0.9 : 1)) } as CSSProperties}>
-      <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={!w.empty && i >= needs.length - missed ? 'comes' : undefined} />)}</span>
+    <span className="kin-wants" data-aside={aside ? '' : undefined} style={{ ...at(plan, [cx, half.edge - tall + hang]), '--x': u(cx), '--right': u(plan.w - cx), '--c': u(cup * (needs.length > 3 && !plan.wide ? 0.9 : 1)) } as CSSProperties}>
+      <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={w.empty ? (asks ? 'asked' : undefined) : i >= needs.length - missed ? 'comes' : undefined} />)}</span>
       <b>{b.name}</b>
       {full && !open && <small>next turn</small>}
       <span className="kin-offer">

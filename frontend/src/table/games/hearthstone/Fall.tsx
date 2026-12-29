@@ -15,10 +15,13 @@ import { useBaked } from './bake';
 import type { Layout } from './layout';
 import { jobOf, useScale } from './Pane';
 import { archOf, fracture, type Net, type Point } from './paint/fracture';
+import { painted, sceneOf } from './scenes';
 import type { Hearthstone } from './types';
 
 /** From the blow's landing: the cracks run, the pieces come loose, they fly; and the end may be told. */
-const CRACKED = 360, BREAKS = 700, FLOWN = 2100, TOLD = 2250;
+const CRACKED = 360, BREAKS = 700, FLOWN = 2100, TOLD = 2800;
+/** Then the eye gets used to the light, and through the hole lies the country he came from, without glass. */
+const DAZZLED = 1250;
 const ARRIVES = 300; // the last blow itself, at its slowest
 const PLAIN = 1300; // the frame's own time for a last blow
 
@@ -55,6 +58,9 @@ interface Speck { at: Point; speed: Point; size: number; fill: string; turn: num
 
 /** Everything the window breaks into, in units of the layout. */
 class Broken {
+  /** What lies behind it, and which part of that is seen through the frame. */
+  country: { of: ImageBitmap; look: number } | null = null;
+  private teeth: HTMLCanvasElement | null = null;
   readonly net: Net;
   readonly flying: Flying[];
   readonly specks: Speck[];
@@ -123,12 +129,22 @@ class Broken {
     return x;
   }
 
-  /** The day behind the glass. */
-  private day(x: CanvasRenderingContext2D) {
-    const { w, h, rise } = this, sun = x.createRadialGradient(w / 2, h * 0.34, 0, w / 2, h * 0.34, h * 0.76);
+  /** The day behind the glass; `glare`, from 1 to 0: how much it blinds still. */
+  private day(x: CanvasRenderingContext2D, glare = 1) {
+    const { w, h, rise, country } = this;
+    x.save();
+    if (country) {
+      const { of, look } = country, near = 1.06 + 0.12 * glare, tall = of.height / near, wide = Math.min(of.width, (tall * w) / h);
+      x.clip(archOf(w, h, rise, 3));
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(of, Math.min(of.width - wide, Math.max(0, of.width * look - wide / 2)), (of.height - tall) * 0.45, wide, tall, 0, 0, w, h);
+      x.globalAlpha = glare;
+    }
+    const sun = x.createRadialGradient(w / 2, h * 0.34, 0, w / 2, h * 0.34, h * 0.76);
     for (const [at, c] of [[0, '#ffffff'], [0.28, '#fffef6'], [0.52, '#fff2bf'], [0.78, '#ffd27a'], [1, '#f7a948']] as const) sun.addColorStop(at, c);
     x.fillStyle = sun;
     x.fill(archOf(w, h, rise, 3));
+    x.restore();
   }
 
   /** Cracks over the whole window, so far as they have run. */
@@ -174,14 +190,18 @@ class Broken {
 
   /** The teeth that stay in the frame. */
   private rim(x: CanvasRenderingContext2D) {
-    const { w, h, k, net: { hole } } = this, [left, y] = sheetOf(w * k, h * k);
-    if (!y) return;
-    y.scale(k, k);
-    this.pane(y);
-    y.globalCompositeOperation = 'destination-out';
-    trace(y, hole);
-    y.fill();
-    x.drawImage(left, 0, 0, w, h);
+    const { w, h, k, net: { hole } } = this;
+    if (!this.teeth) {
+      const [left, y] = sheetOf(w * k, h * k);
+      if (!y) return;
+      y.scale(k, k);
+      this.pane(y);
+      y.globalCompositeOperation = 'destination-out';
+      trace(y, hole);
+      y.fill();
+      this.teeth = left;
+    }
+    x.drawImage(this.teeth, 0, 0, w, h);
     const thick = Math.max(0.5, w / 290);
     trace(x, hole);
     x.lineJoin = 'round';
@@ -193,10 +213,10 @@ class Broken {
     x.stroke();
   }
 
-  open(sheet: HTMLCanvasElement) {
+  open(sheet: HTMLCanvasElement, glare = 0) {
     const x = this.begin(sheet);
     if (!x) return;
-    this.day(x);
+    this.day(x, glare);
     this.rim(x);
   }
 
@@ -247,7 +267,7 @@ class Broken {
 
 const SMALL = 8; // units in one pixel of the light, which the page draws large and so soft
 /** The room grows dim but for the window; and the light that falls through the hole into it. Each is painted once. */
-function paintLight(l: Layout, who: 'you' | 'foe', hole: readonly Point[], dusk: HTMLCanvasElement, beam: HTMLCanvasElement) {
+function paintLight(l: Layout, who: 'you' | 'foe', hole: readonly Point[], dusk: HTMLCanvasElement, beam: HTMLCanvasElement, country: boolean) {
   const box = l.hero[who], W = Math.ceil(l.W / SMALL), H = Math.ceil(l.H / SMALL), mx = box.x + box.w / 2, my = box.y + box.h * 0.45;
   for (const sheet of [dusk, beam]) Object.assign(sheet, { width: W, height: H });
   const d = dusk.getContext('2d'), x = beam.getContext('2d');
@@ -301,6 +321,14 @@ function paintLight(l: Layout, who: 'you' | 'foe', hole: readonly Point[], dusk:
   for (const [at, a] of [[0, 0.1], [0.4, 0.2], [0.62, 0.24], [0.8, 0.1], [1, 0]]) bloom.addColorStop(at, `rgba(255,238,184,${a})`);
   x.fillStyle = bloom;
   x.fillRect(-box.w * 2, -box.w * 2, box.w * 4, box.w * 4);
+  if (!country) return;
+  // It falls into the room, and is no haze before what one sees through the hole.
+  x.setTransform(1 / SMALL, 0, 0, 1 / SMALL, 0, 0);
+  x.translate(box.x, box.y);
+  x.globalCompositeOperation = 'destination-out';
+  trace(x, hole);
+  x.fillStyle = 'rgba(0,0,0,.8)';
+  x.fill();
 }
 
 export interface FallProps {
@@ -322,13 +350,26 @@ export function Fall({ who, l, art, cracked, broken, stood, late }: FallProps) {
   const glass = useBaked(jobOf(art, 'hero', cool ? 'cool' : 'warm', k, [w, h]))?.on ?? null;
   const made = useMemo(() => new Broken(w, h, rise, glass, k, cool, l.phone), [w, h, rise, glass, k, cool, l.phone]);
   const over = useRef<HTMLCanvasElement>(null), dusk = useRef<HTMLCanvasElement>(null), beam = useRef<HTMLCanvasElement>(null), air = useRef<HTMLCanvasElement>(null);
+  // The country behind it is there in time: a window cracks before it goes, and the great window has had the picture already.
+  const scene = sceneOf(art), draws = useRef(false);
+  useLayoutEffect(() => {
+    if (!scene) return;
+    let live = true;
+    void painted(scene).then((of) => {
+      if (!live || !of) return;
+      made.country = { of, look: scene.look };
+      if (shown.current && over.current && !draws.current) made.open(over.current);
+    });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene?.at, made]);
   const [room, setRoom] = useState<HTMLElement | null>(null); // the whole board, which the light falls into
   const run = useRef(0); // how far the cracks have run
   useLayoutEffect(() => setRoom(over.current?.closest<HTMLElement>('.hs') ?? null), []);
 
   useLayoutEffect(() => {
-    if (dusk.current && beam.current) paintLight(l, who, made.net.hole, dusk.current, beam.current);
-  }, [l, who, made, room, broken]);
+    if (dusk.current && beam.current) paintLight(l, who, made.net.hole, dusk.current, beam.current, !!scene);
+  }, [l, who, made, room, broken, !!scene]);
 
   // Its cracks, before it falls.
   useLayoutEffect(() => {
@@ -369,7 +410,8 @@ export function Fall({ who, l, art, cracked, broken, stood, late }: FallProps) {
       return;
     }
     const corner = room.getBoundingClientRect();
-    let frame = 0;
+    let frame = 0, flown = false;
+    draws.current = true;
     const draw = (now: number) => {
       const t = now - t0;
       frame = requestAnimationFrame(draw);
@@ -383,18 +425,22 @@ export function Fall({ who, l, art, cracked, broken, stood, late }: FallProps) {
       if (t < BREAKS) return made.loose(sheet, ((t - CRACKED) / (BREAKS - CRACKED)) ** 1.6);
       if (!shown.current) {
         shown.current = true;
-        made.open(sheet);
         lights(dusk.current, beam.current);
       }
-      if (air.current) made.fly(air.current, (Math.min(t, FLOWN) - BREAKS) / 1000, corner.left + left * l.u, corner.top + top * l.u, l.u);
-      if (t >= FLOWN) {
-        cancelAnimationFrame(frame);
+      made.open(sheet, 1 - ease(clamp((t - BREAKS - 120) / DAZZLED)));
+      if (air.current && !flown) made.fly(air.current, (Math.min(t, FLOWN) - BREAKS) / 1000, corner.left + left * l.u, corner.top + top * l.u, l.u);
+      if (t >= FLOWN && !flown) {
+        flown = true;
         rests();
         air.current?.getContext('2d')?.clearRect(0, 0, air.current.width, air.current.height);
       }
+      if (t >= Math.max(FLOWN, BREAKS + 120 + DAZZLED)) {
+        draws.current = false;
+        cancelAnimationFrame(frame);
+      }
     };
     frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
+    return () => { draws.current = false; cancelAnimationFrame(frame); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [broken, made, room]);
 

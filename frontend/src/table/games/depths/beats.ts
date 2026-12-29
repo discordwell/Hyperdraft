@@ -82,6 +82,9 @@ const LIGHT = new Set(['Nightfall', 'Dawn Sortie']);
 /** Where a card does its work: in the boat of its own side that it is for, else in the Flagship, who passes it on. */
 function goesTo(step: Step<DepthsBoard>, board: DepthsBoard, by: Who, raw: Raw): { to: string; into: Into } {
   const { flagship, boats } = board[by], has = (kind: string) => step.beats.some((b) => b.kind === kind);
+  // What falls out of the sky goes up there, over whom it is for: it went into one's own Flagship and burst there, and she looked hit (2026-12-29).
+  const falls = (step.beats as unknown as Raw[]).find((b) => b.kind === 'strike' && BLOWS[b.card as string] === 'charges' && !(b.sources as string[]).length);
+  if (falls) return { to: (falls.targets as string[]).find((id) => !board.cards[id]?.flagship) ?? (falls.targets as string[])[0], into: 'sky' };
   const own = step.targets.find((id) => boats.includes(id));
   if (own) return { to: own, into: 'hull' };
   if (raw.card === 'Cold Layer') return { to: flagship, into: 'layer' };
@@ -121,10 +124,26 @@ export function leaves(step: Pick<Step<DepthsBoard>, 'beats'>, before: DepthsBoa
   return last < 0 ? 0 : Math.max(0, DROWNS - 0.25 * (step.beats.length - 1 - last));
 }
 
+/** What comes of the end of a turn is told by name, and not as "You end the turn": five of 25 were gone and nothing said by what (2026-12-29). */
+function whatStrikes(raw: Raw, step: Step<DepthsBoard>): string | null {
+  const all = step.beats as unknown as Raw[], last = all.slice(0, all.indexOf(raw) + 1).reverse().find((b) => b.kind === 'mine' || b.kind === 'strike');
+  return !last ? null : last.kind === 'mine' || last.card === 'Magnetic Mine' ? 'Magnetic Mine goes off' : `${last.card as string} strikes`;
+}
+
 /** One order that strikes again and again (Dive Order with three boats under Crush-Depth Doctrine: six waves in eleven seconds, 2026-12-29) is told in full once, and from then on quicker. */
 const [MANY, QUICKER] = [2, 0.5];
+/** One of a row is quicker than the one before: the fifth shot of a turn took as long as the first (2026-12-29). It follows from how many were fired and from nothing else, so it
+ * tells nothing of who could step in. */
+const FASTER = [1, 0.86, 0.76, 0.68, 0.62], SHOTS = /^(fire|let|guard|alone)$/, OF_A_SHOT = new Set<Happens>(['fire', 'run', 'guard', 'hurt']);
+function sooner(step: Step<DepthsBoard>, board: DepthsBoard, one: DepthsBeat): number | null {
+  if (!SHOTS.test(step.kind) || !OF_A_SHOT.has(one.kind)) return null;
+  const nth = board[board.active].shots - (step.kind === 'fire' ? 0 : 1);
+  return nth > 0 ? (one.lasts ?? 1) * FASTER[Math.min(nth, FASTER.length - 1)] : null;
+}
 export function beat(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBeat | null {
-  const one = beatOf(raw, board, step);
+  const made = beatOf(raw, board, step), tells = made && step.kind === 'end' ? whatStrikes(raw, step) : null;
+  const one = made && tells ? { ...made, tells } : made;
+  const quick = one && sooner(step, board, one);
   const answer = one && answerAt(step, raw);
   const strikes = (step.beats as unknown as Raw[]).flatMap((b, i) => (b.kind === 'strike' ? [i] : []));
   if (one && strikes.length > MANY && step.beats.indexOf(raw as unknown as Beat) >= strikes[1] && !one.shows) return { ...one, lasts: (one.lasts ?? 1) * QUICKER };
@@ -132,8 +151,11 @@ export function beat(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): Dep
     const lasts = (board[step.by].shots > 0 ? SWARM : FIRST)[one.kind];
     if (lasts) return { ...one, lasts };
   }
-  return answer ? { ...one, answer } : one;
+  return answer || quick ? { ...one!, ...(answer ? { answer } : {}), ...(quick ? { lasts: quick } : {}) } : one;
 }
+
+/** Her painting, where the board that is told no longer has her card. */
+const MINE = 'card/depths/submarine_fleet/sonar_buoy.png';
 
 /** With the Flagship the match is over: while she goes down the light goes to the bottom, and every shape is seen for what it is. */
 const lastLight = ({ board: { light, light_sinks_in, depths } }: Step<DepthsBoard>, { you, foe, cards }: DepthsBoard, turnsUp: (boat: string) => Record<string, unknown>): Record<string, unknown> => (
@@ -213,7 +235,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
     case 'load':
       return { kind, to: id, words: 'Loaded', targets: [id], says: `${called} is loaded again`, good: true, set: { [`${id}.loaded`]: true } };
     case 'mine':
-      return { kind, to: raw.by as string, from: id, says: null, lasts: 0.8, set: { [id]: { art: 'sonar_buoy', ...now, name: 'Magnetic Mine', kind: 'mine', seen: true, known: true } } }; // she tears loose, whoever has seen her before; the blow is the strike that follows
+      return { kind, to: raw.by as string, from: id, says: 'Magnetic Mine goes off', ...(now?.name === 'Magnetic Mine' ? {} : { shows: id }), lasts: 0.8, set: { [id]: { ...now, art: then?.art ?? MINE, ...(then?.name ? { text: then.text, power: then.power, hull: then.hull, price: then.price } : {}), name: 'Magnetic Mine', kind: 'mine', seen: true, known: true } } }; // she tears loose, whoever has seen her before; the blow is the strike that follows
     case 'light': {
       const cards = { ...board.cards };
       for (const [k, c] of Object.entries(step.board.cards)) {
@@ -246,6 +268,8 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
 const TOGETHER = 0.22;
 const UNDER = 1.6;
 
+/** A shot back that does nothing is not told: "fires back for 0, which sinks it" stood there about a Crash Boat, which sinks because it has fired (2026-12-29). */
+const NOTHING = 'nothing';
 const VERBS: Record<string, string> = { Launch: 'launches', Play: 'plays', Look: 'looks', End: 'ends', Let: 'lets' };
 /** The label's marks for two of the same card are for who plays by the list of moves. On the water no boat bears them: "Echo Repeater 4" was read as its
  * hull (2026-12-28). A shape in the dark is a dark boat: its number stands nowhere on the water (X6, 2026-12-28). */
@@ -262,7 +286,7 @@ export function tell(step: Step<DepthsBoard>, before: DepthsBoard): string {
     }
     const who = name.replace(/^A dark/, 'a dark');
     if (verb === 'guards') { // what each has left is seen on the boats
-      return `guards with ${who}${rest.replace(/(takes|back for) (\d+) damage(?: \(.*?(, sinks)?\))?/g, (_, how: string, n: string, sinks?: string) => `${how} ${n}${!sinks ? '' : how === 'takes' ? ' and sinks' : ', which sinks it'}`)}`;
+      return `guards with ${who}${rest.replace(/(takes|back for) (\d+) damage(?: \(.*?(, sinks)?\))?/g, (_, how: string, n: string, sinks?: string) => how !== 'takes' && n === '0' ? NOTHING : `${how} ${n}${!sinks ? '' : how === 'takes' ? ' and sinks' : ', which sinks it'}`).replace(` and fires ${NOTHING}`, '')}`;
     }
     return `${verb === 'rises' ? 'raises' : verb} ${who}${rest}`;
   }

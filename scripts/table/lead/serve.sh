@@ -27,6 +27,7 @@ if [ -z "$at" ]; then
   wait $page || { tail -20 "$at/client.said"; echo "the client does not build"; exit 1; }
   wait $cores || { cat "$at/cores.said"; exit 1; }
   for part in src scripts docs data prompts; do [ ! -d "$top/$part" ] || cp -r "$top/$part" "$at/"; done
+  for part in finance/art hearthstone/cards; do part=frontend/src/table/games/$part; [ ! -d "$top/$part" ] || { mkdir -p "$at/$part"; cp -r "$top/$part/." "$at/$part/"; }; done  # paintings the server hands out (SETS in src/server/pictures.py)
   cp -r "$at/compiled/." "$at/"
 fi
 [ -z "${BUILD:-}" ] || { echo "$at"; exit 0; }

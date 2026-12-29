@@ -86,8 +86,24 @@ def machine_works(g: Game, me: int, m: Mon, card: C.Card) -> bool:
         return False
     if lack("".join(g.letters(m)), card.attacks[0].cost) > (0 if s.attached else 1):
         return False
-    unseen = {g.cards[c].evolves_from for c in s.deck + s.prizes}
+    unseen = {g.cards[c].evolves_from for c in (s.deck if s.looked else s.deck + s.prizes)}
     return any(g.face(x).name in unseen for x in (s.bench if m is s.active else s.mons()) if x is not m)
+
+
+GOT = frozenset(("find", "bench", "evolve", "attach", "recover", "place", "switch", "damage", "counters", "heal", "boost"))
+
+
+def finds_nothing(g: Game, me: int, move: Move, rng: random.Random, looks: int = 4) -> bool:
+    """Whether a move only looks through a pile that holds nothing it may take, by what ``me`` knows: once it has seen its deck, all of it.
+    Not one that does something besides (Charizard ex evolves, whether there is Fire Energy left or not) or goes on to ask (Arven's Tool)."""
+    for _ in range(1 if g.seats[me].looked else looks):
+        world = fork_for_seat(g, SEATS[me], PORT, random.Random(rng.getrandbits(64)))
+        world.quiet = False
+        C.make(world, move)
+        did = [beat["do"] for beat in world.beats]
+        if "nothing" not in did or not GOT.isdisjoint(did) or (world.asked is not None and world.asked.seat == me):
+            return False
+    return True
 
 
 def stands(g: Game, me: int) -> tuple:

@@ -12,6 +12,7 @@ import type { Move, Page, Step } from '../../types';
 import { useArrived } from './Climb';
 import { Ending } from './Ending';
 import { closeFore, openFore } from './fore';
+import { wonBy } from './House';
 import { DoorPicture } from './Front';
 import game from './index';
 import { elsewhere, leads, moves } from './leads';
@@ -83,6 +84,9 @@ it('a curtain shows all it takes, before anything else comes', () => {
   const [shown, ...more] = told(board(hand), board(['b', 'c', 'd']), OPEN, { what: 'money', side: 'you', n: -8 }, { what: 'lie', card: 'k', n: 1 }, burn('a'), { what: 'money', side: 'foe', n: 2 });
   expect([more.length, shown.board.you.money, shown.board.foe.money]).toEqual([0, 1, 11]);
   expect(shown.beat).toMatchObject({ kind: 'reveal', outcome: 'lie', pays: 8, burned: ['a'], brings: [{ side: 'guards', what: 'money', n: 2 }] });
+  // 29: The Blank Folder took Chief Sato too, and the picture said only what became of cards and money.
+  const crew = (table: string[]) => { const at = board(hand, { cards: { ...NAMED, k: { ...LIE, text: 'A lie. It also arrests one of the crew.' }, sato: { name: 'Chief Sato', kind: 'crew', art: '' } }, you: side('thieves', hand, { table }) }); return told(at, at, OPEN, { what: 'lie', card: 'k', n: 0 })[0].beat.arrests; };
+  expect([crew(['sato']), crew([])]).toEqual([true, undefined]);
   const { container } = render(<Torn hand={['a', 'b', 'c']} burned={['b', 'c']} s={{ u: 1, w: 1728, h: 890, x: 0, y: 0, phone: false } as Site} k={1} find={(id) => NAMED[id] as unknown as Card} />);
   expect([...container.querySelectorAll('.scp-torn > span')].map((card) => card.hasAttribute('data-burns'))).toEqual([false, true, true]); // only the history said which
 });
@@ -105,6 +109,13 @@ it('the guards are told when a lie was believed, and both at the end where the t
   render(<Story steps={[step(at, [], { n: 0 }), step(out, [], { n: 1, kind: 'back' }), step(out, [over], { n: 2 })]} onRound={onRound} />);
   fireEvent.click(document.querySelector('.scp-story-one button')!);
   expect(onRound).toHaveBeenCalledWith(1);
+  // 29: of four cards that lay there at the end two were named, for the thieves had opened the others before and left them. And "Look back" showed the house as dark as at the end.
+  cleanup();
+  const two = { ...out, cells: [cell(1, 'k'), cell(2, 'a')] } as unknown as Scp, both = { ...over, behind: [1, 2].map((p) => ({ place: `cell/${p}`, heat: 1, card: at.cards.k })) };
+  render(<Story steps={[step(at, [], { n: 0 }), step(two, [OPEN, { what: 'lie', card: 'k', n: 1 }]), step(two, [{ what: 'steal', card: 'x', worth: 9 }, both], { n: 2 })]} onRound={onRound} />);
+  expect(document.querySelectorAll('.scp-story-one')).toHaveLength(2);
+  const end = { won: true, cause: 'stolen', turns: 3 };
+  expect([end, null].map((ended) => wonBy({ ended, lookingBack: false }, at))).toEqual(['thieves', null]);
 });
 
 // 24: The Press Conference showed the card without a moment of its own; The Mirror was behind the last door, and then nothing stood on the page; the door that
@@ -183,6 +194,7 @@ it('the stake of a break-in with a card is what that break-in would take, from t
   expect(stakeOf(there, before, false, then('cell/1', 4))).toMatchObject({ burns: [0, 4], hand: 4 });
   expect(stakeOf(there, before, false, then('cell/1', 2))).toMatchObject({ burns: [0, 2], hand: 4 });
   expect(stakeOf(there, before, false, then('cell/2', 2))).toMatchObject({ burns: [0, 4], hand: 5 });
+  expect(stakeOf(there, before, false, undefined, true)).toMatchObject({ burns: [0, 4], hand: 4 }); // 29: past the only door the curtain opens at once, and no preview knows what then
 });
 
 // 23: "If it is a lie: 1" stood over a curtain that could take all four cards. 24: "0" stood there, and their last card burned. What opening it can take is a

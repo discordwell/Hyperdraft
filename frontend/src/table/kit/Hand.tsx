@@ -59,7 +59,8 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = fals
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const watch = new ResizeObserver(measure);
-    watch.observe(el);
+    // A card may grow as the hand empties, and the hand stays as wide: spread by the old width the outer ones stood 3 px off a phone (Clankers, 2026-12-29).
+    for (const it of [el, ...el.querySelectorAll('.t-hand-gauge, .t-read-gauge')]) watch.observe(it);
     return () => watch.disconnect();
   }, []);
   useAside(box, aside);

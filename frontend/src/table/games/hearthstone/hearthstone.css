@@ -145,6 +145,8 @@
 }
 /* The others step back while one is held, and their numbers stay on the page: that is when one compares them (2026-12-29). */
 .t-table[data-game=hearthstone] .t-play[data-holding] .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: 0 1.5%; }
+/* Tapped on an upright phone it has no room to rise, between the mana it will cost and the deck: it jumps (the frame), is ringed with light, and those beside it fall back a shade (2026-12-29: "a tapped card hardly answers"). */
+@media (max-width: 700px) and (hover: none) { .t-table[data-game=hearthstone] .t-hand-card[data-held=tap] { filter: drop-shadow(0 0 2px #fff6cf) drop-shadow(0 0 9px #ffcf5a); } .t-table[data-game=hearthstone] .t-hand:has(> [data-held=tap]) .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { filter: brightness(.78); transition: filter .14s; } }
 /* ---- a card in the hand or a pile: glass that has not been set yet */
 .hs-card { position: relative; display: block; width: 100%; aspect-ratio: 146 / 190; container-type: inline-size; }
 .hs-held { display: block; width: 100%; height: 100%; position: relative; }
@@ -340,6 +342,10 @@
 /* That a stone may be taken back is said quietly: in full gold round every one of them it called for what is seldom right. */
 .hs-stone[data-can=use]:not(:hover, :focus-visible)::after { opacity: .38; }
 .hs-stone:is([data-can=spot], [data-aimed], [data-struck])::after { background: var(--t-aim); }
+/* The one that is chosen stands out, and the end of the line does not lie over it and its neighbour (a phone, 2026-12-29). */
+.hs-stone[data-aimed] { scale: 1.42; z-index: 4; }
+.hs-trough:has(.hs-stone[data-aimed]) .hs-price { visibility: hidden; } /* a price lay over the sign of what the Ember would do */
+.t-table[data-game=hearthstone]:has(.hs-stone[data-aimed]) .t-line circle { r: 4px; }
 .hs-price { --g: 40cqw !important; right: -8cqw; bottom: -8cqw; }
 /* While one is to be chosen, a stone or a card wears what choosing it does, larger than a price is: it is what one compares. */
 .hs-price.hs-does { --g: 50cqw !important; right: -12cqw; bottom: -12cqw; }
@@ -368,6 +374,11 @@
 [data-fire=roars] .hs-fire { transform: scale(1.12, 1.35); }
 [data-calls] .hs-fire { transform: scale(1, 1.1); }
 .hs-kiln[data-fire=roars] { filter: brightness(1.18); }
+/* It calls when a burn is all that is left to do, and leaps up when one is about to end the turn with nothing burned. */
+.hs-kiln[data-waits] .hs-pips i[data-on] { animation: hs-waits .9s infinite alternate ease-in-out; }
+@keyframes hs-waits { to { scale: 1.24; filter: brightness(1.25); } }
+.hs:has(.hs-controls .t-end:not([data-quiet]):is(:hover, :active, :focus-visible)) .hs-kiln[data-fire=burns]:has(.hs-pips i:only-child[data-on]) { filter: brightness(1.16) drop-shadow(0 0 calc(24 * var(--u)) #ff9d2e); }
+.hs:has(.hs-controls .t-end:not([data-quiet]):is(:hover, :active, :focus-visible)) .hs-kiln[data-fire=burns]:has(.hs-pips i:only-child[data-on]) .hs-fire { transform: scale(1.12, 1.35); }
 .hs-pips { position: absolute; left: 50%; bottom: 4%; display: flex; gap: calc(8 * var(--u)); translate: -50% 0; font-size: calc(26 * var(--u)); }
 .hs-pips i { display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #3a2b2a; color: #7b6660; box-shadow: 0 0 0 calc(2 * var(--u)) #1f1716; }
 .hs-pips i[data-on] { background: #ffd873; color: #b3300c; }
@@ -457,6 +468,7 @@
 .hs-ask:not(:has(button)) { padding-right: 20px; }
 .hs-ask b { font-weight: inherit; } .hs:not([data-broad]) .hs-whose + b, .hs[data-broad] .hs-whose { display: none; } /* held sideways its name took two lines, and the words hung over your mana (a player, 2026-12-29); the card itself stands up there */
 .hs:not([data-phone]) .hs-ask[data-low] { top: calc(647 * var(--u)); translate: -50% -50%; }
+.hs:not([data-phone], [data-broad]) .hs-ask.hs-ask[data-beds]:not([style]) { left: auto; right: calc(436 * var(--u)); top: calc(647 * var(--u)); translate: 0 -50%; }
 .hs-ask small { display: block; margin-top: 3px; font: 400 15px / 1.25 var(--t-font); text-align: center; }
 .hs-ask .t-button { background: #8e1527; color: #fff6e2; }
 /* The dead held out to be chosen from; Undo stays free. */
@@ -616,6 +628,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs-threat .hs-numeral path { fill: var(--blood); stroke: none; }
 .hs-threat .hs-mark { width: .86em; height: .86em; color: var(--sign); }
 .hs-threat > i .hs-mark { color: #ffb347; }
+.hs-threat > .hs-more { gap: 0; margin-left: .1em; } .hs-threat > .hs-more .hs-mark { width: .74em; height: .74em; color: #b9aebd; } .hs-more > b { font-size: .78em; color: #e6dbe6; }
 .hs[data-phone] .hs-threat { left: calc(34 * var(--u)); bottom: calc(33 * var(--u)); font-size: calc(17 * var(--u)); }
 .hs[data-phone] .hs-hero[data-who=you]:has(.hs-attack .hs-will) .hs-threat { bottom: calc(64 * var(--u)); }
 .hs[data-phone] .hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(34 * var(--u)); bottom: calc(30 * var(--u)); }
