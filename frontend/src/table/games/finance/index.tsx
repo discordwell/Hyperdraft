@@ -68,6 +68,8 @@ export default defineGame<FinanceBoard>({
       card.spent && !(board.phase === 'block' && card.side === 'you') ? 'Spent: it cannot block until its side’s next turn.' : card.just_came && card.side === 'you' && !card.can_attack ? 'It came this turn and can attack from the next.' : null,
       card.bet_against ? `Bet against ${card.bet_against}.` : null,
       card.holds_cash ? `It holds ${card.holds_cash} Cash.` : null,
+      // One with a use of its own is laid on whoever it is for: nothing on it told how, nor from when on (2026-12-29).
+      card.side !== 'you' || card.used_this_turn === undefined || board.phase !== 'main' ? null : card.used_this_turn ? 'Used this turn.' : card.kind === 'trader' ? (card.just_came ? 'It can do this from your next turn.' : 'Drag it onto the Trader that is to die.') : card.holds_cash ? 'Drag it onto the Trader that is to get it.' : null,
       ...(card.gear ?? []).map((g) => `Wears ${g.name}${g.text ? `: ${toReader(g)}` : '.'}`),
     ].filter(Boolean).join('\n'),
     terms: [...(card.keywords ?? []).map((k) => ({ fast: 'Fast', slips: 'Slips past', tramples: 'Tramples', insured: 'Insured' })[k] ?? ''), ...termsIn(card), ...(card.credit ? ['Debt'] : [])],

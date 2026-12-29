@@ -73,6 +73,13 @@ export const comesDown = (was: PokemonBoard, now: PokemonBoard): string[] => [
   ...([[was.you, now.you], [was.foe, now.foe]] as const).flatMap(([a, b]) => (b.active && a.active !== b.active && a.bench.includes(b.active) ? [b.active] : [])),
 ];
 
+/** Tools that hang on a Pokémon now and did not before; what a Pokémon brings along is not told by itself. */
+export const TOOL_MS = 340;
+export function toolsCame(was: PokemonBoard, now: PokemonBoard): { id: string; art: string; on: string }[] {
+  const stood = standing(was), hung = new Set(stood.flatMap((id) => was.cards[id]?.tool?.id ?? []));
+  return standing(now).flatMap((on) => { const tool = now.cards[on]?.tool; return tool && stood.includes(on) && !hung.has(tool.id) ? [{ id: tool.id, art: tool.art, on }] : []; });
+}
+
 /** Out of what a Pokémon comes that nobody was seen to play: a pile, or the other side's hand. */
 export function cameOutOf(id: string, was: PokemonBoard, now: PokemonBoard): string | null {
   if (!monCame(was, now).includes(id)) return null;
