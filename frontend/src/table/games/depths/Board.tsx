@@ -425,6 +425,9 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const point = (at: Element | null) => stage.current?.point(at?.closest<HTMLElement>('.dp-boat:not(.dp-ghost)')?.dataset.thing ?? null);
   const comesTo = shot ? (aim === 'place:shot' && held && shot.guards[held.id] ? shot.guards[held.id].takes : shot.damage) : 0;
   const s = m.phone ? 27 : 38;
+  /** Air Cover says it only of Drones: two of them sank a Flagship past two loaded boats, and nothing said why nobody had been asked (Q15, 2026-12-29). */
+  const drone = /^(fire|run)$/.test(beat?.kind ?? '') && board.cards[beat!.from!]?.name === 'Drone' && board.foe.standing.some((id) => board.cards[id]?.name === 'Air Cover');
+  const nobody = board.active === 'foe' && (board.foe.unguarded || drone);
   return (
     <div
       ref={root} className="dp" data-turn={board.active} data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-over={held && !mine && !held.launches && held.depth !== null ? '' : undefined} data-shot={shot ? '' : undefined} data-asks={asksThings ? '' : undefined} data-looks={play.preview?.move.kind === 'look' ? '' : undefined} data-lost={lost ? '' : undefined}
@@ -456,7 +459,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       {mine && boats.map((b) => play.open(`thing:${b.id}`) && <span key={b.id} className="dp-near" style={reach(b, m, play.open(`place:depth_${b.depth}`))} />)}
       {boats.map((b) => (
         <Boat
-          key={b.id} b={b} m={m} stage={stage} lie={lie} comes={!!beat?.unseen && beat.to === b.id} then={then.get(b.id)} may={cost && b.id === held!.id ? undefined : may.get(b.id)} told={!!mark && held!.finger && b.id === held!.target} quiet={!!focus && !focus.has(b.id)} grows={grown.get(b.id)} saved={b.id === saved}
+          key={b.id} b={b} m={m} stage={stage} lie={lie} comes={!!beat?.unseen && beat.to === b.id} then={then.get(b.id)} may={cost && b.id === held!.id ? undefined : may.get(b.id)} told={!!mark && held!.finger && b.id === held!.target} quiet={!!focus && !focus.has(b.id)} grows={grown.get(b.id)} saved={b.id === saved} nobody={b.who === 'you' && nobody}
           guards={shot ? shot.guards[b.id] : mark?.guards[b.id]} stepsIn={b.who === 'you' && !shot ? guardsLater(b.id) : undefined} later={!!shot && !shot.seen} own={shot?.to === b.id} found={b.id === finds} lensed={lens.over?.targets[0] === b.id} again={taps === b.id ? again : lens.armed && lens.over?.targets[0] === b.id ? notYet('look', pointer.current.touch) : null} usable={usable.has(b.id)} look={table.moves.some((x) => x.kind === 'look' && x.targets[0] === b.id && x.why_not === null)}
         />
       ))}
@@ -577,7 +580,7 @@ function Comes({ card, left, mine, cost }: { card: Card; left: number | null; mi
   );
 }
 
-function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, grows, saved, guards, stepsIn, later, own, found, lensed, usable, look, again }: {
+function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, grows, saved, nobody, guards, stepsIn, later, own, found, lensed, usable, look, again }: {
   b: Berth; m: Metrics; stage: React.RefObject<Stage>;
   /** Where each boat's numbers lie, from its middle. */
   lie: React.RefObject<Map<string, Box>>;
@@ -590,6 +593,8 @@ function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, grows, s
   quiet: boolean;
   /** A shot has just made it stronger: which of those boats it is. */
   grows?: number;
+  /** Nobody on my side can guard against what they fire now. */
+  nobody: boolean;
   /** Another has taken the torpedo that was meant for it. */
   saved: boolean;
   /** What comes of it if it steps into the torpedo's way; null: nobody knows whether it can. `later`: it cannot before they know who fired. */
@@ -631,7 +636,7 @@ function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, grows, s
   const shares = spot && !mine && open(`place:depth_${b.depth}`);
   const numbers = b.seen !== 'dark' && typeof card.left === 'number';
   const { now, then: will, went, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = will ?? went;
-  const lit = b.depth <= (table.board?.light ?? 0), sea = table.board as DepthsBoard | undefined, helpless = sea?.active === 'foe' && sea.foe.unguarded && !!card.loaded && !card.keys?.includes('Aircraft');
+  const lit = b.depth <= (table.board?.light ?? 0), helpless = nobody && !!card.loaded && !card.keys?.includes('Aircraft');
   const seen = mine ? preview?.change(`${id}.seen`)?.to : undefined; // what the move in the hand would make of it
   const sure = then ?? card.left ?? 0; // only what is worse than that is worth a word
   const perhaps = dearer(may, sure);

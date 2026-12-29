@@ -294,9 +294,11 @@ export class Berths {
   /** From where to where a side lies at a depth, with the water between its boats. */
   private reaches(m: Metrics, d: number, who: Who, rows: Rows, board: DepthsBoard): [number, number] {
     const needs = (side: Who) => rows[d][side].reduce((sum, id) => sum + lengthOf(board.cards[id], side) * m.boat * LOOSE, 0), [from, end] = this.span(m, who, needs('you'), needs('foe'));
-    // On a phone the small cards of standing orders lie down to the water in both corners, and cut a ship's numbers in two there (2026-12-29).
-    const orders = (side: Who) => (m.phone && d === (side === 'foe' && m.lies ? 1 : 0) && (board[side].standing?.length || board[side].unguarded) ? 44 : 0), left = orders('you') && m.left + 16, corner = m.lies && d === 0 ? m.W - CORNER : 0, right = corner || (orders('foe') && m.W - 50);
-    return [Math.max(who === 'foe' ? Math.max(from, m.left + tip(m)) : from, left), Math.min(end, this.edge(m, d, who), right || Infinity)];
+    // Up there lie the small cards of standing orders, in both corners, and they cut a ship and her numbers in two (S3, Y3, Q16, 2026-12-29).
+    if (d) return [who === 'foe' ? Math.max(from, m.left + tip(m)) : from, Math.min(end, this.edge(m, d, who))];
+    const cards = (side: Who) => (board[side].standing?.length ?? 0) + (board[side].unguarded ? 1 : 0), each = m.phone ? 42 : 76, mine = cards('you'), theirs = cards('foe'), corner = m.lies ? CORNER : 0;
+    const left = mine ? (m.phone ? 8 : m.left) + mine * each + tip(m) / 2 : 0, right = theirs || corner ? m.W - corner - (theirs ? theirs * each + (m.phone ? 6 : 22) : 0) : Infinity;
+    return [Math.max(who === 'foe' ? Math.max(from, m.left + tip(m)) : from, left), Math.min(end, this.edge(m, d, who), right)];
   }
 
   /** So far to the right a boat can lie at a depth: at Crush the big button stands there. */

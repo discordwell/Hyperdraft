@@ -73,6 +73,7 @@
   .dp-end-why { flex-wrap: nowrap; gap: 14px; } .dp-end-why p:not(.dp-end-told) { font-size: 20px; } .dp-end-mark { height: 42px; }
   .dp-story svg { height: 58px; } .dp-story > :is(.dp-story-blow, .dp-story-left) { font-size: 19px; }
   .dp-end-ways > .t-end-again { min-height: 44px; }
+  .dp-end .t-record { display: none; } /* there is no room for it: it was cut by the lower edge (Q17, 2026-12-29) */
 }
 @media (max-width: 700px) {
   .dp-end { --k: 1.06; }
