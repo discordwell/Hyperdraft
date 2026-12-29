@@ -4,12 +4,14 @@
     python scripts/pokemon_teach.py gather OUT [--policy FILE] [--seconds 100] [--procs 4]     -> OUT.0, OUT.1, ...
     python scripts/pokemon_teach.py value FILE... [--passes 5] [--out FILE]                      -> src/ai/pokemon/value.bin
     python scripts/pokemon_teach.py climb OUT [--policy FILE] [--value FILE] [--seconds 100]     the policy bettered
+    python scripts/pokemon_teach.py study OUT [--policy FILE] [--student FILE] [--seconds 600]    the policy taught by Hard
 
 ``gather`` plays the policy against itself over the served decks, each move by lot as likely as it finds it, and keeps
 the facts of both sides at the start of every turn with who won. ``value`` fits ``value.Value`` to them; PyPy does it ten times
 as fast. ``climb`` plays such matches too and pushes the policy after each: what did better than ``Value`` had promised
 becomes likelier. Rounds of a hundred seconds, each from the last, with a new value every few rounds, made what is
-served; a new card is learnt the same way.
+served; a new card is learnt the same way. ``study`` lets Hard play itself, thinking with ``--policy``, and moves ``--student`` towards
+what Hard chose wherever it had to think.
 """
 from __future__ import annotations
 
@@ -33,8 +35,10 @@ with contextlib.redirect_stdout(io.StringIO()):
     from src.ai.pokemon import policy as P
     from src.ai.pokemon import registry
     from src.ai.pokemon import value as V
+    from src.ai.pokemon.bot import Bot
     from src.ai.pokemon.facts import FACTS, facts
     from src.ai.pokemon.policy import Policy
+    from src.ai.pokemon.port import SEATS
     from src.ai.pokemon.think import chance, options
     from src.ai.pokemon.value import Value
     from src.engine import pokemon_core as C
@@ -103,6 +107,38 @@ def climb(ask: argparse.Namespace, k: int) -> None:
     out = {json.dumps(mark, ensure_ascii=False): row.tolist() for mark, row in policy.rows.items()}
     Path(f"{ask.files[0]}.{k}").write_text(json.dumps(out, ensure_ascii=False))
     print(f"{n} matches", flush=True)
+
+
+def study(ask: argparse.Namespace, k: int) -> None:
+    """Matches of Hard against itself. Wherever it thought, or saw a win that is sure, its choice becomes likelier at a glance."""
+    pairs, rng = chosen(ask.pairs, True), random.Random(seed_for(ask.run, "study", k))
+    teacher, value = Policy(P.kept(ask.policy)), Value(ask.value)
+    student = Policy({mark: P.array("f", row) for mark, row in P.kept(ask.student or ask.policy).items()})
+    until, n, taught, same = time.time() + ask.seconds, 0, 0, 0
+    with open(f"{ask.files[0]}.turns.{k}", "a") as out:
+        while time.time() < until:
+            _, _, g = dealt(rng, pairs)
+            bots = [Bot(SEATS[i], "hard", random.Random(rng.getrandbits(40)), None, teacher, value) for i in (0, 1)]
+            turns: list[Any] = []
+            while not g.over and g.turn < 100:
+                me = C.mover(g)
+                if g.phase != "setup" and g.turn > len(turns):
+                    turns.append([facts(g, me), facts(g, 1 - me), me])
+                moves = options(g)
+                move = moves[0] if len(moves) == 1 else bots[me].move(g)
+                if len(moves) > 1 and move in moves and (bots[me].tried or bots[me].plan):
+                    here, named, likely = student.glance(g, me, moves)
+                    i = moves.index(move)
+                    same += likely[i] == max(likely)
+                    student.push(here, named, likely, i, ask.step)
+                    taught += 1
+                C.make(g, move)
+            if g.winner is not None:
+                out.write(json.dumps([[ours, theirs, int(g.winner == me)] for ours, theirs, me in turns], separators=(",", ":")) + "\n")
+            n += 1
+    rows = {json.dumps(mark, ensure_ascii=False): row.tolist() for mark, row in student.rows.items()}
+    Path(f"{ask.files[0]}.{k}").write_text(json.dumps(rows, ensure_ascii=False))
+    print(f"{n} matches, {taught} choices, {100 * same / max(1, taught):.1f} of 100 as the student would have it", flush=True)
 
 
 def joined(out: Path, procs: int) -> None:
@@ -185,9 +221,10 @@ def together(work: Callable[[argparse.Namespace, int], None], ask: argparse.Name
 
 def main() -> None:
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    args.add_argument("what", choices=("gather", "value", "climb"))
+    args.add_argument("what", choices=("gather", "value", "climb", "study"))
     args.add_argument("files", nargs="+")
     args.add_argument("--policy", type=Path, default=P.ROWS)
+    args.add_argument("--student", type=Path, help="study: the policy that learns; without it --policy itself")
     args.add_argument("--value", type=Path, default=V.NET)
     args.add_argument("--pairs", default="all")
     args.add_argument("--decks")
@@ -205,7 +242,7 @@ def main() -> None:
     elif ask.what == "gather":
         together(gather, ask)
     else:
-        together(climb, ask)
+        together(climb if ask.what == "climb" else study, ask)
         joined(Path(ask.files[0]), ask.procs)
 
 
