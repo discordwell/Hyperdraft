@@ -6,14 +6,13 @@ import { jitter } from './Throw';
 
 /** So high it is scorched, as a share of its height, when so much of its health is left. */
 export function scorchedTo(form: string, left: number, most: number): number {
-  if (left >= most) return 0;
   const [, fy, fr] = measure(form).face ?? [0.5, 0.25, 0.1], free = Math.max(0.2, Math.min(0.46, 1 - fy - fr * 1.35));
   return 0.05 + (free - 0.05) * Math.min(1, 1 - left / most) ** 0.85;
 }
 
 export function Scorch({ id, form, left, most, fresh }: { id: string; form: string; left: number; most: number; fresh: boolean }) {
   const up = scorchedTo(form, left, most);
-  return <span className="kin-scorch" data-fresh={fresh ? '' : undefined} style={{ '--up': `${(up * 100).toFixed(1)}%`, '--at': `${(jitter(id.charCodeAt(id.length - 1), 5) * 900).toFixed(0)}px`, opacity: up ? undefined : 0 } as CSSProperties} />;
+  return <span className="kin-scorch" data-fresh={fresh ? '' : undefined} style={{ '--up': `${(up * 100).toFixed(1)}%`, '--at': `${(jitter(id.charCodeAt(id.length - 1), 5) * 900).toFixed(0)}px` } as CSSProperties} />;
 }
 
 /** Of a figure as high as 100: where a blow goes in. */

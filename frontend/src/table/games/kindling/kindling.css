@@ -215,8 +215,9 @@
 .kin-being[data-falls] .kin-cut { animation: kin-shivers .36s steps(1) infinite; }
 .kin-dent, .kin-dent > span { position: absolute; inset: 0; }
 .kin-worn { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
-.kin-scorch { position: absolute; inset: 0; transform: translateY(calc(100% - var(--up))); transition: transform .5s cubic-bezier(.2, .8, .3, 1), opacity .2s; background: linear-gradient(#1c1016cc, #0d080cd9 30%); background-clip: content-box; padding-top: 5%; box-sizing: border-box; }
+.kin-scorch { position: absolute; inset: 0; transform: translateY(calc(100% - var(--up))); transition: transform .5s cubic-bezier(.2, .8, .3, 1); animation: kin-singes .5s cubic-bezier(.2, .8, .3, 1); background: linear-gradient(#1c1016cc, #0d080cd9 30%); background-clip: content-box; padding-top: 5%; box-sizing: border-box; }
 .kin-scorch::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 15%; translate: 0 -33%; transform: scaleY(-1); background: url(./strikes/burning-edge.webp) var(--at) 0 / auto 100% repeat-x; filter: saturate(.45) brightness(.72); }
+@keyframes kin-singes { from { transform: translateY(105%); } }
 /* It glows as it eats its way up, and cools. */
 .kin-scorch[data-fresh]::before { animation: kin-cools 1.5s ease-out; }
 @keyframes kin-cools { 0%, 30% { filter: saturate(1.5) brightness(1.9); } }
