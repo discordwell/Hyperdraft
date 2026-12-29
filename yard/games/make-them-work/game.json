@@ -7,7 +7,7 @@
     "ground": "#8794ab"
   },
   "cover": "yard/games/make-them-work/cover.webp",
-  "hook": "Only a few people will have to work. Make it them: they are so good at it.",
+  "hook": "You just lost the last job in town. Give the people who love to work more than they can do, and they come and work for you.",
   "pack": {
     "module": "yard/games/make-them-work/content/index.ts",
     "export": "game"
