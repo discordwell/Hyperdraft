@@ -12,6 +12,7 @@ from src.ai.cat_house.port import PORT, SEATS, action, cat_id, covered, heard, m
 from src.ai.cats import registry
 from src.ai.core.fork import as_world
 from src.ai.core.port import Action
+from src.ai.core.seeds import bot_rng
 from src.cards.cats.house import BREED_TEXT, CATS, DECKS
 from src.engine import cat_house as E
 from src.table import telling
@@ -79,6 +80,10 @@ class Cats(TableGame):
         h, me = game.copy(), SEATS.index(seat)
         found = bots.search(h, me, bots.LOOKS, random.Random(seed), time.monotonic() + seconds)
         return [(action(h, move),) for move in sorted(found, key=lambda m: -found[m][0])[:4]]
+
+    def yardstick(self, seat: str, deck: str, seed: int) -> bots.Bot:
+        """Regular as it was when "Round 7 cost you the most" was counted (29 December 2026): it always takes the cat it holds to be best."""
+        return bots.Bot(seat, bots.Level(looks=0, near=0.0), bot_rng(seed))
 
     def play_out(self, game: E.House, seat: str, seed: int) -> float:
         """How the match ends for ``seat`` when both sides play on, each looking one trick ahead: 1 won, 0 lost."""
