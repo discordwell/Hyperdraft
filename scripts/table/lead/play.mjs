@@ -417,7 +417,7 @@ const reads = async () => {
   if (!['depths', 'yugioh'].includes(game)) return
   const go = page.locator(game === 'depths' ? '.dp-first-go' : '.t-play:has([data-reads-first]) .t-controls .t-end')
   for (let i = 0; i < 10 && !await go.count(); i++) await wait(200)
-  if (!await go.count()) return
+  if (!await go.count()) return page.waitForFunction(() => !document.querySelector('.dp-first'), null, { timeout: 6000 }).catch(() => null) // a hand that is known goes down by itself
   await wait(2200); await shot(`play-${game}-${size}-first-hand`); reel?.mark('the first hand has been read'); await (touch ? go.tap() : go.click()).catch(() => {}); await wait(400)
 }
 // ---------------------------------------------------------------- the match
