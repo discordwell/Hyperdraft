@@ -5,7 +5,7 @@
 
 import { expect, it } from "vitest";
 import type { ActNo, CardUid, Difficulty, GameState } from "@yard/core";
-import { callerNow, caseDef, newRun, observe, reveals, seed, step } from "@yard/core";
+import { callerNow, caseDef, isAsking, newRun, observe, reveals, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { assembleLog, replayRunLog, stateHash } from "@yard/protocol";
 import { greedyPolicy, rand, randomPolicy } from "@yard/sim";
@@ -67,7 +67,8 @@ function walk(n: number, difficulty: Difficulty, steps: number) {
       }
     }
     if (over) break;
-    const { legal, screen } = s.obs(), fights = screen.view === "encounter", { key } = fights ? greedyPolicy(r, legal, state, noir) : randomPolicy(r, legal);
+    // He asks on the telephone once, and the rest of his money is for the shop.
+    const { legal: all, screen } = s.obs(), legal = did.has("mech") ? all.filter((l) => !isAsking(l.action)) : all, fights = screen.view === "encounter", { key } = fights ? greedyPolicy(r, legal, state, noir) : randomPolicy(r, legal);
     const c = s.act(key), next = c.ok ? step(noir, state, c.action) : null;
     if (!c.ok || next === null || !next.ok) throw new Error(`${key} refused`);
     // What he does at another stop leaves the last one behind him.

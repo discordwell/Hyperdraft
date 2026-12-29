@@ -20,7 +20,7 @@
 // are worth a rollout.
 
 import type { Action, ActionKey, Game, GameState, Observation } from "@yard/core";
-import { NEVER_WORTH, actionKey, bossCase, cloneState, createLog, finishEndedEncounters, legalAction, observe, passPay, startEncounter, step } from "@yard/core";
+import { NEVER_WORTH, actionKey, bossCase, cloneState, createLog, finishEndedEncounters, isAsking, legalAction, observe, passPay, startEncounter, step } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import { lastingOver } from "./lasting.ts";
@@ -259,7 +259,10 @@ export class LookaheadBot implements Bot {
     return this.inner.last;
   }
 
-  decide(obs: Observation, model: PublicModel): Decision {
+  decide(all: Observation, model: PublicModel): Decision {
+    // Whom one can ask for a kind of card is asked by a player with a deck in mind (genre-draft.ts, count's goes.ts). This one
+    // weighs what lies there, and ten words a day more to play on from would only make it slower.
+    const obs = all.legal.some((l) => isAsking(l.action)) ? { ...all, legal: all.legal.filter((l) => !isAsking(l.action)) } : all;
     const kind = runKind(obs);
     if (kind === null || !this.p.kinds.includes(kind)) return this.inner.decide(obs, model);
     // A drafter given takes the cards (drafter.ts): the run policy's decision, where it sits.

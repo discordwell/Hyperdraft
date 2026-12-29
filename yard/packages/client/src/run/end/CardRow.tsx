@@ -6,6 +6,7 @@ import { Art } from "../../shared/ui/Art.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Plus } from "../../shared/ui/card/Name.tsx";
 import { byName, cardName, pictureWords } from "../../shared/ui/card/words.ts";
+import { Many } from "../CardRoom.tsx";
 
 /** The deck, one of each card and tier, by kind and name. */
 export function grouped(deck: readonly CardView[]): { readonly card: CardView; readonly n: number }[] {
@@ -36,6 +37,7 @@ function Card(props: { readonly card: CardView; readonly n: number; readonly act
     <li {...tip} data-card={card.card} data-n={n} aria-label={n > 1 ? `${name}, ${n}` : name} style={{ flexGrow: n, maxWidth: 120 * n }}>
       <Art assetKey={`card/${card.card}`} act={props.act} within={{ w: 120, h: 84 }} />
       <Plus face={card} corner />
+      <Many n={n} />
     </li>
   );
 }

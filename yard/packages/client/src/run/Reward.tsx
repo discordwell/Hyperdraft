@@ -53,6 +53,7 @@ import FILE from "../shared/ui/his/file.webp";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
 import { Draft } from "./Draft.tsx";
+import { signOf } from "./hub/Exchange.tsx";
 import { FoundList } from "./FoundList.tsx";
 import { InDeck } from "./InDeck.tsx";
 import { LeadCard } from "./LeadCard.tsx";
@@ -216,7 +217,8 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: ActNo; /
 }
 
 /** Whose gift it is, in the receipt's place, when somebody at the office gives it and no case paid. */
-function Giver(props: { readonly from: { readonly name: string; readonly by: string }; readonly act: number }) {
+function Giver(props: { readonly from: { readonly name: string; readonly by: string; readonly asked?: string }; readonly act: number }) {
+  const asked = useStore().game.content.informant?.words.find((w) => w.id === props.from.asked);
   return (
     <div data-region="receipt" className="receipt">
       <span className="receipt-head" aria-hidden="true">
@@ -225,6 +227,12 @@ function Giver(props: { readonly from: { readonly name: string; readonly by: str
       <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
         {props.from.name}
       </div>
+      {asked !== undefined && (
+        <div className="display giver-asked" data-asked={asked.id}>
+          <Sym name={signOf(asked.id)} size={30} />
+          {asked.word}
+        </div>
+      )}
     </div>
   );
 }

@@ -106,6 +106,8 @@ export const rngKeys = {
   /** Who has not been to the office door yet and comes next (content `Door`), and what one of a morning has that is rolled. */
   doorOrder: (act: ActNo) => key(`door/a${act}`),
   door: (act: ActNo, day: number) => key(`door/a${act}/${day}`),
+  /** The cards somebody lays out for a word (content `Informant`), by the word and how often the run had asked before. */
+  informant: (word: string, nth: number) => key(`informant/${word}/${nth}`),
   /** Rule 161: Act 1's cold-open variant when no profile chooses it. */
   coldOpen: () => key("coldOpen"),
   /** Rules 166, 167: whether the Attack card at `place` (from 0) in rule 13's draw of `turn` misses. */

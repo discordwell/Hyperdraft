@@ -54,7 +54,7 @@ export async function press(page: Page, what: Locator): Promise<void> {
 }
 
 /** What takes a finger back a place, the uppermost first: where the keyboard has Esc. */
-const BACK = ["[data-region=cutscene]", "[data-region=heal]", "[data-region=act-beat]", "[data-region=prologue]", "[data-control=look-back]", "[data-control=close-door]", "[data-control=close-lead]", "[data-control=close-file]", "[data-control=back-map]", "[data-control=back-office]", "[data-region=close]", "[data-region=walk]"];
+const BACK = ["[data-region=cutscene]", "[data-region=heal]", "[data-region=act-beat]", "[data-region=prologue]", "[data-control=look-back]", "[data-control=close-door]", "[data-control=hang-up]", "[data-control=close-lead]", "[data-control=close-file]", "[data-control=back-map]", "[data-control=back-office]", "[data-region=close]", "[data-region=walk]"];
 
 /** A place back: Esc, or a tap on what the page has for it. */
 export async function goBack(page: Page): Promise<void> {
@@ -344,6 +344,13 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       // What somebody at the office door has: he is seen once the case file is shut, his tag opens it, and the press that
       // buys it is on it.
       if (key.startsWith("mech:case:door:") && !(await visible(page, pickSel(key)))) await goBack(page);
+      // The telephone on his desk: lifted in the office, the word's jack is on its page.
+      if (key.startsWith("mech:case:ask:") && !(await visible(page, pickSel(key)))) {
+        const tag = "[data-control=call-tag]";
+        await goBackTo(page, () => visible(page, tag));
+        await press(page, page.locator(tag));
+        await waitIdle(page);
+      }
       if (await visible(page, pickSel(key))) await press(page, page.locator(pickSel(key)));
       await pressKey(page, key);
   }

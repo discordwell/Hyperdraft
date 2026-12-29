@@ -528,6 +528,52 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 [data-form="phone"] .caller-room[data-sits="low"] img { object-position: 50% 100% !important; }
 [data-form="phone"] .caller[data-words-at="right"] .caller-who { align-items: flex-start; }
 
+/* The telephone's tag on the desk (Exchange.tsx), its middle under the telephone's foot. */
+.door-tag.call-tag { gap: 6px; padding: 5px 8px; transform: translate(-40%, 2px) rotate(2deg); }
+[data-form="desk"] .call-tag .door-tag-price { font-size: var(--fs-lg); }
+.three-cards { display: inline-flex; flex: none; }
+.three-cards > span { display: grid; place-items: center; width: 1.25em; height: 1.7em; border: 2px solid var(--ink); border-radius: 0.16em; background: var(--slip); color: var(--ink); --cut: var(--slip); }
+.three-cards > span + span { margin-left: -0.42em; }
+.three-cards > span:first-child { rotate: -7deg; }
+.three-cards > span:nth-child(2) { z-index: 1; translate: 0 -0.2em; }
+.three-cards > span:last-child { rotate: 7deg; }
+.three-cards svg { width: 0.95em; height: 0.95em; }
+/* What she was asked for, under her name on the page of the three cards (Reward.tsx). */
+.giver-asked { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xl); line-height: 1.05; }
+/* Opal Finch at her switchboard: she at the left, a jack for each word on the board, and the call at the foot. */
+.exchange { position: absolute; inset: 0; z-index: 4; overflow: hidden; background: var(--ink); --cord: var(--mark); animation: off-hook calc(160ms * var(--pace)) var(--ease-out) backwards; }
+@keyframes off-hook { from { opacity: 0; } }
+.exchange-room, .exchange-room img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.exchange-room img { object-position: 50% 0 !important; }
+.exchange-who { position: absolute; left: calc(var(--his-column) - 10px); bottom: 0; width: 34%; max-width: 520px; aspect-ratio: 1; pointer-events: none; transform: translateY(18%); }
+.exchange-who img { width: 100%; height: 100%; }
+.exchange-says { position: absolute; left: calc(var(--his-column) + 26px); top: 46%; margin: 0; padding: 10px 18px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); font-family: var(--font-body); font-style: italic; font-size: var(--fs-xl); line-height: 1.2; rotate: -1deg; }
+.exchange-board { position: absolute; left: 42%; right: 3%; top: 46%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 16px; }
+.jack { --cut: var(--paper); position: relative; display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 8px 14px 8px 12px; text-align: left; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); border-radius: 4px; }
+.jack b { font-family: var(--font-display); font-weight: normal; font-size: var(--fs-xl); line-height: 1; letter-spacing: 0.03em; }
+.jack svg { flex: none; width: 34px; height: 34px; }
+.jack-hole { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 4px #b98a35, 0 0 0 6px var(--ink); margin: 0 4px 0 2px; }
+.jack:hover, .jack:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
+.jack[data-on] { background: var(--spot); color: var(--ink); --cut: var(--spot); }
+.jack[data-on] .jack-hole { background: var(--cord); }
+.cord { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.cord path { fill: none; stroke: var(--cord); stroke-width: 9; stroke-linecap: round; stroke-dasharray: 1; animation: line-drawn calc(180ms * var(--pace)) var(--ease-out) backwards; }
+.exchange-foot { position: absolute; left: 42%; right: max(3%, var(--undo-from)); bottom: 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.exchange-ask { display: inline-flex; align-items: center; gap: 14px; font-size: var(--fs-xl); }
+.exchange-price { display: inline-flex; align-items: center; gap: 6px; --cut: var(--ink); }
+.spot-fill > .exchange-price { --cut: var(--spot); }
+.exchange-price[data-short] { color: var(--mark); }
+[data-form="phone"] .door-tag.call-tag { flex-direction: row; min-height: 44px; min-width: 88px; }
+[data-form="phone"] .exchange-who { width: 26%; }
+[data-form="phone"] .exchange-says { left: calc(var(--his-column) + 4px); top: 50%; padding: 5px 10px; font-size: var(--fs-md); }
+[data-form="phone"] .exchange-board { left: 38%; right: 8px; top: 21%; gap: 8px; }
+[data-form="phone"] .jack { min-height: 58px; padding: 4px 8px; gap: 8px; }
+[data-form="phone"] .jack b { font-size: var(--fs-lg); }
+[data-form="phone"] .jack svg { width: 26px; height: 26px; }
+[data-form="phone"] .jack-hole { width: 16px; height: 16px; box-shadow: 0 0 0 3px #b98a35, 0 0 0 5px var(--ink); }
+[data-form="phone"] .cord path { stroke-width: 5; }
+[data-form="phone"] .exchange-foot { left: 38%; bottom: 10px; }
+
 /* The shop and the days off as rooms (§5). */
 [data-region="fence"] .run-body, [data-region="study"] .run-body { isolation: isolate; }
 .room-pic { position: absolute; inset: 0; }

@@ -2,6 +2,7 @@
 // has to be better, and leaves every other choice to the player he stands on.
 
 import type { ActionKey, Game, GameState, LegalAction, Observation } from "@yard/core";
+import { askAct, cardsSaying } from "@yard/core";
 import type { Bot, Decision, PublicModel } from "@yard/sim";
 import type { Road } from "./turns.ts";
 
@@ -81,6 +82,13 @@ export class Goes implements Bot {
       if (v >= 0 && (take === null || v > take.v)) take = { l, v };
     }
     if (take !== null) return say(take.l);
+    // Where one can ask for a kind of card, the word that lays out what is missing soonest.
+    const asked = legal.flatMap((l) => {
+      const word = l.action.t !== "mech" ? undefined : this.game.content.informant?.words.find((w) => askAct(w.id) === (l.action as { readonly payload: string }).payload);
+      const those = word === undefined ? [] : cardsSaying(this.game, word).map((c) => c.id as string);
+      return [{ l, v: those.filter((c) => wanted(c) >= 0).length / Math.max(1, those.length) }];
+    }).reduce((a, b) => (b.v > a.v ? b : a), { l: legal[0]!, v: 0 });
+    if (asked.v > 0) return say(asked.l);
     // A piece that does only when it is better is made better first.
     if (screen.view === "study") {
       const still = new Set(open(this.trick, deck, things).flatMap((i) => this.trick.places[i]!.map(bare)));

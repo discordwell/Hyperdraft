@@ -46,6 +46,7 @@ import { DAWN, Dawn, FirstLight, useDawn } from "./Dawn.tsx";
 import { LampBreath, ShakingPhone, Shifting, WindowView } from "./Alive.tsx";
 import { DaysOff, useDayOff } from "./dayoff.tsx";
 import { AtTheDoor, DoorFace, DoorTag, doorKey, tagFoot } from "./AtTheDoor.tsx";
+import { CallTag, Exchange, OFF_HOOK, Telephone, isOffHook } from "./Exchange.tsx";
 import { Backdrop, Face, Picture, StoryLines, useEscape, useRow } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
@@ -293,12 +294,6 @@ function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly la
       {props.label !== null && <span className="hot-label">{props.label}</span>}
     </button>
   );
-}
-
-/** The telephone while nobody rings: no press, but a finger held on it is told what it is for. */
-function Telephone(props: { readonly at: Rect }) {
-  const tip = useTip({ page: "t:lead", title: "Telephone", line: "It rings when somebody has a case for you.", only: null }, { focusable: false });
-  return <span {...tip} role="img" aria-label="Telephone" style={{ ...pos(props.at), position: "absolute" }} />;
 }
 
 /** How far the light on a thing reaches past it, and how soft its edge is, in shares of the picture's width; `shade`: how dark the room is past it. */
@@ -713,6 +708,8 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   if (obs === null || board === null) return null;
   const door = props.file ? undefined : board.door;
   const atDoor = door !== undefined && snap.pickedUp === doorKey(door);
+  const informant = props.file ? undefined : board.informant;
+  const offHook = informant !== undefined && isOffHook(informant, snap.pickedUp);
   const act = obs.run.act as ActNo;
   const pic = officeRect(props.frame);
   const town = harrow();
@@ -761,7 +758,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
     return at === null ? [] : [<OnTheDoor key={id} id={kindOf(id)} at={at} door={doorAt} />];
   });
   const presses = (off: "rest" | "study") => obs.legal.some((l) => l.action.t === "offDuty" && l.action.what === off);
-  const things: readonly CityThing[] = ["wall_map", "door", "calendar", "deck", "notebook", ...(board.leads.length > 0 ? (["case_file"] as const) : []), ...(city.rest === "cot" && presses("rest") ? (["cot"] as const) : []), ...(city.study === "desk" && presses("study") ? (["lamp_books"] as const) : [])];
+  const things: readonly CityThing[] = ["wall_map", "door", "calendar", "deck", "notebook", ...(informant !== undefined ? (["telephone"] as const) : []), ...(board.leads.length > 0 ? (["case_file"] as const) : []), ...(city.rest === "cot" && presses("rest") ? (["cot"] as const) : []), ...(city.study === "desk" && presses("study") ? (["lamp_books"] as const) : [])];
   const turned = card === null ? null : (board.leads.find((l) => l.lead === card.lead) ?? null);
   return (
     <div data-region="office" data-hub="office" data-act={act} data-way-on-day={way?.to} data-on-the-way={props.under === true || props.bare === true ? "true" : undefined} className="hub">
@@ -774,7 +771,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         region="office-picture"
         grade={OFFICE_GRADE[act]}
         // Under the case file or the calendar opened large (Her Mark 4b) the room is behind a screen: no press, no Tab.
-        inert={props.file || calendar || atDoor || turned !== null}
+        inert={props.file || calendar || atDoor || offHook || turned !== null}
         behind={
           <>
             <WindowView view={today.window} act={act} rect={inPic(pic, layout.window)} />
@@ -798,7 +795,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         {!props.file && <Shade pic={pic} lit={[...things.map((t) => thingRect(pic, t)), ...arrivalsAt]} />}
         <LampBreath act={act} />
         {today.rings.has("window") && <WindowCall pic={pic} act={act} />}
-        {!telephone && <Telephone at={thingRect(pic, "telephone")} />}
+        {informant !== undefined && !telephone && <Telephone on={informant} at={thingRect(pic, "telephone")} onOpen={() => store.pickUp(OFF_HOOK)} />}
         <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" says="Where today's leads are, and what waits later in the act." out={his} onClick={() => store.goHub({ at: "map" })}>
           <WallMap pins={pins} fresh={today.fresh} from={newDay?.from ?? null} act={act} pic={pic} />
         </Hot>
@@ -853,6 +850,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
           const r = arrivalsAt[i]!;
           return <ArrivalHot key={h.lead} rect={r} lead={h.lead} title={h.title} onOpen={() => setCard({ lead: h.lead, x: pic.x + r.x + r.w / 2, y: pic.y + r.y + r.h / 2 })} />;
         })}
+        {informant !== undefined && <CallTag on={informant} gold={obs.run.gold} at={thingRect(pic, "telephone")} onOpen={() => store.pickUp(OFF_HOOK)} />}
         {dawn && <Dawn pic={pic} window={inPic(pic, layout.window)} />}
       </Picture>
       {today.says !== null && !props.file && <AtTheGlass says={today.says} pic={pic} act={act} />}
@@ -866,6 +864,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
       )}
       {card !== null && turned !== null && <LeadPop lead={turned} obs={obs} x={card.x} y={card.y} w={LEAD_CARD.w} h={LEAD_CARD.h} frame={props.frame} must={board.mustFollow?.lead === turned.lead} onClose={() => setCard(null)} />}
       {atDoor && <AtTheDoor door={door} gold={obs.run.gold} act={act} frame={props.frame} onClose={() => store.pickUp(null)} />}
+      {offHook && <Exchange on={informant} picked={snap.pickedUp!} gold={obs.run.gold} act={act} frame={props.frame} />}
       {props.file && <CaseFile obs={obs} board={board} frame={props.frame} arrived={today.fresh} onClose={() => store.goHub({ at: "office" })} />}
     </div>
   );
