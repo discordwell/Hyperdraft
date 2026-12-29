@@ -17,6 +17,7 @@ from src.server import guests
 from src.server.main import app
 from src.server.routes import table
 from src.table import dearest, store
+from src.table.game import table_game
 from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match
 from tests.table.matches import begin, walk
@@ -110,6 +111,22 @@ def test_what_a_round_cost_does_not_hang_on_how_weak_regular_is(monkeypatch):
     was = ends()
     monkeypatch.setitem(bots.LEVELS, "regular", bots.Level(looks=0, near=40.0))
     assert ends() == was and 0 < sum(was) < 30
+
+
+# "Better" has to end better in something one sees. In a real match of Cats it ended round 6 at 17 to 16 like the player's own way, with another cat gone, and she could not
+# tell what was better about it (match 41adc94cb9fd497b, 29 December 2026); in 45 of 88 others the score came out lower than hers and the couch no better.
+def test_a_better_way_that_nobody_can_see_to_be_better_is_not_named(monkeypatch):
+    house = lambda score, better, **cats: {"score": score, "better": better, **cats}
+    board = lambda you, foe: {"you": you, "foe": foe}
+    seen = table_game("cats").seen_better
+    own = board(house(17, 2, hand=["whiskers"]), house(16, 0, bowl=["donna"]))
+    assert not seen(own, board(house(17, 2, hand=["donna"]), house(16, 0, bowl=["whiskers"])))
+    assert not seen(own, board(house(9, 2), house(16, 0))) and not seen(own, board(house(17, 2), house(22, 0)))
+    assert seen(own, board(house(19, 2), house(16, 0))) and seen(own, board(house(17, 5), house(16, 0)))
+    match = lost()
+    assert told(match) is not None
+    monkeypatch.setattr(type(match.rules), "seen_better", lambda *_: False)
+    assert told(match) is None
 
 
 # ── beside the server ────────────────────────────────────────────────────────

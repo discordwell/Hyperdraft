@@ -321,6 +321,9 @@ export interface GameModule<B extends Board = Board> {
    * let go on the open table burned one's own creature, which lay nearest (2026-12-24). It is never found by being near either. Words instead of true
    * say why, where it was let go ("It is yours. Press it if you mean it"). Default: letting go answers. */
   asksFirst?: (move: Move, board: B) => boolean | string;
+  /** One of several ways to make a move, under a finger: whether the first touch on it shows what it does and the second does it, as it always is where something unknown is turned up. For an amount
+   * that costs: 1, 2 and 3 at Finance's pump borrowed at the first touch, and nothing had shown what they give (2026-12-29). Default: the first touch does it. */
+  showsWay?: (move: Move) => boolean;
   /** Whether a card let go on its place, with one way left to go on (the only monster there is to be given up for it), takes that by itself:
    * Undo takes it back. Default: it is asked for, as with several. */
   sole?: (move: Move, board: B) => boolean;

@@ -192,6 +192,17 @@ function Worn({ name, draw, style, fresh, going }: { name: string; draw: string;
 }
 
 /** One that blocks swings over to the one it blocks: it leans back as the string pulls it, comes in against him and is still. */
+/** He turns round: his air is pressed together a little, never thinner than two thirds, and in the narrowest moment he looks the other way (`.fi-body` in finance.css). */
+function useTurn(air: MutableRefObject<HTMLSpanElement | null>, turned: boolean) {
+  const { table } = usePlay<FinanceBoard>(), was = useRef(turned);
+  useLayoutEffect(() => {
+    if (was.current === turned) return;
+    was.current = turned;
+    if (still() || table.lookingBack || typeof air.current?.animate !== 'function') return;
+    air.current.animate([{ scale: '1', easing: 'ease-in' }, { scale: '.68 1.08', offset: 0.42 }, { scale: '.68 1.08', offset: 0.5, easing: 'ease-out' }, { scale: '1.05 .97', offset: 0.8 }, { scale: '1' }], { duration: 230 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turned]);
+}
 function useSwing(air: MutableRefObject<HTMLSpanElement | null>, blocks: boolean, to: 1 | -1) {
   const { table } = usePlay<FinanceBoard>(), was = useRef(blocks);
   useLayoutEffect(() => {
@@ -216,6 +227,8 @@ export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; g
   const then = preview?.board as FinanceBoard | undefined;
   const attack = then?.attack === undefined || isUnsure(then.attack) ? board.attack : then.attack;
   const lined = goes ?? (!!attack && list(attack.line).includes(id));
+  const turned = !!card && who === 'foe' && (lined || comes !== null) && !LOOKS_LEFT.test(card.draw); // theirs come from the right
+  useTurn(air, turned);
   const rest = !!card && !lined && !table.over && !!(card.spent || (card.just_came && board.active === who && !card.can_attack)) && !ghost;
   const signs = [...(card?.keywords ?? []), ...(card?.cannot_block_this_turn ? ['no_block'] : []), ...(card?.dies_at_end_of_turn ? ['one_day'] : [])];
   useChanges(own, air, id, ghost || !card, signs, rest, !!card?.just_came && !!card.can_attack, lay.u); // who has just come and may attack all the same
@@ -231,7 +244,6 @@ export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; g
   const scale = Math.min(spot.scale * (1 + 0.035 * Math.min(8, debt)) * (1 + 0.03 * Math.min(8, grown)), spot.most / s.h, phone ? 2 * (Math.min(spot.x, lay.W - spot.x) - 3 * u) / s.w : Infinity); // on a phone it never swells past the edge
   const w = s.w * scale, h = s.h * scale;
   const foot = (phone ? 14 : side ? 30 : 26) * u;
-  const turned = who === 'foe' && (lined || comes !== null) && !LOOKS_LEFT.test(card.draw); // theirs come from the right
   const edge = who === 'foe' ? spot.x : lay.W - spot.x, kept = phone && (lined || comes !== null) ? Math.max(0, w * 0.56 + h * 0.1 + 3 * u - edge) * (who === 'foe' ? 1 : -1) : 0; // leaning forward it would put its head out of the window
   const step = (spot.fights ?? (!lined ? 0 : who === 'you' ? -1 : 1)) * (phone ? 16 : side ? 40 : 34) * u; // clearly out of the row
   const go = table.yours ? table.moves.find((m) => (m.kind === 'send' || m.kind === 'back') && m.source === id && m.why_not === null) : undefined;
@@ -244,6 +256,7 @@ export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; g
       data-goes={table.beat?.kind === 'hurt' && list(table.beat.goes).includes(id) ? '' : undefined}
       data-cut={list(table.beat?.cuts).includes(id) ? '' : undefined}
       data-does={list(table.beat?.doers).includes(id) ? '' : undefined}
+      data-weighed={play.hold?.source === id ? '' : undefined /* how much he borrows is asked beside him, not on him */}
       data-leap={table.beat?.taken === id ? Math.round(170 * u) : undefined}
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}
       style={{ left: phone ? Math.max(3 * u, Math.min(lay.W - wide - 3 * u, spot.x - wide / 2)) : spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
