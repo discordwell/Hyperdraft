@@ -26,16 +26,16 @@ Wolfpack Doctrine counts from your next turn on, so play it a turn before you st
 
 Distance eats small shots. Against a Flagship at Deep or Crush go down with the pack first, one depth a turn.
 
-One Charge Pattern at your depth sinks everything there with 4 hull or less: Cubs, The Ace, Echo Repeater, Wolf Admiral. Pack Leader and Old Campaigner live through one with 1 hull left. It costs Deep Strike 1 Torpedo, they have three, and it does not reach the Surface. Against Deep Strike split the pack over two depths until the turn you strike.
+One Charge Pattern at your depth sinks everything there with 4 hull or less: Cubs, The Ace, Echo Repeater, Wolf Admiral. Pack Leader, Old Campaigner and Hammerhead live through one with 1 hull left. It costs Deep Strike 1 Torpedo, they have three, and it does not reach the Surface. Against Deep Strike split the pack over two depths until the turn you strike.
 
 ## Against Silent Hunter
 
-End it by round 5: you win three in four of those, after that they win three in five. Look at the dearest shape every turn: a Phantom left alone grows by 1 each turn. Do not walk into the depth where two cheap shapes lie; one may be a mine. Two looks a turn at shapes that turn out to be decoys lose the match: strike with what you see.
+Of the matches that end by round 5 you win three in five, of the longer ones they do. Look at the dearest shape every turn: a Phantom left alone grows by 1 each turn. Do not walk into the depth where two cheap shapes lie; one may be a mine. Two looks a turn at shapes that turn out to be decoys lose the match: strike with what you see.
 
 ## Against Carrier
 
-Its boats are always seen. Kill Light Carrier first, then guards; Drones only when a shot is left over. Up to round 5 you win two in three, after it they do, so once Aurora is found every shot goes there.
+Its boats are always seen. Kill Light Carrier first, then guards; Drones only when a shot is left over. Up to round 6 you win two in three, after it they win four in five, so once Aurora is found every shot goes there.
 
 ## Against Deep Strike
 
-A match that ends by round 5 is yours, of the longer ones they win three in five. Strike before Leviathan has mended and the Bathyscaphes lie in between. It dives out of sight each turn: keep a Sea Scout in hand for the turn you fire.
+Of the matches that end by round 5 you win three in five, of the longer ones they win three in four. Strike before Leviathan has mended and the Bathyscaphes lie in between. It dives out of sight each turn: keep a Sea Scout in hand for the turn you fire.

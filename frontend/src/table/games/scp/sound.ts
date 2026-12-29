@@ -247,6 +247,11 @@ const voices: Record<string, Voice> = {
   dial: v(700, 'way', (s) => {
     for (let i = 0; i < 9; i++) struck(s, { at: i * 0.0689, f: s.vary(1700, 0.04), ring: 0.025, peak: i % 3 ? 0.5 : 0.8, modes: MODES.bar, dull: 1 });
   }),
+  bolt: v(170, 'works', (s) => bolt(s, 0, s.vary(430, 0.05), 0.9)), // one of a gate's, shot back or home
+  padlock: v(420, 'works', (s) => { // it springs, and lies on the stone
+    s.burst({ at: 0, dur: 0.02, type: 'bandpass', freq: 3400, q: 3, attack: 0.001, peak: 0.5 });
+    bolt(s, 0.23, 900, 0.5);
+  }),
   latch: v(900, 'shown', (s) => { // it gives, and the halves roll away on their rail
     bolt(s, 0, 460);
     s.burst({ at: 0.17, dur: 0.42, type: 'bandpass', freq: 260, to: 520, q: 0.8, attack: 0.16, peak: 1.1 });

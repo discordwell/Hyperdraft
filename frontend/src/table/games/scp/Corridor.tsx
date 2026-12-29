@@ -18,6 +18,7 @@ import { useCarry } from './useCarry';
 import { Uses } from './Uses';
 import { useWaits } from './Waits';
 import { wayIn } from './camera';
+import { frontOf } from './DoorPainting';
 import { givesTo, part, shake } from './tempo';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
@@ -90,14 +91,14 @@ function Way({ move, door, then }: { move: Move; door: Card | undefined; /** Wha
       case 'break': return <><Sign is="crowbar" />Break it{by ? <><By card={by} />{move.why_not ? <span className="scp-price scp-price-hot">−{n}<Sign is="coin" /></span> : price(n)}</> : <span className="scp-price"><Sign is="crew" not /></span>}</>;
       case 'way': return <><Sign is="walk" />Walk past{by && <By card={by} />}{fee(move.label)}</>;
       case 'take': return <><Sign is="walk" />Walk on<span className="scp-price scp-price-hot">{door?.door === 'shot' ? <>−{n}<Sign is="burn" />{dies && <em><Sign is="skull" /></em>}</> : <>+{n}<Sign is="heat" />{then && <i className="scp-then">{then}<Sign is="burn" /></i>}</>}</span></>;
-      case 'back': return <><Sign is="back" />Turn back</>;
-      case 'open': return <><Sign is="ajar" />{board.run?.office ? 'See a card' : 'Open it'}</>;
+      case 'back': return <><Sign is="back" />Turn back{!!board.run?.back && <span className="scp-price">+{board.run.back}<Sign is="coin" /></span>}</>;
+      case 'open': return <><Sign is="ajar" />{board.run?.office ? 'See one at random' : 'Open it'}</>;
       case 'close': return <><Sign is="close" />Close it{price(n)}</>;
       case 'leave': return <><Sign is="ajar" />Leave it open</>;
       default: return move.label;
     }
   };
-  return <span className="scp-way" data-move={move.why_not === null ? move.id : undefined} data-say={sayWay(move, !!board.run?.office, board.you.hand_size, then)}><MoveButton move={move} className="scp-tape">{face()}</MoveButton></span>;
+  return <span className="scp-way" data-move={move.why_not === null ? move.id : undefined} data-say={sayWay(move, !!board.run?.office, board.you.hand_size, then, board.run?.back)}><MoveButton move={move} className="scp-tape">{face()}</MoveButton></span>;
 }
 const ORDER = ['break', 'way', 'take', 'open', 'close', 'leave', 'back'];
 /** Of ways that are the same in everything, one: three of Chief Sato were three slips with one face and one price (2026-12-29). Each of them can still be taken by the hand. */
@@ -159,13 +160,13 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   return (
     <div ref={scene} className="scp-scene" data-gone={gone ? '' : undefined} data-state={state} data-phone={s.phone ? '' : undefined} data-act={act} data-breaks={did?.kind === 'break' ? '' : undefined} data-door={door?.door ?? undefined} style={{ '--k': k, '--gives': `${gives * k}ms` } as CSSProperties}>
       <div className="scp-world"><div><div className="scp-stage">
-        <Doorway key={`${run.place} ${run.at} ${last}`} run={run} at={run.at} s={s} hall={hall} now={{ open: !shut || passing, half: !shut && aimed?.kind === 'close', wide: passing, broken: did?.kind === 'break', take: ways.find((m) => m.kind === 'open' && m.why_not === null), falls: fallsOf(table.beats, table.coming?.beats, run.door) }}>
+        <Doorway key={`${run.place} ${run.at} ${last}`} run={run} at={run.at} s={s} hall={hall} now={{ open: !shut || passing, half: !shut && aimed?.kind === 'close', wide: passing, broken: did?.kind === 'break', act, k, take: ways.find((m) => m.kind === 'open' && m.why_not === null), falls: fallsOf(table.beats, table.coming?.beats, run.door) }}>
           {beat?.kind === 'take' && <div className="scp-flash" data-door={door?.door} />}
           {act && <Blow act={act} />}
         </Doorway>
       </div></div></div>
       <div className="scp-stage">
-        {act && <Burst key={`${run.place} ${run.at} ${act}`} act={act} broken={did?.kind === 'break'} k={k} style={box(doorway(s))} />}
+        {act && <Burst key={`${run.place} ${run.at} ${act}`} act={act} broken={did?.kind === 'break' && !frontOf(door)} k={k} style={box(doorway(s))} />}
         <div ref={crowd} className="scp-people">{figures.map((id) => <Figure key={id} id={id} move={byCrew(id)} i={queue.indexOf(id)} />)}</div>
 
         {beat?.kind === 'unasked' && <Unasked n={Number(beat.n)} />}
