@@ -9,7 +9,7 @@ import { useBaked, type Job } from './cloth/bake';
 import { CREAM, INK, LAND, mix, seedOf, type Dye } from './cloth/dye';
 import { HANG, PAD, SHEET_W, type Cut } from './cloth/weave';
 import { Lights, Sheet, u, useGrain } from './Cloth';
-import { cutOf, paintingOf, sizeOf } from './cut';
+import { cutOf, heartOf, paintingOf, sizeOf } from './cut';
 import type { Spot } from './layout';
 
 /** What the fight or the move in the hand does to a creature. */
@@ -66,7 +66,7 @@ export function Figure({ id, ghost, spot, dyes, awake = false, doom, fell, size,
   id: string; ghost: boolean; spot: Spot; dyes: Dye[]; /** The match is over: who has won is not grey because it has struck. */ awake?: boolean; doom: boolean | 'away'; /** It has been struck down in this fight, and comes undone while the others go on. */ fell?: boolean; size: { w: number; h: number }; fights: boolean; worn?: string[];
 }) {
   const play = usePlay<MagicBoard>(), card = cardAt(play, id, ghost), pays = !ghost && spent(play.board, play.preview?.board as MagicBoard | undefined, id);
-  const { w, h } = size;
+  const { w, h } = size, heart = heartOf(card);
   const flies = !!card?.keywords?.includes('flying'), over = !cutOf(card).low, tapped = !!card?.tapped && !fights && !awake;
   return (
     <Thing
@@ -82,7 +82,7 @@ export function Figure({ id, ghost, spot, dyes, awake = false, doom, fell, size,
       </span>
       {flies && over && <Cloud />}
       <Chosen id={id} />
-      <i className="ty-aimed-at" data-line-end="" />
+      <i className="ty-aimed-at" data-line-end="" style={{ left: `${heart.x * 100}%`, top: `${heart.y * 100}%` }} />
     </Thing>
   );
 }

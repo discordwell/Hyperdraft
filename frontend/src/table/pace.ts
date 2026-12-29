@@ -349,7 +349,8 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const sooner = again(alike) * tempo(to.waited, f), known = sooner * (goesOn && f !== OnYou ? GOES_ON : 1), faster = sooner * (f === OnYou ? 1 : swift);
   const quiet = !inside.length && !own && f === Unseen;
   const bare = !inside.length && step.source === null && step.placement === null && !step.targets.length;
-  const before = quiet ? 0 : Math.max(still, bare ? 0 : goesOver(steps, n, game), step.kind === 'turn' ? restsIn(steps, n, game) : 0, does || (goesOn && f !== OnYou) ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : Math.max(LEFT[was], was !== Unseen && cardOf(last, steps[n - 2].board) !== null && game.reads?.(last) !== false ? DID : 0) * (was === OnYou ? 1 : faster));
+  // Who steps forward to attack without a word is the first deed of a turn too: he turned round under the sign (Finance, 2026-12-29).
+  const before = quiet ? (step.source === null ? 0 : goesOver(steps, n, game)) : Math.max(still, bare ? 0 : goesOver(steps, n, game), step.kind === 'turn' ? restsIn(steps, n, game) : 0, does || (goesOn && f !== OnYou) ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : Math.max(LEFT[was], was !== Unseen && cardOf(last, steps[n - 2].board) !== null && game.reads?.(last) !== false ? DID : 0) * (was === OnYou ? 1 : faster));
   const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
   const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
     : own ? Math.max(SEEN, (well ? WELL : own.glance ? GLANCE : KNOWN) * known) // a glance is as short as it gets: not `USED` as well

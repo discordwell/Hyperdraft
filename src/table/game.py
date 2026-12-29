@@ -39,6 +39,7 @@ class Deck:
     side: Optional[str] = None  # a game whose seats differ (SCP): which one this deck plays
     makes: tuple[str, ...] = ()  # the pictures of the five cards that make it, its face in the middle: they fan out on the door
     across: str = ""  # the same sentence to whoever plays against it, where "you" and "they" change places
+    answers: tuple[str, ...] = ()  # what Hard puts beside this one, by the toss, where nobody has chosen the other deck. None: the level changes nothing about the decks
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,7 @@ class TableGame:
     way: Optional["Way"] = None  # what the road has to know of this game (``road.py``); None: no road leads through it
     dearest: Mapping[str, "Bounds"] = {}  # by deck: when the turn is named that cost whoever plays it a lost match (``dearest.py``). A deck that is not in it is one nobody has counted for, and none is named
     makes: bool = True  # whether cards come to be in a match (tokens, copies). Where none does, one that a preview finds and that was not there came out of a deck, a hand or a pile face down: it is told as unsure
+    rounds: bool = False  # whether a turn is a round to which both sides add a move or two, and what one of them was worth is seen when it is over
     tells: bool = False  # whether a ``forced`` move is a step of its own, seen like one the person made, and part of what a preview shows
     replies: int = 3  # deals in which the other side's answer to the best line is looked at and told
 

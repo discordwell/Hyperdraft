@@ -1,7 +1,7 @@
 {
   "Hearth": "Where the burned cards lie. It holds nine, and gives 1 mana a turn for each, and 1 for its own fire.",
   "Stone": "A card in the hearth: 1 mana a turn. With each turn there it costs 1 less, if it is taken back.",
-  "Burn": "The card goes into the hearth and is a stone from then on. Each turn one card goes in from the hand, or one stone back to it. What a card or a hero power burns is not counted.",
+  "Burn": "The card goes into the hearth and is a stone from then on. Each turn one card goes in from the hand, or one stone back to it. A card or a hero power can burn more on top of that.",
   "Ember": "Happens when the card is burned.",
   "Glow": "Works while the card lies in the hearth.",
   "Trap": "Is burned face down, and springs once, never on its owner’s turn.",
