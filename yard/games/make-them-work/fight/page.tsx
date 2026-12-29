@@ -34,7 +34,7 @@ import { placeOfFight } from "../client/town.ts";
 import { seatOf, Board, type Scene, count, placeOf, placesOf } from "./board.tsx";
 import { One, useDot } from "./crowd.tsx";
 import { dropOn } from "./cards.ts";
-import { ALL as CARDS, alsoSays, seatsOf, whoOf } from "./joins.ts";
+import { ALL as CARDS, alsoSays, briefly, seatsOf, whoOf } from "./joins.ts";
 import { SeatsLeft } from "./joins-page.tsx";
 import { type Shown, signedOf } from "./door.ts";
 import { mayCome } from "./along.ts";
@@ -58,8 +58,8 @@ const svgOf = (name: string): string => `<svg viewBox="0 0 24 24" width="100%" h
 
 /** What a fight tells of itself, for him to speak in it (client/talk.tsx). */
 const heard = (f: Fight): Heard => ({ turn: f.day, patience: f.patience, most: f.most, handed: f.day === 1 && f.crew.length === f.along + 1 ? f.room.reduce((n, m) => n + m.week - m.free, 0) : 1, signed: f.crew.length - 1 - f.along });
-const AN_ACT = 4;
-const nth = (o: NonNullable<Model["obs"]>): number => Math.max(0, (o.act - 1) * AN_ACT + o.chart.stops.filter((s) => s.been === "taken" && (s.kind === "fight" || s.kind === "hard")).length - 1);
+/** Which fight of his run it is, from 0, and wherever it began: he said the same twice, for one that began on a bus was not counted (two players by hand, 2026-12-29). */
+const nth = (o: NonNullable<Model["obs"]>): number => o.tally.won.fight + o.tally.won.hard;
 
 /** Where somebody is on the page now; his patience is at 0. */
 function spotOf(f: Fight, l: Lay, id: number): readonly [number, number] {
@@ -162,7 +162,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   // Somebody of his who is a card (joins.ts) is held: there is a place more in the row, and over one of them they sit there already.
   const joins = useHandNow((n) => n !== null && n.by !== "read" && n.uid !== null && f.cards.some((c) => uidOf(c.uid) === n.uid && whoOf(c.id) !== null));
   // Whom of his it is held over.
-  const at_held = lifted !== null && seats !== null ? lifted.id : holds === null || joins ? null : ((id) => (f.crew.some((x) => x.id === id) ? id : null))(Number(holds.split(":").at(-1)));
+  const at_held = lifted !== null && seats !== null ? lifted.id : holds === null ? null : joins ? (with_?.crew.find((x) => x.card === holds.split(":")[2])?.id ?? null) : ((id) => (f.crew.some((x) => x.id === id) ? id : null))(Number(holds.split(":").at(-1)));
   const did = seats !== null ? seatKey(lifted!.id, lifted!.to!) : holds === null ? null : holds.slice(FIGHT.length), over = with_ !== null && with_.over === null ? ahead(with_) : null, of = (a: Ahead | null): Turn | null => (a === null ? null : late ? a.night : a.end);
   const at_ = can && !hands && pointed !== null ? f.room.find((x) => x.id === pointed && x.top !== true && !x.full) : undefined;
   const ghost: Man | null = at_ !== undefined && hasSeat(f, at_.who) && PEOPLE[at_.who]!.rung !== "owner" ? { ...at_, id: GHOST, rivals: [] } : null;
@@ -477,15 +477,18 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
   const cards = hand.map((uid): HandCard => {
     const { id, level } = cardOf(f, uid), most = offerNow(f, uid), as = faceOf(id, level, uidOf(uid), f.rules), who = whoOf(id), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
     // What it comes to with the row as it is now stands on the card: "I have to count heads and multiply every time" (a player by hand, 2026-12-28).
-    const face = who !== null ? { ...as, cost: costNow(f, uid), text: f.free?.includes(uid) === true ? as.text.replace(alsoSays(who), alsoSays(who, true)) : as.text } : most === null ? as : { ...as, text: as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };
+    // In a hand that still has its words a phone's card cut off the last line of the two longest jobs.
+    const brief = who !== null && l.phone && hand.length < 7 ? briefly(who, level + 1) : null, face = who !== null ? { ...as, cost: costNow(f, uid), ...(brief === null ? {} : { text: brief }) } : most === null ? as : { ...as, text: as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };
     const starts = two ? [...new Set(mine.map((k) => Number(k.split(":")[2])))] : [], begun = two && up === face.uid && first !== null && starts.includes(first);
     const ways = (two ? (begun ? mine.filter((k) => Number(k.split(":")[2]) === first) : []) : mine).map((k): Way => ((at) => ({ key: key(`${FIGHT}${k}`), at }))(((p) => (p.length === 2 ? TABLE : who !== null ? seatOf(Number(p[2])) : placeOf(Number(p.at(-1)))))(k.split(":"))));
     const none = mine.length === 0 && can;
     return {
       uid: face.uid, face, ways, waits: !can, ...(two && !begun ? { gives: starts.map(placeOf) } : {}),
       why: none ? (tooDear(face.cost ?? 0, f.energy) ?? (who !== null ? noSeat(f, who) : most === null ? IDLE[idle(f, uid) ?? "nobody"] : `Today somebody with at most ${most} free hours signs, ${f.room.some((x) => !x.full && x.free <= most) ? "but no boss does" : "and nobody up there has so few"}.`)) : undefined,
+      // What is the same for all of his people stands in the note, and the seats they take in the picture: with it a phone's card lost its last line.
+      ...(who === null ? {} : { rule: `${as.text}${alsoSays(who, f.free?.includes(uid))}` }),
       // On a phone the card itself is held up beside its note, which need not say the same again.
-      ...(l.phone && !two && !none ? { tip: { title: face.title, line: "" } } : {}),
+      ...(l.phone && !two && !none ? { tip: { title: face.title, line: who === null ? "" : alsoSays(who, f.free?.includes(uid)).trim() } } : {}),
       ...(two && !none ? { tip: { title: face.title, line: begun ? id === "swap" ? `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} trades places with.` : `Now on whoever ${amid(f.crew.find((x) => x.id === first)!.who)} is to outdo.${((had) => (had === undefined ? "" : ` Until now that is ${amid(had.who)}, and one can only outdo one.`))(f.crew.find((x) => x.rivals.includes(first!)))}` : face.text } } : {}),
     };
   });

@@ -375,7 +375,7 @@ const drawn = new Map<string, readonly (string | null)[]>();
 /** The ink of each dot of a card's picture, null where the ground is seen; null where there is no such card. */
 export function onCard(id: string): readonly (string | null)[] | null {
   // Somebody of his who is a card (fight/joins.ts) has their own face on it.
-  const who = whoOf(id), draw = who === null ? THINGS[id] : (p: Pen) => (floor(p), head(p, who, 0, 4, 27, "glad")), had = drawn.get(id);
+  const who = whoOf(id), draw = who === null ? THINGS[id] : (p: Pen) => head(p, who, 0, 4, 27, "glad"), had = drawn.get(id);
   if (draw === undefined || had !== undefined) return had ?? null;
   const dots = new Dots();
   draw(new AnyPen(dots, CARD.x, CARD.y));

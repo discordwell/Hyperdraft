@@ -8,7 +8,7 @@ import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
 import type { FightVerb, Stands, Work } from "./cards.ts";
 import { NOTHING, dropOn, stays } from "./cards.ts";
-import { TUNE, joinRules, seatsOf, whoOf } from "./joins.ts";
+import { TUNE, higherIn, joinRules, seatsOf, whoOf } from "./joins.ts";
 import type { Building, Does, Person } from "./people.ts";
 import { ALONE_HANDS, BUILDINGS, DUE, EMAILS, ME, OPENS, PEOPLE, bearing, isOwner, readWho } from "./people.ts";
 export { DUE, OPENS } from "./people.ts";
@@ -229,17 +229,22 @@ function goesHome(f: Fight, m: Man, ev: Log): void {
   if (m.card !== undefined) f.used.push(m.card);
   ev?.push({ t: "home", id: m.id });
 }
+/** The Interns who go home for somebody where the free seats are too few, the weakest first; null where even that is not enough. */
+export function makesRoom(f: Pick<Fight, "crew" | "rules">, who: string): readonly Man[] | null {
+  const lacks = seatsOf(f, who) - freeSeats(f);
+  if (lacks <= 0) return [];
+  const weak = who === "intern" ? [] : f.crew.filter((q) => q.who === "intern").sort((a, b) => a.step - b.step || a.cans - b.cans).slice(0, lacks);
+  return weak.length < lacks ? null : weak;
+}
 /** Somebody takes the next desk. If all are taken, the weakest Intern makes room, or as many of them as it takes. */
 function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
-  if (!hasSeat(f, m.who)) {
-    const weak = m.who === "intern" ? [] : f.crew.filter((q) => q.who === "intern").sort((a, b) => a.step - b.step || a.cans - b.cans).slice(0, seatsOf(f, m.who) - freeSeats(f));
-    if (weak.length < seatsOf(f, m.who) - freeSeats(f)) {
-      if (from === "room") f.noDesk.push(m.who);
-      ev?.push({ t: "home", id: m.id });
-      return false;
-    }
-    for (const q of weak) goesHome(f, q, ev);
+  const weak = makesRoom(f, m.who);
+  if (weak === null) {
+    if (from === "room") f.noDesk.push(m.who);
+    ev?.push({ t: "home", id: m.id });
+    return false;
   }
+  for (const q of weak) goesHome(f, q, ev);
   m.step = Math.min(TOP, m.step);
   m.free = m.week;
   m.asleep = false;
@@ -405,7 +410,7 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
   }
   if (side === 0 && f.stands.copier > 0) make("emails", f.stands.copier);
   switch (does) {
-    case "strike": hand(n * k); break;
+    case "strike": hand((side === 0 && oddOf(m) === "rises" && higherIn(f).row > 0 ? higherIn(f).row : n) * k); break;
     case "emails": make("emails", n * k); break;
     case "calls": make("calls", n * k); break;
     case "shrug": make("shrug", n * k); break;
@@ -423,14 +428,14 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
       break;
     }
     case "again2": {
-      const at = row.indexOf(m), two = [row[at - 2], row[at - 1]];
-      for (let i = 0; i < k; i++) for (const q of two) if (q !== undefined) work(f, side, q, ev, by, m.id);
+      const at = row.indexOf(m), two = Array.from({ length: higherIn(f).before }, (_, i, all = higherIn(f).before) => row[at - all + i]);
+      for (let i = 0; i < k * higherIn(f).again; i++) for (const q of two) if (q !== undefined) work(f, side, q, ev, by, m.id);
       break;
     }
     case "callsToWork": {
       if (by.chief) break;
       // One of the row works once anyway, as whoever else takes calls does their job without one (main, 2026-12-28).
-      const calls = Math.max(1, take(f, side, m, ev));
+      const { calls: least } = higherIn(f), taken = take(f, side, m, ev), calls = least === "all" ? row.length + taken : Math.max(least, taken);
       for (let i = 0, j = 0; i < calls * k && f.over === null; i++, j++) {
         if (j >= row.length) j = 0;
         if (row[j] !== m) work(f, side, row[j]!, ev, { ...by, chief: true }, m.id);
@@ -450,14 +455,15 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
         f.fewer = Math.min(FEWER, f.fewer + k);
         break;
       }
-      for (const q of row) if (q !== m) q.cans += k;
-      ev?.push({ t: "cans", side, by: m.id, n: k });
+      for (const q of row) if (q !== m) q.cans += k * higherIn(f).cans;
+      ev?.push({ t: "cans", side, by: m.id, n: k * higherIn(f).cans });
       break;
     case "lift":
-      for (let i = 0; i < k; i++) {
+      for (let i = 0; i < k * higherIn(f).raises; i++) {
         let low: Man | null = null;
         for (const q of row) if (q !== m && q.top !== true && !isOwner(q.who) && q.step < TOP && (low === null || q.step < low.step)) low = q;
         if (low !== null) up(f, low, 1, ev);
+        if (low !== null && higherIn(f).works) work(f, side, low, ev, by, m.id);
       }
       break;
     case "rent": hand(n * k * f.crew.length); break;
@@ -563,7 +569,7 @@ function morning(f: Fight, ev: Log): void {
     const m = highest(f);
     if (m !== null) up(f, m, 1, ev);
   }
-  if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") up(f, m, 1, ev);
+  if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") for (const q of higherIn(f).row > 0 && f.crew.includes(m) ? f.crew : [m]) up(f, q, 1, ev);
   if (isLate(f))
     for (const m of f.room) {
       m.step++;
@@ -743,10 +749,14 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       for (let i = take(f, 0, m, ev) + 1; i > 0 && f.over === null; i--) work(f, 0, m, ev);
     },
     joins(who, step) {
-      const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans, card: uid };
-      f.crew.splice(a!, 0, m);
-      ev?.push({ t: "join", man: { ...m, rivals: [] }, from: "street", to: a! });
-      if (TUNE.draws > 0 && f.free?.includes(uid) !== true) deal(f, TUNE.draws, ev);
+      const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans === "days" ? f.day : TUNE.cans, card: uid }, drawn = f.free?.includes(uid) !== true;
+      const weak = makesRoom(f, who) ?? [], to = a! - weak.filter((q) => f.crew.indexOf(q) < a!).length;
+      for (const q of weak) goesHome(f, q, ev);
+      f.crew.splice(to, 0, m);
+      ev?.push({ t: "join", man: { ...m, rivals: [] }, from: "street", to });
+      if (!drawn) return;
+      for (let i = 0; i < TUNE.works; i++) work(f, 0, m, ev);
+      if (f.over === null) deal(f, TUNE.draws, ev);
     },
     // A fight that was begun before there was such a card knows nothing of it.
     stand: (what, n) => void (f.stands[what] = (f.stands[what] ?? 0) + n),
@@ -946,7 +956,7 @@ export function legal(f: Fight): readonly Do[] {
       case "none": if (does(f, uid)) put(null, null); break;
       case "foe": for (const m of f.room) if (takes(f, uid, m)) put(m.id, null); break;
       case "mine": for (const m of f.crew) if (fits(f, uid, m)) put(m.id, null); break;
-      case "seat": if (hasSeat(f, whoOf(id)!)) for (let to = 0; to <= f.crew.length; to++) put(to, null); break;
+      case "seat": if (makesRoom(f, whoOf(id)!) !== null) for (let to = 0; to <= f.crew.length; to++) put(to, null); break;
       case "two": for (const a of f.crew) for (const b of f.crew) if (pairs(f, uid, a, b)) put(a.id, b.id);
     }
   }

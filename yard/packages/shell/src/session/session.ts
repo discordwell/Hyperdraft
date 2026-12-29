@@ -280,7 +280,7 @@ export class Session<G extends GameShape> {
         fights: was.fights === null ? null : keptAfter(was.fights, key, marks, r.state, ended),
         tale: was.tale === null || !tells ? was.tale : toldOn(this.game, was.tale, key, was.obs, obs, marks, r.log, this.model),
       },
-      taken: { key, undoable: engine.undoable(r.action, r.log, was.state), won: ended === "won", fight: marks.some((m) => m.t !== "play"), stop: marks.some((m) => m.t === "fight") || (!marks.some((m) => m.t === "fought") && this.comesTo(obs, was.obs)) },
+      taken: { key, undoable: engine.undoable(r.action, r.log, was.state), ...(engine.stands?.(r.action, r.log, was.state) === true ? { stands: true } : {}), won: ended === "won", fight: marks.some((m) => m.t !== "play"), stop: marks.some((m) => m.t === "fight") || (!marks.some((m) => m.t === "fought") && this.comesTo(obs, was.obs)) },
       action: r.action,
       log: r.log,
       ended,

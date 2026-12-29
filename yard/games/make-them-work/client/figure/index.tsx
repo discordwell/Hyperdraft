@@ -8,6 +8,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import type { Worn } from "../../content/gear.ts";
 import { HERO as NAME, PARTNER } from "../../content/who.ts";
+import { seatsTaken, whoOf } from "../../fight/joins.ts";
 import { PEOPLE } from "../../fight/people.ts";
 import { Painted, dotOf, useSharp } from "./canvas.tsx";
 import type { Mood, SceneAsk, SceneName } from "./drawn/index.js";
@@ -20,6 +21,7 @@ import type { Aboard } from "./ride.ts";
 import { paintRide } from "./ride.ts";
 import { KITCHEN, WINDOW, paintInKitchen, paintInWindow, paintKitchen, paintWindow } from "./home.ts";
 import { drawMower } from "./mow.ts";
+import { INK } from "../skin.tsx";
 import { CARD, lowest, onCard } from "./cards.ts";
 import { gloves, wornOn } from "./worn.js";
 import { OPENS_SIZE, paintOpens } from "./opens.ts";
@@ -170,11 +172,16 @@ const crisp = `xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"`;
 export function cardPicture(id: string, w: number, ground: string): string | null {
   const ink = onCard(id);
   if (ink === null) return null;
+  const who = whoOf(id);
+  if (who !== null) return faceCard(id, seatsTaken(who), ground);
   const sharp = Math.max(1, Math.round(globalThis.devicePixelRatio ?? 1)), k = Math.max(1, Math.floor((w / 44) * sharp) / sharp);
   const at = (by: number): string => `.k{transform:translate(0px,-7px) scale(${by}) translate(${-CARD.x}px,${8 - lowest(id) - CARD.y}px)}`;
   const less = Array.from({ length: Math.ceil((k - 1) * 2) }, (_, i) => k - i / 2).map((by) => `@media (max-width:${44 * by - 1}px){${at(Math.max(1, by - 0.5))}}`).join("");
   return `<svg ${crisp}><style>${at(k)}${less}</style><rect width="100%" height="100%" fill="${ground}"/><svg x="50%" y="62%" overflow="visible"><g class="k">${once(`card ${id}`, () => paths(CARD.w, CARD.h, (x, y) => ink[y * CARD.w + x]!))}</g></svg></svg>`;
 }
+/** Somebody of his who is a card (fight/joins.ts): the whole head, however low the box is, for it is what one knows them by; and the seats they take, where that is more than one, as they are drawn under his row. */
+const FACE = { x: 20, y: 20, w: 40, h: 28 } as const, SEAT = 8;
+const faceCard = (id: string, seats: number, ground: string): string => `<svg ${crisp}><rect width="100%" height="100%" fill="${ground}"/><svg width="100%" height="100%" viewBox="${FACE.x} ${FACE.y} ${FACE.w} ${FACE.h}" preserveAspectRatio="xMidYMax meet">${once(`card ${id}`, () => ((ink) => paths(CARD.w, CARD.h, (x, y) => ink[y * CARD.w + x]!))(onCard(id)!))}</svg>${seats < 2 ? "" : `<svg y="100%" overflow="visible">${Array.from({ length: seats }, (_, i) => `<rect x="3" y="${-(i + 1) * (SEAT + 2) - 1}" width="${SEAT}" height="${SEAT}" fill="${INK.lawn}" stroke="${INK.paper}"/>`).join("")}</svg>`}</svg>`;
 /**
  * The same as small as beside a line of a phone's list, all of the thing and with a size of its own. Regression (2026-12-28): with
  * none a browser makes a picture 150 px high, and every card of the draw pile had the empty top of its own beside it.
