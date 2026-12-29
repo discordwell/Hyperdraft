@@ -48,13 +48,27 @@ function grownAt(at: HTMLElement): { left: number; top: number; width: number; h
   return { left: home.left + at.offsetLeft - w * much * of('--ox'), top: home.top + at.offsetTop - h * much * of('--oy'), width: w * (1 + much), height: h * (1 + much) };
 }
 
+const STEP = 44; // px
+/** Where a large card lies over no other that one may want to see next, as near as may be: beside the first column of the deck it had covered the second and half of the third (2026-12-29). */
+function freeFor(r: DOMRect, { width, height }: { width: number; height: number }, room: { left: number; top: number; width: number; height: number }, at: HTMLElement): { left: number; top: number; side?: string } {
+  const page = at.closest('.dr'), lies = [...page?.querySelectorAll('[data-card], button') ?? []].map((e) => e.getBoundingClientRect()).filter((b) => b.width), all = width * height, beside = besideOf(r, { width, height }, [], room);
+  const costs = (left: number, top: number) => lies.reduce((sum, b) => sum + Math.max(0, Math.min(left + width, b.right) - Math.max(left, b.left)) * Math.max(0, Math.min(top + height, b.bottom) - Math.max(top, b.top)), 0) / all * 6
+    + Math.hypot(left + width / 2 - r.left - r.width / 2, top + height / 2 - r.top - r.height / 2) / 1600;
+  let best = { left: beside.left, top: beside.top }, least = costs(beside.left, beside.top) - 0.15;
+  for (let left = room.left; left <= room.left + room.width - width; left += STEP) for (let top = room.top; top <= room.top + room.height - height; top += STEP) {
+    const cost = costs(left, top);
+    if (cost < least) [best, least] = [{ left, top }, cost];
+  }
+  return best;
+}
+
 /**
  * Under the mouse. One that can be read where it lies stays there and grows: only what its words mean is told, close at its side, and nothing where
  * they need no telling. (Over it or under it that lay under another card of the pack; 2026-12-29.) A small one is shown once, large, with that at its foot.
  */
 function Beside({ card, at, told, pinned, onClose }: { card: PackCard; at: HTMLElement; told: Told; pinned: boolean; onClose: () => void }) {
   const own = useRef<HTMLDivElement>(null);
-  const up = pinned || at.clientWidth <= READABLE;
+  const up = pinned || (at.clientWidth <= READABLE && at.dataset.grows === undefined /* that one comes nearer where it lies */);
   useLayoutEffect(() => {
     const box = own.current, r = at.getBoundingClientRect(), top = up ? (document.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0) + 6 : 6;
     if (!box) return;
@@ -63,7 +77,7 @@ function Beside({ card, at, told, pinned, onClose }: { card: PackCard; at: HTMLE
     const others = up ? [] : [...at.parentElement!.querySelectorAll('[data-card]')].filter((e) => e !== at).map((e) => e.getBoundingClientRect());
     const big = up || at.dataset.grows === undefined ? null : grownAt(at), right = big && big.left + big.width / 2 < innerWidth / 2;
     const to = big ? inside(right ? big.left + big.width + 6 : big.left - 6 - size.width, big.top + 10) : !up ? amongOf(r, size, others, room) : at.clientWidth > READABLE ? inside(r.left + r.width / 2 - size.width / 2, r.top + r.height / 2 - size.height / 2)
-      : besideOf(r, size, [], room);
+      : freeFor(r, size, room, at);
     Object.assign(box.style, { left: `${to.left}px`, top: `${to.top}px` });
     if (to.side) box.dataset.side = to.side;
   }, [at, up, told]);
