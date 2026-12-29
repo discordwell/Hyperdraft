@@ -31,7 +31,7 @@ export interface HouseAt {
   beamFrom: number;
   /** And the last: over the ears of your hand. */
   beamTo: number;
-  /** Where each place's number stands (its middle), and how high it is. The sunbeam's never on a cat that lies there: over the middle of the light, where it begins, yours on the window sill and theirs where the wall ends; on a phone beside it. */
+  /** Where each place's number stands (its middle), and how high it is. The sunbeam's never on a cat that lies there: over the light, where it begins, yours on the window sill (clear of the signpost that asks for a place) and theirs where the wall ends; on a phone beside it. */
   signs: Record<PlaceName, { x: number; y: number }>;
   sign: number;
   /** What to touch when a place is meant. */
@@ -128,7 +128,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       score: { x: X(1508), y: 176 + more * 0.3, h: 104 },
       next: [X(1435), 124 + more * 0.3],
       rule: { x: X(1452), y: 262 + more * 0.3, w: 236, h: 84 },
-      signs: { couch: { x: X(1449), y: 652 + more * 0.8 }, sunbeam: { x: X(669), y: 440 + more * 0.45 }, bowl: { x: X(236), y: 616 + more * 0.7 } },
+      signs: { couch: { x: X(1449), y: 652 + more * 0.8 }, sunbeam: { x: X(724), y: 440 + more * 0.45 }, bowl: { x: X(236), y: 616 + more * 0.7 } },
       sign: 44,
       touch: {
         couch: { x: X(1180), y: 424 + more * 0.7, w: 536, h: 274 + more * 0.1 },

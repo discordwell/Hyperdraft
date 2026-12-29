@@ -76,6 +76,13 @@ it('who is felled by the blow back falls in the same moment, and what is gone wi
   expect(ends.at(-1)!.last).toBe(true); // whom nothing wakes falls for good, and that stays a moment of its own
 });
 
+// 29: in eight films of whole matches the beginning of their turn was not heard once: the frame asked for it, and this game let only a drawn card through.
+it('that their turn begins is heard as yours ends', () => {
+  const after = { ...world, active: 'foe' as const }, ends = step(after, 'you', [], { kind: 'end_turn' });
+  const heard = sound.hears({ is: 'beat', step: ends, beat: null, before: world, after, theirs: false, usual: [{ voice: 'end' }, { voice: 'theirs' }, { voice: 'draw' }] } as never) ?? [];
+  expect(heard.map((c) => c.voice)).toEqual(['theirs', 'draw']);
+});
+
 // 23: a Bed broke in the middle of a blow, and nobody had seen it. 24: so it was with the end of a match. The world stands still for either.
 it('a Bed that breaks and a player who falls for good are a moment of their own, and who wakes in a Bed has none of it', () => {
   const strikes = [{ is: 'strike', id: 'g', target: 'base', n: 5 }], me = (n: number, left: number) => ({ is: 'player', side: 'you', n, left });

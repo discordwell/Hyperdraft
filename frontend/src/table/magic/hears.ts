@@ -31,6 +31,7 @@ export function hears(m: Moment<MagicBoard>): Cue[] | null {
     const [had, has] = [before, after].map((b) => (b.ask?.picked ?? []).filter((id) => b.you.hand.includes(id)).length);
     if (step.by === 'you' && before.ask && after.ask && had !== has && !heard.length) heard.push({ voice: has > had ? 'lift' : 'back' });
     if (step.kind === 'attack' && after.combat) heard.push({ voice: 'unfurl', gain: Math.min(3, after.combat.lanes.length - 2) });
+    if (step.kind === 'attack' && after.combat?.by === 'foe') heard.push({ voice: 'alarm', after: 0.2 }); // a table without that voice says nothing more
     return heard;
   }
   const fell = step.beats.some((b) => b.kind === 'blow'), top = step.kind === 'resolve' ? before.stack[0] : undefined;
