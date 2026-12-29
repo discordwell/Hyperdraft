@@ -478,6 +478,26 @@ def test_who_was_aimed_at_and_then_strikes_is_told_of_too():
     assert len(told) == 2 and sum(told) == side[0].life + side[0].armor - side[1].life - side[1].armor
 
 
+def test_the_last_board_is_drawn_whatever_is_held_as_the_hero_falls():
+    """A match was won with Forest Kirin and three others beside the last blow, and their hero stood whole with 7 Health behind "You won": a card that
+    summons was tried out for room in a match that was over, and the board before it stayed (a player, 2026-12-29)."""
+    keys = [k for k, d in CARDS.items() if d.kind not in ("hero", "power")]
+    for low in range(0, len(keys), 9):
+        for standing in (3, 5):
+            game, me, foe = table("Druid", "Rogue")
+            hold(game, me, *keys[low:low + 9])
+            lay(game, me, *keys[low:low + 9])
+            hold(game, foe, *keys[low:low + 9])
+            lay(game, foe, *keys[low:low + 9])
+            for side in (me, foe):
+                stand(game, side, *["loyal_hound" if "loyal_hound" in CARDS else "hound"] * standing)
+            game.core.sides[me].mana, game.core.sides[foe].life = 30, 1
+            last = next(a for a in legal(game).values() if a.kind == "attack" and str(game.core.sides[foe].hero_id) in a.targets)
+            make(game, last.id)
+            assert game.core.over
+            assert GAME.at_end(game, SEATS[me])["foe"]["life"] == GAME.at_end(game, SEATS[foe])["you"]["life"] == 0
+
+
 def test_mirror_maiden_is_seen_before_she_is_a_copy():
     """She came out of their hand as the copy she had become, and nobody could tell where that one was from (player, 28th)."""
     game, me, foe = table("Mage", "Shaman")

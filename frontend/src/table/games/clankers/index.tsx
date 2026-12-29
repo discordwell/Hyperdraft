@@ -52,7 +52,7 @@ function tell(step: Step<Clankers>, before: Clankers) {
 /** What the fight as it stands, or their answer to it, would leave of a workshop: the number in the ring beside it, and on what it hangs. */
 function ahead(board: Clankers, who: Who): string | undefined {
   const seen = foresee(board, null), on = seen.if[who];
-  if (on) return aheadOf(on, seen.shop[who], board.foe.new_robots_attack_at_once_by);
+  if (on) return aheadOf(on, seen.shop[who], board.attack?.workshop_if_they_block);
   return seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) + (board.attack?.by === who ? '' : goesOn(board)) : undefined;
 }
 
@@ -75,8 +75,8 @@ function nowOf(card: Card, id: string, board: Clankers): string | undefined {
   // An AI bears its name nowhere in the hall: it is said who that is (2026-12-27).
   const by = (name: string, whose: Who) => (board.cards[board[whose].core]?.name === name ? `${name}, the AI of ${whose === 'you' ? 'your' : 'their'} workshop` : `${whose === 'you' ? 'your' : 'their'} ${name}`);
   const lies = board.yard.includes(id) ? [`${SAID.lies.replace('{price}', String(card.cost ?? board.yard_price))}${card.drone ? ` ${SAID.lies_drone}` : ''}`] : [];
-  if (card.cost_by || lies.length) return [...lies, ...(card.cost_by ?? []).map(([name, whose, n]) => `[price ${n > 0 ? '+' : ''}${n}] It costs ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} now because of ${by(name, whose)}.`)].join('\n');
-  if (card.name === 'Containment Lattice' && card.on) return '[unlock] Another part lies over it: its robot can attack and block again.';
+  if (card.cost_by || lies.length) return [...lies, ...(card.cost_by ?? []).map(([name, whose, n]) => `[gauge ${n > 0 ? '+' : ''}${n}] It costs ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} now because of ${by(name, whose)}.`)].join('\n');
+  if (card.name === 'Containment Lattice' && card.on) return 'Another part lies over it: its robot can attack and block again.';
   if (card.kind !== 'program') return undefined;
   for (const [who, whose] of [['you', 'you have'], ['foe', 'they have']] as const) {
     const { programs_run: run } = board[who];

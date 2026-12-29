@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Place, usePlay, type Preview } from '../../kit';
 import { still } from '../../kit/motion';
-import { introSeen, markIntro } from '../../memory';
+import { introSeen, lessonAt, markIntro } from '../../memory';
 import type { BoardProps } from '../../module';
 import type { Beat, Who } from '../../types';
 import { benchOf, hallOf } from './art';
@@ -11,8 +11,8 @@ import { Bench } from './Bench';
 import { Clock, Crane, isLifted, liftsMs, Plate, useLoad } from './Crane';
 import { BeforeHand, Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, type Torn } from './Floor';
 import { isBlow, setsOut, strikesAs, timesOf, type Blow, type Clock as Times } from './beat';
-import { WhoBlocks } from './does';
 import { foresee, NOTHING } from './foresee';
+import SAID from './said.json';
 import { coreAt, grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Homes, type Lying, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { fetchForMatch, fetchPhotographs } from './pictures';
@@ -92,8 +92,6 @@ function asks(board: Clankers, yours: boolean): string | null {
   return null;
 }
 
-/** They attack, and it is for you to say who stands in the way: the sign of who blocks, asked. */
-const GUARD = { name: 'Who stands in the way?', says: 'One ready robot of yours can stand in the way of each that comes. What is left of a hit still goes on into your workshop.' };
 
 /** Nobody has shown him yet, neither the lesson nor a match before: what it is all about stands over the first question, until that is answered. */
 function useGreeting(asked: boolean): boolean {
@@ -248,7 +246,12 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const sent = mine && by === 'drag' && !stays; // and one that is sent already comes back only on your own half
   const goes = mine && !seen.attack?.lanes.some((l) => l.attacker === hold!.source) && table.moves.some((m) => m.kind === 'send' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
   const recalled = mine && by !== 'drag' && table.moves.some((m) => m.kind === 'back' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
-  const guards = !happening && board.phase === 'blocks' && board.to_move === 'you' && table.yours && !board.question, asked = happening ? null : asks(board, table.yours), greets = useGreeting(!!asked && board.phase === 'mulligan'), words = greets ? <><b>Build robots, and bring their workshop to 0</b>{asked}</> : guards ? <WhoBlocks /> : asked, load = useLoad(board);
+  const guards = !happening && board.phase === 'blocks' && board.to_move === 'you' && table.yours && !board.question, asked = happening ? null : asks(board, table.yours), greets = useGreeting(!!asked && board.phase === 'mulligan'), words = greets ? <><b>Build robots, and bring their workshop to 0</b>{asked}</> : guards && !introSeen(STOOD) && !lessonAt('clankers') ? SAID.in_the_way : asked, load = useLoad(board);
+  // Decided by the coordinator, 29 December 2026: over an attack a sentence says how one stands in the way, only until somebody has done it once on this browser, and after that never again.
+  const knows = useRef(introSeen(STOOD)), first = useRef<number | null>(null), blocked = board.phase === 'blocks' && !!board.attack?.lanes.some((l) => l.blocker && board.you.robots.includes(l.blocker));
+  useEffect(() => { if (blocked && !knows.current) { knows.current = true; markIntro(STOOD); } }, [blocked]);
+  if (guards && first.current === null) first.current = board.turn;
+  const able = guards && !lessonAt('clankers') /* its slip says whom to pull */ ? table.moves.find((m) => m.kind === 'block' && m.why_not === null) : undefined, helps = able && places.get(able.source!), comesAt = able && !blocked ? places.get(able.targets[0]) : undefined;
   const comes_ = load?.theirs && !load.runs && table.shows?.id === load.id ? table.coming?.board ?? board : null, card = comes_ && (comes_.cards[load!.id] ?? board.cards[load!.id]);
   const order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : null, (board.active === 'you' && board.phase !== 'mulligan') || !!words || !!load || !!hold || !!board.attack || !!table.over || table.lookingBack || !!struck?.blow, table.shows?.id);
   const half = (who: Who) => (
@@ -258,7 +261,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <div className="clk-side" ref={bind(`zone:${who}.robots`)}>
         <Programs who={who} board={board} hall={hall} taken={load?.runs ? load.id : undefined} />
         {board[who].machines.map((id, i) => <MachineAt key={id} id={id} i={i} who={who} board={board} hall={hall} next={seen.water.get(id)} />)}
-        <Core who={who} board={now} struck={struck} hall={hall} next={seen.shop[who]} open={seen.if[who]} at={cores[who]} />
+        <Core who={who} board={now} struck={struck} hall={hall} next={seen.shop[who]} open={seen.if[who]} best={seen.attack?.workshop_if_they_block} at={cores[who]} />
       </div>
       {(who === 'you' ? you : foe).map(({ id, ghost }) => {
         const spot = places.get(id);
@@ -279,14 +282,28 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <div className="clk-bench-top" style={{ top: (hall.bench - 8) * s, backgroundImage: `url(${benchOf(hall.phone)})` }} />
       <TheirStore board={board} hall={hall} />
       <Clock board={board} hall={hall} />
+      {guards && !hold && first.current === board.turn && helps && comesAt && <ShowsHow hall={hall} from={helps} to={comesAt} />}
       <Smash board={board} hall={hall} places={places} cores={cores} struck={struck} met={met} />
       {opens && <Begin board={board} hall={hall} onDone={() => setOpens(false)} />}
-      <Plate hall={hall} words={words} tells={guards ? GUARD : null} shop={shops[order ? 'foe' : board.active]} order={order} />
+      <Plate hall={hall} words={words} shop={shops[order ? 'foe' : board.active]} order={order} />
       <Crane board={board} hall={hall} places={places} homes={homes} aside={!!words || !!order} load={load} />
       <Bench board={board} hall={hall} />
     </div>
-    {mine && play.carried && seen.shop.foe !== undefined && <BeforeHand n={board.foe.workshop} next={seen.shop.foe} open={seen.if.foe} at={cores.foe} hall={hall} />}
+    {mine && play.carried && seen.shop.foe !== undefined && <BeforeHand n={board.foe.workshop} next={seen.shop.foe} open={seen.if.foe} best={seen.attack?.workshop_if_they_block} at={cores.foe} hall={hall} />}
   </>);
+}
+
+/** Somebody has stood in the way on this browser: from then on nobody needs to be told how. */
+const STOOD = 'clankers: stood in the way';
+/** The first time in a match that they attack, a hand pulls one of yours in front of who comes, twice, and goes. */
+function ShowsHow({ hall, from, to }: { hall: Hall; from: Spot; to: Spot }) {
+  const { s, phone } = hall, u = phone ? 0.5 : 1, a = { x: from.x, y: from.y - 80 * u }, b = { x: to.x + 0.5 * to.h + 60 * u, y: to.y - 80 * u };
+  return (
+    <div className="clk-shows" aria-hidden style={{ '--x0': `${a.x * s}px`, '--y0': `${a.y * s}px`, '--x1': `${b.x * s}px`, '--y1': `${b.y * s}px`, fontSize: 62 * u * s + 8 } as CSSProperties}>
+      <svg width={hall.w * s} height={hall.h * s} viewBox={`0 0 ${hall.w} ${hall.h}`}><path strokeWidth={7 * u + 1.5} strokeDasharray={`${2 * u} ${17 * u}`} d={`M${a.x} ${a.y}L${b.x} ${b.y}`} /></svg>
+      <svg className="clk-shows-hand" viewBox="0 0 30 38"><path d="M9 4.500a2.600 2.600 0 0 1 5.200 0V13l1-.2a2.200 2.200 0 0 1 2.600 1.300 2.200 2.200 0 0 1 3 1.200 2.200 2.200 0 0 1 3.200 2v6.400c0 5.400-3 8.800-8.200 8.800-4 0-6-1.600-8-5.200L3.600 20.700a2.300 2.300 0 0 1 3.600-2.800L9 19.600Z" /></svg>
+    </div>
+  );
 }
 
 /** The board with the cards of a preview that stand on it as ghosts, for their sizes. */

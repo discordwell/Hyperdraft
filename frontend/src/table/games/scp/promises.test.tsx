@@ -29,7 +29,7 @@ import { useCarry } from './useCarry';
 import { useLeaving } from './useLeaving';
 import { usesOf } from './Uses';
 import uses from './uses.json';
-import { SAYS, aboutCard, beat, cameBack, sayWay, span, spanOf, stakeOf, type Shown } from './words';
+import { SAYS, aboutCard, beat, cameBack, sayWay, span, spanOf, stakeOf, tooLate, type Shown } from './words';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -68,6 +68,17 @@ it('every word over a card that is turned up is true of it', () => {
     unmount();
   }
   expect([...heads].sort()).toEqual([...monsters, ...lies].sort());
+});
+
+// 29: two Volunteer Bells were kept against three cards that would burn, for each draws two as it burns. It draws when the burning is over, and the match was: the list said "(draw 2)" twice all the same.
+it('a card that brings something as it burns is not counted on where the hand runs out', () => {
+  const BELL = { name: 'The Volunteer Bell', kind: 'job', art: '', text: 'Draw 3 cards. If it burns instead, draw 2 when the burning is over.' };
+  const has = board(['p', 'q'], { cards: { ...NAMED, k: LIE, p: BELL, q: BELL } }), then = board([], { cards: has.cards }), burn = { what: 'burn', cards: ['p', 'q'], n: 3 };
+  const says = (...beats: object[]) => told(has, then, ...beats).map((p) => p.beat.says).join(' ');
+  expect(says({ ...burn, n: 2 })).toMatch(/Bell \(draw 2\), The Volunteer Bell \(draw 2\)$/);
+  expect(says(burn, { what: 'over', cause: 'burned out' })).toMatch(/Burned: The Volunteer Bell, The Volunteer Bell\. 1 more had to burn, and there was none/);
+  expect(tooLate(has.cards, has.you.hand)).toEqual(['The Volunteer Bell']);
+  expect(SAYS.night(7, ['The Amnestic Broadcast'], 2, tooLate(has.cards, has.you.hand))).toMatch(/they win: what The Volunteer Bell would bring comes too late then\.$/);
 });
 
 // 22: the count of the hand went 4, 6, 3, as if two drawn cards had saved it; and "Stolen +1" stood there while two cards were gone. 24: a bluff took ten money,
