@@ -94,7 +94,7 @@ export function dealing(side: Side, who: Who, next: boolean, kills: boolean, nam
   const fire = side.threat_from_their_hearth ?? 0, by = Number(side.threat_by_power) || 0, there = side.threat - by, theirs = who === 'you', hero = `the hero power (${name(power)})`;
   const all = (what: (string | false)[]) => `With ${what.filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')}`;
   // With the one card out of their fire it is another turn, whose mana may not pay for the power too: so it is told as a whole, and not as so much more.
-  const from = [side.threat_from_their_hearth_by, side.threat_from_their_hearth_burned].flatMap((id) => (id ? name(id) : [])).join(' and ');
+  const from = [side.threat_from_their_hearth_by, side.threat_from_their_hearth_burned].filter(Boolean).join(' and ');
   const sum = fire > 0 ? `${all([there > 0 && 'what is in play', !!side.threat_from_their_hearth_with_power && hero, `${from} from their fire`])}${side.threat ? `. Without ${from} it is ${side.threat}` : ''}`
     : there > 0 && by > 0 ? `${there} with what is in play, ${by} with ${hero}` : there > 0 || by > 0 ? all([there > 0 && 'what is in play', by > 0 && hero]) : '';
   return {

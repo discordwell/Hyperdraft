@@ -37,7 +37,7 @@ FLEETS: dict[str, Fleet] = {f.id: f for f in (
           "They launch many small Drones and fire them all. Their other boats make them stronger.", C.LIGHT_CARRIER.art, C.CARRIER_FLAG, (
         (C.RECON_DRONE, 2), (C.ESCORT_FRIGATE, 3), (C.PATROL_BOMBER, 1), (C.LIGHT_CARRIER, 2), (C.HUNTER_KILLER, 3),
         (C.FLEET_CARRIER, 2), (C.FLEET_ADMIRAL, 2), (C.CRASH_BOAT, 2), (C.STAR_SHELL, 2), (C.DAWN_SORTIE, 2),
-        (C.DRONE_SWARM, 2), (C.DITCHING_RUN, 2), (C.AIR_COVER, 1), (C.CHART_PLOT, 2), (C.PERISCOPE_SWEEP, 2))),
+        (C.DRONE_SWARM, 1), (C.DITCHING_RUN, 2), (C.AIR_COVER, 1), (C.CHART_PLOT, 3), (C.PERISCOPE_SWEEP, 2))),
     Fleet("deep", "Deep Strike", "Dive with a boat every turn. Each dive draws you cards, repairs your Flagship or damages theirs.",
           "One of their boats dives every turn. Each dive draws them cards, repairs their Flagship or damages yours.", C.TRITON.art, C.DEEP_FLAG, (
         (C.PRESSURE_PROBE, 3), (C.BATHYSCAPHE, 2), (C.DEEP_LURKER, 3), (C.SALVAGE_DIVER, 1), (C.PRESSURE_VETERAN, 3),

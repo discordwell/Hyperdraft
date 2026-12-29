@@ -4,7 +4,7 @@
  */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Hand, MoveButton, Place, Thing } from './kit';
 import type { Page } from './types';
 import {
@@ -124,12 +124,15 @@ describe('what is taken up', () => {
   });
 
   // 24, SCP: the Archivist was laid instead of the Answer Box: she had come up on the way there, and her raised edge lay over the next one's place.
-  it('with a mouse is the card whose place in the hand lies there, not the one that has come up over it', async () => {
+  // 29, Pokemon: nor where the neighbour has gone aside for it, further than a card is wide.
+  it.each([0, 180])('with a mouse is the card whose place in the hand lies there, not the one that has come up over it; the other gone aside by %i', async (aside) => {
     await sit();
     lies(hand(), 0, 250, 200, 100);
     for (const [name, at] of [['bolt', -30], ['rock', 30]] as const) {
-      lies(el(name), 50 + at, 250, 100, 100);
+      const x = at + (name === 'rock' ? aside : 0);
+      lies(el(name), 50 + x, 250, 100, 100);
       el(name).dataset.lies = `${at}`;
+      el(name).style.setProperty('--x', `${x}px`);
       Object.defineProperty(el(name), 'offsetWidth', { value: 100 });
     }
     under(el('bolt'));
@@ -138,6 +141,28 @@ describe('what is taken up', () => {
     point('pointermove', window, 300, 100);
     letGo();
     await waitFor(() => expect(made()).toEqual(['rock']));
+  });
+
+  // 29, Pokemon: the mouse rests on a card of the hand and it comes up large; pressed there, above its place in the hand, it went away and nothing was played.
+  it('is the card that has come up large, where the mouse presses it while it is still seen', async () => {
+    const spies = (['offsetWidth', 'offsetHeight'] as const).map((side) => vi.spyOn(HTMLElement.prototype, side, 'get').mockReturnValue(100));
+    await sit();
+    lies(hand(), 0, 720, 600, 100);
+    lies(el('rock'), 40, 720, 60, 100);
+    under(el('rock'));
+    point('pointermove', el('rock'), 60, 750);
+    point('pointerover', el('rock'), 60, 750);
+    await later(200);
+    const large = document.querySelector<HTMLElement>('.t-read')!, [x, y] = [parseFloat(large.style.left) + 50, parseFloat(large.style.top) + 5];
+    expect(y).toBeLessThan(720);
+    under(table());
+    point('pointerout', el('rock'), x, y);
+    point('pointerover', table(), x, y);
+    point('pointerdown', table(), x, y);
+    point('pointerup', window, x, y);
+    await later(40);
+    expect(held('rock')).toBeDefined();
+    spies.forEach((spy) => spy.mockRestore());
   });
 
   // 22: a blocker in Magic could not be taken back: another stood where it was let go, and the hand's box reaches up there.

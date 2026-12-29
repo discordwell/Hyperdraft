@@ -210,7 +210,7 @@ function Mana({ who }: { who: Who }) {
 
 /** A player: life, large, and what the fight on the table will leave of it. */
 function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | null }) {
-  const play = usePlay<MagicBoard>(), { board, preview, table } = play;
+  const play = usePlay<MagicBoard>(), { board, preview, table, hold } = play;
   const { Life, Portrait } = useContext(Worn);
   const side = board[who], coming = useAir(side.id), felt = table.beat?.kind === 'blow' ? Math.round(clockOf(table.beatMs, table.beat).felt) : undefined;
   const [least, most] = fight?.result?.between?.[who] ?? [fight?.result?.[who], fight?.result?.[who]];
@@ -224,7 +224,7 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
     <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name} data-say={says}>
       {Portrait && <Portrait who={who} name={name} deck={table.page!.decks[who].id} waits={waits} />}
       <span className="mx-who">{name}</span>
-      <span className="mx-life" data-say={says}>
+      <span className="mx-life" data-say={says} data-line-end="">
         <Here.Provider value={(whole || dies ? { ...play, preview: { ...preview!, change: () => null } } : play) as unknown as Play}><Life
           who={who} broken={side.life <= 0 && !coming} now={<span ref={play.bind(`stat:${who}.life`)} data-above="" data-late={felt}><Stat of={`${who}.life`} label="Life" held late={felt} floats={false} /></span>}
           after={after && (
@@ -233,6 +233,7 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
             </em>
           )}
         /></Here.Provider>
+        {hold?.picked.includes(`thing:${side.id}`) && <span className="t-chosen"><Tick /></span>}
       </span>
     </Thing>
   );

@@ -77,6 +77,8 @@ export type Beat = {
   glance?: boolean;
   /** What the played card is for where that is none of the things: a key of `el`. Held up, it goes on toward there. */
   toward?: string;
+  /** What the line at the top says while this is told, in place of what the step was: nobody ended a turn that took 5 of 25 (Depths' mine, 2026-12-29). */
+  tells?: string;
   /** How long it stays, against the others: 2 is twice as long. */
   lasts?: number;
   /** What is used in this step does it before everybody's eyes: its card is held up only while it has words nobody has read. */
@@ -171,7 +173,8 @@ export interface Page<B extends Board = Board> {
   loses?: boolean;
 }
 
-export type Preview<B extends Board = Board> = { ok: true; sure: boolean; board: B } | { ok: false; reason: string };
+/** `won`: it wins the match, whatever is hidden. */
+export type Preview<B extends Board = Board> = { ok: true; sure: boolean; won?: boolean; board: B } | { ok: false; reason: string };
 
 export interface GameOnTable {
   id: string;

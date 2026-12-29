@@ -9,10 +9,11 @@ from functools import cache
 from math import comb
 from typing import Any, Optional, Sequence
 
-from src.ai.core.fork import fork_for_seat
+from src.ai.core.fork import as_world, fork_for_seat
 from src.ai.core.port import Action, Decision, Result
 from src.ai.yugioh import guide, judge, registry, sense
 from src.ai.yugioh.port import HAND, PORT, SEATS, DuelGame, heard, move_id
+from src.ai.yugioh.win import named
 from src.cards.yugioh.core_decks import DECKS
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import CARDS, SET, Card, Duel, Mon
@@ -236,6 +237,23 @@ class Yugioh(TableGame):
         """What a card asks for and nobody has to say: both of two that must go, one of two alike, more of one's own. The rules ask all the same."""
         one = _by_itself(game.duel)
         return None if one is None else next(m for m in moves if m.id == move_id(one))
+
+    def tries(self, game: Any, seat: str) -> list[Any]:
+        """Every spell and trap a face-down card may be, every monster one that lies face down may be, and in the hand every monster that answers from there."""
+        d, me, deals = game.duel, SEATS.index(seat), []
+        foe, held = 1 - me, [c for c in d.hand[1 - me] if c not in d.known]
+        monsters = [n for n in dict.fromkeys(d.lists[foe]) if CARDS[n].kind == Y.MONSTER and Y.unseen(d, foe, n) > 0]
+        rows = [(b.id, [n for n in Y.could_hide(d, foe) if Y.may_be(CARDS[n], b)]) for b in d.back[foe] if b is not None and not b.up and b.id not in d.known]
+        rows += [(m.id, monsters) for m in d.field[foe] if m is not None and m.pos == SET and m.id not in d.known]
+        rows += [(c, [n for n in monsters if CARDS[n].answers]) for c in held[:1]]
+        for n in range(max([2, *(len(names) for _, names in rows)])):
+            world = as_world(game.copied(), seat)
+            Y.redeal(world.duel, me, random.Random(n), sense.guess)
+            for cid, names in rows:
+                if names:
+                    world.duel = named(world.duel, [cid], names[n % len(names)])
+            deals.append(world)
+        return deals
 
     def shows(self, before: Any, after: Any, seat: str, action: Action) -> bool:
         return (after.settled or after.duel).shown
