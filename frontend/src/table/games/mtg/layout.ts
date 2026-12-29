@@ -35,9 +35,9 @@ export interface Layout {
   wide?: { x0: number; x1: number; steps: number; top: number; foot: number; free: number; few: number };
   stack: Foot & { k: number };
   hand: Foot & { card: number; low: number; wide: number };
-  /** Before the first turn: how wide a card is and the whole hand may be, how far its foot (on a phone the lower row's) stands from the table's lower edge,
-   *  the middle of the sentence over it, and the head of the answers. `aside`: on a low phone the lower row begins right of your flag, which stays whole. */
-  first: { card: number; wide: number; foot: number; says: number; answers: number; aside: boolean };
+  /** Before the first turn, where every card says what it does: how they lie (all in one row, four over three, or two beside each other), how wide and high one is, from one to the next across and
+   *  down, how far the foot of the lowest row stands from the table's lower edge, the middle of the sentence over them, and the head of the answers. */
+  first: { lies: 'row' | 'four' | 'two'; w: number; h: number; across: number; down: number; foot: number; says: number; answers: number };
 }
 export interface Row {
   x0: number;
@@ -61,7 +61,7 @@ const LOW = 460; // px, and the strip over it: `max-height: 500px` in the style
 export const onSide = (l: Layout): boolean => !l.phone && l.H * l.u <= LOW + 0.5;
 
 function desk(w: number, h: number): Layout {
-  const u = Math.min(w / 1728, h / 894), W = w / u, H = h / u, mid = W / 2, says = 300 + (H - 754) * 0.42 + 17;
+  const u = Math.min(w / 1728, h / 894), W = w / u, H = h / u, mid = W / 2;
   return {
     phone: false, W, H, u,
     hem: { foe: { y: 276, hang: 24, ripple: [3, 40] }, you: { y: H - 420, hang: -36, ripple: [3, 33] } },
@@ -76,8 +76,20 @@ function desk(w: number, h: number): Layout {
     wide: { x0: 262, x1: W - 184, steps: 66, top: 326, foot: 596, free: 240, few: 1.45 },
     stack: { x: mid, y: 414, k: 0.86 },
     hand: { x: mid, y: H - 10, low: 128, ...(h <= LOW ? { card: 196, wide: 1400 } : { card: 152, wide: 1010 }) },
-    first: { card: 206, wide: 1250, foot: H - says - 321, says, answers: says + 351, aside: false },
+    first: h <= LOW ? tiles(w, h, u, 'four', { gap: 7, answers: 44 }) : rowOfFirst(W, H),
   };
+}
+
+/** The first hand at a desk: one row of long cards between your flag and the piles, a little over the middle. */
+function rowOfFirst(W: number, H: number): Layout['first'] {
+  const across = Math.min(212, (W - 470) / 7), high = 448, says = (H - high - 170) / 2 + 6;
+  return { lies: 'row', w: across - 8, h: high, across, down: 0, foot: H - says - 38 - high, says, answers: says + 38 + high + 26 };
+}
+/** The first hand on a phone: tiles, painting and words beside each other, as large as the window lets them. In px, as fingers and letters are. */
+function tiles(w: number, h: number, u: number, lies: 'four' | 'two', { gap, answers }: { gap: number; answers: number }): Layout['first'] {
+  const [cols, rows] = lies === 'four' ? [4, 2] : [2, 4], line = 24, wide = Math.min(236, (w - 14 - gap * (cols - 1)) / cols), high = Math.min(lies === 'four' ? 150 : 156, (h - line - answers - 14 - gap * (rows - 1)) / rows);
+  const all = line + high * rows + gap * (rows - 1), head = Math.max(0, (h - all - answers - 14) * 0.4), foot = head + all, px = (n: number) => n / u;
+  return { lies, w: px(wide), h: px(high), across: px(wide + gap), down: px(high + gap), foot: px(h - foot), says: px(head + line / 2), answers: px(Math.min(h - answers - 6, foot + 12)) };
 }
 
 function phone(w: number, h: number): Layout {
@@ -95,7 +107,7 @@ function phone(w: number, h: number): Layout {
     lane: { from: 6, to: 384, most: 180, top: at(148), foot: at(470), foe: at(258), you: at(430), k: 0.5 * k, few: 0.66 * k, tall: 116 * f, short: [at(256), at(384), at(362)], deep: { foot: at(404), foe: at(232), you: at(366), tall: 84 * f } },
     stack: { x: 195, y: at(334), k: 0.54 },
     hand: { x: 195, y: H - 54, card: 90, low: 0, wide: 390 },
-    first: { card: 90, wide: 390, foot: H - at(246) - 307, says: at(246) + 34, answers: H - 122, aside: at(246) + 307 > H - 236 },
+    first: tiles(w, h, u, 'two', { gap: 7, answers: 68 * u }),
   };
 }
 

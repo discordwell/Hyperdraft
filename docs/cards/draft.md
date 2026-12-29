@@ -57,7 +57,7 @@ Removal is cheap where it is narrow (only small ones, only nonblack, only attack
 ## What the screen must show
 
 *In the draft*
-- **Every card one may choose says in words what it does** (the owner, 29 December 2026: "nobody can choose what to give back without knowing what it does"): in the pack, on the page of the prize and in the first hand each card lies there set anew, in the table's own type, no letter under 11 px (`Anew` in `magic/face.tsx`, `magic/anew.css`). On a phone fifteen cannot be read at once: there they are tiles, the one touched last stands large beside them with its words, and one more touch brings the next.
+- **Every card one may choose says in words what it does** (decided by the coordinator, 29 December 2026: "nobody can choose what to give back without knowing what it does"): in the pack, on the page of the prize and in the first hand each card lies there set anew, in the table's own type, no letter under 11 px (`Anew` in `magic/face.tsx`, `magic/anew.css`). On a phone fifteen cannot be read at once: there they are tiles, the one touched last stands large beside them with its words, and one more touch brings the next.
 - The pack, large enough to read; which cards are chosen for this pick, taken back with a tap until the pick is confirmed.
 - Your cards beside it, by cost and by colour, and the plan they are drifting towards.
 - Which pack, which pick, which way the packs go.

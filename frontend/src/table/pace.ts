@@ -40,6 +40,8 @@ const LEFT = [0, 0.08, 0.2, 0.34];
 /** What a card did that was held up for it: it was read for two seconds, and what came of it was over in an eighth of one (Pokémon, 2026-12-29). */
 const DID = 0.28;
 const AFTER_BEATS = 0.12;
+/** However long their turn has been, what they did to be seen has so much of `LEFT` before the next begins: five things happened in 0.9 s after a card that had stood for three and a half (Magic, 2026-12-29). */
+const RESTS = 0.7;
 /** What has fallen is down, this long after it was struck: until then nothing else begins. */
 const DOWN = 0.35;
 /** One of the table became something else, larger as a rule: it is looked at before anything else begins, where the game does not say how long (`leaves`). */
@@ -52,12 +54,16 @@ const GOES_OVER = [0.45, 0.45, 0.3];
 /** Theirs has ended and yours begins: the sign and its sound come first, and then the card you draw, the light over your hand and the button. (Magic, the draft: the button was gold and the
  * card drawn half a second before the sign; four filmers, 2026-12-29.) The first two times, and from then on. */
 const SIGN_FIRST = [0.36, 0.36, 0.24];
+/** A life that has just gone down is read before the turn goes over: the sign and the next card came over a number that was still falling (Finance, Magic, 2026-12-29). */
+const COUNTED = 0.36;
 /** A card held up to be known again, and one with nothing on it to weigh (a plain land). */
 const KNOWN = 0.38;
 /** The same card held up for the third time in a match, and from then on: a glance says which it is. */
 const WELL = 0.3;
 /** But no card is up for less, however long their turn has been: 0.2 s is a flicker, and one did not know what it had been (a filmer, 2026-12-29). */
 const SEEN = 0.24;
+/** The card that ends the match is held up as long as any other, however well it is known: Forced Sale had 0.2 s, and one did not know what had beaten one (Finance, 2026-12-29). */
+const DECIDES = 0.7;
 /** One that a beat turns up is seen to turn, so much for each of its `lasts`. */
 const TURNED = 0.44;
 const GLANCE = 0.25;
@@ -71,10 +77,13 @@ const ASKS = 0.75;
 /** The same thing used or played for the second time in a match, and from the third on: you know what it does. */
 const USED = [1, 0.75, 0.5];
 
-/** To read a card nobody has shown you before: a moment to see what it is, and then its words, so long as there are any: at the common pace a second and a half for seven, three for
- * thirty, and never four. It had stopped at a second and a half for all: fifty words got what seven get (twelve filmers in six games, 2026-12-29). Who wants longer lays the pointer or a
- * finger on it (`Announce`), and who is done presses "Next". */
-export const reading = (words: number): number => Math.min(2.9, 0.5 + 0.1 * Math.min(words, 6) + 0.055 * Math.max(0, words - 6));
+/** To read a card nobody has shown you before: a moment to see what it is, and then its words, so long as there are any: at the common pace a second and a half for seven, and never
+ * more than three. It had stopped at a second and a half for all, and fifty words got what seven get (twelve filmers in six games); at four seconds a card stood there like a pause (two who filmed
+ * Yu-Gi-Oh! after that, 2026-12-29). Who wants longer lays the pointer or a finger on it (`Announce`), and who is done presses "Next". */
+export const reading = (words: number): number => Math.min(2.3, 0.5 + 0.1 * Math.min(words, 6) + 0.045 * Math.max(0, words - 6));
+/** But one that does nothing to the person yet is up for no longer than this, whatever it says: it lies on the table then, to be read by whoever points at it. A land with four lines stood there for
+ * three seconds, and the spell that killed one's best creature for one (two who filmed Magic, 2026-12-29). The time of a turn belongs to what falls on the person. */
+const PREPARES = 0.9;
 
 /** The nth of the same kind in a row. */
 const again = (nth: number): number => Math.max(0.5, 0.82 ** nth);
@@ -98,6 +107,7 @@ const less = (was: Record<string, unknown> | undefined, is: Record<string, unkno
     const more = Number(is[key]) - Number(was[key]);
     return key === 'damage' ? more > 0 : (LIFE.test(key) || ARMOUR.test(key)) && more < 0;
   });
+const costsLife = (was: Board, is: Board): boolean => less(was.you, is.you) || less(was.foe, is.foe);
 const same = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 /** What the way from one board to the next is to the person. `at`: what it is aimed at, or says it is about. */
@@ -145,6 +155,8 @@ export interface Telling<B extends Board = Board> {
   beats: number[];
   /** How long something that fell, or came, is still at it once the step has been told. */
   still: number;
+  /** So much of it is only there for a card to be read. The rest of the turn is not hurried for it (`Listener.waited`). */
+  read: number;
 }
 
 export interface Listener {
@@ -152,7 +164,7 @@ export interface Listener {
   others: (step: Step | undefined) => boolean;
   /** Whether the person has read this card before, in another match. */
   read: (name: string, text: string) => boolean;
-  /** How long the person has waited since they last did something. */
+  /** How long the person has waited since they last did something, without what they read meanwhile. */
   waited: number;
   /** `still` of the step before, as it was told. */
   still?: number;
@@ -181,6 +193,14 @@ function heldIn(step: Step, before: Board, game: Pick<GameModule, 'about'>): str
   const all = [cardOf(step, before), ...step.beats.map(cardIn)].flatMap((id) => (id === null ? [] : readAs(game, id, id in step.board.cards ? step.board : before)));
   held.set(step, all);
   return all;
+}
+/** The card that was held up last, by their steps before this one, with none of yours between: it has just come to lie there. */
+function lastUp<B extends Board>(steps: readonly Step<B>[], n: number, others: Listener['others']): string | null {
+  for (let i = n - 1; i > 0 && others(steps[i]); i--) {
+    const before = steps[i - 1].board, id = [cardOf(steps[i], before), ...steps[i].beats.map(cardIn)].filter((c) => c !== null).pop();
+    if (id) return id;
+  }
+  return null;
 }
 const readAs = (game: Pick<GameModule, 'about'>, id: string, board: Board): string[] => {
   const card = board.cards[id];
@@ -284,7 +304,8 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   // The game says that it only goes on with the last step (the spell just read happens): done on the spot, whomever it falls on, and its card is not held up again.
   const goes = n > 1 && theirs ? game.goesOn?.(step, last, steps) : undefined, does = goes === true || goes === 'yours' || typeof goes === 'number', mine = !theirs || goes === 'yours';
   const used = theirs ? usedBefore(steps, n, others) : 0, readable = theirs ? game.reads?.(step) : false;
-  const first = used || readable === null || (does && step.source === last.source) ? null : hold(cardOf(step, last.board), last.board, theirs && readable !== false);
+  const id = cardOf(step, last.board), just = theirs ? lastUp(steps, n, others) : null, lies = id !== null && just?.split(':')[0] === id.split(':')[0] && !UNSEEN.test(zonesOf(last.board).get(id.split(':')[0]) ?? 'hand') && readAs(game as Reader<Board>, id, step.board).every((as) => seen.has(as)); // the card they have just played does what it says: the same nine lines came up again for 0.4 s (Yu-Gi-Oh!, 2026-12-29)
+  const first = used || readable === null || lies || (does && step.source === last.source) ? null : hold(id, last.board, theirs && readable !== false);
   const own = acts && !first?.fresh ? null : first;
   const name = own && (step.board.cards[own.id] ?? last.board.cards[own.id])?.name, well = upSoFar.filter((n) => n === name).length > 1;
   // What the step before only pointed at (they chose it): it points there still, and that has been seen.
@@ -298,20 +319,23 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     && ((game.goesOn?.(steps[n], steps[n - 1], steps) ?? (others(steps[n - 1]) && ANSWERS.test(steps[n].kind))) !== false);
   const goesOn = onWith(n) || (theirs && step.targets.length > 0 && !points.length);
   if (step.placement !== null && step.placement in last.board.cards) points.push(step.placement);
-  const reads = words.length ? reading(words[0]) * tempo(to.waited, OnYou) * (onWith(n + 1) && ANSWERS.test(steps[n + 1].kind) ? ASKS : 1) : 0;
   const swift = mine ? 1 : USED[Math.min(met, USED.length - 1)] * (goesOn ? GOES_ON : 1); // what falls on you keeps its time
   const turned = inside.map((b) => hold(cardIn(b.beat), b.board, !b.beat.glance));
-  const upTo = (card: Held) => (card.fresh ? reading(words[first?.fresh ? 1 : 0] ?? 0) : KNOWN);
 
   // The beats. What strikes at you and what comes of it have their time; the third draw does not.
   let run = 0;
   const board = (i: number) => (i < 0 ? last.board : inside[i].board);
   const at = inside.map(({ beat }) => named(beat));
-  const on = inside.map((_, i) => fallsOn(board(i - 1), board(i), at[i], game.dies));
+  const on = inside.map((_, i) => fallsOn(board(i - 1), board(i), at[i], game.dies)), f = Math.max(fallsOn(last.board, step.board, points, game.dies), ...on) as Falls;
+  // What the card they use does to the person may come with the next steps, as far as those are known.
+  let comes = f === OnYou;
+  for (let i = n + 1; !comes && i < steps.length && others(steps[i]) && ((step.source !== null && steps[i].source === step.source) || onWith(i)); i++) comes = fallsOn(steps[i - 1].board, steps[i].board, steps[i].targets, game.dies) === OnYou;
+  const readIn = (nth: number) => Math.min(comes ? Infinity : PREPARES, reading(words[nth] ?? 0)), upTo = (card: Held) => (card.fresh ? readIn(first?.fresh ? 1 : 0) : KNOWN);
+  const reads = words.length ? readIn(0) * tempo(to.waited, OnYou) * (onWith(n + 1) && ANSWERS.test(steps[n + 1].kind) ? ASKS : 1) : 0;
   const beats = inside.map(({ beat }, i) => {
     if (turned[i]) return Math.max(upTo(turned[i]!), TURNED * (beat.lasts ?? 0)); // known or not, it is first to be turned up
     run = i && inside[i - 1].beat.kind === beat.kind ? run + 1 : 0;
-    const shows = (beat.lasts ?? 1) > 1 && on[i] !== OnYou && !at[i].some((id) => id in last.board.cards), f = shows ? OnThem : on[i];
+    const shows = (beat.lasts ?? 1) > 1 && on[i] !== OnYou && !at[i].some((id) => id in last.board.cards), f = shows ? OnThem : on[i]; // this beat's own
     // The blow is on its way: what comes of it has the time.
     const leads = f === OnYou && on[i + 1] === OnYou && fallsOn(board(i - 1), board(i), [], game.dies) !== OnYou;
     const eye = i ? at[i - 1] : goes === 'yours' ? [last.source, ...last.targets] : [], there = !turned[i - 1] && at[i].some((id) => eye.includes(id)); // the eye is on it already
@@ -325,6 +349,12 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   inside.forEach(({ beat }, i) => {
     if (i + 1 < inside.length && LUNGES.test(inside[i + 1].beat.kind) && falls(board(i - 1), board(i), game.dies)) beats[i] = Math.max(beats[i], lands(beat, beats[i]) + DOWN * again(fell++));
   });
+  const over = turnOf(last.board, game) !== turnOf(step.board, game);
+  if (over && inside.length) {
+    const cost = inside.reduce((i, _, k) => (costsLife(board(k - 1), board(k)) ? k : i), -1);
+    if (cost >= 0) beats[beats.length - 1] += Math.max(0, COUNTED + lands(inside[cost].beat, beats[cost]) - beats.slice(cost).reduce((sum, b) => sum + b, 0));
+  }
+  const counts = n > 1 && over && costsLife(steps[n - 2].board, last.board) ? COUNTED : 0;
   const all = beats.reduce((sum, b) => sum + b, 0);
   // What of it is still falling when it has been told: that long after its blow has landed. What fell or came before it may take longer.
   let left = all, down = -Infinity;
@@ -334,26 +364,31 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   });
   if (falls(board(inside.length - 1), step.board, game.dies)) down = DOWN + (inside.length ? 0 : lands(step, SWINGS));
   const still = atIt(steps, n - 1, game, to.still);
-  const told = (before: number, stands: number): Telling<B> => ({ inside, own, turned, before, stands, beats, still: Math.max(0, down, still - before - stands - all) });
+  const told = (before: number, stands: number): Telling<B> => ({
+    inside, own, turned, before, stands, beats, still: Math.max(0, down, still - before - stands - all),
+    read: (own?.fresh ? Math.max(0, stands - KNOWN) : 0) + beats.reduce((sum, b, i) => sum + (turned[i]?.fresh ? Math.max(0, b - KNOWN) : 0), 0),
+  });
   // What the step before has left to look at; one with beats has shown it.
   const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, newly(n - 1), game.dies)) : undefined;
   if (!theirs) { // at once; only a blow of your own waits until what came or fell before it is through
     const signs = comesToYou(steps, n, game);
-    return told(step.kind === 'turn' || signs ? Math.max(restsIn(steps, n, game), still) : inside.length ? still : 0, signs || (inside.length && others(last) && game.goesOn?.(step, last, steps) !== true ? LEFT[OnThem] : 0));
+    return told(step.kind === 'turn' || signs ? Math.max(restsIn(steps, n, game), still, counts) : inside.length ? still : 0, signs || (inside.length && others(last) && game.goesOn?.(step, last, steps) !== true ? LEFT[OnThem] : 0));
   }
 
   // The step itself.
-  const f = Math.max(fallsOn(last.board, step.board, points, game.dies), ...on) as Falls;
   let alike = 0;
   while (others(steps[n - 1 - alike]) && steps[n - 1 - alike].kind === step.kind && !own?.fresh) alike++;
   const sooner = again(alike) * tempo(to.waited, f), known = sooner * (goesOn && f !== OnYou ? GOES_ON : 1), faster = sooner * (f === OnYou ? 1 : swift);
   const quiet = !inside.length && !own && f === Unseen;
+  // Of what one card does in one movement each thing is seen before the next: who comes stands there, and then does what it says. Several of one kind (they all step in the way) are one.
+  const lasts = n > 2 && others(last) && last.kind !== step.kind && !last.beats.length ? game.goesOn?.(last, steps[n - 2], steps) : undefined, chained = (lasts === true || lasts === 'yours') && was ? LEFT[was] * RESTS : 0;
   const bare = !inside.length && step.source === null && step.placement === null && !step.targets.length;
   // Who steps forward to attack without a word is the first deed of a turn too: he turned round under the sign (Finance, 2026-12-29).
-  const before = quiet ? (step.source === null ? 0 : goesOver(steps, n, game)) : Math.max(still, bare ? 0 : goesOver(steps, n, game), step.kind === 'turn' ? restsIn(steps, n, game) : 0, does || (goesOn && f !== OnYou) ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : Math.max(LEFT[was], was !== Unseen && cardOf(last, steps[n - 2].board) !== null && game.reads?.(last) !== false ? DID : 0) * (was === OnYou ? 1 : faster));
+  const before = quiet ? (step.source === null ? 0 : goesOver(steps, n, game)) : Math.max(still, counts, bare ? 0 : goesOver(steps, n, game), step.kind === 'turn' ? restsIn(steps, n, game) : 0, does || (goesOn && f !== OnYou) ? chained : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : Math.max(LEFT[was], was !== Unseen && cardOf(last, steps[n - 2].board) !== null && game.reads?.(last) !== false ? DID : 0) * (was === OnYou ? 1 : was === OnThem ? Math.max(RESTS, faster) : faster));
+  const decides = steps[n + 1]?.kind === 'over'; // the match ends with it
   const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
   const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
-    : own ? Math.max(SEEN, (well ? WELL : own.glance ? GLANCE : KNOWN) * known) // a glance is as short as it gets: not `USED` as well
+    : own ? Math.max(decides ? DECIDES : SEEN, (well ? WELL : own.glance ? GLANCE : KNOWN) * known) // a glance is as short as it gets: not `USED` as well
       : bare || quiet || (does && !points.length) ? 0 : (acts ? ACTS : (goesOn && inside.length ? NOTHING : inside.length ? BEGINS : POINTS)[f]) * faster;
   if (typeof goes === 'number') return { ...told(before, all ? 0 : goes), beats: beats.map((b) => b / all * goes) };
   return told(before, Math.max(stands, comesToYou(steps, n, game)));
