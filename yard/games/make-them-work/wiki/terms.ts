@@ -10,7 +10,7 @@ export const terms: GameTerms = {
   game: "make-them-work",
   terms: [
     word("hours", "Hours", ["hours?"], "How much of their week somebody still has free. Whoever has none left works for you.", "Your cards and your row hand theirs to whoever goes first in the room. What they do to you costs you patience.", "They can't say no to work."),
-    word("patience", "Patience", ["[Pp]atience"], "What the people in the room cost you at the end of each turn.", "At 0 you give in, and the run is over."),
+    word("patience", "Patience", ["[Pp]atience"], "How much more of these people you can take.", "The people in the room cost you some of it at the end of each turn. At 0 you give in, and the run is over."),
     word("shrug", "Shrug", ["[Ss]hrug(?:s|ging)?"], "Keeps that much of what they do off your patience, until your next turn.", "They shrug too: so many of the hours you hand over do not count."),
     word("energy", "Energy", ["energy"], "Pays for the cards you play, and for whoever you relocate. It comes back each turn."),
     word("relocate", "Relocate", ["[Rr]elocates?", "[Rr]elocated", "relocation"], `Somebody takes another place in their row. Drag them there: it costs ${MOVING} energy, however far.`, "It goes for your row and for the room, as often as you can pay for it. The boss stays where he is."),

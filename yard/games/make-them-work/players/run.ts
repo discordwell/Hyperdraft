@@ -6,6 +6,7 @@ import type { Act, Pilots, Player, RunState, Use } from "../../../packages/run/s
 import { lookOf, pilotsOf } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { book, game } from "../content/index.ts";
+import { finds, slotOf } from "../content/gear.ts";
 import { CHAIRS, type ChairsAct } from "../fight/along.ts";
 import { CARDS } from "../fight/cards.ts";
 import { ALL, whoOf } from "../fight/joins.ts";
@@ -99,7 +100,8 @@ export const whole = (player: Player<Mine>, sight: Sight, kinds: number | null, 
   let plan: readonly string[] = [], hand = "";
   return (s: S) => {
     const [ask] = s.asks;
-    if (ask?.ask === "gear") return (game.rules.legal(s).find((a: Act<Mine>) => a.do === "wear" && a.id === ask.found) ?? { key: "done" }).key;
+    // Of two finds for one place the first stays on.
+    if (ask?.ask === "gear") return ((on) => ((id) => (id === undefined ? "done" : `wear:${id}`))(finds(ask, s.own.bag).find((id) => !on.some((x) => slotOf(x) === slotOf(id)))))(s.artifacts.map((x) => x.id).filter((id) => id === ask.found || ask.more?.includes(id) === true));
     if (ask?.ask === "chairs") return seats(s, never, round, how);
     if (ask?.ask === "joins") return joins(s, how);
     if (ask?.ask === "offer" && ask.cards !== null && how.cards !== undefined) return how.cards(ask.cards.map((c) => c.id), s) ?? "pass";

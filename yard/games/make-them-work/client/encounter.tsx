@@ -12,7 +12,8 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Use } from "../../../packages/run/src/index.ts";
 import { elsewhere } from "../content/cities.ts";
 import type { EncounterSeen } from "../content/events.ts";
-import { GROUP_NAMES, SHUT, words } from "../content/words.ts";
+import { COMES, GROUP_NAMES, SHUT, onlyMissing, words } from "../content/words.ts";
+import { CHAIRS } from "../fight/along.ts";
 import { BUILDINGS, PEOPLE, bearing, readWho } from "../fight/people.ts";
 import { jobOf } from "../fight/says.ts";
 import { GROUNDS } from "./city.tsx";
@@ -43,9 +44,18 @@ const Listed = ({ by, h, twice }: { readonly by: Deed; readonly h: number; reado
   </svg>
 );
 
-/** Somebody of theirs or his, what they do each time they work, and what it costs him to have them along. */
-function Who({ id, small, goes }: { readonly id: string; readonly small: boolean; /** They go home. */ readonly goes: boolean }) {
+/** Somebody of theirs or his, what they do each time they work, what it costs him to have them along, and whether there is a chair for them. */
+function Who({ id, small, goes, comes }: { readonly id: string; readonly small: boolean; /** They go home. */ readonly goes: boolean; readonly comes: string | null }) {
   const cards = (useSnap().shown as Model["obs"])?.own.people === "cards", h = small ? 62 : 128, job = jobOf(id, 1, 0), tip = useTip({ title: PEOPLE[id]!.name, line: cards ? job : `${job} Costs you ${bearing(id)} patience a fight.` });
+  const price = !cards && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: small ? 12 : 16, whiteSpace: "nowrap", color: "var(--focus)" }}><Glyph name="health" size={small ? 11 : 15} />−{bearing(id)} a fight</span>;
+  // A phone has no room for it under them: what they do stands beside them.
+  if (small && !goes)
+    return (
+      <span {...tip} className="row" style={{ flex: "1 1 100%", alignItems: "center", gap: 6, flexWrap: "nowrap", textAlign: "left" }}>
+        <span style={{ flex: "none" }}><Striver id={id} free={0} seed={id.length} w={52} h={h} /></span>
+        <span className="col" style={{ minWidth: 0, gap: 1, alignItems: "flex-start", fontSize: 12.5, lineHeight: 1.15 }}><span className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "baseline" }}><b style={{ fontSize: 14 }}>{PEOPLE[id]!.name}</b>{price}</span><span data-words="rules">{job}</span>{comes !== null && <span>{comes}</span>}</span>
+      </span>
+    );
   return (
     <span {...tip} className="col" style={{ alignItems: "center", gap: 4 }}>
       <span style={{ position: "relative", display: "block", opacity: goes ? 0.75 : 1 }}>
@@ -53,8 +63,9 @@ function Who({ id, small, goes }: { readonly id: string; readonly small: boolean
         {goes && <svg aria-hidden="true" viewBox="0 0 10 10" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}><path d="M1 9L9 1" stroke="var(--game-red)" strokeWidth="0.8" /></svg>}
       </span>
       <b style={{ fontSize: small ? 13 : 18, lineHeight: 1.1 }}>{PEOPLE[id]!.name}{goes ? " goes home" : ""}</b>
-      {!goes && !small && <span data-words="rules" style={{ fontSize: 16, lineHeight: 1.2 }}>{job}</span>}
-      {!goes && !cards && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: small ? 12 : 16, whiteSpace: "nowrap", color: "var(--focus)" }}><Glyph name="health" size={small ? 11 : 15} />−{bearing(id)} a fight</span>}
+      {!goes && <span data-words="rules" style={{ fontSize: 16, lineHeight: 1.2 }}>{job}</span>}
+      {!goes && price}
+      {!goes && comes !== null && <span style={{ fontSize: 16, lineHeight: 1.2 }}>{comes}</span>}
     </span>
   );
 }
@@ -91,19 +102,20 @@ function Streets({ model: { obs }, small }: { readonly model: Model; readonly sm
   );
 }
 
-type Shown = { readonly small: boolean; readonly model: Model };
+type Shown = { readonly small: boolean; readonly model: Model; /** Somebody of his goes home by this choice. */ readonly quits?: boolean };
 /** One thing a choice takes or gives. */
-function One({ u, nth, small, model }: Shown & { readonly u: Use; readonly nth: number }) {
-  const id = String(u["id"]), adds = useAdds(), sum = SUMS[u.v], deed = DEEDS[u.v], said = small ? 14 : 18;
+function One({ u, nth, small, model, quits = false }: Shown & { readonly u: Use; readonly nth: number }) {
+  const own = model.obs?.own, id = String(u["id"]), adds = useAdds(), sum = SUMS[u.v], deed = DEEDS[u.v], said = small ? 14 : 18;
   if (sum !== undefined)
     return (
       <span className="col" style={{ alignItems: "center", gap: 2 }}>
-        <span className="display" aria-label={words.words([u])} style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: small ? 22 : u.v === "purse" ? 32 : 40, lineHeight: 1.1, ...(sum.sign === "−" ? { color: "var(--focus)" } : {}) }}><Glyph name={sum.glyph} size={small ? 18 : 32} />{sum.sign}{amount(u)}</span>
+        <span className="display" aria-label={words.words([u])} style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: small ? 22 : u.v === "purse" ? 32 : 40, lineHeight: 1.1, ...(sum.sign === "−" ? { color: "var(--focus)" } : {}) }}><Glyph name={sum.glyph} size={small ? 18 : 32} />{sum.sign}{typeof u["full"] === "number" ? u["full"] : amount(u)}</span>
+        {typeof u["full"] === "number" && <span style={{ fontSize: said, lineHeight: 1.2 }}>{onlyMissing(Number(u["n"]))}</span>}
         {WHEN[u.v] !== undefined && <span style={{ fontSize: said, lineHeight: 1.2 }}>{WHEN[u.v]!(u)}</span>}
       </span>
     );
   if (u.v === "chance") return <Chance u={u} small={small} model={model} />;
-  if (u.v === "signs" || u.v === "quits") return <Who id={String(u["who"])} small={small} goes={u.v === "quits"} />;
+  if (u.v === "signs" || u.v === "quits") return <Who id={String(u["who"])} small={small} goes={u.v === "quits"} comes={own === undefined || own.people === "cards" ? null : COMES[own.along.length - (quits ? 1 : 0) < CHAIRS ? "free" : "full"]} />;
   if (u.v === "piece" || u.v === "strip") return <Piece id={id} small={small} goes={u.v === "strip"} />;
   if (u.v === "card") return <span style={{ position: "relative" }}><Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + nth, adds)} w={small ? 112 : 150} h={small ? 144 : 210} zone="event" tips kindWord={false} />{Number(u["n"] ?? 1) > 1 && <b className="display" style={{ position: "absolute", left: -10, bottom: -8, padding: "2px 9px", background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, fontSize: small ? 15 : 22 }}>× {String(u["n"])}</b>}</span>;
   if (u.v === "roam") return <><Streets model={model} small={small} /><span style={{ fontSize: said, lineHeight: 1.2 }}>{words.words([u])}</span></>;
@@ -143,7 +155,7 @@ function Choice({ o, ...shown }: Shown & { readonly o: EncounterSeen["options"][
   return (
     <ActionButton actionKey={key(`choose:${o.id}`)} {...(o.shut === null ? { tip: null } : { reason: SHUT[o.shut] ?? "You can't do it now." })} style={{ flex: "1 1 0", maxWidth: 400, minWidth: 0, minHeight: small ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: small ? 5 : 14, padding: small ? 8 : 18, textTransform: "none", whiteSpace: "normal" }}>
       <span className="display" style={{ fontSize: small ? 16 : "var(--fs-xl)", lineHeight: 1.1, textWrap: "balance" }}>{o.word}</span>
-      <span className={small && uses.length > 1 ? "row" : "col"} style={{ alignSelf: "stretch", alignItems: "center", justifyContent: "center", gap: small ? 10 : 12, flexWrap: "nowrap" }}>{uses.map((u, i) => <One key={i} u={u} nth={i} {...shown} />)}</span>
+      <span className={small && uses.length > 1 ? "row" : "col"} style={{ alignSelf: "stretch", alignItems: "center", justifyContent: "center", gap: small ? "4px 10px" : 12, flexWrap: small ? "wrap" : "nowrap" }}>{uses.map((u, i) => <One key={i} u={u} nth={i} {...shown} quits={uses.some((x) => x.v === "quits")} />)}</span>
     </ActionButton>
   );
 }

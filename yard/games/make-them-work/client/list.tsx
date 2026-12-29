@@ -5,7 +5,7 @@
 // where a line is to be picked its button is under that card.
 
 import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFace, Size } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
@@ -156,26 +156,40 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, drawn, stays, onP
       >
         <span className="card-cost display" style={{ width: 26, height: 26, fontSize: 16 }}>{face.cost}</span>
         <Name line={line} size={px(z.name)} under={picked && act === "upgrade" ? "one" : line.level > 0} struck={picked && act === "remove" ? "one" : undefined} drawn={drawn ? act : undefined} within={{ w: z.name * 12, h: z.row - 6 }} />
-        <span className="card-text" data-words="rules" style={{ gridColumn: narrow ? 2 : undefined, fontFamily: "var(--font-body)", fontSize: px(z.words), lineHeight: 1.2 }}><RulesText text={face.text} size={px(z.words)} tips={false} /></span>
+        <span className="card-text" data-words="rules" style={{ gridColumn: narrow ? 2 : undefined, fontFamily: "var(--font-body)", fontSize: px(z.words), lineHeight: 1.2 }}>{/* Marked, they say what they mean here too, and not on the large card alone (a player at a desk, 2026-12-29). */}<RulesText text={face.text} size={px(z.words)} tips={!narrow} /></span>
       </UiButton>
     </span>
   );
 }
 
-/** The foot of the list, `h` high: its last lines, and the place for the next one. `next`: the card that would be written there. */
+/** A line of the foot: pointed at, it says what its card does. */
+function FootLine({ line: l, h, size }: { readonly line: Line; readonly h: number; readonly size: number }) {
+  const face = faceOf(l.id, l.level, 0, useAdds()), tip = useTip({ title: titled(l.id, l.level), line: face.text }, { page: `c:${l.id}`, focusable: false });
+  return <span {...tip} style={{ flex: "none", height: h, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><Name line={l} size={size} struck={l.crossed ? "all" : undefined} under={l.level > 0} /></span>;
+}
+/**
+ * The foot of the list, `h` high: its last lines, and the place for the next one. `next`: the card that would be written there. The lines
+ * over them are scrolled to, or pressed for: whoever chose a card had to open the list to see what he has (a player at a desk, 2026-12-29).
+ */
 export function Foot(props: { readonly deck: readonly CardInDeck[]; readonly crossed: readonly CardInDeck[]; readonly next: { readonly id: string; readonly level: number } | null; readonly large: boolean; /** A card is carried: whether it would be written if it were let go now. */ readonly takes?: boolean | undefined; readonly at?: Ref<HTMLDivElement> } & Size) {
   const size = props.large ? 22 : 19, lines = linesOf(props.deck, props.crossed), holds = (row: number): number => Math.max(1, Math.floor((props.h - size * 2.1 - 26) / row) - 1);
   // Closer together before one of them is left out.
   const row = size * (lines.length > holds(size * 1.5) ? 1.22 : 1.5), room = holds(row);
-  // What does not fit is counted where the first of its lines would stand.
-  const above = lines.length > room ? lines.length - room + 1 : 0, sized = (l: Pick<Line, "id" | "level">): number => Math.min(size, (props.w - 40) / (titled(l.id, l.level).length * 0.54));
-  const more = props.deck.length - lines.slice(above).reduce((n, l) => n + (l.crossed ? 0 : l.n), 0);
+  const over = lines.length > room, scroll = useRef<HTMLDivElement>(null), [top, setTop] = useState<number | null>(null);
+  // What does not fit is counted over the lines that do: so many of them stand over the first one seen, or under the last.
+  const seen = room - 1, above = !over ? 0 : top === null ? lines.length - seen : Math.min(lines.length - seen, Math.round(top / row)), sized = (l: Pick<Line, "id" | "level">): number => Math.min(size, (props.w - 40) / (titled(l.id, l.level).length * 0.54));
+  const cards = (of: readonly Line[]): number => of.reduce((n, l) => n + (l.crossed ? 0 : l.n), 0), hidden = above > 0 ? `${cards(lines.slice(0, above))} more above` : `${cards(lines.slice(seen))} more below`;
+  // A new line is written at the foot, so that is what one sees of it at first.
+  useLayoutEffect(() => { if (over && scroll.current !== null) scroll.current.scrollTop = scroll.current.scrollHeight; }, [lines.length, over]);
+  const goes = (): void => scroll.current?.scrollTo({ top: above > 0 ? 0 : scroll.current.scrollHeight, behavior: "smooth" });
   return (
     <div ref={props.at} data-region="list-foot" data-drop="list" className="col" style={{ ...SHEET, ...(props.takes === undefined ? {} : { boxShadow: `0 0 0 ${props.takes ? 6 : 3}px ${props.takes ? "var(--hot)" : INK.paper}` }), flex: "none", width: props.w, height: props.h, padding: "8px 14px", gap: 6, alignItems: "stretch", overflow: "hidden" }}>
       <Head size={Math.round(size * 1.15)} />
       <div className="col" style={{ gap: 0, alignItems: "stretch" }}>
-        {above > 0 && <span style={{ height: row, fontFamily: HAND, fontSize: size * 0.85, color: PEN.first, opacity: 0.75 }}>{more} more above</span>}
-        {lines.slice(above).map((l) => <span key={`${l.uid}${l.crossed}`} style={{ height: row, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><Name line={l} size={sized(l)} struck={l.crossed ? "all" : undefined} under={l.level > 0} /></span>)}
+        {over && <UiButton control="list-more" onClick={goes} style={{ ...bare, height: row, padding: 0, justifyContent: "flex-start", background: "transparent", fontFamily: HAND, fontWeight: 400, fontSize: size * 0.85, color: PEN.first, textDecoration: "underline 1px", textUnderlineOffset: 3 }}>{hidden}</UiButton>}
+        <div ref={scroll} onScroll={(e) => setTop(e.currentTarget.scrollTop)} className="col" style={{ gap: 0, alignItems: "stretch", ...(over ? { height: seen * row, overflowY: "auto", scrollbarWidth: "none", touchAction: "pan-y" } : {}) }}>
+          {lines.map((l) => <FootLine key={`${l.uid}${l.crossed}`} line={l} h={row} size={sized(l)} />)}
+        </div>
         <span data-next-line={props.next?.id ?? ""} style={{ height: row, whiteSpace: "nowrap", borderBottom: `2px solid ${PEN.later}`, background: INK.listed }}>{props.next !== null && <Name line={{ ...props.next, n: 1, pen: "later" }} size={sized(props.next)} under={props.next.level > 0} />}</span>
       </div>
     </div>

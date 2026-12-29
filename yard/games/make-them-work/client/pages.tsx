@@ -26,7 +26,7 @@ import type { Mine } from "../content/index.ts";
 import { FRIDGE } from "../content/index.ts";
 import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
 import { GEAR, slotOf, wornOf } from "../content/gear.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, postOf, wonBy, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, onlyMissing, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
 import { hisPeople } from "../fight/joins.ts";
 import { CARDS } from "../fight/cards.ts";
@@ -54,15 +54,15 @@ const askOf = <K extends string>(m: Model, ask: K): Ask<K> | null => ((p) => (p 
 // ---------------------------------------------------------------------------
 // Before a run, and the map.
 
-/** Of the picture beside the title: from his bed to the window she looks out of, and on a desk up to the foot of the bed. Once he has won, on a phone too as far as whoever mows. */
-const BESIDE_TITLE = { desk: { x1: 308 }, phone: { x1: 200 }, won: { x0: 46, x1: 306 } } as const;
+/** Of the picture beside the title: from his bed to the window she looks out of, and on a desk up to whoever mows and the sign, both whole: half of Bryce stood behind the title (a player at a desk, 2026-12-29). Once he has won, on a phone too as far as that. */
+const BESIDE_TITLE = { desk: { x0: 49, x1: 371 }, phone: { x1: 200 }, won: { x0: 46, x1: 306 } } as const;
 /** All of it, up to the other curtain and the sign, where it stands beside the title at the same size of dot. */
-const WHOLE = 434;
-const besideTitle = (room: number, sharp: number): { readonly x1: number } => ((dot) => ({ x1: dot(WHOLE) === dot(BESIDE_TITLE.desk.x1) ? WHOLE : BESIDE_TITLE.desk.x1 }))((x1: number) => dotOf(sharp, room / x1 + 0.001, Math.floor));
+const WHOLE = { x1: 434 } as const;
+const besideTitle = (room: number, sharp: number): { readonly x0?: number; readonly x1: number } => ((dot) => (dot(WHOLE.x1) === dot(BESIDE_TITLE.desk.x1 - BESIDE_TITLE.desk.x0) ? WHOLE : BESIDE_TITLE.desk))((wide: number) => dotOf(sharp, room / wide + 0.001, Math.floor));
 /** The first page: his room, a Saturday at seven in the morning, and one mower outside; and once he has won, the last picture of that run. No word about it anywhere. */
 export function TitlePage({ box: { size: { w, h } } }: Props) {
   // The shell's title is a column of 440 on a desk, and on a phone two of them, its name and what can be pressed.
-  const phone = useForm() === "phone", sharp = useSharp(), room = phone ? Math.min(w * 0.36, w - 540) : w - 500;
+  const phone = useForm() === "phone", sharp = useSharp(), room = phone ? Math.min(w * 0.36, w - 540) : w - 470;
   const { hard, regular } = useStore().past.streaks, won = hard.wins + regular.wins > 0;
   const box = { w: room, h, part: phone ? BESIDE_TITLE[won ? "won" : "phone"] : besideTitle(room, sharp) };
   return (
@@ -382,7 +382,7 @@ export function RestPage(props: Props) {
           {page.offers.map((x) => (
             <ActionButton key={x.id} actionKey={`rest:${x.id}`} attrs={{ "data-rest": x.shut === null ? x.id : "" }} reason={x.shut === null ? undefined : (SHUT[x.shut] ?? "You can't do it now.")} style={{ width: phone ? Math.min(250, (w - 266) / 2) : 370, minHeight: phone ? 76 : 138, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 10, padding: phone ? 6 : 14, textTransform: "none", whiteSpace: "normal" }}>
               <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-xl)" }}>{(last ? LAST_NIGHT.rests[x.id] : undefined) ?? RESTS[x.id] ?? x.id}</span>
-              {x.mends > 0 ? <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 20 : "var(--fs-title)" }}><Glyph name="health" size={phone ? 20 : 34} />+{x.mends}</span> : <span data-words="rules" style={{ fontSize: phone ? 14 : 18 }}>{x.words}</span>}
+              {x.gives > 0 ? <><span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 20 : "var(--fs-title)", lineHeight: 1.1 }}><Glyph name="health" size={phone ? 20 : 34} />+{x.gives}</span>{x.mends < x.gives && <span style={{ fontSize: phone ? 13 : 17, lineHeight: 1.1 }}>{onlyMissing(x.mends)}</span>}</> : <span data-words="rules" style={{ fontSize: phone ? 14 : 18 }}>{x.words}</span>}
             </ActionButton>
           ))}
         </div>
@@ -402,7 +402,7 @@ export function SeamPage(props: Props) {
     <div data-region="seam">
       <Told w={w} h={h} top={barOf(phone)} right={<Way at="on" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} along={props.model.obs === null ? [] : hisPeople(props.model.obs).slice(0, 3)} speaks={owner} part={phone ? LOW_BUS : undefined} />}>
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 17 : "var(--fs-xl)", lineHeight: 1.1 }}>{WAY.seam} to {DAYS[props.model.obs?.act ?? 1]}</h1>
-        <p style={{ margin: 0 }}>{PEOPLE[owner]?.name}: "{MENTORS[(props.model.obs?.act ?? 1) - 1]}"{him.slippers === true && <><br />{FIRST_RIDE[him.gear.feet === undefined ? "slippers" : "shoes"]}</>}{RIDES[props.model.obs?.act ?? 0] !== undefined && <><br />{RIDES[props.model.obs!.act]}</>}</p>
+        <p style={{ margin: 0 }}>{PEOPLE[owner]?.name}: "{MENTORS[(props.model.obs?.act ?? 1) - 1]}"{him.slippers === true && him.gear.feet === undefined && <><br />{FIRST_RIDE}</>}{RIDES[props.model.obs?.act ?? 0] !== undefined && <><br />{RIDES[props.model.obs!.act]}</>}</p>
         {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 16 : "var(--fs-lg)" }}><Glyph name="health" size={phone ? 18 : 24} />The ride gives you {page.mends} patience back</span>}
       </Told>
       <Bar {...props} />

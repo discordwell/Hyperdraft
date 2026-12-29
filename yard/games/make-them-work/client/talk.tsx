@@ -35,7 +35,7 @@ export function Talk(props: { readonly nth: number; readonly act: number; readon
     else if (nth % 3 === 0 && before.handed === 0 && now.handed > 0) setMoment("hand");
   }, [now.turn, now.patience, now.handed, now.signed]);
   const { asks, says } = saidAt(moment, props.far), [asking, setAsking] = useState(true);
-  // First what he is asked, and then, in the same place, what he says to that; each of it once in a fight.
+  // First what he is asked, and then what he says to that, with the question over it; each of it once in a fight.
   useEffect(() => {
     // A night takes this off the page and brings it back: what was said is said.
     if (!fresh.current) return void (fresh.current = true);
@@ -49,7 +49,13 @@ export function Talk(props: { readonly nth: number; readonly act: number; readon
     <div data-region="talk" data-words="story" className={phone ? "row" : "col"} style={{ gap: phone ? 4 : 6, flexWrap: "nowrap", alignItems: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: quiet || (props.asked === true && moment === first && asks !== null && asking) ? 0 : 1, transition: "opacity .6s" }}>
       {/* On a phone he speaks from the bar, and is seen there only while he does. */}
       {phone && <span style={{ display: "inline-flex", visibility: asks !== null && asking ? "hidden" : undefined }}><Face h={34} dot={1} far={props.far} gear={props.gear} /></span>}
-      {asks !== null && asking ? <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: phone ? "3px 8px" : "5px 9px", borderRadius: 10 }}>{asks}</span> : <span style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? "3px 8px" : "6px 9px", position: "relative", borderRadius: phone ? "10px 10px 10px 0" : 10 }}>{says}</span>}
+      {asks !== null && asking ? <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: phone ? "3px 8px" : "5px 9px", borderRadius: 10 }}>{asks}</span> : (
+        // Whoever looked elsewhere for two seconds heard an answer to nothing (two players by hand, 2026-12-29): what he was asked stays, small.
+        <span style={{ display: "grid", justifyItems: "start", gap: phone ? 1 : 3 }}>
+          {asks !== null && <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: phone ? "0 6px" : "3px 8px", borderRadius: 8, fontSize: phone ? 11 : 13, lineHeight: 1.15 }}>{asks}</span>}
+          <span style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? (asks === null ? "3px 8px" : "1px 8px") : "6px 9px", borderRadius: phone ? "10px 10px 10px 0" : 10 }}>{says}</span>
+        </span>
+      )}
     </div>
   );
 }

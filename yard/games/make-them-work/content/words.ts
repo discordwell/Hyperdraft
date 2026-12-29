@@ -98,12 +98,12 @@ const POSTS = [
   "I used to have a plan. Now I have a mower.", "I said no to a promotion today. There wasn't one.", "Day one. I was here at five. Nobody else was.", "What a hedge taught me about teams. A thread.", "Nobody clapped. I clapped.", "I've never been this tired. I've never been this aligned.",
   `I reached out to ${HERO}. He reached for the blanket.`, "Hiring: somebody to hold the other end of the hose.", "My kids asked what I do. I said: the left side.", "Met my idol today. He was looking for his other sock.",
   "Feedback is a gift. Mine was \"huh\".", "We mowed. We failed. We mowed again.", "Woke up at three to get ahead of the grass.", `I wrote ${HERO} a thank-you note. He used it as a coaster.`,
-  "I haven't had a day off since Tuesday. It's Wednesday.", "If you're not raking at six, who is?", "Ask me about my edges.",
+  "I haven't had a day off since Tuesday. It's Wednesday.", "If you're not mowing at six, who is?", "Ask me about my edges.",
 ] as const;
 /** Whoever sat at the top of an act has a post of their own. */
 const TOPS = [`Taking a step up. It is ${HERO}'s front step. I'm sweeping it.`, "Big announcement: I'm in lawns now. I don't own a single one.", "I'm stepping back to spend more time with somebody else's lawn."] as const;
 /** Which line is said: each act has its own of them, so that none comes twice in a run, and begins at another in every run. */
-export type Turn = { readonly act: number; /** Which fight won in this act it is, from 0. */ readonly nth: number; /** A number of this run's. */ readonly run: number };
+export type Turn = { /** How often somebody has wanted to come along. */ readonly asked: number; readonly act: number; /** Which fight won in this act it is, from 0. */ readonly nth: number; /** A number of this run's. */ readonly run: number };
 const lineOf = (lines: readonly string[], { act, nth, run }: Turn): string => ((own) => own[(run + nth) % own.length]!)(lines.filter((_, i) => i % 4 === act - 1));
 /** `top`: whoever sat at the top of the act was beaten. */
 export const postOf = (at: Turn, top: boolean): string => (top ? TOPS[at.act - 1] : undefined) ?? lineOf(POSTS, at);
@@ -148,9 +148,10 @@ const ALONG = ["I could come along tomorrow. I'm up anyway.", "Where are we goin
   "I blocked the whole day for this. And the one after.", "What should I bring? I brought everything.", "Can I put this on my résumé?", "Is there a seat at the back? I've never sat at the back.",
   "I can sit. I took a course in it.", "Do I need shoes for this? I have four pairs with me.", "I'll be quiet. I'm very good at being quiet. Ask anybody.", "My mother says that I should get out more.", "I've put you down as a reference. Is that okay?", "Is it far? I could run there first.",
   "I don't sleep on buses. I don't sleep.", "What's the goal? No. Don't tell me.", "I told my wife it's a retreat.", "I've already made us matching fleeces.", "I'll drive. I'll also navigate.", "I'll take the middle. I work well in the middle."] as const;
-export const asksAlong = (at: Turn): string => lineOf(ALONG, at);
-/** What she says as he gets on for the first time: he left the house in slippers, or has found something since. */
-export const FIRST_RIDE = { slippers: `${PARTNER}, who drives: "You're in slippers."`, shoes: `${PARTNER}, who drives: "Nice shoes. Whose?"` } as const;
+/** None twice in a run: one page after another had the same line (a player at a desk, 2026-12-29). */
+export const asksAlong = ({ asked }: Turn): string => ALONG[asked % ALONG.length]!;
+/** What she says as he gets on for the first time, for he left the house in slippers; with shoes on there is nothing to say. */
+export const FIRST_RIDE = `${PARTNER}, who drives: "You're in slippers."`;
 /** The last ride, home: she is not at the wheel. One of those who signed is, and has waited for it. */
 const HOME_RIDES = ["I asked for nights. Can I do tomorrow too?", "I learned to drive this on Thursday. I read the book twice.", "I've done this route nineteen times today. My best is thirty-one minutes."] as const;
 /** Who drives this time, of those who may, and what they say. */
@@ -189,8 +190,12 @@ export const PICKS = {
 export const GOES = { foe: "one of them", mine: "one of yours", two: "two of yours", seat: "a seat", none: "your row" } as const;
 export const KINDS: Readonly<Record<(typeof GOES)[keyof typeof GOES], string>> = { "one of them": "Let go on one of them.", "one of yours": "Let go on one of yours.", "two of yours": "Let go on one of yours, then on another.", "a seat": "Let go on a place in your row.", "your row": "Let go on your row." };
 /** Money that comes or goes later, by the encounter it was agreed in: whose it is, for the bar over every page and the page after a fight. */
-export const LATER: Readonly<Record<string, string>> = { accounts: "The spreadsheet", sleep: "The sleep app" };
-export const laterSays = (n: number, left: number | undefined): string => (left === undefined ? `You get $${n} once the boss of this city has signed.` : `You pay $${-n} after ${left === 1 ? "your next fight" : `each of your next ${left} fights`}.`);
+export const LATER: Readonly<Record<string, string>> = { accounts: "The spreadsheet", sleep: "The sleep app", shuttle: "The shuttle" };
+export const laterSays = (n: number, left: number | undefined): string => (left === undefined ? `You get $${n} once the boss of this city has signed.` : n > 0 ? `You get $${n} after this fight.` : `You pay $${-n} after ${left === 1 ? "your next fight" : `each of your next ${left} fights`}.`);
+/** Of a rest that would give him more than he has lost: "+8" of a bed was taken for all that a bed gives (a player by hand, 2026-12-29). */
+export const onlyMissing = (n: number): string => (n === 0 ? "You have all of it." : `You are only missing ${n}.`);
+/** Of somebody who would come along, by whether a chair of his is free. */
+export const COMES = { free: "Can come along, if you like.", full: "Can come along if one of yours goes home." } as const;
 /** On the map, while the bus takes him to any street. */
 export const ROAMS = "You are still on the bus. Get off wherever you like.";
 /** Why a rest or a choice can't be taken, by the verb of it that can't be done now. */

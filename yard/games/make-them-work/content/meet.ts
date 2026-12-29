@@ -56,8 +56,13 @@ export const MEET_VERBS = {
   office: verb<{ readonly group: string }, MeetHands>({ run: (c, p) => c.office(p.group), words: () => "A fight, now", worth: () => -5, needs: () => [{ rank: "fight" }] }),
 };
 
+/** Asks who of these comes along. `asked` counts the pages, so that whoever asks him has words of their own. */
+export function asks(w: Doing<Mine>, from: readonly string[]): void {
+  w.s.own.asked++;
+  w.ask(w.s.own.people === "cards" ? { ask: "joins", from } : { ask: "chairs", from, came: null });
+}
 /** What the encounter he is in keeps of what came of it, for its page. */
-const came = (w: Doing<Mine>): { lost: boolean; readonly better: string[] } | null => (w.s.place.at === "encounter" ? w.s.place.done : null);
+const came = (w: Doing<Mine>): { lost: boolean; readonly better: string[]; got?: number } | null => (w.s.place.at === "encounter" ? w.s.place.done : null);
 
 export const meetHands = (w: Doing<Mine>): MeetHands => ({
   falls(percent) {
@@ -77,16 +82,20 @@ export const meetHands = (w: Doing<Mine>): MeetHands => ({
   },
   signs(who) {
     w.s.own.signed.push(who);
-    if (canCome(who)) w.ask(w.s.own.people === "cards" ? { ask: "joins", from: [who] } : { ask: "chairs", from: [who], came: null });
+    if (canCome(who)) asks(w, [who]);
   },
   quits(who) {
     const card = w.s.deck.find((c) => whoOf(c.id) === who);
     if (card !== undefined) w.part(card);
-    else w.s.own.along = w.s.own.along.toSpliced(w.s.own.along.indexOf(who), 1);
+    else [w.s.own.along, w.s.own.passed] = [w.s.own.along.toSpliced(w.s.own.along.indexOf(who), 1), []];
   },
   strip: (id) => void (w.s.artifacts = w.s.artifacts.filter((x) => x.id !== id)),
   later: (what) => void w.s.own.later.push(what),
-  purse: (from, to) => w.earn(whole(w.die("encounter"), from, to)),
+  purse(from, to) {
+    const n = whole(w.die("encounter"), from, to), done = came(w);
+    if (done !== null) done.got = n;
+    w.earn(n);
+  },
   roam: () => void (w.s.own.roams = true),
   // The stop is from now on where that fight was: whoever signs there has a lawn on the map as after any other.
   office(group) {
