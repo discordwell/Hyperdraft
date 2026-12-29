@@ -182,7 +182,7 @@ export function Inspect() {
   const told = useMemo((): Told | null => {
     if (!about || !card || id === null) return null;
     const alone = !!touched && !mark && !!tellOf(touched).text;
-    const said = mark || bare ? [] : (up ? undefined : at?.dataset.says?.split(' ')) ?? saysOf(game, card, up ? 'hand' : way), lead = !mark && on ? tellOf(on).text : '', first = lead && ![card.name, ...(alone ? [] : [about.line, about.text, about.now])].some((one) => one && saidIn(lead, one)) ? lead : null, words = [mark?.name, first, about.text, about.now], of = (about.terms ?? []).filter((t) => t in own);
+    const said = mark || bare ? [] : (up ? undefined : at?.closest<HTMLElement>('[data-says]')?.dataset.says?.split(' ')) ?? saysOf(game, card, up ? 'hand' : way), lead = !mark && on ? tellOf(on).text : '', first = lead && ![card.name, ...(alone ? [] : [about.line, about.text, about.now])].some((one) => one && saidIn(lead, one)) ? lead : null, words = [mark?.name, first, about.text, about.now], of = (about.terms ?? []).filter((t) => t in own);
     const worn = mark || !at ? { lines: [], terms: [] } : wornBy(at, [card.name, about.line, ...words, ...[...of, ...termsIn(words.join('\n'), spoken, card.name)].flatMap((t) => [t, own[t] ?? spoken[t]])], own), has = [...of, ...worn.terms];
     const text = (alone ? [first] : [first, said.includes('text') ? null : about.text, about.now, ...worn.lines]).filter(Boolean).join('\n') || undefined, used = termsIn([...words, ...worn.lines].join('\n'), spoken, card.name);
     // Of a sign its sentence is enough, and a word in it is explained when it is touched: the list knows nothing of the moment. One with no more than a name, or that is only such a word, means what the list says.

@@ -27,7 +27,7 @@ import { Blow, type Hit } from './Blow';
 import { upright } from './flights';
 import { aimsOf, doesOf } from './blows';
 import { Cord, StepSign } from './Cord';
-import { Face } from './Face';
+import { Face, Reads } from './Face';
 import { Needle } from './Needle';
 import { bake } from './cloth/bake';
 import { Called, Chosen, Figure, figureOf, Plate, saysOf, tagOf, tuftOf, type Fall } from './Figure';
@@ -642,9 +642,10 @@ function Could({ could, at, tall }: { could: Combat['could'][number]; at: Spot; 
   );
 }
 
-/** The hand. A card's name keeps to the part of it that the next one leaves in view. */
+/** The hand. A card's name keeps to the part of it that the next one leaves in view; the first one lies side by side, each with its words, and what a word means is told beside it. */
 function Fan({ l, n, first, children }: { l: Layout; n: number; first: boolean; children: (c: { id: string }) => ReactNode }) {
-  const { card, wide } = first ? l.first : { card: l.hand.card, wide: l.hand.wide }, fan = l.phone ? 8 : 6, lean = card * 1.4 * Math.sin((Math.min(fan, n * 3.2) / 2) * (Math.PI / 180)), step = n > 1 ? Math.min(card * 0.93, (wide - card - 2 * lean) / (n - 1)) : card;
+  if (first) return <div className="ty-fan" data-spread="" data-says="name line text"><Hand className="ty-hand" fan={0} above fixed>{children}</Hand></div>;
+  const { card, wide } = l.hand, fan = l.phone ? 8 : 6, lean = card * 1.4 * Math.sin((Math.min(fan, n * 3.2) / 2) * (Math.PI / 180)), step = n > 1 ? Math.min(card * 0.93, (wide - card - 2 * lean) / (n - 1)) : card;
   return <div className="ty-fan" style={{ '--hid': 1 - step / card } as CSSProperties}><Hand className="ty-hand" fan={fan}>{children}</Hand></div>;
 }
 
@@ -708,8 +709,8 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const foeName = page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name;
   return (
     <Grain.Provider value={l.phone ? 1.4 : 2}><InAir><Rises lands={standsIn}>
-      <div ref={own} className="ty" data-own-light="" data-refuses={useRefuses()} data-busy={table.busy ? '' : undefined} data-phone={l.phone ? '' : undefined} data-mode={mode} data-over={ended ? '' : undefined} data-striking={striking ? '' : undefined} data-active={board.active} data-dye={dyes.you[0]} data-pays={also ? (/ \((warp|adventure|door)/.test(preview!.move.label) || preview!.move.placement?.startsWith('use:') ? 'also' : 'full') : undefined} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-first={first ? (l.first.aside ? 'aside' : '') : undefined}
-        style={{ '--free': u(free), ...(first && { '--foot': u(l.first.foot), '--says': u(l.first.says), '--answers': u(l.first.answers) }) } as CSSProperties}>
+      <div ref={own} className="ty" data-own-light="" data-refuses={useRefuses()} data-busy={table.busy ? '' : undefined} data-phone={l.phone ? '' : undefined} data-mode={mode} data-over={ended ? '' : undefined} data-striking={striking ? '' : undefined} data-active={board.active} data-dye={dyes.you[0]} data-pays={also ? (/ \((warp|adventure|door)/.test(preview!.move.label) || preview!.move.placement?.startsWith('use:') ? 'also' : 'full') : undefined} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-first={first ? l.first.lies : undefined}
+        style={{ '--free': u(free), ...(first && { '--one': u(l.first.w), '--high': u(l.first.h), '--across': u(l.first.across), '--down': u(l.first.down), '--foot': u(l.first.foot), '--says': u(l.first.says), '--answers': u(l.first.answers) }) } as CSSProperties}>
         <div className="ty-woven">
           <Ground l={l} dyes={dyes} awaited />
           <Beasts l={l} />
@@ -720,7 +721,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           {flown && <Banners lanes={lanes} fight={flown} shown={(fight && shown) || flown} short={mode === 'short'} full={full} bare={mode === 'short' && (!l.phone || stands.some((s) => s.spot.close)) /* what gets through is what stands on its plate, and the flag says the whole */} />}
           <Life who="foe" l={l} name={foeName} after={after('foe')} fight={shown?.result ? shown : null} unsure={now === 'short' && hangsOnBlocks(fight!, board.foe.life)} />
           <Life who="you" l={l} name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} after={after('you')} fight={shown?.result ? shown : null} />
-          {board.ask?.kind === 'mulligan' && !page.watch && <span className="ty-begins" data-say={board.ask.prompt} aria-label={board.ask.prompt} style={{ left: u(l.life[board.active].x + (l.phone ? 118 : 48)), top: u(l.life[board.active].y + (l.phone ? 8 : 186 * l.life[board.active].s)) }}>1st</span>}
+          {board.ask?.kind === 'mulligan' && !page.watch && <span className="ty-begins" data-say={board.ask.prompt} aria-label={board.ask.prompt} style={{ left: u(l.life[board.active].x + 48), top: u(l.life[board.active].y + 186 * l.life[board.active].s) }}>{l.phone || onSide(l) ? `${board.active === 'you' ? 'You' : 'They'} begin` : '1st'}</span>}
           {SIDES.map((who) => <Shields key={who} who={who} l={l} />)}
           {stands.map((s) => (
             <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} fell={fell.has(s.id)} awake={!!ended} doom={undone.includes(s.who) || (table.yours && (falls.get(s.id)?.away ? 'away' : !!falls.get(s.id)?.dies))} worn={worn(s.id)} />
@@ -756,7 +757,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
         </div>
         <Stack l={l} full={mode === 'full'} stands={stands} />
         <Blow stands={stands} />
-        <Fan l={l} n={board.you.hand.length} first={first}>{(c) => <><Face id={c.id} card={card(c.id)} size="hand" /><Chosen id={c.id} lies /></>}</Fan>
+        <Fan l={l} n={board.you.hand.length} first={first}>{(c) => <>{first ? <Reads card={card(c.id)} on={l.first} u={l.u} /> : <Face id={c.id} card={card(c.id)} size="hand" />}<Chosen id={c.id} lies /></>}</Fan>
         <Needle />
         <Buried />
         <Buttons phone={l.phone} side={onSide(l)} />

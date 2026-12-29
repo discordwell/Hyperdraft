@@ -1,0 +1,58 @@
+/* The first hand, kept, given back, or a part of it to the bottom. Every card of it says in words what it does. The owner, 2026-12-29: "It is the one quiet moment in which one reads one's cards, nothing
+   moves, and nobody can choose what to give back without knowing what it does." (docs/cards/FRAME.md 140.) At a desk seven long cards stand side by side; on a phone each is a tile, its painting and its
+   words beside each other: four over three on its side, two beside each other upright (`first` in layout.ts). Under them two answers of one size, the main one on the right as everywhere here; nothing
+   lies on them, whatever is pointed at. */
+.ty[data-first] .ty-hand { --t-card-w: calc(var(--across) / .93); bottom: var(--foot); width: calc(var(--across) * 8); height: var(--high); }
+.ty[data-first] .t-hand-card { width: var(--one); height: var(--high); margin-left: calc(var(--one) / -2); aspect-ratio: auto; }
+.ty[data-first] .t-hand[data-above] .t-hand-card:is([data-read]:not([data-held]), [data-raised], [data-held=tap], :focus-visible) { transform: translate(var(--x), 0) !important; }
+.ty[data-first] .t-hand-card:is([data-read], [data-raised], :focus-visible) .ty-face-in { box-shadow: 0 0 0 calc(var(--u) * 1.8) #21172a, 0 0 0 calc(var(--u) * 6) #ffe9a9, 0 0 calc(var(--u) * 18) #ffdf8d; } /* it is large enough to be read where it lies */
+.ty[data-first] .t-hand-card:has(> .ty-chosen) { translate: 0 calc(var(--u) * -18); }
+.ty[data-first] .t-hand-card > .ty-chosen.ty-chosen { left: 50%; translate: -50% 0; }
+/* the painting takes what the words leave it */
+.ty[data-first] .t-hand-card .ty-face-in { display: flex; flex-direction: column; align-items: center; height: 100%; padding: calc(var(--u) * 6); border-radius: calc(var(--u) * 9); box-shadow: 0 0 0 calc(var(--u) * 1.8) #21172a, 0 calc(var(--u) * 7) calc(var(--u) * 14) #0d061388; }
+.ty[data-first] .t-hand-card .ty-pic { position: relative; inset: auto; flex: 1 1 0; width: 100%; height: auto; min-height: 0; border-radius: calc(var(--u) * 4); box-shadow: 0 0 0 calc(var(--u) * 1.4) #21172a; }
+.ty[data-first] .t-hand-card .ty-pic .t-painting { position: absolute; inset: 0; }
+.ty[data-first] .t-hand-card .ty-keys { display: none; } /* the words say it */
+.ty[data-first] .t-hand-card :is(.mx-cost, .ty-also[data-paid]) { left: calc(var(--u) * -7); top: calc(var(--u) * -9); font-size: calc(var(--u) * 27); }
+.ty[data-first] .t-hand-card .ty-also { left: calc(var(--u) * -7); top: calc(var(--u) * 23); font-size: calc(var(--u) * 21); } .ty[data-first] .t-hand-card .ty-also .mx-cost { font-size: inherit; } .ty[data-first] .t-hand-card .ty-also em { font-size: calc(var(--u) * 15); }
+.ty[data-first] .t-hand-card .ty-name { position: static; order: 2; width: 100%; height: auto; padding: calc(var(--u) * 5) 0 calc(var(--u) * 1); font: 700 calc(var(--u) * 21)/1 Grenze, Palatino, serif; } .ty[data-first] .t-hand-card .ty-name:not([data-long='0']) { font-size: calc(var(--u) * 19); }
+.ty[data-first] .t-hand-card .ty-pt { position: relative; order: 1; left: auto; top: auto; bottom: auto; align-self: flex-start; min-width: calc(var(--u) * 52); height: calc(var(--u) * 30); margin: calc(var(--u) * -25) 0 calc(var(--u) * -5) calc(var(--u) * -13); padding: 0 calc(var(--u) * 6); font-size: calc(var(--u) * 27); }
+.ty[data-first] .t-hand-card .ty-line { order: 3; padding-bottom: calc(var(--u) * 4); font-size: calc(var(--u) * 14.5); }
+.ty[data-first] .t-hand-card .ty-words { order: 4; flex: none; max-height: 76%; padding: calc(var(--u) * 7) calc(var(--u) * 7) calc(var(--u) * 8); gap: calc(var(--u) * 5); border-radius: calc(var(--u) * 4); box-shadow: 0 0 0 calc(var(--u) * 1.4) #21172a; overflow: hidden; font: 500 calc(var(--u) * var(--f))/1.13 Grenze, Palatino, serif; text-align: start; }
+
+.ty[data-first] :is(.mx-asked, .mx-asked > div) { display: contents; }
+.ty[data-first] .mx-asked p { position: absolute; z-index: 11; left: 0; right: 0; top: var(--says); translate: 0 -50%; color: var(--cream); font-size: calc(var(--u) * 34); line-height: 1; text-align: center; white-space: nowrap; text-shadow: 0 0 3px var(--ink), 0 0 5px var(--ink), 0 0 9px var(--ink); pointer-events: none; animation: ty-says .3s backwards; } @keyframes ty-says { from { opacity: 0; } }
+.ty[data-asked=mulligan] .t-fate, .ty[data-asked=mulligan] .ty-buttons, .ty[data-first] :is(.ty-turn, .ty-beside) { display: none; } /* new cards are new cards: a question mark on each says no more */
+/* Who begins has it on the banner, on a phone, where the hand lies over the banners, in words over the hand; what that means is said by pointing at it. The answers come when the last card lies (two filmers, 2026-12-29: the buttons stood there before the hand). */
+.ty[data-asked=mulligan] .mx-asked p { display: none; }
+.ty-begins { position: absolute; display: grid; place-items: center; width: calc(var(--u) * 78); height: calc(var(--u) * 78); border-radius: 50%; background: var(--gold); color: var(--ink); font: 800 calc(var(--u) * 34)/1 Grenze, Palatino, serif; box-shadow: 0 0 0 calc(var(--u) * 2.5) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 4.5) #8a5f2a; pointer-events: auto; }
+.ty[data-first] :is(.mx-answers, .t-controls) { transition: opacity .2s; } .t-play[data-dealing] .ty[data-first] :is(.mx-answers, .t-controls) { opacity: 0; pointer-events: none; }
+.mx-new-hand { display: grid; gap: calc(var(--u) * 3); } .mx-new-hand small { font: 600 .56em/1.1 Grenze, serif; opacity: .85; white-space: normal; text-wrap: balance; }
+.ty[data-first] :is(.mx-answers, .ty-buttons) { position: absolute; z-index: 15; left: 50%; right: auto; top: var(--answers); bottom: auto; width: calc(var(--u) * 620); margin: 0; transform: translateX(-50%); }
+.ty[data-first] :is(.mx-answers, .t-controls) { display: flex; flex-flow: row nowrap; gap: calc(var(--u) * 16); } .ty[data-first] .mx-answers { flex-direction: row-reverse; animation: ty-says .3s backwards; }
+.t-table .ty[data-first] :is(.mx-answers, .t-controls) > .t-button { flex: 1 1 0; min-width: 0; min-height: calc(var(--u) * 84); padding: 0 calc(var(--u) * 14); border-radius: 0; background: var(--cream); color: var(--ink); font: 800 calc(var(--u) * 32)/1 Grenze, Palatino, serif; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--cream), inset 0 0 0 calc(var(--u) * 4.4) #b99a63, 0 calc(var(--u) * 6) calc(var(--u) * 12) #0d061366; }
+.t-table .ty[data-first] :is(.mx-answers, .t-controls) > :is(.t-main, .t-end).t-button { background: var(--gold); box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 4.4) #8a5f2a, 0 calc(var(--u) * 6) calc(var(--u) * 14) #0d061373; }
+
+/* ---- a phone: tiles */
+.ty:is([data-first=four], [data-first=two]) .t-hand-card { --turn: 0deg !important; --x: calc(var(--c) * var(--across)) !important; bottom: calc(var(--r) * var(--down)); }
+.ty[data-first=four] .t-hand-card { --r: 1; --c: -1.5; } .ty[data-first=four] .t-hand-card:nth-child(n + 6) { --r: 0; --c: -1; }
+.ty[data-first=four] .t-hand-card:nth-child(3) { --c: -.5; } .ty[data-first=four] .t-hand-card:nth-child(4) { --c: .5; } .ty[data-first=four] .t-hand-card:nth-child(5) { --c: 1.5; } .ty[data-first=four] .t-hand-card:nth-child(7) { --c: 0; } .ty[data-first=four] .t-hand-card:nth-child(8) { --c: 1; }
+.ty[data-first=two] .t-hand-card { --r: 3; --c: -.5; } .ty[data-first=two] .t-hand-card:nth-child(odd) { --c: .5; } .ty[data-first=two] .t-hand-card:nth-child(n + 4) { --r: 2; } .ty[data-first=two] .t-hand-card:nth-child(n + 6) { --r: 1; } .ty[data-first=two] .t-hand-card:nth-child(8) { --r: 0; --c: 0; }
+.ty:is([data-first=four], [data-first=two]) {
+  & .t-hand-card:has(> .ty-chosen) { translate: 0 -4px; }
+  & .t-hand-card .ty-face-in { display: grid; grid-template: minmax(10px, 1fr) auto auto / minmax(0, 1fr) auto; column-gap: 6px; justify-items: stretch; align-items: baseline; padding: 4px; border-radius: 6px; box-shadow: 0 0 0 1.2px #21172a, 0 3px 6px #0d061388; }
+  & .t-hand-card .ty-pic { grid-area: 1 / 1 / 2 / 3; align-self: stretch; height: auto; border-radius: 3px; box-shadow: 0 0 0 1px #21172a; }
+  & .t-hand-card .ty-name.ty-name { grid-area: 2 / 1; height: auto; padding: 2px 0 2px 1px; font: 700 13.5px/1 var(--t-font); letter-spacing: -.03em; text-align: start; justify-items: start; white-space: nowrap; } & .t-hand-card .ty-name.ty-name:not([data-long='0']) { font-size: 12.5px; letter-spacing: -.04em; }
+  & .t-hand-card .ty-line { grid-area: 2 / 2; padding: 0 1px 0 0; font: 550 10.5px/1 var(--t-font); letter-spacing: -.02em; opacity: .8; } & .t-hand-card .ty-line i { display: none; }
+  & .t-hand-card .ty-words { grid-area: 3 / 1 / 4 / 3; max-height: none; padding: 3px 5px 4px; gap: 1px; border-radius: 3px; box-shadow: 0 0 0 1px #21172a; font: 500 calc(var(--f) * 1px)/1.14 var(--t-font); letter-spacing: -.02em; }
+  & .t-hand-card .ty-words .mx-pip { zoom: .82; }
+  & .t-hand-card :is(.mx-cost, .ty-also[data-paid]) { left: -4px; top: -5px; font-size: 16px; } & .t-hand-card .ty-also { left: -4px; top: 14px; font-size: 13px; } & .t-hand-card .ty-also .mx-cost { font-size: inherit; } & .t-hand-card .ty-also em { font-size: 11px; }
+  & .t-hand-card .ty-pt { grid-area: 1 / 1; grid-column: 1 / 3; align-self: end; justify-self: end; position: relative; left: auto; right: -5px; bottom: -3px; min-width: 36px; height: 21px; margin: 0; padding: 0 4px; font-size: 19px; }
+  & .ty-hand { width: 100%; }
+  & .mx-asked p { font-size: 17px; }
+  & .ty-begins { left: 0 !important; right: 0; top: var(--says) !important; translate: 0 -50%; width: max-content; height: 22px; margin: 0 auto; padding: 0 12px; border-radius: 0; font: 700 14px/1 var(--t-font); box-shadow: 0 0 0 1.2px var(--ink); }
+  &[data-first=four] .ty-begins { margin: 0 0 0 8px; }
+  & :is(.mx-answers, .ty-buttons) { width: min(560px, 100% - 16px); } & :is(.mx-answers, .t-controls) { gap: 9px; }
+}
+.t-table .ty[data-first=four] :is(.mx-answers, .t-controls) > :is(.t-button, .t-undo.t-button) { min-height: 44px; font-size: 19px; }
+.t-table .ty[data-first=two] :is(.mx-answers, .t-controls) > :is(.t-button, .t-undo.t-button) { flex: 1 1 0; width: auto; min-height: calc(var(--u) * 68); padding: 0 calc(var(--u) * 6); font-size: calc(var(--u) * 24); }
