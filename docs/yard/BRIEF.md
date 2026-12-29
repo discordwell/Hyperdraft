@@ -6926,6 +6926,18 @@ About 20:08 UTC. The first sentence answers the question whether the game may go
 >
 > for "Make them work," I do like the conceit of getting your enemies so you kind of add them dynamically. Say that the one game, Monster Train, is like: place your dudes and have them fight their dudes. They do an initial draw and then your dudes come up as cards kind of.
 
+Some minutes later, told that this will be tried beside the present way:
+
+> Yeah Monster Train has you know your main guy and then you get a few people and then more people come in in your deck.
+
+And of an encounter in which a bus lets one off elsewhere on the map:
+
+> The bus that drops you off at a different stop needs to be optional. It only makes sense if you have multiple paths. Ideally that would move you to a different path with the chance to take more encounters, but on a different path than the one that you had chosen. Moving the player should be an optional thing. They can choose whether to do it or not.
+
+And of one's own people, today three chairs and in the trial cards:
+
+> And we do need to figure out the power of people and any limits on the number of people.
+
 ### 5.250 How large the pool is, and how often one sees a card (every game, 2026-12-29)
 
 In the same message:
