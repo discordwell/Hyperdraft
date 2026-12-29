@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import random
 import re
+from dataclasses import asdict
 
 import pytest
 
@@ -570,6 +571,31 @@ def test_a_card_that_is_shuffled_in_again_is_forgotten():
         at.s.deck[GUARDS] = []
         at.s.draw(GUARDS, 9)
         assert at.where(key) == "hand" and not at.known(key), key
+
+
+# 29: the guards see a lie lean on cardboard and a monster breathe. What the thieves are sent as one or the other is laid is the same to the letter, and their page has nothing
+# else to go by: neither what it shows, nor what it plays, nor how long it waits. (The computer thinks as long after the one as after the other, too: measured at 54 positions.)
+def test_a_monster_and_a_lie_are_laid_alike_for_the_thieves():
+    compared = 0
+    for seed in range(1, 40):
+        m, rng = Match("a" * 16, Setup("scp", ("blackfiles", "graves"), 0, "quick", seed, guest=1)), random.Random(seed)
+        for _ in range(70):
+            site, ways = m.game.site, [a for a in m.legal(m.mover) if not a.disabled_reason] if m.mover else []
+            if not ways:
+                break
+            lays: dict[tuple[bool, str], str] = {}
+            for a in ways if site.to_move() == (GUARDS, "main") else ():
+                if a.kind == "lay" and a.source and (c := int(a.source[1:])) not in site.seen:
+                    lays[site.cards[c].kind == MONSTER, a.id.split(":")[2]] = a.id
+            for at in {at for monster, at in lays if monster and (False, at) in lays}:
+                sent = [Match.replay("a" * 16, m.setup, [*m.log, lays[monster, at]]).seen[m.guest] for monster in (True, False)]
+                assert json.dumps([asdict(s) for s in sent[0]], sort_keys=True) == json.dumps([asdict(s) for s in sent[1]], sort_keys=True), (seed, at)
+                compared += 1
+            pick = quick.pick(site, rng)
+            m.act(next((a.id for a in ways if move_of(a.id) == pick), ways[0].id), m.mover)
+        if compared > 12:
+            return
+    raise AssertionError(compared)
 
 
 # 29: a card seen in the office lay there with its back up after the guards had laid another one, and a new player took it for the one that was gone. It may be either, and the
