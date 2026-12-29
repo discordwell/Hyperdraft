@@ -214,7 +214,7 @@ class Cats(TableGame):
         trick = self._trick(h, me, show)
         if trick and trick["blanket"] and trick["lead"] and "answer" not in trick and not covered(h, 1 - h.leader):
             cards[trick["lead"]]["breed_text"] = "Leads under a blanket, but " + ("they saw it in your hand, so they know it." if h.leader == me else "you saw it in their hand, so you know it.")
-        return {"turn": min(h.round, E.ROUNDS), "rounds": E.ROUNDS, "phase": h.phase, "leader": WHO[h.leader != me],
+        return {"turn": min(h.round, E.ROUNDS), "rounds": E.ROUNDS, "phase": h.phase, "wants": _wants(h, me), "leader": WHO[h.leader != me],
                 "trick": trick, "marks": self._marks(h, me), "known": self._known(h, me), "bets": _bets(h, me) if bet else {},
                 "you": house(me), "foe": house(1 - me), "gone": [show(c) for c in h.gone], "cards": cards}
 
@@ -529,6 +529,13 @@ def _says(h: E.House, side: int, me: int) -> list[tuple[str, str]]:
                          else f"{_points(E.BOWL_POINTS)} for each cat at {whose} bowl. It holds {holds}: with more, all are sick, and each costs {_points(-E.SICK_POINTS)}.", *own, *odd(E.BOWL)])
 
     return [couch(), (_points(p["sunbeam"]), sunbeam()), (_points(p["bowl"]), bowl())]
+
+
+def _wants(h: E.House, me: int) -> Optional[str]:
+    """What the one that won asks of you, for the head of the page."""
+    if h.phase not in (E.PLACE, E.CHOOSE) or E.to_move(h) != me:
+        return None
+    return "Which place?" if h.phase == E.PLACE else h.cats[h.trick.best].power.wants or None
 
 
 def _trades_at(h: E.House, side: int, me: int) -> list[str]:

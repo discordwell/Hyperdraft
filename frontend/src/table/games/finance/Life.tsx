@@ -8,7 +8,7 @@ import type { Beat, Who } from '../../types';
 import { picture } from './art';
 import { fly, spray } from './bits';
 import { BREATH, landsIn, pumped } from './blow';
-import { cheer } from './Blows';
+import { cheer, over, stage } from './Blows';
 import type { Layout } from './layout';
 import { list, type FinanceBoard } from './types';
 
@@ -154,10 +154,13 @@ export function Ending({ won, was, outAt, fell }: { won: boolean | null; was: bo
     if (still()) return;
     const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1;
     const banner = street.querySelector<HTMLElement>(`.fi-banner[data-who=${lost}]`), lean = won ? 1 : -1;
+    const { x, y, k } = performance.now() - stage.at < 6000 ? stage : { x: 0, y: 0, k: 1 }, at = (dx: number, dy: number) => `${x + dx * u}px ${y + dy * u}px`, scale = String(k); // it hangs in the middle where a last blow fell
+    if (stage.goes) all.push(stage.goes);
+    if (banner) all.push(over(banner, 44, wait + 1100));
     moves(banner, [
-      { translate: '0 0', rotate: '0deg', opacity: 1, easing: 'ease-out' }, { translate: '0 0', rotate: `${lean * 13}deg`, opacity: 1, offset: 0.14, easing: 'cubic-bezier(.5,0,1,.6)' },
-      { translate: `${lean * -30 * u}px ${620 * u}px`, rotate: `${lean * 24}deg`, opacity: 1, offset: 0.86 }, { translate: `${lean * -36 * u}px ${760 * u}px`, rotate: `${lean * 30}deg`, opacity: 0 },
-    ], { duration: 1000, delay: wait, fill: 'forwards' });
+      { translate: at(0, 0), scale, rotate: '0deg', opacity: 1, easing: 'ease-out' }, { translate: at(0, 0), scale, rotate: `${lean * 13}deg`, opacity: 1, offset: 0.14, easing: 'cubic-bezier(.5,0,1,.6)' },
+      { translate: at(lean * -30, 700), scale, rotate: `${lean * 24}deg`, opacity: 1, offset: 0.86 }, { translate: at(lean * -36, 860), scale, rotate: `${lean * 30}deg`, opacity: 0 },
+    ], { duration: 1000, delay: wait, fill: 'both' });
     const goes = wait + (outAt ? 160 : 60);
     street.querySelectorAll<HTMLElement>(`.fi-trader[data-who=${lost}]`).forEach((it, i) => {
       moves(it.querySelector('.fi-row'), [{ opacity: 1 }, { opacity: 0 }], { duration: 240, delay: goes + i * 90, fill: 'forwards' });

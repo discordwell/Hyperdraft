@@ -223,7 +223,7 @@ function inRows(lay: Layout, groups: readonly string[][], high: number, abreast 
  *  slip says the sum, with `more` beside it: an open place), and how much smaller the whole is. */
 export function plate(lay: Layout, room: number, places: number, debt: number): { slip: number; more: boolean; scale: number; wide: number } {
   const { u, phone, side } = lay, own = (phone ? 62 : side ? 122 : 104) * u, free = phone ? room * 0.8 : room - 12 * u, each = (free - own) / Math.max(1, places);
-  const more = !phone || debt < places, slip = places && each >= (phone ? 7 : 12) * u ? Math.min((phone ? 15 : side ? 30 : 26) * u, each) : 0;
-  const full = own + (slip ? slip * places : places ? (Number(debt > 0) + Number(more)) * (phone ? 17 : side ? 32 : 27) * u : 0), scale = Math.min(1, free / full);
+  const more = (!phone && !side) || debt < places, slip = !side && places && each >= (phone ? 7 : 12) * u ? Math.min((phone ? 15 : 26) * u, each) : 0;
+  const full = own + (slip ? slip * places : side ? (places ? 50 * u : 0) : places ? (Number(debt > 0) + Number(more)) * (phone ? 17 : 27) * u : 0), scale = Math.min(1, free / full);
   return { slip, more, scale, wide: full * scale };
 }

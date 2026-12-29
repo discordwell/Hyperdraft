@@ -20,6 +20,8 @@ import './draft.css';
 import './read.css';
 import './lesson.css';
 
+const LIES = 640; // ms until what was laid down has touched the table and been looked at
+
 export default defineGame<MagicBoard>({
   ...magic,
   id: 'draft',
@@ -40,13 +42,15 @@ export default defineGame<MagicBoard>({
   // Who makes others sends them out one after the other, and all of them lie there before anything else is done.
   // Who has left and comes back at once stands again.
   // One that may end the match, or was dead, has come down before anything else is done, and what lifts a whole row is through with it.
-  leaves: (step, before) => {
+  // And the last thing they do in their turn is down, and has been seen to lie there, before yours begins: its landing fell between your card and your button (2026-12-29).
+  leaves: (step, before, next) => {
     const { kind, board } = step, stood = [...before.you.creatures, ...before.foe.creatures];
     const top = kind === 'resolve' ? before.stack[0] : undefined;
     if (blinks(top, before.cards[top?.card ?? ''])) return 0.45;
     const made = Object.keys(board.cards).filter((id) => board.cards[id].token && !(id in before.cards)).length;
     const heavy = [...board.you.creatures, ...board.foe.creatures].filter((id) => !stood.includes(id) && (great(board.cards[id]) || graveOf(before, id))).map((id) => Math.max(graveOf(before, id) ? 600 : 0, standsIn(board.cards[id])));
-    return Math.max(made && 480 + 85 * made, rising(step, before, board), ...heavy) / PACE_MS;
+    const theirs = ({ foe }: MagicBoard) => [...foe.creatures, ...foe.others, ...foe.lands], last = board.active === 'foe' && next?.board.active === 'you' && theirs(board).some((id) => !theirs(before).includes(id));
+    return Math.max(last ? LIES : 0, made && 480 + 85 * made, rising(step, before, board), ...heavy) / PACE_MS;
   },
   Board: magicTable(diningCar),
   Face: MagicFace,
