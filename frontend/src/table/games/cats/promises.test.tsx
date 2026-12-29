@@ -31,7 +31,7 @@ vi.mock('../../kit', async (real) => ({
 }));
 afterEach(() => { holds = null; vi.useRealTimers(); });
 
-const room = layoutOf(1728, 894), empty = { score: 0, couch: [], sunbeam: [], bowl: [], hand: [], hand_size: 0, counts: {}, points: {}, sick: false, holds: 4 };
+const room = layoutOf(1728, 894), empty = { head: { key: 'karen' }, score: 0, couch: [], sunbeam: [], bowl: [], hand: [], hand_size: 0, counts: {}, points: {}, sick: false, holds: 4 };
 const boardOf = (more: object, you: object = {}, foe: object = {}) => ({ phase: 'lead', turn: 3, rounds: 10, trick: null, marks: {}, cards: {}, ...more, you: { ...empty, ...you }, foe: { ...empty, ...foe } }) as unknown as CatsBoard;
 const cardsOf = (...keys: string[]) => Object.fromEntries(keys.map((key) => [key, { key, name: key, number: 3, kind: 'cat' }]));
 
