@@ -300,6 +300,20 @@ describe('a button', () => {
     await waitFor(() => expect(made()).toEqual(['burn on orc']));
   });
 
+  // 29, Yu-Gi-Oh! on a phone: Cyber Dragon stood on its place for the one monster it could be paid with, and the button went on saying "Put back".
+  it('and where the only target there is needs no asking', async () => {
+    plays({ sole: () => true });
+    server.match = page([step(0)], [move('burn on imp', { kind: 'burn', source: 'bolt', placement: 'kiln', targets: ['imp'] }), move('lay', { kind: 'set', source: 'bolt', placement: 'fire' }), END]);
+    await sit();
+    press(el('bolt'), 'touch', 30, 300);
+    await later();
+    press(place('kiln'), 'touch');
+    await later();
+    expect(made()).toEqual([]);
+    press(button('Burn'));
+    await waitFor(() => expect(made()).toEqual(['burn on imp']));
+  });
+
   it('leaves it to a second touch where the game says so itself', async () => {
     plays({ fires: () => false });
     server.match = page([step(0)], [HIT, END]);

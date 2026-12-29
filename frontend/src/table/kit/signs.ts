@@ -158,6 +158,7 @@ export function toldAt(root: Element, x: number, y: number, touch: boolean, isCa
     if (el.closest(PANEL)) break;
     if (el.matches('[data-own-touch][data-say]')) return { sign: el as HTMLElement };
     if (el.closest('button, a')) break;
+    if (el.matches('[data-thing]') && saidOf(el) && !vast(el)) break; // whoever stands there is meant, and not a smaller sign behind them (`signAbout`)
     if (!small(el) || !tells(el, touch) || !shows(el)) continue;
     if (saidOf(el)) return { sign: fuller((number && el.contains(number) ? number : el) as HTMLElement) };
     number ??= el;
