@@ -10,6 +10,12 @@ import { U, type Vox } from './vox.js';
 
 export interface Box { left: number; top: number; width: number; height: number }
 
+/** The box round all of these. */
+export const around = (...boxes: Box[]): Box => {
+  const left = Math.min(...boxes.map((b) => b.left)), top = Math.min(...boxes.map((b) => b.top));
+  return { left, top, width: Math.max(...boxes.map((b) => b.left + b.width)) - left, height: Math.max(...boxes.map((b) => b.top + b.height)) - top };
+};
+
 export interface Places {
   w: number;
   h: number;
