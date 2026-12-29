@@ -1,14 +1,14 @@
 {
- "commit": "3f67ca358cbb0ba579dbcebbed3e310f1789d3ec",
+ "commit": "30aaf34d0f6d1b2d2bd1114f20339f0aef507126",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yeah go ahead and do that.",
   "at": "2026-12-29T20:08:00Z"
  },
- "moved": "2026-12-29T20:49:14Z",
+ "moved": "2026-12-29T21:43:46Z",
  "news": {
-  "said": "Somebody you move to another place takes the chair along, and you hear it.",
-  "at": "2026-12-29T20:49:14Z"
+  "said": "Random encounters: the elevator has company, and now there is a bus.",
+  "at": "2026-12-29T21:43:46Z"
  }
 }
