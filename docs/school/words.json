@@ -50,11 +50,11 @@
     "claims"
    ],
    "gains": {
-    "base": "fires-1:none",
+    "base": "fires-1:none+fires-bare:none+fires-bare2:none",
     "upTo": 20,
     "heading": "What a page is worth",
     "axis": "more matches won of 100 than with no page",
-    "words": "Everybody here plays the same deals: the Hunter against the Priest and the Rogue. With no page and no memory an agent wins 21 of 100. Each dot says how many more it wins with what is named beside it, and the line how sure that is.\n\nThe pages could hardly be more different: their own notes, their own beliefs, some twenty lines that a program had proven, our handbook. (Two of the twenty did not hold up in a stricter test later.) And one about another deck, the Mage's, which is of no use to somebody who plays the Hunter. They are all worth about the same.\n\nSo either it helps to have read anything at all, or the matches without a page were unlucky ones, for every dot is held against the same ones. We are playing those a second time to find out.\n\nWhy does a page of true lines not help more? They do follow it: with it they burn traps first in 93 turns of 100, without it in 68. But in the turns where they had burned something else, that had been the better choice. A line can be true in most turns and wrong in this one, and they knew the difference until we told them the line.\n\nThe rules that are worth most they followed before anybody said them. And a turn that breaks none of our rules still gives away six wins of a hundred, one that breaks a rule seven. The rest is in the turn itself: whom to attack, in what order, with what. No sentence says that.",
+    "words": "Everybody here plays the same deals: the Hunter against the Priest and the Rogue. With no page and no memory an agent wins 24 of 100. Each dot says how many more it wins with what is named beside it, and the line how sure that is.\n\nThe pages could hardly be more different: their own notes, their own beliefs, some twenty lines that a program had proven, our handbook. (Two of the twenty did not hold up in a stricter test later.) And one about another deck, the Mage's, which is of no use to somebody who plays the Hunter. The useless one is worth as much as the others.\n\nAn earlier version of this page said one more match in ten. That was wrong. Every dot is held against the matches played with no page, and those had been unlucky: 50 won of 240. We played the same deals a second time, and it was 66. The dots stand against both rounds now.\n\nWhy does a page of true lines not help more? They do follow it: with it they burn traps first in 93 turns of 100, without it in 68. But in the turns where they had burned something else, that had been the better choice. A line can be true in most turns and wrong in this one, and they knew the difference until we told them the line.\n\nThe rules that are worth most they followed before anybody said them. And a turn that breaks none of our rules still gives away six wins of a hundred, one that breaks a rule seven. The rest is in the turn itself: whom to attack, in what order, with what. No sentence says that.",
     "groups": [
      {
       "who": "fires-1:notes",
@@ -99,7 +99,7 @@
       "short": "handbook"
      },
      {
-      "who": "fires-other:other",
+      "who": "fires-other:other+fires-other2:other",
       "id": "none",
       "name": "reads a page about another deck",
       "short": "other deck"
@@ -137,8 +137,8 @@
   },
   {
    "heading": "What is being counted now",
-   "words": "The matches with no page a second time, and the other pages with twice the players, for the question above. What each turn cost Opus, which thought longer and won 23 of 72 with no page and 31 of 72 going over each match. And a roguelike, Moult."
+   "words": "The second ruler under the flat line above. Newcomers with the other eight decks of Nine Fires, and at Pokémon. What each turn cost Opus, which thought longer and won 23 of 72 with no page and 31 of 72 going over each match. And a roguelike, Moult."
   }
  ],
- "answer": "Hardly at all by playing. After twenty matches an agent plays a turn no better than in its first. With a page to read before it sits down it wins about one more match in ten, and it does not seem to matter what stands on it: a page about another deck does as well as our handbook."
+ "answer": "Hardly at all, as far as we can see, neither by playing nor by reading. After twenty matches an agent plays a turn no better than in its first. A page to read before it sits down wins it perhaps one more match in sixteen, and a page about another deck does that as well as our handbook."
 }

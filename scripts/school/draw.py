@@ -76,16 +76,22 @@ def tested(folder: Path) -> tuple[list[dict[str, Any]], dict[str, list[dict[str,
 
 
 def gains(groups: list[dict[str, Any]], base: str, up_to: int) -> list[dict[str, Any]]:
-    """Matches won more than by those of ``base`` (a run and a way in it) who had the same deals, for each group of learners."""
-    def won(run: str, way: str) -> dict[tuple[int, int], float]:
-        folder = school.HOME / run
-        return {(int(own.name.rpartition("-")[2]), k): float(bool(kept["over"]["won"])) for own in (school.learners(folder) if folder.exists() else ()) if own.name.rpartition("-")[0] == way
-                for k, _, kept in school.matches(own) if k <= up_to}
-    run, _, way = base.partition(":")
-    floor, out = won(run, way), []
+    """Matches won more than by those of ``base`` who had the same deals, for each group of learners. Who somebody is: a run and a way in it, "fires-1:none"; several with a plus between them are one group, and where
+    they played the same deals twice a deal counts as the mean of both."""
+    def won(who: str) -> dict[tuple[int, int], float]:
+        every: dict[tuple[int, int], list[float]] = {}
+        for one in who.split("+"):
+            run, way = one.split(":")
+            folder = school.HOME / run
+            got = {(int(own.name.rpartition("-")[2]), k): float(bool(kept["over"]["won"])) for own in (school.learners(folder) if folder.exists() else ()) if own.name.rpartition("-")[0] == way
+                   for k, _, kept in school.matches(own) if k <= up_to}
+            for at, v in got.items():
+                if (at[0], up_to) in got:  # only learners who are through: a half-played one says which deals came first
+                    every.setdefault(at, []).append(v)
+        return {at: sum(v) / len(v) for at, v in every.items()}
+    floor, out = won(base), []
     for g in groups:
-        got = won(*g["who"].split(":"))
-        got = {at: v for at, v in got.items() if (at[0], up_to) in got}  # only learners who are through: a half-played one says which deals came first
+        got = won(g["who"])
         apart = [100 * (v - floor[at]) for at, v in got.items() if at in floor]
         if len(apart) >= g.get("least", 110):  # a group is told when its matches are played, and not before
             m, off = spread(apart)
