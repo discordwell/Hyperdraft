@@ -10,230 +10,47 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### Q12 WRONG: my deck lies over the Energy of my fifth bench card
-where: match 2, turn 3, picture 129
-did: pulled the Darkness Energy onto the upper left Munkidori
-expected: the round moon at its lower edge whole, as on the other Munkidori below it
-saw: only the top edge of the sign sticks out above the deck pile. The same on their side: the two Water Energy of the right-hand Chien-Pao ex are nearly wholly under their deck
-
-### Q14 WRONG: tapping Gardevoir ex as the one to take the 30 from opens Psychic Embrace instead
-where: match 2, turn 3, pictures 140 and 141
-did: pressed the lower Munkidori (Adrena-Brain); an orange 30 with a "-" stood on Drifloon and on Gardevoir ex; tapped Gardevoir ex
-expected: the 30 is taken from her, then I choose whom of theirs it goes to
-saw: Adrena-Brain is gone and "Use Psychic Embrace" stands there
-
-### Q17 WRONG: the white box with "Use Psychic Embrace" lies over two of my bench cards that could get the Energy
-where: match 2, turn 4, picture 160
-did: pressed Gardevoir ex, who stood upper left on the bench
-expected: every card I may choose stays in sight and can be pressed
-saw: the box covers Kirlia and the lower Munkidori, my deck and my discard pile
-
-### F10 WRONG: On a benched ex the old and the new HP lie on one another while I place counters
-where: match 2, turn 3, picture 103
-did: put one counter of Phantom Dive on their benched Fezandipiti ex (back row)
-expected: "210" and then "200" apart, as on the Charmander beside it
-saw: the red "200" covers the end of "210", it reads "210200"
-
-### F12 WRONG: The preview of the attack shows a face-up Iono in my hand where the face-down Prize card should come
-where: match 2, turn 5, picture 112
-did: chose Phantom Dive, which will take my last Prize card, and had not yet used it
-expected: a pale card back in the hand for the Prize card to come, as in match 1 (pictures 040 and 051)
-saw: a pale second Iono, face up, between Arven and Rare Candy, while my last Prize card is lifted out but still lies face down at the top left
-
-(to 12) Picture 114-3: the last Prize card turned over and was Iono. So the preview had told me what lay face down before I took it, with "Undo" still open to me.
-
-### F13 WRONG: The list gives a wrong HP line for my counters: "Charmander: 50 → 40 HP"
-where: after match 2, "Look back", turn 4, picture 115
-did: read the line for the counters I had put, 3 on one Charmander (30 HP) and 3 on the other (70 HP)
-expected: 70 → 40 HP for the one that lived, and 30 → 0 HP for the one Knocked Out
-saw: "Charmander: 50 → 40 HP" and nothing for the other; both are only called "Charmander"
-
-(to 7) The same stands for me: after my Super Rod in match 2, turn 3, the list says "You choose: Done" (picture 116).
-(to 13) Turn 3 of match 2 reads "1 on Fezandipiti ex, 4 on Charmander, 1 on Charmander" and then only "Charmander: 40 → 30 HP"; it looks as if only the last counter is counted (picture 116).
-
-### Y5 WRONG: the wiki says no Pokemon of the Festival deck is an ex, but I Knocked Out its Fezandipiti ex for two Prize cards
-where: wiki, Hints, "Attack twice every turn", picture 065; the match in pictures 035 to 039
-did: read the hint after having played against Festival
-expected: the hint to be true of the deck I had just met
-saw: "None of your Pokémon is an ex, so they usually need six Knock Outs." In the tutorial Festival had Fezandipiti ex on its Bench from turn 1 on
+### Q3 WRONG: the page about a card on the other side's bench has no cross to close it, and its last line is cut off  (also R7)
+where: match 1, turn 1, picture 019
+did: held a finger on Fezandipiti ex on the other side's bench
+expected: the same page as for a card of my hand (picture 008): the card, a cross in the corner, the Wiki button
+saw: no card picture, no cross in the corner, and at the lower edge the top of a grey button cut off. A tap beside it closed it
+**looked up:** not mended: it is a sheet that rolls, and its cross comes when the finger is lifted
+**looked up:** R7: the same, with the frame's builder
 
 ### Y9 WRONG: the note of the small balls lies over the button "Again on Hard"
 where: match 1, end page, picture 116
 did: rested the pointer on the second, grey ball under the button to learn what it is
 expected: the note beside or under the ball
 saw: "This match: lost on Hard." across the middle of the yellow button, so that only "A" and "Hard" of it can be read
-
-### Y11 WRONG: the round orange number that counts the damage of Hail Blade lies on a card of my hand
-where: match 2, turn 3, picture 152
-did: pulled "Hail Blade" onto Gardevoir ex, with two cards in my hand
-expected: the number on a free place
-saw: the orange "0" over the upper right corner of Fezandipiti ex, on its name and HP; with one card in hand (picture 140) it stood free
-
-### Y12 WRONG: the end page tells the wrong half of my last attack
-where: match 2, end page, picture 169
-did: hit Scream Tail (90 HP) and Munkidori (160 HP) with Moonlight Shuriken; Scream Tail was Knocked Out and gave the last Prize card
-expected: the blow that won, as after the tutorial: "You attack with Photon Blaster: 220 damage, and Thwackey is Knocked Out"
-saw: under "You took your last Prize card" stands "You hit their Munkidori: 90 damage". Munkidori was not Knocked Out; Scream Tail is not named
-added to 12, picture 171: "What happened" does the same. "1 Prize card taken, 0 left" and "Gone: Scream Tail" stand under the line of Munkidori, not under "Scream Tail is Knocked Out"
-
-### R6 WRONG: the sign "Attack once more" lies over the cards in my hand
-where: match 1, turn 2, picture 056
-did: attacked once with Do the Wave while Festival Grounds was in play
-expected: a hint that does not cover cards
-saw: "Attack once more" covers the names of Buddy-Buddy Poffin and Festival Grounds in the hand
-
-### R7 WRONG: a long card text has no X to close it and its last button is cut off
-where: match 1, turn 5, picture 072
-did: held the finger on Fezandipiti ex in the list from my deck
-expected: an X at the top right as on the other card panels, and the whole "Wiki" button
-saw: no X on the panel; at the bottom only the upper edge of a grey button; nothing says that the panel can be pulled
-Added at picture 073: when the finger was lifted and I tapped beside the panel, the panel did not close but jumped to the left with an X; there it is shorter, and its lines are cut through at the bottom ("for Benched Pokémon" only by its upper half).
-
-### R8 WRONG: the round signs move up and lie on the number of the other side's discard pile
-where: match 1, turn 5, picture 075
-did: tapped an ability, so that two buttons stood at the bottom right
-expected: signs and numbers to stay apart
-saw: the person sign covers the "24" under their discard pile almost wholly
-Again in match 1, turn 6, picture 084 (Dragapult ex on their Bench): no X, and the last line is cut through.
-
-### R10 WRONG: the "+1" for an Energy on Raikou lies half under the HP label of the card below
-where: match 2, turn 5, picture 129
-did: gave the Energy found by Electric Generator to Raikou in the upper row of the Bench
-expected: to read how many Energy go there
-saw: "+1" cut through by the label "280" of Iron Hands ex
-
-### R11 WRONG: "put up to 2" is said while only one can be chosen
-where: match 2, turn 7, pictures 136 and 137
-did: used Tandem Unit with four Pokémon on the Bench and pressed Iron Thorns ex, then Miraidon ex
-expected: two marks, as the heading reads "Tandem Unit: put up to 2 Lightning Pokémon on your Bench"
-saw: the first mark went away when I pressed the second card; the page does not say that only one place is free
-Again in match 2, turn 8, picture 147: "Energy Switch: move which Energy?" covers the upper half of the hand card, its name too.
+**looked up:** with the frame's builder: the note under the last page's button
 
 
 ## CANNOT TELL
-
-### Q13 CANNOT TELL: two buttons at once, "Use Psychic Embrace" and "Use", and no word whether they do the same
-where: match 2, turn 3, picture 137
-did: pressed Gardevoir ex, then Drifloon as the one to get the Energy
-expected: one button; before I chose Drifloon "Use Psychic Embrace" gave the Energy to Gardevoir ex herself
-saw: the arrow points at Drifloon, "Use Psychic Embrace" still stands in its white box at the left (over my hand), and "Use" at the right. I pressed "Use"
-
-### Q15 CANNOT TELL: Adrena-Brain shows 30 on two of my cards and red frames on theirs, and no word what to press first
-where: match 2, turn 3, picture 140
-did: pressed Munkidori
-expected: a line such as "from which of yours?" and then "to which of theirs?"
-saw: "-" and "30" on Drifloon and on Gardevoir ex, red frames round all six of theirs, no text; it looks as if 30 would leave both. On the bench the "-" covers half of Gardevoir ex's "30"
-(under 14, seen later, picture 144: with Munkidori chosen, a finger resting on Gardevoir ex brings her page, and it says "30 damage goes over from here with your press." The press gave Psychic Embrace.)
-(under 3, cleared up in part, picture 145: the cross comes when the finger lifts; in picture 019 it was still resting. The card itself is left out and the last lines stay cut off at the lower edge.)
-(under 15, cleared up, picture 146: theirs first, then "Use", and only then a line comes: "Adrena-Brain: take damage counters from".)
-
-### Q16 CANNOT TELL: a red frame round their Chien-Pao ex while I only choose who comes in for my retreating Gardevoir ex
-where: match 2, turn 4, picture 158
-did: pressed the two arrows, then Scream Tail
-expected: only my bench is framed
-saw: their Chien-Pao ex in a red frame, and Miracle Force in a yellow one, as if I were about to attack
-
-### Q18 CANNOT TELL: the last page gives "They discard Water Energy for 60 more" as the blow that ended it
-where: match 2, end, picture 167 (also 167-3 and 167-4)
-did: lost; Gardevoir ex was knocked out
-expected: what the won match said: "attack with ...: ... damage, and Gardevoir ex is Knocked Out"
-saw: "They took their last Prize card" and under it "They discard Water Energy for 60 more"; neither the attack, nor its damage, nor who was knocked out
-
-### Q19 CANNOT TELL: "They send in Miraidon ex", and the next thing I see is Raikou in front, attacking
-where: match 1, their turn 4, pictures 062-8 and 062-9 (written down only after match 2, when I looked at the pictures on the way again)
-did: placed my six 10s; it was their turn; they played Prime Catcher on my Latias ex
-expected: Miraidon ex stands in front after that line
-saw: "They send in Miraidon ex", then "They attack with Electro Fall: 30 damage" by Raikou. Perhaps they changed back in between; no picture I got shows it
 
 ### F6 CANNOT TELL: The round place under their Active Pokemon turned from white to gold
 where: match 1, turn 3, picture 041
 did: knocked out Bloodmoon Ursaluna ex; Drakloak, then Dragapult ex stood there
 expected: gold under my side, white under theirs, as in turns 1 and 2
 saw: both places gold now, with no word on what gold means
-
-### F8 CANNOT TELL: The list does not say what Iono did to my hand
-where: after match 1, "Look back", turn 3, picture 054
-did: looked for why my hand was other cards, and fewer, when my turn 3 came
-expected: how many cards each side put away and drew
-saw: only "They play Iono"
-
-(to 6) Cleared up on the first page, picture 057: the place seems to take the colour of the Pokemon's type (Lightning yellow, Dragon dull gold, Colorless white).
-
-### F9 CANNOT TELL: A yellow "+1" on the Fire Energy in my first hand, with no word why
-where: match 2, setting up, picture 058
-did: pressed "Hard" and looked at my first hand
-expected: seven cards, as in match 1
-saw: eight cards and "+1" on the Fire Energy; nothing said the other side had drawn a new hand, which is the reason I know for an extra card
+**looked up:** no fault: the place takes the colour of the Pokémon's type, and Dragapult ex is a Dragon
 
 ### F11 CANNOT TELL: The other side spent its whole attack on "Evolution, which finds nothing"
 where: match 2, their turn 5, picture 110-9
 did: watched their turn; it had put Technical Machine: Evolution on Chi-Yu and pulled my Drakloak (90 HP) into the Active Spot
 expected: on Hard an attack that does something; Chi-Yu's Scorching Earth for 40 stood there ready with its one Energy
 saw: "They attack with Evolution, which finds nothing"; nothing said why it found nothing, or whether the other side had known
+**looked up:** with the builder of the computer's play: Hard now knows what its deck still holds
 
 ### F14 CANNOT TELL: Under "Against Charizard" it is not clear whose Prize cards make its attack stronger
 where: first page after match 2, picture 117
 did: read the text under "Against", "Charizard"
 expected: that it grows with the Prize cards I have taken; the card itself says "for each Prize card your opponent has taken"
 saw: "does more damage for each Prize card they have taken"; under "Against", "they" reads as the Charizard side
-
-### Y13 CANNOT TELL: the laurel says I won all my matches, though I lost one of three
-where: match 2, end page, picture 170
-did: rested on the laurel with the 2 under the button
-expected: my tally of the tutorial, match 1 and match 2, as the three balls beside it show it
-saw: "2 won in a row on Regular, 2 at best. 2 of 2 won in all." I suppose "in all" means on Regular only. This note, too, lies over the button "Again on Regular" (see 9)
-
-### R9 CANNOT TELL: whether I must put a second Pokémon on the Bench before the match
-where: match 2, setting up, picture 096
-did: put Miraidon ex into the active place
-expected: words that say I may, since "Ready" can be pressed already
-saw: "Put Pokémon on your Bench." as an order; the sign also lies half over my deck
-(This line belongs to 7:) Cleared up in match 2, turn 1, pictures 098 and 100: while the finger still rests the panel has no X; once the finger is lifted it is laid out anew, wider, with an X and the whole "Wiki" button.
+**looked up:** with the builder of the computer's play: "each Prize card the other side has taken"
 
 
 ## UNFINISHED
-
-### F7 UNFINISHED: The list of what happened says "They choose: Done"
-where: after match 1, "Look back", turn 3, picture 054
-did: rolled "What happened" back to their turn 3
-expected: a sentence saying what Super Rod put back into their deck, as Night Stretcher has one ("which brings back Psychic Energy")
-saw: "They play Super Rod", then "They choose: Done"
-
-### Y2 UNFINISHED: two of the four cards offered first came as plain yellow boxes without a picture
-where: tutorial, turn 1, picture 011
-did: pressed the red Ability "Tandem Unit"
-expected: four cards to choose from
-saw: Iron Hands ex, an empty yellow box, Miraidon ex, an empty yellow box; at the next look (012) the pictures were there
-
-### Y6 UNFINISHED: the Hints tell how to win with five of the six decks; Charizard, the first in the row and the one I am to play, has none
-where: wiki, Hints, pictures 065 and 067
-did: looked for the way to win with Charizard
-expected: a hint for each deck, as the others have
-saw: Miraidon, Chien-Pao, Dragapult, Festival, Gardevoir, then "What one gets wrong at first"; the place to the right of Gardevoir is empty
-
-### Y7 UNFINISHED: on the deck's page the heading "Small questions" sticks to the line above it, and the cards' heads are cut off
-where: wiki, Decks, Charizard, picture 069
-did: opened my deck to learn how to play it
-expected: some room between the first paragraph and the next heading, and the cards' tops with name and HP
-saw: "have taken." and directly under it "Small questions"; "Charmander", "Charmeleon", "Pidgey" on the pictures are cut through or gone at the upper edge. The one question there is how to beat this deck, not how to play it
-
-### Y8 UNFINISHED: the answer under "What does Rare Candy do, and when can I play it?" is only the first sentence of the card and answers neither half
-where: wiki, search field, picture 072
-did: typed "rare candy"
-expected: an answer, as the question below it has one ("In your second turn if you can: ...")
-saw: "Choose 1 of your Basic Pokémon in play.", twice, once under the card's name and once as that answer, without a sign that more follows
-
-### Y10 UNFINISHED: the words on the button "Use Concealed Cards" do not fit into it
-where: match 2, turn 2, picture 137
-did: pressed the red Ability "Concealed Cards" of Radiant Greninja
-expected: room around the words, as on "Use Artazon" (picture 079)
-saw: three lines in the blue button, the first and the last touching its upper and lower edge
-
-### R12 UNFINISHED: a sentence that asks me to choose breaks off
-where: match 2, turn 8, picture 149
-did: played Energy Switch, chose the Energy of Iron Hands ex and pressed "Move it"
-expected: words such as whom to give it to
-saw: "Energy Switch: Lightning Energy to" and nothing after it
 
 
 ## Mended, or meant so
@@ -333,13 +150,6 @@ expected: whole cards beside each other; the blue tray is about 800 dots wide an
 saw: two Dreepy overlap in the middle of an empty tray, the yellow and white frames are only upright lines, and an "x3" sits on the seam between the two, so I could not tell at first whether there are two, three or six Dreepy
 **looked up:** mended in 4e1e86bb42: cards that are alike lie whole beside each other where there is room, their frames too
 
-### ~~Q3 WRONG: the page about a card on the other side's bench has no cross to close it, and its last line is cut off~~
-where: match 1, turn 1, picture 019
-did: held a finger on Fezandipiti ex on the other side's bench
-expected: the same page as for a card of my hand (picture 008): the card, a cross in the corner, the Wiki button
-saw: no card picture, no cross in the corner, and at the lower edge the top of a grey button cut off. A tap beside it closed it
-**looked up:** handed to the frame's builder: the words about a card on the Bench, held with a finger, run off the foot of the page and have no cross
-
 ### ~~Q4 WRONG: the round signs above the big button slide up over the other side's cards~~
 where: match 1, turn 2, picture 023
 did: pressed my Drakloak on the bench
@@ -398,26 +208,85 @@ expected: the sign goes grey or stays a purple eye, for my hand holds only Garde
 saw: a dark moon in a gold ring, as if I could attach a Darkness Energy now
 **looked up:** mended in 4e1e86bb42: the sign keeps the kind it had until the card that asks is through
 
+### ~~Q12 WRONG: my deck lies over the Energy of my fifth bench card~~
+where: match 2, turn 3, picture 129
+did: pulled the Darkness Energy onto the upper left Munkidori
+expected: the round moon at its lower edge whole, as on the other Munkidori below it
+saw: only the top edge of the sign sticks out above the deck pile. The same on their side: the two Water Energy of the right-hand Chien-Pao ex are nearly wholly under their deck
+**looked up:** mended in bac68c8e0f: the piles stand on the free edges beside the Benches (first in 4e1e86bb42)
+
+### ~~Q13 CANNOT TELL: two buttons at once, "Use Psychic Embrace" and "Use", and no word whether they do the same~~
+where: match 2, turn 3, picture 137
+did: pressed Gardevoir ex, then Drifloon as the one to get the Energy
+expected: one button; before I chose Drifloon "Use Psychic Embrace" gave the Energy to Gardevoir ex herself
+saw: the arrow points at Drifloon, "Use Psychic Embrace" still stands in its white box at the left (over my hand), and "Use" at the right. I pressed "Use"
+**looked up:** mended in 02d497f25c: one button, "Use", once somebody is aimed at
+
+### ~~Q14 WRONG: tapping Gardevoir ex as the one to take the 30 from opens Psychic Embrace instead~~
+where: match 2, turn 3, pictures 140 and 141
+did: pressed the lower Munkidori (Adrena-Brain); an orange 30 with a "-" stood on Drifloon and on Gardevoir ex; tapped Gardevoir ex
+expected: the 30 is taken from her, then I choose whom of theirs it goes to
+saw: Adrena-Brain is gone and "Use Psychic Embrace" stands there
+**looked up:** mended in 02d497f25c, with a test: a press on one of yours says whose damage goes, before any Ability of its own
+
+### ~~Q15 CANNOT TELL: Adrena-Brain shows 30 on two of my cards and red frames on theirs, and no word what to press first~~
+where: match 2, turn 3, picture 140
+did: pressed Munkidori
+expected: a line such as "from which of yours?" and then "to which of theirs?"
+saw: "-" and "30" on Drifloon and on Gardevoir ex, red frames round all six of theirs, no text; it looks as if 30 would leave both. On the bench the "-" covers half of Gardevoir ex's "30"
+(under 14, seen later, picture 144: with Munkidori chosen, a finger resting on Gardevoir ex brings her page, and it says "30 damage goes over from here with your press." The press gave Psychic Embrace.)
+(under 3, cleared up in part, picture 145: the cross comes when the finger lifts; in picture 019 it was still resting. The card itself is left out and the last lines stay cut off at the lower edge.)
+(under 15, cleared up, picture 146: theirs first, then "Use", and only then a line comes: "Adrena-Brain: take damage counters from".)
+**looked up:** mended in 02d497f25c: one orange number stands on the one who gives, a yellow frame round the others who could
+
+### ~~Q16 CANNOT TELL: a red frame round their Chien-Pao ex while I only choose who comes in for my retreating Gardevoir ex~~
+where: match 2, turn 4, picture 158
+did: pressed the two arrows, then Scream Tail
+expected: only my bench is framed
+saw: their Chien-Pao ex in a red frame, and Miracle Force in a yellow one, as if I were about to attack
+**looked up:** mended in bac68c8e0f: taken up by the two arrows only your Bench is framed
+
+### ~~Q17 WRONG: the white box with "Use Psychic Embrace" lies over two of my bench cards that could get the Energy~~
+where: match 2, turn 4, picture 160
+did: pressed Gardevoir ex, who stood upper left on the bench
+expected: every card I may choose stays in sight and can be pressed
+saw: the box covers Kirlia and the lower Munkidori, my deck and my discard pile
+**looked up:** mended in bac68c8e0f, with a test: what she does to herself is a sign on her own card, the box is gone
+
+### ~~Q18 CANNOT TELL: the last page gives "They discard Water Energy for 60 more" as the blow that ended it~~
+where: match 2, end, picture 167 (also 167-3 and 167-4)
+did: lost; Gardevoir ex was knocked out
+expected: what the won match said: "attack with ...: ... damage, and Gardevoir ex is Knocked Out"
+saw: "They took their last Prize card" and under it "They discard Water Energy for 60 more"; neither the attack, nor its damage, nor who was knocked out
+**looked up:** mended in bac68c8e0f, with a test: "They attack with Hail Blade: 360 damage, and Gardevoir ex is Knocked Out"
+
+### ~~Q19 CANNOT TELL: "They send in Miraidon ex", and the next thing I see is Raikou in front, attacking~~
+where: match 1, their turn 4, pictures 062-8 and 062-9 (written down only after match 2, when I looked at the pictures on the way again)
+did: placed my six 10s; it was their turn; they played Prime Catcher on my Latias ex
+expected: Miraidon ex stands in front after that line
+saw: "They send in Miraidon ex", then "They attack with Electro Fall: 30 damage" by Raikou. Perhaps they changed back in between; no picture I got shows it
+**looked up:** as it was: they sent in Miraidon ex and retreated it for nothing, for Raikou; the list says both
+
 ### ~~F1 WRONG: With the pointer resting on the first hand card, pressing its neighbour (Miraidon ex) picks the first card again~~
 where: match 1, setting up, picture 006
 did: rested the pointer on Iron Thorns ex (205,715), then pressed Miraidon ex at 345,715, where it had stood in picture 003
 expected: Miraidon ex chosen, because that is where Miraidon ex lay in the hand
 saw: the enlarged Iron Thorns ex and its text lie over Miraidon ex (only a sliver of it is left at the right), and the button offered "Start with Iron Thorns ex"
-**looked up:** handed to the frame's builder: a card that is read covers its neighbour, and a press there means the one that is read
+**looked up:** mended by the frame's builder in 601f286900
 
 ### ~~F2 CANNOT TELL: A press on "Ready" straight after benching a Pokemon did nothing~~
 where: match 1, setting up, picture 009
 did: pressed Iron Thorns ex (it went to the Bench), then at once "Ready"
 expected: the match to begin, "Ready" was blue the whole time
 saw: Iron Thorns ex on the Bench, "No more Basic Pokémon.", "Ready" still waiting
-**looked up:** handed to the frame's builder: "Ready" was deaf for a moment after the card had gone down, and looked awake
+**looked up:** the short wait stays, it keeps a second tap from ending the turn; pressed too early the button shakes now (601f286900)
 
 ### ~~F3 WRONG: Pressing the enlarged card puts it away and does not play it~~
 where: match 1, turn 1, picture 017
 did: rested the pointer on Electric Generator, it came up large; pressed the large card in its lower part (692,600)
 expected: Electric Generator played, as I was pressing the card itself, which had a yellow rim in the hand
 saw: the large card gone, nothing played, no word about it. (With Iron Thorns ex in point 1 a press on the large text beside the small card did count as a press on that card)
-**looked up:** handed to the frame's builder: a press on the large card puts it away
+**looked up:** mended by the frame's builder in 601f286900: a press on the large card is a press on the card
 
 ### ~~F4 WRONG: The Energy for Energy Switch cannot be pulled from one Pokemon to the other~~
 where: match 1, turn 1, picture 032
@@ -426,26 +295,77 @@ expected: the Energy to move, since Energy from the hand and from Electric Gener
 saw: nothing happened, the same question, no word about it
 **looked up:** mended in 4e1e86bb42, with a test: an Energy pulled from one Pokémon onto the other is both answers
 
-### ~~F5 UNFINISHED: The question for Energy Switch breaks off in the middle~~
+### ~~F5 UNFINISHED: The question for Energy Switch breaks off in the middle~~  (also R12)
 where: match 1, turn 1, picture 033
 did: pressed the Energy to move
 expected: a whole question, as the one before it ("move which Energy?")
 saw: "Energy Switch: Lightning Energy to", with nothing after it
 **looked up:** mended in 4e1e86bb42: "Energy Switch: Lightning Energy to which Pokémon?"
+**looked up:** R12: the same
 
-### ~~Y1 CANNOT TELL: a yellow "+3" sits on the Energy pile in my hand and no word says what it counts~~
+### ~~F7 UNFINISHED: The list of what happened says "They choose: Done"~~
+where: after match 1, "Look back", turn 3, picture 054
+did: rolled "What happened" back to their turn 3
+expected: a sentence saying what Super Rod put back into their deck, as Night Stretcher has one ("which brings back Psychic Energy")
+saw: "They play Super Rod", then "They choose: Done"
+**looked up:** mended in 02d497f25c: "They shuffle back Manaphy"
+
+### ~~F8 CANNOT TELL: The list does not say what Iono did to my hand~~
+where: after match 1, "Look back", turn 3, picture 054
+did: looked for why my hand was other cards, and fewer, when my turn 3 came
+expected: how many cards each side put away and drew
+saw: only "They play Iono"
+
+(to 6) Cleared up on the first page, picture 057: the place seems to take the colour of the Pokemon's type (Lightning yellow, Dragon dull gold, Colorless white).
+**looked up:** mended in 02d497f25c: "They play Iono: 4 new cards for your 5, 6 for their 3"
+
+### ~~F10 WRONG: On a benched ex the old and the new HP lie on one another while I place counters~~
+where: match 2, turn 3, picture 103
+did: put one counter of Phantom Dive on their benched Fezandipiti ex (back row)
+expected: "210" and then "200" apart, as on the Charmander beside it
+saw: the red "200" covers the end of "210", it reads "210200"
+**looked up:** mended in bac68c8e0f: the old and the new Hit Points stand apart
+
+### ~~F12 WRONG: The preview of the attack shows a face-up Iono in my hand where the face-down Prize card should come~~
+where: match 2, turn 5, picture 112
+did: chose Phantom Dive, which will take my last Prize card, and had not yet used it
+expected: a pale card back in the hand for the Prize card to come, as in match 1 (pictures 040 and 051)
+saw: a pale second Iono, face up, between Arven and Rare Candy, while my last Prize card is lifted out but still lies face down at the top left
+
+(to 12) Picture 114-3: the last Prize card turned over and was Iono. So the preview had told me what lay face down before I took it, with "Undo" still open to me.
+**looked up:** mended in 0b567ee8e2, with a test for the class: what nobody has seen is a card back in every preview
+
+### ~~F13 WRONG: The list gives a wrong HP line for my counters: "Charmander: 50 → 40 HP"~~
+where: after match 2, "Look back", turn 4, picture 115
+did: read the line for the counters I had put, 3 on one Charmander (30 HP) and 3 on the other (70 HP)
+expected: 70 → 40 HP for the one that lived, and 30 → 0 HP for the one Knocked Out
+saw: "Charmander: 50 → 40 HP" and nothing for the other; both are only called "Charmander"
+
+(to 7) The same stands for me: after my Super Rod in match 2, turn 3, the list says "You choose: Done" (picture 116).
+(to 13) Turn 3 of match 2 reads "1 on Fezandipiti ex, 4 on Charmander, 1 on Charmander" and then only "Charmander: 40 → 30 HP"; it looks as if only the last counter is counted (picture 116).
+**looked up:** mended in bac68c8e0f, with a test: "3 on Charmander (70 → 40 HP), 3 on Charmander (30 → 0 HP)"
+
+### ~~Y1 CANNOT TELL: a yellow "+3" sits on the Energy pile in my hand and no word says what it counts~~  (also F9)
 where: tutorial, setting up, picture 003
 did: nothing, only looked at my first hand
 expected: a number on a card to be about that card; the pile already says x4 at its foot
 saw: "+3" on the Basic Energy card. I guess it is the "3 more for you" of picture 003-2, but those three need not be Energy
 **looked up:** mended in 4e1e86bb42: a card's back and "+3" stand beside the hand, not on a card
+**looked up:** F9: the same: a card's back and "+1" beside the hand, and pointing at it says why
+
+### ~~Y2 UNFINISHED: two of the four cards offered first came as plain yellow boxes without a picture~~
+where: tutorial, turn 1, picture 011
+did: pressed the red Ability "Tandem Unit"
+expected: four cards to choose from
+saw: Iron Hands ex, an empty yellow box, Miraidon ex, an empty yellow box; at the next look (012) the pictures were there
+**looked up:** mended with the landing after 9de8b8806f: the pictures of both decks are fetched by turns, so the first tray has its own
 
 ### ~~Y3 WRONG: the large card that comes up when I rest on a card lies over the tutorial's sentence~~
 where: tutorial, turn 1, picture 012
 did: rested on Iron Thorns ex in the choice
 expected: to read the card and still see what the tutorial asks
 saw: "... and they come straight to your Bench."; the words "Take two," and my Prize cards are covered
-**looked up:** handed to the frame's builder: the card that is read lies over the tutorial's sentence
+**looked up:** mended by the frame's builder in 601f286900: what is read keeps off the tutorial's sentence
 
 ### ~~Y4 CANNOT TELL: the tutorial stopped in the middle of the match without a word~~
 where: tutorial, turn 3, picture 032
@@ -453,6 +373,63 @@ did: sent in Miraidon ex after Raikou was Knocked Out
 expected: a sixth step or a sentence that the tutorial is done, because the sixth dot had just begun
 saw: the sentence, the six dots and "Skip" are gone, everything on the page is a little larger and in other places, and the match goes on. The four round signs at the lower right (Energy, person, flag, arrows) were never spoken of; I found out by resting on them
 **looked up:** mended in fa04a8e2ab: the last sentence was over with the first press after the Knock Out, sending in a new Pokémon; it stays until a move of the next turn
+
+### ~~Y5 WRONG: the wiki says no Pokemon of the Festival deck is an ex, but I Knocked Out its Fezandipiti ex for two Prize cards~~
+where: wiki, Hints, "Attack twice every turn", picture 065; the match in pictures 035 to 039
+did: read the hint after having played against Festival
+expected: the hint to be true of the deck I had just met
+saw: "None of your Pokémon is an ex, so they usually need six Knock Outs." In the tutorial Festival had Fezandipiti ex on its Bench from turn 1 on
+**looked up:** mended in bac68c8e0f: "Only Fezandipiti ex is worth two Prize cards here."
+
+### ~~Y6 UNFINISHED: the Hints tell how to win with five of the six decks; Charizard, the first in the row and the one I am to play, has none~~
+where: wiki, Hints, pictures 065 and 067
+did: looked for the way to win with Charizard
+expected: a hint for each deck, as the others have
+saw: Miraidon, Chien-Pao, Dragapult, Festival, Gardevoir, then "What one gets wrong at first"; the place to the right of Gardevoir is empty
+**looked up:** mended in bac68c8e0f: Charizard has its hint, the first in the row
+
+### ~~Y7 UNFINISHED: on the deck's page the heading "Small questions" sticks to the line above it, and the cards' heads are cut off~~
+where: wiki, Decks, Charizard, picture 069
+did: opened my deck to learn how to play it
+expected: some room between the first paragraph and the next heading, and the cards' tops with name and HP
+saw: "have taken." and directly under it "Small questions"; "Charmander", "Charmeleon", "Pidgey" on the pictures are cut through or gone at the upper edge. The one question there is how to beat this deck, not how to play it
+**looked up:** the pictures mended in bac68c8e0f: they begin under the name; the room over "Small questions" is the wiki's own
+
+### ~~Y8 UNFINISHED: the answer under "What does Rare Candy do, and when can I play it?" is only the first sentence of the card and answers neither half~~
+where: wiki, search field, picture 072
+did: typed "rare candy"
+expected: an answer, as the question below it has one ("In your second turn if you can: ...")
+saw: "Choose 1 of your Basic Pokémon in play.", twice, once under the card's name and once as that answer, without a sign that more follows
+**looked up:** mended in bac68c8e0f: the first sentence says what the card does and when, for nine cards
+
+### ~~Y10 UNFINISHED: the words on the button "Use Concealed Cards" do not fit into it~~
+where: match 2, turn 2, picture 137
+did: pressed the red Ability "Concealed Cards" of Radiant Greninja
+expected: room around the words, as on "Use Artazon" (picture 079)
+saw: three lines in the blue button, the first and the last touching its upper and lower edge
+**looked up:** mended in bac68c8e0f: a long name stands without "Use"
+
+### ~~Y11 WRONG: the round orange number that counts the damage of Hail Blade lies on a card of my hand~~
+where: match 2, turn 3, picture 152
+did: pulled "Hail Blade" onto Gardevoir ex, with two cards in my hand
+expected: the number on a free place
+saw: the orange "0" over the upper right corner of Fezandipiti ex, on its name and HP; with one card in hand (picture 140) it stood free
+**looked up:** mended in bac68c8e0f: the number stands between the two it is about
+
+### ~~Y12 WRONG: the end page tells the wrong half of my last attack~~
+where: match 2, end page, picture 169
+did: hit Scream Tail (90 HP) and Munkidori (160 HP) with Moonlight Shuriken; Scream Tail was Knocked Out and gave the last Prize card
+expected: the blow that won, as after the tutorial: "You attack with Photon Blaster: 220 damage, and Thwackey is Knocked Out"
+saw: under "You took your last Prize card" stands "You hit their Munkidori: 90 damage". Munkidori was not Knocked Out; Scream Tail is not named
+added to 12, picture 171: "What happened" does the same. "1 Prize card taken, 0 left" and "Gone: Scream Tail" stand under the line of Munkidori, not under "Scream Tail is Knocked Out"
+**looked up:** mended in bac68c8e0f, with a test: an attack is told with all whom it hit and who was Knocked Out by it
+
+### ~~Y13 CANNOT TELL: the laurel says I won all my matches, though I lost one of three~~
+where: match 2, end page, picture 170
+did: rested on the laurel with the 2 under the button
+expected: my tally of the tutorial, match 1 and match 2, as the three balls beside it show it
+saw: "2 won in a row on Regular, 2 at best. 2 of 2 won in all." I suppose "in all" means on Regular only. This note, too, lies over the button "Again on Regular" (see 9)
+**looked up:** mended by the frame's builder in 601f286900: "On Regular: 2 won, 0 lost. 2 won in a row."
 
 ### ~~R1 WRONG: the text about a deck is cut off with three dots~~
 where: first page, picture 002
@@ -469,6 +446,44 @@ did: held the finger on the other side's Bloodmoon Ursaluna ex
 expected: a number or a sign, as the attack below it shows five signs
 saw: "Blood Moon used by this Pokémon costs Colorless less for each Prize card your opponent has taken."
 **looked up:** mended in 4e1e86bb42: "costs 1 Colorless Energy less"; the sign printed on the card had become a bare word
+
+### ~~R6 WRONG: the sign "Attack once more" lies over the cards in my hand~~
+where: match 1, turn 2, picture 056
+did: attacked once with Do the Wave while Festival Grounds was in play
+expected: a hint that does not cover cards
+saw: "Attack once more" covers the names of Buddy-Buddy Poffin and Festival Grounds in the hand
+**looked up:** mended in 02d497f25c; upright in bac68c8e0f: the strip says it and nothing lies on the hand
+
+### ~~R8 WRONG: the round signs move up and lie on the number of the other side's discard pile~~
+where: match 1, turn 5, picture 075
+did: tapped an ability, so that two buttons stood at the bottom right
+expected: signs and numbers to stay apart
+saw: the person sign covers the "24" under their discard pile almost wholly
+Again in match 1, turn 6, picture 084 (Dragapult ex on their Bench): no X, and the last line is cut through.
+**looked up:** mended in 4e1e86bb42 and bac68c8e0f: the button keeps its height, and their discard pile stands higher
+
+### ~~R9 CANNOT TELL: whether I must put a second Pokémon on the Bench before the match~~
+where: match 2, setting up, picture 096
+did: put Miraidon ex into the active place
+expected: words that say I may, since "Ready" can be pressed already
+saw: "Put Pokémon on your Bench." as an order; the sign also lies half over my deck
+(This line belongs to 7:) Cleared up in match 2, turn 1, pictures 098 and 100: while the finger still rests the panel has no X; once the finger is lifted it is laid out anew, wider, with an X and the whole "Wiki" button.
+**looked up:** mended in bac68c8e0f: "You may put more Pokémon on your Bench."; on a phone held sideways it stands in the strip
+
+### ~~R10 WRONG: the "+1" for an Energy on Raikou lies half under the HP label of the card below~~
+where: match 2, turn 5, picture 129
+did: gave the Energy found by Electric Generator to Raikou in the upper row of the Bench
+expected: to read how many Energy go there
+saw: "+1" cut through by the label "280" of Iron Hands ex
+**looked up:** mended in bac68c8e0f: "+1" stands at the top of the card
+
+### ~~R11 WRONG: "put up to 2" is said while only one can be chosen~~
+where: match 2, turn 7, pictures 136 and 137
+did: used Tandem Unit with four Pokémon on the Bench and pressed Iron Thorns ex, then Miraidon ex
+expected: two marks, as the heading reads "Tandem Unit: put up to 2 Lightning Pokémon on your Bench"
+saw: the first mark went away when I pressed the second card; the page does not say that only one place is free
+Again in match 2, turn 8, picture 147: "Energy Switch: move which Energy?" covers the upper half of the hand card, its name too.
+**looked up:** mended in bac68c8e0f: "put a Lightning Pokémon on your Bench" where one place is left
 
 
 ## After each fight
