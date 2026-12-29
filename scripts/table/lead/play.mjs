@@ -298,6 +298,39 @@ const finish = async (m, s) => {
   if (await unmoved(s) && make.ends.to.length && await done.count()) { await tapOn(done.first()); await wait(900) }
 }
 
+// ---------------------------------------------------------------- the first hands
+/** What lies over the big button where a finger would press it: its middle and near its corners; null where nothing does. */
+const over = () => page.evaluate(() => {
+  const e = [...document.querySelectorAll('.t-controls .t-end')].find((b) => b.getBoundingClientRect().width), r = e?.getBoundingClientRect()
+  if (!r) return null
+  for (const [a, b] of [[.5, .5], [.12, .25], [.88, .25], [.12, .75], [.88, .75]]) {
+    const at = document.elementFromPoint(r.left + r.width * a, r.top + r.height * b)
+    if (!at || !(e.contains(at) || at.contains(e))) return at ? `.${String(at.className?.baseVal ?? at.className).split(' ')[0]}` : 'the edge of the window'
+  }
+  return null
+})
+/** The fullest first hands of thirty deals, all decks and both seats, are looked at and left: six cards with many words lay over "Keep this hand", and the match could not
+ * begin (Nine Fires on a phone held sideways, 2026-12-29). FIRST=0 leaves it out. */
+const looksAt = Number(process.env.FIRST ?? 3)
+if (!FILM && !process.env.MATCH && looksAt) {
+  const deals = await page.evaluate(async ({ game, seed }) => {
+    const all = await (await fetch('/api/table/games')).json(), own = (all.games ?? all).find?.((g) => g.id === game)?.decks?.map((d) => d.id) ?? [undefined], out = []
+    for (let i = 0; i < 30; i++) {
+      const asked = { game, level: 'regular', seed: seed + 100 + i, ...(own[i % own.length] ? { deck: own[i % own.length] } : {}) }
+      const p = await (await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(asked) })).json(), b = p.steps?.at(-1)?.board
+      const words = (b?.you?.hand ?? []).map((id) => String(b.cards?.[id]?.text ?? '').length)
+      if (p.id) out.push({ id: p.id, said: `${asked.deck ?? 'the first deck'}, deal ${asked.seed}`, full: words.length * 1000 + Math.max(0, ...words) })
+    }
+    return out
+  }, { game, seed: Number(seed) })
+  for (const { id: first, said } of deals.sort((a, b) => b.full - a.full).slice(0, looksAt)) {
+    await page.goto(`${base}/play/${first}`); await page.waitForSelector('.t-controls .t-end', { timeout: 20000 }).catch(() => null); await wait(2600)
+    const lies = await over()
+    if (lies) { tell(`${lies} lies over the button of the first hand (${said})`); await shot(`play-${game}-${size}-first`) }
+  }
+  await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play', { timeout: 20000 })
+}
+
 // ---------------------------------------------------------------- the match
 let n = 0, before = '', s = null
 const laidDown = `${process.env.HANDS ?? `${homedir()}/hands`}/lines/${process.env.MATCH}.json`, line = existsSync(laidDown) ? JSON.parse(readFileSync(laidDown)) : [] // near_end.py
