@@ -151,7 +151,8 @@ class Minecraft(TableGame):
             "turn": w.turn // 2 + 1, "active": "you" if w.me == me else "foe",
             "clock": {"now": "night" if dark else "day", "next": "day" if dark else "night", "turns_until_next": first - w.turn,
                       "coming": ["night" if C.night_at(w, w.turn + n) else "day" for n in range(8)],
-                      "fog": w.turn < w.fog, "fog_lifts_in": max(0, w.fog - w.turn), "blood_moon": C.blood(w)},
+                      "fog": w.turn < w.fog, "fog_lifts_in": max(0, w.fog - w.turn), "blood_moon": C.blood(w),
+                      "rush": w.rush == w.turn},  # the one turn in which monsters of whoever played the Blood Moon act as they come
             "lanes": [{"name": name, "lit": C.lane_lit(w, n), "torch": w.torch[n], "room": C.LANE_ROOM,
                        "you": ground(me, n), "foe": ground(1 - me, n)} for n, name in enumerate(C.LANES)],
             "you": side(me), "foe": side(1 - me),

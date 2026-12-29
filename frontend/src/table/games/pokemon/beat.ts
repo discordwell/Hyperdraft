@@ -14,6 +14,11 @@ const goesOn = (raw: unknown, b: PkBeat, beats: readonly unknown[] = []) => { co
 const ASIDE = { cards: 1.25, strike: 0.7, counters: 0.7, heal: 0.6 };
 /** A blow at one of yours stands until it has been felt, however long their turn has been. */
 const FALLS_ON_YOU = 1.4;
+/** Who is Knocked Out by it breaks while the blow is still in the air. */
+const BREAKS = { theirs: 0.55, yours: 0.75 };
+/** So long the table belongs to one that is Knocked Out, and longer to one that is worth two Prize cards. */
+const OUT = 1.45, OUT_GREAT = 1.9;
+const breaksIt = (raw: unknown, b: PkBeat, beats: readonly unknown[] = []) => { const next = beats[beats.indexOf(raw) + 1] as PkBeat | undefined; return b.kind === 'damage' && next?.kind === 'ko' && next.on === b.on; };
 
 /** An Ability of yours from the third time on in a match (theirs: `USED` in pace.ts), and each damage counter that you have laid out: they leave together (`volley` in Fx.tsx). */
 const KNOWN = 0.5, VOLLEY = 0.05;
@@ -51,7 +56,8 @@ export function beat(raw: Record<string, unknown>, board: PokemonBoard, step?: P
   const begins = b.kind === 'first' ? BEGINS.first : b.kind === 'mulligan' ? BEGINS[goesOn(raw, b, step?.beats) ? 'then' : 'shown'] : b.kind === 'draw' && board.turn === 0 ? BEGINS.deal : undefined;
   const lasts = begins ?? (b.kind === 'strike' ? (still() ? 0.2 : aside ? Math.min(ASIDE.strike, strike) : strike)
     : aside ? (b.kind === 'draw' ? undefined : b.kind === 'counters' ? ASIDE.counters : b.kind === 'heal' ? ASIDE.heal : b.arts?.length ? ASIDE.cards : undefined)
-      : falls ? FALLS_ON_YOU : b.kind === 'counters' && b.by ? (board.ask?.lay?.each ? VOLLEY : 0.4) : (b.kind === 'ko' || b.kind === 'prize') && !still() ? 1.6 : undefined);
+      : breaksIt(raw, b, step?.beats) && !still() ? BREAKS[falls ? 'yours' : 'theirs'] : falls ? FALLS_ON_YOU : b.kind === 'counters' && b.by ? (board.ask?.lay?.each ? VOLLEY : 0.4)
+        : b.kind === 'ko' && !still() ? ((board.cards[b.on ?? '']?.prizes ?? 1) > 1 ? OUT_GREAT : OUT) : b.kind === 'prize' && !still() ? 1.6 : undefined);
   return {
     ...raw, kind: b.kind, set, says: says(b, board, step), ...(b.kind === 'mulligan' && { by: b.seat }), ...(last && { last }), ...(aside && { aside }), ...(from && { struck_by: from.by, type: from.type }),
     ...(lasts !== undefined && { lasts }), ...(b.kind === 'strike' && { acts: true, down: true }),

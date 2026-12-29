@@ -74,7 +74,7 @@ def _steps_in(sea: Sea, id_: str) -> bool:
 def _next(sea: Sea, me: int, side: int, card: Card, boat: Optional[Boat] = None) -> Optional[dict[str, Any]]:
     """What a card that lies there will do by itself when its moment comes next (the start or the end of its side's turn), if nothing
     changes until then: made by doing it on a copy. ``hits``: damage to the Flagship across, ``most`` of it where a dark shape may be a
-    boat or a mine; ``power`` it gains; ``boats`` it launches. A mine: the damage it does to whoever lies at its depth then. None: nothing
+    boat or a mine; ``power`` it gains; ``boats`` it launches, 0 where its depth is full. A mine: the damage it does to whoever lies at its depth then. None: nothing
     with a number."""
     effect = card.on.get("start") or card.on.get("end")
     if effect is None or card.kind == C.MINE:
@@ -92,6 +92,15 @@ def _next(sea: Sea, me: int, side: int, card: Card, boat: Optional[Boat] = None)
     does = {what: n for what, n in found[0].items() if n or (what == "hits" and boat is None)}
     if found[-1]["hits"] > found[0]["hits"]:
         does["most"] = found[-1]["hits"]
+    if boat and not does:  # it would launch one, had it room: its sign went away without a word (F8, 2026-12-29)
+        alone = sea.copy()
+        for other in alone.of(side):
+            if other.id != boat.id and not other.is_flag:
+                del alone.boats[other.id]
+        has = len(alone.of(side))
+        effect(alone, alone.boats[boat.id])
+        if len(alone.of(side)) > has:
+            does["boats"] = 0
     return does or None
 
 

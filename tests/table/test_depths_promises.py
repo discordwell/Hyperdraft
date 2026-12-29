@@ -236,6 +236,16 @@ def test_what_a_card_does_by_itself_next_is_shown_as_it_then_happens():
         assert len(s.of(0)) - boats == 1
 
 
+def test_a_carrier_without_room_says_that_it_launches_none():
+    """Its "+1" went away without a word as six boats lay at the Surface (F8, 2026-12-29)."""
+    s = sea({"Light Carrier": SURFACE})
+    says = lambda: told(s)["cards"]["Light Carrier"].get("next")
+    assert says() == {"boats": 1}
+    for i in range(5):
+        s.put(0, CARDS["Wolf Cub"], SURFACE, f"cub{i}")
+    assert says() == {"boats": 0}
+
+
 @pytest.mark.parametrize("theirs, others, open_, guarded", [
     ("Magnetic Mine", ("Rubber Decoy",), True, True), ("Rubber Decoy", (), False, True), ("Magnetic Mine", (), False, False)])
 def test_a_shot_past_a_dark_shape_says_that_it_may_be_guarded(theirs, others, open_, guarded):
