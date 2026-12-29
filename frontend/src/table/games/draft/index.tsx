@@ -1,10 +1,11 @@
 import { defineGame } from '../../module';
+import { still } from '../../kit/motion';
 import { PACE_MS } from '../../pace';
 import { MagicFace, magic, magicTable, outOf, type MagicBoard } from '../../magic';
 import { standsIn } from '../../magic/Blows';
 import { graveOf } from '../../magic/dead';
 import { great, rising } from '../../magic/rises';
-import { blinks } from '../../magic/strikes';
+import { blinks, byBlow } from '../../magic/strikes';
 import { DoorTop, Picture } from './door';
 import { Ending } from './Ending';
 import { intro } from './intro';
@@ -30,6 +31,7 @@ export default defineGame<MagicBoard>({
   },
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   outOf,
+  ends: (steps) => (still() ? 1300 : byBlow(steps) ? 500 : 1700), // after a blow the loser's side has been falling since it was felt
   drifts: 'heavy', // level, as what goes by a window: the card and its words are one
   // Who makes others sends them out one after the other, and all of them lie there before anything else is done.
   // Who has left and comes back at once stands again.
