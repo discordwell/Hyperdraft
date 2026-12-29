@@ -7,6 +7,7 @@ import { board, button, can, cleared, DEAR, END, laid, later, made, open, page, 
 import { placeOfAnchor } from './anchors';
 import { wornOn } from './Over';
 import WikiPage from './Page';
+import { named } from './Over';
 
 declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
 const card = (id: string, name: string, text: string) => ({ id, name, kind: 'Spell', tiers: [{ cost: '1', worth: 1, text: [{ text }] }] });
@@ -124,4 +125,21 @@ describe('over a match', () => {
     thing.innerHTML = html;
     expect(wornOn(thing)).toBe(worn);
   });
+});
+
+// 29 December 2026, SCP on a phone held sideways: thirteen names lay on one another, and none could be read or pressed.
+it('on a phone only the names that find room are written, and nothing that lies there is lost', () => {
+  const at = (x: number, y: number, w: number, h: number) => Object.assign(document.createElement('div'), { getBoundingClientRect: () => new DOMRect(x, y, w, h) });
+  const page = Object.defineProperty(at(0, 0, 844, 390), 'offsetWidth', { value: 844 }) as HTMLElement;
+  const crowd = Array.from({ length: 13 }, (_, i) => {
+    const el = at(100 + (i % 5) * 44, 150 + Math.floor(i / 5) * 34, 40, 30);
+    page.append(el);
+    return { to: `c:${i}`, kind: 'thing' as const, parts: [[el]], title: `The Quiet Motorcade ${i}`, says: '', wears: '' };
+  });
+  document.body.append(page);
+  const names = (form: 'phone' | 'desk') => named(crowd, page, { w: 844, h: 390, form }, 0.84).filter((t) => t.kind === 'thing').length;
+  expect([named(crowd, page, { w: 844, h: 390, form: 'phone' }, 0.84).map((t) => t.to), names('desk')]).toEqual([crowd.map((t) => t.to), 13]);
+  expect(names('phone')).toBeGreaterThan(1);
+  expect(names('phone')).toBeLessThan(13);
+  page.remove();
 });

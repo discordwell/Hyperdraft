@@ -36,3 +36,6 @@
 /* On a phone on its side the wiki of a thing without a picture stays in sight at the foot of its words, however many they are; beside the name it lay on it (two players of 29 December). */
 @media (max-height: 500px) and (min-width: 701px) { .t-table[data-game=mtg] .t-read[data-pinned]:not(:has(.t-read-face)) .t-read-wiki { position: sticky; bottom: -8px; z-index: 1; justify-self: start; background: #cdbb8f; } }
 @media (max-height: 500px) and (min-width: 701px) { .t-table[data-game=mtg] .t-choice[data-at] { inset: calc(var(--t-strip) + 5px) 0 auto !important; margin: 0 auto !important; max-width: 640px; padding: 15px 8px; } } /* a phone on its side: over their row, for between the two is no room, and your own numbers stay free */
+/* This painting comes with the paper round it (a player, 2026-12-29: a black strip at its left, a pale one at its right). In the wiki: `wiki/dress.css`. */
+.t-painting[src*="/mtg/art/Stormchaser"] { object-view-box: inset(2.2% 5.8% 8.4% 7.6%); }
+@supports not (object-view-box: inset(0)) { .t-painting[src*="/mtg/art/Stormchaser"] { transform: scale(1.18); } }

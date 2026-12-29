@@ -377,7 +377,7 @@ it('a newcomer sees the first hand at once, who begins, and one line of what to 
   const first = (ask: MagicBoard['ask']) => board({ step: ask ? 'mulligan' : 'main1', ask }), told = () => screen.queryByText(/^Drag your creatures/);
   await sit('draft', first(asks('mulligan', 'You begin, and draw no card on that turn.')), [move('keep', 'keep', { label: 'Keep this hand' }), move('mulligan', 'mulligan', { label: 'Draw a new hand' })], {}, false);
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect([told(), screen.getByText('You begin, and draw no card on that turn.'), screen.getByRole('button', { name: /^New hand/ })].every(Boolean)).toBe(true);
+  expect([told(), screen.getByLabelText('You begin, and draw no card on that turn.'), screen.getByRole('button', { name: /^New hand/ })].every(Boolean)).toBe(true);
   expect([...document.querySelectorAll('.dr-lamp[data-lit]')].map((e) => e.closest<HTMLElement>('[data-who]')!.dataset.who)).toEqual(['you']);
   then('keep', first(null), { by: 'you' }, [move('pass', 'pass')]);
   fireEvent.click(screen.getByRole('button', { name: 'Keep this hand' }));

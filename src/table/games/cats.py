@@ -203,8 +203,11 @@ class Cats(TableGame):
         held = len([c for c in h.hand[1 - me] if not h.seen[me] >> c & 1])
         cards["foe_unseen"] = {"name": "Behind the hedge", "kind": "place", "key": "hedge",
                                "text": _still(h, unknown, held), "number": held}
-        for key, (name, text) in (("stake", _stake(h, me)), ("basket", _basket(h, me)), ("clock", _clock(h))):
+        for key, (name, text) in (("stake", _stake(h, me)), ("basket", _basket(h, me)), ("clock", _clock(h)), ("lamp", _lamp(h, me))):
             cards[key] = {"name": name, "kind": "sign", "key": key, "text": text}
+        if covered(h, me):
+            cards["blanket"] = {"name": "Somebody under a blanket", "kind": "sign", "key": "blanket",
+                                "text": "A Sneaky cat leads unseen. Nobody knows who it is until you have answered: it is one of the faces beside it."}
         trick = self._trick(h, me, show)
         if trick and trick["blanket"] and trick["lead"] and "answer" not in trick and not covered(h, 1 - h.leader):
             cards[trick["lead"]]["breed_text"] = "Leads under a blanket, but " + ("they saw it in your hand, so they know it." if h.leader == me else "you saw it in their hand, so you know it.")
@@ -551,6 +554,14 @@ def _basket(h: E.House, me: int) -> tuple[str, str]:
     brings = next((h.cats[c].name for c in h.hand[me] if h.phase != E.OVER and h.cats[c].power.brings), None)
     unless = f", unless {brings} brings one" if brings else ""
     return "Your basket", f"{'This one stays' if stay == 1 else f'These {_many(stay).lower()} stay'} in the basket{unless}." if stay else "Your basket is empty."
+
+
+def _lamp(h: E.House, me: int) -> tuple[str, str]:
+    """The lamp of a house burns while it leads, and at the end in the one that has won."""
+    if h.phase == E.OVER:
+        return "The lamps", "At the end the lamp burns in the house that has won."
+    who, whose = ("you", "your") if h.leader == me else ("they", "their")
+    return f"{who.capitalize()} lead this round", f"The lamp burns in the house that leads: {who} play first and name the place. On a tie {whose} cat wins."
 
 
 def _clock(h: E.House) -> tuple[str, str]:

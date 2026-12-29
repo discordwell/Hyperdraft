@@ -82,8 +82,9 @@ function Deck({ at }: { at: Rect }) {
 }
 
 function Gone({ at }: { at: Rect }) {
-  const { board } = usePlay<Scp>(), n = board.you.graveyard.length;
-  return <div className="scp-own-pile" style={box(at)} data-say={SAYS.gone('Your', n)}><Pile of="you.graveyard" label="Your thrown-away cards"><span className="scp-bare" data-own-touch="" data-say={SAYS.gone('Your', n)}><Sign is="gone" />{n}{n > 0 && <Painting className="scp-none" art={null} width={10} />}</span></Pile></div>;
+  const { board, table, hold, aimed } = usePlay<Scp>(), n = board.you.graveyard.length, id = hold?.source;
+  const job = !!id && board.cards[id]?.kind === 'job' && table.moves.some((m) => m.source === id && m.kind === 'play' && m.placement === null && !m.targets.length && m.why_not === null); // where a job goes once it is done
+  return <div className="scp-own-pile" data-awaits={job ? (aimed?.source === id && aimed?.kind === 'play' ? 'now' : '') : undefined} style={box(at)} data-say={SAYS.gone('Your', n)}><Pile of="you.graveyard" label="Your thrown-away cards"><span className="scp-bare" data-own-touch="" data-say={SAYS.gone('Your', n)}><Sign is="gone" />{n}{n > 0 && <Painting className="scp-none" art={null} width={10} />}</span></Pile></div>;
 }
 
 /** On a card a finger has lifted, when it needs no target: only the cells are lit, and there it would be laid as a lie. */

@@ -1,7 +1,7 @@
 /** The packs going round: tear one open, take two, hand on the rest, and watch what comes from the other side. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { isAside } from '../../../aside';
-import { MagicFace, Pip } from '../../../magic';
+import { Cost, MagicFace, Pip } from '../../../magic';
 import { Back, Booster, Cloth, Disc, PeopleDefs, Person, Tag } from '../car';
 import { say } from '../../../audio';
 import { Theirs } from './Theirs';
@@ -332,7 +332,7 @@ function Pack({ run, taken, phone, told }: { run: Picking; taken: string[]; phon
         <div className="dr-thumbs">
           {left.map((n, i) => (
             <button key={n} {...asCard(n)} {...meant(n)} type="button" aria-current={i === at} onClick={() => leafTo(i)}>
-              <MagicFace id={n} card={run.cards[n]} size="tiny" />
+              <MagicFace id={n} card={run.cards[n]} size="tiny" /><Cost of={run.cards[n].cost} />
             </button>
           ))}
         </div>
@@ -354,7 +354,7 @@ function Mine({ run, taken, phone, sealed, meant, children }: { run: Picking; ta
   return (
     <div className="dr-mine" data-drop="mine" data-meant={meant ? '' : undefined} data-over={carried?.over === 'mine' ? '' : undefined}>
       <Slices names={names} cards={run.cards} fresh={serves && plan ? plan.cards : taken} ghost={over} across={!phone} />
-      {plan && <p className="dr-plan" aria-label={plan.name} data-say={`${plan.cards.length} of your cards go together. ${plan.line}`} onPointerEnter={(e) => setServes(e.pointerType === 'mouse')} onPointerLeave={() => setServes(false)}><Tag>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} {plan.name} <b>{plan.cards.length}</b></Tag></p>}
+      {plan && <p className="dr-plan" aria-label={plan.name} data-say={`${plan.cards.length} of your cards go together. ${plan.line}`} onPointerEnter={(e) => setServes(e.pointerType === 'mouse')} onPointerLeave={(e) => e.pointerType === 'mouse' && setServes(false)} onClick={() => { setServes(true); setTimeout(setServes, 2600, false); }}><Tag>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} {plan.name} <b>{plan.cards.length}</b></Tag></p>}
       {phone && <div className="dr-heads">{run.around.map((one, k) => <Who key={one.seat} one={one} run={run} sealed={sealed} flip={k === 0} />)}<Way to={run.passing} /></div>}
       {children}
       {!phone && <><Way to={run.passing} /><Who one={near} run={run} sealed={sealed} /></>}

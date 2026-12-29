@@ -7,11 +7,11 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
-from src.engine.hearthstone_core import (CARDS, HERO, KEYWORDS, MINION, POWER, SPELL, WEAPON, Def, Game, Minion, Option,
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, HERO, KEYWORDS, MINION, POWER, SPELL, WEAPON, Def, Game, Minion, Option,
                                          register)
 
 __all__ = ["CARDS", "Game", "Minion", "Option", "form", "hero", "minion", "power", "spell", "token", "trap", "weapon", "foes",
-           "foe_hero", "own_hero", "stones", "chained", "to_ashes"]
+           "foe_hero", "no_room", "own_hero", "stones", "chained", "to_ashes"]
 
 
 def _kw(words: str) -> int:
@@ -74,6 +74,11 @@ def foes(g: Game, me: int) -> list[int]:
 
 def foe_hero(g: Game, me: int) -> int:
     return g.sides[1 - me].hero_id
+
+
+def no_room(g: Game, me: int) -> Optional[str]:
+    """Why a spell that does nothing but summon cannot be played: it was taken together with its mana, and nobody came (a player, 2026-12-29)."""
+    return "Your side is full" if len(g.sides[me].board) >= BOARD_MAX else None
 
 
 def own_hero(g: Game, me: int) -> int:

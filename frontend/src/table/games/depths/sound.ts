@@ -486,6 +486,7 @@ function boatsMove(before: DepthsBoard, after: DepthsBoard, fall: boolean): Cue[
 export default {
   voices,
   rooms,
+  music: () => import('./music'),
   room(at) {
     if (!('board' in at)) return ['quay'];
     if (at.page === 'end') return [at.won ? 'quay' : 'under']; // who has won comes up for air

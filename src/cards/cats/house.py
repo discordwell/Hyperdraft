@@ -251,10 +251,10 @@ class Loud(Power):
 
 
 class EatsNextDoor(Power):
-    says = "{rosette}When he wins, you may send both cats to eat {dish:to theirs}at their bowl."
-    theirs = "{rosette}When he wins, they may send both cats to eat {dish:to}at your bowl."
+    says = "{rosette}When he wins, you may send all you take home to eat {dish:to theirs}at their bowl."  # not "both cats": a heavy one stays with its owner (a player, 2026-12-29)
+    theirs = "{rosette}When he wins, they may send all they take home to eat {dish:to}at your bowl."
     short = "Wins: send both to their bowl"
-    offers = ("Send {both} to their bowl", "Take them home")
+    offers = ("Send {both} to their bowl", "Take {both} home")
 
     def asks(self, h, t):
         home = [cat for cat in (t.best, t.other) if (h.where(cat) or (None,))[0] == t.winner]  # one may have run off
