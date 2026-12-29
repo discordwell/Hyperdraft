@@ -23,7 +23,8 @@ PLACE = {1: "low_country", 2: "steerworks", 3: "over_the_moon"}
 # sky, floor: the painting and which band of it. foot: how much of the near country's foot runs through between its things, px,
 # and from where on the sheet that is taken; lift: how much more of it lies under all that stands there, px; whole: its two rows are one
 # building, and meet; hill: how far the far country is lifted over what is near, px; out: boxes on the sheet that are painted out;
-# orb: a painting of its own for what hangs in the sky, in the moon's place. near, far: how high its tallest thing stands over the rail at most, px. mist: how much
+# orb: a painting of its own for what hangs in the sky, in the moon's place;
+# cheese: its yellow stays yellow; smokes: smoke rises off its near country. near, far: how high its tallest thing stands over the rail at most, px. mist: how much
 # of the sky's own low colour lies over near and far. small, big: cells of the ground's sheet that lie about on it.
 LANDS = {
     "bottoms": dict(act=1, sky=("a1a.skies", 0), floor=("a1a.floors", 0), near=300, far=96, mist=(.20, .10), foot=34, small=(0, 1, 2), big=(3,), moons=[(330, 262, .8)], ),
@@ -36,9 +37,9 @@ LANDS = {
     "mill": dict(act=2, sky=("a2.skies", 1), floor=("a2a.floors", 1), near=313, far=230, mist=(.0, .30), whole=True, small=(4, 5, 6), big=(7,), says=dict(tall=True, bare=True)),
     "baggage": dict(act=2, sky=("a2.skies", 2), floor=("a2b.floors", 0), near=290, far=130, mist=(.07, .26), small=(8, 9, 10), big=(11,)),
     "models": dict(act=2, sky=("a2b.skies", 0), floor=("a2b.floors", 1), near=280, far=110, mist=(.15, .10), small=(12, 13, 14), big=(15,), moons=[(320, 150, 1.9)]),
-    "leftovers": dict(act=2, sky=("a2b.skies", 1), floor=("a2c.floors", 0), near=290, far=70, mist=(.05, .0), out=[(955, 368, 1315, 598)], small=(16, 17, 18), big=(19,)),
+    "leftovers": dict(act=2, sky=("a2b.skies", 1), floor=("a2c.floors", 0), near=290, far=70, mist=(.05, .0), smokes=True, out=[(955, 368, 1315, 598)], small=(16, 17, 18), big=(19,)),
     "casts": dict(act=2, sky=("a2b.skies", 2), floor=("a2c.floors", 1), near=240, far=66, mist=(.04, .26), small=(20, 21, 22), big=(23,), moons=[(-420, 262, .9), (0, 262, .9), (420, 262, .9)]),
-    "moonback": dict(act=3, sky=("a3.skies", 0), floor=("a3a.floors", 0), near=270, far=120, mist=(.04, .14), foot=22, small=(0, 1, 2), big=(3,), moons=[(330, 226, .86)], orb="world"),
+    "moonback": dict(act=3, sky=("a3.skies", 0), floor=("a3a.floors", 0), near=270, far=120, hill=52, mist=(.04, .10), foot=22, small=(0, 1, 2), big=(3,), moons=[(500, 226, .86)], orb="world", cheese=True),
     "frozen": dict(act=3, sky=("a3.skies", 1), floor=("a3a.floors", 1), near=280, far=236, mist=(.05, .16), foot=20, lift=12, out=[(992, 366, 1138, 468), (1000, 468, 1036, 545)], small=(4, 5, 6), big=(7,), says=dict(snow=True)),
     "trestle": dict(act=3, sky=("a3.skies", 2), floor=("a3b.floors", 0), near=296, far=190, mist=(.05, .26), small=(8, 9, 10), big=(11,), track=3, embers=True, out=[(554, 112, 574, 148), (957, 88, 975, 104), (956, 134, 981, 170), (1474, 63, 1496, 112), (759, 400, 777, 430), (1136, 390, 1168, 459)], says=dict(bare=True, giant=True)),
     "rim": dict(act=3, sky=("a3b.skies", 0), floor=("a3b.floors", 1), near=190, far=110, mist=(.04, .16), foot=12, lift=30, small=(12, 13, 14), big=(15,)),
@@ -67,7 +68,9 @@ def painting(name):
 
 
 def sheet(name):
-    im = unorange(painting(f"{name}.sheet").convert("RGBA"))
+    im = painting(f"{name}.sheet").convert("RGBA")
+    # The one yellow thing there is: a slice of the moon.
+    im = im if LANDS[name].get("cheese") else unorange(im)
     return im.resize((W, round(im.height * W / im.width)), Image.Resampling.LANCZOS)
 
 
@@ -267,14 +270,21 @@ def build(land):
         up.alpha_composite(near)
         near = up
     near = misted(near, low, w["mist"][0])
+    if w.get("smokes"):
+        # Smoke that rose off the sheet thins out instead of ending at its edge.
+        a = np.asarray(near, np.float32).copy()
+        a[..., 3] *= ramp(np.arange(near.height) / 34)[:, None]
+        near = pixels(a)
     cuts.strip("near", near, [(10, 6)])
     flames = embers(near) if w.get("embers") else []
     far = misted(joined([tall(far, w["far"]).resize((W, min(far.height, w["far"])), Image.Resampling.LANCZOS)], W - 60, 0), low, w["mist"][1])
     if w.get("hill"):
-        # The far country stands on a hill, over what is near.
-        up = Image.new("RGBA", (far.width, far.height + w["hill"]))
-        up.paste(tuple(np.median(np.asarray(far)[-12:].reshape(-1, 4), axis=0).astype(int)[:3]) + (255,), (0, far.height, far.width, up.height))
-        up.paste(far, (0, 0))
+        # The far country stands on a hill, over what is near. The line its own sheet ended on goes with that.
+        far = far.crop((0, 0, far.width, far.height - 9))
+        ink = tuple(np.median(np.asarray(far)[-12:].reshape(-1, 4), axis=0).astype(int)[:3]) + (255,)
+        up = Image.new("RGBA", (far.width, far.height + w["hill"] + 9), ink)
+        up.paste(Image.new("RGBA", far.size), (0, 0))
+        up.alpha_composite(far)
         far = up
     cuts.strip("far", far, [(3, 2)])
     ground(cuts, *w["floor"], 2)
