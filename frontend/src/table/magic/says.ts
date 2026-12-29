@@ -3,6 +3,12 @@ import type { Move, Who } from '../types';
 import type { Fate } from '../kit/compare';
 import type { Card, Combat, Lane, MagicBoard } from './shape';
 
+const HAPPENS = /^(?:[^\n.,]* — )?(?:When|Whenever|At)\b/;
+/** Of an ability that happens by itself the words that say it, and not the whole of its card: "Flying Whenever Brago deals combat damage ..." ran together and was gone in a third of a second (2026-12-29). */
+export function partOf(text: string): string {
+  const lines = text.replace(/ ?\([^)]*\)/g, '').split('\n').filter((line) => line.trim()), happens = lines.filter((line) => HAPPENS.test(line));
+  return (happens.length ? happens : lines).join('\n');
+}
 /** A life, and what the fight or the move in the hand leaves of it (from the least it can come to, to the most). `open`: they may still block. */
 export function lifeSays(board: MagicBoard, who: Who, then: { least: number; most: number } | null, fight: Combat | null, open = false): string {
   const mine = who === 'you', { life } = board[who], ends = mine ? 'At 0 you lose.' : 'At 0 they lose.';

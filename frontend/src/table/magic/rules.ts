@@ -72,7 +72,7 @@ const MOMENTS: Readonly<Record<string, string>> = { upkeep: 'Their upkeep', draw
 const OWN: Readonly<Record<string, string>> = { upkeep: 'Your upkeep', draw: 'Your draw step', begin: 'Before your attack', attackers: 'Before they block', blockers: 'Before the blows', damage: 'After the blows', end_combat: 'After the fight', end: 'Your end step', cleanup: 'Your end step' };
 
 /** Before the first turn the hands are drawn, kept, and paid for with cards that go to the bottom. */
-const begun = (board: MagicBoard): boolean => board.turn > 0 && board.step !== 'mulligan';
+export const begun = (board: MagicBoard): boolean => board.turn > 0 && board.step !== 'mulligan';
 
 /** What ended it, as either core says it. */
 const LOST: Readonly<Record<string, string>> = { life: 'life ran out', 'Out of life': 'life ran out', 'empty library': 'library ran out', 'Out of cards': 'library ran out' };
@@ -101,7 +101,10 @@ const HURTS = new RegExp([
  * cheap one and had not been asked). With one that can be paid for it is cast at once. */
 const eitherDoor = (all: Move[]): Move[] => all.map((m) => (m.kind === 'cast' && m.placement === 'use:door' && can(m) && all.some((o) => o.kind === 'cast' && o.source === m.source && !o.placement && can(o)) ? { ...m, placement: null } : m));
 
-export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'firstAtOnce' | 'question' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
+/** A word that a text only mentions is explained, but for this one: "another creature or planeswalker" had four lines about what a planeswalker is, with none on the table (2026-12-29). A card that is one says so (`about`). */
+const { Planeswalker: _, ...SPOKEN } = TERMS;
+
+export const magic: Pick<GameModule<MagicBoard>, 'spoken' | 'asksFirst' | 'moves' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'firstAtOnce' | 'question' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
   moves: (all) => eitherFirst(eitherDoor(all)),
   lays,
   between,
@@ -111,6 +114,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' 
     return at !== 'stack' ? undefined : stack[Number(of)]?.by === 'you' ? 'Yours' : 'Theirs'; // a spell on its way is still whose it is
   },
   terms: TERMS,
+  spoken: SPOKEN,
   signs: withSigns,
   says: (card, where) => (where === 'table' || card.token ? [] : isRoom(card) ? ['name', 'line'] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
   about: (card, id, board) => {
@@ -118,7 +122,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' 
     const tapped = card.tapped && !card.keywords?.includes('stays tapped') ? 'Tapped: it cannot be used. It stands up again when its side’s next turn begins.' : undefined;
     const land = has(card, 'Land');
     const far = !!board?.foe.hand.includes(id) && !!card.cost; // a card of their hand that lies open shows its painting only: what it costs and how strong it is stands over its words
-    return { text: far ? `${card.cost}${card.power === undefined ? '' : `  ${card.power}/${card.toughness}`}\n${text}` : text, now: [card.free && 'You may play it for nothing, until this turn ends.', leaves, tapped, wornSays(id, board), heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves ? `${text}\n${leaves}` : far ? text : undefined, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => (card.keywords?.includes(t.toLowerCase()) && !(card.lent && t === 'Goes back')) || (t === 'Planeswalker' && has(card, t))) };
+    return { text: far ? `${card.cost}${card.power === undefined ? '' : `  ${card.power}/${card.toughness}`}\n${text}` : text, now: [card.free && 'You may play it for nothing, until this turn ends.', leaves, tapped, wornSays(id, board), heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves ? `${text}\n${leaves}` : /^Cascade$/.test(text) ? `${text}. ${TERMS[text]}` /* a large empty sheet with one word on it (2026-12-29) */ : far ? text : undefined, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => (card.keywords?.includes(t.toLowerCase()) && !(card.lent && t === 'Goes back')) || (t === 'Planeswalker' && has(card, t))) };
   },
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),

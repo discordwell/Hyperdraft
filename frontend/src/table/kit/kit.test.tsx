@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
 import type { Beat, Board, Move, Step } from '../types';
 import { AskedChoice, Choice } from './Choice';
+import { goesDown } from './carry';
 import { covered, upFrom, type Box } from './clear';
 import { Painting } from './face';
 import { flies } from './flies';
@@ -377,4 +378,14 @@ it('a picture the server refused is asked for again, and is there once the serve
   } finally {
     delete (Image.prototype as Partial<HTMLImageElement>).decode;
   }
+});
+
+// 29 December 2026: a monster that came to the furthest row hung over it half behind the strip, without its head.
+it('what comes down on the table hangs over its place whole, also right under the upper edge', () => {
+  const top = (room: number) => { // of the thing, below the board's upper edge, where it hangs
+    const hangs = goesDown(40, -300, 1.5, 0.6, undefined, { room, tall: 200 }).frames[1], [, y] = String(hangs.translate).split(' ').map(parseFloat);
+    return room + y - ((Number(hangs.scale) - 1) * 200) / 2;
+  };
+  expect(top(10)).toBeGreaterThanOrEqual(0);
+  expect(top(600)).toBeLessThan(600 - 50); // where there is room it is lifted as before
 });

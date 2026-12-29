@@ -1,10 +1,14 @@
 /** What a step of a duel shows, moment by moment: each test names what was seen wrongly, and when (December 2026). */
 import { expect, it } from 'vitest';
 import { played } from '../../beats';
+import { tellingOf } from '../../pace';
+import type { Step } from '../../types';
 import { beat, leaves } from './beat';
+import game from './index';
 import { castOf } from './cast';
 import { isUp } from './held';
 import { duel, step } from './scene.fixture';
+import sound from './sound';
 import { greatest, historyOf } from './Story';
 import { clockOf } from './strike';
 import type { DuelBoard } from './types';
@@ -132,4 +136,25 @@ it('what a wrong guess costs is laid to no card on the last page', () => {
   const at = (life: number) => duel({ j: { ...trap, name: 'Just Desserts' } }, { life }), lost = [{ what: 'guess', who: 'you', card: 'j', said: 'attack', right: false }, { what: 'burn', who: 'you', card: 'j', n: 1500 }, { what: 'hurt', who: 'you', card: 'j', n: 1500 }];
   const burns = [{ what: 'works', who: 'foe', card: 'j' }, { what: 'burn', who: 'you', card: 'j', n: 1000 }, { what: 'hurt', who: 'you', card: 'j', n: 1000 }];
   expect(historyOf([step(at(8000), [], { n: 0 }), step(at(6500), lost, { n: 1 }), step(at(5500), burns, { n: 2 })]).blows.map((b) => [b.much, b.card])).toEqual([[1500, null], [1000, 'j']]);
+});
+
+// 29 December 2026: where they lay face-down cards an attack hung in the dark for 1.2 to 1.5 s and then hit all the same; with nothing to ask it took 0.4 s.
+it('an attack that they let go on lands as soon as one that nobody could answer, and for as long', () => {
+  const at = (more: object = {}, foe: object = {}) => duel({ a: blade, t: { ...blade, name: 'Wall' } }, { monsters: ['a'] }, { monsters: ['t'], ...foe }, more), after = at({}, { monsters: [null], grave: ['t'], life: 7400 });
+  const goes = { what: 'attack', who: 'you', card: 'a', target: 't' }, blow = [{ what: 'clash', card: 'a', target: 't', attack: 1600, against: 1000, to_attacker: 0, to_target: 600 }, { what: 'destroy', who: 'foe', card: 't' }, { what: 'hurt', who: 'foe', n: 600, card: 'a' }];
+  const deed = { by: 'you', kind: 'attack', source: 'a', targets: ['t'] }, asked = at({ moment: { asked: 'foe', kind: 'attack', by: 'you', cards: ['a'], target: 't' } } as object);
+  const time = (steps: Step<DuelBoard>[]) => steps.slice(1).map((_, i) => tellingOf(steps, i + 1, game, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 })).map((t) => ({ all: [t.before, t.stands, ...t.beats], still: t.still }));
+  const first = step(at(), [], { n: 0, by: null });
+  const [alone] = time([first, step(after, [goes, ...blow], { ...deed, n: 1 })]), [tries, lets] = time([first, step(asked, [goes], { ...deed, n: 1 }), step(after, blow, { n: 2, by: 'foe', kind: 'pass', source: null, targets: [] })]);
+  const ms = (parts: number[]) => parts.filter((p) => p > 0).map((p) => Math.round(p * 1300));
+  expect(ms([...tries.all, ...lets.all])).toEqual(ms(alone.all));
+  expect(ms(alone.all)[0]).toBeLessThan(150);
+});
+
+// 29 December 2026: their attackers flew in without a sound, a card that Raiza sent back whirled away in silence, and the first one heard of either was too late.
+it('whoever of theirs sets out to strike is heard, and so is a card that is swept off the court', () => {
+  const before = duel({ a: blade, t: blade }, { monsters: ['t'] }, { monsters: ['a'] }), hears = (beat: Told, by = 'foe') => sound.hears!({ is: 'beat', step: step(before, [beat], { by, kind: 'attack', source: 'a' }), beat, before, after: before, theirs: by === 'foe', usual: [] } as unknown as Parameters<NonNullable<typeof sound.hears>>[0]);
+  expect(hears({ what: 'attack', who: 'foe', card: 'a', target: 't' })?.map((cue) => cue.voice)).toEqual(['setsout']);
+  expect(hears({ what: 'attack', who: 'you', card: 't', target: 'a' }, 'you') ?? []).toEqual([]); // yours you have let go of yourself
+  expect(hears({ what: 'bounce', who: 'you', card: 't', to: 'deck' })?.map((cue) => cue.voice)).toEqual(['whisked']);
 });

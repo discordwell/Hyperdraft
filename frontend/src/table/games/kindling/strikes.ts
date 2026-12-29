@@ -1,27 +1,35 @@
 /** The painted strikes: one for each thing that flies, and a large one for each light the vast strike with. A strike without a painting is drawn (`sprites.tsx`). */
-import { BLOWS, type Sprite } from './blows';
+import { BLOWS, type Sprite, type Thrown } from './blows';
 import type { Card, Light } from './types';
 
 const PAINTED = Object.fromEntries(Object.entries(import.meta.glob<string>('./strikes/*.webp', { eager: true, query: '?url', import: 'default' })).map(([path, url]) => [path.slice('./strikes/'.length, -'.webp'.length), url]));
 
-/** What strikes with a painting that is not its own: for good, where it is the same thing; and until its own is painted, where a flat sign beside the painted ones
- * looks poorer than the nearest of them (the lead, 2026-12-29). One that has a painting of its own by its name uses that. */
-const SAME: Partial<Record<Sprite, string>> = { rain: 'drop', needle: 'thorn', paw: 'claws', lash: 'claws' };
-const STANDS_IN: Partial<Record<Sprite, string>> = { sun: 'ember', wave: 'drop', petal: 'leaf', note: 'leaf', blade: 'claws', jaw: 'claws' };
+/** What strikes with a painting that is not its own: for good, where it is the same thing; and where a flat sign beside the painted ones looks poorer than the nearest of
+ * them (the lead, 2026-12-29). One that has a painting of its own by its name uses that. */
+const SAME: Partial<Record<Sprite, string>> = { rain: 'drop', needle: 'thorn', paw: 'claws', lash: 'blade' };
+const STANDS_IN: Partial<Record<Sprite, string>> = { petal: 'leaf', note: 'leaf' };
 const nameOf = (of: Sprite): string | undefined => [of, SAME[of], STANDS_IN[of]].find((name) => name && PAINTED[name]);
 export const painted = (of: Sprite): string | undefined => PAINTED[nameOf(of) ?? ''];
 
 /** What a painted thing does as it lands. */
-export type Kind = 'ember' | 'drop' | 'gear' | 'leaf' | 'claws' | 'moon' | 'puff' | 'root' | 'scythe';
-const KIND: Record<string, Kind> = { ember: 'ember', sun: 'ember', drop: 'drop', wave: 'drop', gear: 'gear', coin: 'gear', leaf: 'leaf', petal: 'leaf', feather: 'leaf', root: 'root', puff: 'puff', scythe: 'scythe', claws: 'claws', blade: 'claws', jaw: 'claws', moon: 'moon' };
-/** The drops are painted as rain: blood and poison are the same in another colour. The cloud is painted as night: steam and forgetting are paler. */
-const TINT: Record<string, string> = { '#c22a45': 'hue-rotate(143deg) saturate(1.25)', '#a273ea': 'hue-rotate(52deg)' };
-const PALER: Record<string, string> = { '#f4f6f8': 'grayscale(1) brightness(3.6) contrast(.55)', '#8a94b8': 'saturate(.4) brightness(1.7)' };
-/** Whether `Strike` draws it: it has a painting, and that has a way to land. */
-export const isPainted = (of: Sprite): boolean => !!KIND[nameOf(of) ?? ''];
+export type Kind = 'ember' | 'drop' | 'gear' | 'leaf' | 'claws' | 'moon' | 'puff' | 'root' | 'scythe' | 'blade' | 'sun' | 'ring' | 'web' | 'wave' | 'jaw' | 'thorn';
+const KIND: Record<string, Kind> = {
+  ember: 'ember', drop: 'drop', gear: 'gear', coin: 'gear', leaf: 'leaf', petal: 'leaf', feather: 'leaf', claws: 'claws', moon: 'moon', puff: 'puff', root: 'root', scythe: 'scythe', blade: 'blade', sun: 'sun', ring: 'ring',
+  web: 'web', wave: 'wave', jaw: 'jaw', thorn: 'thorn',
+};
+/** Of one thing there is one painting: in another hand it has another colour. */
+const TINT: Record<string, string> = {
+  'drop #c22a45': 'hue-rotate(143deg) saturate(1.25)', 'drop #a273ea': 'hue-rotate(52deg)', // blood, and poison; rain is painted
+  'puff #f4f6f8': 'grayscale(1) brightness(3.6) contrast(.55)', 'puff #8a94b8': 'saturate(.4) brightness(1.7)', // steam, and forgetting; night is painted
+  'ring #a273ea': 'hue-rotate(255deg) brightness(1.1)', 'ring #eef1f6': 'saturate(.25) brightness(1.5)', 'ring #ffc531': 'hue-rotate(24deg) brightness(1.3)', 'ring #ff6b2c': 'hue-rotate(10deg) brightness(1.15)',
+  'jaw #6b4aa8': 'hue-rotate(218deg)', 'jaw #8d3b44': 'hue-rotate(-58deg) saturate(1.2)', 'jaw #7f9a7a': 'saturate(.5) brightness(1.2)',
+  'blade #c22a45': 'hue-rotate(-48deg) saturate(1.5) brightness(.8)', 'thorn #a273ea': 'hue-rotate(215deg) brightness(1.2)', 'thorn #3a2f52': 'saturate(.4) brightness(.7)',
+};
+/** Whether `Strike` draws it: it has a painting, and that has a way to land. What bursts out of the enemy is many small things, but for the rings. */
+export const isPainted = ({ sprite, act }: Pick<Thrown, 'sprite' | 'act'>): boolean => !!KIND[nameOf(sprite) ?? ''] && (act !== 'burst' || sprite === 'ring');
 export function strikesAs(of: Sprite, colour: string | undefined): { kind: Kind; tint?: string } {
   const kind = KIND[nameOf(of) ?? ''];
-  return { kind, tint: (kind === 'drop' ? TINT : kind === 'puff' ? PALER : undefined)?.[colour ?? ''] };
+  return { kind, tint: TINT[`${kind} ${colour}`] };
 }
 
 const BY_LIGHT = { ember: 'fire', rain: 'rain', leaf: 'leaf', sun: 'sun', moon: 'moon' } as const satisfies Record<Light, string>;
