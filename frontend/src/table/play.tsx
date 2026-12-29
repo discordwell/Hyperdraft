@@ -1116,7 +1116,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
           note(no.why, no.spot);
         } else if (was?.hand && spot !== null && asksFirst(s.asked.spots.get(spot))) {
           setBy('click');
-          note(BESIDE, POINTER);
+          const why = game.asksFirst!(s.asked.spots.get(spot)![0], s.board);
+          note(typeof why === 'string' ? why : BESIDE, POINTER);
         } else if (spot !== null) {
           letGoOn.current = s.hold.source && under && spot !== thing(under) ? { source: s.hold.source, on: under, n: s.table.step?.n ?? 0 } : null;
           give(spot);

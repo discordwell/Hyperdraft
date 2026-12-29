@@ -80,6 +80,8 @@ def _in_hand(st: State, side: int, id: str, card: Card) -> dict[str, Any]:
         out["hands_on"] = gives  # as it is laid, to another one picks: a cup waits for it there
     if n := _hands_over(card.does):
         out["hands_over"] = n
+    if any(d.op == "fall" and d.who == "target" for d in card.does):
+        out["fells_own"] = True  # it is never one slip away: the page has a skull where it is let go (a new player lost two candles by it, 2026-12-29)
     for a, said in zip(card.attacks, out.get("attacks", ())):
         there = _elsewhere(st, side, b, a)
         said["damage"] = max(0, _counted(st, side, b, a)) if there is None else there
@@ -143,6 +145,8 @@ def _being(st: State, side: int, b: Being, mine: bool, usable: set[tuple[str, in
         out["across"] = turned
     if n := _hands_over(d for p in form.powers for d in p.does):
         out["hands_over"] = n
+    if any(d.op == "swallow" for p in form.powers for d in p.does):
+        out["swallows"] = True
     if grows := [_grows(st, side, b, f, mine) for f in C.forms(st, b)]:
         out["can_become"] = grows
     state = {"asleep": b.asleep, "held": b.stuck, "burns": b.burn, "guard": b.guard, "damage_up": b.rage,
