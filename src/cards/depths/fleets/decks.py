@@ -25,9 +25,9 @@ class Fleet:
 FLEETS: dict[str, Fleet] = {f.id: f for f in (
     Fleet("wolfpack", "Wolfpack", "Find one boat, then fire several of yours at it in one turn. Boats with Pack hit harder with each shot before their own.",
           "They find one of your boats, then fire several of theirs at it in one turn. Boats with Pack hit harder with each shot before their own.", f"{C.ART}pack_leader_u_99.png", C.WOLF_FLAG, (
-        (C.WOLF_CUB, 3), (C.SEA_SCOUT, 3), (C.PACK_RUNNER, 2), (C.COASTAL_RAIDER, 2), (C.ECHO_REPEATER, 2),
-        (C.OLD_CAMPAIGNER, 2), (C.PACK_LEADER, 2), (C.THE_ACE, 2), (C.HAMMERHEAD, 1), (C.LONG_HUNTER, 1),
-        (C.WOLF_ADMIRAL, 2), (C.RELOAD, 2), (C.SATURATION_STRIKE, 2), (C.WOLFPACK_DOCTRINE, 2), (C.PERISCOPE_SWEEP, 2))),
+        (C.WOLF_CUB, 3), (C.SEA_SCOUT, 3), (C.PACK_RUNNER, 2), (C.COASTAL_RAIDER, 3), (C.ECHO_REPEATER, 2),
+        (C.OLD_CAMPAIGNER, 2), (C.PACK_LEADER, 3), (C.THE_ACE, 3), (C.HAMMERHEAD, 1),
+        (C.WOLF_ADMIRAL, 2), (C.RELOAD, 2), (C.SATURATION_STRIKE, 2), (C.WOLFPACK_DOCTRINE, 2))),
     Fleet("silent", "Silent Hunter", "Fire from boats the enemy has not found: they hit harder. Then go dark again.",
           "They fire from boats you have not found: those hit harder. Then they go dark again.", C.PHANTOM.art, C.SILENT_FLAG, (
         (C.LISTENING_POST, 3), (C.STALKER, 3), (C.SNORKEL_BOAT, 2), (C.DIESEL_WHISPER, 3), (C.RUBBER_DECOY, 2),

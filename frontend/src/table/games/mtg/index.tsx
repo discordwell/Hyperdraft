@@ -2,14 +2,15 @@ import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { magic, type Card, type MagicBoard } from '../../magic';
 import { great, rising } from '../../magic/rises';
+import { still } from '../../kit/motion';
 import { PACE_MS } from '../../pace';
-import type { Move } from '../../types';
+import type { Move, Step } from '../../types';
 import { Table } from './Board';
 import { POUR_MS, pours, standsIn } from './comings';
 import { Ending, sewAhead } from './Ending';
 import { aimsOf } from './blows';
 import { Face, beside } from './Face';
-import { PULL, SPELL } from './flights';
+import { PULL, SPELL, UP } from './flights';
 import lesson from './lesson.json';
 import { uses, withSigns } from './manual';
 import { DeckStands, Door } from './Doorway';
@@ -57,7 +58,12 @@ export default defineGame<MagicBoard>({
   modeName: (move, board) => wayOf(move, board.cards[move.source ?? '']) ?? magic.modeName!(move, board),
   aimName: (move) => (move.kind === 'act' ? / on .+?: (.+)$/.exec(move.label)?.[1] : undefined), // "Vivien Reid on their Food (1 of 2): -3: Destroy target artifact"
   // What a spell takes is seen and heard as its card gets there (`Blow.tsx`).
-  lands: (of, has) => (of.kind === 'resolve' ? SPELL.lands : magic.lands!(of, has)),
+  // The one that ends the match waits until the banner of whoever falls is in the middle.
+  lands: (of, has) => {
+    if (of.kind !== 'resolve') return magic.lands!(of, has);
+    const { you, foe } = (of as Partial<Step<MagicBoard>>).board ?? {};
+    return SPELL.lands + (you && foe && Math.min(you.life, foe.life) <= 0 && !still() ? UP : 0);
+  },
   // A creature is woven, a land opens, and who is struck down comes undone, before your turn is called. Their own next deed waits for none of it but the fall,
   // except what the creature itself does as it comes: it is whole when it does it; and what an ability takes, a life or a card out of your hand, is seen to go.
   leaves: (step, before, next) => {

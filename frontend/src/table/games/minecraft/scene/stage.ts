@@ -695,7 +695,7 @@ export class Stage {
     const t = this.now(), whole = LAST_MS.flies + LAST_MS.still + LAST_MS.falls, flies = (ms * LAST_MS.flies) / whole, quiet = calm();
     l.down = t + (quiet ? LAST_HOLD : flies + 30);
     l.brief = !quiet;
-    l.dir = this.wayOf;
+    l.dir = [l.a.at[0] < this.places!.L.cx / U ? -1 : 1, 0]; // back into their own base: the sign of the last page stands before the lanes
     const from = ([x, , z]: P3) => Math.hypot(x - l.a.at[0], z - l.a.at[2]);
     const all = (ids: string[]) => ids.flatMap((k) => (k === id ? [] : this.live.get(k) ?? [])).sort((a, b) => from(a.a.at) - from(b.a.at));
     all(its).forEach((k, i) => { k.down = l.down! + 260 + i * 80; k.dir = this.wayOf; });
@@ -1048,6 +1048,12 @@ export class Stage {
       let tip = 0;
       let nod = 0;
       const squash = [...(a.squash ?? [1, 1, 1])];
+      /** So far down it lies, 0 to 1: over the way it was struck and along its lane, on the ground. Across, a body was longer than a lane is wide, and hung over its edge (29 December 2026). */
+      const lays = (g: number) => {
+        tip = (l.dir[0] < 0 ? 1 : -1) * g * 84;
+        yaw *= 1 - 0.86 * g;
+        up = a.up * (1 - g) + ((extentOf(fig).thick / 2 + 1) / U) * size * Math.sin((g * 84 * Math.PI) / 180);
+      };
       const moving = t - l.moved < l.takes;
       if (moving && t >= l.moved && a.as !== 'thing') { how = 'walk'; up += Math.abs(Math.sin((t - l.moved) / 48)) * 0.06; }
       const age = t - l.born;
@@ -1101,7 +1107,7 @@ export class Stage {
         const k = (t - l.gone) / (a.as === 'thing' ? BREAKS : fallsFor(this.pace));
         if (k >= 1) { this.live.delete(id); continue; }
         if (l.leaves) up += l.leaves === 'up' ? k * k * 1.8 : -ease(k) * 1.5;
-        else if (a.as !== 'thing' && l.down === undefined) tip = Math.min(1, k / LIES) ** 2 * 84 * (l.dir[0] < 0 ? 1 : -1); // over, the way it was struck; or it lies there already
+        else if (a.as !== 'thing' && l.down === undefined) lays(Math.min(1, k / LIES) ** 2); // or it lies there already
         if (l.leaves !== 'down') fade = Math.min(fade, a.as === 'thing' ? 1 - k : l.killed && t < l.down! + TOPPLES ? 1 : (1 - k) / (1 - LIES)); // not before it lies there
       }
       if (l.act) {
@@ -1182,11 +1188,7 @@ export class Stage {
         if (a.as !== 'thing') tip += (l.dir[0] < 0 ? 1 : -1) * gives * (4 + l.force * 14);
         press(squash, (since < HOLD ? 1 : 1 - k) * l.force * 0.14);
       }
-      if (l.down) { // falls slowly at first, and stays
-        const k = Math.min(1, Math.max(0, (t - l.down) / (l.killed ? TOPPLES : SINKS)));
-        tip = (l.dir[0] < 0 ? 1 : -1) * (k ** 2.2) * 84;
-        up *= 1 - k;
-      }
+      if (l.down) lays(Math.min(1, Math.max(0, (t - l.down) / (l.killed ? TOPPLES : SINKS))) ** 2.2); // slowly at first, and stays
       const joy = l.cheers === undefined ? -1 : (t - l.cheers) / 340;
       if (joy >= 0 && how === 'sit') how = 'stand';
       if (joy >= 0 && joy < 4 && !calm()) up += Math.abs(Math.sin(joy * Math.PI)) * (0.42 - a.weight * 0.16);

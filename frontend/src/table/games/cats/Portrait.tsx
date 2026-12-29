@@ -6,14 +6,13 @@ import { moves } from './act';
 import type { Layout } from './layout';
 import { panOf } from './scene';
 
-/** The heads that have a painting (`assets/card_art/cats/won`). */
-const PAINTED: ReadonlySet<string> = new Set<string>([]);
-const pictureOf = (head: string, wide: number) => `/api/pic/card/cats/won/${head}.png?w=${wide > 330 ? 960 : 640}`;
+/** By the head's key, `won/karen.webp`: 960 px wide, with the page and not in the shared folder of pictures. A head without one has no portrait. */
+const PAINTED = Object.fromEntries(Object.entries(import.meta.glob<string>('./won/*.webp', { eager: true, query: '?url', import: 'default' })).map(([path, url]) => [path.slice(6, -5), url]));
 /** It is fetched while the last round is played, so that it can hang when the match is over. */
-export function portraitAhead(head: string, at: Layout): void {
-  if (PAINTED.has(head)) new Image().src = pictureOf(head, at.portrait.w * (window.devicePixelRatio || 1));
+export function portraitAhead(head: string): void {
+  if (PAINTED[head]) new Image().src = PAINTED[head];
 }
-export const hasPortrait = (head: string): boolean => PAINTED.has(head);
+export const hasPortrait = (head: string): boolean => head in PAINTED;
 
 /** So long after the house has begun to jump for joy it comes down on its nail, and so long it falls, ms. */
 const HANGS_MS = 620, FALLS_MS = 300;
@@ -35,7 +34,7 @@ export function Portrait({ head, name, at, z, comes }: { head: string; name: str
     <span ref={own} className="cats-portrait" data-there={there ? '' : undefined} style={{ left: x, top: y, width: w, height: h, zIndex: z, '--rim': `${Math.max(5, w * 0.034)}px` } as CSSProperties}>
       <svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden><path d="M14 20L50 1L86 20" fill="none" stroke="#5b4330" strokeWidth="1.2" vectorEffect="non-scaling-stroke" /></svg>
       <i />
-      <img src={pictureOf(head, w * (window.devicePixelRatio || 1))} alt={name} draggable={false} onLoad={() => set(true)} />
+      <img src={PAINTED[head]} alt={name} draggable={false} onLoad={() => set(true)} />
     </span>
   );
 }

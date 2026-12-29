@@ -648,3 +648,15 @@ def test_a_card_speaks_to_the_one_who_reads_it():
     assert mine["Stone Breaker"] == "When played: They melt a stone in your hearth." and mine["Banner Bearer"] == CARDS["banner_bearer"].text
     lay(game, foe, "jaws", down=True)
     assert {t["name"]: t["across"] for t in seen(game)["foe"]["traps_unseen"]}["Jaws"].startswith("When you play a minion, they")
+
+
+def test_what_they_can_deal_counts_the_ember_their_power_burns_again():
+    """The Rogue took Red Sky Dragon back and burned it again for 2 in every turn, and "They can deal 12" left it out (player, 29 December 2026)."""
+    game, me, foe = table("Mage", "Rogue")
+    [dragon] = lay(game, foe, "red_sky_dragon")
+    said = seen(game, me)["you"]
+    assert (said["threat"], said["threat_from_their_hearth"], said["threat_from_their_hearth_burned"]) == (0, 2, str(dragon))
+    make(game, "end")
+    make(game, next(a.id for a in legal(game).values() if a.kind == "power" and str(dragon) in a.targets))
+    make(game, f"burn:{dragon}:{game.core.sides[me].hero_id}")
+    assert game.core.sides[me].life == LIFE - 2

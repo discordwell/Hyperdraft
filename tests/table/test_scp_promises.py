@@ -158,6 +158,26 @@ def test_the_guards_are_told_why_nobody_asked_them_to_close_a_door():
 
 
 # 29: the guards held a card that would burn more than the thieves had, and nothing said that it would win.
+def test_a_lie_says_what_it_takes_besides_cards():
+    """29: the picture of The Blank Folder at the curtain said 2 burned cards, and one of the crew was gone as well."""
+    for key, scene, also in (("folder", dict(crew="helix"), "crew"), ("folder", {}, None), ("curfew", dict(acts=3), "match"), ("curfew", dict(acts=1), None), ("answerbox", dict(crew="helix"), None)):
+        at = At(f"{key} 1 lowalarm+", hand=FIVE, **scene).run(1)
+        assert [x["also"] for x in at.board()["run"]["lies"] if x.get("name") == C.BOOK[key].name] == [also], (key, scene)
+
+
+def test_a_card_that_has_nothing_to_do_says_why():
+    """29: Archive Sprint with 3 cards in the deck, and The Burning Elevator with only The Front Desk about, said "There is nothing to use it on"."""
+    def small(at): at.s.deck[THIEVES] = at.s.deck[THIEVES][:3]
+    def alone(at): at.s.hand[THIEVES] = at.s.hand[THIEVES][:1]
+    def nobody(at): at.s.deck[THIEVES] = []
+    for key, spoils, why in (("sprint", small, "It looks at 5 cards, and your deck has 3"), ("fire", None, "The Front Desk cannot be wrecked"), ("god", alone, "You hold no other card"),
+                             ("shepherd", None, "Your discard pile is empty"), ("embassy", nobody, "Nobody of the crew is left in your deck"), ("coldtrail", None, "There is nothing to use it on")):
+        at = At(hand=f"{key} bell")
+        if spoils:
+            spoils(at)
+        assert [m.disabled_reason for m in offered(at, key) if m.placement is None and not m.targets] == [why], key
+
+
 def test_the_board_says_for_whom_a_match_is_won():
     at = At(theirs="broadcast", guards=True, their_money=9)
     assert at.board("guards")["ended"] is None

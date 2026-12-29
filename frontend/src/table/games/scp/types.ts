@@ -95,6 +95,8 @@ export interface LieBy {
 
 /** A lie a curtain may hide. Without a name: any other card that is no monster. */
 export interface Lie {
+  /** What else it takes from the thieves as they stand: one of the crew, or the actions they have left. */
+  also?: 'crew' | 'match' | null;
   name?: string;
   art?: string;
   text?: string;

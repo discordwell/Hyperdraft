@@ -227,6 +227,7 @@ export function MoveButton({ move, children, className = '', twice = false, verb
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
       data-aimed={aimed === move ? '' : undefined}
+      data-shows={asks && !ready ? '' : undefined}
       onPointerEnter={over}
       onPointerMove={over}
       onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null, move)} // not what a finger or a key looks at meanwhile, while the mouse lies here
