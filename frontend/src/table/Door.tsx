@@ -12,7 +12,7 @@ import { chosenAt, introSeen, keepChosen, keepPicked, lastPicked, leftMatches, l
 import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
 import { levelFor } from './record';
-import type { Deck, GameOnTable, Level, Who } from './types';
+import { LEVEL_WORDS, type Deck, type GameOnTable, type Level, type Who } from './types';
 import { PRESS_MS } from './reading';
 import { useTold } from './told';
 import { Painting } from './kit/face';
@@ -60,6 +60,7 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
   const toss = (deck: string) => { const two = served.decks.find((d) => d.id === deck)?.answers ?? []; return two[Math.floor(Math.random() * two.length)] as string | undefined; };
   const [own, setOwn] = useState(!!(was as { own?: boolean }).own), [dealt, setDealt] = useState(() => toss(was.you)), [over, setOver] = useState<Level | null>(null);
   const against = (level: Level) => (level === 'hard' && !own && dealt ? dealt : foe), shown = over ?? was.level;
+  const isFree = !own && !!dealt && over === null; // no deck is named that one of the two buttons would not bring (a player, 2026-12-29: "Against Dragapult", and Hard came with Chien-Pao)
   const rests = useRef<ReturnType<typeof setTimeout>>(), point = (level: Level | null) => { clearTimeout(rests.current); rests.current = setTimeout(setOver, RESTS_MS, level); }; // on its way to the other button it passes
   useEffect(() => () => clearTimeout(rests.current), []);
   useEffect(() => { if (!ahead) keepChosen(game.id, { you, foe, own }); }, [ahead, game.id, you, foe, own]);
@@ -127,7 +128,8 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
       {ready && <><section className="t-door-seats">
         <Seat title={watch ? 'Your AI plays' : 'You play'} decks={served.decks} chosen={you} onPick={(d) => pick('you', d)} game={game} yours />
         <span className="t-door-v" aria-hidden>v</span>
-        <Seat title="Against" decks={served.decks} chosen={against(shown)} onPick={(d) => pick('foe', d)} game={game} tossed={shown === 'hard' && !own && !!dealt} />
+        <Seat title="Against" decks={served.decks} chosen={against(shown)} onPick={(d) => pick('foe', d)} game={game} tossed={shown === 'hard' && !own && !!dealt}
+          free={isFree ? Object.fromEntries(served.levels.map((l) => [l, (l === 'hard' ? decks.get(you)?.answers ?? [] : [foe]).map((d) => decks.get(d)!.name)])) : undefined} />
       </section>
       <footer className="t-door-foot">
         {goOn}
@@ -135,8 +137,7 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
           <OwnAi main={hookUp} busy={busy !== null} onPlay={() => play(was.level, 'foe')} />
           <label className="t-watch"><input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> My AI plays, I watch</label>
         </div>
-        <Ways game={game.id} levels={served.levels} first={was.level} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} onPoint={dealt && !own && busy === null ? point : undefined}
-          marks={(l) => { const other = against(l), deck = decks.get(other); return other !== against(was.level) && deck ? { says: l === 'hard' ? `Hard takes ${deck.name}, one of the two decks that do best against your ${decks.get(you)?.name}.` : `Against ${deck.name}.`, sign: <span className="t-way-deck" data-deck={other} aria-hidden><DeckPicture deck={deck} game={game} width={160} />{l === 'hard' && <Die />}</span> } : undefined; }} road={served.road && <RoadWay game={game} decks={served.decks} you={you} busy={busy !== null} onRoad={walk} />} onLearn={DoorTop ? undefined : learn} />
+        <Ways game={game.id} levels={served.levels} first={was.level} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} onPoint={dealt && !own && busy === null ? point : undefined} road={served.road && <RoadWay game={game} decks={served.decks} you={you} busy={busy !== null} onRoad={walk} />} onLearn={DoorTop ? undefined : learn} />
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
       {game.credit && <small className="t-credit">{game.credit}</small>}
@@ -171,12 +172,14 @@ function usePointed(on = false) {
   };
 }
 
-function Seat({ title, decks, chosen, onPick, game, yours = false, tossed = false }: {
+function Seat({ title, decks, chosen, onPick, game, yours = false, tossed = false, free }: {
   title: string; decks: Deck[]; chosen: string; onPick: (deck: string) => void; game: GameModule; yours?: boolean;
   /** Hard has put it there. */
   tossed?: boolean;
+  /** Nobody has chosen: what each strength brings, by name. More than one: a die is thrown for it. */
+  free?: Partial<Record<Level, string[]>>;
 }) {
-  const deck = decks.find((d) => d.id === chosen), { DeckStands } = game;
+  const stands = decks.find((d) => d.id === chosen), deck = free ? undefined : stands, { DeckStands } = game;
   const row = useRef<HTMLDivElement>(null), face = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<Deck | null>(null);
   const { pointed, of } = usePointed(game.tellsPointed), told = pointed ?? deck;
@@ -199,18 +202,21 @@ function Seat({ title, decks, chosen, onPick, game, yours = false, tossed = fals
   return (
     <div className="t-seat" role="radiogroup" aria-label={title}>
       <div className="t-seat-now">
-        <div className="t-seat-face" ref={face} {...shows(deck)}>{deck && (DeckStands ? <DeckStands deck={deck} shown={shown} yours={yours} /> : <DeckPicture deck={deck} game={game} width={420} />)}</div>
+        <div className="t-seat-face" ref={face} {...shows(deck)}>{stands && (DeckStands ? <DeckStands deck={stands} free={!!free} shown={shown} yours={yours} /> : deck && <DeckPicture deck={deck} game={game} width={420} />)}
+          {free && <Die says={`You have not chosen it. ${(Object.keys(free) as Level[]).map((l) => (free[l]!.length > 1 ? `${LEVEL_WORDS[l]} throws a die for ${free[l]!.join(' or ')}, the two decks that do best against yours.` : `${LEVEL_WORDS[l]} plays ${free[l]![0]}.`)).join(' ')}`} />}</div>
         <div className="t-seat-words" data-pointed={told === deck ? undefined : ''}>
-          <div><small>{title}</small><strong>{told?.name}</strong>{line && <p>{line}</p>}</div>
+          <div><small>{title}</small>{free && !pointed ? (
+            <dl className="t-seat-free">{(Object.keys(free) as Level[]).map((l) => <div key={l}><dt>{LEVEL_WORDS[l]}</dt><dd>{free[l]!.length > 1 && <Die />}{free[l]!.join(' or ')}</dd></div>)}</dl>
+          ) : <><strong>{told?.name}</strong>{line && <p>{line}</p>}</>}</div>
           {decks.map((d) => <div key={d.id} className="t-seat-room" aria-hidden><small data-says={title} /><strong data-says={d.name} /><p data-says={lineOf(d)} /></div>)}
         </div>
       </div>
       <div className="t-seat-decks" ref={row}>
         {decks.map((d) => (
-          <button key={d.id} type="button" role="radio" aria-checked={d.id === chosen} aria-label={d.name} title={game.tellsPointed ? undefined : d.name} className="t-seat-deck" {...of(d, () => { setShown(null); onPick(d.id); })} {...shows(d)}>
+          <button key={d.id} type="button" role="radio" aria-checked={d === deck} aria-label={d.name} title={game.tellsPointed ? undefined : d.name} className="t-seat-deck" {...of(d, () => { setShown(null); onPick(d.id); })} {...shows(d)}>
             <DeckPicture deck={d} game={game} width={160} />
             {yours && <WonWith game={game.id} deck={d.id} />}
-            {tossed && d.id === chosen && <Die says="Hard has put it there: one of the two decks that do best against yours. Press it, or another one, and it stays." />}
+            {tossed && d === deck && <Die says="Hard has put it there: one of the two decks that do best against yours. Press it, or another one, and it stays." />}
             <span>{d.name}</span>
           </button>
         ))}

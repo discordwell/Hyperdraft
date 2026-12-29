@@ -4,7 +4,7 @@ Damage from the first turn, and every order makes the next attacker better. You 
 
 ## What to keep
 
-Ticker before all others, then Stock Split, Hot Tip, and a cheap Trader to carry them. Send back Umbrella. Which of the others you hold matters little.
+Ticker and Lone Wolf before all others. Send back Hedgehog, Grasshopper and Hare: hands that began with them won fewer. Which of the others you hold matters little.
 
 ## Lines
 

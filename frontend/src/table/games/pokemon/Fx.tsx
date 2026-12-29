@@ -109,7 +109,7 @@ function Happening({ beat, ms, told }: { beat: PkBeat; ms: number; told: boolean
 function Nothing({ beat }: { beat: PkBeat }) {
   return (
     <div className="pk-shown" data-kind="nothing">
-      <small>{(beat.seat === 'you' && beat.sought) || beat.name /* Arven had found an Item: "Nothing in your deck fits" was said of the Tool (2026-12-28) */}</small>
+      <small>{beat.lacks ? `For ${beat.lacks}` : (beat.seat === 'you' && beat.sought) || beat.name /* Arven had found an Item: "Nothing in your deck fits" was said of the Tool (2026-12-28) */}</small>
       <div><Back /><strong>{beat.seat === 'foe' ? 'Finds nothing' : `None in your ${beat.where === 'discard' ? 'discard pile' : 'deck'}`}</strong></div>
     </div>
   );
@@ -150,8 +150,8 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
     const spots = [by, ...at].map((e): Spot => { const r = e.getBoundingClientRect(); return small(e, { ...mid(r), w: r.width, h: r.height }); });
     const [a, ...all] = spots;
     const stand = by.closest<HTMLElement>('.pk-front, .pk-spot') ?? by;
-    if (!beat.aside) stand.style.setProperty('z-index', '43', 'important'); // over the one it strikes; not one of the animated things: that would paint the card anew for every picture
-    const over = () => { stand.style.removeProperty('z-index'); };
+    if (!beat.aside) stand.dataset.acts = ''; // over the one it strikes; not one of the animated things: that would paint the card anew for every picture
+    const over = () => { delete stand.dataset.acts; };
     const acts = by.animate(acted(strike.body, a, all[0]), { duration: ms * END });
     acts.finished.then(over, over);
     const hold = strike === HAUNT ? 0 : holds(beat.n ?? 0);
