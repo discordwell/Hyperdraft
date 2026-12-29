@@ -8,7 +8,7 @@ import { usePlay } from '../../kit';
 import { atRest } from '../../kit/Over';
 import type { Play } from '../../here';
 import type { Step } from '../../types';
-import { ENDS_MS, BEAD_MS, DOWN_MS, THEN_MS, TOOL_MS, USED_MS, comesDown, energyCame, handCame, toolsCame, usedUp, usesPower, type Came } from './arrive';
+import { ENDS_MS, BEAD_MS, DOWN_MS, PRIZE_EVERY_MS, THEN_MS, TOOL_MS, TURNS_UP_MS, USED_MS, comesDown, energyCame, handCame, toolsCame, turnsUp, usedUp, usesPower, type Came } from './arrive';
 import { layers, painted } from './pictures';
 import { COLOURS } from './signs';
 import { still } from './strikes';
@@ -218,6 +218,19 @@ function closes(spread: HTMLElement, into: Element, play: Play<PokemonBoard>) {
   goes.onfinish = goes.oncancel = () => spread.remove();
 }
 
+/** It lay face down there, and is turned over: its back until it stands on edge, and then its face. */
+function turnOver(layer: HTMLElement, mon: HTMLElement, delay: number) {
+  const stand = mon.querySelector<HTMLElement>('.pk-stand'), r = mon.getBoundingClientRect(), back = document.createElement('i'), half = TURNS_UP_MS / 2;
+  if (!stand || !r.width || typeof stand.animate !== 'function') return;
+  back.className = 't-back';
+  Object.assign(back.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: '4.6% / 3.3%' });
+  layer.append(back);
+  const goes = back.animate([{ transform: 'perspective(1400px) rotateY(0deg)' }, { transform: 'perspective(1400px) rotateY(-90deg) scale(1.06)' }], { duration: half, delay, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'both' });
+  goes.onfinish = goes.oncancel = () => back.remove();
+  mon.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + half });
+  stand.animate([{ transform: 'perspective(1400px) rotateY(90deg) scale(1.06)' }, { transform: 'none' }], { duration: half, delay: delay + half, easing: 'cubic-bezier(.1, .5, .4, 1)' });
+}
+
 /** Where it lies in the hand, or the frame has laid it. */
 const whereItLay = (id: string) => document.querySelector(`.pk-hand [data-thing="${CSS.escape(id)}"], .t-moving > [data-id="${CSS.escape(id)}"]`)?.getBoundingClientRect();
 
@@ -247,7 +260,12 @@ export function Lands() {
     if (moves && user) gathers(layer.current, user, prev.board.cards[power]?.type ?? 'Colorless');
     const used = usedUp(prev.board, board, step);
     if (moves && used) spend(layer.current, play, step.source!, used, step.targets.some((t) => prev.board.cards[t]?.side === 'foe'), held?.id === step.source && held.rect.width ? held.rect : undefined, shown?.id === step.source ? shown.rect : undefined);
-    comesDown(prev.board, board).forEach((id, i) => {
+    const begins = turnsUp(prev.board, board), after = 6 * PRIZE_EVERY_MS + 200;
+    if (begins) { // the Prize cards first, six on either side, and then theirs turn up
+      for (let i = 0; i < 6; i++) say('deal', { after: (i * PRIZE_EVERY_MS) / 1000, gain: -2, pan: i % 2 ? 0.4 : -0.4 });
+      say('lands', { after: (moves ? after + TURNS_UP_MS : 0) / 1000, pan: 0.35, theirs: true });
+      if (moves) comesDown(prev.board, board).forEach((id) => { const mon = play.el(`thing:${id}`); if (mon && board.cards[id]?.side === 'foe') turnOver(layer.current!, mon, after); });
+    } else comesDown(prev.board, board).forEach((id, i) => {
       const mon = play.el(`thing:${id}`), card = board.cards[id];
       if (!mon) return;
       whenDown(mon, (gives) => {

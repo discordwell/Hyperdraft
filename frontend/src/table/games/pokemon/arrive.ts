@@ -80,9 +80,16 @@ export function toolsCame(was: PokemonBoard, now: PokemonBoard): { id: string; a
   return standing(now).flatMap((on) => { const tool = now.cards[on]?.tool; return tool && stood.includes(on) && !hung.has(tool.id) ? [{ id: tool.id, art: tool.art, on }] : []; });
 }
 
+/** The match begins: the Prize cards are laid out, and who lay face down turns over where it lies. */
+export const turnsUp = (was: PokemonBoard | undefined, now: PokemonBoard): boolean => was?.phase === 'setup' && now.phase !== 'setup';
+export const PRIZE_EVERY_MS = 55, TURNS_UP_MS = 360;
+const BEGUN_MS = 6 * PRIZE_EVERY_MS + 200 + TURNS_UP_MS + 160;
+/** What is there to see of that comes before your first card and the call of the turn. */
+export const begunFor = (was: PokemonBoard, now: PokemonBoard): number => (turnsUp(was, now) ? BEGUN_MS : 0);
+
 /** Out of what a Pokémon comes that nobody was seen to play: a pile, or the other side's hand. */
 export function cameOutOf(id: string, was: PokemonBoard, now: PokemonBoard): string | null {
-  if (!monCame(was, now).includes(id)) return null;
+  if (!monCame(was, now).includes(id) || turnsUp(was, now)) return null;
   const who = now.cards[id].side ?? 'you';
   return who === 'foe' && now.foe.hand_size < was.foe.hand_size ? 'pk:hand:foe' : was[who].discard.includes(id) ? `zone:${who}.discard` : `zone:${who}.deck`;
 }
