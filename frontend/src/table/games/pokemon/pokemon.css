@@ -768,6 +768,18 @@
   .pk-end .t-undo { width: 58px; }
   .pk-strike-name { font-size: calc(30 * var(--u)); } .pk-strike-name[data-long] { font-size: calc(27 * var(--u)); }
   .pk-power b { font-size: calc(27 * var(--u)); }
+  /* what is read is never smaller than 11 px, a question not than 14 */
+  .pk-asked { min-height: 38px; padding: 5px 8px 6px 16px; border-radius: 19px; font-size: 15px; } .pk-asked[data-place] { max-width: 172px; padding: 9px 13px; border-radius: 13px; font-size: 14px; }
+  .pk-asked[data-big] { max-width: 430px; padding: 13px 18px; border-radius: 17px; } .pk-asked[data-big] strong { font-size: 17px; }
+  .pk-asked .t-button, .pk-asked[data-big] .t-button { min-height: 42px; padding: 0 16px; border-radius: 21px; font-size: 15px; }
+  .pk-benched .pk-hp { height: 14px; padding: 0 4px; gap: 3px; } .pk-benched .pk-hp b { min-width: 0; font-size: 12px; } .pk-benched .pk-hp em { font-size: 11px; } .pk-benched .pk-hp:is([data-change], :has(em)) :is(.pk-hp-bar, .pk-worth) { display: none; }
+  .pk-worth i { width: 4px; height: 7px; box-shadow: 0 0 0 1px #1c3f86; }
+  .pk-piles .t-pile-count, .pk-their-hand b { min-width: 0; height: auto; padding: 1px 5px; font-size: 11px; line-height: 1.2; }
+  .pk-sign { width: 74px; } .pk-sign .t-painting { height: 26px; } .pk-sign span { padding: 0 2px 2px; font-size: 9.5px; line-height: 1; }
+  .pk-ability { min-height: 14px; font-size: 9.5px; }
+  .pk-heap.pk-heap.pk-heap { padding: 0 5px; font-size: 12px; }
+  .pk-spread, .pk-spread[data-rows] { left: calc(50% - 30px); height: 124px; max-width: 486px; } /* between the hand and Undo */ .pk-spread-head { height: 40px; gap: 8px; } .pk-spread-head strong { font-size: 14px; } .pk-spread-head small { font-size: 11px; }
+  .pk-spread-head .t-button { min-height: 34px; padding: 0 13px; font-size: 14px; }
 }
 
 @keyframes pk-open { from { clip-path: circle(0 at 50% 40%); } to { clip-path: circle(120% at 50% 40%); } }

@@ -26,7 +26,7 @@ const unseen = () => page.evaluate(() => {
   const id = card?.closest('.t-held')?.dataset.card, own = id && document.querySelector(`.t-board [data-thing="${CSS.escape(id)}"]:is([data-ghost], :has([data-held], [data-goes]))`)
   if (own?.getBoundingClientRect().width) return false
   for (let e = card; e; e = e.parentElement) { const is = getComputedStyle(e); shows *= is.visibility === 'hidden' || is.display === 'none' ? 0 : Number(is.opacity) }
-  return shows !== null && shows < .5 && !document.querySelector('.t-board .dp-ghost') // in Depths it is the boat already
+  return shows !== null && shows < .5 && !document.querySelector('.t-board .dp-ghost, .t-board .fi-till:is([data-pouring], [data-poured])') // in Depths it is the boat already, in Finance the balloon on the pump's hose
 }).catch(() => false)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), looks = [], sent = [], said = new Map(), stands = new Map()
 const tell = (what) => said.set(what, (said.get(what) ?? 0) + 1)
