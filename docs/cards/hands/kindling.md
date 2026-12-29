@@ -5,17 +5,13 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - E = kindling2-desk: knows card games, at a desk, Regular and then Hard
 - X = kindling2-wiki: reads the wiki first and plays to win, Hard and then Regular
 - Q = kindling2-phone: on a phone held sideways, Regular and then Hard
+- F = kindling3-desk: knows card games, at a desk, Regular and then Hard
+- R = kindling3-phone: on a phone held sideways, Regular and then Hard
 
 ## WRONG
 
 
 ## CANNOT TELL
-
-### E8 CANNOT TELL: the bell is "Put back" and "End turn" in the same place, and my press on it ended the turn and lost me the match
-where: match 1, turn 5, pictures 105, 106, 106-1, 107
-did: held the Mirewyrm in an attack I did not want yet (the bell then said "Attack"), moved off to my cards, let go, and pressed the bell, all in one command without looking between
-expected: that the bell still said "Put back", as it did at 089 after letting go over nothing ("Choose what it goes for, or put it back")
-saw: letting go had already put it back, so the bell was "End turn" again; the turn ended at once, with the match for feeding unspent and an attack open; no question came and Undo was pale. Old Ruin then put out my last two candles. The blind press was my own mistake; what I could not tell was that letting go of a creature puts it back, while letting go of a card leaves it waiting
 
 
 ## UNFINISHED
@@ -73,6 +69,13 @@ saw: the sixth glass (about 628,620) runs into the paw "8", its edge covered
 **looked up:** X10: the same
 **looked up:** Q10: the same
 
+### ~~E8 CANNOT TELL: the bell is "Put back" and "End turn" in the same place, and my press on it ended the turn and lost me the match~~
+where: match 1, turn 5, pictures 105, 106, 106-1, 107
+did: held the Mirewyrm in an attack I did not want yet (the bell then said "Attack"), moved off to my cards, let go, and pressed the bell, all in one command without looking between
+expected: that the bell still said "Put back", as it did at 089 after letting go over nothing ("Choose what it goes for, or put it back")
+saw: letting go had already put it back, so the bell was "End turn" again; the turn ended at once, with the match for feeding unspent and an attack open; no question came and Undo was pale. Old Ruin then put out my last two candles. The blind press was my own mistake; what I could not tell was that letting go of a creature puts it back, while letting go of a card leaves it waiting
+**looked up:** mended by the frame in 3924d40e37: the bell takes no press for 0.7 s after something was put back
+
 ### ~~E9 WRONG: after the end a thin torn black line lies where my four bench creatures stood~~
 where: match 1, after the end, pictures 106, 108
 did: lost, then closed the end sheet to look at the table
@@ -80,7 +83,7 @@ expected: empty places, or the creatures lying there
 saw: a flat ragged dark smear along the four places (20-365, 603), like four pictures pressed to a line
 **looked up:** mended in 39679fc59a: they lie there as cut paper lies on a cloth
 
-### ~~E10 CANNOT TELL: a tiny grey thing stands alone at the right of the first page~~
+### ~~E10 CANNOT TELL: a tiny grey thing stands alone at the right of the first page~~  (also F8)
 where: after match 1, first page, picture 113
 did: pressed Other decks
 expected: the page as it was before
@@ -91,6 +94,7 @@ cleared up: with the pointer on it, it says "Lost on Regular." (picture 114); it
 
 (to point 7, match 2, turn 3, picture 174: with eight lights on Count Hush the first glass runs into the heart and the last one stands half behind the paw.)
 **looked up:** meant so: pointed at it says "Lost on Regular."
+**looked up:** F8: the same: the record's candle on the first page (the frame's)
 
 ### ~~E11 WRONG: Bad Bargain let go on my Moonwing was played on it, not fed to it; Moonwing fell, two candles went out, and it cannot be taken back~~
 where: match 2, turn 8, picture 214 (before it: 211, 213)
@@ -252,6 +256,164 @@ saw: nothing happened; on the board after match 1 there were none
 later (point 11): back on the first page the same two candles stand at the top right, and there a press on the large one says "Won on Hard." (picture 188); so each candle is a strength I have won on
 **looked up:** asked of the frame's builder
 
+### ~~F1 CANNOT TELL: the card Pour Over speaks of "lights", and nothing so far says what a creature's lights are~~
+where: match 1, turn 1, picture 009
+did: rested the pointer on Pour Over in my hand, while choosing who begins in front
+expected: to understand what is moved; the first page only speaks of candles and of feeding cards
+saw: "One of your creatures gives all its lights to another of your creatures. Fed, it gives (water)."; the creature's signs stand in little glasses, no word "lights" near them
+cleared up: picture 015, Twiglet "gains a leaf light": the lights are the signs a fed card gives, the ones that fill the little glasses
+**looked up:** mended in 4bf821953a: "lights" explains itself in a card held open
+
+### ~~F2 WRONG: the note "You have fed this turn" lies on the round "Play" mark, so the mark for playing a charm is covered while I hold the card~~
+where: match 1, turn 1, picture 024
+did: had already fed once; took hold of Temper and pulled it onto Sparkwright, my creature in front
+expected: to see plainly where to let go to play the charm, as the round picture with "Play" under it was meant to say
+saw: the dark strip "You have fed this turn" over that round picture, only its top and bottom edge look out; "Play" stands directly under a sentence that sounds like a refusal
+**looked up:** mended in 4bf821953a: the note stands over the seal
+
+### ~~F3 CANNOT TELL: Sparkwright did no damage for the charm Slip Away, though it was in front when I played it~~
+where: match 1, turn 2, picture 055 and 056
+did: with Sparkwright in front, played Slip Away on Stormchaser on my bench
+expected: 1 damage to Acornguard; Sparkwright says "Each time you play a charm: 1 damage to the enemy in front if this one is in front.", and Prism twice did it this same turn
+saw: Acornguard stayed at 5; the picture before letting go already showed no loss. Whether it counts who is in front before or after the charm is not said on the card
+**looked up:** mended in 4bf821953a: the card says "After each charm you play ... if this one is in front by then"
+
+### ~~F4 CANNOT TELL: a charm let go in the middle of the table was fed to my big creature, not played~~
+where: match 1, turn 3, picture 072
+did: pulled Call the Pack to 750,350, the middle of the table, and let go there in one go, without looking at the picture on the way
+expected: that it is played; the same spot had been "Play" for Floating Workshop in turn 1 (picture 030)
+saw: Monsoon Wyrm's wing reaches over that spot, so the charm was burnt as its food (a sixth light, a card drawn); Undo is grey afterwards, so it could not be taken back. With the big creature in front there is hardly any free place left in the middle
+**looked up:** mended in 4bf821953a: for what is played on the wall a giant's wings are wall, only its body eats (test); tried where the player stood
+
+### ~~F5 UNFINISHED: Monsoon Wyrm is cut off in a straight line at the back edge of the table, with a pale bar under it, while every other creature stands on the ring~~
+where: match 1, turn 3, picture 065 and 076
+did: grew Stormchaser into Monsoon Wyrm
+expected: that it stands in front on my ring like the others
+saw: its lower body ends in a dead straight edge along the table's far edge at about 355-720,512, a light strip beneath it; my ring is gone; in its left wing at about 370,145 there is a white wedge, and at 820,220 the tip of the right wing is white with red stripes
+**looked up:** mended in 4bf821953a: all 18 giants stand on their ring, whole to the foot, looked at in front at three sizes; the wyrm's torn wings mended, and ordered painted whole
+
+### ~~F6 CANNOT TELL: with two attacks to choose from, pulling the creature onto the enemy shows neither damage nor which attack it will be~~
+where: match 1, turn 5, picture 093, 094 and 095
+did: Furnace Wyrm in front has two paws, 5 and 12. First pulled from the paw 12 onto Gatepaw, then took hold of the Wyrm and pulled it onto Gatepaw
+expected: the paw to be the handle of its attack, or, over the enemy, the number and the skull as with every attack before
+saw: the paw cannot be pulled, nothing moves; pulling the Wyrm draws a red line to Gatepaw's wing, but no number, no skull, and the bell says only "Put back"
+cleared up: picture 097, after letting go (or pressing the enemy) the page asks "Stoke, 5 damage" or "Burn Everything, 12 damage". Only before that does nothing say so
+**looked up:** mended in 4bf821953a: both blows stand over whom one points at, with a skull where one fells
+
+### ~~F7 UNFINISHED: in "What happened" lights are partly drawn and partly written out in the same brackets~~
+where: match 1, after the end, picture 099
+did: pressed "Look back"
+expected: the same way of naming a light throughout
+saw: "You feed the ghost of Monsoon Wyrm to Stormchaser in front (" then two drawn fire signs, then " and rain)"; two lines further "Furnace Wyrm loses" with both signs drawn; in turn 1 "(ember and rain)" in words only (picture 034)
+**looked up:** mended in 4bf821953a: lights in the log are all drawn
+
+### ~~F9 CANNOT TELL: whether the side that begins may attack in its first turn~~
+where: match 1 and match 2, turn 1, pictures 012-1 and 114
+did: chose who begins in front; the other side had the first turn both times
+expected: to be told who begins and what is different for that side
+saw: match 1 "The Old Orchard ends the turn" with nothing laid, nothing fed and no attack; match 2 The Fen King's Court feeds, lays two, then "ends the turn" without attacking though Munch's attack is free; it drew one card, I drew two. How to play, as far as I read it, says "You draw two cards at the start of your turn." and nothing of this
+**looked up:** mended in 4bf821953a: How to play says it
+
+### ~~F10 CANNOT TELL: before Jack of Knives attacks, the page shows a damage star "3" on my own Jack~~
+where: match 2, turn 2, picture 133
+did: pulled Jack of Knives onto Mossling and looked before letting go
+expected: Mossling hit for 6, Jack back in my hand, as his card says ("6 damage. It goes back to your hand, as the small one it was."); no damage to me
+saw: the star with 6 on Mossling, and the same red star with 3 on my side, my heart 7 marked down to 4, Rattle standing on the ring in Jack's place instead of going up to my hand; looks as if the attack would cost me 3
+**looked up:** mended in the landing after 4bf821953a: whoever goes back to the hand by his own blow stands there pale, and nothing marks him as wounded (test); looked at where the player stood
+
+### ~~F11 WRONG: the mark saying how many candles the sacrifice costs lies under other things~~
+where: match 2, turn 3, picture 142
+did: held Bad Bargain over Alley Reaper on my bench, with Jack of Knives in front
+expected: to read at each creature what it would cost me, skull and number
+saw: over Jack the "-2" lies behind the fire and moon glasses of "Grand Finale", half to be read; over the Reaper the card I am holding covers the number of its "-1"
+**looked up:** mended in the landing after 4bf821953a: the cost stands before the glasses, and under the seal while a card is held over it; on a phone the card still covers it in that moment
+
+### ~~R1 CANNOT TELL: holding a hand card shows the big card for one card and hides it for the others~~  (also R6, R7)
+where: match 1, turn 1, pictures 005, 006, 011
+did: held the finger on Greenwolf, then on Eightlet, then on Follow the Lantern
+expected: the large card beside its words each time, as with Greenwolf in 005
+saw: for Eightlet and Follow the Lantern only the words; the card itself is gone from the hand (a gap) and shown nowhere
+**looked up:** mended in 4bf821953a: the words were too long for the card beside them; "step back" is told when it is touched
+**looked up:** R6: the same
+**looked up:** R7: the same
+
+### ~~R2 WRONG: the ball at the arrow's end lies on the word it points to~~
+where: match 1, turn 1, picture 022
+did: pulled Follow the Lantern over Mossling on the bench (finger at 72,555)
+expected: to read what letting go does, as with "Lay" in picture 020
+saw: the red ball lies over the middle of the label; only "F" and "d" of "Feed" can be read
+**looked up:** mended in 4bf821953a: the word stands over the ball and goes with it
+
+### ~~R3 WRONG: the word "Grow" lies on the new creature's face and on the tops of its numbers~~
+where: match 1, turn 2, picture 031
+did: tapped the filled shadow of Fenwarden
+expected: to see the creature and its numbers whole
+saw: the red label "Grow" covers the whole face and the upper edge of the 4 (paw) and 9 (heart)
+**looked up:** mended in 4bf821953a: Grow and its numbers stand over the cups
+
+### ~~R4 UNFINISHED: the word "Play" stands there twice, one above and one below the same circle~~
+where: match 1, turn 2, picture 037
+did: held Bad Bargain over the circle above Greenwolf
+expected: one label, as with "Feed" and "Lay"
+saw: "Play" above the small card and "Play" again under the circle
+**looked up:** mended in 4bf821953a: one word
+
+### ~~R5 WRONG: a tap beside the open panel does not always close it~~
+where: match 1, turn 3, pictures 049 to 052
+did: with "A ghost" (Ghost of Fenwarden) open, tapped the darkened table beside it at 1000,110, twice
+expected: it closes, as it did every time before when I tapped the dark part (300,200; 1000,110 in turn 2)
+saw: it stayed open; the tap on Munch after it did nothing either. A tap at 1500,700 closed it at once
+**looked up:** mended in 4bf821953a, for every game: the empty corner beside the card closes it; tried at the player's spot
+
+### ~~R8 WRONG: in the book's picture of the table the names do not stand at their creatures~~
+where: match 1, turn 4, picture 074
+did: tapped the open book in the top bar
+expected: each name on its own creature
+saw: "Munch" stands at Webmother's side and not on the beetle, "Index Owl" stands over the second Stormchaser and "Windup" over the owl; names cover the faces of the creatures on both benches; three lights of the enemy's shadow are cut out of the dark, one is bright
+**looked up:** the wiki's picture of the table: the frame's builder has it
+
+### ~~R9 WRONG: a tap on the face of a ready shadow does nothing~~
+where: match 1, turn 4, pictures 080, 081
+did: tapped Rustguard's lit face at 740,300 twice; Webmother stands before the shadow, but not over the face
+expected: "Grow", as when I tapped Fenwarden's and Webmother's shadows
+saw: nothing changed. A tap on the shadow's sword arm at 810,400 then showed "Grow"
+**looked up:** mended in 4bf821953a: between somebody's legs one touches what is seen there (test); tried at the player's spot
+
+### ~~R10 WRONG: the enemy's Monsoon Wyrm in front has no picture, only a broken-image sign~~
+where: match 1, turn 5, pictures 087-6, 087
+did: watched the other side's turn; Stormchaser grew into Monsoon Wyrm and came to the front
+expected: the wyrm standing there, as large as my Carrion Priest did
+saw: an empty white frame with a small torn-picture sign in its corner, behind it the place's medal; the small wyrm on their bench is drawn
+**looked up:** the server was started anew in that second; a lost picture is asked for again now
+
+### ~~R11 CANNOT TELL: the decks' pictures bore no names before the first match~~
+where: before match 1, pictures 002, 003; after match 1, picture 099
+did: looked for The Fen King's Court among the six small pictures
+expected: a name on or under each, to find the one I wanted
+saw: pictures only; I had to guess and tap. After the first match the same six bear their names
+**looked up:** the names on the door of a sideways phone: the frame's
+
+### ~~R12 CANNOT TELL: whose cards make The Red Tent stronger when it stands under "Against"~~
+where: before match 2, picture 101
+did: chose The Red Tent as the deck I play against
+expected: words about the other side
+saw: "Attack every turn with small creatures. Their attacks are free, and your other cards make them stronger." Read under "Against", "your" is me
+**looked up:** mended in 4bf821953a: each deck has a line for whoever plays against it
+
+### ~~R13 WRONG: the card "Ghost of Gryphon Rider" has an empty grey field where its picture should be~~
+where: match 2, after the end, "Look back", pictures 160, 161
+did: held the finger on my second Gryphon Rider's ghost
+expected: its picture, as on Ghost of Fenwarden in match 1 (049)
+saw: a plain grey field above the name; still so in a second picture later
+**looked up:** the server was started anew in that second (connection refused in the page's log); that a card asks again for its picture is asked of the frame
+
+### ~~R14 CANNOT TELL: what the sign beside a ghost's light does, while the ghost is being fed~~
+where: match 2, turn 4, picture 150
+did: fed my Gryphon Rider's ghost to Helmbeak; its sign (a dark block with three strokes) looked like a paw to me and I took it for more damage
+expected: the page to say what it gives while I hold it over Helmbeak
+saw: "Feed" and the light, and the sign on Helmbeak, no word. Cleared up only by holding the finger on such a ghost: "Glow: whoever it is fed to draws a card each time it grows."
+**looked up:** meant so: a haunt is a sign, told by a finger held on the ghost
+
 
 ## After each fight
 
@@ -326,4 +488,47 @@ Won, 7 turns.
 - Turns with nothing to decide: none; the choice "Who comes to the front?" after each fall was a decision too.
 - My best turn: turn 6. Ghost of Rattle fed to Candle Eater, the other Candle Eater called back to life with a light, Jack of Knives robbed of his light, a Cackle pulled forward with Follow the Lantern and brought down. It needed their ghost and mine on the table and four charms in hand. My Eater then fell too, and hurt their Ringmistress by 3 as it did.
 - Their best turn: turn 3. Homesick turned my new Maskling (9 health) back into a Snitch with 4, Temper gave Sip 3 more damage, and Sip brought it down. It needed those two charms together.
+
+### F
+
+# Match 1: Regular. Mine: Storm in a Jar. Theirs: The Old Orchard. WON on my turn 5. They had the first turn and ended it without doing anything.
+
+- What it asked of me: reading what each card is worth as food against what it does when played; the order inside a turn (Prism before feeding, feeding a Sizzle before it grows, swapping to the front last); which creature gets the second and third light; after turn 3, how to put out enough candles with one attack before the wounded Wyrm in front falls.
+- Began 6 candles to 6. Lowest: 3 to 1, when Monsoon Wyrm fell on their turn 5 (three candles at once). End: 3 to 0.
+- I knew how it would end from the moment Monsoon Wyrm fell: its ghost lay there with fire, fire, water, a Stormchaser with three lights stood ready, and Furnace Wyrm does 12 against Gatepaw's 10. Before that, from turn 4 on (4 candles down to 1), it was likely.
+- Card I did not want by then: the second Floating Workshop. The place already hung there, so it was only a water light. Later Undertow: everything I needed stood in front already.
+- Turns with nothing to decide: none. The last one was decided before it began.
+- Best turn, mine: turn 4. Owl and Windup fed to the third Sizzle (2 damage to Twinbough), Firecracker on Acornguard, then Downpour from Monsoon Wyrm: Twinbough and Acornguard fell together, three candles. It needed Monsoon Wyrm standing since turn 3, Acornguard already hurt by its attack the turn before, the place for a second feeding, and a Sizzle still small.
+- Best turn, theirs: turn 5. Twinbough's ghost fed to Quillkit, Second Helping for two more lights, Quillkit grown into Gatepaw, two cards drawn, and Pounce for 4 brought down Monsoon Wyrm: three candles. It needed the ghost I had made the turn before, and the Wyrm at 3 health.
+
+# Match 2: Hard. Mine: The Red Tent. Theirs: The Fen King's Court. LOST, on their turn 5; I had four turns. They had the first turn.
+
+- What it asked of me: giving up candles of my own (Bad Bargain, twice) for cards and feedings; saving the one card that breaks up their grown creature for the right moment; choosing after every fall who stands in front; reckoning whether Grand Finale with 10 health stands one more turn.
+- Began 6 candles to 6. Lowest: 2 to 3 after I let Rattle fall in turn 4, then 2 to 1 as I ended that turn. End: 0 to 1.
+- I thought it won from my turn 3 on (Grand Finale, two of theirs down in one turn). I knew it was lost only when the page said so: in their turn 5 Homesick made Grand Finale into Jack of Knives with 5 health left, Eightlet became Webmother in the same turn and did exactly 5, and Jack is worth two candles, my last two.
+- What I would weigh again: both candles I paid to Bad Bargain. The second Rattle would have fallen that turn anyway, by burning; the first (Alley Reaper) was my choice.
+- Card I did not want by then: Follow the Lantern, held since turn 2, was never needed, whatever I wanted to hit stood in front. In turn 4, after Bad Bargain, I held eleven cards and used none of them; both feedings went to ghosts.
+- Turns with nothing to decide: turn 1 almost, one Show Stone and one attack for 1.
+- Best turn, mine: turn 3. Ghost of Alley Reaper fed, Rattle grown to Jack, Bad Bargain on a fresh Reaper (four cards), The Wake for his ghost, The Red Tent fed, Sudden Spring into Grand Finale (3 to everybody), Firecracker on Greenwolf, Curtain for 8 on Rustguard: two candles. It needed Sudden Spring in hand, a Rattle that had come the turn before with a light, two ghosts, and The Wake and Firecracker drawn on the way.
+- Best turn, theirs: turn 5, above. It needed Homesick and Rot Stone in one hand, Eightlet laid the turn before and still alive, and Grand Finale already hurt for 2 by Drainsting's sting.
+
+### R
+
+# Match 1: Regular, The Fen King's Court against Storm in a Jar: won, turn 6
+- What it asked of me: which creature may fall and which may not (small 1 candle, grown 2, vast 3), which ghost to feed to whom before the other side feeds it, and whom to leave in front at the end of my turn.
+- How I stood: began 6 candles to 6 with Greenwolf in front. Lowest at the last turn: 1 candle to 1, after Monsoon Wyrm brought down Rustguard and Eightlet in one attack. End: 1 candle, Webmother 7 hearts, Carrion Priest 13 of 13 on the bench.
+- When I knew: on turn 5, when Webmother hit the wyrm down to 5 of 11 and it could not step back; for certain at the start of turn 6, when Webmother stood there with 5 damage against 5 hearts.
+- Card I did not want by then: Call Them Back (two in hand, no ghost of mine worth a turn when I held them); The Carrion Priest needed 4 lights and never attacked.
+- Turns with nothing to decide: turn 6 (one attack won). Turn 1 nearly: lay two, feed one, attack.
+- Best turn of the other side: turn 3. It fed four cards in a turn (Floating Workshop, two Sizzles grown to Stormchaser, my Greenwolf's ghost), pinged 1 with Sizzle and hit with Stormchaser for 7: Fenwarden went from 9 to 0. Needed: the Workshop, both Sizzles laid on turn 1, a full hand.
+- My best turn: turn 3. The Wake fed Fenwarden's ghost to Munch, Munch became Webmother, the bench was filled with four small ones, Webmother hit for 8 and Stormchaser (7) fell; The Tangle took the Workshop away. Needed: a grown ghost, The Wake, Munch laid the turn before, small ones in hand.
+
+# Match 2: Hard, First Light against The Red Tent: lost, turn 4
+- What it asked of me: in which order to bring creatures to the front so that their coming does the damage, whom to leave there against an attack, and which lights to keep for growing.
+- How I stood: began 6 candles to 6, I began and could not attack on turn 1, and still put out one candle. Best: after my turn 4, 4 candles to 2 with Helmbeak holding 3 of 4 lights. Lowest and end: 1 to 1 in the middle of their turn 4, then 0 to 1.
+- When I knew: at the choice "Who comes to the front? They have not attacked yet" in their turn 4: Grand Finale showed 11, and my three left had 6, 2 and 1 hearts (Gryphon Rider with 5 less from Hold Fast). Before it I thought I would win next turn.
+- Card I did not want by then: Downy, never laid because the bench was full; Temper, which I kept for a turn that did not come; Doorstone at the end, which cannot attack.
+- Turns with nothing to decide: none of mine; the last choice, whom to send before Grand Finale, changed nothing.
+- Best turn of the other side: turn 4. Follow the Lantern pulled Helmbeak off my bench past Gryphon Rider with Hold Fast, Temper gave 3 more, Jack of Knives was fed to 4 lights and became Grand Finale: 3 damage to everybody else, Cackle's fall hit Helmbeak on top, Helmbeak and Emberchick fell (3 candles), then Curtain for 11 on Gryphon Rider (the fourth). Needed: Jack already in front with 2 lights, a card that gives two lights, the Lantern, Temper, and my creatures small.
+- My best turn: turn 2. The Archive found Changing of the Guard; it healed one Gryphon Rider and brought the other (2 damage, Rattle fell), stepping back brought the first again (2 on Cackle) and its attack brought Cackle down: two candles in one turn, for none of mine at that moment. Needed: two Gryphon Riders, Changing of the Guard, enemies with 2 and 3 hearts.
 
