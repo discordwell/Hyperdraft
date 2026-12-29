@@ -34,9 +34,9 @@ const inside = (court: Court, what: React.ReactNode, more: object) => <Here.Prov
 } as unknown as Play}><Place3.Provider value={court}>{what}</Place3.Provider></Here.Provider>;
 const on = (court: Court, what: React.ReactNode, more: object) => render(inside(court, what, more));
 /** What card `s` holds out to be picked, and from where to where that lies on the page. */
-function asked(what: string, moves: Move[], board: DuelBoard, court = courtOf(1728, 894)) {
+function asked(what: string, moves: Move[], board: DuelBoard, court = courtOf(1728, 894), more: object = {}) {
   const spots = new Map(moves.filter((m) => m.targets.length && !(m.targets[0] in board.cards)).map((m) => [`thing:${m.targets[0]}`, [m]]));
-  const { container } = on(court, <Tray />, { board: { ...board, asks: { asked: 'you', card: 's', what } }, table: { moves, ask: 'choice', yours: true, steps: [], step: null, busy: false }, aim: null, asked: { spots, whole: [] } });
+  const { container } = on(court, <Tray />, { board: { ...board, asks: { asked: 'you', card: 's', what } }, table: { moves, ask: 'choice', yours: true, steps: [], step: null, busy: false }, aim: null, asked: { spots, whole: [] }, ...more });
   const tray = container.querySelector<HTMLElement>('.yg-tray'), top = parseFloat(tray?.style.getPropertyValue('--yg-from') ?? ''), foot = top + parseFloat(tray?.style.getPropertyValue('--yg-room') ?? '');
   return { container, tray, top, foot, clear: ([from, to]: readonly [number, number] | number[]) => foot <= from || top >= to };
 }
@@ -85,6 +85,13 @@ it('an answer that no card stands for has a button that names it', () => {
   expect(ask('banish both', both, none('Banish neither'))).toEqual(['Both', 'Neither']);
   expect(ask('summon', { ...both, label: 'Summon Giant Germ' }, none('Summon none'))).toEqual(['Summon it', 'None']);
   expect(ask('summon', both, pick('other'), none('Summon none'))).toEqual(['None']); // which of them is said by a touch
+});
+
+// 29: the choice of a card out of the deck showed names and numbers, and not what one takes it for.
+it.each([[3, 3], [9, 0]])('of %i cards held out of a deck %i say in words what they do', (many, say) => {
+  const ids = Array.from({ length: many }, (_, i) => `c${i}`), cards = Object.fromEntries(ids.map((id) => [id, { name: id, kind: 'monster', level: 4, answers: [], text: `What ${id} does.` }]));
+  const said = [...asked('hero', ids.map((id) => pick(id)), duel({ s: { name: 'Stratos' } }), undefined, { card: (id: string) => (cards as Record<string, object>)[id] ?? HERO, game: yugioh }).container.querySelectorAll('.yg-pick .yg-says-it')];
+  expect(said.map((one) => one.textContent!.includes(' does.'))).toEqual(Array(say).fill(true));
 });
 
 // 24: "Take a HERO, or destroy which?", with nothing on the field to destroy.

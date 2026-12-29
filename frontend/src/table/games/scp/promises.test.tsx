@@ -125,6 +125,16 @@ it('the guards are told when a lie was believed, and both at the end where the t
   const two = { ...out, cells: [cell(1, 'k'), cell(2, 'a')] } as unknown as Scp, both = { ...over, behind: [1, 2].map((p) => ({ place: `cell/${p}`, heat: 1, card: at.cards.k })) };
   render(<Story steps={[step(at, [], { n: 0 }), step(two, [OPEN, { what: 'lie', card: 'k', n: 1 }]), step(two, [{ what: 'steal', card: 'x', worth: 9 }, both], { n: 2 })]} onRound={onRound} />);
   expect(document.querySelectorAll('.scp-story-one')).toHaveLength(2);
+  // 29: The Basement Ocean, opened in round 10 and not paid for, stood at the end under "What they never opened", and the list told of it as of a theft.
+  const heads = (...left: object[]) => {
+    cleanup();
+    const mine = { ...two, you: side('guards'), foe: side('thieves') } as unknown as Scp;
+    render(<Story steps={[step(mine, [], { n: 0 }), step(mine, left), step(mine, [{ what: 'lock', card: 'x', worth: 2 }, { ...both, winner: 'you' }], { n: 2 })]} onRound={onRound} />);
+    return document.querySelector('.scp-story')!.textContent!.includes('never opened');
+  };
+  expect([heads(), heads(OPEN, { what: 'stays', place: 'cell/1', card: 'k' })]).toEqual([true, false]);
+  const ocean = board([], { cards: { k: { name: 'The Basement Ocean', kind: 'monster', art: '', text: 'The thieves must pay 3 to carry it out, or it stays.' } }, run: { place: 'cell/1', door: null } });
+  expect(told(ocean, ocean, OPEN, { what: 'stays', place: 'cell/1', card: 'k' })[0].beat.says).toBe('Behind the last door: The Basement Ocean. The thieves cannot pay 3, and it stays.');
   const end = { won: true, cause: 'stolen', turns: 3 };
   expect([end, null].map((ended) => wonBy({ ended, lookingBack: false }, at))).toEqual(['thieves', null]);
 });

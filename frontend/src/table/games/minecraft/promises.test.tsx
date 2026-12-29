@@ -279,6 +279,7 @@ it('what the plate under a mob says is the first of what is told of it, and one 
   expect([told({}).plain, told({ side: undefined }).plain]).toEqual([expect.arrayContaining(['Tired', 'Worker', 'Quick']), undefined]); // a note on a mob was a paragraph of 55 words; in the hand each word is explained
   expect([told({ tired: true }).terms, told({}).text, told({ side: 'foe', across: 'They draw a card.' }).text]).toEqual([['Tired', 'Reach'], 'You draw a card.', 'They draw a card.']);
   for (const word of ['Tired', 'Frozen']) expect(minecraft.terms![word]).toBeTruthy();
+  expect([told({ keywords: ['Quick'] }), told({ keywords: ['Worker', 'Quick'] })].map((t) => t.announced)).toEqual(['Quick: May act the turn it comes. You draw a card.', 'Worker. Quick: May act the turn it comes. You draw a card.']); // 29: a Cave Dweller hit for 5 as it came, and a small bolt was all that had said so
 });
 
 // 23: the wiki told of signs that it could not draw.

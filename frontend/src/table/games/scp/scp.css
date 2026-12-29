@@ -1039,6 +1039,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-suspects small { font-size: calc(19 * var(--u)); }
 .scp-suspects > .scp-share { gap: calc(18 * var(--u)); font: 700 calc(30 * var(--u)) / 1 var(--t-display); }
 .scp-share > span { display: inline-flex; align-items: center; gap: .14em; }
+.scp-share > [data-good] { color: #f7e26a; } /* as what a monster is worth: in white they were taken for the lies (2026-12-29) */
 .scp-suspects .scp-share i { display: inline; width: auto; font-size: .6em; opacity: .7; align-self: end; }
 .scp-suspects > span { --w: 64; display: flex; flex-wrap: wrap; gap: calc(9 * var(--u)) calc(7 * var(--u)); }
 .scp-suspects > .scp-first { --w: 128; gap: calc(12 * var(--u)); }
