@@ -538,6 +538,8 @@ class SCP(TableGame):
         s, me = after.site, SEATS.index(seat)
         out = []
         for e in s.log or ():
+            if e["what"] == "unasked" and me != GUARDS:  # what closing it costs would say which door it is
+                continue
             e = dict(e)
             for key in ("card", "was", "by"):
                 if isinstance(e.get(key), int):
