@@ -4,6 +4,7 @@ import type { Content, Example, Game, NamedTuning } from "@yard/core";
 import { indexById, withDeals } from "@yard/core";
 import { rules } from "@yard/mechanics";
 import { door } from "./door.ts";
+import { informant } from "./informant.ts";
 import { economy, tuning } from "./economy.ts";
 import { starterCards, starterDeck } from "./cards/starter.ts";
 import { laidAsideCards, rewardCards } from "./cards/index.ts";
@@ -36,6 +37,7 @@ export const content: Content = {
   // Two mornings an act, in an act that has anybody to send.
   callers: { days: [3, 8], list: packs.flatMap((p) => p.callers ?? []) },
   door,
+  informant,
   acts,
   starterDeck,
   notOffered: laidAsideCards.map((c) => c.id),

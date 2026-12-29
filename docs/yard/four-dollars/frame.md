@@ -247,7 +247,7 @@ number from the same constant as its rule (most rooms do: `A_DRINK`, `STAKE`, `P
 | At the door: Local 12 | 100 → 20 |
 | At the door: The Landlady | 90 → 18 |
 | At the door: Doc Hennessy | 100 → 20 |
-| At the door: Opal Finch, Telephone Operator | 60 → 12 |
+| At the door: The Telegram Boy | 60 → 12 |
 
 ### What a case pays
 

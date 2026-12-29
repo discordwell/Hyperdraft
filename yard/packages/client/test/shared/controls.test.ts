@@ -91,7 +91,7 @@ it("every legal key has exactly one enabled control, and no other key has any", 
         // Regression (a run by hand, 2026-12-22): a stray press at the shop bought, and took the day and a day off with it.
         if (controls("rest").has(l.key)) wrong(`one press on the counter sends ${l.key}`);
         own(picked(l.key));
-      } else if (screen.view === "board" && screen.door?.key === l.key) own(picked(l.key));
+      } else if (screen.view === "board" && (screen.door?.key === l.key || screen.informant?.words.some((w) => w.key === l.key) === true)) own(picked(l.key));
       else if (a.t === "removeCard") own(controls(`take out ${a.card}`, () => store.setRemoval({ pick: a.card as never })));
       else if (a.t === "follow") own(controls("file"));
       else if (a.t === "offDuty" && a.what === "rest") own(controls("rest?", () => store.askDayOff("rest")));

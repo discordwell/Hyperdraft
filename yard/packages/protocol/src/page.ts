@@ -446,6 +446,7 @@ export type Board = {
   readonly news?: readonly string[];
   readonly caller?: { readonly says: string; readonly ways: readonly string[] };
   readonly door?: string;
+  readonly telephone?: string;
   readonly daysOff?: { readonly left: number; readonly loses?: string };
   readonly notes?: readonly string[];
   readonly leads: readonly Lead[];

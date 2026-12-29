@@ -173,6 +173,8 @@ export type RunState = {
   asked?: readonly string[];
   /** Who has been to the office door this act, and who stands there today with what he sells and his price (content `Door`); absent until a morning has come. */
   door?: { readonly act: ActNo; readonly came: readonly string[]; readonly now?: { readonly id: string; readonly gift: CallerGift; readonly price: number; readonly sold?: true } };
+  /** How often this run has asked for a kind of card (content `Informant`), and the cards laid out for it the last time; absent until it has asked. */
+  informant?: { readonly times: number; readonly laid: readonly CardId[] };
   /** How many fights each relic that wears out has been through (content `RelicDef.fights`); absent until one has. */
   worn?: Readonly<Record<RelicId, number>>;
   /**
@@ -862,7 +864,7 @@ export const cardsTaken = <T extends object>(offer: T & { readonly partner?: T }
 export type RewardChoice =
   /** `take`: an elite's take (rule 100's second card choice, its grant's from the case's close), named on screen. */
   /** `picks`: how many of the cards may still be taken, where it is more than one. `all`: one take takes them all (`Economy` "wholeOffer"). `any`: as many as he likes may be taken, one after another, till he goes on, and so many are (`Economy` "anyOffered"). `own`: the cards shown are the run's own, by uid; the one taken stays and the rest go (`Content.carves`). */
-  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number; readonly all?: true; readonly any?: number; readonly own?: readonly CardUid[]; /** The optional step paid them. */ readonly beside?: true; /** A page of a draft: none of it may be passed (content `DealRules` opens). */ readonly draft?: true }
+  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number; readonly all?: true; readonly any?: number; readonly own?: readonly CardUid[]; /** The optional step paid them. */ readonly beside?: true; /** A page of a draft: none of it may be passed (content `DealRules` opens). */ readonly draft?: true; /** The word they were asked for by (content `Informant`). */ readonly asked?: string }
   /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
   /** `picks`: how many of them may still be taken, on a page of a draft (content `DealRules` opens). */
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[]; readonly picks?: number; readonly draft?: true }
@@ -904,6 +906,8 @@ export type RewardRoll =
    * saved before it has none, and its cards arrive at the found tier.
    */
   | { readonly choice: "prizeCards"; readonly cards: readonly CardId[]; readonly key?: RngKey; /** They all come at this tier, whatever their own roll says. */ readonly tier?: number }
+  /** What somebody was asked for (content `Informant`), by its word, and how often the run had asked before. */
+  | { readonly choice: "asked"; readonly word: string; readonly nth: number }
   /** Work on the deck a case paid (`RewardGrant` deck), done on the study screen, which comes back to these choices. */
   | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number; /** Only these cards. */ readonly of?: readonly CardUid[]; /** The money each costs. */ readonly costs?: number }
   /** Somebody owes you one; past the rack's room, which one goes is picked on the study screen. */

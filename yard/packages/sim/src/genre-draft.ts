@@ -19,6 +19,18 @@ type Shown = { readonly card: CardId; readonly text: string; readonly rarity: st
 /** What a card in a shop has to be worth more than one that is free, for each common card's price it costs. */
 const PAID = 0.5;
 
+/** What the best of `n` of them is worth on the mean, each as likely to be laid out; `worths` from the best down. */
+function bestOf(worths: readonly number[], n: number): number {
+  let sum = 0, all = 1;
+  // `all`: the chance that none of the better ones is there.
+  worths.forEach((w, i) => {
+    const left = worths.length - i, here = Math.min(1, n / left);
+    sum += w * all * here;
+    all *= 1 - here;
+  });
+  return sum;
+}
+
 export class GenreDraft implements Bot {
   readonly name: string;
   private readonly game: Game;
@@ -99,6 +111,7 @@ export class GenreDraft implements Bot {
       const open = legal.filter((l) => l.action.t !== "buyCard" && l.action.t !== "removeCard");
       return open.length === 0 || open.length === legal.length ? null : open;
     }
+    if (screen.view === "board" && screen.informant !== undefined) return this.asks(obs, screen.informant);
     if (screen.view === "study") {
       const gone = this.goes(obs, of("removeCard"));
       if (gone !== null) return gone;
@@ -107,6 +120,18 @@ export class GenreDraft implements Bot {
       return best === undefined || (screen.does !== undefined && screen.does !== null) ? null : best.key;
     }
     return null;
+  }
+
+  /** The word he asks for, where one can ask for a kind of card: the best of so many cards that say it, more to this deck than what the money would buy in a shop. */
+  private asks(obs: Observation, on: core.InformantView): ActionKey | null {
+    const mind = this.head(), deck = this.deckOf(obs), common = Math.max(1, this.game.content.economy.cardPrice.common);
+    const by = on.words.flatMap((w) => {
+      const word = this.game.content.informant?.words.find((x) => x.id === w.id);
+      if (w.key === null || word === undefined) return [];
+      const worths = core.cardsSaying(this.game, word).map((c) => Math.max(0, mind.worth(this.faces.of({ card: c.id, tier: 0 }), deck))).sort((a, b) => b - a);
+      return [{ key: w.key, worth: bestOf(worths, on.lays) - (PAID * on.price) / common }];
+    }).sort((a, b) => b.worth - a.worth)[0];
+    return by !== undefined && by.worth > 0 ? by.key : null;
   }
 
   /** A card that is better out of the deck, the one that is missed least: junk, then a starting card. */

@@ -69,6 +69,8 @@ import { fightsLeft } from "./run/worn.ts";
 import type { PromiseView } from "./run/callers.ts";
 import { callerAct, callerNow, giftWords, promisesOf, wayWords, whoOwes } from "./run/callers.ts";
 import { atDoor, doorAct, doorId } from "./run/door.ts";
+import { informantView } from "./run/informant.ts";
+import type { InformantView } from "./run/informant.ts";
 import { caseHere, jobDef, jobSays, morePeople } from "./run/jobs.ts";
 import type { LeadCold, LeadInfo, LeadPay } from "./run/leads.ts";
 import { casesOfLead } from "./run/deal.ts";
@@ -819,6 +821,8 @@ export type BoardView = {
    * it is one; `key` buys it, null while there is not the gold for it. He waits for no answer.
    */
   readonly door?: DoorView;
+  /** Whom one can ask for a kind of card today (content `Informant`), what the next word costs, and the words. */
+  readonly informant?: InformantView;
   /** The modules' settings (mechanic.ts Settings), taken by key and never listed in `legal`. Absent where none is listed. */
   readonly settings?: readonly SettingView[];
   /**
@@ -926,7 +930,7 @@ export type RewardView = {
    */
   readonly opening?: true;
   /** Who gave it, where it is a caller's gift (content `Callers`) and no fight's pay: his name and his portrait. */
-  readonly from?: { readonly name: string; readonly by: string };
+  readonly from?: { readonly name: string; readonly by: string; /** The word they were asked for by (content `Informant`), by its id. */ readonly asked?: string };
   readonly choice:
     /**
      * `take`: the choice is an elite's take (rule 100; teeth), named by the case: "Big Sal's take". Null for any other
@@ -2140,6 +2144,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         ...hubView(game, state),
         ...callerView(game, run),
         ...doorView(game, state),
+        ...informantView(game, run, legal),
         ...(economyValue(game, run, "offDutyPerAct") === 0 ? { noDaysOff: true as const } : {}),
         offDutyLeft: run.offDutyLeft,
         offDutyNot: offDutyNotText(game, run),
@@ -2351,6 +2356,9 @@ const draftView = (choice: RewardChoice | undefined, screen: Extract<Screen, { s
 
 /** Whose gift a reward screen is, as a field to spread: none for a fight's pay. */
 function giverView(game: Game, run: RunState, screen: Extract<Screen, { screen: "reward" }>): Pick<RewardView, "from"> {
+  const asked = screen.queue[0]?.choice === "card" ? screen.queue[0].asked : undefined;
+  const { informant } = game.content;
+  if (asked !== undefined && informant !== undefined) return { from: { name: informant.name, by: informant.by, asked } };
   // What is bought at the door this morning is given there; every other gift between fights is a caller's.
   const bought = run.door?.now?.sold === true ? game.content.door?.list.find((d) => d.id === run.door!.now!.id) : undefined;
   const who = screen.stays === true ? (bought ?? game.content.callers?.list.find((c) => c.id === run.called?.at(-1)?.id)) : undefined;

@@ -53,7 +53,7 @@ describe("somebody at the office door", () => {
     expect([health.run.gold, health.run.maxHp, health.run.day, board(health).door]).toEqual([400, was.run.maxHp + 10, 5, undefined]);
     const kid = deck(buy(at("kid", door.list.find((d) => d.id === "kid")!.sells as CallerGift)));
     expect(kid.every((c) => (c.tier === 1) === (c.card === "jab" || c.card === "duck"))).toBe(true);
-    expect(buy(at("opal", { waits: 1 })).run.leads.map((l) => l.lastDay)).toEqual([7]);
+    expect(buy(at("telegram_boy", { waits: 1 })).run.leads.map((l) => l.lastDay)).toEqual([7]);
     expect(deck(buy(at("sid", { card: "haymaker" as never, up: true }))).filter((c) => c.card === "haymaker").map((c) => c.tier)).toEqual([1]);
     expect(observe(noir, buy(at("super", { work: "remove" }))).screen).toMatchObject({ view: "study", does: "remove" });
     expect(buy(at("local_12", { favors: [LOCAL_12] })).run.favors).toEqual([LOCAL_12]);
