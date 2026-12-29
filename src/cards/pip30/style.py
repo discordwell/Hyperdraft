@@ -1,6 +1,6 @@
 """PIP//30 art-style module — consumed by the art harness.
 
-PIP//30 is a Unity deckbuilder about Lareine, a Junior Software Engineer
+PIP//30 is a Unity deckbuilder about a Junior Software Engineer
 surviving a Performance Improvement Plan. The threats are anthropomorphized
 workplace anxieties (vague tickets, flaky tests, slack nudges); the rewards
 are coding skills and coping mechanisms. The tone is Severance meets Slay
@@ -83,7 +83,7 @@ CATEGORY_FLAVORS: dict[str, str] = {
         "subject. Slightly tilted angle, as if leaning in."
     ),
     "object": (
-        "Fallback. A single object from Lareine's PIP — a cracked mug, a "
+        "Fallback. A single object from the engineer's PIP — a cracked mug, a "
         "spent ergonomic mouse, a printed performance review folded once. "
         "Sage-teal and bone white only. No figures."
     ),
