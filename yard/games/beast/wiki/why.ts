@@ -17,7 +17,7 @@ export const WHY: Readonly<Record<string, string>> = {
   moths: "SCP-966 can't be seen with the naked eye, and it keeps people from sleeping until they drop. He hasn't slept for days.",
   laundry: "SCP-3092 play at guerrilla war. He is their hostage.",
   good_time: "When SCP-7598 asks whether now is a good time to explode, somebody has to answer within five seconds. He is the one left.",
-  fire_door: "SCP-3092 put a bucket over the door. He opened it.",
+  fire_door: "The room has no door, so SCP-3092 painted one and hung a bucket over it. He tried to open it.",
   room_173: "Three have to go in to clean its cell, and somebody has to look at it all the time.",
   a2_nets: "The gull is in his net.",
   a2_filing: "SCP-2303 is kept back with ultraviolet light. He has brought a lamp.",

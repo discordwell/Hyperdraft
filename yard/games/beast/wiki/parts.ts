@@ -13,6 +13,7 @@ import { BEAST_MODE_SAYS } from "../mechanics/cage/beast-mode.ts";
 import { caseDataOf, hidersIn, risenIn, sizeIn, thingDataOf } from "../mechanics/cage/data.ts";
 import { FIELD_NAME, roomsFieldSays } from "../mechanics/cage/field-words.ts";
 import { aboutOf, asksNothingIn, onHardOf, ruleOf, staysIn } from "../mechanics/cage/foes/index.ts";
+import { IS_OUT, WORN_OUT } from "../mechanics/cage/foes/words.ts";
 import { nameShare, putsOut } from "../mechanics/cage/off-air.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
@@ -255,6 +256,15 @@ function nameSaid(game: Game, id: string): string | null {
 /** The fights a thing is met in, the one it rises in when another falls among them. */
 const fightsOf = (game: Game, id: string): CaseDef[] => Object.values(game.content.cases).filter((c) => risenIn(game, c.id) === id || roomOf(game, c).includes(id));
 
+const ONCE = "There is only one of it, so you meet it once in a run at most.";
+
+/**
+ * What a thing's page says and the manual does not: how it gets out (rule 14), how much harder it hits on Hard (its section Hard) and that
+ * one meets it once (The map) stand there already; how it is in Acts 2 and 3 is past what the manual tells; and what it is, one sees.
+ */
+export const onPageAlone = (game: Game, id: string): ReadonlySet<string> =>
+  new Set([IS_OUT, WORN_OUT, ONCE, hardBlowSaid(game, id), aboutOf(id), ...sizesSaid(game, id).filter((l) => !l.startsWith("In a Fight of Act 1 "))].filter((l) => l !== null));
+
 /** A thing's own part: what it asks (cage/foes), how hard it pushes in the cage, its class, whether it hides, and its count. */
 export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
@@ -264,7 +274,7 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   // 2026-12-25, the owner: this is all that says so ("without shoving it in the player's face").
   const canon = canonOf(enemyId);
   const again = fightsOf(game, enemyId).some((c) => SCP_3125_FIGHTS.some((x) => x.id === c.id));
-  if (canon !== null) lines.push(canon.several ? "There are several of it." : again ? "There is only one of it." : "There is only one of it, so you meet it once in a run at most.");
+  if (canon !== null) lines.push(canon.several ? "There are several of it." : again ? "There is only one of it." : ONCE);
   const unit = unitOf(enemyId);
   if (unit !== null) lines.push(`Mobile Task Force ${unit.number}, ${unit.name}.`);
   const name = nameSaid(game, enemyId);
@@ -346,7 +356,7 @@ function hardRules(game: Game): OwnPart[] {
     const lines = Object.values(game.content.enemies).flatMap((e) => (here.has(e.id) ? onHardOf(e.id).map((line) => `${e.name}: ${line}`) : []));
     const later = Object.values(game.content.enemies).flatMap((e) => (here.has(e.id) && e.hardBaseHp !== undefined ? [e.name] : []));
     const breaks = later.length === 0 ? [] : [`More Fright to break: ${and(later)}.`];
-    return lines.length + later.length === 0 ? [] : [{ title: `On Hard in Act ${act}`, lines: ["These ask more of you than on Regular. Each one's own page has both.", ...breaks, ...lines], act }];
+    return lines.length + later.length === 0 ? [] : [{ siteAlone: true as const, title: `On Hard in Act ${act}`, lines: ["These ask more of you than on Regular. Each one's own page has both.", ...breaks, ...lines], act }];
   });
 }
 

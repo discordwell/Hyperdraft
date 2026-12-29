@@ -110,6 +110,9 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
   brush, and shows what the thing does in the game: whoever sees it half guesses the rule. Its format says how much of it
   the game covers, where, and how small it is seen. The set is judged on the one sheet that call makes, first in black: could two neighbours swap heads and
   nobody would notice? One of them is painted again. So with the foes of all games on one sheet.
+- **Places are drawn as plans first** ([`plan.py`](../../yard/tools/art/plan.py)): a line for each, what it is for in this world, what happened there, where one stands, its one colour;
+  then four or five flat colours; then all of them side by side, small. Two that look alike are drawn anew before anything is painted. Each act has an air of its own, so that one
+  feels the change. So one day's sixteen rooms that had looked like one became places one knows again, and the sixty before them (the Beast, 28 December: `yard/games/beast`).
 - **Plain light stands at the end of every order by itself;** a picture that is about its light says so (`--about-light`). A figure wears what such a figure wears, and carries one
   thing, not five.
 - **Its frame is its own from the first page on:** what in this world already does what a strip, a hand, a reward page and a lost page do?

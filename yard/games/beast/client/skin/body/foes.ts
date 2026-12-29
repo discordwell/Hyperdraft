@@ -63,6 +63,8 @@ export type Worn = {
   /** For a photograph: how far it is gone from the picture, 0 to 1, and how much larger than it came it is by now, 1 as it came. */
   readonly shows?: (gone: number, grown: number) => void;
   /** For a photograph with a lever in its hand: how many teeth it is down. */
+  /** How far it is drawn back for its blow, 0 to 1, and thrown forward in it, under 0. */
+  winds?(much: number): void;
   readonly drops?: (teeth: number) => void;
   /** For a photograph with a hole in it: how far each door seen through it is open, 0 to 1, the nearest first. */
   readonly opens?: (doors: readonly number[]) => void;
