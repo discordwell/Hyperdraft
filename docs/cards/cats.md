@@ -71,7 +71,7 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 
 ## For whoever builds on
 
-- **Counted in whole matches (28 December 2026, [count.md](count.md)):** Naptime Tyrants win 58 ±7 of 100 and Shadow Cats 40 ±7, no pairing is surely beyond 60 to 40. One round moves the scores by 15 points or more in 19 ±3 of 100 matches, but a lead of 20 before round 9 or 10 was never lost.
+- **Counted in whole matches (28 December 2026, before the lists of today, [count.md](count.md)):** Naptime Tyrants won 58 ±7 of 100 and Shadow Cats 40 ±7, no pairing was surely beyond 60 to 40. One round moves the scores by 15 points or more in 19 ±3 of 100 matches, but a lead of 20 before round 9 or 10 was never lost.
 - **Hard still gets stronger with more looks, and Cats is not compiled** (`CORES` in `scripts/compile_cores.py`). With 10,000 looks it won 57 of 100 against 2,600, and a move takes .67 s. A quicker core would make it stronger, which more thinking did in none of the games where it was counted.
 - **The judge was fitted on other lists than the ones served.** `python scripts/table/learn.py` makes `src/ai/cat_house/judge.json` anew in a few minutes (`play cats`, then `fit cats`); let the new one play the old one before it goes in.
 - **The even table of the decks was counted before Hard had that judge:** 48 to 52 a deck, no pairing beyond 59 (6,404 matches). With it only 384 matches over all pairings are counted.
@@ -81,7 +81,19 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 - **Shadow Cats are weak on Regular because of the bot, not of their list:** it looks one trick ahead and hardly uses the hand they see. Lists that were even on Regular gave Couch against Shadow 33 of 100 on Hard.
 - **Six new players, 28 December 2026:** what they ran into and what became of it is in [hands/cats.md](hands/cats.md), what their twelve matches showed of the balance in [hands/cats.balance.md](hands/cats.balance.md). The largest thing there was Princess Mayhem the Fourth: her trade was the great round of eight of the twelve.
 - **Princess Mayhem trades only where two of her own house lie** (`TradesPlaces.needs`, 29 December 2026). She was the one trick: drawn, she won her deck 9 ±2 more of 100 matches on Regular (6,803 matches; 6 to 12 in each of her four decks, no other cat of several decks above 3), and on Hard she made the great swings twice as often as the next cat. When she was led for 8 points or more, the other hand held a cat that beats her in 5 of 100 cases (125 on Hard), and 80 of 100 such trades were made from behind. Now both see a round before where she can strike (`trades_at` on the board), and one round won there is what it asks, for that brings two cats.
-  Before and after, in 100 matches of a deck with her: trades that move the scores by 10 or more 16.4 ±3.1 and 10.3 ±2.8 on Hard (500 and 395 matches, 2,500 looks), 10.8 ±0.7 and 4.6 ±1.0 on Regular (6,803 and 1,325); the largest 42 and 45, 59 and 59. The two decks without her gain by it: Naptime Tyrants 47 ±7 and 57 ±9 on Hard, Couch Empire 48 ±7 and 56 ±8; Shadow Cats 54 ±8 and 44 ±9. The lists are not evened for it yet.
+  Before and after, in 100 matches of a deck with her: trades that move the scores by 10 or more 16.4 ±3.1 and 10.3 ±2.8 on Hard (500 and 395 matches, 2,500 looks), 10.8 ±0.7 and 4.6 ±1.0 on Regular (6,803 and 1,325); the largest 42 and 45, 59 and 59. The two decks without her gain by it: Naptime Tyrants 47 ±7 and 57 ±9 on Hard, Couch Empire 48 ±7 and 56 ±8; Shadow Cats 54 ±8 and 44 ±9. On Regular the rule alone put four pairings beyond 60 to 40 (Tyrants over Shadow Cats 70 ±4, Couch over Shadow Cats 68, Couch over Greg 67, Denial over Shadow Cats 66; 8,404 matches), so the lists were changed the same day:
+- **The lists since 29 December 2026:** Shadow Cats: Lord Tufts and Sergeant Snuggles for Two Dinners and The Penumbra Twin, since who sees their hand knows which round is lost and may as well be paid for it. Couch Empire: The Unobserved for Empress Pomf. Naptime Tyrants: Cinnamon Bun for Tabitha. Snack Rush: Biscuit for The Bedraggled Earl. A new cat stands where the old one stood in the list, so that the tutorial keeps its deal.
+
+  | Of 100 matches won | Couch | Tyrants | Greg | Denial | Snack | Shadow | surely beyond 60 to 40 |
+  |---|---|---|---|---|---|---|---|
+  | Regular, before the rule (6,803) | 55 | 50 | 55 | 54 | 47 | 39 | none |
+  | Regular, the rule alone (8,404) | 60 | 57 | 51 | 52 | 46 | 34 | four |
+  | Regular, rule and lists (3,686, ±3) | 50 | 54 | 51 | 52 | 47 | 47 | none, widest 61 ±6 |
+  | Hard, before (500, ±8) | 48 | 47 | 56 | 49 | 46 | 54 | none |
+  | Hard, the rule alone (604, ±7) | 55 | 55 | 55 | 48 | 44 | 43 | none |
+  | Hard, rule and lists (568, ±7) | 56 | 48 | 44 | 45 | 48 | 58 | none, widest 67 ±16 |
+
+  Hard's 568 were played after the choice was made; by 1,476 of Regular's 3,686 the last of it was made. Hard had 2,500 looks a move, not the 10,000 of the table, and a pairing there has 38 matches: only a large fault would show.
 - **A new player takes who leads for a reward or a punishment.** One lost a round on purpose in two matches because "the loser leads next", and another could not tell who would: it looks so until one side leads after a round it won, and Greg's rule makes it true for one house. So who leads next is said by name.
 - **How a round is told (29 December 2026):** the number that is beaten is knocked off its collar at the contact; the cat that won takes the other by the scruff and leaps home with it (the rules lay the beaten one down first and the other right after it: `takenBy` in `beats.ts` tells both as one, and only where both go to one place in the winner's house); what each brings flies from it to the number of the house, which goes up point by point as it arrives; then the next round is rung in, and only then does their next cat come (`rests`). Who goes home by itself (Fluffy, Naptime Tyrants in the sun) has its ears back.
 - **An answer goes beside their cat, and the ring there says so.** Let go over your own wall, where the head and the number of your house hang, it goes back to the hand; anywhere else it is played.
@@ -96,6 +108,8 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 
 **Tried, and did not work**
 
+- Madam Inkblot in the Shadow Cats: on Hard they then beat Naptime Denial in 73 of 100 (three lists with her, 78, 87 and 72 matches), for she sends away for 4 points each what Denial gives them to do harm. Without her 55 ±12 for Denial. Loud Kevin beside her: 39 on Regular and 60 on Hard.
+- In Couch Empire, on Hard: The Brigadier out, 38 ±9; Jealous Delilah for Empress Pomf 40 ±7; Midnight Pancake for her about 60, and 78 ±17 over Greg and over Snack Rush. All of them were even on Regular: a list has to be asked on both levels.
 - A higher number for Princess Mayhem: with 5 or 6 for 4 she is worth as much as before on Regular (+12 ±5 and +10 ±5 of 100), for she is led where she wins anyway and is the better answer; on Hard 6 lowers her trades of 10 or more to 10.7 ±3.5, and nobody sees it coming. One cat of her own at the place in place of two: +7 ±5.
 - Other ways to spend the same looks: play-outs mixed into the estimate 47.7 of 100, play-outs alone 49.8, more curiosity 47, less 52 (576 matches each).
 - An exact search for sure wins at the end: in the last two rounds Hard already keeps 468 of 470.

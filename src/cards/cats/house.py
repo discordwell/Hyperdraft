@@ -535,13 +535,13 @@ def _deck(name: str, line: str, head: str, cats: str) -> CatDeck:
 
 DECKS: dict[str, CatDeck] = {d.name: d for d in (
     _deck("Couch Empire", "Get cats onto your couch first. Each one there adds 2 to the number of your other cats, so you win more rounds.", "karen",
-          "mittens crumpet ottoman snuggles toby brigadier whiskers primadonna pomf twin inkblot duchess burglar bartholomew"),
+          "mittens crumpet ottoman snuggles toby brigadier whiskers primadonna unobserved twin inkblot duchess burglar bartholomew"),
     _deck("Naptime Tyrants", "Fill the sunbeam: 2 points for each cat, and there your cats come home even when they lose.", "reginald",
-          "bartholomew loafington landlord pomf marshmallow toby doctor biscuit whiskers tabitha crumpet snuggles knives delilah"),
+          "bartholomew loafington landlord pomf marshmallow toby doctor biscuit whiskers cinnamon crumpet snuggles knives delilah"),
     _deck("Snack Rush", "Win rounds for the bowl. It gives the most points, and yours feeds 7 cats before they get sick.", "mayhem3",
-          "snuggles cinnamon dinners kevin mayhem pomf landlord earl whiskers brigadier carnage delilah toby eclipse"),
+          "snuggles cinnamon dinners kevin mayhem pomf landlord biscuit whiskers brigadier carnage delilah toby eclipse"),
     _deck("Shadow Cats", "You see their hand, so you know which rounds you can win. Your cats steal, hide and come back.", "gary",
-          "unobserved landlord twin knives whispertoes shadowloaf burglar eclipse pancake dinners mayhem phantom eduardo doctor"),
+          "unobserved landlord snuggles knives whispertoes shadowloaf burglar eclipse pancake tufts mayhem phantom eduardo doctor"),
     _deck("Greg's Diary", "Lose a round with a cat that is good at losing. In the next one you play first, and your number is 2 higher.", "greg",
           "tufts phantom knives crumpet cinnamon brigadier inkblot loafington pillow kevin burglar tabitha mayhem garyjunior"),
     _deck("Naptime Denial", "Spoil their house: the sunbeam gives them 1 point a cat, and an overfull bowl costs them points.", "zoomies",

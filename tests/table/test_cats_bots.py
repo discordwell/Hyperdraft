@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 
 from src.ai.cat_house.bot import Bot, one_trick_ahead
 from src.ai.cat_house.port import PORT, cat_id
+from src.cards.cats.house import CATS, DECKS
 from src.engine import cat_house as E
 from src.table.game import Setup
 from src.table.match import Match
@@ -13,7 +15,9 @@ from tests.table.cats_house import PLACE, Table
 
 # 24, critic-12a, round 4 of match 2fafdea2d6c94922: Hard led The Penumbra Twin, whom nothing in the hand it sees can beat, for its own sick bowl, 2 points
 # down for sure, where the sunbeam brings 4.
-def test_hard_does_not_give_points_away_that_cost_it_nothing():
+def test_hard_does_not_give_points_away_that_cost_it_nothing(monkeypatch):
+    then = {"snuggles": "twin", "tufts": "dinners"}  # who lay in the deck's list where these lie since 29 December
+    monkeypatch.setitem(DECKS, "Shadow Cats", replace(DECKS["Shadow Cats"], cats=tuple(CATS[then.get(c.key, c.key)] for c in DECKS["Shadow Cats"].cats)))
     log = ["lead:p1c10:bowl", "answer:p2c08", "lead:p2c10:sunbeam", "answer:p1c01", "lead:p1c00:bowl", "answer:p2c09"]
     match = Match.replay("sick bowl", Setup(game="cats", decks=("Naptime Denial", "Shadow Cats"), you=0, level="hard", seed=962438848), log)
     h = match.now.game
