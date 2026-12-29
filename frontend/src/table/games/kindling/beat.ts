@@ -35,7 +35,7 @@ function isBlow(all: Told[], at: number): boolean {
 /** Seen on the table where it happens, by whoever does it: no card is held up for it first, unless its words are new. (What a charm does is seen after the charm.) */
 const ACTS = new Set(['lay', 'front', 'feed', 'eat', 'grow', 'shrink', 'blow', 'swallow']);
 /** How long each stays, against a blow. A turn has about ten of these, and most are over at a glance. */
-const LASTS: Record<string, number> = { blow: 0.8, swallow: 1.3, fall: 1.35, draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 1.2, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
+const LASTS: Record<string, number> = { blow: 0.8, swallow: 1.3, fall: 1.35, draw: 0.45, none: 1.1, take: 0.6, regain: 0.6, lay: 0.8, front: 1.2, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
 /** So long a card is held up that was looked for in the deck and came by itself. */
 const FOUND = 1.5;
 /** Its flames are on their way to it, and then it burns. */
@@ -328,6 +328,8 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     case 'rage':
       set[`${id}.damage_up`] = (c?.damage_up ?? 0) + (b.n ?? 0);
       return { ...raw, kind: 'rage', good: true, set };
+    case 'none':
+      return { ...raw, kind: 'none', set };
     case 'power':
       return { ...raw, kind: 'power', source: id, reaches: reaches(), set };
     default:

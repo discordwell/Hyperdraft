@@ -27,6 +27,13 @@ const plateOf = (card: McCard): (string | null)[] => [
   bare(card) ? null : `${MOBS.has(card.kind) ? `Attack ${card.attack}, health` : 'Health'} ${card.health} of ${card.max_health}`,
 ];
 
+/** A Wall whose player stands out before it, with nobody on guard: whoever strikes there strikes them. Three unbroken walls stood, and 3 health were gone (29 December 2026). */
+function passes(card: McCard, board: McBoard): string | undefined {
+  const side = card.side && board[card.side];
+  if (!side || !side.open || !/block|building/.test(card.kind) || card.square == null || board.lanes[card.square % 3].name !== side.stands) return undefined;
+  return card.side === 'you' ? `You stand out in the ${side.stands}, before it, and nobody guards you there: they can strike you past it.` : `They stand out in the ${side.stands}, before it, and nobody guards them there: you can strike them past it.`;
+}
+
 /** By day you go and take what you want; the figure is in your hand. */
 function Day() {
   return (
@@ -84,7 +91,7 @@ export default defineGame<McBoard>({
   signs: withSigns,
   uses: ({ name }) => usesOf(name),
   about: (card, _, board) => ({
-    now: card.keywords.includes('Bed') && card.side && keepsAwake(board[card.side], board.cards) ? `${keepsAwake(board[card.side], board.cards)} stands in this base: the Bed wakes nobody now.` : undefined,
+    now: card.keywords.includes('Bed') && card.side && keepsAwake(board[card.side], board.cards) ? `${keepsAwake(board[card.side], board.cards)} stands in this base: the Bed wakes nobody now.` : passes(card, board),
     text: toReader({ text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''), across: card.across }),
     line: [
       ...(card.side ? plateOf(card) : []), KINDS[card.kind], bare(card) ? null : /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : card.side ? null : COMES[card.comes ?? ''],
@@ -128,9 +135,9 @@ export default defineGame<McBoard>({
   beat,
   goesOn,
   leaves,
-  saysGone,
   lesson,
   tell,
+  saysGone,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),
   cause: (over, last) => {
     if (/oil/.test(over.cause)) return over.won ? 'They are compleated' : 'You are compleated';

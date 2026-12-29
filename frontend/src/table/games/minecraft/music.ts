@@ -420,7 +420,7 @@ export default {
   begin,
   ends: {
     // An open fifth on G: neither day nor night, and it asks.
-    holds: [ends('breath', 0.3, 43, 5.4, 1), ends('breath', 0.4, 55, 5.4, 0, -0.4), ends('breath', 0.6, 62, 5.4, 0, 0.4), ends('drop', 1.7, 86, 1, 1, 0.5)],
+    holds: [ends('breath', 0.2, 43, 5.4, 3), ends('breath', 0.3, 55, 5.4, 2, -0.4), ends('breath', 0.5, 62, 5.4, 2, 0.4), ends('drop', 1.7, 86, 1, 2, 0.5)],
     // The page's own notes climb C E G C and stand at 0.78. Under them it comes home to C, and then the land's tune says its head once more, there.
     win: [
       ends('low', 0.56, 48, 2, 1), ends('breath', 0.56, 48, 5, 1), ends('breath', 0.6, 55, 5, 1, -0.4), ends('breath', 0.7, 64, 5, 1, 0.4),

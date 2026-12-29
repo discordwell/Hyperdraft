@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'react';
 import { Place, Skull, Thing, useArrival, usePlay } from '../../kit';
 import { thing } from '../../kit/acting';
-import type { Who } from '../../types';
+import { isUnsure, type Who } from '../../types';
 import { measure, outline, paper, shadow, turned } from './figures';
 import { Mouth, Seal, useHalves } from './Halves';
 import { LEAST, at, least, u, usePlan } from './layout';
@@ -10,10 +10,12 @@ import { Picture } from './Picture';
 import { Burst, COLOURS, Cup, HauntSign, Heart, Paw, StateSign } from './signs';
 import { jitter } from './Throw';
 import { tintOf } from './Wall';
-import { MARKS, known, list, type Card, type KinBoard, type Light, type Size } from './types';
+import { MARKS, known, list, type Card, type KinBoard, type Light, type Need, type Size } from './types';
 
 /** Its lights, and what a previewed move adds or takes. */
-function cupsOf(now: Light[], then: Light[] | undefined): { of: Light; state?: 'comes' | 'goes' | 'asked' }[] {
+function cupsOf(now: Light[], after: Light[] | undefined): { of: Need; state?: 'comes' | 'goes' | 'asked' }[] {
+  const then = list(after), more = isUnsure(after) ? 1 : after && after.length > then!.length ? Math.max(1, after.length - now.length) : 0;
+  if (more) return [...now.map((of) => ({ of })), ...Array.from({ length: more }, () => ({ of: 'any' as const, state: 'asked' as const }))]; // off the deck: nobody knows which
   if (!then) return now.map((of) => ({ of }));
   const n = Math.max(now.length, then.length);
   return Array.from({ length: n }, (_, i) => (i >= now.length ? { of: then[i], state: 'comes' } : i >= then.length ? { of: now[i], state: 'goes' } : { of: then[i], state: then[i] === now[i] ? undefined : 'comes' }));
@@ -82,7 +84,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   // place of the bench, and a card that was let go there was fed to it (2026-12-27).
   const stand = [half.front[1] - half.edge, 2 * plan.ring.front] as const, across = h * m.r, stands = { from: 1 - stand[0] / h, wide: stand[1] / across };
   const lights = c.lights ?? list((play.preview?.board.cards[id] as Card | undefined)?.lights) ?? []; // one still in the hand: what it would hold here, and not what its card gives when it is burnt
-  const cups = cupsOf(lights, list(then?.lights));
+  const cups = cupsOf(lights, then?.lights);
   // What is held can be fed to it: an empty cup waits for each light that would come.
   const held = play.card(play.hold?.source ?? '');
   const passed = held?.hands_over && own && play.hold?.picked.length === 1 ? play.card(play.hold.picked[0].replace(/^(thing:|place:on_)/, ''))?.lights?.slice(-held.hands_over) : held?.hands_on; // who gets them is asked by the cups that wait for them

@@ -142,10 +142,10 @@ function country(scene: ImageBitmap, w: number, h: number, k: number, mine: bool
   x.fillStyle = mine ? '#fff3d2' : '#c9dcf4';
   x.globalAlpha = 0.34;
   x.fillRect(0, 0, strip.width, strip.height);
-  const art = new Cartoon(w, h, { c: mine ? '#fbe6b4' : '#a9cbe6', cut: cut.quarry(pane, tall), v: 0.05, sun: mine ? [w * 0.12, h * 0.6] : [w * 0.88, h * 0.3] });
-  art.picture = { image: strip, d: `M0 0L${w} 0L${w} ${h}L0 ${h}Z` };
+  const art = new Cartoon(w, h, { c: mine ? '#fbe6b4' : '#a9cbe6', cut: cut.quarry(pane, tall), v: 0.2, sun: mine ? [w * 0.12, h * 0.6] : [w * 0.88, h * 0.3] });
+  art.picture = { image: strip, d: `M0 0L${w} 0L${w} ${h}L0 ${h}Z`, a: 0.74 }; // each pane is a glass of its own
   return glaze(art, w * k, h * k, {
-    frame: rise ? 'arch' : 'rect', rise: rise * k, came: 4, lead: 0.62, fillet: pane / 6, unit: (pane / 52) * k,
+    frame: rise ? 'arch' : 'rect', rise: rise * k, came: 4, lead: 0.98, fillet: pane / 6, unit: (pane / 52) * k,
     bead: mine ? '#d9992f' : '#2f62b8', filletColor: mine ? '#ffe9b4' : '#d8eaf6', seed: 3,
   });
 }

@@ -514,6 +514,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
 
 export default {
   voices,
+  music: () => import('./music'),
   rooms: {
     /** Noon over the court: the channel runs, a warm wind comes and goes, now and then a drop falls into a bowl; high up a bird of prey,
      *  and once a gate far off. */
