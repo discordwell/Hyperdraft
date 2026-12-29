@@ -104,11 +104,11 @@ export function fastCores(): number {
 }
 
 /**
- * The machine's worker slots: the fast cores less 4, at least 1 (the sim's default workers, loops-game 2026-12-05).
- * 8 on a machine with 12 performance cores.
+ * The machine's worker slots, at least 1 (the sim's default workers, loops-game 2026-12-05). On a Mac the fast cores less 4, for somebody
+ * sits at it: 8 on one with 12. Any other machine is there to be full, and keeps 1 back (2026-12-29: half of each rented one stood idle).
  */
 export function machineSlots(): number {
-  return Math.max(1, fastCores() - 4);
+  return Math.max(1, fastCores() - (process.platform === "darwin" ? 4 : 1));
 }
 
 /** The slots the lock hands out: `YARD_LOCK_SLOTS` (a test lowers it), or machineSlots(). */
