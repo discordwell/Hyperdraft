@@ -1,6 +1,8 @@
 """What learners believed about Nine Fires, playing the Hunter, each as a question to the bank (``claims.py``)."""
 from __future__ import annotations
 
+from typing import Optional
+
 from claims import Claim, Moves, Turn
 
 TRAPS = {"Snare", "Powder Keg", "Ambush", "Jaws"}
@@ -84,12 +86,53 @@ def aims(card: str, at: set[str]):
     return lambda t, m: None if card not in played(m) else any(a["card"] in at for x in m if x["kind"] == "play" and x["card"] == card for a in x["at"])
 
 
+def bodies(t: Turn, moves: Moves) -> list[int]:
+    """What the minions played this turn cost in print."""
+    return [t.card(m["source"]).get("printed_cost", 0) for m in moves if m["kind"] == "play" and "attack" in t.card(m["source"])]
+
+
+def rat_at_the_face(t: Turn, moves: Moves) -> Optional[bool]:
+    """Where Blade Rat's first blow goes."""
+    return next((m["at"][0]["id"] == t.they["hero"] for m in moves if m["kind"] == "attack" and m["card"] == "Blade Rat" and m["at"]), None)
+
+
+def on_a_trap(card: str):
+    """That minion played on one of our own traps."""
+    return lambda t, moves: any(m["kind"] == "play" and m["card"] == card and any(a["card"] in TRAPS and a["side"] == "you" for a in m["at"]) for m in moves)
+
+
+def after_the_others(card: str):
+    """Burned after the last minion of the turn is down. The Hounds of Open the Pit count as minions."""
+    def follows(t: Turn, moves: Moves) -> Optional[bool]:
+        burn = index(moves, "burn", card)
+        down = [i for i, m in enumerate(moves) if m["kind"] == "play" and ("attack" in t.card(m["source"]) or m["card"] == "Open the Pit")]
+        return burn > down[-1] if burn >= 0 and down else None
+    return follows
+
+
+def shot_at_a_big_one(t: Turn, moves: Moves) -> bool:
+    return any(a["side"] == "foe" and t.card(a["id"]).get("attack", 0) >= 5 for m in moves if m["kind"] == "play" and m["card"] == "Aimed Shot" for a in m["at"])
+
+
+def goes_at_a_big_one(t: Turn, moves: Moves) -> bool:
+    return any(a["side"] == "foe" and t.card(a["id"]).get("attack", 0) >= 5 for m in moves if m["kind"] in ("attack", "play", "burn", "pick") for a in m["at"])
+
+
+def two_bodies(t: Turn, moves: Moves) -> Optional[bool]:
+    down = bodies(t, moves)
+    return True if len(down) >= 2 and max(down) <= 4 else False if len(down) == 1 and down[0] >= 5 else None
+
+
 turn = lambda t: t.board["turn"]
 main = lambda t: not t.board.get("ask") and t.you["burns_left"] > 0
 big = lambda t, name: next((t.card(i).get("printed_cost", 0) for i in t.you["hand"] if t.card(i)["name"] == name), 0) >= 5
 FACE = lambda t, moves: None if not sum(blows(t, moves)) else True if not blows(t, moves)[1] else False if not blows(t, moves)[0] else None
 fight = lambda t: main(t) and bool(t.they["minions"]) and any(t.card(i).get("can_attack") for i in t.you["minions"])
 near = lambda t: t.you["threat"] >= t.you["life"] - 8
+
+big_one = lambda t: any(t.card(i).get("attack", 0) >= 5 for i in t.they["minions"])
+two_drop = lambda t: any(cost(t, i) == 2 for i in t.you["hand"])
+CLEAR = lambda t, m: None if FACE(t, m) is None else not FACE(t, m)
 
 CLAIMS = [
     # the hearth
@@ -136,6 +179,47 @@ CLAIMS = [
           lambda t, m: not any(x["kind"] == "attack" and x["at"] and x["at"][0]["card"] == "Morning Star" for x in m)),
     Claim("keeper dies", "Attack a minion with Beetle Keeper so that it dies and lays a trap.", lambda t: fight(t) and any(t.card(i).get("can_attack") for i in mine(t, "Beetle Keeper")),
           lambda t, m: any(x["kind"] == "attack" and x["card"] == "Beetle Keeper" and x["at"][0]["id"] != t.they["hero"] for x in m)),
+    # what two learners and more shared or fell out over, found by somebody who did not know what the first tests had said (29 December 2026)
+    Claim("trap before mother", "On turns 1-3 a trap is usually a better burn than Mother of the Pack.", lambda t: main(t) and turn(t) <= 3 and MOTHER in held(t) and TRAPS & set(held(t)),
+          lambda t, m: True if TRAPS & set(burned(m)) else False if MOTHER in burned(m) else None),
+    Claim("trap and two-drop", "Turn 1: burn a trap and play a 2-drop.", lambda t: main(t) and turn(t) == 1 and TRAPS & set(held(t)) and two_drop(t),
+          lambda t, m: bool(TRAPS & set(burned(m))) and 2 in bodies(t, m)),
+    Claim("fresh trap first", "Burn a fresh trap before you use the turn to take a card back.", lambda t: main(t) and TRAPS & set(held(t)) and t.you["hearth"],
+          lambda t, m: True if TRAPS & set(burned(m)) else False if taken(m) else None),
+    Claim("keg when wide", "Powder Keg answers a wide board: burn it when they have three minions or more.", lambda t: main(t) and "Powder Keg" in held(t) and len(t.they["minions"]) >= 3,
+          burns_a({"Powder Keg"})),
+    Claim("snare one attacker", "Burn Snare when the attacker is their only minion; otherwise burn something else.", lambda t: main(t) and "Snare" in held(t) and len(t.they["minions"]) == 1,
+          burns_a({"Snare"})),
+    Claim("pit early", "Burn Open the Pit early and take it back later against a wide board.", lambda t: main(t) and turn(t) <= 4 and "Open the Pit" in held(t),
+          burns_a({"Open the Pit"})),
+    Claim("steed early", "Burn Spirit Steed early: later it costs next to nothing, 5 Charge damage.", lambda t: main(t) and turn(t) <= 4 and "Spirit Steed" in held(t),
+          burns_a({"Spirit Steed"})),
+    Claim("steed after", "Play your minions first, then burn Spirit Steed: +1 only for those already there.", lambda t: main(t) and "Spirit Steed" in held(t),
+          after_the_others("Spirit Steed")),
+    Claim("trapper", "Set a sprung trap again with Patient Trapper.", lambda t: payable(t, "Patient Trapper") and sprung(t),
+          plays_it("Patient Trapper")),
+    Claim("gleaner trap", "Ash Gleaner: take back a sprung trap and burn it again.", lambda t: payable(t, "Ash Gleaner") and sprung(t),
+          on_a_trap("Ash Gleaner")),
+    Claim("mother hound friend", "Burn Mother of the Pack and put Beast Friend on the Hound: a 3/3 Taunt.", lambda t: main(t) and MOTHER in held(t) and payable(t, "Beast Friend"),
+          lambda t, m: MOTHER in burned(m) and "Beast Friend" in played(m)),
+    Claim("keeper early", "Play Beetle Keeper early.", lambda t: payable(t, "Beetle Keeper") and turn(t) <= 3,
+          plays_it("Beetle Keeper")),
+    Claim("hold the fang", "Hold Chain Fang until he has two or three small bodies to kill.", lambda t: payable(t, "Chain Fang") and len(t.they["minions"]) <= 1,
+          plays_it("Chain Fang", False)),
+    Claim("hold the charge", "Keep a charger, Blade Rat, in hand for the finish.", lambda t: payable(t, "Blade Rat") and t.they["life"] > 12,
+          plays_it("Blade Rat", False)),
+    Claim("two bodies", "Play two cheaper bodies instead of one expensive minion.", lambda t: not t.board.get("ask"),
+          two_bodies),
+    Claim("rat at the face", "Blade Rat goes at the face, not at a minion.", lambda t: payable(t, "Blade Rat") and bool(t.they["minions"]),
+          rat_at_the_face),
+    Claim("rush the priest", "Against the Priest, go for the hero early.", lambda t: fight(t) and t.foe == "Priest" and turn(t) <= 5,
+          FACE),
+    Claim("clear the rogue", "Against the Rogue, from turn 3 kill their attackers rather than hit face.", lambda t: fight(t) and t.foe == "Rogue" and turn(t) >= 3,
+          CLEAR),
+    Claim("kill the big one", "Kill a big enemy attacker at once instead of racing.", lambda t: main(t) and big_one(t),
+          goes_at_a_big_one),
+    Claim("shot at the big one", "Use Aimed Shot on their big minion: Lone Shadow, Morning Star.", lambda t: payable(t, "Aimed Shot") and big_one(t),
+          shot_at_a_big_one),
     # the first hand
     Claim("keep traps", "Keep traps in the first hand.", lambda t: TRAPS & set(held(t)), lambda t, m: not TRAPS & set(tossed(m)), start=True),
     Claim("keep keeper", "Keep Beetle Keeper in the first hand.", lambda t: "Beetle Keeper" in held(t), keeps("Beetle Keeper"), start=True),
