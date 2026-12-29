@@ -93,7 +93,7 @@ export function dealing(side: Side, who: Who, next: boolean, kills: boolean, nam
   const fire = side.threat_from_their_hearth ?? 0, by = Number(side.threat_by_power) || 0, there = side.threat - by, theirs = who === 'you', hero = `the hero power (${name(power)})`;
   const all = (what: (string | false)[]) => `With ${what.filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')}`;
   // With the one card out of their fire it is another turn, whose mana may not pay for the power too: so it is told as a whole, and not as so much more.
-  const from = name(side.threat_from_their_hearth_by ?? '');
+  const from = [side.threat_from_their_hearth_by, side.threat_from_their_hearth_burned].flatMap((id) => (id ? name(id) : [])).join(' and ');
   const sum = fire > 0 ? `${all([there > 0 && 'what is in play', !!side.threat_from_their_hearth_with_power && hero, `${from} from their fire`])}${side.threat ? `. Without ${from} it is ${side.threat}` : ''}`
     : there > 0 && by > 0 ? `${there} with what is in play, ${by} with ${hero}` : there > 0 || by > 0 ? all([there > 0 && 'what is in play', by > 0 && hero]) : '';
   return {
@@ -173,7 +173,7 @@ export function Piles({ who, side, layout }: { who: Who; side: Side; layout: Lay
     <div className="hs-piles" data-who={who} style={at(layout.piles[who])}>
       {deck}
       {who === 'foe' && (
-        <div className="hs-backs" data-their-hand="" aria-label={`${side.hand_size} cards in their hand`} title={`${side.hand_size} cards in their hand`} style={{ '--n': side.hand_size } as React.CSSProperties}>
+        <div className="hs-backs" data-their-hand="" aria-label={`${side.hand_size} cards in their hand`} title={`${side.hand_size} cards in their hand${who === 'foe' && side.late_fire ? ', 2 more for going second' : ''}`} style={{ '--n': side.hand_size } as React.CSSProperties}>
           {Array.from({ length: hidden }, (_, i) => <span key={i} className="hs-behind"><Back edge="cool" /></span>)}
           {side.hand.map((id) => <Thing key={id} id={id} className="hs-behind">{known(card(id)) ? <Held id={id} card={card(id)!} edge="cool" /> : <Back />}</Thing>)}
         </div>

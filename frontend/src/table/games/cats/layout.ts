@@ -94,7 +94,7 @@ const scaled = (v: unknown, s: number, key = ''): unknown =>
 
 /** No sign of the rules is smaller than this, in pixels of the page. */
 export const LEAST = 24;
-/** So high the two faces beside a blanket need to be large enough for their numbers, and over them how many of them are beaten. */
+/** So high the faces beside a blanket need to be large enough for their numbers, in two rows. */
 const FACES = 62;
 
 export function layoutOf(width: number, height: number): Layout {
@@ -171,7 +171,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     tag: 25,
     basket: { x: X(118), y: H - 18, w: 158 },
     tools: { x: X(1388), y: H - 138, w: 316, h: 126 },
-    tally: { foe: { x: X(776), y: 424 + more * 0.45 }, you: { x: X(980), y: 424 + more * 0.45 }, u: 1.95, plate: 74, words: { x: X(152), y: 310, w: 510, h: 102 + more * 0.45 } },
+    tally: { foe: { x: X(826), y: 424 + more * 0.45 }, you: { x: X(1026), y: 424 + more * 0.45 } /* no ear before a cat in their sunbeam */, u: 1.95, plate: 74, words: { x: X(152), y: 310, w: 510, h: 102 + more * 0.45 } },
   };
 }
 

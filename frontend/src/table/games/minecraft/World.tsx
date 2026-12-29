@@ -127,6 +127,7 @@ function useAims() {
 /** Attack and health, in one form for every mob and thing: what it deals, and what it takes to bring it down. It is its mob's: pointed at,
  * it tells of that one, and its own words are the first line of it (`plateOf` in index.tsx). */
 function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean }) {
+  const { board } = usePlay<McBoard>(), shut = card.keywords.includes('Bed') && !!card.side && !wakes(board[card.side]);
   const hurt = (card.health ?? 0) < (card.max_health ?? 0) ? '' : undefined;
   const mob = MOBS.has(card.kind);
   // who cannot act shows it in the blade's place: a mark over its head would lie on the numbers of the lane above
@@ -142,7 +143,7 @@ function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean 
   return (
     <span className="mc-plate" data-asks="" data-quiet={!mob ? '' : undefined}>{/* a slip that explains somebody keeps off it (`data-asks`) */}
       {mob && <Stat of={`${id}.attack`} className="mc-num mc-attack" floats={false} label="Attack">{blade}</Stat>}
-      <span className="mc-hp" data-hurt={hurt}><Stat of={`${id}.health`} className="mc-num mc-health" label="Health"><Sign of="heart" /></Stat></span>
+      <span className="mc-hp" data-hurt={hurt} data-shut={shut ? '' : undefined} style={shut ? { '--cracked': CRACKED } as CSSProperties : undefined}><Stat of={`${id}.health`} className="mc-num mc-health" label="Health"><Sign of="heart" /></Stat></span>
     </span>
   );
 }
@@ -832,6 +833,20 @@ function useStolen(stage: Stage | null, own: RefObject<HTMLDivElement>) {
   }, [stage, beat]);
 }
 
+/** Oil that somebody gets is seen on them: a drop with what they have now, and the one that is too much as large as they are. */
+function Oiled({ own }: { own: RefObject<HTMLDivElement> }) {
+  const { table: { beat, beatMs, board }, el } = usePlay<McBoard>(), box = useRef<HTMLSpanElement>(null);
+  const who = beat?.kind === 'oil' && board ? SIDES.find((s) => board[s].id === beat.targets?.[0]) : undefined;
+  useLayoutEffect(() => {
+    const at = who && middle(own.current!, el(`thing:${board![who].id}`));
+    if (at && box.current) [box.current.style.left, box.current.style.top] = at.map((v) => `${v.toFixed()}px`);
+    // once for each beat
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat]);
+  if (!who) return null;
+  return <span ref={box} key={`${who} ${board![who].oil}`} className="mc-oiled" data-last={beat!.last ? '' : undefined} style={{ '--ms': `${beatMs}ms` } as CSSProperties} aria-hidden><Sign of="drop" /><b>{Math.min(board![who].oil, board![who].oil_limit)}</b></span>;
+}
+
 /** A card that is torn out of a hand: it goes up to whoever does it, is held there for a moment, and falls in two. Out of yours it leaves a gap,
  * which closes when the step is over. */
 const TORN = 0.58; // of the beat: until it gives (minecraft.css)
@@ -1135,9 +1150,16 @@ export function World({ board }: BoardProps<McBoard>) {
   useEffect(() => {
     if (sent && figure && strikesNow.current) { stage?.poise(); return; } // let go over whom it strikes, it goes on from there
     strikesNow.current = strikes;
-    const { phone } = places;
-    stage?.hold(carry ? id : null, carry ? pointer.current : null, strikes ? (phone ? -10 : -92) : over && !phone ? 34 : 0, phone ? -46 : strikes ? -20 : over ? -14 : 0);
-  }, [stage, carry, id, strikes, over, pointer, places, sent, figure]);
+    if (!carry) { stage?.hold(null, null); return; }
+    if (places.phone) { stage?.hold(id, pointer.current, { dx: strikes ? -10 : 0, dy: -46 }); return; } // a finger covers whom it strikes, and it hangs over the finger
+    const held = el(`thing:${id}`)!, half = held.offsetWidth * 0.57; // it is a seventh larger up there
+    const met = strikes ? board.cards[id!] ?? null : null, whom = !strikes ? null : aim!.startsWith('place:base') ? landing(board, Number(aim!.slice(-1)), met ?? undefined) : aim!.replace('thing:', '');
+    const target = whom ? el(`thing:${whom}`) ?? el(`place:${whom}`) ?? el(aim!) : null, at = target?.getBoundingClientRect(), home = own.current!.getBoundingClientRect();
+    if (at) stage?.hold(id, pointer.current, { beside: { x: at.left - home.left + at.width / 2 - Math.max(half + at.width / 2 + 4, plateFor(places).whole + 6), y: at.bottom - home.top - held.offsetHeight * 0.6 } });
+    else stage?.hold(id, pointer.current, over ? { dx: 34, dy: -14 } : { far: { from: places.w / 2, by: half + 12 } });
+    // `aim` says whom it strikes on the board as it stands
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, carry, id, strikes, over, aim, pointer, places, sent, figure]);
 
   // the match is over: who won it comes to the front, and the land goes down under the words
   const front = useFront();
@@ -1193,6 +1215,7 @@ export function World({ board }: BoardProps<McBoard>) {
       {question && <div className="mc-asked">{board.asked!.by}: choose {question}</div>}
       <Says />
       <Torn stage={stage} own={own} />
+      <Oiled own={own} />
       <i ref={felt} className="mc-felt" aria-hidden />
       {away && <div className="mc-asked" data-away="">This world is drawn with WebGL 2, which this browser has switched off.</div>}
     </div>

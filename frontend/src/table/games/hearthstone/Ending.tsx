@@ -52,7 +52,7 @@ function Hung({ l, won, words, cause, told, did, record, again, decks, back, tab
       <h2 className="hs-end-words" style={box(size.words)} aria-label={words}><Lit job={job} /></h2>
       <div className="hs-end-pane" style={box(size.pane)}>
         <Lit job={plainJob(l, 'pane', mood, !!card)} />
-        {card && <span className="hs-end-did"><Held id={did!.id} card={card} /></span>}
+        {card && <span className="hs-end-did" data-look={did!.id}><Held id={did!.id} card={card} /></span>}
         <div className="hs-end-why"><p>{cause}</p><Why won={won} told={told} table={table} />{record}</div>
         <div className="hs-end-ways">
           <span className="hs-end-bar" style={box(size.bar)}><Lit job={plainJob(l, 'bar', mood)} />{again}</span>

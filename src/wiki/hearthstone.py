@@ -91,7 +91,7 @@ MANUAL = (
         ("Does an Ember happen again?", "Every time the card is burned. Take it back, burn it again, and it does.", "does the ember work twice", "burn the same card again", "ember a second time"),
         ("Can a Trap spring twice?", "Not by itself. Take it back and burn it again, and it waits once more.", "is a trap used up", "use a trap again", "does my trap stay"),
         ("What if two Traps wait for the same thing?", "They spring in the order you burned them, if there is still something to spring at.", "two traps at once", "which trap goes first", "several traps"),
-        ("Can I Dim more stones than I have?", "Yes, and only those you have go dark. The hearth's own fire always gives its mana.", "dim with no stones left", "not enough stones to dim", "what happens if i have too few stones"),
+        ("Can I Dim more stones than I have?", "Yes. As many go dark as lie there when your next turn begins, also one you burn after it. The hearth's own fire always gives its mana.", "dim with no stones left", "not enough stones to dim", "what happens if i have too few stones"),
         ("What happened when I burned that card?", "It has an Ember, the tag with the flame: that happens each time the card is burned. A Glow, the tag with the sun, works for as long as the card "
          "lies in the hearth.",
          "burned a card and something happened", "the card did something in the fire", "got a soldier from burning a card",

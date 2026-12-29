@@ -27,7 +27,9 @@ export function signsOf(card: Card, id: string, board?: Hearthstone): string | u
   if (card.token && card.kind === 'minion' && sides.some((s) => s.minions?.includes?.(id))) out.push('It is no card: sent back to a hand, it is gone.');
   const whose = sides.findIndex((s) => s.hearth?.includes?.(id)), its = sides[whose];
   // Each stone gives 1. In its own turn that is gone at once, unless as much has been spent already (4 mana stayed 4 as one was taken back, and nobody had said so; a player, 2026-12-29).
-  const spent = whose >= 0 && board!.active === (whose ? 'foe' : 'you') && Number(its.mana) <= its.hearth.length, less = `1 mana less from ${spent ? `${whose ? 'their' : 'your'} next turn` : 'then'} on.`;
+  const own = whose >= 0 && board!.active === (whose ? 'foe' : 'you'), spent = own && Number(its.mana) <= its.hearth.length;
+  // And nothing told that paying first saves it, before it was done (a player, 2026-12-29).
+  const less = `1 mana less from ${spent ? `${whose ? 'their' : 'your'} next turn on` : own && !whose ? 'now on, or from your next turn on if you pay for something else first' : 'then on'}.`;
   if (whose >= 0) {
     out.push(card.trap === null ? `Taken back it costs ${card.cost}, and ${whose ? 'they' : 'you'} have ${less}`
       : `${sides[whose].face_down?.includes?.(id) ? 'It lies face down still.' : 'It has sprung.'} Taken back, it leaves ${whose ? 'them' : 'you'} ${less}`);
