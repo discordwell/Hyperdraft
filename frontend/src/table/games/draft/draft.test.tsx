@@ -195,9 +195,10 @@ it('"Play Ada" keeps its word until the match is there', async () => {
 });
 
 // 2026-12-24: after a win 23 cards lay there alike, and 22 of them he could not pay for.
-it('of the cards one may choose after a win those one can pay for come first, and the others are pale', () => {
+it('of the cards one may choose after a win those one can pay for lie there as cards, and the others beside them by name', () => {
   const { container } = render(<Spoils run={settled({ phase: 'spoils', deck: { spells: ['Shock'], lands: { R: 9, W: 8 } }, spoils: { name: 'Ada', cards: ['Opt', 'Shock', 'Terminate', 'Figure', 'Golem'] } })} does={vi.fn()} show={vi.fn()} />);
-  expect([...container.querySelectorAll<HTMLElement>('.dr-pack-card')].map((el) => el.dataset.card + (el.dataset.pale === undefined ? '' : ', pale'))).toEqual(['Shock', 'Figure', 'Golem', 'Opt, pale', 'Terminate, pale']);
+  const named = (of: string) => [...container.querySelectorAll<HTMLElement>(of)].map((el) => el.dataset.card);
+  expect([named('.dr-pack-card'), named('.dr-others .dr-line')]).toEqual([['Shock', 'Figure', 'Golem'], ['Opt', 'Terminate']]);
   const can = (cost: string) => pays({ ...cards.Bolt, cost }, { W: 8, R: 9, U: 0 });
   expect([['{U/R}', '{X}{R}', '', '{U/P}'].every(can), ['{G/U}', '{R}{G}'].some(can)]).toEqual([true, false]);
 });
@@ -207,9 +208,9 @@ it('the card won last lies in its place beside the deck, and gives it up to the 
   const { container } = render(<Spoils run={settled({ phase: 'spoils', spoils: { name: 'Cleo', cards: ['Golem', 'Bolt'] } })} does={vi.fn()} show={vi.fn()} />);
   const place = () => [container.querySelector<HTMLElement>('.dr-first [data-card]')?.dataset.card, container.querySelector<HTMLElement>('.dr-first [data-say]')!.dataset.say];
   const press = (name: string) => { now += DEAF_MS + 1; tap(container.querySelector<HTMLElement>(`[data-card="${name}"]`)!, 'mouse', 5); };
-  expect(place()).toEqual(['Titan', expect.stringMatching(/^The card you take here takes the place of Titan/)]);
+  expect(place()).toEqual(['Titan', expect.stringMatching(/^The card you take here lies in your first hand from the next match on, as an eighth card\. Titan makes room for it/)]);
   press('Golem');
-  expect(place()).toEqual(['Golem', expect.stringMatching(/^Golem takes the place of Titan.*Titan is yours to put into your deck\.$/)]);
+  expect(place()).toEqual(['Golem', expect.stringMatching(/^Golem lies in your first hand.*Titan makes room for it, and may go into your deck\.$/)]);
   press('Golem');
   expect(place()[0]).toBe('Titan');
 });

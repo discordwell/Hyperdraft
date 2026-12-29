@@ -96,7 +96,7 @@ export function Meaning({ at, finger, onClose }: { at: HTMLElement; finger: { x:
     const tip = finger ? { left: finger.x - FINGER.left, top: finger.y - FINGER.up, right: finger.x - FINGER.left + FINGER.wide, foot: finger.y - FINGER.up + FINGER.high } : null;
     const left = Math.min(sign.left, tip?.left ?? sign.left), head = Math.min(sign.top, tip?.top ?? sign.top);
     const from = { left, top: head, width: Math.max(sign.left + sign.width, tip?.right ?? 0) - left, height: Math.max(sign.top + sign.height, tip?.foot ?? 0) - head };
-    const to = besideOf(from, { width: box.offsetWidth, height: box.offsetHeight }, [], { left: 8, top, width: innerWidth - 16, height: innerHeight - top - 8 });
+    const to = besideOf(from, { width: box.offsetWidth, height: box.offsetHeight }, [...document.querySelectorAll('.dr-go')].map((e) => e.getBoundingClientRect()) /* never over what one presses next */, { left: 8, top, width: innerWidth - 16, height: innerHeight - top - 8 });
     Object.assign(box.style, { left: `${to.left}px`, top: `${to.top}px` });
     box.dataset.side = to.side;
   });
@@ -110,8 +110,7 @@ export function Meaning({ at, finger, onClose }: { at: HTMLElement; finger: { x:
   );
 }
 
-const EXTRA = 'as an eighth card. It does not count among the seven you may keep at the end of a turn.';
 /** A card that is in the first hand of a match, beside the seven. `instead`: the one that lay there until now. */
 export const inHand = (card: string, instead?: string | null) =>
-  instead ? `${card} takes the place of ${instead}: it is in your first hand from the next match on, ${EXTRA} ${instead} is yours to put into your deck.` : `${card} is in your first hand from the next match on, until you win another, ${EXTRA}`;
+  `${card} lies in your first hand from the next match on, as an eighth card. ${instead ? `${instead} makes room for it, and may go into your deck` : 'The next card you win takes its place'}.`;
 export const InHand = ({ card, instead }: { card: string; instead?: string | null }) => <Sign sign={<HandSign />} name="One more in hand" says={inHand(card, instead)}>+1</Sign>;

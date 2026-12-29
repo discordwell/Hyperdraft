@@ -16,7 +16,8 @@ import type { Told } from './tutorial';
 import { countOf } from './Window';
 import { WORDS } from './words';
 
-const GAP = 6, SLIM = 0.9; // px; and how much narrower than high a tile may be before its name suffers
+export const GAP = 6;
+const SLIM = 0.9; // how much narrower than high a tile may be before its name suffers
 
 /** So many side by side that each tile is as large as it can be. */
 export function tiled(n: number, w: number, h: number): { across: number; rows: number } {
@@ -28,7 +29,7 @@ export function tiled(n: number, w: number, h: number): { across: number; rows: 
   return best;
 }
 
-function Tile({ name, card, taken, looked, meant }: { name: string; card: PackCard; taken: boolean; looked: boolean; meant: object }) {
+export function Tile({ name, card, taken = false, looked = false, meant = {} }: { name: string; card: PackCard; taken?: boolean; looked?: boolean; meant?: object }) {
   return (
     <div {...asCard(name, taken ? `${name}, taken` : name)} {...meant} className="dr-tile" data-pack-card="" data-frame={frameOf(card)} data-glide={taken ? undefined : name} data-taken={taken ? '' : undefined} data-looked={looked ? '' : undefined} aria-pressed={taken}>
       <Painting art={drawn(card.art)} width={TILE} />
