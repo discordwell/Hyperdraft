@@ -140,8 +140,50 @@
    "words": "Opus, a larger model than Sonnet and with more time to think, sat down to the same deals of Nine Fires: twelve matches each, six players who remember nothing and six who go over each match. It gives away 5.7 wins of 100 on a turn where Sonnet gives away 7.1, and won 54 matches of 144 where Sonnet won 41. With each of these turns played to the very end of the match it is 2.9 against 4.5.\n\nIt does not get better either. Those who go over each match gave away 4.8 a turn in their first six matches and 5.6 in their last six, and that difference is no more than chance. What it can do, it can do from the first match on."
   },
   {
+   "heading": "In Pokémon it looked like learning",
+   "words": "Twelve players remembered nothing from match to match, twelve kept a page. All six decks, 480 matches against Hard. Those with a page won 57 of 100, those without 59.\n\nBut the ones who remembered nothing won 60 of their first 120 matches and 81 of the next 120. Nobody can learn who remembers nothing, so we let our own computers play the same deals. They won more of the second half too: the later deals were simply kinder. Without that check this page would now say that somebody had learned."
+  },
+  {
+   "heading": "How hard our computers are for somebody new",
+   "words": "The same newcomers tell us something else. We would like somebody new to win two of three matches against Regular and one of three against Hard. This is what those win who sit down without ever having played, with every deck in turn.\n\nEach number stands on 120 to 480 matches and is good to within 4 to 8. Cats was too hard until this morning, 52 and 20, and has been made gentler since. Pokémon is a special case: the model knows the printed cards, and plays them at least as well as our strongest computer does.",
+   "table": {
+    "head": [
+     "Wins of 100",
+     "against Regular",
+     "against Hard"
+    ],
+    "rows": [
+     [
+      "Nine Fires",
+      "67",
+      "28"
+     ],
+     [
+      "Clankers",
+      "62",
+      "32"
+     ],
+     [
+      "Cats",
+      "59",
+      "26"
+     ],
+     [
+      "SCP",
+      "78",
+      "40"
+     ],
+     [
+      "Pokémon",
+      "81",
+      "58"
+     ]
+    ]
+   }
+  },
+  {
    "heading": "What is being counted now",
-   "words": "Newcomers at Pokémon, with all six decks, against Hard and against Regular, and how long before the end those matches were decided. Newcomers with every deck of Nine Fires against both levels. And a roguelike, Moult."
+   "words": "Only one thing: whether anybody gets better at a roguelike, Moult. Forty-eight players, six runs each. What would count as learning was written down before the first of them sat down."
   }
  ],
  "answer": "Hardly at all, as far as we can see, neither by playing nor by reading. After twenty matches an agent plays a turn no better than in its first. A page to read before it sits down wins it perhaps one more match in sixteen, and a page about another deck does that as well as our handbook."

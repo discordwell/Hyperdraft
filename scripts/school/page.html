@@ -188,7 +188,8 @@ const PARTS = {
   claims: (g) => g.claims?.length ? [el('h2', {}, g.claimsHeading), ...paras(g.claimsWords), cloud(g.claims, g.among), claims(g.claims, g.among)] : [],
 };
 for (const g of D.games) for (const part of g.order ?? Object.keys(PARTS)) main.append(...PARTS[part](g));
-main.append(...(D.after ?? []).flatMap((s) => [el('h2', {}, s.heading), ...paras(s.words)]));
+const plain = (t) => t ? [el('div', { class: 'box wide' }, el('table', {}, el('thead', {}, el('tr', {}, ...t.head.map((h) => el('th', {}, h)))), el('tbody', {}, ...t.rows.map((r) => el('tr', {}, ...r.map((c) => el('td', {}, c)))))))] : [];
+main.append(...(D.after ?? []).flatMap((s) => [el('h2', {}, s.heading), ...paras(s.words), ...plain(s.table)]));
 </script>
 </body>
 </html>
