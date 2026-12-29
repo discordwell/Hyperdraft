@@ -195,6 +195,8 @@ export type OfferAsk = {
 export type PickAsk = {
   readonly ask: "pick";
   readonly why: PickWhy;
+  /** Of a card that goes: another one, by chance, takes its place. */
+  readonly another?: true;
   /** How many cards are still to be picked. */
   left: number;
   /** Paid with the pick, never for looking. */

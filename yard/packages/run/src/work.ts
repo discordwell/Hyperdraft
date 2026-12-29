@@ -243,8 +243,8 @@ export class Work {
       const { s } = this;
       for (const c of s.deck.filter((x) => x.id === id)) this.part(c);
     },
-    pick: (why, n) => {
-      if (pickable(this.book, this.s, why).length > 0) this.ask({ ask: "pick", why, left: n, price: 0, back: false, then: null });
+    pick: (why, n, another) => {
+      if (pickable(this.book, this.s, why).length > 0) this.ask({ ask: "pick", why, ...(another === undefined ? {} : { another }), left: n, price: 0, back: false, then: null });
     },
     draft: (rarity) => offerCards(this, (n) => (rarity === null ? cardsAfter(this.book, this.s, "fight", n) : cardsAt(this.book, this.s, rarity, n))),
     salvage: () => offerCards(this, (n) => leftBehind(this.book, this.s, n)),
