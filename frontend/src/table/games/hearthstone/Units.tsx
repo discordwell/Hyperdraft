@@ -174,9 +174,8 @@ export function Piles({ who, side, layout }: { who: Who; side: Side; layout: Lay
   const hidden = Math.max(0, side.hand_size - side.hand.length), name = who === 'you' ? 'Your' : 'Their', edge = edgeOf(who);
   const deck = (
     <span className="hs-deck" data-low={side.deck <= LOW ? '' : undefined}>
-      <Pile of={`${who}.deck`} label={`${name} deck`}><Back edge={edge} /></Pile>
-      {side.next_turn_draw_takes > 0 && <Gem kind="mana" n={-side.next_turn_draw_takes} className="hs-burnt" label={`${name} mana next turn:`}
-        says={`${name} deck has too few cards for the next draw. The oldest ${side.next_turn_draw_takes === 1 ? 'stone goes' : `${side.next_turn_draw_takes} stones go`} back to ${name.toLowerCase()} hand instead.`} />}
+      {/* No -1 of mana on it: the mana of the next turn counts that already, and the stone that goes wears an arrow. Three signs for one thing were asked about (a player, 2026-12-29). */}
+      <Pile of={`${who}.deck`} label={`${name} deck`} says={side.next_turn_draw_takes > 0 ? `Too few cards for the next draw. The oldest ${side.next_turn_draw_takes === 1 ? 'stone goes' : `${side.next_turn_draw_takes} stones go`} back to ${name.toLowerCase()} hand instead.` : undefined}><Back edge={edge} /></Pile>
       {side.next_turn_draw_hurts > 0 && <Gem kind="health" n={-side.next_turn_draw_hurts} className="hs-burnt" label={`${name} Health next turn:`} says={`${name} deck and hearth have too little for the next draw, so it hurts ${name.toLowerCase()} hero.`} />}
     </span>
   );
