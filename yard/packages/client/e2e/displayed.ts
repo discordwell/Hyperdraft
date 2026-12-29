@@ -126,8 +126,8 @@ function readPage(page: Page): Promise<Shown> {
         .sort();
     }
     if (screen === "board") {
-      // Nor what lies behind the open case file: who stands at the office door is seen once it is shut.
-      out["keys"] = (out["keys"] as string[]).filter((k) => !k.startsWith("offDuty:") && !k.startsWith("mech:case:door:"));
+      // Nor what lies behind the open case file: who stands at the office door and what the telephone is good for are seen once it is shut.
+      out["keys"] = (out["keys"] as string[]).filter((k) => !k.startsWith("offDuty:") && !k.startsWith("mech:case:door:") && !k.startsWith("mech:case:ask:"));
       out["leads"] = all("[data-lead-id]").map((e) => e.dataset["leadId"]!);
       out["today"] = num(document.querySelector("[data-day][data-today]"), "data-day");
     }
@@ -189,7 +189,7 @@ export function expected(o: Observation, room9: boolean): Shown {
       // Read in the case file (act1.spec's playThrough opens it): its FOLLOWs; a day off asks at its place first (the
       // cot, the lamp, the shop's sign: hub look, defect 2), so its key shows only in its look. While somebody calls at
       // the office he is answered first (run/hub/Caller.tsx), and the leads show after.
-      return { screen, ...run, keys: keys.filter((k) => !k.startsWith("offDuty:") && !k.startsWith("mech:case:door:")), leads: s.caller === undefined ? s.leads.map((l) => l.lead) : [], today: o.run.day };
+      return { screen, ...run, keys: keys.filter((k) => !k.startsWith("offDuty:") && !k.startsWith("mech:case:door:") && !k.startsWith("mech:case:ask:")), leads: s.caller === undefined ? s.leads.map((l) => l.lead) : [], today: o.run.day };
     case "reward":
       // A page of a draft is one press for all that is picked on it, so none of its things carries a key of its own.
       if (s.choice.choice !== "thing" && s.choice.draft !== undefined) return { screen, ...run, keys: [], offers: [], relicOffers: [], draft: { lies: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : s.choice.options.map((r) => r.relic), picks: s.choice.picks ?? 1, after: s.choice.draft.after } };

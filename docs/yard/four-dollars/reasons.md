@@ -43,6 +43,8 @@ change the thing.
 - **The shop in Acts 2 and 3 is Rosa Quill's bar** because the Gilded Bell buys from smugglers, and what comes in the back
   door with the whisky is for sale.
 - **A day off costs a day** because the city goes on without him.
+- **Opal Finch finds him a kind of card, for money,** because she sits at the switchboard at night, hears every call in the city, and so knows who can do what. It costs no day because he
+  only lifts the telephone.
 - **He is whole again between acts** because the man he was fighting is gone, and for once he can sleep.
 
 ## Who knocks
@@ -50,7 +52,7 @@ change the thing.
 - **Somebody at the door in the morning is selling** because he has money from last night's case and they need it: Sid is
   running from the Ragman and sells his tricks for the fare, the stevedore has what fell off a boat, Zofia sells sleight of
   hand because hers is a trick too, the Kid needs a purse, the super has a furnace, Ostrow copies pictures and so can
-  copy a card, the strikers have no supper, the landlady has a table, Doc has a needle, Opal runs the telephone exchange.
+  copy a card, the strikers have no supper, the landlady has a table, Doc has a needle, the telegram boy has his bag and is badly paid.
 - **He goes to those who keep a place of their own** (Sorkin, the barber on Ninth, the desk sergeant, Irma Krantz, Feld, Doc,
   Ostrow, June Lacey, the coat check, Big Sal, Rosa's bar, the two gates) and the page is a painting of them at their work
   there. The telegram boy and Dot come to his office, Big Sal to his landing, Mr. Lott telephones.

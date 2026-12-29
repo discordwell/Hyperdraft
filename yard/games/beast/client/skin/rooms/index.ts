@@ -52,6 +52,7 @@ import { neighbours, own_cell } from "./own_cell.ts";
 import { good_time, padded } from "./padded.ts";
 import { paper_cell } from "./paper_cell.ts";
 import { post_room } from "./post_room.ts";
+import { photographed } from "./photographed.ts";
 import { quiet } from "./quiet.ts";
 import { radio_room } from "./radio.ts";
 import { ramp } from "./ramp.ts";
@@ -92,4 +93,16 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   meeting, lab, lab_last, typing, speakers, tailor, burned, white_room,
   floodlights, kennels, storm_drains, dock, helipad,
   chamber,
+  front_desk: photographed("front_desk"),
+  visitors_book: photographed("visitors_book"),
+  hot_desk: photographed("hot_desk"),
+  exit_interview: photographed("exit_interview"),
+  crafts: photographed("crafts"),
+  visitor_parking: photographed("visitor_parking"),
+  way_out: photographed("way_out"),
+  queue_hall: photographed("queue_hall"),
+  dog_avenue: photographed("dog_avenue"),
+  darkroom: photographed("darkroom"),
+  jumble_tent: photographed("jumble_tent"),
+  underpass: photographed("underpass"),
 };

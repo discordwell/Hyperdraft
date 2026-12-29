@@ -149,6 +149,8 @@ export const homeAt = (act: ActNo): { readonly office: readonly string[]; readon
 });
 /** Home between cases: the office and its window, then the map and its lights. */
 const home = (act: ActNo): string[] => [...homeAt(act).office, ...homeAt(act).map, noirCity.office.picture, noirCity.acts[act].office.window, noirCity.map, noirCity.acts[act].lights];
+/** Where whoever he asks on the telephone sits, and herself (run/hub/Exchange.tsx). */
+const exchange = ({ informant }: Content): readonly string[] => (informant === undefined ? [] : [informant.at, informant.by]);
 /** The shop's room and whoever keeps it. */
 export const shopAt = (act: ActNo): readonly [string, string] => (act === 1 ? ["shop/pawnshop", "bust/sorkin"] : ["shop/gilded_bell", "bust/rosa"]);
 
@@ -284,7 +286,7 @@ export function nextFrom(game: Game, here: Here): Next {
     near: [...here.seam, ...here.offered, ...met, ...(here.dayOff ? nights(here.act) : []), ...home(here.act), ...leads.flatMap((l) => l.card)],
     // The card he has just taken may be dealt in the very next fight: 12 KB, and no picture of a day off goes before it.
     soon: [...shelf, ...scenes.slice(0, 1).flatMap((s) => s.opens), ...inHand(here.deck), ...scenes.slice(1).flatMap((s) => s.opens), ...(leads.length > 0 ? [] : bringers(content, here.act))],
-    far: [...evening, ...[...shop, "duty/study"].map((k) => `small/${k}`), ...shop, ...stock, "duty/study", ...nights(here.act), ...scenes.flatMap((s) => s.later), ...cards(here.deck)],
+    far: [...evening, ...[...shop, "duty/study"].map((k) => `small/${k}`), ...exchange(content), ...shop, ...stock, "duty/study", ...nights(here.act), ...scenes.flatMap((s) => s.later), ...cards(here.deck)],
   };
 }
 

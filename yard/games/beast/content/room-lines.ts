@@ -99,6 +99,10 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   a2_boss_3199: { in: [he("Excuse me. Is this your egg?")] },
   // Act 3.
   a3_dogs: { in: [ruth("Whatever you do, don't throw anything."), he("FETCH!")] },
+  // Three of the Yard's places lie outdoors, each in a season of its own: the Foundation hands them out (2026-12-29).
+  a3_parking: { in: [he("It's lovely out here!"), ruth("Visitors get the summer.")] },
+  a3_first_out: { in: [he("It snowed!"), ruth("Staff get the winter.")] },
+  a3_extra_dog: { in: [ruth("It's always October here. The dogs liked it."), he("Good dogs!"), ruth("One of them isn't bronze.")] },
   a3_dock: { in: [ruth("There's nothing behind that door."), he("Then who's that?")] },
   a3_pole: { in: [it(three("hands"), "He's on our side."), he("Does he know?")] },
   a3_gate: gate(ruth("You told me that was everybody."), he("They looked busy!")),

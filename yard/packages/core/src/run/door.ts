@@ -5,7 +5,7 @@
 
 import type { CallerGift, DoorDef } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
-import type { HubActs } from "../mechanic.ts";
+import type { HubActs, HubOffer } from "../mechanic.ts";
 import type { RelicId } from "../ids.ts";
 import type { RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -15,6 +15,7 @@ import { deckCards, relicDef } from "../engine/lookup.ts";
 import { favorsOf, rackOf } from "../engine/favors.ts";
 import { GOLD_A_HEALTH, callerNow, callersHub, give, giftWords, giftWorth } from "./callers.ts";
 import { removable, removalPrice } from "./fence.ts";
+import { askFor, askOffers } from "./informant.ts";
 import { lastOpenDay } from "./leads.ts";
 import { upgradable } from "./off-duty.ts";
 import { gainGold, nearestRarity, openGifts, relicPool, relicWeight, rewardCards, rollRarity } from "./rewards.ts";
@@ -114,16 +115,22 @@ const A_CASE_PAYS = 48;
  */
 const worthBuying = (game: Game, run: RunState, gift: CallerGift): number => giftWorth(game, run, gift) - A_CASE_PAYS;
 
-/** Whoever comes to the office of a morning: a caller, who is answered before anything else, or somebody at the door, who is not. */
+/** What the door sells this morning, as an act: none where nobody stands there or there is not the money. */
+function doorOffers(game: Game, run: RunState): readonly HubOffer[] {
+  const o = atDoor(game, run);
+  if (o === null || run.gold < o.price) return [];
+  return [{ payload: doorAct(o.who), name: `Buy from ${o.who.name}`, price: sumSaid(wordsOf(game), o.price), gives: giftWords(game, run, o.gift, doorId(run, o.who)), leave: { worth: worthBuying(game, run, o.gift) } }];
+}
+
+/** Whoever comes to the office of a morning: a caller, who is answered before anything else, or somebody at the door, who is not; and whom he can ask for a kind of card (run/informant.ts). */
 export const officeHub: HubActs = {
   menu: (game, run, r, at) => {
     const called = callersHub.menu(game, run, r, at);
-    const o = called.length > 0 || (at !== undefined && at.screen !== "board") ? null : atDoor(game, run);
-    if (o === null || run.gold < o.price) return called;
-    return [{ payload: doorAct(o.who), name: `Buy from ${o.who.name}`, price: sumSaid(wordsOf(game), o.price), gives: giftWords(game, run, o.gift, doorId(run, o.who)), leave: { worth: worthBuying(game, run, o.gift) } }];
+    return called.length > 0 || (at !== undefined && at.screen !== "board") ? called : [...doorOffers(game, run), ...askOffers(game, run)];
   },
   apply: (sim, r, payload) => {
     const run = sim.state.run;
+    if (askFor(sim, payload)) return r;
     const o = atDoor(sim.game, run);
     if (o === null || payload !== doorAct(o.who)) return callersHub.apply(sim, r, payload);
     if (run.gold < o.price) throw new Error(`${payload} costs ${o.price}, and there is ${run.gold}`);

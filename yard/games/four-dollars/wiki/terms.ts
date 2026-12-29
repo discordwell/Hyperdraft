@@ -854,7 +854,7 @@ export const terms: GameTerms = {
       ],
       rules: [],
     }),
-    row({ id: "gold", short: `Money for the shop. You start with $${eco.startGold}.`, page: [`An ordinary case pays ${pays("normal")}, a hard one ${pays("elite")} and a boss ${pays("boss")}.`, "Beating an enemy pays nothing by itself.", "It buys cards, relics and a card removal at the shop."] }),
+    row({ id: "gold", short: `Money for the shop. You start with $${eco.startGold}.`, page: [`An ordinary case pays ${pays("normal")}, a hard one ${pays("elite")} and a boss ${pays("boss")}.`, "Beating an enemy pays nothing by itself.", "It buys cards, relics and a card removal at the shop.", "It also pays for what somebody sells at your door, and for a call to Opal Finch on the telephone."] }),
     row({ id: "rare-pity", name: "Rare cards", forms: ["rare pity"], short: "Every common card you are offered makes a rare one a little more likely next time.", page: [`Each adds ${eco.rarePity.perCommon / 100}% to the chance.`, "When a rare is offered it starts again.", "The shop's cards don't count."] }),
     row({
       id: "hard",

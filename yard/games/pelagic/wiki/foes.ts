@@ -11,7 +11,7 @@
 import type { EnemyDef } from "../../../packages/core/src/index.ts";
 import type { FightKey, Kin, Turn } from "../content/foes.ts";
 import type { OwnWord } from "../mechanics/types.ts";
-import { EASIER, FOE_DEFS, HUNTER_SPECS, KIN_SPECS, easierOf, hasMore, kinKey, kinMoves, onHard } from "../content/foes.ts";
+import { EASIER, FOE_DEFS, HUNTER_SPECS, KIN_SPECS, easierOf, hasMore, kinKey, kinMoves, onHard, onRegular } from "../content/foes.ts";
 import { FIGHT_SPECS } from "../content/fights.ts";
 import { FIGHTS, KIN, hunterOf } from "../content/keys.ts";
 import { KINDS } from "../content/map.ts";
@@ -111,8 +111,8 @@ const given = <T>(of: Readonly<Record<string, T | undefined>>, key: string): T =
   return x;
 };
 const huntOf = (key: FightKey) => given(HUNTER_SPECS, key);
-/** The same as it is at a difficulty: a boss and a plain hunt of Act 3 have turns of their own on Hard. */
-const huntAt = (key: FightKey, hard: boolean) => (hard ? onHard(key) : huntOf(key));
+/** The same as it is at a difficulty: some have turns of their own there. */
+const huntAt = (key: FightKey, hard: boolean) => (hard ? onHard(key) : onRegular(key));
 /** Who comes to a fight, one by one, and the turn each comes on. */
 const kinOf = (key: FightKey): readonly { readonly turn: number; readonly kin: Kin }[] => Object.entries({ ...given(FIGHT_SPECS, key).kin, ...(({ every }) => (every === undefined ? {} : { 2: every }))(given(FIGHT_SPECS, key)) }).flatMap(([turn, kin]) => [kin].flat().map((k) => ({ turn: Number(turn), kin: k as Kin })));
 const actOf = (key: FightKey): 1 | 2 | 3 => FIGHTS.find((f) => f.key === key)!.act;
@@ -380,7 +380,7 @@ function ownMore(key: FightKey, own: OwnRule, first: Turn, tails: boolean, at: A
 /** Of one that takes only so much in a turn. */
 const jetMore = (who: "it" | "he"): string => `Tricks, Vents and Sting count as strikes do. What is more than ${who} takes is lost, and a strike that comes after finds nothing.`;
 /** A mark on a hunter's health as it is on Regular. */
-const onRegularHealth = (key: FightKey) => (hard: number): number => Math.round((hard * easierOf(key).health) / 100);
+const onRegularHealth = (key: FightKey) => (mark: number): number => Math.round((mark * given(HUNTERS, key).hp) / huntOf(key).health);
 /** Its own rule; of a boss also how that turns the hunt, and the body one rises in. */
 const onHardHealth = (key: FightKey) => (mark: number): number => Math.round((mark * onHard(key).health) / huntOf(key).health);
 const healthAt = (key: FightKey, at: At) => (at === "hard" ? onHardHealth(key) : onRegularHealth(key));
