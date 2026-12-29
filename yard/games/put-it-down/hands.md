@@ -7,7 +7,10 @@ what is mended is crossed out with its commit.
 Who: **L** led the round and played one run first, from own.md, Regular, a desk of 1500 by 811, build c2d73d7f02. **M** read still pictures of
 the pages, one by one, build a7cbad6292. **D** had a desk, two runs on Regular, both won. **P** had a phone held sideways (844 by 390) and one
 finger, two runs on Regular, both won. **H** read the wiki first and played on Hard: the first run lost on floor 13, the second
-won. D, P and H had the game of thirteen floors, before the second act was up. **Nobody new has played floors 14 to 26 yet.**
+won. D, P and H had the game of thirteen floors, before the second act was up.
+
+**The second act** (28 December, the live build): **E** at a desk of 1500 by 811 and **F** with a phone held sideways, both on Regular, one after the other and neither told of the other. Each went through the tutorial and then on with a run that a program had
+brought past the lift (`players/upstairs.ts keep`, `genre`, Regular, seeds 1001 and up: E had crates, F there and back). E won it at the corner in 13 floors with 15 rungs; F is on floor 17 of the same way as this is written.
 
 ## What is wrong
 
@@ -33,6 +36,14 @@ won. D, P and H had the game of thirteen floors, before the second act was up. *
 - ~~29. (D, floor 12) The large card wrote "PLAY-SOMETHING", one word broken in two.~~ `13438b003a`
 - ~~30. (H, floor 13) While the list of UNDO was open, a second loudspeaker stood where the menu's sign was.~~ `3d84051be0`
 - ~~31. (H, the stairs of run 2) The piano that stayed on floor 13 in run 1 said nothing to whoever pointed at it.~~ `6e0a33793e`: it lay under the map.
+
+- ~~60. (E, floor 22) CRATE UNDER IT: as the last one went home the piano was put down through the pile of crates that stood under it, and they were drawn before its keys.~~ They are pushed out from under it first.
+- ~~61. (E, floor 16) A key held over an end of the piano lay on the number of whoever sits there, which is what one looks at.~~ With a mouse it hangs under the pointer.
+- ~~62. (F, floor 14, an end pulled deep) The sign of how much every slide counts lay under the signs of the rungs that break.~~ Where it has no room it stands beside the sign of the slope.
+- ~~63. (F, the page after the lift) The bar's signs lay on the painted door and the railing with no ground of their own.~~ They have the dark one of the other pages.
+- 64. (F, floor 15; it stood in `later.md`) On a phone the arrow of a key for one of them runs over the number it is about. The arrow is the shell's hand.
+- 65. (F, floor 14) On a phone the head of whoever stands tall at his end lies over two of the things in the bar.
+- 66. (E, floor 26, three close together at the corner) The numbers stand before the three, and their sums and the slopes they let go at are left out, for there is no room.
 
 ## What cannot be told from the page
 
@@ -72,7 +83,19 @@ won. D, P and H had the game of thirteen floors, before the second act was up. *
   on to floor 26, and there "She waits 14 floors up."
 - ~~6. (M, a lost run) Four people are at the piano, and on the next page only the big man has it, in other trousers.~~ `8853192147`: whoever was left stands there.
 
-**Looked at and right as it is:** (P) Shove takes nothing off the man who sleeps: a press on him says so. (P) A pale copy of the man stood on the floor by the
+- ~~67. (E, F, the lesson, step 1) A slope with two rings stands over his number, and "4 × 3" as one pulls: nothing says what they are.~~ They come with step 2, which says it.
+- ~~68. (F, the lesson, steps 1 to 3; P had it as 34) Bars beside the two that turn gold, or red and dashed.~~ The ladders are there from step 4 on, which is about them.
+- ~~69. (F, the lesson, step 4) "Each square and each arrow needs a dot": there was no arrow yet.~~ It says that the pull adds them.
+- ~~70. (E, the lesson) "BRACE cost him one of his 2 black keys", after "First a key, then the piano": is a key the card or its price?~~ "The black key on BRACE is what it cost him: he has 2 each turn."
+- ~~71. (E, floor 24) After a whole floor the clock went back by half an hour, and there was no thing to take up.~~ When a run has been shown all of them it is 30 minutes instead, and the page of keys says so.
+- ~~72. (F, floor 14, a phone) With a crate held beside a sleeper his number went up, "290 → 351".~~ The sign of somebody who wakes stands before the new number.
+- ~~73. (F, floor 15) END TURN red, with a falling slope for a sign.~~ It says RUN LOST beside it.
+- ~~74. (F, floor 13) The Stepladder ("up to 2 of the rungs your keys broke") beside the Thermos ("2 rungs"): the second always gives at least as much.~~ The ladder mends up to 3.
+- 75. (F, floor 14, turn 2) Six keys where the first turn had seven, with the Toy Piano: the seventh had been a From now on key, which lies in the first hand besides.
+- 76. (F, floor 15) Shove takes 6 a place on a slope of 6, and its words say 4. The number on the key is right.
+- 77. (F, floor 13, the map over the last floor of the morning) Nothing is drawn above it until one has gone on up.
+
+**Looked at and right as it is:** (F) A tap on an underlined word of a key on offer explains the word and does not take the key. (F) Two unknown doors, and a fight behind both: it is mostly an offer. (P) Shove takes nothing off the man who sleeps: a press on him says so. (P) A pale copy of the man stood on the floor by the
 door: he fell off there and climbed on again, as it showed.
 
 ## What has to be read twice

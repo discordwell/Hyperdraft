@@ -1,7 +1,7 @@
 # Where Put It Down stands
 
 For whoever leads it next: read this, then `own.md` (the rules and why they are so), then `under.md` (the story and the acts that are not
-built), then `hands.md`. Last touched as the round of 28 December 2026 closed.
+built), then `hands.md`. Last touched in the night to 29 December 2026.
 
 ## Where it stands
 
@@ -12,35 +12,31 @@ built), then `hands.md`. Last touched as the round of 28 December 2026 closed.
 - The people of the second act are the seven of the first in new places. No key and no thing is kept back for it.
 - A run saved by an older build opens and goes on where it stood; the play-through check carries saved fights over.
 - What new players ran into is in `hands.md`, numbered for good. Three of them played whole runs of the first act: the desk and
-  the phone won twice each on Regular; the one on Hard, who had read the wiki first, lost at the lift and won the second run. **Nobody new has played the second.**
+  the phone won twice each on Regular; the one on Hard, who had read the wiki first, lost at the lift and won the second run. Two have played the second (E and F there).
 
-## Whole runs counted by program (rules of 35538cea22)
+## Whole runs counted by program (rules of 29 December, the same starts as before)
 
 | Player | | Runs | Past the lift | Past the corner |
 |---|---|---|---|---|
-| a first run by somebody who knows such games (`genre`) | Regular | 240 | 48 of 100 | 43 |
-| the same | Hard | 200 | 8 | 7 |
-| the strongest program (`knows`) | Regular | 106 | 82 | 77 |
-| the same | Hard | 90 | 26 | 21, a rough number |
+| a first run by somebody who knows such games (`genre`) | Regular | 240 | 50 of 100 (48 before Who's Next? and the new Crate Under It) | 44 (43) |
+| the same | Hard | 200 | 7 (8) | 7 (7) |
+| the strongest program (`knows`) | Regular | 106 | 82 (82) | 81 (77) |
+| the same | Hard | 90 | 24 (26) | 21 (21), a rough number |
 
 What stopped them, group by group, is in `own.md`. On Hard the first act stops a first run: all of 92 lost ones of 100 ended by floor 13. **No number of the
 balance is changed until the owner's page about it has come**, and Hard's first act is not made harder by anybody.
 
 ## What is open, in this order
 
-1. **New players for floors 14 to 26:** one on Regular, one with a phone, one on Hard. They need a run that gets there; a save that stands before floor 14 is
-   made by `players/upstairs.ts keep`, and `yard/tools/hands` begins from it (`KEPT`).
+1. **A new player on Hard for floors 14 to 26.** Two have played them on Regular, at a desk and on a phone (`hands.md`, E and F). A save that stands before floor 14 is made by `players/upstairs.ts keep`; the page opens it as
+   `{"yard.put-it-down.save": …}` with the run as `state` (`packages/shell/src/session/save.ts`, `Envelope`).
 2. **New faces.** The five of `under.md` for the afternoon (the student with the trumpet, a grown man of about twenty; the woman with the pegs; the man with
    the dog; the painter; the one with the carpet) are painted, and not begun as rules nor behind a switch. The trumpet and the pegs first: these two change
    where people stand, which is what the game is about. Whoever comes up a third time will miss a new face before anything else.
 3. **A second and a third end of the act:** the wardrobe and the burst pipe. With the corner alone a run can be built for it from floor 1.
-4. **Pieces that are simply good for anybody** and change what a deck wants, without naming a kind of key: strength not spent this turn is there next turn; black
-   keys that were not pressed stay in the hand; whoever is next behind the door comes a turn later. Two or three of them, then see whether new players find
-   something in them by themselves.
-5. **Three keys to look at.** Crate Under It asks for nothing and is right every time: it should ask for something, and no key gets weaker in what it does
-   for that. A rare key for one great turn is missing: from now on, when a throw sends somebody home, you may throw once more, or something wilder. The middle seat
-   has too few keys to be a way of its own: three more, or it stays a spice.
-6. What is open in `hands.md`: 32 to 37 first. `later.md` for ideas none of which is begun.
+4. **Two things that are simply good for anybody** are built and wait for their pictures: the Deck Chair (his strength that was left over is there next turn) and the Velvet Cushion (whoever comes out of a door takes the middle seat).
+5. **The middle seat** has too few keys to be a way of its own: three more, or it stays a spice.
+6. What is open in `hands.md`: 64 to 66 and 32 to 37 first. `later.md` for ideas none of which is begun.
 7. Floors 27 to 40.
 
 ## Pictures
@@ -74,6 +70,7 @@ the corner's rail he is not drawn.
   rung was enough (`own.md`).
 - Everybody wanting it twice as much after the lift: 77 of 100 came round the corner. They begin again lower on floor 14 (a little less than on floor 11), and
   the piano weighs more instead: 86.
+- Who's Next? without the doubling: a good key, and no turn grew (`own.md`).
 - Counting how hard it is from a run played by mouse. It says nothing; programs count, players say what is wrong and what they cannot tell.
 
 ## Counting and playing it by program
@@ -83,6 +80,8 @@ From `yard/`, with `pnpm install` done:
 - `node games/put-it-down/players/floors.ts 90 genre regular 1101`: 90 whole runs from seed 1101, and what each floor costs. The seeds of the table: `genre` 1001 to
   1060, 1101 to 1190, 1201 to 1290, on Hard 1001 to 1200; `knows` 1001 to 1106, on Hard 1001 to 1090.
 - `node games/put-it-down/players/upstairs.ts keep FILE 100 genre regular 1001`, then `… play FILE genre 1`: the second act alone, from the doors of whole runs.
+- `node games/put-it-down/players/great.ts 96 knows hard 5001 whosnext`: the greatest turns beside the usual ones, and how often one turn takes three quarters of a floor; the last word gives a run that key or thing from the first floor on, to read one against another. On Hard
+  one turn in 14 of 100 fights from the ninth floor on takes that much (6 before Who's Next?), and in 28 of a run that has the key from the start.
 - `players/fights.ts`: single fights; `keys.ts` and `worth.ts`: what a key is worth. When a key is new, `worth.ts` has to be told of it.
 - `pnpm yard heads --game put-it-down`: whole runs by the players in `players/run.ts`; how the tables are made: `docs/yard/players/README.md`.
 - A person's run: `yard/tools/hands` (its README). `KEPT=save.json` begins it from a save.

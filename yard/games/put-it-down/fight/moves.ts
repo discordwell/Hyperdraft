@@ -387,7 +387,7 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
       return stand({ ...there, x: mix(s0.x, there.x, u), turn: k.rock }, { up: k.up * (comes ? 1 - u : u), sx: 1 + (1 - sy) * 0.3, sy: sy * (1 - (comes ? 0.14 * Math.max(0, ring(t, at, 420)) : 0)) });
     }
     // What nobody carries comes down on them too, and a word of thanks makes them jump.
-    const hit = ev !== null && "lost" in ev && ev.lost[b.uid] !== undefined ? 7 * give(t, at, 320, 4) : 0;
+    const hit = ev !== null && "lost" in ev && ev.lost[b.uid] !== undefined ? 11 * give(t, at, 320, 4) : 0;
     return stand({ ...there, turn: hit }, { sx: 1 + (1 - low) * 0.3, sy: low });
   };
   const acts = (b: Body, t: number, H: Two): Pose => {
