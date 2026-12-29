@@ -552,7 +552,7 @@
 .pk-shown > div { display: flex; justify-content: center; gap: 10px; max-width: 92vw; }
 .pk-shown > div > * { width: 190px; min-width: 0; flex: 0 1 190px; box-shadow: 0 12px 30px rgb(20 35 60 / .5); }
 .pk-shown small { padding: 4px 18px; border-radius: 20px; background: var(--edge); color: #fff; font-size: 18px; font-weight: 700; }
-.pk-shown[data-kind=look] { animation-duration: 2.55s; } /* nothing else shows what they were: time to read them (Fx.tsx) */
+.pk-shown:is([data-kind=look], [data-yours]) { animation-duration: 2.55s; } /* nothing else shows what they were: time to read them (Fx.tsx) */
 /* A first hand without a Basic is shown by whoever had it, where the new one comes: mine at the foot, theirs at the head. */
 .pk-shown[data-kind=mulligan] { --way: 1; --shown: calc(168 * var(--u)); top: auto; bottom: calc(18 * var(--u)); translate: -50% 0; animation-name: pk-shown-hand; animation-duration: 2.4s; } /* seven cards to read; a press goes on */
 .pk-shown[data-kind=mulligan][data-told] { animation: none; opacity: 0; transition: opacity .16s; } /* the new hand comes to lie there */
