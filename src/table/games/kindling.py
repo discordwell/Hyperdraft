@@ -69,8 +69,8 @@ def _elsewhere(st: State, side: int, b: Being, a: C.Attack) -> Optional[tuple[in
         return None
     able = [st.find(id)[1] for id in C.reached(st, side, a.does, C.aimed(st, side, a.aim, b))]
     on = min(able, key=lambda x: C.spared(st, 1 - side, x), default=None)
-    less = min(does + C.added(st, side, b), C.spared(st, 1 - side, on)) if on is not None else 0
-    return (does + C.added(st, side, b) - less if on is not None else 0), on, less
+    less = min(does, C.spared(st, 1 - side, on)) if on is not None else 0
+    return (does - less if on is not None else 0), on, less
 
 
 def _hands_over(does: Iterable[C.Do]) -> int:

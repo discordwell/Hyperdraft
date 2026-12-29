@@ -6,7 +6,7 @@ The Fen King is fed every ghost on the table when you grow into him: their light
 
 ## Every turn
 
-Lay every small one you draw, feed, grow the moment the lights are there, and attack. Each of these left out gives matches away; the attack is the dearest. One place where it is not: Eightlet across from Acornguard in your first turn. End that turn without the attack.
+Lay every small one you draw, feed, grow the moment the lights are there, and attack. Each of these left out gives matches away; the attack is the dearest.
 
 ## What to keep
 

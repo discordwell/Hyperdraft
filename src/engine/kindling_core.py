@@ -405,22 +405,16 @@ def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None)
             n += amount(st, side, b, d.n)
     if n <= 0:
         return 0
-    n += added(st, side, b)
-    if on is not None:
-        n -= spared(st, 1 - side, on)
-    return max(n, 0)
-
-
-def added(st: State, side: int, b: Being) -> int:
-    """So much more each attack of ``b``'s does to everybody it hurts, whatever the attack picks them with."""
-    n = own(st, b, "claws") + aura(st, side, "all claws") + b.rage
+    n += own(st, b, "claws") + aura(st, side, "all claws") + b.rage
     if b.form.size == 1:
         n += aura(st, side, "small claws")
     if b.hurt:
         n += own(st, b, "claws when hurt")
     if b.stood == st.turn:
         n += own(st, b, "claws when new") + aura(st, side, "all claws when new")
-    return n
+    if on is not None:
+        n -= spared(st, 1 - side, on)
+    return max(n, 0)
 
 
 def spared(st: State, side: int, b: Being) -> int:
@@ -592,7 +586,7 @@ def hits_too(st: State, side: int, b: Being, a: Attack) -> list[str]:
     foe = st.sides[1 - side]
     found = [x for d in a.does if d.op == "hurt" and d.who not in ("target", "second") for x in _whom(st, side, b, d.who, ())]
     hard = max((d.n for d in a.does if d.op == "hurt" and isinstance(d.n, int)), default=0)
-    return [x.id for x in foe.bench if any(x is y for y in found) and not sheltered(st, 1 - side, x) and hard + added(st, side, b) > spared(st, 1 - side, x)]
+    return [x.id for x in foe.bench if any(x is y for y in found) and not sheltered(st, 1 - side, x) and hard > spared(st, 1 - side, x)]
 
 
 def _aims(st: State, side: int, aim: tuple[str, ...], actor: Optional[Being], without: str = "", does: tuple[Do, ...] = ()) -> list[tuple[str, ...]]:
@@ -1077,7 +1071,7 @@ def _to_one(st: State, side: int, b: Optional[Being], d: Do, op: str, n: int, x:
     me = st.sides[side]
     if op == "hurt":
         if owner == side or not sheltered(st, owner, x):
-            _hurt(st, owner, x, n + added(st, side, b) - spared(st, owner, x) if attack else n, b)
+            _hurt(st, owner, x, n - spared(st, owner, x) if attack else n, b)
     elif op == "heal":
         _heal(st, x, n)
     elif op == "drain":  # heals what the attack took
