@@ -78,7 +78,7 @@ it('a pile that is pressed takes you up and shows what mining there brings, and 
   click(pile(0));
   await waitFor(() => expect([thing(board.you.id).dataset.held, document.querySelector('[data-place=ground0]')!.hasAttribute('data-aimed'), sent]).toEqual(['click', true, []]));
   await new Promise((done) => { setTimeout(done, 400); }); // the second of two quick ones does nothing
-  click(pile(0));
+  click(document.querySelector('[data-place=ground0] .mc-gives')!); // 29: what floats over it is part of it
   await waitFor(() => expect(sent).toEqual(['mine0']));
 });
 
