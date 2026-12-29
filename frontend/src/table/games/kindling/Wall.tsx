@@ -155,6 +155,8 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
         } as CSSProperties} />
       </span>
       <i className="kin-hit" style={{ clipPath: dark }} />
+      {/* Its cups and its name stand over the dark of it, and are it too: pointed at, Grand Finale's name told nothing (a new player, 2026-12-29). */}
+      <i className="kin-hit" data-of="name" style={{ top: u(hang - 4), width: u(cup * Math.max(3.6, needs.length * 1.15)), height: u(cup * 1.75) }} />
       {/* As with every creature here, what comes of it is shown first and then done: a finger's first touch shows it, a mouse has seen it when it presses, be it ever so quick: it was one press or two, and nobody could tell which (a new player, 2026-12-28). */}
       {/* Its cups and its name are pressed as it is: the name lit up under the mouse, and a press there did nothing (a new player, 2026-12-29). */}
       {move && !move.why_not && <MoveButton move={move} twice className="kin-step-in"><i className="kin-hit" style={{ clipPath: dark }} />

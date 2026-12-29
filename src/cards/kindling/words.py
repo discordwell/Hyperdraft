@@ -111,7 +111,7 @@ def _do(d: Do, aim: tuple[str, ...], named: str, mine: bool) -> str:
     said = {
         "hurt": lambda: f"it takes {_n(n, 'damage')} itself" if d.who == "self" else f"{_n(n, 'damage')} to {who}",
         "heal": lambda: f"{'it' if d.who == 'self' else who} heals {_n(n) if n != ALL else 'all its damage'}",
-        "drain": lambda: "it heals as much as it took",
+        "drain": lambda: "this creature heals as much as it took",
         "draw": lambda: f"{they}draw {'a card' if n == 1 else _n(n, 'card')}",
         "feeds": lambda: f"you may feed {'one more card' if n == 1 else f'{n} more cards'} this turn",
         "relight": lambda: "one of your candles burns again",

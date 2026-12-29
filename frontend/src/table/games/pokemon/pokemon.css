@@ -949,3 +949,16 @@
 /* The meadow standing (`Scenery`): sky, clouds and land are three sheets that lie on each other wherever it is shown. */
 .pk-sheets { position: absolute; inset: 0; overflow: hidden; } .pk-sheets > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pk-sheets > .pk-sky { overflow: visible; }
+
+/* What is answered on the table (answers.ts): the Energy that pays for a retreat, one of two attacks, the cards of the hand that go. */
+.pk-bead-thing[data-rests] { pointer-events: none; } .pk-active .pk-bead-thing[data-rests] .pk-bead { --size: calc(38 * var(--u)); box-shadow: none; }
+.pk-strike[data-can=spot] { box-shadow: 0 0 0 calc(4 * var(--u)) #fff, 0 0 0 calc(8 * var(--u)) var(--t-can); animation: pk-calls .7s ease-in-out infinite alternate; }
+@keyframes pk-calls { to { box-shadow: 0 0 0 calc(4 * var(--u)) #fff, 0 0 calc(14 * var(--u)) calc(9 * var(--u)) var(--t-can); } }
+@media (prefers-reduced-motion: reduce) { .pk-strike[data-can=spot] { animation: none; } }
+.pk-hand .t-hand-card[data-laid] > :first-child { translate: 0 -7%; box-shadow: 0 0 0 calc(4 * var(--u)) #fff, 0 0 0 calc(8 * var(--u)) var(--t-accent); border-radius: 4.6% / 3.3%; }
+.pk .pk-hand .t-chosen { top: -2%; left: 4%; right: auto; }
+@media (min-width: 701px) { .pk-asked[data-hand]:not([data-place]) { top: calc(588 * var(--u)); } }
+.pk .pk-active .pk-strikes .pk-strike.pk-strike[data-can=spot] { pointer-events: auto; cursor: pointer; }
+/* What is still to be pressed on the table stands in the button's place, and is no button. */
+.pk .pk-end .t-controls .t-end[data-wants] { display: grid; place-items: center; padding: 0 6px; background: rgb(255 255 255 / .92); color: var(--edge); text-align: center; line-height: 1.05; text-wrap: balance; }
+.pk-sign[data-can=spot] { box-shadow: 0 0 0 calc(4 * var(--u)) #fff, 0 0 0 calc(9 * var(--u)) var(--t-can); animation: pk-calls .7s ease-in-out infinite alternate; cursor: pointer; }

@@ -84,6 +84,19 @@ Which card can I do without? Everything in the hand is a card to play or a light
 
 - More thinking for Hard: four turns ahead and not two, 50.5 of 100 (400 matches); one that sees every hidden card, 41 (120). After a turn little can be known.
 - A cure for the circle Orchard beats Tent beats Thieves beats Orchard: some 100 cards and 40 numbers changed by lot, 121,000 matches. Thieves against Fen and Storm against Thieves add up to about 122 whatever one does, so 61 to 39 each is the best with these cards. It takes a new kind of card.
+- The Old Orchard at 62 of 100 on Regular (29 December 2026, wins of 100 on the same deals, `scripts/table/pairs.py`; on Hard it stands at 48.7 ±4.2 in 536 matches). What it wins with there is a large tree on time: in 92 of 100 matches it has one; standing by its third turn it wins 72, after its seventh 37, without one 10. Regular cannot answer Grandroot: 67 won with it, on Hard 42.
+
+  | | Regular | Hard |
+  |---|---|---|
+  | as it is | 62.5 ±1.5 | 44.6 to 48.7, ±4.2 to 5.8 |
+  | Twiglet 5 health, not 6 | 57.7 ±2.7 | 15 deals turned to wins, 10 to losses of 88 |
+  | Twiglet 5, Threesister 14 | 56.5 ±2.1 | 39.4 ±5.6; 16 to wins, 33 to losses of 120 |
+  | Twiglet 5, Threesister 14, Grandroot 16 | 55.6 ±2.1 | 44.5 ±5.6; 17 and 25 of 120 |
+  | Grandroot 14, Twiglet 5 | 55.4 ±2.6 | not counted |
+  | Grandroot 15 and heals 2 | 59.3 ±1.6 (56.7 ±2.6 on the first deals) | not counted |
+  | Grandroot 14 and heals 2 | 59.3 ±2.0 | not counted |
+
+  The two sets with Threesister at 14 bring Regular near 55, and on Hard they turned 7 and 14 of 100 deals more to losses than to wins; Grandroot alone takes 2 or 3 of the 7 there are too many. So the deck was left as it is. Regular would have to learn to answer a wall, by pulling it, by taking its lights, by growing first; that is work on the player and not on the cards.
 - Counting decks with Regular: the Orchard is the strongest deck there (62) and the weakest on Hard (43). A Hard with `turns=24, deals=4, again=16` takes a fifth of the time and gives nearly Hard's table.
 - A blow that takes the ghost in place of the candles, and a ghost that helps the front as long as it lies there: never right the one, only more to read the other (720 matches each).
 - Dust in the light: nobody saw it, and without a graphics card it cost half the pictures a second.

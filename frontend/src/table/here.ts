@@ -34,6 +34,8 @@ export interface Look {
 /** Where a note stands that is about what the pointer just did. */
 export const POINTER = 'pointer';
 export const NOT_YET = 'Your last move is not over yet';
+/** A card let go on the table while they only answer that move. */
+export const AFTER_THIS = 'It is played after this';
 /** Why a move was not made that would lose you the match: one press on "Pay 3 life" at 3 life was the end of it, and there is no undo
  * after the end (Magic, 2026-12-24). The same again is made. */
 export const LOSES = 'Once more';
@@ -45,6 +47,8 @@ export interface Note {
   /** The element it stands at, by key, or `POINTER`; none: over the board. */
   at: string | null;
   n: number;
+  /** It asks for a press, and stands as long as the card waits for it. */
+  asks?: boolean;
 }
 
 export interface Play<B extends Board = Board> {

@@ -115,6 +115,16 @@ FACES: dict[str, str] = {
     "Charizard": "Charizard ex", "Chien-Pao": "Chien-Pao ex", "Miraidon": "Miraidon ex", "Gardevoir": "Gardevoir ex",
     "Dragapult": "Dragapult ex", "Festival": "Dipplin",
 }
+# What Hard puts beside a deck where nobody has chosen the other one: the two that do best against it, one of them by the toss, new for each match. Decided by the
+# coordinator, 2026-12-29; the owner has not seen the question. Counted Hard against Hard, 150 to 272 matches a pairing: count again when a deck or Hard changes.
+ANSWERS: dict[str, tuple[str, str]] = {
+    "Charizard": ("Chien-Pao", "Festival"),
+    "Chien-Pao": ("Miraidon", "Festival"),
+    "Dragapult": ("Miraidon", "Chien-Pao"),
+    "Festival": ("Dragapult", "Miraidon"),
+    "Gardevoir": ("Charizard", "Chien-Pao"),
+    "Miraidon": ("Charizard", "Gardevoir"),
+}
 # The five cards that make a deck, its face in the middle.
 FIVES: dict[str, tuple[str, str, str, str, str]] = {
     "Charizard": ("Charmander", "Rare Candy", "Charizard ex", "Chi-Yu", "Pidgeot ex"),

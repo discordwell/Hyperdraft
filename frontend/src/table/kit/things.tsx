@@ -312,7 +312,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   // end the turn before the last blow has come back.
   const whose = turnOf(board, game); // the turn that comes to you is called out first: the button is theirs until then
   const plays = table.watching && !table.lookingBack && table.page?.turn === 'you' && table.steps.slice((table.step?.n ?? 0) + 1).every((s) => s.by === 'you' && turnOf(s.board, game) === whose);
-  const offered = (game.endMove ?? endMoveOf)(plays ? table.page!.moves : table.moves), last = useRef(offered), waits = table.busy || sent || table.answers;
+  const offered = (game.endMove ?? endMoveOf)(plays ? table.page!.moves : table.moves), last = useRef(offered), asks = plays && whose === 'you' && !offered, amid = table.amid || asks, waits = table.busy || sent || amid; // `asks`: a question of your own comes at the end of what is told now
   const opens = useRef(whose === null); // "Keep this hand" stood once more in the corner after it had been pressed (Magic, 2026-12-29)
   if (!waits) {
     last.current = offered;
@@ -324,7 +324,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   const most = game.gathers?.most?.(board) ?? 0;
   const swaps = !!hold && table.moves.some((m) => m.kind === game.gathers?.kind && m.source === hold.source); // pulled out, it goes by itself: "Put back" would say the opposite
   const stop = sent ? null : stopOf(hold, asked);
-  const wants = hold?.source && hold.picked.length && !sent && !stop && !fires ? game.wants?.(hold.source, board) : undefined;
+  const wants = hold?.source && hold.picked.length && !sent && !stop && !fires ? game.wants?.(hold.source, board, hold.picked) : undefined; // `picked`: "thing:c5", "place:front"
   const rings = hold && !sent && !stop && !wants && !fires && aimed && game.endsToo?.(aimed) ? aimed : null; // a tap on Kindling's lit bell put the attack back (2026-12-24)
   /** Touching the one thing that answers says yes; a button says so, beside the one that says no. */
   const yes = hold || laying || waits || plays || marked ? undefined : yesOf(table.moves, table.ask, end), yesWord = yes && game.yesWord?.(yes, board);
@@ -392,7 +392,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     note('Your move now', 'controls');
   };
   return (
-    <div ref={own} className={`t-controls ${className}`} data-rests={resting ? '' : undefined} style={resting ? { '--rests': `${rests.ms}ms` } as CSSProperties : undefined} data-ends={face === 'ends' ? '' : undefined} data-spent={face === 'ends' && nothing.current ? '' : undefined} data-down={down && waits ? '' : undefined} onClickCapture={calm}>
+    <div ref={own} className={`t-controls ${className}`} data-rests={resting ? '' : undefined} style={resting ? { '--rests': `${rests.ms}ms` } as CSSProperties : undefined} data-ends={face === 'ends' ? '' : undefined} data-spent={face === 'ends' && nothing.current ? '' : undefined} data-down={down && waits ? '' : undefined} data-amid={amid && !!end ? '' : undefined} onClickCapture={calm}>
       <TurnsOver to={theirs ? 'foe' : end ? 'you' : null} within={own} />
       {/* While a card is raised to answer them, the place of Undo puts it back. */}
       {fires || (stop && hold) /* beside "Hurt nobody" too: there was no way back out of a card that may have a target (Nine Fires on a phone, 2026-12-29) */

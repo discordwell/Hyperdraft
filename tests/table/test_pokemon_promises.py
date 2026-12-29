@@ -470,3 +470,29 @@ def test_what_is_thrown_away_or_taken_says_what_asked_for_it():
         told |= {(b["kind"], b.get("asked_by")) for b in GAME.beats(before, g, action, SEATS[1]) if b["kind"] in ("discard", "recover")}
         move = g.asked and ("pick", g.asked.options[0])
     assert told == {(kind, "Superior Energy Retrieval") for kind in ("discard", "recover")}
+
+
+# --- The deck across the table ------------------------------------------------------------------------------------------------------------
+
+def test_hard_puts_a_deck_that_answers_yours_beside_it_where_nobody_has_chosen(tmp_path, monkeypatch):
+    """Decided by the coordinator, 2026-12-29: one of the two best answers, by the toss, new for each match. What somebody has chosen stays, a rematch keeps the pairing,
+    and Regular knows nothing of it. It holds for whoever opens a match, a visiting AI too."""
+    from fastapi.testclient import TestClient
+
+    from src.cards.pokemon.printed.decks import ANSWERS
+    from src.server.main import app
+    from src.table import store
+
+    assert set(ANSWERS) == set(DECKS) and all(set(two) <= set(DECKS) - {deck} and len(set(two)) == 2 for deck, two in ANSWERS.items())
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    with TestClient(app) as site:
+        served = next(g for g in site.get("/api/table/games").json()["games"] if g["id"] == "pokemon")["decks"]
+        assert {d["id"]: tuple(d["answers"]) for d in served} == ANSWERS
+        opened = lambda **ask: site.post("/api/table", json={"game": "pokemon", **ask}).json()
+        foe = lambda **ask: opened(**ask)["decks"]["foe"]["id"]
+        for deck, two in ANSWERS.items():
+            assert {foe(deck=deck, level="hard", seed=seed) for seed in range(4)} == set(two)
+        assert foe(deck="Charizard", foe_deck="Gardevoir", level="hard") == "Gardevoir"
+        assert {foe(deck="Charizard", level="regular", seed=seed) for seed in range(4)} == {"Miraidon"}
+        first = opened(deck="Dragapult", level="hard")
+        assert site.post(f"/api/table/{first['id']}/again").json()["decks"] == first["decks"]

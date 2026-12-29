@@ -17,6 +17,7 @@ import { hero } from './scene/folk2.js';
 import { around, extentOf, isSmall, placesOf, type Box, type Places } from './scene/places';
 import { paintFog } from './scene/sky.js';
 import { Face } from './Face';
+import { Stirs } from './Stirs';
 import { useFront } from './front';
 import { BREAKS, LAND_MS, Stage, fallsFor, inPurse, shot, type Sent } from './scene/stage';
 import { useCovered } from '../../../turning';
@@ -165,8 +166,31 @@ function useSoon(): Play {
 /** The browser draws no world just now: whoever stands in it is there as the picture on their card, so that one can play on. */
 const Away = createContext(false);
 
+/** What the question on the table wants touched. */
+function wanted({ asked, cards }: McBoard): { words: string; picture?: string } {
+  const card = cards[asked!.options[0]];
+  return !card ? { words: 'a square', picture: 'Wall' } : card.kind === 'block' ? { words: 'a block', picture: card.name } : { words: 'a mob' };
+}
+/** Whoever has just come and asks you for something has it over their head: the wall they put down, the block they carry off, or somebody to be. "Villager Mason: choose a square" stood over the
+ *  moon and its number, which is what one looks at when one builds (29 December 2026). */
+function Wants() {
+  const { board } = usePlay<McBoard>(), { words, picture } = wanted(board), says = `${board.asked!.by}: choose ${words}`;
+  return <span className="mc-wants" role="status" data-say={says}><span className="mc-heard">{says}</span>{picture ? <Picture of={picture} /> : <b aria-hidden>?</b>}</span>;
+}
+/** The wall itself hangs at the pointer until it is over a square, where it stands as it will. */
+function WallInHand() {
+  const { preview, pointer } = usePlay<McBoard>(), own = useRef<HTMLSpanElement>(null), over = !!preview;
+  useLayoutEffect(() => {
+    const goes = (e: { x: number; y: number }) => own.current && Object.assign(own.current.style, { translate: `${e.x}px ${e.y}px`, visibility: 'visible' }), moves = (e: PointerEvent) => e.pointerType === 'mouse' && goes(e);
+    if (pointer.current.x || pointer.current.y) goes(pointer.current);
+    window.addEventListener('pointermove', moves);
+    return () => window.removeEventListener('pointermove', moves);
+  }, [pointer, over]);
+  return over || pointer.current.touch ? null : <span ref={own} className="mc-wall-in-hand" style={{ visibility: 'hidden' }} aria-hidden><Picture of="Wall" /></span>;
+}
+
 function Piece({ id, card, at, places, line = null, room = Infinity, high: above = false }: { id: string; card: McCard; at: P3; places: Places; line?: number | null; room?: number; high?: boolean }) {
-  const { table, preview } = usePlay<McBoard>();
+  const { table, preview, board: { asked } } = usePlay<McBoard>();
   const { met, meant, lets } = useAims(), reach = useReach();
   const ghost = id.startsWith(GHOST);
   const real = ghost ? id.slice(1) : id;
@@ -184,6 +208,7 @@ function Piece({ id, card, at, places, line = null, room = Infinity, high: above
       {away && <Picture of={card.name === 'Bed' && card.side === 'foe' ? 'Bed foe' : card.name} className="mc-flat" flip={mob && card.side === 'foe'} />}
       <i className="mc-hit" />
       {!bare(card) && <Plate id={real} card={card} ghost={ghost} />}
+      {asked?.source === real && asked.seat === 'you' && !ghost && !table.lookingBack && <Wants />}
     </Thing>
   );
 }
@@ -257,15 +282,23 @@ function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard;
     </span>
   );
   // what lies in your rock is part of it: pressed there, nothing came of it (29 December 2026)
-  // On a wide screen it hangs at the gate, on the base's side of it and on the line of the numbers, and covers nobody: it lay on the chest of whoever stood in the lane, and their half of
-  // it was too short for four (29 December 2026; the other way tried, two ranks with numbers over the heads of the hind one, was worse).
-  const line = places.line(n), [gate] = places.cam.project(places.L.spot(n, who === 'you' ? 0 : 1, 0.9)), wide = Math.max(16, box.width * 0.35) * 2.3, side = who === 'you' ? -1 : 1;
-  const hangs = line === null ? null : { left: gate + side * (wide / 2 + 3), top: line - 5 };
-  if (who === 'you') return <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says}>{hangs ? holds(hangs.left - box.left, hangs.top - box.top) : holds(box.width / 2, box.height / 2)}</Spot>;
+  // It lies in its rock, which nobody stands before but the player who is in this lane: over their head then, for it lay on their chest. At the gate it lay on the numbers of the walls there,
+  // and two ranks of mobs with numbers over the heads of the hind one were worse than either (29 December 2026).
+  const bit = Math.max(16, box.width * 0.35), wide = bit * 2.3, highOf = (k: number) => bit * (Object.values(board.lanes[k][who].gives).reduce((a: number, b) => a + (b ?? 0), 0) > 2 ? 2.3 : 1.3); // as the styles draw it (.mc-gives)
+  /** Over the head of the player of this side, where they stand in lane `k`. */
+  const overHead = (k: number) => {
+    const { stands } = board[who], his = places.line(k) === null || k > 2 ? null : stands === 'home' ? (k === 1 ? homeOf(board, places, who) : null) : stands === board.lanes[k].name ? rowOf(board, places, who, k).player : null;
+    const body = his && places.round(his, 16 * places.size.you, extentOf(hero(table.page?.decks[who]?.id, wornBy(board, who), who === 'foe')).high * places.size.you);
+    return body && { left: body.left + body.width / 2, top: body.top - highOf(k) / 2 - 3, high: highOf(k) };
+  };
+  const below = overHead(n + 1), out = places.line(n) === null ? 0 : ((who === 'you' ? -1 : 1) * Math.max(0, wide - box.width)) / 2; // wider than its rock it grows toward the base, and not over the first of the mobs
+  const rock = { left: box.left + box.width / 2 + out, top: box.top + box.height / 2 };
+  const hangs = overHead(n) ?? (below && Math.abs(below.left - rock.left) < wide && rock.top + highOf(n) / 2 > below.top - below.high / 2 ? { ...rock, top: below.top - below.high / 2 - highOf(n) / 2 - 2 } : rock);
+  if (who === 'you') return <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says}>{holds(hangs.left - box.left, hangs.top - box.top)}</Spot>;
   return (
     <>
       <i className="mc-pile" style={{ left: box.left - x, top: box.top - y, width: box.width, height: box.height }} data-say={says} />
-      {hangs ? holds(hangs.left - x, hangs.top - y) : holds(box.left + box.width / 2 - x, box.top + box.height / 2 - y)}
+      {holds(hangs.left - x, hangs.top - y)}
     </>
   );
 }
@@ -714,13 +747,6 @@ function useMarks(board: McBoard, places: Places): Mark[] {
   }, [board, places, hold, by, spots, free, aim, aimed, over, open, reached, reach]);
 }
 
-/** What the question on the table wants touched. */
-const wanted = (board: McBoard) => {
-  if (board.asked?.seat !== 'you') return null;
-  const card = board.cards[board.asked.options[0]];
-  return !card ? 'a square' : card.kind === 'block' ? 'a block' : 'a mob';
-};
-
 /** What passes from an event to whom it is played on: the slime of its picture, its oil, its hex, or the thing itself. What drags them down comes along the ground. */
 const SPELLS: Record<string, Sent> = {
   Disfigure: { colours: [0xb06ad0, 0x6a3a8a, 0x2a1838], arc: 0.6 }, Putrefy: { colours: [0xb8e04a, 0x9dbf3a, 0x5a7a2a], arc: 0.9 }, 'Glistening Oil': { colours: [0x58e0b0, 0x1f1c30, 0x2f2a48], arc: 0.5 },
@@ -1002,7 +1028,7 @@ function useClose(stage: Stage | null, own: RefObject<HTMLDivElement>, places: P
       const [dx, dy] = [(w / 2 - x) * (centred ?? 0.6), (free * (centred ? 0.5 : 0.52) - y) * (centred ?? 0.85)].map((d, i) => Math.max((1 - k) * ((i ? h : w) - (i ? y : x)), Math.min((k - 1) * (i ? y : x), d)));
       return [`translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${k})`, x + dx, y + dy];
     };
-    const layers = (more: string) => [...own.current!.querySelectorAll<HTMLElement>(`.mc-sky, .mc-world, .mc-banks, .mc-over-world, .mc-rock${more}`)].filter((el) => typeof el.animate === 'function');
+    const layers = (more: string) => [...own.current!.querySelectorAll<HTMLElement>(`.mc-sky, .mc-world, .mc-stirs, .mc-banks, .mc-over-world, .mc-rock${more}`)].filter((el) => typeof el.animate === 'function');
     /** Up close to a Bed, which breaks: there, all around it goes dark, and back again. */
     let there: { goes: Animation[]; back: () => Animation[] } | null = null;
     stage.onNear = (what, ms, much = 1) => {
@@ -1257,13 +1283,14 @@ export function World({ board }: BoardProps<McBoard>) {
   if (!fallen) last.current = null;
   else if (table.beat?.last && !last.current) last.current = view.actors.find((a) => a.id === board[fallen].id)!.at;
   const near = last.current && places.cam.project(last.current);
-  const question = wanted(board), soon = useSoon();
+  const soon = useSoon(), asks = board.asked?.seat === 'you' && !table.lookingBack;
   return (
-    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-aims={hold && aim ? '' : undefined} data-standing={standing ? '' : undefined} data-away={away ? '' : undefined} data-ready={ready && drawing === 'here' ? '' : undefined} data-arriving={standing || away ? undefined : ''} data-begins={begins === 'waits' || begins === 'leap' ? '' : undefined} data-nobody={begins ? '' : undefined} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-ends={table.beat?.ends ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
+    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-aims={hold && aim ? '' : undefined} data-standing={standing ? '' : undefined} data-away={away ? '' : undefined} data-ready={ready && drawing === 'here' ? '' : undefined} data-arriving={standing || away ? undefined : ''} data-begins={begins === 'waits' || begins === 'leap' ? '' : undefined} data-nobody={begins ? '' : undefined} data-asked={asks ? '' : undefined} data-last={near ? '' : undefined} data-ends={table.beat?.ends ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : asks && !board.cards[board.asked!.options[0]] ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" {...drawn(landOf(places.kind))} style={places.painted} alt="" draggable={false} />
       <canvas key={world} ref={canvas} className="mc-world" aria-hidden />
+      {standing && !away && !begins && <Stirs places={places} torches={light.lanes.map((l) => (l.torch ? 1 : 0)).join()} night={light.clock.now === 'night'} />}
       <canvas ref={fog} className="mc-banks" aria-hidden />
       <i className="mc-whose" data-who={table.over ? undefined : board.active} aria-hidden />
       <div className="mc-over-world">
@@ -1290,7 +1317,7 @@ export function World({ board }: BoardProps<McBoard>) {
           </span>
         </div>
       </div>
-      {question && <div className="mc-asked">{board.asked!.by}: choose {question}</div>}
+      {asks && !board.cards[board.asked!.options[0]] && <WallInHand />}
       <Says />
       <Torn stage={stage} own={own} />
       <Oiled own={own} />

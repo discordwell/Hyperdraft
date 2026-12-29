@@ -5,7 +5,7 @@
 .dp-end-flank { filter: drop-shadow(0 calc(-6px * var(--k)) calc(26px * var(--k)) rgb(2 18 26 / .6)); }
 /* Painted on: her seams, rivets and rust go through the letters. */
 .dp-end h2.dp-end-words { box-sizing: border-box; display: flex; align-items: center; padding: calc(56px * var(--k)) 0 calc(134px * var(--k)) calc(50% - min(50vw, 864px) + 92px * var(--k)); color: transparent; background-image: linear-gradient(rgb(248 243 226 / .9), rgb(240 233 211 / .85)), url('./paint/flank.webp'); -webkit-background-clip: text; background-clip: text; font-family: var(--dp-face); font-size: calc(232px * var(--k) * min(1, 7.200 / var(--n))); font-weight: 400; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
-.dp-end-side { position: absolute; left: calc(50% - min(50vw, 864px) + 880px * var(--k)); right: calc(50% - min(50vw, 864px) + 60px); top: calc(74px * var(--k)); height: calc(268px * var(--k)); display: flex; flex-direction: column; justify-content: center; gap: calc(12px * var(--k)); }
+.dp-end-side { position: absolute; left: calc(50% - min(50vw, 864px) + 880px * var(--k)); right: calc(50% - min(50vw, 864px) + 60px); top: calc(84px * var(--k)); height: calc(262px * var(--k)); display: flex; flex-direction: column; justify-content: center; gap: calc(12px * var(--k)); }
 .dp-end-why { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6px * var(--k)) calc(20px * var(--k)); text-wrap: balance; }
 .dp-end-why p:not(.dp-end-told) { flex: 1; min-width: 7em; font-size: calc(38px * var(--k)); }
 .dp-end-told { flex-basis: 100%; font-size: calc(24px * var(--k)); }
@@ -21,7 +21,7 @@
 .dp-story > :is(.dp-story-blow, .dp-story-left) { position: absolute; translate: -50% -50%; font: 400 max(17px, 30px * var(--k))/1 var(--dp-face); letter-spacing: 0; }
 .dp-story > [data-side=you] { color: var(--ink-you); } .dp-story > [data-side=foe] { color: var(--ink-foe); }
 .dp-story-blow { min-width: 0; min-height: 0; padding: 2px 5px 3px; /* over a line that falls there is room to its right, under it to its left */ border: 0; border-radius: 5px; background: rgb(48 68 78 / .82); /* no line crosses a figure (Y9, 2026-12-29) */ cursor: pointer; text-shadow: 0 0 5px #17262c, 0 1px 3px #17262c, 0 0 2px #17262c; }
-.dp-story > .dp-story-blow { translate: 4% -96%; } .dp-story > .dp-story-blow[data-under] { translate: -104% -18%; }
+.dp-story > .dp-story-blow { translate: 4% -96%; } .dp-story > .dp-story-blow[data-under] { translate: -104% -18%; } .dp-story > .dp-story-blow[data-last]:not([data-under]) { translate: -112% -104%; } /* the hull that is left stands at the end of the line */
 .dp-story-blow:hover { filter: brightness(1.25); }
 .dp-story-left .dp-plate { --s: max(27px, calc(42px * var(--k))); } .dp-story > .dp-story-left { left: calc(100% - 20px * var(--k)); }
 .dp-end-ways { display: flex; flex-wrap: wrap; align-items: center; gap: calc(10px * var(--k)) calc(18px * var(--k)); }
@@ -70,8 +70,8 @@
 @media (min-width: 700px) and (max-height: 479px) {
   .dp-end-boat { top: calc(100% - 392px * var(--k) - 40px); height: calc(480px * var(--k) + 44px); }
   .dp-end h2.dp-end-words { font-size: calc(214px * var(--k) * min(1, 7.200 / var(--n))); }
-  .dp-end-side { height: auto; top: 30px; gap: 5px; justify-content: flex-start; }
-  .dp-end[data-mood=lost] .dp-end-boat { top: calc(100% - 392px * var(--k) - 46px); rotate: -.9deg; }  .dp-end[data-mood=lost] .dp-end-side { top: 40px; } .dp-end[data-mood=lost] .dp-end-silt { bottom: -150px; } /* both ways out are whole and as light as on a won page (2026-12-29) */
+  .dp-end-side { height: auto; top: 40px; gap: 5px; justify-content: flex-start; }
+  .dp-end[data-mood=lost] .dp-end-boat { top: calc(100% - 392px * var(--k) - 46px); rotate: -.9deg; }  .dp-end[data-mood=lost] .dp-end-side { top: 48px; } .dp-end[data-mood=lost] .dp-end-silt { bottom: -150px; } /* both ways out are whole and as light as on a won page (2026-12-29) */
   .dp-end-card { --t-card-w: 44px; width: 44px; } .dp-end-told { display: none; }
   .dp-end-why { flex-wrap: nowrap; gap: 14px; } .dp-end-why p:not(.dp-end-told) { font-size: 19px; line-height: 1; } .dp-end-mark { height: 38px; max-width: 86px; } /* a whole boat is three times as long as high: her name needs the room */
   .dp-story svg { height: 52px; } .dp-story > :is(.dp-story-blow, .dp-story-left) { font-size: 19px; }
