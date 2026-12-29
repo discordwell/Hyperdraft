@@ -19,7 +19,7 @@ Lord of the Castle, to burn on turn one (20 more matches won in 100): from the h
 - Burn Muster late when your side needs one more body: its Ember calls one, and three turns later the card costs nothing.
 - In the hearth Fox Guard gives each new Retainer Taunt, Drill Captain +1 Health, The Field Marshal lets it attack minions at once, and Lord of the Castle makes the power call two.
 - Candle Priestess in the hearth: when the enemy's turn ends and your side is empty, two Retainers come. Whoever sweeps you clean only makes room for them.
-- An old Muster taken back is three soldiers for no mana.
+- With a full hearth, an old Muster taken back is three soldiers for no mana.
 - Field Marshal, then Muster in the same turn: three soldiers with Shield that may attack minions at once.
 - Golden Oath on a minion with Shield or Windfury, not on one that can be killed for 2.
 - Lay Down Arms before you attack a giant: any Retainer finishes it.

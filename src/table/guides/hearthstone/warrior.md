@@ -20,7 +20,7 @@ Burn something dear first: Red Sky Dragon or The Old River.
 - The Wounded General after any damage: 10 Attack and Charge. Ring of the Hammer first costs 1.
 - Master of the Forge in play: what you melt comes to your hand as cheap as it had become. Molten Steel on The Old River gives you the damage and the 9/9.
 - Last One Standing keeps one minion of your choice: play it with your own best in play.
-- An old Red Sky Dragon taken back clears a side and stays as a 7/7.
+- Late, an old Red Sky Dragon taken back clears a side and stays as a 7/7.
 
 ## Traps
 
