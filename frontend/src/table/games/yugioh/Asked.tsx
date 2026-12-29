@@ -7,6 +7,7 @@ import type { Move } from '../../types';
 import { hasStruck } from './cast';
 import { isUp, pointsOut } from './held';
 import { Face } from './Face';
+import { Says } from './FirstHand';
 import { NOBODY } from './Field';
 import { clearOf, flat, spanOf, type Point } from './layout';
 import { useCourt } from './Slab';
@@ -103,6 +104,8 @@ const TOWERS_MS = 1250;
 const TRAY_HIGH = 350, SMALL_HIGH = 290, SMALL_ROW = 154;
 /** How wide the panel may get at a desk (yugioh.css, `[data-small]`), and what of that a small card takes. */
 const SMALL_MOST = 1280, SMALL_WIDE = 100, EDGES = 26;
+/** A few cards stand one under the other, each with what it does beside it: the panel's head, and what each takes, px. */
+const TELLS_HEAD = 130, TELLS_ROW = 112;
 /** What a phone needs under the line with the buttons to hold them out there, px. */
 const OVER_HAND = 200;
 /** What their monsters can take hangs so far under your life there, px. */
@@ -157,7 +160,7 @@ export function Tray() {
     ];
   });
   const spans = asks ? rows((id) => picks.includes(id)) : [], line = court.controls.top + court.controls.height, small = !court.phone && held.length > 6;
-  const across = Math.floor((Math.min(SMALL_MOST, court.W - 16) - EDGES) / SMALL_WIDE), high = court.phone ? OVER_HAND : small ? SMALL_HIGH + (groups.reduce((sum, g) => sum + Math.ceil(g.cards.length / across), 0) - 1) * SMALL_ROW : TRAY_HIGH;
+  const across = Math.floor((Math.min(SMALL_MOST, court.W - 16) - EDGES) / SMALL_WIDE), tells = !!asks && !k && held.length <= (court.phone ? 3 : 4), high = tells ? TELLS_HEAD + held.length * TELLS_ROW : court.phone ? OVER_HAND : small ? SMALL_HIGH + (groups.reduce((sum, g) => sum + Math.ceil(g.cards.length / across), 0) - 1) * SMALL_ROW : TRAY_HIGH;
   const free = !asks || spans.length ? null : court.phone ? [line + CHIP, court.H] as Point : clearOf(court.H, rows(() => true));
   const clear = spans.length ? clearOf(court.H, court.phone ? [...spans, [court.controls.top, line]] : spans) : free && free[1] - free[0] >= high ? free : null;
   const few = !court.phone && !hold?.source;
@@ -168,7 +171,7 @@ export function Tray() {
     <>
       {away.filter((id) => !wanted.includes(id)).map((id) => <Thing key={id} id={id} className="yg-buried" aria-hidden />)}
       {(wanted.length > 0 || waiting) && (
-        <div className="yg-tray" data-waits={waiting ? '' : undefined} data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} data-clear={clear ? '' : undefined} data-few={few ? '' : undefined} data-small={small ? '' : undefined} data-beside={few && free && !clear ? '' : undefined}
+        <div className="yg-tray" data-waits={waiting ? '' : undefined} data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} data-clear={clear ? '' : undefined} data-few={few ? '' : undefined} data-tells={tells ? '' : undefined} data-small={small ? '' : undefined} data-beside={few && free && !clear ? '' : undefined}
           style={{ '--yg-room': clear ? `${clear[1] - clear[0]}px` : court.short || (court.phone && !hold?.source) ? 'var(--yg-line)' : `${river}px`, '--yg-from': `${clear?.[0] ?? 0}px` } as CSSProperties}
         >
           <div className="yg-tray-head">
@@ -182,12 +185,14 @@ export function Tray() {
             {groups.map((g) => (
               <section key={g.name}>
                 <small>{g.name}</small>
-                <div>{g.cards.map((id) => k?.gone.has(id) ? <span key={id} className="yg-pick yg-given" aria-hidden><i /></span> : <Thing key={id} id={id} className="yg-pick"><Face id={id} card={card(id)} size="hand" /><span className="yg-answer-name">{card(id)?.name}</span></Thing>)}</div>
+                <div>{g.cards.map((id) => k?.gone.has(id) ? <span key={id} className="yg-pick yg-given" aria-hidden><i /></span> : <Thing key={id} id={id} className="yg-pick"><Face id={id} card={card(id)} size="hand" />{tells ? <Says id={id} /> : <span className="yg-answer-name">{card(id)?.name}</span>}</Thing>)}</div>
               </section>
             ))}
           </div>
         </div>
       )}
+      {/* Of many the one that a finger has touched says what it does; a mouse has the frame's own panel for it. Choosing one showed names and numbers, and not why to take it (29 December 2026). */}
+      {asks && !tells && wanted.some((id) => aim === `thing:${id}`) && <div className="yg-tells" style={court.phone ? { bottom: court.H - court.controls.top + 6 } : undefined}><Says id={aim!.slice(6)} /></div>}
       {asks && table.yours && !wanted.length && !sent && <p key={table.step?.n} className="yg-says yg-asks" style={{ '--yg-river': `${court.project(0, 0, 0)[1]}px`, '--late': `${late}ms` } as CSSProperties} data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined} data-words={plain.length > 1 ? '' : undefined}><span><b>{by?.name}</b> {question}</span>{answers}</p>}
     </>
   );

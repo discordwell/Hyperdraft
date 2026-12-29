@@ -21,7 +21,7 @@ export const weight = (n: number) => Math.min(1, n / 260);
 const READ = 2600; // cards off the top of your deck, none of which you could take: nothing else shows what they were
 const VOLLEY_MS = 340; // all six of Phantom Dive in the air
 const WARD_MS = 1100; // the shield of the one that lets nothing through
-const FOUND = 1900; // nothing was found: the same, in a few words
+const FOUND = 1900; // they found nothing: a few words. What you looked for yourself is a whole line and stays as long as cards do: it was gone before it was read (2026-12-29)
 
 /** Cards laid out in the middle, where the one that is held up stands too, or a first hand on the side of whoever had it. What they take and throw away goes by beside it. */
 const LAID_OUT: ReadonlySet<PkBeat['kind']> = new Set(['look', 'mulligan', 'nothing']);
@@ -54,7 +54,7 @@ export function Fx() {
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
-    }, decides(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' || seen.kind === 'mulligan' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
+    }, decides(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' || seen.kind === 'mulligan' ? READ : seen.kind === 'nothing' ? (seen.seat === 'foe' ? FOUND : READ) : LASTS, ms * END));
     timers.current.add(timer);
   }, [coming, beat, beats.length]);
   const last = useRef(step);
@@ -108,7 +108,7 @@ function Happening({ beat, ms, told }: { beat: PkBeat; ms: number; told: boolean
 /** A search that finds nothing shows no cards: this is all there is to see of it. */
 function Nothing({ beat }: { beat: PkBeat }) {
   return (
-    <div className="pk-shown" data-kind="nothing">
+    <div className="pk-shown" data-kind="nothing" data-yours={beat.seat === 'foe' ? undefined : ''}>
       <small>{beat.lacks ? `For ${beat.lacks}` : (beat.seat === 'you' && beat.sought) || beat.name /* Arven had found an Item: "Nothing in your deck fits" was said of the Tool (2026-12-28) */}</small>
       <div><Back /><strong>{beat.seat === 'foe' ? 'Finds nothing' : `None in your ${beat.where === 'discard' ? 'discard pile' : 'deck'}`}</strong></div>
     </div>
