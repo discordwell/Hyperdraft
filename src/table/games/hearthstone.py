@@ -265,11 +265,11 @@ class Hearthstone(TableGame):
                 **({"answers": list(game.answers)} if game.answers else {})}
 
     def seen_better(self, own: dict[str, Any], better: dict[str, Any]) -> bool:
-        """In life with Armor, in what stands, in cards in hand or in the mana of the next turn, each against theirs, or it wins. Of 142 turns that newcomers lost by, 15 ended
-        no better in any of these ("Burn Stone Breaker, play Forge Maiden" against "Burn Hearth Keeper, play Ashborn Falconer"; 29 December 2026)."""
+        """In life with Armor, in what stands or in cards in hand, each against theirs, or it wins. Not in next turn's mana, though the board shows it: that is the darkest number there,
+        and in 24 turns of 26 that were better in nothing else a louder one was lower than before (142 turns of newcomers, 29 December 2026)."""
         def counts(board: dict[str, Any], who: str) -> tuple[int, ...]:
             side = board[who]
-            return side["life"] + side["armor"], sum(board["cards"][m]["attack"] + board["cards"][m]["health"] for m in side["minions"]), side["hand_size"], side["mana_next_turn"]
+            return side["life"] + side["armor"], sum(board["cards"][m]["attack"] + board["cards"][m]["health"] for m in side["minions"]), side["hand_size"]
 
         ahead = lambda board: [mine - theirs for mine, theirs in zip(counts(board, "you"), counts(board, "foe"))]
         return better["foe"]["life"] <= 0 or any(b > o for b, o in zip(ahead(better), ahead(own)))

@@ -82,5 +82,5 @@ export function Story({ steps, onRound }: { steps: readonly Step<Scp>[]; onRound
       </div>
     </section>
   );
-  return <div className="scp-story">{doing}{row('The last curtain', final)}{row(guards ? 'What they never opened' : 'Behind the other curtains', never)}</div>;
+  return <div className="scp-story">{doing}{row('The last curtain', final)}{row(!guards ? 'Behind the other curtains' : never.some(({ id }) => open.has(id)) ? 'Still in your cells' /* one they had opened and could not pay for stood under "never opened" (2026-12-29) */ : 'What they never opened', never)}</div>;
 }

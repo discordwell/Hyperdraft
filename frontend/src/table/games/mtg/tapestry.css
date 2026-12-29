@@ -129,7 +129,7 @@
 .ty-mana { position: absolute; z-index: 5; display: grid; justify-items: center; gap: calc(var(--u) * 5); translate: -50% -50%; color: var(--cream); font: 800 calc(var(--u) * 50)/.8 Grenze, Palatino, serif; pointer-events: auto; }
 .ty-mana-left { display: flex; align-items: baseline; padding: .17em .28em .2em; background: var(--ink); box-shadow: 0 0 0 calc(var(--u) * 2.5) var(--ink), inset 0 0 0 calc(var(--u) * 1.6) #dcb25c, 0 calc(var(--u) * 5) calc(var(--u) * 9) #0d061377; } .ty-mana b { font-weight: 800; } .ty-mana small { font-size: .62em; opacity: .85; } .ty-mana-left > .mx-pip { align-self: center; margin-right: .16em; font-size: .72em; }
 .ty-mana-of { display: flex; gap: calc(var(--u) * 9); font-size: .54em; line-height: 1; text-shadow: 0 0 3px var(--ink), 0 0 4px var(--ink), 0 0 6px var(--ink); } .ty-mana-of > span { display: flex; align-items: center; gap: .14em; } .ty-mana-of > [data-none] { opacity: .5; }
-.ty-mana[data-none] .ty-mana-left { background: #4b3f55; box-shadow: 0 0 0 calc(var(--u) * 2.5) var(--ink), inset 0 0 0 calc(var(--u) * 1.6) #8a7a94; } .ty-mana[data-none] b { color: #cfc3d6; } .ty-mana[data-will] b { color: #ffd873; }
+.ty-mana[data-none] .ty-mana-left { background: #4b3f55; box-shadow: 0 0 0 calc(var(--u) * 2.5) var(--ink), inset 0 0 0 calc(var(--u) * 1.6) #8a7a94; } .ty-mana[data-none] b { color: #cfc3d6; } .ty-mana[data-will] b, .ty-mana-of > [data-will] { color: #ffd873; } .ty-mana-of > [data-will] { opacity: 1; }
 .ty-loose { position: absolute; left: 0; top: 0; font-size: calc(var(--u) * 25); color: var(--cream); } .ty-loose > * { position: absolute; translate: -50% -50%; } .ty-loose .mx-pip { font-family: Grenze, serif; }
 .ty-land[data-pays] > svg { transform: rotate(90deg) scale(.88); opacity: 1; } .ty-land[data-pays] { box-shadow: 0 0 calc(var(--u) * 6) calc(var(--u) * 1) #ffe9a9, 0 0 calc(var(--u) * 14) calc(var(--u) * 3) #ffdf8dcc; } .ty-land[data-pays] .ty-petals { transform: scale(.7); opacity: .3; }
 .ty-land[data-can=spot], .ty-land[data-aimed] { box-shadow: 0 0 calc(var(--u) * 5) calc(var(--u) * 1) #fff, 0 0 calc(var(--u) * 13) calc(var(--u) * 3) #ff9a7acc; }
@@ -484,6 +484,8 @@
   .ty .t-hand-card .ty-face .ty-name.ty-name:is([data-long='1'], [data-long='2']) { --f: 11.4px; }
   .ty:not([data-first]) .ty-hand { bottom: 8px; } .ty[data-mode=full] .t-hand-card:not([data-raised], [data-held=tap], :focus-visible, [data-can=use]) :is(.ty-pt, .ty-keys) { opacity: 0; } .ty[data-mode=full] .t-hand-card:not([data-raised], [data-held=tap], :focus-visible, [data-can=use]) .ty-pic.ty-pic { transform: translateY(41px); } .ty[data-mode=full] .t-hand-card:not([data-raised], [data-held=tap], :focus-visible, [data-can=use]):has(.ty-also) .ty-pic.ty-pic { transform: translateY(53px); }
   .ty .t-hand-card .ty-face .ty-pt { bottom: 31px; } .ty .t-hand-card .ty-face .ty-keys { bottom: 50px; }
+  /* A second price has its place to itself, and the signs stand beside the strength (a filmer, 2026-12-29: flying and haste lay on what warp costs). */
+  .ty:not([data-first]) .t-hand-card .ty-face-in:has(.ty-also:not([data-paid])) .ty-keys { left: 42cqw; bottom: 31px; }
   .ty .t-hand-card .ty-pic.ty-pic { height: auto; bottom: 30px; }
   .mx-new-hand.mx-new-hand { display: flex; align-items: center; gap: 8px; } .mx-new-hand.mx-new-hand small { font: inherit; opacity: 1; white-space: nowrap; }
   /* One step, and large enough to be known; a touch opens all of them. */
