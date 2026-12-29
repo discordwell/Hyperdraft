@@ -3,6 +3,7 @@ import { defineGame, type FaceProps } from '../../module';
 import { Table } from './Board';
 import { LOOT } from './House';
 import { Ending } from './Ending';
+import { hangFore } from './fore';
 import { Back, Face } from './Face';
 import { DeckPicture, DoorPicture, paintsFront } from './Front';
 import { BreakScreen, HouseScreen } from './Screens';
@@ -20,6 +21,8 @@ import './scp.css';
 import './door.css';
 import './read.css';
 import './lesson.css';
+
+if (typeof window !== 'undefined' && /^\/play\//.test(window.location.pathname) && performance.now() < 8000) hangFore(); // it is this page that was opened, and not one that was turned to
 
 const Credit = () => (
   <>

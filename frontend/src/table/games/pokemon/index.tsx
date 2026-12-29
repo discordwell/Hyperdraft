@@ -124,7 +124,7 @@ function TheirHand({ side }: { side: Side }) {
   return (
     <div className="pk-their-hand" data-their-hand="" ref={bind('pk:hand:foe')} aria-label={`Cards in their hand: ${n}`} data-say={side.hand.length ? 'Those that lie face up had to be shown.' : 'You do not see them.'}>
       {Array.from({ length: hidden }, (_, i) => <span key={i}><Back /></span>)}
-      {side.hand.map((id) => <Thing key={id} id={id}>{card(id) ? <Scan card={card(id)!} width={80} /> : <Back />}</Thing>)}
+      {side.hand.map((id) => <Thing key={id} id={id} data-id={id}>{card(id) ? <Scan card={card(id)!} width={80} /> : <Back />}</Thing>)}
       <b>{n}</b>
     </div>
   );

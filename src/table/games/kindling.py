@@ -364,7 +364,7 @@ class Kindling(TableGame):
     tells = True
 
     def decks(self) -> list[Deck]:
-        return [Deck(d.id, d.name, d.line, art=d.art) for d in DECKS.values()]
+        return [Deck(d.id, d.name, d.line, art=d.art, across=d.across) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "dawn", "storm"  # short, leans a little to the newcomer, and the lead changes hands in two of three

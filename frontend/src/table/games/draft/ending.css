@@ -9,7 +9,7 @@
 /* Whoever lost sits beside it. */
 .dc-end-who { display: flex; align-items: center; gap: 1cqh; min-width: 0; }
 .dc-end-head { position: relative; align-self: stretch; width: 15cqh; margin-bottom: -1.4cqh; overflow: hidden; }
-.dc-end-head > .dr-person { position: absolute; left: 0; top: 0; width: 100%; }
+.dc-end-head > .dr-person { position: absolute; left: 0; top: 0; width: 100%; } .dc-end[data-mood=won] .dc-end-head > .dr-person { animation: none; rotate: 12deg; translate: -11% 5%; } .dc-end[data-mood=won] .dc-end-head .dr-lid { animation: none; opacity: 1; }
 .dc-end-who > .dr-die { width: 11cqh; rotate: 58deg; } .dc-end-who > .dr-die > b { font: 800 4.6cqh/1 var(--t-font); -webkit-text-stroke: 5px var(--rim); paint-order: stroke fill; }
 .dc-end-who > .dr-lamp { width: 9cqh; height: 14cqh; align-self: center; }
 

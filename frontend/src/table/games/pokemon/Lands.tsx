@@ -8,7 +8,8 @@ import { usePlay } from '../../kit';
 import { atRest } from '../../kit/Over';
 import type { Play } from '../../here';
 import type { Step } from '../../types';
-import { ENDS_MS, BEAD_MS, DOWN_MS, THEN_MS, USED_MS, comesDown, energyCame, handCame, usedUp, usesPower, type Came } from './arrive';
+import { ENDS_MS, BEAD_MS, DOWN_MS, THEN_MS, TOOL_MS, USED_MS, comesDown, energyCame, handCame, toolsCame, usedUp, usesPower, type Came } from './arrive';
+import { layers, painted } from './pictures';
 import { COLOURS } from './signs';
 import { still } from './strikes';
 import type { Card, PokemonBoard, Type } from './types';
@@ -125,10 +126,33 @@ function gathers(layer: HTMLElement, mon: HTMLElement, type: Type) {
   for (const [i, wide] of [1.5, 2.1].entries()) ring(layer, mid(r), r.width * wide, COLOURS[type], 150 + i * 110);
 }
 
+/** A Tool flies to its Pokémon and is hung on it: its card faded in the hand while the small one was there already (2026-12-29). */
+function flyTool(layer: HTMLElement, play: Play<PokemonBoard>, tool: { id: string; art: string; on: string }, out: DOMRect | undefined) {
+  const mon = play.el(`thing:${tool.on}`), hangs = mon?.querySelector<HTMLElement>('.pk-tool'), to = hangs?.getBoundingClientRect(), side = play.board.cards[tool.on]?.side ?? 'you';
+  const from = out?.width ? out : play.el(`pk:hand:${side}`)?.getBoundingClientRect(), face = layers(painted(tool.art, 160));
+  if (!mon || !hangs || !to?.width || !from || typeof hangs.animate !== 'function') return;
+  queueMicrotask(() => { for (const gone of document.querySelectorAll<HTMLElement>(`.t-moving > [data-id="${CSS.escape(tool.id)}"], .t-moving > .t-goes-on`)) gone.style.visibility = 'hidden'; }); // the frame lays it to rest where it lay
+  const card = document.createElement('div'), a = mid(from), b = mid(to), wide = Math.max(from.width, document.querySelector<HTMLElement>('.pk-hand .t-hand-gauge')?.offsetWidth ?? 60), small = to.width / wide;
+  card.className = 'pk-used';
+  Object.assign(card.style, { width: `${wide}px`, aspectRatio: '63 / 88', background: `${face ?? 'none'} center / 100% 100% #8d6bc0` });
+  layer.append(card);
+  const at = (p: { x: number; y: number }, scale: number, turn: number, more: Keyframe): Keyframe => ({ transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${scale}) rotate(${turn}deg)`, ...more });
+  const goes = card.animate([
+    at(a, 1, 0, { easing: 'cubic-bezier(.3, 0, .6, 1)' }),
+    at({ x: a.x + (b.x - a.x) * 0.55, y: Math.min(a.y, b.y) + (Math.max(a.y, b.y) - Math.min(a.y, b.y)) * 0.3 }, (1 + small) / 2, side === 'you' ? -12 : 12, { offset: 0.55, easing: 'cubic-bezier(.4, 0, .9, .6)' }),
+    at(b, small * 1.12, 0, {}),
+  ], { duration: TOOL_MS });
+  goes.onfinish = goes.oncancel = () => card.remove();
+  hangs.animate([{ opacity: 0 }, { opacity: 0 }], { duration: TOOL_MS });
+  hangs.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(.86) rotate(4deg)', offset: 0.4 }, { transform: 'none' }], { duration: 280, delay: TOOL_MS, easing: 'ease-out' });
+  mon.querySelector<HTMLElement>('.pk-stand')?.animate([{ translate: '0 0' }, { translate: '0 4px', offset: 0.35 }, { translate: '0 0' }], { duration: 220, delay: TOOL_MS, easing: 'ease-out' });
+  ring(layer, b, to.width * 2.3, '#b58be6', TOOL_MS);
+}
+
 const LEAVES_MS = 150; // it stands there for so long
 const USED = { Item: '#3f8fe0', Supporter: '#f08a35' };
 /** An Item or a Supporter goes up over the court, shines there, and goes to the discard pile; what it opens comes up behind it. */
-function spend(layer: HTMLElement, play: Play<PokemonBoard>, id: string, kind: keyof typeof USED, letGo: DOMRect | undefined, heldUp: DOMRect | undefined) {
+function spend(layer: HTMLElement, play: Play<PokemonBoard>, id: string, kind: keyof typeof USED, theirs: boolean, letGo: DOMRect | undefined, heldUp: DOMRect | undefined) {
   const spread = document.querySelector<HTMLElement>('.pk-spread');
   if (!heldUp) for (const a of spread?.getAnimations?.() ?? []) a.effect?.updateTiming({ delay: USED_MS + LEAVES_MS }); // the card is on its way to the pile by then
   queueMicrotask(() => { // the frame has laid it to rest by then
@@ -142,7 +166,7 @@ function spend(layer: HTMLElement, play: Play<PokemonBoard>, id: string, kind: k
       const { delay = 0, fill } = a.effect!.getTiming();
       a.effect!.updateTiming({ delay: delay + THEN_MS, fill: fill === 'forwards' ? 'forwards' : 'backwards' });
     }
-    const card = document.createElement('div'), a = mid(from), c = mid(pile), b = { x: court.left + court.width / 2, y: court.top + court.height * 0.44 };
+    const card = document.createElement('div'), a = mid(from), c = mid(pile), b = { x: court.left + court.width * (theirs ? 0.385 : 0.5), y: court.top + court.height * 0.44 }; // it does not lie over whom it pulls up
     const large = Math.min(230, court.width * 0.42, court.height * 0.36) / from.width, small = pile.width / from.width;
     card.className = 'pk-used';
     card.style.width = `${from.width}px`;
@@ -194,6 +218,9 @@ function closes(spread: HTMLElement, into: Element, play: Play<PokemonBoard>) {
   goes.onfinish = goes.oncancel = () => spread.remove();
 }
 
+/** Where it lies in the hand, or the frame has laid it. */
+const whereItLay = (id: string) => document.querySelector(`.pk-hand [data-thing="${CSS.escape(id)}"], .t-moving > [data-id="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+
 export function Lands() {
   const play = usePlay<PokemonBoard>();
   const { board, table } = play;
@@ -215,10 +242,11 @@ export function Lands() {
     const moves = !still(), held = play.landed.current;
     if (moves) energyCame(prev.board, board).slice(0, 8).forEach((came, i) => flyBead(layer.current!, play, prev.board, came, i, held && came.id === held.id && held.rect.width ? held.rect : undefined));
     if (moves) handCame(prev.board, board, step).forEach((c, i, all) => { if (c.from !== 'deck') joinsHand(play, c.id, c.from, i, c.from === 'prizes' && !board.you.prizes_left && i === all.length - 1 ? ENDS_MS + 350 : 0); });
+    if (moves) for (const tool of toolsCame(prev.board, board)) flyTool(layer.current, play, tool, shown?.id === tool.id ? shown.rect : held?.id === tool.id && held.rect.width ? held.rect : whereItLay(tool.id));
     const power = step === prev.step ? null : usesPower(prev.board, step), user = power && play.el(`thing:${power}`);
     if (moves && user) gathers(layer.current, user, prev.board.cards[power]?.type ?? 'Colorless');
     const used = usedUp(prev.board, board, step);
-    if (moves && used) spend(layer.current, play, step.source!, used, held?.id === step.source && held.rect.width ? held.rect : undefined, shown?.id === step.source ? shown.rect : undefined);
+    if (moves && used) spend(layer.current, play, step.source!, used, step.targets.some((t) => prev.board.cards[t]?.side === 'foe'), held?.id === step.source && held.rect.width ? held.rect : undefined, shown?.id === step.source ? shown.rect : undefined);
     comesDown(prev.board, board).forEach((id, i) => {
       const mon = play.el(`thing:${id}`), card = board.cards[id];
       if (!mon) return;
