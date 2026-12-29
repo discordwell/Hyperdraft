@@ -41,7 +41,7 @@ def written() -> dict[str, Any]:
             for card in hands:
                 game = _position(card, bench, fed)
                 shown = board(game, "p1")["cards"][card]
-                of[card] = {"card": {k: shown[k] for k in ("kind", "gives", "acts_on") if k in shown},
+                of[card] = {"card": {k: shown[k] for k in ("kind", "gives", "acts_on", "fells_own") if k in shown},
                             "moves": [[a.id, a.kind, a.placement, list(a.targets), list(a.modes), a.disabled_reason or None]
                                       for a in PORT.legal(game, PORT.decision(game)) if a.source == card]}
     return out

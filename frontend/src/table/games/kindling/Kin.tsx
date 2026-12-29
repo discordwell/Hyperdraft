@@ -78,7 +78,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
 }) {
   const play = usePlay<KinBoard>();
   const plan = usePlan();
-  const c = play.card(id), own = who === 'you' && !ghost, halves = useHalves(id, own), { eats, seal, doing } = halves;
+  const c = play.card(id), own = who === 'you' && !ghost, halves = useHalves(id, own), { eats, takes, seal, doing } = halves;
   if (!c?.form) return null;
   const half = plan.half[who];
   const front = spot === 'front';
@@ -99,7 +99,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const cups = cupsOf(lights, then?.lights);
   // What is held can be fed to it: an empty cup waits for each light that would come.
   const held = play.card(play.hold?.source ?? '');
-  const passed = held?.hands_over && own && play.hold && /^(1|2 thing:play_)/.test(`${play.hold.picked.length} ${play.hold.picked[1] ?? ''}`) ? play.card(play.hold.picked[play.hold.picked.length - 1].replace(/^(thing:play_|thing:|place:on_)/, ''))?.lights?.slice(-held.hands_over) : held?.hands_on; // who gets them is asked by the cups that wait for them
+  const passed = held?.hands_over && own && play.hold && /^(1|2 thing:play_)/.test(`${play.hold.picked.length} ${play.hold.picked[1] ?? ''}`) ? play.card(play.hold.picked[play.hold.picked.length - 1].replace(/^(thing:play_|thing:|place:on_|place:mouth_)/, ''))?.lights?.slice(-held.hands_over) : held?.hands_on; // who gets them is asked by the cups that wait for them
   const waits = eats ? doing !== 'feed' && held?.gives : play.asked.spots.has(thing(id)) && !(list(then?.lights)?.length! > lights.length) && passed;
   if (waits) cups.push(...waits.map((of) => ({ of, state: 'asked' as const })));
   const health = known(c.health) ?? 0;
@@ -173,7 +173,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       {mine.length > 0 && <span className="kin-blows" style={{ '--s': u(num * 1.35) } as CSSProperties}>{mine.map((a) => <span key={a.name} className="kin-blow"><Burst /><b>{known(a.damage)}</b>{a.fells && <em><Skull /></em>}</span>)}</span>}
       {blow && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{dealt}</b></span>}
       {/* They hang below where one feeds it (`Mouth`), and the light of them below that: with a card over them they are no part of the creature, or there it would be played and not fed (2026-12-24). */}
-      <span className="kin-cups" data-rows={rows} style={{ ...(front ? off(...plan.cups) : under(0, least(plan.under.cups, LEAST.cups))), width: u(inRow(rows) * cup * each + 0.5), '--c': u(cup), pointerEvents: eats || halves.full ? 'none' : undefined } as CSSProperties}>
+      <span className="kin-cups" data-rows={rows} style={{ ...(front ? off(...plan.cups) : under(0, least(plan.under.cups, LEAST.cups))), width: u(inRow(rows) * cup * each + 0.5), '--c': u(cup), pointerEvents: takes || halves.full ? 'none' : undefined } as CSSProperties}>
         {heaps ? heaps.map((l, i) => <span key={i} className="kin-heap"><Cup of={l.of} state={l.state} empty={l.state === 'asked'} />{l.n > 1 && <b>{l.n}</b>}</span>)
           : cups.map((l, i) => <Cup key={i} of={l.of} state={l.state} empty={l.state === 'asked'} />)}
       </span>
@@ -201,8 +201,8 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
     </Thing>
   );
   return (
-    <Place name={own && !eats ? `mouth_${id}` : undefined} theirs={who === 'foe' ? `mouth_${id}` : undefined} exact className="kin-spot" data-front={front ? '' : undefined}
-      data-size={size} data-glows={doing === 'feed' || doing === 'play' || doing === 'asks' || asking ? 'on' : eats || seal ? '' : undefined} style={{ ...at(plan, point), '--h': u(h), '--i': front ? 0 : spot } as CSSProperties}>
+    <Place name={own && !takes ? `mouth_${id}` : undefined} theirs={who === 'foe' ? `mouth_${id}` : undefined} exact className="kin-spot" data-front={front ? '' : undefined}
+      data-size={size} data-glows={doing === 'feed' || doing === 'play' || doing === 'asks' || asking ? 'on' : takes || seal ? '' : undefined} style={{ ...at(plan, point), '--h': u(h), '--i': front ? 0 : spot } as CSSProperties}>
       {body}
       {own && <Mouth id={id} halves={halves} stand={stand} whole={[h, part[1], vast ? across : front ? Math.max(across, part[2]) : part[2]]}
         shape={vast ? outline(c.form, turned(c.form, half.faces), (share) => u(h * share), false, { core: halves.wall ? plan.belly / across : 1, stands, foot: part[2] / across }) : undefined} />}
