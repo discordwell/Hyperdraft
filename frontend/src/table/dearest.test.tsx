@@ -1,5 +1,5 @@
 /** The turn that cost a lost match, played again on the real table (29 December 2026): one line for whoever does not press, and a way there and back for whoever does. */
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { leftMatches } from './memory';
 import { board, button, cleared, laid, later, open, page, server, step, thing } from '../test/table';
@@ -7,7 +7,7 @@ import { board, button, cleared, laid, later, open, page, server, step, thing } 
 beforeEach(laid);
 afterEach(cleared);
 
-const SAYS = 'Turn 3 cost you the most', none = board({}, { units: [] }), hurt = board({ you: { hand: ['rock'], life: 0 } });
+const SAYS = 'Turn 3 cost you the most', none = board({}, { units: [] }), hurt = board({ turn: 4, you: { hand: ['rock'], life: 0 } });
 /** The Bolt was thrown, taken back, and the turn ended; then the match was lost. */
 const lost = () => page([
   step(0), step(1, none), step(2, board(), { kind: 'undo', undoes: 1 }), step(3, board({ turn: 4 }), { label: 'step 3', kind: 'end_turn' }), step(4, hurt, { by: 'foe' }), step(5, hurt, { by: null, kind: 'over', label: 'life' }),
@@ -62,6 +62,24 @@ it('comes down before the eyes of whoever was looking back as it became known, a
   await later(50);
   expect(line()?.dataset.comes).toBeUndefined();
   expect(line()).not.toBeNull();
+});
+
+// Three of four new players opened "What happened" at once after a loss and looked for the reason there (29 December 2026).
+it('stands in the list of what happened too, in the place of the heading of its turn, and plays from there', async () => {
+  server.match = lost();
+  server.dearest = { ready: false, look: null };
+  open();
+  await screen.findByRole('dialog', undefined, { timeout: 5000 });
+  await later(1000);
+  fireEvent.click(button('Look back'));
+  const list = () => document.querySelector('.t-log')!, headings = () => [...list().querySelectorAll('h3')].map((h) => h.textContent);
+  expect(headings()).toEqual(['Turn 3', 'Turn 4']);
+  server.dearest = { ready: true, look };
+  await later(4000);
+  expect(headings()).toEqual([SAYS, 'Turn 4']);
+  fireEvent.click(within(list() as HTMLElement).getByRole('button', { name: SAYS }));
+  await waitFor(() => expect(big()).toBe('Better'), { timeout: 9000 });
+  expect(document.querySelector('.t-log')).toBeNull();
 });
 
 it('asks for nothing, and says nothing, where the server has not said that there may be one', async () => {

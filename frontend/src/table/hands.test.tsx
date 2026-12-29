@@ -38,6 +38,20 @@ describe('one target', () => {
     await waitFor(() => expect(made()).toEqual(['strike']));
   });
 
+  // 29, Clankers: a drone was pulled off the robot it rode on, and the whole robot came along; before that a press on the drone had taken the drone, where the robot was meant.
+  it.each(BY)('a part that a pull takes by itself comes along alone, and a press on it is one on the whole: %s', async (by) => {
+    plays({ Board: () => <><Thing id="imp" /><Thing id="orc"><i className="part" data-pulls="rock" /></Thing><Hand /></> });
+    two(move('strike', { source: 'orc', targets: ['imp'] }), move('drops', { source: 'rock', targets: ['imp'] }));
+    await sit('orc');
+    const part = document.querySelector('.part')!;
+    press(part, by);
+    await waitFor(() => expect(held('orc')).toBeDefined());
+    escape();
+    await waitFor(() => expect(held('orc')).toBeUndefined());
+    drag(part, el('imp'), by);
+    await waitFor(() => expect(made()).toEqual(['drops']));
+  });
+
   // 22: a blocker aimed at another attacker made the row slide, and the second touch fell on its neighbour, again and again.
   it('on a phone the first touch shows, the second does, also when that has slid away', async () => {
     two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
