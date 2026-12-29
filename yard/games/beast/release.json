@@ -1,14 +1,14 @@
 {
- "commit": "a83553a7c22872f94722aa9685dcad15b5296d83",
+ "commit": "3b7ed403a216d24f23c291ae3ac3787f16897937",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-29T00:06:18Z",
+ "moved": "2026-12-29T01:03:19Z",
  "news": {
-  "said": "You see it coming before somebody hits you, and six more corners of the Deep Cells have rooms of their own.",
-  "at": "2026-12-29T00:06:18Z"
+  "said": "All fifty-nine rooms of the Deep Cells and the Offices are new, and one sees what each was built for.",
+  "at": "2026-12-29T01:03:19Z"
  }
 }
