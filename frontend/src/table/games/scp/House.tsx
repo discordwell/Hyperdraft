@@ -45,6 +45,14 @@ export function Light({ make, lit, s, on, awaited, ready }: { make: (canvas: HTM
 /** Whose the house is, once the match is over. */
 export const wonBy = ({ over, lookingBack }: Pick<BoardProps<Scp>['table'], 'over' | 'lookingBack'>, board: Scp): SideName | null => (over && over.won !== null && !lookingBack ? board[over.won ? 'you' : 'foe'].side : null);
 
+/** The house as it was baked, before a lamp is on: it stands there until `Glow` has painted it. A match opened by its address had numbers and people on a bare wall for a second. */
+function Unlit({ s }: { s: Site }) {
+  const { colour, tall } = bakedHouse(s.phone), { size: [w, h], bleed: [l, t, r, b], water } = s.house, all = tall.reduce((sum, part) => sum + part, 0);
+  return (
+    <div className="scp-unlit" aria-hidden style={{ left: s.x - l * s.u, top: s.y - t * s.u, width: (w + l + r) * s.u, height: (h + t + b) * s.u, backgroundImage: `url(${colour})`, backgroundSize: `100% ${all * 100}%`, '--water': `${(water + t) * s.u}px` } as CSSProperties} />
+  );
+}
+
 /** `seen`: the house without what is still on its way to it (`useSent`). */
 export function HouseLight({ s, seen, flame, on, looked, told }: { s: Site; seen: Scp; flame: { x: number; y: number } | null; on: boolean; looked: number | null; told: boolean }) {
   const { board, preview, table } = usePlay<Scp>(), won = wonBy(table, board);
@@ -54,7 +62,7 @@ export function HouseLight({ s, seen, flame, on, looked, told }: { s: Site; seen
   };
   const dark = useDark(won === 'guards', told), { shut, off } = useStolen(won === 'thieves', told), robbed = shut && !off ? robbedOf(table.steps) : null;
   const lit = houseLights(seen, { heat, flame, won: won === 'thieves' && !shut ? null : won, dark, robbed, aside: looked, wrecked: wreckedIn(table.beats) }), draught = useStirring(8300); // `Glow` draws only what has changed
-  return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={{ ...lit, draught }} s={s} on={on} awaited />;
+  return <><Unlit s={s} /><Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={{ ...lit, draught }} s={s} on={on} awaited /></>;
 }
 
 /** The boxes with what was stolen. */
