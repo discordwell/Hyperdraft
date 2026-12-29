@@ -73,7 +73,7 @@ const cracksToCome = (x: FoeCtx): number => (x.me.own?.["bitten"] !== x.es.enc.t
 
 export const kinggold: Foe = {
   says: () => "A hit for less than the number on him comes off the number and does him no harm. He hits as hard as the number that is left. At each notch of his health he strikes back at once, half as hard, and closes: his number is full again, and the rest of that hit is lost.",
-  brief: () => "A hit for less than the number on him only comes off the number, and he hits as hard as what is left. At each notch he strikes back at once, half as hard.",
+  brief: () => "A hit smaller than his number only comes off it, and he hits as hard as what is left. At each notch he strikes back, half as hard.",
   more: [
     `The number on his breastplate is ${GOLD.starts[0]} as he comes in${onHardToo(GOLD.starts, `, ${GOLD.starts[1]} on Hard`)}. After each of his moves he hangs more plates on, more each time. The first four times: ${[0, 1, 2, 3].map((n) => hangs(false, n)).join(", ")}, or on Hard ${[0, 1, 2, 3].map((n) => hangs(true, n)).join(", ")}.`,
     "A hit for as much as the number or more gets in whole, and the number stays as it is.",

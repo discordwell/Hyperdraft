@@ -15,13 +15,12 @@
 // On Hard its left foot comes down as it comes near, on turn one, for `HOUSE.nears` (2026-12-24, as asked): a step in all
 // else, so a wall that holds it has the house lie on turn two, where the right foot kicks the block it would have come to.
 //
-// It walks one block further with each turn of steps. Its steps get twice as hard with every turn from its first one on, also
+// It walks one block further with each turn of steps. Its steps get harder with every turn from its first one on (`HOUSE.grows`), also
 // while it lies. Till 2026-12-24 only a turn of steps made them harder: whoever held a foot each time met 45 and then 90 two
 // turns later, and 20 packs of 21 did, 18 of them unhurt.
 //
-// At each notch of its health a piece falls off onto her blocks and stands there as a wall, so a deck with no walls
-// gets the thing that trips it by hitting hard.
-
+// At each notch of its health bar a piece falls off onto the card that knocked it loose, there and then, and hits her (answers.ts,
+// 2026-12-28); as her Work ends it stands there as a wall. Until that day it only fell as her Work ended, under a foot, a present.
 import type { EnemyUid } from "../../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../../packages/core/src/index.ts";
 import { HOUSE, HOUSE_MOVES, stepOf } from "../../../content/act3/foes.ts";
