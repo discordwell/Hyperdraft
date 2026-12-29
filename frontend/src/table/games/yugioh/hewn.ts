@@ -1,10 +1,11 @@
 /** Letters cut into the floor of the court with a chisel: walls that slope to a sharp bottom, one in the sun and one in the shade.
- *  Gold is let into those of a win. The letters are the board's own (`nib.woff2`). */
-export type Cut = 'gold' | 'bare';
+ *  Gold is let into those of a win, and into those of a loss cold steel: bare stone was read last on the whole page (three pairs of eyes, 29 December 2026). The letters are the board's own (`nib.woff2`). */
+export type Cut = 'gold' | 'cold' | 'bare';
 
 /** What the walls look like from the shade to the sun. */
 const WALLS: Record<Cut, readonly [number, number, number][]> = {
   gold: [[104, 54, 18], [186, 118, 32], [240, 184, 66], [255, 226, 134], [255, 250, 222]],
+  cold: [[18, 26, 66], [62, 88, 146], [132, 168, 214], [206, 228, 246], [255, 255, 255]],
   bare: [[30, 22, 52], [62, 44, 74], [120, 92, 104], [196, 176, 160], [250, 242, 226]],
 };
 const CAP = 0.74, STEEP = 1.15;

@@ -24,7 +24,7 @@ function deal() {
   }
 }
 
-export function Dealt() {
+export function Dealt({ told }: { told: () => void }) {
   const { board, table } = usePlay<DuelBoard>(), place = useCourt(), now = useRef(place);
   now.current = place; // the court is measured once it stands on the page: on a phone the first of these is a desk's
   useLayoutEffect(() => {
@@ -37,7 +37,7 @@ export function Dealt() {
       frame = requestAnimationFrame(() => { // everything has its place by then
         if (!still()) deal();
         both?.fall(now.current);
-        toss(now.current, board.active, () => { delete court.dataset.tossed; });
+        toss(now.current, board.active, () => { delete court.dataset.tossed; told(); });
         delete court.dataset.deals;
       });
     };
