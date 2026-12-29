@@ -32,6 +32,8 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 
 **On the shelf** (`/` and `/draft`) a game is a box: its name and one sentence in `frontend/src/shelf/cards.ts`, and a picture of its board, `node scripts/shelf/shoot.mjs <id>` against your server with the client built (it lands in `frontend/src/shelf/pictures/`). `--look <folder> <id>` shows every candidate; say in `scripts/shelf/games.mjs` which is the best. Take it again when your board changes. A new game waits in `COMING` in `cards.ts` until its screen is there.
 
+**The door has one first button.** Regular, Hard and Tutorial stand there as three buttons, each always in its place, and one press begins (the owner's word). The strength played last is the first button (`data-first`, and `t-main`; for somebody new it is Regular), larger and made of what your best button is made of; the other (`data-second`) is the same thing unlit. The frame gives both their sizes, your door's CSS says what they are made of: a pane with the fire behind it and one without, gold and plain wood, a painted plate and a bare one. Nothing else on the door may weigh as much. What each of them is stands beside it when it is pointed at or held (`Ways.tsx`).
+
 ## The kit
 
 `Board` gets `{ board, table }`. `usePlay()` gives the rest anywhere inside it.

@@ -362,7 +362,10 @@
 .t-table[data-game=depths] .t-seat-words { text-shadow: 0 1px 4px rgb(3 18 26 / .9); }
 
 .t-table[data-game=depths] :is(.t-door, .t-sheet) .t-button { font: 400 23px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; }
-.t-table[data-game=depths] .t-door .t-start { font-size: 36px; }
+.t-table[data-game=depths] .t-door .t-start[data-first] { font-size: 50px; box-shadow: inset 0 2px 0 rgb(255 244 220 / .3), 0 8px 20px rgb(2 10 16 / .55); }
+.t-table[data-game=depths] .t-door .t-start[data-second] { font-size: 31px; background: linear-gradient(#1f414d, #12303a); box-shadow: inset 0 1px 0 rgb(241 234 211 / .4), inset 0 -2px 0 rgb(3 14 20 / .5); } /* the same plate without its paint */
+@media (max-height: 880px) { .t-table[data-game=depths] .t-door .t-start[data-first] { font-size: 42px; } }
+@media (max-width: 700px), (max-height: 500px) { .t-table[data-game=depths] .t-door .t-start[data-first] { font-size: 40px; } .t-table[data-game=depths] .t-door .t-start[data-first]:has(> .t-record-on) { font-size: 35px; } .t-table[data-game=depths] .t-door .t-start[data-second] { font-size: 28px; } }
 .t-table[data-game=depths] .t-seat-deck > span { font: 400 17px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .02em; }
 
 .t-table[data-game=depths] .t-over > :is(h1, h2) { font: 400 58px/1 var(--dp-face); text-transform: uppercase; }
