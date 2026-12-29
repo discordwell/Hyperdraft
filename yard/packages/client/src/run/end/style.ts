@@ -83,6 +83,7 @@ export const END_CSS = `
 .end-had { position: absolute; right: 26px; bottom: 26px; }
 .end-cards { display: flex; gap: 3px; margin: 0; padding: 0; width: 100%; justify-content: flex-end; }
 .end-cards > li { position: relative; list-style: none; flex: 1 1 0; min-width: 0; height: 84px; overflow: hidden; border: 2px solid var(--slip); background: var(--ink); }
+.end-cards .many { top: auto; bottom: 0; }
 .end-cards > li:is(:hover, :focus-visible) { border-color: var(--spot); outline: none; }
 /* On a phone each picture stays wide enough for a finger: a large deck takes two rows. */
 [data-form="phone"] .end-cards { flex-wrap: wrap; }

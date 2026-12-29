@@ -51,6 +51,8 @@ export const glyphs: GlyphSet = {
   racket: { svg: line("M7.5 9.5l8.5-2 2 8.5-8.5 2ZM11.7 8.5l2 8.5M3 6.5Q1 10 2.5 14M21.5 4Q23.5 8 22 12M5 20.5q3 2.5 7 1.5M9 3.5q3-1.5 6-.5"), title: "A crate that crashes" },
   stands: { svg: line("M1.5 21.5h21M3.5 18.5L21.5 6.5M5.5 17.5v3.5M20 8v5"), title: "An end on the floor" },
   halves: { svg: line("M10.5 3.5a8.5 8.5 0 0 0 0 17ZM15 2v20") + fill("M18 5.2a8.5 8.5 0 0 1 0 13.6Z"), title: "Wants it half as much" },
+  // A door that stands open, and somebody who comes out of it.
+  whosnext: { svg: line("M12.5 3.5H4v17h8.5M4 3.5l5 2.5v17l-5-2.5") + fill("M17.5 6a2.4 2.4 0 1 0 .01 0Z") + line("M17.5 13v3.5l3 4M17.5 16.5l-2.5 4M14 14.5l3.5-1.5 3.5 1.5"), title: "The next one comes at once" },
   follows: { svg: fill("M7 5a2.6 2.6 0 1 0 .01 0ZM3 20v-4.5a4 4 0 0 1 8 0V20Z") + line("M13.5 9.5H21M17.5 6l3.6 3.5-3.6 3.5M14.5 16.5H21"), title: "Goes with whoever goes home" },
   // What one of them means to do, over his number (../fight/board.tsx), and what the landing says without a word.
   sleeps: { svg: line("M3 7h6l-6 8h6M12 4h5l-5 6h5M14.5 14h6l-6 7h6"), title: "Sleeps" },

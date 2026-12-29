@@ -9,6 +9,7 @@ import { isFilm } from "../film.ts";
 import type { Mood } from "../kit.ts";
 import type { Man } from "../man.ts";
 import type { Picture } from "../photo.ts";
+import { isMissed } from "../photo.ts";
 import type { Stance } from "../foe-acts.ts";
 import { unsqueezed } from "../unsqueezed.ts";
 import type { Worn } from "./foes.ts";
@@ -65,6 +66,8 @@ const lowered = ({ pin, knob, top, wrist, shoulder }: Lever): string => {
     transformed.y -= drops * arm * under * (1. - smoothstep(${n(top)}, ${n(top + 0.06)}, position.y));`;
 };
 
+/** Whether this is a photograph of somebody, or what is seen through its hole: flat, and looked at from before it only. */
+export const isSheet = (node: THREE.Object3D): node is THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> => node instanceof THREE.Mesh && node.userData["sheet"] === true;
 /** A photograph of him, his feet at the origin and his height 1, that can be bent. */
 function sheet(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE.IUniform<number>>>, map: THREE.Texture, light: number, lever?: Lever): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
   const { size: [w, h], foot: [x, y] } = shot, tall = shot.tall / high, plane = new THREE.PlaneGeometry(w / tall, h / tall, ...(lever === undefined ? [10, 24] as const : [36, 64] as const)).translate(((w / 2 - x) / tall) * (shot.flip === true ? -1 : 1), (y - h / 2) / tall, 0);
@@ -76,7 +79,7 @@ function sheet(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE
   };
   material.customProgramCacheKey = () => `film figure ${high} ${JSON.stringify(lever)}`;
   isFilm(material);
-  return Object.assign(new THREE.Mesh(plane, material), { userData: { uniforms } });
+  return Object.assign(new THREE.Mesh(plane, material), { userData: { uniforms, sheet: true } });
 }
 
 /** What is seen through the hole in a photograph, laid into its four corners, with as many of its doors open as `opens` says. */
@@ -97,7 +100,7 @@ function through(shot: Shot, high: number, uniforms: Readonly<Record<string, THR
   };
   material.customProgramCacheKey = () => `film through ${high} ${doors.join()}`;
   isFilm(material);
-  return new THREE.Mesh(plane, material);
+  return Object.assign(new THREE.Mesh(plane, material), { userData: { sheet: true } });
 }
 
 type Lever = { readonly pin: number; readonly knob: number; readonly top: number; readonly wrist: number; readonly shoulder: number };
@@ -136,7 +139,7 @@ export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   balloons: { as: { popped: 2, sleeps: 3 } },
   tapper: { as: { pose_1: 1, pose_3: 1 }, bendsFrom: 1, jumps: true },
   // SCP-966 is gone while the next card misses it, and SCP-1779 fatter by what it has eaten.
-  shoes: { winds: true, gone: { unseen: 0.86 } },
+  shoes: { winds: true, gone: { unseen: 0.72 } },
   // The people, and what else is flesh or as soft.
   moth: { winds: true }, guard: { winds: true }, chair: { winds: true }, hands: { winds: true }, third_chair: { winds: true }, captain: { winds: true }, a2_security: { winds: true }, penguin: { winds: true },
   lizard: { winds: true, grown: { fed_1: 0.06, fed_2: 0.06, fed_3: 0.06 } },
@@ -176,8 +179,13 @@ export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   a2_scp_914: { as: { gapes: 1 }, bendsFrom: 1, upright: true },
   a2_scp_049: { as: { writes: 3 } },
   a2_hider: { winds: true, as: { sleeps: 3 }, gone: { order: 0.6 } },
-  a3_corgi: { grown: { grown_1: 0.06, grown_2: 0.06, grown_3: 0.06, grown_4: 0.06 } },
-  a3_crab: { as: { claw_in: 1 } },
+  a3_corgi: { winds: true, as: { sleeps: 3 }, grown: { grown_1: 0.06, grown_2: 0.06, grown_3: 0.06, grown_4: 0.06 } },
+  a3_crab: { winds: true, as: { claw_in: 1 } },
+  // Act 3's. SCP-7566 has its door out while it would take the cage's; SCP-1175's statues have their horns down while another might be the next one in; SCP-682 lies back
+  // against the ground in the cage and as it grows back; and the alligator is in one puddle, and then in another.
+  a3_squid: { winds: true, as: { measures: 1, sleeps: 3 } }, a3_goat: { winds: true, as: { shoulders: 1, sleeps: 3 } }, a3_scp_682: { winds: true, as: { coiled: 2, knits: 2 } },
+  a3_extra_dog: { winds: true }, a3_scp_035: { winds: true }, a3_pole: { winds: true }, runner: { winds: true },
+  a3_scrap: { bendsFrom: 1 }, a3_gator: { as: { sleeps: 3 }, bendsFrom: 1, jumps: true },
   a3_truck: { bendsFrom: 1 },
 };
 /**
@@ -327,8 +335,8 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
       const took = Math.min(0.05, Math.max(0, time - last)), still = time === 0;
       last = time;
       // Which of them he is in, and how far into it.
-      const wants = pose(leans), to = pictures[wants]?.here === true ? wants : 0;
-      if (to !== wants) pictures[wants]?.hurry();
+      const wants = pose(leans), his = pictures[wants], to = his?.here === true ? wants : 0;
+      if (his?.here === false) isMissed(his.hurry());
       all.forEach((one, k) => {
         const on = Number(k === to);
         seen[k] = still || took === 0 ? on : seen[k]! + Math.max(-1, Math.min(1, on - seen[k]!)) * Math.min(1, took / TURNS);

@@ -12,6 +12,7 @@ import { RulesText, useFlying } from "../../../packages/shell/src/ui/card/Card.t
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
+import { CardWorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import type { Observation } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { words } from "../content/words.ts";
@@ -152,6 +153,8 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
       })}
       {/* A narrow key has no room for the fork beside its name: it stands on the picture's corner, unless a number does: that one was cut off by it, and the + says as much. */}
       {now !== undefined && <Comes now={now} left={CARDS[face.id ?? ""]?.by === "hers"} right={w - seen} foot={back} low={low} />}
+      {/* How many keys of the deck it has to do with, where it is offered: at the foot of its picture, on the side no black key ends at. */}
+      <CardWorksWith face={face} zone={zone} style={{ top: back - 25, ...(CARDS[face.id ?? ""]?.by === "hers" ? { left: 5, right: "auto" } : { right: 5 }) }} />
       {face.upgraded && narrow && now === undefined && !hers && <span style={{ position: "absolute", right: w - seen, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
       {!bare && <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + (low ? 5 : phone ? 6 : 9), bottom: lip + (low ? 0 : narrow ? 2 : hints || dearer ? 30 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
         <span ref={called} className="display" data-card-name="true" style={{ lineHeight: 1.05, flex: "none" }}>

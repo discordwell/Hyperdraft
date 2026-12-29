@@ -9,7 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
 from scipy import ndimage as nd
-D=os.path.join(sys.argv[1],''); T=json.load(open(sys.argv[2])); SHOTS,WHO=T['shots'],T['who']   # high: film-figure.ts `Shots.high`
+D,T=(os.path.join(sys.argv[1],''),json.load(open(sys.argv[2]))) if os.path.basename(sys.argv[0])=='film-cut.py' else ('',{'shots':{},'who':{}}); SHOTS,WHO=T['shots'],T['who']   # high: film-figure.ts `Shots.high`; film-trophy.py takes `clean` alone
 O=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../client/skin/figures/film/')
 HIGH,WIDE,LONG=640,860,480   # as he stands upright; the widest a picture gets; one who lies on the floor
 def clean(im,bits=False):   # bits: what flies about him is part of him (coins out of a bag), and no speck the painter left

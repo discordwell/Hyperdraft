@@ -4,6 +4,7 @@ import { light } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { NOTHING } from "../../../../packages/shell/src/cinema/sight.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { actNamed } from "./acts.ts";
+import { isSheet } from "./body/film-figure.ts";
 import { makeCast } from "./cast.ts";
 import { Piece, gloss, plum } from "./kit.ts";
 import { MOTIONS, READY } from "./motions.ts";
@@ -83,8 +84,23 @@ function victim(set: Set, card: string, k: number, tall: number, afraid: number,
   it.animate(0, 0, 0);
   return { one, tall: tall * prey.tall, low: (tall * (1 - prey.tall)) / 2 };
 }
-/** Another of him as he stands now, his bones his own (body/worn.ts). */
-const copied = (thing: Set["thing"]): THREE.Object3D => clone(thing.root);
+/** What each photograph is printed in on a card. */
+const PRINTS = new WeakMap<THREE.Material, THREE.MeshBasicMaterial>();
+/**
+ * Another of him as he stands now, his bones his own (body/worn.ts), and what his photographs are printed in.
+ * Regression (seen, 2026-12-29): it was one with the first one's, who goes back to his place before the picture is taken, and so whoever was frightened out of his wits or asleep faded out of six cards.
+ */
+function copied(thing: Set["thing"]): THREE.Object3D {
+  const one = clone(thing.root);
+  one.traverse((node) => {
+    if (!isSheet(node)) return;
+    const print = PRINTS.get(node.material) ?? node.material.clone();
+    PRINTS.set(node.material, print);
+    print.opacity = 1;
+    node.material = print;
+  });
+  return one;
+}
 /** Lets go of whoever stood in the picture before. */
 function empties(crowd: THREE.Group): void {
   crowd.traverse((node) => { if (node instanceof THREE.SkinnedMesh) node.skeleton.dispose(); });
@@ -193,8 +209,8 @@ const OWN = new WeakMap<THREE.Mesh, THREE.Material | THREE.Material[]>();
 /** Every mesh of it in `shade`'s two colours, or in what it was built in again. */
 function worn(root: THREE.Object3D, shade: Shade | null): void {
   root.traverse((node) => {
-    // His body out of the file has a way of its own (body/man.ts `shades`).
-    if (!(node instanceof THREE.Mesh) || node instanceof THREE.SkinnedMesh || node.material instanceof THREE.ShaderMaterial) return;
+    // His body out of the file has a way of its own (body/man.ts `shades`), and so has a photograph (`shadeOn`).
+    if (!(node instanceof THREE.Mesh) || node instanceof THREE.SkinnedMesh || isSheet(node) || node.material instanceof THREE.ShaderMaterial) return;
     if (shade === null) node.material = OWN.get(node) ?? node.material;
     else {
       if (!OWN.has(node)) OWN.set(node, node.material);
@@ -248,6 +264,7 @@ export const lacks = (set: Set, { staged: shot, things }: Shot, card: string): r
 
 function staged(set: Set, card: string, shot: Staged): ReturnType<typeof pose> {
   const { him, crowd, eye } = set, body = shot.him;
+  looksFrom(eye, shot);
   him.root.visible = body !== undefined;
   set.mane.visible = true;
   if (body !== undefined) {
@@ -266,14 +283,14 @@ function staged(set: Set, card: string, shot: Staged): ReturnType<typeof pose> {
   }
   for (const [k, who] of (shot.people ?? []).entries()) {
     const { one, tall, low } = victim(set, card, k, who.tall, Math.max(who.thrown ?? 0, who.gasps === true ? .4 : 0), who.sleeps), [x, y, z] = who.at;
-    stood(one, [x, y - low, z], tall, who.turn, who.shade);
+    stood(one, [x, y - low, z], tall, who.turn, who.shade, eye);
     crowd.add(one);
   }
   for (const { who, at, tall, turn, blow = 0 } of shot.others ?? []) {
     const it = other(set, who);
     it.animate(0, blow, 0);
     const one = copied(it);
-    stood(one, at, tall, turn, undefined);
+    stood(one, at, tall, turn, undefined, eye);
     crowd.add(one);
   }
   for (const { name, at, size = 1, turn, shade } of shot.things ?? []) {
@@ -281,13 +298,17 @@ function staged(set: Set, card: string, shot: Staged): ReturnType<typeof pose> {
     stood(one, at, size * UNIT, turn, shade);
     crowd.add(one);
   }
+  looksFrom(eye, shot);
+  eye.rotateZ(shot.eye.tips ?? 0);
+  return { face: 1, eye };
+}
+/** The eye where the shot has it, upright. */
+function looksFrom(eye: THREE.PerspectiveCamera, shot: Staged): void {
   eye.fov = shot.eye.sees;
   eye.position.set(...shot.eye.from);
   eye.up.set(0, 1, 0);
   eye.lookAt(...shot.eye.to);
-  eye.rotateZ(shot.eye.tips ?? 0);
   eye.updateProjectionMatrix();
-  return { face: 1, eye };
 }
 /** How much of what a picture of the drawn one shows a picture of him does, and how much larger he stands in one that has no floor under him. */
 const NEARER = 0.92, LARGER = 1.12;
@@ -301,10 +322,6 @@ const BROW = 0.13, HAIR = 0.21, SEEN = 0.94, SMALLER = 0.8;
 function nearer({ him, eye }: Set, shot: Staged, body: NonNullable<Staged["him"]>): void {
   him.root.updateWorldMatrix(true, true);
   const face = him.root.getObjectByName("head")!.getWorldPosition(new THREE.Vector3()), feet = new THREE.Vector3(face.x, him.root.position.y - 0.5 * him.root.scale.y, face.z);
-  eye.fov = shot.eye.sees;
-  eye.position.set(...shot.eye.from);
-  eye.lookAt(...shot.eye.to);
-  eye.updateProjectionMatrix();
   eye.updateMatrixWorld(true);
   const his = new THREE.Vector3();
   const low = feet.clone().project(eye).y;
@@ -325,20 +342,40 @@ function nearer({ him, eye }: Set, shot: Staged, body: NonNullable<Staged["him"]
   if (over > 0 && half > 0.3 * him.root.scale.y) him.root.position.y -= over * half;
 }
 
-function stood(one: THREE.Object3D, at: At, size: number, turn: Turn | undefined, shade: Shade | undefined): void {
+function stood(one: THREE.Object3D, at: At, size: number, turn: Turn | undefined, shade: Shade | undefined, eye?: THREE.Camera): void {
   one.position.set(...at);
   one.scale.setScalar(size);
   turned(one, turn);
+  if (eye !== undefined && photographed(one)) facesUs(one, eye, turn);
   if (shade === undefined) return;
   worn(one, shade);
-  one.traverse((node) => { if (node instanceof THREE.SkinnedMesh) node.material = shadeOn(node.material as THREE.MeshStandardMaterial, shade); });
+  one.traverse((node) => { if (node instanceof THREE.SkinnedMesh || isSheet(node)) node.material = shadeOn(node.material as THREE.MeshBasicMaterial, shade); });
+}
+
+/** Whether he is a photograph (body/film-figure.ts). */
+function photographed(one: THREE.Object3D): boolean {
+  let is = false;
+  one.traverse((node) => { is ||= isSheet(node); });
+  return is;
+}
+/** How a figure at rest is turned (staged.ts), and how far from there one looks to the right: all of them are photographed looking to the left. */
+const AT_REST = 0.28, TO_THE_RIGHT = 0.5, LIES = -1.2;
+/**
+ * A photograph stands before the eye whichever way its shot turns him, seen in a mirror where he looks to the right; laid on the floor it lies there.
+ * Regression (seen, 2026-12-29): turned as a body is he was gone from behind and a sliver from the side, on sixteen cards: nobody under his arm on THERE, THERE, no SCP-939 on TUG OF WAR.
+ */
+function facesUs(one: THREE.Object3D, eye: THREE.Camera, [about, over = 0, aside = 0]: Turn = [AT_REST]): void {
+  if (over <= LIES) return void one.rotation.set(over, -aside, 0, "YXZ");
+  one.quaternion.copy(eye.quaternion);
+  one.rotateZ(aside);
+  if (Math.sin(about - AT_REST) > TO_THE_RIGHT) one.scale.x *= -1;
 }
 
 /** The same for a body out of a painting: one dark shape, a little of its own colours left in it. */
-function shadeOn({ map }: THREE.MeshStandardMaterial, [dark]: Shade): THREE.Material {
+function shadeOn({ map, transparent, depthWrite }: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial, [dark]: Shade): THREE.Material {
   const name = `${dark} on ${map?.uuid}`, had = SHADES.get(name);
   if (had !== undefined) return had;
-  const made = new THREE.MeshBasicMaterial({ map }), color = { value: new THREE.Color(dark) };
+  const made = new THREE.MeshBasicMaterial({ map, transparent, depthWrite }), color = { value: new THREE.Color(dark) };
   made.onBeforeCompile = (shader) => {
     shader.uniforms["shadeDark"] = color;
     shader.fragmentShader = `uniform vec3 shadeDark;\n${shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\tdiffuseColor.rgb = shadeDark + .07 * diffuseColor.rgb;")}`;

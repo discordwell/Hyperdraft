@@ -5,14 +5,14 @@
 //
 // The shell draws it on every card in a zone of offers (ui/card/Card.tsx) and on its own things on offer (ui/Offer.tsx); a page
 // that draws a thing itself puts `WorksWith` in it, inside what the thing is pressed by. The explanation of whatever holds
-// one says the rest (ui/Tip.tsx). A game that says it in a way of its own turns it off (`GameClient.worksWith`).
+// one says the rest (ui/Tip.tsx). A game whose words are read wrong gives an answer of its own, and one that says it in a way of
+// its own turns it off (`GameClient.worksWith`).
 
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef } from "react";
-import type { Piece } from "../../../wiki/src/speaks.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { CardFace, GameShape, ObsOf } from "../game.ts";
-import type { CardLook, RunLook } from "../kept/look.ts";
+import type { Beside, CardLook, RunLook } from "../kept/look.ts";
 import { cardsIn, lookOf, tierOf } from "../kept/run-look.ts";
 import { useTerms } from "../wiki/terms.ts";
 import { Art } from "./Art.tsx";
@@ -21,26 +21,26 @@ import { wordsOf } from "./card/faces.ts";
 import { titleOf } from "./card/name.ts";
 import { Glyph } from "./Glyph.tsx";
 import { lookFace } from "./sort.ts";
-import type { Works } from "./works-with.ts";
+import type { Offered, Works } from "./works-with.ts";
 import { worksLine, worksWith } from "./works-with.ts";
 
 /** What is read of a state once, for everything it offers. */
-type Read = { readonly run: RunLook | null; readonly seen: ReadonlyMap<string, CardLook>; readonly found: Map<string, Works | null> };
+type Read = { readonly run: (Omit<RunLook, "relics"> & { readonly relics: readonly Beside[] }) | null; readonly seen: ReadonlyMap<string, CardLook>; readonly found: Map<string, Works | null> };
 const reads = new WeakMap<object, Read>();
 
-function useWorks(of: ((seen: ReadonlyMap<string, CardLook>) => Piece) | null): Works | null {
-  const { game } = useStore(), { obs } = useSnap(), terms = useTerms();
-  if (of === null || terms === null || game.worksWith === "own" || typeof obs !== "object" || obs === null) return null;
+function useWorks(of: ((seen: ReadonlyMap<string, CardLook>) => Offered) | null): Works | null {
+  const { game } = useStore(), { obs } = useSnap(), terms = useTerms(), own = game.worksWith;
+  if (of === null || terms === null || own === "own" || typeof obs !== "object" || obs === null) return null;
   let read = reads.get(obs);
   if (read === undefined) {
-    const run = lookOf<GameShape>(game, obs as ObsOf<GameShape>);
+    const has = lookOf<GameShape>(game, obs as ObsOf<GameShape>), run = has === null || own?.beside === undefined ? has : { ...has, relics: own.beside(obs as ObsOf<GameShape>) };
     read = { run, seen: run === null ? new Map() : cardsIn(obs), found: new Map() };
     reads.set(obs, read);
   }
   const { run, seen, found } = read;
   if (run === null || run.deck.length === 0) return null;
   const piece = of(seen), key = `${piece.card ?? ""}|${piece.name}|${piece.text}`;
-  if (!found.has(key)) found.set(key, worksWith(terms, piece, run, (c) => titleOf(lookFace(game, { uid: 0, tierMark: { word: null, plus: tierOf(c) }, ...c }, obs))));
+  if (!found.has(key)) found.set(key, worksWith(terms, piece, run, (c) => titleOf(lookFace(game, { uid: 0, tierMark: { word: null, plus: tierOf(c) }, ...c }, obs)), own));
   return found.get(key)!;
 }
 
@@ -63,9 +63,9 @@ function Deck({ size }: { readonly size: number }) {
   );
 }
 
-const OfHis = ({ relic, side }: { readonly relic: string; readonly side: number }) => (
+const OfHis = ({ of, side }: { readonly of: Beside; readonly side: number }) => (
   <span aria-hidden="true" style={{ display: "inline-block", width: side, height: side, flex: "none" }}>
-    <Art artKey={`relic/${relic}`} w={side} h={side} fit="contain" />
+    <Art artKey={of.art ?? `relic/${of.relic}`} w={side} h={side} fit="contain" />
   </span>
 );
 
@@ -75,25 +75,25 @@ const THINGS = 3;
 const LOOK: CSSProperties = { position: "absolute", top: -9, right: -9, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, height: 22, padding: "0 6px 0 4px", borderRadius: 11, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--on-paper)", fontSize: 14, fontWeight: 700, lineHeight: "20px", letterSpacing: 0, textTransform: "none", whiteSpace: "nowrap" };
 
 function Sign({ works, style }: { readonly works: Works; readonly style?: CSSProperties | undefined }) {
-  const ref = useRef<HTMLSpanElement>(null), { n, things } = works, none = n === 0 && things.length === 0;
+  const ref = useRef<HTMLSpanElement>(null), called = useStore().game.words.cards, { n, things } = works, none = n === 0 && things.length === 0;
   useLayoutEffect(() => {
     if (ref.current !== null) said.set(ref.current, works);
   }, [works]);
   return (
-    <span ref={ref} role="img" aria-label={worksLine(works)} data-works-with={n} style={{ ...LOOK, ...(none ? { opacity: 0.65 } : {}), ...style }}>
+    <span ref={ref} role="img" aria-label={worksLine(works, called)} data-works-with={n} style={{ ...LOOK, ...(none ? { opacity: 0.65 } : {}), ...style }}>
       {(n > 0 || none) && (
         <>
           <Deck size={14} />
           {n}
         </>
       )}
-      {things.slice(0, THINGS).map((t) => <OfHis key={t.relic} relic={t.relic} side={18} />)}
+      {things.slice(0, THINGS).map((t) => <OfHis key={t.relic} of={t} side={18} />)}
     </span>
   );
 }
 
 /** What a card is to the words: as it was seen in this state, or as its face has it. */
-const cardPiece = (face: CardFace) => (seen: ReadonlyMap<string, CardLook>): Piece => seen.get(`${face.id}+${face.tier ?? (face.upgraded ? 1 : 0)}`) ?? { name: face.title, text: wordsOf(face), card: face.id ?? face.title, type: face.kind.toLowerCase(), cost: face.cost };
+const cardPiece = (face: CardFace) => (seen: ReadonlyMap<string, CardLook>): Offered => ((tier) => seen.get(`${face.id}+${tier}`) ?? { name: face.title, text: wordsOf(face), card: face.id ?? face.title, tier, type: face.kind.toLowerCase(), cost: face.cost })(face.tier ?? (face.upgraded ? 1 : 0));
 
 /** The number on a card that lies in `zone`: on one that is offered, and on no other. The shell's cards have it; a game that draws an offered card without them puts it in there, `style` for where. */
 export function CardWorksWith({ face, zone, style }: { readonly face: CardFace; readonly zone: string | undefined; readonly style?: CSSProperties }) {
@@ -101,22 +101,26 @@ export function CardWorksWith({ face, zone, style }: { readonly face: CardFace; 
   return works === null ? null : <Sign works={works} style={{ ...at, ...style }} />;
 }
 
+/** A thing that lies there. `picture`: the key of its picture, `relic/<id>`, by which a game's own answer knows it. */
+type Lies = { readonly name: string; readonly text: string; readonly picture?: string };
+const thingPiece = ({ name, text, picture }: Lies): Offered => ({ name, text, ...(picture?.startsWith("relic/") === true ? { thing: picture.slice("relic/".length) } : {}) });
+
 /** The number on a thing on offer that a page draws itself: inside what it is pressed by, which has a place (`position`) for it to stand at the corner of; `style` puts it elsewhere. */
-export function WorksWith({ thing, style }: { readonly thing: { readonly name: string; readonly text: string }; readonly style?: CSSProperties }) {
-  const works = useWorks(() => ({ name: thing.name, text: thing.text }));
+export function WorksWith({ thing, style }: { readonly thing: Lies; readonly style?: CSSProperties }) {
+  const works = useWorks(() => thingPiece(thing));
   return works === null ? null : <Sign works={works} style={style} />;
 }
 
 /** The line for a page that shows a thing or a card on offer large, with its words and with no explanation of its own to point at. */
-export function WorksSaid(props: { readonly thing: { readonly name: string; readonly text: string } } | { readonly face: CardFace }) {
-  const works = useWorks("face" in props ? cardPiece(props.face) : () => ({ name: props.thing.name, text: props.thing.text }));
+export function WorksSaid(props: { readonly thing: Lies } | { readonly face: CardFace }) {
+  const works = useWorks("face" in props ? cardPiece(props.face) : () => thingPiece(props.thing));
   return works === null ? null : <WorksLine works={works} />;
 }
 
 /** The line under an explanation's words: the same sign, and what it stands for. */
-export const WorksLine = ({ works }: { readonly works: Works }) => (
+export const WorksLine = ({ works }: { readonly works: Works }) => ((called) => (
   <div data-tip-works="" style={{ marginTop: 6, paddingTop: 5, borderTop: "var(--stroke-hair) dashed currentColor", fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-    <span style={{ marginRight: 5, verticalAlign: "-2px" }}>{works.n === 0 && works.things.length > 0 ? <OfHis relic={works.things[0]!.relic} side={16} /> : <Deck size={14} />}</span>
-    {worksLine(works)}
+    <span style={{ marginRight: 5, verticalAlign: "-2px" }}>{works.n === 0 && works.things.length > 0 ? <OfHis of={works.things[0]!} side={16} /> : <Deck size={14} />}</span>
+    {worksLine(works, called)}
   </div>
-);
+))(useStore().game.words.cards);

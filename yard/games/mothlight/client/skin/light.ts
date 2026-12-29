@@ -1,6 +1,7 @@
 // What the light says. The state of a fight as the few numbers its scene is lit by, and how far and how bright each
 // makes Pip's lantern. Pure: the scene (night.ts, theatre.tsx) reads these and decides nothing of its own.
 
+import { ruinOf } from "./church.ts";
 import type { Observation, View } from "../../../../packages/core/src/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
 import { flameOf } from "../../mechanics/wick.ts";
@@ -57,6 +58,8 @@ export type Mood = {
   readonly waiting: number;
   /** How near the act's own beacon is: 0 at the first stop of its coast, 1 at its foot. */
   readonly near: number;
+  /** What of the drowned church the fight is named for (church.ts). */
+  readonly church?: number;
   /** The last page of a run won, and the share of its plain time it comes in (pace.ts): 0 has all of it there at once. */
   readonly home?: number;
 };
@@ -88,7 +91,7 @@ export function moodOf(o: Observation & { readonly lantern: Lantern }, v: View["
     act, tier: TIERS[fight?.tier ?? "normal"] ?? 0,
     flame: (v?.statuses ?? enc.statuses)["grit"] ?? 0,
     energy: v === null || v.turn === 0 ? -1 : v.energy,
-    lit: o.lantern.lit, beacons: act - 1, waiting: enc.nextTurn.length, near: nearOf(o),
+    lit: o.lantern.lit, beacons: act - 1, waiting: enc.nextTurn.length, near: nearOf(o), church: ruinOf(enc.case.id),
   };
 }
 

@@ -17,6 +17,7 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { UndoButton, undoLine } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { WorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import { ACTS } from "../content/house.ts";
 import { MORNING, TURN_MINUTES, book } from "../content/index.ts";
 import { LIP, UNDO, floorOf, hourOf, leftOn, minutes, thenHome, till } from "../content/says.ts";
@@ -303,13 +304,16 @@ export function Standing(props: { readonly id: string; readonly h: number; reado
   const thing = thingOf(props.id), phone = useForm() === "phone";
   const large = props.h > 240;
   const tip = useTip({ title: thing.name, line: thing.text }, { page: thingPage(thing) });
+  // On a phone it stands in the line of the name: at the paper's corner it lay on the price (seen 2026-12-29).
+  const works = props.at === undefined ? null : <WorksWith thing={thing} style={phone ? { position: "static", height: 18 } : {}} />;
   const held = (
     <span style={{ display: "flex", alignItems: "flex-end", gap: phone ? 6 : 12 }}>
       <span aria-hidden="true" style={{ width: props.h, height: props.h, flex: "none" }}><Art artKey={thing.picture} w={props.h} h={props.h} fit="contain" style={{ objectPosition: "50% 100%" }} /></span>
-      <span data-paper="" style={{ boxSizing: "border-box", width: phone ? (props.h > 62 ? 290 : 236) : large ? 380 : 300, marginBottom: phone ? 5 : (props.over ?? 18), padding: phone ? "3px 9px 5px" : large ? "18px 22px 20px" : "12px 16px 14px", display: "flex", flexDirection: "column", gap: phone ? 1 : 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
-        <span className="display" style={{ fontSize: phone ? 15 : large ? 34 : 26, lineHeight: 1.05, textTransform: "uppercase", ...(phone ? { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 } : {}) }}>{thing.name}{phone && props.says}</span>
+      <span data-paper="" style={{ position: "relative", boxSizing: "border-box", width: phone ? (props.h > 62 ? 290 : 236) : large ? 380 : 300, marginBottom: phone ? 5 : (props.over ?? 18), padding: phone ? "3px 9px 5px" : large ? "18px 22px 20px" : "12px 16px 14px", display: "flex", flexDirection: "column", gap: phone ? 1 : 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
+        <span className="display" style={{ fontSize: phone ? 15 : large ? 34 : 26, lineHeight: 1.05, textTransform: "uppercase", ...(phone ? { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 } : {}) }}>{thing.name}{phone && <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{props.says}{works}</span>}</span>
         <Does text={thing.text} size={phone ? 13 : large ? 23 : 19} />
         {!phone && props.says}
+        {!phone && works}
       </span>
     </span>
   );

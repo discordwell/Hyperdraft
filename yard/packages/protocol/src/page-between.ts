@@ -201,13 +201,15 @@ function boardNotes(v: BoardView, w: Words): string[] {
 function boardOf(v: BoardView, w: Words, deck: Deck): Board {
   // Rule 109 (ruling 22): those the act's days still leave room for, and the leads that would lose one today.
   const loses = v.offDutyLosers.length === 0 ? undefined : v.offDutyLosers.length === v.leads.length ? "any lead today loses one" : `lost by ${v.offDutyLosers.map((l) => v.leads.find((x) => x.lead === l)!.title).join(", ")} today`;
-  const { door } = v;
+  const { door, informant } = v;
   return only<Board>({
     place: "leads",
     news: v.heals === undefined || healsFromHere === undefined ? undefined : healsFromHere(v.heals, w),
     caller: callerOf(v),
     // Who is at the office door, and what he wants, whether or not there is the gold for it: buying is among the acts.
     door: door === undefined ? undefined : `${door.name}, at the office door today:${door.says === undefined ? "" : ` "${door.says}"`} ${door.gets} for ${sumSaid(w, door.price)}${door.card === undefined ? "" : ` (${door.card.text})`}${door.key === null ? ", more than you have" : ""}.`,
+    // Whom one can ask for a kind of card, whether or not there is the money: asking is among the acts, a word each.
+    telephone: informant === undefined ? undefined : `${informant.name}, on the telephone: for ${sumSaid(w, informant.price)} she finds you ${informant.lays} cards that say one word you name, and you take one${informant.words.every((x) => x.key === null) ? ". That's more than you have" : ""}.`,
     // A game with no days off names none.
     daysOff: v.noDaysOff === true ? undefined : only<NonNullable<Board["daysOff"]>>({ left: v.offDutyUsable, loses }),
     notes: some(boardNotes(v, w)),

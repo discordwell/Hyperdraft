@@ -140,8 +140,8 @@ const WORD_SIGNS: OwnEntries["wordSigns"] = {
 
 // ---- the cards ------------------------------------------------------------------------------------------------------
 
-/** The builds of the pack (content/deck-kinds.ts), as a player asks for them. A card stands under the first of its own. */
-const BUILDS: { readonly [K in Build]: { readonly name: string; readonly chip?: string; readonly line: string } } = {
+/** The builds of the pack (content/deck-kinds.ts), as a player asks for them; `wounds` is left for them to find. A card stands under the first of its own. */
+const BUILDS: { readonly [K in Exclude<Build, "wounds">]: { readonly name: string; readonly chip?: string; readonly line: string } } = {
   shoal: { name: "Strike together", line: "Many small animals. The more of them strike at once, the harder each one hits." },
   gulp: { name: "Eat and grow", line: "They eat as much as they can, and a big one ends the fight." },
   rise: { name: "Join again", line: "Take an animal back, cast it again for less, and it does once more what it does as it joins." },
@@ -349,7 +349,7 @@ export const entries: OwnEntries = {
   ]),
   once,
   // Its back half stands in the fight as a foe of its own, and the page of the whole tells of both.
-  moved: { [`e:${idOf(kinKey("kin-half", 2))}`]: `e:${idOf(hunterOf("boss-2d"))}` },
+  moved: { [`e:${idOf(kinKey("kin-half", 2))}` as const]: `e:${idOf(hunterOf("boss-2d"))}` },
   asks: {
     "t:power-and-toughness": ["attack and health", "two numbers", "2/3"], "t:source": ["land", "energy"], "t:mana": ["energy"], "t:follower": ["creature", "minion", "fish"], "t:tapped": ["tapped", "exhausted"], "t:new": ["summoning sickness"], "t:quick": ["haste"], "t:through": ["trample", "arrow"], "t:fry": ["token"],
     "t:stung": ["poison"], "t:dazzled": ["stun"], "t:guard": ["block", "defend"], "t:stages": ["beads", "enrage", "frenzy"], "t:sink": ["die", "dies", "death"], "t:join": ["enters", "summon"], "t:rise": ["bounce", "return to hand"], "t:spent-pile": ["discard pile", "graveyard"], "t:trick": ["spell"], "t:catch": ["money", "gold", "coins"],

@@ -15,6 +15,7 @@ Paths are short. `client/` is `yard/packages/client/test/`, `noir/` is `yard/pac
 - **P5. No run stands still.** There is always a move to make (`sim/tier0`), every case opens and plays on (`noir/opens`), a turn has an end (`noir/plays`), and the turn can be ended under every witness (`noir/witnesses`). `pnpm yard playable` plays whole runs and is no test.
 - **P6. A click never spends.** `client/encounter/raised-play` and `drag`, by mouse and by finger; in a browser `client`'s `e2e/hand.spec.ts`.
 - **P7. UNDO brings back what was.** `client/shared/there-and-back`, whole runs on both settings. C6.
+- **The telephone (29 December).** What is named is what is laid out, at the price that stood there, and no day goes: `content-noir/informant`. On Hard a call stands, because it has shown him cards: `client/shared/there-and-back`.
 - **P8. Everything that can be done can be reached by hand, by finger and by key.** `client/shared/controls` (each legal move has exactly one control), `client/shared/tip-touch`, `client/encounter/endturn-keys`, `client/run/page-keys`.
 - **P9. No page has a dead end.** `client/run/day-case` and `client/run/forced-day`; that there is always a move, on a reward too, is `sim/tier0`'s.
 - **P10. What is hidden is not told.** `noir/hidden-moves`, `client/shared/preview`, `noir/verify/scry-hidden`, `protocol/truth/sample`.

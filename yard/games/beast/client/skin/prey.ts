@@ -7,7 +7,7 @@ export const PREY: Readonly<Record<string, readonly string[]>> = {
   duck: ["gorilla"], found_you: ["a2_hider"], hello: ["hut"], jump_scare: ["penguin"], lean_on_it: ["hut"], hold_still: ["tapper"], bump: ["squonk", "a2_robot"], last_one: ["penguin"], peer_pressure: ["a2_brass"],
   never_seen: ["a2_hider"], house: ["hut"], rattle: ["gorilla"], behind: ["a2_robot"], squeeze_in: ["a2_grub", "penguin", "balloons", "lizard", "a2_robot"], mixed_company: ["a2_robot", "a2_gull"],
   pile_in: ["gorilla", "penguin", "hut", "squonk", "lizard"], head_count: ["lizard", "penguin", "a2_robot"], last_to_leave: ["penguin"], over_shoulder: ["gorilla"], sneak_peek: ["a2_brass", "a2_brass"],
-  musical_chairs: ["hut", "a2_robot"], free_samples: ["lizard", "a2_gull", "penguin"], got_you: ["a2_robot"], there_there: ["squonk"], cut_to_black: ["penguin"], dont_flinch: ["a2_brass"], cold_spot: ["lizard", "penguin", "squonk"],
+  musical_chairs: ["hut"], free_samples: ["lizard", "a2_gull", "penguin"], got_you: ["a2_robot"], there_there: ["squonk"], cut_to_black: ["penguin"], dont_flinch: ["a2_brass"], cold_spot: ["lizard", "penguin", "squonk"],
   look_behind: ["a2_robot"], overnight: ["gorilla"], flicker: ["squonk"], under_bed: ["penguin"], under_covers: ["squonk"], across_hall: ["a2_gull"], nightmare_fuel: ["gorilla"], double_feature: ["a2_robot"],
   plus_one: ["penguin"], group_photo: ["squonk", "a2_robot", "gorilla"], bring_friend: ["a2_brass"], domino: ["penguin"], conga_line: ["a2_gull"], packed_house: ["balloons"], help_me_out: ["gorilla"], deluxe_cage: ["a2_grub"],
   hundred_days: ["lizard"], bet_cant: ["penguin"], lights_low: ["balloons"], knitted: ["a2_robot"], dinner_gong: ["a2_gull", "hut", "gorilla"], boo: ["a2_robot"], cardboard_box: ["a2_hider"],

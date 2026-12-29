@@ -166,7 +166,7 @@ export function PhoneHeld(props: { readonly o: Observation }) {
     <span {...tip} {...(relics.length === 1 ? trophyThing(first.relic) : {})} role="img" aria-label={`Trophies: ${relics.length}`} data-region="relics" data-held-more={relics.length} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, minWidth: TAP, minHeight: TAP, flex: "none", fontSize: 14 }}>
       {/* On paper, as its lines are ink: on the bar's green a toolbox was a box and a speck over it (played by finger, 2026-12-23). */}
       <span style={{ display: "inline-flex", padding: 2, borderRadius: 7, background: "var(--paper)" }}>
-        <Art artKey={`relic/${first.relic}`} w={24} h={24} fit="contain" />
+        <Art artKey={`relic/${first.relic}`} w={24} h={24} fit="contain" style={{ width: 24, height: 24 }} />
       </span>
       {relics.length > 1 && <span>+{relics.length - 1}</span>}
     </span>

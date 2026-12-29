@@ -912,7 +912,7 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
 const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns", "lowers", "digs", "loosens", "frost", "gnaws", "bursts", "spreads", "burns", "sparks", "blows"]);
 
 /** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Den Mother's snap, the Watch's spear and the pick in the row, and what one does as it falls. */
-const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "topples" || s.kind === "jumps";
+const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "topples" || s.kind === "jumps" || s.kind === "answers";
 
 /** A felled foe's last act (2026-12-22): from the blow that fells it to its own is one move, which its fall's beat is a part of. */
 function lastBeat(sign: FoeSign): LastBeat {
@@ -1407,7 +1407,7 @@ function paidBeats(beats: readonly Beat[], at: At): readonly Beat[] {
 }
 
 /** The signs of a blow a foe strikes beside its move, past her walls (course/foes `beside`). */
-const BESIDE: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "jumps", "treads"]);
+const BESIDE: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "jumps", "treads", "answers"]);
 /** What the keepsakes ask of an event's place in the log (keeps.tsx `partBeats`). */
 function withinOf(cue: EventCue, at: At): Within {
   const k = cue.within.findIndex((x) => x.block === "enemyAct"), theirs = k >= 0, told = before(cue);

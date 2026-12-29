@@ -8,6 +8,7 @@ import { foeOf } from "./body/foes.ts";
 import { castKind } from "./cast.ts";
 import { pictureTook } from "./body/fur-much.ts";
 import { HIGH, WIDE } from "./paint.ts";
+import { missedIn } from "./photo.ts";
 import { idleMoment, pictureQueue, type Pictures } from "./queue.ts";
 import { castHim, castThing, lacks, makeSet, pose, type Set as OfPicture } from "./set.ts";
 import { shotOf, type Shot } from "./shots.ts";
@@ -79,6 +80,10 @@ async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, 
   }
   for (const make of lacks(set, shot, card)) { await idle(); timed("cast", make); }
   await idle();
+  // Nor in the blur that stands in for a photograph until it comes. Regression (seen on the site, 2026-12-29): the gorilla on DUCK, a card of every deck, was
+  // that blur for as long as the page was open. Only who is seen in it is waited for, and he is posed again, for another card's picture may have been taken since.
+  const away = missedIn(() => void timed("pose", () => pose(set, card, shot)));
+  if (away.length > 0) await Promise.all(away).then(idle);
   const { face, eye } = timed("pose", () => pose(set, card, shot)), asked = performance.now(), hid = unseen();
   const coming = timed("render", () => {
     // Set again for each: reading it back leaves the renderer on the plate's finished side, where nothing drawn is kept.

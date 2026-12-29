@@ -127,6 +127,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   spear: { as: "tag", glyph: "spear", title: "Spear", rank: 58 },
   // The Climber off the Shell-Beast's back (2026-12-24), on the card that fells that: his own rule's sign, for he was not hit first.
   jumps: { as: "tag", glyph: "must-hit", title: "Jumps at you", rank: 89 },
+  // The King (2026-12-28), on the card that brings him to a notch of his bar.
+  answers: { as: "tag", glyph: "snap-past", title: "He strikes back", rank: 89 },
   cap: { as: "tag", glyph: "coil", title: "No further", rank: 50 },
   pushes: { as: "tag", glyph: "pushed", title: "Pushed", rank: 40 },
   calls: { as: "tag", glyph: "arrive", title: "Calls", rank: 40, quiet: true },

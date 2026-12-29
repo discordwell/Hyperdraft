@@ -17,7 +17,7 @@
 import type { CardId, RelicId } from "../../../packages/core/src/index.ts";
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import type { FightKey } from "../content/foes.ts";
-import { EASIER, HUNTER_SPECS, MORE_ON_HARD, easierOf } from "../content/foes.ts";
+import { EASIER, HUNTER_SPECS, MORE_ON_HARD, MORE_ON_REGULAR, easierOf } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, hunterOf } from "../content/keys.ts";
 import { cardOf, faceAt, idOf } from "../mechanics/fall/data.ts";
@@ -79,10 +79,10 @@ const { most } = ruleOf("a2-oarfish", "cap");
 
 /** "nine tenths": what comes back between two acts of the health she has lost. */
 const back = `${numberWord(eco.bossHealMissing.regular / 1000)} tenths`;
-/** How much more health a hunter has on Hard, as a part of what it has on Regular. */
+/** How much more health most hunters have on Hard, as a part of what they have on Regular. */
 const more = { 85: "a sixth" }[EASIER.health];
-/** What a boss and a plain hunter of Act 3 have on top of that there, of their health and of each strike. */
-const tenth = { 110: "tenth" }[MORE_ON_HARD.health];
+/** What a boss and a plain hunter of Act 3 have more there, of their health and of each strike; one of Act 1 on top of what most have. */
+const tenth = { 110: "tenth" }[(100 * MORE_ON_HARD.health) / MORE_ON_REGULAR.health];
 /** The most that a hunter's strikes are harder there. */
 const hardest = Math.max(...FIGHTS.map((f) => easierOf(f.key).strike));
 
@@ -396,7 +396,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "undo-lost", q: "I died. Can I go back?", a: "Yes, on Regular: UNDO takes back the turn you died in. On Hard the run is over.", also: ["Can I undo losing?", "Is my run over when my health is gone?", "Can I retry the last fight?"] },
     { id: "undo-same-draw", q: "If I undo a draw and draw again, do I get other cards?", a: "No. The same cards come again, and the hunter does the same again.", also: ["Can I reroll my draw with undo?", "Is it random again after undo?", "Will the enemy do something else if I go back?"] },
   ],
-  "c:silt": [{ id: "on-hard", q: "What is different on Hard?", a: `Every hunter has more health, about ${more}. Each strikes harder too, by ${EASIER.strike} in Act 1 and by up to ${hardest} after it. A boss, and a hunter you meet in a Fight of Act 3, has a ${tenth} more of both on top of that, and from turn ${MORE_ON_HARD.without} or ${MORE_ON_HARD.without + 1} on it strikes as it would a turn later on Regular. Your deck holds Silt, and UNDO takes back neither a card drawn nor a turn ended.`, also: ["What does hard mode change?", "Is undo different on Hard?", "How much stronger are the hunters on Hard?", "Why do I have Silt?"] }],
+  "c:silt": [{ id: "on-hard", q: "What is different on Hard?", a: `Most hunters have about ${more} more health, and their strikes are ${EASIER.strike} to ${hardest} harder. The bosses of Acts 2 and 3, and the hunters you meet in the Fights of Act 3, have a ${tenth} more of both. The boss of Act 1 has that ${tenth} on top of what most have, and from turn ${MORE_ON_HARD.without} on it strikes as it would a turn later on Regular. Your deck holds Silt, and UNDO takes back neither a card drawn nor a turn ended.`, also: ["What does hard mode change?", "Is undo different on Hard?", "How much stronger are the hunters on Hard?", "Why do I have Silt?"] }],
   // ---- between the fights
   "u:fall.deck": [
     { id: "deck-adds", q: "Do I have to send a card home for each new one?", a: "No. The new card goes into your deck whether you send one home or not, and a deck can hold as many cards as you like.", also: ["Does a new card replace an old one?", "What does \"instead of\" ask me?", "Can my deck have more than ten cards?"] },

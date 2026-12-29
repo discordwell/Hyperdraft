@@ -240,6 +240,8 @@ export function FightPage(props: Props) {
   const last = useRef<Shown | null>(null), laidAt = useRef<{ readonly turn: number; readonly at: ReadonlyMap<string, number> } | null>(null);
   const glides = levelOf(m.shell.settings.motion) !== "off";
   const [look, setLook] = useState<string | null>(null);
+  /** Where the line of an arrow is drawn (../fight/board.tsx `line`). */
+  const [line, setLine] = useState<HTMLElement | null>(null);
   const shown = useMemo(() => standsOn(m.view?.moment ?? null, last.current, glides), [m.view?.moment, glides]);
   last.current = shown;
   won.current = setsDown(shown?.ev ?? null) !== null;
@@ -339,7 +341,7 @@ export function FightPage(props: Props) {
       <Points phone={on !== null} />
       <Behind picture={picture} w={w} h={h} />
       <Bar {...props} clear={on !== null} />
-      <Board shown={shown} ends={m.newest != null && "won" in m.newest.page} then={seen} taken={taken} seats={seats} bids={bids} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
+      <Board line={setLine} shown={shown} ends={m.newest != null && "won" in m.newest.page} then={seen} taken={taken} seats={seats} bids={bids} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
       {ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} at={on?.breath[e]} />)}
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}
@@ -354,7 +356,7 @@ export function FightPage(props: Props) {
         <span style={{ display: "flex" }} onClickCapture={(e) => { if (first() || (asks && e.detail > 1)) e.stopPropagation(); }}>
           <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" label={asks ? "Press again: it stays here" : undefined} style={{ ...(asks ? { background: "var(--paper)", color: "var(--hot)", borderColor: "var(--hot)" } : lost ? { background: "var(--hot)", color: "var(--paper)" } : now ? { background: INK.ivory, color: INK.lacquer, borderColor: INK.bone } : {}), width: END_W, height: f.lift === null && f.cage === undefined ? END_H.plain : END_H.lift, padding: "4px 6px", boxSizing: "border-box", minHeight: 72, justifyContent: "center", fontSize: asks ? "var(--fs-lg)" : "var(--fs-xl)", whiteSpace: "nowrap", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, ...(on === null ? {} : { minWidth: 0, minHeight: 0, width: on.end.w, height: on.end.h, padding: 0, justifyContent: "center", fontSize: asks ? 15 : 18 }) }}>
             <span>{asks ? "PRESS AGAIN:" : "END TURN"}</span>
-            {asks ? <span style={{ fontSize: on === null ? "var(--fs-lg)" : 14 }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: on === null && f.lift === null && f.cage === undefined ? 14 : 7, fontSize: on === null ? "var(--fs-lg)" : 15, whiteSpace: "nowrap", ...(f.cage !== undefined || f.lift !== null ? { flexDirection: "column", gap: on === null ? 3 : 1 } : {}) }}>{lost ? <Glyph name="putdown" size={30} /> : <>{/* Won, and for how much: the house alone hid a loss of 6 (a stranger, 12-24). */}{then !== null && over(then.end) === "won" && <Glyph name="home" size={on === null ? 28 : 20} />}{f.lift !== null && !(then !== null && over(then.end) === "won") && <Fills f={then?.fight ?? f} goes={(then?.end.lift?.gone ?? 0) > f.lift.gone} size={on === null ? 24 : 17} />}{f.cage !== undefined && !(then !== null && over(then.end) === "won") && <Steps f={f} end={then?.end ?? f} size={on === null ? 24 : 17} />}<span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>{((had, will) => will === had && then !== null && over(then.end) === "won" ? null : <span data-rungs-of="both" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: will < had ? "var(--hot)" : undefined }}><Glyph name="health" size={on === null ? 22 : 17} />{will < had ? `${had} \u2192 ${will}` : had}</span>)(has[0] + has[1], ((g) => (g === undefined ? has[0] + has[1] : g.reach[0] + g.reach[1]))(then?.end ?? comesTo))}{then !== null && f.lift === null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={on === null ? 24 : 18} />}</span></>}</span>}
+            {asks ? <span style={{ fontSize: on === null ? "var(--fs-lg)" : 14 }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: on === null && f.lift === null && f.cage === undefined ? 14 : 7, fontSize: on === null ? "var(--fs-lg)" : 15, whiteSpace: "nowrap", ...(f.cage !== undefined || f.lift !== null ? { flexDirection: "column", gap: on === null ? 3 : 1 } : {}) }}>{/* The sign alone on a red key was no answer to "what does it cost" (a new player, 12-28). */}{lost ? <><Glyph name="putdown" size={on === null ? 26 : 19} />RUN LOST</> : <>{/* Won, and for how much: the house alone hid a loss of 6 (a stranger, 12-24). */}{then !== null && over(then.end) === "won" && <Glyph name="home" size={on === null ? 28 : 20} />}{f.lift !== null && !(then !== null && over(then.end) === "won") && <Fills f={then?.fight ?? f} goes={(then?.end.lift?.gone ?? 0) > f.lift.gone} size={on === null ? 24 : 17} />}{f.cage !== undefined && !(then !== null && over(then.end) === "won") && <Steps f={f} end={then?.end ?? f} size={on === null ? 24 : 17} />}<span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>{((had, will) => will === had && then !== null && over(then.end) === "won" ? null : <span data-rungs-of="both" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: will < had ? "var(--hot)" : undefined }}><Glyph name="health" size={on === null ? 22 : 17} />{will < had ? `${had} \u2192 ${will}` : had}</span>)(has[0] + has[1], ((g) => (g === undefined ? has[0] + has[1] : g.reach[0] + g.reach[1]))(then?.end ?? comesTo))}{then !== null && f.lift === null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={on === null ? 24 : 18} />}</span></>}</span>}
           </ActionButton>
         </span>
       </div>
@@ -367,6 +369,7 @@ export function FightPage(props: Props) {
         // Where a key was played its place stays empty until the turn is over, and nothing answers there.
         keeps={{ nth: f.turn, order: [...spots.keys()], at: row0.map((uid) => lies.get(uid)!) }}
         table={{ rect: table, says: "the piano" }}
+        arrow={{ in: line }}
         places={places}
         mark={markOf}
         draw={({ face }, at, how) => <Key face={face} now={comes.get(face.uid)} w={at.w} h={at.h} zone="hand" playable={how.playable && !dear.has(face.uid)} selected={how.up || how.picked} tips sight={at.narrow ? at.inSight : undefined} />}
@@ -378,7 +381,8 @@ export function FightPage(props: Props) {
           return place !== null ? it : <div style={{ position: "absolute", left: (w - RAISED.w) / 2, top: Math.max(BAR_H, top - RAISED.h - 8), zIndex: "var(--z-live)" }}>{it}</div>;
         }}
         // Held over the piano it is small, on a phone smaller still, and what comes of it is seen beside it.
-        heldOver={() => (on === null ? { w: 96, h: 128 } : { w: 46, h: 62 })}
+        // With a mouse it hangs under the pointer: over an end of the piano it lay on the number of whoever sits there, which is what one looks at (a new player, 12-28).
+        heldOver={() => (on === null ? { w: 96, h: 128, above: -128 - 20 } : { w: 46, h: 62 })}
         // In the air it is small, and where it was taken there the mouse has it; it hangs over a finger, which hides none of it so.
         ghost={(_card, press, seen) => (on === null ? { x: press.x - 96 * share(press.x - seen.x, seen.w), y: press.y - 128 * share(press.y - seen.y, seen.h), w: 96, h: 128 } : { x: press.x - HELD / 2, y: press.y - 84 - 14, w: HELD, h: 84 })}
       />
