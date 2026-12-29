@@ -24,6 +24,9 @@ import type { Lesson, Worth } from "./worth.ts";
 import type { PostsJob, TrailsJob } from "./trick-work.ts";
 import { doPosts, doTrails } from "./trick-work.ts";
 import type { Trail, Tried } from "./turns.ts";
+import type { Seen } from "./pools.ts";
+import type { How, Walk } from "./walks.ts";
+import { walkOf } from "./walks.ts";
 
 /** Every card a run can be offered, once: what a game has laid aside (`Content.notOffered`) is not among them. */
 export const offered = (game: Game): string[] => Object.values(game.content.cards).filter((c) => ["common", "uncommon", "rare"].includes(c.rarity) && isOffered(game, c.id)).map((c) => c.id);
@@ -44,6 +47,8 @@ export type Work = {
   /** Decks before foes that hardly fall, and whole runs told turn by turn (tricks.ts). */
   posts: [PostsJob, readonly (Tried | null)[]];
   trails: [TrailsJob, readonly Trail[]];
+  /** Whole runs, for what they show (pools.ts). */
+  seen: [{ readonly game: string; readonly seeds: readonly number[]; readonly how: How }, readonly Seen[]];
 };
 export type WorkOf = { [K in keyof Work]: { readonly kind: K; readonly input: Work[K][0] } }[keyof Work];
 
@@ -123,6 +128,7 @@ async function world(id: string): Promise<World> {
   };
   return core as unknown as World;
 }
+const walks = new Map<string, Promise<Walk>>();
 const loaded = new Map<string, Promise<World>>();
 export function load(id: string): Promise<World> {
   let at = loaded.get(id);
@@ -147,6 +153,13 @@ const some = (pool: readonly string[], n: number, roll: number): string[] => Arr
 export async function doWork(w: WorkOf): Promise<Work[keyof Work][1]> {
   if (w.kind === "posts") return doPosts(w.input);
   if (w.kind === "trails") return doTrails(w.input);
+  if (w.kind === "seen") {
+    const { game, seeds, how } = w.input, key = `${game}/${how.difficulty}/${how.fought}`;
+    let walk = walks.get(key);
+    if (walk === undefined) walks.set(key, (walk = walkOf(game, how)));
+    const { run } = await walk;
+    return seeds.map(run);
+  }
   const at = await load(w.input.game);
   switch (w.kind) {
     case "runs":
