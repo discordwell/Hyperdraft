@@ -248,6 +248,21 @@ const clash = async (when) => {
   }, NUMBERS[game])
   for (const what of on.slice(0, 3)) { tell(`${what}, ${when}`); await shot(`play-${game}-${size}-${String(n).padStart(2, '0')}-clash`) }
 }
+/** Pokémon asks on the table what it needs besides: which of two attacks on the card, which Energy pays on the Pokémon, their attack on theirs, the Stadium at its sign. */
+const LIT = '.pk-beads [data-can="spot"], .pk-strike[data-can="spot"], .pk-sign[data-can="spot"]'
+const onTable = async (m, s) => {
+  if (game !== 'pokemon' || !(await unmoved(s)) || !(await seen(page.locator(LIT)).count())) return false
+  const press = async (sel, text) => { const e = seen(page.locator(sel)), one = text ? e.filter({ hasText: text }) : e; if (!(await one.count())) return false; await tapOn(one.first()); await wait(450); return true }
+  if (m.kind === 'attack') await press(`.pk-strike[data-can="spot"][data-move="${quoted(m.id)}"]`)
+  else if (m.kind === 'retreat') { for (const id of m.id.split('|').slice(2)) if (await unmoved(s)) await press(`.pk-beads [data-thing="${quoted(id)}"][data-can="spot"]`) }
+  else if (/^Use /.test(m.label)) await press('.pk-front[data-who="foe"] .pk-strike[data-can="spot"]', m.label.slice(4))
+  else if (/^Discard /.test(m.label)) await press('.pk-sign[data-can="spot"]')
+  else if (/^Leave /.test(m.label)) await press('.t-controls .t-end')
+  else return false
+  const does = seen(page.locator('.t-controls .t-end:not([data-wants], [aria-disabled])'))
+  if (await unmoved(s) && await does.count()) { await tapOn(does.first()); await wait(500) }
+  return true
+}
 const make = async (m, s, name, fresh) => {
   const look = async (what) => { await clash(what); return fresh ? shot(`${name}-${what}`) : null }, from = m.source ? await thing(m.source) : null, to = await goals(m)
   make.ends = { from, to }
@@ -281,7 +296,7 @@ const make = async (m, s, name, fresh) => {
       else if (to.length || !(await page.locator('.t-choice').count())) for (const i of to.length ? to.keys() : [0]) {
         const g = to.length ? (await goals(m))[i] ?? to[i] : await free()
         await tap(g); await wait(to.length ? 420 : 0); if (to.length) await look('aim')
-        if (to.length && await unmoved(s) && !(await one.count())) await tap(g)
+        if (to.length && await unmoved(s) && !(await one.count()) && !(await onTable(m, s))) await tap(g)
         await wait(150)
       }
     } else {
@@ -295,11 +310,13 @@ const make = async (m, s, name, fresh) => {
       if (await page.locator('.t-note').filter({ hasText: 'if you mean it' }).count()) { await tap(g); await wait(200) } // a spell that harms, let go on what is yours, asks first
       for (let i = 1; i < to.length; i++) { const t = (await goals(m))[i]; if (t) { await page.mouse.move(t.x, t.y); await wait(330); await tap(t); await wait(200) } }
     }
+    await onTable(m, s)
     if (await page.locator('.t-choice').count() && await unmoved(s)) { await look('ways'); await twice(one.first(), s, 150) }
     return 'board'
   }
+  if (!m.source && !to.length && await onTable(m, s)) return 'board'
   // Pokémon's tray where several may be taken: a press marks a card and the next one takes the mark back, and one button gives all that are marked.
-  const tray = page.locator('.pk-spread[data-lays]'), marks = page.locator('.pk-spread[data-lays] [data-thing]:has(.t-chosen), .pk-beads [data-thing]:has(.t-chosen)') // an Energy too: pressed twice it was not chosen, and Hail Blade struck for 0 in every match by program (2026-12-29)
+  const tray = page.locator('.pk-spread[data-lays]'), marks = page.locator('.pk-spread[data-lays] [data-thing]:has(.t-chosen), .pk-beads [data-thing]:has(.t-chosen), .pk-hand [data-thing]:has(.t-chosen)') // an Energy too: pressed twice it was not chosen, and Hail Blade struck for 0 in every match by program (2026-12-29)
   if (!m.source && to.length && !to.includes(null)) {
     for (const g of to) { const before = await marks.count(); await tap(g); await wait(420); await look('aim'); if (await unmoved(s) && (await marks.count()) <= before) await tap(g); await wait(150) }
     return 'board'

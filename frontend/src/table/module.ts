@@ -314,7 +314,7 @@ export interface GameModule<B extends Board = Board> {
   sole?: (move: Move, board: B) => boolean;
   /** What a card that has been put where it goes, or has had its first answer, asks for next ("Find which?"). It stands where the big button
    * is, and the place of Undo takes the card back. Default: nothing, and the big button puts it back. */
-  wants?: (held: string, board: B) => string | undefined;
+  wants?: (held: string, board: B, picked: readonly string[]) => string | undefined;
   /** The word on the button that says yes ("Both"), where a question has one answer on the board beside letting it be ("Neither"). Undefined: no such
    * button, the thing itself is touched. Default: none; the game that says a word has a place for the button beside Undo and the big one. */
   yesWord?: (move: Move, board: B) => string | undefined;
