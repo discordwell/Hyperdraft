@@ -251,7 +251,7 @@ export function glaze(art: Cartoon, width: number, height: number, o: Glazing = 
     gx.save();
     gx.globalAlpha = 0.2;
     gx.drawImage(art.picture.image, 0, 0, art.w, art.h);
-    gx.globalAlpha = 0.93;
+    gx.globalAlpha = art.picture.a ?? 0.93;
     gx.clip(new Path2D(art.picture.d));
     gx.drawImage(art.picture.image, 0, 0, art.w, art.h);
     gx.restore();

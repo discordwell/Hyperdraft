@@ -52,6 +52,9 @@ function onTheWay({ eye, out, far, hole }: Way, { w, h }: Site, e: number): { le
 }
 
 const STEPS = 16;
+/** Nothing is seen of it, and only the page itself can move it. What a browser can move without the page (a `transform` alone) it begins some 60 ms later on a slow machine: the
+ *  opening grew before the corridor in it did, and bare wall stood round that at every break-in (2026-12-29). */
+const TOGETHER = { outlineOffset: '0px' };
 /** Everything on its way at once. `left`: what is gone away from, seen only that long; `frames`: what the opening shows, each with
  *  what grows inside it. `back`: the same way back, and it stays out there. */
 export function travel(way: Way, s: Site, { left, frames, back = false }: { left: Element | null; frames: (Element | null)[]; back?: boolean }): Animation[] {
@@ -60,8 +63,8 @@ export function travel(way: Way, s: Site, { left, frames, back = false }: { left
   const duration = back ? BACK_MS : way.ms, fill = back ? 'forwards' : 'none';
   const moved = [left?.animate?.(at.map((p) => ({ transform: p.left, visibility: 'visible' })), { duration })];
   for (const frame of frames) moved.push(
-    frame?.animate?.(at.map((p, i) => ({ clipPath: p.edge, opacity: way.seen ? 1 : Math.min(1, t[i] * 6) })), { duration, fill }),
-    frame?.firstElementChild?.animate?.(at.map((p) => ({ transform: p.next })), { duration, fill }),
+    frame?.animate?.(at.map((p, i) => ({ clipPath: p.edge, opacity: way.seen ? 1 : Math.min(1, t[i] * 6), ...TOGETHER })), { duration, fill }),
+    frame?.firstElementChild?.animate?.(at.map((p) => ({ transform: p.next, ...TOGETHER })), { duration, fill }),
   );
   return moved.filter((a): a is Animation => !!a);
 }
