@@ -25,7 +25,7 @@
 .ty-beats[data-to=foe] > b { background: #2a1a33; color: #f3e8cc; box-shadow: 0 0 0 calc(var(--u) * 3) #21172a, 0 0 0 calc(var(--u) * 4.6) #dcb25c, inset 0 0 0 calc(var(--u) * 3) #2a1a33, inset 0 0 0 calc(var(--u) * 5) #a8393f; }
 @media (max-width: 700px) { .ty-beats { --h: calc(var(--u) * 26); } .ty-beats > i { height: calc(var(--u) * 11); } .ty-beats > b { height: calc(var(--u) * 34); padding-inline: calc(var(--u) * 18); font-size: calc(var(--u) * 24); } }
 @media (max-height: 500px) and (min-width: 701px) { .ty-beats > b { height: calc(var(--u) * 92); font-size: calc(var(--u) * 66); } }
-.ty[data-yours] .ty-shade:not([data-of]) { opacity: .14; }
+.ty[data-yours][data-active=foe] .ty-shade:not([data-of]) { opacity: .14; }
 .ty-home { left: 0; right: 0; bottom: 0; }
 .ty-front { left: 0; right: 0; }
 .ty .t-place::after { display: none; }
@@ -245,17 +245,19 @@
 /* A card that a move takes out of the hand comes unwoven as well. */
 .ty .t-hand-card:not([data-held]) > .t-fate:is([data-kind=moves], [data-kind=dies]) { border-radius: 9px; font-size: 0; background: repeating-linear-gradient(90deg, #f3e8cc 0 2px, #3a2d40 2px 5px); mask: linear-gradient(transparent 22%, #000 46%); }
 .ty .t-hand-card[data-can=spot] .ty-face-in { box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.4cqw #fff; }
-.ty[data-mode=full] .t-hand-card { transform: translate(var(--x), calc(var(--sink) + var(--u) * var(--down, 126))) rotate(var(--turn)); }
+.ty[data-mode=full] .t-hand-card { transform: translate(var(--x), calc(var(--sink) + var(--u) * var(--sunk, 126))) rotate(var(--turn)); }
 /* While you are asked for an answer, what can be one stands there whole, and of the others one reads price and name, each free of the other (three filmers, 2026-12-29). */
-.ty[data-mode=full] .t-hand-card[data-can=use] { --down: 24; } .ty[data-mode=full][data-yours] .t-hand-card:not([data-can=use]) { --down: 112; }
+.ty[data-mode=full] .t-hand-card[data-can=use] { --sunk: 24; } .ty[data-mode=full][data-yours] .t-hand-card:not([data-can=use]) { --sunk: 112; }
 /* Sunk so far, a card has its name at its head: what one could answer with is read without touching it (both filmers of 29 December). */
 @media (min-width: 701px) {
   .ty .t-hand-card :is(.ty-name, .ty-pic) { transition: transform .35s cubic-bezier(.2, .8, .25, 1); }
   .ty[data-mode=full] .t-hand-card:not([data-raised], [data-held=tap], :focus-visible, [data-can=use]) .ty-name { transform: translateY(var(--name-up, -96cqw)); } .ty[data-mode=full] .t-hand-card:not([data-raised], [data-held=tap], :focus-visible, [data-can=use]) .ty-pic { transform: translateY(42cqw); }
   .ty[data-mode=full] .ty-name:is(.ty-also ~ *) { --name-up: -80cqw; }
 }
-@media (min-width: 701px) and (max-height: 500px) { .ty[data-mode=full] .ty-name { --name-up: -36px; } .ty[data-mode=full] .ty-name:is(.ty-also ~ *) { --name-up: -25px; } .ty[data-mode=full] .t-hand-card[data-can=use] { --down: 14; } .ty[data-mode=full][data-yours] .t-hand-card:not([data-can=use]) { --down: 82; } }
+@media (min-width: 701px) and (max-height: 500px) { .ty[data-mode=full] .ty-name { --name-up: -36px; } .ty[data-mode=full] .ty-name:is(.ty-also ~ *) { --name-up: -25px; } .ty[data-mode=full] .t-hand-card[data-can=use] { --sunk: 14; } .ty[data-mode=full][data-yours] .t-hand-card:not([data-can=use]) { --sunk: 82; } }
 .ty[data-mode=full] .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transform: translate(var(--up-x), -12%) scale(1.28); }
+/* While your banner is struck in the middle nothing of the hand stands on it (a filmer, 2026-12-29: a card covered the skull on it as it broke). */
+.ty .ty-fan { transition: translate .2s ease-out; } .ty[data-mode=full]:has(.ty-life[data-who=you][data-ends]) .ty-fan { translate: 0 calc(var(--u) * 90); }
 .ty-stack { left: 0; top: 0; width: 0; height: 0; z-index: 14; }
 .ty-item { position: absolute; left: 0; top: 0; width: calc(var(--u) * 160); height: calc(var(--u) * 218); transition: transform .35s cubic-bezier(.2, .8, .25, 1); }
 .ty .t-thing[data-acting] { scale: none; } /* all of them stand by their `transform`, and would be moved by a share of their way from the corner: whoever struck slid up to 90 px aside of its own number */
