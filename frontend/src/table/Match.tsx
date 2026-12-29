@@ -184,7 +184,7 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
           <Wins />
           <TakenUp />
           <Notes />
-          {panel === 'log' && <Log table={table} game={game} tell={tell} onClose={() => setPanel(null)} />}
+          {panel === 'log' && <Log table={table} game={game} tell={tell} onClose={() => setPanel(null)} cost={look && { at: look.at, says: look.says, onPress: () => { setPanel(null); playAgain('yours'); } }} />}
           {panel === 'menu' && (
             <Menu
               table={table} game={game} pace={pace} setPace={setPace} onClose={() => setPanel(null)}
