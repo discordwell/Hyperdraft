@@ -44,10 +44,26 @@ export const ACT1: Readonly<Record<string, Place>> = {
   roots: { fights: ["a1_forty"], litter: crumbs("#5c4634", "#3a2c24", "#8d7355"), foot: "#2a1f19" },
 };
 export const ACT2: Readonly<Record<string, Place>> = {
-  "hasp-street": { fights: ["a2_men", "a2_beetles", "a2_drill", "a2_door", "a2_locks", "a2_upholsterer"], litter: STONE },
-  "hasp-kitchen": { fights: ["a2_cellar", "a2_tank", "a2_thumb", "a2_victualler"], litter: { leaf: false, bits: [ink("#ccdee6", 0.85), ink("#a8bfc9", 0.8), ink("#858f94")] } },
-  "hasp-front": { fights: ["a2_nine", "a2_robber", "a2_porter"], litter: STONE },
-  "hasp-stair": { fights: ["a2_chinches", "a2_panels", "a2_corners", "a2_clutch", "a2_cavity", "a2_queue", "a2_deathwatch"], litter: crumbs("#998770", "#756654", "#b8a891") },
+  "hasp-street": { fights: ["a2_men", "a2_door"], litter: STONE },
+  "hasp-stair": { fights: ["a2_corners", "a2_locks"], litter: crumbs("#998770", "#756654", "#b8a891") },
+  // The mattresses are out on the lines because of what is in them.
+  linen: { fights: ["a2_chinches", "a2_clutch"], litter: STONE, foot: "#3a3f49" },
+  // Between two houses, where the vermin goes about.
+  inwall: { fights: ["a2_cavity"], litter: crumbs("#d6ceba", "#8a6c4a", "#5c4630"), foot: "#33261d" },
+  cellar: { fights: ["a2_cellar", "a2_beetles"], litter: { leaf: false, bits: [ink("#9dbdb8", 0.85), ink("#6f938e", 0.8), ink("#78877f")] }, foot: "#26393a" },
+  // One pane is broken from the inside, and the Thumb-splitter is out of it.
+  tanks: { fights: ["a2_thumb", "a2_tank"], litter: { leaf: false, bits: [ink("#c4e2d8", 0.85), ink("#8fc0b2", 0.8), ink("#a9b0a4")] }, foot: "#23423c" },
+  // By way of the skylight.
+  roofs: { fights: ["a2_drill"], litter: crumbs("#b99a63", "#a5683f", "#8b8f98"), foot: "#463828" },
+  attic: { fights: ["a2_deathwatch", "a2_panels"], litter: crumbs("#e6cd98", "#c39a5c", "#8a643a"), foot: "#3f2b1a" },
+  shellshop: { fights: ["a2_queue"], litter: STONE, foot: "#2c4442" },
+  // The hotel's front, which the Robber goes up at night.
+  "hasp-front": { fights: ["a2_robber"], litter: STONE },
+  "hasp-kitchen": { fights: ["a2_victualler"], litter: { leaf: false, bits: [ink("#ccdee6", 0.85), ink("#a8bfc9", 0.8), ink("#858f94")] } },
+  // Between 8 and 10.
+  landing: { fights: ["a2_nine"], litter: crumbs("#c9a548", "#8f6a3c", "#6d7598"), foot: "#262f4f" },
+  leafloft: { fights: ["a2_upholsterer"], litter: leaves("#7ba04f", "#5c803c", "#a6c176"), foot: "#46351f" },
+  luggage: { fights: ["a2_porter"], litter: crumbs("#a8774a", "#6d4e33", "#d2bd92"), foot: "#3f3429" },
 };
 export const ACT3: Readonly<Record<string, Place>> = {
   // Out on the King's back whatever lives there, and the Barber-Surgeon, who is as pale as the walls of the house.
