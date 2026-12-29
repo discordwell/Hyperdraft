@@ -119,7 +119,7 @@ interface Stand {
 
 const bodyOf = (id: string, card: Card | undefined, l: Layout, mine: boolean): Body => {
   const { w, h } = sizeOf(card), air = card?.keywords?.includes('flying') ? (l.phone ? 14 : 28) : 0;
-  return { ids: [id], w, h: h + air, air, tag: tagOf(card, l.phone, mine), bare: l.phone ? 44 : 78, says: saysOf(card, l.phone) };
+  return { ids: [id], w, h: h + air, air, tag: tagOf(card, l.phone, mine), bare: l.phone ? 44 : 78, says: saysOf(card, l.phone), might: (card?.power ?? 0) + (card?.toughness ?? 0) };
 };
 /** Tokens of one kind stand one behind the other, for as long as nothing tells them apart. */
 function bodies(board: MagicBoard, ids: string[], l: Layout, mine: boolean): Body[] {
@@ -209,14 +209,14 @@ function useStands(l: Layout, fight: Combat | null, mode: Mode, at: Homes, base:
     : banners(l, fighting.map((lane) => lane.blockers.length))).map((b) => ({ ...b, top: short ? on.short[0] : on.top, foot: short ? on.short[1] : on.foot }));
   let stepped = false;
   for (const who of SIDES) {
-    const every = calm(who), all = every.filter((c) => !out.has(c.id)), home = homes[who], row = mode !== 'full' ? l.row[who] : who === 'you' && l.aside.you.crowd && board.you.others.length ? { ...l.aside.you, crowd: [l.wide!.x0 - 10, l.aside.you.crowd[1]] as [number, number] } /* what lies beside your flag stays free */ : l.aside[who];
+    const every = calm(who), all = every.filter((c) => !out.has(c.id)), home = homes[who], row = mode !== 'full' ? l.row[who] : l.aside[who];
     const own: Homes[Who] = l === base ? at[who] : new Map([...at[who]].map(([id, spot]) => [id, shifted(spot, base.row[who], l.row[who])]));
     const going = short && who === 'you' ? bodies(board, every.filter((c) => out.has(c.id)).map((c) => c.id), l, true) : [], steps = going.length ? stepping(l, home, going, own) : null;
     if (steps) {
       stepped = true;
       lanes = fighting.map(({ attacker }, i) => steps.lanes.get(attacker) ?? lanes[i]);
     }
-    const beside = mode === 'full' && wide && lanes.length ? outside(home, l.row[who], wide, lanes[0].x - lanes[0].w / 2 - 14, lanes[lanes.length - 1].x + lanes[lanes.length - 1].w / 2 + 14, row.k * 1.15) : null;
+    const beside = mode === 'full' && wide && lanes.length ? outside(home, l.row[who], { ...wide, x0: Math.max(wide.x0, 366) /* right of what your mana says */ }, lanes[0].x - lanes[0].w / 2 - 14, lanes[lanes.length - 1].x + lanes[lanes.length - 1].w / 2 + 14, row.k * 1.15) : null;
     const stay = (k = 1) => home.flatMap((b) => b.ids.flatMap((id) => { const spot = own.get(id); return spot ? [[id, { ...spot, k: spot.k * k }] as [string, Spot]] : []; }));
     const placed = steps?.spots ?? beside ?? (mode === 'full' ? rows(home, row, 0) : stay(short && who === 'you' ? 0.78 : 1)), many = new Map([...home, ...(steps ? going : [])].map((b) => [b.ids[b.ids.length - 1], b.ids.length]));
     for (const [id, spot] of placed) stands.push({ id, who, ghost: false, spot, count: many.get(id) ?? 0, fights: out.has(id) });
