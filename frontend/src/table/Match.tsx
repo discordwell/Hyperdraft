@@ -166,7 +166,7 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
   const { Board } = game;
   return (
     <PlayProvider
-      game={game} table={table}
+      game={game} table={table} begins={dealing && game.looksAtHand !== undefined}
       over={(
         <>
           {covered && <i className="t-covered" hidden />}

@@ -11,7 +11,7 @@ A minion cannot attack in the turn it arrives (Rush: it can attack minions; Char
 ## Every deck
 
 - Burn every turn until you have about seven stones, the dearest cards first. Burn before you play, unless the card wants to see a burn.
-- A stone pays 1 mana in every turn to come: the price of taking it back. With one to three stones never do it, however cheap the card. With four or five only for a card that answers at once: it kills two, clears a wide board, wins. From about seven stones on it is as good as burning: take back what answers something now.
+- A stone pays 1 mana in every turn to come: the price of taking it back. With one to three stones never do it, however cheap the card. With four or five only for a card that answers at once: it kills two, clears a wide board, wins. From about seven stones on it is as good as burning, and with eight it begins to pay: take back what answers something now.
 - Pay first, then take it back, and play it now: before you have spent any mana it costs 1 this turn as well.
 - The hero power is for mana left over, or when it is free.
 - The cost on each of the enemy's stones is what can come down next turn.
