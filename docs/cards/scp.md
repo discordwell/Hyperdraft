@@ -85,8 +85,20 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 - **New players take the thieves' hand for cards to play and not for their life** (six matches of three new players, 28 December 2026, [hands/scp.md](hands/scp.md)). Both who lost as thieves were burned out in round 4 by the guards' own turn (The Amnestic Broadcast, The Helpful Knife) with one or two cards in hand, not in a break-in. "End turn" warns of it now. No number was changed.
 - **The guards can be stuck ahead.** One new player had 4 of 6 locked up after turn 3 and lost in round 12: The Basement Ocean needs a second turn to be locked up, and in the hand it is worth 3 points to a break-in into the office. Not counted yet over many matches.
 
+- **What newcomers do to Hard that our bots do not do to one another** (29 December 2026; AI models that saw the game for the first time won 7 of 8 matches against Hard, five as thieves and two of three as guards). As thieves they broke into the
+  office 5.4 times a match and took 5.0 points there; in 37 matches of Hard against Hard it is 1.3 times and 1.3 points. Hard's guards locked up 1.4 points against them and 4.3 against Hard, and 1.6 of their four cells were dead for 0.7: a lie the
+  thieves have seen, or one that is two rounds old, is hardly ever opened, and no guard can take it out again but by the Archivist, Rotation Drill or Witness Relocation. Once all four were dead with four monsters in the hand.
+- **Hard's guards believe that thieves burn themselves out.** Played on from the rounds of two of those matches by the quick players Hard thinks with, 42 of 100 end with the thieves burned out (the middle of 23 rounds, from 7 to 84): they take a Concrete Saint or a Helpful Knife with one card
+  in hand, and end their turn with fewer cards than The Amnestic Broadcast burns. Hard's own thieves burn out in 13 of 100 matches, those five people never did. Mending the belief did not help (see below), so it is a fault, but not the reason.
+- **At the table Hard has about half its 4,000 tries** (processor time, on a machine with twice as much work as processors). It costs little: 75 of 100 of its moves there are those of a Hard with all its time, and two of these agree with each other in 77.
+
 **Tried, and did not work**
 
+- Thieves in the guards' play-outs who mind their last cards (no Saint or Knife with fewer than 2 cards, no end of turn the Broadcast could finish): the guards won 51 of 100 against Hard's thieves before and after (0 ±7, 256 deals), and 66 and 65
+  against thieves who play carefully themselves (-2 ±9, 128). On the first 64 deals it had looked like 14 more. For the thieves' own play-outs: -4 ±7 (251).
+- Thieves in the guards' play-outs who go for the office three times as eagerly: 38 of 100 for 52 (64 deals each).
+- A thief who does what the newcomers did (the office first while it costs 3 or less, no card opened that could burn more than the hand holds, a card drawn before the Broadcast could finish it) wins 34 ±8 of 100 against Hard's guards, Hard's own thieves 49.
+  So these habits are not what made those players strong, and eight matches do not say that newcomers are: in Clankers six wins of six at the page became 32 of 100 when it was counted. Count that first, then begin with the matches Hard lost.
 - More tries for Hard: four times as many, 49 of 100 (216 matches). One that sees every hidden card wins 61. A search tree over its own turn: 47 to 51.
 - Counting decks with few tries: the Corridor won 71 of 100 against the Wreckers at 400 tries and 58 to 60 at 2,000 to 4,000. A count that stands for Hard needs 2,000 at least.
 - Letting Regular look further: guards who look one turn on win 45 of 100 against Hard, for 23 without. That is a second Hard.
