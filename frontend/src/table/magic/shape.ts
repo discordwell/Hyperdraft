@@ -19,8 +19,6 @@ export interface Card {
   art: string;
   face: string;
   artist?: string;
-  /** Printed before 2003: its picture cannot be read, and says it in other words than the rules do now. */
-  old?: boolean;
   token?: boolean;
   /** Lay in the first hand from outside the deck: taken from somebody who was beaten. */
   prize?: boolean;
