@@ -3,6 +3,7 @@
 /** The grounds that are painted, by the name the stage has for each. */
 export const PLACES: Readonly<Record<string, string>> = {
   "ground/anthill": new URL("./pic/anthill.webp", import.meta.url).href,
+  "ground/attic": new URL("./pic/attic.webp", import.meta.url).href,
   "ground/bracken": new URL("./pic/bracken.webp", import.meta.url).href,
   "ground/burial": new URL("./pic/burial.webp", import.meta.url).href,
   "ground/cart": new URL("./pic/cart.webp", import.meta.url).href,
@@ -25,6 +26,7 @@ export const PLACES: Readonly<Record<string, string>> = {
   "ground/king-stairs": new URL("./pic/king-stairs.webp", import.meta.url).href,
   "ground/landing": new URL("./pic/landing.webp", import.meta.url).href,
   "ground/lane": new URL("./pic/lane.webp", import.meta.url).href,
+  "ground/leafloft": new URL("./pic/leafloft.webp", import.meta.url).href,
   "ground/linen": new URL("./pic/linen.webp", import.meta.url).href,
   "ground/log": new URL("./pic/log.webp", import.meta.url).href,
   "ground/mushrooms": new URL("./pic/mushrooms.webp", import.meta.url).href,
