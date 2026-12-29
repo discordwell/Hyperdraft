@@ -75,6 +75,7 @@
 .scp-laid-name { position: absolute; z-index: 2; right: 0; bottom: 0; left: 16%; padding: calc(22 * var(--u)) calc(8 * var(--u)) calc(8 * var(--u)); background: linear-gradient(transparent, rgb(12 8 10 / .85) 62%); color: #fff8ea; font-size: calc(17 * var(--u)); line-height: 1.05; text-align: center; text-wrap: balance; }
 .scp-cell[data-guards] .scp-laid-name { left: 36%; }
 .scp-laid-known { position: absolute; z-index: 2; top: calc(16 * var(--u)); right: calc(8 * var(--u)); padding: calc(4 * var(--u)); border-radius: 50%; background: rgb(12 30 33 / .8); color: var(--chalk); font-size: calc(24 * var(--u)); }
+.scp-too-poor { position: absolute; z-index: 3; left: 50%; top: 42%; translate: -50% -50%; display: flex; align-items: center; gap: .15em; padding: .22em .4em; border-radius: 4px; background: rgb(12 30 33 / .88); color: var(--chalk); font-size: calc(44 * var(--u)); animation: scp-stamped .3s backwards cubic-bezier(.3, 1.6, .5, 1); }
 .scp-laid-known[data-now] { --to: calc(-76 * var(--u)) calc(84 * var(--u)); animation: scp-spied 1s cubic-bezier(.3, 0, .2, 1); } /* wide open in the middle of the picture, and to where it stays */
 .scp[data-phone] .scp-laid-known[data-now] { --to: calc(-24 * var(--u)) calc(6 * var(--u)); }
 @keyframes scp-spied {
@@ -165,6 +166,7 @@
 .scp-way { position: relative; }
 .scp .scp-meant { position: absolute; z-index: 5; left: 50%; bottom: calc(14 * var(--u)); translate: -50% 0; rotate: -1.2deg; pointer-events: none; }
 @media (hover: hover) and (pointer: fine) { .scp .scp-meant[data-move] { pointer-events: auto; } } /* a finger's first touch shows what it stakes, its second is for the cell */
+.scp:not([data-phone]) .scp-cell:not([data-guards]):has(.scp-laid-name) .scp-meant { bottom: calc(56 * var(--u)); } /* over the name of what one is about to steal (2026-12-29) */
 .scp .scp-meant[data-ready] { animation: scp-ready .42s cubic-bezier(.3, 0, .5, 1) infinite alternate; }
 @keyframes scp-ready { from { scale: 1.04; } to { scale: 1.14; } }
 .scp .scp-cell[data-guards] .scp-meant { left: 68%; bottom: auto; top: calc(18 * var(--u)); }
@@ -198,10 +200,17 @@
 /* ---- the drain */
 .t-table:has(.scp) .t-float { font-size: calc(46 * var(--u, 1px)); -webkit-text-stroke-width: 5px; animation-duration: .5s; }
 .t-table:has(.scp) .t-float[data-of$='you.money'] { margin-top: calc(-58 * var(--u, 1px)); } /* over the coin */
-.t-table:has(.scp[data-side=guards]:not([data-phone])) .t-float[data-of$='foe.money'] { margin: calc(-112 * var(--u, 1px)) 0 0 calc(-22 * var(--u, 1px)); } /* before their box: there is no other room between the signs and the one in front */
+.t-table:has(.scp[data-side=guards]:not([data-phone])) .t-float[data-of$='foe.money'] { --rises: 0px; margin: calc(34 * var(--u, 1px)) 0 0 calc(-14 * var(--u, 1px)); font-size: calc(36 * var(--u, 1px)); } /* under their coin, over the matches: over their box it was read as two stolen points (2026-12-29) */
 .t-table:has(.scp) .t-float[data-of$='.heat'] { margin-top: calc(-92 * var(--u, 1px)); } /* over the flame, its number and the name, not on them */
 .scp-person img { position: absolute; left: 50%; bottom: 0; height: 100%; width: auto; max-width: none; translate: -50% 0; filter: drop-shadow(0 calc(6 * var(--u)) calc(8 * var(--u)) rgb(0 0 0 / .55)); pointer-events: none; }
 .scp-person[data-theirs] img { filter: brightness(.72) saturate(.8) drop-shadow(0 calc(6 * var(--u)) calc(8 * var(--u)) rgb(0 0 0 / .6)); }
+.scp-person[data-seized] { z-index: 5; clip-path: inset(var(--ceiling) -80% -9%); pointer-events: none; }
+.scp-person[data-seized] img { filter: brightness(1.7) saturate(.75) drop-shadow(0 calc(6 * var(--u)) calc(8 * var(--u)) rgb(0 0 0 / .7)); transform-origin: 50% 100%; animation: scp-seized calc(1.08s * var(--k, 1)) both; }
+.scp-person[data-seized] .scp-tag { opacity: 0; transition: opacity .12s; } .scp-person.t-thing[data-seized]::after { display: none; } /* the ring of whom it is about stood there when they were gone */
+.scp-person[data-seized][data-gone] { visibility: hidden; } /* they are gone already: the frame lays nobody to rest */
+.scp-beam { position: absolute; z-index: -1; left: -45%; right: -45%; bottom: -4%; top: var(--ceiling); clip-path: polygon(43% 0, 57% 0, 100% 96%, 78% 100%, 22% 100%, 0 96%); background: linear-gradient(rgb(255 253 238 / .95), rgb(255 247 214 / .5) 70%, rgb(255 250 226 / .8)); animation: scp-torch-on calc(1.08s * var(--k, 1)) both; }
+@keyframes scp-torch-on { 0% { opacity: 0; } 5% { opacity: 1; } 10% { opacity: .35; } 16%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes scp-seized { 0%, 14% { transform: none; } 20% { transform: translateY(-7%) scale(.96, 1.05); } 30%, 50% { transform: scale(1.02, .985); animation-timing-function: cubic-bezier(.6, 0, .9, .5); } 58% { transform: translateY(-9%) scale(.97, 1.04) rotate(3deg); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 100% { transform: translateY(-165%) scale(.92, 1.06) rotate(-5deg); } }
 /* off to a cell: along the drain first, then up its ladder; and down again before they go home (`Climb`) */
 .scp-body { position: absolute; inset: 0; transform-origin: 50% 100%; transition: translate .28s .16s cubic-bezier(.4, 0, .3, 1), transform .32s cubic-bezier(.45, 0, .7, .8); }
 .scp-body[data-way] { transition: translate .24s cubic-bezier(.35, .3, .3, 1), transform .26s .09s cubic-bezier(.3, .6, .4, 1); }
@@ -537,8 +546,9 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-dive > .scp-light { transition: opacity .28s; }
 .scp-then { margin-left: .5em; font-style: normal; }
 .scp-then .scp-sign { display: inline-block; vertical-align: -.12em; }
-.scp-unlit { position: absolute; background-repeat: no-repeat; filter: brightness(.78) saturate(.9); }
-.scp-unlit::after { content: ''; position: absolute; inset: var(--water) 0 0; background: linear-gradient(rgb(38 96 108 / .82), rgb(24 66 76 / .94)); }
+.scp-unlit { position: absolute; left: 0; right: 0; background: linear-gradient(#ebeae4 var(--bricks), #6c9095 0); filter: brightness(.78) saturate(.9); } /* on a page wider than the house its wall and its drain go on */
+.scp-unlit > i { position: absolute; top: 0; bottom: 0; background-repeat: no-repeat; }
+.scp-unlit::after { content: ''; position: absolute; inset: var(--water) 0 -20vh; background: linear-gradient(rgb(33 82 93 / .9), #17414b 40%); }
 .scp-scene { position: absolute; inset: 0; z-index: 12; overflow: clip; }
 .scp-world, .scp-world > div { position: absolute; inset: 0; pointer-events: none; }
 .scp-world .scp-doorway { pointer-events: auto; }
@@ -616,8 +626,8 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-figure .scp-tag { bottom: calc(24 * var(--u)); font-size: calc(46 * var(--u)); }
 .scp-figure:not([data-main]) .scp-tag { bottom: calc(100% + (8 + (var(--i) - 1) * 72) * var(--u)); } /* over their heads, each further back one higher: at their feet one sign lay on the next (2026-12-28) */
 /* the light of a torch on them, a jolt, and they are led off */
-.scp-figure[data-taken] { pointer-events: none; filter: none; animation: scp-taken .56s both; }
-.scp-torch { position: absolute; z-index: 1; left: 50%; top: 32%; width: calc(620 * var(--u)); height: calc(620 * var(--u)); translate: -50% -50%; background: radial-gradient(closest-side, rgb(255 252 236 / .95), rgb(255 244 205 / .5) 38%, transparent); animation: scp-torch .5s both; }
+.scp-figure[data-taken] { pointer-events: none; filter: none; animation: scp-taken calc(.52s * var(--k, 1)) calc(.56s * var(--k, 1)) both; } /* `ARREST` in tempo.ts, here and in the house */
+.scp-torch { position: absolute; z-index: 1; left: 50%; top: 32%; width: calc(620 * var(--u)); height: calc(620 * var(--u)); translate: -50% -50%; background: radial-gradient(closest-side, rgb(255 252 236 / .95), rgb(255 244 205 / .5) 38%, transparent); animation: scp-torch calc(1.08s * var(--k, 1)) both; }
 @keyframes scp-taken { 0%, 16% { transform: none; } 24%, 32% { transform: translate(calc(26 * var(--u)), calc(-16 * var(--u))) rotate(4deg); animation-timing-function: cubic-bezier(.4, 0, .8, .8); } 100% { transform: translate(calc(-760 * var(--u)), calc(30 * var(--u))) rotate(-12deg); } }
 @keyframes scp-torch { 0% { opacity: 0; } 8%, 36% { opacity: 1; } 14% { opacity: .5; } 100% { opacity: 0; } }
 .scp-figure[data-breaking] { z-index: 6; filter: none; --go: calc(250 * var(--u)); }
@@ -839,6 +849,23 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-ashes { position: absolute; right: 5%; bottom: 17%; display: flex; }
 .scp-ashes > span, .scp-spread > span { width: calc(150 * var(--u)); margin-left: calc(-34 * var(--u)); rotate: calc((var(--i) - 1) * 4deg); animation: scp-rise calc(.24s * var(--k, 1)) calc(var(--words, 0s) + var(--i) * .06s) both; }
 .scp-ashes .scp-card { animation: scp-ash calc(1.3s * var(--k, 1)) calc(var(--ashes, 0s) + var(--i) * .08s) ease-in both; }
+.scp-doom { --card: calc(118 * var(--u)); --begins: calc(var(--searches, 0ms) + var(--late, 0ms)); position: absolute; z-index: 4; right: 8%; bottom: 13%; display: flex; gap: calc(14 * var(--u)); }
+.scp-doom > span { display: grid; place-items: center; width: var(--card); aspect-ratio: 5 / 7; border: calc(3.5 * var(--u)) dashed rgb(255 246 230 / .8); border-radius: calc(5 * var(--u)); background: rgb(20 4 8 / .35); animation: scp-in .16s calc(var(--begins) - 160ms + var(--i) * 60ms) backwards; }
+.scp-doom > span > i { color: #ffb347; font-size: calc(var(--card) * .52); animation: scp-seeks calc(720ms * var(--k, 1)) calc(var(--begins) + var(--i) * 90ms) cubic-bezier(.4, 0, .4, 1) both; }
+.scp-doom > b { position: absolute; inset: 0; display: grid; place-items: center; animation: scp-dooms calc(260ms * var(--k, 1)) calc(var(--dooms, 0ms) + var(--late, 0ms) - 200ms * var(--k, 1)) cubic-bezier(.6, 0, 1, .6) both; }
+.scp-doom > b .scp-sign { padding: calc(20 * var(--u)); box-sizing: content-box; border-radius: calc(8 * var(--u)); background: #c2183a; color: #fff6e6; font-size: calc(108 * var(--u)); box-shadow: 0 calc(8 * var(--u)) calc(30 * var(--u)) rgb(0 0 0 / .6); }
+@keyframes scp-seeks { 0% { opacity: 0; transform: translate(0, -90%) scale(1.3); } 18% { opacity: 1; transform: translate(-34%, -10%); } 46% { opacity: 1; transform: translate(34%, 18%); } 72% { opacity: 1; transform: translate(-16%, 0); } 100% { opacity: 0; transform: translate(0, 10%) scale(.5); } }
+@keyframes scp-dooms { from { opacity: 0; transform: translateY(-120%) scale(2.1); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* the fire goes up the whole picture, and the house is seen dark after it */
+.scp-consumes { position: absolute; z-index: 3; inset: 0 0 -22%; background: linear-gradient(transparent, rgb(255 178 72 / .85) 12%, rgb(232 60 20 / .92) 26%, #2a0509 48%, #0c0305); translate: 0 100%; animation: scp-consumes calc(760ms * var(--k, 1)) calc(var(--takes, 0ms) + var(--late, 0ms)) cubic-bezier(.45, 0, .6, 1) forwards; }
+@keyframes scp-consumes { to { translate: 0 -14%; } }
+.scp-spread[data-ends] { background: rgb(16 4 8 / .82); overflow: clip; animation: scp-in .2s both; }
+.scp-doomed-by { width: calc(250 * var(--u)); margin-right: calc(60 * var(--u)); animation: scp-rise .24s both; }
+.scp-spread[data-ends] > .scp-doom { position: relative; right: auto; bottom: auto; }
+.scp-no-hand { display: grid; place-items: center; pointer-events: none; }
+.scp-doom[data-still] { --card: calc(96 * var(--u)); position: relative; right: auto; bottom: auto; }
+.scp-doom[data-still] * { animation: none; } .scp-doom[data-still] > span > i { display: none; } .scp-doom[data-still] > b .scp-sign { padding: calc(9 * var(--u)); font-size: calc(46 * var(--u)); }
+.scp-burned-out { display: inline-flex; margin-left: .25em; padding: .1em .16em; border-radius: 3px; background: var(--hot); color: #fff; font-size: .8em; }
 /* your own hand under the great curtain, and what is pulled out of it to burn (`Torn`) */
 .scp-torn { position: absolute; z-index: 3; height: calc(var(--w) * 1.4); animation: scp-hand-up calc(240ms * var(--k)) calc(var(--words) - 60ms * var(--k)) cubic-bezier(.2, .8, .3, 1) both; }
 .scp-torn > span { position: absolute; left: calc(50% - var(--w) / 2); top: 0; width: var(--w); transform: var(--at); }
@@ -1078,6 +1105,9 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp[data-phone] .scp-asks { padding-right: calc(10 * var(--u)); max-width: calc(380 * var(--u)); width: max-content; top: calc(6 * var(--u)); }
 .scp[data-phone] .scp-asks > span { width: calc(40 * var(--u)); }
 .scp[data-phone] .scp-asks > .scp-card-n, .scp[data-phone] .scp-asks > .scp-mark { width: auto; font-size: calc(22 * var(--u)); }
+@media (prefers-reduced-motion: reduce) { .scp-person[data-seized] img, .scp-beam { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .scp-doom *, .scp-doomed-by, .scp-spread[data-ends] { animation: none; } .scp-doom > span > i, .scp-consumes { display: none; } }
+.scp[data-phone] .scp-doom { --card: calc(54 * var(--u)); right: 6%; bottom: 7%; } .scp[data-phone] .scp-doom > b .scp-sign { padding: calc(9 * var(--u)); font-size: calc(52 * var(--u)); } .scp[data-phone] .scp-doomed-by { width: calc(130 * var(--u)); margin-right: calc(20 * var(--u)); }
 @media (prefers-reduced-motion: reduce) { .scp-torn, .scp-torn > [data-burns], .scp-torn > [data-burns] > b { animation: none; } .scp-torn > [data-burns] { transform: var(--up); } .scp-torn > [data-burns] .scp-card { animation: none; filter: sepia(.6) brightness(.8); } .scp-tear { display: none; } .scp-reveal { animation: none; } .scp-fire { display: none; } :is(.scp-ashes, .scp-spread[data-burning]) .scp-card { animation: none; filter: sepia(.6) brightness(.8); } :is(.scp-pouch, .scp-pouch-bag, .scp-pouch-seam, .scp-spilt) { animation: none !important; } }
 
 /* what one of your lies would burn, and the cards of theirs you have seen */
