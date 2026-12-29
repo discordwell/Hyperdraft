@@ -83,7 +83,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<DuelBoard>[]; o
     <div className="yg-story">
       <p className="yg-story-said">
         <span data-side="you">You <b>{(near ?? points[points.length - 1]).life.you}</b></span>
-        <small>{near ? near.turn : turnOf(last)}</small>
+        <small data-near={near ? '' : undefined}>{near ? near.turn : turnOf(last)}</small>
         <span data-side="foe">They <b>{(near ?? points[points.length - 1]).life.foe}</b></span>
       </p>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Both lives, from the first turn to the last" onPointerMove={(e) => setNear(nearest(e))} onPointerLeave={() => setNear(null)} onClick={(e) => onRound(nearest(e).n)}>
