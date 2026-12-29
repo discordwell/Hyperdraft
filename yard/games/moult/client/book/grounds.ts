@@ -37,6 +37,7 @@ export const PLACES: Readonly<Record<string, string>> = {
   "ground/mushrooms": new URL("./pic/mushrooms.webp", import.meta.url).href,
   "ground/nursery": new URL("./pic/nursery.webp", import.meta.url).href,
   "ground/oldshells": new URL("./pic/oldshells.webp", import.meta.url).href,
+  "ground/petitions": new URL("./pic/petitions.webp", import.meta.url).href,
   "ground/ring": new URL("./pic/ring.webp", import.meta.url).href,
   "ground/roofs": new URL("./pic/roofs.webp", import.meta.url).href,
   "ground/roots": new URL("./pic/roots.webp", import.meta.url).href,
