@@ -1,7 +1,8 @@
 /** Your cards: alike ones lie on each other, and they are kept in order (Pokémon, then what is played, then Energy). */
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Thing, usePlay } from '../../kit';
-import { makesWay } from '../../kit/read';
+import { useStepsAside } from '../../kit/Hand';
+import { makesWay, stepsAside } from '../../kit/read';
 import type { Card, PkBeat, PokemonBoard } from './types';
 import { handCame } from './arrive';
 import { Chosen, inTray } from './lay';
@@ -73,7 +74,8 @@ export function PokemonHand() {
   const step = n > 1 ? Math.min(size.card + 8, (size.width - size.card - 12) / (n - 1)) : 0;
   const inside = Math.max(0, (size.width - size.card * 1.5) / 2); // one that is raised grows, and stays in the window
   const read = hold === null && looking && !pointer.current.touch ? heaps.findIndex((h) => h.id === looking.id && !h.ghost) : -1; // the others make way for the one that is read
-  const way = read < 0 ? null : makesWay({ n, up: read, wide: size.read, card: size.card, box: size.width, step });
+  const way = read < 0 ? null : makesWay({ n, up: read, wide: size.read, card: size.card, box: size.width, step }), lies = heaps.map((_, i) => (i - (n - 1) / 2) * step);
+  const asides = useStepsAside(heaps.map((h) => h.id), way ? read : -1, lies, () => (way ? stepsAside({ up: read, wide: size.read, card: size.card, middle: way.middle, lies, box: size.width }) : []));
   return (
     <div ref={box} className="t-hand pk-hand" data-hand="" data-many={heaps.length > 9 ? '' : undefined} role="group" aria-label="Your hand">
       <span className="t-hand-gauge" aria-hidden><i className="t-read-gauge" /></span>
@@ -83,10 +85,10 @@ export function PokemonHand() {
         const off = i - (n - 1) / 2;
         return (
           <Thing
-            key={h.id} id={h.id} ghost={h.ghost} className="t-hand-card" data-lies={Math.round(off * step)} data-id={h.id} data-kind={h.card?.kind} data-heap={h.n > 1 ? h.n : undefined} data-own-way={own.has(h.id) ? '' : undefined}
+            key={h.id} id={h.id} ghost={h.ghost} className="t-hand-card" data-lies={Math.round(asides.lies(i))} data-id={h.id} data-kind={h.card?.kind} data-heap={h.n > 1 ? h.n : undefined} data-own-way={own.has(h.id) ? '' : undefined}
             data-raised={raised === h.id && hold === null ? '' : undefined} data-laid={laid.has(h.id) ? '' : undefined}
             data-goes={hold && hold.source !== h.id && !h.ghost && h.card && /^(leaves|moves)$/.test(preview?.fate(h.id)?.kind ?? '') ? '' : undefined /* with the card that is held: the whole hand, for Iono and Professor's Research */}
-            style={{ '--x': `${way ? way.at[i] : off * step}px`, '--up-x': `${Math.max(-inside, Math.min(inside, off * step))}px`, '--turn': `${off * (n > 9 ? 0.5 : 0.9)}deg`, '--sink': `${off * off * (n > 9 ? 0.35 : 0.7)}px`, zIndex: i + 1, ...(way && i === read && { '--read-x': `${way.middle}px` }) } as CSSProperties}
+            style={{ '--x': `${way ? way.at[i] - asides.by(i) : off * step}px`, '--up-x': `${Math.max(-inside, Math.min(inside, off * step))}px`, '--turn': `${off * (n > 9 ? 0.5 : 0.9)}deg`, '--sink': `${off * off * (n > 9 ? 0.35 : 0.7)}px`, zIndex: i + 1, ...(way && i === read && { '--read-x': `${way.middle}px` }) } as CSSProperties}
           >
             {h.card ? <Scan card={h.card} width={170} /> : <Back />}
             {h.n > 1 && <b className="pk-heap">×{h.n}</b>}

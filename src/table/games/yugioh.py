@@ -430,14 +430,16 @@ class Yugioh(TableGame):
                     return b.id
             return face(b.id, side, **now)
 
+        fallen = _fallen(d)
+
         def side(s: int) -> dict[str, Any]:
             row = [back(b, s) for b in d.back[s]]
             known = d.hand[s] if s == me else [c for c in d.hand[s] if c in d.known]
             return {"life": d.lp[s], "can_lose": strike(d, 1 - s, me) if s == me or d.active == me else 0,
                     "next": {"monsters": Y.next_places(d.field[s]), "backs": Y.next_places(d.back[s][:Y.SLOTS])}, "hand": [face(c) for c in known], "hand_size": len(d.hand[s]), "deck": len(d.deck[s]),
-                    "grave": [face(c) for c in d.grave[s]], "banished": [face(c) for c in d.gone[s]],
+                    "grave": [face(c) for c in d.grave[s]] + [face(c) for c in fallen if d.owner.get(c) == s and d.card(c).sub != "token"], "banished": [face(c) for c in d.gone[s]],
                     "extra": [face(c) for c in d.extra[s]] if s == me else len(d.extra[s]),
-                    "monsters": [monster(m, s) for m in d.field[s]], "backs": row[:Y.SLOTS], "field": row[Y.FIELD_SPELL],
+                    "monsters": [monster(m, s) if m is None or m.id not in fallen else None for m in d.field[s]], "backs": row[:Y.SLOTS], "field": row[Y.FIELD_SPELL],
                     "summoned": d.summoned and s == d.active, "guessed": d.flag("guessed", s), "safe": d.flag("safe", s), "unhurt": d.flag("unhurt", s)}
 
         you, them = side(me), side(foe)
@@ -563,7 +565,8 @@ class Yugioh(TableGame):
             if picks and picks[0] in d.deck[me]:
                 face(picks[0])
         chosen = [a for a in d.ask.about[3] if isinstance(a, str) and a != cid and d.side(a) >= 0]
-        return {"asked": "you", "card": cid or None, "what": what, "may": any(not m[2] for m in d.ask.moves), "chosen": chosen}
+        left = d.ask.about[3][2] + 1 if d.ask.about[2] == "five_heads" else 1  # one after another: how many it still wants, with this one
+        return {"asked": "you", "card": cid or None, "what": what, "may": any(not m[2] for m in d.ask.moves), "chosen": chosen, **({"left": left} if left > 1 else {})}
 
     @staticmethod
     def _unseen(d: Duel, foe: int) -> list[dict[str, Any]]:
@@ -587,7 +590,8 @@ class Yugioh(TableGame):
         was = before.duel
         down = {m.id for s in (0, 1) for m in was.mons(s) if m.pos == SET} | {b.id for s in (0, 1) for b in was.backs(s) if not b.up}
         blows: list[tuple[int, str]] = []  # what the attack told last takes: how much, and by whom
-        for kind, *what in after.duel.log or ():
+        told = _fallen(was)  # as the question was asked
+        for kind, *what in _falls_first(after.duel, told):
             beat = _BEATS[kind](*what) if kind in _BEATS else {}
             if "seat" in beat:
                 beat["who"] = "you" if beat.pop("seat") == me else "foe"
@@ -629,6 +633,32 @@ class Yugioh(TableGame):
             return None
         zones = {"hand": d.hand, "deck": d.deck, "extra": d.extra}
         return next((name for name, zone in zones.items() if any(cid in own for own in zone)), "grave")
+
+
+def _fallen(d: Duel) -> tuple[str, ...]:
+    """Who has lost a fight and is only carried off once a card has been asked what it wants for its blow ("What do they lose?"). For whoever
+    looks on they fell with the blow: a beaten monster stood there unhurt until the question was answered, and then burst by itself, as if the
+    answer had killed it (three pairs of eyes, 2026-12-29). The rules carry it off when they did, so a Warrior Lady still takes it with her."""
+    if d.ask is None or d.over is not None:
+        return ()
+    for name, args in d.todo:
+        if name == "after_battle":
+            a, t, a_falls, t_falls, _ = args
+            return tuple(cid for cid, down in ((a, a_falls), (t, t_falls)) if down and d.side(cid) >= 0 and not Y.holds_one(d, cid))
+    return ()
+
+
+def _falls_first(d: Duel, told: tuple[str, ...]) -> list[tuple]:
+    """What happened, with whoever lost a fight falling on the blow, whatever the blow sets off; and nobody falls twice."""
+    log = [e for e in d.log or () if not (e[0] == "destroy" and e[2] in told and e[3] == "battle")]
+    at = next((i for i in range(len(log) - 1, -1, -1) if log[i][0] == "clash"), None)
+    if at is None:
+        return log
+    end = at + 1
+    while end < len(log) and log[end][0] == "hurt":
+        end += 1
+    fell = [e for e in log[end:] if e[0] == "destroy" and e[3] == "battle"]
+    return log[:end] + fell + [("destroy", d.side(c), c, "battle") for c in _fallen(d)] + [e for e in log[end:] if e not in fell]
 
 
 # ---- the board in words. A value a preview cannot know is {"unsure": True}, which ``telling.value`` writes "?"

@@ -49,14 +49,13 @@ function Anew({ card }: { card: Card }) {
 }
 
 export function Face({ card, size }: FaceProps<Card>) {
-  const flat = useFlat();
   if (!known(card)) return <CardBack className="mx-back" />;
   if (size === 'tiny') return <div className="mx-tiny" data-frame={frameOf(card)} data-won={card.prize ? '' : undefined}><Painting art={drawn(card.art)} width={WIDTH.tiny} /></div>;
   const land = size === 'large' ? null : landColour(card.name), anew = <Anew card={card} />;
   if (land) {
     return (
       <div className="mx-face" data-size={size} data-frame="L">
-        {flat && anew}
+        {anew}
         <span className="mx-landcard"><Painting art={drawn(card.art)} width={WIDTH[size]} alt={card.name} /><Pip of={land} /><b>{card.name}</b></span>
       </div>
     );

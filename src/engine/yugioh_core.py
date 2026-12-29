@@ -1260,15 +1260,18 @@ def after_battle(d: Duel, a: str, t: str, a_falls: bool, t_falls: bool, flipped:
         d.say("turn", seat, a, DEF)
 
 
+def holds_one(d: Duel, cid: str) -> Optional[str]:
+    """The monster that this one holds, and loses in its own place."""
+    if "eats" not in d.mon(cid).card.tags:
+        return None
+    return next((b.id for row in d.back for b in row if b is not None and b.on == cid and b.card.kind == MONSTER), None)
+
+
 def _spared(d: Duel, cid: str) -> bool:
-    """A monster that holds another in its place loses that one instead."""
-    m = d.mon(cid)
-    if "eats" in m.card.tags:
-        held = next((b for row in d.back for b in row if b is not None and b.on == cid and b.card.kind == MONSTER), None)
-        if held is not None:
-            destroy(d, [held.id])
-            return True
-    return False
+    held = holds_one(d, cid)
+    if held is not None:
+        destroy(d, [held])
+    return held is not None
 
 
 # ---- the turn

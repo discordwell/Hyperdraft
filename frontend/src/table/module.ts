@@ -281,6 +281,9 @@ export interface GameModule<B extends Board = Board> {
   banner?: (board: B) => string | null;
   /** The same as their turn begins, when yours has ended. Null: nothing. Empty: as `banner`. Default: "Their turn". */
   theirBanner?: (board: B) => string | null;
+  /** Whoever begins the match is called out too, once the hands are dealt, and is heard as at every other turn. Default: your first turn begins with the sound of the match,
+   * and theirs without a word: "nobody says who begins" (Yu-Gi-Oh!, 29 December 2026). */
+  callsFirst?: true;
   /** The sign at the change of turns in your game's own stuff, in place of the plate: a lantern, a hook of the crane. It comes, is read and goes within `ms`, wherever it likes;
    * nobody waits for it and it takes no press. It comes also where `words` are empty (`banner: () => ''`). Default: a plate of the same stuff as your panels (`.t-stuff`),
    * which `.t-banner` and `.t-banner[data-to=foe]` place and dress. A board that has a scene of its own for it listens to `t-turn` instead (it bubbles from `.t-play`; `detail`:

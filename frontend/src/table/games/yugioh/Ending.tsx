@@ -26,14 +26,14 @@ function wordsAt(court: Court, side: Side, words: string) {
   const { phone, W, H, s } = court, all = words.toUpperCase().split(' ');
   const lines = phone && all.length > 1 ? [all.slice(0, -1).join(' '), all[all.length - 1]] : [all.join(' ')];
   const water = court.project(0, 0, 0)[1];
-  const [top, foot] = side === 'foe' ? [phone ? 68 * (W / 390) : Math.max(8, water - 372 * s), water - 12 * s] : [water + (phone ? 14 : court.short ? 3 : 26 * s), H - (phone ? PHONE_SLAB + 26 : court.short ? SIDEWAYS_SLAB + 34 : 222 * s)];
+  const [top, foot] = side === 'foe' ? [phone ? 68 * (W / 390) : Math.max(8, water - 372 * s), water - 12 * s] : [water + (phone ? 14 : court.short ? -44 : 26 * s), H - (phone ? PHONE_SLAB + 26 : court.short ? SIDEWAYS_SLAB + 24 : 222 * s)];
   const wide = phone ? W - 34 : 1130 * s, gap = 0.16, rows = lines.length + (lines.length - 1) * gap;
   const cap = Math.min(((foot - top) * 0.9) / rows, wide / Math.max(...lines.map(widthOf)), phone ? 92 : 250 * s);
   const middle = (top + foot) / 2, high = cap * rows * 1.1;
   return { lines, cap, gap: cap * gap, on: piece(court, middle - high / 2, middle + high / 2, Math.max(...lines.map(widthOf)) * cap + cap * 0.1) };
 }
 
-const cutOf = (won: boolean | null): Cut => (won ? 'gold' : 'bare');
+const cutOf = (won: boolean | null): Cut => (won ? 'gold' : won === null ? 'bare' : 'cold');
 /** How many points of the picture to one of the page. */
 const fine = (court: Court) => Math.min(court.phone ? 2.5 : 1.5, typeof devicePixelRatio === 'number' ? Math.max(1, devicePixelRatio) : 1);
 const loserOf = (won: boolean | null): Side => (won === false ? 'you' : 'foe');
