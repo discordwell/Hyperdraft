@@ -4,11 +4,12 @@ import { say } from '../../../audio';
 import { MagicFace, Pip } from '../../../magic';
 import { draft, type Settled } from './api';
 import { Cloth, Disc, PeopleDefs, Person } from '../car';
-import { Slices, pays, unpaid } from './piles';
+import { Lines, Slices, byCost, pays, unpaid } from './piles';
 import type { PartProps } from './RunPage';
 import { comesForward, edgeOf, goesTo } from './feel';
 import { Theirs } from './Theirs';
-import { InHand } from './signs';
+import { InHand, LandSign } from './signs';
+import { GAP, Tile, tiled } from './Tiles';
 import { Cards, asCard, fit, takeAlong, useCarried, useGlide, usePhone, useRoom } from './touch';
 import { Window, countOf } from './Window';
 import { coloursOf } from './words';
@@ -22,8 +23,11 @@ const seatOf = (root: HTMLElement | null): DOMRect => root?.querySelector('.dr-w
 
 export function Spoils({ run, does, show }: PartProps<Settled>) {
   const { name } = run.spoils!, { lands } = run.deck;
-  // What your lands pay for comes first, and the rest is pale (the critic, 2026-12-24: 23 cards lay there alike, and 22 of them he could not pay).
-  const cards = useMemo(() => [...run.spoils!.cards].sort((a, b) => Number(pays(run.cards[b], lands)) - Number(pays(run.cards[a], lands))), [run.spoils, run.cards, lands]);
+  // What your lands pay for lies there as cards, large enough to be read, and the rest beside it by name: 23 small ones, twenty of them grey with a red stroke, looked like a page of what one may not have (2026-12-29).
+  const { cards } = run.spoils!, [fits, rest] = useMemo(() => {
+    const can = cards.filter((n) => pays(run.cards[n], lands));
+    return can.length ? [can, cards.filter((n) => !can.includes(n)).sort(byCost(run.cards))] : [cards, []];
+  }, [cards, run.cards, lands]);
   const watch = run.guest !== null;
   const [held, setHeld] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,14 +35,14 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
   const own = useRef<HTMLDivElement>(null);
   const room = useRoom(own);
   const phone = usePhone();
-  const across = phone === 'side' ? 4 : 3;
-  const size = phone ? { width: (room.w - 16 - 8 * (across - 1)) / across, across } : fit(cards.length, room.w, room.h, 10, 240);
+  const names = !phone ? 1 : room.w < 480 ? 2 : 3; // side by side: three on a phone held upright cut the names
+  const size = fit(fits.length, room.w, room.h, 12, 290), high = Math.max(room.h * 0.7, room.h - (rest.length ? 34 + 21 * Math.ceil(rest.length / names) : 0)), tiles = tiled(fits.length, room.w - 16, high);
   useGlide(root, held ?? '', () => ({ how: 'over', at: seatOf(root.current), opens: true }), run.cards);
   useEffect(() => { if (held) say('ready', { after: 0.35 }); }, [held]);
   // What is left of their deck goes back to them, and the card that was taken goes on with you.
   const take = async (card: string | null) => {
     setBusy(true);
-    const lies = [...own.current?.querySelectorAll<HTMLElement>('.dr-pack-card') ?? []], began = performance.now();
+    const lies = [...root.current?.querySelectorAll<HTMLElement>('.dr-pack-card, .dr-tile:not([data-taken]), .dr-others .dr-line') ?? []], began = performance.now();
     const go = goesTo(lies, own.current!.getBoundingClientRect(), seatOf(root.current), BACK_MS, root.current?.querySelector('.dr-window .dr-person'));
     const won = card ? root.current?.querySelector<HTMLElement>('.dr-first > [data-card]') : null, front = won && comesForward(won, edgeOf(run.cards[card!]), SEEN_MS);
     const next = await does(draft.take(run.id, card));
@@ -51,6 +55,13 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
     if (card) takeAlong(card, front ? won!.getBoundingClientRect() : null);
     show(next);
   };
+  const colours = [...new Set(rest.flatMap((n) => unpaid(run.cards[n], lands)))];
+  const others = rest.length > 0 && (
+    <section className="dr-others" aria-label="No land of yours pays for these">
+      <h2 data-say={`You can take one of these, but no land in your deck pays ${coloursOf(colours.join(''), 'or')}.`}><LandSign />{colours.map((c) => <Pip key={c} of={c} />)}</h2>
+      <Lines names={rest} cards={run.cards} columns={names} ghost={held /* it is where one holds it up, and glides there */} />
+    </section>
+  );
   return (
     <Cards className="dr-spoils" cards={run.cards} why={(n) => { const none = cards.includes(n) ? unpaid(run.cards[n], lands).join('') : ''; return none ? `You can take it, but no land in your deck pays ${coloursOf(none, 'or')}.` : undefined; }}
       does={(n) => (watch || !cards.includes(n) ? null : n === held ? '−' : '+')} onTap={(n) => setHeld((was) => (was === n ? null : n))}
@@ -58,14 +69,17 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
       <div ref={root} className="dr-car dr-spoils-in">
         <PeopleDefs />
         <Sky run={run} held={held} name={phone ? null : name} />
-        <h1>{watch ? `${run.guest!.name ?? 'Your AI'} beat ${name}` : `You beat ${name}`}</h1>
-        <div ref={own} className="dr-spread" style={{ '--w': `${size.width}px`, '--across': size.across } as CSSProperties}>
-          <div className="dr-pack-cards">
-            {cards.map((n) => (n === held ? <span key={n} className="dr-hole" /> : (
-              <div key={n} {...asCard(n)} className="dr-pack-card" data-pale={pays(run.cards[n], lands) ? undefined : ''} data-glide={n}><MagicFace id={n} card={run.cards[n]} size="large" />{unpaid(run.cards[n], lands).length > 0 && <span className="dr-unpaid" aria-hidden>{unpaid(run.cards[n], lands).map((c) => <Pip key={c} of={c} />)}</span>}</div>
-            )))}
-          </div>
+        <h1>{watch ? `${run.guest!.name ?? 'Your AI'} beat ${name}` : `You beat ${name}, and one of these cards is yours`}</h1>
+        <div ref={own} className="dr-spread" style={{ '--w': `${size.width}px`, '--across': phone ? tiles.across : size.across, '--rows': tiles.rows, '--gap': `${GAP}px`, '--grown': size.width ? Math.max(1.06, Math.min(1.42, 330 / size.width)) : 1 } as CSSProperties}>
+          {phone ? <div className="dr-tiles" style={{ height: high }}>{fits.map((n) => <Tile key={n} name={n} card={run.cards[n]} taken={n === held} />)}</div>
+            : <div className="dr-pack-cards">{fits.map((n, i) => (n === held ? <span key={n} className="dr-hole" /> : (
+              <div key={n} {...asCard(n)} className="dr-pack-card" data-grows="" data-glide={n} style={{ '--ox': size.across > 1 ? (i % size.across) / (size.across - 1) : 0.5, '--oy': Math.ceil(fits.length / size.across) > 1 ? Math.floor(i / size.across) / (Math.ceil(fits.length / size.across) - 1) : 0.5 } as CSSProperties}>
+                <MagicFace id={n} card={run.cards[n]} size="large" />
+              </div>
+            )))}</div>}
+          {phone && others}
         </div>
+        {!phone && others}
         <Yours run={run} held={held} phone={!!phone}>
           {watch ? <Theirs>Choosing</Theirs> : (
             <>

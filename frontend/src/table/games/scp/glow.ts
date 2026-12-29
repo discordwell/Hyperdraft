@@ -243,10 +243,9 @@ export class Glow {
     if (!this.gone) this.seen();
   }
 
-  /** The picture stands: the numbers come with it, and the page is turned to it. */
+  /** The picture stands: the lamps come on. */
   private seen() {
     this.canvas.setAttribute('data-lit', '');
-    this.canvas.removeAttribute('data-arriving');
   }
 
   /** Without a graphics card: the plaster by daylight. */

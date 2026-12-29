@@ -66,7 +66,7 @@ if (what === 'spoils') {
   mark('the press on Take it'); await press(page.locator('.dr-mine .dr-go').last()); await wait(3500)
 }
 if (what === 'over') {
-  await wait(1500); mark('another deck'); await press(page.locator('.dr-over-heads button').nth(1)); await wait(1500)
+  await wait(3200); mark('all four decks'); await press(page.getByRole('button', { name: 'All four decks' })); await wait(1200); mark('another deck'); await press(page.locator('.dr-over-heads button').nth(1)); await wait(1500)
   mark('Draft again'); await press(page.locator('header .dr-go')); await wait(4000)
 }
 mark('the end')

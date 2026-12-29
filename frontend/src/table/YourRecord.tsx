@@ -41,21 +41,21 @@ function One({ of: Sign, one: { won, lost } }: { of: MatchSign; one: Pick<Shown,
 function Score({ of: Sign, won, lost, just }: { of: MatchSign; won: number; lost: number; just?: 'won' | 'lost' }) {
   return (
     <span className="t-record-score">
-      <i><Sign won /></i><b data-now={just === 'won' ? '' : undefined}>{won}</b><i><Sign won={false} /></i><b data-now={just === 'lost' ? '' : undefined}>{lost}</b>
+      <i><Sign won /></i><b data-now={just === 'won' ? '' : undefined}>{won}</b><small>won</small><i><Sign won={false} /></i><b data-now={just === 'lost' ? '' : undefined}>{lost}</b><small>lost</small>
     </span>
   );
 }
-const Row = ({ streak }: { streak: number }) => (streak > 1 ? <span className="t-record-now"><Laurel /><b>{streak}</b><Laurel right /></span> : null);
+const Row = ({ streak }: { streak: number }) => (streak > 1 ? <span className="t-record-now"><Laurel /><b>{streak}</b><Laurel right /><small>in a row</small></span> : null);
 const scoreSays = ({ won, lost, streak, best }: Tally, level: Level): string => (
   `On ${LEVEL_WORDS[level]}: ${won} won, ${lost} lost.${streak > 1 ? ` ${streak} won in a row${best > streak ? `, ${best} at best` : ''}.` : best > 1 ? ` ${best} won in a row at best.` : ''}`);
 
-/** Your score at one strength, on the button that begins a match at it. Nothing before the first has ended. Whoever points at it is told it in words; a finger on it presses the button. */
+/** Your score at one strength, on the button that begins a match at it. Nothing before the first has ended. */
 export function ScoreOn({ game, level }: { game: string; level: Level }) {
-  const tally = recordOf(game).matches[level], { own, on, label } = useTold<HTMLSpanElement>(false);
+  const tally = recordOf(game).matches[level];
   if (!tally || !(tally.won + tally.lost)) return null;
-  return <span ref={own} className="t-record t-record-on" aria-hidden data-tells={scoreSays(tally, level)} {...on}><Score of={signOf(game)} {...tally} /><Row streak={tally.streak} />{label}</span>;
+  return <span className="t-record t-record-on" aria-hidden><Score of={signOf(game)} {...tally} /><Row streak={tally.streak} /></span>;
 }
-/** The same in words, for who has the button read aloud. */
+/** The same in words: the button says them to whoever points at it. */
 export const scoreWords = (game: string, level: Level): string | undefined => {
   const tally = recordOf(game).matches[level];
   return tally && tally.won + tally.lost ? scoreSays(tally, level) : undefined;

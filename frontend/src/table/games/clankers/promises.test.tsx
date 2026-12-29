@@ -218,6 +218,14 @@ it('a bonus that has run out and a part that goes elsewhere are no loss; what wa
   expect(fades(was, board({ a: { ...bare, body: 5 }, hum: { power: 8, body: 8, parts: ['gun'] } }), 'a', 'body')).toBe(false);
 });
 
+// A cracked shield stood over a drone that was only pulled off its robot, and over a gun on its way to another one (2026-12-29).
+it('a part that leaves its robot whole is not shown as one that breaks', () => {
+  const board = (a: string[], more: Record<string, object>, yard: string[] = []) => boardOf({ part: { power: 2, body: 1, parts: [] }, a: { power: 3, body: 3, parts: a }, ...more }, ['a', ...Object.keys(more)], [], { yard });
+  const seen = (then: Clankers) => foresee(board(['part'], { b: { power: 1, body: 1, parts: [] } }), { board: then, move: { kind: 'down' }, fate: () => undefined } as never);
+  const alone = board([], { b: { power: 1, body: 1, parts: [] }, part: { power: 2, body: 1, parts: [] } }), moved = board([], { b: { power: 3, body: 2, parts: ['part'] } }), off = board([], { b: { power: 1, body: 1, parts: [] } }, ['part']);
+  expect([alone, moved, off].map((then) => [...seen(then).lost])).toEqual([[], [], ['part']]);
+});
+
 // "BULWARK-9 brought Their workshop down" where both played one deck; it named whoever struck last (24); and the last page hung over the hall before the
 // workshop lay (24). What a card takes off a workshop was told as overtime (22).
 it('the last line says whose workshop came down and who did most, and its page waits until the workshop lies', () => {
