@@ -4376,5 +4376,44 @@
     "tall": 298
    }
   ]
+ },
+ "chair-2": {
+  "high": 1.0,
+  "stands": {
+   "file": "researcherb-1",
+   "size": [
+    212,
+    645
+   ],
+   "foot": [
+    103,
+    642
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "researcherb-2",
+   "size": [
+    545,
+    629
+   ],
+   "foot": [
+    429,
+    625
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "researcherb-3",
+   "size": [
+    393,
+    625
+   ],
+   "foot": [
+    169,
+    622
+   ],
+   "tall": 640
+  }
  }
 }
