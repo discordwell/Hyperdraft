@@ -187,8 +187,7 @@ const press = async (things, s) => {
     const p = await thing(t), before = sent.length; if (!p) continue
     const own = s.moves.filter((m) => m.source === t), asked = own.some((m) => /^(pick|choose|open|promote|drop)$/.test(m.kind)) // what is asked for is given by a second press
     const bar = await page.evaluate((p) => Boolean(document.elementFromPoint(p.x, p.y)?.closest('.pk-ability, .pk-power')), p) // Pokémon: the bar of an Ability is a button of its own
-    await tap(p); pressed++
-    const first = Date.now(); await wait(90)
+    const first = Date.now(); await tap(p); pressed++; await wait(90) // from before it: on a crowded machine the page heard the first touch a third of a second before `tap` came back, and the second as a second act (2026-12-29)
     const again = (await spotOf(t)) ?? p, gap = Date.now() - first, one = sent.length
     if (own.length && !asked) { await tap(again); pressed++; await wait(90) }
     if (sent.length === before) {
