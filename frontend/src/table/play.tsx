@@ -66,6 +66,7 @@ const AWAY_FINGER = 30;
  * was pulled 130 px up into the fight, let go over its own head, and went back without a word (Magic, twice, 2026-12-28). */
 const LEFT = 0.4;
 const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still lift a card out of the hand
+const SLOW_MS = 1000;
 const TWICE_MS = 350; // two clicks closer than this are one act
 const PULLED = 12; // px a finger goes that takes along the card it holds open to be read: more than one lying still wanders
 const BESIDE = 'Choose what it goes for, or put it back';
@@ -237,6 +238,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setMade(null);
   }, []);
   /** Put it back; not once it has been played. */
+  // A move that is long on its way says so: a card hung there for six seconds, and the button read "End turn" (SCP, 2026-12-29).
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!table.busy) return setSlow(false);
+    const timer = setTimeout(setSlow, SLOW_MS, true);
+    return () => clearTimeout(timer);
+  }, [table.busy]);
   const [putBack, setPutBack] = useState(0);
   const drop = useCallback(() => {
     if (underWay.current) return;
@@ -721,7 +729,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (athome(x, y)) return null;
     // A finger on what can be taken up means that, and not a neighbour it nearly reaches: their shadow took the touch on a Flagship 33.8 px away (2026-12-25).
     const on = held ? null : dataset(top, 'thing');
-    if (on !== null && live.current.moves.some((m) => can(m) && m.source === on)) return null;
+    if (on !== null && (live.current.moves.some((m) => can(m) && m.source === on) || (near && dataset(top, 'hand') !== null))) return null; // nor does a card of the hand that is no answer mean the one beside it (Kindling, 2026-12-29)
     if (near || (held && hasThings(q))) {
       let best: [number, Spot] | null = null;
       for (const [spot, leads] of q.spots) {
@@ -875,6 +883,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     } else {
       const no = refusedUnder(x, y), idle = !s.hold && !s.aim && !s.mark;
       if (!idle) drop();
+      if (touch && id !== null && !s.hold && dataset(target, 'hand') !== null && [...s.asked.spots.keys()].some((spot) => el(spot)?.closest('[data-hand]'))) return shakes(id, el(thing(id)), true); // one of the hand is asked for, and this is none of them
       const why = no?.why ?? (id === null ? null : refusalOf(s.moves, id, game.refusal));
       const told = touch && idle && !why && !(id !== null && isCard(id)) && mount ? tappedAt(mount, x, y, isCard) : null; // what lies there under something else, and a sign: as a finger that rests there is told
       if (why) {
@@ -1144,8 +1153,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
           note(BESIDE, POINTER);
         } else {
           drop();
-          const where = was?.hand && overBoard(e) ? game.elsewhere?.(s.asked.spots, s.board) : null;
-          if (where) note(where, POINTER);
+          const over = !!was?.hand && overBoard(e), where = over ? game.elsewhere?.(s.asked.spots, s.board) : null;
+          // It can be burned, and to be played it is too dear: let go over the table it slid home without a word (Nine Fires, 2026-12-29).
+          const dear = over ? s.moves.find((m) => m.source === s.hold!.source && m.why_not !== null && m.placement === null && !m.targets.length)?.why_not : null;
+          if (dear) note(dear, thing(s.hold.source!));
+          else if (where) note(where, POINTER);
         }
         return;
       }
@@ -1301,7 +1313,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     <Here.Provider value={value}>
       {strip}
       <div
-        className="t-play" ref={setMount} data-holding={hold ? '' : undefined} data-watching={table.watching && !table.answers ? '' : undefined}
+        className="t-play" ref={setMount} data-slow={slow ? '' : undefined} data-holding={hold ? '' : undefined} data-watching={table.watching && !table.answers ? '' : undefined}
         data-back={table.lookingBack ? '' : undefined}
       >
         <div className="t-board" ref={bind('zone:board')}>{children}</div>
