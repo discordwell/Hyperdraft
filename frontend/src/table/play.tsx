@@ -1050,6 +1050,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (Math.hypot(dx, dy) <= (wanted(s, press.id) ? WANDERS : SLACK)) return;
       press.pulled = true;
       clearTimeout(timer);
+      if (press.tug) {
+        if (!sideways(press, x, y)) return press.tug.to(dx, dy); // it cannot be used, and comes along as far as it goes
+        press.tug.lets(); // along the hand the next one is looked at
+        press.tug = null;
+      }
       if (s.by === 'drag' && s.table.yours && !s.sent) return; // else what is held is the last move's
       if (press.id !== null && ownIsTold(s.table) && s.table.page!.moves.some((m) => can(m) && m.source === press.id)) s.table.skip(); // and comes along
       // On a phone a finger slides along the hand to look through it, and up out of it, even at a flat angle, to take the card.
@@ -1080,7 +1085,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
           if (asks === 'next') give(thing(press.id));
           return;
         }
-        press.tug?.to(dx, dy);
         if (press.told || !s.table.yours) return; // known only once the last move is back
         const why = !s.hold ? refusalOf(s.moves, press.id, game.refusal) : !s.sent && mustWait(s, press.id) ? BESIDE : null;
         if (!why) return;
