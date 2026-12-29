@@ -20,7 +20,7 @@ import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, goesHome, zoneOf } from './kit/compare';
 import { isAside } from './aside';
 import { say } from './audio';
-import { against, ahead, type Asked, type Promised } from './kit/foreseen';
+import { against, ahead, holdsFor, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
 import { signOn, tappedAt, toldAt } from './kit/signs';
 import { shakes, tug, type Tug } from './kit/tug';
@@ -319,7 +319,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     underWay.current = move;
     setMade(move);
     const { seen: sight, table: now } = live.current;
-    setPromised(sight?.move === move ? { seen: sight, at: now.steps.length - 1 } : null);
+    setPromised(sight && holdsFor(sight as Asked, move) ? { seen: sight, at: now.steps.length - 1 } : null);
     setWays(null);
     setLooking(null);
     setFatal(null);
@@ -538,7 +538,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         settle();
         foreseen(key);
         setPreview({
-          move: aimed, from: board, board: seen.board, sure: seen.sure, wins: !!seen.won && (!other || (other.ok && !!other.won)),
+          move: aimed, from: board, part: partly, board: seen.board, sure: seen.sure, wins: !!seen.won && (!other || (other.ok && !!other.won)),
           change: (path) => {
             const fate = fates.get(path.split('.')[0]);
             return fate?.kind === 'dies' || goesHome(fate) ? null : changeAt(board, seen.board, path); // its skull, or its way home, says it all
@@ -575,7 +575,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const meant = made ?? aimed;
   const amount = !!preview && !!meant && meant.x !== null && preview.move.x !== null && preview.move.kind === meant.kind
     && preview.move.source === meant.source && preview.move.targets.join() === meant.targets.join() && preview.move.placement === meant.placement;
-  const looked = preview && preview.from === board && (preview.move === meant || amount) ? preview : null;
+  // And what all the prices of a card have in common stays while one of them is chosen: it was 5, and 7 again for a moment as the kicker was pressed (Magic, 2026-12-29).
+  const looked = preview && preview.from === board && ((!!meant && holdsFor(preview, meant)) || amount) ? preview : null;
   useEffect(() => { if (!looked) foreseen(null); }, [looked]);
   // And once the answer is there, until the step that brings it has been seen: nothing foreseen goes away and comes again.
   const holds = promised !== null && ahead(promised, table), later = holds && table.step!.n > promised.at;
