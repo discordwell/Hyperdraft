@@ -87,7 +87,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 26 | Nobody tells a story in a fight, at a stop or at the trader's. | 2026-12-23 | `stops` "nobody tells a story" |
 | 27 | The King takes the card that hurt most, and its block. | 2026-12-22 | `foes` "27:" |
 | 28 | What falls in front of the King falls on him. | 2026-12-22 | `foes` "28:" |
-| 29 | At each notch of the King's health a Miner steps in front of him in the middle of her Work, onto the last block that has not fired. | 2026-12-22, 12-23 | `foes` "29:" |
+| 29 | At each notch of the King's health a Miner steps in front of him in the middle of her Work, onto the last block that has not fired. Whichever way he comes, he strikes back there at the card that brought him to it, past her walls, and her Guard so far meets it. | 2026-12-22, 12-23, 12-28 | `foes` "29:", "strikes back at once" |
 | 30 | The King's staff stands on a block a turn before it strikes, and what stands there holds off its share. | 2026-12-23 | `wiki-questions`, the proof `king-staff` |
 | 31 | The King's house sets its feet on marked blocks. A wall there that holds one brings it down, and while it lies it kicks. | 2026-12-24 | `wiki-questions`, the proofs `house-wall-breaks`, `house-kicks` |
 | 32 | The King in gold loses nothing to a small hit, and his blow is as hard as the gold left on him. | 2026-12-24 | `foes` "32:" |

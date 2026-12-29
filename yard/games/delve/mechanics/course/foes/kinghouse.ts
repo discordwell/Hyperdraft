@@ -15,24 +15,25 @@
 // On Hard its left foot comes down as it comes near, on turn one, for `HOUSE.nears` (2026-12-24, as asked): a step in all
 // else, so a wall that holds it has the house lie on turn two, where the right foot kicks the block it would have come to.
 //
-// It walks one block further with each turn of steps. Its steps get twice as hard with every turn from its first one on, also
+// It walks one block further with each turn of steps. Its steps get harder with every turn from its first one on (`HOUSE.grows`), also
 // while it lies. Till 2026-12-24 only a turn of steps made them harder: whoever held a foot each time met 45 and then 90 two
 // turns later, and 20 packs of 21 did, 18 of them unhurt.
 //
-// At each notch of its health a piece falls off onto her blocks and stands there as a wall, so a deck with no walls
-// gets the thing that trips it by hitting hard.
-
+// At each notch of its health bar a piece falls off onto the card that knocked it loose, there and then, and hits her (answers.ts,
+// 2026-12-28); as her Work ends it stands there as a wall. Until that day it only fell as her Work ended, under a foot, a present.
 import type { EnemyUid } from "../../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../../packages/core/src/index.ts";
 import { HOUSE, HOUSE_MOVES, stepOf } from "../../../content/act3/foes.ts";
 import { KIT } from "../../../content/kit.ts";
-import type { Built, CourseState } from "../../types.ts";
+import type { Built, CourseState, FoeHit } from "../../types.ts";
 import { MADE, standMade } from "../keepsakes.ts";
 import { onCourse } from "../ops/counts.ts";
+import { ANSWERS_SAID, answers, hearsWork } from "./answers.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
 const on = (hard: boolean): 0 | 1 => (hard ? 1 : 0);
-const GROWS = HOUSE.grows === 2 ? "twice" : `${HOUSE.grows} times`;
+/** How many times as hard its steps get with every turn, in words. */
+export const GROWS = HOUSE.grows === 1.5 ? "one and a half times" : `${HOUSE.grows} times`;
 
 /** The blocks under its two feet at its turn of steps number `turn`, from 0: one block between them, a block further each time, and back again from the end of the course. */
 export function feetAt(len: number, turn: number): readonly [number, number] {
@@ -99,19 +100,36 @@ function behind({ es, foe }: FoeCtx): number {
 /** The block a piece falls on: under the right foot, else under the left, while it lies under the one that kicks, else the last one, of those where nothing stands. */
 const fallsOn = ({ c, me }: FoeCtx): number | undefined => [me.next, me.at, ...Array.from({ length: c.len }, (_, i) => c.len - 1 - i)].find((b) => b !== undefined && under(c, b) === undefined);
 
-/** For each notch it has come past since this was last asked a piece of the house falls onto her blocks, and stands there as a wall of hers. */
+type Span = readonly [from: number, to: number, card: number];
+/** The cards that knocked off the pieces which have fallen in this Work and do not stand yet, with their blocks. */
+const knocked = ({ me }: FoeCtx): readonly Span[] => (me.own?.["knocked"] as readonly Span[] | undefined) ?? [];
+
+/** A card has brought it to a notch, or past more: for each a piece falls off the house onto that card there and then, and hits her. */
+function breaksOff(x: FoeCtx, hit: FoeHit): void {
+  let goesOn = true;
+  for (let i = Number(x.me.own?.["past"] ?? 0); goesOn && i < behind(x); i++) {
+    x.me.own = { ...x.me.own, past: i + 1, knocked: [...knocked(x), [hit.block, hit.block + hit.width - 1, hit.card]] };
+    goesOn = answers(x, hit, HOUSE.falls[on(x.hard)]);
+  }
+}
+/** Where a piece that fell on a card stands once the Work is over: there, under a foot if one of the card's blocks is, else where any other falls. */
+const standsOn = (x: FoeCtx, [from, to]: Span): number | undefined =>
+  [x.me.next, x.me.at, ...Array.from({ length: to - from + 1 }, (_, i) => from + i)].find((b) => b !== undefined && b >= Math.max(0, from) && b <= to && under(x.c, b) === undefined) ?? fallsOn(x);
+
+/** For each notch it has come past since this was last asked a piece of the house stands on her blocks as a wall of hers: one a card knocked off where it fell, any other falls now. */
 function sheds(x: FoeCtx): void {
   if (enemyByUid(x.es, x.foe as EnemyUid) === null) return;
-  const now = behind(x), was = Number(x.me.own?.["past"] ?? 0);
-  if (now <= was) return;
-  x.me.own = { ...x.me.own, past: now };
-  for (let piece = was; piece < now; piece++) {
-    const block = fallsOn(x);
+  const now = behind(x), fell = knocked(x), first = Number(x.me.own?.["past"] ?? 0) - fell.length;
+  if (now <= first) return;
+  const { knocked: _, ...own } = x.me.own ?? {};
+  x.me.own = { ...own, past: now };
+  for (let piece = first; piece < now; piece++) {
+    const by = fell[piece - first], block = by === undefined ? fallsOn(x) : standsOn(x, by);
     if (block === undefined) return;
     const uid = standMade(x.es, x.c, MADE.wall, block, { foes: true }), health = (x.me.feetFor ?? x.me.n ?? 0) + HOUSE.piece[on(x.hard)];
     x.c.built.find((b) => b.uid === uid)!.health = health;
     x.c.pieces = { ...x.c.pieces, [uid]: piece };
-    x.sign("sheds", { block }, health);
+    x.sign("sheds", { block }, health, by?.[2]);
   }
 }
 
@@ -119,8 +137,8 @@ function sheds(x: FoeCtx): void {
 const oneFoot = (me: FoeCtx["me"] | undefined): boolean => me?.at !== undefined && me.next === undefined && me.down !== true;
 
 export const kinghouse: Foe = {
-  // Its last sentence word for word as asked (2026-12-24): "Every turn its steps get twice as hard, also while it lies."
-  says: (hard, n = HOUSE.step[on(hard)], _at, me) => `${oneFoot(me) ? `This turn only its left foot comes down, for ${n}, from next turn on both.` : `Each turn it steps on two of your blocks, for ${n} with each foot.`} If a wall holds a foot, the house falls over, and next turn only kicks with the other. Every turn its steps get ${GROWS} as hard, also while it lies.`,
+  // The sentence on its steps word for word as asked (2026-12-24), but for how much harder they get.
+  says: (hard, n = HOUSE.step[on(hard)], _at, me) => `${oneFoot(me) ? `This turn only its left foot comes down, for ${n}, from next turn on both.` : `Each turn it steps on two of your blocks, for ${n} with each foot.`} If a wall holds a foot, the house falls over, and next turn only kicks with the other. Every turn its steps get ${GROWS} as hard, also while it lies. At each notch of its health a piece falls off onto the card that knocked it loose, hits you for ${HOUSE.falls[on(hard)]}, and stands there as a wall.`,
   // 2026-12-24, as asked: both sentences word for word.
   brief: (_hard, _n, _at, me) => `${oneFoot(me) ? "This turn only its left foot comes down." : "Each turn it steps on two of your blocks."} If a wall holds a foot, the house falls over, and in its next turn it only kicks with the other foot.`,
   more: [
@@ -132,7 +150,8 @@ export const kinghouse: Foe = {
     "A foot strikes what stands on its block, in a step and in a kick. What is no wall is thrown down to the discard pile. A wall takes the blow with its health, and holds it if it has more. What it can't take goes on to you.",
     "It comes from above, so your other walls do not meet it. Your Guard does.",
     `As it gets up, his menders patch up to ${HOUSE.patch[0]} of its health, ${HOUSE.patch[1]} on Hard, unless you have their bucket.`,
-    `Its health bar has ${HOUSE.parts - 1} notches. For each one it has come past as your Work ends, a piece of the house falls off and stands on your blocks as a wall, with enough health to hold its next step: under the right foot, or under the left if something stands there, or else on the last free block. While the house lies, it falls under the foot that kicks.`,
+    `Its health bar has ${HOUSE.parts - 1} notches. ${ANSWERS_SAID} It strikes with a piece of the house, which falls onto that card for ${HOUSE.falls[0]}, or ${HOUSE.falls[1]} on Hard.`,
+    "As your Work ends the piece stands on that card's block as a wall, with enough health to hold the next step: if the card lay under a foot, right there. So lay the card that knocks it off where you want the wall. Where something stands on the block already, or no card knocked it off, it stands under the right foot, or under the left, or else on the last free block, and while the house lies under the foot that kicks.",
     "The shield-bearer's shield holds the first foot.",
   ],
   puts: { move: HOUSE_MOVES.kicks, says: "It Kicks, and gets up, in the turn after something has held its foot." },
@@ -152,6 +171,8 @@ export const kinghouse: Foe = {
     weighs(x, x.es.enc.turn);
     if (x.me.at !== undefined || x.me.down === true) looms(x, x.es.enc.turn);
   },
+  starts: hearsWork,
+  landed: breaksOff,
   ends: sheds,
   shows: (x, picked) => (x.me.down === true ? HOUSE_MOVES.kicks : picked),
   // But for a step it strikes once for each foot that is up, and with none nobody: a kick that is made, as the rest of its move comes after it, that of a fight saved while it lay and lost the turn, and one saved as it came near before it had a foot down then.

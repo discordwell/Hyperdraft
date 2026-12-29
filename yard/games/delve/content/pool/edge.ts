@@ -16,7 +16,9 @@ const s = (m: number, plus = 0) => ({ m, plus });
 
 export const EDGE_KINDS = {
   // 2026-12-22: it takes three blocks, so it counts as two of the edges they could have held.
-  sledge: { name: "Sledgehammer", width: 3, type: "attack", rarity: "uncommon", course: { kind: "edge", arch: "edge", edgesAs: 2, ops: [{ op: "hit", who: "every", size: s(3) }] } },
+  // 2026-12-28 (next.md, point 4): rare. Behind Leave a Gap and four empty blocks it fells the last boss of Regular on turn one. Both stay as strong
+  // as they are; one of the two is met later and less often, and the trader wants a rare card for it.
+  sledge: { name: "Sledgehammer", width: 3, type: "attack", rarity: "rare", course: { kind: "edge", arch: "edge", edgesAs: 2, ops: [{ op: "hit", who: "every", size: s(3) }] } },
   // 2026-12-22: the next card climbs by itself for the fight, a tier after each fire, so it wants a card that stands or
   // fires twice. It gave one tier for the fight, which Step Up gives twice of at once.
   hone: { name: "Hone", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "edge", ops: [{ op: "tierKeep", at: "next", n: 1 }, LIFT_NEXT] } },
