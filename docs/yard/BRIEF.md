@@ -6926,6 +6926,10 @@ About 20:08 UTC. The first sentence answers the question whether the game may go
 >
 > for "Make them work," I do like the conceit of getting your enemies so you kind of add them dynamically. Say that the one game, Monster Train, is like: place your dudes and have them fight their dudes. They do an initial draw and then your dudes come up as cards kind of.
 
+Some minutes later, told that this will be tried beside the present way:
+
+> Yeah Monster Train has you know your main guy and then you get a few people and then more people come in in your deck.
+
 ### 5.250 How large the pool is, and how often one sees a card (every game, 2026-12-29)
 
 In the same message:
