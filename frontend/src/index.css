@@ -386,6 +386,7 @@ h1, h2, h3, h4, .title-font {
 ::view-transition-image-pair(page-picture) { overflow: clip; border-radius: 6px; }
 ::view-transition-old(page-picture), ::view-transition-new(page-picture) { width: 100%; height: 100%; object-fit: cover; animation-duration: .3s; }
 ::view-transition-new(page-picture) { animation: page-comes .2s both; }
+img[data-torn] { visibility: hidden; } /* it has not come yet (asksAgain.ts): an empty place, without the browser's torn sign in it */
 [data-going] { cursor: progress; }
 .shelf-box:has([data-going]) .shelf-picture, .shelf-play[aria-busy=true] { filter: brightness(1.08); }
 .coming { display: grid; place-items: center; min-height: 100vh; }

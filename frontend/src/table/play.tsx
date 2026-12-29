@@ -25,7 +25,7 @@ import { landingOf, type Drawn } from './kit/motion';
 import { signOn, tappedAt, toldAt } from './kit/signs';
 import { shakes, tug, type Tug } from './kit/tug';
 import { foreseen, isShown } from './trips';
-import { NONE, TABLE, answer, can, doesOf, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takesUp, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, can, doesOf, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, ownRefusal, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takesUp, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 /** All that is still being shown is what the person's own last move did: nobody has to see that out to make the next. */
 const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): boolean => {
@@ -137,6 +137,12 @@ interface Early { id: string; as: 'thing' | 'move'; touch: boolean; at: number }
 /** Whether `m` is an answer that was open among `others` too, word for word. */
 const among = (others: readonly Move[], m: Move) => others.some((o) => can(o) && o.id === m.id && o.label === m.label);
 
+/** The button one sees at a point under a clear shade: none that lies on a thing, nor one whose first touch only shows what it does. */
+const buttonUnder = (x: number, y: number): HTMLElement | null => {
+  const button = document.elementsFromPoint?.(x, y).find((el) => !el.closest('.t-read-shade, .t-read'))?.closest<HTMLElement>('button, a[href]');
+  return button && !button.closest('[data-thing]') && button.dataset.shows === undefined ? button : null;
+};
+
 export function PlayProvider({ game, table, children, strip, over }: {
   game: GameModule;
   table: Table;
@@ -189,6 +195,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const strayed = useRef(false);
   /** The press closed a description by its shade: what lay dark under it is not pressed (it ended a turn; Nine Fires on a phone, 2026-12-29). */
   const shaded = useRef(false);
+  /** A button in full view beside a mere plate, which the press on it closes as well: it is pressed at the first touch (Clankers on a phone, 2026-12-29). A thing one would take up is read first. */
+  const through = useRef<HTMLElement | null>(null), passes = useRef(false);
   const pressedAt = useRef<{ x: number; y: number; at?: number; word?: string }>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect } | null>(null);
@@ -496,7 +504,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   // Look at the aimed move once the pointer rests on it.
   const ask = (move: Move) => {
-    const ids = whole(move);
+    // Several that are marked are looked at together: three cards were to be thrown away, and the numbers stood at one less (SCP, 2026-12-29).
+    const together = gathers(move) && gathered.size ? [...new Set([...gathered, move.source!])].slice(-most) : [];
+    const ids = together.length > 1 ? together.flatMap((id) => moves.find((m) => m.source === id && gathers(m))?.id ?? []) : whole(move);
     return table.look(ids.length > 1 ? ids.join('\n') : move);
   };
   const quick = by !== 'drag' && aim === TABLE;
@@ -531,7 +541,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aimed, sent, board, game, fewer]);
+  }, [aimed, sent, board, game, fewer, gathered]);
   // Where what is held can go to a few places only, all of them are looked at, one after another: it is known by the time the pointer is there.
   useEffect(() => {
     if (!hold || sent || laying) return;
@@ -882,8 +892,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
     else if (id !== null && id !== s.hold?.source && takesUp(s.moves, id)) take(id);
     else if (athome(x, y)) drop();
     else if (s.hold && hasThings(s.asked)) {
-      const no = refusedUnder(x, y);
-      note(no?.why ?? BESIDE, no?.spot ?? POINTER);
+      const no = refusedUnder(x, y), own = no ? null : ownRefusal(s.moves, s.hold);
+      if (own) drop();
+      note(no?.why ?? own ?? BESIDE, no?.spot ?? (own ? thing(s.hold.source!) : POINTER));
       say('refuse'); // it stays up, and what was meant did not take it: that was not heard (Pokémon, 2026-12-29)
     } else {
       const no = refusedUnder(x, y), idle = !s.hold && !s.aim && !s.mark;
@@ -986,10 +997,21 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
     const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined };
       strayed.current = false;
-      shaded.current = !!(e.target as Element).closest?.('.t-read-shade');
+      const shade = (e.target as Element).closest?.<HTMLElement>('.t-read-shade');
+      shaded.current = !!shade;
+      through.current = shade?.dataset.clear !== undefined ? buttonUnder(e.clientX, e.clientY) : null;
       touchedOn.current = e.pointerType !== 'mouse' && dataset(e.target as Element, 'thing') !== null ? e.target as Element : null;
     };
+    const releasing = (e: PointerEvent) => {
+      const button = through.current;
+      through.current = null;
+      if (!button || document.elementFromPoint(e.clientX, e.clientY)?.closest('button, a[href]') !== button) return;
+      passes.current = true;
+      button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: e.clientX, clientY: e.clientY }));
+      passes.current = false;
+    };
     const clicking = (e: MouseEvent) => {
+      if (passes.current) return;
       if ((strayed.current || shaded.current) && e.detail > 0) {
         e.preventDefault();
         e.stopPropagation();
@@ -1158,6 +1180,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
           drop();
         } else if (s.asked.whole.length && overBoard(e)) {
           setBy('click'); // let go on the open board: what else can be done with it is asked
+        } else if (was?.hand && overBoard(e) && ownRefusal(s.moves, s.hold)) {
+          drop();
+          note(ownRefusal(s.moves, s.hold), thing(s.hold.source!));
+          say('refuse');
         } else if (was?.hand && hasThings(s.asked) && overBoard(e)) {
           setBy('click'); // a card taken out of the hand goes on being aimed
           note(BESIDE, POINTER);
@@ -1260,6 +1286,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
 
     const table = mount.closest('.t-table') ?? mount; // with what is read, which lies over the board
+    window.addEventListener('pointerup', releasing, true);
     window.addEventListener('pointerdown', pressing, true); // wherever it is, a sheet over the table too
     window.addEventListener('click', clicking, true);
     table.addEventListener('pointerdown', down as EventListener);
@@ -1271,6 +1298,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     pull(pointer.current.x, pointer.current.y); // pulled before the last move had come back: it comes along now
     return () => {
       clearTimeout(timer);
+      window.removeEventListener('pointerup', releasing, true);
       window.removeEventListener('pointerdown', pressing, true);
       window.removeEventListener('click', clicking, true);
       table.removeEventListener('pointerdown', down as EventListener);

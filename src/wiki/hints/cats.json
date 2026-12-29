@@ -39,7 +39,7 @@
   {
    "name": "Trade a whole place",
    "lines": [
-    "When [Princess Mayhem the Fourth] wins, all cats at that place first change houses. Four of the six decks have her. Lead her where they have at least two cats more than you. Her number is 4 and the smaller one wins, so few cats beat her while your own couch is empty."
+    "When [Princess Mayhem the Fourth] wins where two or more of your cats lie, all cats at that place first change houses. Win a round there first, then lead her where they have at least two cats more than you. Her number is 4 and the smaller one wins, so few cats beat her while your own couch is empty."
    ],
    "cards": [
     "Princess Mayhem the Fourth"
@@ -54,13 +54,13 @@
   "Leading big cats against a strong couch. Lead a small Scrappy cat such as [The Alley Phantom], if your deck has one. The smaller number wins, so their couch hurts them.",
   "Winning the bowl with [Hairball], the sunbeam with [Eclipse], or anything with [The Yowling Stranger]. They then harm your own house: your bowl holds 2 fewer, your sunbeam pays 1 less a cat, or the cats in your hand are 3 worse. Lead them for those places instead: the smaller number wins, so your opponent usually gets them.",
   "Getting rid of all small cats early. Keep one below 4. It can beat a Scrappy lead, or lose a round you do not want.",
-  "Collecting nearly all your cats at one place. [Princess Mayhem the Fourth] can trade that whole place away. Fill a second one too.",
+  "Collecting nearly all your cats where two of theirs lie too. [Princess Mayhem the Fourth] can trade that whole place away. Fill a second one as well.",
   "Beating a small cat with your biggest one. Use the smallest number that is enough, and keep the big one.",
   "Leading for the couch in round 10 while behind. No round is left for it to help in. Lead for the sunbeam or the bowl, unless [Mittens McSophisticated] makes your couch pay points."
  ],
  "helps": {
-  "Couch Empire": "Each cat on their couch makes their others 2 better, so fight for it from the first round. If they have it, lead small Scrappy cats, [Princess Mayhem the Fourth] for the couch itself, or feed their bowl when it is full, because they can hardly lose on purpose. [Jealous Delilah] in your house stops their couch from helping.",
-  "Naptime Tyrants": "Winning for the sunbeam brings you only your own cat, because theirs still lies down in their sunbeam. Lead more for the couch and the bowl. Lead [Princess Mayhem the Fourth] for a crowded sunbeam.",
+  "Couch Empire": "Each cat on their couch makes their others 2 better, so fight for it from the first round. If they have it, lead small Scrappy cats, [Princess Mayhem the Fourth] for the couch itself once two of yours lie on your own, or feed their bowl when it is full, because they can hardly lose on purpose. [Jealous Delilah] in your house stops their couch from helping.",
+  "Naptime Tyrants": "Winning for the sunbeam brings you only your own cat, because theirs still lies down in their sunbeam. Lead more for the couch and the bowl. Lead [Princess Mayhem the Fourth] for a crowded sunbeam, once two of your cats lie in yours.",
   "Snack Rush": "Their bowl holds 7 cats, so making it sick rarely works. Win some of their bowl leads while yours has room, and lead for the couch and the sunbeam yourself.",
   "Shadow Cats": "They always see your hand, even a Sneaky cat you lead, so they know when you cannot beat [Princess Mayhem the Fourth]. Do not collect all your cats at one place. A cat of 8 or better, couch included, loses to [The Shadow Loaf], unless it is [The Brigadier].",
   "Greg's Diary": "After losing a round, Greg leads the next, and that cat is 2 better. You normally lead only after he wins a round he led, so let him win those worth little. Beating [Lord Tufts] gives him 4 points, and the cat that beats [Knives] runs off.",

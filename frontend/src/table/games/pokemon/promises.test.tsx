@@ -245,6 +245,16 @@ it('the cards of the hand lie beside each other after a question that was open w
   }
 });
 
+// "Move which Energy?", and then "to which Pokémon?": who pulled the lit Energy from the one onto the other had done nothing, and no word said so (2026-12-29).
+it.each(['mouse', 'touch'])('Energy Switch: an Energy pulled from one Pokémon onto the other is both answers (%s)', async (by) => {
+  const [energy] = (cards[me] as unknown as { energy: { id: string }[] }).energy;
+  await sit('fight', { board: { ask: { ...ASK, words: 'Energy Switch: move which Energy?', source: 'Energy Switch', where: 'energy', options: [energy.id] } }, moves: [pick(energy.id, 'Move Energy'), pick(benched, 'Move it')] });
+  const on = thing(benched), bead = $(`.pk-beads [data-thing="${energy.id}"]`);
+  on.getBoundingClientRect = () => new DOMRect(60, 600, 100, 140);
+  pull(bead, on, [110, 670], by);
+  await makes(`pick|${energy.id}`, `pick|${benched}`);
+});
+
 // Festival Lead: between its two attacks Energy and Supporter stood in full colour, though nothing but the second attack was left (2026-12-29).
 it.each([[false, 0], [true, 4]])('the signs of what a turn allows are grey between two attacks: %s', async (second, grey) => {
   await sit('fight', { board: { second_attack: second, you: { ...fight.you, energy_attached_this_turn: false, supporter_played_this_turn: false, stadium_played_this_turn: false, retreated_this_turn: false } } });

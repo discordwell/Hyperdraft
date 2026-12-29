@@ -30,9 +30,9 @@ Count both bowls every round. Theirs at its limit: lead for the bowl with a cat 
 
 ## Princess Mayhem the Fourth
 
-She turns more matches than any other cat, and four of the six houses have her: when she wins, every cat at that place changes sides first. Lead her for the place where they have two or more cats than you; she wins four leads in five there.
+She turns more matches than any other cat, and four of the six houses have her: when she wins where two or more of her own house already lie, every cat at that place changes sides first. So win a round for that place before, and then lead her where they have two cats more than you or better.
 
-Against her, never keep everything in one place. One-Tooth Eduardo and The Shadow Loaf beat her nine times in ten, The Alley Phantom, The Cat Burglar, Whispertoes and Toby more than half the time. The Brigadier loses to her, but then her trade does not happen.
+Against her, look where two of theirs lie, and do not pile up your cats at that place: where they have none or one she trades nothing. One-Tooth Eduardo and The Shadow Loaf beat her nine times in ten, The Alley Phantom, The Cat Burglar, Whispertoes and Toby more than half the time. The Brigadier loses to her, but then her trade does not happen.
 
 ## The last hand
 

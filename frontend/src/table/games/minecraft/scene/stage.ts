@@ -10,7 +10,7 @@ import type { Who } from '../../../types';
 import { BED_MS, COMING_MS, LAST_MS, TOSS_MS, WAKE_MS } from '../board';
 import { makePainter, type Blob, type Glow, type Item, type Mark, type Mesh, type P3, type Painter } from './gl.js';
 import type { Kind } from './land.js';
-import { extentOf, type Places } from './places';
+import { around, extentOf, type Box, type Places } from './places';
 import { SKY, paintSky, type Sky } from './sky.js';
 import { still, thing } from './things.js';
 import { cubeOf, type Actor, type Blow, type View } from './view';
@@ -171,6 +171,15 @@ function coloursOf(f: Fig, n: number): number[] {
   return out.length ? out : [0x8d8aa0];
 }
 
+/** Where whoever strikes stands as the two meet: before whom it strikes, on its own side of them; who shoots stays where it is, and who is there from one moment to the
+ * next comes out beside them, not behind, where nobody saw it (29 December 2026). */
+export function stopsAt(from: P3, to: P3, blow?: Blow | 'answer'): P3 {
+  if (blow && /^(arrow|fire|snow|beam)$/.test(blow)) return from;
+  if (blow === 'blink') return [to[0] + (from[0] < to[0] ? -0.8 : 0.8), to[1], to[2] + 0.12];
+  const away = Math.hypot(to[0] - from[0], to[2] - from[2]) || 1, near = away < 0.76 ? 0.4 : 0.75;
+  return [to[0] - ((to[0] - from[0]) / away) * near, to[1], to[2] - ((to[2] - from[2]) / away) * near];
+}
+
 /** What a Bed of this side flies into: its own cloth and wood, the other's never. */
 const bedPieces = (who: Who, n: number) => coloursOf(thing('Bed', who === 'foe' ? 1 : 0), n);
 
@@ -273,8 +282,8 @@ export class Stage {
   onReady: (() => void) | null = null;
   /** One of the largest comes and is seen close, here on the page, for so long, ms. */
   onClose: ((x: number, y: number, ms: number, yours: boolean) => void) | null = null;
-  /** The world goes up close to a point of the page within so many ms, by so much of the closest there is, and stays there. */
-  onNear: ((x: number, y: number, ms: number, much?: number) => void) | null = null;
+  /** The world goes up close to a part of the page within so many ms, by so much of the closest there is and only as far as all of that part is seen, and stays there. */
+  onNear: ((what: Box, ms: number, much?: number) => void) | null = null;
   /** And goes back. */
   onFar: (() => void) | null = null;
   /** A figure is not where it stands but so many pixels off it: carried, or gone out to strike. What hangs over it goes with it. */
@@ -548,24 +557,24 @@ export class Stage {
     if (a.weight > 0.55) this.jolts.push({ t, by: 0.5 * a.weight });
   }
 
-  /** One strikes another in its own way; without a target it swings where it stands. `ms`: until the board says what came of it. `back`: what it is struck back with. `spot`: where the blow falls, if not on who is hurt by it. */
-  strike(id: string, targets: string[], n = 1, blow: Blow = 'slash', ms = 380, back = 0, spot?: P3, stands?: number) {
+  /** One strikes another in its own way; without a target it swings where it stands. `ms`: until the board says what came of it. `back`: what it is struck back with. */
+  strike(id: string, targets: string[], n = 1, blow: Blow = 'slash', ms = 380, back = 0, stands?: number) {
     if (this.held?.id === id) this.letGo();
     const by = this.live.get(id);
     const met = targets.map((k) => this.live.get(k)).find((l) => l && l !== by);
     const hits = Math.max(MEETS[0], Math.min(MEETS[1], ms));
     const t = this.now() + Math.max(0, ms - hits); // a slow pace waits before the blow, and not in it
     if (by) {
-      by.act = { how: 'strike', at: t, lasts: hits + (stands ?? HOLD) + BACK, stands, to: spot ?? met?.a.at, from: by.let ? { at: by.let.at, size: by.let.size } : by.act && by.goes && { at: by.goes, size: by.a.size }, blow, hits };
+      by.act = { how: 'strike', at: t, lasts: hits + (stands ?? HOLD) + BACK, stands, to: met?.a.at, from: by.let ? { at: by.let.at, size: by.let.size } : by.act && by.goes && { at: by.goes, size: by.a.size }, blow, hits };
       by.let = undefined;
     }
     if (by && met) {
       const force = forceOf(n);
-      const at = spot ?? met.a.at;
+      const { at } = met.a;
       const away = Math.hypot(at[0] - by.a.at[0], at[2] - by.a.at[2]) || 1;
       this.wayOf = [(at[0] - by.a.at[0]) / away, (at[2] - by.a.at[2]) / away];
       const from: P3 = [by.a.at[0], by.a.at[1] + by.a.up + 0.62, by.a.at[2] + 0.15];
-      const to: P3 = spot ? [at[0], at[1] + 0.25, at[2]] : [at[0], at[1] + met.a.up + 0.5, at[2] + 0.1];
+      const to: P3 = [at[0], at[1] + met.a.up + 0.5, at[2] + 0.1];
       const leaves = Math.min(WIND_MS, hits * WIND); // what is shot leaves when the drawing back is done
       const fly = (what: string, over: Partial<Shot>) => this.shots.push({ fig: shot(what), from, to, born: t + leaves, lasts: hits - leaves, arc: 0.5, size: 1, spin: 0, ...over });
       if (blow === 'arrow') { fly('arrow', {}); fly('arrow', { born: t + leaves + 50, from: [from[0], from[1] + 0.12, from[2]], arc: 0.7 }); }
@@ -577,7 +586,7 @@ export class Stage {
         this.flashes.push({ at: to, born: t + hits - 12, lasts: HOLD + 100, r: 0.5 + force * 0.75, col: [1, 0.95, 0.8], a: 0.65 + force * 0.35 });
         this.sparks(to, t + hits, force);
       }
-      if (blow === 'slam' || spot) this.dust(at, t + hits, spot ? 0.4 + force * 0.6 : 0.8);
+      if (blow === 'slam') this.dust(at, t + hits, 0.8);
       for (const k of targets) if (this.live.has(k)) { this.hurt(k, n, t + hits - this.now()); this.live.get(k)!.foretold = true; }
       if (back) { // the two meet
         met.act = { how: 'strike', at: t + hits - ANSWERS, lasts: ANSWERS + HOLD + BACK, to: by.a.at, blow: 'answer', hits: ANSWERS };
@@ -686,7 +695,7 @@ export class Stage {
     const t = this.now(), whole = LAST_MS.flies + LAST_MS.still + LAST_MS.falls, flies = (ms * LAST_MS.flies) / whole, quiet = calm();
     l.down = t + (quiet ? LAST_HOLD : flies + 30);
     l.brief = !quiet;
-    l.dir = this.wayOf;
+    l.dir = [l.a.at[0] < this.places!.L.cx / U ? -1 : 1, 0]; // back into their own base: the sign of the last page stands before the lanes
     const from = ([x, , z]: P3) => Math.hypot(x - l.a.at[0], z - l.a.at[2]);
     const all = (ids: string[]) => ids.flatMap((k) => (k === id ? [] : this.live.get(k) ?? [])).sort((a, b) => from(a.a.at) - from(b.a.at));
     all(its).forEach((k, i) => { k.down = l.down! + 260 + i * 80; k.dir = this.wayOf; });
@@ -749,15 +758,24 @@ export class Stage {
 
   /** Something is about to happen there that everybody should see: the world goes up close to it. */
   near(at: P3, ms: number) {
-    if (this.places && !calm()) this.onNear?.(...this.places.cam.project([at[0], at[1] + 0.3, at[2]]), ms);
+    if (!this.places || calm()) return;
+    const [left, top] = this.places.cam.project([at[0], at[1] + 0.3, at[2]]);
+    this.onNear?.({ left, top, width: 0, height: 0 }, ms);
   }
 
-  /** The same of somebody who falls for good: where they stand, and where the blow comes down if that is elsewhere (`spot`), then from less close. */
-  nears(id: string, ms: number, spot?: P3) {
-    const at = this.live.get(id)?.a.at;
-    if (!at || !this.places || calm()) return;
-    const mid: P3 = spot ? mix(at, spot, 0.28) : at; // more to where they will lie: over the hand
-    this.onNear?.(...this.places.cam.project([mid[0], mid[1] + 0.55, mid[2]]), ms, spot ? 0.68 : 0.95);
+  /** What somebody covers on the page who stands at `at`. */
+  private covers({ fig, size, up }: Actor, at: P3): Box {
+    const { wide, high } = extentOf(fig);
+    return this.places!.round([at[0], at[1] + up, at[2]], wide * size, high * size);
+  }
+
+  /** The same of somebody who falls for good: they and whoever strikes them (`by`), as the two meet, are both seen whole. */
+  nears(id: string, ms: number, by?: string) {
+    const a = this.live.get(id)?.a, striker = by && by !== id ? this.live.get(by)?.a : undefined;
+    if (!a || !this.places || calm()) return;
+    const all = [this.covers(a, a.at)];
+    if (striker) all.push(this.covers(striker, stopsAt(striker.at, a.at, this.live.get(by!)!.act?.blow)));
+    this.onNear?.(around(...all), ms, 0.95);
   }
 
   /** A Bed breaks, and nobody wakes in it any more: its pieces fly, the whole world stands still with them in the air, and as it goes
@@ -1030,6 +1048,12 @@ export class Stage {
       let tip = 0;
       let nod = 0;
       const squash = [...(a.squash ?? [1, 1, 1])];
+      /** So far down it lies, 0 to 1: over the way it was struck and along its lane, on the ground. Across, a body was longer than a lane is wide, and hung over its edge (29 December 2026). */
+      const lays = (g: number) => {
+        tip = (l.dir[0] < 0 ? 1 : -1) * g * 84;
+        yaw *= 1 - 0.86 * g;
+        up = a.up * (1 - g) + ((extentOf(fig).thick / 2 + 1) / U) * size * Math.sin((g * 84 * Math.PI) / 180);
+      };
       const moving = t - l.moved < l.takes;
       if (moving && t >= l.moved && a.as !== 'thing') { how = 'walk'; up += Math.abs(Math.sin((t - l.moved) / 48)) * 0.06; }
       const age = t - l.born;
@@ -1083,7 +1107,7 @@ export class Stage {
         const k = (t - l.gone) / (a.as === 'thing' ? BREAKS : fallsFor(this.pace));
         if (k >= 1) { this.live.delete(id); continue; }
         if (l.leaves) up += l.leaves === 'up' ? k * k * 1.8 : -ease(k) * 1.5;
-        else if (a.as !== 'thing' && l.down === undefined) tip = Math.min(1, k / LIES) ** 2 * 84 * (l.dir[0] < 0 ? 1 : -1); // over, the way it was struck; or it lies there already
+        else if (a.as !== 'thing' && l.down === undefined) lays(Math.min(1, k / LIES) ** 2); // or it lies there already
         if (l.leaves !== 'down') fade = Math.min(fade, a.as === 'thing' ? 1 - k : l.killed && t < l.down! + TOPPLES ? 1 : (1 - k) / (1 - LIES)); // not before it lies there
       }
       if (l.act) {
@@ -1105,7 +1129,7 @@ export class Stage {
             const starts = from?.at ?? home;
             const away = Math.hypot(to[0] - starts[0], to[2] - starts[2]) || 1;
             const way: P3 = [(to[0] - starts[0]) / away, 0, (to[2] - starts[2]) / away];
-            const stop: P3 = away < 0.76 ? [to[0] - way[0] * 0.4, to[1], to[2] - way[2] * 0.4] : [to[0] - way[0] * 0.75, to[1], to[2] - way[2] * 0.75];
+            const stop = stopsAt(blow === 'blink' ? home : starts, to, blow);
             const drawn = (far: number): P3 => [starts[0] - way[0] * far * ease(w), starts[1], starts[2] - way[2] * far * ease(w)];
             /** Back by `far`, then there faster and faster, held, and home. */
             const go = (far: number, power = 2.4) => { at = met ? mix(stop, home, back) : mix(drawn(far), stop, g ** power); };
@@ -1164,11 +1188,7 @@ export class Stage {
         if (a.as !== 'thing') tip += (l.dir[0] < 0 ? 1 : -1) * gives * (4 + l.force * 14);
         press(squash, (since < HOLD ? 1 : 1 - k) * l.force * 0.14);
       }
-      if (l.down) { // falls slowly at first, and stays
-        const k = Math.min(1, Math.max(0, (t - l.down) / (l.killed ? TOPPLES : SINKS)));
-        tip = (l.dir[0] < 0 ? 1 : -1) * (k ** 2.2) * 84;
-        up *= 1 - k;
-      }
+      if (l.down) lays(Math.min(1, Math.max(0, (t - l.down) / (l.killed ? TOPPLES : SINKS))) ** 2.2); // slowly at first, and stays
       const joy = l.cheers === undefined ? -1 : (t - l.cheers) / 340;
       if (joy >= 0 && how === 'sit') how = 'stand';
       if (joy >= 0 && joy < 4 && !calm()) up += Math.abs(Math.sin(joy * Math.PI)) * (0.42 - a.weight * 0.16);

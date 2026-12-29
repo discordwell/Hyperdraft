@@ -36,7 +36,9 @@
 @media (prefers-reduced-motion: reduce) { .pk-foil { display: none; } }
 @keyframes pk-foil { 0%, 60% { transform: translateX(-62%); } 96%, 100% { transform: translateX(62%); } }
 @keyframes pk-foil-held { from { transform: translateX(-24%); } to { transform: translateX(26%); } }
-.pk-back { display: block; width: 100%; height: auto; border-radius: 4.6% / 3.3%; }
+/* The back of the cards: a painting of the game's own, six Prize cards round the ring of a court. The same everywhere a back is seen, the frame's too. */
+.pk-back { display: block; width: 100%; aspect-ratio: 63 / 88; border-radius: 4.6% / 3.3%; background: center / 100% 100% url('./back.webp') #15309a; }
+:is(.pk-prizes, .pk-their-hand, .pk-piles, .pk-taken, .pk-told, .pk-spot, .pk-passes) .pk-back { background-image: url('./back-small.webp'); }
 
 /* ---- energy */
 .pk-bead { --size: calc(22 * var(--u)); position: relative; display: inline-grid; place-items: center; flex: none; width: var(--size); height: var(--size); border-radius: 50%; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--bead) 45%, #fff) 0 12%, var(--bead) 52%, color-mix(in srgb, var(--bead) 72%, #000)); box-shadow: 0 0 0 calc(1.6 * var(--u)) #fff, 0 2px 4px rgb(10 20 40 / .45); color: #fff; }
@@ -126,7 +128,7 @@
 .pk-hp-bar i[data-more] { background: #8fe0ab; animation: pk-pulse .5s ease-in-out infinite alternate; }
 .pk-hp[data-change=bad] .pk-hp-bar i[data-cut] { animation: pk-pulse .5s ease-in-out infinite alternate; }
 .pk-worth { display: flex; gap: calc(2 * var(--u)); }
-.pk-worth i { width: calc(8 * var(--u)); height: calc(12 * var(--u)); border-radius: 1.5px; background: linear-gradient(#e23c2f 46%, #17274a 46% 54%, #f7f5ee 54%); box-shadow: 0 0 0 1.5px #1c3f86; }
+.pk-worth i { width: calc(8 * var(--u)); height: calc(12 * var(--u)); border-radius: 1.5px; background: radial-gradient(circle at 50% 50%, #ffcf45 0 26%, transparent 31%), linear-gradient(#2350c4, #15309a); box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.3px #15309a; }
 .pk-active[data-side=you] > .pk-hp { right: 9%; }
 .pk-active[data-side=foe] > .pk-hp { left: 9%; }
 .pk-active > .pk-hp { bottom: calc(100% + 8 * var(--u)); height: calc(46 * var(--u)); border-radius: calc(23 * var(--u)); padding: 0 calc(16 * var(--u)); gap: calc(12 * var(--u)); }
@@ -312,7 +314,8 @@
 
 /* ---- your hand and what this turn still allows */
 .pk-hand { position: absolute; left: calc(50% - 834 * var(--u)); width: calc(1376 * var(--u)); bottom: calc(10 * var(--u)); z-index: 6; }
-.pk-more { position: absolute; left: calc(50% + var(--x)); bottom: calc(168 * var(--u)); z-index: 30; translate: -70% 0; padding: calc(3 * var(--u)) calc(11 * var(--u)) calc(4 * var(--u)); border-radius: calc(17 * var(--u)); background: var(--t-can); color: var(--edge); box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 calc(3 * var(--u)) calc(9 * var(--u)) rgb(20 35 60 / .4); font-size: max(13px, calc(24 * var(--u))); font-weight: 900; line-height: 1.1; animation: pk-pop .3s .5s cubic-bezier(.3, 1.8, .5, 1) backwards; }
+.pk-dealt-more { position: absolute; left: calc(50% + var(--x) + 14 * var(--u)); bottom: calc(74 * var(--u)); z-index: 30; display: flex; align-items: center; gap: calc(7 * var(--u)); padding: calc(6 * var(--u)) calc(13 * var(--u)) calc(6 * var(--u)) calc(8 * var(--u)); border-radius: calc(14 * var(--u)); background: var(--edge); color: #fff; box-shadow: 0 calc(3 * var(--u)) calc(9 * var(--u)) rgb(20 35 60 / .4); font-size: max(14px, calc(26 * var(--u))); font-weight: 900; line-height: 1; animation: pk-pop .3s .5s cubic-bezier(.3, 1.8, .5, 1) backwards; }
+.pk-dealt-more .pk-back { width: max(15px, calc(28 * var(--u))); }
 .pk-plays { position: absolute; left: calc(803 * var(--u)); top: calc(424 * var(--u)); z-index: 4; box-sizing: border-box; width: calc(122 * var(--u)); aspect-ratio: 63 / 88; border: calc(4 * var(--u)) solid var(--t-can); border-radius: calc(12 * var(--u)); background: rgb(255 240 170 / .42); box-shadow: 0 0 calc(18 * var(--u)) calc(4 * var(--u)) var(--t-can); pointer-events: none; animation: pk-pop .2s cubic-bezier(.3, 1.6, .5, 1), pk-pulse .7s .2s ease-in-out infinite alternate; }
 .pk-plays[data-aimed] { animation: none; background: rgb(255 230 120 / .7); }
 .pk-hand-mid { position: absolute; left: 50%; top: 40%; width: 2px; height: 2px; }
@@ -417,7 +420,7 @@
 .pk-spread-card:is([data-aimed], [data-chosen], [data-held])::after { opacity: 1; box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(7 * var(--u)) var(--t-accent), 0 8px 26px rgb(20 35 60 / .5); }
 .pk-spread-card[data-no] { filter: saturate(.4) brightness(.6); }
 .pk-spread-card[data-fan]:not([data-read]) { z-index: auto; } /* the mark and the count are at the left, and the next one lies over the right */
-@media (min-width: 701px) { .pk-spread[data-rows='1'] .pk-spread-card[data-fan=next] { margin-left: calc(-.34 * var(--card) * var(--u)); } }
+@media (min-width: 701px) { .pk-spread[data-rows='1'][data-n=many] .pk-spread-card[data-fan=next] { margin-left: calc(-.34 * var(--card) * var(--u)); } } /* where there is room each lies whole */
 @media (max-width: 700px) { .pk-spread[data-n=few] .pk-spread-card[data-fan=next] { margin-left: -34px; } }
 .pk-spread[data-gives] .pk-spread-card { touch-action: none; }
 .pk-spread[data-gives] .pk-spread-card[data-can=use]::after { box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can); opacity: 1; }
@@ -432,6 +435,10 @@
   .t-table[data-game] .pk-spread.t-stuff.t-large { padding: 0; border-width: clamp(4px, calc(9 * var(--u)), 9px); }
   .pk-see { display: none; } /* nothing is hidden */
   .pk[data-tray] .pk-hand { width: calc(302 * var(--u)); --t-card-w: calc(112 * var(--u)); }
+  /* the only one that fits is taken where a turn is ended, too */
+  .pk-spread-head .pk-yes { display: none; }
+  .pk[data-tray] .pk-end:has(.t-yes) { z-index: 26; } .pk[data-tray] .pk-end .t-controls:has(.t-yes) .t-end { display: none; }
+  .pk[data-tray] .pk-end .t-controls .t-yes { flex: 1; min-width: 0; padding: 0 8px; background: #ffcb1f; color: #1b2b45; font-size: max(16px, calc(22 * var(--u))); font-weight: 800; }
   .pk[data-tray] .pk-hand .t-hand-card { transition: none; } /* the frame takes each there from where it lay: with a way of their own besides they ran together */
   /* What is chosen is taken where a turn is ended, as everything else is. */
   .pk-spread:not([data-stops]) .pk-spread-head .t-main:not(.pk-yes) { display: none; }
@@ -582,7 +589,7 @@
 }
 /* Yours does its work in the middle, where you let it go. */
 .t-table[data-game=pokemon]:has(.pk[data-turn=you]) .t-announce-card { left: 50%; right: auto; top: 47%; bottom: auto; width: min(230px, 42vw, 40dvh) !important; translate: -50% -50%; }
-[data-game=pokemon] .t-back { aspect-ratio: 63 / 88; background: center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 63 88%22%3E%3Crect width=%2263%22 height=%2288%22 rx=%223.2%22 fill=%22%231c3f86%22/%3E%3Crect x=%223.5%22 y=%223.5%22 width=%2256%22 height=%2281%22 rx=%222%22 fill=%22%232d62b8%22/%3E%3Cpath d=%22M3.5 60C18 50 18 34 31.5 30S52 12 59.5 8v32C48 46 45 60 31.5 64S12 78 3.5 82Z%22 fill=%22%234c86d9%22 opacity=%22.7%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 1 30 0Z%22 fill=%22%23e23c2f%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 0 30 0Z%22 fill=%22%23f7f5ee%22/%3E%3Cpath d=%22M16.5 44h30%22 stroke=%22%2317274a%22 stroke-width=%223%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%2215%22 fill=%22none%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%224.6%22 fill=%22%23f7f5ee%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3C/svg%3E"); }
+[data-game=pokemon] .t-back { aspect-ratio: 63 / 88; background: center / 100% 100% url('./back.webp') #15309a; }
 [data-game=pokemon] .t-back .t-face-in { visibility: hidden; }
 [data-game=pokemon] .t-line path, [data-game=pokemon] .t-line circle { stroke-width: 4; }
 /* Over nothing that would take it the thread is thin and pale and ends in no knob: over their Pokémon an Energy had the same one as over yours (2026-12-29). */
@@ -609,7 +616,8 @@
 
 /* ---- a phone: their Bench, the two in front side by side, your Bench, your hand */
 @media (max-width: 700px) {
-  .pk-plays { display: none; } .pk-more { bottom: calc(112 * var(--p)); translate: -100% 0; } /* a finger has the button that says "Play" */
+  .pk[data-tray] .pk-end .t-yes { display: none; } /* it stands in the tray */
+  .pk-plays { display: none; } .pk-dealt-more { left: auto; right: calc(6 * var(--p)); bottom: calc(118 * var(--p)); } /* a finger has the button that says "Play" */
   .pk { --p: min(calc(100vw / 390), calc((100dvh - 44px) / 800)); --u: calc(.62 * var(--p)); --t-card-w: calc(87 * var(--p)); --A: calc(172 * var(--p)); }
   .pk-field { inset: 0; width: calc(390 * var(--p)); height: 100%; left: 50%; margin-left: calc(-195 * var(--p)); }
   .pk-front { top: calc(204 * var(--p)); }
@@ -758,14 +766,15 @@
   .pk-once { gap: 10px; min-height: 32px; }
   .pk-once > span { width: 32px; height: 32px; } .pk-once > span:first-child .pk-bead { --size: 31px; }
   .pk-end .t-controls { gap: 8px; }
-  .pk-end .t-controls .t-button { min-height: 50px; padding: 0 10px; border-radius: 14px; font-size: 15px; }
+  .pk-end .t-controls .t-button { height: 50px; min-height: 50px; overflow: hidden; padding: 0 10px; border-radius: 14px; font-size: 15px; }
   .pk-end .t-controls .t-end { min-width: 0; font-size: 18px; line-height: 1.05; }
   .pk-end .t-controls :is(.pk-use, .t-end[data-lays], .t-yes) { padding: 0 6px; font-size: 15px; }
   .pk-end .t-undo { padding: 0; } .pk-end .t-undo > span { font-size: 22px; line-height: .9; }
-  .pk-price { gap: 4px; padding: 2px 4px 2px 9px; border-radius: 15px; font-size: 18px; } .pk-price .pk-bead { --size: 22px; }
+  .pk-price { left: auto; right: 0; gap: 4px; padding: 2px 4px 2px 9px; border-radius: 15px; font-size: 18px; translate: none; } .pk-price .pk-bead { --size: 22px; }
   .pk-hand { width: calc(100vw - 236px); left: 10px; }
-  .pk-piles { top: calc(378 * var(--u)); }
-  .pk-end .t-undo { width: 58px; }
+  .pk-piles { top: calc(396 * var(--u)); } .pk-piles[data-who=you] { left: calc(-72 * var(--u)); } .pk-piles[data-who=foe] { right: calc(-72 * var(--u)); } /* on the free edge: they covered the fifth of the Bench */
+  .pk-end .t-undo { width: 62px; line-height: 1.05; } .pk-end .t-undo[data-back] { font-size: 13px; }
+  .pk .pk-end .t-controls.t-controls .t-end[data-lays], .pk:has(.pk-spread[data-marked]) .pk-end .t-controls .t-end.t-end { font-size: 17px; }
   .pk-strike-name { font-size: calc(30 * var(--u)); } .pk-strike-name[data-long] { font-size: calc(27 * var(--u)); }
   .pk-power b { font-size: calc(27 * var(--u)); }
   /* what is read is never smaller than 11 px, a question not than 14 */
@@ -773,12 +782,16 @@
   .pk-asked[data-big] { max-width: 430px; padding: 13px 18px; border-radius: 17px; } .pk-asked[data-big] strong { font-size: 17px; }
   .pk-asked .t-button, .pk-asked[data-big] .t-button { min-height: 42px; padding: 0 16px; border-radius: 21px; font-size: 15px; }
   .pk-benched .pk-hp { height: 14px; padding: 0 4px; gap: 3px; } .pk-benched .pk-hp b { min-width: 0; font-size: 12px; } .pk-benched .pk-hp em { font-size: 11px; } .pk-benched .pk-hp:is([data-change], :has(em)) :is(.pk-hp-bar, .pk-worth) { display: none; }
-  .pk-worth i { width: 4px; height: 7px; box-shadow: 0 0 0 1px #1c3f86; }
+  .pk-worth i { width: 4px; height: 7px; box-shadow: 0 0 0 1px #15309a; }
   .pk-piles .t-pile-count, .pk-their-hand b { min-width: 0; height: auto; padding: 1px 5px; font-size: 11px; line-height: 1.2; }
   .pk-sign { width: 74px; } .pk-sign .t-painting { height: 26px; } .pk-sign span { padding: 0 2px 2px; font-size: 9.5px; line-height: 1; }
   .pk-ability { min-height: 14px; font-size: 9.5px; }
   .pk-heap.pk-heap.pk-heap { padding: 0 5px; font-size: 12px; }
-  .pk-spread, .pk-spread[data-rows] { left: calc(50% - 30px); height: 124px; max-width: 486px; } /* between the hand and Undo */ .pk-spread-head { height: 40px; gap: 8px; } .pk-spread-head strong { font-size: 14px; } .pk-spread-head small { font-size: 11px; }
+  .pk-spread, .pk-spread[data-rows] { left: calc(50% - 30px); height: 126px; max-width: 486px; } /* between the hand and Undo */
+  .pk-spread-head { height: 42px; gap: 8px; } .pk-spread-head > span:not(.pk-spread-by) { display: grid; flex: 1 1 0; gap: 0; min-width: 190px; white-space: normal; } .pk-spread-head strong { order: 0; font-size: 13.5px; line-height: 1.06; text-wrap: balance; } .pk-spread-head small { order: -1; font-size: 10.5px; line-height: 1; }
+  .pk-spread-cards { padding-block: 4px; } .pk-spread, .pk-spread[data-rows] { --card: 116; }
+  .pk-benched .pk-less { --hit: 34px; left: auto; right: 50%; bottom: -25px; translate: 50% 0; } .pk-benched .pk-gives ~ .pk-less { right: auto; left: -10%; translate: none; } .pk-benched .pk-gives ~ .pk-more { left: auto; right: -10%; translate: none; } /* off the card: a second tap on it met the minus */
+  .pk-hand[data-many] { --t-card-w: calc(134 * var(--u)); } /* ten beside each other, each with its own rim */
   .pk-spread-head .t-button { min-height: 34px; padding: 0 13px; font-size: 14px; }
 }
 
@@ -846,7 +859,7 @@
 .pk-told-lies i { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--c); color: #fff; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgb(0 0 0 / .45); }
 .pk-told-lies i[data-mark] { border-radius: 24%; background: #1b2b45; }
 .pk-told-lies svg { width: 74%; height: 74%; }
-.pk-told-worth { gap: 3px; } .pk-told-worth i { width: 13px; height: 19px; border-radius: 1.5px; background: linear-gradient(#e23c2f 46%, #17274a 46% 54%, #f7f5ee 54%); box-shadow: 0 0 0 1.5px #1c3f86; }
+.pk-told-worth { gap: 3px; } .pk-told-worth i { width: 13px; height: 19px; border-radius: 1.5px; background: radial-gradient(circle at 50% 50%, #ffcf45 0 26%, transparent 31%), linear-gradient(#2350c4, #15309a); box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.3px #15309a; }
 .pk-told-waits { width: 24px; height: 24px; box-sizing: border-box; border: 3px dashed #7d8796; border-radius: 50%; background: rgb(27 43 69 / .12); }
 .pk-told-once { width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #d8652f; box-shadow: 0 0 0 1px rgb(27 43 69 / .25), 0 1px 4px rgb(20 35 60 / .35); }
 .pk-told-once svg { width: 62%; } .pk-told-once .pk-bead { --size: 28px; }
