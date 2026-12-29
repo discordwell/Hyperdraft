@@ -390,6 +390,8 @@
 .pk-less:hover i { background: var(--t-can); }
 .pk-mon .pk-gives { left: 0; right: 0; bottom: 14%; justify-content: center; } /* on the picture, clear of the Ability, the attacks and the Energy */
 .pk-active .pk-gives { bottom: auto; top: 43%; translate: 0 -50%; }
+.pk-gives-from { position: absolute; inset: 0; z-index: 4; padding: 0; border: 0; border-radius: 4.6% / 3.3%; background: none; box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-can); cursor: pointer; }
+.pk-gives-from:hover { background: rgb(255 255 255 / .18); }
 .pk-gives ~ .pk-less { right: auto; left: -6%; }
 .pk-gives ~ .pk-more { left: auto; right: -6%; }
 .pk-active .pk-gives ~ .pk-less { left: 16%; bottom: auto; top: 43%; translate: 0 -50%; }
@@ -772,7 +774,7 @@
   .pk-end .t-undo { padding: 0; } .pk-end .t-undo > span { font-size: 22px; line-height: .9; }
   .pk-price { left: auto; right: 0; gap: 4px; padding: 2px 4px 2px 9px; border-radius: 15px; font-size: 18px; translate: none; } .pk-price .pk-bead { --size: 22px; }
   .pk-hand { width: calc(100vw - 236px); left: 10px; }
-  .pk-piles { top: calc(396 * var(--u)); } .pk-piles[data-who=you] { left: calc(-72 * var(--u)); } .pk-piles[data-who=foe] { right: calc(-72 * var(--u)); } /* on the free edge: they covered the fifth of the Bench */
+  .pk-piles { top: calc(346 * var(--u)); } .pk-piles[data-who=you] { left: calc(-72 * var(--u)); } .pk-piles[data-who=foe] { right: calc(-72 * var(--u)); } /* on the free edge: they covered the fifth of the Bench */
   .pk-end .t-undo { width: 62px; line-height: 1.05; } .pk-end .t-undo[data-back] { font-size: 13px; }
   .pk .pk-end .t-controls.t-controls .t-end[data-lays], .pk:has(.pk-spread[data-marked]) .pk-end .t-controls .t-end.t-end { font-size: 17px; }
   .pk-strike-name { font-size: calc(30 * var(--u)); } .pk-strike-name[data-long] { font-size: calc(27 * var(--u)); }
@@ -874,3 +876,6 @@
 .pk-told .pk-coin { width: 27px; height: 27px; animation: none; } .pk-told .pk-coin:not([data-heads]) { transform: rotateX(180deg); }
 .pk-told .pk-coin-side { filter: none; }
 .pk-told-use { gap: 4px; padding: 3px 8px 3px 4px; margin: 0 6px 0 0; } .pk-told-use .pk-bead { --size: 21px; } .pk-told-use b { margin-left: 3px; font-size: 19px; }
+
+/* "Attack once more" lay on the hand of a phone held sideways, and on the Prize cards of one held upright (2026-12-29). */
+@media (max-width: 700px), (max-height: 500px) { .pk-asked[data-said] { display: none; } }
