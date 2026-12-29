@@ -20,6 +20,32 @@ export function sizeOf(card: Card | undefined): { w: number; h: number } {
   return { w: (cut.box ? (cut.tall * cut.box[2]) / cut.box[3] : cut.tall) * g, h: cut.tall * g };
 }
 
+export interface Heart { x: number; y: number; deep: number }
+const hearts = new Map<string, Heart>();
+/** Its breast: where a figure is broadest above its feet, in parts of its picture, and how far it is from there to its edge, as it stands. The middle of the picture of a lizard with a long tail, or of a woman
+ *  who holds up a hand, is bare cloth, and every blow at her fell beside her (a filmer, 2026-12-29). */
+export function heartOf(card: Card | undefined): Heart {
+  const name = card?.token ? `token:${card.name}` : card?.name ?? '', { d, box } = (outlines as unknown as Record<string, Cut>)[name] ?? {}, high = sizeOf(card).h;
+  if (!d || !box) return { x: 0.5, y: 0.45, deep: high * 0.4 };
+  let heart = hearts.get(name);
+  if (!heart) {
+    const rings = d.split('Z').filter(Boolean).map((ring) => ring.slice(1).split('L').map((p) => p.trim().split(/[ ,]+/).map(Number))), edges = rings.flatMap((ring) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]]));
+    heart = { x: 0.5, y: 0.45, deep: 0 };
+    for (let j = 4; j <= 18; j++) for (let i = 1; i < 30; i++) {
+      const px = box[0] + (box[2] * i) / 30, py = box[1] + (box[3] * j) / 30;
+      let within = false, near = Infinity;
+      for (const [[ax, ay], [bx, by]] of edges) {
+        if (ay > py !== by > py && px < ax + ((py - ay) / (by - ay)) * (bx - ax)) within = !within;
+        const t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+        near = Math.min(near, Math.hypot(px - ax - t * (bx - ax), py - ay - t * (by - ay)));
+      }
+      if (within && near / box[3] > heart.deep) heart = { x: i / 30, y: j / 30, deep: near / box[3] };
+    }
+    hearts.set(name, heart);
+  }
+  return { ...heart, deep: heart.deep * high };
+}
+
 /** The colours of each served deck, first the one it leans on. */
 const DECKS: Record<string, Dye[]> = {
   mono_red_netdeck: ['R'], golgari_midrange_netdeck: ['B', 'G'], simic_ouroboroid_netdeck: ['G', 'U'], sc32_2026_02_03_1st_mono_green_landfall_netdeck: ['G'],
