@@ -144,6 +144,24 @@ def _numbers(part: Any, cards: dict[str, Any], unsaid: frozenset[str], path: str
     return {path: part}
 
 
+def _named(v: Any) -> Optional[list[dict[str, Any]]]:
+    """Things with a name of their own on a card: its attacks, what it wears."""
+    of = [v] if isinstance(v, dict) else v if isinstance(v, (list, tuple)) else []
+    return list(of) if of and all(isinstance(x, dict) and isinstance(x.get("name"), str) for x in of) else None
+
+
+def _change(key: str, was: Any, now: Any) -> str:
+    """One fact of a card before and after. Of things with a name only that is told, and what changed of them: a Pokémon's attacks were told whole,
+    texts and all, each time an Energy came to it (1,100 letters, 2026-12-29)."""
+    word, a, b = key.replace("_", " "), _named(was), _named(now)
+    if a and b and [x["name"] for x in a] == [x["name"] for x in b]:
+        return "; ".join(f"{y['name']}: " + ", ".join(f"{k.replace('_', ' ')} {value(x.get(k))} -> {value(v)}" for k, v in y.items() if x.get(k) != v and k not in NOT_FACTS)
+                         for x, y in zip(a, b) if x != y)
+    if (a or b) and (a or not was) and (b or not now):
+        return f"{word} {', '.join(x['name'] for x in a or ()) or 'none'} -> {', '.join(x['name'] for x in b or ()) or 'none'}"
+    return f"{word} {value(was)} -> {value(now)}"
+
+
 def changes(before: dict[str, Any], after: dict[str, Any], unsaid: frozenset[str] = frozenset()) -> list[str]:
     """What is different between two boards of one side, in words: numbers, then cards that moved or changed. Nothing of the
     keys in ``unsaid``."""
@@ -163,8 +181,7 @@ def changes(before: dict[str, Any], after: dict[str, Any], unsaid: frozenset[str
         elif old.get(id_) != new.get(id_):
             said.append(f"[{short(id_)}] {name}: {old.get(id_, 'new')} -> {new.get(id_, 'out of sight')}")
         elif isinstance(a, dict) and isinstance(b, dict) and not _is_unsure(b) and a != b:
-            diffs = [f"{k.replace('_', ' ')} {value(a.get(k))} -> {value(v)}" for k, v in b.items()
-                     if k not in NOT_FACTS and k not in unsaid and a.get(k) != v]
+            diffs = [_change(k, a.get(k), v) for k, v in b.items() if k not in NOT_FACTS and k not in unsaid and a.get(k) != v]
             if diffs:
                 said.append(f"[{short(id_)}] {name}: " + ", ".join(diffs))
     return said
