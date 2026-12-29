@@ -70,6 +70,8 @@ interface Drawn {
   n: number | null;
   /** Nothing of it stays where it lands. */
   spent?: boolean;
+  /** How high it is before that, in px: within the card it falls on, so that one still sees who is hit, with its name and its strength (for 0.4 s both fighters had been two heaps of figures and shards; 2026-12-29). */
+  high: number;
   /** How large it is drawn; ms until it lands, and of those how many it is in the air. */
   size: number;
   late: number;
@@ -128,7 +130,8 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
     // Several who come for a player at once are one blow to them: its light, its sound and its weight are of all together.
     const life = hits.map(([, to]) => to).find((to) => !card(to)), much = hits.reduce((sum, [, to, n]) => sum + (to === life ? n : 0), 0), row = life ? rowOf(coming?.beats ?? [], beats.length - 1, life) : { nth: 0, of: 1 };
     const left = beat.set?.[`${life === board.you.id ? 'you' : 'foe'}.life`]; // the board still has what it was
-    const struckAt = life ? comesOut(life, last ? wind * 0.8 : Math.min(150, wind * 0.9), felt, much, last, typeof left === 'number' ? left : lifeOf(life) - much) : null, hard = hardOf(much, (typeof left === 'number' ? left : 20) + much);
+    const hard = hardOf(much, (typeof left === 'number' ? left : 20) + much);
+    if (life) comesOut(life, last ? wind * 0.8 : Math.min(150, wind * 0.9), felt, much, last, typeof left === 'number' ? left : lifeOf(life) - much);
     if (life && !last && hard === 'maim') say('rush', { after: Math.max(0, lands - 260) / 1000 });
     if (life && !last && row.nth === row.of - 1) out.goes(felt + stands(much));
     draw(hits.flatMap(([from, to, one], nth) => {
@@ -139,8 +142,8 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
       // A row of like blows climbs to its end: seven for 3 had been one noise seven times (2026-12-29).
       else if (whom || !last) say(!whom ? { nick: 'graze', hurt: 'hit', maim: 'slam' }[hard] : dies ? weigh(n, true) : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan: pan(b.x), pitch: whom ? 0 : climbs(row.nth, row.of), gain: Math.min(2, n * 0.4 - 1.5) + (whom || row.of < 3 ? 0 : (row.nth / (row.of - 1)) * 2.5) });
       if (last && !whom && !again) { broke.current = true; say('slam', { after: lands / 1000, pan: pan(b.x), gain: 2 }); say('breaks', { after: felt / 1000, pan: pan(b.x) }); } // the last blow is one
-      const mine: Omit<Drawn, 'key'>[] = whom || way === 'throw' ? [{ mark, x: b.x, y: b.y, from: way === 'throw' ? a : null, n: whom ? n : null /* a life says itself what it loses */, spent: !whom, size: Math.min(1.5, 0.8 + n * 0.09), late: lands, flew: lands - wind }] : [];
-      if (!whom && !again && (last || hard === 'maim' || n >= 4)) mine.push({ mark: 'smash', x: b.x, y: b.y, from: null, n: null, size: last ? (struckAt ? 1.6 : 0.8) : 0.7 + Math.min(0.6, n * 0.07), late: lands, flew: 0 });
+      const mine: Omit<Drawn, 'key'>[] = whom || way === 'throw' ? [{ mark, x: b.x, y: b.y, from: way === 'throw' ? a : null, n: whom ? n : null /* a life says itself what it loses */, spent: !whom, high: whom ? b.h * 0.72 : b.h * 0.8, size: whom ? Math.min(1.15, 0.86 + n * 0.05) : Math.min(1.5, 0.8 + n * 0.09), late: lands, flew: lands - wind }] : [];
+      if (!whom && !again && (last || hard === 'maim' || n >= 4)) mine.push({ mark: 'smash', x: b.x, y: b.y, from: null, n: null, high: b.h, size: last ? 1.1 : 0.7 + Math.min(0.4, n * 0.05), late: lands, flew: 0 });
       if (!a || still()) return mine;
       if (!whom && !again) startles(el(`thing:${to}`), b.x - a.x, n, felt, last);
       const thing = el(`thing:${from}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1;
@@ -154,7 +157,7 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
       }
       if (again) return mine;
       const hit = out.body(to) ?? el(`thing:${to}`)?.querySelector<HTMLElement>('.mx-unit-in, .mx-life');
-      flares(hit, lands, felt, 1.5 + Math.min(0.9, n * 0.12));
+      flares(hit, lands, felt, whom ? 1.2 + Math.min(0.3, n * 0.05) : 1.5 + Math.min(0.9, n * 0.12));
       gives(hit, dx, dy, n * (whom ? 0.8 : 1.6) - (whom ? 0 : 1.4), { after: felt, turn: whom ? 0.6 : 1 });
       bits.current?.add(burst(scrap, { x: b.x, y: b.y, ...(whom && { dx, dy }), n: last && !whom ? 60 : Math.min(30, 3 + n * 2.4 + (dies ? 8 : 0)), speed: last && !whom ? 1150 : 280 + Math.min(620, n * 80), colours: whom ? paper(to) : ['#fff6e2', '#d5302c', '#f2b632'], after: felt - 15, size: 0.8 + Math.min(0.7, n * 0.08), falls: 1300 }));
       return mine;
@@ -261,12 +264,38 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
     }
     if (does === 'burn' && ends) jolts(lying(), dx, dy, 12, lands, false);
     if (lit && from) bits.current?.add(bolt({ from: springs(item ? { x: from.x, y: from.y - from.h * 0.2 /* out of its painting */ } : from, first, top.by, own.current!.getBoundingClientRect()), to: hits.map((t) => lay(t)!), lands, much: Number(top.text.match(/(\d+) damage/)?.[1] ?? 2), last: ends, glow: glowOf(spell) }));
-    else if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...lay(t)!, spent: !card(t), from: does === 'burn' ? from : null, n: null, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
+    else if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...lay(t)!, spent: !card(t), from: does === 'burn' ? from : null, n: null, high: lay(t)!.h * 0.8, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
     onTime(own.current?.parentElement);
     return () => [strikes, ...gone].forEach((a) => a?.cancel()); // from there the frame takes it to its pile
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
+
+  // Whom an ability of theirs goes for is chosen: the line shoots out to them, and they feel it. It had lain there for a second and a half, thin and silent, and then a card was suddenly gone (2026-12-29).
+  const top = board.stack[0], goesFor = !lookingBack && !table.yours && top?.by === 'foe' && top.kind !== 'spell' && top.card && top.targets.some((t) => t !== top.card) ? top : null;
+  useLayoutEffect(() => {
+    if (!goesFor) return;
+    const from = lay(goesFor.card!), hit = goesFor.targets.filter((t) => t !== goesFor.card && lay(t)), home = own.current?.getBoundingClientRect();
+    if (!from || !home || !hit.length) return;
+    say('swing', { pan: pan(from.x), gain: 2 });
+    say('aim', { after: 0.17, pan: pan(lay(hit[0])!.x), gain: 4 });
+    if (still()) return;
+    const frame = requestAnimationFrame(() => {
+      for (const line of document.querySelectorAll<SVGElement>('.t-line[data-quiet]')) {
+        const at = `${home.left + from.x}px ${home.top + from.y}px`;
+        line.animate?.([{ clipPath: `circle(0px at ${at})` }, { clipPath: `circle(${Math.hypot(home.width, home.height)}px at ${at})` }], { duration: 420, easing: 'cubic-bezier(.5,0,.8,.6)' });
+      }
+    });
+    for (const t of hit) {
+      const to = lay(t)!, body = el(`thing:${t}`)?.querySelector<HTMLElement>('.mx-unit-in, .mx-life');
+      gives(body, to.x - from.x, to.y - from.y, 1.6, { after: 170, turn: 0.5 });
+      flares(body, 170, 300, 1.35);
+      bits.current?.add([ring(to.x, to.y, Math.max(to.w, to.h) * 0.62, '#d5302c', 170, 340)]);
+    }
+    return () => cancelAnimationFrame(frame);
+    // Once for each.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goesFor?.id]);
 
   // Who is brought back out of a graveyard is held up like whoever comes by a spell, and rises out of its pile to there.
   useLayoutEffect(() => {
@@ -409,7 +438,7 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
   const { over, steps } = table;
   useEffect(() => {
     if (!over || !lost) return;
-    const id = board[lost].id, hits = (steps[steps.length - 1]?.beats ?? []).flatMap((b) => ((b as { blows?: Hit[] }).blows ?? []).filter(([, to]) => to === id)), by = [...hits].sort((a, b) => b[2] - a[2]).find(([who]) => el(`thing:${who}`));
+    const id = board[lost].id, hitIn = (n: number) => (steps[n]?.beats ?? []).flatMap((b) => ((b as { blows?: Hit[] }).blows ?? []).filter(([, to]) => to === id)), hits = [1, 2, 3, 4].map((back) => hitIn(steps.length - back)).find((some) => some.length) ?? [], by = [...hits].sort((a, b) => b[2] - a[2]).find(([who]) => el(`thing:${who}`));
     const timer = setTimeout(() => {
       const at = by && lay(by[0]);
       veil.current?.style.setProperty('--at', at ? `${at.x}px ${at.y}px` : '-40% 50%');
@@ -429,7 +458,7 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
     if (none && at) { // an ability took the last of it, and nobody struck: it breaks no less for that
       say('slam', { after: 0.17, pan: pan(at.x), gain: 1 });
       say('breaks', { after: 0.25, pan: pan(at.x) });
-      draw([{ mark: 'smash', x: at.x, y: at.y, from: null, n: null, size: 1.5, late: 190, flew: 0 }]);
+      draw([{ mark: 'smash', x: at.x, y: at.y, from: null, n: null, high: at.h, size: 1.1, late: 190, flew: 0 }]);
       if (!still()) {
         startles(el(`thing:${side.id}`), lost === 'foe' ? 1 : -1, 12, 190, true);
         jolts(lying(), 0, lost === 'foe' ? -1 : 1, 12, 190, false);
@@ -449,7 +478,7 @@ export function Blows({ lost }: { lost?: 'you' | 'foe' }) {
       <canvas ref={sheet} className="mx-bits" />
       {drawn.map((d) => (
         <span key={d.key} className="mx-blow" data-thrown={d.from ? '' : undefined} data-spent={d.from && d.spent ? '' : undefined} style={{
-          left: d.x, top: d.y, '--late': `${d.late}ms`, '--flew': `${d.flew}ms`, '--size': d.size,
+          left: d.x, top: d.y, '--late': `${d.late}ms`, '--flew': `${d.flew}ms`, '--size': d.size, '--high': `${d.high}px`,
           ...(d.from && { '--dx': `${d.from.x - d.x}px`, '--dy': `${d.from.y - d.y}px`, '--turn': `${d.mark === 'arrow' ? Math.atan2(d.y - d.from.y, d.x - d.from.x) : 0}rad` }),
         } as CSSProperties}>
           <i className="mx-flash" />
