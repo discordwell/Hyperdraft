@@ -293,6 +293,13 @@ export default {
       thud(s, 0.066, 82, 0.4, 0.9);
       s.tone({ type: 'triangle', freq: 220, to: 104, at: 0.07, dur: 0.62, attack: 0.02, peak: 0.42 }); // what hummed runs down
     }), 1),
+    lamp: voice(260, 'works', (s) => { // the last round: somebody pulls the cord of a lamp; the click is at 0, and the beads of the cord run back
+      knock(s, 0, 2300, 0.9, 0.009);
+      wood(s, 0.001, 494, 0.7, 0.06);
+      knock(s, 0.045, 1500, 0.5, 0.01);
+      s.grains({ at: 0.06, span: 0.14, count: 9, dur: [0.003, 0.007], freq: [2400, 4200], q: 3, db: [-22, -13], accel: 1.3 });
+      s.tone({ type: 'triangle', freq: 196, at: 0.01, dur: 0.2, attack: 0.03, peak: 0.16 });
+    }, 2),
     lost: voice(340, 'prize', (s) => notes(s, [['E4', 0], ['C4', 0.1]], 0.2), 1),
     sick: voice(820, 'works', (s) => {
       for (const [at, dur, f] of [[0, 0.17, 210], [0.25, 0.18, 225], [0.5, 0.24, 260]] as const) meow(s, at, dur, [[0, f], [0.5, f * 1.25], [1, f * 0.9]], { open: 0.55, rough: 1 });

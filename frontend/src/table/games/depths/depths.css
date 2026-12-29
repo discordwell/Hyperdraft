@@ -116,7 +116,8 @@
 .dp-blow { position: absolute; left: 0; top: 0; translate: -50% -50%; display: flex; align-items: center; gap: 7px; --s: calc(var(--card) * .4); }
 .dp-blow { pointer-events: none; }
 /* What a shot under a finger comes to stands over the finger, and nothing of it under the thumb. */
-.dp-comes { --s: var(--answer); --big: calc(var(--answer) * 1.2); gap: 5px; }
+.dp-cost-boat { height: calc(var(--s) * .62); max-width: calc(var(--s) * 1.7); object-fit: contain; filter: brightness(0) invert(.93) sepia(.3); } /* which boat may lose it: the one that fires (Q7, 2026-12-29) */
+.dp-comes { --s: var(--answer); --big: calc(var(--answer) * 1.2); gap: 5px; padding: 4px 10px 5px; border-radius: 13px; background: rgb(18 36 46 / .84); box-shadow: 0 0 0 1.5px rgb(217 207 180 / .6), 0 4px 12px rgb(1 5 9 / .5); } /* on a ground of its own: thirteen signs of three boats stood in one row (2026-12-29) */
 .dp-comes > svg:not(.dp-to), .dp-comes .dp-plate svg { filter: drop-shadow(0 2px 5px #04202a); } .dp-comes > svg:not(.dp-to) { height: var(--answer); width: auto; }
 .dp-cost { display: inline-flex; align-items: center; gap: 3px; margin-left: calc(var(--answer) * .3); }
 .dp-cost .dp-guard { height: calc(var(--answer) * .74); }
@@ -239,7 +240,7 @@
 /* What a boat costs and what one gets for it stand at one edge, the left one: a fan leaves that free of every card. */
 .dp-face-price { left: -5cqw; top: -8cqw; display: flex; }
 .dp-face-worth { --s: 21cqw; left: -4cqw; top: 13cqw; display: flex; flex-direction: column; align-items: flex-start; gap: 1cqw; }
-.dp-face-name { position: absolute; inset: auto 0 0; padding: 10cqw 3cqw 18cqw 5cqw; font: 400 13.5cqw/1 var(--dp-face); text-transform: uppercase; background: linear-gradient(transparent, rgb(4 14 20 / .86) 65%); }
+.dp-face-name { word-spacing: .14em; /* "RESUPPLYRUN" (Q1, 2026-12-29) */ position: absolute; inset: auto 0 0; padding: 10cqw 3cqw 18cqw 5cqw; font: 400 13.5cqw/1 var(--dp-face); text-transform: uppercase; background: linear-gradient(transparent, rgb(4 14 20 / .86) 65%); }
 /* In a full hand it stands on what the next card leaves free, in two lines or smaller. */
 .dp-hand .t-hand-card:not(:last-child, [data-raised], [data-held]) .dp-face-name { padding-right: max(3cqw, calc(101cqw - var(--t-step))); font-size: clamp(9px, calc(var(--t-step) * .158), 13.5cqw); line-height: .92; } /* three lines of a long name end under the shield with its hull (F5, 2026-12-29) */
 /* The five depths as steps down, from the Surface on. */
@@ -292,7 +293,7 @@
 .dp-way .dp-eye { height: 30px; }
 .dp-way .dp-plate { position: absolute; top: -34px; right: -26px; }
 /* What is said under a card of theirs stands on black glass, in the letters of the sea's own signs. */
-.t-table[data-game=depths] .t-announce-words { background: rgb(5 20 28 / .95); color: var(--dp-salt); font: 400 20px/1.16 var(--dp-face); text-transform: uppercase; letter-spacing: .035em; }
+.t-table[data-game=depths] .t-announce-words { position: relative; z-index: 1; /* the card's shadow lay on its first line (2026-12-29) */ background: rgb(5 20 28 / .95); color: var(--dp-salt); font: 400 20px/1.16 var(--dp-face); text-transform: uppercase; letter-spacing: .035em; }
 
 /* Their card is held up in the sky on their side, beside what they hold, its words to the left of it: no boat lies there. A shape in the dark has nothing to read. */
 .t-table[data-game=depths] .t-announce-card { left: auto; right: 336px; top: calc(var(--t-strip) + 8px); display: flex; flex-direction: row-reverse; align-items: flex-end; width: max-content; translate: none; }
@@ -408,9 +409,11 @@
 /* A phone on its side: the hand has all the width between the purse and the buttons. */
 @media (min-width: 700px) and (max-height: 479px) {
   .dp-hand.t-hand { left: 234px; right: 150px; height: 95px; bottom: 0; }
+  .dp-orders[data-side=you] { top: 44px; left: 6px; } /* over the water: the sun lay on them in the first rounds (Q4, 2026-12-29) */
   .dp-face[data-size=hand] .dp-reach { bottom: 21cqw; } .dp-face[data-size=hand] .dp-face-name { padding-bottom: 27cqw; } .dp-face[data-size=hand]:has(.dp-face-worth) .dp-face-name { padding-left: 23cqw; } /* the foot of a card lies below the window's edge there, so a long name stands beside the numbers: under them it ran up over the hull (2026-12-28) */
   .t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(34px); }
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--x), 4px); }
-  .t-table[data-game=depths] .t-choice { bottom: 110px; }
-  .t-table[data-game=depths] .t-announce-card { bottom: 96px; }
+  .t-table[data-game=depths] .t-choice { bottom: 6px; } .t-table[data-game=depths]:has(.t-choice-one) .dp-hand { opacity: 0; } /* in place of the hand: over the water they lay on what the shot would do (2026-12-29) */
+  .t-table[data-game=depths] .t-announce-card { display: flex; left: 232px; right: 138px; bottom: 6px; width: auto !important; justify-content: center; align-items: flex-end; } /* over the hand, which nobody needs in their turn, and not over the boats it is about */
+  .t-table[data-game=depths] .t-announce-face { width: 138px; } .t-table[data-game=depths] .t-announce-words { max-width: 240px !important; margin: 0; font-size: 18px; border-radius: 3px 0 0 3px; }
 }

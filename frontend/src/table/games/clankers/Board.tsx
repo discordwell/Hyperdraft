@@ -204,6 +204,8 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const { el } = play, { board: was, places: stood } = last.current, walking = useRef<Animation[]>([]), moves = was !== board && !table.over && !table.lookingBack && !still();
   const home = !moves ? null : was.attack && !board.attack ? homeward(hall, stood, places, was.attack, Math.max(0.6, Math.min(1, (table.pace || 1300) / 1300)))
     : table.step && isLifted(was, board, table.step) ? new Map([...places.keys()].filter((id) => stood.has(id)).map((id) => [id, { wait: liftsMs(table.pace) * 0.5, ms: 300 }])) : null;
+  // What lies there waits until they are home: both at once pulled the eye two ways.
+  const yardWaits = home && was.attack && !board.attack ? 0.8 * Math.max(0, ...[...home.values()].map(({ wait, ms }) => wait + ms)) : undefined;
   useLayoutEffect(() => {
     const { board: shown, places: from } = last.current;
     last.current = { board, places };
@@ -261,7 +263,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
         {half('you')}
         <div className="clk-light" aria-hidden />
         <Chalk hall={hall} goes={goes} comes={recalled} places={places} seen={seen} cores={cores} />
-        {board.yard.map((id, i) => <YardAt key={id} id={id} board={board} at={lying[i]} hall={hall} taken={hold?.source === id || (table.coming?.kind === 'yard' && table.coming.source === id)} torn={struck ? tornFrom(id, last.current, met) : null} />)}
+        {board.yard.map((id, i) => <YardAt key={id} id={id} i={i} waits={yardWaits} board={board} at={lying[i]} hall={hall} taken={hold?.source === id || (table.coming?.kind === 'yard' && table.coming.source === id)} torn={struck ? tornFrom(id, last.current, met) : null} />)}
       </Place>
       <div className="clk-bench-top" style={{ top: (hall.bench - 8) * s, backgroundImage: `url(${benchOf(hall.phone)})` }} />
       <TheirStore board={board} hall={hall} />
