@@ -1,6 +1,8 @@
 /** What the page of Cats promises. Above each test: what a player met, and when (December 2026). */
 import { act, fireEvent, render, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { played } from '../../beats';
+import matches from '../../recorded/cats-told.json';
 import type { Step } from '../../types';
 import { beatOf, whyWon } from './beats';
 import { covered, worstOf, type Answered, type Bet, type Rival, type Span } from './bets';
@@ -219,6 +221,18 @@ it('names in the record who sent a cat away, and says of one that goes by itself
   expect(says('moves', { sent_by: 'crumpet', does: 'sends' })).toMatch(/^Crumpet goes/);
 });
 
+// Two players in two matches found the list and the score at odds (2026-12-29): "It costs your house 18 points", and the score had gone from 7 to -2, for two cats had brought 9 on their way in, and
+// the list was silent about them; "5 points for their house", and it had gone up by 8. Over whole matches: what the list says of a step is what the score did in it.
+it('names in the list every point a score gains or loses', () => {
+  const said = (lines: string[], house: string) => lines.reduce((n, l) => n + [...l.matchAll(new RegExp(`(\\d+) points? for ${house} house`, 'g'))].reduce((m, [, p]) => m + +p, 0) - [...l.matchAll(new RegExp(`costs ${house} house (\\d+)`, 'g'))].reduce((m, [, p]) => m + +p, 0), 0);
+  for (const { id, steps } of matches as unknown as { id: string; steps: Step<CatsBoard>[] }[]) {
+    steps.slice(1).forEach((step, i) => {
+      const { board: was } = steps[i], lines = played(step, was, beatOf).flatMap(({ beat }) => beat.says ?? []);
+      expect([id, step.n, said(lines, 'your'), said(lines, 'their'), lines]).toEqual([id, step.n, step.board.you.score - was.you.score, step.board.foe.score - was.foe.score, lines]);
+    });
+  }
+});
+
 // --- The last page -----------------------------------------------------------------------------------------------------------------------
 
 // 23: it named the round with the most points, and the match had been decided before it; and one that the loser had made good again.
@@ -244,7 +258,8 @@ const story = (rounds: { foe: number; lead: string; answer: string; beats?: obje
   n, undoes: null, board: { turn: n + 1, rounds: rounds.length, you: at({}), foe: at({ score: r.foe, points: { couch: 0, sunbeam: 0, bowl: 0, more: r.foe } }), trick: { by: 'foe' }, cards: Object.fromEntries(Object.keys(NAMES).map((id) => [id, card(id)])) },
   beats: 'lead' in r ? [{ kind: 'fight', winner: 'foe', lead: r.lead, answer: r.answer, place: 'couch', without: r.without ?? { cats: {}, sick: {}, won: 0 } }, ...(r.beats ?? [])] : [],
 })) as unknown as Step<CatsBoard>[];
-const heads = (root: Element) => [...root.querySelectorAll<HTMLElement>('.cats-story-rounds button')].map((b) => b.querySelector('.cats-story-cat')!.getAttribute('data-look'));
+/** Whose head stands before the line of each round, when that round is told. */
+const heads = (root: Element) => [...root.querySelectorAll<HTMLElement>('.cats-story-rounds button')].map((b) => { fireEvent(b, Object.assign(new MouseEvent('pointerover', { bubbles: true }), { pointerType: 'mouse' })); return root.querySelector('.cats-story-line .cats-story-cat')!.getAttribute('data-look'); });
 
 type Home = Partial<Record<PlaceName, string[]>> & { score?: number; sick?: boolean };
 /** What the last page says of a match of one round: `lead` won it or did not, in one step or more; `without` as the server says it. */
@@ -302,7 +317,7 @@ it('the line of a round says who did it, in whose house, and whose way it went',
 
 // 24: the Doctor sent ten cats away, and another cat looked down on it; and Princess Mayhem traded a couch of three away in round 2 and Mittens ran off in round
 // 6, and the page that said who had won showed neither.
-it('over a round is the head of the cat its line tells of, also where cats changed houses and nobody got points', () => {
+it('before the line of a round is the head of the cat it tells of, also where cats changed houses and nobody got points', () => {
   const sends = (sent_by: string, to_side: Who) => ['a', 'b', 'c'].map((cat) => ({ kind: 'moves', cat, sent_by, does: 'sends', side: 'foe', place: 'bowl', to_side, to_place: 'sunbeam' }));
   const { container } = render(<Story onRound={() => {}} steps={story([
     { foe: 5, lead: 'carnage', answer: 'doctor', beats: sends('doctor', 'foe'), without: { cats: { doctor: 0 }, sick: {}, won: 5 } }, { foe: 5, lead: 'mayhem', answer: 'mittens', beats: sends('mayhem', 'you') },
@@ -312,6 +327,15 @@ it('over a round is the head of the cat its line tells of, also where cats chang
     fireEvent(round, Object.assign(new MouseEvent('pointerover', { bubbles: true }), { pointerType: 'mouse' }));
     expect(container.querySelector('.cats-story-line')!.textContent).toMatch(new RegExp(`^Round ${i + 1}: .*${NAMES[heads(container)[i]!]}`));
   });
+});
+
+// "Round 6 cost you the most" hung beside a ring round 8 (a player, 2026-12-29): one page names one round.
+it('rings the round that the line beside it names, and tells of it', () => {
+  const steps = story([2, 3, 9, 1].map((foe) => ({ foe, lead: 'carnage', answer: 'landlord' }))), { container, rerender } = render(<Story steps={steps} onRound={() => {}} />);
+  const named = () => [container.querySelector('[data-turned]')?.getAttribute('aria-label')?.match(/\d+/)?.[0], container.querySelector('.cats-story-line b')?.textContent];
+  expect(named()).toEqual(['3', 'Round 3']);
+  rerender(<Story steps={steps} onRound={() => {}} dearest={2} />);
+  expect(named()).toEqual(['2', 'Round 2']);
 });
 
 // A finger reads a round first, and goes back to the one it has read.

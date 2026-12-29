@@ -4,6 +4,7 @@
 
 writes ``<folder>/<game>-<seed>.json``: the page the server sends, with every step and its board. ``--last`` keeps the last step alone, and of
 all the matches one that was won and one that was lost: ``frontend/src/table/recorded/last/<game>.json`` is made so, for ``every-game.test.tsx``.
+``--told`` keeps whole matches, and of each step only what its lines in the list of what happened are made of: ``recorded/cats-told.json`` (``cats 3 <folder> 706 --told``).
 ``--middle`` keeps the page of a match half played, at a turn of the first seat's with its moves (``recorded/middle/<game>.json``, for ``every-game.test.tsx``).
 """
 from __future__ import annotations
@@ -49,8 +50,17 @@ def played(game: str, seed: int, until: int = LONGEST, asked: bool = False) -> d
         "over": over and {"won": None if over.winner is None else over.winner == match.you, "cause": over.cause, "turns": over.turns, "broke": match.broke}}
 
 
+def told(step: dict) -> dict:
+    """What a step is told by: its beats with the scores they set, and of the board the scores, the trick and the names."""
+    board, beats = step["board"], step["beats"]
+    return {**{k: step[k] for k in ("n", "kind", "by", "undoes")},
+            "beats": [{**b, "set": {k: v for k, v in (b.get("set") or {}).items() if k.endswith(".score")}} for b in beats],
+            "board": {**{k: board[k] for k in ("turn", "phase", "trick")}, **{who: {"score": board[who]["score"], "hand": []} for who in ("you", "foe")},
+                      "cards": {k: {"name": c["name"], "owner": c.get("owner")} for k, c in board["cards"].items() if c.get("name")}}}
+
+
 def main() -> None:
-    last, middle = "--last" in sys.argv, "--middle" in sys.argv
+    last, middle, tells = "--last" in sys.argv, "--middle" in sys.argv, "--told" in sys.argv
     game, matches, folder, *first = [a for a in sys.argv[1:] if not a.startswith("--")]
     kept: dict[str, dict] = {}
     Path(folder).mkdir(parents=True, exist_ok=True)
@@ -69,7 +79,10 @@ def main() -> None:
             Path(folder, f"{game}.json").write_text(json.dumps({**half, "last": 0, "steps": [{**half["steps"][-1], "n": 0}]}, separators=(",", ":"), sort_keys=True) + "\n")
             continue
         print(f"{game} {seed}: won {page['over']['won']}, {page['over']['cause']}, {len(page['steps'])} steps, broke {page['over']['broke']}", flush=True)
-        if not last:
+        if tells:
+            kept[str(seed)] = {"id": page["id"], "steps": [told(s) for s in page["steps"]]}
+            Path(folder, f"{game}-told.json").write_text(json.dumps(list(kept.values()), separators=(",", ":"), sort_keys=True) + "\n")
+        elif not last:
             kept[str(seed)] = page
             Path(folder, f"{game}-{seed}.json").write_text(json.dumps(page))
         elif page["over"]["won"] is not None:
