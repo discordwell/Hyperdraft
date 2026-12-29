@@ -231,7 +231,7 @@ export function Inspect() {
     }
     const room = roomFor(it, whole);
     if (!room) return null;
-    it.toggleAttribute('data-cut', cut.current); // once the finger is gone it is laid out anew: until then its X would stand where it does not stay (2026-12-28)
+    it.toggleAttribute('data-cut', cut.current || (!!touch && bare)); // once the finger is gone it is laid out anew: until then its X would stand where it does not stay (2026-12-28)
     if (way !== 'hand') {
       const from = touch ? null : byOf(at, page), free = from ? { ...room, height: from.foot - room.top } : room;
       fitted(it, up, free.height, free.width);
@@ -288,7 +288,8 @@ export function Inspect() {
   }, [id, at, way, up, shown, lifted]);
   useEffect(() => {
     if (!pinned || !at) return;
-    const lift = () => cut.current && setPressed((was) => ({ at, bare: was.at === at && was.bare, lifted: true }));
+    // Of one whose words alone had room beside the finger the card itself comes back now (Nine Fires: the panel hid the card one had asked about, 2026-12-29).
+    const lift = () => setPressed((was) => (cut.current || (was.at === at && was.bare) ? { at, bare: false, lifted: true } : was));
     const ends = ['pointerup', 'pointercancel'] as const; // however it ends: without this no X would come
     for (const end of ends) window.addEventListener(end, lift);
     return () => { for (const end of ends) window.removeEventListener(end, lift); };
