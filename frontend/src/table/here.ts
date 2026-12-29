@@ -64,6 +64,8 @@ export interface Play<B extends Board = Board> {
   /** What the move that is looked at would do; let go, what it will do, until that has been seen to happen (`kit/foreseen.ts`). */
   /** `from`: the board it was asked on; another than the one that stands, once its move has been made. */
   preview: (Preview & { from?: Board }) | null;
+  /** What is held wins the match there: known before anything is aimed at (a finger that taps an attacker aims at nothing yet). */
+  winner?: Move | null;
   /** How long the blow this board has come with is still on its way, in ms: what comes of it is seen then. Null: the board does not
    * follow from the one before (one looks back), and all of it is there at once. */
   lands: number | null;

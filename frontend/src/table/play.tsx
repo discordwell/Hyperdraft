@@ -183,6 +183,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [looking, setLooking] = useState<Look | null>(null);
   const [notes, setNotes] = useState<Note | null>(null);
   const [preview, setPreview] = useState<Asked | null>(null);
+  const [winner, setWinner] = useState<Move | null>(null); // of the few things what is held can go to, the one that wins the match: known before it is aimed at
   const [fatal, setFatal] = useState<{ move: Move; at: string | null } | null>(null); // the move that was not made, because it loses the match
   const [promised, setPromised] = useState<Promised | null>(null); // what was in sight of the move that was let go
   const [put, setPut] = useState<{ hold: Hold; board: Board } | null>(null); // the board once what is held stands where it was put
@@ -545,10 +546,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [aimed, sent, board, game, fewer, gathered]);
   // Where what is held can go to a few places only, all of them are looked at, one after another: it is known by the time the pointer is there.
   useEffect(() => {
+    setWinner(null);
     if (!hold || sent || laying) return;
     let live = true;
     const timer = setTimeout(async () => {
-      for (const move of nearOf(moves, hold, asked, nowhere, sole)) if (live) await ask(move);
+      for (const move of nearOf(moves, hold, asked, nowhere, sole)) {
+        const seen = live ? await ask(move) : null;
+        if (live && seen?.ok && seen.won) setWinner((was) => was ?? move);
+      }
     }, REST_MS);
     return () => {
       live = false;
@@ -1358,13 +1363,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** Whether a press on it takes it along with what is held (`game.together`). */
   const along = useCallback((id: string) => !!hold?.source && !hold.picked.length && !!game.together?.(id, hold.source, moves, board).some((m) => m.source === hold.source), [game, hold, moves, board]);
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, putBack, fatal: fatal?.move.id ?? null, pointer, pressedAt, landed,
+    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, winner, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, putBack, fatal: fatal?.move.id ?? null, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : along(id) ? 'use' : null)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || ledBy(spot, asked.spots, hold, board) !== null || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [putBack, game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, fatal, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
+  }), [putBack, game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, winner, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, fatal, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
 
   return (
     <Here.Provider value={value}>

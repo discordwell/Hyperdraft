@@ -165,6 +165,21 @@ describe('what is taken up', () => {
     spies.forEach((spy) => spy.mockRestore());
   });
 
+  // 29, Nine Fires and Kindling on a phone: the tap on the attacker that would win the match showed nothing, for a finger aims at nothing before it presses.
+  it.each(BY)('says that it wins as soon as it is taken up, and no longer once it is let go: %s', async (by) => {
+    server.preview = { ok: true, sure: true, won: true, board: board({}, { units: [] }) };
+    server.match = page([step(0)], [HIT, END]);
+    await sit();
+    press(el('bolt'), by, 30, 200);
+    await later(400);
+    expect(screen.getByText('You win')).toBeInTheDocument();
+    press(el('imp'), by, 30, 200);
+    await later(400);
+    if (by === 'touch') press(el('imp'), by, 30, 200); // the first tap marks it
+    await waitFor(() => expect(made()).toEqual(['hit']));
+    expect(screen.queryByText('You win')).toBeNull();
+  });
+
   // 22: a blocker in Magic could not be taken back: another stood where it was let go, and the hand's box reaches up there.
   it('a unit let go on a lit place goes there, though the hand begins there', async () => {
     server.match = page([step(0, board({ you: { hand: ['bolt', 'rock'], units: ['cub'] } }))], [HIT, ROCK, move('dig', { source: 'cub', placement: 'field' })]);

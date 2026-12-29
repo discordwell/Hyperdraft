@@ -89,7 +89,8 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number): { 
   const tall = () => [...it.children].reduce((sum, e) => (e.matches('.t-read-close') ? sum : sum + (e as HTMLElement).offsetHeight + parseFloat(getComputedStyle(e).marginTop || '0')), 0);
   const words = it.querySelector<HTMLElement>('.t-read-words'), face = it.querySelector<HTMLElement>('.t-read-face'), own = it.offsetWidth, rolled = words?.scrollTop ?? 0;
   if (words) words.style.flex = 'none'; // as tall as it would be
-  if (!up && tall() > height + 1) it.style.maxWidth = `${Math.min(own * ALONE, width)}px`;
+  // Words alone that are too tall are set wider, and wider still, before they have to roll (a Pokémon of their Bench on a phone held sideways: its last button was cut off, 2026-12-29).
+  if (!up) for (const wider of [ALONE, ALONE * 1.22, ALONE * 1.45]) if (tall() > height + 1) it.style.maxWidth = `${Math.min(own * wider, width)}px`;
   if (up && face && tall() > height + 1) {
     const one = face.offsetHeight / own;
     it.style.width = `${Math.min(own * WIDER, width)}px`;
