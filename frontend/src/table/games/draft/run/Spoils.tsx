@@ -6,7 +6,7 @@ import { draft, type Settled } from './api';
 import { Cloth, Disc, PeopleDefs, Person } from '../car';
 import { Slices, pays, unpaid } from './piles';
 import type { PartProps } from './RunPage';
-import { goesTo } from './feel';
+import { comesForward, edgeOf, goesTo } from './feel';
 import { Theirs } from './Theirs';
 import { InHand } from './signs';
 import { Cards, asCard, fit, takeAlong, useCarried, useGlide, usePhone, useRoom } from './touch';
@@ -15,6 +15,7 @@ import { coloursOf } from './words';
 
 const BACK_MS = 420; // so long what is not taken is on its way home; the next page is drawn while the heap goes the last of it
 const DRAWN_MS = 90;
+const SEEN_MS = 880; // so long the card one takes comes to the front and stands there, before it goes to its place in the hand
 
 /** Where the beaten one sits; on a phone they are not to be seen, but that is the corner they are in. */
 const seatOf = (root: HTMLElement | null): DOMRect => root?.querySelector('.dr-window .dr-bust')?.getBoundingClientRect() ?? new DOMRect(innerWidth - 60, 30, 44, 62);
@@ -39,13 +40,15 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
     setBusy(true);
     const lies = [...own.current?.querySelectorAll<HTMLElement>('.dr-pack-card') ?? []], began = performance.now();
     const go = goesTo(lies, own.current!.getBoundingClientRect(), seatOf(root.current), BACK_MS, root.current?.querySelector('.dr-window .dr-person'));
+    const won = card ? root.current?.querySelector<HTMLElement>('.dr-first > [data-card]') : null, front = won && comesForward(won, edgeOf(run.cards[card!]), SEEN_MS);
     const next = await does(draft.take(run.id, card));
     if (!next) {
-      go.forEach((a) => a.cancel());
+      [...go, ...(front ? [front] : [])].forEach((a) => a.cancel());
       return setBusy(false);
     }
-    await new Promise((r) => { setTimeout(r, go.length ? Math.max(0, BACK_MS - DRAWN_MS - (performance.now() - began)) : 0); });
-    if (card) takeAlong(card);
+    const lasts = front ? SEEN_MS : go.length ? BACK_MS - DRAWN_MS : 0;
+    await new Promise((r) => { setTimeout(r, Math.max(0, lasts - (performance.now() - began))); });
+    if (card) takeAlong(card, front ? won!.getBoundingClientRect() : null);
     show(next);
   };
   return (
@@ -98,7 +101,7 @@ function Yours({ run, held, phone, children }: { run: Settled; held: string | nu
     <div className="dr-mine" data-drop="mine" data-over={over ? '' : undefined}>
       <Slices names={names} cards={run.cards} fresh={was ? [was] : []} across={!phone} />
       <div className="dr-first" data-new={held && !over ? '' : undefined} data-ghost={over ? '' : undefined}>
-        {first ? <div key={first} {...asCard(first)} data-glide={glides ? first : undefined}><MagicFace id={first} card={run.cards[first]} size="hand" /></div> : <span className="dr-hole" />}
+        {first ? <div key={first} {...asCard(first)} data-glide={glides ? first : undefined}><MagicFace id={first} card={run.cards[first]} size="large" /></div> : <span className="dr-hole" />}
         <InHand card={first && first !== run.prize ? first : 'The card you take here'} instead={was ?? run.prize} />
       </div>
       {children}
