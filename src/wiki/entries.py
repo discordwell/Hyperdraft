@@ -85,7 +85,8 @@ def _marker(wiki: WikiPayload) -> Mark:
         def link(m: re.Match[str]) -> str:
             to = exact[m[1]] if m[1] else loose[m[2].lower()]
             plain_word = m[0].lower() in _PLAIN_WORDS and (m[0][0].islower() or not m.string[:m.start()].rstrip()[-1:].isalpha())
-            if not to or to in said or plain_word:
+            heads = m.string[m.end():m.end() + 1] == ":"  # "Ember: ..." is thick on every card, also where its text has named an Ember before (Echo)
+            if not to or (to in said and not heads) or plain_word:
                 return m[0]
             said.add(to)
             return f"[[{to}|{m[0]}]]"
