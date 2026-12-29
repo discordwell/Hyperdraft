@@ -61,3 +61,6 @@
 .wk-first:has(> .wk-gl:empty) { grid-template-columns: minmax(0, 1fr); } .wk-first > .wk-gl:empty { display: none; }
 /* A list of further pages stands in rows: in columns each began at its own height (Clankers on a phone, 2026-12-28). */
 .wk-root .wk-allw:has(> a) { display: grid; columns: auto; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); align-items: baseline; }
+/* The painting of Stormchaser's Talent comes with the paper round it: a black strip at its left, a pale one at its right (Magic, a player, 2026-12-29). On the table: `games/mtg/read.css`. */
+.gw-img[src*="/mtg/art/Stormchaser"] { object-view-box: inset(2.2% 5.8% 8.4% 7.6%); }
+@supports not (object-view-box: inset(0)) { .gw-img[src*="/mtg/art/Stormchaser"] { transform: scale(1.18); } }
