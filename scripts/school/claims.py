@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Optional
 
 import run as school
-from measure import decisions, spread
+from measure import decisions, fares, spread
 
 from src.table.game import table_game
 from src.table.match import Match
@@ -84,7 +84,7 @@ def plays_on(job: tuple[str, list[int]]) -> None:
                 break
             line.append(here)
             (rules.port if any(a.id == here.id for a in rules.port.legal(world, d)) else rules.hand).apply(world, here)
-        known[str(i)] = [round(rules.try_line(game, match.guest, tuple(line), turn["seed"] + 7_000_000 + n), 4) for n in range(DEALS)]
+        known[str(i)] = [round(fares(rules, game, match.guest, tuple(line), dict(zip(match.seats, setup.decks)), turn["seed"] + 7_000_000 + n), 4) for n in range(DEALS)]
     school.write(fresh, json.dumps(known))
 
 

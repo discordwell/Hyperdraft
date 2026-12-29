@@ -18,26 +18,9 @@ from typing import Any
 import measure
 import run as school
 
-from src.ai.core.fork import fork_for_seat
 from src.ai.core.seeds import seed_for
 from src.table.game import table_game
 from src.table.match import Match
-
-
-def to_the_end(rules: Any, game: Any, seat: str, line: Any, decks: dict[str, str], seed: int) -> float:
-    """Whether ``seat`` wins after ``line`` in the deal ``seed`` makes, both sides then played by Regular."""
-    world = fork_for_seat(game, seat, rules.port, random.Random(seed))
-    rules.play_line(world, seat, line)
-    bots = {s: rules.bot(s, deck, "regular", seed_for(seed, s, 0)) for s, deck in decks.items()}
-    for bot in bots.values():
-        bot.clock = None
-    for _ in range(3000):
-        over = rules.port.outcome(world)
-        if over is not None:
-            return 0.5 if over.winner is None else float(over.winner == seat)
-        d = rules.port.decision(world)
-        rules.port.apply(world, bots[d.seat].decide(world, d, rules.port))
-    return 0.5
 
 
 def one(job: tuple[str, int, int]) -> dict[str, Any]:
@@ -51,7 +34,7 @@ def one(job: tuple[str, int, int]) -> dict[str, Any]:
     ours = list(dict.fromkeys([line, *rules.lines(game, match.guest, deck, measure.SECONDS, seed)]))
     best = measure.weigh(rules, game, match.guest, ours, seed, tries=measure.FIND * len(ours) * 3, keep=[line])[0].line
     said = [rules.try_line(game, match.guest, best, seed + 5_000_000 + i) - rules.try_line(game, match.guest, line, seed + 5_000_000 + i) for i in range(200)]
-    real = [to_the_end(rules, game, match.guest, best, decks, seed + 9_000_000 + i) - to_the_end(rules, game, match.guest, line, decks, seed + 9_000_000 + i) for i in range(many)]
+    real = [measure.to_the_end(rules, game, match.guest, best, decks, seed + 9_000_000 + i) - measure.to_the_end(rules, game, match.guest, line, decks, seed + 9_000_000 + i) for i in range(many)]
     return {"path": str(path), "n": n, "said": 100 * sum(said) / len(said), "real": 100 * sum(real) / len(real)}
 
 

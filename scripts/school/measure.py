@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import zlib
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from math import sqrt
 from pathlib import Path
@@ -26,6 +27,7 @@ from typing import Any, Iterator, Optional, Sequence
 
 import run as school
 
+from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action
 from src.ai.core.seeds import seed_for
 from src.table.game import table_game
@@ -42,6 +44,9 @@ PARTS: dict[str, tuple[tuple[str, frozenset[str]], ...]] = {
     "hearthstone": (("start", frozenset({"toss", "done"})), ("fire", frozenset({"burn", "take"})), ("cards", frozenset({"play", "power", "pick"})), ("blows", frozenset({"attack"}))),
     "kindling": (("start", frozenset({"open"})), ("fire", frozenset({"feed"})), ("cards", frozenset({"lay", "grow", "play", "power"})), ("blows", frozenset({"attack", "step", "promote"}))),
 }
+#: Games whose quick player is too weak to say what a line is worth. In Kindling it said 18 where matches played to the end by Regular said 8 (36 turns, 29 December 2026), however
+#: far it looked ahead. There the matches are played to the end: how many lines beside the learner's, how many matches each to find the best, and how many to count.
+LONG = {"kindling": (4, 16, 40)}
 Line = tuple[Action, ...]
 
 
@@ -81,6 +86,44 @@ def settled(rules: Any, game: Any, seat: str, line: Line, kinds: frozenset[str])
             return None
         made.append(here)
     return world, tuple(made)
+
+
+def to_the_end(rules: Any, game: Any, seat: str, line: Any, decks: dict[str, str], seed: int) -> float:
+    """Whether ``seat`` wins after ``line`` in the deal ``seed`` makes, both sides then played by Regular."""
+    world = fork_for_seat(game, seat, rules.port, random.Random(seed))
+    rules.play_line(world, seat, line)
+    bots = {s: rules.bot(s, deck, "regular", seed_for(seed, s, 0)) for s, deck in decks.items()}
+    for bot in bots.values():
+        bot.clock = None
+    for _ in range(3000):
+        over = rules.port.outcome(world)
+        if over is not None:
+            return 0.5 if over.winner is None else float(over.winner == seat)
+        d = rules.port.decision(world)
+        rules.port.apply(world, bots[d.seat].decide(world, d, rules.port))
+    return 0.5
+
+
+def fares(rules: Any, game: Any, seat: str, line: Line, decks: dict[str, str], seed: int) -> float:
+    """What ``line`` comes to in the deal ``seed`` makes, by the measure this game is given."""
+    return to_the_end(rules, game, seat, line, decks, seed) if rules.id in LONG else rules.try_line(game, seat, line, seed)
+
+
+def weighed_to_the_end(rules: Any, game: Any, seat: str, decks: dict[str, str], line: Line, seed: int) -> dict[str, Any]:
+    """``weighed`` for a game of ``LONG``: our search only names the lines, and whole matches say which is best and what it is worth."""
+    look, find, count = LONG[rules.id]
+    ours = [x for x in rules.lines(game, seat, decks[seat], SECONDS, seed)]
+    fared = weigh(rules, game, seat, list(dict.fromkeys([line, *ours])), seed, tries=FIND * (len(ours) + 1) * 2, keep=[line])
+    some = [line, *[w.line for w in fared if not same(w.line, line)][:look]]
+    end = lambda x, first, many: [to_the_end(rules, game, seat, x, decks, seed + first + n) for n in range(many)]
+    found = {x: sum(end(x, 0, find)) / find for x in some}
+    best = max(some, key=lambda x: (found[x], x == line))
+    own = end(line, 1_000_003, count)
+    top = own if best == line else end(best, 1_000_003, count)
+    cost, off = spread([a - b for a, b in zip(top, own)])
+    mean = lambda got: round(100 * sum(got) / len(got), 1)
+    return {"cost": round(100 * cost, 2), "off": round(100 * off, 2), "chance": mean(own), "best": mean(top), "same": best == line, "ways": len(ours), "sure": False,
+            "stake": round(100 * (max(found.values()) - min(found.values())), 1), "parts": {}, "line": "; ".join(rules.line(line)), "better": "" if best == line else "; ".join(rules.line(best))}
 
 
 def weighed(rules: Any, game: Any, seat: str, deck: str, line: Line, seed: int) -> dict[str, Any]:
@@ -140,7 +183,7 @@ def measured(setup: Any, log: Sequence[str], since: int = 0) -> list[dict[str, A
     """Every decision of the guest's in one match, or those begun after ``since`` moves."""
     rules = table_game(setup.game)
     match, out = school.no_clock(Match("measured", setup)), []
-    deck = setup.decks[setup.guest]
+    deck, decks = setup.decks[setup.guest], dict(zip(match.seats, setup.decks))
     for n, (game, line) in enumerate(decisions(match, log)):
         if len(match.log) - len(line) < since:
             continue
@@ -149,7 +192,8 @@ def measured(setup: Any, log: Sequence[str], since: int = 0) -> list[dict[str, A
         able = [a for a in rules.port.legal(game, d)]
         if len(able) < 2:
             continue
-        row = weighed(rules, game, match.guest, deck, line, seed_for(setup.seed, f"measure:{n}", 0))
+        seed = seed_for(setup.seed, f"measure:{n}", 0)
+        row = weighed_to_the_end(rules, game, match.guest, decks, line, seed) if rules.id in LONG else weighed(rules, game, match.guest, deck, line, seed)
         out.append({"n": n, "turn": board.get("turn"), "phase": "mulligan" if school.starting(board) else "main", **row})
     return out
 
@@ -201,6 +245,7 @@ def main() -> None:
     p.add_argument("--matches", type=int, default=40)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--cores", type=int, default=6)
+    p.add_argument("--part", default="1/1", help="2/3: the second of three machines at the same run")
     a = p.parse_args()
     with ProcessPoolExecutor(a.cores) as pool:
         if a.bots:
@@ -220,6 +265,8 @@ def main() -> None:
             return
         folder, _ = school.open_run(a.run)
         todo = [str(path) for own in school.learners(folder) for _, path, _ in school.matches(own) if not path.with_name(f"{path.stem}.cost.json").exists()]
+        part, parts = map(int, a.part.split("/"))
+        todo = [path for path in todo if zlib.crc32("/".join(Path(path).parts[-2:]).encode()) % parts == part - 1]
         for f in as_completed([pool.submit(one, path) for path in todo]):
             print(f.result(), flush=True)
 
