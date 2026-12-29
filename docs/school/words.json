@@ -1,0 +1,15 @@
+{
+ "title": "How agents learn to play Nine Fires",
+ "lead": "Eighteen agents that had never seen the game sat down against our strongest computer player and played match after match. They got the rules from our wiki, their deck and the board, and nothing else.\n\nWhat we changed between them is what they may keep from one match to the next.",
+ "games": [
+  {
+   "run": "fires-1",
+   "heading": "What a turn costs them",
+   "words": "After every match we go back over each turn and play it on a hundred times: once from what the agent did, once from the best thing we can find there. The difference is what the turn gave away, in wins of a hundred. Lower is better.\n\nAll of them play the Hunter against the Priest and the Rogue, on the same deals.",
+   "learners": [
+    {"learner": "review-1", "after": [1, 5, 10, 20], "heading": "One agent's page, as it grew", "words": "This one goes over each match before it leaves the table and keeps a list of what it believes. Press a match to see what was on the page then, what was new and what it had crossed out."}
+   ]
+  }
+ ],
+ "after": []
+}

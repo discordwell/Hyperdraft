@@ -39,7 +39,7 @@ SECONDS = 600.0  # never reached: how far the search looks is told in positions
 #: The kinds of move by what they decide, a game at a time, in the order they are settled. What stands nowhere belongs to the last part.
 PARTS: dict[str, tuple[tuple[str, frozenset[str]], ...]] = {
     "hearthstone": (("start", frozenset({"toss", "done"})), ("fire", frozenset({"burn", "take"})), ("cards", frozenset({"play", "power", "pick"})), ("blows", frozenset({"attack"}))),
-    "kindling": (("fire", frozenset({"feed"})), ("cards", frozenset({"lay", "grow", "play", "use"})), ("blows", frozenset({"attack", "step"}))),
+    "kindling": (("start", frozenset({"open"})), ("fire", frozenset({"feed"})), ("cards", frozenset({"lay", "grow", "play", "power"})), ("blows", frozenset({"attack", "step", "promote"}))),
 }
 Line = tuple[Action, ...]
 
@@ -146,7 +146,7 @@ def measured(setup: Any, log: Sequence[str], since: int = 0) -> list[dict[str, A
         if len(able) < 2:
             continue
         row = weighed(rules, game, match.guest, deck, line, seed_for(setup.seed, f"measure:{n}", 0))
-        out.append({"n": n, "turn": board.get("turn"), "phase": board.get("phase"), **row})
+        out.append({"n": n, "turn": board.get("turn"), "phase": "mulligan" if school.starting(board) else "main", **row})
     return out
 
 

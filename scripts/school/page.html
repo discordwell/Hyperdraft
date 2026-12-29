@@ -63,19 +63,20 @@ main.append(el('h1', {}, D.title), ...paras(D.lead).map((p) => (p.className = 'l
 function curves(game) {
   let what = 'cost';
   const box = el('div', { class: 'box' }), plot = el('div', { class: 'plot' }), tip = el('div', { class: 'tip' });
-  const W = 980, H = 380, L = 44, R = 150, T = 14, B = 44;
+  const H = 380, L = 34, T = 14, B = 44;
   const draw = () => {
     plot.replaceChildren(tip);
+    const W = Math.max(300, plot.clientWidth || 980), small = W < 640, R = small ? 104 : 150;
     const cost = what === 'cost', all = game.ways.flatMap((w) => w.points.map((p) => cost ? p.cost + p.costOff : 100));
     const top = cost ? Math.ceil(Math.max(...all, ...game.bots.map((b) => b.cost + 1)) / 2) * 2 : 100;
     const n = game.blocks.length, x = (i) => L + (W - L - R) * (n > 1 ? i / (n - 1) : .5), y = (v) => H - B - (H - B - T) * Math.max(0, v) / top;
     const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': cost ? 'Wins of 100 given away on a turn, by match' : 'Matches won of 100, by match' });
     const step = cost ? (top > 10 ? 4 : 2) : 25;
     for (let v = 0; v <= top; v += step) s.append(svg('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--line)' }), (() => { const t = svg('text', { x: L - 9, y: y(v) + 4, 'text-anchor': 'end' }); t.textContent = v; return t; })());
-    game.blocks.forEach((b, i) => { const t = svg('text', { x: x(i), y: H - B + 22, 'text-anchor': 'middle' }); t.textContent = b; s.append(t); });
+    game.blocks.forEach((b, i) => { if (small && i % 2 && n > 4) return; const t = svg('text', { x: x(i), y: H - B + 22, 'text-anchor': 'middle' }); t.textContent = b; s.append(t); });
     { const t = svg('text', { x: L, y: H - 4 }); t.textContent = 'the learner’s match'; s.append(t); }
     const ends = [];
-    if (cost) for (const b of game.bots) { s.append(svg('line', { x1: L, x2: W - R, y1: y(b.cost), y2: y(b.cost), stroke: 'var(--soft)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' })); ends.push([y(b.cost), `${b.name} ${say(b.cost)}`]); }
+    if (cost) for (const b of game.bots) { s.append(svg('line', { x1: L, x2: W - R, y1: y(b.cost), y2: y(b.cost), stroke: 'var(--soft)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' })); ends.push([y(b.cost), `${small ? b.name.replace('our ', '') : b.name} ${say(b.cost)}`]); }
     for (const w of game.ways) {
       const v = (p) => cost ? p.cost : p.won, off = (p) => cost ? p.costOff : p.wonOff, at = w.points.map((p, i) => [x(i), p]);
       s.append(svg('path', { d: `M${at.map(([a, p]) => `${a} ${y(v(p) + off(p))}`).join('L')}L${[...at].reverse().map(([a, p]) => `${a} ${y(Math.max(0, v(p) - off(p)))}`).join('L')}Z`, fill: `var(--${w.id})`, opacity: .1 }));
@@ -100,18 +101,21 @@ function curves(game) {
     el('div', { class: 'row' }, ...game.ways.map((w) => el('span', { class: 'key' }, el('i', { style: `--c:var(--${w.id})` }), w.name)), game.bots.length ? el('span', { class: 'key' }, el('i', { class: 'dash' }), 'our own bots') : null), plot,
     el('details', {}, el('summary', {}, 'The same in numbers'), el('div', { class: 'wide' }, el('table', {}, el('tr', {}, el('th', {}, 'Matches'), ...game.ways.map((w) => el('th', {}, w.name))),
       ...game.blocks.map((b, i) => el('tr', {}, el('td', { class: 'n' }, b), ...game.ways.map((w) => el('td', { class: 'n' }, w.points[i] ? `${say(w.points[i].cost)} ±${say(w.points[i].costOff)}, won ${w.points[i].wins} of ${w.points[i].of}` : ''))))))));
-  draw();
+  new ResizeObserver(draw).observe(plot);
   return box;
 }
 
 /** What a page did on the same turns: a dot and its margin for each, left of the middle line is better than no page. */
 function exam(rows) {
-  const W = 980, H = 34 * rows.length + 44, L = 260, R = 90, most = Math.ceil(Math.max(2, ...rows.map((r) => Math.abs(r.gain) + r.off)));
+  const plot = el('div', { class: 'plot' }), draw = () => {
+  const W = Math.max(300, plot.clientWidth || 980), small = W < 640, H = 34 * rows.length + 44, L = small ? 128 : 260, R = 90, most = Math.ceil(Math.max(2, ...rows.map((r) => Math.abs(r.gain) + r.off)));
   const x = (v) => L + (W - L - R) * (v + most) / (2 * most), s = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'What each page was worth on the same turns' });
   for (let v = -most; v <= most; v += most > 5 ? 2 : 1) { s.append(svg('line', { x1: x(v), x2: x(v), y1: 6, y2: H - 34, stroke: v ? 'var(--line)' : 'var(--soft)' })); const t = svg('text', { x: x(v), y: H - 14, 'text-anchor': 'middle' }); t.textContent = v > 0 ? `+${v}` : v; s.append(t); }
-  rows.forEach((r, i) => { const yy = 24 + 34 * i, t = svg('text', { x: L - 14, y: yy + 4, 'text-anchor': 'end', class: 'end' }), n = svg('text', { x: W - R + 12, y: yy + 4, class: 'end' }); t.textContent = r.name; n.textContent = `${r.gain > 0 ? '+' : ''}${say(r.gain)} ±${say(r.off)}`;
+  rows.forEach((r, i) => { const yy = 24 + 34 * i, t = svg('text', { x: L - 14, y: yy + 4, 'text-anchor': 'end', class: 'end' }), n = svg('text', { x: W - R + 12, y: yy + 4, class: 'end' }); t.textContent = small ? r.short ?? r.name : r.name; n.textContent = `${r.gain > 0 ? '+' : ''}${say(r.gain)} ±${say(r.off)}`;
     s.append(t, n, svg('line', { x1: x(r.gain - r.off), x2: x(r.gain + r.off), y1: yy, y2: yy, stroke: `var(--${r.id})`, 'stroke-width': 2, opacity: .55 }), svg('circle', { cx: x(r.gain), cy: yy, r: 5.5, fill: `var(--${r.id})`, stroke: 'var(--card)', 'stroke-width': 2 })); });
-  return el('div', { class: 'box' }, s);
+  plot.replaceChildren(s); };
+  new ResizeObserver(draw).observe(plot);
+  return el('div', { class: 'box' }, plot);
 }
 
 /** One learner's page as it stood after some of its matches; what came, what changed and what was struck since the one before. */

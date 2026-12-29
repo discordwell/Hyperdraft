@@ -60,7 +60,7 @@ def position(job: tuple[dict[str, Any], int]) -> Optional[dict[str, Any]]:
             match.foe_step()
             continue
         board = rules.board(match.game, match.guest)
-        if board.get("phase") != "mulligan" and board.get("turn") == wanted:
+        if not school.starting(board) and school.turn_of(board) == (wanted, "you"):
             lines = rules.lines(match.game, match.guest, setup.decks[setup.guest], measure.SECONDS, 1)
             worth = [100 * w.mean for w in weigh(rules, match.game, match.guest, lines, 1, tries=20 * len(lines))] if len(lines) >= 4 else [0.0]
             if max(worth) - min(worth) < STAKE or not OPEN[0] <= max(worth) <= OPEN[1]:

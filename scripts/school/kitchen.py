@@ -49,7 +49,7 @@ def lay_out(match: Annotated[int, Field(description="Which of your matches")], t
     m = school.no_clock(Match("kitchen", school.setup_of(kept)))
     for id in kept["log"]:
         board = m.board(seat=m.guest)
-        if m.mover == m.guest and board.get("phase") != "mulligan" and board.get("turn") == turn:
+        if m.mover == m.guest and not school.starting(board) and school.turn_of(board) == (turn, "you"):
             break
         m._again(id)
     else:

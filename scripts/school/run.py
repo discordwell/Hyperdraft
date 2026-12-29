@@ -112,6 +112,19 @@ def stand_up(path: Path) -> Match:
     return no_clock(Match.replay(path.stem, setup_of(kept), kept["log"]))
 
 
+def turn_of(board: dict[str, Any]) -> tuple[int, str]:
+    """Which turn it is and whose, "you" or "foe": each game's board says it in its own words."""
+    return board.get("turn", 0), next((board[word] for word in ("whose_turn", "turn_of", "active", "whose") if board.get(word) in ("you", "foe")), "you")
+
+
+#: The words by which a board says that the first hand is still being chosen.
+STARTS = {"phase": ("mulligan",), "deciding": ("open", "mulligan")}
+
+
+def starting(board: dict[str, Any]) -> bool:
+    return any(board.get(word) in these for word, these in STARTS.items())
+
+
 def beliefs(learner: Path, k: int) -> list[dict[str, Any]]:
     """The page of a learner who keeps a list, as it stood after match ``k``."""
     kept = read(learner / f"{k}.beliefs.json")

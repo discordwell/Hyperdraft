@@ -18,6 +18,7 @@ from measure import spread
 
 NAMES = {"none": ("Remembers nothing", "nothing"), "notes": ("Writes itself a page", "a page"), "review": ("Goes over each match", "goes over it"),
          "practice": ("Goes over it and practises", "practises"), "taught": ("Is given a finished page", "is given one")}
+FULL = 0.8  # of a block's matches have to be measured before it is shown
 VERDICTS = {"true": "True", "false": "False", "depends": "Only sometimes", "open": "Not settled"}
 
 
@@ -40,13 +41,14 @@ def ways(matches: list[dict[str, Any]], block: int) -> tuple[list[str], list[dic
         points = []
         for lo, hi in cut:
             these = [m for m in matches if m["way"] == way and lo <= m["k"] <= hi]
-            if not these:
-                break
+            if len(these) < FULL * len({m["learner"] for m in matches if m["way"] == way}) * (hi - lo + 1):
+                break  # half a block says more about which deals came first than about the way
             cost, off, n = curve.a_turn(these)
             won, won_off = spread([100.0 * m["won"] for m in these])
             points.append({"cost": round(cost, 2), "costOff": round(off, 2), "won": round(won, 1), "wonOff": round(won_off, 1), "wins": sum(m["won"] for m in these), "of": len(these), "turns": n})
         out.append({"id": way, "name": NAMES[way][0], "short": NAMES[way][1], "points": points})
-    return [f"{lo}–{hi}" if hi > lo else str(lo) for lo, hi in cut], out
+    shown = max((len(w["points"]) for w in out), default=0)
+    return [f"{lo}–{hi}" if hi > lo else str(lo) for lo, hi in cut][:shown], out
 
 
 def grown(folder: Path, shown: dict[str, Any], verdicts: dict[str, dict[str, Any]]) -> dict[str, Any]:

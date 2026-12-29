@@ -223,6 +223,7 @@ def main() -> None:
     p.add_argument("--as", dest="names", action="append", default=[], metavar="NAME=WAY[,MODEL,EFFORT]")
     p.add_argument("--page", type=Path, help="what a taught learner is given")
     p.add_argument("--learners", type=int, default=4)
+    p.add_argument("--first", type=int, default=1, help="the number of the first of them: two commands at once must not have the same learner")
     p.add_argument("--matches", type=int, default=20)
     p.add_argument("--side", type=int, default=16, help="learners at the table at once; each takes about 450 MB")
     a = p.parse_args()
@@ -234,7 +235,7 @@ def main() -> None:
         run.models[name] = [*as_.split(","), run.model, run.effort][:1] + (as_.split(",")[1:] or [run.model, run.effort])
     folder, ways = school.make_run(a.run, run), [*filter(None, a.ways.split(",")), *(n.partition("=")[0] for n in a.names)]
     jobs = []
-    for n in range(1, a.learners + 1):  # one of each way first, so that a run cut short still has all of them
+    for n in range(a.first, a.first + a.learners):  # one of each way first, so that a run cut short still has all of them
         for called in ways:
             own = folder / f"{called}-{n}"
             own.mkdir(exist_ok=True)
