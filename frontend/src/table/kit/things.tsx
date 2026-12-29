@@ -1,5 +1,6 @@
 /** The marks a board is made of: a thing (card, unit, hero), a place, a row with gaps, a number, and buttons for moves. */
 import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { say } from '../audio';
 import { LOSES, NOT_YET, usePlay } from '../here';
 import { turnOf } from '../module';
 import type { Move, Who } from '../types';
@@ -376,6 +377,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       // Pressed once more after the shake, and nothing else between: that means it (the coordinator, 2026-12-29). The second of two quick ones does not.
       if (n !== was + 1 || now - then < MEANS_MS) {
         shook.current = { n, at: n === was + 1 ? then : now };
+        say('refuse');
         on.animate?.([{ translate: '0 0' }, { translate: '-5px 0', offset: 0.25 }, { translate: '4px 0', offset: 0.55 }, { translate: '0 0' }], { duration: 220 });
         return e.stopPropagation();
       }
