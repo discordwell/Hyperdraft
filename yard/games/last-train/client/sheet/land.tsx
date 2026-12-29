@@ -392,30 +392,30 @@ const STRETCHES: Partial<Readonly<Record<LandId, Marks>>> = {
       GRASS,
     ],
   },
-  // Houses from behind: one board for a front, held up by poles, and a low shed.
+  // Houses from behind: each a tall board for a front and a low shed.
   backs: {
     big: [
       {
-        w: 40,
-        h: 60,
+        w: 46,
+        h: 58,
         draw: (a, b) => (
           <>
-            <Path d="M-27 2V-46H-12V-56H12V-46H27V2Z" fill={a} />
-            <path d="M-20 -44L-7 2M20 -44L33 2" stroke={b} strokeWidth={3.5} strokeLinecap="round" />
-            <Path d="M-30 2V-17L-2 -29L26 -17V2Z" fill={mix(a, b, 0.45)} />
-            <Path d="M-19 -13H-11V-4H-19ZM1 -13H9V-4H1Z" fill={INK.lemon} o={0.85} />
+            <Path d="M-43 2V-40H-32V-50H-14V-40H-3V2ZM5 2V-46H43V2Z" fill={a} />
+            <Path d="M-46 -40H0V-36H-46ZM2 -50H46V-45H2Z" fill={b} />
+            <Path d="M-40 2V-15L-23 -24L-6 -15V2ZM9 2V-18L24 -27L39 -18V2Z" fill={mix(a, b, 0.5)} />
+            <Path d="M-31 -12H-24V-4H-31ZM-19 -12H-12V-4H-19ZM20 -14H28V-5H20Z" fill={INK.lemon} o={0.85} />
           </>
         ),
       },
       {
-        w: 36,
-        h: 54,
+        w: 40,
+        h: 62,
         draw: (a, b) => (
           <>
-            <Path d="M-24 2V-36L0 -52L24 -36V2Z" fill={a} />
-            <path d="M-16 -38L-30 2M15 -38L30 2" stroke={b} strokeWidth={3.5} strokeLinecap="round" />
-            <Path d="M-23 2V-15L3 -26L27 -15V2Z" fill={mix(a, b, 0.45)} />
-            <Path d="M-4 -12H5V-3H-4Z" fill={INK.lemon} o={0.85} />
+            <Path d="M-37 2V-34H-6V2ZM-2 2V-48H9V-58H26V-48H37V2Z" fill={a} />
+            <Path d="M-40 -38H-4V-33H-40ZM-4 -48H8V-44H-4ZM27 -48H40V-44H27ZM8 -61H27V-56H8Z" fill={b} />
+            <Path d="M-34 2V-13L-21 -20L-9 -13V2ZM3 2V-19L18 -29L33 -19V2Z" fill={mix(a, b, 0.5)} />
+            <Path d="M9 -15H16V-6H9ZM21 -15H28V-6H21Z" fill={INK.lemon} o={0.85} />
           </>
         ),
       },

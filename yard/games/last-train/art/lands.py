@@ -21,14 +21,14 @@ TABLE = GAME / "client/rail/lands.json"
 PLACE = {1: "low_country", 2: "steerworks", 3: "over_the_moon"}
 
 # sky, floor: the painting and which band of it. foot: how much of the near country's foot runs through between its things, px,
-# and from where on the sheet that is taken. near, far: how high its tallest thing stands over the rail at most, px. mist: how much
+# and from where on the sheet that is taken; lift: how much more of it lies under all that stands there, px. near, far: how high its tallest thing stands over the rail at most, px. mist: how much
 # of the sky's own low colour lies over near and far. small, big: cells of the ground's sheet that lie about on it.
 LANDS = {
     "bottoms": dict(act=1, sky=("a1a.skies", 0), floor=("a1a.floors", 0), near=300, far=96, mist=(.20, .10), foot=34, small=(0, 1, 2), big=(3,), moons=[(330, 262, .8)], ),
     "backs": dict(act=1, sky=("a1a.skies", 1), floor=("a1a.floors", 1), near=262, far=120, mist=(.06, .30), small=(4, 5, 6), big=(7,), moons=[(330, 284, .62)]),
     "stumps": dict(act=1, sky=("a1a.skies", 2), floor=("a1b.floors", 0), near=286, far=150, mist=(.05, .24), foot=40, small=(8, 9, 10), big=(11,), moons=[(300, 250, .7)]),
     "siding": dict(act=1, sky=("a1b.skies", 0), floor=("a1b.floors", 1), near=280, far=120, mist=(.06, .30), foot=30, small=(12, 13, 14), big=(15,)),
-    "landing": dict(act=1, sky=("a1b.skies", 1), floor=("a1c.floors", 0), near=284, far=84, mist=(.05, .25), foot=14, small=(16, 17, 18), big=(19,), moons=[(330, 262, .85)]),
+    "landing": dict(act=1, sky=("a1b.skies", 1), floor=("a1c.floors", 0), near=276, far=84, mist=(.05, .25), foot=16, lift=34, small=(16, 17, 18), big=(19,), moons=[(330, 262, .85)]),
     "bottles": dict(act=1, sky=("a1b.skies", 2), floor=("a1c.floors", 1), near=296, far=90, mist=(.04, .30), foot=14, small=(20, 21, 22), big=(23,), moons=[(330, 262, .7)]),
     "commute": dict(act=2, sky=("a2.skies", 0), floor=("a2a.floors", 0), near=236, far=190, mist=(.05, .22), foot=24, small=(0, 1, 2), big=(3,)),
     "mill": dict(act=2, sky=("a2.skies", 1), floor=("a2a.floors", 1), near=313, far=230, mist=(.0, .16), small=(4, 5, 6), big=(7,), says=dict(tall=True, bare=True)),
@@ -235,6 +235,13 @@ def build(land):
     most = max(a.height, b.height)
     k = min(1, w["near"] / most)
     near = joined([p.resize((round(p.width * k), round(p.height * k)), Image.Resampling.LANCZOS) if k < 1 else p for p in (a, b)], 2 * W, w.get("foot", 0))
+    if w.get("lift"):
+        # More of the water before it, so that what floats on it stands clear of her flatcars.
+        h, water = near.height, near.crop((0, near.height - w["foot"], near.width, near.height))
+        up = Image.new("RGBA", (near.width, h + w["lift"]))
+        up.paste(water.resize((near.width, w["foot"] + w["lift"]), Image.Resampling.BICUBIC), (0, h - w["foot"]))
+        up.alpha_composite(near)
+        near = up
     near = misted(near, low, w["mist"][0])
     cuts.strip("near", near, [(10, 6)])
     flames = embers(near) if w.get("embers") else []

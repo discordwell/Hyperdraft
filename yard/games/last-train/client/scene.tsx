@@ -325,7 +325,9 @@ function stripScene(o: LtObs, box: DesignBox, high: number, to: LtObs | null = n
   const scene = runningScene(box, "run", actOf(o), landAt(to ?? o), at);
   const { aboard, bills } = onBoard(run, bareTrain(at, aspectOf));
   // The riders stand behind the edge of what they stand on, his bills are nailed over it.
-  const whole = { ...scene, figures: [...aboard, ...scene.figures, ...bills], ...(nearEnd(o) ? { scenery: { ...scene.scenery!, low: 1 } } : {}) };
+  // The land's painting, until its strips have come, has its rail under her wheels too.
+  const raised = Math.max(0, Math.round(RAIL * box.size.h) - at.rail);
+  const whole = { ...scene, ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...scene.figures, ...bills], ...(nearEnd(o) ? { scenery: { ...scene.scenery!, low: 1 } } : {}) };
   return high === 0 ? { ...whole, hidden: true } : whole;
 }
 
