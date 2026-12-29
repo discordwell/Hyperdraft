@@ -52,8 +52,8 @@ export interface Mood {
 export function houseLights(board: Scp, mood: Mood = {}): Lit {
   const thieves = board.you.side === 'thieves', places = placesOf(board), mine = board.active === 'you';
   const locks = mood.won === 'guards' && !thieves; // their own victory: they have made their round, and the monsters are lit
-  const day = mood.won === 'guards' ? (mood.dark ? 0.13 : 0.8) : mood.flame ? 0.5 : mine === thieves ? 0.74 : 0.9; // a little dimmer than paper, and darker when the thieves are out
-  const lamps: Colour[] = [[1.86 * day, 1.68 * day, 1.36 * day], [0.36, 0.46, 0.58], mine === thieves ? [2.5, 2.6, 2.1] : [3.6, 3.6, 2.9], [2.5, 2.2, 1.5]];
+  const day = mood.won === 'guards' ? (mood.dark ? 0.13 : 0.8) : mood.flame ? 0.5 : mine === thieves ? 0.66 : 0.92; // a little dimmer than paper, and darker when the thieves are out
+  const lamps: Colour[] = [[1.86 * day, 1.68 * day, 1.36 * day], [0.36, 0.46, 0.58], mine === thieves ? [2.0, 2.1, 1.75] : [3.7, 3.7, 3.0], [2.5, 2.2, 1.5]];
   const curtains: Lit['curtains'] = [[0, 0, 1, 0]], spill = [0];
   for (let p = 1; p < places.length; p++) {
     const cell = places[p], card = cell.card === null ? undefined : board.cards[cell.card], sees = known(card);
@@ -71,7 +71,7 @@ export function houseLights(board: Scp, mood: Mood = {}): Lit {
       spill.push(heat ? power * (sees ? 0.45 : 1) : 0);
     }
   }
-  lamps.push(mood.flame ? [0.8, 1.4, 1.5] : mine === thieves ? [1.5, 2.6, 2.75] : [1.0, 1.75, 1.9]);
+  lamps.push(mood.flame ? [0.8, 1.4, 1.5] : mine === thieves ? [1.9, 3.2, 3.35] : [0.72, 1.25, 1.4]);
   if (mood.dark) {
     lamps[1] = [0.13, 0.15, 0.19];
     if (!locks) lamps[2] = lamps[3] = [0.3, 0.04, 0.06];

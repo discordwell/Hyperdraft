@@ -3,13 +3,13 @@
 import type { CSSProperties } from 'react';
 import { Face } from './Face';
 import { Sign } from './marks';
-import { rowOf, type Site } from './plan';
+import { cardWidth, rowOf, type Site } from './plan';
 import { Fire } from './Reveal';
 import { TORN_MS } from './tempo';
 import type { Card } from './types';
 
 export function Torn({ hand, burned, s, k, find }: { hand: string[]; burned: string[]; s: Site; k: number; find: (id: string) => Card | undefined }) {
-  const [left, top, wide] = rowOf(s, true).hand, card = (s.phone ? 84 : 154) * s.u, n = hand.length, fan = Math.min(s.phone ? 4 : 7, n * 3.2); // as `Hand` lays them
+  const [left, top, wide] = rowOf(s, true).hand, card = cardWidth(s), n = hand.length, fan = Math.min(s.phone ? 4 : 7, n * 3.2); // as `Hand` lays them
   const step = n > 1 ? Math.min(card * 0.93, (wide - card - 2 * card * 1.4 * Math.sin((fan / 2) * (Math.PI / 180))) / (n - 1)) : 0;
   const to = { x: s.w / 2 - (s.x + left + wide / 2), y: s.h * 0.3 - (s.y + top + card * 0.7) }; // the middle of the picture, from the middle of the hand
   return (
