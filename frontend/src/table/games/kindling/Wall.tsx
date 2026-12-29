@@ -156,9 +156,11 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
       <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={!w.empty && i >= needs.length - missed ? 'comes' : undefined} />)}</span>
       <b>{b.name}</b>
       {full && !open && <small>next turn</small>}
-      {lit && <Press move={lit} className="kin-verb" data-on={play.hold ? '' : undefined}>Grow</Press>}
-      <span className="kin-brings">{attack && <span role="img" aria-label={`${attack.name}: ${hit ?? '?'}`} data-say={known(attack.says)}><Paw cost={attack.cost} has={lights.length}>{hit ?? '?'}</Paw></span>}
-        {health !== undefined && <span role="img" aria-label={`Health ${health}`} data-say={`Grown, it would have ${health} health left.`}><Heart share={health / Math.max(1, form?.health ?? health)}>{health}</Heart></span>}</span>
+      <span className="kin-offer">
+        <span className="kin-brings">{attack && <span role="img" aria-label={`${attack.name}: ${hit ?? '?'}`} data-say={known(attack.says)}><Paw cost={attack.cost} has={lights.length}>{hit ?? '?'}</Paw></span>}
+          {health !== undefined && <span role="img" aria-label={`Health ${health}`} data-say={`Grown, it would have ${health} health left.`}><Heart share={health / Math.max(1, form?.health ?? health)}>{health}</Heart></span>}</span>
+        {lit && <Press move={lit} className="kin-verb" data-on={play.hold ? '' : undefined}>Grow</Press>}
+      </span>
     </span>
     </>
   );
