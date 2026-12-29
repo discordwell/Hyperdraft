@@ -25,7 +25,8 @@ from src.table.match import Match
 
 def proven(folder: Path) -> tuple[set[str], set[str]]:
     """The beliefs that tested true, and those that tested false."""
-    quick, whole = ({c["id"]: c for c in school.read(folder / name)} for name in ("claims.json", "claims-end.json"))
+    quick, whole = ({c["id"]: c for c in school.read(folder / name) or ()} for name in ("claims.json", "claims-end.json"))
+    whole = whole or quick  # a game of ``measure.LONG`` is tested by whole matches only
     said = {id: claims.both(quick[id], whole[id])["verdict"] for id in quick if id in whole}
     return {i for i, v in said.items() if v == "true"}, {i for i, v in said.items() if v == "false"}
 
@@ -46,8 +47,9 @@ def one(job: tuple[str, list[str], list[str]]) -> list[dict[str, Any]]:
             continue
         board = match.rules.board(game, match.guest)
         t, moves = claims.Turn(board, setup.decks[1 - setup.guest]), told(match.rules, board, line)
+        spoke = [c.id for c in rules if c.when(t) and c.follows(t, moves) is not None]
         broke = [c.id for c in rules if c.when(t) and (does := c.follows(t, moves)) is not None and does == (c.id in bad)]
-        out.append({"cost": r["cost"], "broke": broke, "parts": r["parts"]})
+        out.append({"cost": r["cost"], "broke": broke, "spoke": spoke, "parts": r["parts"]})
     return out
 
 
@@ -73,8 +75,9 @@ def main() -> None:
     for t in turns:
         for id in t["broke"]:
             by[id].append(t["cost"])
-    for id, costs in sorted(by.items(), key=lambda x: -sum(x[1]))[:16]:
-        print(f"  {id:>20}: broken {len(costs):4} times, {sum(costs) / len(costs):5.1f} each")
+    for id, costs in sorted(by.items(), key=lambda x: -sum(x[1]))[:18]:
+        kept = [t["cost"] for t in turns if id in t["spoke"] and id not in t["broke"]]
+        print(f"  {id:>20}: broken {len(costs):4} times of {len(costs) + len(kept):4}, {sum(costs) / len(costs):5.1f} given away each; {sum(kept) / max(1, len(kept)):5.1f} where it was kept")
 
 
 if __name__ == "__main__":

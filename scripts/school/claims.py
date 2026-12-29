@@ -26,11 +26,14 @@ from measure import decisions, fares, spread, to_the_end
 
 from src.table.game import table_game
 from src.table.match import Match
+from src.table.telling import ENDS
 
 DEALS, TO_THE_END = 60, 24
 FEWEST = 12  # turns below which nothing is said
 LITTLE = 1.0  # wins of 100: less than this either way makes no difference anybody would feel
 LATE = 5  # the learner's turn from which on it is late
+
+BLOW_ENDS, WON = {"kindling"}, 0.99  # games in which an attack ends the turn; and what a line that wins at once comes to
 
 Moves = list[dict[str, Any]]
 
@@ -70,6 +73,13 @@ class Claim:
     against: str = ""  # what the best way that does not follow it does, in a word
 
 
+def runs_out(game: str, way: dict[str, Any]) -> bool:
+    """Whether this way was planned to the end of the turn. One that stops where a card was turned up is finished by whoever plays the match on, and looks worse than it is beside one that was not: in Kindling
+    "feed every turn" was worth 12 so, and in 75 of the 90 turns that seemed to break it the learner had fed after the card was drawn (29 December 2026)."""
+    last = way["moves"][-1]["kind"] if way["moves"] else ""
+    return last in ENDS or last == "attack" and (game in BLOW_ENDS or way["first"] >= WON)  # elsewhere a line that stops at a blow was stopped by what it set off, or won
+
+
 def plays_on(job: tuple[str, list[int], str]) -> None:
     """Fresh deals for these ways of one turn of the bank, kept beside it (``.fresh``; ``.end`` for those played to the end)."""
     path, wanted, ruler = Path(job[0]), job[1], job[2]
@@ -93,7 +103,8 @@ def plays_on(job: tuple[str, list[int], str]) -> None:
     school.write(fresh, json.dumps(known))
 
 
-def tested(folder: Path, claims: list[Claim], cores: int, ruler: str = ".fresh", part: str = "1/1", known_only: bool = False, name: str = "bank") -> list[dict[str, Any]]:
+def tested(folder: Path, claims: list[Claim], cores: int, ruler: str = ".fresh", part: str = "1/1", known_only: bool = False, name: str = "bank", cut: bool = False) -> list[dict[str, Any]]:
+    folder_game = school.open_run(folder.name)[1].game
     bank = {start: [(p, school.read(p)) for p in sorted((folder / ("bank-start" if start else name)).glob("*.json"))] for start in (False, True)}
     chosen: dict[str, list[tuple[Path, dict, int, int]]] = {}
     wanted: dict[Path, set[int]] = {}
@@ -104,7 +115,7 @@ def tested(folder: Path, claims: list[Claim], cores: int, ruler: str = ".fresh",
                 continue
             by: dict[bool, int] = {}
             for i, way in enumerate(turn["ways"]):
-                does = c.follows(t, way["moves"])
+                does = c.follows(t, way["moves"]) if cut or c.start or runs_out(folder_game, way) else None
                 if does is not None and (does not in by or way["first"] > turn["ways"][by[does]]["first"]):
                     by[does] = i
             if len(by) == 2:
@@ -196,12 +207,13 @@ def main() -> None:
     p.add_argument("--cores", type=int, default=6)
     p.add_argument("--end", action="store_true", help="by whole matches")
     p.add_argument("--bank", default="bank", help="another bank of this run's; nothing is written into claims.json then")
+    p.add_argument("--cut", action="store_true", help="also ways that stop where a card was turned up, as the first tests had them")
     p.add_argument("--known", action="store_true", help="plays nothing, and says what is known already")
     p.add_argument("--part", default="1/1", help="2/3: the second of three machines; what they find lies beside the turns, and the same command without it adds it up")
     a = p.parse_args()
     folder, run = school.open_run(a.run)
     claims = [c for c in importlib.import_module(f"claims_{run.game}").CLAIMS if a.only in c.id]
-    rows = tested(folder, claims, a.cores, ".end" if a.end else ".fresh", a.part, a.known, a.bank)
+    rows = tested(folder, claims, a.cores, ".end" if a.end else ".fresh", a.part, a.known, a.bank, a.cut)
     if not a.only and rows and a.bank == "bank":
         school.write(folder / ("claims-end.json" if a.end else "claims.json"), json.dumps(rows, indent=1))
     for r in sorted(rows, key=lambda r: -(r["all"] or {"worth": -99})["worth"]):
