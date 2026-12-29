@@ -1,14 +1,14 @@
 {
- "commit": "400c02cb048606c33c426870622a461b3f1dc9b3",
+ "commit": "b2aba2f3d334c773b67e18a8ecaac8926723628e",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-29T06:07:23Z",
+ "moved": "2026-12-29T06:24:57Z",
  "news": {
-  "said": "Each boss of Act 1 waits in a place of his own: the Hangman below a hillside of every last carriage he has taken, the Riverboat Queen at a landing full of things she has won, Doctor Sulfur among bottle trees.",
-  "at": "2026-12-29T06:07:23Z"
+  "said": "Act 2 is a journey as well: past the Steelworks comes a platform full of commuters waiting for a train that never stops, then you ride through the works themselves, and on past all the luggage anybody ever arrived with.",
+  "at": "2026-12-29T06:24:57Z"
  }
 }
