@@ -449,7 +449,7 @@
 @media (max-height: 500px) { /* a phone on its side: the numbers are no larger than those they belong to, and stand clear of the hand (`line` in places.ts) */
   .mc:not([data-phone]) { --digits: 16px; }
   .mc:not([data-phone]) .t-fate { font-size: 32px; } /* as wide as a mob, it lay on all of whom it was about */
-  .mc:not([data-phone]) .t-controls { --undo: 37px; } .mc:not([data-phone]) .t-controls .t-button { padding-inline: 0; font-size: 17px !important; white-space: nowrap; } .mc[data-asked]:not([data-phone]) .t-controls .t-end:not([data-quiet]) { font-size: 0 !important; } .mc:not([data-phone]) .t-undo span { display: none; } .mc[data-asked]:not([data-phone]) .t-controls .t-end:not([data-quiet])::after { font-size: 16px; } /* "Put back" stood in three lines, and the last had no feet (29 December 2026) */
+  .mc:not([data-phone]) .t-controls { --undo: 37px; } .mc:not([data-phone]) .t-controls .t-button { padding-inline: 0; font-size: min(17px, calc(var(--foot) * .195)) !important; white-space: nowrap; } .mc[data-asked]:not([data-phone]) .t-controls .t-end:not([data-quiet]) { font-size: 0 !important; } .mc:not([data-phone]) .t-undo span { display: none; } .mc[data-asked]:not([data-phone]) .t-controls .t-end:not([data-quiet])::after { font-size: 16px; } /* "Put back" stood in three lines, and the last had no feet (29 December 2026) */
   .mc:not([data-phone]) .mc-plate { gap: 1.5px; outline-width: 2px !important; outline-offset: 1.5px !important; }
   .mc:not([data-phone]) .mc-foe { gap: 7px; padding: 2px 6px; }
   .mc:not([data-phone]) .mc-life[data-who=foe] .mc-life-more { padding-top: 34px; }

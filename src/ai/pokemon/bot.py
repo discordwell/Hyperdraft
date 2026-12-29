@@ -20,7 +20,7 @@ from src.ai.core.seeds import bot_rng
 from src.ai.pokemon import win
 from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.port import PORT, SEATS, Move
-from src.ai.pokemon.think import Effort, Tried, comes_to, likely, line, options, pulls, weigh
+from src.ai.pokemon.think import Effort, Tried, comes_to, finds_nothing, likely, line, options, pulls, weigh
 from src.ai.pokemon.value import Value
 from src.engine.pokemon_core import ITEM, SUPPORTER, Game
 
@@ -57,13 +57,17 @@ class Bot:
         if len(moves) == 1:
             return self.spared(game, [Tried(moves[0], 1.0)])
         tried = self.weighed(game)
-        while len(tried) > 1 and self.gives_up(game, tried[0].move):
+        while len(tried) > 1 and (self.gives_up(game, tried[0].move) or self.in_vain(game, tried)):
             del tried[0]
         if self.level == "regular":
             if self.budget.front:
                 tried = [t for t in tried if pulls(game, self.me, t.move) is None] or tried
             tried = [t for t in tried if not self.wasted(game, t.move)] or tried
-            return self.rng.choice(self.alike(tried)).move
+            pool = self.alike(tried)
+            self.rng.shuffle(pool)
+            while len(pool) > 1 and finds_nothing(game, self.me, pool[0].move, self.rng):
+                del pool[0]
+            return pool[0].move
         return self.spared(game, tried)
 
     def sure(self, game: Game) -> Optional[Move]:
@@ -127,6 +131,12 @@ class Bot:
         world = win.blind(game, self.me)
         world = win.made(world, move)
         return world.over and world.winner == 1 - self.me
+
+    def in_vain(self, game: Game, tried: list[Tried]) -> bool:
+        """Whether the first of them is a search that finds nothing and does not do better than the next all the same: in a match that is
+        lost every move is worth the same, and it attacked with a Technical Machine whose cards it knew to be its Prize cards."""
+        best = tried[0]
+        return best.mean <= tried[1].mean + 0.02 and finds_nothing(game, self.me, best.move, self.rng)
 
     def wasted(self, game: Game, move: Move) -> bool:
         """A card spent for nothing: one that finds nothing, a Technical Machine nobody then attacks with, one that pulls up a Pokémon
