@@ -107,6 +107,13 @@ it.each<[string, [number, number, number, number][]]>([['your life', [[2, 600, 1
   expect([to.width >= 88, to.left >= 4]).toEqual([true, true]);
 });
 
+// 29, Minecraft on a sideways phone: a taken-up card stayed as small as in the hand, with free ground a card's width beside it.
+it('a card taken up goes further aside, where the game says there is room, and comes up large', () => {
+  const box = (left: number, top: number, width: number, height: number): Box => ({ left, top, width, height }), lane = [box(280, 260, 160, 45)];
+  const up = (far: number) => upFrom(box(265, 230, 156, 156), box(303, 304, 82, 82), lane, box(4, 0, 836, 390), far);
+  expect([covered(up(2.2), lane), up(2.2).width > 1.5 * up(0).width]).toEqual([0, true]);
+});
+
 // 23, Finance: Whale stood at its place at once instead of flying there, for the way home was laid over the way down.
 it.each([['put back goes home from the pointer', null, 1], ['played does not', { n: 5, source: 'whale' }, 0]])('a card that is %s', (_, coming, ways) => {
   const card = document.createElement('div'), goes = vi.fn();

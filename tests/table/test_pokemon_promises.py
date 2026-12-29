@@ -89,7 +89,7 @@ def test_a_card_that_nobody_has_seen_is_a_card_back_in_every_preview():
     g.seats[0].looked = True
     match = seated(g)
     after = match.preview(next(m.id for m in match.legal() if m.label.startswith("Phantom Dive")))
-    assert after["board"]["you"]["hand"][1:] == [UNSURE] and not after["sure"]
+    assert after["board"]["you"]["hand"][1:] == [{**UNSURE, "new": True}] and not after["sure"]
 
     rng, drawn, looked = random.Random(3), 0, 0
     for decks in (("Dragapult", "Charizard"), ("Gardevoir", "Miraidon"), ("Chien-Pao", "Festival")):
@@ -112,6 +112,18 @@ def test_a_card_that_nobody_has_seen_is_a_card_back_in_every_preview():
                 assert not said[move.id]["sure"], move.label
             looked += here["you"]["prize_cards_known"] is not None
     assert drawn and looked
+
+
+def test_the_second_pokemon_of_evolution_is_chosen_by_whoever_attacks():
+    """Kirlia was pressed, the button said "Evolve Kirlia", and one of two Ralts evolved as well: to the table they were the same, and it answered for the player (2026-12-29)."""
+    for bench in (["Kirlia", "Ralts", "Ralts"], ["Kirlia", "Ralts"]):
+        match = seated(position([("Scream Tail", "P", 0, "Technical Machine: Evolution"), *bench], ["Dreepy", "Dreepy"], deck=("Gardevoir ex", "Kirlia", "Kirlia", *["Psychic Energy"] * 6)))
+        match.act(next(m.id for m in match.legal() if m.label.startswith("Evolution")))
+        match.act(next(m.id for m in match.legal() if m.label.startswith("Evolve Kirlia")))
+        assert {m.kind for m in match.legal()} == {"pick", "stop"}
+        match.act(next(m.id for m in match.legal() if m.kind == "stop"))
+        board = match.board()
+        assert sorted(board["cards"][mon]["name"] for mon in board["you"]["bench"]) == sorted(["Gardevoir ex", *bench[1:]])
 
 
 def test_after_a_knock_out_the_next_one_is_dragged_to_the_front():

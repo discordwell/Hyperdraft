@@ -299,7 +299,7 @@ const make = async (m, s, name, fresh) => {
     return 'board'
   }
   // Pokémon's tray where several may be taken: a press marks a card and the next one takes the mark back, and one button gives all that are marked.
-  const tray = page.locator('.pk-spread[data-lays]'), marks = tray.locator('[data-thing]:has(.t-chosen)')
+  const tray = page.locator('.pk-spread[data-lays]'), marks = page.locator('.pk-spread[data-lays] [data-thing]:has(.t-chosen), .pk-beads [data-thing]:has(.t-chosen)') // an Energy too: pressed twice it was not chosen, and Hail Blade struck for 0 in every match by program (2026-12-29)
   if (!m.source && to.length && !to.includes(null)) {
     for (const g of to) { const before = await marks.count(); await tap(g); await wait(420); await look('aim'); if (await unmoved(s) && (await marks.count()) <= before) await tap(g); await wait(150) }
     return 'board'
@@ -389,6 +389,7 @@ for (; n < Number(count); n++) {
   s = await mine()
   if (!s) tell('the turn never came back')
   if (!s || s.over) break
+  await page.waitForFunction(() => !document.querySelector('.t-play[data-dealing]'), null, { timeout: 6000 }).catch(() => null) // what is asked about the first hand comes when it lies there
   await wait(420)
   await clash('at rest')
   // Attacks first, the end of the turn last, among the rest a mixture; what only undoes or marks comes after the end.

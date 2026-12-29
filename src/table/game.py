@@ -115,6 +115,10 @@ class TableGame:
         """What ``seat`` sees, for drawing (the shape is in ``docs/cards/TABLE.md``). Names nothing hidden from it."""
         raise NotImplementedError
 
+    def turn_name(self, board: dict[str, Any]) -> str:
+        """What the page calls the turn of this board, as in "Turn 4 cost you the most" (``turnName`` of the game's module on the page)."""
+        return f"Turn {board['turn']}"
+
     def at_end(self, game: Any, seat: str) -> dict[str, Any]:
         """The board from the blow that ends the match on, given up too: a game with hidden cards on the table turns them over here."""
         return self.board(game, seat)
