@@ -76,7 +76,7 @@ function useShown(board: KinBoard, pointed: string | null): Record<Who, string |
   return { you: begins ?? hasTheWall(board, 'you', kept.you, now), foe: hasTheWall(board, 'foe', kept.foe, now) };
 }
 
-const ON_ITS_WAY = 1200; // ms
+const ON_ITS_WAY = 2500; // ms; it was 1200, and who thought on the way read of another's shadow (a new player, 2026-12-29)
 
 /** The creature pointed at. It stays so for a moment after the pointer has left it, which may be on its way to a shadow to read it.
  * When somebody comes to the front of its side that is over: the pointer still lies where the last blow, or your own hand, has left it, and for as
