@@ -63,9 +63,10 @@ How it is found is in [TABLE.md](TABLE.md). Counted on 29 December 2026 with the
 |---|---|---|---|---|
 | 300 fresh lost matches, all nine classes, Regular against Hard with one turn in four played badly | 149 (50 of 100) | 139 (88 to 96 of 100) | 144 (92 to 99) | 1 |
 | of these the 100 on which nothing was chosen | 53 | 47 (77 to 95) | 50 (85 to 98) | 0 |
+| 275 lost matches of newcomers with the other eight classes, on which nothing was chosen either, rules of f319edb144 | 142 (52) | 127 (83 to 93) | 139 (94 to 99) | 3 |
 | 173 lost matches of newcomers, the Hunter against Priest and Rogue, rules of f319edb144 | 76 (44) | 71 (86 to 97) | 73 (89 to 99) | 2 |
 
-By class, named of played, and it or one within 5: Druid 14 of 34, 13. Hunter 14 of 27, 14. Mage 12 of 28, 12. Paladin 21 of 40, 20. Priest 12 of 30, 11. Rogue 18 of 31, 18. Shaman 19 of 40, 19. Warlock 20 of 37, 19. Warrior 19 of 33, 18. No class falls out of the row, and a dozen a class cannot say more.
+By class, the newcomers' matches, named of played, and it or one within 5: Druid 28 of 44, 27. Mage 15 of 34, 15. Paladin 23 of 38, 23. Priest 22 of 44, 22. Rogue 12 of 26, 12. Shaman 14 of 32, 13. Warlock 15 of 28, 15. Warrior 13 of 29, 12. The 300 fresh ones: Druid 14 of 34, 13. Hunter 14 of 27, 14. Mage 12 of 28, 12. Paladin 21 of 40, 20. Priest 12 of 30, 11. Rogue 18 of 31, 18. Shaman 19 of 40, 19. Warlock 20 of 37, 19. Warrior 19 of 33, 18. No class falls out of the row, and a dozen a class cannot say more.
 
 - **The bounds stand class by class in `DEAREST`** (`src/table/games/hearthstone.py`), and nothing else has to be touched to change them. A class that is taken out is never told of a turn.
 - **"Cost you much", for a turn 4 to 10 ahead, is switched off:** the dearest or one within 5 in 80 of 100. Give `Bounds.much` a lower number and it is said.
