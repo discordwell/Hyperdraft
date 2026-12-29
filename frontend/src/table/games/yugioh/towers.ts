@@ -111,7 +111,7 @@ export function finishes(card: Card | undefined, at: { x: number; y: number; w: 
   court.append(lit);
   const goes = fromNow(night.animate([{ opacity: 0, easing: 'ease-out' }, { opacity: 1, offset: (meets * 0.45) / all }, { opacity: 1, offset: (meets + 90) / all, easing: 'ease-in' }, { opacity: 0 }], { duration: all, fill: 'both' }));
   goes.onfinish = goes.oncancel = () => night.remove();
-  const flashes = fromNow(lit.animate([{ opacity: 0 }, { opacity: 0, offset: 0.001 }, { opacity: 0.85, offset: 0.08 }, { opacity: 0 }], { duration: 420, delay: meets - 20, fill: 'both' }));
+  const flashes = fromNow(lit.animate([{ opacity: 0 }, { opacity: 0, offset: 0.001 }, { opacity: 0.6, offset: 0.08 }, { opacity: 0 }], { duration: 420, delay: meets - 20, fill: 'both' }));
   flashes.onfinish = flashes.oncancel = () => lit.remove();
   const painting = card?.art ? paintingOf(card.art) : null;
   if (painting) appears(court, painting, new DOMRect(base.left + at.x - at.w / 2, base.top + at.y - at.h / 2, at.w, at.h), lightOf(card), whole, meets / whole);
