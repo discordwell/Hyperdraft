@@ -6,6 +6,8 @@ import type { XYZ } from './spot.ts';
 export type Hour = {
   /** What the sky is multiplied by: 1 is the act's own. */
   readonly sky: XYZ;
+  /** The one colour the sky has at an hour that the act's rose, turned up or down, never comes to: noon without a sun, chaff in the air, frost. */
+  readonly dye?: XYZ;
   /** How much of its light the far skyline keeps. */
   readonly far: number;
   /** The light from behind that edges everything on the spot: the act's own is its rose, its white or its noon. */
@@ -101,22 +103,22 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   // The Deep End: the painted noon, as blue as in every picture of it, and sand in the air under it.
   'sand-dust': { sky: [1.3, 2.2, 2.7], far: 1, rim: [1, .84, .5], haze: { her: [.4, .46, .5], them: [.22, .34, .46] }, falls: 'ash' },
   // Act 1, the city. The stair, at three hours: cold rain and no light yet; the first of it, thin and pink; and the last.
-  'rain-before-day': { sky: [.4, .52, .86], far: .6, rim: [.62, .6, 1], haze: { her: [.2, .32, .52], them: [.16, .24, .42] }, falls: 'rain' },
-  'first-light': { sky: [1.12, 1.02, .94], far: 1, rim: [1, .7, .5], haze: { her: [.36, .4, .54], them: [.36, .33, .46] }, falls: 'nothing' },
+  'rain-before-day': { sky: [.4, .52, .86], dye: [.22, .4, .5], far: .6, rim: [.62, .6, 1], haze: { her: [.14, .29, .4], them: [.11, .23, .33] }, falls: 'rain' },
+  'first-light': { sky: [1.04, 1.02, .94], dye: [1.28, .98, .78], far: 1, rim: [1, .7, .5], haze: { her: [.4, .4, .44], them: [.46, .39, .36] }, falls: 'nothing' },
   'late-dusk': { sky: [.86, .52, .6], far: .74, rim: [1, .36, .24], haze: { her: [.28, .3, .5], them: [.28, .2, .36] }, falls: 'ash' },
   // The saint's foot: evening through the smoke of a thousand candles; and at night they are all the light there is.
-  'candle-smoke': { sky: [.8, .6, .74], far: .72, rim: [1, .56, .3], haze: { her: [.34, .32, .44], them: [.3, .27, .4] }, falls: 'ash' },
-  'candles-only': { sky: [.2, .23, .42], far: .4, rim: [1, .6, .26], haze: { her: [.26, .27, .38], them: [.2, .2, .32] }, falls: 'nothing' },
+  'candle-smoke': { sky: [.8, .6, .5], dye: [.88, .55, .28], far: .66, rim: [1, .56, .3], haze: { her: [.38, .32, .28], them: [.33, .26, .2] }, falls: 'ash' },
+  'candles-only': { sky: [.26, .22, .2], dye: [.32, .2, .1], far: .36, rim: [1, .6, .26], haze: { her: [.28, .23, .2], them: [.2, .16, .13] }, falls: 'nothing' },
   // The Wrights' hall: oil lamps, and the red sky through the one round window.
   'oil-lamps': { sky: [1.1, .8, .84], far: .5, rim: [1, .5, .24], haze: { her: [.26, .3, .42], them: [.22, .22, .31] }, falls: 'nothing' },
   'oil-lamps-low': { sky: [.46, .5, .92], far: .36, rim: [1, .56, .2], haze: { her: [.22, .27, .44], them: [.18, .2, .3] }, falls: 'nothing' },
   // Under one sulphur lamp, in the drizzle.
-  'street-light-drizzle': { sky: [.5, .46, .74], far: .6, rim: [1, .78, .3], haze: { her: [.28, .31, .38], them: [.2, .22, .34] }, falls: 'rain' },
+  'street-light-drizzle': { sky: [.5, .46, .4], dye: [.6, .53, .24], far: .52, rim: [1, .78, .3], haze: { her: [.31, .31, .25], them: [.25, .24, .17] }, falls: 'rain' },
   // The Provost's square: a flat noon with the colour gone out of it; and after curfew, one lamp.
-  'grey-noon': { sky: [1.02, 1.9, 1.86], far: 1.15, rim: [.8, .84, .96], haze: { her: [.38, .45, .54], them: [.37, .43, .51] }, falls: 'nothing' },
-  'after-curfew': { sky: [.26, .3, .58], far: .36, rim: [.6, .62, 1], haze: { her: [.19, .24, .42], them: [.13, .17, .33] }, falls: 'nothing' },
+  'grey-noon': { sky: [.9, 1, 1], dye: [.92, .98, 1.02], far: 1.08, rim: [.8, .84, .96], haze: { her: [.4, .45, .5], them: [.41, .44, .47] }, falls: 'nothing' },
+  'after-curfew': { sky: [.16, .26, .5], dye: [.12, .21, .44], far: .36, rim: [.6, .62, 1], haze: { her: [.14, .23, .42], them: [.09, .15, .31] }, falls: 'nothing' },
   // The corn market, the air thick with chaff.
-  'dusty-afternoon': { sky: [1.24, .98, .66], far: .92, rim: [1, .74, .42], haze: { her: [.38, .36, .42], them: [.33, .3, .38] }, falls: 'ash' },
+  'dusty-afternoon': { sky: [1.1, .98, .6], dye: [1.14, .86, .46], far: .94, rim: [1, .74, .42], haze: { her: [.44, .39, .32], them: [.45, .36, .23] }, falls: 'ash' },
   // The tram stop: a wet evening; and the last hour of the night, with one lamp a long way off.
   'wet-headlamp': { sky: [.52, .5, .82], far: .6, rim: [1, .7, .46], haze: { her: [.23, .31, .48], them: [.2, .24, .4] }, falls: 'rain' },
   'dark-one-lamp': { sky: [.24, .26, .5], far: .34, rim: [1, .72, .4], haze: { her: [.2, .25, .41], them: [.14, .18, .33] }, falls: 'rain' },
@@ -124,13 +126,13 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   'coloured-window': { sky: [.5, .4, .62], far: .4, rim: [1, .4, .62], haze: { her: [.26, .3, .46], them: [.2, .22, .37] }, falls: 'ash' },
   'coloured-window-low': { sky: [.3, .3, .54], far: .3, rim: [1, .5, .34], haze: { her: [.23, .27, .41], them: [.16, .18, .31] }, falls: 'ash' },
   // The dry fountain, under a hard white moon.
-  'hard-moon': { sky: [.2, .34, .62], far: .5, rim: [.74, .86, 1], haze: { her: [.22, .31, .47], them: [.17, .24, .39] }, falls: 'nothing' },
+  'hard-moon': { sky: [.2, .5, .74], dye: [.28, .5, .78], far: .6, rim: [.74, .86, 1], haze: { her: [.19, .32, .47], them: [.14, .26, .4] }, falls: 'nothing' },
   // The bridge: fog, and a red lamp in it.
-  'fog-red-lamp': { sky: [.52, .6, .7], far: .3, rim: [1, .34, .3], haze: { her: [.33, .37, .48], them: [.31, .32, .44] }, falls: 'nothing' },
+  'fog-red-lamp': { sky: [.6, .7, .72], dye: [.7, .74, .76], far: .3, rim: [1, .34, .3], haze: { her: [.36, .41, .45], them: [.36, .38, .41] }, falls: 'nothing' },
   // The organ yard, with thunder coming.
-  'thunder': { sky: [.44, .5, .76], far: .5, rim: [.72, .74, 1], haze: { her: [.25, .31, .47], them: [.19, .24, .4] }, falls: 'rain' },
+  'thunder': { sky: [.3, .46, .5], dye: [.34, .44, .47], far: .48, rim: [.72, .74, 1], haze: { her: [.19, .3, .37], them: [.14, .23, .29] }, falls: 'rain' },
   // The parade ground, before anybody is warm.
-  'stiff-frost': { sky: [.94, 1.5, 1.46], far: 1.05, rim: [1, .8, .7], haze: { her: [.33, .42, .54], them: [.31, .39, .52] }, falls: 'ash' },
+  'stiff-frost': { sky: [.8, 1.1, 1.2], dye: [.86, 1.08, 1.22], far: 1.05, rim: [1, .8, .7], haze: { her: [.33, .46, .56], them: [.33, .44, .53] }, falls: 'ash' },
   // The same gate as the light goes, so that what stands in it is black.
   'clock-dusk': { sky: [.98, .5, .52], far: .5, rim: [1, .7, .42], haze: { her: [.28, .32, .5], them: [.44, .26, .34] }, falls: 'ash' },
   // The same square, later: the torch by the gate has him, and the way out is behind him.
