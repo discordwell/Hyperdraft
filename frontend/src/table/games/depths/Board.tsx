@@ -662,10 +662,10 @@ function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, grows, s
 const DRONE = hullOf({ art: 'saber_strike_drone' });
 /** What a boat will do by itself when its side's next turn begins, or this one ends. */
 function Soon({ next: { mine: blast, power, boats }, mine }: { next: Next; mine: boolean }) {
-  const [their, they] = mine ? ['your', 'the enemy'] : ['their', 'your'];
+  const { room } = usePlay<DepthsBoard>().board, [their, they] = mine ? ['your', 'the enemy'] : ['their', 'your'];
   if (blast) return <span className="dp-power" role="img" aria-label={`${blast} damage`} data-say={`At the start of ${their} turn it does ${blast} damage to ${they} boat with the most hull at its depth.`}><Plate is="power" foe={!mine}>{blast}</Plate></span>;
   if (power) return <span className="dp-soon" data-say={`At the end of ${their} turn it has ${power} more power, if it is dark then.`}>+{power}</span>;
-  return boats ? <span className="dp-soon" role="img" aria-label={`${boats} more`} data-say={`At the start of ${their} turn it launches a Quick Drone.`}>+{boats}<img src={hullUrl(DRONE)} alt="" draggable={false} /></span> : null;
+  return boats !== undefined ? <span className="dp-soon" data-none={boats ? undefined : ''} role="img" aria-label={`${boats} more`} data-say={`At the start of ${their} turn it launches ${boats ? 'a Quick Drone' : `no Drone: ${room} boats lie at the Surface already, and there is room for no more`}.`}>+{boats}<img src={hullUrl(DRONE)} alt="" draggable={false} /></span> : null;
 }
 /** What a standing order will do to a Flagship at the end of its side's turn, as things lie now. */
 function Hits({ next: { hits = 0, most = hits }, who }: { next: Next; who: 'you' | 'foe' }) {

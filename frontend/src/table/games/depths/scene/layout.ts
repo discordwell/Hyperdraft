@@ -41,7 +41,7 @@ export function measure(W: number, H: number): Metrics {
   if (lies) { // on its side: all is as small as upright, and the hand lies between the purse and the buttons
     const water = 102, foot = 90;
     const pitch = (H - foot - water - 6) / 4.55;
-    return { W, H, phone, lies, answer: 40, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: 156, middle: W * 0.5, lead: 18, left: 28, right: W - 6, hand: H - foot, purse: { right: 236, top: H - 74 } };
+    return { W, H, phone, lies, answer: 40, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: 156, middle: W * 0.5, lead: 18, left: 40, right: W - 6, hand: H - foot, purse: { right: 236, top: H - 74 } };
   }
   if (phone) {
     const water = Math.round(clamp(H * 0.135, 96, 124));
@@ -292,7 +292,9 @@ export class Berths {
   /** From where to where a side lies at a depth, with the water between its boats. */
   private reaches(m: Metrics, d: number, who: Who, rows: Rows, board: DepthsBoard): [number, number] {
     const needs = (side: Who) => rows[d][side].reduce((sum, id) => sum + lengthOf(board.cards[id], side) * m.boat * LOOSE, 0), [from, end] = this.span(m, who, needs('you'), needs('foe'));
-    return [who === 'foe' ? Math.max(from, m.left + tip(m)) : from, Math.min(end, this.edge(m, d, who))];
+    // On a phone the small cards of standing orders lie down to the water in both corners, and cut a ship's numbers in two there (2026-12-29).
+    const orders = (side: Who) => (m.phone && d === 0 && (board[side].standing?.length || board[side].unguarded) ? 44 : 0), left = orders('you') && m.left + 16, right = orders('foe') && m.W - 50;
+    return [Math.max(who === 'foe' ? Math.max(from, m.left + tip(m)) : from, left), Math.min(end, this.edge(m, d, who), right || Infinity)];
   }
 
   /** So far to the right a boat can lie at a depth: at Crush the big button stands there. */

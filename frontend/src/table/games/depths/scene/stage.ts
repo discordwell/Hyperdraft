@@ -158,10 +158,10 @@ export interface Blow {
 }
 /** Something is heard, now or `after` seconds; `pan` -1 at the left edge, 1 at the right. */
 /** What the water lets be heard by itself, on the picture where it happens (`sound.ts` has them all). */
-export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'throws' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'plunges' | 'unguards' | `grows${1 | 2 | 3 | 4 | 5}` | 'ping' | 'echo' | 'takes' | 'play' | 'hushes' | 'pulls';
+export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'throws' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'plunges' | 'unguards' | 'grows' | 'ping' | 'echo' | 'takes' | 'play' | 'hushes' | 'pulls';
 /** So much has just been taken from a boat (below 0), or mended on it, by the blow that lands in this picture. */
 export type Tells = (id: string, by: number, sofar?: number) => void;
-export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: number }) => void;
+export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: number; pitch?: number }) => void;
 
 /** What a card does to its targets when it is not a torpedo from a tube. */
 export type How = 'charges' | 'heavy' | 'dive' | 'volley' | 'pressure';
@@ -251,6 +251,8 @@ const PALL = 0.75;
 /** A mine's chain has run out after so many seconds, and she hangs still after so many. */
 const CHAIN = 0.7;
 const MOORED = 3.4;
+/** So many semitones a pack is heard higher with each shot of a turn. */
+const CLIMBS = [0, 3, 5, 7, 10, 12];
 /** The shield of the signs (`Guard` in signs.tsx), 48 wide and 50 high, and where it cracks, from its middle. */
 const SHIELD = typeof Path2D === 'undefined' ? null! : new Path2D('M5 5H43V21C43 36 34 45 24 45S5 36 5 21Z');
 const CRACK: readonly (readonly [number, number])[] = [[3, -40], [3, -14], [-5, -6], [4, 1], [-4, 9], [2, 16], [2, 40]];
@@ -418,7 +420,7 @@ export class Stage {
     if (!boats.length) return;
     if (!this.still) boats.forEach((b, i) => { b.signals = -0.07 * i; });
     this.rests = false;
-    this.say(`grows${clamp(shots, 1, 5) as 1 | 2 | 3 | 4 | 5}`, { pan: this.pan(boats.reduce((n, b) => n + b.x, 0) / boats.length), gain: boats[0].who === 'you' ? 0 : -4 });
+    this.say('grows', { pitch: CLIMBS[clamp(shots, 1, CLIMBS.length) - 1], pan: this.pan(boats.reduce((n, b) => n + b.x, 0) / boats.length), gain: boats[0].who === 'you' ? 0 : -4 });
   }
 
   /** The water over the middle of a side's boats. */
@@ -898,7 +900,7 @@ export class Stage {
     this.rock(at, 30 + 26 * n, id);
     this.shoal.fright(at, 2.2 * r);
     if (!this.still) {
-      this.held = last ? 0.15 : HELD_S + Math.min(n, 6) * 0.005;
+      if (whole) this.held = last ? 0.15 : HELD_S + Math.min(n, 6) * 0.005; // of a volley only the last holds the picture
       this.jolt = Math.max(this.jolt, clamp((own ? 0.3 : 0.16) + n * (own && b?.card.flagship ? 0.15 : 0.1), 0, last ? 1.6 : 1.1));
       this.jolted = dir;
     }
@@ -912,9 +914,9 @@ export class Stage {
   hit(id: string, n: number, sinks = false): void {
     const b = this.bodies.get(id);
     if (!b) return;
-    const late = this.torpedoes.find((o) => o.to === id && o.glides === null);
+    const late = this.torpedoes.filter((o) => o.to === id && o.glides === null);
     const wave = this.rings.find((r) => r.to === id && r.blow);
-    if (late) late.t = 1;
+    if (late.length) for (const o of late) [o.delay, o.t] = [0, 1]; // all of a volley: a Flagship broke before the last of it had struck her (2026-12-29)
     else if (wave) wave.t = Math.max(wave.t, wave.dur);
     else if (this.T - (this.fresh.get(id) ?? -9) > 0.9) this.contact(id, this.centre(b), n, { x: 0, y: 1 }, sinks);
     this.fresh.delete(id);
@@ -2132,11 +2134,11 @@ export class Stage {
     g.globalAlpha = 1;
   }
 
-  /** It stands over the boat, cracks, and its halves go down on both sides. */
+  /** It stands over the boat, clear of her numbers, cracks, and its halves go down on both sides. */
   private shield(g: CanvasRenderingContext2D, m: Metrics, s: { id: string; t: number }, dt: number): void {
     const b = this.bodies.get(s.id), was = s.t, t = s.t += dt;
     if (!b || t < 0) return;
-    const c = this.centre(b), high = m.phone ? 34 : 56, up = Math.min(1, t / 0.12), q = this.still ? 0 : clamp((t - BREAKS_UP) / SHARDS, 0, 1), k = (high / 50) * (1.5 - 0.5 * up), out = clamp((t - BREAKS_UP) / SHARDS, 0, 1);
+    const high = m.phone ? 34 : 56, { x, y } = this.centre(b), c = { x, y: Math.max(y - high * (b.card.depth === LOWEST ? -0.8 : 0.95), m.phone ? 96 : 110) }, up = Math.min(1, t / 0.12), q = this.still ? 0 : clamp((t - BREAKS_UP) / SHARDS, 0, 1), k = (high / 50) * (1.5 - 0.5 * up), out = clamp((t - BREAKS_UP) / SHARDS, 0, 1);
     if (was < BREAKS_UP && t >= BREAKS_UP && !this.still) for (let i = 0; i < 12; i++) this.specks.push({ x: c.x, y: c.y + (Math.random() - 0.5) * high * 0.8, vx: (Math.random() - 0.5) * 230 * (m.phone ? 0.6 : 1), vy: -Math.random() * 90, s: 0.8 + Math.random() * 0.8, l: 0.3 + Math.random() * 0.3, m: 0.6, c: '#cfeee6' });
     for (const side of [-1, 1]) {
       g.save();

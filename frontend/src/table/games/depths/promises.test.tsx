@@ -587,15 +587,15 @@ it('two boats of one depth do not touch while there is water beside them', () =>
 });
 
 // Three Drones came at once, and the third lay across the bow of a Frigate, with free water at the other end of their row (28).
-it('of boats that nobody put anywhere, one lies in the water that is still free, at the far end of the row as well', () => {
+it('boats that come into a full row lie across nobody: there is water left at its far end, or the others make room', () => {
   const m = measure(1500, 811), berths = new Berths(), art = (name: string) => `card/depths/submarine_fleet/${name}.png`, cruiser = { art: art('heavy_cruiser_escort') };
   const row: Record<string, Card> = { f1: { ...dealt.cards.f1, seen: true, known: true, art: art('wolf_at_the_door'), depth: 1 }, b4: boat('Hunter-Killer', cruiser), b6: boat('Hunter-Killer', cruiser), b3: boat('Escort Frigate', { art: art('escort_frigate') }) };
   const three = Object.fromEntries(['t1', 't2', 't3'].map((id) => [id, boat('Drone', { art: art('saber_strike_drone') })]));
   const sea = (theirs: Record<string, Card>) => ({ round: 5, active: 'foe', light: 1, you: { boats: ['f0'] }, foe: { boats: Object.keys(theirs) }, cards: { f0: { ...dealt.cards.f0, depth: 2 }, ...theirs } }) as unknown as DepthsBoard;
   for (const [id, x] of [['f1', 1230], ['b4', 822], ['b6', 1035], ['b3', 1384]] as const) berths.put(id, x, m);
   berths.lay(sea(row), m);
-  const all = berths.lay(sea({ ...row, ...three }), m), last = all.get('b4')!;
-  expect(Math.min(...Object.keys(three).map((id) => all.get(id)!.x))).toBeLessThan(last.x - last.long / 2);
+  const all = [...berths.lay(sea({ ...row, ...three }), m).values()].filter((b) => b.depth === 0), size = (b: Berth) => bodyOf(b).reduce((n, p) => n + p.w * p.h, 0);
+  for (const a of all) for (const b of all) if (a !== b) expect(bodyOf(a).reduce((n, p) => n + bodyOf(b).reduce((k, q) => k + covers(p, q), 0), 0) / size(a)).toBeLessThan(0.1);
 });
 
 // A new player's boats lay 40 px beside their places from the moment the first lesson's strip was gone: only the window's own size was watched (24).
