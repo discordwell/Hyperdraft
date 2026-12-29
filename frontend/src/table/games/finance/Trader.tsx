@@ -84,8 +84,9 @@ function useComing(id: string, ghost: boolean, draw: string | undefined, cost: n
     // It goes on from the balloon the pointer carried, as large as that was: `.62` of it, over its foot.
     const carried = landed.current?.id === id ? document.querySelector('.t-held .fi-waiting-air')?.getBoundingClientRect() : undefined, to = it.getBoundingClientRect();
     if (carried?.width) landed.current = { id, rect: new DOMRect(carried.left + (carried.width - to.width) / 2, carried.top + carried.height / 2 - to.height * 0.69, to.width, to.height) };
+    const large = carried?.width ? Math.max(0.62, Math.min(1, carried.height / (it.offsetHeight * 0.88 || 1))) : 0.62; // as large as he was in the hand that let him go
     const waits = moves ? [
-      air?.animate([{ scale: '.62', rotate: '-7deg' }, { scale: '.62 .56', rotate: '0deg', offset: 0.6 }, { scale: '.66 .46', rotate: '6deg' }], { duration: first, fill: 'forwards' }), // as large as it was in the hand
+      air?.animate([{ scale: String(large), rotate: '-7deg' }, { scale: '.62 .56', rotate: '0deg', offset: 0.6 }, { scale: '.66 .46', rotate: '6deg' }], { duration: first, fill: 'forwards' }),
       body?.animate([{ translate: '0 0' }, { translate: `0 ${low * 0.3}px`, offset: 0.6 }, { translate: `0 ${low}px` }], { duration: first, fill: 'forwards' }),
       it.querySelector('.fi-row')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { duration: first, fill: 'forwards' }),
       shade.animate([{ scale: '.3', opacity: 0 }, { scale: '.5', opacity: 0.6 }], { duration: first, fill: 'forwards' }),
