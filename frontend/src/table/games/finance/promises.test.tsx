@@ -526,6 +526,17 @@ it('who is played stands there before what he does, and is paid for as he comes;
   expect([goes.beat.kind, goes.board.you.cash, goes.board.you.hand.includes('saw'), dies.beat.kind]).toEqual(['throw', 6, false, 'burst']);
 });
 
+// 29 (2026-12-29, the third look): Bear Market made a Squirrel's Attack of 1 into -1, and the next one made 0 into -2, which half a second later came back with a green +2.
+it('no Attack is told to be less than 0, and one that stays as it is says nothing', () => {
+  const cards = { ...before.cards, fox: { ...before.cards.fox, attack: 1 }, bear: { name: 'Bear Market', kind: 'fixture', cost: 2 } }, was = { ...before, cards, you: { ...before.you, fixtures: ['bear'] } } as unknown as FinanceBoard;
+  const after = (attack: number) => ({ ...was, cards: { ...cards, fox: { ...cards.fox, attack } } }) as unknown as FinanceBoard;
+  const lent = (n: number) => ({ what: 'lends', id: 'fox', attack: n, health: 0, by: 'bear' });
+  const attacks = (n: number, from: FinanceBoard, to: FinanceBoard) => shown('you', [lent(n)], to, from).map(({ board }) => board.cards.fox.attack);
+  expect(attacks(-2, was, after(0))).toEqual([0]);
+  expect(attacks(-2, after(0), after(0))).toEqual([0]);
+  expect(attacks(2, after(0), after(1))).toEqual([1]);
+});
+
 // 23: Riptide took one of four attackers, and their banner went on saying "26, -4".
 it('no longer foretells what an attack does once an order has sprung on it', () => {
   const lined = { ...before, attack: { done: true, line: ['stag', 'calf'], blocks: {}, may_block: {}, as_it_stands: { foe: { capital: 16 } } } } as unknown as FinanceBoard;
