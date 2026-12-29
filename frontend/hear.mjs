@@ -187,7 +187,7 @@ async function hearMusic() {
   const one = (n) => (Number.isFinite(n) ? n.toFixed(1) : '-'), pictures = [], rows = [], wrong = [];
   /** `bars` bars of a scene (or of what `scene` answers for each bar), of these instruments only. */
   const play = (scene, bars, only, keep, seed = 1) => page.evaluate(async ([scene, bars, only, keep, seed]) => {
-    const { music, tones, Run } = globalThis.music, { loudness } = globalThis.sound, rate = 32000, bar = music.beat * music.beats, score = music.begin(seed), CHUNK = 12, LEAD = 3;
+    const { music, tones, Run } = globalThis.music, { loudness } = globalThis.sound, rate = 32000, bar = music.beat * music.beats, score = music.begin(seed), CHUNK = 12, LEAD = 1 + Math.ceil(Math.max(...Object.values(music.instruments).map((i) => i.seconds)) / bar); // whatever still rings from before is in it
     const all = Array.from({ length: bars }, (_, i) => score.bar(Array.isArray(scene) ? scene[i % scene.length] : scene).filter((note) => !only || only.includes(note.on)));
     const length = Math.round(bars * bar * rate), out = [new Float32Array(length), new Float32Array(length)];
     const began = performance.now();

@@ -285,6 +285,7 @@ export default {
       },
     },
   },
+  music: () => import('./music'),
   room(at) {
     if (at.page !== 'match' && at.page !== 'end') return ['day'];
     const { clock, lanes, you, foe } = at.board;
