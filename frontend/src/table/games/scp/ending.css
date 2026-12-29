@@ -65,6 +65,11 @@
 /* Two heads beside each other: the last curtain, and the others. */
 .scp-end .scp-story { column-gap: calc(34 * var(--u)); }
 .scp-end .scp-story-one { width: calc(168 * var(--u)); gap: calc(5 * var(--u)); }
+@media (min-width: 701px) and (min-height: 481px) { /* beside who stands there: the last of four ran under the curtain at the side (2026-12-29) */
+  .scp-end[data-stage=in]:not([data-loot]) .scp-story { column-gap: calc(22 * var(--u)); }
+  .scp-end[data-stage=in]:not([data-loot]) .scp-story:has(.scp-story-one:nth-child(3)) .scp-story-one { width: calc(140 * var(--u)); }
+  .scp-end[data-stage=in]:not([data-loot]) .scp-story:has(.scp-story-one:nth-child(3)) section > div { gap: calc(11 * var(--u)); }
+}
 .scp-end .scp-story-one .t-painting { height: calc(80 * var(--u)); border-radius: 0; outline: calc(3 * var(--u)) solid rgb(243 239 226 / .9); }
 .scp-end .scp-story-one em { font-size: calc(15 * var(--u)); }
 .scp-end .scp-story-one > b { font-size: calc(17 * var(--u)); }
@@ -114,6 +119,9 @@
   .scp-end .scp-story p { font-size: calc(14 * var(--u)); }
   .scp-end .scp-story section > div { gap: calc(8 * var(--u)); }
   .scp-end .scp-story-one { width: calc(100 * var(--u)); }
+  .scp-end:not([data-loot]) .scp-story:has(.scp-story-one:nth-child(3)) { column-gap: calc(12 * var(--u)); margin-left: 0; }
+  .scp-end:not([data-loot]) .scp-story:has(.scp-story-one:nth-child(3)) section > div { gap: calc(6 * var(--u)); }
+  .scp-end:not([data-loot]) .scp-story:has(.scp-story-one:nth-child(3)) .scp-story-one { width: calc(77 * var(--u)); }
   .scp-end .scp-story-one .t-painting { height: calc(64 * var(--u)); }
   .scp-end .scp-story-one em { font-size: calc(12.500 * var(--u)); }
   .scp-end .scp-story-one > b { font-size: calc(14 * var(--u)); }
@@ -152,6 +160,7 @@
   .scp-end-cause { font-size: 17px; }
   .scp-end .scp-story p { margin-bottom: 5px; font-size: 13px; }
   .scp-end .scp-story-one { width: 124px; gap: 3px; }
+  .scp-end[data-stage=in]:not([data-loot]) .scp-story:has(.scp-story-one:nth-child(3)) .scp-story-one { width: 108px; }
   .scp-end .scp-story-one .t-painting { height: 56px; }
   .scp-end .scp-story-one em, .scp-end .scp-story button { font-size: 13px; }
   .scp-end .scp-story-one > b { font-size: 14px; }

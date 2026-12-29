@@ -161,13 +161,15 @@ const MINE = 'card/depths/submarine_fleet/sonar_buoy.png';
 const lastLight = ({ board: { light, light_sinks_in, depths } }: Step<DepthsBoard>, { you, foe, cards }: DepthsBoard, turnsUp: (boat: string) => Record<string, unknown>): Record<string, unknown> => (
   { light, light_sinks_in, depths, cards: Object.assign({ ...cards }, ...[...you.boats, ...foe.boats].map(turnsUp)) });
 
+/** Those that were found and do something then: what comes of it is told with their card. */
+const SURPRISES = new WeakSet<Raw>();
 function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBeat | null {
   const kind = raw.kind as Happens;
   const id = raw.target as string;
   const now: Card | undefined = board.cards[id];
   const then: Card | undefined = step.board.cards[id];
   const called = now?.name ?? then?.name ?? 'A boat';
-  const all = step.beats as unknown as Raw[], nth = all.indexOf(raw);
+  const all = step.beats as unknown as Raw[], nth = all.indexOf(raw), shown = nth > 0 && SURPRISES.has(all[nth - 1]) ? { shows: all[nth - 1].target as string } : null;
   // What you did yourself is where you put it already; it only waits for its turn when more comes of it.
   if (step.by === 'you' && QUIET.has(kind) && !step.beats.some((b) => !QUIET.has(b.kind) && b.kind !== 'draw' && b.kind !== 'charge')) return null;
   /** The boat as the step leaves it, but as hurt as it is now. */
@@ -228,10 +230,11 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       if (step.beats.some((b) => b.kind === 'strike' && BLOWS[b.card as string] === 'dive' && (b.sources as string[]).includes(id))) return null; // it goes down in the enemy's side
       const side = board.you.boats.includes(id) ? 'you' : 'foe';
       const boats = board[side].boats;
-      return { kind, to: id, ...(now?.flagship ? { lasts: 7 } : {}), says: `${(raw.card as string) ?? now?.name} sinks`, set: now?.flagship ? lastLight(step, board, turnsUp) : { [`${side}.boats`]: boats.filter((b) => b !== id) } };
+      return { kind, to: id, ...(now?.flagship ? { lasts: 7 } : {}), ...shown, says: `${(raw.card as string) ?? now?.name} sinks`, set: now?.flagship ? lastLight(step, board, turnsUp) : { [`${side}.boats`]: boats.filter((b) => b !== id) } };
     }
     case 'found': // where being found does something, her card is held up with its words: a Rubber Decoy took 2 Sonar and was gone, and nothing said why (2026-12-27)
-      return { kind, to: id, ...(raw.does && now?.kind === 'dark' ? { shows: id } : {}), set: turnsUp(id), says: `${then?.name ?? called} is found` };
+      if (raw.does && now?.kind === 'dark') SURPRISES.add(raw); // with what comes of it, when the echo is back: with the wave her card stood there before she was found (2026-12-29)
+      return { kind, to: id, set: turnsUp(id), says: `${then?.name ?? called} is found` };
     case 'load':
       return { kind, to: id, words: 'Loaded', targets: [id], says: `${called} is loaded again`, good: true, set: { [`${id}.loaded`]: true } };
     case 'mine':
@@ -259,8 +262,8 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       const unseen = id === step.source && side === 'foe' && then.kind === 'dark', [torpedoes, sonar] = then.paid ?? [0, 0];
       return { kind, to: id, says, ...(falls ? { down: true, lasts: 1.5 } : unseen ? { unseen, lasts: 1.2 } : {}), set: { ...(unseen ? { 'foe.hand_size': board.foe.hand_size - 1, 'foe.torpedoes': Math.max(0, board.foe.torpedoes - torpedoes), 'foe.sonar': Math.max(0, board.foe.sonar - sonar) } : {}), [`${side}.boats`]: boats.includes(id) ? boats : [...boats, id], ...(side === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), cards: { ...board.cards, [id]: { ...then, damage: 0, ...(typeof then.hull === 'number' ? { left: then.hull } : {}) } } } };
     }
-    case 'draw' as Happens: // with your card your turn begins: what they end with is over by then, and what your turn brings comes after its sign (2026-12-29)
-      return step.kind !== 'end' || step.by !== 'foe' || raw.who !== 'you' || step.beats.every((b) => /^(draw|charge)$/.test(b.kind)) ? null
+    case 'draw' as Happens: // what a boat that was found gives them; and with your card your turn begins: what they end with is over by then, and what your turn brings comes after its sign (2026-12-29)
+      return shown ? { kind: 'turns', says: null, ...shown } : step.kind !== 'end' || step.by !== 'foe' || raw.who !== 'you' || step.beats.every((b) => /^(draw|charge)$/.test(b.kind)) ? null
         : { kind: 'turns', says: null, calls: true, lasts: board.round < 3 ? 2.6 : 1.7, set: { active: 'you' } };
     default:
       return null;

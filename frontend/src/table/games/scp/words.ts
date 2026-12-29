@@ -35,8 +35,8 @@ export const asksFor = (left: number, all: number): string => `Choose ${NUMBER[l
 export const TERMS: Record<string, string> = {
   heat: 'Red light behind a curtain. A monster with enough heat can be locked up. A lie burns one card more for each heat on it.',
   lie: 'A laid card that is not a monster. Whoever opens it burns cards.',
-  burn: 'The thieves lose cards from their hand, at random. If they must burn a card and have none, the guards win.',
-  burns: 'The thieves lose cards from their hand, at random. If they must burn a card and have none, the guards win.',
+  burn: 'The thieves lose cards from their hand, at random and all at once. If they must burn a card and have none, the guards win.',
+  burns: 'The thieves lose cards from their hand, at random and all at once. If they must burn a card and have none, the guards win.',
   wall: 'Nobody walks through a closed wall. It must be broken.',
   shot: 'Walking on through it burns cards.',
   alarm: 'Walking on through it puts heat on what is behind it.',
@@ -51,6 +51,11 @@ export const TERMS: Record<string, string> = {
 const some = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
 /** What makes a lie here take more or less than one card and one for each heat. */
 const blame = (by: LieBy[] = []): string => by.map(({ name, cards, pays }) => (pays ? ` ${name} pays ${pays} money for each card it saves.` : ` That is already ${Math.abs(cards!)} ${cards! < 0 ? 'less' : 'more'}, for ${name}.`)).join('');
+
+/** Of these cards those that bring something once they have burned, and with it too late if there were not enough of them. */
+export const tooLate = (cards: Scp['cards'], hand: string[]): string[] => [...new Set(hand.flatMap((id) => { const card = cards[id]; return known(card) && /when the burning is over/.test(card.text ?? '') ? [card.name] : []; }))];
+
+const tooLateFor = (late: string[]): string => (late.length ? `: what ${late.join(' and ')} would bring comes too late then` : '');
 
 /** What the numbers and signs on the wall are, for whoever points at one: the number first, and what it is to a move. */
 export const SAYS = {
@@ -87,8 +92,9 @@ export const SAYS = {
   strength: (n: number) => `Strength ${n}. Power breaks it, and every money paid adds 1 to the power.`,
   /** `purse`: what the thieves have for it. */
   closed: (who: string | undefined, n: number, purse: number) => (who ? `Once it is closed, ${who} breaks it for ${n || 'no'} money${n > purse ? `, and they have ${purse}` : ''}.` : 'Nobody of their crew can break it.'),
-  risk: (cards: string, money: string, by?: LieBy[], ends = false) => `What this can take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.${blame(by)}${ends ? ' If it takes more than they have, the guards win.' : ''}`,
-  night: (n: number, by: string[], hand: number) => `In their own turn the guards can burn up to ${some(n, 'card')}: ${by.join(', ')}. You have ${hand}. If one must burn and there is none, they win.`,
+  risk: (cards: string, money: string, by?: LieBy[], ends = false, called = false, late: string[] = []) => `What this can take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.${called ? ' A lie burns nothing this time, but some monsters burn cards as they are stolen.' : blame(by)}${ends ? ` If it takes more than they have, the guards win${tooLateFor(late)}.` : ''}`,
+  /** `late`: cards in the hand that bring something as they burn. 29: two Volunteer Bells were kept against three that would burn, for they draw 2 each, and the match was over before they did. */
+  night: (n: number, by: string[], hand: number, late: string[] = []) => `In their own turn the guards can burn up to ${some(n, 'card')}: ${by.join(', ')}. You have ${hand}. If one must burn and there is none, they win${tooLateFor(late)}.`,
   purse: (n: number) => `${n} money for the doors of this break-in only.`,
   suspect: ({ name, need, worth, ...words }: Suspect, hot: boolean) => `${name}. ${words.text ? `${toReader(words)} ` : ''}Stolen, it is worth ${worth}. It needs ${need} heat${hot ? ': hot enough here for the guards to lock it up.' : '.'}`,
   unseen: (monsters: number, cards: number, mine: boolean) => `${mine ? `The thieves have not seen ${cards} of your cards` : `You have not seen ${cards} of the guards' cards`}: ${monsters} of them are monsters.`,
@@ -244,10 +250,10 @@ export function onCurtain(raw: Raw, all: Raw[], { cards }: Scp): boolean {
 }
 
 /** "burns 2 cards: Chief Sato, Dead Drop", for the record: the great picture shows the same. */
-const burning = (burned: string[], { cards }: Scp, back: Record<string, Card> = {}): string => `burns ${some(burned.length, 'card')}: ${burned.map((c) => nameIn(c, back, cards)).join(', ')}`;
-/** With what the card does as it burns: the thieves drew two for it, and nothing said why (2026-12-29). */
-const nameIn = (id: string, back: Record<string, Card>, cards: Scp['cards']): string | undefined => {
-  const card = back[id] ?? cards[id], does = /If it burns(?: instead| itself)?, ([^.]+)\./.exec(card?.text ?? '')?.[1];
+const burning = (burned: string[], { cards }: Scp, back: Record<string, Card> = {}, ended = false): string => `burns ${some(burned.length, 'card')}: ${burned.map((c) => nameIn(c, back, cards, ended)).join(', ')}`;
+/** With what the card does as it burns: the thieves drew two for it, and nothing said why (2026-12-29). Not where the last card has burned (`ended`): "draw 2" stood there twice, and nothing had been drawn. */
+const nameIn = (id: string, back: Record<string, Card>, cards: Scp['cards'], ended = false): string | undefined => {
+  const card = back[id] ?? cards[id], does = ended ? undefined : /If it burns(?: instead| itself)?, ([^.]+?)(?: when the burning is over)?\./.exec(card?.text ?? '')?.[1];
   return !card ? undefined : back[id]?.returns ? `${card.name}, which goes back to the hand` : `${card.name}${does ? ` (${does})` : ''}`;
 };
 /** Cards that burned and are in the thieves' hidden hand again: what they are, for they burned before everybody's eyes. */
@@ -287,7 +293,7 @@ function opened(raw: Raw, step: Step<Scp>, board: Scp): Shown | null {
     lasts: missing ? hangs(false, burned.length, pays) + DOOM : hangs(!!short, burned.length, pays), ...(short && !missing && { glance: true }),
     n: Number(steal?.worth ?? lie?.n ?? burns),
     burned, burns, missing, pays, had, brings, hand, set,
-    says: sentences(`Behind the last door: ${name}${burned.length ? `, which ${burning(burned, step.board, backIn(here))}` : ''}${missing ? `. The thieves' hand is empty, and ${some(missing, 'card')} more must burn` : ''}${pays || brings.some((b) => b.what === 'money') ? '.' : ''}`, paying(pays), bringing(brings)),
+    says: sentences(`Behind the last door: ${name}${burned.length ? `, which ${burning(burned, step.board, backIn(here), missing > 0)}` : ''}${missing ? `. The thieves' hand is empty, and ${some(missing, 'card')} more must burn` : ''}${pays || brings.some((b) => b.what === 'money') ? '.' : ''}`, paying(pays), bringing(brings)),
   };
 }
 
@@ -339,7 +345,7 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       const { here, burned, burns, missing, pays, had, brings, hand, set } = cameOf(b, all, board);
       return {
         kind: 'reveal', shows: b.card as string, outcome: 'locked', lasts: hangs(false, burned.length, pays) + (missing ? DOOM : 0), sound: null, place: b.place as string, n: Number(b.worth), burned, burns, missing, pays, had, brings, hand,
-        set, says: sentences(`${name(b.card)} is locked up: ${b.worth}${burned.length ? `, and it ${burning(burned, after, backIn(here))}` : ''}${pays || brings.some((x) => x.what === 'money') ? '.' : ''}`, paying(pays), bringing(brings)),
+        set, says: sentences(`${name(b.card)} is locked up: ${b.worth}${burned.length ? `, and it ${burning(burned, after, backIn(here), missing > 0)}` : ''}${pays || brings.some((x) => x.what === 'money') ? '.' : ''}`, paying(pays), bringing(brings)),
       } satisfies Shown;
     }
     case 'burn': {
@@ -348,7 +354,7 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       const missing = missingIn(all.slice(i)), back = backIn([b]), by = all.slice(0, i).reverse().find((x) => x.card && ['play', 'use', 'take'].includes(x.what))?.card;
       return {
         kind: 'burn', cards, n, lasts: missing ? 5.2 : cards.length ? 1.6 : 1, ...(missing && { missing, by_card: by ?? null }), set: { ...without(board, cards), ...shownAs(back) },
-        says: cards.length ? `Burned: ${cards.map((c) => nameIn(c, back, { ...board.cards, ...after.cards })).join(', ')}` : 'There is no card left to burn',
+        says: cards.length ? `Burned: ${cards.map((c) => nameIn(c, back, { ...board.cards, ...after.cards }, missing > 0)).join(', ')}${missing ? `. ${missing} more had to burn, and there was none` : ''}` : 'There is no card left to burn',
       };
     }
     case 'heat':

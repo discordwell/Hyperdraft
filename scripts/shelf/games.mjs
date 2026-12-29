@@ -30,7 +30,7 @@ export const RECIPES = {
   draft: { pick: 'door', hide: '.dr-door-words, .t-door-head, .t-door-more', crop: [0, 0.03, 0.62] }, // its cards are Wizards' paintings; the carriage and the packs are ours
   finance: { seed: 14, turns: [5], pick: 'turn5', crop: [0.155, 0.165, 0.606], decks: { deck: 'The Deep End', foe_deck: 'Bull Run' } },
   kindling: { seed: 3, decks: { deck: 'tent', foe_deck: 'orchard' }, turns: [6], pick: 'turn6-played', crop: [0.262, 0.045, 0.55], hide: '.kin-bench, .kin-piles, .kin-hand, .kin-at, .kin-num, .kin-beads' },
-  clankers: { seed: 7, decks: { deck: 'ethos', foe_deck: 'forge' }, turns: [5], pick: 'turn5', crop: [0.32, 0.26, 0.46], hide: '.clk-papers, .clk-line, .clk-will' },
+  clankers: { seed: 7, decks: { deck: 'ethos', foe_deck: 'forge' }, turns: [5], pick: 'turn5', crop: [0.335, 0.222, 0.5], hide: '.clk-plate, .clk-shows, .clk-papers, .clk-crate, .clk-will' }, // two guns over the line, and the one who can stand in the way
   scp: { seed: 5, pick: 'back1', crop: [0, 0.1, 0.72], decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], blows: /^(run|break|open|take)$/, at: 'back', unready: '.scp-light:not([data-lit])' },
   yugioh: { seed: 3, decks: { deck: 'dragon', foe_deck: 'monarch' }, turns: [6], pick: 'turn6-played', crop: [0.255, 0.04, 0.6], lay: {}, hide: '.yg-hand, .yg-corner, .t-overlay' },
   depths: { seed: 4, decks: { deck: 'carrier', foe_deck: 'deep' }, turns: [5], pick: 'turn5', crop: [0.145, 0.01, 0.82], hide: '.dp-foe, .dp-hand, .dp-controls, .dp-purse, .dp-piles, .dp-rack, .dp-tubes, .dp-dial', unready: '.dp-sea:first-child:not([data-dry])' },

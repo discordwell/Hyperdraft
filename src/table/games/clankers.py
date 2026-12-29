@@ -29,11 +29,13 @@ UNSAID = frozenset({
 PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=8.0), replace(QUICKEST, sure=600, near=8.0)
 #: What a number of a workshop that lies ahead hangs on, in the words of the page (`said.json`) and of who asks in text.
 AHEAD = {"open": "If nobody blocks, this workshop {left}.",
-         "back": "If all of them attack next turn and your ready robots block, this workshop {left}. What they play first is not counted.",
+         "best": "With the best they can put in the way {left} are left.",
          "end": "At the end of this turn, with all that fires then, this workshop {left}.",
-         "dash": "Their {card} lets a robot attack the turn it is built, so nobody can tell what their next turn leaves of this workshop.",
          "stands": "As the attack stands, {what}.",
          "through": "What is left of the hit goes on into the workshop."}
+#: And what the other side's next turn may leave, for who plays in text. The page does not say it: beside one's own attack it was read as what the attack costs (2026-12-29).
+NEXT_TURN = {"back": "If all of them attack next turn and your ready robots block, this workshop {left}. What they play first is not counted.",
+             "dash": "Their {card} lets a robot attack the turn it is built, so nobody can tell what their next turn leaves of this workshop."}
 #: What a program says that changes a whole side: by that, and by what it costs, the page knows for whom the whole hall stirs (2026-12-24).
 FOR_ALL = re.compile(r"\b(every robot|your (other )?robots|every part)\b", re.I)
 #: The five cards that make a deck, its face in the middle: they come forward on the door.
@@ -161,7 +163,7 @@ class Clankers(TableGame):
                 "may_attack": i == s.active and why is None and not s.fought, "why_it_may_not_attack": why,
                 "may_attack_next_turn": not (r.stuck or C.flag(r, "rooted") or C.shut(r)),
                 "may_block": C.why_no_block(r) is None, "held_by": C.shut(r), "sent": r.id in s.sent,
-                "hits_smaller_by": c.hard + sum(p.card.hard for p in r.parts), "hits_the_chassis_first": C.flag(r, "needle")}
+                "hits_smaller_by": c.hard + sum(p.card.hard for p in r.parts), "hits_the_chassis_first": C.flag(r, "needle"), "out_of_reach": C.flag_on(r, "sealed")}
             if c.acts:
                 told["can_do"] = acts(c, r, None, i)
             if i == s.active and C.waits(c, r, None):
@@ -325,6 +327,30 @@ def _turned(whose: re.Match) -> str:
     return word.replace("their", "your").replace("Their", "Your") if word[0] in "tT" else word.replace("your", "their").replace("Your", "Their")
 
 
+def _at_most(s: C.State, open_: int) -> int:
+    """What is left of the workshop under attack if its side stands in the way as well as it can; ``open_``: if nobody does."""
+    before = C.clone(s)
+    C.fight(before)
+    if before.phase != "block":
+        return open_
+    side = 1 - s.active
+
+    def left(blocks: dict[str, str]) -> int:
+        then = C.clone(before)
+        then.blocks = blocks
+        C.hold(then)
+        return then.seats[side].life
+
+    keeps = {x: {b.id: n for b in before.seats[side].floor if C.can_block(before, side, b, C.find(before, x)[1]) and (n := left({x: b.id}) - open_) > 0} for x in before.sent}
+    best: dict[frozenset[str], tuple[int, dict[str, str]]] = {frozenset(): (0, {})}  # by who of theirs is taken: the most that is kept, and how
+    for x, by in keeps.items():
+        for taken, (n, blocks) in sorted(best.items(), key=lambda one: -one[1][0])[:64]:
+            for b, more in by.items():
+                if b not in taken and n + more > best.get(taken | {b}, (-1, {}))[0]:
+                    best[taken | {b}] = n + more, {**blocks, x: b}
+    return max(open_, *(left(blocks) for _, blocks in sorted(best.values(), key=lambda one: -one[0])[:3]))
+
+
 def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
     """The attack under way and what it does as the blocks stand now, fought out in a copy. What is left of the workshop goes below
     nothing: by so much it is lost, and each block is seen to bring it nearer (critic-13b, 2026-12-24)."""
@@ -356,7 +382,8 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
     left = {m.id: C.water(m) for m in then.seats[1 - s.active].machines if "water" in m.card.on}
     return {"by": side_of[s.active], "lanes": lanes,
             "water_after": {m.id: left.get(m.id, 0) for m in s.seats[1 - s.active].machines if "water" in m.card.on},
-            "workshop_after": then.seats[1 - s.active].life, "own_workshop_after": then.seats[s.active].life,
+            "workshop_after": then.seats[1 - s.active].life, "workshop_if_they_block": _at_most(s, then.seats[1 - s.active].life) if s.phase == "main" else None,
+            "own_workshop_after": then.seats[s.active].life,
             "workshop_at_the_end_of_the_turn": C.turn_ended(then, to_the_end=True, surely=True).seats[1 - s.active].life, "ends_the_match": then.phase == "over"}
 
 
@@ -461,9 +488,9 @@ def _told(board: dict[str, Any]) -> str:
             out.append("  programs run: " + ", ".join(val(known(x)["name"]) if known(x) else "?" for x in ids(s["programs_run"])))
         back, wakes = s["workshop_if_they_all_strike_back"], (foe if s is you else you).get("new_robots_attack_at_once_by")
         if isinstance(back, int) and back > 0 and isinstance(wakes, str):
-            out.append("  " + across(AHEAD["dash"].format(card=wakes)) if s is foe else "  " + AHEAD["dash"].format(card=wakes))
+            out.append("  " + across(NEXT_TURN["dash"].format(card=wakes)) if s is foe else "  " + NEXT_TURN["dash"].format(card=wakes))
         elif isinstance(back, int) and back < s["workshop"]:
-            said = AHEAD["back"].format(left=_or_less(back))
+            said = NEXT_TURN["back"].format(left=_or_less(back))
             out.append("  " + (said if s is you else said.replace("of them", "of yours").replace("your ", "their ")))
         if s is you:
             out.append("  hand: " + ("; ".join(held(x) for x in ids(s["hand"])) or "empty"))

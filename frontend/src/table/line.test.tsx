@@ -209,6 +209,17 @@ describe('while they answer what you did in your own turn', () => {
     await waitFor(() => expect(made()).toEqual(['hit', 'end']));
   });
 
+  it('a card pulled onto somebody and let go is played there afterwards', async () => {
+    await sit();
+    drag(el('bolt'), el('imp'));
+    await later(300);
+    pull(el('rock'), el('imp'));
+    letGo();
+    expect([made(), note()]).toEqual([['hit'], 'It is played after this']);
+    server.comes = [page([step(2, own(), { by: 'foe', kind: 'let', targets: ['imp'] })], [move('throw', { source: 'rock', targets: ['imp'] }), END])];
+    await waitFor(() => expect(made()).toEqual(['hit', 'throw']));
+  });
+
   it('it is theirs once they have thought for a while', async () => {
     await sit();
     drag(el('bolt'), el('imp'));

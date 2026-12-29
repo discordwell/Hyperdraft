@@ -29,10 +29,6 @@ export interface Foreseen {
 
 const robotsOf = (board: Clankers): string[] => [...board.you.robots, ...board.foe.robots].filter((id) => typeof id === 'string');
 
-/** What they could strike back with is told only from here down, about a third of a workshop: a "≤28" stood at one's own while one attacked, and five new players
- * took it for what the attack costs (2026-12-29). A card of theirs because of which nobody can tell is always named. */
-const DANGER = 14;
-
 /** Once it is over nothing lies ahead, however the last fight stood when somebody gave up in it. */
 export const NOTHING: Foreseen = { body: new Map(), power: new Map(), part: new Map(), lost: new Set(), goes: new Set(), shop: {}, water: new Map(), attack: null, if: {} };
 
@@ -85,15 +81,8 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
     const who = struck(attack), left = who === 'you' ? atTheEnd(attack) : attack.workshop_after;
     if (left !== board[who].workshop) shop[who] = left;
   }
-  // Whoever is sent cannot stand in the way afterwards: what that lets in is seen while they are sent, and at the end of the turn.
-  const back = attack?.by === 'you' ? then.you.workshop_if_they_all_strike_back : preview?.move.kind === 'end' ? board.you.workshop_if_they_all_strike_back : null;
   const conditions: Foreseen['if'] = attack?.by === 'you' && board.phase !== 'blocks' ? { foe: 'open' }
     : attack?.by === 'foe' && atTheEnd(attack) !== attack.workshop_after ? { you: 'end' } : {};
-  if (typeof back === 'number' && shop.you === undefined) {
-    // What they build next turn is in no number. Beside a card that lets it attack at once a 5 stood there, and the match was lost (a critic, 2026-12-24).
-    if (back > 0 && typeof board.foe.new_robots_attack_at_once_by === 'string') [shop.you, conditions.you] = [{ unsure: true }, 'dash'];
-    else if (back <= DANGER && back < board.you.workshop) [shop.you, conditions.you] = [back, 'back'];
-  }
   // Three parts came off, and nothing said beforehand whether that takes anything off the workshop of who attacked (a new player, 2026-12-28).
   if (attack && shop[attack.by] === undefined && typeof attack.own_workshop_after === 'number' && attack.own_workshop_after !== board[attack.by].workshop) shop[attack.by] = attack.own_workshop_after;
   return { body, power, part, lost, goes, shop, water: new Map(Object.entries(attack?.water_after ?? {})), attack, if: conditions };
