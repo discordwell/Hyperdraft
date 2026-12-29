@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import random
+import re
 import sys
 import time
 import uuid
@@ -25,7 +26,7 @@ from src.table.match import Match  # noqa: E402
 
 
 def choose(match: Match, bot, dice: random.Random):
-    """The bot's move as the person may make it; where the person's moves are cut otherwise (attackers one by one), one of those."""
+    """The bot's move as the person may make it; where the person's moves are cut otherwise, the ones that come to the same."""
     rules, open_moves = match.rules, [a for a in match.legal() if not a.disabled_reason]
     if len(open_moves) == 1:
         return open_moves[0]
@@ -35,9 +36,16 @@ def choose(match: Match, bot, dice: random.Random):
     same = next((a for a in open_moves if a.id == would), None)
     if same is not None:
         return same
-    put = [a for a in open_moves if a.kind == "attack"]
-    go = [a for a in open_moves if a.kind in ("attack_go", "go", "fight", "done", "pass", "end", "end_turn")]
-    return dice.choice(put or go or open_moves)
+    # Magic and the draft: the bot names all its attackers or blockers at once, the person puts them forward one by one and then says go.
+    named = [tuple(re.findall(r"[ct][0-9a-f]+", part)) for part in re.findall(r"\[[^\[\]]*\]|[^\[\],]+", would)]
+    whom, pairs = {i for part in named for i in part}, {part for part in named if len(part) == 2}
+    for a in open_moves:
+        word, _, rest = a.id.partition(":")
+        ids = tuple(re.findall(r"[ct][0-9a-f]+", rest))
+        if (word == "send" and ids and ids[0] in whom) or (word == "guard" and ids in pairs):
+            return a
+    go = [a for a in open_moves if a.id.startswith("go:")]
+    return next((a for a in go if a.id != "go:end"), None) or next(iter(go), None) or dice.choice(open_moves)
 
 
 def played(game: str, decks: tuple[str, str], seed: int, until: float):
