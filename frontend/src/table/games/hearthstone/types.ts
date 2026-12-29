@@ -33,6 +33,8 @@ export interface Card {
   now?: number | string;
   /** Of a card that is aimed at a stone: what it does with each it can be aimed at now. */
   does?: Record<string, Does>;
+  /** For whom it is, of a card of yours that anybody can be aimed at with. */
+  aim?: 'own' | 'foe';
   /** Why its cost, Attack or Health is not what is printed on it. */
   why?: string;
   frozen?: boolean;
@@ -64,6 +66,8 @@ export interface Side {
   /** Yours only: how much more they can deal in that turn with one card that lies face up in their hearth, and which. */
   threat_from_their_hearth?: number;
   threat_from_their_hearth_by?: string | null;
+  /** Beside it or alone: the card their power takes back, and they burn it again. */
+  threat_from_their_hearth_burned?: string | null;
   /** The hero power is used beside that card; else what the power would do alone is no part of it. */
   threat_from_their_hearth_with_power?: boolean;
   /** What blows have dealt to the hero in this turn, also what was more than he had left. */

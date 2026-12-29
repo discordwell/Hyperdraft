@@ -25,7 +25,7 @@ export function takesOf({ takes, lies }: Pick<Cell, 'takes' | 'lies'>, sure = fa
  *  the hand, and it may change what a lie takes (2026-12-27: five cards stood over The Broken Curfew, and one of the five was itself). */
 export function stakeOf(cell: Cell, board: Scp, sure: boolean, then?: Scp): Takes & { hand: number } {
   const run = then?.run?.place === cell.place && Array.isArray(then.run.takes?.burns) ? then.run : null;
-  return { ...takesOf(run ?? cell, sure), hand: (run ? then! : board).you.hand_size };
+  return { ...takesOf(run ?? (cell.way ? { ...cell, takes: cell.way } : cell), sure), hand: (run ? then! : board).you.hand_size };
 }
 
 const NUMBER = ['', 'one', 'two', 'three', 'four'];
@@ -66,11 +66,15 @@ export const SAYS = {
     return n ? `${n} heat${n >= 5 ? ', the most there can be' : ''}: a lie burns ${some(n, 'card')} more, and a monster that needs ${n === 1 ? 1 : `${n} or less`} can be locked up.` : '0 heat. Each one makes a lie burn 1 card more, and brings a monster nearer to being locked up.';
   },
   office: (n: number, open = true) => open ? `The guards' hand: ${n}. Whoever breaks in here sees one card of it: a monster is stolen, anything else stays.` : `The guards' hand: ${n}. The office has been broken into this turn, and only once a turn can it be.`,
+  officeHeat: (n: number) => `${n} heat, as long as this break-in lasts. If the card seen in the office is no monster, ${some(n, 'card')} burn${n === 1 ? 's' : ''}.`, // an alarm before the office said +1, and no heat was to be seen anywhere (2026-12-29)
+  among: (known: string[], maybe: string[]) => [known.length > 0 && `${known.join(' and ')} ${known.length > 1 ? 'are' : 'is'} among them.`, maybe.length > 0 && `${maybe.join(' and ')} may be among them.`, 'Which of them you see is chance.'].filter(Boolean).join(' '), // two cards one knew lay there with their backs up, and nobody could tell whether one may choose (2026-12-29)
+  maybe: (names: string[]) => `You have seen ${names.join(' and ')} here. Since then the guards laid a card face down that you could not see: ${names.length > 1 ? 'each of these' : 'it'} is still here, or it was laid.`,
   cameBack: "It went back to the guards' hand.",
   empty: (guards: boolean) => (guards ? 'An empty cell. Any card can be laid here, face down.' : 'An empty cell. There is nothing in it to steal.'),
   way: 'Up to 3 doors can stand here.',
   unasked: (n: number) => (n ? `Closing this door costs ${n}, and you have less.` : 'You can close no more doors in this break-in.'),
   poor: (n: number) => `The guards have less than the ${n} money that would keep this card hidden.`,
+  dark: 'The guards can close no more doors in this break-in.', // the card had flown by, and nothing was left of it at the doors one was not asked about (2026-12-29)
   stays: 'It stays open: the guards can close no more doors in this break-in.',
   lie: (n: number, money: number, by?: LieBy[]) => `This lie burns ${some(n, 'card')} of whoever opens it${money ? `, and takes ${money} money` : ''}.${blame(by)}`,
   nights: (n: number) => `Laid ${some(n, 'round')} ago. With enough heat the guards can lock up a monster, but not in the turn it was laid.`,
@@ -94,14 +98,14 @@ export const SAYS = {
 };
 
 /** A button at a door says two words and a price; this is what it means. */
-export function sayWay({ kind, label, why_not }: Move, office: boolean, hand = Infinity, then?: string): string {
+export function sayWay({ kind, label, why_not }: Move, office: boolean, hand = Infinity, then?: string, back = 0): string {
   const n = priceIn(label);
   if (why_not) return `${why_not}.`;
   switch (kind) {
     case 'break': return `${label.replace(/ breaks it:.*$/, '')} breaks the door for ${n || 'no'} money, and you walk on.`;
     case 'way': return `${label}.`;
     case 'take': return `${label}. ${/\bburns?$/.test(label) && (n ?? 0) > hand ? `You have ${hand}, so you lose the match.` : 'The door stays closed behind you.'}${then ? ` What is behind it can burn ${then} of your cards then.` : ''}`;
-    case 'back': return 'The break-in ends here.';
+    case 'back': return `The break-in ends here.${back ? ` It brings you ${back} money.` : ''}`;
     case 'open': return office ? 'One of their cards, at random. A monster is stolen, anything else stays.' : 'The curtain opens. A monster is stolen, a lie burns your cards.';
     case 'close': return `It stays closed from now on. You pay ${n || 'nothing'}.`;
     case 'leave': return 'They walk on through it.';

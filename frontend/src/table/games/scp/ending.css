@@ -19,6 +19,22 @@
 .scp-end[data-how=caught] .scp-end-leader > img { filter: brightness(1.35) saturate(.75) drop-shadow(0 calc(6 * var(--u)) calc(14 * var(--u)) rgb(0 0 0 / .75)); }
 .scp-end-beam { position: absolute; left: -12%; right: -12%; top: -16%; bottom: -3%; clip-path: polygon(44% 0, 56% 0, 100% 95%, 80% 100%, 20% 100%, 0 95%); background: linear-gradient(rgb(255 253 238 / .95), rgb(255 247 214 / .55) 70%, rgb(255 250 226 / .85)); }
 
+/* Where it ends, painted (`STAGES`): it fills the room from the top, the words stand in its dark upper part, what was won and what one presses at its foot, and between them one looks into it. */
+.scp-end[data-stage] .scp-end-room, .scp-end[data-stage][data-loot] .scp-end-room { height: calc(640 * var(--u)); container-type: size; background: #101a1c; }
+.scp-end-stage { --wide: max(100cqw, 150cqh); position: absolute; top: 0; left: calc((100cqw - var(--wide)) * var(--sees)); width: var(--wide); aspect-ratio: 3 / 2; pointer-events: none; }
+.scp-end-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scp-end-stage > .scp-end-leader { left: var(--x); bottom: calc(100% - var(--y)); width: 34%; height: var(--tall); translate: -50% 0; }
+.scp-end-stage > .scp-end-leader::before { content: ''; position: absolute; left: 8%; right: 8%; bottom: -3%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .75), transparent); } /* they stand on something */
+.scp-end[data-stage] .scp-end-wall.scp-end-wall { --t-accent: #c9f0e2; --t-bad: #ffb9ae; --t-ink-2: #cfe6df; display: flex; flex-direction: column; align-items: center; color: var(--chalk); background: linear-gradient(rgb(5 16 20 / .5), transparent 32%, transparent 56%, rgb(4 13 17 / .72)); }
+.scp-end[data-stage] .scp-end-wall::before { display: none; }
+.scp-end[data-stage][data-how] .scp-end-wall :is(h2, .scp-end-cause) { filter: url(#scp-chalk); }
+.scp-end[data-stage=behind] .scp-end-leader { height: 74%; }
+.scp-end[data-stage][data-how=burned] .scp-end-leader > img { filter: brightness(.86) saturate(.75) drop-shadow(0 calc(6 * var(--u)) calc(12 * var(--u)) rgb(0 0 0 / .6)); }
+.scp-end[data-stage] :is(h2, .scp-end-cause) { translate: calc(-104 * var(--u)) 0; text-shadow: 0 0 calc(18 * var(--u)) rgb(4 14 18 / .8); }
+.scp-end[data-stage] .scp-story { text-shadow: 0 0 5px rgb(4 14 18 / .95), 0 1px 3px rgb(4 14 18 / .95); }
+.scp-end[data-stage] .scp-end-cause { margin: calc(-7 * var(--u)) 0 auto; }
+.scp-end[data-stage] .scp-end-wall .scp-end-loot.scp-end-loot > span { flex-basis: calc(150 * var(--u)); height: calc(118 * var(--u)); }
+
 /* Theirs is plaster, and what they say is cut into it. */
 .scp-end:not([data-winner=thieves]) .scp-end-wall { --lamp: rgb(255 253 240 / .66); color: var(--cut); background: repeating-linear-gradient(#0000 0 calc(38 * var(--u)), rgb(60 62 60 / .26) 0 calc(39.500 * var(--u)), rgb(255 255 250 / .3) 0 calc(41 * var(--u))), repeating-linear-gradient(90deg, #0000 0 calc(38 * var(--u)), rgb(60 62 60 / .26) 0 calc(39.500 * var(--u)), rgb(255 255 250 / .3) 0 calc(41 * var(--u))), #adaea8; }
 .scp-end:not([data-winner=thieves]) h2 { filter: url(#scp-carve); }
@@ -84,7 +100,13 @@
 
 @media (max-width: 700px) {
   .scp-end-leader { left: calc(4 * var(--u)); width: calc(146 * var(--u)); height: calc(236 * var(--u)); }
-  .scp-end:has(.scp-end-leader) .scp-end-wall > :is(.scp-end-ways, .t-record) { margin-left: calc(116 * var(--u)); }
+  .scp-end:not([data-stage=in]):has(.scp-end-leader) .scp-end-wall > :is(.scp-end-ways, .t-record) { margin-left: calc(116 * var(--u)); }
+  .scp-end[data-stage] .scp-end-room, .scp-end[data-stage][data-loot] .scp-end-room { height: calc(600 * var(--u)); }
+  .scp-end[data-stage=behind] .scp-end-leader { height: calc(236 * var(--u)); }
+  .scp-end-stage > .scp-end-leader { left: var(--thin-x); bottom: calc(100% - var(--thin-y)); width: 22%; height: var(--thin); }
+  .scp-end[data-stage] :is(h2, .scp-end-cause) { translate: none; }
+  .scp-end[data-stage=in]:not([data-loot]) .scp-story { margin-left: calc(104 * var(--u)); } /* beside who stands there */
+  .scp-end[data-stage] .scp-end-wall .scp-end-loot.scp-end-loot > span { flex-basis: min(calc(104 * var(--u)), calc((100% - (var(--row) - 1) * 8 * var(--u)) / var(--row))); height: calc(78 * var(--u)); }
   .scp-end:has(.scp-end-leader) .scp-end-ways > .t-end-again { padding-inline: .7em; white-space: nowrap; }
   .scp-end-room { left: 50%; bottom: 0; width: 100%; height: calc(520 * var(--u)); }
   .scp-end-wall { padding: calc(8 * var(--u)) calc(24 * var(--u)) max(calc(8 * var(--u)), env(safe-area-inset-bottom)); gap: calc(9 * var(--u)); }
@@ -120,6 +142,13 @@
   .scp-end-room, .scp-end[data-loot] .scp-end-room { left: 50%; top: 48px; bottom: 8px; width: min(780px, 95%); height: auto; }
   .scp-end-wall { padding: 10px 44px 8px 218px; gap: 6px; }
   .scp-end-leader { left: 22px; width: 196px; height: 86%; }
+  .scp-end[data-stage] .scp-end-room, .scp-end[data-stage][data-loot] .scp-end-room { height: auto; }
+  .scp-end-stage { top: calc(-1 * var(--low)); } /* so low a page shows little more than half of it: from under the vault to their feet */
+  .scp-end[data-stage] .scp-end-wall.scp-end-wall { background: linear-gradient(rgb(5 16 20 / .78), rgb(5 16 20 / .5) 24%, transparent 42%, rgb(4 13 17 / .4) 62%, rgb(4 13 17 / .8)); }
+  .scp-end[data-stage=behind] .scp-end-leader { height: 86%; }
+  .scp-end-stage > .scp-end-leader { left: var(--x); width: 34%; height: var(--tall); }
+  .scp-end[data-stage] :is(h2, .scp-end-cause) { translate: -40px 0; }
+  .scp-end[data-stage] .scp-end-wall .scp-end-loot.scp-end-loot > span { flex-basis: 84px; height: 62px; }
   .scp-end h2, .scp-end[data-loot] h2 { font-size: calc(46px * min(1, 8.200 / var(--n))); }
   .scp-end-cause { font-size: 17px; }
   .scp-end .scp-story p { margin-bottom: 5px; font-size: 13px; }

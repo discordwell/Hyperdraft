@@ -12,7 +12,7 @@ import { Intro } from './Intro';
 import { LessonSlip, Taught } from './Lesson';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
-import { PACES, codeOf, endLesson, forget, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
+import { PACES, codeOf, endLesson, forget, isLeft, isTaught, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import { endsIn, turnIn, turnOf, type GameModule } from './module';
 import type { Dearest, Step, Who } from './types';
 import { NOT_OPENED, useOpening } from './opening';
@@ -27,7 +27,7 @@ import { AskedChoice } from './kit/Choice';
 import { Controls } from './kit/things';
 import { Inspect } from './kit/Inspect';
 import { Motion } from './kit/motion';
-import { Announce, Banner, type Call, Held, LastCards, Notes, TakenUp } from './kit/Over';
+import { Announce, Banner, type Call, Held, LastCards, Notes, TakenUp, Wins } from './kit/Over';
 import { Turns } from './kit/Turns';
 import { Sheet } from './kit/Sheet';
 import { Back, BookSign, LogSign, MenuSign, PlaceSign } from './kit/icons';
@@ -59,7 +59,7 @@ function Match({ id }: { id: string }) {
     if (!page || page.watch || turn === null) return;
     played.current ||= !page.over || isLeft(page);
     if (played.current) countMatch(page);
-    taught.current ||= lessonAt(page.game) === page.id;
+    taught.current ||= isTaught(page.id);
     const left = leftMatches()[page.game];
     if (!taught.current || !left || left.id === page.id) remember(page, turn);
     if (!page.guest && !page.run && !taught.current) keepPicked(page.game, { you: page.decks.you.id, foe: page.decks.foe.id, level: page.level });
@@ -180,6 +180,7 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
           <SpareControls />
           <Inspect />
           <LastCards />
+          <Wins />
           <TakenUp />
           <Notes />
           {panel === 'log' && <Log table={table} game={game} tell={tell} onClose={() => setPanel(null)} />}
@@ -256,7 +257,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
   const next = steps[(step?.n ?? -1) + 1], own = !table.lookingBack && !page!.watch && next?.by === 'you', mine = own && next.kind === 'part'; // a spell of one's own is still doing what it does
   const alone = own && next.kind === 'alone' && !!step && step.n > 0; // what comes of it by itself is told in a moment: "Your turn" stood there for a quarter of a second (2026-12-24)
   const say = mine ? null : coming ?? (table.lookingBack || alone || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
-  const said = say && say.by !== null ? tell(begunBy(steps, say), steps[begunBy(steps, say).n - 1]?.board ?? say.board, STRIP) : null;
+  const said = !table.lookingBack && table.beat?.tells ? table.beat.tells : say && say.by !== null ? tell(begunBy(steps, say), steps[begunBy(steps, say).n - 1]?.board ?? say.board, STRIP) : null;
   const news = step?.kind === 'still' && step.label ? `${step.label}. ` : ''; // the match goes on under cards that have changed
   const at = lines.findIndex((s) => s.n === step?.n);
   const to = (i: number) => {
@@ -384,7 +385,10 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
       <div className="t-menu-ways">
         {onCall && <button type="button" className="t-button" onClick={onCall}>{backWords(page.guest!.name!)}</button>}
         <button type="button" className="t-button" onClick={onIntro}>How it plays</button>
-        {table.over ? <Link className="t-button" to={decksOf(game.id)}>Other decks</Link> : <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>}
+        {table.over ? <Link className="t-button" to={decksOf(game.id)}>Other decks</Link>
+          // From a tutorial one goes on to a match of one's own: the shelf of twelve games had only "Continue" for this one (SCP, 2026-12-29).
+          : isTaught(page.id) ? <Link className="t-button" to={doorOf(game.id)}>{lessonAt(game.id) === page.id ? 'Leave the tutorial' : 'A match of your own'}</Link>
+            : <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>}
         {!table.over && !page.watch && (sure
           ? <button type="button" className="t-button t-danger" onClick={() => { void table.concede(); onClose(); }}>Yes, give up</button>
           : <button type="button" className="t-button" onClick={() => setSure(true)}>Give up</button>)}

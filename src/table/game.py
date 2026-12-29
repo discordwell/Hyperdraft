@@ -92,6 +92,7 @@ class TableGame:
     waves: frozenset[str] = frozenset()  # the ids of such answers, in a game where they are no step of their own
     way: Optional["Way"] = None  # what the road has to know of this game (``road.py``); None: no road leads through it
     dearest: Mapping[str, "Bounds"] = {}  # by deck: when the turn is named that cost whoever plays it a lost match (``dearest.py``). A deck that is not in it is one nobody has counted for, and none is named
+    makes: bool = True  # whether cards come to be in a match (tokens, copies). Where none does, one that a preview finds and that was not there came out of a deck, a hand or a pile face down: it is told as unsure
     tells: bool = False  # whether a ``forced`` move is a step of its own, seen like one the person made, and part of what a preview shows
     replies: int = 3  # deals in which the other side's answer to the best line is looked at and told
 

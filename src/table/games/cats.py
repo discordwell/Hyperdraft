@@ -203,6 +203,9 @@ class Cats(TableGame):
         held = len([c for c in h.hand[1 - me] if not h.seen[me] >> c & 1])
         cards["foe_unseen"] = {"name": "Behind the hedge", "kind": "place", "key": "hedge",
                                "text": _still(h, unknown, held), "number": held}
+        for side in (me, 1 - me):
+            if says := _trader(h, side, me):
+                cards[f"{WHO[side != me]}_trades"] = {"name": says[0], "kind": "sign", "key": "trades", "text": E.plain(says[1]), "says": says[1]}
         for key, (name, text) in (("stake", _stake(h, me)), ("basket", _basket(h, me)), ("clock", _clock(h)), ("lamp", _lamp(h, me))):
             cards[key] = {"name": name, "kind": "sign", "key": key, "text": text}
         if covered(h, me):
@@ -211,7 +214,7 @@ class Cats(TableGame):
         trick = self._trick(h, me, show)
         if trick and trick["blanket"] and trick["lead"] and "answer" not in trick and not covered(h, 1 - h.leader):
             cards[trick["lead"]]["breed_text"] = "Leads under a blanket, but " + ("they saw it in your hand, so they know it." if h.leader == me else "you saw it in their hand, so you know it.")
-        return {"turn": min(h.round, E.ROUNDS), "rounds": E.ROUNDS, "phase": h.phase, "leader": WHO[h.leader != me],
+        return {"turn": min(h.round, E.ROUNDS), "rounds": E.ROUNDS, "phase": h.phase, "wants": _wants(h, me), "leader": WHO[h.leader != me],
                 "trick": trick, "marks": self._marks(h, me), "known": self._known(h, me), "bets": _bets(h, me) if bet else {},
                 "you": house(me), "foe": house(1 - me), "gone": [show(c) for c in h.gone], "cards": cards}
 
@@ -528,6 +531,13 @@ def _says(h: E.House, side: int, me: int) -> list[tuple[str, str]]:
     return [couch(), (_points(p["sunbeam"]), sunbeam()), (_points(p["bowl"]), bowl())]
 
 
+def _wants(h: E.House, me: int) -> Optional[str]:
+    """What the one that won asks of you, for the head of the page."""
+    if h.phase not in (E.PLACE, E.CHOOSE) or E.to_move(h) != me:
+        return None
+    return "Which place?" if h.phase == E.PLACE else h.cats[h.trick.best].power.wants or None
+
+
 def _trades_at(h: E.House, side: int, me: int) -> list[str]:
     """The places where a cat this house may still play would trade all that lies there (Princess Mayhem): both see it before she is led.
     She counts as long as ``me`` cannot know that she will not come."""
@@ -535,6 +545,21 @@ def _trades_at(h: E.House, side: int, me: int) -> list[str]:
     if _comes(h, side) or side != me and len(left) < len(h.hand[side]):
         left += h.library[me] if side == me else E.unknown(h, me)
     return [E.PLACES[p] for p in range(3) if any(0 < h.cats[c].power.needs <= h.totals[side][p] for c in left)]
+
+
+def _trader(h: E.House, side: int, me: int) -> Optional[tuple[str, str]]:
+    """What the two arrows at such a place say: whose cat it is, and what it would do there. (With only her card behind them a player did not
+    know whose she was, nor that a couch was in danger, 2026-12-29.) They stand only while she may be in that hand now: another player saw all of
+    theirs, and she was not in it."""
+    if not _trades_at(h, side, me):
+        return None
+    held = next((c for c in h.hand[side] if h.cats[c].power.needs and (side == me or h.seen[me] >> c & 1)), None)
+    if held is None and (side == me or all(h.seen[me] >> c & 1 for c in h.hand[side])):
+        return None
+    cat = h.cats[held if held is not None else next(c for c in E.unknown(h, me) if h.cats[c].power.needs)]
+    where = "She is in your hand." if side == me else "They have her in their hand." if held is not None else "She may be in their hand."
+    return (f"{'Your' if side == me else 'Their'} {cat.name}",
+            f"{where} If she wins a round for this place, {{swap}}{'your' if side == me else 'their'} cats here and {'theirs' if side == me else 'yours'} change houses.")
 
 
 def _comes(h: E.House, side: int) -> int:

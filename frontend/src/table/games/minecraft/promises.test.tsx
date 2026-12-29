@@ -96,6 +96,16 @@ it('a worker who cannot mine in the dark is told so at the pile, and the pile pr
   expect(sent).toEqual([]);
 });
 
+// 29: "You fell, with no Bed to wake in" stood under a Bed: a Sleep-Stealer in the base had kept it shut, and nothing on the table had shown that.
+it('a Bed that a mob keeps shut is marked so, and the end names the mob and does not say that there was no Bed', async () => {
+  const lit = stand({}, {}, { s: { name: 'Sleep-Stealer', side: 'foe', square: 4, inside: true } }), base = lit.you.base.map((q, n) => (n === 4 ? { ...q, piece: 's' } : q));
+  const shut: McBoard = { ...lit, you: { ...lit.you, base, kept_awake_by: 4 } }, says = (board: McBoard, won: boolean) => minecraft.cause!({ won, cause: 'no health left and no Bed to wake in' } as never, { board } as never, page as never, () => '');
+  expect(says(shut, false)).toMatch(/^You fell\. Sleep-Stealer stood in your base/);
+  expect([says({ ...shut, you: { ...shut.you, bed: null } }, false), says(shut, true)]).toEqual(['You fell, with no Bed to wake in', expect.stringMatching(/^They fell/)]);
+  await open(shut);
+  expect(all('.mc-hp[data-shut]').map((e) => e.closest<HTMLElement>('[data-thing]')!.dataset.thing)).toEqual(['t1']);
+});
+
 // 29: a mob held over a lane was a card made of glass, and nobody stood where it would come: its ghost had been left out since there is this board.
 it('a mob held over a lane is seen standing there, with the numbers it will have', async () => {
   const before = stand({ hand: ['z'] }), after = stand({ hills: ['z'] }, {}, { z: { attack: 4, health: 5, max_health: 5 } }), sent = show({ ...page, steps: dealt(before), moves: [...page.moves, move('z-lane1', { kind: 'play', source: 'z', placement: 'lane1' })] }, after);
@@ -156,6 +166,24 @@ it('who looks back from the last page sees the table as large as it was played o
   await waitFor(() => expect([all('.mc-end').length, close()]).toEqual([0, false]));
 }, 20000);
 
+// 29: an Iron Golem guards all three lanes, and to strike him was a list of three sentences, with no number on him before it.
+it('a golem who guards every lane is struck from the lane one goes to, with no list', async () => {
+  const start = stand({}, { hills: ['g'] }, { g: { name: 'Iron Golem', health: 7, max_health: 7 } }), hits = [0, 1, 2].map((n) => move(`hit:${n}:g`, { kind: 'hit', source: 'p1', targets: ['g'] }));
+  const no = [0, 1, 2].map((n) => move(`no:hit:${n}:base:base${n}`, { kind: 'hit', source: 'p1', placement: `base${n}`, why_not: 'Their mobs guard it' })), moves = [...page.moves.filter((m) => !m.id.startsWith('hit')), ...hits, ...no];
+  const after = { ...start, you: { ...start.you, stands: 'forest' }, cards: { ...start.cards, g: { ...start.cards.g, health: 6 } } };
+  const sent = show({ ...page, steps: dealt(start), moves }, after);
+  await waitFor(() => expect(thing('p1')?.dataset.can).toBe('use'));
+  const lane = () => document.querySelector('[data-place=base0]')!, rests = () => new Promise((done) => { setTimeout(done, 450); });
+  click(thing('p1'), 600, 10, 'touch');
+  await rests();
+  click(lane(), 210, 10, 'touch');
+  await waitFor(() => expect(all('[data-thing=g] .t-then').map((e) => e.textContent)).toEqual(['6']));
+  expect([sent, all('.t-choice').length]).toEqual([[], 0]);
+  await rests();
+  click(lane(), 212, 10, 'touch');
+  await waitFor(() => expect(sent).toEqual(['hit:0:g']));
+});
+
 // 24: two struck one after another, the second "−1" lay on the first, and one blow was read where there were two.
 it('of two blows on a player the second number takes the place of the first', async () => {
   const seen: string[] = [];
@@ -202,6 +230,13 @@ it('a card in the hand says each kind it costs once, with how many of it, and ma
   const start = stand({ hand: ['w'] }, {}, { w: { cost: { iron: 2, redstone: 2 } } });
   await open({ ...start, you: { ...start.you, materials: { wood: 0, stone: 0, iron: 1, redstone: 2, diamond: 0 } } });
   expect(all('[data-thing="w"] .mc-kind').map((k) => [k.querySelector('img')!.alt, k.textContent, k.dataset.short !== undefined])).toEqual([['iron', '2', true], ['redstone', '2', false]]);
+});
+
+// 29: struck for 3 with an unbroken Wall in every lane: who stands out in a lane stands before their walls.
+it('a wall says when its player stands before it with nobody on guard, and only then', () => {
+  const wall = (square: number, you: Partial<McBoard['you']>) => minecraft.about!({ name: 'Wall', kind: 'block', side: 'you', square, health: 4, max_health: 4, keywords: [], says: '', text: '' } as never, 'w', { ...world, you: { ...world.you, ...you } } as never).now;
+  expect(wall(2, { stands: 'cave', open: true })).toMatch(/they can strike you past it/);
+  expect([wall(1, { stands: 'cave', open: true }), wall(2, { stands: 'cave', open: false }), wall(1, {})]).toEqual([undefined, undefined, undefined]);
 });
 
 // 23: "Tired" stood on the plate and nowhere in what is told of a mob; a card of theirs spoke to you and meant them.

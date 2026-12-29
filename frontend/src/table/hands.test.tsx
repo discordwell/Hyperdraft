@@ -215,6 +215,20 @@ describe('a place', () => {
     await waitFor(() => expect(made()).toEqual(['hit']));
   });
 
+  // 29, SCP: with 3 cards in the deck Archive Sprint could not be played, but The Broken Auction would buy it: "Choose what it goes for", and no word of the deck.
+  it.each(['dragged', 'pressed'])('that only something on the table would take says why it cannot be played itself: %s', async (how) => {
+    two({ ...ROCK, why_not: 'Your deck is too small' }, move('sell', { source: 'cub', targets: ['rock'] }));
+    (server.match as { steps: { board: Board }[] }).steps[0].board.you.units = ['cub'];
+    plays({ moves: (all: Move[]) => all.flatMap((m) => (m.id === 'sell' ? [m, { ...m, source: 'rock', targets: ['cub'] }] : [m])) });
+    await sit('rock');
+    if (how === 'dragged') drag(el('rock'), place('field'));
+    else { press(el('rock')); await later(400); press(table(), 'mouse', 200, 80); }
+    await later(20);
+    expect([note(), made()]).toEqual(['Your deck is too small', []]);
+    drag(el('rock'), el('cub'));
+    await waitFor(() => expect(made()).toEqual(['sell']));
+  });
+
   // 28, SCP: with The Broken Auction on the table, which takes a card of the hand, Archive Sprint let go on the open table said "Choose what it goes for, or
   // put it back", and only a button played it.
   it.each([['on the open board', 'rock'], ['on what would take it', 'sell']])('of its own keeps it, where something on the table would take the card for another: %s', async (where, done) => {
@@ -320,6 +334,9 @@ describe('more than one thing to choose', () => {
     press(button('1 of 2'));
     for (const id of ['bolt', 'owl']) press(el(id));
     expect([['rock', 'bolt', 'owl'].map((id) => el(id).dataset.gathered), made()]).toEqual([[undefined, '', ''], []]);
+    under(el('owl'));
+    point('pointermove', el('owl'), 300, 100, 'mouse');
+    await waitFor(() => expect(looked().at(-1)).toBe('drop bolt\ndrop owl')); // 29: with three marked the numbers told of one card less
     press(button('Throw away 2'));
     await waitFor(() => expect(made().slice(0, 2)).toEqual(['drop bolt', 'drop owl']));
   });
@@ -563,6 +580,56 @@ describe('a finger', () => {
     press(end, by, 300, 380);
     await later(300);
     expect(made()).toEqual(['end']);
+  });
+
+  // 29, Cats on a phone: a cat was held to be read, then the open book in the strip was tapped, and nothing opened. What the strip has plays nothing: it answers, dark or not.
+  it('that closes a description presses the button of the strip it falls on', async () => {
+    await sit();
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 10, 200, 'touch');
+    await later(600);
+    point('pointerup', window, 10, 200, 'touch');
+    const shade = document.querySelector<HTMLElement>('.t-read-shade')!, menu = document.querySelector<HTMLElement>('.t-strip [data-opens=menu]')!;
+    expect(shade.dataset.clear).toBeUndefined();
+    document.elementsFromPoint = () => [...(shade.isConnected ? [shade] : []), menu];
+    point('pointerdown', shade, 300, 10, 'touch');
+    under(menu);
+    point('pointerup', menu, 300, 10, 'touch');
+    fireEvent.click(menu, { detail: 1, clientX: 300, clientY: 10 });
+    await later(300);
+    expect(read()).toBeNull();
+    expect(document.querySelector('.t-strip [data-opens=menu]')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  // 29, Clankers on a phone: beside the plate of a sign "End turn" stood green and in full view, and the press on it only closed the plate. What one sees decides: a button in the
+  // bright is pressed, and a thing one would take up is read first.
+  it.each(BY)('beside a mere plate presses the button that is seen there, and takes nothing up: %s', async (by) => {
+    await sit();
+    const reads = async () => {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+      lies(el('imp'), 200, 40, 120, 160);
+      under(el('imp'));
+      point('pointerdown', el('imp'), 250, 100, 'touch');
+      await later(600);
+      point('pointerup', window, 250, 100, 'touch');
+      expect(read()).toBe('Imp');
+      return document.querySelector<HTMLElement>('.t-read-shade')!;
+    };
+    const presses = async (shade: HTMLElement, on: HTMLElement) => {
+      expect(shade.dataset.clear).toBe('');
+      document.elementsFromPoint = () => [...(shade.isConnected ? [shade] : []), on];
+      point('pointerdown', shade, 300, 380, by);
+      under(on);
+      point('pointerup', on, 300, 380, by);
+      fireEvent.click(on, { detail: 1, clientX: 300, clientY: 380 }); // where the browser gives a click of its own, it is not a second press
+      await later(300);
+    };
+    await presses(await reads(), el('bolt'));
+    expect([held('bolt'), made()]).toEqual([undefined, []]);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await later(900);
+    await presses(await reads(), document.querySelector<HTMLElement>('.t-controls .t-end')!);
+    expect([read(), made()]).toEqual([null, ['end']]);
   });
 
   // 22, on a slow phone: the card's sheet opened under a drag, and the drag was lost; a tap opened the sheet, and the next one only closed it.

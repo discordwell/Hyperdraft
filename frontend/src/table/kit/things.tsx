@@ -227,6 +227,7 @@ export function MoveButton({ move, children, className = '', twice = false, verb
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
       data-aimed={aimed === move ? '' : undefined}
+      data-shows={asks && !ready ? '' : undefined}
       onPointerEnter={over}
       onPointerMove={over}
       onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null, move)} // not what a finger or a key looks at meanwhile, while the mouse lies here
@@ -352,7 +353,10 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       if (anew?.textContent === pressedAt.current!.word) anew?.click();
     }
     if (!on || e.detail === 0) return;
-    if (resting) return e.stopPropagation();
+    if (resting) { // it answers all the same: "Ready", pressed at once after a card was laid, did nothing and said nothing (Pokémon, 2026-12-29)
+      on.animate?.([{ translate: '0 0' }, { translate: '-5px 0', offset: 0.25 }, { translate: '4px 0', offset: 0.55 }, { translate: '0 0' }], { duration: 220 });
+      return e.stopPropagation();
+    }
     if (table.offline && face === 'ends') { // an attack was still on its way when the server fell silent, and the press meant for "Attack with 1" ended the turn (the draft, 2026-12-29)
       e.stopPropagation();
       return note('The server does not answer. Trying again.', 'controls');

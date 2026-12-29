@@ -95,6 +95,7 @@
 .mx-far { top: 0; height: var(--far); }
 .mx-near { top: calc(var(--far) + 2 * var(--row) + var(--mid)); height: var(--near); }
 .mx-player { display: flex; align-items: center; gap: 10px; padding: 0 0 0 22px; border-radius: 0 14px 14px 0; }
+.mx-player > .t-chosen { display: none; } .mx-life > .t-chosen { left: 50%; right: auto; top: auto; bottom: -13px; translate: -50% 0; z-index: 9; } @media (max-height: 500px), (max-width: 700px) { .mx-life > .t-chosen { bottom: -9px; font-size: 15px; } } /* on the life that was chosen: at the end of the strip it hung over nothing (2026-12-29) */
 .mx-player .mx-who { position: absolute; left: 24px; font: 700 15px/1 var(--t-font); opacity: .8; }
 .mx-player[data-who=foe] .mx-who { bottom: -4px; } .mx-player[data-who=you] .mx-who { top: -6px; }
 .mx-life { display: flex; align-items: baseline; gap: 12px; font: 900 78px/1 var(--t-font); letter-spacing: -.03em; }
@@ -329,7 +330,7 @@
 .mx-opens { left: 0; right: 0; top: calc(var(--far) + 1.5 * var(--row) + var(--mid)); z-index: 3; padding: 0 24px; translate: 0 -50%; text-align: center; text-wrap: balance; font: 700 clamp(19px, 2.1cqw, 34px)/1.2 var(--t-font); pointer-events: none !important; animation: mx-opens .5s ease-out both; }
 @keyframes mx-opens { from { opacity: 0; } }
 .mx-beside > :has(.mx-new-hand) { flex-basis: 100%; padding: 7px 10px; font-size: 17px; white-space: normal; }
-.mx-asked[data-kind=mulligan] { padding: 14px 20px; } .mx-asked[data-kind=mulligan] .mx-answers { margin: 0; } .mx-asked[data-kind=mulligan] .t-button { min-height: 54px; font-size: 19px; }
+.mx-asked[data-kind=mulligan] { padding: 14px 20px; } .mx-asked[data-kind=mulligan], .mx[data-asked=mulligan] .t-controls { transition: opacity .2s .5s; } .t-play[data-deals] :is(.mx-asked[data-kind=mulligan], .mx[data-asked=mulligan] .t-controls) { opacity: 0; pointer-events: none; transition: none; } /* first the cards, and then the question */ .mx-asked[data-kind=mulligan] .mx-answers { margin: 0; } .mx-asked[data-kind=mulligan] .t-button { min-height: 54px; font-size: 19px; }
 
 .mx-uses { z-index: 60; display: flex; gap: 8px; visibility: hidden; }
 .mx-uses[data-open] { visibility: visible; }
@@ -382,6 +383,7 @@
 /* ---- the end: what the loser had goes over the edge of the table, card by card, and their window is shut */
 .mx[data-lost=foe] .mx-row[data-who=foe] .mx-unit-in, .mx[data-lost=you] .mx-row[data-who=you] .mx-unit-in { animation: mx-lost .72s calc(.22s + var(--at, 0) * 75ms) cubic-bezier(.4, 0, .9, .7) both; }
 .mx[data-lost=foe] .mx-row[data-who=foe] { --way: -1; } .mx[data-lost=you] .mx-row[data-who=you] { --way: 1; }
+.mx-great-die { position: absolute !important; z-index: 2; margin: 0; } .mx-great-die > b { font-size: calc(37px * var(--k)) !important; -webkit-text-stroke-width: calc(5px * var(--k)) !important; }
 /* It stays dark round them, a little less so: one sees them fall. Their hand goes dark as a whole (each card has a height of its own, and the veil lay between them). */
 .mx[data-last] .t-hand.mx-hand { z-index: 2; } .mx[data-lost] .mx-veil { opacity: .74; transition: opacity .4s; } .mx[data-lost] :is(.mx-lanes .mx-unit, .mx-lanes .mx-through, .mx-buttons) { filter: brightness(.5) saturate(.6); }
 .mx[data-lost] :is(.mx-asked, .mx-stack) { opacity: 0; transition: opacity .2s; } /* what was asked or waited in that fight is over with it */

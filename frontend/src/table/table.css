@@ -81,6 +81,7 @@
 .t-lesson > p:empty { visibility: hidden; }
 .t-lesson[data-ticked] > p { filter: brightness(.86); transition: filter .3s; }
 .t-lesson > .t-button { grid-column: 3; justify-self: end; min-height: 40px; white-space: nowrap; background: color-mix(in srgb, var(--t-ink) 14%, transparent); color: var(--t-ink); }
+.t-lesson[data-ends] { grid-template-columns: 1fr minmax(0, auto) 1fr auto; column-gap: 8px; } .t-lesson[data-ends] > .t-button + .t-button { grid-column: 4; }
 .t-lesson-steps { display: flex; gap: 8px; }
 .t-lesson-steps i { width: 11px; height: 11px; border-radius: 50%; background: color-mix(in srgb, var(--t-ink) 28%, transparent); transition: background .3s, scale .3s; }
 .t-lesson-steps i[data-is=done] { background: var(--t-ink); }
@@ -292,7 +293,7 @@
   .t-lesson-steps i { width: 7px; height: 7px; background: color-mix(in srgb, var(--t-panel-ink) 25%, transparent); }
   .t-lesson-steps i[data-is=done] { background: var(--t-panel-ink); }
   .t-lesson-steps i[data-is=now] { box-shadow: inset 0 0 0 2px var(--t-panel-ink); }
-  .t-lesson > .t-button { grid-column: 2; min-height: 48px; padding: 0 13px; }
+  .t-lesson > .t-button { grid-column: 2; min-height: 48px; padding: 0 13px; } .t-lesson[data-ends] { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 5px; } .t-lesson[data-ends] > .t-button { padding: 0 10px; } .t-lesson[data-ends] > .t-button + .t-button { grid-column: 3; }
   .t-door-foot { gap: 10px; } .t-ways { flex: 1 0 100%; gap: 8px; } .t-ways > .t-button { min-width: max-content; min-height: 52px; padding-inline: 14px; } .t-ways > .t-start { flex: 1 1 0; font-size: 22px; }
   .t-credit { margin: 0; padding: 0 0 14px; text-align: left; }
   .t-door-ai { flex: 1 0 100%; order: 1; justify-content: space-between; margin: 0; } .t-door-ai > .t-button { min-height: 44px; }
@@ -310,11 +311,12 @@
   .t-intro > .t-sheet-body { display: grid; grid-template: auto auto 1fr auto / minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px 20px; }
   .t-intro > .t-sheet-body > :not(.t-intro-pictures) { grid-column: 2; } .t-intro-pictures { grid-area: 1 / 1 / -1 / 2; align-self: center; } .t-intro-picture { height: min(340px, 60vh); }
   .t-intro h2 { font-size: 23px; } .t-intro p, .t-intro .t-intro-term { font-size: 16px; line-height: 1.35; }
-  .t-door { grid-template-rows: auto auto 1fr auto; gap: 6px; padding-top: 8px; }
+  .t-door { grid-template-rows: auto auto 1fr auto; gap: 5px; padding-top: 6px; }
   .t-table .t-door-head > .t-door-record { position: absolute; grid-area: auto; top: 8px; right: 48px; display: flex; align-items: center; gap: 18px; min-height: 44px; } /* on the line of the way out: the words of the game have the width of the page */
   .t-door-head h1 { font-size: 36px; } .t-door-head p { margin-top: 2px; font-size: 15px; line-height: 1.25; max-width: none; text-wrap: balance; }
   .t-table .t-door-seats { --face: 84px; align-self: start; gap: 20px; }
-  .t-seat { gap: 6px; } .t-seat-now { gap: 14px; } .t-seat-words small { font-size: 14px; line-height: 1.1; } .t-seat-words strong { font-size: 25px; } .t-seat-words p { margin-top: 3px; max-width: none; font-size: 15px; line-height: 1.2; }
+  .t-door-seats { grid-template-rows: auto auto; } .t-door-seats > * { grid-row: 1 / span 2; } .t-seat { grid-template-rows: subgrid; } /* the two rows of decks stand level, whichever side has more words (Kindling, 18 px apart, 2026-12-29) */
+  .t-seat { gap: 3px; } .t-seat-now { gap: 14px; align-items: start; } .t-seat-now > .t-seat-face { align-self: end; } .t-seat-words small { margin-bottom: 3px; font-size: 14px; line-height: 1.1; } .t-seat-words strong { font-size: 25px; } .t-seat-words p { margin-top: 3px; max-width: none; font-size: 15px; line-height: 1.2; }
   .t-table:not([data-game=clankers], [data-game=cats], [data-game=scp]) .t-door-seats .t-seat-decks { position: relative; display: flex; gap: 5px; margin: 0 -8px; padding: 6px 8px 7px; overflow-x: auto; scrollbar-width: none; }
   .t-table:not([data-game=clankers], [data-game=cats], [data-game=scp]) .t-door-seats .t-seat-decks::before, .t-table:not([data-game=clankers], [data-game=cats], [data-game=scp]) .t-door-seats .t-seat-decks::after { content: none; }
   .t-table:not([data-game=clankers], [data-game=cats], [data-game=scp]) .t-door-seats .t-seat-deck { flex: 0 0 44px; width: 44px; height: 44px; aspect-ratio: auto; translate: none; } .t-table:not([data-game=clankers], [data-game=cats], [data-game=scp]) .t-door-seats .t-seat-deck > span:last-child { display: none; } /* Clankers has room beside its robots, and in Cats and SCP they stand in the picture (door.css there) */

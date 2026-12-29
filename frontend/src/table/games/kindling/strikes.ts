@@ -4,9 +4,25 @@ import type { Card, Light } from './types';
 
 const PAINTED = Object.fromEntries(Object.entries(import.meta.glob<string>('./strikes/*.webp', { eager: true, query: '?url', import: 'default' })).map(([path, url]) => [path.slice('./strikes/'.length, -'.webp'.length), url]));
 
-/** What is struck with the same thing has the same painting. */
+/** What strikes with a painting that is not its own: for good, where it is the same thing; and until its own is painted, where a flat sign beside the painted ones
+ * looks poorer than the nearest of them (the lead, 2026-12-29). One that has a painting of its own by its name uses that. */
 const SAME: Partial<Record<Sprite, string>> = { rain: 'drop', needle: 'thorn', paw: 'claws', lash: 'claws' };
-export const painted = (of: Sprite): string | undefined => PAINTED[of] ?? PAINTED[SAME[of] ?? ''];
+const STANDS_IN: Partial<Record<Sprite, string>> = { sun: 'ember', wave: 'drop', petal: 'leaf', note: 'leaf', blade: 'claws', jaw: 'claws' };
+const nameOf = (of: Sprite): string | undefined => [of, SAME[of], STANDS_IN[of]].find((name) => name && PAINTED[name]);
+export const painted = (of: Sprite): string | undefined => PAINTED[nameOf(of) ?? ''];
+
+/** What a painted thing does as it lands. */
+export type Kind = 'ember' | 'drop' | 'gear' | 'leaf' | 'claws' | 'moon' | 'puff' | 'root' | 'scythe';
+const KIND: Record<string, Kind> = { ember: 'ember', sun: 'ember', drop: 'drop', wave: 'drop', gear: 'gear', coin: 'gear', leaf: 'leaf', petal: 'leaf', feather: 'leaf', root: 'root', puff: 'puff', scythe: 'scythe', claws: 'claws', blade: 'claws', jaw: 'claws', moon: 'moon' };
+/** The drops are painted as rain: blood and poison are the same in another colour. The cloud is painted as night: steam and forgetting are paler. */
+const TINT: Record<string, string> = { '#c22a45': 'hue-rotate(143deg) saturate(1.25)', '#a273ea': 'hue-rotate(52deg)' };
+const PALER: Record<string, string> = { '#f4f6f8': 'grayscale(1) brightness(3.6) contrast(.55)', '#8a94b8': 'saturate(.4) brightness(1.7)' };
+/** Whether `Strike` draws it: it has a painting, and that has a way to land. */
+export const isPainted = (of: Sprite): boolean => !!KIND[nameOf(of) ?? ''];
+export function strikesAs(of: Sprite, colour: string | undefined): { kind: Kind; tint?: string } {
+  const kind = KIND[nameOf(of) ?? ''];
+  return { kind, tint: (kind === 'drop' ? TINT : kind === 'puff' ? PALER : undefined)?.[colour ?? ''] };
+}
 
 const BY_LIGHT = { ember: 'fire', rain: 'rain', leaf: 'leaf', sun: 'sun', moon: 'moon' } as const satisfies Record<Light, string>;
 export type Burst = (typeof BY_LIGHT)[Light] | 'brass';
@@ -22,8 +38,14 @@ export function burstOf(card: Card | undefined, form: Card | undefined): Burst |
   const much = (l: Light) => needs.filter((n) => n === l).length + (throws.includes(l) ? 0.5 : 0), most = [...needs].sort((a, b) => much(b) - much(a))[0];
   return most && BY_LIGHT[most];
 }
-export function giantOf(card: Card | undefined, form: Card | undefined): string | undefined {
-  const burst = burstOf(card, form);
-  return burst && PAINTED[`giant.${burst}`];
+/** The painting of a giant's blow: where its heart is in it, as shares of its square, and the light of that. All are thrown to the right. */
+interface Giant { src: string; heart: readonly [number, number]; light: string }
+const GIANTS: Record<Burst, Omit<Giant, 'src'>> = {
+  fire: { heart: [0.25, 0.53], light: '#ffb14a' }, rain: { heart: [0.15, 0.62], light: '#a8e2ff' }, brass: { heart: [0.27, 0.54], light: '#ffd9a0' }, moon: { heart: [0.17, 0.49], light: '#b98cff' },
+  leaf: { heart: [0.17, 0.555], light: '#f3dd8e' }, sun: { heart: [0.245, 0.457], light: '#ffe68a' },
+};
+export function giantOf(card: Card | undefined, form: Card | undefined): Giant | undefined {
+  const burst = burstOf(card, form), src = burst && PAINTED[`giant.${burst}`];
+  return src ? { ...GIANTS[burst], src } : undefined;
 }
 export const allPainted: readonly string[] = Object.values(PAINTED);
