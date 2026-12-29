@@ -92,3 +92,7 @@
   .t-table[data-game=mtg] .t-seat-face { width: 118px; margin-right: -4px; aspect-ratio: 15 / 14; } .t-table[data-game=mtg] .t-seat-now { gap: 6px; } .t-table[data-game=mtg] .t-seat-words { flex: 1; padding: 10px 10px 12px; }
   .t-table[data-game=mtg] .t-seat-words small { font-size: 14px; line-height: 1; } .t-table[data-game=mtg] .t-seat-words strong { font-size: 23px; } .t-table[data-game=mtg] .t-seat-words p { margin-top: 2px; font-size: 16px; line-height: 1.08; text-wrap: pretty; }
 }
+/* The one that begins is sewn with gold, as at the table; the other is the plum cloth with a thread of it. */
+.t-table[data-game=mtg] .t-start { border-radius: 0; }
+.t-table[data-game=mtg] .t-start[data-first] { box-shadow: 0 0 0 2px #21172a, inset 0 0 0 3px #dcb25c, inset 0 0 0 4.4px #8a5f2a, 0 7px 16px rgb(13 6 19 / .5); }
+.t-table[data-game=mtg] .t-start[data-second] { background: #4d3757; color: #f0cf86; box-shadow: 0 0 0 1.5px #21172a; outline: 1.5px dashed rgb(220 178 92 / .75); outline-offset: -6px; }

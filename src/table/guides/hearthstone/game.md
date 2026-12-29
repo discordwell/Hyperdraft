@@ -19,7 +19,7 @@ A minion cannot attack in the turn it arrives (Rush: it can attack minions; Char
 
 ## Against Mage
 
-It wins six in ten of the matches that last longer than seven turns each, so hurry. Your minions with 1 or 2 health die to what it burns. Sky Dancer scatters 3 damage with every burn and Mirror Twin doubles each Ember: kill them first. Rising Tide costs 6 and takes 4 off everything: from then on keep two minions back. Falling Star is 6 to your face. The Moon Queen becomes a stone again when she dies, so she comes a second time: send her home or take her over, if you can.
+In strong hands it wins two in three of the matches that last longer than seven turns each, so hurry. Your minions with 1 or 2 health die to what it burns. Sky Dancer scatters 3 damage with every burn and Mirror Twin doubles each Ember: kill them first. Rising Tide costs 6 and takes 4 off everything: from then on keep two minions back. Falling Star is 6 to your face. The Moon Queen becomes a stone again when she dies, so she comes a second time: send her home or take her over, if you can.
 
 ## Against Warrior
 

@@ -21,7 +21,7 @@ export type Job =
   | { what: 'kiln'; w: number; h: number; k: number; art: string }
   | { what: 'disc'; w: number }
   | { what: 'words'; text: string; mood: Mood; w: number; h: number; k: number }
-  | { what: 'plain'; of: 'pane' | 'bar'; mood: Mood; w: number; h: number; k: number; at?: number[] };
+  | { what: 'plain'; of: 'pane' | 'bar' | 'key'; mood: Mood; w: number; h: number; k: number; at?: number[] };
 
 export interface Baked {
   on: ImageBitmap;
