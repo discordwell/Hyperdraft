@@ -44,8 +44,12 @@ let bad = 0;
 for (const id of ids) {
   await page.evaluate((s) => window.__yard.loadSave(s), all[id]);
   await page.waitForTimeout(Number(values.press === undefined ? values.wait : 6000));
+  // An act opens on its street, and the plan comes after it. Regression (2026-12-29): no plan was on the page, and "0 of 60 with a name on something" was said of none.
+  const on = page.locator('[data-region="begins"] [data-control="home"]');
+  if (await on.count() > 0) await on.click(), await page.waitForTimeout(Number(values.wait));
   if (values.names === true) {
     const { of, found } = await page.evaluate(lying);
+    if (of === 0) found.push("no name on the page");
     if (found.length > 0) bad++, console.log(id, of, found.slice(0, 3).join(" | "));
     if (found.length === 0 && of > 0) continue;
   }

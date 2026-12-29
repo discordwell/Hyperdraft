@@ -81,7 +81,7 @@ test("what no run has met yet comes before what one has, and a run saved in an e
     }
     if (first !== null) {
       const { met: _, later: __, settled: ___, roams: ____, ...own } = s.own, old = { ...s, own, place: { at: "event", id: "bet" }, asks: [] };
-      expect(engine.migrateSave?.(old as never)?.place).toMatchObject({ at: "encounter", id: "bet", done: null });
+      expect(engine.migrateSave?.(old, "", "")?.place).toMatchObject({ at: "encounter", id: "bet", done: null });
     }
   }
   expect(first).toBe("club");

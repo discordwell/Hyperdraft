@@ -10,7 +10,7 @@ import { usePointedStop, waysBy } from "../../../packages/shell/src/ui/map-ways.
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PARTNER } from "../content/who.ts";
-import { BUS, WAY } from "../content/words.ts";
+import { BUS, STOPS, WAY } from "../content/words.ts";
 import type { GroundFacts, Looks } from "./figure/index.tsx";
 import { Ground, Him } from "./figure/index.tsx";
 import type { Plan, Room } from "./plans.ts";
@@ -122,7 +122,8 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
     return { ink: "var(--paper)", w: 9, dim: 1 };
   };
   // A stop with somebody in it goes by the name of the house; the kit then says what kind of stop it is, and who is there.
-  const who = Object.fromEntries(map.stops.filter((s) => s.kind === "fight" || s.kind === "hard" || s.kind === "boss").map((s) => [s.id, { name: props.signs(s.id).what, head: () => null }]));
+  // Of a random encounter it says its name and that it is one, and nothing else (the owner, 2026-12-29).
+  const who = Object.fromEntries(map.stops.filter((s) => !["shop", "rest"].includes(s.kind)).map((s) => [s.id, { name: props.signs(s.id).what, head: () => null, ...(s.kind === "unknown" || s.kind === "ride" ? { line: STOPS[s.kind].says } : {}) }]));
   const here = map.at === null ? null : laid.at(map.at!);
   return (
     <div {...points} style={{ position: "relative", width: w, height: props.h }}>
@@ -132,7 +133,8 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
         {laid.ways.map((x) => ((l) => <path key={`${x.from}>${x.to}`} d={d(x.line)} stroke={l.ink} strokeWidth={l.w} opacity={l.dim} />)(look(x.from, x.to)))}
       </svg>
       <RunMap
-        map={map} open={props.open} w={w} h={props.h} direction={WAY.runs} legend={phone} here="" who={who} style={{ position: "absolute", inset: 0 }}
+        // On a phone the key to the signs is one line.
+        map={phone ? { ...map, kinds: { ...map.kinds, hard: "Apartment" } } : map} open={props.open} w={w} h={props.h} direction={WAY.runs} legend={phone} here="" who={who} style={{ position: "absolute", inset: 0 }}
         drawn={{
           at: (id) => (([x, y]) => ({ x, y }))(laid.at(id)), size, glyph: 0.66,
           look: (s, how) => ((of) => ({
