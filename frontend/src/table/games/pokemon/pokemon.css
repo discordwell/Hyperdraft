@@ -30,6 +30,12 @@
 .pk-scan-plain i { display: grid; place-items: center; justify-self: center; align-self: center; width: 46cqw; height: 46cqw; border-radius: 50%; background: var(--kind); color: #fff; }
 .pk-scan-plain i svg { width: 66%; height: 66%; }
 .pk-scan-plain small { font-weight: 600; font-size: 7.5cqw; opacity: .7; }
+.pk-foil { position: absolute; inset: 0; overflow: clip; border-radius: inherit; mix-blend-mode: screen; pointer-events: none; }
+.pk-foil::before { content: ''; position: absolute; inset: -25% -90%; background: linear-gradient(112deg, transparent 38%, rgb(255 96 150 / .26) 42.5%, rgb(255 214 92 / .34) 46%, rgb(255 255 255 / .62) 49.5%, rgb(255 255 255 / .16) 51%, rgb(104 236 208 / .34) 54%, rgb(112 142 255 / .3) 57.5%, transparent 62%); transform: translateX(-62%); animation: pk-foil 9s 2.4s ease-in-out infinite; }
+.pk-foil[data-large]::before { animation: pk-foil-held 3.8s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .pk-foil { display: none; } }
+@keyframes pk-foil { 0%, 60% { transform: translateX(-62%); } 96%, 100% { transform: translateX(62%); } }
+@keyframes pk-foil-held { from { transform: translateX(-24%); } to { transform: translateX(26%); } }
 .pk-back { display: block; width: 100%; height: auto; border-radius: 4.6% / 3.3%; }
 
 /* ---- energy */
