@@ -115,10 +115,16 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
         now = D.cost_of(g, me, o.id)
         if c.delve:
             now = now.less(len(g.grave[me]))
-        if now.value != c.cost.value:
+        own = [m for m in here if len(m) > 1 and m[1] == o.id]
+        swaps = bool(own) and all(m[0] == "act" and c.acts[m[2]].swap for m in own)
+        if swaps:     # in the middle of a fight only its Ninjutsu can be paid, and that is the price
+            now = c.acts[own[0][2]].cost
+        if swaps or now.value != c.cost.value:
             out.update(cost=words_of(now), printed=c.printed_cost)
     elif (how := "flashback" if o.zone == "grave" and c.flashback is not None else "free" if (o.id, me, g.turn) in g.free and not c.land else None):
         out.update(cost=words_of(D.cost_of(g, me, o.id, how)), printed=c.printed_cost)
+    if (o.id, me, g.turn) in g.free:
+        out["free"] = True      # until this turn ends
     if o.zone in ("hand", "grave", "exile"):
         found = ways(g, o.id, here)
         if len(found) > 1:
@@ -167,7 +173,7 @@ def item(g: D.Game, it: D.Item, me: int, show: Any, cards: dict[str, Any]) -> di
         text = so["text"]
         if there:
             cards[it.src] = {**cards[it.src], **so}
-    return {"id": it.src if spell else it.id, "card": it.src if there else None, "name": it.card.name,
+    return {"id": it.src if spell else it.id, "card": it.src if there else None, "name": it.card.name, **({} if there else {"art": picture(it.card)}),
             "by": "you" if it.ctl == me else "foe", "kind": it.kind if it.kind in ("spell", "ability") else "trigger",
             "text": text, "targets": [on_table(g, t[0]) for t in it.tg if t is not None], "x": it.x if spell and it.card.cost.x else it.x or None}
 

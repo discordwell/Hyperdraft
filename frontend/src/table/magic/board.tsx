@@ -369,7 +369,7 @@ function Stack() {
             <Thing key={it.id} id={it.id} className="mx-item" data-by={it.by} data-next={i === all.length - 1 ? '' : undefined} data-comes-to={comesToNothing(play, it.id)} label={it.name}>
               {it.kind === 'spell' ? <Face id={it.id} card={it.card ? card(it.card) : undefined} size="hand" />
                 : <span className="mx-ability" data-look={it.card ?? undefined} data-frame={frameOf(it.card ? card(it.card) : undefined)}>
-                  <Painting art={it.card && card(it.card) ? drawn(card(it.card)!.art) : null} width={160} /><b>{it.name}</b><span>{withSigns(it.text.replace(/ ?\([^)]*\)/g, ''))}</span>
+                  <Painting art={it.card && card(it.card) ? drawn(card(it.card)!.art) : it.art ? drawn(it.art) : null} width={160} /><b>{it.name}</b><span>{withSigns(it.text.replace(/ ?\([^)]*\)/g, ''))}</span>
                 </span>}
               {comesToNothing(play, it.id) === 'countered' && <Undone />}
             </Thing>

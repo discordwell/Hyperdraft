@@ -266,15 +266,36 @@ export const hopMs = (i: number, n: number, couch: boolean): number => (couch ? 
 const hops = (cat: HTMLElement, delay: number) =>
   moves(cat.querySelector('.cats-act'), [{ transform: 'none' }, { transform: 'scale(1.05, .92)', offset: 0.2, easing: 'ease-out' }, { transform: 'translateY(-11%) translateY(-10px) scale(.97, 1.05)', offset: 0.55, easing: 'ease-in' }, { transform: 'scale(1.06, .93)', offset: 0.82 }, { transform: 'none' }], HOP_MS, { delay });
 
-/** `after`: what the last round brought is still on its way for so many ms. Whose turn it is stirs: your cats bob up one after another, or the ears behind the hedge do. */
-export function turnScene(room: Element | null, yours: boolean, after = 0): void {
-  say(yours ? 'turn' : 'theirs', { after: after / 1000 + (yours ? 0.18 : 0.32) }); // theirs once your cat has jumped
-  if (!yours) {
-    room?.querySelectorAll('.cats-ears').forEach((ears, i) => moves(ears, [{ transform: 'none' }, { transform: 'translateY(-26%)', offset: 0.4 }, { transform: 'none' }], 380, { delay: 300 + i * 55, easing: 'ease-in-out' }));
-    return;
-  }
-  const hand = [...(room?.querySelectorAll<HTMLElement>('.cats-thing[data-where=hand]') ?? [])].sort((a, b) => a.offsetLeft - b.offsetLeft);
-  hand.forEach((cat, i) => hops(cat, after + hopMs(i, hand.length, false)));
+/** The head of a house gets up on its shelf, large, and looks at you: it is its house that is asked. */
+function rises(room: Element | null, who: Who, large: number, after: number): void {
+  moves(room?.querySelector(`.cats-boss[data-thing=${who}_head] .cats-act`), [
+    { transform: 'none' }, { transform: 'scale(1.1, .82)', offset: 0.14, easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: `translateY(-5%) scale(${(large * 0.97).toFixed(3)}, ${(large * 1.05).toFixed(3)})`, offset: 0.36 },
+    { transform: `scale(${large})`, offset: 0.46 }, { transform: `scale(${large})`, offset: 0.74, easing: 'cubic-bezier(.5, 0, .4, 1)' }, { transform: 'scale(1.05, .95)', offset: 0.92 }, { transform: 'none' },
+  ], 720, { delay: after });
+  moves(room?.querySelector(`.cats-boss[data-thing=${who}_head] .cats-nod`), [{ transform: 'none' }, { transform: 'none', offset: 0.44 }, { transform: 'rotate(5deg) translateY(-2px)', offset: 0.58 }, { transform: 'none', offset: 0.76 }, { transform: 'none' }], 720, { delay: after });
+}
+const handOf = (room: Element | null) => [...(room?.querySelectorAll<HTMLElement>('.cats-thing[data-where=hand]') ?? [])].sort((a, b) => a.offsetLeft - b.offsetLeft);
+const earsStir = (room: Element | null, after: number) => room?.querySelectorAll('.cats-ears').forEach((ears, i) => moves(ears, [{ transform: 'none' }, { transform: 'translateY(-26%)', offset: 0.4 }, { transform: 'none' }], 380, { delay: after + i * 55, easing: 'ease-in-out' }));
+
+/** A round begins, and a house has the lead, `after` so many ms: its lamp goes on (`Lamp`), its head rises, its three places come alight one after another, for one of them is to be named, and those who may go stir: your hand, or the ears behind the hedge. The arrow comes by itself (`cats-lead`). */
+export function leadScene(room: Element | null, who: Who, after: number): void {
+  const yours = who === 'you';
+  rises(room, who, yours ? 1.34 : 1.8, after + 60);
+  say(yours ? 'turn' : 'theirs', { after: (after + 200) / 1000 });
+  [...(room?.querySelectorAll<HTMLElement>(`.cats-place${yours ? ':not([data-theirs])' : '[data-theirs]'}`) ?? [])].sort((a, b) => a.offsetLeft - b.offsetLeft).forEach((place, i) => {
+    place.style.setProperty('--on', `${after + 160 + i * 90}ms`);
+    place.dataset.offers = '';
+    setTimeout(() => delete place.dataset.offers, after + 160 + i * 90 + 620);
+  });
+  if (yours) handOf(room).forEach((cat, i, all) => hops(cat, after + 200 + hopMs(i, all.length, false)));
+  else earsStir(room, after + 160);
+}
+
+/** You are asked for an answer: the ring falls into its place beside their cat (`cats-meet`), your head of the house gets up, and your cats bob up one after another. */
+export function turnScene(room: Element | null): void {
+  say('turn', { after: 0.18 });
+  rises(room, 'you', 1.2, 40);
+  handOf(room).forEach((cat, i, all) => hops(cat, hopMs(i, all.length, false)));
 }
 
 /** Steps from one cat of the hand to the next, in half tones. */
