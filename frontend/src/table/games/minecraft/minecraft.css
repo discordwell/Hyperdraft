@@ -95,6 +95,20 @@
 .mc .t-stat[data-change=good] .t-then { background: #1f8f4d; }
 .mc .t-stat[data-change=bad] .t-then { background: #b3162f; }
 
+/* ---- a Bed that wakes nobody now has the cracked heart of whoever it does not wake */
+.mc-hp[data-shut] .mc-num { background: #6b6880; }
+.mc-hp[data-shut] .mc-num .mc-sign { width: 18px; height: 18px; mask: var(--cracked) 0 0 / 100% 100%; }
+/* ---- oil on whoever gets it */
+.mc-oiled { position: absolute; z-index: 9; display: grid; place-items: center; width: 74px; height: 74px; margin: -37px 0 0 -37px; pointer-events: none; animation: mc-oiled var(--ms) both; }
+.mc-oiled > * { grid-area: 1 / 1; }
+.mc-oiled .mc-sign { width: 100%; height: 100%; color: #1a1626; filter: drop-shadow(3px 0 0 #7df0c8) drop-shadow(-3px 0 0 #7df0c8) drop-shadow(0 3px 0 #7df0c8) drop-shadow(0 -3px 0 #7df0c8); }
+.mc-oiled b { position: relative; z-index: 1; margin-top: 26%; color: #7df0c8; font: 400 34px/1 Blockhand, monospace; }
+.mc-oiled[data-last] { width: 190px; height: 190px; margin: -95px 0 0 -95px; animation-name: mc-oiled-last; }
+.mc-oiled[data-last] b { font-size: 84px; }
+@keyframes mc-oiled { 0% { opacity: 0; transform: translateY(-46px) scale(.7); } 26% { opacity: 1; transform: none; } 34% { transform: scale(1.12, .88); } 46%, 76% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes mc-oiled-last { 0% { opacity: 0; transform: translateY(-120px) scale(.5); animation-timing-function: ease-in; } 9% { opacity: 1; transform: none; } 12% { transform: scale(1.16, .84); } 17%, 42% { opacity: 1; transform: none; } 58%, 100% { opacity: 0; transform: translateY(70px) scale(1.3, .3); } }
+@media (max-height: 500px) { .mc-oiled { scale: .72; } }
+
 /* ---- a card torn out of a hand: up to whoever tears it, held there, and in two along the squares */
 .mc-torn { position: absolute; z-index: 60; pointer-events: none; animation: mc-taken var(--ms) linear both; }
 .mc-torn > span { position: absolute; inset: 0; animation: mc-tears 440ms calc(var(--ms) * .58) cubic-bezier(.3, .1, .7, 1) both; }
