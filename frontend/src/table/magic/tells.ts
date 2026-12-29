@@ -21,7 +21,7 @@ const upper = (said: string): string => said.charAt(0).toUpperCase() + said.slic
 export const fallen = (before: MagicBoard, after: MagicBoard): string[] => [...fatesOf(before, after, dies)].flatMap(([id, fate]) => (fate.kind === 'dies' && before.cards[id] ? id : []));
 /** "Elf and two Goblins die, Clue goes to the graveyard". */
 export function goneOf(ids: readonly string[], before: MagicBoard, after: MagicBoard): string {
-  const exiles = /\bexile\b/i.test(before.stack[0]?.text ?? ''); // a token that is exiled lies nowhere afterwards (Ragavan "died" at the end of combat, 2026-12-29)
+  const exiles = /\bexile\b/i.test(before.stack?.[0]?.text ?? ''); // a token that is exiled lies nowhere afterwards (Ragavan "died" at the end of combat, 2026-12-29)
   const how = (id: string): [string, string] => (after.you.exile.includes(id) || after.foe.exile.includes(id) || (exiles && before.cards[id].token) ? ['goes into exile', 'go into exile'] : before.cards[id].power === undefined ? ['goes to the graveyard', 'go to the graveyard'] : ['dies', 'die']);
   const ways = new Map<string, string[]>();
   for (const id of ids) ways.set(how(id)[0], [...(ways.get(how(id)[0]) ?? []), id]);
