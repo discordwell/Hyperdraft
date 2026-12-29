@@ -72,7 +72,7 @@ export type Fight = {
   readonly bore?: Readonly<Record<number, number>>;
   /** Jobs done on his side this turn. */
   works: number;
-  /** How often he has relocated somebody by hand today. */
+  /** How often he has relocated somebody by hand today; absent until he does. */
   moved?: number;
   /** Hours his side has handed over this turn, and the most there were in one: for the page a run ends on. */
   handed?: number; biggest?: number;
@@ -544,7 +544,8 @@ function deal(f: Fight, n: number, ev: Log): void {
 function morning(f: Fight, ev: Log): void {
   f.day++;
   f.energy = f.rules["energy"]! + (f.rules["keeps-energy"] === undefined ? 0 : f.energy);
-  f.works = f.handed = f.moved = 0;
+  f.works = f.handed = 0;
+  if (f.moved !== undefined) f.moved = 0;
   f.today = [];
   f.alarm = false;
   if (f.horn !== null) f.horn.now = false;

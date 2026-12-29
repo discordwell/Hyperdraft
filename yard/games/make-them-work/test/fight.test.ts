@@ -1,6 +1,7 @@
 // What the fight promises whoever plays it (docs/yard/TESTS.md), tried by chance with every card there is, plain and made better.
 
 import { expect, test } from "vitest";
+import { engine } from "../client/engine.ts";
 import { game } from "../content/index.ts";
 import { words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
@@ -108,6 +109,21 @@ test("a fight in which nobody can do anything to anybody ends all the same", () 
   f.room[0]!.step = 0;
   while (f.over === null && f.day < 60) f = step(f, "end").state;
   expect(f.over).toBe("lost");
+});
+
+/** 2026-12-29: a new number in every fight, and each that was saved in the middle by the build before began again at its first day. What is added later is absent until it is used. */
+test("a fight that the build of 28 December saved goes on where it was", () => {
+  const FIELDS = "rng group rules cards day patience most energy over ids along works crew room lift aim desk hand draw used stays stands alarm fewer sits came today noDesk horn bore handed", STANDS = "firstday noclocks month openplan copier threes twos halves doubles party bar options trophy receipts referral";
+  const only = (x: object, names: string): object => Object.fromEntries(Object.entries(x).filter(([k]) => names.split(" ").includes(k)));
+  const run = game.rules;
+  let s = run.newRun({ seed: 3, difficulty: "regular" });
+  const go = (key: string): void => ((r) => { if (!r.ok) throw new Error(r.why); s = r.state; })(run.step(s, key));
+  go("decline");
+  go(run.legal(s).find((a) => a.do === "go")!.key);
+  go("f:end");
+  const was = (s.place as { fight: Fight }).fight, saved = JSON.parse(JSON.stringify({ ...s, place: { ...s.place, fight: { ...only(was, FIELDS), stands: only(was.stands, STANDS) } } }));
+  expect(was.day).toBe(2);
+  expect(((engine.migrateSave!(saved, "", "") as typeof s).place as { fight: Fight }).fight).toEqual(saved.place.fight);
 });
 
 /** main, 2026-12-27: "whoever signs comes along"; and an owner beside Bryce has a building of his own. */
