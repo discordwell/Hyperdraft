@@ -20,6 +20,7 @@ import { FightPage } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { DeckDrawer, EndPage, EventPage, FirstMorning, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, TitlePage, mapIn, mapOf, pileOf } from "./pages.tsx";
 import { answers, lookAt } from "./kept.ts";
+import { beside, names, together } from "../content/goes.ts";
 import { DressPage } from "./dress.tsx";
 import { ChairsPage } from "../fight/chairs.tsx";
 import { coached } from "../fight/lesson.ts";
@@ -86,6 +87,7 @@ export default defineGame<Shape>({
   upgradesOf: ({ id: card, tier }, m) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1, 0, addsOf(m?.obs ?? null))] : []),
   // His list shows it: the line is underlined and gets its plus (list.tsx).
   better: "own",
+  worksWith: { together, names, beside },
   wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)) },
   goesOn: (o) => `${o.difficulty === "hard" ? "Hard, act" : "Act"} ${o.act}, ${(CITIES[cityOf(o.chart)]?.name ?? "").split(",")[0]}: ${o.health} patience`,
   runSaid: (obs, end) => ((page) => ({ where: null, by: "at" in page && page.at === "fight" ? { name: GROUP_NAMES[page.group] ?? page.group, foe: null } : null }))((end?.before ?? obs).page),

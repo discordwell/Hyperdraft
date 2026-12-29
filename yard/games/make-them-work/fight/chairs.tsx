@@ -11,6 +11,8 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { WorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
+import { person } from "../content/goes.ts";
 import { HERO } from "../content/who.ts";
 import { turnOf } from "../client/town.ts";
 import { asksAlong, hardToBear, ownerStays } from "../content/words.ts";
@@ -128,6 +130,8 @@ function Signed(props: { readonly who: string; readonly bears: boolean; readonly
       <b style={{ fontSize: phone ? 11 : 15, lineHeight: 1.05, height: phone ? 23 : 32, display: "grid", placeItems: "center", textAlign: "center", whiteSpace: "normal" }}>{PEOPLE[who]!.name}</b>
       {/* The joke stands beside its price: whoever found it in a box on the last evening wanted it here (a player by hand, 2026-12-28). */}
       {props.bears && !phone && <span data-words="story" style={{ fontSize: 14, lineHeight: 1.12, height: 48, display: "grid", placeItems: "center", textAlign: "center", whiteSpace: "normal", textWrap: "balance", fontWeight: 400, letterSpacing: 0 }}>{hardToBear(who)}</span>}
+      {/* Whoever could come along is on offer as a card is: how many of his cards have to do with them. Their price stands at the other corner. */}
+      <WorksWith thing={person(who)} style={{ top: phone ? -6 : -9, left: -5, right: "auto" }} />
     </>
   );
   return (

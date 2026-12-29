@@ -36,6 +36,7 @@ export const art: ArtTable = {
     const [kind, id = ""] = key.split("/");
     if (kind === "card" && CARDS[id] !== undefined) return (size) => (size.w <= 44 && size.h <= 44 ? cardStamp(id, size.w, GROUNDS[CARDS[id]!.build as Build]) : cardPicture(id, size.w, GROUNDS[CARDS[id]!.build as Build])) ?? empty(key)(size);
     if (kind === "relic" && GEAR[id] !== undefined) return piece(id);
+    if (kind === "enemy" && PEOPLE[id] !== undefined) return () => headOf(id);
     return kind === "panel" ? room : empty(key);
   },
 };
