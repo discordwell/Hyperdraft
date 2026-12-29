@@ -612,6 +612,24 @@ def test_what_was_seen_in_the_office_and_lost_sight_of_is_not_forgotten():
     assert named() == [], "seen again"
 
 
+# 29: The Borrowed Lock lay beside the leader and the office door had a red cross, though the way past it was offered as soon as they stood there. A lock is good for one door.
+@pytest.mark.parametrize("crew, doors, past", [("", "wall+", [False]), ("borrowedlock", "wall+", [True]), ("borrowedlock", "wall+ wall+", [True, False]), ("borrowedlock venn", "wall+", [False])])
+def test_a_door_somebody_gets_past_is_not_said_to_be_shut_to_them(crew, doors, past):
+    wall = next(c.key for c in C.BOOK.values() if c.door == C.WALL and c is not FRONT and not c.on)
+    at = At(f"zero 0 {doors.replace('wall', wall)}", crew=crew)
+    cards = at.board()["cards"]
+    assert [cards[d].get("past", False) for d in at.board()["cells"][0]["doors"]] == past
+    if not at.s.breakers(at.id(wall)):
+        assert at.run(1).can("way", "borrowedlock") == past[0] if crew else not any(m[0] == "way" for m in at.run(1).s.moves())
+    assert not any("past" in card for card in at.board("guards")["cards"].values())
+
+
+# 29: a post held over a full cell, to be laid there, would have been played upstairs for its price. While another cell is free it says why it does not go there.
+def test_a_post_does_not_go_to_a_full_cell():
+    said = lambda *cells: [m.placement for m in offered(At(*cells, theirs="anchor", guards=True), "anchor") if m.disabled_reason]
+    assert said("zero 0") == ["cell/1"] and said(*["zero 0"] * 4) == []
+
+
 # 24: at the end the doors, the curtains and the other hand turn over, as in the other games.
 def test_when_the_match_is_over_nothing_is_hidden_any_more():
     at = At("zero 1 desk", "saint 0", theirs="mold", hand="sato")

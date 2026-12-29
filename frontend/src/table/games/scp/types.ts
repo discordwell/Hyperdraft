@@ -46,6 +46,8 @@ export type Card = {
   holds?: boolean;
   /** The cheapest price for this crew to break it; null: nobody can. */
   break_for?: number | null;
+  /** The thieves cannot break it now, and somebody or something of theirs gets them past it. */
+  past?: true;
   hidden?: boolean;
 } & Record<string, unknown>;
 
