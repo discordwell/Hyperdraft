@@ -432,4 +432,6 @@ def test_whoever_loses_a_fight_falls_on_the_blow_also_where_a_question_follows()
     assert told(s, ("pick", lady, dragon)) == [("banish", lady), ("banish", dragon)] and lies(s, "you", lady) == "banished"
     s = Scene(mine=[lady], theirs=["Luster Dragon"])
     told(s, ("attack", lady, dragon))
+    threat = board(s)["you"]["can_lose"]
     assert told(s, ("pick", lady)) == [] and lies(s, "you", lady) == "grave" and lies(s, "foe", dragon) == "field"
+    assert threat == board(s)["you"]["can_lose"] == 1900, "nor does she block anybody while she asks"

@@ -458,6 +458,8 @@ function Acts() {
   // Beside it, where nobody stands if there is such a side: on its own place the plate lay in the way of every attack, showed what turning would do, and covered the number (29 December 2026).
   const wide = court.phone ? 60 : Math.max(66, 96 * court.s), high = (top[0][1] + top[2][1]) / 2;
   const others = board.you.monsters.flatMap((other, i) => (other && other !== id ? [flat(court, court.monster('you', i, board.you.monsters, card(other)?.stands ?? 'atk', 0), 0)] : []));
+  const life = flat(court, court.life.you); // the number of your own life is no free place either
+  if (high > life[0][1] - 40 && high < life[2][1] + 40) others.push(life);
   const sides = [Math.max(top[1][0], top[2][0]) + wide + 8, Math.min(top[0][0], top[3][0]) - wide - 8].filter((x) => x > wide + 4 && x < court.W - wide - 4);
   const beside = sides.find((x) => others.every((q) => x + wide < Math.min(q[0][0], q[3][0]) || x - wide > Math.max(q[1][0], q[2][0]))) ?? sides[0] ?? (top[0][0] + top[1][0]) / 2;
   return (
