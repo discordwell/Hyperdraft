@@ -261,7 +261,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <div className="clk-side" ref={bind(`zone:${who}.robots`)}>
         <Programs who={who} board={board} hall={hall} taken={load?.runs ? load.id : undefined} />
         {board[who].machines.map((id, i) => <MachineAt key={id} id={id} i={i} who={who} board={board} hall={hall} next={seen.water.get(id)} />)}
-        <Core who={who} board={now} struck={struck} hall={hall} next={seen.shop[who]} open={seen.if[who]} best={seen.attack?.workshop_if_they_block} at={cores[who]} />
+        <Core who={who} board={now} struck={struck} hall={hall} next={seen.shop[who]} open={seen.if[who]} best={seen.attack?.workshop_if_they_block} comes={!happening && board.phase === 'blocks' && seen.attack && seen.attack.by !== who ? seen.attack.lanes.reduce((n, l) => n + l.through, 0) : 0} at={cores[who]} />
       </div>
       {(who === 'you' ? you : foe).map(({ id, ghost }) => {
         const spot = places.get(id);
@@ -275,6 +275,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <Place name="floor" className="clk-floor" data-hand={stays ? '' : undefined} style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s }}>
         <Place name="over" exact className="clk-over" data-hand={sent ? '' : undefined}>{half('foe')}</Place>
         {half('you')}
+        <div className="clk-out" aria-hidden><i /><i /><i /></div>
         <div className="clk-light" aria-hidden />
         <Chalk hall={hall} goes={goes} comes={recalled} places={places} seen={seen} cores={cores} />
         {board.yard.map((id, i) => <YardAt key={id} id={id} i={i} waits={yardWaits} board={board} at={lying[i]} hall={hall} taken={hold?.source === id || (table.coming?.kind === 'yard' && table.coming.source === id)} torn={struck ? tornFrom(id, last.current, met) : null} />)}
