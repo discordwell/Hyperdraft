@@ -213,8 +213,6 @@ def about() -> list[Row]:
          "black luster soldier wont come out", "why cant i summon black luster soldier", "how do i summon the envoy", "monster reborn on black luster soldier", "chaos monster summon"),
         ("Black Luster Soldier - Envoy of the Beginning", "Banish a monster with Black Luster Soldier, or attack?", "One of the two each turn. Banish a face-down monster, or one he cannot beat. Otherwise attack: when he destroys a monster he may attack once more, and with no monster left there that hits the player with 3000.",
          "black luster soldier attack twice", "envoy banish or attack", "luster soldier second attack"),
-        ("Chaos Sorcerer", "Can Chaos Sorcerer attack after he has banished a monster?", "No, he does one of the two each turn. He can banish in the turn he comes, but only a face-up monster. He comes for a LIGHT and a DARK monster out of your graveyard, besides your one summon of the turn.",
-         "chaos sorcerer banish and attack", "how do i summon chaos sorcerer", "chaos sorcerer face down monster"),
         ("Airknight Parshath", "When does Airknight Parshath draw a card?", "Each time a fight of its costs them life: when it hits them directly, beats a weaker monster in attack, or beats one in defence, because it pierces. Against a monster with more DEF you draw nothing.",
          "airknight parshath no card", "airknight against defence", "parshath draw"),
         ("Tribe-Infecting Virus", "Does Tribe-Infecting Virus hit my own monsters?", "Yes, every face-up monster of the type you name, on both sides. Face-down ones stay. You may do it as often as you have cards to discard, and Sinister Serpent is a good one, because it comes back.",
