@@ -43,6 +43,8 @@ export interface Card {
   /** In exile: who holds it there for as long as they stand, by name; or the step it waits for to come back ("end"). */
   held_by?: string;
   returns?: string;
+  /** Borrowed: until this turn ends ("end"), or for as long as the card of that name is on the table. */
+  lent?: string;
   modes?: string[];
   /** In your hand: what else it can be cast for than its cost. */
   also?: { how: 'warp' | 'adventure' | 'door' | 'spree'; cost: string; name?: string }[];

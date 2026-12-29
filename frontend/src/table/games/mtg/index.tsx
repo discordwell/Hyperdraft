@@ -7,6 +7,7 @@ import type { Move } from '../../types';
 import { Table } from './Board';
 import { standsIn } from './comings';
 import { Ending, sewAhead } from './Ending';
+import { aimsOf } from './blows';
 import { Face, beside } from './Face';
 import { PULL, SPELL } from './flights';
 import lesson from './lesson.json';
@@ -50,6 +51,8 @@ export default defineGame<MagicBoard>({
   endWord: (move, board) => (move.kind === 'attack' && move.attackers.length ? 'Attack' : magic.endWord!(move, board)),
   about: (card, id, board) => ({ ...magic.about!(card, id, board), wiki: card.token ? undefined : `card-src-cards-${slug(card.room ?? card.name)}` }),
   says: (_, where) => (where === 'table' ? [] : where === 'row' || beside() ? ['name'] : ['name', 'line', 'text']),
+  // A player of 29 December: "with Jeskai Revelation half aimed, no words say what the second choice is for".
+  wants: (held, { cards }) => { const next = aimsOf(cards[held])[1]; return next && ({ burn: `${next.n} damage to whom?`, back: 'Send which back?', kill: 'Destroy which?', grow: 'Which grows?' } as Partial<Record<string, string>>)[next.does]; },
   modeName: (move, board) => wayOf(move, board.cards[move.source ?? '']) ?? magic.modeName!(move, board),
   aimName: (move) => (move.kind === 'act' ? / on .+?: (.+)$/.exec(move.label)?.[1] : undefined), // "Vivien Reid on their Food (1 of 2): -3: Destroy target artifact"
   // What a spell takes is seen and heard as its card gets there (`Blow.tsx`).
