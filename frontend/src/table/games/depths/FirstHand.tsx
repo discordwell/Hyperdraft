@@ -54,6 +54,10 @@ export function FirstHand({ m, onDone }: { m: Metrics; onDone: () => void }) {
     return () => wait(false, 'hand');
   }, [wait]);
   const across = m.phone && !m.lies ? Math.min(3, cards.length) : cards.length, wide = Math.floor(Math.min(m.phone ? 150 : 214, (m.W - (m.phone ? 20 : 130)) / across - (m.phone ? 8 : 18)));
+  useLayoutEffect(() => { // a long card on a low screen: the pictures give way, and not the prices, which went under the strip (2026-12-29)
+    const page = own.current!;
+    page.toggleAttribute('data-tight', page.scrollHeight > page.clientHeight);
+  }, [m]);
   useLayoutEffect(() => { // out of the deck, one after another
     if (covered || still()) return;
     const deck = el('zone:you.library')?.getBoundingClientRect(), all = [...own.current!.querySelectorAll<HTMLElement>('.dp-first-card')];

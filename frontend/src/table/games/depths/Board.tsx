@@ -206,13 +206,16 @@ const plates = (stage: Stage, lie: Map<string, Box>, but?: string): Box[] => [..
 });
 
 /** The arrows to the depths a held boat can go to stand in its line, and aside or a little higher where the numbers of whoever lies there
- * already would be under one: on a phone it lay over them (2026-12-24). */
+ * already would be under one, or her own: on a phone it lay over them (2026-12-24). Once there it stays while she is held, however the boats rock: a finger is on its way to it (2026-12-29). */
 function useSteps(root: React.RefObject<HTMLElement>, stage: React.RefObject<Stage>, lie: React.RefObject<Map<string, Box>>, held: string | undefined, m: Metrics) {
   useLayoutEffect(() => {
     const signs = root.current?.querySelectorAll<HTMLElement>('.dp-step');
     if (!signs?.length || !stage.current) return;
-    const taken = plates(stage.current, lie.current!, held), start = m.lead + (m.phone ? 92 : 130) /* the name of the depth */, end = m.phone ? m.W - 4 : m.middle;
+    const taken = plates(stage.current, lie.current!), start = m.lead + (m.phone ? 92 : 130) /* the name of the depth */, end = m.phone ? m.W - 4 : m.middle;
     for (const sign of signs) {
+      const whose = `${held} ${m.W} ${m.H}`;
+      if (sign.dataset.whose === whose) continue;
+      sign.dataset.whose = whose;
       sign.style.translate = '';
       const at = boxOf(root.current!, stepSigns(sign)), box = { w: at.w + 6, h: at.h + 6 };
       const cost = (dx: number, dy: number) => (at.x - at.w / 2 + dx < start || at.x + at.w / 2 + dx > end ? Infinity : taken.reduce((n, o) => n + covers({ x: at.x + dx, y: at.y + dy, ...box }, o), 0) + (Math.abs(dx) + 2 * Math.abs(dy)) * STEP_KEEPS);
@@ -225,6 +228,8 @@ function useSteps(root: React.RefObject<HTMLElement>, stage: React.RefObject<Sta
     }
   });
 }
+/** Over every boat (`zIndex` of `Boat`) and its numbers, wherever they rock to: the held boat's hull took four of ten touches on a lit arrow, and was put back (2026-12-29). */
+const OVER_BOATS = 20;
 const STEP_ASIDE = 16; // quarters of its own width it may stand off to either side
 const STEP_KEEPS = 0.6; // px² of a number it rather covers than to stand a pixel further off
 
@@ -487,7 +492,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
             <span className="dp-mark" style={{ top: (d ? m.band[d] : m.water) - top, left: m.lead }} role="img" aria-label={DEPTH_NAMES[d]} data-say={depthSays(board, d)} />
             <span className="dp-open" style={{ width: m.W, '--lies': `${(d ? m.band[d] : m.water) - top}px` } as CSSProperties} />
             <span className="dp-depth-name" style={{ left: beside }}>{DEPTH_NAMES[d]}</span>
-            {steps && <span className="dp-step" data-down={down ? '' : undefined} style={{ left: Math.max(berth.x, m.lead + (m.phone ? 116 : 160)), top: flags }}><svg viewBox="0 0 30 20" aria-hidden><path d="M3 16L15 4L27 16" /></svg>{price > 0 && <Plate is="sonar">{price}</Plate>}{taps === 'step' && held!.depth === d && <Again data-say={again!} />}</span>}
+            {steps && <span className="dp-step" data-down={down ? '' : undefined} style={{ left: Math.max(berth.x, m.lead + (m.phone ? 116 : 160)), top: flags, zIndex: OVER_BOATS }}><svg viewBox="0 0 30 20" aria-hidden><path d="M3 16L15 4L27 16" /></svg>{price > 0 && <Plate is="sonar">{price}</Plate>}{taps === 'step' && held!.depth === d && <Again data-say={again!} />}</span>}
           </Place>
         );
       })}
