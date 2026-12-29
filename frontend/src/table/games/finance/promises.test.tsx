@@ -189,7 +189,7 @@ it('the number comes down as the blow lands, not before and not as long again af
 it('names what took the last Capital', () => {
   const ends = recorded.ends as unknown as Record<string, { won: boolean; before: FinanceBoard; after: FinanceBoard; beats: unknown[] }>;
   const told = ({ won, before, after, beats }: (typeof ends)[string]) => lastBlow([{ n: 0, by: 'you', undoes: null, board: before, beats: [] }, { n: 1, by: 'foe', undoes: null, board: after, beats }, { n: 2, by: null, undoes: null, board: after, beats: [] }] as unknown as Step<FinanceBoard>[], won)?.says;
-  const names = { Hyena: /^Hyena takes your/, 'won by Hyena': /^Hyena takes their/, Stag: /^Stag takes/, bill: /^Your bill takes/, debt: /^The Debt of 2 dead Traders takes/, Default: /^Default takes/, 'Grizzly and Debt': /^Grizzly and the Debt of Fox take/, 'attack and Debt': /^Stag and the Debt of Unicorn take/, dry: /empty library/ };
+  const names = { Hyena: /^Hyena takes your/, 'won by Hyena': /^Hyena takes their/, Stag: /^Stag (hits (you|them) for \d+ and )?takes (your|their) last \d+ Capital\.$/, bill: /^Your bill takes/, debt: /^The Debt of 2 dead Traders takes/, Default: /^Default takes/, 'Grizzly and Debt': /^Grizzly and the Debt of Fox take/, 'attack and Debt': /^Stag and the Debt of Unicorn take/, dry: /empty library/ };
   expect(Object.keys(names).sort()).toEqual(Object.keys(ends).sort());
   for (const [name, says] of Object.entries(names)) expect(told(ends[name])).toMatch(says);
 });

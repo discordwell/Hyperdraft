@@ -10,6 +10,7 @@ import { usePlay } from '../../kit';
 import { changeAt, fatesOf } from '../../kit/compare';
 import type { Move } from '../../types';
 import type { Box } from './layout';
+import { Fitted } from './signs';
 import type { FinanceBoard } from './types';
 
 /** Several of them press by press (2026-12-24: the second one pressed let go of the first): while one of mine is held that can attack the next one
@@ -22,6 +23,18 @@ export function together(pressed: string, held: string | null, moves: readonly M
   if (home || !goes) return home ? [home] : [];
   if (!first && moves.some((m) => m.source === pressed && m.kind === 'use' && m.why_not === null)) return [];
   return first ? [first, goes] : moves.some((m) => m.kind === 'back' && m.why_not === null) ? [goes] : [];
+}
+
+/** Everybody who can attack steps forward at one press; whoever is to stay is called back by a press on him, and nothing is fought before "Attack" (2026-12-29: each was sent by himself). */
+export function AllAttack() {
+  const { table, hold, sent, make } = usePlay<FinanceBoard>(), { moves } = table, all = table.yours && !hold && !sent ? moves.filter((m) => m.kind === 'send' && m.why_not === null) : [];
+  if (all.length < 2) return null;
+  const lined = moves.some((m) => m.kind === 'back');
+  return (
+    <button type="button" className="fi-all" data-say={`${lined ? 'The other' : 'All'} ${all.length} that can attack step forward. A press on one calls it back.`} onClick={() => all.forEach((m) => make(m))}>
+      <span aria-hidden><Fitted name="pin" /><Fitted name="pin" /><Fitted name="pin" /></span>All attack
+    </button>
+  );
 }
 
 type Point = { x: number; y: number };

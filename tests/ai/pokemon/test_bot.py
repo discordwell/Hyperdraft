@@ -7,6 +7,7 @@ import pytest
 
 from src.ai.pokemon import win
 from src.ai.pokemon.bot import Bot
+from src.cards.pokemon.printed.cards import CARDS
 from src.cards.pokemon.printed.decks import deck_list
 from src.engine import pokemon_core as C
 from tests.table.pokemon_position import name, position
@@ -44,6 +45,20 @@ def test_regular_plays_no_card_for_nothing():
                                 (("Buddy-Buddy Poffin",), ["Pidgeot ex", "Charmander"], ("Fire Energy", "Charizard ex") * 6, 5)):
         g = position(mine, ["Dreepy"], hand=hand, deck=deck, turn=n)
         assert hand[0] not in [name(g, m[1]) for m in turn(g, "regular") if m[0] == "play"]
+
+
+@pytest.mark.parametrize("level", ("regular", "hard"))
+def test_it_does_not_look_for_what_it_knows_is_not_there(level):
+    """Hard gave Chi-Yu a Technical Machine and attacked with Evolution, which found nothing: it had seen its deck, and the only card that fits
+    was a Prize card. Scorching Earth stood ready for 40 (29th)."""
+    for worn, hand in (("Technical Machine: Evolution", ()), (None, ("Technical Machine: Evolution",))):
+        g = position([("Chi-Yu", "R", 0, worn), "Fezandipiti ex", "Pidgey", "Charmeleon", "Duskull"], [("Dragapult ex", "RP"), "Dreepy"], hand=hand,
+                     deck=("Fire Energy", "Dusknoir", "Rare Candy") * 4, prizes=(3, 1), turn=9)
+        g.cards["prize"], g.seats[0].looked = CARDS["Charizard ex"], True
+        g.seats[0].prizes[0] = "prize"
+        dealt = g.left(g.seats[1].active)
+        made = turn(g, level)
+        assert g.left(g.seats[1].active) == dealt - 40 and not [m for m in made if m[0] == "play"]
 
 
 @pytest.mark.parametrize("level", ("regular", "hard"))
@@ -183,3 +198,12 @@ def energy_goes_to_whoever_it_does_something_for(shuffle: int) -> bool:
                                 energy_goes_to_whoever_it_does_something_for])
 def test_a_position_out_of_a_match_is_played_well(so):
     assert [so(shuffle) for shuffle in range(2)] == [True, True]
+
+
+@pytest.mark.parametrize("level", ("regular", "hard"))
+def test_what_does_something_besides_finding_nothing_is_done(level):
+    """While that was mended Charmeleon stayed what it was once no Fire Energy was left to come with Charizard ex."""
+    g = position([("Charmeleon", "RR"), "Pidgey"], [("Dreepy", ""), "Drakloak"], hand=("Charizard ex",), deck=("Chi-Yu", "Iono") * 5, turn=5)
+    g.seats[0].looked = True
+    turn(g, level)
+    assert "Charizard ex" in [g.face(m).name for m in g.seats[0].mons()]

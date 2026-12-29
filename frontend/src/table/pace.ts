@@ -239,10 +239,11 @@ function goesOver<B extends Board>(steps: readonly Step<B>[], n: number, game: P
   return GOES_OVER[Math.min(known, GOES_OVER.length - 1)];
 }
 
-/** Whether your turn comes with this step, from theirs: it is called out before its board is shown, for so much of the pace. A last deed of theirs that ends their turn is seen first. */
+/** Whether your turn comes with this step, from theirs: it is called out before its board is shown, for so much of the pace. A last deed of theirs that ends their turn is seen first;
+ * that they end it, and nothing comes of that but your card, is no deed: the card and the lit button stood there before the sign (Depths, 2026-12-29). */
 export function comesToYou<B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'whose' | 'banner'>): number {
   const whose = (i: number) => (steps[i] ? turnOf(steps[i].board, game) : null), passes = (i: number) => whose(i) === 'you' && whose(i - 1) === 'foe';
-  if (!passes(n) || (steps[n].by === 'foe' && steps[n].kind !== 'turn') || game.banner?.(steps[n].board) === null) return 0;
+  if (!passes(n) || (steps[n].by === 'foe' && steps[n].kind !== 'turn' && !(steps[n].kind === 'end' && steps[n].beats.every((b) => /^(draw|charge)$/.test(b.kind)))) || game.banner?.(steps[n].board) === null) return 0;
   let known = 0;
   for (let k = n - 1; k > 0; k--) if (passes(k)) known++;
   return SIGN_FIRST[Math.min(known, SIGN_FIRST.length - 1)];

@@ -43,3 +43,6 @@ export function goesRound(): () => void {
     document.removeEventListener('visibilitychange', wait);
   };
 }
+
+/** A picture of whoever leads a deck, as they stand on that side in that light. */
+export const leader = (deck: string, yours: boolean, light: Light, size: '' | '-large' = '-large') => `/minecraft/door/${deck}${yours ? '' : '-foe'}-${light}${size}.webp`;

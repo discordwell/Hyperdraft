@@ -213,6 +213,19 @@
 .kin-being[data-asleep] .kin-cut { filter: brightness(.72) saturate(.7); }
 /* Who would fall is torn already, and shivers; black it is when the blow has come, and not before. */
 .kin-being[data-falls] .kin-cut { animation: kin-shivers .36s steps(1) infinite; }
+.kin-dent, .kin-dent > span { position: absolute; inset: 0; }
+.kin-worn { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.kin-scorch { position: absolute; inset: 0; transform: translateY(calc(100% - var(--up))); transition: transform .5s cubic-bezier(.2, .8, .3, 1), opacity .2s; background: linear-gradient(#1c1016cc, #0d080cd9 30%); background-clip: content-box; padding-top: 5%; box-sizing: border-box; }
+.kin-scorch::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 15%; translate: 0 -33%; transform: scaleY(-1); background: url(./strikes/burning-edge.webp) var(--at) 0 / auto 100% repeat-x; filter: saturate(.45) brightness(.72); }
+/* It glows as it eats its way up, and cools. */
+.kin-scorch[data-fresh]::before { animation: kin-cools 1.5s ease-out; }
+@keyframes kin-cools { 0%, 30% { filter: saturate(1.5) brightness(1.9); } }
+/* Where a blow went in. */
+.kin-wound-star { position: absolute; overflow: visible; }
+.kin-wound-star path { fill: none; stroke: #170d18; stroke-width: calc(2.6 * var(--w)); stroke-linejoin: round; stroke-linecap: round; animation: kin-star-cools 1.05s var(--after) both; }
+.kin-wound-star path:first-child { stroke: #ffb03a; animation-name: kin-star-glows; }
+@keyframes kin-star-glows { 0% { opacity: 1; stroke: #fff; stroke-width: calc(11 * var(--w)); } 25% { stroke: #ffc04a; stroke-width: calc(8 * var(--w)); } 70% { opacity: .9; stroke: #ff6a2a; stroke-width: calc(4 * var(--w)); } 100% { opacity: 0; stroke: #a02a12; stroke-width: calc(2 * var(--w)); } }
+@keyframes kin-star-cools { 0% { opacity: 0; } 20% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
 .kin-torn { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .kin-torn svg { display: block; width: 100%; height: 100%; transform-origin: 50% 42%; animation: kin-tears .16s cubic-bezier(.2, .8, .3, 1); }
 .kin-torn path { fill: none; stroke: #120d22; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-width: max(calc(2.3 * var(--u)), 1.2px); }
@@ -457,8 +470,6 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 /* ---- what happens */
 .kin-fx { position: absolute; inset: 0; pointer-events: none; z-index: 20; overflow: visible; }
 .kin-fx > span { display: contents; }
-.kin-sprite { display: block; width: 100%; height: 100%; overflow: visible; object-fit: contain; }
-.kin-sprite g { stroke: #fff8e6; stroke-width: 5; paint-order: stroke; stroke-linejoin: round; }
 /* The painted strikes (`Strike.tsx`): each lies with its head at the point it goes to. Before its moment none is seen (`forwards`, not `both`). */
 .kin-strike { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: var(--head) 50%; }
 .kin-strike > :is(img, canvas) { display: block; width: 100%; height: auto; }
@@ -494,6 +505,10 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 /* A thorn stays where it went in, and quivers. */
 .kin-strike[data-act=sticks] { animation: kin-sticks forwards; }
 @keyframes kin-sticks { 0% { opacity: 1; transform: translate(var(--x1), var(--y1)) translate(calc(-1 * var(--head)), -50%) rotate(var(--r1)) scale(calc(var(--d) * 1.04), 1.04); } 14% { transform: translate(var(--x1), var(--y1)) translate(calc(-1 * var(--head)), -50%) rotate(calc(var(--r1) + 7deg)) scale(var(--d), 1); } 28% { transform: translate(var(--x1), var(--y1)) translate(calc(-1 * var(--head)), -50%) rotate(calc(var(--r1) - 5deg)) scale(var(--d), 1); } 44% { transform: translate(var(--x1), var(--y1)) translate(calc(-1 * var(--head)), -50%) rotate(var(--r1)) scale(var(--d), 1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) translate(calc(-1 * var(--head)), -50%) rotate(var(--r1)) scale(var(--d), 1); } }
+.kin-strike[data-act=jolts] { transform-origin: 0 50%; animation: kin-jolts forwards steps(1, end); }
+@keyframes kin-jolts { 0% { opacity: 1; clip-path: inset(-20% 60% -20% 0); transform: translate(var(--x0), var(--y0)) translate(0, -50%) rotate(var(--r0)) scale(1, var(--v)); } 14% { clip-path: none; } 34% { opacity: .35; } 48% { opacity: 1; transform: translate(var(--x0), var(--y0)) translate(0, -50%) rotate(var(--r0)) scale(1, calc(var(--v) * -1)); } 72% { opacity: .6; } 88% { opacity: .25; } 100% { opacity: 0; } }
+.kin-strike[data-act=showers] { animation: kin-showers forwards; }
+@keyframes kin-showers { 0% { opacity: 1; transform: translate(var(--x0), var(--y0)) translate(-50%, -50%) scale(calc(var(--d) * .3), .3); animation-timing-function: cubic-bezier(.1, .8, .4, 1); } 38% { transform: translate(var(--x1), var(--y1)) translate(-50%, -50%) scale(var(--d), 1); animation-timing-function: cubic-bezier(.5, 0, .9, .7); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), calc(var(--y1) + var(--drop))) translate(-50%, -50%) rotate(calc(var(--d) * 24deg)) scale(var(--d), 1); } }
 .kin-strike[data-act=grows] { transform-origin: 50% 100%; animation: kin-roots forwards; }
 @keyframes kin-roots { 0% { opacity: 1; clip-path: inset(100% -20% 0 -20%); transform: translate(var(--x1), var(--y1)) translate(-50%, -100%) scaleX(var(--d)) rotate(calc(var(--r1) * .4)) scale(.9, .55); animation-timing-function: cubic-bezier(.2, 1, .4, 1); } 42% { clip-path: inset(-5% -20% 0 -20%); transform: translate(var(--x1), var(--y1)) translate(-50%, -100%) scaleX(var(--d)) rotate(var(--r1)) scale(1); } 86% { opacity: 1; } 100% { opacity: 0; clip-path: inset(-5% -20% 0 -20%); transform: translate(var(--x1), var(--y1)) translate(-50%, -100%) scaleX(var(--d)) rotate(var(--r1)) scale(1.03); } }
 .kin-flash { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #fffdf0, color-mix(in srgb, var(--l) 75%, #fff) 28%, color-mix(in srgb, var(--l) 45%, transparent) 55%, transparent); animation: kin-flash .3s both ease-out; }
@@ -517,23 +532,6 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 @keyframes kin-in-it { 0% { opacity: 0; } 10% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; } }
 .kin-dims { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(circle at var(--x) var(--y), #0b103000 calc(var(--r) * .3), #0b1030a8 calc(var(--r) * 1.7)); animation: kin-dims .62s var(--after) both; }
 @keyframes kin-dims { 0% { opacity: 0; } 7% { opacity: 1; } 48% { opacity: 1; animation-timing-function: ease-out; } 100% { opacity: 0; } }
-.kin-thrown { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); opacity: 0; animation: kin-fly .33s both linear; }
-@keyframes kin-fly { 0% { opacity: 0; transform: translate(var(--x0), var(--y0)) rotate(var(--r0)) scale(.4); } 12% { opacity: 1; } 50% { transform: translate(var(--xm), var(--ym)) rotate(calc((var(--r0) + var(--r1)) / 2)) scale(1); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) rotate(var(--r1)) scale(1); } }
-.kin-thrown[data-act=at] { animation: kin-stamp .3s both cubic-bezier(.2, 1.4, .4, 1); }
-@keyframes kin-stamp { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--flip)) scale(1.7) rotate(-8deg); } 35% { opacity: 1; transform: translate(var(--x1), var(--y1)) scaleX(var(--flip)) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--flip)) scale(1.04); } }
-.kin-thrown[data-act=burst]:has([data-of=ring]) { animation-name: kin-wide; }
-@keyframes kin-wide { 0% { opacity: 0; transform: translate(var(--x0), var(--y0)) scale(.2); } 1% { opacity: .95; } 100% { opacity: 0; transform: translate(var(--x0), var(--y0)) scale(1.25); } }
-.kin-thrown[data-act=sweep] { animation: kin-sweep .44s both cubic-bezier(.5, 0, .3, 1); }
-@keyframes kin-sweep { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) rotate(-105deg); } 20% { opacity: 1; } 70% { opacity: 1; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) rotate(26deg); } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) rotate(34deg); } }
-.kin-thrown[data-act=close] { animation: kin-close .42s both cubic-bezier(.5, 0, .3, 1); --o: -1; transform-origin: 50% 50%; }
-.kin-thrown[data-half='1'] { --o: 1; }
-@keyframes kin-close { 0% { opacity: 0; transform: translate(var(--x1), calc(var(--y1) + var(--o) * var(--s) * .75)) scaleY(calc(var(--o) * -1)); } 25% { opacity: 1; } 55%, 75% { opacity: 1; transform: translate(var(--x1), calc(var(--y1) + var(--o) * var(--s) * var(--shut, .26))) scaleY(calc(var(--o) * -1)); } 100% { opacity: 0; transform: translate(var(--x1), calc(var(--y1) + var(--o) * var(--s) * .4)) scaleY(calc(var(--o) * -1)); } }
-.kin-thrown[data-act=wash] { animation-name: kin-wash; }
-@keyframes kin-wash { 0% { opacity: 0; transform: translate(var(--x0), var(--y0)) scaleX(var(--d)) scale(.6); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) scale(1.1); } }
-.kin-bolt { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; animation: kin-bolt .36s both; }
-.kin-bolt path { fill: none; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; animation: kin-draws .14s both linear; animation-delay: inherit; }
-@keyframes kin-bolt { 0%, 80% { opacity: 1; } 50% { opacity: .55; } 100% { opacity: 0; } }
-@keyframes kin-draws { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 .kin-bloom[data-behind] { animation-duration: 1.2s; }
 @keyframes kin-pow { 0% { scale: .3; opacity: 0; } 1% { opacity: 1; } 100% { scale: 1.2; opacity: 0; } }
