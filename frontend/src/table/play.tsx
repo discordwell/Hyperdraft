@@ -44,6 +44,8 @@ const staysLit = (table: Table, made: Move | null): ReadonlySet<string> => {
 };
 
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
+/** What is held says why it cannot go there to who stays or lets go, not to who passes on the way to something else: slips jumped up under the hand (Depths, 2026-12-29). */
+const STAYS_MS = 260;
 const STILL = 22; // px apart two touches still are one place
 
 /** On the word that hangs over the upper edge of a held thing, or as near below it as a finger lands that means it. */
@@ -160,6 +162,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const shownAt = useRef<{ spot: Spot; x: number; y: number } | null>(null); // where a finger last aimed what is held
   const askedAt = useRef(0); // when the board that asks this came up
   const refused = useRef<Spot | null>(null); // the thing or place under the pointer that what is held cannot go to
+  const stays = useRef<ReturnType<typeof setTimeout>>(); // and it is told why once the pointer has stayed there
   const taken = useRef<{ x: number; y: number; high?: boolean; ground?: DOMRect } | null>(null); // where it was taken up, and where it stood then, until it has been put somewhere
   const [rested, setRested] = useState<Move | null>(null);
   const [chosen, setWays] = useState<Move[] | null>(null);
@@ -1080,7 +1083,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
         setAim(spot);
         // Held over what it cannot be aimed at, that says why.
         const no = spot === null ? refusedUnder(e.clientX, e.clientY) : null;
-        if ((no?.spot ?? null) !== refused.current) note(no?.why ?? null, no?.spot);
+        if ((no?.spot ?? null) !== refused.current) {
+          clearTimeout(stays.current);
+          note(null);
+          if (no) stays.current = setTimeout(() => refused.current === no.spot && live.current.hold && note(no.why, no.spot), STAYS_MS);
+        }
         refused.current = no?.spot ?? null;
       } else if (!s.hold && (!touch || pressed.current?.lent) && !s.ways && s.table.yours) {
         const spot = s.asked.spots.size ? spotAt(e.clientX, e.clientY, false) : null;
