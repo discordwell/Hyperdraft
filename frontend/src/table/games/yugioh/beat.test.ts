@@ -126,3 +126,10 @@ it('what falls as a turn begins belongs to that turn on the last page', () => {
   const steps = [step(at(8000, 'you'), [], { n: 0 }), step(at(6500, 'foe'), [hurt(500), { what: 'turn_begins', who: 'foe', turn: 3 }, hurt(1000)], { n: 1, kind: 'end' })];
   expect(historyOf(steps).blows.map((b) => [b.much, b.at.turn])).toEqual([[500, 'Your turn 1'], [1000, 'Their turn 1']]);
 });
+
+// 29 December 2026: a wrong guess at Just Desserts cost 1500, and the last page laid that to the card, which had taken 1000 much later.
+it('what a wrong guess costs is laid to no card on the last page', () => {
+  const at = (life: number) => duel({ j: { ...trap, name: 'Just Desserts' } }, { life }), lost = [{ what: 'guess', who: 'you', card: 'j', said: 'attack', right: false }, { what: 'burn', who: 'you', card: 'j', n: 1500 }, { what: 'hurt', who: 'you', card: 'j', n: 1500 }];
+  const burns = [{ what: 'works', who: 'foe', card: 'j' }, { what: 'burn', who: 'you', card: 'j', n: 1000 }, { what: 'hurt', who: 'you', card: 'j', n: 1000 }];
+  expect(historyOf([step(at(8000), [], { n: 0 }), step(at(6500), lost, { n: 1 }), step(at(5500), burns, { n: 2 })]).blows.map((b) => [b.much, b.card])).toEqual([[1500, null], [1000, 'j']]);
+});

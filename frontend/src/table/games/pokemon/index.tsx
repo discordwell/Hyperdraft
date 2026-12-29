@@ -124,7 +124,7 @@ function TheirHand({ side }: { side: Side }) {
   return (
     <div className="pk-their-hand" data-their-hand="" ref={bind('pk:hand:foe')} aria-label={`Cards in their hand: ${n}`} data-say={side.hand.length ? 'Those that lie face up had to be shown.' : 'You do not see them.'}>
       {Array.from({ length: hidden }, (_, i) => <span key={i}><Back /></span>)}
-      {side.hand.map((id) => <Thing key={id} id={id}>{card(id) ? <Scan card={card(id)!} width={80} /> : <Back />}</Thing>)}
+      {side.hand.map((id) => <Thing key={id} id={id} data-id={id}>{card(id) ? <Scan card={card(id)!} width={80} /> : <Back />}</Thing>)}
       <b>{n}</b>
     </div>
   );
@@ -430,7 +430,9 @@ export default defineGame<PokemonBoard>({
   TurnSign: Turn,
   turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'Setting up'), // the rules count both sides' turns: "Turn 4" stood over my second (critic-11b, 2026-12-24)
   whose: (board) => (board.turn ? board.whose_turn : null),
-  banner: (board) => (board.turn ? 'Your turn' : null),
+  // Who only sends in a new Active at the end of the other side's turn is not up yet: "Your turn" stood over that question, and came once more (2026-12-29).
+  banner: (board) => (board.turn && board.whose_turn === 'you' ? 'Your turn' : null),
+  theirBanner: (board) => (board.turn && board.whose_turn === 'foe' ? 'Their turn' : null),
   endMove: (moves: Move[]) => moves.find((m) => m.kind === 'end') ?? moves.find((m) => m.kind === 'stop'),
   endWord: (move) => (move.kind === 'stop' ? move.label : 'End turn'),
   modeName: (move, board) => modeName(move, board),

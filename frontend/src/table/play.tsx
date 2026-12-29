@@ -631,8 +631,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setNotes(null);
     // A finger is shown first what its tap would do, where that can only be one thing.
     const { spots } = live.current.questionOf(next), place = [...spots.keys()].find((spot) => !spot.startsWith('thing:'));
-    setAim(how !== 'tap' || place === undefined ? null : spots.has(TABLE) ? TABLE : new Set([...spots.values()].flat()).size === 1 ? place : null);
-  }, []);
+    const all = new Set([...spots.values()].flat()), waits = !!game.showsFirst && [...all].some((m) => m.placement !== null); // the open table stands for the only place too
+    setAim(how !== 'tap' || place === undefined || waits ? null : spots.has(TABLE) ? TABLE : all.size === 1 ? place : null);
+  }, [game]);
 
   /** Pulled along and still where it was taken up: let go there it is put back, whoever stands there too. A player who set their own figure down
    * again to think struck the one on the square before it (Minecraft on a phone, 2026-12-24). */

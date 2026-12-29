@@ -9,5 +9,5 @@
 .dc-roll-frame > i { position: absolute; left: 50%; bottom: -9px; width: 22px; height: 9px; margin-left: -11px; border-radius: 0 0 8px 8px; background: linear-gradient(#5b7180, #a9b8bf); } .dc-roll[data-to=foe] .dc-roll-frame > i { bottom: auto; top: -9px; border-radius: 8px 8px 0 0; } /* the crank, on the side it is turned from */
 @keyframes dc-roll-comes { 0% { opacity: 0; transform: scale(.9, .6); } 11% { opacity: 1; transform: scale(1.02, 1.05); } 17% { transform: none; } 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.96, .7); } }
 @keyframes dc-roll-down { from { transform: translateY(-50%); } to { transform: none; } } @keyframes dc-roll-up { from { transform: none; } to { transform: translateY(-50%); } }
-@media (max-width: 699px) { .dc-roll { padding-left: 14px; padding-top: calc(44px + (100vh - 44px) * .3075); --high: 42px; } }
+@media (max-width: 699px) { .dc-roll { padding-left: 14px; padding-top: calc(44px + (100vh - 44px) * .3075); --high: 33px; } }
 @media (prefers-reduced-motion: reduce) { .dc-roll-frame, .dc-roll-cloth { animation: none; } .dc-roll[data-to=foe] .dc-roll-cloth { transform: translateY(-50%); } } /* it stands there, and is gone */

@@ -82,6 +82,7 @@ export function Figure({ id, ghost, spot, dyes, doom, fell, size, fights, worn =
       </span>
       {flies && over && <Cloud />}
       <Chosen id={id} />
+      <i className="ty-aimed-at" data-line-end="" />
     </Thing>
   );
 }

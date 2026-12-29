@@ -92,6 +92,7 @@
 .clk-tags:not([data-quiet]) > :is([data-thing], [data-look]) { pointer-events: auto; }
 .clk-robot:is([data-aimed], [data-held], [data-read]) :is(.clk-tags, .clk-tags > .clk-duo) { opacity: 1; }
 .clk-robot:is([data-aimed], [data-held], [data-read]) .clk-used { opacity: 0; }
+.clk-robot[data-aimed] > .clk-marks:not(.clk-tags) { z-index: 2111; } /* what it will come to, before the part that hangs over it */
 @media (hover: hover) { .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-fig { z-index: 1000; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-tags { z-index: 1001; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) :is(.clk-tags, .clk-tags > .clk-duo) { opacity: 1; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-used { opacity: 0; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-marks:not(.clk-tags) { z-index: 1890; } }
 .clk-sums { position: absolute; left: 50%; display: flex; align-items: center; justify-content: center; width: 0; height: 0; line-height: 0; }
 .clk-sums > .clk-live { position: absolute; top: -1.2em; pointer-events: auto; }
