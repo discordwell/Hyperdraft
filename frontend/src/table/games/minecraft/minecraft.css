@@ -327,6 +327,13 @@
 .mc-says { position: absolute; z-index: 8; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; animation: t-in .1s; }
 .mc-says > span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 6px; background: var(--ink); color: var(--bone); font-size: 22px; line-height: 1.05; white-space: nowrap; box-shadow: 0 0 0 2px var(--bone); }
 .mc-says[data-over]::after { content: ''; width: 14px; height: 10px; margin-top: -4px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 2px 0 var(--bone)); } /* down to the rock it is about */
+.mc-wants { --side: calc(var(--digits, 22px) * 2.3); position: absolute; z-index: 7; left: 84%; bottom: 74%; display: grid; place-items: center; width: var(--side); height: var(--side); background: var(--bone); box-shadow: 0 0 0 3px var(--ink), 0 4px 0 3px rgb(35 26 51 / .5); animation: mc-wants .5s cubic-bezier(.3, 1.5, .5, 1), mc-asks 1.6s .5s ease-in-out infinite; }
+.mc-wants::before { content: ''; position: absolute; left: -9px; bottom: -9px; width: 9px; height: 9px; background: var(--bone); box-shadow: 0 0 0 3px var(--ink); } /* it is thought by whoever stands under it */
+.mc-wants .mc-picture { width: 82%; height: 82%; object-fit: contain; } .mc-wants b { color: var(--ink); font: 400 calc(var(--side) * .72)/1 Blockhand, monospace; }
+.mc-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mc-wall-in-hand { position: fixed; z-index: 40; left: 0; top: 0; width: 0; height: 0; pointer-events: none; } .mc-wall-in-hand .mc-picture { position: absolute; width: 92px; height: 92px; max-width: none; left: -46px; top: -46px; opacity: .85; filter: drop-shadow(0 10px 6px rgb(0 0 0 / .4)); }
+@keyframes mc-wants { from { transform: scale(0); } }
+@keyframes mc-asks { 50% { translate: 0 -4px; } }
 .mc-asked[data-away] { pointer-events: none; animation: mc-fades .4s 9s forwards; }
 @keyframes mc-fades { to { opacity: 0; visibility: hidden; } }
 .mc-asked { position: absolute; z-index: 3; top: 48px; left: 50%; padding: 8px 14px; transform: translateX(-50%); background: var(--ink); font-size: 22px; box-shadow: 0 0 0 2px var(--bone); }
@@ -453,7 +460,7 @@
   .mc-cost { inset: 3px 0 auto; font-size: calc(var(--foot) * .19); }
   .mc-cost .mc-price { gap: 0 2px; padding: 0; flex-wrap: nowrap; }
   .mc-cost .mc-kind { width: 1.36em; height: 1em; }
-  .mc .mc-hand { --t-card-w: calc(var(--foot) - 4px); --t-aside: 2.2; }
+  .mc .mc-hand { --t-card-w: calc(var(--foot) - 4px); --t-aside: 2.2; --covered: calc(var(--t-card-w) - min(.925 * var(--t-card-w), (100cqw - var(--t-card-w)) / max(1, var(--cards) - 1))); }
   .mc-hand .mc-card .mc-card-in { padding: 0; }
   .mc-hand .mc-card .mc-card-art { inset: 5cqw 5cqw 30cqw; }
   .mc-hand .mc-card .mc-card-art .mc-picture { inset: 1cqw 0 0 24cqw; max-width: none; width: calc(100% - 24cqw); height: calc(100% - 1cqw); }
@@ -464,7 +471,7 @@
   .mc-hand .mc-card .mc-card-signs { position: absolute; inset: 7cqw 7cqw auto auto; margin: 0; }
   .mc-hand .mc-card .mc-card-plate { left: 4cqw; bottom: 30.5cqw; }
   .mc-hand .mc-card .mc-num { height: 20cqw; padding: 0 2cqw; font-size: 19cqw; line-height: 20cqw; }
-  .mc-hand .mc-card .mc-card-name { display: grid; inset: auto calc(var(--covered) + 5.5cqw) 3.5cqw 2.5cqw; height: auto; min-height: 26cqw; background: var(--stone); font: 600 clamp(9px, calc((91cqw - var(--covered)) / var(--long) / .6), 13.6cqw) / .94 var(--t-font); letter-spacing: -.02em; }
+  .mc-hand .mc-card .mc-card-name { display: grid; inset: auto calc(var(--covered) + 4cqw) 3.5cqw 2.5cqw; height: auto; min-height: 26cqw; background: var(--stone); font: 600 clamp(9px, calc((93cqw - var(--covered)) / var(--long) / .6), 13.6cqw) / .94 var(--t-font); letter-spacing: -.02em; }
   .mc-hand .mc-card-name i { display: none; }
   .t-table .t-play[data-holding] .mc-hand .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: none; }
   .t-table .t-play .mc-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x, var(--x)), 0) scale(1.9); }
