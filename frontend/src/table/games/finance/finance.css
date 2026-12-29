@@ -206,7 +206,7 @@
 /* ---- the halves of the street */
 .fi .fi-half { position: absolute; border-radius: 18px; }
 .fi .fi-half::after { display: none; }
-.fi-half-word { position: absolute; left: 50%; z-index: 26; display: grid; place-items: center; width: calc(82 * var(--u)); height: calc(82 * var(--u)); border-radius: 50%; background: #fff4dc; box-shadow: 0 0 0 calc(4 * var(--u)) var(--ink-dark), 0 calc(6 * var(--u)) calc(14 * var(--u)) rgb(20 10 40 / .45); font: 800 calc(26 * var(--u)) / 1.1 var(--t-display); pointer-events: none; transform: translateX(-50%); animation: t-in .15s; transition: scale .12s, background-color .12s; } /* the sign of an attack, the pin, or the way back: a word stood there over somebody's head */
+.fi-half-word { position: absolute; left: 50%; z-index: 26; display: grid; place-items: center; width: calc(82 * var(--u)); height: calc(82 * var(--u)); border-radius: 50%; background: #fff4dc; box-shadow: 0 0 0 calc(4 * var(--u)) var(--ink-dark), 0 calc(6 * var(--u)) calc(14 * var(--u)) rgb(20 10 40 / .45); font: 800 calc(26 * var(--u)) / 1.1 var(--t-display); pointer-events: none; transform: translate(-50%, -50%); animation: t-in .15s; transition: scale .12s, background-color .12s; } /* the sign of an attack, the pin, or the way back: a word stood there over somebody's head */
 .fi-half-word > img { width: 74%; height: 74%; } .fi-half-word > svg { width: 66%; fill: none; stroke: var(--ink-dark); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 .fi-half-word[data-on] { background: var(--gold); scale: 1.22; box-shadow: 0 0 calc(26 * var(--u)) rgb(255 226 120 / .8); } /* let go now, it is done */
 /* Over his head, where no number is and the finger hides nothing of it. */
@@ -235,7 +235,8 @@
 .fi .fi-trader:is(:hover, [data-aimed], [data-held], [data-acting], [data-does], [data-struck], :focus-visible) { z-index: 24; }
 .fi-body { position: absolute; z-index: var(--z); left: 0; right: 0; top: 0; height: var(--h); animation: fi-sway 5s steps(20) var(--sway) infinite alternate; transform-origin: 50% 160%; pointer-events: none; }
 /* Whoever of theirs strikes, or steps in between, turns to you. */
-.fi-body { transition: scale .2s ease-in-out, translate .2s ease-in-out, filter .2s; } .fi-trader[data-turned] .fi-body { scale: -1 1; }
+/* Turning round he is pressed together and swells again the other way (`useTurn` in Trader.tsx), and is there in every picture: he went flat like paper, and for one picture only his numbers hung there (2026-12-29). */
+.fi-body { transition: scale 0s .1s, translate .2s ease-in-out, filter .2s; } .fi-trader[data-turned] .fi-body { scale: -1 1; }
 .fi-trader[data-rest] .fi-body, .t-play[data-holding] .fi-body { animation-play-state: paused; }
 .fi-air { position: absolute; inset: 0; transition: transform .25s; transform-origin: 50% 100%; }
 .fi-air img { transition: left .3s cubic-bezier(.3, 1.9, .5, 1), top .3s cubic-bezier(.3, 1.9, .5, 1), width .3s cubic-bezier(.3, 1.9, .5, 1), height .3s cubic-bezier(.3, 1.9, .5, 1); }
@@ -244,8 +245,10 @@
 .fi-trader[data-lined] .fi-air { transform: rotate(5deg) scale(1.09); } .fi-trader[data-who=foe][data-lined]:not([data-turned]) .fi-air { transform: rotate(-6deg) scale(1.09); }
 /* The glow wins over how a spent one looks (its rule is three lines on): one that can be struck did not light up. */
 .fi-trader[data-can=use]:is(*, [data-rest]:not([data-fresh])) .fi-air { filter: drop-shadow(0 0 1.5px #fff6cf) drop-shadow(0 0 calc(5 * var(--u)) rgb(255 226 120 / .9)); }
-.fi-trader:is([data-can=spot], [data-takes]):is(*, [data-rest]:not([data-fresh])) .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(6 * var(--u)) #fff); }
-.fi-trader:is([data-aimed], [data-takes=over]):is(*, [data-rest]:not([data-fresh])) .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(12 * var(--u)) #ffe27a); }
+/* Whatever may be hit or chosen has one strong colour, which nothing else in the street has, between a white line and a glow of its own: a pale glow was lost on the cream houses behind their row (2026-12-29). */
+.fi { --may: #b01cff; --rim: max(2px, 3.4 * var(--u)); --ring: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(var(--rim) 0 0 var(--may)) drop-shadow(calc(-1 * var(--rim)) 0 0 var(--may)) drop-shadow(0 var(--rim) 0 var(--may)) drop-shadow(0 calc(-1 * var(--rim)) 0 var(--may)); }
+.fi-trader:is([data-can=spot], [data-takes]):is(*, [data-rest]:not([data-fresh])) .fi-air, .fi-banner[data-aim] { filter: var(--ring) drop-shadow(0 0 calc(7 * var(--u)) rgb(190 60 255 / .75)); }
+.fi-trader:is([data-aimed], [data-takes=over]):is(*, [data-rest]:not([data-fresh])) .fi-air, .fi-banner[data-aim=on] { filter: var(--ring) drop-shadow(0 0 calc(5 * var(--u)) #e7a8ff) drop-shadow(0 0 calc(16 * var(--u)) var(--may)); }
 .fi-trader[data-struck] .fi-body { animation: fi-struck .3s; }
 .fi-trader[data-rest]:not([data-fresh]) .fi-air { transform: translateY(calc(8 * var(--u))) rotate(-4deg); filter: saturate(.76) brightness(.95); } .fi-trader[data-rest=new]:not([data-fresh]) .fi-air { filter: saturate(.86) brightness(.97); }
 .fi-trader[data-ghost] { opacity: .62; } .fi-trader[data-ghost] .fi-air > img { filter: brightness(0) saturate(0); opacity: .56; }
@@ -320,7 +323,7 @@ button.fi-pin { cursor: pointer; }
 .t-table:has(.fi-till:is([data-pouring], [data-poured])) .t-held { opacity: 0; } /* what is seen is the balloon itself, on the hose */
 .fi-way { --slip: calc(38 * var(--u, 1px)); display: grid; } .t-choice:has(.fi-way) { translate: calc(56 * var(--u, 1px)) 0; } /* beside the foot of your banner, where one reads what it leaves */ .t-choice-one:has(.fi-way) { min-width: 0; padding: 6px 9px; }
 .fi .fi-pump::after { border-radius: 16px; inset: -30% -6px -2px; }
-.fi :is(.fi-pump, .fi-cash)[data-can=spot]::after, .fi .fi-kept[data-can=spot]::after { box-shadow: 0 0 0 3px #fff6e2, 0 0 18px #ffe27a; }
+.fi :is(.fi-pump, .fi-cash)[data-can=spot]::after { box-shadow: 0 0 0 3px #fff6e2, 0 0 18px #ffe27a; } .fi .fi-kept[data-can=spot]::after { box-shadow: 0 0 0 2px #fff, 0 0 0 6px var(--may), 0 0 16px 4px rgb(190 60 255 / .75); }
 /* The match is over: what else a Trader got from the last blow is nobody's news. */
 .t-table:has(.fi [data-won]) .t-float[data-way=good] { display: none; }
 .t-table[data-game=finance] .t-float { animation-duration: .6s; } /* gone before the next thing begins */
@@ -690,9 +693,11 @@ button.fi-pin { cursor: pointer; }
   .fi-name { font-size: calc(21 * var(--u)); padding: 1px 7px 2px; } .fi-sign { width: calc(32 * var(--u)); } .fi-signs { bottom: calc(62 * var(--u)); } .fi-half-word { width: calc(84 * var(--u)); height: calc(84 * var(--u)); }
   /* Your ledge. */
   .fi-turn { --ropes: calc(312 * var(--u)); top: calc(var(--t-strip, 40px) + 366 * var(--u)); }
-  .fi-way { --slip: 28px; } .t-choice:has(.fi-way) { translate: 64px 0; }
+  /* How much is asked beside the pump, over the hand, and low enough for the numbers of the row: it lay on the Trader who was to borrow (2026-12-29). */
+  .fi-way { --slip: 27px; } .t-table[data-game=finance] .t-choice.t-stuff:has(.fi-way) { left: 170px !important; top: auto !important; bottom: 3px !important; translate: none; padding: 7px 16px 17px; }
+  .t-choice.t-stuff:has(.fi-way) .t-choice-one.t-choice-one { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; min-height: 44px; height: 44px; padding: 3px 12px; }
   .fi-ledge { border-top-width: 4px; }
-  .fi-pump:not([data-can=spot]) { --idle: 1; } /* its handle lay on the Attack of whoever stands at the left end */
+  .fi-pump { --idle: 1; } /* its handle lay on the Attack of whoever stands at the left end, and on his Debt while one borrowed */
   .fi-cash small, .fi-pump small { font-size: calc(20.5 * var(--u)); padding: 0 4px; } .fi-till .fi-pile { left: calc(136 * var(--u)); }
   .fi .fi-hand { left: calc(300 * var(--u)); right: calc(298 * var(--u)); bottom: calc(4 * var(--u)); height: calc(152 * var(--u)); --t-card-w: calc(164 * var(--u)); }
   .fi-hand .t-hand-card { height: 100%; aspect-ratio: auto; } .t-play[data-holding] .fi-hand .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: 0 0; }

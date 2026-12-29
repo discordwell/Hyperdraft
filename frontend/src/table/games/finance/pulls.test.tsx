@@ -123,6 +123,16 @@ it('an order let go over nothing goes home', async () => {
   expect([sent, order.dataset.held]).toEqual([[], undefined]);
 });
 
+// The ring with the bomb lay over the middle of their row, on somebody's head, as if he were hit; the attack goes to their banner (2026-12-29, the last look).
+it.each(HANDS)('the sign of an attack hangs at their banner, over none of their Traders: %s', async (at, by) => {
+  size = at;
+  await sit('ready');
+  await press(by, 'Stag');
+  const sign = document.querySelector<HTMLElement>('.fi-half-word')!, x = parseFloat(sign.style.left), y = parseFloat(sign.style.top), [W] = SIZES[at];
+  expect([x > W * 0.78, y < 140, document.querySelector('.fi-banner[data-who=foe]')!.getAttribute('data-aim')]).toEqual([true, true, 'may']);
+  expect([...document.querySelectorAll<HTMLElement>('.fi-trader[data-who=foe]')].some((it) => has(styled(it), x, y))).toBe(false);
+}, 30_000);
+
 // Six attackers were six drags.
 it.each(HANDS)('drawn along the row he takes the others along, and they all attack: %s', async (at, by) => {
   size = at;

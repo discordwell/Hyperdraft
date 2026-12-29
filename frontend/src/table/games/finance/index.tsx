@@ -97,6 +97,7 @@ export default defineGame<FinanceBoard>({
   // "Take one": the cards lie there open, and Undo puts back the one that was taken. Where something new was turned up by it a finger points it out first.
   atOnce: (move, _board, touch) => move.kind === 'pick' && !(touch && move.chance),
   together,
+  showsWay: (move) => move.kind === 'borrow' || move.kind === 'repay',
   goesHome: true, // its gavel stayed up, its arrow hung on the pointer, and one had to press "Put back" (2026-12-29)
   pickWord: (move) => ({ block: 'Step in', unblock: 'Call back', pick: 'Take it' }[move.kind] ?? move.label), // who and whom is ringed in the street
   lands: (of, has) => landsIn(of as Beat, has ?? 500),

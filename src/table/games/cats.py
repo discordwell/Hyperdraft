@@ -81,6 +81,13 @@ class Cats(TableGame):
         found = bots.search(h, me, bots.LOOKS, random.Random(seed), time.monotonic() + seconds)
         return [(action(h, move),) for move in sorted(found, key=lambda m: -found[m][0])[:4]]
 
+    def seen_better(self, own: dict[str, Any], better: dict[str, Any]) -> bool:
+        """In the score, or in how much better the couch makes one's cats, each against theirs. "Better" ended at 17 to 16 like the player's own way, with another cat gone,
+        and nobody could tell what was better about it; and whoever sees the score come out lower takes the page to be wrong, whatever ten later rounds would say
+        (a new player and the lead of the card games, 29 December 2026)."""
+        ahead = lambda board, of: board["you"][of] - board["foe"][of]
+        return any(ahead(better, of) > ahead(own, of) for of in ("score", "better"))
+
     def yardstick(self, seat: str, deck: str, seed: int) -> bots.Bot:
         """Regular as it was when "Round 7 cost you the most" was counted (29 December 2026): it always takes the cat it holds to be best."""
         return bots.Bot(seat, bots.Level(looks=0, near=0.0), bot_rng(seed))

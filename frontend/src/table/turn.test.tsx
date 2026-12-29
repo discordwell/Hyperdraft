@@ -2,7 +2,7 @@
  * Nobody is stuck, and whose turn it is, how it ended and what happened is said once and rightly. Every test names what went wrong, and when
  * (December 2026).
  */
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as audio from './audio';
@@ -186,6 +186,65 @@ describe('your turn', () => {
     server.match = page([step(0, board({ active: 'foe' }))], ['bolt', 'rock'].map((id) => move(`take ${id}`, { kind: 'pick', targets: [id] })), { ask: 'choice' });
     open();
     await waitFor(() => expect(strip()).toBe('Your choice'));
+  });
+});
+
+// 29, Minecraft: the first hand stood in the middle to be read, "End turn" was lit beside it, and one press on it ended the first turn (four tries of four, at a desk and on a phone).
+describe('while a first hand is there to be looked at', () => {
+  const big = () => document.querySelector<HTMLElement>('.t-controls .t-end');
+  const presses = () => { const b = big()!; fireEvent.pointerDown(b, { clientX: 5, clientY: 5 }); fireEvent.pointerUp(b, { clientX: 5, clientY: 5 }); fireEvent.click(b, { detail: 1, clientX: 5, clientY: 5 }); };
+  beforeEach(() => {
+    HTMLElement.prototype.animate = (() => ({ currentTime: 0, finish() {}, cancel() {}, finished: Promise.resolve() })) as unknown as typeof HTMLElement.prototype.animate;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 500, 80, 100));
+    plays({ looksAtHand: true, opening: 1000 });
+  });
+  afterEach(() => { delete (HTMLElement.prototype as Partial<HTMLElement>).animate; });
+  const begins = async (more: Partial<Page>, moves?: Move[]) => {
+    server.match = page([step(0)], moves, more);
+    open();
+    await waitFor(() => expect(big()).not.toBeNull());
+  };
+
+  it('the big button only lays it down, from the first moment on, and the next press at once does not end the turn', async () => {
+    await begins({});
+    expect(big()).toHaveTextContent('Begin'); // it has not come out of the deck yet
+    await later(1700);
+    expect([big()!.textContent, document.querySelector('.t-play[data-looks]')]).toEqual(['Begin', expect.anything()]);
+    presses();
+    expect(document.querySelector('.t-play[data-looks]')).toBeNull();
+    presses(); // on its way down
+    await waitFor(() => expect(big()).toHaveTextContent('End turn'));
+    presses();
+    await later(100);
+    expect(made()).toEqual([]);
+    await later(2500);
+    presses();
+    await waitFor(() => expect(made()).toEqual(['end']));
+  });
+
+  // 29, Minecraft: it went down by itself after 6 s, with eighty words unread, and they played at once.
+  it('it lies there until somebody presses; of cards one has had there before it goes down by itself, and a press meant for "Begin" then does not end the turn', async () => {
+    await begins({});
+    await later(60_000);
+    expect(big()).toHaveTextContent('Begin');
+    presses();
+    await waitFor(() => expect(big()).toHaveTextContent('End turn'));
+    cleanup();
+    await begins({});
+    await waitFor(() => expect(big()).toHaveTextContent('End turn'), { timeout: 4000 });
+    presses();
+    await later(100);
+    expect(made()).toEqual([]);
+  });
+
+  it('it is the same when they begin, and a key lays it down as a press does', async () => {
+    await begins({ turn: 'foe', ask: null, moving: 'foe' }, []);
+    await later(1700);
+    expect(big()).toHaveTextContent('Begin');
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(document.querySelector('.t-play[data-looks]')).toBeNull();
+    await waitFor(() => expect(big()?.textContent).not.toBe('Begin'));
+    expect(made()).toEqual([]);
   });
 });
 
