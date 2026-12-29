@@ -64,19 +64,23 @@ export function Marks({ says, high, wide, told, className = '', style }: { says:
   );
 }
 
-/** What is known of a cat in a trick. `won` null: nobody can say yet. `counts`: its own power is a part of its number. `by`: its power won, whatever the numbers. `theirs`: they play it, and its signs are told the other way round. */
-export interface Fared { won: boolean | null; leads: boolean; place: PlaceName | null; counts: boolean; by: boolean; hushed: boolean; theirs?: boolean }
+/** What is known of a cat in a trick. `won` null: nobody can say yet. `counts`: its own power is a part of its number. `by`: its power won, whatever the numbers. `theirs`: they play it, and its signs are told the other way round.
+ *  `there`: how many cats of its own house lie at the place already. */
+export interface Fared { won: boolean | null; leads: boolean; place: PlaceName | null; counts: boolean; by: boolean; hushed: boolean; theirs?: boolean; there?: number }
 
 const PLACE: Readonly<Record<string, PlaceName>> = { sun: 'sunbeam', dish: 'bowl', room: 'bowl' };
 
 /** Whether what a cat's signs say comes true in this trick, by the one that says when; null while that hangs on who wins, or on a place nobody has named. */
-export function comesTrue(says: string | undefined, { won, leads, place, counts, by, hushed, theirs = false }: Fared): boolean | null {
+export function comesTrue(says: string | undefined, { won, leads, place, counts, by, hushed, theirs = false, there }: Fared): boolean | null {
   const [first, ...rest] = marksIn(says).map(markOf);
   if (!first) return null;
   const inTrick = /^(rosette|torn|arrow|behind|brass|hushed)$/.test(first.name);
   if (hushed && inTrick) return false;
   switch (first.name) {
-    case 'rosette': return won;
+    case 'rosette': {
+      const needs = rest[0]?.name === 'head' && rest[1]?.name === 'swap' ? Number(rest[0].n) : 0; // "When she wins where 2 or more of your cats lie"
+      return there !== undefined && there < needs ? false : won;
+    }
     case 'torn': return won === null ? null : !won;
     case 'arrow': return leads;
     case 'behind': return counts;
