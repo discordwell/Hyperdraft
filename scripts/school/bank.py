@@ -1,6 +1,7 @@
 """A bank of turns, each with many ways to play it: what the learners' beliefs are tested on.
 
     python scripts/school/bank.py RUN --turns 400 [--cores 6]
+    python scripts/school/bank.py RUN --turns 400 --into five --where "len(b['you']['hearth']) == 5"        (only turns whose board b is so; claims.py RUN --bank five asks them)
 
 Turns out of a run's matches, one a match at most in each third of it, as they stood before the learner moved. For each, the ways to play it: those our search likes, and for
 *every* first move there is the best way to go on after it, so that also what nobody sensible does is there to be compared. Each way is
@@ -79,12 +80,21 @@ def one(job: tuple[str, int, str]) -> str:
     return out.name
 
 
+def boards_of(path: Path, wanted: set[int]) -> dict[int, dict[str, Any]]:
+    """The boards before these decisions of a match."""
+    kept = school.read(path)
+    match = Match("bank", school.setup_of(kept))
+    return {i: match.rules.board(g, match.guest) for i, (g, _) in enumerate(decisions(match, kept["log"])) if i in wanted}
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("run")
     p.add_argument("--turns", type=int, default=400)
     p.add_argument("--cores", type=int, default=6)
     p.add_argument("--start", action="store_true", help="opening hands instead of turns")
+    p.add_argument("--where", default="", help="a line of Python about the board b before the turn")
+    p.add_argument("--into", default="", help="another name for the bank")
     a = p.parse_args()
     folder, _ = school.open_run(a.run)
     found: list[tuple[str, int]] = []
@@ -98,11 +108,15 @@ def main() -> None:
                 if (r["phase"] == "mulligan") == a.start and (r["phase"], r["turn"]) not in seen and 10 <= r["best"] <= 97 and r["ways"] >= 2:
                     fit.append((str(path), r["n"]))
                 seen.add((r["phase"], r["turn"]))
+            if a.where:
+                boards = boards_of(path, {n for _, n in fit})
+                found += [(path_, n) for path_, n in fit if eval(a.where, {"b": boards[n]})]  # the one who gives the command writes it
+                continue
             for i in range(3):
                 third = fit[len(fit) * i // 3:len(fit) * (i + 1) // 3]
                 found += [rng.choice(third)] if third else []
     rng.shuffle(found)
-    where = folder / ("bank-start" if a.start else "bank")
+    where = folder / (a.into or ("bank-start" if a.start else "bank"))
     jobs = [(path, n, str(where / f"{Path(path).parent.name}-{Path(path).stem}-{n}.json")) for path, n in found[:a.turns]]
     jobs = [j for j in jobs if not Path(j[2]).exists()]
     with ProcessPoolExecutor(a.cores) as pool:

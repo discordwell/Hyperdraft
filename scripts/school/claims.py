@@ -93,8 +93,8 @@ def plays_on(job: tuple[str, list[int], str]) -> None:
     school.write(fresh, json.dumps(known))
 
 
-def tested(folder: Path, claims: list[Claim], cores: int, ruler: str = ".fresh", part: str = "1/1", known_only: bool = False) -> list[dict[str, Any]]:
-    bank = {start: [(p, school.read(p)) for p in sorted((folder / ("bank-start" if start else "bank")).glob("*.json"))] for start in (False, True)}
+def tested(folder: Path, claims: list[Claim], cores: int, ruler: str = ".fresh", part: str = "1/1", known_only: bool = False, name: str = "bank") -> list[dict[str, Any]]:
+    bank = {start: [(p, school.read(p)) for p in sorted((folder / ("bank-start" if start else name)).glob("*.json"))] for start in (False, True)}
     chosen: dict[str, list[tuple[Path, dict, int, int]]] = {}
     wanted: dict[Path, set[int]] = {}
     for c in claims:
@@ -195,13 +195,14 @@ def main() -> None:
     p.add_argument("--only", default="")
     p.add_argument("--cores", type=int, default=6)
     p.add_argument("--end", action="store_true", help="by whole matches")
+    p.add_argument("--bank", default="bank", help="another bank of this run's; nothing is written into claims.json then")
     p.add_argument("--known", action="store_true", help="plays nothing, and says what is known already")
     p.add_argument("--part", default="1/1", help="2/3: the second of three machines; what they find lies beside the turns, and the same command without it adds it up")
     a = p.parse_args()
     folder, run = school.open_run(a.run)
     claims = [c for c in importlib.import_module(f"claims_{run.game}").CLAIMS if a.only in c.id]
-    rows = tested(folder, claims, a.cores, ".end" if a.end else ".fresh", a.part, a.known)
-    if not a.only and rows:
+    rows = tested(folder, claims, a.cores, ".end" if a.end else ".fresh", a.part, a.known, a.bank)
+    if not a.only and rows and a.bank == "bank":
         school.write(folder / ("claims-end.json" if a.end else "claims.json"), json.dumps(rows, indent=1))
     for r in sorted(rows, key=lambda r: -(r["all"] or {"worth": -99})["worth"]):
         w = r["all"]
