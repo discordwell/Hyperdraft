@@ -236,11 +236,18 @@ const rows = new WeakMap<object, Partial<Record<Who, ReturnType<typeof blowsOf>>
 /** Somebody who stands in the hall goes at somebody: the others are only what comes of it, or of a card. */
 export const isBlow = (b: Beat | null, board: Clankers): b is Beat & Blow => !!b && /^(clash|blow|shot)$/.test(b.kind) && !!b.source && !!b.targets?.length
   && (sideOf(board, b.source) !== null || b.source === board.you.core || b.source === board.foe.core);
+/** A blow that brings a workshop down is held so long at its contact, in ms, before anything gives way. */
+const HOLDS = 300;
+const fells = (b: Beat & Blow, board: Clankers): boolean => !!b.side && !!b.through && board[b.side].workshop > 0 && b.through >= board[b.side].workshop;
 /** The clock of any beat. `board`: as it was before it. What nobody strikes for, and nobody throws, is there at once. */
 export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
   if (b.fires) return firedClock(ms, !!b.wave?.full);
   const plain = b.volley ? volleyed(clockOf(ms), b.volley, ms) : clockOf(ms), shoots = !!b.source && isShot(strikesAs(b, board));
   const clock = b.kind === 'blow' && b.source && sideOf(board, b.source) && (b.volley ? ownClock(b.volley) : !shoots) ? farther(plain, shoots) : plain;
+  if (b.kind === 'blow' && fells(b, board)) { // the last one: everything holds its breath at the contact
+    const holds = Math.min(HOLDS, ms * 0.28);
+    return { ...clock, gives: clock.gives + holds, arrives: clock.arrives + holds, ends: clock.ends + holds };
+  }
   if (b.kind === 'repair') return { ...clock, winds: 0, hits: 0, gives: 0, arrives: 0 };
   return b.thrown || b.press || isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
 }
@@ -402,6 +409,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       }
       const blows = (by && known?.blows) || [], blow = blows.findIndex((all) => all.includes(e)), all = blows[blow] ?? [e], pack = all.map((x) => x.by!), amount = sum(all);
       if (all[0] !== e) return null; // it strikes with the others
+      const last = board[side].workshop <= amount ? 1.4 : 1; // it is held, and has to be seen to its end
       set[`${side}.workshop`] = Math.max(0, board[side].workshop - amount);
       /** The blows right before it, or right after it, without a fight between: that has its own time. */
       const beside_ = (way: 1 | -1): Told[][] => {
@@ -411,7 +419,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       };
       const volley = known && blow >= 0 && through.length > 2 ? { nth: blow, of: blows.length, run: beside_(-1).length, next: beside_(1).map((some) => some.map((x) => x.by!)), heavy: known.heavy, kills: known.kills || undefined, many: together(pack) } : undefined;
       return {
-        kind: 'blow', source: by, targets: [board[side].core], set, lasts: volley ? volleyOf(volley) / PACED(volley.run) : e.cause === 'overtime' ? 1.8 : 1.25, volley, press: e.cause === 'overtime' || undefined, side, through: amount, thrown: by || e.goes_on ? undefined : e.fires,
+        kind: 'blow', source: by, targets: [board[side].core], set, lasts: last * (volley ? volleyOf(volley) / PACED(volley.run) : e.cause === 'overtime' ? 1.8 : 1.25), volley, press: e.cause === 'overtime' || undefined, side, through: amount, thrown: by || e.goes_on ? undefined : e.fires,
         ...(pack.length > 1 && { pack: pack.slice(1) }),
         says: e.goes_on ? `${amount} goes on into ${SHOP[side]}` : by ? `${list(pack.map((id) => name(board, id)))} ${pack.length > 1 ? 'hit' : 'hits'} ${SHOP[side]} for ${amount}` : `${e.cause === 'overtime' ? 'Overtime' : firedBy(board, e)} takes ${amount} off ${SHOP[side]}`,
       };
