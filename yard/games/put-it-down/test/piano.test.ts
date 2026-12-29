@@ -133,7 +133,7 @@ test("a last fight that waits is opened as it was left too, and so is one on eve
 
 // A saved run opens and goes on, whatever has been built since.
 test("a fight and a deck that were saved before newer keys came, or with keys that are no more, go on where they stood", () => {
-  const f = landing([7, 7], [["sitter", 1, LOTS]], ["brace"]), { far, straps, tune } = f.stay, { soft, quiet, one } = f.just, { cushion: _, chair: __, stand: ___, ...rules } = f.rules;
+  const f = landing([7, 7], [["sitter", 1, LOTS]], ["brace"]), { far, straps, tune } = f.stay, { soft, quiet, one } = f.just, { cushion: _, chair: __, ...rules } = f.rules;
   const old = upToDate({ ...f, rules, stay: { far, straps, tune }, just: { soft, quiet, one } } as unknown as Fight);
   expect(old).toEqual(f);
   const gone = Object.keys(CARDS).filter((id) => !KEPT.includes(id) && CARDS[id]!.cost !== null), fresh = engine.newRun({ seed: 3, difficulty: "regular", variant: null }, engine.profiles.fresh);

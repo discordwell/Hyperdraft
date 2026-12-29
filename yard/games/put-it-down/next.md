@@ -18,12 +18,12 @@ built), then `hands.md`. Last touched in the night to 29 December 2026.
 
 | Player | | Runs | Past the lift | Past the corner |
 |---|---|---|---|---|
-| a first run by somebody who knows such games (`genre`) | Regular | 240 | 50 of 100 (48 before Who's Next? and the new Crate Under It) | 44 (43) |
-| the same | Hard | 200 | 7 (8) | 7 (7) |
-| the strongest program (`knows`) | Regular | 106 | 82 (82) | 81 (77) |
-| the same | Hard | 90 | 24 (26) | 21 (21), a rough number |
+| a first run by somebody who knows such games (`genre`) | Regular | 240 | 51 of 100 (48 before that night) | 46 (43) |
+| the same | Hard | 200 | 8 (8) | 7 (7) |
+| the strongest program (`knows`) | Regular | 106 | 89 (82) | 87 (77) |
+| the same | Hard | 474 | 30 (28) | 27 (23) |
 
-What stopped them, group by group, is in `own.md`. On Hard the first act stops a first run: all of 92 lost ones of 100 ended by floor 13. **No number of the
+It has become a little easier with the Deck Chair and the Velvet Cushion, and not with Who's Next? (without the two things 44, 7, 81 and 22). What stopped them, group by group, is in `own.md`. On Hard the first act stops a first run: all of 92 lost ones of 100 ended by floor 13. **No number of the
 balance is changed until the owner's page about it has come**, and Hard's first act is not made harder by anybody.
 
 ## What is open, in this order
@@ -34,9 +34,9 @@ balance is changed until the owner's page about it has come**, and Hard's first 
    the dog; the painter; the one with the carpet) are painted, and not begun as rules nor behind a switch. The trumpet and the pegs first: these two change
    where people stand, which is what the game is about. Whoever comes up a third time will miss a new face before anything else.
 3. **A second and a third end of the act:** the wardrobe and the burst pipe. With the corner alone a run can be built for it from floor 1.
-4. **Two things that are simply good for anybody** are built and wait for their pictures: the Deck Chair (his strength that was left over is there next turn) and the Velvet Cushion (whoever comes out of a door takes the middle seat).
+4. **Do new players find what is said nowhere?** The Deck Chair with Put Your Back into It or a Brace, the Velvet Cushion with Best Seat in the House, In You Go and Who's Next? (`own.md`, "Two things that are good for anybody"). A reader of three pictures found the Brace by himself.
 5. **The middle seat** has too few keys to be a way of its own: three more, or it stays a spice.
-6. What is open in `hands.md`: 64 to 66 and 32 to 37 first. `later.md` for ideas none of which is begun.
+6. What is open in `hands.md`: 65, 66, 32 and 34 to 37 first. `later.md` for ideas none of which is begun.
 7. Floors 27 to 40.
 
 ## Pictures

@@ -10,7 +10,7 @@ finger, two runs on Regular, both won. **H** read the wiki first and played on H
 won. D, P and H had the game of thirteen floors, before the second act was up.
 
 **The second act** (28 December, the live build): **E** at a desk of 1500 by 811 and **F** with a phone held sideways, both on Regular, one after the other and neither told of the other. Each went through the tutorial and then on with a run that a program had
-brought past the lift (`players/upstairs.ts keep`, `genre`, Regular, seeds 1001 and up: E had crates, F there and back). E won it at the corner in 13 floors with 15 rungs; F is on floor 17 of the same way as this is written.
+brought past the lift (`players/upstairs.ts keep`, `genre`, Regular, seeds 1001 and up: E had crates, F there and back). Both won it at the corner, by sending everybody home: E with 15 rungs of 16, F with 13. A fight took them two or three turns, and no fight more than five rungs.
 
 ## What is wrong
 
@@ -41,7 +41,7 @@ brought past the lift (`players/upstairs.ts keep`, `genre`, Regular, seeds 1001 
 - ~~61. (E, floor 16) A key held over an end of the piano lay on the number of whoever sits there, which is what one looks at.~~ With a mouse it hangs under the pointer.
 - ~~62. (F, floor 14, an end pulled deep) The sign of how much every slide counts lay under the signs of the rungs that break.~~ Where it has no room it stands beside the sign of the slope.
 - ~~63. (F, the page after the lift) The bar's signs lay on the painted door and the railing with no ground of their own.~~ They have the dark one of the other pages.
-- 64. (F, floor 15; it stood in `later.md`) On a phone the arrow of a key for one of them runs over the number it is about. The arrow is the shell's hand.
+- ~~64. (F, floor 15; it stood in `later.md`) On a phone the arrow of a key for one of them ran over the number it is about.~~ Its line is drawn over the people and under their numbers.
 - 65. (F, floor 14) On a phone the head of whoever stands tall at his end lies over two of the things in the bar.
 - 66. (E, floor 26, three close together at the corner) The numbers stand before the three, and their sums and the slopes they let go at are left out, for there is no room.
 
@@ -91,7 +91,8 @@ brought past the lift (`players/upstairs.ts keep`, `genre`, Regular, seeds 1001 
 - ~~72. (F, floor 14, a phone) With a crate held beside a sleeper his number went up, "290 → 351".~~ The sign of somebody who wakes stands before the new number.
 - ~~73. (F, floor 15) END TURN red, with a falling slope for a sign.~~ It says RUN LOST beside it.
 - ~~74. (F, floor 13) The Stepladder ("up to 2 of the rungs your keys broke") beside the Thermos ("2 rungs"): the second always gives at least as much.~~ The ladder mends up to 3.
-- 75. (F, floor 14, turn 2) Six keys where the first turn had seven, with the Toy Piano: the seventh had been a From now on key, which lies in the first hand besides.
+- 75. (F, floors 14 and 19) Six keys where the first turn had seven, with the Toy Piano: the seventh had been a From now on key, which lies in the first hand besides. F worked it out on the third floor.
+- ~~78. (E and F, the last page) The run is over and won on floor 26 of 40, and nothing had said before that it ends there.~~ The corner says on the map that it is the last fight of the run.
 - 76. (F, floor 15) Shove takes 6 a place on a slope of 6, and its words say 4. The number on the key is right.
 - 77. (F, floor 13, the map over the last floor of the morning) Nothing is drawn above it until one has gone on up.
 

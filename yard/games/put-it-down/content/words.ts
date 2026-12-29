@@ -36,9 +36,7 @@ export const VERBS = {
   beats: bends("beat", (n) => `A key that counts the times there was music in this fight counts each as ${n + 1}`, 6),
   brings: bends("brings", (n) => `A fight begins with ${n === 1 ? "a crate" : `${n} crates`} at each end`, 8),
   seats: bends("cushion", () => "Whoever comes out of a door takes the middle seat, if nobody has it", 12),
-  chairs: bends("chair", () => "Strength he does not need when a turn ends he has in the next one besides", 14),
-  // Without the one less it won 5 runs of 100 too many by itself (384 on Hard, 12-28).
-  keeps: verb<{ readonly n: number; readonly less: number }>({ rule: (r, p) => { r["stand"] = p.n; r["cards"] = (r["cards"] ?? 0) - p.less; }, words: (p) => `Keys you have not played stay in your hand, and you draw ${p.less} less each turn`, worth: () => 12 }),
+  chairs: bends("chair", () => "Strength he has left over when a turn ends is there in the next one too", 14),
   rides: bends("skate", (n) => `It lies at one end. The next slide or push away from the last two places there, a crate's too, takes it to the other end and counts ${n} places more`, 4),
 };
 
@@ -57,7 +55,7 @@ export const NAMES: Readonly<Record<string, string>> = {
   gotit: "I've Got It", tune: "Keep Playing", aswere: "As We Were", allgot: "All You've Got", myback: "Never Mind My Back",
   longway: "Mind Your Heads", rock: "To and Fro", round: "Round Again", near: "Near Enough", second: "Just for a Second", worn: "Already Scratched",
   grip: "New Grip", stuck: "Stuck Key",
-  oil: "Oil Tin", cage: "Birdcage", rice: "Sack of Rice", webbing: "Spare Webbing", gloves: "Rubber Gloves", watch: "A Lent Watch", skate: "Skateboard", bowl: "Goldfish Bowl", cake: "The Cake", thermos: "Thermos", ladder: "Stepladder", sewing: "Toy Piano", truck: "Hand Truck", cushion: "Velvet Cushion", chair: "Deck Chair", stand: "Music Stand",
+  oil: "Oil Tin", cage: "Birdcage", rice: "Sack of Rice", webbing: "Spare Webbing", gloves: "Rubber Gloves", watch: "A Lent Watch", skate: "Skateboard", bowl: "Goldfish Bowl", cake: "The Cake", thermos: "Thermos", ladder: "Stepladder", sewing: "Toy Piano", truck: "Hand Truck", cushion: "Velvet Cushion", chair: "Deck Chair",
   door: "The Narrow Door", tuner: "The Blind Tuner", soup: "Soup for Two", wedding: "The Wedding", exam: "The Examination", dentist: "The Dentist", cards: "The Last Trick", echo: "The Echo", basket: "The Basket",
 };
 export const GROUP_NAMES: Readonly<Record<string, string>> = { lunch: "Lunch", recital: "She Used to Play", rules: "House Rules", hours: "Quiet Hours", running: "No Running", noon: "Not Before Noon", moving: "Also Moving", school: "No School Today", shore: "Shore Leave", party: "The Decorators", meeting: "The House Meeting", night: "Night Shift", lift: "Full Up", step: "Mind the Step",
@@ -70,7 +68,7 @@ export const STOPS = {
 } as const;
 
 /** The last fight of the acts after the first, on the map and in its key. */
-const LAST = [STOPS.boss, { name: "The corner", says: "The last fight before floor 27. The stairs are too narrow there to turn." }] as const;
+const LAST = [STOPS.boss, { name: "The corner", says: "The last fight of the run. The stairs are too narrow there to turn." }] as const;
 /** What a kind of stop is called in an act, and what it holds. */
 export const stopIn = (kind: string, act: number): { readonly name: string; readonly says: string } => (kind === "boss" ? (LAST[act - 1] ?? LAST[1]) : STOPS[kind as keyof typeof STOPS]);
 

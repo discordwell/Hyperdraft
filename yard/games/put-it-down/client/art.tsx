@@ -64,7 +64,6 @@ const SHAPES: Readonly<Record<string, string>> = {
   "relic/webbing": line("M20 80Q10 30 50 30T80 80M30 84Q30 48 50 48t20 36", INK.bone, 9),
   "relic/gloves": fill("M18 90V52l-6-22h10l6 16V18h8v26h4V14h8v30h4V20h8v30l4 40Z", INK.ochre),
   "relic/chair": line("M14 92L74 40M86 92L30 34", INK.brass, 8) + fill("M22 26l14-6q6 34 48 46l-6 14Q28 66 22 26Z", INK.linen) + line("M30 24q8 36 50 50", INK.ochre, 7),
-  "relic/stand": line("M50 46v30M50 76L24 98M50 76l26 22M50 76v22", INK.lacquer, 6) + fill("M14 8h72l-6 40H20Z", INK.linen) + line("M26 20h48M28 30h44", INK.dust, 3),
   "relic/cushion": fill("M4 60Q0 30 12 26q38-14 76 0q12 4 8 34q0 34-10 34H14Q4 94 4 60Z", INK.red) + line("M4 60q46 16 92 0", INK.brass, 6),
   "relic/watch": line("M50 4v20M50 78v18", INK.rust, 12) + dot(50, 50, 28, INK.brass) + dot(50, 50, 22, INK.ivory) + line("M50 36v14l10 6", INK.lacquer, 4),
   "stop/door": fill("M0 0h100v100H0Z", INK.wall) + fill("M30 12h40v88H30Z", INK.rust) + dot(62, 58, 4, INK.brass),

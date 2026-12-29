@@ -240,6 +240,8 @@ export function FightPage(props: Props) {
   const last = useRef<Shown | null>(null), laidAt = useRef<{ readonly turn: number; readonly at: ReadonlyMap<string, number> } | null>(null);
   const glides = levelOf(m.shell.settings.motion) !== "off";
   const [look, setLook] = useState<string | null>(null);
+  /** Where the line of an arrow is drawn (../fight/board.tsx `line`). */
+  const [line, setLine] = useState<HTMLElement | null>(null);
   const shown = useMemo(() => standsOn(m.view?.moment ?? null, last.current, glides), [m.view?.moment, glides]);
   last.current = shown;
   won.current = setsDown(shown?.ev ?? null) !== null;
@@ -339,7 +341,7 @@ export function FightPage(props: Props) {
       <Points phone={on !== null} />
       <Behind picture={picture} w={w} h={h} />
       <Bar {...props} clear={on !== null} />
-      <Board shown={shown} ends={m.newest != null && "won" in m.newest.page} then={seen} taken={taken} seats={seats} bids={bids} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
+      <Board line={setLine} shown={shown} ends={m.newest != null && "won" in m.newest.page} then={seen} taken={taken} seats={seats} bids={bids} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
       {ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} at={on?.breath[e]} />)}
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}
@@ -367,6 +369,7 @@ export function FightPage(props: Props) {
         // Where a key was played its place stays empty until the turn is over, and nothing answers there.
         keeps={{ nth: f.turn, order: [...spots.keys()], at: row0.map((uid) => lies.get(uid)!) }}
         table={{ rect: table, says: "the piano" }}
+        arrow={{ in: line }}
         places={places}
         mark={markOf}
         draw={({ face }, at, how) => <Key face={face} now={comes.get(face.uid)} w={at.w} h={at.h} zone="hand" playable={how.playable && !dear.has(face.uid)} selected={how.up || how.picked} tips sight={at.narrow ? at.inSight : undefined} />}

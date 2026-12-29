@@ -6,7 +6,6 @@ import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, 
 import { words } from "../content/words.ts";
 import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, PLAYS, START, type Shown, type Stay, TOP, across, add, asleep, back, canNow, clone, comeOver, crack, crateAt, doNow, dropIn, freshArms, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, lit, loadOf, lowest, milder, mirror, mount, onIt, onward, over, people, plan, playsIn, prop, pull, put, rest, rewind, ridesFrom, signOf, sing, slips, slope, strengthOf, strike, tell, timesTo, turnOver, wantIn } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
-import { when } from "./times.ts";
 import { AFTER, CAGE, CORNER, KINDS, MILD_TILL, NAPS, NOON, STEEPER, TRIPS, WET, behind, tiredOn, upper } from "./foes.ts";
 
 export type { Fight, Shown } from "./beam.ts";
@@ -50,7 +49,7 @@ const STRONGER: readonly Just[] = ["floor", "halves"];
 /** Everybody who has come so far, off the piano. Without those who have gone home a saved fight was no longer of the form of a new one, and the next build began it again (packages/run carry.ts `fits`). */
 const nowhere = (f: Fight): Record<string, number> => Object.fromEntries(Array.from({ length: f.next - 1 }, (_, i) => [`w${i + 1}`, -1]));
 /** A fight that was saved before one of these was there: it goes on where it stood (../client/engine.ts `migrateSave`). */
-export const upToDate = (f: Fight): Fight => ({ ...f, rules: { cushion: 0, chair: 0, stand: 0, ...f.rules }, stay: { ...NO_STAY, ...f.stay }, just: { ...NO_JUST, ...f.just }, stood: { ...nowhere(f), ...f.stood } });
+export const upToDate = (f: Fight): Fight => ({ ...f, rules: { cushion: 0, chair: 0, ...f.rules }, stay: { ...NO_STAY, ...f.stay }, just: { ...NO_JUST, ...f.just }, stood: { ...nowhere(f), ...f.stood } });
 /** The strength of a new turn, and nothing left over from the last one. */
 function fresh(f: Fight): void {
   f.arms = [freshArms(f, 0, f.owe[0]), freshArms(f, 1, f.owe[1])];
@@ -281,8 +280,6 @@ const BIT = 45;
 const CAKE = 14;
 /** What one of each that holds for the whole fight is worth to the test players, in points of health; of what counts, for each it counts and the next two. */
 const EACH: Readonly<Record<Stay, number>> = { far: 2, fro: 1.6, straps: 5, round: 5, tune: 0.9, hit: 0.3, slick: 4, seat: 6, across: 4, racket: 0.8, third: 5, half: 8, heavy: 6, next: 7 };
-/** What a key that stays in the hand is worth to the test players. */
-const KEPT_KEY = 0.8;
 /** How many keys more he reckons with, for whoever sits among the strings when a turn begins. */
 const KEYS_MORE = 4;
 /** What somebody still wants, as the test players see it: less what the keys of a turn will take off him in the piano. */
@@ -371,9 +368,8 @@ export const door: FightDoor<Fight> = {
     const f = clone({ ...was, dice: structuredClone(was.dice) });
     const log: Shown[] = [];
     if (act.kind === "end") {
-      if (f.rules["stand"] === 0) f.gone.push(...f.hand.splice(0));
+      f.gone.push(...f.hand.splice(0));
       turnOver(f, log);
-      if (over(f) === null && f.hand.length > 0) log.push({ fight: clone(f), ev: { t: "thing", id: "stand" }, ms: when({ t: "thing", id: "stand" }).ms, nth: log.length });
       if (over(f) === null) begin(f);
       return { state: f, events: log.map((m) => ({ ...m, fight: see(m.fight) })), reveals: true };
     }
@@ -414,7 +410,6 @@ export const door: FightDoor<Fight> = {
     if (f.lid.includes("cake")) v += CAKE;
     for (const e of ENDS) v += 4 * Math.min(3, f.prop[e]) - 1.5 * f.owe[e];
     v -= 5 * f.winded;
-    if (f.rules["stand"]! > 0) v += KEPT_KEY * f.hand.reduce((n, uid) => n + (cardOf(f, uid).id === "stuck" ? -1 : 1), 0);
     const reads = readers(f);
     for (const c of Object.keys(reads) as Count[]) v += AHEAD * reads[c] * f.made[c];
     // What pays by the numbers over heads is worth as much as there is left of them, and nothing by the lift, where only weight counts.

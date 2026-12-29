@@ -371,9 +371,8 @@ function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
     case "round": return [{ sound: "groans", after: wind, rate: 0.7 }, { sound: "crate.on", after: at, rate: 0.6 }];
     // Each door that opens in a turn is a step higher than the one before, and the piano rings with it.
     case "next": return ((n) => [{ sound: "note.4", rate: semis(degree(n * 2) - 12), gain: Math.min(3, -4 + 2 * n), dip: 3 }, { sound: "note.5", after: 90, rate: semis(degree(n * 2) - 12), gain: Math.min(2, -7 + 2 * n) }])(shown.fight.nexts ?? 1);
-    // He leans back in it, and the canvas gives; the sheets are clipped where they were.
+    // He leans back in it, and the canvas gives.
     case "thing": if (ev.id === "chair") return [{ sound: "crate.on", after: wind, rate: 1.5, gain: -7 }, { sound: "groans", after: at, rate: 1.6, gain: -9 }];
-      if (ev.id === "stand") return [0, 70, 150].map((after, i): SoundAsk => ({ sound: "felt", after: wind + after, rate: 1.2 + 0.15 * i, gain: 4 }));
       return [{ sound: "note.5", after: wind, rate: semis(3), gain: -8 }, { sound: "note.5", after: at, rate: semis(10), gain: -8 }];
     case "cake": return [{ sound: "slips", after: wind }, { sound: "over", after: at }, { sound: "fall", after: land, rate: 0.75 }, { sound: "slips", after: land + 40, rate: 0.6 }];
     case "crack": return [{ sound: "snaps", after: at }];
