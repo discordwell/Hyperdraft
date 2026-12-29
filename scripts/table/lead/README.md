@@ -20,6 +20,7 @@ git lfs pull                                              # the paintings, 2.7 G
 |---|---|
 | `serve.sh [PORT]` | builds this tree with the rules compiled and serves it; open matches go on. The first build takes two minutes, a later one less |
 | `play.mjs GAME [desk\|phone\|side] [PORT]` | plays a match through the page with a real pointer and says what a person would trip over |
+| `finger.mjs PORT [side\|phone] GAME...` | with a real finger: a card pulled out from under an open description comes along, goes back over the hand and is played over a place; and the words of a long box, the list of what happened and a choice of many cards still roll. A page test hears only the events it makes itself, and called green what hung in the air on a phone |
 | `films.sh GAME "WHAT SIZE" ...` | builds and serves this tree, films the door, the middle and the end of a match at the sizes named, three at a time, and lays the films out |
 | `near_end.py GAME` | lays down a match as it stood one turn before somebody won it, so that the winning blow, the last page and the way into the next match can be filmed (`MATCH=<id> FILM=1` before `play.mjs`; `DOOR=1 FILM=1` films from the door on) |
 | `mtg_scene.py YOURS THEIRS --you JSON --foe JSON`, `scene.mjs MATCH SIZE OUT STEP...` | lays any position of Magic down as a match; films what a hand does in a match (`'drag:Shock>them'`), of any game |

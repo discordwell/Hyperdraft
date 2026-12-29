@@ -183,6 +183,7 @@
 .t-read[data-way=table][data-up] { width: var(--t-read-small, 220px); animation: t-tells .1s ease-out; }
 .t-read[data-pinned] > * { pointer-events: auto !important; } /* its card and its words, and not the corner over the lower of the two: a touch there is one beside it, and closes it (Kindling on a phone, 2026-12-29) */
 .t-read-shade { z-index: 69; touch-action: none; } /* a card is pulled out from under it: the browser took the finger for scrolling and put an end to it */
+.t-read, .t-read * { touch-action: none; } .t-read[data-rolls] .t-read-words, .t-read[data-rolls] .t-read-words * { touch-action: pan-y; } /* and what is read itself: a pull through it took the card along, the box went, and the browser had the finger for scrolling: the card did not follow it (seen with a finger in a real browser, 2026-12-29; no page test can see it) */
 .t-table[data-asked] .t-board :is([data-say], [title], [data-titled], [role=img], .t-stat):not([data-thing], [data-look], .t-place) { pointer-events: auto !important; } /* for the one question of what is drawn at a point (kit/signs.ts) */
 .t-read-face { flex: none; align-self: center; width: calc(100% * var(--fit, 1)); }
 /* A phone on its side: the words of a card stand beside it, both on the same foot. */
