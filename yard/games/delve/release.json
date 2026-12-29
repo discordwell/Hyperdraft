@@ -1,14 +1,14 @@
 {
- "commit": "849b235889885121dc277e5af9d5236c832603ca",
+ "commit": "501bbd361c83db6df659e4091c811f0b72e6a3d2",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-28T23:09:04Z",
+ "moved": "2026-12-29T01:58:13Z",
  "news": {
-  "said": "A finished run shows what each thing in a shop cost, and on a phone a swipe beside a list rolls it too.",
-  "at": "2026-12-28T23:09:04Z"
+  "said": "A finished run's shop visit adds up right when you paid to take a card out.",
+  "at": "2026-12-29T01:58:13Z"
  }
 }
