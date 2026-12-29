@@ -303,8 +303,21 @@ def _stops(game: Any, seat: str) -> Optional[dict[str, Any]]:
 _COST = re.compile(r"^Additional cost: (\w+) (\d+) (\w+)\(s\)")
 
 
+# What the cards of the engine ask in the words of the rules (a filmer, 2026-12-29: "Bristly Bill: put a +1/+1 counter on target creature").
+_PLAINLY = [(re.compile(asked), plain) for asked, plain in (
+    (r"^Look at opponent's hand\. Choose a nonland card to exile \(or none\):$", "Their hand: which card do you take?"),
+    (r"^Duress: their hand is revealed\. .*$", "Their hand: which card do they discard?"),
+    (r"^.+?: put a \+1/\+1 counter on target creature$", "Who gets a +1/+1 counter?"),
+    (r"^.+?: double the power of target creature you control until end of turn$", "Whose power is doubled this turn?"),
+    (r"^Earthbend (\d+): choose a land you control$", r"Earthbend \1: which land of yours?"),
+    (r"^Deadly Cover-Up: exile a card from an opponent's graveyard$", "Which card of their graveyard is exiled?"),
+    (r"^.+?: choose what to tap$", "What do you tap for it?"),
+)]
+
+
 def _asks(prompt: str) -> str:
     """The engine's question in plain words."""
+    prompt = next((asked.sub(plain, prompt) for asked, plain in _PLAINLY if asked.match(prompt)), prompt)
     said = _COST.sub(lambda m: f"{m[1]} a {m[3]}" if m[2] == "1" else f"{m[1]} {m[2]} {m[3]}s", prompt)
     return said[:1].upper() + said[1:]
 
