@@ -416,7 +416,7 @@ function show(beat: Beat, s: Stage) {
       run(el?.closest('.kin-spot'), [{ zIndex: 6 }, { zIndex: 6 }], { duration: moved.ms });
       const mouth = { ...from, x: from.x + d * from.w * 0.22, y: from.y - from.h * 0.12 };
       const giant = b.on && b.force ? giantOf(cardOf(b.id), board.cards[b.form ?? '']) : undefined;
-      const goes = giant ? flying.filter((t) => !/^(at|close|burst|rise)$/.test(t.act)) : flying; // where it lands there is one painting, and nothing beside it
+      const goes = giant ? flying.filter((t) => !/^(at|close|burst|rise)$/.test(t.act) && (t.act !== 'wash' || isPainted(t.sprite))) : flying; // where it lands there is one painting, and nothing beside it
       s.add(<>{goes.map((t, i) => { const How = isPainted(t.sprite) && t.act !== 'burst' ? Strike : Throw; return <How key={i} t={t} from={mouth} to={to} unit={unit * (to.h < 170 * unit ? 0.62 : 1)} d={d} lands={lands} f={f} only={!!giant} />; })}</>, lands + 900);
       if (giant) {
         const at = { x: to.x - d * to.w * 0.2, y: to.y - to.h * 0.06 }, room = s.room?.getBoundingClientRect();

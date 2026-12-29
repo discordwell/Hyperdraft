@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Controls, usePlay } from '../../kit';
 import { read, write } from '../../memory';
 import { underLights, usePlan } from './layout';
-import { Bell, Cup, Match, PawSign, Spool } from './signs';
+import { Bell, Cup, MatchSign, PawSign, Spool } from './signs';
 import type { Who } from '../../types';
 import type { KinBoard } from './types';
 
@@ -36,9 +36,9 @@ function StillOpen() {
   const [strikes, feeds, grows] = ['attack', 'feed', 'grow'].map(can), name = (id?: string | null) => board.cards[id ?? '']?.name;
   return (
     <span className="kin-still" data-none={strikes || feeds || grows ? undefined : ''}>
-      {grows && <i data-of="grow" data-say={`${name(grows.source)} can grow now.`}><Cup of={board.cards[grows.source ?? '']?.lights?.[0] ?? 'any'} /></i>}
-      {feeds && <i data-of="feed" data-say="You can still feed a creature this turn."><Match /></i>}
       {strikes && <i data-of="attack" data-say={`${name(strikes.source)} can still attack.`}><PawSign /></i>}
+      {feeds && <i data-of="feed" data-say="You can still feed a creature this turn."><MatchSign /></i>}
+      {grows && <i data-of="grow" data-say={`${name(grows.source)} can grow now.`}><Cup of={board.cards[grows.source ?? '']?.lights?.[0] ?? 'any'} /></i>}
     </span>
   );
 }
