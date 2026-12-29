@@ -174,6 +174,14 @@ def test_a_card_of_the_other_side_speaks_to_whoever_reads_it():
     assert held[FOE]["text"] == held[ME]["text"], "whoever has read it in their own hand has read it"
 
 
+# 29 December 2026: Lava Golem on their side told the player who had put it there "They tribute 2 of your monsters", and its place was lit on the player's own side.
+def test_a_card_that_is_given_away_speaks_for_whoever_gave_it():
+    s = Scene(hand=[GOLEM], theirs=["Sangan", "Luster Dragon"]).do("call", GOLEM).pick("their Sangan")
+    held = {seat: next(c for c in board(s, seat)["cards"].values() if c["name"] == GOLEM) for seat in SEATS}
+    assert GOLEM not in [s.d.name[c] for c in s.d.hand[0]] and "told" not in held[ME] and held[ME]["given"]
+    assert held[FOE]["told"].startswith("They tribute 2 of your monsters")
+
+
 # 23: a swallowed monster still told what it does when it is summoned, and Call of the Haunted that it answers an attack.
 # 24: whoever had read Premature Burial had it held up again each time, because its printed words had changed with the monster it names.
 @pytest.mark.parametrize("scene, move", [

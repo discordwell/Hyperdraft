@@ -162,6 +162,22 @@ const voices: Record<string, Voice> = {
     threads(s, 0.06, 0.3, 30, 800, 3800, 0.9, 0.85);
     cloth(s, 0.5, 0.22, 900, 220, 0.8);
   }), 2),
+  // What a blow takes from the person, by how much it is: a tap, a blow, and one that the whole hall hears (one who came from Hearthstone, 2026-12-29: 1 and 4 were one sound).
+  nick: v(150, -7, (s) => {
+    thud(s, 0, s.vary(176, 0.05), 0.09, 0.8);
+    cloth(s, 0, 0.09, 1500, 520, 0.8);
+    gut(s, 0.004, s.vary(262, 0.01), 0.14, 0.34);
+  }),
+  maim: v(1800, 1, (s) => s.hall(1.4, 1000, -12, () => {
+    beam(s, 0, 70, 1.4);
+    thud(s, 0, 52, 0.36, 1.2);
+    s.burst({ at: 0, dur: 0.2, type: 'bandpass', freq: s.vary(460, 0.05), to: 190, q: 0.5, attack: 0.0008, peak: 2.4 });
+    wood(s, 0.004, 110, 1, 0.3); // the beams of the loom give
+    threads(s, 0.02, 0.45, 24, 600, 2900, 0.6, 1.4);
+    cloth(s, 0.06, 0.55, 800, 140, 0.5);
+    creak(s, 0.28, 0.42, 82, 0.22);
+    for (const [i, name] of (['D2', 'Eb3', 'D3'] as const).entries()) gut(s, 0.05 + i * 0.04, note(name), 1.2, 0.3 - i * 0.06);
+  }), 2),
   hurt: v(820, -1, (s) => s.hall(0.8, 1000, -11, () => { // it goes through the whole cloth, and the person stands behind it
     thud(s, 0, 98, 0.32, 1.1);
     s.burst({ at: 0, dur: 0.2, type: 'bandpass', freq: 560, to: 300, q: 0.6, attack: 0.001, peak: 1.9 });

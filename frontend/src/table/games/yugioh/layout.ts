@@ -105,7 +105,7 @@ function desk(W: number, H: number): Court {
     deck: { foe: px(1484, 124, 92, 104), you: px(1478, 446, 98, 112) },
     grave: { foe: px(1598, 124, 92, 104), you: px(1600, 446, 98, 112) },
     gone: { foe: px(1598, 254, 62, 60), you: px(1600, 584, 66, 64) },
-    hand: px(330, 712, 990, 182, true), card: [130 * s, 172 * s],
+    hand: px(330, 712, 990, 182, true), card: H < 440 ? [60, 79] : [130 * s, 172 * s], // on a phone on its side as large as may be: its foot is under the edge, its number stands at its head
     theirs: { left: cx + 588 * s, top: 6 * s, width: 262 * s, height: 60 * s },
     controls: px(1338, 726, 372, 150, true),
   };

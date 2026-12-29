@@ -94,10 +94,22 @@ export function Strength({ id, card, late, reached = card.atk }: { id: string; c
   return (
     <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready && !stopped} className="yg-strength">
       <Sign name={atk ? 'blade' : 'shield'} />
-      {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} late={late} />}
+      {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} late={late} floats={false} />}
       {way && <Sign name={way} className="yg-way" data-way={way} />}
     </Chip>
   );
+}
+
+/** What the move that is looked at would make of how it stands, beside how it stands now: turned, laid face-down, or gone over to the other side. */
+export function Becomes({ id, card, side }: { id: string; card: Card; side: 'you' | 'foe' }) {
+  const { preview } = usePlay<DuelBoard>(), then = preview?.board as DuelBoard | undefined, c = then?.cards[id];
+  if (!then || !c || card.hidden) return null;
+  const there = then[side].monsters.includes(id) ? side : then[side === 'you' ? 'foe' : 'you'].monsters.includes(id) ? 'over' : null;
+  if (there === 'over') return <Chip className="yg-becomes" label={side === 'foe' ? 'Comes to your side' : 'Goes to their side'}><Sign name={side === 'foe' ? 'down' : 'up'} /></Chip>;
+  if (!there || c.stands === card.stands || !c.stands) return null;
+  if (c.stands === 'set') return <Chip className="yg-becomes yg-laid" label="Is turned face-down"><Spiral /></Chip>;
+  const atk = c.stands === 'atk';
+  return <Chip tone={atk ? 'attack' : 'guard'} className="yg-becomes" label={`Is turned to ${atk ? 'attack' : 'defence'}`}><Sign name={atk ? 'blade' : 'shield'} />{atk ? c.atk : c.def}</Chip>;
 }
 
 /** What a card waits for, as signs. */
@@ -132,13 +144,20 @@ function Art({ art, width }: { art: string | null | undefined; width: number }) 
   return <img className="t-painting" src={src} srcSet={src.startsWith('/api/pic/') ? `${src} 1x, ${pic(art, width * 2)} 2x` : undefined} alt="" draggable={false} decoding={ready(src) || unpacked(art, width) ? 'sync' : 'async'} onError={() => setBroken(true)} />;
 }
 
+/** Who was on the court when a move was looked at. The look stays until its blow has come, and whoever has come since was not meant by it. */
+const stood = new WeakMap<object, ReadonlySet<string | null>>();
+const wasThere = (look: object, board: DuelBoard, id: string): boolean => {
+  if (!stood.has(look)) stood.set(look, new Set([...board.you.monsters, ...board.you.backs, ...board.foe.monsters, ...board.foe.backs]));
+  return stood.get(look)!.has(id);
+};
+
 /** Whether this card would break, as the move that is being looked at has it: for certain, perhaps, or not. */
 export function useBreaks(id: string): 'sure' | 'open' | null {
   const { preview, aimed, sent, board } = usePlay<DuelBoard>(), last = useRef<{ of: string; clash: Clash } | null>(null);
   const moment = board.moment;
   if (board.asks?.what === 'destroy' && board.asks.chosen?.includes(id)) return 'sure';
   if (preview) {
-    if (preview.move.source === id && board.cards[id]?.kind !== 'monster') return null; // used up, not broken
+    if (!wasThere(preview.move, board, id) || (preview.move.source === id && board.cards[id]?.kind !== 'monster')) return null; // used up, not broken
     const kind = preview.fate(id)?.kind;
     return kind === 'dies' ? (preview.sure ? 'sure' : 'open') : kind === 'perhaps' ? 'open' : null;
   }

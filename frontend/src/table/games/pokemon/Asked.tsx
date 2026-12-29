@@ -121,7 +121,11 @@ export const pickWord = ({ label }: Move) => {
 };
 
 /** "Use Arm Press": what the big button says while an attack or an Ability of the Active is chosen. */
-export const wordOf = (move: Move) => (move.kind === 'attack' ? `Use ${move.label.split(':')[0]}` : move.label.replace(/, .*$/, ''));
+export const wordOf = (move: Move) => {
+  if (move.kind !== 'attack') return move.label.replace(/, .*$/, '');
+  const [name] = move.label.split(':');
+  return name.length > 14 ? name : `Use ${name}`; // "Use Scorching Earth" stood in three lines and touched the rims of the button (2026-12-29)
+};
 
 /** What it costs to go back, as beads. */
 export function modeName(move: Move, board: PokemonBoard) {
