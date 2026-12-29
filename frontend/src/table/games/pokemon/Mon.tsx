@@ -19,6 +19,9 @@ import type { Card, PokemonBoard, Strike } from './types';
 /** How wide the Active is drawn. */
 const FRONT = 360;
 
+/** So large, a Pokémon ex and an ACE SPEC are seen to be the shiny cards they are: light runs over them, at once where one is held up to be read, now and then in play. */
+const SHINES = 340;
+
 /** A whole card's picture. Until it has come, the card is there in its colour, with its name and the sign of what it is. */
 export function Scan({ card, width, className = '' }: { card: Card; width: number; className?: string }) {
   const colour = card.type ? COLOURS[card.type] : card.kind === 'Supporter' ? '#e08a4a' : card.kind === 'Stadium' ? '#5fae5c' : card.kind === 'Tool' ? '#8d6bc0' : '#4c9fd4';
@@ -33,6 +36,7 @@ export function Scan({ card, width, className = '' }: { card: Card; width: numbe
     <div className={`pk-scan ${className}`} data-rim={card.art?.startsWith('pokemon/swsh') ? 'yellow' : undefined} style={{ '--kind': colour, backgroundImage: layers(here) } as CSSProperties} onLoadCapture={keep}>
       {!here.length && <span className="pk-scan-plain"><b>{card.name}</b><i>{card.type ? <Glyph type={card.type} /> : card.kind === 'Supporter' ? <PersonSign /> : card.kind === 'Stadium' && <FlagSign />}</i><small>{card.stage ?? card.kind}</small></span>}
       <Painting art={card.art} width={width} alt="" />
+      {width >= SHINES && ((card.prizes ?? 1) > 1 || card.ace_spec) && <i className="pk-foil" data-large={width === FRONT ? undefined : ''} aria-hidden />}
     </div>
   );
 }
