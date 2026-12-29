@@ -21,7 +21,7 @@ Work goes on the branch `cards/main`; `main` is what is deployed. The row on the
 | Finance | `finance` | traders on borrowed money, the bill comes at the end of the turn | Old Money 45 of 100; the judge of a position is too sure of itself |
 | Yu-Gi-Oh! | `yugioh` | five decks of about 2005; face-down cards ask their owner | Dragons: 43 to 45 of 100, and 3 to 4 of 10 cards in their hand cannot be played; Burn over Goat Control 61 ±2 on Regular, 46 ±4 on Hard |
 | Minecraft | `minecraft` | two bases, three lanes, night and light | crowded lanes on small phones |
-| Magic | `mtg` | eight tournament decks on the shared engine | three of 28 pairings surely beyond 60 to 40 |
+| Magic | `mtg` | eight tournament decks on the shared engine | Dimir: 72 of 100 over Azorius on Hard and 79 on Regular, 37 and 28 against Mono-Red |
 | Draft | `draft` | four people, packs of a cube, then three matches | the card one wins is an eighth in the first hand, and whoever goes second discards one at once |
 
 Nobody has heard the sounds or seen the games on a graphics card. Two rulings hold for all twelve and stand in no other page: **no kettle and no teapot** anywhere, nor
