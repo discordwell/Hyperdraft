@@ -27,6 +27,8 @@ three last fights. The evening's round is done and nothing is half built.
 - **Places** (29 December). Act 1 had five for 23 fights, and seventeen of them stood in one wood. It has eighteen now. One table says who is met where, what a blow throws up there and what colour
   the plain ground is (`client/stage/places.ts`); no ordinary place has more than two fights, and a boss's is seen with the boss and never before. A new fight gets its line there, or it stands in the wood. How a place is made: a line for what it is for,
   what happened there and where one stands; a plan in flat colours; the painting; then its fight on a desk and a phone. The wash that lays a picture back behind the figures is `BACK` in `tools/plates.mjs`: 24 in 100 is enough for most, and more where a place is as busy or as brown as who stands in it (the pismires' heap).
+  Eleven of them were shown to somebody who knew nothing: each was named rightly, and the heap was taken for the charcoal stack, for both stood at the right with a trunk at the left; the heap stands the other way round since. Open there: Annis's yard is painted anew,
+  since what lies on her trestles looked like a tent. Acts 2 and 3 still have four and three places.
 
 ## Open, in this order
 
