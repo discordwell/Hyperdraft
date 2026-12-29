@@ -34,7 +34,7 @@ const GONE_MS = 620, COMES_MS = 170, APART_MS = 42, BOW_MS = 380, STARTS_MS = 96
 const WORDS: Record<string, string> = { karen: 'Manager!', reginald: 'Quite so.', mayhem3: 'Kneel.', gary: 'I saw that.', greg: 'Greg.', zoomies: 'NYOOOM' };
 
 export function DoorPicture({ you, foe, going = false, decks = [] }: { you: string; foe: string; going?: boolean; decks?: Deck[] }) {
-  const box = useRef<HTMLDivElement>(null), at = useLayoutOf(box), px = dense(), cast = useRef<Cast>(new Set()).current;
+  const box = useRef<HTMLDivElement>(null), at = useLayoutOf(box, 'door'), px = dense(), cast = useRef<Cast>(new Set()).current;
   const chosen = useRef({ you, foe });
   chosen.current = { you, foe };
   const { leaves, again } = useLeaving(going, box);
