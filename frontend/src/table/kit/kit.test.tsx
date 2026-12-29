@@ -16,6 +16,7 @@ import { Motion } from './motion';
 import { goalOf, Held, standClear } from './Over';
 import { Pile } from './Pile';
 import { Sheet } from './Sheet';
+import { makesWay, overRow, stepsAside } from './read';
 import { comesFrom } from './shown';
 import { tellOf, toldAt } from './signs';
 import { Thing } from './things';
@@ -435,4 +436,16 @@ it('what comes down on the table hangs over its place whole, also right under th
   };
   expect(top(10)).toBeGreaterThanOrEqual(0);
   expect(top(600)).toBeLessThan(600 - 50); // where there is room it is lifted as before
+});
+
+// 24 December: the others made way for the one that is read, and whoever went to one of them had another come up under the mouse. 29 December: the large one lay on its left neighbour's number.
+it('beside the card that is read the one before it shows its number, and what one sees of a card is that card for the pointer', () => {
+  const lies = [-200, -100, 0, 100, 200], card = 130, wide = 260, box = 700;
+  for (const up of [1, 2, 3, 4]) {
+    const { middle } = makesWay({ n: 5, up, wide, card, box, lies }), by = stepsAside({ up, wide, card, middle, lies, box }), edge = (i: number) => lies[i] - by[i] - card / 2, large = middle - wide / 2;
+    const seen = (by: number) => large - (lies[up - 1] - by - card / 2);
+    expect(seen(by[up - 1])).toBeGreaterThan(seen(0) + 20);
+    by.forEach((far, i) => expect(far).toBeLessThanOrEqual(i ? 50 : card / 2)); // half the way to the next: the row does not slide off under the mouse
+    for (let i = 0; i < up; i++) for (const x of [edge(i) + 2, (i + 1 < up ? edge(i + 1) : large) - 2]) expect(overRow(lies.map((at, k) => at - by[k]), card, x)).toBe(i);
+  }
 });
