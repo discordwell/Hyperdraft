@@ -212,6 +212,9 @@ it('everybody in a fight has its arrow, 0 power too, and who falls or may fall i
   expect([...document.querySelectorAll<HTMLElement>('.mx-lane .mx-through')].map((e) => e.dataset.say)).toEqual([expect.stringMatching(/^6 damage/), 'It attacks, and does no damage to you.']);
   expect(one('.mx-row [data-thing=seer][data-doom]')).not.toBeNull();
   expect(one('.mx-row [data-thing=hawk] .mx-skull')).not.toBeNull();
+  // And nothing lies over one that is asked about: "Who is hit first?" stood under two skulls (2026-12-29).
+  await sit('draft', board({ active: 'foe', ask: asks('choice', 'Who is hit first?'), you: side('p1', { creatures: ['seer', 'hawk'] }), foe: side('p2', { creatures: ['titan'] }), combat: fight('foe', 'attacked', [lane('titan', 'p1', { through: 6 })], { you: 14, maybe: ['hawk'] }) }), [move('first', 'choose', { targets: ['hawk'] })]);
+  expect([one('.mx-row [data-thing=hawk]'), one('.mx-row [data-thing=hawk] .mx-skull')]).toEqual([expect.anything(), null]);
 });
 
 // 2026-12-24: "28, then 29" for the 1 their Soul Warden gives, and not a word of the ninja's blow; and in the fight he wore the snail.

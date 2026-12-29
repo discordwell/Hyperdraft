@@ -993,10 +993,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const top = handTop(press);
       return press.touch && press.hand && !(y < press.y && top !== undefined && y < top - SLACK) && Math.abs(x - press.x) > (press.y - y) * UPWARD;
     };
-    /** Out of the hand at its side, onto a place where this card can go: where a phone lies on its side the fire stands beside the hand and not over it. */
+    /** Out of the hand at its side, onto a place where this card can go: where a phone lies on its side the fire stands beside the hand and not over it. What goes nowhere in
+     * particular goes to the ground a game marks with `data-lands`: SCP's gear, pulled flat to where it would lie, went back without a word (2026-12-29). */
     const beside = (id: string | null, x: number, y: number) => {
       const drawn = document.elementsFromPoint?.(x, y) ?? [document.elementFromPoint(x, y)], at = drawn.find((el) => el && !el.closest('.t-read-shade, .t-read')) ?? null, place = dataset(at, 'place'); // what is read lies over it
-      return id !== null && place !== null && dataset(at, 'hand') === null && live.current.moves.some((m) => m.source === id && m.placement === place);
+      if (id === null || dataset(at, 'hand') !== null) return false;
+      if (drawn.some((el) => el?.matches('[data-lands]')) && live.current.moves.some((m) => m.source === id && m.placement === null && !m.targets.length && m.why_not === null)) return true;
+      return place !== null && live.current.moves.some((m) => m.source === id && m.placement === place);
     };
     /** Read, and then pulled: the sheet closes and the card comes along. Along the hand the next one is read (it aimed with the first, 2026-12-24); out of it, whichever is meant
      * as when none was read: pulled flat to a lane beside the hand, the first step had opened its neighbour, which stayed there and could not be played (Minecraft, 2026-12-29). */

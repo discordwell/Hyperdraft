@@ -73,6 +73,7 @@
 .pk-mon[data-leaves] :is(.pk-strikes, .pk-foot) { opacity: .18; }
 /* it evolves (Evolve.tsx): its place, and all it stands in, come before everything else */
 :is(.pk-spot, .pk-front):has(> .pk-mon[data-evolves]) { z-index: 42 !important; }
+.pk [data-acts] { z-index: 43 !important; } .pk:has(.pk-spread) .pk-bench [data-acts] { z-index: 4 !important; } @media (min-width: 701px) { .pk:has(.pk-less) .pk-bench .pk-spot:is([data-n='0'], [data-n='1']) { z-index: 4; } } /* the disc of the Active one lay on the minus and took its press */ /* the light of its Ability had lifted it over the box that opens (2026-12-29) */
 .pk-dim { position: absolute; inset: 0; z-index: 41; opacity: 0; pointer-events: none; background: #0b1430; transition: opacity .3s; }
 .pk:has(.pk-mon[data-evolves=glows]) .pk-dim { opacity: .42; }
 .pk[data-struck=dark] .pk-dim { opacity: .46; transition-duration: .16s; }
@@ -393,7 +394,7 @@
 .pk-tray strong { margin-left: calc(9 * var(--u)); }
 .pk-laid { position: absolute; left: 5%; bottom: 5%; z-index: 5; display: flex; align-items: center; gap: calc(4 * var(--u)); pointer-events: none; animation: pk-pop .18s cubic-bezier(.3, 1.8, .5, 1); }
 .pk-laid:has(.pk-more-energy) { left: -4%; bottom: -5%; } /* at the corner across from the minus: it lay on the name of the attack (2026-12-28) */
-@media (min-width: 701px) { .pk-benched .pk-laid:has(.pk-more-energy) { bottom: auto; top: 7%; } } /* at its foot the Hit Points of the one below lay on it (2026-12-29) */
+@media (min-width: 701px) { .pk-benched .pk-laid:has(.pk-more-energy) { bottom: auto; top: 26%; } } /* at its foot the Hit Points of the one below lay on it (2026-12-29) */
 .pk-laid .pk-counter { --size: calc(56 * var(--u)); }
 .pk-more-energy { font-size: calc(34 * var(--u)); font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: .2em var(--edge); paint-order: stroke fill; }
 .pk-less { --hit: max(40px, calc(58 * var(--u))); position: absolute; right: -6%; bottom: -6%; z-index: 6; display: grid; place-items: center; width: var(--hit); height: var(--hit); padding: 0; border: 0; background: none; cursor: pointer; }
@@ -822,6 +823,9 @@
   .pk-spread, .pk-spread[data-rows] { left: calc(50% - 30px); height: 126px; max-width: 486px; } /* between the hand and Undo */
   .pk-spread-head { height: 42px; gap: 8px; } .pk-spread-head > span:not(.pk-spread-by) { display: grid; flex: 1 1 0; gap: 0; min-width: 190px; white-space: normal; } .pk-spread-head strong { order: 0; font-size: 13.5px; line-height: 1.06; text-wrap: balance; } .pk-spread-head small { order: -1; font-size: 10.5px; line-height: 1; }
   .pk-spread-cards { padding-block: 4px; } .pk-spread, .pk-spread[data-rows] { --card: 116; }
+  /* Beside the Bench it is given to, not over it: the minus and the Energy lay under the box (2026-12-29). */
+  .pk-spread[data-gives], .pk-spread[data-gives][data-rows] { left: calc(50% - 436 * var(--u)); translate: none; min-width: 0; max-width: calc(50% + 436 * var(--u) - 218px); } .pk-spread[data-gives] .pk-spread-head { height: 47px; } .pk-spread[data-gives].pk-spread { --card: 104; } .pk-spread[data-gives] .pk-spread-head > span:not(.pk-spread-by) { min-width: 150px; }
+  .pk-prizes { top: 5px; border-radius: calc(16 * var(--u)); padding-top: calc(13 * var(--u)); } /* its upper edge is seen: it looked cut by the bar (2026-12-29) */
   .pk-benched .pk-less { --hit: 34px; left: auto; right: 50%; bottom: -25px; translate: 50% 0; } .pk-benched .pk-gives ~ .pk-less { right: auto; left: -10%; translate: none; } .pk-benched .pk-gives ~ .pk-more { left: auto; right: -10%; translate: none; } /* off the card: a second tap on it met the minus */
   .pk-hand[data-many] { --t-card-w: calc(134 * var(--u)); } /* ten beside each other, each with its own rim */
   .pk-spread-head .t-button { min-height: 34px; padding: 0 13px; font-size: 14px; }

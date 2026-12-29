@@ -233,7 +233,8 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     const cloth = flag?.getBoundingClientRect(), hangs = cloth && el(`thing:${item.id}`), at0 = hangs ? atRest(hangs, () => hangs.getBoundingClientRect()) : null; // it may be on its way yet
     if (hangs && cloth && at0?.width && typeof hangs.animate === 'function' && at0.left < cloth.right + cloth.width * 0.6 && at0.right > cloth.left && at0.bottom > cloth.top && at0.top < cloth.top + cloth.height * 0.6) {
       const right = at0.left + at0.width / 2 > cloth.left + cloth.width / 2;
-      hangs.animate([{ translate: '0 0' }, { translate: `${right ? cloth.right + cloth.width * 0.62 - at0.left : cloth.left - at0.right - 10}px 0` }], { duration: Math.min(180, lands * 0.5), easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' });
+      const by = right ? cloth.right + cloth.width * 0.62 - at0.left : cloth.left - at0.right - 10;
+      hangs.animate([{ translate: '0 0' }, { translate: `${Math.max(home.left + 4 - at0.left, Math.min(home.right - 4 - at0.right, by)) /* and stays whole: on an upright phone it stood beyond the edge */}px 0` }], { duration: Math.min(180, lands * 0.5), easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' });
     }
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6, all = table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates'), stands = (b: MagicBoard, t: string) => sides.some((who) => b[who].creatures.includes(t) || b[who].others.includes(t));
     const fell = item.targets.length ? [] : struck.filter((t) => stands(board, t));

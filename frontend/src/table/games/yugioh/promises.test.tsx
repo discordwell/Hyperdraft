@@ -141,6 +141,7 @@ describe('the first hand', () => {
   const says = () => document.querySelector('.yg-says-it')?.textContent ?? null, later = (ms = 900) => act(() => new Promise<void>((done) => { setTimeout(done, ms); }));
 
   it('says in words what each card of it does once the coin lies there, and goes with a press beside it or with a card taken up', async () => {
+    document.body.animate = (() => ({})) as unknown as typeof document.body.animate; // where nothing can move there is no coin either
     const { unmount } = render(sits());
     expect(says()).toBeNull();
     await later();
@@ -155,6 +156,7 @@ describe('the first hand', () => {
     expect(says()).not.toBeNull();
     other.rerender(sits({ hold: { source: 'm', picked: [] } }));
     expect(says()).toBeNull();
+    Reflect.deleteProperty(document.body, 'animate');
   });
 
   it('is waited for where they begin and a card of it is new to you, and only there', () => {

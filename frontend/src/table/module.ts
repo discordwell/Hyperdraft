@@ -173,8 +173,9 @@ export interface GameModule<B extends Board = Board> {
    * half the page, whose lower half lies in the dark behind the words. Default: the painting. */
   RoadDeck?: ComponentType<{ deck: Deck; large?: boolean }>;
   /** What stands large for the deck that is chosen, one component for as long as the door is open: a new `deck` was just chosen. `shown` is the one
-   * that is pointed at, itself or its small picture below (a finger: the large one was tapped): `Deck.makes` says what is in it. Default: its picture. */
-  DeckStands?: ComponentType<{ deck: Deck; shown: Deck | null; yours: boolean }>;
+   * that is pointed at, itself or its small picture below (a finger: the large one was tapped): `Deck.makes` says what is in it. `free`: nobody has
+   * chosen it (`Deck.answers`), so it is not shown, and the frame lays a die on what stands there. Default: its picture. */
+  DeckStands?: ComponentType<{ deck: Deck; free?: boolean; shown: Deck | null; yours: boolean }>;
   /** The words over the decks, a name and what one does with it, are those of the deck a mouse rests on or a finger holds, for as long as it does. For a
    * door where they have a place of their own, so that nothing moves away under the pointer (SCP, whose rooms are too small for a name). */
   tellsPointed?: true;
@@ -246,6 +247,8 @@ export interface GameModule<B extends Board = Board> {
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
    * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */
   leaves?: (step: Step<B>, before: B, next?: Step<B>) => number;
+  /** Cards that are drawn together leave the deck so many ms apart, and each is heard as it lies down: for a game whose hand is filled up, where "why did two come?" is asked. Default: all but at once. */
+  drawsApart?: number;
   /** How far apart several come to the table that nobody played (`outOf`: two Pokémon out of a deck), in ms, where each is worth a look. Default: 85. */
   apart?: number;
   /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */

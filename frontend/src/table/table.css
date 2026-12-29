@@ -393,10 +393,9 @@
 @media (max-width: 700px) { .t-guest-copy { flex-direction: column; } .t-guest-copy .t-button { min-height: 44px; } }
 
 /* The deck that a strength plays, where it is another than the one that is shown (`Deck.answers`): at the button's corner, for its line under the word is the score's. */
-.t-start { position: relative; }
-.t-way-deck { position: absolute; z-index: 2; right: -13px; top: -23px; width: 38px; height: 38px; pointer-events: none; }
-.t-way-deck > :first-child { width: 100% !important; height: 100% !important; border-radius: 50%; overflow: hidden; object-fit: cover; box-shadow: 0 0 0 2px #fff, 0 3px 8px rgb(0 0 0 / .4); }
 .t-die { position: absolute; z-index: 2; display: block; width: 21px; height: 21px; } .t-die > svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .45)); rotate: -10deg; }
-.t-way-deck > .t-die { right: -7px; bottom: -4px; width: 19px; height: 19px; }
 .t-seat-deck > .t-die { left: 4px; top: 4px; width: 24px; height: 24px; }
-@media (max-width: 700px), (max-height: 500px) { .t-way-deck { width: 32px; height: 32px; right: -9px; top: -20px; } } @media (max-width: 700px) { .t-way-deck { width: 29px; height: 29px; top: -11px; } .t-way-deck > .t-die { width: 16px; height: 16px; } }
+/* Nobody has chosen the other deck: a die lies in its place, and beside it stands what each strength brings. */
+.t-seat-face { position: relative; } .t-seat-face > .t-die { left: 50%; top: 50%; width: 46%; height: auto; aspect-ratio: 1; translate: -50% -50%; }
+.t-seat-free { display: grid; gap: 10px; margin: 6px 0 0; } .t-seat-free dt { font-size: 15px; line-height: 1.2; color: var(--t-ink-2); } .t-seat-free dd { margin: 0; font: 700 21px/1.12 var(--t-display); } .t-seat-free .t-die { position: static; display: inline-block; width: .95em; height: .95em; margin-right: .3em; vertical-align: -.1em; }
+@media (max-width: 700px), (max-height: 500px) { .t-seat-free { gap: 6px; } .t-seat-free dt { font-size: 13px; } .t-seat-free dd { font-size: 17px; } }

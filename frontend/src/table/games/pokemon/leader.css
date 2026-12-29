@@ -70,3 +70,4 @@
   .pk-leader[data-who=foe] .pk-five > span { --from: -1.2; }
 }
 @media (prefers-reduced-motion: reduce) { .pk-leader-stands { animation: none; } .pk-five > span { transition: none; } }
+[data-game=pokemon] .t-seat-free dt { color: var(--edge); font-weight: 600; }
