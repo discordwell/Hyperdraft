@@ -46,3 +46,11 @@
 - The margin is Student's for as many numbers as are left: about 1.5 with six, 1.1 to 1.2 with nine, 0.9 with twelve. With six, only a fall of about 2 is seen four times in five.
 - `none`, `again` and `other` keep nothing from run to run. From here on their runs are played side by side. What such a learner is told and shown stays the same to the letter.
 - Runs are measured as they come in, by the same program and the same two judges. Nobody opens what comes out.
+
+## The time is there after all
+
+29 December 2026, 08:34 UTC. The machines stay until 13:30. So the cut at 10:50 is lifted. The reason is the longer time and nothing that was seen: nobody has looked at what was given away, or at who won.
+
+- **Twelve learners a group, all 288 runs,** as settled before. The question, the measure, the two judges and the margin stay as they were.
+- If something breaks and a run is missing, the rule above is the way out: its number is left out in every group, and we say so.
+- **Changed on the way:** learners 1 to 6 of `none`, `again` and `other` played their runs 1 to 4 one after the other and play 5 and 6 side by side; learners 7 to 12 played 1 and 2 one after the other and play 3 to 6 side by side. They remember nothing from run to run, so what each of them is told and shown is the same either way. `review` plays one after the other throughout.
