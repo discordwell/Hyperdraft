@@ -84,8 +84,7 @@ function stepsIn(x: FoeCtx, hit?: FoeHit): void {
   const now = behind(x), was = (x.me.own?.["past"] as number | undefined) ?? now;
   x.me.own = { ...x.me.own, past: now };
   for (let i = was; i < now; i++) {
-    if (hit !== undefined) answers(x, hit, KING.answers[x.hard ? 1 : 0]);
-    if (x.es.enc.outcome !== null) return;
+    if (hit !== undefined && !answers(x, hit, KING.answers[x.hard ? 1 : 0])) return;
     send(x, hit?.card);
   }
 }

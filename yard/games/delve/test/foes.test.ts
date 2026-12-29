@@ -76,6 +76,12 @@ describe("the King", () => {
     expect([before.lost < bare.lost, after.lost]).toEqual([true, bare.lost]);
   });
 
+  // Regression (2026-12-28, counted on Regular): one of 46 fights with his house broke off, as it struck back over a block she had burnt and that felled it.
+  it.each(["stowe", "kinghouse", "kinggold"])("may be felled as he strikes back over a block she burnt (%s)", (key) => {
+    const f = fight([{ key, full: 40, hp: key === "kinggold" ? 36 : 31 }], [{ kind: "bridge", tier: 4 }, "pick"], (es, c) => { if (key === "kinggold") Object.assign(c.foes![firstOf(es).uid]!, { n: 1, whole: 1 }); });
+    expect(on(asShown(f), "answers")).toContainEqual({ card: f.uids[1] });
+  });
+
   it("in his house: the piece a card knocks off stands where that card lay, under a foot if one of its blocks is", () => {
     const f = (row: Row) => fight([{ key: "kinghouse", move: "Step" }], row, (es, c) => { es.enc.turn = 3; Object.assign(c.foes![firstOf(es).uid]!, { own: { past: 1, stepped: 0, first: 3 } }); firstOf(es).hp = firstOf(es).maxHp / 2 + 1; });
     const stood = (row: Row) => on(asShown(f(row)), "sheds"), pick = { kind: "pick", tier: 4 } as const;

@@ -6,6 +6,8 @@
 // Why: his danger was all in the clock. Counted on the live rules (players/king.ts), whoever had him down by the third turn paid
 // nothing, and hardly anybody lived past the fifth.
 
+import type { EnemyUid } from "../../../../../packages/core/src/index.ts";
+import { enemyByUid } from "../../../../../packages/core/src/index.ts";
 import type { FoeHit } from "../../types.ts";
 import type { FoeCtx } from "./foe.ts";
 import { inHerWork } from "./foe.ts";
@@ -13,9 +15,10 @@ import { inHerWork } from "./foe.ts";
 /** Her Work starts: what strikes him before it, as her turn starts, is none of it. */
 export const hearsWork = (x: FoeCtx): void => void (x.me.own = { ...x.me.own, work: x.es.enc.turn });
 
-/** He strikes back for `n` at the card whose hit brought him to a notch, unless he has lost his move. */
-export function answers(x: FoeCtx, { card }: Pick<FoeHit, "card">, n: number): void {
+/** He strikes back for `n` at the card whose hit brought him to a notch, unless he has lost his move. Whether the fight goes on with him in it: a block she burnt takes his blow, and him with it. */
+export function answers(x: FoeCtx, { card }: Pick<FoeHit, "card">, n: number): boolean {
   if (inHerWork(x) && x.me.own?.["work"] === x.es.enc.turn) x.strike("answers", { card }, n);
+  return x.es.enc.outcome === null && enemyByUid(x.es, x.foe as EnemyUid) !== null;
 }
 
 /** What of it is the same whichever way he comes, on his page. */

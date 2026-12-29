@@ -106,9 +106,10 @@ const knocked = ({ me }: FoeCtx): readonly Span[] => (me.own?.["knocked"] as rea
 
 /** A card has brought it to a notch, or past more: for each a piece falls off the house onto that card there and then, and hits her. */
 function breaksOff(x: FoeCtx, hit: FoeHit): void {
-  for (let i = Number(x.me.own?.["past"] ?? 0); i < behind(x) && x.es.enc.outcome === null; i++) {
+  let goesOn = true;
+  for (let i = Number(x.me.own?.["past"] ?? 0); goesOn && i < behind(x); i++) {
     x.me.own = { ...x.me.own, past: i + 1, knocked: [...knocked(x), [hit.block, hit.block + hit.width - 1, hit.card]] };
-    answers(x, hit, HOUSE.falls[on(x.hard)]);
+    goesOn = answers(x, hit, HOUSE.falls[on(x.hard)]);
   }
 }
 /** Where a piece that fell on a card stands once the Work is over: there, under a foot if one of the card's blocks is, else where any other falls. */

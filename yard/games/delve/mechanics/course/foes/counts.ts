@@ -57,7 +57,7 @@ export const FLEES = { title: "Flees as the boss falls", line: "Fell the boss, a
 export const NOTCHED: { readonly [ask: string]: { readonly parts: number; readonly does: string; /** What that is, in the words his page has for it. */ readonly is?: string } | undefined } = {
   stowe: { parts: KING.parts, does: "strikes back at once and calls a Hall Miner in" },
   kinghouse: { parts: HOUSE.parts, does: "loses a piece", is: "it falls onto the card that knocked it off, hits you, and stands there as a wall" },
-  kinggold: { parts: GOLD.parts, does: "closes", is: "his number is full again, and the rest of that hit is lost. First he strikes back, half as hard as what is left on him" },
+  kinggold: { parts: GOLD.parts, does: "closes", is: "his number is full again, and the rest of that hit is lost. First he strikes back, for a part of what is left on him" },
   badger: { parts: BADGER.parts, does: "digs in" },
   geode: { parts: GEODE.parts, does: "grows one more ore" },
 };

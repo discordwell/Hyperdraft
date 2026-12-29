@@ -5,7 +5,7 @@
 // shut out: with one off for each hit, as he had it for a day, a deck of hits of 72 stood before a 75 and got in no more.
 //
 // After each of his moves he hangs more on, more each time. His health bar has notches: no hit takes him past the
-// next one, and there he strikes back at the card that brought him to it (answers.ts) for half of what it had left on him, and
+// next one, and there he strikes back at the card that brought him to it (answers.ts) for a part of what he had left on him, and
 // then his number is whole again (`FoeState.whole`), in her Work too. So he opens and closes, however hard she hits: at 4000
 // health the strongest test player's packs had him down in 3 to 6 turns with hits of up to 1600.
 //
@@ -58,8 +58,7 @@ function closes(x: FoeCtx, hit?: FoeHit): void {
   const now = Array.from({ length: GOLD.parts - 1 }, (_, i) => Math.floor((maxHp * (i + 1)) / GOLD.parts)).filter((at) => hp <= at).length;
   if (now <= Number(x.me.own?.["past"] ?? 0)) return;
   x.me.own = { ...x.me.own, past: now };
-  if (hit !== undefined) answers(x, hit, Math.ceil(goldOn(x) / GOLD.answers));
-  if (x.es.enc.outcome !== null) return;
+  if (hit !== undefined && !answers(x, hit, Math.ceil(goldOn(x) / GOLD.answers[on(x.hard)]))) return;
   if (x.es.run.flags.includes(KIT.dew) || goldOn(x) === x.me.whole) return;
   x.me.n = x.me.whole!;
   says(x, "patched", { foe: x.foe });
@@ -71,15 +70,18 @@ const hangs = (hard: boolean, n: number): number => Math.round(GOLD.each[on(hard
 /** What his Cracks, which bite as his turn starts, have still to take off his number before he strikes. */
 const cracksToCome = (x: FoeCtx): number => (x.me.own?.["bitten"] !== x.es.enc.turn && cracksOn(x) < goldOn(x) ? cracksOn(x) : 0);
 
+/** How hard he strikes back, by his number. */
+const PART = ["a quarter", "half"] as const;
+
 export const kinggold: Foe = {
-  says: () => "A hit for less than the number on him comes off the number and does him no harm. He hits as hard as the number that is left. At each notch of his health he strikes back at once, half as hard, and closes: his number is full again, and the rest of that hit is lost.",
-  brief: () => "A hit smaller than his number only comes off it, and he hits as hard as what is left. At each notch he strikes back, half as hard.",
+  says: (hard) => `A hit for less than the number on him comes off the number and does him no harm. He hits as hard as the number that is left. At each notch of his health he strikes back at once, ${PART[on(hard)]} as hard, and closes: his number is full again, and the rest of that hit is lost.`,
+  brief: (hard) => `A hit smaller than his number only comes off it, and he hits as hard as what is left. At each notch he strikes back, ${PART[on(hard)]} as hard.`,
   more: [
     `The number on his breastplate is ${GOLD.starts[0]} as he comes in${onHardToo(GOLD.starts, `, ${GOLD.starts[1]} on Hard`)}. After each of his moves he hangs more plates on, more each time. The first four times: ${[0, 1, 2, 3].map((n) => hangs(false, n)).join(", ")}, or on Hard ${[0, 1, 2, 3].map((n) => hangs(true, n)).join(", ")}.`,
     "A hit for as much as the number or more gets in whole, and the number stays as it is.",
     "Each hit counts by itself, with everything that makes it bigger in it, as Undermined does. So a card that hits three times may open him with the first two and get in with the third.",
     "Cracks count as one hit, all of them together, as his turn starts. So does what a wall strikes back, and a Hall Miner who falls on him.",
-    `His health bar has ${GOLD.parts - 1} notches. ${ANSWERS_SAID} That blow is half as hard as the number left on him, so chip it down first.`,
+    `His health bar has ${GOLD.parts - 1} notches. ${ANSWERS_SAID} That blow is ${PART[0]} of the number left on him, or ${PART[1]} on Hard, so chip it down first.`,
     `He closes at each notch in the middle of your Work too, so your next hit meets the full number. If you have his menders' bucket, the rest of a hit is lost there all the same, but the number stays as low as it is.`,
     "He has no Rise: whatever would give him some puts as much on the number.",
   ],
