@@ -107,14 +107,14 @@ async function drop(card: string, there: () => Element) {
 // Hold Fast, let go on the creature in front, was burnt as food while one might still feed, and played once one had; Bellows, let go on a wing of the vast
 // one, was burnt (2026-12-24). And Hold Fast, let go on one of the bench to feed it, was played on the one in front (2026-12-27). So: on a body a card is
 // played where it does something to that one, or where a vast one is as good as the wall; on any other body and on all cups it is fed; the same before and
-// after feeding, and the word beside it says which.
+// after feeding, and the word beside it says which. Harvest, let go on one of the bench to feed it, was played and took that one's light (2026-12-29).
 it('the same drop is never two different acts, and the word at it says what it does', async () => {
-  const cards = ['holdfast', 'bellows', 'workshop'];
+  const cards = ['holdfast', 'harvest', 'bellows', 'workshop'], forFront = ['holdfast', 'harvest'];
   for (const fed of [false, true]) {
     await deal(fed, [...cards, 'firecracker', 'twiglet']);
     for (const card of cards) {
       const eaten = fed ? { says: null, made: null } : { says: 'feed', made: 'feed' };
-      for (const id of ['x0', 'y00']) expect([card, id, await drop(card, () => under(id, 'body'))]).toEqual([card, id, card === 'holdfast' && id === 'x0' ? { says: 'play', made: 'play' } : eaten]);
+      for (const id of ['x0', 'y00']) expect([card, id, await drop(card, () => under(id, 'body'))]).toEqual([card, id, forFront.includes(card) && id === 'x0' ? { says: 'play', made: 'play' } : eaten]);
       expect([card, await drop(card, () => under('y00', 'cups'))]).toEqual([card, eaten]);
       expect([card, await drop(card, () => $('.kin-frame')!)]).toEqual([card, { says: 'play', made: 'play' }]);
     }
@@ -202,6 +202,17 @@ it('a mouse steps into a shadow with its first press, however soon it comes', as
   await waitFor(() => expect($('.kin-form[data-open] .kin-step-in')).toBeTruthy());
   ahead += 1000; // the button has long been there
   tap($('.kin-step-in')!, 'mouse');
+  await waitFor(() => expect(sent).toEqual(['grow']));
+});
+
+// "Grow" came up under the mouse, and a press on it as soon as it was there did nothing (2026-12-29).
+it('a mouse that presses the word on the wall grows whoever it is about', async () => {
+  const x0 = creature('Twiglet', 'small', { lights: ['leaf', 'sun'], can_become: [{ form: 'twinbough', name: 'Twinbough', short_of: [], ready: true }] });
+  await open(position({ x0, twinbough: creature('Twinbough', 'grown', { form: 'twinbough', needs: ['leaf', 'sun'] }) }), [moveOf('grow', 'grow', { source: 'x0', placement: 'form_twinbough' })]);
+  await waitFor(() => expect($('.kin-form[data-open] .kin-step-in')).toBeTruthy());
+  point('pointermove', $('.kin-step-in')!, THERE, 'mouse');
+  const word = await waitFor(() => screen.getByText('Grow'), { interval: 2 });
+  for (const type of ['pointerdown', 'pointerup', 'click']) point(type, word, THERE, 'mouse');
   await waitFor(() => expect(sent).toEqual(['grow']));
 });
 
