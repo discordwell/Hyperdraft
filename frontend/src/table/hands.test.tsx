@@ -454,6 +454,21 @@ describe('a finger', () => {
     await waitFor(() => expect(made()).toEqual(['burn']));
   });
 
+  // 29, SCP on a phone held sideways: gear lies beside the hand and has no place of its own. Pulled there it went back without a word.
+  it('that goes out at the side of the hand to where such cards lie takes its card along', async () => {
+    server.match = page([step(0)], [HIT, move('play', { source: 'rock' })]);
+    await sit();
+    lies(hand(), 100, 200, 290, 110);
+    const ground = table().appendChild(document.createElement('i'));
+    ground.dataset.lands = '';
+    document.elementFromPoint = (x) => (x < 90 ? ground : el(x < 200 ? 'bolt' : 'rock'));
+    point('pointerdown', el('rock'), 250, 300, 'touch');
+    for (const x of [230, 180, 120, 60]) point('pointermove', window, x, 299, 'touch');
+    expect([held('bolt'), held('rock')]).toEqual([undefined, 'drag']);
+    letGo('touch', [60, 299]);
+    await waitFor(() => expect(made()).toEqual(['play']));
+  });
+
   // 29, SCP on a phone: the picture of a card that was held up was touched to close it, and stayed. The next tap, meant for "Lock up", only closed it.
   it('that touches the picture of what it reads closes it', async () => {
     await sit();
