@@ -93,7 +93,7 @@ def plays_on(job: tuple[str, list[int], str]) -> None:
     school.write(fresh, json.dumps(known))
 
 
-def tested(folder: Path, claims: list[Claim], cores: int, ruler: str = ".fresh", part: str = "1/1") -> list[dict[str, Any]]:
+def tested(folder: Path, claims: list[Claim], cores: int, ruler: str = ".fresh", part: str = "1/1", known_only: bool = False) -> list[dict[str, Any]]:
     bank = {start: [(p, school.read(p)) for p in sorted((folder / ("bank-start" if start else "bank")).glob("*.json"))] for start in (False, True)}
     chosen: dict[str, list[tuple[Path, dict, int, int]]] = {}
     wanted: dict[Path, set[int]] = {}
@@ -116,6 +116,8 @@ def tested(folder: Path, claims: list[Claim], cores: int, ruler: str = ".fresh",
         known = json.loads(fresh.read_text()) if fresh.exists() else {}
         if missing := [i for i in sorted(those) if str(i) not in known]:
             jobs.append((str(path), missing, ruler))
+    if known_only:
+        jobs = []
     mine, parts = map(int, part.split("/"))
     jobs = [j for j in jobs if zlib.crc32(Path(j[0]).name.encode()) % parts == mine - 1]
     with ProcessPoolExecutor(cores) as pool:
@@ -126,7 +128,9 @@ def tested(folder: Path, claims: list[Claim], cores: int, ruler: str = ".fresh",
     for c in claims:
         rows = []
         for path, turn, yes, no in chosen.get(c.id, []):
-            known = json.loads(path.with_suffix(ruler).read_text())
+            known = json.loads(path.with_suffix(ruler).read_text()) if path.with_suffix(ruler).exists() else {}
+            if known_only and not (str(yes) in known and str(no) in known):
+                continue
             rows.append({"foe": turn["foe"], "late": school.turn_of(turn["board"])[0] >= LATE,
                          "worth": 100 * sum(a - b for a, b in zip(known[str(yes)], known[str(no)])) / len(known[str(yes)])})
         out.append({"id": c.id, "says": c.says, "beliefs": list(c.beliefs), **judged(rows)})
@@ -154,17 +158,49 @@ def judged(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {"verdict": verdict, "all": whole, "parts": parts, "turns": len(rows)}
 
 
+def both(quick: dict[str, Any], whole: dict[str, Any]) -> dict[str, Any]:
+    """One verdict out of the two tests. True or false: both lean the same way, neither says the opposite for sure, and taken together they are sure of it. ``little``: together they are sure that it is worth
+    less than ``LITTLE`` and a half either way. ``depends``: against one deck it helps and against the other it hurts, or early and late, by both tests taken together."""
+    def one(a: Optional[dict[str, Any]], b: Optional[dict[str, Any]]) -> Optional[tuple[float, float]]:
+        got = [(x["worth"], max(x["off"], 0.3)) for x in (a, b) if x]
+        if not got:
+            return None
+        weigh = [1 / off ** 2 for _, off in got]
+        # The two share their turns, so what they are sure of together is no more than the surer of them alone.
+        return sum(w * m for w, (m, _) in zip(weigh, got)) / sum(weigh), min(off for _, off in got)
+    whole_of = one(quick["all"], whole["all"])
+    if whole_of is None or not quick["all"] or not whole["all"]:
+        return {"verdict": "open", "worth": None, "off": None}
+    m, off = whole_of
+    a, b = quick["all"], whole["all"]
+    parts = {name: one(quick["parts"].get(name), whole["parts"].get(name)) for name in {**quick["parts"], **whole["parts"]}}
+    sure = {name: x[0] > 0 for name, x in parts.items() if x and abs(x[0]) > 1.3 * x[1]}
+    against = [v for n, v in sure.items() if n.startswith("against")]
+    when = [v for n, v in sure.items() if n in ("early", "late")]
+    agree = a["worth"] * b["worth"] > 0
+    if len(set(against)) == 2 or len(set(when)) == 2:
+        verdict = "depends"
+    elif abs(m) + off < 2.5 * LITTLE and abs(a["worth"]) < 2 * LITTLE and abs(b["worth"]) < 2 * LITTLE:
+        verdict = "little"
+    elif agree and abs(m) > off and abs(m) >= LITTLE:
+        verdict = "true" if m > 0 else "false"
+    else:
+        verdict = "open"
+    return {"verdict": verdict, "worth": round(m, 1), "off": round(off, 1)}
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("run")
     p.add_argument("--only", default="")
     p.add_argument("--cores", type=int, default=6)
     p.add_argument("--end", action="store_true", help="by whole matches")
+    p.add_argument("--known", action="store_true", help="plays nothing, and says what is known already")
     p.add_argument("--part", default="1/1", help="2/3: the second of three machines; what they find lies beside the turns, and the same command without it adds it up")
     a = p.parse_args()
     folder, run = school.open_run(a.run)
     claims = [c for c in importlib.import_module(f"claims_{run.game}").CLAIMS if a.only in c.id]
-    rows = tested(folder, claims, a.cores, ".end" if a.end else ".fresh", a.part)
+    rows = tested(folder, claims, a.cores, ".end" if a.end else ".fresh", a.part, a.known)
     if not a.only and rows:
         school.write(folder / ("claims-end.json" if a.end else "claims.json"), json.dumps(rows, indent=1))
     for r in sorted(rows, key=lambda r: -(r["all"] or {"worth": -99})["worth"]):

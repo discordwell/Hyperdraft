@@ -1,17 +1,57 @@
 {
  "title": "How agents learn to play Nine Fires",
- "lead": "Agents that had never seen the game sat down against our strongest computer player and played match after match. They got the rules from our wiki, their deck and the board, and nothing else.\n\nThey differ in one thing only: what they may keep from one match to the next.",
+ "lead": "Agents that had never seen the game sat down against our strongest computer player and played match after match. They got the rules from our wiki, their deck and the board, and nothing else. What we changed between them is what they may keep from one match to the next.\n\nWhat came out so far: a page of their own wins them a few more matches from the first evening on, and after that they stop getting better. Half of what they write down they cross out again, almost never because it was wrong: they need the room. So we took every belief they had and tested it.",
  "games": [
   {
    "run": "fires-1",
    "heading": "What a turn costs them",
-   "words": "We take each turn they played and play it on a hundred times: from what the agent did, and from the best thing we can find there. The difference is what the turn gave away, in wins of a hundred. Lower is better.\n\nSix agents learn in each way. All play the Hunter, against the Priest and the Rogue, and the first agent of each way gets the same deals as the first of every other. This is the evening's first look, after eight matches of twenty: those who go over each match have begun to pull away, and the shaded bands say how little that proves yet.",
+   "words": "We take each turn they played and play it on a hundred times: from what the agent did, and from the best thing we can find there. The difference is what the turn gave away, in wins of a hundred. Lower is better.\n\nAll play the Hunter, against the Priest and the Rogue, and everyone gets the same deals. If they learned, the lines would fall. They do not: a turn gives away as much in match 20 as in match 1. Press “Matches won” for the other half: those with a page win about three in ten, those without about two.",
    "learners": [
-    {"learner": "review-1", "after": [1, 5, 10, 20, 40], "heading": "One agent's page, as it grew", "words": "This one goes over each match before it leaves the table and keeps a list of what it believes. Press a match to see what stood on the page then, what was new and what it had crossed out."}
-   ]
+    {
+     "learner": "review-1",
+     "after": [
+      1,
+      5,
+      10,
+      20,
+      40
+     ],
+     "heading": "One agent's page, as it grew",
+     "words": "This one goes over each match before it leaves the table and keeps a list of what it believes. Press a match to see what stood on the page then, what was new and what it had crossed out. Where a belief says one thing that could be tested, the answer stands under it. The agent never saw that answer."
+    }
+   ],
+   "momentsHeading": "Three turns",
+   "momentsWords": "",
+   "moments": [
+    {
+     "picture": "moments/four-traps.webp",
+     "alt": "The Nine Fires board: six enemies stand against three of the learner's, a skull and minus 20 over its hero with 19 life, four face-down traps in its hearth",
+     "words": "Match 19. The Rogue can deal 20, and the agent has 19 life. After match 2 it had written: “Ash Gleaner can take back a sprung Keg and burn it face down again.” Now it does that, and has Patient Trapper set another. Four traps lie in its hearth. The Rogue attacks. One of its six is left standing, and the agent wins the next turn."
+    },
+    {
+     "picture": "moments/old-tracker.webp",
+     "alt": "The Nine Fires board: The Old Tracker has just been played, and three traps lie face down in the learner's hearth",
+     "words": "Match 3. After match 1 the same thought in another agent's words: “The Old Tracker after most traps have sprung is a big swing.” The Tracker sets them all again, two Powder Kegs among them, and from there the match is won 99 times in 100."
+    },
+    {
+     "picture": "moments/the-king.webp",
+     "alt": "The Nine Fires board in turn 2, before The Horned King is burned",
+     "words": "And a false one at work. After match 1 this agent wrote: “Burn a big card early. A King taken back around turn 6 is a huge swing.” In match 5 it burns the King in its second turn, instead of using the Dragon and the Rat on what stands there. Its chance falls from 28 to 3 in a hundred. The match is over before turn 6 comes. Asked afterwards what lost it, the agent blames turn 4."
+    }
+   ],
+   "claimsHeading": "What they came to believe, and whether it is so",
+   "claimsWords": "Twelve agents who keep a list and six who write freely left nearly four hundred beliefs. Somebody who did not know the results sorted them into sixty that can be tested. For each we took hundreds of turns where it could be followed or not, and played both on: a few turns ahead, and again to the very end.\n\nWhat many believe is no truer than what one believes. Eight of twelve told themselves to take a big card back as soon as it is cheap, most after two matches. It is the dearest mistake we found: with three stones or fewer in the hearth it was never right, in 274 turns. We found nobody who wrote down the rule that holds: burn until six stones lie there, and only then take back.",
+   "upTo": 20
   }
  ],
  "after": [
-  {"heading": "What comes next here", "words": "The other twelve matches, and the agents that practise between matches. Then moments of play on the real board, and a table of everything they came to believe, each tested by a program: true, false, or only sometimes. Kindling is being learned at the next table."}
+  {
+   "heading": "Why they stop getting better",
+   "words": "They go over the wrong turn. In 94 lost matches we asked which turn decided it. Eleven times they named the turn that had really given most away. Sixty-eight times they named one of the last two, when it was long over.\n\nSo two new groups are playing now. After each match somebody who knows the game tells the first group which turn cost them most, and nothing else. The second is also shown what would have been better."
+  },
+  {
+   "heading": "What comes next here",
+   "words": "Those two groups. A page made only of what was tested, given to fresh agents beside our own handbook: does the next one play better the same evening? A smaller model that learns by itself. Kindling, where the same agents hold their own against our strongest player from the first match on. And a roguelike."
+  }
  ]
 }

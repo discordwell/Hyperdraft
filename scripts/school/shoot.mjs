@@ -10,6 +10,7 @@ page.on('pageerror', (e) => console.log('page error:', String(e).slice(0, 300)))
 page.on('console', (m) => m.type() === 'error' && console.log('console:', m.text().slice(0, 200)))
 await page.goto(address)
 await page.waitForTimeout(+(more.find((x) => x.startsWith('wait='))?.slice(5) ?? 600))
+await page.evaluate(() => document.activeElement?.blur()); await page.mouse.move(+width / 2, 6); await page.evaluate(() => { for (const e of document.querySelectorAll('body *')) if (e.children.length === 0 && e.textContent.trim() === 'Pause') (e.closest('[role=tooltip]') ?? e).style.visibility = 'hidden' }); await page.waitForTimeout(400) // no hint stands open in the picture
 const wide = await page.evaluate(() => document.documentElement.scrollWidth)
 if (wide > +width) console.log(`the page is ${wide} wide in ${width}`)
 await page.screenshot({ path: out, fullPage: more.includes('full') })

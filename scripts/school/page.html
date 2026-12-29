@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The school</title>
 <style>
-:root{color-scheme:light;--ground:#f6f4ee;--card:#fff;--ink:#191919;--soft:#5f5c55;--line:#dedad0;--none:#00b894;--notes:#f47230;--review:#257de0;--practice:#f2a600;--taught:#ee7fac;--good:#0a7a2a;--bad:#b3261e;--half:#8a5a00;--wash:#ece8dd}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--ground:#131312;--card:#1c1c1a;--ink:#efede7;--soft:#a5a199;--line:#33322e;--none:#00a888;--notes:#e76624;--review:#338ced;--practice:#d28e05;--taught:#e24d8b;--good:#5bc97a;--bad:#ff8a80;--half:#e0b050;--wash:#26251f}}
-:root[data-theme="dark"]{color-scheme:dark;--ground:#131312;--card:#1c1c1a;--ink:#efede7;--soft:#a5a199;--line:#33322e;--none:#00a888;--notes:#e76624;--review:#338ced;--practice:#d28e05;--taught:#e24d8b;--good:#5bc97a;--bad:#ff8a80;--half:#e0b050;--wash:#26251f}
+:root{color-scheme:light;--ground:#f6f4ee;--card:#fff;--ink:#191919;--soft:#5f5c55;--line:#dedad0;--none:#00b894;--notes:#f47230;--review:#257de0;--practice:#f2a600;--pointed:#6a4ce2;--shown:#ee7fac;--taught:#008a17;--good:#0a7a2a;--bad:#b3261e;--half:#8a5a00;--wash:#ece8dd}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--ground:#131312;--card:#1c1c1a;--ink:#efede7;--soft:#a5a199;--line:#33322e;--none:#00a888;--notes:#e76624;--review:#338ced;--practice:#d28e05;--pointed:#9887ef;--shown:#e24d8b;--taught:#0aac23;--good:#5bc97a;--bad:#ff8a80;--half:#e0b050;--wash:#26251f}}
+:root[data-theme="dark"]{color-scheme:dark;--ground:#131312;--card:#1c1c1a;--ink:#efede7;--soft:#a5a199;--line:#33322e;--none:#00a888;--notes:#e76624;--review:#338ced;--practice:#d28e05;--pointed:#9887ef;--shown:#e24d8b;--taught:#0aac23;--good:#5bc97a;--bad:#ff8a80;--half:#e0b050;--wash:#26251f}
 *{box-sizing:border-box}
 body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.55 ui-sans-serif,system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 main{max-width:1040px;margin:0 auto;padding:40px 16px 96px}
@@ -42,7 +42,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--soft);font-size:15px;
 .beliefs li>em{position:absolute;left:0;top:13px;font-style:normal;font-size:13px;color:var(--soft)}
 .beliefs li.new>em{color:var(--good)}.beliefs li.gone>em{color:var(--bad)}.beliefs li.gone>span{text-decoration:line-through;color:var(--soft)}
 .beliefs small{display:block;color:var(--soft);font-size:14px;margin-top:2px}
-.verdict{font-weight:600;white-space:nowrap}.true{color:var(--good)}.false{color:var(--bad)}.depends,.open{color:var(--half)}
+.verdict{font-weight:600;white-space:nowrap}.true{color:var(--good)}.false{color:var(--bad)}.depends{color:var(--half)}.open,.little{color:var(--soft)}
 figure{margin:24px 0}figure img{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
 figcaption{margin-top:9px;max-width:74ch;color:var(--ink);font-size:16px}
 pre{white-space:pre-wrap;font:15px/1.5 inherit;font-family:inherit;margin:0}
@@ -118,6 +118,47 @@ function exam(rows) {
   return el('div', { class: 'box' }, plot);
 }
 
+const sign = (n) => `${n > 0 ? '+' : n < 0 ? '\u2212' : ''}${Math.abs(Math.round(n))}`;
+
+/** Each belief as a dot: how many held it, upward; what it is worth, to the right. */
+function cloud(all) {
+  const rows = all.filter((c) => c.worth !== null), plot = el('div', { class: 'plot' }), tip = el('div', { class: 'tip', style: 'white-space:normal;max-width:300px' });
+  const draw = () => {
+    const W = Math.max(300, plot.clientWidth || 980), H = 360, L = 34, R = 16, T = 12, B = 46, most = 18, lo = -25, hi = 35;
+    const x = (v) => L + (W - L - R) * (v - lo) / (hi - lo), y = (n) => H - B - (H - B - T) * n / most, s = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'How many learners held each belief, and what it is worth' });
+    const say = (at, words) => { const t = svg('text', at); t.textContent = words; s.append(t); };
+    for (let n = 0; n <= most; n += 6) { s.append(svg('line', { x1: L, x2: W - R, y1: y(n), y2: y(n), stroke: 'var(--line)' })); say({ x: L - 8, y: y(n) + 4, 'text-anchor': 'end' }, n); }
+    for (let v = -20; v <= 30; v += 10) say({ x: x(v), y: H - B + 20, 'text-anchor': 'middle' }, sign(v));
+    s.append(svg('line', { x1: x(0), x2: x(0), y1: T, y2: H - B, stroke: 'var(--soft)' }));
+    say({ x: L, y: H - 4 }, 'hurts'); say({ x: W - R, y: H - 4, 'text-anchor': 'end' }, 'helps, in wins of 100');
+    const at = rows.map((c) => ({ c, x: x(Math.max(lo, Math.min(hi, c.worth))), y: y(c.held) }));
+    for (const d of at) s.append(svg('circle', { cx: d.x, cy: d.y, r: 5.5, fill: `var(--${{ true: 'good', false: 'bad' }[d.c.verdict] ?? 'soft'})`, stroke: 'var(--card)', 'stroke-width': 2, opacity: d.c.verdict === 'true' || d.c.verdict === 'false' ? 1 : .55 }));
+    const point = (e) => {
+      const r = s.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W, py = (e.clientY - r.top) / r.height * H, d = at.reduce((a, b) => Math.hypot(b.x - px, b.y - py) < Math.hypot(a.x - px, a.y - py) ? b : a);
+      if (Math.hypot(d.x - px, d.y - py) > 40) { tip.style.display = 'none'; return; }
+      tip.replaceChildren(el('b', {}, `${sign(d.c.worth)} ±${Math.round(d.c.off)}`), ` ${D.verdicts[d.c.verdict].toLowerCase()}, held by ${d.c.held} of 18`, el('div', {}, d.c.claim));
+      tip.style.display = 'block'; const left = d.x / W * r.width; tip.style.left = `${left + 312 > r.width ? Math.max(0, left - 312) : left + 12}px`; tip.style.top = `${d.y / H * r.height + 8}px`;
+    };
+    s.addEventListener('pointermove', point); s.addEventListener('pointerdown', point); s.addEventListener('pointerleave', () => tip.style.display = 'none');
+    plot.replaceChildren(tip, s);
+  };
+  new ResizeObserver(draw).observe(plot);
+  return el('div', { class: 'box' }, el('p', { class: 'soft' }, 'Each dot is a belief. Up: how many of the 18 learners came to it. Right: it helps; left: it hurts. Green is true, red is false, grey is neither for sure.'), plot);
+}
+
+/** The table, a verdict at a time. */
+function claims(all) {
+  const body = el('tbody'), row = el('div', { class: 'row' }), kinds = Object.keys(D.verdicts).filter((v) => all.some((c) => c.verdict === v));
+  const show = (kind) => {
+    [...row.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.kind === kind));
+    body.replaceChildren(...all.filter((c) => c.verdict === kind).map((c) => el('tr', {}, el('td', {}, c.claim), el('td', {}, c.held ? `${c.held} of 18${c.after ? `, after about ${Math.max(1, Math.round(c.after))} match${Math.round(c.after) > 1 ? 'es' : ''}` : ''}${c.against ? `; ${c.against} the opposite` : ''}` : 'nobody'),
+      el('td', { class: 'n' }, c.worth === null ? `asked in ${c.turns} turns only` : el('span', { class: `verdict ${c.verdict}` }, `${sign(c.worth)} ±${Math.round(c.off)}`)))));
+  };
+  row.append(...kinds.map((v) => { const b = el('button', { type: 'button', on: { click: () => show(v) } }, `${D.verdicts[v]} (${all.filter((c) => c.verdict === v).length})`); b.dataset.kind = v; return b; }));
+  show(kinds[0]);
+  return el('div', { class: 'box wide' }, row, el('table', {}, el('thead', {}, el('tr', {}, ...['What they believed', 'Who came to it', 'Wins of 100'].map((t) => el('th', {}, t)))), body));
+}
+
 /** One learner's page as it stood after some of its matches; what came, what changed and what was struck since the one before. */
 function grows(learner) {
   const box = el('div', { class: 'box' }), list = el('div'), row = el('div', { class: 'row' });
@@ -140,8 +181,7 @@ for (const g of D.games) {
   if (g.exam?.length) main.append(el('h2', {}, g.examHeading), ...paras(g.examWords), exam(g.exam));
   for (const l of g.learners ?? []) main.append(el('h2', {}, l.heading), ...paras(l.words), grows(l));
   if (g.moments?.length) main.append(el('h2', {}, g.momentsHeading), ...paras(g.momentsWords), ...g.moments.map((m) => el('figure', {}, el('img', { src: m.picture, alt: m.alt, loading: 'lazy' }), el('figcaption', {}, m.words))));
-  if (g.claims?.length) main.append(el('h2', {}, g.claimsHeading), ...paras(g.claimsWords), el('div', { class: 'box wide' }, el('table', {}, el('tr', {}, ...['What they believed', 'Who, and when', 'What the test says'].map((t) => el('th', {}, t))),
-    ...g.claims.map((c) => el('tr', {}, el('td', {}, c.claim), el('td', {}, c.who), el('td', {}, el('span', { class: `verdict ${c.verdict}` }, D.verdicts[c.verdict]), c.shown ? ` ${c.shown}` : ''))))));
+  if (g.claims?.length) main.append(el('h2', {}, g.claimsHeading), ...paras(g.claimsWords), cloud(g.claims), claims(g.claims));
 }
 main.append(...(D.after ?? []).flatMap((s) => [el('h2', {}, s.heading), ...paras(s.words)]));
 </script>

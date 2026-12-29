@@ -3,6 +3,7 @@
     python scripts/school/exam.py RUN --make 64                                   (deals the positions: turns with much at stake, one a match, out of matches of our own bots)
     python scripts/school/exam.py RUN --pages none,notes@1,notes@10,review@10     (every learner of that way, its page as it stood after that match)
     python scripts/school/exam.py RUN --pages review-2@20 --model claude-haiku-5-5 --called haiku
+    python scripts/school/exam.py RUN --bots hard,regular                         (our own at the same turns)
     python scripts/school/exam.py RUN --table
 
 Whole matches differ by their deals more than by who plays them. Here everybody meets the same turns, and what is compared is what each page cost on
@@ -121,6 +122,19 @@ def sit(run: school.Run, folder: Path, label: str, page: str, n: int, model: str
         play.say(f"{label} {n}: sitting {sitting} played nothing: {spent['last']}")
 
 
+def by_bot(job: tuple[str, str, str]) -> None:
+    """The same turn played by one of our own."""
+    at, own, level = Path(job[0]), Path(job[1]), job[2]
+    begun = school.read(at)
+    setup = school.setup_of(begun)
+    match = school.no_clock(Match.replay("bot", setup, begun["log"]))
+    bot = match.rules.bot(match.guest, setup.decks[setup.guest], level, seed_for(setup.seed, "exam", 0))
+    bot.clock = None
+    while match.mover == match.guest:
+        match.act(bot.decide(match.game, match.rules.port.decision(match.game), match.rules.port).id, match.guest)
+    school.keep(own / at.name, match)
+
+
 def cost(path: Path) -> str:
     """Measures one played turn."""
     kept, begun = school.read(path), school.read(path.parents[1] / "positions" / path.name)
@@ -147,6 +161,7 @@ def main() -> None:
     p.add_argument("--called", default="", help="put before each page's name, for another model")
     p.add_argument("--side", type=int, default=16)
     p.add_argument("--cores", type=int, default=6)
+    p.add_argument("--bots", default="", help="hard,regular: our own play the same turns")
     p.add_argument("--table", action="store_true")
     a = p.parse_args()
     folder, run = school.open_run(a.run)
@@ -158,10 +173,13 @@ def main() -> None:
         with ThreadPoolExecutor(a.side) as pool:
             for done in [pool.submit(sit, run, folder, label, page, n, a.model or run.model, a.effort or run.effort) for label, page, n in jobs]:
                 done.result()
+    if a.bots:
+        with ProcessPoolExecutor(a.cores) as pool:
+            list(pool.map(by_bot, [(str(x), str(folder / "exam" / f"bot {level}"), level) for level in a.bots.split(",") for x in (folder / "exam" / "positions").glob("*.json")]))
     todo = [x for x in (folder / "exam").glob("*/*.json") if x.stem.isdigit() and x.parent.name != "positions" and not x.with_name(f"{x.stem}.cost.json").exists()]
     with ProcessPoolExecutor(a.cores) as pool:
         list(pool.map(cost, todo))
-    if a.table or a.pages:
+    if a.table or a.pages or a.bots:
         got = table(folder)
         base = got.get("none", {})
         for label, costs in sorted(got.items()):
