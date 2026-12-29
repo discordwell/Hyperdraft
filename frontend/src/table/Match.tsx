@@ -265,12 +265,12 @@ function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
     );
   }
   const guest = page!.guest;
-  const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
+  const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe', game);
   const quiet = !!guest?.name && !guest.here && page!.moving === guest.side && table.thinking;
   const calls = quiet && callOf(page!) !== null;
   const goesOn = own && turnOf(board!, game) === 'you'; // an answer that the table gives by itself comes: their name stood there meanwhile
   const whose = table.over || begins || guest?.name === null ? null : table.yours || table.busy || table.answers || mine || goesOn ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
-    : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
+    : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} ${mover === 'They' ? 'are' : 'is'} thinking` : mover === 'They' ? 'Their turn' : mover;
   const turn = turnIn(game, board!);
   return (
     <header className="t-strip" data-said={said || quiet || news || (whose?.length ?? 0) > SHORT ? '' : undefined} data-part={/\d/.test(turn) ? undefined : ''} data-ended={end ? '' : undefined}>

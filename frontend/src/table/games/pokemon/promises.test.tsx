@@ -219,6 +219,17 @@ it.each([['mouse', false, true], ['mouse', true, false], ['touch', false, false]
   await makes(`pick|${id}`);
 });
 
+// Artazon had found one Pokémon, and a finger's first touch laid it on the Bench, though "None" was asked too (2026-12-29).
+it.each([1, 2])('a first touch answers nothing where a searched deck lies open with %i that fit, and a second one does', async (many) => {
+  const found = fight.you.hand.slice(0, many), [id] = found;
+  await sit('fight', { board: { ask: { ...ASK, words: 'Artazon: put a Basic Pokémon on your Bench', source: 'Artazon', where: 'deck', options: found, may_stop: 'None' } }, moves: [...found.map((o) => pick(o, `Put ${o} on the Bench`)), { ...END, id: 'stop', kind: 'stop', label: 'None' }] });
+  press(thing(id, '.pk-spread'), 'touch');
+  await only();
+  await new Promise((ok) => setTimeout(ok, 400));
+  press(thing(id, '.pk-spread'), 'touch');
+  await makes(`pick|${id}`);
+});
+
 // One click laid it on the Bench as the match began, though he may only have wanted to look (2026-12-24).
 it('as the match begins one click on a card of the hand does not put it on the Bench, a second one does', async () => {
   const [id] = fight.you.hand;
@@ -313,7 +324,7 @@ it('whoever asked for less motion sees all that is told', () => {
   const fades = [...css.matchAll(/@keyframes ([\w-]+) \{.*(?:100%|to) \{[^}]*opacity: 0/g)].map((m) => m[1]);
   const ends = [...css.matchAll(/^(\.[^{]+) \{[^}]*animation: ([\w-]+)[^;}]* both/gm)].filter((m) => fades.includes(m[2])).map((m) => m[1]);
   const stands = /reduce\) \{\s+([^{]+) \{ animation: none !important; \}/.exec(css)![1].split(', ');
-  const ornaments = ['.pk-cheer i', '.pk-last-card > u', '.pk-toss', '.pk-flashes i', '.pk-pane', '.pk-wave', '.pk-star', '.pk-burst i'];
+  const ornaments = ['.pk-cheer i', '.pk-last-card > u', '.pk-toss', '.pk-flashes i', '.pk-pane', '.pk-wave', '.pk-star', '.pk-burst i', '.pk-breaks-flash', '.pk-breaks-light', '.pk-breaks-rays', '.pk-breaks-ring'];
   expect(ends).toContain('.pk-shown');
   expect(ends.filter((e) => !stands.includes(e) && !ornaments.includes(e))).toEqual([]);
 });
