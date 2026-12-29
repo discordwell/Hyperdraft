@@ -123,4 +123,8 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a3_out_079: "levers",
   beast_a3_out_035: "curtain",
   beast_a3_out_682: "tank",
+  // 2026-12-29: the twelve that still stood in their boss's hall; each act's hall is its boss's alone now.
+  beast_a3_first_out: "way_out",
+  beast_a3_queue: "queue_hall",
+  beast_a3_extra_dog: "dog_avenue",
 };
