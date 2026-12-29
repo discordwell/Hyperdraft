@@ -260,6 +260,33 @@ it('a card that the mouse has pressed does not stay up when Escape puts it back,
   expect(document.activeElement).toBe(card);
 });
 
+// 29, a new player on a phone, three of three: a tap on who is to be given up for Metamorphosis left a red arrow and "Put back", and no way on.
+describe('one of yours that is given up before something else is chosen is given by the first touch', () => {
+  const FAITH = 'Magician of Faith', KNIGHT = 'their Command Knight', EYES = 'Thousand-Eyes Restrict', breath = (ms = 400) => new Promise((go) => { setTimeout(go, ms); });
+  const goes = async (card: string, then: string, times: number) => {
+    await sit('gives');
+    press(card, 'touch');
+    await breath();
+    for (let i = 0; i < times; i++) {
+      if (i) await breath(130);
+      press(FAITH, 'touch');
+    }
+    await breath();
+    expect(sent).toEqual([]);
+    const next = await waitFor(() => { const it = find(`.t-play [data-thing="${then}"][data-can=spot]`); expect(it).toBeTruthy(); return it!; });
+    expect(thing(card).dataset.held).toBeTruthy(); // nor has it been put back
+    lies = next;
+    point('pointerdown', next, 300, 200, 'touch');
+    point('pointerup', window, 300, 200, 'touch');
+    await waitFor(() => expect(find('.t-controls .t-end')!).toHaveTextContent('Play'));
+    expect(sent).toEqual([]);
+    fireEvent.click(find('.t-controls .t-end')!);
+    await made(`play:${card}:${FAITH}+${then}`);
+  };
+  it.each([['once', 1], ['twice, quickly', 2]])('for Metamorphosis, touched %s, and then the extra deck is held out', (_, times) => goes('Metamorphosis', EYES, times));
+  it.each([['once', 1], ['twice, quickly', 2]])('for Enemy Controller, touched %s, and then one of theirs is asked for', (_, times) => goes('Enemy Controller', KNIGHT, times));
+});
+
 // 29: under one's own first hand, open to be read, the one lit button was "End turn", and a press on it to go on threw the first turn away; Undo was dark after it.
 it('the button under the open first hand is "Begin" for whoever begins, and neither one press on it nor two end the turn', async () => {
   const was = HTMLElement.prototype.animate, ends = { finish: () => {}, cancel: () => {}, finished: Promise.resolve(), effect: null, currentTime: 0 };

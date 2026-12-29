@@ -130,6 +130,7 @@ def scenes() -> dict[str, Scene]:
         "ice": Scene(mine=["Sangan"], hand=["Mobius the Frost Monarch"], backs=["Mirror Force"], their_backs=["Trade-In", "Pot of Greed"]).do("summon", "Mobius the Frost Monarch", "Sangan").pick("their Trade-In"),
         "charity": Scene(hand=["Graceful Charity", "Sangan"], deck=["Kuriboh", "Luster Dragon", "Vorse Raider"]).do("play", "Graceful Charity"),  # which two go?
         "frog": Scene(mine=["Sangan"], grave=["Treeborn Frog"]),
+        "gives": Scene(mine=["Magician of Faith", "Sangan"], hand=["Metamorphosis", "Enemy Controller"], extra=["Thousand-Eyes Restrict"], theirs=["Command Knight"]),  # one of yours first, and then a choice
         "burial": burial.do("play", "their Premature Burial", "their Luster Dragon"),  # and your Typhoon may answer it
     }
 
