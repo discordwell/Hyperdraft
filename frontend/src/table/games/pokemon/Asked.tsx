@@ -162,7 +162,7 @@ export function Asked({ board }: { board: PokemonBoard }) {
   if (table.coming && (!ask || ask.where === 'words')) return null; // answered, and what comes of it is shown now
   if (!ask) {
     const wait = board.foe_is_asked && board.whose_turn !== 'foe' && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
-    return wait ? <div className="pk-asked"><strong>{wait}</strong></div> : null;
+    return wait ? <div className="pk-asked" data-said={board.second_attack ? '' : undefined /* the strip says it too, `yourMove` */}><strong>{wait}</strong></div> : null;
   }
   const { moves } = table;
   const stop = moves.find((m) => m.kind === 'stop');
