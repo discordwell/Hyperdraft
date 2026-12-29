@@ -52,8 +52,8 @@ brought past the lift (`players/upstairs.ts keep`, `genre`, Regular, seeds 1001 
   read it in their first turn.
 - 32. (P, floor 3, Mind Your Heads is out) One More Crate on a full end: the crate stood on the third seat and the widow went home at once.
   Neither key says that putting it down is a hit, nor whom it hits.
-- 33. (P, floor 8, nobody home) The 30 minutes are gone from the clock before a key is picked, "Tune it" shows no price, and nothing says that BACK
-  gives them back. (It does.)
+- ~~33. (P, floor 8; F, floor 21, nobody home) The 30 minutes are gone from the clock before a key is picked, "Tune it" shows no price, and nothing says that BACK
+  gives them back.~~ They go with the key that is picked, and stand on "Tune it".
 - 34. (P, the lesson, steps 1 and 2) Nothing says what the red, gold and framed rungs are before the last step.
 - 35. (D, floor 11; L had the same as 15) Three equal signs "Nobody home", and from each one flight to the one lift: nothing to choose.
 - 36. (P, a kept run) A press on a stop of the drawn way says only "Done."; the fights beside it stay where they are.

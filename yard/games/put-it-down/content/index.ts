@@ -104,7 +104,14 @@ export const book: Book<Mine> = {
       act(w, a) {
         if (a.do !== "rest") return w.leave();
         if (a.id === "cake") w.s.artifacts = w.s.artifacts.filter((x) => x.id !== "cake");
-        w.say(restsOf(w.book, w.s).find((r) => r.id === a.id)!.does);
+        const { does } = restsOf(w.book, w.s).find((r) => r.id === a.id)!, pays = does.find((u) => u.v === "pay"), picks = does.find((u) => u.v === "upgrade");
+        // A key is tuned for minutes, and they go with the key that is picked: they were gone before one was, and nothing said that BACK brings them back (two new players, 12-28).
+        if (pays !== undefined && picks !== undefined) {
+          w.say([picks]);
+          const ask = w.s.asks.pop();
+          return ask?.ask === "pick" ? w.ask({ ...ask, back: true, price: Number(pays["n"]) }) : undefined;
+        }
+        w.say(does);
         if (a.id === "breath") w.leave();
       },
       see: (book, s, _at, can) => ({
