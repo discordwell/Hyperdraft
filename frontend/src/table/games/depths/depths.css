@@ -188,6 +188,7 @@
 .dp-lost { position: absolute; z-index: 2; inset: 0; } /* its number too */
 .dp .t-pile { display: inline-flex; align-items: center; gap: 5px; } /* each figure right beside its own icon: below and between two of them it could belong to either (2026-12-29) */
 .dp .t-pile-count { position: static; background: none; padding: 0; min-width: 1.05em; text-align: left; color: var(--dp-salt); font: 400 25px/1 var(--dp-face); text-shadow: 0 1px 3px #06181f, 0 0 4px #06181f, 0 0 2px #06181f; }
+.dp .t-pile[data-low]:not([data-empty]) .t-pile-count.t-pile-count { width: 1ch; min-width: 0; padding: 1px 6px 2px; overflow: hidden; border-radius: 5px; background: #b3402a; } /* the number alone, in the letters of the game: "4 left" stood there on a blot that did not fit it (2026-12-29) */
 .dp-purse { position: absolute; z-index: 9; left: 24px; bottom: 18px; display: flex; align-items: center; gap: 20px; }
 .dp-dial, .dp-rack { all: unset; position: relative; cursor: help; }
 .dp-dial { width: 98px; height: 98px; border-radius: 50%; background: center / cover; box-shadow: 0 0 0 5px #6d5327, 0 0 0 7px #241a0a, 0 10px 20px rgb(1 5 9 / .7); }
