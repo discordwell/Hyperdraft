@@ -631,7 +631,7 @@ export function seat(f: Pick<Fight, "crew" | "room">, id: number, to: number): v
   if (i >= 0) row.splice(to, 0, ...row.splice(i, 1));
 }
 /** What it costs him now: with the Work Gloves on the first one of a day is for nothing. */
-export const fee = (f: Pick<Fight, "moved" | "rules">): number => ((f.moved ?? 0) < (f.rules["carries"] ?? 0) ? 0 : MOVING);
+export const fee = (f: Pick<Fight, "moved" | "rules">): number => ((f.moved ?? 0) < (f.rules["carries"] ?? 0) ? 0 : (f.rules["moving"] ?? MOVING));
 /** One of his has been relocated: with Relocation Package out they work there at once. */
 function settles(f: Fight, m: Man, ev: Log): void {
   for (let i = f.stands.moves ?? 0; i > 0; i--) work(f, 0, m, ev);

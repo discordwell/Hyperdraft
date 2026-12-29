@@ -79,7 +79,7 @@ kind 28, with whatever is good 59. A last building takes three to five days, and
 | What makes a card better | underlined on his list, from a bed, in place of sleeping in it |
 | What you can lose, and what is lost for good | patience, one bar |
 | How you get it back | lying down, 35%; the night bus between two cities |
-| What the opening promises, and what the last page says of it, won and lost | the first: Saturday at seven, he is awake and furious, and one of them mows. Won: Saturday, 11:40, the same room, both in bed, and all of them mow. Lost: the same room at five |
+| What the opening promises, and what the last page says of it, won and lost | the first: Saturday at seven, he is awake and furious, and one of them mows. Won: Saturday, 11:40, the same picture again; he beams, Tess has a reel for him, and the last boss mows his lawn where Bryce mowed (the owner, 29 December). Lost: the same room at five |
 | What the road lets you choose | where the calendar is double-booked; every appointment is seen ahead with its hour and who is there. Tess and her bus stand outside one fight of each act, and the way there is chosen for it |
 
 **How far he is** (`content/far.ts`) is one number from 0 to 1. It grows with every stop come to, by a stride between 0.4 and 1.6 of an even
@@ -107,8 +107,7 @@ the fight's page tells it of each event as it is shown (`follows`), and `client/
 **After a won fight** (`client/pages.tsx` `OfferPage`) it gets dark, and whoever has just signed comes along the street with a mower (`client/figure/mow.js`,
 made of the parts of `client/figure/drawn/`) onto the lawns that are green now. A page's name stands on a board of the town's own (`paintBoard`).
 
-**After a win** the title is another picture, and no word anywhere says so (main, 28 December): won on Hard it is Saturday, 11:40, he asleep and
-the strivers mowing; won on Regular the first street with one lawn mown. There is no third step of difficulty.
+**After a win** the title shows the last picture of that run, whoever mowed in it (`client/lawn.ts`), and no word anywhere says so. There is no third step of difficulty.
 
 **What he says** (`content/says.ts`) shortens with the same number: "Sorry. Hi. Are you, um. Is that noise you?" on the first day, "Morning." on
 the last, and what lies between them as he drops words. A fight tells the page five numbers (`client/talk.tsx` `Heard`) and he speaks in it,
