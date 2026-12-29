@@ -17,6 +17,11 @@ const DEALT = 0.45;
  * flash where the page draws 20 pictures a second, 2026-12-29). A move that begins answers at once. */
 const letHear = ({ voice, ...cue }: Cue, theirs: boolean, shown: boolean): void => say(voice, { ...cue, theirs, picture: shown });
 
+/** A card of theirs that is held up stands there so long after it set out (`comesUp`), and one that was up for longer than this is heard to go. */
+const STANDS_S = 0.34, READ_MS = 700;
+/** What the game itself says so long after the move began is how a card of its own comes up. */
+const OWN_S = 0.1;
+
 /** `covered`: something lies over the board, and the match has not begun for the person. `opens`: it begins now, though moves were made in it already.
  * `ends`: its last page stands there. */
 export function Sounds({ covered = false, opens = false, ends = false }: { covered?: boolean; opens?: boolean; ends?: boolean }) {
@@ -25,6 +30,7 @@ export function Sounds({ covered = false, opens = false, ends = false }: { cover
   const was = useRef<{ n: number; board: Board; beat: Beat | null; lookingBack: boolean } | null>(null);
   const ended = useRef(over !== null); // one that was over when it was opened ends without a sound
   const begun = useRef(step?.n !== 0 && !opens); // gone on with, and not begun
+  const comesItself = useRef(false);
   useEffect(listen, []);
 
   useEffect(() => {
@@ -53,7 +59,9 @@ export function Sounds({ covered = false, opens = false, ends = false }: { cover
       try {
         own = soundsOf(game.id)?.hears?.({ ...moment, step: acting, steps, theirs, told: theirs || !!table.page?.watch });
       } catch { /* a board it did not expect: as the frame reads it */ }
-      for (const cue of own === undefined ? moment.usual : own ?? []) letHear(cue, theirs, moment.is === 'beat');
+      const cues = own === undefined ? moment.usual : own ?? [];
+      if (moment.is === 'move') comesItself.current = cues.some((cue) => cue.voice === 'shown' || (cue.after ?? 0) >= OWN_S);
+      for (const cue of cues) letHear(cue, theirs, moment.is === 'beat');
     };
     const first = acting.n > prev.n ? heardFirst(acting, prev.board) : [];
     if (acting.n > prev.n) hear({ is: 'move', beat: null, before: prev.board, after: acting.board, usual: first });
@@ -64,6 +72,21 @@ export function Sounds({ covered = false, opens = false, ends = false }: { cover
     hear({ is: 'beat', beat, before: prev.board, after: board, usual: first.length ? usual.map((cue) => ({ ...cue, after: (cue.after ?? 0) + THEN })) : usual });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, coming, board, beat, lookingBack, game]);
+
+  // A card of theirs was held up for two seconds and more in silence (two who filmed Yu-Gi-Oh!, 2026-12-29): one hears it come to stand, and go into what it does. Each is said only where the
+  // game, or what happens then, says nothing itself. `shown` and `goes` may be voices of the game; else it is the stuff its cards are made of.
+  const up = table.shows && coming && (coming.by !== 'you' || table.page?.watch) ? `${coming.n} ${table.shows.id}` : null;
+  useEffect(() => {
+    if (up === null) return;
+    const own = soundsOf(game.id)?.voices, since = performance.now(), turned = beat !== null; // one that a beat turns up has the sound of that beat
+    if (!turned && !comesItself.current) say(own?.shown ? 'shown' : 'lift', { after: STANDS_S, theirs: true, ...(!own?.shown && { gain: 5 }) });
+    return () => {
+      if (performance.now() - since < READ_MS) return;
+      const before = saidSoFar();
+      setTimeout(() => saidSoFar() === before && say(own?.goes ? 'goes' : 'drop', { theirs: true, ...(!own?.goes && { gain: 2 }) }));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [up, game.id]);
 
   useEffect(() => {
     if (!over || ended.current) return;
