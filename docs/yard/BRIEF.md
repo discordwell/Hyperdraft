@@ -6860,6 +6860,12 @@ The second thing in the same message. It is about an older prototype of the owne
 >
 > I want you to see that it's old work. I want you to look into that because now is a time to really get the card games good
 
+About 02:16 UTC, asked whether the prototype's two names, Lareine (the engineer) and d_well (the Head of AI Transformation), may be seen in public:
+
+> Those names can appear in the main game.
+>
+> This is a good example of looking at work that I did that was done with weaker models.
+
 ### 5.244 Agents that learn to play (every game, 2026-12-29)
 
 The third, the end of the same sentence:
