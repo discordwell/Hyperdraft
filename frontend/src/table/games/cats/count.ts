@@ -17,8 +17,11 @@ const SIDES = ['you', 'foe'] as const;
 export const sharesOf = (gains: Gains | undefined): Share[] =>
   SIDES.flatMap((who) => (gains?.[who] ?? []).map(([cat, parts]) => ({ who, cat, by: Object.values(parts).reduce((sum, n) => sum + n, 0), parts })));
 
-/** From one cat to the next, ms: many are faster, so that all of it is over in little more than a second; and the sum is looked at. */
-const NEXT_MS = 150, ALL_MS = 900, SUM_MS = 260;
+/** What a cat brings is read over it so long, and longer where it is the only one; then it flies to the number of the house for so long, ms. */
+export const READ_MS = 110, ALONE_MS = 210, FLIES_MS = 320;
+/** From one cat to the next, ms: many are faster, so that all of it is over in little more than a second; and the last of it gets to the house. */
+export const NEXT_MS = 110;
+const ALL_MS = 760, SUM_MS = 380;
 export const nextMs = (cats: number): number => Math.min(NEXT_MS, ALL_MS / Math.max(1, cats));
 export const countMs = (cats: number): number => cats * nextMs(cats) + SUM_MS;
 /** When each of them is counted, ms after the beat begins: nobody before who brought it is down (`from`), and all of them within the beat. */

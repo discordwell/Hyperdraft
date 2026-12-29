@@ -8,7 +8,7 @@ import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { creak, knock, note, splash, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
-import { landsMs, roomNow, type CatBeat } from './beats';
+import { RINGS_MS, landsMs, roomNow, type CatBeat } from './beats';
 import type { CatsBoard, Who } from './types';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -101,11 +101,11 @@ const notes = (s: Synth, list: readonly (readonly [name: string, at: number])[],
 /** Which side of the room a house is heard from: theirs is across the garden. */
 const PAN: Record<Who, number> = { you: 0.12, foe: -0.12 };
 
-/** The points a beat brings a house are heard as they are seen, small ones softly. */
+/** The points a beat brings a house are heard as they get to its plate (`paidScene`); where nothing moves, and where a house has less, here. */
 function points(before: CatsBoard, after: CatsBoard, at: number): Cue[] {
   return (['you', 'foe'] as const).flatMap((who) => {
     const more = after[who].score - before[who].score;
-    return more > 0 ? [{ voice: who === 'you' ? 'points' : 'theirpoints', after: at, gain: Math.min(4, more - 3), pan: PAN[who] }] : more < 0 ? [{ voice: 'lost', after: at, pan: PAN[who] }] : [];
+    return more > 0 ? !still() ? [] : [{ voice: who === 'you' ? 'points' : 'theirpoints', after: at, gain: Math.min(4, more - 3), pan: PAN[who] }] : more < 0 ? [{ voice: 'lost', after: at, pan: PAN[who] }] : [];
   });
 }
 
@@ -116,7 +116,7 @@ function ofBeat({ beat, before, after, usual }: Moment<CatsBoard>): Cue[] {
   else if (kind === 'leaves' || kind === 'visits') cues.push({ voice: 'scurry', pan, gain: kind === 'visits' ? -3 : 0 });
   else if (usual.some((c) => c.voice === 'draw')) cues.push({ voice: 'draw' });
   if (kind !== 'sick' && kind !== 'counts' && kind !== 'falls' && !(kind === 'points' && (beat as CatBeat).gains)) cues.push(...points(before, after, (still() ? 0 : landsMs(beat as CatBeat | null, before.trick, roomNow()) / 1000) || 0.12));
-  if (after.turn > before.turn && after.phase !== 'over') cues.push(...(after.turn === after.rounds ? [0.1, 0.6].map((s) => ({ voice: 'round', after: s, pitch: -5 })) : [{ voice: 'round', after: 0.1 }])); // the last one is struck twice, and lower
+  if (after.turn > before.turn && after.phase !== 'over') cues.push(...(after.turn === after.rounds ? [0, 0.5].map((s) => ({ voice: 'round', after: RINGS_MS / 1000 + s, pitch: -5 })) : [{ voice: 'round', after: RINGS_MS / 1000 }])); // the last one is struck twice, and lower. Rung in once the points of the one before are on their plates
   return cues; // a fight, a cat that comes down, and points that are counted out are said by the scene that shows them (scene.ts)
 }
 
@@ -242,14 +242,29 @@ export default {
       flump(s, 0, 0.9);
       s.tone({ type: 'triangle', freq: 262, to: 185, at: 0.01, dur: 0.34, attack: 0.01, peak: 0.5 });
     }, 2),
+    cracks: voice(240, -12, (s) => { // the number on the collar of the one that is beaten
+      struck(s, { at: 0, f: s.vary(1660, 0.03), ring: 0.05, peak: 0.6, dull: 1.6 });
+      struck(s, { at: 0.026, f: s.vary(1180, 0.04), ring: 0.07, peak: 0.4, dull: 1.6 });
+      s.grains({ at: 0.004, span: 0.1, count: 12, dur: [0.002, 0.007], freq: [1500, 4200], q: 1.6, db: [-16, -5] });
+      wood(s, 0.02, 240, 0.3, 0.05);
+    }),
+    clink: voice(190, -15, (s) => { // and it falls on the sill
+      struck(s, { at: 0, f: s.vary(1420, 0.03), ring: 0.12, peak: 0.5, dull: 1.3 });
+      wood(s, 0, 330, 0.4, 0.05);
+    }),
     mew: voice(330, -11, (s) => meow(s, 0, 0.3, [[0, 640], [0.35, 860], [1, 610]], { open: 0.4 })),
     yowl: voice(620, -6, (s) => meow(s, 0, 0.58, [[0, 430], [0.3, 760], [0.55, 700], [1, 330]], { open: 1, rough: 0.5 })),
     // what becomes of the houses
-    points: voice(420, -13, (s) => {
+    tick: voice(170, -10, (s) => { // one point goes onto the plate (`paidScene`), and the next a step higher
+      pluck(s, 0, note('D5'), 0.13, 0.9);
+      bell(s, 0, note('D7'), 0.22, 0.09);
+      wood(s, 0, 420, 0.16, 0.03);
+    }),
+    points: voice(420, -9, (s) => {
       bell(s, 0, note('D7'), 0.7);
       bell(s, 0.075, note('A7'), 0.8, 0.3);
     }, 2),
-    theirpoints: voice(300, -16, (s) => bell(s, 0, note('B6'), 0.8, 0.26), 2),
+    theirpoints: voice(300, -13, (s) => bell(s, 0, note('B6'), 0.8, 0.26), 2),
     // Many points at once: one string for each cat that brings some, higher from cat to cat (`countScene`), and then what they come to, together.
     count: voice(300, -11, (s) => {
       paw(s, 0, 0.35, 0.3);

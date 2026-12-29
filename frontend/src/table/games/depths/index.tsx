@@ -40,7 +40,8 @@ function stands(card: Card, id: string, board: DepthsBoard): string {
     : card.seen ? 'You see it until it dives.' : 'It has gone dark: look at it before you fire.';
   const fires = !card.loaded ? `${card.keys?.includes('Aircraft') ? 'It has no torpedo.' : 'It has no torpedo, so it cannot step in for another boat.'} ${mine ? 'Your' : 'Their'} next turn loads one.` : card.waits ? (mine ? '' : 'Launched this turn: it can fire from their next turn on.')
     : canFire(card) ? 'It can fire now.' : mine && board.active === 'you' && !board.shot ? 'It is loaded, and sees nobody it can hit.' : 'It is loaded.';
-  return [seen, fires].filter(Boolean).join('\n'); // of one of mine that was launched this turn the frame says why it does nothing
+  const goes = mine && board.active === 'you' && !board.shot && !card.fresh ? (card.moved ? 'It has changed its depth this turn.' : 'It can go up or down one depth this turn.') : ''; // how often, nothing said (F2, 2026-12-29)
+  return [seen, fires, goes].filter(Boolean).join('\n'); // of one of mine that was launched this turn the frame says why it does nothing
 }
 
 export default defineGame<DepthsBoard>({

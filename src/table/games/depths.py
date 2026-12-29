@@ -178,6 +178,9 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
         held(h, i == me)
         if does := _next(sea, me, i, h.card):
             cards[h.id]["next"] = does
+        if "all pack" in h.card.keys:  # what was laid this turn counts from the next one on
+            alike = [x.id for x in sea.sides[i].standing if "all pack" in x.card.keys]
+            cards[h.id]["waits"] = alike.index(h.id) >= len(alike) - sea.sides[i].pending
         if h.card.aim == "depth":  # it lies there, and says so where it asked for a depth
             nth = [x.id for x in sea.sides[i].standing if x.card.aim == "depth"].index(h.id)
             at = [depth for depth, whose in sea.cold if whose == i][nth]

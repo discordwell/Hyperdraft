@@ -9,7 +9,6 @@ import { Controls, Hand, Painting, Pile, Place, Skull, Stat, Thing, useArrival, 
 import { TABLE, refusedAt } from '../../kit/acting';
 import { copyOf, fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
-import { read, write } from '../../memory';
 import { PRESS_MS } from '../../reading';
 import { useCovered } from '../../../turning';
 import { swarms, type DepthsBeat } from './beats';
@@ -24,7 +23,7 @@ import { fetchHulls, hullOf, hullUrl, outlineOf } from './scene/hulls';
 import { Berths, LIFTED, ON_ITS_WAY, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
 import { clamp, mix, type XY } from './scene/maths';
 import { Stage, type Errand, type Held, type Pose, type View } from './scene/stage';
-import { Again, Chart, Disc, Eye, Guard, Loss, Paid, Pennant, Plate, To, Wreck } from './signs';
+import { Again, Chart, Disc, Eye, Guard, Loss, ORDERS, Paid, Pennant, Plate, To, Wreck } from './signs';
 
 type P = Play<DepthsBoard>;
 type Move = P['table']['moves'][number];
@@ -310,7 +309,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const lost = boats.length < laid.size;
 
   const view: View = {
-    m, light: board.light, held, focus, pointer, mine: board.active === 'you',
+    m, light: board.light, held, focus, pointer, mine: board.active === 'you', asks: table.yours && !!shot?.seen,
     poses: new Map(boats.map((berth): [string, Pose] => [berth.id, {
       berth, hull: hullOf(berth.card), tube: berth.card.loaded === true && (berth.who === 'you' || berth.seen === 'hull') ? (berth.card.waits ? HELD_BACK : 1) : 0,
       ready: berth.who === 'you' && !shot && usable.has(berth.id), ahead: guards.includes(berth.id),
@@ -329,7 +328,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say, (id, by, sofar) => says(root.current!, stage.current!, id, by, sofar));
     const n = table.step?.n ?? null;
     if (table.lookingBack || (n !== told.current.step && (table.step?.kind === 'undo' || (told.current.step !== null && n !== null && Math.abs(n - told.current.step) > 1)))) s.settle();
-    if (beat !== told.current.beat && beat?.kind !== 'goes') s.lands();
+    if (beat !== told.current.beat && beat?.kind !== 'goes' && !beat?.unseen) s.lands();
     if (beat && beat !== told.current.beat) {
       const flag = (who: 'you' | 'foe') => board[who].flagship;
       const blow = (id: string) => beat.blows?.[id] ?? { n: 1, sinks: false };
@@ -400,7 +399,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const s = m.phone ? 27 : 38;
   return (
     <div
-      ref={root} className="dp" data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-asks={asksThings ? '' : undefined} data-looks={play.preview?.move.kind === 'look' ? '' : undefined} data-lost={lost ? '' : undefined}
+      ref={root} className="dp" data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-over={held && !mine && !held.launches && held.depth !== null ? '' : undefined} data-shot={shot ? '' : undefined} data-asks={asksThings ? '' : undefined} data-looks={play.preview?.move.kind === 'look' ? '' : undefined} data-lost={lost ? '' : undefined}
       onPointerOver={(e) => point(e.pointerType === 'mouse' ? e.target as Element : null)} onPointerLeave={() => point(null)}
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px`, '--answer': `${m.answer}px` } as CSSProperties}
     >
@@ -423,12 +422,12 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
         );
       })}
       <Sun board={board} m={m} />
-      <Goes beat={beat?.kind === 'goes' ? beat : null} who={table.coming?.by ?? 'you'} ms={table.beatMs} el={play.el} stage={stage} />
+      <Goes beat={beat?.kind === 'goes' || beat?.unseen ? beat : null} who={table.coming?.by ?? 'you'} ms={table.beatMs} el={play.el} stage={stage} />
 
       {mine && boats.map((b) => play.open(`thing:${b.id}`) && <span key={b.id} className="dp-near" style={reach(b, m, play.open(`place:depth_${b.depth}`))} />)}
       {boats.map((b) => (
         <Boat
-          key={b.id} b={b} m={m} stage={stage} lie={lie} then={then.get(b.id)} may={cost && b.id === held!.id ? undefined : may.get(b.id)} told={!!mark && held!.finger && b.id === held!.target} quiet={!!focus && !focus.has(b.id)} saved={b.id === saved}
+          key={b.id} b={b} m={m} stage={stage} lie={lie} comes={!!beat?.unseen && beat.to === b.id} then={then.get(b.id)} may={cost && b.id === held!.id ? undefined : may.get(b.id)} told={!!mark && held!.finger && b.id === held!.target} quiet={!!focus && !focus.has(b.id)} saved={b.id === saved}
           guards={shot ? shot.guards[b.id] : mark?.guards[b.id]} stepsIn={b.who === 'you' && !shot ? guardsLater(b.id) : undefined} later={!!shot && !shot.seen} own={shot?.to === b.id} found={b.id === finds} lensed={lens.over?.targets[0] === b.id} again={taps === b.id ? again : lens.armed && lens.over?.targets[0] === b.id ? notYet('look', pointer.current.touch) : null} usable={usable.has(b.id)} look={table.moves.some((x) => x.kind === 'look' && x.targets[0] === b.id && x.why_not === null)}
         />
       ))}
@@ -467,14 +466,12 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
         </Rider>
       )}
 
-      <Orders side={board.you} who="you" comes={beat?.into === 'orders' ? beat.card : undefined} />
-      <Orders side={board.foe} who="foe" comes={beat?.into === 'orders' ? beat.card : undefined} />
+      <Orders side={board.you} who="you" beat={beat} />
+      <Orders side={board.foe} who="foe" beat={beat} />
       <Foe />
       <Purse held={held} lens={lens} />
       <Hand className="dp-hand" fan={m.phone ? 10 : 7}>{(c) => <Face id={c.id} card={play.card(c.id)} size="hand" />}</Hand>
       <Controls className="dp-controls" />
-      <Once of={GUARDED} asked={table.yours && !!shot?.seen && guards.length > 0}>Pull a marked boat into its way: it takes the hit and fires back</Once>
-      <Once of={AIMED} least={2500} asked={!!mark && !sent && Object.values(mark.guards).some((answer) => answer !== null)}>A boat with a shield can take the hit and fire back. One that has fired cannot. Dashed: what may be left.</Once>
     </div>
   );
 }
@@ -526,24 +523,6 @@ function shape({ card, seen, who, long, grip }: Berth, h: number): CSSProperties
   return { left: (grip - long) / 2, top: h / 2 + (up - more) * long, width: long, height: (down - up + 2 * more) * long, clipPath: `polygon(${all.join(', ')})` };
 }
 
-const GUARDED = 'hyperdraft:depths:guarded', AIMED = 'hyperdraft:depths:aimed';
-/** What the shields mean is said the first time somebody's boat can guard, and the first time one aims past one that can; never again: after
- * that the signs say it alone. `least`: so many ms it must have stood there to be read. */
-function Once({ of, asked, least = 0, children }: { of: string; asked: boolean; least?: number; children: string }) {
-  const [met, setMet] = useState(() => read(of, false)), from = useRef<number | null>(null), stood = useRef(0);
-  useEffect(() => {
-    if (asked) from.current = performance.now();
-    else if (from.current !== null) {
-      stood.current += performance.now() - from.current;
-      from.current = null;
-      if (stood.current < least) return;
-      write(of, true);
-      setMet(true);
-    }
-  }, [asked, of, least]);
-  return asked && !met ? <p className="dp-hint" role="status">{children}</p> : null;
-}
-
 /** Something that is carried along by the water. */
 function Rider({ stage, of, at, className = '', children }: { stage: React.RefObject<Stage>; of: string; at: (s: Stage) => { x: number; y: number } | null; className?: string; children: ReactNode }) {
   const own = useRef<HTMLDivElement>(null);
@@ -569,10 +548,12 @@ function Comes({ card, left, mine, cost }: { card: Card; left: number | null; mi
   );
 }
 
-function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn, later, own, found, lensed, usable, look, again }: {
+function Boat({ b, m, stage, lie, comes: sinks, then, may, told, quiet, saved, guards, stepsIn, later, own, found, lensed, usable, look, again }: {
   b: Berth; m: Metrics; stage: React.RefObject<Stage>;
   /** Where each boat's numbers lie, from its middle. */
   lie: React.RefObject<Map<string, Box>>;
+  /** Its card is on its way into the water, and it sinks to its place from there. */
+  comes: boolean;
   /** Its hull if you let go now, and what may come of it beside. */
   then?: number; may?: Risk;
   /** A finger points at it: its numbers stand over the finger. */
@@ -626,7 +607,7 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
   const becomes = preview && PLACES.test(preview.move.kind) ? preview.change(`${id}.power`)?.to : undefined; // at another depth, or beside another boat, it is as strong as that
   return (
     <Thing
-      id={id} className="dp-boat" data-own-way="" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
+      id={id} className="dp-boat" data-own-way="" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-comes={sinks ? '' : undefined} data-flag={card.flagship ? '' : undefined}
       data-quiet={quiet ? '' : undefined} data-saved={saved ? '' : undefined} data-told={told ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined} data-lowest={b.depth === LOWEST ? '' : undefined} data-gives={gives || shares ? '' : undefined}
       style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : spot ? 18 : (mine ? 14 : dark ? 11 : 12) + (changes ? 4 : 0) }} // who can step in, or be fired at, lies on top
       label={card.name}
@@ -726,10 +707,15 @@ interface Going { beat: DepthsBeat | null; who: 'you' | 'foe'; ms: number; el: P
 /** A card that is played goes to where it does its work: out of the hand, or from where it was held up to be read. Where it was is known only before the board changes. */
 class Goes extends Component<Going> {
   private own = createRef<HTMLDivElement>();
+  private back = createRef<HTMLSpanElement>();
 
   getSnapshotBeforeUpdate(before: Going): Errand['card'] {
     const { beat, el } = this.props;
     if (!beat || beat === before.beat || still()) return null;
+    if (beat.unseen) { // out of their hand, as small as it stands there
+      const face = this.back.current!.querySelector<HTMLElement>('.dp-face')!, r = this.own.current!.parentElement!.querySelector('[data-their-hand] svg')?.getBoundingClientRect();
+      return r?.width ? { el: copyOf(face), w: face.offsetWidth, grown: r.height / face.offsetHeight, at: { x: r.left + r.width / 2, y: r.top + r.height / 2 } } : null;
+    }
     const id = CSS.escape(beat.card!), all = [document.querySelector(`.t-held[data-card="${id}"]:not([hidden]) .t-held-card`), document.querySelector(`.t-announce-card[data-card="${id}"]`), el(`thing:${beat.card}`)];
     for (const from of all) {
       const face = from?.querySelector<HTMLElement>('.dp-face'), r = face?.getBoundingClientRect();
@@ -741,14 +727,14 @@ class Goes extends Component<Going> {
   componentDidUpdate(before: Going, _: unknown, card: Errand['card'] = null) {
     const { beat, who, ms, el, stage } = this.props;
     if (!beat || beat === before.beat || !stage.current) return;
-    const into = beat.into!, place = () => (into === 'orders' ? el(`thing:${beat.card}`) : into === 'sun' ? el('sun') : into === 'rack' ? el(who === 'you' ? 'torpedoes' : 'their torpedoes') : null);
+    const into = beat.unseen ? 'sea' : beat.into!, place = () => (into === 'orders' ? el(`thing:${beat.card}`) : into === 'sun' ? el('sun') : into === 'rack' ? el(who === 'you' ? 'torpedoes' : 'their torpedoes') : null);
     if (card) {
       Object.assign(card.el.style, { width: `${card.w}px`, height: `${card.w}px` });
       this.own.current!.append(card.el);
     }
     stage.current.carry({
-      who, to: beat.to!, into, ms, card,
-      spot: into === 'hull' || into === 'bow' ? null : () => {
+      who, to: beat.to!, into, ms: into === 'sea' ? Math.min(ms * 0.72, 340) : ms, card,
+      spot: into === 'hull' || into === 'bow' || into === 'sea' ? null : () => {
         const r = place()?.getBoundingClientRect();
         return r?.width ? { at: { x: r.left + r.width / 2, y: r.top + r.height / 2 }, w: into === 'orders' ? r.width : r.width * 0.36 } : null;
       },
@@ -762,18 +748,25 @@ class Goes extends Component<Going> {
   }
 
   render() {
-    return <div ref={this.own} className="dp-goes" aria-hidden />;
+    return <><span ref={this.back} className="dp-goes-back" aria-hidden><Face id="?" card={undefined} size="hand" /></span><div ref={this.own} className="dp-goes" aria-hidden /></>;
   }
 }
 
-/** `comes`: the one that is still on its way to its place. */
-function Orders({ side, who, comes }: { side: Side; who: 'you' | 'foe'; comes?: string }) {
-  const { board } = usePlay<DepthsBoard>();
+/** Whether a standing order does its work in this beat: its small card lights up then. */
+function works({ name, waits }: Partial<Card>, beat: DepthsBeat | null, who: 'you' | 'foe', board: DepthsBoard): boolean {
+  if (!beat || !name || waits) return false;
+  if (beat.strikes === name) return beat.whose === who;
+  const of = (id?: string) => (id !== undefined && sideOf(board, id) === who ? board.cards[id] : undefined);
+  return name === 'Wolfpack Doctrine' ? beat.kind === 'fire' && !!of(beat.from) && board[who].shots > 0 : name === 'Air Cover' ? beat.kind === 'fire' && of(beat.from)?.name === 'Drone' : false;
+}
+function Orders({ side, who, beat }: { side: Side; who: 'you' | 'foe'; beat: DepthsBeat | null }) {
+  const { board } = usePlay<DepthsBoard>(), comes = beat?.into === 'orders' ? beat.card : undefined; // still on its way to its place
   if (!side.standing.length && !side.unguarded) return null;
   return (
     <div className="dp-orders" data-side={who}>
       {side.standing.map((id) => (
-        <Thing key={id} id={id} className="dp-order" data-own-way="" style={{ visibility: id === comes ? 'hidden' : undefined }}><Painting art={board.cards[id]?.art} width={170} />{/* the one its card had in the hand: it is there at once */}
+        <Thing key={id} id={id} className="dp-order" data-own-way="" data-works={works(board.cards[id] ?? {}, beat, who, board) ? '' : undefined} style={{ visibility: id === comes ? 'hidden' : undefined }}><Painting art={board.cards[id]?.art} width={170} />{/* the one its card had in the hand: it is there at once */}
+          {ORDERS[board.cards[id]?.name] && <span className="dp-order-does" aria-hidden>{ORDERS[board.cards[id].name](who === 'foe', !!board.cards[id].waits)}</span>}
           {board.cards[id]?.at !== undefined && <Pennant depth={board.cards[id].at!} />}
           {board.cards[id]?.next?.hits !== undefined && <Hits next={board.cards[id].next!} who={who} />}</Thing>
       ))}
@@ -857,9 +850,29 @@ function useLens(root: React.RefObject<HTMLDivElement>) {
     own.current!.style.translate = `${x}px ${y}px`;
   };
 
+  /** Out of its socket, or from the last shape, onto this one: large, with its price. */
+  const goes = (move: Move) => {
+    const { play: p, lies: l } = now.current, glass = p.el('sonar')!.getBoundingClientRect(), shape = p.el(`thing:${move.targets[0]}`)!.getBoundingClientRect();
+    if (!l) put(glass.left + glass.width / 2, glass.top + glass.height / 2);
+    own.current!.getBoundingClientRect(); // it starts from there
+    put(shape.left + shape.width / 2, shape.top + shape.height / 2, 'translate .22s cubic-bezier(.3, .8, .3, 1)');
+    p.look(null);
+    lay(move, true);
+  };
+
   useLayoutEffect(() => {
     if (lies && (!looks.length || (lies.over && !looks.includes(lies.over)))) back(); // the match has moved on
   });
+  // Pressed while the last blow was still being shown: the frame gives that press its turn, and had pointed the shape out its own way. The glass lay in its socket, and it
+  // took two more presses to look (2026-12-29).
+  const { marked, drop } = play;
+  useLayoutEffect(() => {
+    if (marked?.kind !== 'look') return;
+    drop();
+    if (now.current.lies?.armed && now.current.lies.over?.id === marked.id) use(marked);
+    else goes(marked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [marked, drop]);
   const lain = useRef(lies);
   useEffect(() => { // it leaves its socket, comes over a shape, and goes home; the look itself is heard as it goes out
     const was = lain.current;
@@ -903,15 +916,7 @@ function useLens(root: React.RefObject<HTMLDivElement>) {
       const move = l?.over && onGlass(was.x, was.y) ? l.over : under(was.x, was.y, 0) ?? now.current.looks.find((x) => x.targets[0] === was.id) ?? null;
       if (!move || (l?.armed && l.over === move)) use(move);
       else if (move.why_not) p.note(move.why_not, 'sonar');
-      else {
-        const glass = p.el('sonar')!.getBoundingClientRect();
-        const shape = p.el(`thing:${move.targets[0]}`)!.getBoundingClientRect();
-        if (!l) put(glass.left + glass.width / 2, glass.top + glass.height / 2);
-        own.current!.getBoundingClientRect(); // it starts from its socket
-        put(shape.left + shape.width / 2, shape.top + shape.height / 2, 'translate .22s cubic-bezier(.3, .8, .3, 1)');
-        p.look(null);
-        lay(move, true);
-      }
+      else goes(move);
     };
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !isAside()) back(); };
     el.addEventListener('pointerdown', down, true);
@@ -977,7 +982,7 @@ function Purse({ held, lens: { own, out, over, armed, hand } }: { held: Held | n
       <button
         type="button" className="dp-dial" ref={bind('sonar')} onClick={tells} {...hand} data-say={`It pays for looking and for diving. ${you.sonar_a_turn} more each turn, up to ${board.cap}.\nTo look, pull the glass onto a dark shape.`}
         style={{ backgroundImage: `url(${glassUrl})` }} data-out={out ? '' : undefined} aria-label={`${you.sonar} Sonar${s === you.sonar ? '' : `, would be ${s}`}`}
-      ><b key={you.sonar}>{you.sonar}</b>{s !== you.sonar && <em>{s}</em>}</button>
+      ><b key={you.sonar}>{you.sonar}</b>{s !== you.sonar && <em><To />{s}</em>}</button>
       <span ref={own} className="dp-lens" data-out={out ? '' : undefined} data-over={over ? '' : undefined} data-armed={armed ? '' : undefined} data-poor={over?.why_not ? '' : undefined} style={{ '--glass': `url(${glassUrl})` } as CSSProperties} aria-hidden>
         {over && <b>{board.cards[over.targets[0]]?.look}</b>}
       </span>
@@ -985,7 +990,7 @@ function Purse({ held, lens: { own, out, over, armed, hand } }: { held: Held | n
         <span className="dp-tubes">
           {Array.from({ length: most.current }, (_, i) => <i key={i} data-paid={i >= rack ? '' : undefined} data-gone={i >= t ? '' : undefined} style={{ '--i': i % 5, '--o': i % 2, '--c': Math.floor(i / 5), '--n': i - rack } as CSSProperties} />)}
         </span>
-        <b key={you.torpedoes}>{you.torpedoes}</b>{t !== you.torpedoes && <em>{t}</em>}
+        <b key={you.torpedoes}>{you.torpedoes}</b>{t !== you.torpedoes && <em><To />{t}</em>}
       </button>
       <span className="dp-piles">
         <Pile of="you.library" label="Your deck"><Chart /></Pile>
