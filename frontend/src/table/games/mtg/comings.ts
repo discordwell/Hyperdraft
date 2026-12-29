@@ -1,6 +1,6 @@
 /** What comes onto the cloth, and what the cloth does by itself: a creature is woven in from its foot up and beaten fast, a blossom
  *  opens, the light goes over to whoever's turn it is, and now and then a breath of air goes through the trees. */
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
@@ -12,7 +12,7 @@ import { gives, jolts } from '../../magic/felt';
 import type { Who } from '../../types';
 import { INK, LAND } from './cloth/dye';
 import { manaOf } from './cut';
-import { FOLDS, SPELL, UP, folds, laysOn, lifted, sewn, stripOf, type Laid } from './flights';
+import { FOLDS, folds, laysOn, lifted, sewn, stripOf, type Laid } from './flights';
 import { coloursOf } from './threads';
 
 const WEAVES = 320, WALKER = 400, GREAT = 430, SETTLES = 200, ROWS = 14, GOES = 170, SPUN = 260;
@@ -69,7 +69,7 @@ function becomes(laid: Laid, on: HTMLElement, home: DOMRect, to: DOMRect, weaves
 }
 
 export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | null>): void {
-  const { table: { step, lookingBack, over: is, yours }, board, el, card } = usePlay<MagicBoard>(), over = useFeltEnd(is);
+  const { table: { step, lookingBack, over, yours }, board, el, card } = usePlay<MagicBoard>();
   // Before the page is drawn anew: what is played now is still in the hand or held up, or hangs over the table, and goes on from there.
   const up = useRef<{ board: MagicBoard; seen: boolean; cards: Map<string, Laid>; hung: Map<string, Laid> }>({ board, seen: true, cards: new Map(), hung: new Map() });
   if (up.current.board !== board) {
@@ -272,20 +272,6 @@ export function useClimbs(own: RefObject<HTMLElement>, bits: RefObject<Bits | nu
     // One rise, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rise?.key]);
-}
-
-/** How the match ended, once the blow that ended it has been felt: a spell strikes when the banner is in the middle, and until then nothing of theirs comes undone. */
-export function useFeltEnd<T>(ended: T | null): T | null {
-  const { table: { step, steps, over } } = usePlay<MagicBoard>(), last = step?.kind === 'over' ? steps[step.n - 1] : step /* the end is a step of its own, at once after what brought it */;
-  const waits = last?.kind === 'resolve' && Math.min(last.board.you.life, last.board.foe.life) <= 0 && !still() ? SPELL.felt + UP : 0, [felt, feel] = useState(ended !== null);
-  useEffect(() => {
-    if (!over) return feel(false);
-    const timer = setTimeout(() => feel(true), waits);
-    return () => clearTimeout(timer);
-    // Once, as it ends.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!over]);
-  return felt || !waits ? ended : null;
 }
 
 /** From so many cards on that leave a library at once one sees them go, and hears it. */

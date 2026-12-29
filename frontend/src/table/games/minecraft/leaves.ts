@@ -3,15 +3,21 @@
  * played on. The two who lead stay on it, however long the match takes to come, and the table is laid under them; when their figures are drawn they leap,
  * each up over their own place, and come down there as those. All of it is a likeness of the door on the page's own body, for the page under it changes.
  * It takes no press: who presses is there at once. With less motion there is none.
+ *
+ * And from the last page into the next match, on the same land (`dawns`): the letters and the sign fall, whoever stands there goes, and the first morning comes up over it all.
  */
+import { useSyncExternalStore } from 'react';
 import { turnsBehind } from '../../../turning';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
+import { drawn, landOf } from './art';
 import { placesOf } from './scene/places';
 import { DROPS_IN, LAND_MS, paintBackdrop } from './scene/stage';
 
 /** Until only the two stand on the land and until that has thinned out over the match (`door.css`), and how long they stay at most once nobody speaks of them any more, ms. */
 const EMPTY_MS = 480, GONE_MS = 320, FORGOTTEN_MS = 5000;
+/** The morning lies over the last page after so long (`ending.css`), and is taken away again if no match has come, ms. */
+const DAWN_MS = 660, NONE_MS = 9000;
 /** They crouch, and are over their places in so long; so quickly they hand over to the figures of the match, and so long they wait for those at most, ms. */
 const LEAPS = { crouch: 90, up: 340, hands: 70, waits: 2500 };
 /** How high the figure of a leader is in its picture, and where it stands in that (`door.css`). */
@@ -63,15 +69,51 @@ export function leaves(page: HTMLElement): void {
   layer.getBoundingClientRect(); // for one moment all is where it was, or nobody would see them go
   layer.dataset.goes = '';
   layer.querySelectorAll<HTMLElement>('[data-light]').forEach((lit) => { lit.dataset.light = 'day'; });
+  hides(EMPTY_MS);
+}
+
+/** The page is turned behind it once it has covered it, after so many ms, or as soon as somebody presses. */
+function hides(ms: number): void {
   turnsBehind(new Promise<void>((there) => {
     const now = () => {
       clearTimeout(timer);
       PRESSES.forEach((press) => window.removeEventListener(press, now, true));
       there();
     };
-    const timer = setTimeout(now, EMPTY_MS);
+    const timer = setTimeout(now, ms);
     PRESSES.forEach((press) => window.addEventListener(press, now, true));
   }));
+}
+
+let clears = false;
+const lookers = new Set<() => void>();
+const looks = (look: () => void) => { lookers.add(look); return () => void lookers.delete(look); };
+const clearing = (on: boolean) => { if (clears !== on) { clears = on; for (const look of [...lookers]) look(); } };
+/** The last page is left for the next match. */
+export const useClears = (): boolean => useSyncExternalStore(looks, () => clears);
+
+/** "Again" was answered by nothing for two seconds, and then two pages shone through each other (29 December 2026). Now the morning comes at once: it is the painting that the next match begins
+ * with, so that this one is laid under it unseen. */
+export function dawns(strip: number): void {
+  clearTimeout(forgotten);
+  if (own || still() || document.hidden) return;
+  const layer = own = document.createElement('div'), land = document.createElement('img'), sky = document.createElement('canvas'), places = placesOf(window.innerWidth, window.innerHeight - strip), { left, top, width, height } = places.painted;
+  layer.className = 'mc-leaves mc-dawn';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.inert = true;
+  layer.style.top = `${strip}px`;
+  Object.assign(land, drawn(landOf(places.kind)), { alt: '' });
+  Object.assign(land.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+  layer.append(sky, land);
+  document.body.append(layer);
+  if (sky.getContext('2d')) paintBackdrop(sky, { hour: 'morning', station: 0 }, places);
+  pressed = false;
+  PRESSES.forEach((press) => window.addEventListener(press, onPress, true));
+  layer.getBoundingClientRect();
+  layer.dataset.goes = '';
+  hides(DAWN_MS);
+  clearing(true);
+  forgotten = setTimeout(arrived, NONE_MS);
 }
 
 /** The match has come, and is on the page or about to be: whoever forgets to let the land be seen does not leave the page behind this. */
@@ -87,6 +129,7 @@ function lets(): HTMLElement | null {
   clearTimeout(forgotten);
   PRESSES.forEach((press) => window.removeEventListener(press, onPress, true));
   if (layer) turnsBehind(null);
+  clearing(false);
   return layer;
 }
 

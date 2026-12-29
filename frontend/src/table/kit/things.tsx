@@ -1,6 +1,7 @@
 /** The marks a board is made of: a thing (card, unit, hero), a place, a row with gaps, a number, and buttons for moves. */
 import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { LOSES, NOT_YET, usePlay } from '../here';
+import { turnOf } from '../module';
 import type { Move, Who } from '../types';
 import { answerOf, doesOf, endMoveOf, endWordOf, marksOnly, stopOf, thing, yesOf } from './acting';
 import { UNKNOWN, type Value } from './compare';
@@ -304,10 +305,15 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   }, [bind]);
   // The button stays where it is while a move is on its way or they answer it, and while one's own move is still being shown: one can
   // end the turn before the last blow has come back.
-  const plays = table.watching && !table.lookingBack && table.page?.turn === 'you' && table.steps.slice((table.step?.n ?? 0) + 1).every((s) => s.by === 'you');
+  const whose = turnOf(board, game); // the turn that comes to you is called out first: the button is theirs until then
+  const plays = table.watching && !table.lookingBack && table.page?.turn === 'you' && table.steps.slice((table.step?.n ?? 0) + 1).every((s) => s.by === 'you' && turnOf(s.board, game) === whose);
   const offered = (game.endMove ?? endMoveOf)(plays ? table.page!.moves : table.moves), last = useRef(offered), waits = table.busy || sent || table.answers;
-  if (!waits) last.current = offered;
-  const end = waits ? last.current : offered;
+  const opens = useRef(whose === null); // "Keep this hand" stood once more in the corner after it had been pressed (Magic, 2026-12-29)
+  if (!waits) {
+    last.current = offered;
+    opens.current = whose === null;
+  }
+  const end = !waits ? offered : opens.current && whose !== null ? undefined : last.current;
   const count = useRef(0); // how many are marked; while they go, one after another, how many there were
   if (!waits && !queued) count.current = gathered.size;
   const most = game.gathers?.most?.(board) ?? 0;
@@ -336,6 +342,9 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     const timer = setTimeout(setRests, RESTS_MS, 0);
     return () => clearTimeout(timer);
   }, [rests]);
+  /** Ending the turn is all that is left to do. While a move is on its way or still being shown it stays as it was. */
+  const nothing = useRef(false);
+  if (end && !waits && !plays && table.yours) nothing.current = !table.moves.some((m) => m.why_not === null && m.kind !== end.kind);
   const resting = rests > 0 && face === 'ends' && !(hold && !sent); // what was played is held until the server has answered
   // Pressed, it stays down until the answer has come: the turn was over a fifth of a second later, and until then nothing had moved.
   const [down, setDown] = useState(false), waiting = useRef(waits);
@@ -369,7 +378,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     note('Your move now', 'controls');
   };
   return (
-    <div ref={own} className={`t-controls ${className}`} data-rests={resting ? '' : undefined} data-down={down && waits ? '' : undefined} onClickCapture={calm}>
+    <div ref={own} className={`t-controls ${className}`} data-rests={resting ? '' : undefined} data-ends={face === 'ends' ? '' : undefined} data-spent={face === 'ends' && nothing.current ? '' : undefined} data-down={down && waits ? '' : undefined} onClickCapture={calm}>
       <TurnsOver to={theirs ? 'foe' : end ? 'you' : null} within={own} />
       {/* While a card is raised to answer them, the place of Undo puts it back. */}
       {fires ? <button type="button" className="t-button t-undo" data-back="" onClick={drop}><span aria-hidden>↓</span> Put back</button>

@@ -13,6 +13,7 @@ import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
 import { PACES, codeOf, endLesson, forget, isLeft, isTaught, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import { endsIn, turnIn, turnOf, type GameModule } from './module';
+import { comesToYou } from './pace';
 import type { Step, Who } from './types';
 import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
@@ -224,7 +225,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
   const next = steps[(step?.n ?? -1) + 1], own = !table.lookingBack && !page!.watch && next?.by === 'you', mine = own && next.kind === 'part'; // a spell of one's own is still doing what it does
   const alone = own && next.kind === 'alone' && !!step && step.n > 0; // what comes of it by itself is told in a moment: "Your turn" stood there for a quarter of a second (2026-12-24)
   const say = mine ? null : coming ?? (table.lookingBack || alone || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
-  const said = say && say.by !== null ? tell(begunBy(steps, say), steps[begunBy(steps, say).n - 1]?.board ?? say.board, STRIP) : null;
+  const said = !table.lookingBack && table.beat?.tells ? table.beat.tells : say && say.by !== null ? tell(begunBy(steps, say), steps[begunBy(steps, say).n - 1]?.board ?? say.board, STRIP) : null;
   const news = step?.kind === 'still' && step.label ? `${step.label}. ` : ''; // the match goes on under cards that have changed
   const at = lines.findIndex((s) => s.n === step?.n);
   const to = (i: number) => {
@@ -420,7 +421,7 @@ function comesDown(): number {
 
 const KNOWN = 2; // so often the same words are called out in full
 const LANDS_S = 0.12; // the sign has come down, and is heard then
-/** Calls the turn as it goes over: theirs as soon as yours has ended, yours once it is your move, once each turn; not behind the rules or the page before, and not again when the
+/** Calls the turn as it goes over: theirs as soon as yours has ended, yours as soon as theirs has (`comesToYou`: before your card is drawn and the button is lit), at the latest once it is your move, once each turn; not behind the rules or the page before, and not again when the
  * book is closed in the middle of it. From the third on the words are a breath: the light has gone over the table, and by then one knows what it says (critic-14, 2026-12-24). */
 function TurnCalls({ table, game, opens, covered }: { table: Table; game: GameModule; opens: boolean; covered: boolean }) {
   const [call, setCall] = useState<Call | null>(null);
@@ -442,6 +443,16 @@ function TurnCalls({ table, game, opens, covered }: { table: Table; game: GameMo
     if (say !== null) calledOut(say, 'foe');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [whose, table.lookingBack, covered]);
+  const { coming } = table, comes = coming && !table.lookingBack && !table.page?.watch && comesToYou(table.steps, coming.n, game) ? coming : null;
+  useEffect(() => {
+    const say = !comes || covered || last.current === comes.board.turn ? null : game.banner ? game.banner(comes.board) : 'Your turn';
+    if (say === null) return;
+    last.current = comes!.board.turn;
+    first.current = false;
+    calledOut(say, 'you');
+    hear('turn', { after: say ? LANDS_S : 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comes, covered]);
   useEffect(() => {
     if (covered || !table.yours || last.current === turn) return;
     // Asked in their turn (whom to send in), one only answers: "Your turn" stood over the question, and came again a moment later (Pokémon, 2026-12-29).

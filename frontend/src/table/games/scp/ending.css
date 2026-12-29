@@ -17,7 +17,6 @@
 .scp-end-leader > img[data-turned] { scale: -1 1; }
 .scp-end:is([data-how=robbed], [data-how=burned]) .scp-end-leader > img { filter: brightness(.55) saturate(.6) drop-shadow(0 calc(6 * var(--u)) calc(12 * var(--u)) rgb(0 0 0 / .6)); }
 .scp-end[data-how=caught] .scp-end-leader > img { filter: brightness(1.35) saturate(.75) drop-shadow(0 calc(6 * var(--u)) calc(14 * var(--u)) rgb(0 0 0 / .75)); }
-.scp-end-beam { position: absolute; left: -12%; right: -12%; top: -16%; bottom: -3%; clip-path: polygon(44% 0, 56% 0, 100% 95%, 80% 100%, 20% 100%, 0 95%); background: linear-gradient(rgb(255 253 238 / .95), rgb(255 247 214 / .55) 70%, rgb(255 250 226 / .85)); }
 
 /* Where it ends, painted (`STAGES`): it fills the room from the top, the words stand in its dark upper part, what was won and what one presses at its foot, and between them one looks into it. */
 .scp-end[data-stage] .scp-end-room, .scp-end[data-stage][data-loot] .scp-end-room { height: calc(640 * var(--u)); container-type: size; background: #101a1c; }
@@ -170,13 +169,11 @@
   .t-ending:not([data-again]) .scp-end-cloth > .scp-cloth { animation: scp-end-gathers .5s .05s cubic-bezier(.45, 0, .15, 1) backwards; }
   .t-ending:not([data-again]) :is(.scp-end-ways, .scp-end .t-record, .scp-end-cause) { animation: t-in .35s .5s backwards; }
   .t-ending:not([data-again]) .scp-end-leader { animation: scp-end-steps .46s .3s cubic-bezier(.2, .7, .3, 1) backwards; }
-  .t-ending:not([data-again]) .scp-end-beam { animation: scp-end-lit .34s .72s backwards; }
   .t-ending:not([data-again]) .scp-end-loot > span { transform-origin: 50% 0; animation: scp-end-hangs .52s calc(var(--first) + var(--i) * var(--next) - 130ms) backwards; }
   .t-ending:not([data-again]) .scp-story p { animation: t-in .35s 1.1s backwards; } /* not before why it ended */
 }
 /* It comes up to the nail, hits the wall with the sound (at 130 ms, a quarter of it), and swings out. */
 @keyframes scp-end-hangs { 0% { opacity: 0; transform: translateY(-14%) scale(1.5) rotate(5deg); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 10% { opacity: 1; } 25% { transform: rotate(-3.500deg); animation-timing-function: ease-out; } 50% { transform: rotate(2deg); } 75% { transform: rotate(-.8deg); } }
 @keyframes scp-end-opens { from { transform: none; } }
-@keyframes scp-end-lit { 0%, 30% { opacity: 0; } 15% { opacity: 1; } 45% { opacity: .4; } }
 @keyframes scp-end-steps { from { opacity: 0; transform: translateX(-34%); } 55% { opacity: 1; transform: translate(-6%, -2%); } }
 @keyframes scp-end-gathers { from { clip-path: polygon(0 0, 100.0% 0.0%, 100.0% 7.1%, 100.0% 14.3%, 100.0% 21.4%, 100.0% 28.6%, 100.0% 35.7%, 100.0% 42.9%, 100.0% 50.0%, 100.0% 57.1%, 100.0% 64.3%, 100.0% 71.4%, 100.0% 78.6%, 100.0% 85.7%, 100.0% 92.9%, 100.0% 100.0%, 0 100%); } }
