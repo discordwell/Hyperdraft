@@ -104,7 +104,7 @@ const eitherDoor = (all: Move[]): Move[] => all.map((m) => (m.kind === 'cast' &&
 /** A word that a text only mentions is explained, but for this one: "another creature or planeswalker" had four lines about what a planeswalker is, with none on the table (2026-12-29). A card that is one says so (`about`). */
 const { Planeswalker: _, ...SPOKEN } = TERMS;
 
-export const magic: Pick<GameModule<MagicBoard>, 'spoken' | 'partly' | 'asksFirst' | 'moves' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'firstAtOnce' | 'question' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'spoken' | 'partly' | 'asksFirst' | 'moves' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'firstAtOnce' | 'question' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'reads' | 'heavy' | 'heads'> = {
   moves: (all) => eitherFirst(eitherDoor(all)),
   lays,
   between,
@@ -130,6 +130,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'spoken' | 'partly' | 'asksFirs
   // Who has been read goes to its place, or goes off, at once; and so does what it does as it comes.
   // What was read, and whom it has just been aimed at: that happens now.
   goesOn: (step, last) => step.kind === 'part' || (/^(resolve|trigger)$/.test(step.kind) && ((step.source !== null && step.source === last.source) || (last.kind === 'choose' && last.by === step.by && last.targets.some((t) => step.targets.includes(t))))) || undefined,
+  reads: (step) => (step.kind === 'land' ? 'little' : true),
   heavy: (card, id, board) => (board.stack.some((i) => i.id === id) ? 0.1 : heavyOf(card)), // a spell is put down lightly, a creature when it stands
   ends: () => (still() ? 1300 : 2300), // what the loser had falls first
   tell,

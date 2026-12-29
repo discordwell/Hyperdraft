@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Strip, hasWords } from '../../../kit/Inspect';
 import { amongOf, besideOf } from '../../../kit/read';
 import { termsIn } from '../../../kit/Words';
-import { MagicFace, magic, saysItself } from '../../../magic';
+import { Anew, magic, saysItself } from '../../../magic';
 import type { PackCard } from './api';
 import { useMeans } from './signs';
 
@@ -87,7 +87,7 @@ function Beside({ card, at, told, pinned, onClose }: { card: PackCard; at: HTMLE
     <>
       {pinned && <div className="t-shade" onPointerDown={(e) => { e.stopPropagation(); onClose(); }} />}
       <div ref={own} className="t-read" data-way="row" data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role="tooltip" aria-label={card.name}>
-        {up && <div className="t-read-face"><MagicFace id={card.name} card={card} size="large" /></div>}
+        {up && <div className="t-read-face"><Anew id={card.name} card={card} size="large" /></div>}
         {hasWords(told) && <Strip told={told} draw={(text) => text} />}
       </div>
     </>
@@ -124,7 +124,7 @@ function Raised({ card, at, told, does, onBeside, onPress }: { card: PackCard; a
       <div className="t-shade dr-beside" data-from="" onPointerDown={(e) => onBeside(e.nativeEvent)} />
       <div ref={own} className="t-read" data-way="row" data-up="" data-pinned="" data-does={does ? '' : undefined} role="tooltip" aria-label={card.name}>
         <div ref={face} className="t-read-face" onPointerDown={(e) => onPress(e.nativeEvent, face.current!)}>
-          <MagicFace id={card.name} card={card} size="large" />
+          <Anew id={card.name} card={card} size="large" />
           {does && <b className="dr-does" aria-hidden>{does}</b>}
         </div>
         {told && <Strip told={told} draw={(text) => text} />}

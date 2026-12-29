@@ -143,7 +143,7 @@ it('an attack that they let go on lands as soon as one that nobody could answer,
   const at = (more: object = {}, foe: object = {}) => duel({ a: blade, t: { ...blade, name: 'Wall' } }, { monsters: ['a'] }, { monsters: ['t'], ...foe }, more), after = at({}, { monsters: [null], grave: ['t'], life: 7400 });
   const goes = { what: 'attack', who: 'you', card: 'a', target: 't' }, blow = [{ what: 'clash', card: 'a', target: 't', attack: 1600, against: 1000, to_attacker: 0, to_target: 600 }, { what: 'destroy', who: 'foe', card: 't' }, { what: 'hurt', who: 'foe', n: 600, card: 'a' }];
   const deed = { by: 'you', kind: 'attack', source: 'a', targets: ['t'] }, asked = at({ moment: { asked: 'foe', kind: 'attack', by: 'you', cards: ['a'], target: 't' } } as object);
-  const time = (steps: Step<DuelBoard>[]) => steps.slice(1).map((_, i) => tellingOf(steps, i + 1, game, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 })).map((t) => ({ all: [t.before, t.stands, ...t.beats], still: t.still }));
+  const time = (steps: Step<DuelBoard>[]) => steps.slice(1).map((_, i) => tellingOf(steps, i + 1, game, { others: (s) => s?.by === 'foe', waited: 0 })).map((t) => ({ all: [t.before, t.stands, ...t.beats], still: t.still }));
   const first = step(at(), [], { n: 0, by: null });
   const [alone] = time([first, step(after, [goes, ...blow], { ...deed, n: 1 })]), [tries, lets] = time([first, step(asked, [goes], { ...deed, n: 1 }), step(after, blow, { n: 2, by: 'foe', kind: 'pass', source: null, targets: [] })]);
   const ms = (parts: number[]) => parts.filter((p) => p > 0).map((p) => Math.round(p * 1300));

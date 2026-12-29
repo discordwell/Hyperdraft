@@ -229,8 +229,9 @@ export interface GameModule<B extends Board = Board> {
    * Null: it shows none. Default: for a beat or step of kind attack, strike or fight, when the frame's own blow lands. */
   lands?: (of: Beat | Step<B>, has: number) => number | null;
   /** Whether the card the other side uses in this step is to be read, when it is new to the match. No: it only burns, is
-   * discarded, pays for something; it is held up just long enough to be known. Null: not even that, the board shows it going where it goes. Default: yes. */
-  reads?: (step: Step<B>) => boolean | null;
+   * discarded, pays for something; it is held up just long enough to be known. 'little': it is a land, and has little more than a second however much it says, unless it does something to the person.
+   * Null: not even that, the board shows it going where it goes. Default: yes. */
+  reads?: (step: Step<B>) => boolean | 'little' | null;
   /** Whether this step of theirs only goes on with what their `last` one began (the card says "throw two away", and this throws them): the two are
    * told as one movement, with nothing waited for between them. True: whomever it falls on (their spell was read, and now it happens), and
    * also where `last` was your own (you fire, and this is their answer), or this is yours to theirs (they attack, and you have said who blocks).
@@ -245,6 +246,8 @@ export interface GameModule<B extends Board = Board> {
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
    * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */
   leaves?: (step: Step<B>, before: B, next?: Step<B>) => number;
+  /** Cards that are drawn together leave the deck so many ms apart, and each is heard as it lies down: for a game whose hand is filled up, where "why did two come?" is asked. Default: all but at once. */
+  drawsApart?: number;
   /** How far apart several come to the table that nobody played (`outOf`: two Pokémon out of a deck), in ms, where each is worth a look. Default: 85. */
   apart?: number;
   /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */

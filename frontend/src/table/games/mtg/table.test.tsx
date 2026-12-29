@@ -124,7 +124,7 @@ it('one thing is seen after the other: the parts of a spell, a card they took be
   const waits = (...steps: Step<MagicBoard>[]) => {
     let still = 0;
     return steps.slice(1).map(({ n, kind }) => {
-      const told = tellingOf(steps, n, game as never, { others: (s) => s?.by === 'foe', read: () => true, waited: 0, still });
+      const told = tellingOf(steps, n, game as never, { others: (s) => s?.by === 'foe', waited: 0, still });
       still = told.still;
       return (told.before + (kind === 'turn' ? 0 : told.stands + told.beats.reduce((sum, b) => sum + b, 0))) * PACE_MS;
     });

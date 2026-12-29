@@ -8,7 +8,7 @@ import type { EndingProps } from '../../module';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import type { Step } from '../../types';
-import { COLOURS, MagicFace, landColour, lastSaid, type Colour, type MagicBoard } from '../../magic';
+import { COLOURS, Anew, landColour, lastSaid, type Colour, type MagicBoard } from '../../magic';
 import { Die, Disc, Lamp, Pane, Person } from './car';
 import { faceOf } from './match';
 import { before, readies } from './run/api';
@@ -93,7 +93,7 @@ export function Ending({ won, words, cause, told, did, record, dearest, again, d
           <Windows words={words} won={!!won} seen={seen} leaves={leaves} countries={countriesOf(board)} />
         </div>
         <div className="dc-end-foot">
-          {card && <span className="dc-end-did"><MagicFace id={card.id} card={card.card} size="hand" /></span>}
+          {card && <span className="dc-end-did"><Anew id={card.id} card={card.card} size="hand" /></span>}
           <div className="dc-end-why"><p>{cause}</p>{line && <p>{line}</p>}{record}{table.page!.run && won !== null && <Rounds match={table.page!.id} won={won} seen={seen} />}{dearest}</div>
           <span className="dc-end-go" ref={disc} onClick={go}><Disc green />{again}</span>
           <span className="dc-end-small">{decks}{back}</span>

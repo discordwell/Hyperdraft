@@ -21,7 +21,8 @@ const LOST = new Set(['hit', 'graze', 'slam']);
 const DRAWN = new Set(['fall', 'blocked', ...LOST]);
 
 export function hears(m: Moment<MagicBoard>): Cue[] | null {
-  const { before, after, step } = m, land = (id: string) => before.you.lands.includes(id) || before.foe.lands.includes(id);
+  const { before, after, step } = m, wakes = step.kind === 'trigger' && !after.stack[0]?.targets.some((t) => t !== after.stack[0].card) ? [{ voice: 'wakes', after: 0.05 }] : []; // it lifts as its ability goes off; one that is aimed is heard to strike (`Blows`). A table without that voice says nothing
+  const land = (id: string) => before.you.lands.includes(id) || before.foe.lands.includes(id);
   if (m.beat?.kind === 'blow' || m.beat?.kind === 'falls' || m.beat?.kind === 'part') return null;
   if (m.beat?.kind === 'comes') return [{ voice: 'play', gain: -3 }];
   if (m.is === 'move') {
@@ -32,7 +33,7 @@ export function hears(m: Moment<MagicBoard>): Cue[] | null {
     if (step.by === 'you' && before.ask && after.ask && had !== has && !heard.length) heard.push({ voice: has > had ? 'lift' : 'back' });
     if (step.kind === 'attack' && after.combat) heard.push({ voice: 'unfurl', gain: Math.min(3, after.combat.lanes.length - 2) });
     if (step.kind === 'attack' && after.combat?.by === 'foe') heard.push({ voice: 'alarm', after: 0.2 }); // a table without that voice says nothing more
-    return heard;
+    return [...heard, ...wakes];
   }
   const fell = step.beats.some((b) => b.kind === 'blow'), top = step.kind === 'resolve' ? before.stack[0] : undefined;
   const burnt = !!top?.targets.includes(before.foe.id) && doesOf(top, before.cards[top.card ?? '']) === 'burn'; // the board says it as it gets there
@@ -46,5 +47,5 @@ export function hears(m: Moment<MagicBoard>): Cue[] | null {
   }
   const struck = step.beats.some((b) => b.kind === 'falls' && b.item); // the board has said it as it got there, by what it took
   const dead = after.you.life <= 0 || after.foe.life <= 0; // how it breaks the board says itself (`Blows`), and nobody is healed out loud beside a broken die: a lifelink that comes after the last blow
-  return heard.filter((cue, i) => !(dead && cue.voice === 'heal') && !((dead || struck) && (LOST.has(cue.voice) || cue.voice === 'hurt')) && heard.findIndex((other) => other.voice === cue.voice) === i);
+  return [...wakes, ...heard].filter((cue, i, heard) => !(dead && cue.voice === 'heal') && !((dead || struck) && (LOST.has(cue.voice) || cue.voice === 'hurt')) && heard.findIndex((other) => other.voice === cue.voice) === i);
 }
