@@ -524,3 +524,13 @@
 @keyframes clk-shows-fades { to { opacity: 0; } }
 /* the light of your turn stands along the edge of the bench, and not on the numbers of what lies there: they are the strongest thing on it */
 .t-table[data-game=clankers] .t-turns > [data-side=you] { height: 11px; }
+
+/* ---- the last blow (`darkens` in Smash.tsx): the night, the fire and its rays lie on the hall and under everybody who stands there */
+.clk-out { inset: 0; z-index: 1; overflow: hidden; pointer-events: none; } .clk-out > i { position: absolute; inset: 0; opacity: 0; }
+.clk-out > i:nth-child(1) { background: #0d0a14; }
+.clk-out > i:nth-child(2) { background: radial-gradient(120% 150% at var(--x) var(--y), #fff6d6 0, #ffce6a 7%, #ff9330 18%, rgb(226 82 24 / .82) 34%, rgb(140 34 18 / .5) 58%, transparent 92%); }
+.clk-out > i:nth-child(3) { inset: -60%; transform-origin: calc((60% + var(--x)) / 2.2) calc((60% + var(--y)) / 2.2); background: repeating-conic-gradient(from 8deg at calc((60% + var(--x)) / 2.2) calc((60% + var(--y)) / 2.2), rgb(255 238 178 / .75) 0 5deg, transparent 9deg 21deg, rgb(255 214 120 / .5) 26deg 29deg, transparent 34deg 47deg); -webkit-mask: radial-gradient(circle at calc((60% + var(--x)) / 2.2) calc((60% + var(--y)) / 2.2), #000 0 12%, transparent 58%); mask: radial-gradient(circle at calc((60% + var(--x)) / 2.2) calc((60% + var(--y)) / 2.2), #000 0 12%, transparent 58%); }
+/* what gets through, at the head of the red way */
+.clk-comes { position: absolute; left: 0; top: 2.15em; translate: -50% 0; font-size: .74em; line-height: 0; filter: drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 2px #fffdf4); } .clk[data-beat] .clk-comes { opacity: 0; }
+.clk[data-dark] :is(.clk-robot > .clk-marks, .clk-chalk, .clk-comes, .clk-lying > .clk-marks) { opacity: 0 !important; } .t-table[data-game=clankers]:has(.clk[data-dark]) .t-float { visibility: hidden; }
+.clk[data-dark] .clk-run { filter: brightness(.3); }
