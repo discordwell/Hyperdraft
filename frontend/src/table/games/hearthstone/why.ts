@@ -36,9 +36,9 @@ export function whyOf(steps: readonly Step<Hearthstone>[], won: boolean | null, 
   if (strong - weak >= 6 && strong >= weak * 1.5) {
     gaps.push([(strong - weak) / 8, `${asBegan}${W.its} minions had ${strong} Attack, ${began[l].minions.length ? `${L.own} had ${weak}` : `${L.is} had no minion`}.`]);
   }
-  if (last.active === w && life >= 12) gaps.push([life / 12, `${W.is} took ${L.its} last ${life} life in one turn.`]);
+  if (last.active === w && life >= 12) gaps.push([life / 12, `${W.is} took ${L.its} last ${life} Health in one turn.`]);
   if (few <= 2 && held - few >= 4) gaps.push([(held - few) / 4, `${asBegan}${W.is} had ${held} cards in hand, ${L.is} had ${none(few)}.`]);
   const left = end[w].life;
-  const [, said] = gaps.reduce((a, b) => (b[0] > a[0] ? b : a), [0, left <= CLOSE ? `It was close: ${W.is} had ${left} life left.` : `${W.is} still had ${left} life.`] as [number, string]);
+  const [, said] = gaps.reduce((a, b) => (b[0] > a[0] ? b : a), [0, left <= CLOSE ? `It was close: ${W.is} had ${left} Health left.` : `${W.is} still had ${left} Health.`] as [number, string]);
   return said[0].toUpperCase() + said.slice(1);
 }

@@ -113,7 +113,7 @@ it('a ticket over a cat you lead goes from what is sure to the best that may com
   const told = (won: Bet['won'], lost: Bet['lost'], you: number, foe: number) => {
     const answered: Answered = { you: { points: you, better: 0 }, foe: { points: foe, better: 0 } }, bet = { rivals: [], won, lost, asks: [], answered }, none = { ...bet, won: ends([0, 0, 0], [0, 0, 0]), lost: null, answered: { you: { points: 0, better: 0 }, foe: { points: 0, better: 0 } } };
     [holds, board] = [{ source: 'bun', picked: [] }, boardOf({ phase: 'answer', leader: 'foe', trick: { covered: false, place: 'bowl' }, bets: { bun: { couch: none, sunbeam: none, bowl: bet } } })];
-    const { container, unmount } = render(<>{(['you', 'foe'] as const).map((who) => <PlaceSign key={who} who={who} house={{ sick: false, holds: 4, points: { bowl: 0 }, counts: { bowl: 0 } } as House} place="bowl" size={40} over={null} />)}</>);
+    const { container, unmount } = render(<><PlaceSign who="you" house={{ sick: false, holds: 4, points: { bowl: 0 }, counts: { bowl: 0 } } as House} place="bowl" size={40} over={null} /><Score who="foe" house={{ score: 6, points: { more: 0 } } as House} size={40} over="bowl" /></>);
     const all = [...container.querySelectorAll<HTMLElement>('.cats-ticket')].map((t) => `${t.dataset.way} ${t.getAttribute('aria-label')}`);
     unmount();
     return all;

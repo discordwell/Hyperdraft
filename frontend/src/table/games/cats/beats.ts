@@ -108,7 +108,7 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
       const [best, other] = won ? [b.lead, b.answer] : [b.answer, b.lead], [n, m] = won ? [lead, answer] : [answer, lead];
       const home = (step.beats as unknown as CatBeat[]).some((l) => l.cat === other && walked(l, b.winner)) ? { cat: other as string } : null;
       const taken = takenBy(step, board, i + 1);
-      return { ...bare, kind: 'bout', home, ...(taken ? { takes: other as string } : {}), down: true, lasts: lastsOf(theirs), says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}${b.hushed ? `. ${name(b.hushed)} had no power against ${name(b.hushed === best ? other : best)}` : ''}` };
+      return { ...bare, kind: 'bout', home, ...(taken ? { takes: other as string } : {}), down: true, lasts: lastsOf(theirs, n - m), says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}${b.hushed ? `. ${name(b.hushed)} had no power against ${name(b.hushed === best ? other : best)}` : ''}` };
     }
     case 'lies': {
       if (takenBy(step, board, i)) return null; // told with the one that has it
