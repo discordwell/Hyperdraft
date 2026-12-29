@@ -23,6 +23,10 @@ wiki=$(grep -E '^(src/wiki|frontend/src/wiki/looks)/' <<< "$mine" | grep -oE 'ca
 advice() {
   local ids red=0; ids=$([ -z "$games" ] || python "$here/reads_client.py" $games)
   [ -z "$ids" ] || timeout 100 python -m pytest -q -n 3 $ids || red=1
+  # Three times in one night a landing left a page test red that every other landing then met: what every game promises is asked whenever the client has changed.
+  if grep -q '^frontend/src/' <<< "$mine"; then
+    (cd frontend && timeout 100 npx vitest run --testTimeout=60000 src/table/every-game.test.tsx $(for g in $games; do echo "src/table/games/$g/"; done) 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | sed -nE 's/^ +(×.*)/FAILED \1/p; s/^ +(Tests .*)/\1/p'; exit "${PIPESTATUS[0]}") || red=1
+  fi
   [ -z "$wiki" ] || timeout 100 python -m pytest -q -n 2 -k "$wiki or who_asks_finds" tests/wiki || [ $? = 5 ] || red=1  # 5: no test of that name
   return $red
 }
