@@ -33,8 +33,10 @@ export type Stands = {
   receipts: number;
   /** Energy for whoever signs. */
   referral: number;
+  /** Jobs for whoever of his is relocated, there and then. */
+  moves: number;
 };
-export const NOTHING: Stands = { firstday: 0, noclocks: 0, month: 0, openplan: 0, copier: 0, threes: 0, twos: 0, halves: 0, doubles: 0, party: 0, bar: 0, options: 0, trophy: 0, receipts: 0, referral: 0 };
+export const NOTHING: Stands = { firstday: 0, noclocks: 0, month: 0, openplan: 0, copier: 0, threes: 0, twos: 0, halves: 0, doubles: 0, party: 0, bar: 0, options: 0, trophy: 0, receipts: 0, referral: 0, moves: 0 };
 
 /** What a verb of the fight may do (rules.ts). `it`: whom the card was let go on. */
 export type Work = {
@@ -56,6 +58,8 @@ export type Work = {
   sip(times: number): void;
   /** One of his moves to the end of his row, and works. */
   last(times: number): void;
+  /** Two of his take each other's places, and work. */
+  swap(times: number): void;
   wake(): void;
   everybody(): void;
   highest(times: number): void;
@@ -119,7 +123,9 @@ export const FIGHT_VERBS = {
   cans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "all"), words: (p) => `Everybody awake gets ${one(p.n, "can")}`, worth: (p) => p.n * 6, makes: ["cans"] }),
   newcans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "new"), words: (p) => `Whoever signed today gets ${one(p.n, "can")}`, worth: (p) => p.n * 3, makes: ["cans"], reads: ["people"] }),
   rivalcans: verb<N, Work>({ run: (c, p) => c.cans(p.n, "rivals"), words: (p) => `Whoever outdoes or is outdone gets ${one(p.n, "can")}`, worth: (p) => p.n * 4, makes: ["cans"], reads: ["rivals"] }),
-  last: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.last(p.times), words: (p) => `One of yours sits down at the end of your row and works${times(p.times)} now`, worth: (p) => 8 * p.times }),
+  last: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.last(p.times), words: (p) => `One of yours relocates to the end of your row and works${times(p.times)} now`, worth: (p) => 8 * p.times }),
+  swap: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.swap(p.times), words: (p) => `Two of yours relocate to each other's places and work${times(p.times)} now`, worth: (p) => 13 * p.times, reads: ["people"] }),
+  package: verb<N, Work>({ run: (c, p) => c.stand("moves", p.n), words: (p) => `Whoever you relocate works${times(p.n)} at once`, worth: (p) => 17 * p.n, reads: ["people"] }),
   sip: verb<{ readonly times: number }, Work>({ ...on("mine"), run: (c, p) => c.sip(p.times), words: (p) => `One of yours drinks a can and works${times(p.times)} now`, worth: (p) => p.times * 6, reads: ["cans"] }),
   wake: verb<{}, Work>({ run: (c) => c.wake(), words: () => "Sleepers wake up. Nobody sleeps tomorrow", worth: () => 8, reads: ["cans"] }),
   everybody: verb<{}, Work>({ run: (c) => c.everybody(), words: () => "Everybody works now", worth: () => 16, reads: ["people", "steps"] }),
@@ -167,7 +173,7 @@ export const FIGHT_VERBS = {
   archive: verb<{ readonly all: boolean }, Work>({ run: (c, p) => c.stand(p.all ? "doubles" : "halves", 1), words: (p) => (p.all ? "Every morning your emails double" : "Every morning your emails grow by half"), worth: (p) => (p.all ? 16 : 10), makes: ["emails"], reads: ["emails"] }),
 };
 export type FightVerb = keyof typeof FIGHT_VERBS;
-const STANDING: ReadonlySet<string> = new Set<FightVerb>(["firstday", "noclocks", "month", "openplan", "copier", "each", "archive", "party", "openbar", "options", "trophy", "receipts", "referral"]);
+const STANDING: ReadonlySet<string> = new Set<FightVerb>(["firstday", "noclocks", "month", "openplan", "copier", "each", "archive", "party", "openbar", "options", "trophy", "receipts", "referral", "package"]);
 
 type Does = UseOf<typeof FIGHT_VERBS>[];
 /** What a deck can be built around, by the cards that want each other. */
@@ -185,8 +191,11 @@ export const CARDS: Readonly<Record<string, Card>> = {
   agency: card("common", "people", 1, [{ v: "intern", n: 1 }], { does: [{ v: "intern", n: 2 }] }),
   allhands: card("common", "people", 1, [{ v: "allhands", n: 3 }], { does: [{ v: "allhands", n: 5 }] }),
   welcome: card("common", "people", 0, [{ v: "newcans", n: 2 }, { v: "draw", n: 1 }], { does: [{ v: "newcans", n: 4 }, { v: "draw", n: 1 }] }),
-  // Who sits before whom decides for whoever makes the ones before them work: the only card that changes it (main, 2026-12-28: a run of his own for each who is higher up).
+  // Who sits before whom decides for whoever makes the ones before them work (main, 2026-12-28: a run of his own for each who is higher up).
+  // The owner, 2026-12-29: "I'd like the option to spend energy to relocate people." These three make something of it.
   hotdesk: card("common", "people", 1, [{ v: "last", times: 1 }], { does: [{ v: "last", times: 2 }] }),
+  swap: card("uncommon", "people", 1, [{ v: "swap", times: 1 }], { does: [{ v: "swap", times: 2 }] }),
+  package: card("rare", "people", 1, [{ v: "package", n: 1 }], { does: [{ v: "package", n: 2 }] }),
   offer: card("uncommon", "people", 1, [{ v: "offer", each: 6 }], { does: [{ v: "offer", each: 10 }] }),
   firstday: card("rare", "people", 1, [{ v: "firstday", n: 2 }], { does: [{ v: "firstday", n: 3 }] }),
 
@@ -267,5 +276,5 @@ export const stays = (id: string): boolean => CARDS[id]?.does.some((u) => STANDI
 /** Whom it is let go on: one of theirs, one of his, two of his, or the open table. */
 export const dropOn = (id: string): "foe" | "mine" | "two" | "none" => {
   const [use] = CARDS[id]?.does ?? [], v = FIGHT_VERBS[use?.v as FightVerb];
-  return use?.v === "rival" ? "two" : v?.aims === "foe" ? "foe" : v?.aims === "place" ? "mine" : "none";
+  return use?.v === "rival" || use?.v === "swap" ? "two" : v?.aims === "foe" ? "foe" : v?.aims === "place" ? "mine" : "none";
 };

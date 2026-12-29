@@ -31,6 +31,7 @@ const GEAR_VERBS = {
   welcome: bends("welcome", (n) => `Whoever signs first each day brings ${n === 1 ? "a can" : `${n} cans`}`, 18),
   empty: bends("empty", (n) => `Whenever your hand is empty, you draw ${n === 1 ? "a card" : `${n} cards`}`, 24),
   opens: bends("opens", (n) => `Whoever in your row works first each day works ${n === 1 ? "twice" : `${n + 1} times`}`, 24),
+  carries: bends("carries", (n) => `The first ${n === 1 ? "one" : `${n}`} you relocate each day costs nothing`, 20),
   keeps: verb<{ readonly what: keyof typeof KEEPS }>({ rule: (r, p) => void (r[`keeps-${p.what}`] = 1), words: (p) => KEEPS[p.what], worth: () => 24 }),
   comfy: bends("comfy", (n) => `${HERO}'s own work costs him ${n} patience less for each step he is on`, 20),
 };
@@ -43,7 +44,7 @@ export const VERBS: [Twice] extends [never] ? typeof RUN_VERBS & typeof FIGHT_VE
 export const NAMES: Readonly<Record<string, string>> = {
   // The first four are the owner's story's, 2026-12-27 (letter 699): lines from THIS WEEKEND, the list on his fridge.
   lawn: "The Lawn", gutters: "The Gutters", garage: "The Garage", drawer: "The Drawer Nobody Opens", duck: "Shrug", you: "Mine Too", promotion: "Promotion",
-  agency: "Unpaid Internship", offer: "Job Offer", hotdesk: "Hot Desk", allhands: "All Hands", firstday: "First Day", welcome: "Welcome Pack",
+  agency: "Unpaid Internship", offer: "Job Offer", hotdesk: "Hot Desk", swap: "Job Swap", package: "Relocation Package", allhands: "All Hands", firstday: "First Day", welcome: "Welcome Pack",
   nightshift: "Crate of Cans", quick: "One More Thing", noclocks: "Vending Machine", alarm: "Alarm, 4:55", everyone: "Everybody, Now",
   fasttrack: "Fast Track", titles: "Titles for All", month: "Employee of the Month", demotion: "Demotion", sametitle: "Same Title",
   team: "Healthy Competition", meeting: "Stand-Up", openplan: "Open Plan", gossip: "Humblebrag", carpool: "Up at Five",
@@ -55,7 +56,7 @@ export const NAMES: Readonly<Record<string, string>> = {
   groupchat: "The Group Chat", parking: "The Parking Space", olympics: "Team Olympics", seating: "The Seating Plan", trophy: "Trophy Shelf",
   urgent: "URGENT", voicemail: "Forty Voicemails", unsubscribe: "Unsubscribe", thread: "The Long Thread", inboxzero: "Inbox Zero", receipts: "Read Receipts",
   visor: "Golf Visor", helmet: "Old Bike Helmet", beret: "Red Beret", fleece: "Fleece Vest", robe: "Bathrobe", jacket: "Work Jacket", chinos: "Pressed Chinos", track: "Track Pants", overalls: "Overalls",
-  boat: "Boat Shoes", runners: "Running Shoes", boots: "Rubber Boots", golf: "One Golf Glove", driving: "Driving Gloves", dish: "Dish Gloves",
+  boat: "Boat Shoes", runners: "Running Shoes", boots: "Rubber Boots", golf: "One Golf Glove", driving: "Driving Gloves", work: "Work Gloves", dish: "Dish Gloves",
   dark: "Deep Pockets", mitts: "Fingerless Gloves", coat: "Green Coat", laced: "Laced Boots", flatcap: "Flat Cap",
   accounts: "Somebody from Accounts", mirror: "The Mirrored Elevator", movers: "Forty Boxes", clipboard: "The Girl with the Clipboard", voice: "The Voice in the Elevator",
   pitch: "The Elevator Pitch", leaving: "Somebody's Last Day", alarms: "Six Alarms", retired: "Retired at Forty", sleep: "The Woman Who Sells Sleep", bet: "The Bet", club: "Have You Two Met?",

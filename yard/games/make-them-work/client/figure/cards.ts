@@ -271,6 +271,19 @@ const THINGS: Readonly<Record<string, (p: Pen) => void>> = {
     p.box(16, -25, 4, 15, B, L), p.box(2, -11, 18, 4, B, L), p.rect(10, -7, 2, 5, L), p.rect(4, -2, 14, 2, L), p.disc(4, 0, 2, L), p.disc(18, 0, 2, L);
     p.poly([[3, -11], [5, -19], [7, -15], [9, -22], [12, -15], [13, -18], [14, -11]], R), p.poly([[6, -11], [7, -14], [9, -17], [11, -13], [11, -11]], Y);
   },
+  swap(p) {
+    // Two badges on their cords, each with the other one's face.
+    for (const [x, ink, who, cord] of [[-12, B, "banker", R], [12, R, "lawyer", B]] as const) {
+      p.line(x - 5, -30, x - 1, -20, cord), p.line(x + 5, -30, x + 1, -20, cord), p.line(x - 6, -30, x - 2, -20, cord), p.line(x + 6, -30, x + 2, -20, cord);
+      p.box(x - 10, -20, 20, 24, W, L), p.rect(x - 9, -19, 18, 4, ink), p.rect(x - 2, -19, 4, 1, L), head(p, who, x, 1, 15), p.rect(x - 9, 1, 18, 2, ink);
+    }
+  },
+  package(p) {
+    // What one is given to move for: two boxes, a lamp out of the upper one, and a ribbon round it as if it were a present.
+    floor(p), p.box(-20, -10, 40, 14, K, L), p.rect(-3, -9, 6, 12, K2), p.rect(-18, -4, 10, 5, W), p.rect(-17, -3, 7, 1, S2), p.rect(-17, -1, 5, 1, S2);
+    p.box(-13, -21, 28, 12, K, L), p.rect(-13, -17, 28, 2, R), p.rect(0, -20, 2, 10, R), p.poly([[1, -21], [-5, -26], [-7, -22]], R2), p.poly([[1, -21], [7, -26], [9, -22]], R);
+    p.line(13, -21, 18, -28, D), p.poly([[14, -31], [22, -28], [20, -23], [13, -27]], G2), p.rect(17, -24, 3, 2, Y);
+  },
   olympics(p) {
     for (const [x, ink, dark] of [[-15, S, S2], [0, Y, Y2], [15, O2, O]] as const) p.poly([[x - 6, -30], [x - 2, -30], [x + 2, -14], [x - 1, -13]], R), p.poly([[x + 6, -30], [x + 2, -30], [x - 2, -14], [x + 1, -13]], B), p.disc(x, -7, 7, L), p.disc(x, -7, 6, ink), p.disc(x, -7, 4, dark), p.disc(x, -7, 3, ink);
   },

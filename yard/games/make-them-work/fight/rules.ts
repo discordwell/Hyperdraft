@@ -18,7 +18,10 @@ const HELD = 10;
 const MOST_WORKS = 3000;
 /** What Doug's own work costs him for each step he is on. */
 const TIRED = 1;
-/** What it costs to have somebody of his row sit somewhere else in it, however far that is. The owner, 2026-12-29: "I'd like the option to spend energy to relocate people." */
+/**
+ * What it costs to relocate somebody: to any place in their own row, however far. The owner, 2026-12-29: "I'd like the option to spend
+ * energy to relocate people." In the room too, for one order rules both rows; whoever sits at the top there stays where he is.
+ */
 export const MOVING = 1;
 /** The day a gift is wanted back, and what it is made of. */
 export const DUE = 3;
@@ -68,6 +71,8 @@ export type Fight = {
   readonly bore?: Readonly<Record<number, number>>;
   /** Jobs done on his side this turn. */
   works: number;
+  /** How often he has relocated somebody by hand today. */
+  moved?: number;
   /** Hours his side has handed over this turn, and the most there were in one: for the page a run ends on. */
   handed?: number; biggest?: number;
   crew: Man[]; room: Man[];
@@ -112,7 +117,7 @@ export type Ev =
   | { readonly t: "pair"; readonly a: number; readonly b: number }
   | { readonly t: "sits"; readonly on: boolean }
   | { readonly t: "aim"; readonly id: number }
-  /** Somebody takes another place in his row: the `to`th from the left, once they have got up. */
+  /** Somebody takes another place in their row: the `to`th from the left, once they have got up. */
   | { readonly t: "seat"; readonly id: number; readonly to: number }
   | { readonly t: "horn" }
   /** Somebody comes into the room, down from upstairs or, with `man`, from outside. */
@@ -530,7 +535,7 @@ function deal(f: Fight, n: number, ev: Log): void {
 function morning(f: Fight, ev: Log): void {
   f.day++;
   f.energy = f.rules["energy"]! + (f.rules["keeps-energy"] === undefined ? 0 : f.energy);
-  f.works = f.handed = 0;
+  f.works = f.handed = f.moved = 0;
   f.today = [];
   f.alarm = false;
   if (f.horn !== null) f.horn.now = false;
@@ -620,11 +625,19 @@ function finish(f: Fight, night: boolean, ev: Log): void {
   morning(f, ev);
 }
 
-/** Somebody of a row takes the `to`th place in it, and the others close up. */
-export function seat(row: Man[], id: number, to: number): void {
-  const i = row.findIndex((m) => m.id === id);
+/** Somebody takes the `to`th place in their row, and the others close up. */
+export function seat(f: Pick<Fight, "crew" | "room">, id: number, to: number): void {
+  const row = f.crew.some((m) => m.id === id) ? f.crew : f.room, i = row.findIndex((m) => m.id === id);
   if (i >= 0) row.splice(to, 0, ...row.splice(i, 1));
 }
+/** What it costs him now: with the Work Gloves on the first one of a day is for nothing. */
+export const fee = (f: Pick<Fight, "moved" | "rules">): number => ((f.moved ?? 0) < (f.rules["carries"] ?? 0) ? 0 : MOVING);
+/** One of his has been relocated: with Relocation Package out they work there at once. */
+function settles(f: Fight, m: Man, ev: Log): void {
+  for (let i = f.stands.moves ?? 0; i > 0; i--) work(f, 0, m, ev);
+}
+/** After whoever goes first it is from left to right. */
+const inOrder = (f: Pick<Fight, "aim" | "room">, first: number | undefined): number[] => [...(first === undefined ? [] : [first]), ...f.room.map((m) => m.id).filter((n) => n !== first && f.aim.includes(n))];
 
 /** The hours a Job Offer takes somebody with: so many for each in his row. */
 export const offerLimit = (f: Pick<Fight, "crew">, each: number): number => each * f.crew.length;
@@ -669,9 +682,21 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
     },
     last(times) {
       const m = mine(a), to = f.crew.length - 1;
-      seat(f.crew, m.id, to);
+      seat(f, m.id, to);
       ev?.push({ t: "seat", id: m.id, to });
-      for (let i = 0; i < times; i++) work(f, 0, m, ev);
+      settles(f, m, ev);
+      again(m, times);
+    },
+    swap(times) {
+      const two = [mine(a), mine(b)] as const, at = two.map((m) => f.crew.indexOf(m));
+      two.forEach((m, i) => {
+        seat(f, m.id, at[1 - i]!);
+        ev?.push({ t: "seat", id: m.id, to: at[1 - i]! });
+      });
+      for (const m of two) {
+        settles(f, m, ev);
+        again(m, times);
+      }
     },
     sip(times) {
       const m = mine(a);
@@ -706,7 +731,8 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
       ev?.push({ t: "make", side: 0, by: 0, what: "calls", n });
       for (let i = take(f, 0, m, ev) + 1; i > 0 && f.over === null; i--) work(f, 0, m, ev);
     },
-    stand: (what, n) => void (f.stands[what] += n),
+    // A fight that was begun before there was such a card knows nothing of it.
+    stand: (what, n) => void (f.stands[what] = (f.stands[what] ?? 0) + n),
     perPeople(what, every) {
       const n = Math.floor(f.crew.length / every);
       if (what === "energy") f.energy += n;
@@ -841,7 +867,9 @@ export function takes(f: Fight, uid: string, m: Man): boolean {
   return !m.full && (use.v !== "offer" || (!isOwner(m.who) && m.top !== true && m.free <= offerLimit(f, use.each!)));
 }
 /** Whether `a` can be made to outdo `b`. */
-export const outdoes = (a: Man, b: Man): boolean => a.who !== b.who && !b.rivals.includes(a.id);
+const outdoes = (a: Man, b: Man): boolean => a.who !== b.who && !b.rivals.includes(a.id);
+/** Whether a card for two of his can be let go on `a` and then on `b`. */
+const pairs = (f: Fight, uid: string, a: Man, b: Man): boolean => (useOf(f, uid).v === "swap" ? a !== b && [a, b].some((m) => !m.asleep && !(m.who === ME && f.sits)) : outdoes(a, b));
 
 export type Do =
   | { readonly key: string; readonly kind: "end" | "overtime" | "sit" | "horn" }
@@ -878,7 +906,7 @@ export function idle(f: Fight, uid: string): Missing | null {
   return missing.includes(null) ? null : missing[0]!;
 }
 
-/** The key of having somebody of his row sit in the `to`th place of it. */
+/** The key of having somebody take the `to`th place in their row. */
 export const seatKey = (id: number, to: number): string => `seat:${id}:${to}`;
 /** Everything that can be done now. */
 export function legal(f: Fight): readonly Do[] {
@@ -892,13 +920,13 @@ export function legal(f: Fight): readonly Do[] {
       case "none": if (does(f, uid)) put(null, null); break;
       case "foe": for (const m of f.room) if (takes(f, uid, m)) put(m.id, null); break;
       case "mine": for (const m of f.crew) if (fits(f, uid, m)) put(m.id, null); break;
-      case "two": for (const a of f.crew) for (const b of f.crew) if (outdoes(a, b)) put(a.id, b.id);
+      case "two": for (const a of f.crew) for (const b of f.crew) if (pairs(f, uid, a, b)) put(a.id, b.id);
     }
   }
   out.push({ key: "sit", kind: "sit" });
   if (f.room.length > 1) for (const m of f.room) if (!m.full && m.id !== f.aim[0]) out.push({ key: `aim:${m.id}`, kind: "aim", at: m.id });
   if (f.horn?.left === true) out.push({ key: "horn", kind: "horn" });
-  if (f.energy >= MOVING) f.crew.forEach((m, i) => f.crew.forEach((_, to) => to !== i && out.push({ key: seatKey(m.id, to), kind: "seat", at: m.id, to })));
+  if (f.energy >= fee(f)) for (const row of [f.crew, f.room]) row.forEach((m, i) => m.top !== true && row.forEach((_, to) => to !== i && out.push({ key: seatKey(m.id, to), kind: "seat", at: m.id, to })));
   return out;
 }
 
@@ -922,15 +950,20 @@ export function apply(f: Fight, key: string, ev: Log = null): Fight {
       // After whoever goes first it is from left to right again. Whom he had pressed before stood second, which nothing
       // showed: the same picture gave two very different nights (two players by hand, six times, 2026-12-28).
       const at = Number(x);
-      f.aim = [at, ...f.room.map((m) => m.id).filter((n) => n !== at && f.aim.includes(n))];
+      f.aim = inOrder(f, at);
       ev?.push({ t: "aim", id: at });
       break;
     }
-    case "seat":
-      f.energy -= MOVING;
-      seat(f.crew, Number(x), Number(a));
+    case "seat": {
+      const m = f.crew.find((p) => p.id === Number(x));
+      f.energy -= fee(f);
+      f.moved = (f.moved ?? 0) + 1;
+      seat(f, Number(x), Number(a));
+      f.aim = inOrder(f, f.aim[0]);
       ev?.push({ t: "seat", id: Number(x), to: Number(a) });
+      if (m !== undefined) settles(f, m, ev);
       break;
+    }
     case "play": play(f, x!, id(a), id(b), ev);
   }
   return f;
