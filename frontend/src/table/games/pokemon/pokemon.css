@@ -416,6 +416,7 @@
   .t-table[data-game] .pk-spread.t-stuff.t-large { padding: 0; border-width: clamp(4px, calc(9 * var(--u)), 9px); }
   .pk-see { display: none; } /* nothing is hidden */
   .pk[data-tray] .pk-hand { width: calc(302 * var(--u)); --t-card-w: calc(112 * var(--u)); }
+  .pk[data-tray] .pk-hand .t-hand-card { transition: none; } /* the frame takes each there from where it lay: with a way of their own besides they ran together */
   /* What is chosen is taken where a turn is ended, as everything else is. */
   .pk-spread:not([data-stops]) .pk-spread-head .t-main:not(.pk-yes) { display: none; }
   .pk-spread[data-stops] .pk-spread-head .t-main { visibility: hidden; } /* where "None" stood its place is kept: no card slides away under the pointer */
