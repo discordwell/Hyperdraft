@@ -61,3 +61,24 @@ Not needed: somebody upstairs who touches emails, or a rarer Senior Partner. The
 
 Whose number: the fights by `think.ts` EXPERT (three days ahead, five plans); he sees the order of the draw pile, so he is better than a person. The cards by the builder's own points in every row, only the chairs change. The builder's 59 to 63 of 100 on Hard is his taste in chairs; ours for
 the same is 56 to 65. Build: work/fight ee36ebf2b0 (the bench of the threes: 9707a10e55, the same rules).
+
+## How strong each of them is, and how many it takes (29 December 2026)
+
+The same 224 fights of all four acts, with two others in the row, once with somebody and once without: how much less patience the fight costs (±4 on day 1, ±3 on day 3).
+
+| | From day 1 | From day 3 |
+|---|---|---|
+| Senior Partner | 26 | 12 |
+| Thought Leader, Chief Efficiency Officer, Biohacker | 24, 21, 20 | 8, 10, 8 |
+| Team Lead, Lawyer, Triathlete, Morning Person, Side Hustler | 19, 18, 18, 17, 16 | 6 to 9 |
+| Speaker, Brand Coach, Bryce, Intern, Run Club Captain | 15, 15, 14, 14, 14 | 3 to 6 |
+| Temp, Accountability Partner, Chief of Staff | 13, 12, 12 | 4 to 5 |
+| Networker, Junior Banker, Note Taker | 9, 9, 7 | 3 to 4 |
+
+**The first three or four decide a fight.** Won with 45 patience, by how many sit there from day 1, whoever they are: in act 3 with none 7 of 100, then 25, 70, 83, 92, 93; in act 4 with none 2, then 23,
+48, 75, 86, 94, and no more after that. By hours each one more adds more than the one before (the third 33 in three days, the eighth 97), but by then the fight is won. The row holds
+9 at its end from act 2 on, and all ten seats are taken in 3 fights of 10.
+
+Two plain people more, on top of two others, are worth 23, three 26. In the trial with people as cards (`yard/games/make-them-work/next.md`) that is what whoever takes two seats, or three, was made worth: Senior
+Partner 24, Brand Coach 23, Chief of Staff 23, Team Lead 22, Chief Efficiency Officer 21, Bryce 26. Drawn as a card on day 3 and paid for, a Chief of Staff is worth 10, a Thought Leader 6, an Intern 3 and a
+Junior Banker nothing; any other card drawn then is worth −1 to 1.

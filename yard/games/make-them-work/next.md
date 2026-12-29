@@ -54,6 +54,27 @@ The owner asked for it. Anybody goes to any place in their own row for 1 energy,
 - Nobody new to the game has tried it by hand yet. The pointer, a small lift and the last line of everybody's note say that they can be picked up; on a phone
   only the note does. If it is not found, one step in `fight/lesson.ts` is where it goes.
 
+## A trial: his people are cards (since 29 December)
+
+The owner: "place your dudes and have them fight their dudes. They do an initial draw and then your dudes come up as cards kind of." It is the variant `people`
+(`?variant=people` in the address; no page names it) and off otherwise: today's game is the same act for act. All of it stands in `fight/joins.ts` and
+`fight/joins-page.tsx`, its numbers in `TUNE`, and what whoever is higher up does there in `HIGHER_THERE` (`fight/people.ts`). The owner has not chosen yet.
+
+- No chairs and no patience for them. After a fight one of those who signed goes onto his list, or nobody. Two of them come up as a fight begins and are set down
+  for nothing on any place; the others come as he draws, for 1 energy (2 from an executive on), work as they sit down and bring him a card.
+- The row has ten seats: white collar takes one, an executive two, Bryce three. Whoever signs needs a seat too. An Intern makes room for anybody else.
+- For their seats they do more there, on both sides of a fight but Bryce: the Team Lead's two work again twice; with the Chief of Staff everybody else works again,
+  and somebody once more for each call; whom the Brand Coach raises works at once, twice; the Chief Efficiency Officer hands out two cans. With Bryce, who
+  hands over 5 hours, everybody in the row goes up a step every morning. The wiki still says what they do today.
+- How many come up at the start is the dial. One, two, three: Hard 16, 47, 70 of 100 for whoever knows it, Regular 27, 59, 68 for a first-time player. On Regular he
+  has too much patience for it: with three at the start it was 69 with 145, 59 with 115 and 44 with 90.
+- What decides (Hard, 200 runs each, the trial and in brackets the chairs): the best people and good cards 46 (45), whoever comes along 25 (8), any cards 33 (28), no
+  cards at all 44 (36). How many he owns needs no rule: with two at the most he wins 9, with three 24, five 35, eight 47, fourteen 45.
+- Open: four of five are still set down on day 1, for a fight lasts three days. To take no card at all is nearly as good as to choose well. Somebody who signs finds no seat in
+  two of three fights from act 2 on. Nobody has played it by hand yet.
+- Counted with `players/people.ts` (whole runs), `players/power.ts` (one fight with and without somebody), `players/worth.ts` (the hours of a row) and
+  `players/rows.ts` (how full it gets).
+
 ## What is open, in this order
 
 1. Whoever upstairs is the boss is full before he has done anything (F209, F210, F217, F230). All three evenings of `told.md` say it: from act 2 on three

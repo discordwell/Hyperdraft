@@ -18,7 +18,7 @@ export const VARIANT = "people";
 export const TUNE = {
   /**
    * How many of his people come up as a fight begins, and are set down for nothing that day. The one dial of the trial: on Hard one, two and three
-   * of them win about 10, 50 and 70 of 100 (29 December 2026).
+   * of them win 16, 47 and 70 of 100 (29 December 2026).
    */
   certain: 2,
   /** The seats of his row, Doug's among them, and how many somebody takes. */
