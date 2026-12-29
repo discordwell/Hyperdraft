@@ -744,6 +744,7 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
       stage.took(at, n);
       if (typeof beat.back === 'number') stage.took(beat.targets![1], beat.back);
       if (beat.falls) stage.drop(at);
+      for (const id of (beat.fells ?? []) as string[]) { stage.topples(id); el(`thing:${id}`)?.setAttribute('data-felled', ''); }
     }
     else if (beat.kind === 'burn') for (const id of beat.targets ?? []) stage.rise(id, [0xff9a30, 0xffd868, 0xff5a2a]);
     else if (beat.kind === 'frozen' && at) stage.rise(at, [0xc9f4ff, 0x8fdcf7, 0xffffff]);
@@ -772,6 +773,7 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     return () => { stage.goesOn(); stage.onFar?.(); };
   }, [stage, breaking, coming?.n]);
   useEffect(() => { if (table.lookingBack) stage?.stand(); }, [stage, table.lookingBack]);
+  useEffect(() => { if (!beat) { stage?.rights(); own.current?.querySelectorAll('[data-felled]').forEach((e) => e.removeAttribute('data-felled')); } }, [stage, beat, own]);
   const dug = (beat?.kind === 'gain' ? coming : step?.by === 'you' ? step : null) ?? null; // theirs is told in a beat, yours is there at once
   useEffect(() => {
     if (!stage || !dug || (dug.kind !== 'mine' && dug.kind !== 'work')) return;
