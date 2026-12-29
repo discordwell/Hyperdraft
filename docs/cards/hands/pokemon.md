@@ -7,6 +7,8 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - F = pokemon3-desk: knows card games, at a desk, Regular and then Hard
 - Y = pokemon3-wiki: reads the wiki first and plays to win, Hard and then Regular
 - R = pokemon3-phone: on a phone held sideways, Regular and then Hard
+- G = pokemon4-desk: knows card games, at a desk, Regular and then Hard
+- S = pokemon4-phone: on a phone held sideways, Regular and then Hard
 
 ## WRONG
 
@@ -24,6 +26,60 @@ did: rested the pointer on the second, grey ball under the button to learn what 
 expected: the note beside or under the ball
 saw: "This match: lost on Hard." across the middle of the yellow button, so that only "A" and "Hard" of it can be read
 **looked up:** with the frame's builder: the note under the last page's button
+
+### G2 WRONG: the attack Evolution evolved a second Pokémon that I had not chosen
+where: match 1, turn 2, pictures 038 to 040-2
+did: pressed the attack Evolution ("Choose up to 2 of your Benched Pokémon"), pressed my Kirlia, then the button "Evolve Kirlia"
+expected: Kirlia evolves, then I am asked for the second one, or only Kirlia evolves, because the button named only Kirlia
+saw: Kirlia became Gardevoir ex and the right one of my two Ralts became Kirlia without my being asked, and it was the other side's turn at once. When I pressed Kirlia, a small "80" had come up over that Ralts, though I had not touched it. I was not asked which Ralts
+
+### G3 WRONG: the same words come up twice, in two different little boxes
+where: match 1, the page after the end, picture 087
+did: rested the pointer on the red and white ball with the "1" under "Again on Regular"
+expected: one little box that says what the ball counts
+saw: a white box to the left "On Regular: 1 won, 0 lost." and at the same time a black box to the right with the same words, lying close over the "0"
+
+### G7 WRONG: things in the picture lie on the words and the number of the page after a lost match
+where: match 2, the page after the end, picture 143
+did: looked at the page
+expected: free words, as on the page after a won match
+saw: a green and a red scrap of paper lie behind the letters of "Look back" and "Other decks", and the folded towel begins right at the "1" of the lost matches
+
+### S3 WRONG: The red ability label on a Bench card of the back row is wider than its card, and its last letter runs over the card's edge.
+where: match 1, turn 4, picture 051
+did: nothing, my turn began with a Drakloak in the back row of my Bench
+expected: "Recon Directive" inside the card, as on the Drakloak in the front row
+saw: "Directive" stands out over the right edge of the red label and the card, against the Active card
+again (match 1, turn 9, picture 093): the greyed "Seasoned Skill" on my Ursaluna in the back row runs over the edge of its card onto Manaphy
+
+### S4 WRONG: The round "−" that takes a damage counter back lies hidden under the front row when the counters are on a card of the back row.
+where: match 1, turn 5, picture 071 (also turn 4, picture 065)
+did: Phantom Dive, three counters on Iron Hands ex in the front row and three on Raikou in the back row
+expected: a "−" at both, as Iron Hands ex has one below it
+saw: at Raikou only a thin dark arc shows over the pill "30" of Iron Hands ex; the button itself is covered
+
+### S5 WRONG: The Prize cards I take lie over the line at the top that says what happened.
+where: match 1, turn 5, picture 072-2
+did: knocked out Squawkabilly ex and Iron Hands ex with one Phantom Dive and took four Prize cards
+expected: to read the whole line at the top while the cards show
+saw: "You put 6 damage counters: 3 on Iron Hands ex (30 → 0 HP), 3 on Raikou (60 → 30 HP), and Iron Hands ex is Knocked Out": the second half of the lower line is covered by Latias ex and Crispin
+
+### S8 WRONG: My attack with Hail Blade went off "for 0" though the card showed "up to 240" and KO, and it took my whole turn.
+where: match 2, turn 4, picture 137-3
+did: pressed Hail Blade and then the big button at the lower right, without looking in between, as I had done with every attack before (Phantom Dive, Eon Blade, Moonlight Shuriken: press the attack, press the button)
+expected: the attack, or first the question which Energy to discard, since the card said "up to 240" with a red KO on it
+saw: "You strike for 0", the button stood at "Strike for 0"; the same button in the same place already ends the turn before any Energy is chosen, nothing asks whether I mean 0, and Undo no longer reaches it; on their turn they knocked Chien-Pao ex out. Part of this was my own haste.
+later (match 2, turn 5, picture 153): one press on Hail Blade already opens the choosing: the button is white then, not blue, and says "Strike for 0", a coin between the two cards says 0, and the Energy have yellow rings; the line at the top only says "Your choice" and no words tell me to press the Energy.
+
+### S9 WRONG: The red ticks on the picked Energy lie over the name of the attack.
+where: match 2, turn 5, picture 154
+did: picked four Water Energy on Chien-Pao ex for Hail Blade
+expected: to go on reading "Hail Blade 240"
+saw: "Hail" and a stump of "Blade"; the four ticks cover the rest and part of the 2 of 240
+
+(to 3) again (match 2, turn 4 and 6, pictures 136 and 160): "Concealed Cards" on Radiant Greninja in the back row runs over the right edge of its red label and its card, up to the Active card.
+
+(to 9) again (match 2, turn 6, picture 162): with five Energy picked the ticks also lie over the lower half of the 300.
 
 
 ## CANNOT TELL
@@ -48,6 +104,62 @@ did: read the text under "Against", "Charizard"
 expected: that it grows with the Prize cards I have taken; the card itself says "for each Prize card your opponent has taken"
 saw: "does more damage for each Prize card they have taken"; under "Against", "they" reads as the Charizard side
 **looked up:** with the builder of the computer's play: "each Prize card the other side has taken"
+
+### G1 CANNOT TELL: my deck's Ralts show as two cards, and only the second has "×3" on it
+where: match 1, turn 1, picture 010
+did: played Buddy-Buddy Poffin, which opened my deck to choose from
+expected: one Ralts with a count, as the two Ultra Balls in my hand are one card with "×2"
+saw: a Ralts without a number and next to it a Ralts with "×3"; I cannot tell whether three or four are in the deck
+added (picture 012): I ticked one Ralts and the number on the other went down to "×2", so it had been three in all.
+
+### G4 CANNOT TELL: the two balls with "1" and "0" have no words
+where: match 1, the page after the end, picture 086
+did: looked at the page
+expected: a word next to a number
+saw: a closed ball "1" and a grey open ball "0"; only the pointer resting there told me they are matches won and lost
+
+### G5 CANNOT TELL: Electric Generator did nothing, and I did not see which five cards it had looked at
+where: match 2, turn 1, pictures 099 and 100
+did: played Electric Generator ("Look at the top 5 cards of your deck and attach up to 2 Basic Lightning Energy cards you find there")
+expected: to be shown the five cards, or a line that stays and says that no Energy was among them
+saw: no five cards; a line fading out behind the card "...k your deck: nothin...", and in "What happened" only "You play Electric Generator" without the result
+
+### G6 CANNOT TELL: choosing a new Active Pokémon in the middle of their turn looks the same as after it
+where: match 2, turn 7, picture 142
+did: my Miraidon ex had been knocked out by Dusclops, before their attack; I chose another Miraidon ex at "Choose your new Active Pokémon."
+expected: my own turn next, as every time before when I had been asked this (picture 040, 080, 108, 118)
+saw: they went on and attacked the one I had just sent in, and I had lost. Nothing in the question said that they had not attacked yet; their attack read "180+" and not the number it would do. (No choice would have saved me: all of mine had 280 HP or less and it did 330.)
+
+### G8 CANNOT TELL: two lines about Prize cards stand under one event and do not say whose they are
+where: match 2, looking back after the end, picture 144
+did: opened "Look back" and read "What happened"
+expected: to read who took which Prize cards
+saw: under "They use Cursed Blast on Miraidon ex ..." the lines "2 Prize cards taken, 1 left" and "1 Prize card taken, 1 left"; the first is theirs and the second mine, which I only know from the counts at the top
+
+### S1 CANNOT TELL: The row to discard from shows each card on its own and also a ×2 on the last of the same cards, so it reads as more cards than I hold.
+where: match 1, turn 1, picture 013
+did: played Ultra Ball, which asks "Ultra Ball: discard 2"
+expected: two Ultra Balls and two Night Stretchers, as the hand had them on one pile with ×3 and ×2
+saw: one Ultra Ball without a number beside one with "×2", one Night Stretcher without a number beside one with "×2"; that could be three of each
+later (picture 014): once one of each is picked the ×2 goes away, so it counts those still to be picked, the shown ones included: two of each.
+
+### S2 CANNOT TELL: Big question marks lie on my other hand cards while Iono is picked, and nothing says what they mean.
+where: match 1, turn 2, picture 026
+did: pressed Iono in the hand
+expected: a sign that these cards go to the bottom of my deck, as the card says
+saw: a white "?" on Crispin, Fire Energy and Psychic Energy, and a pale card back with "×6" at the end of the hand
+
+### S6 CANNOT TELL: When a retreat costs one Energy a box with two bare Energy signs opens, without a word saying that the one I press is thrown away.
+where: match 1, turn 6, picture 077
+did: pulled the Active Dragapult ex (Fire, Psychic, Fire) onto the Dragapult ex on the Bench
+expected: a line such as the other boxes have, "discard 1"
+saw: a white box with a Fire sign and a Psychic sign, and "1" beside a colorless sign over the arrows at the right; the box covers two Bench Pokémon and part of the attacks
+
+### S7 CANNOT TELL: A Bench Pokémon I tick for Moonlight Shuriken shows neither a loss nor a word that it is protected.
+where: match 2, turn 3, picture 128
+did: ticked Manaphy (Active) and Ralts (Bench, 70 HP); the line says "Moonlight Shuriken: 90 damage to 2 of their Pokémon"
+expected: Ralts to go to 0 like Manaphy, or a sign on it that it takes nothing
+saw: Ralts can be chosen and gets its tick, but its 70 stays without a red number; only by knowing Manaphy's Wave Veil do I see why
 
 
 ## UNFINISHED
@@ -358,7 +470,7 @@ where: tutorial, turn 1, picture 011
 did: pressed the red Ability "Tandem Unit"
 expected: four cards to choose from
 saw: Iron Hands ex, an empty yellow box, Miraidon ex, an empty yellow box; at the next look (012) the pictures were there
-**looked up:** mended with the landing after 9de8b8806f: the pictures of both decks are fetched by turns, so the first tray has its own
+**looked up:** mended in cc18f90b95: the pictures of both decks are fetched by turns, so the first tray has its own
 
 ### ~~Y3 WRONG: the large card that comes up when I rest on a card lies over the tutorial's sentence~~
 where: tutorial, turn 1, picture 012
@@ -607,6 +719,52 @@ Again in match 2, turn 8, picture 147: "Energy Switch: move which Energy?" cover
 - Turns in which there was nothing to decide: none.
 - My best turn: turn 3. Thwackey fetched Boss's Orders, it pulled up Bloodmoon Ursaluna ex with 60 HP left, Dipplin's first attack knocked it out for two Prize cards, and the second did 100 to Dragapult ex. It needed Festival Grounds in play, five on the Bench, and the 200 damage of the turn before.
 - Their best turn: turn 4. A new Dragapult ex attacked with Phantom Dive for 200 and put its 6 damage counters on Goldeen: two Knock Outs in one attack, after my hand had gone from six cards to two. It needed the second Dragapult ex ready on the Bench with one Energy on it.
+
+### G
+
+# Match 1
+Strength: Regular. My deck Gardevoir, theirs Dragapult. They went first.
+Won, 6 Prize cards to 4, in the page's turn 6 (five turns of mine with something to do after the first).
+What it asked of me: get energy into the discard pile, count damage counters on Drifloon exactly (11 for a Dragapult ex of 320), keep damaged Pokémon out of reach of the 60 on the Bench, and keep one card that pulls a weak ex forward.
+Beginning: seven good cards but no Energy. Lowest: turn 5, 4 Prize cards to go against their 3, my Active Gardevoir ex at 70 of 310, three Dragapult ex of theirs seen by then. End: 2 to 2 before my last attack, Gardevoir ex 250 HP, another on the Bench.
+I knew how it would end from turn 5 on: Boss's Orders was drawn, Latias ex was brought down to 180 HP by Munkidori, and Gardevoir ex does 190. It could still have gone wrong if they had made me shuffle my hand away. At the start of turn 6 the card was still there.
+Card I did not want by then: Buddy-Buddy Poffin (two more in the deck, no Basic left that it could fetch), and the third Gardevoir ex on turn 3, when I had no Kirlia free for it.
+Turns with nothing to decide: none after the first; the first was two Poffins and the end of the turn, because I held no Energy.
+Best turn of mine: turn 2. Arven fetched Secret Box and Technical Machine: Evolution, Secret Box fetched Ultra Ball, Bravery Charm, Boss's Orders and Artazon, Ultra Ball fetched Kirlia, Kirlia drew two, Earthen Vessel fetched two Energy, and Evolution made a Gardevoir ex and another Kirlia. It needed three Ralts on the Bench, Arven and one Energy in hand. Next to it turn 5: Drifloon with Bravery Charm took four Energy (110 damage on it) and did 330 to a fresh Dragapult ex.
+Best turn of theirs: turn 5. Iono took my hand down to four, Dragapult ex with Sparkling Crystal did 200 to Gardevoir ex with only one Energy on it, and the 60 on the Bench knocked out Mimikyu. It needed the Crystal put on a Drakloak on turn 2.
+
+# Match 2
+Strength: Hard. My deck Miraidon, theirs Charizard. They went first.
+Lost, 5 Prize cards to 6, in turn 7, in the middle of their turn. I had Arven in my hand for the card that would have pulled a Charmeleon forward for my last Prize card.
+What it asked of me: bring enough Energy to Pokémon on the Bench (a Generator does not reach the Active one), reckon Charizard ex's damage, which rises by 30 with each Prize card I take, choose who stands in front when they strike, and count what is left with 40 HP on my Bench.
+Beginning: Miraidon ex as my only Basic, a good hand, my first Electric Generator found nothing. Lowest: after turn 4 of theirs, 6 to 3 against me, one Iron Hands ex with four Energy. End: one Prize card each, Iron Hands ex with 280 HP and four Energy still on the Bench.
+From which turn on I knew: not before the last one. After my turn 6 (2 left against 3) I thought I would win next turn; it was over when Counter Catcher and Dusclops came in the same turn, because two of my Pokémon could then fall in it.
+Card I did not want by then: Nest Ball and the spare Pokémon ex (Squawkabilly ex, a third Iron Hands ex, a third Miraidon ex): my Bench was full and each one more was two Prize cards for them. Bravery Charm did not save anybody from 300.
+Turns with nothing to decide: none.
+Best turn of mine: turn 4. Fezandipiti ex drew three because Latias ex had fallen, Arven fetched Energy Switch, one Energy went from Iron Hands ex to Miraidon ex, one came from hand, and Photon Blaster (220) knocked out the Charizard ex that Iron Hands ex had brought down to 170 the turn before. Turn 6 beside it: Electric Generator found two Energy, Boss's Orders brought Duskull forward, Iron Hands ex took two Prize cards for it.
+Best turn of theirs: turn 7. Arven for Counter Catcher, Ultra Ball for Dusclops, Counter Catcher pulled my Miraidon ex with 30 HP forward, Cursed Blast knocked it out for two Prize cards, and the attack of 330 took the last one from whatever I sent in. It needed me to be ahead in Prize cards (2 against 3), a Duskull on the Bench since earlier, and a damaged Pokémon ex on mine.
+
+### S
+
+## Match 1
+Regular. My deck Dragapult, the other side's Miraidon. Won, 6 Prize cards to 5, in turn 9.
+- What it asked of me: to get Dreepy up to Dragapult ex while they already had three Pokémon ex down; to shut Iron Thorns ex out of the Active Spot, since it switches off Abilities; to split six damage counters; to get rid of Battle Cage, which stops those counters; and at the end to have a third attacker ready after both Dragapult ex were worn down.
+- How I stood: at the beginning one Dreepy, alone. At my lowest in turn 7 to 9: their Iono left me one card, both Dragapult ex had 100 HP and were knocked out one after the other, 1 Prize card left on each side. At the end Latias ex in front with full HP.
+- From when I knew: turn 8. Iron Thorns ex would be left on 80 HP, Latias ex had two of its three Energy, and the third was in my hand.
+- The card I did not want by then: Buddy-Buddy Poffin and Rare Candy, from turn 4 on; no Dreepy was left to fetch or evolve.
+- Turns with nothing to decide: none quite; in turn 9 there was only one thing to do.
+- My best turn: turn 5. Boss's Orders brought Squawkabilly ex (160 HP) in front, Phantom Dive knocked it out, and three of its counters knocked out Iron Hands ex on the Bench: 4 Prize cards. It needed Iron Hands ex on 30 HP from the turn before, Boss's Orders just drawn, and no Battle Cage in play (I had put Artazon over it).
+- Their best turn: turn 7. Switch brought the charged Miraidon ex back, Battle Cage came down, Iono cut me from about ten cards to one, and Photon Blaster took 220 from the fresh Dragapult ex. It needed all three cards in one hand, and it took the last Prize card out of my reach for two turns.
+
+## Match 2
+Hard. My deck Chien-Pao, the other side's Gardevoir. Won, 6 Prize cards to 3, in turn 6.
+- What it asked of me: to get Baxcalibur down early so that I could attach any number of Water Energy; to get round Mimikyu, whose Safeguard stops damage from my Pokémon ex, and round Manaphy, which shields their Bench; to count how many Energy a knockout costs at 60 damage each, and to get them back out of the discard pile.
+- How I stood: at the beginning Radiant Greninja in front, two Frigibax on the Bench, three Water Energy and Iron Bundle in hand. At my lowest at the start of turn 5: a whole attack gone for 0 (point 8), one Chien-Pao ex lost, 4 Prize cards left on each side, one Energy on the Active. At the end a fresh Chien-Pao ex with 220 HP.
+- From when I knew: the start of turn 6. Gardevoir ex stood in front with 250 HP, I had 2 Prize cards left, and Superior Energy Retrieval in hand plus the Energy on Greninja made the five I needed.
+- The card I did not want by then: Buddy-Buddy Poffin and Rare Candy from turn 4 on; my Bench was full or had nothing left to evolve. I threw them away to pay for other cards.
+- Turns with nothing to decide: none.
+- My best turn: turn 5. Shivery Chill, Concealed Cards and Superior Energy Retrieval brought five Water Energy into my hand after one had been discarded, a second Baxcalibur came down through Ultra Ball, and Hail Blade for 240 knocked out Gardevoir ex with exactly its 240 HP: 2 Prize cards. It needed Baxcalibur in play, Energy in the discard pile and spare cards to throw away. The second Baxcalibur mattered: they knocked out the first one in the next turn.
+- Their best turn: turn 5. Munkidori moved 30 damage from Gardevoir ex onto Chien-Pao ex, which left it on 190 HP, a second Gardevoir ex came down, Gardevoir ex went in front with three Psychic Energy, and Miracle Force did exactly 190: 2 Prize cards. It needed Psychic Energy in the discard pile, Darkness Energy on Munkidori, and my attack for 0 the turn before, which had left Munkidori standing.
 
 # The first round, 27 and 28 December 2026
 

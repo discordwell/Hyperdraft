@@ -26,15 +26,15 @@ const wordsJob = (l: Layout, text: string, mood: Mood): Job => ({ what: 'words',
 const plainJob = (l: Layout, of: 'pane' | 'bar', mood: Mood, did = true): Job =>
   ({ what: 'plain', of, mood, w: sizesOf(l)[of][0], h: sizesOf(l)[of][1], k: scaleOf(l) * grownOf(l), at: of === 'bar' || l.phone ? [] : did ? [159, 515] : [515] });
 
-/** The small pane that is let down under the other two when the turn that cost the match is known: it hangs where nothing else does, so nothing moves for it. */
-const costJob = (l: Layout, mood: Mood): Job => ({ what: 'plain', of: 'pane', mood, w: sizesOf(l).cost[0], h: sizesOf(l).cost[1], k: scaleOf(l) * grownOf(l), at: [] });
+/** The small pane that is let down under the other two when the turn that cost the match is known: it hangs where nothing else does, so nothing moves for it. It is made of what is pressed here. */
+const costJob = (l: Layout, mood: Mood): Job => ({ what: 'plain', of: 'key', mood, w: sizesOf(l).cost[0], h: sizesOf(l).cost[1], k: scaleOf(l) * grownOf(l), at: [] });
 
 /** While the hero falls, so that the words stand there when they are due. */
 export function cutAhead(steps: readonly Step<Hearthstone>[]): void {
   const last = steps[steps.length - 1]?.board, box = document.querySelector('.hs');
   if (!last || !box?.clientWidth || (last.you.life > 0 && last.foe.life > 0)) return; // somebody gave up
   const l = layout(box.clientWidth, box.clientHeight), mood = moodOf(last.you.life > 0);
-  for (const job of [wordsJob(l, `You ${mood}`, mood), plainJob(l, 'pane', mood), plainJob(l, 'bar', mood)]) void bake(job);
+  for (const job of [wordsJob(l, `You ${mood}`, mood), plainJob(l, 'pane', mood), plainJob(l, 'bar', mood), ...(mood === 'lost' ? [costJob(l, mood)] : [])]) void bake(job);
 }
 
 /** What decided it; after a match somebody gave up, or nobody won, the last thing that was done. */

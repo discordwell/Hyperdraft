@@ -7,6 +7,8 @@ export interface Unsure {
   unsure: true;
   /** One of the cards of a pile that may lie there or not: how many they are is unsure too. */
   maybe?: true;
+  /** A card that nobody has seen (it comes off a deck): it is none of those that lay there before. */
+  new?: true;
 }
 export const isUnsure = (v: unknown): v is Unsure => typeof v === 'object' && v !== null && (v as Unsure).unsure === true;
 /** The one that stands in every forecast the page is given: drawn as text it reads "?", in a board that never thought of it too. A plain
@@ -15,10 +17,10 @@ const drawn = (it: Unsure): Unsure => Object.defineProperties(it, {
   [Symbol.iterator]: { value: function* () { yield '?'; } }, // React draws what it can walk through
   toString: { value: () => '?' },
 });
-const UNSURE = drawn({ unsure: true }), MAYBE = drawn({ unsure: true, maybe: true });
+const UNSURE = drawn({ unsure: true }), MAYBE = drawn({ unsure: true, maybe: true }), NEW = drawn({ unsure: true, new: true });
 /** A forecast fresh from the server, with that one in every place where something hidden decides. */
 export function drawable<T>(told: T): T {
-  if (isUnsure(told)) return (told.maybe ? MAYBE : UNSURE) as T;
+  if (isUnsure(told)) return (told.maybe ? MAYBE : told.new ? NEW : UNSURE) as T;
   if (typeof told === 'object' && told !== null) for (const [key, value] of Object.entries(told)) if (typeof value === 'object') (told as Record<string, unknown>)[key] = drawable(value);
   return told;
 }

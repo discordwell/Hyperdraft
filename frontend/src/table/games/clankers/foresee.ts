@@ -15,6 +15,8 @@ export interface Foreseen {
   part: ReadonlyMap<string, number>;
   /** Parts that come off. */
   lost: ReadonlySet<string>;
+  /** Parts that leave their robot whole: a drone that climbs down, a gun that is moved to another one. */
+  goes: ReadonlySet<string>;
   /** What is left of a workshop; of one that is lost, below nothing, by how much. */
   shop: Partial<Record<Who, unknown>>;
   /** What is left in the machines that run dry. */
@@ -32,17 +34,17 @@ const robotsOf = (board: Clankers): string[] => [...board.you.robots, ...board.f
 const DANGER = 14;
 
 /** Once it is over nothing lies ahead, however the last fight stood when somebody gave up in it. */
-export const NOTHING: Foreseen = { body: new Map(), power: new Map(), part: new Map(), lost: new Set(), shop: {}, water: new Map(), attack: null, if: {} };
+export const NOTHING: Foreseen = { body: new Map(), power: new Map(), part: new Map(), lost: new Set(), goes: new Set(), shop: {}, water: new Map(), attack: null, if: {} };
 
 /** A match begun before 23 December 2026 may stand on a board that does not say it. */
 const atTheEnd = (attack: Attack): number => attack.workshop_at_the_end_of_the_turn ?? attack.workshop_after;
 
 export function foresee(board: Clankers, preview: Preview | null): Foreseen {
   const then = (preview?.board as Clankers | undefined) ?? board;
-  const body = new Map<string, unknown>(), power = new Map<string, unknown>(), part = new Map<string, number>(), lost = new Set<string>();
+  const body = new Map<string, unknown>(), power = new Map<string, unknown>(), part = new Map<string, number>(), lost = new Set<string>(), goes = new Set<string>();
   const shop: Foreseen['shop'] = {};
   if (then !== board) {
-    const still = new Set(robotsOf(then));
+    const still = new Set(robotsOf(then)), whole = new Set([...still].flatMap((id) => [id, ...(then.cards[id] as Robot | undefined)?.parts ?? []]));
     for (const id of robotsOf(board)) {
       const was = board.cards[id] as Robot, is = then.cards[id] as Robot | undefined;
       if (!still.has(id) || !is || isUnsure(is)) {
@@ -58,7 +60,7 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
       if (Array.isArray(is.parts)) {
         for (const p of was.parts) {
           const left = then.cards[p]?.body;
-          if (!is.parts.includes(p)) lost.add(p);
+          if (!is.parts.includes(p)) (whole.has(p) ? goes : lost).add(p); // a cracked shield stood over a drone that only climbed down (2026-12-29)
           else if (typeof left === 'number' && left < (board.cards[p]?.body ?? 0)) part.set(p, left);
         }
       }
@@ -94,5 +96,5 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
   }
   // Three parts came off, and nothing said beforehand whether that takes anything off the workshop of who attacked (a new player, 2026-12-28).
   if (attack && shop[attack.by] === undefined && typeof attack.own_workshop_after === 'number' && attack.own_workshop_after !== board[attack.by].workshop) shop[attack.by] = attack.own_workshop_after;
-  return { body, power, part, lost, shop, water: new Map(Object.entries(attack?.water_after ?? {})), attack, if: conditions };
+  return { body, power, part, lost, goes, shop, water: new Map(Object.entries(attack?.water_after ?? {})), attack, if: conditions };
 }

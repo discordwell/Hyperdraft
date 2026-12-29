@@ -295,6 +295,35 @@ it('the last Energy that is discarded for an attack tells the attack, and counte
   expect(game.tell!(step({ by: 'you', label: '1 damage counter', targets: [foe], beats: [{ kind: 'counters', on: foe, n: 10, left: 40 }] }, board(40)), board(50, asks))).toBe('puts 3 damage counters: 3 on Charmander (70\u00a0→\u00a040\u00a0HP)');
 });
 
+// "Strike for 0" lay where "Hail Blade" had just been pressed, and the next press gave the whole turn away (2026-12-29). So does whatever may be left with nothing chosen.
+it.each([['Hail Blade', 'Strike for 0'], ['Evolution', 'None'], ['Motivate', 'Nobody']])('%s: "%s" with nothing chosen asks once before it is done', async (source, word) => {
+  const [energy] = (cards[me] as unknown as { energy: { id: string }[] }).energy, blade = source === 'Hail Blade', on = blade ? energy.id : benched;
+  await sit('fight', {
+    board: { ask: { ...ASK, words: `${source}: which?`, source, where: blade ? 'energy' : 'play', options: [on], may_stop: word, ...(blade && { lay: { many: 1, of: { [on]: [on] }, harm: [0, 60] } }) } },
+    moves: [pick(on, 'Choose it'), { ...END, id: 'stop', kind: 'stop', label: word }],
+  });
+  await waitFor(() => expect(big()?.textContent).toBe(word));
+  fireEvent.click(big()!);
+  await screen.findByText('Nothing is chosen. Press again if you mean it.');
+  fireEvent.click(big()!); // the second of a double click
+  await only();
+  ahead += 1000;
+  fireEvent.click(big()!);
+  await makes('stop');
+});
+
+it.each(['mouse', 'touch'])('Hail Blade goes off with the Energy that is chosen, at the first press (%s)', async (by) => {
+  const [energy] = (cards[me] as unknown as { energy: { id: string }[] }).energy;
+  await sit('fight', {
+    board: { ask: { ...ASK, words: 'Hail Blade: which?', source: 'Hail Blade', where: 'energy', options: [energy.id], may_stop: 'Strike for 0', lay: { many: 1, of: { [energy.id]: [energy.id] }, harm: [0, 60] } } },
+    moves: [pick(energy.id, 'Choose it'), { ...END, id: 'stop', kind: 'stop', label: 'Strike for 0' }],
+  });
+  press($(`.pk-beads [data-thing="${energy.id}"]`), by);
+  await waitFor(() => expect(big()?.textContent).toBe('Strike for 60'));
+  fireEvent.click(big()!);
+  await makes(`pick|${energy.id}`);
+});
+
 // Festival Lead: between its two attacks Energy and Supporter stood in full colour, though nothing but the second attack was left (2026-12-29).
 it.each([[false, 0], [true, 4]])('the signs of what a turn allows are grey between two attacks: %s', async (second, grey) => {
   await sit('fight', { board: { second_attack: second, you: { ...fight.you, energy_attached_this_turn: false, supporter_played_this_turn: false, stadium_played_this_turn: false, retreated_this_turn: false } } });

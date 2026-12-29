@@ -95,6 +95,7 @@ IS_SO: list[tuple[str, Callable[[Over], bool]]] = [
     (r"wins for sure", lambda o: all(all(w for *_, w in o.board["bets"][m.source]["rivals"]) for m in o.lit)),
     (r"None of your cats can win", lambda o: not any((o.board["marks"].get(m.source) or {}).get("wins") for m in o.open)),
     (r"their Bed is gone", lambda o: not any(o.board["cards"][s["piece"]]["name"] == "Bed" for s in o.board["foe"]["base"] if s["piece"])),
+    (r"ready to fight alone", lambda o: all(m.source in b["you"]["robots"] and b["cards"][m.source]["ready"] for m in o.lit for b in [o.after(m)])),
     (r"none of theirs can block|nobody can block", lambda o: all(o.board["cards"][i].get("tapped") for i in o.board["foe"]["creatures"])),
 ]
 

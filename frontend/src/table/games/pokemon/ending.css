@@ -61,6 +61,7 @@
 .pk-final[data-painted] .pk-final-says { isolation: isolate; }
 .pk-final[data-painted] .pk-final-says::before { content: ''; position: absolute; z-index: -1; inset: 22% -9% -14%; background: radial-gradient(closest-side, rgb(9 18 52 / .74), rgb(9 18 52 / .5) 55%, transparent); } /* the crowd and the lines of the floor lay through the words */
 .pk-final[data-painted=wide][data-mood=lost] .pk-final-ways { bottom: calc(140 * var(--u)); } /* above what lies on the bench */
+.pk-final[data-painted=wide][data-mood=lost] .pk-final-record { top: auto; bottom: calc(100% + 14 * var(--u)); } /* under the button it lay on the towel */
 .pk-final-paper { inset: 0; overflow: clip; pointer-events: none; }
 .pk-final-paper i { position: absolute; left: var(--x); top: -40px; width: calc(max(9px, 15 * var(--u)) * var(--s)); height: calc(max(13px, 23 * var(--u)) * var(--s)); border-radius: 2px; background: var(--colour); animation: pk-paper var(--ms) var(--late) linear infinite; }
 

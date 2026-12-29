@@ -364,11 +364,13 @@
 .t-table[data-game=depths] .t-seat-words { text-shadow: 0 1px 4px rgb(3 18 26 / .9); }
 
 .t-table[data-game=depths] :is(.t-door, .t-sheet) .t-button { font: 400 23px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; }
-.t-table[data-game=depths] .t-door .t-start { font-size: 36px; transition: filter .15s, translate .15s; }
-/* The first is found first, in a blurred picture too: a brass plate, as the one that plays again. Two equal red blocks asked somebody new how hard a game is that he does not know (2026-12-29). */
-.t-table[data-game=depths] .t-door .t-ways > .t-start:first-child { min-width: 240px; color: #1f1605; background: linear-gradient(100deg, transparent 30%, rgb(255 246 214 / .5) 42%, transparent 56%), linear-gradient(#e9c981, #cda253 35%, #8d6829); box-shadow: 0 0 0 2px #2a1b07, inset 0 1px 0 #fff0c4, inset 0 -2px 3px #6d4c19, 0 6px 16px rgb(2 12 18 / .6); }
-.t-table[data-game=depths] .t-door .t-ways > .t-start:not(:first-child) { min-width: 0; font-size: 27px; color: #fff4dc; background: rgb(9 38 48 / .78); box-shadow: inset 0 0 0 2px rgb(239 214 160 / .55); }
+.t-table[data-game=depths] .t-door .t-start { transition: filter .15s, translate .15s; }
+/* The first is found first, in a blurred picture too: a brass plate, as the one that plays again. */
+.t-table[data-game=depths] .t-door .t-start[data-first] { font-size: 50px; color: #1f1605; background: linear-gradient(100deg, transparent 30%, rgb(255 246 214 / .5) 42%, transparent 56%), linear-gradient(#e9c981, #cda253 35%, #8d6829); box-shadow: 0 0 0 2px #2a1b07, inset 0 1px 0 #fff0c4, inset 0 -2px 3px #6d4c19, 0 6px 16px rgb(2 12 18 / .6); }
+.t-table[data-game=depths] .t-door .t-start[data-second] { font-size: 31px; color: #fff4dc; background: rgb(9 38 48 / .78); box-shadow: inset 0 0 0 2px rgb(239 214 160 / .55); }
 .t-table[data-game=depths] .t-door .t-start:not(:disabled):hover { filter: brightness(1.16); translate: 0 -2px; }
+@media (max-height: 880px) { .t-table[data-game=depths] .t-door .t-start[data-first] { font-size: 42px; } }
+@media (max-width: 700px), (max-height: 500px) { .t-table[data-game=depths] .t-door .t-start[data-first] { font-size: 40px; } .t-table[data-game=depths] .t-door .t-start[data-first]:has(> .t-record-on) { font-size: 35px; } .t-table[data-game=depths] .t-door .t-start[data-second] { font-size: 28px; } }
 .t-table[data-game=depths] .t-seat-deck > span { font: 400 17px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .02em; }
 
 .t-table[data-game=depths] .t-over > :is(h1, h2) { font: 400 58px/1 var(--dp-face); text-transform: uppercase; }

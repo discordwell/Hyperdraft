@@ -123,7 +123,7 @@ function holdsUnsure(board: Board, path: string): boolean {
     if (typeof here !== 'object' || here === null) return false;
     here = (here as Record<string, unknown>)[key];
   }
-  return isUnsure(here) || (Array.isArray(here) && here.some(isUnsure));
+  return isUnsure(here) || (Array.isArray(here) && here.some((card) => isUnsure(card) && !card.new)); // a new card off the deck is not the one that has gone: "?" lay on the whole hand while Iono was held (Pokémon, 2026-12-29)
 }
 
 /** It goes back to a hand or a deck, or away altogether: what it is there says nothing of a change to it here. */

@@ -114,7 +114,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       const cloth = whom ? coloursOf(struck?.querySelector<HTMLCanvasElement>('.ty-on')) : WOOL[to === board.you.id ? 'you' : 'foe'], size = whom ? Math.min(1.3, 0.42 + n * 0.1) * Math.min(1.2, b.w / 190) : Math.min(((ends ? 1.7 : Math.min(1.5, 0.42 + weightOf(all, had) * 0.11)) * b.w) / 250, (b.h * (wide > 700 ? CLOTH : 0.9)) / 80 /* it is a hole in the banner, and no larger */);
       if (whom) out.push({ mark: null, x, y, dx: -dx, dy: -dy, n, size: Math.min(1.5, 0.78 + n * 0.09), late: lands, flew: 0 });
       if (!beside && !still()) { // several at one life are one blow to it: the hardest leaves its mark
-        if (mark === 'fire') burns({ mark: null, x, y, dx: -dx, dy: -dy, n: null, size, late: lands, flew: lands - wind }, 104 * size);
+        if (mark === 'fire') burns({ mark: null, x, y, dx: -dx, dy: -dy, n: null, size, late: lands, flew: lands - wind }, 104 * (ends ? Math.min(0.75, size) : size), undefined, ends ? 240 : undefined /* one sees the banner tear */);
         else if (way === 'stand' && a && FLIES.includes(mark)) bits.current?.add([{ ...sewn(a.x, a.y, { dx, dy, high: 26 }, lands - wind, coloursOf(el(`thing:${from}`)?.querySelector<HTMLCanvasElement>('.ty-on'))[1], 4 + size * 2.5), after: wind }]);
         if (!ends) bits.current?.add(gash({ on: struck?.querySelector('.ty-lift, .ty-pole'), x, y, dx, dy, size, mark, wool: cloth, after: lands })); // the last one tears the banner itself
       }
@@ -128,6 +128,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
         const met = hits.some(([other, back], i) => other === to && back === from && i < hits.findIndex(([f]) => f === from)), near = met ? 0.16 : Math.max(0.25, 1 - (a.h * 0.3 + (whom ? b.h * 0.26 : b.w * 0.2)) / far);
         const goes = motion(way, dx * near, dy * near, clock), time = { duration: over, composite: 'add' as const };
         body.querySelector<HTMLElement>('.ty-lift')?.animate(goes.map((k) => ({ ...k, transform: String(k.transform).replace(/([-\d.]+)px/g, (_, px: string) => `${Number(px) / grow}px`) })), time);
+        if (!whom) table?.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(from)}"]`)?.animate([{ opacity: 1 }, { opacity: 0, offset: lands / over * 0.8 }, { opacity: 0, offset: felt / over }, { opacity: 1 }], { duration: over }); // it lay on the number it changes
         table?.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(from)}"]`)?.animate(goes.map((k) => ({ ...k, transform: String(k.transform).replace(/ rotate.*/, '') })), time);
         body.setAttribute('data-strikes', '');
         setTimeout(() => body.removeAttribute('data-strikes'), last ? beatMs : over);

@@ -221,7 +221,7 @@ export function neededOf({ keys, el }: Pick<Play, 'keys' | 'el'>, board: Element
   const signs = [...board.querySelectorAll<HTMLElement>('[data-say], [title], .t-stat')].filter((e) => !e.closest('[data-thing], [data-place]') && e.offsetWidth * e.offsetHeight < SIGN);
   const mine = keys().filter((key) => key.startsWith('stat:you.')).map(el);
   return [...new Set([...board.querySelectorAll<HTMLElement>('[data-can=spot], [data-weighed], .t-controls > *'), ...mine, ...signs])].flatMap((e) => {
-    const r = e && !e.closest('[data-hand]') ? e.getBoundingClientRect() : null;
+    const r = e && !e.closest('[data-hand]') ? (e.querySelector(':scope > [data-core]') ?? e).getBoundingClientRect() : null; // of a place that is larger than what one needs to see of it (`data-core`)
     return r?.width ? { left: r.left - FREE, top: r.top - FREE, width: r.width + 2 * FREE, height: r.height + 2 * FREE } : [];
   });
 }
