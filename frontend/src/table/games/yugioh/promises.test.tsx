@@ -150,7 +150,7 @@ it('a card of the hand shows its back until its painting is here, and then its f
   const { container } = on(courtOf(1728, 894), <HandCard id="golem" />, { card: () => ({ ...HERO, art: 'ygo/102380.jpg', atk: 3000 }), table: { yours: false, moves: [] } }), seen = () => [!!container.querySelector('.yg-spiral'), !!container.querySelector('img'), container.textContent];
   expect(seen()).toEqual([true, false, '']);
   await act(async () => here());
-  expect(seen()).toEqual([false, true, '3000']);
+  expect(seen()).toEqual([false, true, `3000${HERO.name}`]);
   delete (HTMLImageElement.prototype as Partial<HTMLImageElement>).decode;
 });
 

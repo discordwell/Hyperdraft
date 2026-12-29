@@ -59,7 +59,7 @@
 /* What they play is held up between their flags and whoever stands there, not over a life. */
 @media (min-width: 700px) { .t-table[data-game=mtg] .t-announce-card { left: 13.8vw; } }
 /* What they play is held up as the strip of cloth it is on the table; its words hang under it. */
-.ty-shown { display: none; } :is(.t-announce-card, .t-goes-on) .ty-shown { display: block; } :is(.t-announce-card, .t-goes-on) .ty-shown ~ .mx-face { display: none; } /* held up, and on its way from there */
+.ty-shown { display: none; } :is(.t-announce-card, .t-goes-on) .ty-shown { display: block; } :is(.t-announce-card, .t-goes-on) .ty-shown ~ .ty-face { display: none; } /* held up, and on its way from there: its words stand under it */
 .ty-shown .ty-face-in { --rim: #d9a392; box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.2cqw var(--gold, #dcb25c), 0 5cqw 11cqw #0d061366; } .ty-shown .ty-face .mx-cost { left: auto; right: -2cqw; }
 .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) .t-announce-words { margin: 12px -16px 0; padding: 10px 14px 13px; border: 3px solid #21172a; border-radius: 10px; }
 /* On a phone beside it: also while it hangs there and waits for what comes of it (`mx-hangs`, as wide as the cloth alone). */
@@ -196,6 +196,18 @@
 /* What it can do, as the signs say it on the table: over its numbers, at the edge that the next card in a hand leaves in view. */
 .ty-keys { position: absolute; left: -3cqw; bottom: 52cqw; display: flex; flex-direction: column-reverse; gap: 2.4cqw; } .ty-keys i { display: grid; place-items: center; width: 17cqw; height: 17cqw; border-radius: 50%; background: #21172a; color: #f3e8cc; box-shadow: 0 0 0 1.2cqw #dcb25c; } .ty-keys svg { width: 70%; height: 70%; }
 .ty-item:has(.ty-ability) .ty-keys { display: none; }
+/* Looked at closely: the same strip, wider, with all of its painting (626 by 457) and its words. */
+.ty-whole { aspect-ratio: auto; }
+.ty-whole .ty-face-in { display: grid; justify-items: center; height: auto; padding: 72.5cqw 3cqw 3cqw; border-radius: 4cqw; box-shadow: 0 0 0 .8cqw #21172a, 0 0 0 1.9cqw #dcb25c, 0 3cqw 8cqw #0d061366; }
+.ty-whole .ty-pic { left: 3cqw; right: 3cqw; top: 3cqw; height: 68.6cqw; border-radius: 1.8cqw; box-shadow: 0 0 0 .7cqw #21172a; }
+.ty-whole .mx-cost, .ty-whole .ty-also[data-paid] { left: -2.6cqw; top: -3.2cqw; font-size: 10.4cqw; } .ty-whole .mx-pip { box-shadow: 0 0 0 .8cqw #21172a, 0 1cqw 1.4cqw #0d061399; } .ty-whole .ty-changed .mx-pip { box-shadow: 0 0 0 .8cqw #21172a, 0 0 0 1.9cqw #ffdf8d; }
+.ty-whole .ty-also { left: -2.6cqw; top: 11.4cqw; font-size: 8.4cqw; } .ty-whole .ty-also em { font-size: 6.4cqw; }
+.ty-whole .ty-pt { left: -2cqw; bottom: auto; top: 57.5cqw; min-width: 25cqw; height: 14cqw; padding: 0 3cqw; font-size: 12.4cqw; box-shadow: 0 0 0 .8cqw #21172a, inset 0 0 0 .8cqw #f3e8cc, inset 0 0 0 1.4cqw #b99a63; }
+.ty-whole .ty-keys { left: auto; right: -2cqw; bottom: auto; top: 58.5cqw; flex-direction: row-reverse; gap: 1.6cqw; } .ty-whole .ty-keys i { width: 11cqw; height: 11cqw; box-shadow: 0 0 0 .8cqw #dcb25c; }
+.ty-whole .ty-name { position: static; width: 100%; height: auto; padding: 1.4cqw 0 0; font-size: 10.2cqw; } .ty-whole .ty-name[data-long='1'] { font-size: 9.4cqw; } .ty-whole .ty-name[data-long='2'] { font-size: 8.2cqw; }
+.ty-line { padding-bottom: 1.6cqw; font: 600 5.9cqw/1.1 Grenze, serif; text-align: center; text-wrap: balance; }
+.ty-words { display: grid; gap: 1.5cqw; box-sizing: border-box; width: 100%; padding: 2.6cqw 4cqw 3cqw; border-radius: 1.8cqw; background: repeating-linear-gradient(rgb(66 42 36 / .1) 0 1px, transparent 1px 3px), #f3e8cc; box-shadow: 0 0 0 .7cqw #21172a; font: 500 6.5cqw/1.16 Grenze, serif; text-align: center; text-wrap: pretty; }
+.ty-words[data-much='1'] { text-align: start; } .ty-words[data-much='2'] { font-size: 6cqw; line-height: 1.12; text-align: start; }
 .ty-fan { left: 0; right: 0; bottom: 0; z-index: 12; height: 0; }
 .t-table[data-game=mtg] .t-turns > [data-side=you] { height: 11px; } /* the light of your turn ends under the names (three players, 2026-12-28) */
 .ty-fan .t-hand-card:not(:last-child, [data-raised]) .ty-name { right: calc(var(--hid) * 100cqw + 2.5cqw); }
@@ -315,12 +327,16 @@
 .t-moving > .ty-fig[data-unravels=on] .ty-off { opacity: 0 !important; transition: opacity .16s; }
 .t-moving .ty-lights { display: none; }
 .t-moving > .ty-fig[data-unravels=on] :is(.ty-tuft, .ty-cloud, .ty-worn) { opacity: 0; transition: opacity .3s; }
+/* Struck down while others still strike: undone where it was hit, its number a moment longer. */
+.ty-fig[data-fell] .ty-lift > .ty-on { visibility: hidden; transition: visibility 0s .13s; } .ty-fig[data-fell] .ty-lift > .ty-off { opacity: 0; transition: opacity .16s .13s; } .ty-fig[data-fell=whole] .ty-lift > .ty-off { opacity: 0; transition: none; } .ty-fig[data-fell=whole] .ty-lift > .ty-on { opacity: 1; }
+.ty-fig[data-fell] :is(.ty-tuft, .ty-cloud, .ty-worn, .ty-lights) { opacity: 0; transition: opacity .3s .13s; } .ty-plate[data-fell] { opacity: 0; transition: opacity .25s .7s; }
+.t-moving > .ty-fig[data-fell] { visibility: hidden !important; } .t-moving > .ty-fig[data-fell] * { visibility: hidden !important; }
 @keyframes ty-in { from { opacity: 0; scale: .4; } }
 
 /* ---- the needle */
 .ty-needle { left: 0; top: 0; width: 0; height: 0; z-index: 30; pointer-events: none; will-change: transform; }
 .ty-needle > svg { position: absolute; left: calc(var(--u) * -30); top: 0; width: calc(var(--u) * 60); height: calc(var(--u) * 104); overflow: visible; }
-.ty-hung { position: absolute; left: calc(var(--u) * -52); top: calc(var(--u) * 100); width: calc(var(--u) * 104); } .ty-needle[data-aimed] .ty-hung { opacity: .82; }
+.ty-hung { position: absolute; left: 0; top: 0; width: calc(var(--u) * 104); } .ty-needle[data-aimed] .ty-hung { opacity: .82; }
 .ty-needle[data-sent] > svg { transform: translateY(calc(var(--u) * -9)); transition: transform .07s cubic-bezier(.3, 0, 1, .6); }
 .t-table:has(.ty-needle, .ty-blow) .t-line:not([data-quiet]) { display: none; }
 
@@ -340,7 +356,7 @@
 .t-held .ty-face { width: 100%; } .t-held .ty-lift { filter: drop-shadow(0 calc(var(--u) * 14) calc(var(--u) * 10) #0d061388) !important; }
 .t-held .t-fate { display: none; }
 /* The card that hangs from the needle is not in the hand a second time. */
-.ty:has(.ty-needle) .t-hand-card[data-raised] { opacity: .3; }
+.ty:has(.ty-needle) .t-hand-card[data-raised] { opacity: 0; }
 
 @media (max-width: 700px) {
   .ty-pt { min-width: calc(var(--u) * 48); height: calc(var(--u) * 27); padding: 0 calc(var(--u) * 5); font-size: calc(var(--u) * 24); } .ty-tag .ty-will { height: calc(var(--u) * 21); padding: 0 calc(var(--u) * 5); font-size: calc(var(--u) * 20); } .ty-tag .ty-will[data-dies] { height: calc(var(--u) * 26); padding: 0 calc(var(--u) * 6); font-size: calc(var(--u) * 24); }

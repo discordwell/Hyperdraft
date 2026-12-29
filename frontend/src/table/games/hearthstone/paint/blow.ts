@@ -247,7 +247,7 @@ export function drawBlow(x: X, blow: Blow, t: number) {
     x.translate(to.x, to.y);
     x.scale(u, u);
     shine(x, 150, c[1], 0.8 * (1 - s) ** 2);
-    if (look === 'Hunter' && thrown) x.rotate(Math.atan2(to.y - from.y, to.x - from.x));
+    if (look === 'Hunter') x.rotate(Math.atan2(to.y - from.y, to.x - from.x));
     LAND[look](x, t, s, dice(seed), c);
   }
   x.restore();

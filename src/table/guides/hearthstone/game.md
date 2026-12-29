@@ -1,6 +1,6 @@
 ## The game
 
-This is Nine Fires. Bring the other hero from 30 life to 0. You draw two cards a turn, and pay for them with cards.
+This is Nine Fires. Bring the other hero from 30 Health to 0. You draw two cards a turn, and pay for them with cards.
 
 Your **hearth** gives 1 mana a turn by itself. Once a turn, either **burn** a card from your hand (it becomes a **stone**, 1 mana now and every turn, nine at most) or **take back** a stone (its card returns to your hand, its mana is gone). A card gets 1 cheaper with every turn it lies in the hearth and stays that cheap.
 
@@ -23,11 +23,11 @@ It wins six in ten of the matches that last longer than seven turns each, so hur
 
 ## Against Warrior
 
-A hurt minion is a dead one (Finishing Cut costs 1), so finish trades or do not start them. Its big stones are its ammunition: Molten Steel and Anvil Brute deal what the melted card had printed on it. Its Armor is a weapon too: Shield Rush deals all of it to any target for 1 mana, so with 20 Armor on its side 20 life is not safe. Last One Standing costs 5 and leaves one minion.
+A hurt minion is a dead one (Finishing Cut costs 1), so finish trades or do not start them. Its big stones are its ammunition: Molten Steel and Anvil Brute deal what the melted card had printed on it. Its Armor is a weapon too: Shield Rush deals all of it to any target for 1 mana, so with 20 Armor on its side 20 Health is not safe. Last One Standing costs 5 and leaves one minion.
 
 ## Against Hunter
 
-Look at its face-down stones before each attack. Attack with your least first: Snare sends the attacker home, Powder Keg hits your whole side when you attack the hero, Ambush answers an attack on a minion. Jaws takes 4 health off the next minion you play, so play a small one first. Keep some life: Hounds and Spirit Steed attack the turn they come.
+Look at its face-down stones before each attack. Attack with your least first: Snare sends the attacker home, Powder Keg hits your whole side when you attack the hero, Ambush answers an attack on a minion. Jaws takes 4 health off the next minion you play, so play a small one first. Keep some Health: Hounds and Spirit Steed attack the turn they come.
 
 ## Against Paladin
 
@@ -47,7 +47,7 @@ Look at `dim_next`: a Shaman that has dimmed three stones does little next turn.
 
 ## Against Warlock
 
-It hurts itself: Pit Lord costs it 4 life, Grinning Goblin 2, Dark Bargain 2, Midnight Rite the cost of what it burns. Keep pressing and it cannot use its own cards: Feed the Fire costs its hero as much as your minion. Everything Burns takes 3 off everyone and melts your face-down stones, so do not set all your traps before it has been played. The Last Fire deals 2 for each stone it has: with nine stones and 8 mana that is 18, so stay above it.
+It hurts itself: Pit Lord costs it 4 Health, Grinning Goblin 2, Dark Bargain 2, Midnight Rite the cost of what it burns. Keep pressing and it cannot use its own cards: Feed the Fire costs its hero as much as your minion. Everything Burns takes 3 off everyone and melts your face-down stones, so do not set all your traps before it has been played. The Last Fire deals 2 for each stone it has: with nine stones and 8 mana that is 18, so stay above it.
 
 ## Against Druid
 

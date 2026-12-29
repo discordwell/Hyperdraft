@@ -11,6 +11,7 @@ import { Story } from './Story';
 import { KinTable } from './Table';
 import type { Move } from '../../types';
 import type { KinBoard } from './types';
+import { TurnSign } from './Tools';
 import { modeName } from './Ways';
 import { TERMS, about, tell } from './words';
 import './kindling.css';
@@ -59,6 +60,7 @@ export default defineGame<KinBoard>({
   tell,
   Story,
   Ending,
+  TurnSign,
   reads: (step) => step.kind !== 'feed', // it burns, and what it says does not matter
   modeName,
   // Whoever stands in front is the front: one of the bench that is let go anywhere on it changes places with it.

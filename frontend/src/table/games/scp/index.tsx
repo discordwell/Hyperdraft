@@ -13,7 +13,7 @@ import { TERMS, aboutCard, cause, headOf, tell } from './words';
 import { Uses, usesOf } from './Uses';
 import { withSigns } from './manual';
 import { elsewhere, leads, moves } from './leads';
-import type { Card, Scp } from './types';
+import { placeName, placeNumber, type Card, type Scp } from './types';
 import lesson from './lesson.json';
 import './scp.css';
 import './door.css';
@@ -78,6 +78,7 @@ export default defineGame<Scp>({
   cause,
   ends: () => 1900, // until the crew is off with the box, or every ladder is shut and the water has closed over them (`data-won`, `Fallen`)
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
+  yourMove: (board) => (board.run && board.active === 'foe' ? `They break into ${placeName(placeNumber(board.run.place)).replace(/^The /, 'the ').toLowerCase()}` : undefined), // "Your turn" stood there in the middle of theirs (2026-12-29)
   banner: (board) => (board.run || board.active === 'foe' ? null : 'Your turn'), // in the corridor the door asks, and the words lay over what stands in it (2026-12-24)
   pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),
   gathers: { kind: 'drop', word: (n, most) => (n < most ? `${n} of ${most}` : `Throw away ${n}`), most: ({ you }) => you.hand_size - you.hand_limit }, // the sign says 2, and the second let go of the first (2026-12-27)

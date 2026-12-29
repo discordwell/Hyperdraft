@@ -45,7 +45,7 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
     shakes(room, (last ? 1 + 8 * hard : 1.6) * Math.max(0.6, px), way, ms);
     const slams = last && hard > 0.78; // a slam is a whole blow by itself; only how a fluffy one strikes is heard with it
     if (slams) heard.push(['slam', { after: ms * on, gain: -6 + 6 * hard, pan, theirs }]);
-    if (!slams || breed === 'fluffy') heard.push([breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -5 + 5 * hard : -6.5, pan, theirs }]);
+    if (!slams || breed === 'fluffy') heard.push([breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -4 + 5 * hard : -5, pan, theirs }]);
   });
   const decided = bout.hits[bout.hits.length - 1];
   heard.push(['cracks', { after: (decided + bout.hold * 0.6) * on, pan: panOf(to.x, at), theirs }]);
@@ -83,18 +83,18 @@ interface Down { x: number; y: number; who: Who; where: 'hand' | 'sill' | 'house
 /** A cat has come down: it gives under its weight, and what it comes down on answers. */
 export function downScene(thing: HTMLElement, { x, y, who, where, place, card }: Down, at: Layout): void {
   const room = thing.closest('.cats'), layer = layerOf(room), heavy = heavyOf(card), size = where === 'house' && who === 'foe' ? 0.5 : 1, px = at.k * at.s * size, small = Math.max(size * 0.62, px);
-  const how = { pan: panOf(x, at), theirs: who === 'foe', gain: -5 + 6 * heavy };
+  const how = { pan: panOf(x, at), theirs: who === 'foe', gain: -3 + 6 * heavy };
   if (!thing.dataset.bout) lands(thing.querySelector('.cats-act'), heavy); // on the fast pace it strikes out of its jump
   const puffs = (n: number, ink: string[], shape: Shape = 'puff') => {
     for (const way of [-168, -12]) burst(layer, { x: x + (way < -90 ? -26 : 26) * px, y: y - 5 * px, way, wide: 40, shape, n, ink, far: (36 + 50 * heavy) * px, sinks: -8 * px, size: (0.5 + 0.3 * heavy) * small, ms: 480 });
   };
   if (where === 'hand') {
-    say('pad', { ...how, gain: how.gain - 4 });
+    say('pad', { ...how, gain: how.gain - 2 });
     return;
   }
   if (where === 'sill') {
     puffs(heavy > 0.5 ? 3 : 2, ['#fbf4e2', '#e9dcc0']);
-    say('thump', { ...how, gain: -5 + 8 * heavy });
+    say('thump', { ...how, gain: -3 + 7 * heavy });
     return;
   }
   if (where !== 'house' || !place) return;
@@ -301,14 +301,14 @@ export function countScene(room: Element | null, { who, cat, by }: Share, nth: n
     burst(layerOf(room), { shape: 'crumb', n: 4, ink: MOSS, x, y: y + 14 * px, way: -90, wide: 150, far: 60 * px, sinks: 46 * px, size: 0.26 * Math.max(0.5, px), ms: 480 });
     const down = moves(actOf(thing), [{ transform: 'translateY(-3%) scale(.96, 1.06)', easing: 'ease-in' }, { transform: 'scale(1.16, .74)', offset: 0.36, easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: 'scale(.99, 1.02)', offset: 0.74 }, { transform: 'none' }], 320);
     if (down) fromNow(down);
-    say('count', { pan: panOf(x, at), theirs: who === 'foe', pitch: [9, 7, 4, 2, 0][(nth ?? 0) % 5] - 12 * Math.floor((nth ?? 0) / 5) - (who === 'foe' ? 5 : 0), gain: who === 'foe' ? -4 : 0 });
+    say('count', { pan: panOf(x, at), theirs: who === 'foe', pitch: [9, 7, 4, 2, 0][(nth ?? 0) % 5] - 12 * Math.floor((nth ?? 0) / 5) - (who === 'foe' ? 5 : 0) });
     return;
   }
   burst(layerOf(room), { shape: 'spark', n: nth === null ? 9 : 5, ink: GOLD, x, y: y + 6 * px, way: -90, wide: 210, far: 84 * px, sinks: 10 * px, size: 0.46 * Math.max(0.5, px), ms: 460 });
   if (nth === null) return; // it is heard as it gets to the house (`paidScene`)
   const up = moves(actOf(thing), [{ transform: 'scale(1.1, .72)', easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: `translateY(${(-17 * px).toFixed(1)}px) scale(.95, 1.1)`, offset: 0.42, easing: 'ease-in' }, { transform: 'scale(1.05, .94)', offset: 0.76 }, { transform: 'none' }], 270);
   if (up) fromNow(up);
-  say('count', { pan: panOf(x, at), theirs: who === 'foe', pitch: [0, 2, 4, 7, 9][nth % 5] + 12 * Math.floor(nth / 5) - (who === 'foe' ? 5 : 0), gain: who === 'foe' ? -4 : Math.min(3, nth * 0.6) });
+  say('count', { pan: panOf(x, at), theirs: who === 'foe', pitch: [0, 2, 4, 7, 9][nth % 5] + 12 * Math.floor(nth / 5) - (who === 'foe' ? 5 : 0), gain: Math.min(3, nth * 0.6) });
 }
 
 /** What a cat has brought flies from over it to the plate of its house, in a bow, faster and faster, and leaves a few sparks on the way. */
@@ -331,7 +331,7 @@ export const TICK_MS = 42, TICKS = 9;
 /** It is there: the plate of the house takes it point by point, each heard a step higher than the one before it (`since`: after how many others). With the last cat (`sum`: what all came to) there is light behind yours and the head of the house hops, the more the higher. `many`: they were counted out. */
 export function paidScene(room: Element | null, who: Who, by: number, since: number, sum: number | null, many: boolean, at: Layout): void {
   const { x, y, h } = at[who].score, px = h / 104, theirs = who === 'foe', ticks = Math.min(TICKS, by), told = (ticks * TICK_MS) / 1000;
-  for (let k = 0; k < ticks; k++) say('tick', { after: (k * TICK_MS) / 1000, pitch: LADDER[Math.min(LADDER.length - 1, since + k)] - (theirs ? 5 : 0), pan: panOf(x, at), theirs, gain: (theirs ? -5 : 0) + Math.min(3, (since + k) * 0.4) });
+  for (let k = 0; k < ticks; k++) say('tick', { after: (k * TICK_MS) / 1000, pitch: LADDER[Math.min(LADDER.length - 1, since + k)] - (theirs ? 5 : 0), pan: panOf(x, at), theirs, gain: Math.min(3, (since + k) * 0.4) });
   if (sum === null || !many || sum < 3) burst(layerOf(room), { shape: 'spark', n: 3 + Math.min(6, by), ink: GOLD, x, y, way: -90, wide: 360, far: 130 * px, sinks: 14 * px, size: 0.62 * Math.max(0.4, px), ms: 460 });
   if (sum === null) return;
   const high = 10 + 3.4 * Math.min(10, sum), head = room?.querySelector(`.cats-boss[data-thing=${who}_head] .cats-act`);
@@ -346,11 +346,11 @@ export function sumScene(room: Element | null, who: Who, points: number, at: Lay
   const { x, y, h } = at[who].score, px = h / 104;
   if (points < 0) {
     burst(layerOf(room), { shape: 'crumb', n: Math.min(16, 6 - points), ink: MOSS, x, y, way: 90, wide: 200, far: 90 * px, sinks: 120 * px, size: 0.5 * Math.max(0.4, px), ms: 620 });
-    say('lost', { pan: panOf(x, at), theirs: who === 'foe', pitch: -5, gain: (who === 'foe' ? -3 : 0) + Math.min(6, -points * 0.4) });
+    say('lost', { pan: panOf(x, at), theirs: who === 'foe', pitch: -5, gain: Math.min(3, -points * 0.4) });
     return;
   }
   burst(layerOf(room), { shape: 'spark', n: Math.min(18, 6 + points), ink: GOLD, x, y, way: -90, wide: 360, far: 190 * px, sinks: 16 * px, size: 0.8 * Math.max(0.4, px), ms: 620 });
-  say('sum', { pan: panOf(x, at), theirs: who === 'foe', pitch: who === 'foe' ? -5 : 0, gain: (who === 'foe' ? -5 : 0) + Math.min(3, (points - 4) * 0.3) });
+  say('sum', { pan: panOf(x, at), theirs: who === 'foe', pitch: who === 'foe' ? -5 : 0, gain: Math.min(3, (points - 4) * 0.3) });
 }
 
 /** Who lies there, and the shades of those who count there. */
@@ -455,7 +455,7 @@ export function comesToCount(tally: HTMLElement, at: Layout): void {
     moves(plate?.querySelector('.cats-plate'), [0.3, 0.42, 0.54].map((offset, i) => ({ offset, transform: i === 1 ? 'scaleX(0)' : 'none' })), ms + 60);
     say('play', { after: 0.06, pan: panOf(head.x, at), theirs, gain: 4 });
     say('thump', { after: ms / 1000, pan, theirs, gain: theirs ? 0 : 3 });
-    say('stands', { after: (ms + 60) / 1000, pan, theirs, gain: theirs ? -3 : 0 });
+    say('stands', { after: (ms + 60) / 1000, pan, theirs });
     if (boss) setTimeout(() => {
       lands(boss.querySelector('.cats-act'), 0.7);
       for (const side of [-168, -12]) burst(layerOf(room), { x: x + (side < -90 ? -40 : 40) * k * s, y: y - 5 * k * s, way: side, wide: 40, shape: 'puff', n: 3, ink: ['#fbf4e2', '#e9dcc0'], far: 70 * k * s, sinks: -8 * k * s, size: 0.7 * Math.max(0.62, k * s), ms: 420 });
@@ -470,7 +470,7 @@ export function countsScene(count: Count, { you, foe }: CatsBoard, at: Layout): 
   const heard = heardOf(count).slice(0, -1); // the last is no tick: it is over there (`toldScene`)
   heard.forEach((n, i) => {
     const pitch = LADDER[Math.min(LADDER.length - 1, Math.floor((i / Math.max(1, heard.length)) * LADDER.length))];
-    for (const [who, { score }] of [['you', you], ['foe', foe]] as const) if (n <= score) say('count', { after: whenAt(count, n) / 1000, pitch: pitch - (who === 'foe' ? 5 : 0), pan: panOf(at.tally[who].x, at) * 2, theirs: who === 'foe', gain: (who === 'foe' ? -2 : 0) + (i / heard.length) * 3 });
+    for (const [who, { score }] of [['you', you], ['foe', foe]] as const) if (n <= score) say('count', { after: whenAt(count, n) / 1000, pitch: pitch - (who === 'foe' ? 5 : 0), pan: panOf(at.tally[who].x, at) * 2, theirs: who === 'foe', gain: (i / heard.length) * 3 });
   });
   const least = you.score < foe.score ? 'you' : 'foe', less = Math.min(you.score, foe.score);
   if (less < count.top) say('stands', { after: Math.max(0.03, whenAt(count, less) / 1000), pan: panOf(at.tally[least].x, at) * 2, pitch: -7, gain: 3 });
@@ -481,9 +481,9 @@ export function toldScene(room: Element | null, winner: Who | null, at: Layout, 
   if (counted) for (const who of winner ? [winner] : (['you', 'foe'] as const)) {
     const { x, y } = at.tally[who], { plate } = at.tally;
     flash(layerOf(room, true), x, y - plate * 0.7, plate * 7, 230, 0);
-    say('sum', { pan: panOf(x, at), theirs: who === 'foe', pitch: who === 'foe' ? -5 : 0, gain: winner === 'foe' ? 2 : winner ? 5 : 0 });
+    say('sum', { pan: panOf(x, at), theirs: who === 'foe', pitch: who === 'foe' ? -5 : 0, gain: winner ? 3 : 0 });
   }
-  if (winner) say('dark', { after: counted ? 0.03 : 0, pan: winner === 'you' ? PAN_OUT : 0, theirs: winner === 'you', gain: winner === 'you' ? -5 : 1, pitch: winner === 'you' ? 0 : -4 });
+  if (winner) say('dark', { after: counted ? 0.03 : 0, pan: winner === 'you' ? PAN_OUT : 0, theirs: winner === 'you', gain: winner === 'you' ? -3 : 0, pitch: winner === 'you' ? 0 : -4 });
 }
 const PAN_OUT = -0.25;
 
@@ -503,6 +503,47 @@ export function endScene(room: Element | null, winner: Who, at: Layout, wakes: (
     burst(layerOf(room), { shape: 'heart', n: 5, ink: ['#e04b72', '#f08ab0', '#ffd978'], x, y: house.couch.y - 40 * px, way: -90, wide: 110, far: 190 * px, sinks: -50 * px, size: 0.75 * Math.max(0.55, px), ms: 1300, after: 200 + i * 170 });
   }
   return () => timers.forEach(clearTimeout);
+}
+
+/** The room is cleared for the next match (again.ts): yours run into the basket, who is nearest to it first, theirs down behind the hedge. `runs` says which way it faces, as it sets off; what comes back has it home again. */
+export function runsOff(thing: HTMLElement, { x, y, who, where }: Pick<Down, 'x' | 'y' | 'who' | 'where'>, at: Layout, runs: (way: 'left' | 'right') => void): () => void {
+  if (where === 'hand') {
+    const gone = moves(thing, [{ opacity: 0 }, { opacity: 0 }], 1, { fill: 'forwards' });
+    return () => gone?.cancel();
+  }
+  const { basket, hedge, k, s } = at, yours = who === 'you' && where !== 'gone', px = k * s, to = yours ? { x: basket.x, y: basket.y - basket.w * 0.42 } : { x: x + (at.win.x + at.win.w / 2 - x) * 0.22, y: hedge.y + hedge.h + 74 * px * 0.6 };
+  const [dx, dy] = [to.x - x, to.y - y], far = Math.hypot(dx, dy), delay = yours ? 30 + (far / at.W) * 330 : 20 + ((x * 7) % 130), ms = yours ? 250 + (far / at.W) * 200 : 250, high = yours ? 90 * px : 26 * px, steps = 8;
+  const flight = moves(thing, Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps;
+    return { translate: `${(dx * t).toFixed(1)}px ${(dy * t - high * 4 * t * (1 - t)).toFixed(1)}px`, scale: (1 - (yours ? 0.45 : 0.1) * t).toFixed(3), opacity: i === steps ? 0 : 1, ...(yours ? { zIndex: 36 } : {}) };
+  }), ms, { delay, fill: 'forwards', easing: 'cubic-bezier(.35,.1,.6,1)' }), timer = setTimeout(() => runs(dx < 0 ? 'left' : 'right'), delay);
+  return () => {
+    clearTimeout(timer);
+    flight?.cancel();
+  };
+}
+
+/** And the heads of the two houses leap from the sill back on their shelves, each with its plate, which is turned over on the way: it has nothing on it any more. */
+export function backToShelves(tally: HTMLElement, at: Layout): () => void {
+  const { k, s } = at, ms = 460, runs: (Animation | null)[] = [], room = tally.closest('.cats');
+  say('scurry', { after: 0.03, gain: 2, pan: -0.2 });
+  say('scurry', { after: 0.08, pitch: 3, theirs: true });
+  for (const who of ['foe', 'you'] as const) {
+    const { x, y } = at.tally[who], { head, score } = at[who], one = tally.querySelector(`[data-who=${who}]`), theirs = who === 'foe', pan = panOf(head.x, at);
+    const way = (tx: number, ty: number, size: number, high: number): Keyframe[] => Array.from({ length: 10 }, (_, i) => {
+      const t = i / 9;
+      return { translate: `${((tx - x) * t).toFixed(1)}px ${((ty - y) * t - high * 4 * t * (1 - t)).toFixed(1)}px`, scale: (1 + (size - 1) * t).toFixed(3) };
+    });
+    const boss = one?.querySelector<HTMLElement>('.cats-tally-boss'), plate = one?.querySelector<HTMLElement>('.cats-tally-plate'), delay = theirs ? 90 : 150;
+    runs.push(moves(boss?.querySelector('.cats-act'), [{ transform: 'none' }, { transform: 'scale(1.12, .78)', offset: 0.7, easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: 'none' }], delay));
+    runs.push(moves(boss, way(head.x, head.y, head.u / at.tally.u, 120 * k * s), ms, { delay, fill: 'forwards', easing: 'cubic-bezier(.35,.1,.6,1)' }), moves(plate, way(score.x, score.y + score.h / 2, score.h / at.tally.plate, 60 * k * s), ms + 40, { delay: delay + 30, fill: 'forwards', easing: 'cubic-bezier(.35,.1,.6,1)' }));
+    runs.push(moves(plate?.querySelector('.cats-plate'), [0.3, 0.45, 0.6].map((offset, i) => ({ offset, transform: i === 1 ? 'scaleX(0)' : 'none' })), ms, { delay: delay + 30 }));
+    say('play', { after: delay / 1000, pan, theirs, gain: 3 });
+    say('thump', { after: (delay + ms) / 1000, pan, theirs, gain: 2 });
+    if (boss) setTimeout(() => lands(boss.querySelector('.cats-act'), 0.6), delay + ms);
+  }
+  moves(room?.querySelector('.cats-basket'), [0, -6, 5, -5, 4, -2, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 520, { delay: 260 });
+  return () => runs.forEach((run) => run?.cancel());
 }
 
 /** Both have as many: in both houses everybody sits up and looks across, yours first, and somebody asks. */

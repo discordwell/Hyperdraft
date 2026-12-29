@@ -62,15 +62,15 @@ export const Body = memo(function Body({ card, dyes, lit = false, dim = false }:
   );
 });
 
-export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }: {
-  id: string; ghost: boolean; spot: Spot; dyes: Dye[]; doom: boolean | 'away'; size: { w: number; h: number }; fights: boolean; worn?: string[];
+export function Figure({ id, ghost, spot, dyes, doom, fell, size, fights, worn = [] }: {
+  id: string; ghost: boolean; spot: Spot; dyes: Dye[]; doom: boolean | 'away'; /** It has been struck down in this fight, and comes undone while the others go on: it had been foretold and was half undone, or not. */ fell?: 'torn' | 'whole'; size: { w: number; h: number }; fights: boolean; worn?: string[];
 }) {
   const play = usePlay<MagicBoard>(), card = cardAt(play, id, ghost), pays = !ghost && spent(play.board, play.preview?.board as MagicBoard | undefined, id);
   const { w, h } = size;
   const flies = !!card?.keywords?.includes('flying'), over = !cutOf(card).low, tapped = !!card?.tapped && !fights;
   return (
     <Thing
-      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-pays={pays ? '' : undefined} data-doom={doom === 'away' ? doom : doom ? '' : undefined} data-gift={useGift(id) ? '' : undefined} data-close={spot.close ? '' : undefined}
+      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-pays={pays ? '' : undefined} data-doom={doom === 'away' ? doom : doom ? '' : undefined} data-fell={fell} data-gift={useGift(id) ? '' : undefined} data-close={spot.close ? '' : undefined}
       style={{ width: u(w), height: u(h), zIndex: Math.round(spot.z * 10), '--k': spot.k, transform: `translate(${u(spot.x - w / 2)}, ${u(spot.y - h)}) scale(${spot.k.toFixed(3)})` } as CSSProperties}
     >
       {flies && !over && <Cloud />}
@@ -128,8 +128,8 @@ const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : und
 const left = (c: Card, flies = 0) => ({ p: num(c.power), t: num(c.toughness) === undefined ? undefined : Math.max(0, c.toughness! - (num(c.damage) ?? 0) + flies) });
 
 /** Power and what is left of toughness. What they will be stands above them until it has come, and a skull for one that dies. */
-export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, quiet = false, children }: {
-  id: string; spot: Spot; ghost: boolean; fall: Fall | null; /** Nothing is told of a blow before it is felt. */ told?: boolean; then: MagicBoard | null; count: number; mine: boolean; /** Not needed now: only what changes is told. */ quiet?: boolean; children?: ReactNode;
+export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, fell = false, quiet = false, children }: {
+  id: string; spot: Spot; ghost: boolean; fall: Fall | null; /** Nothing is told of a blow before it is felt. */ told?: boolean; then: MagicBoard | null; count: number; mine: boolean; /** Struck down in this fight: its number goes a moment after it. */ fell?: boolean; /** Not needed now: only what changes is told. */ quiet?: boolean; children?: ReactNode;
 }) {
   const play = usePlay<MagicBoard>(), { bind } = play, card = cardAt(play, id, ghost), air = useAir(id), stood = useRef(Infinity), rises = useRises(id), late = rises && rises.late, here = card && left(card, air ?? 0);
   const was = { p: useArrival(here?.p, null, late).now, t: useArrival(here?.t, null, late).now }; // one of a row that rises has its new numbers as it is reached
@@ -141,7 +141,7 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, q
   if (has(card, 'Planeswalker') && !has(card, 'Creature')) {
     const says = num(card.loyalty), now = says === undefined ? undefined : Math.max(0, Math.min(says + (air ?? 0), stood.current)) /* a blow larger than what it had takes only that */, hurt = fall?.hurt ?? 0, after = num(then?.cards[id]?.loyalty) ?? (says === undefined ? undefined : says - hurt), changes = after !== undefined && after !== now;
     return (
-      <div className="ty-plate" data-of={id} data-kind="loyalty" data-ghost={ghost ? '' : undefined} style={at}>
+      <div className="ty-plate" data-of={id} data-fell={fell ? '' : undefined} data-kind="loyalty" data-ghost={ghost ? '' : undefined} style={at}>
         <span className="ty-tag"><span className="ty-loyalty" ref={bind(`stat:${id}.loyalty`)} data-say={`${now} loyalty. Damage takes it away, and at 0 it is gone.`}>{now}</span>{(changes || fall?.dies) && <em className="ty-will" data-dies={fall?.dies ? '' : undefined} data-way={after! > now! ? 'up' : 'down'} data-say={fall?.dies ? 'It is gone after this.' : `After this it has ${after} loyalty.`}>{fall?.dies ? <Skull /> : after}</em>}</span>
         {children}
       </div>
@@ -160,7 +160,7 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, q
   const sign = (w: string) => <i key={w} className="ty-sign" title={w === 'ward' && card.ward ? `Ward. Whoever aims at it pays ${card.ward} more, or nothing happens.` : meaning(w)} data-lost={later.includes(w) ? undefined : ''} data-gained={signs.includes(w) ? undefined : ''}><SignOf word={w} /></i>;
   const more = num((stays ? next! : card).counters?.['+1/+1']);
   return (
-    <div className="ty-plate" data-of={id} data-ghost={ghost ? '' : undefined} data-doom={fall?.dies ? '' : undefined} data-quiet={quiet && !changes && !fall?.dies ? '' : undefined} data-bare={spot.bare ? '' : undefined} data-close={spot.close ? '' : undefined} style={at}>
+    <div className="ty-plate" data-of={id} data-fell={fell ? '' : undefined} data-ghost={ghost ? '' : undefined} data-doom={fall?.dies ? '' : undefined} data-quiet={quiet && !changes && !fall?.dies ? '' : undefined} data-bare={spot.bare ? '' : undefined} data-close={spot.close ? '' : undefined} style={at}>
       <span className="ty-tag" data-thing={spot.close && !ghost ? id : undefined}>
         {waits(card, mine) && !spot.bare && SNAIL}
         {half > 0 && <span className="ty-signs">{all.slice(0, half).map(sign)}</span>}

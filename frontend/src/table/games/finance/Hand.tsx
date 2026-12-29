@@ -28,7 +28,7 @@ function Waiting({ id, nth }: { id: string; nth: number }) {
 /** `deals`: the match begins with these, and nobody is asked which to keep (a lesson): they are dealt here. */
 export function Hand({ deals = false }: { deals?: boolean }) {
   const { board: { you } } = usePlay<FinanceBoard>();
-  return <Fan className={deals ? 'fi-hand fi-deals' : 'fi-hand'} fan={0}>{(c) => <Waiting id={c.id} nth={you.hand.indexOf(c.id)} />}</Fan>;
+  return <Fan className={deals ? 'fi-hand fi-deals' : 'fi-hand'} fan={0} above>{(c) => <Waiting id={c.id} nth={you.hand.indexOf(c.id)} />}</Fan>;
 }
 
 /** The first cards, dealt one after another: touch the ones to swap. Kept, each goes down to the ledge from where it lay. */

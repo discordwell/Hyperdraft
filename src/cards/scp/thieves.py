@@ -178,6 +178,7 @@ def _unseen(s, c):
 
 def _press(s, c, p):
     if s.money[GUARDS] < 4:
+        s.tell("poor", place=p, n=4)  # why nobody asks them
         s.look(p)
     else:
         s.ask(GUARDS, "press", c, [(0, p), (1, p)])

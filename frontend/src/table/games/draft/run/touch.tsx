@@ -52,9 +52,10 @@ interface Carried {
  * picture of the whole of it, which flies where only a line of it lies. */
 interface Went { from: DOMRect | null; card?: HTMLElement }
 const moved = new Map<string, Went>();
-/** It goes to the next page of the run as what was taken here: it flies to its place there, and comes down with its weight. */
-export function takeAlong(name: string): void {
-  moved.set(name, { from: null });
+/** It goes to the next page of the run as what was taken here: it flies to its place there, and comes down with its weight. `from`: where it is
+ *  now, if that is not where it lay. */
+export function takeAlong(name: string, from: DOMRect | null = null): void {
+  moved.set(name, { from });
   requestAnimationFrame(() => moved.delete(name));
 }
 /** Where everything lay on the page of the run that is just gone: on the next one it goes from there. */
@@ -365,6 +366,8 @@ export interface Coming {
   at?: DOMRect | null;
   /** The page begins with it. What is the person's own lies there already. */
   opens?: boolean;
+  /** These catch the light as they come to lie. */
+  shine?: readonly string[];
 }
 
 /**
@@ -483,23 +486,32 @@ function intoLine(el: HTMLElement, card: HTMLElement, from: DOMRect, to: DOMRect
   el.animate([{ transform: 'scale(1.03, .9)' }, { transform: 'scale(1.01, 1.06)', offset: 0.5 }, { transform: 'none' }], { duration: 170, delay: ms }).id = 'glide';
 }
 
-function comes(cards: [HTMLElement, DOMRect][], { how, at }: Coming, quiet: boolean): void {
-  const few = cards.length < 4, all = Math.min(how === 'down' ? 620 : 320, cards.length * 26);
+function comes(cards: [HTMLElement, DOMRect][], { how, at, shine = [] }: Coming, quiet: boolean): void {
+  const few = cards.length < 4, all = Math.min(how === 'over' ? 320 : how === 'out' ? 480 : 620, cards.length * 36), special = (el: HTMLElement) => shine.includes(el.dataset.glide!);
   if (how === 'over') say('slide', { pan: at ? pan(at.left) : 0 });
   if (!few) say('spread', { after: how === 'over' ? 0.17 : 0.04 });
   if (quiet) return;
   const [left, y0, right, y1] = cards.reduce(([a, b, c, d], [, r]) => [Math.min(a, r.left), Math.min(b, r.top), Math.max(c, r.right), Math.max(d, r.bottom)], [1e9, 1e9, 0, 0]);
   const [x0, x1] = [Math.max(0, left), Math.min(innerWidth, right)]; // on a phone most of a pack lies beyond the edge
-  cards.forEach(([el, r], i) => {
-    const wait = (i / cards.length) * all, x = r.left + r.width / 2, y = r.top + r.height / 2, askew = ((i * 37) % 11) - 5;
+  const inTurn = how === 'out' ? [...cards].reverse() : cards; // off the top of the stack: what is rare lies undermost
+  cards.forEach((card, i) => {
+    const [el, r] = card, wait = (inTurn.indexOf(card) / cards.length) * all + (special(el) ? 90 : 0), x = r.left + r.width / 2, y = r.top + r.height / 2, askew = ((i * 37) % 11) - 5;
     if (how === 'down') {
       el.animate([{ transform: `translateY(-34px) scale(1.08) rotate(${askew / 2}deg)`, opacity: 0 }, { opacity: 1, offset: 0.45 }, { transform: 'none', opacity: 1 }], { duration: 200, delay: wait, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' }).id = 'glide';
       return;
     }
     // The stack slides over the cloth, or stands where its packet was, and is spread from there.
     const from = (to: { left: number; top: number; width: number; height: number }) => `translate(${to.left + to.width / 2 - x}px, ${to.top + to.height / 2 - y}px)`;
-    const middle = { left: x0 + i * 0.6, top: y0 - i * 0.6, width: x1 - x0, height: y1 - y0 }, stack = `${from(how === 'out' && at ? at : middle)} rotate(${askew}deg)`;
+    const middle = { left: x0 + i * 0.6, top: y0 - i * 0.6, width: x1 - x0, height: y1 - y0 }, stack = `${from(how === 'out' && at ? at : middle)} rotate(${askew}deg)${how === 'out' && at ? ` scale(${at.width / r.width})` : ''}`;
     const slides = how === 'over' && at ? 180 : 40, time = slides + wait + 300;
+    if (special(el)) {
+      if (inTurn.findIndex(([c]) => special(c)) === inTurn.indexOf(card)) say('rare', { after: (time - 60) / 1000, pan: pan(x) }); // once for all of them
+      const light = document.createElement('i');
+      light.className = 'dr-glint';
+      light.style.animationDelay = `${time - 90}ms`;
+      light.onanimationend = () => light.remove();
+      el.append(light);
+    }
     el.animate([
       how === 'over' && at ? { transform: `${from(at)} rotate(${askew * 3}deg) scale(${at.width / r.width})`, easing: 'cubic-bezier(.2,.7,.3,1)' } : { transform: stack },
       { transform: stack, offset: slides / time }, { transform: stack, offset: (slides + wait) / time, easing: 'cubic-bezier(.2,.8,.25,1)' }, { transform: 'none' },

@@ -96,7 +96,8 @@ def to_bench(g: Game, me: int, got: tuple) -> None:
 
 
 def fill_bench(g: Game, me: int, name: str, what: str, test: Callable[[Card], bool], high: int) -> None:
-    search(g, me, name, what, test, min(high, g.room(me)), to_bench, label="Put {} on the Bench")
+    most = min(high, g.room(me))  # "up to 2" was asked where one place was left (2026-12-29)
+    search(g, me, name, what.replace("Basics", "up to 2 Basics" if most > 1 else "a Basic"), test, most, to_bench, label="Put {} on the Bench")
 
 
 def basic(card: Card) -> bool:
@@ -223,7 +224,7 @@ def thunder_wave(g: Game, me: int, a: Attack) -> None:
 
 def call_duskulls(g: Game, me: int, a: Attack) -> None:
     fallen = [c for c in g.seats[me].discard if g.cards[c].name == "Duskull"]
-    g.picks(me, "recover", "Put Duskull on your Bench", fallen, 0, min(3, g.room(me)), _duskulls, where="discard",
+    g.picks(me, "recover", f"Put {up_to(g.room(me), fallen)} Duskull on your Bench", fallen, 0, min(3, g.room(me)), _duskulls, where="discard",
             label="Put {} on the Bench")
 
 
@@ -331,7 +332,7 @@ def motivate(g: Game, me: int) -> None:
 def _motivate_who(g: Game, me: int, pick: Optional[str]) -> None:
     if pick is not None:
         waiting = [c for c in g.seats[me].discard if g.cards[c].kind == ENERGY]
-        g.picks(me, "recover", "Motivate: attach Energy", waiting, 1, 2, _motivated, pick, where="discard",
+        g.picks(me, "recover", f"Motivate: attach {up_to(2, waiting)} Energy", waiting, 1, 2, _motivated, pick, where="discard",
                 label="Attach {}", source="Motivate")
 
 
@@ -789,12 +790,19 @@ def fallen(g: Game, me: int, test: Callable[[Card], bool]) -> list[str]:
     return sorted((c for c in g.seats[me].discard if test(g.cards[c])), key=lambda c: (g.cards[c].kind, g.cards[c].name, c))
 
 
+def up_to(most: int, lies: list[str]) -> str:
+    """How many may be chosen, where fewer may lie there."""
+    n = min(most, len(lies))
+    return f"up to {n}" if n > 1 else "1"
+
+
 def needs_fallen(test: Callable[[Card], bool], words: str) -> Callable:
     return lambda g, me: None if any(test(g.cards[c]) for c in g.seats[me].discard) else words
 
 
 def super_rod(g: Game, me: int, target: None) -> None:
-    g.picks(me, "recover", "Super Rod: shuffle back", fallen(g, me, body_or_energy), 1, 3, _rodded, where="discard",
+    lies = fallen(g, me, body_or_energy)
+    g.picks(me, "recover", f"Super Rod: shuffle back {up_to(3, lies)}", lies, 1, 3, _rodded, where="discard",
             label="Shuffle back {}", source="Super Rod")
 
 
@@ -824,7 +832,7 @@ def retrieval(g: Game, me: int, target: None) -> None:
 
 
 def _retrieve(g: Game, me: int, paid: tuple, before: tuple) -> None:
-    g.picks(me, "recover", "Superior Energy Retrieval: take back Energy", before, 1, 4, _recovered, where="discard",
+    g.picks(me, "recover", f"Superior Energy Retrieval: take back {up_to(4, before)} Energy", before, 1, 4, _recovered, where="discard",
             label="Take back {}", source="Superior Energy Retrieval")
 
 
@@ -945,7 +953,7 @@ trainer("Crispin", crispin, can=needs_deck, chance=True)
 trainer("Kieran", kieran)
 trainer("Black Belt's Training", black_belt)
 trainer("Buddy-Buddy Poffin", lambda g, me, t: fill_bench(
-    g, me, "Buddy-Buddy Poffin", "put up to 2 small Basics on your Bench", lambda card: basic(card) and card.hp <= 70, 2),
+    g, me, "Buddy-Buddy Poffin", "put Basics with 70 HP or less on your Bench", lambda card: basic(card) and card.hp <= 70, 2),
     can=no_room, chance=True)
 trainer("Nest Ball", lambda g, me, t: fill_bench(g, me, "Nest Ball", "put a Basic Pokémon on your Bench", basic, 1),
         can=no_room, chance=True)
