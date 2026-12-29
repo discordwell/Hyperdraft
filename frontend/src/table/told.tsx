@@ -100,7 +100,7 @@ export function useTold<T extends HTMLElement>(touched = true): Told<T> {
 
 const GAP = 8, NARROW = 168; // px; and so wide it is at the least, where that finds it a free place
 /** At its mark, inside the page (on a phone it was cut off after "Won on R", 2026-12-27), where it lies on nothing that is written there: under it, over it, or beside it, narrower if
- * need be. On the last page it lay on the sentence above and on the edge of "Again" (Clankers, 2026-12-29). */
+ * need be. On the last page it lay on the sentence above and on the edge of "Again" (Clankers), and at a door on the name of the game ("Cat" was left of "Cats"; 2026-12-29). */
 function beside(el: HTMLElement | null, at: Element): void {
   if (!el) return;
   const mark = at.getBoundingClientRect(), { clientWidth: wide, clientHeight: high } = document.documentElement;

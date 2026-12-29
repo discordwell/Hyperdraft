@@ -59,6 +59,8 @@ export interface Card {
   may_block?: boolean;
   /** The part welded on it that keeps it from attacking and blocking. */
   held_by?: string | null;
+  /** It came this turn: what programs do for it begins with its owner's next. */
+  not_yet_this_turn?: boolean;
   sent?: boolean;
   hits_smaller_by?: number;
   hits_the_chassis_first?: boolean;

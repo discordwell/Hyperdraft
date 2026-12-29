@@ -106,9 +106,9 @@ it('a cat that comes to the hand after the last round shows what she is worth th
   expect([...container.querySelectorAll('.cats-upright > .cats-tag svg')].map((svg) => svg.getAttribute('aria-label'))).toEqual(['8', '6']);
 });
 
-// 24, critic-14c: Princess Mayhem was led in the last round over a "+2" and brought 24 points. On your side stands what you can count on and the best it may
-// bring, on theirs their worst and their likely best.
-it('a ticket over a cat you lead goes from what is sure to the best that may come', () => {
+// 24, critic-14c: Princess Mayhem was led in the last round over a "+2" and brought 24 points. 29, F2: over a cat that one of nine beats stood "+3 ... 6", and
+// nothing of the 0 she then brings.
+it('a ticket over a cat you lead goes from the worst to the best that may come', () => {
   const ends = (you: Span, foe: Span) => ({ you: { points: you, better: [0, 0, 0] }, foe: { points: foe, better: [0, 0, 0] } }) as NonNullable<Bet['won']>;
   const told = (won: Bet['won'], lost: Bet['lost'], you: number, foe: number) => {
     const answered: Answered = { you: { points: you, better: 0 }, foe: { points: foe, better: 0 } }, bet = { rivals: [], won, lost, asks: [], answered }, none = { ...bet, won: ends([0, 0, 0], [0, 0, 0]), lost: null, answered: { you: { points: 0, better: 0 }, foe: { points: 0, better: 0 } } };
@@ -118,7 +118,7 @@ it('a ticket over a cat you lead goes from what is sure to the best that may com
     unmount();
     return all;
   };
-  expect(told(ends([0, 2, 24], [0, 0, 0]), ends([0, 0, 0], [0, 6, 9]), 2, 5)).toEqual(['good +2 to 24', 'bad 0 to +5']);
+  expect(told(ends([0, 2, 24], [0, 0, 0]), ends([0, 0, 0], [0, 6, 9]), 2, 5)).toEqual(['good 0 to +24', 'bad 0 to +9']);
   expect(told(ends([3, 3, 3], [5, 5, 5]), null, 3, 5)).toEqual(['good +3', 'bad +5']);
 });
 
