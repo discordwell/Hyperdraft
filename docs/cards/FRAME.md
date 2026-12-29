@@ -32,6 +32,8 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 
 **On the shelf** (`/` and `/draft`) a game is a box: its name and one sentence in `frontend/src/shelf/cards.ts`, and a picture of its board, `node scripts/shelf/shoot.mjs <id>` against your server with the client built (it lands in `frontend/src/shelf/pictures/`). `--look <folder> <id>` shows every candidate; say in `scripts/shelf/games.mjs` which is the best. Take it again when your board changes. A new game waits in `COMING` in `cards.ts` until its screen is there.
 
+**The door has one first button.** Regular, Hard and Tutorial stand there as three buttons, each always in its place, and one press begins (the owner's word). The strength played last is the first button (`data-first`, and `t-main`; for somebody new it is Regular), larger and made of what your best button is made of; the other (`data-second`) is the same thing unlit. The frame gives both their sizes, your door's CSS says what they are made of: a pane with the fire behind it and one without, gold and plain wood, a painted plate and a bare one. Nothing else on the door may weigh as much. What each of them is stands beside it when it is pointed at or held (`Ways.tsx`).
+
 ## The kit
 
 `Board` gets `{ board, table }`. `usePlay()` gives the rest anywhere inside it.
@@ -82,7 +84,7 @@ Of what lies on each other the uppermost is told, a small sign too that lets the
 
 A finger that has rested as long as one that asks plays, answers and presses nothing when it is lifted, whatever lies under it; a card taken up before stays taken up.
 
-On a phone a card taken up out of the hand covers none of these signs, no number of yours (`stat:you.…`), no button and no place it can go to: it rises less there, or stands aside (`upFrom` in `kit/clear.ts`).
+On a phone a card taken up out of the hand covers none of these signs, no number of yours (`stat:you.…`), no button and no place it can go to: it rises less there, or stands aside (`upFrom` in `kit/clear.ts`), by about half its width; `--t-aside: 2.2` on your hand lets it go 2.2 of its widths before it comes out smaller, where the ground beside the hand is free. Of a place that is larger than what one must see of it, mark that part with `data-core` (a child of the place): Minecraft's lanes run on under the other base.
 
 ## Panels
 
