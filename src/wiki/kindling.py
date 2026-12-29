@@ -53,7 +53,7 @@ MANUAL = (
          "can i use any color", "does the color matter", "which color", "wrong colour"),
         ("Where do I get a light of one colour?", "From a card or a ghost that shows it. A shadow whose lights are not in your deck is one you will not reach.",
          "where do i get the blue drop", "i need a rain light", "get a sun light", "get a leaf", "find the missing color", "get the moon"),
-        ("How do I feed a creature?", "Drag a card of your hand onto it and let go. If the card would do something to that creature, let go over its cups. The card is gone, and its light stays in the creature.",
+        ("How do I feed a creature?", "Drag a card of your hand onto it and let go. If the card could also be played on that creature, you are asked which you mean. The card is gone, and its light stays in the creature.",
          "how do i feed", "how do i burn a card", "how do i give it a light"),
     ), "test_feeding_as_the_wiki_tells_it"),
     ("growing", "Growing", (

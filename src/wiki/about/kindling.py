@@ -283,7 +283,7 @@ def about() -> list[Row]:
          "helmbeak damage", "helmbeak just came", "why does helmbeak do only 3"),
         ("Sunplume", "Does Sunplume work from the bench?", "Yes. All of yours step back without losing a light, and nothing holds them. It is still only once a turn, and one that is asleep stays.",
          "sunplume free step", "sunplume on the bench"),
-        ("Twinblade", "How do I use Twinblade best?", "Bring her to the front and attack in the same turn: 3 damage as she comes, then twice 3. Temper makes each of her blows 3 stronger. She does the first 3 again whenever she comes back to the front.",
+        ("Twinblade", "How do I use Twinblade best?", "Bring her to the front and attack in the same turn: 3 damage as she comes, then twice 3. Temper makes each of her blows 3 stronger, and Swoop 2. She does the first 3 again whenever she comes back to the front.",
          "twinblade damage", "both blades", "twinblade and temper"),
         ("Highsun", "When does Highsun light a candle again?", "Only as it becomes Highsun: one candle, and none if all six still burn. So wait with it until one is out.",
          "highsun candle", "get a candle back with highsun"),
