@@ -54,7 +54,7 @@ export function partOf(name: string, [x, y, w, h]: readonly [x: number, y: numbe
   mesh.position.z = FAR + 0.02;
   mesh.visible = false;
   // It is seen in this fight, so it comes next after the room itself.
-  picture.hurry();
+  void picture.hurry();
   return { mesh, shows(much) { material.opacity = much; mesh.visible = much > 0; } };
 }
 
