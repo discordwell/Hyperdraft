@@ -19,12 +19,13 @@ import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, goesHome, zoneOf } from './kit/compare';
 import { isAside } from './aside';
+import { say } from './audio';
 import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
 import { signOn, tappedAt, toldAt } from './kit/signs';
 import { shakes, tug, type Tug } from './kit/tug';
 import { foreseen, isShown } from './trips';
-import { NONE, TABLE, answer, can, doesOf, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takesUp, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, can, doesOf, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, ownRefusal, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takesUp, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 /** All that is still being shown is what the person's own last move did: nobody has to see that out to make the next. */
 const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): boolean => {
@@ -495,7 +496,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   // Look at the aimed move once the pointer rests on it.
   const ask = (move: Move) => {
-    const ids = whole(move);
+    // Several that are marked are looked at together: three cards were to be thrown away, and the numbers stood at one less (SCP, 2026-12-29).
+    const together = gathers(move) && gathered.size ? [...new Set([...gathered, move.source!])].slice(-most) : [];
+    const ids = together.length > 1 ? together.flatMap((id) => moves.find((m) => m.source === id && gathers(m))?.id ?? []) : whole(move);
     return table.look(ids.length > 1 ? ids.join('\n') : move);
   };
   const quick = by !== 'drag' && aim === TABLE;
@@ -530,7 +533,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aimed, sent, board, game, fewer]);
+  }, [aimed, sent, board, game, fewer, gathered]);
   // Where what is held can go to a few places only, all of them are looked at, one after another: it is known by the time the pointer is there.
   useEffect(() => {
     if (!hold || sent || laying) return;
@@ -881,8 +884,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
     else if (id !== null && id !== s.hold?.source && takesUp(s.moves, id)) take(id);
     else if (athome(x, y)) drop();
     else if (s.hold && hasThings(s.asked)) {
-      const no = refusedUnder(x, y);
-      note(no?.why ?? BESIDE, no?.spot ?? POINTER);
+      const no = refusedUnder(x, y), own = no ? null : ownRefusal(s.moves, s.hold);
+      if (own) drop();
+      note(no?.why ?? own ?? BESIDE, no?.spot ?? (own ? thing(s.hold.source!) : POINTER));
+      say('refuse'); // it stays up, and what was meant did not take it: that was not heard (Pokémon, 2026-12-29)
     } else {
       const no = refusedUnder(x, y), idle = !s.hold && !s.aim && !s.mark;
       if (!idle) drop();
@@ -1051,6 +1056,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (Math.hypot(dx, dy) <= (wanted(s, press.id) ? WANDERS : SLACK)) return;
       press.pulled = true;
       clearTimeout(timer);
+      if (press.tug) {
+        if (!sideways(press, x, y)) return press.tug.to(dx, dy); // it cannot be used, and comes along as far as it goes
+        press.tug.lets(); // along the hand the next one is looked at
+        press.tug = null;
+      }
       if (s.by === 'drag' && s.table.yours && !s.sent) return; // else what is held is the last move's
       if (press.id !== null && ownIsTold(s.table) && s.table.page!.moves.some((m) => can(m) && m.source === press.id)) s.table.skip(); // and comes along
       // On a phone a finger slides along the hand to look through it, and up out of it, even at a flat angle, to take the card.
@@ -1081,7 +1091,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
           if (asks === 'next') give(thing(press.id));
           return;
         }
-        press.tug?.to(dx, dy);
         if (press.told || !s.table.yours) return; // known only once the last move is back
         const why = !s.hold ? refusalOf(s.moves, press.id, game.refusal) : !s.sent && mustWait(s, press.id) ? BESIDE : null;
         if (!why) return;
@@ -1152,9 +1161,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
           drop();
         } else if (s.asked.whole.length && overBoard(e)) {
           setBy('click'); // let go on the open board: what else can be done with it is asked
+        } else if (was?.hand && overBoard(e) && ownRefusal(s.moves, s.hold)) {
+          drop();
+          note(ownRefusal(s.moves, s.hold), thing(s.hold.source!));
+          say('refuse');
         } else if (was?.hand && hasThings(s.asked) && overBoard(e)) {
           setBy('click'); // a card taken out of the hand goes on being aimed
           note(BESIDE, POINTER);
+          say('refuse');
         } else {
           drop();
           const over = !!was?.hand && overBoard(e), where = over ? game.elsewhere?.(s.asked.spots, s.board) : null;

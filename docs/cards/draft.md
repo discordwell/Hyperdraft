@@ -46,7 +46,7 @@ Each pair has a plan, four cards of both colours that say so, and commons in bot
 | Black red | **Sacrifice** | Your own creatures are the price, and every death hurts them. |
 | Red green | **Heavyweights** | Creatures with power 4 or more, and cards that pay for having one. |
 | Green white | **Counters** | Play many small creatures and keep putting +1/+1 counters on them, until they are too big to block. |
-| White black | **Life** | A little life every turn, and something paid for each drop of it. |
+| White black | **Lifegain** | A little life every turn, and something paid for each drop of it. |
 | Blue red | **Spells** | Play a few creatures that get stronger with every spell, then cast several cheap spells in a turn and attack. |
 | Black green | **Graveyard** | Fill the graveyard, then use what lies in it. |
 | Red white | **All out** | A full table fast, then one card that makes everybody bigger. |
@@ -83,6 +83,9 @@ Removal is cheap where it is narrow (only small ones, only nonblack, only attack
 - **A new moment in the core's `STOPS` changes the computer's play too,** since the core asks both sides there. What only a person should be asked, or not be asked, belongs in `src/ai/draft/stops.py`.
 - **A player's match from before a change of the rules stands up only with the rules of that day.** A match under way goes on (the server keeps the position), but `scripts/table/hands/stand.py` plays its moves over again: a question that is new it passes, but another way to pay stops it. Then `git archive` the commit before the change and serve that beside the new page.
 - **The eighth card is meant, and three of three new players took it for a fault.** The card taken from a beaten deck begins the next match in the hand; who draws on the first turn and cannot play discards. Since 29 December 2026 it does not count among the seven a hand keeps (`keeps` in the core): whoever went second threw a card away by turn 4 in 49 of 100 matches, now in none. Counted in 1,415 drafts, the same deals (`scripts/cube/prize.py`), wins of 100 with no card won, with one under the old rule and under this one: going first 73, 85, 85; going second 64, 71, 73.
+- **To see it:** `scripts/cube/run_films.sh "spoils2 desk"` films the draft's own pages at any stage (`lay.py` lays a draft down there), `scripts/cube/scene_films.sh` a set-up position of the table, for what is rare: a blade on a creature that cannot be destroyed, a crowd on a phone. Only cards of the cube can stand in it.
+- **On a small card** (a phone on its side, a full table) the name stands above, the signs and the numbers at the foot, and the counters and the damage as balls over the numbers. Whatever else is to stand on it takes none of these places: four points of one player came from two things on one corner (29 December 2026).
+- **Whoever draws and has to discard for it is asked first** (Smuggler's Copter); a plain "you may draw" is simply done while more than ten cards lie in the library. Three players in two rounds called the other way a fault, and twice it was answered "meant so".
 - **What the rules leave out:** X cannot be 0, and the order of own abilities that trigger together and of cards put on the bottom is not asked.
 
 **Tried, and did not work**

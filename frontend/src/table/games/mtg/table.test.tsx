@@ -5,16 +5,19 @@ import { Here, type Play } from '../../here';
 import { spent, type Card, type Combat, type MagicBoard } from '../../magic';
 import { hangsOnBlocks } from '../../magic/says';
 import { loadGame } from '../../module';
+import { PACES } from '../../memory';
 import { PACE_MS, tellingOf } from '../../pace';
 import type { Deck, Move, Step } from '../../types';
 import { Ask, askedAt } from './Board';
 import { ground, type GroundPlan } from './cloth/ground';
+import { standsIn } from './comings';
 import { manaOf } from './cut';
 import { Door } from './Doorway';
 import { Chosen, Plate } from './Figure';
 import { PULL } from './flights';
 import { layout } from './layout';
 import { overFinger } from './Needle';
+import { TurnSign } from './TurnSign';
 import { rolledOut } from './unrolls';
 
 vi.mock('./Face', () => ({ Face: () => null }));
@@ -133,6 +136,9 @@ it('one thing is seen after the other: the parts of a spell, a card they took be
   expect(waits(step(0, null, 'deal', board({ hand: ['shock'] }, bat)), step(1, 'foe', 'choose', board(yours, bat)), step(2, 'you', 'turn', board(yours, bat, { active: 'you' })))[1]).toBeGreaterThanOrEqual(PULL.over - 1);
   const leaves = (id: string) => { const now = board({}, { creatures: ['elf', id] }); return game.leaves!(step(1, 'foe', 'resolve', now) as never, board({}, { creatures: ['elf'] }) as never, step(2, 'foe', 'attack', now) as never); };
   expect(leaves('hoof')).toBeGreaterThan(1.5 * leaves('monk'));
+  expect(leaves('monk') * PACE_MS).toBeGreaterThan(standsIn(undefined) + 200); // 2026-12-29: a creature's attack was heard before it had landed
+  const vents = board({}, { lands: ['vents'] }, { cards: { ...CARDS, vents: { name: 'Steam Vents' } } });
+  expect(game.leaves!({ ...step(1, 'foe', 'choose', vents), label: 'Steam Vents: Tapped' } as never, vents as never, step(2, 'you', 'turn', vents) as never)).toBeGreaterThan(0.4); // the same day: it hung in the air while you drew
 });
 
 // 2026-12-25: on a full machine the door opened on a dark ground, for nine pictures of the first match were drawn before its own.
@@ -150,4 +156,14 @@ it('the door draws its own ground and its two creatures before anything for late
   }
   expect(container.querySelector('[data-arriving=unseen]')).toBeNull();
   expect([drawn[0], new Set(drawn).size]).toEqual(['ground', 3]);
+});
+
+// 2026-12-29: at the quick pace the sign of a turn one knows lasts 260 ms, its beats came out of order, and the browser threw in the middle of the match.
+it.each(Object.values(PACES).flatMap((pace) => [[Math.min(520, 0.4 * pace), true], [Math.min(900, 0.68 * pace), false]] as const))('a turn\'s sign of %i ms has its beats in order', (ms, brief) => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  let last: number[] = [];
+  HTMLElement.prototype.animate = function (frames) { last = (frames as Keyframe[]).flatMap((f) => (typeof f.offset === 'number' ? [f.offset] : [])); return {} as Animation; };
+  try { render(<TurnSign to="you" words="Your turn" brief={brief} ms={ms} />); } finally { Reflect.deleteProperty(HTMLElement.prototype, 'animate'); }
+  expect(last.length).toBeGreaterThan(2);
+  expect([0, ...last, 1]).toEqual([0, ...last, 1].sort((a, b) => a - b));
 });

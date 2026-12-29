@@ -22,6 +22,7 @@ git lfs pull                                              # the paintings, 2.7 G
 | `play.mjs GAME [desk\|phone\|side] [PORT]` | plays a match through the page with a real pointer and says what a person would trip over |
 | `films.sh GAME "WHAT SIZE" ...` | builds and serves this tree, films the door, the middle and the end of a match at the sizes named, three at a time, and lays the films out |
 | `near_end.py GAME` | lays down a match as it stood one turn before somebody won it, so that the winning blow, the last page and the way into the next match can be filmed (`MATCH=<id> FILM=1` before `play.mjs`; `DOOR=1 FILM=1` films from the door on) |
+| `mtg_scene.py YOURS THEIRS --you JSON --foe JSON`, `scene.mjs MATCH SIZE OUT STEP...` | lays any position of Magic down as a match; films what a hand does in a match (`'drag:Shock>them'`), of any game |
 | `sheet.py FOLDER` | lays out a film that `play.mjs` made with `FILM=1`: the pictures of each move and the sounds under them |
 | `check.sh [GAME...]` | everything a build is asked before it is named, green or red a line |
 | `land.sh` | joins the branch you stand on into `cards/main`, if the two go together |

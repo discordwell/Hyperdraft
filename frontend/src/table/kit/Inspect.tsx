@@ -100,7 +100,8 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number): { 
   words?.style.removeProperty('flex');
   if (up && face && words) {
     const was = [it.style.width, it.style.getPropertyValue('--fit')], one = face.offsetHeight / face.offsetWidth, high = Math.min(own, height / one, width - LEAST_WIDE), both = Math.min(width, high + own * BESIDE);
-    if (over > 0 ? high >= face.offsetWidth : window.innerHeight < LOW && high > face.offsetWidth * LARGER) {
+    const beside = getComputedStyle(it).getPropertyValue('--t-read-beside').trim() === '1'; // a game whose figure is to stand free, with its words next to it, says so
+    if (over > 0 ? high >= face.offsetWidth : beside || (window.innerHeight < LOW && high > face.offsetWidth * LARGER)) {
       it.dataset.abreast = '';
       // Words that do not fit beside it so are set wider, and then its face a little smaller: held by a finger a card of many words lost its picture (Magic's Vivien Reid, 2026-12-28).
       let still_ = 0;

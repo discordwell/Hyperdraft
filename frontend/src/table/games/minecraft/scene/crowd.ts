@@ -59,6 +59,11 @@ export function plateOn(places: Places, at: P3, up: number): Box {
   return { left: x - 26, top: y - 6, width: 52, height: 20 };
 }
 
+/** So wide are a mob's two numbers with their signs and the line around them (minecraft.css), and a little air. `line`: every mob of a row has its own under it on one line as long as
+ * there is so much room for each; they draw closer for it, and only where there is less every second one goes a line higher (`high`). `least`: closer they lose their signs. All of it px. */
+export const PLATE = { small: { whole: 57, legible: 44, least: 38, line: 22 }, large: { whole: 90, legible: 56, least: 42, line: 30 } };
+export const plateFor = ({ phone, tight }: Places) => PLATE[phone || tight ? 'small' : 'large'];
+
 /** A player, whoever they are and whatever they come to wear: nobody changes places for a sword. */
 const PLAYERS = [hero('raider'), hero('raider', { weapon: 'Diamond Sword', armor: 'Diamond Armor' })];
 const playerOf = (yaw: number, lane: number, places: Places): Shape => {
@@ -86,31 +91,33 @@ type Spots = readonly (readonly [along: number, across: number])[];
 const [BACK, MIDDLE, FRONT] = [0.3, 0.58, 0.84];
 /** On a wide screen: in what depth each stands, from the gate to the middle of the lane. */
 const DEPTHS: readonly (readonly number[])[][] = [
-  [[MIDDLE]], [[MIDDLE, MIDDLE], [BACK, FRONT], [FRONT, BACK], [0.2, 0.9], [0.9, 0.2]], [[FRONT, BACK, FRONT], [BACK, FRONT, BACK]],
+  [[MIDDLE]], [[MIDDLE, MIDDLE], [BACK, FRONT], [FRONT, BACK], [0.2, 0.9], [0.9, 0.2]], [[FRONT, BACK, FRONT], [BACK, FRONT, BACK], [0.9, 0.2, 0.62], [0.2, 0.9, 0.42], [0.9, 0.55, 0.2], [0.2, 0.55, 0.9]],
   [[BACK, FRONT, BACK, FRONT], [FRONT, BACK, FRONT, BACK], [FRONT, BACK, BACK, FRONT], [BACK, FRONT, FRONT, BACK]],
 ];
-/** And between what they stand, in cells from the gate: the ore, or their player beside it, and the brook. Two numbers side by side want so much. */
-const EDGE = { alone: 14, joined: 19, brook: 55 }, NUMBERS = 9.2, AIR = 1.5, CENTRE = 35.5, LAST = [47, 47, 48.6, 48.6];
-function alongOf(shapes: Shape[], joined: boolean): number[] {
-  const from = joined ? EDGE.joined : EDGE.alone, room = EDGE.brook - from - shapes[0].left - shapes[shapes.length - 1].right;
-  const gaps = shapes.slice(1).map((s, i) => shapes[i].right + s.left + AIR), all = gaps.reduce((a, b) => a + b, 0);
-  const spare = room - all, k = spare >= 0 ? 1 : room / all;
-  let x = from + shapes[0].left + (spare >= 0 ? Math.max(0, Math.min(spare, CENTRE - all / 2 - from - shapes[0].left)) : 0);
-  const xs = [x, ...gaps.map((g) => (x += Math.max(NUMBERS, g * k)))], over = Math.max(0, x - LAST[shapes.length - 1]); // numbers of both sides that meet over the brook
-  return xs.map((at) => at - over);
+/** And between what they stand, in cells from the gate: their player at the ore, who has his place there also while he is elsewhere (he came out, and everybody he found there moved over
+ * from under the pointer, 29 December 2026), and the brook. Numbers of two sides that meet over it want `last`, and nobody reaches farther than `over` across it: a dragon hid whom he was to strike. */
+const EDGE = { gate: 19, brook: 55, last: [47, 47, 48.6, 48.6], over: [4, 4, 4, 9] }, NUMBERS = 9.2, AIR = 1.5, CENTRE = 35.5, HALF_A_BODY = 6;
+/** `whole`: so far apart two pairs of numbers are drawn whole (`PLATE`), in cells. */
+function alongOf(shapes: Shape[], whole: number): number[] {
+  const reach = shapes[shapes.length - 1].right, last = Math.min(EDGE.last[shapes.length - 1], EDGE.brook + EDGE.over[shapes.length - 1] - reach), first = EDGE.gate + shapes[0].left, room = Math.min(EDGE.brook - reach, last) - first, sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
+  const bodies = shapes.slice(1).map((s, i) => shapes[i].right + s.left + AIR), numbers = bodies.map((g) => Math.max(g, whole)), spare = room - sum(bodies);
+  let gaps = numbers;
+  if (spare < 0) { // the wide stand behind and before each other; nobody's numbers have less room than they need while another's have more
+    const least = Math.max(NUMBERS, Math.min(whole, Math.max(room, last - EDGE.gate - HALF_A_BODY) / bodies.length)), k = (all: number[]) => (room - least * (bodies.length - all.length)) / sum(all);
+    let free = bodies;
+    while (free.some((g) => g * k(free) < least)) { const by = k(free); free = free.filter((g) => g * by >= least); }
+    gaps = bodies.map((g) => (free.includes(g) ? g * k(free) : least));
+  } else if (sum(numbers) > room) gaps = bodies.map((g, i) => g + ((numbers[i] - g) * spare) / (sum(numbers) - sum(bodies)));
+  const all = sum(gaps);
+  let x = Math.min(first + Math.max(0, Math.min(room - all, CENTRE - all / 2 - first)), last - all);
+  return [x, ...gaps.map((g) => (x += g))];
 }
 
-/** Seen from behind they stand in rows, two beside each other at most, clear of the ore, the rows as far apart as a figure is high with its numbers: found by trying
- * it on all lanes that came up in 160 matches. A lone one stands farther back, so that a tall one of yours does not hide theirs across the brook. */
-const SPOTS: Record<Who, Record<'alone' | 'joined', readonly Spots[][]>> = {
-  you: {
-    alone: [[[[21, 0.5]]], [[[17, 0.24], [23, 0.77]]], [[[13, 0.62], [29, 0.22], [29, 0.8]], [[17, 0.25], [14, 0.78], [30, 0.5]]], [[[17, 0.24], [12, 0.78], [31, 0.23], [31, 0.76]]]],
-    joined: [[[[24, 0.4]]], [[[20, 0.2], [24, 0.77]]], [[[18, 0.42], [31, 0.2], [33, 0.8]], [[17, 0.25], [22, 0.77], [34, 0.5]]], [[[17, 0.25], [20, 0.8], [33, 0.2], [35, 0.74]]]],
-  },
-  foe: {
-    alone: [[[[18, 0.55]]], [[[19, 0.23], [19, 0.78]], [[17, 0.24], [28, 0.78]]], [[[13, 0.62], [31, 0.2], [30, 0.8]], [[18, 0.25], [14, 0.77], [30, 0.5]]], [[[18, 0.22], [11, 0.77], [34, 0.2], [29, 0.8]]]],
-    joined: [[[[21, 0.45]]], [[[22, 0.22], [24, 0.79]]], [[[19, 0.5], [33, 0.2], [31, 0.8]], [[18, 0.2], [22, 0.78], [32, 0.5]]], [[[17, 0.2], [17, 0.78], [34, 0.2], [35, 0.8]]]],
-  },
+/** Seen from behind they stand in rows, two beside each other at most, clear of the ore and of their player, the rows as far apart as a figure is high with its numbers: found by
+ * trying it on all lanes that came up in 160 matches. */
+const SPOTS: Record<Who, readonly Spots[][]> = {
+  you: [[[[24, 0.4]]], [[[20, 0.2], [24, 0.77]]], [[[18, 0.42], [31, 0.2], [33, 0.8]], [[17, 0.25], [22, 0.77], [34, 0.5]]], [[[17, 0.25], [20, 0.8], [33, 0.2], [35, 0.74]]]],
+  foe: [[[[21, 0.45]]], [[[22, 0.22], [24, 0.79]]], [[[19, 0.5], [33, 0.2], [31, 0.8]], [[18, 0.2], [22, 0.78], [32, 0.5]]], [[[17, 0.2], [17, 0.78], [34, 0.2], [35, 0.8]]]],
 };
 /** All ways to fill these spots, the one in the order they came first. */
 const orders = (n: number): number[][] => (n < 2 ? [[0]] : orders(n - 1).flatMap((o) => Array.from({ length: n }, (_, i) => [...o.slice(0, n - 1 - i), n - 1, ...o.slice(n - 1 - i)])));
@@ -120,28 +127,28 @@ const numbers = new WeakMap<Fig, number>();
 let figures = 0;
 const numberOf = (fig: Fig) => numbers.get(fig) ?? (numbers.set(fig, ++figures), figures);
 
-/** Where the mobs of a side stand in a lane, in the order they came. `player`: where theirs stands, if it is there too. */
-export function standIn(places: Places, who: Who, lane: number, mobs: readonly Body[], player: P3 | null): P3[] {
+/** Where the mobs of a side stand in a lane, in the order they came. `player`: where theirs stands when it is there too. */
+export function standIn(places: Places, who: Who, lane: number, mobs: readonly Body[], player: P3): P3[] {
   if (!mobs.length) return [];
   let of = known.get(places);
   if (!of) known.set(places, of = new Map());
-  const key = [who, lane, player?.join(' '), ...mobs.map((m) => [numberOf(m.fig), m.size, m.up].join(' '))].join();
+  const key = [who, lane, player.join(' '), ...mobs.map((m) => [numberOf(m.fig), m.size, m.up].join(' '))].join();
   const was = of.get(key);
   if (was) return was;
-  const { L, phone } = places, along = (x: number) => (who === 'you' ? x : L.lane - x) / L.lane;
+  const { L, phone, cam } = places, whole = plateFor(places).whole / (cam.scaleAt(L.spot(lane, 0.5)) / U), along = (x: number) => (who === 'you' ? x : L.lane - x) / L.lane;
   const its = mobs.map((m) => shapeOf(m, places.yaw(who), lane, places)), mirrored = its.map((s) => (who === 'you' ? s : { ...s, left: s.right, right: s.left }));
   const n = Math.min(4, mobs.length) - 1;
   const inRow = (o: number[]): Spots[] => {
-    const xs = alongOf(o.map((i) => mirrored[i]), !!player);
+    const xs = alongOf(o.map((i) => mirrored[i]), whole);
     return DEPTHS[n].map((depths) => o.map((_, i) => [xs[o.indexOf(i)], depths[o.indexOf(i)]] as const));
   };
-  const [came, ...other] = orders(n + 1), ways = phone ? [came, ...other].flatMap((o) => SPOTS[who][player ? 'joined' : 'alone'][n].map((spots) => o.map((i) => spots[i]))) : inRow(came);
-  const own = player && { shape: playerOf(places.yaw(who), lane, places), at: player };
+  const [came, ...other] = orders(n + 1), ways = phone ? [came, ...other].flatMap((o) => SPOTS[who][n].map((spots) => o.map((i) => spots[i]))) : inRow(came);
+  const own = { shape: playerOf(places.yaw(who), lane, places), at: player };
   let best: P3[] = [], most = -1;
   const look = (all: Spots[], enough: number) => {
     for (const way of all) {
       if (most >= enough) return;
-      const at = mobs.map((_, i) => L.spot(lane, along(way[Math.min(i, n)][0]), way[Math.min(i, n)][1])), seen = leastSeen([...its.map((shape, i) => ({ shape, at: at[i] })), ...(own ? [own] : [])], lane, places);
+      const at = mobs.map((_, i) => L.spot(lane, along(way[Math.min(i, n)][0]), way[Math.min(i, n)][1])), seen = leastSeen([...its.map((shape, i) => ({ shape, at: at[i] })), own], lane, places);
       if (seen > most) [best, most] = [at, seen];
     }
   };

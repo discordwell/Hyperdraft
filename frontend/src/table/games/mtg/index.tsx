@@ -69,8 +69,16 @@ export default defineGame<MagicBoard>({
     // One that may end the match stands alone for a moment before anything else happens, and what lifts a whole row is through with it.
     const stand = (b: MagicBoard) => [...b.you.creatures, ...b.foe.creatures], now = stand(board), stood = stand(before), came = now.filter((id) => !stood.includes(id));
     const most = Math.max(rising(step, before, board), ...came.filter((id) => great(board.cards[id])).map((id) => standsIn(board.cards[id]))) / PACE_MS;
-    if (next?.by === 'foe') return Math.max(most, next.kind === 'trigger' && came.includes(next.source ?? '') ? 0.38 : kind === 'resolve' && (['you', 'foe'] as const).some((who) => board[who].life < before[who].life) ? 0.3 : 0);
-    return Math.max(most, kind === 'land' ? 0.3 : kind !== 'resolve' && kind !== 'part' && !came.length ? 0 : stood.some((id) => !now.includes(id)) ? 0.62 : 0.38);
+    // A land that asks something as it comes (Steam Vents) is still on its way when they have answered: it opens before anything else begins.
+    const opens = by === 'foe' && kind === 'choose' && board.foe.lands.some((id) => step.label.startsWith(`${board.cards[id]?.name}: `)) ? 0.5 : 0;
+    if (next?.by === 'foe') {
+      const does = came.length && (next.kind === 'attack' || (next.kind === 'trigger' && came.includes(next.source ?? ''))), size = (b: MagicBoard, id: string) => (b.cards[id]?.power ?? 0) + (b.cards[id]?.toughness ?? 0);
+      const lost = (['you', 'foe'] as const).some((who) => board[who].life < before[who].life), grew = now.some((id) => stood.includes(id) && size(board, id) > size(before, id)), threw = before.foe.hand.some((id) => board.foe.graveyard.includes(id));
+      // It stands, and has been heard to: the Hellkite's attack was called 0.27 s before it had landed (two filmers, 2026-12-29).
+      const stands = does ? (Math.max(...came.map((id) => standsIn(board.cards[id]))) + 310) / PACE_MS : 0;
+      return Math.max(most, opens, stands, kind === 'resolve' && (lost || grew) ? 0.3 : 0, threw ? 0.35 : 0);
+    }
+    return Math.max(most, opens, kind === 'land' ? 0.3 : kind !== 'resolve' && kind !== 'part' && !came.length ? 0 : stood.some((id) => !now.includes(id)) ? 0.62 : 0.38);
   },
   TurnSign,
   // "They attack" lay on the numbers one had to read then, and sounded like "Your turn" (both filmers of 29 December): the banners say it, and two beats on the beam (`hears`).
