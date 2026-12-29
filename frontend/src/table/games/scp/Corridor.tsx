@@ -98,13 +98,13 @@ const fee = (label: string): ReactNode => {
 };
 
 /** A way on, on a strip of tape: two words and what it costs. The rest is told to whoever points at it. */
-function Way({ move, door }: { move: Move; door: Card | undefined }) {
+function Way({ move, door, then }: { move: Move; door: Card | undefined; /** What the place can burn once one has walked on, if that is another number than now. */ then?: string }) {
   const { board } = usePlay<Scp>(), n = priceIn(move.label), dies = door?.door === 'shot' && (n ?? 0) > board.you.hand_size, by = move.source ? board.cards[move.source] : undefined;
   const face = () => {
     switch (move.kind) {
       case 'break': return <><Sign is="crowbar" />Break it{by ? <><By card={by} />{move.why_not ? <span className="scp-price scp-price-hot">−{n}<Sign is="coin" /></span> : price(n)}</> : <span className="scp-price"><Sign is="crew" not /></span>}</>;
       case 'way': return <><Sign is="walk" />Walk past{by && <By card={by} />}{fee(move.label)}</>;
-      case 'take': return <><Sign is="walk" />Walk on<span className="scp-price scp-price-hot">{door?.door === 'shot' ? <>−{n}<Sign is="burn" />{dies && <em><Sign is="skull" /></em>}</> : <>+{n}<Sign is="heat" /></>}</span></>;
+      case 'take': return <><Sign is="walk" />Walk on<span className="scp-price scp-price-hot">{door?.door === 'shot' ? <>−{n}<Sign is="burn" />{dies && <em><Sign is="skull" /></em>}</> : <>+{n}<Sign is="heat" />{then && <i className="scp-then">{then}<Sign is="burn" /></i>}</>}</span></>;
       case 'back': return <><Sign is="back" />Turn back</>;
       case 'open': return <><Sign is="ajar" />{board.run?.office ? 'Take one' : 'Open it'}</>;
       case 'close': return <><Sign is="close" />Close it{price(n)}</>;
@@ -112,7 +112,7 @@ function Way({ move, door }: { move: Move; door: Card | undefined }) {
       default: return move.label;
     }
   };
-  return <span className="scp-way" data-move={move.why_not === null ? move.id : undefined} data-say={sayWay(move, !!board.run?.office, board.you.hand_size)}><MoveButton move={move} className="scp-tape">{face()}</MoveButton></span>;
+  return <span className="scp-way" data-move={move.why_not === null ? move.id : undefined} data-say={sayWay(move, !!board.run?.office, board.you.hand_size, then)}><MoveButton move={move} className="scp-tape">{face()}</MoveButton></span>;
 }
 const ORDER = ['break', 'way', 'take', 'open', 'close', 'leave', 'back'];
 
@@ -136,7 +136,8 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   const queue = [front, ...people.filter((p) => p !== front).slice(0, s.phone ? 1 : 3)], figures = people.filter((p) => queue.includes(p)); // whoever comes forward walks there
   const breaker = run.closed?.by ? board.cards[run.closed.by] : undefined; // who stands in front, and what it takes him, while you are asked whether you close it
   const ahead = run.path.slice(run.at + 1), behind = cell?.card ? board.cards[cell.card] : undefined;
-  const takes = takesOf(run, known(behind) && behind.kind === 'monster'), { burns, money } = takes;
+  const sure = known(behind) && behind.kind === 'monster', then = run.on && takesOf({ ...run, takes: run.on.takes }, sure), on = aimed?.kind === 'take' ? run.on : null; // to whoever means to walk on, what it can take once they have
+  const takes = on ? then! : takesOf(run, sure), { burns, money } = takes, hand = on ? on.hand : board[thieves].hand_size;
   const state = last ? 'last' : shut ? 'shut' : 'open';
   const scene = useRef<HTMLDivElement>(null), crowd = useRef<HTMLDivElement>(null), at = `${run.at} ${last}`, stood = useRef<string | null>(null);
   useEffect(() => { // on to the next door, on foot; the first time they come in (`scp-enters`)
@@ -187,12 +188,12 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
             {!run.office && !!behind?.nights && <span className="scp-nights" data-say={SAYS.nights(behind.nights)}>{Array.from({ length: Math.min(behind.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </span>
           {burns[1] + money[1] > 0 && (
-            <span className="scp-risk" data-say={SAYS.risk(span(burns), span(money), run.lies_by, burns[1] > board[thieves].hand_size)}><Taken {...takes} hand={board[thieves].hand_size} /></span>
+            <span className="scp-risk" data-say={SAYS.risk(span(burns), span(money), run.lies_by, burns[1] > hand)}><Taken {...takes} hand={hand} /></span>
           )}
           {last && !run.office && (mine || !known(behind)) && <Suspects unseen={board.unseen} lies={run.lies} heat={heat} mine={mine} />}
         </div>
         <div className="scp-ways" onClickCapture={(e) => pressed(ways.find((m) => m.id === (e.target as Element).closest<HTMLElement>('[data-move]')?.dataset.move)?.kind)}>
-          {ways.length ? ways.map((m) => <Way key={m.id} move={m} door={door} />) : null}
+          {ways.length ? ways.map((m) => <Way key={m.id} move={m} door={door} then={m.kind === 'take' && then && span(then.burns) !== span(takesOf(run, sure).burns) ? span(then.burns) : undefined} />) : null}
         </div>
         <div className="scp-controls">{!gone && <Controls />}</div>
       </div>

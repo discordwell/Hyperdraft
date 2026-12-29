@@ -66,7 +66,8 @@ export interface Card {
   flagship?: boolean;
   left?: number;
   fresh?: boolean;
-  /** Launched this turn: its torpedo lies ready, and may not be fired before its side's next turn. Of a card: so it would be. */
+  /** Launched this turn: its torpedo lies ready, and may not be fired before its side's next turn. Of a card: so it would be. Of a standing
+   * order: it counts from its side's next turn on. */
   waits?: boolean;
   moved?: boolean;
   aims?: Record<string, Aim>;

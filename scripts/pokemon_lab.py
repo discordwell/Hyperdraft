@@ -8,7 +8,8 @@
 
 ``pairs`` lets one bot play itself over the served decks, every deal from both seats. ``duel`` lets two bots play each
 other, every deal twice with the seats of the bots changed. Matches are appended to OUT, one JSON a line. A bot is a
-level with any of its ``Effort`` changed: ``hard:deals=30,ahead=2``; ``policy=FILE`` and ``value=FILE`` give it others.
+level with any of its ``Effort`` changed: ``hard:deals=30,ahead=2``; ``policy=FILE`` and ``value=FILE`` give it others. ``newcomer`` is
+the stand-in for a new player (``pokemon_newcomer.py``): ``newcomer:tries=40,slips=0.1``.
 CHANGES is {"Deck": {"Card": count}} on top of the served list; a new name with "from" copies a deck.
 """
 from __future__ import annotations
@@ -44,6 +45,11 @@ LAST_TURN = 120
 
 def maker(spec: str) -> Any:
     level, _, rest = spec.partition(":")
+    if level == "newcomer":
+        from pokemon_newcomer import Newcomer
+        kinds = {"tries": int, "slips": float, "sense": float, "reply": int}
+        how = {k: kinds[k](v) for k, _, v in (part.partition("=") for part in rest.split(",") if part)}
+        return lambda seed: lambda seat: Newcomer(seat, bot_rng(seed), **how)
     effort, policy, value = dataclasses.asdict(EFFORTS[level]), Policy(), Value()
     for part in filter(None, rest.split(",")):
         k, v = part.split("=")

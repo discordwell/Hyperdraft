@@ -45,13 +45,14 @@ it.each([[484, 688, 132, 56], [350, 560, 92, 44]])('two full graveyards laid out
   }
 });
 
-// The promise (2026-12-24): nobody moves when one more comes. The critic, the same day: a dragon of 4/5 flew in half as large as the goblin of 1/1 it flew over.
-it.each(BOTH)('on %s nobody moves when one more comes or one goes, and who is brought back stands where it stood', (_, l) => {
+// The promise (2026-12-24): nobody moves when one more comes and there is room. The critic, the same day: a dragon of 4/5 flew in half as large as the goblin of 1/1 it flew over.
+it.each(BOTH)('on %s nobody moves when one more comes that has room, or one goes, and who is brought back stands where it stood', (_, l) => {
   for (const n of [1, 3, 6, 11]) {
     const row = l.row.you, all = crowd(n, l), was = drawnUp(all, row, 0, null), one = { ...crowd(1, l)[0], ids: ['new'] }, now = drawnUp([...all, one], row, 0, was), less = drawnUp([...all.slice(1), one], row, 0, now);
     // Three players, 2026-12-28: it lay over those who stood there, with the meadow empty beside them. Where it finds no place of its own they all move up.
-    if (n < 11) for (const b of [...all, one]) expect(seen([...all, one], now, b.ids[0])).toBeGreaterThan(0.7);
-    if (n === 3 || n === 6) continue;
+    // And one of 29 December: the arm of the first of three lay under both others.
+    if (n < 11) for (const b of [...all, one]) expect(seen([...all, one], now, b.ids[0])).toBeGreaterThan(n > 3 ? 0.7 : 0.9);
+    if (n === 3 || n === 6 || (l.phone && n === 1)) continue;
     for (const b of all) expect(now.get(b.ids[0])).toMatchObject({ x: was.get(b.ids[0])!.x, y: was.get(b.ids[0])!.y, k: was.get(b.ids[0])!.k });
     for (const b of all) if (now.get(b.ids[0])!.y === now.get('new')!.y) expect(Math.abs(now.get(b.ids[0])!.x - now.get('new')!.x)).toBeGreaterThan(40);
     for (const b of all.slice(1)) expect(less.get(b.ids[0])!.x).toBe(was.get(b.ids[0])!.x);

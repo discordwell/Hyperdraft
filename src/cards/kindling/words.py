@@ -135,7 +135,7 @@ def _do(d: Do, aim: tuple[str, ...], named: str, mine: bool) -> str:
                           else f"{who} falls asleep: next turn it cannot attack or step back"),
         "hold": lambda: f"{who} is held: next turn it cannot step back",
         "burn": lambda: f"{who} burns {n}: at the end of its turns it takes that much, one less each time, until it leaves the front",
-        "guard": lambda: f"until your next turn, attacks do {n} less damage to {who}",
+        "guard": lambda: f"{who} takes {n} less damage from each attack until your next turn, wherever it stands",
         "rage": lambda: f"{who} does {n} more damage this turn",
         "swap": lambda: f"{who} comes to the front",
         "shrink": lambda: f"{who} goes back one size",
@@ -222,9 +222,11 @@ def lines(card: Card, mine: bool) -> list[str]:
 
 
 @_told
-def haunt(h: Haunt, mine: bool = True) -> str:
-    """What it does for the creature that carries it. What happens when it grows happens each time: it has this for good."""
-    return " ".join(power(p, KIN, mine) for p in h.powers).replace(_WHEN["grown"], "Each time it grows: ")
+def haunt(h: Haunt, mine: bool = True, in_all: int = 0) -> str:
+    """What it does for the creature that carries it. What happens when it grows happens each time: it has this for good. ``in_all``: how much of the
+    same it has with this, if it has more of it: its own 2 and a haunt's 1 were read as two answers to one question (a new player, 2026-12-29)."""
+    said = " ".join(power(p, KIN, mine) for p in h.powers).replace(_WHEN["grown"], "Each time it grows: ")
+    return said + (f" That is {in_all} in all." if in_all else "")
 
 
 #: A haunt while its ghost is still to be fed, to whom nobody knows: it speaks of whoever that will be, and of no side.

@@ -150,7 +150,7 @@ export function Build({ run, does, onSkip }: PartProps<Settled>) {
       <div ref={root} className="dr-car dr-build-in">
         <PeopleDefs />
         <Cloth at={COLOURS.map((c) => deck.lands[c] ?? 0).join()} />
-        <Lands lands={deck.lands} coming={coming} phone={!!phone} change={still ? undefined : land} />
+        <Lands lands={deck.lands} coming={coming} phone={!!phone} byHand={deck.by_hand} change={still ? undefined : land} />
         <Four run={run} next={foe} />
         {phone ? <>{count}<Two deck={deck.spells} rest={rest} cards={run.cards} side={phone === 'side'} marks={swap ? { [swap.out]: '−', [swap.in]: '+' } : undefined} lit={lit} /></>
           : <><Deck deck={deck} cards={run.cards} count={count} /><Rest names={rest} cards={run.cards} lit={lit} /></>}
@@ -183,7 +183,7 @@ function useMore(lands: Lists['lands'], coming: Lists['lands'] | null): number[]
 }
 
 /** The window is the lands of the deck: a pane for each, its number on the glass, one more or one fewer beneath it. */
-function Lands({ lands, coming, phone, change }: { lands: Lists['lands']; coming: Lists['lands'] | null; phone: boolean; change?: (c: Colour, by: number) => void }) {
+function Lands({ lands, coming, phone, byHand, change }: { lands: Lists['lands']; coming: Lists['lands'] | null; phone: boolean; byHand?: boolean; change?: (c: Colour, by: number) => void }) {
   const changed = useMore(lands, coming);
   return (
     <div className="dr-window" data-window="">
@@ -191,7 +191,7 @@ function Lands({ lands, coming, phone, change }: { lands: Lists['lands']; coming
         {COLOURS.map((c, k) => {
           const n = lands[c] ?? 0;
           return (
-            <div key={c} className="dr-land" data-say={`${n ? some(n, NAMES[c], LANDS[c]) : `No ${NAMES[c]}`} in your deck. ${c === 'U' ? 'An' : 'A'} ${NAMES[c]} pays 1 ${WORDS[c]} of what a card costs, every turn.`} style={phone ? undefined : { flexGrow: Math.max(1, n) }}>
+            <div key={c} className="dr-land" data-say={`${n ? some(n, NAMES[c], LANDS[c]) : `No ${NAMES[c]}`} in your deck. ${c === 'U' ? 'An' : 'A'} ${NAMES[c]} pays 1 ${WORDS[c]} of what a card costs, every turn.${change && !byHand ? ' Until you press + or −, the lands follow the colours of your cards.' : ''}`} style={phone ? undefined : { flexGrow: Math.max(1, n) }}>
               {Array.from({ length: phone ? 1 : Math.max(1, n) }, (_, i) => <Pane key={i} of={n ? c : null} />)}
               <div className="dr-land-is">
                 <Pip of={c} /><b key={n} data-counts="">{n > 0 && <Num of={n} rim="#14243c" />}</b>

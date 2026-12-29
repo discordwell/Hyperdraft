@@ -116,6 +116,8 @@ export interface Run {
   lies?: Lie[];
   lies_by?: LieBy[];
   takes?: Takes;
+  /** Before a closed door one can walk through: what opening the place can take once that is done, and the cards the thieves have left then. */
+  on?: { takes: Takes; hand: number } | null;
   /** The guards are asked whether they close the door: who breaks it for the least once it is closed, and for how much. Nobody: both null. */
   closed?: { by: string | null; for: number | null } | null;
 }
