@@ -664,7 +664,7 @@ def why_not_step(st: State, side: int) -> str:
     if me.stepped:
         return "One has stepped back this turn"
     if b.asleep:
-        return f"{b.form.name} is asleep"
+        return f"{b.form.name} is asleep this turn, unless it grows"
     if (b.stuck or aura(st, 1 - side, "hold foes")) and not aura(st, side, "all free step"):
         return f"{b.form.name} is held fast"
     if len(b.lights) < step_cost(st, side):

@@ -382,7 +382,7 @@ def about() -> list[Row]:
          "floating workshop both sides", "why can they feed two cards"),
         ("Stairway Tree", "Who gets a light from the Stairway Tree?", "Every small creature as it is laid, yours and theirs: one leaf light. Those that lay there before get none.",
          "stairway tree light", "stairway tree both sides"),
-        ("The Tangle", "What does The Tangle change?", "Every ghost gives one light more when it is fed, on both sides. It counts for The Wake too, and for each ghost The Fen King eats.",
+        ("The Tangle", "What does The Tangle change?", "Every ghost gives one light more when it is fed, on both sides. It counts for The Wake too, and for each ghost The Fen King eats. It does not for Call Them Back, which feeds nobody.",
          "the tangle both sides", "tangle ghost light"),
         ("Moonless House", "Why can’t my small creature attack any more?", "The Moonless House lies there: no attack is free, and a small creature needs one light too, on both sides. Feed it one, it is not used up. Or lay another place, and the house is gone.",
          "small guy cant attack anymore", "there is a dark house on the wall", "get rid of the moonless house", "small creature needs a light to attack", "what does the dark house do"),

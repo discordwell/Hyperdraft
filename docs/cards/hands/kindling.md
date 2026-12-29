@@ -15,17 +15,11 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### U2 WRONG: tapping Mossling's line in the question does not choose him; a dark scrap "In front" lies over the question instead
-where: match 1, turn 1, picture 005
-did: tapped the words of Mossling's line in the box "Who begins in front?"
-expected: that he goes to the front, because the box asks and lists the two answers with pictures
-saw: a dark scrap that says only "In front" with a cross; it covers "Who" and the name "Eightlet" in the box, and nothing on it can be read further
-
-### U3 WRONG: a tap on Mossling's picture in the question goes through the box and takes hold of the candles behind it
-where: match 1, turn 1, picture 007
-did: tapped the small picture of Mossling in the box "Who begins in front?"
-expected: that he is chosen, or at least that I am told about him
-saw: "6 of your 6 candles burn. When a creature of yours falls, a small one puts out 1, a grown one 2, a vast one 3. At none you have lost." The candles stand hidden behind the box; the scrap covers the question
+### U9 WRONG: Webmother cannot be pulled to the front, and while I pull her she stands inside Alley Reaper with nothing said
+where: match 1, turn 4, pictures 076 and 077
+did: pulled Webmother from the bench to the ring in front, as I had done with Mirewyrm the turn before
+expected: that they change places
+saw: she followed the finger only a little way and stood behind Alley Reaper, one heart and one paw over the other; when I let go she went back, without a word why
 
 
 ## CANNOT TELL
@@ -50,20 +44,8 @@ saw: my deck went from 35 to 33, theirs from 35 to 34; no word why
 
 Added to 1, 2 and 3: cleared up by the book sign at the top (pictures 020 to 022). "Light: What a creature holds when it has been fed." The star cup is "Here any light will do". "You draw two cards at the start of your turn. Whoever begins draws only one in the first turn and cannot attack in it."
 
-### U1 CANNOT TELL: "gets its lights" is said of Mossling before anything on the page has said what lights are
-where: match 1, turn 1, picture 004
-did: pressed Regular
-expected: to choose who begins from words I can follow
-saw: "When it falls, the next one to come to the front gets its lights." Only candles are lit on the page; two little glasses with a drop and a star stand by the enemy's shadow, without a word
-
 
 ## UNFINISHED
-
-### U4 UNFINISHED: the scrap "In front" is only a title, with nothing under it
-where: match 1, turn 2, picture 044 (and picture 005)
-did: tapped the ring on the table at my creature's feet
-expected: a sentence on what standing in front means, as every other scrap has one
-saw: a dark scrap with the two words "In front" and a cross, nothing else; it covers part of the shadows' cups
 
 
 ## Mended, or meant so
@@ -768,6 +750,64 @@ expected: the same sign for a won match
 saw: a larger candle on Storm in a Jar (won on Hard) and a smaller one on Thieves by Moonlight (won on Regular); I guess the size is the strength
 **looked up:** open: the size of a candle on a deck is the strength; to go for the last build
 **looked up:** one size for both is asked of the frame, whose sign it is
+
+### ~~U1 CANNOT TELL: "gets its lights" is said of Mossling before anything on the page has said what lights are~~
+where: match 1, turn 1, picture 004
+did: pressed Regular
+expected: to choose who begins from words I can follow
+saw: "When it falls, the next one to come to the front gets its lights." Only candles are lit on the page; two little glasses with a drop and a star stand by the enemy's shadow, without a word
+**looked up:** mended in c5e71b44ff: where lights are first named in the question the five are drawn beside the word
+
+### ~~U2 WRONG: tapping Mossling's line in the question does not choose him; a dark scrap "In front" lies over the question instead~~
+where: match 1, turn 1, picture 005
+did: tapped the words of Mossling's line in the box "Who begins in front?"
+expected: that he goes to the front, because the box asks and lists the two answers with pictures
+saw: a dark scrap that says only "In front" with a cross; it covers "Who" and the name "Eightlet" in the box, and nothing on it can be read further
+**looked up:** mended in c5e71b44ff: a touch on his line chooses him, with a test
+
+### ~~U3 WRONG: a tap on Mossling's picture in the question goes through the box and takes hold of the candles behind it~~
+where: match 1, turn 1, picture 007
+did: tapped the small picture of Mossling in the box "Who begins in front?"
+expected: that he is chosen, or at least that I am told about him
+saw: "6 of your 6 candles burn. When a creature of yours falls, a small one puts out 1, a grown one 2, a vast one 3. At none you have lost." The candles stand hidden behind the box; the scrap covers the question
+**looked up:** mended in c5e71b44ff: nothing is touched through the box
+
+### ~~U4 UNFINISHED: the scrap "In front" is only a title, with nothing under it~~
+where: match 1, turn 2, picture 044 (and picture 005)
+did: tapped the ring on the table at my creature's feet
+expected: a sentence on what standing in front means, as every other scrap has one
+saw: a dark scrap with the two words "In front" and a cross, nothing else; it covers part of the shadows' cups
+**looked up:** mended in c5e71b44ff: no title without a sentence
+
+### ~~U5 WRONG: two "Swallow" signs over neighbouring bench creatures lie on one another~~
+where: match 1, turn 2, picture 052
+did: pulled Mirewyrm (two Eightlets stand side by side on my bench) to the enemy
+expected: a sign I can read over each creature
+saw: the left one reads "Swallov", its end is under the right one's sign
+**looked up:** mended in c5e71b44ff: every second word hangs lower on a phone
+
+### ~~U6 CANNOT TELL: while I choose who comes to the front, the shadows of what Eightlet may grow into do not tell me what they are~~
+where: match 1, turn 3, pictures 056 and 057
+did: tapped Eightlet under "Who comes to the front?", then tapped the green shadow behind it
+expected: the card of that form, as a tap on Mossling's shadow gave in turn 1
+saw: Eightlet was put back on the bench and the shadows went away; no word about them
+**looked up:** asked of the frame: while somebody is picked out by a finger, a tap on a shadow puts back instead of telling its card
+
+### ~~U7 WRONG: Mirewyrm came back with three leaves where its ghost showed four~~
+where: match 1, turn 3, pictures 054 and 065
+did: played Call Them Back on the ghost of Mirewyrm
+expected: four leaves, because the card says "holding its ghost's lights" and the ghost stood there with four green signs ("Fed to a creature, it gives" four leaves)
+saw: Mirewyrm on my bench with three leaves and 5 damage instead of 6. The Tangle's "when it is fed to a creature" may be why; nothing on the ghost told the fourth leaf from the others
+**looked up:** the rule stands: The Tangle's leaf is added when the ghost is fed, and Call Them Back feeds nobody. The card says "its ghost's own lights" since c7bd812ad0, and the wiki says it at The Tangle; the ghost still shows four
+
+### ~~U8 CANNOT TELL: "Mirewyrm is asleep" does not say what it may still do, or for how long~~
+where: match 1, turn 4, pictures 070 and 071
+did: tapped the round "zz" sign at my creature in front
+expected: words on whether it can attack or step back, and when it wakes
+saw: "Mirewyrm is asleep", nothing more; its paw still shows 7 in full colour
+
+   Cleared up, point 8 (picture 078): it can neither attack nor step back: Webmother would not go to the front, and only the tap on her afterwards said "Mirewyrm is asleep". How long it lasts I still do not know.
+**looked up:** mended in c7bd812ad0: "asleep this turn, unless it grows", and its paw is pale; stood there at three sizes
 
 
 ## After each fight
