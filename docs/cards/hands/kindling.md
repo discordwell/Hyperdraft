@@ -12,34 +12,190 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - H = kindling5-desk: knows card games, at a desk, Regular and then Hard
 - T = kindling5-phone: on a phone held sideways, Regular and then Hard
 - U = kindling6-phone: on a phone held sideways, Regular and then Hard
+- I = kindling6-desk: knows card games, at a desk, Regular and then Hard
 
 ## WRONG
+
+### T7 WRONG: "Grow" did not answer when I pressed it right after closing the card I had been reading
+where: match 1, turn 2, picture 045
+did: closed the card of Monsoon Wyrm with its cross, then pressed the red "Grow" above Count Hush
+expected: Coinfang becomes Count Hush
+saw: the card closed, "Grow" still stood there and nothing had grown
+
+(to point 5) later: picture 047: when I pulled Count Hush onto the enemy, the page showed 7 to 13 on my own heart. My Count heals.
+**looked up:** reading another card lets go of what was aimed, so the first press only shows it again and the second grows it; asked of the frame
+
+### U10 WRONG: the count of my wins lies against the word "Regular" on the button
+where: after match 1, first page, picture 088
+did: pressed "Other decks" on the last card of the match
+expected: the word and the count under it apart
+saw: the small lit candle of "1 0" runs into the tail of the g in "Regular"
+**looked up:** the button of the first page is the frame's: asked there
+
+### U15 WRONG: on the last card the number of matches is missing at first
+where: match 1, picture 082; match 2, picture 132
+did: made the last attack; the last card of the match came up
+expected: two numbers, won and lost
+saw: "won" with an empty gap before it in match 1, "lost" with an empty gap in match 2. In a later picture the 1 stood there (083, 141); it comes later than the rest
+**looked up:** the frame's: written down by the coordinator
+
+### I2 WRONG: with the pointer on Temper, the picture of Sizzle stays standing in the front place
+where: match 1, turn 1, picture 007
+did: moved the pointer from Sizzle to the charm Temper while the page asked who begins in front
+expected: Sizzle's see-through picture goes when the pointer leaves her card, as it did for Bookdrop
+saw: Sizzle, Skyfork and Stormchaser stand there large and see-through, her card is still raised, and Temper's card is open beside it
+(to 1, picture 014: on the table the paw answers the pointer: "Its attack, Spit, does 2. It asks for no light." In the choice of who begins it does not stand on the card.)
+**looked up:** open: not seen again with the same movement of the mouse at the same place
+
+### I6 WRONG: a press on Stormchaser's shadow did nothing while the shadows were changing over from Bookdrop's to Sizzle's
+where: match 1, turn 1, pictures 038-1 and 038
+did: moved the pointer from Bookdrop to the empty wall and at once pressed Stormchaser's face
+expected: Sizzle grows, since both glasses over Stormchaser were full
+saw: nothing happened and nothing said the press was lost; Sizzle still stood there
+**looked up:** open: a press within the moment in which the shadows change finds none. I would keep a press on the wall until the shadow under it stands, for a third of a second
+
+### I10 WRONG: what a bench creature grows into cannot be read, because Furnace Wyrm in front covers its shadow
+where: match 1, turn 4, picture 079
+did: rested the pointer on Bookdrop, whose shadow Cogbubble then stands on the wall, and moved to Cogbubble's name to read it, as I had done with Skyfork
+expected: Cogbubble's card
+saw: Bookdrop's shadow went away and Furnace Wyrm's own words came: "Stoke (2 lights): 5 damage. ..."
+(to 5: the same with Cogbubble's power, turn 4, picture 093: three creatures glow, no word whether I choose the one who gives the light or the one who gets it.)
+**looked up:** open: with the mouse one of the vast in front lies over the way to the shadow. I would keep the shadows of whom one came from while the mouse crosses the one in front
+
+### I13 WRONG: Call the Pack says I look at six cards, and I was shown one
+where: match 1, turn 5, pictures 112-2 and 113
+did: played Call the Pack: "Look at the top 6 cards of your deck and take a creature; the rest go under it."
+expected: to see all six, as the card says, also the five that go under my deck
+saw: only Bookdrop, with "You take Bookdrop, the only one there was to take"; the other five were not shown, and the list of what happened does not name them
+**looked up:** open: of six cards only the one that can be taken is shown. I would lay out all six, the others dark, before it is taken
+
+### I18 WRONG: the last card in that panel is cut off at its lower edge
+where: match 1, turn 5, picture 130
+did: looked at the panel "Take one back to your hand"
+expected: all thirteen cards whole, or a sign that the panel rolls
+saw: the thirteenth, Undertow, is cut through the middle; no bar and no words that there is more below
+**looked up:** open: with more than twelve cards the panel cuts the last row. I would draw the cards smaller there
+
+### I22 WRONG: the last page says "Furnace Wyrm put out five candles", and I count four
+where: after match 1, picture 139
+did: read the card under "You won"
+expected: four: Furnace Wyrm brought down two Gatepaws, two candles each
+saw: "Furnace Wyrm put out five candles"; the fifth went out in turn 2, when Stormchaser brought down Acornguard, before it had grown into Furnace Wyrm. If it is counted as one creature, the page does not say so
+**looked up:** open: the last page counts all that one creature put out, also as what it was before. I would name what it was then too
+
+### I23 WRONG: the button "You won", the way back from looking at the match, jumps to another place
+where: after match 1, pictures 141 and 142
+did: pressed "Look back", pressed a line of the list, then pressed where "You won" had stood
+expected: to come back to the last page
+saw: nothing; with the first line pressed the bar turned pale and "You won" had moved from the middle to the far right
+**looked up:** the frame's
 
 
 ## CANNOT TELL
 
-### H1 CANNOT TELL: the cards speak of "light" and "lights" and nothing in the picture says what a light is
-where: match 1, turn 1, pictures 009 and 010
-did: rested the pointer on Windup and on the shadow named Cogbubble
-expected: a word printed bold ("1 damage for each **light** it holds", "Steam (2 **lights**)") to be explained there
-saw: no explanation; I take it to be the coloured signs a creature has been fed, because the first page speaks of feeding
+### Q1 CANNOT TELL: the Tutorial button carries the same red ring as a chosen deck, and I cannot tell whether that means it is chosen
+where: before match 1, picture 002
+did: looked at the first page
+expected: a red ring to mean "chosen", as it does round the two decks' pictures
+saw: a red ring round "Tutorial" too, while "Regular" and "Hard" are plain red buttons
+later: pressing "Regular" began an ordinary match (picture 004), so the ring did not mean that the tutorial was chosen
+**looked up:** asked of the frame's builder (the ring of a chosen deck round Tutorial)
 
-### H2 CANNOT TELL: Windup grew with a flame and a drop though its shadow asked for a drop and a gold star
-where: match 1, turn 1, pictures 014-1 and 014-2
-did: only watched their turn
-expected: Cogbubble to need the two signs in its cups, drop and star ("Grows into Cogbubble with [drop][star]")
-saw: "Storm in a Jar feeds Storm Glass to Windup (flame, drop)" and then "Storm in a Jar turns Windup into Cogbubble". The star cup is drawn filled with a flame afterwards, so perhaps the star means "any"; the page has not said so
+### Q11 CANNOT TELL: two little candles at the bottom of the last page of match 2, without a word
+where: match 2, after the end, pictures 185 and 186
+did: looked at the red board, then pressed the two candles
+expected: a word on what they count, as on the first page, where a press on the candle at the top right says "Won on Regular."
+saw: nothing happened; on the board after match 1 there were none
+later (point 11): back on the first page the same two candles stand at the top right, and there a press on the large one says "Won on Hard." (picture 188); so each candle is a strength I have won on
+**looked up:** asked of the frame's builder
 
-### H3 CANNOT TELL: I drew two cards for my first turn, they drew one
-where: match 1, turn 1, picture 014
-did: pressed "To the front"
-expected: one card a turn
-saw: my deck went from 35 to 33, theirs from 35 to 34; no word why
+### T9 CANNOT TELL: the shadows of my second bench creature stand over the first one and over the candles
+where: match 1, turn 3, picture 052
+did: fed Snitch, the second on the bench
+expected: its shadows behind it
+saw: Maskling's shadow stands behind Capelet, the first on the bench, and Dreamthief's behind the two last candles; I had to guess whose they are
+**looked up:** open: whose shadows stand over the bench of a phone has to be guessed when the second one was fed
 
-Added to 1, 2 and 3: cleared up by the book sign at the top (pictures 020 to 022). "Light: What a creature holds when it has been fed." The star cup is "Here any light will do". "You draw two cards at the start of your turn. Whoever begins draws only one in the first turn and cannot attack in it."
+### T10 CANNOT TELL: the bell changes what it does between my first and second press, and the word "Put back" moves to another thing
+where: match 1, turn 5, pictures 062 and 063
+did: pressed Capelet to use its "a creature on your bench comes to the front", then pressed Maskling
+expected: that the bell keeps "Put back", as it said after the first press
+saw: after the first press the bell says "Put back" and the thread "Undo"; after the second the bell says "Use" and the thread "Put back"
+**looked up:** the frame's words: asked of the frame
+
+### T16 CANNOT TELL: the little candles on the decks I won with are of two sizes, and nothing says why
+where: first page after match 2, picture 137
+did: came back to the first page and looked at the decks under "You play"
+expected: the same sign for a won match
+saw: a larger candle on Storm in a Jar (won on Hard) and a smaller one on Thieves by Moonlight (won on Regular); I guess the size is the strength
+**looked up:** one size for both is asked of the frame, whose sign it is
+
+### I1 CANNOT TELL: the number in the paw on a creature is not explained anywhere I have looked
+where: match 1, turn 1, picture 006
+did: rested the pointer on Sizzle and on Bookdrop
+expected: words for the heart 3 and the paw 2, as the card has words for everything else
+saw: a heart with 3 and a dark paw with 2; the text says "Spit (free): 2 damage", so the paw may be that damage or something else (the way out of the front)
+**looked up:** open: the paw answers on the table and not on a card. I would let the paw on a card read in the hand say the same sentence
+
+### I3 CANNOT TELL: "light" is not explained where it is first used
+where: match 1, turn 1, pictures 014 and 016
+did: rested the pointer on the paw and on Skyfork
+expected: words saying what one light is, since Skyfork's attack asks for "2 lights"
+saw: "It asks for no light." and "Forked Lightning (2 lights): 4 damage."; I take a light to be one card fed to the creature
+(to 3, picture 021: the book says it, "burn any card from your hand, and its light stays with that creature".)
+**looked up:** in part: where lights are first named in the first question they are drawn beside the word since c5e71b44ff; Sizzle's and Bookdrop's words do not name them, so nothing was drawn here. I would draw them there at "Fed, it gives"
+
+### I4 CANNOT TELL: the table did not tell me I cannot attack this turn; I learnt it only in the book
+where: match 1, turn 1, picture 012, then the book, picture 021
+did: planned my first turn round an attack, playing the charm Bellows for it
+expected: a word on the table that whoever begins cannot attack in the first turn, as the paw said "Its attack, Spit, does 2. It asks for no light."
+saw: nothing on the table; the book: "Whoever begins draws only one in the first turn and cannot attack in it."
+**looked up:** open: I would let the paw of the first turn stand pale, as it does for one asleep
+
+### I5 CANNOT TELL: after pressing the hand sign on Bookdrop, no word says what I am now to choose
+where: match 1, turn 1, picture 032
+did: pressed the small hand over Bookdrop on the bench
+expected: words such as those of the card, "put a card from your hand under your deck, and draw a card"
+saw: Sizzle in my hand glows, Sizzle in front glows too, "Put back" instead of "End turn"; no words; two different things glow and I had to guess that the hand card is meant
+**looked up:** open: a power that asks for a card says no word while it asks. I would let the bell's place say it, as it says "Who comes?"
+
+### I9 CANNOT TELL: the choice of attack does not say that the bigger one costs lights
+where: match 1, turn 3, picture 072
+did: pulled Furnace Wyrm onto Gatepaw
+expected: the price beside the choice, as the creature's own text has it: "It loses its 2 newest lights."
+saw: "Stoke, 4 damage" and "Burn Everything, 11 damage", nothing about the two lights; I knew it only because I had read the creature before
+**looked up:** open: I would write what an attack costs beside it in that choice, "loses its 2 newest lights"
+
+### I11 CANNOT TELL: choosing who gives a light offers one target in words and another only by a glow
+where: match 1, turn 4, picture 094
+did: pressed Cogbubble's hand sign, then Bookdrop as the giver
+expected: to be shown everyone who can get the light, in one way
+saw: one button "pass the newest light from Bookdrop to Cogbubble", which lies over the hearts of my bench; Furnace Wyrm glows and shows an empty leaf glass, but no button names it
+**looked up:** open: I would show who may get the light by the empty glass alone, and no button
+
+### I12 CANNOT TELL: pressing the paw of an attack does nothing
+where: match 1, turn 4, picture 096
+did: pressed the lower paw, 10, beside Furnace Wyrm
+expected: that attack, or a first step of it, since two paws stand there for its two attacks, each with its own number
+saw: no change and no words; pulling the wyrm onto the enemy is the way, and the choice comes after that
+**looked up:** open: I would let a press on a paw take up that attack
+
+### I19 CANNOT TELL: Windup's paw shows "?" in that panel and "0" in my hand
+where: match 1, turn 5, picture 130, against turn 3, picture 057
+did: looked at Windup among the used cards
+expected: the same number as on the card in my hand
+saw: a heart 4 and a paw "?", where the hand card had 0
+**looked up:** open: in the used pile Windup's paw cannot be counted and says "?". I would leave its number away there
 
 
 ## UNFINISHED
+
+### I8 UNFINISHED: Furnace Wyrm's picture has small holes in its wings through which the pale wall shows with hard edges
+where: match 1, turn 3, pictures 070 and 072
+did: looked at the grown wyrm
+expected: a clean outline as the other creatures have
+saw: a square-cornered pale nick in the left wing (at about 330,173) and a pale sliver in the right wing (at about 760,240)
+**looked up:** open: the cut-out of Furnace Wyrm has two nicks in the wings; to be cut anew from its painting
 
 
 ## Mended, or meant so
@@ -212,14 +368,6 @@ expected: they change places; the wiki says "Drag one from the bench onto the on
 saw: over the Priest's body it showed Mirewyrm swallowing the Priest (the Priest faded, Munch stood in front); lower down, over its place, it showed the Priest losing two lights and nobody else in front. Cards of the hand show the words "Play" and "Feed" in such a case; here there was no word. I had not let go yet, so nothing was lost
 **looked up:** mended in e05439e1f3: Mirewyrm swallows only at the seal, and changes places everywhere else
 
-### ~~Q1 CANNOT TELL: the Tutorial button carries the same red ring as a chosen deck, and I cannot tell whether that means it is chosen~~
-where: before match 1, picture 002
-did: looked at the first page
-expected: a red ring to mean "chosen", as it does round the two decks' pictures
-saw: a red ring round "Tutorial" too, while "Regular" and "Hard" are plain red buttons
-later: pressing "Regular" began an ordinary match (picture 004), so the ring did not mean that the tutorial was chosen
-**looked up:** asked of the frame's builder (the ring of a chosen deck round Tutorial)
-
 ### ~~Q2 UNFINISHED: the cards come without their pictures~~
 where: match 1, turn 1, pictures 004-1 and 004
 did: pressed "Regular"
@@ -272,14 +420,6 @@ expected: the card back in my hand
 saw: the card was played (it lies on my pile, two creatures on my bench got a leaf); I had let go beside the bell and not on it. I had not looked at a picture before letting go. "Undo" was lit afterwards
 later (point 8): the attack shows 3 damage to the attacker, so the two sentences count together; the note does not say so (picture 073)
 **looked up:** mended in 39679fc59a: round the bell it is put back too
-
-### ~~Q11 CANNOT TELL: two little candles at the bottom of the last page of match 2, without a word~~
-where: match 2, after the end, pictures 185 and 186
-did: looked at the red board, then pressed the two candles
-expected: a word on what they count, as on the first page, where a press on the candle at the top right says "Won on Regular."
-saw: nothing happened; on the board after match 1 there were none
-later (point 11): back on the first page the same two candles stand at the top right, and there a press on the large one says "Won on Hard." (picture 188); so each candle is a strength I have won on
-**looked up:** asked of the frame's builder
 
 ### ~~F1 CANNOT TELL: the card Pour Over speaks of "lights", and nothing so far says what a creature's lights are~~
 where: match 1, turn 1, picture 009
@@ -586,6 +726,29 @@ expected: "Threesister put out four candles" to be what Threesister did
 saw: I count three for Threesister (Greenwolf one, Fenwarden two); the fourth, Eightlet, fell to Twinbough, before it grew into Threesister. So the smaller form seems to be counted in. But in match 1 the page said "Skyfork put out two candles", and there Sizzle, who grew into Skyfork, had put out one more by being fed
 **looked up:** mended in c4e1cfc63f: the smaller form counts in, it is the same creature; what one puts out by being fed counts now too
 
+### ~~H1 CANNOT TELL: the cards speak of "light" and "lights" and nothing in the picture says what a light is~~
+where: match 1, turn 1, pictures 009 and 010
+did: rested the pointer on Windup and on the shadow named Cogbubble
+expected: a word printed bold ("1 damage for each **light** it holds", "Steam (2 **lights**)") to be explained there
+saw: no explanation; I take it to be the coloured signs a creature has been fed, because the first page speaks of feeding
+**looked up:** cleared up by the book, as the player wrote; since c5e71b44ff lights are drawn where the first question names them
+
+### ~~H2 CANNOT TELL: Windup grew with a flame and a drop though its shadow asked for a drop and a gold star~~
+where: match 1, turn 1, pictures 014-1 and 014-2
+did: only watched their turn
+expected: Cogbubble to need the two signs in its cups, drop and star ("Grows into Cogbubble with [drop][star]")
+saw: "Storm in a Jar feeds Storm Glass to Windup (flame, drop)" and then "Storm in a Jar turns Windup into Cogbubble". The star cup is drawn filled with a flame afterwards, so perhaps the star means "any"; the page has not said so
+**looked up:** cleared up by the book: the star is "any light will do"
+
+### ~~H3 CANNOT TELL: I drew two cards for my first turn, they drew one~~
+where: match 1, turn 1, picture 014
+did: pressed "To the front"
+expected: one card a turn
+saw: my deck went from 35 to 33, theirs from 35 to 34; no word why
+
+Added to 1, 2 and 3: cleared up by the book sign at the top (pictures 020 to 022). "Light: What a creature holds when it has been fed." The star cup is "Here any light will do". "You draw two cards at the start of your turn. Whoever begins draws only one in the first turn and cannot attack in it."
+**looked up:** cleared up by the book: whoever begins draws one, the other two
+
 ### ~~H4 WRONG: the shadow Grand Finale shows nothing when the pointer rests on its name~~
 where: match 1, turn 1, pictures 036 and 038 (035 for the one beside it)
 did: rested the pointer on the words "Grand Finale" behind my Ringmistress, twice
@@ -668,17 +831,7 @@ did: looked at the table after my first creature stood in front
 expected: a word saying what they are for
 saw: a match at the lower left (about 240,700) and another beside "End turn"; I guess they stand for the one feeding of the turn
 later: picture 035: the match was gone after I fed, and a small full glass stood beside the bell instead. So the match is the feeding, and the thing beside the bell says what I could still do. No word says it.
-**looked up:** meant so: the match is the feeding, what stands beside the bell is still open; pointed at or held, each says so. On a phone the match stands there no more when there are three
 **looked up:** mended in 8d668f3246: beside the bell stands no match any more, only the paw of a blow still open; the match lies on the table
-
-### ~~T7 WRONG: "Grow" did not answer when I pressed it right after closing the card I had been reading~~
-where: match 1, turn 2, picture 045
-did: closed the card of Monsoon Wyrm with its cross, then pressed the red "Grow" above Count Hush
-expected: Coinfang becomes Count Hush
-saw: the card closed, "Grow" still stood there and nothing had grown
-
-(to point 5) later: picture 047: when I pulled Count Hush onto the enemy, the page showed 7 to 13 on my own heart. My Count heals.
-**looked up:** reading another card lets go of what was aimed, so the first press only shows it again and the second grows it; asked of the frame
 
 ### ~~T8 WRONG: the paw beside "Grow" is cut off at the left edge of the screen~~
 where: match 1, turn 3, picture 053
@@ -686,20 +839,6 @@ did: fed Snitch on my bench a moon and a drop, then pressed the shadow of Maskli
 expected: to read the paw as I could for the creature in front
 saw: the paw with the 6 hangs half outside the screen at 0,267
 **looked up:** mended in fc49831468: what stands over the cups stays in the page; stood there
-
-### ~~T9 CANNOT TELL: the shadows of my second bench creature stand over the first one and over the candles~~
-where: match 1, turn 3, picture 052
-did: fed Snitch, the second on the bench
-expected: its shadows behind it
-saw: Maskling's shadow stands behind Capelet, the first on the bench, and Dreamthief's behind the two last candles; I had to guess whose they are
-**looked up:** open: whose shadows stand over the bench of a phone has to be guessed when the second one was fed
-
-### ~~T10 CANNOT TELL: the bell changes what it does between my first and second press, and the word "Put back" moves to another thing~~
-where: match 1, turn 5, pictures 062 and 063
-did: pressed Capelet to use its "a creature on your bench comes to the front", then pressed Maskling
-expected: that the bell keeps "Put back", as it said after the first press
-saw: after the first press the bell says "Put back" and the thread "Undo"; after the second the bell says "Use" and the thread "Put back"
-**looked up:** the frame's words: asked of the frame
 
 ### ~~T11 WRONG: the reminder glass above the bell lies on the enemy's bench~~
 where: match 1, turn 5, picture 061 and 064
@@ -736,14 +875,6 @@ did: won the match and looked at the last page
 expected: the lanterns in one row on free wall, as after match 1 (picture 069)
 saw: they hang in two rows; the nails at the upper right stick in the enemy's two hand cards and the "u" and "n" lie on the ghost of Eightlet and its lights
 **looked up:** mended in 8d4050f7bc: as it ends, the loser's cards on the wall and ghosts go; stood there
-
-### ~~T16 CANNOT TELL: the little candles on the decks I won with are of two sizes, and nothing says why~~
-where: first page after match 2, picture 137
-did: came back to the first page and looked at the decks under "You play"
-expected: the same sign for a won match
-saw: a larger candle on Storm in a Jar (won on Hard) and a smaller one on Thieves by Moonlight (won on Regular); I guess the size is the strength
-**looked up:** open: the size of a candle on a deck is the strength; to go for the last build
-**looked up:** one size for both is asked of the frame, whose sign it is
 
 ### ~~U1 CANNOT TELL: "gets its lights" is said of Mossling before anything on the page has said what lights are~~
 where: match 1, turn 1, picture 004
@@ -785,7 +916,7 @@ where: match 1, turn 3, pictures 056 and 057
 did: tapped Eightlet under "Who comes to the front?", then tapped the green shadow behind it
 expected: the card of that form, as a tap on Mossling's shadow gave in turn 1
 saw: Eightlet was put back on the bench and the shadows went away; no word about them
-**looked up:** asked of the frame: while somebody is picked out by a finger, a tap on a shadow puts back instead of telling its card
+**looked up:** mended in 91c72a1d7f: a touch on a shadow of whoever is picked out opens its card, and the pick stays; stood there
 
 ### ~~U7 WRONG: Mirewyrm came back with three leaves where its ghost showed four~~
 where: match 1, turn 3, pictures 054 and 065
@@ -812,12 +943,86 @@ saw: she followed the finger only a little way and stood behind Alley Reaper, on
    Cleared up, point 8 further (picture 086, after the match, in "What happened"): "Mirewyrm falls asleep until its next turn is over", from their charm Lullaby. The sign on the creature itself did not say it.
 **looked up:** not so as it looks: pulled there again, "Mirewyrm is asleep ..." stood over her from the first moment of the pull for about three seconds; the player held on longer and saw it neither then nor on letting go. Asked of the frame to say it once more there
 
-### ~~U10 WRONG: the count of my wins lies against the word "Regular" on the button~~
-where: after match 1, first page, picture 088
-did: pressed "Other decks" on the last card of the match
-expected: the word and the count under it apart
-saw: the small lit candle of "1 0" runs into the tail of the g in "Regular"
-**looked up:** the button of the first page is the frame's: asked there
+### ~~U11 CANNOT TELL: pulling a charm onto the creature says "You have fed this turn", and the card itself covers the round "Play" sign I was meant to hit~~
+where: match 2, turn 1, picture 105 (the same in match 1, turn 2, picture 048)
+did: pulled Hold Fast onto Twinbough after I had fed
+expected: that the charm is played on her, since the charm is about my creature in front and she is the only one there
+saw: "You have fed this turn"; behind the card the edge of a round picture and the top of the word "Play" can just be seen
+**looked up:** mended in 91c72a1d7f, decided by the coordinator: once one has fed, a card that does something to that creature is played when let go on it, with a test. Not Bad Bargain, which fells her: that is still refused there and played at the seal
+
+### ~~U12 CANNOT TELL: the shadow of what Quillkit may become does not say what it is or does~~
+where: match 2, turn 2, pictures 117 and 118
+did: tapped Quillkit on my bench, then the golden shadow behind her
+expected: the card of Gatepaw, as the shadows behind the creature in front give theirs
+saw: "It came this turn", and the shadow goes away. Which card to feed to whom I have to decide without knowing how much health or damage Gatepaw has
+
+(13 to 15 were written down only after match 2 had ended, not at the moment they came up.)
+**looked up:** mended in 91c72a1d7f: a touch on the shadow opens its card; stood there upright and sideways
+
+### ~~U13 CANNOT TELL: why Twinbough fell from 10 health in one turn although Hold Fast was on her~~
+where: match 2, turn 2, picture 107
+did: played Hold Fast on Twinbough (10 health) and ended the turn
+expected: that she lives: I had read Grand Finale's card (3 to every creature, attack 8, less 5)
+saw: Twinbough gone and two of my candles out. "What happened" (pictures 111 and 112) cleared it up: 3 from Grand Finale, then "Twinbough takes 2 damage" twice as two Cackles fell, then the attack. What Cackle does when it falls I had not looked up
+**looked up:** cleared up by "What happened"
+
+### ~~U14 CANNOT TELL: why Grand Finale stood in front again although I had put a held Rattle there~~
+where: match 2, turn 4, picture 132
+did: Follow the Lantern on a Rattle ("held: next turn it cannot step back"), attacked it and gave the turn away
+expected: that a Rattle stands before me for their whole next turn
+saw: "You lost" with Grand Finale in front. "What happened" (pictures 134 to 137) cleared it up: they played Bad Bargain on their own Rattle, it fell, and Grand Finale came to the front
+**looked up:** cleared up by "What happened"
+
+### ~~I7 WRONG: the panel of lights for Prism lies over the creature it is for and over Stormchaser's heart~~
+where: match 1, turn 3, picture 062
+did: chose Play for Prism on Bookdrop
+expected: to see Bookdrop and what it holds while I choose its new light
+saw: four light buttons cover Bookdrop, its heart and paw, and the heart of Stormchaser in front; no words on the panel
+**looked up:** mended in 5b8d923141: the lights to choose stand over the seals; stood there in front, on the bench and sideways
+
+### ~~I14 WRONG: the little "2" that counts two equal cards in my hand lies over a light of my creature in front~~
+where: match 1, turn 5, pictures 111 and 112
+did: held two Deep Breaths while The Clockwright stood in front with four lights
+expected: to see the four lights whole
+saw: the round "2" sits on the fourth glass and reads as if that light counted double
+**looked up:** mended in b0c42233bc: the number stands beside the heart; stood there at three sizes
+
+### ~~I15 WRONG: the paw and heart over a bench creature's shadow lie on the lights of my ghost~~
+where: match 1, turn 5, picture 114
+did: rested the pointer on Bookdrop on the bench while the ghost of Furnace Wyrm hung above
+expected: Cogbubble's numbers and the ghost's lights apart from one another
+saw: the grey paw 3 and the heart 7 cover the lower half of the ghost's three fire lights and its sign
+(to 14, same picture: with fewer cards in hand the round "2" now lies on the small dots of The Clockwright's paw)
+**looked up:** mended in 5b8d923141: a ghost's lights step back while those numbers stand there; stood there
+
+### ~~I16 WRONG: a charm that can be played on a creature is refused when I let it go on that creature after having fed~~
+where: match 1, turn 5, pictures 116-1 and 116
+did: pulled Prism onto the second Bookdrop, which holds a leaf light, and let go
+expected: Prism is played on it, since feeding is no longer possible and playing is; in turn 3 letting go there asked "Feed" or "Play"
+saw: "You have fed this turn", and Prism went back to my hand; a small disc "Play" above the creature, mostly hidden behind the card I held, is where it must go
+**looked up:** mended in 91c72a1d7f, the same as U11
+
+### ~~I17 UNFINISHED: before the attack that wins the match I must still choose a card to take back into my hand~~
+where: match 1, turn 5, pictures 128 and 130
+did: let The Clockwright's attack go on Twinbough, where the page had said "You win"
+expected: the attack and the end of the match
+saw: a panel over half the table, "Take one back to your hand", for a hand I will not use again
+**looked up:** mended in 5dab01f572: an attack that wins asks for nothing more; played there at the desk and sideways
+
+### ~~I20 WRONG: the ribbon "You win" lies across two cards of the panel "Take one back to your hand"~~
+where: match 1, turn 5, picture 132
+did: pressed Firecracker in the panel
+expected: the attack to go off with that, or the panel to stay readable
+saw: "You win" lies over the lower edges of Sizzle and Bellows and hides Bellows' light, the creatures it speaks of are hidden behind the panel; the attack waits for one more press on the card or on the bell
+**looked up:** gone with I17
+
+### ~~I21 WRONG: the bell said "Attack", I pressed it, and the attack was called off~~
+where: match 1, turn 5, pictures 132 and 133
+did: with the panel "Take one back to your hand" open and Firecracker marked "Attack", pressed the bell, under which stood "Attack"
+expected: the attack that wins
+saw: the panel shut, Twinbough still at 8, the bell back at "End turn", nothing said; it seems the bell turns to "Put back" as the pointer leaves the card. Had I pressed the bell once more, it would have ended my turn without the attack
+(to 21, picture 136: seen again with the pointer only resting on the bell: "Attack" turns into "Put back" and the mark on Firecracker goes away, so the bell can never be pressed while it says "Attack".)
+**looked up:** mended in 5dab01f572: clicked once, a card stays chosen until another is, and the bell keeps its word, with a test; the cause is the frame's and stands first in its list
 
 
 ## After each fight
@@ -1040,4 +1245,35 @@ Won, 7 turns.
 - Turns with nothing to decide: turn 4 after I had fed (he slept, nobody could come to the front, only End turn was left); turn 5 (one attack wins).
 - My best turn: turn 3. Call Them Back (Mirewyrm back on the bench, 3 leaves), Rot Stone fed to him (7 damage), Eightlet steps back for free, he attacks The Clockwright with 7 health left: 4 candles to 1. It needed: his ghost still on the table, the charm just drawn, a small creature in front.
 - Their best turn: turn 3. They fed the ghost of Stormchaser to Cogbubble, grew it into The Clockwright and hit for 8, after 2 small damage: Mirewyrm fell from 9, three of my candles. It needed the ghost I had made for them, and that I had not used Swallow (4 more health).
+
+# Match 2: Hard, The Old Orchard (me) against The Red Tent: lost in turn 4 (their fourth turn)
+
+- What it asked of me: to live through a vast creature in their second turn; whom to leave in front and whom to keep back; after turn 2 only how to win a turn.
+- How I stood: began 6 candles to 6, Twiglet in front, grown to Twinbough (10 health) in my first turn. After their first turn they had 5, one small creature of their own fallen (I did not see how). Turn 2: 4 to 3. Turn 3: 2 to 3 and no creature of mine on the table. End: 0 to 1.
+- From when I knew: turn 3, when my table was empty. My two new creatures, Lamplighter and Petal, cannot grow, and Grand Finale did 10 a turn.
+- The card I did not want by then: Mending and Changing of the Guard. Nothing of mine lived long enough to be healed or to change places. Both Second Helpings also stayed in my hand to the end.
+- Turns with nothing to decide: none of my three; in turn 3 the choice was only how to lose later.
+- My best turn: turn 3. Lamplighter and Petal laid, the ghost of Quillkit fed to Lamplighter (Rattle's attack down to 0), Follow the Lantern puts a Rattle in front instead of Grand Finale, 2 damage to it. It needed the ghost, the charm and an empty front to lay into. It did not buy the turn.
+- Their best turn: turn 4. Bad Bargain on their own Rattle (3 cards, it falls), Grand Finale comes to the front, Homesick turns it back into Jack of Knives, a stone feeds it, it becomes Grand Finale a second time and does 3 to everybody (Petal falls), then it attacks Lamplighter: my last two candles. It needed a Rattle in front, both charms and the stone in hand, two candles they could spare, and two small creatures of mine with 3 and 4 health.
+- Their turn 2 was nearly the same: Grand Finale's 3 damage felled two of their own Cackles, each did 2 to Twinbough, and with the attack that came to exactly 10.
+
+### I
+
+## Match 1: Regular, won in turn 5 (I began)
+There was no deck called The Homesick; I took the first in the row, Storm in a Jar, against The Old Orchard.
+
+What it asked of me: which card to feed and which to keep, in what order to draw, swap and feed so that the attack was just enough; when to let the wyrm burn its lights for a kill although it would fall right after.
+
+How I stood: as it began 6 candles each, Sizzle 3 in front against Quillkit 5. Lowest in turn 3 with Stormchaser at 1 health (6 candles against 5), and in candles after their turn 4: Furnace Wyrm fell, 3 went out at once, 3 against 1. At the end 3 candles against 0, The Clockwright unhurt at 11, four creatures on the bench.
+
+When I knew: turn 4, when Storm Glass gave Furnace Wyrm two lights in one feeding and the second Gatepaw could fall; they had 1 candle left and any kill would do. Certain only in turn 5, when the second Index Owl showed Firecracker (2, and 8 from the attack, against 10).
+
+The card I did not want by then: Lullaby, in turns 1, 3 and 4; the creature it would have put to sleep was about to fall, or could not hurt me enough. I fed it once and swapped it away once. In turn 5 Floating Workshop: a feeding more was no use, and the other side would have had it too.
+
+Turns with nothing to decide: none of mine. The last choice, which card to take back during the winning attack, decided nothing.
+
+My best turn: turn 5. Fed Pour Over, Cogbubble became The Clockwright, three draws through Deep Breath, Call the Pack, two swaps and Prism, then Bellows, the ghost of Furnace Wyrm (one more damage), two Index Owls, Firecracker for 2 and the attack for 8 on a Twinbough with 10. It needed three lights already on Cogbubble, the ghost of my own wyrm, and Deep Breath in hand twice over.
+Next to it turn 3: Sparkwright fed as the fourth light, Stormchaser with 1 health became Furnace Wyrm with 6, and 11 damage brought down Gatepaw (7).
+
+Their best turn: turn 4. Acornguard laid, Harvest, Morning Dew and Second Helping, two Twiglets grown into Twinboughs with 10 health each, and Furnace Wyrm, at 2, brought down for 3 candles. It needed two Twiglets on the bench from the turn before, the place Stairway Tree, eight cards in hand, and my wyrm already worn down.
 
