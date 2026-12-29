@@ -10,7 +10,7 @@ import type { Move } from './types';
 
 const SMALLEST = 12.5; // px, of its letters
 const LAST_MS = 2600; // the last step has been seen to happen, and its sentence is still there
-const CLOSING = 'That was the tutorial. Play on, or begin a match of your own.';
+const CLOSING = 'That was the tutorial.'; // the two buttons beside it say the rest
 
 /** Where it stands. Looking back at an earlier step does not turn it back. */
 function useLesson(lesson: Lesson | null): Now | null {
