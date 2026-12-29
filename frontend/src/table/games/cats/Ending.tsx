@@ -5,19 +5,33 @@ import { clearsRoom, useClears } from './again';
 import { areaOf } from './Board';
 import { isCounted } from './last-count';
 import { layoutOf, windowBox, type Layout } from './layout';
+import { still } from '../../kit/motion';
+import { Portrait, hasPortrait } from './Portrait';
 import type { CatsBoard } from './types';
 
 const HOP_MS = 45; // from one letter to the next
 
-function Laid({ at, won, words, cause, told, story, record, again, decks, back, board, table }: EndingProps<CatsBoard> & { at: Layout }) {
-  const clears = useClears();
+function Laid({ at, won, words, cause, told, story, record, again, decks, back, board, table, seen }: EndingProps<CatsBoard> & { at: Layout }) {
+  const clears = useClears(), { head } = board.you, painted = won === true && hasPortrait(head.key);
+  const [comes, setComes] = useState(() => painted && !seen && !still()), [large, setLarge] = useState(comes); // the picture first, and then the words and the ways on
+  const hangs = (to: boolean) => {
+    setLarge(to);
+    if (!to) setComes(false);
+  };
   const { win, hedge, sill, lap, W, H, s, phone, tally } = at, counted = isCounted(board); // then the plates on the sill say why (Tally.tsx), and it stands beside them
   const top = hedge.y + hedge.h * (phone ? 0.75 : 0.5), garden = counted ? tally.words : { x: win.x, y: top, w: win.w, h: sill.y - top };
   const flat = !phone || garden.h < 84 * s; // why it ended beside the words, not under them
   const size = Math.min((phone ? 52 : 104) * s, garden.h * 1.2, (counted ? garden.w : garden.w * 0.94) / (counted ? words.length * 0.56 : words.length * 0.5 + (flat ? cause.length * 0.22 + 0.4 : 0)));
   let n = 0;
   return (
-    <div className="cats-end" data-won={won === null ? 'none' : String(won)} data-phone={phone ? '' : undefined} data-clears={clears ? '' : undefined} style={{ '--s': s } as CSSProperties}>
+    <div
+      className="cats-end" data-won={won === null ? 'none' : String(won)} data-phone={phone ? '' : undefined} data-clears={clears ? '' : undefined} data-waits={comes ? '' : undefined} data-painted={painted ? '' : undefined} style={{ '--s': s } as CSSProperties}
+      onKeyDownCapture={(e) => { // "Again" has the focus, and nobody has seen it yet
+        if (!large || !/^(Enter| |Escape)$/.test(e.key)) return;
+        e.preventDefault();
+        hangs(false);
+      }}
+    >
       <div className="cats-end-garden" data-flat={flat ? '' : undefined} style={areaOf(garden)}>
         <h2 aria-label={words} style={{ fontSize: size }}>
           {words.split(' ').map((word, i) => <span key={i} aria-hidden>{[...word].map((c, k) => <i key={k} style={{ '--at': `${HOP_MS * n++}ms` } as CSSProperties}>{c}</i>)}</span>)}
@@ -35,6 +49,7 @@ function Laid({ at, won, words, cause, told, story, record, again, decks, back, 
           }}
         >{again}{decks}{back}</div>
       </div>
+      {painted && <Portrait head={head.key} name={head.name} at={at} onCouch={board.you.counts.couch} large={large} comes={comes} onLarge={hangs} />}
     </div>
   );
 }
