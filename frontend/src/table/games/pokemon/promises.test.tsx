@@ -312,6 +312,19 @@ it.each([['Hail Blade', 'Strike for 0'], ['Evolution', 'None'], ['Motivate', 'No
   await makes('stop');
 });
 
+// Nest Ball stood marked, the button said "Take it", and its press was answered with "Nothing is chosen" (2026-12-29, a player on a phone).
+it('one card chosen out of the deck with a finger is taken at the first press of the button that says so', async () => {
+  await sit('fight', {
+    board: { ask: { ...ASK, words: 'Arven: take an Item', source: 'Arven', where: 'deck', options: ['c900'], may_stop: 'None' }, cards: { ...cards, c900: { ...cards[benched], id: 'c900', name: 'Nest Ball' } } },
+    moves: [pick('c900', 'Take Nest Ball'), { ...END, id: 'stop', kind: 'stop', label: 'None' }],
+  });
+  await waitFor(() => expect($('.pk-spread [data-thing="c900"]').dataset.can).toBe('spot'));
+  press($('.pk-spread [data-thing="c900"]'), 'touch');
+  await waitFor(() => expect(big()?.textContent).not.toBe('None'));
+  fireEvent.click(big()!);
+  await makes('pick|c900');
+});
+
 it.each(['mouse', 'touch'])('Hail Blade goes off with the Energy that is chosen, at the first press (%s)', async (by) => {
   const [energy] = (cards[me] as unknown as { energy: { id: string }[] }).energy;
   await sit('fight', {

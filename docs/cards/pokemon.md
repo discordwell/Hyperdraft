@@ -75,7 +75,7 @@ The cards are the printed ones, and nothing off a card or of the printed game st
 
 ## The decks
 
-**Hard answers your deck.** Where nobody has chosen the other deck, Hard takes one of the two that do best against yours, by the toss (`ANSWERS` in `src/cards/pokemon/printed/decks.py`); the door shows it with a die. A deck somebody chose stays, a rematch keeps the pairing, Regular knows nothing of it. Decided by the coordinator on 29 December 2026; the owner has not seen the question.
+**Hard answers your deck.** Where nobody has chosen the other deck, Hard takes one of the two that do best against yours, by the toss (`ANSWERS` in `src/cards/pokemon/printed/decks.py`); until somebody chooses, a face-down card with a die stands in the other side's place, and beside it what each strength brings. A deck somebody chose stays, a rematch keeps the pairing, Regular knows nothing of it. Decided by the coordinator on 29 December 2026; the owner has not seen the question.
 
 | Deck | How it wins | Its ACE SPEC |
 |---|---|---|

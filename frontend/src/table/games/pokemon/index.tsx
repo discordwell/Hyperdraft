@@ -193,10 +193,10 @@ function Once({ side }: { side: Side }) {
 
 /** The signs of the turn, and the buttons by the hand. While an attack or an Ability is chosen, the big one uses it. */
 function Foot({ side }: { side: Side }) {
-  const { board, laid, note, table, make, again, fires } = usePlay<PokemonBoard>(), asked = useRef({ n: -1, at: 0 }), { chosen } = useChosen(), used = useRef(-Infinity), use = fires ? null : chosen ?? again; // aimed at somebody the frame has the button, and there were two (2026-12-29)
+  const { board, laid, note, table, make, again, fires, marked } = usePlay<PokemonBoard>(), asked = useRef({ n: -1, at: 0 }), { chosen } = useChosen(), used = useRef(-Infinity), use = fires ? null : chosen ?? again; // aimed at somebody the frame has the button, and there were two (2026-12-29)
   return (
     <div className="pk-end" onClickCapture={(e) => {
-      const now = performance.now(), n = table.step?.n ?? 0, out = leavesOut(board, laid, table.moves) && !!(e.target as Element).closest('.t-end');
+      const now = performance.now(), n = table.step?.n ?? 0, out = !marked && leavesOut(board, laid, table.moves) && !!(e.target as Element).closest('.t-end');
       if (now - used.current < AGAIN_MS) e.stopPropagation(); // the second press of a double click, on what has come up in its place
       else if (out && (asked.current.n !== n || now - asked.current.at < AGAIN_MS)) {
         e.stopPropagation();
@@ -330,7 +330,8 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     const left = (id: string, n: number) => { const had = (was(id)?.hp_left ?? 0) + 10 * (n - (id === step.targets[0] ? 1 : 0)); return `${had}\u00a0→\u00a0${Math.max(0, had - 10 * n)}\u00a0HP`; };
     return `puts ${all} damage counter${all > 1 ? 's' : ''}: ${Object.entries(put).map(([id, n]) => `${n} on ${was(id)?.name} (${left(id, n)})`).join(', ')}${andFalls}`;
   }
-  const nothing = beats.some((b) => b.kind === 'nothing' || (b.kind === 'look' && b.missed)) ? ', which finds nothing' : '';
+  const lacks = beats.find((b) => b.kind === 'nothing' && b.sought)?.sought; // "For Duskull and Pidgey": Evolution found one for the other
+  const nothing = lacks ? `, with none in the deck ${lacks[0].toLowerCase()}${lacks.slice(1)}` : beats.some((b) => b.kind === 'nothing' || (b.kind === 'look' && b.missed)) ? ', which finds nothing' : '';
   const held = beats.find((b) => b.held), off = held ? `: ${was(held.held)?.name} lets no damage through` : '';
   const tail = `${moved ? `: ${moved}` : hits.length ? `: ${hits.join(', ')}` : off}${moved || hits.length ? andFalls : falls && `: ${falls}`}`;
   // What goes from the discard pile into the deck, all of it with the last answer: "They choose: Done" was their Super Rod (2026-12-29).

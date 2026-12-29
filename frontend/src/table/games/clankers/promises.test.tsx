@@ -343,6 +343,12 @@ it('in an attack a robot shows what it will hit with, and a machine what the att
   expect([power.get('a'), water.get('w')]).toEqual([2, 0]);
 });
 
+// 22 came at a workshop of 23, one of it was stopped, and the match was lost: that a gun doubles what gets through stood on the gun alone (29).
+it('an attacker whose hit counts double says so, because of what, and how much arrives', () => {
+  const board = attacked('foe', 'blocks', { attack: { lanes: [{ ...lane, blocker: 'b', through: 42, doubled_by: 'Apex Coilgun' }] } });
+  expect(aboutOf(clankers, { name: 'Tinkerling', kind: 'chassis', text: '', art: '/x/tinkerling.png', parts: [], power: 5, body: 2 } as unknown as Card, 'a', board).now).toMatch(/counts double, because of Apex Coilgun: 42 /);
+});
+
 // What a part does was nowhere to be seen but in its words, and what all drones do stood before what this one does (the owner and the critic, 23). Four
 // photographs to choose from had neither a price nor what they do, and took four presses (24).
 it('the words of a card stand behind its sign, a drone that comes says what only it does, and a program on the wall what it costs again', () => {
