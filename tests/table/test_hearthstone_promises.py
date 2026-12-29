@@ -464,6 +464,20 @@ def test_a_card_lost_to_a_full_hand_is_shown():
     assert not [b for b in GAME.beats(before, game, end, SEATS[foe]) if b["kind"] == "full"]
 
 
+def test_who_was_aimed_at_and_then_strikes_is_told_of_too():
+    """Two Mercy Turned took 8 Armor when a healer was played on one of them, and the list said 4 (a player, 2026-12-29)."""
+    game, me, foe = table("Priest", "Warrior")
+    turned = [stand(game, me, "mercy_turned") for _ in range(2)]
+    game.core.minion(turned[0])[1].hp -= 4
+    [healer] = hold(game, me, "wandering_healer")
+    game.core.sides[me].mana = 9
+    before, play = Hearth(game.core.clone()), next(a for a in legal(game).values() if a.source == str(healer) and str(turned[0]) in a.targets)
+    make(game, play.id)
+    side = [x.core.sides[foe] for x in (before, game)]
+    told = [int(n) for b in GAME.beats(before, game, play, SEATS[me]) for n in re.findall(r"their hero \u2212(\d+)", b["says"] or "")]
+    assert len(told) == 2 and sum(told) == side[0].life + side[0].armor - side[1].life - side[1].armor
+
+
 def test_mirror_maiden_is_seen_before_she_is_a_copy():
     """She came out of their hand as the copy she had become, and nobody could tell where that one was from (player, 28th)."""
     game, me, foe = table("Mage", "Shaman")
