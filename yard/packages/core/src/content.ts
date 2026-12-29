@@ -1907,6 +1907,25 @@ export type DoorDef = {
 /** Who may stand at the door, each once an act; `asks`: a price against the shop's; `kinds`: the cards of each kind of deck, for a card that suits yours. */
 export type Door = { readonly asks: Bps; readonly kinds: readonly (readonly CardId[])[]; readonly list: readonly DoorDef[] };
 
+/**
+ * Somebody who can be asked for a kind of card between fights, for money (run/informant.ts): the player says one of these
+ * words, and as many cards as a fight offers, each with that word in its own text, are laid out, one to take. No day goes.
+ */
+export type Informant = {
+  readonly name: string;
+  /** The portrait, and the painting of the place (the client's art keys). */
+  readonly by: string;
+  readonly at: string;
+  /** What is said as the player comes, when a word is named, and when it cannot be paid for: `{word}`, `{price}`, `{next}` (what the time after costs) and `{short}` are filled in. */
+  readonly says: { readonly comes: string; readonly named: string; readonly short: string };
+  /** Each word as it is asked for, and the forms it stands in on a card ("Scry", "scry", "scries"). */
+  readonly words: readonly { readonly id: string; readonly word: string; readonly forms: NonEmpty<string> }[];
+  /** What the first time in a run costs, and how much more each time after it. */
+  readonly price: { readonly base: number; readonly step: number };
+  /** How often one card of each rarity is laid out against one of another. */
+  readonly odds: ByRarity<number>;
+};
+
 /** One page of a draft: so many laid out at once, so many of them taken. */
 export type DraftPage = { readonly shows: number; readonly picks: number };
 
@@ -1975,6 +1994,8 @@ export type Content = {
   readonly callers?: Callers;
   /** Who stands at the office door with something to sell; absent in a game where nobody does. */
   readonly door?: Door;
+  /** Whom one can ask for a kind of card between fights; absent in a game where nobody knows. */
+  readonly informant?: Informant;
   readonly enemies: Readonly<Record<EnemyId, EnemyDef>>;
   readonly cases: Readonly<Record<CaseId, CaseDef>>;
   /** Rule 184: the people a picture may show who are never in the fight. */

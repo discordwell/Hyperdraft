@@ -20,7 +20,7 @@ const sellers: readonly DoorDef[] = [
   { id: "local_12", name: "Local 12", by: "bust/striker", says: "There's twenty of us, and no supper.", shows: { pic: "lead/picket", sign: "owed" }, sells: { favors: [LOCAL_12] }, price: 100 },
   { id: "landlady", name: "The Landlady", by: "bust/landlady", says: "A month of suppers, paid ahead.", shows: { pic: "card/hot_toddy", sign: "heart" }, sells: { maxHp: 10 }, price: 90 },
   { id: "doc", name: "Doc Hennessy", by: "bust/doc", shows: { pic: "card/knuckle_up", sign: "heal" }, sells: { heal: "all" }, price: 100 },
-  { id: "opal", name: "Opal Finch, Telephone Operator", by: "bust/opal_finch", says: "I can hold all your calls till tomorrow, hon.", shows: { pic: "card/connections", sign: "clock" }, sells: { waits: 1 }, price: 60 },
+  { id: "telegram_boy", name: "The Telegram Boy", by: "bust/telegram_boy", says: "I could lose these till tomorrow, mister.", shows: { pic: "card/sealed_letter", sign: "clock" }, sells: { waits: 1 }, price: 60 },
 ];
 
 export const door: Door = { asks: 15000, kinds: DECK_KINDS.map((k) => k.cards), list: sellers };
