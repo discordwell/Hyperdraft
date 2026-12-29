@@ -103,6 +103,7 @@
 .mx-life em[data-way=good] { background: var(--t-good); }
 .mx-life em[data-went] { animation: t-goes-in .2s ease-in both; }
 .mx-life em svg { width: 34px; height: 34px; }
+.mx-life em small { font-size: .78em; margin-left: -.12em; } /* what lies on their side can still change it */
 .mx-life em i { padding: 0 .1em; font-style: normal; opacity: .65; }
 .mx-player[data-low] .mx-life > .t-stat { color: #a3182b; }
 
