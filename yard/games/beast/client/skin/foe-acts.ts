@@ -801,7 +801,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   gate_guard: "braced",
   extra_dog: "braced",
   pole: "braced",
-  runner: "looms",
+  runner: "braced",
   rats: "heaps",
   third_chair: "braced",
   tapper: "braced",
@@ -824,7 +824,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   head: "braced",
   vents: "crouches",
   white: "braced",
-  quiet: "looms",
+  quiet: "braced",
   copy: "cocks",
   patient: "braced",
   // The small fry, by the blow where they have more than one (2026-12-24; fodder/).

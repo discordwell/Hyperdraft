@@ -165,10 +165,17 @@ export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   pin: { bendsFrom: 1 },
   // The corridor in the Doorman's coat, a door of it open for each card at work (mechanics/cage/ring.ts), the nearest first, left and right by turns.
   a3_gate_one: { doors: [[-0.1, 0.205], [0.795, 1.1], [0.205, 0.31], [0.69, 0.795], [0.31, 0.375], [0.632, 0.69], [0.375, 0.42]] },
-  a2_brass: { bendsFrom: 1 },
+  a2_brass: { as: { sleeps: 3 }, bendsFrom: 1 },
+  // Act 2's: flesh, and what is of tin. SCP-058's sting is longer each turn, and it is hardly there while the next card misses it; those SCP-049 has made are down on their knees in the cage.
+  a2_robot: { bendsFrom: 1 },
+  a2_grub: { winds: true }, a2_gull: { winds: true }, a2_ink: { winds: true }, a2_quiet: { winds: true }, a2_scp_106: { winds: true },
+  // Who shoots or screams from his place is in his blow at once: the shot was seen after it had hit (filmed, 2026-12-29).
+  a2_hawk: { bendsFrom: 0.55 },
+  a2_patient: { winds: true, as: { lies: 2 } },
+  a2_vents: { winds: true, gone: { hides: 0.7 }, grown: { sting_2: 0.05, sting_3: 0.05, sting_4: 0.05 } },
   a2_scp_914: { as: { gapes: 1 }, bendsFrom: 1, upright: true },
-  a2_scp_049: { as: { writes: 2 } },
-  a2_hider: { gone: { order: 0.6 } },
+  a2_scp_049: { as: { writes: 3 } },
+  a2_hider: { winds: true, as: { sleeps: 3 }, gone: { order: 0.6 } },
   a3_corgi: { grown: { grown_1: 0.06, grown_2: 0.06, grown_3: 0.06, grown_4: 0.06 } },
   a3_crab: { as: { claw_in: 1 } },
   a3_truck: { bendsFrom: 1 },
