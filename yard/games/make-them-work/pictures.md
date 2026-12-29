@@ -117,6 +117,8 @@ Behind every offer of cards, every choice of who comes along, and the calendar's
 
 ## 4. The elevators (12, and what comes of each choice)
 
+The words of 27 December; what is said and done there now is in `content/events.ts`, and was written to these paintings. The buses are `painted/ride/`, by the same names.
+
 At the left third of the page on a desk: **the middle 202 x 255 dots are seen**, on a phone 169 x 228. Doug stands at 215 across with his feet at 276, all else is the elevator and who is in it. In a painted one he is 1.6 times as large as in the drawing (`paintInElevator`), for a cabin is narrow: whoever is with him is about 165 dots high, and the cabin fills 195 to 398 across. All twelve and what each shows after either choice are painted (`elevator/NAME.png`, `elevator/NAME-CHOICE.png`).
 
 | No. | Name | What | After a choice |

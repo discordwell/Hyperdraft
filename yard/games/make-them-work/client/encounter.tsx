@@ -154,7 +154,7 @@ export function EncounterPage(props: Props) {
   if (page === null || him === null) return null;
   const { id, kind, drawn, done } = page, top = barOf(phone), wide = Math.round(w * WIDE[phone ? "phone" : "desk"]), pad = phone ? 10 : 32, box = { him, w: wide, h: h - top, part: id === "race" ? RACE : INSIDE };
   // A gamble that was lost has a picture of its own, or none.
-  const chosen = done === null ? null : done.lost ? `${done.choice}-lost` : done.choice;
+  const chosen = done === null ? page.again : done.lost ? `${done.choice}-lost` : done.choice;
   return (
     <div style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
       <div style={{ position: "absolute", left: 0, top }}>{kind === "lift" ? <Elevator holds={id} chosen={chosen} {...box} /> : <Ride aboard={{ holds: id, chosen, with: drawn.who, then: drawn.other }} {...box} />}</div>

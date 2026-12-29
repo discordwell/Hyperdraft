@@ -222,7 +222,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
 /** The encounter he is in. `done`: what he has chosen, and what came of it; until then it stands open. `from`: the cards that came with it begin at this number. */
 export type Encounter = { readonly at: "encounter"; readonly id: string; readonly drawn: Drawn; times: number; done: { readonly choice: string; lost: boolean; readonly better: string[]; readonly from: number } | null };
 export type EncounterSeen = {
-  readonly at: "encounter"; readonly id: string; readonly kind: Kind; readonly drawn: Drawn; readonly says: string; readonly leave: string;
+  readonly at: "encounter"; readonly id: string; readonly kind: Kind; readonly drawn: Drawn; readonly says: string; readonly leave: string; /** What he has done here already and can do again. */ readonly again: string | null;
   readonly options: readonly { readonly id: string; readonly word: string; readonly pays: readonly Use[]; readonly gives: readonly Use[]; /** The verb of it that can't be done now. */ readonly shut: string | null }[];
   readonly done: { readonly choice: string; readonly lost: boolean; /** The cards that came or got better. */ readonly cards: readonly CardInDeck[] } | null;
 };
@@ -261,7 +261,7 @@ export const ENCOUNTER: PageRules<Encounter, Mine> = {
   see(book, s, at): EncounterSeen {
     const { says, options, leave } = toldOf(at), { kind } = EVENTS[at.id]!, look = lookOf(book, s), took = at.done === null ? undefined : options.find((o) => o.id === at.done!.choice);
     return {
-      at: "encounter", id: at.id, kind, drawn: at.drawn, says: took === undefined ? says : at.done!.lost ? (took.lost ?? took.then) : took.then, leave: at.done !== null ? "GO ON" : (leave ?? (kind === "lift" ? "WAIT IT OUT" : "GET OFF")),
+      at: "encounter", id: at.id, kind, drawn: at.drawn, says: took === undefined ? says : at.done!.lost ? (took.lost ?? took.then) : took.then, again: at.times === 0 ? null : (toldOf({ ...at, times: 0 }).options.find((o) => o.more)?.id ?? null), leave: at.done !== null ? "GO ON" : (leave ?? (kind === "lift" ? "WAIT IT OUT" : "GET OFF")),
       options: options.map((o) => ({ id: o.id, word: o.word, pays: o.price, gives: comes(book, o, look), shut: shut(book, [...o.price, ...o.gain], look) })),
       done: at.done === null ? null : { choice: at.done.choice, lost: at.done.lost, cards: s.deck.filter((c) => at.done!.better.includes(c.uid) || Number(c.uid.slice(1)) >= at.done!.from) },
     };
