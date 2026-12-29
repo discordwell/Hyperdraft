@@ -41,8 +41,7 @@ function tilted(p: Pen, who: Picture, x: number, y: number, turn: number): void 
 }
 /** Somebody runs along outside, as fast as the bus, until the light decides it: `foot` is where the road is seen in its window. */
 function runs(p: Pen, { with: who = "", chosen }: Aboard, t: number, foot: number, zoom: number): void {
-  // Bent forward, and every other step off the ground.
-  if (chosen === null) tilted(p, person(who, { grey: 1, pose: "walk", t: (t * 2) % 1, yaw: 40, zoom }), 206 + Math.round(Math.sin(t) * 5), foot - (Math.floor(t * 4) % 2) * 3, 0.24);
+  if (chosen === null) p.put(person(who, { grey: 1, pose: "run", t, yaw: 34, zoom }), 206 + Math.round(Math.sin(t) * 5), foot);
   else if (!GREEN.has(chosen)) p.put(person(who, { grey: 1, pose: "signed", t, zoom }), 214, foot);
 }
 /** The road out of the painted window, over the heads of those who bet. */
@@ -81,18 +80,21 @@ function beside(p: Pen, t: number, aboard: Aboard, painted: boolean): void {
   switch (holds) {
     case "shuttle": return (put("consultant", "work", 186, 1.2, 1, -20), put("poster", "work", 236, 1.3, 1, -30));
     case "dayshift": return p.put(person("tess", { pose: "stand", t: 1 + (t % 6), yaw: -50, zoom: TALL }), 214, FOOT);
-    case "outfit": return put("stand-2", chosen === null ? "stand" : "signed");
+    // He looks at the hoodie and whatever else is on it, and at nothing else.
+    case "outfit": return chosen === null ? p.put(person("stand-2", { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: -88, nod: 14, zoom: TALL }), 212, FOOT) : put("stand-2", "signed");
     case "interns": return (put("intern", "stand", 178, 1.15), put("intern", "work", 246, 1.25, 1, -10), put("intern", "wait", 212, 1.4));
     // Whoever is his already has their colours; whoever signs has them from then on.
     case "better": return put(chosen === "you" ? (then ?? "") : (who ?? ""), chosen === "you" ? "signed" : "work", 216, TALL, chosen === "go" ? 1 : 0);
     case "seat": return put(who ?? "", chosen === "come" ? "signed" : "stand", 216, TALL, chosen === "come" ? 0 : 1);
     // Fast asleep, and against him.
-    case "shoulder": return chosen === "still" ? put(who ?? "", "signed", 214, TALL, 0, -70) : tilted(p, person(who ?? "", { grey: 1, pose: "sit", t: ASLEEP, yaw: -40, zoom: TALL }), 194, FOOT, -0.14);
+    case "shoulder": return chosen === "still" ? put(who ?? "", "signed", 214, TALL, 0, -70) : tilted(p, person(who ?? "", { grey: 1, pose: "sit", t: ASLEEP, yaw: -40, zoom: TALL }), 190, FOOT, -0.16);
   }
 }
-/** Lying down he is longer than he is wide standing: so far to the right that his head is in the picture. */
-const he = (p: Pen, t: number, him: Today, { holds, chosen }: Aboard): void => ((lies) =>
-  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: lies ? "lie" : "stand", t: lies ? 1.4 : 1 + (t % 6), sign: false, zoom: TALL }), lies ? 164 : holds === "shoulder" ? 146 : 138, FOOT + (lies ? 8 : 0)))(chosen === "sleep" || chosen === "back");
+/** Lying down he is longer than he is wide standing: so far to the right that his head is in the picture. Whoever sleeps on his shoulder sits, and so does he. */
+function he(p: Pen, t: number, him: Today, { holds, chosen }: Aboard): void {
+  const [pose, at, x, y] = chosen === "sleep" || chosen === "back" ? (["lie", 1.4, 164, FOOT + 8] as const) : holds === "shoulder" ? (["sit", 1.6, 146, FOOT] as const) : (["stand", 1 + (t % 6), 138, FOOT] as const);
+  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose, t: at, sign: false, zoom: TALL }), x, y);
+}
 
 const last = new WeakMap<HTMLCanvasElement, string>();
 /** All of it, or only who is in it over a painting; anew four times a second. */
