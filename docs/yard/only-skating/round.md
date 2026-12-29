@@ -50,7 +50,8 @@ The turn that does it takes 12 to 21 cards, mostly on turn 1 to 4; less health t
 ## How one comes to it
 
 - **From Act 1 on**, in any shop and after any hard fight, as seldom as any rare part: about one run in 25 meets a given one before the first boss. No act is barred, rarity is the price (the owner, 27 December). Not in the first Stash: its three are drawn alike from seven, so three runs in eight would begin with it. Not on the board of one trick a turn (One-Trick Pony), where it would do nothing.
-- **Its own place is The Teeming, Grown** (Act 2, hard), on the table beside the Wood Chipper: `from: { fight: "a2-road", too: true }`. She takes one of the two: what goes round, or what makes a deck small.
+- **Its own places are two hard fights:** The Teeming, Grown in Act 2, on the table beside the Wood Chipper, where she takes one of the two, what goes round or what makes a deck small; and since 29 December the Private View in Act 3
+  (`from: { fight: ["a2-road", "a3-private"], too: true }`), for with one place it came too seldom ([how often](#how-often-it-comes-together)).
 - **What it asks then:** two or three free tricks of one kind that draw or pay, mostly commons that are fixed; starting cards out; offers passed.
 
 ## What makes a round, and who breaks one
@@ -137,7 +138,22 @@ On 28 December 2026, with the rule as it is in the game, Hard throughout.
 - **None costs too little, by these numbers.** A round costs nothing once it goes, so its price is the finds and the small deck. The cheapest is a rare part and two plain commons, White Knuckles, in nine cards. Played out in whole fights hand tricks are surer than flips and go no further: White Knuckles+, Long Game+ and a Scout win twenty of twenty in eleven cards and none in twelve, two Pop Shove-It+ and a Kickflip+ eleven and five. So nothing was made dearer. If the whole runs say it is too easy, White Knuckles is the first to look at: it draws two for a Grip, and goes round without a Fix.
 - **Programs come to an end.** The search player and the quick one finish every fight they were given with a deck that goes round: they land once it fells the room, after 13 plays at the most.
 
-**Not counted yet:** whole runs, and a player who goes for it. The three questions below stand open.
+### How often it comes together
+
+Counted on 29 December by `players/brakes.ts`: whole roads by the game's own rules, every fight closed as won, for somebody who goes for it from the start: takes the part wherever it lies, rides to hard fights, then shops; takes up to four free tricks of one
+kind that draw and two cards like Scout, doubles and Fixes them, puts starting cards out and passes the rest. "Going": of twelve deals of the deck she has then, six and more go round three times in one turn by turn 4.
+
+| By the end of | holds the part | has it going | meant | the deck alone would do |
+|---|---|---|---|---|
+| Act 1 | 5% | 0% | at most 10 | 1% |
+| Act 2 | 34% | 5% | | 16% |
+| Act 3, the Last Park ahead: one place (1,000 roads) | 40% | 18% | 33 to 50 | 45% |
+| **Act 3: with the Private View** (1,200 roads) | **73%** | **32%** | 33 to 50 | 45% |
+
+- **The part was what lacked, not the deck.** Dealing the free tricks four times as often once she holds it brought only 2 more of a hundred; a third place, the Oathless, would make it 39, and then nearly nine in ten would hold it, which is no rare part any more.
+- Regular is the same (33 of 100, 720 roads). Somebody who takes what comes now has it laid before her once in 52 of 100 runs by the end of Act 3 (the Notched Deck 46, the Wood Chipper 25).
+- Whoever plays these roads can't fall and always takes the hard fight, so a person has it a little less often.
+- **Still open:** whether nine of ten rounds win with that landing or the next, and whether it wins more often than the best parts do; both want whole runs by somebody who goes for it.
 
 ## How we know it is good
 
@@ -145,4 +161,4 @@ On 28 December 2026, with the rule as it is in the game, Hard throughout.
 - **Tests:** 1, 2, 3 over different cards of the kind; another kind goes stale; a new turn starts at one; a repeat, a refused trick, coin, health and a Fix as above; the hand's numbers are what then happens; sixty cards in a turn; an old save.
 - **People** new to it say what it does after one reading, and why the last one got more. Somebody says its name out loud.
 
-**Open, to be counted in whole runs,** on Hard and on Regular, with a player who goes for it: does a run's deck go round in at most one run of ten by the end of Act 1, and in a third to a half by the Last Park? Do nine of ten rounds win with that landing or the next, the last boss apart? Given from the start, does it win no more often than the best parts do? **If it is too easy,** take away its place at The Teeming, Grown; then begin the count at the third (1, 1, 2, 3), worth about half as much. **If too hard,** let the first of the turn count twice. Not by the line: see above.
+**Open, to be counted in whole runs,** on Hard and on Regular, with a player who goes for it (how often it comes together at all is [counted](#how-often-it-comes-together)): do nine of ten rounds win with that landing or the next, the last boss apart? Given from the start, does it win no more often than the best parts do? **If it is too easy,** take away its place at The Teeming, Grown; then begin the count at the third (1, 1, 2, 3), worth about half as much. **If too hard,** let the first of the turn count twice. Not by the line: see above.
