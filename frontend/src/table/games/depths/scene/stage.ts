@@ -1631,7 +1631,7 @@ export class Stage {
     const near = (b: Body) => (last ? b.id === last.to : (!focus && !ends) || (!ends && focus?.has(b.id))) || b.ghost || b.sinking !== null;
     this.chains(g, dt, m);
     for (const b of order) if (!near(b)) this.boat(g, b, lightOf(b), view);
-    this.dim = mix(this.dim, ends ? 0.6 : last ? 0.62 : ringing ? 0.5 : focus ? 0.4 : 0, 1 - Math.exp(-dt * (last ? 14 : 7)));
+    this.dim = mix(this.dim, ends ? 0.6 : last ? 0.62 : ringing ? 0.3 : focus ? 0.4 : 0, 1 - Math.exp(-dt * (last ? 14 : 7)));
     const dusk = 1 - (1 - this.dim) * (0.72 + 0.28 * smooth(0, 1, this.noon)); // their turn: the light stands lower
     if (dusk > 0.01) {
       g.fillStyle = `rgba(3,14,24,${dusk})`;
