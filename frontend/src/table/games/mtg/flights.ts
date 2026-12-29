@@ -77,31 +77,18 @@ export const sewn = (x: number, y: number, way: Way, ms: number, colour: string,
   },
 });
 
-/** When a spell that happens draws back, is there, and is felt; in ms after its step begins to be shown (`GameModule.lands`). */
-export const SPELL = { wind: 110, lands: 250, felt: 310 };
-
-/** The card of a spell draws back, goes at whom it is aimed at, is held there for a moment, and is spent: on its pile, or gone.
- *  `rest`: the copy of it that the frame has just begun to take away. */
-export function flings(rest: HTMLElement, to: { x: number; y: number }, pile: DOMRect | undefined, late: number): void {
-  for (const a of rest.getAnimations()) {
-    a.onfinish = a.oncancel = null;
-    a.cancel();
-  }
-  const r = rest.getBoundingClientRect(), dx = to.x - r.left - r.width / 2, dy = to.y - r.top - r.height / 2, far = Math.hypot(dx, dy), near = far < 90, { wind, lands, felt } = SPELL, all = felt + 330;
-  const back = Math.min(34, far * 0.12), ux = far ? dx / far : 0, uy = far ? dy / far : 0, lean = Math.max(-10, Math.min(10, ux * 14)), k = near ? 0.82 : Math.max(0.4, Math.min(0.62, 100 / r.width));
-  const pose = (ms: number, x: number, y: number, grow: number, turn: number, more: Keyframe = {}): Keyframe => ({ offset: ms / all, transform: `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${grow})`, opacity: 1, ...more });
-  const away = pile && { x: pile.left + pile.width / 2 - r.left - r.width / 2, y: pile.top + pile.height / 2 - r.top - r.height / 2 };
+/** The card of a spell draws back and goes at whom it is aimed at. There the board changes, and the frame takes it on to its pile from where it is. */
+export function throws(card: HTMLElement, to: { x: number; y: number }, { wind, lands }: { wind: number; lands: number }): void {
+  if (typeof card.animate !== 'function') return;
+  for (const a of card.getAnimations()) a.pause(); // it was still on its way
+  const r = card.getBoundingClientRect(), dx = to.x - r.left - r.width / 2, dy = to.y - r.top - r.height / 2, far = Math.hypot(dx, dy), near = far < 90, back = Math.min(34, far * 0.12), ux = far ? dx / far : 0, uy = far ? dy / far : 0;
+  const lean = Math.max(-10, Math.min(10, ux * 14)), k = near ? 0.82 : Math.max(0.4, Math.min(0.62, 100 / r.width)), time = { duration: lands, fill: 'forwards' as const }, draws = { offset: wind / lands, easing: 'cubic-bezier(.6,0,1,.6)' }, easing = 'cubic-bezier(.2,.7,.3,1)';
   // Where it was let go of over whom it is aimed at, it is lifted and driven in.
-  const drawn = near ? pose(wind, 0, -34, 1.16, -5, { easing: 'cubic-bezier(.6,0,1,.6)' }) : pose(wind, -ux * back, -uy * back, 1.07, -lean * 0.7, { easing: 'cubic-bezier(.6,0,1,.6)' });
-  rest.dataset.flung = '';
-  rest.animate([
-    pose(0, 0, 0, 1, 0, { easing: 'cubic-bezier(.2,.7,.3,1)' }), drawn,
-    pose(lands, dx, dy, k, lean, { easing: 'linear' }), pose(felt, dx + ux * 3, dy + uy * 3 + (near ? 3 : 0), k * 0.97, lean, { easing: 'cubic-bezier(.4,0,.5,1)' }),
-    away ? pose(all, away.x, away.y, pile!.width / r.width, 0, { opacity: 0.5 }) : pose(all, dx, dy, k * 0.7, lean * 2, { opacity: 0 }),
-  ], { duration: all, delay: -late, fill: 'forwards' }).onfinish = () => rest.remove();
+  card.animate([{ translate: '0 0', easing }, { translate: near ? '0 -34px' : `${-ux * back}px ${-uy * back}px`, ...draws }, { translate: `${dx}px ${dy}px` }], time);
+  card.animate([{ transform: 'none', easing }, { transform: near ? 'rotate(-5deg) scale(1.16)' : `rotate(${-lean * 0.7}deg) scale(1.07)`, ...draws }, { transform: `rotate(${lean}deg) scale(${k})` }], { ...time, composite: 'add' });
 }
 
-/** How long the banner of whoever falls by a blow is on its way into the middle, ms; a spell waits so long before it strikes. */
+/** How long the banner of whoever falls by a blow is on its way into the middle, ms. */
 export const UP = 320, CLOTH = 0.45 /* of a banner's height; the rest is its pole */;
 /** Nobody falls in a corner of the window: the banner comes into the middle of the cloth, large, is struck there and breaks there, and goes home when the light comes back, `until` ms from now. `way`: so soon it has to be there.
  *  (Two who saw another game anew, 2026-12-29: "the last blow a small star in a corner"; this one's was cut off by the edge.) It stands there for whoever asks where it is from now on, and is drawn on its way. */
