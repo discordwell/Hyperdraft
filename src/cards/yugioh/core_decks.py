@@ -64,8 +64,8 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Tribe-Infecting Virus
         1 Breaker the Magical Warrior
         1 D.D. Warrior Lady
-        3 Blade Knight
-        2 Cannon Soldier
+        2 Blade Knight
+        1 Cannon Soldier
         1 Exiled Force
         1 Mystic Tomato
         2 Magician of Faith
@@ -78,6 +78,7 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Heavy Storm
         2 Mystical Space Typhoon
         1 Snatch Steal
+        1 Monster Reborn
         1 Premature Burial
         2 Nobleman of Crossout
         2 Metamorphosis
@@ -87,6 +88,7 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Torrential Tribute
         1 Ring of Destruction
         1 Sakuretsu Armor
+        1 Raigeki Break
         1 Call of the Haunted
         1 Bottomless Trap Hole
     """), ("Thousand-Eyes Restrict", "Thousand-Eyes Restrict", "Dark Balter the Terrible")),

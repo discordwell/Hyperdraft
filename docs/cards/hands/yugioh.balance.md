@@ -1,6 +1,6 @@
 # Yu-Gi-Oh!: what six matches of three new players showed of the balance
 
-Nothing was changed for it. Six matches are few: a reason to count, not a finding. Written 28 December 2026.
+Six matches are few: a reason to count, not a finding. Written 28 December 2026. Since then the first point was counted, and Goat Control's list changed (29 December, the last part of [yugioh.md](../yugioh.md)).
 
 | Match | Decks (the player's first) | Level | End |
 |---|---|---|---|

@@ -19,7 +19,7 @@ Work goes on the branch `cards/main`; `main` is what is deployed. The row on the
 | SCP: Subvert | `scp` | guards hide monsters, thieves steal them; two sides that differ | new players are burned out in round 4 before they know their hand is their life |
 | Depths | `depths` | submarines; you cannot shoot what you cannot see | the Wolfpack: 20 of 100 matches end in one turn, and it wins 28 of 100 against Carrier |
 | Finance | `finance` | traders on borrowed money, the bill comes at the end of the turn | Old Money 45 of 100; the judge of a position is too sure of itself |
-| Yu-Gi-Oh! | `yugioh` | five decks of about 2005; face-down cards ask their owner | Goat Control holds cards it cannot play; Burn against it 37 on Hard, 68 on Regular |
+| Yu-Gi-Oh! | `yugioh` | five decks of about 2005; face-down cards ask their owner | Dragons: 43 to 45 of 100, and 3 to 4 of 10 cards in their hand cannot be played; Burn over Goat Control 61 ±2 on Regular, 46 ±4 on Hard |
 | Minecraft | `minecraft` | two bases, three lanes, night and light | crowded lanes on small phones |
 | Magic | `mtg` | eight tournament decks on the shared engine | three of 28 pairings surely beyond 60 to 40 |
 | Draft | `draft` | four people, packs of a cube, then three matches | the card one wins is an eighth in the first hand, and whoever goes second discards one at once |
@@ -87,6 +87,7 @@ From the repository's root. `scripts/table/lead/README.md` says what a fresh mac
 | Does a deck end matches in one turn, out of a healthy life | `python scripts/table/one_turn.py ~/count depths`, after a count |
 | What a changed rule or card does to one deck, same deals before and after | `python scripts/table/before_after.py hearthstone Warrior HEAD~20` |
 | What whoever lost could have done a turn before (Clankers) | `python scripts/table/what_if.py`, its head says how |
+| What a changed list does to a deck of Yu-Gi-Oh!, and which cards lie dead in the hand | `python scripts/table/duel_lists.py hard goat --change "+1 Metamorphosis, -1 Exiled Force"` |
 | Is this bot better than that one, same deals, both seats | `python scripts/yardstick.py finance hard:nodes=200 hard` |
 | A visiting AI against Hard, through the door a person's AI uses | `python scripts/table/ai_series.py hearthstone --matches 6 --at http://127.0.0.1:8400` |
 | This tree built as the site has it, rules compiled, served on a port | `scripts/table/lead/serve.sh 8400` |
