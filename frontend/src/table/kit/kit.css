@@ -109,14 +109,15 @@
 .t-again[data-over] { position: absolute; z-index: 2; left: 50%; bottom: 8px; translate: -50% 0; width: max-content; max-width: calc(100% + 26px); margin: 0; box-shadow: 0 3px 10px rgb(0 0 0 / .45); }
 .t-again-word { padding: 2px 9px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); }
 /* It stands on the button's edge: nothing moves under the finger that presses again. */
-.t-again-word[data-loses] { position: absolute; z-index: 1; left: 50%; bottom: calc(100% - 11px); margin: 0; translate: -50% 0; font-size: 13px; line-height: 1.5; white-space: nowrap; pointer-events: none; box-shadow: 0 0 0 2px var(--t-accent-ink); } :where(.t-button:has(> .t-again-word[data-loses])) { position: relative; }
+.t-again-word[data-loses] { position: absolute; z-index: 1; left: 50%; bottom: calc(100% - 4px); /* off the button's own words: "Let them through" began under it (Clankers, 2026-12-29) */ margin: 0; translate: -50% 0; font-size: 13px; line-height: 1.5; white-space: nowrap; pointer-events: none; box-shadow: 0 0 0 2px var(--t-accent-ink); } :where(.t-button:has(> .t-again-word[data-loses])) { position: relative; }
 .t-controls .t-end > .t-again-word[data-loses] { left: auto; right: max(0px, calc(50% - 56px)); translate: none; } /* a small button in the corner is narrower than the word, which would hang over the edge of the screen, on a phone held sideways too */
 /* The server has not answered for a second. */
 .t-play[data-slow] .t-controls .t-end { opacity: .5; filter: saturate(.4); }
 .t-play[data-slow] ~ * .t-held:not([hidden])::after, .t-play[data-slow] .t-held:not([hidden])::after { content: ''; position: absolute; z-index: 3; left: -19px; top: -19px; width: 38px; height: 38px; box-sizing: border-box; border: 5px solid rgb(255 255 255 / .35); border-top-color: #fff; border-radius: 50%; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .7)); animation: t-spin 1s linear infinite; }
 .t-controls[data-down] .t-end { scale: .965; filter: brightness(.86); }
+/* While the page is dark behind a card that is held up, a press beside it only closes that: the button does not look ready then. Beside a mere plate it is pressed (play.tsx). */
+.t-table:has(.t-read-shade:not([data-clear])) .t-controls .t-end { opacity: .42; filter: saturate(.25); }
 .t-controls[data-rests] .t-end { opacity: .5; filter: saturate(.4); } /* what was held has just been put back, and a press there meant that */
-@media (max-width: 700px), (max-height: 480px) { .t-controls .t-end > .t-again-word[data-loses] { bottom: calc(100% - 4px); } } /* off the words of a button that is hardly higher than they are */
 .t-choice[data-at] { padding: var(--rim, 8px); border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
 .t-choice[data-at] .t-choice-one { min-height: 44px; }
 /* How much of one and the same: a flat strip of numbers. The word for the second touch stands on the rim of its number, and no number moves for it. */

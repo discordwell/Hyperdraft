@@ -1,6 +1,6 @@
 ## The game
 
-Nine Fires: bring the other hero from 30 Health to 0. You draw two cards a turn, and pay for them with cards.
+Nine Fires: bring the other hero from 30 Health to 0. You draw two cards a turn.
 
 Your **hearth** gives 1 mana a turn by itself. Once a turn, either **burn** a card from your hand (it becomes a **stone**, 1 mana now and every turn, nine at most) or **take back** a stone (its card returns to your hand, its mana is gone). A card gets 1 cheaper with every turn in the hearth and stays so.
 
@@ -10,11 +10,12 @@ A minion cannot attack in the turn it arrives (Rush: it can attack minions; Char
 
 ## Every deck
 
-- Burn every turn until you have seven or eight stones, the dearest cards first. Burn before you play, unless the card wants to see a burn.
-- A stone pays 1 mana in every turn to come: that is the price of taking it back. With one to three stones never do it, however cheap the card has become. With four or five only to win now or to survive. With six or seven when the card turns the board. With eight or nine every turn: there is hardly room for more. Take back what you can play in the same turn.
-- Mana goes into cards. The hero power is for what is left over, or when it is free.
+- Burn every turn until you have about seven stones, the dearest cards first. Burn before you play, unless the card wants to see a burn.
+- A stone pays 1 mana in every turn to come: the price of taking it back. With one to three stones never do it, however cheap the card. With four or five only for a card that answers at once: it kills two, clears a wide board, wins. From about seven stones on it is as good as burning: take back what answers something now.
+- Pay first, then take it back, and play it now: before you have spent any mana it costs 1 this turn as well.
+- The hero power is for mana left over, or when it is free.
 - The cost on each of the enemy's stones is what can come down next turn.
-- From about your twelfth turn the decks are empty and each turn takes two stones: win before that.
+- From about your twelfth turn each turn takes two stones: win before that.
 
 ## Against Mage
 

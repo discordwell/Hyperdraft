@@ -156,8 +156,6 @@ def about() -> list[Row]:
          "hammerhead extra damage", "ram and the flagship", "what does ram do"),
         ("Triton", "Whom else does Triton hit?", f"Every other boat of theirs at the depth of its target takes {_N['Triton']} damage, dark ones and the Flagship too. That happens before anybody can guard. Its target is the boat you fired at, also when another one guards: the target then takes nothing. When Triton guards, it does not.",
          "triton hits all boats", "triton flagship at the same depth", "triton splash damage"),
-        ("Long Hunter", "Can Long Hunter hit the Flagship from anywhere?", "Yes, from any depth with all its 5 power, if you see the Flagship. If another boat guards, that one is hit, and you draw no cards.",
-         "long hunter did not draw", "long hunter distance"),
         # ------------------------------------------------ Drones and room
         ("Light Carrier", "Why did Light Carrier not launch a Drone?", f"There was no room. Only {_COUNTS[C.ROOM]} of your boats fit at one depth, and Drones can only be at the Surface, where Light Carrier lies too. Make room: fire a Crash Boat, which sinks then, or sink a Drone with Ditching Run.",
          "light carrier didnt make a drone this turn", "no new drone", "surface is full", "drone did not come", "how many drones can i have"),

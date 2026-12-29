@@ -22,7 +22,7 @@
 .wk-evt > .wk-pic img { object-position: 50% 32%; } /* faces are above the middle, and boats below it */
 
 .gw-pic, .gw-img { display: block; }
-.gw-img { width: 100%; height: 100%; object-fit: cover; } .gw-img[data-gone] { visibility: hidden; } /* a frame that is empty, and not the browser's torn picture in it (2026-12-29) */
+.gw-img { width: 100%; height: 100%; object-fit: cover; }
 .gw-card { display: flex; flex-direction: column; overflow: hidden; border-radius: calc(9 * var(--u)); background: var(--w-raise); box-shadow: 0 0 0 1px var(--w-line), 0 3px 9px rgb(0 0 0 / .28); color: var(--w-ink); }
 .gw-art { flex: 1 1 0; min-height: 16%; position: relative; overflow: hidden; }
 .gw-art > * { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
