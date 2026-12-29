@@ -108,6 +108,8 @@ export interface Play<B extends Board = Board> {
   notes: Note | null;
   /** How often what was held has been put back. */
   putBack: number;
+  /** The first hand is not down yet, and is there to be looked at first (`GameModule.looksAtHand`): nothing ends a turn, the big button says "Begin". */
+  begins: boolean;
   /** The move that was pressed and not made, because it loses the match, by id: its button says so, and a second press makes it. */
   fatal: string | null;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;

@@ -75,14 +75,19 @@ const GOES_ON = 0.7;
 /** The same thing used or played for the second time in a match, and from the third on: you know what it does. */
 const USED = [1, 0.75, 0.5];
 
-/** To read a card of theirs that the person sees for the first time in this match, whatever it does: about four words a second, at the common pace 1.2 s at the least and three at the most.
- * Fifty words had got what seven get (twelve filmers in six games); at four seconds a card stood there like a pause; and with 1.2 s for all that did nothing to the person yet, sixteen words that
- * change what looking costs from now on went by unread (Depths; all 2026-12-29). One without words is only seen. Who is done presses "Next" or the card, and who wants longer lays the pointer or a finger on it. */
-export const reading = (words: number): number => (words ? Math.max(LEAST, Math.min(2.3, 0.19 * words)) : 0.5);
+/** To read a card of theirs that the person sees for the first time in this match, and has not met in three matches before (`Listener.knows`), whatever it does: so long as it stands still. About four words a second, at the common pace 1.2 s at the least
+ * and two and a half at the most. Fifty words had got what seven get (twelve filmers in six games); at four seconds a card stood there like a pause; and with 1.2 s, its way there included, sixteen
+ * words went by unread (Depths, Finance; all 2026-12-29). One without words is only seen, and one that is known stands for `LEAST`, at its first coming in a match. Who is done presses "Next" or the card, and who wants longer lays the pointer or a finger on it. */
 const LEAST = 0.93;
-/** All that a turn of theirs is made longer by for new cards, over the least that each has: two seconds. The second long one of a turn is up for less, unless it falls on the person: with
+const reading = (words: number): number => Math.max(LEAST, Math.min(1.9, 0.19 * words));
+/** On its way up a card cannot be read: so long is that (`WAY_MS` in kit/Over.tsx). */
+const COMES = 0.28;
+/** One that falls on the person stands for so much at the least, however many new ones there were. */
+const LEAST_ON_YOU = 1.35;
+const GLANCED = 0.5; // one with nothing on it to read, its way there included
+/** All that a turn of theirs is made longer by for new cards, over what each had at the least: two seconds. The second long one of a turn is up for less: with
  * four new ones it had been nearly five seconds (decided by the coordinator, 2026-12-29: more than two is too long). */
-const MORE_A_TURN = 1.46;
+const MORE_A_TURN = 1.55;
 /** But a land, or whatever its game says is little (`reads`), is up for no longer than this, unless it falls on the person: one with four lines stood there for three seconds (Magic, 2026-12-29). */
 const LITTLE = 0.9;
 
@@ -165,6 +170,8 @@ export interface Telling<B extends Board = Board> {
 export interface Listener {
   /** Whether a step is somebody else's, to be told; the person's own shows at once. */
   others: (step: Step | undefined) => boolean;
+  /** Whether the person has met this card in so many matches that they know what it says (`knowsCard`). Default: no. */
+  knows?: (name: string, text: string) => boolean;
   /** How long the person has waited since they last did something, without what they read meanwhile. */
   waited: number;
   /** `more` of all they have done since then. */
@@ -296,7 +303,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const acts = inside.some((b) => b.beat.acts);
 
   const upSoFar = steps.slice(1, n).flatMap((s, i) => heldIn(s, steps[i].board, game as Reader<Board>)), seen = new Set(upSoFar);
-  const words: number[] = [];
+  const words: number[] = [], knows: boolean[] = [];
   const hold = (id: string | null, board: B, reads = true): Held | null => {
     if (id === null) return null;
     const card = step.board.cards[id] ?? board.cards[id], there = id in step.board.cards ? step.board : board;
@@ -304,7 +311,10 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     const says = about?.announced ?? about?.text;
     const fresh = reads && !!says && !seen.has(card.name) && !seen.has(as);
     if (as) seen.add(as);
-    if (fresh) words.push(about!.announced === null ? 0 : says!.split(/\s+/).length); // null: it lies on the table to be read
+    if (fresh) {
+      words.push(about!.announced === null ? 0 : says!.split(/\s+/).length); // null: it lies on the table to be read
+      knows.push(!!to.knows?.(card.name, printed(game as Reader<Board>, id, there)));
+    }
     return { id, fresh, glance: about?.glance };
   };
   // The game says that it only goes on with the last step (the spell just read happens): done on the spot, whomever it falls on, and its card is not held up again.
@@ -333,7 +343,10 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const board = (i: number) => (i < 0 ? last.board : inside[i].board);
   const at = inside.map(({ beat }) => named(beat));
   const on = inside.map((_, i) => fallsOn(board(i - 1), board(i), at[i], game.dies)), f = Math.max(fallsOn(last.board, step.board, points, game.dies), ...on) as Falls;
-  const readIn = (nth: number) => (f === OnYou ? reading(words[nth] ?? 0) : Math.min(readable === 'little' ? LITTLE : LEAST + Math.max(0, MORE_A_TURN - (to.more ?? 0)), reading(words[nth] ?? 0))), upTo = (card: Held) => (card.fresh ? readIn(first?.fresh ? 1 : 0) : KNOWN);
+  const readIn = (nth: number) => {
+    const full = !words[nth] ? GLANCED : COMES + (knows[nth] && f !== OnYou ? LEAST : reading(words[nth]));
+    return readable === 'little' && f !== OnYou ? Math.min(LITTLE, full) : Math.min(full, Math.max(COMES + (f === OnYou ? LEAST_ON_YOU : LEAST), LEAST + MORE_A_TURN - (to.more ?? 0)));
+  }, upTo = (card: Held) => (card.fresh ? readIn(first?.fresh ? 1 : 0) : KNOWN);
   const reads = words.length ? readIn(0) : 0;
   const beats = inside.map(({ beat }, i) => {
     if (turned[i]) return Math.max(upTo(turned[i]!), TURNED * (beat.lasts ?? 0)); // known or not, it is first to be turned up
@@ -390,8 +403,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   // Who steps forward to attack without a word is the first deed of a turn too: he turned round under the sign (Finance, 2026-12-29).
   const before = quiet ? (step.source === null ? 0 : goesOver(steps, n, game)) : Math.max(still, counts, bare ? 0 : goesOver(steps, n, game), step.kind === 'turn' ? restsIn(steps, n, game) : 0, does || (goesOn && f !== OnYou) ? chained : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : Math.max(LEFT[was], was !== Unseen && cardOf(last, steps[n - 2].board) !== null && game.reads?.(last) !== false ? DID : 0) * (was === OnYou ? 1 : was === OnThem ? Math.max(RESTS, faster) : faster));
   const decides = steps[n + 1]?.kind === 'over'; // the match ends with it
-  const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
-  const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
+  const stands = own?.fresh ? reads // what it does begins once it has been read: it flies off to it (Finance: sixteen words for 0.9 s)
     : own ? Math.max(decides ? DECIDES : SEEN, (well ? WELL : own.glance ? GLANCE : KNOWN) * known) // a glance is as short as it gets: not `USED` as well
       : bare || quiet || (does && !points.length) ? 0 : (acts ? ACTS : (goesOn && inside.length ? NOTHING : inside.length ? BEGINS : POINTS)[f]) * faster;
   if (typeof goes === 'number') return { ...told(before, all ? 0 : goes), beats: beats.map((b) => b / all * goes) };

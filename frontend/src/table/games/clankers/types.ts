@@ -120,6 +120,8 @@ export interface Side {
 export interface Lane {
   attacker: string;
   blocker: string | null;
+  /** The card of the attacker because of which what gets through counts double; `through` has it already. */
+  doubled_by?: string | null;
   through: number;
   /** With what each of the two hits when they meet; null for one that breaks on the way, or is not there. */
   attacker_hits_for: number | null;

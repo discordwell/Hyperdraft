@@ -59,7 +59,8 @@ function ahead(board: Clankers, who: Who): string | undefined {
 
 /** Both that came were blocked and the workshop was to lose 5: no word there said that a hit goes on past a robot that breaks (a new player, 2026-12-28). */
 const goesOn = (board: Clankers, id?: string): string =>
-  (board.attack?.lanes.some((l) => l.blocker && l.through > 0 && (!id || id === l.attacker || id === l.blocker)) ? ` ${SAID.ahead.through}` : '');
+  (board.attack?.lanes ?? []).filter((l) => l.through > 0 && (!id || id === l.attacker || id === l.blocker)).map((l) => (l.doubled_by ? ` ${SAID.ahead.doubled.replace('{card}', l.doubled_by).replace('{n}', String(l.through))}` : l.blocker ? ` ${SAID.ahead.through}` : ''))
+    .filter((said, i, all) => all.indexOf(said) === i).join('');
 
 /** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, why its price is not the printed one, and that a photograph on the wall is of a program that was run. */
 /** Ms from the last blow's end to the last page: the smoke is gone after the first, and what is left of their machine has a second of being looked at. */

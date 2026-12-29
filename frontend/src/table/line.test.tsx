@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { table as api } from './api';
 import type { Page } from './types';
 import {
-  beats, board, button, can, CARDS, cleared, drag, eachPicture, el, END, escape, held, HIT, holding, laid, later, letGo, made, move, note, open, page, press, pull, ROCK,
+  beats, board, button, can, CARDS, cleared, drag, eachPicture, el, END, escape, held, HIT, holding, laid, later, letGo, looked, made, move, note, open, page, point, press, pull, ROCK,
   server, sit, step, table, thing,
 } from '../test/table';
 
@@ -155,6 +155,10 @@ describe('what is still being shown', () => {
     drag(el('bolt'), el('imp'));
     await waitFor(() => expect(document.querySelector('.t-announce-card')).toBeTruthy(), { timeout: 4000 });
     expect([end().textContent, screen.queryByRole('button', { name: 'Next' }), !!end().closest('[data-amid]')]).toEqual(['End turn', null, true]);
+    // Nor is it shown under a mouse what the end of the turn would lead to: their monster stood in its place while its card was still held up (Yu-Gi-Oh!, 2026-12-29).
+    point('pointermove', end(), 700, 500);
+    await later(120);
+    expect([!!document.querySelector('.t-announce-card'), looked().includes('end')]).toEqual([true, false]);
     press(end());
     expect(made()).toEqual(['hit']);
     await waitFor(() => expect(made()).toEqual(['hit', 'end']), { timeout: 4000 });
@@ -172,6 +176,23 @@ describe('what is still being shown', () => {
     await waitFor(() => expect(can('bolt')).toBe('use'), { timeout: 20_000 });
     expect(seen).toEqual(['1 theirs', '2 theirs', '3 theirs', '4 use']);
   });
+
+  // 22: every match held every card up as new, and that was a third of the longest wait in every game. 29: a card met once was up for half a second ever after, and sixteen words went by unread.
+  it('a card of theirs has the time of its words in the first three matches it is met in, and is up for less from the fourth on', async () => {
+    const up = async (id: string, text = 'Whoever falls to it comes back, and costs one more the next time.') => {
+      server.match = page([step(0)], [], { id, turn: 'foe', moving: 'foe' });
+      server.comes = [page([step(1, board({ cards: { ...CARDS, ogre: { name: 'Ogre', text } } }, { units: ['imp', 'ogre'] }), { by: 'foe', source: 'ogre' })], undefined, { id })];
+      const { unmount } = open(`/play/${id}`), card = () => document.querySelector('.t-announce-card');
+      await waitFor(() => expect(card()).toBeTruthy(), { timeout: 4000 });
+      const from = performance.now();
+      await waitFor(() => expect(card()).toBeNull(), { timeout: 6000 });
+      unmount();
+      return performance.now() - from;
+    };
+    const [first, second, third, fourth, changed] = [await up('m1'), await up('m2'), await up('m3'), await up('m4'), await up('m5', 'Whoever falls to it stays where it is, and costs two more the next time.')];
+    expect(Math.min(second, third, changed)).toBeGreaterThan(first * 0.85);
+    expect(fourth).toBeLessThan(first * 0.7);
+  }, 30_000);
 
   // 29, Depths: whoever has read their card goes on, by "Next" or by a press on the card itself, and need not wait for the rest of its three seconds.
   it.each(['Next', 'the card'])('a card of theirs that is held up to be read goes at a press on %s, and what it does happens', async (where) => {

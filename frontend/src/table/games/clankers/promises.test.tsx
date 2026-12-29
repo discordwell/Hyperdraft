@@ -16,6 +16,7 @@ import { MachineAt, RobotAt } from './Floor';
 import { foresee } from './foresee';
 import { DoorRobot } from './Hall';
 import clankers from './index';
+import { inOrder } from './strike';
 import { coreAt, hallFor, homesOf, placesOf, sizeOf, type Homes } from './layout';
 import type { Card, Clankers, Lane } from './types';
 
@@ -341,6 +342,20 @@ it('a drone that stands alone is foretold to break as any other robot is', () =>
 it('in an attack a robot shows what it will hit with, and a machine what the attack leaves in it', () => {
   const { power, water } = foresee(attacked('you', 'attacking', { attack: { water_after: { w: 0 } } }), null);
   expect([power.get('a'), water.get('w')]).toEqual([2, 0]);
+});
+
+// A workshop that a card brought down at the end of the turn, with no blow and so no breath before it: the page threw as the match ended (29).
+it('the light of a workshop that goes up is in order, also where nobody held his breath', () => {
+  for (const holds of [0, 24, 70, 300, 560]) {
+    const at = inOrder([[0, 0], [60, 0.34], [holds * 0.6, 0.26]], [[0, 0.5], [40, 1], [1870, 0]], holds, holds + 1870).map(([offset]) => offset);
+    expect([[...at].sort((a, b) => a - b), at.at(-1)]).toEqual([at, 1]);
+  }
+});
+
+// 22 came at a workshop of 23, one of it was stopped, and the match was lost: that a gun doubles what gets through stood on the gun alone (29).
+it('an attacker whose hit counts double says so, because of what, and how much arrives', () => {
+  const board = attacked('foe', 'blocks', { attack: { lanes: [{ ...lane, blocker: 'b', through: 42, doubled_by: 'Apex Coilgun' }] } });
+  expect(aboutOf(clankers, { name: 'Tinkerling', kind: 'chassis', text: '', art: '/x/tinkerling.png', parts: [], power: 5, body: 2 } as unknown as Card, 'a', board).now).toMatch(/counts double, because of Apex Coilgun: 42 /);
 });
 
 // What a part does was nowhere to be seen but in its words, and what all drones do stood before what this one does (the owner and the critic, 23). Four

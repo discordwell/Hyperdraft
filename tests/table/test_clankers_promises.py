@@ -489,6 +489,32 @@ def test_a_program_that_is_kept_off_says_by_what():
             assert at[("Tungsten Carapace",)] == "Tungsten Carapace keeps your programs off", name
 
 
+# Big Swing was held over the robot it should hit; nothing was lit there and nothing said why (29). What a card says of whose robot it is for is held against what it can be used on.
+def test_a_program_held_over_a_robot_it_is_not_for_says_what_is_so():
+    said = set()
+    for name, c in C.catalog().items():
+        if c.kind != C.PROGRAM or c.needs is None:
+            continue
+        s = floor()
+        s.seats[0].compute, robots = 9, [stand(s, seat, "Heavy Assembly", "Buzzsaw Arm") for seat in (0, 1)]
+        for r in robots:
+            r.dmg = 1
+        whole, theirs, sealed_ = stand(s, 0, "Tinkerling"), stand(s, 1, "Tinkerling"), stand(s, 1, "Tinkerling", "Tungsten Carapace")
+        s.yard.append(piece(s, "Buzzsaw Arm"))
+        card, on = give(s, 0, name), set(c.needs(s, 0))
+        reach = [bool(on & {r.id, *(p.id for p in r.parts)}) for r in robots]
+        assert c.on.get("whose") == {(True, False): "mine", (False, True): "theirs", (False, False): "yard"}.get(tuple(reach)), name
+        why = {m[2]: w for m, w in C.refused(s) if m[0] == "run" and m[1] == card and len(m) > 2}
+        assert set(why) == {r.id for seat in s.seats for r in seat.floor if not on & {r.id, *(p.id for p in r.parts)}}, name
+        for r, side in ((whole, 0), (theirs, 1), (sealed_, 1)):
+            w = why.get(r.id)
+            said.add(w)
+            assert w != "It does nothing there", (name, r.card.name)
+            assert w != "It has no part" or not r.parts
+            assert w != "Tungsten Carapace keeps your programs off" or (r is sealed_ and reach[1])
+    assert "First lay it on the robot of yours that hits" in said
+
+
 # "28" stood over the workshop under a shield crossed out, and 29 came (29; three rounds before it the same). Now it says "28-32".
 @pytest.mark.parametrize("decks", (("forge", "mirth"), ("mirth", "bulwark"), ("ethos", "forge")))
 def test_what_an_attack_leaves_lies_between_the_two_numbers_that_were_told(decks):

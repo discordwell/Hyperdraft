@@ -10,14 +10,16 @@ import type { Struck } from './Board';
 import { aiAt, machineSize, standsAt } from './Floor';
 import { across, grownFor, grownSpot, roomAround, sizeOf, type Hall, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
-import { after, burst, dust, glow, grit, muzzle, onward, ram, reachOf, salvo, shards, shot, weld, type At, type Paint } from './paints';
+import { flung, after, burst, dust, glow, grit, muzzle, onward, ram, reachOf, salvo, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
-import { SLAMS, cheers, drops, fires, isShot, nowOf, rears, settles } from './strike';
+import { SLAMS, cheers, drops, fires, inOrder, isShot, nowOf, rears, settles } from './strike';
 import { bulkOf, isDead, isPart, shopOf, type Clankers, type Robot } from './types';
 import { wholeOf, type Whole } from './whole';
 
 export interface CoreSpot { you: At; foe: At }
 
+/** The lamps of the hall come back so long after a workshop has gone up, in ms. */
+const LAMPS = 1450;
 const PAINTS = { forge: '#c65f38', mirth: '#cf6b98', ethos: '#4f97a3', bulwark: '#93934f' };
 /** How hard a hit of so much is, 0 to 1.5: a poke is small, a cannon fills the hall. */
 const hardness = (n: number) => Math.min(1.5, 0.12 + n / 10);
@@ -69,6 +71,30 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
     if (still()) return;
     const far = Math.min(15, 3 + force * 0.8) * hall.s;
     canvas.current?.parentElement?.querySelector('.clk-hand')?.animate?.([{ transform: 'none' }, { transform: `translateY(${far}px)`, offset: 0.16 }, { transform: `translateY(${-far * 0.7}px)`, offset: 0.45 }, { transform: `translateY(${far * 0.2}px)`, offset: 0.75 }, { transform: 'none' }], { duration: 300, delay, easing: 'ease-out', composite: 'add' });
+  };
+
+  /** The last blow: at the hit the lights of the hall go out, and only what is hit glows; as it goes up (`gives`) its fire is the light, with every robot black before it; it sinks, and the lamps come back.
+   * Beside a giant's blow in Kindling and the window that breaks in Nine Fires this one stayed in its corner, and the hall was as bright as on any other turn (2026-12-29). */
+  const darkens = (side: Who, hits: number, gives: number, core: { x: number; y: number }) => {
+    const el = canvas.current?.parentElement, out = el?.querySelector<HTMLElement>('.clk-out');
+    if (!el || !out?.animate || still()) return;
+    const holds = gives - hits, all = holds + LAMPS + 420;
+    out.style.setProperty('--x', `${((core.x / hall.w) * 100).toFixed(1)}%`);
+    out.style.setProperty('--y', `${(((core.y - (hall.phone ? 50 : 130)) / (hall.bench + (hall.phone ? 24 : 40))) * 100).toFixed(1)}%`);
+    /** `ms`: since the hit; after the breath they count from `gives`. */
+    const run = (on: Element | null | undefined, key: string, value: (n: number) => string, held: [number, number][], then: [number, number][]) => on?.animate(
+      inOrder(held, then, holds, all).map(([offset, n]) => ({ offset, [key]: value(n) })), { duration: all, delay: hits });
+    const as = (n: number) => String(n), lit = (n: number) => `brightness(${n})`, back = LAMPS;
+    const [night, fire, rays] = out.children;
+    run(night, 'opacity', as, [[0, 0], [50, 0.9], [110, 0.5], [160, 0.93]], [[0, 0.93], [50, 0.3], [420, 0.6], [back, 0.7], [back + 50, 0.2], [back + 110, 0.55], [back + 200, 0.1], [back + 420, 0]]);
+    run(fire, 'opacity', as, [[0, 0], [60, 0.34], [holds * 0.6, 0.26]], [[0, 0.5], [40, 1], [350, 0.85], [1000, 0.42], [back + 420, 0]]);
+    run(rays, 'opacity', as, [[0, 0], [holds * 0.35, 0.1]], [[0, 0.55], [40, 1], [260, 0.7], [820, 0], [back + 420, 0]]);
+    rays.animate([{ rotate: '-7deg', scale: '.7' }, { rotate: '0deg', scale: '.8', offset: holds / all }, { rotate: '3deg', scale: '1.1', offset: (holds + 90) / all }, { rotate: '12deg', scale: '1.2' }], { duration: all, delay: hits });
+    for (const one of el.querySelectorAll('.clk-robot:not([data-ghost]) > .clk-fig, .clk-machine > .clk-cut')) run(one, 'filter', lit, [[0, 1], [60, 0.24]], [[0, 0.2], [25, 0.02], [130, 0.02], [480, 0.5], [back, 0.45], [back + 200, 1], [back + 420, 1]]);
+    for (const one of el.querySelectorAll(`.clk-core[data-side=${side === 'you' ? 'foe' : 'you'}] > *, .clk > :is(.clk-bench, .clk-bench-top, .clk-store, .clk-crane)`)) run(one, 'filter', lit, [[0, 1], [60, 0.22]], [[0, 0.2], [60, 0.62], [480, 0.42], [back, 0.36], [back + 200, 1], [back + 420, 1]]);
+    // No number lies in the fire: those of the fallen came back into it as their robots were drawn anew.
+    setTimeout(() => { el.dataset.dark = ''; }, hits);
+    setTimeout(() => { delete el.dataset.dark; }, gives + back + 120);
   };
 
   /** The hall goes dark in the colour of a deck, and one engine roars: its AI comes forward in its box, and who rears up stands before the dark. Returns ms until they come down. */
@@ -188,10 +214,16 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
       // The breath is over: it breaks, and falls off its shelf in pieces.
       const gives = ms + clock.gives - clock.hits, card = was.cards[was[side].core], cut = cutOf(card), ai = aiAt(hall, side, card);
       if (cut) later(gives, shards(picture(cut.src), { x: ai.mid, y: ai.foot - ai.high / 2, w: ai.w, h: ai.high, under: hall.phone ? 46 : 240, part: 0.56 }, false, goes, 0.7, seed + 9));
-      for (const [ms2, dx, dy, k] of [[20, 0, -110, 1], [210, 52, -150, 0.65]]) { // and then it is quiet: what is left of it is looked at
-        later(gives + ms2, burst({ x: core.x + dx * u, y: core.y + dy * u }, { size: size * k, hard: 1, way: 0, paint: paintOf(side), floor: core.y + (hall.phone ? 60 : 210), holds: 0.03, seed: seed + ms2 }));
+      const into = side === 'you' ? -1 : 1;
+      for (const [ms2, dx, dy, k, way] of [[10, 0, -110, 1.9, into], [130, into * 70, -170, 1.25, 0], [300, into * 30, -120, 0.8, 0]] as const) { // and then it is quiet: what is left of it is looked at
+        later(gives + ms2, burst({ x: core.x + dx * u, y: core.y + dy * u }, { size: size * k, hard: 1.2, way, paint: paintOf(side), floor: core.y + (hall.phone ? 60 : 210), holds: ms2 < 20 ? 0.05 : 0.03, seed: seed + ms2 }));
       }
-      hear('dies', gives, core.x);
+      if (cut) later(gives, flung(picture(cut.src), { x: ai.mid, y: ai.foot - ai.high / 2, w: ai.w, h: ai.high }, into, hall, seed + 31));
+      darkens(side, ms, gives, core);
+      hear('lamp', ms + 20, hall.mid, 3, -9);
+      hear('slam', gives, core.x, 4, -5);
+      hear('dies', gives + 60, core.x);
+      hear('lamp', gives + LAMPS, cores[side === 'you' ? 'foe' : 'you'].x, 2);
     };
 
     /** Somebody flings something at a workshop for what is gone in this beat. */

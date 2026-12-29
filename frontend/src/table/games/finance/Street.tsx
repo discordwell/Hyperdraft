@@ -88,7 +88,8 @@ export function Tape() {
 
 /** A side's Capital: a long banner. What the lined-up attack or the card in the hand takes hangs black at its foot, and the coming bill red, with what is left over the tear;
  *  where more comes in until then than goes, a strip of its own cloth is pinned there. The number, less the strips, is always what is left. */
-export function Capital({ who, lay }: { who: Who; lay: Layout }) {
+/** `aimed`: an attack may go for it; true, it does if one lets go now. */
+export function Capital({ who, lay, aimed }: { who: Who; lay: Layout; aimed?: boolean }) {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
   const { phone, side, u } = lay;
   /** While the blows of an attack fall it says what is, and nothing of what was foreseen: with five attackers it said "+16" to one who was losing 18 (2026-12-29). */
@@ -139,7 +140,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   }, [real, gold, black, red, more]);
   return (
     <div
-      className="fi-banner" data-may-cover={side ? '' : undefined} data-who={who} data-fell={fell ? '' : undefined} ref={ref} data-struck={table.beat?.targets?.includes(who) ? '' : undefined}
+      className="fi-banner" data-may-cover={side ? '' : undefined} data-aim={aimed === undefined ? undefined : aimed ? 'on' : 'may'} data-who={who} data-fell={fell ? '' : undefined} ref={ref} data-struck={table.beat?.targets?.includes(who) ? '' : undefined}
     >
       <i className="fi-pole" />
       <div className="fi-cloth">

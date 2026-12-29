@@ -258,7 +258,7 @@ const Range = ({ lo, hi }: { lo: number; hi: number }) => (
   </svg>
 );
 
-export function Core({ who, board, struck, hall, next, open, best, at }: { who: Who; board: Clankers; struck: Struck | null; hall: Hall; next: unknown; open?: Ahead; /** What is left of it if its side stands in the way as well as it can. */ best?: number | null; at: { x: number; y: number } }) {
+export function Core({ who, board, struck, hall, next, open, best, comes, at }: { /** So much gets through to it as the attack stands, all told: 22 came and took 42, and nobody knew why the match was lost (a new player, 2026-12-29). */ comes?: number; who: Who; board: Clankers; struck: Struck | null; hall: Hall; next: unknown; open?: Ahead; /** What is left of it if its side stands in the way as well as it can. */ best?: number | null; at: { x: number; y: number } }) {
   const side = board[who], card = board.cards[side.core], ranged = isRange(open, next, best);
   const blow = struck?.beat, loss = blow && lossOf(blow, who, struck!.clock);
   // The hit comes by way of a robot in between, or straight; only then is anything seen of it.
@@ -294,6 +294,7 @@ export function Core({ who, board, struck, hall, next, open, best, at }: { who: 
         <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={ranged ? undefined : next} gone={!ranged && isDown(next)} below side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
         {lost.map(({ n, nth, up }, i) => <Lost key={nth} n={n} up={up || i < lost.length - 1} />)}
         {ranged && <Range lo={next as number} hi={best!} />}
+        {!!comes && <span className="clk-comes"><Sign kind="blade" n={comes} label={`${comes} gets through`} /></span>}
         <span className="clk-rule" data-fires={blow?.fires?.some((f) => !f.lob) && blow.side !== who ? '' : undefined}><span style={{ fontSize: phone ? 8.5 : Math.max(7, 13.5 * s) }}><Does card={card} /></span></span>
       </span>
     </Thing>
@@ -429,7 +430,7 @@ export function Programs({ who, board, hall, taken }: { who: Who; board: Clanker
     return (
       <div className="clk-line" style={{ top: (hall.girder + (board.question ? 110 : phone ? 8 : -34)) * s }}>{/* over the heads of those at the back, unless a question hangs there */}
         {chosen.map((id) => (
-          <Thing key={id} id={id} className="clk-pinned" data-asks={board.cards[id].asks_next ? 'next' : 'whole'} style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s, fontSize: (phone ? 13 : 21) * s }}>
+          <Thing key={id} id={id} className="clk-pinned" data-asks={board.cards[id].asks_next ? 'next' : 'whole'} style={{ width: Math.max(74, (phone ? 74 : 132) * s), height: Math.max(82, (phone ? 82 : 142) * s), fontSize: Math.max(12, (phone ? 13 : 21) * s) }}>
             <Photo card={board.cards[id]} does />
             {board.cards[id].cost_again !== undefined && <Price n={board.cards[id].cost_again!} />}
           </Thing>

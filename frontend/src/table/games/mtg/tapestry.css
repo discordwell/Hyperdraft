@@ -257,7 +257,7 @@
 @media (min-width: 701px) and (max-height: 500px) { .ty[data-mode=full] .ty-name { --name-up: -36px; } .ty[data-mode=full] .ty-name:is(.ty-also ~ *) { --name-up: -25px; } .ty[data-mode=full] .t-hand-card[data-can=use] { --sunk: 14; } .ty[data-mode=full][data-yours] .t-hand-card:not([data-can=use]) { --sunk: 82; } }
 .ty[data-mode=full] .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transform: translate(var(--up-x), -12%) scale(1.28); }
 /* While your banner is struck in the middle nothing of the hand stands on it (a filmer, 2026-12-29: a card covered the skull on it as it broke). */
-.ty .ty-fan { transition: translate .2s ease-out; } .ty[data-mode=full]:has(.ty-life[data-who=you][data-ends]) .ty-fan { translate: 0 calc(var(--u) * 90); }
+.ty .ty-fan { transition: translate .2s ease-out; } .ty:has(.ty-life[data-who=you][data-ends]) .ty-fan { translate: 0 calc(var(--u) * 90); }
 .ty-stack { left: 0; top: 0; width: 0; height: 0; z-index: 14; }
 .ty-item { position: absolute; left: 0; top: 0; width: calc(var(--u) * 160); height: calc(var(--u) * 218); transition: transform .35s cubic-bezier(.2, .8, .25, 1); }
 .ty .t-thing[data-acting] { scale: none; } /* all of them stand by their `transform`, and would be moved by a share of their way from the corner: whoever struck slid up to 90 px aside of its own number */
@@ -338,7 +338,7 @@
 .ty-blow { position: absolute; width: 0; height: 0; opacity: 0; animation: ty-felt .56s calc(var(--late) - 40ms) both; }
 .ty-blow > svg { position: absolute; left: calc(var(--u) * -84); top: calc(var(--u) * -84); width: calc(var(--u) * 168); height: calc(var(--u) * 168); overflow: visible; scale: var(--size); }
 .ty-blow > b { position: absolute; left: 0; top: var(--rise); font: 800 calc(var(--u) * 64 * var(--size))/1 Grenze, serif; color: var(--cream); -webkit-text-stroke: calc(var(--u) * 10) var(--down); paint-order: stroke fill; animation: ty-took .56s calc(var(--late) + 60ms) both cubic-bezier(.2, .8, .3, 1), ty-goes-home .36s calc(var(--late) + 75ms) backwards ease-out; }
-.ty .mx-took { font-family: Grenze, Palatino, serif; font-weight: 800; letter-spacing: -.02em; color: var(--cream); -webkit-text-stroke: .16em var(--down); paint-order: stroke fill; text-shadow: none; }
+/* its middle is where it is put */ .ty .mx-took { transform: translate(-50%, -50%); font-family: Grenze, Palatino, serif; font-weight: 800; letter-spacing: -.02em; color: var(--cream); -webkit-text-stroke: .16em var(--down); paint-order: stroke fill; text-shadow: none; }
 .ty-ache { inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(120% 100% at 50% 40%, #b0232f00 46%, #c4242f99 86%, #d5303acc); }
 .ty-draw { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: ty-draw .22s ease-out forwards; }
 .ty-blow .ty-draw { animation-duration: .1s; translate: 0 0; }

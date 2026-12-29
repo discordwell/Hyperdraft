@@ -7,7 +7,7 @@ import { pumped } from './blow';
 import { handAt } from './pull';
 import { Coin, Crate, Fitted, Slip, minus } from './signs';
 import { Discard } from './Street';
-import { KINDS, doesOn, stroke, useTool, type Way } from './tool';
+import { KINDS, doesOn, refusal, stroke, useTool, type Way } from './tool';
 import TERMS from './terms.json';
 import type { FinanceBoard } from './types';
 
@@ -83,9 +83,12 @@ export function Till({ pumping }: { pumping: boolean }) {
   const { open, board, hold, note, table, sent, aim } = usePlay<FinanceBoard>();
   const air = open('place:pump'), pay = open('place:cash');
   const laid = usePouring(), tool = useTool(), { n, into, asks } = tool.n ? { ...tool, into: tool.pulled } : laid;
+  const brought = useRef<string | null>(null); // who was held as it was pressed: the frame has put him back by the time of the click
   const ask = (e: MouseEvent) => {
     const way = (e.target as HTMLElement).closest<HTMLElement>('[data-place=pump], [data-place=cash]')?.dataset.place as Way | undefined;
     if (hold || !table.yours || !way) return;
+    const why = brought.current && refusal(board, table.moves, way, brought.current);
+    if (why) return note(why, `place:${way}`); // "Bring a Trader to the pump" was said to who had just done it (2026-12-29)
     const can = table.moves.some((m) => m.kind === KINDS[way] && m.why_not === null);
     note(way === 'pump' ? (can ? 'Bring a Trader to the pump' : 'None of your Traders can take more Debt now')
       : can ? 'Bring a Trader to the coin: it pays back a Debt' : table.moves.find((m) => m.kind === 'repay' && m.x)?.why_not ?? 'None of your Traders has a Debt', `place:${way}`);
@@ -93,7 +96,7 @@ export function Till({ pumping }: { pumping: boolean }) {
   /** What it does there, and how often it has. */
   const says = (way: Way, word: string) => <>{word}{into === way && n > 0 && ` ${n}`}{into === way && asks && <em aria-label="Pull down for more"><svg viewBox="0 0 24 24" aria-hidden><path d="M4 3l8 8 8-8M4 12l8 8 8-8" /></svg></em>}</>;
   return (
-    <div className="fi-till" data-pouring={n ? into : undefined} data-pulling={tool.pulled ?? undefined} data-poured={sent && (aim === 'place:pump' || aim === 'place:cash') ? '' : undefined} onClick={ask}>
+    <div className="fi-till" data-pouring={n ? into : undefined} data-pulling={tool.pulled ?? undefined} data-poured={sent && (aim === 'place:pump' || aim === 'place:cash') ? '' : undefined} onPointerDownCapture={() => { brought.current = hold?.source ?? null; }} onClick={ask}>
       <Place name="cash" exact meant className="fi-cash" {...tool.on('cash')} label="Your Cash" title={TERMS.Cash}>
         <Stat of="you.cash" floats={false} label="Your Cash" />
         <small data-now={pay || tool.pulled === 'cash' ? '' : undefined}>{says('cash', pay || tool.pulled === 'cash' ? 'Pay back' : 'Cash')}</small>
