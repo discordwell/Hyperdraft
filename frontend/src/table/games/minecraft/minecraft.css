@@ -455,7 +455,7 @@
 /* On a phone held sideways a card of the hand is as wide as high, and whole: what it costs stands one under the other in the corner that no neighbour covers, under it its numbers, at its foot
    its name, written as large as its longest word lets it (a figure cut off by the window's edge, and two villagers told apart by a numeral; 29 December 2026). */
 @media (min-width: 700px) and (max-height: 500px) {
-  .mc .mc-slide { margin-bottom: calc(var(--foot) * -.045 + 3px); }
+  .mc .mc-slide { margin-bottom: -5px; } /* its upper edge ends under the numbers of the cave (`line` in places.ts), its lower one in the window */
   /* what one has, and what the three crafts take, are read at arm's length: as large as what a card costs, on dark ground and off the picture (digits of 6 px lay on the torch; 29 December 2026) */
   .mc:not([data-phone]) .mc-foot { gap: 5px 11px; padding: 7px 14px 8px 8px; }
   .mc-foot .mc-niche { box-shadow: inset 0 2px 0 #15112a, 0 0 0 2px var(--stone), 0 2px 0 2px var(--stone-lo), 0 -2px 0 2px var(--stone-hi) !important; }
@@ -469,7 +469,7 @@
   .mc-cost { inset: 3px 0 auto; font-size: calc(var(--foot) * .19); }
   .mc-cost .mc-price { gap: 0 2px; padding: 0; flex-wrap: nowrap; }
   .mc-cost .mc-kind { width: 1.36em; height: 1em; }
-  .mc .mc-hand { --t-card-w: calc(var(--foot) - 4px); --t-aside: 2.2; --covered: calc(var(--t-card-w) - min(.925 * var(--t-card-w), (100cqw - var(--t-card-w)) / max(1, var(--cards) - 1))); }
+  .mc .mc-hand { --t-card-w: calc(var(--foot) - 6px); --t-aside: 2.2; --covered: calc(var(--t-card-w) - min(.925 * var(--t-card-w), (100cqw - var(--t-card-w)) / max(1, var(--cards) - 1))); }
   .mc-hand .mc-card .mc-card-in { padding: 0; }
   .mc-hand .mc-card .mc-card-art { inset: 5cqw 5cqw 30cqw; }
   .mc-hand .mc-card .mc-card-art .mc-picture { inset: 1cqw 0 0 24cqw; max-width: none; width: calc(100% - 24cqw); height: calc(100% - 1cqw); }
@@ -518,7 +518,6 @@
   .mc:not([data-phone]) .mc-body .mc-num .mc-sign { width: 9px; height: 9px; }
   .mc:not([data-phone]) .mc-body[data-crowd=bare] .mc-num { padding: 0 1px; }
   /* as wide as they are high: the strip is no higher than that, and a third of it was bare stone beside cards nobody could read (29 December 2026) */
-  .mc:not([data-phone]) .mc-hand { --t-card-w: calc(var(--foot) + 1px); }
   .t-table:has(.mc:not([data-phone])) .t-announce-card { right: 152px; } /* its words lay over their heart and what they hold (29 December 2026) */
   .t-table:has(.mc:not([data-phone])) .t-announce-words { translate: 0 40px; }
   .mc:not([data-phone]) .mc-hand.t-hand { height: var(--t-card-w); }
