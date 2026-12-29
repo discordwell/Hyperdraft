@@ -114,7 +114,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     say('swing', { after: Math.max(0, wind - 20) / 1000 });
     if (last) say('brink');
     const banner = last && hardest && !still() ? el(`thing:${hardest[1]}`) : null;
-    if (banner && table) stepsUp(banner, table.getBoundingClientRect(), hardest[1] === board.you.id, beatMs + 420, [...table.querySelectorAll<HTMLElement>('.ty-plate')].filter((plate) => !hits.some(([from]) => from === plate.dataset.of)));
+    if (banner && table) stepsUp(banner, table.getBoundingClientRect(), hardest[1] === board.you.id, beatMs + 420, [...table.querySelectorAll<HTMLElement>('.ty-plate')].filter((plate) => !hits.some(([from]) => from === plate.dataset.of)), wind);
     for (const hit of hits) {
       const [from, to, n] = hit, a = box(from), b = box(to), ends = last && hit === hardest, beside = card(to) ? 0 : onLives.indexOf(hit), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to), weight = weigh(n, dies || (!whom && n >= 4));
       if (!b) continue;

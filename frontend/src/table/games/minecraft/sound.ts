@@ -264,7 +264,7 @@ export default {
         s.air({ type: 'lowpass', freq: 300, peak: 0.24, sways: { times: 2, by: 0.35, moves: 0.25 } });
         s.from(0.1, () => water(s, 0.04));
         for (const [pan, f] of [[-0.7, 3900], [0.75, 4300]] as const) s.from(pan, () => s.strew(15, (at) => { for (let i = 0; i < 4; i++) s.tone({ type: 'sine', freq: f, at: at + i * 0.055, dur: 0.035, attack: 0.008, peak: 0.028 }); }));
-        s.strew(2, (at) => s.from(s.between(-0.6, 0.6), () => { s.tone({ type: 'sine', freq: 392, to: 370, at, dur: 0.5, attack: 0.08, peak: 0.07 }); s.tone({ type: 'sine', freq: 330, to: 311, at: at + 0.6, dur: 0.8, attack: 0.1, peak: 0.06 }); }));
+        s.strew(2, (at) => s.from(s.between(-0.6, 0.6), () => { s.tone({ type: 'sine', freq: 392, to: 370, at, dur: 0.5, attack: 0.08, peak: 0.07 }); s.tone({ type: 'sine', freq: 294, to: 277, at: at + 0.6, dur: 0.8, attack: 0.1, peak: 0.06 }); }));
       },
     },
     /** Torches after dark. */
@@ -276,16 +276,17 @@ export default {
         s.strew(44, (at) => s.from(s.between(-0.5, 0.5), () => s.grains({ at, span: 0.03, count: 2, dur: [0.003, 0.01], freq: [1600, 4200], q: 1.8, db: [-18, -4] })));
       },
     },
-    /** Somebody is near the end: a low note that comes and goes, and the ground answers. */
+    /** Somebody is near the end: a low note that comes and goes, G or D, which the music has by day and by night, and the ground answers. */
     tight: {
       seconds: 41, tail: 3, level: -26,
       draw(s) {
         s.air({ type: 'bandpass', freq: 210, q: 1.2, peak: 0.5, sways: { times: 5, by: 0.6, moves: 0.3 } });
-        s.strew(3, (at, i) => drone(s, at, [110, 98, 82.4][i], 5, 0.32));
+        s.strew(3, (at, i) => drone(s, at, [146.8, 98, 73.4][i], 5, 0.32));
         s.strew(3, (at) => s.from(s.between(-0.6, 0.6), () => { s.burst({ at, dur: 1.5, type: 'lowpass', freq: 190, to: 80, attack: 0.25, peak: 1.2 }); s.grains({ at: at + 0.3, span: 0.8, count: 9, dur: [0.01, 0.03], freq: [500, 1700], q: 1.2, db: [-32, -22] }); }));
       },
     },
   },
+  music: () => import('./music'),
   room(at) {
     if (at.page !== 'match' && at.page !== 'end') return ['day'];
     const { clock, lanes, you, foe } = at.board;

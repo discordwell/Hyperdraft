@@ -130,7 +130,7 @@
 .mc-bits .mc-bit { margin: 0 -.06em; }
 .mc-lack { filter: brightness(.64) saturate(1.35); } /* in its own colour: which of them it is decides which lane one mines */
 .mc-pile { position: absolute; pointer-events: none; }
-.mc-gives { position: absolute; z-index: 3; padding: .14em; background: rgb(36 31 63 / .86); box-shadow: inset 0 .14em 0 #15112a, 0 .1em 0 rgb(255 250 240 / .2); font-size: var(--bit); transform: translate(-50%, -50%); } /* a niche cut into the rock */
+.mc-gives { position: absolute; z-index: 0; padding: .14em; background: rgb(36 31 63 / .86); box-shadow: inset 0 .14em 0 #15112a, 0 .1em 0 rgb(255 250 240 / .2); font-size: var(--bit); transform: translate(-50%, -50%); } /* a niche cut into the rock: whoever stands before it takes the press */
 .mc-gives .mc-bits { width: 2em; }
 .mc-gives .mc-bits .mc-bit { margin: 0; }
 .mc-gives[data-mined] { opacity: .45; } .mc-gives[data-mined] .mc-bit { filter: grayscale(1) brightness(.7); }
@@ -345,6 +345,7 @@
 .mc[data-phone] :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
 .mc[data-phone] .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
 .mc[data-phone] { --digits: 16px; }
+.mc[data-phone] .t-fate { font-size: 36px; }
 .mc[data-phone] .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
 .mc[data-phone] .mc-num .mc-sign { width: 9px; height: 9px; }
 .mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px + var(--under, 0px)); }
@@ -433,6 +434,7 @@
 }
 @media (max-height: 500px) { /* a phone on its side: the numbers are no larger than those they belong to, and stand clear of the hand (`line` in places.ts) */
   .mc:not([data-phone]) { --digits: 16px; }
+  .mc:not([data-phone]) .t-fate { font-size: 32px; } /* as wide as a mob, it lay on all of whom it was about */
   .mc:not([data-phone]) .t-controls { --undo: 37px; } .mc:not([data-phone]) .t-controls .t-button { padding-inline: 0; font-size: 17px !important; white-space: nowrap; } .mc[data-asked]:not([data-phone]) .t-controls .t-end:not([data-quiet]) { font-size: 0 !important; } .mc:not([data-phone]) .t-undo span { display: none; } .mc[data-asked]:not([data-phone]) .t-controls .t-end:not([data-quiet])::after { font-size: 16px; } /* "Put back" stood in three lines, and the last had no feet (29 December 2026) */
   .mc:not([data-phone]) .mc-plate { gap: 1.5px; outline-width: 2px !important; outline-offset: 1.5px !important; }
   .mc:not([data-phone]) .mc-foe { gap: 7px; padding: 2px 6px; }
