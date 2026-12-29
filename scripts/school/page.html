@@ -82,7 +82,7 @@ function curves(game) {
       s.append(svg('path', { d: `M${at.map(([a, p]) => `${a} ${y(v(p) + off(p))}`).join('L')}L${[...at].reverse().map(([a, p]) => `${a} ${y(Math.max(0, v(p) - off(p)))}`).join('L')}Z`, fill: `var(--${w.id})`, opacity: .1 }));
       s.append(svg('path', { d: `M${at.map(([a, p]) => `${a} ${y(v(p))}`).join('L')}`, fill: 'none', stroke: `var(--${w.id})`, 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
       for (const [a, p] of at) s.append(svg('circle', { cx: a, cy: y(v(p)), r: 4.5, fill: `var(--${w.id})`, stroke: 'var(--card)', 'stroke-width': 2 }));
-      const last = at.at(-1); if (last) ends.push([y(v(last[1])), `${w.short} ${cost ? say(v(last[1])) : Math.round(v(last[1]))}`]);
+      const last = at.at(-1); if (last && at.length === n) ends.push([y(v(last[1])), `${w.short} ${cost ? say(v(last[1])) : Math.round(v(last[1]))}`]);
     }
     ends.sort((a, b) => a[0] - b[0]); let low = -99;
     for (const [at, words] of ends) { const yy = low = Math.max(at, low + 17), t = svg('text', { x: W - R + 12, y: yy + 4, class: 'end' }); t.textContent = words; s.append(t); }
