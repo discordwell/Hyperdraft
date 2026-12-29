@@ -190,6 +190,10 @@ MANUAL = (
         "On a robot of yours, [rotor] this is where you take hold of a drone that can climb off, [moves] and this of a gun that can be moved. [water {N3}] A Workshop Sprinkler lasts so many attacks more, and then it is gone.",
     ), (
         ("What are the photographs on the wall?", "The programs that side has run. When one of them can be run again, it says what that costs, and what it does now.", "pictures on the wall", "photos behind the workshop", "what hangs on the wall"),
+        ("What are the two numbers over their workshop?", "What is left of it: the first if nobody blocks, the second if they block as well as they can.",
+         "two numbers with a line between them over the workshop", "28-32 over their base", "why was the number after my attack not the one it said"),
+        ("What is the glass over a robot?", "Programs of the other side do nothing to it.", "glass dome over a robot", "bell jar on the robot", "bubble around their robot", "why cant my program hit that robot"),
+        ("Why is a robot sitting down?", "It is exhausted: it can neither attack nor block until its owner’s next turn begins.", "robot is dark and crouches", "robot ducks down", "my robot lies down"),
         ("What is the sign on the chains?", "It says what you are asked, or shows the card that is being played. When there is neither, it is drawn up.",
          "the smiley in the middle", "the face hanging from the ceiling", "sign with two eyes", "metal plate on two chains"),
     ), "test_the_signs_as_the_wiki_tells_it"),

@@ -39,17 +39,26 @@ function hall(foe: number, you: number, by: 'you' | 'foe', sent: number, blocked
   return boardOf(cards, ids.you, ids.foe, { yard: ['p'], attack: lanes.length ? { by, lanes } : null });
 }
 
+// One blocker laid them all out anew: the next was pulled to where an attacker had just stood, and hit nothing (29).
+it.each(WINDOWS)('while blockers are set nobody else moves: %i by %i', (w, h) => {
+  const at = hallFor(w, h);
+  for (const sent of [1, 2, 3, 5, 8, 12]) {
+    const places = [0, 1, 2, 4].filter((n) => n <= sent).map((blocked) => { const board = { ...hall(12, 6, 'foe', sent, blocked), phase: 'blocks' } as Clankers; return { blocked, spots: placesOf(at, board, zone(board)) }; });
+    for (const { blocked, spots } of places) for (const id of places[0].spots.keys()) if ((sent > 1 && id.startsWith('foe')) || (sent > (at.phone ? 1 : 2) && Number(id.slice(3)) >= blocked)) expect([sent, blocked, id, spots.get(id)!.x, spots.get(id)!.y]).toEqual([sent, blocked, id, places[0].spots.get(id)!.x, places[0].spots.get(id)!.y]);
+  }
+});
+
 // The power of a robot that attacked stood under another one's body just when a block was asked for (22); a robot farthest out had its elbow off the screen
 // (23), and two their numbers cut by a phone's edge (24); the uppermost of three stood before the number of its own workshop (23).
 // What the left one of a pair would have lost lay over the ring with what the right one hits with (28).
 it.each(WINDOWS)('the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: %i by %i', (w, h) => {
   const at = hallFor(w, h), wrong: string[] = [];
-  for (const [foe, you] of [[1, 2], [3, 3], [2, 5], [8, 3], [12, 12]]) for (const by of ['you', 'foe'] as const) for (const sent of [0, 1, 3, 12]) for (const blocked of [0, 1, 3]) for (const hits of blocked ? [undefined, 4] : [undefined]) {
+  for (const [foe, you] of [[1, 2], [3, 3], [2, 5], [8, 3], [12, 12]]) for (const by of ['you', 'foe'] as const) for (const sent of [0, 1, 3, 12]) for (const blocked of [0, 1, 3]) for (const hits of blocked ? [undefined, 4] : [undefined]) for (const phase of by === 'foe' && sent ? ['attacking', 'blocks'] : ['building']) {
     if (sent > (by === 'you' ? you : foe) || blocked > Math.min(sent, by === 'you' ? foe : you)) continue;
-    const board = hall(foe, you, by, sent, blocked, hits), places = placesOf(at, board, zone(board)), what = `${foe} v ${you}, ${by} sends ${sent}, ${blocked} blocked${hits ? ', with rings' : ''}:`;
+    const board = { ...hall(foe, you, by, sent, blocked, hits), phase } as Clankers, places = placesOf(at, board, zone(board)), what = `${phase}: ${foe} v ${you}, ${by} sends ${sent}, ${blocked} blocked${hits ? ', with rings' : ''}:`;
     const signs = [...places].flatMap(([id, s]) => [-1, 1].map((d) => ({ id, x: s.x + d * s.spread * s.r, y: s.y, r: s.r })));
     expect(places.size).toBe(foe + you);
-    for (const { attacker, blocker } of hits ? board.attack!.lanes : []) { // a ring stands 1.44 beside its number, and is 1.17 wide from its middle
+    for (const { attacker, blocker } of hits && phase !== 'blocks' ? board.attack!.lanes : []) { // a ring stands 1.44 beside its number, and is 1.17 wide from its middle
       if (!blocker) continue;
       const [left, right] = [attacker, blocker].map((id) => places.get(id)!).sort((a, b) => a.x - b.x), ring = (s: typeof left, d: number) => s.x + d * (s.spread + 1.44) * s.r;
       if (ring(right, -1) - ring(left, 1) < 1.1 * (left.r + right.r)) wrong.push(`${what} the rings of ${attacker} and ${blocker}`);
