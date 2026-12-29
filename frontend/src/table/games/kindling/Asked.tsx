@@ -27,8 +27,9 @@ export function Asked({ board }: { board: KinBoard }) {
   );
 }
 
-/** Who may begin, each with what it does in words, as on a playbill: this is the one quiet moment in which one reads, and nobody can choose without knowing what they do (the owner,
- * 2026-12-29, for all games). It hangs over your own half, where nobody stands yet, and gives way to whoever is held or looked at, who is shown standing there with what it can become. */
+/** Who may begin, each with what it does in words, as on a playbill: this is the one quiet moment in which one reads, and nobody can choose without knowing what they do
+ * (for all games, decided by the coordinator, 29 December 2026). It hangs over your own half, where nobody stands yet, and gives way to whoever is held or looked at, who is
+ * shown standing there with what it can become. */
 function Bill() {
   const { table, card, hold, looking, board, zone } = usePlay<KinBoard>();
   const ids = table.moves.filter((m) => m.kind === 'open' && m.source).map((m) => m.source!), names = ids.map((id) => card(id)?.name), who = ids.filter((_, i) => names.indexOf(names[i]) === i);

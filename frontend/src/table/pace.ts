@@ -207,7 +207,7 @@ const readAs = (game: Pick<GameModule, 'about'>, id: string, board: Board): stri
   return !card?.name ? [] : [inPart(game, id, board) ? `${card.name}\n${aboutOf(game, card, id, board).announced}` : card.name];
 };
 
-export type Reader<B extends Board = Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves' | 'goesOn' | 'lands' | 'between' | 'moves' | 'whose' | 'banner'>;
+export type Reader<B extends Board = Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves' | 'goesOn' | 'lands' | 'between' | 'moves' | 'whose' | 'banner' | 'callsFirst'>;
 
 /** Their last deed took something of yours: that is seen before a turn is called. Steps in which nothing can be seen (a fight
  * that nobody begins) may lie between the two. */
@@ -249,10 +249,11 @@ function metBefore<B extends Board>(steps: readonly Step<B>[], n: number): numbe
 }
 
 /** What their turn's beginning still has of the table as `steps[n]` begins, the first thing they do in it. */
-function goesOver<B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'whose'>): number {
+function goesOver<B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'whose' | 'callsFirst'>): number {
   const whose = (i: number) => turnOf(steps[i].board, game);
   let i = n - 1;
   while (i > 0 && whose(i) === 'foe' && whose(i - 1) === 'foe' && steps[i].source === null && !steps[i].targets.length && !steps[i].beats.length) i--;
+  if (i === 0 && whose(0) === 'foe' && game.callsFirst) return GOES_OVER[0];
   if (i < 1 || whose(i) !== 'foe' || whose(i - 1) !== 'you') return 0;
   let known = 0;
   for (let k = i - 1; k > 0; k--) if (whose(k) === 'foe' && whose(k - 1) === 'you') known++;
@@ -260,10 +261,12 @@ function goesOver<B extends Board>(steps: readonly Step<B>[], n: number, game: P
 }
 
 /** Whether your turn comes with this step, from theirs: it is called out before its board is shown, for so much of the pace. A last deed of theirs that ends their turn is seen first;
- * that they end it, and nothing comes of that but your card, is no deed: the card and the lit button stood there before the sign (Depths, 2026-12-29). */
+ * that they end it, and nothing comes of that but your card, is no deed: the card and the lit button stood there before the sign (Depths, 2026-12-29). Nor is your own last answer in it: the
+ * sign came down on the Typhoon that had just been played, and two seconds later the table was yours (Yu-Gi-Oh!, 2026-12-29). Such a one is called as the turn goes over within it (`TurnCalls`). */
 export function comesToYou<B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'whose' | 'banner'>): number {
   const whose = (i: number) => (steps[i] ? turnOf(steps[i].board, game) : null), passes = (i: number) => whose(i) === 'you' && whose(i - 1) === 'foe';
-  if (!passes(n) || (steps[n].by === 'foe' && steps[n].kind !== 'turn' && !(steps[n].kind === 'end' && steps[n].beats.every((b) => /^(draw|charge)$/.test(b.kind)))) || game.banner?.(steps[n].board) === null) return 0;
+  const calm = () => steps[n].beats.every((b) => /^(draw|charge|turn_begins)$/.test(b.kind ?? (b as { what?: string }).what ?? '')), only = steps[n]?.kind === 'turn' || (steps[n]?.by === 'foe' ? steps[n].kind === 'end' && calm() : calm());
+  if (!passes(n) || !only || game.banner?.(steps[n].board) === null) return 0;
   let known = 0;
   for (let k = n - 1; k > 0; k--) if (passes(k)) known++;
   return SIGN_FIRST[Math.min(known, SIGN_FIRST.length - 1)];

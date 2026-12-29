@@ -45,7 +45,7 @@ export function Laid({ road, game, cards, moves = NO_MOVES, act, undo, strip, ch
     return {
       page: { id: road.id, game: road.game, level: road.level ?? 'regular', decks: { you, foe: you }, last: 0, turn: 'you', ask: null, moves, undo: can, over: null, watch: false, moving: 'you', guest: null },
       steps: [step], step, board, coming: null, beats: [], beat: null, beatMs: 0, standsMs: 0, pace: PACES[readPace()], rests: () => 0, shows: null, upMs: 0, keep: nothing,
-      watching: false, thinking: false, answers: false, open: moves, yours: true, busy: false, lookingBack: false, ask: null, moves, over: null, ended: null,
+      watching: false, thinking: false, answers: false, amid: false, open: moves, yours: true, busy: false, lookingBack: false, ask: null, moves, over: null, ended: null,
       act: async (move) => (typeof move === 'string' ? null : act?.(move) ?? null), line: async () => null, look: async () => ({ ok: false, reason: 'late' }),
       undo: { ...can, take: async () => { undo?.(); return null; } }, concede: async () => null, next: nothing, paused: false, pause: nothing, wait: nothing, skip: nothing, revisit: nothing,
       gone: null, offline: false, replayed: false, replay: () => {},
