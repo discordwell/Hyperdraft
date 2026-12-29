@@ -745,6 +745,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       const m: Man = { ...man(f, who, step, 1), cans: TUNE.cans, card: uid };
       f.crew.splice(a!, 0, m);
       ev?.push({ t: "join", man: { ...m, rivals: [] }, from: "street", to: a! });
+      if (TUNE.draws > 0 && f.free?.includes(uid) !== true) deal(f, TUNE.draws, ev);
     },
     // A fight that was begun before there was such a card knows nothing of it.
     stand: (what, n) => void (f.stands[what] = (f.stands[what] ?? 0) + n),
@@ -812,7 +813,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
 }
 
 /** What a card costs now; null for one that cannot be played. */
-export const costOf = (f: Fight, uid: string): number | null => (f.free?.includes(uid) === true ? 0 : ((c) => words.face(c.id, c.level).cost)(cardOf(f, uid)));
+export const costOf = (f: Fight, uid: string): number | null => (f.free?.includes(uid) === true ? 0 : ((c, who) => (who === null ? words.face(c.id, c.level).cost : TUNE.costs[PEOPLE[who]!.rung]))(cardOf(f, uid), whoOf(cardOf(f, uid).id)));
 function play(f: Fight, uid: string, a: number | null, b: number | null, ev: Log): void {
   const { id, level } = cardOf(f, uid), { does } = words.face(id, level);
   f.energy -= costOf(f, uid)!;

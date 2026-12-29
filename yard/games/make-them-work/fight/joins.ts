@@ -17,13 +17,15 @@ export const VARIANT = "people";
 /** All that the counts turn. */
 export const TUNE = {
   /** How many of his people come up as a fight begins, and are set down for nothing that day. */
-  certain: 2,
+  certain: 3,
   /** The seats of his row, Doug's among them, and how many somebody takes. */
   seats: 10, takes: { white: 1, executive: 2, owner: 3 } as Record<Rung, number>,
   /** What it costs to set somebody down whom he has drawn. */
   costs: { white: 1, executive: 2, owner: 2 } as Record<Rung, number>,
   /** The cans whoever is set down has with them. */
   cans: 1,
+  /** The cards he draws for setting somebody down whom he has drawn. */
+  draws: 0,
 };
 
 const PRE = "who:";
