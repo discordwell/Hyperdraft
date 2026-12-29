@@ -10,6 +10,9 @@ import { Candle, Flame } from './signs';
 import { warm } from './warm';
 import dusk from './room/desk.dusk.webp';
 
+/** The largest of each deck once more, small, for the pictures one chooses by: 260 px high of the 982 of `figures/`, 10 to 20 KB instead of 150 to 220 (all six were fetched before the door stood,
+ * 2026-12-29). Made from those: a figure painted anew is made small again. */
+const SMALL = import.meta.glob<string>('./door/*.webp', { eager: true, query: '?url', import: 'default' });
 /** Who stands there, whose shadow it throws, and the shadow's colour. */
 const PUPPETS: Record<string, readonly [small: string, vast: string, tint: string]> = {
   storm: ['sizzle', 'monsoon', '#27519f'],
@@ -71,7 +74,7 @@ export function DeckFace({ deck }: { deck: Deck }) {
     <span ref={own} key={deck.id} className="kin-puppet" style={{ '--tint': tint } as CSSProperties}>
       <i className="kin-puppet-shade" data-looks={measure(vast).looks} style={{ aspectRatio: String(cast?.r ?? 1), WebkitMaskImage: `url(${shadow(vast)})`, maskImage: `url(${shadow(vast)})` }} />
       <img className="kin-puppet-small" data-looks={measure(small).looks} src={paper(small)} alt="" draggable={false} />
-      <img className="kin-puppet-vast" data-looks={measure(vast).looks} src={paper(vast)} alt="" draggable={false} loading="lazy" />
+      <img className="kin-puppet-vast" data-looks={measure(vast).looks} src={SMALL[`./door/${vast}.webp`] ?? paper(vast)} alt="" draggable={false} loading="lazy" />
     </span>
   );
 }
