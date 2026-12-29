@@ -11,7 +11,7 @@ import { Intro } from './Intro';
 import { LessonSlip, Taught } from './Lesson';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
-import { PACES, codeOf, endLesson, forget, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
+import { PACES, codeOf, endLesson, forget, isLeft, isTaught, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import { endsIn, turnIn, turnOf, type GameModule } from './module';
 import type { Step, Who } from './types';
 import { NOT_OPENED, useOpening } from './opening';
@@ -58,7 +58,7 @@ function Match({ id }: { id: string }) {
     if (!page || page.watch || turn === null) return;
     played.current ||= !page.over || isLeft(page);
     if (played.current) countMatch(page);
-    taught.current ||= lessonAt(page.game) === page.id;
+    taught.current ||= isTaught(page.id);
     const left = leftMatches()[page.game];
     if (!taught.current || !left || left.id === page.id) remember(page, turn);
     if (!page.guest && !page.run && !taught.current) keepPicked(page.game, { you: page.decks.you.id, foe: page.decks.foe.id, level: page.level });
@@ -351,7 +351,10 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
       <div className="t-menu-ways">
         {onCall && <button type="button" className="t-button" onClick={onCall}>{backWords(page.guest!.name!)}</button>}
         <button type="button" className="t-button" onClick={onIntro}>How it plays</button>
-        {table.over ? <Link className="t-button" to={decksOf(game.id)}>Other decks</Link> : <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>}
+        {table.over ? <Link className="t-button" to={decksOf(game.id)}>Other decks</Link>
+          // From a tutorial one goes on to a match of one's own: the shelf of twelve games had only "Continue" for this one (SCP, 2026-12-29).
+          : isTaught(page.id) ? <Link className="t-button" to={doorOf(game.id)}>{lessonAt(game.id) === page.id ? 'Leave the tutorial' : 'A match of your own'}</Link>
+            : <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>}
         {!table.over && !page.watch && (sure
           ? <button type="button" className="t-button t-danger" onClick={() => { void table.concede(); onClose(); }}>Yes, give up</button>
           : <button type="button" className="t-button" onClick={() => setSure(true)}>Give up</button>)}

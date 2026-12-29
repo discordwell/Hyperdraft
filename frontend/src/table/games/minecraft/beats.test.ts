@@ -76,6 +76,14 @@ it('who is felled by the blow back falls in the same moment, and what is gone wi
   expect(ends.at(-1)!.last).toBe(true); // whom nothing wakes falls for good, and that stays a moment of its own
 });
 
+// 29: seventy blows in eight films had one voice, whoever struck.
+it('one hears what a mob is made of as it comes and as it strikes, and people have the plain swing', () => {
+  const strikes = (name: string) => told(stand({}, { hills: ['m'] }, { m: { name } }), [{ is: 'strike', id: 'm', target: 'you', n: 2 }, { is: 'player', side: 'you', n: 2, left: 18 }], { by: 'foe' })[0].heard;
+  expect([strikes('Wolf Pack'), strikes('Iron Golem'), strikes('Village Guard')]).toEqual([['growl'], ['iron'], ['swing']]);
+  const comes = (name: string) => told(stand({}, {}), [{ is: 'come', id: 'm', side: 'foe', place: 'lane1' }], { by: 'foe', kind: 'play', source: 'm', after: stand({}, { hills: ['m'] }, { m: { name } }) })[0].heard;
+  expect([comes('Spider'), comes('Creeper')]).toEqual([['rise', 'legs'], ['rise', 'fuse']]);
+});
+
 // 29: in eight films of whole matches the beginning of their turn was not heard once: the frame asked for it, and this game let only a drawn card through.
 it('that their turn begins is heard as yours ends', () => {
   const after = { ...world, active: 'foe' as const }, ends = step(after, 'you', [], { kind: 'end_turn' });
@@ -150,6 +158,15 @@ it('an event of theirs says over whom it is aimed at what it does, while it is h
   const hurts = up('Disfigure', weak)!, kills = up('Putrefy', { ...before, cards: others, lanes: world.lanes })!;
   expect([hurts.fate('g'), hurts.change('g.attack')?.to, hurts.change('g.health')?.to, kills.fate('g')?.kind, kills.change('g.health')]).toEqual([null, 1, 2, 'dies', null]);
   expect(up('Goatman’s Hex', weak, [])).toBeNull(); // aimed at nobody
+});
+
+// 29: "You play Strip Mine" said nothing of what it brought, and a Wall was missing after "plays Ender Dragon on the front forest square of your base".
+it('the sentence of a card says what it brings and what it destroys, once', () => {
+  const dug = [{ is: 'play', id: 's', side: 'you' }, { is: 'gain', side: 'you', mats: { wood: 3 } }, { is: 'gain', side: 'you', mats: { iron: 1, diamond: 1 } }], board = stand({}, {}, { s: { name: 'Strip Mine', kind: 'event' }, w: { name: 'Wall', kind: 'block', side: 'you' }, x: { name: 'Torch', kind: 'block', side: 'you' }, y: { name: 'Torch', kind: 'block', side: 'you' }, e: { name: 'Ender Dragon' } });
+  const lines = (by: 'you' | 'foe', source: string, label: string, beats: Told[]) => { const all = step(board, by, beats, { kind: 'play', source, label }); return [minecraft.tell!(all as never, board as never), ...insideOf(all as never, board as never, minecraft as never, page, true).map((l) => l.says)]; };
+  expect(lines('you', 's', 'Play Strip Mine', dug)).toEqual(['plays Strip Mine (+3 wood, +1 iron, +1 diamond)']);
+  const base = { ...board, you: { ...board.you, base: board.you.base.map((q, i) => (i < 3 ? { ...q, piece: ['w', 'x', 'y'][i] } : q)) } }, after = step(world, 'foe', ['w', 'x', 'y'].map((id) => ({ ...dies(id), name: board.cards[id].name, side: 'you' })), { kind: 'play', source: 'e', label: 'Play Ender Dragon on the front forest square of your base (your Wall 4 → 0)', board: { ...world, cards: { ...world.cards, e: board.cards.e } } });
+  expect([minecraft.tell!(after as never, base as never), ...insideOf(after as never, base as never, minecraft as never, page, true).map((l) => l.says)]).toEqual(['plays Ender Dragon and destroys your Wall and 2 Torches']);
 });
 
 // 23: "gone: Iron Golem" of one that a Shulker Sentry had sent back to its owner's hand, and not a word of a Bed.

@@ -89,6 +89,7 @@ From the repository's root. `scripts/table/lead/README.md` says what a fresh mac
 | What whoever lost could have done a turn before (Clankers) | `python scripts/table/what_if.py`, its head says how |
 | What a changed list does to a deck of Yu-Gi-Oh!, and which cards lie dead in the hand | `python scripts/table/duel_lists.py hard goat --change "+1 Metamorphosis, -1 Exiled Force"` |
 | Is this bot better than that one, same deals, both seats | `python scripts/yardstick.py finance hard:nodes=200 hard` |
+| Somebody new against a level: a model told only the position, the cards' words and its moves | `python scripts/table/newcomer.py pokemon --against hard --matches 4 --out ~/new` |
 | A visiting AI against Hard, through the door a person's AI uses | `python scripts/table/ai_series.py hearthstone --matches 6 --at http://127.0.0.1:8400` |
 | This tree built as the site has it, rules compiled, served on a port | `scripts/table/lead/serve.sh 8400` |
 | A whole match through the page with a real pointer, and what a person would trip over | `node scripts/table/lead/play.mjs cats phone 8400` |
