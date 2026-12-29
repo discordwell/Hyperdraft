@@ -323,7 +323,7 @@
 
 /* Their card is held up in the sky on their side, beside what they hold, its words to the left of it: no boat lies there. A shape in the dark has nothing to read. */
 /* One place for whatever is held up, where no boat and no number ever lies: over the hand. It stood on the ships at the Surface (2026-12-29). */
-.t-table[data-game=depths] .t-announce-card { left: 412px; right: 266px; top: auto; bottom: 8px; display: flex; flex-direction: row-reverse; justify-content: center; align-items: flex-end; width: auto !important; translate: none; }
+.t-table[data-game=depths] .t-announce-card { left: 412px !important; right: 266px !important; top: auto !important; bottom: 8px !important; /* the frame moves it away from what it is about, onto the boats beside that */ display: flex; flex-direction: row-reverse; justify-content: center; align-items: flex-end; width: auto !important; translate: none !important; }
 .t-table[data-game=depths]:has(.t-announce-card) .t-read:not([data-pinned]) { visibility: hidden; } /* the same words, a second time */
 .t-table[data-game=depths] .t-announce-face { flex: none; width: clamp(150px, 20vh, 230px); }
 .t-table[data-game=depths] .t-announce-card:has(.t-announce-face > .dp-face[data-back]) { display: none; }
@@ -432,7 +432,7 @@
   .dp-way .dp-eye { height: 24px; }
   .dp-way .dp-plate { top: -24px; right: -16px; }
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--up-x), -12px) scale(1.12); } /* what it may go for lies behind it */
-  .t-table[data-game=depths] .t-announce-card { display: block; left: auto; right: 8px; top: auto; bottom: 210px; width: 170px; } .t-table[data-game=depths] .t-announce-face { width: auto; } .t-table[data-game=depths] .t-announce-words { max-width: none; margin: 0 0 0 -60px; border-radius: 3px; }
+  .t-table[data-game=depths] .t-announce-card { left: 8px !important; right: 8px !important; bottom: 92px !important; } .t-table[data-game=depths] .t-announce-face { width: 140px; } .t-table[data-game=depths] .t-announce-words { max-width: 222px; font-size: 19px; }
   .dp-shot { width: 104px; height: 76px; margin: -38px 0 0 -60px; }
   .dp-depth-name { font-size: 16px; }
   .dp-mark { width: 26px; height: 40px; margin: -20px 0 0 -4px; }
@@ -458,6 +458,6 @@
   .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -34px) scale(1.24); } .dp-hand .t-hand-card { transition: margin .16s ease-out; } .dp-hand .t-hand-card:has(~ :is([data-raised], [data-held=tap])) { margin-left: -24px; } .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) ~ .t-hand-card { margin-left: 24px; }
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--x), 4px); }
   .t-table[data-game=depths] .t-choice { bottom: 6px; } .t-table[data-game=depths]:has(.t-choice-one) .dp-hand { opacity: 0; } /* in place of the hand: over the water they lay on what the shot would do (2026-12-29) */
-  .t-table[data-game=depths] .t-announce-card { display: flex; left: 232px; right: 138px; bottom: 6px; width: auto !important; justify-content: center; align-items: flex-end; } /* over the hand, which nobody needs in their turn, and not over the boats it is about */
+  .t-table[data-game=depths] .t-announce-card { display: flex; left: 232px !important; right: 138px !important; bottom: 6px !important; width: auto !important; justify-content: center; align-items: flex-end; } /* over the hand, which nobody needs in their turn, and not over the boats it is about */
   .t-table[data-game=depths] .t-announce-face { width: 138px; } .t-table[data-game=depths] .t-announce-words { max-width: 240px !important; margin: 0; font-size: 18px; border-radius: 3px 0 0 3px; }
 }

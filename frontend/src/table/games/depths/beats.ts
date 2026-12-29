@@ -154,7 +154,7 @@ export function beat(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): Dep
   return answer || quick ? { ...one!, ...(answer ? { answer } : {}), ...(quick ? { lasts: quick } : {}) } : one;
 }
 
-/** Her painting, where the board that is told no longer has her card. */
+/** Her painting, in a match that was kept before her card came with the news. */
 const MINE = 'card/depths/submarine_fleet/sonar_buoy.png';
 
 /** With the Flagship the match is over: while she goes down the light goes to the bottom, and every shape is seen for what it is. */
@@ -235,7 +235,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
     case 'load':
       return { kind, to: id, words: 'Loaded', targets: [id], says: `${called} is loaded again`, good: true, set: { [`${id}.loaded`]: true } };
     case 'mine':
-      return { kind, to: raw.by as string, from: id, says: 'Magnetic Mine goes off', ...(now?.name === 'Magnetic Mine' ? {} : { shows: id }), lasts: 0.8, set: { [id]: { ...now, art: then?.art ?? MINE, ...(then?.name ? { text: then.text, power: then.power, hull: then.hull, price: then.price } : {}), name: 'Magnetic Mine', kind: 'mine', seen: true, known: true } } }; // she tears loose, whoever has seen her before; the blow is the strike that follows
+      return { kind, to: raw.by as string, from: id, says: 'Magnetic Mine goes off', ...(now?.name === 'Magnetic Mine' ? {} : { shows: id }), lasts: 0.8, set: { [id]: { ...now, art: MINE, ...(raw.printed as object | undefined), name: 'Magnetic Mine', kind: 'mine', seen: true, known: true } } }; // she tears loose, whoever has seen her before; the blow is the strike that follows
     case 'light': {
       const cards = { ...board.cards };
       for (const [k, c] of Object.entries(step.board.cards)) {
