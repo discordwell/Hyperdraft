@@ -16,7 +16,7 @@ At the draft it can take the person's place for the whole run: one code opens th
 
 | Tool | What it answers |
 |---|---|
-| `sit`, `look` | the deck's plan, the position in words, every card's text, the moves with short handles |
+| `sit`, `look` | the deck's plan, the position in words, every card's text, the moves with short handles; after a match it has lost, `look` also tells the turn that cost it the most, what it played there and what was better (`TABLE.md`; nothing of it while the match runs) |
 | `try_moves` | what a whole line would do, exactly; what hidden cards decide reads `?` |
 | `think` | a longer look than the one that comes with every turn: the best few lines, ours and any the AI names, and how often each wins when played on to the end against hands they may hold; what it leads to, the likely answers, whether the other side can win next turn, and the chance of each card in its hand |
 | `play` | asks once, before it makes a line that wins at least 10 in 100 less often than the best one, whether that is meant (a line nobody has weighed is weighed first; sent again it is played); makes the line, stops where something was turned up, then waits for the other side and answers with the next turn. Where the other side only has to say whether a shot hits, the line goes on after it, unless they guarded |
