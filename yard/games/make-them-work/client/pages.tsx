@@ -27,7 +27,7 @@ import { FRIDGE } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
 import { GEAR, slotOf, wornOf } from "../content/gear.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, listSays, listShort, mowsNow, postOf, wonBy, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho, worksOf } from "../fight/people.ts";
@@ -267,7 +267,7 @@ export function OfferPage(props: Props) {
   return (
     <>
     <Page
-      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 2 ? "" : pays.length + heals.length > 0 ? listShort(turnOf(obs)) : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + heals.reduce((n, x) => n + x.n, 0)} all={obs.health >= obs.healthMax} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${brim ? "up to " : ""}${x.n}`} of />)}</>} over={<Evening still={still} />}
+      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{obs.act === 1 && signedAt(obs).length < 2 && QUIET.first}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + heals.reduce((n, x) => n + x.n, 0)} all={obs.health >= obs.healthMax} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${brim ? "up to " : ""}${x.n}`} of />)}</>} over={<Evening still={still} />}
       foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), atTop(obs))} h={foot} w={w} still={still} sweeps={atTop(obs) && obs.act === 1} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
@@ -331,9 +331,9 @@ export function ShopPage(props: Props) {
   const page = placeOf(props.model, "shop"), phone = useForm() === "phone";
   const at = `${props.model.obs?.act} ${props.model.obs?.chart.at}`, cards = useLaid("cards", at, page?.cards ?? []), artifacts = useLaid("artifacts", at, page?.artifacts ?? []);
   if (page === null) return null;
-  const short = (price: number): boolean => price > (props.model.obs?.gold ?? 0);
+  const short = (price: number): boolean => price > (props.model.obs?.gold ?? 0), says = SALES[(props.model.obs?.act ?? 1) - 1], cheaper = wearing(props.model.obs?.artifacts ?? [], "price");
   return (
-    <Page {...props} region="shop" at="shop" title={STOPS.shop.name} says={<>{SALES[(props.model.obs?.act ?? 1) - 1]}{wearing(props.model.obs?.artifacts ?? [], "price").map((x) => <Worn key={x.id} id={x.id} text={`−${Math.round(-x.n * 100)}%`} />)}</>}>
+    <Page {...props} region="shop" at="shop" title={STOPS.shop.name} says={says === undefined && cheaper.length === 0 ? undefined : <>{says}{cheaper.map((x) => <Worn key={x.id} id={x.id} text={`−${Math.round(-x.n * 100)}%`} />)}</>}>
       <div className="row" style={{ gap: phone ? 10 : 24, flexWrap: phone ? "nowrap" : undefined, justifyContent: "center", alignItems: "flex-start" }}>
         {cards.map((c) => <span key={c.id} className="col" style={{ alignItems: "center", gap: phone ? 2 : 8, visibility: c.gone ? "hidden" : undefined }}><CardButton id={c.id} level={c.level} at={`buy:${c.id}`} uid={wareUid(c.id)} zone="shop" short={short(c.price)} /><Rung id={c.id} /><Price n={c.price} sale={c.sale} short={short(c.price)} /></span>)}
         {artifacts.length > 0 && <Things ids={artifacts} at="buy" model={props.model} />}

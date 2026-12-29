@@ -1,6 +1,7 @@
 // A thing to wear, shown on him: he is one flat shape and only the piece has its colours, so that one sees at once what it is
 // and where it goes. By itself a strap or two sleeves say neither (a player by hand, 2026-12-27). Made of the parts of drawn/.
 import { Figure } from "./drawn/body.js";
+import { hexRgb, toLab } from "./drawn/colour.js";
 import { GEAR } from "./drawn/gear.js";
 import { hero } from "./drawn/hero.js";
 import { blank } from "./drawn/pose.js";
@@ -12,7 +13,10 @@ const GLOVES = {
   golf: { ink: [238, 233, 220], cuff: 3, strap: [150, 160, 176] },
   driving: { ink: [150, 92, 54], cuff: 3, two: true, holes: true },
   mitts: { ink: [98, 74, 68], cuff: 6, two: true, bare: true },
+  work: { ink: [214, 172, 92], cuff: 7, two: true, palm: [122, 86, 58] },
 };
+/** The Work Gloves came after the figure (2026-12-29), and are put on him from here. */
+GEAR.work = { place: "gloves", spare: true, name: "Work Gloves", put(p) { p.colours.canvasG = toLab(hexRgb("#d6ac5c")); p.wear.gloves = { mat: "canvasG", cuff: 3.4, wide: 1 }; } };
 const LINE = [30, 24, 30], SKIN = [[234, 162, 115], [205, 134, 96]];
 /** A glove is drawn by itself with its fingers up: on his hand it is six dots, which are nothing (a player by hand, 2026-12-27). Null where there is none of that name. */
 export function gloves(id) {
@@ -29,6 +33,7 @@ export function gloves(id) {
   }
   fill(2, 12, 12, 20, (x, y) => tone(y === 12 || x < 4 ? 1.14 : x > 9 || y > 18 ? 0.8 : 1));
   for (const [x, y0, y1] of [[13, 14, 18], [14, 11, 16], [15, 10, 14]]) fill(x, x, y0, y1, (_, y) => (g.bare && y < 13 ? SKIN[1] : tone(x === 13 ? 1 : 0.88)));
+  if (g.palm) fill(5, 10, 13, 19, (x) => g.palm.map((c) => Math.round(c * (x > 8 ? 0.85 : 1))));
   if (g.holes) for (const x of [3, 6, 9, 11]) fill(x, x, 13, 14, () => LINE);
   if (g.strap) fill(5, 12, 18, 20, () => g.strap), fill(4, 4, 7, 7, () => tone(0.7));
   fill(g.roll ? 1 : 3, g.roll ? 13 : 11, 22, 21 + g.cuff, (x, y) => tone(g.roll && y > 19 + g.cuff ? 1.25 : x > 9 ? 0.72 : 0.88));

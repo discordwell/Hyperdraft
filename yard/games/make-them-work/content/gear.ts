@@ -28,6 +28,7 @@ export const GEAR: Readonly<Record<string, Piece>> = {
   boots: { slot: "feet", tier: "opening", always: [{ v: "thicker", n: 2 }] },
   golf: { slot: "gloves", tier: "event", always: [{ v: "louder", n: 2 }] },
   driving: { slot: "gloves", tier: "event", always: [{ v: "rests", by: 0.2 }] },
+  work: { slot: "gloves", tier: "event", always: [{ v: "carries", n: 1 }] },
   dish: { slot: "gloves", tier: "opening", always: [{ v: "cooler", n: 1 }] },
   // The set of the settled sheet, good for anybody: each changes what a row wants, and its one sentence names no kind (the owner, 2026-12-28:
   // "I do like my \"unstated combos\" where you kind of have to figure it out").

@@ -2,7 +2,7 @@
 
 import type { GameTerm, GameTerms } from "../../../packages/wiki/src/registry.ts";
 import { HERO } from "../content/who.ts";
-import { NIGHT, TOP } from "../fight/rules.ts";
+import { MOVING, NIGHT, TOP } from "../fight/rules.ts";
 
 const word = (id: string, name: string, forms: readonly string[], short: string, ...page: readonly string[]): GameTerm => ({ id, name, kind: "keyword", forms, short, page: [short, ...page], rules: [], makes: [], reads: [] });
 
@@ -12,8 +12,9 @@ export const terms: GameTerms = {
     word("hours", "Hours", ["hours?"], "How much of their week somebody still has free. Whoever has none left works for you.", "Your cards and your row hand theirs to whoever goes first in the room. What they do to you costs you patience.", "They can't say no to work."),
     word("patience", "Patience", ["[Pp]atience"], "What the people in the room cost you at the end of each turn.", "At 0 you give in, and the run is over."),
     word("shrug", "Shrug", ["[Ss]hrug(?:s|ging)?"], "Keeps that much of what they do off your patience, until your next turn.", "They shrug too: so many of the hours you hand over do not count."),
-    word("energy", "Energy", ["energy"], "Pays for the cards you play. It comes back each turn."),
-    word("row", "Your row", ["[Yy]our row"], `Everybody who works for you, with ${HERO} at the left. Each of them works once when you end your turn, from left to right.`),
+    word("energy", "Energy", ["energy"], "Pays for the cards you play, and for whoever you relocate. It comes back each turn."),
+    word("relocate", "Relocate", ["[Rr]elocates?", "[Rr]elocated", "relocation"], `Somebody takes another place in their row. Drag them there: it costs ${MOVING} energy, however far.`, "It goes for your row and for the room, as often as you can pay for it. The boss stays where he is."),
+    word("row", "Your row", ["[Yy]our row"], `Everybody who works for you, with ${HERO} at the left to begin with. Each of them works once when you end your turn, from left to right.`),
     word("sign", "Sign", ["[Ss]igns?", "[Ss]igned"], "Somebody whose week is full signs: they sit down in your row and do for you what they did to you."),
     word("boss", "Boss", ["[Bb]oss", "BOSS"], "Has the longest week in the building. When it is full, the fight is won.", "Some buildings have more than one, and some of them come down only on a later day."),
     word("can", "Can", ["an? can", "one more can", "cans"], "An energy drink. In OVERTIME somebody works once more for each can they have saved.", "Everybody in your row gets one each morning, and keeps it until they drink it.", "Where two have as many, whoever has most is the one further left."),
