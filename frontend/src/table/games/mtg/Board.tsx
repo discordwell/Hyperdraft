@@ -18,6 +18,7 @@ import { still } from '../../kit/motion';
 import { useOpens } from '../../kit/opens';
 import { Aims, Asked, Buried, Known, Loose, Under, Undone, Uses, buriedIn, awayIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, knownBy, outOfIt, signsOf, useLeaving, useRefuses, useStays, withSigns, type Card, type Combat, type MagicBoard, useLoose } from '../../magic';
 import { InAir, clockOf, useAir, useFelt, useForetold } from '../../magic/clock';
+import { Pip } from '../../magic/mana';
 import { Rises } from '../../magic/rises';
 import { unsaid } from '../../magic/rules';
 import { hangsOnBlocks } from '../../magic/says';
@@ -285,6 +286,28 @@ function useScene(board: MagicBoard, now: Scene, lands: number, fell: ReadonlySe
 
 const treesOf = (dyes: Dye[]): Dye[][] => (dyes.length > 2 ? [[dyes[0]], dyes.slice(1)] : dyes.length === 2 ? [[dyes[0]], [dyes[1]]] : [dyes, dyes]);
 
+/** What a land or a creature gives by being turned. */
+const gives = (c: Card | undefined): boolean => (has(c, 'Land') ? manaOf(c).length > 0 : /\{T\}[^\n]*: Add /.test(c?.text ?? ''));
+const COLOUR: Record<string, string> = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green', C: 'colourless' };
+/** How much mana a side has left and of how much, and with a card in the hand how much will be: a label on the trunk of its first tree. It is asked every turn, and the flowers in the crown did
+ *  not say it (two filmers, 2026-12-29: "I had four lands and could find one"). Under it, of a deck of several colours, how much of each it can be at most. */
+function ManaLeft({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
+  const { board, card, preview, table } = usePlay<MagicBoard>(), side = board[who], whole = (n: unknown): number => (typeof n === 'number' ? n : 0), most: Partial<Record<string, number>> = side.mana ?? {};
+  const left = (b: MagicBoard) => whole(b[who].mana?.total) + Object.values(b[who].pool ?? {}).reduce((sum: number, n) => sum + whole(n), 0);
+  const spent = [...side.lands, ...side.creatures, ...side.others].filter((id) => card(id)?.tapped && gives(card(id))).length, all = whole(side.mana?.total) + spent, now = left(board);
+  const then = table.yours && preview && (preview.board as MagicBoard).turn === board.turn ? left(preview.board as MagicBoard) : now, tree = l.trees[who][0], bed = l.beds[who];
+  if (!all) return null;
+  const kinds = (['W', 'U', 'B', 'R', 'G', 'C'] as const).filter((c) => dyes.includes(c) || whole(most[c])), several = kinds.length > 1;
+  const says = `${now} of ${all} mana left${several && now ? `, at most ${kinds.filter((c) => whole(most[c])).map((c) => `${most[c]} ${COLOUR[c]}`).join(', ')}` : ''}.`;
+  return (
+    <span className="ty-mana" data-who={who} role="img" aria-label={says} data-say={says} data-none={now ? undefined : ''} data-will={then !== now ? '' : undefined}
+      style={l.phone ? { left: u(bed.x), top: u(bed.y) } : { left: u(tree.x), top: u(tree.y - 18) }}>
+      <span className="ty-mana-left">{!several && <Pip of={kinds[0] ?? 'C'} />}<b>{then}</b><small>/{all}</small></span>
+      {several && !l.phone && <span className="ty-mana-of">{kinds.map((c) => <span key={c} data-none={whole(most[c]) ? undefined : ''}><Pip of={c} />{whole(most[c])}</span>)}</span>}
+    </span>
+  );
+}
+
 /** An ability with a price that does something else than give mana. */
 const DOES_MORE = /^[^\n:(]*\{[^\n:(]*: (?!Add )/m;
 /** A side's lands: blossoms on the tree of their colour. One that gives two colours goes where fewer hang. */
@@ -298,34 +321,35 @@ function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
     const to = fits.length === 1 ? fits[0] : hung[0].length <= hung[1].length ? 0 : 1;
     hung[to].push(land);
   }
-  const spots = new Map<string, [number, number]>();
+  const spots = new Map<string, [number, number]>(), half = l.phone ? 17 : onSide(l) ? 32 : 27;
   let ready: [number, number]; // mana made and not spent: at the foot of the first tree, or behind the last blossom
   if (l.phone) {
-    const bed = l.beds[who], all = hung.flat(), shields = who === 'you' ? shieldsOf(play, who).length : 0, from = shields * shieldStep(shields);
+    const bed = l.beds[who], all = hung.flat(), shields = who === 'you' ? shieldsOf(play, who).length : 0, from = shields * shieldStep(shields) + (lands.length ? 62 : 0) /* the label */;
     const wide = bed.w - (who === 'you' && play.board.you.exile.length ? 36 : 3), last = Math.max(1, all.length - 1), step = Math.min(30, (wide - from - (loose ? 8 + loose * 17 : 0)) / last); // the piles begin there
     all.forEach((land, i) => spots.set(land.id, [bed.x + from + i * step, bed.y + (i % 2 ? 5 : -5)]));
     ready = [bed.x + from + (all.length ? (all.length - 1) * step + 21 : 0), bed.y];
   } else {
     hung.forEach((some, i) => {
       const tree = l.trees[who][i], heart = tree.y - crownOf(tree.h).up;
-      cluster(some.length, 25).forEach(([x, y], n) => spots.set(some[n].id, [tree.x + x, heart + y]));
+      cluster(some.length, half + 2).forEach(([x, y], n) => spots.set(some[n].id, [tree.x + x, heart + y]));
     });
-    ready = [l.trees[who][0].x, l.trees[who][0].y + 22];
+    ready = [l.trees[who][0].x + (onSide(l) ? 150 : 118), l.trees[who][0].y - 14];
   }
   return (
     <>
       {!l.phone && trees.map((d, i) => <Tree key={i} {...l.trees[who][i]} dyes={d} seed={i * 7 + (who === 'you' ? 31 : 11)} />)}
       {lands.map((land, nth) => {
-        const c = card(land.id), pays = !land.ghost && !!then?.cards[land.id]?.tapped && !c?.tapped, [x, y] = spots.get(land.id)!, half = l.phone ? 17 : 23;
+        const c = card(land.id), pays = !land.ghost && !!then?.cards[land.id]?.tapped && !c?.tapped, [x, y] = spots.get(land.id)!;
         return (
           <Thing key={land.id} id={land.id} ghost={land.ghost} className="ty-land" data-tapped={c?.tapped ? '' : undefined} data-pays={pays ? '' : undefined}
-            style={{ transform: `translate(${u(x - half)}, ${u(y - half)})`, '--nth': Math.min(9, nth) } as CSSProperties}>
+            style={{ width: u(half * 2), height: u(half * 2), transform: `translate(${u(x - half)}, ${u(y - half)})`, '--nth': Math.min(9, nth) } as CSSProperties}>
             <Blossom dyes={manaOf(c)} />
             {who === 'you' && DOES_MORE.test(c?.text ?? '') && <MoreIn wakes={/\bbecomes an?\b[^.]*\bcreature\b/i.test(c!.text)} />}
             <Chosen id={land.id} />
           </Thing>
         );
       })}
+      <ManaLeft who={who} l={l} dyes={dyes} />
       <div className="ty-loose" style={{ transform: `translate(${u(ready[0])}, ${u(ready[1])})` }}><Loose who={who} /></div>
     </>
   );
@@ -340,7 +364,7 @@ function Life({ who, l, name, after, fight, unsure = false }: { who: Who; l: Lay
   const long = String(life).length + (will === null ? 0 : will <= 0 ? 1.7 : String(will).length * 0.52); // in figures of the life: what the cloth has to hold
   const { speed } = board[who], broken = useAir(id) === null && is <= 0 && life <= 0; // what took the last of it has been felt
   return (<>
-    <Thing id={id} label={`${name}: ${life} life${then === null ? '' : `, would be ${then}`}`} data-say={lifeSays(board, who, then === null ? null : { least: then, most: then }, fight, unsure)} className="ty-life" data-broken={broken ? '' : undefined} data-who={who} data-low={(then ?? life) <= 5 ? '' : undefined} data-place={who === 'foe' ? 'front' : undefined}
+    <Thing id={id} label={`${name}: ${life} life${then === null ? '' : `, would be ${then}`}`} data-say={lifeSays(board, who, then === null ? null : { least: then, most: then }, fight, unsure)} className="ty-life" data-broken={broken ? '' : undefined} data-weighed="" data-who={who} data-low={(then ?? life) <= 5 ? '' : undefined} data-place={who === 'foe' ? 'front' : undefined}
       style={{ left: u(x), top: u(y), width: u(220 * s), height: u((l.phone ? 152 : 330) * s) }}>
       <Standard mine={who === 'you'} short={l.phone} broken={broken} />
       <span className="ty-num" style={{ '--fit': Math.min(1, 3 / long) } as CSSProperties} data-line-end="" ref={bind(`stat:${who}.life`)} data-above="" data-late={felt} data-came={came ? '' : undefined}>
@@ -556,16 +580,19 @@ function offers(board: MagicBoard, table: BoardProps<MagicBoard>['table']): Move
 export function Ask({ l, at, free }: { l: Layout; at: ReturnType<typeof askedAt>; free: number }) {
   const play = usePlay<MagicBoard>(), { foe, you } = l.row, hand = play.board.step === 'mulligan';
   const asked = useStays(play.table.yours && play.board.ask && (
-    <Question key={play.board.ask.about /* of the next card it turns up the same is asked in a new window */} at={at} hand={hand} between={(foe.y + 50 + you.y - (you.tall ?? 0)) / 2}>{asks(play, l, at !== 'middle', free)}</Question>
+    <Question about={asksFor(play.board)} key={play.board.ask.about /* of the next card it turns up the same is asked in a new window */} at={at} hand={hand} between={(foe.y + 50 + you.y - (you.tall ?? 0)) / 2}>{asks(play, l, at !== 'middle', free)}</Question>
   ));
   return isValidElement<{ hand: boolean }>(asked) && asked.props.hand && !hand ? null : asked; // over the first hand it is part of a page of its own, and goes with it
 }
 
+/** Of whom it is asked: a land of yours, or the cards of your hand. */
+const asksFor = ({ ask, you }: MagicBoard): 'land' | 'hand' | undefined => (you.lands.includes(ask?.source ?? '') ? 'land' : (ask?.options ?? []).some((o) => o.card && you.hand.includes(o.card)) ? 'hand' : undefined);
+
 /** It fades where it stood, whatever has changed meanwhile (the critic, 2026-12-24: answered, the search jumped to the edge, onto what had just come). */
-function Question({ at, between, hand, children }: { at: string; between: number; /** Of the first hand. */ hand: boolean; children: ReactNode }) {
+function Question({ at, about, between, hand, children }: { at: string; about?: 'land' | 'hand'; between: number; /** Of the first hand. */ hand: boolean; children: ReactNode }) {
   const own = useRef<HTMLDivElement>(null);
   useOpens(own, () => null);
-  return <div ref={own} className="ty-ask" data-stands={at} data-said={hand ? '' : undefined} style={{ '--between': u(between) } as CSSProperties}>{children}</div>;
+  return <div ref={own} className="ty-ask" data-stands={at} data-for={about} data-said={hand ? '' : undefined} style={{ '--between': u(between) } as CSSProperties}>{children}</div>;
 }
 
 function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolean, free: number): ReactNode {

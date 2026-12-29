@@ -36,7 +36,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, meant, who, struck
   const play = usePlay<Clankers>();
   const part = usePart(!!meets), handled = useHandled();
   const { table, hold, aim, asked } = play;
-  const robot = (board.cards[id] ?? play.preview?.board.cards[id]) as Robot | undefined;
+  const robot = ((ghost ? play.preview?.board.cards[id] : null) ?? board.cards[id] ?? play.preview?.board.cards[id]) as Robot | undefined; // of one that climbs off, the card here is still a part, and that is never ready
   const beat = struck?.blow ? struck.beat : null;
   const acts = beat?.source === id || !!beat?.pack?.includes(id), isHit = !!beat?.targets?.includes(id), fires = beat?.fires?.filter((f) => f.id === id), style = acts ? strikesAs(beat!, board, id) : undefined;
   const fig = useRef<HTMLSpanElement>(null), u = (hall.phone ? 0.5 : 1) * hall.s, over = beat?.kind === 'blow' ? OVER_ALL : OVER_FIGURES, under = useRef<{ all: (Animation | undefined)[]; lead: number } | null>(null);
@@ -144,7 +144,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, meant, who, struck
       style={{ left: px(spot.x) - box.w / 2, top: px(spot.y) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--way': way } as CSSProperties}
     >
       <span ref={fig} className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} stands={px((spot.spread + 1.1) * spot.r)} lost={seen.lost} part={ghost ? undefined : part} /></span>
-      {!ghost && <span className="clk-marks clk-tags" data-quiet="rest"><Tags rests only={!tag || !!spot.behind} stake={(id) => asked.spots.has(`thing:${id}`)} robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag || (phone ? 7.2 : 10.5))} lost={seen.lost} hit={seen.part} under={px(spot.under ?? 0)} keeps={(y) => roomAt(hall, spot.y - h + y / s, tag).map((x) => px(x - spot.x + w / 2)) as [number, number]} over={doingOf(robot) ? sums - lifts - does * 2.56 : undefined} own={(id) => (handled(id) ? 'thing' : 'look')} /></span>}
+      {!ghost && <span className="clk-marks clk-tags" data-quiet="rest"><Tags rides={(id) => who === 'you' && board.active === 'you' && board.phase === 'building' && !hold && table.moves.length > 0 && !table.moves.some((m) => m.source === id && m.why_not === null)} rests only={!tag || !!spot.behind} stake={(id) => asked.spots.has(`thing:${id}`)} robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag || (phone ? 7.2 : 10.5))} lost={seen.lost} hit={seen.part} under={px(spot.under ?? 0)} keeps={(y) => roomAt(hall, spot.y - h + y / s, tag).map((x) => px(x - spot.x + w / 2)) as [number, number]} over={doingOf(robot) ? sums - lifts - does * 2.56 : undefined} own={(id) => (handled(id) ? 'thing' : 'look')} /></span>}
       <span className="clk-marks">
         <span className="clk-sums" style={{ fontSize: px(spot.r), '--spread': `${spot.spread}em`, top: sums } as CSSProperties}>
           <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" late={struck?.clock.gives ?? 0} fades={less('power')} tight={spot.tight} />
@@ -347,10 +347,27 @@ export function TheirStore({ board, hall }: { board: Clankers; hall: Hall }) {
   return (
     <div className="clk-store" style={{ left: x * s, top: y * s, fontSize: Math.max(9.5, (phone ? 9.5 : 19) * s) }}>
       <span ref={bind('zone:foe.hand')} {...says(`Their hand: ${foe.hand_size}`, SAID.hand)}><Papers n={foe.hand_size} /></span>
-      <span ref={bind('zone:foe.library')} {...says(`Their deck: ${foe.library}`, SAID.deck.foe)}><Crate n={foe.library} /></span>
+      <span ref={bind('zone:foe.library')} style={{ position: 'relative' }} {...says(`Their deck: ${foe.library}`, SAID.deck.foe)}><Crate n={foe.library} />{board.phase !== 'mulligan' && <Drawn left={foe.library} />}</span>
       {board.active === 'foe' && board.phase !== 'mulligan' && <TheirDial n={paid} />}
     </div>
   );
+}
+
+/** More than one card came out of a pile at once: how many, for a moment, over it. Each hand is filled up to six as its turn begins, and in every round players asked why three came (2026-12-29). */
+export function Drawn({ left }: { left: number }) {
+  const was = useRef(left), [many, setMany] = useState<{ n: number; nth: number } | null>(null);
+  useLayoutEffect(() => {
+    const n = was.current - left;
+    was.current = left;
+    if (n > 1 && n < 7) setMany((last) => ({ n, nth: (last?.nth ?? 0) + 1 }));
+    else if (n < 0) setMany(null);
+  }, [left]);
+  useEffect(() => {
+    if (!many) return;
+    const timer = setTimeout(() => setMany(null), 1700);
+    return () => clearTimeout(timer);
+  }, [many]);
+  return many && <span key={many.nth} className="clk-drawn" aria-hidden><Papers n={many.n} /></span>;
 }
 
 /** Ms for which what the crane takes out of their store hangs before their dial. */
