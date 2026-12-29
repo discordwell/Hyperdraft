@@ -308,7 +308,7 @@ export function Inspect() {
   const { Face } = game, close = pinned && <button type="button" className="t-icon t-close" aria-label="Close" onClick={() => look(null)}><CloseSign /></button>;
   return (
     <>
-      {pinned && <div className="t-shade t-read-shade" onPointerDown={() => look(null)} data-clear={pointer.current.touch ? undefined : ''} />}
+      {pinned && <div className="t-shade t-read-shade" onPointerDown={() => look(null)} data-clear={pointer.current.touch && up ? undefined : ''} />} {/* dark only behind a card that is held up. Beside a plate the page is as bright as ever, and a button there does what it says (play.tsx) */}
       {shown && (
         <div ref={box} key={`${id} ${up}`} className="t-read" data-way={way} data-of={id} data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
           {up && <div className="t-read-face" onClick={pinned ? (e) => { touch(signNear(e.currentTarget, e.clientX, e.clientY)); setAsked([]); } : undefined}><Face id={id} card={card} size="large" /></div>}

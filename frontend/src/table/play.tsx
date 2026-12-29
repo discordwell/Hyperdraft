@@ -137,6 +137,12 @@ interface Early { id: string; as: 'thing' | 'move'; touch: boolean; at: number }
 /** Whether `m` is an answer that was open among `others` too, word for word. */
 const among = (others: readonly Move[], m: Move) => others.some((o) => can(o) && o.id === m.id && o.label === m.label);
 
+/** The button one sees at a point under a clear shade: none that lies on a thing, nor one whose first touch only shows what it does. */
+const buttonUnder = (x: number, y: number): HTMLElement | null => {
+  const button = document.elementsFromPoint?.(x, y).find((el) => !el.closest('.t-read-shade, .t-read'))?.closest<HTMLElement>('button, a[href]');
+  return button && !button.closest('[data-thing]') && button.dataset.shows === undefined ? button : null;
+};
+
 export function PlayProvider({ game, table, children, strip, over }: {
   game: GameModule;
   table: Table;
@@ -189,6 +195,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const strayed = useRef(false);
   /** The press closed a description by its shade: what lay dark under it is not pressed (it ended a turn; Nine Fires on a phone, 2026-12-29). */
   const shaded = useRef(false);
+  /** A button in full view beside a mere plate, which the press on it closes as well: it is pressed at the first touch (Clankers on a phone, 2026-12-29). A thing one would take up is read first. */
+  const through = useRef<HTMLElement | null>(null), passes = useRef(false);
   const pressedAt = useRef<{ x: number; y: number; at?: number; word?: string }>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect } | null>(null);
@@ -986,10 +994,21 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
     const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined };
       strayed.current = false;
-      shaded.current = !!(e.target as Element).closest?.('.t-read-shade');
+      const shade = (e.target as Element).closest?.<HTMLElement>('.t-read-shade');
+      shaded.current = !!shade;
+      through.current = shade?.dataset.clear !== undefined ? buttonUnder(e.clientX, e.clientY) : null;
       touchedOn.current = e.pointerType !== 'mouse' && dataset(e.target as Element, 'thing') !== null ? e.target as Element : null;
     };
+    const releasing = (e: PointerEvent) => {
+      const button = through.current;
+      through.current = null;
+      if (!button || document.elementFromPoint(e.clientX, e.clientY)?.closest('button, a[href]') !== button) return;
+      passes.current = true;
+      button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: e.clientX, clientY: e.clientY }));
+      passes.current = false;
+    };
     const clicking = (e: MouseEvent) => {
+      if (passes.current) return;
       if ((strayed.current || shaded.current) && e.detail > 0) {
         e.preventDefault();
         e.stopPropagation();
@@ -1260,6 +1279,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
 
     const table = mount.closest('.t-table') ?? mount; // with what is read, which lies over the board
+    window.addEventListener('pointerup', releasing, true);
     window.addEventListener('pointerdown', pressing, true); // wherever it is, a sheet over the table too
     window.addEventListener('click', clicking, true);
     table.addEventListener('pointerdown', down as EventListener);
@@ -1271,6 +1291,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     pull(pointer.current.x, pointer.current.y); // pulled before the last move had come back: it comes along now
     return () => {
       clearTimeout(timer);
+      window.removeEventListener('pointerup', releasing, true);
       window.removeEventListener('pointerdown', pressing, true);
       window.removeEventListener('click', clicking, true);
       table.removeEventListener('pointerdown', down as EventListener);
