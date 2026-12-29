@@ -58,8 +58,8 @@ const svgOf = (name: string): string => `<svg viewBox="0 0 24 24" width="100%" h
 
 /** What a fight tells of itself, for him to speak in it (client/talk.tsx). */
 const heard = (f: Fight): Heard => ({ turn: f.day, patience: f.patience, most: f.most, handed: f.day === 1 && f.crew.length === f.along + 1 ? f.room.reduce((n, m) => n + m.week - m.free, 0) : 1, signed: f.crew.length - 1 - f.along });
-const AN_ACT = 4;
-const nth = (o: NonNullable<Model["obs"]>): number => Math.max(0, (o.act - 1) * AN_ACT + o.chart.stops.filter((s) => s.been === "taken" && (s.kind === "fight" || s.kind === "hard")).length - 1);
+/** Which fight of his run it is, from 0, and wherever it began: he said the same twice, for one that began on a bus was not counted (two players by hand, 2026-12-29). */
+const nth = (o: NonNullable<Model["obs"]>): number => o.tally.won.fight + o.tally.won.hard;
 
 /** Where somebody is on the page now; his patience is at 0. */
 function spotOf(f: Fight, l: Lay, id: number): readonly [number, number] {

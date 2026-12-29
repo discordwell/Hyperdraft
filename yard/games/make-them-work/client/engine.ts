@@ -180,6 +180,8 @@ export const engine: Engine<Shape> = {
   narrate: (log) => eventsOf(log).flatMap((e) => told(e) ?? []),
   own: (a) => !(a.do === "fight" && ["end", "overtime"].includes((a.fight as FightAct).kind)),
   undoable: (_a, log) => eventsOf(log).every((e) => e.e !== "end" && !(e.e === "now" && e.reveals)),
+  // Whatever an encounter has drawn by lot stands, a bet above all.
+  stands: (_a, log, before) => before.place.at === "encounter" && eventsOf(log).some((e) => e.e === "now" && e.reveals),
   undoSpan,
   ended(log) {
     const end = eventsOf(log).find((e) => e.e === "end");

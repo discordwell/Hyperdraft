@@ -7,17 +7,18 @@
 // On Regular one goes back over draws, the foes' turns, what a fight paid and a lost run, to where the fight began, or to
 // when one came to the shop, the event or the rest one stands at; on the map after it too, until one travels on. On Hard
 // as far as the game itself lets both difficulties go (`Engine.undoable`): over what showed nothing that could not be
-// known. What goes back on Hard goes back on Regular. The steps ahead of where one went back to stay until something else is done.
+// known. What goes back on Hard goes back on Regular. Over a wager one goes back on neither (`Engine.stands`). The steps ahead of where
+// one went back to stay until something else is done.
 
 import type { ActionKey, Difficulty } from "../engine.ts";
 
 /**
- * A step on the way. `undoable`: the game lets it be taken back on either difficulty. `won`: it won the run. `fight`: a fight
+ * A step on the way. `undoable`: the game lets it be taken back on either difficulty. `stands`: on neither (`Engine.stands`). `won`: it won the run. `fight`: a fight
  * began or ended with it. `stop`: a fight or a stop begins with the moment it leads to (stood.ts `stopOf`). `over`:
  * the keys of a stretch this build plays otherwise than the one it was played on, `key` the first of them: only the moments
  * at its two ends are known, and it is gone over in one, back and forward.
  */
-export type Taken = { readonly key: ActionKey; readonly undoable: boolean; readonly won: boolean; readonly fight: boolean; readonly stop?: boolean; readonly over?: readonly ActionKey[] };
+export type Taken = { readonly key: ActionKey; readonly undoable: boolean; readonly stands?: boolean; readonly won: boolean; readonly fight: boolean; readonly stop?: boolean; readonly over?: readonly ActionKey[] };
 
 /** Every key the steps stand for. */
 export const keysOf = (steps: readonly Taken[]): ActionKey[] => steps.flatMap((s) => s.over ?? [s.key]);
@@ -40,8 +41,8 @@ export const wayFrom = <M>(moment: M, begins: Begins = "run"): Way<M> => ({ mome
 /** The oldest moment UNDO reaches from where one stands. A turn held whole keeps older ones, which only the whole turn goes back to. */
 export function floorOf(way: Way<unknown>, difficulty: Difficulty): number {
   const after = (is: (s: Taken) => boolean): number => way.steps.slice(0, way.at).findLastIndex(is) + 1;
-  const known = after((s) => !s.undoable);
-  return difficulty === "hard" ? known : Math.max(after((s) => s.won), Math.min(known, after((s) => s.stop === true)));
+  const known = after((s) => !s.undoable || s.stands === true);
+  return difficulty === "hard" ? known : Math.max(after((s) => s.won || s.stands === true), Math.min(known, after((s) => s.stop === true)));
 }
 
 /** Where the way UNDO goes back over begins. */

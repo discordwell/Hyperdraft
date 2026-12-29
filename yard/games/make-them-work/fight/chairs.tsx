@@ -100,7 +100,7 @@ export function ChairsPage(props: Props) {
             return <Chair key={i} nth={i} who={who} bears={bears} w={seat.w} h={seat.figure} phone={phone} act={can ? keyOf(busy!, i) : null} over={over} says={says} picked={held?.chair === i} faint={drag?.chair === i} dim={who === null && (page.from.length === 0 || i > along.length)} onPick={() => who !== null && along.length >= moves && hold(held?.chair === i ? null : { who, chair: i })} onSeated={() => hold(null)} takes={who === null || along.length < moves ? {} : takes({ who, chair: i })} />;
           })}
         </div>
-        <span style={{ ...PLATE, marginRight: aside, fontSize: phone ? 12 : 17 }}>{phone && stays ? `${PEOPLE[top_]!.name}: “${ownerStays(top_, obs.own.signed)}”` : bears && came !== null ? `${inSentence(came)} ${hardToBear(came)}.` : along.length > 1 ? "They work from left to right. Drag them to change places." : bears ? "In every fight they work for you, and cost you this much." : "They work from left to right, from the first day of every fight."}</span>
+        <span style={{ ...PLATE, marginRight: aside, fontSize: phone ? 12 : 17 }}>{phone && stays ? `${PEOPLE[top_]!.name}: “${ownerStays(top_, obs.own.signed)}”` : bears && came !== null ? <>{inSentence(came)} {hardToBear(came)}.{along.length > 1 && <>{phone ? <br /> : " "}{ORDER}</>}</> : along.length > 1 ? ORDER : bears ? "In every fight they work for you, and cost you this much." : "They work from left to right, from the first day of every fight."}</span>
       </div>
       <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><span style={{ visibility: held !== null && held.chair === null ? "hidden" : undefined }}><GoOn at="done" word={page.from.length > 0 ? "NOBODY" : "GO ON"} /></span><UndoButton /></div>
       {drag !== null && <div aria-hidden="true" style={{ position: "absolute", left: drag.x - 60, top: drag.y - figure * 0.6, width: 120, height: figure, pointerEvents: "none", zIndex: 50, opacity: 0.9 }}><Standing who={drag.who} h={figure} pose="signed" phone={phone} /></div>}
@@ -112,6 +112,8 @@ function Standing({ who, h, pose, phone }: { readonly who: string; readonly h: n
   return <span style={{ position: "relative", display: "block", width: "100%", height: h }}><One who={who} pose={pose} wait={0.25} grey={0} h={h * 0.95} dot={useDot(phone ? 1 : 2)} seed={who.length} /></span>;
 }
 const plate = (phone: boolean) => ({ display: "inline-flex", alignItems: "center", gap: 2, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: "1px 6px", fontSize: phone ? 11 : 17, whiteSpace: "nowrap", lineHeight: 1.15 }) as const;
+/** Said as soon as there are two of them, and not when the third comes (a player at a desk, 2026-12-29). */
+const ORDER = "They work from left to right. Drag them to change places.";
 // "Costs you 4 patience a fight": main's words, 2026-12-28.
 const wordsOf = (who: string, bears: boolean) => ({ title: PEOPLE[who]!.name, line: `${jobOf(who, 1, 0)}${bears ? ` Costs you ${bearing(who)} patience a fight: ${hardToBear(who)}.` : ""}` });
 /** What it costs him to have them along, as it is written on whoever costs him patience in a fight. */

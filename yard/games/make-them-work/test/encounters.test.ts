@@ -7,6 +7,8 @@ import { elsewhere } from "../content/cities.ts";
 import type { Mine } from "../content/index.ts";
 import { game } from "../content/index.ts";
 import { engine } from "../client/engine.ts";
+import { namespaceOf } from "../../../packages/shell/src/game.ts";
+import { Session } from "../../../packages/shell/src/session/session.ts";
 
 type S = RunState<Mine>;
 const { rules } = game;
@@ -85,4 +87,24 @@ test("what no run has met yet comes before what one has, and a run saved in an e
     }
   }
   expect(first).toBe("club");
+});
+
+/** 2026-12-29, a player by hand on Regular: a lunch that went wrong was taken back, and "the bet has no risk". */
+test("what an encounter has drawn by lot can't be taken back on Regular either, and what it has not can", () => {
+  const drawn = (s: S): number => Object.values(s.dice.rolled).reduce((a, b) => a + b, 0), came = { by: 0, not: 0 };
+  met(25, (s) => {
+    for (const { key } of rules.legal(s)) {
+      if (!key.startsWith("choose:")) continue;
+      const session = Session.fixture({ id: "t", engine, ns: namespaceOf("t") }, s, engine.profiles.fresh), along = [s];
+      for (let press: string | undefined = key; press !== undefined; press = session.legal().find((l) => l.key.startsWith("pick:"))?.key) {
+        expect(session.act(press)).toMatchObject({ ok: true });
+        along.push(step(along.at(-1)!, press));
+      }
+      while (session.undo());
+      const lot = along.findLastIndex((x, i) => i > 0 && drawn(x) > drawn(along[i - 1]!));
+      came[lot > 0 ? "by" : "not"]++;
+      expect(session.obs(), key).toEqual(rules.observe(along[Math.max(0, lot)]!));
+    }
+  });
+  expect(Math.min(came.by, came.not)).toBeGreaterThan(5);
 });

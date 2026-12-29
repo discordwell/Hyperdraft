@@ -1162,14 +1162,15 @@ export class Store<G extends GameShape> {
    * Why there is nothing to undo, for the Undo button's words (ask T7-undo-start, the second game's slice, 2026-12-09:
    * at a fight's start it said "the last step showed something new" where nothing had been played): "kept" when the last
    * step taken on this page cannot be taken back, "yet" when no step on this page stands (none taken, or each undone). On
-   * Regular, where the way back begins: "yet" with the run, "came" with the fight or the stop he is at, and else that no
-   * more of it was kept ("end"), by a newer build ("changed"), as on Hard too.
+   * Regular, where the way back begins: "yet" with the run, "came" with the fight or the stop he is at, "kept" after a wager,
+   * and else that no more of it was kept ("end"), by a newer build ("changed"), as on Hard too.
    */
   nothingToUndo(): "yet" | "kept" | "came" | "changed" | "end" {
     const begins = this.session?.begins();
     if (begins === "changed") return "changed";
-    if (this.session?.difficulty === "regular") return begins === "run" ? "yet" : begins === "stop" ? "came" : "end";
-    return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
+    const kept = this.keptOn !== null && this.keptOn === this.pageNow();
+    if (this.session?.difficulty === "regular") return begins === "run" ? "yet" : begins === "stop" ? "came" : kept ? "kept" : "end";
+    return kept ? "kept" : "yet";
   }
 
   /**

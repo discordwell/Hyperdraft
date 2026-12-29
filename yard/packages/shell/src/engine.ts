@@ -166,6 +166,11 @@ export type Engine<G extends GameShape> = {
    */
   undoable(action: ActionOf<G>, log: Log<EventOf<G>>, before: StateOf<G>): boolean;
   /**
+   * Whether a step can't be taken back on Regular either, for it was a wager and the lot has fallen. Regression (a player by
+   * hand, 2026-12-29): a bet that was lost was taken back, and "the bet has no risk". Absent: none.
+   */
+  stands?(action: ActionOf<G>, log: Log<EventOf<G>>, before: StateOf<G>): boolean;
+  /**
    * How many of the steps undo can take back one press takes, and which of them it is named by (an index of `keys`, the
    * steps' keys from the oldest): for a game with a menu, whose opening and shutting are steps that plan nothing. Absent:
    * the newest step alone.
