@@ -257,7 +257,9 @@ export const Lock = (): ReactNode => (
 
 /** So many cards in a hand, and in a deck. */
 export const Papers = ({ n }: { n: number }) => <b className="clk-papers"><i /><i /><Count n={n} ink="#20292c" /></b>;
-export const Crate = ({ n }: { n: number }) => <b className="clk-crate"><Count n={n} ink="#fff3d8" /></b>;
+/** How many are left is of use when it goes to its end, and not before. */
+export const Crate = ({ n, few = false }: { n: number; few?: boolean }) => <b className="clk-crate">{(!few || n <= FEW) && <Count n={n} ink="#fff3d8" />}</b>;
+const FEW = 5;
 const Count = ({ n, ink }: { n: number; ink: string }) => <svg viewBox="-1 -1 2 2"><Digits n={n} high={String(n).length > 1 ? 1 : 1.15} ink={ink} /></svg>;
 
 /** A number that goes back to what it was by itself (`fades`) is seen to run down, one after another. Null: it does not. */

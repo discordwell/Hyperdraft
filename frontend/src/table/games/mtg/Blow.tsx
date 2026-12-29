@@ -7,7 +7,7 @@ import { atRest } from '../../kit/Over';
 import type { Item, MagicBoard } from '../../magic';
 import { AWAY, exiledOf, goesAway, takesIn } from '../../magic/away';
 import { Bits, burst, wool, type Bit } from '../../magic/bits';
-import { BOLT, bolt, glowOf, isLightning, shakes, springs } from '../../magic/bolt';
+import { BOLT, bolt, glowOf, isLightning, shakes } from '../../magic/bolt';
 import { clockOf, isLast, useFallen } from '../../magic/clock';
 import { flares, gives, jolts, onTime, stepsBack } from '../../magic/felt';
 import { climbs } from '../../magic/rises';
@@ -19,7 +19,7 @@ import { useClimbs, useComings } from './comings';
 import { blaze, rip } from './fire';
 import { heartOf, sizeOf } from './cut';
 import { flash, gash } from './gash';
-import { CLOTH, PULL, cuts, goesHome, pulls, sewn, stepsUp, throws } from './flights';
+import { CLOTH, PULL, cuts, goesHome, pulls, sewn, spends, stepsUp, throws } from './flights';
 import { runsHome, useReturns } from './returns';
 import { coloursOf, unravel } from './threads';
 
@@ -73,7 +73,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
   const before = useRef<{ hand: string[]; theirs: number; bodies: Map<string, HTMLElement>; places: Map<string, { r: DOMRect; k: number }>; board: MagicBoard } | null>(null);
   const bits = useRef<Bits | null>(null), there = useRef({ at: 0, from: null as number | null }); // when the last spell is where it goes; one that sweeps the cloth goes over it from there
   const taken = useRef(false), homeward = useRef(0); // out of your hand, and into theirs, in this step
-  const outs = useRef<{ body: HTMLElement; id: string; by: string | null }[]>([]), cut = useRef<HTMLElement | null>(null), lost = useRef<{ id: string; on: HTMLCanvasElement; r: DOMRect; k: number }[]>([]);
+  const outs = useRef<{ body: HTMLElement; id: string; by: string | null }[]>([]), cut = useRef<HTMLElement | null>(null), spent = useRef<HTMLElement | null>(null), lost = useRef<{ id: string; on: HTMLCanvasElement; r: DOMRect; k: number }[]>([]);
   useEffect(() => {
     bits.current = sheet.current && new Bits(sheet.current);
   }, []);
@@ -222,7 +222,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6, all = table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates'), stands = (b: MagicBoard, t: string) => sides.some((who) => b[who].creatures.includes(t) || b[who].others.includes(t));
     const fell = item.targets.length ? [] : struck.filter((t) => stands(board, t));
     // What a creature does by itself comes out of it; a spell is its card.
-    const card0 = el(`thing:${item.id}`), from = (item.card ? box(item.card) : null) ?? box(item.id);
+    const card0 = el(`thing:${item.id}`), from = (item.card && !spell ? box(item.card) : null) ?? box(item.id);
 
     // It is aimed at nobody and somebody falls: the cloth is ripped from side to side, and whoever is woven there comes undone.
     if (fell.length) {
@@ -256,20 +256,21 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       if (!banner && (bled === 'you' || !burn)) say(bled === 'you' ? hardOf(loses, board.you.life) : { nick: 'graze', hurt: 'hit', maim: 'slam' }[hardOf(loses, board.foe.life)], { after: lands / 1000, pan: pan(first.x) });
     }
     if (does === 'counter') cut.current = el(`thing:${first.t}`);
+    if (spell && flag) spent.current = card0;
     const sourced = item.kind !== 'spell' && from; // it throws it itself
     const marks = falls.filter(({ t }) => burn || !left.has(t)).map(({ t, x, y, w, h, life }) => ({ w, h, life, mark: sent(t) ? 'pull' as const : sews(mark), x, y, dx: sourced && burn ? sourced.x - x : 0, dy: sourced && burn ? sourced.y - y : 0, n: burn && card(t) && !sent(t) ? Number(n) || null : null, size: burn && !sent(t) ? 1 + Math.min(0.5, much * 0.08) : 1.1, late: lands, flew: sourced && burn ? lands - wind : 0 }));
     draw(marks);
     if (still()) return;
-    if (!sews(mark)) for (const { t, x, y, w, life } of hit) {
+    if (!sews(mark)) for (const { t, x, y, w, h, life } of hit) {
       if (life && banner) continue; // that tears it
-      const wool = life ? WOOL[t === board.you.id ? 'you' : 'foe'] : coloursOf(el(`thing:${t}`)?.querySelector<HTMLCanvasElement>('.ty-on')), size = (life ? Math.min(1.6, 0.42 + weightOf(loses, board[bled ?? 'foe'].life) * 0.11) * (w / 200) : burn ? Math.min(1.2, 0.5 + much * 0.12) : 1.25);
+      const wool = life ? WOOL[t === board.you.id ? 'you' : 'foe'] : coloursOf(el(`thing:${t}`)?.querySelector<HTMLCanvasElement>('.ty-on')), size = (life ? Math.min(1.6, 0.42 + weightOf(loses, board[bled ?? 'foe'].life) * 0.11) * (w / 200) : (burn ? Math.min(1.2, 0.5 + much * 0.12) : 1.25) * Math.min(1, Math.hypot(w, h) / 290) /* it stays on whom it is meant for: on a phone it lay across two */);
       bits.current?.add(gash({ on: el(`thing:${t}`)?.querySelector('.ty-lift, .ty-pole'), x, y, dx: x - (from?.x ?? x - 1), dy: y - (from?.y ?? y), size: Math.min(1.8, size), mark: mark as Mark, wool, after: lands }));
     }
     const at = { x: first.x + home.left, y: first.y + home.top };
     if (spell && card0 && hard && !lit /* the card stays, the lightning comes out of it */) throws(card0, at, { wind, lands });
     // The thread it draws across the cloth, in its own colours: one sees who did it.
     else if (from && !burn) bits.current?.add(falls.map((one, i): Bit => sewn(from.x, from.y, { dx: one.x - from.x, dy: one.y - from.y, high: 40 + i * 22 }, lands, coloursOf(item.card ? el(`thing:${item.card}`)?.querySelector<HTMLCanvasElement>('.ty-on') : null)[0] ?? '#dcb25c', 6)));
-    if (lit && from) bits.current?.add(bolt({ from: springs({ x: from.x, y: from.y - from.h * 0.2 /* out of its painting */ }, first, item.by, home), to: hit, lands, much: Math.max(much, banner ? 5 : 0), last: !!banner, veiled: !!banner, glow: glowOf(spell), ink: INK }));
+    if (lit && from) bits.current?.add(bolt({ from: { x: from.x, y: from.y - (spell ? from.h * 0.2 : 0) /* out of its painting, however near that is: it came out of the bare ground, and out of another card (two filmers, 2026-12-29) */ }, to: hit, lands, much: Math.max(much, banner ? 5 : 0), last: !!banner, veiled: !!banner, glow: glowOf(spell), ink: INK }));
     else if (burn) for (const one of marks) if (one.mark !== 'pull') burns(one, one.h * (0.94 + Math.min(0.3, much * 0.04)), one.w * 0.42, one.life && home.width < 700 ? 330 : undefined /* there it stands before the number */);
     for (const { t, x, y } of hit) {
       const body = el(`thing:${t}`)?.querySelector<HTMLElement>('.ty-lift, .ty-pole'), blown = from && Math.hypot(x - from.x, y - from.y) > 90 ? { dx: x - from.x, dy: y - from.y } : { dx: 0.2, dy: 1 }, grown = Number(el(`thing:${t}`)?.style.getPropertyValue('--k')) || 1;
@@ -317,6 +318,8 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     if (step?.kind === 'resolve') cut.current = null;
     if (!home) return;
     if (cuttings?.closest('.t-moving') && !still()) cuts(cuttings, 0);
+    if (spent.current?.closest('.t-moving') && !still()) spends(spent.current);
+    if (step?.kind === 'resolve') spent.current = null;
     // What they take out of your hand goes to whoever takes it: one sees what is gone, and whom to kill for it.
     if (step?.by === 'foe' && !lookingBack && !still() && taken.current) {
       const by = el(`thing:${step.source ?? table.steps[step.n - 1]?.source}`), breast = by?.querySelector<HTMLElement>('.ty-lift');
