@@ -97,6 +97,21 @@ def _needs(why: Callable[[C.Game], str | None]) -> str:
     return " ".join(s for s in said if s)
 
 
+#: What a card does, where its own first sentence says only what it costs or what to point at: a list of answers shows the first sentence of each, and
+#: "Choose 1 of your Basic Pokémon in play." stood under "What does Rare Candy do, and when can I play it?" (2026-12-29).
+DOES = {
+    "Ultra Ball": "Discard two other cards of your hand and take any Pokémon out of your deck.",
+    "Rare Candy": "It puts a Stage 2 from your hand straight onto its Basic, without the Stage 1, if that Basic was in play before this turn. It does not work in your first turn.",
+    "Counter Catcher": "While you have more Prize cards left than they do, it brings one of their Benched Pokémon to the Active Spot.",
+    "Superior Energy Retrieval": "Discard two other cards of your hand and take back up to four Basic Energy from your discard pile. The two you have just discarded do not count.",
+    "Earthen Vessel": "Discard another card of your hand and take up to two Basic Energy out of your deck.",
+    "Bug Catching Set": "Of the top seven cards of your deck you take up to two that are Grass Pokémon or Basic Grass Energy. The others are shuffled back.",
+    "Unfair Stamp": "If one of yours was Knocked Out in their last turn, both hands are shuffled into the decks: you draw five cards and they draw two.",
+    "Secret Box": "Discard three other cards of your hand and take an Item, a Tool, a Supporter and a Stadium out of your deck.",
+    "Kieran": "Either switch your Active Pokémon with one on your Bench, or your attacks do 30 more damage to their Active Pokémon ex in this turn.",
+}
+
+
 def _when(card: Card) -> Row | None:
     if card.kind == C.TOOL and card.attacks:
         return None  # Technical Machine: Evolution, which `RULES` explains
@@ -113,9 +128,9 @@ def _when(card: Card) -> Row | None:
             f"Play [Rare Candy] on {an(card.root)} that came in an earlier turn. No deck here has {card.evolves_from}, which stands between the two.")
         return (card.name, f"When can I evolve into {card.name}?", f"{put} Nobody evolves in their own first turn.",
                 f"{short} wont go on my {card.evolves_from}", f"why cant i evolve {card.evolves_from}", f"put {short} on {card.evolves_from}", f"i just put {card.root or card.evolves_from} down", *also)
-    does = re.sub(r" ?\([^)]*\)| Then, (that player shuffles their|shuffle your) deck\.", "", card.text).strip()
+    does = DOES.get(card.name) or re.sub(r" ?\([^)]*\)| Then, (that player shuffles their|shuffle your) deck\.", "", card.text).strip()
     also += [f"what does {short} do", f"how does {short} work", f"how do i use {short}", f"what does {short} do to me", f"what is {short} for", f"they played {short}"]
-    needs = _needs(lambda g: card.can(g, 0) if card.can is not None else None) if "only if" not in does and "can't use this card" not in does else ""
+    needs = _needs(lambda g: card.can(g, 0) if card.can is not None else None) if "only if" not in card.text and "can't use this card" not in card.text else ""
     ask = f"What does {card.name} do, and when can I play it?"
     if card.kind == C.SUPPORTER:
         when = "It is a Supporter: one a turn, before you attack, and none in the very first turn of the match."

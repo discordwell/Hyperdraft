@@ -13,14 +13,13 @@ const Cloud = ({ x, y, s = 1, o = 1 }: { x: number; y: number; s?: number; o?: n
   </g>
 );
 
-/** The painted court, the same in every place: two halves, a ring between them. */
+/** The painted court, the same in every place: two halves, a plain ring between them (with a smaller one in it and a line through both it was a sign that is not ours, 2026-12-29).
+ * No place here is the one on the printed card: no windmill over timbered houses, no street of stalls, no cage, no blue court under a cliff. */
 const Court = ({ line, opacity = 0.8 }: { line: string; opacity?: number }) => (
   <g fill="none" stroke={line} strokeWidth="7" opacity={opacity} strokeLinejoin="round">
     <path d="M352 392H1376L1700 900H28Z" />
     <path d="M864 392V514M864 690V900" />
     <ellipse cx="864" cy="602" rx="238" ry="88" />
-    <ellipse cx="864" cy="602" rx="62" ry="23" />
-    <path d="M626 602H802M926 602H1102" />
   </g>
 );
 
@@ -51,18 +50,13 @@ function Beach() {
         <linearGradient id="pk-b-sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#3fb3ea" /><stop offset="1" stopColor="#d5f3f3" /></linearGradient>
         <linearGradient id="pk-b-sea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#1787bd" /><stop offset="1" stopColor="#4fd0cf" /></linearGradient>
         <linearGradient id="pk-b-sand" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#f8e8bf" /><stop offset="1" stopColor="#e9c98a" /></linearGradient>
-        <linearGradient id="pk-b-court" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#4aa0e6" /><stop offset="1" stopColor="#2a74c9" /></linearGradient>
       </defs>
       <rect width="1728" height="300" fill="url(#pk-b-sky)" />
       <Cloud x={420} y={76} s={2.1} /><Cloud x={760} y={30} s={1.1} o={0.8} /><Cloud x={1010} y={110} s={1.5} /><Cloud x={60} y={36} s={1.3} o={0.9} />
       <rect y="232" width="1728" height="110" fill="url(#pk-b-sea)" />
       <g stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".6"><path d="M90 256h70M320 270h110M560 250h60M700 284h130M940 262h90M1090 292h120M1260 254h50M180 296h90M480 304h70" /></g>
-      <path d="M1728 90c-60-8-120 6-150 34-46-6-94 14-116 50-40 4-74 30-96 74-6 20 20 40 60 44h302Z" fill="#c9a679" />
-      <path d="M1728 90c-60-8-120 6-150 34-46-6-94 14-116 50 50-10 80-6 110 8 50-30 104-24 156-6Z" fill="#69b868" />
-      <path d="M1500 200l20 90M1590 176l10 110M1666 180l-8 106" stroke="#a9855b" strokeWidth="7" opacity=".6" />
       <path d="M-20 322c180-26 330 10 520-6s300-18 520 4 460-22 728-8v600H-20Z" fill="url(#pk-b-sand)" />
       <path d="M-20 322c180-26 330 10 520-6s300-18 520 4 460-22 728-8" fill="none" stroke="#fff" strokeWidth="9" opacity=".9" />
-      <path d="M352 392H1376L1700 900H28Z" fill="url(#pk-b-court)" />
       <Court line="#fff" opacity={0.95} />
       <Palm x={150} y={372} s={1.35} /><Palm x={36} y={400} s={1.1} flip={-1} /><Palm x={1640} y={376} s={1.25} flip={-1} />
       <g transform="translate(300 352)"><path d="M0 26V-46" stroke="#fff" strokeWidth="5" /><path d="M-52-40C-44-74-20-86 2-86s46 12 54 46Z" fill="#f2f6f7" /><path d="M-52-40c4-20 14-34 28-41l4 41ZM2-86c8 0 16 1 22 4l4 42H4ZM18-40l-2-44" fill="#e9574a" /></g>
@@ -70,24 +64,16 @@ function Beach() {
   );
 }
 
-const House = ({ x, w, h, roof, wall, beam = '#8a5a3c' }: { x: number; w: number; h: number; roof: string; wall: string; beam?: string }) => (
+const House = ({ x, w, h, roof, wall }: { x: number; w: number; h: number; roof: string; wall: string }) => (
   <g transform={`translate(${x} 336)`}>
     <rect y={-h} width={w} height={h} fill={wall} />
     <path d={`M-14 ${-h + 4}L${w / 2} ${-h - w * 0.52}L${w + 14} ${-h + 4}Z`} fill={roof} />
     <path d={`M-14 ${-h + 4}L${w / 2} ${-h - w * 0.52}L${w / 2 + 14} ${-h - w * 0.52 + 14}L14 ${-h + 4}Z`} fill="#fff" opacity=".16" />
-    <g stroke={beam} strokeWidth="6" fill="none"><path d={`M3 0V${-h + 6}H${w - 3}V0M3 ${-h * 0.5}H${w - 3}M${w / 2} ${-h + 6}V${-h * 0.5}M${w / 2} ${-h * 0.5}L${w * 0.12} ${-h + 8}M${w / 2} ${-h * 0.5}L${w * 0.88} ${-h + 8}`} /></g>
+    <path d={`M0 ${-h + 4}H${w}V${-h + 16}H0Z`} fill="#7b4a3a" opacity=".22" /><circle cx={w / 2} cy={-h - w * 0.17} r={w * 0.07} fill="#fdf4e4" />
+    <path d={`M${w * 0.62} ${-h * 0.8}h${w * 0.16}v${h * 0.22}h${-w * 0.16}Z`} fill="#7fc3dd" stroke="#fff" strokeWidth="3" />
     <rect x={w * 0.16} y={-h * 0.4} width={w * 0.24} height={h * 0.26} fill="#7fc3dd" stroke="#fff" strokeWidth="4" />
     <rect x={w * 0.58} y={-h * 0.42} width={w * 0.24} height={h * 0.42} rx="4" fill="#6b4430" />
     <path d={`M${w * 0.12} ${-h * 0.12}h${w * 0.32}v9h${-w * 0.32}Z`} fill="#d5533f" />
-  </g>
-);
-
-const Flowers = ({ y, n, colour, x0 = 0, x1 = 1728, r = 9 }: { y: number; n: number; colour: string; x0?: number; x1?: number; r?: number }) => (
-  <g>
-    {Array.from({ length: n }, (_, i) => {
-      const x = x0 + ((x1 - x0) * (i + 0.5)) / n + ((i * 29) % 11) - 5;
-      return <g key={i} transform={`translate(${x} ${y + ((i * 17) % 7)})`}><circle r={r} fill={colour} /><circle r={r * 0.42} fill="#7b4a1f" /></g>;
-    })}
   </g>
 );
 
@@ -106,15 +92,16 @@ function Artazon() {
       <House x={1092} w={132} h={88} roof="#b5523c" wall="#fdf4e4" /><House x={1252} w={170} h={118} roof="#cf7a4b" wall="#fbeedb" />
       <House x={1454} w={120} h={80} roof="#8d4a4f" wall="#f6dfc0" /><House x={1602} w={160} h={106} roof="#c5623f" wall="#fdf4e4" />
       <g transform="translate(864 338)">
-        <path d="M-52 0-34-178h68L52 0Z" fill="#fbf1e0" /><path d="M8 0 6-178h28L52 0Z" fill="#e6d2b8" />
-        <path d="M-42-176C-34-216 34-216 42-176Z" fill="#a8483a" />
-        <rect x="-13" y="-44" width="26" height="44" rx="13" fill="#6b4430" /><rect x="-10" y="-112" width="20" height="24" rx="3" fill="#7fc3dd" stroke="#fff" strokeWidth="4" />
-        <g transform="translate(0 -176)"><g className="pk-mill">
-          {[0, 90, 180, 270].map((a) => <g key={a} transform={`rotate(${a + 20})`}><path d="M-4 0h8v-128h-8Z" fill="#7a4b32" /><path d="M4-22h26v-100H4Z" fill="#fff" stroke="#c9b292" strokeWidth="3" /><path d="M4-47h26M4-72h26M4-97h26M17-22v-100" stroke="#c9b292" strokeWidth="3" /></g>)}
-        </g><circle r="11" fill="#5d3825" /></g>
+        <path d="M-58 0-46-196h92L58 0Z" fill="#efe4d2" /><path d="M12 0 10-196h36L58 0Z" fill="#d3c3ab" />
+        <g fill="#c9b79c"><path d="M-40-46h26v9h-26ZM-8-84h24v9H-8ZM-36-128h22v9h-22ZM14-150h20v9H14ZM18-30h24v9H18ZM-6-176h20v9H-6Z" /></g>
+        <rect x="-56" y="-214" width="112" height="22" rx="3" fill="#f8efdf" /><path d="M10-214h46v22H10Z" fill="#dccdb4" />
+        <path d="M-64-212 0-268 64-212Z" fill="#6f86a3" /><path d="M0-268 64-212H14Z" fill="#54698a" />
+        <path d="M-7-132c0-12 14-12 14 0v24H-7ZM-7-76c0-12 14-12 14 0v24H-7Z" fill="#4c5a70" /><path d="M-15 0v-26c0-20 30-20 30 0V0Z" fill="#6b4430" />
+        <path d="M-58 0c-6-40 4-74 12-104 6 22 0 40 10 58s-4 30 4 46ZM58 0c2-26-4-44-10-62-8 14-4 26-12 36s2 18-4 26Z" fill="#5f9d57" />
       </g>
       <rect y="328" width="1728" height="600" fill="url(#pk-a-ground)" />
-      <rect y="326" width="1728" height="40" fill="#69ad57" /><Flowers y={342} n={62} colour="#ffc92e" /><Flowers y={355} n={56} colour="#f0745f" r={8} />
+      <rect y="332" width="1728" height="34" fill="#e4d3b8" /><rect y="328" width="1728" height="9" rx="3" fill="#f8efdf" />
+      <g fill="#6fae5c">{Array.from({ length: 22 }, (_, i) => <path key={i} d={`M${i * 82 - 10 + ((i * 31) % 23)} 330c10-10 ${26 + ((i * 17) % 20)}-8 ${40 + ((i * 13) % 26)} 0-2 16-10 ${12 + ((i * 7) % 12)}-20 ${14 + ((i * 11) % 14)}-12-2-22-6-${20 + ((i * 13) % 13)}-14Z`} />)}</g>
       <g stroke="#c9947a" strokeWidth="3" opacity=".5" fill="none">
         {[388, 416, 452, 500, 562, 642, 744, 860].map((y) => <path key={y} d={`M0 ${y}H1728`} />)}
         {Array.from({ length: 25 }, (_, i) => <path key={i} d={`M${864 + (i - 12) * 74} 366L${864 + (i - 12) * 236} 900`} />)}
@@ -124,21 +111,31 @@ function Artazon() {
   );
 }
 
-const Stall = ({ x, w, a, b }: { x: number; w: number; a: string; b: string }) => {
-  const n = 6;
+/** A round tent, lit from inside. `h`: how high its roof goes. */
+const Tent = ({ x, w, h = 90, a, b }: { x: number; w: number; h?: number; a: string; b: string }) => {
+  const n = 7, at = (k: number) => -12 + ((w + 24) * k) / n;
   return (
     <g transform={`translate(${x} 350)`}>
-      <rect x="8" y="-104" width={w - 16} height="104" fill="#ffcf73" /><rect x="8" y="-104" width={w - 16} height="104" fill="#e8743c" opacity=".25" />
-      <path d={`M${w * 0.24}-46c0-18 26-18 26 0v20h-26ZM${w * 0.56}-52c0-20 28-20 28 0v26h-28Z`} fill="#6d3550" />
-      <rect y="-34" width={w} height="34" fill="#7b3b46" /><rect y="-34" width={w} height="7" fill="#c26a4c" />
-      <path d={`M-10-104 12-150H${w - 12}L${w + 10}-104Z`} fill={a} />
-      {Array.from({ length: n }, (_, i) => {
-        const at = (k: number, top: boolean) => (top ? 12 + ((w - 24) * k) / n : -10 + ((w + 20) * k) / n);
-        return i % 2 ? null : <path key={i} d={`M${at(i, false)}-104 ${at(i, true)}-150H${at(i + 1, true)}L${at(i + 1, false)}-104a${(w + 20) / n / 2} 12 0 0 1 ${-(w + 20) / n} 0Z`} fill={b} />;
-      })}
+      <rect x="6" y="-84" width={w - 12} height="84" fill="#ffcf73" /><rect x="6" y="-84" width={w - 12} height="84" fill="#e8743c" opacity=".28" />
+      <path d={`M${w * 0.34} 0Q${w * 0.47} -30 ${w * 0.5} -78Q${w * 0.53} -30 ${w * 0.66} 0Z`} fill="#6d3550" />
+      {Array.from({ length: n }, (_, k) => <path key={k} d={`M${w / 2} ${-84 - h}L${at(k)} -84a${(w + 24) / n / 2} 13 0 0 0 ${(w + 24) / n} 0Z`} fill={k % 2 ? a : b} />)}
+      <path d={`M${w / 2} ${-84 - h}L${w + 12} -84H${w * 0.68}Z`} fill="#3a1f55" opacity=".22" /><circle cx={w / 2} cy={-88 - h} r="7" fill="#ffd76b" />
     </g>
   );
 };
+
+/** The great wheel of the fair. It turns, and its cabins are round lamps. */
+const Wheel = () => (
+  <g transform="translate(864 350)">
+    <path d="M-74 0-6-166h12L74 0H58L0-140-58 0Z" fill="#4b2a5e" />
+    <g transform="translate(0 -160)"><g className="pk-wheel">
+      <g fill="none" stroke="#ff9a6b" strokeWidth="5"><circle r="124" /><circle r="96" strokeWidth="3" opacity=".7" /></g>
+      <path d={Array.from({ length: 12 }, (_, i) => { const t = (i * Math.PI) / 6; return `M0 0L${(124 * Math.cos(t)).toFixed(1)} ${(124 * Math.sin(t)).toFixed(1)}`; }).join('')} stroke="#ffd9a0" strokeWidth="2.5" opacity=".75" />
+      {Array.from({ length: 12 }, (_, i) => { const t = (i * Math.PI) / 6; return <g key={i} transform={`translate(${(124 * Math.cos(t)).toFixed(1)} ${(124 * Math.sin(t)).toFixed(1)})`}><circle r="22" fill={['#ffb03b', '#ff7f56', '#7fd6d0'][i % 3]} opacity=".3" /><circle r="13" fill={['#ffd76b', '#ff9a78', '#a9ece6'][i % 3]} /></g>; })}
+      <circle r="14" fill="#ffd76b" />
+    </g></g>
+  </g>
+);
 
 const Lantern = ({ x, y, colour }: { x: number; y: number; colour: string }) => (
   <g transform={`translate(${x} ${y})`}>
@@ -170,11 +167,11 @@ function Festival() {
       </defs>
       <rect width="1728" height="360" fill="url(#pk-f-sky)" />
       <g fill="#fff" opacity=".8">{Array.from({ length: 40 }, (_, i) => <circle key={i} cx={(i * 397) % 1728} cy={(i * 83) % 170} r={1.2 + (i % 3) * 0.7} />)}</g>
-      <Firework x={430} y={112} r={92} colour="#ffd76b" /><Firework x={1330} y={96} r={104} colour="#ff8fa8" late={1.3} /><Firework x={884} y={80} r={66} colour="#9fe3ef" late={2.4} />
+      <Firework x={430} y={112} r={92} colour="#ffd76b" /><Firework x={1330} y={96} r={104} colour="#ff8fa8" late={1.3} /><Firework x={640} y={70} r={58} colour="#9fe3ef" late={2.4} />
       <path d={bumps(292, 40)} fill="#4b2f6b" />
-      <Stall x={-20} w={220} a="#fff3e2" b="#d8433f" /><Stall x={236} w={196} a="#fff3e2" b="#2f8ab0" /><Stall x={470} w={180} a="#fff3e2" b="#e58a2b" />
-      <Stall x={1076} w={180} a="#fff3e2" b="#3c9f6c" /><Stall x={1292} w={200} a="#fff3e2" b="#d8433f" /><Stall x={1530} w={220} a="#fff3e2" b="#8a4fb0" />
-      <g transform="translate(864 352)" fill="#cf3f38"><path d="M-118-196c80 14 156 14 236 0l4 26c-84 12-160 12-244 0Z" /><rect x="-96" y="-140" width="192" height="16" /><path d="M-86-176h22L-60 0h-26ZM64-176h22V0H60Z" /></g>
+      <Tent x={-40} w={250} h={104} a="#fff3e2" b="#d8433f" /><Tent x={236} w={170} h={70} a="#fff3e2" b="#2f8ab0" /><Tent x={432} w={210} h={92} a="#fff3e2" b="#e58a2b" />
+      <Tent x={1086} w={190} h={80} a="#fff3e2" b="#3c9f6c" /><Tent x={1304} w={230} h={108} a="#fff3e2" b="#d8433f" /><Tent x={1560} w={190} h={74} a="#fff3e2" b="#8a4fb0" />
+      <Wheel />
       <rect y="344" width="1728" height="600" fill="url(#pk-f-ground)" />
       <ellipse cx="330" cy="400" rx="420" ry="70" fill="url(#pk-f-pool)" /><ellipse cx="1390" cy="400" rx="440" ry="70" fill="url(#pk-f-pool)" /><ellipse cx="864" cy="600" rx="620" ry="190" fill="url(#pk-f-pool)" opacity=".6" />
       <g fill="none" stroke="#3a2356" strokeWidth="3"><path d="M0 24Q288 150 576 60T1152 44T1728 30" /></g>
