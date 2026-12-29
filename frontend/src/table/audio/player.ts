@@ -303,7 +303,9 @@ export class Player {
       this.dip.gain.setTargetAtTime(gainOf(DIP.by), at, DIP.down);
       this.dip.gain.setTargetAtTime(1, at + DIP.hold, DIP.up);
     }
-    if (levelOf(voice!.level) + gain / SPREAD >= LADDER.great) this.music?.band?.stepBack(levelOf(voice!.level) >= LADDER.ends ? BACK_ENDS : BACK, at);
+    const height = levelOf(voice!.level);
+    if (height + gain / SPREAD >= LADDER.great) this.music?.band?.stepBack(height >= LADDER.ends ? BACK_ENDS : BACK, at);
+    if (height >= LADDER.ends) this.music?.band?.breakOff(at);
     if (name === 'win' || name === 'loss') this.music?.band?.close(name, at);
     return true;
   }

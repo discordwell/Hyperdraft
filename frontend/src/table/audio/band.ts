@@ -18,6 +18,8 @@ const EACH = -23;
 const AHEAD = 1, LEAST = 0.06;
 /** How it comes out of silence, goes as the person leaves, gives way to the blow that ends a match, and falls silent at 0, s. */
 const COMES = 6, COMES_SOON = 0.8, GOES = 2.4, BREAKS = 1.6, HUSHES = 0.4;
+/** After the last blow the last page comes within this. */
+const HOLDS = 12;
 /** The last chord stands so long, and is gone so long after that. */
 const DIES = { after: 4.5, over: 7 } as const;
 /** Under a great blow it steps back, and comes again slowly. */
@@ -141,6 +143,8 @@ export class Band {
   /** `holds`: the match is over, and its last page is still to come. */
   private is: 'silent' | 'plays' | 'holds' = 'silent';
   private scene: string | null = null;
+  /** Until then the blow that ends the match is on its way to the last page, by the clock of the sounds. */
+  private holds = 0;
   private next = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -156,8 +160,12 @@ export class Band {
   enter(at: Place | null): void {
     if (!at || at.page === 'end') {
       this.scene = null;
-      return at ? this.hold() : this.fall(GOES);
+      if (!at) this.fall(GOES);
+      else if (this.is === 'plays') this.breakOff();
+      this.holds = 0; // the next match may begin whenever it likes
+      return;
     }
+    if (this.is === 'holds' && this.ctx.currentTime < this.holds) return; // the last blow is still being told on the board of the match
     try {
       this.scene = this.music.scene(at);
     } catch { /* a board it did not expect: it goes on as it was */ }
@@ -180,6 +188,15 @@ export class Band {
     gain.cancelScheduledValues(at);
     gain.setTargetAtTime(gainOf(-by), at, BACK.down / 3);
     gain.setTargetAtTime(1, at + BACK.down + BACK.hold, BACK.up / 4);
+  }
+
+  /** The blow that ends the match falls, or it is over without one: nothing runs on through that. */
+  breakOff(at = this.ctx.currentTime): void {
+    if (this.is !== 'plays') return;
+    this.fall(BREAKS, at);
+    [this.is, this.holds] = ['holds', at + HOLDS];
+    this.run = new Run(this.ctx, this.back, this.music, this.tones);
+    this.run.lay(this.music.ends.holds, at);
   }
 
   /** The last page begins to sound: what was held goes over into it. */
@@ -211,14 +228,6 @@ export class Band {
     this.soon = false;
     this.next = this.ctx.currentTime + 2 * LEAST;
     this.go();
-  }
-
-  private hold(): void {
-    if (this.is !== 'plays') return;
-    this.fall(BREAKS);
-    this.is = 'holds';
-    this.run = new Run(this.ctx, this.back, this.music, this.tones);
-    this.run.lay(this.music.ends.holds, this.ctx.currentTime);
   }
 
   private fall(seconds: number, at?: number): void {

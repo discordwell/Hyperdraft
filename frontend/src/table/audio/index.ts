@@ -25,8 +25,15 @@ let here: { game: string; at: Place } | null = null;
 let palette: { game: string; sounds: Palette | null } | null = null;
 
 export const soundOn = (): boolean => read(KEPT, true);
+const switched = new Set<() => void>();
+/** `tell` is called when somebody turns the sound on or off. */
+export function onSwitch(tell: () => void): () => void {
+  switched.add(tell);
+  return () => switched.delete(tell);
+}
 export function switchSound(on: boolean): void {
   write(KEPT, on);
+  switched.forEach((tell) => tell());
   if (on) wake();
   else void context?.suspend();
 }
@@ -219,7 +226,15 @@ function settle(): void {
       return []; // a board it did not expect
     }
   };
-  player.enter(sounds, here ? rooms(here.at) : [], here && here.at);
+  player.enter(sounds, here ? rooms(here.at) : [], here && !rests ? here.at : null);
+}
+
+let rests = false;
+/** The wiki lies over the page, and the switch with it: the music falls silent, and comes again as the page does. */
+export function restMusic(on: boolean): void {
+  if (rests === on) return;
+  rests = on;
+  settle();
 }
 
 /** The person is at a game's page, or at another place in it. */

@@ -10,6 +10,7 @@
 import type { Music, Note } from '../../audio';
 import { knock, thud } from '../../audio/stuff';
 import { seeded, type Synth } from '../../audio/synth';
+import { rubs } from '../../audio/written';
 import type { DepthsBoard } from './board-state';
 
 const SCENES = ['quay', 'whole', 'costs', 'you', 'them', 'both'] as const;
@@ -27,7 +28,7 @@ const saws = (s: Synth, to: AudioNode, f: number, dur: number, cents: readonly n
 
 const instruments: Music['instruments'] = {
   /** The engine: one stroke of it, a low note with the screw's breath in it. Its overtones say it where a phone has no bass. */
-  engine: { drawn: [38, 43, 48], seconds: 1.4, lets: 0.14, draw(s, f) {
+  engine: { drawn: [38, 43, 48], seconds: 1.4, lets: 0.14, rings: 0.4, draw(s, f) {
     s.through([s.filter('lowpass', 640, 0.6)], () => {
       s.tone({ type: 'sine', freq: f, at: 0, dur: 0.95, attack: 0.016, hold: 0.1, peak: 0.6 });
       s.tone({ type: 'triangle', freq: 2 * f, at: 0, dur: 0.7, attack: 0.012, hold: 0.05, peak: 0.42 });
@@ -67,14 +68,14 @@ const instruments: Music['instruments'] = {
     s.burst({ at: 0, dur: 0.09, type: 'bandpass', freq: f * 2.5, q: 1, attack: 0.025, peak: 0.12 });
   }) },
   /** The hull, touched with something soft. */
-  hull: { drawn: [63, 68, 73, 78], takes: 2, seconds: 2.7, lets: 0.3, draw: (s, f) => s.hall(1.9, 1800, -11, () => {
+  hull: { drawn: [63, 68, 73, 78], takes: 2, seconds: 2.7, lets: 0.3, rings: 0.8, draw: (s, f) => s.hall(1.9, 1800, -11, () => {
     s.through([s.filter('lowpass', 2300, 0.6)], () => {
       s.modal(0.001, [{ f, decay: 1.5, amp: 0.7 }, { f: f * 2.003, decay: 0.8, amp: 0.13 }, { f: f * 2.756, decay: 0.13, amp: s.between(0.06, 0.12) }, { f: f * 4, decay: 0.3, amp: 0.08 }]);
       knock(s, 0, f * 2.2, 0.12, 0.014);
     });
   }) },
   /** The Sonar, an octave under the one that finds somebody, and without its edge: it is not to be taken for that. */
-  sonar: { drawn: [67, 72, 77], seconds: 4.4, lets: 0.5, draw: (s, f) => s.hall(3.1, 1700, -3, () => {
+  sonar: { drawn: [67, 72, 77], seconds: 4.4, lets: 0.5, rings: 0.8, draw: (s, f) => s.hall(3.1, 1700, -3, () => {
     s.tone({ type: 'sine', freq: f, to: f * 0.997, at: 0, dur: 1.2, attack: 0.02, peak: 0.7 });
     s.tone({ type: 'sine', freq: 2 * f, at: 0, dur: 0.4, attack: 0.014, peak: 0.05 });
   }) },
@@ -187,9 +188,6 @@ const ROLLS: readonly Figure[] = [
   [[0, 3], [0.5, 2], [1.5, 1], [2, 2], [3, 0]], [[0, 1], [0.5, 3], [1.5, 2], [2, 0], [2.5, 1], [3.5, 2]], [[0, 0], [1, 1], [1.5, 2], [2.5, 3], [3.5, 1]],
 ];
 
-/** A half step, whatever octaves lie between: the one interval that rubs here. A seventh (11, 23) is the colour of the horns, and may be. */
-export const rubs = (p: number, q: number): boolean => p !== q && Math.abs(p - q) % 12 === 1;
-
 /** The bars from `seed` on. */
 export function begin(seed: number): { bar(scene: Scene): Note[] } {
   const rng = seeded(seed), chance = (p: number) => rng() < p, one = <T>(of: readonly T[]): T => of[Math.floor(rng() * of.length)];
@@ -262,6 +260,7 @@ export function begin(seed: number): { bar(scene: Scene): Note[] } {
       const long = !fast && k % 2 === 0 && here === at(from + 7) ? 8 : 4;
       const rest = !quiet && (now.horns === 'rest' || (now.horns === 'late' && k < BARS / 2));
       if (!rest) here.horns.forEach((pitch, i) => {
+        if (rings.some((r) => r.from > from - 1 && rubs(r.pitch, pitch))) return; // a scene has just changed, and the last one still rings
         const late = i * rng() * 0.25;
         say('horns', late, { pitch, long: long - late - 0.05, db: rng() * 2.5 - 1.5 + (run ? 1 : 0), pan: [-0.5, 0.1, 0.5][i] });
       });

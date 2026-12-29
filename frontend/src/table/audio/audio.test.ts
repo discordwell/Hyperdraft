@@ -227,6 +227,27 @@ it('a page in the background is silent, and its music goes on from there', async
   expect(beats.slice(1).map((at, i) => Math.round((at - beats[i]) * 1000))).toEqual(beats.slice(1).map(() => 500)); // no beat is lost or doubled
 });
 
+it('the one switch for all sound mutes the music too, and under the wiki, where it is not in sight, there is none', async () => {
+  const { switchSound, restMusic } = await playing();
+  await go(0, 3000);
+  switchSound(false);
+  const heard = music().length;
+  expect(heard).toBeGreaterThan(3);
+  expect(vi.getTimerCount()).toBe(0);
+  await go(3000, 6000);
+  expect(music().length).toBe(heard);
+  switchSound(true);
+  await go(6000, 9000);
+  expect(music().length).toBeGreaterThan(heard);
+  restMusic(true);
+  const before = music().length;
+  await go(9000, 12_000);
+  expect(music().length).toBe(before);
+  restMusic(false);
+  await go(12_000, 14_000);
+  expect(music().length).toBeGreaterThan(before);
+});
+
 it('the sounds of the match are drawn before any of its music, and are heard as loud and as soon under it', async () => {
   const { say, setMusicLoud } = await playing();
   expect(rates.indexOf(24_000)).toBe(8); // five of the frame, three of the game
@@ -253,12 +274,19 @@ it('a scene comes in with the next bar, and the last page has the end of the mus
   const beats = music().map((s) => s.at), first = beats.findIndex((at, i) => i > 0 && at - beats[i - 1] < 0.3) - 1;
   expect(first).toBeGreaterThanOrEqual(0);
   expect(beats.slice(first, first + 9).map((at) => Math.round((at - beats[first]) * 100))).toEqual([0, 25, 50, 75, 100, 125, 150, 175, 200]);
+  const laid = music();
   say('ends');
-  enter('depths', { page: 'end', board: {} as never, won: true });
-  expect(music().filter((s) => s.at > clock + 0.1).every((s) => s.stopped)).toBe(true); // it does not run on through the end
+  // 2026-12-29, Depths lost on film: the page says that the match is over 3.8 s after the blow that ended it, and a heart beat on through that.
+  expect(laid.filter((s) => s.at > clock + 0.1).every((s) => s.stopped)).toBe(true);
   started.length = 0;
+  enter('depths', match(true));
   await go(9000, 12000);
   expect(music()).toEqual([]);
+  enter('depths', { page: 'end', board: {} as never, won: true });
   say('win');
   expect(started.map((s) => [s.name, Math.round((s.at - clock) * 10)])).toEqual([['win', 0], ['music drum', 5]]);
+  started.length = 0;
+  enter('depths', match()); // Again
+  await go(12_000, 14_000);
+  expect(music().length).toBeGreaterThan(2);
 });

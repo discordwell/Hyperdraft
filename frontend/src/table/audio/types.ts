@@ -87,6 +87,8 @@ export interface Instrument {
   seconds: number;
   /** How long it still sounds once a note's `long` is over, s. */
   lets?: number;
+  /** How long one that nobody lets go is in the way of another note, s: for the check (`written.ts`). */
+  rings?: number;
   /** In one channel, at any loudness: all are brought to the same, and a note's `db` says how they stand to each other. */
   draw(s: Synth, f: number): void;
 }
@@ -99,6 +101,8 @@ export interface Note {
   long?: number;
   db?: number;
   pan?: number;
+  /** It may rub: that is what it is for. */
+  meant?: true;
 }
 
 /**
