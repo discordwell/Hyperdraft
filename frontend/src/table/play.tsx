@@ -276,13 +276,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [table.yours, table.busy, made, clear]);
 
   const noted = useRef(0);
-  const note = useCallback((words: string | null, at: string | null = null) => setNotes(words === null ? null : { words, at, n: ++noted.current }), []);
+  const note = useCallback((words: string | null, at: string | null = null, asks = false) => setNotes(words === null ? null : { words, at, n: ++noted.current, ...(asks && { asks }) }), []);
   useLayoutEffect(() => setNotes((was) => (was?.words === NOT_YET ? was : null)), [n]); // it was about the board before
   useLayoutEffect(() => {
-    if (!hold) setNotes((was) => (was && (was.words === BESIDE || was.words === OF_HAND) ? null : was)); // there is nothing any more to choose for
+    if (!hold) setNotes((was) => (was && (was.asks || was.words === BESIDE || was.words === OF_HAND) ? null : was)); // there is nothing any more to choose for
   }, [hold]);
   useEffect(() => {
-    if (!notes) return;
+    if (!notes || notes.asks) return; // a card that asks waits, and its words with it (a player of Nine Fires saw it wait and no words, 2026-12-29)
     const timer = setTimeout(() => setNotes(null), 1600 + notes.words.length * 25);
     return () => clearTimeout(timer);
   }, [notes]);
@@ -1187,7 +1187,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         } else if (was?.hand && spot !== null && asksFirst(s.asked.spots.get(spot))) {
           setBy('click');
           const why = game.asksFirst!(s.asked.spots.get(spot)![0], s.board);
-          note(typeof why === 'string' ? why : BESIDE, POINTER);
+          note(typeof why === 'string' ? why : BESIDE, POINTER, true);
         } else if (spot !== null) {
           letGoOn.current = s.hold.source && under && spot !== thing(under) ? { source: s.hold.source, on: under, n: s.table.step?.n ?? 0 } : null;
           give(spot);

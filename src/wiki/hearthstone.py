@@ -216,7 +216,7 @@ _HEARTH, _BURNED, _MINIONS = MANUAL[0][4], MANUAL[1][4], MANUAL[5][4]
 GLOSSARY = (
     ("Hearth", "Where the burned cards lie. It holds {HEARTH}, and gives {ONE} mana a turn for each, and {FIRE} for its own fire.", _HEARTH),
     ("Stone", "A card in the hearth: {ONE} mana a turn. With each turn there it costs {LESS} less, if it is taken back.", _HEARTH),
-    ("Burn", "The card goes into the hearth and is a stone from then on. Each turn one card goes in from the hand, or one stone back to it. What a card or a hero power burns is not counted.", _HEARTH),
+    ("Burn", "The card goes into the hearth and is a stone from then on. Each turn one card goes in from the hand, or one stone back to it. A card or a hero power can burn more on top of that.", _HEARTH),
     ("Ember", "Happens when the card is burned.", _BURNED),
     ("Glow", "Works while the card lies in the hearth.", _BURNED),
     ("Trap", "Is burned face down, and springs once, never on its owner’s turn.", _BURNED),

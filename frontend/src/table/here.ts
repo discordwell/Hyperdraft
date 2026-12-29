@@ -43,6 +43,8 @@ export interface Note {
   /** The element it stands at, by key, or `POINTER`; none: over the board. */
   at: string | null;
   n: number;
+  /** It asks for a press, and stands as long as the card waits for it. */
+  asks?: boolean;
 }
 
 export interface Play<B extends Board = Board> {
