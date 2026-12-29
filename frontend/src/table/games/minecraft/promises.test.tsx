@@ -214,6 +214,13 @@ it('a card in the hand says each kind it costs once, with how many of it, and ma
   expect(all('[data-thing="w"] .mc-kind').map((k) => [k.querySelector('img')!.alt, k.textContent, k.dataset.short !== undefined])).toEqual([['iron', '2', true], ['redstone', '2', false]]);
 });
 
+// 29: struck for 3 with an unbroken Wall in every lane: who stands out in a lane stands before their walls.
+it('a wall says when its player stands before it with nobody on guard, and only then', () => {
+  const wall = (square: number, you: Partial<McBoard['you']>) => minecraft.about!({ name: 'Wall', kind: 'block', side: 'you', square, health: 4, max_health: 4, keywords: [], says: '', text: '' } as never, 'w', { ...world, you: { ...world.you, ...you } } as never).now;
+  expect(wall(2, { stands: 'cave', open: true })).toMatch(/they can strike you past it/);
+  expect([wall(1, { stands: 'cave', open: true }), wall(2, { stands: 'cave', open: false }), wall(1, {})]).toEqual([undefined, undefined, undefined]);
+});
+
 // 23: "Tired" stood on the plate and nowhere in what is told of a mob; a card of theirs spoke to you and meant them.
 it('what the plate under a mob says is the first of what is told of it, and one of theirs speaks to you', () => {
   const told = (more: object) => minecraft.about!({ ...stand({ hills: ['g'] }).cards.g, keywords: ['Reach'], says: 'You draw a card.', ...more } as never, 'g', world as never);
