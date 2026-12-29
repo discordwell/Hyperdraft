@@ -19,6 +19,7 @@ import { TurnSign } from './TurnSign';
 import { UNDONE_MS } from './unrolls';
 import './cord.css';
 import './tapestry.css';
+import './first.css';
 import './read.css';
 import './lesson.css';
 

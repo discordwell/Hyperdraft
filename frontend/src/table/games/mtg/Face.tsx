@@ -5,6 +5,7 @@ import type { FaceProps } from '../../module';
 import { Painting } from '../../kit';
 import { Cost, Moon, SignOf, drawn, frameOf, signsOf, withSigns, type Card } from '../../magic';
 import { Back } from './Signs';
+import type { Layout } from './layout';
 
 const RIM: Record<string, string> = { W: '#efe4c4', U: '#a9c9d2', B: '#a897a9', R: '#d99a80', G: '#a9bf90', M: '#dcb965', L: '#c9b795', C: '#c4bdb4' };
 
@@ -18,10 +19,17 @@ export function Face({ card, size }: FaceProps<Card>) {
   return <Strip card={card} width={320} />;
 }
 
+/** One of the hand that is being chosen: it says in words what it does (decided by the coordinator, 29 December 2026: nothing moves here, and what one gives back one has to have read). At a desk a long
+ * card, on a phone a wide one (`first.css`). */
+export const Reads = ({ card, on: { lies, w, h }, u }: { card: Card | undefined; on: Layout['first']; u: number }) => (typeof card?.name === 'string' ? <Whole card={card} size={lies === 'row' ? fits(card, w - 30, h * 0.6, 14.4, 20) : fits(card, w * u - 20, h * u - 62, 10, 13)} /> : <Back />);
+/** How large its words may be written so that all of them stand in `wide` by `high`, and the painting keeps the rest. A letter is .46 of its size wide, and half of a paragraph's last line stays empty. */
+const fits = (card: Card, wide: number, high: number, least: number, most: number): number => { const words = wordsOf(card), n = words.join('').length + words.length * (wide / most) * 0.8; return Math.max(least, Math.min(most, 0.94 * Math.sqrt((wide * high) / (0.55 * n)))); };
+
 /** What is printed on it, without what the words in it mean: that is told under it. */
-function Whole({ card }: { card: Card }) {
-  const words = card.text.replace(/ ?\([^)]*\)/g, '').split(/\n(?:\/\/\n)?/).filter(Boolean), much = words.join('').length;
-  return <Strip card={card} width={320}><small className="ty-line">{card.line}</small>{words.length > 0 && <span className="ty-words" data-much={much > 300 ? 2 : much > 90 ? 1 : 0}>{words.map((line, i) => (line.startsWith('// ') ? <b key={i}>{withSigns(line.slice(3))}</b> : <span key={i}>{withSigns(line)}</span>))}</span>}</Strip>;
+const wordsOf = (card: Card): string[] => card.text.replace(/ ?\([^)]*\)/g, '').split(/\n(?:\/\/\n)?/).filter(Boolean);
+function Whole({ card, size }: { card: Card; /** Of its letters, where there is a measure for them (`Reads`). */ size?: number }) {
+  const words = wordsOf(card), much = words.join('').length, [kind, ...of] = card.line.split(' — ');
+  return <Strip card={card} width={320}><small className="ty-line">{kind}{of.length > 0 && <i> — {of.join(' — ')}</i>}</small>{words.length > 0 && <span className="ty-words" data-much={much > 300 ? 2 : much > 90 ? 1 : 0} style={size === undefined ? undefined : { '--f': size.toFixed(1) } as CSSProperties}>{words.map((line, i) => (line.startsWith('// ') ? <b key={i}>{withSigns(line.slice(3))}</b> : <span key={i}>{withSigns(line)}</span>))}</span>}</Strip>;
 }
 
 function Strip({ card, width, children }: { card: Card; width: 320 | 640; /** Its words. */ children?: ReactNode }) {

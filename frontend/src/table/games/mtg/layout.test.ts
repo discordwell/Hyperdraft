@@ -120,12 +120,14 @@ it('a spell that waits lies on nobody while there is room, and never over whom i
   expect(covered({ ...read, left: read.left + went[0][0], top: read.top + went[0][1] }, [them])).toBe(0);
 });
 
-// 2026-12-23: the first picture of every match had its sentence across the cards and the first card on your flag.
-it.each([[1728, 894], [1440, 860], [390, 800], [360, 596]])('the first hand, %i by %i: the sentence over the cards, the answers under them, your flag beside them', (w, h) => {
-  const { first, life, hem, phone, W, H } = layout(w, h), foot = H - first.foot, head = foot - first.card * 1.36 - (phone ? 130 : 0), half = phone ? 10 : 17;
-  expect(first.says - half).toBeGreaterThan(hem.foe.y + hem.foe.hang);
-  expect(first.says + half).toBeLessThan(head);
-  expect([first.answers > foot, first.answers + (phone ? 68 : 84) < H]).toEqual([true, true]);
-  const left = phone ? W / 2 - 94 * (first.aside ? 0.5 : 1) - 45 : (W - first.wide) / 2;
-  expect(left > life.you.x + 200 * life.you.s || foot < life.you.y + 14).toBe(true);
+// 2026-12-23: the first picture of every match had its sentence across the cards and the first card on your flag. 2026-12-29: the buttons stood under a card. The strip over the table is not in these heights.
+it.each([[1728, 894], [1440, 860], [1500, 771], [1280, 680], [844, 350], [667, 335], [390, 800], [360, 596]])('the first hand, %i by %i: whole in the window, the sentence over it, the answers free under it', (w, h) => {
+  const { first, life, W, H } = layout(w, h), [cols, rows] = { row: [7, 1], four: [4, 2], two: [2, 4] }[first.lies], foot = H - first.foot, head = foot - first.h - first.down * (rows - 1), answers = { row: 84, four: 44 * (H / h), two: 68 }[first.lies];
+  expect(first.says).toBeGreaterThan(0);
+  expect(head).toBeGreaterThan(first.says);
+  expect(first.answers).toBeGreaterThan(foot);
+  expect(first.answers + answers).toBeLessThan(H);
+  const left = (W - first.across * (cols - 1) - first.w) / 2;
+  expect(left).toBeGreaterThan(first.lies === 'row' ? life.you.x + 200 * life.you.s : 0);
+  expect([first.across > first.w, rows === 1 || first.down > first.h]).toEqual([true, true]);
 });
