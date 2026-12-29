@@ -70,13 +70,17 @@
   .t-table[data-game=draft] .mx-unit .mx-signs { top: auto; bottom: 2px; left: 2px; gap: 1px; max-width: calc(100cqw - 42px); } .t-table[data-game=draft] .mx-unit .mx-signs > i { width: 15px; height: 15px; } .t-table[data-game=draft] .mx-unit .mx-signs > .mx-snail { width: 22px; height: 15px; } .t-table[data-game=draft] .mx-unit .mx-signs:has(> :nth-child(2)) > * { width: 14px; height: 14px; } .t-table[data-game=draft] .mx-unit .mx-signs:has(> :nth-child(2)) > .mx-snail { width: 18px; } .t-table[data-game=draft] .mx-unit .mx-signs:has(> :nth-child(3)) > * { width: 11px; height: 11px; } .t-table[data-game=draft] .mx-unit .mx-signs:has(> :nth-child(3)) > .mx-snail { width: 14px; } /* beside the numbers and not under them */
   .mx[data-dress=car][data-fight] { --lane: clamp(10px, calc(38px - var(--n1) * 3.5px), 24px); --small: clamp(.74, calc(.55 + var(--n1) * .05), .95); } /* in a fight of many the lanes stand closer, and who stays at home is large enough for its name */
   .t-table[data-game=draft] .mx-backs > .mx-back:has([data-won]) { width: 31px; margin: 18px 0 0 10px; } /* the card of theirs that you know: whole within their strip, for under it a creature stands */
-  /* The counters lie at the foot, between the signs and the numbers: on the name they covered half of it. */
-  .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in:not(:has(> .mx-damage)) > .mx-counters { top: auto; bottom: 2px; right: 43px; min-width: 17px; padding: .12em .2em; font-size: 13px; }
-  .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in:has(> .mx-counters) > .mx-signs { max-width: calc(100cqw - 64px); } .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in:has(> .mx-counters) > .mx-signs:has(> :nth-child(2)) > * { width: 11px; height: 11px; }
+  /* The name above, the signs and the numbers at the foot, and between them, over the numbers, the counters and the damage: at the foot the counters lay on the power as soon as it had two
+     digits, and the damage on the signs (four points of one player, 2026-12-29). */
+  .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in > .mx-counters { top: auto; bottom: 23px; right: 2px; min-width: 16px; padding: .1em .2em; font-size: 12px; z-index: 2; }
+  .t-table[data-game=draft] .mx .mx-unit > .mx-damage, .t-table[data-game=draft] .mx .mx-unit .mx-damage { left: auto; right: 2px; bottom: 23px; z-index: 2; } .t-table[data-game=draft] .mx .mx-unit:has(.mx-counters) .mx-damage { right: 21px; }
+  .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in > .mx-signs { max-width: none; } .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in > .mx-signs:has(> :nth-child(3)) { gap: 0; } .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in > .mx-signs:has(> :nth-child(3)) > * { width: 10.5px; height: 10.5px; }
   /* Beside the buttons your lands stand closer together, and end before them: a finger on the fourth land sent everybody to attack (2026-12-29). */
   [data-dress=car]:has(.mx-beside > :nth-child(2)) .mx-near .mx-horizon { --lw: calc(140px / max(8, var(--n)) - 2px); justify-content: flex-start; margin-left: 6px; gap: 2px; }
   /* "All attack" and "End turn" lie on the strip between your lands and your piles: over the big button they covered creatures of yours. */
   [data-dress=car] .mx-beside:not(:has(.mx-new-hand)) { position: absolute; right: 246px; bottom: 90px; flex-wrap: nowrap; gap: 4px; } [data-dress=car] .mx-beside:not(:has(.mx-new-hand)) > * { flex: none; min-height: 34px; padding: 0 8px; font-size: 13px; } [data-dress=car]:has([data-held]) .mx-beside { display: none; }
+  .mx-again { --w: 58px; left: 8px; bottom: 6px; } .mx-again .mx-face-cost { font-size: .8em; } /* under your life and your lamp, and not on them */
+  .mx-comes b { padding: .2em 0; font-size: max(7.5px, calc(var(--w) * .085)); letter-spacing: -.02em; }
   .mx-stack { width: 150px; top: 38cqh; } .mx-ability { font-size: 11.5px; line-height: 1.15; } .mx-ability .t-painting { height: 40px; } /* whole, and clear of Undo */
   /* What is asked about the table lies over your hand, which has nothing to do just then: over the cloth it covered creatures of yours, and what waits to happen. */
   [data-dress=car]:not(:has(.t-hand-card[data-can=spot])) .mx-asked:not(.mx-ends, [data-kind=mulligan]) { left: 14px; right: auto; bottom: 10px; max-width: calc(100cqw - 264px); --mx-from: 0 18px; }
@@ -159,6 +163,18 @@
 [data-dress=car][data-lost=foe] .mx-horizon[data-who=foe] .dr-shutter, [data-dress=car][data-lost=you] .mx-horizon[data-who=you] .dr-shutter { transform: none; transition: transform .16s calc(.5s + var(--at, 0) * 70ms) cubic-bezier(.5, 0, 1, 1); }
 .mx-horizon > :nth-child(2) { --at: 1; } .mx-horizon > :nth-child(3) { --at: 2; } .mx-horizon > :nth-child(4) { --at: 3; } .mx-horizon > :nth-child(5) { --at: 4; } .mx-horizon > :nth-child(6) { --at: 5; } .mx-horizon > :nth-child(n+7) { --at: 6; }
 [data-dress=car][data-lost=foe] .mx-player[data-who=foe] .dr-die:not([data-broken]), [data-dress=car][data-lost=you] .mx-player[data-who=you] .dr-die:not([data-broken]) { animation: dr-tips .7s .12s cubic-bezier(.3, 0, .4, 1) both; }
+/* A Vehicle says its name however small it lies: nothing else does while it is no creature. */
+@container (max-width: 54px) { .t-table[data-game=draft] .mx .mx-other:has(.mx-once) > .mx-unit-in > .mx-name { display: block; padding-bottom: 0; } .t-table[data-game=draft] .mx .mx-other:has(.mx-once) .mx-snail { top: auto; bottom: 20px; left: 2px; } }
+/* On a full table at a desk the cards are as small as that too: the name goes above, where nothing stands beside it. */
+@media (min-width: 701px) and (min-height: 501px) { @container (max-width: 148px) {
+  .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in > .mx-name { top: 0; bottom: auto; padding: .3em .45em 1em; background: linear-gradient(rgb(16 14 40 / .84) 45%, transparent); font-size: clamp(11px, calc(170cqw / var(--chars, 16)), 14px); white-space: normal; } .t-table[data-game=draft] .mx .mx-unit > .mx-unit-in > .mx-signs { top: auto; bottom: 4px; left: 4px; }
+} }
+/* Five colours of mana end before the first window. */
+[data-dress=car] .mx-mana:has(> .mx-pip:nth-of-type(4)) { gap: 1px; } [data-dress=car] .mx-mana:has(> .mx-pip:nth-of-type(4)) .mx-pip { font-size: 13px; }
+/* What lies on a creature of theirs looks out at its lower edge: above, it was under the edge of the table. */
+[data-dress=car] .mx-row[data-who=foe] .mx-under { top: auto; bottom: calc(var(--w) * -.17); align-items: flex-end; } [data-dress=car] .mx-under > [data-can=use] { box-shadow: 0 0 0 2.5px var(--t-can); border-radius: 5px; filter: none; }
+/* With five of yours in a row what waits for your answer stands beside their row: beside yours it lay on the last of them. */
+@media (min-width: 701px) and (min-height: 501px) { [data-dress=car]:has(.mx-row[data-who=you] > :nth-child(5)):not(:has(.mx-row[data-who=foe] > :nth-child(5))) .mx-stack:not([data-left]) { top: 27cqh; } }
 /* What they play is held up at the right, under the hand it comes out of and beside the end of their row, where it will stand: clear of both lives and of the buttons. */
 @media (min-width: 700px) { .t-table[data-game=draft] .t-announce-card { left: auto; right: 12px; top: calc(var(--t-strip) + 11vh); } }
 @keyframes dr-tips { 30% { transform: translateY(-20px) rotate(-24deg); } 62% { transform: translateY(5px) rotate(64deg); } 80% { transform: translateY(0) rotate(52deg); } 100% { transform: translateY(3px) rotate(58deg); } }
@@ -176,6 +192,9 @@
 /* What was read and goes back to its place goes as it was read: its painting and its name. */
 .t-table[data-game=draft] .t-goes-on .mx-face[data-usual] { aspect-ratio: 488 / 422; min-height: 0; overflow: clip; border-radius: 12px; } .t-table[data-game=draft] .t-goes-on .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
 /* The line to what it is aimed at comes out from under the card and does not cross its words. */
+@media (max-width: 700px), (max-height: 500px) { /* the whole printed card beside its words: the half without them stood there empty */
+  .t-table[data-game=draft] .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { min-height: 156px; } .t-table[data-game=draft] .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { clip-path: none; } .t-table[data-game=draft] .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-face-pt { display: none; }
+}
 .t-table[data-game=draft]:has(.t-announce-card) .t-line:not([data-quiet]) { z-index: 47; }
 
 /* each sign in the middle of a sentence: the wiki (`manual.tsx`) */
@@ -194,5 +213,9 @@
 .dc-told-snail svg { width: 38px; height: 26px; }
 .dc-told-tick { width: 26px; height: 26px; border-radius: 50%; background: var(--t-aim, #d5302c); color: #fff; } .dc-told-tick svg { width: 16px; height: 16px; } .dc-told-tick[data-of=gone] { background: var(--mx-ink); }
 .dc-told-crossed { width: 28px; height: 28px; border-radius: 50%; background: var(--t-bad, #c22a25); color: #fff; box-shadow: 0 0 0 2px var(--mx-ink); } .dc-told-crossed svg { width: 58%; }
-/* Over where it would lie the card is small, or it covers the creature that is shown standing there (2026-12-24). */
-.t-table[data-game=draft] .t-held[data-aimed] .t-held-card { scale: .5; transition: scale .16s; }
+/* Over where it would lie the card is a little smaller and hangs over the pointer, so that the creature shown standing there is seen (2026-12-24: it covered it; 2026-12-29: at half its size it was a stamp). */
+.t-table[data-game=draft] .t-held[data-aimed] .t-held-card { scale: .82; translate: 0 -26%; transition: scale .16s, translate .16s; } .t-table[data-game=draft] .t-held[data-aimed][data-from=table] .t-held-card { scale: .72; translate: 0 26%; } /* toward your own side: over the pointer it lay on the numbers one is weighing */
+@media (max-width: 700px), (max-height: 500px) { .t-table[data-game=draft] .t-held[data-aimed]:not([data-from=table]) .t-held-card { scale: .62; translate: 0 16%; } } /* over a finger it hangs already: higher it left the window */
+.t-table[data-game=draft] .t-held[data-falls] .t-held-card { translate: none; }
+/* Whoever is pulled out of the row is not there meanwhile. */
+.t-table[data-game=draft] .mx-row .mx-unit[data-carried] > .mx-unit-in { opacity: .28; filter: grayscale(.7); transition: opacity .12s; }

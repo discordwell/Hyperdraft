@@ -7,7 +7,7 @@ import { signOf } from './signs';
 import { MARKS, type Card, type KinBoard, type Need, type Told } from './types';
 
 /** Said at the question who comes to the front as well: cards speak of it, and nothing on the table told what it costs (2026-12-27). */
-export const STEP = 'Once a turn the one in front may step back, and one from the bench comes forward. It loses its newest lights by that: a small one none, a grown one 1, a vast one 2.';
+export const STEP = 'Once a turn the one in front changes places with one from the bench. A grown one leaves its newest light behind by that, a vast one two.';
 export const TERMS: Readonly<Record<string, string>> = {
   feed: 'Burn a card from your hand, or a ghost from either side, at a creature: its lights stay in that creature.',
   grow: 'A creature that holds all the lights a shadow wants can step into it. Not in the turn it came, and once a turn.',
@@ -19,6 +19,7 @@ export const TERMS: Readonly<Record<string, string>> = {
   held: 'It cannot step back on its next turn.',
   burns: 'It takes this much at the end of its own turn, and one less each turn after that, until it leaves the front.',
   guard: 'It takes this much less from each attack until its next turn.',
+  light: 'What a fed card leaves in a creature: a sign in one of its cups. Forms and attacks ask for them.', lights: 'What fed cards leave in a creature: the signs in its cups. Forms and attacks ask for them.',
 };
 
 /** "2 ember, 1 of any", which `signs` draws. */
@@ -101,7 +102,7 @@ const VERBS: Record<string, string> = { Lay: 'lays', Feed: 'feeds', Play: 'plays
 export function tell(step: Step<KinBoard>, before: KinBoard): string {
   const name = (id: string | null) => (id ? before.cards[id]?.name ?? step.board.cards[id]?.name ?? 'a card' : 'a card');
   // A move is worded for the side that makes it: "their" is whoever it plays against, and in a move of the foe's that is the reader.
-  const said = step.label.replace(/ \(copy \d+\)/g, '');
+  const said = step.label.replace(/ \(copy \d+\)/g, '').replace(/\(((?:\d+ )?(?:ember|rain|leaf|sun|moon)(?:(?:, | and )(?:\d+ )?(?:ember|rain|leaf|sun|moon))*)\)/g, (_, all: string) => `(${all.split(/, | and /).map((l) => (/^\d/.test(l) ? l : `1 ${l}`)).join(', ')})`); // drawn, all of them or none
   const label = step.by === 'foe' ? said.replace(/\btheir\b/g, 'your') : said;
   if (step.kind === 'end_turn') return 'ends the turn';
   if (step.kind === 'grow') {

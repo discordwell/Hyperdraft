@@ -96,10 +96,14 @@ export function useTold<T extends HTMLElement>(touched = true): Told<T> {
   };
 }
 
-/** Under its mark, or over it where the page ends, and inside the page (on a phone it was cut off after "Won on R", 2026-12-27). */
+/** Under its mark, or over it where the page ends, and inside the page (on a phone it was cut off after "Won on R", 2026-12-27). At a door it stands before
+ * its mark where it would lie on the name of the game ("Cat" was left of "Cats", 2026-12-29). */
 function beside(el: HTMLElement | null, at: Element): void {
   if (!el) return;
   const mark = at.getBoundingClientRect(), { width, height } = el.getBoundingClientRect(), { clientWidth: wide, clientHeight: high } = document.documentElement;
-  el.style.left = `${Math.max(8, Math.min(wide - 8 - width, mark.left))}px`;
-  el.style.top = `${mark.bottom + 8 + height > high - 8 ? mark.top - 8 - height : mark.bottom + 8}px`;
+  let left = Math.max(8, Math.min(wide - 8 - width, mark.left)), top = mark.bottom + 8 + height > high - 8 ? mark.top - 8 - height : mark.bottom + 8;
+  const name = document.querySelector('.t-door-head > h1')?.getBoundingClientRect(), before = mark.left - 8 - width;
+  if (name && before >= 8 && left < name.right && left + width > name.left && top < name.bottom && top + height > name.top) [left, top] = [before, Math.max(4, mark.top + (mark.height - height) / 2)];
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
 }

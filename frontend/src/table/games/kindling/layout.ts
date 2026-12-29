@@ -53,10 +53,10 @@ export interface Plan {
   under: { heart: number; cups: number; apart: number };
   /** Where one feeds, when a card can also be played on the creature: so far over its feet, so far under them, so wide. In front it ends above the hand: what is let go over the hand goes back into it. */
   part: { front: readonly [number, number, number]; bench: readonly [number, number, number] };
+  /** So wide is the body of one of the vast for what is played on the wall: past that its wings are the wall. */
+  belly: number;
   /** The seal of a card that is played on one: how large in front and on the bench, and how far over its head. One of the vast has it beside its shoulder. */
   seal: { front: number; bench: number; over: number };
-  /** The word for what letting go does: over the creature and under its cups on the bench, and over the feet in front. */
-  verb: readonly [number, number];
   place: Point;
   /** The foot of the question who comes to the front: it stands on the empty place it asks about. Over the shadows it lay on the cups one was to compare (2026-12-24). */
   asks: Point;
@@ -68,7 +68,7 @@ export interface Plan {
 
 export const DESK: Plan = {
   wide: true, w: 1728, h: 894, wax: 19, num: { front: 72, bench: 41 }, cup: { front: 40, bench: 23, least: 18, room: { front: 212, bench: 94 } }, sign: { front: 34, bench: 24 },
-  ring: { front: 150, bench: 47 }, heart: [150, 14], paw: [150, 10], cups: [0, 20], under: { heart: 26, cups: 52, apart: 21 }, part: { front: [76, 66, 300], bench: [22, 84, 106] }, seal: { front: 78, bench: 62, over: 40 }, verb: [16, 40], place: [864, 102], asks: [622, 640], frame: 56, widest: { shadows: 440, aside: 172, read: 226 },
+  ring: { front: 150, bench: 47 }, heart: [150, 14], paw: [150, 10], cups: [0, 20], under: { heart: 26, cups: 52, apart: 21 }, part: { front: [76, 66, 300], bench: [22, 84, 106] }, belly: 340, seal: { front: 78, bench: 62, over: 40 }, place: [864, 102], asks: [622, 640], frame: 56, widest: { shadows: 440, aside: 172, read: 226 },
   half: {
     you: {
       edge: 552, faces: 1, front: [622, 630], bench: (i) => [72 + i * 101, 656], tall: { small: 270, grown: 350, vast: 560 }, small: { small: 122, grown: 146, vast: 164 },
@@ -83,7 +83,7 @@ export const DESK: Plan = {
 
 const PHONE: Plan = {
   wide: false, w: 390, h: 804, wax: 9.5, num: { front: 35, bench: 22.4 }, cup: { front: 18, bench: 14, least: 11, room: { front: 84, bench: 39 } }, sign: { front: 17, bench: 13 },
-  ring: { front: 70, bench: 19 }, heart: [69, 16], paw: [64, 14], cups: [0, 18], under: { heart: 13, cups: 27.4, apart: 10.1 }, part: { front: [40, 44, 138], bench: [12, 54, 41] }, seal: { front: 42, bench: 36, over: 20 }, verb: [9, 18], place: [358, 64], asks: [122, 580], frame: 21, widest: { shadows: 196, aside: 70, read: 70 },
+  ring: { front: 70, bench: 19 }, heart: [69, 16], paw: [64, 14], cups: [0, 18], under: { heart: 13, cups: 27.4, apart: 10.1 }, part: { front: [40, 44, 138], bench: [12, 54, 41] }, belly: 140, seal: { front: 42, bench: 36, over: 20 }, place: [358, 64], asks: [122, 580], frame: 21, widest: { shadows: 196, aside: 70, read: 70 },
   half: {
     you: {
       edge: 520, faces: 1, front: [122, 578], bench: (i) => [242 + i * 40.5, 570], tall: { small: 118, grown: 150, vast: 226 }, small: { small: 50, grown: 58, vast: 64 },

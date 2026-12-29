@@ -47,7 +47,7 @@ function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: 
     const hard = Math.min(1, -by / 2400);
     if (by && told) {
       if (by > 0) say('heal');
-      else if (side === 'you') say('hurt', { gain: (hard - 1) * 9, pan: -0.4 });
+      else if (side === 'you') say('hurt', { gain: (hard - 1) * 6, pan: -0.4 });
       if (!life && !(table.beats[table.beats.length - 2] as { rams?: boolean } | undefined)?.rams) say('slam', { gain: side === 'you' ? -4 : 0, pan: -0.5 }); // one that rams it is heard by itself
       else if (life && Math.abs(by) >= 300) say('counts', { after: 0.06, pan: -0.5 });
     }

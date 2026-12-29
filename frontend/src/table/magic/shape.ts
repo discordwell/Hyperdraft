@@ -43,6 +43,8 @@ export interface Card {
   /** In exile: who holds it there for as long as they stand, by name; or the step it waits for to come back ("end"). */
   held_by?: string;
   returns?: string;
+  /** You may play it for nothing, until this turn ends. */
+  free?: boolean;
   /** Borrowed: until this turn ends ("end"), or for as long as the card of that name is on the table. */
   lent?: string;
   modes?: string[];
@@ -123,6 +125,8 @@ export interface Item {
   text: string;
   targets: string[];
   x: number | null;
+  /** Its painting, where its card is not on the board (what a card left to happen later). */
+  art?: string;
 }
 
 export interface MagicBoard extends Board {

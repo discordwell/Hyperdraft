@@ -9,7 +9,7 @@ import type { Move, Step, Who } from '../../types';
 import { Asked, modeName, pickWord, wordOf } from './Asked';
 import { beat } from './beat';
 import { Choice, useChosen } from './chosen';
-import { BEAD_MS, COMMON_MS, DOWN_MS, ENDS_MS, cameOutOf, energyCame, growsFor, seenFor } from './arrive';
+import { BEAD_MS, COMMON_MS, DOWN_MS, ENDS_MS, begunFor, cameOutOf, energyCame, growsFor, seenFor } from './arrive';
 import { Ending } from './Ending';
 import { HeldUp } from './Evolve';
 import { Cheer, Fx } from './Fx';
@@ -51,7 +51,7 @@ function Face({ card, size }: FaceProps<Card>) {
 /** Six cards face down: whoever takes their last one wins. A previewed Knock Out lifts the ones it would take. */
 function Prizes({ who, side }: { who: Who; side: Side }) {
   const { bind, preview, board, laid, laying } = usePlay<PokemonBoard>();
-  const left = board.turn ? side.prizes_left : 0;
+  const left = board.turn ? side.prizes_left : 0, [begins] = useState(!left); // it was there before they were laid out
   const [isNew] = useState(() => !introSeen('pokemon')); // nobody has taught it: neither the lesson nor a match before. It is said until the first turn of one's own is over
   const early = board.turn < 2 || (board.turn === 2 && board.whose_turn === 'you');
   useEffect(() => { if (board.turn) markIntro('pokemon'); }, [board.turn]);
@@ -62,7 +62,7 @@ function Prizes({ who, side }: { who: Who; side: Side }) {
     <div className="pk-prizes" data-who={who} ref={bind(`pk:prizes:${who}`)} aria-label={`${who === 'you' ? 'Your' : 'Their'} Prize cards: ${left}`}
       data-say={who === 'you' ? 'You take one for each Pokémon of theirs that is Knocked Out, two for a Pokémon ex. Take your last one and you win.' + knows : 'They take one for each Pokémon of yours that is Knocked Out, two for a Pokémon ex. They take the last one and they win.'}>
       {Array.from({ length: PRIZES }, (_, i) => (
-        <span key={i} data-left={i < left ? '' : undefined} data-goes={i < left && i >= left - goes ? '' : undefined}>{i < left && <Back />}</span>
+        <span key={i} data-left={i < left ? '' : undefined} data-goes={i < left && i >= left - goes ? '' : undefined} data-laid={begins ? '' : undefined} style={{ '--i': i } as CSSProperties}>{i < left && <Back />}</span>
       ))}
       {board.turn > 0 && <b>{left}</b>}
       {who === 'you' && isNew && early && <em>One for each Knock Out, two for an ex. Six win</em>}
@@ -424,7 +424,7 @@ export default defineGame<PokemonBoard>({
   // What their card or Ability asks them is one deed with it, and so is one Ability used again and again (Psychic Embrace). Your blow has its time all the same.
   goesOn: (step, last) => (step.by === 'foe' && last.by === 'foe' && ((/^(pick|part|stop)$/.test(step.kind) && /^(play|ability|stadium|pick|part)$/.test(last.kind)) || (step.kind === 'ability' && last.kind === 'ability' && step.source === last.source)) ? true : undefined),
   // An evolution is seen to its end; who comes to the front has come there; and Energy lies on its Pokémon before that one attacks with it.
-  leaves: (step, before, next) => Math.max(rolls(step.n, step.board) * (COMMON_MS / PACES[readPace()]), growsFor(before, step.board, step, !next || next.kind === 'turn'), seenFor(before, step.board, step, next), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
+  leaves: (step, before, next) => Math.max(rolls(step.n, step.board) * (COMMON_MS / PACES[readPace()]), growsFor(before, step.board, step, !next || next.kind === 'turn'), seenFor(before, step.board, step, next), still() ? 0 : begunFor(before, step.board), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
   outOf: (id, _step, before, now) => cameOutOf(id, before, now),
   they: true,
   TurnSign: Turn,

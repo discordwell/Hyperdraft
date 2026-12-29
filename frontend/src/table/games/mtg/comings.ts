@@ -90,6 +90,14 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     const creatures = new Set([...board.you.creatures, ...board.foe.creatures]), lands = new Set([...board.you.lands, ...board.foe.lands]), before = was.current, n = step?.n ?? 0;
     was.current = { n, creatures, lands, others: new Set([...board.you.others, ...board.foe.others]), active: board.active, board };
     const home = own.current?.getBoundingClientRect(), table = own.current?.parentElement;
+    // Taken back, the thread runs the other way: who is there again is woven from the head down, in a breath (a filmer, 2026-12-29: from one picture to the next, and without a sound).
+    if (before && !lookingBack && step?.undoes != null && before.board !== board) {
+      say('unsew');
+      if (!still()) for (const id of [...creatures, ...lands]) {
+        const thing = before.creatures.has(id) || before.lands.has(id) ? null : el(`thing:${id}`), on = thing?.querySelector<HTMLElement>('.ty-on, svg');
+        on?.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 260, easing: `steps(${ROWS})` });
+      }
+    }
     if (!before || lookingBack || n < before.n || step?.undoes != null || !home || !table) return;
     const spells = up.current.hung;
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6;
@@ -316,6 +324,7 @@ export function opens(thing: HTMLElement, after: number, bits: Bits | null, tabl
 
 /** The trees give: two at most of those `where` says, or all with what flies, which rises and sinks. */
 function sways(table: Element, where: ((r: DOMRect) => boolean) | null, after: number, by: number): void {
+  if (typeof table.animate !== 'function') return;
   const all = [...table.querySelectorAll<HTMLElement>('.ty-tree')], trees = where ? all.filter((t) => where(t.getBoundingClientRect())).slice(0, 2) : all;
   const lasts = where ? 900 : 2600;
   trees.forEach((t, i) => t.animate([{ transform: 'none' }, { transform: `rotate(${by}deg)`, offset: 0.22 }, { transform: `rotate(${-by * 0.7}deg)`, offset: 0.52 }, { transform: `rotate(${by * 0.3}deg)`, offset: 0.78 }, { transform: 'none' }], { duration: lasts, delay: after + i * 170, easing: 'ease-in-out' }));
