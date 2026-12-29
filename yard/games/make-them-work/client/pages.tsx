@@ -24,7 +24,7 @@ import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { FRIDGE } from "../content/index.ts";
-import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
+import { CITIES, DAYS, HOURS, cityOf, hourOf, moreOf } from "../content/cities.ts";
 import { GEAR, slotOf, wornOf } from "../content/gear.ts";
 import { ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
@@ -123,7 +123,7 @@ type Signs = Parameters<typeof CityPlan>[0]["signs"];
 /** What stands at each stop: its hour, and who or what it is. */
 const signsOf = (o: NonNullable<Model["obs"]>): Signs => (id) => {
   const s = o.chart.stops.find((x) => x.id === id)!, group = s.kind === "boss" ? o.chart.boss : s.group;
-  return { hour: HOURS[o.act - 1]?.[s.row] ?? "", what: group === undefined ? STOPS[s.kind as keyof typeof STOPS].name : (GROUP_NAMES[group] ?? ""), bus: moreOf(s)?.bus === true };
+  return { hour: hourOf(o.act, s), what: group === undefined ? STOPS[s.kind as keyof typeof STOPS].name : (GROUP_NAMES[group] ?? ""), bus: moreOf(s)?.bus === true };
 };
 /** The stops with a lawn that is mown. */
 const mownOf = (o: NonNullable<Model["obs"]>): readonly string[] => signedAt(o).map((s) => s.id);
