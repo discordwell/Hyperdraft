@@ -36,11 +36,13 @@ export interface HandProps {
   /** Its cards lie beside each other with nothing behind them (balloons, tokens): the one that is read under a mouse stands over the row, which stays as it is. Standing in
    *  the row it pushed the next one onto the one after it, and two names could not be read (Finance, 2026-12-29). */
   above?: boolean;
+  /** Nothing makes room for one that comes up: they have gaps between them, and stay where they are read (Magic's first hand). */
+  fixed?: boolean;
   /** What is drawn on each card. Default: the game's `Face`. */
   children?: (card: Shown) => ReactNode;
 }
 
-export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = false, without, alike, above = false, children }: HandProps) {
+export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = false, without, alike, above = false, fixed = false, children }: HandProps) {
   const play = usePlay();
   const box = useRef<HTMLDivElement | null>(null);
   const { bind } = play;
@@ -88,7 +90,7 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = fals
       <span className="t-hand-gauge" aria-hidden><i className="t-read-gauge" /></span>
       {cards.map((c, i) => {
         const long = lies[n - 1] - lies[0], turn = long ? (lies[i] / long) * spread : 0;
-        const x = way ? way.at[i] : lies[i] + (out < 0 || i === out ? makesRoom(i, up, size.card) : (i < out ? 0.5 : -0.5) * left);
+        const x = way ? way.at[i] : lies[i] + (out < 0 || i === out ? (fixed ? 0 : makesRoom(i, up, size.card)) : (i < out ? 0.5 : -0.5) * left);
         return (
           <Thing
             key={c.id} id={c.id} ghost={c.ghost} className="t-hand-card"
