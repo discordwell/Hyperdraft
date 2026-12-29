@@ -94,6 +94,7 @@ export function heardIn({ ev, fight }: Shown, far: number): readonly Beat[] {
       case "tired": return e.n > 0 ? add(t, 1, e.n, e.left) : undefined;
       case "sleep": return ev[i - 1]?.t === "sleep" ? undefined : put(t, { sound: "burned.out", gain: -4 });
       case "poach": return put(t, { sound: "chair" });
+      case "seat": return put(t, { sound: "chair", gain: -4 });
       case "join": return put(t, { sound: "week.full", gain: -3 }, { sound: "signs", after: 180, gain: night ? -3 : 0 });
       case "full": return put(t, ...(night ? [{ sound: "ot.executive" as const }] : []), { sound: "week.full" });
       case "theirs": return night ? undefined : put(t, { sound: "turn.ends" });

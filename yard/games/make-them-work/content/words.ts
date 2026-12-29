@@ -162,9 +162,11 @@ export const MENTORS = ["You have to meet my mentor. I'll make an intro.", "My m
  * mowing his lawn." The first page is the same room on a Saturday at seven in the morning, with one mower outside.
  */
 export const ENDINGS = {
-  won: { title: "Saturday, 11:40", says: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming himself mowing ${HERO}'s lawn.`, father: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming his father mowing ${HERO}'s lawn.` },
+  won: { title: "Saturday, 11:40" },
   lost: { title: "\"Fine. I'll download the app.\"", says: "It is five in the morning, and he is up." },
 } as const;
+/** Under the last picture, which is the first one again: on that morning it was Bryce, and his own lawn (the owner, 2026-12-29). */
+export const mowsNow = (boss: string, many: boolean): string => `${boss} ${many ? "are" : "is"} mowing your lawn.`;
 /** What a won run came to: how many signed, and its biggest evening. The days of the fights stay in the fights, for the story takes one week. */
 export const wonBy = (signed: number, hard: boolean, biggest: number): string => `You have won${hard ? " on Hard" : ""}. ${signed} of them signed.${biggest > 0 ? ` In one evening they did ${biggest.toLocaleString("en-US")} hours of your work.` : ""}`;
 /** How far a lost run came: which city, and how many had signed. */
