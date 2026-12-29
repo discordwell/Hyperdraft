@@ -34,8 +34,6 @@ export type Own = {
   readonly flames?: Points;
   /** Something as tall as the sky goes by in its haze now and then. */
   readonly giant?: boolean;
-  /** Its act's mist lies before the far country. */
-  readonly mist?: boolean;
   /** Snow falls. */
   readonly snow?: boolean;
   /** Its near country reaches the top of the window, however high that is: a roof stands on it. */
@@ -59,7 +57,7 @@ export function landFiles(land: LandId, from: Readonly<Record<string, string>> =
     : {
         ...Object.fromEntries([...Object.keys(mine.strips), "things"].map((key) => [key, `${land}-${key}`])),
         track: `${mine.track}-track`,
-        ...Object.fromEntries(["side-track", "line", "sheet", ...(mine.mist === true ? ["mist"] : [])].map((key) => [key, `${act}-${key}`])),
+        ...Object.fromEntries(["side-track", "line", "sheet"].map((key) => [key, `${act}-${key}`])),
         ...(mine.track === 3 ? { gorge: "3-gorge", rim: "3-rim" } : {}),
       };
   const out: Record<string, string> = {};
