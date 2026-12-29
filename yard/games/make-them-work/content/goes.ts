@@ -15,7 +15,7 @@ import type { Mine } from "./index.ts";
 import { words } from "./words.ts";
 
 /** `row`: somebody more in it, `signs`: somebody who signs; `steps`: the highest is higher, `ups`: anybody goes up; `hours`, `shrugs`: a card of his hands some over, or shrugs. */
-type What = "emails" | "calls" | "cans" | "rivals" | "steps" | "ups" | "doug" | "row" | "signs" | "work" | "sleeps" | "hours" | "shrugs";
+type What = "emails" | "calls" | "cans" | "rivals" | "steps" | "ups" | "doug" | "row" | "signs" | "work" | "sleeps" | "drinks" | "hours" | "shrugs";
 type Any = Use & { readonly v: string; readonly n?: number };
 type Said = readonly (readonly [says: RegExp, ...what: What[]])[];
 
@@ -30,12 +30,12 @@ const told = (kinds: readonly string[], of: "makes" | "reads", text: string): Wh
 
 /** What stands in the sentences besides, and the verbs do not say. */
 const MAKES: Readonly<Record<string, readonly What[]>> = {
-  works: ["work"], last: ["work"], sip: ["work"], highest: ["work"], everybody: ["work"], rivalsWork: ["work"], sleepwalk: ["work"], intern: ["work"], options: ["work"], party: ["work"], bySteps: ["work"],
+  works: ["work"], last: ["work"], sip: ["work", "drinks"], cake: ["drinks"], highest: ["work"], everybody: ["work"], rivalsWork: ["work"], sleepwalk: ["work"], intern: ["work"], options: ["work"], party: ["work"], bySteps: ["work"],
   call: ["work", "calls"], same: ["ups"], titles: ["doug"], dayOff: ["sleeps"], cooler: ["cans"], welcome: ["cans"], ready: ["shrugs"],
   hand: ["hours"], hands: ["hours"], perEmail: ["hours"], handCans: ["hours"], handSteps: ["hours"], shrug: ["shrugs"], shrugEmails: ["shrugs"], shrugSteps: ["shrugs"], shrugSleep: ["shrugs"],
 };
 const READS: Readonly<Record<string, readonly What[]>> = {
-  copier: ["work"], options: ["ups"], bySteps: ["ups"], emailSteps: ["ups"], shrugSleep: ["sleeps"], sleepwalk: ["sleeps"], wake: ["sleeps"], welcome: ["signs"], comfy: ["doug"], louder: ["hours"], thicker: ["shrugs"],
+  copier: ["work"], openbar: ["drinks"], options: ["ups"], bySteps: ["ups"], emailSteps: ["ups"], shrugSleep: ["sleeps"], sleepwalk: ["sleeps"], wake: ["sleeps"], welcome: ["signs"], comfy: ["doug"], louder: ["hours"], thicker: ["shrugs"],
 };
 /** What somebody in his row makes and counts each time they work, as their sentence says it (fight/says.ts `jobOf`). */
 const JOBS: Readonly<Partial<Record<Does, readonly [makes: readonly What[], reads: readonly What[]]>>> = {

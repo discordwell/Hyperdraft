@@ -484,6 +484,11 @@ function make(f: Fight, by: number, what: keyof Table, n: number, ev: Log): void
   f.desk[0][what] += n;
   ev?.push({ t: "make", side: 0, by, what, n });
 }
+/** One of his row drinks so many cans, whoever handed them out: with Open Bar out he writes an email for each. */
+function drink(f: Fight, m: Man, n: number, ev: Log): void {
+  m.cans -= n;
+  if (f.stands.bar > 0 && n > 0) make(f, m.id, "emails", f.stands.bar * n, ev);
+}
 /** Everybody in his row works once, from left to right; `paid`: for a can. Whoever signs meanwhile sits down at its end and works along, and an Intern may leave the row for it, so nobody is counted by their place. */
 function round(f: Fight, ev: Log, paid: boolean): boolean {
   let any = false;
@@ -493,9 +498,8 @@ function round(f: Fight, ev: Log, paid: boolean): boolean {
     if (m.asleep || (m.who === ME && f.sits)) continue;
     if (paid) {
       if (m.cans < 1) continue;
-      m.cans--;
       ev?.push({ t: "pay", id: m.id });
-      if (f.stands.bar > 0) make(f, m.id, "emails", f.stands.bar, ev);
+      drink(f, m, 1, ev);
     }
     any = true;
     work(f, 0, m, ev);
@@ -660,7 +664,7 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
     },
     sip(times) {
       const m = mine(a);
-      m.cans--;
+      drink(f, m, 1, ev);
       again(m, times);
     },
     wake() {
@@ -727,7 +731,7 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
     worksBySteps: () => ((m) => again(m, m.step))(mine(a)),
     cake(every) {
       const m = f.crew.reduce((x, y) => (y.cans > x.cans ? y : x)), n = Math.floor(m.cans / every);
-      m.cans = 0;
+      drink(f, m, m.cans, ev);
       up(f, m, n, ev);
     },
     rivalsHand(n) {

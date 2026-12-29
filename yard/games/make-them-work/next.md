@@ -49,9 +49,9 @@ and whoever sits can be sent home. The best row comes down to 73 and stands leve
 6. What is not crossed out in `hands.md` besides these is small.
 7. The small number on whatever is on offer, how many of his cards interact with it (BRIEF 5.237), goes by the verbs since 29 December (`content/goes.ts`): what
    a verb makes and what it counts, and only where its sentence names it, so that Referral Bonus and the five plain pieces of clothing tell nothing. What he
-   wears and whoever sits on his chairs count with the cards, and whoever may come along has the number too. Open: **Open Bar says "Whenever somebody drinks a
-   can, he also writes an email", and nobody writes one for the can of One More Thing or of Birthday Cake,** which are drunk by their own words (`fight/rules.ts`:
-   only the night's cans do). Either the rule or the sentence is wrong; until that is decided the number leaves the two out.
+   wears and whoever sits on his chairs count with the cards, and whoever may come along has the number too. With **Open Bar** out every can that is drunk is an email since the same day, those of One More Thing
+   and Birthday Cake too, as the card says (`fight/rules.ts` `drink`). Counted on 90 starts, that bundle in the deck from the beginning, before and after: 16
+   and 17 of 100 won on Hard, 22 and 27 on Regular, and 22 and 33 with no card added.
 
 ## What was tried and did not work
 
