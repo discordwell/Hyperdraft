@@ -19,7 +19,7 @@
 .mc :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform-origin: var(--last, 50% 50%); }
 @media (prefers-reduced-motion: no-preference) { .mc[data-last] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: scale(1.12); transition: transform 1.9s cubic-bezier(.12, .7, .2, 1) .17s; } }
 /* of who falls and who struck one sees the figures, and no numbers or signs on them, from the moment the world goes up close to them (29 December 2026) */
-.mc:is([data-last], [data-ends]) :is(.mc-plate, .mc-gives, .mc-hour) { opacity: 0; transition: opacity .15s; }
+.mc:is([data-last], [data-ends]) :is(.mc-plate, .mc-gives, .mc-hour, .mc-foe) { opacity: 0; transition: opacity .15s; }
 .mc:is([data-last], [data-ends]) .mc-body > .t-fate { display: none; }
 /* and on the last page all of the land is seen again, as far down as the words need */
 .mc[data-over] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, 0, .2, 1); }
@@ -185,6 +185,8 @@
 .mc-clock .mc-sign { width: 22px; height: 22px; color: #ffe27a; }
 .mc-fog { background: #dfe6ea; color: var(--ink); text-shadow: none; box-shadow: 0 0 0 2px var(--ink); }
 .mc-fog .mc-sign { color: #5c6478; }
+.mc-turned { display: flex; animation: mc-turned .62s cubic-bezier(.3, 1.4, .5, 1); } /* the hour has changed: its sign says so, and no word over the lanes */
+@keyframes mc-turned { 0% { transform: scale(.2) rotate(-90deg); } 45% { transform: scale(2.1); } 100% { transform: none; } }
 .mc-clock[data-soon] { box-shadow: 0 0 0 2px #ffe27a; color: #ffe27a; }
 .mc-foe { position: absolute; top: 9px; right: 124px; display: flex; align-items: center; gap: 14px; padding: 5px 10px; background: rgb(35 26 51 / .62); }
 .mc-foe .mc-purse { display: contents; }
@@ -308,7 +310,7 @@
 .mc-asked[data-away] { pointer-events: none; animation: mc-fades .4s 9s forwards; }
 @keyframes mc-fades { to { opacity: 0; visibility: hidden; } }
 .mc-asked { position: absolute; z-index: 3; top: 48px; left: 50%; padding: 8px 14px; transform: translateX(-50%); background: var(--ink); font-size: 22px; box-shadow: 0 0 0 2px var(--bone); }
-.t-table:has(.mc) .t-float { font: 400 36px/1 Blockhand, monospace; }
+.t-table:has(.mc) .t-float { font: 400 36px/1 Blockhand, monospace; } .t-table:has(.mc) .t-float[data-of^=stock] { font-size: 24px; }
 
 /* whose turn it is: the light lies on the side that moves, and goes over to the other when the turn does */
 .mc-whose { position: absolute; inset: 0; pointer-events: none; }
@@ -447,6 +449,12 @@
   .mc:not([data-phone]) .mc-body .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
   .mc:not([data-phone]) .mc-body .mc-num .mc-sign { width: 9px; height: 9px; }
   .mc:not([data-phone]) .mc-body[data-crowd=bare] .mc-num { padding: 0 1px; }
+  /* as wide as they are high: the strip is no higher than that, and a third of it was bare stone beside cards nobody could read (29 December 2026) */
+  .mc:not([data-phone]) .mc-hand { --t-card-w: calc(var(--foot) + 1px); }
+  .t-table:has(.mc:not([data-phone])) .t-announce-card { right: 152px; } /* its words lay over their heart and what they hold (29 December 2026) */
+  .t-table:has(.mc:not([data-phone])) .t-announce-words { translate: 0 40px; }
+  .mc:not([data-phone]) .mc-hand.t-hand { height: var(--t-card-w); }
+  .mc:not([data-phone]) .mc-hand :is(.t-hand-card, .mc-card) { aspect-ratio: 1; }
 }
 @media (max-width: 388px) { /* Undo and the diamonds beside each other */
   .mc[data-phone] .mc-foot .mc-purse { grid-template-columns: repeat(5, 26px); gap: 4px; padding-left: 54px; }

@@ -1,5 +1,5 @@
 /** What is drawn by hand in Kindling: the five lights, hearts, paws, cups, candles, matches, the bell and the spool. */
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useId, type CSSProperties, type ReactNode } from 'react';
 import { Skull } from '../../kit/icons';
 import { MARKS, type Mark, type Need } from './types';
 
@@ -29,7 +29,10 @@ export const Bead = ({ of }: { of: Need }) => (
 /** Stands in a text for the mark as it is drawn at a creature. */
 export const signOf = (mark: Mark) => `#${MARKS.indexOf(mark)}#`;
 /** A text with its lights drawn, "2 ember, 1 of any" is three seals, and its marks; and the wiki's signs, "{paw 3}" (`IN_TEXT`). */
-export const signs = (text: string): ReactNode => text.split(/(\d+ (?:ember|rain|leaf|sun|moon|of any)\b,?|#\d#|\{[^{}]+\})/).map((part, i) => {
+/** What stands in brackets, lights and nothing else: they are not torn from their brackets at the end of a line (a new player, 2026-12-29). */
+const HELD = /(\((?:\d+ (?:ember|rain|leaf|sun|moon|of any)\b(?:, | and )?)+\))/;
+export const signs = (text: string): ReactNode => text.split(HELD).map((held, i) => (i % 2 ? <span key={i} className="kin-held">{drawn(held)}</span> : <Fragment key={i}>{drawn(held)}</Fragment>));
+const drawn = (text: string): ReactNode => text.split(/(\d+ (?:ember|rain|leaf|sun|moon|of any)\b,?|#\d#|\{[^{}]+\})/).map((part, i) => {
   if (i % 2 === 0) return part;
   if (part[0] === '{') {
     const [name, ...more] = part.slice(1, -1).split(' '), haunt = Object.keys(HAUNTS).find((h) => h.toLowerCase() === name);
@@ -89,6 +92,15 @@ const PAW = (
     <path d="M50 37C67 37 73 50 83 58C96 68 93 94 73 95C63 95.500 58 93 50 93C42 93 37 95.500 27 95C7 94 4 68 17 58C27 50 33 37 50 37Z" />
   </g>
 );
+/** A match that is not struck yet, as large as a sign: the one on the table is too thin for that. */
+export const MatchSign = () => (
+  <svg viewBox="0 0 100 100" aria-hidden>
+    <path d="M24 90L58 36" stroke="#fbf1d9" strokeWidth="29" strokeLinecap="round" /><circle cx="65" cy="25" r="25" fill="#fbf1d9" />
+    <path d="M24 90L58 36" stroke="#c98f4e" strokeWidth="14" strokeLinecap="round" /><ellipse cx="65" cy="25" rx="14" ry="18" transform="rotate(32 65 25)" fill="#b0303c" />
+  </svg>
+);
+/** The paw alone, without a number. */
+export const PawSign = () => <svg viewBox="0 0 100 100" aria-hidden>{PAW}</svg>;
 /** What an attack takes, over a dot for each light it asks for. */
 export const Paw = ({ children, cost = 0, has = 0 }: { children?: ReactNode; cost?: number; has?: number }) => (
   <span className="kin-num kin-paw" data-short={has < cost ? '' : undefined}>

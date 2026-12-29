@@ -125,8 +125,8 @@
 .cats-ticket:has(> .cats-of) { grid-auto-flow: column; column-gap: .22em; }
 .cats-ticket b { display: flex; align-items: center; gap: .16em; }
 .cats-ticket > .cats-mark { margin: -.1em 0 .16em; }
-.cats-danger { position: absolute; right: calc(100% - .3em); top: -.5em; rotate: -4deg; }
-.cats[data-phone] .cats-danger { right: auto; left: .5em; top: auto; bottom: calc(100% - .3em); } /* beside it is the number */
+.cats-danger { position: absolute; margin-right: calc(var(--nth, 0) * .9em); right: calc(100% - .3em); top: -.5em; rotate: -4deg; }
+.cats[data-phone] .cats-danger { right: auto; margin: 0; left: calc(.5em + var(--nth, 0) * 1.3em); top: auto; bottom: calc(100% - .3em); } /* beside it is the number */
 .cats-danger::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #fbf1da; box-shadow: 0 0 0 2px var(--t-bad), 0 2px 4px rgb(25 15 50 / .4); }
 /* two ends of one trick: two halves of a ticket, torn along the dots */
 .cats-torn { position: relative; z-index: 3; display: flex; }
@@ -400,6 +400,10 @@
 
 /* ---- the match in one picture */
 .cats-story { width: 100%; }
+.cats-story-row { display: flex; border-radius: 10px; background: linear-gradient(rgb(196 63 99 / .08) 50%, rgb(61 102 181 / .1) 50%); }
+.cats-story-row > .cats-story-rounds { flex: 1; min-width: 0; }
+.cats-story-sides { display: grid; place-items: center; width: 30px; }
+.cats-story-sides > span { position: relative; width: 28px; height: 28px; scale: .8; }
 .cats-story-rounds { touch-action: pan-y; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 150px; }
 .cats-story-rounds button { position: relative; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; --long: calc(var(--far) * 34px + 2px); }
 .cats-story-rounds button::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid rgb(58 45 69 / .16); }
@@ -423,7 +427,8 @@
 .cats-story-rounds [data-did=foe] .cats-story-cat { transform-origin: 50% 0; top: calc(50% + 10px); bottom: auto; }
 .cats-story-rounds [data-told]:not([data-way], [data-did]) .cats-story-cat { display: block; bottom: calc(50% + 11px); transform-origin: 50% 100%; } /* it brought neither side anything */
 .cats-story-nil { position: absolute; left: 50%; bottom: calc(50% + 13px); translate: -50% 0; line-height: 0; color: rgb(58 45 69 / .55); }
-.cats-story-rounds [data-told] .cats-story-nil { display: none; }
+.cats-story-rounds [data-told]:not([data-did]) .cats-story-nil { display: none; }
+.cats-story-rounds [data-did=you] .cats-story-nil { bottom: auto; top: calc(50% + 13px); } /* across the line from who did something in it */
 .cats-story-rounds [data-turned] .cats-story-cat { box-shadow: 0 0 0 3px var(--t-bad); }
 .cats-story-rounds [data-turned][data-way=you] .cats-story-cat { box-shadow: 0 0 0 3px var(--t-good); }
 .cats-story-line { display: block; width: 100%; min-height: 2.24em; margin: 8px 0 0; padding: 0; border: 0; background: none; color: inherit; font: 500 16px/1.12 var(--t-font); text-wrap: balance; cursor: pointer; }
@@ -549,13 +554,30 @@
 .cats-sign[data-who=you][data-place-sign=sunbeam] { transition: translate .3s; }
 .t-table:has(.cats-end:not([data-clears])) .cats[data-phone] .cats-sign[data-who=you][data-place-sign=sunbeam] { translate: 0 -31px; }
 @media (min-width: 701px) and (max-height: 500px) { .t-table:has(.cats-end:not([data-clears])) .cats-sign[data-who=you][data-place-sign=sunbeam] { translate: 0 calc(-112px * var(--k)); } }
-/* a win of yours is painted, and hung over the shelf your head has left (Portrait.tsx) */
-.cats-portrait { position: absolute; visibility: hidden; transform: rotate(-1deg); transform-origin: 50% -12%; }
-.cats-portrait[data-there] { visibility: visible; }
-.cats-portrait > svg { position: absolute; left: 0; bottom: calc(100% + var(--rim) * .8); width: 100%; height: 16%; overflow: visible; }
-.cats-portrait > i { position: absolute; inset: calc(var(--rim) * -1.15); border-radius: calc(var(--rim) * .3); background: linear-gradient(135deg, #ffe9a8, #d9a441 30%, #f3cf74 52%, #b07a2a 78%, #e0b04f); box-shadow: 0 0 0 calc(var(--rim) * .16) #6e4a1e, 0 calc(var(--rim) * .6) calc(var(--rim) * 1.3) rgb(10 5 30 / .55); }
-.cats-portrait > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--rim) * .12); box-shadow: 0 0 0 calc(var(--rim) * .2) #7d5522, inset 0 0 20px rgb(0 0 0 / .4); }
-.cats:has(.cats-portrait[data-there]) .cats-rule:has([data-who=you]) { opacity: 0; transition: opacity .2s .5s, translate .3s; } /* it hangs where that was */
+/* a win of yours is painted: large before everything, and then over the shelf your head has left (Portrait.tsx) */
+.cats-portrait-shade { inset: 0; z-index: 4; background: rgb(18 8 44 / .66); opacity: 0; pointer-events: none; transition: opacity .34s; }
+.cats-portrait-shade[data-large] { opacity: 1; pointer-events: auto; animation: t-in .3s backwards; }
+.cats-ending .cats-portrait { z-index: 5; min-width: 0; min-height: 0; padding: 0; transform-origin: 0 0; visibility: hidden; transition: transform .46s cubic-bezier(.55, 0, .3, 1); cursor: zoom-in; }
+.cats-ending .cats-portrait[data-there] { visibility: visible; pointer-events: auto; }
+.cats-ending .cats-portrait[data-large] { cursor: zoom-out; }
+.cats-portrait > span { position: absolute; inset: 0; transform-origin: 50% -12%; rotate: -1deg; animation: cats-portrait-swings 1.4s var(--nail) backwards; }
+.cats-portrait[data-large] > span { rotate: none; animation: none; }
+.cats-portrait[data-comes][data-there] > span { animation: cats-portrait-falls .82s backwards; }
+.cats-portrait svg { position: absolute; left: 0; bottom: calc(100% + var(--rim) * .8); width: 100%; height: 16%; overflow: visible; }
+.cats-portrait i { position: absolute; inset: calc(var(--rim) * -1.15); border-radius: calc(var(--rim) * .3); background: linear-gradient(135deg, #ffe9a8, #d9a441 30%, #f3cf74 52%, #b07a2a 78%, #e0b04f); box-shadow: 0 0 0 calc(var(--rim) * .16) #6e4a1e, 0 calc(var(--rim) * .6) calc(var(--rim) * 1.3) rgb(10 5 30 / .55); }
+.cats-portrait b { position: absolute; inset: 0; overflow: hidden; border-radius: calc(var(--rim) * .12); box-shadow: 0 0 0 calc(var(--rim) * .2) #7d5522; }
+.cats-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cats-portrait[data-comes][data-there] img { animation: cats-portrait-nears 2.4s cubic-bezier(.2, .6, .3, 1) backwards; }
+.cats-portrait b::after { content: ''; position: absolute; inset: 0 -60%; background: linear-gradient(105deg, transparent 44%, rgb(255 250 225 / .5) 50%, transparent 56%); translate: -70% 0; }
+.cats-portrait[data-comes][data-there] b::after { animation: cats-portrait-shines .8s .5s ease-in-out; }
+@keyframes cats-portrait-falls { 0% { transform: translateY(calc(var(--drop) * -1)) rotate(-4deg); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 34% { transform: rotate(-2.4deg); } 40% { transform: translateY(1.4%) rotate(-1deg); } 62% { transform: rotate(1.5deg); } 82% { transform: rotate(-.6deg); } 100% { transform: none; } }
+@keyframes cats-portrait-swings { 0% { transform: none; } 16% { transform: rotate(5deg); } 40% { transform: rotate(-3deg); } 66% { transform: rotate(1.6deg); } 100% { transform: none; } }
+@keyframes cats-portrait-nears { from { transform: scale(1.12); } }
+@keyframes cats-portrait-shines { to { translate: 70% 0; } }
+.t-table:has(.cats-end[data-painted]) .cats-rule:has([data-who=you]) { opacity: 0; transition: opacity .2s, translate .3s; } /* it hangs where that was */
+.t-ending .cats-end[data-waits] :is(.cats-end-garden h2 i, .cats-end-garden p, .cats-end-lap > *) { opacity: 0; animation: none; }
+.t-ending .cats-end[data-waits] .t-record i[data-now] { animation: none; }
+.cats-end[data-clears] :is(.cats-portrait, .cats-portrait-shade) { transition: opacity .2s; opacity: 0; pointer-events: none; }
 /* "Again": the words duck under the sill, and the patch and the ways on slip off the blanket, while everybody runs (again.ts). */
 .cats-end[data-clears] h2 i { transition: translate .2s cubic-bezier(.5, 0, .9, .5), opacity .2s; transition-delay: calc(var(--at) * .5); translate: 0 60%; opacity: 0; }
 .cats-end[data-clears] .cats-end-garden p { transition: opacity .16s; opacity: 0; }

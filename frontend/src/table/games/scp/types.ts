@@ -113,6 +113,8 @@ export interface Run {
   office: boolean;
   /** The guards can close no more doors this time (The Broken Curfew). */
   dark?: boolean;
+  /** What turning back here and now brings the thieves, money (The Quiet Motorcade). */
+  back?: number;
   at: number;
   met: number;
   path: string[];
@@ -157,7 +159,8 @@ export interface Scp extends Board {
   ended?: Who | null;
   you: SideState;
   foe: SideState;
-  office: Cell & { open_to_run: boolean };
+  /** `maybe`: what the thieves have seen in there and lost sight of, for the guards have laid a card since. */
+  office: Cell & { open_to_run: boolean; maybe?: { name: string; art: string }[] };
   cells: Cell[];
   unseen: Unseen;
   /** To thieves whose turn it is: the most cards the guards can burn in their own next turn, and with which of the cards not seen yet. */

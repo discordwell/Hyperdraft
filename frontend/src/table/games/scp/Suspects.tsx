@@ -69,6 +69,7 @@ export function Curtained({ id }: Pick<FaceProps<Card>, 'id'>) {
   if (!cell || known(board.cards[id])) return <Back side="guards" />;
   return (
     <div className="scp-curtained">
+      {cell.heat > 0 && <span className="scp-red scp-curtain-heat"><Sign is="heat" />{cell.heat}</span>}
       <Taken {...takesOf(cell)} hand={board.you.hand_size} />
       <Suspects unseen={board.unseen} lies={cell.lies} heat={cell.heat} mine={false} whole />
     </div>

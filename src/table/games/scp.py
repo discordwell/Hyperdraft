@@ -437,7 +437,9 @@ class SCP(TableGame):
         return {"turn": min((s.turn + 1) // 2, C.MAX_TURNS // 2), "last_turn": C.MAX_TURNS // 2, "active": "you" if s.seat == me else "foe",
                 "ended": None if s.over is None else "you" if s.over[0] == me else "foe",  # in a preview too: nothing said that the card one held would win (2026-12-29)
                 "you": side(me), "foe": side(1 - me),
-                "office": {**cell(OFFICE), "open_to_run": "office" not in s.once},
+                "office": {**cell(OFFICE), "open_to_run": "office" not in s.once,
+                           # 29: a card they had seen there turned its back, and a new player took that for its being gone: it may lie there yet, or was laid since. The bots go by the same.
+                           **({"maybe": sorted(({"name": s.cards[c].name, "art": art(s.cards[c])} for c in (s.unplaced() if s.hand[GUARDS] else ())), key=lambda x: x["name"])} if me == THIEVES and s.over is None else {})},
                 "cells": [cell(p) for p in range(1, len(s.cells))], "unseen": not_seen,
                 "run": None if run is None else self._run(s, run, me, show, not_seen["monsters"]),
                 **({"night": night(s)} if me == THIEVES and s.to_move() == (THIEVES, "main") else {}),
@@ -461,7 +463,7 @@ class SCP(TableGame):
                "purse": run.purse, "no_way_back": run.trapped,
                "dark": run.dark, "called": run.called, "door": None if at is None else card_id(s, at, me),
                "heat": run.heat if run.place == OFFICE else here.heat,
-               "takes": opening,
+               "takes": opening, "back": SCP._back(s) if me == THIEVES else 0,
                "lies": found, "lie_burns": worst(found), "lies_by": staked(s, here.heat, found) if found and run.place != OFFICE else [],
                "closed": SCP._closed(s) if me == GUARDS and s.to_move() == (GUARDS, "close") else None,
                "on": None if at is None or at not in s.shut else SCP._on(s, me, at)}
@@ -481,6 +483,15 @@ class SCP(TableGame):
         elif kind == C.ALARM:
             ahead.heat(run.place, n)
         return {"takes": SCP._stake(ahead, me, unseen(ahead, me)["monsters"])[1], "heat": run.heat if run.place == OFFICE else ahead.cells[run.place].heat, "hand": max(0, len(s.hand[THIEVES]) - (n if kind == C.SHOT else 0))}
+
+    @staticmethod
+    def _back(s: Any) -> int:
+        """What it brings the thieves to turn back where they stand. 29: The Quiet Motorcade paid 3 for it, and the button did not say so."""
+        if ("back",) not in s.moves():
+            return 0
+        ahead = s.clone()
+        ahead.do(("back",))
+        return max(0, ahead.money[THIEVES] - s.money[THIEVES])
 
     @staticmethod
     def _way(s: Any, place: int) -> Optional[dict[str, list[int]]]:
