@@ -23,7 +23,7 @@ for n, game in enumerate(GAMES):
         store.save(match, folder)
         continue
     record = json.loads((folder / f"{n:016x}.json").read_text())
-    if not Match.replay(record["id"], store._setup(record), record["log"]).same(record):
+    if not Match.replay(record["id"], store.setup_in(record), record["log"]).same(record):
         bad += 1
         print(f"FAILED {game}: written in one form it is another match in the other")
 print(f"{len(GAMES) - bad} of {len(GAMES)} games {'written' if what == 'write' else 'are the same match in both forms'}")

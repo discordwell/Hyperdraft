@@ -48,4 +48,4 @@ The haste is yours: up to turn 11 you win 64 in a hundred, from turn 16 on they 
 
 ## Against Dragons
 
-They are quick, you are ahead: from turn 12 on you win two in three. Thousand-Eyes Restrict swallows the Blue-Eyes; Ring of Destruction or Man-Eater Bug if it does not come.
+They are quick, you are ahead: from turn 12 on you win six in ten. Thousand-Eyes Restrict swallows the Blue-Eyes; Ring of Destruction or Man-Eater Bug if it does not come.
