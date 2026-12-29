@@ -136,8 +136,12 @@
    "words": "In 94 lost matches we asked which turn decided it. Eleven times they named the turn that had really given most away. Sixty-eight times they named one of the last two, when it was long over.\n\nWe tried to help: after each match one group is told which turn cost them most, and another is also shown what would have been better. Neither wins more than those who go over the match alone."
   },
   {
+   "heading": "A stronger model plays better and learns no more",
+   "words": "Opus, a larger model than Sonnet and with more time to think, sat down to the same deals of Nine Fires: twelve matches each, six players who remember nothing and six who go over each match. It gives away 5.7 wins of 100 on a turn where Sonnet gives away 7.1, and won 54 matches of 144 where Sonnet won 41.\n\nIt does not get better either. Those who go over each match gave away 4.8 a turn in their first six matches and 5.6 in their last six, and that difference is no more than chance. What it can do, it can do from the first match on."
+  },
+  {
    "heading": "What is being counted now",
-   "words": "Newcomers at Pokémon, with all six decks, against Hard and against Regular, and how long before the end those matches were decided. The other eight decks of Nine Fires. What each turn cost Opus, which thought longer and won 23 of 72 with no page and 31 of 72 going over each match. The smaller model's turns by the second ruler, whole matches. And a roguelike, Moult."
+   "words": "Newcomers at Pokémon, with all six decks, against Hard and against Regular, and how long before the end those matches were decided. Newcomers with every deck of Nine Fires against both levels. The turns of Opus and of the smaller model by the second ruler, whole matches. And a roguelike, Moult."
   }
  ],
  "answer": "Hardly at all, as far as we can see, neither by playing nor by reading. After twenty matches an agent plays a turn no better than in its first. A page to read before it sits down wins it perhaps one more match in sixteen, and a page about another deck does that as well as our handbook."
