@@ -206,11 +206,12 @@
 .pk-use ~ .t-end { display: none; } /* it stands in its place */
 .pk-end .t-controls .t-end[data-lays] { font-size: calc(18 * var(--u)); white-space: nowrap; }
 .pk-power[data-doing] { box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-aim); }
-.pk-strike { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: center; gap: calc(2 * var(--u)) calc(11 * var(--u)); min-height: calc(82 * var(--u)); padding: calc(4 * var(--u)) calc(13 * var(--u)) calc(5 * var(--u)) calc(10 * var(--u)); border-radius: calc(12 * var(--u)); background: #fff; box-shadow: 0 1px 4px rgb(10 20 40 / .28); outline-offset: 2px; }
-.pk-cost { display: flex; flex-wrap: wrap; gap: calc(5 * var(--u)) calc(5 * var(--u)); max-width: calc(84 * var(--u)); padding: 0 calc(2 * var(--u)); }
-.pk-strike-name { font-weight: 800; font-size: calc(24 * var(--u)); line-height: 1.02; }
-.pk-strike-name[data-long] { font-size: calc(19 * var(--u)); }
-.pk-force { display: flex; align-items: baseline; gap: calc(4 * var(--u)); font-weight: 900; font-size: calc(49 * var(--u)); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+/* Its Energy above its name, which has the whole width: beside it "Amp You Very Much" stood in four lines (2026-12-29). */
+.pk-strike { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: center; gap: calc(5 * var(--u)) calc(10 * var(--u)); min-height: calc(70 * var(--u)); padding: calc(7 * var(--u)) calc(13 * var(--u)) calc(8 * var(--u)) calc(13 * var(--u)); border-radius: calc(12 * var(--u)); background: #fff; box-shadow: 0 1px 4px rgb(10 20 40 / .28); outline-offset: 2px; }
+.pk-cost { grid-area: 1 / 1; display: flex; gap: calc(5 * var(--u)); padding: 0 calc(2 * var(--u)); }
+.pk-strike-name { grid-area: 2 / 1; font-weight: 800; font-size: calc(24 * var(--u)); line-height: 1; text-wrap: balance; }
+.pk-strike-name[data-long] { font-size: calc(21 * var(--u)); }
+.pk-force { grid-area: 1 / 2 / 3 / 3; display: flex; align-items: baseline; gap: calc(4 * var(--u)); font-weight: 900; font-size: calc(49 * var(--u)); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .pk-force[data-twice] { font-size: calc(35 * var(--u)); }
 .pk-force[data-long=""] { font-size: calc(37 * var(--u)); } /* "180+" beside "Darkness" */
 .pk-force[data-long=signed] { font-size: calc(42 * var(--u)); } /* "540" and the sign of Weakness beside it */
@@ -282,6 +283,7 @@
 .pk-piles .t-pile[data-empty] > :first-child { opacity: 0; }
 .pk-piles .t-pile[data-empty] { box-shadow: inset 0 0 0 calc(3 * var(--u)) rgb(255 255 255 / .55); }
 .pk-piles .pk-low .t-pile-count { background: var(--t-bad); scale: 1.35; }
+.pk-piles .pk-low .t-pile-count { left: 50%; right: auto; translate: -50% 0; } /* the first of the Bench stood over its end (2026-12-29) */
 /* over a pile its number is a sign of its own */
 .pk-discard { position: relative; }
 .pk-discard[data-full] .t-pile .t-pile-count { display: none; }
@@ -301,6 +303,9 @@
 
 /* ---- your hand and what this turn still allows */
 .pk-hand { position: absolute; left: calc(50% - 834 * var(--u)); width: calc(1376 * var(--u)); bottom: calc(10 * var(--u)); z-index: 6; }
+.pk-more { position: absolute; left: calc(50% + var(--x)); bottom: calc(168 * var(--u)); z-index: 30; translate: -70% 0; padding: calc(3 * var(--u)) calc(11 * var(--u)) calc(4 * var(--u)); border-radius: calc(17 * var(--u)); background: var(--t-can); color: var(--edge); box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 calc(3 * var(--u)) calc(9 * var(--u)) rgb(20 35 60 / .4); font-size: max(13px, calc(24 * var(--u))); font-weight: 900; line-height: 1.1; animation: pk-pop .3s .5s cubic-bezier(.3, 1.8, .5, 1) backwards; }
+.pk-plays { position: absolute; left: calc(803 * var(--u)); top: calc(424 * var(--u)); z-index: 4; box-sizing: border-box; width: calc(122 * var(--u)); aspect-ratio: 63 / 88; border: calc(4 * var(--u)) solid var(--t-can); border-radius: calc(12 * var(--u)); background: rgb(255 240 170 / .42); box-shadow: 0 0 calc(18 * var(--u)) calc(4 * var(--u)) var(--t-can); pointer-events: none; animation: pk-pop .2s cubic-bezier(.3, 1.6, .5, 1), pk-pulse .7s .2s ease-in-out infinite alternate; }
+.pk-plays[data-aimed] { animation: none; background: rgb(255 230 120 / .7); }
 .pk-hand-mid { position: absolute; left: 50%; top: 40%; width: 2px; height: 2px; }
 .pk-hand .t-hand-card { border-radius: calc(8 * var(--u)); aspect-ratio: 63 / 88; }
 .pk-hand .pk-scan { box-shadow: 0 4px 12px rgb(20 35 60 / .35); }
@@ -517,7 +522,6 @@
 .pk[data-won=true] .pk-mon[data-side=foe] > .pk-stand, .pk[data-won=false] .pk-mon[data-side=you] > .pk-stand { animation: pk-bow .7s .1s cubic-bezier(.5, 0, .8, .5) forwards; }
 .pk[data-won] .pk-spot[data-n='1'] > .pk-mon > .pk-stand { animation-delay: .18s !important; }
 .pk[data-won] .pk-spot:is([data-n='2'], [data-n='3'], [data-n='4']) > .pk-mon > .pk-stand { animation-delay: .26s !important; }
-@media (prefers-reduced-motion: no-preference) { .pk[data-won=false] .pk-dim { opacity: .5; transition-duration: .7s; } } /* and the light stays gone */
 .pk[data-over] .pk-chalk { visibility: hidden; } /* nobody will be sent in any more */
 .pk-flashes { container-type: size; }
 .pk-flashes i { --s: max(100cqw / 1728, 100cqh / 894); position: absolute; left: calc(50cqw + var(--x) * var(--s)); top: calc(50cqh + var(--y) * var(--s)); width: calc(84 * var(--s)); height: calc(84 * var(--s)); margin: calc(-42 * var(--s)); background: radial-gradient(circle, #fff 9%, rgb(214 236 255 / .5) 20%, transparent 58%), radial-gradient(50% 3.5% at 50% 50%, #fff, transparent), radial-gradient(3.5% 50% at 50% 50%, #fff, transparent); animation: pk-flash .42s var(--late) both; }
@@ -533,14 +537,11 @@
 .pk-last-card > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 4.6% / 3.3%; background-size: 100% 100%; backface-visibility: hidden; box-shadow: 0 18px 44px rgb(10 20 45 / .5); }
 .pk-last-card > :first-child { transform: rotateY(180deg); }
 .pk-last-card > u { background: #fff; box-shadow: 0 0 60px 20px #fff6cf; animation: pk-last-shines .75s .53s both; }
-/* theirs: its back stays up, and the light goes out round it (TURNED_MS) */
-.pk-last-night { inset: 0; background: radial-gradient(34% 46% at 50% 42%, transparent 20%, rgb(6 11 27 / .8)); animation: t-in .34s .59s both; }
-.pk-last[data-who=foe] .pk-last-card { animation-name: pk-last-taken; }
-.pk-last[data-who=foe] .pk-last-at { animation: none; }
-.pk-last-dim, .pk-last-rays, .pk-last-night { transition: opacity .5s; }
+/* theirs: the light goes out, but over the one that did it and your empty place */
+.pk-lost-night { inset: 0; z-index: -1; background: radial-gradient(var(--rx) var(--ry) at var(--x) var(--y), transparent 58%, rgb(6 11 27 / .86)); animation: t-in .7s .15s both; }
+.pk-last-dim, .pk-last-rays { transition: opacity .5s; }
 .pk-last[data-goes] .pk-last-card { animation: pk-last-goes .34s cubic-bezier(.5, 0, .8, .5) forwards; }
-.pk-last[data-who=foe][data-goes] .pk-last-card { animation: pk-last-sinks .5s ease-in forwards; }
-.pk-last[data-goes] :is(.pk-last-dim, .pk-last-rays, .pk-last-night) { opacity: 0 !important; animation: none; }
+.pk-last[data-goes] :is(.pk-last-dim, .pk-last-rays) { opacity: 0 !important; animation: none; }
 
 /* ---- the frame, in this game's clothes */
 /* A card that has not come yet is a card already: pale stock with its frame. */
@@ -590,6 +591,7 @@
 
 /* ---- a phone: their Bench, the two in front side by side, your Bench, your hand */
 @media (max-width: 700px) {
+  .pk-plays { display: none; } .pk-more { bottom: calc(112 * var(--p)); translate: -100% 0; } /* a finger has the button that says "Play" */
   .pk { --p: min(calc(100vw / 390), calc((100dvh - 44px) / 800)); --u: calc(.62 * var(--p)); --t-card-w: calc(87 * var(--p)); --A: calc(172 * var(--p)); }
   .pk-field { inset: 0; width: calc(390 * var(--p)); height: 100%; left: 50%; margin-left: calc(-195 * var(--p)); }
   .pk-front { top: calc(204 * var(--p)); }
@@ -605,9 +607,9 @@
   .pk-strikes { padding: calc(5 * var(--p)) calc(4 * var(--p)) calc(13 * var(--p)); }
   .pk-plates { gap: calc(5 * var(--p)); }
   .pk-words { bottom: calc(100% + 5 * var(--p)); padding: calc(5 * var(--p)) calc(8 * var(--p)) calc(6 * var(--p)); font-size: calc(11.5 * var(--p)); line-height: 1.15; }
-  .pk-strike { min-height: calc(42 * var(--p)); padding: calc(3 * var(--p)) calc(6 * var(--p)); column-gap: calc(5 * var(--p)); }
-  .pk-strike-name { font-size: calc(12 * var(--p)); letter-spacing: -.01em; }
-  .pk-strike-name[data-long] { font-size: calc(9.6 * var(--p)); }
+  .pk-strike { min-height: calc(42 * var(--p)); padding: calc(4 * var(--p)) calc(6 * var(--p)) calc(5 * var(--p)) calc(8 * var(--p)); gap: calc(3 * var(--p)) calc(4 * var(--p)); }
+  .pk-strike-name { font-size: calc(13 * var(--p)); letter-spacing: -.01em; }
+  .pk-strike-name[data-long] { font-size: calc(12 * var(--p)); }
   .pk-force small { bottom: 92%; font-size: calc(9.5 * var(--p)); }
   .pk-force { font-size: calc(24 * var(--p)); }
   .pk-force .pk-counter { --size: calc(33 * var(--p)); }
@@ -616,7 +618,7 @@
   .pk-behind .pk-counter { --size: calc(25 * var(--p)); }
   .pk-power { min-height: calc(28 * var(--p)); padding: calc(3 * var(--p)) calc(8 * var(--p)); }
   .pk-power b { font-size: calc(13 * var(--p)); }
-  .pk-cost { max-width: calc(42 * var(--p)); }
+  .pk-cost { gap: calc(3 * var(--p)); } .pk-strike .pk-cost .pk-bead { --size: calc(15 * var(--p)); }
   .pk-active .pk-tool { top: 13%; }
   .pk-mon[data-side] .pk-tool { left: auto; right: -4%; }
   .pk-active .pk-beads .pk-bead { --size: calc(25 * var(--p)); }
@@ -732,6 +734,24 @@
   .pk-shown[data-kind=look] > div > * { flex: none; width: 108px; }
 }
 
+/* ---- a phone held sideways: the court does not reach its edges. What is pressed most stands there, large enough for a thumb (End turn was 24 px high, and "Undo" on it could not be read, 2026-12-29). */
+@media (min-width: 701px) and (max-height: 500px) {
+  .pk-end { right: max(8px, env(safe-area-inset-right)); bottom: max(7px, env(safe-area-inset-bottom)); width: 206px; gap: 9px; }
+  .pk-once { gap: 10px; min-height: 32px; }
+  .pk-once > span { width: 32px; height: 32px; } .pk-once > span:first-child .pk-bead { --size: 31px; }
+  .pk-end .t-controls { gap: 8px; }
+  .pk-end .t-controls .t-button { min-height: 50px; padding: 0 10px; border-radius: 14px; font-size: 15px; }
+  .pk-end .t-controls .t-end { min-width: 0; font-size: 18px; line-height: 1.05; }
+  .pk-end .t-controls :is(.pk-use, .t-end[data-lays], .t-yes) { padding: 0 6px; font-size: 15px; }
+  .pk-end .t-undo { padding: 0; } .pk-end .t-undo > span { font-size: 22px; line-height: .9; }
+  .pk-price { gap: 4px; padding: 2px 4px 2px 9px; border-radius: 15px; font-size: 18px; } .pk-price .pk-bead { --size: 22px; }
+  .pk-hand { width: calc(100vw - 236px); left: 10px; }
+  .pk-piles { top: calc(378 * var(--u)); }
+  .pk-end .t-undo { width: 58px; }
+  .pk-strike-name { font-size: calc(30 * var(--u)); } .pk-strike-name[data-long] { font-size: calc(27 * var(--u)); }
+  .pk-power b { font-size: calc(27 * var(--u)); }
+}
+
 @keyframes pk-open { from { clip-path: circle(0 at 50% 40%); } to { clip-path: circle(120% at 50% 40%); } }
 @keyframes pk-firework { 0% { transform: scale(.1); opacity: 0; } 12% { opacity: 1; } 34% { transform: scale(1); opacity: .9; } 55%, 100% { transform: scale(1.12); opacity: 0; } }
 @keyframes pk-pop { from { scale: .2; opacity: 0; } }
@@ -751,12 +771,6 @@
   84% { transform: translateY(0) scale(1.03) rotateY(-6deg); animation-timing-function: ease-in-out; }
   100% { transform: none; }
 }
-@keyframes pk-last-taken {
-  0% { transform: translate(var(--dx, 0), var(--dy, 0)) scale(var(--small, .3)) rotateY(180deg); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
-  46% { transform: translateY(-1.5%) scale(1.03) rotateY(180deg); animation-timing-function: cubic-bezier(.4, 0, .4, 1); }
-  58%, 100% { transform: rotateY(180deg); }
-}
-@keyframes pk-last-sinks { from { transform: rotateY(180deg); opacity: 1; filter: brightness(1); } to { transform: translateY(9vh) scale(.94) rotateY(180deg); opacity: 0; filter: brightness(.3); } }
 @keyframes pk-last-shines { 0% { opacity: 0; } 12% { opacity: .95; } 100% { opacity: 0; } }
 @keyframes pk-last-rays { 0% { transform: scale(.2) rotate(-14deg); opacity: 0; } 16% { opacity: 1; } 100% { transform: scale(1.05) rotate(26deg); opacity: .8; } }
 @keyframes pk-last-floats { to { transform: translateY(-9px); } }

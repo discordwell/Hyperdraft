@@ -24,10 +24,11 @@ const paid = ([t, s]: readonly [number, number]) => [t && `${t} ${t === 1 ? 'Tor
 const KINDS: Partial<Record<Card['kind'], string>> = { order: 'Order', standing: 'Standing order: it stays', mine: 'Mine', boat: 'Boat' };
 
 /** What its numbers are, which stand on it as signs: in the water, or what it costs and would be. */
-function counts(card: Card): string {
+function counts(card: Card, board?: DepthsBoard): string {
   const { power, hull, left = hull, price } = card, boat = card.kind === 'boat';
   const has = [boat && `Power ${power}`, typeof hull === 'number' && `${boat ? 'hull' : 'Hull'} ${left === hull ? hull : `${left} of ${hull}`}`].filter(Boolean).join(', ');
-  return [price && `Costs ${paid(price)}.`, (boat || card.kind === 'mine') && `${has}.`].filter(Boolean).join(' ');
+  const room = board && /\bDrones?\b/.test(card.text ?? '') && price ? board.room - board.you.boats.filter((id) => board.cards[id]?.depth === 0).length : 9; // two Drones were lost without a word as their carrier took the last place (F8, 2026-12-29)
+  return [room < 4 && `Room at the Surface for ${room} more.`, price && `Costs ${paid(price)}.`, (boat || card.kind === 'mine') && `${has}.`].filter(Boolean).join(' ');
 }
 
 /** How a boat in the water stands, in words: who sees it, and whether it can fire. Not that it was "found": one that came to light by firing or
@@ -38,7 +39,7 @@ function stands(card: Card, id: string, board: DepthsBoard): string {
   const lit = board.depths[card.depth!].lit && card.seen;
   const seen = lit ? 'In the light: both sides see it.' : mine
     ? card.seen ? 'They see it until it dives.' : `They see only a shadow here${card.they_know_it ? ', and know which boat it is' : ''}.`
-    : card.seen ? 'You see it until it dives.' : 'It has gone dark: look at it before you fire.';
+    : card.seen ? 'You see it until it dives.' : 'You know which boat this is, and it lies in the dark: look at it before you fire.'; // seen before, or told by what only that boat does (Q6, 2026-12-29)
   const hurt = typeof card.hull === 'number' && typeof card.left === 'number' && card.left < card.hull ? `Hull ${card.left} of ${card.hull}.` : ''; // the numbers stand on her; how much there was does not
   const fires = !card.loaded ? `${card.keys?.includes('Aircraft') ? 'It has no torpedo.' : 'It has no torpedo, so it cannot step in for another boat.'} ${mine ? 'Your' : 'Their'} next turn loads one.` : card.waits ? (mine ? '' : 'Launched this turn: it can fire from their next turn on.')
     : canFire(card) ? '' : mine && board.active === 'you' && !board.shot ? 'It is loaded, and sees nobody it can hit.' : '';
@@ -78,7 +79,7 @@ export default defineGame<DepthsBoard>({
   about: (card, id, board) => {
     if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: 'Nobody on your side has found it.', glance: true };
     const place = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
-    return { text: [toReader(card), isBoat(card) && card.kind === 'boat' ? '' : counts(card), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: toReader(card) || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: [...(card.keys ?? []), ...(card.keys?.some((key) => /\bguard/i.test((TERMS as Record<string, string>)[key] ?? '')) ? ['Guard'] : [])], wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
+    return { text: [toReader(card), isBoat(card) && card.kind === 'boat' ? '' : counts(card, board), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: toReader(card) || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: [...(card.keys ?? []), ...(card.keys?.some((key) => /\bguard/i.test((TERMS as Record<string, string>)[key] ?? '')) ? ['Guard'] : [])], wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
   },
   emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
   beat: (raw, board, step) => beat(raw, board, step),

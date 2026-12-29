@@ -129,15 +129,24 @@ export function revs(way: 1 | -1, u: number, grown = 1): Keyframe[] {
     at(0.62, 8, -20, 7, '.97 1.05', 'cubic-bezier(.6, 0, .9, .5)', 0.8), at(0.8, 3, 3, 1, '1.05 .94', 'ease-out', 0.2), at(1, 0, 0, 0, '1')], grown);
 }
 
-/** The way of a part that is shot off: up out of the robot, over, down onto the floor, and one short hop there. From where it sat, seen from where it comes to lie. */
+/** When it touches the floor, of its way. */
+export const LANDS = 0.8;
+/** The way of a part that is shot off: large up out of the robot and before the smoke, over in one turn, slow at the top so that one sees what it is, hard down
+ * onto the floor, and one short hop there. It went up with the scraps, small and spinning, and was one of them (the film report, 2026-12-29). From where it sat, seen from where it comes to lie. */
 export function thrown(from: { x: number; y: number; grown: number; turn: number }, way: 1 | -1, u: number): Keyframe[] {
-  const high = 90 * u + Math.abs(from.x) * 0.16, lands = 0.76, turns = way * 360;
-  return Array.from({ length: 17 }, (_, i) => {
-    const o = i / 16, t = Math.min(1, o / lands), hop = o > lands ? (o - lands) / (1 - lands) : 0, left = 1 - t;
+  const high = 150 * u + Math.abs(from.x) * 0.16, turns = way * 360;
+  return Array.from({ length: 21 }, (_, i) => {
+    const o = i / 20, s = Math.min(1, o / LANDS), hop = o > LANDS ? (o - LANDS) / (1 - LANDS) : 0;
+    const t = s - Math.sin(s * Math.PI * 2) * -0.09, left = 1 - t, near = 1 + 0.4 * Math.sin(Math.min(1, s * 1.15) * Math.PI); // quick, slow at the top, quick
     return {
-      offset: o, zIndex: 995, easing: 'linear',
+      offset: o, easing: 'linear',
       translate: `${(from.x * left).toFixed(1)}px ${(from.y * left - high * 4 * t * left - 16 * u * 4 * hop * (1 - hop)).toFixed(1)}px`,
-      rotate: `${(from.turn * left - turns * left * (1 - 0.25 * t) + way * 9 * Math.sin(hop * Math.PI)).toFixed(1)}deg`, scale: (1 + (from.grown - 1) * left).toFixed(3),
+      rotate: `${(from.turn * left - turns * left * (1 - 0.25 * t) + way * 9 * Math.sin(hop * Math.PI)).toFixed(1)}deg`, scale: ((1 + (from.grown - 1) * left) * near).toFixed(3),
     };
   });
 }
+/** The fight is over and the robots are home: what lies at the wall is drawn down the line over the concrete, in two jerks, to where it is taken up. As long as its sound (`slides`). */
+export const SLIDES = 330;
+export const drawnDown = (from: { x: number; y: number; grown: number }): Keyframe[] => [[0, 1], [0.42, 0.42], [0.54, 0.36], [1, 0]].map(([offset, left], i) => ({
+  offset, easing: i % 2 ? 'linear' : 'cubic-bezier(.3, 0, .3, 1)', translate: `${(from.x * left).toFixed(1)}px ${(from.y * left).toFixed(1)}px`, scale: (1 + (from.grown - 1) * left).toFixed(3), rotate: `${[0, -4, -3, 0][i]}deg`,
+}));

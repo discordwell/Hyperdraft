@@ -10,7 +10,12 @@ export function lifeSays(board: MagicBoard, who: Who, then: { least: number; mos
   const { least, most } = then, left = least === most ? `${Math.max(0, least)}` : `${Math.max(0, least)} to ${Math.max(0, most)}`;
   const asked = mine && fight?.by === 'foe' && board.ask?.kind === 'block', blocks = !!fight?.lanes.some((l) => l.blockers.length);
   const when = least !== most ? '' : asked ? (blocks ? ', with your blocks as they stand' : ', if you block nothing') : open ? ', if they block nothing' : '';
-  return `${life} life. After this ${fight ? 'attack ' : ''}${left}${when}${least !== most ? ': it depends on what is still to be chosen' : ''}. ${most <= 0 ? (mine ? 'Then you lose.' : 'Then they lose.') : ends}`;
+  return `${life} life. After this ${fight ? 'attack ' : ''}${left}${when}${least !== most ? ': it depends on what is still to be chosen' : ''}. ${most <= 0 ? (mine ? 'Then you lose.' : 'Then they lose.') : ends}${answers(board, fight)}`;
+}
+/** What of theirs on the table can still change how the fight ends, by its names. */
+function answers(board: MagicBoard, fight: Combat | null): string {
+  const names = [...new Set((fight?.result?.answers ?? []).map((id) => board.cards[id]?.name).filter(Boolean))];
+  return names.length ? ` They can still change it with ${names.length > 2 ? `${names.slice(0, 2).join(', ')} and others` : names.join(' and ')}.` : '';
 }
 
 /** Whether what a fight leaves of a `life` still hangs on nobody blocking. Not where a block would take nothing from it: it falls to what the attack does by itself, or to those they have nobody left to stand against. */

@@ -201,7 +201,7 @@ export function Lands() {
       if (!mon) return;
       whenDown(mon, (gives) => {
         if (moves && layer.current) comeDown(layer.current, mon, card?.type ?? 'Colorless', gives);
-        if (!i) say('lands', { gain: card?.place === 'active' ? 3 : 0, pan: card?.side === 'foe' ? 0.35 : -0.35, theirs: step.by === 'foe' });
+        if (!i) say('lands', { touch: id, after: 0 /* now, and the frame says no `down` for it */, gain: card?.place === 'active' ? 3 : 0, pan: card?.side === 'foe' ? 0.35 : -0.35, theirs: step.by === 'foe' });
       });
     });
   });

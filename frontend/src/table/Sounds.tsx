@@ -130,7 +130,7 @@ function useHandHeard(): void {
     if (gathered.size < prev.gathered.size && table.moves.length) return say('back'); // while they are on their way all marks go by themselves
     if (source && source !== prev.source) return say('lift');
     if (!source && prev.source && letGo.current !== now.n) return say('back');
-    if (raised !== null && raised !== prev.raised && !hold && !pointer.current.touch) say('over');
+    if (raised !== null && raised !== prev.raised && !hold) say('over', pointer.current.touch ? { gain: 7 } : {}); // a finger passes over nothing: the card it touches is the one it means, and no phone made a sound at that (2026-12-29)
   });
   // Every creature a dragged card only passes over ticked, and the last of them right under the drop: heard is where it stops.
   const aimed = useRef(aim);

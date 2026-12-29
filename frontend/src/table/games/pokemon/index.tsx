@@ -23,6 +23,7 @@ import { AGAIN_MS, Mon, Scan, takeUp } from './Mon';
 import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
 import { platesOf, withSigns } from './manual';
+import { endPlacesAhead } from './places';
 import { cardSays, onIt } from './says';
 import { still } from './strikes';
 import { Place as Court, Scenery, isDark } from './scenes';
@@ -152,7 +153,8 @@ function Once({ side }: { side: Side }) {
   ];
   const stays = !!front && (!!front.notes?.includes("Can't retreat") || !!front.conditions?.some((c) => /^(Asleep|Paralyzed)$/.test(c)));
   /** Why it cannot be done at all in this turn. */
-  const no = (key: string): string | null => (key === 'supporter_played_this_turn' && board.turn === 1 ? 'No Supporter on the very first turn'
+  const no = (key: string): string | null => (board.second_attack ? 'After the first attack only the second one is left' // the signs stood in full colour (2026-12-29)
+    : key === 'supporter_played_this_turn' && board.turn === 1 ? 'No Supporter on the very first turn'
     : key === 'stadium_played_this_turn' && side.no_stadium_on_its_turn ? 'Scorching Earth: no Stadium this turn'
       : key === 'retreated_this_turn' && stays ? `${front!.name} can't retreat this turn` : null);
   return (
@@ -197,6 +199,13 @@ function Foot({ side }: { side: Side }) {
   );
 }
 
+/** A card that is taken up and needs nobody to be played for: its place is lit in the middle, as the Bench is for a Pokémon ("no place lit up", 2026-12-29). */
+function Plays() {
+  const { hold, aimed, board, table: { moves } } = usePlay<PokemonBoard>(), held = hold && board.cards[hold.source ?? ''];
+  const goes = held && /^(Item|Supporter|Stadium)$/.test(held.kind) && moves.some((m) => m.source === hold.source && m.why_not === null && !m.targets.length);
+  return goes ? <i className="pk-plays" data-aimed={aimed ? '' : undefined} aria-hidden /> : null;
+}
+
 /** The Stadium card, as the sign of the place. */
 function Sign({ id }: { id: string }) {
   const { card } = usePlay<PokemonBoard>();
@@ -213,6 +222,8 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
     const soon = mine && theirs ? setTimeout(() => void decksAhead([theirs, mine]), 1500) : undefined;
     return () => clearTimeout(soon);
   }, [mine, theirs]);
+  const near = board.turn > 0 && Math.min(board.you.prizes_left, board.foe.prizes_left) <= 2;
+  useEffect(() => { if (near) endPlacesAhead(); }, [near]);
   const won = table.ended?.won ?? null; // put away, the last page leaves the table as it stood: who had lost lay flat there and could not be read (2026-12-28)
   const toss = useToss();
   const then = hold && preview ? (preview.board as PokemonBoard).stadium : undefined;
@@ -230,6 +241,7 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
         <Prizes who="foe" side={board.foe} />
         <TheirHand side={board.foe} />
         {board.stadium && <Sign id={board.stadium} />}
+        <Plays />
         <Bench who="foe" side={board.foe} />
         <Bench who="you" side={board.you} />
         <Front who="foe" side={board.foe} />
@@ -411,6 +423,7 @@ export default defineGame<PokemonBoard>({
   // An evolution is seen to its end; who comes to the front has come there; and Energy lies on its Pokémon before that one attacks with it.
   leaves: (step, before, next) => Math.max(rolls(step.n, step.board) * (COMMON_MS / PACES[readPace()]), growsFor(before, step.board, step, !next || next.kind === 'turn'), seenFor(before, step.board, step, next), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
   outOf: (id, _step, before, now) => cameOutOf(id, before, now),
+  they: true,
   turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'Setting up'), // the rules count both sides' turns: "Turn 4" stood over my second (critic-11b, 2026-12-24)
   whose: (board) => (board.turn ? board.whose_turn : null),
   banner: (board) => (board.turn ? 'Your turn' : null),
@@ -421,8 +434,8 @@ export default defineGame<PokemonBoard>({
   again: (id, board) => board.you.bench.includes(id) || id === board.stadium,
   // Where Undo takes it back a click is the whole answer. A finger has not seen yet what lies under it. And who is laid down as the match
   // begins comes out of the hand: a click lifts it and does not play it (the owner's rule for every card in a hand; critic-12, 2026-12-24).
-  // Of two that lie open in the tray (Recon Directive) a finger has seen both.
-  atOnce: (move, { ask, phase }, touch) => phase !== 'setup' && ask?.final?.includes(move.id.split('|')[1]) === false && (!touch || (ask.where === 'deck' && ask.options.length < 3)),
+  // Nor does a finger's first touch ever answer: the one Pokémon that Artazon found went onto the Bench with it, where "None" was asked too (2026-12-29).
+  atOnce: (move, { ask, phase }, touch) => !touch && phase !== 'setup' && ask?.final?.includes(move.id.split('|')[1]) === false,
   moves,
   lays,
   brings,

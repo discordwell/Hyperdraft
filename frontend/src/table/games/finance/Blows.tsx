@@ -6,7 +6,7 @@ import { fromNow, still } from '../../kit/motion';
 import { picture, sprite } from './art';
 import { fly, spray } from './bits';
 import { letsLoose } from './Breath';
-import { BREATH, blowOf, FLIES_MS, LOOKS_LEFT, RINGS_MS, SWELLS, gives, landsIn, letGo, path, wayOf, type Way } from './blow';
+import { BREATH, blowOf, FLIES_MS, LOOKS_LEFT, RINGS_MS, SWELLS, gives, landsIn, letGo, path, wayOf, weightOf, type Way } from './blow';
 import { Slip, Star } from './signs';
 import type { Burst, Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
@@ -142,6 +142,24 @@ export function Throws() {
       const it = el(`thing:${id}`);
       if (it && own.current) flattens(own.current, it);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat && `${coming?.n}.${beats.length}`]);
+  // Insured: the umbrella opens over him, takes what was meant for him, and is gone with the wind.
+  useLayoutEffect(() => {
+    const box = own.current, base = box?.getBoundingClientRect();
+    if (beat?.kind !== 'insured' || !box || !base || typeof box.animate !== 'function') return;
+    list(beat.targets).forEach((id, i) => {
+      const r = el(`thing:${id}`)?.getBoundingClientRect(), it = new Image(), s = sprite('umbrella');
+      if (!r?.width) return;
+      it.src = s.src;
+      it.style.aspectRatio = `${s.w} / ${s.h}`;
+      box.append(it);
+      const x = r.left + r.width / 2 - base.left, y = r.top + r.height * 0.12 - base.top, at = (dx: number, dy: number) => `${x + dx}px ${y + dy}px`;
+      fly(box, it, still() ? [{ translate: at(0, 0), opacity: 1 }, { translate: at(0, 0), opacity: 1, offset: 0.8 }, { translate: at(0, 0), opacity: 0 }] : [
+        { translate: at(0, 30), scale: '.15 .5', opacity: 0, easing: 'cubic-bezier(.2,.8,.3,1)' }, { translate: at(0, -6), scale: '1.35 1.12', opacity: 1, offset: 0.14, easing: 'ease-in-out' }, { translate: at(0, 0), scale: '1.12 1.16', opacity: 1, offset: 0.26 },
+        { translate: at(0, 0), scale: '1.16', rotate: '0deg', opacity: 1, offset: 0.55, easing: 'cubic-bezier(.5,0,.9,.6)' }, { translate: at(120, -260), scale: '.8', rotate: '50deg', opacity: 0 },
+      ], { duration: 1050, delay: i * 60 });
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat && `${coming?.n}.${beats.length}`]);
   // One that hurts by what is written on it swells and lets fly at them: quills, crumbs, scraps of itself.
@@ -302,27 +320,28 @@ export function Joins() {
   return null;
 }
 
-/** A number that flies off a Trader's stays beside it, Attack on the left and Health on the right, wherever that Trader goes: while it strikes, gives way, or moves up as another has gone. */
+/** A number that flies off a Trader's stays over it, on that Trader's own body, wherever he goes: while he strikes, gives way, or moves up as another has gone. Beside it, it stood on the
+ *  neighbour, and in a full street nobody could tell whose it was (2026-12-29). */
 export function Numbers() {
   const { el } = usePlay<FinanceBoard>(), own = useRef<HTMLElement>(null), find = useRef(el);
   find.current = el;
   useEffect(() => {
     const over = own.current?.closest('.t-table')?.querySelector('.t-moving');
     if (!over || still() || typeof MutationObserver === 'undefined') return;
-    const all = new Map<HTMLElement, { stat: Element; side: 1 | -1; half: number }>();
+    const all = new Map<HTMLElement, { stat: Element; half: number; up: number }>();
     let frame = 0;
     const follow = () => {
-      for (const [number, { stat, side, half }] of all) {
+      for (const [number, { stat, half, up }] of all) {
         const r = stat.getBoundingClientRect();
         if (!number.isConnected) all.delete(number);
-        else if (r.width) Object.assign(number.style, { left: `${Math.max(half, Math.min(window.innerWidth - half, r.left + r.width / 2 + side * (r.width / 2 + half)))}px`, top: `${r.top + r.height / 2}px` });
+        else if (r.width) Object.assign(number.style, { left: `${Math.max(half, Math.min(window.innerWidth - half, r.left + r.width / 2))}px`, top: `${r.top - up}px` });
       }
       frame = all.size ? requestAnimationFrame(follow) : 0;
     };
     const comes = new MutationObserver((changes) => {
       for (const number of changes.flatMap((c) => [...c.addedNodes])) {
         const of = number instanceof HTMLElement && number.matches('.t-float') ? number.dataset.of ?? '' : '', stat = of.startsWith('stat:') ? find.current(of) : undefined;
-        if (stat?.closest('.fi-trader')) all.set(number as HTMLElement, { stat, side: of.endsWith('.attack') ? -1 : 1, half: (number as HTMLElement).offsetWidth * 0.62 });
+        if (stat?.closest('.fi-trader')) all.set(number as HTMLElement, { stat, half: (number as HTMLElement).offsetWidth * 0.62, up: (number as HTMLElement).offsetHeight * 0.62 });
       }
       if (all.size && !frame) follow();
     });
@@ -333,6 +352,23 @@ export function Numbers() {
     };
   }, []);
   return <i ref={own} hidden />;
+}
+
+/** How much a blow or a bill takes, large and over nothing else, from the moment it lands: all of it, also where less was left. The one before it makes room. */
+function tells(box: HTMLElement, n: number, { x, y }: { x: number; y: number }, weight: number, u: number, wait: number, of: 'black' | 'red') {
+  const it = document.createElement('b'), phone = box.offsetWidth < 700, calm = still(), edge = (at: number) => Math.max(it.offsetWidth / 2 + 6, Math.min(box.offsetWidth - it.offsetWidth / 2 - 6, at));
+  it.className = 'fi-took';
+  it.dataset.of = of;
+  it.textContent = `\u2212${n}`;
+  it.style.fontSize = `${[62, 84, 112, 138][weight] * u * (phone ? 0.5 : u < 0.6 ? 1.25 : 1)}px`;
+  for (const was of box.querySelectorAll<HTMLElement>('.fi-took:not([data-goes])')) { was.dataset.goes = ''; was.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: wait, fill: 'forwards' }); }
+  box.append(it);
+  it.style.margin = `${-it.offsetHeight / 2}px 0 0 ${-it.offsetWidth / 2}px`;
+  const at = `${edge(x)}px`, up = (px: number) => `${at} ${y + px * u}px`;
+  fly(box, it, calm ? [{ translate: up(0), opacity: 1 }, { translate: up(0), opacity: 1, offset: 0.85 }, { translate: up(0), opacity: 0 }] : [
+    { translate: up(0), scale: '.35', opacity: 0, easing: 'cubic-bezier(.1,.8,.3,1)' }, { translate: up(-8), scale: `${1.28 + 0.1 * weight}`, opacity: 1, offset: 0.09, easing: 'ease-in-out' }, { translate: up(-8), scale: '1', opacity: 1, offset: 0.2 },
+    { translate: up(-12), scale: '1', opacity: 1, offset: 0.72, easing: 'ease-in' }, { translate: up(70), scale: '.8', opacity: 0 },
+  ], { duration: 1050 + 150 * weight, delay: wait });
 }
 
 /** Capital that is paid, or lost without a blow: the banner jerks on its pole as the piece is torn off it. What ends the match falls as hard as a last blow. */
@@ -347,8 +383,10 @@ export function Losses() {
     else if (beat.kind === 'bill') say('paid', { pan, gain: Math.min(3, lost - 4) }); // one sound for one loss
     else say(lost >= 4 ? 'hit' : 'graze', { pan, gain: lost >= 4 ? -3 : 0 });
     const banner = el(`thing:${who}`), box = own.current, street = box?.closest<HTMLElement>('.fi');
-    if (still() || !banner || !box || !street || typeof banner.animate !== 'function') return;
+    if (!banner || !box || !street || typeof banner.animate !== 'function') return;
     const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1, side = who === 'you' ? 1 : -1, r = banner.getBoundingClientRect(), base = street.getBoundingClientRect();
+    tells(box, lost, { x: r.left + r.width / 2 - base.left, y: r.top + Math.max(r.height * 0.62, r.width * 1.05) - base.top }, weightOf(lost, ends), u, 0, beat.kind === 'bill' ? 'red' : 'black');
+    if (still()) return;
     const gives = ends ? BREATH : 0; // what ends the match is held for a breath, like a last blow
     swings(banner, side, lost, 0, gives || 50);
     spray(box, 'coin', { x: r.left + r.width / 2 - base.left, y: r.top + r.height * 0.6 - base.top, dx: side * 0.5, dy: -0.7, spread: 1, n: Math.min(12, lost), size: 21 * u, speed: 380 * u, wait: gives + 50, ms: 900 });
@@ -384,6 +422,8 @@ export function Blows() {
       if (side) say('coins', { after: weight === 3 && !still() ? holds / 1000 : after + 0.09, gain: Math.min(6, dealt) - 6, pan });
     };
     const box = own.current, street = box?.closest<HTMLElement>('.fi');
+    const stands = side && at?.getBoundingClientRect(), under = street?.getBoundingClientRect(), one = street ? parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1 : 1;
+    if (box && stands && under && dealt && typeof at?.animate === 'function') tells(box, dealt, { x: stands.left + stands.width / 2 - under.left, y: stands.top + Math.max(stands.height * 0.62, stands.width * 1.05) - under.top }, weight, one, still() ? 0 : lands, 'black');
     if (still() || !by || !at || !box || !street || typeof by.animate !== 'function') return sounds();
     const way = by.getBoundingClientRect(); // on its way home yet from the last one
     by.getAnimations?.().forEach((one) => one.id === 'blow' && one.cancel());
