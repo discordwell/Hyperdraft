@@ -3,6 +3,9 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'rea
 import { moves } from './act';
 import { Drawing } from './Drawn';
 import type { Bout } from './fight';
+import type { Layout } from './layout';
+import { knockedOff } from './scene';
+import { Tag } from './Signs';
 import { Z } from './Stage';
 
 const ring = (n: number, draw: (x: number, y: number, i: number) => ReactNode, r = 62, from = 0) =>
@@ -80,6 +83,16 @@ export function Blow({ of, bout, hard, u, over, style }: { of: string; bout: Bou
       <b style={{ fontSize: (word.length > 9 ? 34 : 46) * u, zIndex: Z.raised }}>{word}</b>
     </span>
   );
+}
+
+/** The number of the one that is beaten, broken, on its way from the collar to the sill. */
+export function Knocked({ n, bout, hard, way, r, down, at, style }: { n: number; bout: Bout; hard: number; way: number; r: number; /** From the collar to where it lies, px. */ down: number; at: Layout; style: CSSProperties }) {
+  const own = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (own.current) knockedOff(own.current, way, down, hard, bout.ms - bout.hits[bout.hits.length - 1], at);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <span ref={own} className="cats-at cats-knocked" style={style} aria-hidden><Tag r={r} lost>{n}</Tag></span>;
 }
 
 /** Two Scrappy cats, or one and what it has caught, in a cloud of dust that gives with every hit in it. */

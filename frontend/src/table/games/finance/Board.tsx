@@ -253,7 +253,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Tape />
       {WHO.map((who) => {
         const { x, y, w, h } = reach(who);
-        return <Place key={who} name={who === 'foe' ? 'street' : 'home'} exact className="fi-half" data-who={who} label={who === 'foe' ? 'Up the street: attack' : 'Your side'} style={{ left: x, top: y, width: w, height: h }} />;
+        return <Place key={who} name={who === 'foe' ? 'street' : 'home'} exact className="fi-half" data-who={who} label={who !== lit ? undefined : who === 'foe' ? 'Up the street: attack' : 'Your side'} /* else it is only the street: a finger on it was told of an attack that nobody could make then (2026-12-29) */ style={{ left: x, top: y, width: w, height: h }} />;
       })}
       <Capital who="foe" lay={lay} />
       <Capital who="you" lay={lay} />

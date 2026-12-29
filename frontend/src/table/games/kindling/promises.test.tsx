@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { answer, question, thing } from '../../kit/acting';
+import { answer, place, question, thing } from '../../kit/acting';
 import { tellOf, toldAt } from '../../kit/signs';
 import MatchPage from '../../Match';
 import { markIntro } from '../../memory';
@@ -104,28 +104,51 @@ async function drop(card: string, there: () => Element) {
   return { says, made: made[0]?.split(':')[0] ?? null };
 }
 
-// Hold Fast, let go on the creature in front, was burnt as food while one might still feed, and played once one had; Bellows, let go on a wing of the vast
-// one, was burnt (2026-12-24). And Hold Fast, let go on one of the bench to feed it, was played on the one in front (2026-12-27). So: on a body a card is
-// played where it does something to that one, or where a vast one is as good as the wall; on any other body and on all cups it is fed; the same before and
-// after feeding, and the word beside it says which.
-it('the same drop is never two different acts, and the word at it says what it does', async () => {
-  const cards = ['holdfast', 'bellows', 'workshop'];
-  for (const fed of [false, true]) {
-    await deal(fed, [...cards, 'firecracker', 'twiglet']);
+// On one of your own creatures every card is food, wherever on it, in front, on the bench, large or small, fed already or not. What a card does to it is done
+// at its seal over its head, and what aims at nobody on the wall. A charm was burnt that was meant to be played (2026-12-24), Hold Fast and Harvest were played
+// that were meant to be food (2026-12-27 and 29), and Bad Bargain, let go on Moonwing to feed it, felled it and lost the match (2026-12-29).
+it('a card let go on one of your creatures is only ever fed to it, and what it does to one is done at the seal over its head', async () => {
+  const own = ['x0', 'y00'], toOne = Object.entries(hands['some, not fed']).filter(([, { card, moves }]) => (card as { acts_on?: string[] }).acts_on || moves.some(([, kind, , targets]) => kind === 'play' && targets.some((t) => own.includes(t)))).map(([id]) => id);
+  expect(toOne).toEqual(expect.arrayContaining(['bargain', 'holdfast', 'harvest', 'spring', 'secondhelping', 'homesick', 'wake', 'fingers', 'pourover']));
+  const seal = (id: string) => $(`.kin-spot:has([data-thing=${id}]) .t-place.kin-seal`);
+  for (const [fed, front] of [[false, 'grown'], [true, 'grown'], [false, 'vast']] as const) {
+    const cards = fed || front === 'vast' ? ['bargain', 'holdfast', 'secondhelping', 'workshop'] : [...toOne, 'bellows', 'workshop'], eaten = fed ? { says: null, made: null } : { says: 'feed', made: 'feed' };
+    await deal(fed, cards, front);
     for (const card of cards) {
-      const eaten = fed ? { says: null, made: null } : { says: 'feed', made: 'feed' };
-      for (const id of ['x0', 'y00']) expect([card, id, await drop(card, () => under(id, 'body'))]).toEqual([card, id, card === 'holdfast' && id === 'x0' ? { says: 'play', made: 'play' } : eaten]);
-      expect([card, await drop(card, () => under('y00', 'cups'))]).toEqual([card, eaten]);
-      expect([card, await drop(card, () => $('.kin-frame')!)]).toEqual([card, { says: 'play', made: 'play' }]);
+      for (const id of own) expect([card, id, fed, await drop(card, () => under(id, 'body'))]).toEqual([card, id, fed, eaten]);
     }
+    for (const card of ['bargain', 'secondhelping']) expect([card, await drop(card, () => seal('x0')!)]).toEqual([card, { says: 'play', made: 'play' }]);
+    expect((await drop('bargain', () => under('y00', 'cups'))).made).toBe(eaten.made);
+    for (const card of ['holdfast', 'workshop']) expect([card, await drop(card, () => $('.kin-frame')!)]).toEqual([card, { says: 'play', made: 'play' }]);
+    cleanup();
+  }
+}, 20_000);
+
+it('what aims at theirs is played on them, and a creature is laid where a ring is free', async () => {
+  for (const fed of [false, true]) {
+    await deal(fed, ['firecracker', 'twiglet']);
     expect(await drop('firecracker', () => under('x1', 'body'))).toEqual({ says: 'play', made: 'play' });
     expect(await drop('twiglet', () => $('.kin-over-bench')!)).toEqual({ says: 'lay', made: 'lay' });
     expect((await drop('twiglet', () => under('y00', 'body'))).made).toBe(fed ? null : 'feed');
     cleanup();
-    await deal(fed, ['workshop'], 'vast');
-    expect(await drop('workshop', () => under('x0', 'body'))).toEqual({ says: 'play', made: 'play' });
-    cleanup();
   }
+});
+
+// Mirewyrm, pulled onto the one in front to change places with it, stood there with his jaws round it (2026-12-29).
+it('one that swallows its own does so at the seal, and changes places everywhere else', async () => {
+  await open(position({ y00: creature('Mirewyrm', 'vast', { swallows: true }) }), [moveOf('step', 'step', { source: 'y00', placement: 'front' }), moveOf('gulp', 'power', { source: 'y00', targets: ['x0'] })]);
+  const pull = async (there: () => Element) => {
+    point('pointerdown', $('[data-thing=y00]')!, HAND, 'mouse');
+    point('pointermove', $('.kin')!, [400, 300], 'mouse');
+    await waitFor(() => expect(holding()).toBe(true), { interval: 2 });
+    for (const type of ['pointermove', 'pointerup']) point(type, there(), THERE, 'mouse');
+    await waitFor(() => expect(sent.length).toBe(1));
+    return sent.pop();
+  };
+  expect(await pull(() => $('[data-thing=x0]')!)).toBe('step');
+  cleanup();
+  await open(position({ y00: creature('Mirewyrm', 'vast', { swallows: true }) }), [moveOf('step', 'step', { source: 'y00', placement: 'front' }), moveOf('gulp', 'power', { source: 'y00', targets: ['x0'] })]);
+  expect(await pull(() => $('.kin-spot:has([data-thing=x0]) .kin-seal')!)).toBe('gulp');
 });
 
 /** Whether an element whose box is so large is pressed at a point of that box: read off the path it is clipped by. */
@@ -205,6 +228,17 @@ it('a mouse steps into a shadow with its first press, however soon it comes', as
   await waitFor(() => expect(sent).toEqual(['grow']));
 });
 
+// "Grow" came up under the mouse, and a press on it as soon as it was there did nothing (2026-12-29).
+it('a mouse that presses the word on the wall grows whoever it is about', async () => {
+  const x0 = creature('Twiglet', 'small', { lights: ['leaf', 'sun'], can_become: [{ form: 'twinbough', name: 'Twinbough', short_of: [], ready: true }] });
+  await open(position({ x0, twinbough: creature('Twinbough', 'grown', { form: 'twinbough', needs: ['leaf', 'sun'] }) }), [moveOf('grow', 'grow', { source: 'x0', placement: 'form_twinbough' })]);
+  await waitFor(() => expect($('.kin-form[data-open] .kin-step-in')).toBeTruthy());
+  point('pointermove', $('.kin-step-in')!, THERE, 'mouse');
+  const word = await waitFor(() => screen.getByText('Grow'), { interval: 2 });
+  for (const type of ['pointerdown', 'pointerup', 'click']) point(type, word, THERE, 'mouse');
+  await waitFor(() => expect(sent).toEqual(['grow']));
+});
+
 // What looms behind one of the bench lies over the foot of his shadow on the wall: a finger there, to grow him, took him up instead (2026-12-28).
 it('a press beside one of the bench who can grow is not a press on him', async () => {
   const styles = document.head.appendChild(document.createElement('style'));
@@ -241,18 +275,18 @@ it('a charm that brings something to one of yours is let go on either of the two
     const all = game.moves!(pairs.map((targets) => moveOf(targets.join(' to '), 'play', { source: 'card', targets })), on);
     let hold = { source: 'card', picked: [] as readonly string[] };
     for (const spot of spots) {
-      const got = answer(all, hold, thing(spot), undefined, (m) => game.sole!(m, on));
+      const got = answer(all, hold, spot.startsWith('on_') ? place(spot) : thing(spot), undefined, (m) => game.sole!(m, on));
       if (got?.kind !== 'more') return got?.kind === 'move' ? got.move.id : got;
       hold = got.hold as typeof hold;
     }
     return [...question(all, hold).spots.keys()];
   };
   const wake: [string, string][] = [['g0', 'a'], ['g0', 'b'], ['g1', 'a'], ['g1', 'b']], pour: [string, string][] = [['a', 'b'], ['b', 'a']];
-  expect(ends(wake, 'b')).toEqual([thing('g0'), thing('g1')]);
-  expect(ends(wake, 'b', 'g1')).toBe('g1 to b');
+  expect(ends(wake, 'on_b')).toEqual([thing('g0'), thing('g1')]);
+  expect(ends(wake, 'on_b', 'g1')).toBe('g1 to b');
   expect(ends(wake, 'g1', 'b')).toBe('g1 to b');
-  expect(ends(wake.slice(0, 2), 'b')).toBe('g0 to b');
-  expect(ends(pour, 'a')).toBe('a to b'); // from the one it is let go on, as it says
+  expect(ends(wake.slice(0, 2), 'on_b')).toBe('g0 to b');
+  expect(ends(pour, 'on_a')).toBe('a to b'); // from the one it is let go on, as it says
 });
 
 // Only the one in front took the pull: Alley Reaper, who strikes others, was sent at him for 0, and Forked Lightning asked for its second one (2026-12-24).

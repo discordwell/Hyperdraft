@@ -16,6 +16,7 @@ export const byName = (name: string): Called => ({ is: name, its: `${name}'s`, o
 
 const CLOSE = 6; // so little life left is a close match
 const attackOf = (b: Hearthstone, who: Who): number => b[who].minions.reduce((sum, id) => sum + (b.cards[id]?.attack ?? 0), 0);
+const asBegan = 'as the last turn began, '; // the table behind the page is the one it ended with (a player counted there, 2026-12-29)
 const none = (n: number) => (n ? String(n) : 'none');
 
 export function whyOf(steps: readonly Step<Hearthstone>[], won: boolean | null, called: Record<Who, Called> = { you: YOU, foe: THEY }): string | null {
@@ -33,10 +34,10 @@ export function whyOf(steps: readonly Step<Hearthstone>[], won: boolean | null, 
   const more = mana(w), less = mana(l);
   if (less && more - less >= 3) gaps.push([(more - less) / (more >= 2 * less ? 1.5 : 3) + 0.3, `${W.is} had ${more} mana, ${L.is} had ${less}.`]);
   if (strong - weak >= 6 && strong >= weak * 1.5) {
-    gaps.push([(strong - weak) / 8, `${W.its} minions had ${strong} Attack, ${began[l].minions.length ? `${L.own} had ${weak}` : `${L.is} had no minion`}.`]);
+    gaps.push([(strong - weak) / 8, `${asBegan}${W.its} minions had ${strong} Attack, ${began[l].minions.length ? `${L.own} had ${weak}` : `${L.is} had no minion`}.`]);
   }
   if (last.active === w && life >= 12) gaps.push([life / 12, `${W.is} took ${L.its} last ${life} life in one turn.`]);
-  if (few <= 2 && held - few >= 4) gaps.push([(held - few) / 4, `${W.is} had ${held} cards in hand, ${L.is} had ${none(few)}.`]);
+  if (few <= 2 && held - few >= 4) gaps.push([(held - few) / 4, `${asBegan}${W.is} had ${held} cards in hand, ${L.is} had ${none(few)}.`]);
   const left = end[w].life;
   const [, said] = gaps.reduce((a, b) => (b[0] > a[0] ? b : a), [0, left <= CLOSE ? `It was close: ${W.is} had ${left} life left.` : `${W.is} still had ${left} life.`] as [number, string]);
   return said[0].toUpperCase() + said.slice(1);

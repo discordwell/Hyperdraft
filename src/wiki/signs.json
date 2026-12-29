@@ -39,7 +39,7 @@
   },
   "finance": {
     "signs": {
-      "{slip:6}": ["Many Debts"], "{locked}": ["A Debt that cannot be paid back this turn"], "{room}": ["Room for one more Debt"], "{star} On a banner": ["Nothing is left"], "{rain:1}": ["A Rate that a card has changed"],
+      "{slip:6}": ["Many Debts"], "{locked}": ["A Debt that cannot be paid back this turn"], "{room}": ["Room for one more Debt"], "{star} On a banner": ["Nothing is left"], "{more:2}": ["More Capital comes in than the bill takes"], "{rain:1}": ["A Rate that a card has changed"],
       "{theirs:2}": ["What they pay that day"], "{crate}": ["The cards of a library"], "{scraps}": ["The cards of a discard"]
     },
     "words": {"capital": "{gold:40}", "cash": "{coin:3}", "debt": "{slip}", "credit": "{room}",
@@ -47,8 +47,8 @@
   },
   "hearthstone": {
     "signs": {
-      "{mana:2:down}{attack:3:up}": ["Gold: better than printed"], "{mana:3:up}{attack:1:down}": ["Red: worse than printed"], "{mana:3:next}": ["Unlit: mana of a turn still to come"], "{deals:-3}": ["What the other side can deal to him in its turn, its hand not counted"],
-      "{adds:-2}": ["What one card out of its fire adds to that"], "{grille}": ["A Trap of yours"], "{moon}": ["Their turn"]
+      "{mana:2:down}{attack:3:up}": ["Gold: better than printed"], "{mana:3:up}{attack:1:down}": ["Red: worse than printed"], "{mana:3:next}": ["Unlit: mana of a turn still to come"], "{deals:3}": ["What the other side can deal to him in its turn, its hand not counted"],
+      "{adds:+2}": ["What one card out of its fire adds to that"], "{grille}": ["A Trap of yours"], "{moon}": ["Their turn"]
     },
     "words": {"ember": "{flame}", "armor": "{plate:3}", "melt": "{molten}", "burn": "{kindle}", "freeze": "{snow}"}
   },

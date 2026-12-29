@@ -7,6 +7,7 @@ import { read, write } from '../memory';
 import type { Player } from './player';
 import { PASSING, type Cue, type FrameVoice, type Palette, type Place } from './types';
 
+export type { Rung } from './ladder';
 export type { Cue, FrameVoice, Moment, Palette, Place, Room, Voice } from './types';
 
 const own = import.meta.glob<{ default: unknown }>('../games/*/sound.ts');

@@ -22,9 +22,12 @@ KIND = {C.KIN: "creature", C.CHARM: "charm", C.PLACE: "place"}
 MARKS = ("asleep", "held", "burns", "guard", "damage_up")  # what a round mark at a creature stands for
 
 
-def _haunt(id: str, mine: bool = True) -> dict[str, str]:
+def _haunt(id: str, mine: bool = True, on: Optional[tuple[State, Being]] = None) -> dict[str, str]:
+    """``on``: who carries it."""
     h = BOOK.haunts[id]
-    return {"name": h.name, "text": words.haunt(h, mine)}
+    adds = [d for p in h.powers if p.when == "always" and on for d in p.does if d.op != "free step"]
+    has = sum(C.own(*on, d.op) for d in adds) if on else 0
+    return {"name": h.name, "text": words.haunt(h, mine, has if has > sum(d.n for d in adds) else 0)}
 
 
 def _printed_attack(a: C.Attack) -> dict[str, Any]:
@@ -77,6 +80,8 @@ def _in_hand(st: State, side: int, id: str, card: Card) -> dict[str, Any]:
         out["hands_on"] = gives  # as it is laid, to another one picks: a cup waits for it there
     if n := _hands_over(card.does):
         out["hands_over"] = n
+    if any(d.op == "fall" and d.who == "target" for d in card.does):
+        out["fells_own"] = True  # it is never one slip away: the page has a skull where it is let go (a new player lost two candles by it, 2026-12-29)
     for a, said in zip(card.attacks, out.get("attacks", ())):
         there = _elsewhere(st, side, b, a)
         said["damage"] = max(0, _counted(st, side, b, a)) if there is None else there
@@ -131,7 +136,7 @@ def _being(st: State, side: int, b: Being, mine: bool, usable: set[tuple[str, in
         "name": form.name, "form": form.id, "kind": "creature", "size": words.size(form), "art": form.art, "family": form.family,
         "health": C.left(st, b), "full_health": C.health(st, b), "lights": list(b.lights),
         "attacks": [_attack(st, side, b, a, mine) for a in form.attacks],
-        "powers": [words.power(p) for p in form.powers], "haunts": [_haunt(g, mine) for g in b.gifts],
+        "powers": [words.power(p) for p in form.powers], "haunts": [_haunt(g, mine, (st, b)) for g in b.gifts],
         "candles_if_it_falls": max(1, form.size - C.own(st, b, "dim")),
         "ghost": {"gives": list(_ghost_gives(st, form)), "haunt": BOOK.haunts[form.haunt].name},
         "text": words.text(form),
@@ -140,6 +145,8 @@ def _being(st: State, side: int, b: Being, mine: bool, usable: set[tuple[str, in
         out["across"] = turned
     if n := _hands_over(d for p in form.powers for d in p.does):
         out["hands_over"] = n
+    if any(d.op == "swallow" for p in form.powers for d in p.does):
+        out["swallows"] = True
     if grows := [_grows(st, side, b, f, mine) for f in C.forms(st, b)]:
         out["can_become"] = grows
     state = {"asleep": b.asleep, "held": b.stuck, "burns": b.burn, "guard": b.guard, "damage_up": b.rage,
