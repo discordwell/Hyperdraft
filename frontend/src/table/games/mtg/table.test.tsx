@@ -5,6 +5,7 @@ import { Here, type Play } from '../../here';
 import { spent, type Card, type Combat, type MagicBoard } from '../../magic';
 import { hangsOnBlocks } from '../../magic/says';
 import { loadGame } from '../../module';
+import { PACES } from '../../memory';
 import { PACE_MS, tellingOf } from '../../pace';
 import type { Deck, Move, Step } from '../../types';
 import { Ask, askedAt } from './Board';
@@ -15,6 +16,7 @@ import { Chosen, Plate } from './Figure';
 import { PULL } from './flights';
 import { layout } from './layout';
 import { overFinger } from './Needle';
+import { TurnSign } from './TurnSign';
 import { rolledOut } from './unrolls';
 
 vi.mock('./Face', () => ({ Face: () => null }));
@@ -150,4 +152,14 @@ it('the door draws its own ground and its two creatures before anything for late
   }
   expect(container.querySelector('[data-arriving=unseen]')).toBeNull();
   expect([drawn[0], new Set(drawn).size]).toEqual(['ground', 3]);
+});
+
+// 2026-12-29: at the quick pace the sign of a turn one knows lasts 260 ms, its beats came out of order, and the browser threw in the middle of the match.
+it.each(Object.values(PACES).flatMap((pace) => [[Math.min(520, 0.4 * pace), true], [Math.min(900, 0.68 * pace), false]] as const))('a turn\'s sign of %i ms has its beats in order', (ms, brief) => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  let last: number[] = [];
+  HTMLElement.prototype.animate = function (frames) { last = (frames as Keyframe[]).flatMap((f) => (typeof f.offset === 'number' ? [f.offset] : [])); return {} as Animation; };
+  try { render(<TurnSign to="you" words="Your turn" brief={brief} ms={ms} />); } finally { Reflect.deleteProperty(HTMLElement.prototype, 'animate'); }
+  expect(last.length).toBeGreaterThan(2);
+  expect([0, ...last, 1]).toEqual([0, ...last, 1].sort((a, b) => a - b));
 });
