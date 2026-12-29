@@ -140,6 +140,17 @@ def test_a_turn_of_nine_fires_is_named_only_where_life_table_or_hand_end_better_
     assert all(seen(board(), better) for better in (board(life=30), board(theirs=27), board(body=(4, 4)), board(hand=6), board(life=1, body=(0, 1), hand=0, theirs=0)))
 
 
+# And in Yu-Gi-Oh!, with the numbers of one of 78 turns: "Set Giant Germ face-down" against "Set Spirit Reaper face-down", the better way, which lies there 600 smaller.
+def test_a_turn_of_a_duel_is_named_only_where_life_field_or_hand_end_better_or_it_wins():
+    def board(life=8000, germ=(1000, 100), hand=5, theirs=8000, down=True):
+        side = lambda life, monsters, hand: {"life": life, "monsters": monsters, "hand_size": hand}
+        return {"you": side(life, ["m", None], hand), "foe": side(theirs, [None, "f"] if down else [None], 6),
+                "cards": {"m": {"atk": germ[0], "def": germ[1]}, "f": {"name": "Face-down monster", "hidden": True}}}
+    seen = table_game("yugioh").seen_better
+    assert not seen(board(), board(germ=(300, 200))) and not seen(board(), board()) and not seen(board(), board(life=6500, germ=(500, 600)))
+    assert all(seen(board(), better) for better in (board(life=8500), board(theirs=7000), board(germ=(1400, 1000)), board(hand=6), board(down=False), board(life=100, hand=0, theirs=0)))
+
+
 # ── beside the server ────────────────────────────────────────────────────────
 @pytest.fixture
 def site(monkeypatch, tmp_path):

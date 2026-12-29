@@ -193,13 +193,23 @@ class Yugioh(TableGame):
     enough = 3000
     tells = True
     passing = {"Duel.log": None}
-    dearest = {deck: Bounds() for deck in ("burn", "dragon", "goat", "monarch", "warrior")}  # counted by the other lead: 188 lost matches, a turn named in 78, right within 5 of 100 in 73 (29 December 2026)
+    dearest = {deck: Bounds() for deck in ("burn", "dragon", "goat", "monarch", "warrior")}  # counted by the other lead: 188 lost matches, a turn named in 52, right within 5 of 100 in 49 (29 December 2026)
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, art=picture(CARDS[d.face])) for d in DECKS.values()]
 
     def turn_name(self, board: dict[str, Any]) -> str:
         return f"{'Your' if board['active'] == 'you' else 'Their'} turn {board['own_turn']}"
+
+    def seen_better(self, own: dict[str, Any], better: dict[str, Any]) -> bool:
+        """In life, in what stands on the field (attack and defence; one of theirs that lies face-down is only there) or in cards in hand, each against theirs, or it wins."""
+        def counts(board: dict[str, Any], who: str) -> tuple[int, ...]:
+            side, cards = board[who], board["cards"]
+            stands = [(cards[m].get("atk") or 0) + (cards[m].get("def") or 0) or 1 for m in side["monsters"] if m]
+            return side["life"], sum(stands), side["hand_size"]
+
+        ahead = lambda board: [mine - theirs for mine, theirs in zip(counts(board, "you"), counts(board, "foe"))]
+        return better["foe"]["life"] <= 0 or any(b > o for b, o in zip(ahead(better), ahead(own)))
 
     def first_match(self) -> tuple[str, str]:
         return "warrior", "dragon"  # 25 of 40 won on Regular; of Goat Control's 28 the critic saw only a 0 that swallows his monster (2026-12-24)
