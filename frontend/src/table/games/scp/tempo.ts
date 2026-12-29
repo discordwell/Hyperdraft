@@ -25,6 +25,9 @@ export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, spills: 
 /** One of the thieves is arrested in the house: a torch finds them (`beam`), they stand in its light with their hands up, they are seized and pulled up out of the picture, and are `gone`. */
 export const ARREST = { beam: 0, seized: 560, gone: 1080 } as const;
 
+/** Whoever you hire: out of the card to over their place, where they `hangs`, and down into the water (`splash`); then they stand. */
+export const HIRED = { hangs: 230, splash: 440, stands: 620 } as const;
+
 /** What is burnt of your hand is pulled out of it (`CURTAIN.ashes`) and is ash when it is there. */
 export const TORN_MS = 800;
 
