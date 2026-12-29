@@ -45,7 +45,7 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
     shakes(room, (last ? 1 + 8 * hard : 1.6) * Math.max(0.6, px), way, ms);
     const slams = last && hard > 0.78; // a slam is a whole blow by itself; only how a fluffy one strikes is heard with it
     if (slams) heard.push(['slam', { after: ms * on, gain: -6 + 6 * hard, pan, theirs }]);
-    if (!slams || breed === 'fluffy') heard.push([breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -4 + 5 * hard : -5, pan, theirs }]);
+    if (!slams || breed === 'fluffy') heard.push([breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -2 + 3 * hard : -3, pan, theirs }]);
   });
   const decided = bout.hits[bout.hits.length - 1];
   heard.push(['cracks', { after: (decided + bout.hold * 0.6) * on, pan: panOf(to.x, at), theirs }]);
