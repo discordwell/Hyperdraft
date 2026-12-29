@@ -117,7 +117,7 @@ function Bill({ card, id, board }: { card: Card; id: string; board: Clankers }) 
   const { game } = usePlay(), { text: all, announced: text = all } = aboutOf(game, card, id, board);
   return (
     <>
-      <b><Sign kind="dial" n={card.paid ?? card.cost ?? card.printed_cost} />{card.name}</b>
+      <b><Sign kind="dial" n={card.paid ?? card.cost ?? card.printed_cost} />{(card as Robot).called ?? card.name}</b>
       {text && <p><Words text={text} terms={game.spoken ?? game.terms ?? {}} draw={game.signs} /></p>}
     </>
   );

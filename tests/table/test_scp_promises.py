@@ -178,6 +178,62 @@ def test_the_guards_are_told_why_nobody_asked_them_to_close_a_door():
 
 
 # 29: the guards held a card that would burn more than the thieves had, and nothing said that it would win.
+def test_a_monster_that_gets_away_says_so_and_not_what_it_is_worth():
+    """29: "+2" stood over The Mirror That Interviews You, and it went back to the guards' hand."""
+    for key, scene, how in (("mirror", {}, "slips"), ("ocean", dict(money=2), "stays"), ("ocean", dict(money=3), None), ("saint", dict(hand=FIVE), None)):
+        at = At(f"{key} 1", **scene)
+        c = at.id(key)
+        at.s.seen.add(c)
+        assert at.board()["cards"][f"k{c}"]["escapes"] == how, key
+        at.run(1)
+        assert (at.where(key) != "won") == (how is not None), key
+
+
+def test_what_is_promised_over_a_cell_or_a_door_can_come():
+    """29: "+2" for a break-in that could not bring them, as "0-3" the round before where it was up to 5. In every position of whole matches: a monster one knows of gives what stands over it or gets
+    away as it says, what opening it takes is taken, and the price on each closed door is the price asked there."""
+    seen = {"monsters": 0, "away": 0, "doors": 0}
+    for seed in range(24):
+        for s in played(seed):
+            if s.to_move() != (THIEVES, "main"):
+                continue
+            board = GAME.board(Game(s), "thieves")
+            for p, cell in enumerate(board["cells"], 1):
+                card = board["cards"].get(cell["card"] or "", {})
+                if card.get("kind") == MONSTER:
+                    ahead = s.clone()
+                    ahead.log, ahead.run = [], C.Run(p, [])
+                    ahead.do(("open",))
+                    if ahead.over is not None:  # it burned their last card, and the skull says so
+                        continue
+                    won = [e["worth"] for e in ahead.log if e["what"] == "steal"]
+                    assert won == ([] if card["escapes"] else [card["gets"][1]]), (seed, card["name"])
+                    burned = sum(e["n"] for e in ahead.log if e["what"] == "burn")
+                    assert cell["takes"]["burns"] == [burned] * 2, (seed, card["name"], cell["takes"])
+                    seen["monsters"] += 1
+                    seen["away"] += bool(card["escapes"])
+                if ("run", p) not in s.moves() or not any(d in s.shut for d in s.cells[p].doors):
+                    continue
+                ahead = s.clone()
+                ahead.money[GUARDS] = 0  # nobody closes another
+                ahead.do(("run", p))
+                for _ in range(20):
+                    if ahead.to_move() == (GUARDS, "close"):
+                        ahead.do(("leave",))
+                    elif ahead.run is None or ahead.to_move() != (THIEVES, "door"):
+                        break
+                    else:
+                        door = ahead.run.path[ahead.run.at]
+                        asked = [ahead.toll(door, x, p) for x in ahead.breakers(door)]
+                        if door in s.shut:
+                            assert board["cards"][f"k{door}"]["break_for"] == (min(asked) if asked else None), (seed, s.cards[door].name)
+                            seen["doors"] += 1
+                        if ("take",) not in ahead.moves():
+                            break
+                        ahead.do(("take",))
+    assert min(seen.values()) > 5, seen
+
+
 def test_turning_back_says_what_it_brings():
     """29: The Quiet Motorcade paid 3 for it, and nothing at the door said so."""
     at = At("saint 0 zero+", "saint 0 zero+", crew="motorcade").run(1)

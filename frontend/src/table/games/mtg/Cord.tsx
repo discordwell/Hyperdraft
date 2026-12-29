@@ -26,6 +26,13 @@ export const BEADS: readonly Bead[] = [
   { step: 'end', with: 'cleanup', large: true, name: 'End of turn', sign: MOON },
 ];
 
+/** On a phone held sideways, in place of the cord: the step it is at, large enough to be read, with a flag where you stop there. A touch opens the cord, as large as fingers. */
+export function StepSign() {
+  const { board } = usePlay<MagicBoard>(), at = Math.max(0, BEADS.findIndex((b) => b.step === board.step || b.with === board.step)), bead = BEADS[at];
+  const sign = bead.sign || BEADS[bead.step === 'draw' ? 0 : BEADS.findIndex((b) => b.step === 'attackers')].sign;
+  return <span className="mg-step" data-who={board.active} role="img" aria-label={bead.name}><svg viewBox="0 0 24 24" aria-hidden><path d={sign} fill="currentColor" /></svg>{board.stops?.[board.active].includes(bead.step) && <i className="mg-flag" data-who={board.active} data-up="" />}</span>;
+}
+
 /** `still`: only to look at. `tells`: hears what a flag that was pressed does from now on. */
 export function Cord({ still = false, tells }: { still?: boolean; tells?: (words: string) => void }) {
   const { board, table } = usePlay<MagicBoard>();

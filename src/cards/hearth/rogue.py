@@ -4,8 +4,8 @@ from src.cards.hearth.kit import *
 R = "Rogue"
 _after = lambda g, me, t: g.sides[me].played > 0
 
-hero(R, "Kuro Nightblade", "kamigawa/kaito_shizuki", "Take burned cards back into your hand. Play several cards in one turn: the later ones are stronger.",
-     across="They take burned cards back into their hand. They play several cards in one turn: the later ones are stronger.")
+hero(R, "Kuro Nightblade", "kamigawa/kaito_shizuki", "Wins early. Take burned cards back, and play several in one turn: the later ones are stronger.",
+     across="They win early. They take burned cards back, and play several in one turn: the later are stronger.")
 weapon(R, "dagger", "Dagger", 1, 1, 2, "", "kamigawa/sai_of_the_shinobi", token=True)
 
 
@@ -15,7 +15,7 @@ def _out(g, me, src, t):
 
 
 power(R, "Out of the Fire", 1, "Take a card back from your hearth. You may burn one more card this turn.",
-      "kamigawa/satoru_umezawa", _out, "own:stone",
+      "fires/out_of_the_fire", _out, "own:stone",
       playable=lambda g, me: "Your hand is full" if len(g.sides[me].hand) >= 10 else None,
       across="They take a card back from their hearth. They may burn one more card this turn.")
 
@@ -82,7 +82,7 @@ minion(R, "lone_shadow", "The Lone Shadow", 3, 2, 2, "When played: +2/+2 for eac
        across="When played: +2/+2 for each other card they played this turn.")
 
 minion(R, "throat_cutter", "Silent Visitor", 5, 4, 4,
-       "When played: If you played another card this turn, destroy an enemy minion.", "kamigawa/throat_slitter",
+       "When played: If you played another card this turn, destroy an enemy minion.", "fires/silent_visitor",
        target="foe:minion", target_if=_after, play=lambda g, me, m, t: t and g.destroy(t),
        across="When played: If they played another card this turn, they destroy one of your minions.")
 
@@ -106,7 +106,7 @@ def _cheaper(g, me, m, seat, info):
                 hand[i] = c._replace(less=c.less + 2)
 
 
-minion(R, "night_smuggler", "Night Smuggler", 2, 2, 3, "Cards you take back cost 2 less.", "kamigawa/higure_the_still_wind",
+minion(R, "night_smuggler", "Night Smuggler", 2, 2, 3, "Cards you take back cost 2 less.", "fires/night_smuggler",
        on={"taken": _cheaper}, worth=1,
        across="Cards they take back cost 2 less.")
 
@@ -117,7 +117,7 @@ def _runner(g, me, m, seat, info):
 
 
 minion(R, "roof_runner", "Roof Runner", 3, 3, 2, "Stealth. After this attacks, draw a card.",
-       "kamigawa/ninja_of_the_deep_hours", "Stealth", on={"attacked": _runner}, worth=1.5,
+       "fires/roof_runner", "Stealth", on={"attacked": _runner}, worth=1.5,
        across="Stealth. After this attacks, they draw a card.")
 
 token(R, "shade", "Shade", 1, 1, 1, "Charge.", "kamigawa/ninjitsu_art_of_duplication", "Charge")

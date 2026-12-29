@@ -62,12 +62,12 @@ export const Body = memo(function Body({ card, dyes, lit = false, dim = false }:
   );
 });
 
-export function Figure({ id, ghost, spot, dyes, doom, fell, size, fights, worn = [] }: {
-  id: string; ghost: boolean; spot: Spot; dyes: Dye[]; doom: boolean | 'away'; /** It has been struck down in this fight, and comes undone while the others go on. */ fell?: boolean; size: { w: number; h: number }; fights: boolean; worn?: string[];
+export function Figure({ id, ghost, spot, dyes, awake = false, doom, fell, size, fights, worn = [] }: {
+  id: string; ghost: boolean; spot: Spot; dyes: Dye[]; /** The match is over: who has won is not grey because it has struck. */ awake?: boolean; doom: boolean | 'away'; /** It has been struck down in this fight, and comes undone while the others go on. */ fell?: boolean; size: { w: number; h: number }; fights: boolean; worn?: string[];
 }) {
   const play = usePlay<MagicBoard>(), card = cardAt(play, id, ghost), pays = !ghost && spent(play.board, play.preview?.board as MagicBoard | undefined, id);
   const { w, h } = size;
-  const flies = !!card?.keywords?.includes('flying'), over = !cutOf(card).low, tapped = !!card?.tapped && !fights;
+  const flies = !!card?.keywords?.includes('flying'), over = !cutOf(card).low, tapped = !!card?.tapped && !fights && !awake;
   return (
     <Thing
       id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-pays={pays ? '' : undefined} data-doom={doom === 'away' ? doom : doom ? '' : undefined} data-fell={fell ? '' : undefined} data-gift={useGift(id) ? '' : undefined} data-close={spot.close ? '' : undefined}

@@ -27,6 +27,10 @@ export interface Foreseen {
 
 const robotsOf = (board: Clankers): string[] => [...board.you.robots, ...board.foe.robots].filter((id) => typeof id === 'string');
 
+/** What they could strike back with is told only from here down, about a third of a workshop: a "≤28" stood at one's own while one attacked, and five new players
+ * took it for what the attack costs (2026-12-29). A card of theirs because of which nobody can tell is always named. */
+const DANGER = 14;
+
 /** Once it is over nothing lies ahead, however the last fight stood when somebody gave up in it. */
 export const NOTHING: Foreseen = { body: new Map(), power: new Map(), part: new Map(), lost: new Set(), shop: {}, water: new Map(), attack: null, if: {} };
 
@@ -86,7 +90,7 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
   if (typeof back === 'number' && shop.you === undefined) {
     // What they build next turn is in no number. Beside a card that lets it attack at once a 5 stood there, and the match was lost (a critic, 2026-12-24).
     if (back > 0 && typeof board.foe.new_robots_attack_at_once_by === 'string') [shop.you, conditions.you] = [{ unsure: true }, 'dash'];
-    else if (back < board.you.workshop) [shop.you, conditions.you] = [back, 'back'];
+    else if (back <= DANGER && back < board.you.workshop) [shop.you, conditions.you] = [back, 'back'];
   }
   // Three parts came off, and nothing said beforehand whether that takes anything off the workshop of who attacked (a new player, 2026-12-28).
   if (attack && shop[attack.by] === undefined && typeof attack.own_workshop_after === 'number' && attack.own_workshop_after !== board[attack.by].workshop) shop[attack.by] = attack.own_workshop_after;

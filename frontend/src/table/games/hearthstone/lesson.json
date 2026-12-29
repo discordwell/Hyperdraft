@@ -3,7 +3,7 @@
   "decks": {"you": "Paladin", "foe": "Warrior"},
   "later": "Do anything else you like, then end your turn.",
   "steps": [
-    {"say": "You could swap cards now by tapping them, but this hand is good, so keep it.", "do": {"kind": "done"}},
+    {"say": "Rest on a card to read it, tap one to swap it, but keep this hand.", "do": {"kind": "done"}},
     {"say": "Burn The Field Marshal, and it gives 1 mana every turn.", "do": {"kind": "burn", "card": "The Field Marshal"}, "or": [{"kind": "burn"}],
       "else": [{"say": "Burn {card}, and it gives 1 mana every turn.", "do": {"kind": "burn"}}] },
     {"say": "Spend that mana on one of the cards you kept.", "do": {"kind": "play", "card": "you.hand", "at": "table"}, "or": [{"kind": "play"}, {"kind": "power"}],
@@ -39,7 +39,7 @@
         {"say": "Attack {points.fells} with {card}, which kills it and lives.", "do": {"kind": "attack", "card": "points.strikes", "at": "points.fells"}},
         {"say": "Attack their hero with {card}, because you win when its Health is 0.", "if": {"foe.armor": 0}, "do": {"kind": "attack", "at": "foe.hero"}},
         {"say": "Attack their hero with {card}, because its Armor is lost before its Health.", "do": {"kind": "attack", "at": "foe.hero"}},
-        {"say": "End your turn, for the sword beside your hero shows what they can deal.", "if": {"you.threat": 1}, "do": {"kind": "end"}},
+        {"say": "End your turn, for the sword beside your hero counts all but their hand.", "if": {"you.threat": 1}, "do": {"kind": "end"}},
         {"say": "End your turn, and any mana you have left is lost.", "do": {"kind": "end"}}] }
   ]
 }

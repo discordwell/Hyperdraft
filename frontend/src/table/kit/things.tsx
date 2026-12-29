@@ -381,7 +381,8 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     <div ref={own} className={`t-controls ${className}`} data-rests={resting ? '' : undefined} data-ends={face === 'ends' ? '' : undefined} data-spent={face === 'ends' && nothing.current ? '' : undefined} data-down={down && waits ? '' : undefined} onClickCapture={calm}>
       <TurnsOver to={theirs ? 'foe' : end ? 'you' : null} within={own} />
       {/* While a card is raised to answer them, the place of Undo puts it back. */}
-      {fires ? <button type="button" className="t-button t-undo" data-back="" onClick={drop}><span aria-hidden>↓</span> Put back</button>
+      {fires || (stop && hold) /* beside "Hurt nobody" too: there was no way back out of a card that may have a target (Nine Fires on a phone, 2026-12-29) */
+        ? <button type="button" className="t-button t-undo" data-back="" onClick={drop}><span aria-hidden>↓</span> Put back</button>
         : wants ? <button type="button" className="t-button t-undo" onClick={drop}><span aria-hidden>↶</span> Undo</button> : !table.page?.watch && !table.replayed && <button
         type="button" className="t-button t-undo" aria-disabled={!(back || undo.can) || undefined}
         title={back ? 'Take the last one back' : undo.can ? 'Take the last move back' : undo.why ?? undefined}
