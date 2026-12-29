@@ -5,7 +5,7 @@
  */
 import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { usePlay, useSeen } from '../../kit';
-import { answeredSays, beatsOf, betAt, betOf, between, isLead, leadBrings, mayBecome, outcomes, rivalsSay, signed, takes, ticketSays, wayOf, type Answered, type Bet, type Change, type Rival, type Span } from './bets';
+import { answeredSays, beatsOf, betAt, betOf, between, isLead, leadBrings, mayBecome, outcomes, rivalsSay, signed, takes, ticketSays, wayOf, worstOf, type Answered, type Bet, type Change, type Rival, type Span } from './bets';
 import { Drawing, Head, Num } from './Drawn';
 import type { Area } from './layout';
 import { Mark } from './Marks';
@@ -144,7 +144,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, under, up
     if (who === 'foe' && !over) return null;
     return (couch ? ['better', 'points'] as const : [undefined]).map((only) => {
       const all = leadBrings(lead, who, only);
-      return all && !(over === place && all.kind === 'points') && <Ticket key={all.kind} by={all.by} who={who} kind={all.kind} tile={couch} say={answeredSays(lead, board.cards, only)}>{between(all.by)}</Ticket>;
+      return all && !(over === place && all.kind === 'points') && <Ticket key={all.kind} by={all.by} who={who} kind={all.kind} tile={couch} cat={who === 'you' ? worstOf(lead, all.kind) : undefined} size={Math.max(20, size * 0.66)} say={answeredSays(lead, board.cards, only)}>{between(all.by)}</Ticket>;
     });
   };
   const mouths = place === 'bowl' && <Mouths eat={house.counts.bowl} then={typeof eats === 'number' ? eats : null} holds={house.holds} thenHolds={thenHolds} says={said} />, carried = here && (!!up || aside !== null); // then the cat hangs over them
@@ -197,8 +197,8 @@ export function Score({ who, house, n = house.score, comes, told, grown, size, o
   const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`, comes), { points: { more } } = house, was = useRef(n), by = useRef(0);
   if (was.current !== n) [by.current, was.current] = [n - was.current, n];
   const bet = hold && betOf(board, hold, over), there = !!over && !!betAt(board, hold, over), lead = there && bet && isLead(bet) ? bet : null, brings = lead && leadBrings(lead, who, 'points'); // against a blanket the place says it
-  // Which cat it is that would cost you so much has its face there: the faces by the window are those that beat yours, and it need not be one of them (a player, 2026-12-28).
-  const costs = who === 'you' && lead && brings && brings.by[0] < 0 && brings.by[0] < brings.by[2] && lead.rivals.length > 1 ? lead.answered.you.by ?? undefined : undefined;
+  // Which cat it is that brings the worst of it has its face there: the faces by the window are those that beat yours, and it need not be one of them (two players, 2026-12-28 and 29).
+  const costs = who === 'you' && lead && brings ? worstOf(lead, 'points') : undefined;
   return (
     <span className="cats-score" data-who={who} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
       <span className="cats-grows" style={{ scale: `${grown ?? 1}` }}>

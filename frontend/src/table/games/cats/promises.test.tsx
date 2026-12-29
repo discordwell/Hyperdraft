@@ -3,7 +3,7 @@ import { act, fireEvent, render, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Step } from '../../types';
 import { beatOf, whyWon } from './beats';
-import { covered, type Answered, type Bet, type Rival, type Span } from './bets';
+import { covered, worstOf, type Answered, type Bet, type Rival, type Span } from './bets';
 import { sharesOf, uncounted, type Gains } from './count';
 import { useCounting } from './Counting';
 import { Painted } from './Drawn';
@@ -120,6 +120,9 @@ it('a ticket over a cat you lead goes from the worst to the best that may come',
   };
   expect(told(ends([0, 2, 24], [0, 0, 0]), ends([0, 0, 0], [0, 6, 9]), 2, 5)).toEqual(['good 0 to +24', 'bad 0 to +9']);
   expect(told(ends([3, 3, 3], [5, 5, 5]), null, 3, 5)).toEqual(['good +3', 'bad +5']);
+  // G1: a cat that beats all of them had "0 ... +4" in the sunbeam and "+3 ... 6" at the bowl, and nothing said why.
+  const spoilt = (least: number, likely: number) => worstOf({ rivals: [], won: ends([least, 4, 4], [0, 0, 0]), lost: null, asks: [], answered: { you: { points: likely, better: 0, worst: { points: 'eclipse', better: null } }, foe: { points: 0, better: 0 } } }, 'points');
+  expect([spoilt(0, 2), spoilt(0, 0)]).toEqual(['eclipse', undefined]);
 });
 
 // 29, R3: under the blanket lay Two Dinners or Jealous Delilah. Over my couch stood a green "~ +2", and it fell from +4 to 0. R1: Crumpet sits on her owner's
