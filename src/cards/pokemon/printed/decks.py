@@ -95,7 +95,7 @@ DECKS: dict[str, dict[str, int]] = {
     "Festival": {
         "Applin": 4, "Dipplin": 4, "Grookey": 3, "Thwackey": 3, "Goldeen": 2, "Seaking": 2, "Manaphy": 1, "Fezandipiti ex": 1,
         "Black Belt's Training": 2, "Boss's Orders": 3, "Arven": 1, "Iono": 2, "Professor's Research": 4,
-        "Buddy-Buddy Poffin": 4, "Bug Catching Set": 4, "Nest Ball": 2, "Night Stretcher": 2,
+        "Buddy-Buddy Poffin": 4, "Bug Catching Set": 2, "Nest Ball": 4, "Night Stretcher": 2,
         "Super Rod": 1, "Hyper Aroma": 1,
         "Defiance Band": 1, "Vitality Band": 1, "Festival Grounds": 4, "Grass Energy": 8,
     },
