@@ -1,4 +1,5 @@
 /** One card as a slab in the hand, in a panel, or held up to be read. */
+import type { CSSProperties } from 'react';
 import type { FaceProps } from '../../module';
 import { artWidth } from './first';
 import { Sign } from './signs';
@@ -15,6 +16,9 @@ export function lineOf(card: Card): string {
   return `${SUBS[card.sub] ? `${SUBS[card.sub]} ` : ''}${card.kind === 'trap' ? 'Trap' : 'Spell'}`.replace(/ (.)/, (m) => m.toLowerCase());
 }
 
+/** What a card of the hand is called; its longest word (`--long`) says how large it can be written. */
+const Title = ({ name }: { name: string }) => <span className="yg-face-title" style={{ '--long': Math.max(...name.split(/[\s-]/).map((w) => w.length)) } as CSSProperties}>{name}</span>;
+
 export function Face({ card, size }: FaceProps<Card>) {
   const large = size === 'large', monster = card?.kind === 'monster' && !card.hidden;
   const numbers = monster && size !== 'tiny' && (
@@ -29,7 +33,7 @@ export function Face({ card, size }: FaceProps<Card>) {
       <span className="yg-face-art"><Top card={card} width={size === 'hand' ? artWidth(useCourt().phone) : WIDTH[size]} /></span>
       {!large && numbers}
       {card && !card.hidden && card.answers.length > 0 && size !== 'tiny' && <span className="yg-face-numbers"><Chip className="yg-waits" tone="plain"><Waits answers={card.answers} /></Chip></span>}
-      {size === 'hand' && card && !card.hidden && <span className="yg-face-title">{card.name.replace(/ - .*/, '')}</span>}
+      {(size === 'hand' || size === 'unit') && card && !card.hidden && <Title name={card.name.replace(/ - .*/, '')} />}
       {large && card && !card.hidden && <span className="yg-face-foot">{numbers}<span className="yg-face-name">{card.name}</span></span>}
     </span>
   );

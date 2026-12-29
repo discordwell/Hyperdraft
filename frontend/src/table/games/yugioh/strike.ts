@@ -70,7 +70,7 @@ function whiten(body: HTMLElement, delay: number, ms: number) {
   const white = document.createElement('i');
   white.className = 'yg-white';
   top.append(white);
-  const goes = fromNow(white.animate([{ opacity: 1 }, { opacity: 0.9, offset: 0.45 }, { opacity: 0 }], { duration: ms, delay }));
+  const goes = fromNow(white.animate([{ opacity: 0.85 }, { opacity: 0.6, offset: 0.3 }, { opacity: 0 }], { duration: ms, delay }));
   goes.onfinish = goes.oncancel = () => white.remove();
 }
 
@@ -119,7 +119,7 @@ export function strike(s: Strike): { undo: () => void; goOn: () => void } {
     const b = s.from, turn = swings(s.kind), poised = getComputedStyle(b), stood = Math.abs(parseFloat(poised.translate.split(' ')[1]) || 0) / (b.offsetHeight || 1);
     const back = Math.max(near ? 0.2 + hard * 0.14 : 0.1 + hard * 0.05, stood + (near ? 0.1 : 0.02)); // from where it stood waiting
     // One that has struck a life springs back from it: what is left of that is to be read while it runs down.
-    const further = (s.short ?? 0) / (b.offsetHeight || 1), hit = (near ? (s.life ? 0.3 : 0.2) : s.life ? 0.14 : 0.07) + further, after = s.falls.from ? -0.5 : blocked ? -0.34 : s.life ? -0.16 : near ? 0.24 : -0.12;
+    const further = (s.short ?? 0) / (b.offsetHeight || 1), hit = (near ? (s.life ? 0.2 : 0.14) : s.life ? 0.14 : 0.07) + further, after = s.falls.from ? -0.5 : blocked ? -0.34 : s.life ? -0.16 : near ? 0.24 : -0.12;
     own = fromNow(b.animate([
       { translate: poised.translate, scale: poised.scale, rotate: poised.rotate, easing: 'cubic-bezier(.2, .7, .4, 1)' },
       // The last time it rears up as high as it can, and hangs there until everybody has seen it.
@@ -130,11 +130,11 @@ export function strike(s: Strike): { undo: () => void; goOn: () => void } {
       { translate: y(after, b), scale: '1', rotate: `${blocked || s.falls.from ? 5 : 0}deg`, offset: at(meets + holds + (whole - meets - holds) * (s.life ? 0.34 : 0.4)), easing: s.falls.from ? 'linear' : 'cubic-bezier(.4, 0, .3, 1)' },
       s.falls.from ? { translate: y(after - 0.05, b), rotate: '6deg' } : { translate: '0 0', scale: '1', rotate: '0deg' },
     ], { duration: whole }));
-    if (s.falls.from) whiten(b, meets, holds * 2.2);
+    if (s.falls.from) whiten(b, meets, holds * 1.4);
   }
   if (animates(s.to)) {
     const b = s.to, gives = s.falls.to ? 0.26 : 0.06 + hard * 0.05;
-    whiten(b, meets, holds * (s.falls.to ? 2.4 : 1.4));
+    whiten(b, meets, holds * 1.4);
     fromNow(b.animate([
       { translate: '0 0', rotate: '0deg' }, { translate: y(gives * 0.3, b), rotate: '0deg', offset: 0.12 }, { translate: y(gives * 0.3, b), rotate: '0deg', offset: 0.26, easing: 'cubic-bezier(.1, .7, .3, 1)' },
       { translate: y(gives, b), rotate: s.falls.to ? '-4deg' : '0deg', offset: 0.55 },

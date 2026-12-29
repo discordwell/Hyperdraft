@@ -121,6 +121,7 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
 
     let pressed: { pointer: number; name: string; el: HTMLElement; shown?: HTMLElement; x: number; y: number; touch: boolean; rolls: boolean; deaf: boolean; held: boolean; kept?: boolean } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let knob: Element | null = null; // the button it lies on
     let under: HTMLElement | null = null; // the card the pointer lies on
     let rests: { x: number; y: number } | null = null; // where the mouse has lain since it was let go: what comes under it by itself is not wanted closer
     let pressedLong = false; // the click that ends it is none
@@ -302,7 +303,9 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
     const over = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.buttons) return;
       clearTimeout(timer);
-      const at = cardAt(e.target), { read } = live.current;
+      const at = cardAt(e.target), { read } = live.current, button = at ? null : (e.target as Element).closest('button:not(:disabled), a');
+      if (button && button !== knob) say('over', { pan: pan(e.clientX) });
+      knob = button;
       if (at !== under) {
         if (at) say('over', { pan: pan(e.clientX) });
         under = at;
