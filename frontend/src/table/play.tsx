@@ -70,7 +70,7 @@ const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still
 const SLOW_MS = 1000;
 const TWICE_MS = 350; // two clicks closer than this are one act
 const PULLED = 12; // px a finger goes that takes along the card it holds open to be read: more than one lying still wanders
-const BESIDE = 'Choose what it goes for, or put it back';
+const BESIDE = 'Choose what it goes for, or put it back', OF_HAND = 'Choose a card of your hand, or put it back';
 
 /** Where a finger came down in the hand, on which card, and its way from there. */
 interface Way {
@@ -278,7 +278,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const note = useCallback((words: string | null, at: string | null = null) => setNotes(words === null ? null : { words, at, n: ++noted.current }), []);
   useLayoutEffect(() => setNotes((was) => (was?.words === NOT_YET ? was : null)), [n]); // it was about the board before
   useLayoutEffect(() => {
-    if (!hold) setNotes((was) => (was?.words === BESIDE ? null : was)); // there is nothing any more to choose for
+    if (!hold) setNotes((was) => (was && (was.words === BESIDE || was.words === OF_HAND) ? null : was)); // there is nothing any more to choose for
   }, [hold]);
   useEffect(() => {
     if (!notes) return;
@@ -694,6 +694,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return to !== null && spots.has(to) ? to : null;
   }, [game]);
 
+  /** What is asked of whoever holds a card that needs something: where all of that is in the hand, it says so (SCP's Moral Injury burns one of them; 2026-12-29). */
+  const besides = useCallback((q: Question): string => {
+    const things = [...q.spots.keys()].filter((spot) => spot.startsWith('thing:'));
+    return things.length > 0 && things.length === q.spots.size && things.every((spot) => el(spot)?.closest('[data-hand]')) ? OF_HAND : BESIDE;
+  }, [el]);
   /** Letting go there does not answer yet (`GameModule.asksFirst`). */
   const asksFirst = useCallback((leads: readonly Move[] | undefined) => !!game.asksFirst && !!leads?.length && leads.every((m) => game.asksFirst!(m, live.current.board)), [game]);
 
@@ -894,7 +899,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     else if (s.hold && hasThings(s.asked)) {
       const no = refusedUnder(x, y), own = no ? null : ownRefusal(s.moves, s.hold);
       if (own) drop();
-      note(no?.why ?? own ?? BESIDE, no?.spot ?? (own ? thing(s.hold.source!) : POINTER));
+      note(no?.why ?? own ?? besides(s.asked), no?.spot ?? (own ? thing(s.hold.source!) : POINTER));
       say('refuse'); // it stays up, and what was meant did not take it: that was not heard (Pokémon, 2026-12-29)
     } else {
       const no = refusedUnder(x, y), idle = !s.hold && !s.aim && !s.mark;
@@ -908,7 +913,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       } else if (told) setLooking(lookOf(told, true));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
-  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, isCard, spotAt, onself, athome, refusedUnder, nowhere, sole, unseen, el, game, mount]);
+  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, isCard, spotAt, onself, athome, refusedUnder, besides, nowhere, sole, unseen, el, game, mount]);
 
   // What was clicked early has its turn, one at a time.
   const { yours, answers } = table;
@@ -1186,7 +1191,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
           say('refuse');
         } else if (was?.hand && hasThings(s.asked) && overBoard(e)) {
           setBy('click'); // a card taken out of the hand goes on being aimed
-          note(BESIDE, POINTER);
+          note(besides(s.asked), POINTER);
           say('refuse');
         } else {
           drop();
