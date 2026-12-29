@@ -58,6 +58,14 @@ describe('your turn', () => {
     return () => [...seen.values()];
   }
 
+  // 29, Minecraft and Yu-Gi-Oh!: the big button looked the same with everything left to do and with nothing.
+  it.each([['something', [HIT, END], false], ['nothing', [{ ...HIT, why_not: 'It is tired' }, END], true]] as const)('with %s left to do the big button says so by its look', async (_, moves, spent) => {
+    server.match = page([step(0)], [...moves]);
+    await sit();
+    await waitFor(() => expect(document.querySelector('.t-controls')!.hasAttribute('data-ends')).toBe(true));
+    expect(document.querySelector('.t-controls')!.hasAttribute('data-spent')).toBe(spent);
+  });
+
   // 23: closing the book in the middle of your turn called it out a second time. 24: "Your turn" stood a whole second over the middle of the table in every turn;
   // and where nothing moved any more it was sometimes not called out at all.
   it('is called out once each time, in full twice, and from the third on in a breath', async () => {

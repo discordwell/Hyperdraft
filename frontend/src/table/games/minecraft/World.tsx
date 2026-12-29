@@ -10,7 +10,7 @@ import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from 
 import { say as sound } from '../../audio';
 import { Bit, Bits, CRACKED, Picture, Price, Sign, drawn, landOf } from './art';
 import { armored, meets, soonOf } from './beats';
-import { arrived, isLaid, leap } from './leaves';
+import { arrived, isLaid, leap, useClears } from './leaves';
 import { BED_MS, LAST_MS, MOBS, STUFFS, WAKE_MS, bare, guardsFrom, known, other, say, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
 import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
@@ -1156,7 +1156,14 @@ export function World({ board }: BoardProps<McBoard>) {
     const { w, h, phone } = places;
     if (foggy) paintFog(fog.current!, w, h, phone ? 3 : 4, phone ? [0.12, 0.24, 0.37, 0.5, 0.63].map((y) => y * h) : LANES.flatMap((n) => [places.line(n)! - 62, places.line(n)! - 14]), JSON.parse(stand) as Box[]);
   }, [foggy, places, stand]);
-  useNumbers(stage, view, places);
+  // on the way to the next match whoever stands here goes: who leads and who has won up out of the picture, where the next two come from, and all others into the ground
+  const clears = useClears(), empty = useMemo(() => (clears ? { ...view, actors: view.actors.filter((a) => a.id.startsWith('ground-')) } : view), [view, clears]);
+  useLayoutEffect(() => {
+    if (clears) for (const { id, as } of view.actors) if (as !== 'thing') stage?.leaves(id, both.includes(id) || document.querySelector('[data-out]')?.getAttribute('data-thing') === id ? 'up' : 'down');
+    // as they go
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clears, stage]);
+  useNumbers(stage, empty, places);
   const marks = useMarks(board, places);
   useEffect(() => { stage?.mark(begins ? [] : marks); }, [stage, marks, begins]);
   useHappenings(stage, places, own);

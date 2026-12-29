@@ -291,20 +291,62 @@ export function iced(whole: HTMLCanvasElement): HTMLCanvasElement {
   return whole;
 }
 
-/** The painting of whoever comes stands over the whole court while it hangs there, and goes down into the stone as that falls. `part`: how much of
- *  `ms` it is in the air for. */
-export function appears(court: Element, painting: HTMLImageElement, at: DOMRect, colour: string, ms: number, part: number): void {
-  const base = court.getBoundingClientRect(), size = Math.min(base.width * 1.06, base.height * 1.02), holder = document.createElement('i'), left = (base.width - size) / 2, top = (base.height - size) / 2;
+/** The painting itself, as large as `size`, with its middle at (x, y) of the court. */
+function figure(court: Element, painting: HTMLImageElement, colour: string, x: number, y: number, size: number): HTMLElement {
+  const holder = document.createElement('i'), picture = painting.cloneNode() as HTMLImageElement;
   holder.className = 'yg-appears';
   holder.style.setProperty('--el', colour);
-  Object.assign(holder.style, { left: `${left}px`, top: `${top}px`, width: `${size}px`, height: `${size}px`, transformOrigin: `${at.left + at.width / 2 - base.left - left}px ${at.top + at.height / 2 - base.top - top}px` });
-  const picture = painting.cloneNode() as HTMLImageElement;
+  Object.assign(holder.style, { left: `${x - size / 2}px`, top: `${y - size / 2}px`, width: `${size}px`, height: `${size}px` });
   picture.removeAttribute('srcset');
   picture.src = painting.currentSrc || painting.src;
   holder.append(picture);
   court.prepend(holder);
+  return holder;
+}
+
+/** A spell of yours works where it lies, and is seen as large as one of theirs that is held up: its picture stands up out of the stone, and goes off as it does.
+ *  Nobody waits for it. `at`: its stone, in the window. */
+export function stands(court: Element, painting: HTMLImageElement, colour: string, at: DOMRect): void {
+  const base = court.getBoundingClientRect(), { width: W, height: H } = base, size = Math.min(W * 0.72, H * 0.62), x = Math.max(size * 0.46, Math.min(W - size * 0.46, at.left + at.width / 2 - base.left)), y = Math.max(size * 0.5, at.top + at.height / 2 - base.top - size * 0.2);
+  const holder = figure(court, painting, colour, x, y, size), from = `${(at.left + at.width / 2 - base.left - x).toFixed(1)}px ${(at.top + at.height / 2 - base.top - y).toFixed(1)}px`;
+  holder.classList.add('yg-stands-up');
   const goes = fromNow(holder.animate([
-    { opacity: 0, transform: 'scale(1.16)', easing: 'cubic-bezier(.1, .7, .3, 1)' }, { opacity: 0.94, transform: 'scale(1.03)', offset: part * 0.4 }, { opacity: 0.94, transform: 'scale(1)', offset: part * 0.8, easing: 'cubic-bezier(.7, 0, 1, .7)' },
+    { translate: from, scale: (at.width / size).toFixed(3), opacity: 0, easing: 'cubic-bezier(.1, .8, .3, 1)' }, { translate: '0 0', scale: '1', opacity: 1, offset: 0.3, easing: 'linear' },
+    { translate: '0 -6px', scale: '1.03', opacity: 1, offset: 0.68, easing: 'cubic-bezier(.5, 0, .9, .5)' }, { translate: '0 -26px', scale: '1.16', opacity: 0 },
+  ], { duration: STANDS_UP, fill: 'both' }));
+  goes.onfinish = goes.oncancel = () => holder.remove();
+}
+const STANDS_UP = 760;
+
+/** How long whoever dealt the last blow stands there after it. */
+const STAYS = 620;
+
+/** The last blow: whoever deals it stands beside the life as tall as the court, rears back, and strikes it itself, head and all. `from`: the stone it
+ *  grows out of; `at`: what it strikes, both from the corner of the court; `part`: how much of `ms` it takes to get there. */
+export function strikesLast(court: Element, painting: HTMLImageElement, colour: string, from: { x: number; y: number; w: number }, at: { x: number; y: number; w: number; h: number }, way: -1 | 1, ms: number, part: number): void {
+  const { width: W, height: H } = court.getBoundingClientRect(), tall = H > W, size = tall ? Math.min(W * 1.04, H * 0.58) : H;
+  const x = tall ? W / 2 : W * (way === -1 ? 0.34 : 0.66), y = !tall ? H / 2 : way === -1 ? Math.min(H - size * 0.42, at.y + at.h * 0.5 + size * 0.5) : Math.max(size * 0.5, at.y - at.h * 0.5 - size * 0.44);
+  const holder = figure(court, painting, colour, x, y, size), far = Math.hypot(at.x - x, at.y - y) || 1, [ux, uy] = [(at.x - x) / far, (at.y - y) / far], turn = Math.sign(ux) || 1, all = ms + STAYS;
+  const goes = Math.min(size * 0.4, Math.max(size * 0.15, far - size * 0.28 - at.w * 0.2 * Math.abs(ux))), when = (t: number) => (t * ms) / all;
+  const pose = (along: number, scale: number, lean: number): Keyframe => ({ translate: `${(ux * along).toFixed(1)}px ${(uy * along).toFixed(1)}px`, scale: scale.toFixed(3), rotate: `${(lean * turn).toFixed(2)}deg` });
+  holder.classList.add('yg-strikes-last');
+  const moves = fromNow(holder.animate([
+    { translate: `${from.x - x}px ${from.y - y}px`, scale: (from.w / size).toFixed(3), rotate: '0deg', opacity: 0, easing: 'cubic-bezier(.1, .7, .3, 1)' },
+    { ...pose(0, 1, 0), opacity: 1, offset: when(part * 0.26), easing: 'ease-in-out' }, { ...pose(-size * 0.05, 1.02, -2), opacity: 1, offset: when(part * 0.55), easing: 'ease-in-out' },
+    { ...pose(-size * 0.1, 1.05, -4), opacity: 1, offset: when(part * 0.86), easing: 'cubic-bezier(.7, 0, 1, .55)' }, { ...pose(goes, 1.2, 4), opacity: 1, offset: when(part), easing: 'linear' },
+    { ...pose(goes, 1.2, 4), opacity: 1, offset: when(part + (1 - part) * 0.12), easing: 'cubic-bezier(.1, .7, .3, 1)' }, { ...pose(goes * 0.35, 1.06, 1), opacity: 1, offset: when(part + (1 - part) * 0.7), easing: 'ease-in-out' },
+    { ...pose(goes * 0.3, 1.05, 1), opacity: 1, offset: when(1.12), easing: 'ease-in' }, { ...pose(goes * 0.3, 1.09, 1), opacity: 0 },
+  ], { duration: all, fill: 'both' }));
+  moves.onfinish = moves.oncancel = () => holder.remove();
+}
+
+/** The painting of whoever comes stands over the whole court while it hangs there, and goes down into the stone as that falls. `part`: how much of
+ *  `ms` it is in the air for. Its stone is not seen until then: with its number it hung before the face (29 December 2026). */
+export function appears(court: Element, painting: HTMLImageElement, at: DOMRect, colour: string, ms: number, part: number): void {
+  const base = court.getBoundingClientRect(), size = Math.min(base.width * 1.02, base.height * 0.98), left = (base.width - size) / 2, top = (base.height - size) / 2, holder = figure(court, painting, colour, base.width / 2, base.height / 2, size);
+  holder.style.transformOrigin = `${at.left + at.width / 2 - base.left - left}px ${at.top + at.height / 2 - base.top - top}px`;
+  const goes = fromNow(holder.animate([
+    { opacity: 0, transform: 'scale(.72)', easing: 'cubic-bezier(.1, .7, .3, 1)' }, { opacity: 1, transform: 'scale(.98)', offset: part * 0.34 }, { opacity: 1, transform: 'scale(1)', offset: part * 0.8, easing: 'cubic-bezier(.7, 0, 1, .7)' },
     { opacity: 0.75, transform: 'scale(.14)', offset: part }, { opacity: 0, transform: 'scale(.1)', offset: Math.min(1, part * 1.04) }, { opacity: 0, transform: 'scale(.1)' },
   ], { duration: ms }));
   goes.onfinish = goes.oncancel = () => holder.remove();

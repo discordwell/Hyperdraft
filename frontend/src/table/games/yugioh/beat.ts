@@ -38,8 +38,6 @@ const STRIKES = 0.56, BREAKS = 0.6, OWN = 0.15, SHOWN = 1.9;
 const WORKS = 0.45;
 /** The blow that ends the match has longer for both. */
 const LAST = 2.5;
-/** While they make up their minds about your attack: long enough for the first of a turn to be waited for, whether they can answer or not (wait.ts). */
-const HANGS = 1.35, HANGS_AGAIN = 1;
 /** One that runs into a life itself is told until the two meet, and the life goes down there and then (`clockOf`). */
 const RAMS = 0.4, RAMS_LAST = 1.5;
 /** The last of a life is gone: a third of a second in which nothing moves, and then the court breaks (Ruin.tsx). */
@@ -253,10 +251,10 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
       const falls = (card: string | null | undefined) => !!card && all.slice(at).some((o) => o.what === 'destroy' && o.card === card);
       const by = b.what === 'attack' ? who : board.moment?.by ?? board.active, next = all[at + 1]?.what;
       const asked = b.what === 'attack' && step.by === 'you' && !next && after.moment?.asked === 'foe' ? 'foe' : null;
-      // You have aimed it yourself: it strikes at once. The one that falls does so as the blow meets it.
+      // You have aimed it yourself: it strikes at once, also where they were asked and let it (`goesOn`): nobody waits to be told that nothing comes (29 December 2026). The one that falls does so as the blow meets it.
       const last = b.what === 'clash' && all.slice(at).some((o) => o.what === 'hurt' && board[o.who ?? 'you'].life <= o.n!);
       const rams = b.what === 'clash' && !b.target && next === 'hurt';
-      const lasts = rams ? (last ? RAMS_LAST : RAMS) : b.what === 'attack' ? (step.by === 'you' && (next === 'clash' || next === 'up') ? OWN : asked && board.phase === 'main' ? HANGS : HANGS_AGAIN) : (FALLS.includes(next) ? STRIKES : 1) * (last ? LAST : 1);
+      const lasts = rams ? (last ? RAMS_LAST : RAMS) : b.what === 'attack' ? (step.by === 'you' ? OWN : 1) : (FALLS.includes(next) ? STRIKES : 1) * (last ? LAST : 1);
       return show({
         chain: [],
         moment: {

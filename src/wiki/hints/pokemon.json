@@ -8,6 +8,17 @@
  ],
  "ways": [
   {
+   "name": "Hit harder the more they have won",
+   "lines": [
+    "In the Charizard deck, put down two [Charmander] in your first turn and play [Rare Candy] on one of them in your second. [Charizard ex] comes straight out of your hand and takes up to three Fire Energy from the deck with it. It does 180 damage, and 30 more for each Prize card they have taken."
+   ],
+   "cards": [
+    "Charmander",
+    "Rare Candy",
+    "Charizard ex"
+   ]
+  },
+  {
    "name": "Attack before they are ready",
    "lines": [
     "In the Miraidon deck, [Miraidon ex] puts two Lightning Pokémon on your Bench and [Electric Generator] can attach up to two Energy to Pokémon there. None has to evolve, so you can attack early."
@@ -40,7 +51,7 @@
   {
    "name": "Attack twice every turn",
    "lines": [
-    "In the Festival deck, fill your Bench, play [Festival Grounds] and attack with [Dipplin]. With five on the Bench it does 100 damage, twice, for one Energy. None of your Pokémon is an ex, so they usually need six Knock Outs."
+    "In the Festival deck, fill your Bench, play [Festival Grounds] and attack with [Dipplin]. With five on the Bench it does 100 damage, twice, for one Energy. Only [Fezandipiti ex] is worth two Prize cards here. While you keep it off the Bench, they need six Knock Outs."
    ],
    "cards": [
     "Festival Grounds",
