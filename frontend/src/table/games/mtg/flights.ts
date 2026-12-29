@@ -80,12 +80,15 @@ export const sewn = (x: number, y: number, way: Way, ms: number, colour: string,
 /** The card of a spell draws back and goes at whom it is aimed at. There the board changes, and the frame takes it on to its pile from where it is. */
 export function throws(card: HTMLElement, to: { x: number; y: number }, { wind, lands }: { wind: number; lands: number }): void {
   if (typeof card.animate !== 'function') return;
-  for (const a of card.getAnimations()) a.pause(); // it was still on its way
-  const r = card.getBoundingClientRect(), dx = to.x - r.left - r.width / 2, dy = to.y - r.top - r.height / 2, far = Math.hypot(dx, dy), near = far < 90, back = Math.min(34, far * 0.12), ux = far ? dx / far : 0, uy = far ? dy / far : 0;
+  // It may still be on its way to where it hangs: it goes on from where it is seen, and not from there.
+  const was = card.getBoundingClientRect();
+  for (const a of card.getAnimations()) if (Number.isFinite(Number(a.effect?.getComputedTiming().endTime ?? 0))) a.finish();
+  const r = card.getBoundingClientRect(), x0 = was.left + was.width / 2 - r.left - r.width / 2, y0 = was.top + was.height / 2 - r.top - r.height / 2, ex = to.x - r.left - r.width / 2, ey = to.y - r.top - r.height / 2;
+  const dx = ex - x0, dy = ey - y0, far = Math.hypot(dx, dy), near = far < 90, back = Math.min(34, far * 0.12), ux = far ? dx / far : 0, uy = far ? dy / far : 0;
   const lean = Math.max(-10, Math.min(10, ux * 14)), k = near ? 0.82 : Math.max(0.4, Math.min(0.62, 100 / r.width)), time = { duration: lands, fill: 'forwards' as const }, draws = { offset: wind / lands, easing: 'cubic-bezier(.6,0,1,.6)' }, easing = 'cubic-bezier(.2,.7,.3,1)';
   // Where it was let go of over whom it is aimed at, it is lifted and driven in.
-  card.animate([{ translate: '0 0', easing }, { translate: near ? '0 -34px' : `${-ux * back}px ${-uy * back}px`, ...draws }, { translate: `${dx}px ${dy}px` }], time);
-  card.animate([{ transform: 'none', easing }, { transform: near ? 'rotate(-5deg) scale(1.16)' : `rotate(${-lean * 0.7}deg) scale(1.07)`, ...draws }, { transform: `rotate(${lean}deg) scale(${k})` }], { ...time, composite: 'add' });
+  card.animate([{ translate: `${x0}px ${y0}px`, easing }, { translate: near ? `${x0}px ${y0 - 34}px` : `${x0 - ux * back}px ${y0 - uy * back}px`, ...draws }, { translate: `${ex}px ${ey}px` }], time);
+  card.animate([{ transform: `scale(${was.width / r.width || 1})`, easing }, { transform: near ? 'rotate(-5deg) scale(1.16)' : `rotate(${-lean * 0.7}deg) scale(1.07)`, ...draws }, { transform: `rotate(${lean}deg) scale(${k})` }], { ...time, composite: 'add' });
 }
 
 /** How long the banner of whoever falls by a blow is on its way into the middle, ms. */
@@ -165,6 +168,18 @@ export function goesHome(rest: HTMLElement, card: HTMLElement, after: number): v
     }),
   ], { duration: HOME, delay: after, fill: 'forwards' }).onfinish = () => rest.remove();
   card.animate([{ opacity: 0, offset: 0 }, { opacity: 0, translate: '0 18%', offset: 0.99 }, { opacity: 1, translate: '0 18%', offset: 1 }], { duration: after + HOME }).onfinish = () => card.animate([{ translate: '0 18%' }, { translate: '0 0' }], { duration: 160, easing: 'ease-out' });
+}
+
+/** A spell at a life is spent where it hangs, or where it went in: on its way to its pile it flew over the number one was to read (a filmer, 2026-12-29). */
+export function spends(rest: HTMLElement): void {
+  for (const a of rest.getAnimations()) {
+    a.onfinish = a.oncancel = null;
+    a.cancel();
+  }
+  rest.dataset.flung = '';
+  rest.animate([
+    { opacity: 1, transform: 'none', filter: 'none' }, { opacity: 1, transform: 'scale(1.06)', filter: 'brightness(1.6) saturate(.6)', offset: 0.3 }, { opacity: 0, transform: 'scale(.86)', filter: 'brightness(2.2) saturate(.2)' },
+  ], { duration: 380, easing: 'ease-out', fill: 'forwards' }).onfinish = () => rest.remove();
 }
 
 /** What a spell counters is cut in two where it lies, and its halves fall apart. */
