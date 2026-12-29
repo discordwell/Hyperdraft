@@ -19,7 +19,7 @@ import rules from './rules.json';
 import { CROWD, isSideways, layoutOf, poseAt, ringOf, windowBox, type Area, type HouseAt, type Layout } from './layout';
 import { Mark, Marks, comesTrue, markJob, marksIn } from './Marks';
 import { PlainRoom } from './Plain';
-import { portraitAhead } from './Portrait';
+import { paintingAhead } from './Portrait';
 import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
 import { ROUND } from './Story';
@@ -124,6 +124,10 @@ export function Board({ board, table }: BoardProps<CatsBoard>) {
   useEffect(() => { // the page has turned under the room of the door
     if (!turning) uncovers();
   }, [turning]);
+  const last = table.coming?.board ?? board, over = last.phase === 'over' && last.you.score !== last.foe.score, won = last.you.score > last.foe.score;
+  useEffect(() => {
+    if (over) paintingAhead(last.you.head.key, won);
+  }, [over, won, last.you.head.key]);
   const veiled = useVeiled(at, board), ended = table.ended !== null;
   useEffect(() => { // the room as one leans in to each of the places, painted while nobody waits
     if (at.low) for (const place of PLACES) for (const what of ['room', 'hedge'] as const) void bake({ what, at: layoutOf(at.W, at.H, place), px: dense() }, LATER);
@@ -297,7 +301,6 @@ function useWarm(at: Layout, { you, foe, cards, turn, rounds }: CatsBoard) {
     for (const [house, { u }] of [[you, at.you], [foe, at.foe]] as const) for (const id of [...PLACES.flatMap((p) => house[p]), ...house.hand]) if (cards[id]) for (const pose of ['sit', 'leap'] as const) void bake(catJob(cards[id].key, pose, u * at.s), LATER);
     for (const { head } of [you, foe]) for (const [pose, mood] of [['sit', 'up'], ['sit', 'back'], ['loaf', 'back']] as const) void bake(catJob(head.key, pose, at.tally.u * at.s, mood), LATER);
     for (const name of PLACES) void bake({ what: 'sign', name, px: pxFor(ROUND / 118) }, LATER);
-    portraitAhead(you.head.key);
     void document.fonts?.load('800 40px Alegreya', 'You won lost 0123456789');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn >= rounds, at]);

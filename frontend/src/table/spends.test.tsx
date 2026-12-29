@@ -179,6 +179,22 @@ describe('what is taken up', () => {
     await waitFor(() => expect(made()).toEqual(['rock']));
   });
 
+  // 29, Clankers on a phone: a drone on a robot is lifted as it is tapped, the second quick tap went after it onto the floor, and it climbed down.
+  it('nor is a thing of the table that is lifted as it is tapped', async () => {
+    server.match = page([step(0, board({ you: { hand: ['bolt'], units: ['cub', 'owl'] } }))], [HIT, move('down', { source: 'cub', placement: 'field' }), END]);
+    await sit();
+    press(el('cub'), 'touch', 300, 200);
+    await later(180);
+    press(place('field'), 'touch', 288, 163);
+    await later(400);
+    expect(made()).toEqual([]);
+    press(el('cub'), 'touch', 300, 200);
+    await later(180);
+    press(el('owl'), 'touch', 288, 163); // what it stood on
+    await later(400);
+    expect(made()).toEqual([]);
+  });
+
   // 29, Nine Fires and Kindling on a phone: the tap on the attacker that would win the match showed nothing, for a finger aims at nothing before it presses.
   it.each(BY)('says that it wins as soon as it is taken up, and no longer once it is let go: %s', async (by) => {
     server.preview = { ok: true, sure: true, won: true, board: board({}, { units: [] }) };

@@ -15,6 +15,7 @@ from src.ai.core.port import Action
 from src.cards.cats.house import BREED_TEXT, CATS, DECKS
 from src.engine import cat_house as E
 from src.table import telling
+from src.table.dearest import Bounds
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
@@ -27,6 +28,8 @@ GUEST_LOOKS = 60_000  # at most, for one look at a turn: some three seconds
 class Cats(TableGame):
     id, name, port = "cats", "Cats", PORT
     passing = {"House.events": None}
+    rounds = True
+    dearest = {name: Bounds() for name in DECKS}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.name, d.name, d.line, art=f"cat:{d.head.key}") for d in DECKS.values()]
@@ -215,8 +218,11 @@ class Cats(TableGame):
             cards["blanket"] = {"name": "Somebody under a blanket", "kind": "sign", "key": "blanket",
                                 "text": "A Sneaky cat leads unseen. Nobody knows who it is until you have answered: it is one of the faces beside it."}
         trick = self._trick(h, me, show)
-        if trick and trick["blanket"] and trick["lead"] and "answer" not in trick and not covered(h, 1 - h.leader):
-            cards[trick["lead"]]["breed_text"] = "Leads under a blanket, but " + ("they saw it in your hand, so they know it." if h.leader == me else "you saw it in their hand, so you know it.")
+        if trick and trick["blanket"] and trick["lead"] and "answer" not in trick:
+            if not covered(h, 1 - h.leader):
+                cards[trick["lead"]]["breed_text"] = "Leads under a blanket, but " + ("they saw it in your hand, so they know it." if h.leader == me else "you saw it in their hand, so you know it.")
+            elif h.leader == me:  # a player lost her to the one cat that beat her and could take her, and wondered (2026-12-29)
+                cards[trick["lead"]]["breed_text"] = "Leads under a blanket. They do not know who it is until they have answered."
         return {"turn": min(h.round, E.ROUNDS), "rounds": E.ROUNDS, "phase": h.phase, "wants": _wants(h, me), "leader": WHO[h.leader != me],
                 "trick": trick, "marks": self._marks(h, me), "known": self._known(h, me), "bets": _bets(h, me) if bet else {},
                 "you": house(me), "foe": house(1 - me), "gone": [show(c) for c in h.gone], "cards": cards}
@@ -260,13 +266,22 @@ class Cats(TableGame):
                         marks[cat_id(cat)] = {E.PLACES[p]: E.number(h, cat, me, p, False) for p in range(3)}
                         continue
                     n = E.number(h, cat, me, t.place, False, why=why)
-                    marks[cat_id(cat)] = {"number": n, "against": None, "wins": None, "why": None, "parts": why}
+                    # What is so whoever lies there is known: two cats sat up for an answer, and both that could lie there beat them (a player, 2026-12-29).
+                    met = [E.compare(h, rival, cat, at) for rival, at in E.covers(h, me)]
+                    ends, theirs, by = ({one(m) for m in met} for one in (lambda m: not m[0], lambda m: m[1][0], lambda m: m[2]))
+                    mine = {m[1][1] for m in met}
+                    marks[cat_id(cat)] = {"number": n if len(mine) != 1 else min(mine), "against": min(theirs) if len(theirs) == 1 else None,
+                                          "wins": min(ends) if len(ends) == 1 else None, "why": min(by) if len(ends) == 1 == len(by) else None, "parts": why}
                     continue
                 leads, (theirs, mine), settled = E.compare(h, t.lead, cat, t.place)
                 E.number(h, cat, me, t.place, False, t.lead, why=why)
                 marks[cat_id(cat)] = {"number": mine, "against": theirs, "wins": not leads, "why": settled, "parts": why}
             else:
-                marks[cat_id(cat)] = {E.PLACES[p]: E.number(h, cat, me, p, True) for p in range(3)}
+                at = {E.PLACES[p]: E.number(h, cat, me, p, True) for p in range(3)}
+                if len(set(at.values())) == 1:  # the 10 on a Sleek cat has its 2 for leading in it, and a player counted 12 (2026-12-29)
+                    E.number(h, cat, me, 0, True, why=(why := []))
+                    at["parts"] = why
+                marks[cat_id(cat)] = at
         return marks
 
 
@@ -481,7 +496,8 @@ def _then(h: E.House, me: int) -> str:
             return f" By the rule of {h.heads[me].name}, whoever loses leads the next round."
         who, other = ("you", "they") if whose == [me] else ("they", "you")
         return f" By the rule of {h.heads[whose[0]].name}, {who} lead the next round too if {who} lose. If not, {other} do."
-    return f" {'You lead' if after == {me} else 'They lead'} the next round{f' unless {h.cats[lead].name} wins' if keeps else ''}."
+    # "They" was taken for whoever wins (a player, 2026-12-29)
+    return f" You take turns. {'You lead' if after == {me} else 'They lead'} the next round{f' unless {h.cats[lead].name} wins' if keeps else ''}."
 
 
 def _signed(n: int) -> str:

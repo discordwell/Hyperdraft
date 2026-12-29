@@ -17,6 +17,7 @@ import { hero } from './scene/folk2.js';
 import { around, extentOf, isSmall, placesOf, type Box, type Places } from './scene/places';
 import { paintFog } from './scene/sky.js';
 import { Face } from './Face';
+import { Stirs } from './Stirs';
 import { useFront } from './front';
 import { BREAKS, LAND_MS, Stage, fallsFor, inPurse, shot, type Sent } from './scene/stage';
 import { useCovered } from '../../../turning';
@@ -147,7 +148,7 @@ function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean 
   return (
     <span className="mc-plate" data-asks="" data-quiet={!mob ? '' : undefined}>{/* a slip that explains somebody keeps off it (`data-asks`) */}
       {mob && <Stat of={`${id}.attack`} className="mc-num mc-attack" floats={false} label="Attack">{blade}</Stat>}
-      <span className="mc-hp" data-hurt={hurt} data-shut={shut ? '' : undefined} style={shut ? { '--cracked': CRACKED } as CSSProperties : undefined}><Stat of={`${id}.health`} className="mc-num mc-health" label="Health"><Sign of="heart" /></Stat></span>
+      <span className="mc-hp" data-hurt={hurt} data-shut={shut ? '' : undefined} style={shut ? { '--cracked': CRACKED } as CSSProperties : undefined}><Stat of={`${id}.health`} className="mc-num mc-health" floats={false} label="Health"><Sign of="heart" /></Stat></span>
     </span>
   );
 }
@@ -1002,7 +1003,7 @@ function useClose(stage: Stage | null, own: RefObject<HTMLDivElement>, places: P
       const [dx, dy] = [(w / 2 - x) * (centred ?? 0.6), (free * (centred ? 0.5 : 0.52) - y) * (centred ?? 0.85)].map((d, i) => Math.max((1 - k) * ((i ? h : w) - (i ? y : x)), Math.min((k - 1) * (i ? y : x), d)));
       return [`translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${k})`, x + dx, y + dy];
     };
-    const layers = (more: string) => [...own.current!.querySelectorAll<HTMLElement>(`.mc-sky, .mc-world, .mc-banks, .mc-over-world, .mc-rock${more}`)].filter((el) => typeof el.animate === 'function');
+    const layers = (more: string) => [...own.current!.querySelectorAll<HTMLElement>(`.mc-sky, .mc-world, .mc-stirs, .mc-banks, .mc-over-world, .mc-rock${more}`)].filter((el) => typeof el.animate === 'function');
     /** Up close to a Bed, which breaks: there, all around it goes dark, and back again. */
     let there: { goes: Animation[]; back: () => Animation[] } | null = null;
     stage.onNear = (what, ms, much = 1) => {
@@ -1082,6 +1083,13 @@ function useFelt(own: RefObject<HTMLDivElement>) {
       }
       const [x, y] = now?.width ? [now.left - home.left + now.width / 2, now.top - home.top + now.height * 0.3] : stands ? [stands[0] + figure.offsetWidth / 2, stands[1] + figure.offsetHeight * 0.3] : [0, 0];
       flies(own.current, { of: `${who} life`, by, much: Math.min(1, Math.abs(by) / 6) }, home.top + y, () => home.left + x); // the next blow pushes it up: of two that struck one after another the second lay on the first (2026-12-24)
+    }
+    // and of everybody else it rises from the body that was hit: from the heart at its feet it lay on the numbers of the one beside it (29 December 2026)
+    for (const [id, { health }] of Object.entries(board.cards)) {
+      const had = was.cards[id]?.health, by = typeof health === 'number' && typeof had === 'number' && known(was.cards[id]) && was.cards[id].side ? health - had : 0, body = by ? el(`thing:${id}`) : null;
+      if (!body?.classList.contains('mc-body')) continue;
+      const home = own.current.getBoundingClientRect(), at = body.getBoundingClientRect();
+      if (at.width) flies(own.current, { of: `${id} life`, by, much: Math.min(1, Math.abs(by) / 6) }, at.top - home.top + at.height * 0.32, (wide) => at.left - home.left + (at.width - wide) / 2);
     }
     // once for each beat
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1257,6 +1265,7 @@ export function World({ board }: BoardProps<McBoard>) {
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" {...drawn(landOf(places.kind))} style={places.painted} alt="" draggable={false} />
       <canvas key={world} ref={canvas} className="mc-world" aria-hidden />
+      {standing && !away && !begins && <Stirs places={places} torches={light.lanes.map((l) => (l.torch ? 1 : 0)).join()} night={light.clock.now === 'night'} />}
       <canvas ref={fog} className="mc-banks" aria-hidden />
       <i className="mc-whose" data-who={table.over ? undefined : board.active} aria-hidden />
       <div className="mc-over-world">
