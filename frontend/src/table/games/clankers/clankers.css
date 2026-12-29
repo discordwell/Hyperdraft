@@ -84,6 +84,7 @@
 .clk-part[data-held] > .clk-cut { filter: drop-shadow(2.5px 0 0 #fffdf4) drop-shadow(-2.5px 0 0 #fffdf4) drop-shadow(0 2.5px 0 #fffdf4) drop-shadow(0 -2.5px 0 #fffdf4) drop-shadow(0 0 8px #fffdf4); }
 @media (hover: hover) { .clk-part[data-can=use]:hover > .clk-cut { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); } }
 .clk-part[data-lost] > .clk-cut { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); opacity: .72; }
+.clk .clk-part[data-goes] > .clk-cut { filter: none; opacity: .22; }
 .clk-part[data-lost] { rotate: calc(var(--way) * -11deg); translate: calc(var(--way) * 7%) 13%; transition: rotate .2s, translate .2s; } /* a part that comes off is seen to hang loose: who loses one of his own by his own cannon had only a nut the size of a nail (2026-12-24) */
 .clk-marks { position: absolute; inset: 0; z-index: calc(1000 + var(--row)); pointer-events: none; }
 .clk-tags { z-index: calc(var(--row) + 2); } /* over the figure beside it, under one that stands nearer */
