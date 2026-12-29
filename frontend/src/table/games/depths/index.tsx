@@ -25,12 +25,10 @@ const depthName = (depth: number) => `${depth === 0 ? 'the ' : ''}${DEPTH_NAMES[
 const paid = ([t, s]: readonly [number, number]) => [t && `${t} ${t === 1 ? 'Torpedo' : 'Torpedoes'}`, s && `${s} Sonar`].filter(Boolean).join(' and ') || 'nothing';
 const KINDS: Partial<Record<Card['kind'], string>> = { order: 'Order', standing: 'Standing order: it stays', mine: 'Mine', boat: 'Boat' };
 
-/** What its numbers are, which stand on it as signs: in the water, or what it costs and would be. */
+/** What none of its signs says: its numbers stand on it, and in words they were there twice (2026-12-29). */
 function counts(card: Card, board?: DepthsBoard): string {
-  const { power, hull, left = hull, price } = card, boat = card.kind === 'boat';
-  const has = [boat && `Power ${power}`, typeof hull === 'number' && `${boat ? 'hull' : 'Hull'} ${left === hull ? hull : `${left} of ${hull}`}`].filter(Boolean).join(', ');
-  const room = board && /\bDrones?\b/.test(card.text ?? '') && price ? board.room - board.you.boats.filter((id) => board.cards[id]?.depth === 0).length : 9; // two Drones were lost without a word as their carrier took the last place (F8, 2026-12-29)
-  return [room < 4 && `Room at the Surface for ${room} more.`, price && `Costs ${paid(price)}.`, (boat || card.kind === 'mine') && `${has}.`].filter(Boolean).join(' ');
+  const room = board && /\bDrones?\b/.test(card.text ?? '') && card.price ? board.room - board.you.boats.filter((id) => board.cards[id]?.depth === 0).length : 9; // two Drones were lost without a word as their carrier took the last place (F8, 2026-12-29)
+  return room < 4 ? `Room at the Surface for ${room} more.` : '';
 }
 
 /** How a boat in the water stands, in words: who sees it, and whether it can fire. Not that it was "found": one that came to light by firing or
@@ -48,7 +46,8 @@ function stands(card: Card, id: string, board: DepthsBoard): string {
     : canFire(card) ? '' : mine && board.active === 'you' && !board.shot ? 'It is loaded, and sees nobody it can hit.' : '';
   const ways = [card.depth! > (card.top ?? 0) && 'up', card.depth! < (card.floor ?? 4) && 'down'].filter(Boolean); // a ship of the Surface goes nowhere (Y5, 2026-12-29)
   const goes = mine && board.active === 'you' && !board.shot && !card.fresh ? (card.moved ? 'It has changed its depth this turn.' : ways.length ? `It can go ${ways.join(' or ')} one depth this turn.` : '') : ''; // how often, nothing said (F2, 2026-12-29)
-  return [hurt, seen, fires, goes].filter(Boolean).join(' '); // of one of mine that was launched this turn the frame says why it does nothing
+  // One thing that is true of it now, and what can be done: with all of it the plate had seven lines (2026-12-29).
+  return (mine ? [hurt, fires || seen, goes] : [hurt, seen]).filter(Boolean).join(' '); // of one of mine that was launched this turn the frame says why it does nothing
 }
 
 export default defineGame<DepthsBoard>({

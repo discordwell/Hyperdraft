@@ -125,6 +125,11 @@
 .dp-cost { display: inline-flex; align-items: center; gap: 3px; margin-left: calc(var(--answer) * .3); }
 .dp-cost .dp-guard { height: calc(var(--answer) * .74); }
 .dp-boat[data-told] :is(.dp-tags, .t-fate) { opacity: 0; }
+.dp-would { --s: calc(var(--s0) * .92); display: inline-flex; align-items: center; gap: 2px; padding: 2px 5px; border-radius: 5px; background: rgb(6 32 42 / .82); box-shadow: 0 0 0 2px #ffe7a6; animation: t-in .14s; } .dp-would > :is(.dp-down, .dp-guard) { height: calc(var(--s) * .8); width: auto; } .dp-would > .dp-down[data-up] { scale: 1 -1; } .dp-would > .dp-pennant { height: calc(var(--s) * 1.1); width: auto; }
+.dp-coming { position: absolute; z-index: 12; opacity: .6; pointer-events: none; filter: brightness(1.2) drop-shadow(0 0 5px #ffe7a6); animation: t-in .16s; }
+.dp-boat[data-struck] :is(.dp-hull > :not(:first-child), .dp-guard, .t-fate) { display: none; } /* the blow is there: what it might do is over */
+/* What a look finds is told once the echo is back and she has been seen: a plate named her while she was still black (2026-12-29). */
+.t-table[data-game=depths]:has(.dp[data-finds]) .t-read:not([data-pinned]) { visibility: hidden; } .t-table[data-game=depths]:has(.dp[data-finds]) .t-announce-card { animation: dp-echo .62s step-end backwards; } @keyframes dp-echo { from { visibility: hidden; } to { visibility: visible; } }
 /* It would be found, and that costs nothing. */
 .dp-boat[data-dark][data-spot] .dp-eye { height: calc(var(--s) * 1.05); }
 /* What a blow took, over the tower of who it struck (losses.ts). */
@@ -224,7 +229,7 @@
 .dp-hand .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transform: translate(var(--up-x), -38px) scale(1.16); }
 .dp .dp-hand .t-hand-card::after { display: none; }
 .dp-hand .t-hand-card[data-can=no] .dp-face > .t-painting { filter: brightness(.8) saturate(.8); } /* it is planned with all the same: at half its light a dark picture was an empty frame (2026-12-29) */
-.dp-hand .t-hand-card[data-can=no] .dp-face-boat { filter: brightness(.84) saturate(.75); }
+.dp-hand .t-hand-card[data-can=no] .dp-face-boat { filter: brightness(.8) saturate(.7); }
 .dp-hand .t-hand-card:not([data-can=use]) .dp-face-worth, .dp-hand .t-hand-card[data-can=no] .dp-face-price { opacity: .85; }
 .t-play:not([data-holding]):not([data-watching]) .dp-hand .t-hand-card[data-can=use] .dp-face { box-shadow: 0 0 0 2px #f6dd95, 0 0 18px rgb(255 220 140 / .5), 0 10px 22px rgb(1 5 9 / .7); }
 .t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(16px); } /* a little lower, and still to be read: one plans in their turn (2026-12-29). While your own shot is told it stays */
@@ -237,17 +242,19 @@
 .dp-face-behind { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 1px; background: linear-gradient(#2d7a80, #0c2f40); }
 .dp-face-behind img { width: 88%; }
 .dp-face-behind svg { height: 46%; }
-/* In the hand the boat itself lies on its painting, the one that will swim in the sea: known by its shape before its name is read. */
-.dp-face-boat { position: absolute; inset: 0; overflow: hidden; border-radius: 1px; }
-.dp-face-boat img { position: absolute; top: 47%; max-width: none; translate: 0 -50%; filter: brightness(1.7) drop-shadow(0 0 5px rgb(178 232 222 / .5)); }
-.dp-face:has(.dp-face-boat) .t-painting { filter: brightness(1.15) contrast(.9) blur(2.5px); }
+/* A boat on her card (Face.tsx): the light comes from above as in the sea, and the water is as deep as she goes. */
+.dp-face-boat { position: absolute; inset: 0; overflow: hidden; border-radius: 1px; background: linear-gradient(104deg, transparent 22%, rgb(226 250 232 / .3) 27%, transparent 34%, transparent 42%, rgb(226 250 232 / .2) 46%, transparent 52%, transparent 62%, rgb(226 250 232 / .14) 66%, transparent 71%), linear-gradient(#8fd0c4, #3f9a9f 26%, #17606f 58%, #0b3446); }
+.dp-face-boat[data-lies=deep] { background: linear-gradient(104deg, transparent 24%, rgb(206 240 236 / .16) 28%, transparent 34%, transparent 50%, rgb(206 240 236 / .1) 54%, transparent 60%), linear-gradient(#4f9fa9, #226b80 28%, #0f4058 60%, #061d2c); }
+.dp-face-boat:is([data-lies=on], [data-lies=over]) { background: linear-gradient(transparent 55%, rgb(232 250 238 / .85) 55.6%, rgb(120 196 190 / .5) 58%, transparent 63%), linear-gradient(transparent 56%, #3f9a9f 56%, #14566a 78%, #0b3446), url('./paint/sky.webp') 30% 0 / auto 62% no-repeat, #cfd8cf; }
+.dp-face-boat img { position: absolute; max-width: none; filter: brightness(1.28) contrast(1.06) drop-shadow(0 6px 7px rgb(3 24 34 / .5)); }
 .dp-face-price, .dp-face-worth, .dp-face .dp-reach { --s: 23.5cqw; position: absolute; }
 /* What a boat costs and what one gets for it stand at one edge, the left one: a fan leaves that free of every card. */
 .dp-face-price { left: -5cqw; top: -8cqw; display: flex; }
 .dp-face-worth { --s: 21cqw; left: -4cqw; top: 13cqw; display: flex; flex-direction: column; align-items: flex-start; gap: 1cqw; }
 .dp-face-name { word-spacing: .14em; /* "RESUPPLYRUN" (Q1, 2026-12-29) */ position: absolute; inset: auto 0 0; padding: 10cqw 3cqw 18cqw 5cqw; font: 400 13.5cqw/1 var(--dp-face); text-transform: uppercase; background: linear-gradient(transparent, rgb(4 14 20 / .86) 65%); }
-/* In a full hand it stands on what the next card leaves free, in two lines or smaller. */
-.dp-hand .t-hand-card:not(:last-child, [data-raised], [data-held]) .dp-face-name { padding-right: max(3cqw, calc(101cqw - var(--t-step))); font-size: clamp(9px, calc(var(--t-step) * .158), 13.5cqw); line-height: .92; } /* three lines of a long name end under the shield with its hull (F5, 2026-12-29) */
+/* All names of a hand are of one size, on what the next card leaves free; where there is no room to read one there is none, and picture, price and numbers say which it is (2026-12-29). */
+.dp-hand .t-hand-card .dp-face-name { font-size: clamp(13px, calc(var(--t-step) * .135), 19px); line-height: .94; }
+.dp-hand .t-hand-card:not(:last-child, [data-raised], [data-held]) .dp-face-name { padding-right: max(3cqw, calc(101cqw - var(--t-step))); }
 /* The five depths as steps down, from the Surface on. */
 .dp-reach { z-index: 1; left: 5cqw; bottom: 12.5cqw; display: flex; gap: 1.6cqw; }
 .dp-reach i { width: 6.6cqw; height: 2.8cqw; border-radius: 1cqw; background: rgb(150 180 180 / .28); }
@@ -265,9 +272,9 @@
 .dp-back img { position: absolute; left: 22%; top: 22%; width: 56%; height: 56%; }
 
 /* The change of turns (Telegraph.tsx): an ivory and a red half, and a brass handle that goes over. */
-.dp-telegraph-bay { position: fixed; inset: var(--t-strip) 0 auto; z-index: 45; height: 160px; overflow: clip; pointer-events: none; } /* it comes out from under the bar */
-.dp-telegraph { --high: 62px; position: absolute; left: 50%; top: 0; box-sizing: border-box; display: grid; grid-template-columns: 1fr calc(var(--high) * 1.3) 1fr; width: calc(var(--high) * 8.4); height: var(--high); translate: -50% 0; border-radius: 0 0 18px 18px; pointer-events: none; font: 400 calc(var(--high) * .56)/calc(var(--high) * .92) var(--dp-face); text-transform: uppercase; letter-spacing: .04em; text-align: center; white-space: nowrap; background: linear-gradient(#ecd08c, #a67c38); box-shadow: 0 0 0 2px #2a1b07, 0 12px 26px rgb(1 5 9 / .55); padding: 0 6px 6px; }
-.dp-telegraph > span { color: #17262c; background: linear-gradient(#f3ecd6, #d8cdae); border-radius: 0 0 0 13px; box-shadow: inset 0 2px 7px rgb(20 16 6 / .5); } .dp-telegraph > span[data-side=foe] { color: #ffeccb; background: linear-gradient(#a33a25, #6e2114); border-radius: 0 0 13px 0; }
+.dp-telegraph-bay { position: fixed; inset: 0; z-index: 45; pointer-events: none; } /* in the middle of the sea, for a moment: at the upper edge one looked at the boats and did not see it (two who had never seen the game, 2026-12-29) */
+.dp-telegraph { --high: 98px; position: absolute; left: 50%; top: 31%; box-sizing: border-box; display: grid; grid-template-columns: 1fr calc(var(--high) * 1.3) 1fr; width: calc(var(--high) * 8.4); height: var(--high); translate: -50% 0; border-radius: 18px; pointer-events: none; font: 400 calc(var(--high) * .56)/calc(var(--high) * .92) var(--dp-face); text-transform: uppercase; letter-spacing: .04em; text-align: center; white-space: nowrap; background: linear-gradient(#ecd08c, #a67c38); box-shadow: 0 0 0 2px #2a1b07, 0 12px 26px rgb(1 5 9 / .55); padding: 0 6px 6px; }
+.dp-telegraph > span { color: #17262c; background: linear-gradient(#f3ecd6, #d8cdae); border-radius: 13px 0 0 13px; box-shadow: inset 0 2px 7px rgb(20 16 6 / .5); } .dp-telegraph > span[data-side=foe] { color: #ffeccb; background: linear-gradient(#a33a25, #6e2114); border-radius: 0 13px 13px 0; }
 .dp-telegraph > i { position: relative; background: linear-gradient(#cda253, #8a6328); } .dp-telegraph > i::before { content: ''; position: absolute; left: 50%; top: 0; width: calc(var(--high) * 1.12); aspect-ratio: 1; translate: -50% -16%; border-radius: 50%; background: radial-gradient(circle at 42% 34%, #fff0c4, #d9b265 34%, #8d6a2c 78%); box-shadow: 0 0 0 2px #2a1b07, 0 6px 14px rgb(1 5 9 / .55); }
 .dp-telegraph b { position: absolute; left: 50%; top: calc(var(--high) * .38); width: calc(var(--high) * .2); height: calc(var(--high) * .98); translate: -50% 0; transform-origin: 50% 8%; rotate: 58deg; border-radius: 99px; background: linear-gradient(90deg, #3a2a10, #8d6a2c 40%, #2a1b07); box-shadow: 0 3px 7px rgb(1 5 9 / .6); } .dp-telegraph b::after { content: ''; position: absolute; left: 50%; bottom: -6%; width: 210%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #e58a6d, #a33a25 55%, #5d1c12); box-shadow: 0 0 0 1.5px #2a1b07; }
 .dp-telegraph[data-to=foe] b { rotate: -58deg; }
@@ -277,7 +284,7 @@
   .dp-telegraph[data-to=you] b { animation: dp-tells-you var(--ms) both; } .dp-telegraph[data-to=foe] b { animation: dp-tells-foe var(--ms) both; }
   .dp-telegraph[data-to=you] > [data-side=you], .dp-telegraph[data-to=foe] > [data-side=foe] { animation: dp-tells calc(var(--ms) * .5) both; }
 }
-@keyframes dp-telegraph { from { transform: translateY(-140%); animation-timing-function: cubic-bezier(.2, .9, .3, 1.2); } 20%, 82% { transform: none; } 82% { animation-timing-function: ease-in; } to { transform: translateY(-150%); } }
+@keyframes dp-telegraph { from { opacity: 0; transform: translateY(-34px) scale(.84); animation-timing-function: cubic-bezier(.2, .9, .3, 1.2); } 16%, 82% { opacity: 1; transform: none; } 82% { animation-timing-function: ease-in; } to { opacity: 0; transform: translateY(-26px) scale(.94); } }
 @keyframes dp-tells-you { from, 22% { rotate: -58deg; animation-timing-function: cubic-bezier(.5, 0, .3, 1.5); } 46%, to { rotate: 58deg; } }
 @keyframes dp-tells-foe { from, 22% { rotate: 58deg; animation-timing-function: cubic-bezier(.5, 0, .3, 1.5); } 46%, to { rotate: -58deg; } }
 @keyframes dp-tells { from, 72% { filter: brightness(.42) saturate(.6); } 86% { filter: brightness(1.4); } }
@@ -321,13 +328,12 @@
 /* What is said under a card of theirs stands on black glass, in the letters of the sea's own signs. */
 .t-table[data-game=depths] .t-announce-words { position: relative; z-index: 1; /* the card's shadow lay on its first line (2026-12-29) */ background: rgb(5 20 28 / .95); color: var(--dp-salt); font: 400 clamp(19px, 2.6vh, 26px)/1.16 var(--dp-face); text-transform: uppercase; letter-spacing: .035em; }
 
-/* Their card is held up in the sky on their side, beside what they hold, its words to the left of it: no boat lies there. A shape in the dark has nothing to read. */
-/* One place for whatever is held up, where no boat and no number ever lies: over the hand. It stood on the ships at the Surface (2026-12-29). */
-.t-table[data-game=depths] .t-announce-card { left: 412px !important; right: 266px !important; top: auto !important; bottom: 8px !important; /* the frame moves it away from what it is about, onto the boats beside that */ display: flex; flex-direction: row-reverse; justify-content: center; align-items: flex-end; width: auto !important; translate: none !important; }
+/* A card of theirs is held up in their own water, where it covers least (`useShown` in Board.tsx), in the red of everything that is theirs. A shape in the dark has nothing to read. */
+.t-table[data-game=depths] .t-announce-card { left: var(--shown-x, 50vw) !important; top: var(--shown-y, 60px) !important; right: auto !important; bottom: auto !important; width: max-content !important; max-width: none; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 0; translate: none !important; }
 .t-table[data-game=depths]:has(.t-announce-card) .t-read:not([data-pinned]) { visibility: hidden; } /* the same words, a second time */
-.t-table[data-game=depths] .t-announce-face { flex: none; width: clamp(150px, 20vh, 230px); }
+.t-table[data-game=depths] .t-announce-face { flex: none; width: var(--shown-face, 200px); border-radius: 2px; box-shadow: 0 0 0 3px #e0674a, 0 0 26px rgb(214 74 48 / .45), 0 18px 34px rgb(1 5 9 / .7); }
 .t-table[data-game=depths] .t-announce-card:has(.t-announce-face > .dp-face[data-back]) { display: none; }
-.t-table[data-game=depths] .t-announce-words { max-width: 420px; margin: 0; border-radius: 3px 0 0 3px; }
+.t-table[data-game=depths] .t-announce-words { box-sizing: border-box; max-width: var(--shown-wide, 280px) !important; margin: 0; padding: 11px 13px; border-radius: 3px 0 0 3px; background: rgb(62 15 9 / .95); font-size: 23px; box-shadow: 0 0 0 3px #e0674a; }
 
 /* ---- the door */
 .dp-door { position: relative; display: block; overflow: hidden; background: var(--dp-sea); }
@@ -399,7 +405,7 @@
 @media (max-width: 699px), (max-height: 479px) {
   .t-table[data-game=depths] .t-float, .dp-took b { font-size: 42px; -webkit-text-stroke-width: 7px; }
   .dp-tags { gap: 3px; }
-  .dp-foe { --s: 23px; gap: 11px; padding: 5px 10px 5px 14px; border-radius: 0 0 0 14px; } .dp-telegraph { --high: 38px; }
+  .dp-foe { --s: 23px; gap: 11px; padding: 5px 10px 5px 14px; border-radius: 0 0 0 14px; } .dp-telegraph { --high: 42px; }
   .dp-star { width: 26px; height: 26px; } .dp-sun em { font-size: 18px; }
   .dp-count .t-stat { font-size: 20px; margin-left: 4px; } .dp .t-pile { gap: 3px; } .dp .t-pile-count { font-size: 19px; }
   .dp-orders { top: 78px; left: 10px; gap: 15px; } /* a sign is wider than its small card: the next one lay on its number (2026-12-29) */
@@ -410,7 +416,7 @@
   .dp-disc { font-size: 16px; }
   .dp-hand.t-hand { left: 12px; right: 12px; height: 112px; bottom: 92px; }
   .dp-hand .t-hand-card { bottom: auto; }
-  .dp-face-boat img[data-slim] { translate: -17% -50%; } /* only the left half of a card is seen here: its tower lies in it */
+  .dp-hand .t-hand-card:not([data-raised], [data-held]) .dp-face-name { font-size: min(11.5px, max(0px, calc((var(--t-step) - 52px) * 99))); }
   .t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(9px); }
   .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -46px) scale(1.4); }
   .dp-purse { left: 10px; bottom: 10px; gap: 12px; }
@@ -432,7 +438,7 @@
   .dp-way .dp-eye { height: 24px; }
   .dp-way .dp-plate { top: -24px; right: -16px; }
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--up-x), -12px) scale(1.12); } /* what it may go for lies behind it */
-  .t-table[data-game=depths] .t-announce-card { left: 8px !important; right: 8px !important; bottom: 92px !important; } .t-table[data-game=depths] .t-announce-face { width: 140px; } .t-table[data-game=depths] .t-announce-words { max-width: 222px; font-size: 19px; }
+  .t-table[data-game=depths] .t-announce-card { flex-direction: column; align-items: center; } .t-table[data-game=depths] .t-announce-words { font-size: 17px; border-radius: 0 0 3px 3px; }
   .dp-shot { width: 104px; height: 76px; margin: -38px 0 0 -60px; }
   .dp-depth-name { font-size: 16px; }
   .dp-mark { width: 26px; height: 40px; margin: -20px 0 0 -4px; }
@@ -446,18 +452,20 @@
 }
 /* A phone on its side: the hand has all the width between the purse and the buttons. */
 @media (min-width: 700px) and (max-height: 479px) {
+  .dp-telegraph { --high: 62px; top: 30%; }
   .dp-hand.t-hand { left: 234px; right: 150px; height: 95px; bottom: 0; }
   .dp-foe { display: grid; grid-template-columns: repeat(3, auto); gap: 5px 9px; padding: 5px 8px 6px 11px; } .dp-foe > .t-pile { order: 1; } /* in two rows, down to the water and no further out: across the sky it hid every tall ship on that side (Q11, 2026-12-29) */
   .dp-orders[data-side=foe] { top: 44px; right: 190px; } /* clear of what they have: half of the second lay under it (2026-12-29) */
   .dp-orders[data-side=you] { top: 44px; left: 10px; } /* over the water: the sun lay on them in the first rounds (Q4, 2026-12-29) */
   .dp-face[data-size=hand] .dp-reach { bottom: 21cqw; } .dp-face[data-size=hand] .dp-face-name { padding-bottom: 27cqw; } .dp-face[data-size=hand]:has(.dp-face-worth) .dp-face-name { padding-left: 23cqw; } /* the foot of a card lies below the window's edge there, so a long name stands beside the numbers: under them it ran up over the hull (2026-12-28) */
   .t-play[data-watching] .dp[data-turn=foe] .dp-hand { transform: translateY(9px); }
-  /* A name is whole or it is not there: from eight cards on there is no room for one, and picture, price and numbers say which it is (2026-12-29). */
-  .dp-hand .t-hand-card:not(:last-child, [data-raised], [data-held]) .dp-face-name { padding-right: 0; padding-left: 21cqw; width: var(--t-step); box-sizing: border-box; letter-spacing: 0; font-size: min(12px, max(0px, calc(var(--t-step) * .135)), max(0px, calc((var(--t-step) - 54px) * 99))); }
+  .dp-face[data-size=hand] .dp-face-boat { top: -13cqw; } /* her keel is clear of the name */
+  .dp-hand .t-hand-card .dp-face-name { padding-left: 21cqw; letter-spacing: 0; } .dp-hand .t-hand-card:not([data-raised], [data-held]) .dp-face-name { font-size: min(11.5px, max(0px, calc((var(--t-step) - 58px) * 99))); }
+  .dp-hand .t-hand-card:not(:last-child, [data-raised], [data-held]) .dp-face-name { padding-right: 0; width: var(--t-step); box-sizing: border-box; }
   /* The next cards make way for the one that is up, and keep their prices in sight. */
   .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -34px) scale(1.24); } .dp-hand .t-hand-card { transition: margin .16s ease-out; } .dp-hand .t-hand-card:has(~ :is([data-raised], [data-held=tap])) { margin-left: -24px; } .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) ~ .t-hand-card { margin-left: 24px; }
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--x), 4px); }
   .t-table[data-game=depths] .t-choice { bottom: 6px; } .t-table[data-game=depths]:has(.t-choice-one) .dp-hand { opacity: 0; } /* in place of the hand: over the water they lay on what the shot would do (2026-12-29) */
-  .t-table[data-game=depths] .t-announce-card { display: flex; left: 232px !important; right: 138px !important; bottom: 6px !important; width: auto !important; justify-content: center; align-items: flex-end; } /* over the hand, which nobody needs in their turn, and not over the boats it is about */
-  .t-table[data-game=depths] .t-announce-face { width: 138px; } .t-table[data-game=depths] .t-announce-words { max-width: 240px !important; margin: 0; font-size: 18px; border-radius: 3px 0 0 3px; }
+  .t-table[data-game=depths] .t-announce-card { flex-direction: row-reverse; align-items: flex-end; }
+  .t-table[data-game=depths] .t-announce-words { padding: 8px 10px; border-radius: 3px 0 0 3px; }
 }

@@ -1074,7 +1074,10 @@ export class Stage {
     if (this.still) return;
     const { eye, sees } = this;
     const o = this.torpedoes.find((x) => x.glides === null && x.delay <= 0 && x.left > 0 && (x.blow?.n ?? 0) > 0);
-    if (o) Object.assign(sees, this.frames([o.from, o.to], o.b, clamp(0.045 + 0.02 * o.blow!.n + (o.blow!.sinks ? 0.03 : 0), 0, 0.18), m), { until: this.T + 0.34 });
+    if (o) { // near the edge the eye goes closer, and so far over that whoever is struck comes toward the middle
+      const aside = clamp((Math.abs(o.b.x / m.W - 0.5) - 0.28) * 0.5, 0, 0.09), z = clamp(0.045 + 0.02 * o.blow!.n + (o.blow!.sinks ? 0.03 : 0) + aside, 0, 0.22), over = (at: number, of: number) => clamp(of / 2 + ((1 + z) * (at - of / 2)) / z, 0, of);
+      Object.assign(sees, this.frames([o.from, o.to], aside ? { x: over(o.b.x, m.W), y: o.b.y } : o.b, z, m), { until: this.T + 0.34 });
+    }
     const lost = [...this.bodies.values()].find((b) => b.card.flagship && b.sinking !== null);
     if (lost && lost.sinking! < BREAKS + 0.8) {
       const { z } = this.frames([lost.id], this.centre(lost), m.phone ? 0.6 : 0.5, m), to = this.centre(lost);
@@ -1260,6 +1263,7 @@ export class Stage {
       b.vx += ((at.x - b.x) * k - b.vx * c) * dt;
       b.vy += ((at.y - b.y) * k - b.vy * c) * dt;
       b.x += b.vx * dt;
+      if (!b.ghost && b.sinking === null && !b.away && !met && held?.id !== b.id && b.long < m.W * 0.6) b.x = clamp(b.x, b.long / 2 + (m.phone ? 3 : 8), m.W - b.long / 2 - (m.phone ? 3 : 8)); // whoever is struck stays wholly in the picture (2026-12-29)
       b.y += b.vy * dt;
       if (b.sinking !== null && !this.still) b.y = b.sank! + FAR_DOWN * m.pitch * Math.min(1, b.sinking / FALLS) ** 1.5;
       if (b.falls && b.y - b.vy * dt < m.water && b.y >= m.water && at.y > m.water + 24) this.blasts.wash({ x: b.x, y: m.water }, Math.max(b.long, m.boat * 0.66), 0.4 + 0.4 * this.weight(b.card), true); // through the surface, on its way down
