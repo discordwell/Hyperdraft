@@ -6885,3 +6885,15 @@ About 05:16 UTC, after four fights, the month between them and six pictures of t
 About 05:24 UTC, of two proposals (a smart home whose maker is called Dwell; an office worker who has automated the job):
 
 > okay you are taking the "Dwell" too literally. I do like the "something inspired by old-style programming threatened by AI"
+
+### 5.246 Busy Beaver (a new roguelike, 2026-12-29)
+
+About 05:47 to 05:53 UTC. A first toy showed a deck of punched cards that runs by itself, and an AI whose guess of each next card one sees:
+
+> okay if you can see its guesses you're going to do something different :) but it is a good counter to things that are combos that have to be played in sequence
+
+> IDK I kinda like the idea of having to build the most complex automation you can that *doesn't* go infinite
+
+Told that this is a real contest of 1962, the busy beaver, the longest program that still stops:
+
+> literal busy beaver: the game
