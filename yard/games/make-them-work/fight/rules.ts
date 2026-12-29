@@ -254,7 +254,7 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
   f.today.push(m.id);
   ev?.push({ t: "join", man: { ...m, rivals: [] }, from });
   if (f.stands.openplan > 0) pair(f, before(f, m), m, ev);
-  if (from === "room") for (let i = 0; i < f.stands.party && f.over === null; i++) work(f, 0, f.crew.reduce((a, b) => (b.step > a.step || a.who === ME ? b : a)), ev);
+  if (from === "room") for (let i = 0; i < f.stands.party && f.over === null; i++) work(f, 0, foremost(f), ev);
   return true;
 }
 /** Somebody has no free hour left. */
@@ -305,14 +305,15 @@ function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | 
   const m = at !== null && f.room.includes(at) ? at : f.room.find((p) => p.id === f.aim[0]);
   if (m === undefined) return;
   from.shrug -= held;
-  f.handed = (f.handed ?? 0) + hit;
-  f.biggest = Math.max(f.biggest ?? 0, f.handed);
   lands(f, m, hit, n, held, by, ev);
 }
 /** So many hours come to somebody. What is too much for their week goes on to the next in the room (main, 2026-12-27: "work always finds somebody"). */
 function lands(f: Fight, m: Man, hit: number, n: number, held: number, by: number, ev: Log): void {
   m.free -= hit;
   const over = m.more > 0 ? 0 : Math.max(0, -m.free);
+  // What finds nobody any more was no work: counted all the same, a won turn had two sums on the page (two players by hand, 2026-12-29).
+  f.handed = (f.handed ?? 0) + (f.rules["on"] === undefined ? hit : hit - over);
+  f.biggest = Math.max(f.biggest ?? 0, f.handed);
   ev?.push({ t: "strike", side: 0, by, at: m.id, n: f.rules["on"] === undefined ? n : n - over, held, left: Math.max(0, m.free) });
   if (m.free > 0) return;
   filled(f, m, ev);
@@ -337,11 +338,13 @@ function pair(f: Fight, a: Man | undefined, b: Man | undefined, ev: Log): void {
 /** Whom somebody outdoes where a card has all of them at it: the next one before them who has another job. */
 const before = (f: Fight, m: Man): Man | undefined => f.crew.slice(0, f.crew.indexOf(m)).findLast((q) => q.who !== m.who);
 /** Whoever is on the highest step that still goes up; Doug only when nobody else does. */
-function highest(f: Fight): Man | null {
+export function highest(f: Pick<Fight, "crew">): Man | null {
   let best: Man | null = null;
   for (const m of f.crew) if (m.step < TOP && (best === null || best.who === ME || (m.who !== ME && m.step > best.step))) best = m;
   return best;
 }
+/** Whoever is on the highest step, also where it goes no higher. */
+export const foremost = (f: Pick<Fight, "crew">): Man => f.crew.reduce((a, b) => (b.step > a.step || a.who === ME ? b : a));
 /** Whom somebody takes back: the last on the highest step. */
 function wanted(f: Pick<Fight, "crew">): Man | null {
   let best: Man | null = null;

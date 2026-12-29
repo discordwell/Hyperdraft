@@ -4,10 +4,12 @@
 
 import type { PointerEvent as Press } from "react";
 import { useEffect, useRef, useState } from "react";
+import { swallowReleaseClick } from "../../../packages/shell/src/ui/click.ts";
 import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
 import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { OVER_FINGER, refusals } from "../../../packages/shell/src/ui/refused.ts";
+import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useQuiet } from "../client/carry.ts";
 import { type Lay, cellOf } from "./lay.ts";
 import { type Fight, type Man, type Side, clone, fee, seat, seatKey } from "./rules.ts";
@@ -21,7 +23,7 @@ export function there(f: Fight, held: Lifted): Fight {
 
 /** Who is held, where the corner of their place is now, and the place they would take: null outside the row. */
 export type Lifted = { readonly id: number; readonly side: Side; readonly x: number; readonly y: number; readonly to: number | null };
-type Took = { readonly id: number; readonly side: Side; readonly x: number; readonly y: number; readonly dx: number; readonly dy: number; readonly finger: boolean };
+type Took = { readonly id: number; readonly pointer: number; readonly side: Side; readonly x: number; readonly y: number; readonly dx: number; readonly dy: number; readonly finger: boolean };
 
 /** How far a press may stray and still be a press: a finger rolls. */
 const STRAYS = { mouse: 6, finger: 10 } as const;
@@ -29,8 +31,12 @@ const STRAYS = { mouse: 6, finger: 10 } as const;
 const ROUND = 0.2;
 
 const rowOf = (f: Fight, side: Side): readonly Man[] => (side === 0 ? f.crew : f.room);
-/** Whether they can be picked up: there is anywhere to go, and whoever sits at the top of a building stays where he is. */
-export const canSeat = (f: Fight, side: Side, m: Man): boolean => rowOf(f, side).length > 1 && (side === 0 || m.top !== true);
+/** Whether whoever pulls at them is answered: there is anywhere to go. */
+export const pullsAt = (f: Fight, side: Side): boolean => rowOf(f, side).length > 1;
+/** Whether they can be picked up. Whoever sits at the top of a building stays where he is, and is said to (a player by hand pulled at one, 2026-12-29). */
+export const canSeat = (f: Fight, side: Side, m: Man): boolean => pullsAt(f, side) && !stays(side, m);
+const stays = (side: Side, m: Man): boolean => side === 1 && m.top === true;
+export const BOSS_STAYS = "The boss can't be relocated.";
 /** Whether it can be paid. */
 export const affords = (f: Fight): boolean => f.energy >= fee(f);
 
@@ -43,17 +49,31 @@ export function useLifted({ f, l, can, give }: { readonly f: Fight; readonly l: 
       const { f, l } = now.current, n = rowOf(f, t.side).length, p = designPoint(e.clientX, e.clientY), x = p.x - t.dx, y = p.y - t.dy, first = cellOf(l, t.side, 0, n), mid = x + first.w / 2 - first.x, out = Math.abs(y - first.y) - first.h * (0.5 + ROUND);
       return { id: t.id, side: t.side, x, y, to: out > 0 ? null : Math.max(0, Math.min(n - 1, Math.floor(mid / first.w))) };
     };
-    const drop = (): void => void ((took.current = null), hold(null));
+    // The press that ends a drag is no press on whoever is under it, and the page may be another one before its click comes: with
+    // Relocation Package out they are at work by then, hear no press of ours, and the click opened the rules at them (two players by hand, 2026-12-29).
+    const drop = (): void => {
+      if (dragged.current) swallowReleaseClick();
+      took.current = null;
+      dragged.current = false;
+      hold(null);
+    };
     const move = (e: PointerEvent): void => {
-      const t = took.current;
+      const t = took.current, m = t === null || t.side === 0 ? undefined : now.current.f.room.find((x) => x.id === t.id);
       if (t === null || (!dragged.current && Math.hypot(e.clientX - t.x, e.clientY - t.y) < STRAYS[t.finger ? "finger" : "mouse"])) return;
+      // From here on it is no hold either: nothing is explained over whoever is held.
+      if (!dragged.current) tips.lifted(t.pointer);
       dragged.current = true;
+      if (m !== undefined && stays(t.side, m)) {
+        const p = designPoint(e.clientX, e.clientY);
+        refusals.say(BOSS_STAYS, { x: p.x, y: p.y - (t.finger ? OVER_FINGER : 0) });
+        return drop();
+      }
       hold(lies(t, e));
     };
     const up = (e: PointerEvent): void => {
-      const t = took.current;
+      const t = took.current, pulled = dragged.current;
       drop();
-      if (t === null || !dragged.current) return;
+      if (t === null || !pulled) return;
       const { f, give } = now.current, { id, to } = lies(t, e), p = designPoint(e.clientX, e.clientY), row = rowOf(f, t.side);
       if (to === null || !row.some((m) => m.id === id) || row[to]?.id === id) return;
       const dear = tooDear(fee(f), f.energy);
@@ -85,12 +105,8 @@ export function useLifted({ f, l, can, give }: { readonly f: Fight; readonly l: 
     onPointerDownCapture(e: Press): void {
       if (!can || e.button !== 0 || !e.isPrimary) return;
       const p = designPoint(e.clientX, e.clientY), row = rowOf(f, side), r = cellOf(l, side, row.findIndex((m) => m.id === id), row.length);
-      took.current = { id, side, x: e.clientX, y: e.clientY, dx: p.x - r.x, dy: p.y - r.y, finger: e.pointerType !== "mouse" };
+      took.current = { id, pointer: e.pointerId, side, x: e.clientX, y: e.clientY, dx: p.x - r.x, dy: p.y - r.y, finger: e.pointerType !== "mouse" };
       dragged.current = false;
-    },
-    // The press that ends a drag is no press on them.
-    onClickCapture(e: { stopPropagation(): void; preventDefault(): void }): void {
-      if (dragged.current) (e.stopPropagation(), e.preventDefault(), (dragged.current = false));
     },
   });
   return { held, takes };
