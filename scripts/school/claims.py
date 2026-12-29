@@ -159,7 +159,7 @@ def judged(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def both(quick: dict[str, Any], whole: dict[str, Any]) -> dict[str, Any]:
-    """One verdict out of the two tests. True or false: both lean the same way, neither says the opposite for sure, and taken together they are sure of it. ``little``: together they are sure that it is worth
+    """One verdict out of the two tests. True or false: both lean the same way by ``LITTLE`` or more, and taken together they are sure of it. ``little``: together they are sure that it is worth
     less than ``LITTLE`` and a half either way. ``depends``: against one deck it helps and against the other it hurts, or early and late, by both tests taken together."""
     def one(a: Optional[dict[str, Any]], b: Optional[dict[str, Any]]) -> Optional[tuple[float, float]]:
         got = [(x["worth"], max(x["off"], 0.3)) for x in (a, b) if x]
@@ -177,7 +177,7 @@ def both(quick: dict[str, Any], whole: dict[str, Any]) -> dict[str, Any]:
     sure = {name: x[0] > 0 for name, x in parts.items() if x and abs(x[0]) > 1.3 * x[1]}
     against = [v for n, v in sure.items() if n.startswith("against")]
     when = [v for n, v in sure.items() if n in ("early", "late")]
-    agree = a["worth"] * b["worth"] > 0
+    agree = a["worth"] * b["worth"] > 0 and min(abs(a["worth"]), abs(b["worth"])) >= LITTLE
     if len(set(against)) == 2 or len(set(when)) == 2:
         verdict = "depends"
     elif abs(m) + off < 2.5 * LITTLE and abs(a["worth"]) < 2 * LITTLE and abs(b["worth"]) < 2 * LITTLE:
