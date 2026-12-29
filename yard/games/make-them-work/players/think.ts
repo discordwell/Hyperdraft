@@ -43,10 +43,10 @@ const BESIDE: ReadonlySet<Does> = new Set<Does>(["again", "again2", "callsToWork
 /** The rows worth a look: one of those anywhere, and anybody else next to one of them, or first, or last. Of two who change places one goes. */
 function seats(f: Fight, a: Extract<Do, { kind: "seat" }>): boolean {
   const row = f.crew.some((m) => m.id === a.at) ? f.crew : f.room, i = row.findIndex((m) => m.id === a.at);
-  if (a.to === i - 1 && row[a.to]!.top !== true && !(f.stands.moves > 0)) return false;
+  if (a.to === i - 1 && row[a.to]!.top !== true && !((f.stands.moves ?? 0) > 0)) return false;
   if (BESIDE.has(PEOPLE[row[i]!.who]!.does)) return true;
   // With Relocation Package out it is for the work, and the next place does.
-  if (row === f.crew && f.stands.moves > 0 && a.to === (i === row.length - 1 ? i - 1 : i + 1)) return true;
+  if (row === f.crew && (f.stands.moves ?? 0) > 0 && a.to === (i === row.length - 1 ? i - 1 : i + 1)) return true;
   const rest = row.toSpliced(i, 1);
   if (row === f.crew && (a.to === 0 || a.to === row.length - 1)) return true;
   return [rest[a.to - 1], rest[a.to], rest[a.to + 1]].some((m) => m !== undefined && BESIDE.has(PEOPLE[m.who]!.does));
