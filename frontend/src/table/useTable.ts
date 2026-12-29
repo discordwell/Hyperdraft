@@ -93,8 +93,10 @@ export interface Table<B extends Board = Board> {
   /** While paused no step follows by itself: `next` still shows one. */
   paused: boolean;
   pause: (on: boolean) => void;
-  /** The same, for a panel that stands over the board. */
-  wait: (on: boolean) => void;
+  /** The same, for what stands over the board: a panel, or `by` the game itself its first hand, large and to be read. Each lets go of its own. */
+  wait: (on: boolean, by?: 'panel' | 'hand') => void;
+  /** The game holds its first hand out to be read: nobody begins, and no turn is called. */
+  held?: boolean;
   /** Show the newest board now. */
   skip: () => void;
   /** Look back at an earlier step; null returns to now. */
@@ -117,6 +119,7 @@ function goingOn<B extends Board>(steps: readonly Step<B>[], game: Pick<GameModu
 }
 
 /** `game` reads its own beats; null while it is still loading, and until then nothing goes on. */
+const NOBODY: ReadonlySet<string> = new Set();
 export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: (Reader & Pick<GameModule, 'whose'>) | null): Table<B> {
   const [page, setPage] = useState<Omit<Page<B>, 'steps'> | null>(null);
   const [went, setSteps] = useState<Step<B>[]>([]);
@@ -130,7 +133,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [paused, pause] = useState(false);
-  const [waits, wait] = useState(false);
+  const [holds, setHolds] = useState<ReadonlySet<string>>(NOBODY), waits = holds.size > 0;
+  const wait = useCallback((on: boolean, by = 'panel') => setHolds((was) => (was.has(by) === on ? was : new Set(on ? [...was, by] : [...was].filter((one) => one !== by)))), []);
   const held = useRef<Step<B>[]>([]);
   const asked = useRef<readonly Move[]>([]); // what you could do when it was last your move
   const looks = useRef(new Map<string, Promise<Preview<B>>>());
@@ -436,7 +440,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
       if (coming && to >= 0 && to < told!.inside.length) setBeaten({ step: coming.n, beat: to });
       else show(Math.min(shown + 1, last));
     },
-    paused, pause, wait,
+    paused, pause, wait, held: holds.has('hand'),
     skip: () => show(last),
     revisit: setBack,
     gone, offline,
