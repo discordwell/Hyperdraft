@@ -109,7 +109,7 @@ function Happening({ beat, ms, told }: { beat: PkBeat; ms: number; told: boolean
 function Nothing({ beat }: { beat: PkBeat }) {
   return (
     <div className="pk-shown" data-kind="nothing">
-      <small>{(beat.seat === 'you' && beat.sought) || beat.name /* Arven had found an Item: "Nothing in your deck fits" was said of the Tool (2026-12-28) */}</small>
+      <small>{beat.lacks ? `For ${beat.lacks}` : (beat.seat === 'you' && beat.sought) || beat.name /* Arven had found an Item: "Nothing in your deck fits" was said of the Tool (2026-12-28) */}</small>
       <div><Back /><strong>{beat.seat === 'foe' ? 'Finds nothing' : `None in your ${beat.where === 'discard' ? 'discard pile' : 'deck'}`}</strong></div>
     </div>
   );

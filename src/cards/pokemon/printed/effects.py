@@ -401,7 +401,7 @@ def _evolve_next(g: Game, me: int, done: tuple, left: int) -> None:
             stay = dict.fromkeys(g.face(m).name for m in s.bench if m.id not in done)
             grow = [n for n in stay if any(n in (c.evolves_from, c.root) for c in mine)]
             if grow:
-                g.beat("nothing", seat=me, where="deck", name="Evolution", sought=f"For {', '.join(grow[:-1])}{' and ' if grow[1:] else ''}{grow[-1]}")
+                g.beat("nothing", seat=me, where="deck", name="Evolution", lacks=f"{', '.join(grow[:-1])}{' and ' if grow[1:] else ''}{grow[-1]}")
         g.shuffle_deck(me)
 
 
