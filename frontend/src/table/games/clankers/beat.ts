@@ -243,7 +243,7 @@ const rows = new WeakMap<object, Partial<Record<Who, ReturnType<typeof blowsOf>>
 export const isBlow = (b: Beat | null, board: Clankers): b is Beat & Blow => !!b && /^(clash|blow|shot)$/.test(b.kind) && !!b.source && !!b.targets?.length
   && (sideOf(board, b.source) !== null || b.source === board.you.core || b.source === board.foe.core);
 /** A blow that brings a workshop down is held so long at its contact, in ms, before anything gives way. */
-const HOLDS = 300;
+const HOLDS = 560;
 const fells = (b: Beat & Blow, board: Clankers): boolean => !!b.side && !!b.through && board[b.side].workshop > 0 && b.through >= board[b.side].workshop;
 /** The clock of any beat. `board`: as it was before it. What nobody strikes for, and nobody throws, is there at once. */
 export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
@@ -251,7 +251,7 @@ export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
   const plain = b.volley ? volleyed(clockOf(ms), b.volley, ms) : clockOf(ms), shoots = !!b.source && isShot(strikesAs(b, board));
   const clock = b.kind === 'blow' && b.source && sideOf(board, b.source) && (b.volley ? ownClock(b.volley) : !shoots) ? farther(plain, shoots) : plain;
   if (b.kind === 'blow' && fells(b, board)) { // the last one: everything holds its breath at the contact
-    const holds = Math.min(HOLDS, ms * 0.28);
+    const holds = Math.min(HOLDS, ms * 0.5);
     return { ...clock, gives: clock.gives + holds, arrives: clock.arrives + holds, ends: clock.ends + holds };
   }
   if (b.kind === 'repair') return { ...clock, winds: 0, hits: 0, gives: 0, arrives: 0 };

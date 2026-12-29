@@ -173,8 +173,9 @@ export interface GameModule<B extends Board = Board> {
    * half the page, whose lower half lies in the dark behind the words. Default: the painting. */
   RoadDeck?: ComponentType<{ deck: Deck; large?: boolean }>;
   /** What stands large for the deck that is chosen, one component for as long as the door is open: a new `deck` was just chosen. `shown` is the one
-   * that is pointed at, itself or its small picture below (a finger: the large one was tapped): `Deck.makes` says what is in it. Default: its picture. */
-  DeckStands?: ComponentType<{ deck: Deck; shown: Deck | null; yours: boolean }>;
+   * that is pointed at, itself or its small picture below (a finger: the large one was tapped): `Deck.makes` says what is in it. `free`: nobody has
+   * chosen it (`Deck.answers`), so it is not shown, and the frame lays a die on what stands there. Default: its picture. */
+  DeckStands?: ComponentType<{ deck: Deck; free?: boolean; shown: Deck | null; yours: boolean }>;
   /** The words over the decks, a name and what one does with it, are those of the deck a mouse rests on or a finger holds, for as long as it does. For a
    * door where they have a place of their own, so that nothing moves away under the pointer (SCP, whose rooms are too small for a name). */
   tellsPointed?: true;

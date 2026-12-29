@@ -395,6 +395,13 @@ def _evolve_next(g: Game, me: int, done: tuple, left: int) -> None:
         g.ask(me, "target", "Evolution: which Pokémon evolves?" if not done else "Evolution: one more?", can, _evolve_who, done, left, stop="No more" if done else "None",
               label="Evolve {}", source="Evolution", idle=not done)
     else:
+        if left and done and not g.quiet:  # one evolved, the turn went over, and nobody had said why the others did not (2026-12-29)
+            s = g.seats[me]
+            mine = [g.cards[c] for c in (*s.deck, *s.hand, *s.discard, *s.prizes)]
+            stay = dict.fromkeys(g.face(m).name for m in s.bench if m.id not in done)
+            grow = [n for n in stay if any(n in (c.evolves_from, c.root) for c in mine)]
+            if grow:
+                g.beat("nothing", seat=me, where="deck", name="Evolution", sought=f"For {', '.join(grow[:-1])}{' and ' if grow[1:] else ''}{grow[-1]}")
         g.shuffle_deck(me)
 
 
