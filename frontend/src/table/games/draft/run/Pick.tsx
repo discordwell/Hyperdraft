@@ -8,7 +8,7 @@ import { Theirs } from './Theirs';
 import { Wrap } from '../wrap';
 import { Slip } from '../../../Lesson';
 import { draft, type Picking } from './api';
-import { atHand, foil, goesTo, pan, still, useCovered, useStands } from './feel';
+import { atHand, foil, goesTo, loosens, pan, still, useCovered, useStands } from './feel';
 import { Slices } from './piles';
 import type { PartProps } from './RunPage';
 import { GoneOf, some } from './signs';
@@ -49,7 +49,7 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
     setLeaving(true);
     if (last) setTaken(run.pack);
     const start = performance.now();
-    handOn(root.current, last ? null : toward, run.passing);
+    const back = handOn(root.current, last ? null : toward, run.passing);
     const next = await does(draft.pick(run.id, chosen, run.picks.made));
     if (next?.phase === 'pick') await atHand(next.pack, next.cards, 700);
     await new Promise((r) => setTimeout(r, Math.max(0, LEAVE_MS - (performance.now() - start))));
@@ -57,7 +57,10 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
       setSealed(next.phase === 'pick' && isSealed(next));
       setTaken([]);
       show(next);
-    } else root.current?.querySelectorAll('[data-pack-card], [data-packet]').forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+    } else {
+      root.current?.querySelectorAll('[data-pack-card], [data-packet]').forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+      back();
+    }
     setLeaving(false);
   }, [ready, last, run, toward, does, chosen, show]);
 
@@ -151,19 +154,21 @@ function isSealed(run: Picking): boolean {
 }
 
 /** The cards are gathered and go over to the next seat, and every other packet at the table one seat on. */
-function handOn(root: HTMLElement | null, toward: number | null, passing: 'left' | 'right') {
+function handOn(root: HTMLElement | null, toward: number | null, passing: 'left' | 'right'): () => void {
   const mine = root?.querySelector('[data-pack]');
-  if (!root || !mine || toward === null) return;
+  if (!root || !mine || toward === null) return () => undefined;
+  const back = still() ? () => undefined : loosens(root.querySelector<HTMLElement>('[data-leaf]')); // the next pack is another row; on a failure this one lies as it lay
   const packet = (k: number) => root.querySelector<HTMLElement>(`[data-packet="${k}"]`)!;
   const lies = (el: Element) => el.getBoundingClientRect(), x = (r: DOMRect) => r.left + r.width / 2, y = (r: DOMRect) => r.top + r.height / 2;
   goesTo([...root.querySelectorAll<HTMLElement>('[data-pack-card]')], lies(mine), lies(packet(toward)), LEAVE_MS, packet(toward).closest('.dr-who')?.querySelector('.dr-bust .dr-person'));
-  if (still()) return;
+  if (still()) return back;
   for (const k of [1, 2, 3]) {
     const next = passing === 'left' ? k + 1 : k - 1;
     if (next < 1 || next > 3) continue;
     const at = lies(packet(k)), to = lies(packet(next)), dx = x(to) - x(at), dy = y(to) - y(at);
     packet(k).animate([{ transform: 'none' }, { transform: `translate(${dx / 2}px, ${dy / 2 - 10}px) scale(1.15) rotate(${dx * 0.02}deg)` }, { transform: `translate(${dx}px, ${dy}px)` }], { duration: LEAVE_MS - 60, delay: k * 20, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' });
   }
+  return back;
 }
 
 type Seat = Picking['around'][number];
@@ -316,7 +321,7 @@ function Pack({ run, taken, phone, told }: { run: Picking; taken: string[]; phon
   };
   return (
     <div ref={own} className="dr-pack" data-pack="" data-drop="pack" style={{ '--w': `${size.width}px`, '--across': size.across } as CSSProperties}>
-      <div ref={leaf} className="dr-pack-cards" data-leaf="" onScroll={phone ? see : undefined}>
+      <div key={run.picks.made} ref={leaf} className="dr-pack-cards" data-leaf="" onScroll={phone ? see : undefined}>
         {(phone ? left : run.pack).map((n) => (taken.includes(n) ? <span key={n} className="dr-hole" /> : (
           <div key={n} {...asCard(n, `Take ${n}`)} {...meant(n)} className="dr-pack-card" data-pack-card="" data-glide={n}>
             <MagicFace id={n} card={run.cards[n]} size="large" />
@@ -349,7 +354,7 @@ function Mine({ run, taken, phone, sealed, meant, children }: { run: Picking; ta
   return (
     <div className="dr-mine" data-drop="mine" data-meant={meant ? '' : undefined} data-over={carried?.over === 'mine' ? '' : undefined}>
       <Slices names={names} cards={run.cards} fresh={serves && plan ? plan.cards : taken} ghost={over} across={!phone} />
-      {plan && <p className="dr-plan" aria-label={plan.name} data-say={`${plan.cards.length} of your cards go together. ${plan.line}`} onPointerEnter={(e) => setServes(e.pointerType === 'mouse')} onPointerLeave={() => setServes(false)}><Tag>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} {plan.name} <b>{plan.cards.length}</b></Tag></p>}
+      {plan && <p className="dr-plan" aria-label={plan.name} data-say={`${plan.cards.length} of your cards go together. ${plan.line}`} onPointerEnter={(e) => setServes(e.pointerType === 'mouse')} onPointerLeave={(e) => e.pointerType === 'mouse' && setServes(false)} onClick={() => { setServes(true); setTimeout(setServes, 2600, false); }}><Tag>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} {plan.name} <b>{plan.cards.length}</b></Tag></p>}
       {phone && <div className="dr-heads">{run.around.map((one, k) => <Who key={one.seat} one={one} run={run} sealed={sealed} flip={k === 0} />)}<Way to={run.passing} /></div>}
       {children}
       {!phone && <><Way to={run.passing} /><Who one={near} run={run} sealed={sealed} /></>}

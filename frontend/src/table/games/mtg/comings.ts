@@ -90,6 +90,14 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     const creatures = new Set([...board.you.creatures, ...board.foe.creatures]), lands = new Set([...board.you.lands, ...board.foe.lands]), before = was.current, n = step?.n ?? 0;
     was.current = { n, creatures, lands, others: new Set([...board.you.others, ...board.foe.others]), active: board.active, board };
     const home = own.current?.getBoundingClientRect(), table = own.current?.parentElement;
+    // Taken back, the thread runs the other way: who is there again is woven from the head down, in a breath (a filmer, 2026-12-29: from one picture to the next, and without a sound).
+    if (before && !lookingBack && step?.undoes != null && before.board !== board) {
+      say('unsew');
+      if (!still()) for (const id of [...creatures, ...lands]) {
+        const thing = before.creatures.has(id) || before.lands.has(id) ? null : el(`thing:${id}`), on = thing?.querySelector<HTMLElement>('.ty-on, svg');
+        on?.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 260, easing: `steps(${ROWS})` });
+      }
+    }
     if (!before || lookingBack || n < before.n || step?.undoes != null || !home || !table) return;
     const spells = up.current.hung;
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6;
@@ -224,16 +232,19 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
 
   // Nobody waits for the air: it goes through while the person thinks, and not under what they do.
   useEffect(() => {
-    if (still() || !yours) return;
+    if (still() || !(yours || over)) return;
     let timer: ReturnType<typeof setTimeout>;
     const breath = () => {
       const table = own.current?.parentElement;
       if (table && !document.hidden) sways(table, null, 0, 0.9);
-      timer = setTimeout(breath, 6500 + Math.random() * 5000);
+      // The match is over and its last page stands there: a thread still comes loose from the loser's half now and then.
+      const bare = over && table?.querySelector<HTMLElement>('.ty-bare'), home = own.current?.getBoundingClientRect(), r = bare ? bare.getBoundingClientRect() : null;
+      if (r && home && !document.hidden) for (let i = 0; i < 5; i++) bits.current?.add(burst(wool, { x: home.width * (0.08 + 0.84 * Math.random()), y: r.top - home.top + r.height * (bare!.dataset.who === 'foe' ? 0.94 : 0.06), dx: Math.random() - 0.5, dy: 0.4, n: 1, speed: 60, colours: ['#e8655f', '#dcb25c', '#f3e8cc', '#7fb4c9'], after: 400 + Math.random() * 3600, size: 1.1, falls: 150, lives: 1500 }));
+      timer = setTimeout(breath, over ? 4200 : 6500 + Math.random() * 5000);
     };
     timer = setTimeout(breath, 3000);
     return () => clearTimeout(timer);
-  }, [own, yours]);
+  }, [own, bits, yours, over]);
 }
 
 /** What lifts a whole row runs along it as a thread from whoever does it, to both sides, and each goes up as it is reached, a note higher than the last. */
@@ -313,6 +324,7 @@ export function opens(thing: HTMLElement, after: number, bits: Bits | null, tabl
 
 /** The trees give: two at most of those `where` says, or all with what flies, which rises and sinks. */
 function sways(table: Element, where: ((r: DOMRect) => boolean) | null, after: number, by: number): void {
+  if (typeof table.animate !== 'function') return;
   const all = [...table.querySelectorAll<HTMLElement>('.ty-tree')], trees = where ? all.filter((t) => where(t.getBoundingClientRect())).slice(0, 2) : all;
   const lasts = where ? 900 : 2600;
   trees.forEach((t, i) => t.animate([{ transform: 'none' }, { transform: `rotate(${by}deg)`, offset: 0.22 }, { transform: `rotate(${-by * 0.7}deg)`, offset: 0.52 }, { transform: `rotate(${by * 0.3}deg)`, offset: 0.78 }, { transform: 'none' }], { duration: lasts, delay: after + i * 170, easing: 'ease-in-out' }));

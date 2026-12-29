@@ -34,11 +34,16 @@ function comesMs(who: Who, place: PlaceName, at: Layout): number {
 
 /** A round is over: so long after its last cat lies down the next one is rung in, ms. Until then what it brought flies to the houses. */
 export const RINGS_MS = 460;
-/** And so long nothing of theirs begins, in parts of the pace: until the last number in your hand has been turned over, or the points are on their plates, and a breath. */
-export function rests({ board }: Step<CatsBoard>, before: CatsBoard): number {
+/** So long after the deal has begun the first round has its leader: once the last of your cats sits. */
+export const BEGINS_MS = 820;
+/** The arrow comes from the head of the house that leads, and is large, for so long after that, ms. */
+const LEADS_MS = 340;
+/** And so long nothing of theirs begins, in parts of the pace: until one has seen that they lead, the last number in your hand has been turned over, the points are on their plates, and a breath. */
+export function rests({ n, board, beats }: Step<CatsBoard>, before: CatsBoard): number {
+  if (n === 0) return (BEGINS_MS + LEADS_MS) / PACE_MS;
   if (board.turn <= before.turn || board.phase === 'over') return 0;
-  const { hand } = board.you, turned = board.you.couch_better === before.you.couch_better ? 0 : 330 + 75 * (hand.length - 1), paid = board.you.score === before.you.score && board.foe.score === before.foe.score ? 0 : 560;
-  return (Math.max(RINGS_MS - 60, turned, paid) + 190) / PACE_MS;
+  const { hand } = board.you, turned = board.you.couch_better === before.you.couch_better ? 0 : 330 + 75 * (hand.length - 1), paid = board.you.score === before.you.score && board.foe.score === before.foe.score ? 0 : 560 + (beats[beats.length - 1]?.kind === 'moves' ? 420 : 0); // many who were sent one after another are summed up last (`SENT_MS`)
+  return Math.max(RINGS_MS + LEADS_MS, turned + 190, paid + 190) / PACE_MS;
 }
 /** From where they sat, the one that won jumps over to the other first, ms. */
 export const OVER_MS = 210;

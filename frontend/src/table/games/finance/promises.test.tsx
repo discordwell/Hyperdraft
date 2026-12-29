@@ -14,7 +14,7 @@ import { Hand } from './Hand';
 import finance from './index';
 import { lastBlow } from './last';
 import { layoutOf, plate, seated, type Seats } from './layout';
-import { useStruck } from './Life';
+import { Ending, useStruck } from './Life';
 import { Capital, Tape } from './Street';
 import { Taking } from './Stroke';
 import { Till } from './Till';
@@ -106,6 +106,23 @@ it('what stands on a banner adds up, also where cards give more than the bill ta
   still.unmount();
   render(street({ active: 'you', phase: 'main', you: side(35, 1), foe: rich(29), tape: [], cards: {}, attack: { line: ['wolf'], blocks: {}, may_block: { wolf: ['snail'] }, as_it_stands: { you: side(35, 1), foe: { ...rich(20), fight_takes: [{ why: 'attack', n: 9 }] }, tape: [], die: [] } } }));
   expect([adds(), said('.fi-left', 'foe')]).toEqual([[21, 21, 1], 'They have 21 left after the attack and what they gain, if nobody blocks.']);
+});
+
+// 29 (2026-12-29): "Look back" at a move before the end, and their banner was gone: it had fallen, and lay where it fell. Whoever looks back sees the street as it stood then.
+it('who looks back after the end finds the banner and the Traders where they were', () => {
+  const lie = new Set<string>(), animate = vi.fn(function fall(this: HTMLElement, _: Keyframe[], timing: KeyframeAnimationOptions) {
+    const name = this.className;
+    if (timing.fill === 'forwards') lie.add(name);
+    return { cancel: () => lie.delete(name) } as unknown as Animation;
+  });
+  Object.assign(HTMLElement.prototype, { animate });
+  try {
+    const street = (over: boolean) => <div className="fi"><div className="fi-banner" data-who="foe" /><div className="fi-trader" data-who="foe"><i className="fi-row" /></div>{over && <Ending won was={false} outAt={0} fell={() => {}} />}</div>;
+    const { rerender } = render(street(true));
+    expect([...lie].sort()).toEqual(['fi-banner', 'fi-row', 'fi-trader']);
+    rerender(street(false));
+    expect([...lie]).toEqual([]);
+  } finally { delete (HTMLElement.prototype as Partial<HTMLElement>).animate; }
 });
 
 // 24: the page broke as a match ended: whoever is out has 0, and the rules tell what was wanting.

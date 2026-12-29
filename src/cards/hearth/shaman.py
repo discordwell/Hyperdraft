@@ -20,13 +20,13 @@ def _calls(text, key):
     return Option(text, lambda g, me, src, t: (g.summon(me, key), g.dim_next(me, 1)), calls=key)
 
 
-power(S, "Call a Spirit", 0, "Dim 1. Summon a spirit: 1/1; 0/2 with Taunt; 0/2 that heals your minions; or 0/2 that makes your spells stronger.",
+power(S, "Call a Spirit", 0, "Dim 1. Choose a spirit to summon: 1/1; 0/2 with Taunt; 0/2 that heals your minions; or 0/2 that makes your spells stronger.",
       "kamigawa/spirit_bond",
       options=(_calls("Flame Spirit: 1/1", "flame_spirit"), _calls("Stone Spirit: 0/2, Taunt", "stone_spirit"),
                _calls("Rain Spirit: 0/2, heals your minions 1 a turn", "rain_spirit"),
                _calls("Storm Spirit: 0/2, your spells deal 1 more", "storm_spirit")),
       playable=lambda g, me: None if len(g.sides[me].board) < 6 else "Your side is full",
-      across="They Dim 1 of their stones. They summon a spirit: 1/1; 0/2 with Taunt; 0/2 that heals their minions; or 0/2 that makes their spells stronger.")
+      across="They Dim 1 of their stones. They choose a spirit to summon: 1/1; 0/2 with Taunt; 0/2 that heals their minions; or 0/2 that makes their spells stronger.")
 
 
 def _bolt(g, me, src, t):
@@ -57,7 +57,7 @@ def _foxes(g, me, src, t):
 
 
 spell(S, "fox_spirits", "Fox Spirits", 3, "Summon two 2/3 Fox Spirits with Taunt. Dim 1.",
-      "kamigawa/kitsune_diviner", _foxes,
+      "kamigawa/kitsune_diviner", _foxes, playable=no_room,
       across="They summon two 2/3 Fox Spirits with Taunt. They Dim 1 of their stones.")
 
 token(S, "frog", "Frog", 0, 0, 1, "Taunt.", "ravnica/plaxcaster_frogling", "Taunt")
@@ -115,7 +115,7 @@ def _four(g, me, src, t):
 
 spell(S, "four_winds", "Four Winds", 3, "Summon all four spirits. Dim 1. Ember: Summon a 0/2 Stone Spirit with Taunt.",
       "kamigawa/soulshift_brand", lambda g, me, src, t: (_four(g, me, src, t), g.dim_next(me, 1)),
-      ember=lambda g, me, card, t: g.summon(me, "stone_spirit"),
+      ember=lambda g, me, card, t: g.summon(me, "stone_spirit"), playable=no_room,
       across="They summon all four spirits. They Dim 1 of their stones. Ember: They summon a 0/2 Stone Spirit with Taunt.")
 
 minion(S, "sun_shaman", "Eye of the Storm", 4, 3, 5, "Your stones cannot be Dimmed. Glow: One stone fewer is Dimmed each time.",

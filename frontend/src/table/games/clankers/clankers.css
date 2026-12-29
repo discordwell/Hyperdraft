@@ -47,6 +47,7 @@
 .clk-duo .clk-sign + .clk-sign { margin-left: -.02em; }
 .clk-does { display: block; flex: none; overflow: visible; margin: .05em -.1em 0 0; filter: drop-shadow(0 .14em .08em rgb(24 26 34 / .42)); }
 .clk-does[data-idle] { filter: grayscale(1) brightness(.78) drop-shadow(0 .14em .08em rgb(24 26 34 / .42)); } /* used this turn, or not outermost */
+.clk-does[data-asleep] > :not([data-when]) { filter: grayscale(1) brightness(.72); }
 :is(.clk-item, .clk-sheet-in, .clk-lying) .clk-duo > .clk-does { position: absolute; right: 0; bottom: 100%; margin: 0 0 .06em; } /* where there is no room beside the numbers */
 :is(.t-read-text, .clk-plate[data-order] > p) .clk-does { display: inline-block; vertical-align: -.24em; margin: .3em .35em 0 0; font-size: .58em; filter: none; }
 /* In a sentence, on a sheet and in the wiki: the sign and the word after it on one line. */
@@ -86,13 +87,17 @@
 .clk-part[data-lost] { rotate: calc(var(--way) * -11deg); translate: calc(var(--way) * 7%) 13%; transition: rotate .2s, translate .2s; } /* a part that comes off is seen to hang loose: who loses one of his own by his own cannon had only a nut the size of a nail (2026-12-24) */
 .clk-marks { position: absolute; inset: 0; z-index: calc(1000 + var(--row)); pointer-events: none; }
 .clk-tags { z-index: calc(var(--row) + 2); } /* over the figure beside it, under one that stands nearer */
-.clk-tags[data-quiet=all], .clk-tags[data-quiet=rest] > .clk-duo:not([data-stake]) { opacity: 0; } /* a robot at rest: its two sums, and what can still be used */
+.clk-tags[data-quiet=rest] > .clk-duo:not([data-stake]) { opacity: 0; } /* a robot at rest: its two sums, and what can still be used */
 .clk-used { position: absolute; translate: -50% -50%; line-height: 0; } .clk-used > .clk-does { margin: 0; }
+/* What a finger or the mouse takes a part by: its sign, with room round it for a finger. */
+.clk .clk-tags > .clk-used[data-thing] { pointer-events: auto; cursor: grab; } .clk .clk-robot:is([data-aimed], [data-held], [data-read]) .clk-used { pointer-events: none; } /* only while it is seen */
+.clk-used[data-thing]::before { content: ''; position: absolute; inset: -.55em -.7em; }
 .clk-tags > :is(.clk-duo, .clk-used) { transition: opacity .1s; }
 .clk-tags:not([data-quiet]) > :is([data-thing], [data-look]) { pointer-events: auto; }
 .clk-robot:is([data-aimed], [data-held], [data-read]) :is(.clk-tags, .clk-tags > .clk-duo) { opacity: 1; }
 .clk-robot:is([data-aimed], [data-held], [data-read]) .clk-used { opacity: 0; }
-@media (hover: hover) { .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-fig { z-index: 1000; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-tags { z-index: 1001; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) :is(.clk-tags, .clk-tags > .clk-duo) { opacity: 1; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-used { opacity: 0; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-marks:not(.clk-tags) { z-index: 1890; } }
+.clk-robot[data-aimed] > .clk-marks:not(.clk-tags) { z-index: 2111; } /* what it will come to, before the part that hangs over it */
+@media (hover: hover) { .clk-robot:has(.clk-whole:hover, .clk-duo:hover) .clk-fig { z-index: 1000; } .clk-robot:has(.clk-whole:hover, .clk-duo:hover) .clk-tags { z-index: 1001; } .clk-robot:has(.clk-whole:hover, .clk-duo:hover) :is(.clk-tags, .clk-tags > .clk-duo) { opacity: 1; } .clk-robot:has(.clk-whole:hover, .clk-duo:hover) .clk-used { opacity: 0; } .clk .clk-robot:has(.clk-whole:hover, .clk-duo:hover) .clk-tags > .clk-duo[data-thing] { pointer-events: auto; cursor: grab; } .clk-robot:has(.clk-whole:hover, .clk-duo:hover) .clk-marks:not(.clk-tags) { z-index: 1890; } }
 .clk-sums { position: absolute; left: 50%; display: flex; align-items: center; justify-content: center; width: 0; height: 0; line-height: 0; }
 .clk-sums > .clk-live { position: absolute; top: -1.2em; pointer-events: auto; }
 .clk-sums > .clk-live:first-child { left: calc(-1 * var(--spread) - 1.2em); }
@@ -479,6 +484,7 @@
 }
 /* A phone on its side: the hall of the desk, a third as large. What a finger presses and what one reads keep a size of their own. */
 @media (max-height: 500px) {
+  .clk-plate[data-asks]:has(.clk-guards) { margin-top: 2px; padding: .16em .5em .2em; } .clk-plate[data-asks]:has(.clk-guards)::before { height: 6px; } .clk-guards .clk-does { font-size: .92em; }
   .clk-bench .clk-hand { right: 336px; }
   .clk-bench .t-hand-card { bottom: 8px; }
   .clk-gauge { right: 284px; top: 3px; } .clk-gauge small { font-size: 11px; top: calc(100% - 1px); }

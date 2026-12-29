@@ -84,3 +84,4 @@
 @keyframes yg-end-pours { from { opacity: .55; filter: brightness(.4); } }
 @keyframes yg-end-slides { from { transform: translateY(calc(100% + 60px)); } }
 @media (prefers-reduced-motion: reduce) { .t-ending .yg-end * { animation: none !important; transition: none !important; } }
+.yg-story-guess { display: grid; place-items: center; aspect-ratio: 1 / 1.3; background: #b8202f; color: #fff3df; font-size: 20px; }

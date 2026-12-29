@@ -51,7 +51,7 @@
   "{clock}": ["How far the match is.", "the alarm clock", "the clock"],
   "{ticket:+2}": ["What this move brings you.", "the green ticket", "the green number"],
   "{ticket:-5}": ["What this move costs you.", "the red ticket", "the red number"],
-  "{ticket:~+3}": ["What this mostly brings against a cat nobody has seen.", "the ticket with a wave", "what does ~+3 mean", "the green number with a wavy line"],
+  "{ticket:+1 to 3}": ["The worst and the best this may bring, while nobody knows which cat it meets.", "the ticket with two numbers", "what does +1 ... 3 mean", "the green number with dots"],
   "{rosette} While you hold a cat over a place": ["What happens if you win the round.", "the rosette while I hold a cat"],
   "{torn} While you hold a cat over a place": ["What happens if they win the round.", "the grey rosette while I hold a cat"],
   "{head:?}": ["You will choose something then.", "the orange cat with a question mark"],

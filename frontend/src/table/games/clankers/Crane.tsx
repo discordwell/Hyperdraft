@@ -60,7 +60,7 @@ export function useLoad(board: Clankers): Load | null {
 }
 
 /** A robot that goes back into a hand, or a part a card takes off one into a hand: it is lifted out of the hall by its chain. `t0`: when; `ms`: how long. */
-interface Taken { id: string; card: Card; /** How a part is turned. */ bolt?: { turn: number; flip: boolean }; parts: ReturnType<typeof partsOf>; who: Who; x: number; y: number; w: number; h: number; t0: number; ms: number }
+interface Taken { id: string; card: Card; /** How a part is turned. */ bolt?: { turn: number; flip: boolean }; /** Taken off with it. */ also?: Card[]; parts: ReturnType<typeof partsOf>; who: Who; x: number; y: number; w: number; h: number; t0: number; ms: number }
 
 /** How long the crane takes over that, in ms. */
 export const liftsMs = (pace: number | undefined): number => Math.max(620, Math.min(1150, (pace || 1300) * 0.85));
@@ -96,8 +96,8 @@ function useTaken(board: Clankers, places: Map<string, Spot>): [Taken | null, ()
         if (!inHand(r) || (who === 'you' && !board.you.hand.includes(r))) continue; // each goes back to its own
         return setTaken({ id: r, card: robot, parts: all, who, x: spot.x, y: spot.y, w, h, t0, ms });
       }
-      const p = bolted(robot, all, w, h, way).find((part) => inHand(part.id));
-      if (p) return setTaken({ id: p.id, card: p.card, bolt: p, parts: [], who, x: spot.x - w / 2 + p.x, y: spot.y - h + p.y + p.h / 2, w: p.w, h: p.h, t0, ms });
+      const [p, ...more] = bolted(robot, all, w, h, way).filter((part) => inHand(part.id)).reverse();
+      if (p) return setTaken({ id: p.id, card: p.card, bolt: p, also: more.map(({ card }) => card), parts: [], who, x: spot.x - w / 2 + p.x, y: spot.y - h + p.y + p.h / 2, w: p.w, h: p.h, t0, ms });
     }
   });
   return [taken, () => setTaken(null)];
@@ -229,8 +229,9 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
     const { w, h } = sizeOf(robot, at);
     return [{ l: at.x - w / 2, r: at.x + w / 2, t: at.y - h, b: at.y + at.r }];
   });
-  const live = useRef({ goal, high, wide, by, load, aside, paper, standsMs, taken, needs, happens: false });
-  live.current = { goal, high, wide, by, load, aside, paper, standsMs, taken, needs, happens: beats.length > 0 };
+  const lands = ghost?.x; // its shadow stands there already
+  const live = useRef({ lands, goal, high, wide, by, load, aside, paper, standsMs, taken, needs, happens: false });
+  live.current = { lands, goal, high, wide, by, load, aside, paper, standsMs, taken, needs, happens: beats.length > 0 };
   const took = useRef(0), there = useRef(0); // when it was taken up, and when it had been swung over its place
 
   // What the clock below has to know of one that is lifted out.
@@ -319,7 +320,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
         at.cart += (at.x - at.cart) * near(0.0006);
       } else { // by itself: the trolley runs there, what hangs on it swings after it, and is let down at the end
         const hangs = phone ? hall.wall + 60 : 330;
-        const x = l.goal?.x ?? (l.load ? hangsAt((phone ? [50, 10, -30, -70, -110] : [150, 50, -50, -150, -260]).map((d) => hall.mid + d), hangs, l.wide, l.high, l.needs) : hall.mid + side.current.side * (phone ? (l.aside ? 150 : 62) : l.aside ? 420 : 262) * hall.k); // empty: out of the way of the sign's words, over the half of whoever has the turn
+        const x = l.goal?.x ?? (l.load ? l.lands ?? hangsAt((phone ? [50, 10, -30, -70, -110] : [150, 50, -50, -150, -260]).map((d) => hall.mid + d), hangs, l.wide, l.high, l.needs) : hall.mid + side.current.side * (phone ? (l.aside ? 150 : 62) : l.aside ? 420 : 262) * hall.k); // empty: out of the way of the sign's words, over the half of whoever has the turn
         // Swung there high over the floor, and let down without a stop for as long as its card is read: it is there when that goes.
         if (l.goal?.over && !there.current && Math.abs(x - at.x) < (phone ? 40 : 110)) there.current = t;
         const p_ = !there.current ? 0 : Math.min(1, (t - there.current) / Math.max(200, took.current + l.standsMs - 90 - there.current)), down = l.happens ? 1 : p_ * (1.4 - 0.4 * p_), over = l.goal?.over ?? 0;
@@ -397,7 +398,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
       {taken && (
         <div ref={lifted} className="clk-taken" key={taken.id} style={{ transform: `translate(${taken.x * s}px, ${taken.y * s}px)` }}>
           <div style={{ width: taken.w * s, height: taken.h * s, left: (-taken.w * s) / 2, top: -taken.h * s }}>
-            <span className="clk-fig">{taken.bolt ? <Cutout card={taken.card} turn={taken.bolt.turn} flip={taken.bolt.flip} /> : <Machine robot={taken.card} parts={taken.parts} w={taken.w * s} h={taken.h * s} way={taken.who === 'you' ? -1 : 1} />}</span>
+            <span className="clk-fig">{taken.bolt ? <><Cutout card={taken.card} turn={taken.bolt.turn} flip={taken.bolt.flip} />{taken.also?.map((card, i) => <Cutout key={i} card={card} style={{ position: 'absolute', left: 0, top: `${(i + 1) * 62}%` }} />)}</> : <Machine robot={taken.card} parts={taken.parts} w={taken.w * s} h={taken.h * s} way={taken.who === 'you' ? -1 : 1} />}</span>
           </div>
         </div>
       )}

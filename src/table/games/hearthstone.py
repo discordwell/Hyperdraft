@@ -366,10 +366,13 @@ class Hearthstone(TableGame):
                 show("tired", min(i + 1, len(log) - 1), targets=[str(e["at"].sides[e["seat"]].hero_id)], words="No cards left",
                      good=False, by=by, says=f"has no card left to draw: \u2212{e['n']}")
             elif what == "burn" and (top := next((c for c in before.core.sides[e["seat"]].deck if c.id == e["card"]), None)) is not None:
-                # Off the top of the deck: nobody has chosen it, so it is shown before it is a stone (a player looked for it a turn later, 2026-12-29).
+                # Out of the deck: nobody has chosen it, so it is shown before it is a stone (a player looked for it a turn later, 2026-12-29). But not a trap of theirs.
                 first(i)
+                if top.d.is_trap and e["seat"] != me:
+                    show("burns", i, down=True, by=by, says="burns a card from the deck, face down")
+                    continue
                 out.append({"kind": "turned", "source": None, "targets": [], "set": {}, "shows": str(top.id), "drawn_from": f"zone:{by}.deck", "glance": True, "lasts": 1.7, "says": None})
-                show("burns", i, source=str(top.id), down=True, by=by, says=f"burns {top.d.name} off the top of the deck")
+                show("burns", i, source=str(top.id), down=True, by=by, says=f"burns {top.d.name} from the deck")
             elif what == "full" and e["seat"] == me:
                 first(i)
                 lost = next(c.d.name for c in e["at"].sides[me].grave if c.id == e["card"])

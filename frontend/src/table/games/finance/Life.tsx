@@ -149,20 +149,20 @@ export function Ending({ won, was, outAt, fell }: { won: boolean | null; was: bo
   useLayoutEffect(() => {
     const street = own.current?.closest<HTMLElement>('.fi');
     if (won === null || was || !street) return;
-    const lost = won ? 'foe' : 'you';
+    const lost = won ? 'foe' : 'you', all: Animation[] = [], moves = (it: Element | null | undefined, frames: Keyframe[], timing: KeyframeAnimationOptions) => { if (it) all.push(it.animate(frames, timing)); };
     say('drops', { after: still() ? 0.55 : wait / 1000 + 0.05, pan: won ? 0.5 : -0.5 });
     if (still()) return;
     const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1;
     const banner = street.querySelector<HTMLElement>(`.fi-banner[data-who=${lost}]`), lean = won ? 1 : -1;
-    banner?.animate([
+    moves(banner, [
       { translate: '0 0', rotate: '0deg', opacity: 1, easing: 'ease-out' }, { translate: '0 0', rotate: `${lean * 13}deg`, opacity: 1, offset: 0.14, easing: 'cubic-bezier(.5,0,1,.6)' },
       { translate: `${lean * -30 * u}px ${620 * u}px`, rotate: `${lean * 24}deg`, opacity: 1, offset: 0.86 }, { translate: `${lean * -36 * u}px ${760 * u}px`, rotate: `${lean * 30}deg`, opacity: 0 },
     ], { duration: 1000, delay: wait, fill: 'forwards' });
     const goes = wait + (outAt ? 160 : 60);
     street.querySelectorAll<HTMLElement>(`.fi-trader[data-who=${lost}]`).forEach((it, i) => {
-      it.querySelector('.fi-row')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, delay: goes + i * 90, fill: 'forwards' });
+      moves(it.querySelector('.fi-row'), [{ opacity: 1 }, { opacity: 0 }], { duration: 240, delay: goes + i * 90, fill: 'forwards' });
       const away = (i % 2 ? 1 : -1) * (30 + (i * 23) % 40) * u;
-      it.animate([{ translate: '0 0', rotate: '0deg' }, { translate: `0 ${14 * u}px`, rotate: '0deg', offset: 0.1, easing: 'cubic-bezier(.5,0,.8,.6)' }, { translate: `${away}px ${-1050 * u}px`, rotate: `${away / 3}deg` }], { duration: outAt ? 2200 : 1300, delay: goes + 20 + i * 90, fill: 'forwards' });
+      moves(it, [{ translate: '0 0', rotate: '0deg' }, { translate: `0 ${14 * u}px`, rotate: '0deg', offset: 0.1, easing: 'cubic-bezier(.5,0,.8,.6)' }, { translate: `${away}px ${-1050 * u}px`, rotate: `${away / 3}deg` }], { duration: outAt ? 2200 : 1300, delay: goes + 20 + i * 90, fill: 'forwards' });
     });
     // Who is left tugs at the ropes for joy, one after another, while the paper comes down.
     street.querySelectorAll<HTMLElement>(`.fi-trader[data-who=${won ? 'you' : 'foe'}]`).forEach((it, i) => {
@@ -174,6 +174,7 @@ export function Ending({ won, was, outAt, fell }: { won: boolean | null; was: bo
     const r = banner?.getBoundingClientRect(), base = street.getBoundingClientRect(), box = street.querySelector<HTMLElement>('.fi-coins');
     const near = base.width / street.offsetWidth || 1; // the street has come nearer
     if (r) spray(box, 'coin', { x: (r.left + r.width / 2 - base.left) / near, y: (r.top + r.height * 0.4 - base.top) / near, dy: -1, spread: 1.4, n: 14, size: 24 * u, speed: 520 * u, wait: wait + 40, ms: 1300 });
+    return () => all.forEach((one) => one.cancel()); // who looks back finds the street as it was then: the banner was still gone, and the lines of an attack ran into the hand (2026-12-29)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return <i ref={own} hidden data-won={won === null ? undefined : String(won)} style={{} as CSSProperties} />;

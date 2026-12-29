@@ -179,10 +179,10 @@ const At = ({ when, x = 0, y = 0 }: { when: string; x?: number; y?: number }) =>
 );
 
 /** One plate of dark steel, as high as the numbers beside it. A drone's has its rotor on. */
-function Plate({ sign, n, when, rotor, idle, ahead }: Told & { rotor?: boolean; idle?: boolean; /** The number is what the move at hand leaves of it. */ ahead?: boolean }) {
-  const wide = plateWide(n), high = GLYPH, mid = when ? wide - 0.94 : wide / 2;
+function Plate({ sign, n, when: its, rotor, idle, ahead, asleep }: Told & { rotor?: boolean; idle?: boolean; /** It begins with its owner's next turn: dull, under a bright hourglass. Grey alone is read as exhausted (six players). */ asleep?: boolean; /** The number is what the move at hand leaves of it. */ ahead?: boolean }) {
+  const when = asleep ? 'start' : its, wide = plateWide(n), high = GLYPH, mid = when ? wide - 0.94 : wide / 2;
   return (
-    <svg className="clk-does" data-does={sign} data-idle={idle ? '' : undefined} data-ahead={ahead ? '' : undefined} viewBox={`0 0 ${wide} ${high}`} style={{ width: `${wide}em`, height: `${high}em` }} aria-hidden>
+    <svg className="clk-does" data-does={sign} data-idle={idle ? '' : undefined} data-asleep={asleep ? '' : undefined} data-ahead={ahead ? '' : undefined} viewBox={`0 0 ${wide} ${high}`} style={{ width: `${wide}em`, height: `${high}em` }} aria-hidden>
       {rotor && <path d={`M${mid} .1V-.34M${mid - 0.95} -.42H${mid + 0.95}`} stroke="#1c1f22" strokeWidth=".3" />}
       {rotor && <path d={`M${mid - 0.88} -.42H${mid + 0.88}`} stroke="#ffd35c" strokeWidth=".14" />}
       <rect x=".04" y=".04" width={wide - 0.08} height={high - 0.08} rx=".34" fill="#2a3338" stroke="#14181a" strokeWidth=".08" />
@@ -207,7 +207,7 @@ export const stillUsed = (card: Card, ready: boolean | undefined): boolean =>
 export function Does({ card, ready = card.ready }: { card: Card; ready?: boolean }): ReactNode {
   const does = card.side && card.name in DOES.built ? null : doingOf(card);
   const idle = idles(card, ready);
-  return does && <Plate {...does} sign={idle && does.sign === 'lock' ? 'unlock' : does.sign} rotor={!!card.drone} idle={idle} />;
+  return does && <Plate {...does} sign={idle && does.sign === 'lock' ? 'unlock' : does.sign} rotor={!!card.drone} idle={idle} asleep={card.not_yet_this_turn} />;
 }
 
 /** What a machine does, and what is left in one that runs dry; `next`: what the move at hand leaves in it. */
