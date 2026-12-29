@@ -72,7 +72,7 @@ export function Curve({ names, cards }: { names: readonly string[]; cards: Recor
     <div className="dr-curve">
       {COSTS.map((cost, k) => {
         const here = names.filter((name) => costColumn(cards[name]) === k), n = here.length;
-        return <b key={cost} className="dr-cost-of" data-empty={n ? undefined : ''} data-say={costSays(k, n)}><i className="dr-coin" {...coinOf(k, here, cards)} />{n || ''}</b>;
+        return <b key={cost} className="dr-cost-of" data-empty={n ? undefined : ''} data-say={costSays(k, n)}><i className="dr-coin" {...coinOf(k, here, cards)} />{n}</b>;
       })}
     </div>
   );

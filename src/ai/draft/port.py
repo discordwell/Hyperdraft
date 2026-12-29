@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
@@ -175,8 +176,10 @@ def way_words(card: D.Card, way: tuple) -> str:
     how, kick, m = way
     if len(card.modes) > 1:
         return card.modes[m].label
-    if kick:
-        return "With kicker"
+    if card.kicker is not None or card.kick_pay is not None:
+        what = re.search(r"^Kicker\s*[—-]?\s*([^(\n.]+)", card.text, re.M)
+        what = what.group(1).strip() if what else ""
+        return f"With kicker: {what[:1].lower() + what[1:]}" if kick else "Without kicker"
     return "Flashback" if how == "flashback" else "As printed"
 
 

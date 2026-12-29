@@ -11,7 +11,7 @@ interface Measure {
   /** Its face, in shares of the figure: across, down, and how wide by its height. */
   face?: number[];
   looks?: string;
-  /** From where to where it reaches, in hundredths of its width, from its crown down (`scripts/kindling/edges.py`). */
+  /** From its crown down where it is, in hundredths of its width: from, to, and again after a gap (`scripts/kindling/edges.py`). */
   edge?: number[][];
 }
 
@@ -25,16 +25,22 @@ export const smoke = (form: string) => files[`./figures/${form}.ghost.webp`];
 /** Turned round, when it does not look the way its side does. */
 export const turned = (form: string, faces: 1 | -1) => (measure(form).looks === 'left' ? 1 : measure(form).looks === 'right' ? -1 : 0) === faces;
 
-/** The outline of a figure that is so `tall` as a path to clip by; below it, all goes on as its foot does. Of the shadow it casts: `cast`, `tall` as that is.
- * `stands`: from so far down it is behind the table's edge, and before that it has only so much of its width, about its middle. */
-export function outline(form: string, mirror: boolean, tall: (share: number) => string, cast = false, stands?: { from: number; wide: number }): string | undefined {
-  const m = measure(form), s = (cast && m.shadow) || { x: 0, y: 0, w: 1, h: 1 }, hem = 50 - (stands?.wide ?? 1) * 50;
-  const rows = m.edge?.map((row, i, { length }) => (stands && (i + 1) / length > stands.from ? [Math.max(row[0], hem), Math.min(row[1], 100 - hem)] : row));
+/** Where a figure that is so `tall` is, as a path to clip by, gaps left open; below it, all goes on as its foot does. Of the shadow it casts: `cast`, `tall` as
+ * that is, and that is whole from side to side. `core`: only so much of its width, about its middle. `stands`: from so far down it has only so much of it. `foot`: so much of
+ * it, from the feet to the lower end of the box. */
+export function outline(form: string, mirror: boolean, tall: (share: number) => string, cast = false, { core = 1, stands, foot }: { core?: number; stands?: { from: number; wide: number }; foot?: number } = {}): string | undefined {
+  const m = measure(form), s = (cast && m.shadow) || { x: 0, y: 0, w: 1, h: 1 }, rows = m.edge;
   if (!rows) return undefined;
-  const from = rows.map((row) => row.map((x) => +(s.x * 100 + x * s.w).toFixed(1))).map(([l, r]) => (mirror ? [100 - r, 100 - l] : [l, r]));
   const down = (i: number) => (i < rows.length ? tall(s.y + (s.h * i) / rows.length) : '100%');
-  const side = (x: 0 | 1) => from.flatMap((row, i) => [`${row[x]}% ${down(i)}`, `${row[x]}% ${down(i + 1)}`]);
-  return `polygon(${[...side(0), ...side(1).reverse()].join(', ')})`;
+  const boxes = rows.flatMap((row, i) => {
+    const wide = Math.min(core, stands && (i + 1) / rows.length > stands.from ? stands.wide : 1), [lo, hi] = [50 - wide * 50, 50 + wide * 50];
+    const pieces = cast ? [[row[0], row[row.length - 1]]] : Array.from({ length: row.length / 2 }, (_, k) => [row[2 * k], row[2 * k + 1]]);
+    return pieces.map(([a, b]) => (mirror ? [100 - b, 100 - a] : [a, b])).map(([a, b]) => [Math.max(a, lo), Math.min(b, hi)]).filter(([a, b]) => b > a).map(([a, b]) => ({ a, b, i }));
+  });
+  if (foot) boxes.push({ a: 50 - Math.min(1, foot) * 50, b: 50 + Math.min(1, foot) * 50, i: rows.length - 1 });
+  const x = (v: number) => `${+((mirror ? 1 - s.x - s.w : s.x) * 100 + v * s.w).toFixed(1)}%`;
+  // One path round all the pieces: from the corner to each and back again, and the way there counts twice, which is not at all.
+  return `polygon(evenodd, ${['0% 0%', ...boxes.flatMap(({ a, b, i }) => [`${x(a)} ${down(i)}`, `${x(b)} ${down(i)}`, `${x(b)} ${down(i + 1)}`, `${x(a)} ${down(i + 1)}`, `${x(a)} ${down(i)}`, '0% 0%'])].join(', ')})`;
 }
 
 /** How wide and how tall a form's shadow is where there is so much room: one with wide wings is not so tall. */

@@ -16,7 +16,8 @@
 .dr-tally { animation: dr-counts .34s cubic-bezier(.2, .8, .3, 1); } @keyframes dr-counts { 0% { transform: scale(.5) rotate(14deg); opacity: 0; } 60% { transform: scale(1.18) rotate(-3deg); opacity: 1; } }
 .dr-tally b { font: 700 21px/1 var(--t-font); } .dr-tally .mx-pip { font-size: 15px; }
 
-.dr-person { display: block; overflow: visible; }
+.dr-person { display: block; overflow: visible; transform-origin: 50% 100%; animation: dr-breathes 4.7s ease-in-out infinite alternate; --blinks: 5.9s; } .dr-person[data-who=Ada] { animation-duration: 3.9s; animation-delay: -1.7s; --blinks: 4.7s; } .dr-person[data-who=Cleo] { animation-duration: 4.3s; animation-delay: -3.1s; --blinks: 7.3s; } /* each in their own time */
+.dr-lid { opacity: 0; animation: dr-blinks var(--blinks) steps(1) infinite; } @keyframes dr-breathes { to { scale: 1.006 1.018; } } @keyframes dr-blinks { 0% { opacity: 0; } 70% { opacity: 1; } 72.4% { opacity: 0; } 76% { opacity: 1; } 78% { opacity: 0; } }
 .dr-lamp { position: relative; z-index: 3; flex: none; display: block; width: 86px; height: 134px; align-self: end; margin: 0 8px; pointer-events: none; }
 .dr-lamp svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dr-lamp::before { pointer-events: none; /* its light is not the lamp, for who asks what is drawn there */ content: ''; position: absolute; inset: -50px -110px; background: radial-gradient(closest-side, rgb(255 236 168 / .75), rgb(255 226 150 / .28) 45%, transparent); opacity: 0; transition: opacity .5s; }
@@ -47,4 +48,4 @@
   .dr-tally { bottom: 3px; width: 26px; padding: 3px 0 1px; border-width: 2px; border-radius: 5px; } .dr-tally b { font-size: 15px; } .dr-tally .mx-pip { font-size: 11px; } .dr-shutter { background-size: auto, 100% 6px; } .dr-blind { border-bottom-width: 2px; }
   .dr-go { width: 92px; font-size: 17px; } .dr-tag { min-height: 34px; font-size: 16px; padding-left: 32px; } .dr-coin { width: 22px; height: 22px; font-size: 13px; }
 }
-@media (prefers-reduced-motion: reduce) { .dr-shutter, .dr-blind, .dr-lamp *, .dr-lamp::before, .dr-go { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dr-person, .dr-lid { animation: none; } .dr-shutter, .dr-blind, .dr-lamp *, .dr-lamp::before, .dr-go { transition: none; } }

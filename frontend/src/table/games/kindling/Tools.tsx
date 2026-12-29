@@ -12,7 +12,6 @@ const STRIKE = 'Attacking ends your turn.'; // the lead's words, 2026-12-24
 const RESTS_MS = 600; // whoever strikes at once is told by the bell, and whoever waits there reads it too
 const REST = 4; // px
 const STRUCK = 'hyperdraft:table:kindling-struck', KNOWS = 3; // how often they have struck; after that the bell alone says it, for the words lay across the enemy at every blow (2026-12-24)
-const BESIDE = 262; // px it needs to the left of a finger, where neither that nor the number over the enemy is covered: over their bench its first letter was cut off
 
 export function Tools() {
   const { aimed, hold, board, sent, make } = usePlay<KinBoard>(), strikes = aimed?.kind === 'attack', takes = aimed?.kind === 'take' && !sent ? aimed : null;
@@ -22,6 +21,7 @@ export function Tools() {
       {hold?.source && board.you.hand?.includes(hold.source) && <i className="kin-tool-room" data-hand="" />}
       {/* The bell takes the one that is raised, as it answers every other question; the press leaves the focus with that one, or it is let go. */}
       <Controls>{takes && <button type="button" className="t-button t-end" onMouseDown={(e) => e.preventDefault()} onClick={() => make(takes)}>Take</button>}</Controls>
+      <StrikeSays />
       <i className="kin-tool-pictures" aria-hidden><Spool /><span className="kin-rings" title={strikes ? undefined : BELL}><Bell /></span></i>
     </div>
   );
@@ -32,39 +32,31 @@ export function TurnSign({ to, words, ms }: { to: Who; words: string; ms: number
   return words ? <div className="kin-turn-sign" data-to={to} style={{ animationDuration: `${ms}ms` }} aria-live="polite"><span>{words}</span></div> : null;
 }
 
-/** What a strike does besides, under a pointer that rests with it, or a held finger. */
+/** What a strike does besides, for whoever waits with it, the first times: it stands over the bell, which rings then. On the enemy it lay across whom one was about to strike. */
 export function StrikeSays() {
-  const { aimed, by, pointer, table: { step, page } } = usePlay(), waits = aimed?.kind === 'attack' && by !== 'tap' && read(STRUCK, 0) < KNOWS, own = useRef<HTMLElement>(null);
+  const { aimed, by, pointer, table: { step, page } } = usePlay(), waits = aimed?.kind === 'attack' && by !== 'tap' && read(STRUCK, 0) < KNOWS;
   const seen = useRef(step?.n ?? 0);
   useEffect(() => {
     if (!step || step.n <= seen.current) return;
     seen.current = step.n;
     if (step.kind === 'attack' && step.by === 'you' && !page?.watch) write(STRUCK, read(STRUCK, 0) + 1);
   }, [step, page]);
-  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const [told, tells] = useState(false);
   useEffect(() => {
     if (!waits) return;
-    let from = { ...pointer.current }, timer: ReturnType<typeof setTimeout>;
-    const rest = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        const room = own.current!.parentElement!.getBoundingClientRect();
-        setAt({ x: from.touch ? Math.max(BESIDE, from.x - room.left) : from.x - room.left, y: from.y - room.top });
-      }, RESTS_MS);
-    };
+    let from = { ...pointer.current }, timer = setTimeout(() => tells(true), RESTS_MS);
     const move = (e: PointerEvent) => {
       if (Math.hypot(e.clientX - from.x, e.clientY - from.y) <= REST) return;
-      from = { x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse' };
-      setAt(null);
-      rest();
+      from = { ...from, x: e.clientX, y: e.clientY };
+      clearTimeout(timer);
+      timer = setTimeout(() => tells(true), RESTS_MS);
     };
-    rest();
     window.addEventListener('pointermove', move);
     return () => {
       clearTimeout(timer);
       window.removeEventListener('pointermove', move);
-      setAt(null);
+      tells(false);
     };
   }, [waits, pointer]);
-  return <b ref={own} className="kin-says" role="status" data-touch={pointer.current.touch ? '' : undefined} hidden={!at} style={at ? { left: at.x, top: at.y } : undefined}>{at && STRIKE}</b>;
+  return <b className="kin-says" role="status" hidden={!told}>{told && STRIKE}</b>;
 }

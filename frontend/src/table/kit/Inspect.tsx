@@ -100,7 +100,8 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number): { 
   words?.style.removeProperty('flex');
   if (up && face && words) {
     const was = [it.style.width, it.style.getPropertyValue('--fit')], one = face.offsetHeight / face.offsetWidth, high = Math.min(own, height / one, width - LEAST_WIDE), both = Math.min(width, high + own * BESIDE);
-    if (over > 0 ? high >= face.offsetWidth : window.innerHeight < LOW && high > face.offsetWidth * LARGER) {
+    const beside = getComputedStyle(it).getPropertyValue('--t-read-beside').trim() === '1'; // a game whose figure is to stand free, with its words next to it, says so
+    if (over > 0 ? high >= face.offsetWidth : beside || (window.innerHeight < LOW && high > face.offsetWidth * LARGER)) {
       it.dataset.abreast = '';
       // Words that do not fit beside it so are set wider, and then its face a little smaller: held by a finger a card of many words lost its picture (Magic's Vivien Reid, 2026-12-28).
       let still_ = 0;
@@ -235,7 +236,7 @@ export function Inspect() {
       const from = touch ? null : byOf(at, page), free = from ? { ...room, height: from.foot - room.top } : room;
       fitted(it, up, free.height, free.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
-      const others = () => [...boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks], .t-button)') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)]; // its own numbers may hang out of it
+      const others = () => [...boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks], .t-button), .t-ending button') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)]; // its own numbers may hang out of it
       const to = from ? besideOf(from.box, own, others(), free) : way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one, .t-board .t-button') ?? [], at), room) // on the board they keep off its buttons: they lay over "Turn back" (2026-12-24)
         : besideOf(was, own, others(), room);
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });

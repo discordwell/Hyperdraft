@@ -49,8 +49,8 @@ function Leader({ deck }: { deck: string }) {
 /** Where the painting has burnt its way through the wall it glows on, and small sparks go up from its edge. A few small things, so that a page left alone is no
  *  photograph and no machine has to paint the whole of it anew. */
 const SPARKS = Array.from({ length: 18 }, (_, i) => {
-  const any = (k: number) => ((i * 47 + k * 31) % 97) / 97, right = i % 6 === 5;
-  return { left: `${right ? 95 + any(1) * 4 : 3 + any(1) * 11}%`, top: `${12 + any(2) * 86}%`, '--wide': `${3 + any(3) * 5}px`, '--goes': `${(any(4) - 0.35) * 90}px`, '--up': `${-70 - any(5) * 150}px`, animationDuration: `${5.2 + any(6) * 5}s`, animationDelay: `${-any(7) * 10}s` } as CSSProperties;
+  const any = (k: number) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1, right = i % 6 === 5; // the same each time, and in no row
+  return { left: `${right ? 95 + any(1) * 4 : 6 + any(1) * 13}%`, top: `${12 + any(2) * 86}%`, '--wide': `${4 + any(3) ** 2 * 8}px`, '--goes': `${(any(4) - 0.35) * 90}px`, '--up': `${-70 - any(5) * 150}px`, animationDuration: `${5.2 + any(6) * 5}s`, animationDelay: `${-any(7) * 10}s` } as CSSProperties;
 });
 function Sparks({ deck }: { deck: string }) {
   return <span className="yg-sparks" aria-hidden style={{ '--el': lightOf({ attribute: fiveOf(deck)[0]?.[2] }) } as CSSProperties}>{SPARKS.map((style, i) => <i key={i} style={style} />)}</span>;
