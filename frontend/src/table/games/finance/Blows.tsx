@@ -402,7 +402,7 @@ export function Loans() {
   return <div ref={own} className="fi-bits" aria-hidden />;
 }
 
-/** How much a blow or a bill takes: all of it, also where less was left; whole in the window at its largest, and alone, for the one before it is gone as it lands. Every
+/** How much a blow or a bill takes: all of it, also where less was left; whole in the window at its largest, and alone, for the one before it is gone by then. Every
  *  number of the street stands so. `last`: the one that ends the match has the middle of the street to itself, beside the banner `wide` across, on the side away from whoever struck it. */
 function tells(box: HTMLElement, n: number, { x, y }: { x: number; y: number }, weight: number, u: number, wait: number, of: 'black' | 'red', last?: { lean: number; wide: number }) {
   const it = document.createElement('b'), phone = box.offsetWidth < 700, calm = still(), peak = calm ? 1 : last ? 1.22 : 1.18;
@@ -410,7 +410,7 @@ function tells(box: HTMLElement, n: number, { x, y }: { x: number; y: number }, 
   it.dataset.of = of;
   it.textContent = `\u2212${n}`;
   it.style.fontSize = `${(last ? 210 : [66, 88, 112, 138][weight]) * u * (phone ? (last ? 0.62 : 0.5) : u < 0.6 && !last ? 1.2 : 1)}px`;
-  for (const was of box.querySelectorAll<HTMLElement>('.fi-took')) was.animate?.([{ visibility: 'visible' }, { visibility: 'hidden' }], { duration: 1, delay: wait, fill: 'forwards' });
+  for (const was of box.querySelectorAll<HTMLElement>('.fi-took')) setTimeout(() => was.remove(), wait - 200); // a moment before: on a slow page -4 stood on -5
   box.append(it);
   const w = it.offsetWidth, h = it.offsetHeight, half = w / 2 * peak + 10;
   if (last && !phone) x += last.lean * (last.wide * 0.42 + w / 2);
@@ -506,6 +506,7 @@ export function Blows() {
       if (side) say('coins', { after: weight === 3 && !still() ? holds / 1000 : after + 0.09, gain: Math.min(6, dealt) - 6, pan });
     };
     const box = own.current, street = box?.closest<HTMLElement>('.fi');
+    const layers = [box, street?.querySelector('.fi-behind')], had = new Set(layers.flatMap((it) => [...it?.children ?? []]));
     const stands = side && at?.getBoundingClientRect(), under = street?.getBoundingClientRect(), one = street ? parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1 : 1;
     const ends = side !== null && beat.ends === true && !still();
     if (box && stands && under && dealt && !ends && typeof at?.animate === 'function') tells(box, dealt, { x: stands.left + stands.width / 2 - under.left, y: stands.top + Math.max(stands.height * 0.62, stands.width * 1.05) - under.top }, weight, one, still() ? 0 : lands, 'black');
@@ -553,6 +554,10 @@ export function Blows() {
     } else spray(box, 'rubber', { ...away, n: 3 + Math.min(9, dealt), size: 19 * u, speed: (380 + dealt * 28) * u, of: picture(`${String(board.cards[struck]?.draw)}.0`) });
     if (SHAKES[weight]) shakes(street, x / far, y / far, SHAKES[weight] * u * (side === 'you' ? 1.3 : 1), holds);
     if (weight >= 2) cheer(street, holds, weight);
+    // All that comes of it goes by his own clock: on a slow page he set out two pictures late, and the number stood there before he struck (2026-12-29).
+    void goes.ready.then(() => {
+      for (const bit of layers.flatMap((it) => [...it?.children ?? []])) if (!had.has(bit)) for (const flight of bit.getAnimations?.() ?? []) flight.startTime = goes.startTime;
+    }, () => {});
     if (!ends) setMark({ way: drew, ...spot, wait: lands, ms: holds - lands + 260, size: 0.75 + weight * 0.28, n });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
