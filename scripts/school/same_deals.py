@@ -36,10 +36,13 @@ def main() -> None:
     p.add_argument("runs", nargs="+")
     p.add_argument("--who", default="hard,regular")
     p.add_argument("--cores", type=int, default=8)
+    p.add_argument("--ways", default="none")
+    p.add_argument("--matches", default="1-99")
     a = p.parse_args()
+    lo, hi = map(int, a.matches.split("-"))
     with ProcessPoolExecutor(a.cores) as pool:
         for run in a.runs:
-            kept = [k for own in school.learners(school.open_run(run)[0]) for _, _, k in school.matches(own)]
+            kept = [k for own in school.learners(school.open_run(run)[0]) if own.name.rpartition("-")[0] in a.ways.split(",") for n, _, k in school.matches(own) if lo <= n <= hi]
             said = [f"learners {sum(k['over']['won'] for k in kept)}"]
             for who in a.who.split(","):
                 won = [float(x) for x in pool.map(play, [(k, who) for k in kept])]
