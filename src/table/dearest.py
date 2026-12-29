@@ -233,7 +233,8 @@ def look_back(setup: Setup, log: Sequence[str], side: int, rules: Optional[Table
     choice, steps = dearest.choice, played(rules, setup, log[:dearest.choice.began], seat, dearest.best)
     if steps is None:
         return None
-    before, says = match.seen[seat][choice.at].board, f"Turn {turn.turn} {did}"
+    before = match.seen[seat][choice.at].board
+    says = f"{rules.turn_name(before)} {did}"
     ours = [move for c in made if choice.at <= c.at and c.to <= turn.to for move in c.line]
     lines = {YOURS: rules.line(ours), BETTER: rules.line(dearest.best)}
     return {"turn": turn.turn, "says": says, "yours": YOURS, "better": BETTER, "at": choice.at, "to": turn.to, "stood": stood(before), "steps": packed(before, steps),

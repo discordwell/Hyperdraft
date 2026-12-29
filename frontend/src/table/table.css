@@ -199,6 +199,8 @@
 .t-over-dearest { min-height: 44px; }
 .t-end-dearest { min-height: 44px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; line-height: 1.1; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
 .t-ending .t-end-dearest { text-decoration: none; }
+.t-end-dearest > svg { display: inline-block; width: 1.15em; height: 1.15em; margin-right: .45em; vertical-align: -.2em; }
+.t-over-dearest > [data-comes] { animation: t-rise .34s cubic-bezier(.2, .7, .2, 1) backwards; }
 .t-over-record .t-record { justify-content: center; }
 
 /* ---- pages with one thing to say */
@@ -251,12 +253,19 @@
 @media (max-height: 880px) and (min-width: 701px) { .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: 0 -48px; padding: 12px 48px; background: var(--t-ground); } .t-door { padding-bottom: 0; } .t-credit { margin: 0; padding-bottom: 14px; } }
 .t-continue { margin-right: auto; min-height: 52px; }
 .t-continue span { font-weight: 450; }
-.t-door-ai { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-right: 12px; }
+.t-door-ai { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; order: 1; margin-left: 16px; } /* what is for few comes last */
 .t-door-ai .t-button:not(.t-main), .t-learn { background: color-mix(in srgb, var(--t-ink) 12%, transparent); color: var(--t-ink); }
 .t-ways { display: flex; gap: 10px; }
 .t-learn { min-height: 60px; padding-inline: 22px; font-size: 18px; }
 .t-learn[data-new] { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-ink) 62%, transparent); } /* nobody has played it here: this is where to begin. An edge of its own: the ring of a chosen deck said that it was chosen (2026-12-29) */
 .t-start { min-height: 60px; min-width: 168px; font: 700 24px var(--t-display); }
+/* One of them is the first button of the page, found with eyes half shut: larger, and made of what the game's best button is made of. The other is the same thing unlit, and a game says
+   in its own door what that is. Regular and Hard keep their places, whichever is first (2026-12-29). */
+.t-ways { align-items: center; }
+.t-start[data-first] { min-height: 74px; min-width: 244px; font-size: 33px; }
+.t-start[data-second] { min-height: 56px; min-width: 124px; padding-inline: 20px; font-size: 21px; background: color-mix(in srgb, var(--t-accent) 20%, var(--t-ground)); color: var(--t-ink); box-shadow: inset 0 0 0 2px var(--t-accent); }
+.t-start[data-second] ~ .t-learn, .t-start[data-second] ~ .t-road { min-height: 56px; }
+@media (max-height: 880px) and (min-width: 701px) { .t-start[data-first] { min-height: 62px; font-size: 29px; } .t-start[data-first]:has(> .t-record-on) { gap: 1px; padding-block: 2px; line-height: .9; } .t-door-foot { padding-block: 11px; } } /* the bar is no higher than it was: the decks behind it are in sight */
 
 @media (max-width: 700px) {
   .t-table { --t-card-w: 92px; --t-strip: 44px; }
@@ -289,7 +298,7 @@
   .t-seat-words strong { font-size: 25px; }
   .t-seat-decks { position: relative; display: flex; margin: 0 -16px; padding: 4px 16px; overflow-x: auto; scrollbar-width: none; }
   .t-seat-deck { flex: 0 0 82px; }
-  .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: auto -16px 0; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); background: var(--t-ground); } /* it takes its own room, so nothing stays under it */
+  .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: auto -16px 0; padding: 7px 16px max(9px, env(safe-area-inset-bottom)); background: var(--t-ground); } /* it takes its own room, so nothing stays under it */
   .t-lesson { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; height: 64px; padding: 0 6px 6px; }
   .t-lesson > p { grid-column: 1; align-self: stretch; align-content: center; padding: 14px 10px 3px 12px; font-size: 16.5px; line-height: 1.1; text-align: left; }
   .t-lesson-steps { position: absolute; z-index: 1; left: 19px; top: 6px; gap: 6px; }
@@ -298,6 +307,7 @@
   .t-lesson-steps i[data-is=now] { box-shadow: inset 0 0 0 2px var(--t-panel-ink); }
   .t-lesson > .t-button { grid-column: 2; min-height: 48px; padding: 0 13px; } .t-lesson[data-ends] { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 5px; } .t-lesson[data-ends] > .t-button { padding: 0 10px; } .t-lesson[data-ends] > .t-button + .t-button { grid-column: 3; }
   .t-door-foot { gap: 10px; } .t-ways { flex: 1 0 100%; gap: 8px; } .t-ways > .t-button { min-width: max-content; min-height: 52px; padding-inline: 14px; } .t-ways > .t-start { flex: 1 1 0; font-size: 22px; }
+  .t-ways > .t-start[data-first] { flex: 1 1 auto; min-height: 58px; font-size: 28px; } .t-ways > .t-start[data-second] { flex: none; font-size: 19px; }
   .t-credit { margin: 0; padding: 0 0 14px; text-align: left; }
   .t-door-ai { flex: 1 0 100%; order: 1; justify-content: space-between; margin: 0; } .t-door-ai > .t-button { min-height: 44px; }
   .t-continue { flex: 1 0 100%; }
@@ -327,9 +337,9 @@
   .t-table.t-table:is([data-game=kindling], [data-game=pokemon], [data-game=yugioh], [data-game=depths], [data-game=mtg]) .t-door-seats .t-seat-deck { flex-basis: 54px; width: 54px; } .t-table.t-table:is([data-game=kindling], [data-game=pokemon], [data-game=yugioh], [data-game=depths], [data-game=mtg]) .t-door-seats .t-seat-deck > span:last-child { display: grid; max-height: 100%; overflow: hidden; padding: 10px 2px 3px; font-size: 10.5px; line-height: 1; letter-spacing: -.02em; text-align: center; text-wrap: balance; } /* each with its name, where that fits (three games of six, 2026-12-29); the nine windows of Nine Fires are too narrow for one, and Finance has its own */
   .t-table.t-table:is([data-game=kindling], [data-game=pokemon]) .t-door-seats .t-seat-deck { height: 52px; }
   .t-seat-deck .t-record-deck { --sign: 14px; top: 3px; right: 3px; gap: 1px; }
-  .t-door-foot { flex-wrap: nowrap; padding-block: 8px; }
+  .t-door-foot { flex-wrap: nowrap; padding-block: 6px; }
   .t-door-ai { flex: 1 1 auto; flex-wrap: nowrap; gap: 10px; margin: 0; } .t-door-ai > .t-button { min-height: 44px; padding-inline: 12px; } .t-door-ai .t-watch { font-size: 14px; }
-  .t-ways > .t-button.t-button { min-width: max-content; min-height: 48px; padding-inline: 16px; } .t-ways > .t-start { font-size: 21px; }
+  .t-ways > .t-button.t-button { min-width: max-content; min-height: 48px; padding-inline: 16px; } .t-ways > .t-start { font-size: 21px; } .t-ways > .t-start.t-start[data-first] { min-width: 172px; min-height: 52px; font-size: 27px; } .t-ways > .t-start[data-first]:has(> .t-record-on) { gap: 1px; padding-block: 2px; line-height: .86; } .t-ways > .t-start.t-start[data-second] { font-size: 19px; }
   /* With a match to go on with: the same as on an upright phone, and its names have the room beside the ways to begin (2026-12-28). */
   .t-table:not([data-game=cats], [data-game=minecraft], [data-game=scp]) .t-door-foot:has(> .t-continue) { flex-wrap: wrap; }
   .t-table:not([data-game=cats], [data-game=minecraft], [data-game=scp]) .t-door-foot:has(> .t-continue):not(:has(.t-door-ai > .t-main)) { bottom: -56px; }

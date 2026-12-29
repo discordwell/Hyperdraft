@@ -43,12 +43,12 @@ export function words(text: string, mood: Mood, w: number, h: number, k: number)
   return glaze(a, w * k, h * k, { frame: 'arch', rise: rise * k, unit: (small ? 1.15 : 2.1) * k, came: 3, fillet: small ? 4 : 5, filletColor: c.fillet, bead: c.bead, lead: 1.5 });
 }
 
-/** A plain pane to write on, leaded at each of `at`; or the one that is pressed. */
-export function plain(of: 'pane' | 'bar', mood: Mood, w: number, h: number, k: number, at: readonly number[] = []): Glass {
-  const c = HUES[mood], a = new Cartoon(w, h, { c: c[of], v: 0.05, cut: (x, y) => at.filter((a) => x > a + (h / 2 - y) * 0.06).length, sun: [w / 2, h * 0.3] });
+/** A plain pane to write on, leaded at each of `at`; or the one that is pressed, `key` a small one of them, with no jewel in it. */
+export function plain(of: 'pane' | 'bar' | 'key', mood: Mood, w: number, h: number, k: number, at: readonly number[] = []): Glass {
+  const c = HUES[mood], a = new Cartoon(w, h, { c: c[of === 'pane' ? of : 'bar'], v: 0.05, cut: (x, y) => at.filter((a) => x > a + (h / 2 - y) * 0.06).length, sun: [w / 2, h * 0.3] });
   if (of === 'bar' && w > 120) { // a jewel at each end, where its word leaves the room
     const r = Math.min(h * 0.17, w * 0.04), end = r * 2.47;
     for (const x of [end, w - end]) a.s(poly([x, h / 2 - r * 1.5], [x + r, h / 2], [x, h / 2 + r * 1.5], [x - r, h / 2]), c.fillet);
   }
-  return glaze(a, w * k, h * k, { unit: (w < 500 ? 1.5 : 2.1) * k, came: 2.4, fillet: of === 'bar' ? 0 : 3, filletColor: c.fillet, bead: c.bead });
+  return glaze(a, w * k, h * k, { unit: (w < 500 ? 1.5 : 2.1) * k, came: 2.4, fillet: of === 'pane' ? 3 : 0, filletColor: c.fillet, bead: c.bead });
 }

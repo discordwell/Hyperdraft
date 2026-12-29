@@ -426,7 +426,7 @@ function standsUp(card: HTMLElement, about: readonly Box[]): number {
   const now = card.getBoundingClientRect(), style = getComputedStyle(card), by = new DOMMatrix(style.transform), [ox, oy] = style.transformOrigin.split(' ').map(parseFloat);
   const w = card.offsetWidth, h = card.offsetHeight, dx = w / 2 - ox, dy = h / 2 - oy;
   const x = now.left + now.width / 2 - by.e - (by.a - 1) * dx, y = now.top + now.height / 2 - by.f - (by.a - 1) * dy; // its middle without any transform
-  const slot = { left: x - w / 2, top: y - h / 2, width: w, height: h }, to = upFrom(now, slot, about, { left: 4, top: 0, width: window.innerWidth - 8, height: window.innerHeight }), size = to.width / w;
+  const slot = { left: x - w / 2, top: y - h / 2, width: w, height: h }, to = upFrom(now, slot, about, { left: 4, top: 0, width: window.innerWidth - 8, height: window.innerHeight }, parseFloat(style.getPropertyValue('--t-aside')) || 0), size = to.width / w;
   card.style.transform = from;
   card.getBoundingClientRect(); // it goes there from where it is
   Object.assign(card.style, { transition: '', transform: to === now ? '' : `translate(${to.left + to.width / 2 - x - (size - 1) * dx}px, ${to.top + to.height / 2 - y - (size - 1) * dy}px) scale(${size})` });
