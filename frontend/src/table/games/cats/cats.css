@@ -179,6 +179,7 @@
 .cats :is(.cats-thing, .cats-shade)[data-away] { visibility: hidden; }
 /* A phone held sideways (low.ts): what a move makes of the score stands under it, where the rule of the house hangs, which nobody reads while a cat is in the hand. */
 .cats[data-low] .cats-score.cats-score > :is(.cats-ticket, .cats-torn) { left: auto; right: calc(var(--h) * -.66); bottom: auto; top: calc(var(--h) * .54); }
+.cats[data-low] .cats-score.cats-score[data-who=you] > .cats-torn:has(> :nth-child(2)) { right: auto; left: calc(var(--h) * -1.42); } /* from the window's frame on: to the left of that is theirs, and it lay on it (a player, 2026-12-29) */
 .cats[data-low] .cats-score.cats-score > .cats-more { left: auto; right: calc(var(--h) * -.62); top: calc(var(--h) * .56); }
 .cats[data-weighs] :is(.cats-rule, .cats-more) { opacity: 0; }
 .cats[data-low] :is(.cats-rule, .cats-more) { transition: opacity .15s; }
@@ -427,26 +428,17 @@
 .cats-story-rounds button { position: relative; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; --long: calc(var(--far) * 34px + 2px); }
 .cats-story-rounds button::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid rgb(58 45 69 / .16); }
 .cats-story-rounds [data-told] { background: rgb(58 45 69 / .11); }
-.cats-story-cat { transition: scale .14s cubic-bezier(.3, 1.7, .5, 1); }
-.cats-story-cat > * { scale: var(--head, .84); } /* painted as large as a phone shows it */
-.cats-story-rounds [data-told] .cats-story-cat { scale: var(--told, 1.28); z-index: 2; }
-.cats-story-rounds [data-told][data-way=you] .cats-story-cat { transform-origin: 50% 100%; }
-.cats-story-rounds [data-told][data-way=foe] .cats-story-cat { transform-origin: 50% 0; }
 .cats-story-rounds .cats-token { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 1; filter: none; animation: none; }
 .cats-story-rounds i { position: absolute; left: 50%; width: 9px; margin-left: -4.5px; height: var(--long); border-radius: 5px; }
 .cats-story-rounds [data-way=you] i { bottom: calc(50% + 11px); background: var(--t-good); }
 .cats-story-rounds [data-way=foe] i { top: calc(50% + 11px); background: var(--t-bad); }
-.cats-story-cat { position: absolute; left: 50%; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: #f1e3c4; }
-.cats-story-rounds [data-way=you] .cats-story-cat { bottom: calc(50% + 9px + var(--long)); }
-.cats-story-rounds [data-way=foe] .cats-story-cat { top: calc(50% + 9px + var(--long)); }
-.cats-story-rounds button:not([data-way]) i, .cats-story-rounds button:not([data-told]) .cats-story-cat, .cats-story-rounds [data-told] .cats-story-n { display: none; }
-.cats-story-rounds [data-told]:not([data-way]) .cats-story-cat { bottom: calc(50% + 11px); transform-origin: 50% 100%; } /* it brought neither side anything */
+.cats-story-cat { position: relative; display: inline-block; width: 18px; height: 18px; margin: -3px 5px -4px 0; border-radius: 50%; background: #f1e3c4; box-shadow: 0 0 0 1.5px rgb(58 45 69 / .25); } /* whose doing it was, before the line that tells of it */
+.cats-story-rounds button:not([data-way]) i { display: none; }
 .cats-story-n { position: absolute; left: 50%; bottom: calc(50% + 13px); translate: -50% 0; font-size: var(--points, 15px); line-height: 0; color: rgb(58 45 69 / .5); }
 .cats-story-rounds [data-way=you] .cats-story-n { bottom: calc(50% + 12px + var(--long)); color: #17794a; }
 .cats-story-rounds [data-way=foe] .cats-story-n { bottom: auto; top: calc(50% + 12px + var(--long)); color: #b3283f; }
-.cats-story-rounds [data-turned] .cats-story-n { scale: 1.2; }
-.cats-story-rounds [data-turned] .cats-story-cat { box-shadow: 0 0 0 3px var(--t-bad); }
-.cats-story-rounds [data-turned][data-way=you] .cats-story-cat { box-shadow: 0 0 0 3px var(--t-good); }
+.cats-story-rounds [data-turned] { box-shadow: inset 0 0 0 2px var(--t-bad); }
+.cats-story-rounds [data-turned][data-way=you] { box-shadow: inset 0 0 0 2px var(--t-good); }
 .cats-story-line { display: block; width: 100%; min-height: 2.24em; margin: 8px 0 0; padding: 0; border: 0; background: none; color: inherit; font: 500 16px/1.12 var(--t-font); text-wrap: balance; cursor: pointer; }
 .cats-story-line b { text-decoration: underline 1.5px; text-underline-offset: 2px; }
 
@@ -535,10 +527,9 @@
 .cats-end-lap { left: 0; bottom: 0; display: grid; grid-template-columns: 1fr minmax(0, calc(690px * var(--s))) 1fr; align-items: center; gap: calc(36px * var(--s)); box-sizing: border-box; padding: calc(32px * var(--s)) calc(30px * var(--s)) calc(8px * var(--s)) calc(216px * var(--s)); }
 .cats-end-record { grid-column: 1; font-weight: 700; font-size: max(13px, calc(18px * var(--s))); text-shadow: 0 1px 3px rgb(20 22 70 / .9), 0 0 8px rgb(20 22 70 / .7); }
 .cats-end-patch { grid-column: 2; box-sizing: border-box; padding: calc(9px * var(--s)) calc(20px * var(--s)); border-radius: calc(14px * var(--s)); background: #fdf6e4; color: #3a2d45; text-align: center; outline: max(1.5px, calc(2px * var(--s))) dashed #c43f63; outline-offset: calc(-6px * var(--s)); box-shadow: 0 calc(3px * var(--s)) calc(8px * var(--s)) rgb(15 10 50 / .45); }
-.cats-end-patch .cats-story-rounds { --points: max(13px, calc(16px * var(--s))); height: max(76px, calc(107px * var(--s))); --head: max(.56, calc(.84 * var(--s))); }
+.cats-end-patch .cats-story-rounds { --points: max(13px, calc(16px * var(--s))); height: max(76px, calc(107px * var(--s))); }
 .cats-end-patch .cats-story-rounds button { --long: calc(var(--far) * 11px * var(--s) + 2px); }
 /* a head smaller than on a sheet, so that ten of them and a line fit on a blanket */
-.cats-end-patch .cats-story-cat { --disc: max(17px, calc(24px * var(--s))); width: var(--disc); height: var(--disc); margin-left: calc(var(--disc) / -2); }
 .cats-end-patch .cats-story-line { margin: calc(3px * var(--s)) 0 0; font-size: max(12.5px, calc(16px * var(--s))); }
 .cats-end-ways { grid-column: 3; display: flex; flex-wrap: wrap; gap: calc(9px * var(--s)); }
 .cats-ending .cats-end-ways > button { flex: 1 1 40%; border-radius: calc(12px * var(--s)); background: #2d3a86; color: #fff6e2; font: 700 max(15px, calc(18px * var(--s)))/1.05 var(--t-font); outline: max(1.5px, calc(2px * var(--s))) dashed rgb(255 246 226 / .5); outline-offset: calc(-5px * var(--s)); box-shadow: 0 calc(3px * var(--s)) calc(7px * var(--s)) rgb(15 10 50 / .45); transition: transform .12s ease-out, background .12s; }
@@ -552,10 +543,9 @@
 .cats-end[data-phone] .cats-end-lap { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 7px; padding: 12px 8px 7px; }
 .cats-end[data-phone] .cats-end-record { text-align: center; line-height: 1.1; }
 .cats-end[data-phone] .cats-end-patch { padding: 7px 9px 8px; border-radius: 10px; outline-offset: -4px; }
-.cats-end[data-phone] .cats-end-patch .cats-story-rounds { height: 108px; --head: 1; --told: 1.16; }
+.cats-end[data-phone] .cats-end-patch .cats-story-rounds { height: 108px; }
 .cats-end[data-phone] .cats-end-patch .cats-story-line { font-size: 15px; min-height: 36px; }
 .cats-end[data-phone] .cats-end-patch .cats-story-rounds button { --long: calc(var(--far) * 6px + 1px); }
-.cats-end[data-phone] .cats-end-patch .cats-story-cat { --disc: 30px; } /* as wide as a round: whoever it is can be told at a glance */
 .cats-end[data-phone] .cats-end-ways { flex-wrap: nowrap; gap: 6px; }
 .cats-ending .cats-end[data-phone] .cats-end-ways > button { flex: 0 1 auto; min-height: 50px; padding: 0 11px; font-size: 15.5px; border-radius: 10px; outline-offset: -4px; }
 .cats-ending .cats-end[data-phone] .cats-end-ways > .t-end-again { flex: 1 1 auto; font-size: 19px; }
@@ -613,6 +603,9 @@
 .t-ending .cats-end[data-waits] :is(.cats-end-garden h2 i, .cats-end-garden p, .cats-end-lap > *) { opacity: 0; animation: none; }
 .t-ending .cats-end[data-waits] .t-record i[data-now] { animation: none; }
 .cats-end[data-clears] :is(.cats-portrait, .cats-portrait-shade) { transition: opacity .2s; opacity: 0; pointer-events: none; }
+/* After a loss the page stands where your places were: no number and no cat of yours looks out between the picture, the paper and the buttons (a player, 2026-12-29). At a desk the couch is beside it, and stays whole. */
+.t-table:has(.cats-end[data-won=false]:not([data-clears])) .cats :is(.cats-sign[data-who=you]:not([data-place-sign=couch]), .cats-bowl[data-who=you], [data-home="you.bowl"], [data-home="you.sunbeam"], .cats-patches[data-who=you]) { visibility: hidden; }
+.t-table:has(.cats-end[data-won=false]:not([data-clears])) .cats:is([data-low], [data-phone]) :is(.cats-sign[data-who=you], [data-home="you.couch"], .cats-basket) { visibility: hidden; }
 /* "Again": the words duck under the sill, and the patch and the ways on slip off the blanket, while everybody runs (again.ts). */
 .cats-end[data-clears] h2 i { transition: translate .2s cubic-bezier(.5, 0, .9, .5), opacity .2s; transition-delay: calc(var(--at) * .5); translate: 0 60%; opacity: 0; }
 .cats-end[data-clears] .cats-end-garden p { transition: opacity .16s; opacity: 0; }

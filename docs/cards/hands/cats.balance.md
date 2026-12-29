@@ -47,3 +47,10 @@ New players won six of six on Regular and three of six on Hard.
 - X match 2 (Regular, Greg's Diary v Naptime Denial, won 19 to 8): 7 to 11 after round 4, likely from round 8. Great turn: round 8, The Cat Burglar beat Princess Mayhem and took The Shadow Loaf, 16 to 11 became 19 to 8. Theirs: round 3, The Shadow Loaf (1) beat his own Princess (3), 2 became 8. Not wanted: Loud Kevin.
 - Q match 1 (Regular, Greg's Diary v Naptime Tyrants, won 41 to 4): 3 to 25 after round 7. Great turn: round 8, Princess Mayhem traded an empty sunbeam for five cats, two of them Tabithas: 28 to 2. Theirs: round 7, Bartholomew won with 15 and brought a cat along, 9 became 25. Not wanted: The Cat Burglar.
 - Q match 2 (Hard, Shadow Cats v Naptime Denial, lost 8 to 27): 6 to 7 after round 7, 5 to 23 after round 8. Great turn: round 7, The Cat Burglar took The Landlord out of their sunbeam, 5 to 15 became 6 to 7. Theirs: round 8 (above). Not wanted: his own Princess Mayhem.
+
+## After the rule of the morning of 29 December: the sixth round's player on a phone
+
+Both of this player's matches ended with Princess Mayhem the Fourth's trade in round 10, played by the computer. Counted from the moves:
+
+- Match 1 (Regular, Greg's Diary v Snack Rush, lost -2 to 15): she answered and won at the bowls. Five cats came to the player's bowl for one of his, his score rose from 7 to 16 on the way, and then the bowl was too full: 18 points gone. The round was 5 points their way (7 to 19 became -2 to 15), so she did not turn this match: it stood 12 behind before.
+- Match 2 (Hard, Naptime Tyrants v Shadow Cats, lost 18 to 20): she led for the sunbeam and traded nine cats for four. 28 to 8 became 18 to 20, 22 points their way, in the last round. This one she turned alone.

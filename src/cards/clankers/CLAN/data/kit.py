@@ -18,7 +18,12 @@ def maker(ai: str) -> dict[str, Callable[..., Card]]:
         return make
 
     def program(name: str, cost: int, text: str, run: Callable, needs: Optional[Callable] = None, lacks: str = "", **on) -> Card:
-        """``lacks``: why it cannot be run while ``needs`` finds nothing."""
+        """``lacks``: why it cannot be run while ``needs`` finds nothing. ``whose`` robot it is for ("mine", "theirs", or "yard" for a part that lies there), and what one that it does nothing to is
+        ``without``: that is said over it."""
+        if needs in (my_robots, my_parts):
+            on = {"whose": "mine", **on}
+        if needs is my_parts:
+            on = {"without": "It has no part", **on}
         return Card(name, C.PROGRAM, ai, cost, text=text, needs=needs, lacks=lacks or LACKS.get(needs, ""), on={"run": run, **on})
 
     def machine(name: str, cost: int, text: str, acts: tuple = (), **on) -> Card:

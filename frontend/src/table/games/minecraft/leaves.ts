@@ -19,6 +19,8 @@ import { DROPS_IN, LAND_MS, paintBackdrop } from './scene/stage';
 const EMPTY_MS = 480, GONE_MS = 320, FORGOTTEN_MS = 5000;
 /** The morning lies over the last page after so long (`ending.css`), and is taken away again if no match has come, ms. */
 const DAWN_MS = 660, NONE_MS = 9000;
+/** It is drawn as fast as this machine draws: so long it is waited for at most until it covers the page, and so much faster it comes for who presses, ms. */
+const COVERS_MS = 2500, HURRIES = 4;
 /** They crouch, and are over their places in so long; so quickly they hand over to the figures of the match, and so long they wait for those at most, ms. */
 const LEAPS = { crouch: 90, up: 340, hands: 70, waits: 2500 };
 /** How high the figure of a leader is in its picture, and where it stands in that (`door.css`). */
@@ -88,13 +90,15 @@ export function leaves(page: HTMLElement): void {
   hides(EMPTY_MS);
 }
 
-/** The page is turned behind it once it has covered it, after so many ms, or as soon as somebody presses. */
-function hides(ms: number): void {
+/** The page is turned behind it after so many ms, or as soon as somebody presses, but not before it `covers` the page: the morning was turned behind when it was a third to
+ * four fifths there, and what the next match has in its corners shone through, went, and came again (29 December 2026). */
+function hides(ms: number, covers = () => true): void {
   turnsBehind(new Promise<void>((there) => {
     const now = () => {
       clearTimeout(timer);
       PRESSES.forEach((press) => window.removeEventListener(press, now, true));
-      there();
+      const until = Date.now() + COVERS_MS, look = () => (covers() || Date.now() > until ? there() : void setTimeout(look, 16));
+      look();
     };
     const timer = setTimeout(now, ms);
     PRESSES.forEach((press) => window.addEventListener(press, now, true));
@@ -128,7 +132,10 @@ export function dawns(strip: number): void {
   PRESSES.forEach((press) => window.addEventListener(press, onPress, true));
   layer.getBoundingClientRect();
   layer.dataset.goes = '';
-  hides(DAWN_MS);
+  hides(DAWN_MS, () => {
+    if (pressed) for (const comes of layer.getAnimations?.() ?? []) comes.playbackRate = HURRIES;
+    return Number(getComputedStyle(layer).opacity) === 1;
+  });
   clearing(true);
   forgotten = setTimeout(arrived, NONE_MS);
 }

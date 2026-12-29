@@ -14,7 +14,7 @@ import { Grave, Hand, Kept, Opening, useFirstHand, useKept } from './Hand';
 import { Homeward } from './Homeward';
 import { Breath } from './Breath';
 import { Crash } from './Crash';
-import { halfWay, layoutOf, seated, street, type Box, type Led, type Seats, type Spot } from './layout';
+import { halfWay, layoutOf, seated, street, type Box, type Led, type Seats, type Spot, type Layout } from './layout';
 import { Bell, Coins, Crowd, Ending, Light, useStruck } from './Life';
 import { attackSays, billSays, stoppable } from './says';
 import { Doom, Fitted, Slip, TapAgain, minus } from './signs';
@@ -29,6 +29,9 @@ import { bellMove } from './words';
 import type { Who } from '../../types';
 
 const WHO = ['foe', 'you'] as const;
+/** The sign of an attack hangs at their number, which is what it goes for, and the one of the way back at yours: over the street it lay on the head of whoever stood in the middle of their row, as if
+ *  he were hit (2026-12-29). */
+const signAt = ({ phone, W, H, u }: Layout, who: Who) => (who === 'foe' ? { left: W - (phone ? 70 : 192) * u, top: (phone ? 28 : 86) * u } : { left: (phone ? 72 : 216) * u, top: phone ? H * 0.44 + 28 * u : 292 * u });
 const PLACES = { foe: 'place:street', you: 'place:home' } as const;
 
 /** From a point to a point by way of a third, broad where it sets out and sharp where it gets to. */
@@ -282,7 +285,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
         const { x, y, w, h } = reach(who);
         return <Place key={who} name={who === 'foe' ? 'street' : 'home'} exact className="fi-half" data-who={who} label={who !== lit ? undefined : who === 'foe' ? 'Up the street: attack' : 'Your side'} /* else it is only the street: a finger on it was told of an attack that nobody could make then (2026-12-29) */ style={{ left: x, top: y, width: w, height: h }} />;
       })}
-      <Capital who="foe" lay={lay} />
+      <Capital who="foe" lay={lay} aimed={lit !== 'foe' ? undefined : play.aim === PLACES.foe} />
       <Capital who="you" lay={lay} />
       <KeptRow who="foe" />
       <KeptRow who="you" />
@@ -290,7 +293,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Lines pairs={aims} under />
       <Lines pairs={pairs} />
       {rows.map(({ zone, who }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={places.get(c.id)!} lay={lay} stood={stood} goes={going.get(c.id)} z={places.get(c.id)!.fights ? 13 : (who === 'you' ? 12 : 4) + (i % 2)} />))}
-      {lit && <span className="fi-half-word" data-on={play.aim === PLACES[lit] ? '' : undefined} style={{ top: half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? <Fitted name="pin" /> : <svg viewBox="0 0 24 24" aria-hidden><path d="M12 4v13M5.500 11.500L12 18l6.500-6.500" /></svg>}<span className="fi-unseen">{lit === 'foe' ? 'Attack' : 'Call back'}</span><TapAgain at={PLACES[lit]} /></span>}
+      {lit && <span className="fi-half-word" data-on={play.aim === PLACES[lit] ? '' : undefined} style={signAt(lay, lit)}>{lit === 'foe' ? <Fitted name="pin" /> : <svg viewBox="0 0 24 24" aria-hidden><path d="M12 4v13M5.500 11.500L12 18l6.500-6.500" /></svg>}<span className="fi-unseen">{lit === 'foe' ? 'Attack' : 'Call back'}</span><TapAgain at={PLACES[lit]} /></span>}
       <HowToBlock />
       <div className="fi-ledge" />
       <Till pumping={!!air} />

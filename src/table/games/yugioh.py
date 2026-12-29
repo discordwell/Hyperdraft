@@ -19,6 +19,7 @@ from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import CARDS, SET, Card, Duel, Mon
 from src.engine.yugioh_strike import strike
 from src.table import telling
+from src.table.dearest import Bounds
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.keep import names_of
@@ -192,9 +193,13 @@ class Yugioh(TableGame):
     enough = 3000
     tells = True
     passing = {"Duel.log": None}
+    dearest = {deck: Bounds() for deck in ("burn", "dragon", "goat", "monarch", "warrior")}  # counted by the other lead: 188 lost matches, a turn named in 78, right within 5 of 100 in 73 (29 December 2026)
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, art=picture(CARDS[d.face])) for d in DECKS.values()]
+
+    def turn_name(self, board: dict[str, Any]) -> str:
+        return f"{'Your' if board['active'] == 'you' else 'Their'} turn {board['own_turn']}"
 
     def first_match(self) -> tuple[str, str]:
         return "warrior", "dragon"  # 25 of 40 won on Regular; of Goat Control's 28 the critic saw only a 0 that swallows his monster (2026-12-24)

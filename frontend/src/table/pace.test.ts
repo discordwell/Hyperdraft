@@ -80,7 +80,8 @@ it.each(['hearthstone', 'depths', 'yugioh'])('%s: none of their turns takes as l
 // lines stood for three seconds (Magic); and sixteen words that change what looking costs were gone after 1.2 (Depths).
 describe('a card of theirs', () => {
   const text = (words: number) => Array(words).fill('word').join(' ');
-  /** Theirs come one after another, each with so many words; `twice`: the first is played again. How long each is up, ms. */
+  const COMES_MS = 364; // the way up, on which nobody can read it
+  /** Theirs come one after another, each with so many words; `twice`: the first is played again. How long each stands still, ms. */
   const up = (words: readonly number[], { twice = false, game = {} as Reader } = {}) => {
     const names = words.map((_, i) => `c${i}`), all = [...names, ...(twice ? ['again'] : [])];
     const cards = Object.fromEntries(all.map((id, i) => [id, { name: id === 'again' ? 'c0' : id, text: text(words[i] ?? words[0]) }]));
@@ -90,18 +91,18 @@ describe('a card of theirs', () => {
     return steps.slice(1).map((_, i) => {
       const told = tellingOf(steps, i + 1, game, { ...THEIRS, more });
       more += told.more;
-      return Math.round(told.stands * PACE_MS);
+      return Math.round(told.stands * PACE_MS) - COMES_MS;
     });
   };
 
-  it('is up as long as its words take the first time in a match, between 1.2 and 3 seconds, and only to be known again after that', () => {
+  it('stands still as long as its words take the first time in a match, between 1.2 and 2.5 seconds, and only to be known again after that', () => {
     const [few, some, many] = [3, 9, 60].map((words) => up([words])[0]);
     expect(few).toBeGreaterThanOrEqual(1200);
     expect(few).toBeLessThan(1300);
     expect(some).toBeGreaterThan(2100);
     expect(some).toBeLessThan(2400);
-    expect(many).toBeGreaterThan(2900);
-    expect(many).toBeLessThanOrEqual(3000);
+    expect(many).toBeGreaterThan(2400);
+    expect(many).toBeLessThanOrEqual(2500);
     const [first, again] = up([16], { twice: true });
     expect(again).toBeLessThan(first / 2);
   });
@@ -109,7 +110,7 @@ describe('a card of theirs', () => {
   it('that is a land has little more than a second, and several new ones make a turn no more than two seconds longer', () => {
     expect(up([30], { game: { reads: () => 'little' } })[0]).toBeLessThan(1300);
     const four = up([60, 60, 60, 60]);
-    expect(four[0]).toBeGreaterThan(2900);
+    expect(four[0]).toBeGreaterThan(2400);
     expect(Math.min(...four)).toBeGreaterThanOrEqual(1200);
     expect(four.reduce((sum, ms) => sum + ms - 1209, 0)).toBeLessThan(2050);
   });

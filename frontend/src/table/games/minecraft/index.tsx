@@ -9,7 +9,6 @@ import { Land, Leader, Stander } from './Door';
 import { Ending } from './Ending';
 import { Face } from './Face';
 import { goInstead } from './leaves';
-import { isSmall } from './scene/places';
 import { MEET_MS } from './scene/stage';
 import { usesOf, withSigns } from './signs';
 import { Turn } from './Turn';
@@ -29,6 +28,12 @@ const plateOf = (card: McCard): (string | null)[] => [
   card.frozen ? 'Frozen' : card.tired ? 'Tired' : null,
   bare(card) || card.health === card.max_health ? null : `health ${card.health} of ${card.max_health}`,
 ];
+const textOf = (card: McCard): string => toReader({ text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''), across: card.across }) ?? '';
+/** What is told under a card of theirs as they play it: what it can do by a word, with what that word means, and what it says. A Cave Dweller came with a small bolt on it, and hit for 5 at once (29 December 2026). */
+function announced(card: McCard): string {
+  const { keywords } = card, text = textOf(card), has = keywords.filter((k) => k !== 'Bed'), full = [...has.map((k) => `${k}: ${words.keywords[k as keyof typeof words.keywords]}`), text].join(' ').trim();
+  return full.length <= 125 ? full : [...has.map((k) => (k === 'Quick' ? `${k}: ${words.keywords[k]}` : `${k}.`)), text].join(' ');
+}
 /** Words that nearly every mob has: on the table they are named, and explained to whoever holds the note open. It was a paragraph of 55 words, and lay over the hand (29 December 2026). */
 const COMMON = ['Tired', 'Worker', 'Quick'];
 
@@ -88,9 +93,9 @@ export default defineGame<McBoard>({
   DeckFace: Stander,
   DeckStands: Leader,
   opening: MEET_MS,
-  looksAtHand: 6000, // five cards, each with its sentence; whoever knows them presses
+  looksAtHand: true,
   terms: { ...words.keywords, Tired: words.spoken.Tired, Frozen: words.spoken.Frozen },
-  says: (_, where) => (where === 'hand' && !isSmall() ? ['name'] : []),
+  says: (_, where) => (where === 'hand' ? ['name'] : []),
   spoken: words.spoken,
   plain: ['Bed', 'Folk', 'Monster', 'Mob', 'Guard', 'Dark', 'Block', 'Building', 'Gear', 'Graveyard'],
   wiki: true,
@@ -98,7 +103,7 @@ export default defineGame<McBoard>({
   uses: ({ name }) => usesOf(name),
   about: (card, _, board) => ({
     now: card.keywords.includes('Bed') && card.side && keepsAwake(board[card.side], board.cards) ? `${keepsAwake(board[card.side], board.cards)} stands in this base: the Bed wakes nobody now.` : passes(card, board),
-    text: toReader({ text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''), across: card.across }),
+    text: textOf(card), announced: announced(card),
     line: [
       ...(card.side ? plateOf(card) : []), KINDS[card.kind], ...(card.side ? card.keywords.filter((k) => k !== 'Tired' && COMMON.includes(k)) : []), bare(card) ? null : /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : card.side ? null : COMES[card.comes ?? ''],
       card.mines && Object.keys(card.mines).length ? `mines ${say(card.mines)} more than lies there` : null, // three stones came out of a rock with two over it (27 December 2026)
