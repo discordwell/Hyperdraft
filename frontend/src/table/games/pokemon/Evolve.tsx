@@ -71,7 +71,7 @@ export function useEvolves(id: string, active: boolean): Evolves | null {
     const mon = play.el(`thing:${id}`), layer = document.querySelector<HTMLElement>('.pk-lands');
     if (!done || on || !mon || !layer || board.cards[id]?.name !== done.is.name) return;
     comeDown(layer, mon, done.is.type ?? 'Colorless', true);
-    say('lands', { gain: active ? 0 : -3, pan: done.is.side === 'foe' ? 0.35 : -0.35, theirs: done.is.side === 'foe' });
+    say('lands', { gain: active ? 3 : 0, pan: done.is.side === 'foe' ? 0.35 : -0.35, theirs: done.is.side === 'foe' });
   });
   return on;
 }

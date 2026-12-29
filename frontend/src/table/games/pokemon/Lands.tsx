@@ -79,7 +79,7 @@ function whenDown(mon: HTMLElement, then: (gives: boolean) => void) {
 }
 
 /** Dust from under something as wide as `w` that comes down on the court at `foot`. */
-export function dust(layer: HTMLElement, foot: { x: number; y: number }, w: number, after: number) {
+function dust(layer: HTMLElement, foot: { x: number; y: number }, w: number, after: number) {
   if (typeof layer.animate !== 'function') return;
   for (let i = 0; i < 8; i++) {
     const puff = document.createElement('i'), way = i % 2 ? 1 : -1, far = 0.35 + (i % 4) * 0.13;
@@ -201,7 +201,7 @@ export function Lands() {
       if (!mon) return;
       whenDown(mon, (gives) => {
         if (moves && layer.current) comeDown(layer.current, mon, card?.type ?? 'Colorless', gives);
-        if (!i) say('lands', { gain: card?.place === 'active' ? 0 : -4, pan: card?.side === 'foe' ? 0.35 : -0.35, theirs: step.by === 'foe' });
+        if (!i) say('lands', { gain: card?.place === 'active' ? 3 : 0, pan: card?.side === 'foe' ? 0.35 : -0.35, theirs: step.by === 'foe' });
       });
     });
   });
