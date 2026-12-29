@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Strip, hasWords } from '../../../kit/Inspect';
 import { amongOf, besideOf } from '../../../kit/read';
 import { termsIn } from '../../../kit/Words';
-import { MagicFace, TERMS, magic } from '../../../magic';
+import { MagicFace, magic } from '../../../magic';
 import type { PackCard } from './api';
 import { useMeans } from './signs';
 
@@ -34,7 +34,7 @@ export function Reading({ card, why, note, at, way, told: tells, does, onClose, 
 }) {
   const words = useMemo(() => {
     const about = magic.about!(card, card.name, null as never);
-    return [...new Set([...(about.terms ?? []), ...termsIn(about.text ?? '', TERMS, card.name)])];
+    return [...new Set([...(about.terms ?? []), ...termsIn(about.text ?? '', magic.spoken!, card.name)])];
   }, [card]);
   const means = useMeans(words, way !== 'rests'), told = useMemo(() => ({ why, text: note, means }), [why, note, means]);
   if (way === 'finger') return <Raised card={card} at={at} told={(tells && told.means.length) || why || note ? told : null} does={does} onBeside={onBeside} onPress={onPress} />;

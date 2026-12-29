@@ -226,3 +226,19 @@
 .t-table[data-game=draft] .t-held[data-falls] .t-held-card { translate: none; }
 /* Whoever is pulled out of the row is not there meanwhile. */
 .t-table[data-game=draft] .mx-row .mx-unit[data-carried] > .mx-unit-in { opacity: .28; filter: grayscale(.7); transition: opacity .12s; }
+
+/* ---- the first hand: seven cards one decides about lie large and side by side in the middle, every one to be read without pointing, and go down into the hand when one keeps them. (Small at the lower
+   edge, under an empty table, four of seven covered by the next; both who filmed it anew, 2026-12-29.) */
+[data-dress=car] .t-hand.mx-hand { transition: top .32s cubic-bezier(.3, .7, .2, 1); }
+@media (min-width: 701px) and (min-height: 501px) {
+  [data-dress=car][data-first] .t-hand.mx-hand { --t-card-w: min(222px, calc((100cqw - 90px) / 6.7)); left: 40px; right: 40px; top: calc(50cqh - var(--t-card-w) * .8); z-index: 11; }
+  [data-dress=car][data-first] .mx-opens:not(.dc-tells) { top: calc(var(--far) + .42 * var(--row)); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  [data-dress=car][data-first]:not(:has(.mx-again)) .t-hand.mx-hand { --t-card-w: min(120px, calc((100cqw - 20px) / 6.7)); left: 8px; right: 8px; top: calc(var(--far) + 10px); z-index: 11; }
+  [data-dress=car][data-first] .mx-beside:has(.mx-new-hand) { position: absolute; right: 246px; bottom: 20px; width: 150px; }
+  [data-dress=car][data-first] .mx-opens:not(.dc-tells) { left: 14px; right: auto; top: auto; bottom: 24px; translate: none; padding: 0; }
+  /* So small its own name cannot be read: it stands on it as on a tile of the pack. */
+  [data-first] .t-hand-card .mx-face-name { display: grid; place-content: center; position: absolute; left: 4.5cqw; right: 4.5cqw; top: 66cqw; height: 24cqw; --fit: calc(86cqw / var(--one) / .53); background: color-mix(in srgb, var(--edge) 26%, #fffaf0); box-shadow: 0 0 0 1.5px #17130f; color: #14243c; text-align: center; text-wrap: balance; font: 600 clamp(10px, max(min(var(--fit), 13px), min(calc(86cqw / var(--two) / .53), 12.5px)), 13px)/1.04 var(--t-font); }
+}
+@media (hover: hover) { [data-dress=car] .mx-row :is(.mx-unit, .mx-other):not([data-tapped]):hover > .mx-unit-in { translate: 0 -5px; } [data-dress=car] .mx-row :is(.mx-unit, .mx-other):hover > .mx-unit-in > .t-painting { filter: brightness(1.1); } }

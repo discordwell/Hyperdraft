@@ -27,3 +27,4 @@
   .t-record.t-record-on { --sign: 14px; gap: 0 6px; }
 }
 @media (max-height: 500px) { .t-record.t-record-on { --sign: 14px; gap: 0 6px; } }
+@media (min-width: 1100px) and (min-height: 700px) { :is(.t-ending, .t-end-shade) .t-record:has(> .t-record-score) { --sign: 32px; } } /* at a desk it was a speck beside the words of the last page (2026-12-29) */

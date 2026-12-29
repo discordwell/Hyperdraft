@@ -6,6 +6,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { say as hear } from '../audio';
 import { Here, type Play } from '../here';
 import type { Beat, Move, Step, Who } from '../types';
 import { aboutOf, type BoardProps } from '../module';
@@ -30,10 +31,10 @@ import { plain, type Dress } from './dress';
 import { Less, useRefuses, withLaid } from './lay';
 import { Loose } from './loose';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
-import { giftOf, unsaid } from './rules';
+import { begun, giftOf, unsaid } from './rules';
 import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Crosses, Gone, Rip, crossesTo } from './rip';
-import { answerSays, asking, awayIn, countersSay, layingSays, lifeSays, pastBy, throughSays } from './says';
+import { answerSays, asking, awayIn, countersSay, layingSays, lifeSays, partOf, pastBy, throughSays } from './says';
 import { OneCard, SignOf, Signs } from './signs';
 import { Under } from './under';
 import type { Hit } from './strikes';
@@ -406,7 +407,7 @@ function Says({ of, text }: { of: string; text: string }) {
     slip.style.left = `${Math.max(8, Math.min(window.innerWidth - slip.offsetWidth - 8, r.left + r.width / 2 - slip.offsetWidth / 2))}px`;
     slip.style.top = `${r.bottom - 5}px`;
   }, [of, text, el, table]);
-  return table && createPortal(<p ref={own} className="mx-says">{withSigns(text.replace(/ ?\([^)]*\)/g, ''))}</p>, table);
+  return table && createPortal(<p ref={own} className="mx-says">{withSigns(partOf(text))}</p>, table);
 }
 
 // ------------------------------------------------------------------------------------------------ the hand and its questions
@@ -637,16 +638,20 @@ function rowOf({ zone, board }: Play<MagicBoard>, who: Who, now: Combat | null, 
 
 const APART = 0.08; // between two of them, in widths of one
 /** Where everybody at home stands while there is a fight, and how much room that leaves the lanes. */
-function asideOf(play: Play<MagicBoard>, rows: Record<Who, InRow>, now: Combat, fight: Combat): { spots: Record<Who, Spot[]>; style: CSSProperties } {
+/** So many of theirs come that whoever may block them would be pushed into the corners of the table, a hand wide and over one another (2026-12-29): they stand in a row of their own before you then, over your
+ * window. It hangs on who is there and not on who blocks already, so that nobody walks about while one chooses. On a phone there is no such room. */
+const FROM = { attack: 5, all: 10 };
+const stormed = ({ you }: MagicBoard, { by, lanes }: Combat): boolean => by === 'foe' && lanes.length >= FROM.attack && lanes.length + you.creatures.length >= FROM.all && window.innerWidth > 700 && window.innerHeight > 500;
+function asideOf(play: Play<MagicBoard>, rows: Record<Who, InRow>, now: Combat, fight: Combat): { spots: Record<Who, Spot[] | null>; style: CSSProperties; before?: '' } {
   const { board } = play, by = fight.by, wide = fight.lanes.map((l) => Math.max(1, l.blockers.length));
   const out = new Set(now.lanes.flatMap((l) => [l.attacker, ...l.blockers]));
   const row = (who: Who): Row => {
     const all = [...board[who].creatures, ...board[who].others], n = Math.max(1, all.length);
     return { all: all.length, out: all.flatMap((id, i) => (out.has(id) ? [i] : [])), stays: rows[who].wide.map((w, i) => ({ wide: w + APART, at: rows[who].bunches[i] ? Math.max(0, all.indexOf(rows[who].bunches[i].cards[0].id)) : n })) };
   };
-  const [attack, guard] = [row(by), row(other(by))], small = window.innerWidth < 700, flat = window.innerHeight <= 500, lanes = wide.reduce((a, b) => a + b, 0);
+  const apart = stormed(board, now), attack = row(by), guard = apart ? { stays: [], out: [], all: 0 } : row(other(by)), small = window.innerWidth < 700, flat = window.innerHeight <= 500, lanes = wide.reduce((a, b) => a + b, 0);
   const one = standAside(attack, guard, 1), aside = lanes + 0.74 * (one.left + one.right) > (small ? 2.3 : flat ? 11 : 7.4) ? standAside(attack, guard, 2) : one;
-  return { spots: { [by]: aside.attack, [other(by)]: aside.guard } as Record<Who, Spot[]>, style: { ...ranks(wide), '--west': aside.left, '--east': aside.right, '--lines': aside === one ? 1 : 2 } as CSSProperties };
+  return { spots: { [by]: aside.attack, [other(by)]: apart ? null : aside.guard } as Record<Who, Spot[] | null>, ...(apart && { before: '' as const }), style: { ...ranks(wide), '--west': aside.left, '--east': aside.right, '--lines': aside === one ? 1 : 2 } as CSSProperties };
 }
 
 function Half({ who, fight, held, row, spots }: { who: Who; fight: Combat | null; held: string | null; row: InRow; spots: Spot[] | null }) {
@@ -724,12 +729,19 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
   }, [theirs]);
   const own = useRef<HTMLDivElement>(null);
   useStepsAside(own, board, useHeldUp());
+  // Whoever stands on the table answers the mouse as the cards of the hand do: it gets up a little (`magic.css`), and is heard.
+  const on = useRef<Element | null>(null);
+  const comesOver = (e: { pointerType: string; buttons: number; target: EventTarget; clientX: number }) => {
+    const at = e.pointerType === 'mouse' && !e.buttons ? (e.target as Element).closest('.mx-unit, .mx-other') : null;
+    if (at && at !== on.current) hear('over', { pan: (e.clientX / window.innerWidth) * 1.1 - 0.55 });
+    on.current = at;
+  };
   // Whoever has lost: from the moment the last blow is felt, and until somebody looks at the table again.
   const felt = useEnded(), dead = board.you.life > 0 ? 'foe' : board.foe.life > 0 ? 'you' : undefined, { over, ended } = table;
   const none = board.you.life <= 0 || board.foe.life <= 0; // in a blow it is known before it lands
   const lost = over ? (ended && ended.won !== null ? (ended.won ? 'foe' : 'you') : undefined) : !table.lookingBack && (felt || (none && !table.beat)) ? dead : undefined;
   return (
-    <div ref={own} className="mx" data-last={lost || isLast(table.beat) ? '' : undefined} data-dress={dress} data-refuses={useRefuses()} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} style={aside?.style} data-lost={lost}>
+    <div ref={own} className="mx" onPointerOver={comesOver} data-last={lost || isLast(table.beat) ? '' : undefined} data-dress={dress} data-refuses={useRefuses()} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} data-first={begun(board) ? undefined : ''} data-before={aside?.before} style={aside?.style} data-lost={lost}>
       <Ground board={board} colours={{ you: colours('you'), foe: colours('foe') }} />
 
       <div className="mx-far" data-window="down">
@@ -760,7 +772,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
       <i className="mx-passes" />
       <Stack />
       <Blows lost={lost} />
-      <Hand className="mx-hand" fan={9}>{(c) => <><Face id={c.id} card={card(c.id)} size="hand" /><Picked id={c.id} /></>}</Hand>
+      <Hand className="mx-hand" fan={begun(board) ? 9 : 0}>{(c) => <><Face id={c.id} card={card(c.id)} size="hand" /><Picked id={c.id} /></>}</Hand>
       <Buried />
       <Buttons />
       {Tells && !page.watch && <Tells asked={board.ask?.kind === 'mulligan'} />}

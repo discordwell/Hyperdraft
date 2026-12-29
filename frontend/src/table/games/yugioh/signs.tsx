@@ -88,7 +88,8 @@ const turns = Array.from({ length: 121 }, (_, i) => {
   return `${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`;
 }).join('L');
 /** Cut into the back of every stone. */
-export const Spiral = () => <svg viewBox="0 0 100 100" className="yg-spiral" aria-hidden><path d={`M${turns}`} /></svg>;
+export const SPIRAL = `M${turns}`;
+export const Spiral = () => <svg viewBox="0 0 100 100" className="yg-spiral" aria-hidden><path d={SPIRAL} /></svg>;
 
 // ---- cracks: three stones that break differently
 

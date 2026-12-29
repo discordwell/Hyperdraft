@@ -90,13 +90,25 @@ export function throws(card: HTMLElement, to: { x: number; y: number }, { wind, 
 
 /** How long the banner of whoever falls by a blow is on its way into the middle, ms. */
 export const UP = 320, CLOTH = 0.45 /* of a banner's height; the rest is its pole */;
-/** Nobody falls in a corner of the window: the banner comes into the middle of the cloth, large, is struck there and breaks there, and goes home when the light comes back, `until` ms from now. `way`: so soon it has to be there.
- *  (Two who saw another game anew, 2026-12-29: "the last blow a small star in a corner"; this one's was cut off by the edge.) It stands there for whoever asks where it is from now on, and is drawn on its way. */
-export function stepsUp(banner: HTMLElement, over: DOMRect, mine: boolean, until: number, plates: Iterable<HTMLElement>, way = UP): void {
+/** Who is up, and when they go home. */
+const up = new WeakMap<HTMLElement, { great: boolean; goes: () => void; timer: ReturnType<typeof setTimeout> }>();
+/** Nobody falls in a corner of the window, and nobody is struck there: the banner comes into the middle of the cloth, large, is struck there and breaks there, and goes home when the light comes back, `until` ms from now. `way`: so soon it has to be there.
+ *  (Two who saw another game anew, 2026-12-29: "the last blow a small star in a corner"; this one's was cut off by the edge.) It stands there for whoever asks where it is from now on, and is drawn on its way.
+ *  `great`: the blow that ends the match. Any other brings it as well, less large, and one that follows finds it there (2026-12-29: "an ordinary blow at a life lands on a small die in the corner"). */
+export function stepsUp(banner: HTMLElement, over: DOMRect, mine: boolean, until: number, plates: Iterable<HTMLElement>, way = UP, great = true): void {
+  const is = up.get(banner);
+  if (is && (is.great || !great)) {
+    clearTimeout(is.timer);
+    is.timer = setTimeout(is.goes, until);
+    return;
+  }
+  const from = is && { translate: banner.style.translate, scale: banner.style.scale }; // it is up already, and now it is the last
+  if (is) clearTimeout(is.timer);
+  Object.assign(banner.style, { translate: '', scale: '' });
   const r = banner.getBoundingClientRect();
   if (!r.width || typeof banner.animate !== 'function') return;
   // Its cloth is what one looks at, the upper part of it; the pole may stand out of the window.
-  const k = Math.max(1, Math.min(3, (over.width * (over.width < over.height ? 0.56 : 0.26)) / r.width, (over.height * 0.36) / (r.height * CLOTH))), home = { translate: '0 0', scale: '1' };
+  const much = great ? 1 : 0.72, k = Math.max(1, Math.min(3, (over.width * (over.width < over.height ? 0.56 : 0.26) * much) / r.width, (over.height * 0.36 * much) / (r.height * CLOTH))), home = { translate: '0 0', scale: '1' };
   const there = { translate: `${over.left + over.width / 2 - r.left - r.width / 2}px ${over.top + over.height * (mine ? 0.56 : 0.34) - r.top - r.height / 2 + r.height * k * (0.5 - CLOTH / 2)}px`, scale: String(k) };
   banner.dataset.ends = banner.dataset.ownWay = ''; // the frame leaves it alone
   Object.assign(banner.style, there);
@@ -106,11 +118,13 @@ export function stepsUp(banner: HTMLElement, over: DOMRect, mine: boolean, until
     const p = plate.getBoundingClientRect();
     if (p.right > lies.left && p.left < lies.right && p.bottom > lies.top && p.top < foot) plate.animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.92 }, { opacity: 1 }], { duration: until });
   }
-  queueMicrotask(() => banner.animate([home, there], { duration: Math.min(UP, way), easing: 'cubic-bezier(.3,.9,.3,1)' }));
-  setTimeout(() => {
+  queueMicrotask(() => banner.animate([from ?? home, there], { duration: Math.min(UP, way), easing: 'cubic-bezier(.3,.9,.3,1)' }));
+  const goes = () => {
+    up.delete(banner);
     Object.assign(banner.style, { translate: '', scale: '' });
     banner.animate([there, home], { duration: 420, easing: 'cubic-bezier(.5,0,.2,1)' }).onfinish = () => { delete banner.dataset.ends; delete banner.dataset.ownWay; };
-  }, until);
+  };
+  up.set(banner, { great, goes, timer: setTimeout(goes, until) });
 }
 
 /** When a card that is pulled out of your hand is with the one who takes it, and until when it is held there to be known, ms. */
