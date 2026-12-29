@@ -113,7 +113,7 @@ function Raised({ card, at, told, does, onBeside, onPress }: { card: PackCard; a
     if (low && words) box.dataset.abreast = r.left + r.width / 2 > innerWidth / 2 ? 'left' : 'right';
     box.style.width = low && words ? `${wide + Math.min(ABREAST, innerWidth - 24 - wide)}px` : `${Math.max(wide, words ? Math.min(PACKS, innerWidth - 24) : 0)}px`;
     box.style.maxHeight = `${high}px`;
-    // On the other half of the list: what lies beside the one that was touched stays free, and the next is read with one more touch. (Every card says what it does where one chooses; the owner, 29 December 2026.)
+    // On the other half of the list: what lies beside the one that was touched stays free, and the next is read with one more touch. (Every card says what it does where one chooses; decided by the coordinator, 29 December 2026.)
     const w = box.offsetWidth, h = box.offsetHeight, list = at.closest('.dr-two, .dr-spread, .dr-over-table')?.getBoundingClientRect() ?? new DOMRect(8, top, innerWidth - 16, high);
     const [x, y] = [r.left + r.width / 2 < list.left + list.width / 2, r.top + r.height / 2 < top + high / 2];
     const left = low ? (x ? list.right - w : list.left) : (innerWidth - w) / 2, down = low ? top + (high - h) / 2 : y ? Math.max(r.bottom + 12, top + high - h) : Math.min(r.top - 12 - h, top);
