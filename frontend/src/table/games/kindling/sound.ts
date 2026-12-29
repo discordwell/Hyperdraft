@@ -414,11 +414,11 @@ const OF: Partial<Record<Sprite, string>> = {
 };
 /** By the kind of a beat; what needs more than its kind is told in `hears`. */
 const BY_KIND: Record<string, string> = {
-  eat: 'eat', heal: 'heal', relight: 'relight', fall: 'fall', charm: 'charm', place: 'place', sleep: 'sleep', hold: 'hold', burn: 'burn',
+  eat: 'eat', heal: 'heal', relight: 'relight', charm: 'charm', place: 'place', sleep: 'sleep', hold: 'hold', burn: 'burn',
   guard: 'block', rage: 'rage', power: 'power', home: 'back', back: 'hush', gone: 'hush', unlight: 'dim',
 };
 
-type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' | 'foe'; n?: number; force?: number; on?: string | null; lights?: Light[]; comes?: boolean; how?: string; struck?: boolean; benched?: boolean; vast?: boolean; ends?: boolean; empty?: boolean };
+type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' | 'foe'; n?: number; force?: number; on?: string | null; lights?: Light[]; comes?: boolean; how?: string; struck?: boolean; benched?: boolean; vast?: boolean; ends?: boolean; empty?: boolean; gone?: boolean; flames?: { n: number } };
 
 /** Yours are heard a little to the left, where they stand, and theirs to the right. */
 const SIDE = 0.35;
@@ -453,7 +453,12 @@ function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard
       const of = b.struck && b.how ? BLOWS[b.how]?.map((t) => (typeof t === 'string' ? undefined : OF[t.sprite])).find(Boolean) : undefined;
       return [{ voice: n >= 5 ? 'slam' : n >= 3 ? 'hit' : 'graze', gain: b.struck ? Math.min(2, (n % 2) * 1) : -3, pan }, ...(of ? [{ voice: of, gain: n >= 5 ? 2 : n >= 3 ? 0 : -3, pan }] : [])];
     }
+    case 'fall': { // as the flames leave the wicks, and as they are there
+      const { n = 0 } = b.flames ?? {};
+      return [{ voice: 'fall', after: n ? 0.24 : 0, pan }, ...Array.from({ length: Math.min(3, n) }, (_, i) => ({ voice: where === 'you' ? 'hurt' : 'snuff', after: 0.05 + i * 0.09, gain: i ? -3 : 0, pan }))];
+    }
     case 'candles': {
+      if (b.gone) return [];
       const pan = b.who === 'you' ? -SIDE : SIDE, blown = b.empty ? 0.2 : 0; // a draught comes from where the deck lay
       const out = Array.from({ length: Math.min(3, b.n ?? 1) - (b.ends ? 1 : 0) }, (_, i) => ({ voice: b.who === 'you' ? 'hurt' : 'snuff', after: blown + i * 0.13, gain: i ? -3 : 0, pan }));
       return b.empty ? [{ voice: 'hush', gain: 2, pan }, ...out] : out; // the last of a side is heard as it goes (`lastFlames` in Fx.tsx)

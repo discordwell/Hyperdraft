@@ -86,10 +86,13 @@
 .clk-part[data-lost] { rotate: calc(var(--way) * -11deg); translate: calc(var(--way) * 7%) 13%; transition: rotate .2s, translate .2s; } /* a part that comes off is seen to hang loose: who loses one of his own by his own cannon had only a nut the size of a nail (2026-12-24) */
 .clk-marks { position: absolute; inset: 0; z-index: calc(1000 + var(--row)); pointer-events: none; }
 .clk-tags { z-index: calc(var(--row) + 2); } /* over the figure beside it, under one that stands nearer */
-.clk-tags[data-quiet] { opacity: 0; }
+.clk-tags[data-quiet=all], .clk-tags[data-quiet=rest] > .clk-duo:not([data-stake]) { opacity: 0; } /* a robot at rest: its two sums, and what can still be used */
+.clk-used { position: absolute; translate: -50% -50%; line-height: 0; } .clk-used > .clk-does { margin: 0; }
+.clk-tags > :is(.clk-duo, .clk-used) { transition: opacity .1s; }
 .clk-tags:not([data-quiet]) > :is([data-thing], [data-look]) { pointer-events: auto; }
-.clk-robot:is([data-aimed], [data-held]) .clk-tags { opacity: 1; }
-@media (hover: hover) { .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-fig { z-index: 1000; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-tags { z-index: 1001; opacity: 1; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-marks:not(.clk-tags) { z-index: 1890; } }
+.clk-robot:is([data-aimed], [data-held], [data-read]) :is(.clk-tags, .clk-tags > .clk-duo) { opacity: 1; }
+.clk-robot:is([data-aimed], [data-held], [data-read]) .clk-used { opacity: 0; }
+@media (hover: hover) { .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-fig { z-index: 1000; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-tags { z-index: 1001; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) :is(.clk-tags, .clk-tags > .clk-duo) { opacity: 1; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-used { opacity: 0; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-marks:not(.clk-tags) { z-index: 1890; } }
 .clk-sums { position: absolute; left: 50%; display: flex; align-items: center; justify-content: center; width: 0; height: 0; line-height: 0; }
 .clk-sums > .clk-live { position: absolute; top: -1.2em; pointer-events: auto; }
 .clk-sums > .clk-live:first-child { left: calc(-1 * var(--spread) - 1.2em); }

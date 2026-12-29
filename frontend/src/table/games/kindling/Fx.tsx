@@ -6,13 +6,14 @@ import { say } from '../../audio';
 import { leapMs, still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
 import { EATS, STANDS_UP, force, givesWay, strikes, strikesAgain, thrown, type Deep } from './acts';
-import { burning, flight, lastFlame, quickness, risesFor } from './beat';
+import { burning, flamesFly, flight, lastFlame, quickness, risesFor } from './beat';
 import { BLOWS, JAWS, PLAIN } from './blows';
 import { beside, measure, paper, shade, shadow, smoke, turned } from './figures';
 import { usePlan } from './layout';
-import { COLOURS, StateSign } from './signs';
+import { COLOURS, Flame, StateSign } from './signs';
 import { Comet, Crack, Dust, Light, Scraps, Sparks, Throw, Wound, jitter, landing, px, type Point } from './Throw';
 import { Slip } from './Slip';
+import { giantOf } from './strikes';
 import { paintNow } from './warm';
 import { SIDES, type Card, type KinBoard, type Light as Lit } from './types';
 
@@ -220,10 +221,10 @@ function Behind({ at, children }: { at: Stood; children: ReactNode }) {
 }
 
 /** What has fallen, burning from its feet up. `burns` null: not seen yet, only made ready, or the browser would leave a hole where it stood. Its `form` is its key: who was made smaller by the last blow burns as what it became. */
-function Ash({ of, at, form, mirror, burns, lies }: { of: HTMLElement; at: Stood; form: string; mirror: boolean; burns: number | null; lies?: string }) {
+function Ash({ of, at, form, mirror, burns, lies, after = 0 }: { of: HTMLElement; at: Stood; form: string; mirror: boolean; burns: number | null; lies?: string; after?: number }) {
   const own = `url(${paper(form)})`;
   return (
-    <Again of={of} at={at} className="kin-ash" data-burns={burns === null ? undefined : ''} style={burns === null ? { opacity: 0.01 } : { transform: lies, '--burns': `${burns}ms` } as CSSProperties}>
+    <Again of={of} at={at} className="kin-ash" data-burns={burns === null ? undefined : ''} style={burns === null ? { opacity: 0.01 } : { transform: lies, '--burns': `${burns}ms`, '--after': `${after}ms` } as CSSProperties}>
       <i data-turned={mirror ? '' : undefined} style={{ WebkitMaskImage: own, maskImage: own }} />
     </Again>
   );
@@ -284,6 +285,26 @@ function snuffs({ add, unit }: Stage, candle: HTMLElement, at: Point, delay: num
     {[0, 1, 2].map((k) => <i key={k} className="kin-puff" style={{ ...wick, '--s': px((38 + k * 16) * unit), '--x': px((k - 1) * 18 * unit), '--y': px(-(90 + k * 46) * unit), animationDelay: `${delay + 200 + k * 90}ms` } as CSSProperties} />)}</>, delay + 1700);
 }
 
+/** The candles a creature costs as it falls: their flames leap off the wicks, one after another, onto its paper, and it burns by them. Their side of the
+ * room is dark for a blink, and comes back with so much less light. */
+function flamesTo(s: Stage, who: Who, { n, left }: { n: number; left: number }, to: { x: number; y: number; w: number }, ms: number) {
+  const { unit } = s, apart = Math.min(60, 110 / n), takes = ms - apart * (n - 1);
+  for (let i = 0; i < n; i++) {
+    const candle = s.all(`.kin-candles[data-who=${who}] .kin-candle`).find((e) => e.dataset.n === `${left + i}`), at = candle && s.seen(candle);
+    if (!candle || !at) continue;
+    const { left: x, top: y } = wickOf(at, unit), delay = (n - 1 - i) * apart; // the one at the edge first
+    const [dx, dy] = [to.x + (i - (n - 1) / 2) * to.w * 0.24 - at.x, to.y - (at.y - at.h / 2)];
+    snuffs(s, candle, at, delay);
+    s.add(<span className="kin-leaves" style={{ left: x, top: y, '--dx': px(dx), '--dy': px(dy), '--up': px(-Math.min(150 * unit, Math.abs(dx) * 0.3)), '--lean': `${Math.sign(dx) * 62}deg`, '--s': px(30 * unit), animationDuration: `${takes}ms`, animationDelay: `${delay}ms` } as CSSProperties}><Flame /></span>, ms + 40);
+  }
+  s.add(<><Sparks x={to.x} y={to.y} w={to.w * 0.7} h={160 * unit} n={6 + 4 * n} size={13 * unit} colours={SPARK} delay={ms - 40} over={90} />
+    <span className="kin-belly" style={{ left: px(to.x), top: px(to.y), '--s': px(Math.max(150 * unit, to.w * 0.9)), '--l': COLOURS.ember, animationDelay: `${ms - 60}ms` } as CSSProperties} /></>, ms + 900);
+  const light = s.all(`.kin-glow${who === 'you' ? ':not([data-who])' : '[data-who=foe]'} img`)[0];
+  if (!light) return;
+  const was = Number(getComputedStyle(light).opacity), now = Number(light.style.opacity);
+  run(light, [{ opacity: was, easing: 'ease-out' }, { opacity: now * 0.3, offset: 0.16 }, { opacity: now * 0.3, offset: 0.48, easing: 'ease-in-out' }, { opacity: now }], { duration: 950 });
+}
+
 /** The match ends with a flame. The others of that side have gone out; the last one flares up and stands still, and all else with it, while its half of
  * the room has only its light, which draws in round it. Then it is out, and that half is dark at once; nothing moves there but its smoke. */
 function lastFlames(s: Stage, who: Who, n: number) {
@@ -320,7 +341,7 @@ function lastFlames(s: Stage, who: Who, n: number) {
 
 function show(beat: Beat, s: Stage) {
   if (still()) return;
-  const b = beat as Beat & { stirs?: string; sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string[] | 'matches'; benched?: boolean; vast?: boolean; ends?: boolean; empty?: boolean };
+  const b = beat as Beat & { flames?: { n: number; left: number }; gone?: boolean; stirs?: string; sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string[] | 'matches'; benched?: boolean; vast?: boolean; ends?: boolean; empty?: boolean };
   const { board, unit, quick } = s;
   const cardOf = (id?: string): Card | undefined => (id ? board.cards[id] : undefined);
   const sideOf = (id?: string): Who => (id && (board.you.front === id || board.you.bench.includes(id)) ? 'you' : 'foe');
@@ -384,6 +405,7 @@ function show(beat: Beat, s: Stage) {
     case 'blow': {
       const from = s.thing(b.id);
       if (!from || !b.id) return;
+      s.ends('feed');
       const who = sideOf(b.id);
       const other: Who = who === 'you' ? 'foe' : 'you';
       const d = towards(who);
@@ -399,6 +421,8 @@ function show(beat: Beat, s: Stage) {
       run(el?.closest('.kin-spot'), [{ zIndex: 6 }, { zIndex: 6 }], { duration: moved.ms });
       const mouth = { ...from, x: from.x + d * from.w * 0.22, y: from.y - from.h * 0.12 };
       s.add(<>{flying.map((t, i) => <Throw key={i} t={t} from={mouth} to={to} unit={unit * (to.h < 170 * unit ? 0.62 : 1)} d={d} lands={lands} />)}</>, lands + 900);
+      const giant = b.on && b.force ? giantOf(cardOf(b.id), board.cards[b.form ?? '']) : undefined;
+      if (giant) s.add(<img className="kin-giant" src={giant} alt="" decoding="sync" style={{ left: px(to.x), top: px(to.y), '--s': px(Math.min(760 * unit, Math.max(to.h, to.w) * (1.15 + 0.5 * f))), '--d': d, animationDelay: `${lands - 24}ms` } as CSSProperties} />, lands + 620);
       if (b.on && !b.force) { // it does nothing: paper on paper
         const h = Math.min(to.h, 360 * unit);
         run(bodyOf(s.el(b.on)), [{}, { transform: thrown(d, h, 0, s.thing(b.on)?.behind), offset: 0.25, easing: 'ease-in-out' }, {}], { duration: 260, delay: lands, easing: 'ease-out' });
@@ -465,7 +489,7 @@ function show(beat: Beat, s: Stage) {
         <Sparks x={x} y={y} w={w} h={w * 1.6} n={7} size={9 * unit} colours={SPARK} delay={comes} over={burns} />
         <span className="kin-belly" style={{ left: px(to.x), top: px(to.y + to.h * 0.1), '--s': px(Math.min(to.w, to.h) * 1.1), '--l': colour, animationDelay: `${swallowed}ms` } as CSSProperties} />
         {lit(b.to, { x: to.x, y: to.y }, swallowed, to, !mine)}
-      </>, swallowed + 900);
+      </>, swallowed + 900, 'feed'); // and is over with what comes next: its light lay on the face of who grew, or struck (2026-12-29)
       for (const e of s.all(`.kin-wall[data-who=${who}] .kin-shade`)) run(e, [{ scale: '1' }, { scale: '1.045 1.06', offset: 0.35 }, { scale: '1' }], { duration: 520, delay: swallowed + 120, easing: 'ease-out' });
       return;
     }
@@ -531,10 +555,11 @@ function show(beat: Beat, s: Stage) {
       const old = s.was(b.id);
       if (old && b.from) s.add(<img className="kin-turns" src={paper(b.from)} alt="" decoding="sync" data-turned={turned(b.from, faces) ? '' : undefined} style={{ left: px(old.x - old.w / 2), top: px(old.y - old.h / 2), width: px(old.w), height: px(old.h) }} />, 230);
       const wall = b.form ? s.was(`${sideOf(b.id)}:form_${b.form}`) : null; // two sides may have the same one there
-      const colours = [...new Set(cardOf(b.id)?.lights ?? [])].map((l) => COLOURS[l]);
+      const colours = [...new Set(cardOf(b.id)?.lights ?? [])].map((l) => COLOURS[l]), walls = s.all('.kin-walls')[0];
       if (b.form && b.benched) { // large, though beside a vast one its shadow is small, or the wall is kept by somebody else
-        const full = s.casts(b.form, sideOf(b.id)), { w, h } = full, grown = wall ? h / wall.h : 1, ms = risesFor(vast) * quick, lit = ms * 0.1;
-        const up = { ...full, x: between(w / 2, (wall ?? full).x, Math.max(w / 2, s.wide - w / 2)) };
+        // It swells up out of its own ring. To stand as large as a giant is for the front: for a moment there seemed to be two of them there (2026-12-29).
+        const full = s.casts(b.form, sideOf(b.id)), part = vast ? 0.72 : 0.6, w = full.w * part, h = full.h * part, grown = h / at.h, ms = risesFor(vast) * quick, lit = ms * 0.1;
+        const up = { ...full, w, h, x: between(w / 2, at.x, Math.max(w / 2, s.wide - w / 2)), y: at.y + at.h / 2 - h / 2 };
         s.all(`.kin-fades[data-of="${b.form}"]`).forEach((e) => e.remove());
         s.add(<Rises who={sideOf(b.id)} form={b.form} mirror={turned(b.form, faces)} up={up} grown={grown} at={at} light={colours[colours.length - 1] ?? '#ffe2a0'} ms={ms} />, ms);
         s.add(<>
@@ -555,6 +580,10 @@ function show(beat: Beat, s: Stage) {
           <Dark form={b.form} mirror={turned(b.form, faces)} />
         </span></Behind>, comes + 60);
       }
+      if (vast && s.room) { // all others stand back in the dark until the light falls on it
+        s.add(createPortal(<i className="kin-hushes" style={{ '--x': px(at.x), '--y': px(at.y), '--r': px(at.h * 0.62), animationDuration: `${comes + 900}ms` } as CSSProperties} />, s.room), comes + 900);
+        run(el?.closest('.kin-spot'), [{ zIndex: 6 }, { zIndex: 6 }], { duration: comes + 900 });
+      }
       run(bodyOf(el), [
         { filter: 'brightness(.08)', opacity: 0, transform: 'scale(.98)' }, { filter: 'brightness(.08)', opacity: 0, transform: 'scale(.98)', offset: 0.42 }, { filter: 'brightness(.08)', opacity: 1, transform: 'scale(1.05, 1.02)', offset: 0.5 },
         { filter: 'brightness(2.4) saturate(.6)', opacity: 1, transform: 'scale(1.08, 1.05)', offset: 0.58 }, { filter: 'brightness(1.1) saturate(1)', opacity: 1, transform: 'scale(.985, 1.01)', offset: 0.78 }, { filter: 'brightness(1) saturate(1)', opacity: 1, transform: 'none' },
@@ -562,8 +591,9 @@ function show(beat: Beat, s: Stage) {
       numbersCome(el, comes + 90);
       thud(s, comes, b.id, vast ? 1 : 0.5);
       if (vast) shakes(s, 0.3, 0.5, comes);
+      // Its light is behind it, and nothing of it over its face (2026-12-29).
+      if (walls) s.add(createPortal(<span className="kin-bloom" data-behind={vast ? 'vast' : ''} style={{ left: px(at.x), top: px(at.y - at.h * 0.06), '--s': px(at.h * (vast ? 2.1 : 1.9)), '--l': colours[0] ?? COLOURS.sun, animationDelay: `${comes}ms` } as CSSProperties} />, walls), comes + 1300);
       s.add(<>
-        <span className="kin-bloom" style={{ left: px(at.x), top: px(at.y), '--s': px(at.h * 1.6), '--l': colours[0] ?? COLOURS.sun, animationDelay: `${comes}ms` } as CSSProperties} />
         <Sparks x={at.x} y={at.y + at.h * 0.35} w={at.w} h={at.h} n={vast ? 22 : 12} size={(vast ? 17 : 13) * unit} colours={[...colours, '#fff3b0']} delay={comes - 20} over={200} />
         <Dust x={at.x} y={footOf(at)} w={at.w * 1.1} delay={comes} />
       </>, comes + 1100);
@@ -575,15 +605,16 @@ function show(beat: Beat, s: Stage) {
       if (!to || !b.id) return;
       const side = b.side ?? 'you';
       const d = side === 'you' ? -1 : 1;
-      const burns = 520 * quick;
+      const burns = 520 * quick, fire = b.flames ? flamesFly(quick) : 0;
+      if (b.flames) flamesTo(s, side, b.flames, { x: to.x, y: footOf(to) - to.h * 0.1, w: to.w }, fire);
       if (to.body && b.form) {
         const lies = b.force ? thrown(b.struck ? d : 0, Math.min(to.h, 360 * unit), b.struck ? force(b.force) : 0.2, to.behind) : undefined; // as the last blow left it
-        s.add(<Ash key={b.form} of={to.body} at={to} form={b.form} mirror={turned(b.form, towards(side) as 1 | -1)} burns={burns} lies={lies} />, burns + 80, undefined, `ash:${b.id}`);
+        s.add(<Ash key={b.form} of={to.body} at={to} form={b.form} mirror={turned(b.form, towards(side) as 1 | -1)} burns={burns} lies={lies} after={fire} />, burns + fire + 80, undefined, `ash:${b.id}`);
       }
-      s.add(<Sparks x={to.x} y={to.y + to.h * 0.3} w={to.w * 0.9} h={to.h * 0.9} n={Math.round(10 + to.h / (30 * unit))} size={12 * unit} colours={SPARK} delay={40} over={burns} />, burns + 900);
+      s.add(<Sparks x={to.x} y={to.y + to.h * 0.3} w={to.w * 0.9} h={to.h * 0.9} n={Math.round(10 + to.h / (30 * unit))} size={12 * unit} colours={SPARK} delay={40 + fire} over={burns} />, burns + fire + 900);
       if (card?.size === 'vast') {
-        thud(s, 60, b.id, 1);
-        shakes(s, d, 0.7);
+        thud(s, 60 + fire, b.id, 1);
+        shakes(s, d, 0.7, fire);
       }
       // Its smoke gathers where it burnt, and goes up over its own candles.
       const now = el && s.seen(el);
@@ -592,11 +623,12 @@ function show(beat: Beat, s: Stage) {
       run(el, [
         { translate: `${px(dx)} ${px(dy + to.h * 0.1)}`, scale: String(k * 0.7), opacity: 0 }, { translate: `${px(dx)} ${px(dy)}`, scale: String(k), opacity: 0, offset: 0.2, easing: 'ease-out' },
         { translate: `${px(dx)} ${px(dy - to.h * 0.16)}`, scale: String(k), opacity: 0.95, offset: 0.5, easing: 'cubic-bezier(.5,0,.3,1)' }, { translate: '0 0', scale: '1', opacity: 1 },
-      ], { duration: 980 * quick });
+      ], { duration: 980 * quick, delay: fire, fill: 'backwards' });
       return;
     }
     case 'candles':
     case 'relight': {
+      if (b.gone) return;
       const who = b.who ?? 'you';
       const left = b.left ?? 0;
       if (b.empty) outOfCards(s, who, s.rect(`kin:candle:${who}:${left}`));

@@ -16,9 +16,9 @@ export function gives(el: HTMLElement | null | undefined, dx: number, dy: number
 /** The brightest light, for as long as the blow is held. */
 export const flares = (el: HTMLElement | null | undefined, from: number, to: number, bright = 2): void => void el?.animate?.([{ filter: `brightness(${bright}) saturate(.6)` }, { filter: `brightness(${bright}) saturate(.6)` }], { delay: from, duration: Math.max(40, to - from) });
 
-/** Before the blow that ends the match everything that has no part in it (`all`) steps back, under a `veil` that has a hole where it will land; when it is over the light comes back. */
+/** Before the blow that ends the match everything that has no part in it (`all`) steps back, under a `veil` that has a hole where it will land; when it is over the light comes back, or whatever the CSS says of a match that is lost. */
 export function stepsBack(all: Iterable<HTMLElement>, veil: HTMLElement | null | undefined, wind: number, until: number): void {
-  const lasts = until + 420, there = (light: Keyframe, dark: Keyframe): Keyframe[] => [light, { ...dark, offset: (wind * 0.6) / lasts }, { ...dark, offset: until / lasts }, light];
+  const lasts = until + 420, there = (light: Keyframe, dark: Keyframe): Keyframe[] => [light, { ...dark, offset: (wind * 0.6) / lasts }, { ...dark, offset: until / lasts }, {}];
   veil?.animate?.(there({ opacity: 0 }, { opacity: 1 }), { duration: lasts, easing: 'ease-in-out' });
   for (const el of all) el.animate?.(there({ filter: 'none' }, { filter: 'brightness(.36) saturate(.5)' }), { duration: lasts, easing: 'ease-in-out' });
 }

@@ -68,7 +68,7 @@ export function useFelt(): { felt: Beat | null; struck: ReadonlySet<string>; fal
 /** Holds what a blow takes until the blow is felt. */
 export function InAir({ children }: { children: ReactNode }) {
   const { beat } = usePlay().table, blow = beat?.kind === 'blow' ? beat : null, { felt, fallen } = useFelt();
-  return <Flying.Provider value={blow && felt !== blow ? (blow.blows as Hit[]) : NONE}><Fallen.Provider value={fallen}>{children}</Fallen.Provider></Flying.Provider>;
+  return <Flying.Provider value={blow && felt !== blow ? (blow.blows as Hit[]) : NONE}><Fallen.Provider value={fallen}><Ended.Provider value={isLast(felt)}>{children}</Ended.Provider></Fallen.Provider></Flying.Provider>;
 }
 
 /** All that is on its way. */
@@ -76,6 +76,10 @@ export const useFlying = (): readonly Hit[] => useContext(Flying);
 
 /** Who has died in the blows felt so far. They lie torn in their lanes until the fight is over and the rows close up (`Blows`). */
 export const useFallen = (): ReadonlySet<string> => useContext(Fallen);
+
+const Ended = createContext(false);
+/** The blow that ends the match has been felt: from here on the loser's side falls. */
+export const useEnded = (): boolean => useContext(Ended);
 
 /** What is on its way to this one and not felt yet: null, or how much. The board has it already. */
 export function useAir(id: string | undefined): number | null {

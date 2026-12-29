@@ -1,5 +1,5 @@
 /** The board of `src/table/games/kindling.py`. A creature in play keeps the id of the card it was laid as; `form` says what it is now. */
-import { isUnsure, type Board, type Who } from '../../types';
+import { isUnsure, type Board, type Move, type Who } from '../../types';
 
 export type Light = 'ember' | 'rain' | 'leaf' | 'sun' | 'moon';
 export type Need = Light | 'any';
@@ -66,6 +66,10 @@ export interface Card {
   /** So many of the newest lights of the first one it is let go on go to the second. */
   hands_over?: number;
   hands_on?: Light[];
+  /** Played on one of your own, that one falls. */
+  fells_own?: boolean;
+  /** A power of its swallows one of your own. */
+  swallows?: boolean;
   /** In play only, from here on. */
   full_health?: number;
   lights?: Light[];
@@ -145,6 +149,9 @@ export interface Told {
 /** What a creature still in the hand may become: its forms as they are printed. */
 export const foretold = (card: Card | undefined, cards: Record<string, Card>): Become[] => (card?.grows_into ?? []).flatMap((f) => (cards[f]?.needs
   ? [{ form: f, name: cards[f].name, short_of: cards[f].needs!, ready: false, health: cards[f].health, attack: cards[f].attacks?.slice(-1)[0] }] : []));
+
+/** Whom a move is done to. What a card or a jaw does to one of your own is found at the seal over its head, a place by itself (`moves` in index.tsx). */
+export const whom = ({ placement, targets }: Pick<Move, 'placement' | 'targets'>): string | undefined => (placement?.startsWith('on_') ? placement.slice('on_'.length) : targets[0]);
 
 /** A value of a previewed board, or undefined where something hidden decides it. */
 export const known = <T,>(v: T | undefined | null): T | undefined => (v === null || v === undefined || isUnsure(v) ? undefined : v);
