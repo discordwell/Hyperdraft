@@ -109,7 +109,7 @@ EVERY_CAT = {
     "kevin": lambda: (t := played("kevin", "sneaky:1", their_lies="sneaky:2@sunbeam")).at(1, "sunbeam") == {"kevin"} and t.at(1, "bowl") == {"sneaky:1", "sneaky:2"},
     "earl": lambda: (t := played("earl", "sneaky:9", "couch", their_lies=cats(3, "bowl")).choose("earl")).scores == (0, 5 * E.SICK_POINTS) and not t.at(0, "couch"),
     "eduardo": lambda: [fight(f"sneaky:{CATS['eduardo'].number + says('eduardo')[0] + n}", "eduardo") for n in (0, 1)] == [1, 0],
-    "mayhem": lambda: (t := played("mayhem", "sneaky:9", lies="sneaky:1@sunbeam", their_lies="sneaky:2@sunbeam")).at(0, "sunbeam") == {"sneaky:2", "mayhem", "sneaky:9"} and t.at(1, "sunbeam") == {"sneaky:1"},
+    "mayhem": lambda: [played("mayhem", "sneaky:9", lies=cats(says("mayhem")[0] - n, "sunbeam"), their_lies="sneaky:8@sunbeam").at(1, "sunbeam") for n in (0, 1)] == [{"sneaky:0", "sneaky:1"}, {"sneaky:8"}],
     "hairball": lambda: E.holds(Table(lies="hairball@bowl").h, 0) == HOLDS - says("hairball")[0],
     "phantom": lambda: (t := played("phantom", "sneaky:1")).at(1, "sunbeam") == {"sneaky:1"} and "phantom" in hand(t, 0),
     "garyjunior": lambda: (t := played("garyjunior", "sneaky:3")).h.seen[0] and not t.h.seen[1],
