@@ -59,7 +59,7 @@
 .ty-fig[data-doom=away]:not(.t-moving > *) .ty-lift { opacity: .5; filter: grayscale(.8); } /* exiled: it grows pale, and stays whole */
 .ty-fig[data-can=use]:not([data-aimed]) [data-for=use], .ty-fig:is([data-can=spot], [data-struck]):not([data-aimed]) [data-for=spot], .ty-fig[data-aimed] [data-for=aimed] { visibility: visible; transition: none; }
 .ty-fig[data-gift]:is([data-can=spot], [data-struck]):not([data-aimed]) [data-for=use] { visibility: visible; } .ty-fig[data-gift]:not([data-aimed]) [data-for=spot] { visibility: hidden !important; } /* given, not taken: gold */
-.ty-fig[data-strikes] { z-index: 900 !important; } :is(.ty-fig[data-strikes], .ty-fig[data-weaves]) .ty-lights { display: none; }
+.ty-fig[data-strikes] { z-index: 902 !important; } /* before the banner it strikes (901) */ :is(.ty-fig[data-strikes], .ty-fig[data-weaves]) .ty-lights { display: none; }
 .ty-fig[data-ghost] { opacity: .62; }
 .ty-fig[data-held=drag] { opacity: .35; }
 .ty-aimed-at { position: absolute; width: 1px; height: 1px; } /* a line ends in its breast (`heartOf`), and not on its numbers */

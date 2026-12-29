@@ -363,7 +363,7 @@ function Life({ who, l, name, after, fight, unsure = false }: { who: Who; l: Lay
   const until = useRef(0); // while it is struck, and until it has counted down, it says what is there and not what was foreseen
   if (struck) until.current = performance.now() + 600;
   const quiet = performance.now() < until.current;
-  const { id, life: is } = board[who], { now: life, came, ...at } = useArrival(is, after === is || after === null ? null : { after, asked: !!board.ask }, lands === null ? null : felt ?? lands), then = quiet ? null : at.then?.after ?? null, will = quiet ? null : then ?? at.went?.after ?? null, { x, y, s } = l.life[who];
+  const { id, life: is } = board[who], { now: said, came, ...at } = useArrival(String(is) /* and not as a number, which would count down to it: blow after blow one read none of them */, after === is || after === null ? null : { after, asked: !!board.ask }, lands === null ? null : felt ?? lands), life = Number(said), then = quiet ? null : at.then?.after ?? null, will = quiet ? null : then ?? at.went?.after ?? null, { x, y, s } = l.life[who];
   // What will be left is what one lines up attackers for: it is the large number, and the life of now the small one before it (two filmers, 2026-12-29).
   const long = will === null || then === null ? String(life).length : String(life).length * 0.5 + (will <= 0 ? 1.2 : String(will).length) + 0.25; // in figures: what the cloth has to hold
   const { speed } = board[who], broken = useAir(id) === null && is <= 0 && life <= 0; // what took the last of it has been felt
