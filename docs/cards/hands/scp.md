@@ -1005,7 +1005,7 @@ did: take 955,660 (the wall card), over 600,400
 expected: the card follows the finger to cell 1
 saw: the card's big picture with "Door · Wall Strength 4..." stays open and the card stays in the hand; the same as when the finger rests on it (I had read the leader and the desk just before)
 added: after closing the big picture the same pull (drag) set the door at once (picture 027). With "take" and then a rest the finger counts as reading.
-**looked up:** passed on: the box of what was read before lay over that card of the hand; pressed through it, the card is read and cannot be pulled. It is the frame's, with the recipe in frame-asks.md
+**looked up:** mended in 4c86ceb12b (the frame): a card read through an open box comes along when it is pulled; repeated on a copy of the player's match
 
 ### ~~U3 WRONG: the lower left screw of the little plate lies on the bin sign~~
 where: match 1, turn 3, picture 043
