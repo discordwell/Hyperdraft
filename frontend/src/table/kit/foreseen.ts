@@ -6,12 +6,15 @@
 import { useEffect, useReducer, useRef } from 'react';
 import { useMaybePlay, type Preview } from '../here';
 import { ARMOUR, LIFE } from '../heard';
-import type { Board } from '../types';
+import type { Board, Move } from '../types';
 import type { Table } from '../useTable';
 import { UNKNOWN, changeAt, fatesOf, valueAt, zonesOf, type Change, type Dies, type Value } from './compare';
 
-/** A preview, and the board it was asked on. */
-export type Asked = Preview & { from: Board };
+/** A preview, and the board it was asked on. `part`: only what all the ways of this move have in common, while it still asks which. */
+export type Asked = Preview & { from: Board; part?: boolean };
+/** Whether what was seen of one move holds for another: it is that one, or one of the ways whose common part it was. */
+export const holdsFor = ({ move, part }: Asked, other: Move): boolean => (
+  move === other || (!!part && move.kind === other.kind && move.source === other.source && move.targets.every((t, i) => t === other.targets[i])));
 /** A move that was let go with its outcome in sight: when `at` was the last step there was. */
 export interface Promised { seen: Asked; at: number }
 
