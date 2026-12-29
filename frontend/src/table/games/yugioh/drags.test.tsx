@@ -22,8 +22,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-async function sit(name: keyof typeof recorded) {
-  const { board, moves } = recorded[name];
+async function sit(name: keyof typeof recorded, turn = recorded[name].board.turn) {
+  const { moves } = recorded[name], board = { ...recorded[name].board, turn };
   const page = {
     id: 'm1', game: 'yugioh', level: 'hard', decks: { you: { id: 'warrior', name: 'Warriors' }, foe: { id: 'goat', name: 'Goat Control' } }, last: 0,
     steps: [{ n: 0, by: null, kind: 'deal', label: 'The cards are dealt', source: null, targets: [], placement: null, board, beats: [], undoes: null }],
@@ -247,4 +247,26 @@ it('a card that the mouse has pressed does not stay up when Escape puts it back,
   card.focus();
   fireEvent.keyDown(card, { key: 'Escape' });
   expect(document.activeElement).toBe(card);
+});
+
+// 29: under one's own first hand, open to be read, the one lit button was "End turn", and a press on it to go on threw the first turn away; Undo was dark after it.
+it('the button under the open first hand is "Begin" for whoever begins, and neither one press on it nor two end the turn', async () => {
+  const was = HTMLElement.prototype.animate, ends = { finish: () => {}, cancel: () => {}, finished: Promise.resolve(), effect: null, currentTime: 0 };
+  HTMLElement.prototype.animate = (() => { const one = { ...ends, onfinish: null as null | (() => void) }; setTimeout(() => one.onfinish?.(), 1); return one; }) as unknown as typeof was;
+  try {
+    await sit('fought', 1);
+    const big = () => find('.t-controls .t-end')!, press = () => { fireEvent.pointerDown(big()); fireEvent.pointerUp(big()); fireEvent.click(big()); };
+    expect(big()).toHaveTextContent('Begin');
+    await waitFor(() => expect(document.querySelectorAll('.yg-says-it')).toHaveLength(3), { timeout: 5000 });
+    expect(big()).toHaveTextContent('Begin');
+    press();
+    expect(document.querySelector('.yg-says-it')).toBeNull();
+    press();
+    await waitFor(() => expect(big()).toHaveTextContent('End turn'), { timeout: 5000 });
+    expect(sent).toEqual([]);
+    press();
+    await waitFor(() => expect(sent).toHaveLength(1));
+  } finally {
+    HTMLElement.prototype.animate = was;
+  }
 });

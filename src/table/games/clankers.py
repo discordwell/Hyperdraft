@@ -32,7 +32,8 @@ AHEAD = {"open": "If nobody blocks, this workshop {left}.",
          "best": "With the best they can put in the way {left} are left.",
          "end": "At the end of this turn, with all that fires then, this workshop {left}.",
          "stands": "As the attack stands, {what}.",
-         "through": "What is left of the hit goes on into the workshop."}
+         "through": "What is left of the hit goes on into the workshop.",
+         "doubled": "What gets through counts double, because of {card}: {n} for the workshop."}
 #: And what the other side's next turn may leave, for who plays in text. The page does not say it: beside one's own attack it was read as what the attack costs (2026-12-29).
 NEXT_TURN = {"back": "If all of them attack next turn and your ready robots block, this workshop {left}. What they play first is not counted.",
              "dash": "Their {card} lets a robot attack the turn it is built, so nobody can tell what their next turn leaves of this workshop."}
@@ -375,7 +376,7 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
     for x in s.sent:
         b = s.blocks.get(x)
         mine, theirs = loses(x), loses(b)
-        lanes.append({"attacker": x, "blocker": b, "through": through.get(x, 0),
+        lanes.append({"attacker": x, "blocker": b, "through": through.get(x, 0), "doubled_by": next((c.name for c in C._cards(C.find(s, x)[1]) if "doubles" in c.on), None),
                       "attacker_hits_for": hits.get(x), "blocker_hits_for": hits.get(b),
                       "attacker_breaks": mine["breaks"], "attacker_loses": mine["loses"], "attacker_body_after": mine["left"],
                       "blocker_breaks": theirs["breaks"], "blocker_loses": theirs["loses"], "blocker_body_after": theirs["left"],
