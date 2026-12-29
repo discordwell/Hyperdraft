@@ -665,7 +665,7 @@ button.fi-pin { cursor: pointer; }
   .t-table[data-game=finance] .t-float { font-size: 25px; -webkit-text-stroke-width: 5px; }
   .fi-pin { width: calc(58 * var(--u)); font-size: calc(33 * var(--u)); } .fi-patch { width: calc(56 * var(--u)); font-size: calc(33 * var(--u)); outline-width: 1px; outline-offset: -3px; }
   .fi-coin { width: calc(48 * var(--u)); font-size: calc(28 * var(--u)); }
-  .fi-trader .fi-credit { flex-direction: column; gap: 1px; margin: calc(-18 * var(--u)) 0 calc(-12 * var(--u)); } .fi-trader .fi-credit .fi-slip { display: grid; width: var(--slip); height: calc(35 * var(--u)); aspect-ratio: auto; } .fi-trader .fi-credit .fi-slip svg { display: none; }
+  .fi-trader .fi-credit { flex-direction: column-reverse; /* the Debt below: a touch on it pays back, and one on the balloon over it takes him up */ gap: 1px; margin: calc(-18 * var(--u)) 0 calc(-12 * var(--u)); } .fi-trader .fi-credit .fi-slip { display: grid; width: var(--slip); height: calc(35 * var(--u)); aspect-ratio: auto; } .fi-trader .fi-credit .fi-slip svg { display: none; }
   .fi-trader .fi-credit .fi-slip { border-radius: 3px; background: var(--red); box-shadow: 0 1px 2px rgb(40 8 30 / .5); } .fi-trader .fi-credit .fi-slip[data-open] { background: rgb(30 18 50 / .55); box-shadow: inset 0 0 0 1px rgb(255 250 240 / .5); } .fi-trader .fi-credit .fi-slip.fi-now[data-open] { box-shadow: inset 0 0 0 1.5px #fff; }
   .fi-trader .fi-credit .fi-slip b, .fi-trader .fi-credit .fi-slip[data-open] b { font-size: calc(29 * var(--u)); } .fi-trader .fi-credit .fi-slip.fi-full { display: none; }
   .fi-tape { gap: calc(10 * var(--u)); padding-top: calc(10 * var(--u)); } .fi-tape::before { top: calc(9 * var(--u)); }
@@ -703,7 +703,7 @@ button.fi-pin { cursor: pointer; }
 /* An open place for Debt, 15 px of it, is too small for a finger: the Trader is brought to the pump, and a Debt that can be paid back has more round it than one sees. */
 @media (min-width: 701px) and (max-height: 500px) and (hover: none) {
   .fi-slip-button { pointer-events: none; }
-  .fi-slip-button[data-move*=repay]:not([aria-disabled=true]) { position: relative; z-index: 1; pointer-events: auto; } .fi-slip-button[data-move*=repay]:not([aria-disabled=true])::before { content: ''; position: absolute; inset: -2px -13px -14px; }
+  .fi-slip-button[data-move*=repay]:not([aria-disabled=true]) { position: relative; z-index: 1; pointer-events: auto; } .fi-slip-button[data-move*=repay]:not([aria-disabled=true])::before { content: ''; position: absolute; inset: 1px -8px -14px; }
 }
 
 @keyframes fi-meant { from { scale: 2.6; rotate: 60deg; opacity: 0; } }
