@@ -185,7 +185,8 @@ class Seat:
         if match.ended is not None:
             won = match.ended.winner
             said.append(("The match is over. " + ("Nobody won" if won is None else "You won" if won == self.seat else "You lost"))
-                        + f" ({match.ended.cause}).")
+                        + f" ({match.ended.cause})."
+                        + (" `look` tells which turn cost you the most." if not whole and self.deck in match.rules.dearest and won not in (None, self.seat) else ""))
         elif self.mine:
             said.append(f"YOUR MOVE ({match.ask(self.seat)}):\n{match.rules.listed(self.moves)}")
         else:

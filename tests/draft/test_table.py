@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+import signal
 from typing import Any
 
 import pytest
@@ -458,3 +459,21 @@ def test_a_card_in_the_hand_shows_the_price_that_can_be_paid():
     s = Scene(hand=["Throat Slitter"], mine=["Slither Blade"], colours="UB").attack("Slither Blade")
     card = Table(s).board["cards"][s.id("Throat Slitter")]
     assert (card["cost"], card["printed"]) == ("{2}{B}", "{4}{B}")
+
+
+# 29 December 2026, found by scripts/table/lead/wander.py: a match lost to an empty library was drawn for ever, and the server with it. Only a life at 0 had been thought of.
+@pytest.mark.parametrize("how", ["empty library", "life"])
+def test_the_last_page_comes_however_the_match_was_lost(how):
+    def too_long(*_: Any) -> None:
+        raise TimeoutError("the last page is never drawn")
+
+    g = (t := Table(Scene(mine=["Attended Knight"], theirs=["Vorstclaw"], colours="W"))).game.g
+    g.life[0], g.drawn[0] = (0, g.drawn[0]) if how == "life" else (g.life[0], -1)
+    assert D.state_based(g) and g.over == 1
+    was = signal.signal(signal.SIGALRM, too_long)
+    signal.alarm(5)
+    try:
+        assert GAME.at_end(t.game, SEATS[0])["you"]["life"] == g.life[0]
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, was)

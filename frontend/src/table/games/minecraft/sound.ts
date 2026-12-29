@@ -83,6 +83,8 @@ const MADE: Record<string, readonly string[]> = {
   dark: ['Enderman', 'The Man from the Fog', 'Lost Soul', 'Sleep-Stealer', 'Whispering Wraith', 'Herobrine', 'The Old Watcher'],
 };
 export const madeOf = (card: McCard | undefined): string | undefined => (known(card) ? Object.keys(MADE).find((voice) => MADE[voice].includes(card.name)) : undefined);
+/** What falls on you, by how much it takes: a scratch, a blow, and a heavy one with the ground under it. One health lost had sounded like five (29 December 2026: 1.2 dB apart over a whole match). */
+const onYou = (n: number, pan: number): Cue[] => (n <= 1 ? [{ voice: 'graze', gain: 1, pan }] : n < 5 ? [{ voice: 'hurt', gain: (n - 4) * 1.6, pan }] : [{ voice: 'hurt', pan }, { voice: 'slam', gain: Math.min(2, n - 7), pan }]);
 const more = (n: number) => Math.min(5, Math.max(-3, (n - 3) * 1.2));
 
 /** Somebody blows itself up: the ground, and the fire after it. */
@@ -120,10 +122,10 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
   switch (beat.kind) {
     case 'strike': case 'swing': return blasts(before.cards[beat.source ?? '']) ? [{ voice: 'snuff', gain: 2, pan: panOf(before, beat.source ?? undefined) }] : [{ voice: madeOf(before.cards[beat.source ?? '']) ?? 'swing', after: 0.05, pan: panOf(before, beat.source ?? undefined), gain: more(n) / 2 }];
     case 'hurt': { // the board says it in the picture of the contact
-      if (typeof beat.back === 'number' && beat.targets![1] === before.you.id) return [{ voice: 'hurt', gain: more(beat.back), pan: 0 }, { voice: 'graze', gain: -3, pan }, ...(beat.falls ? [{ voice: 'fall', after: 0.4, pan: 0 }] : [])]; // you struck, and are struck back
+      if (typeof beat.back === 'number' && beat.targets![1] === before.you.id) return [...onYou(beat.back, 0), { voice: 'graze', gain: -3, pan }, ...(beat.falls ? [{ voice: 'fall', after: 0.4, pan: 0 }] : [])]; // you struck, and are struck back
       const falls = beat.falls ? [{ voice: 'fall', after: 0.4, pan }] : [];
       if (blast.length) return [...blast, ...(id === before.you.id ? [{ voice: 'hurt', gain: -3, pan }] : []), ...falls, ...(beat.last ? lies() : [])];
-      if (id === before.you.id) return [{ voice: 'hurt', gain: more(n), pan }, ...falls, ...(beat.last ? lies() : [])];
+      if (id === before.you.id) return [...onYou(n, pan), ...falls, ...(beat.last ? lies() : [])];
       if (beat.last) return [{ voice: 'slam', gain: 1, pan }, ...lies()];
       if (isStone(card)) return [{ voice: 'chip', gain: more(n), pan }];
       if (isBuilt(card)) return [{ voice: 'knock', gain: more(n), pan }];

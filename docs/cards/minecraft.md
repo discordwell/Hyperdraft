@@ -80,6 +80,12 @@ The other seven decks of the old game are in the code and are not dealt.
 - **Whom one aims at stays free:** a figure that is held stands beside whom it will strike and not at the pointer (`Wish` in scene/stage.ts).
 - **Three new players, 28 December 2026:** what they ran into and what became of it is in [hands/minecraft.md](hands/minecraft.md), what their six matches say about the decks in [hands/minecraft.balance.md](hands/minecraft.balance.md).
 
+- **Where a striker stops is one rule, `stopsAt` in `scene/stage.ts`**, and the drawing and the camera both ask it. The close picture at the last blow goes only as near as striker and struck are both whole.
+- **A blow is shown once** (`foretold` in `scene/stage.ts`): the scene shows the contact, the board tells of it later, on a slow machine much later. Whoever it kills falls from the contact on (`topples`).
+- **Without a graphics card the land needs seconds for a new light**: it is worked out, and then painted in many pictures. Sky and figures wait for it, two seconds at most. Figures breathe and flames move only with one; nobody has looked at that on a real machine.
+- **How loud a sound is comes from `audio/ladder.ts`; what a mob is made of from `MADE` in `sound.ts`.** A new mob wants a line there, or it has the plain swing.
+- **Counted again on 29 December 2026, too few to say anything** (48 matches, 16 judged turn by turn): 4 of 13 turns come after a match is decided, 5 of 13 before. No rule was changed for it.
+
 **Tried, and did not work**
 
 - One world to dig through in place of the three lanes: whoever began won 92 of 100, or half the matches never ended.
@@ -87,4 +93,7 @@ The other seven decks of the old game are in the code and are not dealt.
 - A third Explore Map in the Miner for his third Strip Mine: 61 of 100 against the Builder on Hard, 39 against the Horrors on Regular.
 - Cards that need no dark, so that the Horrors are stuck less: they are, and win 47 of 100 on Regular after 54.
 - A wooden sign with one line on it ("Craft an Iron Sword ...") as the way to make the sword on a phone: it lay over the materials and the hand, and nobody took it for a button. Now the first touch shows the price and the new strike where they stand, and the big button says "Craft".
+- The held card made see-through so that it hides nothing: neither it nor what lay under it could be read. Now it is small and above the pointer, and the mob stands half seen where it will come.
+- Cards of the usual shape, only larger, in the hand of a phone held sideways: they hid the whole cave. Square ones are as readable and hide nothing.
+- The sky tied to the moment the new light is worked out: the land still stood in the old one for seconds.
 - Naming a bad pairing after 100 matches: two that stood at 64 and 62 came to 56 and 54 after 290.

@@ -115,6 +115,12 @@ Every `Thing`, and every card of a `<Hand>`, has this without asking; a game tha
 - **What cannot be used** comes up a hand's breadth when it is pulled and springs back, or shakes where it lies when it is pressed (`kit/tug.ts`), and the reason stands on your panels' stuff. A board that does it itself has `data-own-refusal` on its root and reads `play.notes` (`at`: "thing:c12", `words`).
 - **A match ends** `ends(steps)` ms after its last blow (1.3 s if the module does not say): the light goes down, and the page about it stands up from the table.
 
+## The turn that cost a lost match
+
+After a lost match, in a game that has counted for it (`TABLE.md`), one line comes on the last page when it is known, some seconds after the page: "Turn 4 cost you the most". Pressed, it puts the page aside, and that turn is played again on your board, a move at a time like the other side's (`table.replay`, `table.replayed`); the big button then says "Better", and the same board is played the better way; then "The end". The strip has both ways and the way back all the while (`Again` in `Match.tsx`). A board needs nothing for it: `table.over` is null meanwhile, no move is offered, and the steps are steps like any others.
+
+**Your `Ending` gets it as `dearest`,** a button `.t-end-dearest`, null until it is known and after most matches for good. Give it a place of its own where its coming moves nothing: Nine Fires lets a small pane down on two chains under the rest. Without an `Ending` it stands at the foot of the sheet, whose room is kept for it.
+
 ## Moves become touch by their fields
 
 - `source` is what is picked up; then `placement`, then each of `targets` in order, is asked for one at a time; then `modes` or `x`, if several moves are left, in a Choice.
