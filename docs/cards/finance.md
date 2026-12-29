@@ -70,8 +70,25 @@ The balloons are pictures in `frontend/src/table/games/finance/art/`, drawn by `
 
 ## For whoever builds on
 
-- **What new players ran into** on 28 December 2026 stands in `docs/cards/hands/finance.md`, what their six matches say about the decks in `finance.balance.md` beside it. Nothing of the balance was changed for it.
-- **Counted in whole matches (28 December 2026, [count.md](count.md)):** the six decks are even on the whole (45 to 55 of 100), but Old Money wins only 26 ±17 between two Hard players, 23 matches; its Golden Goose is played in 36 ±8 of 100 times it comes to a hand. No trick rules it; the Vulture Fund's Zombie Company comes nearest (28 great turns in 100 matches of the deck, 33 would).
+- **What new players ran into** on 28 and 29 December 2026 stands in `docs/cards/hands/finance.md`, what their matches say about the decks in `finance.balance.md` beside it.
+- **Quick Money and Old Money, evened (29 December 2026).** New players on Hard won and lost with Quick Money in its third turn, 31 to 0 and 30 to 0 at one stroke (`hands/finance.balance.md`). Counted: it ended 8.8 ±1.9 of 100 of its matches on Hard in one turn, by its own fourth, that began with the other side at 24 or more of 40 Capital, 3.2 ±0.3 on Regular; no other deck passes 4. In one match of five it took 20 or more in one turn by then, and less than half of that had stood on the street to be seen (Bull Run's great turn has all of it standing there). The same Attack struck twice or three times: an attack, After Hours, Pump and Dump, with Overdraft for the Cash.
+  Now it holds **one After Hours, one Pump and Dump and one Overdraft** (two each before) and no Day Trader; a second Forced Sale, a second Cheetah, a Night Owl and a Hedgehog came. The great turn is all there and has to be found, and what came in are mostly Traders, which stand where they are seen. No number and no word of a card was touched.
+
+  | Quick Money, of 100 of its matches | Regular: before, after | Hard (60 tries): before, after |
+  |---|---|---|
+  | ends in one turn, by its 4th, from 24 Capital or more | 3.2 ±0.3, **0.4 ±0.1** | 8.8 ±1.9, **4.0 ±1.8** |
+  | takes 20 or more in one turn by its 4th | 19.2 ±0.6, **7.3 ±0.5** | 21.4 ±2.7, **9.0 ±2.5** |
+  | wins | 49.4 ±0.8, 46.2 ±1.1 | 51.2 ±3.3, 52.3 ±4.5 |
+  | against Bull Run | 45 ±2, 42 ±3 | 49 ±7, 52 ±11 |
+  | against Bear Raid | 42 ±2, 42 ±3 | 46 ±7, 60 ±11 |
+  | against Old Money | 52 ±2, 51 ±2 | 61 ±7, 59 ±6 |
+  | against Vulture Fund | 51 ±2, 47 ±3 | 51 ±7, 47 ±11 |
+  | against The Deep End | 56 ±2, 49 ±3 | 49 ±7, 44 ±11 |
+
+  With the site's 240 tries (262 matches before, 426 after) it is the same: ends by the 4th turn 8.8 ±3.4 and **2.2 ±1.5**, 20 or more by then 22.5 ±4.9 and **10.5 ±3.3**, wins 56.8 ±5.9 and 51.9 ±5.5; Bull Run 44 ±7, Bear Raid 45 ±11.
+  Old Money was left as it is: 49 ±2 of 100 on Regular, 50 ±6 on Hard, its five pairings counted alike. The 45 ±10 and 26 ±17 of the first count were few matches.
+- **What is uneven still:** on Hard Quick Money over Old Money, about 60 of 100 as before (59 ±6 with 60 tries, 64 ±14 with 240; 61 ±7 and 72 ±12 with the old list): where Old Money loses there it is dead by its fifth turn, and one or two other cards of its own do not help. On Regular Bear Raid is the strongest deck (56.5 ±2.2) and wins 66 ±5 against The Deep End. Old Money's Golden Goose is played in 30 of 100 times it comes to a hand; it is there for long matches.
+- **Counting a great turn:** ends of matches are rare, and 600 matches say little of them. Turns that take half a life come five times as often and move with them. How it was done, with every list tried, is on the branch `saved/finance-even` (`scripts/table/even/`): each match draws several changes, a fit says what a card is worth for the wins and for the great turn, then the whole list is proved on fresh deals.
 - **The bot's judge is older than the rules it judges.** `src/ai/finance/judge.json` was learned with 1 Cash on the first turn (`FIRST_CASH` is 2). A card that is not in the file looks worthless to the bot, in the hand and on the floor: after a new card run `scripts/table/learn.py play finance` and `fit finance`, and let the new judge play the old one.
 - **Regular blocks by a simple rule on purpose.** This is its weakness against Hard, chosen because it costs all six decks about the same. When it tried every block as Hard does, the decks that attack fell behind, Quick Money to 42 of 100. Hard wins 75 against it.
 - **A change to a deck has to be counted on both levels,** which play the same lists as two different games: a swap that made Hard's table more even put Bear Raid at 61 on Regular. The lists in `DECKS` were picked for both at once.
@@ -84,6 +101,9 @@ The balloons are pictures in `frontend/src/table/games/finance/art/`, drawn by `
 
 - Foreclose in Vulture Fund for its two Crash: 80 of 100 against Old Money, 77 against Bear Raid. No Crash at all is wrong too: 30 against the Deep End.
 - Monopoly with a rent of 2, two copies, to lift Old Money: 62 over all, 76 against Bear Raid. One copy was never counted.
+- Evening Quick Money by one number: After Hours, Pump and Dump, Overdraft or Stock Split for 1 more, or a Ticker that works from the next turn on, leave the great turn as frequent as it was. Fox with 1 Attack less for an order, 2 Debt from Overdraft, a Ticker for 2, or a second Ticker that does nothing: a fifth less.
+- Quick Money with only After Hours and Pump and Dump once: two swaps are enough against the great turn, and Bear Raid then wins 61 ±2 against it on Regular. With a Night Owl for a Fox on top Old Money loses 69 ±8 to it on Hard.
+- Foreclose, Hedgehog or both in Old Money for a Golden Goose, a Dividend or the Piggy Bank: 2 to 6 points more on Regular, and nothing sure against Quick Money on Hard (38 ±4 with any of them, 37 ±4 without), while Bear Raid falls behind it.
 - A second Compound Interest in Bear Raid: it helps on Hard, and on Regular Bear Raid then wins 69 against Old Money.
 - Choosing a list by 45 matches a pairing: three that looked mended fell back by 10 to 25 points on fresh deals. Take 100, and prove the pick on deals it was not picked by.
 - A mood for Regular, its weights a little off in each match: the table no more even over 9,000 matches, and Regular weaker.
