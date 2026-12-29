@@ -191,7 +191,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
         </>
       )}
       {spots.map((s, i) => s.guest ? !clears && <Shade key={`${s.id} ${s.who}${s.ghost ? '~' : ''}`} spot={s} at={at} late={late} /> : <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} carry={going && (s.id === going.best || s.id === going.lost) && !s.ghost ? going : null} patches={s.away ? null : s.where === 'ears' ? leaves : patches[s.who]} />)}
-      {(['foe', 'you'] as const).map((who) => <div key={who} ref={sews[who]} className="cats-patches" style={{ zIndex: who === 'foe' ? Z.foe + 3 : Z.signs - 1 }} />)}
+      {(['foe', 'you'] as const).map((who) => <div key={who} ref={sews[who]} className="cats-patches" data-who={who} style={{ zIndex: who === 'foe' ? Z.foe + 3 : Z.signs - 1 }} />)}
       <div ref={pin} className="cats-patches cats-leaves" style={{ zIndex: Z.gone }} />
       <div className="cats-fx" data-behind="" style={{ zIndex: Z.sill + 1 }} aria-hidden />
       <div className="cats-told" style={{ zIndex: Z.fx }} aria-hidden><Chips chips={counting.chips} at={at} spots={spots} /></div>
@@ -537,7 +537,7 @@ function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
     <>
       {/* It counts the cats that still come, and not those that stay in it to the end. */}
       <div ref={bind('zone:you.library')} className="cats-basket" {...basket} data-say={stays.length ? `${basket['data-say']}\n${stays.map(([key, n]) => `{face:${key} ${n}}`).join('')}` : basket['data-say']} style={{ left: at.basket.x - at.basket.w / 2, top: at.basket.y - at.basket.w * 0.66, width: at.basket.w, height: at.basket.w * 0.7, zIndex: Z.basket }}>
-        <Drawing name={library ? 'basket' : 'basket-empty'} u={at.basket.w / 176} style={{ left: '50%', top: '86%' }} />
+        <Drawing name={comes > 0 ? 'basket' : library ? 'basket-rest' : 'basket-empty'} u={at.basket.w / 176} style={{ left: '50%', top: '86%' }} />
         {comes > 0 && <span className="cats-basket-count">{comes}</span>}
       </div>
       <div className="cats-tools" data-picks={does ? '' : undefined} style={{ ...areaOf(at.tools), zIndex: Z.tools, '--free': `${at.W - at.tools.x - at.tools.w - 24 * s}px` } as CSSProperties}>
