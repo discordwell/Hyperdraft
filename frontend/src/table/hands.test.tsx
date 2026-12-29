@@ -486,6 +486,19 @@ describe('a finger', () => {
     expect([read(), held('bolt')]).toEqual([null, 'drag']);
   });
 
+  // 29, Minecraft on a phone held sideways: read, and then pulled flat to a lane left of the hand, the card stayed, for the finger's first step had opened its neighbour.
+  it('that reads a card and pulls it out flat in a straight line takes it along, though it passes over another', async () => {
+    server.match = page([step(0)], [HIT, ROCK]);
+    await sit();
+    lies(hand(), 0, 200, 390, 110);
+    document.elementFromPoint = (x, y) => (y < 200 ? table() : el(x < 110 ? 'bolt' : 'rock'));
+    point('pointerdown', el('bolt'), 30, 300, 'touch');
+    await later(600);
+    expect(read()).toBe('Bolt');
+    [[100, 276], [165, 252], [230, 228], [310, 198], [340, 186]].forEach(([x, y]) => point('pointermove', window, x, y, 'touch'));
+    expect([read(), held('bolt'), held('rock')]).toEqual([null, 'drag', undefined]);
+  });
+
   // 27, the draft: their enchantment lay under the place of the fight, and a tap on it told nothing; nor did one on a tag. Only a finger that stayed was told.
   it('that taps what it can do nothing with is told what one that rests there is told', async () => {
     plays({ Board: () => <><Small /><p className="over" /><i className="tag" data-say="All out: attack with everything">All out</i></> });
