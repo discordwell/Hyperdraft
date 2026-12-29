@@ -233,7 +233,7 @@ function Office({ who, seen }: { who: 'you' | 'foe'; seen: Scp }) {
     <div className="scp-office" data-done={open ? undefined : ''}>
       <Painting art="scp/core/red-team-the-veil.png" width={270} focus="50% 50%" />
       {!!maybe?.length && <span className="scp-office-maybe" data-own-touch="" data-say={SAYS.maybe(maybe.map((m) => m.name))}>{maybe.map((m, i) => <Painting key={i} art={m.art} width={80} alt={m.name} />)}<b>?</b></span>}
-      {who === 'foe' && !open && !board.ended && !board.run && <span className="scp-office-shut" data-own-touch="" data-say={SAYS.office(side.hand_size, false)}><Sign is="ladder" not /></span>}
+      {who === 'foe' && !open && (!table.ended || table.lookingBack) && !board.run && <span className="scp-office-shut" data-own-touch="" data-say={SAYS.office(side.hand_size, false)}><Sign is="ladder" not /></span>}
       {who === 'foe' && (
         <span ref={fan} className="scp-office-cards" data-their-hand="" data-takes={takes && standsMs > RAISES_MS ? '' : undefined}>
           {up.map((id, i) => <Thing key={id} id={id} className="scp-office-card" data-own-way="" data-back={id === back ? '' : undefined} style={{ '--i': i } as CSSProperties}><Painting art={board.cards[id]?.art} width={80} />{id === back && <span className="scp-came-back" data-say={SAYS.cameBack}><Sign is="hand" /></span>}</Thing>)}
