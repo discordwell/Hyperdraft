@@ -5,16 +5,17 @@ import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import type { Beat } from '../../types';
 import { hasStruck } from './cast';
+import { falls } from './defeat';
 import { flames, paints } from './element';
 import { lifeAt } from './Field';
 import { chips, dust, jolt } from './grit';
 import { flat } from './layout';
 import { panOf, useCourt } from './Slab';
 import { STONE } from './stone';
-import { great } from './towers';
+import { finishes, great } from './towers';
 import { SIDES, type DuelBoard, type Side } from './types';
 
-export interface Burning { what?: string; card?: string; who?: Side; n?: number; /** It goes to both lives. */ both?: boolean; /** It is life that comes. */ good?: boolean }
+export interface Burning { what?: string; card?: string; who?: Side; n?: number; /** It goes to both lives. */ both?: boolean; /** It is life that comes. */ good?: boolean; /** Whose life ends with it. */ loser?: Side }
 
 /** How hard so much of a life lands, 0 to 1: 500 is a knock, 2000 is as heavy as the greatest attack. */
 export const heat = (n: number): number => Math.min(1, 0.12 + n / 2300);
@@ -158,6 +159,13 @@ export function Burns() {
     const ms = table.beatMs, gathers = ms * GATHERS, sides = on.both ? SIDES : [on.who!];
     say(on.good ? 'give' : 'flies', { after: (gathers / 1000) * 0.6, gain: on.good ? -5 : (hard - 1) * 7, pan: panOf(court, from.x) });
     if (still()) return;
+    if (on.loser) { // whoever wins by a card has won no less: the night, the card as large as the court, and the loser who breaks
+      const { loser } = on, life = lifeAt(court, loser), way = loser === 'foe' ? -1 : 1, whole = ms + 620;
+      falls(court, table.page?.decks[loser].id ?? '', loser, life, ms);
+      finishes(card, null, { ...from, w: 120 * court.s }, life, way, ms, whole);
+      say('nears', { after: Math.max(0, ms / 1000 - 0.62) });
+      say('last', { after: ms / 1000, pan: way * -0.3 });
+    }
     const comets = sides.map((side) => comet(from, lifeAt(court, side), (on.good ? 22 : 18 + 50 * hard) * u, ms, hot));
     if (drawn && typeof drawn.animate === 'function') { // it rears up, and is thrown back by what leaves it
       const life = lifeAt(court, sides[0]), long = Math.hypot(life.x - from.x, life.y - from.y) || 1, way = (px: number) => (sides.length > 1 ? `0 ${px}px` : `${((life.x - from.x) / long) * px}px ${((life.y - from.y) / long) * px}px`), k = (10 + 16 * hard) * u;

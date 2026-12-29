@@ -76,6 +76,19 @@ it('who is felled by the blow back falls in the same moment, and what is gone wi
   expect(ends.at(-1)!.last).toBe(true); // whom nothing wakes falls for good, and that stays a moment of its own
 });
 
+// 29: a full board of theirs was fifteen to twenty seconds of watching, and the sixth blow took as long as the first.
+it('blow after blow of theirs is told in less from the third on, and a heavy one, one that kills and the first two keep their time', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f'], board = (health: number) => { const b = stand({}, { hills: ids }); return { ...b, you: { ...b.you, health } }; };
+  const row = (much: number, more: Told[] = []) => {
+    const steps = [step(board(20), 'foe', []), ...ids.map((id, i) => step(board(18 - i * 2), 'foe', [{ is: 'strike', id, target: 'you', n: i === 5 ? much : 2 }, { is: 'player', side: 'you', n: i === 5 ? much : 2, left: 18 - i * 2 }, ...(i === 5 ? more : [])], { n: i + 1, source: id }))] as Step[];
+    return ids.map((_, i) => { const { before, stands, beats } = lasts(steps, i + 1); return before + stands + beats.reduce((x, y) => x + y, 0); });
+  };
+  const light = row(2);
+  expect(light[5]).toBeLessThan(light[0] * 0.6);
+  expect([light[2] < light[1], light[3] < light[2], light[1] > light[0] * 0.85]).toEqual([true, true, true]);
+  for (const kept of [row(6), row(2, [dies('t1')])]) expect(kept[5]).toBeGreaterThan(light[5] * 1.4);
+});
+
 // 29: what fell on you was heard within 1.2 dB over a whole match, one health lost or five.
 it('what falls on you is heard by how much it takes', () => {
   const heard = (n: number) => told(stand({}, { hills: ['m'] }), [{ is: 'strike', id: 'm', target: 'you', n }, { is: 'player', side: 'you', n, left: 20 - n }], { by: 'foe' })[1].heard;

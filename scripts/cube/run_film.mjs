@@ -59,9 +59,9 @@ if (what === 'build') {
   mark('the press on Play'); await press(page.locator('.dr-foe .dr-go')); await page.waitForURL(/\/play\//, { timeout: 30000 }); await page.waitForSelector('.t-play'); await wait(5000)
 }
 if (what === 'spoils') {
-  const cards = page.locator('.dr-pack-card')
+  const cards = page.locator(touch ? '.dr-tile' : '.dr-pack-card');
   if (!touch) { mark('the pointer rests on the sign'); await go(page.locator('.dr-first .dr-sign')); await wait(1200); mark('the pointer goes over the cards'); for (const i of [0, 5, 9]) { await go(cards.nth(i)); await wait(700) } }
-  mark('one taken up'); await press(cards.nth(3)); await wait(1200); if (touch) { const h = page.locator('.dr-pack-card').nth(3); await press(h); await wait(900) }
+  mark('one taken up'); await press(cards.nth(3)); await wait(1200); if (touch) { await press(cards.nth(3)); await wait(900) }
   mark('another'); await press(cards.nth(1)); await wait(1200); if (touch) { await press(cards.nth(1)); await wait(900) }
   mark('the press on Take it'); await press(page.locator('.dr-mine .dr-go').last()); await wait(3500)
 }

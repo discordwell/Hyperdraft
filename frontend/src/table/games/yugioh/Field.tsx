@@ -414,8 +414,21 @@ function Pad({ way, at, card, wide, loose, half }: { way: Way; at: Block; card: 
   return <Place name={way} exact={way === 'set'} label={WAYS[way].label} {...own}>{top}</Place>;
 }
 
-function PadsOf({ pads, card }: { pads: Pads; card: Card }) {
-  const court = useCourt(), { board } = usePlay<DuelBoard>(), { side, row, ways, slots } = pads, monsters = row === 'monsters';
+/** With what it will stand there, once all that raises it does: the place said 1600 as the card does, and it landed as 1900 (29 December 2026). */
+function useRaised(card: Card): Card {
+  const { table, hold } = usePlay<DuelBoard>(), id = hold?.source, [then, seen] = useState<{ id: string; n: number | undefined; atk?: unknown } | null>(null), n = table.step?.n;
+  const lands = card.kind === 'monster' ? table.moves.find((m) => m.source === id && m.why_not === null && m.placement === 'atk') : undefined;
+  useEffect(() => {
+    if (!lands || !id) return;
+    let live = true;
+    void table.look(lands).then((look) => { if (live && look.ok) seen({ id, n, atk: (look.board as DuelBoard).cards[id]?.atk }); });
+    return () => { live = false; };
+  }, [lands?.id, n]); // eslint-disable-line react-hooks/exhaustive-deps
+  return then && then.id === id && then.n === n && typeof then.atk === 'number' ? { ...card, atk: then.atk } : card;
+}
+
+function PadsOf({ pads, card: printed }: { pads: Pads; card: Card }) {
+  const court = useCourt(), card = useRaised(printed), { board } = usePlay<DuelBoard>(), { side, row, ways, slots } = pads, monsters = row === 'monsters';
   const mid = monsters ? court.monster(side, 0, NOBODY, 'atk', 0) : court.back(side, 0, NOBODY, true), pits = slots && court.pits(side, row, board[side][row]);
   // Without a hollow for each they lie over the row: on a phone always. A spell is played straight above your hand, and laid face-down beside that.
   const over = (way: Way, i: number): [x: number, w: number] => (monsters

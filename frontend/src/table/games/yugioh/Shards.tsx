@@ -154,11 +154,11 @@ function burnsOut(from: DOMRect, to: { x: number; y: number; w: number }, art: s
 const COMES_OUT = 240, KNOWN = 360, FALLS_IN = 260;
 
 /** A card that they lose comes out of their hand, turns over before everybody, and falls onto their graveyard. */
-function losesOne(from: DOMRect, to: { x: number; y: number; w: number }, pile: DOMRect, art: string | undefined, tone: Tone) {
+function losesOne(from: DOMRect, to: { x: number; y: number; w: number }, pile: DOMRect, art: string | undefined, tone: Tone, back: Side = 'foe') {
   const court = document.querySelector('.yg-court'), base = court?.getBoundingClientRect(), painting = art ? paintingOf(art) : null, w = Math.round(to.w), h = Math.round(to.w * 1.28), on = document.createElement('canvas'), pen = (Object.assign(on, { width: w, height: h, className: 'yg-burning' }), on.getContext('2d'));
   if (!court || !base || !pen || still()) return;
   const stone = (of: Tone) => { pen.fillStyle = (STONE[of] ?? STONE.foe)[of === 'foe' ? 1 : 0]; pen.fillRect(0, 0, w, h); }, ms = COMES_OUT + KNOWN + FALLS_IN, at = (r: DOMRect) => ({ x: r.left + r.width / 2 - base.left - to.x, y: r.top + r.height / 2 - base.top - to.y }), a = at(from), b = at(pile);
-  stone('foe');
+  stone(back);
   Object.assign(on.style, { left: `${to.x - w / 2}px`, top: `${to.y - h / 2}px` });
   court.append(on);
   const goes = on.animate([
@@ -318,6 +318,13 @@ export function Shards() {
     const r = lost && (last ?? (hand && new DOMRect(court.phone ? hand.left : hand.right - hand.height * 0.78, hand.top, hand.height * 0.78, hand.height))), pile = document.querySelector('.yg-pile[data-of=grave][data-side=foe]')?.getBoundingClientRect(), w = (court.phone ? 190 : 210) * court.s;
     if (r && r.width && pile?.width) losesOne(r, { x: court.W / 2 + (court.phone ? 0 : court.W * 0.2), y: Math.max(w * 0.7, court.project(0, 0, court.life.foe.z)[1]), w }, pile, board.cards[lost]?.art, toneOf(board.cards[lost], 'foe'));
   }, [lost && `${table.coming?.n}.${table.beats.length}`]); // eslint-disable-line react-hooks/exhaustive-deps
+  const milled = now?.what === 'mill' && now.card ? now.card : null;
+  useLayoutEffect(() => { // off the top of a deck: turned up beside it, the second a little further on, and down on to the graveyard
+    if (!milled) return;
+    const side = now!.who ?? 'you', r = document.querySelector(`.yg-deck[data-side=${side}]`)?.getBoundingClientRect(), pile = document.querySelector(`.yg-pile[data-of=grave][data-side=${side}]`)?.getBoundingClientRect(), base = document.querySelector('.yg-court')?.getBoundingClientRect();
+    const nth = (table.beats as readonly { what?: string }[]).filter((b) => b.what === 'mill').length - 1, w = 118 * court.s * (court.phone ? 1.9 : court.short ? 1.7 : 1.25);
+    if (r?.width && pile?.width && base) losesOne(r, { x: Math.min(court.W - w * 0.6, r.left - base.left - w * 0.75) - (1 - (nth % 2)) * w * 1.08, y: Math.max(w * 0.7, Math.min(court.H - w * 0.7, r.top - base.top + r.height / 2)), w }, pile, board.cards[milled]?.art, toneOf(board.cards[milled], side), side);
+  }, [milled && `${table.coming?.n}.${table.beats.length}`]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const over = document.querySelector('.t-moving');
     if (!over || still() || typeof MutationObserver === 'undefined') return;
