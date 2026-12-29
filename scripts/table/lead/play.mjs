@@ -404,8 +404,9 @@ if (!FILM && !process.env.MATCH && looksAt) {
 
 /** A game that holds its first hand out to be read waits for a press (Depths; decided by the coordinator for all games, 29 December 2026). */
 const reads = async () => {
-  if (game !== 'depths') return
-  const go = page.locator('.dp-first-go')
+  // Yu-Gi-Oh!'s hand lies there to be read (`data-reads-first`) until somebody presses; Depths has a button of its own for it.
+  if (!['depths', 'yugioh'].includes(game)) return
+  const go = page.locator(game === 'depths' ? '.dp-first-go' : '.t-play:has([data-reads-first]) .t-controls .t-end')
   for (let i = 0; i < 10 && !await go.count(); i++) await wait(200)
   if (!await go.count()) return
   await wait(2200); await shot(`play-${game}-${size}-first-hand`); reel?.mark('the first hand has been read'); await (touch ? go.tap() : go.click()).catch(() => {}); await wait(400)
