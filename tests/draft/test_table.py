@@ -423,3 +423,12 @@ def test_a_fight_names_what_on_their_table_can_still_change_it():
         t = Table(s.their_turn("Soul Warden"))
         return [t.board["cards"][i]["name"] for i in t.board["combat"]["result"].get("answers", [])]
     assert told(2) == ["Jarad, Golgari Lich Lord"] and told(0) == [], "what it costs has to be there"
+
+
+# Reported by a player, 2026-12-29: the sign on a creature he had taken over said that it goes back when the turn ends "or when the card that holds it leaves", and not which.
+def test_a_borrowed_creature_says_until_when():
+    def lent(card: str, *at: str) -> Any:
+        s = Scene(hand=[card], theirs=["Soul Warden"], colours="UR").cast(card, *at)
+        t = Table(s if at else s.pick("Soul Warden"))
+        return t.board["cards"][t.named("Soul Warden")].get("lent")
+    assert lent("Claim the Firstborn", "Soul Warden") == "end" and lent("Sower of Temptation") == "Sower of Temptation"

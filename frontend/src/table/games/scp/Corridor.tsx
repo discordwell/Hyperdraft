@@ -16,6 +16,7 @@ import { known, placeName, placeNumber, priceIn, sideOf, type Card, type Run, ty
 import { useCarry } from './useCarry';
 import { Uses } from './Uses';
 import { useWaits } from './Waits';
+import { wayIn } from './camera';
 import { givesTo, part, shake } from './tempo';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
@@ -121,12 +122,20 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   const thieves = sideOf(board, 'thieves'), guards = sideOf(board, 'guards'), mine = guards === 'you';
   const door = run.door ? board.cards[run.door] : undefined, shut = !!door?.shut, last = run.door === null;
   const cell = run.office ? board.office : board.cells[placeNumber(run.place) - 1];
+  // Nothing is done to a door before one stands before it: the guards saw theirs broken while the corridor was still coming (2026-12-29).
+  const [stands, setStands] = useState(() => still() || table.lookingBack || !table.beat);
+  useEffect(() => {
+    if (stands) return;
+    const timer = setTimeout(() => setStands(true), wayIn(s, placeNumber(run.place)).ms + 60);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // What was done to this door stays done while the rest of the step is told: its picture would else begin again, or the door shut.
-  const did = [...table.beats].reverse().find((b) => run.door !== null && b.card === run.door && (b.kind === 'break' || b.kind === 'way'));
+  const did = [...(stands ? table.beats : [])].reverse().find((b) => run.door !== null && b.card === run.door && (b.kind === 'break' || b.kind === 'way'));
   const actor = did?.by_crew as string | undefined, pace = useRef({ did, k: 1 });
   if (did && pace.current.did !== did) pace.current = { did, k: part(table.beatMs, 'blow') };
   const act = actor ? whoIs(board.cards[actor]?.art ?? '') ?? 'lock' : undefined; // how this one gets past a door (`Blow`)
-  const passing = isThrough(table.beats, run.door, (crew) => whoIs(board.cards[crew]?.art ?? '') === 'redline'), heat = run.office ? run.heat : cell?.heat ?? 0;
+  const passing = stands && isThrough(table.beats, run.door, (crew) => whoIs(board.cards[crew]?.art ?? '') === 'redline'), heat = run.office ? run.heat : cell?.heat ?? 0;
   const ways = table.moves.filter((m) => ORDER.includes(m.kind)).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || (priceIn(a.label) ?? 0) - (priceIn(b.label) ?? 0));
   const byCrew = (id: string) => ways.find((m) => m.source === id && m.why_not === null);
   const people = [board[thieves].boss, ...board[thieves].table].filter((id) => board.cards[id] && personOf(board.cards[id].art));
