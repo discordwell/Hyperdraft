@@ -5,7 +5,8 @@
     python scripts/school/road/play.py RUN --ways none,other --page other=scripts/school/road/pages/other.md     (a page somebody else has written)
 
 ``none`` begins every run as a newcomer. ``review`` keeps a page of beliefs, and goes back over each run before it writes there. Any other
-way is the name of a page (``--page``) that its learners are given before every run; ``pages/other.md`` is one that is of no use to them. Every run
+way is the name of a page (``--page``) that its learners are given before every run; ``pages/other.md`` is one that is of no use to them. With an empty page
+(``--page again=/dev/null``) they are a second group of newcomers: how far it lies from ``none`` is what chance alone does. Every run
 is one headless ``claude`` with nothing of its owner's (``../play.py``): what it knows of the game stands in the order it is given and on
 the game's page. The same command again goes on where it stood, also in the middle of a run. Then: ``node scripts/school/road/measure.ts RUN``.
 """
@@ -45,6 +46,8 @@ def the_page(way: str, folder: Path, k: int) -> str:
     if way == "none":
         return ""
     if way != "review":
+        if not (folder / "0.page.md").read_text().strip():
+            return ""
         return f"\n# A page\n\nSomebody who plays card games wrote this for whoever sits down to play.\n\n{(folder / '0.page.md').read_text().strip()}\n"
     if k == 1:
         return "\n# Your page\n\nYou will play many runs of this game. After each you go back over it and keep one page, and that page is all you will have when you begin the next. It is still empty.\n"
