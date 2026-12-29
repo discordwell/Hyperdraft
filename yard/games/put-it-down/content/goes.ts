@@ -22,11 +22,13 @@ const told = (kinds: readonly string[], text: string): What[] => kinds.flatMap((
 /** What stands in the sentences besides, and the verbs do not say. */
 const MAKES: Readonly<Record<string, (u: Any) => What | null>> = {
   sing: () => "seat", push: () => "push", racket: () => "noise", chorus: (u) => (u.per === "music" ? "noise" : null),
-  carry: (u) => (u.e === 0 ? "his" : null), straps: () => "his", worn: () => "his", his: () => "his", tied: () => "his", calm: () => "his", brings: () => "rolls",
+  carry: (u) => (u.e === 0 ? "his" : null), straps: () => "his", worn: () => "his", his: () => "his", tied: () => "his", calm: () => "his", brings: () => "rolls", seats: () => "seat",
 };
 const COUNTS: ReadonlySet<string> = new Set<Count>(["swing", "crate", "music", "rung"]);
-const READS: Readonly<Record<string, (u: Any) => readonly What[]>> = {
+const READS: Readonly<Record<string, (u: Any, text: string) => readonly What[]>> = {
   chorus: (u) => (COUNTS.has(u.per ?? "") ? [u.per as Count] : []), hit: () => ["crate"], seat: () => ["seat"], inside: () => ["seat"], one: () => ["his"], heft: () => ["his"],
+  // Where it takes a crate that stands there already, and brings none of its own.
+  prop: (_, text) => (/crate that stands/.test(text) ? ["rolls"] : []),
   beats: () => ["noise"], spare: () => ["rung"], rides: () => ["rolls", "push"],
 };
 
@@ -39,7 +41,7 @@ function waysOf(x: Asked): Ways {
   const each = uses.map((u) => ({ u, text: words.words([u]) }));
   const ways: Ways = {
     makes: new Set(["card" in x ? makes(x.card, x.tier) : [], ...each.map(({ u, text }) => [...told(words.makes([u]), text), ...((w) => (w == null ? [] : [w]))(MAKES[u.v]?.(u))])].flat()),
-    reads: new Set(each.flatMap(({ u, text }) => [...told(words.reads([u]), text), ...(READS[u.v]?.(u) ?? [])])),
+    reads: new Set(each.flatMap(({ u, text }) => [...told(words.reads([u]), text), ...(READS[u.v]?.(u, text) ?? [])])),
     // It counts the keys of the deck, or speaks of a kind of them: none of them is worth saying too.
     names: each.some(({ text }) => /in your deck|\bkeys? (?:that|break)\b/.test(text)),
   };
