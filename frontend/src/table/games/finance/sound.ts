@@ -209,6 +209,7 @@ export default {
   music: () => import('./music'),
   room: (at) => (at.page === 'match' ? weather(rateOf(at.board)) : at.page === 'end' && at.won === false ? ['street', 'rain'] : ['street']),
   hears({ is, step, steps, beat, before, after, usual, theirs, told = theirs }) {
+    if (before.phase === 'deal' && after.phase !== 'deal' && usual.some((cue) => cue.voice === 'draw')) return usual.filter((cue) => cue.voice !== 'draw'); // it is heard as it comes, after the first hand has gone down (`Kept`)
     const nth = told && steps ? nthIn(step, steps) : 0;
     const card = step.source ? (after.cards[step.source] ?? before.cards[step.source]) as Card | undefined : undefined;
     if (is === 'move') {
