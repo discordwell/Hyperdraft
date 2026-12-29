@@ -6,7 +6,7 @@ import { fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
 import { Asked } from './Asked';
-import { burning, forget, quickness, sideOf } from './beat';
+import { PASSES_MS, burning, forget, quickness, sideOf } from './beat';
 import { Chooses } from './Chooses';
 import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
@@ -125,7 +125,8 @@ function On({ board }: { board: KinBoard }) {
       <Piles who="foe" />
       <Piles who="you" />
       {SIDES.map((who) => <Matches key={who} who={who} board={board} />)}
-      <Hand className="kin-hand" fan={9} aside={board.deciding === 'take'} alike={({ id }) => board.cards[id]?.name ?? null}>{({ id }) => <InHand id={id} board={board} />}</Hand>
+      <Passes board={board} />
+      <Hand className={`kin-hand${new Set((board.you.hand ?? []).map((id) => board.cards[id]?.name)).size > 9 ? ' kin-long' : ''}`} fan={9} aside={board.deciding === 'take'} alike={({ id }) => board.cards[id]?.name ?? null}>{({ id }) => <InHand id={id} board={board} />}</Hand>
       <Tools />
       {SIDES.map((who) => !board[who].candles && <Night key={who} who={who} />)}
       <Asked board={board} />
@@ -226,6 +227,24 @@ function Piles({ who }: { who: Who }) {
       <Pile of={`${who}.used`} label={`${whose} used cards`} says={`What ${who === 'you' ? 'you' : 'they'} have fed or played lies here.`} className={`kin-used ${top ? '' : 'kin-none'}`}>{top && <Slip id={top.id} card={board.cards[top.id]} size="tiny" />}</Pile>
     </div>
   );
+}
+
+/** The turn is a match: it is thrown over the table to whoever's it is now, catches fire on its way, and lies there. Their turn began with nothing to be seen (2026-12-29). */
+function Passes({ board: { turn_of: turn } }: { board: KinBoard }) {
+  const { el, table: { lookingBack, over } } = usePlay<KinBoard>(), was = useRef(turn), own = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const from = was.current, me = own.current;
+    was.current = turn;
+    if (!me || !turn || !from || from === turn || lookingBack || over || still()) return;
+    const room = me.parentElement!.getBoundingClientRect(), lies = el(`kin:matches:${turn}`), [a, b] = [from, turn].map((w) => el(`kin:matches:${w}`)?.getBoundingClientRect());
+    if (!a?.width || !b?.width) return;
+    const mid = (r: DOMRect) => ({ x: r.left + r.width / 2 - room.left, y: r.top + r.height / 2 - room.top }), [s, e] = [mid(a), mid(b)], d = turn === 'foe' ? -1 : 1; // its head goes first
+    const at = (t: number, turns: number, wide: number) => ({ transform: `translate(${(s.x + (e.x - s.x) * t).toFixed(1)}px, ${(s.y + (e.y - s.y) * t - Math.sin(Math.PI * t) * Math.min(230, room.width * 0.2)).toFixed(1)}px) rotate(${-d * turns}deg) scale(${(d * wide).toFixed(2)}, ${wide})`, offset: t });
+    me.animate([{ ...at(0, 13, 1), opacity: 1 }, at(0.25, -70, 1.25), at(0.5, -190, 1.4), at(0.75, -300, 1.2), { ...at(1, -347, a.width ? b.width / a.width : 1), opacity: 1 }], { duration: PASSES_MS, easing: 'cubic-bezier(.35, .1, .6, 1)' });
+    me.querySelector('i')?.animate([{ opacity: 0, scale: '.2' }, { opacity: 0, scale: '.2', offset: 0.22 }, { opacity: 1, scale: '1.5', offset: 0.36 }, { opacity: 1, scale: '1', offset: 0.9 }, { opacity: 0, scale: '.3' }], { duration: PASSES_MS });
+    lies?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: PASSES_MS - 16 });
+  }, [turn]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <span ref={own} className="kin-passes" aria-hidden><Match /><i><Flame /></i></span>;
 }
 
 const FALLS_MS = 300;

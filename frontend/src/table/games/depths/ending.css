@@ -5,7 +5,7 @@
 .dp-end-flank { filter: drop-shadow(0 calc(-6px * var(--k)) calc(26px * var(--k)) rgb(2 18 26 / .6)); }
 /* Painted on: her seams, rivets and rust go through the letters. */
 .dp-end h2.dp-end-words { box-sizing: border-box; display: flex; align-items: center; padding: calc(56px * var(--k)) 0 calc(134px * var(--k)) calc(50% - min(50vw, 864px) + 92px * var(--k)); color: transparent; background-image: linear-gradient(rgb(248 243 226 / .9), rgb(240 233 211 / .85)), url('./paint/flank.webp'); -webkit-background-clip: text; background-clip: text; font-family: var(--dp-face); font-size: calc(232px * var(--k) * min(1, 7.200 / var(--n))); font-weight: 400; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
-.dp-end-side { position: absolute; left: calc(50% - min(50vw, 864px) + 880px * var(--k)); right: calc(50% - min(50vw, 864px) + 60px); top: calc(74px * var(--k)); height: calc(268px * var(--k)); display: flex; flex-direction: column; justify-content: center; gap: calc(16px * var(--k)); }
+.dp-end-side { position: absolute; left: calc(50% - min(50vw, 864px) + 880px * var(--k)); right: calc(50% - min(50vw, 864px) + 60px); top: calc(74px * var(--k)); height: calc(268px * var(--k)); display: flex; flex-direction: column; justify-content: center; gap: calc(12px * var(--k)); }
 .dp-end-why { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6px * var(--k)) calc(20px * var(--k)); text-wrap: balance; }
 .dp-end-why p:not(.dp-end-told) { flex: 1; min-width: 7em; font-size: calc(38px * var(--k)); }
 .dp-end-told { flex-basis: 100%; font-size: calc(24px * var(--k)); }
@@ -13,6 +13,16 @@
 .dp-end-mark { flex: none; height: calc(82px * var(--k)); max-width: calc(240px * var(--k)); background: var(--of) center / contain no-repeat, var(--paint); background-blend-mode: luminosity; filter: brightness(1.45); mask: var(--of) center / contain no-repeat; -webkit-mask: var(--of) center / contain no-repeat; }
 .dp-end-mark[data-theirs] { scale: -1 1; }
 .dp-end-card { --t-card-w: calc(100px * var(--k)); flex: none; width: calc(100px * var(--k)); }
+/* The hull of both Flagships from turn to turn (Story.tsx): brushed on, one in the ivory of the letters, theirs in the red of her keel. */
+.dp-story { position: relative; width: min(100%, calc(560px * var(--k))); --ink-you: var(--paint); --ink-foe: #ef7355; }
+.dp-story svg { display: block; width: 100%; height: auto; overflow: visible; }
+.dp-story-line { fill: none; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; } .dp-story-line[data-side=you] { stroke: var(--ink-you); } .dp-story-line[data-side=foe] { stroke: var(--ink-foe); }
+.dp-story-floor, .dp-story-round { fill: none; stroke: rgb(239 233 211 / .38); stroke-width: 2; }
+.dp-story > :is(.dp-story-blow, .dp-story-left) { position: absolute; translate: -50% -50%; font: 400 max(17px, 30px * var(--k))/1 var(--dp-face); letter-spacing: 0; }
+.dp-story > [data-side=you] { color: var(--ink-you); } .dp-story > [data-side=foe] { color: var(--ink-foe); }
+.dp-story-blow { min-width: 0; min-height: 0; margin-left: calc(30px * var(--k)); padding: 7px 8px; border: 0; border-radius: 4px; background: none; cursor: pointer; text-shadow: 0 0 5px #17262c, 0 1px 3px #17262c, 0 0 2px #17262c; }
+.dp-story-blow:hover { filter: brightness(1.25); }
+.dp-story > .dp-story-left { left: calc(100% - 24px * var(--k)); }
 .dp-end-ways { display: flex; flex-wrap: wrap; align-items: center; gap: calc(10px * var(--k)) calc(18px * var(--k)); }
 .dp-end button { text-transform: inherit; }
 /* The builder's plate: brass, with a screw in each corner. */

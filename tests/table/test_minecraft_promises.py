@@ -84,6 +84,14 @@ def test_who_is_painted_as_open_in_a_lane_is_who_can_be_struck_there(beside, tur
     assert s.seen()["you"]["open"] == s.do("end").can("strike their Zombie > you") == struck
 
 
+# 29: the sign under the red moon said for two rounds, and to both sides, that monsters act in the turn they come; one spent a turn on it and it could not strike.
+def test_the_red_moon_promises_a_quick_monster_only_in_the_turn_that_has_it():
+    for steps, promised in (("play Blood Moon", True), ("play Blood Moon; end", False), ("play Blood Moon; end; end", False)):
+        s = Scene(hand="Blood Moon, Zombie", mats="4w4s4i4r").do(steps)
+        clock = s.seen()["clock"]
+        assert (clock["blood_moon"], clock["rush"]) == (True, promised), steps
+
+
 # A promise of 22: the heart says whether they wake when it is empty, and who keeps them from it.
 @pytest.mark.parametrize("inside", ["Zombie", "Sleep-Stealer"])
 def test_the_heart_says_whether_they_wake_at_0(inside):

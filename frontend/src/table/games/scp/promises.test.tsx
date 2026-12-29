@@ -23,7 +23,7 @@ import { beat as sentBeat, lands, leaves } from './sent-ways';
 import { Story } from './Story';
 import { Suspects, Taken } from './Suspects';
 import { Torn } from './Torn';
-import type { Card, Scp } from './types';
+import type { Card, Cell, Scp } from './types';
 import { useCarry } from './useCarry';
 import { useLeaving } from './useLeaving';
 import { usesOf } from './Uses';
@@ -123,6 +123,14 @@ it('what is looked at, what goes back and what is wrecked is seen', () => {
   expect([['k', 'x2'], ['x1', 'x2']].map((was) => told(doors(...was), doors('x2'), { what: 'wreck', card: 'k' })[0].beat.targets)).toEqual([['k'], ['x1']]);
   const inside = board([], { run: { place: 'cell/1' } }), opened = (...more: object[]) => sentBeat(OPEN, inside, step(board([]), [OPEN, { what: 'steal', worth: 2 }, ...more], { by: 'foe', kind: 'run' }))!;
   expect([opened().holds, (opened({ what: 'draw', side: 'you', n: 1 }).holds as number) < 1]).toEqual([undefined, true]);
+});
+
+// 29: a card that breaks in was held over the door of a cell; what lies there is unsure in a preview, the page threw, and the card was lost out of the hand.
+it('a break-in whose outcome is unsure has a stake all the same', () => {
+  const unsure = { unsure: true } as never, at = { ...cell(1, 'k'), takes: { burns: [0, 2], money: [0, 1] }, lies: [] } as unknown as Cell;
+  const then = board([], { run: { place: 'cell/1', takes: { burns: [0, 3], money: unsure }, lies: unsure } });
+  expect(stakeOf(at, board(['a']), false, then)).toEqual({ burns: [0, 3], money: [0, 0], hand: 0 });
+  expect(stakeOf({ ...at, lies: unsure }, board(['a']), false).money).toEqual([0, 0]);
 });
 
 // What the guards lay stays hidden: neither how long it is on its way nor when the next move begins may tell a monster, a lie and a door from one another.
