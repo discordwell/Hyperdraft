@@ -41,9 +41,9 @@ LANDS = {
     "moonback": dict(act=3, sky=("a3.skies", 0), floor=("a3a.floors", 0), near=270, far=120, mist=(.04, .14), foot=22, small=(0, 1, 2), big=(3,), moons=[(330, 226, .86)], orb="world"),
     "frozen": dict(act=3, sky=("a3.skies", 1), floor=("a3a.floors", 1), near=280, far=236, mist=(.05, .16), foot=20, lift=12, out=[(992, 366, 1138, 468), (1000, 468, 1036, 545)], small=(4, 5, 6), big=(7,), says=dict(snow=True)),
     "trestle": dict(act=3, sky=("a3.skies", 2), floor=("a3b.floors", 0), near=296, far=190, mist=(.05, .26), small=(8, 9, 10), big=(11,), track=3, embers=True, out=[(554, 112, 574, 148), (957, 88, 975, 104), (956, 134, 981, 170), (1474, 63, 1496, 112), (759, 400, 777, 430), (1136, 390, 1168, 459)], says=dict(bare=True)),
-    "rim": dict(act=3, sky=("a3b.skies", 0), floor=("a3b.floors", 1), near=170, far=110, mist=(.04, .16), small=(12, 13, 14), big=(15,)),
+    "rim": dict(act=3, sky=("a3b.skies", 0), floor=("a3b.floors", 1), near=190, far=110, mist=(.04, .16), foot=12, lift=30, small=(12, 13, 14), big=(15,)),
     "house": dict(act=3, sky=("a3b.skies", 1), floor=("a3c.floors", 0), near=296, far=170, mist=(.08, .30), small=(16, 17, 18), big=(19,), moons=[(330, 262, .8)], says=dict(bare=True)),
-    "flies": dict(act=3, sky=("a3b.skies", 2), floor=("a3c.floors", 1), near=300, far=290, mist=(.04, .34), small=(20, 21, 22), big=(23,), says=dict(bare=True)),
+    "flies": dict(act=3, sky=("a3b.skies", 2), floor=("a3c.floors", 1), near=330, far=230, mist=(.04, .40), whole=True, out=[(x - 20, 794, x + 20, 917) for x in (145, 400, 576, 943, 1242, 1542)], small=(20, 21, 22), big=(23,), says=dict(tall=True, bare=True)),
 }
 # The paintings of what lies about on an act's ground, and of what its fights have in their names: columns, rows, and the cells' names.
 GROUND = {act: (f"a{act}.ground", 6, 4) for act in (1, 2, 3)}

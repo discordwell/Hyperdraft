@@ -26,6 +26,9 @@ const BOSS = {
   a2_town: "models",
   a2_furnace: "leftovers",
   a2_copies: "casts",
+  a3_devil: "rim",
+  a3_devil_table: "house",
+  a3_devil_moon: "flies",
 } as const satisfies Readonly<Record<string, string>>;
 
 /**
@@ -39,6 +42,12 @@ const NAMED = {
   a1_paint: "rodeo",
   a1_gap: "torn",
   a1_notice: "farm",
+  a2_slag: "slag",
+  a2_cold: "ice",
+  a2_table: "roundhouse",
+  a2_wire: "haywire",
+  a2_band: "bandstand",
+  a2_committee: "meeting",
 } as const satisfies Readonly<Record<string, string>>;
 
 export type LandId = (typeof ROAD)[ActNo][number]["land"] | (typeof BOSS)[keyof typeof BOSS];
@@ -94,6 +103,9 @@ export const PLATES: Readonly<Record<LandId, string>> = {
   models: "bg/steerworks/models",
   leftovers: "bg/steerworks/leftovers",
   casts: "bg/steerworks/casts",
+  rim: "bg/over_the_moon/rim",
+  house: "bg/over_the_moon/house",
+  flies: "bg/over_the_moon/flies",
 };
 
 /** A land by its name, as a scene hands it on (scene.tsx `Running.place`). */

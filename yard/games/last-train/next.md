@@ -24,9 +24,12 @@ players ran into) and `playtests/readings/last-train.md` (how hard it is, counte
   Act 1 has all of its: the pens, a drowned forest, a town seen from behind, a felled wood; the Hangman's hillside of last carriages, the
   Queen's landing with what she has won, Doctor Sulfur's bottle trees. Act 2: the works on the horizon, a platform of
   commuters, the works' hall from inside, the mountains of luggage; the Company Town's earlier models sunk in the slag, what Old Bessemer
-  has left of a town, the Copy Works' yard of casts. Act 3: the canyon's rims, the moon's own back, Hell frozen over, the burning trestle;
-  the Devil's three lands are being painted. A fight with a place in its name has it standing in whatever
-  stretch it is fought in (`NAMED` there): a gate, a fence going up, a dairy, a rodeo ground, torn-up track, a farm put out of doors.
+  has left of a town, the Copy Works' yard of casts. Act 3: the canyon's rims, the moon she rides on
+  (the world she has left burns in its sky), Hell frozen over, the burning trestle; the last ridge at daybreak with the cows who walked all
+  the way up, the Devil's own house and garden, and behind the sky, where it is all painted canvas. A fight with a place in its name has it standing in whatever
+  stretch it is fought in (`NAMED` there): a gate, a fence going up, a dairy, a rodeo ground,
+  torn-up track, a farm put out of doors; a slag bank, an ice house, a roundhouse, hay gone haywire, a bandstand, a committee's table with a
+  ship's wheel.
   How one is made: a sheet of three rows, a band of sky, a band of ground, each painted from a flat plan; `art/lands.py` cuts them into
   strips and writes `client/rail/lands.json`; `client/rail/land.ts` `stretch` draws them. The act's map shows them too (`sheet/land.tsx` `STRETCHES`). The first stretch of each act is the old one, cut by `art/land.py`.
 
