@@ -292,6 +292,26 @@ it('a part that a card takes off a robot into a hand is told, and by its name', 
   expect(log.flatMap((e) => beat(e, was, step)?.says ?? [])).toEqual(['Containment Lining goes from Bastion Frame 2 into their hand', 'Logic Lance goes from Bastion Frame 2 into their hand']);
 });
 
+// "Joybuzzer 2, which the AI BULWARK-9 lets fire,, Joybuzzer 3, which the AI BULWARK-9 lets fire, and ..." (a new player, 2026-12-29).
+it('several that an AI lets fire at once are one clean sentence, and it is named once', () => {
+  const cards = { ...Object.fromEntries(['r', 's', 'u'].map((id, i) => [id, robot({ called: `Tinkerling ${i + 1}` })])), a: { name: 'BULWARK-9', kind: 'core', text: '', art: '/x/bulwark_9.png' } }, was = boardOf(cards, ['r', 's', 'u'], []);
+  const log = ['r', 's', 'u'].map((fires) => ({ what: 'workshop', side: 'foe', amount: 1, cause: 'BULWARK-9', fires })), step = { kind: 'end', by: 'you', source: null, targets: [], board: { ...was, foe: { ...was.foe, workshop: 6 } }, beats: log } as never;
+  const says = log.flatMap((e) => beat(e, was, step)?.says ?? []).join(' ');
+  expect(says).toContain('which the AI BULWARK-9 lets fire, ');
+  expect(says).not.toMatch(/,,|, and .*, which .*, which/);
+});
+
+// He kept a compute back for the gun he would shoot off, and it lay nowhere (a new player, 2026-12-29). Another pulled a drone out of the yard over the empty floor.
+it('where a part went that came off is told, and what cannot be done with a drone that lies in the yard', () => {
+  const gun = { name: 'Modular Railgun', kind: 'weapon', side: 'foe', text: '', art: '/x/modular_railgun.png', cost: 2, power: 3, body: 2 }, foreman = robot({ name: 'Foundryman', called: 'Foundryman', side: 'foe', parts: ['g'], body: 9 });
+  const was = boardOf({ f: foreman, g: gun, a: robot() }, ['a'], ['f']), log = [{ what: 'off', robot: 'f', part: 'g', off: ['g'] }, { what: 'hit', robot: 'f', amount: 2, arrives: 2, left: 0, by: 'a' }];
+  const says = (yard: string[], by: 'you' | 'foe') => log.flatMap((e) => beat(e, was, { kind: 'fight', by, source: 'a', targets: [], beats: log, board: boardOf({ f: robot({ ...foreman, parts: [] }), a: robot(), ...(yard.length && { g: gun }) }, ['a'], ['f'], { yard }) } as never)?.says ?? []).join(' ');
+  expect([says(['g'], 'you'), says([], 'foe'), says([], 'you')]).toEqual([expect.not.stringMatching(/melted|gone/), expect.stringMatching(/Modular Railgun comes off and is melted by Foundryman/), expect.stringMatching(/Modular Railgun comes off and is gone/)]);
+  const drone = { name: 'Joybuzzer', kind: 'weapon', text: '', art: '/x/joybuzzer.png', cost: 1, power: 2, body: 1, drone: true }, yard = boardOf({ d: drone, g: gun }, [], [], { yard: ['d', 'g'], yard_price: 1 });
+  const lies = (id: string) => String(aboutOf(clankers, yard.cards[id] as Card, id, yard).now);
+  expect([lies('d'), lies('g')]).toEqual([expect.stringMatching(/not built alone/), expect.not.stringMatching(/built alone/)]);
+});
+
 // Subroutine Cascade was to hit it for 2, it had 2, and it showed nothing: it broke (a new player on a phone, 2026-12-29). A drone that stood alone falls into the yard and is a card still.
 it('a drone that stands alone is foretold to break as any other robot is', () => {
   const drone = robot({ name: 'Scout Drone', called: 'Scout Drone', side: 'foe', art: '/x/scout_drone.png', body: 2, parts: [] }), part = { name: 'Scout Drone', kind: 'gadget', side: 'foe', text: '', art: '/x/scout_drone.png', power: 1, body: 2 };

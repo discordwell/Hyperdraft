@@ -23,9 +23,9 @@ export function takesOf({ takes, lies }: Pick<Cell, 'takes' | 'lies'>, sure = fa
 
 /** What a break-in here stakes, and the cards it takes that from. `then`: the board as the card held out to the cell would leave it. That card is no longer in
  *  the hand, and it may change what a lie takes (2026-12-27: five cards stood over The Broken Curfew, and one of the five was itself). */
-export function stakeOf(cell: Cell, board: Scp, sure: boolean, then?: Scp): Takes & { hand: number } {
+export function stakeOf(cell: Cell, board: Scp, sure: boolean, then?: Scp, held = false): Takes & { hand: number } {
   const run = then?.run?.place === cell.place && Array.isArray(then.run.takes?.burns) ? then.run : null;
-  return { ...takesOf(run ?? (cell.way ? { ...cell, takes: cell.way } : cell), sure), hand: (run ? then! : board).you.hand_size };
+  return { ...takesOf(run ?? (cell.way ? { ...cell, takes: cell.way } : cell), sure), hand: run ? then!.you.hand_size : board.you.hand_size - Number(held) }; // the card that is held is no longer one of them, also where nothing else is known of the move
 }
 
 const NUMBER = ['', 'one', 'two', 'three', 'four'];
@@ -194,6 +194,8 @@ export interface Shown extends Beat {
   burns: number;
   /** So many of those cards there were not: the thieves have lost by it. */
   missing: number;
+  /** One of the crew goes with it, now or once the guards have said who (The Blank Folder). */
+  arrests?: boolean;
   /** How much money falls out of their purse, and what was in it. */
   pays: number;
   had: number;
@@ -279,8 +281,9 @@ function opened(raw: Raw, step: Step<Scp>, board: Scp): Shown | null {
   const short = steal ? again && !burned.length && !pays : !!lie && (expected || !(burned.length || pays || brings.length));
   // A monster nobody has got away with stays, whatever kept it there: over one that had burned their last card stood "Not a monster" (2026-12-24).
   const outcome: Outcome = steal ? 'stolen' : lie ? 'lie' : find('slips') ? 'slips' : step.board.cards[card].kind === 'monster' ? 'stays' : 'seen';
+  const { text } = step.board.cards[card] as { text?: string }, arrests = !!find('lost') || (!!lie && /arrests one of the crew/.test(text ?? '') && (board[thieves].table ?? []).some((c) => { const one = board.cards[c]; return known(one) && one.kind === 'crew'; }));
   return {
-    kind: 'reveal', shows: card, outcome, sound: null, place: raw.place as string,
+    kind: 'reveal', shows: card, outcome, sound: null, place: raw.place as string, ...(arrests && { arrests }),
     lasts: missing ? hangs(false, burned.length, pays) + DOOM : hangs(!!short, burned.length, pays), ...(short && !missing && { glance: true }),
     n: Number(steal?.worth ?? lie?.n ?? burns),
     burned, burns, missing, pays, had, brings, hand, set,

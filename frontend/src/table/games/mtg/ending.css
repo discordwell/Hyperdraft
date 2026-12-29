@@ -22,7 +22,7 @@
 .ty-end-did { display: block; margin: calc(-34 * var(--u)) 0 calc(-6 * var(--u)); }
 .ty-end-did > * { position: absolute; }
 .ty-end-did > .ty-off, .ty-end-did > .ty-tuft { display: none; }
-.ty-end-why { display: grid; gap: calc(8 * var(--u)); min-width: 0; font: 600 calc(21 * var(--u))/1.15 Grenze, Palatino, serif; }
+.ty-end-why { display: grid; gap: calc(7 * var(--u)); min-width: 0; font: 600 calc(27 * var(--u))/1.1 Grenze, Palatino, serif; }
 .ty-end-why > p { text-wrap: balance; }
 .ty-end-why > p:first-child { font-weight: 700; font-size: calc(32 * var(--u)); line-height: 1.02; }
 .ty-end .t-record { gap: calc(4 * var(--u)) calc(14 * var(--u)); font-size: calc(19 * var(--u)); }
@@ -34,7 +34,7 @@
 .ty-end-ways > .t-end-again::after { content: ''; position: absolute; inset: calc(5 * var(--u)); border: calc(2 * var(--u)) dashed rgb(72 38 20 / .75); border-radius: calc(3 * var(--u)); pointer-events: none; }
 .ty-end-ways > .t-end-again:hover { filter: brightness(1.08); transform: translateY(calc(-2 * var(--u))); }
 .ty-end-ways > .t-end-again:active { transform: translateY(calc(2 * var(--u))); }
-.ty-end-ways > span { display: flex; justify-content: center; gap: 0 calc(16 * var(--u)); font: 700 calc(20 * var(--u))/1 Grenze, Palatino, serif; }
+.ty-end-ways > span { display: flex; justify-content: center; gap: 0 calc(18 * var(--u)); font: 700 calc(25 * var(--u))/1 Grenze, Palatino, serif; }
 .ty-end-ways > span > button:hover { background: rgb(243 232 204 / .16); }
 
 /* The match is over: the cards in both hands are put away, and what the loser had is off the loom. */
@@ -61,7 +61,7 @@
 @media (max-height: 500px) and (min-width: 701px) {
   .ty-end-band { width: 640px; height: 104px; margin-left: -320px; bottom: 6px; grid-template-columns: auto minmax(0, 1fr) 236px; gap: 14px; padding: 0 28px 0 30px; }
   .ty-end-band:not(:has(.ty-end-did)) { grid-template-columns: minmax(0, 1fr) 236px; }
-  .ty-end-why { gap: 4px; font-size: 13px; } .ty-end-why > p:first-child { font-size: 18px; } .ty-end .t-record { font-size: 13px; }
+  .ty-end-why { gap: 3px; font-size: 15.5px; } .ty-end-why > p:first-child { font-size: 18px; } .ty-end .t-record { font-size: 13px; }
   .ty-end-ways { gap: 0; } .ty-end-ways > .t-end-again { min-height: 42px; padding: 2px 12px; font-size: 19px; }
   .ty-end-ways > span { width: 100%; gap: 0; font-size: 15px; } .ty-end-ways > span > button { flex: 1; min-height: 38px; }
 }

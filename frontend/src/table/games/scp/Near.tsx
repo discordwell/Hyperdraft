@@ -8,7 +8,7 @@ import { Sign } from './marks';
 import { Offers, offers } from './Offers';
 import { box, rowOf, sideways, unit, type Rect, type Row, type Site } from './plan';
 import { SAYS, span } from './words';
-import { moveAt, refusedUnder, type Scp } from './types';
+import { known, moveAt, refusedUnder, type Scp } from './types';
 import { useCarry } from './useCarry';
 
 const Box = () => (
@@ -70,8 +70,10 @@ function usePutsBack() {
 }
 
 function Purse({ at }: { at: Rect }) {
-  const { board, table } = usePlay<Scp>(), back = usePutsBack(), move = table.moves.find((m) => m.kind === 'gain');
-  const inside = <span className="scp-money" data-say={SAYS.money('Your', board.you.money, move && Number(/\d+/.exec(move.label)?.[0]))}><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
+  const { board, table, preview, aimed } = usePlay<Scp>(), back = usePutsBack(), move = table.moves.find((m) => m.kind === 'gain'), own = aimed?.kind === 'play' ? board.cards[aimed.source ?? ''] : undefined;
+  // A break-in that opens the curtain at once may bring money or cost more: then nothing was said, and the price of the card is certain (2026-12-29).
+  const pays = known(own) && !!own.cost && preview?.move === aimed && preview?.change('you.money')?.unsure ? own.cost : 0, now = board.you.money;
+  const inside = <span className="scp-money" data-say={SAYS.money('Your', board.you.money, move && Number(/\d+/.exec(move.label)?.[0]))}><Sign is="coin" />{pays ? <span className="t-stat" data-change="bad"><span className="t-now">{now}</span><span className="t-then">{now - pays}</span></span> : <Stat of="you.money" label="Your money" />}</span>;
   return (
     <div className="scp-purse" style={box(at)} data-move={move?.id} {...back}>
       {move ? <MoveButton move={move} twice className="scp-bare">{inside}</MoveButton> : inside}

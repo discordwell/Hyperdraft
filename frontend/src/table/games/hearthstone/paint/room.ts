@@ -14,6 +14,9 @@ export interface Opening {
   lip?: number;
 }
 
+/** The colours of the stone and of the table as a whole, and how much of the paintings' own life they keep. */
+const STONE = [214, 190, 158], OAK = [206, 180, 142], KEEPS = { wall: 0.6, table: 0.85 };
+
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const fbm = (x: number, y: number) => noise(x, y) * 0.5 + noise(x * 2.1 + 7, y * 2.1 + 3) * 0.3 + noise(x * 4.3 + 1, y * 4.3 + 9) * 0.2;
 const grain = (x: number, y: number) => NOISE[(x * 13 + y * 557) & 65535];
@@ -21,9 +24,24 @@ const grain = (x: number, y: number) => NOISE[(x * 13 + y * 557) & 65535];
 const moulding = (d: number) =>
   d < 0 ? 0 : d < 15 ? 3 + d * 0.85 : d < 18 ? 13.4 : d < 31 ? 14 + Math.sqrt(Math.max(0, 42 - (d - 24.5) ** 2)) * 0.9 : 15.5;
 
+/** A painting as a ground to carve in: how much each place of it is lighter or darker, and redder or bluer, than the whole of it. `wide` by `high` places of it are
+ * asked for, at `scale` of its own size at most: seen larger than it is, it would show how it was made. */
+function groundOf(art: ImageBitmap | null, wide: number, high: number, scale: number, from = 0): { at: Uint8ClampedArray; mean: [number, number, number] } | null {
+  if (!art || high < 1) return null;
+  const [sheet, x] = canvas(wide, high), across = Math.min(art.width, wide / scale), down = Math.min(art.height, high / scale);
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(art, (art.width - across) / 2, Math.min(from * art.height, art.height - down), across, down, 0, 0, sheet.width, sheet.height);
+  const at = x.getImageData(0, 0, sheet.width, sheet.height).data, mean: [number, number, number] = [0, 0, 0];
+  let n = 0;
+  for (let q = 0; q < at.length; q += 4 * 97, n++) for (const c of [0, 1, 2]) mean[c] += at[q + c];
+  return { at, mean: mean.map((sum) => sum / n) as [number, number, number] };
+}
+
 /** The wall with its openings, and from `table` down the board they work on. `u` is 1 at a desk, less on a phone. It is more than a
  *  million places, and a door waits for it: what holds for a whole row, a course or a stone is worked out once for that. */
-export function carve(W: number, H: number, openings: Opening[], table: number, u: number): Sheet {
+export function carve(W: number, H: number, openings: Opening[], table: number, u: number, stones: ImageBitmap | null = null, boards: ImageBitmap | null = null): Sheet {
+  // The windows are the picture, and the room is what holds them: of the paintings' own colour it keeps a part.
+  const wall = groundOf(stones, W, Math.ceil(table), 1.125 * u), top = groundOf(boards, W, H - Math.floor(table), 0.41 * u, 0.5), first = Math.floor(table);
   const [sheet, brush] = canvas(W, H), image = brush.createImageData(W, H), out = image.data;
   const away = new Float32Array(W * H).fill(999), whose = new Uint8Array(W * H), reach = 60;
   openings.forEach((o, i) => {
@@ -69,18 +87,26 @@ export function carve(W: number, H: number, openings: Opening[], table: number, 
         const rough = ((fine - 0.5) * 0.12 + (n - 0.5) * 0.3) * 0.3;
         const nx = -(x ? height[p] - height[p - 1] : 0) * 0.8 + rough, ny = -(y ? height[p] - height[p - W] : 0) * 0.8 + rough;
         const k = 1 / Math.sqrt(nx * nx + ny * ny + 1);
-        let light = (0.6 + 0.44 * (nx * -0.5 + ny * -0.62) * k + 0.24 * k) * (0.86 + n * 0.26 + (block - 0.5) * 0.075 + (fine - 0.5) * 0.05);
-        if (joint < 1.7 * u && d > 31) light *= 0.74 + (joint * 0.14) / u;
+        const bare = wall ? smooth(30, 33, d) : 0; // the mouldings are cut out of plain stone
+        let light = (0.6 + 0.44 * (nx * -0.5 + ny * -0.62) * k + 0.24 * k) * (0.86 + n * 0.26 + (block - 0.5) * 0.075 * (1 - bare) + (fine - 0.5) * 0.05);
+        if (joint < 1.7 * u && d > 31 && !wall) light *= 0.74 + (joint * 0.14) / u;
         if (d > 15 && d < 19) light *= 0.72;
         light *= (1 - 0.3 * smooth(0.35, 1, Math.sqrt(middle[x] + down))) * low;
-        out[q] = 214 * light + 6;
-        out[q + 1] = 190 * light + 6;
-        out[q + 2] = 158 * light + 14;
+        for (let c = 0; c < 3; c++) out[q + c] = STONE[c] * light * (wall ? 1 + (wall.at[q + c] / wall.mean[c] - 1) * KEEPS.wall * bare : 1) + (c === 2 ? 14 : 6);
         out[q + 3] = 255;
       }
       continue;
     }
     // Whitened oak, drawn on and wiped for years.
+    if (top) {
+      const shade = 1 - 0.45 * Math.exp(-(y - table) / (16 * u));
+      for (let x = 0; x < W; x++, p++) {
+        const q = p * 4, g = ((y - first) * W + x) * 4, light = shade * sides[x];
+        for (let c = 0; c < 3; c++) out[q + c] = OAK[c] * light * (1 + (top.at[g + c] / top.mean[c] - 1) * KEEPS.table);
+        out[q + 3] = 255;
+      }
+      continue;
+    }
     const t = y - table, row = Math.floor(t / plank), jy = t - row * plank, wood = 0.8 + (hash(row * 5) - 0.5) * 0.06, shade = 1 - 0.45 * Math.exp(-t / (16 * u)), seam = row && jy < 1.6 ? 0.62 : row && jy < 3.4 ? 1.07 : 1;
     for (let x = 0; x < W; x++, p++) {
       const q = p * 4, n = fbm(x * 0.021, y * 0.021), bend = noise(x * 0.006 + row * 9, row) * 9;

@@ -330,3 +330,15 @@ def test_a_spell_that_only_summons_stays_in_the_hand_when_the_side_is_full():
         assert g.play_refusal(me, next(c for c in mine.hand if c.id == card)) == "Your side is full", d.name
         mine.board.pop()
         assert g.play_refusal(me, next(c for c in mine.hand if c.id == card)) is None, d.name
+
+
+def test_a_card_says_how_many_it_summons_would_find_no_room():
+    """Sworn Brothers came alone with five standing, 5 mana gone and no word before or after (player, 29 December 2026)."""
+    def told(key: str, stand_there: int) -> int:
+        game, me, foe = table("Paladin", "Warrior")
+        stand(game, me, *["retainer"] * stand_there)
+        game.core.sides[me].mana = 9
+        [card] = hold(game, me, key)
+        return GAME.board(game, "p1")["cards"][str(card)].get("no_room", 0)
+    assert [told("sworn_brothers", n) for n in (3, 4, 5)] == [0, 0, 1]
+    assert [told("muster", n) for n in (3, 4, 5)] == [0, 1, 2]

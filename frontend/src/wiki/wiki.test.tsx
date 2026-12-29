@@ -127,19 +127,21 @@ describe('over a match', () => {
   });
 });
 
-// 29 December 2026, SCP on a phone held sideways: thirteen names lay on one another, and none could be read or pressed.
-it('on a phone only the names that find room are written, and nothing that lies there is lost', () => {
+// 29 December 2026, on a phone held sideways: thirteen names lay on one another (SCP), one covered the neighbour's picture (Kindling), and of eighteen cats one had none (Cats).
+it('on a phone what is of one size has its names together or not at all, the large first, and nothing that lies there is lost', () => {
   const at = (x: number, y: number, w: number, h: number) => Object.assign(document.createElement('div'), { getBoundingClientRect: () => new DOMRect(x, y, w, h) });
   const page = Object.defineProperty(at(0, 0, 844, 390), 'offsetWidth', { value: 844 }) as HTMLElement;
-  const crowd = Array.from({ length: 13 }, (_, i) => {
-    const el = at(100 + (i % 5) * 44, 150 + Math.floor(i / 5) * 34, 40, 30);
-    page.append(el);
-    return { to: `c:${i}`, kind: 'thing' as const, parts: [[el]], title: `The Quiet Motorcade ${i}`, says: '', wears: '' };
-  });
   document.body.append(page);
-  const names = (form: 'phone' | 'desk') => named(crowd, page, { w: 844, h: 390, form }, 0.84).filter((t) => t.kind === 'thing').length;
-  expect([named(crowd, page, { w: 844, h: 390, form: 'phone' }, 0.84).map((t) => t.to), names('desk')]).toEqual([crowd.map((t) => t.to), 13]);
-  expect(names('phone')).toBeGreaterThan(1);
-  expect(names('phone')).toBeLessThan(13);
+  const thing = (title: string, ...lies: [number, number, number, number]) => {
+    const el = at(...lies);
+    page.append(el);
+    return { to: `c:${title}`, kind: 'thing' as const, parts: [[el]], title, says: '', wears: '' };
+  };
+  const large = [thing('Sizzle', 250, 40, 90, 90), thing('Cackle', 520, 40, 90, 90)], crowd = Array.from({ length: 13 }, (_, i) => thing(`The Quiet Motorcade ${i}`, 100 + (i % 5) * 44, 190 + Math.floor(i / 5) * 34, 40, 30));
+  const names = (all: typeof crowd, form: 'phone' | 'desk' = 'phone') => named(all, page, { w: 844, h: 390, form }, 0.84).flatMap((t) => (t.kind === 'thing' ? [t.title] : []));
+  expect(named([...large, ...crowd], page, { w: 844, h: 390, form: 'phone' }, 0.84).map((t) => t.to)).toEqual([...large, ...crowd].map((t) => t.to));
+  expect(names([...large, ...crowd])).toEqual(['Sizzle', 'Cackle']);
+  expect(names([...large, thing('Pip', 100, 300, 40, 30), thing('Ember', 400, 300, 40, 30)])).toEqual(['Sizzle', 'Cackle', 'Pip', 'Ember']);
+  expect(names([...large, ...crowd], 'desk')).toHaveLength(15);
   page.remove();
 });

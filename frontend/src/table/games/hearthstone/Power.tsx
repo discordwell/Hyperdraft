@@ -63,7 +63,7 @@ export function UsePower() {
   return (
     <>
       {move && by === 'click' && <Shows move={move} />}
-      <button type="button" className="t-button t-end hs-use" data-move={move?.id} onClick={() => { if (move) { setUsed(true); make(move); } }}>{wordOf(power)}</button>
+      <button type="button" className="t-button t-end hs-use" data-move={move?.id} onClick={() => { if (move) { setUsed(true); make(move); } }}>{move?.chance ? 'Use it' : wordOf(power)}</button>
     </>
   );
 }

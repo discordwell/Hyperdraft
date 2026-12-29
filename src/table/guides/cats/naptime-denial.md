@@ -23,6 +23,6 @@ Leading for the bowl again and again is how you lose: half of the leads in lost 
 ## Against the other houses
 
 - Couch Empire: about even. Princess Mayhem the Fourth for their couch, The Shadow Loaf for their big cats. Two better by the couch before round 6 and they win three in five; level, you win seven in ten.
-- Naptime Tyrants: your best match. They get sick in one match of four; Tabitha is the cat to take.
+- Naptime Tyrants: about even. They get sick in one match of four; Sir Reginald Loafington II is the cat to take.
 - Snack Rush: even. Their bowl holds 7, feeding it does nothing. Lead for the couch and the sunbeam.
-- Greg's Diary, your hardest match, and Shadow Cats, a little harder than even: they profit from what you lose on purpose or see through it. Take points when you can.
+- Shadow Cats, your hardest match, and Greg's Diary, about even: they profit from what you lose on purpose or see through it. Take points when you can.

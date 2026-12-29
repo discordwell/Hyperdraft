@@ -62,14 +62,17 @@ function useLetDown() {
 /** Before the first turn: your cards large, with their words. One tap puts a card aside, another takes it back. */
 function Opening({ board }: { board: Hearthstone }) {
   const { zone, card } = usePlay<Hearthstone>(), down = useLetDown();
+  // The tutorial's first hand stands there with its names alone: Glow, Ember, Melt and Retainers were on it before anybody had said one of them (a player, 2026-12-29). Rested on, a card says all.
+  const [first, setFirst] = useState(false);
+  useLayoutEffect(() => setFirst(!!document.querySelector('.t-lesson')), []);
   return (
     <div className="hs-opening" style={{ '--n': board.you.hand.length } as CSSProperties} {...down}>
       {zone('you.hand').map(({ id }, i) => {
         const c = card(id);
         return known(c) && (
-          <Thing key={id} id={id} className="hs-dealt hs-down" data-says="name text" style={{ '--nth': i } as CSSProperties} data-lit={board.put_back.includes(id) ? undefined : ''} data-back={board.put_back.includes(id) ? '' : undefined} data-long={c.text.length > 90 ? '' : undefined}>
+          <Thing key={id} id={id} className="hs-dealt hs-down" data-says={first ? 'name' : 'name text'} style={{ '--nth': i } as CSSProperties} data-lit={board.put_back.includes(id) ? undefined : ''} data-back={board.put_back.includes(id) ? '' : undefined} data-long={c.text.length > 90 ? '' : undefined}>
             <Held id={id} card={c} />
-            <span className="hs-scroll"><b>{c.name}</b>{c.text}</span>
+            <span className="hs-scroll"><b>{c.name}</b>{!first && c.text}</span>
           </Thing>
         );
       })}
@@ -77,7 +80,7 @@ function Opening({ board }: { board: Hearthstone }) {
   );
 }
 
-function Ask({ board }: { board: Hearthstone }) {
+function Ask({ board, l }: { board: Hearthstone; l: Layout }) {
   const { table, el, hold, sent, card, asked } = usePlay<Hearthstone>();
   const { ask } = board, picks = table.moves.filter((m) => m.kind === 'pick'), none = picks.find((m) => m.source === null && m.targets.length === 0);
   // Cards that lie nowhere on the board (the dead) are held out to be chosen from, over everything that lies there.
@@ -86,11 +89,14 @@ function Ask({ board }: { board: Hearthstone }) {
   if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap any cards to swap them</div> : null;
   const asks = hold?.source ? card(hold.source) : undefined;
   const low = board.foe.hearth.some((id) => (ask ? picks.some((m) => m.targets.includes(id)) : asked.spots.has(`thing:${id}`))) ? '' : undefined; // off their stones when one of them is to be chosen
-  if (hold?.picked.length && !sent && asks) return <div className="hs-ask" data-low={low}><span><b className="hs-whose">{asks.name}: choose a target</b><b>Choose a target</b><small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
+  // At a desk it lay over stones, yours or theirs, with half the window empty: it stands there then, or over the free beds of your hearth (a player of the tutorial, 2026-12-29).
+  const wide = !l.phone && !l.broad, free = wide && !board.foe.minions.length, beds = wide && !free && board.you.hearth.length <= 4 ? '' : undefined;
+  const at = { 'data-low': low, 'data-beds': beds, style: free ? { top: `calc(${l.half.foe.y + l.half.foe.h / 2} * var(--u))`, translate: '-50% -50%' } : undefined };
+  if (hold?.picked.length && !sent && asks) return <div className="hs-ask" {...at}><span><b className="hs-whose">{asks.name}: choose a target</b><b>Choose a target</b><small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
   if (ask?.by !== 'you') return null;
   const over = away && el('root');
   if (over) return createPortal(<div className="hs-lie"><Choice moves={picks} title={ask.what} /></div>, over);
-  return <div className="hs-ask" data-low={low}>{ask.what}{none && <MoveButton move={none} />}</div>;
+  return <div className="hs-ask" {...at}>{ask.what}{none && <MoveButton move={none} />}</div>;
 }
 
 /** Which traps could spring at the move being weighed, and what each would do to the card that makes it. */
@@ -213,7 +219,7 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
         </Place>
       )}
       <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && table.moves.some((m) => m.kind === 'end') && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls><UsePower /></Controls></div>
-      <Ask board={board} />
+      <Ask board={board} l={l} />
       <Blows l={l} />
       {then?.answers && !sent && !coming && <Springs answers={then.answers} l={l} />}
     </Scale.Provider></Now.Provider>

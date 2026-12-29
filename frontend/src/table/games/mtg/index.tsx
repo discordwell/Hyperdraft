@@ -1,6 +1,7 @@
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { magic, type Card, type MagicBoard } from '../../magic';
+import { Pip } from '../../magic/mana';
 import { great, rising } from '../../magic/rises';
 import { PACE_MS } from '../../pace';
 import type { Move } from '../../types';
@@ -54,7 +55,15 @@ export default defineGame<MagicBoard>({
   says: (_, where) => (where === 'table' ? [] : where === 'row' || beside() ? ['name'] : ['name', 'line', 'text']),
   // A player of 29 December: "with Jeskai Revelation half aimed, no words say what the second choice is for".
   wants: (held, { cards }) => { const next = aimsOf(cards[held])[1]; return next && ({ burn: `${next.n} damage to whom?`, back: 'Send which back?', kill: 'Destroy which?', grow: 'Which grows?' } as Partial<Record<string, string>>)[next.does]; },
-  modeName: (move, board) => wayOf(move, board.cards[move.source ?? '']) ?? magic.modeName!(move, board),
+  // While something is asked of you a card of the hand says so as one too dear says what it lacks: it lay back without a sound (a filmer, 2026-12-29).
+  moves: (all, board) => {
+    const moves = magic.moves!(all, board), { ask, you, cards } = board;
+    if (!ask || !['target', 'choice', 'divide'].includes(ask.kind)) return moves;
+    const meant = new Set(moves.flatMap((m) => [m.source, ...m.targets])), of = cards[ask.source ?? '']?.name;
+    return [...moves, ...you.hand.filter((id) => !meant.has(id)).map((id): Move => ({ id: `waits ${id}`, label: cards[id]?.name ?? '', kind: 'cast', source: id, targets: [], modes: [], placement: null, x: null, why_not: of ? `First choose for ${of}` : 'First answer what is asked', chance: false, attackers: [], blocks: [] }))];
+  },
+  // Which colour a land gives: the two signs beside it, and no words.
+  modeName: (move, board) => (move.kind === 'mana' && move.placement ? <span className="ty-makes" role="img" aria-label={`Tap for ${move.placement}`}><Pip of={move.placement} /></span> : null) ?? wayOf(move, board.cards[move.source ?? '']) ?? magic.modeName!(move, board),
   aimName: (move) => (move.kind === 'act' ? / on .+?: (.+)$/.exec(move.label)?.[1] : undefined), // "Vivien Reid on their Food (1 of 2): -3: Destroy target artifact"
   // A creature is woven, a land opens, and who is struck down comes undone, before your turn is called. Their own next deed waits for none of it but the fall,
   // except what the creature itself does as it comes: it is whole when it does it; and what an ability takes, a life or a card out of your hand, is seen to go.
