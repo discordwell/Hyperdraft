@@ -6930,6 +6930,10 @@ Some minutes later, told that this will be tried beside the present way:
 
 > Yeah Monster Train has you know your main guy and then you get a few people and then more people come in in your deck.
 
+And of an encounter in which a bus lets one off elsewhere on the map:
+
+> The bus that drops you off at a different stop needs to be optional. It only makes sense if you have multiple paths. Ideally that would move you to a different path with the chance to take more encounters, but on a different path than the one that you had chosen. Moving the player should be an optional thing. They can choose whether to do it or not.
+
 ### 5.250 How large the pool is, and how often one sees a card (every game, 2026-12-29)
 
 In the same message:
