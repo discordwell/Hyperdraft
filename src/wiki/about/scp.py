@@ -332,7 +332,7 @@ FIRST = {  # what a deck wants early: the guides in src/table/guides/scp
     "graves": (("redstring", "sprint", "embassy", "sato"), "One breaker for each kind of door: [Chief Sato], [Marshal Rane Cross] and [Agent No-Name]. Then break into several cells in one turn. Each theft pays 3 money for the next door."),
     "redrite": (("borrowedlock", "bell", "chapel"), "Break in from the first turn on and pay with cards: burn 2 a turn to walk through a door. Hold cards that like to burn, [The Volunteer Bell], [The Moral Injury] and [The Twelve-Minute God], and never let your hand reach zero."),
     "wreckers": (("briefcase", "motorcade", "embassy"), "Make them close doors and break them: the first one each turn is gone for good. By the middle of the match the cells stand open and their money is spent."),
-    "serpent": (("coldtrail", "borrowedlock", "photograph"), "Look at a card for 1 money each turn, and go in where a monster lies. You know what you open, so keep your money for the doors. A card that was changed counts as unseen."),
+    "serpent": (("coldtrail", "borrowedlock", "photograph"), "Look at a card for 1 money each turn, and go in where there is a monster. You know what you open, so keep your money for the doors. A card that was changed counts as unseen."),
 }
 
 
@@ -377,7 +377,7 @@ WHEN = {
     "ward": "Once they have stolen something. Before that it does nothing.",
     "relocation": "On a hot lie that has lain there for two turns and fools nobody any more. You get the card and 2 money for each heat.",
     "archivist": "Heat a lie, and when they leave it alone trade it for a monster: the heat stays, and in your next turn you lock it up.",
-    "rotation": "When a hot lie and a cold monster lie there: after it the monster lies in the heat and can be locked up at once.",
+    "rotation": "When there is a hot lie and a cold monster: after it the monster is in the heat and can be locked up at once.",
     "drill": "On a monster that was laid last turn: 3 heat and the lock take two actions together.",
     "intake": "In your first turns: it saves you an action every turn from then on.",
     "zero": "Early, before the cell with your monster: it is strong for its 2 money, and once it is closed it stays closed.",
@@ -445,7 +445,7 @@ ADVICE: tuple[Row, ...] = (
     ("#break-in", "Does the computer break into the office?", "Seldom, about every sixth turn. Mostly it goes for the cells.", "will the computer go into my office", "is my hand safe from the computer"),
     ("The Press Conference", "They paid me 4 money instead of showing it. Is it a monster?", "It may be either. The computer paid for every second lie and for only one monster in four, so paying speaks for a lie a little more than for a monster. With less than 4 money they must show it.", "they paid me 4 instead of showing it is it real", "they paid instead of showing the card",
      "why did they pay for the press conference"),
-    ("#break-in", "Should I walk on through an alarm, or pay to break it?", "Walk on if you know that a monster lies there: the heat hurts only when it is a lie. If you do not know, each heat is one more card that may burn, so pay when your hand is small.", "should i walk thru the alarm or pay", "walk on or break the door", "should i take the alarm", "is it worth breaking an alarm"),
+    ("#break-in", "Should I walk on through an alarm, or pay to break it?", "Walk on if you know that there is a monster: the heat hurts only when it is a lie. If you do not know, each heat is one more card that may burn, so pay when your hand is small.", "should i walk thru the alarm or pay", "walk on or break the door", "should i take the alarm", "is it worth breaking an alarm"),
     ("#break-in", "Should I walk on through a shot, or pay to break it?", "Walk on if it burns one card and you hold more than the lie behind it could burn as well. Break [The Paper Guillotine] and a hot [Commander Slate Rook], or turn back.", "should i take the shot", "walk through a shot", "is it worth losing a card"),
     ("#guards", "Should I pay to close this door?", "Before a monster yes, if you can stop them there or make it dear. Before a lie leave it open: you want them inside, and who meets no closed door cannot turn back.", "close the door or leave it open", "should i close the door", "when should i close a door", "is it worth closing a door"),
     ("#guards", "Should I heat a lie or a monster?", "The monster you can lock up next turn comes first. Then a lie, when their hand is small: each heat burns one card more, and makes it look like a monster. As soon as only monsters are hot, they know where to go.", "how much heat on a lie", "should i heat my lie", "where do i put the heat", "what should i heat first",
