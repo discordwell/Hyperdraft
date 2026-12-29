@@ -66,7 +66,7 @@ Removal is cheap where it is narrow (only small ones, only nonblack, only attack
 
 *Between matches*
 - The table of four: wins and losses, who is next and in which colours.
-- After a win, the whole beaten deck laid out to take one card from; then, beside the deck, the card that starts in your hand.
+- After a win, the whole beaten deck laid out to take one card from, and beside your deck the place of the card that starts in your hand: the one won last lies in it and gives it up to the one held up. Then, beside the deck, that card.
 - At the end, the record and all four decks.
 
 *In a match*
@@ -82,7 +82,7 @@ Removal is cheap where it is narrow (only small ones, only nonblack, only attack
 - **Hard's attack with everything from a losing position is meant.** Played on 60 times each way, 72 such attacks won 55 of 100 and holding back 51.
 - **A new moment in the core's `STOPS` changes the computer's play too,** since the core asks both sides there. What only a person should be asked, or not be asked, belongs in `src/ai/draft/stops.py`.
 - **A player's match from before a change of the rules stands up only with the rules of that day.** A match under way goes on (the server keeps the position), but `scripts/table/hands/stand.py` plays its moves over again: a question that is new it passes, but another way to pay stops it. Then `git archive` the commit before the change and serve that beside the new page.
-- **The eighth card is meant, and three of three new players took it for a fault.** The card taken from a beaten deck begins the next match in the hand; who draws on the first turn and cannot play discards. “End turn” now shows how many cards it takes. Whether the prize should do more than that is open: five of six who went second threw a card away for it ([hands/draft.balance.md](hands/draft.balance.md)).
+- **The eighth card is meant, and three of three new players took it for a fault.** The card taken from a beaten deck begins the next match in the hand; who draws on the first turn and cannot play discards. Since 29 December 2026 it does not count among the seven a hand keeps (`keeps` in the core): whoever went second threw a card away by turn 4 in 49 of 100 matches, now in none. Counted in 1,415 drafts, the same deals (`scripts/cube/prize.py`), wins of 100 with no card won, with one under the old rule and under this one: going first 73, 85, 85; going second 64, 71, 73.
 - **What the rules leave out:** X cannot be 0, and the order of own abilities that trigger together and of cards put on the bottom is not asked.
 
 **Tried, and did not work**

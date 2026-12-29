@@ -1,7 +1,7 @@
 /** A match won: their deck lies open on the table. One card of it is in your hand when the next match begins. */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { say } from '../../../audio';
-import { MagicFace } from '../../../magic';
+import { MagicFace, Pip } from '../../../magic';
 import { draft, type Settled } from './api';
 import { Cloth, Disc, PeopleDefs, Person } from '../car';
 import { Slices, pays, unpaid } from './piles';
@@ -59,7 +59,7 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
         <div ref={own} className="dr-spread" style={{ '--w': `${size.width}px`, '--across': size.across } as CSSProperties}>
           <div className="dr-pack-cards">
             {cards.map((n) => (n === held ? <span key={n} className="dr-hole" /> : (
-              <div key={n} {...asCard(n)} className="dr-pack-card" data-pale={pays(run.cards[n], lands) ? undefined : ''} data-glide={n}><MagicFace id={n} card={run.cards[n]} size="large" /></div>
+              <div key={n} {...asCard(n)} className="dr-pack-card" data-pale={pays(run.cards[n], lands) ? undefined : ''} data-glide={n}><MagicFace id={n} card={run.cards[n]} size="large" />{unpaid(run.cards[n], lands).length > 0 && <span className="dr-unpaid" aria-hidden>{unpaid(run.cards[n], lands).map((c) => <Pip key={c} of={c} />)}</span>}</div>
             )))}
           </div>
         </div>
