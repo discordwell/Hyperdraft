@@ -247,7 +247,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "easier-on-regular",
       q: "What is easier on Regular?",
-      a: "Foes have about two thirds of the health they have on Hard, and in Act 1 they hit about half as hard. In Acts 2 and 3 their own hits are as hard as there. You get back more health when an act ends, and there's no Pebble in your deck.",
+      a: "Foes have about two thirds of the health they have on Hard, and in Act 1 they hit about half as hard, all but its last boss. In Acts 2 and 3 their own hits are as hard as there. You get back more health when an act ends, and there's no Pebble in your deck.",
       also: ["Do they have less health on Regular?", "Should a beginner play Hard?", "Is Regular easier?", "Should I start on Regular or Hard?"],
     },
     {
@@ -1426,7 +1426,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "clock-land-or-ride",
       q: "Do I land or ride on at the Gatehouse Clock?",
-      a: "Look at the hour. The turn costs you that much health either way, or half of it on Regular. A landing has the hour added to its multiplier, and once your turn has ended the hand drops back to one: land in the middle of a turn, and the next landing of that turn has the hour too. If you ride on, it stays where it is, and your next tricks move it on from there.",
+      a: "Look at the hour. The turn costs you that much health either way. A landing has the hour added to its multiplier, and once your turn has ended the hand drops back to one: land in the middle of a turn, and the next landing of that turn has the hour too. If you ride on, it stays where it is, and your next tricks move it on from there.",
       also: ["When do I land on the clock?", "Does a landing move the hand of the clock?", "Why did the clock go back to one?", "What is the clock on my multiplier?", "Does riding on stop the clock?", "How do I beat the Gatehouse Clock?"],
     },
   ],

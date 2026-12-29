@@ -802,6 +802,7 @@ export const PROOFS: Proofs = {
       expect(share(0, 1, 2, 3)).toBeGreaterThan(0.6);
       expect(share(0, 1, 2, 3)).toBeLessThan(0.7);
       expect(a).toContain("in Act 1 they hit about half as hard");
+      // Its bosses hit by what she does, the same on both (`GUN`, `HAMMERS` and the hour, mechanics/line/spots-bosses.ts).
       expect(share(1, 1)).toBeGreaterThan(0.42);
       expect(share(1, 1)).toBeLessThan(0.58);
       expect(a).toContain("In Acts 2 and 3 their own hits are as hard as there");

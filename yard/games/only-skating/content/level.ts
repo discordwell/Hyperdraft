@@ -49,7 +49,8 @@ const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "el
  * From Act 2 on everybody hits as on Hard (2026-12-25; the owner, of another of our games: "Ordinary hallway fights should
  * cost health"): 29 of 40 first runs were won with half of the hits in every act, and nobody fell before Act 3 (level.md,
  * "Regular"). `hit[2]` and `hit[3]` are the numbers to turn if that is too much; the Prizefighter's and the Two Brothers'
- * blows have theirs apart, one for both settings (mechanics/line/spots-bosses.ts `PUNCH`, `PLANK`).
+ * blows have theirs apart, one for both settings (mechanics/line/spots-bosses.ts `PUNCH`, `PLANK`), and so have those of
+ * Act 1's last three since 29 December (`GUN`, `HAMMERS`, the Clock's hour).
  *
  * Set so a newcomer reaches Act 2 on a first or second try (2026-12-22, a look at the game that found Regular was Hard
  * without a Pebble). A simulated one plays any card she can, now and then stops short, takes any card and any road, and

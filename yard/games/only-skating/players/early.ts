@@ -75,11 +75,11 @@ const holds = (s: GameState): ReadonlySet<string> => new Set([...Object.values(s
 
 /** `boss`: whether she has come to the first boss. */
 type Seen = (what: string, at: { readonly fights: number; readonly boss: boolean; readonly on: string }) => void;
-type Goes = readonly (readonly [string, string])[] | null;
+type Goes = readonly (readonly [string, string])[] | ((s: GameState, l: LegalAction) => number) | null;
 
-/** One run dealt to the end of an act. `goes`: the pairs she is after, or null for one who takes what comes. `at` is told of her at every step. */
+/** One run dealt to the end of an act. `goes`: the pairs she is after, or what she makes of each thing she may do (brakes.ts), or null for one who takes what comes. `at` is told of her at every step. */
 export function dealt(n: number, acts: number, goes: Goes, seen: Seen, at: (s: GameState, fights: number, boss: boolean) => void = () => {}): void {
-  const roll = dice(n * 7919 + 17), halves = new Set(goes?.flat());
+  const roll = dice(n * 7919 + 17), pairs = typeof goes === "function" ? null : goes, halves = new Set(pairs?.flat());
   let s = newRun(game, { seed: seed(n), difficulty: "hard" }), fights = 0, boss = false;
   for (let i = 0; i < 4000 && s.screen.screen !== "over" && Number(s.run.act) <= acts; i++) {
     boss ||= s.screen.screen === "encounter" && caseDef(game.content, s.screen.enc.caseId).tier === "boss";
@@ -93,10 +93,11 @@ export function dealt(n: number, acts: number, goes: Goes, seen: Seen, at: (s: G
       fights++;
       continue;
     }
-    const legal = legalActions(game, s), has = goes === null ? null : holds(s);
+    const legal = legalActions(game, s), has = pairs === null ? null : holds(s);
     const wants = (l: LegalAction): number => {
+      if (typeof goes === "function") return goes(s, l);
       const x = gives(s, l);
-      if (x !== null) return !halves.has(x) || has!.has(x) ? -1 : goes!.some(([a, b]) => (a === x && has!.has(b)) || (b === x && has!.has(a))) ? 3 : 2;
+      if (x !== null) return !halves.has(x) || has!.has(x) ? -1 : pairs!.some(([a, b]) => (a === x && has!.has(b)) || (b === x && has!.has(a))) ? 3 : 2;
       if (l.action.t !== "travel") return 0;
       const to = l.action.stop, stop = s.run.map?.stops.find((q) => q.id === to);
       return stop?.detour === true ? 0 : stop?.kind === "hard" ? 1.5 : stop?.kind === "shop" ? 1.2 : 1;

@@ -64,6 +64,7 @@ import { laidW } from "./hand-row.ts";
 import { handCard, useHandKeys } from "./hand-keys.ts";
 import { Chipper, REFUSES, feedOf, mealOf } from "./chipper.tsx";
 import { BoardSign, noLanding } from "./board-sign.tsx";
+import { bailSays } from "./bill-words.ts";
 import { blowsOn, costsOf, leftsOf, struckBy } from "./costs.ts";
 import { OverHim, overHigh, overWide, rowsApart } from "./does.tsx";
 import { Pile, Undo, Wheel } from "./grip.tsx";
@@ -507,7 +508,9 @@ const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encou
  * often it goes off for having waited, that it will wait if she ends her turn now, eaten for good if she plays it now, or made out again by the Inspector. And what came out of the Wood Chipper: free, once.
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
-  const stamp = countedUp(h, mech, stampBesides(h, mech, locals));
+  const stamp = countedUp(h, mech, stampBesides(h, mech, locals)), bail = mech?.line.brings[String(h.uid)]?.now?.bail;
+  // Regression (dealt, 2026-12-28): at 3 health Break a Leg said that it takes 3, and all her coin went, 337.
+  if (bail !== undefined && stamp?.barred !== true) return { glyph: "gold", says: `\u2212${bail.coin}`, coin: bail.coin, line: `Play it and it takes all your health: ${bailSays(bail.coin, bail.to)}.`, ...(scoresNothing(stamp) ? { nothing: true } : {}) };
   if (h.health === undefined || stamp?.barred === true) return stamp;
   // Blood Tape: what it takes of her health, since her energy is short; whatever else is so of the card is said after it.
   const costs = `You are short of energy: it costs you ${h.health} health.`;

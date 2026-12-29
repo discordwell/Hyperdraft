@@ -70,10 +70,9 @@ of 150 for the first, 70 more for each next one, 25 more for each turn over the 
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
 in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
 What she gives it on Hard for getting up (`tolls`) is no part of that: she says when.
-Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 5 every turn from turn 2 and 3 more for each plate that is off (2 and 1 on
-Regular), and its 470 health where it had 430 (280 on Regular, as before). Its second last fight, the Town Clock, has 684 before the level, 1,149 on Hard, and strikes by `CLOCK`
-(the hour from turn 2, through Block; half of it on Regular). Its third, the Giant at the Gate, has 506 before the level, 850 on Hard, and hits by `HAMMERS`
-(8 as the fight opens, then 8 up for the hammer that hit and 8 down for the other; 4 and 4 on Regular).
+Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 2 for each trick in the line she rides on with, on both settings since 29 December ([bosses.md](bosses.md), 1), and its 470 health where it had 430 (280 on Regular, as before). Its second last fight, the Town Clock, has 684 before the level, 1,149 on Hard, and strikes by `CLOCK`
+(the hour from turn 2, through Block; on Regular half of it until 29 December). Its third, the Giant at the Gate, has 506 before the level, 850 on Hard, and hits by `HAMMERS`
+(8 as the fight opens, then 8 up for the hammer that hit and 8 down for the other; 4 and 4 on Regular until 29 December).
 
 *A debt's Bailiff* (`mechanics/debt/tuning.ts`) hits from her second turn on, for 2, 12, 13 and 14 in the four acts and a
 quarter more for each blessing she held when she took his debt. It doubles each turn he stands, to 40, 40, 60 and 60 at the

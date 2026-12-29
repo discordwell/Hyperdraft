@@ -452,7 +452,7 @@ export function hurtable(es: EncSim, uid: EnemyUid): number {
 export const inAPile = ({ enc: { piles } }: EncSim): ((uid: CardUid) => boolean) => ((lies) => (uid: CardUid) => lies.has(uid))(new Set<CardUid>([...piles.discard, ...piles.window, ...piles.unseen]));
 
 /** Whether a card that lands can go on top of her draw pile: it lies in the discard or in the draw pile already, and does not come back to her hand. */
-export function canGoBack(es: EncSim, s: LineState, uid: CardUid): boolean {
+function canGoBack(es: EncSim, s: LineState, uid: CardUid): boolean {
   return inAPile(es)(uid) && !s.next.back.includes(uid) && !clausesOf(es, uid).some((c) => (c.on === "land" || c.on === "end") && c.do.some((d) => d.act === "hand"));
 }
 

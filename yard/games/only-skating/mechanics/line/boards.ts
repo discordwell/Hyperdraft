@@ -42,7 +42,7 @@ export const countsTimes = (game: Game, trick: boolean): number => (trick && pla
 export const saysNo = (s: LineState, kind: Kind | null): boolean => kind !== null && kind === s.refused;
 
 /** Clauses with the points they bring so many times over. */
-const timesFx = (fx: readonly Clause[], n: number): readonly Clause[] => (n === 1 ? fx : fx.map((c) => ({ ...c, do: c.do.map((d) => (d.act === "points" ? { ...d, n: d.n * n } : d)) })));
+const timesFx = (fx: readonly Clause[], n: number): readonly Clause[] => (n === 1 ? fx : fx.map((c) => ({ ...c, do: c.do.flatMap((d) => (d.act !== "points" ? [d] : n === 0 ? [] : [{ ...d, n: d.n * n }])) })).filter((c) => c.do.length > 0));
 const doubled = new WeakMap<readonly Clause[], readonly Clause[]>();
 /** A card's clauses with the points they bring as they count on her board. */
 export function countedFx(game: Game, fx: readonly Clause[], trick: boolean): readonly Clause[] {

@@ -33,6 +33,7 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
   still stands back from it.
 - **No Brakes** turns by itself because the Levy took the board it was on in the middle of a line. The line was never landed, so the wheel
   never stopped. At The Teeming, Grown the boards they took lie under the chipper, and one wheel there still turns.
+  Another hangs at the Private View: the lord buys what the Levy takes, and has it on his wall as it was found.
 - **What a place pays** is the place's own: what was in the pots, on the shelves, in a pocket. Why each of them is there is under *Why* in
   `../spots.md`.
 - **A Stash** is a hole in a wall that another skater has used: one thing out of it, and the rest stays for the next.
@@ -61,6 +62,7 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
   side and she can roll through.
 - **The men before the Pay Wagon** hit once and go. A man who can't get his pay out of her takes it out of the box it was promised from,
   and whoever has been paid goes home, because pay is all he stayed for. So its own queue can take it apart.
+- **The Wagon's guns shoot at the line she rides on with:** a line that goes by is something to shoot at. One that is landed is over.
 
 ## Act 2, No Man's Land
 

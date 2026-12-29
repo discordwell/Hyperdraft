@@ -14,7 +14,7 @@ import { landsFree } from "./payload.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import { LINE_TUNING } from "./tuning.ts";
 import type { Falls, SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
-import { acts, costs, figure, goes, heHitsHer, isHard, kindOf, moved, noTrick, placeCostsHer, placeHits, placeHitsPastBlock, showing, stepsIn, strikes, wordsOnly } from "./spot-verbs.ts";
+import { acts, costs, figure, goes, heHitsHer, isHard, kindOf, moved, noTrick, placeCostsHer, placeHits, placeHitsPastBlock, showing, stepsIn, strikes, tricksOf, wordsOnly } from "./spot-verbs.ts";
 
 /** The health a man she stops tears off the Pay Wagon, whatever Block it has: so what he is worth is one number on every turn. A new player has little Block, so on Regular a man is worth more. */
 export const PLATE = { hard: 40, regular: 70 } as const;
@@ -23,15 +23,15 @@ export const plateOf = (hard: boolean): number => (hard ? PLATE.hard : PLATE.reg
 export const backPay = (hard: boolean): string => `He hits once and goes home. If your Block stops all of his hit, he tears a plate off the Pay Wagon first: it loses ${plateOf(hard)} health, whatever Block it has.`;
 
 /**
- * What each plate that is off adds to the Pay Wagon's shot (content/act1.ts has what it hits for with all of them on), since
- * there was a gun behind it. The number to turn for a harder or a kinder fight.
+ * What each trick that still lies in her line as her turn ends has the Pay Wagon hit her for: it has a gun for each, and a line she has
+ * landed gives them nothing to shoot at. It is what the whole game asks, "one more trick makes it bigger, and they hit me while I ride",
+ * by the first of its bosses (docs/yard/only-skating/bosses.md, 1). The number to turn for a harder or a kinder fight.
  */
-export const GUN = { hard: 3, regular: 1 } as const;
-const gunOf = (hard: boolean): number => (hard ? GUN.hard : GUN.regular);
+export const GUN = 2;
 /** What stands on the Wagon for it (content/act1.ts). */
-export const gunsSay = (hard: boolean): string => `From turn 2 it fires every turn. There is a gun behind each plate, so every plate that is off makes it hit ${gunOf(hard)} harder.`;
-/** Its guns that lie open and fire with its next shot, and those the men have torn free since, which fire from the one after. */
-const guns = ({ now }: Pick<SpotAt, "now">): { readonly fire: number; readonly free: number } => ({ fire: now.on[0] ?? 0, free: now.on[1] ?? 0 });
+export const GUNS_SAY = `It has a gun for each trick in your line, and as your turn ends each of them hits you for ${GUN}. Land the line, and they have nothing to shoot at.`;
+/** The guns it has run out: one for each trick in her line. */
+const guns = ({ s }: Pick<SpotAt, "s">): number => tricksOf(s).length;
 /** The most guns its side has room for on the stage (client/skin/cast.ts). */
 export const GUNS_SHOWN = 10;
 
@@ -40,12 +40,11 @@ const TORN = "plate";
 const wagonOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "pay_wagon")[0] ?? null;
 const plates = (heard: readonly SpotHeard[]): readonly SpotHeard[] => heard.filter((h) => h.ev === LINE_EV.spotMoved && h.thing === TORN && h.at === "foes");
 
-/** He takes what he is owed out of the Wagon, and goes; the gun behind it lies open. */
+/** He takes what he is owed out of the Wagon, and goes. */
 function tears(at: SpotAt, uid: number): void {
-  const { es, now } = at, { fire, free } = guns(at);
+  const { es } = at;
   const [wagon, n] = [wagonOf(at), plateOf(isHard(es))];
   if (wagon !== null) {
-    now.on = [fire, free + 1];
     moved(es, n, 1, () => `He tears a plate off the Pay Wagon: ${n} health.`, uid, TORN);
     placeHitsPastBlock(es, wagon, n);
   }
@@ -140,31 +139,30 @@ const floorSays = (hard: boolean, her: number): string => `Each trick marks his 
 
 // ---- The Gatehouse Clock ------------------------------------------------------------------------------------------------------
 
-/** The Gatehouse Clock's numbers: where its hand stands as the fight begins, the turn it strikes from, and what an hour costs her. */
-export const CLOCK = { opens: 1, from: 2, per: { hard: 1, regular: 0.5 } } as const;
+/** The Gatehouse Clock's numbers: where its hand stands as the fight begins, and the turn it strikes from; an hour costs her 1 health, on both settings since 29 December (bosses.md). */
+export const CLOCK = { opens: 1, from: 2 } as const;
 /** The hour after this one: past twelve it is one again. */
 export const nextHour = (h: number): number => (h % 12) + 1;
 /** The hour it was so many tricks before this one. */
 const hourAgo = (h: number, tricks: number): number => ((((h - 1 - tricks) % 12) + 12) % 12) + 1;
-/** What it costs her as her turn ends at this hour. */
-const strikeAt = (h: number, hard: boolean): number => Math.ceil(h * (hard ? CLOCK.per.hard : CLOCK.per.regular));
-const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 : strikeAt(now.n, isHard(es)));
+/** What it costs her as her turn ends. */
+const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 : now.n);
 
 // ---- the Giant at the Gate -----------------------------------------------------------------------------------------------
 
 /**
- * The Giant's two hammers, on Regular and on Hard: what each weighs as the fight opens, which is the least it ever does;
+ * The Giant's two hammers: what each weighs as the fight opens, which is the least it ever does;
  * and by how much the one that has hit her is heavier from then on and the other lighter. If they only grew, a small deck
  * would always be dead: it can't outlast them.
  */
-export const HAMMERS = { least: [4, 8], by: [4, 8] } as const;
+export const HAMMERS = { least: 8, by: 8 } as const;
 /** The hammer for a landing, which is the left one as she sees him, and the one for a ride: their places in `now.on`. */
 export const [LANDS, RIDES] = [0, 1] as const;
 type Hammer = typeof LANDS | typeof RIDES;
 const giantOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "giant")[0] ?? null;
 /** The hammer in his hand: the one her turn has ended on (`now.n`, 0 while it is hers), and till then the ride's, since a landing asks for its own (`does`). */
 const inHand = ({ now }: SpotAt): Hammer => (now.n === 0 ? RIDES : ((now.n - 1) as Hammer));
-const weighs = ({ es, now }: SpotAt, h: Hammer): number => now.on[h] ?? HAMMERS.least[+isHard(es)]!;
+const weighs = ({ now }: SpotAt, h: Hammer): number => now.on[h] ?? HAMMERS.least;
 /** What a hammer would take as things stand, with whatever halves his blow: the number that stands on it. 0 while he does nothing. */
 function hammerHits(at: SpotAt, h: Hammer): number {
   const uid = giantOf(at), he = uid === null ? null : enemyByUid(at.es, uid as EnemyUid);
@@ -290,20 +288,21 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // She carries their back pay, says the Colonel at the gate. A man who can't get it out of her takes it out of the box it
   // was promised from, and whoever has been paid goes home, because pay is all he stayed for.
   "a1-boss": {
-    says: (hard) => `Block a man's whole hit: the Wagon loses ${plateOf(hard)} health but hits ${gunOf(hard)} harder.`,
-    rule: (hard) => `Each man hits you once and goes home. If your Block stops all of his hit, he tears a plate off the Wagon first, and it loses ${plateOf(hard)} health, whatever Block it has. There is a gun behind each plate: from turn 2 the Wagon fires every turn, and hits ${gunOf(hard)} harder for each plate that is off. You can't land on the Wagon while a man stands before it, but a landing on the men goes on through them into it. When the Wagon is down it's over.`,
+    // "A man you block" was a man in the way to somebody new (2026-12-29); his whole hit is what she stops.
+    says: (hard) => `Ride on: it hits you ${GUN} for each trick. Block a man's whole hit: it loses ${plateOf(hard)}.`,
+    rule: (hard) => `As your turn ends the Wagon hits you for ${GUN} for each trick that still lies in your line: it has a gun for every one of them. A line you land gives it nothing to shoot at. Each man hits you once and goes home. If your Block stops all of his hit, he tears a plate off the Wagon first, and it loses ${plateOf(hard)} health, whatever Block it has. You can't land on the Wagon while a man stands before it, but a landing on the men goes on through them into it. When the Wagon is down it's over.`,
     more: "Each man hits you once and goes home. A landing on the men goes on through them into the Wagon.",
     name: "Plates off",
     thing: "doors",
-    sign: (h, at) => figure(at === null ? 2 : null, [{ does: "plate", n: `\u2212${plateOf(h)}` }, { does: "harder", n: `+${gunOf(h)}` }]),
+    sign: (h, at) => figure(at === null ? 2 : null, [{ does: "harder", n: `+${GUN}` }, { does: "plate", n: `\u2212${plateOf(h)}` }]),
     pays: [],
     place: true,
     allFight: true,
     boss: "pay_wagon",
     behind: (at, uid) => uid === wagonOf(at) && kindOf(at.es, "unpaid").length > 0,
-    turnStarts: (at) => void (at.now.on = [guns(at).fire + guns(at).free, 0]),
-    // The number over it is the shot it is about to fire: what the men tear free in the same turn fires from the next.
-    attack: (at, uid, as) => (uid === wagonOf(at) ? { ...as, amount: as.amount + guns(at).fire * gunOf(isHard(at.es)) } : null),
+    // The number over it goes up with every trick she lays, and is what a ride costs; a landing leaves it nothing but what stays in the line.
+    attack: (at, uid, as) => (uid === wagonOf(at) ? { ...as, amount: guns(at) * GUN, times: guns(at) > 0 ? 1 : 0 } : null),
+    wholeOnLand: true,
     keepsBlock: (at, uid) => uid === wagonOf(at),
     acted: (at, uid, took) => {
       const { es, s, now } = at;
@@ -324,14 +323,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       if (off.length === 0) return null;
       const box = enemyByUid(at.es, wagonOf(at)! as EnemyUid)!;
       const down = n >= box.hp - Math.max(0, (landing?.hurts[box.uid] ?? 0) - box.block);
-      const says = `${off.length === 1 ? "A plate comes off" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come off`}: the Pay Wagon loses ${n} health${down ? ", and down it goes" : `, and hits ${off.length * gunOf(isHard(at.es))} harder from your next turn`}.`;
+      const says = `${off.length === 1 ? "A plate comes off" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come off`}: the Pay Wagon loses ${n} health${down ? ", and down it goes" : ""}.`;
       return { n, later: true, name: down ? "Down it goes" : off.length === 1 ? "A plate off" : `${off.length} plates off`, says, mark: { does: "plate", n: `\u2212${n}` } };
     },
     hearsLandings: true,
     signs: (_, heard) => plates(heard).flatMap((h) => (h.foe === undefined ? [] : [{ foe: h.foe, does: "plate" as const, n: h.n, says: `Your Block stops all of his hit, so he tears ${h.n} health off the Pay Wagon.` }])),
     at: ({ es }) => (es.enc.turn > 1 ? 1 : 0),
     // How much is left of what the shut doors put up (`n`), and the guns that are run out: as the number over it goes up.
-    things: (at) => ({ plates: platesLeft(at), guns: Math.min(1, guns(at).fire / GUNS_SHOWN) }),
+    things: (at) => ({ plates: platesLeft(at), guns: Math.min(1, guns(at) / GUNS_SHOWN) }),
   },
   // A tower at the gate with nobody in it but the iron man who strikes the bell. Its hand goes on with whatever she does. The
   // hour is what she loses and what she lands with, and a landing uses it up: so at each turn's end it is land or ride on.
@@ -339,7 +338,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     // What the hour brings and what it costs, both: with only the cost said, somebody new played few tricks and landed small (2026-12-24).
     says: "Each trick is an hour. A later one lands bigger but costs more health.",
     ahead: "Each trick is an hour: a late one lands bigger but costs more health a turn, past Block. After twelve comes one.",
-    rule: `The hand starts at ${numberWord(CLOCK.opens)}. Each trick moves it one hour on, and after twelve comes one; a card that is no trick, like an Ollie, leaves it where it is. The hour is added to your multiplier. From turn ${CLOCK.from} it strikes as your turn ends, whether you land or ride on: on Hard you lose as much health as the hour, on Regular half of that, rounded up, and Block doesn't stop it. Then, if you landed, the hand drops back to ${numberWord(CLOCK.opens)}; if you rode on, it stays where it is. A landing that fells the clock comes before it strikes.`,
+    rule: `The hand starts at ${numberWord(CLOCK.opens)}. Each trick moves it one hour on, and after twelve comes one; a card that is no trick, like an Ollie, leaves it where it is. The hour is added to your multiplier. From turn ${CLOCK.from} it strikes as your turn ends, whether you land or ride on: you lose as much health as the hour, and Block doesn't stop it. Then, if you landed, the hand drops back to ${numberWord(CLOCK.opens)}; if you rode on, it stays where it is. A landing that fells the clock comes before it strikes.`,
     more: `From turn ${CLOCK.from} it strikes as your turn ends, land or ride, past Block. If you landed, the hand then drops to ${numberWord(CLOCK.opens)}: a second landing that turn still has the hour.`,
     name: "The Hour",
     thing: "hour",
@@ -382,7 +381,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     // Over it, and in its own words: the hour as it stands, what that brings and what it costs, and on her first turn what it would cost on her next.
     stands: (at, uid) => {
       if (!kindOf(at.es, "town_clock").includes(uid)) return [];
-      const hour = at.now.n, n = strikeAt(hour, isHard(at.es)), adds = `${capitalize(numberWord(hour))} o'clock adds ${hour} to your multiplier`;
+      const n = at.now.n, adds = `${capitalize(numberWord(n))} o'clock adds ${n} to your multiplier`;
       return at.es.enc.turn < CLOCK.from
         ? [{ id: "strikes_next", name: "Each trick is an hour", says: `${adds}, and from turn ${CLOCK.from} would cost you ${n} health as your turn ends, past Block.`, n }]
         : [{ id: "strikes_hour", name: "Each trick is an hour", says: `${adds}, and as your turn ends you lose ${n} health, past Block.`, n }];
@@ -391,19 +390,19 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // The only way out of the city goes between his feet. He has a hammer for whoever stops and one for whoever doesn't.
   "a1-giant": {
     // Which hammer is for which end, and both halves of what a hit does: somebody new found either only by pointing (2026-12-24).
-    says: (hard) => `Left hits if you land, right if you ride. It gains ${HAMMERS.by[+hard]}, the other loses ${HAMMERS.by[+hard]}.`,
-    rule: (hard) => `As your turn ends he hits you once: with the left hammer if you landed, with the right one if you rode on. Each starts at ${HAMMERS.least[+hard]}. The one that hit is ${HAMMERS.by[+hard]} heavier from then on and the other ${HAMMERS.by[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Only how your turn ends counts, not a landing in the middle of it. Block stops the hammer. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, landed or not, and Block doesn't stop that.`,
-    more: (hard) => `Neither goes below ${HAMMERS.least[+hard]}, and Block stops them. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, and Block doesn't stop that.`,
+    says: `Left hits if you land, right if you ride. It gains ${HAMMERS.by}, the other loses ${HAMMERS.by}.`,
+    rule: `As your turn ends he hits you once: with the left hammer if you landed, with the right one if you rode on. Each starts at ${HAMMERS.least}. The one that hit is ${HAMMERS.by} heavier from then on and the other ${HAMMERS.by} lighter, but never less than ${HAMMERS.least}. Only how your turn ends counts, not a landing in the middle of it. Block stops the hammer. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, landed or not, and Block doesn't stop that.`,
+    more: `Neither goes below ${HAMMERS.least}, and Block stops them. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, and Block doesn't stop that.`,
     name: "Two Hammers",
     thing: "hammers",
     // What each takes now stands on the hammer itself, and on the button it is for: here is only how it goes on.
-    sign: (h) => figure(null, [{ does: "heavier", n: `+${HAMMERS.by[+h]}` }, { does: "lighter", n: `\u2212${HAMMERS.by[+h]}` }]),
+    sign: () => figure(null, [{ does: "heavier", n: `+${HAMMERS.by}` }, { does: "lighter", n: `\u2212${HAMMERS.by}` }]),
     pays: [],
     place: true,
     allFight: true,
     again: true,
     boss: "giant",
-    opens: ({ es, now }) => void (now.on = [HAMMERS.least[+isHard(es)]!, HAMMERS.least[+isHard(es)]!]),
+    opens: ({ now }) => void (now.on = [HAMMERS.least, HAMMERS.least]),
     quiet: () => true,
     // The one move he shows is one of the two: this says both, and the page has their numbers on the hammers (client/table.tsx `intentOf`).
     stands: (at, uid) => (uid !== giantOf(at) || !acts(at.es, uid) ? [] : [{ id: "two_hammers", name: "Two Hammers", says: `The left one hits you for ${hammerHits(at, LANDS)} if you land, the right one for ${hammerHits(at, RIDES)} if you ride on.` }]),
@@ -424,8 +423,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     acted: (at, uid) => {
       if (uid !== giantOf(at) || at.now.n === 0) return;
-      const h = +isHard(at.es), hit = inHand(at);
-      at.now.on = [LANDS, RIDES].map((x) => (x === hit ? weighs(at, x) + HAMMERS.by[h]! : Math.max(HAMMERS.least[h]!, weighs(at, x) - HAMMERS.by[h]!)));
+      const hit = inHand(at);
+      at.now.on = [LANDS, RIDES].map((x) => (x === hit ? weighs(at, x) + HAMMERS.by : Math.max(HAMMERS.least, weighs(at, x) - HAMMERS.by)));
     },
     turnStarts: ({ now }) => void (now.n = 0),
     things: (at) => ({ weighs_lands: writtenAt(hammerHits(at, LANDS)), weighs_rides: writtenAt(hammerHits(at, RIDES)) }),
