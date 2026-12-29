@@ -99,6 +99,7 @@ export function dawns(strip: number): void {
   if (own || still() || document.hidden) return;
   const layer = own = document.createElement('div'), land = document.createElement('img'), sky = document.createElement('canvas'), places = placesOf(window.innerWidth, window.innerHeight - strip), { left, top, width, height } = places.painted;
   layer.className = 'mc-leaves mc-dawn';
+  layer.toggleAttribute('data-phone', places.phone);
   layer.setAttribute('aria-hidden', 'true');
   layer.inert = true;
   layer.style.top = `${strip}px`;
