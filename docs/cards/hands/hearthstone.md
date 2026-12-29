@@ -19,6 +19,25 @@ where: match 2, turn 4, picture 154 (also match 1, turn 8, picture 093-1)
 did: looked at their hand after they had taken a card back from their hearth
 expected: five or six small backs and beside them the graveyard with its number, as before
 saw: at the right end of the row a tiny open card, and its red mark with a flame and "2" as large as on my own cards; it covers the graveyard and its number
+added to point 8, match 2, turn 6 (pictures 169, 170): taking back a stone that was already spent (dark) left my mana at 1; taking a bright one in turn 5 took 1 mana away. No word on the page says so, I found it by trying.
+
+### Q16 WRONG: "End turn" worked through the darkened page while a card's description was open, and my whole turn was lost
+where: match 2, turn 7, pictures 172 and 173; tried again in turn 8, pictures 175 to 177
+did: with the description of Silver Lancer open, pressed at the left (100,300) to close it, pressed my hero power, then pressed at the lower right for its button "Summon". I gave these orders in one go and did not look between them.
+expected: the first press closes the description, because a press at that same place had closed the descriptions before (pictures 058 to 060, 161, 162); and while the page is dark, a press on a dark button at most closes the description
+saw: the enlarged card lay under both places and took both presses without doing anything (tried again: 175, 176 and 177 are the same). "Summon" stands where "End turn" stands, so the third press ended my turn: 4 mana, two burns, a hero power for 0 and five cards unused. Nothing asked me, and Undo was grey afterwards. Part of it is my own haste; I did not try again whether the dark "End turn" does it by itself.
+
+### Q17 WRONG: the trap Snare says my minion goes back to my hand, but the Retainer was gone
+where: match 2, turn 8, pictures 179 to 182
+did: attacked their Hound with a Retainer of my hero power
+expected: a Retainer in my hand for 2 more mana: "When one of your minions attacks, it goes back to its owner's hand and costs 2 more."
+saw: my hand still had the same six cards, and the Retainer was gone; "What happened" says "Hunter springs the trap Snare. Gone: Retainer". Perhaps it is because a power summoned it and it is no card; neither text says that
+
+### Q18 WRONG: on a spell in my hand the red mark lies over the pale mark, and over the edge of my deck's count
+where: match 2, turn 11, picture 206
+did: looked at Golden Oath, the last of eight cards in my hand
+expected: to read what it does from its two marks, as on the other spells
+saw: the red mark "flame, arrow, +1/+1" is as wide as the card, covers the upper line of the pale one ("+4/" is cut through), and reaches to "4 left" of my deck; I had to rest the finger on it to read "Give a minion +4/+4. Ember: Give one of your minions +1/+1."
 
 
 ## CANNOT TELL
