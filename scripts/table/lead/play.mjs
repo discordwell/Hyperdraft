@@ -22,6 +22,9 @@ const { page, touch, shot, problems, close } = await open({ size })
 /** A card hangs on the pointer and is drawn by nobody: for twenty minutes on 29 December 2026 it was so in all twelve games, and every match by program was green. */
 const unseen = () => page.evaluate(() => {
   const card = document.querySelector('.t-held:not([hidden]) .t-held-card'); let shows = card ? 1 : null
+  // A board that draws it where it would stand, or lets the thing itself go with the pointer (Yu-Gi-Oh!'s stones), shows it there and not twice.
+  const id = card?.closest('.t-held')?.dataset.card, own = id && document.querySelector(`.t-board [data-thing="${CSS.escape(id)}"]:is([data-ghost], :has([data-held], [data-goes]))`)
+  if (own?.getBoundingClientRect().width) return false
   for (let e = card; e; e = e.parentElement) { const is = getComputedStyle(e); shows *= is.visibility === 'hidden' || is.display === 'none' ? 0 : Number(is.opacity) }
   return shows !== null && shows < .5
 }).catch(() => false)
