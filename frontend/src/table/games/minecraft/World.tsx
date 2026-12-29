@@ -147,7 +147,7 @@ function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean 
   return (
     <span className="mc-plate" data-asks="" data-quiet={!mob ? '' : undefined}>{/* a slip that explains somebody keeps off it (`data-asks`) */}
       {mob && <Stat of={`${id}.attack`} className="mc-num mc-attack" floats={false} label="Attack">{blade}</Stat>}
-      <span className="mc-hp" data-hurt={hurt} data-shut={shut ? '' : undefined} style={shut ? { '--cracked': CRACKED } as CSSProperties : undefined}><Stat of={`${id}.health`} className="mc-num mc-health" label="Health"><Sign of="heart" /></Stat></span>
+      <span className="mc-hp" data-hurt={hurt} data-shut={shut ? '' : undefined} style={shut ? { '--cracked': CRACKED } as CSSProperties : undefined}><Stat of={`${id}.health`} className="mc-num mc-health" floats={false} label="Health"><Sign of="heart" /></Stat></span>
     </span>
   );
 }
@@ -1082,6 +1082,13 @@ function useFelt(own: RefObject<HTMLDivElement>) {
       }
       const [x, y] = now?.width ? [now.left - home.left + now.width / 2, now.top - home.top + now.height * 0.3] : stands ? [stands[0] + figure.offsetWidth / 2, stands[1] + figure.offsetHeight * 0.3] : [0, 0];
       flies(own.current, { of: `${who} life`, by, much: Math.min(1, Math.abs(by) / 6) }, home.top + y, () => home.left + x); // the next blow pushes it up: of two that struck one after another the second lay on the first (2026-12-24)
+    }
+    // and of everybody else it rises from the body that was hit: from the heart at its feet it lay on the numbers of the one beside it (29 December 2026)
+    for (const [id, { health }] of Object.entries(board.cards)) {
+      const had = was.cards[id]?.health, by = typeof health === 'number' && typeof had === 'number' && known(was.cards[id]) && was.cards[id].side ? health - had : 0, body = by ? el(`thing:${id}`) : null;
+      if (!body?.classList.contains('mc-body')) continue;
+      const home = own.current.getBoundingClientRect(), at = body.getBoundingClientRect();
+      if (at.width) flies(own.current, { of: `${id} life`, by, much: Math.min(1, Math.abs(by) / 6) }, at.top - home.top + at.height * 0.32, (wide) => at.left - home.left + (at.width - wide) / 2);
     }
     // once for each beat
     // eslint-disable-next-line react-hooks/exhaustive-deps
