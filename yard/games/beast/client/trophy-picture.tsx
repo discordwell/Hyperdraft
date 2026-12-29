@@ -5,14 +5,16 @@
 
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { cagedHow } from "./caged-how.ts";
+import { cagedHow, flatStance } from "./caged-how.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { idleMoment } from "./skin/queue.ts";
+import { trophyPhotos } from "./skin/photo-files.ts";
 import { livesOn, trophies } from "./skin/site.tsx";
 import type { Living } from "./skin/trophies.ts";
 import type { Paint } from "./trophy-lives.ts";
 import { lifeOf, useLife } from "./trophy-lives.ts";
+import { Poses, posed } from "./trophy-poses.tsx";
 
 /** How large the sign of one that waits is, of its place: as a waiting card's is (pictured.tsx `under`). */
 const SIGN = 0.72;
@@ -24,6 +26,39 @@ const SOON = 1500;
 
 /** Regression (seen on the page, 2026-12-24): a trophy that waited was an empty black window beside cards that wore their signs. */
 export function TrophyPicture(props: { readonly relic: string; readonly side: number; /** How often it has worked, for one that lives. */ readonly works?: number }) {
+  return trophyPhotos(props.relic) === null ? <Built {...props} /> : lifeOf(props.relic) === null ? <Photographed relic={props.relic} side={props.side} /> : <PhotographLives {...props} works={props.works ?? 0} />;
+}
+
+/** One that is photographed (2026-12-29): its picture, and its small drawing until that is here. */
+const Photographed = ({ relic, side }: { readonly relic: string; readonly side: number }) => <Art artKey={`relic/${relic}`} w={side} h={side} fit="contain" style={{ display: "block", width: side, height: side, objectFit: "contain" }} />;
+
+/** One that lives, photographed: it sways a little by itself now and then, and its other photograph is seen while its rule works (trophy-lives.ts). */
+function PhotographLives(props: { readonly relic: string; readonly side: number; readonly works: number }) {
+  const { relic, side } = props, [met, meet] = useState(0), place = useRef<HTMLSpanElement>(null), paint = useRef<Paint | null>(null), caged = useRef(false);
+  const shows = (rest: number, work: number, stance = ""): void => {
+    if (place.current !== null) posed(place.current, relic, rest, work, stance);
+  };
+  paint.current = (rest, work) => (caged.current ? undefined : shows(rest, work));
+  const lives = useLife(relic, paint, props.works + met, true);
+  useLayoutEffect(() => {
+    const at = place.current;
+    if (at === null || !lives) return;
+    shutIn.set(at, (t) => {
+      const { stance, work } = cagedHow(relic, t);
+      caged.current = true;
+      shows(0, work, flatStance(stance));
+      return true;
+    });
+    return () => void shutIn.delete(at);
+  }, [relic, lives]);
+  return (
+    <span ref={place} data-lives={relic} onPointerEnter={(e) => e.pointerType === "mouse" && meet((n) => n + 1)} style={{ position: "relative", display: "block", width: side, height: side }}>
+      <Poses relic={relic} side={side} />
+    </span>
+  );
+}
+
+function Built(props: { readonly relic: string; readonly side: number; readonly works?: number }) {
   const { relic, side } = props;
   const still = useStill(trophies, relic);
   const box = { display: "block", width: side, height: side, objectFit: "contain" } as const;

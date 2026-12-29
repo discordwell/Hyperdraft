@@ -557,8 +557,11 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   let waits: Pick<Figure, 'stale' | 'comes'> = {};
   if (hero !== null && hasBody()) {
     const here = bodyNow();
-    man = here === null ? makeStill() : here.makes(here.file, stoodStill && !prints, once, prints);
-    if (!prints) stoodStill = here === null;
+    // Not he who is stood for pictures that are taken once (stills.ts). Regression (2026-12-29, one visit in nine on a slow machine): his still had stood on the stage, so on the first
+    // card whose picture was taken he was going on from that, and stood there at rest on SURPRISE! for as long as the page was open; and on the stage he jumped, for he had been told already.
+    const plays = !prints && !once;
+    man = here === null ? makeStill() : here.makes(here.file, stoodStill && plays, once, prints);
+    if (plays) stoodStill = here === null;
     root.add(man.root);
     root.updateMatrixWorld(true);
     hero.dress(man, { unit: rig.scale.x, across: rig.position.x });

@@ -27,8 +27,13 @@ export const WHY: Readonly<Record<string, string>> = {
   a2_cash: "SCP-1779 is given eight dollars a week in coins. He is the one who brings them.",
   a2_sign_in: "The rules for SCP-3092 ask for an agent with a net.",
   a2_out_106: "Whatever SCP-106 touches rots. It has touched his sleeve.",
+  a2_out_096: "Anybody who sees the face of SCP-096 is dead. They walk backwards towards it, with a bag for its head.",
+  a2_burned: "He came with a battering ram to break down a door. SCP-8647 is a snake made of 142 of them.",
   a2_late: "People see SCP-4723 as men in suits. He takes them for gentlemen from head office.",
   a3_kennels: "SCP-3097 is a stick, and any dog that runs after it changes size. These are the Foundation's own trained dogs, and he is their handler.",
   a3_radio: "Whoever looks SCP-023 in the eyes is dead a year later, or one of the family is. He wears black goggles and keeps it on a chain.",
+  a3_out_035: "SCP-035 can talk people into anything. It has talked to these two.",
+  a3_pole: "Mobile Task Force Omega-7 took SCP-076-2 along as one of its own. The task force no longer exists.",
+  a3_mask: "They came to fetch SCP-035, and it can talk people into anything.",
   a3_gate: "The Doorman decides who is on the list. The Captain is on it.",
 };

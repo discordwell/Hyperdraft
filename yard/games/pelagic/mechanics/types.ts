@@ -390,6 +390,8 @@ export type FallFoe = {
   readonly turned?: { readonly turns: number; readonly frenzy: boolean; readonly grow: number };
   /** Of one with more on Hard: the health its marks are written for. There it has more, and turns of its own (foes.ts `HARDER`). */
   readonly written?: number;
+  /** Of one with more on Regular too: the health it had there before that, by which a fight begun before goes on. */
+  readonly before?: number;
 };
 /**
  * A hunter's own rule: the one thing true in its hunt and in no other. `says` is the whole of it, in twelve words or

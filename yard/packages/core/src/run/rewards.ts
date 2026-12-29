@@ -37,6 +37,7 @@ import { setFlag } from "./flags.ts";
 import { waysOf } from "./jobs.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { removable } from "./fence.ts";
+import { laidOutFor } from "./informant.ts";
 import { mapRulesOf, namesOff, playOpening, shopAhead, stopPay } from "./map.ts";
 import { closed, keepSeen, mayOffer, strangerNames, strangersTo } from "./met.ts";
 import { fightsLeft } from "./worn.ts";
@@ -788,14 +789,16 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
   if (roll.choice === "draft") return draftPage(game, run, roll);
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
   if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.filter((c) => isOffered(game, cardDef(game.content, c).id) && mayGain(game, run, c)).map((c, i) => ({ card: cardDef(game.content, c).id, tier: roll.tier ?? prizeTier(game, run, roll.key, i) })) };
+  const whole = (): { readonly all?: true; readonly any?: number } => (dealRule(game, "cardsWhole") === true || economyValue(game, run, "wholeOffer") > 0 ? { all: true } : economyValue(game, run, "anyOffered") > 0 ? { any: 0 } : {});
+  if (roll.choice === "asked") return { choice: "card", options: laidOutFor(game, run, roll.word, roll.nth), asked: roll.word, ...whole() };
   if (roll.choice === "card" && game.content.carves !== undefined) {
     const own = ownShown(game, run, roll.key, game.content.carves.shows);
     return { choice: "card", options: own.length < 2 ? [] : own.map(({ card, tier }) => ({ card, tier })), own: own.map((c) => c.uid), ...(roll.take === true ? { take: true as const } : {}) };
   }
   if (roll.choice === "card") {
     const options = madeBetter(game, run, roll.key, rollCardOffer(game, run, roll.key, roll.tier, roll.joins, roll.cards), roll.upgraded ?? 0);
-    const whole = dealRule(game, "cardsWhole") === true || economyValue(game, run, "wholeOffer") > 0 ? { all: true as const } : economyValue(game, run, "anyOffered") > 0 ? { any: 0 } : roll.picks === undefined ? {} : { picks: roll.picks };
-    return { choice: "card", options, ...(roll.take === true ? { take: true as const } : {}), ...(roll.beside === true ? { beside: true as const } : {}), ...whole };
+    const more = whole();
+    return { choice: "card", options, ...(roll.take === true ? { take: true as const } : {}), ...(roll.beside === true ? { beside: true as const } : {}), ...more, ...(roll.picks === undefined || "all" in more || "any" in more ? {} : { picks: roll.picks }) };
   }
   if (roll.choice === "thing") return { choice: "thing", options: rollThings(game, run, roll) };
   if (roll.choice === "nextLead") return { choice: "thing", options: leadsToCome(game, run, roll.key, roll.from).map((lead) => ({ gives: "lead", lead })) };

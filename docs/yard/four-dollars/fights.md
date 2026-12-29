@@ -1623,7 +1623,7 @@ The last two rows are short: too few fights to set a number by. Of four blind ru
 | The Landlady | 10 max health | 90 |
 | The Doc | All your health back, when you are at 60% or less | 100 |
 | The Night Man | Upgrades a card | 90 |
-| Opal Finch | Every lead waits a day longer | 60 |
+| The telegram boy | Every lead waits a day longer | 60 |
 
 **The shop's own shelf:** the Fence keeps one boss relic under the counter, at 350. Bosses leave them, and a few can come sooner ([pairs.md](pairs.md), "Where the halves are met"). That is the thing worth a day off when the pocket is full.
 
