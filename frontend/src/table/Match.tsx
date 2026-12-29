@@ -476,7 +476,7 @@ function TurnCalls({ table, game, opens, covered }: { table: Table; game: GameMo
     if (say !== null) calledOut(say, 'foe');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [whose, table.lookingBack, covered]);
-  const { coming } = table, comes = coming && !table.lookingBack && !table.page?.watch && comesToYou(table.steps, coming.n, game) ? coming : null;
+  const { coming } = table, comes = coming && !table.lookingBack && !table.page?.watch && (table.beat?.calls || comesToYou(table.steps, coming.n, game)) ? coming : null;
   useEffect(() => {
     const say = !comes || covered || last.current === comes.board.turn ? null : game.banner ? game.banner(comes.board) : 'Your turn';
     if (say === null) return;
