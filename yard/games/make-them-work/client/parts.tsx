@@ -20,8 +20,10 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
-import { GOES, SHUT, SLOT_NAMES, WAY, words } from "../content/words.ts";
+import { GOES, LATER, SHUT, SLOT_NAMES, WAY, laterSays, words } from "../content/words.ts";
 import { dropOn } from "../fight/cards.ts";
+import { alsoSays, whoOf } from "../fight/joins.ts";
+import { PEOPLE } from "../fight/people.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./engine.ts";
 import type { Looks, PlaceName } from "./figure/index.tsx";
@@ -54,8 +56,8 @@ export const useAdds = (): Rules => addsOf(useSnap().shown as Model["obs"]);
 export function faceOf(id: string, level: number, uid = 0, adds: Rules = PLAIN): CardFace {
   const said = words.card(id, level), counts = words.face(id, level).does.map((u) => ((by) => (by === undefined ? u : { ...u, n: Number((u as { readonly n?: number }).n) + (adds[by] ?? 0) }))(ADDS[u.v]));
   const c = { ...said, text: (adds["louder"] ?? 0) + (adds["thicker"] ?? 0) > 0 && said.cost !== null ? words.words(counts) : said.text };
-  const kind = GOES[dropOn(id)];
-  return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: marksOf(c.text, MARKS) };
+  const kind = GOES[dropOn(id)], who = whoOf(id);
+  return { uid, id, tier: level, title: c.name, text: who !== null ? `${c.text}${alsoSays(who)}` : c.text, kind, rarity: who !== null ? ({ white: "common", executive: "uncommon", owner: "rare" } as const)[PEOPLE[who]!.rung] : c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: marksOf(c.text, MARKS) };
 }
 export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: `${SLOT_NAMES[slotOf(id)]}. ${words.artifactWords(id)}` });
 /** How he looks now, for his picture (figure/index.tsx): the only place a page reads how far he is. */
@@ -101,7 +103,8 @@ export function Bar(props: Props) {
           <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Patience ${v.health} of ${v.healthMax}`} tip={{ title: `Patience ${v.health} of ${v.healthMax}`, line: "At 0 you give in, and the run is over." }} />{changed !== null && !phone && <Changed n={changed.health} phone={phone} />}</span>
           <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="gold" n={`$${v.gold}`} valueOf="gold" label={`Petty cash: $${v.gold}`} tip={{ title: `Petty cash: $${v.gold}`, line: "Spent at closing-down sales." }} />{changed !== null && (phone ? <span style={{ position: "absolute", left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 8, zIndex: 30, display: "flex", gap: 6 }}><Changed n={changed.health} phone /><Changed n={changed.gold} money phone /></span> : <Changed n={changed.gold} money phone={phone} />)}</span>
           {/* On a phone what has changed takes the place of his clothes for as long as it stands. */}
-          <span className="row" style={{ gap: "inherit", flexWrap: "nowrap", alignItems: "center", visibility: phone && changed !== null ? "hidden" : undefined }}>{[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}</span>
+          <span className="row" style={{ gap: "inherit", flexWrap: "nowrap", alignItems: "center", visibility: phone && changed !== null ? "hidden" : undefined }}>{[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
+            {o.own.later.map(({ by, n, left }, i) => <BarItem key={i} valueOf={undefined} glyph="later" n={`${n < 0 ? "−" : "+"}$${Math.abs(n)}${left === undefined ? "" : ` ×${left}`}`} label={`${LATER[by] ?? ""}: ${laterSays(n, left)}`} tip={{ title: LATER[by] ?? "", line: laterSays(n, left) }} />)}</span>
         </>
       }
     />

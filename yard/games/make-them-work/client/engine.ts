@@ -7,11 +7,12 @@ import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { Act, FightAct, Observation, RunEvent, RunState } from "../../../packages/run/src/index.ts";
 import { SCHEMA, carried, printOf, undoSpan } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
-import { book, game } from "../content/index.ts";
+import { book, game, withPeople } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { GROUP_NAMES, RESTS, STOPS, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
 import { door } from "../fight/door.ts";
+import { VARIANT } from "../fight/joins.ts";
 import { GREAT, greatTurn } from "../fight/great.ts";
 import { BUILDINGS, PEOPLE } from "../fight/people.ts";
 
@@ -40,7 +41,8 @@ export type Shape = {
   readonly action: Act<Mine>;
   readonly event: PageEvent;
   readonly view: View;
-  readonly profile: { readonly runs: number };
+  /** `met`: the random encounters of all runs so far, the longest ago first. */
+  readonly profile: { readonly runs: number; readonly met: readonly string[] };
   readonly model: Model;
   readonly local: Local;
   readonly msg: Local;
@@ -86,7 +88,7 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
     case "rest":
       return RESTS[a.id] ?? a.id;
     case "choose":
-      return "at" in page && page.at === "event" ? (EVENTS[page.id]?.named[a.id] ?? a.id) : a.id;
+      return "at" in page && page.at === "encounter" ? (page.options.find((o) => o.id === a.id)?.word ?? a.id) : a.id;
     case "back":
       return "Back";
     case "dress":
@@ -99,6 +101,8 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
       return `${PEOPLE[a.who]?.name ?? a.who} comes along, on chair ${a.at + 1}`;
     case "move":
       return `${PEOPLE[o.own.along[a.from] ?? ""]?.name ?? ""} to chair ${a.to + 1}`;
+    case "join":
+      return `${PEOPLE[a.who]?.name ?? a.who} goes on your list`;
     case "home":
       return `${PEOPLE[o.own.along[a.from] ?? ""]?.name ?? ""} goes home`;
     case "done":
@@ -137,16 +141,23 @@ function told(e: PageEvent): string | null {
   }
 }
 
+/** Until 29 December 2026 whoever was in an elevator was the kit's `event`. */
+const stillThere = (saved: unknown): unknown => ((s) => (s.place?.at === "event" ? { ...s, place: { at: "encounter", id: s.place.id, drawn: {}, times: 0, done: null } } : s))(saved as { readonly place?: { readonly at?: string; readonly id?: string } });
+/** The encounters met by now: this run's last of all. */
+const met = (p: Shape["profile"], s: RunState<Mine>): readonly string[] => [...p.met.filter((id) => !s.shown.events.includes(id)), ...new Set(s.shown.events)];
+
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
-  contentHash: (variant) => (variant === null ? CONTENT : null),
+  // The trial of 29 December (fight/joins.ts) is played by the page's address, ?variant=people, and no page of the game names it.
+  contentHash: (variant) => (variant === null || variant === VARIANT ? CONTENT : null),
   // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
-  migrateSave: (saved) => carried(book, run, saved),
-  variants: [],
+  migrateSave: (saved) => carried(book, run, stillThere(saved)),
+  variants: [{ name: VARIANT, title: "Your people are cards", isDefault: false }],
   starts: { [GREAT]: greatTurn },
-  variantOf: () => null,
-  newRun({ seed, difficulty }) {
-    return run.newRun({ seed, difficulty });
+  variantOf: (s) => (s.own.people === "cards" ? VARIANT : null),
+  newRun({ seed, difficulty, variant }, { met }) {
+    const s = run.newRun({ seed, difficulty }), now = { ...s, own: { ...s.own, met: met.filter((id) => EVENTS[id] !== undefined) } };
+    return variant === VARIANT ? withPeople(now) : now;
   },
   observe: (s) => run.observe(s),
   legal: (o) => o.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),
@@ -183,9 +194,10 @@ export const engine: Engine<Shape> = {
     }),
   seedIfOver: (s) => (run.ended(s) === null ? null : s.dice.seed),
   profiles: {
-    fresh: { runs: 0 },
-    parse: (raw) => ({ runs: Number((raw as { readonly runs?: unknown } | null)?.runs) || 0 }),
+    fresh: { runs: 0, met: [] },
+    parse: (raw) => ((p) => ({ runs: Number(p?.runs) || 0, met: Array.isArray(p?.met) ? p.met.filter((x) => typeof x === "string") : [] }))(raw as { readonly runs?: unknown; readonly met?: unknown } | null),
     started: (p) => p,
-    afterRun: (p) => ({ runs: p.runs + 1 }),
+    afterRun: (p, s) => ({ runs: p.runs + 1, met: met(p, s) }),
+    left: (p, s) => ({ ...p, met: met(p, s) }),
   },
 };

@@ -49,7 +49,7 @@ export type GearAct = { readonly do: "dress" } | { readonly do: "wear"; readonly
 /** What a verb that gives a piece acts with. */
 export type GearHands = { found(id: string): void };
 
-const owns = (at: { readonly artifacts: readonly (string | { readonly id: string })[]; readonly own?: unknown }, id: string): boolean =>
+export const owns = (at: { readonly artifacts: readonly (string | { readonly id: string })[]; readonly own?: unknown }, id: string): boolean =>
   at.artifacts.some((x) => (typeof x === "string" ? x : x.id) === id) || ((at.own as Mine["own"] | undefined)?.bag.includes(id) ?? false);
 
 export const gearVerb = verb<{ readonly id: string }, GearHands>({ run: (c, p) => c.found(p.id), can: (at, p) => !owns(at, p.id), words: (p, t) => `Get the ${t.name(p.id)}`, worth: () => 6, needs: (p) => [{ part: "artifacts", id: p.id }] });

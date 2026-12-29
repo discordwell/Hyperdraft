@@ -91,6 +91,13 @@ export function cardsAt(book: Book, s: RunState, rarity: Sold, n: number): CardO
   return show(book, s, d, ids);
 }
 
+/** Another card in the place of this one: as likely of each rarity as after a hard fight, for it cost a card. */
+export function inItsPlace(book: Book, s: RunState, id: string): CardOffer | null {
+  const d = die(s.dice, "rewards"), { rare, uncommon } = offersOf(book);
+  const other = cardOf(book, s, d, d() * 100 < rare.start + rare.hard ? "rare" : d() * 100 < uncommon.hard ? "uncommon" : "common", [id]);
+  return other === null ? null : (show(book, s, d, [other])[0] ?? null);
+}
+
 /** Different cards that were left behind, upgraded; rares in their place where too few were. */
 export function leftBehind(book: Book, s: RunState, n: number): CardOffer[] {
   const d = die(s.dice, "rewards");

@@ -30,6 +30,15 @@ and whoever sits can be sent home. The best row comes down to 73 and stands leve
 - By hand on Hard (desk7 in `hands.md`): the price made them weigh a chair twice in the first two acts, when a dearer one stood against a cheap
   one; later "-8 is what the machine costs". It annoyed nobody, and it did not take the machine apart either: see the first point below.
 
+## Random encounters (since 29 December 2026)
+
+Twelve stories in elevators and ten on buses, told and with their numbers in `content/events.ts`; what they can do beside the run's own verbs is `content/meet.ts`, the page
+`client/encounter.tsx`. A new story is one entry there, its name in `NAMES`, and a painting `elevator/NAME` or `ride/NAME`, with `-CHOICE` and `-CHOICE-lost` for what comes of it.
+- Counted before and after, 200 whole runs each. Whoever sees it for the first time won 64 of 200 on Regular and wins 61, and none on Hard; whoever knows it 191 and 184 on Regular, 31 and
+  27 on Hard. A won run meets seven of them (4 to 10), about half of them buses. The program that knows it takes bets by what they are worth on average and mostly leaves the wrong bus.
+- A run saved in an elevator before that goes on in it (`stillThere` in `client/engine.ts`).
+- `players/look.mjs --names` had measured the pages an act opens with, on which no name stands, since those were painted: it goes on to the map now, and a plan without a name is a fault.
+
 ## What is open, in this order
 
 1. Whoever upstairs is the boss is full before he has done anything (F209, F210, F217, F230). All three evenings of `told.md` say it: from act 2 on three
