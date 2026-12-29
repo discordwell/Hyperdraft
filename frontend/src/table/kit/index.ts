@@ -7,6 +7,7 @@ export { Choice } from './Choice';
 export { Sheet } from './Sheet';
 export { Arrow } from './Over';
 export { CardFace, CardBack, Painting, pic, unpack, unpacked } from './face';
+export { hasCome, soon } from './soon';
 export { strike, type Blow, type Lands } from './motion';
 export { landsAt, swingOf, type Swing } from './strike';
 export { Words } from './Words';

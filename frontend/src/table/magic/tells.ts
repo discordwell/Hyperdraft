@@ -64,3 +64,14 @@ export function lastSaid(steps: readonly Step<MagicBoard>[], won: boolean | null
   const more = who.filter((n) => !told.includes(n)).length, all = together(who.filter((n) => told.includes(n)), more);
   return who.length ? `${upper(all)} ${who.length === 1 ? 'hits' : 'hit'} ${won ? 'them' : 'you'} for ${hits.reduce((sum, [, , n]) => sum + n, 0)}` : null;
 }
+
+/** Whether an instant or a sorcery would change nothing on the table: no life, no hand, nobody who stands there. What it costs does not count, nor that it is gone itself. */
+export function idle(id: string, before: MagicBoard, then: MagicBoard): boolean {
+  if (!/Instant|Sorcery/.test(before.cards[id]?.line ?? '')) return false;
+  const rest = (ids: readonly string[]) => ids.filter((one) => one !== id).join(), sides = ['you', 'foe'] as const;
+  return sides.every((who) => {
+    const [a, b] = [before[who], then[who]];
+    return a.life === b.life && a.library === b.library && rest(a.creatures) === rest(b.creatures) && rest(a.others) === rest(b.others) && rest(a.lands) === rest(b.lands) && rest(a.hand) === rest(b.hand) && rest(a.graveyard) === rest(b.graveyard) && rest(a.exile) === rest(b.exile)
+      && a.hand_size - Number(a.hand.includes(id)) === b.hand_size - Number(b.hand.includes(id)) && [...a.creatures, ...a.others].every((one) => JSON.stringify(before.cards[one]) === JSON.stringify(then.cards[one]));
+  });
+}

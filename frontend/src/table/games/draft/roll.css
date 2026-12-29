@@ -1,5 +1,5 @@
 /* The blind of Roll.tsx. */
-.dc-roll { position: fixed; left: 50%; top: 50%; z-index: 45; pointer-events: none !important; --high: clamp(38px, 7.4vh, 70px); }
+.dc-roll { position: fixed; left: 50%; top: 50%; z-index: 45; pointer-events: none !important; --high: clamp(34px, 6vh, 56px); }
 .dc-roll-frame { display: block; position: relative; translate: -50% -50%; width: max-content; padding: 5px; border-radius: 13px; background: linear-gradient(135deg, #f7f8f2, #a9b8bf 22%, #5b7180 50%, #dfe7e4 62%, #7c909c); box-shadow: 0 10px 22px rgb(20 16 50 / .5), 0 0 0 1px rgb(20 36 60 / .5); animation: dc-roll-comes var(--ms) both; }
 .dc-roll-hole { position: relative; display: block; width: calc(var(--high) * 4.5); height: var(--high); overflow: hidden; border-radius: 8px; background: #10222e; }
 .dc-roll-hole::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(rgb(6 14 24 / .72), transparent 26% 74%, rgb(6 14 24 / .72)); } /* it is wound on a roller above and below */
@@ -7,6 +7,7 @@
 .dc-roll-cloth::before, .dc-roll-cloth::after { content: ''; position: absolute; left: 0; right: 0; height: 60%; background: repeating-linear-gradient(var(--cloth-dark) 0 5px, var(--cloth) 5px 10px); } .dc-roll-cloth::before { bottom: 100%; } .dc-roll-cloth::after { top: 100%; } /* what lies between two names */
 .dc-roll[data-to=foe] .dc-roll-cloth { animation-name: dc-roll-up; } .dc-roll[data-brief] .dc-roll-cloth { animation-duration: .17s; }
 .dc-roll-frame > i { position: absolute; left: 50%; bottom: -9px; width: 22px; height: 9px; margin-left: -11px; border-radius: 0 0 8px 8px; background: linear-gradient(#5b7180, #a9b8bf); } .dc-roll[data-to=foe] .dc-roll-frame > i { bottom: auto; top: -9px; border-radius: 8px 8px 0 0; } /* the crank, on the side it is turned from */
+.dc-roll[data-to=foe] .dc-roll-frame { animation-name: dc-roll-calls; } @keyframes dc-roll-calls { 0% { opacity: 0; transform: scale(.9, .6); } 11% { opacity: 1; transform: scale(1.02, 1.05); } 17% { transform: none; } 56% { opacity: 1; transform: none; } 66%, 100% { opacity: 0; transform: scale(.96, .7); } }
 @keyframes dc-roll-comes { 0% { opacity: 0; transform: scale(.9, .6); } 11% { opacity: 1; transform: scale(1.02, 1.05); } 17% { transform: none; } 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.96, .7); } }
 @keyframes dc-roll-down { from { transform: translateY(-30%); } } @keyframes dc-roll-up { from { transform: translateY(30%); } }
 @media (max-width: 699px) { .dc-roll { --high: 34px; } }

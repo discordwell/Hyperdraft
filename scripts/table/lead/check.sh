@@ -6,6 +6,7 @@
 #   build      the client and the compiled rules, as serve.sh makes them
 #   compiled   kinds.py; the compiled rules with no client beside them, as in the image: tests/table, and each game's match taken over from the plain form
 #   doors      every door whole on the page
+#   weigh      how much somebody has to fetch on the way into these games, on a phone's line, against what is meant (`weigh.json`): advice, never red
 #   play-GAME  a match through the page, desk and phone by turns: the games named, or those whose files changed against origin/main; with the shared frame six more by lot
 # What each part said lies in HANDS/check/<commit>, the pictures of the matches in shots/ there.
 #   ONLY="gone client"   only these parts ("play": the matches).   PORT=8461: where the build is served meanwhile.   PLAYWRIGHT_FROM: see browse.mjs
@@ -45,11 +46,11 @@ said() { local name=$1; shift; "$here/heavy.sh" "$@" > "$out/$name.txt" 2>&1; ec
 
 git fetch -q origin main
 for part in gone client server; do wanted $part && said $part "$here/check.sh" --part $part & done
-if wanted compiled || wanted doors || wanted play; then
+if wanted compiled || wanted doors || wanted play || wanted weigh; then
   said build "$here/check.sh" --part build; at=$(tail -1 "$out/build.txt")
   if [ "$(cat "$out/build.exit")" = 0 ]; then
     wanted compiled && said compiled "$here/check.sh" --part compiled "$at" &
-    if wanted doors || wanted play; then
+    if wanted doors || wanted play || wanted weigh; then
       AT=$at MATCHES=$out/matches "$here/serve.sh" "$port" > "$out/served" 2>&1 || cat "$out/served"
       games=("$@")
       if [ $# = 0 ]; then
@@ -67,6 +68,10 @@ if wanted compiled || wanted doors || wanted play; then
       sizes=(phone desk) n=0
       wanted play && for g in "${games[@]}"; do size=${sizes[++n % 2]}; said "play-$g" node "$here/play.mjs" "$g" "$size" "$port" & done
       wait
+      if wanted weigh; then # alone, when the matches are through; and scripts and styles pressed, as the image has them
+        node "$top/frontend/press.mjs" "$at/frontend/dist/assets" > /dev/null
+        BUDGET=1 said weigh node "$here/weigh.mjs" "$port" $(printf '%s\n' "${games[@]}" | grep -vx draft); echo 0 > "$out/weigh.exit"
+      fi
       "$here/serve.sh" stop "$port"
     fi
   fi
@@ -77,7 +82,8 @@ red=0
 for e in "$out"/*.exit; do
   name=$(basename "$e" .exit); wanted "${name%%-*}" || continue; told=$out/$(basename "$e" .exit).txt
   last=$(sed 's/\x1b\[[0-9;]*m//g' "$told" | grep -E '^ +Tests |passed|failed|names gone|"wrong"|cut|^/.*/serve/' | tail -1 | cut -c1-300)
-  if [ "$(cat "$e")" = 0 ]; then echo "green  $name  $last"; else
+  if [ "$name" = weigh ]; then grep -E '^ADVICE|within what is meant' "$told" | sed 's/^/advice  weigh  /' | cut -c1-420
+  elif [ "$(cat "$e")" = 0 ]; then echo "green  $name  $last"; else
     red=1; echo "RED    $name  $last"
     why=$(sed 's/\x1b\[[0-9;]*m//g' "$told" | grep -E '^(FAILED|ERROR|E  )|FAIL |error TS|is gone|: error:|not a function' | sort -u | head -8)
     [ -n "$why$last" ] || why=$(tail -4 "$told")

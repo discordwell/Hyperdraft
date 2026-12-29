@@ -62,7 +62,10 @@ export function plateOn(places: Places, at: P3, up: number): Box {
 /** So wide are a mob's two numbers with their signs and the line around them (minecraft.css), and a little air. `line`: every mob of a row has its own under it on one line as long as
  * there is so much room for each; they draw closer for it, and only where there is less every second one goes a line higher (`high`). `least`: closer they lose their signs. All of it px. */
 export const PLATE = { small: { whole: 57, legible: 44, least: 38, line: 22 }, large: { whole: 90, legible: 56, least: 42, line: 30 } };
-export const plateFor = ({ phone, tight }: Places) => PLATE[phone || tight ? 'small' : 'large'];
+/** On a phone held sideways a pair does without its two signs before it goes to a second line, which lay across the bodies: white is what it deals, red what it has left
+ * (29 December 2026). So much each, or there is no air between two pairs and three of them are one strip, "0 1 2 3 5 5" (27 December). */
+const LOW_PLATE = { ...PLATE.small, legible: 33 };
+export const plateFor = ({ phone, tight }: Places) => (!phone && tight ? LOW_PLATE : PLATE[phone ? 'small' : 'large']);
 
 /** A player, whoever they are and whatever they come to wear: nobody changes places for a sword. */
 const PLAYERS = [hero('raider'), hero('raider', { weapon: 'Diamond Sword', armor: 'Diamond Armor' })];
@@ -96,7 +99,7 @@ const DEPTHS: readonly (readonly number[])[][] = [
 ];
 /** And between what they stand, in cells from the gate: their player at the ore, who has his place there also while he is elsewhere (he came out, and everybody he found there moved over
  * from under the pointer, 29 December 2026), and the brook. Numbers of two sides that meet over it want `last`, and nobody reaches farther than `over` across it: a dragon hid whom he was to strike. */
-const EDGE = { gate: 19, brook: 55, last: [47, 47, 48.6, 48.6], over: [4, 4, 4, 9] }, NUMBERS = 9.2, AIR = 1.5, CENTRE = 35.5, HALF_A_BODY = 6;
+const EDGE = { gate: 12, brook: 55, last: [47, 47, 48.6, 48.6], over: [4, 4, 4, 9] }, NUMBERS = 9.2, AIR = 1.5, CENTRE = 35.5, HALF_A_BODY = 6;
 /** `whole`: so far apart two pairs of numbers are drawn whole (`PLATE`), in cells. */
 function alongOf(shapes: Shape[], whole: number): number[] {
   const reach = shapes[shapes.length - 1].right, last = Math.min(EDGE.last[shapes.length - 1], EDGE.brook + EDGE.over[shapes.length - 1] - reach), first = EDGE.gate + shapes[0].left, room = Math.min(EDGE.brook - reach, last) - first, sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
