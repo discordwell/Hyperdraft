@@ -363,5 +363,22 @@
    0.0,
    23.44
   ]
- }
+ },
+ "house": [
+  "night-desk",
+  "front-desk",
+  "low-alarm",
+  "zero",
+  "labyrinth",
+  "hallway",
+  "lattice",
+  "team",
+  "theater",
+  "lastdoor",
+  "vault",
+  "choir",
+  "rook",
+  "siren",
+  "guillotine"
+ ]
 }
