@@ -50,7 +50,7 @@ The first match is Warriors against Dragons.
 
 `src/engine/yugioh_core.py` the rules, `src/cards/yugioh/core_cards.py` the cards, `core_decks.py` the decks, `src/ai/yugioh/` the port and the bot, `src/table/games/yugioh.py` the board. `tests/table/test_yugioh_cards.py` plays every card the decks hold and checks what it did.
 
-The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camera (desk and phone), `Slab.tsx` what stands on it, `Field.tsx` the rows and where things are put, `Asked.tsx` the question and the cards to pick from, `Fight.tsx` the two numbers, `Blow.tsx` and `Shards.tsx` what each monster and card does when it strikes or breaks, `Rises.tsx` what lifts or sinks a whole row (`lift.ts`: which, in what order, when). `src/wiki/yugioh.py` is the wiki; `terms.json` (the words explained on a card) is made from its glossary, and `tests/table/test_yugioh_rules.py` plays what the wiki says.
+The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camera (desk and phone), `Slab.tsx` what stands on it, `Field.tsx` the rows and where things are put, `Asked.tsx` the question and the cards to pick from, `Fight.tsx` the two numbers, `Blow.tsx` when each monster strikes and `strokes.ts` what that looks like (blade, claws, fangs, fire, wave, wind, star, cannon, drawn frame by frame), `strike.ts` the clock of a blow and what it does to the two bodies, `Shards.tsx` how whatever leaves the court goes and `pieces.ts` how a stone comes apart by what struck it, `gather.ts` one that is made of others, `towers.ts` the great arrivals and the last blow (`finishes`), `Turns.tsx` the light and the slab across the canal, `Rises.tsx` what lifts or sinks a whole row (`lift.ts`: which, in what order, when). `src/wiki/yugioh.py` is the wiki; `terms.json` (the words explained on a card) is made from its glossary, and `tests/table/test_yugioh_rules.py` plays what the wiki says.
 
 ## For whoever builds on
 
@@ -65,6 +65,12 @@ The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camer
 - **A card that has been fired still lies on the field until its chain is done** (`d.spent`). Whatever takes cards off the field has to pass it by: Raiza put a fired trap back on the deck, and it was drawn again.
 - **On a phone held sideways whatever opens ends over the buttons (`--yg-line`) and leaves both lives on the left free.** What a choice costs is written there and nowhere else.
 - **Look for a wrong press with a mouse that comes there in steps.** The strip that jumped under the pointer never showed as long as the press went straight to its target.
+
+- **A stone comes apart the way it was struck** (`wounds` in `strike.ts`, `pieces.ts`): cut in two, torn into strips, charred, burst. A new way to strike needs three things: its drawing in `strokes.ts`, how its pieces fly (`FLIGHTS`), and its sound.
+- **What lies on a life hides the game's most important number.** Whoever strikes one springs back from it (`strike`), the loss stands beside it, a question keeps off it (`data-weighed`), and the numbers of a fight never stand on that side.
+- **A card of theirs that you answer lies in its hollow until it is struck there** (`isUp` in `held.ts`). Held up at the same time it was seen twice, and the second one hung there unharmed.
+- **A preview stays until its blow has come**: whoever has come to the table meanwhile was not meant by it (`wasThere` in `Slab.tsx`). Four sheep arrived cracked and lived.
+- **An element whose opacity is animated is flat**: the slab that turns over showed "Your turn" in a mirror until the fading was put on what holds it.
 
 **Tried, and did not work**
 

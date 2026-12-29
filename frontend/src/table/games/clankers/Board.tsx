@@ -250,7 +250,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const recalled = mine && by !== 'drag' && table.moves.some((m) => m.kind === 'back' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
   const guards = !happening && board.phase === 'blocks' && board.to_move === 'you' && table.yours && !board.question, asked = happening ? null : asks(board, table.yours), greets = useGreeting(!!asked && board.phase === 'mulligan'), words = greets ? <><b>Build robots, and bring their workshop to 0</b>{asked}</> : guards ? <WhoBlocks /> : asked, load = useLoad(board);
   const comes_ = load?.theirs && !load.runs && table.shows?.id === load.id ? table.coming?.board ?? board : null, card = comes_ && (comes_.cards[load!.id] ?? board.cards[load!.id]);
-  const order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : null, !!words || !!load || !!hold || !!board.attack || !!table.over || table.lookingBack || !!struck?.blow, table.shows?.id);
+  const order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : null, (board.active === 'you' && board.phase !== 'mulligan') || !!words || !!load || !!hold || !!board.attack || !!table.over || table.lookingBack || !!struck?.blow, table.shows?.id);
   const half = (who: Who) => (
     <>
       <div className="clk-half" data-side={who} data-rests={(table.over && !table.lookingBack ? isDead(table.over, who) : board.phase !== 'mulligan' && board.active !== who) ? '' : undefined}

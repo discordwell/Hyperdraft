@@ -60,7 +60,7 @@ export function useLoad(board: Clankers): Load | null {
 }
 
 /** A robot that goes back into a hand, or a part a card takes off one into a hand: it is lifted out of the hall by its chain. `t0`: when; `ms`: how long. */
-interface Taken { id: string; card: Card; /** How a part is turned. */ bolt?: { turn: number; flip: boolean }; parts: ReturnType<typeof partsOf>; who: Who; x: number; y: number; w: number; h: number; t0: number; ms: number }
+interface Taken { id: string; card: Card; /** How a part is turned. */ bolt?: { turn: number; flip: boolean }; /** Taken off with it. */ also?: Card[]; parts: ReturnType<typeof partsOf>; who: Who; x: number; y: number; w: number; h: number; t0: number; ms: number }
 
 /** How long the crane takes over that, in ms. */
 export const liftsMs = (pace: number | undefined): number => Math.max(620, Math.min(1150, (pace || 1300) * 0.85));
@@ -96,8 +96,8 @@ function useTaken(board: Clankers, places: Map<string, Spot>): [Taken | null, ()
         if (!inHand(r) || (who === 'you' && !board.you.hand.includes(r))) continue; // each goes back to its own
         return setTaken({ id: r, card: robot, parts: all, who, x: spot.x, y: spot.y, w, h, t0, ms });
       }
-      const p = bolted(robot, all, w, h, way).find((part) => inHand(part.id));
-      if (p) return setTaken({ id: p.id, card: p.card, bolt: p, parts: [], who, x: spot.x - w / 2 + p.x, y: spot.y - h + p.y + p.h / 2, w: p.w, h: p.h, t0, ms });
+      const [p, ...more] = bolted(robot, all, w, h, way).filter((part) => inHand(part.id)).reverse();
+      if (p) return setTaken({ id: p.id, card: p.card, bolt: p, also: more.map(({ card }) => card), parts: [], who, x: spot.x - w / 2 + p.x, y: spot.y - h + p.y + p.h / 2, w: p.w, h: p.h, t0, ms });
     }
   });
   return [taken, () => setTaken(null)];
@@ -397,7 +397,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
       {taken && (
         <div ref={lifted} className="clk-taken" key={taken.id} style={{ transform: `translate(${taken.x * s}px, ${taken.y * s}px)` }}>
           <div style={{ width: taken.w * s, height: taken.h * s, left: (-taken.w * s) / 2, top: -taken.h * s }}>
-            <span className="clk-fig">{taken.bolt ? <Cutout card={taken.card} turn={taken.bolt.turn} flip={taken.bolt.flip} /> : <Machine robot={taken.card} parts={taken.parts} w={taken.w * s} h={taken.h * s} way={taken.who === 'you' ? -1 : 1} />}</span>
+            <span className="clk-fig">{taken.bolt ? <><Cutout card={taken.card} turn={taken.bolt.turn} flip={taken.bolt.flip} />{taken.also?.map((card, i) => <Cutout key={i} card={card} style={{ position: 'absolute', left: 0, top: `${(i + 1) * 62}%` }} />)}</> : <Machine robot={taken.card} parts={taken.parts} w={taken.w * s} h={taken.h * s} way={taken.who === 'you' ? -1 : 1} />}</span>
           </div>
         </div>
       )}

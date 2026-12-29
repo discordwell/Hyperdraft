@@ -270,6 +270,28 @@ it('the number beside a workshop is what the fight, or their whole turn, leaves 
   expect(foresee({ ...theirs, attack: null } as Clankers, { board: run, move: { kind: 'run' }, fate: () => null } as unknown as Preview).shop.foe).toBe(-3);
 });
 
+// He pressed its shoulder to send it, as the turn before, and held the drone that rode there (a new player on a phone, 2026-12-29); two before him had pulled there and got the part (28).
+it('whoever touches a robot anywhere has the robot, and a part it carries is taken by its sign', () => {
+  const at = hallFor(844, 350), part = { name: 'Joybuzzer', kind: 'gadget', side: 'you', text: '', art: '/x/joybuzzer.png', cost: 1, power: 2, body: 1, drone: true };
+  for (const n of [1, 9]) {
+    const ids = Array.from({ length: n }, (_, i) => `r${i}`), board = boardOf({ ...Object.fromEntries(ids.map((id) => [id, robot({ parts: [`${id}p`], free_mounts: 0 })])), ...Object.fromEntries(ids.map((id) => [`${id}p`, part])) }, ids, []), spots = placesOf(at, board, zone(board));
+    const { container } = render(<Here.Provider value={playOn(board)}>{ids.map((id) => <RobotAt key={id} id={id} board={board} spot={spots.get(id)!} hall={at} seen={SEEN} who="you" struck={null} />)}</Here.Provider>);
+    const has = (el: Element | null) => el?.closest('[data-thing]')?.getAttribute('data-thing');
+    expect([...container.querySelectorAll('.clk-part')].map(has)).toEqual(ids);
+    expect([...container.querySelectorAll('.clk-used')].map(has)).toEqual(ids.map((id) => `${id}p`));
+    cleanup();
+  }
+});
+
+// Garbage Collector ran twice, and two parts were gone with no word of it (a new player, 2026-12-29).
+it('a part that a card takes off a robot into a hand is told, and by its name', () => {
+  const part = (name: string) => ({ name, kind: 'armour', side: 'you', text: '', art: '/x/containment_lining.png', cost: 1, body: 4 });
+  const was = boardOf({ r: robot({ called: 'Bastion Frame 2', parts: ['p', 'q'] }), p: part('Logic Lance'), q: part('Containment Lining') }, ['r'], []), then = boardOf({ r: robot({ called: 'Bastion Frame 2' }) }, ['r'], []);
+  const log = [{ what: 'off', robot: 'r', part: 'q', off: ['q'] }, { what: 'to hand', card: 'q', side: 'foe' }, { what: 'off', robot: 'r', part: 'p', off: ['p'] }, { what: 'to hand', card: 'p', side: 'foe' }];
+  const step = { kind: 'run', by: 'foe', source: 'g', targets: ['r'], board: then, beats: log } as never;
+  expect(log.flatMap((e) => beat(e, was, step)?.says ?? [])).toEqual(['Containment Lining goes from Bastion Frame 2 into their hand', 'Logic Lance goes from Bastion Frame 2 into their hand']);
+});
+
 // Subroutine Cascade was to hit it for 2, it had 2, and it showed nothing: it broke (a new player on a phone, 2026-12-29). A drone that stood alone falls into the yard and is a card still.
 it('a drone that stands alone is foretold to break as any other robot is', () => {
   const drone = robot({ name: 'Scout Drone', called: 'Scout Drone', side: 'foe', art: '/x/scout_drone.png', body: 2, parts: [] }), part = { name: 'Scout Drone', kind: 'gadget', side: 'foe', text: '', art: '/x/scout_drone.png', power: 1, body: 2 };
@@ -295,7 +317,7 @@ it('where a robot they build may attack at once, no number is told of what their
 // What a part does was nowhere to be seen but in its words, and what all drones do stood before what this one does (the owner and the critic, 23). Four
 // photographs to choose from had neither a price nor what they do, and took four presses (24).
 it('the words of a card stand behind its sign, a drone that comes says what only it does, and a program on the wall what it costs again', () => {
-  const DRONE = 'Drone: a part that can stand alone for 1 more, and climb on and off a robot once a turn.', about = (card: object, run: string[] = []) => aboutOf(clankers, card as Card, 'it', boardOf({ it: card }, [], [], { you: side([], { programs_run: run }) }));
+  const DRONE = 'Drone: a part that can be built alone for 1 more and then attack at once, and climb on and off a robot once a turn.', about = (card: object, run: string[] = []) => aboutOf(clankers, card as Card, 'it', boardOf({ it: card }, [], [], { you: side([], { programs_run: run }) }));
   const saw = about({ name: 'Tickle-Saw', kind: 'weapon', drone: true, art: '/x/tickle_saw.png', text: `Before its robot fights another, it cuts the outermost part off it. ${DRONE}` });
   expect(saw.text).toBe(`[cuts] Before its robot fights another, it cuts the outermost part off it.\n[rotor] ${DRONE}`);
   expect(saw.announced).toBe('[cuts] Before its robot fights another, it cuts the outermost part off it.');
