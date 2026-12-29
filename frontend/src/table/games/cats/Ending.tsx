@@ -11,7 +11,7 @@ import type { CatsBoard } from './types';
 
 const HOP_MS = 45; // from one letter to the next
 
-function Laid({ at, won, words, cause, told, story, record, again, decks, back, board, table, seen }: EndingProps<CatsBoard> & { at: Layout }) {
+function Laid({ at, won, words, cause, told, story, record, again, decks, back, dearest, board, table, seen }: EndingProps<CatsBoard> & { at: Layout }) {
   const clears = useClears(), { head } = board.you, painted = won === true && hasPortrait(head.key);
   const [comes, setComes] = useState(() => painted && !seen && !still()), [large, setLarge] = useState(comes); // the picture first, and then the words and the ways on
   const hangs = (to: boolean) => {
@@ -40,7 +40,7 @@ function Laid({ at, won, words, cause, told, story, record, again, decks, back, 
       </div>
       <div className="cats-end-lap" style={{ width: W, minHeight: H - lap.y }}>
         {record && <div className="cats-end-record">{record}</div>}
-        {(story ?? told) && <div className="cats-end-patch">{story ?? <p>{told}</p>}</div>}
+        {(story ?? told) && <div className="cats-end-patch"><div className="cats-end-cost" role="status">{dearest}</div>{story ?? <p>{told}</p>}</div>}
         <div
           className="cats-end-ways"
           onClickCapture={(e) => { // the next match is dealt in this room; a road leads to another page
