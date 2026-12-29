@@ -80,6 +80,7 @@
 .scp-cell.t-place::after, .scp-shaft.t-place::after { inset: calc(-3 * var(--u)); border-radius: 3px; }
 .t-play:not([data-holding]) .scp:not([data-asked]) .scp-cell[data-can=spot]:not([data-aimed])::after { opacity: 0; }
 .scp-laid { position: absolute; inset: 0; overflow: clip; }
+.t-table:has(.scp[data-holds=door]) .t-held:not([data-falls]) .t-held-card { scale: .84; opacity: .84; } /* it is as wide as the doorway it goes to, and hid that this may have a second one (2026-12-29) */
 .scp-laid:is([data-can=spot], [data-aimed], :has(> .t-chosen)) { overflow: visible; } /* what may be chosen had its yellow frame cut away, and what was chosen half its tick (Rotation Drill, 2026-12-29) */
 .scp-laid > .t-painting { position: absolute; top: calc(8 * var(--u)); right: 0; left: 16%; width: 84%; height: calc(100% - 8 * var(--u)); filter: brightness(1.18); }
 .scp-cell[data-guards] .scp-laid > .t-painting { left: 36%; width: 64%; }
@@ -338,7 +339,7 @@
 .scp-take > .t-again-word { display: none; }
 .scp-offer em { position: absolute; z-index: 2; left: 0; top: calc(var(--card) * .28); padding: .16em .36em .08em; border-radius: calc(4 * var(--u)); background: #26241c; color: #f7e26a; font: 700 calc(21 * var(--u)) / 1 var(--t-display); pointer-events: none; }
 .scp-take[data-aimed] > .scp-card { transform: translateY(calc(-6 * var(--u))) scale(1.16); }
-.scp-take[data-aimed] > .scp-tape { opacity: 1; }
+.scp-take[data-aimed] > .scp-tape { opacity: 1; pointer-events: auto; } /* pressed, it takes the card: it hung there and put it back (2026-12-29) */
 .scp-offers-by { position: absolute; left: calc(50% - 27 * var(--u)); bottom: calc(100% + 9 * var(--u)); translate: -50% 0; display: flex; align-items: center; gap: calc(10 * var(--u)); padding: calc(5 * var(--u)) max(17px, 16 * var(--u)) calc(5 * var(--u)) max(12px, 9 * var(--u)); white-space: nowrap; pointer-events: auto; } /* its rivets do not grow smaller with it: one lay on the last letter of "Choose two" */
 .scp-offers-by > span { width: calc(27 * var(--u)); }
 .scp-offers-by > b { font: 700 max(11px, calc(20 * var(--u))) / 1.1 var(--t-display); }
@@ -378,6 +379,7 @@
 .scp .scp-bare > .t-again-word { position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 1px); margin: 0; padding: .28em .8em .24em; translate: -50% 0; border-radius: 99px; background: #1f5a50; color: #fff; font: 700 13px/1.1 var(--t-display); white-space: nowrap; pointer-events: none; }
 .scp .scp-pile > .scp-bare > .t-again-word { bottom: 38%; }
 .scp-pile:has(> .scp-bare > .t-again-word) { z-index: 5; overflow: visible; } /* on a phone the word is wider than its shelf: "p aga" (2026-12-29) */
+.scp-pile:has(> .scp-bare > .t-again-word) .scp-card { height: 100%; aspect-ratio: auto; } /* and the card ends where the shelf does */
 .scp-near[data-thumb] .scp-bare:has(.t-then) > .t-again-word { bottom: calc(100% + 15px); } /* the number that was stands there, small, over the one that will be (2026-12-29) */
 .scp-tokens { cursor: grab; touch-action: none; }
 .scp-tokens .scp-token { position: absolute; }
@@ -1056,7 +1058,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 }
 /* a phone held sideways: the slips are for a finger, and stand on the floor clear of Undo */
 @media (min-width: 701px) and (max-height: 480px) {
-  .scp-hand { transition: translate .22s cubic-bezier(.3, .7, .3, 1); }
+  .scp-hand { z-index: 5; /* who waits on a ladder stood before the cards and hid a price (2026-12-29) */ transition: translate .22s cubic-bezier(.3, .7, .3, 1); }
   .scp-hand .t-hand-card, .scp-hand .t-hand-card .scp-card { aspect-ratio: 5 / 5.7; } /* as high as there is room under the lowest doors, which it covered, and with its last line of signs over the edge of the page (2026-12-29) */
   .scp-hand[data-rests] { translate: 0 30px; } /* in their turn it lies low, and the house can be seen */
   .scp-hand .scp-card-art .t-painting { filter: brightness(1.32) contrast(1.04); }

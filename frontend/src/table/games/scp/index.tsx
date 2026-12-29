@@ -69,6 +69,7 @@ export default defineGame<Scp>({
   leads,
   moves,
   elsewhere,
+  showsFirst: true, // with one cell left to choose a card was gone at the first tap on it, and with two it waited for "Play" (2026-12-29)
   atOnce: (move, _board, touch) => !touch && /^(heat|lock)$/.test(move.kind), // more than twenty times a match: the +1 or the lock has stood there since the mouse came, and Undo takes it back
   intro: [
     { title: 'What is behind the curtain?', text: 'The guards lay cards behind the curtains of their cells. Some are monsters, which the thieves want to steal. The others are lies: a thief who opens one loses cards from the hand.', picture: <HouseScreen /> },

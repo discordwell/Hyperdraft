@@ -47,6 +47,20 @@ The round of 27 and 28 December 2026 is over; nothing is half done. **What to do
 Nothing is begun because there is room for it.
 <!-- /hands -->
 
+<!-- six: kept by the lead of Depths, Finance, Yu-Gi-Oh!, Minecraft, Magic and the draft -->
+## The six that were polished on 29 December 2026: Depths, Finance, Yu-Gi-Oh!, Minecraft, Magic, the draft
+
+As it stood at 07:00 UTC; the round goes on.
+
+- **The second round of new players is through** in all six (18 players; Finance and Depths won 5 of 6 matches, Magic and Minecraft 4, Yu-Gi-Oh! 2; the draft's runs ended 2-1, 2-1 and, on Hard, 3-0). Every point has an answer or stands in the game's list.
+- **How polish is measured:** two people who have never seen a game film the nine moments one meets most, at a desk and on a phone held sideways, and mark them beside Hearthstone, Marvel Snap, Magic Arena, Runeterra and Balatro (`hands/looks.md`). A builder's own marks were a full step too high in every game: ask eyes that have not seen it. In the second look 12 of 90 moments of five games got a 3 (Minecraft was still being looked at).
+- **What kept them from it, the same in all:** what matters most happens at the edge or under something; the effect comes before its cause (a number falls a third of a second before the blow); light and heavy are alike; on a sideways phone the names in the hand cannot be read. Look for these four first.
+- **Tools made for it** (`scripts/table/lead/README.md`): `films.sh` films a game from the door to the next match in one command, `near_end.py` lays down a match one turn before it is won, `wander.py` plays at random and finds positions that cannot be drawn or never end (it found one in the draft that had hung matches for five days; a fault as rare as one in 300 matches takes 1,500 matches to be sure of), `node hear.mjs GAME --film` prints a match as it was heard.
+- **Music:** all six have a piece of their own, notes in `games/<id>/music.ts`, the player shared (`FRAME.md`, "Music"). Nobody has listened yet: whatever an ear says goes before anything written here.
+- **Balance:** the Wolfpack wins 42 ±3 of 100 against Carrier on Regular (25 before), Goat Control has a new list, a card won in the draft no longer costs one of the hand. Quick Money (Finance) and Dimir (Magic) were being counted.
+- **Pictures:** 24 boats of Depths are painted anew as one fleet; the orders are on the branch `cards/asks-depths-boats`.
+<!-- /six -->
+
 ## What was tried and did not work
 
 Shares are wins of 100 with their 95% margin. What was tried in one game stands at the end of that game's page.

@@ -30,7 +30,7 @@
 .scp-end[data-stage=behind] .scp-end-leader { height: 74%; }
 .scp-end[data-stage][data-how=burned] .scp-end-leader > img { filter: brightness(.86) saturate(.75) drop-shadow(0 calc(6 * var(--u)) calc(12 * var(--u)) rgb(0 0 0 / .6)); }
 .scp-end[data-stage] :is(h2, .scp-end-cause) { translate: calc(-104 * var(--u)) 0; text-shadow: 0 0 calc(18 * var(--u)) rgb(4 14 18 / .8); }
-.scp-end[data-stage] .scp-story { text-shadow: 0 0 5px rgb(4 14 18 / .95), 0 1px 3px rgb(4 14 18 / .95); }
+.scp-end[data-stage] .scp-story { --dusk: rgb(4 14 18 / .5); background: var(--dusk); box-shadow: 0 0 calc(18 * var(--u)) calc(13 * var(--u)) var(--dusk); text-shadow: 0 0 5px rgb(4 14 18 / .95), 0 1px 3px rgb(4 14 18 / .95); } /* it was pale on a pale sky (2026-12-29) */
 .scp-end[data-stage] .scp-end-cause { margin: calc(-7 * var(--u)) 0 auto; }
 .scp-end[data-stage] .scp-end-wall .scp-end-loot.scp-end-loot > span { flex-basis: calc(150 * var(--u)); height: calc(118 * var(--u)); }
 

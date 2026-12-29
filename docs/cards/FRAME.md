@@ -58,7 +58,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 
 - **A card of the hand** comes up itself: your `Face` at `large`, standing on the window's lower edge, its neighbours aside (`makesWay` in `kit/read.ts`). It can be taken from there.
 - **A thing on the table** stays as it is. Beside it, never over it, stands what cannot be seen on it. One smaller than about 84 px is held up with its picture, unless its words are printed on its face and would be too small there.
-- **One of several to choose from** (`data-look` on its element, or anything in a `Choice`, a pack, an open pile) stays where it lies, and what is told stands at its foot or head and covers none of the others.
+- **One of several to choose from** (`data-look` on its element, a card of a hand that is spread out over the table, under `data-spread`, or anything in a `Choice`, a pack, an open pile) stays where it lies, and what is told stands at its foot or head and covers none of the others.
 
 What is told is on a strip of your game's own stuff, in `games/<id>/read.css`: `.t-read-words` is the strip, with `-name`, `-line`, `-why` (it cannot be played), `-text`, `-terms`, `-flavour` in it; `.t-read[data-up]` has the card over it, `[data-side]` says where it stands, `[data-pinned]` that it is held open. `--t-read-w` is how wide a card of the hand comes up, `--t-read-words` how wide the strip may be, `--t-read-small` the picture of a small thing, and `--t-read-beside: 1` puts the words of a card of the hand beside it at a desk too, not under it. At a desk no letter under 16 px.
 
