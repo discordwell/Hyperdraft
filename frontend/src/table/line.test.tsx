@@ -173,19 +173,16 @@ describe('what is still being shown', () => {
     expect(seen).toEqual(['1 theirs', '2 theirs', '3 theirs', '4 use']);
   });
 
-  // 22: every match held every card up as new, and that was a third of the longest wait in every game.
-  it('a card of theirs is held up as new once in a browser, and longer when its words have changed', async () => {
-    const shown = async (text: string) => {
-      server.match = page([step(0)], [], { turn: 'foe', moving: 'foe' });
-      server.comes = [page([step(1, board({ cards: { ...CARDS, ogre: { name: 'Ogre', text } } }, { units: ['imp', 'ogre'] }), { by: 'foe', source: 'ogre' })])];
-      const { unmount } = open(), from = performance.now();
-      await waitFor(() => expect(can('bolt')).toBe('use'), { timeout: 20_000 });
-      unmount();
-      return performance.now() - from;
-    };
-    const [first, again, changed] = [await shown('Hits hard.'), await shown('Hits hard.'), await shown('Hits hard. If it falls, whoever felled it loses a card and draws none.')];
-    expect(again).toBeLessThan(first);
-    expect(changed).toBeGreaterThan(first);
+  // 29, Depths: whoever has read their card goes on, by "Next" or by a press on the card itself, and need not wait for the rest of its three seconds.
+  it.each(['Next', 'the card'])('a card of theirs that is held up to be read goes at a press on %s, and what it does happens', async (where) => {
+    server.match = page([step(0)], [], { turn: 'foe', moving: 'foe' });
+    server.comes = [page([step(1, board({ cards: { ...CARDS, ogre: { name: 'Ogre', text: Array(40).fill('word').join(' ') } } }, { units: ['imp', 'ogre'] }), { by: 'foe', source: 'ogre' })])];
+    open();
+    const card = () => document.querySelector('.t-announce-card');
+    await waitFor(() => expect(card()).toBeTruthy(), { timeout: 4000 });
+    press(where === 'Next' ? button('Next') : card()!);
+    await later(60);
+    expect([card(), can('bolt')]).toEqual([null, 'use']);
   });
 });
 

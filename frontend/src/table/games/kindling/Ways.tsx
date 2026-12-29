@@ -12,7 +12,7 @@ export function modeName(move: Move, board: KinBoard): ReactNode {
     return a ? `${a.name}, ${a.damage ?? '?'} damage` : undefined;
   }
   // A ghost let go on one that may eat it anyway.
-  if (move.placement?.startsWith('mouth_')) return move.kind === 'power' ? 'By its own power' : 'As its food this turn';
+  if (move.kind !== 'play' && move.placement?.startsWith('mouth_')) return move.kind === 'power' ? 'By its own power' : 'As its food this turn';
   const into = formOf(move);
   // As its shadow on the wall shows it: with the damage it would do from here and the health it would have left.
   const b = board.cards[whom(move) ?? '']?.can_become?.find((f) => f.form === into), id = b?.look ?? into, form = id ? board.cards[id] : undefined;

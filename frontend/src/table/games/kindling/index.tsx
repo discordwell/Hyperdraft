@@ -3,6 +3,7 @@ import { defineGame } from '../../module';
 import { beat, stays } from './beat';
 import { DeckFace, DoorPicture } from './Door';
 import { Ending } from './Ending';
+import { sealsOf } from './Halves';
 import lesson from './lesson.json';
 import { Lights, Shadows } from './Screens';
 import { signs } from './signs';
@@ -75,8 +76,12 @@ export default defineGame<KinBoard>({
     // Bad Bargain, let go on Moonwing to feed it, felled it, and that lost the match (2026-12-29). Jaws that swallow one's own are no slip away either:
     // Mirewyrm, pulled onto the one in front, changes places with it.
     const sealed = (id: string, rest: string[]): Move => ({ ...m, placement: `on_${id}`, targets: rest });
+    // And a card that is food for this one and does something to this one, let go on its body, is neither: two seals ask which is meant (`Both`), and that is the next answer.
+    if (m.kind === 'feed' && m.why_not === null && all.some((p) => p.source === m.source && sealsOf(p, board).some((id) => m.placement === `mouth_${id}`))) return [{ ...m, targets: [m.placement!.replace('mouth_', 'feed_')] }];
+    const asked = sealsOf(m, board).filter((id) => all.some((f) => f.kind === 'feed' && f.why_not === null && f.source === m.source && f.placement === `mouth_${id}`))
+      .map((id): Move => ({ ...m, placement: `mouth_${id}`, targets: [`play_${id}`, ...m.targets.filter((t) => t !== id)] }));
     if (m.kind === 'power' && first && mine(first) && board.cards[m.source ?? '']?.swallows) return [sealed(first, others)];
-    if (m.kind === 'play' && first) return mine(first) ? [sealed(first, others)] : others.length === 1 && mine(others[0]) ? [m, sealed(others[0], [first])] : [m];
+    if (m.kind === 'play') return [...asked, ...(first && mine(first) ? [sealed(first, others)] : others.length === 1 && mine(others[0]) ? [m, sealed(others[0], [first])] : [m])];
     if (m.kind !== 'attack' || m.why_not !== null || m.placement !== null) return [m];
     return [m, ...[...m.targets.slice(1), ...(board.cards[m.source ?? '']?.attacks?.[m.modes[0] ?? 0]?.also ?? [])].filter((id) => board.foe.bench.includes(id)).map((id) => ({ ...m, targets: [id] }))];
   }),

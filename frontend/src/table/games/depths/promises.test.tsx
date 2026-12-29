@@ -464,7 +464,7 @@ it.each([['the torpedo', 1], ['the number of the match', 1], ['the torpedo', 3],
 }, 20_000);
 
 const oneStep = (more: object, board: DepthsBoard = dealt) => ({ n: 1, by: 'you', label: '', source: null, targets: [], placement: null, undoes: null, beats: [], board, ...more }) as unknown as Step<DepthsBoard>;
-const toldTo = (all: Step<DepthsBoard>[], n: number) => tellingOf(all as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => true, waited: 0, still: 0 });
+const toldTo = (all: Step<DepthsBoard>[], n: number) => tellingOf(all as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', waited: 0, still: 0 });
 
 // Emergency Blow held over a Triton that had fired showed nothing on her, and a shield on the Flagship instead (28).
 it('shows on the boat an order is held over that it would be loaded, and a shield on no other', async () => {
@@ -520,6 +520,43 @@ it('calls your turn after what they end with, and before what it brings you', ()
   expect(kinds(step)).toEqual(['strike', 'hurt', 'calls', 'enter']);
   expect(kinds(oneStep({ by: 'foe', kind: 'end', beats: [{ kind: 'draw', who: 'you' }] }))).toEqual([null]); // the frame calls it by itself then
 });
+
+// A finger on the middle of a lit arrow put the boat back in 4 of 10 touches: her own rocking hull or her numbers lay over it (29).
+it('lays a lit arrow over every boat, and leaves it where it is while the boat is held', async () => {
+  open(dealt, [rise, dive]);
+  await tap(await ready(), 100, height(2));
+  const arrow = await waitFor(() => { const el = $('[data-place=depth_1] .dp-step')!; expect(el).toBeTruthy(); return el; });
+  for (const boat of document.querySelectorAll<HTMLElement>('.dp-boat')) expect(Number(arrow.style.zIndex)).toBeGreaterThan(Number(boat.style.zIndex));
+  arrow.style.translate = '40px 0px'; // where it was laid
+  await act(async () => { window.dispatchEvent(new Event('resize')); fireEvent.pointerMove(window, { clientX: 120, clientY: 300, pointerType: 'touch' }); });
+  expect(arrow.style.translate).toBe('40px 0px');
+});
+
+// The first hand lies large to be read, and with nothing to choose in it a press in every match was one too many (the coordinator, 29 December 2026).
+it('holds a first hand with a new card in it until something is pressed, and lets one that is known go down by itself', async () => {
+  Object.assign(document.body, { animate: () => ({}) }); // a page that can move: without it there is no such hand
+  localStorage.removeItem('hyperdraft:depths:hands');
+  const hand = () => screen.queryByRole('dialog', { name: 'Your first hand' }), later = (ms: number) => act(() => new Promise((then) => setTimeout(then, ms)));
+  try {
+    open(dealt, [end]);
+    await waitFor(() => expect(hand()).toBeTruthy());
+    await later(2700);
+    expect(hand()).toBeTruthy(); // nobody has read these yet
+    fireEvent.click(screen.getByRole('button', { name: 'Begin' }));
+    await waitFor(() => expect(hand()).toBeNull());
+    cleanup();
+    open(dealt, [end]);
+    await waitFor(() => expect(hand()).toBeTruthy());
+    await later(900);
+    expect(hand()).toBeTruthy();
+    await waitFor(() => expect(hand()).toBeNull(), { timeout: 2200 });
+    cleanup();
+    open(dealt, [end]);
+    await waitFor(() => expect(hand()).toBeTruthy());
+    fireEvent.click(hand()!); // and a press sends it down at once
+    await waitFor(() => expect(hand()).toBeNull(), { timeout: 700 });
+  } finally { Reflect.deleteProperty(document.body, 'animate'); }
+}, 15_000);
 
 // Your own card flew past the boat it was for and hung in their corner, while the boat had long been loaded (23).
 it('brings your own card to the boat it is for before anything comes of it', () => {
