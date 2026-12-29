@@ -347,6 +347,15 @@ it('a card that holds others out stands there once', async () => {
   expect([house.querySelectorAll('.scp-offers-by').length, house.querySelectorAll('.scp-asks').length]).toEqual([1, 0]);
 }, 20_000);
 
+// 29: a lie leans in its cell on cardboard, and a monster breathes there: to the guards. Were it so on the thieves' page as well, they had only to look.
+it('what is a lie and what a monster is seen in its cell by the guards alone', async () => {
+  const laid = (was: Scp) => ({ cards: { ...was.cards, m9: { name: 'The Concrete Saint', kind: 'monster', worth: 2, need: 3, art: '' }, l9: LIE }, cells: [cell(1, 'm9'), cell(2, 'l9'), cell(3), cell(4)], question: { who: 'you', kind: 'press', card: was.you.graveyard[0], cards: [] } });
+  const marks = (house: HTMLElement) => ['[data-lie]', '[style*="--breath"]'].map((mark) => house.querySelectorAll(`.scp-laid${mark}`).length), pay = () => [answer('pick:0/1', 'Show them cell 1', { placement: 'cell/1', chance: true }), answer('pick:1/1', 'Pay them 4 money', {})];
+  const guards = marks(await asked(laid, pay)); // the match that is kept is theirs
+  cleanup();
+  expect([guards, marks(await asked((was) => ({ ...laid(was), you: was.foe, foe: was.you }), pay))]).toEqual([[1, 1], [0, 0]]);
+}, 20_000);
+
 // 24: "Your loot is worth 9 points", on an empty wall. 29: "The Red Rite's loot is worth 10 points", and nobody could tell of what.
 it('the last page hangs up every monster that was won, and they come to the score', async () => {
   for (const { steps, over, decks } of Object.values(await last())) {

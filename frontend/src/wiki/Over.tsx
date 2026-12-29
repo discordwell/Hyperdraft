@@ -19,14 +19,14 @@ const entryAt = (entries: Entries, wiki: string): string | null => {
 /** What lies on the page and has an entry, as the frame wants it. A thing that is drawn twice (a card held up out of the hand) is one. */
 function litOf(points: readonly Pointed[], entries: Entries): LitThing[] {
   const things = new Map<string, LitThing & { parts: HTMLElement[][] }>();
-  for (const { el, id, wiki, name, kind, hand, under } of points) {
+  for (const { el, id, wiki, name, kind: as, hand, under } of points) {
     const to = entryAt(entries, wiki);
     if (!to) continue;
-    const had = things.get(id);
-    const parts = el ? [[el]] : [];
+    const had = things.get(id), wears = el ? wornOn(el) : '';
+    const parts = el ? [[el]] : [], kind = as === 'card' && el && hand && !/\p{L}/u.test(wears) ? 'thing' : as; // a held card that is all picture (Nine Fires) says no name of its own (a player, 2026-12-29)
     if (had) had.parts.push(...parts);
     else things.set(id, {
-      to, kind, parts, title: name, says: '', wears: el ? wornOn(el) : '', ...(kind === 'thing' && el && { reads: numbersOn(el) }), ...(hand ? { zone: 'hand' } : under !== null && { under }),
+      to, kind, parts, title: name, says: '', wears, ...(kind === 'thing' && el && { reads: numbersOn(el) }), ...(hand ? { zone: 'hand' } : under !== null && { under }),
     });
   }
   return [...things.values()];

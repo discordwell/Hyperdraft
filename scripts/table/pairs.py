@@ -80,6 +80,7 @@ def main() -> int:
     p.add_argument("--kind", choices=("rr", "hh", "qq"), default="rr", help="Regular, Hard, or Kindling's Hard at a fifth of its time"), p.add_argument("--seconds", type=float, default=600), p.add_argument("--first", type=int, default=0)
     p.add_argument("--out", type=Path, default=Path("shots/pairs")), p.add_argument("--cores", type=int, default=1, help="processes for each of the commits")
     p.add_argument("--touched", default="", help="the decks whose matches the change can turn (with commas): only theirs are played under the later commits")
+    p.add_argument("--narrow", action="store_true", help="play only those under the first commit too")
     p.add_argument("--page", action="store_true"), p.add_argument("--play", nargs=6, help=argparse.SUPPRESS)
     a: Any = p.parse_args()
     touched = {*a.touched.split(",")} - {""}
@@ -105,7 +106,7 @@ def main() -> int:
                     subprocess.run(["cp", "-r", f"{root}/compiled/.", str(root)], check=True)
             until = time.time() + a.seconds
             at_work = [subprocess.Popen(["nice", "-n", "10", sys.executable, str(roots[c] / "../pairs.py"), a.game, c, "--kind", a.kind, "--first", str(a.first), "--touched", a.touched, "--play", str(roots[c]), str(until), str(n), str(a.cores),
-                                         str((a.out / f"{c.replace('^', '_')}.{a.kind}.{a.first}-{n}.jsonl").resolve()), "all" if c == a.commits[0] else "touched"], cwd=roots[c])
+                                         str((a.out / f"{c.replace('^', '_')}.{a.kind}.{a.first}-{n}.jsonl").resolve()), "all" if c == a.commits[0] and not a.narrow else "touched"], cwd=roots[c])
                        for c in a.commits for n in range(a.cores) if (Path(folder) / "pairs.py").write_text(Path(__file__).read_text())]
             if any(w.wait() for w in at_work):
                 return 1

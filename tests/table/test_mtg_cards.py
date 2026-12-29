@@ -429,3 +429,11 @@ def test_each_part_of_a_spell_of_several_is_a_step_of_its_own():
     assert came == [[0, 0, 0, 20], [0, 2, 0, 20], [0, 2, 2, 20], [0, 2, 2, 24]], "what it is aimed at, two Monks, two cards, 4 life"
     match = after(you, foe | {"life": 4}, "Cast Jeskai Revelation on their Grizzly Bears and them")
     assert [s.kind for s in match.steps[2:]] == ["resolve", "over"], "nothing goes on after the blow that wins"
+
+
+# 2026-12-29: it killed the best creature on the table and was never held up to be read: the discard is chosen first, and no step named the card.
+def test_a_spell_of_theirs_that_asks_for_something_first_is_named_once_it_is_cast():
+    match = table({"board": [SENTINEL]}, {"board": ["Swamp"] * 2, "hand": ["Bitter Triumph", "Island"]}, bot=lambda: Passer(["Cast Bitter Triumph on"]), active="foe")
+    cast = next(s for s in match.steps if s.board["stack"])
+    assert cast.kind == "cast" and cast.board["cards"][cast.source]["name"] == "Bitter Triumph"
+    assert [cast.board["cards"][t]["name"] for t in cast.targets] == [SENTINEL]

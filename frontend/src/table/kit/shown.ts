@@ -117,7 +117,7 @@ export function comesUp({ box, face, back }: Parts, from: From | null, ms: numbe
     goes.currentTime = at;
   };
   leads(way);
-  if (words && from) runs(words, [{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: ms });
+  if (words && from) runs(words, [{ opacity: 0 }, { opacity: 0, offset: 0.2 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }], { duration: ms });
   if (from?.hidden && back) {
     // One card with two sides, so that the two can never be seen apart: its back lies behind it, and it comes turned round.
     back.hidden = false;

@@ -193,10 +193,10 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
       {(['foe', 'you'] as const).map((who) => <Hero key={who} who={who} side={board[who]} layout={l} />)}
       <Place name="table" exact asks className="hs-window" style={at(w)} label="The table: play a card here">
         <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label={`Their side: ${row('foe')}`} data-say="Point one of your minions at one of these, or at their hero, and it attacks."><Lit className="hs-field" job={field(l, 'foe', k, heroArt('foe'))} />{board.active === 'foe' && <Motes />}
-          <div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
+          <i className="hs-dim" aria-hidden /><div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
         </Place>
         <div className="hs-half" data-who="you" style={inner('you')} aria-label={`Your side: ${row('you')}`} data-say="Drag a card here to play it."><Lit className="hs-field" job={field(l, 'you', k, heroArt('you'))} />{board.active === 'you' && <Motes />}
-          <div className="hs-row">{stood.map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
+          <i className="hs-dim" aria-hidden /><div className="hs-row">{stood.map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
         </div>
         <i className="hs-bar" data-seam="" style={{ top: `${((half.you.y - w.y) / w.h) * 100}%` }} />
       </Place>
