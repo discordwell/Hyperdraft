@@ -203,7 +203,7 @@ _BY_ID = {id: proof for id, _heading, _paragraphs, _questions, proof in MANUAL}
 GLOSSARY = (
     ("Heat", "Red light behind a curtain. A monster with enough heat can be locked up. A lie burns one card more for each heat on it.", "guards"),
     ("Lie", "A laid card that is not a monster. Whoever opens it burns cards.", "behind"),
-    ("Burn", "The thieves lose cards from their hand, at random. If they must burn a card and have none, the guards win.", "behind"),
+    ("Burn", "The thieves lose cards from their hand, at random and all at once. If they must burn a card and have none, the guards win.", "behind"),
     ("Lock up", "Take a monster with enough heat out of its cell and score it for the guards, but not in the turn it was laid.", "guards"),
     ("Wall", "Nobody walks through a closed wall. It must be broken.", "break-in"),
     ("Shot", "Walking on through it burns cards.", "break-in"),
