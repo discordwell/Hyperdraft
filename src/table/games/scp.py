@@ -451,19 +451,42 @@ class SCP(TableGame):
         """The break-in under way: which door they stand before, what each way past it takes, and the stake behind it."""
         at = run.path[run.at] if run.at < len(run.path) else None
         here = s.cells[run.place]
+        found, opening = SCP._stake(s, me, monsters)
+        out = {"place": f"cell/{run.place}", "office": run.place == OFFICE, "at": run.at, "met": run.met,
+               "path": [card_id(s, d, me) for d in run.path if d in here.doors], "purse": run.purse, "no_way_back": run.trapped,
+               "dark": run.dark, "called": run.called, "door": None if at is None else card_id(s, at, me),
+               "heat": run.heat if run.place == OFFICE else here.heat,
+               "takes": opening,
+               "lies": found, "lie_burns": worst(found), "lies_by": staked(s, here.heat, found) if found and run.place != OFFICE else [],
+               "closed": SCP._closed(s) if me == GUARDS and s.to_move() == (GUARDS, "close") else None,
+               "on": None if at is None or at not in s.shut else SCP._on(s, me, at)}
+        return out
+
+    @staticmethod
+    def _on(s: Any, me: int, door: int) -> Optional[dict[str, Any]]:
+        """What opening the place can take once somebody has walked through this closed door, and how many cards they have left then: an alarm puts its heat
+        there first, a shot burns some of them. The card may be opened in that very move (The Blindfold Theater), so no later board can say it."""
+        kind = s.cards[door].door
+        if kind not in (C.ALARM, C.SHOT):
+            return None
+        ahead = s.clone()
+        run, n = ahead.run, ahead.bite(door, ahead.run.place)
+        if kind == C.ALARM and run.place == OFFICE:
+            run.heat += n
+        elif kind == C.ALARM:
+            ahead.heat(run.place, n)
+        return {"takes": SCP._stake(ahead, me, unseen(ahead, me)["monsters"])[1], "hand": max(0, len(s.hand[THIEVES]) - (n if kind == C.SHOT else 0))}
+
+    @staticmethod
+    def _stake(s: Any, me: int, monsters: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, list[int]]]:
+        """The lies that may lie behind the break-in under way, and what opening the place can take."""
+        run, here = s.run, s.cells[s.run.place]
         if run.place == OFFICE:
             found = [{"left": 1, "burns": run.heat, "money": 0}]
         else:
             seen = not s.hidden_from(me, here.card)
             found = [] if run.called or seen and s.cards[here.card].kind == MONSTER else lies(s, here.heat, me, here.card if seen else -1)
-        out = {"place": f"cell/{run.place}", "office": run.place == OFFICE, "at": run.at, "met": run.met,
-               "path": [card_id(s, d, me) for d in run.path if d in here.doors], "purse": run.purse, "no_way_back": run.trapped,
-               "dark": run.dark, "called": run.called, "door": None if at is None else card_id(s, at, me),
-               "heat": run.heat if run.place == OFFICE else here.heat,
-               "takes": takes(s, me, run.place, run.heat, found, monsters),
-               "lies": found, "lie_burns": worst(found), "lies_by": staked(s, here.heat, found) if found and run.place != OFFICE else [],
-               "closed": SCP._closed(s) if me == GUARDS and s.to_move() == (GUARDS, "close") else None}
-        return out
+        return found, takes(s, me, run.place, run.heat, found, monsters)
 
     @staticmethod
     def _closed(s: Any) -> Optional[dict[str, Any]]:

@@ -110,6 +110,8 @@ export function Meaning({ at, finger, onClose }: { at: HTMLElement; finger: { x:
   );
 }
 
-/** A card that is in the first hand of a match, beside the seven. */
-export const inHand = (card: string) => `${card} is in your first hand from the next match on, as an eighth card, until you win another. At the end of your turn you still discard down to seven.`;
-export const InHand = ({ card }: { card: string }) => <Sign sign={<HandSign />} name="One more in hand" says={inHand(card)}>+1</Sign>;
+const EXTRA = 'as an eighth card. It does not count among the seven you may keep at the end of a turn.';
+/** A card that is in the first hand of a match, beside the seven. `instead`: the one that lay there until now. */
+export const inHand = (card: string, instead?: string | null) =>
+  instead ? `${card} takes the place of ${instead}: it is in your first hand from the next match on, ${EXTRA} ${instead} is yours to put into your deck.` : `${card} is in your first hand from the next match on, until you win another, ${EXTRA}`;
+export const InHand = ({ card, instead }: { card: string; instead?: string | null }) => <Sign sign={<HandSign />} name="One more in hand" says={inHand(card, instead)}>+1</Sign>;

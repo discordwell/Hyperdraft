@@ -139,6 +139,7 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 | `words` | Said at the targets, for what no number says: "Guarded", "Countered". |
 | `good` | It is good for whom it happens to: green, not red. |
 | `shows` | A card (its id) held up with its words while the beat lasts: what sprang, what was turned up. The `source` of a beat of kind `trap`, `spring` or `secret` is held up by itself. |
+| `drawn_from` | Out of what the card it shows comes, its back up: a key of `el` such as `zone:foe.deck` (Nine Fires' card off the top of a deck). Without it: from where it lies, or out of a hand. |
 | `lasts` | How long it stays, against the others: 2 is twice as long. What a board draws of a beat goes by `table.beatMs`, the time this one really has. |
 | `down` | The card that was played stands on the board from this beat on, and is no longer held up over it. |
 | `sound` | Which sound it makes; null for none. Without it the numbers say (see Sounds). |

@@ -45,7 +45,7 @@ function One({ of: Sign, one: { won, lost } }: { of: MatchSign; one: Pick<Shown,
 
 /** What a mark says, beside it: at once while a mouse is on it, and under a finger, held or not, until the next touch. It had a `title`: whoever pointed at it and pressed it
  * saw nothing (Clankers, SCP; 2026-12-27). It hangs on the page itself, for a deck's picture cuts off what reaches out of it. `touched`: a finger may ask too. */
-function useTold<T extends HTMLElement>(touched = true) {
+export function useTold<T extends HTMLElement>(touched = true) {
   const own = useRef<T>(null), [told, tell] = useState<{ words: string; at: Element } | null>(null);
   const ask = (target: EventTarget | null) => {
     const at = target instanceof Element && own.current?.contains(target) ? target.closest('[data-tells]') : null;
