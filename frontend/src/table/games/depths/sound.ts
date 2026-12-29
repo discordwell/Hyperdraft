@@ -277,6 +277,21 @@ const voices = { // drawn in this order: what is heard first comes first
     struck(s, { at: 0, f: note('A4'), ring: 0.22, peak: 0.3, modes: MODES.bell, dull: 1.5 });
     screw(s, 0, 0.48, 12, 26, 480, 1, 0.45);
   }, 2),
+  unguards: v(640, -11, (s) => { // plates give, one after another
+    for (let i = 0; i < 3; i++) {
+      struck(s, { at: i * 0.07, f: s.vary(466 - 74 * i, 0.03), ring: 0.13, peak: 0.8 - 0.12 * i, modes: MODES.steel, dull: 1.15 });
+      knock(s, i * 0.07, 2300 - 300 * i, 0.8, 0.009);
+    }
+    scrape(s, 0.18, 0.2, 760, 300, 0.3);
+    rising(s, 0.2, 0.35, 5, 430, 0.12);
+  }, 2),
+  grows: v(620, -11, (s) => { // a pack that gains: the engine rooms answer one after another (the stage lets it climb with each shot of a turn)
+    for (const [k, name] of (['D4', 'A4'] as const).entries()) {
+      struck(s, { at: k * 0.085, f: note(name), ring: 0.24, peak: 0.7 + 0.2 * k, modes: MODES.bell, dull: 1.25 });
+      knock(s, k * 0.085, 1500, 0.4, 0.008);
+    }
+    screw(s, 0, 0.42, 12, 24, 560, 0.5, 0.4);
+  }, 1),
   mend: v(620, -11, (s) => {
     for (const [i, at] of [0, 0.11, 0.22].entries()) {
       struck(s, { at, f: s.vary(523 + 60 * i, 0.02), ring: 0.09, peak: 0.6, modes: MODES.steel, dull: 1.3 });
@@ -393,6 +408,20 @@ const rooms: Palette['rooms'] = {
       });
     },
   },
+  /** Their Flagship is nearly gone: one's own engines at full speed, orders by the telegraph, and the Sonar that has her and does not let go. With `under`. */
+  hunt: {
+    seconds: 43, tail: 4, level: -19,
+    draw(s) {
+      s.from(0.1, () => s.air({ type: 'bandpass', freq: 520, q: 0.7, peak: 0.16, sways: { times: 5, by: 0.4, moves: 0.3 } })); // the water goes by
+      for (const [at, pan, f] of [[0, -0.35, 82], [13, 0.2, 73], [27, -0.1, 98]] as const) s.from(pan, () => { // she works up, eases, and works up again
+        screw(s, at, 17, 4.6, 7.4, 330, 0.4, 0.5);
+        drone(s, at + 5, f, 4, 0.08, 360);
+      });
+      s.from(-0.5, () => { for (const at of [2.2, 15.4, 31]) for (let i = 0; i < 3; i++) { knock(s, at + i * 0.05, 1700 - 200 * i, 0.1, 0.01); if (i === 2) struck(s, { at: at + 0.16, f: 262, ring: 0.2, peak: 0.09, dull: 1.4 }); } });
+      s.hall(1.3, 1700, -2, () => s.from(0.55, () => { for (const [i, at] of [4, 8.6, 12.4, 18, 21.6, 24.4, 33.5, 36.8, 39.2].entries()) s.tone({ type: 'sine', freq: i % 3 ? 988 : 1174, at, dur: 0.6, attack: 0.012, peak: 0.075 }); })); // sooner and sooner, three times over
+      s.strew(3, (at) => s.from(s.between(-0.7, 0.7), () => rising(s, at, s.between(0.6, 1.1), 6, 360, 0.08)));
+    },
+  },
   /** With little hull left: the pump that works, stops and takes hold again, water coming in, plates that talk. With `under`. */
   strain: {
     seconds: 47, tail: 4, level: -22,
@@ -446,8 +475,8 @@ export default {
   room(at) {
     if (!('board' in at)) return ['quay'];
     if (at.page === 'end') return [at.won ? 'quay' : 'under']; // who has won comes up for air
-    const { you } = at.board;
-    return you.hull <= you.hull_max * LOW ? ['under', 'strain'] : ['under'];
+    const { you, foe } = at.board, low = (side: typeof you) => side.hull <= side.hull_max * LOW;
+    return ['under', ...(low(you) ? ['strain'] : []), ...(low(foe) ? ['hunt'] : [])];
   },
   hears({ is, step, beat, before, after, theirs, usual }) {
     // The boats themselves are heard as they go in (`boatsMove`), and a torpedo from its tube on (the stage).

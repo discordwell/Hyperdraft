@@ -13,7 +13,9 @@ const THEN = 0.18;
 /** A hand that its game deals itself, or that lies there for who wants no movement, is heard this long after the match begins. */
 const DEALT = 0.45;
 
-const letHear = ({ voice, ...cue }: Cue, theirs = false): void => say(voice, { ...cue, theirs });
+/** What the board shows is heard with its first picture, and not while that is still being drawn (a blow was heard 100 to 180 ms before its
+ * flash where the page draws 20 pictures a second, 2026-12-29). A move that begins answers at once. */
+const letHear = ({ voice, ...cue }: Cue, theirs: boolean, shown: boolean): void => say(voice, { ...cue, theirs, picture: shown });
 
 /** `covered`: something lies over the board, and the match has not begun for the person. `opens`: it begins now, though moves were made in it already.
  * `ends`: its last page stands there. */
@@ -51,7 +53,7 @@ export function Sounds({ covered = false, opens = false, ends = false }: { cover
       try {
         own = soundsOf(game.id)?.hears?.({ ...moment, step: acting, steps, theirs, told: theirs || !!table.page?.watch });
       } catch { /* a board it did not expect: as the frame reads it */ }
-      for (const cue of own === undefined ? moment.usual : own ?? []) letHear(cue, theirs);
+      for (const cue of own === undefined ? moment.usual : own ?? []) letHear(cue, theirs, moment.is === 'beat');
     };
     const first = acting.n > prev.n ? heardFirst(acting, prev.board) : [];
     if (acting.n > prev.n) hear({ is: 'move', beat: null, before: prev.board, after: acting.board, usual: first });
