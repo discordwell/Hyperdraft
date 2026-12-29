@@ -364,7 +364,10 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);
       else if (beat.kind === 'mine') s.tears(beat.from!, beat.to!);
       else if (beat.kind === 'sunk') s.sink(beat.to!);
-      else if (beat.kind === 'found') s.ping(flag(sideOf(board, beat.to!) === 'you' ? 'foe' : 'you'), beat.to!);
+      else if (beat.kind === 'found') { // the wave leaves from who finds: a Sea Scout at the Surface did, and it left from the Flagship far below (2026-12-29)
+        const finder = sideOf(board, beat.to!) === 'you' ? 'foe' : 'you', scout = table.coming?.source;
+        s.ping(scout && sideOf(table.coming!.board, scout) === finder && isBoat(table.coming!.board.cards[scout]) ? scout : flag(finder), beat.to!);
+      }
       if (beat.answer) s.answer(beat.answer.by, beat.answer.at, table.beatMs, beat.answer.blow);
     }
     const after = beat && (beat.kind === 'hurt' || (beat.kind === 'run' && beat.lasts! < 1)) && table.coming ? table.steps[table.coming.n + 1] : undefined;
