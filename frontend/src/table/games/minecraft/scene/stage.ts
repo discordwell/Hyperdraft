@@ -939,6 +939,26 @@ export class Stage {
     this.wake(ms + 700);
   }
 
+  /** Fire out of one throat over all of these, which it reaches in the same moment, at the end of `ms`: she has come and roared before it. */
+  breathes(id: string, at: string[], ms: number) {
+    const l = this.live.get(id), all = at.flatMap((k) => this.live.get(k)?.a ?? []);
+    if (!l || !all.length) return;
+    const t = this.now(), leaves = ms * 0.68, { at: stands, up, size } = l.a, mouth: P3 = [stands[0], stands[1] + up + 0.85 * size, stands[2] + 0.2];
+    const mid: P3 = [0, 1, 2].map((k) => all.reduce((sum, a) => sum + a.at[k], 0) / all.length) as P3;
+    l.looks = { at: mid, t: t + leaves - 160, from: l.yaw ?? l.a.yaw, for: LOOKS_AT };
+    this.jolts.push({ t: t + ms, by: 1.2 });
+    this.flashes.push({ at: mouth, born: t + leaves - 60, lasts: ms - leaves + 120, r: 1.1, col: [1, 0.55, 0.25], a: 0.9 });
+    for (const a of all) {
+      const to: P3 = [a.at[0], a.at[1] + 0.4 * a.size, a.at[2] + 0.1];
+      this.flashes.push({ at: to, born: t + ms - 12, lasts: 320, r: 0.95, col: [1, 0.62, 0.3], a: 0.6 });
+      if (!calm()) for (let i = 0; i < 14; i++) {
+        const born = t + leaves + i * 11;
+        this.shots.push({ fig: chip([0xffd45a, 0xff8a2a, 0xe2412a][i % 3], true), from: mouth, to: [to[0] + (hash(i, 95) - 0.5) * 0.7, to[1] + (hash(i, 96) - 0.4) * 0.6, to[2]], born, lasts: t + ms - born, arc: 0.1 + hash(i, 97) * 0.5, size: 2.7 - i * 0.1, spin: 420, ...(i ? {} : { glow: [0.55, 0.26, 0.08] }) }); // one of them glows: with every third the whole base was one yellow patch
+      }
+    }
+    this.wake(ms + 1300);
+  }
+
   /** Whoever is pointed at, by figure or by numbers, stands out of those around it. */
   point(id: string | null) {
     if (this.pointed === id) return;

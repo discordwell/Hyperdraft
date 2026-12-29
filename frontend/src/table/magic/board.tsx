@@ -132,7 +132,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
       </span>
       {falls ? <Rip /> : away ? <Gone says={away} /> : met !== null && <Rip after={met} />}
       {crosses && <Crosses to={crosses} />}
-      {maybe && <span className="mx-skull" role="img" aria-label="It may die" data-say="It may die: that depends on what is still to be chosen."><Skull />?</span>}
+      {maybe && !play.asked.spots.has(`thing:${id}`) /* nothing lies on one that is asked about */ && <span className="mx-skull" role="img" aria-label="It may die" data-say="It may die: that depends on what is still to be chosen."><Skull />?</span>}
       {pays && !falls && <span className="mx-spent" data-say={SPENT}><Pip of="T" /></span>}
       {chosen && <Chosen />}
       <Less id={id} />
