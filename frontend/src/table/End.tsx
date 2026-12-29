@@ -4,6 +4,7 @@ import { useTurning } from '../turning';
 import { say } from './audio';
 import { PlaySign } from './kit/icons';
 import { newView } from './kit/signs';
+import { clearsTable } from './kit/clears';
 import type { GameModule } from './module';
 import { causeOf, insideOf, resultOf, type Teller } from './Log';
 import { LEVEL_WORDS, type Board } from './types';
@@ -80,6 +81,13 @@ function blowOf({ table, game, tell }: Pick<EndProps, 'table' | 'game' | 'tell'>
 export function End({ table, game, tell, onAgain, onDecks, onLookBack, dearest, again, seen = false }: EndProps) {
   const go = useTurning(), [came] = useState(() => performance.now());
   const { over, page, steps } = table, own = useRef<HTMLDivElement>(null), cost = useCost(dearest, seen);
+  const laid = useRef(() => {}); // what has gone for a match that did not come lies there again
+  useEffect(() => { if (again === 'failed') laid.current(); }, [again]);
+  useEffect(() => () => laid.current(), []);
+  const deal = () => {
+    onAgain();
+    setTimeout(() => { laid.current = clearsTable(own.current); }); // a game that clears its table itself has begun by then
+  };
   useLayoutEffect(() => newView(own.current), []); // what a mouse at rest had opened on the board lay over this page (2026-12-24)
   if (!over || !page) return null;
   const { Face, Story, Ending } = game;
@@ -90,7 +98,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, dearest, 
   const record = page.watch || page.run || isTaught(page.id) ? null : page.guest ? <GuestRecord game={page.game} />
     : <YourRecord game={page.game} of="matches" level={page.level} just={over.won === null ? undefined : over.won ? 'won' : 'lost'} />;
   const most = after ? { word: after.word, onPress: () => go(after.to) }
-    : { word: page.watch ? 'Watch another' : `Again ${page.guest ? `against ${page.guest.name ?? 'your AI'}` : `on ${LEVEL_WORDS[page.level]}`}`, onPress: onAgain, busy: again === 'busy' };
+    : { word: page.watch ? 'Watch another' : `Again ${page.guest ? `against ${page.guest.name ?? 'your AI'}` : `on ${LEVEL_WORDS[page.level]}`}`, onPress: deal, busy: again === 'busy' };
   const failed = again === 'failed' && <p className="t-end-failed" role="alert">The server did not answer. Try again.</p>;
   const about = { role: 'dialog', 'aria-label': 'The match is over', 'data-won': over.won === null ? 'none' : String(over.won) };
   /** Who still presses "Next" does not leave by a button nobody has seen. */
