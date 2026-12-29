@@ -134,13 +134,14 @@
   [data-game=minecraft] .t-door-nav { top: 6px; gap: 8px; }
   [data-game=minecraft] .t-door .t-door-nav a { min-height: 34px; padding-inline: 8px; font-size: 12.5px; }
   [data-game=minecraft] .t-door-head p { top: 98px; width: calc(100% - 20px); font-size: 13.5px; line-height: 1.16; }
-  .t-table[data-game=minecraft] .t-door .t-door-head > .t-door-record { top: 6px; gap: 5px; padding: 7px 7px 9px; }
+  .t-table[data-game=minecraft] .t-door .t-door-head > .t-door-record { top: 6px; gap: 5px; padding: 5px 7px 7px; }
   .t-table[data-game=minecraft] .t-door-record > * { --sign: 17px; gap: 4px 6px; flex-wrap: nowrap; } .t-table[data-game=minecraft] .t-door-record .t-record-last { gap: 2px; }
-  .t-table[data-game=minecraft] .t-door-record .t-record-guest { font-size: 13px; }
-  [data-game=minecraft] .t-door:has(.t-record-guest) .mc-door-name { top: 62px; } [data-game=minecraft] .t-door:has(.t-record-guest) .t-door-head p { top: 109px; } [data-game=minecraft] .t-door:has(.t-record-guest) .t-continue { top: 114px; }
+  .t-table[data-game=minecraft] .t-door-record .t-record-guest { gap: 3px; font-size: 13px; } [data-game=minecraft] .t-door-record .t-record-guest > span:first-child { display: none; } /* whose AI it is, a finger held on it says */
+  [data-game=minecraft] .t-door:has(.t-record-guest) .mc-door-name { top: 70px; } [data-game=minecraft] .t-door:has(.t-record-guest) .t-door-head p { top: 117px; } [data-game=minecraft] .t-door:has(.t-record-guest) .t-continue { top: 122px; }
   .t-table[data-game=minecraft] .t-door-record .t-record-last > i:nth-last-child(n + 6) { display: none; } /* beside the ways out there is room for the last five, as on the shelf */
   [data-game=minecraft] .t-door-record:not(:empty)::before { content: none; }
-  [data-game=minecraft] .t-door-record .t-record-last::before { content: 'Last matches'; margin-right: 2px; font-size: 12px; } [data-game=minecraft] .t-door-record .t-record-last:has(> i:only-child)::before { content: 'Last match'; }
+  [data-game=minecraft] .t-door-record .t-record-last { flex-wrap: wrap; justify-content: center; max-width: 72px; } /* two lines: beside it are three ways out, the sound the third */
+  [data-game=minecraft] .t-door-record .t-record-last::before { content: 'Last matches'; flex: 0 0 100%; margin: 0; font-size: 11px; text-align: center; } [data-game=minecraft] .t-door-record .t-record-last:has(> i:only-child)::before { content: 'Last match'; }
   [data-game=minecraft] .t-seat-deck[aria-checked=true] .mc-shadow { top: 70%; height: 24%; } /* a long name lay on the whole of it */
   [data-game=minecraft] .t-seat-face { --large: calc(2.7 * var(--u)); left: 24%; top: calc(var(--land) + .555 * var(--high)); }
   [data-game=minecraft] .t-seat ~ .t-seat .t-seat-face { --large: calc(2.45 * var(--u)); left: 77%; top: calc(var(--land) + .42 * var(--high)); }
