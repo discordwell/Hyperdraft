@@ -93,7 +93,7 @@
 .dp-boat[data-lowest][data-seen=hull] .dp-tags { bottom: auto; top: 0; translate: -50% -38%; } /* below them lies the hand */
 .dp-boat[data-quiet] .dp-tags { opacity: .3; }
 .dp-boat[data-quiet] .dp-tags:has(.dp-guard) { opacity: 1; } .dp-boat[data-quiet] .dp-tags:has(.dp-guard) > :not(.dp-guard) { opacity: .3; } /* who is left to guard is seen while another fires */
-.dp-boat[data-lensed] .dp-tags { opacity: 0; }
+.dp-boat[data-lensed] .dp-tags { opacity: 0; } .dp-boat[data-lensed] .t-fate { left: calc(50% + 92px); } /* beside the glass: it covered what the look costs (Y8, 2026-12-29) */
 .dp-boat[data-flag] .dp-hull { --s: calc(var(--s0) * 1.42); --big: calc(var(--s0) * 1.3); }
 .dp-boat[data-small] { --s: calc(var(--s0) * .82); }
 .dp-boat[data-small][data-flag] .dp-hull { --s: calc(var(--s0) * 1.05); }
@@ -396,7 +396,7 @@
   .dp-purse { left: 10px; bottom: 10px; gap: 12px; }
   .dp-dial { width: 60px; height: 60px; box-shadow: 0 0 0 3px #6d5327, 0 0 0 4px #241a0a; }
   .dp-dial b, .dp-rack > b { font-size: 36px; } .dp-dial em, .dp-rack em { font-size: 22px; right: -4px; top: -9px; }
-  .dp-lens { width: 84px; height: 84px; margin: -72px 0 0 -42px; }
+  .dp-lens { width: 84px; height: 84px; margin: -72px 0 0 -42px; } .dp-boat[data-lensed] .t-fate { left: calc(50% + 64px); }
   .dp-lens b { font-size: 44px; }
   .dp-rack { width: 92px; height: 60px; }
   .dp-tubes i { width: 50px; height: 13px; bottom: calc(var(--i) * 11.5px); left: calc(var(--c) * 8px + var(--o) * 4px); }

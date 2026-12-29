@@ -1,21 +1,20 @@
 ## The game
 
-This is Nine Fires. Bring the other hero from 30 Health to 0. You draw two cards a turn, and pay for them with cards.
+Nine Fires: bring the other hero from 30 Health to 0. You draw two cards a turn, and pay for them with cards.
 
-Your **hearth** gives 1 mana a turn by itself. Once a turn, either **burn** a card from your hand (it becomes a **stone**, 1 mana now and every turn, nine at most) or **take back** a stone (its card returns to your hand, its mana is gone). A card gets 1 cheaper with every turn it lies in the hearth and stays that cheap.
+Your **hearth** gives 1 mana a turn by itself. Once a turn, either **burn** a card from your hand (it becomes a **stone**, 1 mana now and every turn, nine at most) or **take back** a stone (its card returns to your hand, its mana is gone). A card gets 1 cheaper with every turn in the hearth and stays so.
 
-**Ember** happens when a card is burned, for nothing. **Glow** works while the card is a stone. A **Trap** is burned face down and springs once, on the enemy's turn. **Melt** destroys a stone. **Dim 2**: two stones give no mana next turn.
+**Ember** happens when a card is burned. **Glow** works while the card is a stone. A **Trap** is burned face down and springs once, on the enemy's turn. **Melt** destroys a stone. **Dim 2**: two stones give no mana next turn.
 
 A minion cannot attack in the turn it arrives (Rush: it can attack minions; Charge: anything). Both fighters deal their Attack. Taunt must be attacked first. Six minions a side, ten cards in a hand. Unspent mana is lost. With an empty deck each draw takes back your oldest stone; with no stone left it hurts: 1, then 2, then 3.
 
 ## Every deck
 
-- Burn nearly every turn until you have six or seven stones. What to burn first: a card too dear to play for a long time. It comes back cheap.
-- Burn before you play, unless what you are about to play wants to see a card burned.
-- Take a stone back when its card can be played in the same turn. With a full hearth that is how you go on using it.
-- Look at the cost of each stone in the enemy's hearth: that is what can come down next turn, and it needs that much of the mana it has left without the stone.
-- Two cards a turn means you seldom run out. Spend removal freely; trade minions when the trade is even.
-- From about your twelfth turn the decks are empty, and every turn takes two stones back into your hand: you have two mana less each time, and cheap cards to spend it on. Win before that, or have the larger minions left.
+- Burn every turn until you have seven or eight stones, the dearest cards first. Burn before you play, unless the card wants to see a burn.
+- A stone pays 1 mana in every turn to come: that is the price of taking it back. With one to three stones never do it, however cheap the card has become. With four or five only to win now or to survive. With six or seven when the card turns the board. With eight or nine every turn: there is hardly room for more. Take back what you can play in the same turn.
+- Mana goes into cards. The hero power is for what is left over, or when it is free.
+- The cost on each of the enemy's stones is what can come down next turn.
+- From about your twelfth turn the decks are empty and each turn takes two stones: win before that.
 
 ## Against Mage
 

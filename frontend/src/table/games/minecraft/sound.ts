@@ -310,7 +310,7 @@ export default {
 
 /** Your own building shows with the board of the step, without a beat. */
 function ofLanding(kind: string, before: McBoard, after: McBoard, usual: Cue[]): Cue[] | undefined {
-  if (/^(mine|work|step|strike|hit|end_turn)$/.test(kind)) return usual.filter((c) => c.voice === 'draw');
+  if (/^(mine|work|step|strike|hit|end_turn)$/.test(kind)) return usual.filter((c) => /^(draw|theirs)$/.test(c.voice)); // 29: that their turn begins was never heard
   const cues: Cue[] = [];
   if (Object.keys(after.cards).some((id) => standsIn(after, id) && !standsIn(before, id))) cues.push(...arrives(before, after));
   if (after.lanes.some((l, n) => l.torch && !before.lanes[n].torch)) cues.push({ voice: 'kindle' });

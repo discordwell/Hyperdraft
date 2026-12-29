@@ -85,9 +85,9 @@ def _burn(d: Def) -> Row:
     name, (kind, said) = d.name, fire(d)
     first = {"Ember": f"Its Ember, at once and each time you burn it: {said}", "Glow": f"Its Glow, for as long as it lies there: {GLOW.get(d.key, said)}", "": "Nothing but the mana."}[kind]
     rest = "What it does on the table it does not do there." if kind == "Glow" and d.key not in ("cloud_reader",) else ""
-    turns = 3
+    turns = 7  # by then a hearth has stones to spare: taken back sooner it costs more than it brings (whole matches played on both ways, 2026-12-29)
     later = max(0, d.cost - turns * d.mellow)
-    price = f"It gives 1 mana now and in every turn. Taken back after three turns it costs {later}, not {d.cost}." if later else "It gives 1 mana now and in every turn. Taken back after three turns it costs nothing."
+    price = f"It gives 1 mana now and in every turn. Taken back after seven turns it costs {f'{later}, not {d.cost}' if later else 'nothing'}."
     advised = name in BURN or any(where == name and re.search("[Ss]hould I burn|on the table or in|[Bb]urn .* or keep", " ".join(row)) for where, *row in (*RULES, *ADVICE))
     also = [f"burn {name}", f"{name} in the fire", f"{name} in the hearth", f"what does {name} do in the fire"]
     also += [] if advised else [f"should i burn {name}", f"burn {name} or keep it", f"burn {name} or play it", f"{name} in the fire or on the table"]

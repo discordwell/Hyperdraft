@@ -305,6 +305,10 @@ const finish = async (m, s) => {
   for (let i = 0; i < 20 && await unmoved(s); i++) await wait(100)
   const laid = seen(page.locator('.t-controls .t-end[data-lays]:not([aria-disabled]), .pk-spread .t-main:not([aria-disabled])'))
   if (await unmoved(s) && await laid.count()) { await tapOn(laid.first()); await wait(900) }
+  // "Burn Ring of the Hammer: hurt nobody": laid in the fire it asks for its target, and a button says that it is to have none.
+  const none = /: ([^:]+)$/.exec(m.label)?.[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const says = none ? seen(page.locator('button:not([aria-disabled])').filter({ hasText: new RegExp(`^${none}$`, 'i') })) : null
+  if (says && await unmoved(s) && await says.count()) { await tapOn(says.first()); await wait(900) }
   const done = page.locator('.t-controls .t-end:not([aria-disabled])').filter({ hasText: /^Done$/ }) // aimed at one of up to two
   if (await unmoved(s) && make.ends.to.length && await done.count()) { await tapOn(done.first()); await wait(900) }
   const loses = page.locator('.t-controls .t-end:not([aria-disabled])').filter({ has: page.locator('[data-loses]') }) // it would lose the match: the button asks for a second press
