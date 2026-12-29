@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncSim } from "../../../packages/core/src/index.ts";
-import { GOLD, KING, act3FightId } from "../content/act3/index.ts";
+import { GOLD, HOUSE, KING, act3FightId } from "../content/act3/index.ts";
 import { BADGER } from "../content/act1/foes.ts";
 import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
@@ -66,14 +66,20 @@ describe("the King", () => {
   });
 
   // Asked for on 2026-12-28, as whoever beat him lost nothing: he strikes back at the card that brings him to a notch, and where her Guard lies says what she loses.
-  it("strikes back at once at the card that brings him to a notch, and the Guard laid to its left meets that", () => {
+  it.each([["stowe", KING], ["kinghouse", HOUSE], ["kinggold", GOLD]] as const)("strikes back at once at the card that brings him to a notch, and the Guard laid to its left meets that (%s)", (key, { parts }) => {
     const turn = (row: Row) => {
-      const f = fight([{ key: "kinggold", move: "Put On the Gold" }], row, (es, c) => { Object.assign(c.foes![firstOf(es).uid]!, { n: 12, whole: 12 }); firstOf(es).hp = firstOf(es).maxHp / 2 + 1; }), t = asShown(f);
-      return { at: on(t, "answers"), by: f.uids, lost: t.lost };
+      const f = fight([{ key }], row, (es, c) => { if (key === "kinggold") Object.assign(c.foes![firstOf(es).uid]!, { n: 12, whole: 12 }); firstOf(es).hp = Math.floor((firstOf(es).maxHp * (parts - 1)) / parts) + 1; }), t = asShown(f);
+      return { at: on(t, "answers"), by: f.uids, lost: t.blows.reduce((n, [, kind, lost]) => n + (kind === "answers" ? lost : 0), 0) };
     };
-    const [bare, before, after] = [turn([{ kind: "pick", tier: 4 }]), turn(["brace", { kind: "pick", tier: 4 }]), turn([{ kind: "pick", tier: 4 }, "brace"])];
+    const pick = { kind: "pick", tier: 4 } as const, [bare, before, after] = [turn([pick]), turn(["brace", pick]), turn([pick, "brace"])];
     expect(bare.at).toEqual([{ card: bare.by[0] }]);
     expect([before.lost < bare.lost, after.lost]).toEqual([true, bare.lost]);
+  });
+
+  it("in his house: the piece a card knocks off stands where that card lay, under a foot if one of its blocks is", () => {
+    const f = (row: Row) => fight([{ key: "kinghouse", move: "Step" }], row, (es, c) => { es.enc.turn = 3; Object.assign(c.foes![firstOf(es).uid]!, { own: { past: 1, stepped: 0, first: 3 } }); firstOf(es).hp = firstOf(es).maxHp / 2 + 1; });
+    const stood = (row: Row) => on(asShown(f(row)), "sheds"), pick = { kind: "pick", tier: 4 } as const;
+    expect([stood([null, pick]), stood([null, null, null, null, pick]), stood([pick])]).toEqual([[{ block: 1 }], [{ block: 4 }], [{ block: 0 }]]);
   });
 });
 

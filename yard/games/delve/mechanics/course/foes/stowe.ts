@@ -12,12 +12,13 @@
 // 42 lost nothing, as their Guard met his every blow.
 
 import type { EnemyState, EnemyUid } from "../../../../../packages/core/src/index.ts";
-import { actionId, addBlock, addEnemy, arrivalOrigin } from "../../../../../packages/core/src/index.ts";
+import { actionId, addEnemy, arrivalOrigin } from "../../../../../packages/core/src/index.ts";
 import { GREAT_BLOW, KING, act3FoeId } from "../../../content/act3/foes.ts";
 import { KIT } from "../../../content/kit.ts";
 import { onCourse } from "../ops/counts.ts";
 import { harmOf } from "../tally.ts";
-import type { Built } from "../../types.ts";
+import type { Built, FoeHit } from "../../types.ts";
+import { ANSWERS_SAID, answers, hearsWork } from "./answers.ts";
 import { placeOf } from "./arrive.ts";
 import type { Foe, FoeCtx, WorkDone } from "./foe.ts";
 import { armsEmpty, giveBack, heldSaid, takeCard } from "./holds.ts";
@@ -76,16 +77,16 @@ function send(x: FoeCtx, by?: number): void {
 }
 
 /**
- * For each notch his health has come past since this was last asked a Hall Miner steps in, and his men close ranks: Guard
- * for him until his turn, so a row that takes two notches in one Work has more to come through than one that takes one a
- * turn. What he mends back is ahead of him again. A fight saved before he had notches starts from the health it has.
+ * For each notch his health has come past since this was last asked he strikes back at the card whose `hit` it was, and a Hall
+ * Miner steps in. What he mends back is ahead of him again. A fight saved before he had notches starts from the health it has.
  */
-function stepsIn(x: FoeCtx, by?: number): void {
+function stepsIn(x: FoeCtx, hit?: FoeHit): void {
   const now = behind(x), was = (x.me.own?.["past"] as number | undefined) ?? now;
   x.me.own = { ...x.me.own, past: now };
   for (let i = was; i < now; i++) {
-    send(x, by);
-    addBlock(x.es, { unit: "enemy", uid: x.foe as EnemyUid }, KING.closes[x.hard ? 1 : 0]);
+    if (hit !== undefined) answers(x, hit, KING.answers[x.hard ? 1 : 0]);
+    if (x.es.enc.outcome !== null) return;
+    send(x, hit?.card);
   }
 }
 
@@ -138,8 +139,8 @@ function heaves(x: FoeCtx): void {
 export const MENDS_SAID = `At each of his moves he heals ${KING.mends} of the health he has lost, unless you have the bucket the King's menders patch him with.`;
 
 export const stowe: Foe = {
-  says: () => "Each turn he takes the card that hurt most, and its block. His next blow comes up through the block his staff breaks open, past Guard and harder each time; what stands there holds some of it off. At each notch of his health a Hall Miner steps in.",
-  brief: () => "Each turn he takes the card that hurt most, and his next blow comes up through the block his staff breaks.",
+  says: () => "Each turn he takes the card that hurt most, and its block. His next blow comes up through the block his staff breaks open, past Guard and harder each time; what stands there holds some of it off. At each notch of his health he strikes back at once, and a Hall Miner steps in.",
+  brief: () => "Each turn he takes the card that hurt most, and his next blow comes up through the block his staff breaks. At each notch he strikes back at once.",
   more: [
     "Before he strikes he takes the card or standing thing that did the most harm this Work, to any foe, and the block it lay on. The Cracks a card lays count for it, 1 health a point. Of two that did as much, the one further right. The blocks close up over the gap, so the last block is another one. You still draw as many cards as before.",
     "His staff breaks open the block that slides into the gap. So where you lay your best card is where his next blow comes up. If he takes nothing it stays where it is, the first time on the last block.",
@@ -150,9 +151,9 @@ export const stowe: Foe = {
     "He holds what he took until his next turn. Then the Hall Miner nearest you with empty arms carries them off. If there is none, he lets go: the card is in your hand as your next turn starts, and the block is back as your last one.",
     "If nothing did harm he takes the standing thing furthest right. With nothing standing he takes nothing. What lies beside the blocks and what activates from your hand he passes over.",
     "A card that was used up has left the fight, so he takes its block alone. A wide card loses one block. You never have fewer than three blocks: at three he takes the card and leaves the block.",
-    `His health bar has ${KING.parts - 1} notches. Each time he comes down past one, in the middle of your Work too, a Hall Miner steps onto the block furthest right that has yet to activate. Nothing there activates or digs until he is felled. Two notches in one Work take two blocks. So what must land goes first.`,
+    `His health bar has ${KING.parts - 1} notches. ${ANSWERS_SAID} It strikes you for ${KING.answers[0]}, or ${KING.answers[1]} on Hard.`,
+    `Each time he comes down past a notch, in the middle of your Work too, a Hall Miner steps onto the block furthest right that has yet to activate. Nothing there activates or digs until he is felled. Two notches in one Work take two blocks. So what must land goes first.`,
     `He calls a new man for each. When ${KING.rankCap} stand, one of those in front of him steps down instead. Once every block has activated, the man takes the last block, for your next Work.`,
-    `His men close ranks at each notch too: ${KING.closes[0]} Guard for the King on Regular and ${KING.closes[1]} on Hard, until his turn.`,
     MENDS_SAID,
     `One more Hall Miner comes in after his blow when none has empty arms, while fewer than ${KING.rankCap} stand, unless you have the King's horn.`,
   ],
@@ -166,7 +167,8 @@ export const stowe: Foe = {
   // The first hit is on her block, and the number over his head is what comes over the course.
   blow: (x, as) => (x.me.at === undefined || (x.move === GREAT_BLOW && !as.flags.includes("reach")) ? null : { amount: as.amount, times: as.times - 1 }),
   enters: (x) => void (x.me.own = { past: 0 }),
-  landed: (x, hit) => stepsIn(x, hit.card),
+  starts: hearsWork,
+  landed: (x, hit) => stepsIn(x, hit),
   sees: (x) => stepsIn(x),
   counted: (x, done) => {
     const { most: _, ...own } = x.me.own ?? {};

@@ -43,7 +43,7 @@ import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { MADE, STONE_FLIES, heardBeats, heardByNone, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
-import { HOUSE_COMES, HOUSE_DRAWS, HOUSE_LIFTS, HOUSE_MS, HOUSE_NEARS } from "./house-moves.ts";
+import { HOUSE_COMES, HOUSE_DRAWS, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS } from "./house-moves.ts";
 import { hauls, onFours } from "./skin/cast.ts";
 import { giltAt } from "./skin/gilded.ts";
 import { FALL as MASON_FALL } from "./skin/mason.ts";
@@ -1009,6 +1009,12 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (brokeOut(list, i, sign.foe)) {
     const rises: readonly Beat[] = off || sign.kind !== "erupts" || !("block" in sign.on) ? [] : [{ beat: "own", move: COMES_UP, who: foeFigure(sign.foe), n: sign.on.block, ms: HOLD.comesUp }];
     return brokeOut(list, i, sign.foe, true) ? [...rises, strikesNow()] : rises;
+  }
+  // The King strikes back in the Work (2026-12-28): his staff comes up under the card that hurt him, a piece of his house falls onto it, and in gold he goes for her himself.
+  if (sign.kind === "answers" && !off) {
+    const he = asShown(sign.foe, at)?.enemy, n = "card" in sign.on ? standsAt(sign.on.card, at) : undefined, who = foeFigure(sign.foe);
+    if (n !== undefined && he === HOUSED) return [{ beat: "own", move: HOUSE_LOSES, who, n, ms: HOUSE_MS.loses }];
+    if (n !== undefined && he === VILLAIN) return [{ beat: "own", move: KING_HEAVES, who, n, ms: HOLD.heaves }];
   }
   if (OF_HOUSE.has(sign.kind)) return houseBeats(sign, list.flatMap((x) => (isBlock(x) || x.e !== "mech" ? [] : [signIn(x)])).filter((s): s is FoeSign => s?.foe === sign.foe && OF_HOUSE.has(s.kind)), off ? HOLD.moves : null);
   if (act !== undefined && sign.kind === "treads") return treadBeats(sign, act, hitsNext(), at);

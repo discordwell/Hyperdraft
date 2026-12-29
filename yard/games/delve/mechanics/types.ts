@@ -789,7 +789,7 @@ export type FoeSign = {
   readonly takes?: number;
   /** She has thrown him a bone (Throw It a Bone): the blow is the front foe's in her place, and `n` is what he hits him for. */
   readonly turned?: true;
-  /** The card or thing of hers that brought it about (`steps`, `holds`). */
+  /** The card or thing of hers that brought it about (`steps`, `holds`, and `sheds` where a card knocked the piece off, which has fallen by then). */
   readonly by?: number;
   /** What came off the King's number (`chips`) or The Geode's health (`knocks`), and what his is with nothing off it (`chips`, `patched`, `gilds`). */
   readonly off?: number;

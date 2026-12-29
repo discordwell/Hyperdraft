@@ -113,8 +113,12 @@ export const KING = {
    * again (as asked, 2026-12-23), since of the strongest test player's 29 who then came to him he ended none.
    */
   parts: 4,
-  /** The Guard his men give him at each notch, until his turn. */
-  closes: [120, 300],
+  /**
+   * What he strikes back for at each notch (answers.ts). 2026-12-28 (next.md, point 2), in place of the Guard his men gave him there, 120 and
+   * 300, which made him last longer and asked nothing. On 20 packs that had come to a King on Hard, twice each: he ended 12 of 40 and
+   * whoever beat him lost 10; now 8 of 40, and 19.
+   */
+  answers: [8, 15],
   /** One Hall Miner comes when none has empty arms, while fewer than this many stand, unless the kit holds the horn (story 7.4). */
   rankCap: 3,
   /** The Hall Miners standing in front of him as his fight opens. */
@@ -122,14 +126,14 @@ export const KING = {
   /** What he mends at each of his moves, unless the kit holds the menders' bucket. */
   mends: 20,
   /** What he rises each time he calls the rows, from turn five on. */
-  rises: [8, 12],
+  rises: [6, 12],
   /**
    * What his staff's blow gains each time he has set it since the first, and what anything that stands there holds off of
    * it; a wall holds off its health where that is more (2026-12-23, as asked: he takes 16 to 20 off the strongest's
    * runs and ends about one in five to one in four of those that reach him, "by things one can see coming and
    * answer"; "he may give time to set up, then he ramps").
    */
-  deeper: rulesBlow(8, 15),
+  deeper: [2, 12],
   held: 10,
 } as const;
 
@@ -143,8 +147,11 @@ export const KING = {
  * Hard one foot comes down on turn one, for 30, on a marked block"), the turn nobody had been asked about. Over 47 packs that
  * had reached a King on Hard, same starts, 21 health a meeting without it and 24 with it, 11 ended and 13, 26 unhurt and 21;
  * of the 17 that had met this one, 12 and 18.
+ * `falls`: what a piece strikes her for as it falls onto the card that knocked it off (2026-12-28, next.md, point 2). Till then its steps got
+ * twice as hard each turn, and that was all: of 40 meetings of 20 packs on Hard it ended 11, and 23 of the 29 who beat it lost nothing. Now it
+ * ends 9 of 40, and whoever beats it loses 18.
  */
-export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch" | "nears"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: rulesBlow(27, 60), grows: 2, piece: [10, 20], patch: [30, 40], nears: [0, 30], parts: 4 };
+export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch" | "nears" | "falls"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: [36, 60], grows: 1.5, piece: [10, 20], patch: [30, 40], nears: [0, 30], falls: [8, 20], parts: 4 };
 /** What a foot of it strikes for so many turns after its first step. */
 export const stepOf = (hard: boolean, turn: number): number => Math.round(HOUSE.step[hard ? 1 : 0] * HOUSE.grows ** turn);
 /** The moves of the house its rule names. */
