@@ -1255,13 +1255,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
         if (e.key === 'Enter') e.preventDefault();
         return;
       }
+      // What a mouse has pressed has the focus, and a key makes that seen: put back with Escape, or refused, a card stood up out of the hand as if it were
+      // chosen until something else was pressed (Yu-Gi-Oh!, 29 December 2026). Whoever went there with the keyboard keeps their place.
+      if (e.key === 'Escape' && (pressed.current || s.by === 'drag' || s.by === 'click') && document.activeElement instanceof HTMLElement && mount.contains(document.activeElement)) document.activeElement.blur();
       if (e.key === 'Escape' && (s.hold || s.looking || s.ways || s.mark)) {
         e.preventDefault();
         clearTimeout(timer);
         pressed.current = null; // a button still down no longer holds it
         drop();
         setLooking(null);
-        setRaised(null); // the mouse may be anywhere by now: the card stood up out of the hand as if it were chosen (Yu-Gi-Oh!, 29 December 2026)
       } else if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && (s.left.length || s.table.undo.can)) {
         e.preventDefault();
         if (s.left.length) lay(null, true);
