@@ -123,7 +123,7 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
           <OwnAi main={hookUp} busy={busy !== null} onPlay={() => play(was.level, 'foe')} />
           <label className="t-watch"><input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> My AI plays, I watch</label>
         </div>
-        <Ways game={game.id} levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} road={served.road && <RoadWay game={game} decks={served.decks} you={you} busy={busy !== null} onRoad={walk} />} onLearn={DoorTop ? undefined : learn} />
+        <Ways game={game.id} levels={served.levels} first={was.level} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} road={served.road && <RoadWay game={game} decks={served.decks} you={you} busy={busy !== null} onRoad={walk} />} onLearn={DoorTop ? undefined : learn} />
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
       {game.credit && <small className="t-credit">{game.credit}</small>}

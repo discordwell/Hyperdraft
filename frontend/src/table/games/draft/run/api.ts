@@ -84,6 +84,12 @@ let begun: Run | null = null;
 /** The draft that was begun on the page before, as long as nothing has been asked of it: it is there at once, and nobody waits for it twice. */
 export const handed = (id: string): Run | null => (begun?.id === id ? begun : null);
 
+/** Fetches a draft before its page is opened: from the last page of a match one goes there with the next press, and that waited a second and a half for it (2026-12-29). */
+export async function readies(id: string): Promise<Run> {
+  const run = await draft.look(id);
+  return (begun = run);
+}
+
 async function ask<T = Run>(path: string, body?: unknown): Promise<T> {
   begun = null;
   const answer = await fetch(`/api/draft${path}`, body === undefined ? undefined : {

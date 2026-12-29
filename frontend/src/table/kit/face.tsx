@@ -1,14 +1,16 @@
 /** A painting at the size it is drawn, and a plain card face that a game colours with its own CSS. */
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 
-const WIDTHS = [160, 320, 640, 1280];
+const WIDTHS = [160, 320, 640, 960, 1280];
+const onPhone = (): boolean => typeof screen === 'object' && screen.width > 0 && Math.min(screen.width, screen.height) < 600;
 
 /**
  * The address of a painting at about this width: "card/depths/submarine_fleet/x.png", "scp/...", "clankers/CLAN/..."
  * (see `/api/pic`), or the whole address, as a game's rules send it.
  */
 export function pic(art: string, width: number): string {
-  const w = WIDTHS.find((x) => x >= width) ?? 1280;
+  // Twice the 480 of a card that is read is 960, and 1280 px were fetched for it, some 200 KB a card: on a phone it is read 300 px wide (weighed on 2026-12-29).
+  const w = WIDTHS.find((x) => x >= (width > 640 && width <= 960 && onPhone() ? 640 : width)) ?? 1280;
   if (art.startsWith('/api/pic/')) return `${art.replace(/\?.*/, '')}?w=${w}`;
   if (/^(https?:)?\//.test(art)) return art;
   return `/api/pic/${art.split('/').map(encodeURIComponent).join('/')}?w=${w}`;

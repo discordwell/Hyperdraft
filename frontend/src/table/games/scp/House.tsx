@@ -22,16 +22,15 @@ import { shapeOf } from './shape';
 import { useLeaving } from './useLeaving';
 import { Pool, useStirs } from './Water';
 import { SAYS, cameBack, spanOf, stakeOf, wreckedIn } from './words';
-import { laidWidth } from './ahead';
+import { fetchAhead, laidWidth } from './ahead';
 import { breaksIn, cellOf, known, placeName, placesOf, sideOf, type Card, type Cell, type Scp, type SideName } from './types';
 
 /** The canvas behind the board that light is put on. */
-/** `awaited`: the page is not turned to it before it is painted (the frame reads `data-arriving`; `Glow` takes it away). */
-export function Light({ make, lit, s, on, awaited, ready }: { make: (canvas: HTMLCanvasElement) => Glow; lit: Lit; s: Site; on: boolean; awaited?: boolean; ready?: (glow: Glow | null) => void }) {
+export function Light({ make, lit, s, on, ready }: { make: (canvas: HTMLCanvasElement) => Glow; lit: Lit; s: Site; on: boolean; ready?: (glow: Glow | null) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null), glow = useRef<Glow | null>(null), { key } = useCanvasKey(canvas, s.phone ? 'phone' : 'desk');
   useEffect(() => {
     const own = glow.current = make(canvas.current!);
-    own.load().then(() => glow.current === own && ready?.(own), () => canvas.current?.removeAttribute('data-arriving')); // the page's own colours stay
+    own.load().then(() => glow.current === own && ready?.(own), () => undefined); // the page's own colours stay
     return () => {
       ready?.(null);
       own.stop();
@@ -42,18 +41,21 @@ export function Light({ make, lit, s, on, awaited, ready }: { make: (canvas: HTM
   useEffect(() => glow.current?.resize(s.w, s.h, s), [s, key]);
   useEffect(() => glow.current?.set(lit), [lit, key]);
   useEffect(() => glow.current?.show(on), [on, key]);
-  return <canvas key={key} ref={canvas} className="scp-light" data-arriving={awaited ? '' : undefined} aria-hidden />;
+  return <canvas key={key} ref={canvas} className="scp-light" aria-hidden />;
 }
 
 /** Whose the house is, once the match is over. */
 export const wonBy = ({ ended: over, lookingBack }: Pick<BoardProps<Scp>['table'], 'ended' | 'lookingBack'>, board: Scp): SideName | null => (over && over.won !== null && !lookingBack ? board[over.won ? 'you' : 'foe'].side : null);
 
-/** The house as it was baked, before a lamp is on: it stands there until `Glow` has painted it. A match opened by its address had numbers and people on a bare wall for a second. */
+/** The house as it was baked, before a lamp is on. The page is turned to it and the great curtain opens on it as soon as it stands (`data-here`), one picture of 45 or 111 KB; the lamps come on
+ *  together when `Glow` has fetched the other six and the graphics card has made its programs. The curtain waited for all of that: 3 to 4 s on a phone's line, also on a second visit (2026-12-29). */
 function Unlit({ s }: { s: Site }) {
   const { colour, tall } = bakedHouse(s.phone), { size: [w, h], bleed: [l, t, r, b], water } = s.house, all = tall.reduce((sum, part) => sum + part, 0);
+  const [here, setHere] = useState<string | null>(null);
+  useEffect(() => { void fetchAhead(colour).then(() => setHere(colour)); }, [colour]);
   const [bricks, shine] = s.phone ? [476, 48] : [608, 80]; // where the wall of the drain begins, and how far over its edge the water is a pale strip in the picture
   return (
-    <div className="scp-unlit" aria-hidden style={{ top: s.y - t * s.u, height: (h + t + b) * s.u, '--bricks': `${(bricks + t) * s.u}px`, '--water': `${(water - shine + t) * s.u}px` } as CSSProperties}>
+    <div className="scp-unlit" data-here={here === colour ? '' : undefined} data-arriving={here === colour ? undefined : ''} aria-hidden style={{ top: s.y - t * s.u, height: (h + t + b) * s.u, '--bricks': `${(bricks + t) * s.u}px`, '--water': `${(water - shine + t) * s.u}px` } as CSSProperties}>
       <i style={{ left: s.x - l * s.u, width: (w + l + r) * s.u, backgroundImage: `url(${colour})`, backgroundSize: `100% ${all * 100}%` }} />
     </div>
   );
@@ -68,7 +70,7 @@ export function HouseLight({ s, seen, flame, on, looked, told }: { s: Site; seen
   };
   const dark = useDark(won === 'guards', told), { shut, off } = useStolen(won === 'thieves', told), robbed = shut && !off ? robbedOf(table.steps) : null;
   const lit = houseLights(seen, { heat, flame, won: won === 'thieves' && !shut ? null : won, dark, robbed, aside: looked, wrecked: wreckedIn(table.beats) }), draught = useStirring(8300); // `Glow` draws only what has changed
-  return <><Unlit s={s} /><Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={{ ...lit, draught }} s={s} on={on} awaited /></>;
+  return <><Unlit s={s} /><Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={{ ...lit, draught }} s={s} on={on} /></>;
 }
 
 /** The boxes with what was stolen. */

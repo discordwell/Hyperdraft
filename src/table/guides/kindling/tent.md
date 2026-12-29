@@ -35,3 +35,5 @@ Against The Fen King's Court every small one you lose is food for them. Feed you
 ## Against The Old Orchard
 
 Your worst match: they heal more than small ones bite. When the first vast one is theirs you win one in five, when it is yours one in two. So grow early here: Jack of Knives, then Grand Finale, who hurts the whole bench that Threesister counts on.
+
+Hold their first large tree up. When it stands by their third turn they win seven matches in ten, after their seventh fewer than four, without one it is one in ten. Twiglet is where it begins: fell it while it is small, with Firecracker on the bench too, and pull it forward with Follow the Lantern.

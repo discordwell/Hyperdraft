@@ -27,59 +27,12 @@ expected: the note beside or under the ball
 saw: "This match: lost on Hard." across the middle of the yellow button, so that only "A" and "Hard" of it can be read
 **looked up:** with the frame's builder: the note under the last page's button
 
-### G2 WRONG: the attack Evolution evolved a second Pokémon that I had not chosen
-where: match 1, turn 2, pictures 038 to 040-2
-did: pressed the attack Evolution ("Choose up to 2 of your Benched Pokémon"), pressed my Kirlia, then the button "Evolve Kirlia"
-expected: Kirlia evolves, then I am asked for the second one, or only Kirlia evolves, because the button named only Kirlia
-saw: Kirlia became Gardevoir ex and the right one of my two Ralts became Kirlia without my being asked, and it was the other side's turn at once. When I pressed Kirlia, a small "80" had come up over that Ralts, though I had not touched it. I was not asked which Ralts
-
 ### G3 WRONG: the same words come up twice, in two different little boxes
 where: match 1, the page after the end, picture 087
 did: rested the pointer on the red and white ball with the "1" under "Again on Regular"
 expected: one little box that says what the ball counts
 saw: a white box to the left "On Regular: 1 won, 0 lost." and at the same time a black box to the right with the same words, lying close over the "0"
-
-### G7 WRONG: things in the picture lie on the words and the number of the page after a lost match
-where: match 2, the page after the end, picture 143
-did: looked at the page
-expected: free words, as on the page after a won match
-saw: a green and a red scrap of paper lie behind the letters of "Look back" and "Other decks", and the folded towel begins right at the "1" of the lost matches
-
-### S3 WRONG: The red ability label on a Bench card of the back row is wider than its card, and its last letter runs over the card's edge.
-where: match 1, turn 4, picture 051
-did: nothing, my turn began with a Drakloak in the back row of my Bench
-expected: "Recon Directive" inside the card, as on the Drakloak in the front row
-saw: "Directive" stands out over the right edge of the red label and the card, against the Active card
-again (match 1, turn 9, picture 093): the greyed "Seasoned Skill" on my Ursaluna in the back row runs over the edge of its card onto Manaphy
-
-### S4 WRONG: The round "−" that takes a damage counter back lies hidden under the front row when the counters are on a card of the back row.
-where: match 1, turn 5, picture 071 (also turn 4, picture 065)
-did: Phantom Dive, three counters on Iron Hands ex in the front row and three on Raikou in the back row
-expected: a "−" at both, as Iron Hands ex has one below it
-saw: at Raikou only a thin dark arc shows over the pill "30" of Iron Hands ex; the button itself is covered
-
-### S5 WRONG: The Prize cards I take lie over the line at the top that says what happened.
-where: match 1, turn 5, picture 072-2
-did: knocked out Squawkabilly ex and Iron Hands ex with one Phantom Dive and took four Prize cards
-expected: to read the whole line at the top while the cards show
-saw: "You put 6 damage counters: 3 on Iron Hands ex (30 → 0 HP), 3 on Raikou (60 → 30 HP), and Iron Hands ex is Knocked Out": the second half of the lower line is covered by Latias ex and Crispin
-
-### S8 WRONG: My attack with Hail Blade went off "for 0" though the card showed "up to 240" and KO, and it took my whole turn.
-where: match 2, turn 4, picture 137-3
-did: pressed Hail Blade and then the big button at the lower right, without looking in between, as I had done with every attack before (Phantom Dive, Eon Blade, Moonlight Shuriken: press the attack, press the button)
-expected: the attack, or first the question which Energy to discard, since the card said "up to 240" with a red KO on it
-saw: "You strike for 0", the button stood at "Strike for 0"; the same button in the same place already ends the turn before any Energy is chosen, nothing asks whether I mean 0, and Undo no longer reaches it; on their turn they knocked Chien-Pao ex out. Part of this was my own haste.
-later (match 2, turn 5, picture 153): one press on Hail Blade already opens the choosing: the button is white then, not blue, and says "Strike for 0", a coin between the two cards says 0, and the Energy have yellow rings; the line at the top only says "Your choice" and no words tell me to press the Energy.
-
-### S9 WRONG: The red ticks on the picked Energy lie over the name of the attack.
-where: match 2, turn 5, picture 154
-did: picked four Water Energy on Chien-Pao ex for Hail Blade
-expected: to go on reading "Hail Blade 240"
-saw: "Hail" and a stump of "Blade"; the four ticks cover the rest and part of the 2 of 240
-
-(to 3) again (match 2, turn 4 and 6, pictures 136 and 160): "Concealed Cards" on Radiant Greninja in the back row runs over the right edge of its red label and its card, up to the Active card.
-
-(to 9) again (match 2, turn 6, picture 162): with five Energy picked the ticks also lie over the lower half of the 300.
+**looked up:** with the frame's builder: one of the two boxes is the browser's own
 
 
 ## CANNOT TELL
@@ -104,62 +57,6 @@ did: read the text under "Against", "Charizard"
 expected: that it grows with the Prize cards I have taken; the card itself says "for each Prize card your opponent has taken"
 saw: "does more damage for each Prize card they have taken"; under "Against", "they" reads as the Charizard side
 **looked up:** with the builder of the computer's play: "each Prize card the other side has taken"
-
-### G1 CANNOT TELL: my deck's Ralts show as two cards, and only the second has "×3" on it
-where: match 1, turn 1, picture 010
-did: played Buddy-Buddy Poffin, which opened my deck to choose from
-expected: one Ralts with a count, as the two Ultra Balls in my hand are one card with "×2"
-saw: a Ralts without a number and next to it a Ralts with "×3"; I cannot tell whether three or four are in the deck
-added (picture 012): I ticked one Ralts and the number on the other went down to "×2", so it had been three in all.
-
-### G4 CANNOT TELL: the two balls with "1" and "0" have no words
-where: match 1, the page after the end, picture 086
-did: looked at the page
-expected: a word next to a number
-saw: a closed ball "1" and a grey open ball "0"; only the pointer resting there told me they are matches won and lost
-
-### G5 CANNOT TELL: Electric Generator did nothing, and I did not see which five cards it had looked at
-where: match 2, turn 1, pictures 099 and 100
-did: played Electric Generator ("Look at the top 5 cards of your deck and attach up to 2 Basic Lightning Energy cards you find there")
-expected: to be shown the five cards, or a line that stays and says that no Energy was among them
-saw: no five cards; a line fading out behind the card "...k your deck: nothin...", and in "What happened" only "You play Electric Generator" without the result
-
-### G6 CANNOT TELL: choosing a new Active Pokémon in the middle of their turn looks the same as after it
-where: match 2, turn 7, picture 142
-did: my Miraidon ex had been knocked out by Dusclops, before their attack; I chose another Miraidon ex at "Choose your new Active Pokémon."
-expected: my own turn next, as every time before when I had been asked this (picture 040, 080, 108, 118)
-saw: they went on and attacked the one I had just sent in, and I had lost. Nothing in the question said that they had not attacked yet; their attack read "180+" and not the number it would do. (No choice would have saved me: all of mine had 280 HP or less and it did 330.)
-
-### G8 CANNOT TELL: two lines about Prize cards stand under one event and do not say whose they are
-where: match 2, looking back after the end, picture 144
-did: opened "Look back" and read "What happened"
-expected: to read who took which Prize cards
-saw: under "They use Cursed Blast on Miraidon ex ..." the lines "2 Prize cards taken, 1 left" and "1 Prize card taken, 1 left"; the first is theirs and the second mine, which I only know from the counts at the top
-
-### S1 CANNOT TELL: The row to discard from shows each card on its own and also a ×2 on the last of the same cards, so it reads as more cards than I hold.
-where: match 1, turn 1, picture 013
-did: played Ultra Ball, which asks "Ultra Ball: discard 2"
-expected: two Ultra Balls and two Night Stretchers, as the hand had them on one pile with ×3 and ×2
-saw: one Ultra Ball without a number beside one with "×2", one Night Stretcher without a number beside one with "×2"; that could be three of each
-later (picture 014): once one of each is picked the ×2 goes away, so it counts those still to be picked, the shown ones included: two of each.
-
-### S2 CANNOT TELL: Big question marks lie on my other hand cards while Iono is picked, and nothing says what they mean.
-where: match 1, turn 2, picture 026
-did: pressed Iono in the hand
-expected: a sign that these cards go to the bottom of my deck, as the card says
-saw: a white "?" on Crispin, Fire Energy and Psychic Energy, and a pale card back with "×6" at the end of the hand
-
-### S6 CANNOT TELL: When a retreat costs one Energy a box with two bare Energy signs opens, without a word saying that the one I press is thrown away.
-where: match 1, turn 6, picture 077
-did: pulled the Active Dragapult ex (Fire, Psychic, Fire) onto the Dragapult ex on the Bench
-expected: a line such as the other boxes have, "discard 1"
-saw: a white box with a Fire sign and a Psychic sign, and "1" beside a colorless sign over the arrows at the right; the box covers two Bench Pokémon and part of the attacks
-
-### S7 CANNOT TELL: A Bench Pokémon I tick for Moonlight Shuriken shows neither a loss nor a word that it is protected.
-where: match 2, turn 3, picture 128
-did: ticked Manaphy (Active) and Ralts (Bench, 70 HP); the line says "Moonlight Shuriken: 90 damage to 2 of their Pokémon"
-expected: Ralts to go to 0 like Manaphy, or a sign on it that it takes nothing
-saw: Ralts can be chosen and gets its tick, but its 70 stays without a red number; only by knowing Manaphy's Wave Veil do I see why
 
 
 ## UNFINISHED
@@ -596,6 +493,119 @@ expected: two marks, as the heading reads "Tandem Unit: put up to 2 Lightning Po
 saw: the first mark went away when I pressed the second card; the page does not say that only one place is free
 Again in match 2, turn 8, picture 147: "Energy Switch: move which Energy?" covers the upper half of the hand card, its name too.
 **looked up:** mended in bac68c8e0f: "put a Lightning Pokémon on your Bench" where one place is left
+
+### ~~G1 CANNOT TELL: my deck's Ralts show as two cards, and only the second has "×3" on it~~  (also S1)
+where: match 1, turn 1, picture 010
+did: played Buddy-Buddy Poffin, which opened my deck to choose from
+expected: one Ralts with a count, as the two Ultra Balls in my hand are one card with "×2"
+saw: a Ralts without a number and next to it a Ralts with "×3"; I cannot tell whether three or four are in the deck
+added (picture 012): I ticked one Ralts and the number on the other went down to "×2", so it had been three in all.
+**looked up:** mended in 79b2177aa5: cards alike lie side by side without a number, and "+1" says how many more there are
+**looked up:** S1: the same
+
+### ~~G2 WRONG: the attack Evolution evolved a second Pokémon that I had not chosen~~
+where: match 1, turn 2, pictures 038 to 040-2
+did: pressed the attack Evolution ("Choose up to 2 of your Benched Pokémon"), pressed my Kirlia, then the button "Evolve Kirlia"
+expected: Kirlia evolves, then I am asked for the second one, or only Kirlia evolves, because the button named only Kirlia
+saw: Kirlia became Gardevoir ex and the right one of my two Ralts became Kirlia without my being asked, and it was the other side's turn at once. When I pressed Kirlia, a small "80" had come up over that Ralts, though I had not touched it. I was not asked which Ralts
+**looked up:** mended in 79b2177aa5, with a test: the table had answered for you, two Ralts being the same to it; the second Pokémon is asked for, with "No more"
+
+### ~~G4 CANNOT TELL: the two balls with "1" and "0" have no words~~
+where: match 1, the page after the end, picture 086
+did: looked at the page
+expected: a word next to a number
+saw: a closed ball "1" and a grey open ball "0"; only the pointer resting there told me they are matches won and lost
+**looked up:** the sign is a gold star or a cracked grey one since 5cf7f5542a; that it has no word is with the frame's builder
+
+### ~~G5 CANNOT TELL: Electric Generator did nothing, and I did not see which five cards it had looked at~~
+where: match 2, turn 1, pictures 099 and 100
+did: played Electric Generator ("Look at the top 5 cards of your deck and attach up to 2 Basic Lightning Energy cards you find there")
+expected: to be shown the five cards, or a line that stays and says that no Energy was among them
+saw: no five cards; a line fading out behind the card "...k your deck: nothin...", and in "What happened" only "You play Electric Generator" without the result
+**looked up:** mended in 79b2177aa5: the five cards were shown for two and a half seconds; the list now says "which finds nothing"
+
+### ~~G6 CANNOT TELL: choosing a new Active Pokémon in the middle of their turn looks the same as after it~~
+where: match 2, turn 7, picture 142
+did: my Miraidon ex had been knocked out by Dusclops, before their attack; I chose another Miraidon ex at "Choose your new Active Pokémon."
+expected: my own turn next, as every time before when I had been asked this (picture 040, 080, 108, 118)
+saw: they went on and attacked the one I had just sent in, and I had lost. Nothing in the question said that they had not attacked yet; their attack read "180+" and not the number it would do. (No choice would have saved me: all of mine had 280 HP or less and it did 330.)
+**looked up:** mended in 79b2177aa5: "Choose your new Active Pokémon. Their turn goes on."
+
+### ~~G7 WRONG: things in the picture lie on the words and the number of the page after a lost match~~
+where: match 2, the page after the end, picture 143
+did: looked at the page
+expected: free words, as on the page after a won match
+saw: a green and a red scrap of paper lie behind the letters of "Look back" and "Other decks", and the folded towel begins right at the "1" of the lost matches
+**looked up:** mended in 79b2177aa5: the two scraps are painted out and the score stands above the button
+
+### ~~G8 CANNOT TELL: two lines about Prize cards stand under one event and do not say whose they are~~
+where: match 2, looking back after the end, picture 144
+did: opened "Look back" and read "What happened"
+expected: to read who took which Prize cards
+saw: under "They use Cursed Blast on Miraidon ex ..." the lines "2 Prize cards taken, 1 left" and "1 Prize card taken, 1 left"; the first is theirs and the second mine, which I only know from the counts at the top
+**looked up:** mended in 79b2177aa5: "They take 2 Prize cards, 1 left"
+
+### ~~S2 CANNOT TELL: Big question marks lie on my other hand cards while Iono is picked, and nothing says what they mean.~~
+where: match 1, turn 2, picture 026
+did: pressed Iono in the hand
+expected: a sign that these cards go to the bottom of my deck, as the card says
+saw: a white "?" on Crispin, Fire Energy and Psychic Energy, and a pale card back with "×6" at the end of the hand
+**looked up:** mended in 5cf7f5542a: the hand that is put away sinks and pales, without question marks
+
+### ~~S3 WRONG: The red ability label on a Bench card of the back row is wider than its card, and its last letter runs over the card's edge.~~
+where: match 1, turn 4, picture 051
+did: nothing, my turn began with a Drakloak in the back row of my Bench
+expected: "Recon Directive" inside the card, as on the Drakloak in the front row
+saw: "Directive" stands out over the right edge of the red label and the card, against the Active card
+again (match 1, turn 9, picture 093): the greyed "Seasoned Skill" on my Ursaluna in the back row runs over the edge of its card onto Manaphy
+**looked up:** mended in 79b2177aa5: the letters go by the longest word
+
+### ~~S4 WRONG: The round "−" that takes a damage counter back lies hidden under the front row when the counters are on a card of the back row.~~
+where: match 1, turn 5, picture 071 (also turn 4, picture 065)
+did: Phantom Dive, three counters on Iron Hands ex in the front row and three on Raikou in the back row
+expected: a "−" at both, as Iron Hands ex has one below it
+saw: at Raikou only a thin dark arc shows over the pill "30" of Iron Hands ex; the button itself is covered
+**looked up:** mended in 79b2177aa5: in the back row the minus stands above the card
+
+### ~~S5 WRONG: The Prize cards I take lie over the line at the top that says what happened.~~
+where: match 1, turn 5, picture 072-2
+did: knocked out Squawkabilly ex and Iron Hands ex with one Phantom Dive and took four Prize cards
+expected: to read the whole line at the top while the cards show
+saw: "You put 6 damage counters: 3 on Iron Hands ex (30 → 0 HP), 3 on Raikou (60 → 30 HP), and Iron Hands ex is Knocked Out": the second half of the lower line is covered by Latias ex and Crispin
+**looked up:** mended in 79b2177aa5: won Prize cards are smaller there and stay under the line
+
+### ~~S6 CANNOT TELL: When a retreat costs one Energy a box with two bare Energy signs opens, without a word saying that the one I press is thrown away.~~
+where: match 1, turn 6, picture 077
+did: pulled the Active Dragapult ex (Fire, Psychic, Fire) onto the Dragapult ex on the Bench
+expected: a line such as the other boxes have, "discard 1"
+saw: a white box with a Fire sign and a Psychic sign, and "1" beside a colorless sign over the arrows at the right; the box covers two Bench Pokémon and part of the attacks
+**looked up:** mended in 79b2177aa5: "Discard" stands before the Energy
+
+### ~~S7 CANNOT TELL: A Bench Pokémon I tick for Moonlight Shuriken shows neither a loss nor a word that it is protected.~~
+where: match 2, turn 3, picture 128
+did: ticked Manaphy (Active) and Ralts (Bench, 70 HP); the line says "Moonlight Shuriken: 90 damage to 2 of their Pokémon"
+expected: Ralts to go to 0 like Manaphy, or a sign on it that it takes nothing
+saw: Ralts can be chosen and gets its tick, but its 70 stays without a red number; only by knowing Manaphy's Wave Veil do I see why
+**looked up:** mended in 79b2177aa5: who is protected gets a grey 0 beside the tick
+
+### ~~S8 WRONG: My attack with Hail Blade went off "for 0" though the card showed "up to 240" and KO, and it took my whole turn.~~
+where: match 2, turn 4, picture 137-3
+did: pressed Hail Blade and then the big button at the lower right, without looking in between, as I had done with every attack before (Phantom Dive, Eon Blade, Moonlight Shuriken: press the attack, press the button)
+expected: the attack, or first the question which Energy to discard, since the card said "up to 240" with a red KO on it
+saw: "You strike for 0", the button stood at "Strike for 0"; the same button in the same place already ends the turn before any Energy is chosen, nothing asks whether I mean 0, and Undo no longer reaches it; on their turn they knocked Chien-Pao ex out. Part of this was my own haste.
+later (match 2, turn 5, picture 153): one press on Hail Blade already opens the choosing: the button is white then, not blue, and says "Strike for 0", a coin between the two cards says 0, and the Energy have yellow rings; the line at the top only says "Your choice" and no words tell me to press the Energy.
+**looked up:** mended in 79b2177aa5, with a test for Hail Blade, Evolution and Motivate: the button is white, says "Strike for 0", and its first press asks; KO no longer stands there while nothing is chosen
+
+### ~~S9 WRONG: The red ticks on the picked Energy lie over the name of the attack.~~
+where: match 2, turn 5, picture 154
+did: picked four Water Energy on Chien-Pao ex for Hail Blade
+expected: to go on reading "Hail Blade 240"
+saw: "Hail" and a stump of "Blade"; the four ticks cover the rest and part of the 2 of 240
+
+(to 3) again (match 2, turn 4 and 6, pictures 136 and 160): "Concealed Cards" on Radiant Greninja in the back row runs over the right edge of its red label and its card, up to the Active card.
+
+(to 9) again (match 2, turn 6, picture 162): with five Energy picked the ticks also lie over the lower half of the 300.
+**looked up:** mended in 79b2177aa5: the ticks hang under the Energy
 
 
 ## After each fight

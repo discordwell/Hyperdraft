@@ -51,11 +51,11 @@ it('is a score, a sign and its number for won and for lost, told in words to a m
   const strip = () => render(<YourRecord game="cats" />).container;
   expect(strip()).toBeEmptyDOMElement();
   play(true);
-  const read = (el: Element) => [...el.querySelectorAll('.t-record-score > *')].map((e) => (e.querySelector('svg') ? 'sign' : e.textContent));
-  expect(read(strip())).toEqual(['sign', '1', 'sign', '0']);
+  const read = (el: Element) => [...el.querySelectorAll('.t-record-score > *')].map((e) => (e.querySelector('svg') ? 'sign' : e.textContent)).join(' ');
+  expect(read(strip())).toBe('sign 1 won sign 0 lost');
   play(false);
   const el = strip(), told = () => document.querySelector('.t-record-told')?.textContent;
-  expect(read(el)).toEqual(['sign', '1', 'sign', '1']);
+  expect(read(el)).toBe('sign 1 won sign 1 lost');
   const touch = (on: Element) => fireEvent(on, new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
   touch(el.querySelector('svg')!);
   expect(told()).toMatch(/^On Hard: 1 won, 1 lost/);
@@ -71,9 +71,21 @@ it('is a score, a sign and its number for won and for lost, told in words to a m
 
 it('stands on the button of the strength it counts, and the other button is bare', () => {
   play(true, true);
-  const { container } = render(<MemoryRouter><Ways game="cats" levels={['regular', 'hard']} busy={false} isNew={false} onPlay={() => {}} /></MemoryRouter>);
+  const { container } = render(<MemoryRouter><Ways game="cats" levels={['regular', 'hard']} first="regular" busy={false} isNew={false} onPlay={() => {}} /></MemoryRouter>);
   expect([...container.querySelectorAll('.t-start')].map((b) => [b.firstChild!.textContent, b.querySelector('.t-record-score')?.textContent ?? null, b.querySelector('.t-record-now')?.textContent ?? null]))
-    .toEqual([['Regular', null, null], ['Hard', '20', '2']]);
+    .toEqual([['Regular', null, null], ['Hard', '2won0lost', '2in a row']]);
+});
+
+// The same button twice, in twenty looks at twelve doors (2026-12-29).
+it('one strength is the first button of the door, the other stands beside it where it always stands', () => {
+  const ways = (first: 'regular' | 'hard') => {
+    const { container, unmount } = render(<MemoryRouter><Ways levels={['regular', 'hard']} first={first} busy={false} isNew={false} onPlay={() => {}} onLearn={() => {}} /></MemoryRouter>);
+    const is = [...container.querySelectorAll('button')].map((b) => [b.textContent, b.matches('.t-main')]);
+    unmount();
+    return is;
+  };
+  expect(ways('regular')).toEqual([['Regular', true], ['Hard', false], ['Tutorial', false]]);
+  expect(ways('hard')).toEqual([['Regular', false], ['Hard', true], ['Tutorial', false]]);
 });
 
 // Every game's record was the same row of check boxes (2026-12-24).

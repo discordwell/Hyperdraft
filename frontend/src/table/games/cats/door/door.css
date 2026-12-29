@@ -39,6 +39,8 @@
 .t-table[data-game=cats] .t-door:not([data-plan=phone], [data-plan=short]) .t-continue { flex: 1 1 0; min-width: 190px; max-width: max-content; white-space: normal; text-align: left; line-height: 1.1; } /* with the two beside it in one line, however long the names are: a third line ran off the page */
 .t-table[data-game=cats] .t-door-foot .t-button { background: #2d3a86; color: #fff6e2; border-radius: 12px; outline: 2px dashed rgb(255 246 226 / .5); outline-offset: -5px; box-shadow: 0 3px 7px rgb(15 10 50 / .45); }
 .t-table[data-game=cats] .t-door-foot .t-button.t-main { background: #c43f63; outline-color: rgb(255 246 226 / .8); }
+.t-table[data-game=cats] .t-door-foot .t-start[data-first] { outline-width: 3px; outline-offset: -8px; border-radius: 16px; box-shadow: 0 6px 12px rgb(15 10 50 / .5); }
+.t-table[data-game=cats] .t-door-foot .t-start[data-second] { background: #7a3968; } /* the same felt, a darker piece */
 .t-table[data-game=cats] .t-door-foot .t-button:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 
 /* A phone: the title is on the wall under the window, what the deck does is written on the blanket under the baskets. */
@@ -64,7 +66,7 @@
   .t-door-foot { left: 12px; right: 12px; top: auto; bottom: max(8px, env(safe-area-inset-bottom)); gap: 6px 10px; }
   .t-ways { flex: 1 0 100%; }
   .t-ways > .t-button { min-height: 48px; }
-  .t-ways > .t-start { flex: 1 1 0; }
+  .t-ways > .t-start[data-first] { flex: 1 1 auto; min-height: 56px; font-size: 28px; outline-offset: -6px; } .t-ways > .t-start[data-first]:has(> .t-record-on) { gap: 1px; padding-block: 0; font-size: 24px; line-height: .9; } .t-ways > .t-start[data-second] { flex: none; padding-inline: 18px; }
   .t-door-ai { order: 0; flex: 1 0 100%; flex-wrap: nowrap; justify-content: space-between; }
   .t-door-ai > .t-button { min-height: 40px; }
   .t-watch { min-height: 40px; }
@@ -93,6 +95,7 @@
   .t-door-foot { top: auto; bottom: 4px; gap: 4px 8px; }
   .t-ways > .t-button.t-button { min-height: 42px; padding-inline: 14px; font-size: 18px; }
   .t-ways > .t-learn.t-learn { font-size: 15px; }
+  .t-ways > .t-start.t-start[data-first] { min-width: 132px; min-height: 46px; font-size: 24px; outline-offset: -6px; } .t-ways > .t-start.t-start[data-second] { padding-inline: 12px; font-size: 16px; }
   .t-door-ai > .t-button, .t-watch { min-height: 32px; font-size: 13.5px; }
   .t-continue { position: fixed; top: 3px; left: 230px; min-height: 34px; }
 }
