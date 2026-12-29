@@ -142,8 +142,8 @@ export function Held() {
   );
 }
 
-/** Where a line to a thing ends: at the part of it that a game marks as meant (`data-meant`: the number on a flag, whose cloth does not fill its corners), else at its edge. */
-const meant = (e: Element | null | undefined): DOMRect | null => (e?.querySelector('[data-meant]') ?? e)?.getBoundingClientRect() ?? null;
+/** Where a line to a thing ends: at the part of it that a game marks (`data-line-end`: the number on a flag, whose cloth does not fill its corners), else at its edge. */
+const meant = (e: Element | null | undefined): DOMRect | null => (e?.querySelector('[data-line-end]') ?? e)?.getBoundingClientRect() ?? null;
 
 /** A line that swells from its start and ends in a point; it follows the pointer until it has an end. `under`: the parts of the card held up
  * that it comes from; it begins at their edge and lies under them. */
@@ -306,7 +306,8 @@ export function Announce() {
     if (!held || !face || !coming || !shows) return;
     const told = playedOf(coming, table.steps[coming.n - 1]?.board, game.beat), toward = told.flatMap((b) => b.beat.toward ?? []);
     const inside = told.flatMap((b) => [...(b.beat.targets ?? []), ...Object.keys(b.beat.set ?? {}).map((path) => path.split('.')[0])]);
-    const about = [...new Set([...coming.targets, ...inside])].filter((at) => at !== shows.id).flatMap((at) => el(thing(at)) ?? []).filter((e) => !e.closest('[data-hand]'));
+    const uses = coming.source === shows.id && coming.targets.length > 0 && !!zonesOf(board).get(shows.id) && !el(thing(shows.id))?.closest('[data-hand]'); // whoever stands there and does it is seen doing it (Finance's Magpie, 2026-12-29)
+    const about = [...new Set([...coming.targets, ...inside, ...(uses ? [shows.id] : [])])].filter((at) => uses || at !== shows.id).flatMap((at) => el(thing(at)) ?? []).filter((e) => !e.closest('[data-hand]'));
     const others = play.keys().flatMap((key) => (key.startsWith('thing:') && key !== thing(shows.id) ? el(key) ?? [] : [])).filter((e) => !about.includes(e) && !e.closest('[data-hand]'));
     // It stands clear, and from there it goes on toward what it is for, over none of them.
     let last = '';

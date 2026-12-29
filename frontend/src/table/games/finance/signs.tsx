@@ -1,6 +1,7 @@
 /** What hangs in the street and is not a balloon: weather, flags, red slips, pins, patches, coins. */
 import type { CSSProperties, ReactNode } from 'react';
 import { usePlay } from '../../kit';
+import { Skull } from '../../kit/icons';
 import { sprite } from './art';
 
 export const minus = (n: number | string) => String(n).replace('-', '−');
@@ -44,6 +45,11 @@ export function Weather({ rate }: { rate: number }) {
       {rate >= 3 && <>{cloud('translate(0 -14) scale(1.2)', '#4b4f86', '#2b2c5c')}<path d="M4 4L-16 30H-3L-12 54L18 22H4L14 4Z" fill="#ffc21e" /></>}
     </svg>
   );
+}
+
+/** Whoever dies of it, or is out by it: the one sign for that, the frame's skull (2026-12-29: a star at a block and a skull at a card said the same). */
+export function Doom({ className = '', says }: { className?: string; says?: string }) {
+  return <span className={`fi-doom ${className}`} data-say={says}><Skull /></span>;
 }
 
 /** Where something bursts. `says`: what that means, where nothing else tells it. */
