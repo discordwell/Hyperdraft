@@ -132,6 +132,19 @@ it('who struck last comes out of where it stood to the last page, once', async (
   expect([all('.mc-body[data-out]').map((e) => e.dataset.thing), all('.mc-end img')]).toEqual([['g'], []]);
 });
 
+// 29: "Look back" showed the last table as close as at the last blow: a side of it out of the window, the front lane under the cards.
+it('who looks back from the last page sees the table as large as it was played on', async () => {
+  await open(world);
+  const beats = [{ is: 'hit', side: 'you', lane: 1, target: 'you', n: 1 }, { is: 'player', side: 'foe', n: 1, left: 0 }], board = { ...world, foe: { ...world.foe, health: 0, bed: null } }, close = () => document.querySelector('.mc')!.hasAttribute('data-last');
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ ...page, last: 1, turn: null, ask: null, moves: [], over: { won: true, cause: 'health', turns: 1 }, steps: [{ ...page.steps[0], n: 1, by: 'you', kind: 'hit', source: 'p1', label: 'You strike', board, beats }] })));
+  fireEvent.click(document.querySelector('.t-end')!);
+  await waitFor(() => expect(close()).toBe(true), { timeout: 6000 });
+  const back = await screen.findByText('Look back', {}, { timeout: 6000 });
+  await new Promise((r) => setTimeout(r, 900)); // who still presses "Next" does not leave by it
+  fireEvent.click(back);
+  await waitFor(() => expect([all('.mc-end').length, close()]).toEqual([0, false]));
+}, 20000);
+
 // 24: two struck one after another, the second "−1" lay on the first, and one blow was read where there were two.
 it('of two blows on a player the second number takes the place of the first', async () => {
   const seen: string[] = [];
@@ -200,6 +213,15 @@ it('the wiki draws every sign of the table, and leaves the words of a sentence',
 it('the mobs of a lane keep their places when one of them has struck', () => {
   const row = (...tired: string[]) => rowOf(stand({ hills: ['a', 'b', 'c'] }, {}, Object.fromEntries(tired.map((id) => [id, { tired: true }]))), placesOf(1728, 894), 'you', 1).mobs;
   expect([row('b'), row('c', 'a')]).toEqual([row(), row()]);
+});
+
+// 29: you came out to strike beside them, everybody in the lane moved over, and the next press fell on somebody else.
+it.each([['a desk', 1728, 894], ['a phone on its side', 844, 350], ['a phone', 390, 804]])('on %s the mobs of a lane keep their places, and their numbers theirs, when their player comes out to them', (_, w, h) => {
+  const places = placesOf(w, h), rows = (at: string, ...hills: string[]) => {
+    const board = stand({ hills }, { hills }, Object.fromEntries(hills.map((id) => [id, { side: undefined }])));
+    return (['you', 'foe'] as const).map((who) => rowOf({ ...board, you: { ...board.you, stands: at }, foe: { ...board.foe, stands: at } }, places, who, 1)).map(({ mobs, room }) => ({ mobs, room }));
+  };
+  for (const hills of [['a'], ['a', 'b'], ['a', 'b', 'c'], ['a', 'b', 'c', 'd']]) expect(rows('hills', ...hills), hills.join()).toEqual(rows('home', ...hills));
 });
 
 // 24: four of each in one lane were ten numbers in a row, and nothing said whose they were.
