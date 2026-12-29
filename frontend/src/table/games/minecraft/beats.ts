@@ -80,6 +80,8 @@ interface Part {
   from?: Log;
   /** What is carried away: as what it comes to stand on the other side. */
   lands?: Log;
+  /** It breaks with all the others in the breath of whoever has just come. */
+  breathed?: true;
   /** What one breath blows out, by the ids they have in the scene. */
   blows?: string[];
   /** Who blew itself up in this blow. */
@@ -103,6 +105,8 @@ function partsOf(step: Step<McBoard>, board: McBoard): Map<Raw, Part> {
   };
   const day = { burn: [] as string[], fall: [] as string[] };
   let round: { first: Raw; ids: string[]; beside: Log[]; fall: string[] } | null = null; // hurt by one thing that was no blow
+  /** The Ender Dragon and what falls by her: three things had fallen over somewhere else, one after another, and nothing went from her to them (29 December 2026). */
+  let dragon: { raw: Raw; blows: string[]; fell?: Raw; fall: string[] } | null = null;
   let theft: Raw | null = null, carried: Raw | null = null, breath: { blows: string[]; fall: string[] } | null = null;
   for (const raw of step.beats as Raw[]) {
     const { is, id = '', side, target, left, lane } = raw as unknown as Log;
@@ -112,6 +116,13 @@ function partsOf(step: Step<McBoard>, board: McBoard): Map<Raw, Part> {
     if (carried && (is === 'come' || (is === 'die' && id === carried.id))) { // it is one and the same block, and is not broken
       put(raw, { told: true });
       if (is === 'come') { put(carried, { lands: raw as unknown as Log }); carried = null; }
+      continue;
+    }
+    if (is === 'come' && step.kind === 'play' && step.board.cards[id]?.name === 'Ender Dragon') { dragon = { raw, blows: [], fall: [] }; continue; }
+    if (dragon && is === 'die') {
+      dragon.blows.push(id);
+      put(dragon.raw, { blows: dragon.blows });
+      if (!fallsWith(dragon, raw)) put(raw, { breathed: true });
       continue;
     }
     if (is === 'gust') { put(raw, { blows: (breath = { blows: [], fall: [] }).blows }); continue; }
@@ -208,6 +219,8 @@ const DONE = 0.8;
 const TEARS = 1.35;
 /** A block goes over to who carries it, and with them to its new place. */
 const CARRIES = 1.35;
+/** So much longer is her coming that ends in a breath. */
+const BREATHES = 1.5;
 /** What is shot or burnt when a turn ends, every turn. */
 const SHOT = 0.62;
 /** Something goes from an event to whom it is played on, and only then do they feel it: yours, and theirs. */
@@ -225,8 +238,17 @@ const giant = (card: unknown, own: boolean) => { const way = comingOf(card); ret
  * falls on you its time. Without it the last blows of a long turn met you with no wind-up (`pace.ts`). */
 const onYou = (by: Who) => (by === 'foe' ? { on: 'you' } : {});
 /** Another of what they have just built (a Torch beside a Torch) goes on with it: one row of them, and not one deed after the other. */
-export const goesOn = (step: Step<McBoard>, last: Step<McBoard>): boolean | undefined => (
-  [step, last].every((s) => s.kind === 'craft' && s.by === 'foe') && step.source === last.source) || undefined;
+export function goesOn(step: Step<McBoard>, last: Step<McBoard>, steps: readonly Step<McBoard>[] = []): boolean | number | undefined {
+  if ([step, last].every((s) => s.kind === 'craft' && s.by === 'foe') && step.source === last.source) return true;
+  if (!isLight(step)) return undefined;
+  // Blow after blow of theirs: from the third on each is told in less, and the next sets off while the last goes home. The sixth had taken 1.0 s after 1.2 s for the first (29 December 2026).
+  let row = 0;
+  for (let n = steps.indexOf(step) - 1; n > 0 && steps[n].by === 'foe' && /^(strike|hit)$/.test(steps[n].kind); n--) row++;
+  return row < 2 ? undefined : row === 2 ? 0.62 : row === 3 ? 0.52 : 0.44;
+}
+/** A blow of theirs that one need not stop at: less than five, and nobody falls of it, no Bed breaks, nobody wakes and nothing ends. */
+const isLight = ({ by, kind, beats, board }: Step<McBoard>): boolean => by === 'foe' && /^(strike|hit)$/.test(kind) && board.you.health > 0 && board.foe.health > 0
+  && (beats as unknown as Log[]).every((l) => !/^(die|wake|oil)$/.test(l.is) && (l.n ?? 0) < 5);
 /** So much of the pace a step is still looked at once it is told (`GameModule.leaves`): the picture comes back from a Bed, and whom the last blow killed lies there. */
 export function leaves({ beats }: Step<McBoard>, before: McBoard): number {
   const all = beats as unknown as Log[], beds = [before.you.bed, before.foe.bed];
@@ -263,7 +285,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
   const own = step.by === 'you';
   const figure = (who: Who) => board[who].id;
   const there = id in board.cards;
-  const { also, told, goesOn, from, lands, blows, gone, beside = [], burn = [], fall = [] } = partsOf(step, board).get(raw) ?? {};
+  const { also, told, goesOn, from, lands, blows, breathed, gone, beside = [], burn = [], fall = [] } = partsOf(step, board).get(raw) ?? {};
   if (told) return null;
   /** What did it, where no blow did: "Compleated Dominion: health 1 → 0" stood on the last page, and nobody knew that it was their own Phyrexian Arena (27 December 2026). */
   const cause = (does: string) => { const by = (board.cards[log.by ?? ''] ?? step.board.cards[log.by ?? ''])?.name; return by ? { by: side, says: `${does} ${by}` } : {}; };
@@ -313,7 +335,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       if (!there) return null;
       const set = fallen([id, ...fall]);
       const goes = !!breaks && [id, ...fall].includes(breaks);
-      return { kind: 'die', ...(doesOf(step).destroys.some((l) => l.id === id) && { says: null }), lasts: goes ? ofBeat(BED_MS.flies + BED_MS.still) : lasts, bed, breaks: goes, tnt, set };
+      return { kind: 'die', breathed, ...(doesOf(step).destroys.some((l) => l.id === id) && { says: null }), lasts: goes ? ofBeat(BED_MS.flies + BED_MS.still) : lasts, bed, breaks: goes, tnt, set };
     }
     case 'wake': {
       const lost = [...new Set(Object.values(board[side].gear))].flatMap((g) => (g && known(board.cards[g]) ? [board.cards[g].name] : []));
@@ -360,7 +382,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
     const card = step.board.cards[id];
     const does = step.beats.slice(step.beats.indexOf(raw as Beat) + 1).some((then) => !QUIET.test(String((then as Raw).is)));
     if (!card || !log.place || (own && !does)) return null;
-    return { kind: 'come', ...(card.name === 'Torch' && { source: throws(side) }), lasts: giant(card, own) ?? (does ? COMES[own ? 0 : 1] : undefined), set: { [`cards.${id}`]: card, ...into(board, id, side, log.place), ...(own && { 'you.hand': board.you.hand.filter((one) => one !== id) }) } };
+    return { kind: 'come', ...(card.name === 'Torch' && { source: throws(side) }), lasts: (giant(card, own) ?? (does ? COMES[own ? 0 : 1] : 1)) * (blows ? BREATHES : 1), ...(blows && { breathes: id, blows }), set: { [`cards.${id}`]: card, ...into(board, id, side, log.place), ...(own && { 'you.hand': board.you.hand.filter((one) => one !== id) }) } };
   }
   if (is === 'gain' && from) return { kind: 'gain', source: from.by, mats: log.mats, stolen: true, targets: [from.by!], words: words(log.mats ?? {}), good: true, set: { [`${side}.materials`]: step.board[side].materials } };
   if (own) return null; // your own building and mining is there at once

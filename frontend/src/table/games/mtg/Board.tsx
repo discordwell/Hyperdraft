@@ -11,12 +11,12 @@ import type { BoardProps } from '../../module';
 import { useSeasoned } from '../../seasoned';
 import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { useArrival } from '../../kit';
-import { unpack } from '../../kit/face';
+import { unpack, unpacked } from '../../kit/face';
 import { fatesOf, type Dies } from '../../kit/compare';
 import type { Point } from '../../kit/drift';
 import { still } from '../../kit/motion';
 import { useOpens } from '../../kit/opens';
-import { Aims, Asked, Buried, Known, Loose, Under, Undone, Uses, buriedIn, awayIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, knownBy, outOfIt, signsOf, useLeaving, useRefuses, useStays, withSigns, type Card, type Combat, type MagicBoard, useLoose } from '../../magic';
+import { Aims, Asked, Buried, Known, Loose, Under, Undone, Uses, buriedIn, awayIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, knownBy, outOfIt, signsOf, SignOf, useLeaving, useRefuses, useStays, withSigns, type Card, type Combat, type MagicBoard, useLoose } from '../../magic';
 import { InAir, clockOf, useAir, useFelt, useForetold } from '../../magic/clock';
 import { Pip } from '../../magic/mana';
 import { Rises } from '../../magic/rises';
@@ -119,7 +119,7 @@ interface Stand {
 
 const bodyOf = (id: string, card: Card | undefined, l: Layout, mine: boolean): Body => {
   const { w, h } = sizeOf(card), air = card?.keywords?.includes('flying') ? (l.phone ? 14 : 28) : 0;
-  return { ids: [id], w, h: h + air, air, tag: tagOf(card, l.phone, mine), bare: l.phone ? 44 : 78, says: saysOf(card, l.phone) };
+  return { ids: [id], w, h: h + air, air, tag: tagOf(card, l.phone, mine), bare: l.phone ? 44 : 78, says: saysOf(card, l.phone), might: (card?.power ?? 0) + (card?.toughness ?? 0) };
 };
 /** Tokens of one kind stand one behind the other, for as long as nothing tells them apart. */
 function bodies(board: MagicBoard, ids: string[], l: Layout, mine: boolean): Body[] {
@@ -209,14 +209,14 @@ function useStands(l: Layout, fight: Combat | null, mode: Mode, at: Homes, base:
     : banners(l, fighting.map((lane) => lane.blockers.length))).map((b) => ({ ...b, top: short ? on.short[0] : on.top, foot: short ? on.short[1] : on.foot }));
   let stepped = false;
   for (const who of SIDES) {
-    const every = calm(who), all = every.filter((c) => !out.has(c.id)), home = homes[who], row = mode !== 'full' ? l.row[who] : who === 'you' && l.aside.you.crowd && board.you.others.length ? { ...l.aside.you, crowd: [l.wide!.x0 - 10, l.aside.you.crowd[1]] as [number, number] } /* what lies beside your flag stays free */ : l.aside[who];
+    const every = calm(who), all = every.filter((c) => !out.has(c.id)), home = homes[who], row = mode !== 'full' ? l.row[who] : l.aside[who];
     const own: Homes[Who] = l === base ? at[who] : new Map([...at[who]].map(([id, spot]) => [id, shifted(spot, base.row[who], l.row[who])]));
     const going = short && who === 'you' ? bodies(board, every.filter((c) => out.has(c.id)).map((c) => c.id), l, true) : [], steps = going.length ? stepping(l, home, going, own) : null;
     if (steps) {
       stepped = true;
       lanes = fighting.map(({ attacker }, i) => steps.lanes.get(attacker) ?? lanes[i]);
     }
-    const beside = mode === 'full' && wide && lanes.length ? outside(home, l.row[who], wide, lanes[0].x - lanes[0].w / 2 - 14, lanes[lanes.length - 1].x + lanes[lanes.length - 1].w / 2 + 14, row.k * 1.15) : null;
+    const beside = mode === 'full' && wide && lanes.length ? outside(home, l.row[who], { ...wide, x0: Math.max(wide.x0, 366) /* right of what your mana says */ }, lanes[0].x - lanes[0].w / 2 - 14, lanes[lanes.length - 1].x + lanes[lanes.length - 1].w / 2 + 14, row.k * 1.15) : null;
     const stay = (k = 1) => home.flatMap((b) => b.ids.flatMap((id) => { const spot = own.get(id); return spot ? [[id, { ...spot, k: spot.k * k }] as [string, Spot]] : []; }));
     const placed = steps?.spots ?? beside ?? (mode === 'full' ? rows(home, row, 0) : stay(short && who === 'you' ? 0.78 : 1)), many = new Map([...home, ...(steps ? going : [])].map((b) => [b.ids[b.ids.length - 1], b.ids.length]));
     for (const [id, spot] of placed) stands.push({ id, who, ghost: false, spot, count: many.get(id) ?? 0, fights: out.has(id) });
@@ -363,7 +363,7 @@ function Life({ who, l, name, after, fight, unsure = false }: { who: Who; l: Lay
   const until = useRef(0); // while it is struck, and until it has counted down, it says what is there and not what was foreseen
   if (struck) until.current = performance.now() + 600;
   const quiet = performance.now() < until.current;
-  const { id, life: is } = board[who], { now: life, came, ...at } = useArrival(is, after === is || after === null ? null : { after, asked: !!board.ask }, lands === null ? null : felt ?? lands), then = quiet ? null : at.then?.after ?? null, will = quiet ? null : then ?? at.went?.after ?? null, { x, y, s } = l.life[who];
+  const { id, life: is } = board[who], { now: said, came, ...at } = useArrival(String(is) /* and not as a number, which would count down to it: blow after blow one read none of them */, after === is || after === null ? null : { after, asked: !!board.ask }, lands === null ? null : felt ?? lands), life = Number(said), then = quiet ? null : at.then?.after ?? null, will = quiet ? null : then ?? at.went?.after ?? null, { x, y, s } = l.life[who];
   // What will be left is what one lines up attackers for: it is the large number, and the life of now the small one before it (two filmers, 2026-12-29).
   const long = will === null || then === null ? String(life).length : String(life).length * 0.5 + (will <= 0 ? 1.2 : String(will).length) + 0.25; // in figures: what the cloth has to hold
   const { speed } = board[who], broken = useAir(id) === null && is <= 0 && life <= 0; // what took the last of it has been felt
@@ -582,21 +582,40 @@ function offers(board: MagicBoard, table: BoardProps<MagicBoard>['table']): Move
 /** A question. Cards you cannot touch where they lie are laid out before you, all of them in view, theirs over yours; beside a
  *  fight or a spell they lie where nobody stands (from `free` on). */
 export function Ask({ l, at, free }: { l: Layout; at: ReturnType<typeof askedAt>; free: number }) {
-  const play = usePlay<MagicBoard>(), { foe, you } = l.row, hand = play.board.step === 'mulligan';
+  const play = usePlay<MagicBoard>(), { foe, you } = l.row, hand = play.board.step === 'mulligan', ready = useAsker(play);
   const asked = useStays(play.table.yours && play.board.ask && (
-    <Question about={asksFor(play.board)} key={play.board.ask.about /* of the next card it turns up the same is asked in a new window */} at={at} hand={hand} between={(foe.y + 50 + you.y - (you.tall ?? 0)) / 2}>{asks(play, l, at !== 'middle', free)}</Question>
+    <Question about={asksFor(play.board)} stood={play.board.you.creatures.includes(play.board.ask.source ?? '')} key={`${play.board.ask.about} ${ready}` /* of the next card it turns up the same is asked in a new window */} waits={!ready /* it lies there unseen, or the frame lays out all the answers itself */} at={at} hand={hand} between={(foe.y + 50 + you.y - (you.tall ?? 0)) / 2}>{asks(play, l, at !== 'middle', free)}</Question>
   ));
   return isValidElement<{ hand: boolean }>(asked) && asked.props.hand && !hand ? null : asked; // over the first hand it is part of a page of its own, and goes with it
+}
+
+/** Whoever asks something as it comes stands first, and what is laid out to choose from has its paintings: a wide box with five empty cards opened over a creature that was still in the air (a filmer, 2026-12-29). */
+function useAsker({ board, table }: Play<MagicBoard>): boolean {
+  const { ask, cards, you } = board, since = useRef<Map<string, number> | null>(null), now = performance.now(), key = table.yours && ask ? `${table.step?.n} ${ask.prompt}` : null, [open, setOpen] = useState<string | null>(null);
+  const came = new Map(you.creatures.map((id) => [id, since.current ? since.current.get(id) ?? now : -Infinity]));
+  useLayoutEffect(() => { since.current = came; });
+  const source = ask?.source ?? '', stands = came.has(source) && !still() ? came.get(source)! + standsIn(cards[source]) + 160 - now : 0;
+  const arts = [...offers(board, table).map((m) => m.targets[0]), ...(ask?.seen ?? [])].flatMap((id) => (cards[id]?.art ? [drawn(cards[id].art!)] : [])), ready = stands <= 0 && arts.every((art) => unpacked(art, 320));
+  useEffect(() => {
+    if (key === null || ready) return;
+    let live = true;
+    const after = (ms: number) => new Promise<void>((then) => { setTimeout(then, ms); });
+    void Promise.all([after(stands), Promise.race([Promise.all(arts.map((art) => unpack(art, 320))), after(Math.max(0, stands) + 900)])]).then(() => live && setOpen(key));
+    return () => { live = false; };
+    // One question, once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return key === null || ready || open === key;
 }
 
 /** Of whom it is asked: a land of yours, or the cards of your hand. */
 const asksFor = ({ ask, you }: MagicBoard): 'land' | 'hand' | undefined => (you.lands.includes(ask?.source ?? '') ? 'land' : (ask?.options ?? []).some((o) => o.card && you.hand.includes(o.card)) ? 'hand' : undefined);
 
 /** It fades where it stood, whatever has changed meanwhile (the critic, 2026-12-24: answered, the search jumped to the edge, onto what had just come). */
-function Question({ at, about, between, hand, children }: { at: string; about?: 'land' | 'hand'; between: number; /** Of the first hand. */ hand: boolean; children: ReactNode }) {
+function Question({ at, about, stood, waits, between, hand, children }: { waits: boolean; at: string; about?: 'land' | 'hand'; /** It is asked by a creature of yours. */ stood: boolean; between: number; /** Of the first hand. */ hand: boolean; children: ReactNode }) {
   const own = useRef<HTMLDivElement>(null);
   useOpens(own, () => null);
-  return <div ref={own} className="ty-ask" data-stands={at} data-for={about} data-said={hand ? '' : undefined} style={{ '--between': u(between) } as CSSProperties}>{children}</div>;
+  return <div ref={own} className="ty-ask" data-stands={at} data-asker={stood ? '' : undefined} data-waits={waits ? '' : undefined} data-for={about} data-said={hand ? '' : undefined} style={{ '--between': u(between) } as CSSProperties}>{children}</div>;
 }
 
 function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolean, free: number): ReactNode {
@@ -633,6 +652,12 @@ export const askedAt = ({ stack, ask, you, foe, combat }: MagicBoard, laid: bool
   const calm = !combat?.lanes.length && !stack.length, named = (ask?.options ?? []).flatMap((o) => o.card ?? []), hand = named.some((id) => you.hand.includes(id));
   return calm && (laid || ![...you.creatures, ...foe.creatures].length) ? 'middle' : calm && (hand || !named.length) ? 'between' : hand ? 'above' : 'aside';
 };
+
+/** What it costs more to aim at one with ward: a sign and its number, as any other price. */
+function WardPrice({ of }: { of: string }) {
+  const life = /^(\d+) life$/.exec(of)?.[1], says = `Whoever aims at it pays ${of} more, or nothing happens.`;
+  return <span className="ty-could" role="img" aria-label={says} data-say={says}>{life ? <>−{life}<SignOf word="lifelink" /></> : <>+{withSigns(of)}</>}</span>;
+}
 
 /** What comes of it if this one of theirs, alone, blocks the attacker in the hand. */
 function Could({ could, at, tall }: { could: Combat['could'][number]; at: Spot; tall: number }) {
@@ -713,8 +738,8 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const foeName = page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name;
   return (
     <Grain.Provider value={l.phone ? 1.4 : 2}><InAir><Rises lands={standsIn}>
-      <div ref={own} className="ty" data-own-light="" data-refuses={useRefuses()} data-busy={table.busy ? '' : undefined} data-phone={l.phone ? '' : undefined} data-mode={mode} data-over={ended ? '' : undefined} data-striking={striking ? '' : undefined} data-active={board.active} data-dye={dyes.you[0]} data-pays={also ? (/ \((warp|adventure|door)/.test(preview!.move.label) || preview!.move.placement?.startsWith('use:') ? 'also' : 'full') : undefined} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-first={first ? l.first.lies : undefined}
-        style={{ '--free': u(free), ...(first && { '--one': u(l.first.w), '--high': u(l.first.h), '--across': u(l.first.across), '--down': u(l.first.down), '--foot': u(l.first.foot), '--says': u(l.first.says), '--answers': u(l.first.answers) }) } as CSSProperties}>
+      <div ref={own} className="ty" data-own-light="" data-refuses={useRefuses()} data-busy={table.busy ? '' : undefined} data-phone={l.phone ? '' : undefined} data-mode={mode} data-over={ended ? '' : undefined} data-striking={striking ? '' : undefined} data-active={board.active} data-dye={dyes.you[0]} data-pays={also ? (/ \((warp|adventure|door)/.test(preview!.move.label) || preview!.move.placement?.startsWith('use:') ? 'also' : 'full') : undefined} data-asked={board.ask?.kind} data-yours={table.yours ? '' : undefined} data-first={first ? l.first.lies : undefined}
+        style={{ '--free': u(free), ...(first && { '--one': u(l.first.w), '--high': u(l.first.h), '--across': u(l.first.across), '--next': u(l.first.down), '--foot': u(l.first.foot), '--says': u(l.first.says), '--answers': u(l.first.answers) }) } as CSSProperties}>
         <div className="ty-woven">
           <Ground l={l} dyes={dyes} awaited />
           <Beasts l={l} />
@@ -753,7 +778,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           }))}
           {aims.map(({ at, does, n }) => <span key={at} className="ty-hit" style={{ transform: `translate(${u(placeOf(at)!.x)}, ${u(placeOf(at)!.y)})` }}><span className="ty-bead" data-say={doesSays(does, n)}><DoesSign of={does} />{n}</span></span>)}
           {met.map(({ could, at }, i) => <Could key={could.blocker} could={could} at={at} tall={sizeOf(card(could.blocker)).h + (l.phone && i % 2 ? 46 : 0)} />)}
-          {warded.map((s) => <span key={s.id} className="ty-hit" style={{ transform: `translate(${u(s.spot.x)}, ${u(s.spot.y - sizeOf(card(s.id)).h * s.spot.k)})` }}><span className="ty-could">{withSigns(card(s.id)!.ward!)} more</span></span>)}
+          {warded.map((s) => <span key={s.id} className="ty-hit" style={{ transform: `translate(${u(s.spot.x)}, ${u(s.spot.y - sizeOf(card(s.id)).h * s.spot.k)})` }}><WardPrice of={card(s.id)!.ward!} /></span>)}
           {struckFirst.map((id, i) => {
             const at = stands.find((s) => s.id === id);
             return at && <span key={id} className="ty-hit" style={{ transform: `translate(${u(at.spot.x)}, ${u(at.spot.y - sizeOf(card(id)).h * at.spot.k * 0.7)})` }}><span className="ty-bead" data-say="In this order it is struck, until the damage is used up."><b>{nth(i + 1)}</b></span></span>;

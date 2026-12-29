@@ -452,6 +452,7 @@ class SCP(TableGame):
                 "cells": [cell(p) for p in range(1, len(s.cells))], "unseen": not_seen,
                 "run": None if run is None else self._run(s, run, me, show, not_seen["monsters"]),
                 **({"night": night(s)} if me == THIEVES and s.to_move() == (THIEVES, "main") else {}),
+                **({"drops": len(s.hand[me]) - s.hand_limit(me)} if s.to_move() == (me, "drop") else {}),
                 "question": self._question(s, me, show), "cards": cards}
 
     def at_end(self, game: Any, seat: str) -> dict[str, Any]:
@@ -459,7 +460,10 @@ class SCP(TableGame):
         s = game.site.clone()
         s.seen.update(s.hand[GUARDS], *([x.card, *x.doors] for x in s.cells))
         s.watch = [True, True]
-        return self.board(type(game)(s), seat)
+        out = self.board(type(game)(s), seat)
+        for cell in (c for c in s.cells if c.card >= 0):  # 29: "The thieves have seen it" stood at the end over a card that nobody had looked at
+            out["cards"][f"k{cell.card}"]["known"] = cell.card in game.site.seen
+        return out
 
     @staticmethod
     def _run(s: Any, run: Any, me: int, show: Any, monsters: list[dict[str, Any]]) -> dict[str, Any]:

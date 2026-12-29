@@ -408,3 +408,28 @@ def test_what_wrong_guesses_ruled_out_still_leaves_a_spell_or_a_trap():
         d = s.d.copy()
         Y.redeal(d, 0, random.Random(n))
         assert d.name["their Trade-In"] != "Kuriboh" != d.name["their Mirror Force"]
+
+
+# 29, three pairs of eyes: a monster that had lost its fight stood there unhurt while Don Zaloog asked what they lose, and burst when that was answered.
+def test_whoever_loses_a_fight_falls_on_the_blow_also_where_a_question_follows():
+    def told(s: Scene, *move) -> list[tuple]:
+        return [(b["what"], b.get("card")) for b in beats(s, *move) if b["what"] in ("clash", "destroy", "hurt", "mill", "banish", "discard")]
+
+    def lies(s: Scene, side: str, cid: str) -> str:
+        now = board(s)[side]
+        return "field" if cid in now["monsters"] else next((zone for zone in ("grave", "banished") if cid in now[zone]), "nowhere")
+    zaloog, monk, dragon, lady = "Don Zaloog", "their Magician of Faith", "their Luster Dragon", "D.D. Warrior Lady"
+    s = Scene(mine=[zaloog], theirs=["Magician of Faith"], their_hand=["Sangan", "Pot of Greed"], their_deck=["Kuriboh", "Waboku"])
+    assert told(s, ("attack", zaloog, monk)) == [("clash", zaloog), ("hurt", zaloog), ("destroy", monk)] and s.asked == (0, "choice")
+    assert lies(s, "foe", monk) == "grave", "the question is asked over the shards"
+    assert told(s, ("pick", zaloog, "deck"))[:2] == [("mill", "their Kuriboh"), ("mill", "their Waboku")] and lies(s, "foe", monk) == "grave", "and it does not fall twice"
+
+    s = Scene(mine=[zaloog], theirs=["Magician of Faith"], their_deck=["Kuriboh", "Waboku"])
+    assert [what for what, _ in told(s, ("attack", zaloog, monk))] == ["clash", "hurt", "destroy", "mill", "mill"], "nor after what the blow sets off"
+
+    s = Scene(mine=[lady], theirs=["Luster Dragon"])
+    assert ("destroy", lady) in told(s, ("attack", lady, dragon)) and s.asked == (0, "choice") and lies(s, "you", lady) == "grave"
+    assert told(s, ("pick", lady, dragon)) == [("banish", lady), ("banish", dragon)] and lies(s, "you", lady) == "banished"
+    s = Scene(mine=[lady], theirs=["Luster Dragon"])
+    told(s, ("attack", lady, dragon))
+    assert told(s, ("pick", lady)) == [] and lies(s, "you", lady) == "grave" and lies(s, "foe", dragon) == "field"

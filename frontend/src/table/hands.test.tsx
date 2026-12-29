@@ -38,6 +38,20 @@ describe('one target', () => {
     await waitFor(() => expect(made()).toEqual(['strike']));
   });
 
+  // 29, Clankers: a drone was pulled off the robot it rode on, and the whole robot came along; before that a press on the drone had taken the drone, where the robot was meant.
+  it.each(BY)('a part that a pull takes by itself comes along alone, and a press on it is one on the whole: %s', async (by) => {
+    plays({ Board: () => <><Thing id="imp" /><Thing id="orc"><i className="part" data-pulls="rock" /></Thing><Hand /></> });
+    two(move('strike', { source: 'orc', targets: ['imp'] }), move('drops', { source: 'rock', targets: ['imp'] }));
+    await sit('orc');
+    const part = document.querySelector('.part')!;
+    press(part, by);
+    await waitFor(() => expect(held('orc')).toBeDefined());
+    escape();
+    await waitFor(() => expect(held('orc')).toBeUndefined());
+    drag(part, el('imp'), by);
+    await waitFor(() => expect(made()).toEqual(['drops']));
+  });
+
   // 22: a blocker aimed at another attacker made the row slide, and the second touch fell on its neighbour, again and again.
   it('on a phone the first touch shows, the second does, also when that has slid away', async () => {
     two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
@@ -438,6 +452,21 @@ describe('a finger', () => {
     expect([held('bolt'), held('rock')]).toEqual([undefined, 'drag']);
     letGo('touch', [60, 299]);
     await waitFor(() => expect(made()).toEqual(['burn']));
+  });
+
+  // 29, SCP on a phone held sideways: gear lies beside the hand and has no place of its own. Pulled there it went back without a word.
+  it('that goes out at the side of the hand to where such cards lie takes its card along', async () => {
+    server.match = page([step(0)], [HIT, move('play', { source: 'rock' })]);
+    await sit();
+    lies(hand(), 100, 200, 290, 110);
+    const ground = table().appendChild(document.createElement('i'));
+    ground.dataset.lands = '';
+    document.elementFromPoint = (x) => (x < 90 ? ground : el(x < 200 ? 'bolt' : 'rock'));
+    point('pointerdown', el('rock'), 250, 300, 'touch');
+    for (const x of [230, 180, 120, 60]) point('pointermove', window, x, 299, 'touch');
+    expect([held('bolt'), held('rock')]).toEqual([undefined, 'drag']);
+    letGo('touch', [60, 299]);
+    await waitFor(() => expect(made()).toEqual(['play']));
   });
 
   // 29, SCP on a phone: the picture of a card that was held up was touched to close it, and stayed. The next tap, meant for "Lock up", only closed it.

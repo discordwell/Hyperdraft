@@ -72,18 +72,19 @@ const ACTS = 0.1;
 /** What only goes on with the step before it (they are asked something by their own card, and answer): one movement with it, and faster. */
 const ANSWERS = /^(pick|choose|part|stop)$/;
 const GOES_ON = 0.7;
-/** The card that asks for it: what they answer says half of what it does. */
-const ASKS = 0.75;
 /** The same thing used or played for the second time in a match, and from the third on: you know what it does. */
 const USED = [1, 0.75, 0.5];
 
-/** To read a card nobody has shown you before: a moment to see what it is, and then its words, so long as there are any: at the common pace a second and a half for seven, and never
- * more than three. It had stopped at a second and a half for all, and fifty words got what seven get (twelve filmers in six games); at four seconds a card stood there like a pause (two who filmed
- * Yu-Gi-Oh! after that, 2026-12-29). Who wants longer lays the pointer or a finger on it (`Announce`), and who is done presses "Next". */
-export const reading = (words: number): number => Math.min(2.3, 0.5 + 0.1 * Math.min(words, 6) + 0.045 * Math.max(0, words - 6));
-/** But one that does nothing to the person yet is up for no longer than this, whatever it says: it lies on the table then, to be read by whoever points at it. A land with four lines stood there for
- * three seconds, and the spell that killed one's best creature for one (two who filmed Magic, 2026-12-29). The time of a turn belongs to what falls on the person. */
-const PREPARES = 0.9;
+/** To read a card of theirs that the person sees for the first time in this match, whatever it does: about four words a second, at the common pace 1.2 s at the least and three at the most.
+ * Fifty words had got what seven get (twelve filmers in six games); at four seconds a card stood there like a pause; and with 1.2 s for all that did nothing to the person yet, sixteen words that
+ * change what looking costs from now on went by unread (Depths; all 2026-12-29). One without words is only seen. Who is done presses "Next" or the card, and who wants longer lays the pointer or a finger on it. */
+export const reading = (words: number): number => (words ? Math.max(LEAST, Math.min(2.3, 0.19 * words)) : 0.5);
+const LEAST = 0.93;
+/** All that a turn of theirs is made longer by for new cards, over the least that each has: two seconds. The second long one of a turn is up for less, unless it falls on the person: with
+ * four new ones it had been nearly five seconds (decided by the coordinator, 2026-12-29: more than two is too long). */
+const MORE_A_TURN = 1.46;
+/** But a land, or whatever its game says is little (`reads`), is up for no longer than this, unless it falls on the person: one with four lines stood there for three seconds (Magic, 2026-12-29). */
+const LITTLE = 0.9;
 
 /** The nth of the same kind in a row. */
 const again = (nth: number): number => Math.max(0.5, 0.82 ** nth);
@@ -157,15 +158,17 @@ export interface Telling<B extends Board = Board> {
   still: number;
   /** So much of it is only there for a card to be read. The rest of the turn is not hurried for it (`Listener.waited`). */
   read: number;
+  /** What of `MORE_A_TURN` it has used. */
+  more: number;
 }
 
 export interface Listener {
   /** Whether a step is somebody else's, to be told; the person's own shows at once. */
   others: (step: Step | undefined) => boolean;
-  /** Whether the person has read this card before, in another match. */
-  read: (name: string, text: string) => boolean;
   /** How long the person has waited since they last did something, without what they read meanwhile. */
   waited: number;
+  /** `more` of all they have done since then. */
+  more?: number;
   /** `still` of the step before, as it was told. */
   still?: number;
   /** What the times are parts of, ms. */
@@ -207,7 +210,7 @@ const readAs = (game: Pick<GameModule, 'about'>, id: string, board: Board): stri
   return !card?.name ? [] : [inPart(game, id, board) ? `${card.name}\n${aboutOf(game, card, id, board).announced}` : card.name];
 };
 
-export type Reader<B extends Board = Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves' | 'goesOn' | 'lands' | 'between' | 'moves' | 'whose' | 'banner'>;
+export type Reader<B extends Board = Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves' | 'goesOn' | 'lands' | 'between' | 'moves' | 'whose' | 'banner' | 'callsFirst'>;
 
 /** Their last deed took something of yours: that is seen before a turn is called. Steps in which nothing can be seen (a fight
  * that nobody begins) may lie between the two. */
@@ -249,10 +252,11 @@ function metBefore<B extends Board>(steps: readonly Step<B>[], n: number): numbe
 }
 
 /** What their turn's beginning still has of the table as `steps[n]` begins, the first thing they do in it. */
-function goesOver<B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'whose'>): number {
+function goesOver<B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'whose' | 'callsFirst'>): number {
   const whose = (i: number) => turnOf(steps[i].board, game);
   let i = n - 1;
   while (i > 0 && whose(i) === 'foe' && whose(i - 1) === 'foe' && steps[i].source === null && !steps[i].targets.length && !steps[i].beats.length) i--;
+  if (i === 0 && whose(0) === 'foe' && game.callsFirst) return GOES_OVER[0];
   if (i < 1 || whose(i) !== 'foe' || whose(i - 1) !== 'you') return 0;
   let known = 0;
   for (let k = i - 1; k > 0; k--) if (whose(k) === 'foe' && whose(k - 1) === 'you') known++;
@@ -260,10 +264,12 @@ function goesOver<B extends Board>(steps: readonly Step<B>[], n: number, game: P
 }
 
 /** Whether your turn comes with this step, from theirs: it is called out before its board is shown, for so much of the pace. A last deed of theirs that ends their turn is seen first;
- * that they end it, and nothing comes of that but your card, is no deed: the card and the lit button stood there before the sign (Depths, 2026-12-29). */
+ * that they end it, and nothing comes of that but your card, is no deed: the card and the lit button stood there before the sign (Depths, 2026-12-29). Nor is your own last answer in it: the
+ * sign came down on the Typhoon that had just been played, and two seconds later the table was yours (Yu-Gi-Oh!, 2026-12-29). Such a one is called as the turn goes over within it (`TurnCalls`). */
 export function comesToYou<B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'whose' | 'banner'>): number {
   const whose = (i: number) => (steps[i] ? turnOf(steps[i].board, game) : null), passes = (i: number) => whose(i) === 'you' && whose(i - 1) === 'foe';
-  if (!passes(n) || (steps[n].by === 'foe' && steps[n].kind !== 'turn' && !(steps[n].kind === 'end' && steps[n].beats.every((b) => /^(draw|charge)$/.test(b.kind)))) || game.banner?.(steps[n].board) === null) return 0;
+  const calm = () => steps[n].beats.every((b) => /^(draw|charge|turn_begins)$/.test(b.kind ?? (b as { what?: string }).what ?? '')), only = steps[n]?.kind === 'turn' || (steps[n]?.by === 'foe' ? steps[n].kind === 'end' && calm() : calm());
+  if (!passes(n) || !only || game.banner?.(steps[n].board) === null) return 0;
   let known = 0;
   for (let k = n - 1; k > 0; k--) if (passes(k)) known++;
   return SIGN_FIRST[Math.min(known, SIGN_FIRST.length - 1)];
@@ -296,7 +302,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     const card = step.board.cards[id] ?? board.cards[id], there = id in step.board.cards ? step.board : board;
     const about = card?.name ? aboutOf(game as Reader<Board>, card, id, step.board) : null, as = readAs(game as Reader<Board>, id, there)[0];
     const says = about?.announced ?? about?.text;
-    const fresh = reads && !!says && !seen.has(card.name) && !seen.has(as) && !to.read(card.name, printed(game as Reader<Board>, id, there));
+    const fresh = reads && !!says && !seen.has(card.name) && !seen.has(as);
     if (as) seen.add(as);
     if (fresh) words.push(about!.announced === null ? 0 : says!.split(/\s+/).length); // null: it lies on the table to be read
     return { id, fresh, glance: about?.glance };
@@ -327,11 +333,8 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const board = (i: number) => (i < 0 ? last.board : inside[i].board);
   const at = inside.map(({ beat }) => named(beat));
   const on = inside.map((_, i) => fallsOn(board(i - 1), board(i), at[i], game.dies)), f = Math.max(fallsOn(last.board, step.board, points, game.dies), ...on) as Falls;
-  // What the card they use does to the person may come with the next steps, as far as those are known.
-  let comes = f === OnYou;
-  for (let i = n + 1; !comes && i < steps.length && others(steps[i]) && ((step.source !== null && steps[i].source === step.source) || onWith(i)); i++) comes = fallsOn(steps[i - 1].board, steps[i].board, steps[i].targets, game.dies) === OnYou;
-  const readIn = (nth: number) => Math.min(comes ? Infinity : PREPARES, reading(words[nth] ?? 0)), upTo = (card: Held) => (card.fresh ? readIn(first?.fresh ? 1 : 0) : KNOWN);
-  const reads = words.length ? readIn(0) * tempo(to.waited, OnYou) * (onWith(n + 1) && ANSWERS.test(steps[n + 1].kind) ? ASKS : 1) : 0;
+  const readIn = (nth: number) => (f === OnYou ? reading(words[nth] ?? 0) : Math.min(readable === 'little' ? LITTLE : LEAST + Math.max(0, MORE_A_TURN - (to.more ?? 0)), reading(words[nth] ?? 0))), upTo = (card: Held) => (card.fresh ? readIn(first?.fresh ? 1 : 0) : KNOWN);
+  const reads = words.length ? readIn(0) : 0;
   const beats = inside.map(({ beat }, i) => {
     if (turned[i]) return Math.max(upTo(turned[i]!), TURNED * (beat.lasts ?? 0)); // known or not, it is first to be turned up
     run = i && inside[i - 1].beat.kind === beat.kind ? run + 1 : 0;
@@ -367,6 +370,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const told = (before: number, stands: number): Telling<B> => ({
     inside, own, turned, before, stands, beats, still: Math.max(0, down, still - before - stands - all),
     read: (own?.fresh ? Math.max(0, stands - KNOWN) : 0) + beats.reduce((sum, b, i) => sum + (turned[i]?.fresh ? Math.max(0, b - KNOWN) : 0), 0),
+    more: words.reduce((sum, _, i) => sum + Math.max(0, readIn(i) - LEAST), 0),
   });
   // What the step before has left to look at; one with beats has shown it.
   const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, newly(n - 1), game.dies)) : undefined;

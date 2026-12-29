@@ -1,6 +1,7 @@
 /** What the page of a duel shows and says: each test names what was seen wrongly, and when (December 2026). What a step shows stands in beat.test.ts, what a card does where it is let go in drags.test.tsx. */
-import { act, render } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { act, fireEvent, render } from '@testing-library/react';
+import { useEffect } from 'react';
+import { describe, expect, it } from 'vitest';
 import { Here, type Play } from '../../here';
 import { patched } from '../../kit/compare';
 import { insideOf } from '../../Log';
@@ -11,7 +12,8 @@ import type { Table } from '../../useTable';
 import { Tray } from './Asked';
 import { beat } from './beat';
 import { HandCard, isDull } from './Board';
-import { useLoss } from './Fight';
+import { useLoss, Warned } from './Fight';
+import { isNews, Says, useFirstHand } from './FirstHand';
 import yugioh from './index';
 import { courtOf, spanOf, type Court } from './layout';
 import { EMPTY, duel, pick, step } from './scene.fixture';
@@ -25,14 +27,15 @@ declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: stri
 
 const HERO = { name: 'Wildheart', kind: 'monster', yours: true, answers: [], printed: [1500, 1600], atk: 1500, def: 1600 };
 /** What lies on a court, as `Here` gives it to whatever is drawn there. */
-const on = (court: Court, what: React.ReactNode, more: object) => render(<Here.Provider value={{
+const inside = (court: Court, what: React.ReactNode, more: object) => <Here.Provider value={{
   hold: null, sent: null, ways: null, gathered: new Set<string>(), standing: () => null, card: () => HERO, bind: () => () => {}, el: () => null, rest: () => {}, zone: () => [], things: () => ({}), open: () => false, fires: null, game: {},
   pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, ...more,
-} as unknown as Play}><Place3.Provider value={court}>{what}</Place3.Provider></Here.Provider>);
+} as unknown as Play}><Place3.Provider value={court}>{what}</Place3.Provider></Here.Provider>;
+const on = (court: Court, what: React.ReactNode, more: object) => render(inside(court, what, more));
 /** What card `s` holds out to be picked, and from where to where that lies on the page. */
 function asked(what: string, moves: Move[], board: DuelBoard, court = courtOf(1728, 894)) {
   const spots = new Map(moves.filter((m) => m.targets.length && !(m.targets[0] in board.cards)).map((m) => [`thing:${m.targets[0]}`, [m]]));
-  const { container } = on(court, <Tray />, { board: { ...board, asks: { asked: 'you', card: 's', what } }, table: { moves, ask: 'choice', yours: true }, asked: { spots, whole: [] } });
+  const { container } = on(court, <Tray />, { board: { ...board, asks: { asked: 'you', card: 's', what } }, table: { moves, ask: 'choice', yours: true, steps: [], step: null, busy: false }, aim: null, asked: { spots, whole: [] } });
   const tray = container.querySelector<HTMLElement>('.yg-tray'), top = parseFloat(tray?.style.getPropertyValue('--yg-from') ?? ''), foot = top + parseFloat(tray?.style.getPropertyValue('--yg-room') ?? '');
   return { container, tray, top, foot, clear: ([from, to]: readonly [number, number] | number[]) => foot <= from || top >= to };
 }
@@ -103,19 +106,14 @@ it('a card you play is thrown only to a place that is seen', () => {
   expect([thrown(held, { left: 0, top: 0, width: 0, height: 0 }), !!thrown(held, { left: 264, top: 200, width: 116, height: 170 })]).toEqual([null, true]);
 });
 
-// 23: a card of theirs that you hold yourself, or had read, was held up to be read again. 24: Premature Burial names its monster once it is there, and was new every time.
-it('a card of theirs is held up to be read only when its printed words are new to you', () => {
+// 23: a card of theirs that you hold yourself was held up to be read. (One you had read in an earlier match has the time of its words once in each match: decided by the coordinator, 29 December 2026.)
+it('a card of theirs is held up to be read only when you do not hold it yourself', () => {
   const storm = { name: 'Heavy Storm', kind: 'spell', sub: '', text: 'Destroy every spell and trap on the field, yours and theirs alike, and nothing else.', answers: [] };
-  const stands = (after: DuelBoard, { kind = 'play', known = '', before = duel({}) } = {}) =>
-    tellingOf([step(before, [], { n: 0 }), step(after, [], { by: 'foe', kind, source: 'x' })] as Step[], 1, yugioh, { others: (s) => s?.by === 'foe', read: (_, words) => words === known, waited: 0 }).stands;
+  const stands = (after: DuelBoard, { kind = 'play', before = duel({}) } = {}) =>
+    tellingOf([step(before, [], { n: 0 }), step(after, [], { by: 'foe', kind, source: 'x' })] as Step[], 1, yugioh, { others: (s) => s?.by === 'foe', waited: 0 }).stands;
   const fresh = stands(duel({ x: storm }, {}, { grave: ['x'] })), mine = { y: { ...storm, yours: true } };
   expect(stands(duel({ x: storm, ...mine }, { hand: ['y'] }, { grave: ['x'] }), { before: duel(mine, { hand: ['y'] }) })).toBeLessThan(fresh / 2);
   expect(stands(duel({ x: { ...storm, name: 'A card', hidden: true, kind: 'back', text: '' } }, {}, { backs: ['x'] }), { kind: 'set' })).toBeLessThan(fresh / 2);
-  // 27: a card of theirs is told as you read it ("your" for "their"), and is the card you have read all the same.
-  const charge = { ...storm, text: 'Destroy their strongest monster and all their backs.', told: 'Destroy your strongest monster and all your backs.' };
-  expect(stands(duel({ x: charge }, {}, { grave: ['x'] }), { known: charge.text })).toBeLessThan(fresh / 2);
-  const says = duel({ x: { ...storm, says: 'Holds Blue-Eyes White Dragon.' } }, {}, { backs: ['x'] });
-  expect(stands(says, { known: storm.text })).toBeLessThan(stands(says) / 2);
 });
 
 // 27: a spell played between two attacks ended them, which was said only while it was pulled over the table: whoever pulled it in one go never saw that.
@@ -133,6 +131,54 @@ it('nothing beside your life says what a guess would cost if it were wrong', () 
   const Shown = () => <>{useLoss('you')?.by ?? 'nothing'}</>;
   const loss = (kind: string) => on(courtOf(1728, 894), <Shown />, { board: duel({}), table: { beats: [], coming: null }, aimed: null, preview: { move: { kind }, sure: false, change: () => ({ by: -1500 }) } }).container.textContent;
   expect([loss('guess'), loss('play')]).toEqual(['nothing', '-1500']);
+});
+
+// 29: a first hand can be read before the match begins (decided by the coordinator, 29 December 2026).
+describe('the first hand', () => {
+  const board = duel({ m: { name: 'Mirror Force', kind: 'trap', text: 'When they attack: destroy all their monsters that stand in attack.', yours: true, answers: [] } }, { hand: ['m'] }, {}, { turn: 1, active: 'foe' });
+  const Begun = () => { const { up, told } = useFirstHand(); useEffect(told, [told]); return <div className="yg-hand"><div className="t-hand-card" data-thing="m"><span className="yg-held"><i className="yg-face" />{up && <Says id="m" />}</span></div></div>; };
+  const sits = (more: object = {}) => inside(courtOf(1728, 894), <Begun />, { game: yugioh, board, card: (id: string) => board.cards[id], table: { step: { n: 0 }, coming: null, page: { id: 'm1' } }, ...more });
+  const says = () => document.querySelector('.yg-says-it')?.textContent ?? null, later = (ms = 900) => act(() => new Promise<void>((done) => { setTimeout(done, ms); }));
+
+  it('says in words what each card of it does once the coin lies there, and goes with a press beside it or with a card taken up', async () => {
+    const { unmount } = render(sits());
+    expect(says()).toBeNull();
+    await later();
+    expect(says()).toMatch(/^Mirror Force.*When they attack: destroy all/);
+    fireEvent.pointerDown(document.querySelector('.t-hand-card')!); // to read it with a finger, or to take it
+    expect(says()).not.toBeNull();
+    fireEvent.pointerDown(document.body);
+    expect(says()).toBeNull();
+    unmount();
+    const other = render(sits());
+    await later();
+    expect(says()).not.toBeNull();
+    other.rerender(sits({ hold: { source: 'm', picked: [] } }));
+    expect(says()).toBeNull();
+  });
+
+  it('is waited for where they begin and a card of it is new to you, and only there', () => {
+    localStorage.clear();
+    const page = { id: 'm1', watch: false } as never;
+    expect([isNews(board, page), isNews({ ...board, active: 'you' }, page), isNews({ ...board, turn: 2 }, page), isNews(board, { id: 'm1', watch: true } as never)]).toEqual([true, false, false, false]);
+    localStorage.setItem('hyperdraft:yugioh:hands', '["Mirror Force"]');
+    expect(isNews(board, page)).toBe(false);
+  });
+});
+
+// 29: an attack that loses the match was held back under a small grey "Once more", and nothing on the table said what for.
+it('an attack held back because it loses the match shows whose it is and what it costs', () => {
+  const Shown = () => <><b>{useLoss('you')?.by ?? 'nothing'}</b><Warned /></>;
+  const court = courtOf(1728, 894), mine = 'a', board = duel({ a: { atk: 1100 }, t: { atk: 2300 } }, { life: 600, monsters: [mine, null, null, null, null] }, { monsters: ['t', null, null, null, null] }, { clashes: { a: { t: { to_attacker: 1200 } } } });
+  const held = (words: string) => {
+    const at = (more: object) => inside(court, <Shown />, { board, table: { beats: [], coming: null }, aimed: null, preview: null, notes: null, ...more });
+    const { container, rerender, unmount } = render(at({ aimed: { source: mine, kind: 'attack', targets: ['t'] } }));
+    rerender(at({ notes: { n: 1, words, at: `thing:${mine}` } })); // let go, and held back
+    const said = [container.querySelector('b')!.textContent, !!container.querySelector('.yg-warned')];
+    unmount();
+    return said;
+  };
+  expect([held('Once more'), held('Not yet')]).toEqual([['-600', true], ['nothing', false]]);
 });
 
 // 24: on a phone the number of the banished cards lay over the Frog who could come out of the graveyard, and a finger on him opened those.

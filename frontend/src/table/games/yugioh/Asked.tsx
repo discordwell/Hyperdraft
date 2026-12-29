@@ -11,6 +11,7 @@ import { NOBODY } from './Field';
 import { clearOf, flat, spanOf, type Point } from './layout';
 import { useCourt } from './Slab';
 import { Sign } from './signs';
+import { great } from './towers';
 import type { DuelBoard, Moment, Side } from './types';
 
 /** The cards of yours that can answer what just happened. */
@@ -97,6 +98,8 @@ const YES: Record<string, string> = { 'banish both': 'Both' };
 const heroOf = (inDeck: boolean, onField: boolean) => (!onField ? 'only hero' : inDeck ? 'hero' : 'destroy');
 
 /** One row of cards with the question over it, px; and one of the small ones, where there are more than six, and what each further row adds. */
+/** Until a great one of yours has come down and the court lies still, ms (towers.ts). */
+const TOWERS_MS = 1250;
 const TRAY_HIGH = 350, SMALL_HIGH = 290, SMALL_ROW = 154;
 /** How wide the panel may get at a desk (yugioh.css, `[data-small]`), and what of that a small card takes. */
 const SMALL_MOST = 1280, SMALL_WIDE = 100, EDGES = 26;
@@ -110,7 +113,7 @@ export const inWords = (moves: readonly Move[]): Move[] => moves.filter((m) => m
 
 /** Cards that lie nowhere on the table, held out to be picked from: out of a deck, a graveyard, the extra deck. */
 export function Tray() {
-  const { board, table, asked, hold, sent, card, ways } = usePlay<DuelBoard>();
+  const { board, table, asked, hold, sent, card, ways, aim } = usePlay<DuelBoard>();
   const court = useCourt(), river = flat(court, court.back('you', 0, NOBODY, true))[0][1];
   const [aside, setAside] = useState(false);
   const { moves } = table;
@@ -118,19 +121,30 @@ export function Tray() {
   const shown = (id: string) => (['you', 'foe'] as const).some((s) => board[s].monsters.includes(id) || board[s].backs.includes(id) || board[s].hand.includes(id));
   const away = useMemo(() => picks.filter((id) => !shown(id)), [picks, board]); // eslint-disable-line react-hooks/exhaustive-deps
   const wanted = sent || ways ? [] : away.filter((id) => asked.spots.has(`thing:${id}`));
-  const key = wanted.join();
+  const where = (id: string) => (board.you.grave.includes(id) ? 'Your graveyard' : board.foe.grave.includes(id) ? 'Their graveyard' : (board.you.extra as string[]).includes?.(id) ? 'Your extra deck' : board.you.banished.includes(id) ? 'Your banished cards' : 'Your deck');
+  // One that asks for several, one after another, holds its cards out until it has them: the tray shut and opened again after each, with every card in another
+  // place, and nothing said how many were still wanted (29 December 2026). `all` as they were laid out first, `gone`: those that have been given.
+  const kept = useRef<{ card: string | null; what: string; all: string[]; from: Map<string, string>; gone: Set<string>; of: number; asks: NonNullable<DuelBoard['asks']> } | null>(null), told = board.asks?.asked === 'you' ? board.asks : null;
+  if (wanted.length && told && !(kept.current?.card === told.card && kept.current.what === told.what && wanted.every((id) => kept.current!.all.includes(id)))) {
+    kept.current = { card: told.card, what: told.what, all: wanted, from: new Map(wanted.map((id) => [id, where(id)])), gone: new Set(), of: told.left ?? 1, asks: told };
+  }
+  const last = table.steps[table.steps.length - 1]?.board.asks, k = kept.current && kept.current.of > 1 ? kept.current : null, given = sent && aim?.startsWith('thing:') ? aim.slice(6) : null;
+  const waiting = !!k && !wanted.length && (!!sent || table.busy || (!table.yours && last?.asked === 'you' && last.card === k.card));
+  if (k && wanted.length) k.gone = new Set(k.all.filter((id) => !wanted.includes(id)));
+  else if (k && given && k.all.includes(given)) k.gone.add(given);
+  if (!wanted.length && !waiting && !hold && !ways) kept.current = null;
+  const key = k ? k.card : wanted.join();
   useEffect(() => setAside(false), [key]);
   const waits = board.asks?.asked === 'you' && board.active === 'foe' && table.yours ? table.step?.n : undefined;
   useEffect(() => { if (waits !== undefined) say('asked'); }, [waits]);
-  const asks = board.asks?.asked === 'you' ? board.asks : null;
+  const asks = told ?? (waiting ? k!.asks : null);
   const plain = asks ? inWords(moves) : [];
   const what = asks?.what === 'hero' ? heroOf(away.length > 0, away.length < picks.length) : asks?.what.replace(/ \d+$/, '') ?? '';
   const [question = '', does, none = 'None'] = ASKS[what] ?? [];
   const word = (m: Move) => (!m.modes.length ? none : asks!.what === 'steal' ? m.label : `${does}${/ \d+$/.exec(asks!.what)?.[0] ?? ''}`);
   const yes = asks ? yesOf(moves, table.ask, plain.length === 1 ? plain[0] : undefined) : undefined; // one card to say yes to
   const answers = [yes && <MoveButton key={yes.id} move={yes}>{YES[what] ?? does}</MoveButton>, ...plain.map((m) => <MoveButton key={m.id} move={m} className={m.modes.length ? '' : 'yg-none'}>{word(m)}</MoveButton>)];
-  const where = (id: string) => (board.you.grave.includes(id) ? 'Your graveyard' : board.foe.grave.includes(id) ? 'Their graveyard' : (board.you.extra as string[]).includes?.(id) ? 'Your extra deck' : board.you.banished.includes(id) ? 'Your banished cards' : 'Your deck');
-  const groups = [...new Set(wanted.map(where))].map((name) => ({ name, cards: wanted.filter((id) => where(id) === name) }));
+  const held = k?.all ?? wanted, lies = (id: string) => k?.from.get(id) ?? where(id), groups = [...new Set(held.map(lies))].map((name) => ({ name, cards: held.filter((id) => lies(id) === name) })), done = k ? k.of - (waiting ? k.of - k.gone.size : told?.left ?? 1) : 0;
   // It keeps off the rows of what may be picked on the table too, and on a phone off the line with the buttons: under that, over your
   // hand, it hides nobody. At a desk it also keeps off whoever stands there and off your hand, or, where they leave it no strip high
   // enough, stands beside them over the piles.
@@ -142,21 +156,23 @@ export function Tray() {
       ...(s === 'you' && has(hand).length ? [[court.hand.top, court.hand.top + court.hand.height] as Point] : []),
     ];
   });
-  const spans = asks ? rows((id) => picks.includes(id)) : [], line = court.controls.top + court.controls.height, small = !court.phone && wanted.length > 6;
+  const spans = asks ? rows((id) => picks.includes(id)) : [], line = court.controls.top + court.controls.height, small = !court.phone && held.length > 6;
   const across = Math.floor((Math.min(SMALL_MOST, court.W - 16) - EDGES) / SMALL_WIDE), high = court.phone ? OVER_HAND : small ? SMALL_HIGH + (groups.reduce((sum, g) => sum + Math.ceil(g.cards.length / across), 0) - 1) * SMALL_ROW : TRAY_HIGH;
   const free = !asks || spans.length ? null : court.phone ? [line + CHIP, court.H] as Point : clearOf(court.H, rows(() => true));
   const clear = spans.length ? clearOf(court.H, court.phone ? [...spans, [court.controls.top, line]] : spans) : free && free[1] - free[0] >= high ? free : null;
   const few = !court.phone && !hold?.source;
+  // Whoever comes as large as the court has it to himself until he has landed: the question lay across Raiza's chest from the first picture (29 December 2026).
+  const came = table.step, late = came?.by === 'you' && ['summon', 'call'].includes(came.kind) && great(board.cards[came.source ?? '']) ? TOWERS_MS : 0;
   const by = hold?.source ? card(hold.source) : asks?.card ? board.cards[asks.card] : undefined;
   return (
     <>
       {away.filter((id) => !wanted.includes(id)).map((id) => <Thing key={id} id={id} className="yg-buried" aria-hidden />)}
-      {wanted.length > 0 && (
-        <div className="yg-tray" data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} data-clear={clear ? '' : undefined} data-few={few ? '' : undefined} data-small={small ? '' : undefined} data-beside={few && free && !clear ? '' : undefined}
+      {(wanted.length > 0 || waiting) && (
+        <div className="yg-tray" data-waits={waiting ? '' : undefined} data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} data-clear={clear ? '' : undefined} data-few={few ? '' : undefined} data-small={small ? '' : undefined} data-beside={few && free && !clear ? '' : undefined}
           style={{ '--yg-room': clear ? `${clear[1] - clear[0]}px` : court.short || (court.phone && !hold?.source) ? 'var(--yg-line)' : `${river}px`, '--yg-from': `${clear?.[0] ?? 0}px` } as CSSProperties}
         >
           <div className="yg-tray-head">
-            <strong>{by?.name}</strong>{asks && <span>{question}</span>}
+            <strong>{by?.name}</strong>{asks && <span>{question}</span>}{k && <i className="yg-pips" aria-label={`${done} of ${k.of}`}>{Array.from({ length: k.of }, (_, i) => <i key={i} data-done={i < done ? '' : undefined} />)}</i>}
             <span className="yg-tray-ways">
               {!(clear && court.phone) && <button type="button" className="t-button yg-peek" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>}
               {answers}
@@ -166,13 +182,13 @@ export function Tray() {
             {groups.map((g) => (
               <section key={g.name}>
                 <small>{g.name}</small>
-                <div>{g.cards.map((id) => <Thing key={id} id={id} className="yg-pick"><Face id={id} card={card(id)} size="hand" /><span className="yg-answer-name">{card(id)?.name}</span></Thing>)}</div>
+                <div>{g.cards.map((id) => k?.gone.has(id) ? <span key={id} className="yg-pick yg-given" aria-hidden><i /></span> : <Thing key={id} id={id} className="yg-pick"><Face id={id} card={card(id)} size="hand" /><span className="yg-answer-name">{card(id)?.name}</span></Thing>)}</div>
               </section>
             ))}
           </div>
         </div>
       )}
-      {asks && table.yours && !wanted.length && !sent && <p className="yg-says yg-asks" style={{ '--yg-river': `${court.project(0, 0, 0)[1]}px` } as CSSProperties} data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined} data-words={plain.length > 1 ? '' : undefined}><span><b>{by?.name}</b> {question}</span>{answers}</p>}
+      {asks && table.yours && !wanted.length && !sent && <p key={table.step?.n} className="yg-says yg-asks" style={{ '--yg-river': `${court.project(0, 0, 0)[1]}px`, '--late': `${late}ms` } as CSSProperties} data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined} data-words={plain.length > 1 ? '' : undefined}><span><b>{by?.name}</b> {question}</span>{answers}</p>}
     </>
   );
 }

@@ -96,7 +96,7 @@
 .kin-wants[data-aside] > b { font-size: calc(var(--c) * .58); text-shadow: 0 1px 2px #1b1430, 0 0 5px #1b1430b0, 0 0 14px #1b143099; }
 .kin-wants > small { font: 500 calc(var(--c) * .38)/1 var(--t-font); color: #fff0c8; text-shadow: 0 1px 3px #1b1430cc; }
 /* What it would bring, and the word to step in, over its cups: under them they lay on its face (a new player, 2026-12-29). */
-.kin-offer { position: absolute; left: 50%; bottom: calc(100% + 5 * var(--u)); translate: -50% 0; display: flex; align-items: center; justify-content: center; gap: calc(var(--c) * .3); --s: calc(var(--c) * 1.02); }
+.kin-offer { position: absolute; left: 50%; bottom: calc(100% + 5 * var(--u)); translate: min(max(-50%, 6px - var(--x)), var(--right) - 100% - 6px) 0; display: flex; align-items: center; justify-content: center; gap: calc(var(--c) * .3); --s: calc(var(--c) * 1.02); }
 .kin-brings { display: contents; }
 .kin-brings > * { opacity: 0; transition: opacity .15s; }
 .kin-offer .kin-verb { order: 1; margin: 0 .4em; } .kin-brings > :last-child { order: 2; }
@@ -266,6 +266,14 @@
 @media (hover: hover) { .kin-seal[data-aimed] .kin-seal-cost.kin-seal-cost { left: 50%; bottom: auto; top: 92%; translate: -50% 0; } } /* over it hangs the card one holds */
 .kin-spot[data-front]:has(.kin-seal) { z-index: 5; } /* before the cups of the shadows: what it costs lay under them (a new player, 2026-12-29) */
 .kin-seal-cost svg { display: block; width: 1em; height: 1em; }
+/* Two of them, large, where a card was let go that can be either: which is meant is asked (`Both`). The line from the card, which waits in the hand, would lie across them. */
+.kin-both { position: absolute; display: flex; gap: calc(var(--s) * .3); translate: min(max(-50%, 10px - var(--x)), var(--right) - 100% - 10px) -50%; pointer-events: none; } .kin-both[hidden] { display: none; }
+.kin-both > .kin-seal { position: relative; flex: none; translate: none; pointer-events: auto; cursor: pointer; } .kin-both > .kin-seal::after { display: none; }
+.kin-both > .kin-seal > .kin-verb { font-size: max(1em, 14px); }
+.kin-both .kin-seal-cups { display: flex; align-items: center; justify-content: center; --c: calc(var(--s) * .42); background: #f4e6c4; }
+.kin-both-away { position: absolute; inset: 0; z-index: 4; margin: 0; padding: 0; border: 0; background: #1c263033; cursor: pointer; }
+.kin-spot:has(.kin-both:not([hidden])) { z-index: 8 !important; }
+.t-table:has(.kin-both:not([hidden])) .t-line { display: none; }
 .kin-seal-candle { width: .3em; height: .9em; border-radius: .08em; background: linear-gradient(#ffb42a 0 30%, #fbf1d9 30%); }
 .t-play[data-holding] :is(.kin-power, .kin-reach) { visibility: hidden; } /* the seal hangs there now */
 .kin-lets { position: absolute; left: 0; top: 0; z-index: 25; pointer-events: none; }
@@ -316,7 +324,9 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 
 .kin .t-hand.kin-hand { --t-card-w: calc(136 * var(--u)); position: absolute; left: 22.4%; right: 19.6%; bottom: calc(14 * var(--u)); height: calc(182 * var(--u)); z-index: 9; }
 .kin-hand .t-hand-card { aspect-ratio: 1 / 1.34; }
-.kin-many { position: absolute; left: -3%; top: -5%; display: grid; place-items: center; width: auto !important; height: auto !important; min-width: 1.5em; padding: 0 .35em; border-radius: 1em; background: #fbf1d9; color: #2b2f4a; box-shadow: 0 1px 4px #2a224088; font: 400 max(calc(19 * var(--u)), 12px)/1.45 var(--t-display); font-variant-numeric: lining-nums; }
+.kin-aimed-at { position: absolute; left: 50%; top: 34%; width: 1px !important; height: 1px !important; pointer-events: none; }
+/* Over the corner and not on it: there it lay on the heart. */
+.kin-many { position: absolute; left: -7%; top: -17%; display: grid; place-items: center; width: auto !important; height: auto !important; min-width: 1.5em; padding: 0 .35em; border-radius: 1em; background: #fbf1d9; color: #2b2f4a; box-shadow: 0 1px 4px #2a224088; font: 400 max(calc(19 * var(--u)), 12px)/1.45 var(--t-display); font-variant-numeric: lining-nums; }
 .kin-hand .t-hand-card::after { display: none; }
 .kin-hand .t-hand-card[data-can=use] .kin-slip { box-shadow: 0 1px 0 #fffdf2 inset, 0 5px 12px #2a22403d, 0 1px 3px #2a224066, 0 0 calc(12 * var(--u)) #fff2bcaa; }
 /* What is held asks for one of them: the light a creature has that can answer, and the brighter one of whoever is pointed at. */
@@ -329,6 +339,8 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 .t-play[data-deals] .kin-asks { opacity: 0; } /* first the cards, and then the question */
 .t-table[data-game=kindling]:has(.kin-hushes) .t-float { visibility: hidden; } /* what it gained is seen when it stands there */
 .kin[data-over] .kin-hand { translate: 0 130%; transition: translate .5s .55s cubic-bezier(.5, 0, .9, .6); pointer-events: none; } /* it is over: the theatre stands there */
+/* The lanterns hang on the wall of whoever lost: what hung there has gone, or the thread's nails stood in their cards and its letters on their ghosts (a new player on a phone, 2026-12-29). */
+.kin[data-over][data-won=you] :is(.kin-ghost-at:has([data-who=foe]), .kin-pins), .kin[data-over][data-won=foe] .kin-ghost-at:has([data-who=you]) { opacity: 0; transition: opacity .6s .3s; pointer-events: none; }
 /* Not while something is carried: a card that rose under the pointer lay over the feet of the one in front, and what was let go there went back to the hand (2026-12-24). */
 @media (hover: hover) { .t-table:not(:has(.t-held:not([hidden]))) .kin-hand .t-hand-card:hover:not([data-held]) { transform: translate(var(--up-x), -12%) scale(1.14); z-index: 29 !important; } }
 /* Over whoever may have it the card is small, so that what it changes there is seen; at a mouth its edge glows already. */
@@ -429,10 +441,11 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 .kin-asks.kin-bill[data-of=open] { --p: calc(66 * var(--u)); left: 36%; top: 52%; width: calc(690 * var(--u)); transform: translate(-50%, -50%); justify-items: stretch; gap: calc(12 * var(--u)); padding: calc(18 * var(--u)) calc(24 * var(--u)) calc(20 * var(--u)); border-radius: 4px; background: linear-gradient(168deg, #fdf6e4, #f3e5c6 75%, #e6d2b0); color: #2b2f4a; box-shadow: 0 1px 0 #fffdf2 inset, 0 12px 28px #1c263055; text-align: left; }
 .kin-bill > b { justify-self: center; padding: 0; background: none; box-shadow: none; color: #a8363c; }
 .kin-bill ul { display: grid; gap: calc(11 * var(--u)); margin: 0; padding: 0; list-style: none; }
-.kin-bill li { display: grid; grid-template-columns: var(--p) 1fr; gap: calc(16 * var(--u)); align-items: center; }
-.kin-bill li > :first-child { width: var(--p) !important; height: var(--p) !important; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 2px #fffaf0, 0 2px 5px #2a224066; }
-.kin-bill p { margin: 0; font: 500 max(calc(20 * var(--u)), 12.5px)/1.28 var(--t-font); text-wrap: pretty; }
-.kin-bill p > b { font: 400 1.12em/1 var(--t-display); color: #2b2f4a; margin-right: .2em; }
+.kin-bill:not([data-holding]) { pointer-events: auto !important; } .t-play[data-deals] .kin-bill { pointer-events: none !important; }
+.t-button.kin-bill-who { display: grid; grid-template-columns: var(--p) 1fr; gap: calc(16 * var(--u)); align-items: center; box-sizing: border-box; width: 100%; min-height: 0; margin: 0; padding: calc(5 * var(--u)); border: 0; border-radius: 4px; background: none; box-shadow: none; color: inherit; text-align: left; text-shadow: none; white-space: normal; font: 500 max(calc(20 * var(--u)), 12.5px)/1.28 var(--t-font); text-wrap: pretty; cursor: pointer; }
+.t-button.kin-bill-who:is(:hover, [data-aimed], :focus-visible):not([data-came]) { background: #fffdf4; box-shadow: 0 0 0 2px #e2b04a, 0 2px 8px #2a224033; filter: none; transform: none; } .t-button.kin-bill-who:active { background: #ffe9ad; transform: none; }
+.kin-bill-who > :first-child { width: var(--p) !important; height: var(--p) !important; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 2px #fffaf0, 0 2px 5px #2a224066; }
+.kin-bill-who > span > b { font: 400 1.12em/1 var(--t-display); color: #2b2f4a; margin-right: .2em; }
 .kin-asks[data-taken] { pointer-events: none; }
 .kin-asks[data-taken] > b { opacity: 0; transition: opacity .1s; }
 .kin-leafed { position: absolute; width: var(--w); height: calc(var(--w) * 1.34); translate: -50% -50%; opacity: 0; animation: kin-leafed .9s both; }
@@ -703,8 +716,8 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
   .kin-asks.kin-bill[data-of=open] { --p: 38px; left: 50%; top: 62%; width: calc(376 * var(--u)); gap: 7px; padding: 9px 11px 11px; }
   .kin-bill > b { width: auto !important; }
   .kin-bill ul { gap: 6px; }
-  .kin-bill li { gap: 9px; }
-  .kin-bill p { font-size: 14px; line-height: 1.24; }
+  .t-button.kin-bill-who { gap: 9px; padding: 4px; }
+  .t-button.kin-bill-who { font-size: 14px; line-height: 1.24; }
   .kin-asks[data-of=take] { --gap: 8; --w: min(84, (366 - var(--gap) * (var(--n) - 1)) / var(--n)); bottom: calc(7 * var(--u)); }
   .kin-asks[data-of=take] > b { left: auto; right: 0; top: auto; bottom: calc(100% + 14 * var(--u)); margin: 0; }
   .kin[data-asks=take] .kin-tools { visibility: hidden; }
@@ -878,4 +891,6 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 /* What was foretold goes as the blow sets off, and what it does is said where it lands: the star of the aim and a small 2 at the heart stood beside the 4 that came (2026-12-29). */
 .kin[data-strikes] :is(.kin-will, .kin-blow) { opacity: 0; transition: opacity .1s; }
 .kin[data-strikes] .kin-at[data-then] { animation: none; }
-@media (min-width: 701px) and (max-height: 500px) { .kin-asks.kin-bill[data-of=open] { --p: 30px; left: 33%; top: 45%; width: calc(960 * var(--u)); padding: 6px 12px 8px; gap: 5px; } .kin-bill > b { font-size: 15px; } .kin-bill ul { gap: 5px; } .kin-bill li { gap: 9px; } .kin-bill p { font-size: 12.5px; line-height: 1.2; } }
+@media (min-width: 701px) and (max-height: 500px) { .kin-asks.kin-bill[data-of=open] { --p: 30px; left: 33%; top: 45%; width: calc(960 * var(--u)); padding: 6px 12px 8px; gap: 5px; } .kin-bill > b { font-size: 15px; } .kin-bill ul { gap: 5px; } .t-button.kin-bill-who { gap: 9px; padding: 4px; } .t-button.kin-bill-who { font-size: 12.5px; line-height: 1.2; } }
+/* On a phone two of the bench stand closer than "Swallow" is wide: the word of every second one hangs lower (a new player, 2026-12-29). */
+@media (max-width: 700px), (max-height: 500px) { .kin-seal-at[data-second] .kin-verb[data-long] { top: calc(88% + 17px); } }

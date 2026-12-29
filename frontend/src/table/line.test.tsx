@@ -146,6 +146,20 @@ describe('what is still being shown', () => {
     await waitFor(() => expect(made()).toEqual(['hit', 'throw', 'end']));
   });
 
+  // 29, two pairs of eyes: "End turn" was "Next" for a quarter of a second while their monster answered an attack; the press meant to end the turn fell there, and it did not end.
+  it('of theirs in the middle of your turn leaves "End turn" where it is, unlit, and a press on it has its turn when that is over', async () => {
+    server.match = page([step(0, board({ active: 'you' }))]);
+    const rises = { ...board({ active: 'you', cards: { ...CARDS, ogre: { name: 'Ogre', text: 'Whoever felled the first of them meets the second, and that one is not to be moved.' } } }, { units: ['orc', 'ogre'] }) };
+    server.moved = (_: string, nth: number) => (nth === 1 ? page([step(1, board({ active: 'you' }, { units: ['orc'] }), { source: 'bolt', targets: ['imp'] }), step(2, rises, { by: 'foe', source: 'ogre' })], [END]) : page([], [END]));
+    await sit();
+    drag(el('bolt'), el('imp'));
+    await waitFor(() => expect(document.querySelector('.t-announce-card')).toBeTruthy(), { timeout: 4000 });
+    expect([end().textContent, screen.queryByRole('button', { name: 'Next' }), !!end().closest('[data-amid]')]).toEqual(['End turn', null, true]);
+    press(end());
+    expect(made()).toEqual(['hit']);
+    await waitFor(() => expect(made()).toEqual(['hit', 'end']), { timeout: 4000 });
+  });
+
   // BRIEF.md: the other side's moves are shown one at a time, and then it is your turn.
   it('of theirs comes one after another, your turn last, and what arrives meanwhile holds nothing up', async () => {
     server.match = page([step(0)], [], { turn: 'foe', moving: 'foe' });
@@ -159,19 +173,16 @@ describe('what is still being shown', () => {
     expect(seen).toEqual(['1 theirs', '2 theirs', '3 theirs', '4 use']);
   });
 
-  // 22: every match held every card up as new, and that was a third of the longest wait in every game.
-  it('a card of theirs is held up as new once in a browser, and longer when its words have changed', async () => {
-    const shown = async (text: string) => {
-      server.match = page([step(0)], [], { turn: 'foe', moving: 'foe' });
-      server.comes = [page([step(1, board({ cards: { ...CARDS, ogre: { name: 'Ogre', text } } }, { units: ['imp', 'ogre'] }), { by: 'foe', source: 'ogre' })])];
-      const { unmount } = open(), from = performance.now();
-      await waitFor(() => expect(can('bolt')).toBe('use'), { timeout: 20_000 });
-      unmount();
-      return performance.now() - from;
-    };
-    const [first, again, changed] = [await shown('Hits hard.'), await shown('Hits hard.'), await shown('Hits hard. If it falls, whoever felled it loses a card and draws none.')];
-    expect(again).toBeLessThan(first);
-    expect(changed).toBeGreaterThan(first);
+  // 29, Depths: whoever has read their card goes on, by "Next" or by a press on the card itself, and need not wait for the rest of its three seconds.
+  it.each(['Next', 'the card'])('a card of theirs that is held up to be read goes at a press on %s, and what it does happens', async (where) => {
+    server.match = page([step(0)], [], { turn: 'foe', moving: 'foe' });
+    server.comes = [page([step(1, board({ cards: { ...CARDS, ogre: { name: 'Ogre', text: Array(40).fill('word').join(' ') } } }, { units: ['imp', 'ogre'] }), { by: 'foe', source: 'ogre' })])];
+    open();
+    const card = () => document.querySelector('.t-announce-card');
+    await waitFor(() => expect(card()).toBeTruthy(), { timeout: 4000 });
+    press(where === 'Next' ? button('Next') : card()!);
+    await later(60);
+    expect([card(), can('bolt')]).toEqual([null, 'use']);
   });
 });
 
@@ -193,6 +204,17 @@ describe('while they answer what you did in your own turn', () => {
     expect(made()).toEqual(['hit']);
     server.comes = [page([step(2, own({ units: [] }), { by: 'foe', kind: 'let', targets: ['imp'] })], [END])];
     await waitFor(() => expect(made()).toEqual(['hit', 'end']));
+  });
+
+  it('a card pulled onto somebody and let go is played there afterwards', async () => {
+    await sit();
+    drag(el('bolt'), el('imp'));
+    await later(300);
+    pull(el('rock'), el('imp'));
+    letGo();
+    expect([made(), note()]).toEqual([['hit'], 'It is played after this']);
+    server.comes = [page([step(2, own(), { by: 'foe', kind: 'let', targets: ['imp'] })], [move('throw', { source: 'rock', targets: ['imp'] }), END])];
+    await waitFor(() => expect(made()).toEqual(['hit', 'throw']));
   });
 
   it('it is theirs once they have thought for a while', async () => {

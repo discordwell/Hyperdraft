@@ -69,6 +69,7 @@ export default defineGame<Scp>({
   leads,
   moves,
   elsewhere,
+  firstAtOnce: true, // the cell that The Night-Shift Archivist trades in was only framed by a finger, and nobody was told that he then wants a card of the hand (2026-12-29)
   showsFirst: true, // with one cell left to choose a card was gone at the first tap on it, and with two it waited for "Play" (2026-12-29)
   atOnce: (move, _board, touch) => !touch && /^(heat|lock)$/.test(move.kind), // more than twenty times a match: the +1 or the lock has stood there since the mouse came, and Undo takes it back
   intro: [
@@ -84,7 +85,7 @@ export default defineGame<Scp>({
   cause,
   ends: () => 1900, // until the crew is off with the box, or every ladder is shut and the water has closed over them (`data-won`, `Fallen`)
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
-  yourMove: (board) => (board.run && board.active === 'foe' ? `They break into ${placeName(placeNumber(board.run.place)).replace(/^The /, 'the ').toLowerCase()}` : undefined), // "Your turn" stood there in the middle of theirs (2026-12-29)
+  yourMove: (board) => (board.run && board.active === 'foe' ? `They break into ${placeName(placeNumber(board.run.place)).replace(/^The /, 'the ').toLowerCase()}` : board.drops ? `Throw away ${board.drops}` : undefined), // "Your turn" stood there in the middle of theirs (2026-12-29)
   banner: (board) => (board.run || board.active === 'foe' ? null : 'Your turn'), // in the corridor the door asks, and the words lay over what stands in it (2026-12-24)
   pickWord: (m) => ({ drop: 'Throw away', lock: 'Lock it up', lay: 'Lay it there', door: 'Set the door', heat: 'Heat it', play: 'Play it' }[m.kind] ?? m.label), // what and where stands lit on the board: with both names it was three lines, edge to edge (2026-12-29)
   gathers: { kind: 'drop', word: (n, most) => (n < most ? `${n} of ${most}` : `Throw away ${n}`), most: ({ you }) => you.hand_size - you.hand_limit }, // the sign says 2, and the second let go of the first (2026-12-27)

@@ -92,18 +92,11 @@ const PAW = (
     <path d="M50 37C67 37 73 50 83 58C96 68 93 94 73 95C63 95.500 58 93 50 93C42 93 37 95.500 27 95C7 94 4 68 17 58C27 50 33 37 50 37Z" />
   </g>
 );
-/** A match that is not struck yet, as large as a sign: the one on the table is too thin for that. */
-export const MatchSign = () => (
-  <svg viewBox="0 0 100 100" aria-hidden>
-    <path d="M24 90L58 36" stroke="#fbf1d9" strokeWidth="29" strokeLinecap="round" /><circle cx="65" cy="25" r="25" fill="#fbf1d9" />
-    <path d="M24 90L58 36" stroke="#c98f4e" strokeWidth="14" strokeLinecap="round" /><ellipse cx="65" cy="25" rx="14" ry="18" transform="rotate(32 65 25)" fill="#b0303c" />
-  </svg>
-);
 /** The paw alone, without a number. */
 export const PawSign = () => <svg viewBox="0 0 100 100" aria-hidden>{PAW}</svg>;
-/** What an attack takes, over a dot for each light it asks for. */
-export const Paw = ({ children, cost = 0, has = 0 }: { children?: ReactNode; cost?: number; has?: number }) => (
-  <span className="kin-num kin-paw" data-short={has < cost ? '' : undefined}>
+/** What an attack takes, over a dot for each light it asks for; pale where it cannot be made for want of them, or asleep ("its paw still shows 7 in full colour", a new player, 2026-12-29). */
+export const Paw = ({ children, cost = 0, has = 0, asleep = false }: { children?: ReactNode; cost?: number; has?: number; asleep?: boolean }) => (
+  <span className="kin-num kin-paw" data-short={has < cost || asleep ? '' : undefined}>
     <svg viewBox="0 0 100 100" aria-hidden>{PAW}</svg>
     <b>{children}</b>
     {cost > 0 && <span className="kin-pips" aria-label={`asks for ${cost} lights`}>{Array.from({ length: cost }, (_, i) => <i key={i} data-on={i < has ? '' : undefined} />)}</span>}

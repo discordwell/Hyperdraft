@@ -37,7 +37,7 @@
 
 .dr-pack { position: relative; min-width: 0; min-height: 0; padding: 0; margin: 8px 66px 0; display: grid; align-content: center; justify-items: center; }
 .dr-pack-cards { display: grid; grid-template-columns: repeat(var(--across), var(--w)); gap: 10px; justify-content: center; }
-.dr-pack-card { position: relative; width: var(--w); transition: transform .16s cubic-bezier(.2, .8, .3, 1); }
+.dr-pack-card { position: relative; width: var(--w); height: var(--h, auto); transition: transform .16s cubic-bezier(.2, .8, .3, 1); }
 .dr-pack-card .mx-face { border-radius: 5.5% / 3.95%; transition: opacity .16s, filter .16s; }
 /* Under the mouse it comes nearer, bright, and the others step back a little: with a sheen over it and 1.06 as large it had been the palest card on the page (2026-12-29). `grownAt` in reading.tsx has the same numbers. */
 @media (hover: hover) {
@@ -83,10 +83,7 @@
 .dr-stack-cards { display: grid; align-content: start; }
 .dr-card { position: relative; grid-area: 1 / 1; width: var(--cw); margin-top: calc(var(--i) * var(--step)); transition: margin .2s, transform .14s; }
 .dr-card .mx-face { filter: drop-shadow(0 -1px 1px rgb(20 14 8 / .55)); }
-:is(.dr-card, .dr-prize) .mx-face-cost { display: none; }
 /* In a stack the black edge of a card is cut away: every name shows, however close they lie. */
-.dr-card .mx-face > .t-painting { clip-path: inset(3.4% 4.4% 3.8% round 2.4cqw); box-shadow: none; background: none; }
-.dr-card .mx-blank { border-width: 4.9cqw 4.5cqw 5.5cqw; } /* as wide as what is cut away: a long text showed at the foot, under the printed card */
 @media (hover: hover) { .dr-card:hover { transform: translateY(-6px); } }
 .dr-card[data-fresh] .mx-face { filter: drop-shadow(0 0 1.5px #ffe9a8) drop-shadow(0 0 1.5px #ffe9a8) drop-shadow(0 0 7px rgb(255 226 140 / .8)); }
 .dr-card[data-flies] .mx-face { filter: none; }
@@ -145,7 +142,7 @@
 .dr-go[data-small] { width: 88px; font-size: 17px; }
 /* The place in your hand: what you won last lies in it, until you hold up what is to lie there now. */
 .dr-first { position: relative; flex: none; width: 82px; margin: 0 14px 0 2px; rotate: 2deg; } .dr-first > .dr-hole { display: block; width: 100%; border-radius: 6px; background: rgb(255 253 240 / .35); box-shadow: inset 0 0 0 2.5px rgb(20 36 60 / .4); }
-.dr-first .mx-face { filter: drop-shadow(0 0 1.5px #ffe9a8) drop-shadow(0 5px 6px rgb(40 30 80 / .5)); } .dr-first .mx-face-cost { display: none; } .dr-first[data-ghost] .mx-face { opacity: .85; filter: drop-shadow(0 0 1.5px #59e09b) drop-shadow(0 0 1.5px #59e09b) drop-shadow(0 0 7px #59e09b); }
+.dr-first .mx-face { filter: drop-shadow(0 0 1.5px #ffe9a8) drop-shadow(0 5px 6px rgb(40 30 80 / .5)); } .dr-first[data-ghost] .mx-face { opacity: .85; filter: drop-shadow(0 0 1.5px #59e09b) drop-shadow(0 0 1.5px #59e09b) drop-shadow(0 0 7px #59e09b); }
 .dr-first[data-new] .mx-face { filter: drop-shadow(0 0 1.5px #fffdf0) drop-shadow(0 0 1.5px #fffdf0) drop-shadow(0 0 8px rgb(255 226 130 / .95)); }
 .dr-first > .dr-sign { position: absolute; z-index: 31; left: -17px; top: -9px; padding: 5px 9px 5px 7px; border-radius: 10px; background: #fff9ec; box-shadow: 0 0 0 2px #14243c, 0 4px 8px rgb(40 30 80 / .4); font-size: 18px; rotate: -2deg; }
 .dr-theirs { margin: 0; cursor: default; font-size: 18px; } .dr-theirs:hover { transform: none; }
@@ -170,7 +167,9 @@
 .dr-spoils-in { grid-template-columns: minmax(0, 1fr) 270px; } .dr-spoils-in > :is(.dr-window, h1, .dr-mine) { grid-column: 1 / -1; } .dr-spoils-in > .dr-spread:last-of-type { margin-right: 24px; } .dr-spoils-in:not(:has(> .dr-others)) > .dr-spread { grid-column: 1 / -1; margin-right: 66px; }
 .dr-others { min-height: 0; align-self: center; max-height: 100%; margin-right: 46px; --line: clamp(19px, 2.7vh, 25px); --between: 2px; } .dr-others > h2 { display: flex; align-items: center; gap: 6px; margin: 0 0 7px 4px; font-size: 21px; opacity: .8; } .dr-others .dr-line { filter: saturate(.8); }
 @media (hover: hover) { .dr-others .dr-line:hover { filter: none; } }
-.dr-spoils .dr-spread .dr-pack-cards { gap: 12px; }
+.dr-spoils .dr-spread .dr-pack-cards { gap: 12px; } .dr-spread .dr-pack-card > .mx-face { aspect-ratio: auto; height: 100%; } /* as high as the page has room: many on offer lie narrow, and their words want lines */
+/* What one has taken is the same card, only smaller, and it comes to the front as that. */
+:is(.dr-first, .dr-prize) > [data-card] { position: relative; } :is(.dr-first > [data-card], .dr-prize > [data-card], .dr-slice > .dr-whole) { aspect-ratio: 488 / 680; } :is(.dr-first > [data-card], .dr-slice > .dr-whole) > .mx-face { position: absolute; left: 0; top: 0; width: 300%; transform: scale(.33333); transform-origin: 0 0; } .dr-prize > [data-card] > .mx-face { position: absolute; left: 0; top: 0; width: 200%; transform: scale(.5); transform-origin: 0 0; }
 
 /* All three beaten (`Feast`): the sun of the packets behind the hand that won. */
 .dr-over-in[data-feast] { --ray: #f6bd36; --ray-b: #ffe08c; } .dr-over-in[data-feast=day] { --ray: #9cc7dd; --ray-b: #d8ecf2; } .dr-over-in[data-feast=dusk] { --ray: #6d6fb0; --ray-b: #8f90cc; }
@@ -211,7 +210,7 @@
   .dr-more { left: calc(50% + 15px); top: -3px; min-width: 22px; height: 19px; padding: 0 3px; font-size: 14px; }
   .dr-build-in > .dr-window { padding-inline: 8px; } .dr-lands { gap: 6px; padding: 5px 0 38px; } .dr-land { min-width: 0; } .dr-land-is { inset: 0 0 -36px; padding: 0; gap: 0; } .dr-land-is .mx-pip { top: 38px; font-size: 13px; } .dr-land-is b { top: 8px; font-size: 24px; height: 24px; } .dr-land button { width: 34px; height: 32px; border-radius: 9px; }
   .dr-build-in > .dr-four { grid-area: go; justify-content: flex-start; align-self: center; align-items: end; gap: 4px; padding: 0 0 0 6px; } .dr-four li { grid-template-columns: auto; justify-items: center; font-size: 11px; } .dr-four li > .dr-bust { grid-row: auto; width: 40px; height: 48px; } .dr-four b { font-size: 13px; } .dr-four li b { font-size: 13px; } .dr-four strong { font-size: 14px; } .dr-four li > span:not(.dr-bust) { min-height: 14px; }
-  .dr-prize { grid-area: go; place-self: center end; margin: 0 112px 0 0; } .dr-prize > div { width: 52px; } .dr-prize > .dr-sign { padding: 3px 6px 3px 5px; margin-right: -9px; border-radius: 8px; font-size: 15px; }
+  .dr-prize { grid-area: go; place-self: center end; margin: 0 112px 0 0; } .dr-prize > div { width: 52px; } .dr-prize > [data-card] > .mx-face { width: 460%; transform: scale(.21739); } .dr-prize > .dr-sign { padding: 3px 6px 3px 5px; margin-right: -9px; border-radius: 8px; font-size: 15px; }
  
   .dr-foe { padding: 0 10px 0 0; } .dr-foe > .dr-bust { display: none; } .dr-foe .dr-go { width: 96px; font-size: 18px; }
   .dr-spoils-in { grid-template-rows: 46px minmax(0, 1fr) 312px; } .dr-spoils-in > .dr-window { display: none; } .dr-spoils h1 { font-size: 17px; padding: 0 10px; } .dr-spread { margin: 0; overflow-y: auto; align-content: start; padding: 0 8px; } .dr-spread [data-card] { touch-action: pan-y; } .dr-spread .dr-pack-cards { gap: 8px; }

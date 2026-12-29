@@ -240,8 +240,15 @@
   [data-dress=car][data-first] .mx-beside:has(.mx-new-hand) { position: absolute; right: 0; bottom: 142px; width: 134px; } [data-dress=car][data-first] .t-controls > :not(.t-end) { display: none; }
   [data-dress=car][data-first] .mx-opens:not(.dc-tells) { left: auto; right: 8px; top: calc(var(--far) + 14px); bottom: auto; translate: none; padding: 0; width: 136px; font-size: 15px; } [data-dress=car][data-first] :is(.mx-near) { visibility: hidden; }
 }
+@media (max-width: 700px) and (min-height: 501px) { /* one under the other: seven beside each other showed five words of each */
+  [data-dress=car][data-first]:not(:has(.mx-again)) .t-hand.mx-hand { display: flex; flex-direction: column; gap: 4px; left: 8px; right: 8px; top: calc(var(--far) + 50px); height: calc(100cqh - var(--far) - 154px); z-index: 11; }
+  [data-dress=car][data-first]:not(:has(.mx-again)) .t-hand-card { position: relative; left: 0; bottom: auto; width: 100%; margin: 0; aspect-ratio: auto; flex: 1 1 auto; min-height: 0; max-height: 116px; transform: none !important; } [data-dress=car][data-first]:not(:has(.mx-again)) .t-hand-card:has([data-frame=L]) { flex: 0 0 41px; }
+  [data-dress=car][data-first] .mx-opens:not(.dc-tells) { left: 0; right: 0; top: calc(var(--far) + 25px); bottom: auto; }
+}
+/* On its side a phone shows the heads of the cards only: they are no wider than that, so that of seven and more each has room for its name. */
+@media (max-height: 500px) and (orientation: landscape) { [data-dress=car]:not([data-first]) .t-hand.mx-hand { --t-card-w: 130px; } [data-dress=car]:not([data-first]) .t-hand.mx-hand:has(> :nth-child(6 of .t-hand-card)) { --t-card-w: 104px; } }
 @media (hover: hover) { [data-dress=car] .mx-row :is(.mx-unit, .mx-other):not([data-tapped]):hover > .mx-unit-in { translate: 0 -5px; } [data-dress=car] .mx-row :is(.mx-unit, .mx-other):hover > .mx-unit-in > .t-painting { filter: brightness(1.1); } }
 /* The mark of a card one has won is whole where a phone shows the hand: at the head of the card, over its printed cost, which stands in signs at the other corner. */
 @media (max-height: 500px) and (orientation: landscape) { .t-table[data-game=draft] .t-hand-card .mx-won { left: auto; right: 4%; top: 2.5%; padding: .15em .55em; clip-path: none; font-size: 13px; } }
 /* The tear of one who will fall begins under its name where that stands above. */
-@media (max-height: 500px), (max-width: 700px) { .t-table[data-game=draft] .mx .mx-unit > .mx-rip { top: 17px; height: calc(100% - 17px); } }
+@media (max-height: 500px), (max-width: 700px) { .t-table[data-game=draft] .mx .mx-unit > .mx-rip { top: 17px; height: calc(100% - 17px); clip-path: polygon(-10% -20%, 110% -20%, 110% calc(100% - 22px), calc(100% - 50px) calc(100% - 22px), calc(100% - 50px) 120%, -10% 120%); } } /* and goes under the numbers: it lay on the first of them while one chose who blocks */

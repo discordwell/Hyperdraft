@@ -229,8 +229,9 @@ export interface GameModule<B extends Board = Board> {
    * Null: it shows none. Default: for a beat or step of kind attack, strike or fight, when the frame's own blow lands. */
   lands?: (of: Beat | Step<B>, has: number) => number | null;
   /** Whether the card the other side uses in this step is to be read, when it is new to the match. No: it only burns, is
-   * discarded, pays for something; it is held up just long enough to be known. Null: not even that, the board shows it going where it goes. Default: yes. */
-  reads?: (step: Step<B>) => boolean | null;
+   * discarded, pays for something; it is held up just long enough to be known. 'little': it is a land, and has little more than a second however much it says, unless it does something to the person.
+   * Null: not even that, the board shows it going where it goes. Default: yes. */
+  reads?: (step: Step<B>) => boolean | 'little' | null;
   /** Whether this step of theirs only goes on with what their `last` one began (the card says "throw two away", and this throws them): the two are
    * told as one movement, with nothing waited for between them. True: whomever it falls on (their spell was read, and now it happens), and
    * also where `last` was your own (you fire, and this is their answer), or this is yours to theirs (they attack, and you have said who blocks).
@@ -245,6 +246,8 @@ export interface GameModule<B extends Board = Board> {
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
    * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */
   leaves?: (step: Step<B>, before: B, next?: Step<B>) => number;
+  /** Cards that are drawn together leave the deck so many ms apart, and each is heard as it lies down: for a game whose hand is filled up, where "why did two come?" is asked. Default: all but at once. */
+  drawsApart?: number;
   /** How far apart several come to the table that nobody played (`outOf`: two Pokémon out of a deck), in ms, where each is worth a look. Default: 85. */
   apart?: number;
   /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */
@@ -265,8 +268,9 @@ export interface GameModule<B extends Board = Board> {
   /** It deals the first hand itself, for the eye and for the ear (`deal`, which the frame lets be heard 0.45 s after the match has begun). Default: the
    * frame deals it out of `zone:you.library` or `zone:you.deck`, a card at a time, each heard as it lies down (`dealt`). */
   dealsItself?: boolean;
-  /** The first hand stands in the middle first, large, each card whole beside the next, before it goes down into the hand: 1.1 s, or until a press or a key. `.t-play[data-looks]` until then. */
-  looksAtHand?: boolean;
+  /** The first hand stands in the middle first, large, each card whole beside the next, before it goes down into the hand: so many ms, or until a press or a key. `.t-play[data-looks]` until then: there
+   * each card says in words what it does (decided by the coordinator, 29 December 2026), in whatever shape the game's CSS gives it for that time. */
+  looksAtHand?: number;
   /** So many ms a match begins with something of the game's own, before the first hand leaves its deck, counted from when the board stands (nothing of it is `data-arriving`, nor `data-begins`: it can be seen, and what it begins with waits);
    * a press or a key ends the wait. Together with the deal it is over in about two seconds.
    * With `dealsItself` its own deal is in it: they do not begin, and you are not called, before it is over. */
@@ -281,6 +285,9 @@ export interface GameModule<B extends Board = Board> {
   banner?: (board: B) => string | null;
   /** The same as their turn begins, when yours has ended. Null: nothing. Empty: as `banner`. Default: "Their turn". */
   theirBanner?: (board: B) => string | null;
+  /** Whoever begins the match is called out too, once the hands are dealt, and is heard as at every other turn. Default: your first turn begins with the sound of the match,
+   * and theirs without a word: "nobody says who begins" (Yu-Gi-Oh!, 29 December 2026). */
+  callsFirst?: true;
   /** The sign at the change of turns in your game's own stuff, in place of the plate: a lantern, a hook of the crane. It comes, is read and goes within `ms`, wherever it likes;
    * nobody waits for it and it takes no press. It comes also where `words` are empty (`banner: () => ''`). Default: a plate of the same stuff as your panels (`.t-stuff`),
    * which `.t-banner` and `.t-banner[data-to=foe]` place and dress. A board that has a scene of its own for it listens to `t-turn` instead (it bubbles from `.t-play`; `detail`:

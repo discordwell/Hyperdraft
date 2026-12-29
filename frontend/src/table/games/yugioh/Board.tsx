@@ -10,8 +10,9 @@ import { castOf } from './cast';
 import { Dealt } from './Dealt';
 import { Face } from './Face';
 import { Field, useFight } from './Field';
-import { Fight } from './Fight';
+import { Fight, Warned } from './Fight';
 import { artWidth } from './first';
+import { Begin, heldUp, isNews, Says, useFirstHand } from './FirstHand';
 import { Guessed } from './Guessed';
 import { stands } from './element';
 import { fetchPaintings, paintingOf, ready } from './paintings';
@@ -43,7 +44,7 @@ const wideOf = ({ hand }: Court, n: number) => Math.round(Math.max(58, Math.min(
 const FLOORS = { court: noon, 'court-phone': low };
 
 function Scene({ board, court }: { board: DuelBoard; court: Court }) {
-  const { table, hold, sent, looking, zone, landed, el, preview } = usePlay<DuelBoard>(), answers = useAnswers(), fight = useFight();
+  const { table, hold, sent, looking, zone, landed, el, preview } = usePlay<DuelBoard>(), answers = useAnswers(), fight = useFight(), first = useFirstHand(), [news] = useState(() => isNews(board, table.page));
   const asked = answers.length > 0;
   // While an answer does its work it stands in the middle, turned up, with the light behind it.
   const turned = !!board.chain.length && table.beats.some((b) => (b as { what?: string }).what === 'answer') ? board.chain[board.chain.length - 1].by : undefined;
@@ -53,7 +54,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
   const picks = (!!hold && !sent) || board.asks?.asked === 'you', words = board.asks?.asked === 'you' && !sent && inWords(table.moves).length > 1, over = table.over, done = !table.lookingBack && (!!over || !board.you.life || !board.foe.life), sun = board.active === 'you' ? 'noon' : 'dusk', falls = table.beat as { what?: string; card?: string } | null;
   return (
     <div
-      className="yg-court" data-own-blow="" data-own-light="" data-own-spent={board.chain.length || (falls?.what === 'land' && great(board.cards[falls.card ?? ''])) ? '' : undefined} data-sun={sun} data-asked={asked ? '' : undefined} data-words={words ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lays={!sent && hold?.source && board.you.hand.includes(hold.source) ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
+      className="yg-court" data-first={first.up ? '' : undefined} data-own-blow="" data-own-light="" data-own-spent={board.chain.length || (falls?.what === 'land' && great(board.cards[falls.card ?? ''])) ? '' : undefined} data-sun={sun} data-asked={asked ? '' : undefined} data-words={words ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lays={!sent && hold?.source && board.you.hand.includes(hold.source) ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
       data-plays={['play', 'answer'].includes(falls?.what ?? '') ? '' : undefined} data-turned={turned} data-over={over ? '' : undefined} data-done={done ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
     >
       <img className="yg-floor" decoding="sync" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
@@ -72,12 +73,12 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <Field risen={answers} />
       <Blow /><Burns />
       <Sky />
-      <Fight />
+      <Fight /><Warned />
       {turned && table.shows && <div className="yg-rays" data-by={turned} />}
       <Chain turned={turned} />
       <Guessed />
-      <div className="yg-hand" style={{ ...court.hand, '--n': board.you.hand.length, ...(court.short && { '--t-card-w': `${wideOf(court, board.you.hand.length)}px` }) } as CSSProperties}><Hand fan={court.phone ? 7 : 3} without={asked ? [...answers, ...zone('you.hand').flatMap((c) => (c.ghost ? [c.id] : []))] : undefined}>{(c) => <HandCard id={c.id} />}</Hand></div>
-      {asked ? <Question answers={answers} /> : <div className="yg-corner" style={{ ...court.controls }}><Controls className="yg-controls" /></div>}
+      <div className="yg-hand" data-reads-first={news ? '' : undefined} style={{ ...(first.up ? heldUp(court, board.you.hand.length) : court.hand) as object, '--n': board.you.hand.length, ...(court.short && { '--t-card-w': `${wideOf(court, board.you.hand.length)}px` }) } as CSSProperties}><Hand above={!court.phone && !court.short} placed={first.up} fan={first.up ? 0 : court.phone ? 7 : 3} without={asked ? [...answers, ...zone('you.hand').flatMap((c) => (c.ghost ? [c.id] : []))] : undefined}>{(c) => <HandCard id={c.id} says={first.up} />}</Hand></div>
+      {asked ? <Question answers={answers} /> : <div className="yg-corner" style={{ ...court.controls }}>{first.up && board.active === 'foe' ? <Begin /> : <Controls className="yg-controls" />}</div>}
       <Passing board={board} beat={table.beat} step={table.coming ?? table.step} landed={landed} court={court} el={el} cast={castOf(board, table)} />
       <Tray />
       <Felt />
@@ -85,14 +86,14 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <Shards />
       <Thrown />
       <StandsUp />
-      <Dealt />
+      <Dealt told={first.told} />
     </div>
   );
 }
 
 /** What you play yourself is as large a thing as what they play: it stands up out of its stone as it goes off (`stands`). */
 function StandsUp() {
-  const { board, table, el } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string; who?: string } | null, id = beat?.what === 'play' && (beat.who ?? 'you') === 'you' ? beat.card : undefined, card = id ? board.cards[id] : undefined;
+  const { board, table, el } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string; who?: string } | null, id = ['play', 'answer'].includes(beat?.what ?? '') && (beat!.who ?? 'you') === 'you' ? beat!.card : undefined, card = id ? board.cards[id] : undefined;
   const now = id && card && !isHeld(card, 'you', board) && !table.lookingBack ? `${table.coming?.n}.${id}` : null;
   useLayoutEffect(() => {
     const court = document.querySelector('.yg-court'), at = now && (el(`thing:${id}`)?.querySelector('.yg-top') ?? el(`thing:${id}`))?.getBoundingClientRect(), painting = card?.art ? paintingOf(card.art) : null;
@@ -127,7 +128,7 @@ function Thrown() {
   return null;
 }
 
-export function HandCard({ id }: { id: string }) {
+export function HandCard({ id, says = false }: { id: string; says?: boolean }) {
   const { board, card, table } = usePlay<DuelBoard>(), may = table.moves.filter((m) => m.source === id && m.why_not === null);
   const able = !table.yours || may.some((m) => m.kind !== 'set' || card(id)?.kind === 'trap');
   const own = useRef<HTMLSpanElement>(null), there = useTurned(own, card(id)?.art);
@@ -135,6 +136,7 @@ export function HandCard({ id }: { id: string }) {
     <Face id={id} card={there ? card(id) : undefined} size="hand" />
     {/* It was said only once the card was over the table, and nobody who pulls a card in one go read it (27 December 2026). `about` says it in words. */}
     {table.yours && ends(board, may) && <Chip className="yg-ends"><Sign name="ended" /></Chip>}
+    {says && <Says id={id} />}
   </span>;
 }
 

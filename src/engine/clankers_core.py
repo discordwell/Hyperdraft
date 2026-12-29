@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import importlib
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from random import Random
 from typing import Any, Callable, Iterator, NamedTuple, Optional
 
@@ -820,6 +820,16 @@ def fight(s: State) -> None:
         resolve_fight(s)
 
 
+def why_no_target(s: State, i: int, c: Card) -> str:
+    """Why a program finds nothing to be used on: what keeps it off, if it would find something otherwise. "There is no part to take" stood on a
+    Garbage Collector while a Tungsten Carapace lay plainly on their robot (a new player, 2026-12-29)."""
+    bare, by = clone(s), None
+    for one in (x for r in bare.seats[1 - i].floor for x in (r, *r.parts)):
+        if "sealed" in one.card.on:
+            by, one.card = one.card.name, replace(one.card, on={k: v for k, v in one.card.on.items() if k != "sealed"})
+    return f"{by} keeps your programs off" if by and c.needs(bare, i) else c.lacks
+
+
 def forecast(s: State) -> State:
     """The attack under way, fought out in a copy with the blocks as they stand now. Its log says what happened."""
     c = clone(s)
@@ -1124,8 +1134,9 @@ def refused(s: State) -> list[tuple[Move, str]]:
                 out.append((("block", b.id), why))
                 continue
             for x in s.sent:
-                by = None if x in s.blocks else dodges(s, b, find(s, x)[1])
-                if by:
+                if x in s.blocks:  # one in the way of each: a second one was pulled there and went back without a word (a new player, 2026-12-29)
+                    out.append((("block", b.id, x), f"{named(s, s.blocks[x], i)} already stands in its way"))
+                elif by := dodges(s, b, find(s, x)[1]):
                     out.append((("block", b.id, x), by.text.rstrip(".")))
         return out
 
@@ -1145,7 +1156,7 @@ def refused(s: State) -> list[tuple[Move, str]]:
             elif not cheap:
                 out.append((("weld", x), dear(min(price(s, i, c, r) for _, r in on))))
         elif c.kind == PROGRAM:
-            why = dear(price(s, i, c)) or (None if c.needs is None or c.needs(s, i) else c.lacks)
+            why = dear(price(s, i, c)) or (None if c.needs is None or c.needs(s, i) else why_no_target(s, i, c))
             if why:
                 out.append((("run", x), why))
     for p in s.yard:
@@ -1181,7 +1192,8 @@ def _refused_on(s: State, i: int) -> list[tuple[Move, str]]:
                     if (why := _no_room(r, c) or _dear(seat, price(s, i, c, r, yard=kind == "yard")))]
     out += [(("climb", d.id, r.id), why) for d in seat.floor if d.card.kind != CHASSIS and d.ready and not d.used and d.id in up
             for r in seat.floor if r is not d and (why := _no_room(r, d.card))]
-    return out
+    # Pulled at right after it had been welded on, a drone stayed where it was, and not a word was given (two new players, 2026-12-29).
+    return out + [(("down", p.id), "It came onto this robot this turn, and stays until your next one") for r in seat.floor for p in r.parts if p.card.drone and p.used]
 
 
 def _no_room(r: Robot, c: Card) -> Optional[str]:

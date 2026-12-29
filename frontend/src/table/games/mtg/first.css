@@ -34,7 +34,7 @@
 .t-table .ty[data-first] :is(.mx-answers, .t-controls) > :is(.t-main, .t-end).t-button { background: var(--gold); box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 4.4) #8a5f2a, 0 calc(var(--u) * 6) calc(var(--u) * 14) #0d061373; }
 
 /* ---- a phone: tiles */
-.ty:is([data-first=four], [data-first=two]) .t-hand-card { --turn: 0deg !important; --x: calc(var(--c) * var(--across)) !important; bottom: calc(var(--r) * var(--down)); }
+.ty:is([data-first=four], [data-first=two]) .t-hand-card { --turn: 0deg !important; --x: calc(var(--c) * var(--across)) !important; bottom: calc(var(--r) * var(--next)); }
 .ty[data-first=four] .t-hand-card { --r: 1; --c: -1.5; } .ty[data-first=four] .t-hand-card:nth-child(n + 6) { --r: 0; --c: -1; }
 .ty[data-first=four] .t-hand-card:nth-child(3) { --c: -.5; } .ty[data-first=four] .t-hand-card:nth-child(4) { --c: .5; } .ty[data-first=four] .t-hand-card:nth-child(5) { --c: 1.5; } .ty[data-first=four] .t-hand-card:nth-child(7) { --c: 0; } .ty[data-first=four] .t-hand-card:nth-child(8) { --c: 1; }
 .ty[data-first=two] .t-hand-card { --r: 3; --c: -.5; } .ty[data-first=two] .t-hand-card:nth-child(odd) { --c: .5; } .ty[data-first=two] .t-hand-card:nth-child(n + 4) { --r: 2; } .ty[data-first=two] .t-hand-card:nth-child(n + 6) { --r: 1; } .ty[data-first=two] .t-hand-card:nth-child(8) { --r: 0; --c: 0; }

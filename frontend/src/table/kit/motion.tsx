@@ -9,7 +9,7 @@ import { say } from '../audio';
 import { changeAt, dealsHand, diesByDefault, fatesOf, handOf, zonesOf } from './compare';
 import { thing } from './acting';
 import { ARMOUR, GREAT, LIFE, wholeLife } from '../heard';
-import { DRAWN_MS, HOME_MS, LOOKED_MS, drawn, goesDown, heavyOf, laidOut, leavesDeck, type Stands } from './carry';
+import { DRAWN_MS, HOME_MS, drawn, goesDown, heavyOf, laidOut, leavesDeck, type Stands } from './carry';
 import { endOf, middleOf, onward, type Point } from './drift';
 import { beside, flies } from './flies';
 import { landsAt, LUNGES, reach, RECOILS_MS, recoils, strikes, swingOf, SWINGS, type Swing } from './strike';
@@ -150,6 +150,7 @@ export function strike(source: HTMLElement, target: HTMLElement, { by, at, heavy
   return swing;
 }
 
+const SHAKES_PX = 14;
 /** The way of a thing that jumps to where it stands now, `high` pixels over the straight line. */
 const arc = (x: number, y: number, grown: number, high: number): Keyframe[] => Array.from({ length: 9 }, (_, i) => {
   const t = i / 8, left = 1 - t;
@@ -188,7 +189,7 @@ interface Begins {
 
 const PRESSES = ['pointerdown', 'keydown'] as const;
 /** So often it is looked whether what a board draws by itself is there (`data-arriving`; or it can be seen already, and only its own beginning
- * waits: `data-begins`), and so long it is waited for at most, ms. */
+ * waits: `data-begins`), and so long it is waited for at most, ms. A first hand that is held up to be read (`data-reads-first`) is waited for until somebody presses. */
 const LOOKS_MS = 30, ARRIVES_MS = 4000;
 
 class Mover extends Component<Drawn & Begins & { play: Play }> {
@@ -223,7 +224,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     if (!game.opening || step?.n !== 0) return go();
     PRESSES.forEach((press) => window.addEventListener(press, go, true));
     const counts = (waited: number) => {
-      const late = waited < ARRIVES_MS && document.querySelector('.t-play :is([data-arriving], [data-begins])');
+      const late = document.querySelector('.t-play [data-reads-first]') || (waited < ARRIVES_MS && document.querySelector('.t-play :is([data-arriving], [data-begins])'));
       this.then.timer = setTimeout(late ? () => counts(waited + LOOKS_MS) : go, late ? LOOKS_MS : game.opening);
     };
     counts(0);
@@ -249,21 +250,22 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
         return el && to?.width ? [{ id, el, to }] : [];
       });
       delete table?.dataset.deals;
-      const lie = leavesDeck(cards.length - 1, cards.length) + DRAWN_MS, looks = play.game.looksAtHand && this.props.step?.n === 0 && cards.length > 0 ? this.middleOf(cards) : null;
+      const lie = leavesDeck(cards.length - 1, cards.length) + DRAWN_MS, looks = play.game.looksAtHand && this.props.step?.n === 0 && cards.length > 0 ? this.middleOf(cards, () => table?.setAttribute('data-looks', '')) : null;
       if (looks) {
-        this.looks = lie + LOOKED_MS;
-        table?.setAttribute('data-looks', '');
+        this.looks = lie + play.game.looksAtHand!;
         this.then.looks = setTimeout(this.seen, this.looks);
         PRESSES.forEach((press) => window.addEventListener(press, this.seen, true));
       }
-      cards.forEach(({ id, el, to }, i) => this.comesToHand(id, el, to, deckOf(play, 'you.hand'), leavesDeck(i, cards.length), true, undefined, looks ? { ...looks[i], until: lie + LOOKED_MS + i * GOES_APART } : undefined));
-      this.then.timer = setTimeout(() => this.deals(null), looks ? lie + LOOKED_MS + cards.length * GOES_APART + HOME_MS : lie + (play.table.page?.turn === 'foe' ? SEES_MS : 0)); // it lies there, and has been seen: they began while the last card was in the air (2026-12-29)
+      cards.forEach(({ id, el, to }, i) => this.comesToHand(id, el, to, deckOf(play, 'you.hand'), leavesDeck(i, cards.length), true, undefined, looks ? { ...looks[i], until: this.looks! + i * GOES_APART } : undefined));
+      this.then.timer = setTimeout(() => this.deals(null), looks ? this.looks! + cards.length * GOES_APART + HOME_MS : lie + (play.table.page?.turn === 'foe' ? SEES_MS : 0)); // it lies there, and has been seen: they began while the last card was in the air (2026-12-29)
     });
   }
 
-  /** Between the strip at the head and the hand itself. */
-  private middleOf(cards: { el: HTMLElement; to: DOMRect }[]): Stands[] {
+  /** Between the strip at the head and the hand itself. `shaped`: from then on the cards have the shape in which they are looked at. */
+  private middleOf(cards: { el: HTMLElement; to: DOMRect }[], shaped: () => void): Stands[] {
     const { el } = cards[0], board = this.props.play.el('zone:board')?.getBoundingClientRect(), top = (board?.top ?? 0) + 8, foot = Math.min(...cards.map(({ to }) => to.top)) - 8;
+    shaped();
+    for (const card of cards) card.to = card.el.getBoundingClientRect();
     return laidOut(cards.length, { width: el.offsetWidth, height: el.offsetHeight }, { left: window.innerWidth * 0.04, top, width: window.innerWidth * 0.92, height: foot - top });
   }
 
@@ -343,7 +345,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
       const shown = landed?.id === id ? landed.rect : next && fate ? stood.get(`held:${id}`)?.rect : undefined; // out of the card held up, unless a beat has laid it down already
       if (shown && up?.id === id) taken = true;
       if (dealt && !shown) {
-        this.comesToHand(id, el, to, deckOf(play, fate!.to), lands + (hand ? leavesDeck(nth, comes.length) : nth * APART_MS), hand, stood.get(`open:${id}`)?.rect);
+        this.comesToHand(id, el, to, deckOf(play, fate!.to), lands + (hand ? leavesDeck(nth, comes.length) : nth * Math.min(play.game.drawsApart ?? APART_MS, 1600 / Math.max(1, comes.length - 1))), hand || (!!play.game.drawsApart && comes.length > 1), stood.get(`open:${id}`)?.rect);
         nth++;
         continue;
       }
@@ -363,12 +365,13 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
         if (played && !el.dataset.leap) {
           this.goesDown(el, id, to, a.x - b.x, a.y - b.y, grown);
         } else if (Math.hypot(x, y) > 2 || Math.abs(grown - 1) > 0.03) {
-          const leap = next ? Number(el.dataset.leap) || 0 : 0, closes = next && falls.has(zones.get(id) ?? '');
+          const over = Math.hypot(x, y) > SHAKES_PX || Math.abs(grown - 1) > 0.03 ? { zIndex: 40 } : {}, leap = next ? Number(el.dataset.leap) || 0 : 0, closes = next && falls.has(zones.get(id) ?? '');
           // It is still in the air and has only another place to come down on.
           if (el.dataset.lands !== undefined) el.animate([{ translate: `${x}px ${y}px` }, { translate: '0 0' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.25,1)', composite: 'add' });
           else if (leap) el.animate(arc(x, y, grown, leap), { duration: leapMs(Math.hypot(x, y)), easing: 'cubic-bezier(.4,.1,.5,1)' });
           else el.animate(
-            [{ translate: `${x}px ${y}px`, scale: String(grown), zIndex: 40 }, { translate: '0 0', scale: '1', zIndex: 40 }],
+            // Moved a little, as when the table shakes under a blow, it stays where it lies among the others: their stones jumped before the dragon that dealt the last one (Yu-Gi-Oh!, 2026-12-29).
+            [{ translate: `${x}px ${y}px`, scale: String(grown), ...over }, { translate: '0 0', scale: '1', ...over }],
             { duration: next ? 300 : 180, easing: closes ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.2,.8,.25,1)', delay: closes ? lands + LIES_MS : 0, fill: 'backwards' },
           );
         }

@@ -78,7 +78,8 @@ const MADE: Record<string, readonly string[]> = {
   growl: ['Wolf Pack', 'Panda Forager', 'Ravager', 'Zombie', 'Zombie Child', 'Hollowed Villager', 'Ratman', 'Cave Dweller'],
   iron: ['Iron Golem', 'Shulker Sentry', 'Elder Guardian', 'Phyrexian Walker', 'Phyrexian Crusader'],
   legs: ['Spider', 'Sheoldred, the Whispering One', 'Shadow Crawler'],
-  wings: ['Phantom', 'Ender Dragon', 'Allay Courier', 'Atraxa, Grand Unifier', 'Blaze'],
+  wings: ['Phantom', 'Ender Dragon', 'Allay Courier', 'Atraxa, Grand Unifier'],
+  spits: ['Blaze'],
   wet: ['Compleated Villager', 'Compleated Steve', 'Sangromancer', 'Glissa, the Traitor', 'Skinwalker'],
   dark: ['Enderman', 'The Man from the Fog', 'Lost Soul', 'Sleep-Stealer', 'Whispering Wraith', 'Herobrine', 'The Old Watcher'],
 };
@@ -134,7 +135,7 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
     case 'die': {
       const gone = Object.keys(before.cards).filter((k) => beat.set && standsIn(before, k) && !standsIn(after, k)).map((k) => before.cards[k])[0];
       if (gone?.keywords?.includes('Bed')) return [{ voice: 'splinter', gain: 3 }, { voice: 'slam', gain: 1 }]; // nobody wakes in it any more; what comes then the board says itself (`toll`, `rend`)
-      return [...blast, { voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
+      return [...blast, ...(beat.breathed ? [{ voice: 'slam', gain: 2 }, { voice: 'burn', gain: 2 }] : []), { voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
     }
     case 'dark': return blast.length ? blast : [{ voice: 'snuff' }, ...(Object.keys(before.cards).some((k) => standsIn(before, k) && !standsIn(after, k)) ? [{ voice: 'splinter', gain: -4 }] : [])];
     case 'light': return [{ voice: 'kindle', after: still() ? 0 : TOSS_MS / 1000 }]; // where it was thrown
@@ -144,7 +145,7 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
     case 'heal': return [{ voice: 'heal', pan }];
     case 'wake': return [{ voice: 'wake', pan }, { voice: 'splinter', gain: -3, after: still() ? 0 : WAKE_MS.breaks / 1000, pan }];
     case 'sky': return [{ voice: after.clock.fog && !before.clock.fog ? 'mist' : after.clock.now === 'night' ? 'dusk' : 'dawn' }];
-    case 'come': return arrives(before, after);
+    case 'come': return [...arrives(before, after), ...(beat.breathes ? [{ voice: 'spits', gain: 5, after: 0.95 }] : [])];
     case 'step': return [{ voice: 'steps' }];
     case 'gain': return [{ voice: beat.stolen ? 'pocket' : 'dig', pan }];
     case 'rob': return [{ voice: 'snatch', pan }];
@@ -194,6 +195,8 @@ export default {
     legs: voice(360, 'way', (s) => { s.grains({ at: 0, span: 0.3, count: 17, dur: [0.005, 0.013], freq: [1100, 2900], q: 2.4, db: [-14, -3], accel: 0.65 }); s.burst({ at: 0.04, dur: 0.26, type: 'highpass', freq: 3400, to: 5200, q: 0.7, attack: 0.12, peak: 0.16 }); }),
     /** Two beats of something broad. */
     wings: voice(430, 'way', (s) => { for (const [at, peak] of [[0, 1], [0.19, 0.75]] as const) { s.burst({ at, dur: 0.17, type: 'lowpass', freq: s.vary(760, 0.1), to: 240, q: 0.8, attack: 0.05, peak }); weight(s, at + 0.05, 96, 0.09, 0.35 * peak); } }),
+    /** Fire that is thrown: it catches, and rushes off. */
+    spits: voice(460, 'way', (s) => { s.burst({ at: 0, dur: 0.05, type: 'highpass', freq: 1500, q: 0.7, attack: 0.002, peak: 0.6 }); flame(s, 0.02, 0.26, 0.9); s.burst({ at: 0.05, dur: 0.34, type: 'bandpass', freq: 620, to: 1900, q: 0.8, attack: 0.1, peak: 0.8 }); }),
     /** Something thick lets go of itself. */
     wet: voice(360, 'way', (s) => { for (const [at, f] of [[0, 250], [0.07, 180], [0.17, 330]] as const) s.tone({ type: 'sine', freq: s.vary(f, 0.1), to: f * 2.3, at, dur: 0.075, attack: 0.006, peak: 0.6 }); s.burst({ at: 0.01, dur: 0.24, type: 'bandpass', freq: 520, to: 1250, q: 1.8, attack: 0.05, peak: 0.6 }); }),
     /** Air that goes the wrong way: it grows, and is cut off. */
@@ -226,7 +229,7 @@ export default {
     graze: voice(230, 'light', (s) => { weight(s, 0, 160, 0.12, 0.7); s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: s.vary(1700, 0.08), q: 0.7, attack: 0.003, peak: 0.7 }); s.tone({ type: 'triangle', freq: s.vary(290, 0.06), to: 160, at: 0, dur: 0.12, attack: 0.002, peak: 0.9 }); }),
     hit: voice(380, 'blow', (s) => { blow(s, 0.4); s.grains({ at: 0.05, span: 0.2, count: 7, dur: [0.008, 0.024], freq: [500, 2200], q: 1.2, db: [-24, -13], accel: 0.7 }); }),
     slam: voice(760, 'great', (s) => { blow(s, 1); s.burst({ at: 0.06, dur: 0.6, type: 'lowpass', freq: 420, to: 110, attack: 0.03, peak: 0.6 }); s.grains({ at: 0.03, span: 0.5, count: 20, dur: [0.008, 0.024], freq: [500, 2200], q: 1.2, db: [-20, -9], accel: 0.6 }); }),
-    roar: voice(900, 'blow', (s) => roar(s, 0.85), 2),
+    roar: voice(900, 'great', (s) => roar(s, 0.85), 2), // it was softer than a scratch
     hurt: voice(480, 'great', (s) => { blow(s, 0.8); s.tone({ type: 'triangle', freq: 220, to: 104, at: 0.01, dur: 0.3, attack: 0.006, peak: 0.5 }); }),
     blocked: voice(280, 'light', (s) => { stone(s, 0, 0.8, 5); wood(s, 0, 300, 0.7); weight(s, 0, 140, 0.13, 0.8); }),
     block: voice(200, 'works', (s) => { stone(s, 0, 0.6, 2); weight(s, 0, 160, 0.08, 0.3); }),
@@ -269,12 +272,16 @@ export default {
     theirs: voice(300, 'theirs', (s) => s.modal(0, [{ f: 294, decay: 0.3, amp: 0.8 }, { f: 770, decay: 0.09, amp: 0.2 }]), 1),
     begin: voice(1300, 'great', (s) => { thud(s, 0, 0.4); notes(s, [[196, 0.05, 0.8], [293.7, 0.17, 0.85], [440, 0.3, 0.8]], 0.6); }, 1),
     // The last page, to its picture: blocks come down at 0.12, 0.26 and 0.4 s (each says `set`), the words stand at 0.56, who struck last lands at 0.78.
-    win: voice(2300, 'great', (s) => {
-      stone(s, 0, 0.4, 0);
-      notes(s, [[261.6, 0.12, 0.4], [329.6, 0.26, 0.4], [392, 0.4, 0.4], [523.3, 0.56, 1.3], [329.6, 0.78, 1.1], [659.3, 0.78, 1.1]]);
-      flame(s, 0.5, 0.4, 0.35); // the two torches
-      thud(s, 0.56, 0.5);
-    }, 1),
+    // As loud as the blow that won it, and it lasts: it had been softer than the defeat (29 December 2026).
+    win: voice(3200, 'ends', (s) => s.hall(1.5, 2600, -13, () => {
+      stone(s, 0, 0.5, 0);
+      for (const [i, at] of [0.12, 0.26, 0.4].entries()) { stone(s, at, 0.6, 0); weight(s, at, 110 + i * 14, 0.14, 0.6); }
+      notes(s, [[261.6, 0.12, 0.35], [329.6, 0.26, 0.35], [392, 0.4, 0.35]], 0.9);
+      thud(s, 0.56, 1);
+      notes(s, [[130.8, 0.56, 2], [196, 0.56, 1.9], [261.6, 0.56, 1.8], [329.6, 0.56, 1.8], [523.3, 0.56, 1.5]]);
+      notes(s, [[392, 0.78, 1.7], [659.3, 0.78, 1.6], [784, 1.0, 1.9]], 0.9); // who struck last lands, and the top of it
+      flame(s, 0.5, 0.5, 0.35); // the two torches
+    }), 1),
     loss: voice(2300, 'great', (s) => { // laid as well, but no torch on them
       stone(s, 0, 0.4, 3);
       notes(s, [[293.7, 0.12, 0.5], [233.1, 0.56, 0.7], [196, 0.95, 0.7], [146.8, 1.35, 0.9]], 0.7);

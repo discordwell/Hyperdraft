@@ -124,7 +124,7 @@ it('one thing is seen after the other: the parts of a spell, a card they took be
   const waits = (...steps: Step<MagicBoard>[]) => {
     let still = 0;
     return steps.slice(1).map(({ n, kind }) => {
-      const told = tellingOf(steps, n, game as never, { others: (s) => s?.by === 'foe', read: () => true, waited: 0, still });
+      const told = tellingOf(steps, n, game as never, { others: (s) => s?.by === 'foe', waited: 0, still });
       still = told.still;
       return (told.before + (kind === 'turn' ? 0 : told.stands + told.beats.reduce((sum, b) => sum + b, 0))) * PACE_MS;
     });
@@ -137,6 +137,10 @@ it('one thing is seen after the other: the parts of a spell, a card they took be
   const leaves = (id: string) => { const now = board({}, { creatures: ['elf', id] }); return game.leaves!(step(1, 'foe', 'resolve', now) as never, board({}, { creatures: ['elf'] }) as never, step(2, 'foe', 'attack', now) as never); };
   expect(leaves('hoof')).toBeGreaterThan(1.5 * leaves('monk'));
   expect(leaves('monk') * PACE_MS).toBeGreaterThan(standsIn(undefined) + 200); // 2026-12-29: a creature's attack was heard before it had landed
+  // The same day: the beam of the next turn rolled over a banner that was being struck, and over a creature that was half woven.
+  const over = (by: 'you' | 'foe', now: MagicBoard, was: MagicBoard) => game.leaves!(step(1, by, 'resolve', now) as never, was as never, step(2, by === 'you' ? 'foe' : 'you', 'turn', board({}, {}, { active: by === 'you' ? 'foe' : 'you' })) as never) * PACE_MS;
+  expect(over('you', board({ life: 18 }), board())).toBeGreaterThan(700);
+  expect(over('foe', board({}, { creatures: ['monk'] }), board())).toBeGreaterThan(standsIn(undefined) + 200);
   const vents = board({}, { lands: ['vents'] }, { cards: { ...CARDS, vents: { name: 'Steam Vents' } } });
   expect(game.leaves!({ ...step(1, 'foe', 'choose', vents), label: 'Steam Vents: Tapped' } as never, vents as never, step(2, 'you', 'turn', vents) as never)).toBeGreaterThan(0.4); // the same day: it hung in the air while you drew
 });

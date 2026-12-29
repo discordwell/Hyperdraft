@@ -410,7 +410,9 @@ function tells(box: HTMLElement, n: number, { x, y }: { x: number; y: number }, 
   it.dataset.of = of;
   it.textContent = `\u2212${n}`;
   it.style.fontSize = `${(last ? 210 : [66, 88, 112, 138][weight]) * u * (phone ? (last ? 0.62 : 0.5) : u < 0.6 && !last ? 1.2 : 1)}px`;
-  for (const was of box.querySelectorAll<HTMLElement>('.fi-took')) setTimeout(() => was.remove(), last ? 0 : wait - 200); // a moment before: on a slow page -4 stood on -5
+  it.dataset.on = x < box.offsetWidth / 2 ? 'you' : 'foe';
+  // The one before is gone a moment earlier, whoever has told it: what a dead Trader owed and what the Grizzly took of it stood on each other, -3 on -3 (2026-12-29).
+  for (const was of (box.closest('.fi') ?? box).querySelectorAll<HTMLElement>(last ? '.fi-took' : `.fi-took[data-on=${it.dataset.on}]`)) setTimeout(() => was.remove(), last ? 0 : wait - 200);
   box.append(it);
   const w = it.offsetWidth, h = it.offsetHeight, half = w / 2 * peak + 10;
   if (last && !phone) x += last.lean * (last.wide * 0.42 + w / 2);

@@ -26,7 +26,9 @@ import type { Held } from './scene/stage';
 import { calm, glide, run } from './scene/way';
 
 declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
-vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} opens() {} set() {} follow() {} settle() {} raise() {} carry() {} lands() {} darkIn() { return 0; } foresee() {} berth() { return null; } where() { return null; } no() {} tipAt() { return null; } } }));
+/** The water does not run here; a test says when a torpedo of it strikes. */
+const flies = vi.hoisted(() => ({ tells: (() => {}) as (id: string, by: number, sofar?: number, was?: number) => void, sent: null as { to: string; blow: { n: number; was?: number } } | null }));
+vi.mock('./scene/stage', () => ({ Stage: class { constructor(...has: unknown[]) { flies.tells = has[4] as typeof flies.tells; } fire() {} hit() {} above() { return null; } run(_: string, to: string, __: number, blow: { n: number }) { flies.sent = { to, blow }; } start() {} stop() {} opens() {} set() {} follow() {} settle() {} raise() {} carry() {} lands() {} darkIn() { return 0; } foresee() {} berth() { return null; } where() { return null; } no() {} tipAt() { return null; } } }));
 beforeAll(async () => { await loadGame('depths'); }, 30_000);
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -438,20 +440,31 @@ it('counts up what falls together, writes a blow that falls by itself alone, and
   document.querySelectorAll('.dp-took').forEach((e) => e.remove());
 });
 
-// The second volley of a match was taken off what the first had found: five torpedoes at 20 made it 23, 22, 21, 19, 16 (29).
-it('takes each torpedo of a volley off the hull that stood there, volley after volley, and it never rises under a blow', () => {
-  const board = document.createElement('div'), sea = { above: () => ({ x: 0, y: 0 }), follow: () => {} };
-  board.innerHTML = '<i data-thing="v1"><span class="dp-hull"><i class="dp-plate"><b>25</b></i></span></i>';
-  const plate = board.querySelector('b')!, read = (n: number) => sharesOf({ n, sinks: false }, n).map((of) => { says(board, sea, 'v1', -of.n, of.sofar); return Number(plate.textContent); });
-  expect(read(3)).toEqual([24, 23, 22]);
-  plate.textContent = '20'; // and something else took two
-  expect(read(5)).toEqual([19, 18, 17, 16, 15]);
-  says(board, sea, 'v1', -6);
-  expect(plate.textContent).toBe('9'); // one blow by itself is there on the picture it strikes
-});
+// On a busy machine the match's number was there before the torpedo, and the blow was taken off that once more: 22, 18, and then 14 for a whole turn (29).
+it.each([['the torpedo', 1], ['the number of the match', 1], ['the torpedo', 3], ['the number of the match', 3]])('takes a hit off a hull once when %s is there first (%i torpedoes)', async (first, torpedoes) => {
+  const is = dealt.cards[ME].left as number, hull = () => Number(on(ME).querySelector('.dp-hull > .dp-plate b')!.textContent), n = 4, seen: number[] = [];
+  const hurt = { ...dealt, you: { ...dealt.you, hull: is - n }, cards: { ...dealt.cards, [ME]: { ...dealt.cards[ME], damage: n, left: is - n } } }, page = (open(dealt, [end]), window.fetch);
+  flies.sent = null;
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const now = await page(url, init);
+    return url.endsWith('/move') ? new Response(JSON.stringify({ ...await now.json(), last: 1, steps: [{ ...steps[0], n: 1, by: 'foe', kind: 'fire', source: FOE, targets: [ME], board: hurt, beats: [...['fire', 'run'].map((kind) => ({ kind, source: FOE, target: ME })), { kind: 'hurt', target: ME, n }] }] })) : now;
+  });
+  await waitFor(() => expect(hull()).toBe(is));
+  const strikes = () => act(async () => { for (const { n: by, sofar, was } of torpedoes > 1 ? sharesOf(flies.sent!.blow as never, torpedoes) : [{ sofar: undefined, ...flies.sent!.blow }]) { flies.tells(ME, -by, sofar, was); await null; seen.push(hull()); } });
+  fireEvent.click(await screen.findByRole('button', { name: /End turn/ }));
+  await waitFor(() => expect(flies.sent?.to).toBe(ME), { timeout: 6000 });
+  expect(hull()).toBe(is);
+  if (first === 'the torpedo') await strikes();
+  await waitFor(() => expect(hull()).toBe(is - n), { timeout: 6000 });
+  await act(() => new Promise((then) => setTimeout(then, 700)));
+  if (first !== 'the torpedo') await strikes();
+  expect(hull()).toBe(is - n); // and so it stays
+  for (const at of seen) expect(at).toBeGreaterThanOrEqual(is - n);
+  expect(seen).toEqual([...seen].sort((a, b) => b - a)); // it never rises under a blow
+}, 20_000);
 
 const oneStep = (more: object, board: DepthsBoard = dealt) => ({ n: 1, by: 'you', label: '', source: null, targets: [], placement: null, undoes: null, beats: [], board, ...more }) as unknown as Step<DepthsBoard>;
-const toldTo = (all: Step<DepthsBoard>[], n: number) => tellingOf(all as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => true, waited: 0, still: 0 });
+const toldTo = (all: Step<DepthsBoard>[], n: number) => tellingOf(all as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', waited: 0, still: 0 });
 
 // Emergency Blow held over a Triton that had fired showed nothing on her, and a shield on the Flagship instead (28).
 it('shows on the boat an order is held over that it would be loaded, and a shield on no other', async () => {
@@ -508,6 +521,43 @@ it('calls your turn after what they end with, and before what it brings you', ()
   expect(kinds(oneStep({ by: 'foe', kind: 'end', beats: [{ kind: 'draw', who: 'you' }] }))).toEqual([null]); // the frame calls it by itself then
 });
 
+// A finger on the middle of a lit arrow put the boat back in 4 of 10 touches: her own rocking hull or her numbers lay over it (29).
+it('lays a lit arrow over every boat, and leaves it where it is while the boat is held', async () => {
+  open(dealt, [rise, dive]);
+  await tap(await ready(), 100, height(2));
+  const arrow = await waitFor(() => { const el = $('[data-place=depth_1] .dp-step')!; expect(el).toBeTruthy(); return el; });
+  for (const boat of document.querySelectorAll<HTMLElement>('.dp-boat')) expect(Number(arrow.style.zIndex)).toBeGreaterThan(Number(boat.style.zIndex));
+  arrow.style.translate = '40px 0px'; // where it was laid
+  await act(async () => { window.dispatchEvent(new Event('resize')); fireEvent.pointerMove(window, { clientX: 120, clientY: 300, pointerType: 'touch' }); });
+  expect(arrow.style.translate).toBe('40px 0px');
+});
+
+// The first hand lies large to be read, and with nothing to choose in it a press in every match was one too many (the coordinator, 29 December 2026).
+it('holds a first hand with a new card in it until something is pressed, and lets one that is known go down by itself', async () => {
+  Object.assign(document.body, { animate: () => ({}) }); // a page that can move: without it there is no such hand
+  localStorage.removeItem('hyperdraft:depths:hands');
+  const hand = () => screen.queryByRole('dialog', { name: 'Your first hand' }), later = (ms: number) => act(() => new Promise((then) => setTimeout(then, ms)));
+  try {
+    open(dealt, [end]);
+    await waitFor(() => expect(hand()).toBeTruthy());
+    await later(2700);
+    expect(hand()).toBeTruthy(); // nobody has read these yet
+    fireEvent.click(screen.getByRole('button', { name: 'Begin' }));
+    await waitFor(() => expect(hand()).toBeNull());
+    cleanup();
+    open(dealt, [end]);
+    await waitFor(() => expect(hand()).toBeTruthy());
+    await later(900);
+    expect(hand()).toBeTruthy();
+    await waitFor(() => expect(hand()).toBeNull(), { timeout: 2200 });
+    cleanup();
+    open(dealt, [end]);
+    await waitFor(() => expect(hand()).toBeTruthy());
+    fireEvent.click(hand()!); // and a press sends it down at once
+    await waitFor(() => expect(hand()).toBeNull(), { timeout: 700 });
+  } finally { Reflect.deleteProperty(document.body, 'animate'); }
+}, 15_000);
+
 // Your own card flew past the boat it was for and hung in their corner, while the boat had long been loaded (23).
 it('brings your own card to the boat it is for before anything comes of it', () => {
   const order = { name: 'Quick Reload', kind: 'order', price: [2, 1] }, s1 = boat('Wolf Cub', { loaded: false }), before = { ...dealt, you: { ...dealt.you, hand: ['h1'], boats: [ME, 's1'] }, cards: { ...dealt.cards, h1: order, s1 } } as unknown as DepthsBoard;
@@ -543,7 +593,7 @@ it('holds up the card of a boat that does something as it is found, though it is
   const before = { ...dealt, foe: { ...dealt.foe, boats: [FOE, 'x'] }, cards: { ...dealt.cards, x: dark(1) } } as DepthsBoard;
   const after = { ...before, foe: { ...before.foe, boats: [FOE], wreck: ['x'] }, cards: { ...before.cards, x: { name: 'Rubber Decoy', kind: 'boat', hull: 1, power: 0, price: [1, 0], waits: true } } } as unknown as DepthsBoard;
   const told = toldTo([{ ...steps[0], board: before }, oneStep({ kind: 'look', targets: ['x'], beats: [{ kind: 'found', target: 'x', does: true }, { kind: 'sunk', target: 'x', card: 'Rubber Decoy' }] }, after)], 1);
-  expect(told.turned[0]?.id).toBe('x');
+  expect(told.turned.map((t) => t?.id)).toEqual([undefined, 'x']); // with what comes of it, and not with the wave that has yet to find her (29)
   expect((told.inside[0].board as unknown as DepthsBoard).cards.x).toMatchObject({ name: 'Rubber Decoy', depth: 3, seen: true, left: 1 });
 });
 

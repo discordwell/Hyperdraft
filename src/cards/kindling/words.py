@@ -111,7 +111,7 @@ def _do(d: Do, aim: tuple[str, ...], named: str, mine: bool) -> str:
     said = {
         "hurt": lambda: f"it takes {_n(n, 'damage')} itself" if d.who == "self" else f"{_n(n, 'damage')} to {who}",
         "heal": lambda: f"{'it' if d.who == 'self' else who} heals {_n(n) if n != ALL else 'all its damage'}",
-        "drain": lambda: "it heals as much as it took",
+        "drain": lambda: "this creature heals as much as it took",
         "draw": lambda: f"{they}draw {'a card' if n == 1 else _n(n, 'card')}",
         "feeds": lambda: f"you may feed {'one more card' if n == 1 else f'{n} more cards'} this turn",
         "relight": lambda: "one of your candles burns again",
@@ -123,7 +123,7 @@ def _do(d: Do, aim: tuple[str, ...], named: str, mine: bool) -> str:
         "seek": lambda: f"{they}look at the top {n} cards of your deck and take {'a creature' if d.light == KIN else 'one'}; the rest go under it",
         "tuck": lambda: f"{they}put {who} under your deck",
         "regain": lambda: f"{they}take {who} back into your hand",
-        "back": lambda: f"{_AIM[aim[0]]} comes back to life on your bench as what it was, holding its ghost's lights",
+        "back": lambda: f"{_AIM[aim[0]]} comes back to life on your bench as what it was, holding its ghost's own lights",
         "eat ghost": lambda: f"{'it' if d.who == 'self' else _AIM[aim[1]]} is fed {_AIM[aim[0]]}",
         "light": lambda: f"{'it' if d.who == 'self' else who} gains {'a' if n == 1 else n} {d.light} light{'' if n == 1 else 's'}",
         "unlight": lambda: f"{'it' if d.who == 'self' else who} loses its {'newest light' if n == 1 else f'{n} newest lights'}",
