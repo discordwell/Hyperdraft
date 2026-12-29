@@ -121,7 +121,9 @@ it('a card let go on one of your creatures is fed to it, or asks where it could 
     for (const card of cards) {
       for (const id of own) {
         const both = !fed && does(card, id), stood: boolean[] = [];
-        expect([card, id, fed, await drop(card, () => under(id, 'body'), () => stood.push(!!asked('feed', id), !!asked('play', id)))]).toEqual([card, id, fed, fed || both ? { says: null, made: null } : { says: 'feed', made: 'feed' }]);
+        // Fed already: nothing is left to ask, and it is played (Hold Fast, twice in two matches of a new player, 2026-12-29). But Bad Bargain fells her, which nobody means who has forgotten that he has fed.
+        const plays = fed && does(card, id) && !(cardsOf[card].card as { fells_own?: boolean }).fells_own;
+        expect([card, id, fed, await drop(card, () => under(id, 'body'), () => stood.push(!!asked('feed', id), !!asked('play', id)))]).toEqual([card, id, fed, plays ? { says: 'play', made: 'play' } : fed || both ? { says: null, made: null } : { says: 'feed', made: 'feed' }]);
         expect([card, id, stood]).toEqual([card, id, [both, both]]);
       }
     }

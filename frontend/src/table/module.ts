@@ -269,9 +269,10 @@ export interface GameModule<B extends Board = Board> {
   /** It deals the first hand itself, for the eye and for the ear (`deal`, which the frame lets be heard 0.45 s after the match has begun). Default: the
    * frame deals it out of `zone:you.library` or `zone:you.deck`, a card at a time, each heard as it lies down (`dealt`). */
   dealsItself?: boolean;
-  /** The first hand stands in the middle first, large, each card whole beside the next, before it goes down into the hand: so many ms, or until a press or a key. `.t-play[data-looks]` until then: there
-   * each card says in words what it does (decided by the coordinator, 29 December 2026), in whatever shape the game's CSS gives it for that time. */
-  looksAtHand?: number;
+  /** The first hand stands in the middle first, large, each card whole beside the next, until a press or a key takes it down into the hand: nobody plays before that. Where each of its cards has been in a
+   * first hand on this browser before, it goes down by itself after 1.2 s. `.t-play[data-looks]` until then: there each card says in words what it does (decided by the coordinator, 29 December 2026), in
+   * whatever shape the game's CSS gives it for that time. Not in a tutorial. */
+  looksAtHand?: true;
   /** So many ms a match begins with something of the game's own, before the first hand leaves its deck, counted from when the board stands (nothing of it is `data-arriving`, nor `data-begins`: it can be seen, and what it begins with waits);
    * a press or a key ends the wait. Together with the deal it is over in about two seconds.
    * With `dealsItself` its own deal is in it: they do not begin, and you are not called, before it is over. */

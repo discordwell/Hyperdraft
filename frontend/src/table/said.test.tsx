@@ -68,6 +68,25 @@ describe('a card', () => {
     expect(read()).toBeNull();
   });
 
+  // 29, Minecraft: the mouse on a card of the first hand opened the note of the mine behind it, over that card.
+  it('behind a first hand that is held up is not told of, also not once the hand is down, before the mouse goes on', async () => {
+    HTMLElement.prototype.animate = (() => ({ currentTime: 0, finish() {}, cancel() {}, finished: Promise.resolve() })) as unknown as typeof HTMLElement.prototype.animate;
+    try {
+      plays({ looksAtHand: true });
+      await sit();
+      await rest(el('imp'), 520, 120);
+      await later(2000);
+      expect([read(), document.querySelector('[data-begin]')]).toEqual([null, expect.anything()]);
+      fireEvent.keyDown(document.body, { key: 'Enter' });
+      await later(2000);
+      expect([read(), document.querySelector('[data-begin]')]).toEqual([null, null]);
+      await rest(el('imp'), 530, 130);
+      expect(says()).toBe('Imp');
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+    }
+  });
+
   // 24: it lay over the middle of the table through the whole of their turn.
   it('that is read closes when their turn begins, and opens again when the mouse goes on', async () => {
     await sit();

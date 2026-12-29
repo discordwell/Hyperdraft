@@ -279,7 +279,7 @@
 .mc-card[data-kind=gear] { --stone: #8492ac; --stone-hi: #d3deec; --stone-lo: #4d5a76; --hole: #5b4a7d; --hole-2: #2c2348; } /* steel, and folk are clay: gold is what can be played now, and nothing else */
 .mc-card[data-kind=event] { --stone: #4fa39a; --stone-hi: #8fdccf; --stone-lo: #2c6a66; --hole: #24565e; --hole-2: #122c36; }
 .mc-card-in { position: relative; width: 100%; height: 100%; padding: 4cqw; background: var(--stone); box-shadow: inset 0 2.5cqw 0 var(--stone-hi), inset 0 -2.5cqw 0 var(--stone-lo), 0 0 0 2px var(--ink); }
-.mc-card-art { position: absolute; inset: 6cqw 6cqw 26cqw; overflow: hidden; background: linear-gradient(var(--hole-2), var(--hole) 70%, var(--hole-2) 70%, var(--hole-2)); }
+.mc-card-art { position: absolute; inset: 6cqw 6cqw 30cqw; overflow: hidden; background: linear-gradient(var(--hole-2), var(--hole) 70%, var(--hole-2) 70%, var(--hole-2)); }
 /* a monster stands before the moon: against the dark it would not be seen */
 .mc-card[data-kind=monster] .mc-card-art { background: linear-gradient(transparent 80%, #241d49 80%),
     linear-gradient(#e9efff, #cfdcfa) calc(50% - var(--covered) / 2) 44% / 46cqw 46cqw no-repeat, linear-gradient(rgb(190 205 255 / .3), rgb(190 205 255 / .3)) calc(50% - var(--covered) / 2) 38% / 64cqw 64cqw no-repeat, linear-gradient(#2e2a6b, #6257a6 80%); }
@@ -287,8 +287,8 @@
 .mc-card-cost { position: absolute; inset: 7.5cqw 0 auto; z-index: 1; display: flex; justify-content: center; font-size: 17cqw; filter: drop-shadow(0 1cqw 0 rgb(20 12 40 / .6)); }
 .mc-card-signs { position: absolute; left: 7.5cqw; top: 27cqw; display: grid; gap: 2cqw; }
 .mc-card-signs .mc-sign { width: 13cqw; height: 13cqw; padding: 1.5cqw; background: var(--ink); color: #ffe27a; }
-.mc-card-name { position: absolute; inset: auto 4cqw 4cqw; display: grid; place-items: center; height: 21cqw; color: var(--name, var(--ink)); font-size: 10.5cqw; line-height: 1.02; text-align: center; text-wrap: balance; }
-.mc-card-plate { position: absolute; left: 5cqw; bottom: 24.5cqw; z-index: 2; display: flex; gap: 1.6cqw; }
+.mc-card-name { position: absolute; inset: auto 4cqw 3.5cqw; display: grid; place-items: center; height: 24cqw; color: var(--name, var(--ink)); font-size: 10.5cqw; line-height: 1.02; text-align: center; text-wrap: balance; }
+.mc-card-plate { position: absolute; left: 5cqw; bottom: 29.5cqw; z-index: 2; display: flex; gap: 1.6cqw; }
 .mc-card .mc-num { height: 18cqw; padding: 0 2.5cqw; font-size: 17cqw; line-height: 18cqw; gap: 1.5cqw; box-shadow: 0 0 0 1.6cqw var(--ink); }
 .mc-card .mc-num .mc-sign { width: 10cqw; height: 10cqw; }
 .mc-card-name[data-long] { font-size: 9cqw; }
@@ -304,7 +304,7 @@
 .mc-card[data-size=tiny] :is(.mc-card-name, .mc-card-signs) { display: none; }
 .mc-back .mc-card-in { padding: 14cqw; background: #2f7fd0; box-shadow: inset 0 2.5cqw 0 #6fb7f0, inset 0 -2.5cqw 0 #1f5a9a, 0 0 0 2px var(--ink); }
 .mc .t-hand-card { border-radius: 0; }
-.mc .t-hand-card[data-can=use]::after { inset: 0; border-radius: 0; box-shadow: inset 0 0 0 4px #ffd45a, inset 0 0 0 5px var(--ink); }
+.mc .t-hand-card[data-can=use]::after { inset: -3px 0 -4px; border-radius: 0; box-shadow: inset 0 0 0 4px #ffd45a, inset 0 0 0 5px var(--ink); } /* over and under the card, not on its name */
 .mc .t-hand-card:not([data-can=use]):not([data-raised]) .mc-card-art { filter: brightness(.82) saturate(.7); }
 /* Over a place it can go to the card stays a card, small and above the pointer: who will stand there is seen at the place itself (`useScene` in World.tsx). It had been
  * made of glass, and neither it nor what lay under it could be read (29 December 2026). */
@@ -441,9 +441,11 @@
   .mc-kind b { display: block; right: 0; bottom: 0; font-size: .88em; }
   .mc-kind[data-short] { margin: 0; }
   .mc-kind[data-short] .mc-bit { filter: brightness(.7) saturate(1.3); }
+  /* a card of theirs that is held up has its name on it (it stood in the small line at the top alone; 29 December 2026) */
+  .mc-card[data-size=large] .mc-card-name { display: grid; font: 600 11.5cqw / .98 var(--t-font); } .mc-card[data-size=large] .mc-card-art { inset: 6cqw 6cqw 30cqw; } .mc-card[data-size=large] .mc-card-plate { bottom: 29.5cqw; }
 }
 /* the light of your turn ends under the names */
-@media (max-width: 699px), (max-height: 500px) { .t-table[data-game=minecraft] .t-turns > [data-side=you] { height: 9px; } }
+.t-table[data-game=minecraft] .t-turns > [data-side=you] { height: 13px; } @media (max-width: 699px), (max-height: 500px) { .t-table[data-game=minecraft] .t-turns > [data-side=you] { height: 9px; } }
 /* On an upright phone a card's name stands at its foot too (the picture alone was to be its name; 29 December 2026) */
 .mc[data-phone] .mc-hand .mc-card .mc-card-art { inset: 6cqw 6cqw 28cqw; } .mc[data-phone] .mc-hand .mc-card .mc-card-plate { bottom: 28cqw; }
 .mc[data-phone] .mc-hand .mc-card .mc-card-name { display: grid; inset: auto calc(var(--covered) + 4cqw) 3.5cqw 3cqw; height: auto; min-height: 23cqw; background: var(--stone); font: 600 clamp(9px, calc((93cqw - var(--covered)) / var(--long) / .6), 13cqw) / .94 var(--t-font); letter-spacing: -.02em; }
@@ -476,7 +478,7 @@
   .mc-hand .mc-card .mc-card-signs { position: absolute; inset: 7cqw 7cqw auto auto; margin: 0; }
   .mc-hand .mc-card .mc-card-plate { left: 4cqw; bottom: 30.5cqw; }
   .mc-hand .mc-card .mc-num { height: 20cqw; padding: 0 2cqw; font-size: 19cqw; line-height: 20cqw; }
-  .mc-hand .mc-card .mc-card-name { display: grid; inset: auto calc(var(--covered) + 4cqw) 3.5cqw 2.5cqw; height: auto; min-height: 26cqw; background: var(--stone); font: 600 clamp(9px, calc((93cqw - var(--covered)) / var(--long) / .6), 13.6cqw) / .94 var(--t-font); letter-spacing: -.02em; }
+  .mc-hand .mc-card .mc-card-name { display: grid; inset: auto calc(var(--covered) + 4.5cqw) 3.5cqw 4.5cqw; height: auto; min-height: 26cqw; background: var(--stone); font: 600 clamp(9px, calc((90.5cqw - var(--covered)) / var(--long) / .57), 13.6cqw) / .94 var(--t-font); letter-spacing: -.02em; }
   .mc-hand .mc-card-name i { display: none; }
   .t-table .t-play[data-holding] .mc-hand .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: none; }
   .t-table .t-play .mc-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x, var(--x)), 0) scale(1.9); }

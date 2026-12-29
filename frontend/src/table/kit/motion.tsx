@@ -9,6 +9,7 @@ import { say } from '../audio';
 import { changeAt, dealsHand, diesByDefault, fatesOf, handOf, zonesOf } from './compare';
 import { thing } from './acting';
 import { ARMOUR, GREAT, LIFE, wholeLife } from '../heard';
+import { knowsHand, lessonAt, markHand } from '../memory';
 import { DRAWN_MS, HOME_MS, drawn, goesDown, heavyOf, laidOut, leavesDeck, type Stands } from './carry';
 import { endOf, middleOf, onward, type Point } from './drift';
 import { beside, flies } from './flies';
@@ -25,6 +26,7 @@ type Snapshot = Map<string, Stood> | null;
 export const still = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const KNOWN_MS = 1200, PATIENT_MS = 3_600_000; // so long a first hand stands to be looked at: of cards one has had there before, and of others, which is until somebody presses
 const GOES_APART = 45; // ms between two cards of a first hand that go down from the middle
 const SEES_MS = 700; // so long one looks at one's first hand before they begin
 const LOOKS = ['position', 'inset', 'display', 'width', 'height', 'margin', 'objectFit', 'objectPosition', 'borderRadius', 'clipPath', 'filter', 'opacity', 'transform', 'zIndex', 'mixBlendMode', 'gridArea', 'flex', 'maskImage'] as const;
@@ -250,15 +252,23 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
         return el && to?.width ? [{ id, el, to }] : [];
       });
       delete table?.dataset.deals;
-      const lie = leavesDeck(cards.length - 1, cards.length) + DRAWN_MS, looks = play.game.looksAtHand && this.props.step?.n === 0 && cards.length > 0 ? this.middleOf(cards, () => table?.setAttribute('data-looks', '')) : null;
+      const lie = leavesDeck(cards.length - 1, cards.length) + DRAWN_MS, looks = play.game.looksAtHand && this.props.step?.n === 0 && cards.length > 0 && !this.isLesson() ? this.middleOf(cards, () => table?.setAttribute('data-looks', '')) : null;
       if (looks) {
-        this.looks = lie + play.game.looksAtHand!;
+        this.looks = lie + (play.table.page?.watch || knowsHand(play.game.id, this.names()) ? KNOWN_MS : PATIENT_MS);
         this.then.looks = setTimeout(this.seen, this.looks);
         PRESSES.forEach((press) => window.addEventListener(press, this.seen, true));
       }
       cards.forEach(({ id, el, to }, i) => this.comesToHand(id, el, to, deckOf(play, 'you.hand'), leavesDeck(i, cards.length), true, undefined, looks ? { ...looks[i], until: this.looks! + i * GOES_APART } : undefined));
       this.then.timer = setTimeout(() => this.deals(null), looks ? this.looks! + cards.length * GOES_APART + HOME_MS : lie + (play.table.page?.turn === 'foe' ? SEES_MS : 0)); // it lies there, and has been seen: they began while the last card was in the air (2026-12-29)
     });
+  }
+
+  private names = (): string[] => handOf(this.props.play.board).map((id) => String(this.props.play.board.cards[id]?.name ?? id));
+
+  /** The tutorial speaks of one card at a time, and shows each where it lies. */
+  private isLesson(): boolean {
+    const { game, table: { page } } = this.props.play, at = lessonAt(game.id);
+    return !!page && !!at && (at === page.id || at === page.run);
   }
 
   /** Between the strip at the head and the hand itself. `shaped`: from then on the cards have the shape in which they are looked at. */
@@ -276,6 +286,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     PRESSES.forEach((press) => window.removeEventListener(press, this.seen, true));
     for (const flies of this.flights.values()) if (Number(flies.currentTime) < this.looks) flies.currentTime = this.looks;
     this.looks = null;
+    markHand(this.props.play.game.id, this.names());
     this.props.play.el('zone:board')?.closest('.t-play')?.removeAttribute('data-looks');
     if (this.dealing !== 'leaves') return;
     clearTimeout(this.then.timer);
