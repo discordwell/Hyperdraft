@@ -5,9 +5,9 @@ import { say } from '../../audio';
 import { COMMON_MS, ENDS_MS, TURNED_MS, growthOf, usedAsItCame } from './arrive';
 import { dealtAgain, striker } from './beat';
 import { calm, calmly, lane, linger } from './aside';
-import { dust } from './Lands';
+import { Shatters, hitBy } from './Breaks';
 import { layers, painted } from './pictures';
-import { END, HAUNT, acted, draw, stageOf, still, strikeOf, type Spot, type Strike } from './strikes';
+import { END, HAUNT, acted, draw, lightOf, stageOf, still, strikeOf, type Spot, type Strike } from './strikes';
 import { Back, COLOURS, CONDITIONS, Coin, ConditionSign, Glyph, WeakSign } from './signs';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
@@ -18,8 +18,6 @@ const LASTS = 1150;
 export const holds = (n: number) => (n >= 150 ? 80 : n > 50 ? 60 : 40);
 /** How hard a blow is, 0 to 1: what it does to the picture goes by this. */
 export const weight = (n: number) => Math.min(1, n / 260);
-/** When what is Knocked Out meets the ground (`pk-fall`, and `fall` in sound.ts). */
-export const FELL_MS = 420;
 const READ = 2600; // cards off the top of your deck, none of which you could take: nothing else shows what they were
 const VOLLEY_MS = 340; // all six of Phantom Dive in the air
 const WARD_MS = 1100; // the shield of the one that lets nothing through
@@ -137,9 +135,6 @@ function useSpot(key: string | undefined): { x: number; y: number; w: number; h:
 
 /** How fast the light of a strike dies away: after 200 ms next to nothing is left. */
 const FADES_MS = 75;
-/** The light a blow of a type throws on a card: mostly the colour of its sign. */
-const LIT: Partial<Record<Type, string>> = { Darkness: '#8a4dff', Colorless: '#ffe9c0', Metal: '#cfe2f5', Fighting: '#ff8a3c' };
-const lightOf = (type: Type = 'Colorless') => LIT[type] ?? COLOURS[type];
 
 /** An attack on its way: the Pokémon's card does what the attack is, and the rest of it is drawn over the table. It hits when `ms` is over. */
 function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number }) {
@@ -347,15 +342,12 @@ function Said({ on, words, way, type, status, aside }: { on?: string; words: str
   );
 }
 
-/** Knocked Out: the card tips over (`pk-fall`) and meets the ground, and only then it says so. */
+/** Knocked Out: the card breaks (Breaks.tsx), and says so when the number of the blow has gone. */
 function Fall({ beat }: { beat: PkBeat }) {
-  const spot = useSpot(`thing:${beat.on}`);
-  const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (spot && box.current && !still()) dust(box.current, { x: spot.x, y: spot.y + spot.h * 0.46 }, spot.w * 1.25, FELL_MS);
-  }, [spot]);
-  if (!spot) return null;
-  return <div ref={box} className="pk-fell"><div className="pk-out" style={{ left: spot.x, top: spot.y }}>KO</div></div>;
+  const { board, table: { beats } } = usePlay<PokemonBoard>();
+  const spot = useSpot(`thing:${beat.on}`), [was] = useState(() => ({ card: board.cards[beat.on!], ...hitBy(beats, beat.on!, board.cards[beat.on!]) })); // the board goes on meanwhile
+  if (!spot || !was.card) return null;
+  return <div className="pk-fell"><Shatters id={beat.on!} card={was.card} type={was.type} lit={was.lit} at={spot} /><div className="pk-out" data-great={(was.card.prizes ?? 1) > 1 ? '' : undefined} style={{ left: spot.x, top: spot.y, '--w': `${spot.w}px` } as CSSProperties}>KO</div></div>;
 }
 
 /** The face of a card that is shown for a moment; what has come of its picture is there at once. */

@@ -95,6 +95,19 @@ it('a strip of a banner says that it is open until they have blocked, and names 
   expect(said('.fi-red')).toMatch(/Hyena takes 6 and Loan Shark takes 3/);
 });
 
+// 29 (2026-12-29): 29 on their banner, an attack of 9, and 21 under it, which "does not add up": their Landlord brings them 3 and their own bill takes 2. The 1 was told
+// nowhere, and the sentence of the 30 that stood there without the attack ended in "after .".
+it('what stands on a banner adds up, also where cards give more than the bill takes', () => {
+  const parts = { bill_takes: [{ why: 'rate', n: 2 }, { why: 'cards', n: -3, cards: [{ name: 'Landlord', n: -3 }] }] }, rich = (capital: number) => ({ ...side(capital, 2), ...parts, capital_after_bill: capital + 1 });
+  const adds = () => { const at = (of: string) => Number(document.querySelectorAll('.fi-banner')[1].querySelector(of)?.textContent?.replace('−', '-') ?? 0); return [at('.fi-capital') + at('.fi-black') + at('.fi-red') + at('.fi-more'), at('.fi-left'), at('.fi-more')]; };
+  const still = render(street({ active: 'you', phase: 'main', you: side(35, 1), foe: rich(29), tape: [], cards: {} }));
+  expect([adds(), said('.fi-left', 'foe')]).toEqual([[30, 30, 1], 'They have 30 once they have gained 1.']);
+  expect(said('.fi-more', 'foe')).toBe('They gain 1 more than they pay. Their next bill takes 2: 1 Debt at Rate 2. Landlord gives 3.');
+  still.unmount();
+  render(street({ active: 'you', phase: 'main', you: side(35, 1), foe: rich(29), tape: [], cards: {}, attack: { line: ['wolf'], blocks: {}, may_block: { wolf: ['snail'] }, as_it_stands: { you: side(35, 1), foe: { ...rich(20), fight_takes: [{ why: 'attack', n: 9 }] }, tape: [], die: [] } } }));
+  expect([adds(), said('.fi-left', 'foe')]).toEqual([[21, 21, 1], 'They have 21 left after the attack and what they gain, if nobody blocks.']);
+});
+
 // 24: the page broke as a match ended: whoever is out has 0, and the rules tell what was wanting.
 it('who would be out is said with how much is wanting, and who is out has an empty banner', () => {
   const bill = struck('main', { fox: [] }, 20);
