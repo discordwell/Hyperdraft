@@ -1,5 +1,7 @@
 {
  "terms": {
+    "comes off": "A hit has used up all its body, and it falls into the yard. A part that is taken into a hand, or goes to another robot, does not come off.",
+    "come off": "A hit has used up all their body, and they fall into the yard. A part that is taken into a hand, or goes to another robot, does not come off.",
   "outermost": "The part that was welded on last. It is hit first.",
   "mounts": "Room for parts on a chassis. Each part takes one, a few big guns take two.",
   "yard": "The strip between the workshops, where everything lies that came off a robot. On your turn you may weld any of it for 1 compute.",

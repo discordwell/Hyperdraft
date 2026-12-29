@@ -48,7 +48,7 @@ export function Ending({ won, words, cause, told, did, story, record, again, dec
   const winner = won === null ? 'none' : (sideOf(board, 'guards') === 'you') === won ? 'guards' : 'thieves';
   const busy = !!(again.props as { busy?: boolean }).busy, went = useRef(false);
   useEffect(() => { // the next match begins behind the same curtain as one from the door
-    if (busy) closeFore();
+    if (busy) closeFore([leader, leaderOf(table.page?.decks.foe.id)]);
     else if (went.current && document.querySelector('.t-end-failed')) openFore();
     else if (went.current) leaveFore();
     went.current = busy;

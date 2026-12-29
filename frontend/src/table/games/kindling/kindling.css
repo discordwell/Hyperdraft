@@ -93,8 +93,12 @@
 .kin-step-in > .t-again-word { display: none; }
 .kin-wants[data-aside] > b { font-size: calc(var(--c) * .58); text-shadow: 0 1px 2px #1b1430, 0 0 5px #1b1430b0, 0 0 14px #1b143099; }
 .kin-wants > small { font: 500 calc(var(--c) * .38)/1 var(--t-font); color: #fff0c8; text-shadow: 0 1px 3px #1b1430cc; }
-.kin-brings { display: flex; align-items: flex-start; gap: calc(var(--c) * .3); --s: calc(var(--c) * 1.02); height: 0; opacity: 0; transition: opacity .15s; }
-.kin-form:is(:hover, [data-aimed], [data-grows]) + .kin-wants .kin-brings { opacity: 1; }
+/* What it would bring, and the word to step in, over its cups: under them they lay on its face (a new player, 2026-12-29). */
+.kin-offer { position: absolute; left: 50%; bottom: calc(100% + 5 * var(--u)); translate: -50% 0; display: flex; align-items: center; justify-content: center; gap: calc(var(--c) * .3); --s: calc(var(--c) * 1.02); }
+.kin-brings { display: contents; }
+.kin-brings > * { opacity: 0; transition: opacity .15s; }
+.kin-offer .kin-verb { order: 1; margin: 0 .4em; } .kin-brings > :last-child { order: 2; }
+.kin-form:is(:hover, [data-aimed], [data-grows]) + .kin-wants .kin-brings > * { opacity: 1; }
 .kin-form[data-can=spot]::after { box-shadow: none; }
 .kin-form:is([data-aimed], [data-grows]) .kin-shade { opacity: 1; filter: drop-shadow(0 0 12px #fff2c0); }
 
@@ -153,7 +157,6 @@
 .kin-ring { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: calc(3 * var(--u)) dashed #a8363c; opacity: .55; pointer-events: none; }
 .kin-ring[data-who=foe] { border-color: #3b5a8c; }
 .kin-ring[data-empty] { opacity: .28; }
-.kin-ring[data-behind] { opacity: 0; transition: opacity .3s; } /* nobody stands in it: whoever is that large stands behind the table */
 .t-place.kin-bench, .t-place.kin-front { position: absolute; pointer-events: none; }
 .kin-bench { transform: translate(-50%, -72%); border-radius: calc(20 * var(--u)); }
 .kin-over-bench { position: absolute; inset: calc(-150 * var(--u)) 0 100%; } /* the candles behind it: between those who sit there a creature has little room to be laid */
@@ -174,8 +177,8 @@
 .kin-spot:not([data-front]) { z-index: 4; }
 .kin .t-thing.kin-being { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); }
 .kin-being::after { display: none; }
-/* The table's edge, for whoever stands behind it: it does not move with them. */
-.kin-behind { --hop: -7%; position: absolute; left: 0; top: 0; width: 100%; clip-path: inset(-200% -400% 0 -400%); }
+
+.kin-being[data-size=vast][data-front] { --hop: -5%; }
 .kin-body { position: absolute; left: 0; width: 100%; display: block; transform-origin: 50% 100%; }
 .kin-paper { position: absolute; inset: 0; animation: kin-breath 4s steps(5) infinite; transform-origin: 50% 100%; }
 /* What only stands still may have a filter or a blend: a thing that moves is drawn anew for every picture. */
@@ -186,15 +189,11 @@
 .kin-paper[data-turned] { scale: -1 1; }
 @keyframes kin-breath { 50% { transform: scale(1.012, .988); } }
 .kin-paper :is(img, canvas) { display: block; width: 100%; height: 100%; }
+.kin img[data-lost] { visibility: hidden; }
 .kin-paper i { position: absolute; inset: 0; mix-blend-mode: soft-light; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; background: radial-gradient(90% 46% at 50% 104%, var(--lit), transparent), linear-gradient(to right, #ffe7a8c0, #ffe7a800 46%, #1c2c5a66); }
 .kin-being[data-who=foe] .kin-paper:not([data-turned]) i, .kin-being[data-who=you] .kin-paper[data-turned] i { background: radial-gradient(90% 46% at 50% 104%, var(--lit), transparent), linear-gradient(to left, #ffe7a8c0, #ffe7a800 46%, #1c2c5a66); }
 .kin-foot { position: absolute; left: 7%; right: 7%; bottom: 0; height: calc(26 * var(--u)); transform: translateY(50%); border-radius: 50%; background: radial-gradient(closest-side, #2a2742b0, #2a274255 55%, #2a274200); }
-.kin-being[data-size=vast][data-front] .kin-foot { left: 3%; right: 3%; bottom: auto; top: calc(var(--h) * .9); height: calc(34 * var(--u)); transform: none; border-radius: 0; background: radial-gradient(50% 100% at 50% 0, #2a2742a6, #2a274247 50%, #2a274200); }
-.kin-behind .kin-paper.kin-paper i { background: linear-gradient(to top, #0d0a26 10%, #0d0a2600 40%), linear-gradient(to right, #ffe7a8c0, #ffe7a800 46%, #1c2c5a66); }
-/* The hem of the cloth goes before them, and what goes down behind it goes into the dark: their paper ended in a bright straight line, as if it were cut off (a new player, 2026-12-29). */
-.kin-behind .kin-paper .kin-sinks.kin-sinks { mix-blend-mode: normal; background: linear-gradient(to top, #15112cf2 10%, #15112ca6 15%, #15112c40 23%, #15112c00 33%); }
-.kin-hem { position: absolute; left: -5%; right: -5%; top: calc(var(--h) * .9 - 5 * var(--u)); height: calc(15 * var(--u)); pointer-events: none; background: linear-gradient(#fff4de, #ead9c8 26%, #b7a7a9 64%, #8f839a00);
-  -webkit-mask-image: linear-gradient(to right, #0000, #000 9%, #000 91%, #0000); mask-image: linear-gradient(to right, #0000, #000 9%, #000 91%, #0000); }
+
 .kin-looms { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); background: color-mix(in srgb, var(--tint) 78%, #2c2450); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; opacity: .62; animation: kin-sway 2.4s infinite; pointer-events: none; }
 .kin-looms[data-turned] { transform: translateX(-50%) scaleX(-1); }
 .kin-being[data-can=use] .kin-cut { filter: drop-shadow(0 0 calc(7 * var(--u)) #fff3c4d9); }
@@ -248,6 +247,7 @@
 .kin-seal-cost svg { display: block; width: 1em; height: 1em; }
 .kin-seal-candle { width: .3em; height: .9em; border-radius: .08em; background: linear-gradient(#ffb42a 0 30%, #fbf1d9 30%); }
 .t-play[data-holding] :is(.kin-power, .kin-reach) { visibility: hidden; } /* the seal hangs there now */
+.kin-lets { position: absolute; left: 0; top: 0; z-index: 25; pointer-events: none; }
 button.kin-verb { position: relative; border: 0; cursor: pointer; pointer-events: auto; animation: kin-comes .12s both; }
 button.kin-verb::before { content: ''; position: absolute; inset: -12px -14px; } /* a finger's room */
 button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
@@ -265,6 +265,10 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 .kin-at[data-came] .kin-num > b { animation: t-counts .22s; }
 .kin-being[data-falls] .kin-heart > svg { filter: grayscale(.8) brightness(.7); }
 .kin-blow { position: absolute; left: 50%; top: 12%; width: var(--s); height: var(--s); transform: translate(-50%, -50%); z-index: 4; }
+.kin-blows { position: absolute; left: 50%; top: 12%; translate: -50% -50%; z-index: 4; display: flex; gap: calc(6 * var(--u)); }
+.kin-blows > .kin-blow { position: relative; left: 0; top: 0; transform: none; }
+.kin-blow em { position: absolute; right: -4%; bottom: -4%; padding: .12em; border-radius: .3em; background: #221c32; color: #fbf1d9; font-size: calc(var(--s) * .26); }
+.kin-blow em svg { display: block; width: 1em; height: 1em; }
 .kin-blow .kin-burst { position: absolute; inset: 0; width: 100%; height: 100%; animation: kin-turn 9s linear infinite; }
 .kin-blow b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--s) * .44)/1 var(--t-display); color: #a92a3b; }
 @keyframes kin-turn { to { rotate: 360deg; } }
@@ -527,12 +531,12 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 /* ---- a match ends: a breath, then whoever lost falls flat on the cloth, and the light is all on the other side */
 .kin[data-won=you] .kin-spot:has([data-who=foe]) .kin-body, .kin[data-won=foe] .kin-spot:has([data-who=you]) .kin-body { animation: kin-topples .5s var(--late, .5s) both; }
 .kin-spot[data-front] { --late: .38s; }
-.kin[data-won] .kin-spot .kin-behind .kin-body { animation-name: kin-topples-behind; }
+
 /* With it goes all that told of it: hearts and paws stood over an empty bench, and a shadow of nobody (2026-12-27). */
-.kin[data-won=you] .kin-being[data-who=foe] > :not(.kin-body, .kin-behind), .kin[data-won=foe] .kin-being[data-who=you] > :not(.kin-body, .kin-behind) { opacity: 0; transition: opacity .3s .5s; }
+.kin[data-won=you] .kin-being[data-who=foe] > :not(.kin-body), .kin[data-won=foe] .kin-being[data-who=you] > :not(.kin-body) { opacity: 0; transition: opacity .3s .5s; }
 /* They lie there as cut paper lies on a cloth one looks down on (the rings say how steeply): flatter, they were a ragged black line (a new player, 2026-12-29). */
 @keyframes kin-topples { 0% { transform: perspective(1100px) rotateX(0); animation-timing-function: cubic-bezier(.3, 0, .5, 1); } 22% { transform: perspective(1100px) rotateX(-7deg); animation-timing-function: cubic-bezier(.6, 0, .95, .6); } 74% { transform: perspective(1100px) rotateX(77deg); animation-timing-function: ease-out; } 86% { transform: perspective(1100px) rotateX(66deg); } 100% { transform: perspective(1100px) rotateX(71deg); } }
-@keyframes kin-topples-behind { 0% { transform: perspective(1100px) rotateX(0); animation-timing-function: cubic-bezier(.3, 0, .5, 1); } 22% { transform: perspective(1100px) rotateX(-7deg); animation-timing-function: cubic-bezier(.6, 0, .95, .6); } 74% { transform: perspective(1100px) rotateX(86deg); animation-timing-function: ease-out; } 86% { transform: perspective(1100px) rotateX(80deg); } 99% { opacity: 1; } 100% { transform: perspective(1100px) rotateX(87deg); opacity: 0; } }
+
 .kin[data-won=you] .kin-form[data-who=foe], .kin[data-won=foe] .kin-form[data-who=you], .kin[data-won] .kin-wants { opacity: 0; animation: none; transition: opacity .7s .3s; }
 .kin[data-won=you] .kin-spot[data-front]:has([data-who=you]) .kin-body, .kin[data-won=foe] .kin-spot[data-front]:has([data-who=foe]) .kin-body { animation: kin-cheers .46s .75s 2 both, kin-cheers .5s 2.3s 3; }
 /* And as the lanterns light, all that side is glad: one after another, the small ones oftener (2026-12-29). */

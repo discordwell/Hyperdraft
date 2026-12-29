@@ -3,10 +3,12 @@ import { defineGame, type FaceProps } from '../../module';
 import { Table } from './Board';
 import { LOOT } from './House';
 import { Ending } from './Ending';
+import { hangFore } from './fore';
 import { Back, Face } from './Face';
 import { DeckPicture, DoorPicture, paintsFront } from './Front';
 import { BreakScreen, HouseScreen } from './Screens';
 import { Story } from './Story';
+import { TurnSign } from './Turn';
 import { Curtained } from './Suspects';
 import { beat, goesOn, lands, leaves } from './sent-ways';
 import { TERMS, aboutCard, cause, headOf, tell } from './words';
@@ -19,6 +21,8 @@ import './scp.css';
 import './door.css';
 import './read.css';
 import './lesson.css';
+
+if (typeof window !== 'undefined' && /^\/play\//.test(window.location.pathname) && performance.now() < 8000) hangFore(); // it is this page that was opened, and not one that was turned to
 
 const Credit = () => (
   <>
@@ -49,6 +53,7 @@ export default defineGame<Scp>({
   Board: Table,
   Face: (p) => (p.size === 'large' && p.card?.hidden && p.card.laid ? <Curtained id={p.id} /> : p.card ? <Face {...p} /> : <Turned size={p.size} />),
   Story,
+  TurnSign,
   Ending,
   Picture: DoorPicture,
   paints: paintsFront,
