@@ -7,6 +7,7 @@ import type { Met, Offer, Pool, Seen } from "../../../packages/count/src/pools.t
 import { CARD, RARITIES } from "../../../packages/count/src/pools.ts";
 import type { How, OwnPools, Walk } from "../../../packages/count/src/walks.ts";
 import { book, game, tongue } from "../content/index.ts";
+import { rests } from "../content/parts/found.ts";
 import { loose } from "../rules/dice.ts";
 import type { FightDoor, FightSetup } from "../rules/fight-door.ts";
 import { runOf } from "../rules/run.ts";
@@ -93,7 +94,7 @@ function walk(how: How): Walk {
     return { seed, whole: end === "won", end, offers, met, stops, deck: { first, last: s.deck.length, better: s.deck.filter((c) => c.level > 0).length } };
   };
   const pools: Pool[] = [
-    ...RARITIES.map((r) => ({ what: CARD, group: r, ids: all(book.cards, (c) => c.rarity === r && c.family !== "start") })),
+    ...RARITIES.map((r) => ({ what: CARD, group: r, ids: all(book.cards, (c, id) => c.rarity === r && c.family !== "start" && !rests(id)) })),
     { what: PERSON, group: "", ids: Object.keys(book.people) }, { what: ARM, group: "", ids: all(book.arms, (_, id) => id !== "plain") },
   ];
   return {
