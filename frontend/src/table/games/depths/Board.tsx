@@ -254,10 +254,10 @@ function beside(stage: Stage, lie: Map<string, Box>, m: Metrics, a: XY, b: XY, a
   const box = { w: s * 3.1, h: s * 1.35 };
   const taken = plates(stage, lie);
   taken.push({ ...a, w: s * 1.7, h: s * 1.7 }, { ...b, w: s * 1.3, h: s * 1.3 }); // the torpedo itself, and where it strikes
-  const spots = along.flatMap((t) => [[0, -0.8], [0, 0.9], [0, -1.7], [0, 1.8], [-2.2, 0], [2.2, 0]].map(([x, y]) => ({
+  const spots = along.flatMap((t) => [[0, -0.8], [0, 0.9], [0, -1.7], [0, 1.8], [-2.2, 0], [2.2, 0], [2.2, -1.5], [2.2, 1.5]].map(([x, y]) => ({
     x: clamp(mix(a.x, b.x, t) + x * s, box.w / 2 + 4, m.W - box.w / 2 - 4), y: clamp(mix(a.y, b.y, t) + y * s, m.phone ? m.water + box.h * 0.4 : m.water - s, m.hand - box.h / 2), // on a phone the sky is full of what they have
   })));
-  const cost = (p: XY, i: number) => taken.reduce((n, o) => n + covers({ ...p, ...box }, o), 0) + i * s * 6 - (i === was.current ? s * s * 0.3 : 0); // it stays where it is while that is nearly as good
+  const cost = (p: XY, i: number) => taken.reduce((n, o) => n + covers({ ...p, ...box }, o), 0) + i * s - (i === was.current ? s * s * 0.3 : 0); // it stays where it is while that is nearly as good
   was.current = spots.reduce((best, p, i) => (cost(p, i) < cost(spots[best], best) ? i : best), 0);
   return spots[was.current];
 }
