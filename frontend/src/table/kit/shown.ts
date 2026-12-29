@@ -21,10 +21,13 @@ export interface From {
   seen?: boolean;
 }
 
-/** Where the card lies that is about to be held up. `w`: how wide it will be. `to`: where it is once it has been: one of yours that goes into the hand and is nowhere to be seen was in the deck. */
-export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: string, by: 'you' | 'foe', w: number, to?: string): From {
+/** Where the card lies that is about to be held up. `w`: how wide it will be. `to`: where it is once it has been: one of yours that goes into the hand and is nowhere to be seen was in the deck.
+ * `out`: the beat that shows it says itself out of what it comes (`Beat.drawn_from`). */
+export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: string, by: 'you' | 'foe', w: number, to?: string, out?: string): From {
   const seen = (r: DOMRect | undefined): r is DOMRect => !!r?.width;
   const middle = (r: DOMRect, size: number, hidden: boolean): From => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: size, hidden });
+  const said = out === undefined ? undefined : play.el(out)?.getBoundingClientRect();
+  if (seen(said)) return { ...middle(said, Math.min(said.width, said.height * 0.72), true), seen: true };
   const letGo = play.landed.current;
   if (letGo?.id === id && seen(letGo.rect)) return { ...middle(letGo.rect, letGo.rect.width, !!letGo.hidden), ...(letGo.hidden && { seen: true }) };
   const lies = play.el(thing(id))?.getBoundingClientRect();
