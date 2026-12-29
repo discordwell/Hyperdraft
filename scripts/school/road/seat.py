@@ -22,6 +22,9 @@ from pydantic import Field
 folder, k, way = Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 run = road.open_run(folder.parent.name)[1]
 learner = int(folder.name.rpartition("-")[2])
+chair = road.sat_down(folder)
+if chair is None:
+    sys.exit("somebody sits there")
 server = MCPServer("road")
 Acts = Annotated[str, Field(description="One act, or several in order with ; between them, each in the words of the list of actions, as in: play Plate #7; play Cut #3 -> Lousy Watchman 1; end turn")]
 

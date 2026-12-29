@@ -95,16 +95,17 @@ export function quick(s: State, beam = 4, nodes = 30): Key[] {
   return best.stop > 0 ? keys.slice(0, best.stop) : best.won === true ? keys : [...keys, "endTurn:"];
 }
 
-/** A fight that takes longer than this many turns is given up as lost: a few can go on for ever. */
-const LONG = 40;
+/** A fight can go on for ever: Loy climbs into every shell she leaves, and she grows by each. One that has taken so many turns, or so many acts since it was played on, is given up, and counts as lost. */
+const LONG = 40, ACTS = 200;
 export const endless = (s: State): boolean => fighting(s) && s.screen.enc.turn > LONG;
 
-/** Plays the fight on to its end, first by `line`. */
-export function fought(s: State, line: readonly Key[] = []): State {
+type Thinks = (s: State) => Key[];
+/** Plays the fight on to its end, first by `line`. A fight given up comes back as it stands. */
+export function fought(s: State, line: readonly Key[] = [], think: Thinks = quick): State {
   let left = [...line];
-  while (fighting(s) && !endless(s)) {
+  for (let acts = 0; fighting(s) && !endless(s) && acts < ACTS; acts++) {
     let key = left.shift();
-    if (key === undefined || legalAction(game, s, key) === null) { left = quick(s); key = left.shift()!; }
+    if (key === undefined || legalAction(game, s, key) === null) { left = think(s); key = left.shift()!; }
     s = act(s, key);
   }
   return s;
@@ -114,9 +115,12 @@ export function fought(s: State, line: readonly Key[] = []): State {
 export const wise = (s: State): Key => knows(game, s, observe(game, s), PLAIN);
 export type Road = (s: State) => Key;
 
-/** Plays on, fights by the quick player and the road by `road`, until `stop` or the end of the run. */
-export function goOn(s: State, stop: (s: State) => boolean = over, road: Road = wise): State {
-  while (!over(s) && !endless(s) && !stop(s)) s = fighting(s) ? fought(s) : act(s, road(s));
+/** Plays on, fights by the quick player and the road by `road`, until `stop` or the end of the run, or in a fight that is given up. */
+export function goOn(s: State, stop: (s: State) => boolean = over, road: Road = wise, think: Thinks = quick): State {
+  while (!over(s) && !stop(s)) {
+    if (!fighting(s)) s = act(s, road(s));
+    else if (fighting((s = fought(s, [], think)))) break;
+  }
   return s;
 }
 

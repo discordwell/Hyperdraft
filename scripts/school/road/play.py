@@ -54,7 +54,7 @@ def the_order(run: road.Run, way: str, folder: Path, k: int) -> str:
         page = the_page(way, folder, k).strip()
         return LATE.format(name=name, page=f"\n\n{page}\n" if k > 1 else "")
     sits = f"You begin a run of a card game called {name}. " + ("You have never played it." if k == 1 or way == "none" else f"It is your run number {k}.")
-    return ORDER.format(sits=sits, rules=road.the_rules(run.game), page=the_page(way, folder, k), begun="You were called away in the middle of the run: it has waited for you. " if (folder / f"{k}.sat.json").exists() else "")
+    return ORDER.format(sits=sits, rules=road.the_rules(run.game), page=the_page(way, folder, k), begun="You were called away in the middle of the run: it has waited for you. " if road.kept(folder, k)["keys"] else "")
 
 
 def learn(run: road.Run, way: str, n: int, runs: int, folder: Path) -> None:
@@ -69,8 +69,12 @@ def learn(run: road.Run, way: str, n: int, runs: int, folder: Path) -> None:
             if sum(not s["broke"] for s in sat) >= SITTINGS:
                 table.say(f"{folder.name}: run {k} is not finished after {SITTINGS} sittings; it stops here")
                 return
-            late = ["late"] if over() else []
-            sat.append(table.seated(the_order(run, way, folder, k), [str(folder), str(k), way, *late], run.model, run.effort, folder / f"{k}.said{len(sat) + 1}.jsonl"))
+            if (chair := road.sat_down(folder)) is None:  # one left over from a command that was broken off: it plays on, and this one after it
+                time.sleep(20)
+                continue
+            chair.close()
+            late, sitting = ["late"] if over() else [], len(list(folder.glob(f"{k}.said*.jsonl"))) + 1
+            sat.append(table.seated(the_order(run, way, folder, k), [str(folder), str(k), way, *late], run.model, run.effort, folder / f"{k}.said{sitting}.jsonl"))
             school.write(folder / f"{k}.sat.json", json.dumps(sat))
             broke = broke + 1 if sat[-1]["broke"] else 0
             if broke:  # the way to the models, most likely: it has tried for long itself

@@ -86,8 +86,8 @@ const sameness = (s: State, line: readonly Key[]): string => line.map((k) => { c
 export function worth({ at, what }: Decision, line: readonly Key[], n: number): readonly [number, number] {
   let s = dealt(at, n);
   s = what === "fight" ? fought(s, line) : line.reduce(act, s);
-  s = goOn(s, onTheMap);
-  return endless(s) ? [0, 0] : judge(s);
+  if (!fighting(s) || what !== "fight") s = goOn(s, onTheMap);
+  return fighting(s) ? [0, 0] : judge(s);
 }
 
 type Tried = { line: Key[]; got: (readonly [number, number])[] };

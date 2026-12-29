@@ -10,13 +10,14 @@ where its folder yard/ is (``~/yard/yard`` without it).
 """
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import subprocess
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import IO, Any, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import run as school  # noqa: E402
@@ -82,6 +83,17 @@ def keep(folder: Path, run: Run, learner: int, k: int) -> dict[str, Any]:
 
 def kept(folder: Path, k: int) -> Optional[dict[str, Any]]:
     return school.read(folder / f"{k}.json")
+
+
+def sat_down(folder: Path) -> Optional[IO[str]]:
+    """The learner's chair, held as long as the file that comes back is open; None while somebody sits there. Whoever breaks off ``play.py`` leaves the model it started playing."""
+    chair = open(folder / "chair", "w")
+    try:
+        fcntl.flock(chair, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        chair.close()
+        return None
+    return chair
 
 
 def as_it_went(folder: Path, k: int) -> str:

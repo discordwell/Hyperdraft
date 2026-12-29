@@ -13,20 +13,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lots } from "./gather.ts";
 import { HOME, decisions, mean, read } from "./measure.ts";
-import type { Measured, Played } from "./measure.ts";
-import { act, dealt, endless, fighting, legal, over, quick, wise, won } from "./yard.ts";
+import type { Decision, Measured, Played } from "./measure.ts";
+import { act, dealt, fighting, fought, goOn, over, quick, wise, won } from "./yard.ts";
 import type { Key, State } from "./yard.ts";
 
 /** Whether the run is won after `line`, in deal `n`. */
-function toTheEnd(at: State, line: readonly Key[], n: number): number {
-  let s = dealt(at, n), left = [...line];
-  while (!over(s) && !endless(s)) {
-    if (left.length === 0) left = fighting(s) ? quick(s, 8, 60) : [wise(s)];
-    const key = left.shift()!;
-    if (!legal(s).includes(key)) { left = []; continue; }
-    s = act(s, key);
-  }
-  return Number(won(s));
+function toTheEnd({ at, what }: Decision, line: readonly Key[], n: number): number {
+  const think = (s: State) => quick(s, 8, 60), s = dealt(at, n), next = what === "fight" ? fought(s, line, think) : line.reduce(act, s);
+  return Number(won(what === "fight" && fighting(next) ? next : goOn(next, over, wise, think)));
 }
 
 type Job = { file: string; i: number; what: string; said: number; line: Key[] };
@@ -50,7 +44,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const [n, j] of all.entries()) {
       if (n % of !== k || done.has(`${j.file} ${j.i}`)) continue;
       const d = decisions(read<Played>(join(HOME, "bots", j.file))).all[j.i]!;
-      const real = mean(Array.from({ length: many }, (_, n) => toTheEnd(d.at, j.line, 5000 + n) - toTheEnd(d.at, d.line, 5000 + n)));
+      const real = mean(Array.from({ length: many }, (_, n) => toTheEnd(d, j.line, 5000 + n) - toTheEnd(d, d.line, 5000 + n)));
       appendFileSync(out, `${JSON.stringify({ ...j, real: 100 * real, runs: many } satisfies Proved)}\n`);
     }
   } else {
