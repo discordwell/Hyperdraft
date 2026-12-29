@@ -15,8 +15,6 @@ import type { CensusChunk, CensusJob } from "./census.ts";
 import { censusJob } from "./census.ts";
 import type { BoardRead, BossJob } from "./boss.ts";
 import { bossJob } from "./boss.ts";
-import type { SeenJob, SeenRun } from "./pool-seen.ts";
-import { seenJob } from "./pool-seen.ts";
 import type { CauseJob } from "./cause-job.ts";
 import { causeJob } from "./cause-job.ts";
 
@@ -26,7 +24,6 @@ export type JobMap = {
   regret: [RegretJob, RegretRow[]];
   census: [CensusJob, CensusChunk];
   boss: [BossJob, BoardRead[]];
-  seen: [SeenJob, SeenRun[]];
   cause: [CauseJob, CensusChunk];
 };
 export type JobKind = keyof JobMap;
@@ -73,8 +70,6 @@ export function runJob(job: Job): Promise<unknown> {
       return censusJob(job.input);
     case "boss":
       return bossJob(job.input);
-    case "seen":
-      return seenJob(job.input);
     case "cause":
       return causeJob(job.input);
   }

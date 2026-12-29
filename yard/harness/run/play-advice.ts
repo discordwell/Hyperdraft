@@ -88,7 +88,7 @@ function seenLine(id: string, m: PoolSeenMeasured, judge: Pick<typeof import("..
   );
   const again = judge.sameAgain(m, LIMITS["pool.same-again-share"].value).map((x) => `a run is shown the same ${what(x.kind, x.group)}s again and again: ${x.reading.distinct.toFixed(1)} different where an even draw shows ${x.even.toFixed(1)}`);
   const said = [...counted, ...again];
-  return said.length === 0 ? null : `a player can count on what a run shows: ${said.join("; ")}. The whole table: pnpm discover:pool-seen --game ${id}`;
+  return said.length === 0 ? null : `a player can count on what a run shows: ${said.join("; ")}. The whole table: pnpm yard pools --game ${id}`;
 }
 
 type Given = { readonly playsOf: { readonly id: string; readonly ref: GameRef; readonly thread: "offers" | "boss" | "wait" } };

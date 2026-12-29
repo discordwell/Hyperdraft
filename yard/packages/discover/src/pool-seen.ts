@@ -17,9 +17,8 @@
 
 import type { CardDef, CardOffer, Game, GameState } from "@yard/core";
 import { cardsBeside, cardsForSale, cardsTaken, cloneState, createLog, facesTaken, finishEndedEncounters, foundTier, legalAction, legalActions, newRun, observe, seed as seedOf, step } from "@yard/core";
-import type { Bot, BotSpec, GameRef } from "@yard/sim";
+import type { Bot } from "@yard/sim";
 import { flat, makeBot, publicModel, rand } from "@yard/sim";
-import { loadGame } from "./game.ts";
 
 /** The health a carried player holds in a fight on top of its own. */
 const BIG = 1_000_000;
@@ -31,16 +30,6 @@ export type Rarity = (typeof RARITIES)[number];
 /** Relic kinds as the reference counts them: a boss's relics, and every other. */
 export const RELIC_KINDS = ["other", "boss"] as const;
 export type RelicKind = (typeof RELIC_KINDS)[number];
-
-export type SeenJob = {
-  readonly game: GameRef;
-  readonly bot: BotSpec;
-  readonly difficulty: "hard" | "regular";
-  readonly seeds: readonly number[];
-  /** The share of its top a carried player comes back at; 0 plays the game as it is (a run ends where the player dies). */
-  readonly floor: number;
-  readonly fightTurns: number;
-};
 
 /** One offer: its act, its source, the ids it showed and those that were taken. */
 export type SeenOffer = { readonly a: number; readonly s: string; readonly ids: readonly string[]; readonly took?: readonly string[] };
@@ -67,20 +56,21 @@ export type SeenRun = {
   readonly closed: number;
 };
 
-const games = new Map<string, Game>();
-const bots = new Map<string, Bot>();
-
-/**
- * Plays one run carried whole, and returns every offer it showed. With `fightTurns` at 0 each fight is closed as won as it
- * starts, which is many times quicker; `onFight` is then handed each as it starts, with the deck the run brought to it.
- */
-export type SeenHow = Pick<SeenJob, "difficulty" | "floor" | "fightTurns"> & {
+export type SeenHow = {
+  readonly difficulty: "hard" | "regular";
+  /** The share of its top a carried player comes back at; 0 plays the game as it is (a run ends where the player dies). */
+  readonly floor: number;
+  readonly fightTurns: number;
   readonly onFight?: (start: GameState) => void;
   /** What a fight that is closed at once takes, as a share of full health by its rank; absent, nothing. */
   readonly takes?: Readonly<Record<string, number>>;
   /** On the map any way is as likely as another, and the player is not asked. */
   readonly anyWay?: true;
 };
+/**
+ * Plays one run carried whole, and returns every offer it showed. With `fightTurns` at 0 each fight is closed as won as it
+ * starts, which is many times quicker; `onFight` is then handed each as it starts, with the deck the run brought to it.
+ */
 export function playSeenRun(game: Game, bot: Bot, job: SeenHow, s: number): SeenRun {
   const content = game.content;
   const lastAct = Math.max(...content.acts.map((x) => x.act));
@@ -229,17 +219,6 @@ export function playSeenRun(game: Game, bot: Bot, job: SeenHow, s: number): Seen
   met.push(...(asked.length > 0 ? asked.map((id): SeenMet => ({ a: 1, what: "event", id })) : choices));
   const last = Object.values(state.run.deck);
   return { seed: s, result, act: state.run.act, cards, relics, took, met, given, deck: { first, last: last.length, better: last.filter((c) => c.tier > foundTier(game)).length }, stops, revived, closed };
-}
-
-/** A worker's chunk: the job's seeds, each a whole run. */
-export async function seenJob(job: SeenJob): Promise<SeenRun[]> {
-  const key = `${job.game.module}#${job.game.export}#${job.game.tuning ?? ""}`;
-  let game = games.get(key);
-  if (game === undefined) games.set(key, (game = await loadGame(job.game)));
-  const bk = `${key}|${JSON.stringify(job.bot)}`;
-  let bot = bots.get(bk);
-  if (bot === undefined) bots.set(bk, (bot = makeBot(game, job.bot)));
-  return job.seeds.map((s) => playSeenRun(game!, bot!, job, s));
 }
 
 // ---- reading -------------------------------------------------------------------------------------------------------
