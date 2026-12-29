@@ -128,8 +128,7 @@ function useCamera(own: RefObject<HTMLElement | null>, s: Site, run: Run | null,
     been.current = inside;
     if (!run || lookingBack) return;
     const [house, hall, world] = ['.scp-dive', '.scp-hall', '.scp-world'].map((of) => own.current!.querySelector(of));
-    const moved = travel(wayIn(s, placeNumber(run.place)), s, { left: house, frames: [hall, world], back: !inside });
-    return () => moved.forEach((a) => a.cancel());
+    return travel(wayIn(s, placeNumber(run.place)), s, { left: house, frames: [hall, world], back: !inside });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inside, there]);
 }

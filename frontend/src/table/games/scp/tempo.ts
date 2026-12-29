@@ -16,6 +16,10 @@ export const givesTo = (act: string | undefined): [ms: number, weight: number] =
 /** A door that slams meets its other half after this long. */
 export const SLAM_MS = 190;
 
+/** The bolts of a door that has them (`fronts/`): each `goes` its way, the next `each` later; before the leaves part, or `after` they have met. `lock`: the padlock springs so long before
+ *  that. A door one only walks through `opens` when they are back. The style sheet has the same as `--bolt-…`. */
+export const BOLTS = { goes: 90, each: 85, after: 20, lock: 330, opens: 250 } as const;
+
 /** The halves of a wrecked door lie on the floor so long after they begin to fall, one after the other (`scp-topples`; `wreck` in `sound.ts`). */
 export const LIE_MS = [260, 420] as const;
 
