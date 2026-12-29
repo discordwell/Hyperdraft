@@ -9,6 +9,7 @@ import { Blasts, HELD_S, bubble, readyBlasts } from './blast';
 import { Shoal } from './shoal';
 import torpedoUrl from '../paint/torpedo.webp?url';
 import { Dresses, SOFT, picture, type Hull } from './hulls';
+import { LOWEST } from './crowd';
 import { LIFTED, ON_ITS_WAY, PENNANTS, lightEdge, type Berth, type Metrics } from './layout';
 import { clamp, mix, rng, smooth, type XY } from './maths';
 import { foamStrip, gloomShape, grainOf, inkBlot, seaOf, shaftsOf, type Shaft } from './paint';
@@ -81,6 +82,8 @@ export interface View {
   flares: number[];
   /** It is my turn: the light in the water stands higher. */
   mine: boolean;
+  /** I am asked whether one of mine takes the torpedo that hangs in the water. */
+  asks: boolean;
   pointer: { readonly current: { x: number; y: number } };
 }
 
@@ -125,6 +128,8 @@ interface Body {
   vents: number;
   /** Their card has become it, and it has not reached the water yet. */
   falls: boolean;
+  /** Its card is still on the way to the water: there is nothing of it to be seen. */
+  comes: boolean;
   /** Where it was last bound for. */
   goal: (XY & { depth: number }) | null;
   /** Its tube has been open for so many seconds: it is about to fire. */
@@ -136,6 +141,9 @@ interface Body {
   moors: number | null;
   /** A Flagship shows on herself how she stands. */
   harm: Harm;
+  /** Where the last blow struck her, from her middle, and when: there its number stands, and until it has been read nobody lies over her. */
+  wound: number;
+  struck: number;
 }
 
 /** What comes of a shot when it gets there. */
@@ -150,7 +158,7 @@ export interface Blow {
 }
 /** Something is heard, now or `after` seconds; `pan` -1 at the left edge, 1 at the right. */
 /** What the water lets be heard by itself, on the picture where it happens (`sound.ts` has them all). */
-export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'throws' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'ping' | 'echo' | 'takes' | 'play' | 'hushes' | 'pulls';
+export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'throws' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'plunges' | 'ping' | 'echo' | 'takes' | 'play' | 'hushes' | 'pulls';
 /** So much has just been taken from a boat (below 0), or mended on it, by the blow that lands in this picture. */
 export type Tells = (id: string, by: number, sofar?: number) => void;
 export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: number }) => void;
@@ -158,8 +166,8 @@ export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: num
 /** What a card does to its targets when it is not a torpedo from a tube. */
 export type How = 'charges' | 'heavy' | 'dive' | 'volley' | 'pressure';
 
-/** Where a card goes to do its work: into a boat, into the water over all of them, or into something that stands beside it. */
-export type Into = 'hull' | 'bow' | 'over' | 'sun' | 'rack' | 'orders';
+/** Where a card goes to do its work: into a boat, into the water over all of them, or into something that stands beside it; or into the sea, and it is a boat from there on. */
+export type Into = 'hull' | 'bow' | 'over' | 'sun' | 'rack' | 'orders' | 'sea';
 /** A card on its way there. `card`: what is seen of it, `w` wide and drawn `grown` as large, from `at` on; null where nothing is to move. */
 export interface Errand {
   who: Who;
@@ -241,6 +249,8 @@ const PALL = 0.75;
 /** A mine's chain has run out after so many seconds, and she hangs still after so many. */
 const CHAIN = 0.7;
 const MOORED = 3.4;
+/** Whoever is struck lies before all others for so long. */
+const STRUCK = 0.9;
 /** For so long a boat's lamps blink when it passes an order on. */
 const SIGNALS = 0.6;
 /** Where the water carries an element's top left corner. Of what hangs on it, from `left` on and down to `foot`, nothing comes into the
@@ -373,6 +383,12 @@ export class Stage {
       const x = this.amid(o.who).x;
       if (!this.still) this.pall = { who: o.who, from: x, t: 0 };
       this.say('hushes', { pan: this.pan(x), gain: o.who === 'you' ? 0 : -3 });
+    } else if (o.into === 'sea') {
+      if (b?.comes) {
+        Object.assign(b, { comes: false, falls: true, born: 0.6, vy: 260 * (this.view!.m.phone ? 0.6 : 1) });
+        this.splash(b.x, this.view!.m.water, 0.35);
+      }
+      this.say('plunges', { pan: this.pan(b?.x ?? this.amid('foe').x) });
     } else if (o.who === 'you') this.say('play', {});
     o.there?.();
     this.rests = false;
@@ -398,10 +414,10 @@ export class Stage {
     const o = this.errand, m = this.view?.m;
     if (!o?.card || !m) return;
     const t = clamp((performance.now() - o.began) / Math.max(120, o.ms - 25), 0, 1), { el, w, grown } = o.card;
-    const spot = o.spot?.(), z = m.phone ? 0.7 : 1, end = spot?.w ?? 34 * z;
-    const to = spot ? this.inSea(spot.at) : o.into === 'over' ? this.amid(o.who) : (o.into === 'bow' ? this.bow(o.to) : this.where(o.to)) ?? o.from;
+    const spot = o.spot?.(), z = m.phone ? 0.7 : 1, sea = o.into === 'sea', end = spot?.w ?? (sea ? 62 : 34) * z, berth = this.view!.poses.get(o.to)?.berth;
+    const to = spot ? this.inSea(spot.at) : sea ? { x: berth?.x ?? o.from.x, y: m.water } : o.into === 'over' ? this.amid(o.who) : (o.into === 'bow' ? this.bow(o.to) : this.where(o.to)) ?? o.from;
     const far = Math.hypot(to.x - o.from.x, to.y - o.from.y);
-    const over = { x: mix(o.from.x, to.x, 0.4), y: Math.min(o.from.y, to.y) - (o.into === 'orders' ? 0 : clamp(far * 0.16, 16, 90) * z) }; // up and over, and down into her; the orders lie at the upper edge
+    const over = { x: mix(o.from.x, to.x, 0.4), y: Math.min(o.from.y, to.y) - (o.into === 'orders' ? 0 : sea ? 12 * z : clamp(far * 0.16, 16, 90) * z) }; // up and over, and down into her; the orders lie at the upper edge
     const u = t * (0.4 + 0.6 * t), p = curve(o.from, to, over, u);
     if (dt && p.y > m.water && Math.random() < dt * 130) this.specks.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 30, vy: -30 - Math.random() * 40, s: (1.5 + Math.random() * 3) * z, l: 0.5 + Math.random() * 0.4, m: 0.9, c: '#dff0e6' });
     const k = mix(grown, end / w, smooth(0, 0.72, u)) * (spot ? 1 : 1 - 0.55 * smooth(0.86, 1, u)), at = this.onScreen(p);
@@ -539,12 +555,13 @@ export class Stage {
       const side = berth.who === 'you' ? -1 : 1;
       b = {
         id, who: berth.who, hull, card: berth.card, long: berth.long, x: at.x + (first ? 0 : side * 70), y: at.y, vx: 0, vy: 0, turn: 0,
-        tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, signals: null, near: 0, vents: 0, falls: false, goal: null, opens: null, took: 0, byBow: false, moors: null, harm: 0,
+        tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, signals: null, near: 0, vents: 0, falls: false, comes: false, goal: null, opens: null, took: 0, byBow: false, moors: null, harm: 0, wound: 0, struck: -9,
         sinking: null, born: first ? 1 : 0, ghost: false, seed: [...id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 997,
       };
       const by = this.bears === null ? undefined : this.bodies.get(this.bears);
       const from = this.raised?.who === b.who ? this.raised.at : by?.who === b.who ? this.centre(by) : null;
-      if (from && !first && !this.still) Object.assign(b, { ...from, born: 0.5, falls: true });
+      if (this.errand?.into === 'sea' && this.errand.to === id) Object.assign(b, { x: at.x, y: this.view!.m.water - 6, comes: true });
+      else if (from && !first && !this.still) Object.assign(b, { ...from, born: 0.5, falls: true });
       this.bodies.set(id, b);
     }
     if (b.ghost) this.launched(b, at.y);
@@ -681,9 +698,9 @@ export class Stage {
     const b = this.bodies.get(by);
     if (b) b.vx += (b.who === 'you' ? 1 : -1) * 330;
     if (!o) return;
+    const own = by === o.to, pose = this.view?.poses.get(by);
     this.release(o, by, there(ms), blow);
-    const pose = this.view?.poses.get(by);
-    if (pose && !this.still) o.met = this.inTheWay(this.home(pose), o.p);
+    if (pose && !this.still) o.met = this.inTheWay(this.home(pose), o.p, own ? 26 : 160); // one that guards herself stays where she lies: the burst hung in the water long after she had gone back from it
   }
 
   /** It shoots back, as its own number falls. */
@@ -783,6 +800,7 @@ export class Stage {
 
   mend(id: string, n: number): void {
     const b = this.bodies.get(id);
+    if (b) b.wound = 0;
     this.tells(id, n);
     for (let i = 0; b && i < 22; i++) this.bubble(b, '#a9ecc4');
     if (b) this.say('mend', { pan: this.pan(b.x) });
@@ -840,6 +858,7 @@ export class Stage {
     const own = b?.who === 'you';
     if (b) {
       this.fresh.set(id, this.T);
+      Object.assign(b, { wound: clamp(at.x - this.centre(b).x, -0.36 * b.long, 0.36 * b.long), struck: this.T });
       if (takes > 0) this.tells(id, -takes, sofar);
     }
     if (b && !this.still) {
@@ -936,12 +955,12 @@ export class Stage {
     return b ? this.centre(b) : null;
   }
 
-  /** Over its tower, where there is only water. */
+  /** Over the place where it was struck, as high as its tower, where there is only water. */
   above(id: string): XY | null {
     const b = this.bodies.get(id), m = this.view?.m;
     if (!b || !m) return null;
     const c = this.centre(b), tower = b.y + this.bob(b) - this.anchor(b) * this.high(b);
-    return { x: c.x, y: Math.max(tower, c.y - b.long * 0.3, m.water * 0.5 + (m.phone ? 22 : 0)) }; // no higher than the masts of a ship reach, and under the strip
+    return { x: c.x + b.wound, y: Math.max(tower, c.y - b.long * 0.3, m.water * 0.5 + (m.phone ? 22 : 0)) }; // no higher than the masts of a ship reach, and under the strip
   }
 
   /** The middle of a boat once it lies still in its place. */
@@ -955,9 +974,9 @@ export class Stage {
   }
 
   /** How far a boat that lies here comes out to meet a torpedo there, whether the hand pulls it or it has been let go. */
-  private inTheWay(at: XY, to: XY): XY {
+  private inTheWay(at: XY, to: XY, most = 160): XY {
     const a = Math.atan2(to.y - at.y, to.x - at.x);
-    const far = clamp(Math.hypot(to.x - at.x, to.y - at.y) * 0.5, 0, 160);
+    const far = clamp(Math.hypot(to.x - at.x, to.y - at.y) * 0.5, 0, most);
     return { x: at.x + Math.cos(a) * far, y: at.y + Math.sin(a) * far * 0.6 };
   }
 
@@ -1054,12 +1073,20 @@ export class Stage {
     return { x: c.x + (b.who === 'you' ? 1 : -1) * b.long * 0.47, y: c.y + this.high(b) * 0.03 + this.list(b) * b.long * 0.47 };
   }
 
-  /** Where a torpedo that comes from there strikes it. */
+  /** Where the sight lies on it: on her tower, and not on the numbers at her foot, which say what the shot does. */
+  private sight(b: Body, finger: boolean): XY {
+    const c = this.centre(b), by = finger ? 0 : this.view!.m.phone ? 14 : 24;
+    return { x: c.x, y: c.y + (b.card.depth === LOWEST ? by : -by) }; // at Crush they ride on her back
+  }
+
+  /** Where a torpedo that comes from there strikes it: well forward, but not where another boat lies over it. One burst on the dark boat before a Flagship's bow, and
+   * that one seemed to be hit (2026-12-29). */
   private nose(id: string, from: XY): XY | null {
     const b = this.bodies.get(id);
     if (!b) return null;
-    const c = this.centre(b);
-    return { x: c.x + (from.x < c.x ? -1 : 1) * b.long * 0.3, y: c.y + 4 };
+    const c = this.centre(b), side = from.x < c.x ? -1 : 1, high = this.high(b);
+    const free = (k: number) => [...this.bodies.values()].every((o) => o === b || o.sinking !== null || o.ghost || Math.abs(o.x - c.x - side * k * b.long) > o.long * 0.5 || Math.abs(o.y - b.y) > (this.high(o) + high) * 0.3);
+    return { x: c.x + side * b.long * ([0.3, 0.16, 0, -0.16].find(free) ?? 0.3), y: c.y + 4 };
   }
 
   // -------------------------------------------------------------------------------------------------- one step on
@@ -1094,6 +1121,7 @@ export class Stage {
       if (a) this.tip = { ...a, vx: 0, vy: 0, an: 0 };
     } else if (!pulls && this.tip) this.tip = null;
     for (const b of this.bodies.values()) {
+      if (b.comes) continue;
       if (b.sinking !== null && b.card.flagship && !this.still) {
         this.founder(b, b.sinking, dt, m);
         continue;
@@ -1192,7 +1220,7 @@ export class Stage {
     }
     if (this.tip && held) {
       const aimed = held.target ? this.bodies.get(held.target) : undefined;
-      const goal = aimed ? this.centre(aimed) : null;
+      const goal = aimed ? this.sight(aimed, held.finger) : null;
       this.locks = clamp(this.locks + (goal ? dt : -dt) * 9, 0, 1);
       const to = goal ?? pointer;
       this.tip.vx += ((to.x - this.tip.x) * 340 - this.tip.vx * 28) * dt;
@@ -1534,7 +1562,7 @@ export class Stage {
     const lightOf = (b: Body) => Math.max(1 - smooth(edge - 30, edge + m.pitch * 0.7, b.y), ...view.flares.map((d) => 1 - smooth(m.pitch * 0.3, m.pitch * 0.6, Math.abs(b.y - m.band[d]))));
     // At one depth the smaller lie in front: a fourth boat there was drawn small, behind two others, and only her numbers could be seen (2026-12-27).
     const lies = (b: Body) => (b.sinking === null && typeof b.card.depth === 'number' ? m.band[b.card.depth] : b.y);
-    const order = [...this.bodies.values()].sort((a, b) => Number(a.ghost) - Number(b.ghost) || Number(a.who === 'you') - Number(b.who === 'you') || lies(b) - lies(a) || b.long - a.long);
+    const order = [...this.bodies.values()].sort((a, b) => Number(a.ghost) - Number(b.ghost) || Number(T - a.struck < STRUCK) - Number(T - b.struck < STRUCK) || Number(a.who === 'you') - Number(b.who === 'you') || lies(b) - lies(a) || b.long - a.long);
     const ringing = this.rings.find((r) => r.cone);
     const focus = ringing ? new Set([ringing.id]) : view.focus;
     const broken = order.find((b) => b.card.flagship && !this.still && (b.sinking ?? 0) >= BREAKS);
@@ -1593,6 +1621,7 @@ export class Stage {
     }
     g.globalAlpha = 1;
     if (this.tip && view.held) this.course(g, m, view.held);
+    else if (view.asks && !view.held) this.offers(g, m, view);
     for (const w of this.trails) this.wake(g, m, w, w.t, w.l);
     for (const o of this.torpedoes) {
       if (o.delay > 0) continue;
@@ -2030,6 +2059,25 @@ export class Stage {
       }
     }
     if (!finger) this.cross(g, e, back, sure); // it would lie under the finger, and the boat lights up
+  }
+
+  /** Bubbles go from each boat of mine that can take the torpedo to where it hangs: that way she is pulled. A sentence on the table had said so (2026-12-29). */
+  private offers(g: CanvasRenderingContext2D, m: Metrics, { poses }: View): void {
+    const o = this.torpedoes.find((x) => x.glides !== null);
+    if (!o) return;
+    for (const [id, pose] of poses) {
+      const b = this.bodies.get(id), a = pose.ahead && b?.who === 'you' ? this.bow(id) : null;
+      if (!a || !b) continue;
+      const own = id === o.to, far = Math.hypot(o.p.x - a.x, o.p.y - a.y), end = clamp(1 - (m.phone ? 26 : 56) / Math.max(1, far), 0, 1), c = { x: mix(a.x, o.p.x, 0.5), y: Math.min(a.y, o.p.y) - far * 0.12 };
+      if (own || end < 0.2) continue; // she is what it is for: there is no way to go
+      const n = clamp(Math.round((far * end) / (m.phone ? 11 : 19)), 3, 16);
+      for (let i = 0; i < n; i++) {
+        const q = (i + ((this.T * 1.1) % 1)) / n, p = curve(a, o.p, c, q * end), r = (m.phone ? 2 : 3.6) * (0.75 + 0.35 * Math.sin(i * 2.4));
+        g.globalAlpha = Math.sin(q * Math.PI) ** 0.6 * 0.85;
+        g.drawImage(bubble(), p.x - r * 1.3, p.y - r * 1.3, r * 2.6, r * 2.6);
+      }
+    }
+    g.globalAlpha = 1;
   }
 
   /** The cross of a periscope: it closes on what will be hit. The torpedo waits in its tube. */

@@ -25,6 +25,8 @@ export interface DepthsBeat extends Beat {
   answer?: { by: string; at: string; blow: Blow };
   /** Who might step in, for all that the one who fires knows. */
   stirs?: string[];
+  /** Theirs, out of their hand, and nobody has seen what it is: the card goes into the water with its back up. */
+  unseen?: boolean;
 }
 
 type Raw = Record<string, unknown>;
@@ -218,7 +220,8 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       const boats = board[side].boats;
       const says = id === step.source ? null : `${then.name} is launched`;
       const falls = id === step.source && then.kind !== 'dark'; // its card was held up: it goes into the water from there
-      return { kind, to: id, says, ...(falls ? { down: true, lasts: 1.5 } : {}), set: { [`${side}.boats`]: boats.includes(id) ? boats : [...boats, id], ...(side === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), cards: { ...board.cards, [id]: { ...then, damage: 0, ...(typeof then.hull === 'number' ? { left: then.hull } : {}) } } } };
+      const unseen = id === step.source && side === 'foe' && then.kind === 'dark', [torpedoes, sonar] = then.paid ?? [0, 0];
+      return { kind, to: id, says, ...(falls ? { down: true, lasts: 1.5 } : unseen ? { unseen, lasts: 1.2 } : {}), set: { ...(unseen ? { 'foe.hand_size': board.foe.hand_size - 1, 'foe.torpedoes': Math.max(0, board.foe.torpedoes - torpedoes), 'foe.sonar': Math.max(0, board.foe.sonar - sonar) } : {}), [`${side}.boats`]: boats.includes(id) ? boats : [...boats, id], ...(side === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), cards: { ...board.cards, [id]: { ...then, damage: 0, ...(typeof then.hull === 'number' ? { left: then.hull } : {}) } } } };
     }
     default:
       return null;

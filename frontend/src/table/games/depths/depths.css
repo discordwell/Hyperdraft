@@ -34,9 +34,9 @@
 .dp-boat[data-lensed] > .dp-again { stroke: none; fill: none; filter: none; } .dp-boat[data-lensed] > .dp-again circle { fill: none; } /* the glass lies over it, and has a ring of its own */
 
 /* A Flagship breaks and goes down: nothing else is there while it does. */
-.dp > :is(.dp-hand, .dp-purse, .dp-controls, .dp-foe, .dp-orders, .dp-sun, .dp-hint, .dp-boat) { transition: opacity .5s; }
+.dp > :is(.dp-hand, .dp-purse, .dp-controls, .dp-foe, .dp-orders, .dp-sun, .dp-boat) { transition: opacity .5s; }
 .t-table:has(.dp[data-lost]) .t-turns { opacity: 0; transition: opacity .5s; }
-.dp[data-lost] > :is(.dp-hand, .dp-purse, .dp-controls, .dp-foe, .dp-orders, .dp-sun, .dp-hint, .dp-boat) { opacity: 0; pointer-events: none; }
+.dp[data-lost] > :is(.dp-hand, .dp-purse, .dp-controls, .dp-foe, .dp-orders, .dp-sun, .dp-boat) { opacity: 0; pointer-events: none; }
 
 /* ---- plates */
 .dp-plate, .t-table .dp-plate { position: relative; display: inline-block; flex: none; height: var(--s); background: no-repeat center / contain; font-style: normal; filter: drop-shadow(0 2px 3px rgb(2 8 12 / .55)); }
@@ -138,6 +138,8 @@
 .dp-orders[data-side=foe] { left: auto; right: 26px; top: 104px; flex-direction: row-reverse; }
 .dp-goes { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
 .dp-goes > .dp-face { position: absolute; left: 0; top: 0; } /* the stage carries it (`carry`) */
+.dp-goes-back { position: absolute; width: var(--card); visibility: hidden; pointer-events: none; }
+.dp-goes > .dp-face[data-back] { visibility: visible; }
 .t-table[data-game=depths]:has(.dp[data-own-spent]) .t-moving > .t-hand-card { display: none; } /* it has gone there already, and not to the wrecks */
 .dp-order { width: 58px; height: 58px; border-radius: 1px; box-shadow: 0 0 0 2px #d9cfb4, 0 5px 14px rgb(1 5 9 / .5); }
 .dp .dp-order[data-acting] { scale: 1.12; }
@@ -153,6 +155,7 @@
   .dp-boat[data-side=you] .dp-guard { animation: t-in .15s; } .dp-boat .dp-guard[data-goes] { animation: dp-unguards .5s cubic-bezier(.5, 0, .9, .5); }
   .dp-boat[data-dark][data-spot] .dp-eye { animation: t-in .15s, dp-calls 1.1s .15s ease-in-out infinite alternate; }
   .dp-boat .dp-eye[data-open]:not([data-then]) { animation: dp-wakes .22s .38s cubic-bezier(.2, .9, .3, 1) backwards; } /* you are seen when their sound has reached you */
+  .dp-boat[data-comes] .dp-tags { animation: dp-read .2s .42s backwards; } /* its card is on the way */
   .dp-boat[data-side=foe][data-seen=hull] .dp-tags { animation: dp-read .2s .38s backwards; } /* first the boat comes out of the dark, then its numbers */
 }
 @keyframes dp-taps { from { transform: scale(.62); opacity: 1; } to { transform: scale(1.08); opacity: .15; } }
@@ -160,7 +163,7 @@
 @keyframes dp-read { from { opacity: 0; } }
 @keyframes dp-wakes { from { transform: scaleY(.24); } }
 @keyframes dp-stamp { from { opacity: 0; scale: 1.9; } }
-.dp-foe { --s: 32px; position: absolute; z-index: 13; right: 30px; top: 52px; display: flex; align-items: center; gap: 16px; pointer-events: none; } /* over a boat at the Surface, as it is drawn */
+.dp-foe { --s: 32px; position: absolute; z-index: 13; right: 0; top: 40px; display: flex; align-items: center; gap: 16px; padding: 10px 26px 10px 20px; border-radius: 0 0 0 18px; background: rgb(28 42 52 / .82); pointer-events: none; } /* the masts of a ship at the Surface reach up here, and ran through the numbers (2026-12-28, 2026-12-29) */
 .dp:not([data-lost]) > .dp-foe > * { pointer-events: auto; }
 .dp-foe > span { display: inline-flex; align-items: center; }
 .dp-chart { height: calc(var(--s) * 1.12); width: auto; display: block; }
@@ -240,6 +243,8 @@
 .dp-face[data-size=tiny] :is(.dp-face-price, .dp-face-worth, .dp-reach, .dp-face-name) { display: none; }
 .dp-face[data-back] { background: linear-gradient(#2d7a80, #0c2f40); }
 .dp-face[data-back] svg { position: absolute; inset: 0; }
+.dp-back { position: absolute; inset: 0; overflow: hidden; border-radius: 1px; background: radial-gradient(circle, #1d5a66, #10404d 45%, #08232e); }
+.dp-back img { position: absolute; left: 22%; top: 22%; width: 56%; height: 56%; }
 
 /* ---- what is pressed */
 .dp-controls.t-controls { position: absolute; z-index: 20; right: 26px; bottom: 16px; flex-direction: row; align-items: flex-end; gap: 14px; }
@@ -248,11 +253,10 @@
 .dp-controls .t-end[data-wants] { background: none; box-shadow: none; color: #ffe9b4; text-shadow: 0 1px 5px #04141c, 0 0 14px #04141c; } /* it asks, and is no button */
 .dp-controls .t-undo { width: 78px; height: 78px; font-size: 20px; flex-direction: column; flex-wrap: nowrap; gap: 0; }
 .dp-controls .t-undo span { font: 700 26px/.8 var(--t-font); }
+.dp-controls .t-undo[data-back] { padding: 0 .9em; white-space: normal; line-height: .84; } /* two words on a round button */
 .dp-controls .t-button[aria-disabled=true] { opacity: 1; filter: grayscale(.7) brightness(.5); }
 .dp-controls .t-pause { width: 78px; height: 78px; font-size: 20px; }
 
-.dp-hint { position: absolute; z-index: 19; right: 28px; bottom: 158px; max-width: 270px; margin: 0; font: 400 23px/1.08 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-align: right; text-wrap: balance; color: #ffe9b4; text-shadow: 0 1px 5px #04141c, 0 0 14px #04141c; animation: t-in .25s; pointer-events: none; }
-.t-table:has(.t-choice-one) .dp-hint { left: 420px; right: 300px; bottom: 70px; max-width: none; text-align: center; } /* where the hand has gone down: the discs of the question lay on it (X3, 2026-12-28) */
 
 /* ---- what the frame would draw of a boat is drawn in the water */
 .t-table[data-game=depths] .t-held:has(.dp-boat), .t-table[data-game=depths] .t-moving .dp-boat { display: none; }
@@ -342,7 +346,7 @@
 @media (max-width: 699px), (max-height: 479px) {
   .t-table[data-game=depths] .t-float, .dp-took b { font-size: 42px; -webkit-text-stroke-width: 7px; }
   .dp-tags { gap: 3px; }
-  .dp-foe { --s: 23px; right: 0; top: 40px; gap: 11px; padding: 5px 10px 5px 14px; border-radius: 0 0 0 14px; background: rgb(28 42 52 / .82); } /* the tower of a ship at the Surface reaches up here, and ran through the numbers (2026-12-28) */
+  .dp-foe { --s: 23px; gap: 11px; padding: 5px 10px 5px 14px; border-radius: 0 0 0 14px; }
   .dp-count .t-stat { font-size: 20px; margin-left: 4px; }
   .dp .t-pile-count { font-size: 16px; }
   .dp-orders { top: 78px; left: 8px; gap: 6px; }
@@ -374,8 +378,6 @@
   .dp-way { --s: 30px; gap: 6px; font-size: 16.5px; }
   .dp-way .dp-eye { height: 24px; }
   .dp-way .dp-plate { top: -24px; right: -16px; }
-  .dp-hint { right: 10px; bottom: 208px; font-size: 18px; max-width: 200px; }
-  .t-table:has(.t-choice-one) .dp-hint { left: 16px; right: 16px; bottom: 295px; max-width: none; font-size: 16px; text-align: center; } /* over the discs, not under them */
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--up-x), -12px) scale(1.12); } /* what it may go for lies behind it */
   .t-table[data-game=depths] .t-announce-card { display: block; left: auto; right: 8px; top: auto; bottom: 210px; width: 170px; } .t-table[data-game=depths] .t-announce-face { width: auto; } .t-table[data-game=depths] .t-announce-words { max-width: none; margin: 0 0 0 -60px; border-radius: 3px; }
   .dp-shot { width: 104px; height: 76px; margin: -38px 0 0 -60px; }
@@ -396,7 +398,6 @@
   .dp-hand.t-hand { left: 234px; right: 150px; height: 95px; bottom: 0; }
   .dp-face[data-size=hand] .dp-reach { bottom: 21cqw; } .dp-face[data-size=hand] .dp-face-name { padding-bottom: 27cqw; } .dp-face[data-size=hand]:has(.dp-face-worth) .dp-face-name { padding-left: 23cqw; } /* the foot of a card lies below the window's edge there, so a long name stands beside the numbers: under them it ran up over the hull (2026-12-28) */
   .t-play[data-watching] .dp-hand { transform: translateY(34px); }
-  .dp-hint { bottom: 96px; } .t-table:has(.t-choice-one) .dp-hint { display: none; }
   .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--x), 4px); }
   .t-table[data-game=depths] .t-choice { bottom: 110px; }
   .t-table[data-game=depths] .t-announce-card { bottom: 96px; }

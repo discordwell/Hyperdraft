@@ -200,8 +200,9 @@ export class Berths {
       if (k > k0 || (k < 0.6 && k < k0)) continue;
       const it: Berth = { ...b, ...sized(card, who, k, m), x: 0, y: m.band[d] }, me = lain(it, m, board.light), half = it.long / 2, span = Math.max(0, to - from - it.long);
       const first = who === 'you' || span ? from + half : Math.max(m.left + half, to - half); // theirs lie from the right edge on, however little is left for them
-      for (let i = -1; i <= STEPS; i++) {
-        const at = i < 0 ? clamp(x, first, first + span) : first + (span * i) / STEPS;
+      const beside = others.filter((o) => o.depth === d).flatMap((o) => [-1, 1].map((side) => o.x + (side * (o.long + it.long)) / 2 * LOOSE)); // close up to whoever lies there
+      for (const wish of [x, ...beside, ...Array.from({ length: STEPS + 1 }, (_, i) => first + (span * i) / STEPS)]) {
+        const at = clamp(wish, first, first + span);
         for (const up of d === 0 ? [0] : d === LOWEST ? [0, -0.16, -0.32] : [0, -0.16, 0.16, -0.27, 0.27]) {
           const off = up * m.pitch, cost = near.reduce((n, o) => n + crowds(me, o, at, off), 0) + (Math.abs(at - x) * holds + Math.abs(off) * 0.1 + (k0 - k) * it.long * 0.8) * plate(m);
           if (cost < least) [best, least] = [{ ...it, x: at, y: it.y + off }, cost];
@@ -274,9 +275,9 @@ export class Berths {
     return row.map((b) => ({ id: b.id, who, depth: d, ...sized(b.card, who, k, m), x: b.x, y: m.band[d] + (d ? b.y : Math.max(0, b.y)) }));
   }
 
-  /** From where to where a side lies at a depth. */
+  /** From where to where a side lies at a depth, with the water between its boats. */
   private reaches(m: Metrics, d: number, who: Who, rows: Rows, board: DepthsBoard): [number, number] {
-    const needs = (side: Who) => rows[d][side].reduce((sum, id) => sum + lengthOf(board.cards[id], side) * m.boat, 0), [from, end] = this.span(m, who, needs('you'), needs('foe'));
+    const needs = (side: Who) => rows[d][side].reduce((sum, id) => sum + lengthOf(board.cards[id], side) * m.boat * LOOSE, 0), [from, end] = this.span(m, who, needs('you'), needs('foe'));
     return [who === 'foe' ? Math.max(from, m.left + tip(m)) : from, Math.min(end, this.edge(m, d, who))];
   }
 
