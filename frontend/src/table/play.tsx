@@ -183,7 +183,10 @@ export function PlayProvider({ game, table, begins = false, children, strip, ove
   const [chosen, setWays] = useState<Move[] | null>(null);
   const [nowhere, setNowhere] = useState(NONE);
   const [raised, setRaised] = useState<string | null>(null);
-  const [looking, setLooking] = useState<Look | null>(null);
+  const [lookedAt, setLooking] = useState<Look | null>(null);
+  // Behind a first hand that is held up nothing is pointed at: what a mine gives stood over the card that lay before it (Minecraft, 2026-12-29).
+  const looking = begins ? null : lookedAt;
+  useLayoutEffect(() => { if (!begins) setLooking(null); }, [begins]);
   const [notes, setNotes] = useState<Note | null>(null);
   const [preview, setPreview] = useState<Asked | null>(null);
   const [winner, setWinner] = useState<Move | null>(null); // of the few things what is held can go to, the one that wins the match: known before it is aimed at
@@ -525,7 +528,8 @@ export function PlayProvider({ game, table, begins = false, children, strip, ove
   };
   const quick = by !== 'drag' && aim === TABLE;
   useEffect(() => {
-    if (!aimed || sent) return;
+    // What a move would lead to belongs to the board that is there when all has been shown: with the mouse on "End turn" a monster stood in its place while its card was still held up (Yu-Gi-Oh!, 2026-12-29).
+    if (!aimed || sent || !table.yours) return;
     let live = true;
     const timer = setTimeout(() => {
       void Promise.all([ask(aimed), orElse && orElse !== aimed ? ask(orElse) : null]).then(([first, other]) => {
@@ -555,7 +559,7 @@ export function PlayProvider({ game, table, begins = false, children, strip, ove
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aimed, partly, sent, board, game, fewer, gathered]);
+  }, [aimed, partly, sent, board, game, fewer, gathered, table.yours]);
   // Where what is held can go to a few places only, all of them are looked at, one after another: it is known by the time the pointer is there.
   useEffect(() => {
     setWinner(null);

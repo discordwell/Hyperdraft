@@ -1,4 +1,4 @@
-/* The first hand stands in the middle until one presses, with the land dark behind it, and each card says in words what it does (decided by the coordinator, 29 December 2026: one began
+/* The first hand stands in the middle until somebody presses, with the land dark behind it, and each card says in words what it does (decided by the coordinator, 29 December 2026: one began
  * without having looked at one's cards). It is higher there than in the hand: the picture with its cost, its name, its sentence. A press on it, or anywhere, takes it down into the hand. */
 .mc::before { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: rgb(20 14 38 / .66); opacity: 0; transition: opacity .1s; } /* gone before the cards are down, which an upright phone draws under it again */
 .mc-card-says { display: none; }

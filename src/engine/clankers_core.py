@@ -830,6 +830,22 @@ def why_no_target(s: State, i: int, c: Card) -> str:
     return f"{by} keeps your programs off" if by and c.needs(bare, i) else c.lacks
 
 
+def not_on(i: int, c: Card, side: int, r: Robot) -> str:
+    """Why a program is not used on this robot, by what its card says of itself: ``whose`` robot it is for, and what one ``without`` it lacks. Big Swing was held over the robot
+    it should hit, and nothing said that the one that hits comes first (a new player, 2026-12-29)."""
+    whose = c.on.get("whose")
+    if whose == "yard":
+        return "It goes on a part in the yard"
+    if whose == "mine" and side != i:
+        return c.on.get("first", "It goes on a robot of yours")
+    if whose == "theirs" and side == i:
+        return "It goes on a robot of theirs"
+    by = next((one.card.name for one in (r, *r.parts) if "sealed" in one.card.on), None)
+    if side != i and by:
+        return f"{by} keeps your programs off"
+    return c.on.get("without", "It does nothing there")
+
+
 def forecast(s: State) -> State:
     """The attack under way, fought out in a copy with the blocks as they stand now. Its log says what happened."""
     c = clone(s)
@@ -1159,6 +1175,8 @@ def refused(s: State) -> list[tuple[Move, str]]:
             why = dear(price(s, i, c)) or (None if c.needs is None or c.needs(s, i) else why_no_target(s, i, c))
             if why:
                 out.append((("run", x), why))
+            elif c.needs is not None:
+                out += [(("run", x, r.id), not_on(i, c, j, r)) for j, r in robots(s) if not {r.id, *(p.id for p in r.parts)} & set(c.needs(s, i))]
     for p in s.yard:
         on = weld_targets(s, i, p.card)
         if not on:

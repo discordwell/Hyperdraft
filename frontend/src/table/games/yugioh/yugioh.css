@@ -932,3 +932,6 @@
 .yg[data-phone] .yg-court[data-first] .yg-hand .t-hand-card .yg-held:not(#yg) { display: grid; grid-template: minmax(66px, auto) / 72px 1fr; }
 .yg[data-phone] .yg-says-it { display: block; padding: 6px 10px 7px; font-size: 14px; } .yg[data-phone] .yg-says-it > span { display: block; } .yg[data-phone] .yg-says-it small { display: inline-block; } .yg[data-phone] .yg-says-it b { margin-right: 7px; } .yg[data-phone] .yg-says-it i { display: inline; } .yg[data-phone] .yg-says-it i + i { display: none; } /* the signs on its picture say what it answers */
 .yg[data-phone] .yg-hand[data-tight] .t-hand { row-gap: 7px !important; } .yg[data-phone] .yg-hand[data-tight] .yg-says-it { padding-block: 3px 4px; font-size: 12.5px; line-height: 1.16; } .yg[data-phone] .yg-court[data-first] .yg-hand[data-tight] .t-hand-card .yg-held:not(#yg) { grid-template-rows: minmax(54px, auto); }
+.yg .yg-stance.yg-beside { transform: translate(-50%, -50%); white-space: nowrap; }
+/* Up, it reaches over the foot of the places it may go to: a finger there means the place, and only what lies in the hand is the card (29 December 2026). */
+.yg:is([data-phone], [data-short]) .yg-hand .t-hand-card:is([data-raised], [data-held=tap]) .yg-held { pointer-events: none; }

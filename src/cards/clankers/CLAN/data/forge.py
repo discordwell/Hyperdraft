@@ -157,12 +157,12 @@ CARDS = (
     gadget("Lugnut Cradle", 1, 0, 3, "Its robot has two more mounts.", on={"mounts": 2}),
     gadget("Reactor Shell", 3, 2, 3, "", acts=(C.Act("Ready it, and you may attack again", _again, cost=3),)),
     # programs and machines
-    program("Forge Stoke", 0, "Melt a part in the yard: 2 more compute this turn.", _melt, in_yard),
+    program("Forge Stoke", 0, "Melt a part in the yard: 2 more compute this turn.", _melt, in_yard, whose="yard"),
     program("Hammer-On", 1, "Take a part of a robot of yours to the outside. It is whole again, and the robot has +2 power "
             "this turn.", _to_the_outside, my_parts),
     program("Big Swing", 4, "A robot of yours hits a robot or the workshop with all its power. What is left goes on into the "
             "workshop. Nothing hits back.",
-            _swing, my_robots),
+            _swing, my_robots, first="First lay it on the robot of yours that hits"),
     machine("Compounding Buttress", 3, "Your robot with the most parts has +3 power.", aura=_tallest),
 )
 
