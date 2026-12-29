@@ -127,6 +127,25 @@ def test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there(
                         assert told[what][0] <= took[what] <= told[what][1] and (not known or told[what] == [took[what]] * 2), (card.name, heat, cards, told, took)
 
 
+# 29: "0-2" stood at The Blindfold Theater, and walking on burned 3: it puts 1 heat on what is behind it, and one cannot turn back after it. A door that is
+# walked through says what opening the place can take once that is done, and how many cards are left then to take it from.
+@pytest.mark.parametrize("door", [c.key for c in GUARDS_CARDS if c.door in (C.ALARM, C.SHOT)])
+def test_a_door_one_walks_through_says_what_lies_behind_it_can_take_then(door):
+    for card in ("zero", "saint", "knife", "answerbox"):
+        for heat, hand in ((0, 5), (1, 5), (3, 6), (C.MOST_HEAT, 6)):
+            s = At(f"{card} {heat} {door}+", hand="cross " * hand).run(1).s
+            told, ahead = GAME.board(Game(s), "thieves")["run"]["on"], s.clone()
+            ahead.log = []
+            ahead.do(("take",))
+            if ahead.run is not None:
+                assert told["hand"] == len(ahead.hand[THIEVES]), (door, heat)
+                ahead.do(("open",))
+            behind = ahead.log[next(i for i, e in enumerate(ahead.log) if e["what"] == "open"):]
+            burned = sum(e["n"] for e in behind if e["what"] == "burn")
+            assert told["takes"]["burns"][0] <= burned <= told["takes"]["burns"][1], (door, card, heat, told, burned)
+    assert At(f"zero 1 desk {door}", hand=FIVE).run(1).board("guards")["run"]["on"] is None, "an open door asks for nothing"
+
+
 # 27: two of three new players ended a turn with one card in hand, and lost by The Amnestic Broadcast and by The Helpful Knife as it was locked up. Nothing had
 # said that the guards can burn cards in their own turn.
 @pytest.mark.parametrize("cell, theirs, money, turn", [
