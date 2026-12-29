@@ -37,4 +37,4 @@ Annex, one creature at a time, Restless Cottage and the Sanctuary for attacks af
 
 ## What the matches showed
 
-Unholy Annex decides it: with one cast it won 33 of 55, without 8 of 22. Sentinel comes next (29 of 48, 12 of 29 without). Badgermole Cub made no difference (33 of 61). Simic is the hard opponent (3 of 11); Mono-Green Landfall and Dimir are close, and Mono-Red fears you.
+Unholy Annex decides it: with one cast it won 33 of 55, without 8 of 22. Sentinel comes next (29 of 48, 12 of 29 without). Badgermole Cub made no difference (33 of 61). Dimir is the hard opponent (263 of 800): be quick, for matches over by turn 14, counting both sides' turns, went to Golgari 76 times in 88. Simic is hard too (3 of 11); Mono-Green Landfall is close, and Mono-Red fears you.

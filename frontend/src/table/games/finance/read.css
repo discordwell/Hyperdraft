@@ -11,6 +11,7 @@
   -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--hem)) no-repeat, radial-gradient(50% 100% at 50% 0, #000 97%, #0000) 0 100% / var(--stripe) calc(var(--hem) + .5px) repeat-x;
 }
 .t-table[data-game=finance] .t-read-words { gap: 5px; padding: 19px 24px 21px; }
+.t-table[data-game=finance] .t-note.t-stuff { padding: 11px 22px 25px; } /* as high as its words: the second line ran through the red one (2026-12-29) */
 .t-table[data-game=finance] :is(.t-read:not([data-up]) .t-read-words, .t-stuff.t-large)::before {
   content: ''; position: absolute; inset: 0 0 auto; height: 13px;
   background: radial-gradient(circle at 40% 36%, #ffeaa0 0 1.5px, #f2b32c 4px 5.6px, transparent 6.2px) 0 0 / 13px 13px no-repeat, radial-gradient(circle at 40% 36%, #ffeaa0 0 1.5px, #f2b32c 4px 5.6px, transparent 6.2px) 100% 0 / 13px 13px no-repeat, linear-gradient(#a8683f, #7a4427) 50% 50% / calc(100% - 16px) 6px no-repeat;
@@ -21,6 +22,7 @@
 .t-table[data-game=finance] .t-stuff :is(.t-sheet-head, .t-choice-head) { font: 800 23px/1.05 var(--t-display); }
 .t-table[data-game=finance] .t-read[data-up] .t-read-words { margin-top: -5px; padding-top: 16px; }
 .t-table[data-game=finance] .t-read-face { position: relative; z-index: 1; }
+.t-table[data-game=finance] .t-read:not([data-up]):has(.t-read-terms > :nth-child(2)) { --t-read-words: 460px; } /* wide rather than tall: one with three things on it had fourteen lines, down to the hand (2026-12-29) */
 .t-table[data-game=finance] .t-read-name { font: 800 23px/1.05 var(--t-display); }
 .t-table[data-game=finance] .t-read-line { font-size: 16px; opacity: .8; }
 .t-table[data-game=finance] .t-read-why { color: #b01522; font-weight: 800; }

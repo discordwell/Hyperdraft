@@ -1,14 +1,14 @@
 {
- "commit": "299220a0d99182392112c1ed39cba879a45f28a9",
+ "commit": "0f3a05f40964da6c0b4244f6a7738793e2c8a3af",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-29T06:33:00Z",
+ "moved": "2026-12-29T07:11:11Z",
  "news": {
-  "said": "Act 3 now really goes over the moon, then through a Hell that has frozen over, and out between the towers of the burning trestle; and each boss of Act 2 waits in a place that tells you about him.",
-  "at": "2026-12-29T06:33:00Z"
+  "said": "Every act is a journey now, through four places one after another, and each boss waits in a place of his own that you haven't seen before.",
+  "at": "2026-12-29T07:11:11Z"
  }
 }

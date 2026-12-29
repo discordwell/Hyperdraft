@@ -23,7 +23,7 @@
 .dp-story-blow { min-width: 0; min-height: 0; padding: 2px 5px 3px; /* over a line that falls there is room to its right, under it to its left */ border: 0; border-radius: 5px; background: rgb(48 68 78 / .82); /* no line crosses a figure (Y9, 2026-12-29) */ cursor: pointer; text-shadow: 0 0 5px #17262c, 0 1px 3px #17262c, 0 0 2px #17262c; }
 .dp-story > .dp-story-blow { translate: 4% -96%; } .dp-story > .dp-story-blow[data-under] { translate: -104% -18%; }
 .dp-story-blow:hover { filter: brightness(1.25); }
-.dp-story > .dp-story-left { left: calc(100% - 20px * var(--k)); }
+.dp-story-left .dp-plate { --s: max(27px, calc(42px * var(--k))); } .dp-story > .dp-story-left { left: calc(100% - 20px * var(--k)); }
 .dp-end-ways { display: flex; flex-wrap: wrap; align-items: center; gap: calc(10px * var(--k)) calc(18px * var(--k)); }
 .dp-end button { text-transform: inherit; }
 /* The builder's plate: brass, with a screw in each corner. */
@@ -73,7 +73,7 @@
   .dp-end-side { height: auto; top: 30px; gap: 5px; justify-content: flex-start; }
   .dp-end[data-mood=lost] .dp-end-boat { top: calc(100% - 392px * var(--k) - 46px); rotate: -.9deg; }  .dp-end[data-mood=lost] .dp-end-side { top: 40px; } .dp-end[data-mood=lost] .dp-end-silt { bottom: -150px; } /* both ways out are whole and as light as on a won page (2026-12-29) */
   .dp-end-card { --t-card-w: 44px; width: 44px; } .dp-end-told { display: none; }
-  .dp-end-why { flex-wrap: nowrap; gap: 14px; } .dp-end-why p:not(.dp-end-told) { font-size: 19px; line-height: 1; } .dp-end-mark { height: 42px; }
+  .dp-end-why { flex-wrap: nowrap; gap: 14px; } .dp-end-why p:not(.dp-end-told) { font-size: 19px; line-height: 1; } .dp-end-mark { height: 38px; max-width: 86px; } /* a whole boat is three times as long as high: her name needs the room */
   .dp-story svg { height: 52px; } .dp-story > :is(.dp-story-blow, .dp-story-left) { font-size: 19px; }
   .dp-end-ways > .t-end-again { min-height: 44px; }
   .dp-end .t-record { display: none; } /* there is no room for it: it was cut by the lower edge (Q17, 2026-12-29) */

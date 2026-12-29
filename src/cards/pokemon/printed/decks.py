@@ -104,7 +104,7 @@ DECKS: dict[str, dict[str, int]] = {
 
 # One sentence for the shelf, and the card on the box.
 LINES: dict[str, str] = {
-    "Charizard": "Evolve Charmander into Charizard ex: it brings its own Fire Energy, and does more damage for each Prize card they have taken.",
+    "Charizard": "Evolve Charmander into Charizard ex: it brings its own Fire Energy, and does more damage for each Prize card the other side has taken.",
     "Chien-Pao": "With Baxcalibur in play, attach all the Water Energy in your hand. Then discard it for one huge attack.",
     "Miraidon": "Strong Pokémon that need no evolving. Miraidon ex puts them onto your Bench, and you attack early.",
     "Gardevoir": "Discard Energy, and Gardevoir ex attaches it again, as often as you like. Each one costs that Pokémon 20 HP.",
