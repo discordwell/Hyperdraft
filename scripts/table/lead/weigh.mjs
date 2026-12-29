@@ -63,7 +63,7 @@ async function weigh(game, form) {
     await wait(1500) // somebody looks which game it will be
     await stands('door', '.t-start', () => tap(`[data-testid="shelf-${game}"] .shelf-picture`))
     await wait(3000) // and at the decks
-    await stands('first hand', '.t-play [data-can], .t-choice button, .t-controls .t-button:not([aria-disabled=true])', () => tap('.t-start'))
+    await stands('first hand', '.t-play [data-can], .t-choice button, .t-play .t-button:not(.t-undo, [aria-disabled=true])', () => tap('.t-start'))
     phase = 'after the first hand'
     const had = bytes()
     await wait(12_000)
