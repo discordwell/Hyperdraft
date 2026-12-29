@@ -12,7 +12,7 @@ import { Face } from './Face';
 import { DARK_MS, Fallen, Robbed, goneAt, robbedOf } from './Fallen';
 import { openFore } from './fore';
 import type { Glow } from './glow';
-import { House, HouseLight, useLooked, wonBy } from './House';
+import { Beside, House, HouseLight, useLooked, wonBy } from './House';
 import { Filters, Mark, Sign } from './marks';
 import { Near } from './Near';
 import { offers } from './Offers';
@@ -62,8 +62,14 @@ function Asks() {
       </div>
     );
   }
-  if (table.moves.some((m) => m.kind === 'drop')) return <div className="scp-asks t-stuff" data-say={SAYS.drop(board.you.hand_limit, board.you.hand_size - board.you.hand_limit)}><Mark is="gone" n={board.you.hand_size - board.you.hand_limit} /></div>;
+  if (table.moves.some((m) => m.kind === 'drop')) return <div className="scp-asks scp-asks-drop t-stuff" data-say={SAYS.drop(board.you.hand_limit, board.you.hand_size - board.you.hand_limit)}><Mark is="gone" n={board.you.hand_size - board.you.hand_limit} /><span className="scp-keeps"><Sign is="card" />{board.you.hand_size}<i>/{board.you.hand_limit}</i></span></div>;
   return null;
+}
+
+/** What is held, or pointed out, ends the match for you. */
+function Wins() {
+  const { preview, by, hold, sent } = usePlay<Scp>();
+  return !sent && (preview?.board as Scp | undefined)?.ended === 'you' ? <div className="scp-wins-at"><Beside beside={!!hold && by === 'drag'} className="scp-wins">You win</Beside></div> : null;
 }
 
 /** The guards are asked while the thieves are still on their way up, and the answers stand in the corridor. Until it is open they are said to be there: on a slow machine the
@@ -249,6 +255,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
       {peek.shown && <Peek key={`${peek.shown.place} ${peek.shown.card}`} looked={peek.shown} gone={peek.gone} s={s} inside={board.run !== null} />}
       <Asks />
       <Awaited inside={inside} />
+      <Wins />
     </div>
   );
 }

@@ -1,7 +1,8 @@
 // A camera for a page: every picture the browser draws with its time, and every sound it starts with its name, its time and how loud it is.
 //   await listenIn(page)               before the page is opened, or the sounds have no names
 //   const reel = await film(page, './shots/film-x'); reel.mark('attack Bear'); ... await reel.end()
-// Writes film.json { frames: [[ms, file]], sounds: [{ ms, name, seconds, gain, pan }], marks: [{ ms, say }], moments: [{ ms, is, id, by, heavy }] } and the pictures.
+// Writes film.json { frames: [[ms, file]], sounds: [{ ms, name, seconds, gain, pan }], marks: [{ ms, say }], moments: [{ ms, is, id, by, heavy }], heard: ms } and the pictures,
+// and sound.webm: what left the page's loudspeaker, from `heard` on, music and all.
 // `python scripts/table/lead/sheet.py ./shots/film-x` lays it out. What the other side does begins a mark of its own, and so does each change of turns.
 import { mkdirSync, writeFileSync } from 'node:fs'
 
@@ -9,7 +10,19 @@ const hook = () => {
   if (window.__film) return
   const began = performance.timeOrigin, names = new WeakMap(), sounds = [], marks = [], moments = []
   const now = () => began + performance.now(), round = (n) => Math.round(n * 1000) / 1000
-  window.__film = { take: () => [sounds.splice(0), marks.splice(0), moments.splice(0)] }
+  let tap = null, tape = null, from = 0
+  const parts = []
+  window.__film = {
+    take: () => [sounds.splice(0), marks.splice(0), moments.splice(0)],
+    heard: async () => {
+      if (!tape) return null
+      await new Promise((done) => { tape.onstop = done; tape.stop() })
+      const bytes = new Uint8Array(await new Blob(parts).arrayBuffer())
+      let text = ''
+      for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768))
+      return { ms: from, data: btoa(text) }
+    },
+  }
   // The frame says itself when a thing touches the table and when a blow lands.
   for (const is of ['t-lands', 't-blow'])
     document.addEventListener(is, ({ detail: d }) => moments.push({ ms: now(), is, id: d.id ?? d.at, by: d.by, heavy: round(d.heavy) }), true)
@@ -32,7 +45,20 @@ const hook = () => {
     done?.then?.((buffer) => { if (name) buffer.__name = name }, () => {})
     return done
   }
-  AudioNode.prototype.connect = function (to, ...rest) { if (to instanceof AudioNode) this.__to = to; return connect.call(this, to, ...rest) }
+  AudioNode.prototype.connect = function (to, ...rest) {
+    if (to instanceof AudioNode) this.__to = to
+    if (to instanceof AudioDestinationNode && !(this.context instanceof OfflineAudioContext) && (!tap || tap.context === this.context)) {
+      if (!tap) {
+        tap = this.context.createMediaStreamDestination()
+        tape = new MediaRecorder(tap.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 160000 })
+        tape.ondataavailable = ({ data }) => parts.push(data)
+        tape.onstart = () => { from = now() }
+        tape.start(1000)
+      }
+      connect.call(this, tap)
+    }
+    return connect.call(this, to, ...rest)
+  }
   const along = (node) => { const all = []; for (let n = node; n && all.length < 12; n = n.__to) all.push(n); return all }
   const note = (node, when, name, seconds) => {
     const at = node.context, way = along(node)
@@ -71,10 +97,13 @@ export async function film(page, dir, { width = 864 } = {}) {
   return {
     mark: (say) => marks.push({ ms: Date.now(), say }),
     end: async () => {
-      clearInterval(timer); await hear(); await camera.send('Page.stopScreencast').catch(() => {})
+      clearInterval(timer); await hear()
+      const heard = await page.evaluate(() => window.__film?.heard() ?? null).catch(() => null)
+      if (heard) writeFileSync(`${dir}/sound.webm`, Buffer.from(heard.data, 'base64'))
+      await camera.send('Page.stopScreencast').catch(() => {})
       const zero = Math.min(frames[0]?.[0] ?? Infinity, marks[0]?.ms ?? Infinity)
       const from0 = (list) => list.map((o) => ({ ...o, ms: Math.round(o.ms - zero) })).sort((a, b) => a.ms - b.ms)
-      writeFileSync(`${dir}/film.json`, JSON.stringify({ frames: frames.map(([t, f]) => [Math.round(t - zero), f]), sounds: from0(sounds), marks: from0(marks), moments: from0(moments) }))
+      writeFileSync(`${dir}/film.json`, JSON.stringify({ frames: frames.map(([t, f]) => [Math.round(t - zero), f]), sounds: from0(sounds), marks: from0(marks), moments: from0(moments), heard: heard && Math.round(heard.ms - zero) }))
       return { frames: frames.length, sounds: sounds.length, marks: marks.length }
     },
   }
