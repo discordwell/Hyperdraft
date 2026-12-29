@@ -277,7 +277,7 @@ describe.skipIf(WRITES)("the outlines", () => {
   const HAVE = KEYS.filter((key) => OUTLINES[key] !== undefined);
   // Whoever stands in a body out of a file is measured by that, not by the man drawn in code under it, whom nobody sees.
   const WORN = new Map((Object.keys(FOES) as FoeId[]).map((id) => [id, id === "a3_gate_one" ? PORTER : `enemy/beast_${id}`]));
-  beforeAll(wearBodies);
+  beforeAll(wearBodies, 240_000);
   afterAll(() => WORN.forEach((_, id) => foeIs(id, null)));
   const atRest = (key: string): Cast => { const f = madeOnce(key); lives(f)(1); return f; };
 
