@@ -86,7 +86,9 @@ function Ask({ board, l }: { board: Hearthstone; l: Layout }) {
   // Cards that lie nowhere on the board (the dead) are held out to be chosen from, over everything that lies there.
   const [away, setAway] = useState(false);
   useLayoutEffect(() => setAway(picks.some((m) => m.targets.length > 0 && el(`thing:${m.targets[0]}`) === null)), [picks, el]);
-  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap any cards to swap them</div> : null;
+  // Glow, Ember and Melt stand on the first hand, and that a card can be held to be told what they mean nothing said (four players on phones, 2026-12-29).
+  const rests = typeof matchMedia === 'function' && matchMedia('(hover: hover)').matches;
+  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">{rests ? 'Click a card to swap it, rest on it to read it' : 'Tap a card to swap it, hold it to read it'}</div> : null;
   const asks = hold?.source ? card(hold.source) : undefined;
   const low = board.foe.hearth.some((id) => (ask ? picks.some((m) => m.targets.includes(id)) : asked.spots.has(`thing:${id}`))) ? '' : undefined; // off their stones when one of them is to be chosen
   // At a desk it lay over stones, yours or theirs, with half the window empty: it stands there then, or over the free beds of your hearth (a player of the tutorial, 2026-12-29).
@@ -191,10 +193,10 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
       {(['foe', 'you'] as const).map((who) => <Hero key={who} who={who} side={board[who]} layout={l} />)}
       <Place name="table" exact asks className="hs-window" style={at(w)} label="The table: play a card here">
         <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label={`Their side: ${row('foe')}`} data-say="Point one of your minions at one of these, or at their hero, and it attacks."><Lit className="hs-field" job={field(l, 'foe', k, heroArt('foe'))} />{board.active === 'foe' && <Motes />}
-          <div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
+          <i className="hs-dim" aria-hidden /><div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
         </Place>
         <div className="hs-half" data-who="you" style={inner('you')} aria-label={`Your side: ${row('you')}`} data-say="Drag a card here to play it."><Lit className="hs-field" job={field(l, 'you', k, heroArt('you'))} />{board.active === 'you' && <Motes />}
-          <div className="hs-row">{stood.map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
+          <i className="hs-dim" aria-hidden /><div className="hs-row">{stood.map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
         </div>
         <i className="hs-bar" data-seam="" style={{ top: `${((half.you.y - w.y) / w.h) * 100}%` }} />
       </Place>

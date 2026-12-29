@@ -34,10 +34,10 @@ export function strikeOf(card: Card | undefined): Strike {
 }
 
 /** How the body gets there, by the clock of its blow, and home again: `x`, `y` lead to where it stands against the one it strikes.
- *  To be added to how it stands. */
-export const motion = (way: Way, x: number, y: number, clock: Clock): Keyframe[] => waits(clock, framesOf(clock.last && way === 'peck' ? 'leap' : way, x, y, clock));
-function framesOf(way: Way, x: number, y: number, { wind, lands, felt, over, last }: Clock): Keyframe[] {
-  const lean = x < 0 ? -1 : 1, far = Math.hypot(x, y) || 1, back = Math.min(0.3, 46 / far) * (last ? 1.8 : 1);
+ *  To be added to how it stands. `draws`: so far it draws back for it, in the same pixels; else a part of its way. */
+export const motion = (way: Way, x: number, y: number, clock: Clock, draws?: number): Keyframe[] => waits(clock, framesOf(clock.last && way === 'peck' ? 'leap' : way, x, y, clock, draws));
+function framesOf(way: Way, x: number, y: number, { wind, lands, felt, over, last }: Clock, draws?: number): Keyframe[] {
+  const lean = x < 0 ? -1 : 1, far = Math.hypot(x, y) || 1, back = draws === undefined ? Math.min(0.3, 46 / far) * (last ? 1.8 : 1) : draws / far;
   const at = (ms: number, k: number, turn = 0, grow = 1, up = 0, easing = 'ease-in-out'): Keyframe => ({ offset: ms / over, transform: `translate(${x * k}px, ${y * k - up}px) rotate(${turn * lean}deg) scale(${grow})`, easing });
   const between = (part: number) => wind + (lands - wind) * part, home = at(over, 0), still = at(0, 0, 0, 1, 0, 'ease-out');
   switch (way) {

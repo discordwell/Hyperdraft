@@ -7,7 +7,7 @@ import { picture, sprite } from './art';
 import { fly, spray } from './bits';
 import { letsLoose } from './Breath';
 import { callOf } from './calls';
-import { blowOf, FLIES_MS, LARGE_LOAN, LOOKS_LEFT, RINGS_MS, SWELLS, gives, landsIn, letGo, path, wayOf, weightOf, type Way } from './blow';
+import { blowOf, END_LANDS, FLIES_MS, LARGE_LOAN, LOOKS_LEFT, RINGS_MS, SWELLS, gives, landsIn, letGo, path, wayOf, weightOf, type Way } from './blow';
 import { Slip, Star } from './signs';
 import type { Burst, Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
@@ -402,7 +402,7 @@ export function Loans() {
   return <div ref={own} className="fi-bits" aria-hidden />;
 }
 
-/** How much a blow or a bill takes: all of it, also where less was left; whole in the window at its largest, and alone, for the one before it is gone as it lands. Every
+/** How much a blow or a bill takes: all of it, also where less was left; whole in the window at its largest, and alone, for the one before it is gone by then. Every
  *  number of the street stands so. `last`: the one that ends the match has the middle of the street to itself, beside the banner `wide` across, on the side away from whoever struck it. */
 function tells(box: HTMLElement, n: number, { x, y }: { x: number; y: number }, weight: number, u: number, wait: number, of: 'black' | 'red', last?: { lean: number; wide: number }) {
   const it = document.createElement('b'), phone = box.offsetWidth < 700, calm = still(), peak = calm ? 1 : last ? 1.22 : 1.18;
@@ -410,7 +410,9 @@ function tells(box: HTMLElement, n: number, { x, y }: { x: number; y: number }, 
   it.dataset.of = of;
   it.textContent = `\u2212${n}`;
   it.style.fontSize = `${(last ? 210 : [66, 88, 112, 138][weight]) * u * (phone ? (last ? 0.62 : 0.5) : u < 0.6 && !last ? 1.2 : 1)}px`;
-  for (const was of box.querySelectorAll<HTMLElement>('.fi-took')) was.animate?.([{ visibility: 'visible' }, { visibility: 'hidden' }], { duration: 1, delay: wait, fill: 'forwards' });
+  it.dataset.on = x < box.offsetWidth / 2 ? 'you' : 'foe';
+  // The one before is gone a moment earlier, whoever has told it: what a dead Trader owed and what the Grizzly took of it stood on each other, -3 on -3 (2026-12-29).
+  for (const was of (box.closest('.fi') ?? box).querySelectorAll<HTMLElement>(last ? '.fi-took' : `.fi-took[data-on=${it.dataset.on}]`)) setTimeout(() => was.remove(), last ? 0 : wait - 200);
   box.append(it);
   const w = it.offsetWidth, h = it.offsetHeight, half = w / 2 * peak + 10;
   if (last && !phone) x += last.lean * (last.wide * 0.42 + w / 2);
@@ -435,7 +437,7 @@ function comesToTheMiddle(street: HTMLElement, banner: HTMLElement, u: number, d
   return new DOMRect(base.left + base.width / 2 - r.width * k / 2, r.top + y, r.width * k, r.height * k); // it hangs from the middle of its pole
 }
 /** Before the others for so long; apart from the way it goes, which then runs on the compositor and is not late on a slow page: the number stood there before the banner had come. */
-export const over = (it: HTMLElement, zIndex: number, duration: number): Animation => it.animate([{ zIndex }, { zIndex }], { duration });
+const over = (it: HTMLElement, zIndex: number, duration: number): Animation => it.animate([{ zIndex }, { zIndex }], { duration });
 /** A hit on somebody's Capital: what brings them nearer to losing is louder than a balloon that bursts beside it, the more so the more it takes (it was the other way round, 2026-12-29). */
 const hits = (n: number, how: { after?: number; pan: number }): Parameters<typeof say> => (n >= 7 ? ['slam', { ...how, gain: 1 + Math.min(1.5, (n - 7) / 3) }] : n >= 4 ? ['hit', { ...how, gain: n / 2 - 0.5 }] : ['graze', { ...how, gain: n - 1 }]);
 /** Light round the place, behind the two whom it is about. */
@@ -447,25 +449,41 @@ function blazes(street: HTMLElement, at: { x: number; y: number }, wait: number)
 
 /** Capital that is paid, or lost without a blow: the banner jerks on its pole as the piece is torn off it. What ends the match falls as hard as a last blow. */
 export function Losses() {
-  const { table: { beat, beats, coming }, el } = usePlay<FinanceBoard>();
+  const { table: { beat, beats, beatMs, coming }, el } = usePlay<FinanceBoard>();
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const lost = Number(beat?.lost) || 0, who = beat?.by === 'you' ? 'you' : 'foe', ends = beat?.ends === true;
     if (!lost || (beat?.kind !== 'bill' && beat?.kind !== 'capital')) return;
     const pan = who === 'you' ? -0.55 : 0.55;
-    if (ends) say('slam', { pan: pan / 3, after: still() ? 0 : COMES_MS / 1000 });
+    if (ends) { if (still()) say('slam', { pan: pan / 3 }); }
     else if (beat.kind === 'bill') say('paid', { pan, gain: Math.min(3, lost - 4) }); // one sound for one loss
     else say(...hits(lost, { pan }));
     const banner = el(`thing:${who}`), box = own.current, street = box?.closest<HTMLElement>('.fi');
     if (!banner || !box || !street || typeof banner.animate !== 'function') return;
     const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1, side = who === 'you' ? 1 : -1, r = banner.getBoundingClientRect(), base = street.getBoundingClientRect();
     if (ends && !still()) {
-      const mid = comesToTheMiddle(street, banner, u), spot = { x: mid.left + mid.width / 2 - base.left, y: mid.top + mid.height * 0.6 - base.top };
-      blazes(street, spot, COMES_MS);
-      tells(box, lost, spot, 3, u, COMES_MS, beat.kind === 'bill' ? 'red' : 'black', { lean: side, wide: mid.width });
-      spray(box, 'coin', { ...spot, dy: -0.7, spread: 1.6, n: 14, size: 26 * u, speed: 560 * u, wait: COMES_MS, ms: 1100 });
-      shakes(street, 0, 1, SHAKES[3] * u, COMES_MS);
-      return cheer(street, COMES_MS + 40, 3);
+      // First the banner is there with what is still on it, then what is owed flies into it, and only as that lands number, light, 0 and slam, all in one (`END_LANDS`).
+      const mid = comesToTheMiddle(street, banner, u), spot = { x: mid.left + mid.width / 2 - base.left, y: mid.top + mid.height * 0.6 - base.top }, layers = [box, street.querySelector('.fi-behind')], had = new Set(layers.flatMap((it) => [...it?.children ?? []]));
+      const lands = landsIn(beat, beatMs) ?? END_LANDS, red = beat.owed === true, n = Number(beat.shown) || lost, slips = red ? Math.min(7, Math.max(3, n)) : 0;
+      for (let i = 0; i < slips; i++) {
+        const it = document.createElement('i'), from = { x: spot.x + (i - (slips - 1) / 2) * 74 * u, y: Math.min(base.height * 0.86, spot.y + (330 + (i % 2) * 50) * u) }, at = `${spot.x + (i - (slips - 1) / 2) * 9 * u}px ${spot.y}px`;
+        it.className = 'fi-dues-in';
+        fly(box, it, [{ translate: `${from.x}px ${from.y}px`, scale: '.6', rotate: `${i * 40 - 90}deg`, opacity: 0 }, { translate: `${from.x}px ${from.y - 26 * u}px`, scale: '1.5', rotate: `${i * 16 - 40}deg`, opacity: 1, offset: 0.42, easing: 'cubic-bezier(.6,0,.9,.5)' }, { translate: at, scale: '1', rotate: '0deg', opacity: 1 }], { duration: 330, delay: Math.max(0, lands - 330 - (slips - 1 - i) * 14) });
+      }
+      blazes(street, spot, lands);
+      tells(box, n, spot, 3, u, lands, red ? 'red' : 'black', { lean: side, wide: mid.width });
+      spray(box, 'coin', { ...spot, dy: -0.7, spread: 1.6, n: 14, size: 26 * u, speed: 560 * u, wait: lands, ms: 1100 });
+      shakes(street, 0, 1, SHAKES[3] * u, lands);
+      const hit = [banner.animate([{ rotate: '0deg' }, { rotate: `${side * -9}deg`, offset: 0.16, easing: 'ease-in-out' }, { rotate: `${side * 5}deg`, offset: 0.5, easing: 'ease-in-out' }, { rotate: '0deg' }], { duration: 560, delay: lands }),
+        banner.querySelector('.fi-cloth')?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9) saturate(.6)', offset: 0.12 }, { filter: 'brightness(1)' }], { duration: 260, delay: lands })];
+      const comes = stage.goes;
+      void comes?.ready.then(() => { // by the clock of the banner that comes: light and number were there before it (2026-12-29)
+        for (const bit of layers.flatMap((it) => [...it?.children ?? []])) if (!had.has(bit)) for (const flight of bit.getAnimations?.() ?? []) flight.startTime = comes.startTime;
+        for (const one of hit) if (one) one.startTime = comes.startTime;
+        for (let i = 0; i < Math.min(3, slips); i++) say('slip', { after: (lands - 60 + i * 14) / 1000, gain: 2 });
+        say('slam', { pan: pan / 3, after: lands / 1000 });
+      }, () => {});
+      return cheer(street, lands + 40, 3);
     }
     tells(box, lost, { x: r.left + r.width / 2 - base.left, y: r.top + Math.max(r.height * 0.62, r.width * 1.05) - base.top }, weightOf(lost, ends), u, 0, beat.kind === 'bill' ? 'red' : 'black');
     if (still()) return;
@@ -506,6 +524,7 @@ export function Blows() {
       if (side) say('coins', { after: weight === 3 && !still() ? holds / 1000 : after + 0.09, gain: Math.min(6, dealt) - 6, pan });
     };
     const box = own.current, street = box?.closest<HTMLElement>('.fi');
+    const layers = [box, street?.querySelector('.fi-behind')], had = new Set(layers.flatMap((it) => [...it?.children ?? []]));
     const stands = side && at?.getBoundingClientRect(), under = street?.getBoundingClientRect(), one = street ? parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1 : 1;
     const ends = side !== null && beat.ends === true && !still();
     if (box && stands && under && dealt && !ends && typeof at?.animate === 'function') tells(box, dealt, { x: stands.left + stands.width / 2 - under.left, y: stands.top + Math.max(stands.height * 0.62, stands.width * 1.05) - under.top }, weight, one, still() ? 0 : lands, 'black');
@@ -553,6 +572,10 @@ export function Blows() {
     } else spray(box, 'rubber', { ...away, n: 3 + Math.min(9, dealt), size: 19 * u, speed: (380 + dealt * 28) * u, of: picture(`${String(board.cards[struck]?.draw)}.0`) });
     if (SHAKES[weight]) shakes(street, x / far, y / far, SHAKES[weight] * u * (side === 'you' ? 1.3 : 1), holds);
     if (weight >= 2) cheer(street, holds, weight);
+    // All that comes of it goes by his own clock: on a slow page he set out two pictures late, and the number stood there before he struck (2026-12-29).
+    void goes.ready.then(() => {
+      for (const bit of layers.flatMap((it) => [...it?.children ?? []])) if (!had.has(bit)) for (const flight of bit.getAnimations?.() ?? []) flight.startTime = goes.startTime;
+    }, () => {});
     if (!ends) setMark({ way: drew, ...spot, wait: lands, ms: holds - lands + 260, size: 0.75 + weight * 0.28, n });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);

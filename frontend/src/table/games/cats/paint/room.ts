@@ -358,13 +358,13 @@ function outside(g: Brush, L: Layout) {
   });
   g.fillStyle = '#fbf0d8';
   g.fillRect(O.x, O.floor - 5 * k, O.w, 5 * k);
-  {
+  if (!L.foe.away?.includes('sunbeam')) {
     const [a, b, c, d] = L.foe.beam;
     g.fillStyle = '#ffe9a4';
     g.fill(quad(a, b, c, d));
     brushed(g, quad(a, b, c, d), 0.3);
   }
-  couch(g, L.foe.couch.x, L.foe.couch.y, L.foe.couch.w, PAL.theirs, 0.4);
+  if (!L.foe.away?.includes('couch')) couch(g, L.foe.couch.x, L.foe.couch.y, L.foe.couch.w, PAL.theirs, 0.4);
   shelf(g, L.foe.shelf.x, L.foe.shelf.y, L.foe.shelf.w, k * 0.6);
   g.restore();
   // the garden between the houses
@@ -568,7 +568,7 @@ export function paintRoom(L: Layout, dpr: number): Sheet {
   g.fillStyle = q;
   g.fillRect(0, L.floor, W, 60 * k);
   g.restore();
-  const [a, b, d, e] = L.you.beam,
+  const dark = L.you.away?.includes('sunbeam'), [a, b, d, e] = dark ? ([[-900, 0], [-800, 0], [-800, 9], [-900, 9]] as Pt[]) : L.you.beam,
     at = (u: number, v: number): Pt => {
       const t = [lerp(a[0], b[0], u), lerp(a[1], b[1], u)],
         z = [lerp(e[0], d[0], u), lerp(e[1], d[1], u)];
@@ -595,10 +595,10 @@ export function paintRoom(L: Layout, dpr: number): Sheet {
   q.addColorStop(0, 'rgba(255,232,160,.34)');
   q.addColorStop(1, 'rgba(255,232,160,.05)');
   g.fillStyle = q;
-  g.fill(quad([w.x + w.w * 0.16, L.sill.y + L.sill.h], [w.x + w.w * 0.8, L.sill.y + L.sill.h], b, d, e, a));
+  if (!dark) g.fill(quad([w.x + w.w * 0.16, L.sill.y + L.sill.h], [w.x + w.w * 0.8, L.sill.y + L.sill.h], b, d, e, a));
   g.restore();
   if (L.plant) plant(g, ...L.plant);
-  couch(g, L.you.couch.x, L.you.couch.y, L.you.couch.w, PAL.couch);
+  if (!L.you.away?.includes('couch')) couch(g, L.you.couch.x, L.you.couch.y, L.you.couch.w, PAL.couch);
   shelf(g, L.you.shelf.x, L.you.shelf.y, L.you.shelf.w, k);
   // the corners fall away
   q = g.createRadialGradient(W * 0.46, H * 0.42, Math.min(W, H) * 0.5, W * 0.46, H * 0.45, Math.max(W, H) * 0.68);

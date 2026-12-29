@@ -117,9 +117,9 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
   useEffect(() => {
     const el = root.current!;
     /** `shown`: the card held up, where it is that one which is pressed. `kept`: so long that it is held up now, under the finger. `held`: a button
-     *  of its own, which only shows its card to a finger that stays. */
+     *  of its own, which only shows its card to a finger that stays. `again`: it is the one that is held up already. */
 
-    let pressed: { pointer: number; name: string; el: HTMLElement; shown?: HTMLElement; x: number; y: number; touch: boolean; rolls: boolean; deaf: boolean; held: boolean; kept?: boolean } | null = null;
+    let pressed: { pointer: number; name: string; el: HTMLElement; shown?: HTMLElement; x: number; y: number; touch: boolean; rolls: boolean; deaf: boolean; held: boolean; kept?: boolean; again?: boolean } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let knob: Element | null = null; // the button it lies on
     let under: HTMLElement | null = null; // the card the pointer lies on
@@ -174,12 +174,13 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
       }
       clearTimeout(timer);
       if (e.button !== 0) return;
+      const again = !shown && live.current.read?.way === 'finger' && live.current.read.name === at?.dataset.card;
       if (live.current.read && !shown) setRead(null);
       pressedLong = false;
       setNo(null);
       if (!at) return e.pointerType !== 'mouse' ? live.current.onLook?.(null) : undefined;
       const touch = e.pointerType !== 'mouse';
-      pressed = { pointer: e.pointerId, name: at.dataset.card!, el: at, shown, x: e.clientX, y: e.clientY, touch, rolls: touch && !shown && inRoll(at), deaf: !shown && deaf(at, e.clientX, e.clientY), held: !shown && at.matches('button') };
+      pressed = { pointer: e.pointerId, name: at.dataset.card!, el: at, shown, x: e.clientX, y: e.clientY, touch, rolls: touch && !shown && inRoll(at), deaf: !shown && deaf(at, e.clientX, e.clientY), held: !shown && at.matches('button'), again };
       if (touch) {
         timer = setTimeout(() => {
           if (!pressed) return;
@@ -291,7 +292,7 @@ export function Cards({ cards, came = '', does = () => null, why = () => undefin
         say('take', { pan: pan(e.clientX) });
         return act(was.name, { from: face?.getBoundingClientRect() ?? null, card: face ?? undefined });
       }
-      if (was.shown ? !does : !does || (was.touch && was.el.clientWidth <= READABLE)) {
+      if (was.shown ? !does : !does || (was.touch && was.el.clientWidth <= READABLE && !was.again)) {
         say(was.shown ? 'back' : 'lift', { pan: pan(e.clientX), gain: -4 });
         return setRead(was.shown ? null : { name: was.name, at: was.el, way: was.touch ? 'finger' : 'pinned', told: !does });
       }
@@ -507,10 +508,13 @@ function closes(el: HTMLElement, way: Animation, to: DOMRect, ms: number): void 
 const PAINTED = { middle: 0.3325, wide: 0.912 };
 /** A card goes into its line: it flies there as the whole card it was, closes round its painting as it comes, and lies in it after `ms`. */
 function intoLine(el: HTMLElement, card: HTMLElement, from: DOMRect, to: DOMRect, ms: number): void {
-  const own = copyOf(card), high = from.width * 1.393, scale = to.width / PAINTED.wide / from.width, half = to.height / high / scale / 2;
+  // The face keeps its own clothes: dressed as the copy it lost what makes a card of it, and a black box with letters a hand high flew to the pile (eleven picks of eleven, 2026-12-29).
+  const own = document.createElement('div'), high = from.width * 1.393, scale = to.width / PAINTED.wide / from.width, half = to.height / high / scale / 2;
   const list = el.closest('.dr-two')?.getBoundingClientRect(), y = to.top + to.height / 2, to_y = list ? Math.max(list.top, Math.min(list.bottom, y)) : y; // under the edge of its list: it goes in there
   own.className = 'dr-copy dr-flight';
-  own.removeAttribute('style');
+  const face = copyOf(card);
+  face.removeAttribute('style');
+  own.append(face);
   Object.assign(own.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${high}px`, transformOrigin: `50% ${PAINTED.middle * 100}%` });
   el.closest('.dr')!.parentElement!.append(own);
   const [dx, dy] = [to.left + to.width / 2 - from.left - from.width / 2, to_y - from.top - high * PAINTED.middle], side = (1 - PAINTED.wide) * 50;

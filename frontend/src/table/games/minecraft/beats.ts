@@ -166,6 +166,12 @@ function partsOf(step: Step<McBoard>, board: McBoard): Map<Raw, Part> {
   return all;
 }
 
+/** The lane a blow comes down when it falls on the open base there, and its player stands somewhere else: it lands on that base, and what is left of it goes over to them. */
+function openBase(board: McBoard, { id = '', lane }: Log, who: Who): number | undefined {
+  const n = lane ?? board.lanes.findIndex((l) => l.name === board.cards[id]?.lane), { stands } = board[who];
+  return n < 0 || stands === board.lanes[n].name || (stands === 'home' && n === 1) ? undefined : n; // at home they stand before the hills
+}
+
 /** The Bed that breaks in the blow this belongs to: the page goes up close to it as the blow begins, and stays until it is told. */
 function bedOf(step: Step<McBoard>, raw: Raw, board: McBoard): BedAt | undefined {
   const all = step.beats as Raw[], from = all.indexOf(raw), next = all.findIndex((r, i) => i > from && /^(strike|hit)$/.test(String(r.is)));
@@ -219,8 +225,17 @@ const giant = (card: unknown, own: boolean) => { const way = comingOf(card); ret
  * falls on you its time. Without it the last blows of a long turn met you with no wind-up (`pace.ts`). */
 const onYou = (by: Who) => (by === 'foe' ? { on: 'you' } : {});
 /** Another of what they have just built (a Torch beside a Torch) goes on with it: one row of them, and not one deed after the other. */
-export const goesOn = (step: Step<McBoard>, last: Step<McBoard>): boolean | undefined => (
-  [step, last].every((s) => s.kind === 'craft' && s.by === 'foe') && step.source === last.source) || undefined;
+export function goesOn(step: Step<McBoard>, last: Step<McBoard>, steps: readonly Step<McBoard>[] = []): boolean | number | undefined {
+  if ([step, last].every((s) => s.kind === 'craft' && s.by === 'foe') && step.source === last.source) return true;
+  if (!isLight(step)) return undefined;
+  // Blow after blow of theirs: from the third on each is told in less, and the next sets off while the last goes home. The sixth had taken 1.0 s after 1.2 s for the first (29 December 2026).
+  let row = 0;
+  for (let n = steps.indexOf(step) - 1; n > 0 && steps[n].by === 'foe' && /^(strike|hit)$/.test(steps[n].kind); n--) row++;
+  return row < 2 ? undefined : row === 2 ? 0.62 : row === 3 ? 0.52 : 0.44;
+}
+/** A blow of theirs that one need not stop at: less than five, and nobody falls of it, no Bed breaks, nobody wakes and nothing ends. */
+const isLight = ({ by, kind, beats, board }: Step<McBoard>): boolean => by === 'foe' && /^(strike|hit)$/.test(kind) && board.you.health > 0 && board.foe.health > 0
+  && (beats as unknown as Log[]).every((l) => !/^(die|wake|oil)$/.test(l.is) && (l.n ?? 0) < 5);
 /** So much of the pace a step is still looked at once it is told (`GameModule.leaves`): the picture comes back from a Bed, and whom the last blow killed lies there. */
 export function leaves({ beats }: Step<McBoard>, before: McBoard): number {
   const all = beats as unknown as Log[], beds = [before.you.bed, before.foe.bed];
@@ -283,12 +298,12 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       const n = board.lanes.findIndex((l) => l.name === board.cards[id]?.lane);
       if (at === 'torch') return { kind: 'swing', source: id, lasts: OWN[own ? 0 : 1], ...onYou(by) };
       const met = at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n), board.cards[id]) : at;
-      return { kind: 'strike', source: id, lasts: way(met), bed, ...onYou(by), n: log.n, back: also?.n, targets: [met] };
+      return { kind: 'strike', source: id, lasts: way(met), bed, ...onYou(by), n: log.n, back: also?.n, targets: [met], into: at === 'base' && met === figure(other(by)) ? openBase(board, log, other(by)) : undefined };
     }
     case 'hit': {
       const at = log.target ?? 'base';
       const met = at === 'base' ? meets(board, side, lane) : at === 'you' ? figure(other(side)) : at;
-      return { kind: 'strike', source: figure(side), lasts: way(met), bed, ...onYou(side), n: log.n, back: also?.n, targets: at === 'torch' ? [] : [met], set: { [`${side}.stands`]: step.board[side].stands } };
+      return { kind: 'strike', source: figure(side), lasts: way(met), bed, ...onYou(side), n: log.n, back: also?.n, targets: at === 'torch' ? [] : [met], into: at === 'base' && met === figure(other(side)) ? openBase(board, log, other(side)) : undefined, set: { [`${side}.stands`]: step.board[side].stands } };
     }
     case 'hurt': {
       if (!there) return null;

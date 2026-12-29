@@ -203,10 +203,10 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const covered = useCovered();
   useEffect(() => { // the page has turned behind it
     if (covered) return;
-    // Not before the house is painted: where nothing is turned over, as with a match opened by its address, one looked through the open curtain at a blank page.
+    // Not before the house stands, unlit as yet: where nothing is turned over, as with a match opened by its address, one looked through the open curtain at a blank page.
     const began = performance.now();
     let frame = requestAnimationFrame(function look() {
-      if (own.current?.querySelector('.scp-dive > .scp-light[data-lit]') || performance.now() - began > 3000) openFore();
+      if (own.current?.querySelector('.scp-unlit[data-here]') || performance.now() - began > 3000) openFore();
       else frame = requestAnimationFrame(look);
     });
     return () => cancelAnimationFrame(frame);

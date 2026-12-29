@@ -112,9 +112,12 @@
 [data-game=scp] .t-start { min-width: calc(200 * var(--u)); min-height: max(46px, 66 * var(--u)); font-size: max(21px, 29 * var(--u)); }
 [data-game=scp] .t-door .t-start { background: linear-gradient(#f7e26a, #d9b92c); color: #26241c; box-shadow: 0 calc(5 * var(--u)) calc(14 * var(--u)) rgb(0 0 0 / .45); }
 [data-game=scp] .t-door .t-start:hover { background: linear-gradient(#ffee86, #e6c738); }
+[data-game=scp] .t-start[data-first] { min-width: calc(286 * var(--u)); min-height: max(50px, 82 * var(--u)); font-size: max(25px, 39 * var(--u)); }
+[data-game=scp] .t-start[data-second] { min-width: calc(140 * var(--u)); min-height: max(44px, 62 * var(--u)); font-size: max(19px, 24 * var(--u)); }
+[data-game=scp] .t-door .t-start[data-second] { background: linear-gradient(#34383a, #232729); color: #f3dc5c; box-shadow: inset 0 0 0 2px #d9b92c, 0 calc(5 * var(--u)) calc(14 * var(--u)) rgb(0 0 0 / .45); }
+[data-game=scp] .t-door .t-start[data-second]:hover { background: linear-gradient(#42474a, #2d3235); }
 [data-game=scp] .t-door .t-learn, [data-game=scp] .t-door-ai .t-button:not(.t-main) { background: #ece5d3; color: #2b2a25; }
 [data-game=scp] .t-learn { min-height: max(46px, 66 * var(--u)); font-size: max(16px, 19 * var(--u)); }
-[data-game=scp] .t-door .t-learn[data-new] { box-shadow: 0 0 0 3px #f0d64a; }
 [data-game=scp] .t-continue { min-height: max(40px, 48 * var(--u)); }
 [data-game=scp] .t-credit { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(12 * var(--u)); justify-self: stretch; margin: 0; padding: 0 16px; text-align: center; font-size: max(12px, 13 * var(--u)); }
 
@@ -145,7 +148,7 @@
   [data-game=scp] .t-door-foot { width: 100%; box-sizing: border-box; gap: 10px; padding: 14px max(12px, 50% - 215px) max(12px, env(safe-area-inset-bottom)); background: linear-gradient(#0000, rgb(6 20 26 / .88) 16px); } /* on a low page the ways to begin lie over the drain */
   [data-game=scp] :is(.t-ways, .t-door-ai) { justify-self: stretch; }
   [data-game=scp] .t-ways > .t-button { min-width: 0; min-height: 52px; padding-inline: 14px; }
-  [data-game=scp] .t-start { font-size: min(23px, 6vw); }
+  [data-game=scp] .t-start { font-size: min(23px, 6vw); } [data-game=scp] .t-start[data-first] { font-size: min(30px, 7.6vw); } [data-game=scp] .t-start[data-second] { font-size: min(20px, 5.4vw); }
   /* what goes on lies in the free half of the drain */
   [data-game=scp] .t-door .t-continue { position: absolute; bottom: calc(100% + 4px); right: max(12px, 50% - 215px); display: block; box-sizing: border-box; width: calc(166 * var(--u)); padding: 8px 10px; font-size: 13px; line-height: 1.2; text-align: left; white-space: normal; }
   [data-game=scp] .t-door:has(.scp-front[data-guards=left]) .t-continue { right: auto; left: max(12px, 50% - 215px); }
@@ -171,7 +174,7 @@
   .t-table[data-game=scp] .t-door .t-seat-deck::before { inset: -2px; }
   [data-game=scp] .t-seat-decks::before, [data-game=scp] .t-seat-decks::after { content: none; }
   [data-game=scp] .t-door-foot { width: 100%; gap: 3px; padding: 0 12px 19px; }
-  [data-game=scp] .t-ways { gap: 8px; } [data-game=scp] .t-ways > .t-button.t-button { min-width: 0; min-height: 42px; padding-inline: 18px; }
+  [data-game=scp] .t-ways { gap: 8px; } [data-game=scp] .t-ways > .t-button.t-button { min-width: 0; min-height: 42px; padding-inline: 18px; } [data-game=scp] .t-ways > .t-start.t-start[data-first] { min-width: 144px; gap: 1px; padding-block: 1px; line-height: .86; }
   [data-game=scp] .t-door-ai > .t-button { min-height: 32px; } [data-game=scp] .t-door-ai .t-watch { min-height: 32px; padding-block: 0; font-size: 13px; }
   [data-game=scp] .t-door .t-continue { position: absolute; bottom: 24px; right: 12px; display: block; box-sizing: border-box; width: calc(var(--panel) - 20px); padding: 6px 10px; font-size: 12.5px; line-height: 1.2; text-align: left; white-space: normal; }
   [data-game=scp] .t-door:has(.scp-front[data-guards=left]) .t-continue { right: auto; left: 12px; }

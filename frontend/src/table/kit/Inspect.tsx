@@ -33,7 +33,7 @@ const READABLE = 190; // px: a card with its words printed on it can be read fro
 const drawn = (at: HTMLElement) => !!at.querySelector('img, canvas, svg');
 /** A place on the board (a shadow on the wall), or a sign with words but no picture of its own (a score), is a thing on the table, not one of a row. */
 const sign = (at: HTMLElement) => at.dataset.look !== undefined && !!at.closest('.t-board') && !at.closest('.t-choice, .t-sheet') && (at.matches('.t-place') || !drawn(at));
-export const wayOf = (at: HTMLElement | null | undefined): Way => (at?.matches('.t-hand-card') ? 'hand' : at && !sign(at) && (at.dataset.look !== undefined || at.closest('.t-choice, .t-sheet')) ? 'row' : 'table');
+export const wayOf = (at: HTMLElement | null | undefined): Way => (at?.matches('.t-hand-card') ? (at.closest('[data-spread]') ? 'row' : 'hand') : at && !sign(at) && (at.dataset.look !== undefined || at.closest('.t-choice, .t-sheet')) ? 'row' : 'table');
 
 /** What of a card is told in words: whatever its face does not say itself. Nothing at all: null. */
 export interface Told {
@@ -89,7 +89,8 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number): { 
   const tall = () => [...it.children].reduce((sum, e) => (e.matches('.t-read-close') ? sum : sum + (e as HTMLElement).offsetHeight + parseFloat(getComputedStyle(e).marginTop || '0')), 0);
   const words = it.querySelector<HTMLElement>('.t-read-words'), face = it.querySelector<HTMLElement>('.t-read-face'), own = it.offsetWidth, rolled = words?.scrollTop ?? 0;
   if (words) words.style.flex = 'none'; // as tall as it would be
-  if (!up && tall() > height + 1) it.style.maxWidth = `${Math.min(own * ALONE, width)}px`;
+  // Words alone that are too tall are set wider, and wider still, before they have to roll (a Pokémon of their Bench on a phone held sideways: its last button was cut off, 2026-12-29).
+  if (!up) for (const wider of [ALONE, ALONE * 1.22, ALONE * 1.45]) if (tall() > height + 1) it.style.maxWidth = `${Math.min(own * wider, width)}px`;
   if (up && face && tall() > height + 1) {
     const one = face.offsetHeight / own;
     it.style.width = `${Math.min(own * WIDER, width)}px`;
@@ -134,7 +135,7 @@ function closes(it: HTMLElement | null) {
 }
 
 export function Inspect() {
-  const { looking, hold, by, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay(), wiki = useWikiHere();
+  const { looking, hold, by, game, board, card: find, look, el, keys, pointer, table, readAt, notes } = usePlay(), wiki = useWikiHere();
   const box = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<string[]>([]), wanted = useRef<string | null>(null);
   const pinned = !!looking?.pinned, id = hold && (by === 'drag' || !(pinned || looking?.id === '')) ? null : looking?.id ?? null; // a finger may ask about anything with a card taken up, a mouse about signs
@@ -181,12 +182,12 @@ export function Inspect() {
   const told = useMemo((): Told | null => {
     if (!about || !card || id === null) return null;
     const alone = !!touched && !mark && !!tellOf(touched).text;
-    const said = mark || bare ? [] : (up ? undefined : at?.dataset.says?.split(' ')) ?? saysOf(game, card, up ? 'hand' : way), lead = !mark && on ? tellOf(on).text : '', first = lead && ![card.name, ...(alone ? [] : [about.line, about.text, about.now])].some((one) => one && saidIn(lead, one)) ? lead : null, words = [mark?.name, first, about.text, about.now], of = (about.terms ?? []).filter((t) => t in own);
+    const said = mark || bare ? [] : (up ? undefined : at?.closest<HTMLElement>('[data-says]')?.dataset.says?.split(' ')) ?? saysOf(game, card, up ? 'hand' : way), lead = !mark && on ? tellOf(on).text : '', first = lead && ![card.name, ...(alone ? [] : [about.line, about.text, about.now])].some((one) => one && saidIn(lead, one)) ? lead : null, words = [mark?.name, first, about.text, about.now], of = (about.terms ?? []).filter((t) => t in own);
     const worn = mark || !at ? { lines: [], terms: [] } : wornBy(at, [card.name, about.line, ...words, ...[...of, ...termsIn(words.join('\n'), spoken, card.name)].flatMap((t) => [t, own[t] ?? spoken[t]])], own), has = [...of, ...worn.terms];
     const text = (alone ? [first] : [first, said.includes('text') ? null : about.text, about.now, ...worn.lines]).filter(Boolean).join('\n') || undefined, used = termsIn([...words, ...worn.lines].join('\n'), spoken, card.name);
     // Of a sign its sentence is enough, and a word in it is explained when it is touched: the list knows nothing of the moment. One with no more than a name, or that is only such a word, means what the list says.
     const means = (t: string) => (has.includes(t) ? own[t] : spoken[t]);
-    const listed = (mark ? used.filter((t) => !mark.text || t.toLowerCase() === mark.text.toLowerCase()) : [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t))))
+    const listed = (mark ? used.filter((t) => !mark.text || t.toLowerCase() === mark.text.toLowerCase()) : [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t))).filter((t) => pinned || !about.plain?.includes(t)))
       .filter((t, i, all) => all.findIndex((o) => means(o) === means(t)) === i); // "exhaust" and "exhausted": said once
     const say = pinned ? ask : undefined;
     return {
@@ -246,9 +247,10 @@ export function Inspect() {
       const from = touch ? null : byOf(at, page), free = from ? { ...room, height: from.foot - room.top } : room;
       fitted(it, up, free.height, free.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
-      const others = () => [...boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks], .t-button), .t-ending button') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)]; // its own numbers may hang out of it
-      const to = from ? besideOf(from.box, own, others(), free) : way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one, .t-board .t-button') ?? [], at), room) // on the board they keep off its buttons: they lay over "Turn back" (2026-12-24)
-        : besideOf(was, own, others(), room);
+      const others = () => [...boxes(page?.querySelectorAll('.t-board :is([data-thing], [data-asks], .t-button), .t-ending button') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)]; // its own numbers may hang out of it; and it lay over two cards of the hand (Minecraft, 2026-12-29)
+      const numbers = () => boxes(keys().flatMap((key) => (key.startsWith('stat:') ? el(key) ?? [] : [])).filter((e) => !e.closest('[data-hand]')), at); // it lay on their life and on a creature's number (the draft, 2026-12-29)
+      const to = from ? besideOf(from.box, own, others(), free, numbers()) : way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one, .t-board .t-button') ?? [], at), room) // on the board they keep off its buttons: they lay over "Turn back" (2026-12-24)
+        : besideOf(was, own, others(), room, numbers());
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });
       it.dataset.side = to.side;
       return null;

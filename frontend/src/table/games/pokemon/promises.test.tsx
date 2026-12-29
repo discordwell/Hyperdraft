@@ -114,10 +114,10 @@ it('of two attacks on whom they are to hit, the second touch on one of them make
   const { mine, theirs } = await sit('fight', TWO);
   press(mine.querySelector('.pk-scan')!, 'touch');
   press(theirs, 'touch');
-  const way = await waitFor(() => { const ways = document.querySelectorAll('.t-choice-one'); expect(ways).toHaveLength(2); return ways[1]; });
+  const way = await waitFor(() => { const ways = document.querySelectorAll('.pk-strike[data-can=spot]'); expect(ways).toHaveLength(2); return ways[1]; });
   for (const made of [[], ['attack|1']]) {
+    ahead += 1000;
     press(way, 'touch');
-    fireEvent.click(way, { detail: 1 });
     await only(...made);
   }
 });
@@ -211,7 +211,7 @@ it.each(['mouse', 'touch'])('the sign for retreating gives the Active nothing th
 it.each([['mouse', false, true], ['mouse', true, false], ['touch', false, false]])('a card of the hand that is asked for: with a %s, final: %s, one press is the answer: %s', async (by, final, once) => {
   const { hand } = fight.you, [id] = hand;
   await sit('fight', { board: { ask: { ...ASK, words: 'Concealed Cards: discard an Energy', source: 'Concealed Cards', options: hand, final: final ? [id] : [] } }, moves: hand.map((o) => pick(o, `Discard ${o}`)) });
-  press(thing(id, '.pk-spread'), by);
+  press(thing(id, '.pk-hand'), by);
   if (!once) {
     await waitFor(() => expect(big().textContent).toBe('Discard it'));
     await only();
@@ -295,6 +295,114 @@ it('the last Energy that is discarded for an attack tells the attack, and counte
   expect(game.tell!(step({ by: 'you', label: '1 damage counter', targets: [foe], beats: [{ kind: 'counters', on: foe, n: 10, left: 40 }] }, board(40)), board(50, asks))).toBe('puts 3 damage counters: 3 on Charmander (70\u00a0→\u00a040\u00a0HP)');
 });
 
+// "Strike for 0" lay where "Hail Blade" had just been pressed, and the next press gave the whole turn away (2026-12-29). So does whatever may be left with nothing chosen.
+it.each([['Hail Blade', 'Strike for 0'], ['Evolution', 'None'], ['Motivate', 'Nobody']])('%s: "%s" with nothing chosen asks once before it is done', async (source, word) => {
+  const [energy] = (cards[me] as unknown as { energy: { id: string }[] }).energy, blade = source === 'Hail Blade', on = blade ? energy.id : benched;
+  await sit('fight', {
+    board: { ask: { ...ASK, words: `${source}: which?`, source, where: blade ? 'energy' : 'play', options: [on], may_stop: word, ...(blade && { lay: { many: 1, of: { [on]: [on] }, harm: [0, 60] } }) } },
+    moves: [pick(on, 'Choose it'), { ...END, id: 'stop', kind: 'stop', label: word }],
+  });
+  await waitFor(() => expect(big()?.textContent).toBe(word));
+  fireEvent.click(big()!);
+  await screen.findByText('Nothing is chosen. Press again if you mean it.');
+  fireEvent.click(big()!); // the second of a double click
+  await only();
+  ahead += 1000;
+  fireEvent.click(big()!);
+  await makes('stop');
+});
+
+it.each(['mouse', 'touch'])('Hail Blade goes off with the Energy that is chosen, at the first press (%s)', async (by) => {
+  const [energy] = (cards[me] as unknown as { energy: { id: string }[] }).energy;
+  await sit('fight', {
+    board: { ask: { ...ASK, words: 'Hail Blade: which?', source: 'Hail Blade', where: 'energy', options: [energy.id], may_stop: 'Strike for 0', lay: { many: 1, of: { [energy.id]: [energy.id] }, harm: [0, 60] } } },
+    moves: [pick(energy.id, 'Choose it'), { ...END, id: 'stop', kind: 'stop', label: 'Strike for 0' }],
+  });
+  press($(`.pk-beads [data-thing="${energy.id}"]`), by);
+  await waitFor(() => expect(big()?.textContent).toBe('Strike for 60'));
+  fireEvent.click(big()!);
+  await makes(`pick|${energy.id}`);
+});
+
+// Which Energy pays was asked in a box that lay over half of one's own side on a phone held sideways (2026-12-29).
+const PAID = [{ id: 'e1', type: 'Fire' }, { id: 'e2', type: 'Psychic' }, { id: 'e3', type: 'Fire' }];
+/** The Active with these three, pulled onto the first of the Bench: a retreat for two of them, in as many ways as are given. */
+async function goesBack(by: string, ...ways: string[][]) {
+  const back = MOVES.find((m) => m.kind === 'retreat')!;
+  const { mine } = await sit('fight', {
+    board: { cards: { ...cards, ...Object.fromEntries(PAID.map((e) => [e.id, { name: `${e.type} Energy`, kind: 'Energy', type: e.type }])), [me]: { ...cards[me], energy: PAID } } },
+    moves: [...MOVES.filter((m) => m.kind !== 'retreat'), ...ways.map((paid) => ({ ...back, id: ['retreat', benched, ...paid].join('|'), source: me, targets: [benched], label: 'Retreat' }))],
+  });
+  const on = thing(benched, '.pk-bench');
+  on.getBoundingClientRect = () => new DOMRect(60, 600, 100, 140);
+  pull(mine.querySelector('.pk-scan')!, on, [110, 670], by);
+}
+it.each(['mouse', 'touch'])('a retreat that can be paid in two ways asks for the Energy on the Pokémon itself (%s)', async (by) => {
+  await goesBack(by, ['e1', 'e2'], ['e1', 'e3']);
+  await screen.findByText('Which Energy?');
+  expect($('.t-choice')).toBeNull();
+  expect([...document.querySelectorAll<HTMLElement>('.pk-active .pk-bead-thing')].map((e) => [e.dataset.thing, e.dataset.can === 'spot', e.dataset.laid !== undefined])).toEqual([['e1', false, true], ['e2', true, false], ['e3', true, false]]); // one Fire goes in any case
+  await only();
+  press($('.pk-active .pk-beads [data-thing=e2]'), by);
+  if (by === 'touch') fireEvent.click(await screen.findByText('Retreat, 2 Energy go'));
+  await makes(`retreat|${benched}|e1|e2`);
+});
+it.each(['mouse', 'touch'])('a retreat that can be paid in one way asks nothing (%s)', async (by) => {
+  await goesBack(by, ['e1', 'e2']);
+  await makes(`retreat|${benched}|e1|e2`);
+});
+
+it.each(['mouse', 'touch'])('the Active pulled onto theirs with two attacks asks which on its own card (%s)', async (by) => {
+  const { mine, theirs } = await sit('fight', TWO);
+  pull(mine.querySelector('.pk-scan')!, theirs, WHERE.theirs, by);
+  await screen.findByText('Which attack?');
+  expect($('.t-choice')).toBeNull();
+  await only();
+  const plate = $(`.pk-strike[data-thing="${me}:attack1"]`);
+  press(plate, by);
+  if (by === 'touch') fireEvent.click(await screen.findByText('Use Phantom Dive', { selector: 'button' }));
+  await makes('attack|1');
+});
+
+it.each(['mouse', 'touch'])('what a card asks out of the hand is pressed in the hand, each of two alike by itself (%s)', async (by) => {
+  const hand = ['h0', 'h1', 'h2'], held = Object.fromEntries(hand.map((id, i) => [id, { ...cards.c28, name: i ? 'Ultra Ball' : 'Switch', kind: 'Item' }]));
+  await sit('fight', {
+    board: { cards: { ...cards, ...held }, you: { ...fight.you, hand }, ask: { ...ASK, words: 'Ultra Ball: discard 2 (1 of 2)', source: 'Ultra Ball', options: ['h0', 'h1'], lay: { many: 2, least: 2, of: { h0: ['h0'], h1: ['h1', 'h2'] }, got: 0, does: 'Discard {}' } } },
+    moves: [pick('h0', 'Discard Switch'), pick('h1', 'Discard Ultra Ball')],
+  });
+  expect($('.pk-spread')).toBeNull();
+  expect(document.querySelectorAll('.pk-hand .t-hand-card')).toHaveLength(3);
+  press(thing('h1', '.pk-hand'), by);
+  await waitFor(() => expect(big()?.textContent).toBe('1 more'));
+  ahead += 1000;
+  press(thing('h2', '.pk-hand'), by);
+  await waitFor(() => expect(big()?.textContent).toBe('Discard 2'));
+  expect(document.querySelectorAll('.pk-hand .t-chosen')).toHaveLength(2);
+  fireEvent.click(big()!);
+  await waitFor(() => expect(sent[0]).toBe('pick|h1'));
+});
+
+it.each(['mouse', 'touch'])('what is asked about their attacks or the Stadium is answered on them, and not in a box (%s)', async (by) => {
+  const foe = fight.foe.active!, theirs = (cards[foe].attacks[0] as { name: string }).name, asks = { ...ASK, where: 'words', option_words: ['one', 'other'] };
+  const say = (id: string, label: string) => ({ ...END, id: `pick|${id}`, kind: 'pick', label, targets: [] });
+  await sit('fight', { board: { ask: { ...asks, words: 'Genome Hacking: use which attack?', source: 'Genome Hacking', options: ['0', '1'] } }, moves: [say('0', `Use ${theirs}`), say('1', 'Use Something Else')] });
+  const plate = $(`.pk-front[data-who=foe] [data-thing="${foe}:attack0"]`);
+  expect(plate.dataset.can).toBe('spot');
+  press(plate, by);
+  if (by === 'touch') { ahead += 1000; press(plate, by); }
+  await makes('pick|0');
+});
+
+it.each(['mouse', 'touch'])('the Stadium is discarded at its sign, and left by the big button (%s)', async (by) => {
+  const field = { name: 'Artazon', kind: 'Stadium', art: 'x' }, say = (id: string, label: string) => ({ ...END, id: `pick|${id}`, kind: 'pick', label, targets: [] });
+  await sit('fight', { board: { stadium: 's1', cards: { ...cards, s1: field }, ask: { ...ASK, where: 'words', words: 'Discard Artazon?', options: ['yes', 'no'], option_words: ['Discard Artazon', 'Leave Artazon in play'] } }, moves: [say('yes', 'Discard Artazon'), say('no', 'Leave Artazon in play')] });
+  expect(document.querySelector('.pk-asked button')).toBeNull();
+  await waitFor(() => expect(big()?.textContent).toBe('Leave it'));
+  press($('.pk-sign'), by);
+  if (by === 'touch') { ahead += 1000; press($('.pk-sign'), by); }
+  await makes('pick|yes');
+});
+
 // Festival Lead: between its two attacks Energy and Supporter stood in full colour, though nothing but the second attack was left (2026-12-29).
 it.each([[false, 0], [true, 4]])('the signs of what a turn allows are grey between two attacks: %s', async (second, grey) => {
   await sit('fight', { board: { second_attack: second, you: { ...fight.you, energy_attached_this_turn: false, supporter_played_this_turn: false, stadium_played_this_turn: false, retreated_this_turn: false } } });
@@ -330,13 +438,13 @@ it.each(['mouse', 'touch'])('two cards that are asked for are marked and counted
   slow = 50;
   then = [{ n: 1, by: 'you', kind: 'part', label: 'Discard c28', source: null, targets: ['c28'], placement: null, board: asks(['c28']), beats: [], undoes: null }];
   await sit('fight', { board: asks([]), moves: ['c28', 'c99'].map((o) => pick(o, `Discard ${o}`)) });
-  const marked = () => [...document.querySelectorAll('.pk-spread .t-chosen')].map((e) => e.closest<HTMLElement>('[data-thing]')!.dataset.thing);
-  press(thing('c28', '.pk-spread'), by);
+  const marked = () => [...document.querySelectorAll('.pk-hand .t-chosen')].map((e) => e.closest<HTMLElement>('[data-thing]')!.dataset.thing);
+  press(thing('c28', '.pk-hand'), by);
   await waitFor(() => expect([marked(), big().textContent]).toEqual([['c28'], '1 more']));
-  press(thing('c28', '.pk-spread'), by);
+  press(thing('c28', '.pk-hand'), by);
   await waitFor(() => expect(marked()).toEqual([]));
-  press(thing('c28', '.pk-spread'), by);
-  press(thing('c99', '.pk-spread'), by, true);
+  press(thing('c28', '.pk-hand'), by);
+  press(thing('c99', '.pk-hand'), by, true);
   await waitFor(() => expect([marked().sort(), big().textContent]).toEqual([['c28', 'c99'], 'Discard 2']));
   await only();
   fireEvent.click(big());

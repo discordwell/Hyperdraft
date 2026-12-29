@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { fromNow, still } from '../../kit/motion';
+import { falls } from './defeat';
 import { flat } from './layout';
 import { frontOf, lifeAt, reach, useBack, useBlock, useFight } from './Field';
 import { BOLTS_APART, Bolts } from './Bolts';
@@ -83,7 +84,10 @@ export function Blow() {
       from: { x: at[0], y: at[1] + up * (to ? 0.3 : 0.2) * from.d * court.s * 0.7 }, at: to ? { x: target[0], y: target[1] } : { x: face.x, y: face.y - up * face.h * 0.2 }, w: top ? top[1][0] - top[0][0] : face.w * (court.staged ? 0.44 : 0.62), h: top ? top[2][1] - top[0][1] : face.h * (court.staged ? 0.9 : 1.3), way: up, meets, hard, light,
     };
     const drawn = still() ? undefined : kind === 'slash' ? slashes(stroke) : kind === 'claws' ? rakes(stroke) : kind === 'breath' ? spits(stroke, hot) : kind === 'bite' ? snaps(stroke) : kind === 'wave' ? rolls(stroke) : kind === 'gust' ? blows(stroke, light) : kind === 'star' ? casts(stroke) : kind === 'shot' ? shoots(stroke) : undefined;
-    if (last && !still()) finishes(deals, body(loser === side ? fight.t : fight.a), { x: at[0], y: at[1], w: from.w * court.s }, last, goes, meets, whole);
+    if (last && !still()) {
+      falls(court, table.page?.decks[loser!].id ?? '', loser!, last, meets);
+      finishes(deals, body(loser === side ? fight.t : fight.a), { x: at[0], y: at[1], w: from.w * court.s }, last, goes, meets, whole);
+    }
     const [fx, fy, hit] = last ? [last.x, last.y, 0] : [target[0], target[1], Math.abs(meet.y - target[1]) / u];
     if (!still()) setNow({ key, kind, light, x: fx, y: fy, u, up: last ? goes : up, d: Math.max(40, Math.abs(at[1] - target[1]) / u), meets, hard, meet: hit, big: last ? 1.5 : 0.3 + hard * 0.5 });
     ends.current?.undo();

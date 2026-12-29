@@ -3,8 +3,8 @@ from src.cards.hearth.kit import *
 
 P = "Priest"
 
-hero(P, "Mother Hikari", "kamigawa/kami_of_hopeful_strength", "Copy or steal the cards they burn, and heal every turn: healing can hurt them too. Wins late.",
-     across="They copy or steal the cards you burn, and heal every turn: their healing can hurt you too. They win late.")
+hero(P, "Mother Hikari", "kamigawa/kami_of_hopeful_strength", "Wins late. Copy or steal the cards they burn, and heal every turn: healing can hurt them too.",
+     across="They win late. They copy or steal the cards you burn, and heal every turn: that can hurt you too.")
 power(P, "Mercy", 2, "Restore 2 Health to anyone.", "kamigawa/iname_life_aspect",
       lambda g, me, src, t: g.heal(t, 2, me), "any:character", aim="own",
       across="They restore 2 Health to anyone.")

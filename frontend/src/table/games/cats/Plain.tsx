@@ -18,8 +18,7 @@ export const PlainRoom = memo(function PlainRoom({ at }: { at: Layout }) {
       <rect {...rect(win)} fill="#b5cf72" />
       <rect {...rect(opp)} fill="#e2b24e" />
       <rect x={opp.x} y={opp.floor} width={opp.w} height={opp.y + opp.h - opp.floor} fill="#7f4467" />
-      <Beam of={at.foe.beam} /><Couch of={at.foe.couch} colour="#4a68b4" />
-      <Beam of={at.you.beam} /><Couch of={at.you.couch} colour="#a92c4c" />
+      {([['foe', '#4a68b4'], ['you', '#a92c4c']] as const).map(([who, colour]) => <g key={who}>{!at[who].away?.includes('sunbeam') && <Beam of={at[who].beam} />}{!at[who].away?.includes('couch') && <Couch of={at[who].couch} colour={colour} />}</g>)}
       <rect y={at.lap.y} width={W} height={H - at.lap.y} fill="#4257a8" />
     </svg>
   );

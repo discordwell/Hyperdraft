@@ -18,6 +18,10 @@ export const AimSign = (p: SVGProps<SVGSVGElement>) => (
 export const Back = (p: SVGProps<SVGSVGElement>) => (
   <svg {...box(p)}><path {...line} strokeWidth={2.4} d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-2" /></svg>
 );
+/** There is something to see behind it, that moves. */
+export const PlaySign = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...box(p)}><path {...line} fill="currentColor" strokeWidth={2.4} d="M7.5 5.2v13.6L18.6 12Z" /></svg>
+);
 export const Tick = (p: SVGProps<SVGSVGElement>) => (
   <svg {...box(p)}><path {...line} strokeWidth={3.4} d="m5 12.8 4.6 4.7L19 7" /></svg>
 );

@@ -113,7 +113,8 @@ class Turn:
 
 
 def choices(match: Match, log: Sequence[str], seat: str) -> list[Choice]:
-    """Those of ``seat`` that stood. Makes the moves of ``log`` in ``match``, which has just been dealt."""
+    """Those of ``seat`` that stood. Makes the moves of ``log`` in ``match``, which has just been dealt. In a game of rounds each move is one: an answer to their
+    cat and the cat one leads next are no line (Cats said "Better: The Brigadier answers" to somebody who had answered with him)."""
     made: list[Optional[tuple[Any, Action, int, int, int, bool]]] = []  # one for each move that stands; None for one of the other side's
     for n, entry in enumerate(log):
         was, mine, steps = match.now, match.mover == seat, len(match.seen[seat])
@@ -121,7 +122,7 @@ def choices(match: Match, log: Sequence[str], seat: str) -> list[Choice]:
         match.again(entry)
         del made[len(match.moves):]  # taken back
         if len(match.moves) > len(made):
-            made.append(None if move is None else (was.game, move, n, steps - 1, len(match.seen[seat]) - 1, match.turned_up or match.mover != seat))
+            made.append(None if move is None else (was.game, move, n, steps - 1, len(match.seen[seat]) - 1, match.rules.rounds or match.turned_up or match.mover != seat))
     out: list[Choice] = []
     line: list[tuple[Any, Action, int, int, int, bool]] = []
     for one in made:
@@ -166,11 +167,16 @@ def costs(rules: TableGame, setup: Setup, seat: str, deck: str, made: Sequence[C
     return [t for t in out.values() if t.costs]
 
 
+def _regulars(rules: TableGame, decks: Mapping[str, str], seed: int) -> dict[str, Any]:
+    """Our Regular for both sides, on no clock."""
+    return {who: on_the_clock(rules.bot(who, deck, "regular", seed_for(seed, who, 0)), None) for who, deck in decks.items()}
+
+
 def to_the_end(rules: TableGame, game: Any, seat: str, line: Line, decks: Mapping[str, str], seed: int) -> float:
     """Whether ``seat`` wins the match after ``line`` in the deal ``seed`` makes, when our Regular plays both sides on from there."""
     world = fork_for_seat(game, seat, rules.port, random.Random(seed))
     rules.play_line(world, seat, line)
-    bots = {who: on_the_clock(rules.bot(who, deck, "regular", seed_for(seed, who, 0)), None) for who, deck in decks.items()}
+    bots = _regulars(rules, decks, seed)
     for _ in range(MOVES_MOST):
         over = rules.port.outcome(world)
         if over is not None:
@@ -230,21 +236,27 @@ def look_back(setup: Setup, log: Sequence[str], side: int, rules: Optional[Table
         return None
     turn = order[0]
     dearest = max(turn.costs, key=lambda c: sum(c.whole) / len(c.whole))
-    choice, steps = dearest.choice, played(rules, setup, log[:dearest.choice.began], seat, dearest.best)
-    if steps is None:
+    choice = dearest.choice
+    before, to = match.seen[seat][choice.at].board, turn.to
+    instead = played(rules, setup, log[:choice.began], seat, dearest.best)
+    if instead is None:
         return None
-    before, says = match.seen[seat][choice.at].board, f"Turn {turn.turn} {did}"
+    if rules.rounds:
+        to = over_at(match.seen[seat], to, before["turn"])
+        play_round(instead, seat, before["turn"])
+        if not looks_better(match, instead, log, seat, to, dearest.seed):
+            return None
+    steps, says = instead.seen[seat][choice.at + 1:], f"{rules.turn_name(before)} {did}"
     ours = [move for c in made if choice.at <= c.at and c.to <= turn.to for move in c.line]
     lines = {YOURS: rules.line(ours), BETTER: rules.line(dearest.best)}
-    return {"turn": turn.turn, "says": says, "yours": YOURS, "better": BETTER, "at": choice.at, "to": turn.to, "stood": stood(before), "steps": packed(before, steps),
+    return {"turn": turn.turn, "says": says, "yours": YOURS, "better": BETTER, "at": choice.at, "to": to, "stood": stood(before), "steps": packed(before, steps),
             "told": "\n".join([f"{says}. There you stood so:", rules.tell(before), *(f"{who}: {'; '.join(line)}." for who, line in lines.items())])}
 
 
-def played(rules: TableGame, setup: Setup, log: Sequence[str], seat: str, line: Line) -> Optional[list[Step]]:
-    """The steps ``seat`` would have been shown had it played ``line`` after ``log``, in the match as it really lay; None where something hidden stood in its way:
+def played(rules: TableGame, setup: Setup, log: Sequence[str], seat: str, line: Line) -> Optional[Match]:
+    """The match as it would stand had ``seat`` played ``line`` after ``log``, with everything as it really lay; None where something hidden stood in its way:
     the line was the better one all the same, and it would not look it."""
     match = Match.replay("instead", setup, list(log), rules)
-    before = len(match.seen[seat])
     for move in line:
         if match.mover != seat:
             break
@@ -253,7 +265,32 @@ def played(rules: TableGame, setup: Setup, log: Sequence[str], seat: str, line: 
                 return None
         except Stale:
             return None
-    return match.seen[seat][before:]
+    return match
+
+
+def over_at(steps: Sequence[Step], at: int, turn: int) -> int:
+    """The step with which the round ``turn``, still on at step ``at``, was over."""
+    return next((s.n for s in steps[at:] if s.board["turn"] != turn), len(steps) - 1)
+
+
+def play_round(match: Match, seat: str, turn: int) -> None:
+    """Our Regular plays both sides on until the round is over: what one cat was worth is seen when somebody has answered it."""
+    bots = _regulars(match.rules, dict(zip(match.seats, match.setup.decks)), match.setup.seed)
+    while match.ended is None and match.seen[seat][-1].board["turn"] == turn:
+        match.again(bots[match.mover].decide(match.game, match.rules.port.decision(match.game), match.rules.port).id)
+
+
+def looks_better(match: Match, instead: Match, log: Sequence[str], seat: str, to: int, seed: int) -> bool:
+    """Whether ``seat`` really stood better once the round was over the other way. Against the hand they really held the better move may come to nothing: then
+    nobody would see why it was better."""
+    rules, setup, was = match.rules, match.setup, Match("was", match.setup, match.rules)
+    for entry in log:
+        if len(was.seen[seat]) > to:
+            break
+        was.again(entry)
+    decks = dict(zip(match.seats, setup.decks))
+    won = lambda m: float(m.ended.winner == seat) if m.ended is not None else sum(to_the_end(rules, m.game, seat, (), decks, seed + n) for n in range(2 * WHOLE)) / (2 * WHOLE)
+    return won(instead) > won(was)
 
 
 def packed(board: dict[str, Any], steps: Sequence[Step]) -> list[dict[str, Any]]:

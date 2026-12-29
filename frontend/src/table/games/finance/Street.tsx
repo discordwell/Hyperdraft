@@ -92,7 +92,8 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
   const { phone, side, u } = lay;
   /** While the blows of an attack fall it says what is, and nothing of what was foreseen: with five attackers it said "+16" to one who was losing 18 (2026-12-29). */
-  const falls = !!table.beat && list(board.attack?.line).length > 0, all = telling(falls ? { ...board, attack: null } : board, preview), now = all.now, after = falls ? all.now : all.after;
+  const decides = !!table.coming && (table.coming.board.you.capital <= 0 || table.coming.board.foe.capital <= 0); // as the last one is told, too: a red -8 with a skull came up between the -2 one had been promised and the blow (2026-12-29)
+  const falls = !!table.beat && (list(board.attack?.line).length > 0 || decides), all = telling(falls ? { ...board, attack: null } : board, preview), now = all.now, after = falls ? all.now : all.after;
   const cap = board[who].capital, told = now[who].capital /* the number says this itself */, fought = after[who].capital;
   const hit = Math.max(0, cap - fought), card = Math.max(0, cap - told);
   // What an attack does is not certain before they have blocked, where one of them can or an order of theirs lies face down: its strip is an outline until then.
@@ -104,7 +105,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const bill = !falls && cap > 0 && fought > 0 ? Math.max(0, fought - after[who].capital_after_bill) : 0; // who is out by then pays none
   const left = falls ? told : bill || after[who].bill || fought <= 0 ? after[who].capital_after_bill : fought;
   const [base, each] = phone ? (who === 'you' ? [62, 4.4] : [56, 3.2]) : side ? (who === 'you' ? [100, 6] : [96, 5.2]) : who === 'you' ? [150, 7.6] : [120, 6];
-  const label = (phone ? 24 : 50) * u;
+  const label = (phone ? 24 : 62) * u; // the number whole over the notch of the cloth
   const long = (n: number) => Math.min(44, Math.max(0, n)) * each * u;
   const ends = left <= 0 ? (phone ? 14 : 34) * u : 0; // the skull stands at its foot, clear of its number
   const black = hit ? Math.max(label, long(hit)) + (bill ? 0 : ends) : 0, red = bill ? Math.max(label, long(bill)) + (phone ? 6 : 14) * u + ends : 0;
@@ -128,7 +129,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
     const piece = document.createElement('i');
     piece.className = 'fi-torn';
     piece.dataset.of = paid && before.red ? 'red' : before.black ? 'black' : who;
-    piece.textContent = /^(blow|bill|capital)$/.test(table.beat?.kind ?? '') ? '' : minus(real - before.real); // of these it is said large (`tells` in Blows.tsx)
+    piece.textContent = real <= 0 || /^(blow|bill|capital)$/.test(table.beat?.kind ?? '') ? '' : minus(real - before.real); // of these it is said large (`tells` in Blows.tsx)
     Object.assign(piece.style, { height: `${off}px`, top: `${Math.max(0, before.tall - off)}px` });
     fly(el, piece, [
       { translate: '0 0', rotate: '0deg', opacity: 1, easing: 'ease-out' }, { translate: `${lean * 10 * u}px ${26 * u}px`, rotate: `${lean * 9}deg`, opacity: 1, offset: 0.2, easing: 'cubic-bezier(.5,.1,.9,.7)' },
@@ -138,12 +139,12 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   }, [real, gold, black, red, more]);
   return (
     <div
-      className="fi-banner" data-who={who} data-fell={fell ? '' : undefined} ref={ref} data-struck={table.beat?.targets?.includes(who) ? '' : undefined}
+      className="fi-banner" data-may-cover={side ? '' : undefined} data-who={who} data-fell={fell ? '' : undefined} ref={ref} data-struck={table.beat?.targets?.includes(who) ? '' : undefined}
     >
       <i className="fi-pole" />
       <div className="fi-cloth">
-        <div className="fi-gold" style={{ height: gold }}>
-          <span data-say={`${whose} Capital: ${cap}. At 0 ${who === 'you' ? 'you are' : 'they are'} out.`}><Stat of={`${who}.capital`} held={holdsBack(table)} className="fi-capital" label={`${whose} Capital`} /></span>
+        <div className="fi-gold" style={{ height: gold }} data-say={`${whose} Capital: ${cap}. At 0 ${who === 'you' ? 'you are' : 'they are'} out.`} /* all of the cloth: a finger held beside the number was told nothing (2026-12-29) */>
+          <span><Stat of={`${who}.capital`} held={holdsBack(table)} className="fi-capital" label={`${whose} Capital`} /></span>
           {cap > 0 && left !== told && <span className="fi-left" data-open={open ? '' : undefined} data-say={leftSays(who, left, { card: card > 0, attack: hit > card, bill: bill > 0, gain }, blocked)}>{Math.max(0, left)}</span>}
         </div>
         {hit > 0 && <div className="fi-black" data-open={open ? '' : undefined} style={{ height: black }} data-say={fightSays(who, after[who], card, blocked)}>{minus(-says)}</div>}

@@ -7,6 +7,8 @@ export interface Unsure {
   unsure: true;
   /** One of the cards of a pile that may lie there or not: how many they are is unsure too. */
   maybe?: true;
+  /** A card that nobody has seen (it comes off a deck): it is none of those that lay there before. */
+  new?: true;
 }
 export const isUnsure = (v: unknown): v is Unsure => typeof v === 'object' && v !== null && (v as Unsure).unsure === true;
 /** The one that stands in every forecast the page is given: drawn as text it reads "?", in a board that never thought of it too. A plain
@@ -15,10 +17,10 @@ const drawn = (it: Unsure): Unsure => Object.defineProperties(it, {
   [Symbol.iterator]: { value: function* () { yield '?'; } }, // React draws what it can walk through
   toString: { value: () => '?' },
 });
-const UNSURE = drawn({ unsure: true }), MAYBE = drawn({ unsure: true, maybe: true });
+const UNSURE = drawn({ unsure: true }), MAYBE = drawn({ unsure: true, maybe: true }), NEW = drawn({ unsure: true, new: true });
 /** A forecast fresh from the server, with that one in every place where something hidden decides. */
 export function drawable<T>(told: T): T {
-  if (isUnsure(told)) return (told.maybe ? MAYBE : UNSURE) as T;
+  if (isUnsure(told)) return (told.maybe ? MAYBE : told.new ? NEW : UNSURE) as T;
   if (typeof told === 'object' && told !== null) for (const [key, value] of Object.entries(told)) if (typeof value === 'object') (told as Record<string, unknown>)[key] = drawable(value);
   return told;
 }
@@ -79,6 +81,8 @@ export type Beat = {
   toward?: string;
   /** What the line at the top says while this is told, in place of what the step was: nobody ended a turn that took 5 of 25 (Depths' mine, 2026-12-29). */
   tells?: string;
+  /** With it your turn begins: the sign of it comes now, and what the turn brings you after this beat (Finance: the bill of theirs falls first, in the same step; 2026-12-29). */
+  calls?: boolean;
   /** How long it stays, against the others: 2 is twice as long. */
   lasts?: number;
   /** What is used in this step does it before everybody's eyes: its card is held up only while it has words nobody has read. */
@@ -117,6 +121,8 @@ export interface Deck {
   side?: string | null;
   /** The pictures of the five cards that make it, its face in the middle. */
   makes?: string[];
+  /** What Hard puts beside this one, by the toss, where nobody has chosen the other deck. */
+  answers?: string[];
 }
 
 export type Level = 'regular' | 'hard';

@@ -14,7 +14,7 @@ import type { McBoard } from './board';
 
 type Told = Record<string, unknown>;
 /** What the world alone says of a moment (beats.ts, for World.tsx). */
-type Moment = Beat & { bed?: object | null; breaks?: boolean; falls?: boolean; last?: boolean; card?: string; block?: string; lands?: string; fells?: string[]; faller?: string };
+type Moment = Beat & { bed?: object | null; breaks?: boolean; falls?: boolean; last?: boolean; card?: string; block?: string; lands?: string; fells?: string[]; faller?: string; into?: number };
 const HILLS = 1;
 const step = (board: McBoard, by: 'you' | 'foe', beats: Told[], more: object = {}) => ({ ...page.steps[0], n: 1, by, kind: 'strike', board, beats, ...more }) as unknown as Step<McBoard>;
 /** The moments of the step that leads from `before` to `after`: what each is, what is heard in it, and the board as it stands then. */
@@ -76,10 +76,30 @@ it('who is felled by the blow back falls in the same moment, and what is gone wi
   expect(ends.at(-1)!.last).toBe(true); // whom nothing wakes falls for good, and that stays a moment of its own
 });
 
+// 29: a full board of theirs was fifteen to twenty seconds of watching, and the sixth blow took as long as the first.
+it('blow after blow of theirs is told in less from the third on, and a heavy one, one that kills and the first two keep their time', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f'], board = (health: number) => { const b = stand({}, { hills: ids }); return { ...b, you: { ...b.you, health } }; };
+  const row = (much: number, more: Told[] = []) => {
+    const steps = [step(board(20), 'foe', []), ...ids.map((id, i) => step(board(18 - i * 2), 'foe', [{ is: 'strike', id, target: 'you', n: i === 5 ? much : 2 }, { is: 'player', side: 'you', n: i === 5 ? much : 2, left: 18 - i * 2 }, ...(i === 5 ? more : [])], { n: i + 1, source: id }))] as Step[];
+    return ids.map((_, i) => { const { before, stands, beats } = lasts(steps, i + 1); return before + stands + beats.reduce((x, y) => x + y, 0); });
+  };
+  const light = row(2);
+  expect(light[5]).toBeLessThan(light[0] * 0.6);
+  expect([light[2] < light[1], light[3] < light[2], light[1] > light[0] * 0.85]).toEqual([true, true, true]);
+  for (const kept of [row(6), row(2, [dies('t1')])]) expect(kept[5]).toBeGreaterThan(light[5] * 1.4);
+});
+
 // 29: what fell on you was heard within 1.2 dB over a whole match, one health lost or five.
 it('what falls on you is heard by how much it takes', () => {
   const heard = (n: number) => told(stand({}, { hills: ['m'] }), [{ is: 'strike', id: 'm', target: 'you', n }, { is: 'player', side: 'you', n, left: 20 - n }], { by: 'foe' })[1].heard;
   expect([1, 3, 6].map(heard)).toEqual([['graze'], ['hurt'], ['hurt', 'slam']]);
+});
+
+// 29: "strikes your base down the hills", and the striker leapt into another lane at a player who stood there: a blow lands down its own lane, and only whom it meets there it meets at once.
+it('a blow down an open lane lands on the base of that lane when its player stands elsewhere, and on them when they stand in it', () => {
+  const lands = (stands: string, target: string) => { const b = stand({}, { hills: ['m'] }); return told({ ...b, you: { ...b.you, stands, bed: null, base: b.you.base.map((q) => ({ ...q, piece: null })) } }, [{ is: 'strike', id: 'm', target, n: 2 }, { is: 'player', side: 'you', n: 2, left: 18 }], { by: 'foe' })[0]; };
+  expect([lands('forest', 'base').into, lands('hills', 'base').into, lands('hills', 'you').into]).toEqual([1, undefined, undefined]);
+  expect(lands('forest', 'base').targets).toEqual(['p1']);
 });
 
 // 29: seventy blows in eight films had one voice, whoever struck.

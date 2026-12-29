@@ -16,7 +16,8 @@ export function lastBlow(steps: readonly Step<FinanceBoard>[], won: boolean | nu
   const debt = (group: Raw[]) => group[0].why === 'due', card = (group: Raw[]) => !debt(group) && of(group[0]) !== undefined;
   const whose = won ? 'their' : 'your', dead = (group: Raw[]) => new Set(group.map((r) => r.by)).size, groups: { had: number; by: Raw[] }[] = [];
   let left = before[out].capital;
-  for (const r of inOrder(step.beats as unknown as Raw[], true)) {
+  const all = inOrder(step.beats as unknown as Raw[], true);
+  for (const r of all) {
     if (r.what !== 'capital' || r.seat !== out) continue;
     const now = groups[groups.length - 1];
     if (now && thing(now.by[0]) === thing(r)) now.by.push(r);
@@ -30,9 +31,17 @@ export function lastBlow(steps: readonly Step<FinanceBoard>[], won: boolean | nu
       const [{ by: [takes] }, { by: owed }] = both, many = dead(owed);
       return { says: `${of(takes)!.name} and the Debt of ${many > 1 ? `${many} dead Traders` : of(owed[0])?.name} take ${whose} last ${was.had} Capital.`, card: of(takes) };
     }
+    // Who died of a card dies of that card: the page named one's own Dove, and Forced Sale was nowhere (2026-12-29).
+    const earlier = all.slice(0, all.indexOf(last.by[0])), did = why === 'due' ? earlier.filter((b) => b.what === 'spring' || b.what === 'play' || b.what === 'use').pop() : undefined, cause = did && did.id !== r.by ? (cards[did.id ?? ''] as Card | undefined) : undefined;
+    if (cause?.name) {
+      const many = dead(last.by), n = -last.by.reduce((sum, b) => sum + (b.n ?? 0), 0);
+      return { says: `${cause.name} destroys ${many > 1 ? `${many} Traders, and their` : `${name}, and its`} Debt takes ${n > last.had ? `${n}: ` : ''}${whose} last ${last.had} Capital.`, card: cause };
+    }
     const who = why === 'rate' ? `${won ? 'Their' : 'Your'} bill` : why === 'dry' ? 'Drawing from an empty library' : why === 'attack' ? name
       : why !== 'due' ? String(why) : dead(last.by) > 1 ? `The Debt of ${dead(last.by)} dead Traders` : `${name} dies, and its Debt`;
-    return { says: `${who} takes ${whose} last ${last.had} Capital.`, card: of(r) ?? Object.values(cards).find((c) => c.name === why) };
+    // The number one has just seen stands in it: -9 had stood in the street, and the page said "your last 8 Capital" (2026-12-29).
+    const more = why === 'attack' && last.by.length === 1 && -(r.n ?? 0) > last.had ? `hits ${won ? 'them' : 'you'} for ${-(r.n ?? 0)} and takes` : 'takes';
+    return { says: `${who} ${more} ${whose} last ${last.had} Capital.`, card: of(r) ?? Object.values(cards).find((c) => c.name === why) };
   }
   return null;
 }

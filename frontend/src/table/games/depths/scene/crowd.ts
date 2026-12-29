@@ -13,9 +13,9 @@ export const covers = (a: Box, b: Box, dx = 0, dy = 0): number => Math.max(0, (a
 export const LOWEST = DEPTHS[DEPTHS.length - 1];
 /** How high the part of a boat is that can be taken hold of: its numbers hang at the foot of that. */
 export const tall = (b: Pick<Berth, 'high'>, m: Metrics): number => clamp(b.high * 0.62, m.phone ? 34 : 52, m.pitch * 0.94);
-/** Where numbers `h` high lie when nothing is in their way, from the middle of their boat. */
-export const hangs = (b: Pick<Berth, 'who' | 'seen' | 'depth' | 'grip'>, tall: number, h: number): { x: number; y: number } => (
-  b.seen === 'hull' ? { x: (b.who === 'you' ? 0.04 : -0.04) * b.grip, y: (tall / 2 - h * 0.12) * (b.depth === LOWEST ? -1 : 1) } : { x: 0, y: 0 });
+/** Where numbers lie when nothing is in their way, from the middle of their boat. */
+export const hangs = (b: Pick<Berth, 'who' | 'seen' | 'depth' | 'grip'>, tall: number): { x: number; y: number } => (
+  b.seen === 'hull' ? { x: (b.who === 'you' ? 0.04 : -0.04) * b.grip, y: (tall / 2) * (b.depth === LOWEST ? -1 : 1) } : { x: 0, y: 0 });
 
 type Lies = Pick<Berth, 'who' | 'card' | 'seen' | 'x' | 'y' | 'long' | 'high' | 'k' | 'depth' | 'grip'>;
 
@@ -30,7 +30,7 @@ export function numbersOf(b: Lies, m: Metrics, light: number): Box {
   const small = b.k < 0.8, s = (m.phone ? 27 : 38) * (small ? 0.82 : 1), gap = m.phone ? 3 : 6, { card } = b, dark = b.who === 'foe' && !card.seen;
   const flag = card.flagship ? (small ? 1.28 : 1.42) : 1, [torpedoes, sonar] = card.paid ?? [1, 0];
   const has = b.seen === 'dark' ? [1.28, torpedoes && sonar ? 2.2 : 1.32] : [1.04 * flag, card.kind === 'boat' ? 1.26 : 0, b.who === 'you' && b.depth > light ? 0.75 : 0, dark ? 1.28 : 0];
-  const wide = has.filter(Boolean), w = wide.reduce((sum, n) => sum + n * s, 0) + (wide.length - 1) * gap, h = s * Math.max(flag, dark ? 1.28 : 1), at = hangs(b, tall(b, m), h);
+  const wide = has.filter(Boolean), w = wide.reduce((sum, n) => sum + n * s, 0) + (wide.length - 1) * gap, h = s * Math.max(flag, dark ? 1.28 : 1), at = hangs(b, tall(b, m));
   return { x: b.x + at.x, y: b.y + at.y, w, h };
 }
 
@@ -78,7 +78,7 @@ export function spread(all: readonly Tags[], m: Metrics, taken: readonly Box[], 
   const on = all.find(({ b }) => b.id === ringed?.id), ring = on && ringOver(on, ringed!.by, m);
   const out = new Map<string, Box & { dx: number; dy: number }>(), laid = [...taken], bodies = all.map(({ b, at }) => ({ id: b.id, parts: bodyOf({ ...b, x: at.x, y: at.y }) }));
   for (const { b, at, w, h, tall: high, grip } of [...all].sort((x, y) => x.rank - y.rank)) {
-    const own = hangs({ ...b, grip }, high, h), wait = b.card.waits ? h * 0.3 : 0; // its sandglass stands out above
+    const own = hangs({ ...b, grip }, high), wait = b.card.waits ? h * 0.3 : 0; // its sandglass stands out above
     const box = (dx: number, dy: number): Box => ({ x: at.x + own.x + dx, y: at.y + own.y + dy - wait / 2, w: w + 6, h: h + wait });
     const near = bodies.flatMap(({ id, parts }) => (id === b.id ? [] : parts.filter((p) => Math.abs(p.x - at.x) < w * 1.5 + p.w && Math.abs(p.y - at.y) < h * 3.2 + p.h)));
     const side = clamp(at.x + own.x, w / 2 + 4, m.W - w / 2 - 4) - at.x - own.x;
@@ -94,4 +94,18 @@ export function spread(all: readonly Tags[], m: Metrics, taken: readonly Box[], 
     out.set(b.id, { ...here, x: here.x - at.x, y: here.y - at.y, dx: best.dx, dy: best.dy });
   }
   return out;
+}
+
+/** Where a card of theirs is held up: in their water, `w` by `h`, where it lies on the fewest boats and numbers, and on none that it is about. Over my hand it looked like one of
+ * mine, and I could read neither (two who had never seen the game, 2026-12-29). Its upper left corner. */
+export function shownAt(w: number, h: number, boats: readonly Lies[], about: ReadonlySet<string>, ids: (b: Lies) => string, m: Metrics, light: number, taken: readonly Box[]): { x: number; y: number } {
+  const lie = boats.map((b) => ({ ...lain(b, m, light), dear: about.has(ids(b)) ? 5 : 1 })), top = m.phone ? 48 : 30, foot = m.hand - (m.phone ? 12 : 8) - h, right = m.W - w - (m.phone ? 6 : 16), from = Math.min(right, m.W * (m.phone && !m.lies ? 0.3 : 0.36));
+  let best = { x: right, y: top }, least = Infinity;
+  for (let i = 0; i <= 14; i++) for (let k = 0; k <= 12; k++) {
+    const x = from + ((right - from) * i) / 14, y = top + (Math.max(0, foot - top) * k) / 12, box = { x: x + w / 2, y: y + h / 2, w, h };
+    const lies = lie.reduce((sum, o) => sum + o.dear * (2.5 * covers(box, o.numbers) + covers(box, o.hull)), 0) + taken.reduce((sum, o) => sum + 2 * covers(box, o), 0);
+    const cost = lies + 0.02 * w * h * (Math.abs(box.x / m.W - 0.72) + 0.6 * Math.abs(y - (top + foot) / 2) / m.H);
+    if (cost < least) [best, least] = [{ x, y }, cost];
+  }
+  return best;
 }

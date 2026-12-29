@@ -4,7 +4,7 @@ import { slug } from '../../kit/Inspect';
 import { toReader } from '../../kit/sides';
 import { Board } from './Board';
 import { beat, goesOn, leaves, tell } from './beats';
-import { DEPTH_NAMES, canFire, isBoat, sideOf, type Card, type DepthsBoard } from './board-state';
+import { DEPTH_NAMES, canFire, isBoat, reaches, sideOf, type Card, type DepthsBoard } from './board-state';
 import { Face } from './Face';
 import { Ending } from './Ending';
 import { Story } from './Story';
@@ -20,17 +20,14 @@ import './door.css';
 import './read.css';
 import './lesson.css';
 
-const reaches = (c: Card) => (c.top === undefined || c.floor === undefined ? '' : c.top === c.floor ? `${DEPTH_NAMES[c.top]} only` : `${DEPTH_NAMES[c.top]} to ${DEPTH_NAMES[c.floor]}`);
 const depthName = (depth: number) => `${depth === 0 ? 'the ' : ''}${DEPTH_NAMES[depth]}`;
 const paid = ([t, s]: readonly [number, number]) => [t && `${t} ${t === 1 ? 'Torpedo' : 'Torpedoes'}`, s && `${s} Sonar`].filter(Boolean).join(' and ') || 'nothing';
 const KINDS: Partial<Record<Card['kind'], string>> = { order: 'Order', standing: 'Standing order: it stays', mine: 'Mine', boat: 'Boat' };
 
-/** What its numbers are, which stand on it as signs: in the water, or what it costs and would be. */
+/** What none of its signs says: its numbers stand on it, and in words they were there twice (2026-12-29). */
 function counts(card: Card, board?: DepthsBoard): string {
-  const { power, hull, left = hull, price } = card, boat = card.kind === 'boat';
-  const has = [boat && `Power ${power}`, typeof hull === 'number' && `${boat ? 'hull' : 'Hull'} ${left === hull ? hull : `${left} of ${hull}`}`].filter(Boolean).join(', ');
-  const room = board && /\bDrones?\b/.test(card.text ?? '') && price ? board.room - board.you.boats.filter((id) => board.cards[id]?.depth === 0).length : 9; // two Drones were lost without a word as their carrier took the last place (F8, 2026-12-29)
-  return [room < 4 && `Room at the Surface for ${room} more.`, price && `Costs ${paid(price)}.`, (boat || card.kind === 'mine') && `${has}.`].filter(Boolean).join(' ');
+  const room = board && /\bDrones?\b/.test(card.text ?? '') && card.price ? board.room - board.you.boats.filter((id) => board.cards[id]?.depth === 0).length : 9; // two Drones were lost without a word as their carrier took the last place (F8, 2026-12-29)
+  return room < 4 ? `Room at the Surface for ${room} more.` : '';
 }
 
 /** How a boat in the water stands, in words: who sees it, and whether it can fire. Not that it was "found": one that came to light by firing or
@@ -48,7 +45,8 @@ function stands(card: Card, id: string, board: DepthsBoard): string {
     : canFire(card) ? '' : mine && board.active === 'you' && !board.shot ? 'It is loaded, and sees nobody it can hit.' : '';
   const ways = [card.depth! > (card.top ?? 0) && 'up', card.depth! < (card.floor ?? 4) && 'down'].filter(Boolean); // a ship of the Surface goes nowhere (Y5, 2026-12-29)
   const goes = mine && board.active === 'you' && !board.shot && !card.fresh ? (card.moved ? 'It has changed its depth this turn.' : ways.length ? `It can go ${ways.join(' or ')} one depth this turn.` : '') : ''; // how often, nothing said (F2, 2026-12-29)
-  return [hurt, seen, fires, goes].filter(Boolean).join(' '); // of one of mine that was launched this turn the frame says why it does nothing
+  // One thing that is true of it now, and what can be done: with all of it the plate had seven lines (2026-12-29).
+  return (mine ? [hurt, fires || seen, goes] : [hurt, seen]).filter(Boolean).join(' '); // of one of mine that was launched this turn the frame says why it does nothing
 }
 
 export default defineGame<DepthsBoard>({
@@ -61,6 +59,7 @@ export default defineGame<DepthsBoard>({
     '--t-font': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif", '--t-display': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif",
   },
   drifts: 'floats', // under water
+  dealsItself: true, // large, to be read (FirstHand.tsx)
   Board,
   Face,
   Ending,
@@ -81,16 +80,17 @@ export default defineGame<DepthsBoard>({
     const price = /^(?:(\d+) Torpedo(?:es)?)?(?: and )?(?:(\d+) Sonar)?$/.exec(text); // a price that stands alone; in a sentence it is words
     return text && price ? <span className="dp-wiki-price" aria-label={text}><Price of={[Number(price[1] ?? 0), Number(price[2] ?? 0)]} /></span> : withSigns(text);
   },
-  about: (card, id, board) => {
+  about: (card, id, board) => { // of theirs what it does and what it costs to find it: with every word explained it was five paragraphs over the table (2026-12-29)
     if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: 'Nobody on your side has found it.', glance: true };
     const place = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
-    return { text: [toReader(card), isBoat(card) && card.kind === 'boat' ? '' : counts(card, board), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: toReader(card) || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: [...(/\bfound\b/.test(card.text ?? '') ? ['Find'] : []), ...(card.keys ?? []), ...(card.keys?.some((key) => /\bguard/i.test((TERMS as Record<string, string>)[key] ?? '')) ? ['Guard'] : [])], wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
+    return { text: [toReader(card), isBoat(card) && card.kind === 'boat' ? '' : counts(card, board), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: toReader(card) || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: sideOf(board, id) === 'foe' ? [...(card.keys ?? [])] : [...(/\bfound\b/.test(card.text ?? '') ? ['Find'] : []), ...(card.keys ?? []), ...(card.keys?.some((key) => /\bguard/i.test((TERMS as Record<string, string>)[key] ?? '')) ? ['Guard'] : [])], wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
   },
   elsewhere: (spots, board) => { // a Light Carrier let go in the middle of the sea went back into the hand without a word (2026-12-29)
     const [move] = [...spots.values()].flat(), card = move?.kind === 'launch' && move.source ? board.cards[move.source] : undefined;
     if (!card || card.top === undefined || card.floor === undefined) return null;
     return `${card.name} ${card.top === card.floor ? `lies only at ${depthName(card.top)}` : `can lie from ${depthName(card.top)} to ${DEPTH_NAMES[card.floor]}`}`;
   },
+  cause: ({ cause, won }, _, page) => (won === null || page.watch ? cause : cause.replace(/^The(?= Flagship)/, won ? 'Their' : 'Your')), // it read the same for won and lost (2026-12-29)
   emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
   beat: (raw, board, step) => beat(raw, board, step),
   reads: (step) => step.board.cards[step.source!]?.kind !== 'dark', // a shape in the dark is not held up, so nobody waits for it

@@ -15,7 +15,7 @@ import farDesk from './land-far.webp';
 import farPhone from './land-far-phone.webp';
 import farWide from './land-far-wide.webp';
 import { arrived, leaves, leftBehind } from './leaves';
-import { LIGHTS, goesRound, useLight, useLights, type Light } from './light';
+import { LIGHTS, goesRound, leader, useLight, useLights, type Light } from './light';
 import type { Kind } from './scene/land.js';
 import { isPhone, kindHere } from './scene/places';
 import { SKY, paintCloud, paintSky } from './scene/sky.js';
@@ -33,9 +33,6 @@ const FIRST = (kind: Kind) => [
   landOf(kind),
   ...[...STUFFS.map((s) => `stuff ${s}`), 'Torch', 'Wall', 'Iron Sword', 'Bed', 'figure miner', 'figure raider foe', 'Zombie', 'Creeper'].map(picture),
 ];
-
-/** A picture of whoever leads a deck, as they stand on that side in that light. */
-const leader = (deck: string, yours: boolean, light: Light, size: '' | '-large' = '-large') => `/minecraft/door/${deck}${yours ? '' : '-foe'}-${light}${size}.webp`;
 
 /** Where the clouds are when the door opens, in parts of the window; how wide, and in how many seconds the wind takes them across it. The near ones are faster. */
 const CLOUDS = [{ x: 0.03, y: 0.06, wide: 230, seed: 2, s: 190 }, { x: 0.74, y: 0.1, wide: 280, seed: 5, s: 140 }, { x: 0.3, y: 0.015, wide: 200, seed: 1, s: 230 }] as const;

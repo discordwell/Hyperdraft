@@ -29,7 +29,8 @@ function boardOf(crowd: string): { board: McBoard; n: number } {
 // 24: two Pandas and an Iron Golem in their hills were three pairs of numbers beside a player. The crowds are out of 160 matches of the decks against
 // each other; every twelfth of them stands here, with that one. `least` and `whole`: so little and so much a pair of numbers is drawn on (`PLATE` in crowd.ts).
 // A laptop has the least room for them. 27: on a phone on its side, which stood in no line here, three pairs were one strip, "0 1 2 3 5 5".
-it.each([['a desk', 1728, 894, 42, 78], ['a laptop', 1280, 680, 42, 78], ['a phone', 390, 804, 44, 52], ['a phone on its side', 844, 350, 44, 52]])('on %s nobody in a crowded lane is hidden by more than half, and nobody\'s numbers lie on another\'s', (_, w, h, least, whole) => {
+// 29: there a pair goes without its two signs before it goes to a second line, which lay across the bodies: 33 px each (44 before), which leaves air between two pairs.
+it.each([['a desk', 1728, 894, 42, 78], ['a laptop', 1280, 680, 42, 78], ['a phone', 390, 804, 44, 52], ['a phone on its side', 844, 350, 33, 52]])('on %s nobody in a crowded lane is hidden by more than half, and nobody\'s numbers lie on another\'s', (_, w, h, least, whole) => {
   const places = placesOf(w, h), decks = { you: 'raider', foe: 'raider' }, wrong: string[] = []; // the widest of the players
   for (const crowd of ['1  +17.17.15', ...crowds.crowds.filter((_c, i) => i % 12 === 0)]) {
     const { board, n } = boardOf(crowd), there = new Set([...board.lanes[n].you.mobs, ...board.lanes[n].foe.mobs, ...WHO.filter((who) => board[who].stands !== 'home')]);

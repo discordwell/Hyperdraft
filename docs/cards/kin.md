@@ -49,7 +49,19 @@ Which card can I do without? Everything in the hand is a card to play or a light
 
 ## For whoever builds on
 
-- **Counted in whole matches (28 December 2026, [count.md](count.md)):** Storm in a Jar is the weakest, 43 ±7 of 100, the other five stand at 49 to 54; Regular beats Hard in only 9 ±3. Call Them Back and Bad Bargain are played in 14 to 16 of 100 times they come to a hand of the Fen King or the Thieves.
+- **What an attack does by its text is an attack** (29 December 2026, a new player under Hold Fast): what lessens attacks lessens it, and what adds to them adds to it. That goes for Alley Reaper, for the 2 that Skyfork does on the bench and for the 2 of Monsoon Wyrm. Counted on the same deals with `scripts/table/pairs.py`, wins of 100 before and after, each deck by itself:
+
+  | | Regular, ±2.4 to 2.8 | Hard, ±4.5 to 5.3 |
+  |---|---|---|
+  | First Light | 51.6, 49.8 | 50.4, 49.9 |
+  | The Fen King's Court | 44.6, 44.4 | 54.8, 51.4 |
+  | The Old Orchard | 61.0, 60.4 | 50.4, 49.4 |
+  | Storm in a Jar | 45.2, 47.3 | 45.3, 49.5 |
+  | The Red Tent | 48.7, 50.3 | 51.3, 53.0 |
+  | Thieves by Moonlight | 49.0, 48.6 | 47.8, 46.4 |
+
+  Hard is Hard at a fifth of its thinking (`--kind qq`). Of the deals played under both rules Storm in a Jar turned 45 to wins and 26 to losses of 349 on Hard (+5.4 ±4.7), 67 and 32 of 1227 on Regular (+2.9 ±1.6). The other decks moved by less than 3.
+- **Counted in whole matches (28 December 2026, before that rule, [count.md](count.md)):** Storm in a Jar is the weakest, 43 ±7 of 100, the other five stand at 49 to 54; Regular beats Hard in only 9 ±3. Call Them Back and Bad Bargain are played in 14 to 16 of 100 times they come to a hand of the Fen King or the Thieves.
 - **What the quick player never does, Hard hardly ever thinks of.** Hard makes up its turns with the rules of thumb in `src/ai/kindling/quick.py` and then plays them on. If it plays oddly, or never uses a new card well, look in `pick`, `_use` and `_rest` first, and not at its effort: mending them there won it 61.5 of 100 at the same effort (400 matches).
 - **No script in the repository makes `src/ai/kindling/worths.json`,** what a position is worth. It was fitted on who won some thousand matches of Hard with itself; the scripts are on the branch `saved/cards-labs`, `coordinator/reports/next/kept/kindling/`. A creature that is not in the file counts by its size, its lights and its health alone.
 - **Regular misses wins of several moves, and that is meant:** it looks for a sure win of one move only, and plays on one turn where Hard plays on two.
@@ -72,6 +84,19 @@ Which card can I do without? Everything in the hand is a card to play or a light
 
 - More thinking for Hard: four turns ahead and not two, 50.5 of 100 (400 matches); one that sees every hidden card, 41 (120). After a turn little can be known.
 - A cure for the circle Orchard beats Tent beats Thieves beats Orchard: some 100 cards and 40 numbers changed by lot, 121,000 matches. Thieves against Fen and Storm against Thieves add up to about 122 whatever one does, so 61 to 39 each is the best with these cards. It takes a new kind of card.
+- The Old Orchard at 62 of 100 on Regular (29 December 2026, wins of 100 on the same deals, `scripts/table/pairs.py`; on Hard it stands at 48.7 ±4.2 in 536 matches). What it wins with there is a large tree on time: in 92 of 100 matches it has one; standing by its third turn it wins 72, after its seventh 37, without one 10. Regular cannot answer Grandroot: 67 won with it, on Hard 42.
+
+  | | Regular | Hard |
+  |---|---|---|
+  | as it is | 62.5 ±1.5 | 44.6 to 48.7, ±4.2 to 5.8 |
+  | Twiglet 5 health, not 6 | 57.7 ±2.7 | 15 deals turned to wins, 10 to losses of 88 |
+  | Twiglet 5, Threesister 14 | 56.5 ±2.1 | 39.4 ±5.6; 16 to wins, 33 to losses of 120 |
+  | Twiglet 5, Threesister 14, Grandroot 16 | 55.6 ±2.1 | 44.5 ±5.6; 17 and 25 of 120 |
+  | Grandroot 14, Twiglet 5 | 55.4 ±2.6 | not counted |
+  | Grandroot 15 and heals 2 | 59.3 ±1.6 (56.7 ±2.6 on the first deals) | not counted |
+  | Grandroot 14 and heals 2 | 59.3 ±2.0 | not counted |
+
+  The two sets with Threesister at 14 bring Regular near 55, and on Hard they turned 7 and 14 of 100 deals more to losses than to wins; Grandroot alone takes 2 or 3 of the 7 there are too many. So the deck was left as it is. Regular would have to learn to answer a wall, by pulling it, by taking its lights, by growing first; that is work on the player and not on the cards.
 - Counting decks with Regular: the Orchard is the strongest deck there (62) and the weakest on Hard (43). A Hard with `turns=24, deals=4, again=16` takes a fifth of the time and gives nearly Hard's table.
 - A blow that takes the ghost in place of the candles, and a ghost that helps the front as long as it lies there: never right the one, only more to read the other (720 matches each).
 - Dust in the light: nobody saw it, and without a graphics card it cost half the pictures a second.

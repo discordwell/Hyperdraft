@@ -607,6 +607,73 @@ describe('a finger', () => {
     expect(made()).toEqual(['end']);
   });
 
+  // 29, Clankers on a phone: with an explanation open a card was pulled out of the hand at once; it was not taken, and its own explanation opened.
+  it.each([80, 300])('that pulls a card out from under an open description takes the card along, after %i ms', async (rests) => {
+    await sit();
+    lies(hand(), 0, 250, 600, 100);
+    lies(el('imp'), 200, 40, 120, 160);
+    under(el('imp'));
+    point('pointerdown', el('imp'), 250, 100, 'touch');
+    await later(600);
+    point('pointerup', window, 250, 100, 'touch');
+    expect(read()).toBe('Imp');
+    const shade = document.querySelector<HTMLElement>('.t-read-shade')!;
+    document.elementsFromPoint = () => [...(shade.isConnected ? [shade] : []), el('bolt')];
+    point('pointerdown', shade, 30, 300, 'touch');
+    await later(rests);
+    under(table());
+    point('pointermove', window, 34, 260, 'touch');
+    await later(20);
+    point('pointermove', window, 40, 180, 'touch');
+    await later(500);
+    expect([held('bolt'), read()]).toEqual(['drag', null]);
+  });
+
+  // 29, Cats, Clankers and Nine Fires on a phone: a card that could not be played just then was read and pulled; its text stayed open, and nothing said why it did not come.
+  it('that has read a card it cannot play and pulls it is told why, and the text is gone', async () => {
+    server.match = page([step(0)], [{ ...HIT, why_not: 'Needs 3 mana' }, ROCK]);
+    await sit('rock');
+    lies(hand(), 0, 250, 600, 100);
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 30, 300, 'touch');
+    await later(600);
+    expect(read()).toBe('Bolt');
+    under(table());
+    point('pointermove', window, 34, 260, 'touch');
+    point('pointermove', window, 40, 180, 'touch');
+    await later(40);
+    expect([read(), held('bolt'), note()]).toEqual([null, undefined, 'Needs 3 mana']);
+  });
+
+  // 29, Nine Fires on a phone: the large card that had just been read still lay over a minion, and a pull on that minion did nothing.
+  it('that pulls on a picture held up takes along what lies under it, and a tap there takes nothing', async () => {
+    const reads = async () => {
+      under(el('rock'));
+      point('pointerdown', el('rock'), 60, 300, 'touch');
+      await later(600);
+      point('pointerup', window, 60, 300, 'touch');
+      const face = document.querySelector<HTMLElement>('.t-read-face')!;
+      document.elementsFromPoint = () => [...(face.isConnected ? [face] : []), el('bolt')];
+      return face;
+    };
+    await sit();
+    const tapped = await reads();
+    point('pointerdown', tapped, 30, 200, 'touch');
+    await later(60);
+    point('pointerup', tapped, 30, 200, 'touch');
+    await later(300);
+    expect([held('bolt'), made()]).toEqual([undefined, []]);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await later(300);
+    const pulled = await reads();
+    point('pointerdown', pulled, 30, 200, 'touch');
+    under(table());
+    point('pointermove', window, 34, 170, 'touch');
+    point('pointermove', window, 60, 90, 'touch');
+    await later(60);
+    expect([held('bolt'), read()]).toEqual(['drag', null]);
+  });
+
   // 29, Cats on a phone: a cat was held to be read, then the open book in the strip was tapped, and nothing opened. What the strip has plays nothing: it answers, dark or not.
   it('that closes a description presses the button of the strip it falls on', async () => {
     await sit();

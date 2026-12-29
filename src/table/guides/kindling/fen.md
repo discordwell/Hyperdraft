@@ -6,7 +6,7 @@ The Fen King is fed every ghost on the table when you grow into him: their light
 
 ## Every turn
 
-Lay every small one you draw, feed, grow the moment the lights are there, and attack. Each of these left out gives matches away; the attack is the dearest.
+Lay every small one you draw, feed, grow the moment the lights are there, and attack. Each of these left out gives matches away; the attack is the dearest. One place where it is not: Eightlet across from Acornguard in your first turn. End that turn without the attack.
 
 ## What to keep
 
@@ -37,3 +37,7 @@ Bad Bargain leaves a ghost and gives you one more feeding: feed it at once, or t
 ## Against Thieves by Moonlight
 
 Your worst match, and the longer it goes the worse it gets. Maskling hits as hard as the hardest of yours could, the ones on your bench too: fell it before you fill a Mirewyrm. Grow in the turn you have the lights, and feed your ghosts before Dreamthief takes them.
+
+## Against The Old Orchard
+
+A bad match as well: they heal what your small ones do. Hold their first large tree up. When it stands by their third turn they win seven matches in ten, after their seventh fewer than four. Fell Twiglet while it is small, bring it up with Follow the Lantern or let Alley Reaper finish it on the bench, and keep Pinch the Wick for the one that is about to grow.

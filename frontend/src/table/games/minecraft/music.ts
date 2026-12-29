@@ -420,7 +420,8 @@ const beats = (seconds: number): number => seconds / BEAT;
 const ends = (on: On, seconds: number, pitch: number, long: number, db = 0, pan = 0): Note => ({ on, at: beats(seconds), pitch, long: beats(long), db: MIX[on] + db, pan });
 
 export default {
-  beat: BEAT, beats: BEATS, gain: -2.5,
+  // 2.5 dB over what the other games' music has: between two blows, 20 dB over it, it was hardly there (the second look, 29 December 2026)
+  beat: BEAT, beats: BEATS, gain: 0,
   instruments, scenes: [...SCENES.keys()],
   scene(at): string {
     if (!('board' in at)) return 'door';

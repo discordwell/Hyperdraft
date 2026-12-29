@@ -5,7 +5,7 @@ import { Laurel } from '../MatchSigns';
 import { aboutOf } from '../module';
 import type { Step, Who } from '../types';
 import { played as playedOf } from '../beats';
-import { TABLE, refusalOf, thing } from './acting';
+import { TABLE, place as spotOf, refusalOf, thing } from './acting';
 import { clearOf, covered, leavesAt, upFrom, type Box } from './clear';
 import { GONE, UNSEEN, zonesOf } from './compare';
 import { goesFar, wayOf, LATE_MS, type Point, type Way } from './drift';
@@ -308,7 +308,7 @@ export function Announce() {
     const told = playedOf(coming, table.steps[coming.n - 1]?.board, game.beat), toward = told.flatMap((b) => b.beat.toward ?? []);
     const inside = told.flatMap((b) => [...(b.beat.targets ?? []), ...Object.keys(b.beat.set ?? {}).map((path) => path.split('.')[0])]);
     const uses = coming.source === shows.id && coming.targets.length > 0 && !!zonesOf(board).get(shows.id) && !el(thing(shows.id))?.closest('[data-hand]'); // whoever stands there and does it is seen doing it (Finance's Magpie, 2026-12-29)
-    const about = [...new Set([...coming.targets, ...inside, ...(uses ? [shows.id] : [])])].filter((at) => uses || at !== shows.id).flatMap((at) => el(thing(at)) ?? []).filter((e) => !e.closest('[data-hand]'));
+    const about = [...new Set([...coming.targets, ...inside, ...(uses ? [shows.id] : [])])].filter((at) => uses || at !== shows.id).flatMap((at) => el(thing(at)) ?? []).filter((e) => !e.closest('[data-hand], [data-may-cover]')); // `data-may-cover`: something large whose number stays free of it (Finance's banner on a phone held sideways: the card kept off it, and lay on the third Trader)
     const others = play.keys().flatMap((key) => (key.startsWith('thing:') && key !== thing(shows.id) ? el(key) ?? [] : [])).filter((e) => !about.includes(e) && !e.closest('[data-hand]'));
     // It stands clear, and from there it goes on toward what it is for, over none of them.
     let last = '';
@@ -426,7 +426,7 @@ function standsUp(card: HTMLElement, about: readonly Box[]): number {
   const now = card.getBoundingClientRect(), style = getComputedStyle(card), by = new DOMMatrix(style.transform), [ox, oy] = style.transformOrigin.split(' ').map(parseFloat);
   const w = card.offsetWidth, h = card.offsetHeight, dx = w / 2 - ox, dy = h / 2 - oy;
   const x = now.left + now.width / 2 - by.e - (by.a - 1) * dx, y = now.top + now.height / 2 - by.f - (by.a - 1) * dy; // its middle without any transform
-  const slot = { left: x - w / 2, top: y - h / 2, width: w, height: h }, to = upFrom(now, slot, about, { left: 4, top: 0, width: window.innerWidth - 8, height: window.innerHeight }), size = to.width / w;
+  const slot = { left: x - w / 2, top: y - h / 2, width: w, height: h }, to = upFrom(now, slot, about, { left: 4, top: 0, width: window.innerWidth - 8, height: window.innerHeight }, parseFloat(style.getPropertyValue('--t-aside')) || 0), size = to.width / w;
   card.style.transform = from;
   card.getBoundingClientRect(); // it goes there from where it is
   Object.assign(card.style, { transition: '', transform: to === now ? '' : `translate(${to.left + to.width / 2 - x - (size - 1) * dx}px, ${to.top + to.height / 2 - y - (size - 1) * dy}px) scale(${size})` });
@@ -438,7 +438,7 @@ export function TakenUp() {
   const play = usePlay(), { raised, hold, by, asked, ways, el, pointer } = play;
   useLayoutEffect(() => {
     const board = el('zone:board'), card = pointer.current.touch ? board?.querySelector<HTMLElement>('.t-hand-card:is([data-raised], [data-held=tap])') : null;
-    if (!board || !card) return;
+    if (!board || !card || board.querySelector('[data-takes]')) return; // the board lays it out itself
     // Where it has no room to come up, a tap is answered all the same: it jumps, for a moment over whatever lies there, and is back (Nine Fires on an upright phone, 2026-12-29: 5 px higher and a twentieth larger).
     if (standsUp(card, neededOf(play, board)) < LITTLE && card.dataset.held === 'tap' && !still()) {
       card.animate?.([{ translate: '0 0', scale: '1', easing: 'cubic-bezier(.2, .9, .3, 1)' }, { translate: '0 -18px', scale: '1.2', offset: 0.35, easing: 'cubic-bezier(.5, 0, .7, 1)' }, { translate: '0 0', scale: '.98', offset: 0.82 }, { translate: '0 0', scale: '1' }], { duration: 300 });
@@ -461,7 +461,9 @@ export function Notes() {
     const p = pointer.current;
     const about = notes.at && notes.at !== POINTER ? el(notes.at) : null;
     // A card of the hand that was read or pulled is still up over the table: it is said where it goes back to.
-    const there = about ? atRest(about, () => about.getBoundingClientRect()) : undefined;
+    const rest = about ? atRest(about, () => about.getBoundingClientRect()) : undefined, up = about?.closest('[data-hand]') && about.getBoundingClientRect();
+    // One that has only come up a little has its price at its top, and that is mostly what is spoken of (Depths, 2026-12-29).
+    const there = rest && up && up.top < rest.top && rest.top - up.top < rest.height ? new DOMRect(rest.x, up.top, rest.width, rest.bottom - up.top) : rest;
     // Half the table is no spot to say it at: then it is said at the pointer too.
     const at = notes.at === POINTER || (there && there.width * there.height > window.innerWidth * window.innerHeight * VAST) ? new DOMRect(p.x, p.y - 12, 0, 0) : there;
     place(box, at);
@@ -505,8 +507,8 @@ const APART = 10; // px between the words and the card they go along with
 /** What is held or pointed at wins the match, whatever is hidden: at the side of the card that is carried, else at what it is aimed at, or at the thing itself. "Nothing told me
  *  that the card I was holding would win" (SCP, 2026-12-29). The other way round, a move that loses it is asked for twice (`LOSES`). */
 export function Wins() {
-  const { preview, sent, aim, el, hold, by } = usePlay(), own = useRef<HTMLDivElement>(null);
-  const wins = !!preview?.wins && !sent, move = preview?.move, carried = !!hold && by === 'drag';
+  const { preview, winner, sent, aim, aimed, el, hold, by } = usePlay(), own = useRef<HTMLDivElement>(null);
+  const before = !!winner && !!hold && !aimed, wins = (!!preview?.wins || before) && !sent, move = before ? winner : preview?.move, carried = !before && !!hold && by === 'drag';
   useLayoutEffect(() => {
     const box = own.current;
     if (!wins || !box || !move) return;
@@ -519,11 +521,12 @@ export function Wins() {
         return void Object.assign(box.style, { left: `${Math.max(8, right ? held.right + APART : held.left - APART - w)}px`, top: `${Math.max(8, held.top + (held.height - h) / 2)}px` });
       }
       const small = (key: string | null | undefined) => { const r = key ? el(key)?.getBoundingClientRect() : null; return r?.width && r.width * r.height < window.innerWidth * window.innerHeight * VAST ? r : undefined; };
-      place(box, small(aim) ?? small(move.source && thing(move.source)) ?? small(`move:${move.id}`));
+      const goal = before ? small(move.targets.length ? thing(move.targets[move.targets.length - 1]) : move.placement && spotOf(move.placement)) : small(aim);
+      place(box, goal ?? small(move.source && thing(move.source)) ?? small(`move:${move.id}`));
     };
     stand();
     return () => cancelAnimationFrame(next);
-  }, [wins, carried, move, aim, el]);
+  }, [wins, before, carried, move, aim, el]);
   return <div role="status">{wins && <div ref={own} className="t-note t-stuff" data-wins=""><Laurel />You win<Laurel right /></div>}</div>;
 }
 

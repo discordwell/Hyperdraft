@@ -17,6 +17,8 @@ export interface Preview {
 }
 
 export type Grip = 'drag' | 'click' | 'tap';
+/** The last press on the page: where, when, on which button's word, by a finger or not, and the how manyth it was. */
+export interface Pressed { x: number; y: number; at?: number; word?: string; touch?: boolean; n?: number }
 
 export interface Look {
   /** The card's; a sign, which is no card, has none (''), and says of itself what it means (`kit/signs.ts`). */
@@ -32,6 +34,8 @@ export interface Look {
 /** Where a note stands that is about what the pointer just did. */
 export const POINTER = 'pointer';
 export const NOT_YET = 'Your last move is not over yet';
+/** A card let go on the table while they only answer that move. */
+export const AFTER_THIS = 'It is played after this';
 /** Why a move was not made that would lose you the match: one press on "Pay 3 life" at 3 life was the end of it, and there is no undo
  * after the end (Magic, 2026-12-24). The same again is made. */
 export const LOSES = 'Once more';
@@ -43,6 +47,8 @@ export interface Note {
   /** The element it stands at, by key, or `POINTER`; none: over the board. */
   at: string | null;
   n: number;
+  /** It asks for a press, and stands as long as the card waits for it. */
+  asks?: boolean;
 }
 
 export interface Play<B extends Board = Board> {
@@ -61,9 +67,13 @@ export interface Play<B extends Board = Board> {
   aim: Spot | null;
   /** The move that letting go now would make. */
   aimed: Move | null;
+  /** `aimed` is none that is meant yet: something is still to be chosen, and it only stands for what every way comes to alike. */
+  partly?: boolean;
   /** What the move that is looked at would do; let go, what it will do, until that has been seen to happen (`kit/foreseen.ts`). */
   /** `from`: the board it was asked on; another than the one that stands, once its move has been made. */
   preview: (Preview & { from?: Board }) | null;
+  /** What is held wins the match there: known before anything is aimed at (a finger that taps an attacker aims at nothing yet). */
+  winner?: Move | null;
   /** How long the blow this board has come with is still on its way, in ms: what comes of it is seen then. Null: the board does not
    * follow from the one before (one looks back), and all of it is there at once. */
   lands: number | null;
@@ -102,7 +112,7 @@ export interface Play<B extends Board = Board> {
   fatal: string | null;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
   /** Where it was last pressed down. */
-  pressedAt: MutableRefObject<{ x: number; y: number; at?: number; word?: string }>;
+  pressedAt: MutableRefObject<Pressed>;
   /** Where the held card was when the board changed, for it to land from. `hidden`: nobody saw it there (it lay in a deck), and it comes with its back up. */
   landed: MutableRefObject<{ id: string; rect: DOMRect; hidden?: boolean } | null>;
 

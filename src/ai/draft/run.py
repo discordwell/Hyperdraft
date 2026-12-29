@@ -328,13 +328,15 @@ def _by_sight(name: str) -> tuple:
 
 def face(name: str) -> dict[str, Any]:
     """A card as it lies in a pack: the same fields as on the board."""
-    from src.table.games._draft_board import picture
+    from src.table.games._draft_board import OLD, picture
     c = D.CARDS[name]
     out = {"name": name, "cost": c.printed_cost, "value": c.mv, "line": c.type_line, "text": c.text, "rarity": c.rarity,
            "colors": sorted(c.colors, key=D.COLORS.index), "types": sorted(c.types), "keywords": sorted(c.kw), "artist": c.artist,
            "art": picture(c), "face": picture(c, "face")}
     if c.creature or "Vehicle" in c.subs:
         out.update(power=c.p, toughness=c.t)
+    if name in OLD:
+        out["old"] = True
     return out
 
 

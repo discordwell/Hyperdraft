@@ -10,7 +10,7 @@ import { MoveButton, usePlay } from './kit';
 import { leftMatches } from './memory';
 import { countMatch, recordOf } from './record';
 import type { Board, Move, Page } from './types';
-import { beats, board, button, can, CARDS, cleared, eachPicture, END, HIT, laid, later, made, move, open, page, plays, press, server, sit, Small, step, thing } from '../test/table';
+import { beats, board, button, can, CARDS, cleared, drag, eachPicture, el, END, HIT, laid, later, made, move, open, page, plays, press, server, sit, Small, step, thing, told } from '../test/table';
 
 beforeEach(laid);
 afterEach(cleared);
@@ -57,6 +57,31 @@ describe('your turn', () => {
     eachPicture(() => document.querySelectorAll<HTMLElement>('.t-banner').forEach((at) => seen.set(at, `${at.textContent}${at.dataset.brief === undefined ? '' : ', a breath'}`)));
     return () => [...seen.values()];
   }
+
+  // 29: "Your turn" came down on the card one had just answered with at the end of theirs, two seconds before the table was one's own (Yu-Gi-Oh!, a stranger's third look).
+  it('is called out as the turn goes over in the middle of what is told, and not before the deed that ended theirs', async () => {
+    plays(told);
+    server.match = page([step(0, board({ active: 'foe' }))], [HIT], { ask: 'respond' });
+    const mine = board({ active: 'you', turn: 4 }, { units: [] });
+    server.moved = page([step(1, mine, { source: 'bolt', targets: ['imp'], beats: beats({ kind: 'strike', targets: ['imp'], lasts: 2, set: { 'foe.units': [] } }, { kind: 'turn_begins', lasts: 1, set: { active: 'you', turn: 4 } }) })], [END]);
+    await sit();
+    const seen: string[] = [];
+    eachPicture(() => { const is = `${thing('imp') ? 'he stands' : 'he is gone'}, ${document.querySelector('.t-banner')?.textContent ?? 'nobody is called'}`; if (seen.at(-1) !== is) seen.push(is); });
+    drag(el('bolt'), el('imp'));
+    await waitFor(() => expect(seen.at(-1)).toBe('he is gone, Your turn'), { timeout: 4000 });
+    expect(seen).toEqual(['he stands, nobody is called', 'he is gone, nobody is called', 'he is gone, Your turn']);
+  });
+
+  // 29: when they began there was neither a sign nor a sound of it, and the first card was already coming down.
+  it.each([[true, ['Their turn']], [undefined, []]] as const)('of whoever begins is called out where the game says so (%s)', async (callsFirst, plated) => {
+    plays({ callsFirst } as object);
+    server.match = page([step(0, board({ active: 'foe' }))], [], { turn: 'foe', moving: 'foe' });
+    open();
+    const seen = plates();
+    await waitFor(() => expect(thing('imp')).not.toBeNull());
+    await later(900);
+    expect(seen()).toEqual(plated);
+  });
 
   // 29, Minecraft and Yu-Gi-Oh!: the big button looked the same with everything left to do and with nothing.
   it.each([['something', [HIT, END], false], ['nothing', [{ ...HIT, why_not: 'It is tired' }, END], true]] as const)('with %s left to do the big button says so by its look', async (_, moves, spent) => {
