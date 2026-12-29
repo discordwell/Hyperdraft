@@ -139,13 +139,13 @@ function pays(moves: readonly Move[], front: Card): Type {
 /** What this turn still allows once: it lies there until it is used, and has the rim of what can be done as long as you hold what it takes. */
 function Once({ side }: { side: Side }) {
   const { preview, board, hold, pointer, el, bind, drop, note, table: { moves } } = usePlay<PokemonBoard>();
-  const kept = useRef(moves); // there are none while a move is being shown, and in a question they are its answers
-  if (moves.length && !board.ask) kept.current = moves;
+  const kept = useRef(moves), kind = useRef<Type>('Colorless'); // there are none while a move is being shown, and in a question they are its answers
   if (board.whose_turn !== 'you') return <div className="pk-once" data-out="" />;
   const inHand = side.hand.map((id) => board.cards[id]).find((c) => c?.kind === 'Energy')?.type;
   const inPlay = [side.active, ...side.bench].flatMap((id) => (id && board.cards[id]?.energy) || [])[0]?.type;
   const thrown = side.discard.map((id) => board.cards[id]).find((c) => c?.kind === 'Energy')?.type;
-  const energy: Type = inHand ?? inPlay ?? thrown ?? 'Colorless';
+  if (moves.length && !board.ask) { kept.current = moves; kind.current = inHand ?? inPlay ?? thrown ?? 'Colorless'; } // with it: thrown away for a card, the eye became a lit moon while that card still asked (2026-12-29)
+  const energy = kind.current === 'Colorless' ? inHand ?? inPlay ?? 'Colorless' : kind.current;
   const front = side.active ? board.cards[side.active] : undefined;
   const all: [string, string, string, ReactNode, (m: Move) => boolean][] = [
     ['energy_attached_this_turn', 'Energy', 'One Energy a turn, from your hand onto one of your Pokémon', <Bead key="e" type={energy} />, (m) => m.kind === 'energy'],
@@ -320,7 +320,7 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
       if (moved) return `moves ${moved}${andFalls}`;
       const paid = /^Discard (.*?) from .*: (\d+ more)$/.exec(step.label);
       if (paid) return `discards ${paid[1]} for ${paid[2]}`; // Hail Blade, one by one
-      const did = step.label.replace(/ \((?:Active|Bench \d+)\)/g, ''), fresh = came;
+      const did = step.label.replace(/ \((?:Active|Bench \d+)\)/g, '').replace(/\btheir\b/g, step.by === 'foe' ? 'your' : 'their'), fresh = came; // "They hit their Kirlia" was yours (2026-12-29)
       if (/^Put .* on the Bench$/.test(did)) return step.kind === 'part' ? '' : `puts ${fresh.length ? counted(fresh) : did.slice(4, -13)} on the Bench`; // all that come with the last answer: one of two was left out (2026-12-28)
       if (step.kind === 'pick' && !at && fresh.length) return `puts ${counted(fresh)} on the Bench`; // several alike, taken at once
       if (/^Evolve /.test(did) && at) return `evolves ${at} into ${card(step.targets[0])?.name}`;
@@ -351,8 +351,14 @@ function moves(every: Move[], board: PokemonBoard): Move[] {
     if (!card || own.has(card) || said.has(way)) return []; // two that have it do the same
     said.add(way);
     return [{ ...m, source: card }];
-  }), fromTheBench(all));
+  }), fromTheBench(all), switched(all, board));
 }
+
+/** Which Energy is asked for, and then to whom it goes: pulled from the one onto the other it is both answers (`brings`). Nothing happened, and nobody said why (2026-12-29). */
+const switched = (all: Move[], { ask, you, cards }: PokemonBoard): Move[] => (ask?.source !== 'Energy Switch' || ask.where !== 'energy' ? [] : all.flatMap((m) => {
+  const [energy] = m.targets, on = [you.active, ...you.bench].filter((id): id is string => !!id);
+  return m.kind !== 'pick' || m.why_not || m.source ? [] : on.filter((id) => !cards[id]?.energy?.some((e) => e.id === energy)).map((id) => ({ ...m, source: energy, targets: [id], pulled: true }));
+}));
 
 /** Not where an Ability of its own goes to the Active: that is what pulling it there does. */
 const fromTheBench = (all: Move[]): Move[] => all.flatMap((m) => {
@@ -447,8 +453,8 @@ export default defineGame<PokemonBoard>({
   brings,
   between,
   pickWord,
-  // Cards that are spread out have their own buttons (Asked.tsx). Who is benched as the match begins is no question.
-  yesWord: (move, board) => (board.phase === 'setup' || inTray(board) ? undefined : pickWord(move)),
+  // Who is benched as the match begins is no question.
+  yesWord: (move, board) => (board.phase === 'setup' ? undefined : pickWord(move)),
   cause: (over) => {
     if (over.cause === 'prizes') return over.won ? 'You took your last Prize card' : 'They took their last Prize card';
     if (over.cause === 'no_pokemon') return over.won ? 'They have no Pokémon left' : 'You have no Pokémon left';

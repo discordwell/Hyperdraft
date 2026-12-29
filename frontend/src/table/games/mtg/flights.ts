@@ -101,6 +101,31 @@ export function flings(rest: HTMLElement, to: { x: number; y: number }, pile: DO
   ], { duration: all, delay: -late, fill: 'forwards' }).onfinish = () => rest.remove();
 }
 
+/** How long the banner of whoever falls by a blow is on its way into the middle, ms; a spell waits so long before it strikes. */
+export const UP = 320, CLOTH = 0.45 /* of a banner's height; the rest is its pole */;
+/** Nobody falls in a corner of the window: the banner comes into the middle of the cloth, large, is struck there and breaks there, and goes home when the light comes back, `until` ms from now. `way`: so soon it has to be there.
+ *  (Two who saw another game anew, 2026-12-29: "the last blow a small star in a corner"; this one's was cut off by the edge.) It stands there for whoever asks where it is from now on, and is drawn on its way. */
+export function stepsUp(banner: HTMLElement, over: DOMRect, mine: boolean, until: number, plates: Iterable<HTMLElement>, way = UP): void {
+  const r = banner.getBoundingClientRect();
+  if (!r.width || typeof banner.animate !== 'function') return;
+  // Its cloth is what one looks at, the upper part of it; the pole may stand out of the window.
+  const k = Math.max(1, Math.min(3, (over.width * (over.width < over.height ? 0.56 : 0.26)) / r.width, (over.height * 0.36) / (r.height * CLOTH))), home = { translate: '0 0', scale: '1' };
+  const there = { translate: `${over.left + over.width / 2 - r.left - r.width / 2}px ${over.top + over.height * (mine ? 0.56 : 0.34) - r.top - r.height / 2 + r.height * k * (0.5 - CLOTH / 2)}px`, scale: String(k) };
+  banner.dataset.ends = banner.dataset.ownWay = ''; // the frame leaves it alone
+  Object.assign(banner.style, there);
+  // The numbers of who stands there lie over all the cloth, and would lie on it.
+  const lies = banner.getBoundingClientRect(), foot = lies.top + lies.height * (over.width < over.height ? 1 : CLOTH + 0.1);
+  for (const plate of plates) {
+    const p = plate.getBoundingClientRect();
+    if (p.right > lies.left && p.left < lies.right && p.bottom > lies.top && p.top < foot) plate.animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0, offset: 0.92 }, { opacity: 1 }], { duration: until });
+  }
+  queueMicrotask(() => banner.animate([home, there], { duration: Math.min(UP, way), easing: 'cubic-bezier(.3,.9,.3,1)' }));
+  setTimeout(() => {
+    Object.assign(banner.style, { translate: '', scale: '' });
+    banner.animate([there, home], { duration: 420, easing: 'cubic-bezier(.5,0,.2,1)' }).onfinish = () => { delete banner.dataset.ends; delete banner.dataset.ownWay; };
+  }, until);
+}
+
 /** When a card that is pulled out of your hand is with the one who takes it, and until when it is held there to be known, ms. */
 export const PULL = { lifts: 150, there: 400, held: 880, over: 1080 };
 /** It is pulled up out of the hand to whoever takes it, is seen there, and is gone into them. */

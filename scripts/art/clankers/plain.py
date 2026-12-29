@@ -43,15 +43,16 @@ def alike(a, b):
     return way, int(good.sum()), len(pairs)
 
 
-def figure(im):
-    """How much of each point is the machine: all that is not joined to the ground at the edge, nor a larger piece of the ground seen through it."""
+def figure(im, shade=4):
+    """How much of each point is the machine: all that is not joined to the ground at the edge, nor a piece of the ground seen through it. `shade`: how much darker
+    than the open ground that may be, between cables; 0 for a machine that has something of the ground's own colour on it (the paper tape of Ethos)."""
     lab = cv2.cvtColor(im, cv2.COLOR_RGB2LAB).astype(np.float32)
     ground = np.median(np.concatenate([lab[:12].reshape(-1, 3), lab[:, :12].reshape(-1, 3), lab[:, -12:].reshape(-1, 3)]), axis=0)
     far = np.linalg.norm(lab - ground, axis=2)
-    plain = (far < 11).astype(np.uint8)
+    plain = (far < 11 + shade).astype(np.uint8)
     _, parts, stats, _ = cv2.connectedComponentsWithStats(plain, connectivity=4)
     edge = set(np.unique(np.concatenate([parts[0], parts[-1], parts[:, 0], parts[:, -1]]))) - {0}
-    away = np.isin(parts, [i for i in range(1, len(stats)) if i in edge or (stats[i, 4] > 40 and far[parts == i].mean() < 6)])
+    away = np.isin(parts, [i for i in range(1, len(stats)) if i in edge or (stats[i, 4] > (24 if shade else 40) and far[parts == i].mean() < 6 + shade)])
     solid = (~away).astype(np.uint8)
     _, parts, stats, _ = cv2.connectedComponentsWithStats(solid)
     solid = (parts == 1 + np.argmax(stats[1:, 4])).astype(np.uint8)
@@ -86,7 +87,7 @@ def main(name, whole, broken):
     x0, y0, box_w, box_h = on_whole[0, 2], on_whole[1, 2], cut.width * k, cut.height * k
     turn = np.degrees(np.arctan2(fits[1, 0], fits[0, 0]))
     big = np.hypot(fits[0, 0], fits[1, 0])
-    t = figure(B)
+    t = figure(B, 0 if name == "ethos_7" else 4)
     ys, xs = np.where(t > 0.02)
     l, r, u, d = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     scale = big / k  # a point of the wreck's painting, in points of the cut

@@ -77,7 +77,7 @@ CHART_PLOT = _order("Chart Plot", 1, 0, "Draw a card for each depth at which you
                     lambda sea, me: sea.draw(me, len({b.depth for b in sea.of(me)})), art="chart_plot")
 
 # ---------------------------------------------------------------- Wolfpack: find one, and everybody fires
-WOLF_CUB = _boat("Wolf Cub", 1, 1, 2, keys="pack", art="u_boat_wolf_cub")
+WOLF_CUB = _boat("Wolf Cub", 1, 1, 3, keys="pack", art="u_boat_wolf_cub")
 
 
 def _launch_look(sea, boat, target=None):
@@ -88,7 +88,7 @@ def _launch_look(sea, boat, target=None):
 SEA_SCOUT = _boat("Sea Scout", 1, 1, 1, "When launched, find a dark boat.", art="sea_wolf_scout",
                   aim="dark enemy", on={"launch": _launch_look})
 PACK_RUNNER = _boat("Pack Runner", 2, 2, 2, keys="quick, pack", art="pack_runner")
-COASTAL_RAIDER = _boat("Coastal Raider", 2, 2, 3, f"+{RAID} power at the Surface.", floor=PERISCOPE, keys="raider",
+COASTAL_RAIDER = _boat("Coastal Raider", 2, 2, 4, f"+{RAID} power at the Surface.", floor=PERISCOPE, keys="raider",
                        art="coastal_raider")
 
 
@@ -98,10 +98,10 @@ def _startle(sea, boat, prey):
 
 ECHO_REPEATER = _boat("Echo Repeater", 2, 1, 4, "A boat you find loses its torpedo until its next turn.",
                       on={"finds": _startle}, art="echo_repeater", worth=1.0)
-OLD_CAMPAIGNER = _boat("Old Campaigner", 3, 3, 4, "When you fire it, gain {n} Torpedo.", n=1,
+OLD_CAMPAIGNER = _boat("Old Campaigner", 3, 3, 5, "When you fire it, gain {n} Torpedo.", n=1,
                        art="type_vii_veteran", worth=1.0,
                        on={"fire": lambda sea, boat, target, n: sea.gain(boat.side, torpedoes=n)})
-PACK_LEADER = _boat("Pack Leader", 3, 2, 4, "Your other boats at its depth have +{n} power.", n=1,
+PACK_LEADER = _boat("Pack Leader", 3, 2, 5, "Your other boats at its depth have +{n} power.", n=1,
                     art="diesel_electric_sub", worth=1.5,
                     aura=lambda sea, source, boat, n: n if source.depth == boat.depth else 0)
 THE_ACE = _boat("The Ace", 4, 5, 3, "When you fire it and it sinks a boat, it loads again.", art="iron_coffin_veteran",

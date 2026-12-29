@@ -192,10 +192,8 @@
 .clk-ai[data-pressed] { transition-duration: .16s; } /* blow after blow bends it further back */
 .clk-core[data-worn='2'] .clk-ai { --worn: 2.5deg; }
 .clk-core[data-worn='3'] .clk-ai { --worn: 6deg; translate: 0 3%; }
-/* What is left of it on its shelf is a painting of its own, that lies on the whole one to the rivet; until every AI has one, a burnt stump. */
+/* What is left of it on its shelf is a painting of its own, that lies on the whole one to the rivet. */
 .clk-wreck { position: absolute; max-width: none; } .clk-core[data-worn='4'] .clk-ai[data-wreck] { --worn: 0deg; translate: none; filter: none; transition: none; }
-.clk-core[data-worn='4'] .clk-ai:not([data-wreck]) { --worn: 5deg; translate: 0 3%; filter: brightness(.5) saturate(.4); transition: none; }
-.clk-core[data-worn='4'] .clk-ai > :is(.clk-cut, .clk-worn) { clip-path: polygon(0 100%, 0 62%, 9% 55%, 17% 66%, 28% 50%, 37% 58%, 45% 45%, 56% 60%, 66% 52%, 74% 68%, 86% 57%, 100% 70%, 100% 100%); }
 @keyframes clk-smoke { 0% { opacity: 0; transform: translateY(20%) scale(.5); animation-timing-function: steps(3); } 18% { opacity: 1; animation-timing-function: steps(15); } 100% { opacity: 0; transform: translate(calc(var(--lean) * -46%), -190%) scale(1.9); } }
 @media (prefers-reduced-motion: reduce) { .clk-smoke i { animation: none; opacity: .8; translate: 0 -40%; } }
 /* What it has lost comes off beside the number, on the side of the hall, and the frame's own word for it over the number is not said. */

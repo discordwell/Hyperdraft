@@ -582,6 +582,37 @@ describe('a finger', () => {
     expect(made()).toEqual(['end']);
   });
 
+  // 29, Clankers on a phone: beside the plate of a sign "End turn" stood green and in full view, and the press on it only closed the plate. What one sees decides: a button in the
+  // bright is pressed, and a thing one would take up is read first.
+  it.each(BY)('beside a mere plate presses the button that is seen there, and takes nothing up: %s', async (by) => {
+    await sit();
+    const reads = async () => {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+      lies(el('imp'), 200, 40, 120, 160);
+      under(el('imp'));
+      point('pointerdown', el('imp'), 250, 100, 'touch');
+      await later(600);
+      point('pointerup', window, 250, 100, 'touch');
+      expect(read()).toBe('Imp');
+      return document.querySelector<HTMLElement>('.t-read-shade')!;
+    };
+    const presses = async (shade: HTMLElement, on: HTMLElement) => {
+      expect(shade.dataset.clear).toBe('');
+      document.elementsFromPoint = () => [...(shade.isConnected ? [shade] : []), on];
+      point('pointerdown', shade, 300, 380, by);
+      under(on);
+      point('pointerup', on, 300, 380, by);
+      fireEvent.click(on, { detail: 1, clientX: 300, clientY: 380 }); // where the browser gives a click of its own, it is not a second press
+      await later(300);
+    };
+    await presses(await reads(), el('bolt'));
+    expect([held('bolt'), made()]).toEqual([undefined, []]);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await later(900);
+    await presses(await reads(), document.querySelector<HTMLElement>('.t-controls .t-end')!);
+    expect([read(), made()]).toEqual([null, ['end']]);
+  });
+
   // 22, on a slow phone: the card's sheet opened under a drag, and the drag was lost; a tap opened the sheet, and the next one only closed it.
   it('is known by when it went up and where it went, not by when the page hears of it', async () => {
     await sit();
