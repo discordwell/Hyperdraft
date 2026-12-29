@@ -201,6 +201,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
       </Place>
       <Place name={cell.corridor} theirs={cell.corridor} className="scp-shaft" style={box(c)} label={`The way to ${office ? 'the office' : `cell ${place}`}`} data-say={SAYS.way}>
         {cell.doors.map((d, i) => <DoorSlab key={d} id={d} place={place} i={i} s={s} mine={guards} aimed={breaking && !aimed?.targets.includes(d)} />)}
+        {table.beat?.kind === 'unasked' && table.beat.place === cell.place && <span className="scp-unasked" data-say={SAYS.unasked(Number(table.beat.n))}>{table.beat.n ? <><Sign is="coin" not />{String(table.beat.n)}</> : <Sign is="close" not />}</span>}
         {comes && <span className="scp-door scp-door-comes" style={box(relative(slotOf(s, place, 0), c))}><Sign is={comes.door!} />{comes.strength}</span>}
         {guards && breaksIn({ ...table, board }) === cell.place && <Struck />}
       </Place>

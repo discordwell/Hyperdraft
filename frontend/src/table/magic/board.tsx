@@ -723,7 +723,8 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
   useStepsAside(own, board, useHeldUp());
   // Whoever has lost: from the moment the last blow is felt, and until somebody looks at the table again.
   const felt = useEnded(), dead = board.you.life > 0 ? 'foe' : board.foe.life > 0 ? 'you' : undefined, { over, ended } = table;
-  const lost = over ? (ended && ended.won !== null ? (ended.won ? 'foe' : 'you') : undefined) : felt && !table.lookingBack ? dead : undefined;
+  const none = board.you.life <= 0 || board.foe.life <= 0; // in a blow it is known before it lands
+  const lost = over ? (ended && ended.won !== null ? (ended.won ? 'foe' : 'you') : undefined) : !table.lookingBack && (felt || (none && !table.beat)) ? dead : undefined;
   return (
     <div ref={own} className="mx" data-last={lost || isLast(table.beat) ? '' : undefined} data-dress={dress} data-refuses={useRefuses()} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} style={aside?.style} data-lost={lost}>
       <Ground board={board} colours={{ you: colours('you'), foe: colours('foe') }} />

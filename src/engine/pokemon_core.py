@@ -347,7 +347,7 @@ class Game:
         """What the attack costs now: Colorless added or taken off."""
         cost = attack.cost
         a = self.ability(m)
-        if a is not None and a.name == "Seasoned Skill" and attack.name == "Blood Moon":
+        if a is not None and (a.name == "Seasoned Skill" and attack.name == "Blood Moon" or a.name == "Excited Heart"):
             off = min(PRIZES - len(self.seats[1 - me].prizes), cost.count("C"))
             cost = cost.replace("C", "", off) if off > 0 else cost
         more = self.mark(m, "dearer")

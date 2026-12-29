@@ -96,6 +96,21 @@ it('a worker who cannot mine in the dark is told so at the pile, and the pile pr
   expect(sent).toEqual([]);
 });
 
+// 29: with one free square the touch that shows a card where there are several had played it, and the next one, meant for "Play", was "End turn": a whole turn was lost.
+it.each([['one free square', ['sq0']], ['several', ['sq0', 'sq8']]])('a finger is shown a card on its square first and plays it with the second touch, with %s', async (_, free) => {
+  const board = stand({ hand: ['w'] }, {}, { w: { name: 'Chest', kind: 'building' } }), finger = (el: Element, x: number) => click(el, x, 10, 'touch'), square = () => document.querySelector('[data-place=sq0]')!;
+  const sent = show({ ...page, steps: dealt(board), moves: [...page.moves, ...free.map((to) => move(`w-${to}`, { kind: 'play', source: 'w', placement: to }))] }, board);
+  await waitFor(() => expect(thing('w')?.dataset.can).toBe('use'));
+  const rests = () => new Promise((done) => { setTimeout(done, 450); });
+  finger(thing('w'), 600);
+  await rests();
+  finger(square(), 40);
+  await rests();
+  expect(sent).toEqual([]);
+  finger(square(), 40);
+  await waitFor(() => expect(sent).toEqual(['w-sq0']));
+});
+
 // 23: whoever had struck last was gone from the last page, or stood there twice.
 it('who struck last comes out of where it stood to the last page, once', async () => {
   const board = { ...stand({ hills: ['g', 'w'] }), foe: { ...world.foe, health: 0, bed: null } }, [first] = dealt(board);

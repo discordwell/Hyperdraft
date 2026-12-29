@@ -3,7 +3,7 @@ import { createContext, useContext, useLayoutEffect, useMemo, useRef, type CSSPr
 import { bake, useBaked, type Job } from './cloth/bake';
 import type { Who } from '../../types';
 import { FIELD, LAND, type Dye } from './cloth/dye';
-import { treeBox } from './cloth/ground';
+import { BEAST, treeBox, type Beast } from './cloth/ground';
 import { ribs } from './cloth/weave';
 import type { Layout } from './layout';
 
@@ -77,17 +77,26 @@ function Woven({ job, className, style }: { job: Job; className?: string; style?
 /** The cloth of a match: the door weaves it ahead. */
 export function groundOf(l: Layout, dyes: Record<Who, Dye[]>): Job {
   const { W, H, phone } = l, k = Math.round(l.u * Math.min(2, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1) * 100) / 100;
-  const mid = l.hem.foe.y + l.hem.foe.hang + (l.hem.you.y + l.hem.you.hang - l.hem.foe.y - l.hem.foe.hang) / 2, s = phone ? 0.5 : 1;
   return {
     what: 'ground',
     plan: {
       w: Math.round(W), h: Math.round(H), k, scale: phone ? 0.62 : 1, theirs: l.hem.foe, mine: l.hem.you, dyes, border: phone ? 5 : 11,
-      beasts: phone ? [{ what: 'rabbit', x: 40, y: mid + 26, s, flip: 1, dye: '#efe2c6' }, { what: 'rabbit', x: 350, y: mid + 20, s, flip: -1, dye: '#c9a27a' }] : [
-        { what: 'rabbit', x: 96, y: 398, s, flip: 1, dye: '#efe2c6' }, { what: 'rabbit', x: W - 92, y: 402, s, flip: -1, dye: '#c9a27a' },
-        { what: 'bird', x: 214, y: 382, s: 0.84, flip: 1, dye: '#8fb4bd' }, { what: 'bird', x: W - 216, y: 376, s: 0.84, flip: -1, dye: '#e6c063' },
-      ],
+      beasts: [], // they stir, and are sheets of their own (`Beasts`)
     },
   };
+}
+
+const beastsOf = ({ phone, hem, W }: Layout): Beast[] => {
+  const mid = (hem.foe.y + hem.foe.hang + hem.you.y + hem.you.hang) / 2;
+  return phone ? [{ what: 'rabbit', x: 40, y: mid + 26, s: 0.5, flip: 1, dye: '#efe2c6' }, { what: 'rabbit', x: 350, y: mid + 20, s: 0.5, flip: -1, dye: '#c9a27a' }] : [
+    { what: 'rabbit', x: 96, y: 398, s: 1, flip: 1, dye: '#efe2c6' }, { what: 'rabbit', x: W - 92, y: 402, s: 1, flip: -1, dye: '#c9a27a' },
+    { what: 'bird', x: 214, y: 391, s: 0.84, flip: 1, dye: '#8fb4bd' }, { what: 'bird', x: W - 216, y: 385, s: 0.84, flip: -1, dye: '#e6c063' },
+  ];
+};
+/** Rabbits and birds in the field between the two countries. */
+export function Beasts({ l }: { l: Layout }) {
+  const k = useGrain();
+  return <>{beastsOf(l).map((beast, i) => <Woven key={i} job={{ what: 'beast', beast, k }} className={`ty-beast ty-${beast.what}`} style={{ left: u(beast.x - BEAST.x * beast.s), top: u(beast.y - BEAST.y * beast.s), width: u(BEAST.w * beast.s), height: u(BEAST.h * beast.s), '--flip': beast.flip } as CSSProperties} />)}</>;
 }
 
 /** The countries as they are dyed, plain until the flowers are in. `awaited`: the page is not turned to it before (the frame reads `data-arriving`). */

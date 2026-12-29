@@ -254,6 +254,14 @@ it.each([
   expect(await seen(() => one(`.ty-plate[data-of=seer] ${css}`)?.textContent, '0')).toEqual([stood, '0']);
 });
 
+// 2026-12-29: after his +2 Ugin's shield said 7 with a small 9 over it, for the rest of the turn.
+it('a planeswalker who has gained loyalty has the new number, and no other beside it', async () => {
+  const ugin = (loyalty: number) => board({ you: side('p1', { others: ['seer'] }), cards: { seer: spell('Faerie Seer', 'Planeswalker', { loyalty }) } });
+  await sit('mtg', ugin(7), []);
+  then('act', ugin(9), { by: 'you', label: 'Faerie Seer: +2', source: 'seer' });
+  expect(await seen(() => `${one('.ty-plate[data-of=seer] .ty-loyalty')!.textContent} ${one('.ty-plate[data-of=seer] .ty-will')?.textContent ?? ''}`, '9 ')).toEqual(['7 ', '9 ']);
+});
+
 // 2026-12-23: who died in a fight went home to its row first and fell there.
 it('who dies in a fight falls in its lane under the blow, and never stands whole again', async () => {
   const foe = side('p2', { creatures: ['titan'] });
