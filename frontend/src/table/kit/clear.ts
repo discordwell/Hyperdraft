@@ -32,12 +32,12 @@ const SHRINKS = 6; // px at a time
 export function upFrom(home: Box, slot: Box, about: readonly Box[], room: Box, far = 0): Box {
   if (!covered(home, about)) return home;
   const high = home.height / home.width, at = home.left + home.width / 2, foot = home.top + home.height, low = Math.max(foot, slot.top + slot.height);
-  const ways = [...ASIDE, ...Array.from({ length: Math.max(0, Math.ceil((far - 0.55) / 0.2)) }, (_, i) => 0.75 + i * 0.2).flatMap((by) => [by, -by])];
+  const ways = [...ASIDE, ...Array.from({ length: Math.max(0, Math.ceil((far - 0.55) / 0.1)) }, (_, i) => 0.65 + i * 0.1).flatMap((by) => [by, -by])], strays = far > 0.55 ? 0.35 : 0.7;
   let best = home, least = Infinity;
   for (let wide = home.width; ; wide = Math.max(slot.width, wide - SHRINKS)) {
     for (const bottom of new Set([foot, (foot + low) / 2, low])) for (const aside of ways) {
       const left = Math.max(room.left, Math.min(room.left + room.width - wide, at + aside * slot.width - wide / 2)), box = { left, top: bottom - wide * high, width: wide, height: wide * high };
-      const costs = covered(box, about) * 10 + (home.width - wide) + 0.7 * Math.abs(left + wide / 2 - at) + 0.3 * (bottom - foot);
+      const costs = covered(box, about) * 10 + (home.width - wide) + strays * Math.abs(left + wide / 2 - at) + 0.3 * (bottom - foot);
       if (costs < least) [best, least] = [box, costs];
     }
     if (wide <= slot.width) return best;
