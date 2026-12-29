@@ -4,6 +4,7 @@ import { Controls, usePlay } from '../../kit';
 import { read, write } from '../../memory';
 import { underLights, usePlan } from './layout';
 import { Bell, Spool } from './signs';
+import type { Who } from '../../types';
 import type { KinBoard } from './types';
 
 const BELL = 'The bell ends your turn, once you have answered what you are asked.';
@@ -24,6 +25,11 @@ export function Tools() {
       <i className="kin-tool-pictures" aria-hidden><Spool /><span className="kin-rings" title={strikes ? undefined : BELL}><Bell /></span></i>
     </div>
   );
+}
+
+/** Whose turn begins, on a slip that swings down from the rail and up again (the frame says when, and for how long). */
+export function TurnSign({ to, words, ms }: { to: Who; words: string; ms: number }) {
+  return words ? <div className="kin-turn-sign" data-to={to} style={{ animationDuration: `${ms}ms` }} aria-live="polite"><span>{words}</span></div> : null;
 }
 
 /** What a strike does besides, under a pointer that rests with it, or a held finger. */
