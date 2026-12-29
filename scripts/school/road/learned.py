@@ -3,7 +3,7 @@
     python scripts/school/road/learned.py RUN [--early 1-3] [--late 4-6] [--against none,again] [--but-last]
 
 Learner n of every group plays the same runs. For each learner: what a decision gave away (curve.py) in its late runs less what it gave
-away in its early ones. From that is taken the same of the learners with its number in the control groups. Six such differences, one a
+away in its early ones. From that is taken the same of the learners with its number in the control groups. These differences, one a
 number, are what the margin is made of (Student's, 95%). A learner without all of its runs is left out, and so is his number.
 """
 from __future__ import annotations
