@@ -240,7 +240,7 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [l]);
   return (
-    <div ref={own} className="hs" data-arriving={stands ? undefined : ''} data-own-blow="" data-own-light="" data-own-spent="" data-phone={l?.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}
+    <div ref={own} className="hs" data-arriving={stands ? undefined : ''} data-own-blow="" data-own-light="" data-own-spent="" data-phone={l?.phone ? '' : undefined} data-broad={l?.broad ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}
       data-finger={points && by === 'drag' && pointer.current.touch ? '' : undefined}>
       {l && <Stage board={board} table={table} l={l} box={own} />}
     </div>

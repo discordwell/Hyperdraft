@@ -117,10 +117,22 @@
 .t-table[data-game=hearthstone] .t-hand { transition: opacity .16s; }
 .t-table[data-game=hearthstone]:has(.hs-way) .t-hand { opacity: .3; }
 .t-table[data-game=hearthstone]:has(.hs-way) .t-hand-card:is([data-raised], [data-held]) { opacity: 0; }
+/* Under a finger: one that is tapped comes up large, and one that is pulled hangs over the finger half as large again, for under it nobody can see it. A card that
+ * points at a stone stays low (further down): there the stones are looked at. */
+@media (hover: none) {
+  .t-table[data-game=hearthstone]:not(:has(.hs-stone[data-can=spot])) .t-hand .t-hand-card[data-held=tap] { transform: translate(var(--up-x, var(--x)), -14%) scale(1.42); }
+  .t-table[data-game=hearthstone]:not(:has(.hs[data-aim=hearth])) .t-held[data-from=hand]:not([data-falls]) .t-held-card { scale: 1.42; transform-origin: 50% 92%; transition: scale .14s; }
+}
+/* The others step back while one is held, and their numbers stay on the page: that is when one compares them (2026-12-29). */
+.t-table[data-game=hearthstone] .t-play[data-holding] .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: 0 1.5%; }
 /* ---- a card in the hand or a pile: glass that has not been set yet */
 .hs-card { position: relative; display: block; width: 100%; aspect-ratio: 146 / 190; container-type: inline-size; }
 .hs-held { display: block; width: 100%; height: 100%; position: relative; }
-.hs-held:not([data-lit]) { --day: .24; }
+/* Your side of the table keeps its colours in your own turn: what can be done has a rim of light, and the rest is only a little under it (2026-12-29: all eight cards of a hand were
+ * grey, and a minion went dark a third of a second after it had landed). */
+.hs-held:not([data-lit]) { --day: .7; }
+.t-hand .hs-held[data-lit] > .hs-card > .hs-glass { box-shadow: 0 0 0 calc(1.6 * var(--u)) #fff1b8, 0 0 calc(11 * var(--u)) calc(4 * var(--u)) rgb(255 178 44 / .95); }
+.t-hand .hs-card > .hs-glass[data-shape=pane] { border-radius: 50% 50% 0 0 / 8.5% 8.5% 0 0; } .t-hand .hs-card > .hs-glass[data-shape=round] { border-radius: 50%; }
 .hs-card > .hs-glass[data-shape=round] { inset: 9cqw 1cqw auto; height: auto; aspect-ratio: 1; }
 .hs-card > .hs-glass[data-shape=plate] { inset: 0 11cqw; }
 .hs-card .hs-gem { --g: 32cqw; }
@@ -144,7 +156,7 @@
 .hs-tab .hs-effect { font-size: max(12px, 13cqw); }
 .hs-tab[data-tab=glow] { background: #a87708; }
 .hs-tab[data-tab=trap] { background: #4a2d7a; }
-.hs-held:not([data-lit]) .hs-gem-body { filter: brightness(.72) saturate(.7); }
+.hs-held:not([data-lit]) .hs-gem-body { filter: brightness(.88) saturate(.85); }
 .hs-held[data-far] .hs-cost .hs-gem-body::before { background: linear-gradient(155deg, #d5c4c4, #a08a90); }
 .hs-held[data-wakes]::before { content: ''; position: absolute; inset: 3% 2%; border-radius: 12%; box-shadow: 0 0 calc(14 * var(--u)) calc(7 * var(--u)) #ffd873; animation: hs-wake 1s infinite alternate ease-in-out; }
 @keyframes hs-wake { from { opacity: .2; } to { opacity: 1; } }
@@ -222,9 +234,11 @@
 /* Its shadow, and a lit stone's glow further down, are blurred shapes under the glass: as a filter on the glass, which is two canvases, each costs a render pass in every picture. */
 .hs-minion > .hs-glass::before { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 208' preserveAspectRatio='none'%3E%3Cpath d='M0 17.6A190.6 190.6 0 0 1 160 17.6V208H0Z' fill='%231e1218' fill-opacity='.5'/%3E%3C/svg%3E") 0 0 / 100% 100%; transform: translateY(calc(3 * var(--u))); filter: blur(calc(4 * var(--u))); }
 .t-float[data-on=pane] { font-size: calc(58 * var(--pane-w) / 160 * var(--u)); -webkit-text-stroke-width: .2em; } /* over the breast of the one it befell, large: on a phone the panes are half as wide */
+.t-float[data-on=hero] { font-size: clamp(34px, calc(86 * var(--u)), 86px); -webkit-text-stroke-width: .17em; } /* on the window that was struck, as large as the blow */
+@media (max-width: 700px) { .t-float[data-on=hero] { font-size: 42px; } }
 .t-float[data-gains] { font-size: max(20px, calc(32 * var(--u))); }
-.hs-minion { --day: .2; }
-.hs-minion[data-new] { --day: .74; } /* `arrived` */
+.hs-minion { --day: .55; }
+.hs-minion[data-new] { --day: .95; } /* `arrived` */
 .hs-minion[data-lit] { --day: 1; }
 .hs-minion[data-who=foe] { --day: .74; }
 .hs-minion[data-who=foe][data-lit] { --day: 1; }
@@ -274,6 +288,10 @@
 .hs-mana[data-next] .hs-gem-body::after { opacity: .3; }
 .hs-trough { border-radius: 0; }
 .hs-trough[data-place]::after { content: none; }
+/* Where they put something the glass itself takes the light, in its own shape: a red line stood round it, with square corners against the arch (2026-12-29). */
+:is(.hs-half, .hs-trough)[data-struck]::after { content: none !important; }
+:is(.hs-field, .hs-trough-glass) { transition: filter .18s; }
+.hs-half[data-struck] > .hs-field { filter: brightness(1.16) saturate(1.2); } .hs-trough[data-struck] > .hs-trough-glass { --day: 1; filter: brightness(1.45) saturate(1.3); }
 .hs-trough-glass { --day: .75; }
 .hs-stone { position: absolute; border-radius: 0; container-type: inline-size; --day: 0; transition: transform .2s; }
 .hs-stone[data-lit] { --day: 1; }
@@ -323,7 +341,7 @@
 .hs-pips i[data-goes] { animation: hs-goes .4s infinite alternate; }
 
 /* ---- the heroes */
-.hs-hero { border-radius: 0; --day: .4; }
+.hs-hero { border-radius: 0; --day: .55; }
 .hs-hero[data-lit] { --day: 1; }
 .hs-hero::after { inset: 0 !important; border-radius: 50% 50% 0 0 / calc(var(--rise) * 100%) calc(var(--rise) * 100%) 0 0 !important; }
 .hs-hero[data-can=use]::after { box-shadow: inset 0 0 calc(30 * var(--u)) calc(8 * var(--u)) rgb(255 222 120 / .9); }
@@ -338,8 +356,8 @@
 .hs-hero > .t-fate[data-kind=dies] { background: none; }
 .hs-arms { display: flex; align-items: center; justify-content: center; gap: calc(26 * var(--u)); }
 .hs-arms[data-who=foe] { flex-direction: row-reverse; }
-.hs-power { width: calc(100 * var(--u)); height: calc(100 * var(--u)); border-radius: 50%; --day: .1; }
-.hs-weapon { width: calc(74 * var(--u)); height: calc(94 * var(--u)); border-radius: 4px; --day: .25; }
+.hs-power { width: calc(100 * var(--u)); height: calc(100 * var(--u)); border-radius: 50%; --day: .5; }
+.hs-weapon { width: calc(74 * var(--u)); height: calc(94 * var(--u)); border-radius: 4px; --day: .55; }
 .hs-power[data-lit], .hs-weapon[data-lit] { --day: 1; }
 .hs-power { transition: scale .14s cubic-bezier(.3, 1.4, .5, 1); }
 .hs-power[data-again] { scale: 1.16; } /* touched: it comes up, and the light round it says that it waits to be touched again */
@@ -503,6 +521,9 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
     .hs-ask small { margin-top: 5px; font-size: 12.5px; line-height: 1.2; }
     .hs-ask .t-button { min-height: 40px; padding: 0 8px; }
   }
+  /* Between your hero and the window there is wall over your stones, and so much of it that nobody is covered. */
+  .hs[data-broad]:not([data-phase=mulligan]) .hs-ask.hs-ask { left: calc(328 * var(--u)); top: 5px; flex-direction: column; gap: 5px; box-sizing: border-box; width: calc(262 * var(--u)); translate: none; padding: 5px 5px 7px; font-size: 14px; line-height: 1.1; overflow-wrap: anywhere; z-index: 13; }
+  .hs[data-broad] .hs-row { gap: calc(18 * var(--u)); } .hs[data-broad] .hs-row:has(> :nth-child(6)) { gap: calc(8 * var(--u)); }
   /* The first hand: every column as wide as the page has room for, so that its words are whole over the buttons. */
   .hs-opening { top: 34px; gap: 8px; align-items: flex-start; }
   .hs-dealt { width: min(146px, calc((100vw - 24px - (var(--n) - 1) * 8px) / var(--n))); }
@@ -544,22 +565,21 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs[data-phone] .hs-piles[data-who=foe] .t-pile[data-low] .t-pile-count { right: auto; left: 0; }
 
 /* What stands against a hero, red, at the life it will be taken from. */
-.hs-threat { position: absolute; z-index: 4; left: calc(76 * var(--u)); bottom: calc(56 * var(--u)); display: flex; align-items: center; gap: .18em; padding: .1em .12em; font: 700 calc(40 * var(--u)) / 1 var(--t-display); --blood: #c60820; color: var(--blood); filter: drop-shadow(0 calc(3 * var(--u)) calc(4 * var(--u)) rgb(20 10 10 / .6)); }
+.hs-threat { position: absolute; z-index: 4; left: calc(76 * var(--u)); bottom: calc(56 * var(--u)); display: flex; align-items: center; gap: .18em; padding: .16em .3em; font: 700 calc(33 * var(--u)) / 1 var(--t-display); --blood: #fff0d2; --sign: #ff8d76; color: var(--blood); background: #2b2630; border-radius: .22em; box-shadow: 0 0 0 calc(1.6 * var(--u)) #75707f, 0 calc(4 * var(--u)) calc(9 * var(--u)) rgb(20 10 10 / .5); }
 .hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(76 * var(--u)); }
-.hs-threat[data-change=good] { --blood: #0b7d45; }
+.hs-threat[data-change=good] { --blood: #9cf5bd; --sign: #6fdc98; } .hs-threat[data-change=bad] { --blood: #ffb7a6; }
 .hs:not([data-phone]) .hs-hero:is(:has(.hs-armor .hs-will), :has(.hs-attack .hs-will):has(.hs-threat > i)) .hs-threat { bottom: calc(124 * var(--u)); } /* above the Armor or the Attack as it will be, not under it */
-.hs-threat[data-kills] { padding: .16em .3em; font-size: calc(33 * var(--u)); background: #b01028; border-radius: .22em; box-shadow: 0 0 0 calc(2 * var(--u)) var(--came); --blood: #fff6e2; }
+.hs-threat[data-kills] { background: #b01028; box-shadow: 0 0 0 calc(2 * var(--u)) var(--came); --blood: #fff6e2; --sign: #fff6e2; }
 .hs-threat[data-own-touch] { cursor: help; }
 .hs-threat > i { display: flex; align-items: center; gap: .04em; }
 .hs-threat > svg + i, .hs-threat > .hs-mark + .hs-numeral { margin-left: .06em; }
 .hs-threat .hs-numeral { position: static; width: auto; height: 1em; }
-.hs-threat .hs-numeral path { fill: var(--blood); stroke: #fff3dc; stroke-width: 13; }
-.hs-threat[data-kills] .hs-numeral path { stroke: none; }
-.hs-threat .hs-mark { width: .86em; height: .86em; }
-.hs-threat:not([data-kills]) .hs-mark path { stroke: #fff3dc; stroke-width: 3.4; paint-order: stroke; stroke-linejoin: round; }
-.hs[data-phone] .hs-threat { left: calc(34 * var(--u)); bottom: calc(33 * var(--u)); font-size: calc(22 * var(--u)); }
+.hs-threat .hs-numeral path { fill: var(--blood); stroke: none; }
+.hs-threat .hs-mark { width: .86em; height: .86em; color: var(--sign); }
+.hs-threat > i .hs-mark { color: #ffb347; }
+.hs[data-phone] .hs-threat { left: calc(34 * var(--u)); bottom: calc(33 * var(--u)); font-size: calc(17 * var(--u)); }
+.hs[data-phone] .hs-hero[data-who=you]:has(.hs-attack .hs-will) .hs-threat { bottom: calc(64 * var(--u)); }
 .hs[data-phone] .hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(34 * var(--u)); bottom: calc(30 * var(--u)); }
-.hs[data-phone] .hs-threat[data-kills] { font-size: calc(17 * var(--u)); }
 .hs[data-phone] .hs-hero[data-who=you] .hs-threat[data-kills] { left: calc(-3 * var(--u)); bottom: calc(64 * var(--u)); } /* it is wide: over the life as it may become, and not over the weapon */
 
 /* The traps that could spring at the move being weighed. */

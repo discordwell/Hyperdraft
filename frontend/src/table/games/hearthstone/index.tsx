@@ -73,7 +73,7 @@ export default defineGame<Hearthstone>({
   about: (card, id, board) => ({
     text: wordsOf(card, !!board && [...board.you.hearth, ...board.foe.hearth].includes(id)),
     now: signsOf(card, id, board),
-    announced: board?.foe?.hearth.includes(id) ? emberOf(card) : undefined, // what burns is not answered: only what its fire does is told
+    announced: board?.foe?.hearth.includes(id) ? emberOf(card) || card.name : undefined, // what burns is not answered: only what its fire does is told, and one never seen before stays up long enough to be known by its name
     line: [card.class, card.tribe || card.kind.charAt(0).toUpperCase() + card.kind.slice(1)].join(' · '),
     terms: card.armor ? ['Armor'] : card.keywords ?? [],
     wiki: card.kind === 'hero' ? `deck-${slug(card.class)}` : `card-src-cards-hearth-${slug(card.class)}-${slug(card.name)}`,
