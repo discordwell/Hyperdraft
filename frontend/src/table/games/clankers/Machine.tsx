@@ -236,15 +236,15 @@ export function useStands(id: string): 'use' | 'no' | null {
   return last.current;
 }
 
-/** Whether something can be done with a part now, by itself. */
+/** Whether something can be done with a part now, by itself. (What its robot does is not that: pulled over the line by it, the robot attacks.) */
 export function useHandled(): (id: string) => boolean {
-  const { standing } = usePlay();
-  return (id) => !/^(no)?$/.test(standing(id) ?? '');
+  const { standing, table } = usePlay();
+  return (id) => !/^(no)?$/.test(standing(id) ?? '') && (!table.moves.length || table.moves.some((m) => m.source === id && m.why_not === null && m.kind !== 'send'));
 }
 
 /** A part on a robot in play. Whoever presses or pulls a robot means the robot, wherever on it: one took hold of the drone that rode there where he had sent the robot a turn before
  * (new players on a phone, 2026-12-28 and 29). A part that can be used is taken by its sign (`Tags`); only one that is asked for, or held, is a thing itself; the others only tell what they are. `fights`: its robot is out of its place, and the frame does not move the part after it. */
 export function usePart(fights: boolean): MachineProps['part'] {
-  const { bind, asked, hold } = usePlay(), handled = useHandled(), own = fights ? '' : undefined;
-  return (id, box, inside) => (asked.spots.has(`thing:${id}`) || hold?.source === id ? <Thing {...box} id={id} data-own-way={own}>{inside}</Thing> : <span {...box} ref={bind(`thing:${id}`)} data-look={id} data-pulls={handled(id) ? id : undefined} data-own-way={own}>{inside}</span>);
+  const { bind, asked, hold, table } = usePlay(), own = fights ? '' : undefined;
+  return (id, box, inside) => (asked.spots.has(`thing:${id}`) || hold?.source === id ? <Thing {...box} id={id} data-own-way={own}>{inside}</Thing> : <span {...box} ref={bind(`thing:${id}`)} data-look={id} data-pulls={table.moves.some((m) => m.source === id && m.why_not === null) ? id : undefined} data-own-way={own}>{inside}</span>);
 }

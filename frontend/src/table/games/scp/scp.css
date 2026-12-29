@@ -1271,6 +1271,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 /* a phone held sideways: the slips are for a finger, and stand on the floor clear of Undo */
 @media (min-width: 701px) and (max-height: 480px) {
   .scp-hand { z-index: 5; /* who waits on a ladder stood before the cards and hid a price (2026-12-29) */ transition: translate .22s cubic-bezier(.3, .7, .3, 1); }
+  .scp-hand .t-hand { height: calc(var(--t-card-w) * 1.14); margin-top: calc(var(--t-card-w) * .26); } /* no higher than its cards: it lay over the ways to the cells, and a door let go there had never left the hand (2026-12-29) */
   .scp-hand .t-hand-card, .scp-hand .t-hand-card .scp-card { aspect-ratio: 5 / 5.7; } /* as high as there is room under the lowest doors, which it covered, and with its last line of signs over the edge of the page (2026-12-29) */
   .scp-hand[data-rests] { translate: 0 30px; } /* in their turn it lies low, and the house can be seen */
   .scp-hand .scp-card-art .t-painting { filter: brightness(1.32) contrast(1.04); }
