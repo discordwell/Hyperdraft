@@ -567,6 +567,14 @@
   "w": 99,
   "h": 112
  },
+ "relic.chair": {
+  "w": 77,
+  "h": 84
+ },
+ "relic.cushion": {
+  "w": 79,
+  "h": 27
+ },
  "relic.gloves": {
   "w": 74,
   "h": 24

@@ -29,11 +29,13 @@ const less = (now: Fight, was: Fight): number => was.who[0]!.want - (people(now)
 
 /** Each step, and what on the page it speaks of (a selector), which is marked until it is done. `pull`: the way that thing is dragged. */
 type Told = Step<Fight> & { readonly points: string; readonly pull?: "down" | "up"; /** What the page shows in a fight and nothing has been said of yet. */ readonly hides?: string };
+/** The ladders are first spoken of in the last step: before it a new player asked twice what the bars are, and why some turn gold, and red (12-28). */
+const LADDERS = "[data-ladder-ground], [data-rung], [data-rungs-of]";
 const steps = (): readonly Told[] => [
   {
     over: "What you are here for",
     state: landing([{ id: "sitter", place: 5, want: 8 }]),
-    points: '[data-end="1"]', pull: "down", hides: "[data-scale], [data-breath], [data-rungs-of], [data-does]",
+    points: '[data-end="1"]', pull: "down", hides: `[data-scale], [data-breath], ${LADDERS}, [data-slides], [data-how]`,
     // Either end: a pull that shows him going home and then does nothing is a trap (12-24).
     moves: /^lift:[01]=[1-7]$/,
     given: gone,
@@ -45,11 +47,12 @@ const steps = (): readonly Told[] => [
   {
     over: "The long way",
     state: landing([{ id: "sitter", place: 2, want: 28 }]),
-    points: "[data-end]", pull: "down", hides: "[data-scale], [data-pale], [data-breath], [data-rungs-of]",
+    points: "[data-end]", pull: "down", hides: `[data-scale], [data-pale], [data-breath], ${LADDERS}`,
     moves: /^lift:[01]=[1-7]$/,
     given: (now) => now.tips === 0,
     // On a phone the rungs carry no numbers: "Each rung says what a pull to it takes" sent a new player to look for them (12-28).
-    asks: "Each place he slides takes off as much as the slope. Before you let go, his number shows what the pull will take.",
+    // The dots and the sum stood there from the first step on, and two new players of two wrote down that nothing says what they are (12-28).
+    asks: "Each place he slides takes off as much as the slope. The dots over his number say how steep it has to be. Before you let go, you see what the pull will take.",
     then: [],
     good: gone,
     answer: "7 places, and steep enough: he goes home. The other way is only 3 places long.",
@@ -58,7 +61,7 @@ const steps = (): readonly Told[] => [
   {
     over: "First a key, then the piano",
     state: landing([{ id: "sitter", place: 3, want: 40 }], ["shove"]),
-    points: "[data-card-uid], [data-end]", hides: "[data-scale], [data-pale], [data-breath], [data-rungs-of]",
+    points: "[data-card-uid], [data-end]", hides: `[data-scale], [data-pale], [data-breath], ${LADDERS}`,
     moves: /^(?:play:c1.*|lift:[01]=[1-7])$/,
     given: (now) => now.tips === 0,
     asks: "From the middle no way is long. SHOVE him along to her end first. Then pull the red end down.",
@@ -74,8 +77,9 @@ const steps = (): readonly Told[] => [
     points: '[data-scale="0"], [data-end="0"], [data-breath="0"], [data-card-uid]', hides: '[data-end="1"], [data-does^="1-"]',
     moves: /^(?:play:c1|lift:0=[1-7])/,
     given: (now) => now.hold[0] > 0 && now.tips === 0,
-    asks: "Each square and each arrow needs a dot, or a rung breaks. Pull the red end down 4 rungs, then play BRACE.",
-    then: [(now) => (START - now.h[0] > 4 ? "An arrow without a dot breaks a rung. Press END TURN and see." : "BRACE cost him one of his 2 black keys. Now all of it has a dot: press END TURN.")],
+    // "Each square and each arrow" was said before there was an arrow, and somebody looked for one (12-28).
+    asks: "Each square under an end needs a dot, or a rung of the ladder breaks. Pull the red end down 4 rungs: that adds 4 arrows, and each needs a dot too. Then play BRACE.",
+    then: [(now) => (START - now.h[0] > 4 ? "An arrow without a dot breaks a rung. Press END TURN and see." : "The black key on BRACE is what it cost him: he has 2 each turn. Now all of it has a dot. Press END TURN.")],
     good: (now, was) => health(now) === health(was),
     answer: "Nothing broke: rungs are your health. Whoever fell off gets on again. Throw them until they all go home.",
     wrong: () => "It hung too low for his strength, and that broke a rung. Pull it down 4 rungs at most.",

@@ -51,7 +51,7 @@ export const book: Book<Mine> = {
   numbers: {
     acts: ACTS, health: BOOK.rungs,
     // `offer` is the run's. The rest is the fight's own (fight/door.ts), and an artifact may bend any of them.
-    rules: { offer: 3, cards: BOOK.draws, his: 6, hers: 5, far: 0, straps: 0, skate: 0, bowl: 0, cake: 0, spare: 0, beat: 0, brings: 0 },
+    rules: { offer: 3, cards: BOOK.draws, his: 6, hers: 5, far: 0, straps: 0, skate: 0, bowl: 0, cake: 0, spare: 0, beat: 0, brings: 0, cushion: 0, chair: 0 },
     foeHits: HITS,
     // The two sit down against it before they go on: so much of what is broken is whole again on floor 14.
     mend: { regular: 1, hard: 0.75 },
@@ -63,8 +63,11 @@ export const book: Book<Mine> = {
     // And before the keys: after every other fight they are the last thing before the map, and a page that came behind them was gone through unread (12-24).
     // After the lift as well: two things that can be met on any floor, for nothing is kept back for later.
     if (rank !== "fight") {
+      const asks = w.s.asks.length, left = w.s.gold;
       w.offerArtifact("find");
-      w.s.asks.unshift(...w.s.asks.splice(-1));
+      if (w.s.asks.length > asks) w.s.asks.unshift(...w.s.asks.splice(-1));
+      // They have taken up all there is, and it is minutes instead: the page of keys says so. The clock went back by half an hour, and nothing said why (a new player, 12-28).
+      else for (const ask of w.s.asks) if (ask.ask === "offer") Object.assign(ask, { gold: w.s.gold - left });
     }
     w.spend("events", Math.min(w.s.gold, result.turns * TURN_MINUTES));
     // The cake slid off.
@@ -101,7 +104,14 @@ export const book: Book<Mine> = {
       act(w, a) {
         if (a.do !== "rest") return w.leave();
         if (a.id === "cake") w.s.artifacts = w.s.artifacts.filter((x) => x.id !== "cake");
-        w.say(restsOf(w.book, w.s).find((r) => r.id === a.id)!.does);
+        const { does } = restsOf(w.book, w.s).find((r) => r.id === a.id)!, pays = does.find((u) => u.v === "pay"), picks = does.find((u) => u.v === "upgrade");
+        // A key is tuned for minutes, and they go with the key that is picked: they were gone before one was, and nothing said that BACK brings them back (two new players, 12-28).
+        if (pays !== undefined && picks !== undefined) {
+          w.say([picks]);
+          const ask = w.s.asks.pop();
+          return ask?.ask === "pick" ? w.ask({ ...ask, back: true, price: Number(pays["n"]) }) : undefined;
+        }
+        w.say(does);
         if (a.id === "breath") w.leave();
       },
       see: (book, s, _at, can) => ({

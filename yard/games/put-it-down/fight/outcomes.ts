@@ -2,7 +2,7 @@
 // One had to pull an end to each of its rungs in turn, hold it there, and compare them from memory (12-24).
 
 import { type Body, ENDS, type Fight, type Shown, TOP, isThing, lit, signOf, slope, steep } from "./beam.ts";
-import { door } from "./door.ts";
+import { asThrown, door } from "./door.ts";
 import { slidesAt } from "./means.ts";
 
 /** What it takes off all of them together, and how many go home by it. By the lift only weight counts: `fills`, so many of its squares are lit then, of so many, or it is so much too full. */
@@ -30,7 +30,7 @@ export function outcomesOf(f: Fight): Outcomes {
   for (const e of ENDS) for (let h = 0; h <= TOP; h++) {
     const act = door.read(f, `lift:${e}=${h}`);
     if (act === null) continue;
-    const done = door.step(f, act), then = done.state, people = f.who.filter((w) => !isThing(w)), left = people.map((w) => then.who.find((x) => x.uid === w.uid)?.want ?? 0);
+    const done = door.step(f, act), then = asThrown(done), people = f.who.filter((w) => !isThing(w)), left = people.map((w) => then.who.find((x) => x.uid === w.uid)?.want ?? 0);
     const cross = (done.events as readonly Shown[]).flatMap(({ ev }) => (ev?.t === "wakes" ? Object.values(ev.more) : []));
     const off = people.reduce((n, w, i) => n + w.want - left[i]!, 0) + cross.reduce((n, x) => n + x, 0);
     if (f.lift !== null) {
