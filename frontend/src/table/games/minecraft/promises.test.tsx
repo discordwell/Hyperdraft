@@ -198,6 +198,18 @@ it('Again is answered at once by the first morning, which goes again if no match
   await waitFor(() => expect([all('.mc-dawn').length, all('.mc-end[data-clears]').length, screen.queryAllByRole('alert').length]).toEqual([0, 0, 1]), { timeout: 12000 });
 }, 30000);
 
+// 29: 12 less 8, and the heart said 10; a player lay dead, and the heart said 4.
+it('the heart says what is left from the hit on, and never a number between', async () => {
+  const seen = new Set<string>(), before: McBoard = { ...world, you: { ...world.you, health: 12 } };
+  await open(before);
+  const number = () => document.querySelector('.mc-life[data-who=you] .t-now')!.textContent!;
+  new MutationObserver(() => seen.add(number())).observe(document.querySelector('.mc-life[data-who=you]')!, { childList: true, subtree: true, characterData: true });
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ ...page, last: 1, steps: [{ ...page.steps[0], n: 1, by: 'foe', kind: 'strike', board: { ...before, you: { ...before.you, health: 4 } }, beats: [{ is: 'player', side: 'you', n: 8, left: 4 }] }] })));
+  fireEvent.click(document.querySelector('.t-end')!);
+  await waitFor(() => expect(number()).toBe('4'), { timeout: 4000 });
+  expect([...seen].filter((n) => !['12', '4'].includes(n))).toEqual([]);
+});
+
 // 24: two struck one after another, the second "−1" lay on the first, and one blow was read where there were two.
 it('of two blows on a player the second number takes the place of the first', async () => {
   const seen: string[] = [];
