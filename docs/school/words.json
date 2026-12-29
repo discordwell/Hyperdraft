@@ -127,7 +127,7 @@
     "curve"
    ],
    "heading": "A smaller model's page gets in its way",
-   "words": "The same evening with a smaller model. It gives away twice as much on a turn and has won four matches of 600, so it has the most to learn.\n\nIt learns nothing. From about the tenth match on, those who keep a page play worse than those who remember nothing, by about two wins of a hundred on every turn, in all three groups that keep one. Those who remember nothing have played the same deals twice by now, and it is so against either round. We can see what they do differently: they burn a card in 78 turns of 100 instead of 86, and a turn without burning is the dearest mistake there is.\n\nTen of these eighteen had written after a match or two that burning is slow. That looks like the reason, and it is not: those who never wrote it burn just as seldom. Why a growing page makes a small model forget what it did right without one, we do not know yet."
+   "words": "The same evening with a smaller model. It gives away twice as much on a turn and has won four matches of 600, so it has the most to learn.\n\nIt learns nothing. From about the tenth match on, those who keep a page play worse than those who remember nothing, by two to three wins of a hundred on every turn, in all three groups that keep one. We have checked it twice over: against a second round of those who remember nothing, on the same deals, and with every turn played to the end of the match. It holds each time, though only just, for these are six players a group and no more. We can see what they do differently: they burn a card in 78 turns of 100 instead of 86, and a turn without burning is the dearest mistake there is.\n\nTen of these eighteen had written after a match or two that burning is slow. That looks like the reason, and it is not: those who never wrote it burn just as seldom. Why a growing page makes a small model forget what it did right without one, we do not know yet."
   }
  ],
  "after": [
@@ -137,11 +137,11 @@
   },
   {
    "heading": "A stronger model plays better and learns no more",
-   "words": "Opus, a larger model than Sonnet and with more time to think, sat down to the same deals of Nine Fires: twelve matches each, six players who remember nothing and six who go over each match. It gives away 5.7 wins of 100 on a turn where Sonnet gives away 7.1, and won 54 matches of 144 where Sonnet won 41.\n\nIt does not get better either. Those who go over each match gave away 4.8 a turn in their first six matches and 5.6 in their last six, and that difference is no more than chance. What it can do, it can do from the first match on."
+   "words": "Opus, a larger model than Sonnet and with more time to think, sat down to the same deals of Nine Fires: twelve matches each, six players who remember nothing and six who go over each match. It gives away 5.7 wins of 100 on a turn where Sonnet gives away 7.1, and won 54 matches of 144 where Sonnet won 41. With each of these turns played to the very end of the match it is 2.9 against 4.5.\n\nIt does not get better either. Those who go over each match gave away 4.8 a turn in their first six matches and 5.6 in their last six, and that difference is no more than chance. What it can do, it can do from the first match on."
   },
   {
    "heading": "What is being counted now",
-   "words": "Newcomers at Pokémon, with all six decks, against Hard and against Regular, and how long before the end those matches were decided. Newcomers with every deck of Nine Fires against both levels. The turns of Opus and of the smaller model by the second ruler, whole matches. And a roguelike, Moult."
+   "words": "Newcomers at Pokémon, with all six decks, against Hard and against Regular, and how long before the end those matches were decided. Newcomers with every deck of Nine Fires against both levels. And a roguelike, Moult."
   }
  ],
  "answer": "Hardly at all, as far as we can see, neither by playing nor by reading. After twenty matches an agent plays a turn no better than in its first. A page to read before it sits down wins it perhaps one more match in sixteen, and a page about another deck does that as well as our handbook."
