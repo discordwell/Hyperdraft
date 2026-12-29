@@ -5,6 +5,7 @@ import { usePlay } from '../../kit';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { cracks } from './cracks';
+import { breaks, leaves } from './defeat';
 import { chips, dust, jolt } from './grit';
 import type { Step } from '../../types';
 import type { Court } from './layout';
@@ -36,23 +37,27 @@ function cracksOf(court: Court, who: Side): string {
 }
 
 export function Ruin() {
-  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), who = fallen(board, table.over), dark = fallen(board, true); // the light over that half goes as the life does
+  const here = useCourt(), { board, table } = usePlay<DuelBoard>(), who = fallen(board, table.over), fell = useRef<Court | null>(null), dark = fallen(board, true); // the light over that half goes as the life does
+  // It broke where the life stood then; that goes home before the last page, and the cracks stay.
+  if (!who || fell.current?.W !== here.W || fell.current.H !== here.H) fell.current = who ? here : null;
+  const court = fell.current ?? here;
   const own = useRef<HTMLDivElement>(null), stood = useRef(false); // only a side that was seen standing is seen to fall
   const cracks = useMemo(() => who && cracksOf(court, who), [court, who]);
   const shown = !!who && stood.current && !still();
   useLayoutEffect(() => {
     if (!who) {
       stood.current = true;
+      leaves();
       return;
     }
-    const here = own.current!.parentElement!, base = here.getBoundingClientRect(), [x, y] = court.project(court.life[who].x, 0, court.life[who].z);
+    const table = own.current!.parentElement!, base = table.getBoundingClientRect(), [x, y] = court.project(court.life[who].x, 0, court.life[who].z);
     const far = (el: Element) => {
       const r = el.getBoundingClientRect();
       return Math.hypot(r.left + r.width / 2 - base.left - x, r.top + r.height / 2 - base.top - y);
     };
-    const blocks = [...here.querySelectorAll<HTMLElement>(`.yg-block[data-side=${who}]`)].map((el) => ({ el, far: far(el) })).sort((a, b) => a.far - b.far);
+    const blocks = [...table.querySelectorAll<HTMLElement>(`.yg-block[data-side=${who}]`)].map((el) => ({ el, far: far(el) })).sort((a, b) => a.far - b.far);
     // The cord between a card and the monster it holds goes with the first of the two.
-    const cords = (el: HTMLElement) => here.querySelectorAll<SVGElement>(`.yg-cords path[data-ties~="${el.dataset.thing}"]`);
+    const cords = (el: HTMLElement) => table.querySelectorAll<SVGElement>(`.yg-cords path[data-ties~="${el.dataset.thing}"]`);
     const loose = (el: HTMLElement) => cords(el).forEach((c) => { c.style.opacity = '0'; });
     const each = Math.min(EACH, ALL_WITHIN / Math.max(1, blocks.length));
     const timers = shown ? blocks.map(({ el }, i) => setTimeout(() => {
@@ -63,6 +68,8 @@ export function Ruin() {
       jolt([0, 1], 3);
     }, FIRST + i * each)) : [];
     if (stood.current) say('quake');
+    if (shown) breaks(who === 'foe' ? 1 : -1);
+    else leaves();
     if (shown) { // it bursts open: pieces and dust of the floor itself
       for (const way of [1, -1]) chips(x, y, [way, -0.2], 1, STONE[who]);
       dust({ x, y, w: 330 * court.s, h: 170 * court.s }, 1);

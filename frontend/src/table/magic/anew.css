@@ -17,8 +17,23 @@
 
 [data-first] .t-hand-card:not(:last-child) .mx-anew.mx-anew { right: 7%; } /* the next one lies on its edge */
 
+/* What the note beside it says already, and what there is no room for. */
+.t-table .t-read .mx-anew > p :is(.mx-means, [data-also]) { display: none; }
+@media (max-width: 700px), (max-height: 500px) { :is([data-first] .t-hand-card, .mx[data-takes]) .mx-anew:is([data-all='2'], [data-all='3']) > p :is(.mx-means, [data-also]) { display: none; } }
+
+/* On a phone held upright the first hand is a list: each card as wide as the page and as high as its words need. */
+@media (max-width: 700px) and (min-height: 501px) {
+  [data-first] .t-hand-card > .mx-face { aspect-ratio: auto; height: 100%;
+    & > :not(.mx-anew, .mx-won) { display: none; }
+    & > .mx-anew.mx-anew.mx-anew { position: relative; right: 0; display: grid; height: 100%; grid-template: auto minmax(0, 1fr) / 84px minmax(0, 1fr) auto; padding: 3px; border-radius: 9px; }
+    & .mx-anew-art { grid-area: 1 / 1 / 3 / 2; border-radius: 6px 0 0 6px; } & .mx-anew > strong { grid-area: 1 / 1 / 3 / 2; padding: 1px 6px 0; border-radius: 7px 0 0; box-shadow: 0 0 0 1.5px #17130f; font-size: 15px; }
+    & .mx-anew > b { grid-area: 1 / 2; padding: 3px 4px 2px 9px; border-radius: 0; font-size: 15.5px; } & .mx-anew-cost { grid-area: 1 / 3; padding: 0 8px 0 0; border-radius: 0 6px 0 0; font-size: 14.5px; }
+    & .mx-anew.mx-anew > p { grid-area: 2 / 2 / 3 / 4; margin: 1px 0 0; padding: 3px 9px 4px; border-radius: 0 0 6px; white-space: normal; font-size: 13px; line-height: 1.17; } & .mx-anew.mx-anew[data-long='2'] > p { font-size: 12.2px; } & .mx-anew.mx-anew[data-long='3'] > p { font-size: 11.4px; }
+    & .mx-anew > small { display: none; } & .mx-anew:has(> p:empty) > small { grid-area: 2 / 2 / 3 / 4; display: block; border-radius: 0 0 6px; padding: 0 9px 2px; font-size: 11px; line-height: 1; }
+  }
+}
+
 @media (max-height: 500px) and (orientation: landscape) {
-  :is([data-first] .t-hand-card, .mx[data-takes]) .mx-anew > p :is(.mx-means, [data-also]) { display: none; } /* no room for more than its own words */
   /* 2. The first hand: seven tall strips, each with its picture, its name and its words, in letters as large as the page has anywhere. */
   [data-first] .t-hand-card > .mx-face { aspect-ratio: auto; height: 100%;
     & > :not(.mx-anew, .mx-won) { display: none; }
@@ -28,7 +43,7 @@
     & .mx-anew-cost { position: absolute; left: 3px; top: 3px; padding: 2px 3px; border-radius: 6px 0 7px; background: #17130f; font-size: 14.5px; } & .mx-anew-cost:not(:has(.mx-pip)) { display: none; }
     & .mx-anew > small { white-space: normal; flex: none; padding: 1px 4px 3px; font-size: 9.5px; font-weight: 600; text-align: center; }
     & .mx-anew.mx-anew > p { flex: 0 1 auto; margin: 0; padding: 4px 5px 5px; border-radius: 0 0 5px 5px; font-size: 12px; line-height: 1.17; } & .mx-anew.mx-anew[data-long='1'] > p { font-size: 11.5px; } & .mx-anew.mx-anew[data-long='2'] > p { font-size: 10.6px; } & .mx-anew.mx-anew[data-long='3'] > p { font-size: 9.4px; line-height: 1.12; } & .mx-anew > p:empty { display: none; }
-    & .mx-anew > strong { position: absolute; right: 3px; top: 3px; bottom: auto; padding: 1px 5px 2px; border-radius: 0 6px 0 7px; box-shadow: 0 0 0 1.5px #17130f; font-size: 14px; }
+    & .mx-anew > strong { flex: none; order: 1; align-self: flex-end; height: 21px; margin-top: -21px; padding: 1px 5px 0; border-radius: 7px 0 0; box-shadow: 0 0 0 1.5px #17130f; font-size: 14px; } & .mx-anew > b { order: 2; } & .mx-anew > small { order: 3; } & .mx-anew > p { order: 4; } /* on the picture's lower corner: above, four signs of a price ran into it */
   }
 
   /* 3. The card one has taken up lies along the foot of the page, whole, over the hand it came out of and under all that it may be aimed at, until it is cast or put back. */
