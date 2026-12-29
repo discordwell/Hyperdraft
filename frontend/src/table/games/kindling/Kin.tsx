@@ -76,11 +76,9 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const h = tallOf(c.form, size);
   const vast = front && size === 'vast';
   const point = front ? half.front : half.bench(spot);
-  const cut = vast ? h * 0.1 : 0; // the vast stand behind the table: what is under its edge is not seen, however they lean
-  const gap = `${(((half.front[1] - half.edge) / plan.h) * 100).toFixed(3)}cqh`;
-  // How far up from its feet the table goes, and how much of it is its own: beyond that, under a wide wing or a hem behind the table's edge, lies the last
+  // How far up from its feet the table goes, and how much of it is its own: beyond that, under a wide wing or a hem, lies the last
   // place of the bench, and a card that was let go there was fed to it (2026-12-27).
-  const stand = [half.front[1] - half.edge, 2 * plan.ring.front] as const;
+  const stand = [half.front[1] - half.edge, 2 * plan.ring.front] as const, across = h * m.r, stands = { from: 1 - stand[0] / h, wide: stand[1] / across };
   const lights = c.lights ?? list((play.preview?.board.cards[id] as Card | undefined)?.lights) ?? []; // one still in the hand: what it would hold here, and not what its card gives when it is burnt
   const cups = cupsOf(lights, list(then?.lights));
   // What is held can be fed to it: an empty cup waits for each light that would come.
@@ -95,6 +93,8 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const blow = play.preview?.move.kind === 'attack' && left < health ? play.preview.move : undefined;
   // The star says what the paw says. What the heart loses until they are to move is another number: it stops at what is left, and they may heal first (a new player, 2026-12-28).
   const dealt = (blow?.targets[0] === id && blow.placement === null && known(play.card(blow.source ?? '')?.attacks?.[blow.modes[0] ?? 0]?.damage)) || health - left;
+  // With two blows to choose from none is foreseen yet: both stand over whom one points at, each with its number (a new player, 2026-12-29).
+  const mine = who === 'foe' && play.hold?.source === play.board.you.front && play.aim === thing(id) && !play.aimed ? play.card(play.hold?.source ?? '')?.attacks?.filter((a) => !a.lights_short && known(a.damage)) ?? [] : [];
   const less = then && !falls && SIZES.indexOf(then.size!) < SIZES.indexOf(size) ? then : undefined; // it would go back a size
   const room = plan.cup.room[front ? 'front' : 'bench'], each = plan.wide ? 1.08 : 0.9; // of its width, from one to the next: as close as they stand in kindling.css
   const inRow = (rows: number) => Math.ceil(cups.length / rows || 1);
@@ -120,16 +120,12 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   // It comes, grows and strikes in a way of its own (Fx.tsx), and the frame does not slide it.
   const step = play.table.coming ?? play.table.step;
   const ownWay = !ghost && ((beat?.id === id && (/^(lay|grow|shrink)$/.test(beat.kind) || (beat.kind === 'front' && !!beat.comes))) || (step?.kind === 'attack' && step.source === id));
-  /** What the half one is over does stands at the card that is carried there (`useLets`); at the creature, what the other half would do. */
-  const says = doing !== null && (doing !== 'feed' || play.points);
-  /** An aimed charm says it at whoever it is held over, theirs as well as yours: it was the one thing let go without a word (2026-12-24). */
-  const charmed = !ghost && play.points && play.aim === thing(id) && !!play.board.you.hand?.includes(play.hold?.source ?? '');
+
   const figure = (
-    <span className="kin-body" style={vast ? { height: u(h), top: 0 } : { height: '100%', bottom: 0 }}>
+    <span className="kin-body" style={{ height: '100%', bottom: 0 }}>
       <span className="kin-paper" data-turned={turned(c.form, half.faces) ? '' : undefined}>
         <span className="kin-cut"><Picture src={paper(c.form)} />
           <i style={{ '--lit': last ? COLOURS[last] : '#ffe2a0', WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` } as CSSProperties} />
-          {vast && <i className="kin-sinks" style={{ WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` }} />}
           {falls && <span className="kin-torn" style={{ WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` }}><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={CRACKS} /><path d={CRACKS} /></svg></span>}
         </span>
       </span>
@@ -140,18 +136,18 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       id={id} ghost={ghost} className="kin-being" data-front={front ? '' : undefined} data-size={size} data-who={who}
       data-own-way={ownWay ? '' : undefined} data-leap={plan.wide ? (front ? 74 : 30) : front ? 30 : 12} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined} data-swallowed={c.swallowed ? '' : undefined} data-less={less ? '' : undefined}
       onPointerEnter={(e) => { halves.comes('body'); if (e.pointerType === 'mouse') onPoint?.(id, e); }} onPointerLeave={(e) => { halves.comes(null); if (e.pointerType === 'mouse') onPoint?.(null, e); }}
-      style={{ width: u(h * m.r), height: vast ? `calc(${gap} + ${u(h - cut)})` : u(h) }}
+      style={{ width: u(across), height: u(h) }}
     >
-      {/* Two of the vast overlap where they face each other: a wing is whose it is, and the empty corner of the other's picture is not in its way (2026-12-24).
-          And whoever can grow has before him, on the wall, what he is to step into: what one sees of it past his head is the wall and not him (2026-12-24). */}
-      {(vast || (front && grows)) && <i className="kin-hit" style={{ clipPath: outline(c.form, turned(c.form, half.faces), (share) => u(h * share), false, vast ? { from: 1 - cut / h, wide: stand[1] / (h * m.r) } : undefined) }} />}
+      {/* Who stands in front is where his paper is, and not all the box round it: two of the vast overlap where they face each other, and between somebody's legs
+          a shadow looks through, who was pressed there and did nothing (2026-12-24 and 29). */}
+      {front && <i className="kin-hit" style={{ clipPath: outline(c.form, turned(c.form, half.faces), (share) => u(h * share), false, { stands }) }} />}
       <i className="kin-foot" />
       {/* What it can become now looms behind it in the colour it has on the wall, which may be telling of another one. */}
       {!front && grows && <i className="kin-looms" data-turned={turned(grows.form, half.faces) ? '' : undefined}
         style={{ '--tint': tintOf(play.card(grows.form), forms.filter((b) => b !== grows).map((b) => play.card(b.form))), width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` } as CSSProperties} />}
-      {vast ? <span className="kin-behind" style={{ height: u(h - cut) }}>{figure}</span> : figure}
-      {vast && <i className="kin-hem" />}
+      {figure}
       {less?.form && <span className="kin-less" style={{ width: u(tallOf(less.form, less.size!) * measure(less.form).r), height: u(tallOf(less.form, less.size!)) }}><Picture src={paper(less.form)} turned={turned(less.form, half.faces)} /></span>}
+      {mine.length > 1 && <span className="kin-blows" style={{ '--s': u(num * 1.35) } as CSSProperties}>{mine.map((a) => <span key={a.name} className="kin-blow"><Burst /><b>{known(a.damage)}</b>{a.fells && <em><Skull /></em>}</span>)}</span>}
       {blow && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{dealt}</b></span>}
       {/* They hang below where one feeds it (`Mouth`), and the light of them below that: with a card over them they are no part of the creature, or there it would be played and not fed (2026-12-24). */}
       <span className="kin-cups" data-rows={rows} style={{ ...(front ? off(...plan.cups) : under(0, least(plan.under.cups, LEAST.cups))), width: u(inRow(rows) * cup * each + 0.5), '--c': u(cup), pointerEvents: eats || halves.full ? 'none' : undefined } as CSSProperties}>
@@ -176,17 +172,15 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       ))}
       {!!c.powers_left && who === 'you' && <i className="kin-reach" style={{ ...off(0, -h - (plan.wide ? 6 : 2)), '--s': u(sign) } as CSSProperties} />}
       {!!c.powers_left && who === 'you' && <span className="kin-at kin-mark kin-power" data-own-touch="" data-say={c.marks?.power} style={{ ...off(0, -h - (plan.wide ? 6 : 2)), '--s': u(sign) } as CSSProperties}><StateSign of="power" /></span>}
-      {charmed && <span className="kin-at kin-verb" data-on="" style={off(0, -Math.min(h, plan.wide ? 420 : 170) - plan.verb[0])}>Play</span>}
       {seal && <span className="kin-seal-at" style={vast ? off(-out * h * m.r * 0.42, -h * 0.62) : off(0, -h - plan.seal.over)}><Seal id={id} at={seal} size={least(front ? plan.seal.front : plan.seal.bench, 36)} out={c.candles_if_it_falls ?? 1} /></span>}
-      {says && <span className="kin-at kin-verb" data-on={doing === 'feed' ? '' : undefined} data-shut={eats ? undefined : ''} style={off(0, front ? -plan.verb[1] : part[1] + plan.verb[0])}>Feed</span>}
     </Thing>
   );
   return (
     <Place name={own && !eats ? `mouth_${id}` : undefined} theirs={who === 'foe' ? `mouth_${id}` : undefined} exact className="kin-spot" data-front={front ? '' : undefined}
       data-size={size} data-glows={doing === 'feed' || doing === 'play' ? 'on' : eats || seal ? '' : undefined} style={{ ...at(plan, point), '--h': u(h), '--i': front ? 0 : spot } as CSSProperties}>
       {body}
-      {own && <Mouth id={id} halves={halves} stand={stand} whole={[vast ? h - cut + half.front[1] - half.edge : h, part[1], vast ? h * m.r : front ? Math.max(h * m.r, part[2]) : part[2]]}
-        shape={vast ? outline(c.form, turned(c.form, half.faces), (share) => u(h * share), false, { from: 1 - cut / h, wide: stand[1] / (h * m.r) }) : undefined} />}
+      {own && <Mouth id={id} halves={halves} stand={stand} whole={[h, part[1], vast ? across : front ? Math.max(across, part[2]) : part[2]]}
+        shape={vast ? outline(c.form, turned(c.form, half.faces), (share) => u(h * share), false, { core: halves.wall ? plan.belly / across : 1, stands, foot: part[2] / across }) : undefined} />}
     </Place>
   );
 }
