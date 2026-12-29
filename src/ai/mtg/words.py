@@ -190,6 +190,9 @@ class Words:
         return f"Let {name} happen" if getattr(top, "card_id", None) else f"Let {name}'s ability happen"
 
 
+_MANY = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
+
+
 def listed(names: list[str]) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1] if names else ""
 
@@ -200,8 +203,8 @@ def plain(label: str) -> str:
 
 
 def counted(names: Iterable[str]) -> str:
-    """"Elk, 2 Bears"-style: each name once, with how many."""
-    return listed([name if n == 1 else f"{n} {name}" for name, n in Counter(names).items()])
+    """"Elk, two Bears"-style: each name once, with how many, as the page says it (``together`` in magic/tells.ts)."""
+    return listed([name if n == 1 else f"{_MANY.get(n, n)} {name if name.endswith('s') else name + 's'}" for name, n in Counter(names).items()])
 
 
 def apart(actions: list[Action]) -> list[Action]:
