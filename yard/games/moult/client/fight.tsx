@@ -659,7 +659,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <div key={e.uid}>
             {runs !== null && (e.enemy as string) === OPEN && <ShellAway ahead={aheadOf(enc)!} rect={shellAway(runs.shell, f)} />}
             <FigureTip foe page={`e:${e.enemy}`} name={e.name} line={plate.tip ?? ""} own={toldOf(plate)} rect={bodyRect(f)} />
-            <Slip f={f} rows={l.written!.get(f.id)!.rows ?? 0} phone={phone} still={o === m.obs} />
+            <Slip f={f} ground={groundOf(enc)} rows={l.written!.get(f.id)!.rows ?? 0} phone={phone} still={o === m.obs} />
             <div data-tip-clear="" data-goes-with={enemyId(e.uid)} data-over={stands === undefined ? undefined : ""} style={{ position: "absolute", left: stands?.x ?? f.intent.x, top: stands?.foot ?? f.intent.y, transform: `scale(${stands?.scale ?? 1}) translate(-50%, -100%)`, transformOrigin: "0 0", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", ...(goes === null ? SIGN.stands : goes === "lit" ? { ...SIGN.lit, scale: String(most) } : SIGN.gone) }}>
               <Means plate={plate} intent={sign} name={e.name} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: String(enemies.length > 1 ? Math.min(1.2, most) : 1.7), outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: `0 0 0 ${enemies.length > 1 ? 6 : 9}px var(--paper)` } : {}) }} />
               {/* Out of the row, so that the blow that comes stands over its beast. */}

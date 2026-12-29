@@ -11,7 +11,7 @@ import { floorOf } from "../stage/told.ts";
 import { Border } from "./Border.tsx";
 import { LINE } from "../hand/lay.ts";
 import { INK } from "../inks.ts";
-import { GROUND } from "../stage/ground.ts";
+import { footOf } from "../stage/places.ts";
 import { Field } from "./Field.tsx";
 import type { FieldOf } from "./Field.tsx";
 import type { Free } from "./Falls.tsx";
@@ -46,7 +46,7 @@ export function Miniature(props: { readonly ground: string | null; readonly fiel
       {props.children}
       {url === undefined ? <>{props.along !== true && <Behind field={props.field} />}<div className="b-floor" data-field={props.field} /></> : props.along === true ? <div className="b-ground b-along">{[0, 1, 2, 3].map((i) => <img key={i} src={url} alt="" draggable={false} />)}</div> : <Painting className="b-ground" url={url} lies={ON_FOOT} />}
       {props.free !== undefined && props.ground !== null && <Falls ground={props.ground} free={props.free} />}
-      {props.foot !== undefined && <div className="b-feet" style={{ height: props.foot.h, background: GROUND }} />}
+      {props.foot !== undefined && <div className="b-feet" style={{ height: props.foot.h, background: footOf(props.ground) }} />}
       <Border k={props.k ?? 1} of={props.field} />
     </div>
   );
