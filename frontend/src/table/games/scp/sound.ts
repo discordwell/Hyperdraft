@@ -3,14 +3,14 @@
  * the synth, nothing is taken from anywhere; what things are made of comes from `audio/stuff.ts`, which has it from the
  * roguelikes' yard. Nothing here is funny: the jokes are the people's, never the monsters'.
  */
-import type { Cue, Moment, Palette, Voice } from '../../audio';
+import type { Cue, Moment, Palette, Rung, Voice } from '../../audio';
 import { MODES, bubble, chain, creak, drone, embers, flame, glass, knock, paper, scrape, slap, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { outOf, sentOf } from './sent-ways';
 import { LIE_MS } from './tempo';
 import { known, sideOf, type Scp } from './types';
 
-const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
+const v = (ms: number, level: Rung, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
 
 /** Iron struck: a knock, the plate of it, and how long it rings. */
 function iron(s: Synth, at: number, f: number, ring: number, peak = 1): void {
@@ -64,34 +64,34 @@ const cards = (s: Synth, at: number, dur: number, peak = 1) => {
 
 const voices: Record<string, Voice> = {
   // ---- the frame's own moments, in this house
-  press: v(110, -13, (s) => lever(s, 0, s.vary(520, 0.03), 0.7)),
-  aim: v(170, -17, (s) => s.burst({ at: 0, dur: 0.14, type: 'bandpass', freq: s.vary(760, 0.1), to: 1150, q: 0.8, attack: 0.03 })), // a curtain that stirs
-  refuse: v(260, -10, (s) => { // a handle that does not turn
+  press: v(110, 'press', (s) => lever(s, 0, s.vary(520, 0.03), 0.7)),
+  aim: v(170, 'press', (s) => s.burst({ at: 0, dur: 0.14, type: 'bandpass', freq: s.vary(760, 0.1), to: 1150, q: 0.8, attack: 0.03 })), // a curtain that stirs
+  refuse: v(260, 'drawn', (s) => { // a handle that does not turn
     for (const [at, amp] of [[0, 1], [0.075, 0.6], [0.13, 0.8]]) {
       struck(s, { at, f: s.vary(340, 0.04), ring: 0.06, peak: amp, modes: MODES.casting, dull: 1.2 });
       knock(s, at, 1700, 0.6 * amp, 0.008);
     }
   }, 2),
-  begin: v(1500, -7, (s) => { // the main switch, and the lights come on one after the other
+  begin: v(1500, 'great', (s) => { // the main switch, and the lights come on one after the other
     lever(s, 0, 260);
     for (const [at, amp] of [[0.12, 0.6], [0.26, 0.5], [0.33, 0.8], [0.5, 1]]) tube(s, at, amp);
     s.chain(s.osc('sawtooth', 120, 0.3, 1.15), s.filter('bandpass', 480, 0.7), s.swell(0.3, 0.3, 0.2, 0.6, 0.12));
   }, 1),
-  turn: v(620, -9, (s) => { // your lights
+  turn: v(620, 'yours', (s) => { // your lights
     lever(s, 0, 330, 0.7);
     tube(s, 0.07, 0.7);
     tube(s, 0.17, 1);
   }, 2),
-  end: v(420, -9, (s) => {
+  end: v(420, 'works', (s) => {
     lever(s, 0, 240);
     s.chain(s.osc('sawtooth', 120, 0.02, 0.36, 62), s.filter('lowpass', 900, 0.7, { to: 220, at: 0.02, until: 0.36 }), s.env(0.02, 0.01, 0.34, 0.3));
   }, 2),
-  theirs: v(700, -13, (s) => s.hall(0.6, 900, -9, () => { // the same, at the other end of the house
+  theirs: v(700, 'theirs', (s) => s.hall(0.6, 900, -9, () => { // the same, at the other end of the house
     lever(s, 0, 210, 0.8);
     tube(s, 0.12, 0.5);
   }), 2),
   // The last page, to its picture: the great curtain opens until 0.5 s, and by 0.8 all of it can be read.
-  win: v(2700, -4.5, (s) => s.hall(1, 1600, -11, () => { // the bolt goes back, the light catches and stays on
+  win: v(2700, 'great', (s) => s.hall(1, 1600, -11, () => { // the bolt goes back, the light catches and stays on
     curtain(s, 0, 0.52, 0.8);
     bolt(s, 0.5, 420, 0.8);
     tube(s, 0.64, 0.7);
@@ -99,7 +99,7 @@ const voices: Record<string, Voice> = {
     iron(s, 0.84, 196, 1.1, 0.9);
     for (const [f, amp] of [[196, 0.5], [294, 0.42], [392, 0.3], [494, 0.2]]) s.chain(s.osc('triangle', f, 0.78, 1.8), s.swell(0.78, 0.3, 0.4, 1, 0.3 * amp));
   }), 1),
-  loss: v(2700, -6, (s) => s.hall(1, 900, -10, () => { // the lamps behind it go out, one after the other, and the water is left
+  loss: v(2700, 'great', (s) => s.hall(1, 900, -10, () => { // the lamps behind it go out, one after the other, and the water is left
     curtain(s, 0, 0.52, 0.8);
     for (const [at, f] of [[0.52, 300], [0.78, 260], [1.04, 215]]) lever(s, at, f, 0.8);
     s.chain(s.osc('sawtooth', 120, 0.52, 1.2, 38), s.filter('lowpass', 1100, 0.8, { to: 150, at: 0.52, until: 1.7 }), s.env(0.52, 0.02, 1.2, 0.4));
@@ -108,19 +108,19 @@ const voices: Record<string, Voice> = {
   }), 1),
 
   // ---- matches and lamps, money, what is laid
-  strike: v(460, -11, (s) => {
+  strike: v(460, 'works', (s) => {
     scrape(s, 0, 0.09, 2600, 3600, 0.5);
     s.burst({ at: 0.07, dur: 0.12, type: 'bandpass', freq: 1500, to: 3200, q: 0.6, attack: 0.012, peak: 1.2 });
     flame(s, 0.08, 0.34, 190, 0.6);
     embers(s, 0.09, 0.2, 7, 0.6);
   }),
-  snuff: v(280, -15, (s) => s.burst({ at: 0, dur: 0.22, type: 'bandpass', freq: 2600, to: 900, q: 0.6, attack: 0.012 })),
-  lamp: v(420, -14, (s) => tube(s, 0, 0.9)),
-  'lamp-set': v(420, -11, (s) => {
+  snuff: v(280, 'way', (s) => s.burst({ at: 0, dur: 0.22, type: 'bandpass', freq: 2600, to: 900, q: 0.6, attack: 0.012 })),
+  lamp: v(420, 'drawn', (s) => tube(s, 0, 0.9)),
+  'lamp-set': v(420, 'works', (s) => {
     lever(s, 0, 300, 0.8);
     for (const f of [180, 361]) s.chain(s.osc('triangle', f, 0, 0.4), s.env(0.01, 0.05, 0.36, 0.2));
   }),
-  coin: v(250, -11, (s) => {
+  coin: v(250, 'works', (s) => {
     for (let i = 0; i < 3; i++) {
       const at = [0, 0.055, 0.1][i] * s.between(0.8, 1.2);
       struck(s, { at, f: s.between(2100, 2900), ring: 0.16 - i * 0.03, peak: 0.8 - i * 0.2, modes: MODES.steel, dull: 1 });
@@ -129,108 +129,109 @@ const voices: Record<string, Voice> = {
     slap(s, 0.02, 180, 0.4);
   }),
   // a card goes out of the hand, and touches concrete; what it is, is heard then too (`useLandings`)
-  play: v(150, -13, (s) => paper(s, 0, 0.12, 1500, 2900)),
-  down: v(240, -9, (s) => {
+  play: v(150, 'way', (s) => paper(s, 0, 0.12, 1500, 2900)),
+  down: v(240, 'played', (s) => {
     slap(s, 0, 160, 0.7);
     thud(s, 0, 138, 0.12, 0.6);
     knock(s, 0, 900, 0.6, 0.02);
   }),
-  dealt: v(190, -12, (s) => { // one of the first hand, on the desk under the lamp
+  dealt: v(190, 'drawn', (s) => { // one of the first hand, on the desk under the lamp
     paper(s, 0, 0.07, 2400, 1000, 0.7);
     slap(s, 0.05, 165, 0.6);
   }),
-  curtain: v(520, -9, (s) => curtain(s, 0, 0.44)),
-  'door-set': v(430, -7, (s) => {
+  curtain: v(520, 'played', (s) => curtain(s, 0, 0.44)),
+  'door-set': v(430, 'shown', (s) => {
     thud(s, 0, 112, 0.2, 1.2);
     iron(s, 0, 270, 0.34, 0.8);
     bolt(s, 0.11, 480, 0.35);
   }, 2),
-  splash: v(560, -9, (s) => {
+  splash: v(560, 'shown', (s) => {
+    thud(s, 0, 118, 0.16, 0.7); // somebody, with their whole weight
     splash(s, 0, 0.34, 1500, 420);
     boot(s, 0.02, 0.6);
     splash(s, 0.2, 0.26, 1100, 460, 0.5, 2);
   }),
-  heat: v(480, -10, (s) => { // the lamps behind the curtain take; heard more often than anything here
+  heat: v(480, 'works', (s) => { // the lamps behind the curtain take; heard more often than anything here
     flame(s, 0, 0.36, s.vary(105, 0.06));
     const f = s.vary(220, 0.04);
     for (const x of [f, f * 1.51]) s.chain(s.osc('triangle', x, 0.03, 0.42, x * 1.26), s.swell(0.03, 0.1, 0.05, 0.24, 0.16));
   }),
-  fuse: v(420, -15, (s) => { // it runs along the floor to where the lamps are
-    s.burst({ at: 0, dur: 0.38, type: 'bandpass', freq: 420, to: 1700, q: 1.2, attack: 0.3 });
-    embers(s, 0.02, 0.34, 12, 0.7);
+  fuse: v(620, 'way', (s) => { // it runs along the floor to where the lamps are
+    s.chain(s.noise(0, 0.6), s.filter('bandpass', 420, 1.2, { to: 1700, at: 0, until: 0.4 }), s.swell(0, 0.3, 0.06, 0.22, 1));
+    embers(s, 0, 0.42, 14, 0.8);
   }),
-  wades: v(620, -21, (s) => { // somebody shifts their feet in the water
+  wades: v(620, 'stirs', (s) => { // somebody shifts their feet in the water
     splash(s, 0, 0.36, 820, 360, 0.5, 1);
     splash(s, 0.24, 0.2, 640, 380, 0.25, 1);
   }),
-  desk: v(340, -20, (s) => { // the guards' desk goes down, and comes up again
+  desk: v(480, 'stirs', (s) => { // the guards' desk goes down, and comes up again
     s.burst({ at: 0, dur: 0.28, type: 'lowpass', freq: 460, to: 210, q: 0.7, attack: 0.06, peak: 0.8 });
     thud(s, 0.24, 98, 0.1, 0.5);
   }),
-  confers: v(560, -21, (s) => { // cards that are gone through, behind a window
+  confers: v(560, 'stirs', (s) => { // cards that are gone through, behind a window
     for (const [i, at] of [0, 0.1, 0.19, 0.27, 0.34].entries()) paper(s, at + s.between(0, 0.015), 0.07, 1500 + 160 * i, 2700 + 200 * i);
   }),
-  wreck: v(1000, -3, (s) => s.hall(0.6, 1400, -12, () => {
-    creak(s, 0, 0.24, 90, 0.7);
+  wreck: v(1000, 'kills', (s) => s.hall(0.6, 1400, -12, () => {
+    creak(s, 0, 0.24, 90, 3);
     for (const [i, ms] of LIE_MS.entries()) { // one half, and the other
       thud(s, ms / 1000, 92 + 14 * i, 0.3 - 0.08 * i);
       iron(s, ms / 1000, 205 + 45 * i, 0.6 - 0.15 * i, 1 - 0.4 * i);
     }
   }), 2),
-  lost: v(360, -7, (s) => {
+  lost: v(360, 'kills', (s) => {
     s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: 1500, to: 500, q: 0.7, attack: 0.05, peak: 0.7 });
     thud(s, 0.12, 120, 0.2);
     slap(s, 0.12, 140, 0.5);
   }, 2),
 
   // ---- in the corridor
-  steps: v(560, -12, (s) => {
-    for (const at of [0, 0.17, 0.33]) boot(s, at + s.between(0, 0.02), s.between(0.7, 1));
+  steps: v(560, 'works', (s) => {
+    for (const at of [0, 0.17, 0.33]) boot(s, at && at + s.between(0, 0.02), s.between(0.7, 1));
     splash(s, 0.02, 0.2, 1500, 700, 0.3, 1);
   }),
-  rungs: v(420, -13, (s) => { // up an iron ladder
+  rungs: v(420, 'works', (s) => { // up an iron ladder
     for (const [i, at] of [0, 0.1, 0.21].entries()) {
       struck(s, { at: at + s.between(0, 0.012), f: s.vary(410 + 46 * i, 0.03), ring: 0.09, peak: 0.8 - i * 0.12, modes: MODES.bar, dull: 0.7 });
       boot(s, at, 0.35);
     }
   }, 3),
-  rung: v(200, -13, (s) => { // one of them, while the guards are asked
+  rung: v(200, 'drawn', (s) => { // one of them, while the guards are asked
     struck(s, { at: 0, f: s.vary(440, 0.07), ring: 0.09, peak: 0.8, modes: MODES.bar, dull: 0.7 });
     boot(s, 0.01, 0.4);
   }),
-  listens: v(900, -19, (s) => s.hall(0.7, 1500, -10, () => { // a hand on iron, and a drop falls below them
+  listens: v(900, 'stirs', (s) => s.hall(0.7, 1500, -10, () => { // a hand on iron, and a drop falls below them
     struck(s, { at: 0, f: s.vary(640, 0.08), peak: 0.3, ring: 0.09, dull: 0.5 });
     bubble(s, s.between(0.3, 0.5), s.between(700, 1150), 0.5);
   })),
-  step: v(170, -13, (s) => boot(s, 0, 0.9)),
-  tries: v(260, -11, (s) => { // it is shaken, and holds
+  step: v(170, 'way', (s) => boot(s, 0, 0.9)),
+  tries: v(260, 'works', (s) => { // it is shaken, and holds
     for (const [at, amp] of [[0, 1], [0.07, 0.6], [0.125, 0.8]]) {
       struck(s, { at, f: s.vary(300, 0.05), ring: 0.07, peak: amp, modes: MODES.casting, dull: 1.2 });
       knock(s, at, 1500, 0.5 * amp, 0.009);
     }
   }),
-  out: v(300, -9, (s) => { // a lamp goes, and what hummed in it
+  out: v(300, 'works', (s) => { // a lamp goes, and what hummed in it
     lever(s, 0, s.vary(280, 0.05), 0.8);
     s.chain(s.osc('sawtooth', 120, 0.02, 0.24, 48), s.filter('lowpass', 900, 0.7, { to: 200, at: 0.02, until: 0.24 }), s.env(0.02, 0.01, 0.22, 0.25));
   }, 2),
-  lever: v(240, -13, (s) => { // a hand on it, above them
+  lever: v(240, 'drawn', (s) => { // a hand on it, above them
     lever(s, 0, s.vary(300, 0.05), 0.7);
     creak(s, 0.03, 0.14, 130, 0.35);
   }),
-  away: v(900, -13, (s) => {
-    for (let i = 0; i < 4; i++) boot(s, i * 0.19 + s.between(0, 0.02), 0.95 - i * 0.22);
+  away: v(900, 'works', (s) => {
+    for (let i = 0; i < 4; i++) boot(s, i && i * 0.19 + s.between(0, 0.02), 0.95 - i * 0.22);
   }, 2),
-  'slam-door': v(1000, 0, (s) => s.hall(1, 1500, -11, () => {
+  'slam-door': v(1000, 'great', (s) => s.hall(1, 1500, -11, () => {
     thud(s, 0, 74, 0.42, 1.2);
     iron(s, 0, 172, 0.85, 1.1);
     s.burst({ at: 0, dur: 0.1, type: 'bandpass', freq: 1100, to: 420, q: 0.6, attack: 0.0006, peak: 1.5 });
     bolt(s, 0.13, 430, 0.5);
   }), 2),
-  pry: v(400, -11, (s) => {
+  pry: v(400, 'works', (s) => {
     creak(s, 0, 0.3, 120);
     scrape(s, 0, 0.14, 1100, 1700, 0.35);
   }),
-  breaks: v(860, 0, (s) => s.hall(0.8, 1700, -12, () => {
+  breaks: v(860, 'great', (s) => s.hall(0.8, 1700, -12, () => {
     knock(s, 0, 2700, 1.5, 0.02);
     thud(s, 0, 88, 0.34, 1.2);
     iron(s, 0, 236, 0.5);
@@ -238,75 +239,75 @@ const voices: Record<string, Voice> = {
     s.grains({ at: 0.07, span: 0.4, count: 16, dur: [0.004, 0.014], freq: [900, 4200], q: 2, db: [-20, -7], accel: 1.4 });
     chain(s, 0.2, 0.32, 5, 0.4);
   }), 2),
-  'falls-in': v(1100, -4, (s) => s.hall(0.8, 1200, -10, () => {
+  'falls-in': v(1100, 'blow', (s) => s.hall(0.8, 1200, -10, () => {
     thud(s, 0, 100, 0.26);
     iron(s, 0, 158, 0.7);
     iron(s, 0.16, 182, 0.35, 0.35);
   }), 2),
-  dial: v(700, -15, (s) => {
+  dial: v(700, 'way', (s) => {
     for (let i = 0; i < 9; i++) struck(s, { at: i * 0.0689, f: s.vary(1700, 0.04), ring: 0.025, peak: i % 3 ? 0.5 : 0.8, modes: MODES.bar, dull: 1 });
   }),
-  latch: v(900, -7, (s) => { // it gives, and the halves roll away on their rail
+  latch: v(900, 'shown', (s) => { // it gives, and the halves roll away on their rail
     bolt(s, 0, 460);
     s.burst({ at: 0.17, dur: 0.42, type: 'bandpass', freq: 260, to: 520, q: 0.8, attack: 0.16, peak: 1.1 });
     s.grains({ at: 0.18, span: 0.4, count: 15, dur: [0.006, 0.016], freq: [420, 1300], q: 2.5, db: [-15, -7] });
     thud(s, 0.6, 130, 0.12, 0.6);
     iron(s, 0.6, 240, 0.2, 0.4);
   }, 2),
-  shots: v(1100, -3, (s) => s.hall(0.7, 2200, -10, () => {
+  shots: v(1100, 'blow', (s) => s.hall(0.7, 2200, -10, () => {
     for (const at of [0, 0.13, 0.26]) shot(s, at, s.between(0.85, 1));
   }), 2),
-  klaxon: v(900, -7, (s) => s.hall(0.5, 1800, -12, () => {
+  klaxon: v(900, 'light', (s) => s.hall(0.5, 1800, -12, () => {
     for (const at of [0, 0.36]) for (const f of [311, 415]) s.chain(s.osc('sawtooth', f, at, 0.26), s.filter('bandpass', 1100, 0.7), s.swell(at, 0.02, 0.18, 0.06, 0.4));
   }), 1),
-  hush: v(700, -13, (s) => { // she looks through it
+  hush: v(700, 'works', (s) => { // she looks through it
     s.burst({ at: 0, dur: 0.6, type: 'bandpass', freq: 420, to: 1900, q: 2.2, attack: 0.3 });
     s.brushed(587, 0.05, 0.5, 0.2);
   }, 1),
-  pass: v(420, -14, (s) => { // the reader thinks about it
+  pass: v(420, 'drawn', (s) => { // the reader thinks about it
     for (const [at, f] of [[0, 988], [0.2, 1318]]) s.chain(s.osc('square', f, at, 0.08), s.filter('lowpass', 2400), s.swell(at, 0.004, 0.06, 0.014, 0.4));
   }, 1),
-  rite: v(900, -6, (s) => {
+  rite: v(900, 'shown', (s) => {
     s.chain(s.noise(0, 0.5), s.filter('bandpass', 300, 1.2, { to: 1500, at: 0, until: 0.44 }), s.swell(0, 0.42, 0.01, 0.05, 1));
     cards(s, 0.42, 0.42);
   }, 1),
-  body: v(320, -6, (s) => {
+  body: v(320, 'kills', (s) => {
     thud(s, 0, 106, 0.24);
     slap(s, 0, 120, 0.6);
     boot(s, 0.12, 0.4);
   }, 1),
 
   // ---- the curtain, and what was behind it
-  rush: v(420, -9, (s) => curtain(s, 0, 0.36, 1.2)),
-  tear: v(620, -3, (s) => {
+  rush: v(420, 'way', (s) => curtain(s, 0, 0.36, 1.2)),
+  tear: v(620, 'great', (s) => {
     s.burst({ at: 0, dur: 0.34, type: 'bandpass', freq: 1100, to: 3400, q: 0.7, attack: 0.03, peak: 1 });
     s.grains({ at: 0, span: 0.34, count: 46, dur: [0.003, 0.012], freq: [700, 4200], q: 1.4, db: [-9, 1], accel: 0.8 });
     s.burst({ at: 0.24, dur: 0.3, type: 'lowpass', freq: 700, to: 260, q: 0.7, attack: 0.05, peak: 0.9 }); // the two halves fall aside
   }, 2),
-  monster: v(1700, -4, (s) => s.hall(1.1, 800, -9, () => {
+  monster: v(1700, 'great', (s) => s.hall(1.1, 800, -9, () => {
     thud(s, 0, 66, 0.5, 0.8);
     breath(s, 0.05, 1.3, 58);
   }), 2),
-  trap: v(900, -1, (s) => s.hall(0.8, 1200, -11, () => { // it was a lie: something in it goes off
+  trap: v(900, 'great', (s) => s.hall(0.8, 1200, -11, () => { // it was a lie: something in it goes off
     knock(s, 0, 2400, 1.4, 0.02);
     thud(s, 0, 80, 0.4, 1.2);
     struck(s, { at: 0, f: 131, ring: 0.9, peak: 0.9, modes: [1, 1.06, 2.12, 3.18, 4.41], dull: 0.9 });
     s.burst({ at: 0, dur: 0.34, type: 'bandpass', freq: 900, to: 300, q: 0.7, attack: 0.002, peak: 1.3 });
   }), 2),
-  nothing: v(1100, -10, (s) => s.hall(0.9, 1100, -8, () => {
+  nothing: v(1100, 'works', (s) => s.hall(0.9, 1100, -8, () => {
     s.burst({ at: 0, dur: 0.6, type: 'bandpass', freq: 380, to: 240, q: 0.7, attack: 0.12, peak: 0.8 });
     chain(s, 0.12, 0.4, 4, 0.5);
   }), 2),
-  taken: v(680, -5, (s) => { // it is carried off: the thieves' points
+  taken: v(680, 'prize', (s) => { // it is carried off: the thieves' points
     for (const [at, f, amp] of [[0, 220, 0.7], [0.13, 330, 1]]) struck(s, { at, f, ring: 0.55, peak: amp, modes: [1, 2, 3.01, 4.1], dull: 1.4 });
     thud(s, 0.13, 125, 0.16, 0.7);
   }, 1),
-  full: v(1300, -3, (s) => s.hall(0.6, 1300, -10, () => { // and with it the box is full: the same, lower and larger
+  full: v(1300, 'great', (s) => s.hall(0.6, 1300, -10, () => { // and with it the box is full: the same, lower and larger
     for (const [at, f, amp] of [[0, 110, 1], [0, 165, 0.7], [0.09, 440, 0.6]]) struck(s, { at, f, ring: 1.1, peak: amp, modes: [1, 2, 3.01, 4.1], dull: 1.2 });
     thud(s, 0, 92, 0.3, 1.1);
     knock(s, 0, 1700, 0.8, 0.014);
   }), 1),
-  lid: v(1000, 0, (s) => s.hall(0.9, 1300, -11, () => { // the lid of the box meets it, and its two hasps
+  lid: v(1000, 'ends', (s) => s.hall(0.9, 1300, -11, () => { // the lid of the box meets it, and its two hasps
     thud(s, 0, 84, 0.34, 1.2);
     slap(s, 0, 150, 1.1);
     knock(s, 0, 780, 1.5, 0.03);
@@ -314,20 +315,40 @@ const voices: Record<string, Voice> = {
     bolt(s, 0.1, 520, 0.6);
     bolt(s, 0.19, 470, 0.5);
   }), 1),
-  shutters: v(1050, 0, (s) => s.hall(0.9, 1500, -11, () => { // two shutters meet and are bolted
+  shutters: v(1050, 'ends', (s) => s.hall(0.9, 1500, -11, () => { // two shutters meet and are bolted
     thud(s, 0, 76, 0.4, 1.2);
     iron(s, 0, 148, 0.8, 1.1);
     s.grains({ at: 0.01, span: 0.12, count: 9, dur: [0.004, 0.012], freq: [900, 2600], q: 2, db: [-14, -5] });
     bolt(s, 0.16, 400, 0.8);
     bolt(s, 0.27, 360, 0.8);
   }), 2),
-  kept: v(280, -8, (s) => {
+  kept: v(280, 'prize', (s) => {
     thud(s, 0, 130, 0.14, 0.8);
     slap(s, 0, 170, 0.6);
     struck(s, { at: 0, f: 300, ring: 0.2, peak: 0.6, modes: MODES.casting, dull: 1.3 });
   }, 2),
-  ashes: v(1100, -6, (s) => cards(s, 0, 0.9), 2),
-  spill: v(900, -3, (s) => s.hall(0.5, 1800, -13, () => { // the seam of a full purse, and all that was in it on the floor
+  ashes: v(1100, 'works', (s) => cards(s, 0, 0.9), 2),
+  doom: v(1700, 'ends', (s) => s.hall(1.1, 900, -10, () => { // no card is left to burn: the skull comes down, and half a second later the fire has all of it
+    thud(s, 0, 72, 0.5, 1.2);
+    struck(s, { at: 0, f: 98, ring: 1.1, peak: 0.9, modes: [1, 1.06, 2.12, 3.18, 4.4], dull: 1 });
+    knock(s, 0, 1400, 1.1, 0.02);
+    cards(s, 0.47, 0.8, 1.2);
+  }), 1),
+  torch: v(320, 'works', (s) => { // a guard's torch is switched on over them
+    knock(s, 0, 2300, 0.9, 0.008);
+    struck(s, { at: 0, f: s.vary(760, 0.03), ring: 0.07, peak: 0.7, modes: MODES.bar, dull: 1.1 });
+    knock(s, 0.035, 1500, 0.6, 0.012);
+    s.burst({ at: 0.03, dur: 0.24, type: 'bandpass', freq: 1900, to: 2700, q: 3, attack: 0.03, peak: 0.35 });
+  }, 2),
+  seized: v(1100, 'kills', (s) => s.hall(0.5, 1300, -13, () => { // hands take hold; the boots lose the floor; they are gone at 0.52, and a door falls to behind them
+    thud(s, 0, 122, 0.18);
+    s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: 900, to: 420, q: 0.6, attack: 0.002, peak: 1.5 });
+    for (const at of [0.07, 0.15, 0.22]) boot(s, at + s.between(0, 0.015), 0.8);
+    s.chain(s.noise(0.1, 0.42), s.filter('bandpass', 380, 0.8, { to: 1500, at: 0.1, until: 0.5 }), s.swell(0.1, 0.3, 0.02, 0.09, 1));
+    iron(s, 0.56, 185, 0.4, 0.55);
+    bolt(s, 0.66, 430, 0.4);
+  }), 2),
+  spill: v(900, 'blow', (s) => s.hall(0.5, 1800, -13, () => { // the seam of a full purse, and all that was in it on the floor
     s.burst({ at: 0, dur: 0.1, type: 'bandpass', freq: 1500, to: 3600, q: 0.8, attack: 0.01, peak: 1 });
     thud(s, 0.03, 118, 0.2, 0.8);
     s.grains({ at: 0.05, span: 0.5, count: 26, dur: [0.004, 0.012], freq: [2300, 5200], q: 3, db: [-14, -4], accel: 1.2 });
@@ -357,9 +378,9 @@ const rooms = {
   behind: {
     seconds: 43, level: -22,
     draw(s: Synth) {
-      s.hall(1.2, 500, -5, () => s.strew(5, (at, i) => s.from(i % 2 ? 0.5 : -0.5, () => breath(s, at, s.between(2.6, 3.6), [58, 52, 61, 49, 55][i], 0.3)))); // something that sleeps, or waits
-      s.strew(3, (at, i) => drone(s, at, [116.5, 98, 110][i], 5, 0.12, 360));
-      s.air({ type: 'bandpass', freq: 330, q: 1.4, peak: 0.3, sways: { times: 6, by: 0.8, moves: 0.25 } });
+      s.hall(1.2, 500, -5, () => s.strew(5, (at, i) => s.from(i % 2 ? 0.5 : -0.5, () => breath(s, at, s.between(2.6, 3.6), [58, 52, 61, 49, 55][i], 0.13)))); // something that sleeps, or waits
+      s.strew(3, (at, i) => drone(s, at, [116.5, 98, 110][i], 5, 0.07, 360));
+      s.air({ type: 'bandpass', freq: 330, q: 1.1, peak: 0.42, sways: { times: 6, by: 0.45, moves: 0.25 } });
       s.strew(3, (at) => s.from(s.between(-0.5, 0.5), () => curtain(s, at, 1.4, 0.05)));
     },
   },
@@ -415,7 +436,10 @@ function ofBeat({ step, beat, before, after, usual }: Moment<Scp>): Cue[] {
     case 'heat': return [{ voice: 'heat' }];
     case 'money': return [...purse(before, after, 'you'), ...purse(before, after, 'foe')].slice(0, 1);
     case 'wreck': return [{ voice: 'wreck' }];
-    case 'lost': return [{ voice: 'lost' }];
+    case 'lost': { // who is arrested is told by the torch over them and the hands that take them (`torch`, `seized`)
+      const card = before.cards[beat.targets?.[0] ?? ''];
+      return known(card) && card.kind === 'crew' ? [] : [{ voice: 'lost' }];
+    }
     default: return [...usual, ...bared(before, after)];
   }
 }

@@ -43,7 +43,9 @@ export function about(card: Card, _id: string, board: KinBoard): About {
   }
   const kind = card.kind === 'creature' ? `A ${card.size} creature` : card.kind === 'ghost' ? 'A ghost' : card.kind === 'place' ? 'A place, for both sides' : 'A charm';
   if (!card.lights && card.gives?.length && card.kind !== 'ghost') lines.push(`Fed, it gives ${lit(card.gives)}.`);
-  return { text: lines.join('\n'), line: kind, wiki: `card-src-cards-kindling-cards-${slug(card.kind === 'ghost' ? card.name.replace(/^Ghost of /, '') : card.name)}` };
+  // One on the table that is used is told by the power it uses, and not with its whole page, for a second and a half over your candles (2026-12-29).
+  const uses = card.lights && !card.came_this_turn ? /Once a turn: [^.]*\./.exec(toReader(card) ?? '')?.[0] : undefined;
+  return { text: lines.join('\n'), ...(uses && { announced: uses }), line: kind, wiki: `card-src-cards-kindling-cards-${slug(card.kind === 'ghost' ? card.name.replace(/^Ghost of /, '') : card.name)}` };
 }
 
 const until = (told: Told[]): Told[] => { const next = told.findIndex((b) => b.kind === 'turn'); return next < 0 ? told : told.slice(0, next); }; // what hurts or heals as the next turn begins is no part of the blow
@@ -64,6 +66,7 @@ export function inside(b: Told & { came?: number }, step: Step<KinBoard>, board:
   const name = (id: string | undefined) => (board.cards[id ?? ''] ?? step.board.cards[id ?? ''])?.name ?? 'It', it = name(b.id), n = b.n ?? 0;
   const haunt = (board.cards[b.id ?? ''] ?? step.board.cards[b.id ?? ''])?.haunt?.name;
   const whose = b.who === 'you' ? 'your' : 'their', move = step.kind, on = step.placement ? undefined : step.targets[0], told = move === 'attack' && !!b.id && struck(step).has(b.id); // in the attack's own line
+  const sideNow = () => (['you', 'foe'] as const).find((w) => board[w].front === b.id || board[w].bench.includes(b.id ?? ''));
   const said: Record<string, () => string | null | false> = {
     hurt: () => !(told && b.by === step.source) && `${it} takes ${n} damage`,
     heal: () => `${it} heals ${n}`,
@@ -81,7 +84,7 @@ export function inside(b: Told & { came?: number }, step: Step<KinBoard>, board:
     gone: () => `The ${it.replace(/^G/, 'g')} goes out for good`,
     back: () => `${it.replace(/^Ghost of /, '')} comes back to life`,
     swallow: () => `${name(b.by)} swallows ${it}`,
-    sleep: () => `${it} falls asleep`,
+    sleep: () => (sideNow() === step.by ? `${it} sleeps for the rest of this turn` : `${it} falls asleep until its next turn is over`),
     hold: () => `${it} is held`,
     burn: () => `${it} burns for ${n}`,
     guard: () => `Attacks do ${n} less damage to ${it}`,
