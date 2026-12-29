@@ -1,6 +1,7 @@
 /** What the page of a duel shows and says: each test names what was seen wrongly, and when (December 2026). What a step shows stands in beat.test.ts, what a card does where it is let go in drags.test.tsx. */
-import { act, render } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { act, fireEvent, render } from '@testing-library/react';
+import { useEffect } from 'react';
+import { describe, expect, it } from 'vitest';
 import { Here, type Play } from '../../here';
 import { patched } from '../../kit/compare';
 import { insideOf } from '../../Log';
@@ -12,6 +13,7 @@ import { Tray } from './Asked';
 import { beat } from './beat';
 import { HandCard, isDull } from './Board';
 import { useLoss, Warned } from './Fight';
+import { isNews, Says, useFirstHand } from './FirstHand';
 import yugioh from './index';
 import { courtOf, spanOf, type Court } from './layout';
 import { EMPTY, duel, pick, step } from './scene.fixture';
@@ -134,6 +136,39 @@ it('nothing beside your life says what a guess would cost if it were wrong', () 
   const Shown = () => <>{useLoss('you')?.by ?? 'nothing'}</>;
   const loss = (kind: string) => on(courtOf(1728, 894), <Shown />, { board: duel({}), table: { beats: [], coming: null }, aimed: null, preview: { move: { kind }, sure: false, change: () => ({ by: -1500 }) } }).container.textContent;
   expect([loss('guess'), loss('play')]).toEqual(['nothing', '-1500']);
+});
+
+// 29, the owner's word for every game: "It is the one quiet moment in which one reads one's cards, nothing moves, and nobody can choose what to give back without knowing what it does."
+describe('the first hand', () => {
+  const board = duel({ m: { name: 'Mirror Force', kind: 'trap', text: 'When they attack: destroy all their monsters that stand in attack.', yours: true, answers: [] } }, { hand: ['m'] }, {}, { turn: 1, active: 'foe' });
+  const Begun = () => { const { up, told } = useFirstHand(); useEffect(told, [told]); return <div className="yg-hand"><div className="t-hand-card" data-thing="m"><span className="yg-held"><i className="yg-face" />{up && <Says id="m" />}</span></div></div>; };
+  const sits = (more: object = {}) => inside(courtOf(1728, 894), <Begun />, { game: yugioh, board, card: (id: string) => board.cards[id], table: { step: { n: 0 }, coming: null, page: { id: 'm1' } }, ...more });
+  const says = () => document.querySelector('.yg-says-it')?.textContent ?? null, later = (ms = 900) => act(() => new Promise<void>((done) => { setTimeout(done, ms); }));
+
+  it('says in words what each card of it does once the coin lies there, and goes with a press beside it or with a card taken up', async () => {
+    const { unmount } = render(sits());
+    expect(says()).toBeNull();
+    await later();
+    expect(says()).toMatch(/^Mirror Force.*When they attack: destroy all/);
+    fireEvent.pointerDown(document.querySelector('.t-hand-card')!); // to read it with a finger, or to take it
+    expect(says()).not.toBeNull();
+    fireEvent.pointerDown(document.body);
+    expect(says()).toBeNull();
+    unmount();
+    const other = render(sits());
+    await later();
+    expect(says()).not.toBeNull();
+    other.rerender(sits({ hold: { source: 'm', picked: [] } }));
+    expect(says()).toBeNull();
+  });
+
+  it('is waited for where they begin and a card of it is new to you, and only there', () => {
+    localStorage.clear();
+    const page = { id: 'm1', watch: false } as never;
+    expect([isNews(board, page), isNews({ ...board, active: 'you' }, page), isNews({ ...board, turn: 2 }, page), isNews(board, { id: 'm1', watch: true } as never)]).toEqual([true, false, false, false]);
+    localStorage.setItem('hyperdraft:yugioh:hands', '["Mirror Force"]');
+    expect(isNews(board, page)).toBe(false);
+  });
 });
 
 // 29: an attack that loses the match was held back under a small grey "Once more", and nothing on the table said what for.
