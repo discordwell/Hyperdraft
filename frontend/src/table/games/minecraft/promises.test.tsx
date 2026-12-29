@@ -224,7 +224,7 @@ it('of two blows on a player the second number takes the place of the first', as
 // 24: a Skinwalker's question took two presses of the mouse; a finger, which cannot point first, is shown what comes of it.
 it.each([['mouse', true], ['touch', false]] as const)('whom a Skinwalker becomes: one press of the %s is enough: %s', async (by, enough) => {
   const start = stand({ hills: ['s'] }, { hills: ['z'] }), becomes = { ...start, cards: { ...start.cards, s: { ...start.cards.s, attack: 4 } } };
-  const sent = show({ ...page, ask: 'choose', steps: dealt({ ...start, asked: { seat: 'you', by: 'Skinwalker', options: ['z', 's'] } }), moves: [move('choose:z', { kind: 'choose', targets: ['z'] }), move('choose:s', { kind: 'choose' })] }, becomes);
+  const sent = show({ ...page, ask: 'choose', steps: dealt({ ...start, asked: { seat: 'you', by: 'Skinwalker', source: 's', options: ['z', 's'] } }), moves: [move('choose:z', { kind: 'choose', targets: ['z'] }), move('choose:s', { kind: 'choose' })] }, becomes);
   await waitFor(() => expect(thing('z')?.dataset.can).toBe('spot'));
   click(thing('z'), 10, 10, by);
   await waitFor(() => expect(enough ? sent.length : all('[data-thing=s] .t-then').length).toBe(1));
@@ -268,7 +268,8 @@ it('a wall says when its player stands before it with nobody on guard, and only 
 // 23: "Tired" stood on the plate and nowhere in what is told of a mob; a card of theirs spoke to you and meant them.
 it('what the plate under a mob says is the first of what is told of it, and one of theirs speaks to you', () => {
   const told = (more: object) => minecraft.about!({ ...stand({ hills: ['g'] }).cards.g, keywords: ['Reach'], says: 'You draw a card.', ...more } as never, 'g', world as never);
-  expect([told({}).line, told({ tired: true }).line, told({ tired: true, frozen: true }).line].map((line) => line!.split(' ')[0])).toEqual(['Attack', 'Tired', 'Frozen']);
+  expect([told({}).line, told({ tired: true }).line, told({ tired: true, frozen: true }).line].map((line) => line!.split(' ')[0])).toEqual(['Monster', 'Tired', 'Frozen']);
+  expect([told({}).plain, told({ side: undefined }).plain]).toEqual([expect.arrayContaining(['Tired', 'Worker', 'Quick']), undefined]); // a note on a mob was a paragraph of 55 words; in the hand each word is explained
   expect([told({ tired: true }).terms, told({}).text, told({ side: 'foe', across: 'They draw a card.' }).text]).toEqual([['Tired', 'Reach'], 'You draw a card.', 'They draw a card.']);
   for (const word of ['Tired', 'Frozen']) expect(minecraft.terms![word]).toBeTruthy();
 });

@@ -27,6 +27,7 @@ LINES: dict[str, tuple[Card, ...]] = {name: tuple([c for c in CARDS.values() if 
 FAR = 9.0  # what is out of reach counts, in moves
 HOPE = 8.0  # from farther off a win is seldom found (2 of 84), and then soon: a short look is enough
 LOOK = 600  # positions looked at for what they can do with one way to end the turn
+FOLLOWED = 2000  # positions made to see that a given line still wins
 IDLE = ("Iono", "Unfair Stamp")  # a hand of blanks for the one that is held
 FINDS: dict[str, tuple[str, ...]] = {  # which kinds of card a card finds in the deck
     "Arven": (ITEM,), "Irida": (ITEM, "W"), "Secret Box": (ITEM, SUPPORTER), "Ultra Ball": (POKEMON,), "Earthen Vessel": (ENERGY,),
@@ -132,15 +133,28 @@ def key(g: Game, over: int = -1) -> tuple:
 
 
 # ---------------------------------------------------------------- the search
-class Search:
-    """The search of ``me`` in a ``blind`` world, up to the end of turn ``last``."""
+DEEPEST = 60  # questions of theirs followed one within another
 
-    def __init__(self, me: int, last: int, nodes: int, now: bool = False):
+
+class Search:
+    """The search of ``me`` in a ``blind`` world, up to the end of turn ``last``. Each position it makes, wherever, takes one from ``nodes``,
+    and with none left there is no win: so it makes no more than ``nodes``, whatever is asked and however often. Until 29 December 2026 only
+    those of ``line`` were counted, and a question of theirs in many steps was followed in every order without an end: Hard stood still."""
+
+    def __init__(self, me: int, last: int, nodes: int, now: bool = False, given: bool = False):
         self.me, self.last, self.nodes = me, last, nodes
         self.now = now  # by the last Prize card or Pokémon, and not by the empty deck after the turn
+        self.given = given  # the moves are given, and none of its own is looked for
+        self.deep = 0
+
+    def made(self, g: Game, move: Move) -> Game:
+        self.nodes -= 1
+        return made(g, move)
 
     def line(self, g: Game) -> Optional[Line]:
         """How ``me`` surely wins from here, where it is to move."""
+        if self.given:
+            return None
         waiting: list[tuple[float, int, Game, Line]] = [(0.0, 0, g, ())]
         met = {key(g)}
         n = 0
@@ -149,8 +163,7 @@ class Search:
             for move in moves(here, self.me):
                 if self.nodes <= 0:
                     return None
-                self.nodes -= 1
-                after = made(here, move)
+                after = self.made(here, move)
                 if self.goes_on(after):
                     pass
                 elif self.settles(here, move, after):
@@ -169,7 +182,7 @@ class Search:
         return not after.over and after.turn <= self.last and C.mover(after) == self.me and not _tossed(after)
 
     def ends(self, here: Game, move: Move) -> bool:
-        return self.settles(here, move, made(here, move))
+        return self.settles(here, move, self.made(here, move))
 
     def settles(self, here: Game, move: Move, after: Game) -> bool:
         """Whether ``move`` surely wins, whatever they answer and however the coins fall; it leads to ``after``."""
@@ -179,20 +192,35 @@ class Search:
         """Whether ``me`` surely wins from here, whoever is to move."""
         if g.over:
             return g.winner == self.me and not (self.now and g.cause == "deck_out")
-        if g.turn > self.last:
+        if g.turn > self.last or self.nodes <= 0:
             return False
         if C.mover(g) != self.me:
             return g.asked is not None and self.on_every_answer(g)
         return self.line(g) is not None
 
     def on_every_answer(self, g: Game) -> bool:
-        after = [made(g, move) for move in C.moves(g)]
-        if any([(x.over and x.winner != self.me) or (not x.over and x.turn > self.last) for x in after]):
-            return False
-        return all([self.wins(x) for x in after])
+        after = []
+        for move in C.moves(g):
+            if self.nodes <= 0 or self.deep >= DEEPEST:
+                return False
+            x = self.made(g, move)
+            if (x.over and x.winner != self.me) or (not x.over and x.turn > self.last):
+                return False
+            after.append(x)
+        self.deep += 1
+        won = True
+        for x in after:
+            if not self.wins(x):
+                won = False
+                break
+        self.deep -= 1
+        return won
 
     def on_every_coin(self, g: Game, move: Move) -> bool:
         for start in COINS:
+            if self.nodes <= 0:
+                return False
+            self.nodes -= 1
             tossed = g.copied()
             tossed.rng = start
             C.make(tossed, move)
@@ -220,7 +248,7 @@ def winning(g: Game, me: int, nodes: int, most: int = 99) -> Optional[Line]:
 
 def follows(world: Game, me: int, line: Line) -> bool:
     """Whether ``me`` still wins with exactly these moves in this ``blind`` world."""
-    search = Search(me, world.turn, 0)
+    search = Search(me, world.turn, FOLLOWED, given=True)
     for i, move in enumerate(line):
         if move not in C.moves(world):
             return False
@@ -303,9 +331,10 @@ class Watch:
     def refuge(self, world: Game) -> Optional[Line]:
         """How ``me`` may end the turn from here without lying open: the line ``policy`` finds most natural."""
         start = key(world)
-        if start not in self.lines:
-            self.lines[start] = self._refuge(world, start)
-        return self.lines[start]
+        line = self.lines.get(start)
+        if start not in self.lines or (line and line[0] not in C.moves(world)):  # the same position with another card of the same name in it
+            line = self.lines[start] = self._refuge(world, start)
+        return line
 
     def _refuge(self, world: Game, start: tuple) -> Optional[Line]:
         waiting: list[tuple[float, int, Game, Line]] = [(0.0, 0, world, ())]

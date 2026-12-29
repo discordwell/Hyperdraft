@@ -35,6 +35,7 @@
 .fi[data-out=lost] .fi-eye { background-color: rgb(10 10 46 / .36); }
 .fi[data-out] .fi-street { transition-delay: .25s; } .fi[data-out] .fi-street[data-on] { transition: opacity .25s; }
 .fi[data-out] .fi-street[data-on] ~ .fi-crowd { transition-delay: .25s; animation-delay: 0s, .25s; }
+.fi-dues-in { position: absolute; left: calc(-15 * var(--u)); top: calc(-20 * var(--u)); width: calc(30 * var(--u)); height: calc(40 * var(--u)); background: linear-gradient(100deg, #e6403a, var(--red) 60%, #b91f27); clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 97%, 50% 92%, 0 97%, 4% 50%); }
 .fi-last-blaze { position: absolute; left: calc(-520 * var(--u)); top: calc(-520 * var(--u)); width: calc(1040 * var(--u)); height: calc(1040 * var(--u)); border-radius: 50%; background: conic-gradient(from 4deg, #fff3b8 0 5deg, transparent 5deg 15deg) 0 0 / 100% 100%, radial-gradient(50% 50% at 50% 50%, #fffbe2, #ffd95a 24%, rgb(255 170 50 / .5) 46%, transparent 68%); -webkit-mask: radial-gradient(50% 50% at 50% 50%, #000 40%, transparent 72%); mask: radial-gradient(50% 50% at 50% 50%, #000 40%, transparent 72%); }
 .fi:is([data-loses=you], [data-out=lost]) .fi-last-blaze { background: conic-gradient(from 4deg, #eef2ff 0 5deg, transparent 5deg 15deg), radial-gradient(50% 50% at 50% 50%, #f4f6ff, #9db4ff 24%, rgb(80 100 220 / .5) 46%, transparent 68%); }
 .t-table:is(:has(.fi[data-ends]), :has(.fi[data-out])) .t-float, .fi[data-ends] :is(.fi-lines, .fi-doomed, .fi-peril) { display: none; }
@@ -406,13 +407,14 @@ button.fi-pin { cursor: pointer; }
 .fi[data-opens] .fi-their { animation: fi-goes-up .7s cubic-bezier(.2, .8, .3, 1) .85s backwards; }
 .t-table:has(.t-covered) .fi[data-opens] :is(.fi-first-bell, .fi-opening, .fi-opening h2, .fi-flag, .fi-cloth, .fi-their) { animation-play-state: paused; }
 .fi-opening > div { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(14 * var(--u)); padding: 0 12px; }
-.fi-dealt { display: block; }
+.fi-dealt { position: relative; display: block; } .fi-turned { position: absolute; inset: 0; opacity: 0; }
+.fi-kept-hand { position: absolute; inset: 0; z-index: 41; pointer-events: none; background: rgb(22 14 44 / .62); animation: fi-day-comes .42s ease-out both; } .fi-goes-down { position: absolute; }
 /* The question first and then its button: it stood there alone, over an empty street. */
 .fi[data-phase=deal] .fi-controls { animation: fi-there .22s .75s backwards; } .fi[data-phase=deal][data-opens] .fi-controls { animation-delay: 1.75s; }
-.fi-opening[data-dealing] .fi-dealt { animation: fi-deal .34s cubic-bezier(.2, .8, .3, 1) calc(var(--nth) * 85ms + 340ms) backwards; }
+.fi-opening[data-dealing] .fi-dealt { animation: fi-dealt .42s cubic-bezier(.3, .3, .3, 1) calc(var(--nth) * 85ms + 300ms) backwards; } .fi-opening[data-dealing] .fi-turned { animation: fi-turned .42s linear calc(var(--nth) * 85ms + 300ms) backwards; }
 .fi-dealt[data-came] { animation: fi-deal .3s cubic-bezier(.2, .8, .3, 1) calc(var(--nth) * 60ms) backwards; } /* into the gap of the one given back */
 .fi-deals .fi-waiting { animation: fi-deal .34s cubic-bezier(.2, .8, .3, 1) calc(var(--nth) * 85ms + 340ms) backwards; }
-.t-table:has(.t-covered) :is(.fi-dealt, .fi-deals .fi-waiting) { animation-play-state: paused; } /* dealt when the match begins for you */
+.t-table:has(.t-covered) :is(.fi-dealt, .fi-turned, .fi-deals .fi-waiting) { animation-play-state: paused; } /* dealt when the match begins for you */
 .fi .fi-first { display: block; width: min(calc(256 * var(--u)), calc((100vw - 24px) / var(--n) - 14 * var(--u))); /* 190 px and more on every desk: narrower, the frame holds a larger one over its neighbours (2026-12-29) */ min-height: 0; padding: 0; background: none; text-align: left; transition: transform .16s, opacity .16s; }
 .fi .fi-swapped { transform: translateY(calc(20 * var(--u))) rotate(-3deg) scale(.94); opacity: .5; }
 .fi[data-phase=deal] .fi-controls { z-index: 41; right: 50%; bottom: calc(60 * var(--u)); width: auto; height: auto; transform: translateX(50%); }
@@ -445,6 +447,7 @@ button.fi-pin { cursor: pointer; }
   .fi-card-sky { flex-basis: 36%; padding: 3cqw 7cqw 0; }
   .fi-card-name { padding: 1.6cqw 2cqw 2cqw; font-size: 10cqw; }
   .fi-card-text { padding: 1cqw 3cqw 2cqw; font-size: 9.4cqw; line-height: 1.1; }
+  .fi-card-text[data-long] { padding-inline: 2cqw; font-size: 8.9cqw; line-height: 1.04; } /* two of seven were written half as large as the others (2026-12-29) */
 }
 
 /* ---- the door and the introduction */
@@ -530,6 +533,11 @@ button.fi-pin { cursor: pointer; }
 /* One that lay face down comes out of its envelope (`Throws` says where that lay), and hangs on nothing. */
 .t-table:has(.fi[data-beat=spring]) .t-announce-card { animation: fi-out .36s cubic-bezier(.3, .1, .3, 1); }
 .t-table:has(.fi[data-beat=spring]) .t-announce-face::before { content: none; }
+/* Yours opens at your own flag and strikes from there, in gold: it is what a whole deck is played for, and it opened where all their cards are shown (2026-12-29). */
+@media (min-width: 701px) { .t-table:has(.fi[data-springs=you]) .t-announce-card { left: calc(14 * var(--un)); right: auto; top: calc(40px + 424 * var(--un)); } }
+@media (min-width: 701px) and (max-height: 500px) { .t-table:has(.fi[data-springs=you]) .t-announce-card { left: 3px; right: auto; top: calc(40px + 322 * var(--un)); } }
+@media (max-width: 700px) { .t-table:has(.fi[data-springs=you]) .t-announce-card { top: 62%; } }
+.t-table:has(.fi[data-springs=you]) .t-announce-card .fi-card { box-shadow: 0 0 0 4px #ffd84a, 0 0 44px 10px rgb(255 206 70 / .85), 0 16px 34px rgb(12 6 40 / .5); }
 /* What was painted on it has gone off on its way: the string has let go of the paper. */
 .fi-papers { position: absolute; inset: 0; z-index: 5; /* before their machines, which lay on it */ pointer-events: none; } .fi-wrapper { position: absolute; } .fi-wrapper .fi-card-sky .fi-fitted { visibility: hidden; }
 /* What you play goes on from where you let it go: you know what is on it. */
@@ -702,6 +710,15 @@ button.fi-pin { cursor: pointer; }
   .fi-first-bell { width: calc(112 * var(--u)); height: calc(112 * var(--u)); margin-left: calc(-56 * var(--u)); } /* before the flags, and over no card: it hung a second long before the middle one while one began to read (2026-12-29) */
   .fi-opening { gap: 7px; padding: 12px 0 40px; } .fi-opening h2 { order: 2; font-size: 16px; } /* at the button it goes with, and off the four flags */ .fi-opening > div { flex-wrap: nowrap; gap: 10px; }
   .fi .fi-first { width: min(150px, 57vh - 74px, calc((100vw - 34px) / var(--n) - 10px)); } .fi[data-phase=deal] .fi-controls { bottom: 14px; }
+  :is(.fi-opening, .fi-kept-hand) { --tall: min(214px, 100vh - 176px); --words: 12.3px; }
+}
+/* On a phone the cards of a first hand are tall rather than small, and their words all alike and large enough to be read (his words, 29 December 2026: "It is the one quiet moment in which one
+   reads one's cards, nothing moves, and nobody can choose what to give back without knowing what it does."). */
+@media (max-width: 700px) { :is(.fi-opening, .fi-kept-hand) { --tall: min(204px, (100vh - 252px) / 3); --words: 12px; } .fi .fi-opening { padding-top: 62px; } .fi .fi-opening > div { gap: 12px; } }
+@media (max-width: 700px), (max-height: 500px) {
+  :is(.fi-opening, .fi-kept-hand) .fi-card { aspect-ratio: auto; height: var(--tall); }
+  :is(.fi-opening, .fi-kept-hand) .fi-card-sky { flex-basis: 25%; padding: 4px 8px 0; } :is(.fi-opening, .fi-kept-hand) .fi-card-name { padding: 2px 2px 3px; font-size: 12.3px; }
+  :is(.fi-opening, .fi-kept-hand) .fi-card .fi-card-text { padding: 2px 4px; font-size: var(--words); line-height: 1.09; text-wrap: balance; } :is(.fi-opening, .fi-kept-hand) .fi-card:is([data-kind=trader], [data-kind=gear]) .fi-card-text { padding-bottom: 27px; }
 }
 /* An open place for Debt, 15 px of it, is too small for a finger: the Trader is brought to the pump, and a Debt that can be paid back has more round it than one sees. */
 @media (min-width: 701px) and (max-height: 500px) and (hover: none) {
@@ -730,6 +747,9 @@ button.fi-pin { cursor: pointer; }
 @keyframes fi-flutter { from { transform: rotate(0deg) scaleY(1); } 50% { transform: rotate(70deg) scaleY(.15); } to { transform: rotate(180deg) scaleY(1); } }
 @keyframes fi-there { from { opacity: 0; } }
 @keyframes fi-crowd { to { transform: translateY(calc(-2.4 * var(--u))); } }
+@keyframes fi-dealt { 0% { translate: var(--from, 0 -60px); scale: .2; rotate: -20deg; opacity: 0; } 10% { opacity: 1; } 55% { scale: .04 .78; } 100% { translate: 0 0; scale: 1; rotate: 0deg; } }
+@keyframes fi-turned { 0%, 55% { opacity: 1; } 55.1%, 100% { opacity: 0; } }
+@keyframes fi-day-comes { to { background: rgb(22 14 44 / 0); } }
 @keyframes fi-deal { from { transform: translateY(calc(-70 * var(--u))) rotate(calc(3deg - var(--nth) * 1.5deg)) scale(1.08); opacity: 0; } }
 @keyframes fi-rise { from { transform: translateY(90px) rotate(-5deg); } }
 @keyframes fi-ring { 0% { transform: none; opacity: 1; } 8% { transform: rotate(-19deg); } 24% { transform: rotate(17deg); } 40% { transform: rotate(-13deg); } 56% { transform: rotate(9deg); } 72% { transform: rotate(-5deg); opacity: 1; } 100% { transform: none; opacity: 0; } }
@@ -749,4 +769,4 @@ button.fi-pin { cursor: pointer; }
 @keyframes fi-pull { from { translate: 0 -22%; } 60%, to { translate: 0 22%; } }
 @keyframes fi-pump { from { transform: translateY(0); } to { transform: translateY(26%); } }
 @keyframes fi-struck { 0%, 100% { transform: none; } 30% { transform: translate(calc(-7 * var(--u)), 0) rotate(-2deg); } 65% { transform: translate(calc(6 * var(--u)), 0) rotate(1.5deg); } }
-@media (prefers-reduced-motion: reduce) { :is(.fi-rain, .fi-paper) { display: none; } .fi-hand .fi-waiting-air, .fi-banner > .fi-cloth { animation: none !important; } :is(.fi-meant, .fi-peril, .fi-turn, .fi-turn-bell, .fi-controls, .fi-body, .fi-trader[data-goes] .fi-air, .fi-card-sky .fi-fitted, .fi-crowd, .fi-dealt, .fi-waiting, .fi-up, .fi-bell, .fi-pump > .fi-handle, .fi-till em svg) { animation: none !important; } .fi-deck img { transition: none; } .fi-bell { display: none; } .fi-light, .fi-dusk { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :is(.fi-rain, .fi-paper) { display: none; } .fi-hand .fi-waiting-air, .fi-banner > .fi-cloth { animation: none !important; } :is(.fi-meant, .fi-peril, .fi-turn, .fi-turn-bell, .fi-controls, .fi-body, .fi-trader[data-goes] .fi-air, .fi-card-sky .fi-fitted, .fi-crowd, .fi-dealt, .fi-turned, .fi-waiting, .fi-up, .fi-bell, .fi-pump > .fi-handle, .fi-till em svg) { animation: none !important; } .fi-deck img { transition: none; } .fi-bell { display: none; } .fi-light, .fi-dusk { transition: none; } }

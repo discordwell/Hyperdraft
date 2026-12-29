@@ -92,7 +92,8 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
   const { phone, side, u } = lay;
   /** While the blows of an attack fall it says what is, and nothing of what was foreseen: with five attackers it said "+16" to one who was losing 18 (2026-12-29). */
-  const falls = !!table.beat && list(board.attack?.line).length > 0, all = telling(falls ? { ...board, attack: null } : board, preview), now = all.now, after = falls ? all.now : all.after;
+  const decides = !!table.coming && (table.coming.board.you.capital <= 0 || table.coming.board.foe.capital <= 0); // as the last one is told, too: a red -8 with a skull came up between the -2 one had been promised and the blow (2026-12-29)
+  const falls = !!table.beat && (list(board.attack?.line).length > 0 || decides), all = telling(falls ? { ...board, attack: null } : board, preview), now = all.now, after = falls ? all.now : all.after;
   const cap = board[who].capital, told = now[who].capital /* the number says this itself */, fought = after[who].capital;
   const hit = Math.max(0, cap - fought), card = Math.max(0, cap - told);
   // What an attack does is not certain before they have blocked, where one of them can or an order of theirs lies face down: its strip is an outline until then.
@@ -128,7 +129,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
     const piece = document.createElement('i');
     piece.className = 'fi-torn';
     piece.dataset.of = paid && before.red ? 'red' : before.black ? 'black' : who;
-    piece.textContent = /^(blow|bill|capital)$/.test(table.beat?.kind ?? '') ? '' : minus(real - before.real); // of these it is said large (`tells` in Blows.tsx)
+    piece.textContent = real <= 0 || /^(blow|bill|capital)$/.test(table.beat?.kind ?? '') ? '' : minus(real - before.real); // of these it is said large (`tells` in Blows.tsx)
     Object.assign(piece.style, { height: `${off}px`, top: `${Math.max(0, before.tall - off)}px` });
     fly(el, piece, [
       { translate: '0 0', rotate: '0deg', opacity: 1, easing: 'ease-out' }, { translate: `${lean * 10 * u}px ${26 * u}px`, rotate: `${lean * 9}deg`, opacity: 1, offset: 0.2, easing: 'cubic-bezier(.5,.1,.9,.7)' },

@@ -5,7 +5,7 @@
  */
 import type { Card } from '../board-state';
 import type { Who } from '../../../types';
-import { Blasts, HELD_S, bubble, readyBlasts } from './blast';
+import { type Skin, Blasts, HELD_S, bubble, readyBlasts } from './blast';
 import { Shoal } from './shoal';
 import torpedoUrl from '../paint/torpedo.webp?url';
 import { Dresses, SOFT, picture, type Hull } from './hulls';
@@ -21,6 +21,8 @@ import { LIST, fire, firesOf, harmOf, type Harm } from './wounds';
 const there = (ms: number, most = 0.9) => clamp(ms / 1000, 0.24, most);
 /** A boat that fires leans back for so long first, and its tube opens. */
 const WINDS_UP = 0.13;
+/** One that fires out of the dark is seen for what she is first: her torpedo came out of a heap of numbers (2026-12-29). */
+const SHOWS_UP = 0.3;
 /** A ship that throws barrels heels over for so long first. */
 const HEELS = 0.11;
 /** The last of the way belongs to the one that is struck. */
@@ -706,7 +708,7 @@ export class Stage {
     this.torpedoes = this.torpedoes.filter((o) => o.glides === null);
     const o = flying({
       from, to, a, b, c: this.course0(s, a, b), glides: 0, way: { at: 0, speed: 0.42 }, p: { ...a, an: s.who === 'you' ? 0 : Math.PI }, weaves: has('Homing'), stirs, seeks: { n: follows ? Infinity : 0, in: SEEKS[s.who === 'you' ? 'they' : 'you'].every },
-      size: clamp(0.74 + 0.07 * (s.card.power ?? 3), 0.74, 1.3), delay: this.still ? 0 : Math.max(0.001, WINDS_UP - (s.opens ?? 0)), ...(thrown ? { as: s.hull } : {}),
+      size: clamp(0.74 + 0.07 * (s.card.power ?? 3), 0.74, 1.3), delay: this.still ? 0 : Math.max(0.001, (s.who === 'foe' && s.veil > 0.5 ? SHOWS_UP : WINDS_UP) - (s.opens ?? 0)), ...(thrown ? { as: s.hull } : {}),
     });
     this.torpedoes.push(o);
     if (!o.delay) this.leaves(o);
@@ -903,7 +905,7 @@ export class Stage {
     const last = sinks && !!b?.card.flagship;
     const z = m.phone ? 0.56 : 1;
     const r = clamp(34 + 14 * n, 44, 150) * (last ? 1.7 : sinks ? 1.15 : 1) * z;
-    this.blasts.add(at, { r, dir, up: at.y < m.water + m.pitch * 0.45, torn: Math.min(18, 2 + n * 2 + (sinks ? 6 : 0)) });
+    this.blasts.add(at, { r, dir, up: at.y < m.water + m.pitch * 0.45, torn: Math.min(18, 2 + n * 2 + (sinks ? 6 : 0)), from: b && this.skinOf(b) });
     this.splash(at.x, at.y, clamp(0.2 + n * 0.09, 0.3, 1), true);
     this.flash = Math.max(this.flash, last ? 1.2 : clamp(0.1 + n * 0.07, 0.15, 0.7));
     const own = b?.who === 'you';
@@ -1074,7 +1076,10 @@ export class Stage {
     if (this.still) return;
     const { eye, sees } = this;
     const o = this.torpedoes.find((x) => x.glides === null && x.delay <= 0 && x.left > 0 && (x.blow?.n ?? 0) > 0);
-    if (o) Object.assign(sees, this.frames([o.from, o.to], o.b, clamp(0.045 + 0.02 * o.blow!.n + (o.blow!.sinks ? 0.03 : 0), 0, 0.18), m), { until: this.T + 0.34 });
+    if (o) { // near the edge the eye goes closer, and so far over that whoever is struck comes toward the middle
+      const aside = clamp((Math.abs(o.b.x / m.W - 0.5) - 0.28) * 0.5, 0, 0.09), z = clamp(0.045 + 0.02 * o.blow!.n + (o.blow!.sinks ? 0.03 : 0) + aside, 0, 0.22), over = (at: number, of: number) => clamp(of / 2 + ((1 + z) * (at - of / 2)) / z, 0, of);
+      Object.assign(sees, this.frames([o.from, o.to], aside ? { x: over(o.b.x, m.W), y: o.b.y } : o.b, z, m), { until: this.T + 0.34 });
+    }
     const lost = [...this.bodies.values()].find((b) => b.card.flagship && b.sinking !== null);
     if (lost && lost.sinking! < BREAKS + 0.8) {
       const { z } = this.frames([lost.id], this.centre(lost), m.phone ? 0.6 : 0.5, m), to = this.centre(lost);
@@ -1260,6 +1265,7 @@ export class Stage {
       b.vx += ((at.x - b.x) * k - b.vx * c) * dt;
       b.vy += ((at.y - b.y) * k - b.vy * c) * dt;
       b.x += b.vx * dt;
+      if (!b.ghost && b.sinking === null && !b.away && !met && held?.id !== b.id && b.long < m.W * 0.6) b.x = clamp(b.x, b.long / 2 + (m.phone ? 3 : 8), m.W - b.long / 2 - (m.phone ? 3 : 8)); // whoever is struck stays wholly in the picture (2026-12-29)
       b.y += b.vy * dt;
       if (b.sinking !== null && !this.still) b.y = b.sank! + FAR_DOWN * m.pitch * Math.min(1, b.sinking / FALLS) ** 1.5;
       if (b.falls && b.y - b.vy * dt < m.water && b.y >= m.water && at.y > m.water + 24) this.blasts.wash({ x: b.x, y: m.water }, Math.max(b.long, m.boat * 0.66), 0.4 + 0.4 * this.weight(b.card), true); // through the surface, on its way down
@@ -1286,7 +1292,7 @@ export class Stage {
       if (!yet && !light) b.hush = clamp(b.hush + (pose?.hidden ? 1 : -1) * dt * (ring || dark ? 5 : 1.6), 0, 1);
       const veiled = pose && !b.ghost ? pose.berth.seen !== 'hull' : false;
       if (yet && b.who === 'foe') b.veil = 1;
-      else if (!light) b.veil = clamp(b.veil + (veiled ? 1 : -1) * dt * (ring || dark ? 5 : 2.2), 0, 1);
+      else if (!light) b.veil = clamp(b.veil + (veiled ? 1 : -1) * dt * (ring || dark || this.torpedoes.some((o) => o.from === b.id) ? 5 : 2.2), 0, 1);
       if (b.sinking !== null) {
         if (Math.random() < dt * 110) this.bubble(b);
         if (b.sinking > FALLS) this.bodies.delete(b.id);
@@ -1516,13 +1522,13 @@ export class Stage {
       if (!at(0.02 + i * 0.17)) continue;
       const p = { x: c.x + [0.3, -0.34, 0.08, -0.16, 0.38][i] * b.long, y: c.y + (i % 2 ? 8 : -8) };
       this.splash(p.x, p.y, 0.5, true);
-      this.blasts.add(p, { r: (46 + i * 9) * (m.phone ? 0.56 : 1), dir: { x: 0, y: -1 }, up: false, torn: 4 });
+      this.blasts.add(p, { r: (46 + i * 9) * (m.phone ? 0.56 : 1), dir: { x: 0, y: -1 }, up: false, torn: 5, from: this.skinOf(b) });
       this.flash = Math.max(this.flash, 0.22);
       this.jolt = Math.max(this.jolt, 0.3 + i * 0.06);
     }
     if (at(BREAKS)) {
       this.splash(c.x, c.y, 1.6, true);
-      this.blasts.add(c, { r: m.phone ? 120 : 230, dir: { x: 0, y: -1 }, up: c.y < m.water + m.pitch, torn: 26 });
+      this.blasts.add(c, { r: m.phone ? 120 : 230, dir: { x: 0, y: -1 }, up: c.y < m.water + m.pitch, torn: 34, from: this.skinOf(b) });
       this.flash = 1.1;
       this.held = 0.12;
       this.jolt = 1.6;
@@ -1534,6 +1540,12 @@ export class Stage {
       this.specks.push({ x: h.x + (Math.random() - 0.5) * b.long * 0.36, y: h.y, vx: (Math.random() - 0.5) * 26, vy: -70 - Math.random() * 90, s: (1.5 + Math.random() * 6) * (m.phone ? 0.6 : 1), l: 0.9 + Math.random() * 0.9, m: 1.8, c: '#dff0e6' });
     }
     if (t > SUNK) this.bodies.delete(b.id);
+  }
+
+  /** What is torn off her is a piece of her own painting. */
+  private skinOf(b: Body): () => Skin | undefined {
+    const dress = this.dresses.get(b.hull, b.long * this.scale, b.harm, b.who === 'foe'), of = dress?.lit;
+    return () => (of ? { of, x: of.width * (0.12 + 0.76 * Math.random()), y: of.height * clamp(b.hull.mid + (Math.random() - 0.5) * 0.3, 0.1, 0.9), k: (b.long / of.width) * 1.15 } : undefined);
   }
 
   /** Where the bow half and the stern half are, and how they lie. */
@@ -1940,7 +1952,7 @@ export class Stage {
         g.globalAlpha = alpha * own * b.hush * 0.85; // her outline, as theirs have it: at Deep and Crush one's own were black lumps on black (2026-12-29)
         g.drawImage(dress.rim, -w / 2, y - b.long * SOFT, w, h);
       }
-      const glow = Math.max(this.held > 0 && b.shake > 0.4 ? 0.9 : (b.shake - 0.5) * 0.9, b.near * 0.3, this.view!.held?.finger && this.view!.held.target === b.id ? this.locks * 0.6 : 0, this.struck?.id === b.id ? this.struck.near * 0.45 : 0); // the blow lights it up, and so does the finger that points at it, and a little the pointer
+      const glow = Math.max(this.view!.asks && b.who === 'you' && pose?.ahead ? /* whoever of mine can step in is the brightest thing on my side (2026-12-29) */ 0.5 + 0.12 * Math.sin(this.T * 4) : 0, this.held > 0 && b.shake > 0.4 ? 0.9 : (b.shake - 0.5) * 0.9, b.near * 0.3, this.view!.held?.finger && this.view!.held.target === b.id ? this.locks * 0.6 : 0, this.struck?.id === b.id ? this.struck.near * 0.45 : 0); // the blow lights it up, and so does the finger that points at it, and a little the pointer
       if (glow > 0.01) {
         g.globalCompositeOperation = 'screen';
         g.globalAlpha = Math.min(1, glow) * alpha;

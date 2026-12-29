@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { Arrow, Painting, Thing, useArrival, usePlay } from '../../kit';
 import { isUnsure, type Move, type Who } from '../../types';
 import { turnsUp } from './arrive';
+import { plateOf, surely } from './answers';
 import { stoodWith } from './beat';
 import { Cracks } from './Breaks';
 import { useChosen } from './chosen';
@@ -101,14 +102,18 @@ function Beads({ id, card }: { id: string; card: Card }) {
   const later = Array.isArray(then) ? then.filter((e) => typeof e?.id === 'string') : now;
   const coming = later.filter((e) => !now.some((n) => n.id === e.id));
   const wanted = (e: string) => asked.spots.has(`thing:${e}`) || hold?.source === e; // pulled to another, it is still the same thing
+  const given = hold?.source && id === board.you.active && hold.picked.length ? hold.picked.map((p) => p.replace('thing:', '')) : [], to = given.find((p) => board.you.bench.includes(p)) ?? (given.includes(id) ? hold!.source! : undefined);
+  const sure = useMemo(() => (to ? surely(moves, board, to) : []), [to, moves, board]); // of a retreat that can be paid in several ways
+  const named = card.side === 'you' && moves.some((m) => m.kind === 'retreat' && m.targets.length > 1) ? new Set(moves.flatMap((m) => (m.kind === 'retreat' ? m.targets.slice(1) : []))) : null; // it stands there as a thing before it is asked for
   const waits = card.side === 'you' && !coming.length && moves.some((m) => m.why_not === null && m.targets[0] === id
     && (hold ? hold.source === m.source && find(m.source ?? '')?.kind === 'Energy' : m.kind === 'energy' && id === board.you.active));
   return (
-    <span className="pk-beads" data-asked={laying?.as && now.some((e) => laying.as!.has(e.id)) ? '' : undefined} data-many={now.length + coming.length > 5 ? '' : undefined}>
+    <span className="pk-beads" data-asked={(laying?.as && now.some((e) => laying.as!.has(e.id))) || (named && now.some((e) => wanted(e.id))) ? '' : undefined} data-many={now.length + coming.length > 5 ? '' : undefined}>
       {now.map((e) => {
         const bead = <Bead type={e.type} className={later.some((l) => l.id === e.id) ? '' : 'pk-bead-goes'} />;
         if (laying?.as?.has(e.id)) return <Thing key={e.id} id={e.id} data-energy={e.id} className="pk-bead-thing" data-laid={all.has(e.id) ? '' : undefined} label={find(e.id)?.name ?? e.type}>{bead}{all.has(e.id) && <Chosen />}</Thing>;
-        if (wanted(e.id)) return <Thing key={e.id} id={e.id} data-energy={e.id} className="pk-bead-thing" label={find(e.id)?.name ?? e.type}>{bead}</Thing>;
+        const goes = given.includes(e.id) || sure.includes(e.id);
+        if (wanted(e.id) || goes || named?.has(e.id)) return <Thing key={e.id} id={e.id} data-energy={e.id} className="pk-bead-thing" data-rests={wanted(e.id) || goes ? undefined : ''} data-laid={goes ? '' : undefined} label={find(e.id)?.name ?? e.type}>{bead}{goes && <Chosen />}</Thing>;
         const like = now.find((o) => o.type === e.type && wanted(o.id));
         return like ? <span key={e.id} className="pk-bead-thing" data-energy={e.id} data-thing={like.id} data-can="spot">{bead}</span> : <span key={e.id} data-energy={e.id}>{bead}</span>;
       })}
@@ -220,7 +225,7 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
   const own = useRef<HTMLDivElement | null>(null);
   const [pulled, setPulled] = useState<{ x: number; y: number; over: boolean } | null>(null);
   const from = useRef<Press | null>(null);
-  const off = move.why_not !== null;
+  const off = move.why_not !== null, meant = !off && play.asked.spots.has(`thing:${plateOf(by, Number(move.id.split('|')[1]))}`); // it is aimed already, and only which attack is asked
   const last = useRef(move);
   last.current = move;
   useEffect(() => () => rest(null, last.current), [rest]);
@@ -240,14 +245,14 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
   const refuse = () => note(move.why_not!, `move:${move.id}`);
   return (
     <div
-      ref={(e) => { own.current = e; bind(`move:${move.id}`)(e); }}
-      className="pk-strike" data-own-touch="" data-move={move.id} data-say={says} role="button" tabIndex={0} aria-disabled={off || undefined} aria-label={a.name}
+      ref={(e) => { own.current = e; bind(`move:${move.id}`)(e); bind(`thing:${plateOf(by, Number(move.id.split('|')[1]))}`)(e); }}
+      data-can={meant ? 'spot' : undefined} data-thing={meant ? plateOf(by, Number(move.id.split('|')[1])) : undefined} className="pk-strike" data-own-touch={meant ? undefined : '' /* the frame takes the press, as on every other target */} data-move={move.id} data-say={says} role="button" tabIndex={0} aria-disabled={off || undefined} aria-label={a.name}
       data-aimed={aimed === move ? '' : undefined} data-pulled={pulled ? '' : undefined} data-over={pulled?.over ? '' : undefined}
       style={pulled ? { transform: `translate(${pulled.x}px, ${pulled.y}px)` } : undefined}
       onPointerEnter={(e) => e.pointerType === 'mouse' && !off && !chosen && rest(move)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && !from.current && !mine && rest(null, move)}
       onPointerDown={(e) => {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || meant) return;
         e.stopPropagation();
         from.current = { x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse' };
         own.current?.setPointerCapture(e.pointerId);
@@ -296,7 +301,7 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
 }
 
 function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
-  const { preview, table, board, hold, aimed, bind } = usePlay<PokemonBoard>(), told = useTold(id), meant = useRef<Move | null>(null);
+  const { preview, table, board, hold, aimed, bind, asked } = usePlay<PokemonBoard>(), told = useTold(id), meant = useRef<Move | null>(null);
   if (hold) meant.current = preview?.move ?? null; // and once that is let go, until it has come
   const then = preview && preview.move === meant.current ? (preview.board as PokemonBoard).cards[id] : undefined;
   const later = then?.place === 'active' && Array.isArray(then.attacks) ? then : null;
@@ -312,7 +317,8 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
           const was = later ? card.attacks?.find((o) => o.name === a.name) : undefined;
           const lit = !!later && ready(a) && !ready(was);
           const says = strikeSays(a, shown, against, whose);
-          return move && (!later || !hold || aimed === move) ? <StrikePlate key={a.name} move={move} a={a} was={was} target={board.foe.active} by={id} says={says} />
+          return move && (!later || !hold || aimed === move || hold.picked.length) ? <StrikePlate key={a.name} move={move} a={a} was={was} target={board.foe.active} by={id} says={says} />
+            : asked.spots.has(`thing:${plateOf(id, i)}`) ? <Thing key={a.name} id={plateOf(id, i)} className="pk-strike" label={a.name} data-say={says}><StrikeFace a={a} was={was} by={id} /></Thing> // which of theirs is used
             : <div key={a.name} className="pk-strike" data-off={ready(a) ? undefined : ''} data-lit={lit ? '' : undefined} {...told(a.name, says)}><StrikeFace a={a} was={was} by={id} /></div>;
         })}
       </div></div>

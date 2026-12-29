@@ -18,7 +18,7 @@ import { still } from '../kit/motion';
 import { standsBeside } from './beside';
 import { Blows, standsIn } from './Blows';
 import { InAir, clockOf, isLast, metIn, useAir, useEnded, useFallen, useFlying, useForetold } from './clock';
-import { Face, useFlat } from './face';
+import { Face, useFlat, useLarge } from './face';
 import { fit } from './fit';
 import { useGift } from './gift';
 import type { Point } from '../kit/drift';
@@ -112,7 +112,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
   const counters = card?.counters?.['+1/+1'], pays = !ghost && spent(board, preview?.board as MagicBoard | undefined, id);
   return (
     <Thing
-      id={id} ghost={ghost} className="mx-unit" data-frame={frameOf(card)} data-tapped={card?.tapped || pays ? '' : undefined}
+      {...useLarge()} id={id} ghost={ghost} className="mx-unit" data-frame={frameOf(card)} data-tapped={card?.tapped || pays ? '' : undefined}
       data-sick={fresh ? '' : undefined} data-same={same ? '' : undefined} data-doom={falls ? '' : undefined} data-away={away ? '' : undefined} data-crosses={crosses ?? undefined} data-down={down ? '' : undefined} data-chosen={chosen ? '' : undefined} data-gift={useGift(id) ? '' : undefined} style={{ '--worn': worn.length } as CSSProperties}
     >
       {worn.length > 0 && <span className="mx-worn">{worn.map((o) => <Attached key={o} id={o} />)}</span>}
@@ -154,7 +154,7 @@ function Attached({ id }: { id: string }) {
 function Standing({ id, ghost }: { id: string; ghost: boolean }) {
   const { board, card: find, preview } = usePlay<MagicBoard>(), card = find(id), chosen = useChosen(id), fate = ghost ? null : preview?.fate(id), away = awayIn(preview?.board as MagicBoard | undefined, id, fate), falls = fate?.kind === 'dies' && !away, crosses = crossesTo(fate), art = card ? drawn(card.art) : null, body = useCovered(art);
   return (
-    <Thing id={id} ghost={ghost} className="mx-other" data-crosses={crosses ?? undefined} data-gift={useGift(id) ? '' : undefined} data-doom={falls ? '' : undefined} data-away={away ? '' : undefined} data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined} data-chosen={chosen ? '' : undefined}>
+    <Thing id={id} ghost={ghost} {...useLarge()} className="mx-other" data-crosses={crosses ?? undefined} data-gift={useGift(id) ? '' : undefined} data-doom={falls ? '' : undefined} data-away={away ? '' : undefined} data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined} data-chosen={chosen ? '' : undefined}>
       <Under of={id} />
       <span ref={body} className="mx-unit-in"><Painting art={art} width={250} /><b className="mx-name" style={lengthOf(card?.name)}>{card?.name}</b><Signs waits={waits(ghost && preview ? (preview.board as MagicBoard) : board, id)} />
         {card?.power !== undefined && <span className="mx-pt mx-once" data-say="Its power and toughness while it is a creature.">{card.power}<i>/</i>{card.toughness}</span>}</span>
@@ -169,7 +169,7 @@ function Standing({ id, ghost }: { id: string; ghost: boolean }) {
 /** A side's lands, those of a kind together. */
 function Horizon({ who }: { who: Who }) {
   const { Land, Empty } = useContext(Worn);
-  const { zone, card, preview } = usePlay<MagicBoard>();
+  const { zone, card, preview } = usePlay<MagicBoard>(), large = useLarge();
   const lands = zone(`${who}.lands`);
   const kind = (id: string) => COLOURS.indexOf(landColour(card(id)?.name) ?? 'G');
   const sorted = lands.map((l, i) => ({ ...l, i })).sort((a, b) => kind(a.id) - kind(b.id) || a.i - b.i);
@@ -183,7 +183,7 @@ function Horizon({ who }: { who: Who }) {
         const pays = !!then && !l.ghost && !!then.tapped && !c?.tapped;
         return (
           <Thing
-            key={l.id} id={l.id} ghost={l.ghost} className="mx-land" data-tapped={c?.tapped ? '' : undefined} data-pays={pays ? '' : undefined}
+            key={l.id} {...large} id={l.id} ghost={l.ghost} className="mx-land" data-tapped={c?.tapped ? '' : undefined} data-pays={pays ? '' : undefined}
           >
             <Land card={c} colour={landColour(c?.name)} nth={nth} tapped={!!c?.tapped} pays={pays} />
           </Thing>
@@ -577,8 +577,18 @@ function asked({ board, table, card, laid, el }: Play<MagicBoard>): ReactNode {
     for (const id of new Set(aims.map((m) => m.targets[0]))) el(`thing:${id}`)?.animate?.([{ scale: '1' }, { scale: '1.12', offset: 0.3 }, { scale: '1', offset: 0.55 }, { scale: '1.08', offset: 0.75 }, { scale: '1' }], { duration: 620, easing: 'ease-in-out' });
   };
   if (ends.length) return <LookedAt moves={ends} />;
+  /** At a desk its answers stand beside the creature that asks: in the corner, over one's own deck, two of the three were found. */
+  const beside = (own: HTMLElement | null) => {
+    const at = aims.length && ask.source && innerWidth > 700 && innerHeight > 500 ? el(`thing:${ask.source}`) : null, table_ = own?.offsetParent;
+    if (!own || !at || !table_) return;
+    let [x, y] = [0, 0]; // where it will stand: it may still be on its way there
+    for (let e: Element | null = at; e instanceof HTMLElement && e !== table_; e = e.offsetParent) [x, y] = [x + e.offsetLeft, y + e.offsetTop];
+    const right = x + at.offsetWidth + 18, left = right + own.offsetWidth < table_.clientWidth - 14 ? right : x - 18 - own.offsetWidth;
+    if (left < 14) return;
+    Object.assign(own.style, { left: `${left}px`, right: 'auto', bottom: 'auto', top: `${Math.max(14, y + at.offsetHeight / 2 - own.offsetHeight / 2)}px` });
+  };
   return (
-    <div className="mx-asked" data-asks="" data-kind={ask.kind} data-about={about}>
+    <div ref={beside} className="mx-asked" data-asks="" data-kind={ask.kind} data-about={about}>
       {about ? <span data-look={about}><Face id={about} card={card(about)} size="unit" /></span> : source && <span className="mx-asked-from" data-look={ask.source!}><Painting art={drawn(source.art)} width={90} /></span>}
       <div>
         {!!ask.prompt && <p>{aims.length ? `${source?.name ?? 'Choose'}: one of these` : withSigns(asking(ask.prompt, source?.text))}{ask.lay ? <Count of={ask.lay.of} got={ask.lay.got.length + [...laid.values()].reduce((sum, n) => sum + n, 0)} /> : (ask.most ?? 1) > 1 && ask.kind === 'target' && <Count of={ask.most!} got={ask.picked.length} />}</p>}
