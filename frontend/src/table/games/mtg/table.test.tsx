@@ -137,6 +137,8 @@ it('one thing is seen after the other: the parts of a spell, a card they took be
   const leaves = (id: string) => { const now = board({}, { creatures: ['elf', id] }); return game.leaves!(step(1, 'foe', 'resolve', now) as never, board({}, { creatures: ['elf'] }) as never, step(2, 'foe', 'attack', now) as never); };
   expect(leaves('hoof')).toBeGreaterThan(1.5 * leaves('monk'));
   expect(leaves('monk') * PACE_MS).toBeGreaterThan(standsIn(undefined) + 200); // 2026-12-29: a creature's attack was heard before it had landed
+  const vents = board({}, { lands: ['vents'] }, { cards: { ...CARDS, vents: { name: 'Steam Vents' } } });
+  expect(game.leaves!({ ...step(1, 'foe', 'choose', vents), label: 'Steam Vents: Tapped' } as never, vents as never, step(2, 'you', 'turn', vents) as never)).toBeGreaterThan(0.4); // the same day: it hung in the air while you drew
 });
 
 // 2026-12-25: on a full machine the door opened on a dark ground, for nine pictures of the first match were drawn before its own.
