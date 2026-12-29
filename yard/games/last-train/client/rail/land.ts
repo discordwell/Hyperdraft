@@ -78,6 +78,8 @@ function landFiles(land: LandId, from: Readonly<Record<string, string>> = urls):
   }
   return out;
 }
+/** The picture of what a fight has in its name. */
+const namedUrl = (name: string): string | undefined => Object.entries(urls).find(([path]) => path.endsWith(`/land/place-${name}.webp`))?.[1];
 /** Every file a land is drawn from, for what is fetched ahead (next.ts). */
 export const landUrls = (land: LandId): readonly string[] => Object.values(landFiles(land) ?? {});
 
@@ -664,6 +666,11 @@ function sideTrack(track: ReturnType<typeof strip>) {
   };
 }
 
+/** How far one gate is from the next, px of the near country, and where the first stands from the page's middle as the fight opens. */
+const NAMED = { every: 3100, first: -60, comes: 420 } as const;
+/** What the fight has in its name: it goes by with the near country, and comes again. */
+type Named = { readonly texture: Texture; readonly from: number; come: number };
+
 function country(id: LandId, images: Images, program: GlProgram, aloft: Container) {
   const back = new Container();
   const front = new Container();
@@ -688,6 +695,7 @@ function country(id: LandId, images: Images, program: GlProgram, aloft: Containe
     return layer;
   };
   const landscape = mine === undefined ? horizon(act, back, art, add, aloft) : stretch(mine, back, art, add, aloft);
+  const placed = cutouts(back, 4);
   const passing = wayside(act, mine?.bare === true, back, front, art, add);
   const floor = add("floor");
   const ground = stones(back, art);
@@ -703,7 +711,7 @@ function country(id: LandId, images: Images, program: GlProgram, aloft: Containe
   let dark = 0;
   return {
     id, back, front,
-    draw(g: Going) {
+    draw(g: Going, named: Named | null) {
       const { scale, rail, view, way, rush } = g;
       if (g.dark !== dark) {
         dark = g.dark;
@@ -711,6 +719,15 @@ function country(id: LandId, images: Images, program: GlProgram, aloft: Containe
         for (const c of [...back.children, ...front.children]) if (c !== aloft) c.tint = seen;
       }
       landscape(g);
+      if (named !== null) {
+        named.come = g.moving ? Math.min(1, named.come + g.dt / NAMED.comes) : 1;
+        // As high as the sky lets it, with a little of that left over it.
+        const k = Math.min(nearAt(scale), (rail - SKY_TOP + 10) / named.texture.height);
+        const x = middle(g) + (NAMED.first + .534 * (way - named.from)) * nearAt(scale);
+        const step = NAMED.every * nearAt(scale), wide = named.texture.width * k * .5;
+        for (let at = x - Math.floor((x - view.left + wide) / step) * step; at - wide < view.right; at += step) placed.put(named.texture, at, rail - named.texture.height * k * .5, k * (1 + .5 * rush), k, named.come);
+      }
+      placed.end();
       passing(g);
       floor.draw(g, rail, view.height - rail, scale, FROM - way, rush, DEPTH, true);
       ground(g);
@@ -752,6 +769,26 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
   /** The stretch she has just left, under the one she comes into, and how much of that has come, of 1. */
   let left: ReturnType<typeof country> | null = null;
   let into = 1;
+  /** What stands in the land by the fight's name, and which was asked for last. */
+  let named: Named | null = null;
+  let naming: string | undefined;
+  let way = 0;
+  const names = (name: string | undefined): Promise<void> | null => {
+    if (name === naming) return null;
+    naming = name;
+    named?.texture.destroy(true);
+    named = null;
+    const url = name === undefined ? undefined : namedUrl(name);
+    if (url === undefined) return null;
+    const image = new Image();
+    image.src = url;
+    return image.decode().then(
+      () => {
+        if (naming === name) named = { texture: Texture.from(image), from: way, come: 0 };
+      },
+      () => {},
+    );
+  };
   const leaves = (): void => {
     left?.destroy();
     left = null;
@@ -770,8 +807,10 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
   let stops: readonly (() => void)[] = [];
   const land: Land = {
     back, front,
-    place(id) {
+    place(id, name) {
       const act = landNamed(id);
+      const its = names(name);
+      if (its !== null) return [its, ...land.place(id, name)];
       if (wanted === act && (loaded || pending.length > 0)) return pending;
       wanted = act;
       for (const stop of stops) stop();
@@ -802,7 +841,7 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
         if (refused.length > 0) {
           pending = [];
           let left = refused.length;
-          stops = refused.map((url) => again(url, () => void (--left === 0 && act === wanted && land.place(act))));
+          stops = refused.map((url) => again(url, () => void (--left === 0 && act === wanted && land.place(act, naming))));
           return;
         }
         const next = country(act, images, program, aloft);
@@ -825,7 +864,8 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
       })];
       return pending;
     },
-    ready: () => showing !== null && loaded && come === 1,
+    // The stretch she comes from stands until the next one's pictures are here.
+    ready: () => showing !== null && come === 1,
     draw(g) {
       if (g.page !== page) [page, here] = [g.page, 0];
       here += g.dt;
@@ -835,10 +875,11 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
       if (left !== null) {
         into = g.moving ? into + g.dt / CHANGES_MS : 1;
         if (into >= 1) leaves();
-        else left.draw(g);
+        else left.draw(g, null);
       }
       if (showing !== null) showing.back.alpha = showing.front.alpha = smooth(into);
-      showing?.draw(g);
+      way = g.way;
+      showing?.draw(g, named);
     },
     destroy() {
       wanted = null;
@@ -846,6 +887,7 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
       // Its own maker's to destroy.
       aloft.removeFromParent();
       leaves();
+      names(undefined);
       showing?.destroy();
       showing = null;
       loaded = false;

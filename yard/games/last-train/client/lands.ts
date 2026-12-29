@@ -25,6 +25,19 @@ const BOSS = {
   a1_show: "bottles",
 } as const satisfies Readonly<Record<string, string>>;
 
+/**
+ * What a fight has in its name stands in the country it is fought in, whatever stretch that is (art/lands.py `PLACES`): the
+ * yard's gate, the fence its riders are putting up, the crossing and the dairy the milk train is due through.
+ */
+const NAMED = {
+  a1_gate: "gate",
+  a1_fences: "wire",
+  a1_crossing: "dairy",
+  a1_paint: "rodeo",
+  a1_gap: "torn",
+  a1_notice: "farm",
+} as const satisfies Readonly<Record<string, string>>;
+
 export type LandId = (typeof ROAD)[ActNo][number]["land"] | (typeof BOSS)[keyof typeof BOSS];
 
 /** The land each act's line begins in: what the act's other lands share with it (the track, the wayside, the smoke) is cut with it. */
@@ -45,6 +58,9 @@ export function landAt(o: LtObs): LandId {
   // What a boss's fight paid is taken in his land still: she stands on his stop.
   return bossLand(encounterOf(o)?.case.id as string | undefined) ?? (stop?.kind === LAST_STOP ? lastLand(o, act) : undefined) ?? landOnRow(act, stop?.row ?? 0);
 }
+
+/** What the fight she is in has in its name, by its picture's; undefined for none. */
+export const standsIn = (o: LtObs): string | undefined => (NAMED as Readonly<Record<string, string>>)[encounterOf(o)?.case.id ?? ""];
 
 /** The lands from her next stop to the end of the act's line, in their order. */
 export function landsAhead(o: LtObs): readonly LandId[] {

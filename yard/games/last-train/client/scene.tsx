@@ -29,7 +29,7 @@ import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
 import { isLow, nearEnd } from "./beds.ts";
 import type { LandId } from "./lands.ts";
-import { HOME, PLATES, landAt, landOnRow, plateAt } from "./lands.ts";
+import { HOME, PLATES, landAt, landOnRow, plateAt, standsIn } from "./lands.ts";
 import type { Copied } from "./rail/copies.ts";
 import { aboardOf } from "./rail/parts.ts";
 import type { HouseUp } from "./rail/house.ts";
@@ -111,6 +111,8 @@ export type Running = {
   readonly act: number;
   /** The land it runs through (lands.ts). */
   readonly place: LandId;
+  /** What the fight has in its name, in that land (lands.ts `standsIn`); absent for none. */
+  readonly named?: string;
   /** The rail's row, in stage px. */
   readonly rail: number;
   /** The engine and tender's length as drawn, in stage px: the land is drawn at the train's own size. */
@@ -176,7 +178,7 @@ function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, 
   const lost = m.land !== undefined && m.land.fell === null;
   const hp = m.view.inner.hp;
   const hers: Pick<Running, "heat" | "over" | "low" | "out"> = lost ? { heat: 0, over: 1, out: 1 } : { heat: o.fight.train.heat, ...(hp <= 0 ? { out: 1 } : isLow(hp, o.inner.run.maxHp) ? { low: 1 } : {}) };
-  const scenery: Running = { page: "fight", act: actOf(o), place: landAt(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o, m.shell?.busy === true), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view), ...castBy(m.view, input.foes), ...dines(input.foes), ...moonUp(l, input.foes, m.view, coming) };
+  const scenery: Running = { page: "fight", act: actOf(o), place: landAt(o), ...(standsIn(o) === undefined ? {} : { named: standsIn(o)! }), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o, m.shell?.busy === true), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view), ...castBy(m.view, input.foes), ...dines(input.foes), ...moonUp(l, input.foes, m.view, coming) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   // Under the moon the track lies lower, and the painted place is as much larger, so its sky still reaches the top.

@@ -161,8 +161,8 @@ export type Land = {
   /** Behind the train, and in front of it (what passes between it and the eye: thin and quick, never over a plate). */
   readonly back: Container;
   readonly front: Container;
-  /** The land now standing, by its name (../lands.ts); the pictures it starts to load. */
-  place(land: string): readonly Promise<unknown>[];
+  /** The land now standing, by its name (../lands.ts), and what a fight has in its own name, that stands in it; the pictures it starts to load. */
+  place(land: string, named?: string): readonly Promise<unknown>[];
   /** Whether its pictures are in, so it can stand in the painted backdrop's place. */
   ready(): boolean;
   draw(g: Going): void;

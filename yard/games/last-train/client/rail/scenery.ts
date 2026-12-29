@@ -733,7 +733,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       // The carriages of the cards laid: each is on the page the moment its card couples.
       for (const art of running.laid?.split(" ") ?? []) void lost.readies(art);
       flies.readies((running.deck?.split(" ") ?? []).flatMap(thrownBy));
-      return [...chips, ...land.place(running.place), ...heaven.place(running.night === undefined ? null : (JSON.parse(running.night) as Night), now), ...wanted, ...cast, ...served, ...pictures, ...moon, ...lain];
+      return [...chips, ...land.place(running.place, running.page === "fight" ? running.named : undefined), ...heaven.place(running.night === undefined ? null : (JSON.parse(running.night) as Night), now), ...wanted, ...cast, ...served, ...pictures, ...moon, ...lain];
     },
     covers: () => (field.on ? field.ready : land.ready()),
     beat(b: Beat, t: number, dur: number) {
