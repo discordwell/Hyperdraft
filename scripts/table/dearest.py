@@ -84,18 +84,18 @@ def one(game: str, k: int, path: Optional[str]) -> Optional[dict[str, Any]]:
     took = time.process_time() - began
     true = lambda t: sum(sum(in_whole_matches(rules, seat, decks, c, range(UNSEEN, UNSEEN + TRUE))) for c in t.costs) / TRUE
     return {"k": k, "path": path, "deck": deck, "foe": setup.decks[1 - side], "seconds": took,
-            "turns": [{"turn": t.turn, "seems": t.seems, "whole": t.cost, "true": true(t)} for t in order]}
+            "turns": [{"turn": t.turn, "seems": t.seems, "whole": t.whole, "cost": t.cost, "true": true(t)} for t in order]}
 
 
 def ahead(row: dict[str, Any]) -> float:
     """By how much the dearest turn is ahead of the next."""
     first, *others = row["turns"]
-    return first["whole"] - max((t["whole"] for t in others), default=0.0)
+    return first["cost"] - max((t["cost"] for t in others), default=0.0)
 
 
 def named(row: dict[str, Any], bounds: Bounds, apart: Optional[tuple[float, float]] = None) -> Optional[str]:
     """Whether the first turn is named, "most" or "much"; or, whatever the bounds are for that, whether it is so far ahead."""
-    if not row["turns"] or row["turns"][0]["whole"] < bounds.least:
+    if not row["turns"] or row["turns"][0]["cost"] < bounds.least:
         return None
     by = ahead(row)
     return ("so" if apart[0] <= by < apart[1] else None) if apart else "most" if by >= bounds.most else "much" if by >= bounds.much else None
@@ -135,7 +135,7 @@ def main() -> None:
     a = p.parse_args()
     if a.rows:
         rows = [json.loads(line) for path in a.rows for line in open(path)]
-        print(tables(a.game, [{**r, "turns": sorted(r["turns"], key=lambda t: -t["whole"])} for r in rows]))
+        print(tables(a.game, [{**r, "turns": sorted(r["turns"], key=lambda t: -t["cost"])} for r in rows]))
         return
     paths = sorted(map(str, Path(a.kept).glob("**/*.json"))) if a.kept else []
     jobs = [(a.game, n, path) for n, path in enumerate(paths, 1)][:a.matches] or [(a.game, k, None) for k in range(a.first, a.first + a.matches)]

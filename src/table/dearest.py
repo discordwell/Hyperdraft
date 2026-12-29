@@ -5,7 +5,8 @@ that was turned up, and the rest from there. At each our search names a few line
 what it could not see, and a judge says who stands better (``TableGame.try_line``). That finds the best line, and the few turns that seem to have cost most.
 It does not say which of them did: the judge has favourites of its own. Held against itself it was right in 99 matches of 100, and against whole matches in 65
 to 78 (Nine Fires, 29 December 2026). So those few turns are played in both ways to the end of the match, by our Regular bot on both sides, and what the
-better way wins more often is what the turn cost. Where none stands out nothing is named: a wrong finger teaches the wrong thing.
+better way wins more often is what the turn cost; the judge has a quarter of the say, for forty matches are few. Where none stands out nothing is named: a wrong
+finger teaches the wrong thing.
 
     python -m src.table.dearest < {"setup": ..., "log": [...], "side": 0}        what ``look_back`` says of it, as JSON
 
@@ -47,14 +48,15 @@ class Bounds:
     """When a turn is named, for one deck of a game (``TableGame.dearest``), in parts of a match won. Counted by ``scripts/table/dearest.py``; the tables stand in the
     games' pages of ``docs/cards``."""
 
-    most: float = 0.08  # so much more than the next one it has to have cost to have "cost you the most",
-    much: float = 0.04  # and so much to have "cost you much"; less than that, and it is not named
+    most: float = 0.10  # so much more than the next one it has to have cost to have "cost you the most",
+    much: float = 0.10  # and so much to have "cost you much"; less than that, and it is not named. As high as the other one it is never said
     least: float = 0.06  # a turn that cost less than this lost nobody a match
 
 
 FIND = 4  # deals a line in which the best one is looked for (twice as many for the better half, and so on)
-LOOK, SEEMS, FEW = 20, 0.03, 4  # deals in which the judge says what a choice seems to have cost; what a turn has to seem to be played on, and how many are at most
+LOOK, SEEMS, FEW = 40, 0.03, 4  # deals in which the judge says what a choice seems to have cost; what a turn has to seem to be played on, and how many are at most
 WHOLE = 20  # whole matches in which both ways are played, and as many again for the turns that are close
+JUDGE = 0.25  # the judge's part in what a turn cost
 #: What a card turned up inside a turn makes that turn look dearer to the judge than it was: the quick player finishes the line there, and worse than the side
 #: went on (813 such moments of Nine Fires: 4.2 +-0.7 of 100, 29 December 2026).
 PIECE = 0.042
@@ -96,8 +98,12 @@ class Turn:
         return sum(c.seems for c in self.costs) - PIECE * (self.pieces - 1)
 
     @property
-    def cost(self) -> float:
+    def whole(self) -> float:
         return sum(sum(c.whole) / len(c.whole) for c in self.costs)
+
+    @property
+    def cost(self) -> float:
+        return JUDGE * self.seems + (1 - JUDGE) * self.whole
 
     @property
     def spread(self) -> float:
