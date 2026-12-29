@@ -1,5 +1,5 @@
-// SCP-610 (2026-12-22): every card he plays swells it until his next turn, wherever it stands, so he asks how few
-// cards will do: a scare today and the bars tomorrow, or all of it at once against a bigger heap. It had swelled in the
+// SCP-1507 (2026-12-22, as SCP-610): every card he plays brings one more of them until his next turn, wherever they stand, so he asks how few
+// cards will do: a scare today and the bars tomorrow, or all of it at once against a bigger flock. It had swelled in the
 // cage alone, and he shut it in last and had nothing to choose.
 
 import type { Foe } from "./foe.ts";

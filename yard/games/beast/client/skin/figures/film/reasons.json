@@ -843,13 +843,13 @@
   "chair": {
    "high": 1.0,
    "stands": {
-    "file": "researcher-610",
+    "file": "researcher-507",
     "size": [
-     304,
-     646
+     194,
+     645
     ],
     "foot": [
-     222,
+     121,
      642
     ],
     "tall": 640
@@ -1039,6 +1039,45 @@
     "foot": [
      137,
      636
+    ],
+    "tall": 640
+   }
+  },
+  "chair-2": {
+   "high": 1.0,
+   "stands": {
+    "file": "researcherb-bag",
+    "size": [
+     558,
+     641
+    ],
+    "foot": [
+     285,
+     637
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "researcherb-2",
+    "size": [
+     545,
+     629
+    ],
+    "foot": [
+     429,
+     625
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "researcherb-3",
+    "size": [
+     393,
+     625
+    ],
+    "foot": [
+     169,
+     622
     ],
     "tall": 640
    }

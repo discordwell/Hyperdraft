@@ -10,6 +10,9 @@ import { foeFigure } from "./shape.tsx";
 /** Of several pieces that fall at once each starts so long after the one before it. */
 const NEXT_PIECE = 250;
 
+/** How long the page waits on a piece that stands where it fell. */
+const STANDS = 180;
+
 /** The signs told with one of the house's own steps. */
 export const OF_HOUSE: ReadonlySet<string> = new Set(["stomps", "trips", "falls", "sheds", "kicks", "stands"]);
 
@@ -37,7 +40,9 @@ export function houseBeats(sign: FoeSign, his: readonly FoeSign[], stays: number
       return [{ beat: "own", move: next === "trips" ? HOUSE_KICK_HELD : HOUSE_KICKS, who, ...at, ms: HOUSE_MS.kicks }];
     case "stands":
       return [{ beat: "own", move: HOUSE_RISES, who, ms: HOUSE_MS.rises }];
+    // One a card knocked off has fallen in the Work already: now it stands there.
     case "sheds":
+      if (sign.by !== undefined) return [{ beat: "hold", ms: STANDS }];
       return [{ beat: "own", move: HOUSE_LOSES, who, ...at, ms: next === "sheds" ? NEXT_PIECE : HOUSE_MS.loses }];
     default:
       return [];

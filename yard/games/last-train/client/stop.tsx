@@ -45,6 +45,7 @@ import { Milepost, postLay } from "./milepost.tsx";
 import { roadPage, standingPage } from "./wiki.tsx";
 import { PHONE_FACE } from "./phone/pages.tsx";
 import { BAR_H as PHONE_BAR, TAP } from "./phone/rect.tsx";
+import { plateAt } from "./lands.ts";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ART, faceOf, pageObs } from "./shape.tsx";
@@ -112,7 +113,7 @@ export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: 
       return f.art === ART.caboose || run.cars.includes(f.art) ? [{ x: (f.x - long / 2 - s.from) * w, y: (f.feet - f.h - s.top) * h, w: long * w, h: f.h * h }] : [];
     }),
   );
-  return { staging: { picture: backdropOf(act), low, focus: 0.5, stood: train.map((f): Stood => ({ ...f, goes: "in" })) }, rail, cars };
+  return { staging: { picture: plateAt(o), low, focus: 0.5, stood: train.map((f): Stood => ({ ...f, goes: "in" })) }, rail, cars };
 }
 
 /** The stop's own picture for what one of its choices is told, by its scene's id (`<the stop>/<the choice>`); null for a scene that is no stop's. */

@@ -10,8 +10,8 @@
 // the pointer is over a card its numbers are there.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ActionDef, EnemyUid, EnemyView, Game, GameState, IntentView, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
-import { SCREEN_SEED, cloneState, createLog, encSim, gameForRun, intentHidden, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
+import type { ActionDef, CardUid, EnemyUid, EnemyView, Game, GameState, IntentView, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cloneState, createLog, defOf, encSim, gameForRun, intentHidden, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { engine, stateOf } from "./engine.tsx";
 import type { Bill, BillPart, Blow } from "./bill.ts";
@@ -23,6 +23,7 @@ import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import type { LineView, SpotFigure, SpotSign, SpotTrickView, TimesPart } from "../mechanics/types.ts";
 import { barCounted } from "../mechanics/line/bar.ts";
+import { cardLineOf } from "../mechanics/line/data.ts";
 import { foursOf, timesNow } from "../mechanics/line/landing.ts";
 import { lineOf } from "../mechanics/state.ts";
 import { LINE, LINE_EV, leadOf } from "../mechanics/types.ts";
@@ -248,7 +249,11 @@ export function* playing(state: GameState, key: string): Generator<undefined, Pl
   // What a landing would count of the cards it draws is not hers to know, however alike the few ways it is played come out.
   if (ways > 0) {
     const had = keptOf(state, first.events), [way] = answered(g, goes(first)!), bare = way === undefined ? null : without(way.s, (uid) => !had.has(uid));
-    if (bare !== null && bare !== way!.s && !meet({ ...way!, s: bare })) return null;
+    if (bare !== null && bare !== way!.s) {
+      if (!meet({ ...way!, s: bare })) return null;
+      // Nor however many of a kind she could draw: two spins on top, which none of the few ways had, made it a 720 (2026-12-28).
+      for (const k of KINDS) if (!meet({ ...way!, s: drawnMost(way!.s, had, k) })) return null;
+    }
   }
   let left = WAYS;
   for (const way of answered(g, goes(first)!)) {
@@ -360,6 +365,19 @@ function keptOf(s: GameState, log: readonly LogEntry[]): ReadonlySet<number> {
   const left = new Set<number>(), read = (all: readonly LogEntry[]): void => all.forEach((x) => ("block" in x ? read(x.children) : x.e === "cardMoved" && x.from === "hand" ? void left.add(x.card as number) : undefined));
   read(log);
   return new Set([...handOf(s)].filter((uid) => !left.has(uid)));
+}
+/** The fight with the cards she has drawn changed for those of `k` most symbols that she might have: whatever nobody has seen, and what is spent, which may have been dealt again. */
+function drawnMost(s: GameState, had: ReadonlySet<number>, k: Kind): GameState {
+  const copy = cloneState(s);
+  if (copy.screen.screen !== "encounter") return s;
+  const { piles } = copy.screen.enc, kept = piles.hand.filter((h) => had.has(h.uid as number)), n = piles.hand.length - kept.length;
+  const puts = (uid: CardUid): number => {
+    const c = copy.run.deck[uid], d = c === undefined ? null : cardLineOf(game, defOf(game, copy.run, uid));
+    return d === null ? 0 : (d.symbols[c!.tier > 0 ? 1 : 0][k] ?? 0);
+  };
+  const pool = [...piles.hand.map((h) => h.uid).filter((uid) => !had.has(uid as number)), ...piles.unseen, ...piles.discard].sort((a, b) => puts(b) - puts(a)), drawn = pool.slice(0, n);
+  Object.assign(piles, { hand: [...kept, ...drawn.map((uid) => ({ uid, paired: false }))], unseen: piles.unseen.filter((uid) => !drawn.includes(uid)), discard: piles.discard.filter((uid) => !drawn.includes(uid)) });
+  return copy;
 }
 /** The cards of a fight's hand, by uid. */
 const handOf = (s: GameState): ReadonlySet<number> => new Set(s.screen.screen === "encounter" ? s.screen.enc.piles.hand.map((h) => h.uid as number) : []);

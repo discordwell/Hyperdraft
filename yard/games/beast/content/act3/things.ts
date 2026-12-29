@@ -269,11 +269,11 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // It sits, for 0, while it has company, and gets up when it is left alone: 8 three times, 9 on Hard. What it asks, and Hard's number, are in
   // mechanics/cage/foes/extra_dog.ts (2026-12-22; 32/12, a stare of 7 and 4 three times before).
   extra_dog: { name: "SCP-023", role: "regular", nerve: 48, push: 14, cls: "euclid", moves: [move("Sit and Stare", "bite", 0)], besides: [move("Get Up", "bite", 8, 3)] },
-  // SCP-610's (19/7; 3x3, 5), shaking: three arms, then four.
+  // SCP-1507's (19/7; 3x3, 5), shaking: three arms, then four.
   // One card gives it 6 Fright at most, 5 on Hard (mechanics/cage/foes/pole.ts; 2026-12-22): its nerve is four full cards,
   // five on Hard. 32 before, when it counted his draws as well.
   pole: { name: "SCP-076-2", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Three Cuts", "reach", 4, 3), move("A Blade in Each Hand", "reach", 3, 4)], waits: "Yawn" },
-  // Between SCP-610 and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
+  // Between SCP-1507 and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
   // What it asks is in mechanics/cage/foes/runner.ts (2026-12-22). Later that day: it heaves itself up a turn before it
   // rolls over, which had come on turn two with the moth's dive, 25 at once. Then its push, 17 before: doors that gave way
   // were 10 of the 17 health its room cost, and on the same boards it costs 14 now.

@@ -36,6 +36,8 @@ import { seamPictures } from "./pages.tsx";
 import type { LtObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { encounterOf } from "./table.tsx";
+import type { LandId } from "./lands.ts";
+import { PLATES, landAt, landOnRow, landsAhead } from "./lands.ts";
 import { fetchNow, tells } from "./telling.ts";
 
 type Picture = string | null;
@@ -101,12 +103,12 @@ const metIn = (o: LtObs | null): readonly string[] | null => (o === null ? null 
 const deckOf = (o: LtObs | null): readonly string[] => [...new Set(o === null ? game.content.starterDeck.map(String) : o.inner.run.deck.map((c) => String(c.card)))];
 
 /** What a fight is seen by in its first seconds, the least first: whoever stands there, her cards, the land, and the drawings they run in. */
-const opening = (act: number, foes: readonly string[], deck: readonly string[]): readonly Picture[] => [...foes.map(standing), ...deck.map(card), ...landOf(act), ...foes.flatMap(runs)];
+const opening = (land: LandId, foes: readonly string[], deck: readonly string[]): readonly Picture[] => [...foes.map(standing), ...deck.map(card), ...landOf(land), ...foes.flatMap(runs)];
 
 /** Her train as it moves, and the herd that may come aboard it (rail/cows.ts). */
 const moves = (): readonly Picture[] => [ART.hero, ART.engine, ART.empty, ART.caboose, "herd"].flatMap(poses);
 /** All a fight is drawn with, what her cards throw at a foe soonest (flung.ts), and whoever waits at the end of the act's line: he stands on the chart she may call up over any page. */
-const drawnWith = (act: number, foes: readonly string[], deck: readonly string[], bosses: Bosses): readonly Picture[] => [...opening(act, foes, deck), ...deck.flatMap(thrownBy).map(flyUrl), ...foes.flatMap(andNext).flatMap((foe) => [...foePoses(foe), ...runs(foe)]), ...moves(), ...deck.flatMap(car), ...filesOf(art, waitingAt(act, bosses).art)];
+const drawnWith = (act: number, land: LandId, foes: readonly string[], deck: readonly string[], bosses: Bosses): readonly Picture[] => [...opening(land, foes, deck), ...deck.flatMap(thrownBy).map(flyUrl), ...foes.flatMap(andNext).flatMap((foe) => [...foePoses(foe), ...runs(foe)]), ...moves(), ...deck.flatMap(car), ...filesOf(art, waitingAt(act, bosses).art)];
 
 /** The story's pictures over the page of an observation, one after the other, with the cards Buck holds out on the last. */
 const overPage = (o: LtObs): readonly Picture[] => [...seamPictures(o).flatMap((_, n) => opensOn(o, n)), ...held(o).map(card)];
@@ -122,7 +124,7 @@ const all = (pictures: readonly Picture[]): string[] => [...new Set(pictures)].f
  */
 export function chartFirst(o: LtObs): () => void {
   const { act } = o.inner.run, foes = onTheWay(o).foes;
-  const stops = fetchNow(all(overPage(o)), all([...lineOf(act), ...opening(act, foes.length > 0 ? foes : foesOf(act, o.bosses).first, deckOf(o))]), LANES);
+  const stops = fetchNow(all(overPage(o)), all([...lineOf(landAt(o)), ...opening(landsAhead(o)[0] ?? landAt(o), foes.length > 0 ? foes : foesOf(act, o.bosses).first, deckOf(o))]), LANES);
   return () => stops(true);
 }
 
@@ -145,7 +147,7 @@ export function needs(page: string, o: LtObs | null): readonly string[] | null {
  */
 export function fightFirst(o: LtObs): () => void {
   const foes = metIn(o) ?? [];
-  return fetchNow(all([...foes.map(standing), ...(encounterOf(o)?.hand ?? []).map((c) => card(String(c.card)))]), all([...landOf(o.inner.run.act), ...foes.flatMap(runs)]), LANES);
+  return fetchNow(all([...foes.map(standing), ...(encounterOf(o)?.hand ?? []).map((c) => card(String(c.card)))]), all([...landOf(landAt(o)), ...foes.flatMap(runs)]), LANES);
 }
 
 export function nextPictures(o: LtObs | null): readonly Picture[] {
@@ -159,19 +161,23 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
   const now = o === null ? [] : [...overPage(o), ...opensOn(o, seamPictures(o).length)];
   const met = metIn(o);
   const next = way === null || way.foes.length === 0 ? first : way.foes;
+  const here = o === null ? landOnRow(act, 0) : landAt(o);
+  const [soon = here, ...beyond] = o === null ? [] : landsAhead(o);
   return [
     ...(tells(run !== undefined) ? INTRO.screens!.flatMap((s) => filesOf(art, s.picture)) : []),
     ...(run === undefined ? [...scenePicture("a1-switch"), ...BUCKS_CARDS.flat().map(card)] : []),
     ...now,
-    ...lineOf(act),
-    ...(met === null ? [] : drawnWith(act, met, deck, o?.bosses)),
+    ...lineOf(here),
+    ...(met === null ? [] : drawnWith(act, here, met, deck, o?.bosses)),
     ...(way === null ? [] : way.near),
-    ...opening(act, next, deck),
+    ...(soon === here ? [] : [art.picture(PLATES[soon])]),
+    ...opening(soon, next, deck),
     ...moves(),
     ...next.flatMap(foePoses),
     ...deck.flatMap(car),
     ...HORSES,
     ...(way === null ? [] : way.far),
+    ...beyond.flatMap((land) => [art.picture(PLATES[land]), ...landOf(land)]),
     ...offers.map(card),
     ...Object.keys(game.content.relics).map((id) => art.picture(`relic/${id}`)),
     ...later.flatMap((foe) => [...foePoses(foe), ...runs(foe)]),

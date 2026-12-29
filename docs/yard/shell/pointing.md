@@ -41,7 +41,7 @@ the wiki" (LN537).
 - **A card's upgrades**: `upgradesOf(face, model)` on the client, one face for each step, `[]` at the top.
   A game that stands the better card beside the one pressed, and not in the explanation, marks it `data-raised-of` (`ATTR.raisedOf`).
 - **How many of the player's cards a thing on offer interacts with** (BRIEF 5.237: "It shows you at a glance how many cards in your deck interact
-  with it"). A card that is offered has the number by itself, and its explanation says which they are. A thing the game draws itself takes
+  with it"). Two links of a chain and a number; the deck's own sign beside it was read as copies (two cold readers, 2026-12-29). A card that is offered has the number by itself, and its explanation says which they are. A thing the game draws itself takes
   `<WorksWith thing={{ name, text }}>` inside the element that explains it, a card drawn as a picture alone `<CardWorksWith face zone>`; `skin.card.works`
   says where the number stands on a card whose corner holds something else (`src/ui/WorksWith.tsx`). It goes by the words on the two pieces and by nothing
   else: a piece that names nothing shows nothing, for what is to be found out is not told. Which words count: `kinds`, `goes` and `foes` in

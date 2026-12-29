@@ -22,7 +22,7 @@ import type { PartKey } from "./keys.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import { PART_KEYS, fight, part } from "./keys.ts";
 
-export type PartFrom = "run" | "shop" | "road" | { readonly fight: string; readonly too?: true } | { readonly trick: string };
+export type PartFrom = "run" | "shop" | "road" | { readonly fight: string | readonly string[]; readonly too?: true } | { readonly trick: string };
 export type PartSpec = {
   readonly name: string;
   readonly rarity: Exclude<RelicRarity, "fence">;
@@ -95,7 +95,7 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   bolt_cutters: { name: "Bolt Cutters", rarity: "uncommon", run: { anyStop: 1 } },
   all_nighter: { name: "All-Nighter", rarity: "uncommon", run: { noRest: 1, studyUpgrades: LINE_TUNING.parts.allNighter } },
   // The board it is off was taken in the middle of a line (round.md): in the pile the Wood Chipper stands on.
-  no_brakes: { name: "No Brakes", rarity: "rare", from: { fight: "a2-road", too: true } },
+  no_brakes: { name: "No Brakes", rarity: "rare", from: { fight: ["a2-road", "a3-private"], too: true } },
   can_of_worms: { name: "Can of Worms", rarity: "boss", from: "road" },
   finders_keepers: { name: "Finders Keepers", rarity: "boss", from: "road" },
   stamp_of_approval: { name: "Stamp of Approval", rarity: "boss", from: "road" },
@@ -110,7 +110,7 @@ function placeOf(from: PartFrom | undefined): RelicPlace | undefined {
   if (from === undefined || from === "shop" || from === "run") return undefined;
   if (from === "road") return { at: "road" };
   if ("trick" in from) return { at: "case", cases: [fight(from.trick)] };
-  return { at: "case", cases: [fight(from.fight)], ...(from.too === true ? { too: true as const } : {}) };
+  return { at: "case", cases: [from.fight].flat().map(fight), ...(from.too === true ? { too: true as const } : {}) };
 }
 
 /** The relic a part makes. Its words are the line's (`relicText`). */

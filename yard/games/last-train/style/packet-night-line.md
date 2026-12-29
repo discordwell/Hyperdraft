@@ -90,6 +90,11 @@ hues on a screen, both the sky's. The Low Country was painted three times for it
 Each fight has a place of its own (`bg.case.<id>`, 14): its act's place, with one thing of that fight's on the
 horizon, from the story's scene (the art tables' `places`).
 
+Those are the lands each act's line begins in. Since 29 December 2026 an act has four stretches and a land for each boss
+(`client/lands.ts`, `art/lands.py`). The act's hue holds through all of them, and no two of one act share a skyline, a light or a
+ground: the drowned forest indigo, the town from behind plum and rose, the felled wood pale lilac. What stands behind the train is
+quiet and far, its lamps are lamps that are on, and nobody living is in it.
+
 ## 2. The cast, by silhouette
 
 One face, one person: every pose is painted from the figure's own sheet or idle, passed to the image tool by path.

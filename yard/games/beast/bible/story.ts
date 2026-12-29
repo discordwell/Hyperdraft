@@ -471,7 +471,7 @@ export const story: Pick<Bible, "cast" | "scenes" | "strings"> = {
     // 2026-12-24: the numbers that took the places of Act 1 to 3's odd creatures, the soldiers' units, Dr. Gears and D-9341.
     { path: "credits/entries/scp-966", text: "\"SCP-966\" (\"Sleep Killer\") by Enma Ai, from the SCP Wiki, page scp-966, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.", story: false },
     { path: "credits/entries/scp-650", text: "\"SCP-650\" (\"Startling Statue\") by Dr Talson, from the SCP Wiki, page scp-650, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
-    { path: "credits/entries/scp-610", text: "\"SCP-610\" (\"The Flesh that Hates\") by NekoChris, from the SCP Wiki, page scp-610, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.", story: false },
+    { path: "credits/entries/scp-1507", text: "\"SCP-1507\" (\"Pink Flamingos\") by an unknown author, rewritten by Rex Atlas, from the SCP Wiki, page scp-1507, licensed under CC BY-SA 3.0. Fights of Acts 1 and 2 are based on it.", story: false },
     { path: "credits/entries/scp-738", text: "\"SCP-738\" (\"The Devil's Deal\") by Le Blue Dude, from the SCP Wiki, page scp-738, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
     { path: "credits/entries/scp-303", text: "\"SCP-303\" (\"The Doorman\") by AJAlkaline, from the SCP Wiki, page scp-303, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
     { path: "credits/entries/scp-4975", text: "\"SCP-4975\" (\"Time's Up\") by Scented_Shadow, from the SCP Wiki, page scp-4975, licensed under CC BY-SA 3.0. A fight of Act 1 is based on it.", story: false },

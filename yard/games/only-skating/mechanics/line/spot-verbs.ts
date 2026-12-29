@@ -27,7 +27,7 @@ export type Says = string | ((hard: boolean) => string);
 export type SpotAt = { readonly es: EncSim; readonly s: LineState; readonly now: SpotNow };
 
 /** A line's event on the copy that prices a ride: what it was and in whose words, whom it was done to, the thing of the place that moved, and where in the turn it came (the turn's end, their turn, or her next turn's start). */
-export type SpotHeard = { readonly ev: string; readonly n: number; readonly told: string; readonly at: "end" | "foes" | "start"; readonly foe?: number; readonly thing?: string; /** Of a trick done: what it paid. */ readonly pays?: readonly SpotPay[]; /** Of Decay: what it took. */ readonly off?: BarRead; /** Of a part of hers: which. */ readonly part?: string; /** Of tricks made better for good: which, by uid. */ readonly fixed?: readonly number[] };
+export type SpotHeard = { readonly ev: string; readonly n: number; readonly told: string; readonly at: "end" | "foes" | "start"; readonly foe?: number; readonly thing?: string; /** Of a trick done: what it paid. */ readonly pays?: readonly SpotPay[]; /** Of Decay: what it took. */ readonly off?: BarRead; /** Of a part of hers, or a card: which. */ readonly part?: string; readonly card?: number; /** Of tricks made better for good: which, by uid. */ readonly fixed?: readonly number[] };
 
 /**
  * One fight's trick. Its words: `says`, the sentence on the board, which is the rule itself: after it a stranger can say
@@ -448,6 +448,22 @@ export function onlyCome(es: EncSim, n: number): void {
 
 /** How many lots are still to come, and whether a landing leaves nobody up before them, a debt's Bailiff counted. */
 export const lotsLeft = (es: EncSim): number => es.enc.waves.filter((w) => w.came === 0).length;
+/**
+ * Whether nobody is to come after these. Whoever a landing keeps out is called off before its blow, or the room it clears would let them in; to the
+ * place they are still to come until it is over. Regression (dealt, 2026-12-28): at Same as his LAND said that it fells all three and ends the
+ * fight, kept the next one out, and hit nobody, since the one in front was the last by then.
+ */
+export const isLastLot = (es: EncSim): boolean => lotsLeft(es) === 0 && !keepsOut;
+let keepsOut = false;
+export function keepingOut<T>({ door }: Landing, deals: () => T): T {
+  const before = keepsOut;
+  keepsOut = (door?.shuts ?? 0) > 0;
+  try {
+    return deals();
+  } finally {
+    keepsOut = before;
+  }
+}
 export const empties = (es: EncSim, landing: Landing): boolean => landing.up.length === 0 && es.enc.enemies.every((e) => e.hp <= 0 || landing.fells.includes(e.uid as number));
 
 /** How many there are in the next lot. */

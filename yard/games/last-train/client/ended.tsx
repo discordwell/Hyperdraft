@@ -25,7 +25,8 @@ import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { story } from "../bible/story.ts";
 import { isRider } from "../content/riders.ts";
-import { backdropOf, stageScene } from "./scene.tsx";
+import { plateAt } from "./lands.ts";
+import { stageScene } from "./scene.tsx";
 import { TrainBar, bible } from "./chart.tsx";
 import { takenOn } from "./engine.tsx";
 import { pastOf } from "./covers.ts";
@@ -248,7 +249,7 @@ function Lost(props: Props & { readonly o: Observation }) {
     <>
       {!staged && (
         <div data-region="ending-place" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-          <Art artKey={backdropOf(o.run.act)} w={box.size.w} h={box.size.h} fit="cover" />
+          <Art artKey={plateAt(pageObs(props.model)!)} w={box.size.w} h={box.size.h} fit="cover" />
         </div>
       )}
       <RunTicket l={l} went={went} bosses={pageObs(props.model)?.bosses} says={`Act ${o.run.act}, stop ${stop}`} comes={(part) => (part === "ticket" ? comes("ticket", 60) : comes("rest", 380))} />

@@ -36,8 +36,8 @@ export function saysOf(o: SkateObs, uid: number): Says | null {
   const mark = (glyph: string): number => (rule ? [] : marks).reduce((n, m) => n + (m.glyph === glyph && m.text !== undefined ? Number(m.text) : 0), 0);
   const plate = (of: string): number | null => takes.reduce<number | null>((n, t) => (t.of !== of ? n : t.n === null || n === null ? null : n + t.n), 0);
   // The health on its stamp (a sign's hit, the net, energy she is short of) comes on top of what its words take.
-  const health = plate("health"), worth = stamp?.says?.startsWith("\u2212") === true ? Number(stamp.says.slice(1)) : 0;
-  return { name: `${h.card}${h.tier > 0 ? "+" : ""}`, text: h.text, block: mark("guard"), draw: mark("draw"), energy: mark("energy"), health: health === null ? null : health + worth, coin: plate("coin"), grip: plate("grip") };
+  const health = plate("health"), worth = stamp?.coin === undefined && stamp?.says?.startsWith("\u2212") === true ? Number(stamp.says.slice(1)) : 0;
+  return { name: `${h.card}${h.tier > 0 ? "+" : ""}`, text: h.text, block: mark("guard"), draw: mark("draw"), energy: mark("energy"), health: health === null || stamp?.coin !== undefined ? null : health + worth, coin: stamp?.coin ?? plate("coin"), grip: plate("grip") };
 }
 /** Every card of the hand, or the one asked for, that can be played and joins the line: what it says, and what it brings. */
 export function named(s: GameState, only: number | null = null, o: SkateObs = client.engine.observe(s)): Named[] {

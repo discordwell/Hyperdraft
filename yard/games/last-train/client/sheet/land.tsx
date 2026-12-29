@@ -8,6 +8,8 @@
 
 import type { ReactNode } from "react";
 import { memo, useId } from "react";
+import type { LandId } from "../lands.ts";
+import { landOnRow } from "../lands.ts";
 import { INK } from "../skin.tsx";
 import { Line, mix, n1, n2, pathOf } from "./draw.tsx";
 import type { LandInks } from "./skin.ts";
@@ -118,7 +120,12 @@ function country(act: number, round: Round, id: string): ReactNode {
 
   // The marks: the large ones first, each clear of every way, stop, water and other mark, and of the act's name.
   const kept: Box[] = [];
-  const marks = MARKS[act] ?? MARKS[1]!;
+  // What stands under a stop is what she will see out of the window there (../lands.ts): the row whose place along the line is nearest.
+  const rows = laid.rows.map((x) => W - x);
+  const marksAt = (x: number): Marks => {
+    const row = rows.reduce((near, at, i) => (Math.abs(at - x) < Math.abs(rows[near]! - x) ? i : near), 0);
+    return STRETCHES[landOnRow(act, row)] ?? MARKS[act] ?? MARKS[1]!;
+  };
   const bigs = phone ? 6 : 11;
   const most = phone ? 20 : 36;
   const clear = ([x0, y0, x1, y1]: Box): boolean =>
@@ -130,8 +137,9 @@ function country(act: number, round: Round, id: string): ReactNode {
   const set: ReactNode[] = [];
   for (let i = 0; i < 2600 && kept.length < most; i++) {
     const big = kept.length < bigs && i < 500;
-    const m = big ? marks.big[kept.length % marks.big.length]! : marks.small[Math.floor(r() * marks.small.length)]!;
     const x = r() * W;
+    const marks = marksAt(x);
+    const m = big ? marks.big[kept.length % marks.big.length]! : marks.small[Math.floor(r() * marks.small.length)]!;
     const y = sky + 30 * k + r() * (H - sky - 44 * k);
     const s = k * (big ? 1.2 : 0.9) * (0.8 + 0.35 * (y / H)) * (phone ? 1.1 : 1) * (0.85 + r() * 0.35);
     const flip = r() < 0.5 ? -1 : 1;
@@ -358,7 +366,171 @@ const stone = (w: number, h: number, body: string, lit: string): LandMark => ({
   ),
 });
 
-const MARKS: Readonly<Record<number, { readonly big: readonly LandMark[]; readonly small: readonly LandMark[] }>> = {
+type Marks = { readonly big: readonly LandMark[]; readonly small: readonly LandMark[] };
+
+/** The marks of the stretches past an act's first. */
+const STRETCHES: Partial<Readonly<Record<LandId, Marks>>> = {
+  // Old trees hung with moss, each in its pool.
+  bottoms: {
+    big: [
+      {
+        w: 46,
+        h: 62,
+        draw: (a, b) => (
+          <>
+            <ellipse cx={2} cy={1} rx={44} ry={8} fill={mix(INK.brim, a, 0.55)} opacity={0.7} />
+            <Path d="M-13 2Q-5 -8 -6 -26Q-10 -40 -3 -52L3 -50Q0 -38 5 -26Q5 -9 14 2Z" fill={a} />
+            <path d="M-6 -36L-20 -44L-32 -42M2 -34L17 -45L32 -43M-6 -24L-19 -28M4 -22L20 -27" stroke={a} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M-31 -42V-27M-24 -43V-21M-17 -42V-31M30 -43V-24M23 -44V-30M16 -43V-20M-18 -28V-16M19 -27V-13" stroke={b} strokeWidth={3.5} fill="none" strokeLinecap="round" />
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 11, h: 24, draw: (a) => <path d="M-7 0L-9 -17M0 0V-22M7 0L10 -16" stroke={a} strokeWidth={3} strokeLinecap="round" /> },
+      { w: 26, h: 6, draw: (a) => <ellipse cx={0} cy={0} rx={24} ry={5} fill={mix(INK.brim, a, 0.5)} opacity={0.7} /> },
+      GRASS,
+    ],
+  },
+  // Houses from behind: each a tall board for a front and a low shed.
+  backs: {
+    big: [
+      {
+        w: 46,
+        h: 58,
+        draw: (a, b) => (
+          <>
+            <Path d="M-43 2V-40H-32V-50H-14V-40H-3V2ZM5 2V-46H43V2Z" fill={a} />
+            <Path d="M-46 -40H0V-36H-46ZM2 -50H46V-45H2Z" fill={b} />
+            <Path d="M-40 2V-15L-23 -24L-6 -15V2ZM9 2V-18L24 -27L39 -18V2Z" fill={mix(a, b, 0.5)} />
+            <Path d="M-31 -12H-24V-4H-31ZM-19 -12H-12V-4H-19ZM20 -14H28V-5H20Z" fill={INK.lemon} o={0.85} />
+          </>
+        ),
+      },
+      {
+        w: 40,
+        h: 62,
+        draw: (a, b) => (
+          <>
+            <Path d="M-37 2V-34H-6V2ZM-2 2V-48H9V-58H26V-48H37V2Z" fill={a} />
+            <Path d="M-40 -38H-4V-33H-40ZM-4 -48H8V-44H-4ZM27 -48H40V-44H27ZM8 -61H27V-56H8Z" fill={b} />
+            <Path d="M-34 2V-13L-21 -20L-9 -13V2ZM3 2V-19L18 -29L33 -19V2Z" fill={mix(a, b, 0.5)} />
+            <Path d="M9 -15H16V-6H9ZM21 -15H28V-6H21Z" fill={INK.lemon} o={0.85} />
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 9, h: 28, draw: (a, b) => <><Path d="M-8 0V-21L0 -27L8 -21V0Z" fill={a} /><Path d="M-2 -12H3V0H-2Z" fill={b} /></> },
+      { w: 15, h: 13, draw: (a, b) => <><Path d="M-13 0V-11H-3V0Z" fill={b} o={0.7} /><Path d="M0 0Q-2 -6 0 -12H9Q11 -6 9 0Z" fill={a} /></> },
+      GRASS,
+    ],
+  },
+  // A felled wood: trunks stacked lengthwise between two posts, and stumps.
+  stumps: {
+    big: [
+      {
+        w: 46,
+        h: 46,
+        draw: (a, b) => (
+          <>
+            {([[-38, -7, 80], [-30, -20, 66], [-20, -33, 46]] as const).map(([x, y, long]) => (
+              <g key={y}>
+                <path d={`M${x} ${y - 5}H${x + long}A3 5 0 0 1 ${x + long} ${y + 5}H${x}Z`} fill={a} />
+                <path d={`M${x + 8} ${y - 1.5}H${x + long * 0.45}M${x + long * 0.6} ${y + 1.5}H${x + long - 6}`} stroke={b} strokeWidth={1.6} strokeLinecap="round" />
+                <ellipse cx={x} cy={y} rx={5} ry={6} fill={b} />
+                <ellipse cx={x} cy={y} rx={2} ry={2.6} fill={a} />
+              </g>
+            ))}
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 17, h: 17, draw: (a, b) => <><Path d="M-16 1Q-10 -3 -9 -12H9Q10 -3 16 1Z" fill={a} /><ellipse cx={0} cy={-12} rx={9} ry={3.4} fill={b} /></> },
+      { w: 12, h: 11, draw: (a, b) => <><Path d="M-11 1Q-7 -2 -6 -8H6Q7 -2 11 1Z" fill={a} /><ellipse cx={0} cy={-8} rx={6} ry={2.4} fill={b} /></> },
+      GRASS,
+    ],
+  },
+  // The same company house, over and over.
+  commute: {
+    big: [
+      {
+        w: 58,
+        h: 34,
+        draw: (a, b) => (
+          <>
+            {[-39, 0, 39].map((x) => (
+              <g key={x} transform={`translate(${x} 0)`}>
+                <Path d="M-15 2V-16L0 -29L15 -16V2ZM6 -24V-32H11V-18Z" fill={a} />
+                <Path d="M-4 -13H4V-4H-4Z" fill={INK.lemon} o={0.75} />
+                <path d="M-18 -14L0 -30L18 -14" stroke={b} strokeWidth={3} fill="none" strokeLinejoin="round" />
+              </g>
+            ))}
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 14, h: 5, draw: (a) => <path d="M-14 0H14M-6 -6H20" stroke={a} strokeWidth={3.5} strokeLinecap="round" /> },
+      { w: 12, h: 12, draw: (a) => <Path d="M-13 0Q-13 -3 -7 -3V-9Q0 -14 7 -9V-3Q13 -3 13 0Z" fill={a} /> },
+    ],
+  },
+  // The works themselves, their furnaces lit.
+  mill: {
+    big: [
+      {
+        w: 46,
+        h: 78,
+        draw: (a, b) => (
+          <>
+            <Path d="M-40 4L-35 -50H-23L-18 4ZM-20 4V-20L-4 -32V-20L12 -32V-20L28 -32V-20L38 -26V4Z" fill={a} />
+            <Path d="M-8 4V-6A7 7 0 0 1 6 -6V4ZM14 4V-6A7 7 0 0 1 28 -6V4Z" fill={mix(INK.lemon, a, 0.2)} />
+            <Path d="M-30 -54Q-38 -66 -24 -70Q-14 -78 -2 -70Q12 -70 10 -62Q-6 -66 -14 -58Q-22 -56 -30 -54Z" fill={b} />
+          </>
+        ),
+      },
+      {
+        w: 32,
+        h: 50,
+        draw: (a, _b) => (
+          <>
+            <path d="M-26 4V-46H26V4" stroke={a} strokeWidth={6} fill="none" />
+            <Path d="M-14 -34H12L7 -16H-9Z" fill={a} />
+            <Path d="M-13 -30L-17 2H-12L-9 -28Z" fill={mix(INK.lemon, a, 0.2)} />
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 14, h: 5, draw: (a) => <path d="M-14 0H14M-6 -6H20" stroke={a} strokeWidth={3.5} strokeLinecap="round" /> },
+      { w: 17, h: 14, draw: (a, b) => <><Path d="M-16 0H-2V-7H-16ZM1 0H15V-7H1ZM-8 -8H7V-14H-8Z" fill={a} /><path d="M-15 -6H-3M2 -6H14M-7 -13H6" stroke={b} strokeWidth={2} /></> },
+    ],
+  },
+  // All the luggage there ever was.
+  baggage: {
+    big: [
+      {
+        w: 48,
+        h: 52,
+        draw: (a, b) => (
+          <>
+            <Path d="M-46 2V-13H-18V2ZM12 2V-15H44V2ZM-32 -15V-29H-4V-15ZM-2 -17V-33H26V-17ZM-16 -34V-46H12V-34Z" fill={a} />
+            <Path d="M-16 2V-13H10V2ZM28 -17V-27H40V-17Z" fill={mix(a, b, 0.5)} />
+            <path d="M-38 -12V1M-26 -12V1M20 -14V1M36 -14V1M-24 -28V-16M-12 -28V-16M6 -32V-18M18 -32V-18M-8 -45V-35M4 -45V-35M-5 -46V-50H1V-46" stroke={b} strokeWidth={2.4} fill="none" />
+          </>
+        ),
+      },
+    ],
+    small: [
+      { w: 13, h: 15, draw: (a, b) => <><Path d="M-12 0V-11H12V0Z" fill={a} /><path d="M-4 -11V-15H4V-11M-7 -10V-1M7 -10V-1" stroke={b} strokeWidth={2.4} fill="none" /></> },
+      { w: 11, h: 11, draw: (a, b) => <><Path d="M-9 0V-8H9V0Z" fill={mix(a, b, 0.5)} /><Path d="M-11 -8V-12H11V-8Z" fill={a} /></> },
+    ],
+  },
+};
+
+/** The marks of the land each act's line begins in. */
+const MARKS: Readonly<Record<number, Marks>> = {
   // Fenced fields, dead trees, gates, grass and humps.
   1: {
     big: [

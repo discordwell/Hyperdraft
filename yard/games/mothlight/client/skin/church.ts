@@ -5,6 +5,8 @@
 
 import * as THREE from "three";
 import { Clay } from "./paint.ts";
+import type { Ruin } from "./ruins.ts";
+import { ruinAt } from "./ruins.ts";
 
 const STONE = "#4a5a8c", DARK = "#37437a", LEAD = "#2a3566", GOLD = "#7f6f52", WOOD = "#454469", PALE = "#8d98c2", GLASS = "#2f62ad";
 
@@ -20,7 +22,7 @@ function arch(c: Clay, color: string, x: number, z: number, wide: number, high: 
   }
 }
 
-const RUINS = {
+const RUINS: Readonly<Record<Ruin, (c: Clay) => void>> = {
   /** Down the middle of it: one arch behind the other. */
   nave: (c) => { for (const [z, x, w, h, color] of [[-4.2, 4.3, 5.6, 3.35, STONE], [-6.6, 4.8, 5.5, 3.5, DARK], [-9.4, 5.4, 5.3, 3.6, DARK]] as const) { arch(c, color, x, z, w, h, 0.2, 0); for (const s of [-1, 1]) c.box(color, x + (s * w) / 2, 0.3, z, 0.7, 0.9); } },
   /** One that has come down, and the stones it was made of. */
@@ -29,12 +31,13 @@ const RUINS = {
     for (const [x, z, w, t] of [[5.1, -3.9, 0.8, 0.5], [5.9, -4.3, 0.6, 1.2], [4.5, -4.1, 0.5, 0.2], [6.3, -3.8, 0.42, 0.9]] as const) c.box(STONE, x, 0.08, z, w, w * 0.8, w * 0.7, t);
     arch(c, DARK, 5.6, -8.2, 5, 3.2, 0.2, 0);
   },
-  /** A chest of stone with somebody lying on it, under a roof of his own; two more without one. */
+  /** A tomb under a roof of its own, open and empty, its lid leaning on it: whoever lay on it is up and fights in front of it. */
   tombs: (c) => {
     const x = 4.7, z = -5;
     for (const [dx, dz] of [[-1.25, 0.7], [1.25, 0.7], [-1.25, -0.7], [1.25, -0.7]] as const) { c.post(STONE, x + dx, -0.3, z + dz, 0.13, 0.12, 2.7, 6); cap(c, x + dx, 2.5, z + dz, 0.2, 0.7); }
     c.box(DARK, x, 2.45, z, 2.9, 0.18, 1.7); for (const s of [-1, 1]) c.bar(LEAD, [x + s * 1.4, 2.5, z + 0.8], [x, 3.6, z + 0.8], 0.1); cap(c, x, 2.5, z, 1.5, 1.25);
-    c.box(STONE, x, 0.45, z, 2.0, 1.1, 0.9).box(DARK, x, 1.04, z, 2.2, 0.12, 1.05).add(new THREE.SphereGeometry(0.17, 8, 6).translate(x - 0.78, 1.28, z), PALE).add(new THREE.CapsuleGeometry(0.2, 1.05, 3, 8).rotateZ(Math.PI / 2).translate(x + 0.1, 1.24, z), PALE);
+    for (const s of [-1, 1]) c.box(STONE, x, 0.42, z + s * 0.42, 2.0, 1.04, 0.12).box(STONE, x + s * 0.95, 0.42, z, 0.12, 1.04, 0.9); c.box(LEAD, x, 0.5, z, 1.8, 0.7, 0.74).box(DARK, x, 0.12, z, 2.3, 0.24, 1.2);
+    c.add(new THREE.BoxGeometry(2.05, 0.13, 0.95).rotateX(1.12).rotateZ(0.05).translate(x + 0.3, 0.55, z + 0.8), PALE, true);
     for (const [tx, tz, lean] of [[9.1, -5.6, -0.1]] as const) c.add(new THREE.BoxGeometry(0.16, 1.9, 0.14).rotateZ(lean).translate(tx, 0.7, tz), STONE, true).add(new THREE.BoxGeometry(0.8, 0.16, 0.14).rotateZ(lean).translate(tx - lean, 1.15, tz), STONE, true).add(new THREE.TorusGeometry(0.28, 0.05, 5, 14).translate(tx - lean, 1.15, tz), STONE);
   },
   /** The great bell, in the frame it hung in. */
@@ -88,19 +91,7 @@ const RUINS = {
   },
   /** Its pipes, half of them gone into the water. */
   organ: (c) => { for (let i = 0; i < 13; i++) { const u = Math.abs(i - 6) / 6, x = 2.6 + i * 0.36, h = 2.3 + 1.5 * (1 - Math.abs(u - 0.45) * 1.7), lean = 0.03 * (i - 6); c.add(new THREE.CylinderGeometry(0.15, 0.15, h, 8).translate(0, h / 2, 0).rotateZ(-lean * 0.35).translate(x, -0.2, -5.2), i % 2 ? PALE : STONE).box(LEAD, x, 0.75, -5.04, 0.14, 0.16, 0.05); } c.box(WOOD, 4.76, 0.2, -5.3, 5, 0.8, 0.7).box(DARK, 4.76, 0.62, -5.2, 5.2, 0.12, 0.9); },
-} satisfies Readonly<Record<string, (c: Clay) => void>>;
-type Ruin = keyof typeof RUINS;
-
-/** Which of them a fight is named for, and how far along x it stands so that it is seen between two foes or beside one. A fight that is not here has the open sea: the first one of the coast, and whoever is the thing itself. */
-const OF: Readonly<Record<string, readonly [Ruin, number]>> = {
-  porch: ["doors", 1.3], pier: ["fallen", 0], mast: ["cock", 0.9], pool: ["stalls", 0], font: ["font", -1], nave: ["nave", 0], crypt: ["tombs", -1.1], aisle: ["nave", 0], jetty: ["bell", -0.9], reef: ["tombs", -1.1], shoal: ["nave", 0.9], racks: ["racks", 0],
-  vestry: ["racks", 0], rafters: ["rafters", 0], stair: ["stair", 0.6], pulpit: ["pulpit", -1.9], gate: ["doors", -1], stoup: ["font", -1], evensong: ["stalls", 0], bones: ["tombs", -1.1], deep: ["organ", 1], stalls: ["stalls", 0], candles: ["racks", 0], under: ["fallen", 0], doors: ["doors", 1.3],
-  choirs: ["stalls", 0],
 };
-const FIGHTS = Object.keys(OF);
-
-/** The fight's number, as a page's mood carries it (light.ts); 0: the open sea. */
-export const ruinOf = (fight: string): number => 1 + FIGHTS.indexOf(/^moth_2_(\w+)$/.exec(fight)?.[1] ?? "");
 
 /** The moon's side of it, the other side, the stones it is laid of and the weed on its foot. The night's one light stands behind it and left all of it as flat and as black as cut paper. */
 const FORM = `
@@ -110,13 +101,17 @@ const FORM = `
     float wet = smoothstep(0.1, 1.0, vAt.y + 0.16 * sin(vAt.x * 5.0 + vAt.z * 3.0) + 0.09 * sin(vAt.x * 13.0));
     float worn = 0.92 + 0.12 * sin(vAt.x * 7.0 + sin(vAt.y * 9.0)) * sin(vAt.y * 6.0 + vAt.z * 5.0 + sin(vAt.x * 4.0));
     float row = floor(vAt.y / 0.3), one = floor((vAt.x + vAt.z) / 0.62 + 0.5 * mod(row, 2.0));
-    float laid = mix(1.0, 0.86 + 0.24 * fract(sin(row * 12.9 + one * 78.2) * 43758.5), step(3.0, vColor.b / max(vColor.r, 0.001)));
-    diffuseColor.rgb *= mix(vec3(0.4, 0.62, 0.58), vec3(1.0), wet) * worn * laid;
+    float stony = step(3.0, vColor.b / max(vColor.r, 0.001));
+    vec2 in1 = vec2(fract((vAt.x + vAt.z) / 0.62 + 0.5 * mod(row, 2.0)) * 2.07, fract(vAt.y / 0.3));
+    float joint = smoothstep(0.0, 0.11, min(min(in1.x, 2.07 - in1.x), min(in1.y, 1.0 - in1.y)));
+    float laid = mix(0.93 + 0.09 * sin((vAt.x + vAt.z) * 26.0 + 2.0 * sin(vAt.y * 2.3)), (0.8 + 0.34 * fract(sin(row * 12.9 + one * 78.2) * 43758.5)) * (0.72 + 0.28 * joint), stony);
+    float lap = smoothstep(0.075, 0.0, abs(vAt.y - 0.03 - 0.035 * sin(vAt.x * 9.0 + vAt.z * 4.0)));
+    diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(0.4, 0.62, 0.58), vec3(1.0), wet) * worn * laid, vec3(0.2, 0.3, 0.5), 0.55 * lap);
     totalEmissiveRadiance += diffuseColor.rgb * mix(0.1, 0.62, moonward * moonward);
   }`;
 
 export function makeRuin(at: number): THREE.Mesh {
-  const clay = new Clay(), [ruin, along] = OF[FIGHTS[at - 1]!]!;
+  const clay = new Clay(), [ruin, along] = ruinAt(at);
   RUINS[ruin](clay);
   const stuff = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.03 });
   stuff.onBeforeCompile = (shader) => {

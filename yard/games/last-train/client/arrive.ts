@@ -24,7 +24,10 @@ import { bossFight } from "./chart.tsx";
 import { CAB, IN_CAB } from "./gift.tsx";
 import { panelKey, seamPictures } from "./pages.tsx";
 import { rigOf } from "./rail/ride.ts";
-import { backdropOf, inShed } from "./scene.tsx";
+import { inShed } from "./scene.tsx";
+import type { LandId } from "./lands.ts";
+import { PLATES, landAt } from "./lands.ts";
+import { landUrls } from "./rail/land-files.ts";
 import type { LtObs, Model } from "./shape.tsx";
 import { ART, atStation, pageObs } from "./shape.tsx";
 import { FIELD, fieldArts } from "./last-field.ts";
@@ -58,10 +61,10 @@ export const ridesIn = (art: string): readonly Picture[] => {
 
 const idle = (key: string): Picture => figureUrl(key, "idle");
 
-/** An act's line with the run's train on it: its place, the train and its wheels. */
-export const lineOf = (act: number): readonly Picture[] => [art.picture(backdropOf(act)), ...[ART.hero, ART.engine, ART.empty, ART.caboose].map(idle), ...WHEELS];
-/** The land that passes behind the train, over the place's own picture (each file is named `<act>-<part>`), and the bare carriage a card laid stands on. */
-export const landOf = (act: number): readonly Picture[] => [...Object.entries(LAND).flatMap(([file, url]) => (file.includes(`/land/${act}-`) ? [url] : [])), ...Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith("/flatcar.webp") ? [url] : []))];
+/** The line with the run's train on it: its place, the train and its wheels. */
+export const lineOf = (land: LandId): readonly Picture[] => [art.picture(PLATES[land]), ...[ART.hero, ART.engine, ART.empty, ART.caboose].map(idle), ...WHEELS];
+/** The land that passes behind the train, over the place's own picture, and the bare carriage a card laid stands on. */
+export const landOf = (land: LandId): readonly Picture[] => [...landUrls(land), ...Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith("/flatcar.webp") ? [url] : []))];
 
 /** Buck's cab with everyone in it. */
 const cab = (): readonly Picture[] => [art.picture(CAB), ...IN_CAB.map(idle)];
@@ -116,17 +119,17 @@ export function stopOpens(act: number, stop: Pick<MapStop, "kind" | "row" | "mar
 
 /** The page itself, with nothing over it; none for one that stands on what the page before it drew. */
 function pageOpens(o: LtObs): readonly Picture[] {
-  const { act } = o.inner.run;
+  const land = landAt(o);
   const met = encounterOf(o);
   // With her hand and the land, for which a fight would stand under a still picture of the chart: she rolls on meanwhile.
   // Regression (a first visit filmed on a phone and a line of 130 KB a second, 2026-12-24): nothing moved for 4.7 s. What is
   // here of the land the stage has already.
-  if (met !== null) return [...lineOf(act), ...met.enemies.map((e) => idle(ART.foe(String(e.enemy)))), ...met.hand.map((c) => art.picture(`card/${String(c.card)}`)), ...landOf(act).filter((url) => url !== null && !hasCome(url))];
+  if (met !== null) return [...lineOf(land), ...met.enemies.map((e) => idle(ART.foe(String(e.enemy)))), ...met.hand.map((c) => art.picture(`card/${String(c.card)}`)), ...landOf(land).filter((url) => url !== null && !hasCome(url))];
   const { view } = o.inner.screen;
-  if (view === "fence") return [...lineOf(act), ...shop()];
-  if (view === "study") return inShed(o) ? shed() : lineOf(act);
+  if (view === "fence") return [...lineOf(land), ...shop()];
+  if (view === "study") return inShed(o) ? shed() : lineOf(land);
   // A station is drawn in code: what stands behind it is the line.
-  if (atStation(o)) return lineOf(act);
+  if (atStation(o)) return lineOf(land);
   // The last field, and whoever comes down into it.
   if (view === "over" && o.inner.screen.result === "won") return [...pictured(FIELD), ...fieldArts(o.aboard ?? []).map(idle)];
   const stop = view === "board" ? (o.road?.stop ?? null) : null;

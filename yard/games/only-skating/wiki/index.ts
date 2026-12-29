@@ -87,12 +87,17 @@ const PAINTED: Readonly<Record<string, readonly OwnPart[]>> = {
   town_clock: [{ title: "Who strikes it, and the way out", lines: [], painted: [{ art: "painted/town_clock/man", says: "The iron man under the face" }, { art: "felled/town_clock", says: "The face, once it is down" }] }],
 };
 
-/** What a foe does by the place it stands in and not by a move: the Gatehouse Clock's hour, the Giant's two hammers. */
-const BY_ITS_PLACE: Readonly<Record<string, string>> = { town_clock: "a1-clock", giant: "a1-giant" };
+/** What a foe does by the place it stands in and not by a move: the Gatehouse Clock's hour, the Giant's two hammers, the Pay Wagon's gun for each trick of her line. */
+const BY_ITS_PLACE: Readonly<Record<string, string>> = { town_clock: "a1-clock", giant: "a1-giant", pay_wagon: "a1-boss" };
+/** The Block the Pay Wagon's doors put up as they shut, on Regular and on Hard. */
+const DOORS = ((a) => [a.effect, a.hardEffect ?? a.effect].map((ops) => ops.flatMap((o) => (o.op === "gainBlock" ? [o.amount] : []))[0]))(game.content.enemies[foeId("pay_wagon")]!.pattern.actions[0]);
 /** And when it does it, where its place's rule goes on for long. */
-const WHEN: Readonly<Record<string, string>> = { town_clock: `From turn ${CLOCK.from} on it strikes as each of your turns ends.` };
+const WHEN: Readonly<Record<string, string>> = {
+  town_clock: `From turn ${CLOCK.from} on it strikes as each of your turns ends.`,
+  pay_wagon: `As your first turn ends its doors slam shut and put up ${DOORS[0]} Block, ${DOORS[1]} on Hard, which stays. Each time it fires it calls the next men up, more of them than the last time.`,
+};
 /** What its move does before anything has changed it, where the place makes more of it from then on. */
-const BEGINS: Readonly<Record<string, string>> = { giant: `${HAMMERS.least[0]} damage at first. ` };
+const BEGINS: Readonly<Record<string, string>> = { giant: `${HAMMERS.least} damage at first. ` };
 
 function enemyParts(foe: string): readonly OwnPart[] {
   const place = BY_ITS_PLACE[foe];

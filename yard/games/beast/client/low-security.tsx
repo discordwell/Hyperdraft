@@ -11,6 +11,8 @@ import type { Brush, Pen } from "./skin/brush.ts";
 import { DEEP_CELLS_SEEN, randomSource } from "./skin/brush.ts";
 import { across, bar } from "./skin/cage.ts";
 import { Painted } from "./skin/painted.tsx";
+import CAP from "./skin/lockers/guard_cap.webp?inline";
+import STOOL from "./skin/lockers/guard_stool.webp?url";
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
@@ -93,6 +95,7 @@ export function Lockers(props: { readonly sign: string; readonly w: number; read
       <style>{WAKES}</style>
       <Painted w={w} h={h} of={`lockers ${n} ${props.sign}`} draw={(b, pen) => wall(b, pen, p, h, props.sign)} />
       {[{ x: from, y: 0, w: to - from, h }, ...(p.stool === null ? [] : [p.stool])].map((r, i) => <i key={`drawn ${i}`} aria-hidden="true" data-drawn="" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, pointerEvents: "none" }} />)}
+      {(({ src, x, foot, high }: Left) => <img src={src} alt="" aria-hidden="true" draggable={false} data-guards="" style={{ position: "absolute", left: x, top: foot - high, height: high, transform: "translateX(-50%)", pointerEvents: "none" }} />)(leftBy(p))}
       {p.inside.map((r, i) => (
         <div key={i} data-locker={i} style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
           <span aria-hidden="true" data-wakes="" style={{ ...OVER, background: `radial-gradient(ellipse 62% 78% at 50% 0, ${light}70, ${light}24 55%, transparent), linear-gradient(#eaffff, #eaffff) 50% 0 / 66% ${Math.max(3, 7 * p.u)}px no-repeat` }} />
@@ -260,8 +263,7 @@ function wall(b: Brush, pen: Pen, p: Plan, h: number, words: string): void {
   for (const r of p.inside) locker(b, p, r, floor);
   for (const r of p.inside) lockBox(b, lockAt(p, r), u);
   sign(b, p.sign, first.y - p.box, words);
-  if (p.stool !== null) stool(b, p.stool);
-  else cap(b, right - 34, first.y - p.box - 1, 0.42);
+  if (p.stool !== null) { const { x, foot, s } = standsAt(p.stool); b.oval(x, foot, 74 * s, 11 * s, "#02060ccc"); }
 }
 
 /** The pillar between two lockers: a steel plate set back between their uprights, riveted, warning paint at its foot, and the pipe that goes up it from the lock into the housing. */
@@ -357,39 +359,12 @@ export function sign(b: Brush, r: Rect, top: number, words: string): void {
   for (const at of [0.045, 0.955]) { b.oval(x + w * at, y + h * 0.46, 5 * s, 5 * s, "#08231e"); b.oval(x + w * at - s, y + h * 0.46 - s, 3.4 * s, 3.4 * s, "#cfe6dd"); }
 }
 
-/** The guard's stool with his cap on it, and nobody. */
-function stool(b: Brush, r: Rect): void {
-  const s = r.w / 178;
-  const x = r.x + r.w * 0.53, foot = r.y + r.h - 6 * s, seat = foot - 210 * s;
-  b.oval(x, foot, 80 * s, 13 * s, "#02060ccc");
-  b.glow(x, seat + 20 * s, 84 * s, 150 * s, light + "2c");
-  for (const [side, near] of [[-1, false], [1, false], [-0.45, true], [0.45, true]] as const) {
-    const wide = (near ? 11 : 8) * s;
-    const top: [number, number] = [x + side * 34 * s, seat + 8 * s], end: [number, number] = [x + side * 70 * s, foot - (near ? 0 : 10) * s];
-    b.stroke(near ? "#24485a" : "#163344", wide + 2 * s, top, end);
-    b.stroke(near ? "#5d94aa" : "#2b5a70", wide, top, end);
-    b.stroke("#cdf4ff77", 2 * s, [top[0] - 2 * s, top[1]], [end[0] - 2 * s, end[1]]);
-  }
-  for (const [ink, wide] of [["#2c5163", 8.5], ["#7fb0c2", 6]] as const) {
-    const ring: [number, number][] = Array.from({ length: 33 }, (_, i) => [x + Math.cos((i / 32) * Math.PI * 2) * 56 * s, foot - 78 * s + Math.sin((i / 32) * Math.PI * 2) * 11 * s]);
-    b.stroke(ink, wide * s, ...ring);
-  }
-  // The seat, worn hollow.
-  b.oval(x, seat + 10 * s, 63.5 * s, 18 * s, "#32150f");
-  b.oval(x, seat + 8 * s, 63 * s, 17 * s, b.shade(seat - 9 * s, seat + 25 * s, "#8a4a35", "#4a2118"));
-  b.oval(x, seat, 63 * s, 16 * s, b.shade(seat - 16 * s, seat + 16 * s, "#d07f55", "#9a5039"));
-  b.oval(x, seat + 1 * s, 44 * s, 9 * s, "#7c3c2c88");
-  b.oval(x + 4 * s, seat, 54 * s, 10 * s, "#1a0c0a99");
-  cap(b, x, seat, s);
+/** What the guard has left: a photograph, its middle, its foot, and how high it is. */
+type Left = { readonly src: string; readonly x: number; readonly foot: number; readonly high: number };
+/** His stool with his cap on it, and nobody; where there is no room for it, his cap alone on the last of the lockers. */
+function leftBy(p: Plan): Left {
+  if (p.stool !== null) { const { x, foot, s } = standsAt(p.stool); return { src: STOOL, x, foot: foot + 5 * s, high: 272 * s }; }
+  const last = p.inside.at(-1);
+  return { src: CAP, x: (last?.x ?? 0) + (last?.w ?? 0) + p.post - 34, foot: (last?.y ?? 0) - p.box + 2, high: 26 };
 }
-
-/** A guard's cap, laid down on `y`: its crown, its band, its badge and its peak. */
-function cap(b: Brush, x: number, y: number, s: number): void {
-  const edge = ["#1c2f52", 2.4] as const;
-  b.form("#3a5788", "M-43-8C-48-20-54-28-50-36-44-50-20-58 4-60 26-61 48-52 54-40 56-31 46-20 43-8Z", x, y, s, edge);
-  b.form("#5d82b8", "M-48-36C-42-49-20-56 4-58 26-59 46-51 52-40 40-46 24-49 4-48-18-47-36-43-48-36Z", x, y, s);
-  b.form("#131f3c", "M-43-24C-18-31 20-31 44-24L42-6C20-12-18-12-41-6Z", x, y, s);
-  b.form("#22365c", "M-42-9C-20-13 6-12 20-7 6-2-12 6-34 9-52 11-70 9-74 4-70-2-56-6-42-9Z", x, y, s, edge);
-  b.form("#7f9fcc", "M-70 3C-56-3-30-9-6-9-26-5-48 3-70 3Z", x, y, s);
-  b.form("#ffd77c", "M0-41C5-37 9-37 12-37 12-26 8-19 0-15-8-19-12-26-12-37-9-37-5-37 0-41Z", x - 4 * s, y - 4 * s, s, ["#b07f2c", 1.8]);
-}
+const standsAt = (r: Rect): { readonly x: number; readonly foot: number; readonly s: number } => ({ x: r.x + r.w * 0.53, foot: r.y + r.h - (6 * r.w) / 178, s: r.w / 178 });

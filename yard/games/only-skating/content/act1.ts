@@ -16,9 +16,8 @@
 // - the Attendants: polish (a riding line loses its last trick) and the rope (no grinds on her next turn);
 // - the Unbending: armour one turn, a hammer the next, a turn spent turning with the plate swinging.
 //
-// The Pay Wagon (the Carver's buyer, 2.12): its doors shut, then its cannon every second turn, 3 more each time, and
-// with each move the next men up. Its shots are written out one by one (core's opener), each with its own number, so the
-// intent shows what the cannon hits and no hit grows unseen; a trait says it on the wagon from the first turn.
+// The Pay Wagon (the Carver's buyer, 2.12): its doors shut, its guns every turn, and with each move the next men up. What
+// it hits for goes by her line and is its place's (mechanics/line/spots-bosses.ts `GUN`); a trait says it on the wagon from the first turn.
 //
 // The gods' Bailiffs are content/gods.ts's, and the Last Park's foes content/park.ts's.
 
@@ -31,7 +30,7 @@ import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { habitTrait, getsUpTrait, noKind } from "../mechanics/line/habits.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
-import { backPay, gunsSay } from "../mechanics/line/spots-bosses.ts";
+import { backPay, GUNS_SAY } from "../mechanics/line/spots-bosses.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, NEWCOMER, fight, foe, likeOf, looksLike } from "./keys.ts";
 import { evenOf, levelled } from "./level.ts";
@@ -142,10 +141,10 @@ const DOORS = 270;
 const MEN = 5;
 const men = (n: number): Does => ({ call: "unpaid", n, upTo: MEN });
 const WAGON = {
-  doors: move("Shut the Doors", null, block(DOORS), men(3)),
-  // Every plate that is off makes it more (mechanics/line/spots-bosses.ts `GUN`).
-  first: move("Cannon", "gun", hit(3), men(4)),
-  shot: move("Cannon", "gun", hit(3), men(MEN)),
+  // What it hits for is its place's: so much for each trick in her line (mechanics/line/spots-bosses.ts `GUN`).
+  doors: move("Shut the Doors", "gun", block(DOORS), hit(1), men(3)),
+  first: move("Cannon", "gun", hit(1), men(4)),
+  shot: move("Cannon", "gun", hit(1), men(MEN)),
 };
 
 /** The Unbending turn round slowly, and the plate swings with them: a hit as they turn (T5 finding 9 and LN74). */
@@ -220,7 +219,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     cycle: [WAGON.shot],
     traits: [
       { id: "behind_men", name: "Behind the Queue", says: "You can't land on it while a man stands before it. A landing on the men goes on through them into it." },
-      { id: "gun_crew", name: "Gun Crew", says: gunsSay(false), hardSays: gunsSay(true) },
+      { id: "gun_crew", name: "Gun Crew", says: GUNS_SAY },
     ],
   },
   // A tower: it makes no move of its own, and what it does to her is its place's (mechanics/line/spots-bosses.ts).

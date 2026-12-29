@@ -484,10 +484,10 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     for (const at of [0.03, 0.2]) scrape(s, at, 0.09, 2600, 4200, 0.35);
     growl(s, 0.05, 0.34, 330, 0.4);
   }),
-  // Many small feet at once, and a squeak or three among them.
-  "comes.heap": fx(460, -6, (s) => {
+  // Many thin rods at once, and three hollow bodies knocking together among them.
+  "comes.flock": fx(460, -6, (s) => {
     for (let i = 0; i < 14; i++) s.burst({ at: i * 0.028 * s.vary(1, 0.2), dur: 0.018, type: "bandpass", freq: s.vary(3300, 0.25), q: 1.4, attack: 0.0008, peak: 0.35 + 0.03 * i });
-    for (const [at, f] of [[0.07, 3500], [0.21, 4200], [0.33, 3800]] as const) s.tone({ type: "triangle", freq: s.vary(f, 0.05), to: f * 1.25, at, dur: 0.05, attack: 0.004, peak: 0.3 });
+    for (const [at, f] of [[0.07, 560], [0.21, 700], [0.33, 620]] as const) s.modal(at, [{ f: s.vary(f, 0.05), decay: 0.035, amp: 0.55 }, { f: f * 2.4, decay: 0.02, amp: 0.3 }]);
   }),
   // A body dragged flat over the floor: one long swish of cloth, and the flop at its end.
   "comes.rug": fx(460, -7, (s) => {
@@ -1650,7 +1650,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
  * again when a sound here is drawn anew.
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {
-  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "sheet.off": 3, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2, "fry.scream": 3, "fry.band": 1, "fry.coo": 1, "scps.fine": 2,
+  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "sheet.off": 3, "thing.lunge": 5, "comes.paws": 2, "comes.flock": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2, "fry.scream": 3, "fry.band": 1, "fry.coo": 1, "scps.fine": 2,
   "hit.blocked": 6, "block.breaks": 2, "fire.throws": 11, "plan.walks": 2, "plan.lands": 1, "tape.winds": 1,
 };
 

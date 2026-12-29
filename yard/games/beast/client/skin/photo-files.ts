@@ -54,11 +54,19 @@ const ALL = only(import.meta.glob<Readonly<Record<string, Shots>>>("./figures/fi
  * his figure's, and for one of several his number.
  */
 const REASONS = only(import.meta.glob<Readonly<Record<string, Readonly<Record<string, Shots>>>>>("./figures/film/reasons.json", { eager: true, import: "default" })) ?? {};
+/** The first few are called otherwise as figures (names.ts), and the photographs have them by their things' names. */
+const thingOf = (kind: string): string => Object.entries(FIRST_NAMES).find(([, figure]) => figure === kind)?.[0] ?? kind;
 /** His photographs in a fight, by its case, the kind of figure he is and which of several he is (prisoners.ts); null for one who has none. */
 export function shotsOf(fight: string, kind: string, who: number): Shots | null {
-  // The first few are called otherwise as figures (names.ts), and the photographs have them by their things' names.
-  const its = Object.entries(FIRST_NAMES).find(([, figure]) => figure === kind)?.[0] ?? kind, of = (all: Readonly<Record<string, Shots>> | undefined) => all?.[`${its}-${who + 1}`] ?? all?.[its];
+  const its = thingOf(kind), of = (all: Readonly<Record<string, Shots>> | undefined) => all?.[`${its}-${who + 1}`] ?? all?.[its];
   return of(REASONS[fight.replace(/^beast_/, "")]) ?? of(ALL) ?? null;
+}
+
+/** The photographs of those who join it, the first to come first (body/film-figure.ts `Seen.joins`): by its kind and the number each comes as. */
+export function joinersOf(kind: string): readonly Shots[] {
+  const its: Shots[] = [];
+  for (let n = 1, one = ALL[`${thingOf(kind)}+1`]; one !== undefined; one = ALL[`${thingOf(kind)}+${++n}`]) its.push(one);
+  return its;
 }
 
 /** What a fight is drawn with: `first` before it is seen, `then` as somebody strikes or is frightened. `fight`: its case; `stand`: the figures' art keys, as often as each is there. */
@@ -68,10 +76,10 @@ export function photosOf(backdrop: string, fight: string, stand: readonly string
     const kind = kindOf(art), who = nth.get(kind) ?? 0, his = shotsOf(fight, kind, who);
     nth.set(kind, who + 1);
     return his === null ? [] : [his];
-  });
+  }), joiners = [...new Set(stand.map(kindOf))].flatMap(joinersOf);
   const files = (of: (s: Shots) => readonly { readonly file: string }[]): string[] => shots.flatMap(of).flatMap(({ file }) => personPhoto(file)?.url ?? []);
   const first = [...new Set([...(room === null ? [] : [room.url]), ...files((s) => [s.stands, ...(s.stands.behind === undefined ? [] : [{ file: s.stands.behind[0] }])])])];
-  return { first, then: [...new Set(files((s) => [s.strikes, s.frightened, ...(s.more ?? []), ...(s.stands.behind === undefined ? [] : [{ file: s.stands.behind[1] }])]))].filter((url) => !first.includes(url)) };
+  return { first, then: [...new Set([...files((s) => [s.strikes, s.frightened, ...(s.more ?? []), ...(s.stands.behind === undefined ? [] : [{ file: s.stands.behind[1] }])]), ...joiners.flatMap((s) => [s.stands, s.strikes, s.frightened]).flatMap(({ file }) => personPhoto(file)?.url ?? [])])].filter((url) => !first.includes(url)) };
 }
 /** The kind of figure an art key stands for, as the photographs name it: `enemy/beast_a3_ruth` is `ruth`. */
 const kindOf = (art: string): string => art.split("+")[0]!.replace(/^.*beast_/, "").replace(/^a3_ruth$/, "ruth").replace(/^enemy\/villain$/, "a3_gate_one");

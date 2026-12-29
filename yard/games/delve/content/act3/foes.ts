@@ -113,8 +113,12 @@ export const KING = {
    * again (as asked, 2026-12-23), since of the strongest test player's 29 who then came to him he ended none.
    */
   parts: 4,
-  /** The Guard his men give him at each notch, until his turn. */
-  closes: [120, 300],
+  /**
+   * What he strikes back for at each notch (answers.ts). 2026-12-28 (next.md, point 2), in place of the Guard his men gave him there, 120 and
+   * 300, which made him last longer and asked nothing. On 20 packs that had come to a King on Hard, twice each: he ended 12 of 40 and
+   * whoever beat him lost 10; now 8 of 40, and 19.
+   */
+  answers: [4, 15],
   /** One Hall Miner comes when none has empty arms, while fewer than this many stand, unless the kit holds the horn (story 7.4). */
   rankCap: 3,
   /** The Hall Miners standing in front of him as his fight opens. */
@@ -122,14 +126,14 @@ export const KING = {
   /** What he mends at each of his moves, unless the kit holds the menders' bucket. */
   mends: 20,
   /** What he rises each time he calls the rows, from turn five on. */
-  rises: [8, 12],
+  rises: [4, 12],
   /**
    * What his staff's blow gains each time he has set it since the first, and what anything that stands there holds off of
    * it; a wall holds off its health where that is more (2026-12-23, as asked: he takes 16 to 20 off the strongest's
    * runs and ends about one in five to one in four of those that reach him, "by things one can see coming and
    * answer"; "he may give time to set up, then he ramps").
    */
-  deeper: rulesBlow(8, 15),
+  deeper: [2, 12],
   held: 10,
 } as const;
 
@@ -143,8 +147,11 @@ export const KING = {
  * Hard one foot comes down on turn one, for 30, on a marked block"), the turn nobody had been asked about. Over 47 packs that
  * had reached a King on Hard, same starts, 21 health a meeting without it and 24 with it, 11 ended and 13, 26 unhurt and 21;
  * of the 17 that had met this one, 12 and 18.
+ * `falls`: what a piece strikes her for as it falls onto the card that knocked it off (2026-12-28, next.md, point 2). Till then its steps got
+ * twice as hard each turn, and that was all: of 40 meetings of 20 packs on Hard it ended 11, and 23 of the 29 who beat it lost nothing. Now it
+ * ends 9 of 40, and whoever beats it loses 18.
  */
-export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch" | "nears"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: rulesBlow(27, 60), grows: 2, piece: [10, 20], patch: [30, 40], nears: [0, 30], parts: 4 };
+export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch" | "nears" | "falls"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: [36, 60], grows: 1.5, piece: [10, 20], patch: [30, 40], nears: [0, 30], falls: [8, 20], parts: 4 };
 /** What a foot of it strikes for so many turns after its first step. */
 export const stepOf = (hard: boolean, turn: number): number => Math.round(HOUSE.step[hard ? 1 : 0] * HOUSE.grows ** turn);
 /** The moves of the house its rule names. */
@@ -153,14 +160,14 @@ export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", kicks: "Kick" }
  * The King in gold (mechanics/course/foes/kinggold.ts): his number as he comes in, what he hangs on after his first
  * move, how many times as much after each one since, and in how many `parts` his health bar is cut. Regular and Hard. So
  * with nothing taken off it his number on Hard is 8, 24, 52, 101, 187. `answers`: the part of his number he strikes back with at a
- * notch, one in so many.
+ * notch, one in so many, Regular and Hard.
  *
  * 2026-12-28 (next.md, point 2: the last boss cost nothing). Until then it grew threefold each time on Hard (8, 24, 72, 216) and
  * twofold on Regular, and that clock was all he had. Twenty packs that had come to a King on Hard, twice each: he ended 12 of 40, 17
  * of the 28 who beat him lost nothing, and after the sixth turn 1 of 12 beat him. As it is now he ends 9 of 40, and whoever beats him
  * loses 22 health, on the third turn as on the sixth. With his whole number for an answer, those done by the fourth turn paid 38.
  */
-export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number; readonly answers: number } = { hp: [1200, 2000], starts: [5, 8], each: [5, 16], grows: [1.5, 1.75], parts: 8, answers: 2 };
+export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows" | "answers"]: readonly [number, number] } & { readonly parts: number } = { hp: [1200, 2000], starts: [5, 8], each: [5, 16], grows: [1.5, 1.75], answers: [4, 2], parts: 8 };
 
 const CALL_THE_ROWS = "Call the Rows";
 /** His one move of two unlike hits: the first of them reaches past her walls. */
@@ -258,9 +265,9 @@ const FOES = {
     // Rise of 5 and of 4 on turns one and two, the decks that deal 200 to 500 a turn fell to 56 and 66 on turns three and four.
     opener: [move(CALL_THE_ROWS, null), STANDS_IN_THE_DARK],
     moves: [
-      move("Blow", "fist", batter([13, 19], 2)),
-      move(GREAT_BLOW, "reach", reach([19, 20]), hit([19, 28])),
-      move(CALL_THE_ROWS, "fist", hit([12, 17], 2), rise(KING.rises)),
+      move("Blow", "fist", batter([11, 19], 2)),
+      move(GREAT_BLOW, "reach", reach([16, 20]), hit([16, 28])),
+      move(CALL_THE_ROWS, "fist", hit([10, 17], 2), rise(KING.rises)),
     ],
     // In his order until 2026-12-22: a fight saved then may be on it.
     asides: [STANDS_IN_THE_DARK],

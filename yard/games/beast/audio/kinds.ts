@@ -8,7 +8,7 @@ import type { Synth } from "../../../packages/client/tools/audio/synth.ts";
 import type { BodyKind } from "../client/skin/foe-bodies.ts";
 import { PREFIX } from "../content/keys.ts";
 
-export const KIND_LANDS = ["lands.paws", "lands.heap", "lands.stone", "lands.person", "lands.flame", "lands.drops"] as const;
+export const KIND_LANDS = ["lands.paws", "lands.flock", "lands.stone", "lands.person", "lands.flame", "lands.drops"] as const;
 export type LandsSound = (typeof KIND_LANDS)[number];
 
 /**
@@ -16,15 +16,15 @@ export type LandsSound = (typeof KIND_LANDS)[number];
  * softer: he is walked in on, not attacked (2026-12-23, as asked: "eyes shut, one tells who came"). Each is as long as a
  * walk in from the room's edge, about 0.6 s, and ends as it stands.
  */
-export const KIND_ENTERS = ["enters.paws", "enters.heap", "enters.stone", "enters.person"] as const;
+export const KIND_ENTERS = ["enters.paws", "enters.flock", "enters.stone", "enters.person"] as const;
 export type EntersSound = (typeof KIND_ENTERS)[number];
 
 export const ENTERS_SOUND: Readonly<Partial<Record<BodyKind, EntersSound>>> = {
-  paws: "enters.paws", heap: "enters.heap", stone: "enters.stone", trained: "enters.person",
+  paws: "enters.paws", flock: "enters.flock", stone: "enters.stone", trained: "enters.person",
 };
 
 export const LANDS_SOUND: Readonly<Partial<Record<BodyKind, LandsSound>>> = {
-  paws: "lands.paws", heap: "lands.heap", stone: "lands.stone", trained: "lands.person",
+  paws: "lands.paws", flock: "lands.flock", stone: "lands.stone", trained: "lands.person",
 };
 
 /** And who throws something at him, by its enemy id: it lands as what it is, and not as whoever threw it (2026-12-26). */
@@ -44,10 +44,10 @@ export const ENTERS_PATCHES: { readonly [K in EntersSound]: Patch } = {
     for (let i = 0; i < 10; i++) s.burst({ at: Math.floor(i / 2) * 0.13 + (i % 2) * 0.05, dur: 0.012, type: "highpass", freq: s.vary(2900, 0.12), attack: 0.0004, peak: 0.7 - 0.03 * i });
     s.burst({ at: 0.57, dur: 0.06, type: "bandpass", freq: 3600, to: 2600, q: 3, attack: 0.004, peak: 0.4 });
   }),
-  // Many small feet, fewer and fewer, and one squeak once they are all there.
-  "enters.heap": on(700, -10.5, (s) => {
+  // Thin steel rods on concrete, many and then fewer, and one hollow body knocking on the next as they stand. They have no voice.
+  "enters.flock": on(700, -7.5, (s) => {
     for (let i = 0; i < 20; i++) s.burst({ at: 0.56 * (i / 20) ** 1.25 + s.between(0, 0.012), dur: 0.018, type: "bandpass", freq: s.vary(3000, 0.25), q: 1.6, attack: 0.0008, peak: 0.6 - 0.012 * i });
-    s.tone({ type: "triangle", freq: s.vary(3500, 0.05), to: 4300, at: 0.6, dur: 0.06, attack: 0.006, peak: 0.4 });
+    for (const [at, f] of [[0.58, 640], [0.64, 520]] as const) s.modal(at, [{ f: s.vary(f, 0.05), decay: 0.035, amp: 0.7 }, { f: f * 2.4, decay: 0.02, amp: 0.35 }]);
   }),
   // Stone over stone, and it stands.
   "enters.stone": on(740, -7, (s) => {
@@ -67,10 +67,10 @@ export const LANDS_PATCHES: { readonly [K in LandsSound]: Patch } = {
   "lands.paws": on(240, -13, (s) => {
     for (let i = 0; i < 4; i++) s.burst({ at: i * 0.028, dur: 0.12, type: "bandpass", freq: s.vary(3400 + i * 350, 0.05), to: 1900, q: 3.5, attack: 0.002, peak: 0.9 - i * 0.12 });
   }),
-  // A crowd of small ones: nips all over him, and one squeak.
-  "lands.heap": on(300, -11, (s) => {
+  // Hard beaks: nips all over him, and one hollow knock.
+  "lands.flock": on(300, -11, (s) => {
     for (let i = 0; i < 9; i++) s.burst({ at: i * 0.026 + s.between(0, 0.012), dur: 0.01, type: "bandpass", freq: s.vary(4300, 0.2), q: 2.5, attack: 0.0005, peak: 0.9 - i * 0.06 });
-    s.tone({ type: "triangle", freq: s.vary(3300, 0.05), to: 4300, at: 0.15, dur: 0.07, attack: 0.004, peak: 0.45 });
+    s.modal(0.16, [{ f: s.vary(600, 0.05), decay: 0.04, amp: 0.7 }, { f: 1450, decay: 0.02, amp: 0.35 }]);
   }),
   // Stone: a crack, and the crumbs of it run down.
   "lands.stone": on(460, -8, (s) => {

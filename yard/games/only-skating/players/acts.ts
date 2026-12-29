@@ -179,7 +179,7 @@ function partRow(key: PartKey): PoolRow {
   const four = OF_PART[key]?.[0] ?? FOUR.filter((f) => fx.some((c) => c.do.some((d) => OF_ACT[d.act] === f)));
   for (const f of four) does[f] = words;
   const at = p.from;
-  const fightAt = at === undefined || typeof at === "string" ? null : "trick" in at ? at.trick : at.fight;
+  const fightAt = at === undefined || typeof at === "string" ? null : "trick" in at ? at.trick : [at.fight].flat()[0]!;
   const anywhere = p.found === true || (typeof at === "object" && "too" in at);
   const first = anywhere || fightAt === null ? 1 : (FIGHTS[fightAt]?.act ?? 1);
   const where = at === "run" ? "the first stash" : at === "shop" ? "a shop" : at === "road" ? "the undercity" : fightAt !== null ? ("trick" in (at as object) ? "a spot's trick" : p.rarity === "boss" ? "its boss" : "one hard fight's own") : p.rarity === "boss" ? "a boss" : "any shop or hard fight", seldom = p.found === true ? ", seldom a hard fight" : typeof at === "object" && "too" in at ? ", or any shop or hard fight" : "";
