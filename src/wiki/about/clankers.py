@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 
+from src.cards.clankers.CLAN.data.mirth import DRONE
 from src.engine import clankers_core as C
 from src.engine.clankers_core import ARMOUR, CHASSIS, CORE, MACHINE, PARTS, PROGRAM, WEAPON, Card
 from src.wiki.about import Row, listed, of
@@ -50,7 +51,9 @@ def _use(card: Card) -> Row:
         if card.on.get("shuts"):
             words, where = "Weld it on a robot of theirs that has a free mount. While it is outermost, that robot cannot attack or block.", ""
         elif card.drone:
-            words, where = words.removesuffix("Drone: a part that can stand alone for 1 more, and climb on and off a robot once a turn.").strip(), "It is a drone. On a robot it is a part like any other. Built alone it costs 1 more, may attack at once, and can climb onto a robot later."
+            words, where = words.removesuffix(DRONE).strip(), "It is a drone. On a robot it is a part like any other. Built alone it costs 1 more, may attack at once, and can climb onto a robot later."
+        elif "waits" in card.on:
+            where = f"It goes on any robot of yours with room for it, and its {card.power} power counts at once."
         elif name == "Vault Bracer":
             words, room, where = "It takes no mount, so it fits on a robot that is full.", "", "It works at once."
         return (name, f"What does {name} do, and where does it go?", " ".join(filter(None, (words, room, where))), *also, f"why cant i weld {name}", f"{name} wont go on", f"how many mounts does {name} take", f"where do i put {name}")
@@ -151,6 +154,7 @@ RULES: tuple[Row, ...] = (
     ("Recursive Sentinel", "Does a program that runs twice count twice?", "No. [Recursive Sentinel] does what it says a second time, but it is one program: the next costs 1 less, [Subroutine Core] gets 2 power once, and [Containment Scribe] takes 2 once.", *on("Recursive Sentinel", ("Big Swing", "Scrap Salvo", "Subroutine Core", "Containment Scribe", "Subroutine Cascade", "Heuristic Loop", "Loop Engine")), "runs twice"),
     ("Endurance Frame", "Which programs count for Endurance Frame?", "Every one you ran from your hand in the whole match. Those that [Loop Engine] runs again do not count.", "endurance frame price", "how does endurance frame get cheaper", *on("Endurance Frame", ("Loop Engine", "Recursive Sentinel"))),
     ("Subroutine Core", "Do programs after the attack help Subroutine Core?", "No. The 2 power hold until the end of the turn, so run your programs before you attack.", "subroutine core after the attack", "subroutine core how long", "when do i run programs with subroutine core"),
+    ("Subroutine Core", "Why do my programs do nothing for the robot I just built?", "What grows with your programs begins the turn after it came: [Subroutine Core] and [Containment Scribe] after you built them, [Heuristic Lance] after you welded it on. So they stand there for one turn of theirs first.", "why does my new subroutine core get no power", "subroutine core built this turn", "containment scribe built this turn", "heuristic lance welded this turn", "new core does not get stronger", *on("Subroutine Core", ("Containment Scribe", "Heuristic Lance"))),
     ("Logic Lance", "What stops Logic Lance?", "Parts do not, it hits the chassis. [Containment Lining] still makes the hit 2 smaller and [Logic Buffer] swallows the first hit of a turn. Otherwise block with a robot whose chassis has much body, such as [Bastion Frame].", "what stops the lance that goes through armor", "logic lance how do i stop it",
      *on("Logic Lance", ("Containment Lining", "Logic Buffer", "Bunker Cradle", "Bastion Frame", "Tungsten Carapace", "Reactive Shielding"))),
     ("Logic Lance", "Does Logic Lance work with Scrap Salvo or Mortar Lieutenant?", "No, only when its robot fights another one in an attack or a block. A shot from home and a program hit the outermost part first.", *on("Logic Lance", ("Mortar Lieutenant", "Scrap Salvo", "Big Swing"))),
@@ -323,14 +327,14 @@ WHEN = {
     "Reactor Shell": "Late, on your strongest robot: for 3 compute it is ready again and you may attack a second time in the turn.",
     "Heuristic Sentry": "In any early turn: it draws a card as you build it, and blocks.",
     "Maintenance Frame": "In your first turns, to block: the first program you run each turn repairs it completely.",
-    "Subroutine Core": "In your first or second turn. Then attack with it in the turn in which you run two or three programs: each gives it 2 more power.",
-    "Containment Scribe": "Early, before the programs: each one you run takes 2 from their workshop. Leave it at home, for it has only 1 power.",
+    "Subroutine Core": "In your first or second turn, for it begins to count the turn after. Then attack with it in the turn in which you run two or three programs: each gives it 2 more power.",
+    "Containment Scribe": "Early, a turn before the programs: each one you run takes 2 from their workshop. Leave it at home, for it has only 1 power.",
     "Loop Engine": "Before the turn in which you run several programs: it runs one of the old ones again, and that gets cheaper with each program too.",
     "Recursive Sentinel": "In the middle of the match. Then begin each turn with your strongest program, for only the first one runs twice.",
     "Endurance Frame": "Late: it costs 1 less for each program you have run in the match. In the first hand put it back.",
     "Decoder Spike": "Early, on any robot: the first program you run in each turn draws you a card.",
     "Logic Lance": "Against a robot that hides behind much armour: it hits the chassis past every part, and a robot whose chassis breaks is gone.",
-    "Heuristic Lance": "Early, before your programs: each one makes it 1 stronger for good.",
+    "Heuristic Lance": "Early, a turn before your programs: each one makes it 1 stronger for good.",
     "Cipher Rotor": "On a robot that will break parts off theirs: they come into your hand. Weld something over it, for if it is knocked off in the same fight it does nothing.",
     "Soft-Cycle Ridge": "Over a gun that you want to keep: when it is knocked off you draw a card.",
     "Logic Buffer": "On your best robot, against one large attack in a turn: the first hit does nothing. Against many small robots it helps little.",

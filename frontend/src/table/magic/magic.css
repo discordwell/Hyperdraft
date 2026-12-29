@@ -324,9 +324,9 @@
 .mx-seen .t-button { width: 100%; min-height: 44px; font-size: 18px; background: #ece7da; color: var(--mx-ink); } .mx-ends:has(.mx-seen) > .mx-answers { width: 100%; } .mx-ends:has(.mx-seen) > .mx-answers .t-button { flex: 1; }
 .t-choice-one .mx-face { width: 158px; } @media (min-width: 701px) and (max-height: 500px) { .t-choice-one .mx-face { width: 126px; } } /* with the word that comes up under it, it is no taller than its row */
 .t-table:has(.t-asked > .t-choice) .mx-asked:not(:has(.mx-answers)) { visibility: hidden; } /* the window says it */
-.mx-new-hand { display: grid; } .mx-new-hand small { font-weight: 500; font-size: 13px; }
+.mx-new-hand { display: inline-flex; align-items: center; gap: .5em; } :is(.mx-new-hand, .mx-opens) small { display: inline-flex; align-items: center; gap: .2em; font-weight: 800; font-size: .86em; } .mx-one-card { height: 1em; } .mx-one-card rect { fill: #a8263f; stroke: #fffdf6; stroke-width: 2; }
 /* Before the first turn: who begins stands written on your half of the cloth; the hand is kept, or given back, by the buttons at its side. */
-.mx-opens { left: 0; right: 0; top: calc(var(--far) + 1.5 * var(--row) + var(--mid)); z-index: 3; padding: 0 24px; translate: 0 -50%; text-align: center; text-wrap: balance; font: 700 clamp(19px, 2.1cqw, 34px)/1.2 var(--t-font); pointer-events: none; animation: mx-opens .5s ease-out both; }
+.mx-opens { left: 0; right: 0; top: calc(var(--far) + 1.5 * var(--row) + var(--mid)); z-index: 3; padding: 0 24px; translate: 0 -50%; text-align: center; text-wrap: balance; font: 700 clamp(19px, 2.1cqw, 34px)/1.2 var(--t-font); pointer-events: none !important; animation: mx-opens .5s ease-out both; }
 @keyframes mx-opens { from { opacity: 0; } }
 .mx-beside > :has(.mx-new-hand) { flex-basis: 100%; padding: 7px 10px; font-size: 17px; white-space: normal; }
 .mx-asked[data-kind=mulligan] { padding: 14px 20px; } .mx-asked[data-kind=mulligan] .mx-answers { margin: 0; } .mx-asked[data-kind=mulligan] .t-button { min-height: 54px; font-size: 19px; }
@@ -382,8 +382,10 @@
 /* ---- the end: what the loser had goes over the edge of the table, card by card, and their window is shut */
 .mx[data-lost=foe] .mx-row[data-who=foe] .mx-unit-in, .mx[data-lost=you] .mx-row[data-who=you] .mx-unit-in { animation: mx-lost .72s calc(.22s + var(--at, 0) * 75ms) cubic-bezier(.4, 0, .9, .7) both; }
 .mx[data-lost=foe] .mx-row[data-who=foe] { --way: -1; } .mx[data-lost=you] .mx-row[data-who=you] { --way: 1; }
+.mx-great-die { position: absolute !important; z-index: 2; margin: 0; } .mx-great-die > b { font-size: calc(37px * var(--k)) !important; -webkit-text-stroke-width: calc(5px * var(--k)) !important; }
 /* It stays dark round them, a little less so: one sees them fall. Their hand goes dark as a whole (each card has a height of its own, and the veil lay between them). */
 .mx[data-last] .t-hand.mx-hand { z-index: 2; } .mx[data-lost] .mx-veil { opacity: .74; transition: opacity .4s; } .mx[data-lost] :is(.mx-lanes .mx-unit, .mx-lanes .mx-through, .mx-buttons) { filter: brightness(.5) saturate(.6); }
+.mx[data-lost] :is(.mx-asked, .mx-stack) { opacity: 0; transition: opacity .2s; } /* what was asked or waited in that fight is over with it */
 .mx-row > :nth-child(2) { --at: 1; } .mx-row > :nth-child(3) { --at: 2; } .mx-row > :nth-child(4) { --at: 3; } .mx-row > :nth-child(5) { --at: 4; } .mx-row > :nth-child(n+6) { --at: 5; }
 @keyframes mx-lost { 22% { transform: translateY(calc(var(--way) * -12px)) rotate(-3deg) scale(1.05); } 100% { transform: translateY(calc(var(--way) * 46vh)) rotate(calc(17deg - var(--at, 0) * 9deg)); } }
 @media (prefers-reduced-motion: reduce) { .mx[data-lost] .mx-unit-in, .mx-unit[data-doom] > * { animation: none !important; } }

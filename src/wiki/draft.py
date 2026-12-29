@@ -168,7 +168,7 @@ MANUAL = (
         ("What if a spell’s target is gone when it happens?", "Then nothing happens. The spell is spent."),
         ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),
         ("Why did I draw a card without being asked, when its text says “you may”?",
-         "Drawing is never worse than not drawing while your deck lasts, so it is simply done. With {ENOUGH} cards or fewer left in your deck you are asked.",
+         "Drawing is never worse than not drawing while your deck lasts, so it is simply done. With {ENOUGH} cards or fewer left in your deck you are asked, and always when you would have to discard a card for it.",
          "drew a card without asking", "smuggler's copter drew by itself", "you may draw a card but i was not asked"),
         ("Do they get to answer a land?", "No. Laying a land and tapping for mana happen at once."),
         ("What does it mean to counter a spell?", "It does not happen, and goes to the graveyard. A creature that was countered never came."),

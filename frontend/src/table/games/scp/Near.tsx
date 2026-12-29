@@ -6,7 +6,7 @@ import { Doom } from './Doom';
 import { Face } from './Face';
 import { Sign } from './marks';
 import { Offers, offers } from './Offers';
-import { box, rowOf, unit, type Rect, type Row, type Site } from './plan';
+import { box, rowOf, sideways, unit, type Rect, type Row, type Site } from './plan';
 import { SAYS, span } from './words';
 import { moveAt, type Scp } from './types';
 import { useCarry } from './useCarry';
@@ -82,8 +82,9 @@ function Deck({ at }: { at: Rect }) {
 }
 
 function Gone({ at }: { at: Rect }) {
-  const { board } = usePlay<Scp>(), n = board.you.graveyard.length;
-  return <div className="scp-own-pile" style={box(at)} data-say={SAYS.gone('Your', n)}><Pile of="you.graveyard" label="Your thrown-away cards"><span className="scp-bare" data-own-touch="" data-say={SAYS.gone('Your', n)}><Sign is="gone" />{n}{n > 0 && <Painting className="scp-none" art={null} width={10} />}</span></Pile></div>;
+  const { board, table, hold, aimed } = usePlay<Scp>(), n = board.you.graveyard.length, id = hold?.source;
+  const job = !!id && board.cards[id]?.kind === 'job' && table.moves.some((m) => m.source === id && m.kind === 'play' && m.placement === null && !m.targets.length && m.why_not === null); // where a job goes once it is done
+  return <div className="scp-own-pile" data-awaits={job ? (aimed?.source === id && aimed?.kind === 'play' ? 'now' : '') : undefined} style={box(at)} data-say={SAYS.gone('Your', n)}><Pile of="you.graveyard" label="Your thrown-away cards"><span className="scp-bare" data-own-touch="" data-say={SAYS.gone('Your', n)}><Sign is="gone" />{n}{n > 0 && <Painting className="scp-none" art={null} width={10} />}</span></Pile></div>;
 }
 
 /** On a card a finger has lifted, when it needs no target: only the cells are lit, and there it would be laid as a lie. */
@@ -133,7 +134,7 @@ export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: n
           </div>
         )}
       </div>
-      <div className="scp-hand" data-low={asked ? '' : undefined} style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={!board.cards[c.id]?.door && (board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /><Fated id={c.id} /></>}</Hand></div>
+      <div className="scp-hand" data-low={asked ? '' : undefined} data-rests={sideways(s) && !table.yours && !table.busy ? '' : undefined} style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={!board.cards[c.id]?.door && (board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /><Fated id={c.id} /></>}</Hand></div>
       {burnedOut && <div className="scp-hand scp-no-hand" style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Doom n={1} still /></div>}
       <Offers s={s} row={row} />
     </div>

@@ -18,6 +18,8 @@ Dusclops and Dusknoir Knock themselves Out to put 5 or 13 damage counters anywhe
 
 Chi-Yu can hold the front while Charmander wait: it gives one Prize card, attacks for one Energy, and ends the other side's Stadium for this turn and their next.
 
+Radiant Charizard is worth one Prize card and does 250. It needs five Energy at first and one less for each Prize card the other side has taken, so it comes when you are behind. After its attack it rests a turn.
+
 ## Traps
 
 Using Dusclops or Dusknoir while the other side needs one Prize card loses the match.
@@ -36,7 +38,7 @@ Iron Thorns ex in front of you switches off Infernal Reign, and in most matches 
 
 ## Against Gardevoir
 
-Burning Darkness hits Gardevoir ex and most of its friends for double. It does nothing to Mimikyu: that is what Dusknoir is for. With its Ability used you win about eight matches in ten, without it four.
+Burning Darkness hits Gardevoir ex and most of its friends for double. It does nothing to Mimikyu, for that takes no damage from a Pokémon ex: that is what Radiant Charizard and Dusknoir are for. Lay your spare Fire Energy on Radiant Charizard early, one Combustion Blast ends the wall.
 
 ## Against Dragapult
 

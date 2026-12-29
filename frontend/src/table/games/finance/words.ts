@@ -32,6 +32,7 @@ const VERBS: [RegExp, string][] = [
   [/^Keep this hand/, 'keeps the hand'], [/^Keep /, 'keeps '], [/^Swap (\d+) and begin/, 'swaps $1'], [/^Swap /, 'swaps '], [/^Looks /, 'looks '],
 ];
 export function tell(step: Step): string {
+  if (step.kind === 'done' && step.by === 'foe' && /^Block/.test(step.label)) return ''; // each of their blocks has had a line of its own (2026-12-29)
   const verb = VERBS.find(([from]) => from.test(step.label));
   return verb ? step.label.replace(verb[0], verb[1]) : step.label;
 }

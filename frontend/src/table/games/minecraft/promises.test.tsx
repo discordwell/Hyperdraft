@@ -96,6 +96,45 @@ it('a worker who cannot mine in the dark is told so at the pile, and the pile pr
   expect(sent).toEqual([]);
 });
 
+// 29: a mob held over a lane was a card made of glass, and nobody stood where it would come: its ghost had been left out since there is this board.
+it('a mob held over a lane is seen standing there, with the numbers it will have', async () => {
+  const before = stand({ hand: ['z'] }), after = stand({ hills: ['z'] }, {}, { z: { attack: 4, health: 5, max_health: 5 } }), sent = show({ ...page, steps: dealt(before), moves: [...page.moves, move('z-lane1', { kind: 'play', source: 'z', placement: 'lane1' })] }, after);
+  await waitFor(() => expect(thing('z')?.dataset.can).toBe('use'));
+  click(thing('z'), 600, 10, 'touch');
+  await new Promise((done) => { setTimeout(done, 450); });
+  click(document.querySelector('[data-place=lane1]')!, 210, 10, 'touch');
+  await waitFor(() => expect(all('.mc-body[data-ghost]').map((e) => [e.dataset.thing, e.textContent])).toEqual([['z', '45']]));
+  expect(sent).toEqual([]);
+});
+
+// 29: the page showed what the Panda would dig, and the button beside it stayed "Put back"; and a tap on its rock took up the player who stood before it.
+it('a worker who is shown to dig has "Mine" on the button, and you let the press through to the rock behind you', async () => {
+  const lit = stand({ hills: ['g'] }, {}, { g: { name: "Steve's Helper", kind: 'folk', keywords: ['Worker'] } }), board: McBoard = { ...lit, you: { ...lit.you, stands: 'hills' } };
+  const sent = show({ ...page, steps: dealt(board), moves: [...page.moves, move('g-work', { kind: 'work', source: 'g', placement: 'ground1', label: 'Helper mines the hills: 1 wood, 2 stone' }), move('g-base1', { kind: 'strike', source: 'g', placement: 'base1' })] }, board);
+  await waitFor(() => expect(thing('g')?.dataset.can).toBe('use'));
+  expect(thing('p1').dataset.lets).toBeUndefined();
+  click(thing('g'), 600, 10, 'touch');
+  await waitFor(() => expect(thing('p1').dataset.lets).toBe(''));
+  click(document.querySelector('[data-place=pile1]')!, 210, 10, 'touch');
+  await waitFor(() => expect(document.querySelector('.t-controls .t-end')!.textContent).toBe('Mine'));
+  expect(sent).toEqual([]);
+});
+
+// 29: with one free square the touch that shows a card where there are several had played it, and the next one, meant for "Play", was "End turn": a whole turn was lost.
+it.each([['one free square', ['sq0']], ['several', ['sq0', 'sq8']]])('a finger is shown a card on its square first and plays it with the second touch, with %s', async (_, free) => {
+  const board = stand({ hand: ['w'] }, {}, { w: { name: 'Chest', kind: 'building' } }), finger = (el: Element, x: number) => click(el, x, 10, 'touch'), square = () => document.querySelector('[data-place=sq0]')!;
+  const sent = show({ ...page, steps: dealt(board), moves: [...page.moves, ...free.map((to) => move(`w-${to}`, { kind: 'play', source: 'w', placement: to }))] }, board);
+  await waitFor(() => expect(thing('w')?.dataset.can).toBe('use'));
+  const rests = () => new Promise((done) => { setTimeout(done, 450); });
+  finger(thing('w'), 600);
+  await rests();
+  finger(square(), 40);
+  await rests();
+  expect(sent).toEqual([]);
+  finger(square(), 40);
+  await waitFor(() => expect(sent).toEqual(['w-sq0']));
+});
+
 // 23: whoever had struck last was gone from the last page, or stood there twice.
 it('who struck last comes out of where it stood to the last page, once', async () => {
   const board = { ...stand({ hills: ['g', 'w'] }), foe: { ...world.foe, health: 0, bed: null } }, [first] = dealt(board);
@@ -103,6 +142,19 @@ it('who struck last comes out of where it stood to the last page, once', async (
   await waitFor(() => expect(all('.mc-end')).toHaveLength(1), { timeout: 3000 });
   expect([all('.mc-body[data-out]').map((e) => e.dataset.thing), all('.mc-end img')]).toEqual([['g'], []]);
 });
+
+// 29: "Look back" showed the last table as close as at the last blow: a side of it out of the window, the front lane under the cards.
+it('who looks back from the last page sees the table as large as it was played on', async () => {
+  await open(world);
+  const beats = [{ is: 'hit', side: 'you', lane: 1, target: 'you', n: 1 }, { is: 'player', side: 'foe', n: 1, left: 0 }], board = { ...world, foe: { ...world.foe, health: 0, bed: null } }, close = () => document.querySelector('.mc')!.hasAttribute('data-last');
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ ...page, last: 1, turn: null, ask: null, moves: [], over: { won: true, cause: 'health', turns: 1 }, steps: [{ ...page.steps[0], n: 1, by: 'you', kind: 'hit', source: 'p1', label: 'You strike', board, beats }] })));
+  fireEvent.click(document.querySelector('.t-end')!);
+  await waitFor(() => expect(close()).toBe(true), { timeout: 6000 });
+  const back = await screen.findByText('Look back', {}, { timeout: 6000 });
+  await new Promise((r) => setTimeout(r, 900)); // who still presses "Next" does not leave by it
+  fireEvent.click(back);
+  await waitFor(() => expect([all('.mc-end').length, close()]).toEqual([0, false]));
+}, 20000);
 
 // 24: two struck one after another, the second "−1" lay on the first, and one blow was read where there were two.
 it('of two blows on a player the second number takes the place of the first', async () => {
@@ -172,6 +224,15 @@ it('the wiki draws every sign of the table, and leaves the words of a sentence',
 it('the mobs of a lane keep their places when one of them has struck', () => {
   const row = (...tired: string[]) => rowOf(stand({ hills: ['a', 'b', 'c'] }, {}, Object.fromEntries(tired.map((id) => [id, { tired: true }]))), placesOf(1728, 894), 'you', 1).mobs;
   expect([row('b'), row('c', 'a')]).toEqual([row(), row()]);
+});
+
+// 29: you came out to strike beside them, everybody in the lane moved over, and the next press fell on somebody else.
+it.each([['a desk', 1728, 894], ['a phone on its side', 844, 350], ['a phone', 390, 804]])('on %s the mobs of a lane keep their places, and their numbers theirs, when their player comes out to them', (_, w, h) => {
+  const places = placesOf(w, h), rows = (at: string, ...hills: string[]) => {
+    const board = stand({ hills }, { hills }, Object.fromEntries(hills.map((id) => [id, { side: undefined }])));
+    return (['you', 'foe'] as const).map((who) => rowOf({ ...board, you: { ...board.you, stands: at }, foe: { ...board.foe, stands: at } }, places, who, 1)).map(({ mobs, room }) => ({ mobs, room }));
+  };
+  for (const hills of [['a'], ['a', 'b'], ['a', 'b', 'c'], ['a', 'b', 'c', 'd']]) expect(rows('hills', ...hills), hills.join()).toEqual(rows('home', ...hills));
 });
 
 // 24: four of each in one lane were ten numbers in a row, and nothing said whose they were.

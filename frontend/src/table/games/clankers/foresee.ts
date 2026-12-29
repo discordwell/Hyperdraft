@@ -42,7 +42,8 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
     for (const id of robotsOf(board)) {
       const was = board.cards[id] as Robot, is = then.cards[id] as Robot | undefined;
       if (!still.has(id) || !is || isUnsure(is)) {
-        if (!is && preview!.fate(id)?.kind === 'dies') { // one that climbs onto another is still a card: its part
+        // One that climbs onto another is still a card, its part; and so is a drone that breaks where it stood alone, but it lies in the yard.
+        if ((then.yard.includes(id) && !board.yard.includes(id)) || (!is && preview!.fate(id)?.kind === 'dies')) {
           body.set(id, 0);
           was.parts.forEach((p) => lost.add(p));
         }

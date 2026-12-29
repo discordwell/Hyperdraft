@@ -10,14 +10,14 @@ import { fetchAll, picture, sprite } from './art';
 import { Acts, Blows, Dues, Joins, Numbers, Losses, Throws } from './Blows';
 import { bangsOf, letGo, takenAt } from './blow';
 import { Face } from './Face';
-import { Grave, Hand, Opening } from './Hand';
+import { Fresh, Grave, Hand, Opening } from './Hand';
 import { Homeward } from './Homeward';
 import { Breath } from './Breath';
 import { Crash } from './Crash';
 import { halfWay, layoutOf, seated, street, type Box, type Led, type Seats, type Spot } from './layout';
 import { Bell, Coins, Crowd, Ending, Light, useStruck } from './Life';
 import { attackSays, billSays, stoppable } from './says';
-import { Doom, Slip, TapAgain, minus } from './signs';
+import { Doom, Fitted, Slip, TapAgain, minus } from './signs';
 import { Air, Sky, type Burst, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand, Weathered } from './Street';
 import { useStroke } from './Stroke';
@@ -158,6 +158,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const [rung, ring] = useState(0);
   const [charged, charge] = useState(-1); // on the board with this number Attack was pressed
   const wasOver = useRef(!!table.over);
+  useEffect(() => { if (table.over && table.lookingBack) wasOver.current = true; }, [table.over, table.lookingBack]); // it falls once
   const rows = WHO.map((who) => ({ who, zone: play.zone(`${who}.floor`).filter((c) => !out || !stood.current.size || stood.current.has(c.id)) })); // nobody comes after the last blow
   const blocks = blocksIn(board.attack, coming), fights = Object.keys(blocks).length > 0;
   const floors = ([foe, you]: typeof rows) => ({ foe: foe.zone.map(({ id, ghost }) => ({ id, ghost, card: drawn(play.card(id)) })), you: you.zone.map(({ id, ghost }) => ({ id, ghost, card: drawn(play.card(id)) })) });
@@ -272,7 +273,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Light lay={lay} on={theirs ? 'foe' : 'you'} />
       {won !== true && <Air rate={rate} />}
       {!table.lookingBack && (loses || won !== null) && <i className="fi-eye" aria-hidden />}
-      <Sky burst={burst} stood={stood} party={won === true} />
+      <Sky burst={burst} stood={stood} party={won === true && !table.lookingBack} />
       <Tape />
       {WHO.map((who) => {
         const { x, y, w, h } = reach(who);
@@ -286,13 +287,14 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Lines pairs={aims} under />
       <Lines pairs={pairs} />
       {rows.map(({ zone, who }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={places.get(c.id)!} lay={lay} stood={stood} goes={going.get(c.id)} z={places.get(c.id)!.fights ? 13 : (who === 'you' ? 12 : 4) + (i % 2)} />))}
-      {lit && <span className="fi-half-word" data-on={play.aim === PLACES[lit] ? '' : undefined} style={{ top: half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}<TapAgain at={PLACES[lit]} /></span>}
+      {lit && <span className="fi-half-word" data-on={play.aim === PLACES[lit] ? '' : undefined} style={{ top: half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? <Fitted name="pin" /> : <svg viewBox="0 0 24 24" aria-hidden><path d="M12 4v13M5.500 11.500L12 18l6.500-6.500" /></svg>}<span className="fi-unseen">{lit === 'foe' ? 'Attack' : 'Call back'}</span><TapAgain at={PLACES[lit]} /></span>}
       <HowToBlock />
       <div className="fi-ledge" />
       <Till pumping={!!air} />
       {!deal && <Grave />}
       {!deal && <Hand deals={begins && first} />}
       {deal && <Opening />}
+      <Fresh />
       {deal && opens && <i className="fi-first-bell" style={{ backgroundImage: `url(${picture('bell.0')})` }} onAnimationEnd={() => opening(false)} aria-hidden />}
       <div className="fi-controls" data-end={lifted ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined} onClick={press}>
         <Controls />

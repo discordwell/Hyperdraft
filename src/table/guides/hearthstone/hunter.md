@@ -27,4 +27,4 @@ As a first burn one trap is as good as another.
 
 - A sprung trap is only a stone. Do not play The Old Tracker before at least two have sprung.
 - Four or more traps in the first hearth leave you with nothing on the table.
-- Count Arrow into the last blow: 2 damage no Taunt stops.
+- Count Arrow into the last blow: 2 damage no Taunt stops. Until then a card for the same mana does more: Arrow every turn loses matches.

@@ -36,7 +36,7 @@ export function turnsOf(steps: readonly Step<DepthsBoard>[]): Turn[] {
   return turns;
 }
 
-const W = 560, H = 78, TOP = 9, FOOT = 8, END = 54;
+const W = 560, H = 78, TOP = 9, FOOT = 8, END = 92;
 /** So far apart, in hundredths of the height, two figures are read as two. */
 const APART = 40;
 

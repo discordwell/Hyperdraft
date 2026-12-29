@@ -442,6 +442,7 @@ attack("Zapdos", "Thunderbolt", run=then_do(shed_everything))
 attack("Iron Thorns ex", "Volt Cyclone", run=then_do(volt_cyclone))
 attack("Dragapult ex", "Phantom Dive", run=dive, spread=6)
 attack("Bloodmoon Ursaluna ex", "Blood Moon", run=then_do(rest))
+attack("Radiant Charizard", "Combustion Blast", run=then_do(rest))
 attack("Applin", "Tumbling Attack", run=shoot, amount=lambda g, me, m: 10, most=lambda g, me, m: 30, flips=True)
 attack("Dipplin", "Do the Wave", amount=lambda g, me, m: 20 * len(g.seats[me].bench))
 attack("Rillaboom", "Drum Beating", run=then_do(drum))
@@ -649,6 +650,7 @@ ability("Adrena-Brain", use=adrena_brain, can=brain_can, aims=lambda g, me, m: u
 ability("Midnight Fluttering")
 ability("Recon Directive", use=recon, can=lambda g, me, m: needs_deck(g, me), chance=True)
 ability("Seasoned Skill")
+ability("Excited Heart")
 ability("Fairy Zone")
 ability("Safeguard")
 ability("Wave Veil")
@@ -953,7 +955,7 @@ trainer("Crispin", crispin, can=needs_deck, chance=True)
 trainer("Kieran", kieran)
 trainer("Black Belt's Training", black_belt)
 trainer("Buddy-Buddy Poffin", lambda g, me, t: fill_bench(
-    g, me, "Buddy-Buddy Poffin", "put Basics with 70 HP or less on your Bench", lambda card: basic(card) and card.hp <= 70, 2),
+    g, me, "Buddy-Buddy Poffin", "bench Basics with 70 HP or less", lambda card: basic(card) and card.hp <= 70, 2),
     can=no_room, chance=True)
 trainer("Nest Ball", lambda g, me, t: fill_bench(g, me, "Nest Ball", "put a Basic Pokémon on your Bench", basic, 1),
         can=no_room, chance=True)

@@ -34,7 +34,7 @@ import { giftOf, unsaid } from './rules';
 import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Crosses, Gone, Rip, crossesTo } from './rip';
 import { answerSays, asking, awayIn, countersSay, layingSays, lifeSays, pastBy, throughSays } from './says';
-import { SignOf, Signs } from './signs';
+import { OneCard, SignOf, Signs } from './signs';
 import { Under } from './under';
 import type { Hit } from './strikes';
 import { athome, buriedIn, cardAt, COLOURS, drawn, fightOf, has, lastTold, outOfIt, spent, SPENT, waits, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
@@ -244,13 +244,15 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
 function LaneOf({ lane, by, now }: { lane: Lane; by: Who; now: Combat | null }) {
   const { board } = usePlay<MagicBoard>(), down = useFallen();
   const real = now?.lanes.find((l) => l.attacker === lane.attacker);
-  const through = lane.most ? `${lane.through}–${lane.most}` : lane.through, flies = lane.past && pastBy(board.cards[lane.attacker]);
+  const strong = board.cards[lane.attacker]?.power, ends = !!now?.result && now.result[other(by)] <= 0;
+  const spared = !lane.through && !lane.most && !lane.blockers.length && ends && !!strong; // they are dead before it strikes: "0" under a creature with power 4 read as if it had lost its strength
+  const through = spared ? '–' : lane.most ? `${lane.through}–${lane.most}` : lane.through, flies = lane.past && pastBy(board.cards[lane.attacker]);
   const attacker = <div className="mx-end" key="a"><Creature id={lane.attacker} ghost={!real} doom={lane.dies} maybe={lane.maybe?.includes(lane.attacker)} />{lane.instead && <span className="mx-instead"><Creature id={lane.instead} ghost /></span>}</div>;
   const block = (
     <div className="mx-end" key="b" data-open={lane.blockers.length ? undefined : ''}>
       {lane.blockers.length
         ? lane.blockers.map((b) => <Creature key={b} id={b} ghost={!real?.blockers.includes(b)} doom={lane.kills.includes(b)} maybe={lane.maybe?.includes(b)} />)
-        : !lane.struck && through !== null && <span className="mx-through" data-to={other(by)} data-open={lane.open ? '' : undefined} aria-label={`${through} ${lane.open ? 'if nobody blocks' : 'gets through'}`} data-say={throughSays(board, lane, by)}><i /><b>{flies && <SignOf word={flies} />}{through}</b></span>}
+        : !lane.struck && through !== null && <span className="mx-through" data-to={other(by)} data-open={lane.open ? '' : undefined} aria-label={`${through} ${lane.open ? 'if nobody blocks' : 'gets through'}`} data-say={spared ? 'The match is over before this one strikes.' : throughSays(board, lane, by)}><i /><b>{flies && <SignOf word={flies} />}{through}</b></span>}
     </div>
   );
   const spills = lane.blockers.length > 0 && (lane.most ?? lane.through ?? 0) > 0;
@@ -369,7 +371,7 @@ function Stack() {
             <Thing key={it.id} id={it.id} className="mx-item" data-by={it.by} data-next={i === all.length - 1 ? '' : undefined} data-comes-to={comesToNothing(play, it.id)} label={it.name}>
               {it.kind === 'spell' ? <Face id={it.id} card={it.card ? card(it.card) : undefined} size="hand" />
                 : <span className="mx-ability" data-look={it.card ?? undefined} data-frame={frameOf(it.card ? card(it.card) : undefined)}>
-                  <Painting art={it.card && card(it.card) ? drawn(card(it.card)!.art) : null} width={160} /><b>{it.name}</b><span>{withSigns(it.text.replace(/ ?\([^)]*\)/g, ''))}</span>
+                  <Painting art={it.card && card(it.card) ? drawn(card(it.card)!.art) : it.art ? drawn(it.art) : null} width={160} /><b>{it.name}</b><span>{withSigns(it.text.replace(/ ?\([^)]*\)/g, ''))}</span>
                 </span>}
               {comesToNothing(play, it.id) === 'countered' && <Undone />}
             </Thing>
@@ -575,7 +577,7 @@ const Count = ({ of, got }: { of: number; got: number }) => <span className="mx-
 const SHORT: Record<string, string> = { '["pick",true]': 'Yes', '["pick",false]': 'No' };
 /** An answer without the name of the card that asks; what choosing nothing does is said where it does something. */
 function answerOf(m: Move, asks = '', some = false): ReactNode {
-  if (m.kind === 'mulligan') return <span className="mx-new-hand">New hand<small>seven cards, and each time one goes to the bottom</small></span>;
+  if (m.kind === 'mulligan') return <span className="mx-new-hand">New hand<small><OneCard />−1</small></span>;
   const said = m.label.replace(`${asks}: `, '');
   const many = /^(\d+) Myr tapped$/.exec(said)?.[1];
   if (many) return <span aria-label={said}>{many}</span>; // "Tap how many Myr?": one row of numbers, clear of the Myr
@@ -595,7 +597,7 @@ function Buttons() {
   return (
     <div className="mx-buttons">
       <div className="mx-beside">
-        {moves.filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className={`mx-small ${unsaid(m, main) ? 'mx-unsaid' : ''}`}>{WORDS[m.kind] ?? answerOf(m)}</MoveButton>)}
+        {moves.filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className={`mx-small ${unsaid(m, main) ? 'mx-unsaid' : ''}`} says={m.kind === 'mulligan' ? 'Shuffles this hand in and deals you seven new cards. Each time you do it one of them goes to the bottom of your library.' : undefined}>{WORDS[m.kind] ?? answerOf(m)}</MoveButton>)}
         {gift && <MoveButton move={gift.no} className="mx-small mx-no" says="You do without it, and the match goes on.">No</MoveButton>}
         {hold && <MoveButton move={hold} className={`mx-small mx-stop ${wary ? 'mx-on' : ''}`}><span data-say={wary ? 'On: you are asked each time you could answer. Off: only where it matters.' : 'Off: you are asked only where it matters. On: each time you could answer.'}>Ask me</span></MoveButton>}
       </div>
@@ -723,7 +725,8 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
   useStepsAside(own, board, useHeldUp());
   // Whoever has lost: from the moment the last blow is felt, and until somebody looks at the table again.
   const felt = useEnded(), dead = board.you.life > 0 ? 'foe' : board.foe.life > 0 ? 'you' : undefined, { over, ended } = table;
-  const lost = over ? (ended && ended.won !== null ? (ended.won ? 'foe' : 'you') : undefined) : felt && !table.lookingBack ? dead : undefined;
+  const none = board.you.life <= 0 || board.foe.life <= 0; // in a blow it is known before it lands
+  const lost = over ? (ended && ended.won !== null ? (ended.won ? 'foe' : 'you') : undefined) : !table.lookingBack && (felt || (none && !table.beat)) ? dead : undefined;
   return (
     <div ref={own} className="mx" data-last={lost || isLast(table.beat) ? '' : undefined} data-dress={dress} data-refuses={useRefuses()} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} style={aside?.style} data-lost={lost}>
       <Ground board={board} colours={{ you: colours('you'), foe: colours('foe') }} />
@@ -760,7 +763,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
       <Buried />
       <Buttons />
       {Tells && !page.watch && <Tells asked={board.ask?.kind === 'mulligan'} />}
-      {board.ask?.kind === 'mulligan' ? !page.watch && <p className="mx-opens">{board.ask.prompt}</p> : <Asked />}
+      {board.ask?.kind === 'mulligan' ? !page.watch && <p className="mx-opens"><span aria-label={board.ask.prompt} data-say={board.ask.prompt}>{board.active === 'you' ? 'You begin' : <>They begin<small><OneCard />+1</small></>}</span></p> : <Asked />}
       <Uses />
     </div>
   );

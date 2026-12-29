@@ -233,4 +233,4 @@ def test_a_plan_is_named_only_with_the_cards_it_is_made_of():
     pool = ["Typhoid Rats", "Luminarch Aspirant", "Baleful Strix", "Blade Splicer", "Hypnotic Specter", "Dauthi Marauder", "Doom Blade", "Kokusho, the Evening Star"]
     assert runs.plan_of(pool) is None, "one card that gains life is no plan"
     plan = runs.plan_of([*pool, "Ajani's Pridemate"])
-    assert (plan["name"], plan["cards"]) == ("Life", ["Kokusho, the Evening Star", "Ajani's Pridemate"])
+    assert (plan["name"], plan["cards"]) == ("Lifegain", ["Kokusho, the Evening Star", "Ajani's Pridemate"])

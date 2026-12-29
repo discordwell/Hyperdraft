@@ -105,6 +105,11 @@ export interface Row {
 /** At a desk these are the plan's own units. On a phone the house is drawn as small as the page is low, and a thumb is as large as ever: the
  *  row is as wide as the page there, and what is pressed in it is 44 pixels high, with 20 between the money and the deck: a tap on either
  *  is an action spent, and the second tap on the deck fell on the money (23 December 2026). On its side the row lies beside the hand. */
+/** How wide a card is on a phone held sideways, px: by its picture alone one could not tell which it was (2026-12-29). */
+const SIDE_CARD = 90;
+export const sideways = (s: Pick<Site, 'phone' | 'u'>): boolean => !s.phone && s.u < 0.55;
+/** How wide a card of the hand is, px. */
+export const cardWidth = (s: Pick<Site, 'phone' | 'u'>): number => (sideways(s) ? SIDE_CARD : (s.phone ? 84 : 154) * s.u);
 export function rowOf(s: Site, thieves: boolean): Row {
   const left = -s.x, right = s.w - s.x; // the edges of the page
   if (s.phone) {
@@ -113,11 +118,11 @@ export function rowOf(s: Site, thieves: boolean): Row {
     return { u: k, x, y, tokens, purse, deck, gone: thieves ? gone : null, controls, hand: [x + 8 * k, Math.max(670 * s.u, y + 48 * k + 2), 374 * k] };
   }
   const hand = 708 * s.u;
-  if (s.u < 0.55) {
+  if (sideways(s)) {
     const x = Math.min(1412 * s.u, right - 214), w = right - 4 - x;
     return {
       u: 1, x, y: s.house.size[1] * s.u - 96, tokens: [0, 0, 44, 44], purse: [48, 0, 100, 44], deck: [120, 0, 166, 44], gone: thieves ? [170, 0, w, 44] : null, controls: [0, 48, w, 92],
-      hand: [hand, 664 * s.u, Math.min(694 * s.u, x - 6 - hand)],
+      hand: [hand, 664 * s.u - 24, Math.min(694 * s.u, x - 6 - hand)], // up to the foot of the shafts: all of a card can be seen, with its signs (`SIDE_CARD`)
     };
   }
   return {

@@ -12,11 +12,11 @@ import { Face } from './Face';
 import { DARK_MS, Fallen, Robbed, goneAt, robbedOf } from './Fallen';
 import { openFore } from './fore';
 import type { Glow } from './glow';
-import { House, HouseLight, useLooked, wonBy } from './House';
+import { Beside, House, HouseLight, useLooked, wonBy } from './House';
 import { Filters, Mark, Sign } from './marks';
 import { Near } from './Near';
 import { offers } from './Offers';
-import { site, unit, type Site } from './plan';
+import { cardWidth, site, unit, type Site } from './plan';
 import { Peek } from './Peek';
 import { Rests, Wakes } from './Rests';
 import { Reveal, Spread, greatPower } from './Reveal';
@@ -26,6 +26,7 @@ import { emptied } from './sent-ways';
 import { HallLight } from './Stretch';
 import { known, placeNumber, placesOf, sideOf, type Run, type Scp, type SideName } from './types';
 import { CURTAIN, STOLEN, wayUp } from './tempo';
+import { Shifts, useShift } from './Turn';
 import { useLeaving } from './useLeaving';
 import { useHired } from './Water';
 import { SAYS, sayAnswer, type Looked, type Shown } from './words';
@@ -61,8 +62,21 @@ function Asks() {
       </div>
     );
   }
-  if (table.moves.some((m) => m.kind === 'drop')) return <div className="scp-asks t-stuff" data-say={SAYS.drop(board.you.hand_limit, board.you.hand_size - board.you.hand_limit)}><Mark is="gone" n={board.you.hand_size - board.you.hand_limit} /></div>;
+  if (table.moves.some((m) => m.kind === 'drop')) return <div className="scp-asks scp-asks-drop t-stuff" data-say={SAYS.drop(board.you.hand_limit, board.you.hand_size - board.you.hand_limit)}><Mark is="gone" n={board.you.hand_size - board.you.hand_limit} /><span className="scp-keeps"><Sign is="card" />{board.you.hand_size}<i>/{board.you.hand_limit}</i></span></div>;
   return null;
+}
+
+/** What is held, or pointed out, ends the match for you. */
+function Wins() {
+  const { preview, by, hold, sent } = usePlay<Scp>();
+  return !sent && (preview?.board as Scp | undefined)?.ended === 'you' ? <div className="scp-wins-at"><Beside beside={!!hold && by === 'drag'} className="scp-wins">You win</Beside></div> : null;
+}
+
+/** The guards are asked while the thieves are still on their way up, and the answers stand in the corridor. Until it is open they are said to be there: on a slow machine the
+ *  frame offered the same question in a panel of its own (2026-12-29). */
+function Awaited({ inside }: { inside: boolean }) {
+  const { bind, table } = usePlay<Scp>();
+  return inside ? null : <>{table.moves.filter((m) => m.kind === 'close' || m.kind === 'leave').map((m) => <i key={m.id} ref={bind(`move:${m.id}`)} hidden />)}</>;
 }
 
 /** A break-in that ends with the curtain is left while the curtain covers it: what is won flies through the house, not through the corridor. */
@@ -188,13 +202,20 @@ export function Table({ board, table }: BoardProps<Scp>) {
   }, [hangs, at, s]);
   useLayoutEffect(() => {
     const top = own.current?.closest<HTMLElement>('.t-table');
-    for (const [name, value] of [['--u', `${s.u}px`], ['--t-card-w', `${(s.phone ? 84 : 154) * s.u}px`]]) top?.style.setProperty(name, value);
+    for (const [name, value] of [['--u', `${s.u}px`], ['--t-card-w', `${cardWidth(s)}px`]]) top?.style.setProperty(name, value);
   }, [own, s]);
   const covered = useCovered();
   useEffect(() => { // the page has turned behind it
-    if (!covered) openFore();
+    if (covered) return;
+    // Not before the house is painted: where nothing is turned over, as with a match opened by its address, one looked through the open curtain at a blank page.
+    const began = performance.now();
+    let frame = requestAnimationFrame(function look() {
+      if (own.current?.querySelector('.scp-dive > .scp-light[data-lit]') || performance.now() - began > 3000) openFore();
+      else frame = requestAnimationFrame(look);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [covered, table.page?.id]);
-  const settled = useSettled(), spent = useSpent(own, s, table);
+  const shift = useShift(board), settled = useSettled(), spent = useSpent(own, s, table);
   useLandings(own, board);
   useHired(own, board, table);
   const won = wonBy(table, board), guards = board.you.side === 'guards', burning = beat?.kind === 'burn';
@@ -211,7 +232,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
     newView(own.current);
   }, [view]);
   return (
-    <div ref={own} className="scp" style={{ '--way': `${Math.round(wayUp(table.pace))}ms`, ...LEAVES, '--off': unit((s.w - s.x) / s.u) } as CSSProperties} data-own-light="" data-won={won ?? undefined} data-told={won !== null && told ? '' : undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-over={gone ? '' : undefined} data-spent={spent ? (spent.burns ? 'burns' : 'goes') : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
+    <div ref={own} className="scp" style={{ '--way': `${Math.round(wayUp(table.pace))}ms`, ...LEAVES, '--off': unit((s.w - s.x) / s.u) } as CSSProperties} data-own-light="" data-won={won ?? undefined} data-told={won !== null && told ? '' : undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-fresh={shift?.to === 'you' ? '' : undefined} data-inside={inside ? '' : undefined} data-over={gone ? '' : undefined} data-spent={spent ? (spent.burns ? 'burns' : 'goes') : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
       <Filters />
       <div className="scp-dive">
         <HouseLight s={s} seen={seen} flame={flame ?? pyre} on={!inside} looked={looked} told={told} />
@@ -219,6 +240,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
           <House s={s} seen={seen} flight={flight} lit={flame !== null} looked={looked} over={gone !== null} />
           <Rests s={s} />
           <Near s={s} onFlame={onFlame} away={inside} over={won !== null} />
+          {shift && won === null && <Shifts key={shift.n} s={s} shift={shift} />}
           <Sends s={s} flight={flight} />
           <Wakes s={s} />
           {spent?.burns && <Burns key={spent.id} s={s} spent={spent} />}
@@ -232,6 +254,8 @@ export function Table({ board, table }: BoardProps<Scp>) {
       {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} s={s} inside={board.run !== null} />}
       {peek.shown && <Peek key={`${peek.shown.place} ${peek.shown.card}`} looked={peek.shown} gone={peek.gone} s={s} inside={board.run !== null} />}
       <Asks />
+      <Awaited inside={inside} />
+      <Wins />
     </div>
   );
 }

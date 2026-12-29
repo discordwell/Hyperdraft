@@ -159,7 +159,7 @@ function Cart({ w, h, unit, stands }: { w: number; h: number; unit: string; stan
 const USED = 1.2;
 /** What each part does and its two numbers, on the part. `rests`: nobody points at it. Then only a part that is at stake has its numbers, and of the others
  * whichever can still be used has its sign, alone and right on it; the CSS brings all of it back for whoever points. */
-export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, hit, own, rests, stake, under = 0, over = Infinity, keeps = () => [-Infinity, Infinity] }: MachineProps & { rests?: boolean; /** Of these parts one is asked for. */ stake?: (id: string) => boolean; /** From where to where the hall is free so far down from its top, counted from the left of its box. */ keeps?: (y: number) => readonly [number, number]; /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
+export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, hit, own, rests, only, stake, under = 0, over = Infinity, keeps = () => [-Infinity, Infinity] }: MachineProps & { rests?: boolean; /** There is no room for their numbers: only what can be taken by its sign has it. */ only?: boolean; /** Of these parts one is asked for. */ stake?: (id: string) => boolean; /** From where to where the hall is free so far down from its top, counted from the left of its box. */ keeps?: (y: number) => readonly [number, number]; /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
   if (!tag) return null;
   const all = bolted(robot, parts, w, h, way);
   const pairs = all.map(({ card, x, y }) => ({ x, y: y + tag * 0.2, wide: (card.power && card.body !== undefined ? 4.9 : 2.6) + doesWide(card), disc: !!doingOf(card)?.when || !!card.drone /* its rotor lay over the number above it (2026-12-27) */ }));
@@ -170,16 +170,16 @@ export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, hit
   });
   const first = free(spread(pairs)), at = free(spread(pairs.map((pair, i) => ({ ...pair, x: first[i].x })))); // what had to step aside may lie on another there
   const ready = (robot as Robot).ready, staked = (id: string) => !!lost?.has(id) || !!hit?.has(id) || !!stake?.(id);
-  const used = !rests ? [] : all.filter(({ id, card }) => !staked(id) && !!doingOf(card) && (own?.(id) === 'thing' || stillUsed(card, ready)));
+  const used = !rests ? [] : all.filter(({ id, card }) => (only || !staked(id)) && !!doingOf(card) && (own?.(id) === 'thing' || (!only && stillUsed(card, ready))));
   const alone = apart(used.map(({ card, x, y }) => ({ x, y, wide: USED * (doesWide(card) + 0.4), disc: true })), tag, w, under > 0 ? under + tag * 1.4 : -Infinity, over - tag * 1.6);
   return (
     <>
-      {all.map(({ id, card }, i) => (
+      {!only && all.map(({ id, card }, i) => (
         <span key={id} className="clk-duo" data-gone={lost?.has(id) ? '' : undefined} data-stake={staked(id) ? '' : undefined} {...(own && { [`data-${own(id)}`]: id })} style={{ left: `${at[i].x}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
           <Duo card={card} gone={lost?.has(id)} first={i === all.length - 1} then={hit?.get(id)} ready={ready} />
         </span>
       ))}
-      {used.map(({ id, card }, i) => <span key={`${id} used`} className="clk-used" style={{ left: `${alone[i].x}${unit}`, top: `${alone[i].y}${unit}`, fontSize: `${tag * USED}${unit}` }}><Does card={card} ready={ready} /></span>)}
+      {used.map(({ id, card }, i) => <span key={`${id} used`} className="clk-used" {...(own?.(id) === 'thing' && { 'data-thing': id })} style={{ left: `${alone[i].x}${unit}`, top: `${alone[i].y}${unit}`, fontSize: `${tag * USED}${unit}` }}><Does card={card} ready={ready} /></span>)}
     </>
   );
 }
@@ -240,8 +240,9 @@ export function useHandled(): (id: string) => boolean {
   return (id) => !/^(no)?$/.test(standing(id) ?? '');
 }
 
-/** A part on a robot in play: one that can be moved, chosen or taken off is a thing of its own; the others only tell what they are. `fights`: its robot is out of its place, and the frame does not move the part after it. */
+/** A part on a robot in play. Whoever presses or pulls a robot means the robot, wherever on it: one took hold of the drone that rode there where he had sent the robot a turn before
+ * (new players on a phone, 2026-12-28 and 29). A part that can be used is taken by its sign (`Tags`); only one that is asked for, or held, is a thing itself; the others only tell what they are. `fights`: its robot is out of its place, and the frame does not move the part after it. */
 export function usePart(fights: boolean): MachineProps['part'] {
-  const { bind } = usePlay(), handled = useHandled(), own = fights ? '' : undefined;
-  return (id, box, inside) => (handled(id) ? <Thing {...box} id={id} data-own-way={own}>{inside}</Thing> : <span {...box} ref={bind(`thing:${id}`)} data-look={id} data-own-way={own}>{inside}</span>);
+  const { bind, asked, hold } = usePlay(), own = fights ? '' : undefined;
+  return (id, box, inside) => (asked.spots.has(`thing:${id}`) || hold?.source === id ? <Thing {...box} id={id} data-own-way={own}>{inside}</Thing> : <span {...box} ref={bind(`thing:${id}`)} data-look={id} data-own-way={own}>{inside}</span>);
 }

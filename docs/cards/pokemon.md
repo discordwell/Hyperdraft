@@ -9,7 +9,8 @@ The real card game with real, printed cards: what the picture prints is what the
 | Port and bots | `src/ai/pokemon/{port,facts,policy,value,think,bot,registry}.py`: `facts.py` is what the bot sees in a position. What it has learnt from its own matches: `policy.bin` (what a move is worth at a glance: Regular plays by that alone, and spends no card for nothing; Hard plays its best moves on), `value.bin` (what a position is worth), made by `scripts/pokemon_teach.py`. After a change of cards or lists both want a few rounds more |
 | Measuring | `scripts/pokemon_lab.py`: deck against deck, bot against bot, one match move by move |
 | Seat at the table | `src/table/games/pokemon.py` |
-| Board | `frontend/src/table/games/pokemon/`: `index.tsx` the court, `Mon.tsx` a Pokémon with its attacks, `Hand.tsx`, `Asked.tsx` questions and the spread of a searched deck, `Fx.tsx` blows, `beat.ts` how each beat is shown, `scenes.tsx` the place each Stadium makes |
+| Board | `frontend/src/table/games/pokemon/`: `index.tsx` the court, `Mon.tsx` a Pokémon with its attacks, `Hand.tsx`, `Asked.tsx` questions and the spread of a searched deck, `scenes.tsx` the place each Stadium makes |
+| What moves on it | `Meets.tsx` the two of the door, `Toss.tsx` the coin, `Turn.tsx` the turn goes over, `arrive.ts` and `Lands.tsx` whatever comes to the court (Energy, Tools, Pokémon, a card that is used up), `Evolve.tsx`, `strikes.ts` every attack by its name, `Fx.tsx` blows and Prize cards, `Breaks.tsx` a Knock Out, `beat.ts` how each beat is shown and for how long, `Ending.tsx` the last page, `places.ts` its paintings |
 | Wiki | `src/wiki/pokemon.py`: rules, words, cards, decks. Its words are the board's (`terms.ts`); a test holds the two together |
 | What an AI at the table reads | `src/table/guides/pokemon/`: `game.md` and one page a deck |
 | Pictures | `/api/pic/pokemon/<card>?w=640`: the scan, fetched the first time it is asked for and kept on the server. None is in the repository |
@@ -56,6 +57,9 @@ Then attack, which ends the turn. Whoever goes first can neither attack nor play
 - **Energy** lies on the card as beads. A dashed ring is the place for the one you may still attach.
 - **Four signs by the hand** are what a turn allows once: Energy, Supporter, Stadium, retreat. A used one goes grey.
 - **A search** spreads the deck in groups, with what fits lit. A deck of five cards or fewer turns its number red.
+- **A card they play** is laid at the foot of the court, over your idle hand: nobody who stands there is covered. Your own works in the middle, where you let it go.
+- **An attack with the body** stops at the near third of whom it hits (`acted` in `strikes.ts`: 1 is that far), so that the number stands on the victim.
+- **A Knock Out** cracks the card at the contact and breaks it along the same cracks 0.3 s later, in the way of the attack's element (`WAYS` in `Breaks.tsx`); one worth two Prize cards harder.
 - **The place** changes with the Stadium in play.
 - **A move's steps** come as `beats`: flips, cards taken, damage, Knock Outs, Prize cards. `beat.ts` gives each its picture and time.
 
@@ -63,7 +67,7 @@ Then attack, which ends the turn. Whoever goes first can neither attack nor play
 
 | Deck | How it wins | Its ACE SPEC |
 |---|---|---|
-| **Charizard** (Fire) | Charizard ex brings three Fire Energy with it when it evolves and hits 30 harder for every Prize card the other side has taken. Falling behind makes it stronger. Dusknoir falls to put 13 counters where they are wanted; Chi-Yu ends the other side's Stadium | Unfair Stamp |
+| **Charizard** (Fire) | Charizard ex brings three Fire Energy with it when it evolves and hits 30 harder for every Prize card the other side has taken. Falling behind makes it stronger, and Radiant Charizard cheaper, which is no ex and gets past a Mimikyu. Dusknoir falls to put 13 counters where they are wanted; Chi-Yu ends the other side's Stadium | Unfair Stamp |
 | **Chien-Pao** (Water) | Baxcalibur puts any number of Water Energy down each turn, Chien-Pao ex finds them, and Hail Blade throws them for 60 each. It can Knock Out anything in one blow, and has to load again after it | Prime Catcher |
 | **Miraidon** (Lightning) | Big Basics that need no evolving. Miraidon ex fills the Bench, Electric Generator charges it from the top of the deck, and Iron Thorns ex goes in front, where it silences the Abilities of Pokémon ex. Iron Hands ex takes a Prize card more than it should; Battle Cage keeps damage counters off the Bench | Prime Catcher |
 | **Gardevoir** (Psychic) | Energy in the discard pile is its battery: Gardevoir ex attaches any number of them, at 20 damage each, to Pokémon that hit harder the more they are hurt. Mimikyu stands in front where only an ex attacks | Secret Box |

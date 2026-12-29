@@ -146,6 +146,25 @@ def test_a_door_one_walks_through_says_what_lies_behind_it_can_take_then(door):
     assert At(f"zero 1 desk {door}", hand=FIVE).run(1).board("guards")["run"]["on"] is None, "an open door asks for nothing"
 
 
+# 29: they walked past an open door, and the guards had waited to be asked: too little money, or The Broken Curfew. The thieves are not told what it costs.
+def test_the_guards_are_told_why_nobody_asked_them_to_close_a_door():
+    for money, move, n in ((1, ("run", 1), 2), (9, ("play", "blackout", 1), 0)):
+        at = At("saint 0 zero", hand="cross blackout", their_money=money)
+        before, after = Game(at.s), Game(at.s.clone())
+        after.site.log = []
+        after.site.do(at.move(*move))
+        told = {seat: [b for b in GAME.beats(before, after, None, seat) if b["what"] == "unasked"] for seat in SEATS}
+        assert [b["n"] for b in told["guards"]] == [n] and told["thieves"] == [], (money, told)
+
+
+# 29: the guards held a card that would burn more than the thieves had, and nothing said that it would win.
+def test_the_board_says_for_whom_a_match_is_won():
+    at = At(theirs="broadcast", guards=True, their_money=9)
+    assert at.board("guards")["ended"] is None
+    at.do(("play", "broadcast"))
+    assert (at.lost, at.board("guards")["ended"], at.board("thieves")["ended"]) == (True, "you", "foe")
+
+
 # 29: "+1" stood on The Paperclip Colony in a cell, and carried out it counted 2: she had one already.
 def test_a_monster_in_its_cell_says_what_it_will_count():
     for stolen, counts in (("", 1), ("colony", 2), ("colony colony", 3)):

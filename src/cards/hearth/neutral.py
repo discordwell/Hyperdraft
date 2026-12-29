@@ -68,7 +68,7 @@ def _mirror(g, me, m, t):
         g.note("copy", id=m.id, of=t)
 
 
-minion(N, "mirror_maiden", "Mirror Maiden", 5, 3, 3, "When played: It may become a copy of another minion.",
+minion(N, "mirror_maiden", "Mirror Maiden", 5, 3, 3, "When played: It may become a copy of another minion as it stands there.",
        "kamigawa/mirror_realm", target="any:minion", may="Copy nobody", play=_mirror, aim="both")
 
 minion(N, "ember_mountain", "Ember Mountain", 11, 8, 8, "Costs 1 less for each stone in your hearth.",
