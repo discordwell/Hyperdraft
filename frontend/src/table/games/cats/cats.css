@@ -514,6 +514,13 @@
 .cats-rule { transition: translate .3s; }
 .t-table:has(.cats-end:not([data-clears])) .cats:not([data-phone]) .cats-rule:has([data-who=you]) { translate: 0 calc(-116px * var(--k)); }
 .t-table:has(.cats-end[data-phone]:not([data-clears])) .cats-basket { translate: 0 150%; }
+/* a win of yours is painted, and hung over the shelf your head has left (Portrait.tsx) */
+.cats-portrait { position: absolute; visibility: hidden; transform: rotate(-1deg); transform-origin: 50% -12%; }
+.cats-portrait[data-there] { visibility: visible; }
+.cats-portrait > svg { position: absolute; left: 0; bottom: calc(100% + var(--rim) * .8); width: 100%; height: 16%; overflow: visible; }
+.cats-portrait > i { position: absolute; inset: calc(var(--rim) * -1.15); border-radius: calc(var(--rim) * .3); background: linear-gradient(135deg, #ffe9a8, #d9a441 30%, #f3cf74 52%, #b07a2a 78%, #e0b04f); box-shadow: 0 0 0 calc(var(--rim) * .16) #6e4a1e, 0 calc(var(--rim) * .6) calc(var(--rim) * 1.3) rgb(10 5 30 / .55); }
+.cats-portrait > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--rim) * .12); box-shadow: 0 0 0 calc(var(--rim) * .2) #7d5522, inset 0 0 20px rgb(0 0 0 / .4); }
+.cats:has(.cats-portrait[data-there]) .cats-rule:has([data-who=you]) { opacity: 0; transition: opacity .2s .5s, translate .3s; } /* it hangs where that was */
 /* "Again": the words duck under the sill, and the patch and the ways on slip off the blanket, while everybody runs (again.ts). */
 .cats-end[data-clears] h2 i { transition: translate .2s cubic-bezier(.5, 0, .9, .5), opacity .2s; transition-delay: calc(var(--at) * .5); translate: 0 60%; opacity: 0; }
 .cats-end[data-clears] .cats-end-garden p { transition: opacity .16s; opacity: 0; }

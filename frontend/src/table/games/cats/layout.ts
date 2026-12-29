@@ -66,6 +66,8 @@ export interface Layout {
   ears: { x: number; y: number; w: number; u: number };
   /** Where the lamp of each house hangs from (the middle of its cord), and how wide it is. */
   lamps: Record<Who, { x: number; y: number; w: number }>;
+  /** Where the picture of a win hangs on your wall, without its frame. */
+  portrait: Area;
   /** Your wall, where the head of your house sits and its number hangs: nothing is played there. */
   wall: Area;
   /** The two cats on the sill: theirs and yours. */
@@ -159,6 +161,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     hand: { x: X(250), y: lap - 6, w: 1110, h: H - lap + 6, base: H - 66, u: 1.3, step: 208 },
     ears: { x: X(633), y: 318, w: 545, u: 0.56 }, // none of them before their bowl, or the number of their couch
     lamps: { you: { x: X(1322), y: 0, w: 92 }, foe: { x: X(436), y: 30, w: 46 } },
+    portrait: { x: X(1246), y: 88 + more * 0.2, w: 426, h: 284 },
     wall: { x: X(1204), y: 0, w: W - X(1204), h: 400 + more * 0.5 },
     stand: { foe: { x: X(262), y: 428 + more * 0.45 }, you: { x: X(1004), y: 428 + more * 0.45 } },
     standU: 1.42,
@@ -230,6 +233,7 @@ function small(H: number): Omit<Layout, 's'> {
     hand: { x: 0, y: lap - 4, w: 390, h: 148, base: lap + 96, u: 0.84, step: 78 },
     ears: { x: 195, y: 162, w: 210, u: 0.36 },
     lamps: { you: { x: 196, y: sill + 9, w: 38 }, foe: { x: 58, y: 7, w: 26 } },
+    portrait: { x: 12, y: 338 + top + room * 0.3, w: 129, h: 86 },
     wall: { x: 0, y: sill + 12, w: 146, h: 180 + top + room * 0.3 + 262 - sill },
     stand: { foe: { x: 58, y: sill }, you: { x: 330, y: sill } },
     standU: 0.92,
