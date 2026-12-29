@@ -15,6 +15,7 @@ Once: a checkout of the branch `yard-trunk` with `pnpm install` in its folder `y
 | What each decision cost | `node scripts/school/road/measure.ts moult-1` | 2 to 7 minutes of a core a run |
 | The curves | `python scripts/school/road/curve.py moult-1` | at once |
 | Did a group learn? The question fixed beforehand (`docs/school/road-1.md`) | `python .../learned.py road-1` | at once |
+| The runs in two small files, and back | `python .../pack.py road-1 docs/school/road-1` (`--open` lays them out again) | at once |
 | Our own players on the same scale | `node .../measure.ts --bots knows,keen,blind,lot --runs 10`, then `python .../curve.py --bots knows,keen,genre,blind,lot` | 2 minutes of a core a run |
 | ... the one who knows the genre plays first | in `yard/`: `node packages/sim/bin/play-build.ts --game moult --tree --player genre --regular --acts --seeds confirm --runs 10 --out ~/hands/school/road/bots/genre.jsonl` | 30 seconds of a core a run |
 | Is the scale true? | `node .../proof.ts` | 1 to 2 minutes of a core a decision |
