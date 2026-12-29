@@ -3,8 +3,8 @@ from src.cards.hearth.kit import *
 
 D = "Druid"
 
-hero(D, "Old Mossbeard", "kamigawa/boseiju_who_shelters_all", "Burn cards from the top of your deck too. You soon have the most mana, for the biggest minions.",
-     across="They burn cards from the top of their deck too. They soon have the most mana, for the biggest minions.")
+hero(D, "Old Mossbeard", "kamigawa/boseiju_who_shelters_all", "Slow to start. Burn cards from the top of your deck too: soon you have the most mana, for the biggest minions.",
+     across="They start slowly. They burn cards from the top of their deck too: soon they have the most mana, for the biggest minions.")
 
 
 def _claw(g, me, src, t):
