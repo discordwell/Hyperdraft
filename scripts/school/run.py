@@ -119,7 +119,7 @@ def turn_of(board: dict[str, Any]) -> tuple[int, str]:
 
 
 #: The words by which a board says that the first hand is still being chosen.
-STARTS = {"phase": ("mulligan",), "deciding": ("open", "mulligan")}
+STARTS = {"phase": ("mulligan", "setup"), "deciding": ("open", "mulligan")}
 
 
 def starting(board: dict[str, Any]) -> bool:
