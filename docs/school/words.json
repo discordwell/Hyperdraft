@@ -5,7 +5,7 @@
   {
    "run": "fires-1",
    "heading": "The flat line",
-   "words": "We take each turn they played and play it on a hundred times: from what the agent did, and from the best thing we can find there. The difference is what the turn gave away, in wins of a hundred.\n\nIf they learned, the lines would fall. They do not. Match 20 looks like match 1, whether they remember nothing, write themselves a page, go over each match, practise in between, or have somebody tell them after each match which turn cost them most.\n\nThis line has one weakness: the judge who names the better way also says what it is worth. So we are asking a second ruler, matches played to their very end. By that one five of the six groups are flat as well. The sixth, those who go over each match, seems to give away less in its last four matches than in its first four. One of six can do that by luck. The matches in between are being counted now, and the answer above will say so if it is true.",
+   "words": "We take each turn they played and play it on a hundred times: from what the agent did, and from the best thing we can find there. The difference is what the turn gave away, in wins of a hundred.\n\nIf they learned, the lines would fall. They do not. Match 20 looks like match 1, whether they remember nothing, write themselves a page, go over each match, practise in between, or have somebody tell them after each match which turn cost them most.\n\nThis line had one weakness: the judge who names the better way also said what it is worth. So we asked a second ruler and played each of these turns to the very end of the match, forty times with the better way and forty times with the one taken. For a while one group of six seemed to have learned, those who go over each match: they gave away less in their last four matches than in their first four. We wrote down what would count as learning, and only then looked at the matches in between. It was luck. By this ruler too nobody plays the second ten matches better than the first ten.",
    "learners": [
     {
      "learner": "review-1",
@@ -137,7 +137,7 @@
   },
   {
    "heading": "What is being counted now",
-   "words": "The second ruler under the flat line above. Newcomers with the other eight decks of Nine Fires, and at Pokémon. What each turn cost Opus, which thought longer and won 23 of 72 with no page and 31 of 72 going over each match. And a roguelike, Moult."
+   "words": "Newcomers at Pokémon, with all six decks, against Hard and against Regular, and how long before the end those matches were decided. The other eight decks of Nine Fires. What each turn cost Opus, which thought longer and won 23 of 72 with no page and 31 of 72 going over each match. Whether a smaller model's own page really gets in its way: those who had none are playing the same deals a second time. And a roguelike, Moult."
   }
  ],
  "answer": "Hardly at all, as far as we can see, neither by playing nor by reading. After twenty matches an agent plays a turn no better than in its first. A page to read before it sits down wins it perhaps one more match in sixteen, and a page about another deck does that as well as our handbook."

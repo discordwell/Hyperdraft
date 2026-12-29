@@ -2,7 +2,7 @@
 
     python scripts/school/second.py RUN --blocks 1-4,17-20 [--ways none,review] [--cores 8] [--part 1/3]        (``k.second.json`` beside each match; the same command goes on)
     python scripts/school/second.py RUN --say
-    python scripts/school/second.py RUN --learned [--seen 1-4,17-20]        (against ``none`` on the same deals: the later half of the matches against the earlier; and the same without the blocks somebody had looked at)
+    python scripts/school/second.py RUN --learned [--seen 1-4,17-20] [--again RUN,RUN]        (against ``none`` on the same deals: the later half of the matches against the earlier; and the same without the blocks somebody had looked at)
 
 ``measure.py`` names the better line by our search and says what it is worth by the same judge. If that judge likes something that wins no matches, both are wrong together, and a learner who has understood more than it does looks no better.
 Here the line it names and the learner's own are both played to the end by Regular, in the same deals. What it costs so is sure to about 10 for one turn, and fair over many. (The card games' lead saw it first, 29 December 2026: the quick look
@@ -53,15 +53,17 @@ def one(path_: str) -> str:
     return path_
 
 
-def learned(folder: Path, unseen_but: list[tuple[int, int]]) -> None:
-    """Whether a way gives away less, against ``none`` on the same deals, in its later matches than in its earlier ones."""
-    cost: dict[tuple[str, int, int], float] = {}
-    for own in school.learners(folder):
-        way, _, n = own.name.rpartition("-")
-        for k, path, _ in school.matches(own):
-            rows = school.read(path.with_name(f"{k}.second.json"))
-            if rows and k <= 20:
-                cost[way, int(n), k] = sum(r["whole"] for r in rows) / len({r["turn"] for r in rows})
+def learned(folder: Path, unseen_but: list[tuple[int, int]], again: list[Path]) -> None:
+    """Whether a way gives away less, against ``none`` on the same deals, in its later matches than in its earlier ones. ``again``: runs in which ``none`` played those deals once more; what it gave away is then the mean."""
+    every: dict[tuple[str, int, int], list[float]] = {}
+    for at in (folder, *again):
+        for own in school.learners(at):
+            way, _, n = own.name.rpartition("-")
+            for k, path, _ in school.matches(own) if at == folder or way == "none" else ():
+                rows = school.read(path.with_name(f"{k}.second.json"))
+                if rows and k <= 20:
+                    every.setdefault((way, int(n), k), []).append(sum(r["whole"] for r in rows) / len({r["turn"] for r in rows}))
+    cost = {at: sum(v) / len(v) for at, v in every.items()}
     ways = sorted({w for w, _, _ in cost} - {"none"})
     for name, skip in (("all matches", []), ("without the blocks seen before", unseen_but)):
         apart = {(w, n, k): c - cost["none", n, k] for (w, n, k), c in cost.items() if w != "none" and ("none", n, k) in cost and not any(lo <= k <= hi for lo, hi in skip)}
@@ -85,10 +87,11 @@ def main() -> None:
     p.add_argument("--say", action="store_true")
     p.add_argument("--learned", action="store_true")
     p.add_argument("--seen", default="1-4,17-20")
+    p.add_argument("--again", default="", help="runs in which none played the same deals once more")
     a = p.parse_args()
     folder, _ = school.open_run(a.run)
     if a.learned:
-        return learned(folder, [tuple(map(int, b.split("-"))) for b in a.seen.split(",")])
+        return learned(folder, [tuple(map(int, b.split("-"))) for b in a.seen.split(",")], [school.open_run(r)[0] for r in a.again.split(",") if r])
     blocks = [tuple(map(int, b.split("-"))) for b in a.blocks.split(",")]
     wanted = [(own.name.rpartition("-")[0], int(own.name.rpartition("-")[2]), k, path) for own in school.learners(folder) if not a.ways or own.name.rpartition("-")[0] in a.ways.split(",")
               for k, path, _ in school.matches(own) if any(lo <= k <= hi for lo, hi in blocks) and path.with_name(f"{k}.cost.json").exists()]
