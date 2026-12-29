@@ -7,7 +7,10 @@ import type { Going, Land } from "./parts.ts";
 import { SHOVED } from "./parts.ts";
 import { BAND } from "../layout.tsx";
 import { onRails } from "./ride.ts";
+import type { LandId } from "../lands.ts";
+import { HOME, landNamed } from "../lands.ts";
 import { CUTS } from "./land-cuts.ts";
+import LANDS from "./lands.json" with { type: "json" };
 import { FROM, SKY, airAt, farAt, nearAt } from "./lies.ts";
 
 const urls = import.meta.glob<string>("../../../../../art-runs/yard-last-train/final/night-line/land/*.webp", { eager: true, query: "?url", import: "default" });
@@ -21,24 +24,62 @@ type Cuts = {
   strips: Readonly<Record<string, readonly (readonly [number, number])[]>>;
   frames: Readonly<Record<string, readonly [number, number, number, number]>>;
 };
-const table: Partial<Record<Act, Cuts>> = CUTS;
+const table: Record<Act, Cuts> = CUTS;
+type Strips = Cuts["strips"];
+/**
+ * A stretch past the first of its act, or a boss's own land (art/lands.py cuts them and writes lands.json): its sky, its far and
+ * near country, its ground and what lies about on that. The track, the poles, the smoke and what stands by the line are its act's.
+ */
+type Own = {
+  readonly act: Act;
+  readonly strips: Strips;
+  readonly frames: Cuts["frames"];
+  /** Whose track it has: plain on the ground, or the third act's timber trestle over its gap. */
+  readonly track: Act;
+  /** Moons that stand still in its sky: from the page's middle, over the rail, and how large, px of the sky's picture. */
+  readonly moons?: Points;
+  /** Fires on its near country, by that strip's px: along, over the rail, and how large. */
+  readonly flames?: Points;
+  /** Something as tall as the sky goes by in its haze now and then. */
+  readonly giant?: boolean;
+  /** Its act's mist lies before the far country. */
+  readonly mist?: boolean;
+  /** Snow falls. */
+  readonly snow?: boolean;
+  /** Its near country reaches the top of the window, however high that is: a roof stands on it. */
+  readonly tall?: boolean;
+  /** No poles and no signs stand by the line. */
+  readonly bare?: boolean;
+};
+const own = LANDS as unknown as Partial<Record<LandId, Own>>;
+/** The act whose night a land lies in. */
+const actOf = (land: LandId): Act => own[land]?.act ?? (Number(Object.entries(HOME).find(([, id]) => id === land)?.[0] ?? 1) as Act);
 
 /**
- * An act's pictures by the name each is cut under, or null where the act has no land or the build has not every picture of
+ * A land's pictures by the name each is cut under, or null where the build has not every picture of
  * it. Regression (2026-12-22): a checkout that leaves the art out builds with none, and its page asked for a picture named
- * "undefined"; there the act's painted place stands alone, as it does while the land is on its way.
+ * "undefined"; there its painted place stands alone, as it does while the land is on its way.
  */
-function landFiles(act: Act, from: Readonly<Record<string, string>> = urls): Readonly<Record<string, string>> | null {
-  const cuts = table[act];
-  if (cuts === undefined) return null;
+function landFiles(land: LandId, from: Readonly<Record<string, string>> = urls): Readonly<Record<string, string>> | null {
+  const mine = own[land], act = actOf(land), base = table[act].strips;
+  const names: Readonly<Record<string, string>> = mine === undefined
+    ? Object.fromEntries([...Object.keys(base), "sheet"].map((key) => [key, `${act}-${key}`]))
+    : {
+        ...Object.fromEntries([...Object.keys(mine.strips), "things"].map((key) => [key, `${land}-${key}`])),
+        track: `${mine.track}-track`,
+        ...Object.fromEntries(["side-track", "line", "sheet", ...(mine.mist === true ? ["mist"] : [])].map((key) => [key, `${act}-${key}`])),
+        ...(mine.track === 3 ? { gorge: "3-gorge", rim: "3-rim" } : {}),
+      };
   const out: Record<string, string> = {};
-  for (const key of [...Object.keys(cuts.strips), "sheet"]) {
-    const url = Object.entries(from).find(([path]) => path.endsWith(`/land/${act}-${key}.webp`))?.[1];
+  for (const [key, name] of Object.entries(names)) {
+    const url = Object.entries(from).find(([path]) => path.endsWith(`/land/${name}.webp`))?.[1];
     if (url === undefined) return null;
     out[key] = url;
   }
   return out;
 }
+/** Every file a land is drawn from, for what is fetched ahead (next.ts). */
+export const landUrls = (land: LandId): readonly string[] => Object.values(landFiles(land) ?? {});
 
 /** What the land is seen through once the dark is all there: plum, and little of the green. */
 const DUSK = [0.5, 0.42, 0.66] as const;
@@ -190,6 +231,7 @@ function railUnder(art: string): boolean {
 function stones(layer: Container, frames: Record<string, Texture>) {
   const count = Object.keys(frames).filter((key) => key.startsWith("stone")).length;
   const rocks = Array.from({ length: count }, (_, i) => frames[`stone${i}`]!);
+  if (count === 0) return () => {};
   const density = count === 4 ? 1.34 : count === 3 ? .86 : 1;
   const pool = Array.from({ length: 48 }, () => {
     const s = layer.addChild(new Sprite(rocks[0]));
@@ -222,6 +264,7 @@ function stones(layer: Container, frames: Record<string, Texture>) {
 /** The big things on the open ground (art/props.py): one every few seconds, never one twice running. */
 function landmarks(layer: Container, frames: Record<string, Texture>) {
   const things = Object.keys(frames).filter((key) => key.startsWith("big")).map((key) => frames[key]!);
+  if (things.length === 0) return () => {};
   const pool = Array.from({ length: 5 }, () => {
     const s = layer.addChild(new Sprite(things[0]));
     s.anchor.set(.5, .97);
@@ -230,7 +273,7 @@ function landmarks(layer: Container, frames: Record<string, Texture>) {
   });
   // Which stands at place `i`: the draw before it left out.
   const pick = (i: number): number => Math.floor(hash(i + 912) * things.length);
-  const at = (i: number): number => (pick(i) === pick(i - 1) ? (pick(i) + 1 + (i & 1)) % things.length : pick(i));
+  const at = (i: number): number => (things.length > 1 && pick(i) === pick(i - 1) ? (pick(i) + 1 + (i & 1)) % things.length : pick(i));
   // Left out where buildings stand or the foes' track lies, till it has gone by: half of an old wheel looked out from behind a station's shed, and
   // it is not to come out of nothing as the station goes.
   const out = new Set<number>();
@@ -376,6 +419,63 @@ function chimneys(g: Going, pool: ReturnType<typeof cutouts>, puffs: Texture[],
   pool.end();
 }
 
+/** A painted fire of the third act, `s` its scale: two of its flames, one before the other, that lean and leap. */
+function burns(pool: ReturnType<typeof cutouts>, tex: Texture, x: number, y: number, s: number, clock: number, i: number): void {
+  const phase = clock * .01 + i * 8;
+  const tilt = .085 + .082 * Math.sin(phase);
+  const h = s * (1.29 + .16 * Math.cos(phase * 1.28) + .09 * Math.sin(phase * 2.6));
+  const dy = tex.height * h * .5;
+  pool.put(tex, x + dy * tilt, y - dy + s, s * 1.25, h, .95, tilt);
+  pool.put(tex, x, y - dy * .65, -s * 1.11, h * .68, .72, -.035);
+}
+
+/** How many flakes fall at once, and how long one takes from the sky to the ground, ms. */
+const SNOW = { flakes: 90, ms: 7200 } as const;
+
+/** A stretch's sky and country: calm, in three depths, with what moves in it. */
+function stretch(land: Own, back: Container, art: Sheet, add: Add, aloft: Container) {
+  const sky = add("sky");
+  back.addChild(aloft);
+  const moons = cutouts(back, 6);
+  const far = add("far");
+  const giant = land.giant === true ? giants(back, art, land.act) : null;
+  const mist = land.mist === true ? add("mist") : null;
+  const near = add("near");
+  const { flames = [], moons: lit = [], snow = false, tall = false } = land;
+  const fires = cutouts(back, 6 * flames.length);
+  const flakes = cutouts(back, snow ? SNOW.flakes : 0);
+  const blazes = Object.keys(art).filter((key) => key.startsWith("blaze")).map((key) => art[key]!);
+  return (g: Going) => {
+    const { rail, clock, way, view, rush, scale } = g;
+    const mid = middle(g);
+    const air = airAt(rail, scale);
+    sky.draw(g, rail - SKY.h * air, SKY.h * air, air, FROM - .019 * way);
+    for (const [x, up, size] of lit) moons.put(art["moon"]!, mid + x * air, rail - up * air, size * air);
+    moons.end();
+    const farScale = farAt(scale);
+    far.draw(g, rail - far.height * farScale, far.height * farScale, farScale, FROM - .119 * way, rush);
+    giant?.(g, 1 - .6 * rush);
+    mist?.draw(g, rail - 1.06 * mist.height * air, mist.height * air, air, 540 - .05 * way);
+    const k = tall ? Math.max(nearAt(scale), (rail - 30) / near.height) : nearAt(scale);
+    const shift = FROM - .534 * way;
+    near.draw(g, rail - near.height * k, near.height * k, k, shift, rush);
+    for (let base = mid - (shift % near.width) * k - 2 * near.width * k; flames.length > 0 && base < view.right + 60; base += near.width * k) {
+      for (const [i, [x, up, size]] of flames.entries()) {
+        const at = base + x * k;
+        if (at > view.left - 90 && at < view.right + 90) burns(fires, blazes[i % blazes.length]!, at, rail - up * k, size * k, clock, i);
+      }
+    }
+    fires.end();
+    const wide = view.right - view.left + 80;
+    for (let i = 0; snow && i < SNOW.flakes; i++) {
+      const near = .4 + .6 * hash(i + 5), u = (clock / SNOW.ms * near + hash(i + 31)) % 1;
+      const x = ((hash(i + 77) * wide * 3 + way * near * .7 + 14 * Math.sin(clock / 900 + i)) % wide + wide) % wide;
+      flakes.put(art["flake"]!, view.left - 40 + x, SKY_TOP - 10 + u * (rail - SKY_TOP + 8), near * .5 * (1 + 2 * rush), near * .5, .5 + .4 * near);
+    }
+    flakes.end();
+  };
+}
+
 function horizon(act: Act, back: Container, art: Sheet, add: Add, aloft: Container) {
   const sky = add("sky");
   back.addChild(aloft);
@@ -388,7 +488,7 @@ function horizon(act: Act, back: Container, art: Sheet, add: Add, aloft: Contain
   const plumes = cutouts(back, act === 2 ? 180 : 0);
   const near = add("near");
   const lights = cutouts(back, 30);
-  const { torches, stacks, fires } = table[act]!;
+  const { torches, stacks, fires } = table[act];
   const flames = fires.map((_, i) => art[`blaze${i}`]!);
   const puffs = [art["puff0"]!,art["puff1"]!,art["puff2"]!];
 
@@ -440,16 +540,7 @@ function horizon(act: Act, back: Container, art: Sheet, add: Add, aloft: Contain
             (1 + t) * s, (1 + t) * s, .6 * Math.sin(t * Math.PI));
         }
         for (let i = 0; i < flames.length; ++i) {
-          const f = fires[i]!;
-          const tex = flames[i]!;
-          const phase = clock * .01 + i * 8;
-          const tilt = .085 + .082 * Math.sin(phase);
-          const h = s * (1.29 + .16 * Math.cos(phase * 1.28) + .09 * Math.sin(phase * 2.6));
-          const dy = tex.height * h * .5;
-          const cx = base + f[0] * s;
-          const cy = rail + f[1] * s;
-          bridge.put(tex, cx + dy * tilt, cy - dy + s, s * 1.25, h, .95, tilt);
-          bridge.put(tex, cx, cy - dy * .65, -s * 1.11, h * .68, .72, -.035);
+          burns(bridge, flames[i]!, base + fires[i]![0] * s, rail + fires[i]![1] * s, s, clock, i);
         }
       }
       bridge.end();
@@ -489,7 +580,7 @@ const STOPS = {
   3: ["marker", "signal", "skull", "mile"],
 } as const;
 
-function wayside(act: Act, back: Container, front: Container, art: Sheet, add: Add) {
+function wayside(act: Act, bare: boolean, back: Container, front: Container, art: Sheet, add: Add) {
   const line = add("line");
   const signs = cutouts(back, 32);
   const grass = cutouts(front, 10);
@@ -500,7 +591,7 @@ function wayside(act: Act, back: Container, front: Container, art: Sheet, add: A
     const shift = 673 - way;
     const reach = (mid - view.left) / scale + 180;
     // The poles and what stands by the line would go by before the letters: the title's line has none.
-    if (moonlit(g)) {
+    if (bare || moonlit(g)) {
       line.mesh.visible = false;
       signs.end();
       grass.end();
@@ -573,35 +664,45 @@ function sideTrack(track: ReturnType<typeof strip>) {
   };
 }
 
-function country(act: Act, images: Images, program: GlProgram, aloft: Container) {
+function country(id: LandId, images: Images, program: GlProgram, aloft: Container) {
   const back = new Container();
   const front = new Container();
-  const { strips, frames } = table[act]!;
-  const sheet = new ImageSource({ resource: images["sheet"]! });
+  const mine = own[id], act = actOf(id);
+  const { strips, frames } = table[act];
+  const sheets: ImageSource[] = [];
   const art: Record<string, Texture> = {};
-  for (const [key, rect] of Object.entries(frames)) art[key] = new Texture({ source: sheet, frame: new Rectangle(...rect) });
+  const cut = (of: string, from: Cuts["frames"], some: (key: string) => boolean = () => true): void => {
+    const sheet = new ImageSource({ resource: images[of]! });
+    sheets.push(sheet);
+    for (const [key, rect] of Object.entries(from)) if (some(key)) art[key] = new Texture({ source: sheet, frame: new Rectangle(...rect) });
+  };
+  // What lies about on the ground is the stretch's own.
+  cut("sheet", frames, (key) => mine === undefined || !/^(?:stone|big)/.test(key));
+  if (mine !== undefined) cut("things", mine.frames);
+  const levels = (key: string): Strips[string] => (mine === undefined ? strips[key]! : (mine.strips[key] ?? (key === "track" ? table[mine.track].strips[key]! : (strips[key] ?? table[3].strips[key]!))));
   const layers: ReturnType<typeof strip>[] = [];
   const add = (key: string) => {
-    const layer = strip(program, images[key]!, strips[key]!);
+    const layer = strip(program, images[key]!, levels(key));
     layers.push(layer);
     back.addChild(layer.mesh);
     return layer;
   };
-  const landscape = horizon(act, back, art, add, aloft);
-  const passing = wayside(act, back, front, art, add);
+  const landscape = mine === undefined ? horizon(act, back, art, add, aloft) : stretch(mine, back, art, add, aloft);
+  const passing = wayside(act, mine?.bare === true, back, front, art, add);
   const floor = add("floor");
   const ground = stones(back, art);
   const big = landmarks(back, art);
-  const gorge = act === 3 ? add("gorge") : null;
+  const gap = (mine?.track ?? act) === 3;
+  const gorge = gap ? add("gorge") : null;
   const track = add("track");
   const side = strip(program, images["side-track"]!, strips["side-track"]!);
   layers.push(side);
   back.addChild(side.mesh);
   const beside = sideTrack(side);
-  const rim = act === 3 ? add("rim") : null;
+  const rim = gap ? add("rim") : null;
   let dark = 0;
   return {
-    act, back, front,
+    id, back, front,
     draw(g: Going) {
       const { scale, rail, view, way, rush } = g;
       if (g.dark !== dark) {
@@ -627,7 +728,7 @@ function country(act: Act, images: Images, program: GlProgram, aloft: Container)
       back.destroy({ children: true });
       front.destroy({ children: true });
       for (const t of Object.values(art)) t.destroy();
-      sheet.destroy();
+      for (const sheet of sheets) sheet.destroy();
     },
   };
 }
@@ -638,6 +739,8 @@ function country(act: Act, images: Images, program: GlProgram, aloft: Container)
  * and track under it, lower than the land's. They are gone before the hole in the page that goes is wide enough to show them.
  */
 const COMES = { ms: 550, turn: 150, seen: 250 } as const;
+/** How long one stretch takes to give way to the next while she rolls out of the one and into the other, ms. */
+const CHANGES_MS = 1100;
 
 /** `aloft`: what stands in its sky, before the clouds and behind the country (heaven.ts). */
 export function makeLand(_art: ArtTable, aloft: Container): Land {
@@ -645,7 +748,15 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
   const front = new Container();
   const program = new GlProgram({ vertex, fragment, preferredFragmentPrecision: "highp" });
   let showing: ReturnType<typeof country> | null = null;
-  let wanted: Act | null = null;
+  let wanted: LandId | null = null;
+  /** The stretch she has just left, under the one she comes into, and how much of that has come, of 1. */
+  let left: ReturnType<typeof country> | null = null;
+  let into = 1;
+  const leaves = (): void => {
+    left?.destroy();
+    left = null;
+    into = 1;
+  };
   let loaded = false;
   let pending: Promise<void>[] = [];
   let asks = 0;
@@ -659,12 +770,13 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
   let stops: readonly (() => void)[] = [];
   const land: Land = {
     back, front,
-    place(act) {
+    place(id) {
+      const act = landNamed(id);
       if (wanted === act && (loaded || pending.length > 0)) return pending;
       wanted = act;
       for (const stop of stops) stop();
       stops = [];
-      if (act === showing?.act) {
+      if (act === showing?.id) {
         loaded = true;
         pending = [];
         return pending;
@@ -685,7 +797,7 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
         return img.decode().then(() => null, () => url);
       });
       pending = [Promise.all(loads).then((all) => {
-        if (ask !== asks || act !== wanted || showing?.act === act) return;
+        if (ask !== asks || act !== wanted || showing?.id === act) return;
         const refused = all.filter((url) => url !== null);
         if (refused.length > 0) {
           pending = [];
@@ -694,7 +806,9 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
           return;
         }
         const next = country(act, images, program, aloft);
-        showing?.destroy();
+        leaves();
+        // Between two pages with the train under way the one gives way to the other; the page that stands has it at once.
+        [left, into] = showing === null ? [null, 1] : [showing, 0];
         showing = next;
         back.addChild(next.back);
         front.addChild(next.front);
@@ -718,6 +832,12 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
       if (showing === null) bare += g.dt;
       else come = g.moving ? Math.min(1, come + g.dt / (here > COMES.seen ? COMES.ms : COMES.turn)) : 1;
       back.alpha = front.alpha = come * come * (3 - 2 * come);
+      if (left !== null) {
+        into = g.moving ? into + g.dt / CHANGES_MS : 1;
+        if (into >= 1) leaves();
+        else left.draw(g);
+      }
+      if (showing !== null) showing.back.alpha = showing.front.alpha = smooth(into);
       showing?.draw(g);
     },
     destroy() {
@@ -725,6 +845,7 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
       for (const stop of stops) stop();
       // Its own maker's to destroy.
       aloft.removeFromParent();
+      leaves();
       showing?.destroy();
       showing = null;
       loaded = false;
