@@ -124,6 +124,14 @@ let hung: Promise<unknown> | null = null;
 export function turnsBehind(shut: Promise<unknown> | null): void {
   hung = shut;
 }
+export const isHung = (): boolean => hung !== null;
+
+let first: Promise<unknown> | null = null;
+/** What is on its way out of the page that is left (`kit/clears.ts`) is gone before the page is turned: else a picture of it hangs there half way. */
+export function goesFirst(gone: Promise<unknown>): void {
+  first = gone;
+  void gone.then(() => { if (first === gone) first = null; });
+}
 
 const ends = new Set<() => void>();
 /** `end` is called as the next page is put up, wherever that leads. Gives back what forgets it. */
@@ -140,6 +148,7 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
   from?.setAttribute('data-going', '');
   const goes = () => from?.removeAttribute('data-going');
   const old = await Promise.all([ahead(to), Promise.race([newer(), sleep(NEWER_MS)])]).then(([, is]) => is === true);
+  if (first) await Promise.race([first, sleep(STAND_MS)]);
   if (mine !== last || location.pathname !== address) return goes();
   if (old) return location.assign(to);
   turnedTo = new URL(to, location.href).pathname;

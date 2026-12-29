@@ -406,4 +406,5 @@
 /* What is given is not ringed like what is taken away (`gift.ts`). */
 .mx [data-gift] { --t-aim: var(--t-good); } .t-table:has([data-gift]:is([data-aimed], [data-struck])) .t-line:not([data-quiet]) { --t-aim: var(--t-good); }
 .mx > .t-note.t-note.mx-idle { position: absolute; left: 50%; top: calc(var(--far) + var(--row) + var(--mid) * .5); translate: -50% -50%; z-index: 30; }
-.mx-answers[data-either] { display: grid; gap: 7px; } .mx-answers[data-either] .t-button { justify-self: stretch; text-align: left; }
+.mx-answers[data-either] { display: grid; gap: 8px; } .mx-answers[data-either] .t-button { justify-self: stretch; background: #fff; box-shadow: inset 0 0 0 2px var(--mx-ink); text-align: left; } .mx:has(.mx-answers[data-either]) { --t-aim: var(--t-can); } /* what one may press for its good is not ringed like what one hurts */
+@media (max-height: 500px) and (orientation: landscape) { .mx-answers[data-either] { display: flex; flex-wrap: nowrap; } .mx-answers[data-either] .t-button { font-size: 14.5px; line-height: 1.1; padding-inline: 10px; } .mx-asked:has([data-either]) :is(p, .mx-asked-from) { display: none; } } /* three in a row beside the round button; who asks stands lit on the table */
