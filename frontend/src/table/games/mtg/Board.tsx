@@ -626,17 +626,20 @@ function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolea
   const groups = [...SIDES, undefined].map((who) => ({ who, moves: laid.filter((m) => at(m) === who) })).filter((g) => g.moves.length);
   const small = l.u < 0.5 && !l.phone; // a phone on its side
   const [wide, high, most, least] = l.phone ? (aside ? [350, 216, 82, 46] : [350, l.H * 0.54, 108, 60]) : aside ? [l.W - free - 62, l.H - 370, 150, small ? 110 : 50] : small ? [1500, l.H * 0.42, 230, 130] : [1240, l.H * 0.6, 172, 90];
-  const gap = l.phone ? 9 : 14, { card: one, across } = fit(groups.map((g) => g.moves.length + (g.who ? 0 : board.ask?.seen?.length ?? 0)), wide, high, { most, least, gap, head: groups[0].who ? (l.phone ? 18 : 26) : 0 });
+  // At a desk a few that one looks through stand there as the first hand does, each with its words: what they do was seen by pointing, one at a time, with an empty table round them (a filmer, 2026-12-29).
+  const n = laid.length + (board.ask?.seen?.length ?? 0), reads = !l.phone && !small && !aside && groups.length === 1 && n <= 7 && !board.you.creatures.includes(board.ask?.source ?? '') /* who asks is seen under it */;
+  const gap = l.phone ? 9 : 14, fits = fit(groups.map((g) => g.moves.length + (g.who ? 0 : board.ask?.seen?.length ?? 0)), wide, high, { most, least, gap, head: groups[0].who ? (l.phone ? 18 : 26) : 0 }), [one, across] = reads ? [Math.min(226, (1420 - (n - 1) * gap) / n), n] : [fits.card, fits.across], on = { ...l.first, w: one, h: 430 };
+  const face = (id: string) => (reads ? <Reads card={card(id)} on={on} u={l.u} /> : <Face id={id} card={card(id)} size="hand" />);
   const words = table.moves.filter((m) => m.kind === 'choose' && !laid.includes(m)), { prompt } = board.ask!;
   return (
-    <div className="ty-offer" role="dialog" aria-label={prompt} style={{ '--one': u(one), '--row': u(across * (one + gap)), '--gap': u(gap) } as CSSProperties}>
+    <div className="ty-offer" data-reads={reads ? '' : undefined} role="dialog" aria-label={prompt} style={{ '--one': u(one), '--high': u(on.h), '--row': u(across * (one + gap)), '--gap': u(gap) } as CSSProperties}>
       <p className="ty-asks">{prompt}</p>
       <div className="ty-rows">
         {groups.map(({ who, moves }) => (
           <div key={who ?? ''} className="ty-laid">
             {who && <b className="ty-whose" data-who={who}>{who === 'you' ? 'Yours' : 'Theirs'}</b>}
-            {moves.map((m) => <MoveButton key={m.id} move={m} twice={laid.length > 1 ? 'card' : true} again="Press again" autoFocus={m === laid[0]} className="t-choice-one"><span data-look={m.targets[0]}><Face id={m.targets[0]} card={card(m.targets[0])} size="hand" /><Chosen id={m.targets[0]} /></span></MoveButton>)}
-            {who === undefined && board.ask?.seen?.map((id) => <span key={id} className="ty-seen" data-look={id}><Face id={id} card={card(id)} size="hand" /></span>)}
+            {moves.map((m) => <MoveButton key={m.id} move={m} twice={laid.length > 1 ? 'card' : true} again="Press again" autoFocus={m === laid[0]} className="t-choice-one"><span data-look={m.targets[0]}>{face(m.targets[0])}<Chosen id={m.targets[0]} /></span></MoveButton>)}
+            {who === undefined && board.ask?.seen?.map((id) => <span key={id} className="ty-seen" data-look={id}>{face(id)}</span>)}
           </div>
         ))}
       </div>

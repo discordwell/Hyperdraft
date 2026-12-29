@@ -20,7 +20,7 @@ import { overFinger } from './Needle';
 import { TurnSign } from './TurnSign';
 import { rolledOut } from './unrolls';
 
-vi.mock('./Face', () => ({ Face: () => null }));
+vi.mock('./Face', () => ({ Face: () => null, Reads: () => null }));
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const side = (more: object = {}) => ({ id: 'p', life: 20, hand: [], creatures: [], lands: [], others: [], graveyard: [], exile: [], ...more });
