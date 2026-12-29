@@ -126,10 +126,16 @@ def _free(folder: Path) -> int:
 
 
 def look_back(match_id: str, folder: Optional[Path] = None) -> Optional[dict[str, Any]]:
-    """What came out when somebody looked back at a match that was over (``dearest.py``): empty where there was nothing to say, None where nobody has looked."""
+    """What came out when somebody looked back at a match that was over (``dearest.py``): empty where there was nothing to say, None where nobody has looked, or
+    what they wrote down cannot be read."""
     path = _path(match_id, folder)
     beside = path and path.with_suffix(".dearest")
-    return json.loads(beside.read_text()) if beside and beside.is_file() else None
+    try:
+        told = json.loads(beside.read_text()) if beside and beside.is_file() else None
+        return told if isinstance(told, dict) else None
+    except (OSError, ValueError) as why:
+        log.warning("%s.dearest cannot be read: %r", match_id, why)
+        return None
 
 
 def keep_look(match_id: str, told: Optional[dict[str, Any]], folder: Optional[Path] = None) -> None:

@@ -32,7 +32,10 @@ def lost(deal=lambda game: None, own_life: int = 3, foe_life: int = 5, guest: in
     deal(game.core)
     match = seated(game, guest)
     match = Match(match.id, replace(match.setup, decks=("Mage", "Warrior")), match.rules)
-    act = lambda kind, seat: match.act(next(a.id for a in match.legal(seat) if a.kind == kind and not a.disabled_reason), seat)
+
+    def act(kind, seat):
+        able = [a for a in match.legal(seat) if not a.disabled_reason]
+        return match.act(next((a.id for a in able if a.kind == kind), able[0].id), seat)  # a card may ask something first
     if guest is None:
         assert act("burn", SEATS[me]) is None and match.undo() is None
     assert act("end", SEATS[me]) is None
@@ -58,10 +61,16 @@ def test_the_turn_that_could_have_won_is_named_and_the_better_line_wins_on_the_s
     assert look == told(match)
 
 
-# The better line is one that could be seen to be better then: with other cards in the enemy's hand and deck it is the same.
-def test_what_was_hidden_has_no_part_in_it():
-    looks = [told(lost(lambda core, n=n: redeal(core, 0, random.Random(n)))) for n in (1, 2)]
-    assert looks[0]["told"] == looks[1]["told"]
+# The better line is one that could be seen to be better then: with other cards in the enemy's hand and in both decks every turn costs the same.
+def test_what_was_hidden_has_no_part_in_it(monkeypatch):
+    monkeypatch.setattr(dearest, "WHOLE", 6)
+
+    def priced(n):
+        match = lost(lambda core: redeal(core, 0, random.Random(n)), own_life=9, foe_life=14)
+        first = dearest.choices(Match("again", match.setup, match.rules), match.log, SEATS[0])[:1]
+        turns = dearest.costs(match.rules, match.setup, SEATS[0], "Mage", first, 0.0)
+        return [(t.turn, t.cost, t.seems) for t in dearest.ranked(match.rules, SEATS[0], dict(zip(SEATS, match.setup.decks)), turns, 0.0)]
+    assert priced(1) == priced(2) != []
 
 
 def test_where_nothing_would_have_been_better_nobody_is_blamed():
@@ -110,7 +119,7 @@ def test_a_running_match_is_never_spoken_of_not_to_a_visiting_ai_either(site):
     assert client.get(f"/api/table/{running.id}/dearest").status_code == 403
     visited = lost(guest=0)
     chair = Seat(Match(visited.id, visited.setup, visited.rules), Guest(new_code()))
-    assert asyncio.run(guests._dearest(chair, 1e12)) == "" and "most" not in chair.report()
+    assert asyncio.run(guests._dearest(None, chair, 1e12)) == "" and "most" not in chair.report()
     assert counts == []
 
 
@@ -148,6 +157,43 @@ def test_the_work_is_dropped_once_nobody_asks_for_it(site, monkeypatch):
     assert ended and not beside._at_work and store.look_back(match.id) is None
 
 
+# A machine with no time says nothing about a match: whoever asks next has it tried again, and no more often than that. One that was cut off on a full disk is
+# one that nobody has looked at.
+def test_a_match_that_was_too_slow_is_tried_once_more_and_a_broken_file_is_none(site, monkeypatch):
+    client, sit, counts = site
+    asked = []
+
+    async def slow(what: bytes):
+        asked.append(what)
+        raise asyncio.TimeoutError
+    monkeypatch.setattr(beside, "_counted", slow)
+    match = sit(lost()).match
+    address = f"/api/table/{match.id}/dearest?wait=5"
+    assert [client.get(address).json()["ready"] for _ in range(3)] == [False, True, True] and len(asked) == beside.TRIES
+    store.FOLDER.joinpath(f"{match.id}.dearest").write_text('{"turn": 1, "sa')
+    assert client.get(address).status_code == 200 and len(asked) > beside.TRIES
+
+
+# The look back of a visiting AI held the table's lock for as long as it took (found by the lead, 29 December 2026).
+def test_nobody_at_the_table_waits_for_it(site, monkeypatch):
+    client, sit, counts = site
+    monkeypatch.setattr(beside, "LEFT_S", 0.1)
+    monkeypatch.setattr(beside, "_counted", lambda asked: asyncio.sleep(30))
+    visited = sit(lost(guest=0), Guest(new_code(), name="A"))
+    code = visited.guest.guest.code
+
+    async def both():
+        await visited.save()
+        looks = asyncio.create_task(guests.look(code))
+        while not beside._at_work:
+            await asyncio.sleep(0.01)
+        try:
+            return await asyncio.wait_for(guests.handbook(code), 5)
+        finally:
+            looks.cancel()
+    assert client.portal.call(both)
+
+
 def test_who_won_or_only_watched_is_told_nothing_and_a_visiting_ai_that_lost_is_told_in_words(site):
     client, sit, counts = site
     match = lost()
@@ -157,5 +203,5 @@ def test_who_won_or_only_watched_is_told_nothing_and_a_visiting_ai_that_lost_is_
     assert client.get(f"/api/table/{match.id}").json()["dearest"] is False and client.get(f"/api/table/{match.id}/dearest").json()["look"] is None
     visited = sit(lost(guest=0), Guest(new_code(), name="A"))
     assert client.get(f"/api/table/{visited.match.id}").json()["dearest"] is False and counts == []
-    said = client.portal.call(guests._dearest, visited.guest, 1e12)
+    said = client.portal.call(guests._dearest, visited, visited.guest, 1e12)
     assert dearest.YOURS in said and dearest.BETTER in said and len(counts) == 1

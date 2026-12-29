@@ -219,7 +219,7 @@ async def _their_turn(seated: At, chair: Place, until: float) -> str:
         said += [_made(played, stopped)] if played else [f"Stopped: {stopped}."] if stopped else []
 
 
-async def _dearest(chair: Place, until: float) -> str:
+async def _dearest(seated: At, chair: Place, until: float) -> str:
     """The turn that cost the guest a match it has lost; empty as long as the match runs."""
     if not isinstance(chair, Seat) or dearest.loser(chair.match) != chair.seat:
         return ""
@@ -313,8 +313,8 @@ async def look(
     async def do(seated: At, chair: Place, until: float) -> str:
         if find and find.strip() and isinstance(chair, Seat):
             return await asyncio.to_thread(chair.sought, find)
-        return f"{await asyncio.to_thread(chair.report, True)}\n\n{await _dearest(chair, until)}".strip()
-    return await _at_the_table(code, do)
+        return await asyncio.to_thread(chair.report, True)
+    return (await _at_the_table(code, do, then=_dearest)).strip()
 
 
 @server.tool(annotations=READS, structured_output=False, meta=READY)

@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import random
 import resource
 import sys
@@ -37,7 +36,8 @@ LONG = 600.0  # seconds, never reached: how far a search looks is told in positi
 #: The words by which a board says that the first hand is still being chosen: that is no turn.
 STARTS = {"phase": ("mulligan",), "deciding": ("open", "mulligan")}
 MOVES_MOST = 3000  # of a match played on: by then nobody has won it
-CPU_S = 60  # of a processor for one match; one that takes longer is not looked back at
+CPU_S = 60  # seconds of a processor for one match,
+MEMORY = 384 << 20  # and bytes: the greediest of 36 long matches took 167 MB (29 December 2026). One that takes more is not looked back at
 MOST, MUCH = "cost you the most", "cost you much"  # the lead of the card games, 29 December 2026: the first where it is the dearest, the second where another may be as dear
 YOURS, BETTER = "You played", "Better"  # the two ways to play the turn, as the page and a visiting AI are told of them
 
@@ -272,8 +272,9 @@ def stood(board: dict[str, Any]) -> str:
 
 
 def main() -> None:
-    os.nice(19)
     resource.setrlimit(resource.RLIMIT_CPU, (CPU_S, CPU_S))
+    if sys.platform == "linux":  # elsewhere it is a promise nobody keeps, or refused
+        resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))
     asked = json.load(sys.stdin)
     print(json.dumps(look_back(setup_in(asked), asked["log"], asked["side"]), separators=(",", ":")))
 
