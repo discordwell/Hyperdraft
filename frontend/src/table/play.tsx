@@ -1097,7 +1097,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         return;
       }
       covered = null;
-      if (touch && !s.hold && hit.closest('.t-read-words') && !hit.closest('button, a')) {
+      if (touch && !s.hold && hit.closest('.t-read-words')) { // on a button among them too: a tap is that button's, and held long enough to read the card it presses nothing
         const lies = document.elementsFromPoint?.(e.clientX, e.clientY).find((el) => !el.closest('.t-read, .t-read-shade')) ?? null, id = dataset(lies, 'thing');
         if (lies && id !== null && mount.contains(lies)) covered = { id, target: lies, button: false, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(lies, 'hand') !== null, reads: true, at: -Infinity, onward: false, way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } };
       }

@@ -675,7 +675,8 @@ describe('a finger', () => {
   });
 
   // 29, SCP on a phone held sideways: the box about a thing of the table covered the hand; a card held through its words was read, and pulled from there it did not come.
-  it.each([[600, 'drag'], [60, undefined]] as const)('that goes down on the words of a description takes the card under them along once that is read: held for %i ms', async (rests, comes) => {
+  // A finger near a word that is explained, or near "Wiki", is given to that button: held there the card was read all the same, and did not come (Nine Fires, Clankers and Magic).
+  it.each([[600, 'drag', 'the words'], [60, undefined, 'the words'], [600, 'drag', 'a button among them']] as const)('that goes down on the words of a description takes the card under them along once that is read: held for %i ms, %s, on %s', async (rests, comes, on) => {
     await sit();
     lies(hand(), 0, 250, 600, 100);
     lies(el('imp'), 200, 40, 120, 160);
@@ -687,7 +688,7 @@ describe('a finger', () => {
     const words = document.querySelector<HTMLElement>('.t-read-words')!;
     document.elementsFromPoint = () => [...(words.isConnected ? [words] : []), el('bolt')];
     under(words);
-    point('pointerdown', words, 30, 300, 'touch');
+    point('pointerdown', on === 'the words' ? words : words.appendChild(document.createElement('button')), 30, 300, 'touch');
     await later(rests);
     under(table());
     point('pointermove', window, 34, 260, 'touch');
