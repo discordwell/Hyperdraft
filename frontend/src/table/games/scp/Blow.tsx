@@ -56,16 +56,16 @@ const SHAPES = ['polygon(0 20%, 60% 0, 100% 45%, 40% 100%)', 'polygon(10% 0, 100
 const DUST: [x: number, y: number, w: number][] = [[50, 96, 420], [14, 92, 300], [88, 90, 320], [40, 40, 300], [66, 58, 260]];
 
 /** What comes out of the doorway when the door gives way, and what is heard: all of it on the moment the picture has it (`givesTo`). */
-export function Burst({ act, k, style }: { act: string; k: number; style: CSSProperties }) {
-  const own = useRef<HTMLDivElement>(null), [ms, weight] = givesTo(act);
+export function Burst({ act, broken, k, style }: { act: string; /** By force: whoever it is, the door is struck and gives (`Shatter`). */ broken: boolean; k: number; style: CSSProperties }) {
+  const own = useRef<HTMLDivElement>(null), [ms, light] = givesTo(act), weight = broken ? Math.max(1, light) : light;
   useEffect(() => {
     const quiet = still();
-    for (const [voice, at] of HEARD[act] ?? [['latch', 600]]) say(voice, { after: quiet ? 0 : (at * k) / 1000 });
+    for (const [voice, at] of (HEARD[act] ?? [['latch', 600]]).map(([voice, at]): [string, number] => (broken && voice === 'latch' ? ['breaks', ms] : [voice, at]))) say(voice, { after: quiet ? 0 : (at * k) / 1000 });
     shake(own.current, weight, ms * k);
   }, []);
   return (
     <div ref={own} className="scp-burst" style={style} aria-hidden>
-      {act !== 'redline' && <i className="scp-seam" />}
+      {act !== 'redline' && !broken && <i className="scp-seam" />}
       {weight >= 1 && <i className="scp-glare" />}
       {weight >= 1 && DUST.map(([x, y, w], i) => <i key={i} className="scp-dust" style={{ '--x': x, '--y': y, '--w': w, '--i': i } as CSSProperties} />)}
       {weight >= 1 && IRON.slice(0, weight > 1.3 ? 8 : 6).map(([y, w, dx, dy, r], i) => <i key={i} className="scp-iron" style={{ '--y': y, '--w': w, '--dx': dx * weight, '--dy': dy, '--r': r, clipPath: SHAPES[i % 3] } as CSSProperties} />)}

@@ -161,7 +161,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     hand: { x: X(250), y: lap - 6, w: 1110, h: H - lap + 6, base: H - 66, u: 1.3, step: 208 },
     ears: { x: X(633), y: 318, w: 545, u: 0.56 }, // none of them before their bowl, or the number of their couch
     lamps: { you: { x: X(1322), y: 0, w: 92 }, foe: { x: X(436), y: 30, w: 46 } },
-    portrait: { x: X(1246), y: 88 + more * 0.2, w: 426, h: 284 },
+    portrait: { x: X(1224), y: 88 + more * 0.2, w: 426, h: 284 },
     wall: { x: X(1204), y: 0, w: W - X(1204), h: 400 + more * 0.5 },
     stand: { foe: { x: X(262), y: 428 + more * 0.45 }, you: { x: X(1004), y: 428 + more * 0.45 } },
     standU: 1.42,

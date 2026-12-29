@@ -10,6 +10,7 @@ import { Light } from './House';
 import { bakedHall, hallLights, POWER } from './lamps';
 import { box, doorway, onBoard, unit, type Site } from './plan';
 import { Cloth } from './Reveal';
+import { Shatter } from './Shatter';
 import { known, placeNumber, sideOf, type Card, type Run, type Scp } from './types';
 import { LIE_MS, SLAM_MS, shake } from './tempo';
 import { say } from '../../audio';
@@ -50,7 +51,7 @@ export function HallLight({ run, s, seen, on, glow, ready }: { run: Run | null; 
 
 /** The two halves of a door. They slam when it is closed before your eyes, and slide apart when it is broken; of one that is wrecked they come loose,
  *  and fall one after the other into the next stretch (2026-12-24: gone for good, it slid aside like any other). */
-function Leaves({ door, open, half, wide, falls }: { door: Card | undefined; open: boolean; half: boolean; wide: boolean; falls: Now['falls'] }) {
+function Leaves({ door, open, half, wide, broken, falls }: { door: Card | undefined; open: boolean; half: boolean; wide: boolean; broken: boolean; falls: Now['falls'] }) {
   const { table } = usePlay<Scp>(), first = useRef(open), slam = first.current && !open && !table.lookingBack, own = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!slam) return;
@@ -62,12 +63,13 @@ function Leaves({ door, open, half, wide, falls }: { door: Card | undefined; ope
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [falls]);
   return (
-    <div ref={own} className="scp-leaves" data-open={open ? '' : undefined} data-half={half ? '' : undefined} data-wide={wide ? '' : undefined} data-slam={slam ? '' : undefined} data-falls={falls}>
+    <div ref={own} className="scp-leaves" data-open={open ? '' : undefined} data-half={half ? '' : undefined} data-wide={wide ? '' : undefined} data-slam={slam ? '' : undefined} data-falls={falls} data-broken={broken && !falls && known(door) ? '' : undefined}>
       {(['l', 'r'] as const).map((side) => (
         <div key={side} className={`scp-leaf scp-leaf-${side}`}>
           {known(door) ? <Painting art={door.art} width={700} focus={focusOf(door)} /> : <span className="scp-leaf-blind" />}
         </div>
       ))}
+      {broken && !falls && known(door) && <Shatter door={door} />}
       {falls === 'down' && <i className="scp-burst scp-lands" aria-hidden>{LANDS.map(([x, w, half], i) => <i key={i} className="scp-dust" style={{ '--x': x, '--y': 94, '--w': w, '--i': 0, '--gives': `${LIE_MS[half] - 60}ms` } as CSSProperties} />)}</i>}
       {slam && <i className="scp-sparks" aria-hidden>{SPARKS.map(([x, y, a], i) => <i key={i} style={{ '--x': x, '--y': y, '--a': `${a}deg`, '--i': i } as CSSProperties} />)}</i>}
     </div>
@@ -128,6 +130,8 @@ interface Now {
   half: boolean;
   /** They go through: the halves are out of the way. */
   wide: boolean;
+  /** It is broken by force, and not opened. */
+  broken: boolean;
   take: Move | undefined;
   /** It is wrecked with this blow: its halves come loose, and then they are down. */
   falls: 'loose' | 'down' | undefined;
@@ -159,7 +163,7 @@ export function Doorway({ run, at, s, hall, now, children }: { run: Run; at: num
         {!last ? been.current && <Beyond run={run} at={at + 1} s={s} hall={hall} />
           : run.office ? <OfficeTable cards={board[guards].hand} blind={guards !== 'you'} count={board[guards].hand_size} take={now?.take} />
           : <Hung card={there ? board.cards[there] : undefined} heat={heat} place={placeNumber(run.place)} guards={guards === 'you'} />}
-        {!last && <Leaves door={door} open={open} half={!!now?.half} wide={!!now?.wide} falls={now?.falls} />}
+        {!last && <Leaves door={door} open={open} half={!!now?.half} wide={!!now?.wide} broken={!!now?.broken} falls={now?.falls} />}
         {!last && !known(door) && <b className="scp-doorway-q">?</b>}
         {children}
       </div>
