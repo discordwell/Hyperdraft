@@ -242,6 +242,7 @@
 .yg-pad-top .yg-late { width: .5em; height: .5em; }
 :is(.yg-pad-top, .yg-stance) .yg-late { margin-left: .1em; color: var(--yg-ink); }
 .yg-pad-top small { padding: .24em .4em .1em; background: var(--yg-chip); font: 400 max(15px, .4em)/1 Nib, var(--t-font); text-transform: uppercase; white-space: nowrap; color: var(--yg-ink); }
+.yg-pad[data-half] .yg-pad-top { grid-auto-flow: column; align-items: center; gap: .3em; } .yg-pad[data-half] small { padding: .2em .4em .1em; }
 .yg-pad[data-row=backs] .yg-pad-top { grid-auto-flow: column; align-items: center; gap: 0; }
 .yg-pad[data-row=backs] small { padding: .22em .5em .26em .1em; font-size: max(14px, calc(21 * var(--s))); }
 .yg-pad[data-aimed] .yg-pad-top { background: rgb(255 208 98 / .72); }
@@ -337,6 +338,7 @@
 .yg-face-name { padding: 2.4cqw 3cqw 2.8cqw; background: rgb(28 33 64 / .88); color: #fff6e2; font: 600 8.6cqw/1.08 var(--t-font); text-align: center; text-wrap: balance; }
 
 /* ---- the hand: at a desk each card says what it is called, and what it is good for stands over its head */
+.yg-hand .yg-face-title { right: max(5cqw, calc(100cqw - var(--t-step, 100cqw) + 3px)); overflow-wrap: anywhere; } .yg-hand .t-thing:last-child .yg-face-title { right: 5cqw; }
 .yg-hand .yg-face[data-size=hand] .yg-face-numbers { flex-direction: column; align-items: flex-start; gap: 1cqw; } .yg-hand .yg-face[data-size=hand] .yg-cost { margin-left: 2cqw; } /* what it costs under what it can do: beside that the next card lay on it */
 .yg-face-title { display: none; position: absolute; inset: auto 5cqw 5cqw; padding: 3cqw 2cqw 3.4cqw; background: rgb(28 33 64 / .88); color: #fff6e2; font: 600 max(13.5px, 11.6cqw)/1.06 var(--t-font); letter-spacing: -.01em; text-align: center; text-wrap: balance; }
 .yg-face[data-tone=spell] .yg-face-title { background: rgb(9 62 60 / .92); }
