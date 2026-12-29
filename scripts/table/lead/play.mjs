@@ -23,7 +23,7 @@ const { page, touch, shot, problems, close } = await open({ size })
 const unseen = () => page.evaluate(() => {
   const card = document.querySelector('.t-held:not([hidden]) .t-held-card'); let shows = card ? 1 : null
   for (let e = card; e; e = e.parentElement) { const is = getComputedStyle(e); shows *= is.visibility === 'hidden' || is.display === 'none' ? 0 : Number(is.opacity) }
-  return shows !== null && shows < .5
+  return shows !== null && shows < .5 && !document.querySelector('.t-board .dp-ghost') // in Depths it is the boat already
 }).catch(() => false)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), looks = [], sent = [], said = new Map(), stands = new Map()
 const tell = (what) => said.set(what, (said.get(what) ?? 0) + 1)
