@@ -190,6 +190,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A phone held upright shows the game's page there, no bare one (2026-12-23), its sentence without the marks of its stress (ADDENDUM-776): early
 - On that page name, sentence, picture and buttons stand one under the other, and every word can be read (a figure stood before one game's sentence, another's button was dark on black, ADDENDUM-776): gfx/upright.touch
 - The title offers what the store would: a run to go on with, none that was lost, a won one never as a run to give up (2026-12-22), Regular, Hard and the Tutorial in one press (owner, 2026-12-24), Hard where he played it last: early, gfx/early
+- A press on the title goes with him where the page loses its script and loads itself anew: the run he pressed for begins, and one that is saved is asked about first (a first visitor on a bad line stood on the title again, 2026-12-29): lost, gfx/early
 - Under CONTINUE stands where his own run is, before the script too (one game said "Act 1, day 1, 80 health" of every run, 2026-12-26): gfx/early
 - A press before the script is kept, the last of two, and begins what it says (HARD was lost, 2026-12-23); one under way as the script comes too (3 of 3 lost, 2026-12-24): gfx/early, gfx/whole
 - Two quick presses give up no saved run, turn one page and press nothing on it: gfx/early, gfx/story-planted

@@ -67,6 +67,27 @@ export function answers(press: Press): void {
     await expect.poll(() => begun(page), { timeout: 30_000 }).toBe("hard");
   });
 
+  // Regression (2026-12-29): on a line on which one file failed twice the page loaded itself anew, and he stood on the title again.
+  for (const [what, by_] of [["regular", REGULAR], ["hard", HARD]] as const)
+    test(`${what} before the script, and the script is lost: the page loads itself anew, and the run he pressed for begins`, async ({ page }) => {
+      let loads = 0, lose = (): void => {};
+      const pressed = new Promise<void>((on) => (lose = on));
+      page.on("request", (r) => void (r.isNavigationRequest() && loads++));
+      await page.route(/\.js(\?|$)/, async (r) => {
+        if (loads > 1) return r.continue();
+        await pressed;
+        await r.abort("connectionrefused");
+      });
+      await page.goto("index.html", { waitUntil: "commit" });
+      await page.waitForFunction(() => document.querySelector("#root > *, [data-early]") !== null);
+      test.skip((await page.locator("[data-early]").count()) === 0, "the game's title is drawn by its script alone");
+      await by(page, by_);
+      lose();
+      // Asked just as the page goes, there is none.
+      await expect.poll(() => begun(page).catch(() => null), { timeout: 20_000 }).toBe(what);
+      expect(loads).toBe(2);
+    });
+
   // Regression (2026-12-23): a game found the page's copy of its sheet in the place of its own, never put that in, and was
   // without the pictures the copy had no address for.
   test("the title lights and says the same before the script as after it, in the game's own sheets by then", async ({ page }) => {
