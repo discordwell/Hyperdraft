@@ -1,7 +1,7 @@
 /** A match won: their deck lies open on the table. One card of it is in your hand when the next match begins. */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { say } from '../../../audio';
-import { MagicFace } from '../../../magic';
+import { MagicFace, Pip } from '../../../magic';
 import { draft, type Settled } from './api';
 import { Cloth, Disc, PeopleDefs, Person } from '../car';
 import { Slices, pays, unpaid } from './piles';
@@ -55,11 +55,11 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
       <div ref={root} className="dr-car dr-spoils-in">
         <PeopleDefs />
         <Sky run={run} held={held} name={phone ? null : name} />
-        <h1>{watch ? `${run.guest!.name ?? 'Your AI'} beat ${name}` : `You beat ${name}`} <InHand card="The card you take here" /></h1>
+        <h1>{watch ? `${run.guest!.name ?? 'Your AI'} beat ${name}` : `You beat ${name}`}</h1>
         <div ref={own} className="dr-spread" style={{ '--w': `${size.width}px`, '--across': size.across } as CSSProperties}>
           <div className="dr-pack-cards">
             {cards.map((n) => (n === held ? <span key={n} className="dr-hole" /> : (
-              <div key={n} {...asCard(n)} className="dr-pack-card" data-pale={pays(run.cards[n], lands) ? undefined : ''} data-glide={n}><MagicFace id={n} card={run.cards[n]} size="large" /></div>
+              <div key={n} {...asCard(n)} className="dr-pack-card" data-pale={pays(run.cards[n], lands) ? undefined : ''} data-glide={n}><MagicFace id={n} card={run.cards[n]} size="large" />{unpaid(run.cards[n], lands).length > 0 && <span className="dr-unpaid" aria-hidden>{unpaid(run.cards[n], lands).map((c) => <Pip key={c} of={c} />)}</span>}</div>
             )))}
           </div>
         </div>
@@ -76,24 +76,31 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
   );
 }
 
-/** Your deck, with the card you hold up and the one you carry over it. */
+/** What is yours: the card that starts in your hand, and the deck. The one you hold up, or carry over it, lies in the place of the one you won last,
+ * and that one goes to the deck's cards. */
 function useYours(run: Settled, held: string | null) {
   const carried = useCarried();
-  const over = carried?.over === 'mine' && carried.name !== held ? carried.name : null;
-  return { over, names: [...new Set([...run.deck.spells, ...(held ? [held] : [])])] };
+  const over = carried?.over === 'mine' && carried.name !== held && run.spoils!.cards.includes(carried.name) ? carried.name : null;
+  const first = over ?? held ?? run.prize, was = first === run.prize ? null : run.prize;
+  return { over, first, was, names: [...new Set([...run.deck.spells, ...(was ? [was] : [])])] };
 }
 
 function Sky({ run, held, name }: { run: Settled; held: string | null; name: string | null }) {
-  const { over, names } = useYours(run, held);
-  const count = countOf(over ? [...new Set([...names, over])] : names, run.cards);
+  const { first, names } = useYours(run, held);
+  const count = countOf([...new Set([...names, ...(first ? [first] : [])])], run.cards);
   return <><Cloth at={Object.values(count).join()} /><Window count={count} lit right={name && <span className="dr-bust"><Person name={name} /></span>} /></>;
 }
 
 function Yours({ run, held, phone, children }: { run: Settled; held: string | null; phone: boolean; children: React.ReactNode }) {
-  const { over, names } = useYours(run, held);
+  const { over, first, was, names } = useYours(run, held);
+  const glides = !over && !!first && (first === held || !run.spoils!.cards.includes(first)); // carried it is with the pointer, and of a copy only one can slide
   return (
     <div className="dr-mine" data-drop="mine" data-over={over ? '' : undefined}>
-      <Slices names={names} cards={run.cards} fresh={held ? [held] : []} ghost={over} across={!phone} />
+      <Slices names={names} cards={run.cards} fresh={was ? [was] : []} across={!phone} />
+      <div className="dr-first" data-new={held && !over ? '' : undefined} data-ghost={over ? '' : undefined}>
+        {first ? <div key={first} {...asCard(first)} data-glide={glides ? first : undefined}><MagicFace id={first} card={run.cards[first]} size="hand" /></div> : <span className="dr-hole" />}
+        <InHand card={first && first !== run.prize ? first : 'The card you take here'} instead={was ?? run.prize} />
+      </div>
       {children}
     </div>
   );

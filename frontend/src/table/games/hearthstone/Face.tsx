@@ -96,7 +96,7 @@ function Large({ card }: { card: Card }) {
 const BREATH = 2.6;
 
 /** It is held against the light of their window. What burns has the fire at its foot, and says only what that fire does. */
-function HeldUp({ card, burns, ms }: { card: Card; burns: boolean; ms: number }) {
+function HeldUp({ card, burns, ms, mine = false }: { card: Card; burns: boolean; ms: number; mine?: boolean }) {
   const shape = upOf(card), words = burns ? emberOf(card) : wordsOf(card), glass = useRef<HTMLSpanElement>(null), since = useRef<number | null>(null), last = useRef(0);
   // It breathes and sways in step with the fire: the board is drawn no more often while it is read than when nothing happens.
   useFlicker((s) => {
@@ -113,9 +113,9 @@ function HeldUp({ card, burns, ms }: { card: Card; burns: boolean; ms: number })
     <span className="hs-up" data-kind={card.kind} data-lit="">
       <span ref={glass} className="hs-up-glass" style={{ '--stands': `${Math.round(ms)}ms` } as CSSProperties}>
         <i className="hs-up-glow" aria-hidden />
-        <Pane art={card.art} shape={shape} edge="cool" size={UP[shape]} />
+        <Pane art={card.art} shape={shape} edge={mine ? 'warm' : 'cool'} size={UP[shape]} />
         <i className="hs-up-light" data-shape={shape} aria-hidden />
-        {burns && <span className="hs-up-fire"><Fire cool /></span>}
+        {burns && <span className="hs-up-fire"><Fire cool={!mine} /></span>}
         {card.trap === null && <Gem kind="mana" n={card.kind === 'power' ? card.power_cost : card.cost} className="hs-cost" printed={card.printed_cost} />}
         {card.attack !== undefined && <Gem kind="attack" n={card.attack} className="hs-attack" printed={card.printed_attack} />}
         {card.health !== undefined && <Gem kind={card.kind === 'weapon' ? 'uses' : 'health'} n={card.health} className="hs-health" printed={card.printed_health} />}
@@ -129,6 +129,8 @@ export function Face({ id, card, size }: FaceProps<Card>) {
   const play = useMaybePlay(), table = play?.table, coming = table?.coming, hearths = play?.board as Hearthstone | undefined;
   if (!known(card)) return <Back />;
   // A trap springs on the other one's move: whose it is says the hearth it lay in.
+  // Off the top of a deck nobody has chosen it: it is held up as it catches fire.
+  if (size === 'large' && table?.beat?.kind === 'turned' && table.beat.shows === id) return <HeldUp card={card} burns ms={table.beatMs} mine={coming?.by === 'you'} />;
   const theirs = coming?.by === 'foe' ? !hearths?.you.hearth.includes(id) : hearths?.foe.hearth.includes(id);
   if (size === 'large' && coming && theirs && table?.shows?.id === id && card.kind !== 'hero') return <HeldUp card={card} burns={burnsIn(coming) && coming.source === id} ms={table.standsMs} />;
   if (size === 'large') return <Large card={card} />;

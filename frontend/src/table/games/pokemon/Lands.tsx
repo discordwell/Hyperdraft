@@ -5,6 +5,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
+import { atRest } from '../../kit/Over';
 import type { Play } from '../../here';
 import type { Step } from '../../types';
 import { ENDS_MS, BEAD_MS, DOWN_MS, THEN_MS, USED_MS, comesDown, energyCame, handCame, usedUp, usesPower, type Came } from './arrive';
@@ -183,7 +184,7 @@ export function Lands() {
     spread.current = court?.querySelector<HTMLElement>('.pk-spread:not([data-goes])') ?? null;
     if (court && laid && !laid.isConnected && !still()) closes(laid, court, play);
     const shown = up.current, card = document.querySelector<HTMLElement>('.t-announce-card');
-    up.current = card && { id: card.dataset.card, rect: card.querySelector('.t-announce-face')?.getBoundingClientRect() };
+    up.current = card && { id: card.dataset.card, rect: atRest(card, () => card.querySelector('.t-announce-face')?.getBoundingClientRect()) }; // where it stands, and not where it is coming from (it went to the pile out of the hand once more, 2026-12-29)
     const prev = was.current;
     was.current = { board, step, back: lookingBack };
     if (!prev || prev.board === board || !prev.step || !step || lookingBack || prev.back || step.undoes !== null || !layer.current) return;
