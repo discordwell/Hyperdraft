@@ -272,8 +272,9 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
       const burn = b.what === 'hurt' ? [all[at - 1], all[at - 2]].findIndex((o) => o?.what === 'burn' && o.both) : -1; // it lands on both at once
       if (burn === 1 && all[at - 1].what === 'hurt') return null;
       if (burn === 0) return show(Object.fromEntries(SIDES.map((s) => [`${s}.life`, Math.max(0, board[s].life - b.n!)])), SIDES.some((s) => board[s].life <= b.n!) ? { lasts: AFTER_LAST } : {});
+      const by = b.what === 'hurt' && all[at - 1]?.what === 'burn' ? board.cards[b.card ?? '']?.name ?? after.cards[b.card ?? '']?.name : undefined, says = by && `${by} takes ${b.n} from ${who === 'you' ? 'you' : 'them'}`;
       const struck = b.what === 'hurt' && all[at - 1]?.what === 'clash', left = Math.max(0, board[who].life - b.n!);
-      return show({ [`${who}.life`]: left, ...(struck && left ? { moment: null } : {}) }, left ? {} : { lasts: AFTER_LAST });
+      return show({ [`${who}.life`]: left, ...(struck && left ? { moment: null } : {}) }, { ...(left ? {} : { lasts: AFTER_LAST }), ...(says ? { says } : {}) });
     }
     case 'heal': return show({ [`${who}.life`]: board[who].life + b.n! });
     case 'turn': return id! in board.cards ? show({ [`${id}.stands`]: b.stands }) : null;

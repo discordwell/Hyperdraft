@@ -7,6 +7,7 @@ import { Back, Face } from './Face';
 import { DeckPicture, DoorPicture, paintsFront } from './Front';
 import { BreakScreen, HouseScreen } from './Screens';
 import { Story } from './Story';
+import { TurnSign } from './Turn';
 import { Curtained } from './Suspects';
 import { beat, goesOn, lands, leaves } from './sent-ways';
 import { TERMS, aboutCard, cause, headOf, tell } from './words';
@@ -49,6 +50,7 @@ export default defineGame<Scp>({
   Board: Table,
   Face: (p) => (p.size === 'large' && p.card?.hidden && p.card.laid ? <Curtained id={p.id} /> : p.card ? <Face {...p} /> : <Turned size={p.size} />),
   Story,
+  TurnSign,
   Ending,
   Picture: DoorPicture,
   paints: paintsFront,
