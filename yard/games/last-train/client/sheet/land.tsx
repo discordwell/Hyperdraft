@@ -426,16 +426,21 @@ const STRETCHES: Partial<Readonly<Record<LandId, Marks>>> = {
       GRASS,
     ],
   },
-  // A felled wood: stacks of logs with their pale ends to one, and stumps.
+  // A felled wood: trunks stacked lengthwise between two posts, and stumps.
   stumps: {
     big: [
       {
-        w: 40,
-        h: 48,
+        w: 46,
+        h: 46,
         draw: (a, b) => (
           <>
-            {[[-27, -8], [-9, -8], [9, -8], [27, -8], [-18, -23], [0, -23], [18, -23], [-9, -38], [9, -38]].map(([x, y]) => (
-              <circle key={`${x} ${y}`} cx={x} cy={y} r={8} fill={b} stroke={a} strokeWidth={3} />
+            {([[-38, -7, 80], [-30, -20, 66], [-20, -33, 46]] as const).map(([x, y, long]) => (
+              <g key={y}>
+                <path d={`M${x} ${y - 5}H${x + long}A3 5 0 0 1 ${x + long} ${y + 5}H${x}Z`} fill={a} />
+                <path d={`M${x + 8} ${y - 1.5}H${x + long * 0.45}M${x + long * 0.6} ${y + 1.5}H${x + long - 6}`} stroke={b} strokeWidth={1.6} strokeLinecap="round" />
+                <ellipse cx={x} cy={y} rx={5} ry={6} fill={b} />
+                <ellipse cx={x} cy={y} rx={2} ry={2.6} fill={a} />
+              </g>
             ))}
           </>
         ),
