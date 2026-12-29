@@ -31,6 +31,19 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   const won = ended ? (ended.won === null ? undefined : ended.won ? 'you' : 'foe') : undefined;
   const dark = SIDES.filter((w) => !board[w].candles), last = !!coming && SIDES.some((w) => !coming.board[w].candles) && beats.some((b) => /^(hurt|fall|candles)$/.test(b.kind));
   const room = useRef<HTMLDivElement>(null), lets = useLets(), match = page?.id;
+  // "You win" stands over whom the blow is aimed at. One of the vast reaches up to the rail, and there it lay on the star with the damage (a new player on a phone, 2026-12-29): then it stands under the star.
+  const wins = !!preview?.wins && !sent;
+  useLayoutEffect(() => {
+    if (!wins) return;
+    const next = requestAnimationFrame(() => {
+      const note = document.querySelector<HTMLElement>('.t-note[data-wins]'), star = room.current?.querySelector('.kin-being[data-front][data-who=foe] .kin-blow')?.getBoundingClientRect();
+      if (!note || !star?.width) return;
+      note.style.marginTop = '';
+      const r = note.getBoundingClientRect();
+      if (r.bottom > star.top && r.top < star.bottom && r.right > star.left && r.left < star.right) note.style.marginTop = `${star.bottom + 4 - r.top}px`;
+    });
+    return () => cancelAnimationFrame(next);
+  }, [wins, preview?.move.id]);
   useLayoutEffect(() => forget, [match]);
   // One unit of the plan, also for what the frame draws over the board: the held card, a creature as it falls.
   useLayoutEffect(() => {
@@ -189,7 +202,8 @@ function Bare({ who }: { who: Who }) {
 /** From the fifth turn on seventeen cards were seventeen slivers: those of one name lie on one another, and the uppermost says how many (2026-12-29). */
 function InHand({ id, board }: { id: string; board: KinBoard }) {
   const { card, hold } = usePlay<KinBoard>(), name = board.cards[id]?.name, all = (board.you.hand ?? []).filter((c) => board.cards[c]?.name === name && c !== hold?.source);
-  return <><Slip id={id} card={card(id)} size="hand" />{name && all.length > 1 && all[all.length - 1] === id && <b className="kin-many" aria-hidden>{all.length}</b>}</>;
+  // A line that points at it ends on its picture: at the edge of it, it ended on the seam between two of them (a new player, 2026-12-29).
+  return <><Slip id={id} card={card(id)} size="hand" /><i className="kin-aimed-at" data-line-end="" aria-hidden />{name && all.length > 1 && all[all.length - 1] === id && <b className="kin-many" aria-hidden>{all.length}</b>}</>;
 }
 
 /** Their hand, pinned to the wall with its backs to you. */

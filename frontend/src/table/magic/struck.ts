@@ -25,13 +25,15 @@ export const hardOf = (n: number, had: number): Hard => { const weight = weightO
 
 /** What it took flies up beside whoever is struck, the larger the more it is. `at`: on `over`; `high`: how high the number is that stands there. */
 export function took(over: HTMLElement | null, at: { x: number; y: number }, high: number, n: number, after: number): void {
+  // Put there when it is due, as the life is: laid ready with a delay it was seen a tenth of a second before the life fell on a busy machine.
+  if (after > 0) return void setTimeout(() => took(over, at, high, n, 0), after);
   const number = document.createElement('b');
   if (!over || typeof number.animate !== 'function') return;
   number.className = 'mx-took';
   number.textContent = `−${n}`;
   Object.assign(number.style, { left: `${at.x}px`, top: `${at.y}px`, fontSize: `${high * (0.9 + Math.min(1.3, n * 0.14))}px` });
   over.append(number);
-  number.animate(still() ? [{ opacity: 1 }, { opacity: 1 }] : [{ opacity: 0, scale: '.4' }, { opacity: 1, scale: '1.25', offset: 0.12 }, { scale: '1', offset: 0.24 }, { opacity: 1, translate: '0 0', offset: 0.7 }, { opacity: 0, translate: '0 -34px' }], { duration: stands(n) + 260, delay: after, fill: 'backwards' }).onfinish = () => number.remove();
+  number.animate(still() ? [{ opacity: 1 }, { opacity: 1 }] : [{ opacity: 0, scale: '.4' }, { opacity: 1, scale: '1.25', offset: 0.12 }, { scale: '1', offset: 0.24 }, { opacity: 1, translate: '0 0', offset: 0.7 }, { opacity: 0, translate: '0 -34px' }], { duration: stands(n) + 260 }).onfinish = () => number.remove();
 }
 
 /** The frame lets the number of what changed fly up where the life stands at other times: not while this says it, where it is struck. */

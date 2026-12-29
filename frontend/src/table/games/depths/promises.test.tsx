@@ -543,7 +543,7 @@ it('holds up the card of a boat that does something as it is found, though it is
   const before = { ...dealt, foe: { ...dealt.foe, boats: [FOE, 'x'] }, cards: { ...dealt.cards, x: dark(1) } } as DepthsBoard;
   const after = { ...before, foe: { ...before.foe, boats: [FOE], wreck: ['x'] }, cards: { ...before.cards, x: { name: 'Rubber Decoy', kind: 'boat', hull: 1, power: 0, price: [1, 0], waits: true } } } as unknown as DepthsBoard;
   const told = toldTo([{ ...steps[0], board: before }, oneStep({ kind: 'look', targets: ['x'], beats: [{ kind: 'found', target: 'x', does: true }, { kind: 'sunk', target: 'x', card: 'Rubber Decoy' }] }, after)], 1);
-  expect(told.turned[0]?.id).toBe('x');
+  expect(told.turned.map((t) => t?.id)).toEqual([undefined, 'x']); // with what comes of it, and not with the wave that has yet to find her (29)
   expect((told.inside[0].board as unknown as DepthsBoard).cards.x).toMatchObject({ name: 'Rubber Decoy', depth: 3, seen: true, left: 1 });
 });
 
