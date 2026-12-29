@@ -370,7 +370,7 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
         const lands = (after_: number) => {
           begin(after(after_, dust({ x: there.x, y: there.y }, sizeOf(now, there).w * 1.1, bulkOf(now))));
           feels(one, bulkOf(now), after_, true);
-          say('thud', { after: after_, gain: bulkOf(now) * 8 - 6, pan: pan(there.x), theirs: who === 'foe' });
+          say('thud', { after: after_, gain: bulkOf(now) * 6 - 2, pan: pan(there.x), theirs: who === 'foe' });
         };
         if (step.source === one) waits(one, LATEST, () => lands(0));
         else lands(falls(one, (step.kind === 'set up' ? 0.3 : 0.1) + 0.11 * made++)); // a card built it

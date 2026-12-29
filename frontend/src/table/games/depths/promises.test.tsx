@@ -17,6 +17,7 @@ import { beat, type DepthsBeat } from './beats';
 import type { Card, DepthsBoard } from './board-state';
 import { forecast, savedBy, type Looks } from './forecast';
 import { says, sharesOf } from './losses';
+import { turnsOf } from './Story';
 import { steps } from './match-played';
 import { Berths, measure, type Berth } from './scene/layout';
 import { bodyOf, covers, numbersOf, spread, tall } from './scene/crowd';
@@ -411,6 +412,18 @@ it('tells somebody who is fired at what to do, at whatever step the first lesson
 const water = (boats: Record<string, XY>) => ({ boats, above: (id: string) => boats[id] ?? null, follow: () => {} });
 const up = () => [...document.querySelectorAll('.dp-took')].map((e) => e.textContent!.replace('−', '-'));
 
+it('tells on the last page what each turn took from either Flagship, and all of them together what is gone', () => {
+  const turns = turnsOf(steps), last = steps[steps.length - 1].board;
+  for (const side of ['you', 'foe'] as const) {
+    expect(turns[turns.length - 1].left[side]).toBe(last[side].hull);
+    expect(turns.reduce((n, t) => n + t.took[side], 0)).toBeGreaterThanOrEqual(steps[0].board[side].hull - last[side].hull);
+  }
+  const at = (n: number, round: number, active: 'you' | 'foe', you: number, foe: number) => ({ ...steps[0], n, undoes: null, board: { ...dealt, round, active, you: { ...dealt.you, hull: you }, foe: { ...dealt.foe, hull: foe } } }) as Step<DepthsBoard>;
+  const own = turnsOf([at(0, 1, 'you', 25, 25), at(1, 1, 'you', 25, 22), at(2, 1, 'you', 24, 17), at(3, 1, 'foe', 24, 15), at(4, 1, 'foe', 20, 15), at(5, 2, 'you', 20, 15)]); // the end of my turn took 2 more
+  expect(own.map((t) => [t.round, t.active, t.took.you, t.took.foe])).toEqual([[1, 'you', 1, 10], [1, 'foe', 4, 0]]);
+  expect(own[0].at.foe).toBe(2);
+});
+
 // "-4" lay on the hull it was taken from and read "-421", and stood there at the first of four hits (23); a dive done twice read "-6" and then "-3" once more,
 // and a machine that stood still for a moment counted a volley of six as -1, -2, -3 and once more -1, -2, -3 (24).
 it('counts up what falls together, writes a blow that falls by itself alone, and ends on all that a volley took', () => {
@@ -587,15 +600,15 @@ it('two boats of one depth do not touch while there is water beside them', () =>
 });
 
 // Three Drones came at once, and the third lay across the bow of a Frigate, with free water at the other end of their row (28).
-it('of boats that nobody put anywhere, one lies in the water that is still free, at the far end of the row as well', () => {
+it('boats that come into a full row lie across nobody: there is water left at its far end, or the others make room', () => {
   const m = measure(1500, 811), berths = new Berths(), art = (name: string) => `card/depths/submarine_fleet/${name}.png`, cruiser = { art: art('heavy_cruiser_escort') };
   const row: Record<string, Card> = { f1: { ...dealt.cards.f1, seen: true, known: true, art: art('wolf_at_the_door'), depth: 1 }, b4: boat('Hunter-Killer', cruiser), b6: boat('Hunter-Killer', cruiser), b3: boat('Escort Frigate', { art: art('escort_frigate') }) };
   const three = Object.fromEntries(['t1', 't2', 't3'].map((id) => [id, boat('Drone', { art: art('saber_strike_drone') })]));
   const sea = (theirs: Record<string, Card>) => ({ round: 5, active: 'foe', light: 1, you: { boats: ['f0'] }, foe: { boats: Object.keys(theirs) }, cards: { f0: { ...dealt.cards.f0, depth: 2 }, ...theirs } }) as unknown as DepthsBoard;
   for (const [id, x] of [['f1', 1230], ['b4', 822], ['b6', 1035], ['b3', 1384]] as const) berths.put(id, x, m);
   berths.lay(sea(row), m);
-  const all = berths.lay(sea({ ...row, ...three }), m), last = all.get('b4')!;
-  expect(Math.min(...Object.keys(three).map((id) => all.get(id)!.x))).toBeLessThan(last.x - last.long / 2);
+  const all = [...berths.lay(sea({ ...row, ...three }), m).values()].filter((b) => b.depth === 0), size = (b: Berth) => bodyOf(b).reduce((n, p) => n + p.w * p.h, 0);
+  for (const a of all) for (const b of all) if (a !== b) expect(bodyOf(a).reduce((n, p) => n + bodyOf(b).reduce((k, q) => k + covers(p, q), 0), 0) / size(a)).toBeLessThan(0.1);
 });
 
 // A new player's boats lay 40 px beside their places from the moment the first lesson's strip was gone: only the window's own size was watched (24).

@@ -7,6 +7,7 @@ import { beat, goesOn, leaves, tell } from './beats';
 import { DEPTH_NAMES, canFire, isBoat, sideOf, type Card, type DepthsBoard } from './board-state';
 import { Face } from './Face';
 import { Ending } from './Ending';
+import { Story } from './Story';
 import { DoorSea, Hidden, Path } from './Screens';
 import { Eye, Plate, Price, withSigns } from './signs';
 import lesson from './lesson.json';
@@ -38,10 +39,11 @@ function stands(card: Card, id: string, board: DepthsBoard): string {
   const seen = lit ? 'In the light: both sides see it.' : mine
     ? card.seen ? 'They see it until it dives.' : `They see only a shadow here${card.they_know_it ? ', and know which boat it is' : ''}.`
     : card.seen ? 'You see it until it dives.' : 'It has gone dark: look at it before you fire.';
+  const hurt = typeof card.hull === 'number' && typeof card.left === 'number' && card.left < card.hull ? `Hull ${card.left} of ${card.hull}.` : ''; // the numbers stand on her; how much there was does not
   const fires = !card.loaded ? `${card.keys?.includes('Aircraft') ? 'It has no torpedo.' : 'It has no torpedo, so it cannot step in for another boat.'} ${mine ? 'Your' : 'Their'} next turn loads one.` : card.waits ? (mine ? '' : 'Launched this turn: it can fire from their next turn on.')
-    : canFire(card) ? 'It can fire now.' : mine && board.active === 'you' && !board.shot ? 'It is loaded, and sees nobody it can hit.' : 'It is loaded.';
+    : canFire(card) ? '' : mine && board.active === 'you' && !board.shot ? 'It is loaded, and sees nobody it can hit.' : '';
   const goes = mine && board.active === 'you' && !board.shot && !card.fresh ? (card.moved ? 'It has changed its depth this turn.' : 'It can go up or down one depth this turn.') : ''; // how often, nothing said (F2, 2026-12-29)
-  return [seen, fires, goes].filter(Boolean).join('\n'); // of one of mine that was launched this turn the frame says why it does nothing
+  return [hurt, seen, fires, goes].filter(Boolean).join(' '); // of one of mine that was launched this turn the frame says why it does nothing
 }
 
 export default defineGame<DepthsBoard>({
@@ -57,6 +59,7 @@ export default defineGame<DepthsBoard>({
   Board,
   Face,
   Ending,
+  Story,
   Picture: DoorSea,
   DeckFace: ({ deck }) => <Painting art={deck.art} width={320} />,
   intro: [
@@ -75,7 +78,7 @@ export default defineGame<DepthsBoard>({
   about: (card, id, board) => {
     if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: 'Nobody on your side has found it.', glance: true };
     const place = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
-    return { text: [toReader(card), counts(card), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: toReader(card) || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: [...(card.keys ?? []), ...(card.keys?.some((key) => /\bguard/i.test((TERMS as Record<string, string>)[key] ?? '')) ? ['Guard'] : [])], wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
+    return { text: [toReader(card), isBoat(card) && card.kind === 'boat' ? '' : counts(card), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: toReader(card) || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: [...(card.keys ?? []), ...(card.keys?.some((key) => /\bguard/i.test((TERMS as Record<string, string>)[key] ?? '')) ? ['Guard'] : [])], wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
   },
   emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
   beat: (raw, board, step) => beat(raw, board, step),

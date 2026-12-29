@@ -173,7 +173,7 @@ MANUAL = (
         ("When does a frozen minion thaw?", "At the end of its owner's next turn.", "my guy is frozen how long", "how long does freeze last", "unfreeze my minion"),
     ), "test_words_on_minions_as_the_wiki_tells_it"),
     ("winning", "Winning", (
-        "Each hero has {LIFE} life. Bring the other one to {ZERO} and you win. Armor is lost before life.",
+        "Each hero has {LIFE} Health. Bring the other one to {ZERO} and you win. Armor is lost before Health.",
     ), (
         ("What if both heroes fall at once?", "Nobody wins.", "can it be a draw", "both heroes dead", "tie", "who wins when both die", "what if we both lose at the same time", "can we tie", "is there a tie", "what if both of us are at zero", "both dead at the same time who wins", "nobody won what happened"),
         ("Is there a limit to Armor?", "No.", "how much armor can i have", "most armor"),
@@ -192,7 +192,7 @@ MANUAL = (
         "{{burst:{THREE}}}damage a stone deals if you choose it.",
         "Not as printed: {{mana:{TWO}:down}}{{attack:{THREE}:up}}gold is better, {{mana:{THREE}:up}}{{attack:{ONE}:down}}red is worse, and the small point "
         "says more or less. {{mana:{THREE}:next}}Unlit is the mana of a turn still to come.",
-        "At a hero's life: {{deals:{THREE}}}so much the other side can deal to him in its turn, {{adds:+{TWO}}}so much more with one card out of its fire, "
+        "At a hero's Health: {{deals:{THREE}}}so much the other side can deal to him in its turn, {{adds:+{TWO}}}so much more with one card out of its fire, "
         "{{kills:{THREE}}}and it kills him.",
         "On the edge of a card: {{flame}}Ember, {{shines}}Glow, {{jaws}}Trap.",
         "On a spell: {{spark:{THREE}}}damage, {{all:{TWO}}}damage to many, {{skull}}destroys one, {{splinters}}destroys all but one, {{snow}}freezes, "
@@ -231,7 +231,7 @@ GLOSSARY = (
     ("Stealth", "Cannot be attacked or chosen until it attacks.", _MINIONS),
     ("Windfury", "Can attack twice each turn.", _MINIONS),
     ("Freeze", "It misses its next attack.", _MINIONS),
-    ("Armor", "Is lost before life.", MANUAL[6][4]),
+    ("Armor", "Is lost before Health.", MANUAL[6][4]),
 )
 
 _KINDS = {C.MINION: "Minion", C.SPELL: "Spell", C.WEAPON: "Weapon", C.POWER: "Hero power"}

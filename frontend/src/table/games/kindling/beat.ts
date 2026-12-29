@@ -1,5 +1,7 @@
 /** What each thing that happens inside a move changes on the board there and then (`Kindling.beats` on the server tells them). */
 import { still } from '../../kit/motion';
+import { PACES, readPace } from '../../memory';
+import { PACE_MS } from '../../pace';
 import type { Beat, Step, Who } from '../../types';
 import type { Card, KinBoard, Light, Told } from './types';
 import { inside } from './words';
@@ -43,15 +45,21 @@ export const flamesFly = (quick: number) => 270 * quick;
 const LAST_BLOW = 1;
 /** What has grown stands there with the light on it before it does anything: it is what everybody was waiting for. */
 const GROWS = { vast: 1.7, other: 1.3 };
-/** The first time in a match that one of the vast has come, the table is its own for so long, against a blow: their next move ran into it (2026-12-29). A press goes on at once. */
-const REIGNS = 3.7;
+/** The first time in a match that one of the vast has come, the table is its own for so long after it has been told, in ms: their next move ran into it
+ * (2026-12-29). A press goes on at once. */
+const REIGNS_MS = 780;
+/** The match is carried over the table as the turn goes to the other side, and nothing of theirs begins before it is there, in ms. */
+export const PASSES_MS = 540;
 const came = new Map<string, number>();
 export const forget = () => came.clear();
-export function reigns(step: Step<KinBoard>): number {
+/** How long what a step brought has the table for itself, as a part of the pace (`leaves` of the module). */
+export function stays(step: Step<KinBoard>, before: KinBoard): number {
+  if (still()) return 0;
+  if (before.turn_of === 'you' && step.board.turn_of === 'foe') return PASSES_MS / PACES[readPace()]; // as long as it flies, at any pace
   const grew = (step.beats as unknown as Told[]).find((b) => b.kind === 'grow' && step.board.cards[b.id ?? '']?.size === 'vast')?.form;
-  if (!grew || still() || (came.get(grew) ?? step.n) < step.n) return 0;
+  if (!grew || (came.get(grew) ?? step.n) < step.n) return 0;
   came.set(grew, step.n);
-  return REIGNS;
+  return REIGNS_MS / PACE_MS;
 }
 /** One of the bench is seen large on the wall first: so long until it stands at its place, in ms, and with the light on it there. */
 export const risesFor = (vast: boolean) => (vast ? 930 : 680);

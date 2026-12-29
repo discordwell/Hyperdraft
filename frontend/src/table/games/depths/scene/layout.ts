@@ -4,7 +4,7 @@
  */
 import { DEPTHS, SIDES, howSeen, type Card, type DepthsBoard, type Seen } from '../board-state';
 import type { Who } from '../../../types';
-import { LOWEST, crowds, lain } from './crowd';
+import { LOWEST, bodyOf, covers, crowds, lain, type Box } from './crowd';
 import { hullOf, type Hull } from './hulls';
 import { clamp, mix } from './maths';
 
@@ -41,7 +41,7 @@ export function measure(W: number, H: number): Metrics {
   if (lies) { // on its side: all is as small as upright, and the hand lies between the purse and the buttons
     const water = 102, foot = 90;
     const pitch = (H - foot - water - 6) / 4.55;
-    return { W, H, phone, lies, answer: 40, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: 156, middle: W * 0.5, lead: 18, left: 28, right: W - 6, hand: H - foot, purse: { right: 236, top: H - 74 } };
+    return { W, H, phone, lies, answer: 40, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: 156, middle: W * 0.5, lead: 18, left: 40, right: W - 6, hand: H - foot, purse: { right: 236, top: H - 74 } };
   }
   if (phone) {
     const water = Math.round(clamp(H * 0.135, 96, 124));
@@ -119,6 +119,12 @@ const worth = (all: ReadonlyMap<string, Berth>, m: Metrics, light: number): numb
   const lie = [...all.values()].map((b) => lain(b, m, light));
   return lie.reduce((sum, a, i) => sum + lie.slice(i + 1).reduce((n, b) => n + crowds(a, b), 0), 0);
 };
+/** How much of the one that is hidden most lies under another. Nobody who stands moves aside for a new boat within a turn, but where so much of one would be. */
+const HIDES = 0.42;
+const hides = (row: readonly Berth[]): number => {
+  const bodies = row.map((b) => bodyOf(b)), area = (parts: readonly Box[]) => parts.reduce((n, p) => n + p.w * p.h, 0);
+  return Math.max(0, ...bodies.flatMap((a, i) => bodies.map((b, j) => (i === j ? 0 : a.reduce((n, p) => n + b.reduce((k, q) => k + covers(p, q), 0), 0) / area(a)))));
+};
 /** Where two lie close, each is touched on its own half. */
 const grips = (all: Map<string, Berth>, m: Metrics): Map<string, Berth> => {
   for (const a of all.values()) for (const b of all.values()) {
@@ -172,6 +178,12 @@ export class Berths {
         // Where nobody has put her it is a guess, and she goes far for free water: a third Drone lay across a Frigate's bow, with room in her row (2026-12-28).
         const holds = b.id === shown || this.wants.has(b.id) ? 0.22 : 0.03; // asked before `want`, which writes its guess down
         out.set(b.id, this.gap(b, x ?? this.want(b.id, b.who, b.depth, b.long, m, rows, out) * m.W, holds, board, m, rows, out));
+      }
+      for (const d of shown === undefined ? new Set(news.map((b) => b.depth)) : []) { // the row is full, and she would hide somebody, or be hidden: it opens for her (F7, 2026-12-29)
+        const of = (from: ReadonlyMap<string, Berth>) => [...from.values()].filter((b) => b.depth === d);
+        if (hides(of(out)) < HIDES) continue;
+        const anew = of(this.all(board, m, rows));
+        if (hides(anew) < hides(of(out))) for (const b of anew) out.set(b.id, b);
       }
       if (turn !== this.turn && shown === undefined) { // between two turns they lie down anew, where that is much better
         const all = this.all(board, m, rows);
@@ -280,7 +292,9 @@ export class Berths {
   /** From where to where a side lies at a depth, with the water between its boats. */
   private reaches(m: Metrics, d: number, who: Who, rows: Rows, board: DepthsBoard): [number, number] {
     const needs = (side: Who) => rows[d][side].reduce((sum, id) => sum + lengthOf(board.cards[id], side) * m.boat * LOOSE, 0), [from, end] = this.span(m, who, needs('you'), needs('foe'));
-    return [who === 'foe' ? Math.max(from, m.left + tip(m)) : from, Math.min(end, this.edge(m, d, who))];
+    // On a phone the small cards of standing orders lie down to the water in both corners, and cut a ship's numbers in two there (2026-12-29).
+    const orders = (side: Who) => (m.phone && d === 0 && (board[side].standing?.length || board[side].unguarded) ? 44 : 0), left = orders('you') && m.left + 16, right = orders('foe') && m.W - 50;
+    return [Math.max(who === 'foe' ? Math.max(from, m.left + tip(m)) : from, left), Math.min(end, this.edge(m, d, who), right || Infinity)];
   }
 
   /** So far to the right a boat can lie at a depth: at Crush the big button stands there. */

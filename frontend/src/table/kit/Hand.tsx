@@ -33,11 +33,14 @@ export interface HandProps {
   without?: readonly string[];
   /** Cards for which it says the same lie on one another, each a little to the right of the one before, and take the room of one: a long hand can be read then. */
   alike?: (card: Shown) => string | null;
+  /** Its cards lie beside each other with nothing behind them (balloons, tokens): the one that is read under a mouse stands over the row, which stays as it is. Standing in
+   *  the row it pushed the next one onto the one after it, and two names could not be read (Finance, 2026-12-29). */
+  above?: boolean;
   /** What is drawn on each card. Default: the game's `Face`. */
   children?: (card: Shown) => ReactNode;
 }
 
-export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = false, without, alike, children }: HandProps) {
+export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = false, without, alike, above = false, children }: HandProps) {
   const play = usePlay();
   const box = useRef<HTMLDivElement | null>(null);
   const { bind } = play;
@@ -76,11 +79,11 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = fals
   const out = at(carried ? hold?.source : play.table.coming?.source); // gone with the pointer, or held up over the board: the others close up behind it
   const up = hold === null ? at(raised) : carried ? -1 : at(hold.source); // one that points at its target stays up, where it lies
   const { looking } = play, read = hold === null && looking && !play.pointer.current.touch ? at(looking.id) : -1;
-  const way = read < 0 || !size.card && n > 1 ? null : makesWay({ n, up: read, wide: size.read, card: size.card, box: size.width - 2 * lean, lies });
+  const way = above || read < 0 || !size.card && n > 1 ? null : makesWay({ n, up: read, wide: size.read, card: size.card, box: size.width - 2 * lean, lies });
   const left = out < 0 ? 0 : out < n - 1 ? lies[out + 1] - lies[out] : out ? lies[out] - lies[out - 1] : 0; // the room of the one that is gone
   const { Face } = play.game;
   return (
-    <div ref={ref} className={`t-hand ${className}`} style={{ '--t-step': `${Math.max(0, step)}px` } as CSSProperties} data-hand="" role="group" aria-label="Your hand">
+    <div ref={ref} className={`t-hand ${className}`} style={{ '--t-step': `${Math.max(0, step)}px` } as CSSProperties} data-hand="" data-above={above ? '' : undefined} role="group" aria-label="Your hand">
       <span className="t-hand-gauge" aria-hidden><i className="t-read-gauge" /></span>
       {cards.map((c, i) => {
         const long = lies[n - 1] - lies[0], turn = long ? (lies[i] / long) * spread : 0;

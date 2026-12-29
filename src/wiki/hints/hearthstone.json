@@ -1,6 +1,6 @@
 {
  "play": [
-  "You win by bringing the other hero from 30 life to 0, with minions that attack and spells that deal damage. Cards cost mana. Your hearth gives 1 mana a turn, and more for every card you burn in it.",
+  "You win by bringing the other hero from 30 Health to 0, with minions that attack and spells that deal damage. Cards cost mana. Your hearth gives 1 mana a turn, and more for every card you burn in it.",
   "You draw two cards at the start of your turn. Then you usually burn one card from your hand: it becomes a stone in your hearth and gives 1 mana, now and in every later turn. With your mana you play cards and use your hero power, once a turn. What you do not spend is lost.",
   "Minions that came in earlier turns can attack once each, either an enemy minion or the enemy hero. Two minions that fight both take damage. Then you end your turn.",
   "A burned card gets 1 cheaper with every turn in the hearth. In place of burning you can take one back and play it for the lower price, but its stone and the mana are then gone. Some cards also do something when burned (Ember), or for as long as they are a stone (Glow). The Hunter's Traps go off on the enemy's turn.",
@@ -66,13 +66,13 @@
  ],
  "helps": {
   "Mage": "Its Embers kill small minions, and it gains from a long match, so attack early. Kill [Sky Dancer] and [Mirror Twin] at once.",
-  "Warrior": "[Finishing Cut] destroys any hurt minion for 1 mana, so do not let a large one be hurt only to kill a small one. [Shield Rush] deals all its Armor as damage: keep more life than that.",
+  "Warrior": "[Finishing Cut] destroys any hurt minion for 1 mana, so do not let a large one be hurt only to kill a small one. [Shield Rush] deals all its Armor as damage: keep more Health than that.",
   "Hunter": "A face-down stone is a Trap. [Snare] sends home the next minion that attacks and [Jaws] deals 4 damage to the next you play, so begin with a small one. [Powder Keg] hurts all your minions when you attack its hero: attack its minions first.",
   "Paladin": "Kill the Retainers while they are small. If [Candle Priestess] lies in its hearth, leave one weak minion alive: an empty side brings two new Retainers when your turn ends.",
   "Priest": "[Speaker for the Ashes] copies a minion from your hearth into play. It costs 7 mana, or less after some turns in the hearth, so take your largest one back and play it before then. The Priest is weak early: attack from the start.",
   "Rogue": "It is most dangerous in the first seven turns, so play Taunt minions early. [Smoke Bomb] and [Silent Visitor] remove a minion of any size: two middling ones are safer than a large one.",
   "Shaman": "After it Dims many stones it has little mana for a turn: attack then. [Tide Dragon] can deal 8 damage to your hero in the turn it comes. A Taunt minion takes at least half of that.",
-  "Warlock": "It pays with its own life, so hit its hero whenever you can. Late in the match keep more life than twice its stones because of [The Last Fire]. It costs 8 mana, or less after some turns in the hearth.",
+  "Warlock": "It pays with its own Health, so hit its hero whenever you can. Late in the match keep more Health than twice its stones because of [The Last Fire]. It costs 8 mana, or less after some turns in the hearth.",
   "Druid": "It does little in its first three turns: attack then. Save the cards that remove a minion of any size for the very large ones that come later."
  },
  "asks": [

@@ -80,7 +80,7 @@ export function useHired(own: RefObject<HTMLElement | null>, board: Scp, { comin
     const last = was.current, who = sideOf(board, 'thieves'), before = last[who], acts = coming ?? step;
     was.current = board;
     if (lookingBack || last.cards === board.cards || step?.kind === 'undo') return;
-    const held = who === 'foe' && acts?.by === 'foe' && acts.kind === 'play' ? acts.source : null, wet = (after: number) => say('splash', { after: still() ? 0 : after / 1000, gain: -2, pan: -0.4 });
+    const held = who === 'foe' && acts?.by === 'foe' && acts.kind === 'play' ? acts.source : null, wet = (after: number) => say('splash', { after: still() ? 0 : after / 1000, pan: -0.4 });
     for (const id of board[who].table) {
       const el = own.current?.querySelector<HTMLElement>(`:is(.scp-person, .scp-gear)[data-thing="${id}"]`), dives = id === held;
       if (!el || before.table.includes(id) || (!dives && (acts?.source === id || el.matches('.scp-gear')))) continue;

@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { Arrow, Painting, Thing, useArrival, usePlay } from '../../kit';
 import { isUnsure, type Move, type Who } from '../../types';
 import { stoodWith } from './beat';
+import { Cracks } from './Breaks';
 import { useChosen } from './chosen';
 import { Evolving, useEvolves } from './Evolve';
 import { Gives } from './gives';
@@ -433,7 +434,7 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
 
 /** `comes` is who would stand here instead after the previewed move. Not where this one is Knocked Out: it is hit, and the "KO" lies over its own card (2026-12-28: it lay over Manaphy, who comes in after Dreepy). */
 export function Mon({ id, ghost = false, active = false, comes }: { id: string; ghost?: boolean; active?: boolean; comes?: string }) {
-  const { card: find, preview, board, hold, aimed, make } = usePlay<PokemonBoard>(), told = useTold(id);
+  const { card: find, preview, board, hold, aimed, make, table: { beat } } = usePlay<PokemonBoard>(), told = useTold(id);
   const evolves = useEvolves(id, active), now = find(id), card = evolves && !evolves.open ? evolves.was : now;
   const falls = useLaid(id).left === 0 && !ghost;
   const waits = active || ghost ? null : card?.art;
@@ -451,7 +452,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
   const tool = card.tool ?? (then && typeof then.tool?.name === 'string' ? then.tool : null);
   const notes = card.notes ?? [], worn = evolves?.was ?? card; // its Hit Points climb when it is back in its place
   return (
-    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-small={active ? undefined : board.ask?.where === 'play' ? 'no' : '' /* while one of them is to be chosen it is told in words: the large card lay over the others */} data-fallen={card.fallen ? '' : undefined}
+    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-small={active ? undefined : board.ask?.where === 'play' ? 'no' : '' /* while one of them is to be chosen it is told in words: the large card lay over the others */} data-fallen={card.fallen ? '' : undefined} data-down={card.fallen ? '' : undefined /* it has been seen to go, and nobody waits for it */}
       data-evolves={evolves ? (evolves.open ? 'open' : 'glows') : undefined} data-great={evolves?.is.stage === 'Stage 2' ? '' : undefined} data-leaves={next ? '' : undefined} data-new={!board.cards[id] ? '' : undefined}
       style={{ '--type': COLOURS[card.type ?? 'Colorless'] } as CSSProperties}>
       <div className="pk-stand">
@@ -465,6 +466,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
         <Beads id={id} card={card} />
         {evolves && <Evolving key={evolves.n} evolves={evolves} active={active} scan={(c, className) => <Scan card={c} width={active ? FRONT : 150} className={className} />} />}
         {falls && !card.fallen && <span className="t-fate" data-kind="dies" />}
+        {card.hp_left === 0 && !card.fallen && !ghost && !!beat && <Cracks id={id} card={card} active={active} />}
         {!ghost && <LaidOn id={id} name={card.name} />}
         {!ghost && whose === 'you' && <Gives id={id} name={card.name} />}
         {struck && <span className="pk-whom" data-own-touch="" onPointerDown={(e) => { e.stopPropagation(); make(struck); }} />}
