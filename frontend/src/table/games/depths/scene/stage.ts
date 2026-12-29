@@ -531,7 +531,7 @@ export class Stage {
     for (const [id, pose] of view.poses) this.body(id, pose);
     this.nexts ??= window.setTimeout(() => { // a Flagship as she will look when she has lost more: painted before it comes to that
       this.nexts = null;
-      for (const b of this.bodies.values()) if (b.card.flagship && b.harm < 2) this.dresses.get(b.hull, b.long * this.scale, (b.harm + 1) as Harm);
+      for (const b of this.bodies.values()) if (b.card.flagship && b.harm < 2) this.dresses.get(b.hull, b.long * this.scale, (b.harm + 1) as Harm, b.who === 'foe');
     }, 1800);
     for (const [id, b] of this.bodies) {
       if (!view.poses.has(id) && b.sinking === null && !(b.ghost && view.held?.id === id && view.held.launches)) this.bodies.delete(id);
@@ -1546,7 +1546,7 @@ export class Stage {
   /** The two halves, torn along the same line, with the fire going out where they were one. */
   private wreck(g: CanvasRenderingContext2D, b: Body, view: View): void {
     const { m } = view;
-    const dress = this.dresses.get(b.hull, b.long * this.scale, b.harm);
+    const dress = this.dresses.get(b.hull, b.long * this.scale, b.harm, b.who === 'foe');
     if (!dress) return;
     const high = this.high(b);
     const dir = b.who === 'you' ? 1 : -1;
@@ -1659,7 +1659,7 @@ export class Stage {
       } else this.boat(g, b, lightOf(b), view);
     }
     if (this.pall) this.dark(g, m, this.pall);
-    if (!this.afloat && (T > 1.5 || (this.lighted && order.every((b) => this.dresses.get(b.hull, b.long * this.scale, b.harm))))) {
+    if (!this.afloat && (T > 1.5 || (this.lighted && order.every((b) => this.dresses.get(b.hull, b.long * this.scale, b.harm, b.who === 'foe'))))) {
       delete this.live.dataset.arriving; // the page may be turned to it
       if (this.still || !document.querySelector('.t-covered')) {
         this.afloat = true;
@@ -1845,7 +1845,7 @@ export class Stage {
   private boat(g: CanvasRenderingContext2D, b: Body, light: number, view: View): void {
     const pose = view.poses.get(b.id);
     const px = b.long * this.scale;
-    const dress = this.dresses.get(b.hull, px, b.harm);
+    const dress = this.dresses.get(b.hull, px, b.harm, b.who === 'foe');
     if (!this.afloat) return;
     const high = this.high(b);
     const an = this.anchor(b);
