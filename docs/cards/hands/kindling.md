@@ -15,12 +15,6 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### U9 WRONG: Webmother cannot be pulled to the front, and while I pull her she stands inside Alley Reaper with nothing said
-where: match 1, turn 4, pictures 076 and 077
-did: pulled Webmother from the bench to the ring in front, as I had done with Mirewyrm the turn before
-expected: that they change places
-saw: she followed the finger only a little way and stood behind Alley Reaper, one heart and one paw over the other; when I let go she went back, without a word why
-
 
 ## CANNOT TELL
 
@@ -809,6 +803,22 @@ saw: "Mirewyrm is asleep", nothing more; its paw still shows 7 in full colour
    Cleared up, point 8 (picture 078): it can neither attack nor step back: Webmother would not go to the front, and only the tap on her afterwards said "Mirewyrm is asleep". How long it lasts I still do not know.
 **looked up:** mended in c7bd812ad0: "asleep this turn, unless it grows", and its paw is pale; stood there at three sizes
 
+### ~~U9 WRONG: Webmother cannot be pulled to the front, and while I pull her she stands inside Alley Reaper with nothing said~~
+where: match 1, turn 4, pictures 076 and 077
+did: pulled Webmother from the bench to the ring in front, as I had done with Mirewyrm the turn before
+expected: that they change places
+saw: she followed the finger only a little way and stood behind Alley Reaper, one heart and one paw over the other; when I let go she went back, without a word why
+
+   Cleared up, point 8 further (picture 086, after the match, in "What happened"): "Mirewyrm falls asleep until its next turn is over", from their charm Lullaby. The sign on the creature itself did not say it.
+**looked up:** not so as it looks: pulled there again, "Mirewyrm is asleep ..." stood over her from the first moment of the pull for about three seconds; the player held on longer and saw it neither then nor on letting go. Asked of the frame to say it once more there
+
+### ~~U10 WRONG: the count of my wins lies against the word "Regular" on the button~~
+where: after match 1, first page, picture 088
+did: pressed "Other decks" on the last card of the match
+expected: the word and the count under it apart
+saw: the small lit candle of "1 0" runs into the tail of the g in "Regular"
+**looked up:** the button of the first page is the frame's: asked there
+
 
 ## After each fight
 
@@ -1021,5 +1031,13 @@ Won, 7 turns.
 
 ### U
 
+# Match 1: Regular, The Fen King's Court (me) against Storm in a Jar: won in turn 5
 
+- What it asked of me: which creature gets the one card I feed, and whether to grow at once. Then what to do when a wyrm of 15 health fell in one turn.
+- How I stood: began 6 candles to 6, with Mossling in front and two moon/leaf cards to grow him at once. Lowest: 3 candles to 4 in turn 3, Mirewyrm gone, two Eightlets of 4 health left. End: 3 candles to 0, Mirewyrm at 9 of 15.
+- From when I knew: turn 3, when Call Them Back brought Mirewyrm back with 15 health and he put out three candles at a stroke (1 left to them, 3 to me). Turn 4 he slept and I was unsure for one turn whether they could do 12 damage.
+- The card I did not want by then: The Wake. No ghost was worth feeding when I could, because Call Them Back had used mine and they fed theirs at once.
+- Turns with nothing to decide: turn 4 after I had fed (he slept, nobody could come to the front, only End turn was left); turn 5 (one attack wins).
+- My best turn: turn 3. Call Them Back (Mirewyrm back on the bench, 3 leaves), Rot Stone fed to him (7 damage), Eightlet steps back for free, he attacks The Clockwright with 7 health left: 4 candles to 1. It needed: his ghost still on the table, the charm just drawn, a small creature in front.
+- Their best turn: turn 3. They fed the ghost of Stormchaser to Cogbubble, grew it into The Clockwright and hit for 8, after 2 small damage: Mirewyrm fell from 9, three of my candles. It needed the ghost I had made for them, and that I had not used Swallow (4 more health).
 
