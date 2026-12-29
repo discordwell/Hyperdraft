@@ -110,14 +110,17 @@ C.ASKS["wake one"] = C.Asking("Which robot is ready again?", lambda s, q: [
     (x, f"Sparkbot: {C.named(s, x)} is ready again") for x in _tired(s, q.seat, q.ctx[0])], _wake_do)
 
 
-DRONE = "Drone: a part that can stand alone for 1 more, and climb on and off a robot once a turn."  # last: what only this one does comes first
+# Three new players spent their last compute on a Module or a Sparkbot to attack with a robot just built, or a second time (2026-12-29).
+RESTS = "One built this turn still rests."
+BLOCKS = "It gives no second attack, and one built this turn still rests."
+DRONE = "Drone: a part that can be built alone for 1 more and then attack at once, and climb on and off a robot once a turn."  # last: what only this one does comes first
 
 CARDS = (
     C.Card("MIRTHBOT-1", C.CORE, "mirth", text="A Tinkerling climbs out of each robot of yours that breaks, "
            "unless it was one itself.", on={"ally_breaks": _climbs_out}),
     # chassis
     chassis("Tinkerling", 1, 1, 1, 1),
-    chassis("Sparkbot", 1, 2, 2, 1, "When you build it, another robot of yours is ready again.", on={"build": _wake_one}),
+    chassis("Sparkbot", 1, 2, 2, 1, "When you build it, another robot of yours is ready again. " + BLOCKS, on={"build": _wake_one}),
     chassis("Whirring Initiate", 1, 1, 1, 1, "When you build it, draw a card if you have another robot.",
             on={"build": lambda s, i, r, p: C.draw(s, i, 1) if len(s.seats[i].floor) > 1 else None}),
     chassis("Linked Crawler", 2, 0, 2, 1, "+1 power for each other robot of yours.",
@@ -140,11 +143,11 @@ CARDS = (
            "1 more compute next turn. " + DRONE, drone=True, on={"through": _scouted}),
     weapon("Tickle-Saw", 2, 3, 1, "Before its robot fights another, it cuts the outermost part off it. " + DRONE,
            drone=True, on={"cuts": True}),
-    gadget("Affection Module", 1, 1, 2, "When it is welded on a robot, that robot is ready. " + DRONE, drone=True,
+    gadget("Affection Module", 1, 1, 2, "When it is welded on a robot, that robot is ready again. " + BLOCKS + " " + DRONE, drone=True,
            on={"weld": _climbed}),
     # programs and machines
     program("Joybomb", 2, "Break a robot of yours. Your other robots have +2 power this turn.", _joybomb, my_robots),
-    program("Swarm Surge", 3, "Your robots are ready again, and you may attack again this turn.", _all_ready),
+    program("Swarm Surge", 3, "Your robots are ready again, and you may attack again this turn. " + RESTS, _all_ready),
     machine("Mass-Production Line", 2, "When you set it up, and at the start of each turn of yours, build a Tinkerling, "
             "with a part from the yard on it if you like.", **{"set up": _line, "start": _line}),
 )

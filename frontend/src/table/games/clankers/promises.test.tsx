@@ -287,7 +287,7 @@ it('where a robot they build may attack at once, no number is told of what their
 // What a part does was nowhere to be seen but in its words, and what all drones do stood before what this one does (the owner and the critic, 23). Four
 // photographs to choose from had neither a price nor what they do, and took four presses (24).
 it('the words of a card stand behind its sign, a drone that comes says what only it does, and a program on the wall what it costs again', () => {
-  const DRONE = 'Drone: a part that can stand alone for 1 more, and climb on and off a robot once a turn.', about = (card: object, run: string[] = []) => aboutOf(clankers, card as Card, 'it', boardOf({ it: card }, [], [], { you: side([], { programs_run: run }) }));
+  const DRONE = 'Drone: a part that can be built alone for 1 more and then attack at once, and climb on and off a robot once a turn.', about = (card: object, run: string[] = []) => aboutOf(clankers, card as Card, 'it', boardOf({ it: card }, [], [], { you: side([], { programs_run: run }) }));
   const saw = about({ name: 'Tickle-Saw', kind: 'weapon', drone: true, art: '/x/tickle_saw.png', text: `Before its robot fights another, it cuts the outermost part off it. ${DRONE}` });
   expect(saw.text).toBe(`[cuts] Before its robot fights another, it cuts the outermost part off it.\n[rotor] ${DRONE}`);
   expect(saw.announced).toBe('[cuts] Before its robot fights another, it cuts the outermost part off it.');
