@@ -58,6 +58,8 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
   const open = who === 'you' && now && board.phase === 'main' && side.burns_left > 0;
   // One card a turn goes in or out: after it, or with it held, no stone has a price.
   const shut = who === 'you' && now && board.ask?.into !== 'hand' && (side.tended || then?.tended === true);
+  // A stone marked 1 took 2 of the mana as it was held over the table: with it goes the 1 it gives itself, unless as much has been spent (as in `signsOf`; a player, 2026-12-29). Its bed says so.
+  const lost = who === 'you' && now && Number(side.mana) > side.hearth.length ? middles[side.hearth.indexOf(hold?.source ?? '')] : undefined;
   const inside = (
     <>
       <Lit className="hs-trough-glass" job={troughJob(layout, who, k, side.stones_max)} />
@@ -82,6 +84,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
           </Thing>
         );
       })}
+      {lost && <span className="hs-minus" style={at({ x: lost[0] - bw / 2, y: lost[1] - bh / 2, w: bw, h: bh })} aria-hidden><Gem kind="mana" n="-1" /></span>}
     </>
   );
   return who === 'you' ? <Place name="hearth" exact asks className="hs-trough" data-who={who} style={at(trough)} label="Your hearth">{inside}</Place>

@@ -316,6 +316,7 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 
 .kin .t-hand.kin-hand { --t-card-w: calc(136 * var(--u)); position: absolute; left: 22.4%; right: 19.6%; bottom: calc(14 * var(--u)); height: calc(182 * var(--u)); z-index: 9; }
 .kin-hand .t-hand-card { aspect-ratio: 1 / 1.34; }
+.kin-aimed-at { position: absolute; left: 50%; top: 34%; width: 1px !important; height: 1px !important; pointer-events: none; }
 /* Over the corner and not on it: there it lay on the heart. */
 .kin-many { position: absolute; left: -7%; top: -17%; display: grid; place-items: center; width: auto !important; height: auto !important; min-width: 1.5em; padding: 0 .35em; border-radius: 1em; background: #fbf1d9; color: #2b2f4a; box-shadow: 0 1px 4px #2a224088; font: 400 max(calc(19 * var(--u)), 12px)/1.45 var(--t-display); font-variant-numeric: lining-nums; }
 .kin-hand .t-hand-card::after { display: none; }
@@ -330,6 +331,8 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 .t-play[data-deals] .kin-asks { opacity: 0; } /* first the cards, and then the question */
 .t-table[data-game=kindling]:has(.kin-hushes) .t-float { visibility: hidden; } /* what it gained is seen when it stands there */
 .kin[data-over] .kin-hand { translate: 0 130%; transition: translate .5s .55s cubic-bezier(.5, 0, .9, .6); pointer-events: none; } /* it is over: the theatre stands there */
+/* The lanterns hang on the wall of whoever lost: what hung there has gone, or the thread's nails stood in their cards and its letters on their ghosts (a new player on a phone, 2026-12-29). */
+.kin[data-over][data-won=you] :is(.kin-ghost-at:has([data-who=foe]), .kin-pins), .kin[data-over][data-won=foe] .kin-ghost-at:has([data-who=you]) { opacity: 0; transition: opacity .6s .3s; pointer-events: none; }
 /* Not while something is carried: a card that rose under the pointer lay over the feet of the one in front, and what was let go there went back to the hand (2026-12-24). */
 @media (hover: hover) { .t-table:not(:has(.t-held:not([hidden]))) .kin-hand .t-hand-card:hover:not([data-held]) { transform: translate(var(--up-x), -12%) scale(1.14); z-index: 29 !important; } }
 /* Over whoever may have it the card is small, so that what it changes there is seen; at a mouth its edge glows already. */
