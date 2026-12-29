@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
+import { meantOf } from '../reading';
 import type { Beat, Board, Move, Step } from '../types';
 import { AskedChoice, Choice } from './Choice';
 import { goesDown, laidOut } from './carry';
@@ -15,6 +16,7 @@ import { Motion } from './motion';
 import { goalOf, Held, standClear } from './Over';
 import { Pile } from './Pile';
 import { Sheet } from './Sheet';
+import { makesWay, overRow, stepsAside } from './read';
 import { comesFrom } from './shown';
 import { tellOf, toldAt } from './signs';
 import { Thing } from './things';
@@ -96,6 +98,16 @@ describe('a card held up to be read', () => {
     const closed = places({ hold: { source: 'b', picked: [] }, carried: true });
     expect(places({ table: { coming: { source: 'b', by: 'you', targets: [] }, beat: null } })).toBe(closed);
     expect(places({})).not.toBe(closed);
+  });
+
+  // 29, Yu-Gi-Oh!: a first hand held up to be read lies wider than the row, and a press on Stratos took up the Swords Woman beside him.
+  it('where a board lays it otherwise, the card under the finger is the one that is meant', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.matches('.t-hand-card') ? 206 : 130; });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(990);
+    const hand = ['a', 'b', 'c', 'd', 'e'], page = render(at(seat({ zone: () => hand.map((id) => ({ id, ghost: false, n: 1 })) }), <Hand placed />));
+    lies(page.container.querySelector('.t-hand')!, 0, 400, 1080, 450);
+    const all = hand.map((id, i) => { const el = page.container.querySelector<HTMLElement>(`[data-thing=${id}]`)!; lies(el, 216 * i, 400, 206, 450); return el; });
+    expect(all.map((el, i) => meantOf(el, 216 * i + 103).dataset.thing)).toEqual(hand);
   });
 });
 
@@ -326,6 +338,27 @@ describe('what comes to the table', () => {
     expect(deals).toEqual([true, false]);
   });
 
+  // 29 (decided by the coordinator, 29 December 2026: a first hand can be read in peace): they began a second after the coin.
+  it('and while a first hand is held up to be read they do not begin, however long that is, and at once with a press', () => {
+    const board = { turn: 1, you: { hand: ['a'], deck: 9 }, foe: {}, cards: { a: { name: 'A' } } } as unknown as Board, deals: boolean[] = [];
+    moves(() => ({}));
+    const step = { n: 0, kind: 'deal', by: null, source: null, targets: [], placement: null, beats: [], board } as unknown as Step;
+    const page = (reads: boolean) => at(
+      seat({ game: { Face: () => null, dealsItself: true, opening: 500 }, table: { step, steps: [step], beat: null }, board, keys: () => [], el: () => null }),
+      <><div className="t-play">{reads && <i data-reads-first="" />}</div><Motion onDeals={(on) => void deals.push(on)} /></>,
+    );
+    const { unmount } = render(page(false));
+    vi.advanceTimersByTime(600);
+    expect(deals).toEqual([true, false]);
+    unmount();
+    deals.length = 0;
+    render(page(true));
+    vi.advanceTimersByTime(60_000);
+    expect(deals).toEqual([true]);
+    fireEvent.pointerDown(document.body);
+    expect(deals).toEqual([true, false]);
+  });
+
   // 23, Yu-Gi-Oh!: a monster its beat had laid down was thrown out of the card held up once more when the move ended.
   it('a card is laid down once: out of the card held up when it comes, and not again when its move ends', () => {
     const board = (row: string[]) => ({ you: { row }, foe: {}, cards: { a: { name: 'A' } } }) as unknown as Board, [before, there, after] = [board([]), board(['a']), board(['a'])];
@@ -403,4 +436,16 @@ it('what comes down on the table hangs over its place whole, also right under th
   };
   expect(top(10)).toBeGreaterThanOrEqual(0);
   expect(top(600)).toBeLessThan(600 - 50); // where there is room it is lifted as before
+});
+
+// 24 December: the others made way for the one that is read, and whoever went to one of them had another come up under the mouse. 29 December: the large one lay on its left neighbour's number.
+it('beside the card that is read the one before it shows its number, and what one sees of a card is that card for the pointer', () => {
+  const lies = [-200, -100, 0, 100, 200], card = 130, wide = 260, box = 700;
+  for (const up of [1, 2, 3, 4]) {
+    const { middle } = makesWay({ n: 5, up, wide, card, box, lies }), by = stepsAside({ up, wide, card, middle, lies, box }), edge = (i: number) => lies[i] - by[i] - card / 2, large = middle - wide / 2;
+    const seen = (by: number) => large - (lies[up - 1] - by - card / 2);
+    expect(seen(by[up - 1])).toBeGreaterThan(seen(0) + 20);
+    by.forEach((far, i) => expect(far).toBeLessThanOrEqual(i ? 50 : card / 2)); // half the way to the next: the row does not slide off under the mouse
+    for (let i = 0; i < up; i++) for (const x of [edge(i) + 2, (i + 1 < up ? edge(i + 1) : large) - 2]) expect(overRow(lies.map((at, k) => at - by[k]), card, x)).toBe(i);
+  }
 });

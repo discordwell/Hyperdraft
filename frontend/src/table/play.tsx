@@ -311,7 +311,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   const { act, line } = table;
   const make = useCallback((move: Move) => {
-    if (underWay.current || live.current.table.busy || live.current.table.answers) {
+    const { page, yours, busy, amid } = live.current.table, later = !yours && page?.turn === 'you' && !page.moves.some((m) => m.id === move.id); // "End turn" while one's own blow is shown and its question is still to come
+    if (underWay.current || busy || amid || later) {
       keep(move.id, 'move');
       return;
     }
@@ -935,11 +936,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, isCard, spotAt, onself, athome, refusedUnder, besides, nowhere, sole, unseen, el, game, mount]);
 
   // What was clicked early has its turn, one at a time.
-  const { yours, answers } = table;
+  const { yours, amid } = table;
   const myTurn = table.page?.turn === 'you';
   useEffect(() => {
     if (!early.length) return;
-    if (!myTurn && !answers) setEarly([]);
+    if (!myTurn && !amid) setEarly([]);
     if (!yours || sent || hold) return;
     const [{ id, as, touch, at }, ...rest] = early;
     setEarly(rest);
@@ -949,7 +950,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const it = el(thing(id));
       if (it) tap(it, pointer.current.x, pointer.current.y, touch, at, true);
     }
-  }, [early, myTurn, answers, yours, sent, hold, moves, make, tap, el]);
+  }, [early, myTurn, amid, yours, sent, hold, moves, make, tap, el]);
 
   useEffect(() => {
     if (!mount) return;

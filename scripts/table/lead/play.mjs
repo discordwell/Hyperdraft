@@ -402,7 +402,7 @@ if (!FILM && !process.env.MATCH && looksAt) {
   await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play', { timeout: 20000 })
 }
 
-/** A game that holds its first hand out to be read waits for a press (Depths; the owner's word for all games, 2026-12-29). */
+/** A game that holds its first hand out to be read waits for a press (Depths; decided by the coordinator for all games, 29 December 2026). */
 const reads = async () => {
   if (game !== 'depths') return
   const go = page.locator('.dp-first-go')

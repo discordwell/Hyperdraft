@@ -1,6 +1,7 @@
 /** Two numbers that meet: the attacker's against what it runs into. One that goes at a life meets no number: what it takes stands beside that. */
 import { useRef, type CSSProperties } from 'react';
-import { usePlay } from '../../kit';
+import { Skull, usePlay } from '../../kit';
+import { LOSES } from '../../here';
 import { flat, type Block } from './layout';
 import { reach, useBack, useBlock, useFight } from './Field';
 import { Sign } from './signs';
@@ -41,9 +42,28 @@ export function Fight() {
   );
 }
 
+/** The attack that was let go and held back, because it loses the match: until something else is done its price stands there as large as any other. It said "Once more"
+ *  on a small grey plate, and not what for (29 December 2026). */
+export function useWarned(): { id: string; n: number } | null {
+  const { notes, aimed, board } = usePlay<DuelBoard>(), last = useRef(aimed);
+  if (aimed) last.current = aimed;
+  const move = last.current, id = notes?.words === LOSES && notes.at?.startsWith('thing:') ? notes.at.slice(6) : null;
+  if (!id || move?.source !== id || move.kind !== 'attack') return null;
+  return { id, n: Math.min(board.you.life, board.clashes[id]?.[move.targets[0] ?? 'face']?.to_attacker ?? 0) };
+}
+
+/** Whose attack that was: a skull on it, as large as its number. */
+export function Warned() {
+  const court = useCourt(), warned = useWarned(), block = useBlock()(warned?.id ?? '');
+  if (!warned || !block) return null;
+  const [a, b, c] = flat(court, block, block.h);
+  return <span className="yg-warned" style={{ left: (a[0] + b[0]) / 2, top: a[1] * 0.62 + c[1] * 0.38 }} aria-hidden><Skull /></span>;
+}
+
 /** What each side loses in the attack that is looked at or asked about, as it stands: nothing is sure while a card answers it. */
 export function useLoss(side: Side): { by: number; open: boolean } | null {
-  const { preview, aimed, board, sent, hold } = usePlay<DuelBoard>(), clash = useClash(), fight = useFight();
+  const { preview, aimed, board, sent, hold } = usePlay<DuelBoard>(), clash = useClash(), fight = useFight(), warned = useWarned();
+  if (warned) return side === 'you' && warned.n ? { by: -warned.n, open: false } : null;
   if (preview?.move.kind === 'guess') return null; // it costs something only where it is wrong: the question says how much
   if (board.chain.length && !hold) return null; // somebody has answered: what was foreseen is no longer so
   if (preview) {

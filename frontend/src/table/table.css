@@ -53,6 +53,7 @@
 .t-button:is(:disabled, [aria-disabled=true]) { opacity: .55; cursor: default; }
 .t-button:is([aria-pressed=true], [aria-checked=true]) { background: var(--t-accent); color: var(--t-accent-ink); }
 .t-main, .t-end:not(:disabled, [data-quiet]) { background: var(--t-accent); color: var(--t-accent-ink); }
+.t-controls[data-amid] .t-end { filter: saturate(.3) brightness(.74); transition: transform .12s, filter .16s .14s; } /* unlit until nothing more of theirs will come; that is noticed only where it takes them time */
 .t-danger { background: var(--t-bad); color: #fff; }
 .t-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: none; font-size: 20px; line-height: 1; flex: none; }
 .t-icon:hover { background: var(--t-line); }

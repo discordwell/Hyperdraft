@@ -87,7 +87,7 @@ export const SAYS = {
   strength: (n: number) => `Strength ${n}. Power breaks it, and every money paid adds 1 to the power.`,
   /** `purse`: what the thieves have for it. */
   closed: (who: string | undefined, n: number, purse: number) => (who ? `Once it is closed, ${who} breaks it for ${n || 'no'} money${n > purse ? `, and they have ${purse}` : ''}.` : 'Nobody of their crew can break it.'),
-  risk: (cards: string, money: string, by?: LieBy[], ends = false) => `What this can take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.${blame(by)}${ends ? ' If it takes more than they have, the guards win.' : ''}`,
+  risk: (cards: string, money: string, by?: LieBy[], ends = false, called = false) => `What this can take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.${called ? ' A lie burns nothing this time, but some monsters burn cards as they are stolen.' : blame(by)}${ends ? ' If it takes more than they have, the guards win.' : ''}`,
   night: (n: number, by: string[], hand: number) => `In their own turn the guards can burn up to ${some(n, 'card')}: ${by.join(', ')}. You have ${hand}. If one must burn and there is none, they win.`,
   purse: (n: number) => `${n} money for the doors of this break-in only.`,
   suspect: ({ name, need, worth, ...words }: Suspect, hot: boolean) => `${name}. ${words.text ? `${toReader(words)} ` : ''}Stolen, it is worth ${worth}. It needs ${need} heat${hot ? ': hot enough here for the guards to lock it up.' : '.'}`,
