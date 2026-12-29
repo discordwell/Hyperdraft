@@ -378,7 +378,8 @@ export function FightPage(props: Props) {
           return place !== null ? it : <div style={{ position: "absolute", left: (w - RAISED.w) / 2, top: Math.max(BAR_H, top - RAISED.h - 8), zIndex: "var(--z-live)" }}>{it}</div>;
         }}
         // Held over the piano it is small, on a phone smaller still, and what comes of it is seen beside it.
-        heldOver={() => (on === null ? { w: 96, h: 128 } : { w: 46, h: 62 })}
+        // With a mouse it hangs under the pointer: over an end of the piano it lay on the number of whoever sits there, which is what one looks at (a new player, 12-28).
+        heldOver={() => (on === null ? { w: 96, h: 128, above: -128 - 20 } : { w: 46, h: 62 })}
         // In the air it is small, and where it was taken there the mouse has it; it hangs over a finger, which hides none of it so.
         ghost={(_card, press, seen) => (on === null ? { x: press.x - 96 * share(press.x - seen.x, seen.w), y: press.y - 128 * share(press.y - seen.y, seen.h), w: 96, h: 128 } : { x: press.x - HELD / 2, y: press.y - 84 - 14, w: HELD, h: 84 })}
       />

@@ -4,6 +4,9 @@
 /** The title of a page that no stop or event names: at most four words. */
 export const BOARD = { offer: "Take one key", find: "Take it up too", finds: "Take one up too" } as const;
 
+/** Where a thing to take up would be, once the run has been shown all of them: said before the minutes that come instead. */
+export const NOTHING_LEFT = "Nothing is left to take up:";
+
 /** The plain keys. */
 export const KEYS = { none: "None", take: "Take it", leave: "Leave it", on: "Go on", up: "Go on up", walk: "Walk on", out: "Take a key out", again: "New run" } as const;
 

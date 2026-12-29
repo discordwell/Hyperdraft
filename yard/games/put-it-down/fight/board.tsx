@@ -497,9 +497,9 @@ function Stuck({ who, by, style }: { readonly who: Body; readonly by: Body; read
   );
 }
 /** The crates that stand under an end and carry it. */
-function Prop(props: { readonly l: Lay; readonly e: End; readonly h: number; readonly glide: string }) {
+function Prop(props: { readonly l: Lay; readonly e: End; readonly h: number; readonly glide: string; /** The floor is won and the piano is put down: they are pushed out from under it first (../client/moving.ts). It came down through them, and they stood before its keys (a new player, 12-28). */ readonly out: boolean }) {
   const { l, e } = props, top = yOf(l, props.h);
-  return <div data-prop={e} role="img" aria-label="a crate under it" style={at({ x: e === 0 ? l.x[0] + 34 : l.x[1] - 116, y: top, w: 82, h: l.floor - top }, { transition: `top ${props.glide}, height ${props.glide}`, pointerEvents: "none", zIndex: 1, background: `url("${whole("foe.crate.sits")!}") 50% 100% / 100% auto repeat-y` })} />;
+  return <div data-prop={e} role="img" aria-label="a crate under it" style={at({ x: e === 0 ? l.x[0] + 34 : l.x[1] - 116, y: top, w: 82, h: l.floor - top }, { transition: `top ${props.glide}, height ${props.glide}`, pointerEvents: "none", zIndex: 1, opacity: props.out ? 0 : 1, background: `url("${whole("foe.crate.sits")!}") 50% 100% / 100% auto repeat-y` })} />;
 }
 /** How steeply it slopes, which is what each place takes off whoever slides; or that it is level. */
 function Level(props: { readonly l: Lay; readonly f: Fight; /** A key asks for level. */ readonly asked: boolean; readonly fit: Fit }) {
@@ -750,8 +750,8 @@ export function Board(props: { readonly shown: Shown; /** The run is over with t
       {f.lift !== null && <Cabin l={l} f={f} under={phone?.bar ?? 0} />}
       {f.cage !== undefined && <><Hung l={l} f={f} under={phone?.bar ?? 0} glides={props.glides} /><StepSign l={l} f={f} end={end} fit={fit} under={phone?.bar ?? 0} /></>}
       {then !== null && now === f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
-      {ENDS.map((e) => f.prop[e] > 0 && <Prop key={e} l={l} e={e} h={now.h[e]} glide={glide} />)}
-      {ENDS.map((e) => f.prop[e] === 0 && now.prop[e] > 0 && <Prop key={e} l={l} e={e} h={now.h[e]} glide="0ms" />)}
+      {ENDS.map((e) => f.prop[e] > 0 && <Prop key={e} l={l} e={e} h={now.h[e]} glide={glide} out={won} />)}
+      {ENDS.map((e) => f.prop[e] === 0 && now.prop[e] > 0 && <Prop key={e} l={l} e={e} h={now.h[e]} glide="0ms" out={false} />)}
       <Under l={l} f={now} />
       {ENDS.map((e) => <Mover key={e} l={l} e={e} h={now.h[e]} glide={glide} />)}
       <Grand l={l} h={lain(now)} glide={glide} lid={f.lid} wet={f.wet !== undefined} skate={now.skate} falls={then !== null && f.lid.includes("cake") && !end.lid.includes("cake")} />

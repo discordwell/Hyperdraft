@@ -26,7 +26,7 @@ import type { Mine } from "../content/index.ts";
 import { MORNING, book } from "../content/index.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { EVENTS } from "../content/events.ts";
-import { BOARD, KEYS, RESTS, SEAM, TELLS, cameDown, cleared, oftener, onFloor } from "../content/says.ts";
+import { BOARD, KEYS, NOTHING_LEFT, RESTS, SEAM, TELLS, cameDown, cleared, oftener, onFloor } from "../content/says.ts";
 import { ENDINGS, PICKS, SHUT, STOPS, rungs, stopIn, wonAt, words, WAY } from "../content/words.ts";
 import type { Fight } from "../fight/door.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
@@ -321,7 +321,7 @@ export function OfferPage(props: Props) {
     <Page
       {...props} at="reward" picture="bg/offer" title={BOARD.offer} keys={won ? "won" : "cards"} region="options"
       {...(won ? { scene: <Landed model={props.model} size={size} sent={sent} gained={gained} high={Math.min(140, Math.round(size.h * 0.155))} /> } : {})}
-      says={gold > 0 ? <Minutes n={gold} plus /> : undefined}
+      says={gold > 0 ? <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>{NOTHING_LEFT}<Minutes n={gold} plus /></span> : undefined}
       {...(gained === null || (won && !phone) ? {} : { stands: <Standing id={gained} h={high("cards", 1)} /> })}
       items={((all: readonly Item[], none: Item) => (phone ? [...all, none] : [null, null, ...spread(all), none, null]))(cards.map((c, i) => cardKey({ id: c.id, level: c.level, at: `card:${c.id}`, uid: 1000 + i, zone: "reward" })), act({ at: "pass", says: KEYS.none, tells: { title: KEYS.none, line: TELLS.none }, moveOn: "leave" }))}
     />

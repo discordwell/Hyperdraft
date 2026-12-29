@@ -33,7 +33,7 @@ const steps = (): readonly Told[] => [
   {
     over: "What you are here for",
     state: landing([{ id: "sitter", place: 5, want: 8 }]),
-    points: '[data-end="1"]', pull: "down", hides: "[data-scale], [data-breath], [data-rungs-of], [data-does]",
+    points: '[data-end="1"]', pull: "down", hides: "[data-scale], [data-breath], [data-rungs-of], [data-does], [data-slides], [data-how]",
     // Either end: a pull that shows him going home and then does nothing is a trap (12-24).
     moves: /^lift:[01]=[1-7]$/,
     given: gone,
@@ -49,7 +49,8 @@ const steps = (): readonly Told[] => [
     moves: /^lift:[01]=[1-7]$/,
     given: (now) => now.tips === 0,
     // On a phone the rungs carry no numbers: "Each rung says what a pull to it takes" sent a new player to look for them (12-28).
-    asks: "Each place he slides takes off as much as the slope. Before you let go, his number shows what the pull will take.",
+    // The dots and the sum stood there from the first step on, and two new players of two wrote down that nothing says what they are (12-28).
+    asks: "Each place he slides takes off as much as the slope. The dots over his number say how steep it has to be. Before you let go, you see what the pull will take.",
     then: [],
     good: gone,
     answer: "7 places, and steep enough: he goes home. The other way is only 3 places long.",
@@ -75,7 +76,7 @@ const steps = (): readonly Told[] => [
     moves: /^(?:play:c1|lift:0=[1-7])/,
     given: (now) => now.hold[0] > 0 && now.tips === 0,
     asks: "Each square and each arrow needs a dot, or a rung breaks. Pull the red end down 4 rungs, then play BRACE.",
-    then: [(now) => (START - now.h[0] > 4 ? "An arrow without a dot breaks a rung. Press END TURN and see." : "BRACE cost him one of his 2 black keys. Now all of it has a dot: press END TURN.")],
+    then: [(now) => (START - now.h[0] > 4 ? "An arrow without a dot breaks a rung. Press END TURN and see." : "The black key on BRACE is what it cost him: he has 2 each turn. Now all of it has a dot. Press END TURN.")],
     good: (now, was) => health(now) === health(was),
     answer: "Nothing broke: rungs are your health. Whoever fell off gets on again. Throw them until they all go home.",
     wrong: () => "It hung too low for his strength, and that broke a rung. Pull it down 4 rungs at most.",

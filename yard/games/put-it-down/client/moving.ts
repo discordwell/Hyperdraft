@@ -295,6 +295,8 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
     film(find("data-level"), ms, (t) => ({ opacity: 1 - Math.max(0, Math.min(1, (t - sets.from) / 120)) }));
     film(find("data-won"), ms, (t) => ((u) => ({ transform: `translateX(-50%) scale(${u >= 1 ? 1 : 0.6 + 0.4 * u + 0.22 * Math.sin(u * Math.PI)})`, opacity: u > 0 ? 1 : 0 }))(Math.max(0, Math.min(1, (t - sets.to - HERS_LATER) / 240))));
     for (const e of ENDS) dust(l.x[e] + (e === 0 ? 40 : -40), l.floor, sets.to + HERS_LATER * e, 52);
+    // The crates under an end are pushed out from under it before it comes down.
+    for (const e of ENDS) if (now.prop[e] > 0) film(find(`data-prop="${e}"`), ms, (t) => ((u) => ({ transform: `translateX(${(e === 0 ? 150 : -150) * u * u}px)`, opacity: 1 - u * u }))(Math.max(0, Math.min(1, (t - sets.from + 420) / 420))));
   }
   /** When each of the two has come as far into the cage as they go. */
   const stops = (e: End): number => { let t = sets?.to ?? 0; while (t < ms && moves.rolls(t).by[e] < moves.rolls(ms).by[e]) t += FRAME; return t; };

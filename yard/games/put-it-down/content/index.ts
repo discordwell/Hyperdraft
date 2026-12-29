@@ -63,8 +63,11 @@ export const book: Book<Mine> = {
     // And before the keys: after every other fight they are the last thing before the map, and a page that came behind them was gone through unread (12-24).
     // After the lift as well: two things that can be met on any floor, for nothing is kept back for later.
     if (rank !== "fight") {
+      const asks = w.s.asks.length, left = w.s.gold;
       w.offerArtifact("find");
-      w.s.asks.unshift(...w.s.asks.splice(-1));
+      if (w.s.asks.length > asks) w.s.asks.unshift(...w.s.asks.splice(-1));
+      // They have taken up all there is, and it is minutes instead: the page of keys says so. The clock went back by half an hour, and nothing said why (a new player, 12-28).
+      else for (const ask of w.s.asks) if (ask.ask === "offer") Object.assign(ask, { gold: w.s.gold - left });
     }
     w.spend("events", Math.min(w.s.gold, result.turns * TURN_MINUTES));
     // The cake slid off.
