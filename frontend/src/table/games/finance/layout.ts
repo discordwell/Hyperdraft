@@ -31,8 +31,8 @@ export function layoutOf(W: number, H: number): Layout {
     return { phone, side, W, H, u, ledge, counts, half: { foe: box(6 * u, top, W - 56 * u, mid), you: box(58 * u, mid, W - 4 * u, floor) } };
   }
   const ledge = H - 112 * u;
-  const edge = 232 * u, [counts, top, floor] = side ? [120 * u, 122 * u, ledge - 46 * u] : [134 * u, 150 * u, ledge - 128 * u], mid = side ? top + (floor - top) * 0.49 : 396 * u;
-  return { phone, side, W, H, u, ledge, counts, half: { foe: box(edge, top, W - edge, mid), you: box(edge, mid, W - edge, floor) } };
+  const edge = 232 * u, right = side ? 308 * u : edge /* there a card of theirs is held up, and lay on whoever stood at the end of a row (2026-12-29) */, [counts, top, floor] = side ? [120 * u, 122 * u, ledge - 46 * u] : [134 * u, 150 * u, ledge - 128 * u], mid = side ? top + (floor - top) * 0.49 : 396 * u;
+  return { phone, side, W, H, u, ledge, counts, half: { foe: box(edge, top, W - right, mid), you: box(edge, mid, W - right, floor) } };
 }
 
 /** One Trader's place: the middle of its row of numbers, how large its balloon is drawn, and the room it has. */

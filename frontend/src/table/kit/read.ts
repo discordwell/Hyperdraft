@@ -31,15 +31,34 @@ export function makesWay({ n, up, wide, card, box, step = 0, lies = Array.from({
   return { at, middle };
 }
 
+/** So much of a card is to be seen beside the large one, of its width: there its numbers are ("1400" on Yu-Gi-Oh!'s, the widest). */
+const NUMBER = 0.7;
+/**
+ * How far each card before the one that is up steps aside once the pointer has rested on that, in px: until its number looks out, and no further than half the way to the one
+ * before it. (The large one lay on the number of its left neighbour: five who filmed four games, 2026-12-29.) It would take the pointer that goes there to the wrong card, for
+ * what is meant is asked of the row at rest; so for as long as they stand aside that row is this one (`useStepsAside`): what one sees of a card is that card.
+ */
+export function stepsAside({ up, wide, card, middle, lies, box }: { up: number; wide: number; card: number; middle: number; lies: readonly number[]; box: number }): number[] {
+  const by = lies.map(() => 0);
+  let edge = middle - wide / 2;
+  for (let i = up - 1; i >= 0; i--) {
+    const at = lies[i] - card / 2, room = i ? (lies[i] - lies[i - 1]) / 2 : Math.max(0, at + box / 2);
+    by[i] = Math.max(0, Math.min(room, card / 2, at - (edge - NUMBER * card)));
+    edge = at - by[i];
+  }
+  return by;
+}
+
 /** The card that lies at `x` in a row at rest, where each lies over the one to its left: `lies` are the middles, all from the middle of the hand. */
 export const overRow = (lies: readonly number[], card: number, x: number): number => Math.max(0, lies.filter((middle) => middle - card / 2 <= x).length - 1);
 
-/** Beside a thing on the table, wholly in `room`, never over the thing itself, and over as little else as may be. */
-export function besideOf(at: Box, own: { width: number; height: number }, others: readonly Box[], room: Box): Box & { side: Side } {
+const KEEPS = 14; // a number is small, and weighs so much more than its size
+/** Beside a thing on the table, wholly in `room`, never over the thing itself, and over as little else as may be: least of all over a life or another number (`numbers`). */
+export function besideOf(at: Box, own: { width: number; height: number }, others: readonly Box[], room: Box, numbers: readonly Box[] = []): Box & { side: Side } {
   const { width: w, height: h } = own, right = at.left + at.width, foot = at.top + at.height;
   // Level with its middle, its head or its foot; or a little further along where something else lies in the way.
   const along = (from: number, size: number, much: number, of: (o: Box) => [number, number]) => {
-    const past = others.flatMap((o) => [of(o)[0] - GAP / 2 - much, of(o)[0] + of(o)[1] + GAP / 2]).filter((v) => v < from + size - GAP && v + much > from + GAP);
+    const past = [...others, ...numbers].flatMap((o) => [of(o)[0] - GAP / 2 - much, of(o)[0] + of(o)[1] + GAP / 2]).filter((v) => v < from + size - GAP && v + much > from + GAP);
     return [from + size / 2 - much / 2, from, from + size - much, ...past];
   };
   const across = along(at.left, at.width, w, (o) => [o.left, o.width]), down = along(at.top, at.height, h, (o) => [o.top, o.height]);
@@ -49,7 +68,7 @@ export function besideOf(at: Box, own: { width: number; height: number }, others
   ];
   const weighed = sides.flatMap(([side, places], n) => places.map((p, i) => {
     const box = { side, width: w, height: h, left: within(p.left, room.left, room.left + room.width - w), top: within(p.top, room.top, room.top + room.height - h) };
-    return { box, bad: covered(box, [at]) * 100 + covered(box, others) + (n * 3 + Math.min(i, 3)) * w * h * 0.004 }; // the first of two that are as good
+    return { box, bad: covered(box, [at]) * 100 + covered(box, others) + covered(box, numbers) * KEEPS + (n * 3 + Math.min(i, 3)) * w * h * 0.004 }; // the first of two that are as good
   }));
   return weighed.reduce((best, one) => (one.bad < best.bad ? one : best)).box;
 }
