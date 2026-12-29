@@ -13,7 +13,7 @@
 .t-thing[data-aimed]::after, .t-place[data-aimed]::after { opacity: 1; box-shadow: 0 0 0 4px var(--t-aim), 0 0 26px color-mix(in srgb, var(--t-aim) 60%, transparent); }
 .t-place { position: relative; }
 .t-place[data-aimed]::after, .t-play[data-holding] .t-board .t-thing[data-aimed]::after { animation: t-answers .2s cubic-bezier(.2, .8, .3, 1); } /* a place that takes it says so */
-.t-hand-card[data-carried] { opacity: 0; } /* it is with the pointer, and nowhere else */
+.t-hand-card[data-carried]:not(.t-held-card) { opacity: 0; } /* it is with the pointer, and nowhere else: what hangs there has the same mark (`Held`) */
 .t-thing[data-ghost] { opacity: .5; pointer-events: none; }
 .t-thing[data-acting] { z-index: 3; scale: 1.07; transition: scale .2s; }
 .t-thing[data-struck]::after, .t-place[data-struck]::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; box-shadow: 0 0 0 4px var(--t-aim); pointer-events: none; }

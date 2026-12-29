@@ -490,12 +490,12 @@ function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard
     }
     case 'fall': { // as the flames leave the wicks, and as they are there
       const { n = 0 } = b.flames ?? {};
-      return [{ voice: 'fall', after: n ? 0.24 : 0, pan }, ...Array.from({ length: Math.min(3, n) }, (_, i) => ({ voice: where === 'you' ? 'hurt' : 'snuff', after: 0.05 + i * 0.09, gain: i ? -3 : 0, pan }))];
+      return [{ voice: 'fall', after: n ? 0.24 : 0, pan }, ...Array.from({ length: Math.min(3, n) }, (_, i) => ({ voice: where === 'you' ? 'hurt' : 'snuff', after: 0.05 + i * 0.09, gain: i ? -1.5 : 0, pan }))];
     }
     case 'candles': {
       if (b.gone) return [];
       const pan = b.who === 'you' ? -SIDE : SIDE, blown = b.empty ? 0.2 : 0; // a draught comes from where the deck lay
-      const out = Array.from({ length: Math.min(3, b.n ?? 1) - (b.ends ? 1 : 0) }, (_, i) => ({ voice: b.who === 'you' ? 'hurt' : 'snuff', after: blown + i * 0.13, gain: i ? -3 : 0, pan }));
+      const out = Array.from({ length: Math.min(3, b.n ?? 1) - (b.ends ? 1 : 0) }, (_, i) => ({ voice: b.who === 'you' ? 'hurt' : 'snuff', after: blown + i * 0.13, gain: i ? -1.5 : 0, pan }));
       return b.empty ? [{ voice: 'hush', gain: 2, pan }, ...out] : out; // the last of a side is heard as it goes (`lastFlames` in Fx.tsx)
     }
     default: return BY_KIND[b.kind] ? [{ voice: BY_KIND[b.kind], pan }] : undefined;

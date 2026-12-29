@@ -249,6 +249,9 @@ export interface GameModule<B extends Board = Board> {
   cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>, whose: (side: Who) => string) => string;
   /** How long the board shows the last blow, in ms, before the last page comes. Default: 1300. */
   ends?: (steps: readonly Step<B>[]) => number;
+  /** A line about the other side begins with "They", and not with the name of its deck: where a deck is called like a card, "Gardevoir attacks" was told
+   * of a Mimikyu. An AI that sits there keeps its own name. */
+  they?: true;
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 

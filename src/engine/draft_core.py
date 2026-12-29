@@ -1916,6 +1916,11 @@ def armed(g: Game, seat: int, name: str) -> bool:
     return bool(g.hand[seat] and sources(g, seat)) or bool(_acts(g, seat, _purse(g, seat), name))
 
 
+def on_table_to_answer(g: Game, seat: int) -> list[str]:
+    """What this player has on the table and could use and pay for in the middle of a fight, for all to see."""
+    return list(dict.fromkeys(m[1] for m in _acts(g, seat, _purse(g, seat)) if g.obj[m[1]].zone == "bf" and not g.obj[m[1]].card.acts[m[2]].slow))
+
+
 def worth_asking(g: Game, seat: int, name: str) -> bool:
     if name == "combat" and seat == g.active:
         return False
