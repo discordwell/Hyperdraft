@@ -32,9 +32,9 @@ const LONG = [70, 130, 210]; // letters of a text, and by them its size
 /** The same card set anew, in the type and the words of the table: a phone held sideways and the prints of before 2003 leave nothing to be read. `magic.css` says where it stands in place of the printed one, and
  *  how it is laid out there: upright, as a tall strip in the first hand, lying in the hand one holds, or without its words where those stand beside it. */
 function Anew({ card }: { card: Card }) {
-  const text = card.text.replace(/ ?\([^)]*\)/g, '').trim(), size = LONG.findIndex((n) => text.length <= n);
+  const text = card.text.replace(/ ?\([^)]*\)/g, '').trim().replace(/([^.—:)"\n])\n(?!•)/g, '$1.\n'), many = text.split('\n').reduce((n, line) => n + Math.ceil(line.length / 70), 0) > 4, size = LONG.findIndex((n) => text.length <= n);
   return (
-    <span className="mx-anew" aria-hidden data-long={size < 0 ? LONG.length : size} style={named(card.name)}>
+    <span className="mx-anew" aria-hidden data-many={many ? '' : undefined} data-long={size < 0 ? LONG.length : size} style={named(card.name)}>
       <span className="mx-anew-art"><Painting art={drawn(card.art)} width={250} /></span>
       <b>{card.name}</b><span className="mx-anew-cost"><Cost of={card.cost} className={card.printed ? 'mx-changed' : ''} /></span>
       <small>{card.line}</small>

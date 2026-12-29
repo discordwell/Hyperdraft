@@ -33,6 +33,7 @@
     & .mx-anew > b { grid-area: 1 / 2; padding: 3px 8px 3px 10px; border-radius: 0; font-size: 17px; } & .mx-anew-cost { grid-area: 1 / 3; padding: 0 10px 0 0; border-radius: 0 6px 0 0; font-size: 17px; }
     & .mx-anew > small { display: none; }
     & .mx-anew > p { grid-area: 2 / 2 / 3 / 4; margin: 1px 0 0; padding: 4px 10px; border-radius: 0 0 6px; font-size: 14.5px; line-height: 1.2; } & .mx-anew:is([data-long='2'], [data-long='3']) > p { font-size: 12.8px; line-height: 1.15; }
+    & .mx-anew[data-many] > p { white-space: normal; } & .mx-anew[data-long='3'] > p { font-size: 11.6px; } /* the lines of a choice one after another: the fourth was cut */
     & .mx-anew > strong { right: auto; left: 74px; bottom: 6px; padding: 1px 6px 2px; border-radius: 6px; box-shadow: 0 0 0 1.5px #17130f; font-size: 15px; }
   }
   [data-first] .t-hand-card:not(:last-child) .mx-anew.mx-anew { right: 7%; } /* the next one lies on its edge */
