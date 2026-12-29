@@ -11,7 +11,7 @@ import { floorOf } from "../stage/told.ts";
 import { Border } from "./Border.tsx";
 import { LINE } from "../hand/lay.ts";
 import { INK } from "../inks.ts";
-import { footOf } from "../stage/places.ts";
+import { actOf, footOf } from "../stage/places.ts";
 import { Field } from "./Field.tsx";
 import type { FieldOf } from "./Field.tsx";
 import type { Free } from "./Falls.tsx";
@@ -31,8 +31,9 @@ export const miniatureOn = (rect: Rect, feet: number): Rect => {
 /** How far inside a miniature's edge its picture begins, its border painted `k` as large. */
 const inside = (k: number): number => (k === 1 ? BORDER - 2 : BORDER * k - 1.5);
 
+const FIELDS: readonly FieldOf[] = ["gold", "gold", "blue", "dark"];
 /** What a ground stands on: the wood on gold, Hasp on deep blue, the King's house on dark. */
-export const fieldOf = (ground: string | null): FieldOf => (ground === null ? "gold" : /\bhasp-/.test(ground) ? "blue" : /\bking-/.test(ground) ? "dark" : "gold");
+export const fieldOf = (ground: string | null): FieldOf => FIELDS[actOf(ground)] ?? "gold";
 
 /** The lines ruled for the words, px of the page: one every so many, and where the first of them stands under figures whose feet are at `feet`. */
 export const RULED = { every: LINE, thick: 1, colour: INK.line, alpha: 0.26 } as const;

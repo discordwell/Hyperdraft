@@ -58,13 +58,15 @@ export const ACT3: Readonly<Record<string, Place>> = {
 
 const ACTS = [ACT1, ACT2, ACT3] as const, ALL: Readonly<Record<string, Place>> = { ...ACT1, ...ACT2, ...ACT3 };
 const BY_FIGHT: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(ALL).flatMap(([name, p]) => p.fights.map((f) => [f, `ground/${name}`])));
-const of = (ground: string | null | undefined): Place | undefined => ALL[(ground ?? "").replace(/^ground\//, "")];
+const nameOf = (ground: string | null | undefined): string => (ground ?? "").replace(/^ground\//, ""), of = (ground: string | null | undefined): Place | undefined => ALL[nameOf(ground)];
 
 /** The ground a fight is on, by its id. */
 export const placeOf = (fight: string): string | undefined => BY_FIGHT[fight];
+/** The act a ground belongs to, or 0. */
+export const actOf = (ground: string | null): number => ACTS.findIndex((places) => nameOf(ground) in places) + 1;
 /** The grounds of an act, whoever is met first there first. */
 export const placesIn = (act: number): readonly string[] => Object.keys(ACTS[act - 1] ?? ACT1).map((name) => `ground/${name}`);
-export const litterOf = (ground: string | undefined): Litter => of(ground)?.litter ?? (ground?.startsWith("ground/king") === true ? STONE : BEECH);
+export const litterOf = (ground: string | undefined): Litter => of(ground)?.litter ?? BEECH;
 /** The green that a wood has there, a little deeper. */
 const GREEN = "#3f4a28";
 /** The plain ground at the foot of a fight's picture: words are read on it (AtFeet.tsx). */
