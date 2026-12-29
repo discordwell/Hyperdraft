@@ -228,7 +228,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
         )}
       </div>
       {hung && <Hangs id={cell.doors[0]} slot={slotOf(s, place, 0)} s={s} />}
-      {!s.phone && <span className="scp-number scp-cut" style={spot(c[0] - 14, c[1] + 14)}>{office ? 'Office' : place}</span>}
+      {!s.phone && <span className="scp-number scp-cut" style={spot(c[0] - 26, c[1] + 14)}>{office ? 'Office' : place}</span>}
     </>
   );
 }
