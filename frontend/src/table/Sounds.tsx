@@ -87,7 +87,7 @@ function useLandingHeard(game: string, theirs: boolean): void {
     const lands = ({ detail: { id, heavy, x } }: CustomEvent<Lands>) => {
       const waited = touched(id), own = soundsOf(game)?.voices;
       if (waited || saidSoFar() !== before || (own?.play && !own.down)) return; // paper on wood is not what its cards are made of
-      say('down', { gain: 7 * heavy - 4, pan: (x / window.innerWidth - 0.5) * 0.8, theirs: by.current });
+      say('down', { gain: 6 * heavy - 2, pan: (x / window.innerWidth - 0.5) * 0.8, theirs: by.current });
     };
     document.body.addEventListener('t-lands', begins, true);
     document.body.addEventListener('t-lands', lands);
@@ -99,11 +99,11 @@ function useLandingHeard(game: string, theirs: boolean): void {
 }
 
 const STOPS_MS = 90;
-/** What the person's hand does: a card comes under the pointer, is taken up, held over a place that takes it, let go there or put back. */
+/** What the person's hand does: a card comes under the pointer, is marked, taken up, held over a place that takes it, let go there or put back. */
 function useHandHeard(): void {
-  const { raised, hold, sent, aim, marked, notes, table, pointer } = usePlay();
+  const { raised, hold, sent, aim, marked, gathered, notes, table, pointer } = usePlay();
   const source = hold?.source ?? null;
-  const now = { raised, source, sent, note: notes?.n ?? 0, n: table.step?.n };
+  const now = { raised, source, sent, gathered, note: notes?.n ?? 0, n: table.step?.n };
   const was = useRef(now);
   const letGo = useRef<number>(); // on the board with this number
   useEffect(() => {
@@ -115,6 +115,8 @@ function useHandHeard(): void {
       return source ? say('drop') : undefined;
     }
     if (notes && now.note !== prev.note && !hold && notes.at !== null) return say('refuse');
+    if ([...gathered].some((id) => !prev.gathered.has(id))) return say('aim');
+    if (gathered.size < prev.gathered.size && table.moves.length) return say('back'); // while they are on their way all marks go by themselves
     if (source && source !== prev.source) return say('lift');
     if (!source && prev.source && letGo.current !== now.n) return say('back');
     if (raised !== null && raised !== prev.raised && !hold && !pointer.current.touch) say('over');

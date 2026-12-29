@@ -46,6 +46,15 @@ def test_regular_plays_no_card_for_nothing():
         assert hand[0] not in [name(g, m[1]) for m in turn(g, "regular") if m[0] == "play"]
 
 
+@pytest.mark.parametrize("level", ("regular", "hard"))
+def test_it_does_not_end_its_own_match(level):
+    """With one Prize card left to the other side Regular used Cursed Blast, which Knocks Dusknoir Out itself (29th)."""
+    for front in ("Charmander", "Chi-Yu"):
+        g = position([(front, "R"), "Fezandipiti ex", "Dusknoir", "Duskull"], [("Chien-Pao ex", "WW"), "Arctibax", "Baxcalibur", "Radiant Greninja"], prizes=(2, 1), turn=9)
+        turn(g, level)
+        assert not g.over
+
+
 def pulled_up() -> C.Game:
     return position([("Charizard ex", "RR"), "Pidgey"], [("Drakloak", ""), "Dragapult ex"], prizes=(1, 6), hand=("Boss's Orders", "Iono", "Pidgey"))
 
