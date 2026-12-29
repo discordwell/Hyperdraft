@@ -69,6 +69,19 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 - At the end, the ten rounds side by side: how far each went your way or theirs, and the one that turned the match.
 - Whose lead it is, the round out of ten, and that five more cats come after the fifth.
 
+## The round that cost a lost match
+
+"Round 7 cost you the most" on the last page, and that round played again ([TABLE.md](TABLE.md)). Counted on 29 December 2026 with the rules of 79786566b1, 182 fresh lost matches of all six houses (Regular against Hard, one round in four played badly), against 160 whole matches a round that the measure had not seen. Nothing was chosen on them: the bounds are Nine Fires'.
+
+| A round is named | The dearest itself | It, or one within 5 wins of 100 | Worth nothing |
+|---|---|---|---|
+| 118 (65 of 100) | 107 (84 to 95 of 100) | 112 (89 to 98) | 3 |
+
+By house, named of played, and it or one within 5: Couch Empire 13 of 22, 12. Greg's Diary 16 of 29, 16. Naptime Denial 23 of 32, 22. Naptime Tyrants 20 of 30, 18. Shadow Cats 22 of 31, 22. Snack Rush 24 of 38, 22. It takes 15 s of a core on a full machine.
+
+- **Each move is a choice of its own here** (`rounds` in `src/table/games/cats.py`): an answer and the cat one leads next are no line. **The round is played to its end** by Regular on both sides, their cat and who takes both: one cat put down teaches nothing.
+- **Where the better cat would really have come to no more** against the hand they held, nothing is named either (`looks_better`), so the line is there somewhat less often than the table says.
+
 ## For whoever builds on
 
 - **Counted in whole matches (28 December 2026, before the lists of today, [count.md](count.md)):** Naptime Tyrants won 58 ±7 of 100 and Shadow Cats 40 ±7, no pairing was surely beyond 60 to 40. One round moves the scores by 15 points or more in 19 ±3 of 100 matches, but a lead of 20 before round 9 or 10 was never lost.
