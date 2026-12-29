@@ -86,6 +86,7 @@ Removal is cheap where it is narrow (only small ones, only nonblack, only attack
 - **To see it:** `scripts/cube/run_films.sh "spoils2 desk"` films the draft's own pages at any stage (`lay.py` lays a draft down there), `scripts/cube/scene_films.sh` a set-up position of the table, for what is rare: a blade on a creature that cannot be destroyed, a crowd on a phone. Only cards of the cube can stand in it.
 - **On a small card** (a phone on its side, a full table) the name stands above, the signs and the numbers at the foot, and the counters and the damage as balls over the numbers. Whatever else is to stand on it takes none of these places: four points of one player came from two things on one corner (29 December 2026).
 - **Whoever draws and has to discard for it is asked first** (Smuggler's Copter); a plain "you may draw" is simply done while more than ten cards lie in the library. Three players in two rounds called the other way a fault, and twice it was answered "meant so".
+- **The music (`games/draft/music.ts`) is written round the sounds that were there:** your turn is D and A, theirs G, a win D major, a loss D minor. So it stands in B flat major and in the tunnel in G minor. Whoever gives one of those sounds another pitch looks at both ends of the piece and at its tunnel. The joints in the room `rails` are soft because the band has wheels of its own, and those keep time.
 - **What the rules leave out:** X cannot be 0, and the order of own abilities that trigger together and of cards put on the bottom is not asked.
 
 **Tried, and did not work**
