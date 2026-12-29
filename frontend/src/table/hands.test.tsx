@@ -215,6 +215,20 @@ describe('a place', () => {
     await waitFor(() => expect(made()).toEqual(['hit']));
   });
 
+  // 29, SCP: with 3 cards in the deck Archive Sprint could not be played, but The Broken Auction would buy it: "Choose what it goes for", and no word of the deck.
+  it.each(['dragged', 'pressed'])('that only something on the table would take says why it cannot be played itself: %s', async (how) => {
+    two({ ...ROCK, why_not: 'Your deck is too small' }, move('sell', { source: 'cub', targets: ['rock'] }));
+    (server.match as { steps: { board: Board }[] }).steps[0].board.you.units = ['cub'];
+    plays({ moves: (all: Move[]) => all.flatMap((m) => (m.id === 'sell' ? [m, { ...m, source: 'rock', targets: ['cub'] }] : [m])) });
+    await sit('rock');
+    if (how === 'dragged') drag(el('rock'), place('field'));
+    else { press(el('rock')); await later(400); press(table(), 'mouse', 200, 80); }
+    await later(20);
+    expect([note(), made()]).toEqual(['Your deck is too small', []]);
+    drag(el('rock'), el('cub'));
+    await waitFor(() => expect(made()).toEqual(['sell']));
+  });
+
   // 28, SCP: with The Broken Auction on the table, which takes a card of the hand, Archive Sprint let go on the open table said "Choose what it goes for, or
   // put it back", and only a button played it.
   it.each([['on the open board', 'rock'], ['on what would take it', 'sell']])('of its own keeps it, where something on the table would take the card for another: %s', async (where, done) => {
@@ -320,6 +334,9 @@ describe('more than one thing to choose', () => {
     press(button('1 of 2'));
     for (const id of ['bolt', 'owl']) press(el(id));
     expect([['rock', 'bolt', 'owl'].map((id) => el(id).dataset.gathered), made()]).toEqual([[undefined, '', ''], []]);
+    under(el('owl'));
+    point('pointermove', el('owl'), 300, 100, 'mouse');
+    await waitFor(() => expect(looked().at(-1)).toBe('drop bolt\ndrop owl')); // 29: with three marked the numbers told of one card less
     press(button('Throw away 2'));
     await waitFor(() => expect(made().slice(0, 2)).toEqual(['drop bolt', 'drop owl']));
   });

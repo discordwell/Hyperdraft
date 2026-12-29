@@ -188,3 +188,33 @@ it('a card that is asked for is given by one click of a mouse, and only pointed 
   press('Kuriboh', 'mouse');
   await made('pick:Graceful Charity:Kuriboh');
 });
+
+// A trap that could only go face-down in one place showed that place as it was taken up, and the next touch did it, wherever it fell: a finger on a monster
+// that stood there laid the trap down, on both ways to hold a phone (the player by program, 29 December 2026; the owner's rule: a tap never spends a card).
+describe.each(['fought', 'over', 'sheep', 'king', 'kings', 'frog'] as const)('with a card up by a finger, in "%s"', (scene) => {
+  it('the first touch on any other card does not play it', async () => {
+    await sit(scene);
+    let clock = performance.now();
+    const touch = (on: Element, x: number, y: number) => {
+      clock += 1000;
+      lies = on;
+      for (const [type, to] of [['pointerdown', on], ['pointerup', window]] as const) {
+        const e = new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerType: 'touch', pointerId: 1, isPrimary: true });
+        Object.defineProperty(e, 'timeStamp', { value: clock });
+        fireEvent(to, e);
+      }
+    };
+    const names = [...new Set([...document.querySelectorAll<HTMLElement>('.t-board [data-thing]:not([data-ghost])')].map((e) => e.dataset.thing!))];
+    const up = names.filter((id) => recorded[scene].moves.some((m) => m.source === id && m.why_not === null && !m.targets.length));
+    let n = 0;
+    for (const one of up) for (const other of names.filter((id) => id !== one)) {
+      touch(thing(one), 800, 600);
+      if (thing(one).dataset.held === undefined) continue;
+      touch(thing(other), 300, 200);
+      expect([one, other, ...sent]).toEqual([one, other]);
+      fireEvent.keyDown(window, { key: 'Escape' });
+      n++;
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+});
