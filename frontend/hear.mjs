@@ -187,12 +187,13 @@ async function hearMusic() {
   const one = (n) => (Number.isFinite(n) ? n.toFixed(1) : '-'), pictures = [], rows = [], wrong = [];
   /** `bars` bars of a scene (or of what `scene` answers for each bar), of these instruments only. */
   const play = (scene, bars, only, keep, seed = 1) => page.evaluate(async ([scene, bars, only, keep, seed]) => {
-    const { music, tones, Run } = globalThis.music, { loudness } = globalThis.sound, rate = 32000, bar = music.beat * music.beats, score = music.begin(seed), CHUNK = 12, LEAD = 3;
+    const { music, tones, Run } = globalThis.music, { loudness } = globalThis.sound, rate = 32000, bar = music.beat * music.beats, score = music.begin(seed), CHUNK = 12, LEAD = 3, takes = new Map();
+    const steady = { of: (note) => takes.get(note) ?? takes.set(note, tones.of(note)).get(note) }; // what is laid twice, before a seam and after it, is played with the same take
     const all = Array.from({ length: bars }, (_, i) => score.bar(Array.isArray(scene) ? scene[i % scene.length] : scene).filter((note) => !only || only.includes(note.on)));
     const length = Math.round(bars * bar * rate), out = [new Float32Array(length), new Float32Array(length)];
     const began = performance.now();
     for (let from = 0; from < bars; from += CHUNK) { // a graph with ten minutes of notes in it is slow for its size alone
-      const first = Math.max(0, from - LEAD), last = Math.min(bars, from + CHUNK), ctx = new OfflineAudioContext(2, Math.ceil((last - first) * bar * rate), rate), run = new Run(ctx, ctx.destination, music, tones);
+      const first = Math.max(0, from - LEAD), last = Math.min(bars, from + CHUNK), ctx = new OfflineAudioContext(2, Math.ceil((last - first) * bar * rate), rate), run = new Run(ctx, ctx.destination, music, steady);
       for (let i = first; i < last; i++) run.lay(all[i], (i - first) * bar);
       const buffer = await ctx.startRendering(), skip = Math.round((from - first) * bar * rate), at = Math.round(from * bar * rate);
       for (const c of [0, 1]) out[c].set(buffer.getChannelData(c).subarray(skip, skip + Math.min(length - at, buffer.length - skip)), at);
