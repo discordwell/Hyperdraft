@@ -17,6 +17,7 @@ interface Heap { id: string; n: number; ghost: boolean; card: Card | undefined }
 export function PokemonHand() {
   const { zone, card, raised, hold, bind, board, looking, pointer, preview, table: { moves, step: last, steps, lookingBack } } = usePlay<PokemonBoard>();
   const box = useRef<HTMLDivElement>(null);
+  const away = inTray(board);
   const [sizes, setSizes] = useState<{ open: Size; tray?: Size }>({ open: { width: 0, card: 0, read: 0 } });
   useLayoutEffect(() => {
     const el = box.current;
@@ -31,11 +32,11 @@ export function PokemonHand() {
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     return () => watch.disconnect();
-  }, []);
+  }, [away]); // also as the tray closes: on a phone the row is as wide with it as without, and who had opened the page in a question had all cards on one heap afterwards (2026-12-29)
 
-  const away = inTray(board); // each card goes to its new place by itself (motion.tsx); the row must not go too: they jumped to the right and lay on each other (2026-12-29)
+  // each card goes to its new place by itself (motion.tsx); the row must not go too: they jumped to the right and lay on each other (2026-12-29)
   // Beside a tray it is known at once how small the hand is there (`.pk[data-tray] .pk-hand`): measured a moment later, the cards had set out for other places, and lay on each other on the way.
-  const { open } = sizes, size = !away ? open : sizes.tray ?? (typeof window !== 'undefined' && window.innerWidth > 700 ? { ...open, width: (open.card / 150) * 302, card: (open.card / 150) * 112 } : open);
+  const open = sizes.open.width ? sizes.open : sizes.tray ?? sizes.open, size = !away ? open : sizes.tray ?? (typeof window !== 'undefined' && window.innerWidth > 700 ? { ...open, width: (open.card / 150) * 302, card: (open.card / 150) * 112 } : open);
   const boards = useRef({ was: board, now: board });
   if (boards.current.now !== board) boards.current = { was: boards.current.now, now: board };
   const own = new Set(handCame(boards.current.was, board, last).filter((c) => c.from !== 'deck').map((c) => c.id)); // `Lands.tsx` brings them

@@ -109,7 +109,7 @@ function ComesTo({ words, harm }: { words: string; harm: number[] }) {
 
 /** The answer is lit, on the board, in the pile or in the hand: the button need not say where it stands, nor what is printed on a card that lies there. */
 const WORDS: [RegExp, string][] = [
-  [/^\w+ Energy to (.*?)(?: \((?:Active|Bench \d)\))?$/, 'To $1'], // the question says which
+  [/^(?:\w+ Energy|Move it) to (.*?)(?: \((?:Active|Bench \d)\))?$/, 'To $1'], // the question says which
   [/^Put .+ on the Bench$/, 'Bench it'],
   [/^(Take|Shuffle) back .+$/, '$1 it back'],
   [/^Take from .+$/, 'Take them'], // the counters stand on whom they come from

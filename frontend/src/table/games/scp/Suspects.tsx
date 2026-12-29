@@ -48,7 +48,7 @@ export function Suspects({ unseen, lies = [], heat, mine, whole }: { unseen: Uns
     </i>
   );
   return (
-    <div className="scp-suspects" tabIndex={whole ? undefined : -1}>
+    <div className="scp-suspects" data-beside={whole ? undefined : '.scp-suspects'} tabIndex={whole ? undefined : -1}>
       {whole && <small>It could be</small>}
       {!whole && <span className="scp-first">{all.slice(0, first).map(one)}</span>}
       {whole ? <small>{monstersIn(unseen)} of {unseen.cards} unseen cards are monsters</small> : (

@@ -137,7 +137,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, under, up
   const led = couch && over && over !== place ? betOf(board, hold, over) : null, helps = led && isLead(led) ? leadBrings(led, who, 'better') : null; // led for another place, it may make the couch better too
   const said = useSaid(`${who}_${place}`), { own, aside, here } = useClear(!!hold && by === 'drag', under, place, ends, tall, up, k);
   const { counts: { bowl: eats } = { bowl: undefined }, holds: thenHolds } = (preview?.board as CatsBoard | undefined)?.[who] ?? {}, odd = place === 'sunbeam' ? house.sun_each - rules.sunbeam : 0;
-  // One number: the points it brings this house, and where it brings none, how much better the couch gets; at the couch both. For a cat you lead it is from what you can count on to the best it may bring (`leadBrings`); against a blanket, what the place brings whoever of the two wins the trick.
+  // One number: the points it brings this house, and where it brings none, how much better the couch gets; at the couch both. For a cat you lead it is from the worst to the best it may bring (`leadBrings`); against a blanket, what the place brings whoever of the two wins the trick.
   // Over the place the points stand beside the points of the house, as they do for an answer: beside the plate of the place they read as its own (a player, 2026-12-28).
   // While she hangs over none, only your own places say what they are worth to you: with theirs there were seven spans on the table at once (the film report, 2026-12-29).
   const counted = (lead: Bet & { answered: Answered }) => {

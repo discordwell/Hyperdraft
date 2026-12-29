@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom';
 import { anewIfOld } from '../anew';
 import { DRAFT } from '../routes';
 import { isTurning, stands } from '../turning';
-import { WithWiki } from '../wiki/here';
-import { enter, leave, listen } from './audio';
+import { WithWiki, useWikiHere } from '../wiki/here';
+import { enter, leave, listen, restMusic } from './audio';
 import { letters } from './dress';
 import { groundHere, keepGround } from './ground';
 import { gameHere, loadGame, type GameModule } from './module';
@@ -48,7 +48,16 @@ export function Dressed({ game, page, children }: { game: GameModule; page: 'doo
     enter(game.id, { page });
     return () => leave(game.id);
   }, [game.id, page]);
-  return <Whole><WithWiki game={game} page={page}>{children}<Cover /></WithWiki></Whole>;
+  return <Whole><WithWiki game={game} page={page}>{children}<Cover /><RestsUnderWiki /></WithWiki></Whole>;
+}
+
+function RestsUnderWiki() {
+  const { over } = useWikiHere();
+  useEffect(() => {
+    restMusic(over);
+    return () => restMusic(false);
+  }, [over]);
+  return null;
 }
 
 /** A page that nobody turned to (its address was opened) comes out of its own ground when it stands whole. It never takes a press. */
