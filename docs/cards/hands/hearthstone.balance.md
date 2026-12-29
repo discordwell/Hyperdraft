@@ -71,3 +71,14 @@ can be asked, and his card says so. The same deals before and after, our own bot
 | Warrior | Hard | 87 | 50 | 52 |
 
 No more than luck, either way.
+
+## How early our own bots take a card back
+
+226 matches of the bots against their like, 29 December 2026, by the stones that lay there as the turn began; the Rogue left out, whose power swaps. In 100 turns with so many stones a card was taken back in:
+
+| Stones | 0 to 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|
+| Regular | 0 | 3 | 14 | 34 | 46 | 65 | 68 | 90 |
+| Hard | 0 | 5 | 15 | 27 | 47 | 63 | 59 | 82 |
+
+They have learned what newcomers get wrong. With five stones Regular takes one back twice as often as it is right (34 against 15), Hard not quite; whether that costs matches was not counted.
