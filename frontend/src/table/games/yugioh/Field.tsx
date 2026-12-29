@@ -121,6 +121,7 @@ function useCarry(id: string, block: Block, side: Side, fight: Fight | null, gho
   useLayoutEffect(() => {
     const el = own.current;
     if (!el) return;
+    el.parentElement!.style.setProperty('--away', goes && !follows ? `${dx.toFixed(1)}px ${dy.toFixed(1)}px` : '0 0'); // what is foreseen of it stands where it is now
     if (!follows) {
       el.style.transition = wasAt.current && !goes ? `transform .34s cubic-bezier(.4, 0, .2, 1) ${wasAt.current === 'life' ? 0.3 : 0.1}s` : ''; // it looks on what it has done, and goes home
       wasAt.current = goes && (fight.t ? 'thing' : 'life');
@@ -305,6 +306,7 @@ function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side
     >
       <div ref={own} className="yg-body" data-held={held ? '' : undefined} data-goes={goes ? '' : undefined} data-meant={goes ? '' : undefined}>
         <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={down && !(side === 'foe' && table.over)} />{!ghost && <Breaks id={id} />}</Stone>
+        <i className="yg-aim" data-meant="" aria-hidden />
         <span className="yg-edge">
           <Strength id={id} card={card} late={lift?.late} reached={typeof card.atk === 'number' ? high : undefined} />
           {!ghost && <Becomes id={id} card={card} side={side} />}

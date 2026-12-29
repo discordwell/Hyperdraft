@@ -206,9 +206,10 @@
 .clk-before { position: absolute; inset: 0; z-index: 53; pointer-events: none; } /* over what one carries (.t-held) */
 .clk-rule { position: absolute; left: .98em; bottom: -.12em; line-height: 0; } .clk-core[data-side=you] .clk-rule { left: auto; right: .98em; } .clk-rule .clk-does { margin: 0; }
 .clk-rule > span { display: block; transform-origin: 0 100%; } .clk-core[data-side=you] .clk-rule > span { transform-origin: 100% 100%; } .clk-rule[data-fires] > span { animation: clk-rules .9s ease-out; } @keyframes clk-rules { 15%, 60% { transform: scale(1.75); } } /* what its AI does: a new player lost 1 to BULWARK-9 and saw nothing that said why (2026-12-28) */
-.clk-if { position: absolute; bottom: 2.6em; right: -1.44em; translate: 50% 0; z-index: 2; line-height: 0; } /* over the ring it speaks of */
-.clk-core[data-side=foe] .clk-if { right: auto; left: -1.44em; translate: -50% 0; }
+.clk-if { position: absolute; bottom: 3.5em; right: -1.2em; translate: 50% 0; z-index: 2; line-height: 0; } /* over the ring it speaks of */
+.clk-core[data-side=foe] .clk-if { right: auto; left: -1.2em; translate: -50% 0; }
 .clk-if .clk-does { margin: 0; font-size: max(10px, .32em); }
+.clk-core .clk-will.t-then { transform: translate(1.2em, -2.06em) scale(.76); } .clk-core .clk-will[data-side='-1'].t-then { transform: translate(-1.2em, -2.06em) scale(.76); } /* beside the life, and not on it */
 .clk-core .clk-will[data-gone].t-then { scale: 1.08; } /* whole, at the edge of the hall */
 .clk[data-beat] :is(.clk-if, .clk-core .clk-will) { opacity: 0; transition: opacity .12s; } /* once blows fall, nothing is an if */
 .clk-core[data-can=spot] .clk-ai { filter: drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 3px #fffdf4); cursor: pointer; }
@@ -283,11 +284,10 @@
 .clk-load .clk-photo { width: 100%; height: 100%; border: calc(var(--s) * 6px) solid #fbf4e0; }
 .clk-load .clk-price { position: absolute; left: 13%; top: 15%; translate: -50% -50%; } /* at the corner of its box it hung in the air beside whatever is not square */
 /* the order for what comes, on the chain; and a program of theirs, which is its own order */
-.clk-load > .clk-bill { box-sizing: border-box; border: max(1px, calc(var(--s) * 1.6px)) solid #6f6247; border-radius: 4px; background: #f7f0db; color: #2a2624; padding: .4em .6em .5em; font: 500 max(14px, calc(var(--s) * 17px))/1.24 var(--t-font); filter: none; box-shadow: 0 .3em .7em rgb(30 24 32 / .4); }
+.clk-load > .clk-bill { box-sizing: border-box; border: max(1px, calc(var(--s) * 1.6px)) solid #6f6247; border-radius: 4px; background: #f7f0db; color: #2a2624; padding: .4em .6em .5em; font: 500 max(14px, calc(var(--s) * var(--desk, 1) * 17px))/1.24 var(--t-font); filter: none; box-shadow: 0 .3em .7em rgb(30 24 32 / .4); }
 .clk-plate > b, .clk-bill > b { display: flex; align-items: center; gap: .4em; font: 700 1.12em/1.1 var(--t-display); }
 :is(.clk-plate, .clk-bill) > b > .clk-sign { flex: none; font-size: .86em; }
 .clk-plate p, .clk-bill p { margin: .25em 0 0; white-space: pre-line; text-wrap: pretty; }
-.clk-load > .clk-bill { transition: scale .26s cubic-bezier(.4, 0, .3, 1); }
 .clk-bill .clk-photo { height: auto; aspect-ratio: 5 / 3; margin-bottom: .4em; border: 0; }
 .clk-bill[data-abreast] { display: grid; grid-template: auto 1fr / 76px 1fr; column-gap: .6em; } .clk-bill[data-abreast] > .clk-cut, .clk-bill[data-abreast] > .clk-photo { grid-row: span 2; align-self: start; margin: 0; aspect-ratio: 1; }
 /* one that goes back into a hand is lifted out by the crane (`Taken`) */
@@ -337,6 +337,13 @@
 .clk-item > .clk-duo { right: 1%; bottom: 0; transform: none; font-size: calc(var(--s) * 18px); }
 .clk-bench .t-hand-card[data-can=spot] .clk-lies { filter: drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 5px #fffdf4); }
 .clk .t-hand-card:is([data-held=drag], [data-held=click], [data-held=tap]) { opacity: .28; }
+/* Before the first turn: large on the floor, each with its name, and carried to the bench when they are kept. */
+.clk-bench[data-lays] .clk-hand { left: 50%; right: auto; width: min(calc(var(--s) * 1290px), 78%); translate: -50% 0; top: calc(var(--s) * -372px); bottom: auto; height: calc(var(--s) * 338px); }
+.clk-bench[data-lays] .t-hand-card { height: 100%; bottom: 0; } .clk-bench[data-lays] .t-hand-card:is([data-raised], :focus-visible):not([data-held]) { transform: translate(var(--x), -3%) scale(1.05); }
+.clk-bench[data-lays] .clk-item { grid-template-rows: 1fr calc(var(--s) * 92px); } .clk-bench[data-lays] .clk-item > .clk-price { font-size: calc(var(--s) * 27px); } .clk-bench[data-lays] .clk-item > .clk-duo { right: auto; left: 50%; translate: -50% 0; font-size: calc(var(--s) * 21px); } .clk-bench[data-lays] .clk-item .clk-duo > .clk-does { position: static; margin: 0 .3em 0 0; font-size: .92em; }
+.clk-bench[data-lays] .clk-print-box { width: calc(var(--s) * 190px); height: calc(var(--s) * 190px); }
+.clk-called { position: absolute; left: -4%; right: -4%; bottom: calc(var(--s) * 60px); font: 700 max(12px, calc(var(--s) * 21px))/1.02 var(--t-display); text-align: center; text-wrap: balance; color: #20292c; text-shadow: 0 0 3px #f3ead2, 0 0 3px #f3ead2, 0 0 6px #f3ead2; }
+.clk-bench[data-lays] .clk-item:has(.clk-print-box) > .clk-called { bottom: calc(var(--s) * 14px); }
 .clk-gauge { position: absolute; right: calc(var(--s) * 318px); top: calc(var(--s) * 18px); width: 2.3em; height: 2.3em; line-height: 0; }
 .clk-gauge > svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 .06em .06em rgb(40 26 20 / .5)); }
 .clk-gauge small { position: absolute; left: 50%; top: calc(100% + 3px); translate: -50% 0; font: 700 calc(var(--s) * 15px)/1 var(--t-display); color: #3c2606; white-space: nowrap; }
@@ -436,20 +443,28 @@
 
 @media (max-width: 700px) and (min-height: 501px) {
   .clk-bench .clk-hand { right: calc(var(--s) * 6px); left: calc(var(--s) * 6px); bottom: calc(var(--s) * 92px); }
-  .clk-bench .t-hand-card { height: calc(var(--s) * 96px); bottom: 0; }
+  .clk-bench .t-hand-card { height: var(--hand); bottom: 0; }
   .clk-bench .t-hand-card[data-raised] { transform: translate(var(--up-x), -30%) scale(1.45); }
-  .clk-core[data-side=foe] .clk-if { left: -1.16em; }
+  .clk-core[data-side=foe] .clk-if { left: -.7em; }
   .clk-plate[data-order] { min-width: 0; max-width: calc(var(--s) * 236px); margin-top: calc(var(--s) * 20px); padding: .35em .7em .45em; font-size: 15px; line-height: 1.2; }
   .clk-plate[data-order] > b { font-size: 1.35em; } .clk-plate[data-order] > b > .clk-sign { font-size: .7em; }
   .clk-plate[data-order] > p { -webkit-line-clamp: 4; }
-  .clk-core[data-side=you] .clk-if { right: -1.16em; }
-  .clk-core .clk-will.t-then { transform: translate(.98em, -1.42em) scale(.76); } /* whole, at the edge of the screen */
+  .clk-core[data-side=you] .clk-if { right: -.7em; }
+  .clk-core .clk-will.t-then { transform: translate(.7em, -2.2em) scale(.76); } /* whole, at the edge of the screen */
   .clk-core .clk-will[data-gone].t-then { scale: 1; }
-  .clk-core .clk-will[data-side='-1'].t-then { transform: translate(-.98em, -1.42em) scale(.76); }
+  .clk-core .clk-will[data-side='-1'].t-then { transform: translate(-.7em, -2.2em) scale(.76); }
   .clk-item > .clk-price { font-size: calc(var(--s) * 12px); }
   .clk-item > .clk-duo { right: auto; left: 0; font-size: var(--tag); } /* the next card lies over its right side */
-  .clk-item .clk-duo > .clk-does { right: auto; left: 0; }
-  .clk-item .clk-duo > .clk-does:has([data-when]) { left: .5em; }
+  /* Price and sign over the picture, its numbers under it: nothing lies on what it is. */
+  .clk-bench:not([data-lays]) .clk-item { grid-template-rows: 1fr; padding: calc(var(--s) * 15px) 0 calc(var(--s) * 19px); box-sizing: border-box; }
+  .clk-item .clk-duo > .clk-does { right: auto; left: calc(var(--s) * 25px); bottom: auto; top: calc(var(--s) * 24px - var(--hand)); font-size: .72em; margin: 0; }
+  .clk-item .clk-duo > .clk-does:has([data-when]) { left: calc(var(--s) * 29px); }
+  .clk-bench[data-lays] .clk-hand { left: calc(var(--s) * 6px); width: auto; right: calc(var(--s) * 6px); translate: none; top: calc(var(--s) * -352px); height: calc(var(--s) * 330px); }
+  .clk-bench[data-lays] .t-hand-card { height: calc(var(--s) * 156px); bottom: 0; --x: 0px !important; } .clk-bench[data-lays] .t-hand-card:nth-child(3n + 2) { --x: calc(var(--s) * -124px) !important; } .clk-bench[data-lays] .t-hand-card:nth-child(3n + 4) { --x: calc(var(--s) * 124px) !important; }
+  .clk-bench[data-lays] .t-hand-card:nth-child(-n + 4) { bottom: calc(var(--s) * 170px); }
+  .clk-bench[data-lays] .clk-item { grid-template-rows: 1fr calc(var(--s) * 50px); padding: 0; } .clk-bench[data-lays] .clk-item > .clk-price { font-size: calc(var(--s) * 14px); }
+  .clk-bench[data-lays] .clk-item > .clk-duo { font-size: calc(var(--s) * 12px); } .clk-bench[data-lays] .clk-item .clk-duo > .clk-does { left: 0; }
+  .clk-called { bottom: calc(var(--s) * 31px); font-size: calc(var(--s) * 13.5px); } .clk-bench[data-lays] .clk-print-box { width: calc(var(--s) * 92px); height: calc(var(--s) * 92px); }
   .clk-item .clk-print-does { place-self: end start; margin: 0 0 -4% -4%; font-size: var(--tag); }
   .clk-print-box { --print: calc(var(--s) * 9px); width: min(calc(var(--s) * 84px), var(--t-card-w) * 1.04); height: calc(var(--s) * 84px); }
   .clk-gauge { right: auto; left: calc(var(--s) * 10px); top: auto; bottom: calc(var(--s) * 24px); }

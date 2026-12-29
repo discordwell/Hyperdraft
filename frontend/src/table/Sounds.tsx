@@ -100,12 +100,21 @@ function useLandingHeard(game: string, theirs: boolean): void {
   }, [game]);
 }
 
+/** How much louder than under a mouse, in dB: a finger comes there on purpose, and seldom. */
+const OPENS = 7;
 const STOPS_MS = 90;
 /** A touch that takes a card up at once is heard as that alone. */
 const TAKES_MS = 40;
 /** What the person's hand does: a card comes under the pointer, is marked, taken up, held over a place that takes it, let go there or put back. */
 function useHandHeard(): void {
-  const { raised, hold, sent, aim, marked, gathered, notes, table, pointer } = usePlay();
+  const { raised, hold, sent, aim, marked, gathered, notes, table, pointer, looking } = usePlay();
+  // Under a finger nothing ticks as it passes: what is heard is that a card or a sign has opened to be read, and that it has closed.
+  const read = looking && pointer.current.touch && !hold ? looking.id : null, open = useRef(read);
+  useEffect(() => {
+    const before = open.current;
+    open.current = read;
+    if (read !== before) say('over', { gain: read === null ? OPENS - 4 : OPENS });
+  }, [read]);
   const source = hold?.source ?? null;
   const now = { raised, source, sent, gathered, note: notes?.n ?? 0, n: table.step?.n };
   const was = useRef(now);

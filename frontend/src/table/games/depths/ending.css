@@ -20,10 +20,10 @@
 .dp-story-floor, .dp-story-round { fill: none; stroke: rgb(239 233 211 / .38); stroke-width: 2; }
 .dp-story > :is(.dp-story-blow, .dp-story-left) { position: absolute; translate: -50% -50%; font: 400 max(17px, 30px * var(--k))/1 var(--dp-face); letter-spacing: 0; }
 .dp-story > [data-side=you] { color: var(--ink-you); } .dp-story > [data-side=foe] { color: var(--ink-foe); }
-.dp-story-blow { min-width: 0; min-height: 0; padding: 6px 7px; /* over a line that falls there is room to its right, under it to its left */ border: 0; border-radius: 4px; background: none; cursor: pointer; text-shadow: 0 0 5px #17262c, 0 1px 3px #17262c, 0 0 2px #17262c; }
+.dp-story-blow { min-width: 0; min-height: 0; padding: 2px 5px 3px; /* over a line that falls there is room to its right, under it to its left */ border: 0; border-radius: 5px; background: rgb(48 68 78 / .82); /* no line crosses a figure (Y9, 2026-12-29) */ cursor: pointer; text-shadow: 0 0 5px #17262c, 0 1px 3px #17262c, 0 0 2px #17262c; }
 .dp-story > .dp-story-blow { translate: 4% -96%; } .dp-story > .dp-story-blow[data-under] { translate: -104% -18%; }
 .dp-story-blow:hover { filter: brightness(1.25); }
-.dp-story > .dp-story-left { left: calc(100% - 24px * var(--k)); }
+.dp-story > .dp-story-left { left: calc(100% - 20px * var(--k)); }
 .dp-end-ways { display: flex; flex-wrap: wrap; align-items: center; gap: calc(10px * var(--k)) calc(18px * var(--k)); }
 .dp-end button { text-transform: inherit; }
 /* The builder's plate: brass, with a screw in each corner. */
@@ -46,6 +46,7 @@
 .dp-end[data-mood=lost] .dp-end-flank { filter: brightness(.46) saturate(1.35); }
 .dp-end[data-mood=lost] h2.dp-end-words { background-image: linear-gradient(rgb(206 207 184 / .8), rgb(150 156 140 / .66)), url('./paint/flank.webp'); }
 .dp-end-silt { display: none; }
+.dp-end[data-mood=lost] .dp-story-blow { background: rgb(22 34 38 / .82); }
 .dp-end[data-mood=lost] .dp-end-silt { display: block; position: absolute; left: -10%; right: -10%; bottom: -70px; height: 190px; pointer-events: none; background: radial-gradient(50% 60% at 22% 70%, rgb(74 84 72 / .85), transparent), radial-gradient(46% 70% at 66% 78%, rgb(58 70 64 / .9), transparent), radial-gradient(30% 46% at 90% 66%, rgb(80 88 74 / .7), transparent); }
 
 /* The water that runs off her as she comes up. */
