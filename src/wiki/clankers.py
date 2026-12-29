@@ -227,6 +227,8 @@ WORDS = (
     ("outermost", "The part that was welded on last. It is hit first.", "hits"),
     ("power", "How hard it hits.", "hits"),
     ("body", "How much it takes before it comes off or breaks. Damage stays.", "hits"),
+    ("comes off", "A hit has used up all its body, and it falls into the yard. A part that is taken into a hand, or goes to another robot, does not come off.", "yard"),
+    ("come off", "A hit has used up all their body, and they fall into the yard. A part that is taken into a hand, or goes to another robot, does not come off.", "yard"),
     ("mounts", "Room for parts on a chassis. Each part takes one, a few big guns take two.", "robots"),
     ("yard", "The strip between the workshops, where everything lies that came off a robot. On your turn you may weld any of it for {YARD} compute.", "yard"),
     ("ready", "It can attack on your turn, and block on theirs.", "attack"),
@@ -264,7 +266,7 @@ SIDES = {
 
 
 # What the board explains beside a card: the words nobody can guess.
-SAID = ("outermost", "mounts", "yard", "exhaust", "exhausted", "Drone")
+SAID = ("outermost", "mounts", "comes off", "come off", "yard", "exhaust", "exhausted", "Drone")
 
 
 # Beside a part in the yard. A lance that had grown "for good" lay there small again, and nobody knew who may take it (players, 2026-12-27).
@@ -300,7 +302,7 @@ def build() -> schema.WikiPayload:
         title="Clankers",
         rules_version=render.rules_version(numbers, cards),
         manual=[render.section(numbers, id, heading, paragraphs, _PROOF[id], questions) for id, heading, paragraphs, questions, _ in MANUAL],
-        glossary=[render.glossary_entry(numbers, term[0].upper() + term[1:], says, _PROOF[where]) for term, says, where in WORDS if term != "exhaust"],
+        glossary=[render.glossary_entry(numbers, term[0].upper() + term[1:], says, _PROOF[where]) for term, says, where in WORDS if term not in ("exhaust", "come off")],
         cards=cards,
         decks=[render.deck(d.name, {_key(n): d.cards.count(n) for n in dict.fromkeys(d.cards)}, line=d.line, art=picture(d.core)) for d in decks.values()],
     )
