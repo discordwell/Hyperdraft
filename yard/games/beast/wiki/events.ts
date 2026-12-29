@@ -24,7 +24,7 @@ const foe = (id: string): Address => `e:${id}`;
 /** A thing as a sentence names it: "the Researcher", "SCP-650". */
 const thing = (id: string): string => theName(enemies[id as keyof typeof enemies]!.name);
 const things = (c: CaseDef): string[] => c.enemies.map((s) => s.enemy as string);
-/** Who is in a room, each kind once: "SCP-610 (two of them) and Law's Left Hand". */
+/** Who is in a room, each kind once: "SCP-1507 (two of them) and Law's Left Hand". */
 const whoIn = (ids: readonly string[]): string =>
   and([...new Set(ids)].map((id) => { const n = ids.filter((x) => x === id).length; return n === 1 ? thing(id) : `${thing(id)} (${numberWord(n)} of them)`; }));
 /** An event of a later act is behind one press until the player has reached it. */

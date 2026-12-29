@@ -11,7 +11,7 @@ import { firstOf } from "./units.ts";
 type Canon = { readonly several: boolean; /** The sentence it goes by; empty where its page has none. */ readonly says: string };
 
 const CANON: Readonly<Record<string, Canon>> = {
-  beast_rats: { several: true, says: "Visible are an animate infected, an inanimate infected, a nonhuman infected, and several unknown infected." },
+  beast_rats: { several: true, says: "SCP-1507 is the collective designation given to thirty plastic lawn flamingos of unknown make or manufacturer." },
   beast_shoes: { several: true, says: "Wild instances of SCP-966 are found all over the world." },
   beast_tapper: { several: false, says: "SCP-650 is a black statue of a stylized humanoid 167cm tall." },
   beast_gold: { several: false, says: "the entity claims to be the same entity each time." },

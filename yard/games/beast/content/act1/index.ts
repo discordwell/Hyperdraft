@@ -13,7 +13,7 @@
 //
 // Casts (2026-12-22): each common thing asks a question of its own now (mechanics/cage/foes), so a room's cast is its
 // question. The run's first fight is one where nothing breaks "a thing runs in at its nerve" before he has learnt it:
-// D-Class and Fox Shield start on row 2 (one prisoner alone, who runs in behind nobody, is the new player's first). SCP-610 stands in one room, the last guard post, and
+// D-Class and Fox Shield start on row 2 (one prisoner alone, who runs in behind nobody, is the new player's first). SCP-1507 stands in one room, the last guard post, and
 // asleep in Lost Property.
 //
 // The Hard rooms (A4 r3, the act-one author, 2026-12-21; LN703, LN729, LN730, LN738): SCP-173 before the middle room,
@@ -127,7 +127,7 @@ const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
 const DRAINS_FLOOR: Way = { id: wayId("drains_floor"), at: 0.8 };
 /** The way the house comes by: the far end of the block. */
 const BLOCK_END: Way = { id: wayId("block_end"), at: 0.95 };
-/** The way the second SCP-610 comes in by: a hole in the back wall of Cell Nine. */
+/** The way the second flock of SCP-1507 comes in by: a hole in the back wall of Cell Nine. */
 const CELL_WALL: Way = { id: wayId("cell_wall"), at: 0.9 };
 /** The way the Fox Shield comes in by, to see who it is: the door of the guard post. */
 const POST_DOOR: Way = { id: wayId("post_door"), at: 0.95 };

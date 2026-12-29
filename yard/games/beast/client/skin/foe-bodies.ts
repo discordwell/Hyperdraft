@@ -174,15 +174,12 @@ const THINGS = {
     flinch: (t, far) => ({ ...stung(t), across: 0.12 * far * trip(t, 0, 70, 140, FLINCH), tip: -0.1 * far * trip(t, 0, 70, 120, 280), up: leap(t, 0, 160, 0.03 * far) }),
     shut: (t, late) => ({ ...waits(0.08, 0.07, 0, 1, 1, 0.1)(t, late), wide: 1, attack: 0 }),
   },
-  // A heap bursts, and gathers up against the bars.
-  // A blow splashes it flat and wide, and it runs together again.
-  // Pours along the floor, and piles up against the bars.
-  // Gushes out under everybody, low and wide, and piles up again.
-  heap: {
-    bursts: (t, of) => { const o = outOf(t, of, 0.05), go = loose(t, of); return { ...o, tall: o.tall + 0.3 * packed(t) - (0.42 + 0.08 * sin(t / 22)) * go + 0.4 * bumps(t, of), wide: o.wide + (0.5 + 0.1 * sin(t / 22)) * go, tip: 0.1 * sin(t / 30) * go, attack: 0.6 * go }; },
-    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), tall: 1 - (0.3 + 0.1 * sin(t / 28)) * go + 0.26 * b, wide: 1 + (0.2 + 0.08 * sin(t / 28)) * go - 0.14 * b, up: 0.05 * step(t, 80) * go, tip: 0.12 * sin(t / 34) * go }; },
-    flinch: (t, far) => ({ ...stung(t), wide: 1 + 0.36 * far * swell(t, 0, 60, 250), tall: 1 - 0.36 * far * swell(t, 0, 60, 230) + 0.14 * swell(t, 200, 250, FLINCH), across: 0.06 * far * trip(t, 0, 60, 140, FLINCH) }),
-    shut: waits(0.1, 0.08, 0.05, 1.06, 0.88),
+  // Hollow plastic on rods, and many of it: nothing of them is squashed. They come in short stiff hops, and rock on their rods when they are struck.
+  flock: {
+    bursts: (t, of) => { const o = outOf(t, of, 0.2), go = loose(t, of); return { ...o, tall: 1, wide: 1, tip: 0.05 * packed(t) - 0.1 * go + 0.05 * sin(t / 26) * go, attack: 0.25 * packed(t) + 0.6 * go }; },
+    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.04 * step(t, 90) * go, tip: 0.05 * go + 0.05 * sin((t / 90) * PI) * go - 0.1 * b }; },
+    flinch: (t, far) => ({ ...stung(t), across: 0.06 * far * trip(t, 0, 60, 140, FLINCH), tip: -0.09 * far * wags(t, 2.5) }),
+    shut: (t, late) => ({ ...waits(0.08, 0.05, 0, 1, 1, 0.06)(t, late), wide: 1 }),
   },
   // Stone takes no notice, and is only ever seen to have moved: it is rocked on its foot and stands.
   stone: { runs: () => ({}), bursts: () => ({}), flinch: (t, far) => ({ tip: -0.08 * far * wags(t, 1.5) }), shut: (): FoePose => ({}) },
@@ -243,7 +240,7 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   scp_682: "hulk",
   scp_2006: "sheeted",
   scp_1048: "stitched", bear: "sewn",
-  rat_swarm: "heap",
+  rat_swarm: "flock",
   scp_173: "stone", scp_1471: "stone", tapper: "stone",
   // The machines, whose own parts do it (2026-12-24; big/scp_079.ts, scp_914.ts).
   scp_079: "small", scp_914: "iron",

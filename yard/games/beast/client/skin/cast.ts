@@ -38,8 +38,8 @@ import { toner } from './body/toner.ts';
 import { aping, type Aping } from './aped.ts';
 import { FOES, foeNow, foeOf, hasFoe, unseen, waitsFor as waitsForFoe, type Fits, type Worn } from './body/foes.ts';
 import { fallenStill, foeStill, stillName } from './body/foe-still.ts';
-import { SEEN_AS, fighting, filmFigure, winding, jumping, shotsIn, type Pose, type Seen } from './body/film-figure.ts';
-import { photograph, shotsOf } from './body/film-files.ts';
+import { SEEN_AS, fighting, filmFigure, winding, jumping, shotsIn, type Joiner, type Pose, type Seen } from './body/film-figure.ts';
+import { joinersOf, photograph, shotsOf } from './body/film-files.ts';
 import type { Man as Trained } from './man.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
@@ -632,7 +632,11 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     // One without a photograph of it asleep lies there as it does frightened, on the floor and curled up.
     const asleep: Pose = shots.more?.[(filmed.as?.sleeps ?? 2) - 3] === undefined ? 2 : filmed.as!.sleeps!;
     const pictures = shotsIn(shots).map((shot, k) => photograph(shot.file, k === 0));
-    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? (ways.get('sleeps')?.on === true ? asleep : poses(leans)) : herPose()), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined, filmed, shots.stands.behind === undefined ? null : [photograph(shots.stands.behind[0], true), photograph(shots.stands.behind[1], false)], there === null ? null : () => { const at = there(); return { here: at.here, x: at.x / DESK_TALL, y: (at.y - DESK_ROOM.low[1]) / DESK_TALL, size: at.size }; });
+    const joiners = small ? [] : joinersOf(foe ?? kind).flatMap((its, n): readonly Joiner[] => {
+      const seat = filmed.joins?.[n];
+      return seat === undefined ? [] : [{ shots: its, pictures: shotsIn(its).slice(0, 3).map((shot) => photograph(shot.file, false)), at: seat.at, there: () => ways.get(seat.so)?.on === true }];
+    });
+    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? (ways.get('sleeps')?.on === true ? asleep : poses(leans)) : herPose()), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined, filmed, shots.stands.behind === undefined ? null : [photograph(shots.stands.behind[0], true), photograph(shots.stands.behind[1], false)], there === null ? null : () => { const at = there(); return { here: at.here, x: at.x / DESK_TALL, y: (at.y - DESK_ROOM.low[1]) / DESK_TALL, size: at.size }; }, joiners);
     waits = { comes: pictures[0]!.came };
   } else if (trained !== null && foe !== null && hasFoe(foe)) {
     const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);

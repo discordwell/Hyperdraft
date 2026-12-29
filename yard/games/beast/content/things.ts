@@ -69,8 +69,9 @@ export const THINGS: Readonly<Record<ThingKey, Thing>> = {
   chair: { name: "Researcher", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Throw the Files", "club", 5), move("Swing a Binder", "club", 5)], winds: ["Find the Right Page", "The Whole Armful"], waits: true },
   guard: { name: "Site Security", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Throw the Net", "reach", 9)], winds: ["Shake Out the Net", "Baton and Net"], long: true },
   hands: { name: "Fox Shield", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Two Shots", "reach", 3, 2), move("Shield Bash", "reach", 7)], winds: ["Brace the Shield", "Bash and Shoot"], long: true },
+  // 2026-12-29: SCP-1507, the plastic flamingos, by the numbers and the id SCP-610 had, so that saved runs go on.
   // Its push is low for what his cards add to it (mechanics/cage/foes/rats.ts; 2026-12-22).
-  rats: { name: "SCP-610", role: "regular", nerve: 19, push: 2, cls: "euclid", moves: [move("Too Many Hands", "bite", 3, 3), move("Smother", "bite", 5)], waits: "Come Through the Wall", winds: ["Feel Along the Wall", "All of It at Once"] },
+  rats: { name: "SCP-1507", role: "regular", nerve: 19, push: 2, cls: "euclid", moves: [move("Too Many Beaks", "bite", 3, 3), move("Go for the Knees", "bite", 5)], waits: "Stand Very Still", winds: ["Come a Little Closer", "All of Them at Once"] },
   eyes: { name: "The Thing with a Thousand Eyes", role: "elite", nerve: 29, push: 11, cls: "keter", moves: [move("Stare", "reach", 8), move("Blink", "reach", 5), move("Glare", "reach", 11)] },
   monitor: { name: "The Hall Monitor", role: "elite", nerve: 34, push: 13, cls: "keter", moves: [move("Patrol", "fist", 11), move("Hall Pass", "fist", 6), move("Detention", "fist", 14)] },
   grey: {
@@ -115,7 +116,7 @@ export function windUpOf(key: string, t: Pick<Thing, "winds" | "waits" | "long" 
   // One that makes the same move every turn winds up for two of it (a pin of SCP-6409's).
   const [first, second = first] = t.moves;
   const winds = (id: ActionId, n: number, ev: CageEnemyEv = "winds", name: string = t.winds![0]): ActionDef => ({ id, name, effect: [{ op: "mech", id: CAGE, ev, n } as Op] });
-  // A name of its own for a wait beside what it winds up with: SCP-610, which waits in Act 2 and winds up in Act 1.
+  // A name of its own for a wait beside what it winds up with: SCP-1507, which waits in Act 2 and winds up in Act 1.
   const wait = typeof t.waits === "string" && first !== undefined ? [winds(waitIds(key)[0]!, hitOf(first), "winds", t.waits)] : [];
   if (t.winds === undefined || first === undefined || second === undefined) return wait;
   const [wind, blow] = windUpIds(key);

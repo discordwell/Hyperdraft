@@ -184,7 +184,7 @@ describe("a room one hand long", () => {
     expect(lost).toBeGreaterThan(20);
   });
 
-  // 2026-12-22: SCP-610 pushes harder for each card played, and its sign gave the door as before the first of the cards it takes.
+  // 2026-12-22: SCP-1507 pushes harder for each card played, and its sign gave the door as before the first of the cards it takes.
   it("gives a thing's door by the cards he has played by then, where they make it push harder", () => {
     let harder = 0;
     for (const id of EMPTY) {

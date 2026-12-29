@@ -44,7 +44,7 @@ export const SOUNDS = [
   // What a card of his is heard as, where it is a sound of its own (`NOSE`, `CARD_SOUND`): a nose squeezed, a rope that holds, two who change places, a flash lamp, a front door's bell and its keys
   "nose.honk", "rope.creaks", "swap.pop", "photo.flash", "house.won",
   // It comes for him, by the kind of body it has (`COMES_SOUND`)
-  "comes.paws", "comes.heap", "comes.stone", "comes.person",
+  "comes.paws", "comes.flock", "comes.stone", "comes.person",
   // and two bosses' own (`BOSS_FIRST`, `BOSS_LUNGES`): the flap of SCP-2006's sheet, SCP-3199's long dry legs
   "comes.rug", "comes.legs",
   // It walks into the room, and its blow lands on him, by the same (kinds.ts)
@@ -501,7 +501,7 @@ export const CARD_HORN: Readonly<Record<string, { readonly horn: SoundAsk & { re
  * stands on two feet growls (`thing.lunge`).
  */
 export const COMES_SOUND: Readonly<Record<string, BeastSound>> = {
-  paws: "comes.paws", heap: "comes.heap", stone: "comes.stone", trained: "comes.person",
+  paws: "comes.paws", flock: "comes.flock", stone: "comes.stone", trained: "comes.person",
 };
 
 /** What one the Doorman lets in is heard as when it is there, by its enemy id, whatever its body is moved as (2026-12-26): a man's soles, and the fire catching as a piece of it climbs out. */

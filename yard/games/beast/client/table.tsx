@@ -700,7 +700,7 @@ export function sizeOf(enemy: string, g: Game = game): FigureSize {
 }
 
 /**
- * How wide a thing's figure takes the pointer, a click and a card dropped on it: as wide as it reaches (`sizeOf`), never narrower than a standing figure. Regression (round 1's first-timer, 2026-12-12): SCP-610's heap
+ * How wide a thing's figure takes the pointer, a click and a card dropped on it: as wide as it reaches (`sizeOf`), never narrower than a standing figure. Regression (round 1's first-timer, 2026-12-12): SCP-1507's flock
  * is drawn some 430 px wide at 1440 by 900 and took an aimed card on its middle 100 px alone.
  */
 export const figureWidth = (h: number, enemy: string, g: Game = game): number => Math.max(Math.round(h * 0.6), enemy === "" ? 0 : Math.round(2 * sizeOf(enemy, g).reach * h));
@@ -1102,10 +1102,10 @@ const deskWaits = (m: Pick<Model, "obs" | "shown" | "view">): boolean => cageOf(
 
 /**
  * What stands bigger as his cards make it push harder (2026-12-22): `by` of its height for each `push` more, over `from`,
- * up to `most`. SCP-610's heap; and the Wrong Copy, a head under him as it walks out, a clear step up for each
+ * up to `most`. The Wrong Copy, a head under him as it walks out, a clear step up for each
  * card it has copied, and as tall as he is with three.
  */
-const GROWS: Readonly<Record<string, { readonly push: number; readonly by: number; readonly from: number; readonly most: number }>> = { rats: { push: SWELL, by: 0.08, from: 1, most: 1.4 }, copy: { push: LEARNS, by: 0.1, from: 0.8, most: 1.1 } };
+const GROWS: Readonly<Record<string, { readonly push: number; readonly by: number; readonly from: number; readonly most: number }>> = { copy: { push: LEARNS, by: 0.1, from: 0.8, most: 1.1 } };
 const grown = (x: CageThing | null, enemy: string, g: Game): number => {
   const grows = GROWS[keyOf(enemy)];
   if (x === null || grows === undefined) return grows?.from ?? 1;

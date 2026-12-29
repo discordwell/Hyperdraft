@@ -3,6 +3,7 @@
 
 import type { Shots } from "./film-figure.ts";
 import { personPhoto, shotsOf as shotsIn } from "../photo-files.ts";
+export { joinersOf } from "../photo-files.ts";
 import { pictureOf, type Picture } from "../photo.ts";
 
 let fight = "";
