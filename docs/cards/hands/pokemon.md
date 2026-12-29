@@ -14,12 +14,27 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
+### T14 WRONG: a press for "Play" ended my turn at once, because "End turn" stands in the very same place
+where: match 2, turn 1, pictures 122-1 and 122
+did: pulled Ralts onto the Bench, pressed where Buddy-Buddy Poffin had been in my hand, then pressed the big button at the lower right for "Play". My hand had slid to the middle meanwhile, so my finger hit the gap between two cards and no card was up (my own haste)
+expected: that nothing happens without a card up, or that I am asked, with Poffin, Nest Ball, Bravery Charm and an attack still to be used; the game does ask "Press again if you mean it" elsewhere
+saw: my turn was over, "Undo" greyed out, and they knocked out two Ralts
+
+added to 6: the words-only box stands there while the finger rests; when the finger is lifted the box jumps to another place and shows the card, the words and the cross (match 2, turn 2, Mimikyu, pictures 125 and 126). There the last line, "Pokémon are not changed by Weakness or Resistance.", is cut through at the lower edge.
+
+added to 3 and 4: match 2, turn 2, picture 131: this time the untrue box even lies over my hand, the heading of Artazon's box and the first card of its row.
+**looked up:** first of what is open: it cost two Ralts. The button said "End turn", no card was up, and an attack could still be made. The coordinator's proposal: there "End turn" asks once, as a box does with "Press again if you mean it"; somebody new has to try it
+
+
+## CANNOT TELL
+
 ### Q3 WRONG: the page about a card on the other side's bench has no cross to close it, and its last line is cut off  (also R7)
 where: match 1, turn 1, picture 019
 did: held a finger on Fezandipiti ex on the other side's bench
 expected: the same page as for a card of my hand (picture 008): the card, a cross in the corner, the Wiki button
 saw: no card picture, no cross in the corner, and at the lower edge the top of a grey button cut off. A tap beside it closed it
 **looked up:** not mended: it is a sheet that rolls, and its cross comes when the finger is lifted
+**looked up:** the cut button is mended in 4ee8bfbaa9: it is gone while the finger rests. No picture before the finger is gone: open, with the frame's builder, as T6
 **looked up:** R7: the same, with the frame's builder
 
 ### Y9 WRONG: the note of the small balls lies over the button "Again on Hard"
@@ -44,27 +59,6 @@ saw: "Arta" and the rest covered by the strip "320", the card itself moved to th
 
 added to 11: in "Look back" (picture 102) "Artazon" stands free beside the strip, so it was only so while the card was moving to its place.
 **looked up:** true for a moment, while the new Stadium flies to its place: open
-
-### T14 WRONG: a press for "Play" ended my turn at once, because "End turn" stands in the very same place
-where: match 2, turn 1, pictures 122-1 and 122
-did: pulled Ralts onto the Bench, pressed where Buddy-Buddy Poffin had been in my hand, then pressed the big button at the lower right for "Play". My hand had slid to the middle meanwhile, so my finger hit the gap between two cards and no card was up (my own haste)
-expected: that nothing happens without a card up, or that I am asked, with Poffin, Nest Ball, Bravery Charm and an attack still to be used; the game does ask "Press again if you mean it" elsewhere
-saw: my turn was over, "Undo" greyed out, and they knocked out two Ralts
-
-added to 6: the words-only box stands there while the finger rests; when the finger is lifted the box jumps to another place and shows the card, the words and the cross (match 2, turn 2, Mimikyu, pictures 125 and 126). There the last line, "Pokémon are not changed by Weakness or Resistance.", is cut through at the lower edge.
-
-added to 3 and 4: match 2, turn 2, picture 131: this time the untrue box even lies over my hand, the heading of Artazon's box and the first card of its row.
-**looked up:** the button said "End turn" and no card was up: open, whether it should ask once while an attack can still be made
-
-### T15 WRONG: Munkidori's box is cut off at the bottom, its button is an empty grey piece
-where: match 2, turn 5, picture 191
-did: held the finger on Munkidori in Artazon's box
-expected: the whole text with the Wiki button under it, as with Mimikyu
-saw: under the line about "Confused:" only the upper half of a grey button without a word; the box is cut off there
-**looked up:** true, open: the same box as T6
-
-
-## CANNOT TELL
 
 ### F6 CANNOT TELL: The round place under their Active Pokemon turned from white to gold
 where: match 1, turn 3, picture 041
@@ -113,7 +107,7 @@ expected: the same kind of big card with its words beside it and a cross to clos
 saw: for Iron Thorns ex a wide box of words only, without the card, without cross and Wiki button; its last line "Pokémon of these decks has one." stands right on the lower edge
 
 added to 5: in picture 025, a moment later, the box lies on top of the card and the words are free; it was only so just after pressing.
-**looked up:** true, open: the large card of the shared frame has no room for much text on a phone held sideways, asked of its builder
+**looked up:** half mended in 4ee8bfbaa9: the words stand whole while the finger rests, and picture, cross and Wiki come when it is gone. That there is no picture before is open, with the shared frame's builder
 
 
 ## Mended, or meant so
@@ -783,6 +777,22 @@ added to 1: match 2 on Hard was against Chien-Pao, the last round picture I had 
 added to 3 and 4: the same with Artazon and Ralts, match 2, turn 1, picture 119.
 **looked up:** mended in a1beea2cc1: "You drew 1 more card for it"
 
+### ~~T15 WRONG: Munkidori's box is cut off at the bottom, its button is an empty grey piece~~
+where: match 2, turn 5, picture 191
+did: held the finger on Munkidori in Artazon's box
+expected: the whole text with the Wiki button under it, as with Mimikyu
+saw: under the line about "Confused:" only the upper half of a grey button without a word; the box is cut off there
+
+added to 1: after match 2 the die sits on Chien-Pao under "Against" and no round picture hangs at the buttons any more (picture 212); still no word about it.
+**looked up:** mended in 4ee8bfbaa9: a button that cannot be pressed while the finger rests no longer takes the room of the words
+
+### ~~T16 CANNOT TELL: a small yellow sun has appeared on Gardevoir's picture under "You play"~~
+where: first page after match 2, picture 212
+did: pressed "Other decks" after winning with Gardevoir on Hard
+expected: a word saying what it stands for
+saw: only the sign, the same as beside the 1 on "Hard"; I take it for "won with this deck", but cannot tell whether on Regular or on Hard
+**looked up:** meant so: a held finger is told "Won 1 on Hard", and a win on Regular has a smaller sign
+
 
 ## After each fight
 
@@ -985,6 +995,16 @@ Hard. My deck Chien-Pao, the other side's Gardevoir. Won, 6 Prize cards to 3, in
 - Turns with nothing to decide: turn 8 (one Energy, end turn). Turn 7 was nearly so: only Iron Thorns ex stopped Ursaluna.
 - My best turn: turn 5. Fezandipiti's three cards, Night Stretcher for Raikou, Boss's Orders on Latias ex (210), Photon Blaster 220: two Prize cards. It needed three Energy on Miraidon ex from the Generator the turn before and Boss's Orders left to me by Iono.
 - Their best turn: turn 6. Dragapult put aside, Bloodmoon Ursaluna ex forward after I had taken 5 Prize cards, Blood Moon for nothing, 240 on Miraidon ex with exactly 240 HP left; the 30 damage counters of Phantom Dive on it the turn before had to be there.
+
+## Match 2: Hard, my Gardevoir against Chien-Pao. Won, 6 Prize cards to 5, in turn 7 (they went first by my choice)
+
+- What it asked: which Pokémon to fetch, what to throw away for cards (Energy in the discard pile feeds Gardevoir ex), how many times to use Psychic Embrace on one Pokémon, whom to hit, and whom to send forward each time.
+- How I stood: at the start Scream Tail, Ralts, Kirlia, two Iono, two Energy. Lowest: turn 2, 6 Prize cards left to me against 4, one Ralts and Scream Tail on the table; I had ended turn 1 by a mistaken press (point 14). In turn 6 it was 3 against 1. End: 0 against 1.
+- From when I knew: from turn 7, when Hyper Blower let me choose and Mimikyu stood in front: Chien-Pao ex cannot damage it, and Gardevoir ex with three Energy was waiting behind it against 150 HP.
+- Card I did not want by then: Technical Machine: Evolution (two of them; my Active was needed for a real attack every time), and Buddy-Buddy Poffin and Nest Ball late, with the Bench full.
+- Turns with nothing to decide: none; turn 7 had one plain way to win.
+- My best turn: turn 6. Darkness Energy on Munkidori, Psychic Embrace three times on Gardevoir ex, Adrena-Brain moved 30 of that damage onto Chien-Pao ex (220 to 190), Iono left them one card, Miracle Force 190: two Prize cards. It needed Munkidori on the Bench, the Darkness Energy from Iono the turn before, and three Psychic Energy in the discard pile. Close behind: turn 3, Gardevoir ex and four Embraces on Scream Tail with Bravery Charm, 160 on Baxcalibur on their Bench.
+- Their best turn: turn 2. Rare Candy made Frigibax into Baxcalibur, then Radiant Greninja came forward and Moonlight Shuriken did 90 each to two Ralts on my Bench: two Prize cards. Baxcalibur, which lays down any number of Water Energy, had to be there, and no Manaphy on my side.
 
 # The first round, 27 and 28 December 2026
 

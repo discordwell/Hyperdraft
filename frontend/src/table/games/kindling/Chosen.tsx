@@ -31,5 +31,15 @@ export function Chosen() {
   useLayoutEffect(() => {
     if (stands && !aimed) rest(stands);
   }, [stands, aimed, rest]);
+
+  // What is asked after "Play" (the light that Prism makes of it) hung over the very creature, its heart and its lights (a new player, 2026-12-29): where there is room it stands over the seals.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const next = requestAnimationFrame(() => {
+      const panel = document.querySelector<HTMLElement>('.t-choice[data-at]'), seal = document.querySelector('.kin-both:not([hidden])')?.getBoundingClientRect(), top = seal && panel ? seal.top - panel.offsetHeight - 14 : 0;
+      if (panel && window.innerWidth >= 700 && top >= 48) panel.style.top = `${top}px`;
+    });
+    return () => cancelAnimationFrame(next);
+  }, [open]);
   return null;
 }
