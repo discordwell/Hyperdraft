@@ -20,7 +20,6 @@ it('shows the turn as it was played, then the better one, and comes back to the 
   server.dearest = { ready: true, look };
   open();
   await screen.findByRole('button', { name: SAYS }, { timeout: 5000 });
-  await later(800); // for a moment a press is still meant for the board
   fireEvent.click(button(SAYS));
   await later(100);
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -39,6 +38,30 @@ it('shows the turn as it was played, then the better one, and comes back to the 
   expect(button(SAYS)).toBeTruthy();
   expect(server.asked).toBe(1);
   expect(leftMatches().small).toBeUndefined(); // nobody is told to go on with it
+});
+
+// A new player looked back while it was being worked out. When they came back it hung there as if it always had, and they pressed "Again" (29 December 2026).
+it('comes down before the eyes of whoever was looking back as it became known, and once', async () => {
+  server.match = lost();
+  server.dearest = { ready: false, look: null };
+  open();
+  await screen.findByRole('dialog', undefined, { timeout: 5000 });
+  await later(1000);
+  fireEvent.click(button('Look back'));
+  server.dearest = { ready: true, look };
+  await later(4000);
+  const back = () => fireEvent.click(document.querySelector('.t-strip .t-main')!), line = () => screen.queryByRole('button', { name: SAYS });
+  back();
+  await later(100);
+  expect(line()).toBeNull();
+  await later(1000);
+  expect(line()?.dataset.comes).toBeDefined();
+  fireEvent.click(button('Look back'));
+  await later(300);
+  back();
+  await later(50);
+  expect(line()?.dataset.comes).toBeUndefined();
+  expect(line()).not.toBeNull();
 });
 
 it('asks for nothing, and says nothing, where the server has not said that there may be one', async () => {

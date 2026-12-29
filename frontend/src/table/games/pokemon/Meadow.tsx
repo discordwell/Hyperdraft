@@ -3,6 +3,7 @@
  * a tree line, and tall grass at the near edge with a hare in it. The light grows late as Prize cards are taken (`--late`,
  * 0 to 1); the grass gives way when a blow lands or a Pokémon is laid down (`Stir`). Drawn on the 1728 by 894 sheet of `scenes.tsx`.
  */
+import { usePainted } from './places';
 import { memo, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { usePlay } from '../../kit';
 import { holds, weight } from './Fx';
@@ -54,7 +55,13 @@ const TUFTS = strewn(90, 4).map(({ x, y, s }) => `M${x} ${y}q${r(-3 * s)} ${r(-9
 const Blooms = ({ k, n, colour }: { k: number; n: number; colour: string }) => <g fill={colour}>{strewn(n, k).map(({ x, y, s }, i) => <ellipse key={i} cx={x} cy={y} rx={+(3.6 * s).toFixed(1)} ry={+(2.7 * s).toFixed(1)} />)}</g>;
 
 /** Everything that stands: mountains, hills, wood, ground and court. */
-export const Land = ({ court }: { court: ReactNode }) => (
+/** The painted valley (its sky is cut out, for ours moves), or the drawn one until it is there. Both lie so that the wood stands at 340 of the sheet. */
+export function Land({ court }: { court: ReactNode }) {
+  const painted = usePainted('');
+  if (!painted) return <Drawn court={court} />;
+  return <><image href={painted.at} preserveAspectRatio="none" {...(painted.tall ? { x: 611, y: 34, width: 506, height: 899 } : { x: -5, y: -71, width: 1738, height: 979 })} />{court}</>;
+}
+const Drawn = ({ court }: { court: ReactNode }) => (
   <>
     <defs>
       <linearGradient id="pk-l-far" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="110" y2="310"><stop offset="0" stopColor="#8fb4cf" /><stop offset="1" stopColor="#d6e9ea" /></linearGradient>
@@ -85,7 +92,10 @@ export const Land = ({ court }: { court: ReactNode }) => (
 );
 
 /** What the late light adds: the glow over the hills, the long shadows of the wood, a lamp in the window. */
-const Late = () => (
+const LAMP = { drawn: [655, 301], wide: [646, 261], tall: [808, 293] } as const;
+const Late = () => {
+  const painted = usePainted(''), [x, y] = LAMP[painted ? (painted.tall ? 'tall' : 'wide') : 'drawn'];
+  return (
   <svg className="pk-m-late" viewBox="0 100 1728 794" preserveAspectRatio="none" aria-hidden>
     <defs>
       <linearGradient id="pk-l-late" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="100" y2="894"><stop offset="0" stopColor="#ff9f7e" stopOpacity="0" /><stop offset=".19" stopColor="#ff9a5c" stopOpacity=".3" /><stop offset=".3" stopColor="#ffb04e" stopOpacity=".46" /><stop offset=".5" stopColor="#f0a043" stopOpacity=".3" /><stop offset=".74" stopColor="#8f8f42" stopOpacity=".2" /><stop offset="1" stopColor="#1f3f4c" stopOpacity=".5" /></linearGradient>
@@ -93,11 +103,12 @@ const Late = () => (
       <linearGradient id="pk-l-long" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="330" y2="560"><stop offset="0" stopColor="#3c4f52" stopOpacity=".36" /><stop offset="1" stopColor="#3c4a5e" stopOpacity="0" /></linearGradient>
     </defs>
     <rect y="100" width="1728" height="794" fill="url(#pk-l-late)" /><rect y="100" width="1728" height="794" fill="url(#pk-l-low)" />
-    <path d={WOOD.map(({ x, y, s }) => { const go = (x - 864) * 0.42 * (0.4 + s * 0.5), long = 60 + 150 * s; return `M${r(x - 9 * s)} ${y}L${r(x + go - 40 * s)} ${r(y + long)}h${r(80 * s)}L${r(x + 9 * s)} ${y}Z`; }).join('')} fill="url(#pk-l-long)" />
-    <circle cx="655" cy="301" r="26" fill="#ffe9a0" opacity=".45" /><path d="M652 298h7v7h-7Z" fill="#fff3b8" />
-    <path d="M800 307h52M880 303h40M838 312h66" stroke="#fff6cf" strokeWidth="3" strokeLinecap="round" />
+    {!painted && <path d={WOOD.map(({ x, y, s }) => { const go = (x - 864) * 0.42 * (0.4 + s * 0.5), long = 60 + 150 * s; return `M${r(x - 9 * s)} ${y}L${r(x + go - 40 * s)} ${r(y + long)}h${r(80 * s)}L${r(x + 9 * s)} ${y}Z`; }).join('')} fill="url(#pk-l-long)" />}
+    <circle cx={x} cy={y} r="26" fill="#ffe9a0" opacity=".45" /><path d={`M${x - 3} ${y - 3}h7v7h-7Z`} fill="#fff3b8" />
+    {!painted && <path d="M800 307h52M880 303h40M838 312h66" stroke="#fff6cf" strokeWidth="3" strokeLinecap="round" />}
   </svg>
-);
+  );
+};
 
 // ---- the near edge
 const CLUMPS = 10, WIDE = 1728 / CLUMPS;
@@ -138,11 +149,17 @@ const HareBody = () => (
 const EARS = ['M46 32C32 12 32-10 40-22c10 10 16 30 14 50Z', 'M56 27C52 6 58-14 70-22c6 14 2 36-6 50Z'];
 const Ear = ({ n }: { n: number }) => <><path d={EARS[n]} fill={n ? '#b08d6b' : '#987555'} /><path d={n ? 'M59 22c-1-14 3-28 9-34 2 12-1 24-5 34Z' : 'M46 24C38 8 37-6 40-13c6 10 9 22 9 36Z'} fill="#dba99a" /></>;
 
-/** The whole of it on one sheet, standing: for the door and the pages of words. */
-export const MeadowStill = ({ court }: { court: ReactNode }) => (
+export const MeadowSky = () => (
   <>
     <defs><linearGradient id="pk-m-sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#7fc3e6" /><stop offset="1" stopColor="#eef8ec" /></linearGradient></defs>
-    <rect width="1728" height="340" fill="url(#pk-m-sky)" /><Land court={court} />
+    <rect width="1728" height="350" fill="url(#pk-m-sky)" />
+  </>
+);
+
+/** The whole of it on one sheet, standing: for the door and the pages of words. The sky lies behind it (`Scenery`). */
+export const MeadowStill = ({ court }: { court: ReactNode }) => (
+  <>
+    <Land court={court} />
     <g transform="translate(0 694)">
       {ROWS[0].map((_, n) => <g key={n} transform={`translate(${n * WIDE} 0)`}><Blades row={0} n={n} /></g>)}
       <g transform="translate(690 78) scale(.8)"><Ear n={0} /><Ear n={1} /><HareBody /></g>

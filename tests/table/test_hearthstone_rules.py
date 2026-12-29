@@ -1,6 +1,8 @@
 """The rules as the wiki tells them (`src/wiki/hearthstone.py`), each played on the core. Every section of its manual names its test here."""
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from src.ai.hearthstone.port import Hearth
@@ -342,3 +344,39 @@ def test_a_card_says_how_many_it_summons_would_find_no_room():
         return GAME.board(game, "p1")["cards"][str(card)].get("no_room", 0)
     assert [told("sworn_brothers", n) for n in (3, 4, 5)] == [0, 0, 1]
     assert [told("muster", n) for n in (3, 4, 5)] == [0, 1, 2]
+
+
+@pytest.mark.parametrize("ember", (False, True), ids=("played", "burned"))
+def test_every_spell_deals_the_damage_that_stands_on_it_whatever_raises_it(ember: bool):
+    """Cold Moon did 2 with Cloud Reader in the hearth, and a player took that for a fault (29 December 2026): it is printed with 1. So every spell that says how much it
+    deals, at one or at all, out of the hand and out of the hearth: what is said of it is what it does, and each that raises it, in play or as a stone, adds exactly its 1."""
+    def dealt(d, *by: str, back: bool = False) -> tuple[set[int], str]:
+        game, me, foe = table("Mage", "Warrior")
+        g, mine, theirs = game.core, game.core.sides[me], game.core.sides[foe]
+        stand(game, foe, "old_river", "old_river"), stand(game, me, "old_river")
+        for where in by:
+            stand(game, me, where[6:]) if where.startswith("table ") else lay(game, me, where[7:])
+        for m in (*mine.board, *theirs.board):
+            m.hp, m.top, m.kw = 60, 60, 0
+        card = (lay if back else hold)(game, me, d.key)[0]
+        if back:
+            g.do(Move("take", card))
+        mine.mana, mine.taken = 30, 1
+        held, whom = next(c for c in mine.hand if c.id == card), {theirs.hero_id, *(m.id for m in theirs.board)}
+        moves = (g.burns if ember else g.plays)(me, held)
+        text = GAME.board(game, "p1")["cards"][str(card)]["ember" if ember else "in_play"]
+        g.log = []
+        g.do(next((m for m in moves if m.target in whom), moves[0]))
+        while g.ask is not None:
+            g.do(Move("pick", g.ask.ids[0]))
+        return {e["n"] for e in g.log if e["what"] == "hit" and e["src"] == card}, text
+
+    spells = [d for d in CARDS.values() if d.kind == SPELL and not d.is_trap and re.search(r"\d\}? damage", (d.text.split("Ember:") + [""])[ember]) and d.key != "last_fire"]
+    assert len(spells) > (4 if ember else 14)
+    for d in spells:
+        raises = "{" in (d.text.split("Ember:") + [""])[ember]
+        plain, _ = dealt(d)
+        for by in (["table cloud_reader"], ["hearth cloud_reader"], ["table storm_spirit"], ["table cloud_reader", "hearth cloud_reader"]):
+            for back in (False, True) if not ember else (False,):
+                did, text = dealt(d, *by, back=back)
+                assert did == {n + len(by) * raises for n in plain} and did <= {int(n) for n in re.findall(r"(\d+) damage|or (\d+) if", text) for n in n if n}, (d.name, by, back, plain, did, text)

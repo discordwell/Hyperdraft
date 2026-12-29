@@ -34,8 +34,15 @@ from src.table.patience import on_the_clock  # noqa: E402
 TRUE, UNSEEN = 160, 100_000
 
 
-def lost(game: str, k: int) -> Optional[tuple[Setup, list[str]]]:
-    """The ``k``-th lost match."""
+class ByABot(Match):
+    """A bot of ours sits in the person's seat: in some games a person makes another kind of move (an attacker at a time)."""
+
+    def _port(self, seat: str) -> Any:
+        return self.rules.port
+
+
+def lost(game: str, k: int) -> Optional[tuple[Setup, list[str], int]]:
+    """The ``k``-th lost match, and which side lost it."""
     rules, rng = table_game(game), random.Random(seed_for(k, f"lost {game}", 0))
     ids = [d.id for d in rules.decks()]
     for _ in range(40):
@@ -45,38 +52,39 @@ def lost(game: str, k: int) -> Optional[tuple[Setup, list[str]]]:
             continue
         at = mine if mine is not None else 1 - theirs if theirs is not None else rng.randrange(2)
         setup = Setup(game, (you, foe) if at == 0 else (foe, you), at, "hard", rng.getrandbits(31))
-        match = Match("lost", setup)
+        match = ByABot("lost", setup)
         for bot in match.bots.values():
             on_the_clock(bot, None)
-        own, turn, plan = on_the_clock(rules.bot(match.you, you, "regular", rng.getrandbits(30)), None), None, []
+        seat, turn, plan = match.seats[at], None, []
+        own = on_the_clock(rules.bot(seat, you, "regular", rng.getrandbits(30)), None)
         while match.ended is None and len(match.log) < 1500:
-            if match.bot_to_move:
+            if match.mover != seat:
                 match.foe_step()
                 continue
-            if (now := match.board().get("turn")) != turn:
+            if (now := match.board(seat=seat).get("turn")) != turn:
                 turn, plan = now, []
-                if rng.random() < 0.25 and (ways := rules.lines(match.game, match.you, you, LONG, rng.getrandbits(30))):
+                if rng.random() < 0.25 and (ways := rules.lines(match.game, seat, you, LONG, rng.getrandbits(30))):
                     plan = [m.id for m in rng.choice(ways[len(ways) // 2:])]
             move = plan.pop(0) if plan else None
-            if move is None or all(a.id != move or a.disabled_reason for a in match.legal()):
+            if move is None or all(a.id != move or a.disabled_reason for a in match.legal(seat)):
                 plan, move = [], own.decide(match.game, rules.port.decision(match.game), rules.port).id
-            match.act(move)
-        if match.ended is not None and match.ended.winner not in (None, match.you):
-            return setup, match.log
+            match.again(move)
+        if match.ended is not None and match.ended.winner not in (None, seat):
+            return setup, match.log, at
     return None
 
 
 def one(game: str, k: int, path: Optional[str]) -> Optional[dict[str, Any]]:
     if path:
         kept = json.loads(Path(path).read_text())
-        found = store.setup_in(kept), kept["log"]
+        setup = store.setup_in(kept)
+        found = setup, kept["log"], setup.you if setup.you is not None else setup.guest
     else:
         found = lost(game, k)
     if found is None:
         return None
-    setup, log = found
-    rules, side = table_game(game), setup.you if setup.you is not None else setup.guest
-    match, deck = Match("again", setup), setup.decks[side]
+    setup, log, side = found
+    rules, match, deck = table_game(game), (Match if path else ByABot)("again", setup), setup.decks[side]
     seat, least, decks, began = match.seats[side], rules.dearest.get(deck, Bounds()).least, dict(zip(match.seats, setup.decks)), time.process_time()
     order = ranked(rules, seat, decks, costs(rules, setup, seat, deck, choices(match, log, seat), least), least)
     if match.ended is None or match.ended.winner in (None, seat):
