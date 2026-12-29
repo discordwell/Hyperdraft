@@ -56,7 +56,7 @@ function skin(s: Synth, f: number, ring: number, peak = 1): void {
 
 /** A reed flute: more breath than tone at first, then the tone, and late a slow shake. `on`: it goes on from the note before it, without a new breath. */
 const flute = (s: Synth, f: number, on: boolean): void => s.hall(2, 2300, -7, () => {
-  const out = s.swell(0, on ? 0.07 : 0.15, 3.9, 0.5), tone = s.filter('lowpass', 2100, 0.5), shake = s.ctx.createGain(), sways = s.ctx.createGain();
+  const out = s.swell(0, on ? 0.05 : 0.1, 3.9, 0.5), tone = s.filter('lowpass', 2100, 0.5), shake = s.ctx.createGain(), sways = s.ctx.createGain();
   shake.gain.setValueAtTime(0, 0.8);
   shake.gain.linearRampToValueAtTime(13, 2); // cents
   sways.gain.setValueAtTime(0, 0.8);
@@ -230,6 +230,8 @@ const WORLD: Record<Scene, World> = { gate: 'day', whole: 'day', costs: 'day', d
 const OPENS = [0, 0, 8] as const;
 /** How long a pulse is beside `PULSE`: it hurries as the end comes near. By so much a bar it changes. */
 const PACE: Record<World, number> = { day: 1, dusk: 1, them: 0.82, you: 0.8, both: 0.7 }, FASTER = 0.05, SLOWER = 0.04;
+/** With these a match is new: nothing of the last one runs on. */
+const AT_EASE: readonly Scene[] = ['gate', 'whole'];
 /** So many bars it still runs once a life is out of danger again: what one card has turned another turns back. */
 const RUNS_ON = 3;
 /** A section comes up and draws back a little, bar by bar, dB. */
@@ -329,7 +331,7 @@ export function begin(seed: number): { bar(scene: Scene): Note[] } {
 
   /** One bar, in pulses from its beginning. */
   const bar = (scene: Scene): Note[] => {
-    if (!world || k >= now.bars || (WORLD[scene] !== world && k % 2 === 0)) open(scene);
+    if (!world || k >= now.bars || (WORLD[scene] !== world && (k % 2 === 0 || AT_EASE.includes(scene)))) open(scene);
     const from = SEVEN * k, notes: Note[] = [], runs = world === 'them' || world === 'you' || world === 'both', last = k === now.bars - 1, hush = k >= (now.hush ?? now.bars);
     rings = rings.filter((r) => r.to > from - 1);
     const say = (on: On, beat: number, more: Omit<Note, 'on' | 'at'> = {}) => {
@@ -423,10 +425,10 @@ export function begin(seed: number): { bar(scene: Scene): Note[] } {
   let pace = 1, next = 0, waits: Note[] = [];
   return { bar(asked) {
     while (next < SEVEN - 1e-6) {
-      const calm = WORLD[asked] === 'day' || WORLD[asked] === 'dusk', ran = world === 'them' || world === 'you' || world === 'both';
-      still = calm && ran ? still + 1 : 0;
+      const eased = AT_EASE.includes(asked), calm = WORLD[asked] === 'day' || WORLD[asked] === 'dusk', ran = world === 'them' || world === 'you' || world === 'both';
+      still = calm && ran && !eased ? still + 1 : 0;
       const scene: Scene = still && still <= RUNS_ON ? (world as 'them' | 'you' | 'both') : asked, to = PACE[WORLD[scene]];
-      pace = pace > to ? Math.max(to, pace - FASTER) : Math.min(to, pace + SLOWER);
+      pace = eased ? to : pace > to ? Math.max(to, pace - FASTER) : Math.min(to, pace + SLOWER);
       for (const note of bar(scene)) waits.push({ ...note, at: next + note.at * pace, ...(note.long && { long: note.long * pace }) });
       next += SEVEN * pace;
     }
@@ -443,7 +445,7 @@ const s = (seconds: number): number => seconds / PULSE;
 const ends = (on: On, seconds: number, db = 0, pan = 0, pitch?: number, long = 1): Note => ({ on, at: s(seconds), db: MIX[on] + db, pan, ...(pitch && { pitch, long: s(long) }) });
 
 export default {
-  beat: PULSE, beats: SEVEN, gain: 0,
+  beat: PULSE, beats: SEVEN, gain: -0.6,
   instruments, scenes: SCENES,
   scene(at): Scene {
     if (!('board' in at)) return 'gate';

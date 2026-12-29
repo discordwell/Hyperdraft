@@ -25,3 +25,10 @@ it('by day the third is high, at dusk it is low, and close to the end the drum i
   expect(drum('costs')).toBeGreaterThan(1.3 * drum('whole'));
   expect(drum('both')).toBeGreaterThan(1.3 * drum('costs'));
 });
+
+it('a new match begins with nothing of the last one in it', () => {
+  const bars = written(piece, 1, 30, (bar) => (bar < 20 ? 'you' : 'whole'));
+  expect(bars.slice(12, 20).flat().every((n) => ['dum', 'tek', 'ka', 'low', 'pipes', 'ney', 'neyon'].includes(n.on))).toBe(true);
+  expect(bars.slice(21).flat().filter((n) => n.pitch !== undefined && n.pitch % 12 === 7)).toEqual([]);
+  expect(bars.slice(21, 25).flat().some((n) => n.on === 'lute')).toBe(true);
+});
