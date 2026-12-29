@@ -11,7 +11,7 @@ import type { Table } from '../../useTable';
 import { Tray } from './Asked';
 import { beat } from './beat';
 import { HandCard, isDull } from './Board';
-import { useLoss } from './Fight';
+import { useLoss, Warned } from './Fight';
 import yugioh from './index';
 import { courtOf, spanOf, type Court } from './layout';
 import { EMPTY, duel, pick, step } from './scene.fixture';
@@ -25,10 +25,11 @@ declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: stri
 
 const HERO = { name: 'Wildheart', kind: 'monster', yours: true, answers: [], printed: [1500, 1600], atk: 1500, def: 1600 };
 /** What lies on a court, as `Here` gives it to whatever is drawn there. */
-const on = (court: Court, what: React.ReactNode, more: object) => render(<Here.Provider value={{
+const inside = (court: Court, what: React.ReactNode, more: object) => <Here.Provider value={{
   hold: null, sent: null, ways: null, gathered: new Set<string>(), standing: () => null, card: () => HERO, bind: () => () => {}, rest: () => {}, zone: () => [], things: () => ({}), open: () => false, fires: null, game: {},
   pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, ...more,
-} as unknown as Play}><Place3.Provider value={court}>{what}</Place3.Provider></Here.Provider>);
+} as unknown as Play}><Place3.Provider value={court}>{what}</Place3.Provider></Here.Provider>;
+const on = (court: Court, what: React.ReactNode, more: object) => render(inside(court, what, more));
 /** What card `s` holds out to be picked, and from where to where that lies on the page. */
 function asked(what: string, moves: Move[], board: DuelBoard, court = courtOf(1728, 894)) {
   const spots = new Map(moves.filter((m) => m.targets.length && !(m.targets[0] in board.cards)).map((m) => [`thing:${m.targets[0]}`, [m]]));
@@ -133,6 +134,21 @@ it('nothing beside your life says what a guess would cost if it were wrong', () 
   const Shown = () => <>{useLoss('you')?.by ?? 'nothing'}</>;
   const loss = (kind: string) => on(courtOf(1728, 894), <Shown />, { board: duel({}), table: { beats: [], coming: null }, aimed: null, preview: { move: { kind }, sure: false, change: () => ({ by: -1500 }) } }).container.textContent;
   expect([loss('guess'), loss('play')]).toEqual(['nothing', '-1500']);
+});
+
+// 29: an attack that loses the match was held back under a small grey "Once more", and nothing on the table said what for.
+it('an attack held back because it loses the match shows whose it is and what it costs', () => {
+  const Shown = () => <><b>{useLoss('you')?.by ?? 'nothing'}</b><Warned /></>;
+  const court = courtOf(1728, 894), mine = 'a', board = duel({ a: { atk: 1100 }, t: { atk: 2300 } }, { life: 600, monsters: [mine, null, null, null, null] }, { monsters: ['t', null, null, null, null] }, { clashes: { a: { t: { to_attacker: 1200 } } } });
+  const held = (words: string) => {
+    const at = (more: object) => inside(court, <Shown />, { board, table: { beats: [], coming: null }, aimed: null, preview: null, notes: null, ...more });
+    const { container, rerender, unmount } = render(at({ aimed: { source: mine, kind: 'attack', targets: ['t'] } }));
+    rerender(at({ notes: { n: 1, words, at: `thing:${mine}` } })); // let go, and held back
+    const said = [container.querySelector('b')!.textContent, !!container.querySelector('.yg-warned')];
+    unmount();
+    return said;
+  };
+  expect([held('Once more'), held('Not yet')]).toEqual([['-600', true], ['nothing', false]]);
 });
 
 // 24: on a phone the number of the banished cards lay over the Frog who could come out of the graveyard, and a finger on him opened those.
