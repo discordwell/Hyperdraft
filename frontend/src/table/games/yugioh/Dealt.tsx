@@ -37,7 +37,7 @@ export function Dealt() {
       frame = requestAnimationFrame(() => { // everything has its place by then
         if (!still()) deal();
         both?.fall(now.current);
-        toss(now.current, board.active);
+        toss(now.current, board.active, () => { delete court.dataset.tossed; });
         delete court.dataset.deals;
       });
     };
@@ -47,6 +47,7 @@ export function Dealt() {
       begin();
     });
     court.dataset.deals = '';
+    court.dataset.tossed = ''; // neither word nor button nor light says who begins until the coin lies there (29 December 2026)
     if (covered()) watch.observe(document.body, { childList: true, subtree: true }); // the first pages lie over it, or the page before
     else begin();
     return () => {
@@ -54,6 +55,7 @@ export function Dealt() {
       cancelAnimationFrame(frame);
       both?.away();
       delete court.dataset.deals;
+      delete court.dataset.tossed;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return null;

@@ -11,6 +11,8 @@ import type { Step } from '../../types';
 import { COLOURS, MagicFace, landColour, lastSaid, type Colour, type MagicBoard } from '../../magic';
 import { Die, Disc, Lamp, Pane, Person } from './car';
 import { faceOf } from './match';
+import { before } from './run/api';
+import { LostSign, NextSign, WonSign } from './run/signs';
 import './ending.css';
 
 const EACH = 60, ALL = 420; // ms from one blind to the next, and for all of them
@@ -51,6 +53,21 @@ function Windows({ words, won, seen, countries }: { words: string; won: boolean;
   );
 }
 
+const STAMPED_MS = 900;
+/** In a draft: its three matches, and the sign of this one is stamped on. */
+function Rounds({ match, won, seen }: { match: string; won: boolean; seen: boolean }) {
+  const [was] = useState(() => before(match)), n = was ? was.won + was.lost : 0;
+  useEffect(() => { if (was && !seen) say('stamp', { after: STAMPED_MS / 1000 }); }, [was, seen]);
+  if (!was) return null;
+  const now = { won: was.won + Number(won), lost: was.lost + Number(!won) };
+  return (
+    <p className="dc-end-rounds" role="img" aria-label={`${now.won} won, ${now.lost} lost in this draft`} data-seen={seen ? '' : undefined}>
+      {[0, 1, 2].map((i) => <i key={i} data-won={i < was.won || (i === n && won) ? '' : undefined} data-now={i === n ? '' : undefined}>{i < was.won || (i === n && won) ? <WonSign /> : i <= n ? <LostSign /> : <NextSign now={i === n + 1} />}</i>)}
+      <b>{now.won}–{now.lost}</b>
+    </p>
+  );
+}
+
 export function Ending({ won, words, cause, told, did, record, again, decks, back, seen, board, table }: EndingProps<MagicBoard>) {
   const { decks: played } = table.page!, card = did?.card.name && did.card.art ? did : null, line = lastSaid(table.steps as Step<MagicBoard>[], won) ?? told, disc = useRef<HTMLSpanElement>(null);
   // "Again against Claude the Great" is much for a disc.
@@ -65,7 +82,7 @@ export function Ending({ won, words, cause, told, did, record, again, decks, bac
         </div>
         <div className="dc-end-foot">
           {card && <span className="dc-end-did"><MagicFace id={card.id} card={card.card} size="hand" /></span>}
-          <div className="dc-end-why"><p>{cause}</p>{line && <p>{line}</p>}{record}</div>
+          <div className="dc-end-why"><p>{cause}</p>{line && <p>{line}</p>}{record}{table.page!.run && won !== null && <Rounds match={table.page!.id} won={won} seen={seen} />}</div>
           <span className="dc-end-go" ref={disc}><Disc green />{again}</span>
           <span className="dc-end-small">{decks}{back}</span>
         </div>

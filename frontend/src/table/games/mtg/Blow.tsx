@@ -9,7 +9,9 @@ import { Bits, burst, wool, type Bit } from '../../magic/bits';
 import { BOLT, bolt, glowOf, isLightning, shakes, springs } from '../../magic/bolt';
 import { clockOf, isLast, useFallen } from '../../magic/clock';
 import { flares, gives, jolts, stepsBack, weigh } from '../../magic/felt';
+import { climbs } from '../../magic/rises';
 import type { Hit } from '../../magic/strikes';
+import { hardOf, hush, rowOf, stands as lasts, took } from '../../magic/struck';
 import { doesOf, motion, strikeOf, type Mark } from './blows';
 import { INK } from './cloth/dye';
 import { useClimbs, useComings } from './comings';
@@ -77,7 +79,7 @@ const SPELLS: Record<string, Shown> = { burn: 'fire', kill: 'drain', counter: 's
 
 export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: number } }[] }) {
   const { table, el, card, board } = usePlay<MagicBoard>();
-  const { beat, beatMs, step, coming, lookingBack } = table, own = useRef<HTMLDivElement>(null), sheet = useRef<HTMLCanvasElement>(null), [drawn, setDrawn] = useState<Drawn[]>([]), count = useRef(0);
+  const { beat, beats, beatMs, step, coming, lookingBack } = table, own = useRef<HTMLDivElement>(null), sheet = useRef<HTMLCanvasElement>(null), [drawn, setDrawn] = useState<Drawn[]>([]), count = useRef(0);
   const before = useRef<{ hand: string[]; theirs: number; bodies: Map<string, HTMLElement>; places: Map<string, { r: DOMRect; k: number }>; board: MagicBoard } | null>(null);
   const bits = useRef<Bits | null>(null), there = useRef({ at: 0, from: null as number | null }); // when the last spell is where it goes; one that sweeps the cloth goes over it from there
   const taken = useRef(false), homeward = useRef(0); // out of your hand, and into theirs, in this step
@@ -109,18 +111,21 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     const onLives = hits.filter(([, to]) => !card(to)).sort((a, b) => b[2] - a[2]), hardest = onLives[0];
     say('swing', { after: Math.max(0, wind - 20) / 1000 });
     if (last) say('brink');
-    const banner = last && hardest && !still() ? el(`thing:${hardest[1]}`) : null;
-    if (banner && table) stepsUp(banner, table.getBoundingClientRect(), hardest[1] === board.you.id, beatMs + 420, [...table.querySelectorAll<HTMLElement>('.ty-plate')].filter((plate) => !hits.some(([from]) => from === plate.dataset.of)), wind);
+    // Whoever is struck comes forward, stands there for as long as one blow follows another, and goes home then.
+    const banner = hardest && !still() ? el(`thing:${hardest[1]}`) : null, all = onLives.reduce((sum, [, to, n]) => sum + (to === hardest[1] ? n : 0), 0), left = hardest && beat.set?.[`${hardest[1] === board.you.id ? 'you' : 'foe'}.life`], hard = hardOf(all, (typeof left === 'number' ? left : 20) + all), row = hardest ? rowOf(coming?.beats ?? [], beats.length - 1, hardest[1]) : { nth: 0, of: 1 };
+    if (banner && table) stepsUp(banner, table.getBoundingClientRect(), hardest[1] === board.you.id, last ? beatMs + 420 : row.nth === row.of - 1 ? felt + lasts(all) : beatMs + 1200, [...table.querySelectorAll<HTMLElement>('.ty-plate')].filter((plate) => !hits.some(([from]) => from === plate.dataset.of)), last ? wind : Math.min(170, wind), last);
     for (const hit of hits) {
       const [from, to, n] = hit, a = box(from), b = box(to), ends = last && hit === hardest, beside = card(to) ? 0 : onLives.indexOf(hit), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to), weight = weigh(n, dies || (!whom && n >= 4));
       if (!b) continue;
       const x = b.x + b.w * 0.34 * Math.ceil(beside / 2) * (beside % 2 ? 1 : -1), y = b.y + b.h * 0.16 * Math.min(2, beside) - (banner && !card(to) && wide > 700 ? b.h * 0.2 : 0) /* the middle of its cloth, which hangs high on the pole there */;
       const pan = (b.x / wide) * 1.2 - 0.6, dx = a ? x - a.x : 0, dy = a ? y - a.y : 1, far = Math.hypot(dx, dy) || 1, struck = el(`thing:${to}`);
-      if (!whom && to === board.you.id && !beside) say(n <= 2 ? 'nick' : n < 6 ? 'hurt' : 'maim', { after: lands / 1000, pan, gain: last ? -3 : n <= 2 ? n - 2 : n < 6 ? n * 0.6 - 2.4 : 0 });
-      else if (whom || !last && !beside) say(!whom || dies ? weight : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan, gain: Math.min(2, n * 0.4 - 1.5) });
+      if (!whom && to === board.you.id && !beside) say(hard, { after: lands / 1000, pan, gain: last ? -3 : hard === 'nick' ? n - 2 : hard === 'hurt' ? n * 0.6 - 2.4 : 0 });
+      else if (whom || !last && !beside) say(!whom ? { nick: 'graze', hurt: 'hit', maim: 'slam' }[hard] : dies ? weight : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan, pitch: whom ? 0 : climbs(row.nth, row.of), gain: Math.min(2, n * 0.4 - 1.5) + (whom || row.of < 3 ? 0 : (row.nth / (row.of - 1)) * 2.5) });
       if (dies) say('tear', { after: (felt + 30) / 1000, pan });
       if (ends) { say('slam', { after: lands / 1000, pan, gain: 2 }); say('breaks', { after: felt / 1000, pan }); } // the last blow is one
       out.push({ mark, x, y, dx: -dx, dy: -dy, n: whom ? n : null /* a life says itself what it loses */, size: ends ? 1.9 : Math.min(beside ? 0.9 : 1.5, 0.78 + n * 0.09), late: lands, flew: lands - wind });
+      if (!whom && !beside) hush(el(`stat:${to === board.you.id ? 'you' : 'foe'}.life`));
+      if (!whom && !beside) took(own.current, { x: b.x + b.w * 0.3, y: b.y - b.h * 0.12 }, Math.min(b.w * 0.4, 70), all, felt);
       if (still()) continue;
       const body = el(`thing:${from}`), grow = Number(body?.style.getPropertyValue('--k')) || 1;
       if (a && body && !moved.has(from)) {
