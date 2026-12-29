@@ -16,13 +16,13 @@
 .mc[data-ready] .mc-painted { opacity: 0; }
 .mc:not([data-ready]) .mc-painted { transition: none; } /* the drawing is lost: it is there at once */
 /* the last blow: everything comes a little closer to who falls */
-.mc :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform-origin: var(--last, 50% 50%); }
-@media (prefers-reduced-motion: no-preference) { .mc[data-last] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: scale(1.12); transition: transform 1.9s cubic-bezier(.12, .7, .2, 1) .17s; } }
+.mc :is(.mc-sky, .mc-world, .mc-stirs, .mc-banks, .mc-over-world) { transform-origin: var(--last, 50% 50%); }
+@media (prefers-reduced-motion: no-preference) { .mc[data-last] :is(.mc-sky, .mc-world, .mc-stirs, .mc-banks, .mc-over-world) { transform: scale(1.12); transition: transform 1.9s cubic-bezier(.12, .7, .2, 1) .17s; } }
 /* of who falls and who struck one sees the figures, and no numbers or signs on them, from the moment the world goes up close to them (29 December 2026) */
 .mc:is([data-last], [data-ends]) :is(.mc-plate, .mc-gives, .mc-hour, .mc-foe) { opacity: 0; transition: opacity .15s; }
 .mc:is([data-last], [data-ends]) .mc-body > .t-fate { display: none; }
 /* and on the last page all of the land is seen again, as far down as the words need */
-.mc[data-over] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, 0, .2, 1); }
+.mc[data-over] :is(.mc-sky, .mc-world, .mc-stirs, .mc-banks, .mc-over-world) { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, 0, .2, 1); }
 .mc[data-over] .mc-sky { transform: none; }
 :is(.mc[data-over] .mc-gives, .mc-body[data-out] .mc-plate) { visibility: hidden; } /* they would lie over who comes to the front */
 @media (prefers-reduced-motion: reduce) { .mc[data-over] :is(.mc-world, .mc-banks, .mc-over-world) { transition: none; } }
@@ -234,10 +234,16 @@
   .mc-hand .mc-card-art { bottom: 32cqw; } .mc-hand .mc-card-plate { bottom: 31.5cqw; }
   .mc-hand .mc-card .mc-card-name { bottom: 8.5cqw; height: 20cqw; font-size: 10cqw; line-height: .98; }
   .mc-hand .t-hand-card:is([data-raised], [data-held]) .mc-card-name { bottom: 5cqw; height: 23cqw; }
-  .mc-slide[data-crowded] .t-hand-card:not([data-raised], [data-held]) .mc-card .mc-card-name { left: 3.5cqw; bottom: 8.5cqw; height: 20cqw; font-size: 8cqw; }
+  .mc-slide[data-crowded] .t-hand-card:not([data-raised], [data-held]) .mc-card .mc-card-name { left: 3.5cqw; bottom: 8.5cqw; height: auto; min-height: 20cqw; background: var(--stone); font-size: 8cqw; }
   .mc-hand .mc-card-name i { display: none; }
   .t-table .t-play[data-holding] .mc-hand .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: none; }
 }
+/* what cannot be paid: the card itself, what is short on it, and where one keeps that are marked together, as long as the reason stands (it lay over the card and said it alone; 29 December 2026) */
+.mc-hand .t-hand-card:has(.mc-card[data-refused]):not([data-raised], [data-held]) { translate: 0 -7px; }
+.mc-card[data-refused] .mc-card-in { outline: 3px solid #ff5a64; outline-offset: -1px; }
+.mc-card[data-refused] .mc-kind[data-short], .mc-niche[data-lacks] .mc-stuff { animation: mc-lacks .5s .1s 2 cubic-bezier(.3, 0, .3, 1); }
+.mc-foot .mc-niche[data-lacks] { background: #5a1420; } .mc-niche[data-lacks] .mc-stuff > :not(.mc-bit, .t-then) { color: #ff8f96; }
+@keyframes mc-lacks { 40% { transform: scale(1.35); } }
 .mc-hand .mc-card-art .mc-picture { translate: calc(var(--covered) / -2); }
 .mc-right { grid-area: 1 / 3 / 3 / 4; align-self: end; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .mc .t-controls { --undo: 40px; --apart: 10px; display: flex; flex-direction: column; gap: var(--apart); }
@@ -434,6 +440,19 @@
 @media (min-width: 700px) and (max-height: 500px) {
   .t-table[data-game=minecraft] .t-turns > [data-side=you] { height: 9px; } /* the light of your turn ends under the names */
   .mc .mc-slide { margin-bottom: calc(var(--foot) * -.045 + 3px); }
+  /* what one has, and what the three crafts take, are read at arm's length: as large as what a card costs, on dark ground and off the picture (digits of 6 px lay on the torch; 29 December 2026) */
+  .mc:not([data-phone]) .mc-foot { gap: 5px 11px; padding: 7px 14px 8px 8px; }
+  .mc-foot .mc-niche { box-shadow: inset 0 2px 0 #15112a, 0 0 0 2px var(--stone), 0 2px 0 2px var(--stone-lo), 0 -2px 0 2px var(--stone-hi) !important; }
+  .mc-foot .mc-purse { grid-template-columns: repeat(5, 29px); gap: 4px; }
+  .mc-foot .mc-stuff { height: calc(var(--foot) * .28); padding: 3px 0 0; font-size: calc(var(--foot) * .19); }
+  .mc-foot .mc-stuff .mc-bit { width: calc(var(--foot) * .21); height: calc(var(--foot) * .21); }
+  .mc-foot .mc-stuff > :not(.mc-bit, .t-then) { right: 1px; bottom: 2px; }
+  .mc .mc-crafts { gap: 4px; }
+  .mc .mc-craft { height: calc(var(--foot) * .52); padding: calc(var(--foot) * .245) 3px 2px; }
+  .mc .mc-craft[data-can=use] { box-shadow: inset 0 2px 0 #4a3a1a, 0 0 0 2px #ffd45a, 0 2px 0 2px #b8862a, 0 -2px 0 2px #fff0b0 !important; }
+  .mc-cost { inset: 3px 0 auto; font-size: calc(var(--foot) * .19); }
+  .mc-cost .mc-price { gap: 0 2px; padding: 0; flex-wrap: nowrap; }
+  .mc-cost .mc-kind { width: 1.36em; height: 1em; }
   .mc .mc-hand { --t-card-w: calc(var(--foot) - 4px); --t-aside: 2.2; }
   .mc-hand .mc-card .mc-card-in { padding: 0; }
   .mc-hand .mc-card .mc-card-art { inset: 5cqw 5cqw 30cqw; }
@@ -445,7 +464,7 @@
   .mc-hand .mc-card .mc-card-signs { position: absolute; inset: 7cqw 7cqw auto auto; margin: 0; }
   .mc-hand .mc-card .mc-card-plate { left: 4cqw; bottom: 30.5cqw; }
   .mc-hand .mc-card .mc-num { height: 20cqw; padding: 0 2cqw; font-size: 19cqw; line-height: 20cqw; }
-  .mc-hand .mc-card .mc-card-name { display: grid; inset: auto calc(var(--covered) + 3.5cqw) 3.5cqw 3cqw; height: auto; min-height: 26cqw; background: var(--stone); font: 600 clamp(9px, calc((93cqw - var(--covered)) / var(--long) / .57), 13.6cqw) / .94 var(--t-font); letter-spacing: -.02em; }
+  .mc-hand .mc-card .mc-card-name { display: grid; inset: auto calc(var(--covered) + 5.5cqw) 3.5cqw 2.5cqw; height: auto; min-height: 26cqw; background: var(--stone); font: 600 clamp(9px, calc((91cqw - var(--covered)) / var(--long) / .6), 13.6cqw) / .94 var(--t-font); letter-spacing: -.02em; }
   .mc-hand .mc-card-name i { display: none; }
   .t-table .t-play[data-holding] .mc-hand .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: none; }
   .t-table .t-play .mc-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x, var(--x)), 0) scale(1.9); }

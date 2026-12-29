@@ -6,9 +6,9 @@ import { Picture, Price, Sign } from './art';
 import { MOBS, STUFFS, known, type Mats, type McBoard, type McCard } from './board';
 
 /** Where a long word may be parted when the next card of the hand leaves it too little room. */
-const parted = (name: string): string => name.replace('Reinforcem', 'Reinforce\u00ADm').replace('Sangrom', 'Sangro\u00ADm');
+const parted = (name: string): string => name.replace(/(?<=Reinforce|Sangro|Carno|Skin|Hero)(?=ments|mancer|phage|walker|brine)/, '\u00AD');
 
-export function Face({ card, size }: FaceProps<McCard>) {
+export function Face({ id, card, size }: FaceProps<McCard>) {
   const play = useMaybePlay();
   if (!known(card)) return <div className="mc-card mc-back"><div className="mc-card-in"><Picture of="Chest" /></div></div>;
   const have = (play?.board as McBoard | undefined)?.you.materials;
@@ -16,7 +16,7 @@ export function Face({ card, size }: FaceProps<McCard>) {
     ? Object.fromEntries(STUFFS.map((s) => [s, Math.max(0, (card.cost![s] ?? 0) - have[s])])) : undefined;
   const signs = card.keywords.filter((k) => k !== 'Bed');
   return (
-    <div className="mc-card" data-kind={card.kind} data-size={size}>
+    <div className="mc-card" data-kind={card.kind} data-size={size} data-refused={size === 'hand' && play?.notes?.at === `thing:${id}` ? '' : undefined}>
       <div className="mc-card-in">
         <div className="mc-card-art"><Picture of={card.name} /></div>
         {card.cost && <span className="mc-card-cost"><Price of={card.cost} lack={lack} /></span>}

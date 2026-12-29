@@ -34,7 +34,7 @@ from .client_pages import file_inside
 HERE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("HYPERDRAFT_PICTURES", HERE))
 MADE = Path(os.environ.get("HYPERDRAFT_PICTURES_MADE", HERE / "storage" / "pictures"))
-WIDTHS = (160, 320, 640, 1280)
+WIDTHS = (160, 320, 640, 960, 1280)  # 960: a card that is read, 480 wide, on a screen of double density
 MADE_MOST = 20_000  # small pictures kept; every one can be made again
 #: Where each set lies: in the checkout, then in the built client (production mounts SCP's there).
 SETS = {
