@@ -1,5 +1,6 @@
 /**
- * The first hand, large in the middle of the sea, each card with what it does in words; whatever is pressed, it goes down to where a hand lies and the match begins.
+ * The first hand, large in the middle of the sea, each card with what it does in words; whatever is pressed, it goes down to where a hand lies and the match begins. Nothing is
+ * chosen in it, so nobody who knows the cards has to press: where each of them has lain in a first hand on this browser before, it goes down by itself.
  * Decided by the coordinator, 29 December 2026, for every game: a first hand may be read. A table in a fight is seen, and has signs and numbers only.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
@@ -8,6 +9,7 @@ import { isAside } from '../../aside';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { toReader } from '../../kit/sides';
+import { read, write } from '../../memory';
 import { usePlay } from '../../kit';
 import type { BoardProps } from '../../module';
 import { reaches, type Card, type DepthsBoard } from './board-state';
@@ -17,6 +19,11 @@ import type { Metrics } from './scene/layout';
 import TERMS from './terms.json';
 
 const COMES = 420, APART = 110, GOES = 340;
+/** So long a hand that one knows lies there, from its last card on. */
+const STANDS = 1200;
+/** The names of the cards, each once it has lain in a first hand here (as in Yu-Gi-Oh!). */
+const KNOWN = 'hyperdraft:depths:hands';
+const known = (): string[] => read<string[]>(KNOWN, []);
 
 /** As a match begins, and before anything of yours has been done in it: one that is come back to goes on. */
 export const readsFirst = (board: DepthsBoard, { step, steps, page, lookingBack }: BoardProps<DepthsBoard>['table'], taught: boolean): boolean => (
@@ -40,6 +47,7 @@ export function TheyBegin({ onDone }: { onDone: () => void }) {
 
 export function FirstHand({ m, onDone }: { m: Metrics; onDone: () => void }) {
   const { board, table, el } = usePlay<DepthsBoard>(), covered = useCovered(), own = useRef<HTMLDivElement>(null), [goes, setGoes] = useState(false), cards = board.you.hand;
+  const [names] = useState(() => cards.map((id) => board.cards[id].name ?? '')), [knows] = useState(() => names.every((name) => known().includes(name)));
   const { wait } = table;
   useLayoutEffect(() => {
     wait(true, 'hand');
@@ -51,23 +59,29 @@ export function FirstHand({ m, onDone }: { m: Metrics; onDone: () => void }) {
     const deck = el('zone:you.library')?.getBoundingClientRect(), all = [...own.current!.querySelectorAll<HTMLElement>('.dp-first-card')];
     all.forEach((card, i) => {
       const r = card.getBoundingClientRect(), from = deck?.width ? `${deck.left + deck.width / 2 - r.left - r.width / 2}px ${deck.top + deck.height / 2 - r.top - r.height / 2}px` : '0 120px';
-      card.animate([{ translate: from, scale: '.2', opacity: 0, easing: 'cubic-bezier(.2, .8, .3, 1)' }, { opacity: 1, offset: 0.3 }, { translate: '0 0', scale: '1', opacity: 1 }], { duration: COMES, delay: i * APART, fill: 'backwards' });
+      card.animate?.([{ translate: from, scale: '.2', opacity: 0, easing: 'cubic-bezier(.2, .8, .3, 1)' }, { opacity: 1, offset: 0.3 }, { translate: '0 0', scale: '1', opacity: 1 }], { duration: COMES, delay: i * APART, fill: 'backwards' });
       say('dealt', { after: (i * APART + COMES * 0.7) / 1000 });
     });
   }, [covered, el]);
   const go = () => {
     if (goes) return;
     setGoes(true);
+    write(KNOWN, [...new Set([...known(), ...names])]);
     if (still()) return onDone();
     say('drop');
     for (const card of own.current!.querySelectorAll<HTMLElement>('.dp-first-card')) {
       const to = el(`thing:${card.dataset.of}`)?.getBoundingClientRect(), r = card.querySelector('.dp-face')!.getBoundingClientRect();
-      if (to?.width) card.animate([{ translate: '0 0', scale: '1' }, { translate: `${to.left - r.left}px ${to.top - r.top}px`, scale: String(to.width / r.width) }], { duration: GOES, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'forwards' });
+      if (to?.width) card.animate?.([{ translate: '0 0', scale: '1' }, { translate: `${to.left - r.left}px ${to.top - r.top}px`, scale: String(to.width / r.width) }], { duration: GOES, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'forwards' });
     }
     setTimeout(onDone, GOES);
   };
   const leave = useRef(go);
   leave.current = go;
+  useEffect(() => {
+    if (covered || !knows) return;
+    const timer = setTimeout(() => leave.current(), (still() ? 0 : COMES + APART * (names.length - 1)) + STANDS);
+    return () => clearTimeout(timer);
+  }, [covered, knows, names]);
   useEffect(() => {
     if (covered) return;
     const key = (e: KeyboardEvent) => {
@@ -92,7 +106,7 @@ export function FirstHand({ m, onDone }: { m: Metrics; onDone: () => void }) {
           );
         })}
       </div>
-      <button type="button" className="dp-first-go">Begin</button>
+      {!knows && <button type="button" className="dp-first-go">Begin</button>}
     </div>
   );
 }
