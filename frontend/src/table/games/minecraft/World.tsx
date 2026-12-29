@@ -253,11 +253,15 @@ function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard;
     </span>
   );
   // what lies in your rock is part of it: pressed there, nothing came of it (29 December 2026)
-  if (who === 'you') return <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says}>{holds(box.width / 2, box.height / 2)}</Spot>;
+  // On a wide screen it hangs at the gate, on the base's side of it and on the line of the numbers, and covers nobody: it lay on the chest of whoever stood in the lane, and their half of
+  // it was too short for four (29 December 2026; the other way tried, two ranks with numbers over the heads of the hind one, was worse).
+  const line = places.line(n), [gate] = places.cam.project(places.L.spot(n, who === 'you' ? 0 : 1, 0.9)), wide = Math.max(16, box.width * 0.35) * 2.3, side = who === 'you' ? -1 : 1;
+  const hangs = line === null ? null : { left: gate + side * (wide / 2 + 3), top: line - 5 };
+  if (who === 'you') return <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says}>{hangs ? holds(hangs.left - box.left, hangs.top - box.top) : holds(box.width / 2, box.height / 2)}</Spot>;
   return (
     <>
       <i className="mc-pile" style={{ left: box.left - x, top: box.top - y, width: box.width, height: box.height }} data-say={says} />
-      {holds(box.left + box.width / 2 - x, box.top + box.height / 2 - y)}
+      {hangs ? holds(hangs.left - x, hangs.top - y) : holds(box.left + box.width / 2 - x, box.top + box.height / 2 - y)}
     </>
   );
 }
@@ -305,6 +309,9 @@ function useRefuses(): readonly string[] {
   return notes?.at ? table.moves.find((m) => m.why_not === notes.words && notes.at === `thing:${m.source}`)?.targets ?? [] : [];
 }
 
+/** Of a lane as a place for a card this is what must be seen: your half of it. The rest, with their base, may lie under the card one has taken up. */
+const Core = ({ box }: { box: Box }) => <i data-core="" className="mc-core" style={useBox(box)} />;
+
 function Lane({ n, board, places }: Standing & { n: number }) {
   const lane = board.lanes[n];
   const refuses = useRefuses();
@@ -314,6 +321,7 @@ function Lane({ n, board, places }: Standing & { n: number }) {
   const torch = places.round(places.torch(n), 12, 24 * (places.phone ? 0.85 : 1));
   return (
     <Spot name={`lane${n}`} className="mc-lane" box={around(places.laneBox(n), places.laneBox(n, mid, 1), ...theirs.map((q) => places.squareBox('foe', q)))} label={`The ${lane.name}, ${lane.lit ? 'lit' : 'dark'}`}>
+      <Core box={places.laneBox(n, 0.12, mid)} />
       <Spot name={`base${n}`} box={around(places.laneBox(n, mid, 1), ...theirs.map((q) => places.squareBox('foe', q)))} label={`Their base down the ${lane.name}`}>
         <Gives who="foe" n={n} board={board} places={places} />
         {theirs.map((q) => <Square key={q} who="foe" q={q} board={board} places={places} />)}

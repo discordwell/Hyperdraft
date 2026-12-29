@@ -95,8 +95,8 @@ function begin(): void {
 const PRESSES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const;
 /** What gives way under a press and says so; a card or a thing on the board has sounds of its own, and so has a pile that opens. */
 const GIVES = ':is(.shelf, .t-table) :is(a, button, label)';
-/** What a pointer may come onto outside a hand. */
-const LIES = '.t-seat-deck';
+/** What a pointer may come onto outside a hand: a deck at the door, and what one presses to begin, to end a turn, and on the last page. */
+const LIES = ':is(.t-seat-deck, .t-door .t-button, .t-watch, .t-controls .t-button, .t-ending .t-button, .t-end-shade .t-button):not(:disabled)';
 let listening = false;
 /** From now on the person's next press lets the sounds be heard; one on the way here counts. A hidden page is silent. */
 export function listen(): void {

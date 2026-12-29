@@ -129,9 +129,9 @@ export function placesOf(w: number, h: number, px = unit(w, h)): Places {
     line: (lane) => (phone ? null : Math.min(cam.project(L.spot(lane, 0.5, [1, 1, 0.68][lane]))[1], foot - (h <= LOW ? 20 : 26))),
     foot,
     floor: phone ? h - 192 : h,
-    node: (who, lane) => (phone ? L.spot(lane, along(who, who === 'you' ? 7 : 6), lane === 1 ? 0.13 : 0.2) : L.spot(lane, along(who, 15), 0.24)),
+    node: (who, lane) => (phone ? L.spot(lane, along(who, who === 'you' ? 7 : 6), lane === 1 ? 0.13 : 0.2) : L.spot(lane, along(who, 6), 0.12)),
     home: (who, aside = false) => (phone ? L.spot(1, along(who, 4), 0.62) : L.spot(1, along(who, aside ? 7 : 2), 0.8)),
-    out: (who, lane, mobs = 0, aside = false) => (phone ? L.spot(lane, along(who, mobs ? 1 : 13), mobs ? 0.77 : 0.62) : L.spot(lane, along(who, aside ? 14 : 9), 0.8)),
+    out: (who, lane, mobs = 0, aside = false) => (phone ? L.spot(lane, along(who, mobs ? 1 : 13), mobs ? 0.77 : 0.62) : L.spot(lane, along(who, aside ? 8 : 5), 0.8)),
     torch: (lane) => L.spot(lane, 0.5 - 4.5 / L.lane, 0.1),
     sun: (station) => {
       const k = (station % 4) / 3;

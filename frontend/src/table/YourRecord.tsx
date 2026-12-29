@@ -49,13 +49,13 @@ const Row = ({ streak }: { streak: number }) => (streak > 1 ? <span className="t
 const scoreSays = ({ won, lost, streak, best }: Tally, level: Level): string => (
   `On ${LEVEL_WORDS[level]}: ${won} won, ${lost} lost.${streak > 1 ? ` ${streak} won in a row${best > streak ? `, ${best} at best` : ''}.` : best > 1 ? ` ${best} won in a row at best.` : ''}`);
 
-/** Your score at one strength, on the button that begins a match at it. Nothing before the first has ended. Whoever points at it is told it in words; a finger on it presses the button. */
+/** Your score at one strength, on the button that begins a match at it. Nothing before the first has ended. */
 export function ScoreOn({ game, level }: { game: string; level: Level }) {
-  const tally = recordOf(game).matches[level], { own, on, label } = useTold<HTMLSpanElement>(false);
+  const tally = recordOf(game).matches[level];
   if (!tally || !(tally.won + tally.lost)) return null;
-  return <span ref={own} className="t-record t-record-on" aria-hidden data-tells={scoreSays(tally, level)} {...on}><Score of={signOf(game)} {...tally} /><Row streak={tally.streak} />{label}</span>;
+  return <span className="t-record t-record-on" aria-hidden><Score of={signOf(game)} {...tally} /><Row streak={tally.streak} /></span>;
 }
-/** The same in words, for who has the button read aloud. */
+/** The same in words: the button says them to whoever points at it. */
 export const scoreWords = (game: string, level: Level): string | undefined => {
   const tally = recordOf(game).matches[level];
   return tally && tally.won + tally.lost ? scoreSays(tally, level) : undefined;

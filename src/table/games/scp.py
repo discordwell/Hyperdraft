@@ -267,6 +267,9 @@ class SCP(TableGame):
     def printed(self) -> dict[str, Any]:
         return C.BOOK
 
+    def turn_name(self, board: dict[str, Any]) -> str:
+        return f"Round {board['turn']}"
+
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
 

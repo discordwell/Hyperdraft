@@ -24,6 +24,6 @@ Burn something dear first: Awaken, The Old River or The Green Star.
 
 ## Traps
 
-- Each giant you take back is a mana less. After three of them you have one good turn left, and of the matches of ten turns each and more you win only four in ten.
+- Each giant you take back is a mana less. After three of them you have one good turn left. A long match by itself is no danger: of those of ten turns each and more you win about half with Regular on both sides, and no fewer with Hard.
 - You do little in the first three turns: do not let Health fall below 15 for a better hearth.
 - What the giants do when played does not happen with Awaken: play The Green Star from the hand.

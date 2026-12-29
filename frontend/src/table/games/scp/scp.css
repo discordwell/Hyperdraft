@@ -739,7 +739,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 /* An alarm's lamps: they turn while one walks through it, and are out before it is forced. */
 .scp-beacon { position: absolute; left: 71.5%; top: 13%; width: 230%; aspect-ratio: 1; translate: -50% -50%; }
 .scp-leaf-r > .scp-beacon { left: 28.5%; }
-.scp-doorway:has(> .scp-leaves[data-front=low-alarm]) .scp-lamp-off { display: none; } /* it has lamps of its own to be put out */
+.scp-doorway:has(> .scp-leaves:is([data-front=low-alarm], [data-front=choir], [data-front=siren])) .scp-lamp-off { display: none; } /* it has lamps of its own to be put out */
 .scp-beacon::before, .scp-beacon::after { content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: 0; }
 .scp-beacon::before { background: conic-gradient(rgb(255 60 70 / .95), rgb(255 40 60 / 0) 16% 34%, rgb(255 60 70 / .95) 50%, rgb(255 40 60 / 0) 66% 84%, rgb(255 60 70 / .95)); mask: radial-gradient(closest-side, #000, rgb(0 0 0 / .5) 40%, transparent); mix-blend-mode: screen; }
 .scp-beacon::after { background: radial-gradient(closest-side, rgb(24 16 16 / .94) 5%, rgb(24 18 18 / .72) 11%, rgb(24 20 20 / .45) 24%, transparent 46%); }
@@ -1245,8 +1245,9 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp[data-phone] .scp-info .scp-red { color: #ffe6dd; filter: drop-shadow(0 0 2px #7d0820) drop-shadow(0 1px 3px rgb(60 0 14 / .9)); }
 .scp[data-phone] .scp-info .scp-cut { color: #f3efe2; filter: drop-shadow(0 1px 2px #000); }
 .scp[data-phone] .scp-nights { font-size: calc(11 * var(--u)); color: #ffe6dd; margin-bottom: calc(4 * var(--u)); }
-.scp[data-phone] .scp-laid-name { inset: 0 auto auto 16%; padding: calc(4 * var(--u)); background: none; font-size: calc(11 * var(--u)); text-shadow: 0 1px 3px #000, 0 0 6px #000; text-align: left; max-width: 60%; }
+.scp[data-phone] .scp-laid-name { inset: 0 auto auto 16%; padding: calc(12 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u)); /* below the edge of the slab over it */ background: none; font-size: calc(11 * var(--u)); text-shadow: 0 1px 3px #000, 0 0 6px #000; text-align: left; max-width: 60%; }
 .scp[data-phone] .scp-cell[data-guards] .scp-laid-name { left: 37%; }
+.scp[data-phone] .scp-cell:has(.scp-stake) .scp-laid-name { opacity: 0; } /* what it costs stands there now */
 .scp[data-phone] .scp-behind > .scp-laid-name { inset: 0 0 auto; max-width: none; padding: calc(12 * var(--u)) calc(14 * var(--u)); font-size: calc(21 * var(--u)); text-align: center; }
 .scp[data-phone] .scp-door { flex-direction: column; gap: .15em; font-size: calc(16 * var(--u)); }
 .scp[data-phone] .scp-door:not([data-shut]):has(.t-stat) { inset-inline: auto; font-size: calc(13 * var(--u)); padding: 0; }

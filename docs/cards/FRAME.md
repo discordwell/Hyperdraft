@@ -32,6 +32,8 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 
 **On the shelf** (`/` and `/draft`) a game is a box: its name and one sentence in `frontend/src/shelf/cards.ts`, and a picture of its board, `node scripts/shelf/shoot.mjs <id>` against your server with the client built (it lands in `frontend/src/shelf/pictures/`). `--look <folder> <id>` shows every candidate; say in `scripts/shelf/games.mjs` which is the best. Take it again when your board changes. A new game waits in `COMING` in `cards.ts` until its screen is there.
 
+**The door has one first button.** Regular, Hard and Tutorial stand there as three buttons, each always in its place, and one press begins (the owner's word). The strength played last is the first button (`data-first`, and `t-main`; for somebody new it is Regular), larger and made of what your best button is made of; the other (`data-second`) is the same thing unlit. The frame gives both their sizes, your door's CSS says what they are made of: a pane with the fire behind it and one without, gold and plain wood, a painted plate and a bare one. Nothing else on the door may weigh as much. What each of them is stands beside it when it is pointed at or held (`Ways.tsx`).
+
 ## The kit
 
 `Board` gets `{ board, table }`. `usePlay()` gives the rest anywhere inside it.
@@ -82,7 +84,7 @@ Of what lies on each other the uppermost is told, a small sign too that lets the
 
 A finger that has rested as long as one that asks plays, answers and presses nothing when it is lifted, whatever lies under it; a card taken up before stays taken up.
 
-On a phone a card taken up out of the hand covers none of these signs, no number of yours (`stat:you.…`), no button and no place it can go to: it rises less there, or stands aside (`upFrom` in `kit/clear.ts`).
+On a phone a card taken up out of the hand covers none of these signs, no number of yours (`stat:you.…`), no button and no place it can go to: it rises less there, or stands aside (`upFrom` in `kit/clear.ts`), by about half its width; `--t-aside: 2.2` on your hand lets it go 2.2 of its widths before it comes out smaller, where the ground beside the hand is free. Of a place that is larger than what one must see of it, mark that part with `data-core` (a child of the place): Minecraft's lanes run on under the other base.
 
 ## Panels
 
@@ -119,7 +121,7 @@ Every `Thing`, and every card of a `<Hand>`, has this without asking; a game tha
 
 After a lost match, in a game that has counted for it (`TABLE.md`), one line comes on the last page when it is known, some seconds after the page: "Turn 4 cost you the most". Pressed, it puts the page aside, and that turn is played again on your board, a move at a time like the other side's (`table.replay`, `table.replayed`); the big button then says "Better", and the same board is played the better way; then "The end". The strip has both ways and the way back all the while (`Again` in `Match.tsx`). A board needs nothing for it: `table.over` is null meanwhile, no move is offered, and the steps are steps like any others.
 
-**Your `Ending` gets it as `dearest`,** a button `.t-end-dearest`, null until it is known and after most matches for good. Give it a place of its own where its coming moves nothing: Nine Fires lets a small pane down on two chains under the rest. Without an `Ending` it stands at the foot of the sheet, whose room is kept for it.
+**Your `Ending` gets it as `dearest`,** a button `.t-end-dearest`, null until it is known and after most matches for good. Give it a place of its own where its coming moves nothing, and make it of what is pressed in your game: Nine Fires lets a small blue pane down on two chains under the rest. The little triangle in it is the frame's, and so is the moment: it comes down before somebody's eyes, 1.3 s after the page at the earliest, and where it became known while they looked back, half a second after they are back, each time heard (`down`) and with `data-comes` on it for your motion. Without the two a new player took it for a plate and pressed "Again" (29 December 2026). Without an `Ending` it stands at the foot of the sheet, whose room is kept for it.
 
 ## Moves become touch by their fields
 
