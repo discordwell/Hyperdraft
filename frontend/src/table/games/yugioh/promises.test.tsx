@@ -26,7 +26,7 @@ declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: stri
 const HERO = { name: 'Wildheart', kind: 'monster', yours: true, answers: [], printed: [1500, 1600], atk: 1500, def: 1600 };
 /** What lies on a court, as `Here` gives it to whatever is drawn there. */
 const on = (court: Court, what: React.ReactNode, more: object) => render(<Here.Provider value={{
-  hold: null, sent: null, ways: null, gathered: new Set<string>(), standing: () => null, card: () => HERO, bind: () => () => {}, rest: () => {}, zone: () => [], things: () => ({}), open: () => false, fires: null, game: {},
+  hold: null, sent: null, ways: null, gathered: new Set<string>(), standing: () => null, card: () => HERO, bind: () => () => {}, el: () => null, rest: () => {}, zone: () => [], things: () => ({}), open: () => false, fires: null, game: {},
   pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, ...more,
 } as unknown as Play}><Place3.Provider value={court}>{what}</Place3.Provider></Here.Provider>);
 /** What card `s` holds out to be picked, and from where to where that lies on the page. */
