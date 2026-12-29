@@ -18,7 +18,7 @@ import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, NOTHING_DONE, deedsOf, keepsakeInks, keepsakeYield, plus, priceOf } from "./middling.ts";
 import { blindNext, costNow, eachRise, less, lostTo, offNow } from "./mana.ts";
 import { BARE, DEAD, EATEN, HELD, IN_DARK, LIT, LOOSE, PACK, SHUT, WOKE, fallenOf, heldArms, ownHarder, ownNext, ownParts, reachOf, ringPlaces, strikesLeft } from "./own.ts";
-import { HARD, TURNED, onHealth, secondOf, soonerIn } from "./foes.ts";
+import { OWN_TURNS, TURNED, onHealth, secondOf, soonerIn } from "./foes.ts";
 import { bodyOf as ownBody, isPart, partsOf } from "./parts.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -51,19 +51,19 @@ function actOf(a: ActionDef): Act {
 /** `awake`: of a hunter that sleeps, its turns from the one it wakes on. `turned`: of a boss, its turns once its rule has turned the hunt; `answers`: what one whose light goes out strikes in that turn, beside its turn as written. */
 type Pattern = { readonly opener: readonly Act[]; readonly cycle: readonly Act[]; readonly awake: readonly Act[]; readonly turned: readonly Act[]; readonly answers: Act["strikes"] };
 const patterns = new WeakMap<object, Map<string, Pattern>>();
-/** `hard`: the turns a boss has of his own on Hard. */
-function patternRead(es: EncSim, enemy: string, hard = false): Pattern {
+/** `own`: the turns a hunter has of its own at this difficulty. */
+function patternRead(es: EncSim, enemy: string, own = false): Pattern {
   let of = patterns.get(es.game.content);
   if (of === undefined) patterns.set(es.game.content, (of = new Map()));
-  const key = `${enemy} ${es.run.difficulty}${hard ? " of his own" : ""}`;
+  const key = `${enemy} ${es.run.difficulty}${own ? " of its own" : ""}`;
   let p = of.get(key);
   if (p === undefined) {
     const { pattern } = enemyDef(es.game.content, enemyId(enemy));
     const read = (id: Parameters<typeof actionDef>[1]): Act => actOf(actionDef(pattern, id, es.run.difficulty));
-    const as = hard ? HARD : "";
+    const as = own ? OWN_TURNS[es.run.difficulty] : "";
     const named = (which: string) => pattern.actions.flatMap((x) => (x.id.startsWith(`${as}${which}_`) && /_\d+$/.test(x.id) ? [x.id] : []));
-    const opener = hard ? named("turn") : pattern.opener;
-    const then = hard ? named("frenzy") : pattern.then.kind === "cycle" ? pattern.then.order : [];
+    const opener = own ? named("turn") : pattern.opener;
+    const then = own ? named("frenzy") : pattern.then.kind === "cycle" ? pattern.then.order : [];
     of.set(key, (p = { opener: opener.map(read), cycle: then.map(read), awake: pattern.actions.filter((x) => x.id.startsWith("turn_2_w")).map((x) => read(x.id)), turned: pattern.actions.filter((x) => x.id.startsWith(`${as}turned_`)).map((x) => read(x.id)), answers: pattern.actions.filter((x) => x.id === `${as}turn_2_${IN_DARK}`).flatMap((x) => read(x.id).strikes.slice(read(opener[1]!).strikes.length)) }));
   }
   return p;
