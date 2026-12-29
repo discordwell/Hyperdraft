@@ -3,10 +3,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { BoardProps } from '../../module';
 import { ahead } from '../../audio';
 import { still } from '../../kit/motion';
+import { useClears } from './again';
 import { Cat, Num } from './Drawn';
 import { COMES_MS, HELD_MS, countOf, countedBy, isCounted, type Act } from './last-count';
 import type { Layout } from './layout';
-import { acrossScene, comesToCount, countsScene, endScene, toldScene } from './scene';
+import { acrossScene, backToShelves, comesToCount, countsScene, endScene, toldScene } from './scene';
 import type { CatsBoard, Who } from './types';
 
 const SIDES = ['foe', 'you'] as const;
@@ -58,7 +59,17 @@ export function useEnd(at: Layout, board: CatsBoard, { over }: BoardProps<CatsBo
 const GROWS = 0.34;
 
 export function Tally({ at, board, act, won }: { at: Layout; board: CatsBoard; act: Act; won: boolean | null }) {
-  const count = countOf(board.you.score, board.foe.score), [n, tell] = useState(count.top), [turned, turn] = useState(act !== 'comes'), own = useRef<HTMLDivElement>(null), done = act === 'told' || act === 'falls';
+  const count = countOf(board.you.score, board.foe.score), [n, tell] = useState(count.top), [turned, turn] = useState(act !== 'comes'), own = useRef<HTMLDivElement>(null), clears = useClears(), [empty, empties] = useState(false), done = act === 'told' || act === 'falls';
+  useLayoutEffect(() => { // the next match is on its way
+    if (!clears || !own.current) return;
+    const back = backToShelves(own.current, at), over = setTimeout(() => empties(true), 330);
+    return () => {
+      clearTimeout(over);
+      empties(false);
+      back();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clears]);
   useLayoutEffect(() => {
     if (act !== 'comes' || !own.current) return;
     comesToCount(own.current, at);
@@ -82,10 +93,10 @@ export function Tally({ at, board, act, won }: { at: Layout; board: CatsBoard; a
   return (
     <div ref={own} className="cats-tally" data-act={act}>
       {SIDES.map((who) => {
-        const { score, head } = board[who], shows = done || !turned ? score : act === 'comes' ? count.from : Math.max(count.from, Math.min(score, n)), lost = winner !== null && winner !== who;
-        const grown = !turned || count.top === count.from ? 1 : 1 + (GROWS * (shows - count.from)) / (count.top - count.from);
+        const { score, head } = board[who], shows = empty ? 0 : done || !turned ? score : act === 'comes' ? count.from : Math.max(count.from, Math.min(score, n)), lost = !clears && winner !== null && winner !== who;
+        const grown = clears || !turned || count.top === count.from ? 1 : 1 + (GROWS * (shows - count.from)) / (count.top - count.from);
         return (
-          <span key={who} className="cats-tally-one" data-who={who} data-does={!done || !winner ? undefined : lost ? 'lost' : 'won'} style={{ left: at.tally[who].x, top: at.tally[who].y }}>
+          <span key={who} className="cats-tally-one" data-who={who} data-does={!done || !winner || clears ? undefined : lost ? 'lost' : 'won'} style={{ left: at.tally[who].x, top: at.tally[who].y }}>
             <span className="cats-tally-boss">
               <i data-look={`${who}_head`} data-small="no" style={{ left: -50 * big, top: -116 * big, width: 100 * big, height: 116 * big }} />
               <span className="cats-act"><Cat k={head.key} pose={lost && act === 'falls' ? 'loaf' : 'sit'} mood={lost && done ? 'back' : 'up'} u={big} live={act === 'falls'} first /></span>

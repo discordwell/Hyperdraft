@@ -185,6 +185,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const touchedOn = useRef<Element | null>(null);
   /** The button a press began on is no longer meant, also when it ends there again. */
   const strayed = useRef(false);
+  /** The press closed a description by its shade: what lay dark under it is not pressed (it ended a turn; Nine Fires on a phone, 2026-12-29). */
+  const shaded = useRef(false);
   const pressedAt = useRef<{ x: number; y: number; at?: number; word?: string }>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect } | null>(null);
@@ -972,10 +974,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
     const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined };
       strayed.current = false;
+      shaded.current = !!(e.target as Element).closest?.('.t-read-shade');
       touchedOn.current = e.pointerType !== 'mouse' && dataset(e.target as Element, 'thing') !== null ? e.target as Element : null;
     };
     const clicking = (e: MouseEvent) => {
-      if (strayed.current && e.detail > 0) {
+      if ((strayed.current || shaded.current) && e.detail > 0) {
         e.preventDefault();
         e.stopPropagation();
         return;

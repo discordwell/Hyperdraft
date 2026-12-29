@@ -100,6 +100,16 @@ const voices: Record<string, Voice> = {
       laid(s, at + 0.018, s.between(0.45, 0.75));
     }
   }),
+  prize: v(1500, -6, (s) => s.hall(0.8, 1700, -12, () => { // the card of the one who was beaten is yours: set down on the table, and all glasses are raised to it
+    laid(s, 0, 1);
+    thud(s, 0, 118, 0.2, 0.8);
+    for (const [i, name] of (['D5', 'A5', 'D6', 'F#6'] as const).entries()) glass(s, 0.03 + i * 0.075, note(name), 0.7, 0.62 - i * 0.07);
+    s.brushed(note('D4'), 0.02, 0.8, 0.4);
+    china(s, 0.05, 0.3, 0.4);
+  }), 2),
+  rare: v(700, -12, (s) => { // light on it: three small glasses, one after the other
+    for (const [i, name] of (['A5', 'E6', 'A6'] as const).entries()) glass(s, i * 0.07, note(name), 0.45, 0.6 - i * 0.1);
+  }, 2),
   gather: v(260, -10, (s) => { // pushed together, and squared on the table
     for (let i = 0; i < 9; i++) knock(s, 0.013 * i, s.between(1500, 2700), 0.4, 0.007);
     paper(s, 0, 0.13, 1000, 2600, 0.7);

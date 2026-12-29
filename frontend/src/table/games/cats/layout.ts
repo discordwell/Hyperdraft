@@ -31,7 +31,7 @@ export interface HouseAt {
   beamFrom: number;
   /** And the last: over the ears of your hand. */
   beamTo: number;
-  /** Where each place's number stands (its middle), and how high it is. The sunbeam's never on a cat that lies there: yours on the window sill, on a phone beside the light, theirs where the wall ends. */
+  /** Where each place's number stands (its middle), and how high it is. The sunbeam's never on a cat that lies there: over the middle of the light, where it begins, yours on the window sill and theirs where the wall ends; on a phone beside it. */
   signs: Record<PlaceName, { x: number; y: number }>;
   sign: number;
   /** What to touch when a place is meant. */
@@ -64,6 +64,10 @@ export interface Layout {
   hand: Area & { base: number; u: number; step: number };
   /** Their hand, behind the hedge. */
   ears: { x: number; y: number; w: number; u: number };
+  /** Where the lamp of each house hangs from (the middle of its cord), and how wide it is. */
+  lamps: Record<Who, { x: number; y: number; w: number }>;
+  /** Where the picture of a win hangs on your wall, without its frame. */
+  portrait: Area;
   /** Your wall, where the head of your house sits and its number hangs: nothing is played there. */
   wall: Area;
   /** The two cats on the sill: theirs and yours. */
@@ -124,7 +128,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       score: { x: X(1508), y: 176 + more * 0.3, h: 104 },
       next: [X(1435), 124 + more * 0.3],
       rule: { x: X(1452), y: 262 + more * 0.3, w: 236, h: 84 },
-      signs: { couch: { x: X(1449), y: 652 + more * 0.8 }, sunbeam: { x: X(500), y: 440 + more * 0.45 }, bowl: { x: X(236), y: 616 + more * 0.7 } },
+      signs: { couch: { x: X(1449), y: 652 + more * 0.8 }, sunbeam: { x: X(669), y: 440 + more * 0.45 }, bowl: { x: X(236), y: 616 + more * 0.7 } },
       sign: 44,
       touch: {
         couch: { x: X(1180), y: 424 + more * 0.7, w: 536, h: 274 + more * 0.1 },
@@ -144,7 +148,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       score: { x: X(664), y: 78, h: 56 },
       next: [X(488), 84], // on the free side of the head: under the number it lay over it on a phone (a player, 2026-12-28)
       rule: { x: X(812), y: 42, w: 236, h: 60 },
-      signs: { couch: { x: X(363), y: 236 }, sunbeam: { x: X(774), y: 147 }, bowl: { x: X(938), y: 216 } },
+      signs: { couch: { x: X(363), y: 236 }, sunbeam: { x: X(636), y: 147 }, bowl: { x: X(938), y: 216 } },
       sign: 32,
       touch: {
         couch: { x: X(206), y: 98, w: 304, h: 160 },
@@ -156,6 +160,8 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     lap: { y: lap, amp: 20, mid: X(864), len: 420, folds: [[X(290), 90, 0.3], [X(1390), 110, 0.3], [X(820), 60, 0.14]], stitch: [10.8, 8.4] },
     hand: { x: X(250), y: lap - 6, w: 1110, h: H - lap + 6, base: H - 66, u: 1.3, step: 208 },
     ears: { x: X(633), y: 318, w: 545, u: 0.56 }, // none of them before their bowl, or the number of their couch
+    lamps: { you: { x: X(1322), y: 0, w: 92 }, foe: { x: X(436), y: 30, w: 46 } },
+    portrait: { x: X(1246), y: 88 + more * 0.2, w: 426, h: 284 },
     wall: { x: X(1204), y: 0, w: W - X(1204), h: 400 + more * 0.5 },
     stand: { foe: { x: X(262), y: 428 + more * 0.45 }, you: { x: X(1004), y: 428 + more * 0.45 } },
     standU: 1.42,
@@ -193,7 +199,7 @@ function small(H: number): Omit<Layout, 's'> {
       score: { x: 109, y: 372 + top + room * 0.3, h: 42 },
       next: [80, 351 + top + room * 0.3],
       rule: { x: 6, y: 404 + top + room * 0.3, w: 140, h: 40 },
-      signs: { couch: { x: 268, y: 441 + top + room * 0.5 }, sunbeam: { x: 371, y: 467 + top + room * 0.5 + Math.min(0, more) * 0.17 }, bowl: { x: 92, y: 541 + top + room * 0.8 } },
+      signs: { couch: { x: 268, y: 441 + top + room * 0.5 }, sunbeam: { x: 371, y: 506 + top + room * 0.5 + Math.min(0, more) * 0.17 }, bowl: { x: 92, y: 541 + top + room * 0.8 } },
       sign: 25,
       touch: {
         couch: { x: 148, y: 326 + top + room * 0.4, w: 240, h: 132 },
@@ -226,6 +232,8 @@ function small(H: number): Omit<Layout, 's'> {
     lap: { y: lap, amp: 6, mid: 195, len: 62, folds: [[96, 40, 0.3], [300, 44, 0.3]], stitch: [6.2, 5] },
     hand: { x: 0, y: lap - 4, w: 390, h: 148, base: lap + 96, u: 0.84, step: 78 },
     ears: { x: 195, y: 162, w: 210, u: 0.36 },
+    lamps: { you: { x: 196, y: sill + 9, w: 38 }, foe: { x: 58, y: 7, w: 26 } },
+    portrait: { x: 12, y: 338 + top + room * 0.3, w: 129, h: 86 },
     wall: { x: 0, y: sill + 12, w: 146, h: 180 + top + room * 0.3 + 262 - sill },
     stand: { foe: { x: 58, y: sill }, you: { x: 330, y: sill } },
     standU: 0.92,
