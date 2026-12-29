@@ -16,6 +16,7 @@ import { GROUP_NAMES, SHUT, words } from "../content/words.ts";
 import { BUILDINGS, PEOPLE, bearing, readWho } from "../fight/people.ts";
 import { jobOf } from "../fight/says.ts";
 import { GROUNDS } from "./city.tsx";
+import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { Model } from "./engine.ts";
 import { Elevator, Ride, Striver } from "./figure/index.tsx";
 import type { Props } from "./parts.tsx";
@@ -44,7 +45,7 @@ const Listed = ({ by, h, twice }: { readonly by: Deed; readonly h: number; reado
 
 /** Somebody of theirs or his, what they do each time they work, and what it costs him to have them along. */
 function Who({ id, small, goes }: { readonly id: string; readonly small: boolean; /** They go home. */ readonly goes: boolean }) {
-  const h = small ? 62 : 128, job = jobOf(id, 1, 0), tip = useTip({ title: PEOPLE[id]!.name, line: `${job} Costs you ${bearing(id)} patience a fight.` });
+  const cards = (useSnap().shown as Model["obs"])?.own.people === "cards", h = small ? 62 : 128, job = jobOf(id, 1, 0), tip = useTip({ title: PEOPLE[id]!.name, line: cards ? job : `${job} Costs you ${bearing(id)} patience a fight.` });
   return (
     <span {...tip} className="col" style={{ alignItems: "center", gap: 4 }}>
       <span style={{ position: "relative", display: "block", opacity: goes ? 0.75 : 1 }}>
@@ -53,7 +54,7 @@ function Who({ id, small, goes }: { readonly id: string; readonly small: boolean
       </span>
       <b style={{ fontSize: small ? 13 : 18, lineHeight: 1.1 }}>{PEOPLE[id]!.name}{goes ? " goes home" : ""}</b>
       {!goes && !small && <span data-words="rules" style={{ fontSize: 16, lineHeight: 1.2 }}>{job}</span>}
-      {!goes && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: small ? 12 : 16, whiteSpace: "nowrap", color: "var(--focus)" }}><Glyph name="health" size={small ? 11 : 15} />−{bearing(id)} a fight</span>}
+      {!goes && !cards && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: small ? 12 : 16, whiteSpace: "nowrap", color: "var(--focus)" }}><Glyph name="health" size={small ? 11 : 15} />−{bearing(id)} a fight</span>}
     </span>
   );
 }

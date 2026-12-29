@@ -1,0 +1,62 @@
+// The trial of 29 December 2026: his people are cards of his deck. The owner, 2026-12-29: "place your dudes and have them fight their dudes. They
+// do an initial draw and then your dudes come up as cards kind of", and "you have your main guy and then you get a few people and then more people
+// come in in your deck". It is played as the variant `people` (?variant=people), and nothing of it is in a run that was not begun so.
+//
+// Doug is always there. After a fight one of those who signed goes onto his list, as a card. As a fight begins a few of them come up for certain and
+// are set down for nothing; the others come as he draws, and cost energy. Whoever sits stays until the fight is over. What limits them is seen: the
+// row has so many seats, and whoever is higher up takes more than one.
+
+import type { Card, Rules } from "../../../packages/run/src/index.ts";
+import type { Mine } from "../content/index.ts";
+import type { PageRules } from "../../../packages/run/src/index.ts";
+import { CARDS } from "./cards.ts";
+import { ME, PEOPLE, type Rung, isOwner } from "./people.ts";
+
+export const VARIANT = "people";
+
+/** All that the counts turn. */
+export const TUNE = {
+  /** How many of his people come up as a fight begins, and are set down for nothing that day. */
+  certain: 3,
+  /** The seats of his row, Doug's among them, and how many somebody takes. */
+  seats: 10, takes: { white: 1, executive: 2, owner: 3 } as Record<Rung, number>,
+  /** What it costs to set somebody down whom he has drawn. */
+  costs: { white: 1, executive: 2, owner: 2 } as Record<Rung, number>,
+  /** The cans whoever is set down has with them. */
+  cans: 1,
+  /** The cards he draws for setting somebody down whom he has drawn. */
+  draws: 0,
+};
+
+const PRE = "who:";
+export const cardOfWho = (who: string): string => `${PRE}${who}`;
+/** Whom a card is, or null for one that is a thing. */
+export const whoOf = (id: string): string | null => (id.startsWith(PRE) ? id.slice(PRE.length) : null);
+/** Who can be a card: whoever can come along today. */
+const canJoin = (who: string): boolean => who !== ME && (!isOwner(who) || who === "rival");
+
+/** They are never offered nor sold as cards are, and so they have the one rarity that is not; what they are called on the page is their rung. */
+export const PERSONS: Readonly<Record<string, Card>> = Object.fromEntries(Object.keys(PEOPLE).filter(canJoin).map((who) => [cardOfWho(who), {
+  rarity: "starter", build: "people", get cost() { return TUNE.costs[PEOPLE[who]!.rung]; }, does: [{ v: "joins", who, step: 1 }], up: [{ does: [{ v: "joins", who, step: 2 }] }],
+} satisfies Card]));
+export const ALL: Readonly<Record<string, Card>> = { ...CARDS, ...PERSONS };
+
+/** Whoever is his between two fights: on his list where his people are cards, and else on his chairs. */
+export const hisPeople = (s: { readonly deck: readonly { readonly id: string }[]; readonly own?: unknown }): readonly string[] => ((own) => (own?.people === "cards" ? s.deck.flatMap((c) => whoOf(c.id) ?? []) : (own?.along ?? [])))(s.own as Partial<Mine["own"]> | undefined);
+
+/** What the fight's rules hold more in such a run. */
+export const joinRules = (rules: Rules): Rules => ({ ...rules, people: 1, seats: TUNE.seats, certain: TUNE.certain });
+type Ruled = { readonly rules: Rules };
+/** How many seats somebody takes; in a run without people as cards everybody one. */
+export const seatsOf = (f: Ruled, who: string): number => (f.rules["people"] === undefined ? 1 : TUNE.takes[PEOPLE[who]!.rung]);
+
+/** The page after a fight: one of those who signed goes onto his list, or nobody. */
+export type JoinsAsk = { readonly ask: "joins"; readonly from: readonly string[] };
+export type JoinsAct = { readonly do: "join"; readonly who: string };
+export const JOINS_PAGE: PageRules<JoinsAsk, Mine> = {
+  legal: (_book, _s, { from }) => [...from.map((who) => ({ key: `join:${who}`, do: "join" as const, who })), { key: "done", do: "done" as const }],
+  act(w, a) {
+    if (a.do === "join") w.addCard(cardOfWho(a.who), 0, false);
+    w.s.asks.shift();
+  },
+};

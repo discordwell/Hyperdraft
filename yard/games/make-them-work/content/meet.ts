@@ -4,6 +4,7 @@
 import type { Doing, Look, Sold, Use } from "../../../packages/run/src/index.ts";
 import { pick, some, verb, whole } from "../../../packages/run/src/index.ts";
 import { canCome } from "../fight/door.ts";
+import { hisPeople, whoOf } from "../fight/joins.ts";
 import { PEOPLE, inSentence } from "../fight/people.ts";
 import { findAny } from "./gear.ts";
 import type { Mine } from "./index.ts";
@@ -33,7 +34,6 @@ type N = { readonly n: number };
 type Uses = readonly Use[];
 const RUNGS: Readonly<Record<Sold, string>> = { common: "a White collar card", uncommon: "an Executive card", rare: "an Owner card" };
 const VALUE: Readonly<Record<Sold, number>> = { common: 7, uncommon: 12, rare: 20 };
-const along = (look: Look): readonly string[] => (look.own as Mine["own"] | undefined)?.along ?? [];
 
 export const MEET_VERBS = {
   chance: verb<{ readonly of: number; readonly win: Uses; readonly lose: Uses }, MeetHands>({
@@ -47,7 +47,7 @@ export const MEET_VERBS = {
   any: verb<{ readonly rarity: Sold }, MeetHands>({ run: (c, p) => c.any(p.rarity), words: (p) => `Get ${RUNGS[p.rarity]}, drawn by lot`, worth: (p) => VALUE[p.rarity] }),
   better: verb<N, MeetHands>({ run: (c, p) => c.better(p.n), can: (look, _p, t) => look.deck.some((c) => t.more(c.id, c.level)), words: (p) => `${p.n === 2 ? "Two" : p.n} lines of your list, drawn by lot, get better`, worth: (p) => 5 * p.n }),
   signs: verb<{ readonly who: string }, MeetHands>({ run: (c, p) => c.signs(p.who), words: (p) => `${inSentence(p.who)} signs and can come along`, worth: (p) => (PEOPLE[p.who]?.rung === "white" ? 8 : 14) }),
-  quits: verb<{ readonly who: string }, MeetHands>({ run: (c, p) => c.quits(p.who), can: (look, p) => along(look).includes(p.who), words: (p) => `${inSentence(p.who)} goes home`, worth: () => -9 }),
+  quits: verb<{ readonly who: string }, MeetHands>({ run: (c, p) => c.quits(p.who), can: (look, p) => hisPeople(look).includes(p.who), words: (p) => `${inSentence(p.who)} goes home`, worth: () => -9 }),
   strip: verb<{ readonly id: string }, MeetHands>({ run: (c, p) => c.strip(p.id), can: (look, p) => look.artifacts.includes(p.id), words: (p, t) => `Lose the ${t.name(p.id)}`, worth: () => -6, needs: (p) => [{ part: "artifacts", id: p.id }] }),
   owed: verb<N & { readonly by: string }, MeetHands>({ run: (c, p) => c.later({ by: p.by, n: p.n }), words: (p) => `Get $${p.n} once the boss of this city has signed`, worth: (p) => p.n * 0.2, needs: () => [{ part: "gold" }] }),
   fee: verb<N & { readonly by: string; readonly fights: number }, MeetHands>({ run: (c, p) => c.later({ by: p.by, n: -p.n, left: p.fights }), words: (p) => `Pay $${p.n} after each of your next ${p.fights} fights`, worth: (p) => -p.n * p.fights * 0.25, needs: () => [{ part: "gold" }] }),
@@ -77,9 +77,13 @@ export const meetHands = (w: Doing<Mine>): MeetHands => ({
   },
   signs(who) {
     w.s.own.signed.push(who);
-    if (canCome(who)) w.ask({ ask: "chairs", from: [who], came: null });
+    if (canCome(who)) w.ask(w.s.own.people === "cards" ? { ask: "joins", from: [who] } : { ask: "chairs", from: [who], came: null });
   },
-  quits: (who) => void (w.s.own.along = w.s.own.along.toSpliced(w.s.own.along.indexOf(who), 1)),
+  quits(who) {
+    const card = w.s.deck.find((c) => whoOf(c.id) === who);
+    if (card !== undefined) w.part(card);
+    else w.s.own.along = w.s.own.along.toSpliced(w.s.own.along.indexOf(who), 1);
+  },
   strip: (id) => void (w.s.artifacts = w.s.artifacts.filter((x) => x.id !== id)),
   later: (what) => void w.s.own.later.push(what),
   purse: (from, to) => w.earn(whole(w.die("encounter"), from, to)),

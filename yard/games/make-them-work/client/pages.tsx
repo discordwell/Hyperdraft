@@ -28,6 +28,7 @@ import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
 import { GEAR, slotOf, wornOf } from "../content/gear.ts";
 import { ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, LATER, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, ROAMS, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, mowsNow, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
+import { hisPeople } from "../fight/joins.ts";
 import { CARDS } from "../fight/cards.ts";
 import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho, worksOf } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
@@ -398,7 +399,7 @@ export function SeamPage(props: Props) {
   const owner = GROUPS[props.model.obs?.chart.boss ?? ""]?.foes[0] ?? "";
   return (
     <div data-region="seam">
-      <Told w={w} h={h} top={barOf(phone)} right={<Way at="on" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} along={props.model.obs?.own.along ?? []} speaks={owner} part={phone ? LOW_BUS : undefined} />}>
+      <Told w={w} h={h} top={barOf(phone)} right={<Way at="on" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} along={props.model.obs === null ? [] : hisPeople(props.model.obs).slice(0, 3)} speaks={owner} part={phone ? LOW_BUS : undefined} />}>
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 17 : "var(--fs-xl)", lineHeight: 1.1 }}>{WAY.seam} to {DAYS[props.model.obs?.act ?? 1]}</h1>
         <p style={{ margin: 0 }}>{PEOPLE[owner]?.name}: "{MENTORS[(props.model.obs?.act ?? 1) - 1]}"{him.slippers === true && <><br />{FIRST_RIDE[him.gear.feet === undefined ? "slippers" : "shoes"]}</>}{RIDES[props.model.obs?.act ?? 0] !== undefined && <><br />{RIDES[props.model.obs!.act]}</>}</p>
         {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 16 : "var(--fs-lg)" }}><Glyph name="health" size={phone ? 18 : 24} />The ride gives you {page.mends} patience back</span>}
@@ -423,7 +424,7 @@ export function EndPage(props: Props) {
   const top = GROUPS[m.obs.chart.boss]?.foes[0] ?? "", mows = page.won ? [top, ...m.obs.own.signed.toReversed().filter((who) => who !== top)] : [];
   const wide = w - TOLD[form];
   // From the last city to his own bed there is one more ride (letter 714, 2026-12-27). Who drives has signed, and is no owner.
-  const { drives, says } = homeRide([...new Set(m.obs.own.signed)].filter((who) => PEOPLE[who]?.rung !== "owner" && !m.obs!.own.along.includes(who)), turnOf(m.obs));
+  const { drives, says } = homeRide([...new Set(m.obs.own.signed)].filter((who) => PEOPLE[who]?.rung !== "owner" && !hisPeople(m.obs!).includes(who)), turnOf(m.obs));
   // Two pages first, each its picture and what is said of it: that ride, and the first morning's page once more, where nothing has moved but who lies there and who mows.
   const steps = page.won ? [...(drives === undefined ? [] : ["ride"]), "saturday"] : [], step = steps[on];
   if (step !== undefined)

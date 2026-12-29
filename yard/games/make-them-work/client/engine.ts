@@ -7,11 +7,12 @@ import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { Act, FightAct, Observation, RunEvent, RunState } from "../../../packages/run/src/index.ts";
 import { SCHEMA, carried, printOf, undoSpan } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
-import { book, game } from "../content/index.ts";
+import { book, game, withPeople } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { GROUP_NAMES, RESTS, STOPS, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
 import { door } from "../fight/door.ts";
+import { VARIANT } from "../fight/joins.ts";
 import { GREAT, greatTurn } from "../fight/great.ts";
 import { BUILDINGS, PEOPLE } from "../fight/people.ts";
 
@@ -100,6 +101,8 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
       return `${PEOPLE[a.who]?.name ?? a.who} comes along, on chair ${a.at + 1}`;
     case "move":
       return `${PEOPLE[o.own.along[a.from] ?? ""]?.name ?? ""} to chair ${a.to + 1}`;
+    case "join":
+      return `${PEOPLE[a.who]?.name ?? a.who} goes on your list`;
     case "home":
       return `${PEOPLE[o.own.along[a.from] ?? ""]?.name ?? ""} goes home`;
     case "done":
@@ -145,15 +148,16 @@ const met = (p: Shape["profile"], s: RunState<Mine>): readonly string[] => [...p
 
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
-  contentHash: (variant) => (variant === null ? CONTENT : null),
+  // The trial of 29 December (fight/joins.ts) is played by the page's address, ?variant=people, and no page of the game names it.
+  contentHash: (variant) => (variant === null || variant === VARIANT ? CONTENT : null),
   // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
   migrateSave: (saved) => carried(book, run, stillThere(saved)),
-  variants: [],
+  variants: [{ name: VARIANT, title: "Your people are cards", isDefault: false }],
   starts: { [GREAT]: greatTurn },
-  variantOf: () => null,
-  newRun({ seed, difficulty }, { met }) {
-    const s = run.newRun({ seed, difficulty });
-    return { ...s, own: { ...s.own, met: met.filter((id) => EVENTS[id] !== undefined) } };
+  variantOf: (s) => (s.own.people === "cards" ? VARIANT : null),
+  newRun({ seed, difficulty, variant }, { met }) {
+    const s = run.newRun({ seed, difficulty }), now = { ...s, own: { ...s.own, met: met.filter((id) => EVENTS[id] !== undefined) } };
+    return variant === VARIANT ? withPeople(now) : now;
   },
   observe: (s) => run.observe(s),
   legal: (o) => o.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),

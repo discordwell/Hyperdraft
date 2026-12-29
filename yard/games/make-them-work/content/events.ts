@@ -5,6 +5,7 @@
 
 import type { Act, CardInDeck, Die, Doing, Look, PageRules, RunState, Use, UseOf } from "../../../packages/run/src/index.ts";
 import { lookOf, pick } from "../../../packages/run/src/index.ts";
+import { hisPeople } from "../fight/joins.ts";
 import { GROUPS, PEOPLE, amid, inSentence } from "../fight/people.ts";
 import { elsewhere, moreOf } from "./cities.ts";
 import { GEAR, owns } from "./gear.ts";
@@ -32,7 +33,7 @@ type Story = {
 const lift = (says: string, options: readonly Option[], acts?: readonly number[]): Story => ({ kind: "lift", tells: () => ({ says, options }), ...(acts === undefined ? {} : { acts }) });
 
 /** Whoever of a rung does not come along yet. */
-const others = (s: Run, rung: string): readonly string[] => Object.keys(PEOPLE).filter((id) => PEOPLE[id]!.rung === rung && PEOPLE[id]!.week > 0 && !s.own.along.includes(id));
+const others = (s: Run, rung: string): readonly string[] => Object.keys(PEOPLE).filter((id) => PEOPLE[id]!.rung === rung && PEOPLE[id]!.week > 0 && !hisPeople(s).includes(id));
 const notHis = (s: Run): readonly string[] => Object.keys(GEAR).filter((id) => !owns(s, id));
 /** An office of this city that is on none of its streets, before one that is. */
 const officeOf = (s: Run, d: Die): string => {
@@ -148,8 +149,8 @@ export const EVENTS: Readonly<Record<string, Story>> = {
   },
   better: {
     kind: "ride",
-    when: (s) => s.own.along.some((who) => PEOPLE[who]!.rung !== "owner"),
-    draws: (s, d) => ({ who: pick(d, s.own.along.filter((x) => PEOPLE[x]!.rung !== "owner")), other: pick(d, others(s, "executive")) }),
+    when: (s) => hisPeople(s).some((who) => PEOPLE[who]!.rung !== "owner"),
+    draws: (s, d) => ({ who: pick(d, hisPeople(s).filter((x) => PEOPLE[x]!.rung !== "owner")), other: pick(d, others(s, "executive")) }),
     tells: ({ who = "", other = "" }) => ({
       says: `${inSentence(who)} is on the phone. Somebody has made a better offer.`,
       options: [
