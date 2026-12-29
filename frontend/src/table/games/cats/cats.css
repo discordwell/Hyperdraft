@@ -39,6 +39,7 @@
 .cats-thing[data-waits] > * { opacity: 0; }
 .cats-thing[data-where=hand] { border-radius: 0; cursor: grab; }
 .cats-thing[data-up] .cats-act { transform: translateY(-9%) translateY(calc(-14px * var(--k))) scale(1.13); transition: transform .2s cubic-bezier(.3, 1.9, .5, 1); }
+.cats[data-phone] .cats-thing[data-up] .cats-act { transform: translateY(-30px) scale(1.08); } /* clear of the numbers beside it */
 /* the one that is up looks about it, and those beside it make room and lean away to see */
 .cats-thing[data-up] .cats-tail { animation: cats-tail .9s ease-in-out; }
 .cats-thing[data-up] .cats-nod { animation: cats-looks .5s ease-out; }
@@ -251,6 +252,23 @@
 .cats-rival:not([data-beats])::before { box-shadow: 0 0 0 calc(var(--r) * .04) var(--t-good); }
 .cats-under > .cats-at { animation: cats-under .56s cubic-bezier(.3, .3, .5, 1); }
 
+/* the lamp of a house: it goes on with the last round */
+.cats-lamp { position: absolute; width: 0; height: 0; pointer-events: none; }
+.cats-home[data-phone] .cats-lamp[data-who=you] { display: none; } /* the names of the decks lie there at the door */
+.cats-lamp > svg { position: absolute; left: calc(var(--u) * -60); top: calc(var(--u) * -10); overflow: visible; filter: drop-shadow(0 calc(var(--u) * 5) calc(var(--u) * 5) rgb(20 10 40 / .35)); transform-origin: 50% 0; }
+.cats-shade-of { fill: #b8405f; }
+.cats-lamp[data-who=foe] .cats-shade-of { fill: #3d66b5; }
+.cats-bulb { fill: #7b7290; }
+.cats-lamp > i { position: absolute; left: calc(var(--u) * -430); top: calc(var(--u) * -170); width: calc(var(--u) * 860); height: calc(var(--u) * 860); border-radius: 50%; opacity: 0; transition: opacity .12s; background: radial-gradient(closest-side at 50% 27%, rgb(255 230 160 / .74), rgb(255 196 104 / .34) 34%, rgb(255 176 94 / .13) 62%, transparent); }
+.cats-lamp[data-lit] .cats-bulb { fill: #fff3bd; }
+.cats-lamp[data-lit] > i { opacity: 1; }
+.cats-lamp[data-lit] :is(.cats-bulb) { animation: cats-bulb .46s var(--on) backwards; }
+.cats-lamp[data-lit] > i { animation: cats-lamp .46s var(--on) backwards; }
+.cats-lamp[data-lit] > svg { animation: cats-sways 1.3s var(--on) ease-in-out; }
+@keyframes cats-lamp { 0% { opacity: 0; } 12% { opacity: 1; } 24% { opacity: .15; } 44% { opacity: .2; } 56% { opacity: 1; } }
+@keyframes cats-bulb { 0% { fill: #7b7290; } 12% { fill: #fff3bd; } 24%, 44% { fill: #a89a90; } 56% { fill: #fff3bd; } }
+@keyframes cats-sways { 14% { transform: rotate(5deg); } 40% { transform: rotate(-3.5deg); } 66% { transform: rotate(2deg); } }
+
 /* ---- behind the hedge */
 .cats-ears { position: absolute; fill: #3a3350; }
 .cats-whisk { position: absolute; left: 0; top: 0; --way: 1; animation: cats-whisk .42s cubic-bezier(.4, 0, .5, 1) forwards; }
@@ -264,6 +282,8 @@
 .cats[data-phone] .cats-ears[data-dares=true] { translate: 0 -14%; }
 .cats[data-phone] .cats-ears { clip-path: inset(0 0 25%); } /* the hedge there is lower than they are high */
 .cats-ears { transition: translate .22s cubic-bezier(.3, 1.6, .5, 1); }
+.cats-ears[data-rises] { animation: cats-rises .34s var(--rises) cubic-bezier(.3, 1.6, .5, 1) backwards; }
+@keyframes cats-rises { from { transform: translateY(38%); } } /* no lower: the hedge is not much higher than they are */
 .cats-ears[data-dares=true] { translate: 0 -26%; }
 .cats-ears[data-dares=false] { translate: 0 30%; }
 .cats-ears .cats-ear-in { fill: #b9738a; }
@@ -492,11 +512,26 @@
 .cats-ending .cats-end[data-phone] .cats-end-ways > .t-end-again { flex: 1 1 auto; font-size: 19px; }
 /* What the hand still held slips under the blanket, and what one plays with is put away. */
 .cats :is(.cats-thing[data-where=hand], .cats-tools, .cats-basket) { transition: translate .3s cubic-bezier(.5, 0, .8, .5); }
-.t-table:has(.cats-end) .cats :is(.cats-thing[data-where=hand], .cats-tools) { translate: 0 150%; pointer-events: none; }
+.t-table:has(.cats-end:not([data-clears])) .cats :is(.cats-thing[data-where=hand], .cats-tools) { translate: 0 150%; pointer-events: none; }
 /* The cats on the back of your couch sit up at the end, before the sign: it goes where the head of the house and its number were (a player, 2026-12-28). */
 .cats-rule { transition: translate .3s; }
-.t-table:has(.cats-end) .cats:not([data-phone]) .cats-rule:has([data-who=you]) { translate: 0 calc(-116px * var(--k)); }
-.t-table:has(.cats-end[data-phone]) .cats-basket { translate: 0 150%; }
+.t-table:has(.cats-end:not([data-clears])) .cats:not([data-phone]) .cats-rule:has([data-who=you]) { translate: 0 calc(-116px * var(--k)); }
+.t-table:has(.cats-end[data-phone]:not([data-clears])) .cats-basket { translate: 0 150%; }
+/* at the end those in your sun sit up, and the first of them would have its number on her ears: it goes to the corner of the light */
+.cats:not([data-phone]) .cats-sign[data-who=you][data-place-sign=sunbeam] { transition: translate .3s; }
+.t-table:has(.cats-end:not([data-clears])) .cats:not([data-phone]) .cats-sign[data-who=you][data-place-sign=sunbeam] { translate: calc(-172px * var(--k)) 0; }
+/* a win of yours is painted, and hung over the shelf your head has left (Portrait.tsx) */
+.cats-portrait { position: absolute; visibility: hidden; transform: rotate(-1deg); transform-origin: 50% -12%; }
+.cats-portrait[data-there] { visibility: visible; }
+.cats-portrait > svg { position: absolute; left: 0; bottom: calc(100% + var(--rim) * .8); width: 100%; height: 16%; overflow: visible; }
+.cats-portrait > i { position: absolute; inset: calc(var(--rim) * -1.15); border-radius: calc(var(--rim) * .3); background: linear-gradient(135deg, #ffe9a8, #d9a441 30%, #f3cf74 52%, #b07a2a 78%, #e0b04f); box-shadow: 0 0 0 calc(var(--rim) * .16) #6e4a1e, 0 calc(var(--rim) * .6) calc(var(--rim) * 1.3) rgb(10 5 30 / .55); }
+.cats-portrait > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--rim) * .12); box-shadow: 0 0 0 calc(var(--rim) * .2) #7d5522, inset 0 0 20px rgb(0 0 0 / .4); }
+.cats:has(.cats-portrait[data-there]) .cats-rule:has([data-who=you]) { opacity: 0; transition: opacity .2s .5s, translate .3s; } /* it hangs where that was */
+/* "Again": the words duck under the sill, and the patch and the ways on slip off the blanket, while everybody runs (again.ts). */
+.cats-end[data-clears] h2 i { transition: translate .2s cubic-bezier(.5, 0, .9, .5), opacity .2s; transition-delay: calc(var(--at) * .5); translate: 0 60%; opacity: 0; }
+.cats-end[data-clears] .cats-end-garden p { transition: opacity .16s; opacity: 0; }
+.cats-end[data-clears] .cats-end-lap > * { transition: translate .3s cubic-bezier(.5, 0, .8, .5); translate: 0 calc(100% + 60px); pointer-events: none; }
+.t-table:has(.cats-end[data-clears]) .cats-out { transition: opacity .34s ease-out; }
 /* Somebody gave up in the middle of a trick: it is nobody's any more. */
 .cats :is(.cats-stake, .cats-does, .cats-rivals, .cats-under, .cats-next, .cats-leaves, .cats-thing[data-where=sill]) { transition: opacity .25s; }
 .t-table:has(.cats-end) .cats :is(.cats-stake, .cats-does, .cats-rivals, .cats-under, .cats-next, .cats-leaves, .cats-thing[data-where=sill]) { opacity: 0; animation: none; }
@@ -505,6 +540,7 @@
 .t-ending:not([data-again]) .cats-end-garden p { animation: cats-end-comes .3s .5s cubic-bezier(.2, 1.5, .5, 1) backwards; }
 .t-ending:not([data-again]) .cats-end-lap > * { animation: cats-end-rises .46s calc(.28s + var(--nth, 0) * .09s) cubic-bezier(.2, 1.25, .4, 1) backwards; }
 .cats-end-ways { --nth: 1; }
+@media (min-width: 701px) and (max-height: 500px) { .t-ending:not([data-again]) .cats-end[data-won=true] .cats-end-patch { --nth: 12; } } /* on a phone held sideways it lies over those who jump for joy in the sun: they come first */
 .cats-end-record { --nth: 2; }
 @keyframes cats-end-hops { 0% { transform: translateY(70%) scale(.9, 1.06); opacity: 0; animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 20% { opacity: 1; } 48% { transform: translateY(-34%) scale(.95, 1.08); animation-timing-function: cubic-bezier(.6, 0, .8, .5); } 72% { transform: scale(1.12, .84); animation-timing-function: ease-out; } 100% { transform: none; } }
 @keyframes cats-end-leans { 0% { rotate: 0deg; } 55% { rotate: 25deg; animation-timing-function: ease-out; } 78% { rotate: 13deg; } 100% { rotate: 17deg; } }

@@ -109,7 +109,7 @@ class Hearthstone(TableGame):
     way = Fires()
 
     def decks(self) -> list[Deck]:
-        return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, art=picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
+        return [Deck(cls, cls, hero.text, across=hero.across, art=picture(hero)) for cls in registry.CLASSES for hero in [CARDS[f"hero_{cls}"]]]
 
     def first_match(self) -> tuple[str, str]:
         return "Warrior", "Rogue"  # of 40 with Regular on both sides 26 are won, and in 2 one's side is swept by round 4; Paladin against Druid: in 40 of 60 (2026-12-24)
@@ -289,7 +289,7 @@ class Hearthstone(TableGame):
             (_, was), (_, now) = calm.minion(mover), g.minion(mover)
             does: Any = None
             if any(c.id == mover for s in g.sides for c in s.hand):  # also one that would have died of its blow
-                does = "back"
+                does = "back" if was is None or was.from_deck else "dies"  # one that is no card of a deck is gone
             elif now is None and not g.is_hero(mover):
                 does = "dies"
             elif was is not None and now is not None and now.hp < was.hp:
@@ -357,7 +357,7 @@ class Hearthstone(TableGame):
                 self._landed(shown, out[-1]["set"], "you" if e["at"].owner(hero) == me else "foe", thrown[i][1])
             elif what == "trap":
                 first(i)
-                show("trap", i, source=str(e["card"]), by=by, says=f"springs the trap {next(c.d.name for s in e['at'].sides[e['seat']].hearth if (c := s.card).id == e['card'])}")
+                show("trap", i, source=str(e["card"]), by=by, lasts=2.4, says=f"springs the trap {next(c.d.name for s in e['at'].sides[e['seat']].hearth if (c := s.card).id == e['card'])}")
             elif what == "copy" and e["of"] and i:
                 first(i)
                 show("copy", i, source=str(e["id"]), says=f"{name(log[i - 1]['at'], e['id'])} is now a copy of {name(e['at'], e['of'])}")

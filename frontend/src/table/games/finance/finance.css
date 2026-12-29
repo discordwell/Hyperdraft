@@ -365,7 +365,7 @@ button.fi-pin { cursor: pointer; }
 .fi-controls .t-undo { width: calc(104 * var(--u)); padding: calc(74 * var(--u)) 0 calc(4 * var(--u)); background: url(./art/spool.0.webp) 50% 0 / auto calc(70 * var(--u)) no-repeat; }
 .fi-controls .t-undo > span { display: none; }
 .fi-controls .t-undo[aria-disabled=true] { filter: grayscale(.7) brightness(.7); opacity: .8; }
-.fi-controls .t-end { width: calc(150 * var(--u)); padding: calc(110 * var(--u)) 0 calc(4 * var(--u)); background: none; }
+.fi-controls .t-end { --turns-over: none; /* it is a bell, and swings */ width: calc(150 * var(--u)); padding: calc(110 * var(--u)) 0 calc(4 * var(--u)); background: none; }
 .fi-controls[data-end=end] .t-end:not([data-quiet]) { background: url(./art/bell.0.webp) 50% 0 / auto calc(108 * var(--u)) no-repeat; }
 .fi-controls[data-end=fight] .t-end:not([data-quiet]) { background: url(./art/pin.0.webp) 50% 0 / auto calc(108 * var(--u)) no-repeat; }
 .fi-controls .t-end[data-quiet], .fi-controls:is([data-end=done], [data-end=keep], [data-end=wait]) .t-end { padding: calc(20 * var(--u)) calc(10 * var(--u)); background: var(--cream); color: var(--ink-dark); text-shadow: none; box-shadow: 0 3px 10px rgb(8 20 20 / .5); }

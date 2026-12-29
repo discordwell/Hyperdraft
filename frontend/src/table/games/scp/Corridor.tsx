@@ -156,15 +156,15 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   }, [walksOn, shot]);
   const k = act ? pace.current.k : 1, [gives] = givesTo(act);
   return (
-    <div ref={scene} className="scp-scene" data-gone={gone ? '' : undefined} data-state={state} data-phone={s.phone ? '' : undefined} data-act={act} data-door={door?.door ?? undefined} style={{ '--k': k, '--gives': `${gives * k}ms` } as CSSProperties}>
+    <div ref={scene} className="scp-scene" data-gone={gone ? '' : undefined} data-state={state} data-phone={s.phone ? '' : undefined} data-act={act} data-breaks={did?.kind === 'break' ? '' : undefined} data-door={door?.door ?? undefined} style={{ '--k': k, '--gives': `${gives * k}ms` } as CSSProperties}>
       <div className="scp-world"><div><div className="scp-stage">
-        <Doorway key={`${run.place} ${run.at} ${last}`} run={run} at={run.at} s={s} hall={hall} now={{ open: !shut || passing, half: !shut && aimed?.kind === 'close', wide: passing, take: ways.find((m) => m.kind === 'open' && m.why_not === null), falls: fallsOf(table.beats, table.coming?.beats, run.door) }}>
+        <Doorway key={`${run.place} ${run.at} ${last}`} run={run} at={run.at} s={s} hall={hall} now={{ open: !shut || passing, half: !shut && aimed?.kind === 'close', wide: passing, broken: did?.kind === 'break', take: ways.find((m) => m.kind === 'open' && m.why_not === null), falls: fallsOf(table.beats, table.coming?.beats, run.door) }}>
           {beat?.kind === 'take' && <div className="scp-flash" data-door={door?.door} />}
           {act && <Blow act={act} />}
         </Doorway>
       </div></div></div>
       <div className="scp-stage">
-        {act && <Burst key={`${run.place} ${run.at} ${act}`} act={act} k={k} style={box(doorway(s))} />}
+        {act && <Burst key={`${run.place} ${run.at} ${act}`} act={act} broken={did?.kind === 'break'} k={k} style={box(doorway(s))} />}
         <div ref={crowd} className="scp-people">{figures.map((id) => <Figure key={id} id={id} move={byCrew(id)} i={queue.indexOf(id)} />)}</div>
 
         {!last && known(door) && <p className="scp-said" data-look={run.door!}>{door.name}<span className="scp-card-n"><Uses of={door} /></span></p>}
@@ -184,7 +184,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
             })}
             {!last && (run.office ? <span className="scp-ahead-cell" data-say={SAYS.office(board[guards].hand_size)}><Back side="guards" /></span>
               : <span className="scp-ahead-cell" data-look={cell?.card ?? undefined} data-small={known(behind) ? undefined : ''}>{known(behind) ? <Painting art={behind.art} width={110} /> : <Cloth power={POWER[Math.min(5, heat)] + 0.1} folds={5} seed={2} small={60} />}</span>)}
-            {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat(heat, behind)}><Sign is="heat" /><Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat" /></span>}
+            {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat(on?.heat ?? heat, behind)}><Sign is="heat" />{on ? <span className="t-stat" data-change=""><span className="t-now">{heat}</span><span className="t-then">{on.heat}</span></span> /* the card may be opened in that move, and an empty cell foretold as 0 heat */ : <Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat" />}</span>}
             {!run.office && !!behind?.nights && <span className="scp-nights" data-say={SAYS.nights(behind.nights)}>{Array.from({ length: Math.min(behind.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </span>
           {burns[1] + money[1] > 0 && (

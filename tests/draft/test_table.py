@@ -414,3 +414,12 @@ def test_a_way_that_asks_what_pays_for_it_is_looked_at_to_its_end():
         board = GAME.board(then, me)
         assert board["foe"]["creatures"] == [], way.label
         assert (board["you"]["creatures"] == t.board["you"]["creatures"]) == (way.modes == (0,)), "with the second way one of yours goes, and nobody says which"
+
+
+# Reported by a player, 2026-12-29: "8 → 9" beside the life, and at the end −3: they had four lands and an ability open that took the life, and nothing on the page said so.
+def test_a_fight_names_what_on_their_table_can_still_change_it():
+    def told(lands: int) -> list[str]:
+        s = Scene(mine=["Vorstclaw"], theirs=["Jarad, Golgari Lich Lord", "Soul Warden", *["Swamp", "Forest"] * lands], life=8)
+        t = Table(s.their_turn("Soul Warden"))
+        return [t.board["cards"][i]["name"] for i in t.board["combat"]["result"].get("answers", [])]
+    assert told(2) == ["Jarad, Golgari Lich Lord"] and told(0) == [], "what it costs has to be there"

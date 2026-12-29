@@ -21,6 +21,8 @@
 .hs-end-bar > .t-end-again:active { background: rgb(20 0 6 / .25); }
 .hs-end-ways > button { border-radius: 4px; }
 .hs-end-ways > button:hover { background: rgb(60 20 20 / .12); }
+/* Whoever still stands in the window goes out of the light as the words come down: their numbers looked out from under the pane (2026-12-29). */
+.t-table[data-game=hearthstone] .hs-row { transition: opacity .45s; } .t-table[data-game=hearthstone]:has(.hs-end) .hs-row { opacity: 0; }
 /* The day has come in: the board stands in it. */
 .t-table[data-game=hearthstone]:has(.hs-end[data-mood=won]) .hs-dusk[data-rests] { opacity: .12; }
 /* What the glass throws on the table when the sun is behind it. */

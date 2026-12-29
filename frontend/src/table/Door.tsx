@@ -14,6 +14,7 @@ import { NOT_OPENED, useOpening } from './opening';
 import { levelFor } from './record';
 import type { Deck, GameOnTable, Level, Who } from './types';
 import { PRESS_MS } from './reading';
+import { useTold } from './told';
 import { Painting } from './kit/face';
 import { BookSign } from './kit/icons';
 import { Ways } from './Ways';
@@ -118,7 +119,7 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
       <footer className="t-door-foot">
         {goOn}
         <div className="t-door-ai">
-          <button type="button" className={`t-button ${hookUp ? 't-main' : ''}`} title="Play against Claude or another AI, on your own account" disabled={busy !== null} onClick={() => play(was.level, 'foe')}>Your own AI</button>
+          <OwnAi main={hookUp} busy={busy !== null} onPlay={() => play(was.level, 'foe')} />
           <label className="t-watch"><input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> My AI plays, I watch</label>
         </div>
         <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} road={served.road && <RoadWay game={game} decks={served.decks} you={you} busy={busy !== null} onRoad={walk} />} onLearn={DoorTop ? undefined : learn} />
@@ -127,6 +128,11 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
       {game.credit && <small className="t-credit">{game.credit}</small>}
     </main>
   );
+}
+
+function OwnAi({ main, busy, onPlay }: { main: boolean; busy: boolean; onPlay: () => void }) {
+  const { own, on, label } = useTold<HTMLButtonElement>(), says = 'Play against Claude or another AI, on your own account';
+  return <button ref={own} type="button" className={`t-button ${main ? 't-main' : ''}`} data-tells={says} aria-description={says} disabled={busy} {...on} onClick={onPlay}>{label}Your own AI</button>;
 }
 
 const RESTS_MS = 140; // a mouse on its way to a deck passes others

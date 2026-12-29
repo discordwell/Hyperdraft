@@ -22,6 +22,7 @@ import { isAside } from './aside';
 import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
 import { signOn, tappedAt, toldAt } from './kit/signs';
+import { shakes, tug, type Tug } from './kit/tug';
 import { foreseen, isShown } from './trips';
 import { NONE, TABLE, answer, can, doesOf, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takesUp, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
@@ -86,6 +87,8 @@ interface Press {
   hand: boolean;
   at: number;
   told?: boolean;
+  /** It cannot be used, and comes along as far as it goes. */
+  tug?: Tug | null;
   /** It began on a button that lies on the thing, which has the press; pulled, it is the thing that comes along (a Trader taken by its belly, just over its
    * places for Debt, borrowed on the way to their banner and did not attack: Finance on a phone, 2026-12-28). */
   button?: boolean;
@@ -182,6 +185,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const touchedOn = useRef<Element | null>(null);
   /** The button a press began on is no longer meant, also when it ends there again. */
   const strayed = useRef(false);
+  /** The press closed a description by its shade: what lay dark under it is not pressed (it ended a turn; Nine Fires on a phone, 2026-12-29). */
+  const shaded = useRef(false);
   const pressedAt = useRef<{ x: number; y: number; at?: number; word?: string }>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect } | null>(null);
@@ -234,8 +239,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setMade(null);
   }, []);
   /** Put it back; not once it has been played. */
+  const [putBack, setPutBack] = useState(0);
   const drop = useCallback(() => {
-    if (!underWay.current) clear();
+    if (underWay.current) return;
+    if (live.current.hold) setPutBack((n) => n + 1);
+    clear();
   }, [clear]);
 
   // A new board puts down whatever was held, in the same frame.
@@ -871,8 +879,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (!idle) drop();
       const why = no?.why ?? (id === null ? null : refusalOf(s.moves, id, game.refusal));
       const told = touch && idle && !why && !(id !== null && isCard(id)) && mount ? tappedAt(mount, x, y, isCard) : null; // what lies there under something else, and a sign: as a finger that rests there is told
-      if (why) note(why, no?.spot ?? thing(id!));
-      else if (told) setLooking(lookOf(told, true));
+      if (why) {
+        if (idle && !no && id !== null) shakes(id, el(thing(id)));
+        note(why, no?.spot ?? thing(id!));
+      } else if (told) setLooking(lookOf(told, true));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
   }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, isCard, spotAt, onself, athome, refusedUnder, nowhere, sole, unseen, el, game, mount]);
@@ -964,10 +974,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
     const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined };
       strayed.current = false;
+      shaded.current = !!(e.target as Element).closest?.('.t-read-shade');
       touchedOn.current = e.pointerType !== 'mouse' && dataset(e.target as Element, 'thing') !== null ? e.target as Element : null;
     };
     const clicking = (e: MouseEvent) => {
-      if (strayed.current && e.detail > 0) {
+      if ((strayed.current || shaded.current) && e.detail > 0) {
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -1060,10 +1071,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
           if (asks === 'next') give(thing(press.id));
           return;
         }
+        press.tug?.to(dx, dy);
         if (press.told || !s.table.yours) return; // known only once the last move is back
         const why = !s.hold ? refusalOf(s.moves, press.id, game.refusal) : !s.sent && mustWait(s, press.id) ? BESIDE : null;
         if (!why) return;
         press.told = true;
+        if (!s.hold) {
+          press.tug = tug(press.id, el(thing(press.id)));
+          press.tug?.to(dx, dy);
+        }
         note(why, thing(press.id));
       }
     };
@@ -1103,6 +1119,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const was = pressed.current;
       pressed.current = null;
       acting.current = null;
+      was?.tug?.lets();
       if (e.pointerType !== 'mouse') setRaised(null);
       const s = live.current;
       if (s.by === 'drag' && s.hold && !s.sent) {
@@ -1162,6 +1179,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const cancel = (e: PointerEvent) => {
       if (another(e)) return;
       clearTimeout(timer);
+      pressed.current?.tug?.lets();
       pressed.current = null;
       acting.current = null;
       setRaised(null);
@@ -1274,13 +1292,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** Whether a press on it takes it along with what is held (`game.together`). */
   const along = useCallback((id: string) => !!hold?.source && !hold.picked.length && !!game.together?.(id, hold.source, moves, board).some((m) => m.source === hold.source), [game, hold, moves, board]);
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, fatal: fatal?.move.id ?? null, pointer, pressedAt, landed,
+    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, putBack, fatal: fatal?.move.id ?? null, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : along(id) ? 'use' : null)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || ledBy(spot, asked.spots, hold, board) !== null || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, fatal, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
+  }), [putBack, game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, fatal, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
 
   return (
     <Here.Provider value={value}>

@@ -310,7 +310,7 @@ export function Inspect() {
     <>
       {pinned && <div className="t-shade t-read-shade" onPointerDown={() => look(null)} data-clear={pointer.current.touch ? undefined : ''} />}
       {shown && (
-        <div ref={box} key={`${id} ${up}`} className="t-read" data-way={way} data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
+        <div ref={box} key={`${id} ${up}`} className="t-read" data-way={way} data-of={id} data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
           {up && <div className="t-read-face" onClick={pinned ? (e) => { touch(signNear(e.currentTarget, e.clientX, e.clientY)); setAsked([]); } : undefined}><Face id={id} card={card} size="large" /></div>}
           {close && <div className="t-read-close">{close}</div>}
           {hasWords(told) && <Strip told={{ ...told, again: notes?.at === thing(id) && notes.words === told.why ? notes.n : undefined }} draw={(text) => <Words text={text} terms={unsaid} name={card.name} draw={game.signs} onTerm={pinned ? ask : undefined} />} />}

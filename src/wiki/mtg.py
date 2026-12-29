@@ -126,7 +126,7 @@ MANUAL = (
         ("Can a creature that attacked block on their next turn?", "No, it is still tapped, unless it has vigilance. It stands up when its owner’s next turn begins.",
          "why cant he block he only attacked last turn", "my creature attacked and now it cannot block"),
         ("Can a creature that just came block?", "Yes."),
-        ("Do I see how it will end?", "Yes: what comes unwoven falls, and both lives after it stand there before you agree. A card they play in answer can "
+        ("Do I see how it will end?", "Yes: who will die has a skull and its threads come apart, and both lives after it stand there before you agree. A card they play in answer can "
          "still change it."),
         *magic_asks.FIGHT,
     ), "test_the_fight_as_the_wiki_tells_it"),

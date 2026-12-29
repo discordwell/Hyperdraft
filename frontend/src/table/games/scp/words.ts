@@ -99,7 +99,7 @@ export function sayWay({ kind, label, why_not }: Move, office: boolean, hand = I
   switch (kind) {
     case 'break': return `${label.replace(/ breaks it:.*$/, '')} breaks the door for ${n || 'no'} money, and you walk on.`;
     case 'way': return `${label}.`;
-    case 'take': return `${label}. ${/\bburns?$/.test(label) && (n ?? 0) > hand ? `You have ${hand}, so you lose the match.` : 'The door stays closed behind you.'}${then ? ` What lies behind it can burn ${then} of your cards then.` : ''}`;
+    case 'take': return `${label}. ${/\bburns?$/.test(label) && (n ?? 0) > hand ? `You have ${hand}, so you lose the match.` : 'The door stays closed behind you.'}${then ? ` What is behind it can burn ${then} of your cards then.` : ''}`;
     case 'back': return 'The break-in ends here.';
     case 'open': return office ? 'One of their cards, at random. A monster is stolen, anything else stays.' : 'The curtain opens. A monster is stolen, a lie burns your cards.';
     case 'close': return `It stays closed from now on. You pay ${n || 'nothing'}.`;
@@ -109,7 +109,7 @@ export function sayWay({ kind, label, why_not }: Move, office: boolean, hand = I
 }
 
 /** What the guards give The Press Conference: the card in the cell is told, or money is paid. */
-export const sayAnswer = ({ label, placement }: Move): string => (placement ? `${label}. They will know what lies there.` : `${label}. They do not see the card.`);
+export const sayAnswer = ({ label, placement }: Move): string => (placement ? `${label}. They will know what is there.` : `${label}. They do not see the card.`);
 
 /** A card you do not know: what it can be is all there is to say. */
 const unknown = (card: Card, { lies, lie_burns, lies_by }: Partial<Cell> = {}, theft = 0): About => (card.laid ? { line: 'Behind the curtain', text: `A monster to steal, or a lie that burns ${span(spanOf(lies, 'burns', lie_burns))} of your cards.${blame(lies_by)}${theft ? ` Stealing a monster can burn ${theft}.` : ''}` }
@@ -125,6 +125,7 @@ export function aboutCard(card: Card, id?: string, board?: Scp): About {
   if (cell && card.kind !== 'monster') return { text: [SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by), card.kind === 'trap' && toReader(card)!.replace(/^A lie\. /, '')].filter(Boolean).join(' '), line: what, wiki }; // nothing else it can do counts there
   const lines: string[] = [];
   if (card.kind === 'monster') lines.push(`Worth ${card.worth}. With ${card.need} heat the guards can lock it up, but not in the turn it was laid.`);
+  if (card.gets && card.gets.some((n) => n !== card.worth)) lines.push(`Now it counts ${card.gets[0]} for the guards and ${card.gets[1]} for the thieves.`);
   if (card.door) {
     lines.push(card.shut ? `Closed. Strength ${card.strength}.` : `Strength ${card.strength}. ${closing(card)}`);
     if (card.bite) lines.push(card.door === 'shot' ? `Walking on burns ${card.bite}.` : `Walking on puts ${card.bite} heat behind it.`);
