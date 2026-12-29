@@ -49,19 +49,20 @@ def one(path_: str) -> str:
     guest, decks = match.guest, dict(zip(match.seats, setup.decks))
     winner = guest if kept["over"]["won"] else next(s for s in match.seats if s != guest)
     other = next(s for s in match.seats if s != winner)
-    rows = []
-    for n, (turn, whose, game) in enumerate(turns(match, kept["log"])):
+    rows, still = [], True
+    for n, (turn, whose, game) in reversed(list(enumerate(turns(match, kept["log"])))):  # from the end: whole matches are asked only back to the last turn that was open
         seed = seed_for(setup.seed, f"stood:{n}", 0)
         judge = 50 * mean(rules.try_line(game, winner, (), seed + i) + 1 - rules.try_line(game, other, (), seed + i) for i in range(DEALS))
-        whole = 100 * mean(measure.to_the_end(rules, game, winner, (), decks, seed + 1_000_000 + i) for i in range(DEALS))
-        rows.append({"turn": turn, "whose": whose, "judge": round(judge, 1), "whole": round(whole, 1)})
-    school.write(path.with_name(f"{path.stem}.stood.json"), json.dumps(rows))
+        whole = 100 * mean(measure.to_the_end(rules, game, winner, (), decks, seed + 1_000_000 + i) for i in range(DEALS)) if still else None
+        still = still and whole >= SURE
+        rows.append({"turn": turn, "whose": whose, "judge": round(judge, 1), "whole": whole})
+    school.write(path.with_name(f"{path.stem}.stood.json"), json.dumps(rows[::-1]))
     return path_
 
 
 def over_after(rows: list[dict[str, Any]], ruler: str) -> int:
     """How many turns had been played when it was decided."""
-    return max((i + 1 for i, r in enumerate(rows) if r[ruler] < SURE), default=0)
+    return max((i + 1 for i, r in enumerate(rows) if r[ruler] is not None and r[ruler] < SURE), default=0)
 
 
 def main() -> None:
