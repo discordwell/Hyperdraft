@@ -205,6 +205,9 @@ class Cats(TableGame):
                                "text": _still(h, unknown, held), "number": held}
         for key, (name, text) in (("stake", _stake(h, me)), ("basket", _basket(h, me)), ("clock", _clock(h)), ("lamp", _lamp(h, me))):
             cards[key] = {"name": name, "kind": "sign", "key": key, "text": text}
+        if covered(h, me):
+            cards["blanket"] = {"name": "Somebody under a blanket", "kind": "sign", "key": "blanket",
+                                "text": "A Sneaky cat leads unseen. Nobody knows who it is until you have answered: it is one of the faces beside it."}
         trick = self._trick(h, me, show)
         if trick and trick["blanket"] and trick["lead"] and "answer" not in trick and not covered(h, 1 - h.leader):
             cards[trick["lead"]]["breed_text"] = "Leads under a blanket, but " + ("they saw it in your hand, so they know it." if h.leader == me else "you saw it in their hand, so you know it.")
