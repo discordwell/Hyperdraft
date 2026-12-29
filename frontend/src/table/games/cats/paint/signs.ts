@@ -234,7 +234,7 @@ export function clock(g: Brush, x: number, y: number, r: number, round: number, 
   g.restore();
 }
 /** `half`: only what stands behind whoever sits in it, or only what stands before them. */
-export function basket(g: Brush, x: number, y: number, w: number, full: boolean, half?: 'back' | 'front') {
+export function basket(g: Brush, x: number, y: number, w: number, full: boolean, half?: 'back' | 'front', tag = true) {
   const k = w / 170;
   g.save();
   g.translate(x, y);
@@ -317,7 +317,7 @@ export function basket(g: Brush, x: number, y: number, w: number, full: boolean,
   g.ellipse(0, -61, 81, 20, 0, 0.02, Math.PI - 0.02);
   g.stroke();
   g.setLineDash([]);
-  if (half) { // its name hangs before it
+  if (half || !tag) { // its name hangs before it; and without a number a white tag says nothing (a player, 2026-12-29)
     g.restore();
     return;
   }
@@ -582,13 +582,13 @@ export function patch(g: Brush, kind: Kind, leads = 0) {
   g.restore();
 }
 
-export type Sign = Kind | 'couch' | 'sunbeam' | 'bowl' | 'sick' | 'yarn' | 'yarn-off' | 'clock' | 'clock-off' | 'basket' | 'basket-empty' | 'basket-back' | 'basket-front' | 'blanket' | 'drape' | 'dust';
+export type Sign = Kind | 'couch' | 'sunbeam' | 'bowl' | 'sick' | 'yarn' | 'yarn-off' | 'clock' | 'clock-off' | 'basket' | 'basket-rest' | 'basket-empty' | 'basket-back' | 'basket-front' | 'blanket' | 'drape' | 'dust';
 
 /** The box of each, in units of its own: x, y, width, height round the origin the painter goes by. */
 export const SIGN_BOX: Record<Sign, [number, number, number, number]> = {
   couch: [-60, -62, 120, 72], sunbeam: [-54, -54, 108, 108], bowl: [-60, -74, 120, 92], sick: [-60, -74, 120, 92],
   yarn: [-50, -50, 100, 100], 'yarn-off': [-50, -50, 100, 100], clock: [-56, -68, 112, 124], 'clock-off': [-56, -68, 112, 124],
-  basket: [-88, -112, 176, 130], 'basket-empty': [-88, -112, 176, 130], 'basket-back': [-88, -112, 176, 130], 'basket-front': [-88, -112, 176, 130], blanket: [-60, -114, 138, 130], drape: [-60, -52, 122, 66], dust: [-108, -104, 216, 208],
+  basket: [-88, -112, 176, 130], 'basket-rest': [-88, -112, 176, 130], 'basket-empty': [-88, -112, 176, 130], 'basket-back': [-88, -112, 176, 130], 'basket-front': [-88, -112, 176, 130], blanket: [-60, -114, 138, 130], drape: [-60, -52, 122, 66], dust: [-108, -104, 216, 208],
   sleek: [-50, -50, 100, 100], fluffy: [-50, -50, 100, 100], scrappy: [-50, -50, 100, 100], sneaky: [-50, -50, 100, 100],
 };
 
@@ -602,7 +602,7 @@ export function paintSign(name: Sign, px: number, n = 0): Sheet {
   else if (name === 'bowl' || name === 'sick') bowl(g, -2, 8, 104, name === 'sick' ? 1.3 : 0.75, name === 'sick');
   else if (name.startsWith('yarn')) yarn(g, 0, 0, 42, name === 'yarn');
   else if (name.startsWith('clock')) clock(g, 0, 0, 44, n, name === 'clock');
-  else if (name.startsWith('basket')) basket(g, 0, 0, 170, name === 'basket', name === 'basket-back' ? 'back' : name === 'basket-front' ? 'front' : undefined);
+  else if (name.startsWith('basket')) basket(g, 0, 0, 170, name === 'basket' || name === 'basket-rest', name === 'basket-back' ? 'back' : name === 'basket-front' ? 'front' : undefined, name === 'basket');
   else if (name === 'blanket') blanket(g, 0, 0, 1);
   else if (name === 'drape') drape(g, 0, 0, 1);
   else if (name === 'dust') dust(g, 0, 0, 100);

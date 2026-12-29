@@ -17,6 +17,8 @@ const known = (): string[] => read<string[]>(KNOWN, []);
 const taught = (page: Pick<Page, 'id' | 'run'> | null | undefined): boolean => { const at = lessonAt('yugioh'); return !!page && !!at && (at === page.id || at === page.run); };
 /** The coin has gone by then. */
 const COIN_LIES = 640, GOES = 260;
+/** So long after they have gone down "Begin" still stands there: who presses it twice has not ended a turn. */
+const STANDS = 800;
 const PRESSES = ['pointerdown', 'keydown'] as const;
 
 /** Where they are held up: over your own half, which is empty, and clear of the big button; on a phone one under the other, over your line. */
@@ -29,25 +31,35 @@ export function heldUp({ phone, short, s, W, H, hand, controls }: Court, n: numb
 
 const arts = () => new Map([...document.querySelectorAll<HTMLElement>('.yg-hand .t-hand-card')].map((el) => [el.dataset.thing, el.querySelector('.yg-face')!.getBoundingClientRect()]));
 
-/** Whether they are held up now; `told`: the coin has said who begins. */
-export function useFirstHand(): { up: boolean; told: () => void } {
-  const { board, table, hold } = usePlay<DuelBoard>(), [up, setUp] = useState(false), from = useRef<ReturnType<typeof arts> | null>(null), timer = useRef<ReturnType<typeof setTimeout>>();
+/** Where the first hand is: it is dealt and the coin is in the air, it is held up, it has just gone down, or it lies in its place and the match goes on. */
+export type Reading = 'comes' | 'up' | 'down' | 'lies';
+
+/** `told`: the coin has said who begins. */
+export function useFirstHand(): { is: Reading; up: boolean; told: () => void } {
+  const { board, table, hold } = usePlay<DuelBoard>(), from = useRef<ReturnType<typeof arts> | null>(null), timer = useRef<ReturnType<typeof setTimeout>>();
   const begins = board.turn === 1 && table.step?.n === 0 && !table.coming && !table.lookingBack && !table.page?.watch && !table.over && !hold && !taught(table.page), now = useRef(begins);
-  now.current = begins;
-  const goes = useCallback((to: boolean) => {
+  const [is, setIs] = useState<Reading>(begins && typeof document !== 'undefined' && typeof document.body.animate === 'function' ? 'comes' : 'lies'), up = is === 'up', stage = useRef(is);
+  [now.current, stage.current] = [begins, is];
+  const goes = useCallback((to: Reading) => {
     from.current = arts();
-    if (to) say('lift');
-    setUp(to);
+    if (to === 'up') say('lift');
+    setIs(to);
   }, []);
-  const told = useCallback(() => { timer.current = setTimeout(() => { if (now.current) goes(true); }, still() ? 0 : COIN_LIES); }, [goes]);
+  const told = useCallback(() => { timer.current = setTimeout(() => { if (stage.current === 'comes') goes(now.current ? 'up' : 'lies'); }, still() ? 0 : COIN_LIES); }, [goes]);
   useEffect(() => () => clearTimeout(timer.current), []);
-  useLayoutEffect(() => { if (up && !begins) goes(false); }, [up, begins, goes]);
+  // A card is up, or they have begun: what stands in the corner now is the card's, or theirs.
+  useLayoutEffect(() => { if (is !== 'lies' && !begins) goes('lies'); }, [is, begins, goes]);
+  useEffect(() => {
+    if (is !== 'down') return;
+    const over = setTimeout(setIs, STANDS, 'lies');
+    return () => clearTimeout(over);
+  }, [is]);
   useEffect(() => {
     if (!up) return;
     const names = board.you.hand.map((id) => board.cards[id].name);
     const beside = (e: Event) => {
       if (e instanceof KeyboardEvent ? /^(Tab|Shift|Control|Alt|Meta)$/.test(e.key) : (e.target as Element).closest?.('.yg-hand .t-hand-card')) return; // a card that is taken up ends it by itself
-      goes(false);
+      goes('down');
       // It lets them begin, and does not hurry what they begin with: a finger's click comes only now, to "Next" in the place of "Begin".
       const stop = (click: Event) => { if ((click.target as Element).closest?.('[data-next]')) click.stopPropagation(); };
       window.addEventListener('click', stop, { capture: true, once: true });
@@ -71,7 +83,7 @@ export function useFirstHand(): { up: boolean; told: () => void } {
       el.animate([{ translate: `${a.left - x - k * (b.left - x)}px ${a.top - y - k * (b.top - y)}px`, scale: String(k) }, { translate: '0 0', scale: '1' }], { duration: GOES, easing: 'cubic-bezier(.2, .8, .25, 1)' });
     });
   }, [up]);
-  return { up, told };
+  return { is, up, told };
 }
 
 /** Whether they wait with their first turn until the hand has been read: a card of it has not been in one before. */
@@ -87,5 +99,6 @@ export function Says({ id }: { id: string }) {
   return <span className="yg-says-it" data-tone={it.kind}><b>{it.name.replace(/ - .*/, '')}</b><small>{about.line?.split('\n').map((line, i) => <i key={i}>{line}</i>)}</small>{about.text && <span>{about.text}</span>}</span>;
 }
 
-/** Where they begin, in the place of the big button: a press on it, as any press beside the cards. */
-export const Begin = () => <div className="t-controls yg-controls"><button type="button" className="t-button t-end yg-first-go">Begin</button></div>;
+/** In the place of the big button until the hand lies there, whoever begins: a press on it is any press beside the cards, and lays them down. "End turn" stood there where one began
+ *  oneself, and one press threw the first turn away (29 December 2026). */
+export const Begin = ({ is }: { is: Reading }) => <div className="t-controls yg-controls" data-down={is === 'down' ? '' : undefined}><button type="button" className="t-button t-end yg-first-go">Begin</button></div>;

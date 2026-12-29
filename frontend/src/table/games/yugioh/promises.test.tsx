@@ -14,6 +14,7 @@ import { beat } from './beat';
 import { HandCard, isDull } from './Board';
 import { useLoss, Warned } from './Fight';
 import { isNews, Says, useFirstHand } from './FirstHand';
+import { Life } from './Sides';
 import yugioh from './index';
 import { courtOf, spanOf, type Court } from './layout';
 import { EMPTY, duel, pick, step } from './scene.fixture';
@@ -141,6 +142,7 @@ describe('the first hand', () => {
   const says = () => document.querySelector('.yg-says-it')?.textContent ?? null, later = (ms = 900) => act(() => new Promise<void>((done) => { setTimeout(done, ms); }));
 
   it('says in words what each card of it does once the coin lies there, and goes with a press beside it or with a card taken up', async () => {
+    document.body.animate = (() => ({})) as unknown as typeof document.body.animate; // where nothing can move there is no coin either
     const { unmount } = render(sits());
     expect(says()).toBeNull();
     await later();
@@ -155,6 +157,7 @@ describe('the first hand', () => {
     expect(says()).not.toBeNull();
     other.rerender(sits({ hold: { source: 'm', picked: [] } }));
     expect(says()).toBeNull();
+    Reflect.deleteProperty(document.body, 'animate');
   });
 
   it('is waited for where they begin and a card of it is new to you, and only there', () => {
@@ -164,6 +167,16 @@ describe('the first hand', () => {
     localStorage.setItem('hyperdraft:yugioh:hands', '["Mirror Force"]');
     expect(isNews(board, page)).toBe(false);
   });
+});
+
+// 29, "Your turn 2 cost you the most": pressed, a green +3400 came down on the life, with the bell of a healing, and -1500 on the way back.
+it('a life that is another one because the page goes to another turn has neither healed nor been hurt', () => {
+  const at = (life: number, n: number) => inside(courtOf(1728, 894), <Life side="you" />, { board: duel({}, { life }), table: { step: { n }, steps: [], beats: [], beat: null, coming: null }, preview: null, aimed: null, notes: null, keys: () => [], loss: null });
+  const { container, rerender } = render(at(0, 60)), says = () => container.querySelector('.yg-taken')?.textContent ?? null;
+  rerender(at(3400, 22));
+  expect(says()).toBeNull();
+  rerender(at(1900, 23));
+  expect(says()).toBe('-1500');
 });
 
 // 29: an attack that loses the match was held back under a small grey "Once more", and nothing on the table said what for.
