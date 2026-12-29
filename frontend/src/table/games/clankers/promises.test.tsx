@@ -100,7 +100,7 @@ const playOn = (board: Clankers, more: object = {}, table: object = {}) => ({
   board, preview: null, hold: null, aim: null, pointer: { current: {} }, asked: { spots: new Map() }, gathered: new Set(), card: () => undefined, bind: () => () => {}, el: () => null, standing: () => 'use', open: () => false,
   table: { yours: true, over: null, lookingBack: false, beats: [], coming: null, moves: [], ...table }, ...more,
 }) as unknown as Play;
-const SEEN = { body: new Map(), power: new Map(), lost: new Set<string>(), shop: {}, attack: null } as never;
+const SEEN = { body: new Map(), power: new Map(), lost: new Set<string>(), shop: {}, attack: null, if: {} } as never;
 
 // Of a drone on the robot nearest the workshop the body lay under the workshop's own number (24); the 5 of a baffle lay under a drone's sign (25).
 it('what the parts of a robot are worth lies clear of the workshop’s number and of the signs of the machines behind', () => {

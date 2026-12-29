@@ -297,7 +297,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
 const STOOD = 'clankers: stood in the way';
 /** The first time in a match that they attack, a hand pulls one of yours in front of who comes, twice, and goes. */
 function ShowsHow({ hall, from, to }: { hall: Hall; from: Spot; to: Spot }) {
-  const { s, phone } = hall, u = phone ? 0.5 : 1, a = { x: from.x, y: from.y - 80 * u }, b = { x: to.x + 0.5 * to.h + 60 * u, y: to.y - 80 * u };
+  const { s, phone } = hall, u = phone ? 0.5 : 1, a = { x: from.x, y: from.y - 80 * u }, b = { x: to.x, y: to.y - 0.42 * to.h }; // onto the one who comes, for there it counts: on the open floor before him it did nothing (a new player, 2026-12-29)
   return (
     <div className="clk-shows" aria-hidden style={{ '--x0': `${a.x * s}px`, '--y0': `${a.y * s}px`, '--x1': `${b.x * s}px`, '--y1': `${b.y * s}px`, fontSize: 62 * u * s + 8 } as CSSProperties}>
       <svg width={hall.w * s} height={hall.h * s} viewBox={`0 0 ${hall.w} ${hall.h}`}><path strokeWidth={7 * u + 1.5} strokeDasharray={`${2 * u} ${17 * u}`} d={`M${a.x} ${a.y}L${b.x} ${b.y}`} /></svg>

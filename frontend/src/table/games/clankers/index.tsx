@@ -3,6 +3,7 @@ import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
+import { APART } from './Bench';
 import { againOf, aheadOf, drawn, signed, standsOf, uses } from './does';
 import { Ending, paintAhead } from './Ending';
 import { Face, Rows } from './Face';
@@ -135,6 +136,7 @@ export default defineGame<Clankers>({
   lesson,
   tell,
   beat,
+  drawsApart: APART, // each hand is filled up to six: in every round somebody asked why two came at once (five players)
   emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
   yourMove: (board) => (board.phase === 'blocks' ? 'They attack' : undefined),
   banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : ''), // the crane's sign, the dial and the light say it; the words lay over the yard's prices (critic-14j, 2026-12-25)
