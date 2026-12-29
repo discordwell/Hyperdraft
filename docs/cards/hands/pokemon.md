@@ -3,6 +3,7 @@
 Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/NNN.jpg`. To stand where the player stood: `KEPT=PLAYER.lead/kept/NNN.json` (the last one at or before the picture) with `seat.sh`.
 
 - E = pokemon2-desk: knows card games, at a desk, Regular and then Hard
+- Q = pokemon2-phone: on a phone held sideways, Regular and then Hard
 
 ## WRONG
 
@@ -123,6 +124,8 @@ saw: both signs stood in full colour, with "Basic Grass Energy" and three kinds 
 - Turns with nothing to decide: turn 6 (two Frigibax of 60 HP, two attacks of 100); turn 5 nearly.
 - My best turn: turn 3. Night Stretcher for Applin, a second Thwackey, Arven for Defiance Band and another Night Stretcher, two Boom Boom Groove for Grass Energy and Dipplin, then Do the Wave twice for 130: Chien-Pao ex Knocked Out, 2 Prize cards. It needed Festival Grounds, five on the Bench, the Energy I had just drawn, and to be behind in Prize cards for the Band.
 - Their best turn: turn 2. Baxcalibur and Arctibax out of Frigibax in one turn, four Water Energy onto Chien-Pao ex, two of them discarded for 120 on Dipplin. It needed Baxcalibur, and the Water Energy that Shivery Chill had fetched.
+
+### Q
 
 # The first round, 27 and 28 December 2026
 

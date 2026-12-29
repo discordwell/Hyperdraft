@@ -65,14 +65,18 @@ export interface Spot {
   spread: number;
   /** Another stands before it: what its parts are worth is told when one points at it. */
   behind?: boolean;
+  /** There is no room beside its numbers for what they will be. */
+  tight?: boolean;
   /** So far down from its top the numbers of one that stands behind it reach. */
   under?: number;
 }
 
+/** So far out from the middle of a number the ring of what it will be reaches, in radii (`clk-will` in clankers.css). */
+const RING = 2.62;
 /** One place: a robot `h` tall in `cell` of the floor's width, its two numbers as large and as far apart as fit in there. */
 function stand(hall: Hall, x: number, y: number, h: number, cell: number, wide = cell * (hall.phone ? 1.2 : 1.3)): Spot {
-  const want = hall.phone ? 8 + h * 0.068 : 9 + h * 0.073, r = Math.min(want, cell / 4.5);
-  return { x, y, h, r, spread: Math.max(1.12, Math.min(hall.phone ? 1.6 : 1.9, cell / (2 * r) - 1.13)), wide };
+  const want = hall.phone ? 8 + h * 0.068 : 9 + h * 0.073, r = Math.min(want, cell / 4.5), spread = Math.max(1.12, Math.min(hall.phone ? 1.6 : 1.9, cell / (2 * r) - 1.13));
+  return { x, y, h, r, spread, wide, tight: cell < 2 * (spread + RING) * r };
 }
 
 interface Floor {
