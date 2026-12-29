@@ -46,6 +46,11 @@ the wiki" (LN537).
   says where the number stands on a card whose corner holds something else (`src/ui/WorksWith.tsx`). It goes by the words on the two pieces and by nothing
   else: a piece that names nothing shows nothing, for what is to be found out is not told. Which words count: `kinds`, `goes` and `foes` in
   `wiki/terms.ts`; `node packages/wiki/bin/speaks.ts --game <id>` prints what each card and each relic is read as. `worksWith: "own"`: the game says it itself.
+  A game on `packages/run` has verbs that know what they make and what they read, and its words are read wrong ("Write 6 emails" brings nothing): it
+  answers itself with `worksWith: { together(a, b), names?(a), beside?(obs) }`. Put It Down and Make Them Work! do (`content/goes.ts` in each): **the
+  verb says which way round, and the sentence of that one verb whether it is told.** What no sentence names stays for the player to find out, also of a
+  card written tomorrow. `beside` is what counts with the cards, where that is not simply all he keeps: what he wears, who goes along with him. A
+  game whose cards have another name says it in `words.cards` ("keys"). After new verbs, print all pairs once and read them against the rules.
 - **What a page offers**: its cards say so by their zone (`reward`, `offer`, `shop`, on the card or as `data-zone` round them); a thing or a card the game
   draws itself in another place takes `data-offer="<the key of its picture>"`. By that a finger's tap on an underlined word in it is the word's (`src/ui/asked.ts`).
 - **A word drawn by hand inside a card or a button**: `{...wordOnPage(useTip(words))}`, so that it takes no press.
