@@ -33,7 +33,7 @@ function mallet(s: Synth, f: number, ring: number, motor: number): void {
     s.osc('sine', s.vary(4.6, 0.04), 0, s.seconds).connect(depth).connect(pipes.gain);
   }
   s.through([pipes, s.filter('lowpass', 2100, 0.5)], () => {
-    for (const [over, decay, peak] of [[1, ring, 0.8], [4, ring * 0.22, 0.1], [9.9, 0.05, 0.03]] as const) s.tone({ type: 'sine', freq: f * over, at: 0, dur: decay, attack: 0.005, peak });
+    for (const [over, decay, peak] of [[1, ring, 0.8], [4, ring * 0.3, 0.13], [9.9, 0.05, 0.03]] as const) s.tone({ type: 'sine', freq: f * over, at: 0, dur: decay, attack: 0.005, peak });
     s.tone({ type: 'triangle', freq: f, at: 0, dur: ring * 0.5, attack: 0.008, peak: 0.16 });
     knock(s, 0, 480, 0.3, 0.022);
   });
@@ -51,10 +51,10 @@ const instruments: Music['instruments'] = {
   echo: { drawn: [55, 61, 67, 73], seconds: 4.6, lets: 0.9, draw: (s, f) => s.hall(3.4, 950, -4, () => mallet(s, f, 2.6, 0)) },
   /** The double bass, plucked. Its overtones say it where a phone has no bass. */
   bass: { drawn: [38, 43, 48, 53], takes: 2, seconds: 1.9, lets: 0.09, draw(s, f) {
-    s.through([s.filter('lowpass', 1300, 0.6, { to: 340, at: 0, until: 0.45 })], () => {
+    s.through([s.filter('lowpass', 1700, 0.6, { to: 430, at: 0, until: 0.5 })], () => {
       s.tone({ type: 'sine', freq: f * 1.008, to: f, at: 0, dur: 1.8, attack: 0.009, hold: 0.05, peak: 0.5 });
       s.tone({ type: 'triangle', freq: 2 * f * 1.006, to: 2 * f, at: 0, dur: 1.2, attack: 0.007, hold: 0.04, peak: 0.42 });
-      s.tone({ type: 'sawtooth', freq: f * 1.008, to: f, at: 0, dur: 0.9, attack: 0.006, peak: 0.34 });
+      s.tone({ type: 'sawtooth', freq: f * 1.008, to: f, at: 0, dur: 1, attack: 0.006, peak: 0.4 });
       s.tone({ type: 'sine', freq: 3 * f, at: 0, dur: 0.5, attack: 0.005, peak: 0.16 });
       s.burst({ at: 0, dur: 0.045, type: 'bandpass', freq: s.vary(620, 0.1), q: 0.9, attack: 0.004, peak: 0.34 }); // the finger leaves the string
     });
@@ -107,7 +107,7 @@ const instruments: Music['instruments'] = {
   } },
 };
 /** How they stand to each other, dB. */
-const MIX = { vibes: -6, echo: -3.5, bass: -6, bow: -7.5, accordion: -9.5, stir: -20.5, tap: -17.5, wheel: -11.5, rail: -9.5, niche: -19 } as const;
+const MIX = { vibes: -6, echo: -3.5, bass: -6, bow: -7.5, accordion: -9.5, stir: -21.5, tap: -18.5, wheel: -11.5, rail: -9.5, niche: -19 } as const;
 type On = keyof typeof MIX;
 
 // Harmony.
@@ -399,10 +399,11 @@ export function begin(seed: number): { bar(scene: Scene): Note[] } {
   } };
 }
 
-/** Of twenty lives so many are left, and the car is in the tunnel (`room` in sound.ts goes by the same). */
-const NEAR = 5;
-/** So many are left to one of them, or so many creatures lie in the graveyards, and it has begun to cost. */
-const COSTS = 13, FALLEN = 3;
+/** Of twenty lives so many are left, and it goes into the tunnel, or out into the open: the last three of a match's thirteen turns, in 56 of 60
+ * matches that the computer played against itself. With five, as the wind in `rooms` has it, it was not heard in 17 of them. */
+const NEAR = 7;
+/** So many are left to one of them, or so many creatures lie in the graveyards, and it has begun to cost: from the eighth turn or so. */
+const COSTS = 14, FALLEN = 3;
 const s = (seconds: number): number => seconds / BEAT;
 const ends = (on: On, seconds: number, pitch: number, long: number, db = 0, pan = 0): Note => ({ on, at: s(seconds), pitch, long: s(long), db: MIX[on] + db, pan });
 const rolled = (on: On, seconds: number, apart: number, pitches: readonly number[], long: number, db = 0): Note[] => pitches.map((pitch, i) => ends(on, seconds + i * apart, pitch, long, db, -0.15 + 0.12 * i));
@@ -420,7 +421,7 @@ export default {
   begin,
   ends: {
     // An A under the bow and nothing decided over it: it can go to D major and to D minor.
-    holds: [ends('bow', 0.8, 45, 5), ends('bow', 6, 45, 5, -1), ...rolled('echo', 0.9, 0.55, [57, 62, 64], 3, -2)],
+    holds: [ends('bow', 0.25, 45, 5), ends('bow', 5.6, 45, 5, -1), ...rolled('echo', 0.4, 0.35, [57, 62, 64], 3, -2)], // the last page comes 1.1 to 1.5 s after the blow
     // The horn stands at 0.55 s, in D major: the band falls in with it, and then has its phrase there.
     win: [
       ends('bass', 0.32, 45, 0.2, -1), ends('bass', 0.55, 38, 2.4, 1), ...rolled('vibes', 0.55, 0.03, [54, 57, 59, 64], 2.6, -2),

@@ -12,7 +12,7 @@ it('it follows the draft and the match, and you near the end is not them near th
   const side = (life: number, graveyard: string[] = []) => ({ life, graveyard });
   const at = (you: object, foe: object): Scene => piece.scene({ page: 'match', board: { you, foe, cards: { a: { types: ['Creature'] }, b: { types: ['Creature'] }, c: { types: ['Creature'] }, i: { types: ['Instant'] } } } as unknown as MagicBoard });
   expect([piece.scene({ page: 'door' }), piece.scene({ page: 'run' })]).toEqual(['door', 'cards']);
-  expect([at(side(20), side(16, ['a', 'i', 'i'])), at(side(20), side(13)), at(side(20, ['a']), side(20, ['b', 'c'])), at(side(5), side(20)), at(side(20), side(2)), at(side(3), side(3))]).toEqual(['whole', 'costs', 'costs', 'you', 'them', 'both']);
+  expect([at(side(20), side(16, ['a', 'i', 'i'])), at(side(20), side(14)), at(side(20, ['a']), side(20, ['b', 'c'])), at(side(7), side(20)), at(side(20), side(2)), at(side(3), side(3))]).toEqual(['whole', 'costs', 'costs', 'you', 'them', 'both']);
 });
 
 it('one hears where one is: the bass rests at the door, walks when it costs, and goes under the bow in the tunnel, where nobody has a brush', () => {
