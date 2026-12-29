@@ -147,6 +147,19 @@ it('a card let go on one of your creatures is fed to it, or asks where it could 
   }
 }, 60_000);
 
+// A tap on his line told of the front, one on his picture took hold of the candles behind the bill, and nobody was chosen (2026-12-29).
+it('who begins is chosen by touching his line in the question that names him, and nothing is touched through it', async () => {
+  const cards = { moss: creature('Mossling'), eight: creature('Eightlet') };
+  await open({ ...position(cards, {}, { front: null, bench: [], hand: ['moss', 'eight'] }), deciding: 'open' }, ['moss', 'eight'].map((source) => moveOf(`open:${source}`, 'open', { source })));
+  await waitFor(() => expect(document.querySelectorAll('.kin-bill li').length).toBe(2));
+  const line = () => [...document.querySelectorAll('.kin-bill li')].find((e) => e.textContent!.includes('Mossling'))!;
+  tap($('.kin-bill > b')!);
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 0)); });
+  expect([sent.splice(0), $('.t-read, .t-note')]).toEqual([[], null]);
+  tap(line().querySelector('b')!);
+  await waitFor(() => expect(sent.splice(0)).toEqual(['open:moss']));
+});
+
 // It shone with the last candle burning, nobody in front and a creature in the hand: ringing it then lost the match (2026-12-29).
 it('the bell shines when nothing is left to do, and not while nobody stands in front and somebody could', async () => {
   const hand = { twiglet: { ...creature('twiglet'), kind: 'creature' } }, bare = position(hand, {}, { front: null, bench: [], hand: ['twiglet'] });

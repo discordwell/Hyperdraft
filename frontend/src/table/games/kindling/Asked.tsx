@@ -1,5 +1,5 @@
 /** The three questions the game asks outside a turn: who begins, who comes to the front, which card to take. */
-import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { say } from '../../audio';
 import { MoveButton, Painting, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
@@ -29,18 +29,23 @@ export function Asked({ board }: { board: KinBoard }) {
 
 /** Who may begin, each with what it does in words, as on a playbill: this is the one quiet moment in which one reads, and nobody can choose without knowing what they do
  * (for all games, decided by the coordinator, 29 December 2026). It hangs over your own half, where nobody stands yet, and gives way to whoever is held or looked at, who is
- * shown standing there with what it can become. */
+ * shown standing there with what it can become. It names the answers, so it is answered by touching one of them: a finger on a line was told of the candles behind it,
+ * and nobody was chosen (a new player, 2026-12-29). What lies behind the bill is not touched through it. */
 function Bill() {
-  const { table, card, hold, looking, board, zone } = usePlay<KinBoard>();
-  const ids = table.moves.filter((m) => m.kind === 'open' && m.source).map((m) => m.source!), names = ids.map((id) => card(id)?.name), who = ids.filter((_, i) => names.indexOf(names[i]) === i);
-  const away = !!hold || zone('you.front').length > 0 || !!(looking?.id && board.you.hand?.includes(looking.id));
+  const { table, card, hold, looking, board, zone } = usePlay<KinBoard>(), [on, setOn] = useState(false); // on a line of it: what is shown of him then does not take it away
+  const all = table.moves.filter((m) => m.kind === 'open' && m.source), names = all.map((m) => card(m.source!)?.name), who = all.filter((_, i) => names.indexOf(names[i]) === i);
+  const away = !!hold || (!on && (zone('you.front').length > 0 || !!(looking?.id && board.you.hand?.includes(looking.id))));
+  // "gets its lights" stood there before anything had said what lights are (a new player, 2026-12-29): the first time they are named all five are drawn beside the word (three of them read as if it were those).
+  const texts = who.map((m) => toReader(card(m.source!)) ?? ''), first = texts.findIndex((t) => LIGHTS.test(t));
   return (
-    <div className="kin-asks kin-bill" data-of="open" data-say={STEP} data-holding={away ? '' : undefined} style={{ '--n': who.length } as CSSProperties}>
+    <div className="kin-asks kin-bill" data-of="open" data-own-touch="" data-holding={away ? '' : undefined} style={{ '--n': who.length } as CSSProperties}>
       <b>{WORDS.open}</b>
-      <ul>{who.map((id) => { const c = card(id); return <li key={id}><Painting art={c?.art} width={120} /><p><b>{c?.name}</b> {signs(toReader(c) ?? '')}</p></li>; })}</ul>
+      <ul>{who.map((m, i) => { const c = card(m.source!); return <li key={m.id} onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)} onFocus={() => setOn(true)} onBlur={() => setOn(false)}>
+        <MoveButton move={m} className="kin-bill-who"><Painting art={c?.art} width={120} /><span><b>{c?.name}</b> {signs(i === first ? texts[i].replace(LIGHTS, '$& 1 ember 1 rain 1 leaf 1 sun 1 moon') : texts[i])}</span></MoveButton></li>; })}</ul>
     </div>
   );
 }
+const LIGHTS = /(?<!\d )\blights?\b/;
 
 /** Cards off the deck, one of which you may take. They lie where the hand lies, below all who stand on the table, and the hand has gone aside: what one takes is
  * for the two in front (on the wall they lay over both). They lie there until it is in your hand and the others go back (`Fx`, `take`). */
