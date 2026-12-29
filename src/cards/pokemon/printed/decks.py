@@ -115,8 +115,8 @@ FACES: dict[str, str] = {
     "Charizard": "Charizard ex", "Chien-Pao": "Chien-Pao ex", "Miraidon": "Miraidon ex", "Gardevoir": "Gardevoir ex",
     "Dragapult": "Dragapult ex", "Festival": "Dipplin",
 }
-# What Hard puts beside a deck where nobody has chosen the other one: the two that do best against it, one of them by the toss, new for each match. The owner's own
-# decision, 2026-12-29. Counted Hard against Hard, 150 to 272 matches a pairing: count again when a deck or Hard changes.
+# What Hard puts beside a deck where nobody has chosen the other one: the two that do best against it, one of them by the toss, new for each match. Decided by the
+# coordinator, 2026-12-29; the owner has not seen the question. Counted Hard against Hard, 150 to 272 matches a pairing: count again when a deck or Hard changes.
 ANSWERS: dict[str, tuple[str, str]] = {
     "Charizard": ("Chien-Pao", "Festival"),
     "Chien-Pao": ("Miraidon", "Festival"),
