@@ -486,10 +486,11 @@ function cuesOf(d: Doing): Cue[] {
   if (d.threw) put('thrown', 0, 0, by === 'you' ? 0.45 : -0.45); // the one before it is there
   if (d.kind === 'stone') return all;
   if (d.kind === 'trap') put('springs');
+  if (d.kind === 'turned') put('draw', 0, 2, 0.4); // the top card slides off the deck
   if (d.born) {
-    put(by === 'you' ? 'burn' : 'burnCold', by === 'you' ? (SWALLOWED * slow - 170) : 0, 0, by === 'you' ? -0.4 : 0.3);
+    put(by === 'you' ? 'burn' : 'burnCold', by === 'you' ? (SWALLOWED * slow - 170) + d.farther : 0, 0, by === 'you' ? -0.4 : 0.3);
     if (board[by].face_down.includes(d.born)) put('trap', (by === 'you' ? BORN : THEIRS_BORN) * slow - 120);
-    else put('stone', (by === 'you' ? BORN : THEIRS_BORN) * slow, 0, -0.2);
+    else put('stone', (by === 'you' ? BORN : THEIRS_BORN) * slow + d.farther, 0, -0.2);
   }
   for (const [id, lies] of d.ashes) { put('burnCold', lies - THEIRS_BORN * slow, 0, side(d, id)); put('stone', lies, 0, -0.2); }
   let nthCalled = 0;

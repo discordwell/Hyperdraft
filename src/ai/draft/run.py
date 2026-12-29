@@ -15,7 +15,7 @@ from typing import Any, Optional
 
 from src.ai.draft.drafter import COLOURS, EYES, SPELLS, Drafter, best_deck, whole
 from src.cards.cube import BASICS, CUBE, colour_of
-from src.cards.cube.plans import PLANS
+from src.cards.cube.plans import GIVES, PLANS, WANTS
 from src.engine import draft_core as D
 from src.engine import draft_run as R
 
@@ -343,10 +343,11 @@ def pair_of(deck: Optional[dict[str, Any]]) -> str:
     return "".join(c for c in D.COLORS if deck and deck["lands"].get(c))
 
 
-def plan_of(pool: list[str]) -> Optional[dict[str, str]]:
-    """What the cards so far would make together, once there are enough to say."""
+def plan_of(pool: list[str]) -> Optional[dict[str, Any]]:
+    """What the cards so far would make together, and which of them it is made of; None while there are too few to say so."""
     if len(pool) < 8:
         return None
     pair = "".join(c for c in D.COLORS if c in best_deck(pool)[1])
     plan = PLANS.get(pair)
-    return None if plan is None else {"colours": pair, "name": plan.name, "line": plan.line}
+    serve = [n for n in pool if plan and set(colour_of(n)) <= set(pair) and set(plan.tags).intersection(GIVES.get(n, ()) + WANTS.get(n, ()))]
+    return {"colours": pair, "name": plan.name, "line": plan.line, "cards": serve} if len(serve) > 1 else None

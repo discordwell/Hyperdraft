@@ -198,6 +198,18 @@ it('of the cards one may choose after a win those one can pay for come first, an
   expect([['{U/R}', '{X}{R}', '', '{U/P}'].every(can), ['{G/U}', '{R}{G}'].some(can)]).toEqual([true, false]);
 });
 
+// P62 (a new player, 2026-12-28): the page after the second win did not say that a new card takes the place of the one won before.
+it('the card won last lies in its place beside the deck, and gives it up to the one held up now', () => {
+  const { container } = render(<Spoils run={settled({ phase: 'spoils', spoils: { name: 'Cleo', cards: ['Golem', 'Bolt'] } })} does={vi.fn()} show={vi.fn()} />);
+  const place = () => [container.querySelector<HTMLElement>('.dr-first [data-card]')?.dataset.card, container.querySelector<HTMLElement>('.dr-first [data-say]')!.dataset.say];
+  const press = (name: string) => { now += DEAF_MS + 1; tap(container.querySelector<HTMLElement>(`[data-card="${name}"]`)!, 'mouse', 5); };
+  expect(place()).toEqual(['Titan', expect.stringMatching(/^The card you take here takes the place of Titan/)]);
+  press('Golem');
+  expect(place()).toEqual(['Golem', expect.stringMatching(/^Golem takes the place of Titan.*Titan is yours to put into your deck\.$/)]);
+  press('Golem');
+  expect(place()[0]).toBe('Titan');
+});
+
 const lit = () => [...document.querySelectorAll<HTMLElement>('.dr-pack-card[data-meant]')].map((el) => el.dataset.card), slip = () => screen.queryByRole('complementary', { name: 'Tutorial' });
 const run = async (id = 'd1') => { cleanup(); at('/r', <RunPage id={id} onIntro={() => undefined} />); await screen.findByRole('button', { name: 'Take Knight' }); };
 

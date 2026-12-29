@@ -87,7 +87,7 @@ export function PlaceOnWall({ board }: { board: KinBoard }) {
   const id = then ?? board.place;
   const c = id ? card(id) : undefined;
   return (
-    <div ref={bind('kin:place')} className="t-place kin-frame" data-place="place" aria-label="The place on the wall" data-empty={c ? undefined : ''}
+    <div ref={bind('kin:place')} className="t-place kin-frame" data-place="place" aria-label={c ? 'The place on the wall' : undefined} data-empty={c ? undefined : ''}
       data-can={waits ? 'spot' : undefined} data-aimed={waits && aim === TABLE ? '' : undefined} data-struck={coming?.kind === 'play' && coming.source && card(coming.source)?.kind === 'place' ? '' : undefined}
       style={{ ...at(plan, plan.place), width: u(plan.frame * 2), height: u(plan.frame * 2) }}>
       <i className="kin-cord" />

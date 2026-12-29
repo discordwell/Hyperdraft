@@ -27,7 +27,7 @@ export function Asked({ board }: { board: KinBoard }) {
 /** Cards off the deck, one of which you may take. They lie where the hand lies, below all who stand on the table, and the hand has gone aside: what one takes is
  * for the two in front (on the wall they lay over both). They lie there until it is in your hand and the others go back (`Fx`, `take`). */
 function Taking() {
-  const { table, card, hold, bind, el } = usePlay<KinBoard>();
+  const { table, card, hold, aimed, bind, el } = usePlay<KinBoard>();
   const asked = useRef<readonly Move[]>([]);
   if (table.yours) asked.current = table.moves.filter((m) => m.kind === 'take' && m.source);
   const spread = useRef<HTMLDivElement>(null);
@@ -51,6 +51,7 @@ function Taking() {
         {asked.current.map((m) => (
           <MoveButton key={m.id} move={m} twice className="kin-take">
             <span ref={bind(`thing:${m.source}`)} data-look={m.source!} data-own-way=""><Slip id={m.source!} card={card(m.source!)} size="hand" /></span>
+            {aimed === m && <span className="kin-verb" data-on="">Take</span>}
           </MoveButton>
         ))}
       </div>

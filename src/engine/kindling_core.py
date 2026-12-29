@@ -692,12 +692,13 @@ def playable(st: State, side: int, card: Card) -> bool:
 
 
 def speaks_of(st: State, side: int, card: Card) -> list[str]:
-    """Which of its own creatures a charm that aims at nobody would do something to now."""
+    """Which of its own creatures a charm that aims at nobody would do something for now. One that only gives a light away (Harvest) is not meant: let go
+    on it, the card was played and took the light it should have been fed (a new player, 2026-12-29)."""
     if card.kind != CHARM or card.aim or not card.does or not playable(st, side, card):
         return []
     me, out = st.sides[side], []
     for d in card.does:
-        out += [x for x in me.beings() if x is me.front or x.lights] if d.op == "gather" else _whom(st, side, None, d.who, ())
+        out += [me.front] if d.op == "gather" else _whom(st, side, None, d.who, ())
     return [b.id for b in me.beings() if any(b is x for x in out)]
 
 
