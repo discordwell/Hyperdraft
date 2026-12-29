@@ -1,5 +1,7 @@
 /** What each thing that happens inside a move changes on the board there and then (`Kindling.beats` on the server tells them). */
 import { still } from '../../kit/motion';
+import { PACES, readPace } from '../../memory';
+import { PACE_MS } from '../../pace';
 import type { Beat, Step, Who } from '../../types';
 import type { Card, KinBoard, Light, Told } from './types';
 import { inside } from './words';
@@ -36,10 +38,29 @@ const ACTS = new Set(['lay', 'front', 'feed', 'eat', 'grow', 'shrink', 'blow', '
 const LASTS: Record<string, number> = { blow: 0.8, swallow: 1.3, fall: 1.35, draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 1.2, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
 /** So long a card is held up that was looked for in the deck and came by itself. */
 const FOUND = 1.5;
+/** Its flames are on their way to it, and then it burns. */
+const BURNT_BY = 1.95;
+export const flamesFly = (quick: number) => 270 * quick;
 /** The number of a last blow is gone before the paper begins to burn, and is read by then. */
 const LAST_BLOW = 1;
 /** What has grown stands there with the light on it before it does anything: it is what everybody was waiting for. */
 const GROWS = { vast: 1.7, other: 1.3 };
+/** The first time in a match that one of the vast has come, the table is its own for so long after it has been told, in ms: their next move ran into it
+ * (2026-12-29). A press goes on at once. */
+const REIGNS_MS = 780;
+/** The match is carried over the table as the turn goes to the other side, and nothing of theirs begins before it is there, in ms. */
+export const PASSES_MS = 540;
+const came = new Map<string, number>();
+export const forget = () => came.clear();
+/** How long what a step brought has the table for itself, as a part of the pace (`leaves` of the module). */
+export function stays(step: Step<KinBoard>, before: KinBoard): number {
+  if (still()) return 0;
+  if (before.turn_of === 'you' && step.board.turn_of === 'foe') return PASSES_MS / PACES[readPace()]; // as long as it flies, at any pace
+  const grew = (step.beats as unknown as Told[]).find((b) => b.kind === 'grow' && step.board.cards[b.id ?? '']?.size === 'vast')?.form;
+  if (!grew || (came.get(grew) ?? step.n) < step.n) return 0;
+  came.set(grew, step.n);
+  return REIGNS_MS / PACE_MS;
+}
 /** One of the bench is seen large on the wall first: so long until it stands at its place, in ms, and with the light on it there. */
 export const risesFor = (vast: boolean) => (vast ? 930 : 680);
 const RISES = { vast: 2.45, other: 1.8 };
@@ -95,7 +116,7 @@ function closed(board: KinBoard): { board: KinBoard; set: Record<string, unknown
 export function beat(raw: Record<string, unknown>, shown: KinBoard, step: Step<KinBoard>): Beat | null {
   const { board, set: closes } = closed(shown);
   const b = changed(raw, board, step);
-  const lasts = b?.kind === 'grow' ? (b.benched ? RISES : GROWS)[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : b?.kind === 'candles' && b.ends ? LAST_FLAME[b.empty ? 'empty' : 'blown'] : b?.kind === 'candles' && b.empty ? OUT_OF_CARDS : b?.shows ? FOUND : LASTS[b?.kind ?? ''] ?? 1;
+  const lasts = b?.kind === 'grow' ? (b.benched ? RISES : GROWS)[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : b?.kind === 'candles' && b.ends ? LAST_FLAME[b.empty ? 'empty' : 'blown'] : b?.kind === 'candles' && b.empty ? OUT_OF_CARDS : b?.kind === 'candles' && b.gone ? 0.35 : b?.kind === 'fall' && b.flames ? BURNT_BY : b?.shows ? FOUND : LASTS[b?.kind ?? ''] ?? 1;
   const sends = b && sendsAfter(raw as unknown as Told, step.beats as unknown as Told[]);
   return b && { ...inside(b as unknown as Told & { came?: number }, step, board), ...b, set: { ...closes, ...(b.set as Record<string, unknown>) }, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
@@ -229,13 +250,14 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     case 'hurt': {
       if (c?.health !== undefined) set[`${id}.health`] = Math.max(0, c.health - (b.n ?? 0));
       const blow = attackBefore(all, at);
-      return { ...raw, kind: 'hurt', took: Math.min(b.n ?? 0, c?.health ?? Infinity), force: weight(b.n ?? 0, step), struck: isBlow(all, at), striker: blow?.id, more: isBlow(all, at + 1) && after?.id === id, how: blow?.id ? board.cards[blow.id]?.attacks?.[blow.n ?? 0]?.name : undefined, last: all.slice(at + 1).find((x) => x.id === id && /^(hurt|fall)$/.test(x.kind))?.kind === 'fall', set };
+      return { ...raw, kind: 'hurt', took: b.n ?? 0, force: weight(b.n ?? 0, step), struck: isBlow(all, at), striker: blow?.id, more: isBlow(all, at + 1) && after?.id === id, how: blow?.id ? board.cards[blow.id]?.attacks?.[blow.n ?? 0]?.name : undefined, last: all.slice(at + 1).find((x) => x.id === id && /^(hurt|fall)$/.test(x.kind))?.kind === 'fall', set };
     }
     case 'heal':
       if (c?.health !== undefined) set[`${id}.health`] = Math.min(c.full_health ?? Infinity, c.health + (b.n ?? 0));
       return { ...raw, kind: 'heal', good: true, set };
     case 'candles':
       set[`${who}.candles`] = b.left;
+      if (b.left && !still() && me.candles === b.left) return { ...raw, kind: 'candles', gone: true, set }; // they left with whoever fell
       if (!b.left) for (const i in board.cards) { // what it leaves the others with is reckoned before the light goes, and not after
         const { attacks } = step.board.cards[i] ?? {};
         if (attacks && board.cards[i].attacks) set[`${i}.attacks`] = attacks;
@@ -268,7 +290,10 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       const home = !step.board[side].ghosts.includes(id) && !all.some((x, i) => i > at && x.id === id); // it leaves no ghost: its card "comes home"
       let last = at - 1; // what brought it down
       while (last >= 0 && !(all[last].kind === 'hurt' && all[last].id === id)) last--;
-      return { ...raw, kind: 'fall', side, struck: isBlow(all, last), ...(last >= 0 && { force: weight(all[last].n ?? 0, step) }), set, ...(home && { says: `${c.name} falls and comes back to ${side === 'you' ? 'your' : 'their'} hand` }) };
+      // The candles it costs burn it: their flames leave the wicks as it falls, and come to where one is looking. They went out at the edge, a second after the blow (2026-12-29).
+      const out = all.slice(at + 1).find((x) => /^(candles|fall)$/.test(x.kind)), flames = out?.kind === 'candles' && out.who === side && out.left && !still() ? { n: out.n ?? 1, left: out.left } : undefined;
+      if (flames) set[`${side}.candles`] = flames.left;
+      return { ...raw, kind: 'fall', side, ...(flames && { flames }), struck: isBlow(all, last), ...(last >= 0 && { force: weight(all[last].n ?? 0, step) }), set, ...(home && { says: `${c.name} falls and comes back to ${side === 'you' ? 'your' : 'their'} hand` }) };
     }
     case 'back':
     case 'gone': {

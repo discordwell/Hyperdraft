@@ -14,7 +14,7 @@ import type { McBoard } from './board';
 
 type Told = Record<string, unknown>;
 /** What the world alone says of a moment (beats.ts, for World.tsx). */
-type Moment = Beat & { bed?: object | null; breaks?: boolean; falls?: boolean; last?: boolean; card?: string; block?: string; lands?: string };
+type Moment = Beat & { bed?: object | null; breaks?: boolean; falls?: boolean; last?: boolean; card?: string; block?: string; lands?: string; fells?: string[] };
 const HILLS = 1;
 const step = (board: McBoard, by: 'you' | 'foe', beats: Told[], more: object = {}) => ({ ...page.steps[0], n: 1, by, kind: 'strike', board, beats, ...more }) as unknown as Step<McBoard>;
 /** The moments of the step that leads from `before` to `after`: what each is, what is heard in it, and the board as it stands then. */
@@ -36,6 +36,7 @@ const hurt = (id: string, left: number, n = 1) => ({ is: 'hurt', id, n, left }),
 it('what is one blow is seen at once, and whoever falls in it is gone then', () => {
   const [strike, met, fall, on, ...more] = told(stand({ hills: ['g', 'w'] }, { hills: ['z'] }), [{ is: 'strike', id: 'g', target: 'z', n: 5 }, hurt('z', 0), dies('z'), hurt('t2', 3), hurt('g', 0), dies('g')]);
   expect([strike.source, strike.targets, met.left('z'), met.left('g')]).toEqual(['g', ['z'], 0, 0]);
+  expect(met.fells).toEqual(['z', 'g']); // 29: whoever the blow has killed goes over as it lands; it stood there whole again until the board had it gone
   expect([fall.mobs, on.targets, more]).toEqual([[['w'], []], ['t2'], []]);
   const [yours, both, ...rest] = told(stand({}, { hills: ['z'] }), [{ is: 'hit', side: 'you', target: 'z', n: 1 }, hurt('z', 2), { is: 'player', side: 'you', n: 3, left: 17 }], { kind: 'hit' });
   expect([yours.targets, both.left('z'), both.board.you.health, rest]).toEqual([['z'], 2, 17, []]);

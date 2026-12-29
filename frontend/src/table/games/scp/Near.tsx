@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Controls, Hand, MoveButton, Painting, Pile, Stat, usePlay } from '../../kit';
 import { Carried, Left, Match, type LetGo } from './Carried';
+import { Doom } from './Doom';
 import { Face } from './Face';
 import { Sign } from './marks';
 import { Offers, offers } from './Offers';
@@ -115,7 +116,7 @@ function Night() {
 
 /** `away`: they are in the corridor, and what can be pressed is there. `over`: the match is, and nothing can. */
 export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void; away: boolean; over: boolean }) {
-  const { board } = usePlay<Scp>(), guards = board.you.side === 'guards', asked = offers(board) !== null;
+  const { board, table } = usePlay<Scp>(), guards = board.you.side === 'guards', asked = offers(board) !== null, burnedOut = over && !guards && table.over?.cause === 'burned out';
   const flame = useCallback(onFlame, [onFlame]), row = rowOf(s, !guards), [x, y, width] = row.hand, own = { '--u': `${row.u}px` };
   return (
     <div className="scp-near" data-side={board.you.side} data-thumb={row.u === s.u && !s.phone ? undefined : ''}>
@@ -133,6 +134,7 @@ export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: n
         )}
       </div>
       <div className="scp-hand" data-low={asked ? '' : undefined} style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={!board.cards[c.id]?.door && (board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /><Fated id={c.id} /></>}</Hand></div>
+      {burnedOut && <div className="scp-hand scp-no-hand" style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Doom n={1} still /></div>}
       <Offers s={s} row={row} />
     </div>
   );

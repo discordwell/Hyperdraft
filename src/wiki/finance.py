@@ -200,7 +200,7 @@ MANUAL = (
         "What a Trader can do: {{chevrons}}Fast, {{bend}}Slips past, {{stamp}}Tramples, {{umbrella}}Insured, {{barred}}it cannot block this turn, "
         "{{hourglass}}it dies when the turn ends.",
         "On a banner: {{gold:{CAPITAL}}}the Capital, {{black:{THREE}}}what an attack or a card takes, {{open:{THREE}}}what an attack takes if nobody blocks, "
-        "{{red:{TWO}}}what the next bill takes. The small number is what is left then, and {{star}}says that nothing is.",
+        "{{red:{TWO}}}what the next bill takes, {{more:{TWO}}}what your cards bring you beyond that. The small number is what is left then, and {{star}}says that nothing is.",
         "Over the street: {{sun}}{{fair}}{{rain}}{{storm}}the Rate of a day, {{rain:{ONE}}}one that a card has changed from the number struck out, "
         "{{mine:{TWO}}}what you pay that day, {{theirs:{TWO}}}what they pay.",
         "Beside it: {{coin:{THREE}}}Cash, or what a card costs, {{pump}}borrow, {{bell}}end your turn, {{crate}}a library, {{scraps}}a discard, {{balloon}}a card in their "

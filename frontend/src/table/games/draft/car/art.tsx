@@ -50,6 +50,7 @@ export function Die({ tone, broken, children }: { tone: 'you' | 'foe'; broken?: 
   return (
     <span className="dr-die" data-broken={broken ? '' : undefined} style={{ color: ink, '--rim': lo } as CSSProperties}>
       <svg viewBox="0 0 100 100" aria-hidden>
+        <g className="dr-ring" fill="none" strokeLinejoin="round"><polygon points={H.join(' ')} /><polygon points={H.join(' ')} /></g>
         {shard(-7, -13, -13, <>{f([h5, t2, t0], mix(hi, mid, 0.3))}{f([h5, h0, t0], hi)}</>)}
         {shard(15, -7, 15, <>{f([h0, h1, t0], mix(hi, mid, 0.35))}{f([h1, t0, t1], mix(mid, lo, 0.15))}</>)}
         {shard(13, 13, 21, <>{f([h1, h2, t1], mix(mid, lo, 0.55))}{f([h2, h3, t1], lo)}</>)}
