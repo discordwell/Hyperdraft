@@ -34,6 +34,7 @@ from src.table.telling import ENDS
 from src.table.thinking import weigh
 
 FIND, COUNT = 12, 100  # deals a line in which the best is looked for (twice as many for the better half, and so on), and in which it and the learner's are counted
+FEW, CLOSED = 30, (0.06, 0.985)  # deals where the learner played the best line or the match is as good as over, and what chance of the best line says that it is
 WORTH = 2.0  # a decision that seems to cost less than this is not taken apart
 SECONDS = 600.0  # never reached: how far the search looks is told in positions
 #: The kinds of move by what they decide, a game at a time, in the order they are settled. What stands nowhere belongs to the last part.
@@ -90,7 +91,7 @@ def weighed(rules: Any, game: Any, seat: str, deck: str, line: Line, seed: int) 
     looked = lambda some: weigh(rules, game, seat, some, seed, tries=FIND * len(some) * max(1, (len(some) - 1).bit_length()), keep=[line])
     fared = looked(list(dict.fromkeys([line, *ours])))
     first = fared[0]
-    if not same(first.line, line) and 100 * (first.mean - next(w.mean for w in fared if w.line == line)) >= WORTH:
+    if CLOSED[0] <= first.mean <= CLOSED[1] and not same(first.line, line) and 100 * (first.mean - next(w.mean for w in fared if w.line == line)) >= WORTH:
         so_far: frozenset[str] = frozenset()
         for name, of in kinds[:-1]:
             so_far |= of
@@ -107,8 +108,11 @@ def weighed(rules: Any, game: Any, seat: str, deck: str, line: Line, seed: int) 
     by = {w.line: w for w in fared}
     best = fared[0].line
 
+    over = not CLOSED[0] <= by[best].mean <= CLOSED[1]  # as good as lost or won: nothing costs anything here, so it is not counted long
+    many = FEW if over or same(best, line) else COUNT
+
     def counted(some: Sequence[Line]) -> dict[Line, list[float]]:
-        return {x: [rules.try_line(game, seat, x, seed + 1_000_003 + n) for n in range(COUNT)] for x in dict.fromkeys(some)}
+        return {x: [rules.try_line(game, seat, x, seed + 1_000_003 + n) for n in range(many)] for x in dict.fromkeys(some)}
 
     chosen = {"best": best}
     for name, some in given.items():
@@ -118,7 +122,7 @@ def weighed(rules: Any, game: Any, seat: str, deck: str, line: Line, seed: int) 
     top = got.get(best, own)
     apart = [a - b for a, b in zip(top, own)]
     cost = sum(apart) / len(apart)
-    mean = lambda x: sum(got.get(x, own)) / COUNT
+    mean = lambda x: sum(got.get(x, own)) / many
     if kinds and not same(best, line):  # each part against the one settled before it
         before = mean(best)
         for name, _ in kinds[:-1]:
