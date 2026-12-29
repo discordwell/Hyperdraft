@@ -385,7 +385,6 @@ function stretch(land: Own, back: Container, art: Sheet, add: Add, aloft: Contai
   back.addChild(aloft);
   const far = add("far");
   const giant = land.giant === true ? giants(back, art, land.act) : null;
-  const mist = land.mist === true ? add("mist") : null;
   const near = add("near");
   const { flames = [], moons: lit = [], snow = false, tall = false } = land;
   const fires = cutouts(back, 6 * flames.length);
@@ -405,7 +404,6 @@ function stretch(land: Own, back: Container, art: Sheet, add: Add, aloft: Contai
     const farScale = Math.min(farAt(scale) * Math.min(1, k / nearAt(scale)), (1.1 * room) / far.height);
     far.draw(g, rail - far.height * farScale, far.height * farScale, farScale, FROM - .119 * way, rush);
     giant?.(g, 1 - .6 * rush);
-    mist?.draw(g, rail - 1.06 * mist.height * air, mist.height * air, air, 540 - .05 * way);
     const shift = FROM - .534 * way;
     near.draw(g, rail - near.height * k, near.height * k, k, shift, rush);
     for (let base = mid - (shift % near.width) * k - 2 * near.width * k; flames.length > 0 && base < view.right + 60; base += near.width * k) {

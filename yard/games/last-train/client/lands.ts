@@ -48,6 +48,12 @@ const NAMED = {
   a2_wire: "haywire",
   a2_band: "bandstand",
   a2_committee: "meeting",
+  a3_saws: "sawn",
+  a3_ties: "ties",
+  a3_mail: "post",
+  a3_veil: "graves",
+  a3_birds: "nests",
+  a3_hounds: "kennels",
 } as const satisfies Readonly<Record<string, string>>;
 
 export type LandId = (typeof ROAD)[ActNo][number]["land"] | (typeof BOSS)[keyof typeof BOSS];

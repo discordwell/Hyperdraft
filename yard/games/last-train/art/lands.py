@@ -28,7 +28,7 @@ PLACE = {1: "low_country", 2: "steerworks", 3: "over_the_moon"}
 LANDS = {
     "bottoms": dict(act=1, sky=("a1a.skies", 0), floor=("a1a.floors", 0), near=300, far=96, mist=(.20, .10), foot=34, small=(0, 1, 2), big=(3,), moons=[(330, 262, .8)], ),
     "backs": dict(act=1, sky=("a1a.skies", 1), floor=("a1a.floors", 1), near=262, far=120, mist=(.06, .30), small=(4, 5, 6), big=(7,), moons=[(330, 284, .62)]),
-    "stumps": dict(act=1, sky=("a1a.skies", 2), floor=("a1b.floors", 0), near=286, far=150, mist=(.05, .24), foot=40, small=(8, 9, 10), big=(11,), moons=[(300, 250, .7)]),
+    "stumps": dict(act=1, sky=("a1a.skies", 2), floor=("a1b.floors", 0), near=286, far=150, mist=(.05, .24), foot=40, small=(8, 9, 10), big=(11,), moons=[(300, 250, .7)], says=dict(giant=True)),
     "siding": dict(act=1, sky=("a1b.skies", 0), floor=("a1b.floors", 1), near=276, far=120, mist=(.06, .22), foot=28, lift=16, small=(12, 13, 14), big=(15,)),
     "landing": dict(act=1, sky=("a1b.skies", 1), floor=("a1c.floors", 0), near=276, far=84, mist=(.05, .25), foot=16, lift=34, small=(16, 17, 18), big=(19,), moons=[(330, 262, .85)]),
     "bottles": dict(act=1, sky=("a1b.skies", 2), floor=("a1c.floors", 1), near=296, far=90, mist=(.04, .30), foot=14, small=(20, 21, 22), big=(23,), moons=[(330, 262, .7)]),
@@ -40,7 +40,7 @@ LANDS = {
     "casts": dict(act=2, sky=("a2b.skies", 2), floor=("a2c.floors", 1), near=240, far=66, mist=(.04, .26), small=(20, 21, 22), big=(23,), moons=[(-420, 262, .9), (0, 262, .9), (420, 262, .9)]),
     "moonback": dict(act=3, sky=("a3.skies", 0), floor=("a3a.floors", 0), near=270, far=120, mist=(.04, .14), foot=22, small=(0, 1, 2), big=(3,), moons=[(330, 226, .86)], orb="world"),
     "frozen": dict(act=3, sky=("a3.skies", 1), floor=("a3a.floors", 1), near=280, far=236, mist=(.05, .16), foot=20, lift=12, out=[(992, 366, 1138, 468), (1000, 468, 1036, 545)], small=(4, 5, 6), big=(7,), says=dict(snow=True)),
-    "trestle": dict(act=3, sky=("a3.skies", 2), floor=("a3b.floors", 0), near=296, far=190, mist=(.05, .26), small=(8, 9, 10), big=(11,), track=3, embers=True, out=[(554, 112, 574, 148), (957, 88, 975, 104), (956, 134, 981, 170), (1474, 63, 1496, 112), (759, 400, 777, 430), (1136, 390, 1168, 459)], says=dict(bare=True)),
+    "trestle": dict(act=3, sky=("a3.skies", 2), floor=("a3b.floors", 0), near=296, far=190, mist=(.05, .26), small=(8, 9, 10), big=(11,), track=3, embers=True, out=[(554, 112, 574, 148), (957, 88, 975, 104), (956, 134, 981, 170), (1474, 63, 1496, 112), (759, 400, 777, 430), (1136, 390, 1168, 459)], says=dict(bare=True, giant=True)),
     "rim": dict(act=3, sky=("a3b.skies", 0), floor=("a3b.floors", 1), near=190, far=110, mist=(.04, .16), foot=12, lift=30, small=(12, 13, 14), big=(15,)),
     "house": dict(act=3, sky=("a3b.skies", 1), floor=("a3c.floors", 0), near=296, far=170, mist=(.08, .30), small=(16, 17, 18), big=(19,), moons=[(330, 262, .8)], says=dict(bare=True)),
     "flies": dict(act=3, sky=("a3b.skies", 2), floor=("a3c.floors", 1), near=330, far=230, mist=(.04, .40), whole=True, out=[(x - 20, 794, x + 20, 917) for x in (145, 400, 576, 943, 1242, 1542)], small=(20, 21, 22), big=(23,), says=dict(tall=True, bare=True)),
@@ -54,6 +54,8 @@ PLACES = {
 }
 
 
+# Boxes painted out of a sheet of cells, px of the sheet 1672 wide: what hung on cords in the nests' tree, and the irons before the kennels.
+OUT_OF = {"a3.fixtures": [(143, 770, 212, 874), (232, 772, 308, 868), (512, 778, 568, 852), (604, 764, 710, 880), (878, 882, 1428, 924)]}
 # The air of an act's night, laid over what stands in any of its stretches.
 HAZE = {1: (138, 116, 178), 2: (110, 146, 188), 3: (112, 158, 138)}
 # How much of what is painted on the ground is kept, of 1.
@@ -165,6 +167,7 @@ def band(name, i, of, inset=.05):
 def cells(name, cols, count):
     im = unorange(painting(name).convert("RGBA"))
     im = im.resize((W, round(im.height * W / im.width)), Image.Resampling.LANCZOS)
+    im = without(im, OUT_OF.get(name, []))
     a = np.asarray(im.getchannel("A")) > 40
     mark, n = nd.label(nd.binary_dilation(a, iterations=5))
     cw, ch = W / cols, im.height / count
