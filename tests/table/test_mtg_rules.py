@@ -176,3 +176,6 @@ def test_a_spell_gets_there_before_anybody_is_hurt():
     assert struck(after({"board": ["Forest"], "hand": [ELVES]}, {}, f"Cast {ELVES}")) == [], "nobody is struck by what only comes"
     sweep = after({"board": ["Plains"] * 4, "hand": ["Day of Judgment"]}, {"board": [ELVES, SENTINEL]}, "Cast Day of Judgment")
     assert [set(who) for who, _ in struck(sweep)] == [{ELVES, SENTINEL}]
+    # 2026-12-29: one damage to each of three was a gash across the whole cloth, and no number stood anywhere: who is hurt and lives was not named.
+    little = after({"board": ["Mountain"] * 2, "hand": ["Iroh's Demonstration"]}, {"board": [ELVES, SENTINEL]}, "Cast Iroh's Demonstration")
+    assert [set(who) for who, _ in struck(little)] == [{ELVES, SENTINEL}]
