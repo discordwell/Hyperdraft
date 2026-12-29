@@ -9,6 +9,7 @@
 .ty[data-first] .t-hand-card:has(> .ty-chosen) { translate: 0 calc(var(--u) * -18); }
 .ty[data-first] .t-hand-card > .ty-chosen.ty-chosen { left: 50%; translate: -50% 0; }
 /* the painting takes what the words leave it */
+.ty-reads { display: block; width: 100%; height: 100%; }
 .ty[data-first] .t-hand-card .ty-face-in { display: flex; flex-direction: column; align-items: center; height: 100%; padding: calc(var(--u) * 6); border-radius: calc(var(--u) * 9); box-shadow: 0 0 0 calc(var(--u) * 1.8) #21172a, 0 calc(var(--u) * 7) calc(var(--u) * 14) #0d061388; }
 .ty[data-first] .t-hand-card .ty-pic { position: relative; inset: auto; flex: 1 1 0; width: 100%; height: auto; min-height: 0; border-radius: calc(var(--u) * 4); box-shadow: 0 0 0 calc(var(--u) * 1.4) #21172a; }
 .ty[data-first] .t-hand-card .ty-pic .t-painting { position: absolute; inset: 0; }
@@ -22,7 +23,7 @@
 
 .ty[data-first] :is(.mx-asked, .mx-asked > div) { display: contents; }
 .ty[data-first] .mx-asked p { position: absolute; z-index: 11; left: 0; right: 0; top: var(--says); translate: 0 -50%; color: var(--cream); font-size: calc(var(--u) * 34); line-height: 1; text-align: center; white-space: nowrap; text-shadow: 0 0 3px var(--ink), 0 0 5px var(--ink), 0 0 9px var(--ink); pointer-events: none; animation: ty-says .3s backwards; } @keyframes ty-says { from { opacity: 0; } }
-.ty[data-asked=mulligan] .t-fate, .ty[data-asked=mulligan] .ty-buttons, .ty[data-first] :is(.ty-turn, .ty-beside) { display: none; } /* new cards are new cards: a question mark on each says no more */
+.ty[data-asked=mulligan] .t-fate, .ty[data-asked=mulligan] .ty-buttons, .ty[data-first]:not([data-asked]) .ty-buttons, .ty[data-first] :is(.ty-turn, .ty-beside) { display: none; } /* new cards are new cards: a question mark on each says no more */
 /* Who begins has it on the banner, on a phone, where the hand lies over the banners, in words over the hand; what that means is said by pointing at it. The answers come when the last card lies (two filmers, 2026-12-29: the buttons stood there before the hand). */
 .ty[data-asked=mulligan] .mx-asked p { display: none; }
 .ty-begins { position: absolute; display: grid; place-items: center; width: calc(var(--u) * 78); height: calc(var(--u) * 78); border-radius: 50%; background: var(--gold); color: var(--ink); font: 800 calc(var(--u) * 34)/1 Grenze, Palatino, serif; box-shadow: 0 0 0 calc(var(--u) * 2.5) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 4.5) #8a5f2a; pointer-events: auto; }
@@ -46,7 +47,7 @@
   & .t-hand-card .ty-line { grid-area: 2 / 2; padding: 0 1px 0 0; font: 550 10.5px/1 var(--t-font); letter-spacing: -.02em; opacity: .8; } & .t-hand-card .ty-line i { display: none; }
   & .t-hand-card .ty-words { grid-area: 3 / 1 / 4 / 3; max-height: none; padding: 3px 5px 4px; gap: 1px; border-radius: 3px; box-shadow: 0 0 0 1px #21172a; font: 500 calc(var(--f) * 1px)/1.14 var(--t-font); letter-spacing: -.02em; }
   & .t-hand-card .ty-words .mx-pip { zoom: .82; }
-  & .t-hand-card :is(.mx-cost, .ty-also[data-paid]) { left: -4px; top: -5px; font-size: 16px; } & .t-hand-card .ty-also { left: -4px; top: 14px; font-size: 13px; } & .t-hand-card .ty-also .mx-cost { font-size: inherit; } & .t-hand-card .ty-also em { font-size: 11px; }
+  & .t-hand-card :is(.mx-cost, .ty-also[data-paid]) { left: -4px; top: -5px; font-size: 16px; } & .t-hand-card .ty-also:not([data-paid]) { left: auto; right: 38px; top: -4px; font-size: 14px; } /* beside its price, for the name is right under it */ & .t-hand-card .ty-also .mx-cost { font-size: inherit; } & .t-hand-card .ty-also em { font-size: 11px; }
   & .t-hand-card .ty-pt { grid-area: 1 / 1; grid-column: 1 / 3; align-self: end; justify-self: end; position: relative; left: auto; right: -5px; bottom: -3px; min-width: 36px; height: 21px; margin: 0; padding: 0 4px; font-size: 19px; }
   & .ty-hand { width: 100%; }
   & .mx-asked p { font-size: 17px; }
