@@ -147,6 +147,17 @@ it('a card let go on one of your creatures is fed to it, or asks where it could 
   }
 }, 60_000);
 
+// It shone with the last candle burning, nobody in front and a creature in the hand: ringing it then lost the match (2026-12-29).
+it('the bell shines when nothing is left to do, and not while nobody stands in front and somebody could', async () => {
+  const hand = { twiglet: { ...creature('twiglet'), kind: 'creature' } }, bare = position(hand, {}, { front: null, bench: [], hand: ['twiglet'] });
+  for (const [moves, shines] of [[[moveOf('lay', 'lay', { source: 'twiglet', placement: 'front' })], false], [[], true]] as const) {
+    await open(bare, [...moves]);
+    await waitFor(() => expect($('.kin-still')).toBeTruthy());
+    expect($('.kin-still')!.hasAttribute('data-none')).toBe(shines);
+    cleanup();
+  }
+});
+
 it('what aims at theirs is played on them, and a creature is laid where a ring is free', async () => {
   for (const fed of [false, true]) {
     await deal(fed, ['firecracker', 'twiglet']);
