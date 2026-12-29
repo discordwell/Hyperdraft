@@ -6860,7 +6860,7 @@ The second thing in the same message. It is about an older prototype of the owne
 >
 > I want you to see that it's old work. I want you to look into that because now is a time to really get the card games good
 
-About 02:16 UTC, asked whether the prototype's two names, Lareine (the engineer) and d_well (the Head of AI Transformation), may be seen in public:
+About 02:16 UTC, asked whether the names in the prototype may be seen in public (since then changed, see 5.245):
 
 > Those names can appear in the main game.
 >
@@ -6871,3 +6871,13 @@ About 02:16 UTC, asked whether the prototype's two names, Lareine (the engineer)
 The third, the end of the same sentence:
 
 > and also to have agents figuring out how to learn: how do you learn to play? How do you develop strategies for these things?
+
+### 5.245 No game about reading code; perhaps one about setting up automations (the engineer game, 2026-12-29)
+
+About 05:16 UTC, after four fights, the month between them and six pictures of the look had been put before the owner. All of it is set aside. Of the prototype's names one may stay, "Dwell"; the engineer's is taken out.
+
+> okay for the PIP game, I don't think any of these are landing for me r/n.
+>
+> so the drawings... the "office built out of office supplies" that's like a little bit recursive?
+>
+> IDK. I guess my preferences have changed [...] Maybe the "here is a game where you debug code" is just not the thing to make. I do think we can make a code-like game that's about setting up automations, though that could get too easy. anyhow you can keep "Dwell" but take [the engineer]'s name out.
