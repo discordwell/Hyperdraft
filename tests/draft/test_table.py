@@ -399,3 +399,18 @@ def test_the_board_says_how_many_cards_the_end_of_the_turn_takes():
     assert t.board["you"]["throws"] == 1 and "throws" not in t.board["foe"]
     t.do("go:end")
     assert len(t.game.g.hand[0]) == 8 and t.game.g.ask.of == 1
+
+
+# Reported by a player, 2026-12-29: Vicious Offering (−2/−2, or −5/−5 for a creature of yours) held over a 3/1 did not show that it dies: the second way asks which creature goes.
+def test_a_way_that_asks_what_pays_for_it_is_looked_at_to_its_end():
+    t = Table(Scene(hand=["Vicious Offering"], mine=["Soul Warden", "Typhoid Rats"], theirs=["Mist-Syndicate Naga"], colours="B"))
+    naga, me = t.named("Mist-Syndicate Naga"), SEATS[0]
+    ways = [m for m in t.moves().values() if m.source == t.named("Vicious Offering") and naga in m.targets]
+    assert len(ways) == 2
+    for way in ways:
+        then = t.game.copied()
+        then.g.quiet = 0
+        GAME.foresee(then, way, me)
+        board = GAME.board(then, me)
+        assert board["foe"]["creatures"] == [], way.label
+        assert (board["you"]["creatures"] == t.board["you"]["creatures"]) == (way.modes == (0,)), "with the second way one of yours goes, and nobody says which"

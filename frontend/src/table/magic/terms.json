@@ -10,6 +10,7 @@
   "Haste": "Can attack and tap the turn it comes.",
   "Must attack": "Has to attack this turn if it can.",
   "Stays tapped": "Does not stand up when its side’s next turn begins.",
+  "Can't be countered": "Nothing can stop this spell once it is cast.",
   "Exert": "It does more now, and does not stand up when your next turn begins.",
   "Goes back": "Borrowed: it returns to its owner when this turn ends, or when the card that holds it leaves the table.",
   "Flash": "Can be cast at any time an instant could.",

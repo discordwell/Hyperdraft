@@ -15,6 +15,8 @@ export const BLOW = { back: 150, drive: 90, held: 65, home: 260 };
 /** A pane is set into the window; a card goes into the fire and its stone into the bed; a round of glass is held to the sun.
  * Theirs come from where they were held up to be read, which is farther. */
 export const SET = 200, THEIRS_SET = 300, SWALLOWED = 170, BORN = 430, THEIRS_BORN = 480, CAST = 130;
+/** One off the top of the deck was held up to be seen, on the other side of the table: it has so much farther to the fire. */
+export const FARTHER = 170;
 /** A step that puts a card into the fire: a burn, or what another card has burned (Feed the Fire, Quick Hands). */
 export const burnsIn = (step: Pick<Step, 'kind' | 'placement'>): boolean => step.kind === 'burn' || step.placement === 'hearth';
 export const setsIn = (by: 'you' | 'foe') => (by === 'you' ? SET : THEIRS_SET);
@@ -88,6 +90,8 @@ export interface Doing {
   kindles: { who: 'you' | 'foe'; from: number; at: readonly number[] } | null;
   /** What went into a hearth now, and when it lies there as a stone. */
   born: string | null;
+  /** How much later than one out of a hand it is in the fire, and in its bed. */
+  farther: number;
   /** Those of the window that die into a hearth: each breaks no more than to burn, and flies to its bed. When it lies there. */
   ashes: ReadonlyMap<string, number>;
   /** Of those called, the ones that step out of a hearth, each with the stone it was. */
@@ -201,7 +205,7 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
   const called = new_.filter((id) => id !== set), rises = risen(before, board, called), self = source === null ? undefined : set ?? called.find((id) => id === source || rises.get(id) === source);
   const spell = cardIn({ before, board, leaves: what.board?.cards ?? {} }, source)?.kind === 'spell', lands = landings(board, set, called, self, { setsIn: setsIn(by) * slow, sparks: (spell ? CAST : SPARKS) * slow, slow });
   const home = new Map<string, { at: number; weight: number }>(), became = new Map<string, number>();
-  const all = changed(before, board), out: Doing = { before, board, leaves: what.board?.cards ?? {}, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called, lands, home, became, flung: null, kindles: null, rises, born, ashes, melts: 0 };
+  const all = changed(before, board), out: Doing = { before, board, leaves: what.board?.cards ?? {}, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called, lands, home, became, flung: null, kindles: null, rises, born, farther: kind === 'burns' && by === 'you' ? FARTHER * slow : 0, ashes, melts: 0 };
 
   const giver = (['you', 'foe'] as const).find((w) => gaveArmor(before, board, w)), casts = spell && !rest && kind !== 'hit';
   if (giver) {
@@ -210,7 +214,7 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
     late.set(`${giver}.armor`, leaves);
   }
   const land = out.flung ? out.flung.at : kind === 'attack' ? (BLOW.back + BLOW.drive) * slow
-    : (self !== undefined ? lands.get(self)!.at : (kind === 'burn' || (born !== null && born === source) ? SWALLOWED + 30 : casts ? CAST : 0) * slow) + HIT_MS;
+    : (self !== undefined ? lands.get(self)!.at : (kind === 'burn' || (born !== null && born === source) ? SWALLOWED + 30 : casts ? CAST : 0) * slow + out.farther) + HIT_MS;
   const thrown = beat?.kind === 'stone' || threw; // the stones say themselves when they land
   let nth = 0;
   const first = kind === 'attack' ? [targets[0], source] : [];
@@ -247,7 +251,7 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
     late.set(`${who}.mana`, at.at(-1)!);
   }
   if (kind === 'attack' && source) late.set(`lit:${source}`, (BLOW.back + BLOW.drive + BLOW.held + BLOW.home) * slow);
-  if (born) late.set(`${by}.mana`, (by === 'you' ? BORN : THEIRS_BORN) * slow).set(`${by}.mana_next_turn`, (by === 'you' ? BORN : THEIRS_BORN) * slow);
+  if (born) for (const what of ['mana', 'mana_next_turn']) late.set(`${by}.${what}`, (by === 'you' ? BORN : THEIRS_BORN) * slow + out.farther);
   return out;
 }
 

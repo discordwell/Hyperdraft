@@ -5,19 +5,24 @@
  * (waveform above, spectrum below, low to high) into a folder it names. `common` for the frame's own voices.
  *
  *   node hear.mjs kindling            node hear.mjs kindling weld drop            node hear.mjs kindling --to /tmp/mine
+ *   node hear.mjs kindling --film ../shots/film-kindling-desk/film.json     a match as it was heard (FILM=1, scripts/table/lead/play.mjs):
+ *                       how loud each voice was as it was played against its rung (`audio/ladder.ts`), how often, and what drowned it
  *
  * It needs playwright: installed here, or in the folder PLAYWRIGHT_AT names (default ~/tools).
  */
 import { build } from 'esbuild';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
-const at = args.indexOf('--to');
-const [given] = at < 0 ? [] : args.splice(at, 2).slice(1);
+const option = (name) => {
+  const at = args.indexOf(name);
+  return at < 0 ? undefined : args.splice(at, 2)[1];
+};
+const given = option('--to'), film = option('--film');
 const [game, ...only] = args;
 if (!game) {
   console.log('hear <game|common> [voice…] [--to folder]');
@@ -36,16 +41,17 @@ const { outputFiles: [{ text: script }] } = await build({
   stdin: {
     contents: `
       import { common } from './audio/common';
-      import { drawVoice, drawRoom, askedOf, askedOfRoom } from './audio/player';
+      import { drawVoice, drawRoom, askedOf, askedOfRoom, EVEN } from './audio/player';
+      import { GOES_WITH, LADDER, TELLS, levelOf } from './audio/ladder';
       import { loudness } from './audio/loud';
       import { FRAME } from './audio/types';
       ${game === 'common' ? 'const own = common;' : `import own from './games/${game}/sound';`}
-      globalThis.sound = { own, common, drawVoice, drawRoom, askedOf, askedOfRoom, loudness, FRAME };`,
+      globalThis.sound = { own, common, drawVoice, drawRoom, askedOf, askedOfRoom, loudness, FRAME, EVEN, GOES_WITH, LADDER, TELLS, levelOf };`,
     resolveDir: table, loader: 'ts',
   },
   resolveExtensions: ['.ts', '.tsx', '.js', '.json'], // a game may have a board.ts beside its Board.tsx
   alias: { '@kit': resolve(table, '../wiki/kit') }, // as in vite.config.ts
-  bundle: true, alias: { '@kit': resolve(table, '../wiki/kit') }, write: false, format: 'iife', logLevel: 'error', jsx: 'automatic',
+  bundle: true, write: false, format: 'iife', logLevel: 'error', jsx: 'automatic',
   define: { 'import.meta.glob': 'globalThis.Object', 'import.meta.env': '{}' }, // what Vite puts there; a palette may lean on its game's own files
   loader: { '.css': 'empty', '.png': 'empty', '.jpg': 'empty', '.webp': 'empty', '.svg': 'empty', '.woff2': 'empty', '.mp3': 'empty' },
 });
@@ -65,8 +71,8 @@ await page.addScriptTag({ content: script });
 
 /** Draws one, and brings it back as the page would play it. */
 const draw = (kind, name, take) => page.evaluate(async ([kind, name, take]) => {
-  const { own, drawVoice, drawRoom, askedOf, askedOfRoom, loudness } = globalThis.sound;
-  const it = (kind === 'voice' ? own.voices : own.rooms)[name];
+  const { own, common, drawVoice, drawRoom, askedOf, askedOfRoom, loudness } = globalThis.sound;
+  const it = kind === 'voice' ? own.voices[name] ?? common.voices[name] : own.rooms[name];
   // The longest it holds the page's own thread at one go: from one rest to the next, and to the start of the drawing.
   const start = OfflineAudioContext.prototype.startRendering, idle = window.requestIdleCallback;
   const before = performance.now();
@@ -148,10 +154,13 @@ function wav(channels, rate) {
   return out;
 }
 
-const { voices, rooms, missing } = await page.evaluate(() => {
-  const { own, FRAME } = globalThis.sound;
+const { voices, frame, rooms, missing, ladder } = await page.evaluate(() => {
+  const { own, common, FRAME, EVEN, GOES_WITH, LADDER, TELLS, levelOf, askedOf, askedOfRoom } = globalThis.sound;
+  const told = ([name, v]) => ({ name, ms: v.ms, variants: v.variants ?? 1, level: v.level, height: levelOf(v.level) });
   return {
-    voices: Object.entries(own.voices).map(([name, v]) => ({ name, ms: v.ms, variants: v.variants ?? 1 })),
+    ladder: { even: EVEN, tells: TELLS, asks: Object.fromEntries(Object.keys(LADDER).map((rung) => [rung, askedOf(rung)])), heights: LADDER, goesWith: [...GOES_WITH], room: Object.fromEntries(Object.entries(own.rooms).map(([name, r]) => [name, askedOfRoom(r.level)])) },
+    frame: Object.entries(common.voices).filter(([name]) => !(name in own.voices)).map(told),
+    voices: Object.entries(own.voices).map(told),
     rooms: Object.entries(own.rooms).map(([name, r]) => ({ name, seconds: r.seconds })),
     missing: FRAME.filter((name) => !(name in own.voices)),
   };
@@ -176,7 +185,11 @@ function common(label, got) {
   return channels;
 }
 
-for (const { name, ms: long, variants } of voices.filter(wanted)) {
+const unsaid = [];
+for (const { name, ms: long, variants, level, height } of voices.filter(wanted)) {
+  const tells = ladder.tells[name];
+  if (typeof level === 'number') unsaid.push(name);
+  if (tells && Math.abs(height - ladder.heights[tells]) > 1) say(name, `stands at ${typeof level === 'number' ? level : `'${level}'`}: what it tells is '${tells}', ${ladder.heights[tells]}`);
   for (let take = 0; take < variants; take++) {
     const label = variants > 1 ? `${name}.${take + 1}` : name;
     const got = await draw('voice', name, take);
@@ -199,7 +212,7 @@ for (const { name, ms: long, variants } of voices.filter(wanted)) {
     const tail = Math.max(...env.slice(-5, -1));
     if (tail > Math.max(...env) - 27) say(label, `is cut off: ${one(Math.max(...env) - tail)} dB under its loudest when its ${long} ms are over; a longer \`ms\`, or a shorter ring`);
     if (long - ms(last, got.rate) > Math.max(120, long * 0.4)) say(label, `is over after ${ms(last, got.rate)} of its ${long} ms: a shorter \`ms\` is cheaper`);
-    if (got.asked - got.heard.most > (got.level > -10 ? 3 : 8)) say(label, `is ${one(got.asked - got.heard.most)} dB softer than its level asks: too short, or one sharp point holds it down. More body (60 to 160 Hz for what is heavy, 200 to 400 for what is light), or a tail`);
+    if (got.asked - got.heard.most > (height > -11 ? 2 : 6)) say(label, `is ${one(got.asked - got.heard.most)} dB softer than its level asks: too short, or one sharp point holds it down. More body (60 to 160 Hz for what is heavy, 200 to 400 for what is light), or a tail`);
   }
 }
 /** In place, `re.length` a power of two. */
@@ -220,6 +233,72 @@ function fft(re, im) {
       }
     }
   }
+}
+/** How loud a sound is in each half octave from 100 Hz up, 50 times a second. */
+const BANDS = Array.from({ length: 14 }, (_, i) => 100 * 2 ** (i / 2));
+function bandsOf(x, rate) {
+  const N = 1024, hop = Math.round(rate / 50);
+  return Array.from({ length: Math.ceil(x.length / hop) }, (_, w) => {
+    const re = Float64Array.from({ length: N }, (_, i) => (x[w * hop + i] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N))), im = new Float64Array(N), sum = new Float64Array(BANDS.length);
+    fft(re, im);
+    for (let k = 1; k < N / 2; k++) {
+      const band = Math.round(2 * Math.log2((k * rate) / N / 100));
+      if (band >= 0 && band < sum.length) sum[band] += re[k] ** 2 + im[k] ** 2;
+    }
+    return sum;
+  });
+}
+/** A match as it was heard: each voice with the loudness it was played at, and whether anything of it stood out of what sounded in the same moment. */
+async function asPlayed(sounds) {
+  const all = [...voices, ...frame], drawn = new Map();
+  for (const name of new Set(sounds.map((s) => s.name))) {
+    const voice = all.find((v) => v.name === name);
+    if (!voice) continue; // a room
+    const got = await draw('voice', name, 0);
+    if (!got.data) continue;
+    const bytes = Buffer.from(got.data[0], 'base64');
+    drawn.set(name, { ...voice, loud: got.heard.most, bands: bandsOf(new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)), got.rate) });
+  }
+  const total = (bands) => bands.reduce((a, b) => a + b, 0);
+  const cues = sounds.filter((s) => drawn.has(s.name)).map((s) => {
+    const { bands, loud } = drawn.get(s.name), gain = s.gain / ladder.even / (s.pan ? Math.SQRT2 : 1); // from one side it is played 3 dB higher, for one loudspeaker
+    return { ...s, gain, loud: loud + db(gain), bands, from: Math.round(s.ms / 20) };
+  });
+  const heard = new Map();
+  for (const cue of cues) {
+    const { name, level, height } = drawn.get(cue.name);
+    const it = heard.get(name) ?? heard.set(name, { name, level, height, loud: [], drowned: [], by: new Map() }).get(name);
+    it.loud.push(cue.loud);
+    // Its moment: where it is within 10 dB of its loudest. Its bands: within 12 dB of its strongest there.
+    const powers = cue.bands.map(total), top = Math.max(...powers), mine = new Float64Array(BANDS.length), others = new Float64Array(BANDS.length), who = new Map();
+    powers.forEach((power, w) => {
+      if (power < top / 10) return;
+      for (let b = 0; b < mine.length; b++) mine[b] += cue.bands[w][b] * cue.gain ** 2;
+      for (const other of cues) {
+        const there = other !== cue && other.bands[cue.from + w - other.from];
+        if (!there) continue;
+        let much = 0;
+        for (let b = 0; b < others.length; b++) { others[b] += there[b] * other.gain ** 2; much += there[b] * other.gain ** 2; }
+        who.set(other.name, (who.get(other.name) ?? 0) + much);
+      }
+    });
+    const strongest = Math.max(...mine), clear = Math.max(...[...mine].map((x, b) => (x > strongest / 16 ? 10 * Math.log10(x / (others[b] + 1e-12)) : -Infinity)));
+    if (clear >= 0) continue;
+    it.drowned.push(clear);
+    const loudest = [...who].sort((a, b) => b[1] - a[1])[0][0];
+    it.by.set(loudest, (it.by.get(loudest) ?? 0) + 1);
+  }
+  const minutes = Math.max(...sounds.map((s) => s.ms), 1) / 60000, middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
+  const rows = [...heard.values()].sort((a, b) => middle(b.loud) - middle(a.loud)).map((it) => {
+    const { name, level, height, loud, drowned, by } = it, asks = ladder.asks[ladder.tells[name] ?? level], off = middle(loud) - asks;
+    if (asks !== undefined && Math.abs(off) > 3) say(name, `was played ${one(Math.abs(off))} dB ${off > 0 ? 'over' : 'under'} its rung '${ladder.tells[name] ?? level}'`);
+    const matters = !ladder.goesWith.includes(level) && height > -16;
+    if (matters && drowned.length * 3 > loud.length) say(name, `is drowned ${drowned.length} times of ${loud.length}, by ${[...by].sort((a, b) => b[1] - a[1]).map(([who]) => who).slice(0, 3).join(', ')}`);
+    return [name, level, asks === undefined ? '' : one(asks), one(middle(loud)), one(Math.min(...loud)), one(Math.max(...loud)), loud.length, one(loud.length / minutes), drowned.length || '', drowned.length ? `${one(Math.min(...drowned))} dB, ${[...by.keys()].slice(0, 3).join(' ')}` : ''];
+  });
+  for (const [room, loud] of Object.entries(ladder.room)) if (sounds.some((s) => s.name === room)) rows.push([room, 'a place', '', one(loud)]);
+  const head = ['as it was played', 'rung', 'asked', 'LUFS', 'least', 'most', 'times', 'a minute', 'drowned', ''], wide = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i] ?? '').length)));
+  console.log(`\n${[head, ...rows].map((r) => r.map((cell, i) => (i > 1 && i < 9 ? String(cell).padStart(wide[i]) : String(cell).padEnd(wide[i]))).join('  ').trimEnd()).join('\n')}`);
 }
 /** The tone that stands in a place longest: its pitch, and in which part of the round it is there (it rises 11 dB out of what lies round it). A place breathes, it does not hum. */
 function hum(mono, rate) {
@@ -275,17 +354,22 @@ for (const { name, seconds } of rooms.filter(wanted)) {
   if (got.heard.most - got.heard.whole > 9) say(name, `one moment in it is ${one(got.heard.most - got.heard.whole)} dB louder than the whole`);
   if (got.level > -16) say(name, `at level ${got.level} it is no longer a place but a sound; -18 to -24`);
   if (got.level < -27) say(name, `at level ${got.level} nobody hears it; -18 to -24`);
+  const under = ladder.asks.press - got.heard.whole;
+  if (under < 10) say(name, `is ${one(under)} dB under what the hand does; a place lies 10 dB and more under it`);
   const mono = channels[0].map((x, i) => (x + channels.at(-1)[i]) / 2), tone = hum(mono, got.rate), beat = again(mono, got.rate);
   if (tone.part > 0.5) say(name, `hums: ${tone.pitch} Hz stands in ${Math.round(tone.part * 100)} % of it`);
   if (beat.alike > 0.45) say(name, `the same comes again every ${one(beat.after)} s`);
   if (seconds < 16) say(name, `comes round every ${seconds} s: one learns it by heart`);
 }
 
+if (unsaid.length && !only.length) say(`${unsaid.length} of ${voices.length} voices`, `name no rung, so nobody knows what they tell (audio/ladder.ts): ${unsaid.join(', ')}`);
+
 const head = ['', 'ms', 'late', 'top at', 'peak', 'loud', 'level', 'laptop', 'clicks', 'set/drawn'];
 const wide = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i]).length)));
 const line = (r) => r.map((cell, i) => (i ? String(cell).padStart(wide[i] ?? 0) : String(cell).padEnd(wide[0]))).join('  ');
 console.log([head, ...rows].map(line).join('\n'));
 console.log(`\nlate, top at: ms until it is heard and until it is loudest (that is what falls on a contact). peak dBFS, loud LUFS. laptop: what a small speaker takes off, dB.\nset/drawn: ms on the page's own thread at one go / altogether; all of it ${Math.round(spent)} ms, the longest at one go ${Math.round(longest)}.`);
+if (film) await asPlayed(JSON.parse(readFileSync(film, 'utf8')).sounds);
 console.log(wrong.length ? `\nWrong:\n${wrong.map((w) => `  ${w}`).join('\n')}` : '\nNothing wrong that can be measured.');
 if (game !== 'common' && !only.length && missing.length) console.log(`\nNot its own, heard as the frame's: ${missing.join(', ')}.`);
 

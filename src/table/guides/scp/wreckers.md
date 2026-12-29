@@ -1,6 +1,6 @@
 ## The plan
 
-Every door you break first in a turn is gone for good. Make them close doors, break them, and by the middle of the match the cells lie open and their money is spent.
+Every door you break first in a turn is gone for good. Make them close doors, break them, and by the middle of the match the cells stand open and their money is spent.
 
 ## First cards
 

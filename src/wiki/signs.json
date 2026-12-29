@@ -47,8 +47,8 @@
   },
   "hearthstone": {
     "signs": {
-      "{mana:2:down}{attack:3:up}": ["Gold: better than printed"], "{mana:3:up}{attack:1:down}": ["Red: worse than printed"], "{mana:3:next}": ["Unlit: mana of a turn still to come"], "{deals:-3}": ["What the other side can deal to him in its turn, its hand not counted"],
-      "{adds:-2}": ["What one card out of its fire adds to that"], "{grille}": ["A Trap of yours"], "{moon}": ["Their turn"]
+      "{mana:2:down}{attack:3:up}": ["Gold: better than printed"], "{mana:3:up}{attack:1:down}": ["Red: worse than printed"], "{mana:3:next}": ["Unlit: mana of a turn still to come"], "{deals:3}": ["What the other side can deal to him in its turn, its hand not counted"],
+      "{adds:+2}": ["What one card out of its fire adds to that"], "{grille}": ["A Trap of yours"], "{moon}": ["Their turn"]
     },
     "words": {"ember": "{flame}", "armor": "{plate:3}", "melt": "{molten}", "burn": "{kindle}", "freeze": "{snow}"}
   },
