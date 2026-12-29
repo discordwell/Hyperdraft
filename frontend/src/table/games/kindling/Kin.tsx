@@ -69,7 +69,9 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const half = plan.half[who];
   const front = spot === 'front';
   const seen = ghost ? undefined : (play.preview?.board.cards[id] as Card | undefined);
-  const then = seen?.kind === 'creature' ? seen : undefined;
+  // Jack of Knives strikes and goes back to the hand as the small one he was: that is no blow at him, and nobody small stands there in his place (a new player, 2026-12-29).
+  const after = seen && (play.preview?.board as KinBoard | undefined)?.[who], home = !!after && !!seen && seen.kind === 'creature' && Array.isArray(after.bench) && after.front !== id && !after.bench.includes(id);
+  const then = seen?.kind === 'creature' && !home ? seen : undefined;
   const size: Size = c.size ?? 'small';
   const m = measure(c.form);
   const tallOf = (form: string, of: Size) => (front ? half.tall[of] : Math.min(half.small[of], (plan.wide ? 134 : 50) / measure(form).r)); // spread wings do not reach over the next one
@@ -134,7 +136,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const body = (
     <Thing
       id={id} ghost={ghost} className="kin-being" data-front={front ? '' : undefined} data-size={size} data-who={who}
-      data-own-way={ownWay ? '' : undefined} data-leap={plan.wide ? (front ? 74 : 30) : front ? 30 : 12} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined} data-swallowed={c.swallowed ? '' : undefined} data-less={less ? '' : undefined}
+      data-own-way={ownWay ? '' : undefined} data-leap={plan.wide ? (front ? 74 : 30) : front ? 30 : 12} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined} data-swallowed={c.swallowed ? '' : undefined} data-less={less ? '' : undefined} data-home={home ? '' : undefined}
       onPointerEnter={(e) => { halves.comes('body'); if (e.pointerType === 'mouse') onPoint?.(id, e); }} onPointerLeave={(e) => { halves.comes(null); if (e.pointerType === 'mouse') onPoint?.(null, e); }}
       style={{ width: u(across), height: u(h) }}
     >

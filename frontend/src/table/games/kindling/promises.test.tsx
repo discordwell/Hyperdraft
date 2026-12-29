@@ -414,3 +414,17 @@ it('the table is a giant\'s for a breath the first time it comes, and never long
   const ms = (n: number) => game.leaves!(step(n), board('foe'), undefined) * PACE_MS;
   expect([ms(4) > 500, ms(4) < 1000, ms(9)]).toEqual([true, true, 0]);
 });
+
+// Jack of Knives strikes and goes back to the hand: a star with 3 stood on him and his heart was marked down, as if the attack would cost him that (2026-12-29).
+it('one that goes home by its own blow is not shown as wounded', async () => {
+  const jack = creature('Jack of Knives', 'grown', { form: 'jack', health: 7, attacks: [{ name: 'Punchline', cost: 0, damage: 6, times: 1, text: '' }] });
+  await open(position({ x0: jack }), [moveOf('hit', 'attack', { source: 'x0', targets: ['x1'], modes: [0] })]);
+  const board = position({ x0: creature('Rattle', 'small', { form: 'rattle', health: 4 }), x1: creature('x1', 'small', { health: 1 }) }, {}, { front: null, hand: ['x0'] }), first = fetch;
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => (url.endsWith('/preview') ? new Response(JSON.stringify({ ok: true, sure: true, board })) : first(url, init)));
+  tap($('[data-thing=x0]')!, 'mouse', HAND);
+  await waitFor(() => expect(holding()).toBe(true));
+  fireEvent.pointerEnter($('[data-thing=x1]')!);
+  point('pointermove', $('[data-thing=x1]')!, THERE, 'mouse');
+  await waitFor(() => expect($('[data-thing=x1] .kin-blow')).toBeTruthy());
+  expect([$('[data-thing=x0] .kin-blow'), $('[data-thing=x0] .kin-will')]).toEqual([null, null]);
+});
