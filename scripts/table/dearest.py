@@ -56,7 +56,7 @@ def lost(game: str, k: int) -> Optional[tuple[Setup, list[str], int]]:
         for bot in match.bots.values():
             on_the_clock(bot, None)
         seat, turn, plan = match.seats[at], None, []
-        own = on_the_clock(rules.bot(seat, you, "regular", rng.getrandbits(30)), None)
+        own = on_the_clock(rules.yardstick(seat, you, rng.getrandbits(30)), None)
         while match.ended is None and len(match.log) < 1500:
             if match.mover != seat:
                 match.foe_step()
