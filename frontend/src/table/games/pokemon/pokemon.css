@@ -206,11 +206,12 @@
 .pk-use ~ .t-end { display: none; } /* it stands in its place */
 .pk-end .t-controls .t-end[data-lays] { font-size: calc(18 * var(--u)); white-space: nowrap; }
 .pk-power[data-doing] { box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-aim); }
-.pk-strike { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: center; gap: calc(2 * var(--u)) calc(11 * var(--u)); min-height: calc(82 * var(--u)); padding: calc(4 * var(--u)) calc(13 * var(--u)) calc(5 * var(--u)) calc(10 * var(--u)); border-radius: calc(12 * var(--u)); background: #fff; box-shadow: 0 1px 4px rgb(10 20 40 / .28); outline-offset: 2px; }
-.pk-cost { display: flex; flex-wrap: wrap; gap: calc(5 * var(--u)) calc(5 * var(--u)); max-width: calc(84 * var(--u)); padding: 0 calc(2 * var(--u)); }
-.pk-strike-name { font-weight: 800; font-size: calc(24 * var(--u)); line-height: 1.02; }
-.pk-strike-name[data-long] { font-size: calc(19 * var(--u)); }
-.pk-force { display: flex; align-items: baseline; gap: calc(4 * var(--u)); font-weight: 900; font-size: calc(49 * var(--u)); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+/* Its Energy above its name, which has the whole width: beside it "Amp You Very Much" stood in four lines (2026-12-29). */
+.pk-strike { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: center; gap: calc(5 * var(--u)) calc(10 * var(--u)); min-height: calc(70 * var(--u)); padding: calc(7 * var(--u)) calc(13 * var(--u)) calc(8 * var(--u)) calc(13 * var(--u)); border-radius: calc(12 * var(--u)); background: #fff; box-shadow: 0 1px 4px rgb(10 20 40 / .28); outline-offset: 2px; }
+.pk-cost { grid-area: 1 / 1; display: flex; gap: calc(5 * var(--u)); padding: 0 calc(2 * var(--u)); }
+.pk-strike-name { grid-area: 2 / 1; font-weight: 800; font-size: calc(24 * var(--u)); line-height: 1; text-wrap: balance; }
+.pk-strike-name[data-long] { font-size: calc(21 * var(--u)); }
+.pk-force { grid-area: 1 / 2 / 3 / 3; display: flex; align-items: baseline; gap: calc(4 * var(--u)); font-weight: 900; font-size: calc(49 * var(--u)); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .pk-force[data-twice] { font-size: calc(35 * var(--u)); }
 .pk-force[data-long=""] { font-size: calc(37 * var(--u)); } /* "180+" beside "Darkness" */
 .pk-force[data-long=signed] { font-size: calc(42 * var(--u)); } /* "540" and the sign of Weakness beside it */
@@ -606,9 +607,9 @@
   .pk-strikes { padding: calc(5 * var(--p)) calc(4 * var(--p)) calc(13 * var(--p)); }
   .pk-plates { gap: calc(5 * var(--p)); }
   .pk-words { bottom: calc(100% + 5 * var(--p)); padding: calc(5 * var(--p)) calc(8 * var(--p)) calc(6 * var(--p)); font-size: calc(11.5 * var(--p)); line-height: 1.15; }
-  .pk-strike { min-height: calc(42 * var(--p)); padding: calc(3 * var(--p)) calc(6 * var(--p)); column-gap: calc(5 * var(--p)); }
-  .pk-strike-name { font-size: calc(12 * var(--p)); letter-spacing: -.01em; }
-  .pk-strike-name[data-long] { font-size: calc(9.6 * var(--p)); }
+  .pk-strike { min-height: calc(42 * var(--p)); padding: calc(4 * var(--p)) calc(6 * var(--p)) calc(5 * var(--p)) calc(8 * var(--p)); gap: calc(3 * var(--p)) calc(4 * var(--p)); }
+  .pk-strike-name { font-size: calc(13 * var(--p)); letter-spacing: -.01em; }
+  .pk-strike-name[data-long] { font-size: calc(12 * var(--p)); }
   .pk-force small { bottom: 92%; font-size: calc(9.5 * var(--p)); }
   .pk-force { font-size: calc(24 * var(--p)); }
   .pk-force .pk-counter { --size: calc(33 * var(--p)); }
@@ -617,7 +618,7 @@
   .pk-behind .pk-counter { --size: calc(25 * var(--p)); }
   .pk-power { min-height: calc(28 * var(--p)); padding: calc(3 * var(--p)) calc(8 * var(--p)); }
   .pk-power b { font-size: calc(13 * var(--p)); }
-  .pk-cost { max-width: calc(42 * var(--p)); }
+  .pk-cost { gap: calc(3 * var(--p)); } .pk-strike .pk-cost .pk-bead { --size: calc(15 * var(--p)); }
   .pk-active .pk-tool { top: 13%; }
   .pk-mon[data-side] .pk-tool { left: auto; right: -4%; }
   .pk-active .pk-beads .pk-bead { --size: calc(25 * var(--p)); }
@@ -731,6 +732,24 @@
   .pk-shown[data-kind=look] { width: 92vw; }
   .pk-shown[data-kind=look] > div { flex-wrap: wrap; } /* five in a row are too small to be read */
   .pk-shown[data-kind=look] > div > * { flex: none; width: 108px; }
+}
+
+/* ---- a phone held sideways: the court does not reach its edges. What is pressed most stands there, large enough for a thumb (End turn was 24 px high, and "Undo" on it could not be read, 2026-12-29). */
+@media (min-width: 701px) and (max-height: 500px) {
+  .pk-end { right: max(8px, env(safe-area-inset-right)); bottom: max(7px, env(safe-area-inset-bottom)); width: 206px; gap: 9px; }
+  .pk-once { gap: 10px; min-height: 32px; }
+  .pk-once > span { width: 32px; height: 32px; } .pk-once > span:first-child .pk-bead { --size: 31px; }
+  .pk-end .t-controls { gap: 8px; }
+  .pk-end .t-controls .t-button { min-height: 50px; padding: 0 10px; border-radius: 14px; font-size: 15px; }
+  .pk-end .t-controls .t-end { min-width: 0; font-size: 18px; line-height: 1.05; }
+  .pk-end .t-controls :is(.pk-use, .t-end[data-lays], .t-yes) { padding: 0 6px; font-size: 15px; }
+  .pk-end .t-undo { padding: 0; } .pk-end .t-undo > span { font-size: 22px; line-height: .9; }
+  .pk-price { gap: 4px; padding: 2px 4px 2px 9px; border-radius: 15px; font-size: 18px; } .pk-price .pk-bead { --size: 22px; }
+  .pk-hand { width: calc(100vw - 236px); left: 10px; }
+  .pk-piles { top: calc(378 * var(--u)); }
+  .pk-end .t-undo { width: 58px; }
+  .pk-strike-name { font-size: calc(30 * var(--u)); } .pk-strike-name[data-long] { font-size: calc(27 * var(--u)); }
+  .pk-power b { font-size: calc(27 * var(--u)); }
 }
 
 @keyframes pk-open { from { clip-path: circle(0 at 50% 40%); } to { clip-path: circle(120% at 50% 40%); } }
