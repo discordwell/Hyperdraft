@@ -1,6 +1,6 @@
 # What whole matches say about the balance
 
-Counted on 27 and 28 December 2026: our own two bots on both seats of all twelve card games, every match written down card by card. No number of any game was changed for it; since then three cards of the Wolfpack in Depths ask for more (see there).
+Counted on 27 and 28 December 2026: our own two bots on both seats of all twelve card games, every match written down card by card. No number of any game was changed for it; since then three cards of the Wolfpack in Depths ask for more (see there), and Goat Control in Yu-Gi-Oh! has another list ([yugioh.md](yugioh.md)).
 Each game's own page has two lines of this in its last part.
 
 **Regular beats Hard** stands for how much playing well is worth: Regular is the first-timer who knows such games, Hard (here with nobody waiting for it) the strongest there is. Every pairing of two different decks is played

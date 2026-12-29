@@ -1,14 +1,14 @@
 {
- "commit": "336c0365d850dd4d7a100ea504c1abb2763be02a",
+ "commit": "e8f17a5ae8360874bcf45aab87896b40d88c3e07",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-29T04:45:18Z",
+ "moved": "2026-12-29T06:18:37Z",
  "news": {
-  "said": "The ones hiding behind the cards have been found: 17 cards had lost somebody.",
-  "at": "2026-12-29T04:45:18Z"
+  "said": "SCP-1507 has got out. There were five. How many cards have you played?",
+  "at": "2026-12-29T06:18:37Z"
  }
 }

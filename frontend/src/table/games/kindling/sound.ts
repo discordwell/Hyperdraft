@@ -441,9 +441,9 @@ const voices: Record<string, Voice> = {
 /** Each thing that is thrown, by what it is made of. */
 const OF: Partial<Record<Sprite, string>> = {
   ember: 'scorch', sun: 'scorch', rain: 'douse', drop: 'douse', wave: 'douse', bolt: 'zap',
-  leaf: 'rustle', petal: 'rustle', thorn: 'rustle', root: 'rustle', feather: 'rustle', page: 'rustle', confetti: 'rustle',
+  leaf: 'rustle', petal: 'rustle', thorn: 'rustle', root: 'rustle', feather: 'rustle', confetti: 'rustle',
   claws: 'tear', blade: 'tear', scythe: 'tear', lash: 'tear', jaw: 'tear', needle: 'tear',
-  gear: 'clack', gavel: 'clack', shield: 'clack', coin: 'clack', fist: 'clack', paw: 'clack', hand: 'clack',
+  gear: 'clack', coin: 'clack', paw: 'clack',
   star: 'chime', note: 'chime', ring: 'chime', moon: 'hush', puff: 'hush', zz: 'hush', mask: 'hush', web: 'hush',
 };
 /** By the kind of a beat; what needs more than its kind is told in `hears`. */
@@ -476,6 +476,7 @@ function brings({ is, beat, step, before, after, theirs, usual }: Moment<KinBoar
       const came = Math.min(4, Math.max(1, Math.abs(after.you.hand_size - before.you.hand_size) + Math.abs(after.foe.hand_size - before.foe.hand_size)));
       return Array.from({ length: came }, (_, i) => ({ voice: 'draw', after: i * 0.07, gain: theirs ? -3 : 0 }));
     }
+    case 'none': return Array.from({ length: Math.min(4, b.n ?? 1) }, (_, i) => ({ voice: 'draw', after: i * 0.06, gain: theirs ? -6 : -3 }));
     case 'swallow': return [{ voice: 'leap', pan }, { voice: 'tear', after: 0.25, gain: -2, pan }, { voice: 'gulp', after: 0.34, pan }];
     case 'lay': return [{ voice: 'lay', pan, touch: b.id, after: 0.17 }];
     case 'front': return [b.comes ? { voice: 'lay', pan, touch: b.id, after: 0.17 } : { voice: 'walk', pan }];
@@ -489,7 +490,7 @@ function brings({ is, beat, step, before, after, theirs, usual }: Moment<KinBoar
       const n = b.force ?? b.n ?? 1;
       if (!n) return [{ voice: 'blocked', pan }];
       const striker = b.struck ? before.cards[b.striker ?? ''] : undefined, burst = burstOf(striker, before.cards[striker?.form ?? '']);
-      const of = burst && n >= 3 ? `giant.${burst}` : b.struck && b.how ? BLOWS[b.how]?.map((t) => (typeof t === 'string' ? undefined : OF[t.sprite])).find(Boolean) : undefined;
+      const of = burst && n >= 3 ? `giant.${burst}` : b.struck && b.how ? BLOWS[b.how]?.map((t) => (typeof t === 'string' ? undefined : t.sounds ?? OF[t.sprite])).find(Boolean) : undefined;
       return [{ voice: n >= 5 ? 'slam' : n >= 3 ? 'hit' : 'graze', gain: b.struck ? Math.min(2, (n % 2) * 1) : -3, pan }, ...(of ? [{ voice: of, gain: n >= 5 ? 2 : n >= 3 ? 0 : -3, pan }] : [])];
     }
     case 'fall': { // as the flames leave the wicks, and as they are there

@@ -50,17 +50,31 @@ export const unpacked = (art: string, width: number): boolean => seen.has(pic(ar
 
 /** How long after a refusal it is asked for again, each time from the last one. */
 const AGAIN_MS = [1500, 4000, 10_000, 30_000];
-const askedFor = new Map<string, Promise<boolean>>();
-/** A picture the server refused, asked for again out of sight: it was just being started anew, or the line broke off. False: it is not to be had. */
-function again(art: string, width: number): Promise<boolean> {
+const comesBack = (): Promise<void> => new Promise((then) => {
+  const back = () => {
+    if (document.visibilityState === 'hidden') return;
+    window.removeEventListener('online', back);
+    document.removeEventListener('visibilitychange', back);
+    then();
+  };
+  window.addEventListener('online', back);
+  document.addEventListener('visibilitychange', back);
+});
+const askedFor = new Map<string, Promise<void>>();
+/** A picture the server refused, asked for again out of sight: it was just being started anew, or the line broke off. */
+function again(art: string, width: number): Promise<void> {
   const own = pic(art, width);
   const asks = async () => {
     for (const ms of AGAIN_MS) {
       await new Promise((then) => setTimeout(then, ms));
       await unpack(art, width);
-      if (seen.has(own)) return true;
+      if (seen.has(own)) return;
     }
-    return false;
+    for (;;) { // and then whenever somebody comes back to the page
+      await comesBack();
+      await unpack(art, width);
+      if (seen.has(own)) return;
+    }
   };
   const going = askedFor.get(own) ?? asks().finally(() => askedFor.delete(own)); // once for all that show it
   askedFor.set(own, going);
@@ -79,7 +93,7 @@ export function Painting({ art, width: asked, alt = '', className = '', focus, c
   useEffect(() => {
     if (!art || broken !== art) return;
     let on = true;
-    void again(art, width).then((there) => { if (on && there) setBroken(null); });
+    void again(art, width).then(() => { if (on) setBroken(null); });
     return () => { on = false; };
   }, [art, broken, width]);
   if (!art || broken === art) return <div className={`t-painting t-blank ${className}`}>{children}</div>;

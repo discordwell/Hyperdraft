@@ -69,6 +69,7 @@ export default defineGame<Scp>({
   leads,
   moves,
   elsewhere,
+  showsFirst: true, // with one cell left to choose a card was gone at the first tap on it, and with two it waited for "Play" (2026-12-29)
   atOnce: (move, _board, touch) => !touch && /^(heat|lock)$/.test(move.kind), // more than twenty times a match: the +1 or the lock has stood there since the mouse came, and Undo takes it back
   intro: [
     { title: 'What is behind the curtain?', text: 'The guards lay cards behind the curtains of their cells. Some are monsters, which the thieves want to steal. The others are lies: a thief who opens one loses cards from the hand.', picture: <HouseScreen /> },
@@ -94,6 +95,10 @@ export default defineGame<Scp>({
     return m.kind === 'lay' ? <span className="scp-as-lie" data-look={m.source!}><Back side="guards" /><b>A lie</b></span> : undefined;
   },
   outOf: (id, _step, before) => (before.you.won.includes(id) || before.foe.won.includes(id) ? LOOT : null), // a stolen monster that is fetched back
+  saysGone: (step, name) => step.beats.some((b) => { // "is lost" and "Gone:" stood under one another (2026-12-29)
+    const { what, card } = b as { what?: string; card?: string };
+    return (what === 'lost' || what === 'wreck') && step.board.cards[card ?? '']?.name === name;
+  }),
   heavy: (card) => (card?.kind === 'door' ? Math.min(1, 0.45 + (card.strength ?? 0) / 14) : card?.kind === 'crew' ? 0.45 : 0.2), // iron, somebody in the water, a card
   emptyDeck: 'When a deck is empty, its thrown-away cards are shuffled into a new one.',
   dies: (from, to, card) => /cells|office|table/.test(from) && (to === null ? !card.hidden : /graveyard/.test(to)), // a hidden one that is nowhere was turned over, or went back to their hand

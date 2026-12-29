@@ -17,7 +17,8 @@ import type { Board, Move, Page, Step, Who } from './types';
 
 /**
  * What is to be done, or was: a pattern over moves and over the steps they become. What it leaves out may be anything.
- * `card`: whose move it is; `at`: what it goes to. Either is a card's name or a path of the board whose cards are meant ("you.front");
+ * `card`: whose move it is; `at`: what it goes to. Either is a card's name or a path of the board whose cards are meant ("you.front", or "points.back", where a game
+ * puts what only its lesson points at: behind the sides, for a card's place is the first one that names it);
  * `card` can also be "it", the card the step before was done with, and `at` a place as the game's moves call it, or the beginning of one ("depth_*").
  */
 export interface Act {
@@ -44,6 +45,8 @@ export interface LessonStep extends Told {
   or?: readonly Act[];
   /** What to try first where it cannot be done yet. */
   else?: readonly Told[];
+  /** In so many of your turns you may do other things before the lesson leaves you alone, if more than `LETS`: for a step that has to wait for the match to get there. */
+  lets?: number;
 }
 export interface Lesson {
   /** Of the match. */
@@ -87,7 +90,7 @@ const filled = (say: string, board: Board, card?: string | null) => say.replace(
 function isIt(what: string, id: string | null, boards: readonly Board[]): boolean {
   if (id === null) return false;
   return boards.some((board) => {
-    if (!/^(you|foe)\./.test(what)) return (board.cards[id] ?? board.cards[cardOf(id)])?.name === what;
+    if (!/^(you|foe|points)\./.test(what)) return (board.cards[id] ?? board.cards[cardOf(id)])?.name === what;
     const here = at(board, what);
     return Array.isArray(here) ? here.includes(id) : here === id;
   });
@@ -144,7 +147,7 @@ export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly M
     }).find((t) => t.moves.length) : undefined;
   const last = open.length && !told ? endMove([...moves]) : undefined;
   const end = last && ENDS_TURN.test(last.kind) ? last : undefined; // not the "Done" of a question that the lesson knows nothing of
-  return { done, over: turns.size > LETS, say: told?.say ?? (end ? lesson.later : ASKED), moves: told?.moves ?? (end ? [end] : []) };
+  return { done, over: turns.size > (step.lets ?? LETS), say: told?.say ?? (end ? lesson.later : ASKED), moves: told?.moves ?? (end ? [end] : []) };
 }
 
 const WAIT_S = 10; // for the other side's part of an opening

@@ -35,6 +35,8 @@
 .dc-end-why > p { text-wrap: balance; }
 .dc-end-why > p:first-child { font-size: max(18px, 3.1cqh); font-weight: 700; line-height: 1.05; }
 .dc-end .t-record { gap: 4px 14px; justify-content: flex-end; font-size: max(13px, 1.75cqh); }
+.dc-end-rounds { display: flex; align-items: center; gap: .3em; margin: 2px 0 0; font-size: max(24px, 4cqh); } .dc-end-rounds > i { display: grid; font-style: normal; opacity: .55; } .dc-end-rounds > i[data-won] { color: #4be3a4; opacity: 1; } .dc-end-rounds > b { margin-left: .3em; font: 800 1.1em/1 var(--t-font); font-variant-numeric: tabular-nums; }
+.dc-end-rounds > i[data-now] { opacity: 1; animation: dc-stamped .34s .9s cubic-bezier(.6, 0, 1, 1) backwards; } .dc-end-rounds[data-seen] > i { animation: none; } @keyframes dc-stamped { 0% { transform: scale(3) rotate(-14deg); opacity: 0; } 55% { transform: scale(.9); opacity: 1; animation-timing-function: ease-out; } 78% { transform: scale(1.08); } }
 .dc-end-go { position: relative; display: block; width: 19cqh; aspect-ratio: 1; filter: drop-shadow(0 8px 7px rgb(2 14 24 / .55)); transition: transform .15s cubic-bezier(.2, .9, .25, 1); }
 .dc-end[data-mood=lost] .dc-end-go { width: 14cqh; }
 .dc-end-go > .dr-disc { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -46,6 +48,7 @@
 .dc-end-small > button { border-radius: 8px; } .dc-end-small > button:hover { background: rgb(255 249 236 / .14); }
 
 /* The match is over: the hand is put away, and the loser's cards are off the table. */
+.t-table:has(.dc-end) .mx-great-die { opacity: 0; transition: opacity .2s; } /* the page has a die of its own */
 .t-table:has(.dc-end) .mx-hand { opacity: 0; visibility: hidden; transition: opacity .25s; }
 .t-table:has(.dc-end[data-mood=won]) .mx :is(.mx-row[data-who=foe], .mx-backs, .mx-lane[data-by=you] > .mx-end:first-child, .mx-lane[data-by=foe] > .mx-end:first-child),
 .t-table:has(.dc-end[data-mood=lost]) .mx :is(.mx-row[data-who=you], .mx-lane > .mx-end:last-of-type),
@@ -84,3 +87,4 @@
 .t-ending:not([data-again]) .dc-end-foot > * { animation: dc-end-in .3s .34s ease-out backwards; }
 @keyframes dc-end-in { from { opacity: 0; transform: translateY(14px); } }
 @media (prefers-reduced-motion: reduce) { .t-ending .dc-end * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .dc-end-rounds > i[data-now] { animation: none; } }

@@ -192,9 +192,8 @@
 .clk-ai[data-pressed] { transition-duration: .16s; } /* blow after blow bends it further back */
 .clk-core[data-worn='2'] .clk-ai { --worn: 2.5deg; }
 .clk-core[data-worn='3'] .clk-ai { --worn: 6deg; translate: 0 3%; }
-/* What is left of it on its shelf: a burnt stump, the rest lies on the floor. */
-.clk-core[data-worn='4'] .clk-ai { --worn: 5deg; translate: 0 3%; filter: brightness(.5) saturate(.4); transition: none; }
-.clk-core[data-worn='4'] .clk-ai > :is(.clk-cut, .clk-worn) { clip-path: polygon(0 100%, 0 62%, 9% 55%, 17% 66%, 28% 50%, 37% 58%, 45% 45%, 56% 60%, 66% 52%, 74% 68%, 86% 57%, 100% 70%, 100% 100%); }
+/* What is left of it on its shelf is a painting of its own, that lies on the whole one to the rivet. */
+.clk-wreck { position: absolute; max-width: none; } .clk-core[data-worn='4'] .clk-ai[data-wreck] { --worn: 0deg; translate: none; filter: none; transition: none; }
 @keyframes clk-smoke { 0% { opacity: 0; transform: translateY(20%) scale(.5); animation-timing-function: steps(3); } 18% { opacity: 1; animation-timing-function: steps(15); } 100% { opacity: 0; transform: translate(calc(var(--lean) * -46%), -190%) scale(1.9); } }
 @media (prefers-reduced-motion: reduce) { .clk-smoke i { animation: none; opacity: .8; translate: 0 -40%; } }
 /* What it has lost comes off beside the number, on the side of the hall, and the frame's own word for it over the number is not said. */
@@ -347,13 +346,16 @@
 .clk-bench[data-lays] .t-hand-card { height: 100%; bottom: 0; } .clk-bench[data-lays] .t-hand-card:is([data-raised], :focus-visible):not([data-held]) { transform: translate(var(--x), -3%) scale(1.05); }
 .clk-bench[data-lays] .clk-item { grid-template-rows: 1fr calc(var(--s) * 92px); } .clk-bench[data-lays] .clk-item > .clk-price { font-size: calc(var(--s) * 27px); } .clk-bench[data-lays] .clk-item > .clk-duo { right: auto; left: 50%; translate: -50% 0; font-size: calc(var(--s) * 21px); } .clk-bench[data-lays] .clk-item .clk-duo > .clk-does { position: static; margin: 0 .3em 0 0; font-size: .92em; }
 .clk-bench[data-lays] .clk-print-box { width: calc(var(--s) * 190px); height: calc(var(--s) * 190px); }
-.clk-called { position: absolute; left: -4%; right: -4%; bottom: calc(var(--s) * 60px); font: 700 max(12px, calc(var(--s) * 21px))/1.02 var(--t-display); text-align: center; text-wrap: balance; color: #20292c; text-shadow: 0 0 3px #f3ead2, 0 0 3px #f3ead2, 0 0 6px #f3ead2; }
+.clk-called { position: absolute; left: -4%; right: -4%; bottom: calc(var(--s) * 60px); font: 700 max(11.5px, calc(var(--s) * 21px))/1.02 var(--t-display); text-align: center; text-wrap: balance; color: #20292c; text-shadow: 0 0 3px #f3ead2, 0 0 3px #f3ead2, 0 0 6px #f3ead2; }
 .clk-bench[data-lays] .clk-item:has(.clk-print-box) > .clk-called { bottom: calc(var(--s) * 14px); }
 .clk-gauge { position: absolute; right: calc(var(--s) * 318px); top: calc(var(--s) * 18px); width: 2.3em; height: 2.3em; line-height: 0; }
 .clk-gauge > svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 .06em .06em rgb(40 26 20 / .5)); }
 .clk-gauge small { position: absolute; left: 50%; top: calc(100% + 3px); translate: -50% 0; font: 700 calc(var(--s) * 15px)/1 var(--t-display); color: #3c2606; white-space: nowrap; }
 .clk-gauge-was { position: absolute !important; right: -.1em; top: -.2em; font-size: .3em; }
 .clk-gauge-was::after { content: ''; position: absolute; left: -.2em; right: -.2em; top: 50%; height: .2em; background: #1c1a22; box-shadow: 0 0 0 .06em #fffaf0; rotate: -40deg; }
+/* So many cards have just been drawn: they stand over the pile they came from. */
+.clk-drawn { position: absolute; left: 50%; bottom: 100%; translate: -50% 0; font-size: 1.5em; line-height: 0; pointer-events: none; animation: clk-drawn 1.7s both cubic-bezier(.2, .7, .3, 1); } .clk-store .clk-drawn { bottom: auto; top: 100%; }
+@keyframes clk-drawn { 0% { opacity: 0; transform: translateY(60%) scale(.6); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-30%); } }
 .clk-left { position: absolute; right: calc(var(--s) * 262px); bottom: calc(var(--s) * 20px); line-height: 0; }
 .clk-bench .clk-box-of-buttons { position: absolute; right: calc(var(--s) * 16px); top: calc(var(--s) * 14px); display: grid; grid-template-columns: auto 1fr; align-content: center; gap: 8px; width: calc(var(--s) * 230px); height: calc(var(--s) * 150px); padding: calc(var(--s) * 14px); border: 2px solid #4c2f08; border-radius: calc(var(--s) * 20px); background: linear-gradient(#f4c545, #e0a322 50%, #a96c12); box-shadow: inset 0 0 0 2px rgb(255 242 190 / .7), 0 7px 12px rgb(50 28 20 / .4); }
 .clk-box-of-buttons .t-button { min-height: 0; height: calc(var(--s) * 74px); border-radius: calc(var(--s) * 14px); border: 2px solid #26312f; background: linear-gradient(#fbf1d6, #e2d2a6 60%, #a8925f); color: #2b2a22; box-shadow: 0 4px 0 #4a3a18, 0 6px 8px rgb(40 26 20 / .4); font-weight: 700; line-height: 1.05; white-space: normal; }
@@ -363,7 +365,7 @@
 .clk-box-of-buttons .t-undo { grid-column: 1; padding: 0 calc(var(--s) * 10px); font-size: max(13px, calc(var(--s) * 15px)); flex-flow: column nowrap; gap: 0; } .clk-box-of-buttons .t-undo[data-back] { line-height: 1; }
 .clk-box-of-buttons .t-undo > span { font-size: 1.5em; line-height: .8; }
 .clk-box-of-buttons .clk-all { grid-column: 1 / -1; grid-row: 1; height: calc(var(--s) * 40px); font-size: max(14px, calc(var(--s) * 17px)); }
-.clk-box-of-buttons:has(.clk-all) .t-button:not(.clk-all) { height: calc(var(--s) * 62px); }
+.clk-box-of-buttons:has(.clk-all) .t-button:not(.clk-all) { height: calc(var(--s) * 62px); } .clk-box-of-buttons i.clk-all { visibility: hidden; } /* it keeps its place: End turn stood where it had been, and the attack was lost (a new player, 2026-12-29) */
 
 /* ---- the sheet of a card */
 .clk-sheet { container-type: inline-size; width: 100%; aspect-ratio: 5 / 7; }
@@ -479,6 +481,7 @@
   .clk-box-of-buttons .t-button, .clk-box-of-buttons:has(.clk-all) .t-button:not(.clk-all) { height: 100%; padding: 0 8px; }
   .clk-box-of-buttons .t-button.t-end { flex: 1; font-size: 16px; }
   .clk-box-of-buttons .t-button.t-undo { font-size: 12px; } .clk-box-of-buttons .t-undo[data-back] > span { display: none; }
+  .clk-box-of-buttons i.clk-all { flex: 0 0 62px; order: 1; }
   .clk-box-of-buttons .t-button.clk-all { flex: 0 0 62px; height: 100%; font-size: 14px; order: 1; }
   .clk-box-of-buttons .t-end { order: 2; }
 }
@@ -493,6 +496,7 @@
   .clk-box-of-buttons .t-button, .clk-box-of-buttons:has(.clk-all) .t-button:not(.clk-all) { height: 100%; padding: 0 6px; border-radius: 8px; }
   .clk-box-of-buttons .t-button.t-end { flex: 1; order: 2; font-size: 16px; }
   .clk-box-of-buttons .t-button.t-undo { flex: 0 0 44px; font-size: 12px; } .clk-box-of-buttons .t-undo[data-back] > span { display: none; }
+  .clk-box-of-buttons i.clk-all { flex: 0 0 52px; order: 1; }
   .clk-box-of-buttons .t-button.clk-all { flex: 0 0 52px; order: 1; height: 100%; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .clk-saw, .clk-chalk path { animation: none !important; } }

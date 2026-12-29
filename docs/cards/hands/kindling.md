@@ -7,14 +7,114 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - Q = kindling2-phone: on a phone held sideways, Regular and then Hard
 - F = kindling3-desk: knows card games, at a desk, Regular and then Hard
 - R = kindling3-phone: on a phone held sideways, Regular and then Hard
+- G = kindling4-desk: knows card games, at a desk, Regular and then Hard
+- S = kindling4-phone: on a phone held sideways, Regular and then Hard
 
 ## WRONG
+
+### G5 WRONG: the name and the cups of Webmother lie over her face in the shadow
+where: match 2, turn 1, picture 078
+did: fed two Rot Stones to Munch, so that it could grow into Drainsting or Webmother
+expected: the face to look out of the shadow, free, as Drainsting's does in the same picture
+saw: Webmother's face is small and dark right behind the word "Webmother" and under the two cups; only a bit of it shows below the word
+
+### G6 WRONG: holding Second Helping over a creature shows what the next two cards of my deck give, before I have let go
+where: match 2, turn 1, pictures 083 and 084
+did: held Second Helping ("One of your creatures is fed the next 2 cards of your deck, whatever they are") over Munch on the bench, which held no light
+expected: not to learn what lies on top of my deck; "whatever they are" made me think it is a gamble
+saw: while still holding, the cups over Munch filled with a leaf and a moon, with "next turn" under Webmother; after letting go Munch got just that, a leaf and a moon. I could have put the card back with the knowledge
+
+### G7 WRONG: the name "The Carrion Priest" over the first place of my bench is cut off at the left edge
+where: match 2, turn 2, picture 092
+did: grew Eightlet on the leftmost place of the bench into Webmother
+expected: the whole name of the next form, as over the creature in front
+saw: the first letter of "The Carrion Priest" runs out of the page at the left
+
+### S5 WRONG: Call the Pack showed me no cards, gave me no creature, and nothing says why
+where: match 1, turn 2, pictures 058, 060-1 to 063
+did: pulled Call the Pack onto the middle of the table and let go at "Play"
+expected: to see 6 cards and take a creature: "Look at the top 6 cards of your deck and take a creature; the rest go under it."
+saw: no cards were shown, my hand stayed at one card, my deck stayed at 29. Its only effect was Sparkwright's 1 damage. "What happened" says only "You play Call the Pack" and then "Rattle takes 1 damage". I cannot tell whether there was no creature among the six or whether the choice was dropped because Rattle fell in the same moment
+
+(added under 5: a second Call the Pack in the same turn, picture 074, laid out the creatures among the six and let me take one. So the first time there was most likely no creature among them; the page still did not say so, neither on the table nor in "What happened".)
+
+### S9 WRONG: Sudden Spring pulled onto my own creature is fed to it, not played on it
+where: match 2, turn 2, pictures 126 to 129
+did: pulled Sudden Spring onto Quillkit and let go, to make it grow
+expected: that it is played on the creature I let go on: "A creature of either side grows one size now"; Firecracker was played on whom I pulled it to
+saw: Quillkit got a leaf light, the card was gone and with it my one feeding. Undo gave it back. Pulling slowly I then saw that the creature itself says "Feed", and that a small round picture of the card hangs over the two who can grow; that round picture seems to be the place for playing it. Nothing says so
+
+### S11 WRONG: neither Hold Fast nor Gatepaw took anything off Alley Reaper's attack
+where: match 2, turn 4, pictures 151, 154, 157, 158
+did: played Hold Fast with Threesister in front, Gatepaw on my bench, ended the turn
+expected: no damage from an attack for 3: Hold Fast says "Your creature in front takes 5 less damage from each attack until your next turn, wherever it stands", Gatepaw says "Attacks do 1 less damage to your creatures"
+saw: Alley Reaper came in front and attacked Threesister for the full 3. (Threesister went from 14 to 9: 2 from burning, 3 from the attack.) Alley Reaper's card (match 1, picture 013) says only "3 damage to any creature of yours that is hurt", nothing about going through protection
+
+(added under 11: Gatepaw's page in the Wiki, picture 174, says of whom it protects: "All of your creatures, also while it sits on the bench: each attack does 1 less to them ... It does nothing against charms, burns and what a power does." "What happened" calls what Alley Reaper did an attack.)
+
+### S12 WRONG: the lights of a creature on the bench hang down over my discard pile
+where: match 2, turn 6, picture 187
+did: fed the ghost of Threesister to Gatepaw on the bench, which then held nine lights
+expected: the lights to stay by the creature
+saw: three rows of tiny lights under Gatepaw's heart and paw; the last row lies on the picture and corner of the discard pile
+
+### S13 WRONG: the red "5 left" on the other side's deck covers the number on their discard pile
+where: match 2, turn 7, picture 205
+did: nothing; it came as their deck ran low
+expected: to go on reading both numbers, as before (picture 203: 18 and 8)
+saw: "5 left" lies over the discard pile's number, of which only the first digit is still to be seen
 
 
 ## CANNOT TELL
 
+### G3 CANNOT TELL: holding Moonwing over the enemy shows no damage, and the bell says "Put back"
+where: match 1, turn 2, pictures 040 and 041 (compare 032)
+did: took hold of Moonwing in front and held it over Stormchaser
+expected: the same as with Snitch the turn before (picture 032): a white star with the damage, the enemy's heart as it would be, and "Attack" at the bell
+saw: a red line to the enemy and both creatures bright, but no star, the heart unchanged at 5, and the bell grey with "Put back"; I could not tell whether letting go here attacks or not
+cleared up: picture 042, after letting go the enemy bears a red tick and my three creatures on the bench glow: the attack waits for me to press who comes to the front ("A creature on your bench comes to the front"). No words say so; the bell still says "Put back"
+
+### G4 CANNOT TELL: a tiny candle stands alone at the right edge of the first page
+where: after match 1, first page, pictures 061 to 063
+did: pressed "Other decks" after winning, rested the pointer on the candle
+expected: to see what it belongs to; it stands by itself, far from the decks and from any word
+saw: "Won on Regular."; not who or what was won. The same candle stands on the tile of Thieves by Moonlight, so I take it for a mark that I have won once; with The Fen King's Court and The Red Tent chosen (which I have not played) it still stands there
+
+### G8 CANNOT TELL: two tiny candles, a small and a larger one, stand at the foot of the card "You won" without a word
+where: after match 2, pictures 102 and 104
+did: won, looked, and rested the pointer on the larger candle
+expected: a word beside them
+saw: only the pointer's note says "This match: won on Hard."
+cleared up (for 4 also): it is a row with one candle for each match I have won, small for Regular and larger for Hard; so the lone candle on the first page was that row with one match in it
+
+### S7 CANNOT TELL: what "Haunt" on Twiglet's page in the Wiki means
+where: match 2, turn 1, picture 105
+did: rested the finger on Twiglet, pressed "Wiki"
+expected: the same words as on the card on the table (picture 103)
+saw: "Haunt: Sap." and under it "It has 3 more health." The card on the table does not say it. I guess it is what its ghost gives, but the page nowhere says so, and "Twiglet has 3 more health" is how it reads
+
+### S8 CANNOT TELL: why the other side ended its first turn without feeding and without attacking
+where: match 2, turn 1, pictures 117-3 and 117-5
+did: ended my first turn
+expected: that they feed one card and attack: "How to play" says only the one who begins cannot attack in the first turn, and I began
+saw: they laid three creatures and hung a place, then "The Fen King's Court ends the turn", with their match still lying unused and Eightlet, whose attack is free, not attacking
+
+### S10 CANNOT TELL: Alley Reaper's paw says 3 while all their others went down to 0
+where: match 2, turn 4, picture 154
+did: played Hold Fast on Threesister ("takes 5 less damage from each attack"), with Gatepaw on my bench ("Attacks do 1 less damage to your creatures")
+expected: Alley Reaper's 3 to go down too; the only hurt creature it could hit is Threesister
+saw: the two Drainstings and Mossling show 0, Alley Reaper on their bench still shows 3. I cannot tell whether its 3 would get through
+
+(added under 10: cleared up in picture 158: "The Fen King's Court attacks Threesister with Alley Reaper for 3". The 3 was the truth. See 11.)
+
 
 ## UNFINISHED
+
+### S6 UNFINISHED: a bracket is torn off from the lights it holds in "What happened"
+where: match 1, after the end, picture 088
+did: pressed "Look back" on the last page
+expected: "(two fires)" kept together on one line
+saw: "You feed the ghost of Skyfork to Sizzle (" at the end of one line, and the two fires with the closing bracket alone on the next
 
 
 ## Mended, or meant so
@@ -319,14 +419,14 @@ where: match 2, turn 2, picture 133
 did: pulled Jack of Knives onto Mossling and looked before letting go
 expected: Mossling hit for 6, Jack back in my hand, as his card says ("6 damage. It goes back to your hand, as the small one it was."); no damage to me
 saw: the star with 6 on Mossling, and the same red star with 3 on my side, my heart 7 marked down to 4, Rattle standing on the ring in Jack's place instead of going up to my hand; looks as if the attack would cost me 3
-**looked up:** mended in the landing after 4bf821953a: whoever goes back to the hand by his own blow stands there pale, and nothing marks him as wounded (test); looked at where the player stood
+**looked up:** mended in 24671a029d: whoever goes back to the hand by his own blow stands there pale, and nothing marks him as wounded (test); looked at where the player stood
 
 ### ~~F11 WRONG: the mark saying how many candles the sacrifice costs lies under other things~~
 where: match 2, turn 3, picture 142
 did: held Bad Bargain over Alley Reaper on my bench, with Jack of Knives in front
 expected: to read at each creature what it would cost me, skull and number
 saw: over Jack the "-2" lies behind the fire and moon glasses of "Grand Finale", half to be read; over the Reaper the card I am holding covers the number of its "-1"
-**looked up:** mended in the landing after 4bf821953a: the cost stands before the glasses, and under the seal while a card is held over it; on a phone the card still covers it in that moment
+**looked up:** mended in 24671a029d: the cost stands before the glasses, and under the seal while a card is held over it; on a phone the card still covers it in that moment
 
 ### ~~R1 CANNOT TELL: holding a hand card shows the big card for one card and hides it for the others~~  (also R6, R7)
 where: match 1, turn 1, pictures 005, 006, 011
@@ -413,6 +513,47 @@ did: fed my Gryphon Rider's ghost to Helmbeak; its sign (a dark block with three
 expected: the page to say what it gives while I hold it over Helmbeak
 saw: "Feed" and the light, and the sign on Helmbeak, no word. Cleared up only by holding the finger on such a ghost: "Glow: whoever it is fed to draws a card each time it grows."
 **looked up:** meant so: a haunt is a sign, told by a finger held on the ghost
+
+### ~~G1 CANNOT TELL: my hand had one card more when I was asked who comes to the front, and nothing at that place said why~~  (also S4)
+where: match 1, turn 2, picture 033
+did: attacked with Snitch; the other side then brought my Snitch down
+expected: the three cards I had left (Bad Bargain, Firecracker, Undertow); How to play only says that I draw two at the start of my turn
+saw: a fourth card, Moonless House, already in hand while "Who comes to the front?" stood there
+cleared up: picture 035, "What happened" says "You draw a card for losing Snitch"
+**looked up:** How to play says it now: whoever loses a creature draws a card
+**looked up:** S4: the same
+
+### ~~G2 CANNOT TELL: the other side's first creature grew in turn 1, though the rules say a creature cannot grow in the turn it came~~
+where: match 1, turn 1, pictures 004 to 010-3 and 018
+did: chose Snitch to begin in front and looked on
+expected: Sizzle stays Sizzle in turn 1, because How to play says "A creature cannot grow in the turn it came"
+saw: Sizzle was fed Storm Glass and became Stormchaser in turn 1. I suppose the creature one begins with does not count as having come in that turn; I found no line that says so
+**looked up:** How to play says it now: the one you begin with can grow at once
+
+### ~~S1 UNFINISHED: the two rows of deck pictures do not stand level~~
+where: before match 1, first page, picture 002
+did: only looked
+expected: both rows (mine left, theirs right) at the same height, since they are the same six decks
+saw: the left row begins at about 500, the right row at about 536, almost touching the bar below; "You play" and "Against" sit right on top of the deck names, the tall letters nearly touching them
+**looked up:** the door on a sideways phone: the frame's
+
+### ~~S2 CANNOT TELL: whose creature "your creature in front" is on the enemy's Cackle~~
+where: match 1, turn 1, picture 010
+did: rested the finger on the enemy's Cackle
+expected: a text that says who is hurt when it falls
+saw: "When it falls: 2 damage to your creature in front." It is their creature; I cannot tell whether "your" is me who reads it or them who own it
+
+(added under 2: their Alley Reaper says "3 damage to any creature of yours that is hurt", so on their cards "yours" seems to be me. To be seen when a Cackle falls.)
+**looked up:** meant so, and found by the player: on their cards "you" is whoever reads
+
+### ~~S3 UNFINISHED: in the book's picture of the table the name of one creature covers its neighbour~~
+where: match 1, turn 1, picture 018
+did: pressed the open book in the bar
+expected: a name under each of the enemy's two creatures on the bench, as under the two in front
+saw: only "Alley Reaper", its label lying over the second Cackle's feet; the Cackle on the bench has no name
+
+(added under 2: cleared up in picture 036: when I hold the killing card over Sizzle, Sizzle's own heart shows it would go from 3 to 1. "Your" is me, the reader.)
+**looked up:** the wiki's picture of the table: the frame's builder has it
 
 
 ## After each fight
@@ -531,4 +672,38 @@ Won, 7 turns.
 - Turns with nothing to decide: none of mine; the last choice, whom to send before Grand Finale, changed nothing.
 - Best turn of the other side: turn 4. Follow the Lantern pulled Helmbeak off my bench past Gryphon Rider with Hold Fast, Temper gave 3 more, Jack of Knives was fed to 4 lights and became Grand Finale: 3 damage to everybody else, Cackle's fall hit Helmbeak on top, Helmbeak and Emberchick fell (3 candles), then Curtain for 11 on Gryphon Rider (the fourth). Needed: Jack already in front with 2 lights, a card that gives two lights, the Lantern, Temper, and my creatures small.
 - My best turn: turn 2. The Archive found Changing of the Guard; it healed one Gryphon Rider and brought the other (2 damage, Rattle fell), stepping back brought the first again (2 on Cackle) and its attack brought Cackle down: two candles in one turn, for none of mine at that moment. Needed: two Gryphon Riders, Changing of the Guard, enemies with 2 and 3 hearts.
+
+### G
+
+## Match 1: Regular, Thieves by Moonlight (mine) against Storm in a Jar: won, 5 turns
+
+- What it asked of me: which creature to feed, and whether to feed the one in front or one on the bench; when to spend the charms that pull an enemy forward; which enemy to bring down first.
+- How I stood: at the beginning six candles, Snitch in front against a Sizzle that became Stormchaser at once. Lowest: five candles, after Snitch fell in turn 2. At the end: five candles, Count Hush at 13 of 13, four creatures on the bench, ten cards in hand; the other side no candle.
+- I knew how it would end from turn 3 on, when Moonwing became Count Hush with the two lights Light Fingers took from Sparkwright. After that none of theirs could stand one attack of his.
+- Card I did not want by then: Bad Bargain. It asks for one of my own creatures, and I already drew two cards through each fallen enemy; I fed it to Moonwing.
+- Turns with nothing to decide: turn 5 (one attack ended it). Turn 4 was only which of their small ones to take.
+- My best turn: turn 3. Moonwing had been put to sleep in front. Light Fingers moved ember and rain from Sparkwright to it, Bad Bargain fed gave the third moon, it grew into Count Hush, which woke it; two Firecrackers brought down Windup, Undertow pulled Sparkwright forward and Count Hush brought it down. Four candles became two. It needed two moons already on Moonwing, a light-holding enemy, and Light Fingers, a moon card, both Firecrackers and Undertow in hand.
+- Their best turn: turn 2. Firecracker fed, Bellows for one more feeding, Temper fed: Stormchaser hit for 5 and brought down Snitch (one candle). It needed Storm Glass in turn 1, so that Sizzle was grown already. Turn 3 was close to it: Undertow pulled my Moonwing back to the front and Lullaby put it to sleep.
+
+## Match 2: Hard, The Fen King's Court (mine) against The Red Tent: won, 4 turns
+
+- What it asked of me: whether to spend a candle at once for cards and one more feeding; which creature gets every light; whether to leave anybody on the bench at all when I had two candles left; which of theirs to bring down for two candles instead of one.
+- How I stood: at the beginning six candles, Munch in front. Lowest: two candles, after their turn 3, with Webmother alone on the table (they had three). At the end: two candles, The Carrion Priest at 10 of 13, nobody on the bench, ten cards in hand; the other side no candle.
+- I knew how it would end from the beginning of my turn 4 on: Cackle stood in front, Sudden Spring was in my hand, and the Priest did 10 damage. Until then either side could have won.
+- Cards I did not want by then: Harvest (two of them), since nobody stood on my bench to give a light; Pinch the Wick, since what I could reach held no lights.
+- Turns with nothing to decide: none. Turn 4 was one idea and then done.
+- My best turn: turn 1. Laid Eightlet and a second Munch, Bad Bargain on Eightlet (one candle, four cards, one more feeding), fed two Rot Stones to Munch, grew it into Webmother, played Sudden Spring on it for The Carrion Priest in the same turn, Call Them Back for Eightlet, Second Helping on the other Munch, and brought down Sip. It needed Bad Bargain and Sudden Spring in the first hand and two Rot Stones among the cards drawn.
+- Their best turn: turn 3. Call the Pack, the ghost of Jack of Knives fed to Rattle, Rattle grown into Jack of Knives, Homesick on my Priest (Webmother again, 9 health), Temper: 9 damage brought Webmother down and I went from four candles to two. It needed the ghost I had just made, Homesick and Temper together, and Rattle already laid the turn before.
+
+### S
+
+# Match 1: Regular. Mine: Storm in a Jar. Theirs: The Red Tent. WON, 2 turns each (they began)
+
+- What it asked: count exactly. Which cards to feed for Sizzle's 1 damage a time, which to keep to play, and in what order (creature laid before Deep Breath, so that it draws more). Their Cackle hurts whoever fells it, so each kill had a price to reckon with.
+- How I stood: at the start 6 candles to 6, Sizzle in front. After my turn 1: 6 to 3, my hand empty. Lowest: 3 candles, in the middle of my turn 2, when Cackle's fall took Sparkwright with it. End: 3 to 0.
+- From when I knew: turn 2, when the second Call the Pack showed me Sizzle (picture 074): Sizzle, the ghost of Skyfork and one more feeding were sure to be enough for the last one.
+- The card I did not want by then: the second Floating Workshop. One already hung, and I had nothing left to feed for.
+- Turns with nothing to decide: none; there were only two.
+- My best turn: turn 1. Bellows, two Storm Glass and Windup fed to Sizzle (3 damage, Cackle fell), Firecracker on the Cackle on the bench, grown into Skyfork, attack: Alley Reaper and the second Cackle fell together. Three candles. It needed all five of those cards and the Owl that found the Firecracker, and Sizzle in front from the start.
+- Their best turn: turn 2. With an empty table and 8 cards they laid Cackle, Alley Reaper and Rattle, brought Rattle in front and felled Skyfork (3 health left) with Shake for 3. Two candles. It needed one of theirs to have fallen before it.
 

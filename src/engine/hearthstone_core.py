@@ -545,6 +545,7 @@ class Game:
         out = []
         for _ in range(n):
             if len(self.sides[seat].board) >= BOARD_MAX:
+                self.note("crowd", key=key, seat=seat, n=n - len(out))
                 break
             m = Minion(self.new_id(), CARDS[key])
             self._sized(seat, m)
@@ -994,7 +995,7 @@ class Game:
     def take_refusal(self, seat: int) -> Optional[str]:
         s = self.sides[seat]
         if not self.may_take(seat):
-            return self._had(s)
+            return self._had(s) if s.tended == "burn" else "Only one card a turn comes back, whatever you may still burn"
         if len(s.hand) >= HAND_MAX:
             return "Your hand is full"
         return None

@@ -188,3 +188,63 @@ it('a card that is asked for is given by one click of a mouse, and only pointed 
   press('Kuriboh', 'mouse');
   await made('pick:Graceful Charity:Kuriboh');
 });
+
+// A trap that could only go face-down in one place showed that place as it was taken up, and the next touch did it, wherever it fell: a finger on a monster
+// that stood there laid the trap down, on both ways to hold a phone (the player by program, 29 December 2026; the owner's rule: a tap never spends a card).
+describe.each(['fought', 'over', 'sheep', 'king', 'kings', 'frog'] as const)('with a card up by a finger, in "%s"', (scene) => {
+  it('the first touch on any other card does not play it', async () => {
+    await sit(scene);
+    let clock = performance.now();
+    const touch = (on: Element, x: number, y: number) => {
+      clock += 1000;
+      lies = on;
+      for (const [type, to] of [['pointerdown', on], ['pointerup', window]] as const) {
+        const e = new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerType: 'touch', pointerId: 1, isPrimary: true });
+        Object.defineProperty(e, 'timeStamp', { value: clock });
+        fireEvent(to, e);
+      }
+    };
+    const names = [...new Set([...document.querySelectorAll<HTMLElement>('.t-board [data-thing]:not([data-ghost])')].map((e) => e.dataset.thing!))];
+    const up = names.filter((id) => recorded[scene].moves.some((m) => m.source === id && m.why_not === null && !m.targets.length));
+    let n = 0;
+    for (const one of up) for (const other of names.filter((id) => id !== one)) {
+      touch(thing(one), 800, 600);
+      if (thing(one).dataset.held === undefined) continue;
+      touch(thing(other), 300, 200);
+      expect([one, other, ...sent]).toEqual([one, other]);
+      fireEvent.keyDown(window, { key: 'Escape' });
+      n++;
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+});
+
+// Whoever is struck at stands in the middle of their own side: at the left edge the greatest blows of a match were half out of the picture (29 December 2026).
+it.each(['mouse', 'touch'])('with one up that may strike at them, their life comes out into the middle, and goes home when that is put back (%s)', async (by) => {
+  await sit('frog');
+  const middle = () => { const life = find('.yg-life[data-side=foe]')!; return life.dataset.staged === undefined ? 'home' : Math.round((parseFloat(life.style.left) + parseFloat(life.style.width) / 2) / 1728 * 100); };
+  expect(middle()).toBe('home');
+  if (by === 'mouse') carry('Sangan', () => find('.yg-floor'));
+  else press('Sangan', by);
+  await waitFor(() => expect(middle()).toBe(50));
+  fireEvent.keyDown(window, { key: 'Escape' });
+  await waitFor(() => expect(middle()).toBe('home'));
+  expect(sent).toEqual([]);
+});
+
+// Raiza without a tribute was pulled, refused, and put back with Escape; it stood there raised for as long as nothing else was pressed (29 December 2026): the press
+// had given it the focus, and the key made that seen.
+it('a card that the mouse has pressed does not stay up when Escape puts it back, and one that the keyboard went to keeps its place', async () => {
+  await sit('fought');
+  const card = thing('Exiled Force');
+  card.focus();
+  lies = card;
+  point('pointerdown', card, 800, 600, 'mouse');
+  fireEvent.keyDown(card, { key: 'Escape' });
+  expect(document.activeElement).not.toBe(card);
+  point('pointerup', window, 800, 600, 'mouse');
+  fireEvent.keyDown(window, { key: 'Escape' });
+  card.focus();
+  fireEvent.keyDown(card, { key: 'Escape' });
+  expect(document.activeElement).toBe(card);
+});

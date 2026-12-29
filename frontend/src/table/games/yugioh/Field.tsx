@@ -9,7 +9,7 @@ import { hollow, laid, flat, type Block } from './layout';
 import { artWidth } from './first';
 import { isHeld, isUp, pointsOut, worksThere } from './held';
 import { useLifted, useLifts, type Lifted } from './Rises';
-import { Sign } from './signs';
+import { SPIRAL, Sign } from './signs';
 import { Becomes, Breaks, Chip, EndsSays, panOf, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useEnds, useSolid, useStopped } from './Slab';
 import { FALLS, airOf, comesOut, great, quakes, rank, towers } from './towers';
 import { stirOf, useWait } from './wait';
@@ -95,17 +95,17 @@ export function reach(court: ReturnType<typeof useCourt>, from: Block, to: Block
     return [Math.max(half, life.x) - x, side === 'you' ? life.y + life.h * 0.42 + gap - top : life.y - life.h * 0.42 - gap - bottom];
   }
   const t = flat(court, to, to.h), gap = 12 * court.s;
-  return [(t[0][0] + t[1][0] + t[2][0] + t[3][0]) / 4 - x, side === 'you' ? t[2][1] + gap - top : t[0][1] - gap - bottom];
+  return [(t[0][0] + t[1][0] + t[2][0] + t[3][0]) / 4 - x, side === 'you' ? t[2][1] + gap - top : t[0][1] - gap - bottom - frontOf(court, from, side)]; // with its front it lay on the face of whom it struck
 }
 
 /** How far back from its target one stands whose attack may be answered, in pixels: at the water, so that what lies face-down there is
  *  seen between the two. It stays there, whatever comes up, until it strikes or goes home. */
 export function useBack(): number {
   const court = useCourt(), { board, table } = usePlay<DuelBoard>(), fight = useFight(), wait = useWait(), blockOf = useBlock(), held = useRef<string | null>(null);
-  if (!fight?.t || (table.beat as { what?: string } | null)?.what === 'clash') held.current = null;
+  if (!fight || (!fight.t && !court.staged) || (table.beat as { what?: string } | null)?.what === 'clash') held.current = null;
   else if (wait) held.current = fight.a;
   const from = held.current && fight ? blockOf(fight.a) : null, to = fight?.t ? blockOf(fight.t) : null;
-  if (!from || !to) return 0;
+  if (!from || (!to && !court.staged)) return 0;
   const side = sideOf(board, fight!.a), dy = reach(court, from, to, side)[1], top = flat(court, from, from.h), row = flat(court, court.back(side === 'you' ? 'foe' : 'you', 0, NOBODY, true)), gap = 34 * court.s;
   return Math.max(0, side === 'you' ? row[2][1] + gap - top[0][1] - dy : top[2][1] + dy + gap - row[0][1]);
 }
@@ -115,9 +115,11 @@ function useCarry(id: string, block: Block, side: Side, fight: Fight | null, gho
   const own = useRef<HTMLDivElement>(null);
   const court = useCourt(), { board, hold, by, pointer, sent, ways, aim, aimed } = usePlay<DuelBoard>(), blockOf = useBlock();
   const held = !ghost && hold?.source === id, goes = fight?.a === id;
-  const follows = held && !goes && !sent && !ways && by !== 'tap' && hold!.picked.length === 0 && aim !== 'table' && !(aimed && !aim); // what it does itself is looked at: it stands where it does that
+  // Whatever it does to another, it stands before that one, and never on it: who is meant is seen, and what will become of them (29 December 2026).
+  const onto = held && !goes && aim?.startsWith('thing:') ? blockOf(aim.slice(6)) : null, ontoSide = onto && board.you.monsters.includes(aim!.slice(6)) ? 'foe' : side;
+  const follows = held && !goes && !onto && !sent && !ways && by !== 'tap' && hold!.picked.length === 0 && aim !== 'table' && !(aimed && !aim); // what it does itself is looked at: it stands where it does that
   const wasAt = useRef<'thing' | 'life' | false>(false);
-  const [dx, dy] = goes ? reach(court, block, fight.t ? blockOf(fight.t) : null, side, side === 'foe' && board.moment?.asked === 'you') : held ? [0, -10 * court.s] : [0, 0];
+  const [dx, dy] = goes ? reach(court, block, fight.t ? blockOf(fight.t) : null, side, side === 'foe' && board.moment?.asked === 'you') : onto ? reach(court, block, onto, ontoSide) : held ? [0, -10 * court.s] : [0, 0];
   useLayoutEffect(() => {
     const el = own.current;
     if (!el) return;
@@ -170,6 +172,7 @@ const TURNS = 210;
 function backOf(body: HTMLElement, ms: number, edge: number) {
   const back = document.createElement('i');
   back.className = 'yg-over';
+  back.innerHTML = `<svg viewBox="0 0 100 100"><path d="${SPIRAL}" /></svg>`; // the back of a card, and no blank tile
   back.style.opacity = '0'; // as a copy has it that is made while it turns
   body.querySelector('.yg-top')?.append(back);
   const goes = back.animate([{ opacity: 1 }, { opacity: 1, offset: edge }, { opacity: 0, offset: edge + 0.01 }, { opacity: 0 }], { duration: ms });
@@ -198,6 +201,7 @@ function useTurned(id: string, own: RefObject<HTMLElement>, card: Card | undefin
     const shows = from === 'set' && stands === 'set' && unknown && !card?.hidden && !!table.over;
     if (!from || !stands || (from === stands && !shows) || !body || still() || typeof body.animate !== 'function') return;
     if (beat?.what === 'bare' && beat.on?.includes(id)) return bared(body, s, table.beatMs, unknown);
+    if (from === 'set') body.querySelector('.yg-strength')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }], { duration: TURNS }); // its number comes with its face
     const over = from === 'set' || stands === 'set', air = `0 ${(-24 * s).toFixed(1)}px`, weight = heavy(card);
     body.animate(over ? [
       { scale: '1 1', translate: '0 0', easing: 'cubic-bezier(.3, .4, .6, 1)' }, { scale: '.05 1.04', translate: air, offset: 0.45, easing: 'cubic-bezier(.4, 0, .9, .6)' }, { scale: '1 1', translate: '0 0' },
@@ -287,8 +291,18 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
   return mine || ghost || held;
 }
 
+/** On a card of the table a finger means that card, and not the place it stands on: the first touch on a monster laid down the trap that was up (29 December 2026).
+ * What is pulled still goes to the place, whoever stands there. */
+export function useMeant(): '' | undefined {
+  const { by, hold, table } = usePlay();
+  if (by === 'drag' || by === 'click') return undefined;
+  // Where two places are lit, over whoever stands there too, nothing is aimed at yet: there the first touch only shows, and the second does it.
+  const ways = new Set(by === 'tap' && hold ? table.moves.filter((m) => m.source === hold.source && m.why_not === null).map((m) => m.placement) : []);
+  return ways.size > 1 && !ways.has(null) ? undefined : '';
+}
+
 function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean; fight: Fight | null; lift?: Lifted }) {
-  const court = useCourt(), { board, lands, table } = usePlay<DuelBoard>(), card = useCard(id, ghost), stopped = useStopped().includes(id), costs = useEnds(ghost ? card?.stands ?? null : null);
+  const meant = useMeant(), court = useCourt(), { board, lands, table } = usePlay<DuelBoard>(), card = useCard(id, ghost), stopped = useStopped().includes(id), costs = useEnds(ghost ? card?.stands ?? null : null);
   const high = useArrival(typeof card?.atk === 'number' ? card.atk : 0, null, lands === null || ghost ? null : lift?.late ?? 0).now; // as high as it is strong, and it grows as the light gets there
   const block = court.monster(side, slot, row, card?.stands ?? 'atk', high), s = useSolid(block);
   const { own, held, goes } = useCarry(id, block, side, ghost ? null : fight, ghost), ownWay = useLanding(id, own, card, ghost, block);
@@ -302,7 +316,7 @@ function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side
     <Thing
       id={id} ghost={ghost} exact className="yg-block yg-mon" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
       data-side={side} data-tone={down && card.hidden ? side : toneOf(undefined, side)} data-stands={card.stands} data-fights={fight && (goes || fight.t === id) ? '' : undefined}
-      data-done={done ? '' : undefined} data-own-way={ownWay ? '' : undefined} data-works={!ghost && worksThere(board, id) ? '' : undefined}
+      data-done={done ? '' : undefined} data-own-way={ownWay ? '' : undefined} data-works={!ghost && worksThere(board, id) ? '' : undefined} data-meant={meant}
     >
       <div ref={own} className="yg-body" data-held={held ? '' : undefined} data-goes={goes ? '' : undefined} data-line-end={goes ? '' : undefined}>
         <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={down && !(side === 'foe' && table.over)} />{!ghost && <Breaks id={id} />}</Stone>
@@ -319,7 +333,7 @@ function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side
 }
 
 export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean }) {
-  const court = useCourt(), play = usePlay<DuelBoard>(), { board, table } = play, card = useCard(id, ghost), wait = useWait(), costs = useEnds(ghost && !card?.up ? 'set' : null);
+  const court = useCourt(), play = usePlay<DuelBoard>(), { board, table } = play, card = useCard(id, ghost), wait = useWait(), meant = useMeant(), costs = useEnds(ghost && !card?.up ? 'set' : null);
   const own = useRef<HTMLDivElement>(null), ownWay = useLanding(id, own, card, ghost);
   const up = !!card?.up, link = board.chain.find((l) => l.card === id), away = up && (table.shows?.id === id || !!link) && (link ? isUp(board, link) : isHeld(card, side, board)) && !(play.sent && play.aimed?.targets.includes(id)), live = up || !!card?.live, s = useSolid(court.back(side, slot, row, live));
   useTurned(id, own, card, ghost || away ? undefined : up ? 'up' : 'set');
@@ -327,7 +341,7 @@ export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side
   const guess = side === 'foe' && !!card?.hidden && board.guess.at.includes(id) && !board.guess.done && board.active === 'you';
   return (
     <Thing
-      id={id} ghost={ghost} className="yg-block yg-back" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
+      id={id} ghost={ghost} data-meant={meant} className="yg-block yg-back" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
       data-side={side} data-tone={card.hidden ? side : toneOf(card, side)} data-up={up ? '' : undefined} data-live={live ? '' : undefined}
       data-guess={guess ? '' : undefined} data-own-way={ownWay || away ? '' : undefined} data-away={away && !pointsOut(play) ? '' : undefined} data-works={!ghost && worksThere(board, id) ? '' : undefined} data-stirs={ghost ? undefined : stirOf(board, wait, id)}
     >
@@ -423,23 +437,23 @@ export const flips = (card: Pick<Card, 'text'>): string | undefined => card.text
 /** What a monster of yours that you hold can do without aiming at a card: strike at the other player, whose whole side is the
  * place for it, or turn to the other stance, on a small slab beside it. One that a finger has touched to turn it up has that on the slab. */
 function Acts() {
-  const court = useCourt(), { board, hold, open, card, table, again } = usePlay<DuelBoard>(), id = hold?.source && board.you.monsters.includes(hold.source) ? hold.source : null;
+  const court = useCourt(), { board, hold, open, aim, card, table, again } = usePlay<DuelBoard>(), id = hold?.source && board.you.monsters.includes(hold.source) ? hold.source : null;
   const block = useBlock()(id ?? ''), own = id ? card(id) : undefined, costs = useEnds(id && 'turn');
   if (!id || !own || !block) return null;
   const river = flat(court, court.back('you', 0, NOBODY, true))[0][1] - 10 * court.s, top = flat(court, block, block.h), guards = own.stands === 'atk';
   const no = table.moves.some((m) => m.source === id && m.why_not !== null && m.placement === 'foe'); // it cannot strike now: drawn there it says why
-  const [from, to] = court.phone || court.short ? [top[0], top[1]] : [top[3], top[2]]; // at its foot; on a phone at its head: below lie the hand, Undo and the big button
+  const [from, to] = [top[0], top[1]]; // over its head, off its face: at its foot stands its number, and lies the hand
   return (
     <>
       {(no || open('place:foe')) && <Place name="foe" className="yg-foe" label="The other player" style={{ left: 0, top: 0, width: court.W, height: river }} />}
-      {open('place:turn') && (
+      {open('place:turn') && (aim === null || aim === 'place:turn') && (
         <Place name="turn" className="yg-stance" data-say={costs ?? undefined} label={guards ? 'Turn to defence' : 'Turn to attack'} style={{ left: (from[0] + to[0]) / 2, top: from[1] }}>
           <Chip tone={guards ? 'guard' : 'attack'}><Sign name={guards ? 'shield' : 'blade'} />{guards ? own.def : own.atk}{costs && <Sign name="ended" className="yg-late" />}</Chip>
           <small>{guards ? 'To defence' : 'To attack'}</small>
         </Place>
       )}
       {again?.kind === 'flip' && (
-        <div className="yg-stance yg-turns" style={{ left: (top[0][0] + top[1][0] + top[2][0] + top[3][0]) / 4, top: top[court.short ? 0 : 2][1] }}>
+        <div className="yg-stance yg-turns" style={{ left: (top[0][0] + top[1][0] + top[2][0] + top[3][0]) / 4, top: top[0][1] }}>
           <MoveButton move={again}><Chip tone="attack"><Sign name="blade" />{own.turned_up ?? own.atk}</Chip><small>Turn it up</small>{own.sub === 'flip' && <i>{flips(own)}</i>}</MoveButton>
         </div>
       )}

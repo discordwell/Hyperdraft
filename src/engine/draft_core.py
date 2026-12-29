@@ -384,7 +384,7 @@ class Game:
         self.mull = (0, 0)                # (whose hand is being looked at, how many it has sent back)
         self.prize: tuple = ()            # cards that came to a first hand from outside the deck
         self.sorted: tuple = ()           # an attacker's id for each of its blockers whose place in line is settled
-        self.steal: tuple = ()            # (creature, new controller, until: "end" or the id of what holds it)
+        self.steal: tuple = ()            # (creature, new controller, until: "end" or the id of what holds it, its own for good)
         self.delayed: tuple = ()          # (when, whose, do, data, card, label)
         self.free: tuple = ()             # (exiled card, who may play it free, the turn it lasts)
         self.barred: tuple = ()           # (a card's name, who cannot cast it, the turn they can again)

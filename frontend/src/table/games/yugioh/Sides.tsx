@@ -4,7 +4,7 @@ import { Pile, Sheet, Skull, Stat, Thing, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { Face } from './Face';
-import { useFight } from './Field';
+import { useFight, useMeant } from './Field';
 import { useLoss } from './Fight';
 import { jolt } from './grit';
 import { flat, laid, solid, type Block, type Court, type Rect } from './layout';
@@ -57,13 +57,14 @@ function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: 
     }
     setTaken((last) => ({ by, n: (last?.n ?? 0) + 1 }));
     let frame = 0;
-    const began = performance.now(), ms = life ? Math.min(COUNTS, 200 + Math.abs(by) * 0.13) : 0; // the last of it is gone at once
+    const began = performance.now(), ms = Math.min(COUNTS, 200 + Math.abs(by) * 0.13);
     const count = () => {
-      const t = ms ? Math.min(1, (performance.now() - began) / ms) : 1;
+      const t = Math.min(1, (performance.now() - began) / ms);
       now.textContent = String(was.current.shown = t === 1 ? life : Math.round((from + (life - from) * (1 - (1 - t) ** 2)) / 10) * 10);
       if (t < 1) frame = requestAnimationFrame(count);
     };
-    count();
+    if (life) count();
+    else was.current.shown = 0; // the last of it runs out as the frame counts it: said here as well, it was 0, and 500, and 0
     const box = digits.current!;
     if (by < 0) {
       const way = (side === 'you' ? 1 : -1) * (phone ? 0.5 : 1);
@@ -97,9 +98,15 @@ export function Life({ side }: { side: Side }) {
   const own = useRef<HTMLDivElement>(null), taken = useTaken(side, own);
   const quad = flat(court, court.life[side]), left = Math.min(quad[0][0], quad[3][0]), top = quad[0][1];
   const w = Math.round(Math.max(quad[1][0], quad[2][0]) - left), h = Math.round(quad[2][1] - top), life = board[side].life;
-  const digits = String(life).length, gone = fallen(board, table.over) === side;
+  const digits = String(life).length, gone = fallen(board, table.over) === side, box = useRef<HTMLDivElement>(null), was = useRef({ x: 0, y: 0, w: 0, court: '' }), staged = court.staged === side;
+  useLayoutEffect(() => { // out into the middle, and home again
+    const from = was.current, now = { x: left + w / 2, y: top + h / 2, w, court: `${court.W} ${court.H}` };
+    was.current = now;
+    if (!from.w || from.court !== now.court || (from.x === now.x && from.y === now.y) || still() || typeof box.current?.animate !== 'function') return;
+    box.current.animate([{ translate: `${from.x - now.x}px ${from.y - now.y}px`, scale: String(from.w / now.w) }, { translate: '0 0', scale: '1' }], { duration: 260, easing: 'cubic-bezier(.3, 0, .15, 1)' });
+  });
   return (
-    <div className="yg-life" data-side={side} data-low={life <= 2000 ? '' : undefined} data-gone-out={gone ? '' : undefined} style={{ left, top, width: w, height: h }}>
+    <div ref={box} className="yg-life" data-staged={staged ? '' : undefined} data-side={side} data-low={life <= 2000 ? '' : undefined} data-gone-out={gone ? '' : undefined} style={{ left, top, width: w, height: h }}>
       <span ref={own} className="yg-life-floor" data-weighed="" data-asks="" aria-label={`${side === 'you' ? 'Your' : 'Their'} life: ${life}`} data-say={side === 'you' ? 'At 0 you lose.' : 'At 0 they lose.'} style={{ width: w, height: h, transform: laid(w, h, quad.map(([x, y]) => [x - left, y - top])), fontSize: `${w / Math.max(2.32, digits * 0.585)}px` }}>
         {gone ? <><b>{life}</b><b aria-hidden>{life}</b></> : <Stat of={`${side}.life`} floats={false} />}
       </span>
@@ -202,14 +209,14 @@ const NONE: readonly string[] = [];
 function Lying({ side, of, at, label }: { side: Side; of: keyof typeof PILES; at: Rect; label: string }) {
   const court = useCourt(), { board } = usePlay<DuelBoard>(), all = board[side][of], zone = useArrived(Array.isArray(all) ? all : NONE), n = zone.length;
   const top = zone[zone.length - 1], s = solid(court, blockAt(court, at, 0)), card = top ? board.cards[top] : undefined, { sign, say } = PILES[of];
-  const rises = useRises(side === 'you' ? of : null);
+  const rises = useRises(side === 'you' ? of : null), meant = useMeant();
   return (
     <div className="yg-pile" data-of={of} data-side={side} data-none={n ? undefined : ''} data-say={n ? undefined : say} style={boxStyle(s)}>
       <Pile of={`${side}.${of}`} label={label}>
         <span className="yg-lying" data-tone={card && card.kind !== 'monster' ? card.kind : side} style={{ width: s.size[0], height: s.size[1], transform: s.lay }}>{card ? <Top card={card} width={artWidth(court.phone)} /> : <Sign name={sign} />}</span>
         {n > 0 && <Count of={of} label={label} n={n} />}
       </Pile>
-      {rises.map((id, i) => <Thing key={id} id={id} className="yg-rises" style={{ left: `${i * 22}%` }}><Face id={id} card={board.cards[id]} size="tiny" /></Thing>)}
+      {rises.map((id, i) => <Thing key={id} id={id} data-meant={meant} className="yg-rises" style={{ left: `${i * 22}%` }}><Face id={id} card={board.cards[id]} size="tiny" /></Thing>)}
     </div>
   );
 }
@@ -237,13 +244,13 @@ export function Piles({ side }: { side: Side }) {
 /** Their hand from behind; a card you have seen go there shows its face. */
 export function Theirs() {
   const court = useCourt(), { board, bind } = usePlay<DuelBoard>(), { hand, hand_size: n } = board.foe, r = court.theirs, tall = r.height, wide = tall * 0.78;
-  const wait = useWait(), stirs = wait?.side === 'foe' && !wait.decided && !lying(board, 'foe').length; // it can only come out of there
+  const wait = useWait(), meant = useMeant(), stirs = wait?.side === 'foe' && !wait.decided && !lying(board, 'foe').length; // it can only come out of there
   const size = typeof n === 'number' ? n : hand.length, step = size > 1 ? Math.min(wide + 5 * court.s, (r.width - wide) / (size - 1)) : 0, from = court.phone ? 0 : r.width - wide - step * (size - 1);
   return (
     <div ref={bind('zone:foe.hand')} className="yg-theirs" data-stirs={stirs ? '' : undefined} style={{ ...r }} role="group" aria-label={`Their hand: ${size}`} data-say="You see only the cards that were shown to you.">
       {Array.from({ length: size }, (_, i) => {
         const at: CSSProperties = { left: from + i * step, width: wide, height: tall }, id = hand[i];
-        return id ? <Thing key={id} id={id} className="yg-theirs-card" style={at}><Face id={id} card={board.cards[id]} size="tiny" /></Thing>
+        return id ? <Thing key={id} id={id} data-meant={meant} className="yg-theirs-card" style={at}><Face id={id} card={board.cards[id]} size="tiny" /></Thing>
           : <span key={`?${i}`} className="yg-theirs-card yg-stone" data-tone="foe" style={at}><Spiral /></span>;
       })}
     </div>

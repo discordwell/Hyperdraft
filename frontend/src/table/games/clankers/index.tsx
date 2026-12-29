@@ -61,6 +61,9 @@ const goesOn = (board: Clankers, id?: string): string =>
   (board.attack?.lanes.some((l) => l.blocker && l.through > 0 && (!id || id === l.attacker || id === l.blocker)) ? ` ${SAID.ahead.through}` : '');
 
 /** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, why its price is not the printed one, and that a photograph on the wall is of a program that was run. */
+/** Ms from the last blow's end to the last page: the smoke is gone after the first, and what is left of their machine has a second of being looked at. */
+const LOOKED_AT = 2100;
+
 function nowOf(card: Card, id: string, board: Clankers): string | undefined {
   if (card.held_by) return `[locked] ${card.held_by} is on it: it can neither attack nor block.`;
   if (card.stays_exhausted_next_turn) return `[locked] It stays exhausted in ${card.side === 'you' ? 'your' : 'their'} next turn too.`;
@@ -71,7 +74,7 @@ function nowOf(card: Card, id: string, board: Clankers): string | undefined {
   }
   // An AI bears its name nowhere in the hall: it is said who that is (2026-12-27).
   const by = (name: string, whose: Who) => (board.cards[board[whose].core]?.name === name ? `${name}, the AI of ${whose === 'you' ? 'your' : 'their'} workshop` : `${whose === 'you' ? 'your' : 'their'} ${name}`);
-  const lies = board.yard.includes(id) ? [SAID.lies.replace('{price}', String(card.cost ?? board.yard_price))] : [];
+  const lies = board.yard.includes(id) ? [`${SAID.lies.replace('{price}', String(card.cost ?? board.yard_price))}${card.drone ? ` ${SAID.lies_drone}` : ''}`] : [];
   if (card.cost_by || lies.length) return [...lies, ...(card.cost_by ?? []).map(([name, whose, n]) => `[price ${n > 0 ? '+' : ''}${n}] It costs ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} now because of ${by(name, whose)}.`)].join('\n');
   if (card.name === 'Containment Lattice' && card.on) return '[unlock] Another part lies over it: its robot can attack and block again.';
   if (card.kind !== 'program') return undefined;
@@ -117,6 +120,12 @@ export default defineGame<Clankers>({
   wiki: true,
   heads: (zone) => (zone === 'yard' ? 'The yard' : !zone.endsWith('.programs_run') ? undefined : zone.startsWith('you') ? 'Programs you ran' : 'Programs they ran'),
   calmDeck: true,
+  // A robot pulled onto another one of yours can only mean a part of it that may go there: two new players pulled a gun by its barrel, and two before them the robot by its gun, to attack (2026-12-28, 29).
+  // And a drone climbs down onto the floor: with no place it was asked for in a panel, across the robots (two new players).
+  moves: (all, board) => [...all.map((m) => (m.kind === 'down' && m.placement === null ? { ...m, placement: 'floor' } : m)), ...all.flatMap((m) => {
+    const { robots } = board.you, on = m.source && m.why_not === null && m.targets.length === 1 && robots.includes(m.targets[0]) && !robots.includes(m.source) ? robots.find((r) => (board.cards[r] as Robot).parts.includes(m.source!)) : undefined;
+    return on && on !== m.targets[0] ? [{ ...m, source: on }] : [];
+  })],
   intro: [
     { title: 'Build robots out of parts', text: 'Each turn you get compute to pay for parts. A part you weld onto a robot adds its power and body at once, and the last one on is hit first. A new robot can attack from your next turn on.', picture: <WeldScreen /> },
     { title: 'Attack their workshop', text: `They can put one robot in the way of each of yours, and the power left over hits the workshop. Bring it from ${SAID.numbers.workshop} to 0 to win. Parts that were shot off lie in the yard, where either side can weld them on for ${SAID.numbers.yard} compute.`, picture: <HitScreen /> },
@@ -131,8 +140,8 @@ export default defineGame<Clankers>({
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${Math.ceil(board.turn / 2)}`), // the rules count both sides' turns
   goesOn: (step, last) => (step.kind === 'block' && last.kind === 'block') || undefined, // who steps into the way does it with the others (`useCrowd`)
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
-  pickWord: ({ kind }) => ({ send: 'Send it', back: 'Call back', run: 'Run it' }[kind] ?? 'This one'),
-  fires: ({ kind }) => kind === 'send' || kind === 'back' || kind === 'run' || undefined, // "Put back" left one that had been sent in the attack (a new player on a phone, 2026-12-28)
+  pickWord: ({ kind }) => ({ send: 'Send it', back: 'Call back', run: 'Run it', down: 'Let it down', climb: 'Climb on' }[kind] ?? 'This one'),
+  fires: ({ kind }) => kind === 'send' || kind === 'back' || kind === 'run' || kind === 'down' || kind === 'climb' || undefined, // "Put back" left one that had been sent in the attack (a new player on a phone, 2026-12-28)
   atOnce: (move, _board, touch) => move.kind === 'pick' && !touch, // the pointer has shown what it does; a program out of the hand asks no more, also when it draws a card
   gathers: { kind: 'back under', word: (n) => `Put back ${n}` },
   endWord: (move, board) => ({
@@ -147,7 +156,7 @@ export default defineGame<Clankers>({
   ends: (steps) => {
     paintAhead(steps);
     const last = steps[steps.length - 1]?.board, n = last ? last[last.you.workshop > last.foe.workshop ? 'foe' : 'you'].robots.length : 0;
-    return n ? Math.max(700, allDown(n) + 260) : 1200;
+    return Math.max(LOOKED_AT, n ? allDown(n) + 260 : 0);
   },
   heavy: () => 0.1, // its weight is in Smash.tsx (`feels`): a robot whose whole box is moved would be drawn behind the workshop while it hops
   dies: (from, to) => /robots/.test(from) && to === null,

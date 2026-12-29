@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Strip, hasWords } from '../../../kit/Inspect';
 import { amongOf, besideOf } from '../../../kit/read';
 import { termsIn } from '../../../kit/Words';
-import { MagicFace, TERMS, magic } from '../../../magic';
+import { MagicFace, magic } from '../../../magic';
 import type { PackCard } from './api';
 import { useMeans } from './signs';
 
@@ -34,7 +34,7 @@ export function Reading({ card, why, note, at, way, told: tells, does, onClose, 
 }) {
   const words = useMemo(() => {
     const about = magic.about!(card, card.name, null as never);
-    return [...new Set([...(about.terms ?? []), ...termsIn(about.text ?? '', TERMS, card.name)])];
+    return [...new Set([...(about.terms ?? []), ...termsIn(about.text ?? '', magic.spoken!, card.name)])];
   }, [card]);
   const means = useMeans(words, way !== 'rests'), told = useMemo(() => ({ why, text: note, means }), [why, note, means]);
   if (way === 'finger') return <Raised card={card} at={at} told={(tells && told.means.length) || why || note ? told : null} does={does} onBeside={onBeside} onPress={onPress} />;
@@ -42,9 +42,15 @@ export function Reading({ card, why, note, at, way, told: tells, does, onClose, 
 }
 type Told = Parameters<typeof Strip>[0]['told'];
 
+/** Where a card of a pack stands under the mouse, when it has grown (`.dr-pack-card` in run.css); it is still on its way there. */
+function grownAt(at: HTMLElement): { left: number; top: number; width: number; height: number } {
+  const of = (name: string) => Number(getComputedStyle(at).getPropertyValue(name)) || 0, home = at.offsetParent!.getBoundingClientRect(), much = of('--grown') - 1, { offsetWidth: w, offsetHeight: h } = at;
+  return { left: home.left + at.offsetLeft - w * much * of('--ox'), top: home.top + at.offsetTop - h * much * of('--oy'), width: w * (1 + much), height: h * (1 + much) };
+}
+
 /**
- * Under the mouse. One that can be read where it lies stays there and grows a little: only what its words mean is told, over it or
- * under it, and nothing where they need no telling. A small one is shown once, large, with that at its foot.
+ * Under the mouse. One that can be read where it lies stays there and grows: only what its words mean is told, close at its side, and nothing where
+ * they need no telling. (Over it or under it that lay under another card of the pack; 2026-12-29.) A small one is shown once, large, with that at its foot.
  */
 function Beside({ card, at, told, pinned, onClose }: { card: PackCard; at: HTMLElement; told: Told; pinned: boolean; onClose: () => void }) {
   const own = useRef<HTMLDivElement>(null);
@@ -55,7 +61,8 @@ function Beside({ card, at, told, pinned, onClose }: { card: PackCard; at: HTMLE
     const room = { left: 8, top, width: innerWidth - 16, height: innerHeight - top - 8 }, size = { width: box.offsetWidth, height: box.offsetHeight };
     const inside = (left: number, y: number): { left: number; top: number; side?: string } => ({ left: Math.max(room.left, Math.min(room.left + room.width - size.width, left)), top: Math.max(room.top, Math.min(room.top + room.height - size.height, y)) });
     const others = up ? [] : [...at.parentElement!.querySelectorAll('[data-card]')].filter((e) => e !== at).map((e) => e.getBoundingClientRect());
-    const to = !up ? amongOf(r, size, others, room) : at.clientWidth > READABLE ? inside(r.left + r.width / 2 - size.width / 2, r.top + r.height / 2 - size.height / 2)
+    const big = up || at.dataset.grows === undefined ? null : grownAt(at), right = big && big.left + big.width / 2 < innerWidth / 2;
+    const to = big ? inside(right ? big.left + big.width + 6 : big.left - 6 - size.width, big.top + 10) : !up ? amongOf(r, size, others, room) : at.clientWidth > READABLE ? inside(r.left + r.width / 2 - size.width / 2, r.top + r.height / 2 - size.height / 2)
       : besideOf(r, size, [], room);
     Object.assign(box.style, { left: `${to.left}px`, top: `${to.top}px` });
     if (to.side) box.dataset.side = to.side;

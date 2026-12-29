@@ -36,6 +36,7 @@ const INKS = '<linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0
   + '<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ba0a5"/><stop offset=".5" stop-color="#5f777e"/><stop offset="1" stop-color="#38505a"/></linearGradient>'
   + '<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f1de"/><stop offset="1" stop-color="#cfc6ab"/></linearGradient>'
   + '<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9c981"/><stop offset=".35" stop-color="#cda253"/><stop offset="1" stop-color="#7d5a25"/></linearGradient>'
+  + '<linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b2419"/><stop offset="1" stop-color="#2d0c08"/></linearGradient>'
   + '<radialGradient id="s" cx=".42" cy=".36" r=".75"><stop offset="0" stop-color="#2f8078"/><stop offset=".6" stop-color="#134c50"/><stop offset="1" stop-color="#0a2b30"/></radialGradient>';
 
 function brushed(edge: P[], seed: number, amount: number): string {
@@ -51,13 +52,13 @@ function brushed(edge: P[], seed: number, amount: number): string {
 
 const made = new Map<string, string>();
 /** The plate as a picture. `flood`: how much of the hull is under water, 0 to 1. */
-function plate(kind: PlateKind, seed: number, foe: boolean, flood: number, tube?: Tube): string {
+function plate(kind: PlateKind, seed: number, foe: boolean, flood: number, tube?: Tube, theirs = false): string {
   const step = Math.ceil(clamp(flood, 0, 1) * 12);
-  const key = `${kind}${seed}${foe}${step}${tube}`;
+  const key = `${kind}${seed}${foe}${step}${tube}${theirs}`;
   const known = made.get(key);
   if (known) return known;
   const { w, h, edge, wobble, ...form } = FORMS[kind];
-  const [fill, rim, rimWidth] = tube === 'fires' ? [form.fill, '#ffdf8e', 4.2] : tube === 'waits' ? ['w', '#14242b', form.rimWidth] : [form.fill, form.rim, form.rimWidth];
+  const [fill, rim, rimWidth] = tube === 'fires' ? [form.fill, '#ffdf8e', 4.2] : tube === 'waits' ? ['w', '#14242b', form.rimWidth] : theirs ? [kind === 'hull' ? 'k' : form.fill, '#ff9473', 3.2] : [form.fill, form.rim, form.rimWidth];
   const R = rng(seed + kind.length * 31);
   const d = brushed(edge, seed + kind.length, wobble);
   let paint = '';
@@ -108,7 +109,7 @@ export function Plate({ is, children, foe = false, max, tube, then, went, maybe,
     <i
       className={`dp-plate ${className}`} data-is={is} data-foe={foe ? '' : undefined} data-tube={tube}
       data-then={then} data-went={went ? '' : undefined} data-maybe={maybe ? '' : undefined} title={title}
-      style={{ ...style, aspectRatio: `${w} / ${h}`, backgroundImage: plate(is, seed, foe && is === 'power', max && n !== null ? 1 - n / max : 0, maybe ? 'spent' : tube) }}
+      style={{ ...style, aspectRatio: `${w} / ${h}`, backgroundImage: plate(is, seed, foe && is === 'power', max && n !== null ? 1 - n / max : 0, maybe ? 'spent' : tube, foe && !maybe) }}
     >
       <b>{children}</b>
       {tube === 'waits' && <Sandglass />}

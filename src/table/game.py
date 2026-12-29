@@ -19,6 +19,7 @@ from src.table import keep, telling
 from src.table.patience import on_the_clock
 
 if TYPE_CHECKING:
+    from src.table.dearest import Bounds
     from src.table.road import Way
 
 log = logging.getLogger(__name__)
@@ -90,6 +91,8 @@ class TableGame:
     lets: frozenset[str] = frozenset()  # kinds of answer that leave a move as it was foreseen: a guest's line goes on after them
     waves: frozenset[str] = frozenset()  # the ids of such answers, in a game where they are no step of their own
     way: Optional["Way"] = None  # what the road has to know of this game (``road.py``); None: no road leads through it
+    dearest: Mapping[str, "Bounds"] = {}  # by deck: when the turn is named that cost whoever plays it a lost match (``dearest.py``). A deck that is not in it is one nobody has counted for, and none is named
+    makes: bool = True  # whether cards come to be in a match (tokens, copies). Where none does, one that a preview finds and that was not there came out of a deck, a hand or a pile face down: it is told as unsure
     tells: bool = False  # whether a ``forced`` move is a step of its own, seen like one the person made, and part of what a preview shows
     replies: int = 3  # deals in which the other side's answer to the best line is looked at and told
 
@@ -155,6 +158,11 @@ class TableGame:
         """Every deal of what ``seat`` cannot see that its next move could tell apart (``fork.as_world``), where the game
         can list them: a preview then calls sure only what is. None: ``looks`` deals are drawn."""
         return None
+
+    def tries(self, game: Any, seat: str) -> Optional[list[Any]]:
+        """Deals (``fork.as_world``) that between them put every card the other side may hold hidden wherever it may lie: a move is said to win the match only if it does in
+        all of them. Default: ``worlds``. None: a few are drawn, which is enough where ``foresee`` itself knows from the open cards whether anything could step in."""
+        return self.worlds(game, seat)
 
     def heard(self, game: Any, action: Action) -> str:
         """What the other side is told of ``action``, taken in ``game``: its label, unless that names something hidden

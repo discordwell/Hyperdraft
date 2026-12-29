@@ -457,7 +457,7 @@ export class Stage {
     if (!o?.card || !m) return;
     const t = clamp((performance.now() - o.began) / Math.max(120, o.ms - 25), 0, 1), { el, w, grown } = o.card;
     const spot = o.spot?.(), z = m.phone ? 0.7 : 1, sea = o.into === 'sea', end = spot?.w ?? (sea ? 62 : 34) * z, berth = this.view!.poses.get(o.to)?.berth;
-    const to = spot ? this.inSea(spot.at) : o.into === 'sky' ? { x: m.W * 0.5, y: m.phone ? 58 : 74 } : o.into === 'layer' ? this.layer(o.who, o.depth ?? 0) : sea ? { x: berth?.x ?? o.from.x, y: m.water } : o.into === 'over' ? this.amid(o.who) : (o.into === 'bow' ? this.bow(o.to) : this.where(o.to)) ?? o.from;
+    const to = spot ? this.inSea(spot.at) : o.into === 'sky' ? { x: this.bodies.get(o.to)?.card.flagship ? m.W * 0.5 : this.bodies.get(o.to)?.x ?? m.W * 0.5, y: m.phone ? 58 : 74 } : o.into === 'layer' ? this.layer(o.who, o.depth ?? 0) : sea ? { x: berth?.x ?? o.from.x, y: m.water } : o.into === 'over' ? this.amid(o.who) : (o.into === 'bow' ? this.bow(o.to) : this.where(o.to)) ?? o.from;
     const far = Math.hypot(to.x - o.from.x, to.y - o.from.y);
     const over = { x: mix(o.from.x, to.x, 0.4), y: Math.min(o.from.y, to.y) - (o.into === 'orders' || o.into === 'sky' ? 0 : sea ? 12 * z : clamp(far * 0.16, 16, 90) * z) }; // up and over, and down into her; the orders lie at the upper edge
     const u = t * (0.4 + 0.6 * t), p = curve(o.from, to, over, u);
@@ -531,7 +531,7 @@ export class Stage {
     for (const [id, pose] of view.poses) this.body(id, pose);
     this.nexts ??= window.setTimeout(() => { // a Flagship as she will look when she has lost more: painted before it comes to that
       this.nexts = null;
-      for (const b of this.bodies.values()) if (b.card.flagship && b.harm < 2) this.dresses.get(b.hull, b.long * this.scale, (b.harm + 1) as Harm);
+      for (const b of this.bodies.values()) if (b.card.flagship && b.harm < 2) this.dresses.get(b.hull, b.long * this.scale, (b.harm + 1) as Harm, b.who === 'foe');
     }, 1800);
     for (const [id, b] of this.bodies) {
       if (!view.poses.has(id) && b.sinking === null && !(b.ghost && view.held?.id === id && view.held.launches)) this.bodies.delete(id);
@@ -631,7 +631,7 @@ export class Stage {
   /** Let go of, a boat goes into the water with all its weight: it dips, throws water aside, and the others feel it. */
   private launched(b: Body, y: number): void {
     const heavy = this.weight(b.card);
-    const w = 0.4 + 0.6 * heavy; // even a drone is seen to go in
+    const w = 0.3 + 0.9 * heavy; // even a drone is seen to go in, and a carrier moves the sea (a carrier landed like a skiff, 2026-12-29)
     const long = Math.max(b.long, this.view!.m.boat * 0.66);
     const z = this.view!.m.phone ? 0.6 : 1;
     b.vy += (190 + 330 * heavy) * z;
@@ -646,7 +646,12 @@ export class Stage {
         s: (1.2 + Math.random() * 5) * z, l: 0.4 + Math.random() * 0.8, m: 1.2, c: Math.random() < 0.6 ? '#ffffff' : '#cfe6dc',
       });
     }
-    this.rock({ x: b.x, y }, 40 + 110 * heavy, b.id);
+    this.rock({ x: b.x, y }, 30 + 210 * heavy, b.id);
+    if (this.still || heavy < 0.4) return;
+    this.jolt = Math.max(this.jolt, 1.1 * heavy);
+    this.jolted = { x: 0, y: 1 };
+    const top = Math.max(y, this.view!.m.water);
+    for (const side of [-1, 1]) this.splash(b.x + side * long * 0.42, top, 0.5 + 0.8 * heavy, true);
   }
 
   /** It may not: a shudder, and it stays. */
@@ -922,9 +927,13 @@ export class Stage {
       this.jolted = dir;
     }
     const pan = this.pan(at.x);
-    if (!whole) return;
-    this.say(n <= 1 ? 'graze' : n >= 5 || last ? 'slam' : 'hit', { pan, gain: last ? 3 : clamp((n - 3) * 0.6, -1.5, 2) });
-    if (own && n > 1) this.say('hurt', { pan, gain: b.card.flagship && !last ? 0 : -4, after: 0.05 });
+    if (!whole) { // each of a volley knocks, higher and higher, and the last is the blow: seven struck in silence (2026-12-29)
+      this.say('graze', { pan, gain: -2.5 + 0.4 * Math.min(6, sofar ?? 1), pitch: Math.min(9, 1.5 * ((sofar ?? 1) - 1)) });
+      return;
+    }
+    // Little is little and great is great: a Drone's 2 was as loud as the blow that ended the match (2026-12-29).
+    this.say(n <= 1 ? 'graze' : n >= 5 || last ? 'slam' : 'hit', { pan, gain: last ? 3 : n <= 1 ? -1.5 : n < 5 ? (n - 4) * 1.6 - 0.6 : clamp((n - 7) * 0.7, -1.4, 1.4), pitch: last ? -3 : n >= 5 ? 0 : 4 - n });
+    if (own && n > 1) this.say('hurt', { pan, gain: b.card.flagship && !last ? clamp((n - 5) * 0.8, -3, 1) : -4, after: 0.05 });
   }
 
   /** The number falls. What hit it is there by now, or it is something nobody has seen coming. */
@@ -1058,7 +1067,7 @@ export class Stage {
   }
 
   /** The eye comes closer to where a torpedo will strike, by `z`, the more the harder it does, and goes back when it has seen it.
-   * A Flagship that is lost it watches break up, and goes back as she goes down. */
+   * A Flagship that is lost it watches break up, large and in the middle, and goes back as she goes down: she went at the edge of the picture (2026-12-29). */
   private eye = { x: 0, y: 0, z: 0 };
   private sees: XY & { z: number; until: number } = { x: 0, y: 0, z: 0, until: 0 };
   private looks(dt: number, { held, m }: View): void {
@@ -1067,7 +1076,11 @@ export class Stage {
     const o = this.torpedoes.find((x) => x.glides === null && x.delay <= 0 && x.left > 0 && (x.blow?.n ?? 0) > 0);
     if (o) Object.assign(sees, this.frames([o.from, o.to], o.b, clamp(0.045 + 0.02 * o.blow!.n + (o.blow!.sinks ? 0.03 : 0), 0, 0.18), m), { until: this.T + 0.34 });
     const lost = [...this.bodies.values()].find((b) => b.card.flagship && b.sinking !== null);
-    if (lost && lost.sinking! < BREAKS + 0.5) Object.assign(sees, this.frames([lost.id], this.centre(lost), 0.2, m), { until: this.T + 0.1 });
+    if (lost && lost.sinking! < BREAKS + 0.8) {
+      const { z } = this.frames([lost.id], this.centre(lost), m.phone ? 0.6 : 0.5, m), to = this.centre(lost);
+      const amid = (at: number, of: number) => (z ? clamp(of / 2 + ((1 + z) * (at - of / 2)) / z, 0, of) : at); // so far that no edge of the sea comes into the picture
+      Object.assign(sees, { x: amid(to.x, m.W), y: amid(to.y, m.H), z, until: this.T + 0.1 });
+    }
     const goal = !held && this.T < sees.until ? sees.z : 0;
     const k = 1 - Math.exp(-dt * (eye.z > 0.01 ? 7 : 1000));
     if (goal) Object.assign(eye, { x: mix(eye.x, sees.x, k), y: mix(eye.y, sees.y, k) });
@@ -1495,6 +1508,8 @@ export class Stage {
     const t = was + dt;
     b.sinking = t;
     b.shake = t < BREAKS ? 0.35 + t * 0.4 : 0;
+    const off = (s: number) => 1 - 0.4 * smooth(0, BREAKS + 0.35, s); // she faces the middle, and has some way on her still
+    b.x = m.W / 2 + ((b.x - m.W / 2) * off(t)) / off(was);
     const c = this.centre(b);
     const at = (s: number) => was < s && t >= s;
     for (let i = 0; i < 5; i++) {
@@ -1540,7 +1555,7 @@ export class Stage {
   /** The two halves, torn along the same line, with the fire going out where they were one. */
   private wreck(g: CanvasRenderingContext2D, b: Body, view: View): void {
     const { m } = view;
-    const dress = this.dresses.get(b.hull, b.long * this.scale, b.harm);
+    const dress = this.dresses.get(b.hull, b.long * this.scale, b.harm, b.who === 'foe');
     if (!dress) return;
     const high = this.high(b);
     const dir = b.who === 'you' ? 1 : -1;
@@ -1653,7 +1668,7 @@ export class Stage {
       } else this.boat(g, b, lightOf(b), view);
     }
     if (this.pall) this.dark(g, m, this.pall);
-    if (!this.afloat && (T > 1.5 || (this.lighted && order.every((b) => this.dresses.get(b.hull, b.long * this.scale, b.harm))))) {
+    if (!this.afloat && (T > 1.5 || (this.lighted && order.every((b) => this.dresses.get(b.hull, b.long * this.scale, b.harm, b.who === 'foe'))))) {
       delete this.live.dataset.arriving; // the page may be turned to it
       if (this.still || !document.querySelector('.t-covered')) {
         this.afloat = true;
@@ -1839,7 +1854,7 @@ export class Stage {
   private boat(g: CanvasRenderingContext2D, b: Body, light: number, view: View): void {
     const pose = view.poses.get(b.id);
     const px = b.long * this.scale;
-    const dress = this.dresses.get(b.hull, px, b.harm);
+    const dress = this.dresses.get(b.hull, px, b.harm, b.who === 'foe');
     if (!this.afloat) return;
     const high = this.high(b);
     const an = this.anchor(b);
@@ -1934,9 +1949,9 @@ export class Stage {
       if (b.took > 0) { // what has gone into it is seen through its plates, and goes out
         const far = b.byBow ? b.long * 0.47 : 0, R = b.long * (b.byBow ? 0.2 : 0.3) * (1.25 - 0.25 * b.took);
         const G = g.createRadialGradient(far, mid, 0, far, mid, R);
-        G.addColorStop(0, `rgba(255,238,184,${0.95 * b.took})`);
-        G.addColorStop(0.35, `rgba(255,214,130,${0.55 * b.took})`);
-        G.addColorStop(1, 'rgba(255,206,120,0)');
+        G.addColorStop(0, `rgba(226,250,248,${0.95 * b.took})`); // cold, as signals are: in the colour of fire it was taken for a hit (2026-12-29)
+        G.addColorStop(0.35, `rgba(150,226,222,${0.55 * b.took})`);
+        G.addColorStop(1, 'rgba(120,210,206,0)');
         g.globalCompositeOperation = 'screen';
         g.globalAlpha = alpha;
         g.fillStyle = G;

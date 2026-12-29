@@ -37,7 +37,7 @@ export function candlesOf(steps: readonly Step<KinBoard>[]): { out: Record<Who, 
       if (b.kind !== 'candles') return;
       const fell = told[i - 1]?.kind === 'fall' ? told[i - 1] : undefined;
       const was = fell?.id ? before.cards[fell.id] : undefined;
-      const by = step.source;
+      const by = [...told.slice(0, i)].reverse().find((x) => x.kind === 'hurt' && x.id === fell?.id)?.by ?? step.source; // Sizzle, who was fed, felled one by that, and it was counted to nobody (a new player, 2026-12-29)
       const doer = by ? [step.board.cards[by], before.cards[by]].find((c) => c?.kind === 'creature') : undefined;
       const side = b.who === 'you' ? 'foe' : 'you';
       const did = !!by && !!doer?.form && [before[side], step.board[side]].some((s) => s.front === by || s.bench.includes(by));

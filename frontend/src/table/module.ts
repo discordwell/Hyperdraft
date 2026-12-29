@@ -64,6 +64,9 @@ export interface EndingProps<B extends Board = Board> {
   decks: ReactElement | null;
   /** "Look back", `.t-end-back`. */
   back: ReactElement;
+  /** "Turn 4 cost you the most", `.t-end-dearest`: it shows that turn again. Null after most matches, and at first after every one: it is worked out while the
+   * page stands, so it needs a place of its own where its coming moves nothing. */
+  dearest?: ReactElement | null;
   /** Somebody looked back and returned: everything stands there at once, nothing moves and nothing is heard. */
   seen: boolean;
   /** As it stands at the end. */
@@ -231,8 +234,10 @@ export interface GameModule<B extends Board = Board> {
    * also where `last` was your own (you fire, and this is their answer), or this is yours to theirs (they attack, and you have said who blocks).
    * A number: as true, and it is told in so much of the pace (0.1: a tenth). For what is done over and over (four attackers step forward, five of
    * them borrow): each is still seen, and heard if the game says so. `steps`: the match, of which these are two.
+   * 'yours': as true, and what comes of it has the time of a deed of yours: they were asked and let your attack go on, and it lands as soon as one that
+   * nobody could answer. The time told whom they were waiting for, 1.3 s against 0.4 (Yu-Gi-Oh!, 29 December 2026).
    * Default, and for undefined: what is picked or chosen (`ANSWERS` in pace.ts), which still has its time when it falls on you. */
-  goesOn?: (step: Step<B>, last: Step<B>, steps: readonly Step<B>[]) => boolean | number | undefined;
+  goesOn?: (step: Step<B>, last: Step<B>, steps: readonly Step<B>[]) => boolean | number | 'yours' | undefined;
   /** How their card goes while it is read, from where it is held up toward what it is for, in the hand of this table (`kit/drift.ts`). Default: `slides`. */
   drifts?: Drifts;
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
@@ -365,6 +370,8 @@ export interface GameModule<B extends Board = Board> {
   /** Your moves as a hand is to find them: another `placement` for one, or one once more from a card of the hand that something on the table
    * takes (`source`). They keep their `id`: what is made is the server's own move. Default: as they came. */
   moves?: (all: Move[], board: B) => Move[];
+  /** Whether a card out of the hand that is let go on the board where nothing takes it goes home, as it does in Hearthstone. Default: it stays up and goes on being aimed, by presses. */
+  goesHome?: boolean;
   /** What is said when a card out of the hand is let go on the board where nothing takes it and nothing there says why: where it goes. Default: nothing. */
   elsewhere?: (spots: ReadonlyMap<string, readonly Move[]>, board: B) => string | null;
   /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */

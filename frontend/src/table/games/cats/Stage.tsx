@@ -50,6 +50,8 @@ export interface Spot extends Seat {
   lost?: boolean;
   /** One of your cats asks for another, and it may be this one: it sits up. So far its head is over where it lay, px. */
   asked?: number;
+  /** It lies at a place that is not looked at now. */
+  away?: boolean;
   /** On a couch with many: where its patch stands, from its feet, clear of the others' and of the sign (`MANY`). In a crowd round a bowl: at the corner of its own place. */
   patch?: [number, number];
   /** Its kind changes nothing in this trick: it answers, and is not Fluffy. */
@@ -74,8 +76,8 @@ export const eatersAt = (board: CatsBoard, who: Who): string[] => [...board[who]
 
 /** Whether it makes the power of the other cat nothing. */
 export const hushes = (card: CatCard | undefined): boolean => !!card?.says?.includes('{hushed}');
-const inVain = (card: CatCard | undefined, { wins = null, why, parts = [] }: Mark, place: PlaceName | null, hushed: boolean) =>
-  comesTrue(card?.says, { won: wins, leads: false, place, counts: parts.some(([what]) => what === 'power'), by: why === 'power', hushed }) === false;
+const inVain = (card: CatCard | undefined, { wins = null, why, parts = [] }: Mark, place: PlaceName | null, hushed: boolean, there: number | undefined) =>
+  comesTrue(card?.says, { won: wins, leads: false, place, there, counts: parts.some(([what]) => what === 'power'), by: why === 'power', hushed }) === false;
 
 /** The number of a cat in the hand: as an answer the one it has now; as a lead, or where they keep the place to themselves, the one it has at every place, or at the least. */
 export function numberOf(mark: Mark | undefined, card: CatCard | undefined, over: PlaceName | null): number | string | null {
@@ -94,7 +96,7 @@ const MANY = 4;
 /** Where the cats of a house's place lie, those a preview would bring among them, and the shades of those who count there from the other house. `awake`: so many waves of them have sat up. `sits`: who has sat up for a moment, on the part of the page where it lies: nothing goes anywhere. */
 function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], find: (id: string) => CatCard | undefined, who: Who, awake: number, sits: ReadonlySet<string>): Spot[] {
   // At the end they sit up: on a phone held sideways above the panel that comes then, elsewhere a row further down, for they are higher now (the film report, 2026-12-29).
-  const low = at.s < 0.5 && !at.phone, house: HouseAt = who === 'you' && awake > 0 ? { ...at[who], ...(low ? { beamFrom: 0.14, beamTo: 0.5 } : at.phone ? {} : { beamFrom: 0.34 }) } : at[who], out: Spot[] = [];
+  const low = !!at.low || (at.s < 0.5 && !at.phone), away = at[who].away, house: HouseAt = who === 'you' && awake > 0 ? { ...at[who], ...(low ? { beamFrom: 0.14, beamTo: 0.42 } : at.phone ? {} : { beamFrom: 0.34 }) } : at[who], out: Spot[] = [];
   for (const place of PLACES) {
     const guests = zone(`${OTHER[who]}.${place}`).filter((c) => inBoth(find(c.id))).map((c) => ({ ...c, guest: true }));
     const all = [...zone(`${who}.${place}`).map((c) => ({ ...c, guest: false })), ...guests], cats = [...all.filter((c) => !c.ghost), ...all.filter((c) => c.ghost)], sick = place === 'bowl' && board[who].sick;
@@ -111,7 +113,7 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
       const patch: [number, number] | null = c.guest ? null : s.cell ? [s.cell.x + s.cell.w - s.x - crowded(s.cell) * 0.4, s.cell.y + s.cell.h - s.y - crowded(s.cell) * 0.3]
         : place === 'couch' && cats.length >= MANY ? [seat[i].x - s.x, hangs(s.u * at.s) - sewnOn(s.u * at.s) * (seat[i].y < seat[0].y ? 0.9 : 0.35)] : null;
       out.push({
-        ...s, ...(counted ? { pose: 'sit' as const } : {}), ...(patch ? { patch } : {}), id: c.id, ghost: c.ghost, guest: c.guest, card, where: 'house', who, place, mood: sick && !up && !counted ? 'sick' : 'up',
+        ...s, ...(counted ? { pose: 'sit' as const } : {}), ...(patch ? { patch } : {}), id: c.id, ghost: c.ghost, guest: c.guest, card, where: 'house', who, place, away: away?.includes(place), mood: sick && !up && !counted ? 'sick' : 'up',
         z: (who === 'you' ? Z.you : Z.foe) + (s.cell ? (who === 'you' ? [6, 8, 9] : [0, 2, 3])[s.cell.row] /* the first row sits behind the bowl (Board.tsx) */ : Math.max(0, Math.min(rows, Math.round(((s.y - top) / (end - top)) * rows)))),
         box: s.cell ?? { x: s.x + bx, y: s.y + by, w, h },
       });
@@ -164,7 +166,7 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
     const raised = play.raised === c.id && !play.hold, there = play.hold?.source === c.id && play.by === 'tap' ? over : null; // touched, and then a place: it stays where it is
     out.push({
       id: c.id, ghost: c.ghost, card, where: 'hand', who: 'you', x, y, u: handU, flip: false,
-      pose: lies(c) ? 'loaf' : 'sit', mood: lost ? 'back' : 'up', z: raised || play.hold?.source === c.id ? Z.raised : Z.hand + i, mark, idle: answers && card?.breed !== 'fluffy', vain: answers && mark?.number !== undefined && inVain(card, mark, trick!.place, rivalHushes),
+      pose: lies(c) ? 'loaf' : 'sit', mood: lost ? 'back' : 'up', z: raised || play.hold?.source === c.id ? Z.raised : Z.hand + i, mark, idle: answers && card?.breed !== 'fluffy', vain: answers && mark?.number !== undefined && inVain(card, mark, trick!.place, rivalHushes, trick!.place ? board.you.counts[trick!.place] : undefined),
       box: { x: here - far / 2, y: at.hand.y, w: far, h: at.hand.h }, tag: last ? undefined : numberOf(mark, card, there), fresh: last && !c.ghost && board.marks[c.id] ? numberOf(board.marks[c.id], card, null) : undefined, won: mark?.wins === true, nth: i, row: { ...rows[i], x: rows[i].x - here }, turns: there ? 0 : hopMs(i, n, !!better) + HOP_UP + (better ? better.after : 0), couch: better ? n - 1 - i : undefined,
       aside: up >= 0 && i !== up ? 1 / (i - up) : goes >= 0 && i !== goes ? -0.6 / (i - goes) : 0,
     });
@@ -381,7 +383,7 @@ export function Stander({ spot, at, bout, order, waits, stands, veiled, carry = 
   const sewnTop = Math.min(ty + (tagged ? 0 : hangs(u)), at.hand.y - sewn / 2 - box.y - py); // clear of the hand, whose cats are touched there
   return (
     <Thing
-      id={id} ghost={ghost} className="cats-thing" data-where={where} data-hand={where === 'hand' ? '' : undefined} data-up={up ? '' : undefined} data-comes-back={back ? '' : undefined}
+      id={id} ghost={ghost} className="cats-thing" data-away={spot.away ? '' : undefined} data-where={where} data-hand={where === 'hand' ? '' : undefined} data-up={up ? '' : undefined} data-comes-back={back ? '' : undefined}
       data-home={homeOf(spot)} data-waits={waits ? '' : undefined} data-air={air ? '' : undefined} data-own-way={ownWay ? '' : undefined}
       data-leap={where === 'ears' || !leaps ? undefined : Math.round(70 * at.k * s)} data-mood={spot.mood} data-asked={spot.asked === undefined ? undefined : ''} data-crowd={spot.cell ? '' : undefined} data-bout={fights} data-near={stage ?? undefined}
       style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: spot.z, '--nth': order, ...(spot.asked === undefined ? {} : { '--rise': `${spot.asked}px` }), ...(spot.aside ? { '--aside': spot.aside.toFixed(2) } : {}) } as CSSProperties}
