@@ -85,7 +85,7 @@ export function horizon(front: boolean, inside: boolean, home: boolean, intro = 
     }
     for (let i = 0; i<14; i++) {
       const x = r()*1940-970;
-      for (let j = 0; j<22; j++) mist(x+j*4, 409-j*8, 15+j*4, 34+j*2, '#232c3532');
+      for (let j = 0; j<22; j++) mist(x+j*4, 409-j*8, 15+j*4, 34+j*2, `#232c35${Math.round(50*(1-j/22)).toString(16).padStart(2,'0')}`);
     }
     // Arcing tracer runs and hot fragments seen through gaps in the smoke.
     if((front && !calm) || beyond || intro) {
