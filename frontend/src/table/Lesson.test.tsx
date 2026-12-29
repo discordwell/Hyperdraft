@@ -197,7 +197,10 @@ describe('the door', () => {
     keepPicked('small', { you: 'a', foe: 'b', level: 'regular' });
     await visit('Regular');
     for (const deck of pressed) fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Against' })).getByRole('radio', { name: `Deck ${deck}` }));
-    expect(document.querySelector<HTMLElement>('.t-way-deck')?.dataset.deck).toBe(pressed.length === 1 ? undefined : 'c');
+    // The page named one deck, and Hard came with another (a player, 2026-12-29): what stands there is what comes, whichever is pressed.
+    const theirs = screen.getByRole('radiogroup', { name: 'Against' }), named = within(theirs).queryAllByRole('radio', { checked: true }).map((r) => r.getAttribute('aria-label'));
+    expect(named).toEqual(pressed.length === 1 ? ['Deck b'] : []);
+    if (!named.length) expect(theirs.querySelector('.t-seat-free')?.textContent).toBe('RegularDeck bHardDeck c');
     fireEvent.click(button(word));
     await waitFor(() => expect(opened()).toEqual([expect.objectContaining({ deck: 'a', foe_deck: foe })]));
   });
