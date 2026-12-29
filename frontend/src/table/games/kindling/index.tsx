@@ -51,7 +51,7 @@ export default defineGame<KinBoard>({
   whose: (board) => board.turn_of ?? (board.whose === 'over' ? null : board.whose),
   banner: (board) => (board.turn_of === 'foe' || board.deciding === 'open' || board.no_attack_yet ? null : 'Your turn'), // whoever begins is asked who stands in front, and needs no third word for it
   says: (_, where) => (where === 'hand' ? ['name'] : []),
-  plain: ['feed', 'grow', 'candle', 'burns'], // what the first pages are about; and whoever burns another says all of it
+  plain: ['feed', 'grow', 'candle', 'burns', 'light', 'lights', 'step back', 'steps back'], // what the first pages are about; and whoever burns another says all of it
   about,
   beat,
   leaves: stays,

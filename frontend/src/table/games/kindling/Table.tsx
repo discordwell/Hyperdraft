@@ -10,7 +10,7 @@ import { PASSES_MS, burning, forget, quickness, sideOf } from './beat';
 import { Chooses } from './Chooses';
 import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
-import { useLets } from './Halves';
+import { LetsSay, useLets } from './Halves';
 import { hasTheWall, keepsTheWall } from './keeps';
 import { Kin, type Points } from './Kin';
 import { PlanHere, at, u, usePlan, usePlanOfWindow } from './layout';
@@ -131,6 +131,7 @@ function On({ board }: { board: KinBoard }) {
       {SIDES.map((who) => !board[who].candles && <Night key={who} who={who} />)}
       <Asked board={board} />
       <StrikeSays />
+      <LetsSay />
       <Fx />
       <Chooses />
     </>
@@ -152,7 +153,7 @@ function Creatures({ who, board, onPoint }: { who: Who; board: KinBoard; onPoint
   const reach = Math.abs(x1 - x0) / 2;
   return (
     <>
-      <span className="kin-ring" data-who={who} data-behind={board.cards[side.front ?? '']?.size === 'vast' ? '' : undefined} style={{ ...at(plan, half.front), ...ring(plan.ring.front) }} />
+      <span className="kin-ring" data-who={who} style={{ ...at(plan, half.front), ...ring(plan.ring.front) }} />
       {slots.map((i) => <span key={i} className="kin-ring" data-who={who} data-empty={bench[i] ? undefined : ''} style={{ ...at(plan, half.bench(i)), ...ring(plan.ring.bench) }} />)}
       {who === 'you' && <Place name="bench" className="kin-bench" label="Your bench"
         style={{ ...at(plan, [mid, y0]), width: u(reach * 2 + (plan.wide ? 110 : 44)), height: u(plan.wide ? 190 : 84) }}><i className="kin-over-bench" /></Place>}
