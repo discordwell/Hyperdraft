@@ -150,3 +150,10 @@ export const SLIDES = 330;
 export const drawnDown = (from: { x: number; y: number; grown: number }): Keyframe[] => [[0, 1], [0.42, 0.42], [0.54, 0.36], [1, 0]].map(([offset, left], i) => ({
   offset, easing: i % 2 ? 'linear' : 'cubic-bezier(.3, 0, .3, 1)', translate: `${(from.x * left).toFixed(1)}px ${(from.y * left).toFixed(1)}px`, scale: (1 + (from.grown - 1) * left).toFixed(3), rotate: `${[0, -4, -3, 0][i]}deg`,
 }));
+
+/** The moments of what lasts `all` ms, as shares of it: those `held` count from the hit, up to the end of the breath (`holds`), those of `then` from there. Never one before another, however short the
+ * breath: a workshop that was brought down by no blow had none, and the page threw at the end of the match (2026-12-29). */
+export function inOrder(held: readonly (readonly [number, number])[], then: readonly (readonly [number, number])[], holds: number, all: number): [number, number][] {
+  let last = 0;
+  return [...held.map(([ms, n]) => [Math.min(ms, holds), n] as const), ...then.map(([ms, n]) => [holds + ms, n] as const)].map(([ms, n]) => [last = Math.min(1, Math.max(last, ms / all)), n]);
+}

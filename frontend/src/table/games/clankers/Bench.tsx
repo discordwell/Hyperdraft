@@ -18,13 +18,14 @@ const LEAN = [-3, 2.4, -1.8, 1.4, -2.6, 2];
 /** A card of the first hand has a sheet of paper to itself: its picture, its name, its words and its numbers. The words were decided by the coordinator, 29 December 2026: "It is the one quiet
  * moment in which one reads one's cards, nothing moves, and nobody can choose what to give back without knowing what it does". `box`: the sheet inside its edges; the picture has what the words leave. */
 function Job({ card, box, i, letter }: { card: Card; box: { w: number; h: number }; i: number; /** The height of its small letters, in px. */ letter: number }) {
-  const text = toReader(card) || KIND[card.kind], lines = Math.ceil((text.length * letter * 0.54) / box.w + 0.15);
-  const high = Math.max(box.w * 0.42, Math.min(box.w * 1.05, box.h - letter * (2.9 + lines * 1.14 + 3.4)));
+  const text = toReader(card) || KIND[card.kind], takes = card.takes_mounts ?? 1, mounts = card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : takes > 1 ? `takes ${takes} mounts` : null, lines = Math.ceil((text.length * letter * 0.54) / box.w + 0.15);
+  const high = Math.max(box.w * 0.3, Math.min(box.w * 1.05, box.h - letter * (2.9 + (mounts ? 1.05 : 0) + lines * 1.14 + 3.4)));
   const cut = cutOf(card), k = cut ? Math.min((box.w * 0.92) / cut.w, high / cut.h) : 0;
   return (
     <span className="clk-job" style={{ fontSize: letter }}>
       <span className="clk-job-pic" style={{ height: high }}>{cut ? <span className="clk-lies" style={{ width: cut.w * k, height: cut.h * k }}><Cutout card={card} shade turn={0} className="clk-under" /><Cutout card={card} turn={isPart(card) ? LEAN[i % 6] : 0} /></span> : <Photo card={card} small />}</span>
       <b>{card.name}</b>
+      {mounts && <small>{mounts}</small>}
       <span className="clk-job-says">{text}</span>
       {card.body !== undefined && <span className="clk-job-sums"><Duo card={card} /></span>}
       <Price n={card.cost ?? card.printed_cost} />

@@ -12,7 +12,7 @@ import { across, grownFor, grownSpot, roomAround, sizeOf, type Hall, type Meets,
 import { bolted, partsOf } from './Machine';
 import { flung, after, burst, dust, glow, grit, muzzle, onward, ram, reachOf, salvo, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
-import { SLAMS, cheers, drops, fires, isShot, nowOf, rears, settles } from './strike';
+import { SLAMS, cheers, drops, fires, inOrder, isShot, nowOf, rears, settles } from './strike';
 import { bulkOf, isDead, isPart, shopOf, type Clankers, type Robot } from './types';
 import { wholeOf, type Whole } from './whole';
 
@@ -83,7 +83,7 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
     out.style.setProperty('--y', `${(((core.y - (hall.phone ? 50 : 130)) / (hall.bench + (hall.phone ? 24 : 40))) * 100).toFixed(1)}%`);
     /** `ms`: since the hit; after the breath they count from `gives`. */
     const run = (on: Element | null | undefined, key: string, value: (n: number) => string, held: [number, number][], then: [number, number][]) => on?.animate(
-      [...held.map(([ms, n]) => ({ offset: Math.min(ms, holds) / all, [key]: value(n) })), ...then.map(([ms, n]) => ({ offset: Math.min(1, (holds + ms) / all), [key]: value(n) }))], { duration: all, delay: hits });
+      inOrder(held, then, holds, all).map(([offset, n]) => ({ offset, [key]: value(n) })), { duration: all, delay: hits });
     const as = (n: number) => String(n), lit = (n: number) => `brightness(${n})`, back = LAMPS;
     const [night, fire, rays] = out.children;
     run(night, 'opacity', as, [[0, 0], [50, 0.9], [110, 0.5], [160, 0.93]], [[0, 0.93], [50, 0.3], [420, 0.6], [back, 0.7], [back + 50, 0.2], [back + 110, 0.55], [back + 200, 0.1], [back + 420, 0]]);
