@@ -10,9 +10,11 @@ import decks from './decks.json';
 import { known, type Scp } from './types';
 
 const asked = new Set<string>(), fetched = new Map<string, Promise<unknown>>();
-export function fetchAhead(src: string): Promise<unknown> {
+/** `later`: what else is on its way goes first. */
+export function fetchAhead(src: string, later = false): Promise<unknown> {
   const img = fetched.has(src) ? null : new Image();
   if (img) {
+    if (later) img.fetchPriority = 'low';
     img.src = src;
     fetched.set(src, img.decode?.().catch(() => undefined) ?? Promise.resolve());
   }
@@ -41,8 +43,10 @@ export function useHouseAhead() {
   useEffect(() => {
     const timer = setTimeout(() => {
       const phone = window.innerWidth < 700;
-      for (const { lamps, colour, shape } of [bakedHouse(phone), bakedHall(phone)]) [...lamps, colour, ...(shape ? [shape] : [])].forEach(fetchAhead);
-      PEOPLE_FILES.forEach(fetchAhead);
+      const house = bakedHouse(phone), hall = bakedHall(phone);
+      void fetchAhead(house.colour); // the curtain opens on it
+      PEOPLE_FILES.forEach((src) => void fetchAhead(src));
+      for (const src of [...house.lamps, hall.colour, ...hall.lamps, house.shape]) if (src) void fetchAhead(src, true);
       for (const [art, width] of FIRST) paintingAhead(art, width);
     }, 350); // after what this page needs itself
     return () => clearTimeout(timer);
@@ -82,7 +86,7 @@ export function usePaintings(steps: readonly Step<Scp>[]) {
       if (known(card)) for (const width of [SMALL, LARGE]) unpackAhead(card.art, width);
     }
     const board = steps[steps.length - 1]?.board;
-    for (const card of Object.values(board?.cards ?? {})) if (known(card) && card.kind === 'door') { const front = frontOf(card); if (front) frontFiles(front).forEach(fetchAhead); else paintingAhead(card.art, 700); }
+    for (const card of Object.values(board?.cards ?? {})) if (known(card) && card.kind === 'door') { const front = frontOf(card); if (front) frontFiles(front).forEach((src) => void fetchAhead(src)); else paintingAhead(card.art, 700); }
     for (const id of [...(board?.you.side === 'guards' ? board.you.hand : []), ...(board?.cells ?? []).map((c) => c.card)]) {
       const card = id === null ? undefined : board!.cards[id];
       if (known(card) && card.kind !== 'door') unpackAhead(card.art, laidWidth());

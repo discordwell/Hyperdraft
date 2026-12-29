@@ -334,6 +334,8 @@ export interface GameModule<B extends Board = Board> {
   brings?: (move: Move, board: B, fewer: ReadonlyMap<string, number>) => readonly string[];
   /** Whether the question that is open stands between two answers of such a press: Undo takes back all of it. */
   between?: (board: B) => boolean;
+  /** While something is still to be chosen (a second target, how much, with what) what is held over its target shows what every way comes to alike; of several amounts, what the least does. Default: nothing is shown until one move is meant. */
+  partly?: boolean;
   /** Of a card that wants a second target the first is given by the first touch, for nothing is shown of it alone. Default: pointed out first. */
   firstAtOnce?: boolean;
   /** The question that is open, over what the page holds out for it because it lies nowhere on the board. Default: "Choose one". */

@@ -1,4 +1,5 @@
 /** The painted strikes: one for each thing that flies, and a large one for each light the vast strike with. A strike without a painting is drawn (`sprites.tsx`). */
+import { hasCome } from '../../kit/soon';
 import { BLOWS, PLAIN, type Sprite, type Thrown } from './blows';
 import type { Card, Light } from './types';
 
@@ -52,10 +53,10 @@ const GIANTS: Record<Burst, Omit<Giant, 'src'>> = {
 };
 export function giantOf(card: Card | undefined, form: Card | undefined): Giant | undefined {
   const burst = burstOf(card, form), src = burst && PAINTED[`giant.${burst}`];
-  return src ? { ...GIANTS[burst], src } : undefined;
+  return src && hasCome(src) ? { ...GIANTS[burst], src } : undefined; // one whose painting is still on its way strikes with what it throws
 }
 /** The paintings that these can strike with, and the edge of what burns: thirty are too many for a phone's line, and a match needs those of its own two decks. */
 export const strikesOf = (cards: readonly Card[]): string[] => [PAINTED['burning-edge'], ...new Set(cards.flatMap((c) => [
   ...(c.attacks ?? []).flatMap(({ name }) => (BLOWS[name] ?? PLAIN).flatMap((t) => (typeof t === 'string' ? [] : [painted(t.sprite), ...(t.sprite === 'sun' ? [PAINTED.ember] : [])]))),
-  ...(giantOf(c, c) ? [giantOf(c, c)!.src] : []),
+  ...(burstOf(c, c) ? [PAINTED[`giant.${burstOf(c, c)}`]] : []),
 ]))];

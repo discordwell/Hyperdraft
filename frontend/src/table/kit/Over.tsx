@@ -5,7 +5,7 @@ import { Laurel } from '../MatchSigns';
 import { aboutOf } from '../module';
 import type { Step, Who } from '../types';
 import { played as playedOf } from '../beats';
-import { TABLE, refusalOf, thing } from './acting';
+import { TABLE, place as spotOf, refusalOf, thing } from './acting';
 import { clearOf, covered, leavesAt, upFrom, type Box } from './clear';
 import { GONE, UNSEEN, zonesOf } from './compare';
 import { goesFar, wayOf, LATE_MS, type Point, type Way } from './drift';
@@ -438,7 +438,7 @@ export function TakenUp() {
   const play = usePlay(), { raised, hold, by, asked, ways, el, pointer } = play;
   useLayoutEffect(() => {
     const board = el('zone:board'), card = pointer.current.touch ? board?.querySelector<HTMLElement>('.t-hand-card:is([data-raised], [data-held=tap])') : null;
-    if (!board || !card) return;
+    if (!board || !card || board.querySelector('[data-takes]')) return; // the board lays it out itself
     // Where it has no room to come up, a tap is answered all the same: it jumps, for a moment over whatever lies there, and is back (Nine Fires on an upright phone, 2026-12-29: 5 px higher and a twentieth larger).
     if (standsUp(card, neededOf(play, board)) < LITTLE && card.dataset.held === 'tap' && !still()) {
       card.animate?.([{ translate: '0 0', scale: '1', easing: 'cubic-bezier(.2, .9, .3, 1)' }, { translate: '0 -18px', scale: '1.2', offset: 0.35, easing: 'cubic-bezier(.5, 0, .7, 1)' }, { translate: '0 0', scale: '.98', offset: 0.82 }, { translate: '0 0', scale: '1' }], { duration: 300 });
@@ -507,8 +507,8 @@ const APART = 10; // px between the words and the card they go along with
 /** What is held or pointed at wins the match, whatever is hidden: at the side of the card that is carried, else at what it is aimed at, or at the thing itself. "Nothing told me
  *  that the card I was holding would win" (SCP, 2026-12-29). The other way round, a move that loses it is asked for twice (`LOSES`). */
 export function Wins() {
-  const { preview, sent, aim, el, hold, by } = usePlay(), own = useRef<HTMLDivElement>(null);
-  const wins = !!preview?.wins && !sent, move = preview?.move, carried = !!hold && by === 'drag';
+  const { preview, winner, sent, aim, aimed, el, hold, by } = usePlay(), own = useRef<HTMLDivElement>(null);
+  const before = !!winner && !!hold && !aimed, wins = (!!preview?.wins || before) && !sent, move = before ? winner : preview?.move, carried = !before && !!hold && by === 'drag';
   useLayoutEffect(() => {
     const box = own.current;
     if (!wins || !box || !move) return;
@@ -521,11 +521,12 @@ export function Wins() {
         return void Object.assign(box.style, { left: `${Math.max(8, right ? held.right + APART : held.left - APART - w)}px`, top: `${Math.max(8, held.top + (held.height - h) / 2)}px` });
       }
       const small = (key: string | null | undefined) => { const r = key ? el(key)?.getBoundingClientRect() : null; return r?.width && r.width * r.height < window.innerWidth * window.innerHeight * VAST ? r : undefined; };
-      place(box, small(aim) ?? small(move.source && thing(move.source)) ?? small(`move:${move.id}`));
+      const goal = before ? small(move.targets.length ? thing(move.targets[move.targets.length - 1]) : move.placement && spotOf(move.placement)) : small(aim);
+      place(box, goal ?? small(move.source && thing(move.source)) ?? small(`move:${move.id}`));
     };
     stand();
     return () => cancelAnimationFrame(next);
-  }, [wins, carried, move, aim, el]);
+  }, [wins, before, carried, move, aim, el]);
   return <div role="status">{wins && <div ref={own} className="t-note t-stuff" data-wins=""><Laurel />You win<Laurel right /></div>}</div>;
 }
 

@@ -113,7 +113,17 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
   const more = (of: string, key: 'attack' | 'health' | 'debt', by: number) => {
     const c = board.cards[of] as Card | undefined;
     const was = num(c?.[key]);
-    return was === null || !SIDES.some((s) => board[s].floor.includes(of)) ? {} : { [`${of}.${key}`]: was + by };
+    if (was === null || !SIDES.some((s) => board[s].floor.includes(of))) return {};
+    const is = key === 'attack' ? attackOf(of, was, by) : was + by;
+    return is === was && by ? {} : { [`${of}.${key}`]: is };
+  };
+  /** No Attack is less than 0, whatever takes it, and what is under 0 comes back first: Bear Market made 1 into -1, and 0 into -2 and then +2 (2026-12-29). What the rules say in the end is right
+   *  where nothing more happens to it in this step. */
+  const attackOf = (of: string, was: number, by: number): number => {
+    const own = all.findIndex((r, i) => i >= at && r.id === of && r.what === raw.what), end = num((step.board.cards[of] as Card | undefined)?.attack);
+    const goesOn = all.slice(Math.max(own, at) + 1).some((r) => r.id === of && (r.what === 'debt' || ((r.what === 'grow' || r.what === 'now' || r.what === 'lends') && n0(r.attack))));
+    const to = was + by, last = !goesOn && end !== null && end >= Math.min(was, to) && end <= Math.max(was, to);
+    return last ? end : Math.max(0, to);
   };
   /** The two blows of a clash have been shown with it. */
   const ofClash = (i: number): boolean => {

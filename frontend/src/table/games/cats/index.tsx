@@ -20,7 +20,7 @@ import './cats.css';
 import './read.css';
 import './lesson.css';
 
-const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'couch', house: 'the house', next: 'the last round' };
+const PARTS: Record<string, string> = { power: 'its power', breed: 'for leading', couch: 'couch', house: 'the house', next: 'the last round' };
 
 /** What the number of a cat is made of now, where the board knows it. */
 function madeOf(id: string, board: CatsBoard): string | null {
@@ -35,7 +35,7 @@ function madeOf(id: string, board: CatsBoard): string | null {
     return new Set(by).size === 1 ? `Now ${by[0]}.` : `Now ${PLACES.map((p, i) => `${by[i]} for the ${p}`).join(', ')}.`;
   }
   if (isLast(board) && id !== trick?.lead && id !== trick?.answer) return null; // no cat of the hand is played any more
-  const [now, parts] = trick?.lead === id ? [trick.number, trick.parts] : trick?.answer === id ? [trick.answer_number, trick.answer_parts] : [marks[id]?.number, marks[id]?.parts];
+  const [now, parts] = trick?.lead === id ? [trick.number, trick.parts] : trick?.answer === id ? [trick.answer_number, trick.answer_parts] : [marks[id]?.number ?? marks[id]?.couch, marks[id]?.parts]; // of one that may lead it is the same at every place, or there are no parts
   if (now == null || !parts || parts.length < 2) return null;
   const whose = trick && (trick.lead === id) === (trick.by === 'foe') && (trick.lead === id || trick.answer === id) ? 'their' : 'your';
   return `Now ${now}: ${parts.map(([what, n]: Part) => (what === 'number' ? n : `${n > 0 ? '+' : '−'}${Math.abs(n)} ${what === 'couch' ? `${whose} ` : ''}${PARTS[what] ?? what}`)).join(', ')}.`;
@@ -44,7 +44,8 @@ function madeOf(id: string, board: CatsBoard): string | null {
 /** How a cat of the hand would do as an answer, where that is known, and why. */
 function wouldDo(id: string, { marks }: CatsBoard): string | null {
   const { wins, number, against, why } = marks[id] ?? {};
-  if (wins == null || number == null || against == null) return null;
+  if (wins == null || number == null) return null;
+  if (against == null) return `It ${wins ? 'wins' : 'loses'}, whoever lies there.`;
   const end = `It ${wins ? 'wins' : 'loses'} ${number} to ${against}`;
   return why === 'tie' ? `${end}: on a tie the cat that led wins.` : why === 'power' ? `It ${wins ? 'wins' : 'loses'} by ${wins ? 'its' : 'their'} power, whatever the numbers.` : why === 'smaller' ? `${end}: the smaller number wins.` : `${end}.`;
 }

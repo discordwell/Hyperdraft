@@ -80,6 +80,12 @@ export function comesForward(card: HTMLElement, colour: string, ms: number): Ani
   ], { duration: ms, fill: 'forwards' });
 }
 
+/** A light goes over these, one after another: it is about them. */
+export function glances(cards: readonly HTMLElement[]): void {
+  if (still()) return;
+  cards.forEach((el, i) => el.animate?.([{ translate: '0 0', filter: 'none' }, { translate: '0 -7px', filter: 'brightness(1.3)', offset: 0.4 }, { translate: '0 0', filter: 'none' }], { duration: 340, delay: 60 + i * 26, easing: 'ease-out' }));
+}
+
 /** Paper is thrown from both sides of the table, `after` ms from now. */
 export function cheers(after: number): void {
   if (still()) return;

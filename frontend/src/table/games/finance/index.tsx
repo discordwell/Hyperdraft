@@ -1,4 +1,5 @@
 /** Finance: a parade on Wall Street. Every Trader is a balloon; its Debt is the air in it, and the Rate is the weather. */
+import { still } from '../../kit/motion';
 import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
 import { FinanceTable } from './Board';
@@ -6,7 +7,7 @@ import { beat } from './beat';
 import { landsIn } from './blow';
 import { blowUp, Ending } from './Ending';
 import { Face } from './Face';
-import { freshIn, freshMs } from './Hand';
+import { freshIn, freshMs, KEPT_MS } from './Hand';
 import { goesOn } from './goes';
 import TERMS from './terms.json';
 import { BillScreen, BorrowScreen, Door, DeckBalloon, Leads } from './Screens';
@@ -113,7 +114,8 @@ export default defineGame<FinanceBoard>({
   // Who bursts, two who become one and a banner that is torn have the street to themselves before the next thing begins, in parts of the pace.
   leaves: (step, before) => {
     const fresh = step.by === 'you' ? freshIn(before, step.board).length : 0;
-    if (fresh) return freshMs(fresh) / PACES[readPace()];
+    const kept = before.phase === 'deal' && step.board.phase !== 'deal' && !still() ? KEPT_MS : 0; // they go down to the ledge, and only then the turn is called
+    if (fresh || kept) return ((fresh ? freshMs(fresh) : 0) + kept) / PACES[readPace()];
     const all = (['you', 'foe'] as const).map((who) => ({ gone: before[who].floor.filter((id) => !step.board.you.floor.includes(id) && !step.board.foe.floor.includes(id)).length, lost: before[who].capital - step.board[who].capital }));
     const gone = all[0].gone + all[1].gone, lost = Math.max(all[0].lost, all[1].lost), its = step.kind === 'play' && step.source ? step.board.cards[step.source] : undefined;
     return Math.max(gone > 2 ? 0.6 : gone ? 0.36 : 0, lost >= 7 ? 0.55 : lost > 0 ? 0.32 : 0, its?.kind === 'trader' && (its.cost ?? 0) >= 5 ? 0.4 : 0);
