@@ -7,6 +7,7 @@ alone, so everything else (what each turn cost, what the page showed) is worked 
 
 The rules are those of ``HANDS/school/rules``: a folder built by ``BUILD=1 scripts/table/lead/serve.sh`` (the link is laid by ``play.py``), four times
 as fast as this tree's own and the same however the tree changes meanwhile. Without it this tree's are taken.
+``SCHOOL_RULES`` names another such folder for one run: matches of one run are all played under the same rules.
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from typing import Any, Iterator, Optional
 TREE = Path(__file__).resolve().parents[2]
 HANDS = Path(os.environ.get("HANDS") or Path.home() / "hands")
 HOME = Path(os.environ.get("SCHOOL") or HANDS / "school")
-RULES = (HOME / "rules").resolve() if (HOME / "rules").exists() else TREE
+RULES = Path(os.environ["SCHOOL_RULES"]) if os.environ.get("SCHOOL_RULES") else (HOME / "rules").resolve() if (HOME / "rules").exists() else TREE
 sys.path.insert(0, str(RULES))
 
 from src.table.game import Setup, table_game  # noqa: E402

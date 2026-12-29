@@ -142,7 +142,7 @@ def practise(run: school.Run, called: str, folder: Path, k: int, sitting: int) -
 
 def seated(order: str, seat: list[str], model: str, effort: str, said: Path, where: str = "seat.py") -> dict[str, Any]:
     """A model given ``order`` in a seat (``where``, and what that is told), and what it spent. Everything it reads and does goes to ``said``."""
-    table = {"command": sys.executable, "args": [str(Path(__file__).with_name(where)), *seat], "env": {"PYTHONDONTWRITEBYTECODE": "1", "SCHOOL": str(school.HOME)}}
+    table = {"command": sys.executable, "args": [str(Path(__file__).with_name(where)), *seat], "env": {"PYTHONDONTWRITEBYTECODE": "1", "SCHOOL": str(school.HOME), "SCHOOL_RULES": str(school.RULES)}}
     env = {name: v for name, v in os.environ.items() if not name.startswith(("CLAUDE", "AI_AGENT")) or name.startswith(STAYS) or "RETR" in name}
     env |= {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "MCP_TIMEOUT": "120000", "MCP_TOOL_TIMEOUT": "300000"}
     began = time.time()
