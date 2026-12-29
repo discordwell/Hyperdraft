@@ -173,7 +173,20 @@ def test_a_card_that_burns_and_comes_back_is_named_to_the_guards():
     after.site.do(("run", 1))
     told = [b for b in GAME.beats(before, after, None, "guards") if b["what"] == "burn"]
     names = [b["back"][c]["name"] for b in told for c in b["cards"] if c in b.get("back", {})]
-    assert names and set(names) == {"The Twelve-Minute God"}
+    assert names and set(names) == {"The Twelve-Minute God"} and all(c["returns"] for b in told for c in b.get("back", {}).values())
+
+
+# 29: "Burned: , , " stood over "draws 2 cards": the whole hand had burned, and was drawn again out of the deck that was made of it.
+def test_cards_that_burn_and_are_drawn_again_are_named_to_the_guards():
+    at = At(hand="god cross sato", money=5)
+    at.s.deck[THIEVES], at.s.gone[THIEVES], at.s.log = [], [], []
+    before, after = Game(at.s), Game(at.s.clone())
+    after.site.log = []
+    after.site.do(("play", at.id("god")))
+    burn = next(b for b in GAME.beats(before, after, None, "guards") if b["what"] == "burn")
+    shown = GAME.board(after, "guards")["cards"]
+    assert burn["cards"] and all(shown.get(c, burn.get("back", {}).get(c, {})).get("name") for c in burn["cards"]), "each has a name"
+    assert not any(c["returns"] for c in burn.get("back", {}).values())
 
 
 # 27: two of three new players ended a turn with one card in hand, and lost by The Amnestic Broadcast and by The Helpful Knife as it was locked up. Nothing had

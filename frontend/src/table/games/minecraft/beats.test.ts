@@ -14,7 +14,7 @@ import type { McBoard } from './board';
 
 type Told = Record<string, unknown>;
 /** What the world alone says of a moment (beats.ts, for World.tsx). */
-type Moment = Beat & { bed?: object | null; breaks?: boolean; falls?: boolean; last?: boolean; card?: string; block?: string; lands?: string; fells?: string[] };
+type Moment = Beat & { bed?: object | null; breaks?: boolean; falls?: boolean; last?: boolean; card?: string; block?: string; lands?: string; fells?: string[]; faller?: string };
 const HILLS = 1;
 const step = (board: McBoard, by: 'you' | 'foe', beats: Told[], more: object = {}) => ({ ...page.steps[0], n: 1, by, kind: 'strike', board, beats, ...more }) as unknown as Step<McBoard>;
 /** The moments of the step that leads from `before` to `after`: what each is, what is heard in it, and the board as it stands then. */
@@ -62,6 +62,18 @@ it('a player at 0 falls only where they wake in the Bed, not where something hea
   const falls = (last: Told, health: number) => told(before, [...blow, last], { by: 'foe', after: after(health) }).map((m) => !!m.falls);
   expect(falls({ is: 'heal', side: 'you', n: 1, by: 'g' }, 1)).not.toContain(true);
   expect(falls({ is: 'wake', side: 'you' }, 20)).toContain(true);
+});
+
+// 29: a player struck, and 0.7 s later lost their last health to nobody; and a Diamond Sword was gone with the Bed, and nothing said so.
+it('who is felled by the blow back falls in the same moment, and what is gone with the Bed is named', () => {
+  const start = stand({}, { hills: ['z'] }), sword = { ...world.cards.t2, name: 'Diamond Sword', kind: 'gear' as const, side: undefined };
+  const before: McBoard = { ...start, cards: { ...start.cards, d: sword }, you: { ...start.you, health: 3, strike: 6, gear: { weapon: 'd', armor: null, tool: null } } };
+  const after: McBoard = { ...start, you: { ...start.you, health: 20, bed: null } }, blows = [{ is: 'hit', side: 'you', target: 'z', n: 1 }, hurt('z', 2), { is: 'player', side: 'you', n: 3, left: 0 }];
+  const [, both, wakes, ...more] = told(before, [...blows, { is: 'wake', side: 'you', now: 20 }], { kind: 'hit', after });
+  expect([both.left('z'), both.board.you.health, both.falls, both.faller, more]).toEqual([2, 0, true, 'p1', []]);
+  expect([wakes.says, wakes.board.you.health, wakes.board.you.bed, wakes.board.you.strike]).toEqual(['wakes in the Bed, without the Diamond Sword', 20, null, 1]);
+  const ends = told({ ...before, you: { ...before.you, bed: null } }, blows, { kind: 'hit', after: { ...after, you: { ...after.you, health: 0 } } });
+  expect(ends.at(-1)!.last).toBe(true); // whom nothing wakes falls for good, and that stays a moment of its own
 });
 
 // 23: a Bed broke in the middle of a blow, and nobody had seen it. 24: so it was with the end of a match. The world stands still for either.
