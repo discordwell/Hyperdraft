@@ -141,7 +141,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' 
   endMove,
   endWord,
   endSign: (move, { you }) => (move.kind === 'end' && you.throws ? throwsSign(you.throws) : null),
-  endSays: (move, { combat, you }) => (move.kind === 'end' && you.throws ? `A hand holds seven cards at the end of your turn: you discard ${you.throws}.` : move.kind === 'choose' || KEEPS.test(move.label) ? `${move.label}.` : endWord(move) === 'Go on' ? `You do nothing now, and the ${combat ? 'fight' : 'turn'} goes on.` : undefined),
+  endSays: (move, { combat, you, cards }) => (move.kind === 'end' && you.throws ? `A hand holds seven cards at the end of your turn${you.hand.some((id) => cards[id]?.prize) ? ', and the one you won beside them' : ''}: you discard ${you.throws}.` : move.kind === 'choose' || KEEPS.test(move.label) ? `${move.label}.` : endWord(move) === 'Go on' ? `You do nothing now, and the ${combat ? 'fight' : 'turn'} goes on.` : undefined),
   pickWord: (move) => ({ cast: 'Cast it', act: 'Use it', guard: 'Block' }[move.kind] ?? 'This one'),
   // One target on the table, or who crews: Undo takes it back, unless a card is turned up or it is their turn. A finger sees first what comes of it. Only who crews needs no look, on either side's turn.
   atOnce: (move, { active, ask, you, foe }, touch) => !move.chance && ask?.most === 1 && (/^Crew\b/.test(ask.prompt) || (active === 'you' && !touch))

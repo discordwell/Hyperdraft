@@ -384,6 +384,22 @@ def test_a_killing_blow_is_taken():
 
 # --- Burning, mana and numbers -----------------------------------------------------------------------------------------------------------
 
+def test_a_card_burned_off_the_deck_is_shown_and_its_ember_is_aimed():
+    """Red Sky Dragon came off the deck into the fire, "Ember: Deal 2 damage to any target" did nothing without a word, and nobody was shown which
+    card it had been (a player, 2026-12-29)."""
+    game, me, foe = table("Druid", "Mage")
+    s = game.core.sides[me]
+    s.mana, dragon = 9, game.core.make("red_sky_dragon")
+    s.deck.append(dragon)
+    before, power = Hearth(game.core.clone()), legal(game)[f"power:{s.power_id}"]
+    make(game, power.id)
+    beats = GAME.beats(before, game, power, SEATS[me])
+    assert [b["shows"] for b in beats if b.get("shows")] == [str(dragon.id)] and dragon.d.name in beats[-1]["says"] and lies(game, dragon.id) == "hearth"
+    hero, life = game.core.sides[foe].hero_id, game.core.sides[foe].life
+    make(game, f"pick:{hero}")
+    assert game.core.sides[foe].life < life and seen(game)["active"] == "you"
+
+
 def test_a_burn_more_is_spent_first_however_it_came():
     """After the Rogue's power a burn took the turn's one act, and nothing could come back (23rd); a Hearth Keeper called out of the hearth
     gave none in that turn (22nd)."""

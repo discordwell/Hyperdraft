@@ -109,7 +109,7 @@ MANUAL = (
     ), "test_the_deck_as_the_wiki_tells_it"),
     ("matches", "Three matches", (
         "You play {FIRST}, {SECOND} and {THIRD} once each, and they play each other. Whoever stands nearest to you is next.",
-        "Win, and you take a card out of the deck you beat. It starts your next match in your hand: an eighth card, and the other side sees it. The others do the same when they win.",
+        "Win, and you take a card out of the deck you beat. It starts your next match in your hand: an eighth card, and the other side sees it. While you hold it, you may keep eight cards at the end of a turn. The others do the same when they win.",
         "After three matches the draft is over, and what stays is your record.",
     ), (
         ("Is the card I won always in my first hand?", "Yes, as an eighth card, in every match from then on, until you win another. Then the new one takes its place, and the older one is yours to put into your deck.",
@@ -117,6 +117,8 @@ MANUAL = (
          "opponent has 8 cards at the start", "why do they have eight cards", "the card with plus one", "plus 1 with a hand of cards",
          "an extra card at the start", "card i won from ada isnt in my deck", "where is the card i won", "the card i took is not in my deck"),
         ("What if I send that hand back?", "You keep the eighth card."),
+        ("Do I have to throw a card away because of it?", "No. It does not count among the {HAND} you may keep at the end of a turn, for as long as you hold it.",
+         "eighth card discard", "does the card i won count for my hand", "why do i keep eight cards"),
         ("Do they lose the card I take?", "No, you take a copy. Whoever beats you does the same, and you keep yours."),
         ("Is the draft over when I lose a match?", "No, you play all {OTHERS} matches, whatever happens. But only when you win do you take a card out of their deck, and whoever beats you takes a copy of one of yours. After the last match nobody does.",
          "i lost a match is the draft over", "i lost the first match", "what if i lose one", "lost against ada is it over now", "do i play again after losing"),
@@ -152,7 +154,7 @@ MANUAL = (
         ("Does mana last until the next turn?", "No. A land you did not use is only ready again."),
         ("Before the attack or after it?", "Cast a creature after the attack, mostly: they have to block without knowing it.",
          "play creatures before or after attacking", "cast first or attack first"),
-        ("What if I hold too many cards?", "At the end of your turn you throw cards away until you hold {HAND}.",
+        ("What if I hold too many cards?", "At the end of your turn you throw cards away until you hold {HAND}. A card you won from a deck you beat does not count.",
          "how many cards can i hold", "had to throw cards away", "hand limit"),
         *magic_asks.lands(),
     ), "test_a_turn_as_the_wiki_tells_it"),

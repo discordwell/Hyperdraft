@@ -169,12 +169,11 @@ const Way = ({ to }: { to: 'left' | 'right' | 'up' | 'down' }) => <svg className
 function Who({ one, run, sealed, flip }: { one: Seat; run: Picking; sealed: boolean; flip?: boolean }) {
   const next = run.passing === 'left' ? 1 : 3, on = run.pack.length > run.take;
   const theirs = sealed ? `${one.name}’s pack is still shut.` : `${one.name} holds a pack of ${some(run.pack.length, 'card')}.${!on ? '' : one.seat === next ? ` Your pack goes to ${one.name} next.` : one.seat === 4 - next ? ' It comes to you next.' : ''}`;
-  const mostly = coloursOf(one.colours), two = Math.ceil(one.taken / 2);
+  const mostly = coloursOf(one.colours);
   return (
     <div className="dr-who" data-seat={one.seat} data-say={`${one.name} has taken ${some(one.taken, 'card')}${mostly && `, most of them ${mostly}`}.`}>
       <span className="dr-bust"><Person name={one.name} flip={flip} /></span>
       <span className="dr-who-is"><b>{one.name}</b><span>{[...one.colours].map((c) => <Pip key={c} of={c} />)}</span>
-        <span className="dr-who-pile" style={{ '--of': two } as CSSProperties} aria-hidden>{Array.from({ length: two }, (_, i) => <i key={i} />)}</span>
       </span>
       <span key={run.picks.made} className="dr-packet" data-packet={one.seat} aria-hidden data-say={theirs}>{sealed ? <Booster nth={run.round} /> : <><Back /><b>{run.pack.length}</b></>}</span>
     </div>
@@ -340,10 +339,11 @@ function Mine({ run, taken, phone, sealed, meant, children }: { run: Picking; ta
   const { names, over } = useHeld(run, taken);
   const { plan } = run;
   const near = run.around[2];
+  const [serves, setServes] = useState(false); // the mouse lies on the tag, and the cards it counts are lit
   return (
     <div className="dr-mine" data-drop="mine" data-meant={meant ? '' : undefined} data-over={carried?.over === 'mine' ? '' : undefined}>
-      <Slices names={names} cards={run.cards} fresh={taken} ghost={over} across={!phone} />
-      {plan && <p className="dr-plan" aria-label={plan.name} data-say={`What most of your cards would make together. ${plan.line}`}><Tag>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} {plan.name}</Tag></p>}
+      <Slices names={names} cards={run.cards} fresh={serves && plan ? plan.cards : taken} ghost={over} across={!phone} />
+      {plan && <p className="dr-plan" aria-label={plan.name} data-say={`${plan.cards.length} of your cards go together. ${plan.line}`} onPointerEnter={(e) => setServes(e.pointerType === 'mouse')} onPointerLeave={() => setServes(false)}><Tag>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} {plan.name} <b>{plan.cards.length}</b></Tag></p>}
       {phone && <div className="dr-heads">{run.around.map((one, k) => <Who key={one.seat} one={one} run={run} sealed={sealed} flip={k === 0} />)}<Way to={run.passing} /></div>}
       {children}
       {!phone && <><Way to={run.passing} /><Who one={near} run={run} sealed={sealed} /></>}

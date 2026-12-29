@@ -40,7 +40,7 @@ def move(g: D.Game, dice: random.Random) -> tuple:
         return ("keep",)
     if a.window == "order":
         return "pick", Mind.order(g, a)
-    if a.window in ("cleanup", "bottom") or a.prompt in ("Discard", "Discard down to seven"):
+    if a.window in ("cleanup", "bottom") or a.prompt == "Discard":
         return "pick", Mind.worst(g, a)
     if a.prompt in LOOKED:
         return "pick", Mind.looked_at(g, a)
