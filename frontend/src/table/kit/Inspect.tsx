@@ -235,7 +235,7 @@ export function Inspect() {
       const from = touch ? null : byOf(at, page), free = from ? { ...room, height: from.foot - room.top } : room;
       fitted(it, up, free.height, free.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
-      const others = () => [...boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks], .t-button)') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)]; // its own numbers may hang out of it
+      const others = () => [...boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks], .t-button), .t-ending button') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)]; // its own numbers may hang out of it
       const to = from ? besideOf(from.box, own, others(), free) : way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one, .t-board .t-button') ?? [], at), room) // on the board they keep off its buttons: they lay over "Turn back" (2026-12-24)
         : besideOf(was, own, others(), room);
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });

@@ -11,7 +11,7 @@ import { ALONE_MS, FLIES_MS, NEXT_MS, READ_MS, countsAt, grownBy, sharesOf, unco
 import { Num, bodyOf, catJob } from './Drawn';
 import { poseAt, seats, type Layout } from './layout';
 import type { PoseName } from './paint/poses';
-import { TICKS, TICK_MS, countScene, fliesHome, paidScene, sumScene } from './scene';
+import { TICKS, TICK_MS, closesScene, countScene, fliesHome, paidScene, sumScene } from './scene';
 import { eatersAt, type Spot } from './Stage';
 import type { CatsBoard, Who } from './types';
 
@@ -19,6 +19,8 @@ const SIDES = ['you', 'foe'] as const;
 const NOBODY: ReadonlySet<string> = new Set();
 /** The number over a cat that is sick, or where nothing moves, goes out in so many ms. */
 const GOES_MS = 150;
+/** What comes to a plate within so many ms of the last belongs to it; and when nothing has come for so long, it is closed: later where cats are sent somewhere, for they go one after another. */
+const RUNS_MS = 900, CLOSES_MS = 110, SENT_MS = 400;
 /** What a sick cat costs is over it so long. */
 const FALLS_MS = 420;
 /** One cat that brings much by itself has its points over it so long, where nothing moves. */
@@ -86,7 +88,7 @@ function usePlates({ you, foe }: CatsBoard) {
 
 /** `late`: when the cat that goes somewhere in this beat is down there, ms. Hurried on, all of it is there at once. */
 export function useCounting(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['table'], beat: CatBeat | null, late: number, fx: RefObject<HTMLElement>): Counting {
-  const stood = useRef({ you: board.you.score, foe: board.foe.score }), down = useRef(0), later = useRef(new Set<ReturnType<typeof setTimeout>>()), born = useRef(0), quiet = still() || table.lookingBack;
+  const stood = useRef({ you: board.you.score, foe: board.foe.score }), down = useRef(0), later = useRef(new Set<ReturnType<typeof setTimeout>>()), born = useRef(0), runs = useRef({ you: { sum: 0, at: -1e9, closes: undefined as ReturnType<typeof setTimeout> | undefined }, foe: { sum: 0, at: -1e9, closes: undefined as ReturnType<typeof setTimeout> | undefined } }), quiet = still() || table.lookingBack;
   const deed = beat?.kind === 'points', falls = beat?.kind === 'falls';
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const shares = useMemo(() => (beat?.gains || quiet ? sharesOf(beat?.gains) : smallOf(beat, { you: board.you.score - stood.current.you, foe: board.foe.score - stood.current.foe })), [beat]), counts = beat?.kind === 'counts' || falls || (deed && shares.length > 0);
@@ -112,10 +114,17 @@ export function useCounting(at: Layout, board: CatsBoard, table: BoardProps<Cats
     };
     const rows = SIDES.map((who) => shares.filter((s) => s.who === who).sort((a, b) => middle(a) - middle(b))), n = Math.max(...rows.map((r) => r.length));
     const sumOf = (many: number) => Object.fromEntries(SIDES.map((who, i) => [who, rows[i].slice(0, many).reduce((sum, s) => sum + s.by, 0)])) as Record<Who, number>, all = sumOf(n);
-    const moved = (who: Who, more: number, since: number, last: boolean) => { // it is on the plate
+    const moved = (who: Who, more: number, last: boolean) => { // it is on the plate
       if (quiet) return;
+      const run = runs.current[who], t = performance.now();
+      if (t - run.at > RUNS_MS) run.sum = 0; // else it is part of what came just before it: Loud Kevin sends eight cats into the sun, and that is one great gain and not eight small ones
       grow((was) => ({ ...was, [who]: was[who] + more }));
-      paidScene(room, who, more, since, last ? since + more : null, counts, at);
+      paidScene(room, who, more, run.sum, at);
+      run.sum += more;
+      run.at = t;
+      clearTimeout(run.closes);
+      run.closes = setTimeout(() => closesScene(room, who, run.sum, at), (beat?.kind === 'moves' ? SENT_MS : CLOSES_MS) + Math.min(TICKS, more) * TICK_MS);
+      later.current.add(run.closes);
       if (last) later.current.add(setTimeout(() => grow((was) => ({ ...was, [who]: 0 })), 260 + more * TICK_MS));
     };
     /** One point after the other, from `from` on. */
@@ -127,14 +136,14 @@ export function useCounting(at: Layout, board: CatsBoard, table: BoardProps<Cats
       const is = board[who].score, row = rows[i];
       if (is === before[who]) continue;
       if (quiet || !beat) puts(who, is, !quiet || table.lookingBack ? 0 : counts && row.length ? pops[pops.length - 1] : late);
-      else if (!row.length && is > before[who]) pays(who, before[who], is - before[who], late || 1, () => moved(who, is - before[who], 0, true));
+      else if (!row.length && is > before[who]) pays(who, before[who], is - before[who], late || 1, () => moved(who, is - before[who], true));
       else if (!row.length) puts(who, is, late || 1);
       else {
         if (is - all[who] !== before[who]) puts(who, is - all[who], pops[0]);
         row.forEach(({ by }, k) => {
           const since = sumOf(k)[who];
           if (falls || by <= 0) puts(who, is - all[who] + since + by, gets[k]);
-          else pays(who, is - all[who] + since, by, gets[k], () => moved(who, by, since, k === row.length - 1));
+          else pays(who, is - all[who] + since, by, gets[k], () => moved(who, by, k === row.length - 1));
         });
       }
     }

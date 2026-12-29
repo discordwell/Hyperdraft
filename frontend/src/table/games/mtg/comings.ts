@@ -324,6 +324,7 @@ export function opens(thing: HTMLElement, after: number, bits: Bits | null, tabl
 
 /** The trees give: two at most of those `where` says, or all with what flies, which rises and sinks. */
 function sways(table: Element, where: ((r: DOMRect) => boolean) | null, after: number, by: number): void {
+  if (typeof table.animate !== 'function') return;
   const all = [...table.querySelectorAll<HTMLElement>('.ty-tree')], trees = where ? all.filter((t) => where(t.getBoundingClientRect())).slice(0, 2) : all;
   const lasts = where ? 900 : 2600;
   trees.forEach((t, i) => t.animate([{ transform: 'none' }, { transform: `rotate(${by}deg)`, offset: 0.22 }, { transform: `rotate(${-by * 0.7}deg)`, offset: 0.52 }, { transform: `rotate(${by * 0.3}deg)`, offset: 0.78 }, { transform: 'none' }], { duration: lasts, delay: after + i * 170, easing: 'ease-in-out' }));

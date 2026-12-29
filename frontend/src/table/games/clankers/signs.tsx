@@ -280,7 +280,7 @@ function useRunsDown(n: unknown, fades: boolean): number | null {
 
 /** A sign that reads its number off the board by its path. What the move under the pointer or the fight will make of it stands beside it in
  * chalk until that has come, and then the change flies off it: `late` ms after the beat began, and the board changes `holds` ms before. */
-export function Live({ of, n, next, gone = false, good, late = 0, holds = 0, fades = false, ...rest }: SignProps & { of: string; good?: 'up' | 'down'; late?: number; holds?: number; /** It is less this moment, and nobody took it (`fades.ts`). */ fades?: boolean }) {
+export function Live({ of, n, next, gone = false, good, late = 0, holds = 0, fades = false, tight = false, ...rest }: SignProps & { of: string; /** Somebody stands close beside it: what it will be stands in its place. In a full row the rings lay on the neighbours' numbers (a new player, 2026-12-29). */ tight?: boolean; good?: 'up' | 'down'; late?: number; holds?: number; /** It is less this moment, and nobody took it (`fades.ts`). */ fades?: boolean }) {
   const { bind, preview, lands } = usePlay();
   const change = preview?.change(of), to = next !== undefined ? next : change ? change.to : undefined;
   const { now, then, went } = useArrival(n, to === undefined || (to === n && !gone) ? null : { to, gone }, lands === null ? null : holds), runs = useRunsDown(n, fades), will = runs === null ? then ?? went : null;
@@ -288,7 +288,7 @@ export function Live({ of, n, next, gone = false, good, late = 0, holds = 0, fad
   const own = useCallback((el: HTMLElement | null) => ref(el), [ref]);
   return (
     <span ref={own} className="clk-live" data-good={good} data-late={late || undefined} data-above={of.endsWith('.workshop') ? undefined : ''} data-fades={fades ? '' : undefined} data-runs={runs === null ? undefined : ''}>
-      <Sign {...rest} n={runs ?? now} next={will?.to} gone={will?.gone} went={!then} />
+      {tight && then && will ? <Sign {...rest} n={now} then={will.gone ? 0 : (written(will.to) as number)} gone={will.gone} /> : <Sign {...rest} n={runs ?? now} next={will?.to} gone={will?.gone} went={!then} />}
     </span>
   );
 }

@@ -96,6 +96,19 @@ it('a worker who cannot mine in the dark is told so at the pile, and the pile pr
   expect(sent).toEqual([]);
 });
 
+// 29: the page showed what the Panda would dig, and the button beside it stayed "Put back"; and a tap on its rock took up the player who stood before it.
+it('a worker who is shown to dig has "Mine" on the button, and you let the press through to the rock behind you', async () => {
+  const lit = stand({ hills: ['g'] }, {}, { g: { name: "Steve's Helper", kind: 'folk', keywords: ['Worker'] } }), board: McBoard = { ...lit, you: { ...lit.you, stands: 'hills' } };
+  const sent = show({ ...page, steps: dealt(board), moves: [...page.moves, move('g-work', { kind: 'work', source: 'g', placement: 'ground1', label: 'Helper mines the hills: 1 wood, 2 stone' }), move('g-base1', { kind: 'strike', source: 'g', placement: 'base1' })] }, board);
+  await waitFor(() => expect(thing('g')?.dataset.can).toBe('use'));
+  expect(thing('p1').dataset.lets).toBeUndefined();
+  click(thing('g'), 600, 10, 'touch');
+  await waitFor(() => expect(thing('p1').dataset.lets).toBe(''));
+  click(document.querySelector('[data-place=pile1]')!, 210, 10, 'touch');
+  await waitFor(() => expect(document.querySelector('.t-controls .t-end')!.textContent).toBe('Mine'));
+  expect(sent).toEqual([]);
+});
+
 // 29: with one free square the touch that shows a card where there are several had played it, and the next one, meant for "Play", was "End turn": a whole turn was lost.
 it.each([['one free square', ['sq0']], ['several', ['sq0', 'sq8']]])('a finger is shown a card on its square first and plays it with the second touch, with %s', async (_, free) => {
   const board = stand({ hand: ['w'] }, {}, { w: { name: 'Chest', kind: 'building' } }), finger = (el: Element, x: number) => click(el, x, 10, 'touch'), square = () => document.querySelector('[data-place=sq0]')!;

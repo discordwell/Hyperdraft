@@ -488,12 +488,18 @@ def fire(s: State, i: int, moment: str, **more: Any) -> None:
     ``wins`` (the robot it fought broke and it stands). To the card itself: ``build``, ``weld``, ``set up``,
     ``comes_off``, ``run``. Read, not told: ``power``, ``aura``, ``price``, ``prices``, ``their_prices``, ``mounts``,
     ``shuts``, ``dodges``, ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``, ``keeps_parts``, ``melts``,
-    ``doubles``, ``twice``, ``cap``, ``guards``, ``number`` (so many programs run this turn, itself with them -> how large
-    what this one does is)."""
+    ``doubles``, ``twice``, ``cap``, ``guards``, ``waits``, ``number`` (so many programs run this turn, itself with them -> how
+    large what this one does is)."""
     for c, r, p in sources(s, i):
         fn = c.on.get(moment)
-        if fn:
+        if fn and not waits(c, r, p):
             fn(s, i, r, p, **more)
+
+
+def waits(c: Card, r: Optional[Robot], p: Optional[Piece]) -> bool:
+    """Whether it came this turn and does nothing yet: what a turn is built on has stood there for a turn of theirs, where it can be seen
+    and answered. A second Subroutine Core out of the hand, woken at once, made Ethos's second turn 20 and more (2026-12-29)."""
+    return "waits" in c.on and (p.used if p is not None else r is not None and r.fresh)
 
 
 def fire_on(s: State, i: int, r: Robot, moment: str, **more: Any) -> None:
@@ -541,7 +547,7 @@ def build(s: State, i: int, c: Card, rid: Optional[str] = None, out_of: Optional
 def weld(s: State, i: int, r: Robot, p: Piece) -> None:
     """Weld a part over everything on the robot."""
     p.dmg = 0
-    p.used = p.used or p.card.drone  # a drone stays where it was put this turn
+    p.used = p.used or p.card.drone or "waits" in p.card.on  # a drone stays where it was put this turn
     r.parts.append(p)
     s.seats[i].welded += 1
     note(s, "weld", robot=r.id, part=p.id, seat=SEATS[i])

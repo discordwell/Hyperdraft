@@ -30,6 +30,12 @@
 .pk-scan-plain i { display: grid; place-items: center; justify-self: center; align-self: center; width: 46cqw; height: 46cqw; border-radius: 50%; background: var(--kind); color: #fff; }
 .pk-scan-plain i svg { width: 66%; height: 66%; }
 .pk-scan-plain small { font-weight: 600; font-size: 7.5cqw; opacity: .7; }
+.pk-foil { position: absolute; inset: 0; overflow: clip; border-radius: inherit; mix-blend-mode: screen; pointer-events: none; }
+.pk-foil::before { content: ''; position: absolute; inset: -25% -90%; background: linear-gradient(112deg, transparent 38%, rgb(255 96 150 / .26) 42.5%, rgb(255 214 92 / .34) 46%, rgb(255 255 255 / .62) 49.5%, rgb(255 255 255 / .16) 51%, rgb(104 236 208 / .34) 54%, rgb(112 142 255 / .3) 57.5%, transparent 62%); transform: translateX(-62%); animation: pk-foil 9s 2.4s ease-in-out infinite; }
+.pk-foil[data-large]::before { animation: pk-foil-held 3.8s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .pk-foil { display: none; } }
+@keyframes pk-foil { 0%, 60% { transform: translateX(-62%); } 96%, 100% { transform: translateX(62%); } }
+@keyframes pk-foil-held { from { transform: translateX(-24%); } to { transform: translateX(26%); } }
 .pk-back { display: block; width: 100%; height: auto; border-radius: 4.6% / 3.3%; }
 
 /* ---- energy */
@@ -273,6 +279,9 @@
 .pk-prizes[data-who=foe] { right: calc(18 * var(--u)); flex-direction: row-reverse; }
 .pk-prizes span { width: calc(52 * var(--u)); aspect-ratio: 63 / 88; border-radius: calc(4 * var(--u)); box-shadow: inset 0 0 0 calc(2.500 * var(--u)) rgb(255 255 255 / .34); transition: transform .2s; }
 .pk-prizes span[data-left] { box-shadow: 0 2px 6px rgb(20 35 60 / .35); }
+.pk-prizes span[data-laid] > * { animation: pk-prize-laid .24s calc(var(--i) * 55ms) cubic-bezier(.2, .8, .3, 1) backwards; }
+.pk-prizes[data-who=foe] span[data-laid] > * { --from: 40vw; }
+@media (prefers-reduced-motion: reduce) { .pk-prizes span[data-laid] > * { animation: none; } }
 .pk-prizes span[data-goes] { transform: translateY(calc(-10 * var(--u))) rotate(-6deg); box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can), 0 8px 14px rgb(20 35 60 / .4); }
 .pk-prizes b { margin: 0 calc(6 * var(--u)); font-size: calc(44 * var(--u)); font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: calc(7 * var(--u)) var(--edge); paint-order: stroke fill; }
 
@@ -759,6 +768,18 @@
   .pk-end .t-undo { width: 58px; }
   .pk-strike-name { font-size: calc(30 * var(--u)); } .pk-strike-name[data-long] { font-size: calc(27 * var(--u)); }
   .pk-power b { font-size: calc(27 * var(--u)); }
+  /* what is read is never smaller than 11 px, a question not than 14 */
+  .pk-asked { min-height: 38px; padding: 5px 8px 6px 16px; border-radius: 19px; font-size: 15px; } .pk-asked[data-place] { max-width: 172px; padding: 9px 13px; border-radius: 13px; font-size: 14px; }
+  .pk-asked[data-big] { max-width: 430px; padding: 13px 18px; border-radius: 17px; } .pk-asked[data-big] strong { font-size: 17px; }
+  .pk-asked .t-button, .pk-asked[data-big] .t-button { min-height: 42px; padding: 0 16px; border-radius: 21px; font-size: 15px; }
+  .pk-benched .pk-hp { height: 14px; padding: 0 4px; gap: 3px; } .pk-benched .pk-hp b { min-width: 0; font-size: 12px; } .pk-benched .pk-hp em { font-size: 11px; } .pk-benched .pk-hp:is([data-change], :has(em)) :is(.pk-hp-bar, .pk-worth) { display: none; }
+  .pk-worth i { width: 4px; height: 7px; box-shadow: 0 0 0 1px #1c3f86; }
+  .pk-piles .t-pile-count, .pk-their-hand b { min-width: 0; height: auto; padding: 1px 5px; font-size: 11px; line-height: 1.2; }
+  .pk-sign { width: 74px; } .pk-sign .t-painting { height: 26px; } .pk-sign span { padding: 0 2px 2px; font-size: 9.5px; line-height: 1; }
+  .pk-ability { min-height: 14px; font-size: 9.5px; }
+  .pk-heap.pk-heap.pk-heap { padding: 0 5px; font-size: 12px; }
+  .pk-spread, .pk-spread[data-rows] { left: calc(50% - 30px); height: 124px; max-width: 486px; } /* between the hand and Undo */ .pk-spread-head { height: 40px; gap: 8px; } .pk-spread-head strong { font-size: 14px; } .pk-spread-head small { font-size: 11px; }
+  .pk-spread-head .t-button { min-height: 34px; padding: 0 13px; font-size: 14px; }
 }
 
 @keyframes pk-open { from { clip-path: circle(0 at 50% 40%); } to { clip-path: circle(120% at 50% 40%); } }
@@ -798,6 +819,7 @@
 @keyframes pk-breaks-light { 0% { transform: scale(.25); opacity: 1; } 30% { opacity: .85; } 100% { transform: scale(1); opacity: 0; } }
 @keyframes pk-breaks-rays { 0% { transform: scale(.2); opacity: 1; } 45% { opacity: .8; } 100% { transform: scale(1) rotate(14deg); opacity: 0; } }
 @keyframes pk-breaks-ring { from { transform: scale(.12); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+@keyframes pk-prize-laid { from { transform: translate(var(--from, -30vw), 34vh) rotate(-24deg); opacity: 0; } 40% { opacity: 1; } }
 @keyframes pk-pane { 0% { opacity: 0; transform: scale(1.1); } 10%, 40% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.02); } }
 @keyframes pk-ward { 0% { transform: scale(.2); opacity: 0; animation-timing-function: cubic-bezier(.2, .9, .3, 1); } 15% { transform: scale(1.14); opacity: 1; } 24%, 74% { transform: none; opacity: 1; } 100% { transform: translateY(-6%) scale(1.04); opacity: 0; } }
 @keyframes pk-veil { 0% { opacity: 1; clip-path: circle(0 at var(--x) var(--y)); animation-timing-function: cubic-bezier(.1, .7, .3, 1); } 28%, 64% { opacity: 1; clip-path: circle(150% at var(--x) var(--y)); } 100% { opacity: 0; clip-path: circle(150% at var(--x) var(--y)); } }
