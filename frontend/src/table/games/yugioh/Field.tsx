@@ -455,12 +455,16 @@ function Acts() {
   if (!id || !own || !block) return null;
   const river = flat(court, court.back('you', 0, NOBODY, true))[0][1] - 10 * court.s, top = flat(court, block, block.h), guards = own.stands === 'atk';
   const no = table.moves.some((m) => m.source === id && m.why_not !== null && m.placement === 'foe'); // it cannot strike now: drawn there it says why
-  const [from, to] = [top[0], top[1]]; // over its head, off its face: at its foot stands its number, and lies the hand
+  // Beside it, where nobody stands if there is such a side: on its own place the plate lay in the way of every attack, showed what turning would do, and covered the number (29 December 2026).
+  const wide = court.phone ? 60 : Math.max(66, 96 * court.s), high = (top[0][1] + top[2][1]) / 2;
+  const others = board.you.monsters.flatMap((other, i) => (other && other !== id ? [flat(court, court.monster('you', i, board.you.monsters, card(other)?.stands ?? 'atk', 0), 0)] : []));
+  const sides = [Math.max(top[1][0], top[2][0]) + wide + 8, Math.min(top[0][0], top[3][0]) - wide - 8].filter((x) => x > wide + 4 && x < court.W - wide - 4);
+  const beside = sides.find((x) => others.every((q) => x + wide < Math.min(q[0][0], q[3][0]) || x - wide > Math.max(q[1][0], q[2][0]))) ?? sides[0] ?? (top[0][0] + top[1][0]) / 2;
   return (
     <>
       {(no || open('place:foe')) && <Place name="foe" className="yg-foe" label="The other player" style={{ left: 0, top: 0, width: court.W, height: river }} />}
       {open('place:turn') && (aim === null || aim === 'place:turn') && (
-        <Place name="turn" className="yg-stance" data-say={costs ?? undefined} label={guards ? 'Turn to defence' : 'Turn to attack'} style={{ left: (from[0] + to[0]) / 2, top: from[1] }}>
+        <Place name="turn" className="yg-stance yg-beside" data-say={costs ?? undefined} label={guards ? 'Turn to defence' : 'Turn to attack'} style={{ left: beside, top: high }}>
           <Chip tone={guards ? 'guard' : 'attack'}><Sign name={guards ? 'shield' : 'blade'} />{guards ? own.def : own.atk}{costs && <Sign name="ended" className="yg-late" />}</Chip>
           <small>{guards ? 'To defence' : 'To attack'}</small>
         </Place>

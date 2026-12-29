@@ -9,6 +9,7 @@ import MatchPage from '../../Match';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
 import recorded from '../../recorded/yugioh-scenes.json';
+import { courtOf, flat } from './layout';
 
 beforeAll(async () => { await loadGame('yugioh'); }, 30_000);
 
@@ -71,6 +72,16 @@ describe.each(['mouse', 'touch'])('with a %s', (by) => {
     expect(await screen.findByText('The battle is over for this turn')).toBeTruthy();
     draw(STRATOS, () => place('turn'), by);
     await made(`turn:${STRATOS}:`);
+  });
+
+  // 29: "To defence" lay on the monster's own place, over its picture and then its number, and every attack straight up went through it.
+  it('the plate that turns a monster lies beside it, and not on its own place', async () => {
+    await sit('over');
+    press(STRATOS, by);
+    const court = courtOf(1728, 894), row = recorded.over.board.you.monsters as (string | null)[], own = court.monster('you', row.indexOf(STRATOS), row, 'atk', 0), wide = flat(court, own, 0);
+    await waitFor(() => expect(place('turn')).toBeTruthy());
+    const at = parseFloat(place('turn').style.left);
+    expect(at < Math.min(wide[0][0], wide[3][0]) || at > Math.max(wide[1][0], wide[2][0])).toBe(true);
   });
 
   it('one that may strike does', async () => {
