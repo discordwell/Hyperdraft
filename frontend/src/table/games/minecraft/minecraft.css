@@ -16,13 +16,13 @@
 .mc[data-ready] .mc-painted { opacity: 0; }
 .mc:not([data-ready]) .mc-painted { transition: none; } /* the drawing is lost: it is there at once */
 /* the last blow: everything comes a little closer to who falls */
-.mc :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform-origin: var(--last, 50% 50%); }
-@media (prefers-reduced-motion: no-preference) { .mc[data-last] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: scale(1.12); transition: transform 1.9s cubic-bezier(.12, .7, .2, 1) .17s; } }
+.mc :is(.mc-sky, .mc-world, .mc-stirs, .mc-banks, .mc-over-world) { transform-origin: var(--last, 50% 50%); }
+@media (prefers-reduced-motion: no-preference) { .mc[data-last] :is(.mc-sky, .mc-world, .mc-stirs, .mc-banks, .mc-over-world) { transform: scale(1.12); transition: transform 1.9s cubic-bezier(.12, .7, .2, 1) .17s; } }
 /* of who falls and who struck one sees the figures, and no numbers or signs on them, from the moment the world goes up close to them (29 December 2026) */
 .mc:is([data-last], [data-ends]) :is(.mc-plate, .mc-gives, .mc-hour, .mc-foe) { opacity: 0; transition: opacity .15s; }
 .mc:is([data-last], [data-ends]) .mc-body > .t-fate { display: none; }
 /* and on the last page all of the land is seen again, as far down as the words need */
-.mc[data-over] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, 0, .2, 1); }
+.mc[data-over] :is(.mc-sky, .mc-world, .mc-stirs, .mc-banks, .mc-over-world) { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, 0, .2, 1); }
 .mc[data-over] .mc-sky { transform: none; }
 :is(.mc[data-over] .mc-gives, .mc-body[data-out] .mc-plate) { visibility: hidden; } /* they would lie over who comes to the front */
 @media (prefers-reduced-motion: reduce) { .mc[data-over] :is(.mc-world, .mc-banks, .mc-over-world) { transition: none; } }
@@ -464,7 +464,7 @@
   .mc-hand .mc-card .mc-card-signs { position: absolute; inset: 7cqw 7cqw auto auto; margin: 0; }
   .mc-hand .mc-card .mc-card-plate { left: 4cqw; bottom: 30.5cqw; }
   .mc-hand .mc-card .mc-num { height: 20cqw; padding: 0 2cqw; font-size: 19cqw; line-height: 20cqw; }
-  .mc-hand .mc-card .mc-card-name { display: grid; inset: auto calc(var(--covered) + 3.5cqw) 3.5cqw 3cqw; height: auto; min-height: 26cqw; background: var(--stone); font: 600 clamp(9px, calc((93cqw - var(--covered)) / var(--long) / .6), 13.6cqw) / .94 var(--t-font); letter-spacing: -.02em; }
+  .mc-hand .mc-card .mc-card-name { display: grid; inset: auto calc(var(--covered) + 5.5cqw) 3.5cqw 2.5cqw; height: auto; min-height: 26cqw; background: var(--stone); font: 600 clamp(9px, calc((91cqw - var(--covered)) / var(--long) / .6), 13.6cqw) / .94 var(--t-font); letter-spacing: -.02em; }
   .mc-hand .mc-card-name i { display: none; }
   .t-table .t-play[data-holding] .mc-hand .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: none; }
   .t-table .t-play .mc-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x, var(--x)), 0) scale(1.9); }
