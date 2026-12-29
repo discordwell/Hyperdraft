@@ -63,7 +63,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, se
   const words = resultOf(over, page), cause = causeOf(game, over, steps[steps.length - 1], page), { told, did } = blowOf({ table, game, tell });
   const story = Story && !over.broke ? <Story steps={steps} onRound={onLookBack} /> : null;
   const record = page.watch || page.run ? null : page.guest ? <GuestRecord game={page.game} />
-    : lastOf(recordOf(page.game).matches).last.length > 1 ? <YourRecord game={page.game} of="matches" level={page.level} /> : null; // of a first match it would say again what stands above it
+    : lastOf(recordOf(page.game).matches).last.length > 1 ? <YourRecord game={page.game} of="matches" level={page.level} ends /> : null; // of a first match it would say again what stands above it
   const most = after ? { word: after.word, onPress: () => go(after.to) }
     : { word: page.watch ? 'Watch another' : `Again ${page.guest ? `against ${page.guest.name ?? 'your AI'}` : `on ${LEVEL_WORDS[page.level]}`}`, onPress: onAgain, busy: again === 'busy' };
   const failed = again === 'failed' && <p className="t-end-failed" role="alert">The server did not answer. Try again.</p>;
