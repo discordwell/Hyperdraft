@@ -324,7 +324,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   const most = game.gathers?.most?.(board) ?? 0;
   const swaps = !!hold && table.moves.some((m) => m.kind === game.gathers?.kind && m.source === hold.source); // pulled out, it goes by itself: "Put back" would say the opposite
   const stop = sent ? null : stopOf(hold, asked);
-  const wants = hold?.source && hold.picked.length && !sent && !stop && !fires ? game.wants?.(hold.source, board) : undefined;
+  const wants = hold?.source && hold.picked.length && !sent && !stop && !fires ? game.wants?.(hold.source, board, hold.picked) : undefined; // `picked`: "thing:c5", "place:front"
   const rings = hold && !sent && !stop && !wants && !fires && aimed && game.endsToo?.(aimed) ? aimed : null; // a tap on Kindling's lit bell put the attack back (2026-12-24)
   /** Touching the one thing that answers says yes; a button says so, beside the one that says no. */
   const yes = hold || laying || waits || plays || marked ? undefined : yesOf(table.moves, table.ask, end), yesWord = yes && game.yesWord?.(yes, board);

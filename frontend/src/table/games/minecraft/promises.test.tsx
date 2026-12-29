@@ -224,7 +224,7 @@ it('of two blows on a player the second number takes the place of the first', as
 // 24: a Skinwalker's question took two presses of the mouse; a finger, which cannot point first, is shown what comes of it.
 it.each([['mouse', true], ['touch', false]] as const)('whom a Skinwalker becomes: one press of the %s is enough: %s', async (by, enough) => {
   const start = stand({ hills: ['s'] }, { hills: ['z'] }), becomes = { ...start, cards: { ...start.cards, s: { ...start.cards.s, attack: 4 } } };
-  const sent = show({ ...page, ask: 'choose', steps: dealt({ ...start, asked: { seat: 'you', by: 'Skinwalker', options: ['z', 's'] } }), moves: [move('choose:z', { kind: 'choose', targets: ['z'] }), move('choose:s', { kind: 'choose' })] }, becomes);
+  const sent = show({ ...page, ask: 'choose', steps: dealt({ ...start, asked: { seat: 'you', by: 'Skinwalker', source: 's', options: ['z', 's'] } }), moves: [move('choose:z', { kind: 'choose', targets: ['z'] }), move('choose:s', { kind: 'choose' })] }, becomes);
   await waitFor(() => expect(thing('z')?.dataset.can).toBe('spot'));
   click(thing('z'), 10, 10, by);
   await waitFor(() => expect(enough ? sent.length : all('[data-thing=s] .t-then').length).toBe(1));

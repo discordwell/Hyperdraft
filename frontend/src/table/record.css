@@ -29,6 +29,6 @@
 @media (max-height: 500px) { .t-record.t-record-on { --sign: 14px; gap: 0 6px; } }
 @media (min-width: 1100px) and (min-height: 700px) { :is(.t-ending, .t-end-shade) .t-record:has(> .t-record-score) { --sign: 32px; } } /* at a desk it was a speck beside the words of the last page (2026-12-29) */
 /* Its words. "1" and "0" beside the two signs told two players of two games nothing, on the last page, where they met them first (2026-12-29). On a button of a phone there is no room for them. */
-.t-record small { font-size: .74em; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: .86; } .t-record-score > small { margin-left: calc(var(--sign) * -.02); } .t-record-score > small:not(:last-child) { margin-right: calc(var(--sign) * .42); } .t-record-score > b { margin-right: 0; }
+.t-record small { position: relative; top: .1em; font-size: .74em; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: .86; } .t-record-score > small { margin-left: calc(var(--sign) * -.02); } .t-record-score > small:not(:last-child) { margin-right: calc(var(--sign) * .42); } .t-record-score > b { margin-right: 0; }
 .t-record-now > small { margin-left: .3em; }
 .t-record[data-few] small { display: none; } @media (max-width: 1099px), (max-height: 699px) { .t-record-on small { display: none; } .t-record-on .t-record-score > b:not(:last-of-type) { margin-right: calc(var(--sign) * .42); } } .t-record[data-few] .t-record-score > b:not(:last-of-type) { margin-right: calc(var(--sign) * .42); }

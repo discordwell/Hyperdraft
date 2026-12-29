@@ -1,10 +1,10 @@
-import type { Step } from '../../types';
+import type { Beat, Step } from '../../types';
 import { PACES, readPace } from '../../memory';
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { Table } from './Board';
 import { DeckWindow, DoorWindow, doorAhead } from './Burning';
-import { comesFor, fallsFor, staysFor } from './doing';
+import { beatOf, comesFor, fallsFor, staysFor } from './doing';
 import { cutAhead, Ending } from './Ending';
 import { emberOf, Face, signsOf, wordsOf } from './Face';
 import { ends } from './Fall';
@@ -86,6 +86,7 @@ export default defineGame<Hearthstone>({
   ],
   lesson,
   tell,
+  beat: (raw) => beatOf(raw as unknown as Beat),
   // What their turn ends with is a kill of yours: your cards are drawn once its glass is down, for it falls over just the place where they come.
   // And whoever steps out of the fire stands before anything else begins, and a great blow has been seen.
   leaves: (step, before, next) => Math.max(comesFor(before, step, next), staysFor(before, step), next?.by === 'foe' && next.kind === 'end' ? fallsFor(before, step) : 0) / PACES[readPace()],

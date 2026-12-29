@@ -32,10 +32,19 @@ const NEXT = 45;
 const SPARKS = 40, GATHERS = 460;
 /** Several that are called stand there one after the other, those with weight farther apart, and all of them within this. */
 const APART = 90, APART_HEAVY = 190, ALL_CALLED = 500;
-/** What has weight hangs so much longer over its place before it falls into it, in ms for each of its weight (at most 12). */
-const HANGS = 9;
-/** From this weight on the window feels it when somebody comes down in it: one that is called is then put together over its place, and falls into it. */
-export const HEAVY = 4;
+/** Three steps, and no slide between them: a small one just lands; from HEAVY on the window feels it (one that is called is then put together over its place, and falls into it);
+ * and a great one has a moment. Of the nine decks' minions a third are small, half have weight, and ten cards are great, from The Horned King to The Old River. */
+export const HEAVY = 4.5, GREAT_ONE = 8.5;
+export type Heft = 0 | 1 | 2;
+export const heftOf = (weight: number): Heft => (weight >= GREAT_ONE ? 2 : weight >= HEAVY ? 1 : 0);
+/** What it does as it is played waits until it stands there: its beat lasts so many times longer. */
+const GREAT_LASTS = 2.2;
+export function beatOf(raw: Beat): Beat {
+  const card = raw.kind === 'lands' ? raw.set?.[`cards.${raw.source}`] as Card | undefined : undefined;
+  return card && heftOf(weightOf(card)) === 2 ? { ...raw, lasts: GREAT_LASTS * (raw.lasts ?? 1) } : raw;
+}
+/** So much longer each hangs over its place before it falls into it, in ms: over a great one the light goes first. */
+const HANGS = [18, 62, 430] as const;
 /** Stones that shine again in the middle of a turn (Five Stars): the first of them once the coin has flashed, and one after the other. */
 const KINDLES = 60, KINDLED = 50;
 /** Armor that is thrown lifts off its hero, and is there so long after that. */
@@ -47,7 +56,7 @@ export const SMOKES = 150;
 export const weightOf = (c: Card | undefined): number => Math.min(12, ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35);
 
 /** One that comes into the window: when it sets out, when it stands there, and with what weight. */
-export interface Landing { starts: number; at: number; weight: number }
+export interface Landing { starts: number; at: number; weight: number; /** The one great one of a step that has the moment: of several, the last. */ great: boolean }
 export interface Hit {
   /** How much it lost; below 0, how much it got back. */
   much: number;
@@ -177,13 +186,14 @@ function risen(before: Hearthstone, board: Hearthstone, called: readonly string[
  * out of the fire: `self`, the one that is played, is there before anybody it calls. */
 function landings(board: Hearthstone, set: string | null, called: readonly string[], self: string | undefined, { setsIn, sparks, slow }: { setsIn: number; sparks: number; slow: number }): Map<string, Landing> {
   const out = new Map<string, Landing>(), weight = (id: string) => weightOf(known(board.cards[id]) ? board.cards[id] : undefined);
-  if (set !== null) out.set(set, { starts: 0, at: setsIn + weight(set) * HANGS * slow, weight: weight(set) });
+  if (set !== null) out.set(set, { starts: 0, at: setsIn + HANGS[heftOf(weight(set))] * slow, weight: weight(set), great: heftOf(weight(set)) === 2 });
   const first = (id: string) => (id === self ? 0 : 1), all = [...called].sort((a, b) => first(a) - first(b) || weight(a) - weight(b)), most = ALL_CALLED / Math.max(1, all.length - 1);
   let last = -Infinity;
   for (const id of all) {
-    const w = weight(id), by = self !== undefined && id !== self ? out.get(self)!.at : sparks;
+    const w = weight(id), by = self !== undefined && id !== self ? out.get(self)!.at : sparks, great = heftOf(w) === 2 && id === all[all.length - 1] && !(set !== null && out.get(set)!.great);
     last = Math.max(by + GATHERS * slow, last + Math.min(most, w >= HEAVY ? APART_HEAVY : APART) * slow);
-    out.set(id, { starts: last - GATHERS * slow, at: last, weight: w });
+    const lies = last + (great ? HANGS[2] - HANGS[1] : 0) * slow;
+    out.set(id, { starts: last - GATHERS * slow, at: lies, weight: w, great });
   }
   return out;
 }

@@ -188,6 +188,20 @@ describe('the door', () => {
     expect(chosen()).toEqual(['Deck b', 'Deck a']);
   });
 
+  // The owner's own decision, 2026-12-29: where nobody has chosen the other deck, Hard puts one that answers yours beside it.
+  it.each([
+    ['Regular', [], 'b'], ['Hard', [], 'c'], ['Hard', ['b'], 'b'], ['Hard', ['b', 'b'], 'c'],
+  ])('%s plays the deck that is right for it, after %j was pressed among theirs: %s', async (word, pressed, foe) => {
+    const [a, ...rest] = (server.games as { decks: object[] }[])[0].decks;
+    (server.games as { decks: object[] }[])[0].decks = [{ ...a, answers: ['c'] }, ...rest];
+    keepPicked('small', { you: 'a', foe: 'b', level: 'regular' });
+    await visit('Regular');
+    for (const deck of pressed) fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Against' })).getByRole('radio', { name: `Deck ${deck}` }));
+    expect(document.querySelector<HTMLElement>('.t-way-deck')?.dataset.deck).toBe(pressed.length === 1 ? undefined : 'c');
+    fireEvent.click(button(word));
+    await waitFor(() => expect(opened()).toEqual([expect.objectContaining({ deck: 'a', foe_deck: foe })]));
+  });
+
   it('gives the tutorial to whoever asks, and leaves the match they had and the decks they play', async () => {
     const mine = { you: 'c', foe: 'b', level: 'hard' } as const;
     keepPicked('small', mine);
