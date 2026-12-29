@@ -2,9 +2,10 @@
 // is a Book for packages/run: what stands in it the game has, and what does not it has not (packages/run/README.md lists
 // the parts). The fight stands behind `door` (../fight).
 
-import type { Book, CardInDeck } from "../../../packages/run/src/index.ts";
+import type { Book, CardInDeck, RunState } from "../../../packages/run/src/index.ts";
 import { runOf } from "../../../packages/run/src/index.ts";
-import { CARDS, STARTER } from "../fight/cards.ts";
+import { STARTER } from "../fight/cards.ts";
+import { ALL, JOINS_PAGE, type JoinsAct, type JoinsAsk } from "../fight/joins.ts";
 import { DUE, LATE } from "../fight/rules.ts";
 import { type ChairsAct, type ChairsAsk, CHAIRS_PAGE, mayCome } from "../fight/along.ts";
 import type { Signed } from "../fight/door.ts";
@@ -33,9 +34,9 @@ export const FRIDGE = ["On his fridge hangs an old list: THIS WEEKEND. None of i
  * `bears`: whoever is along costs him patience as each fight begins (fight/people.ts `bearing`). A run begun before that, 28 December
  * 2026, has none of it, and goes on as it began.
  */
-export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean };
+export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean; /** His people are cards of his list, and nobody sits on a chair (fight/joins.ts). */ people?: "cards" };
 /** `bus`: the fight that begins now has the night bus outside. */
-export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: Own; readonly ask: GearAsk | ChairsAsk; readonly page: GearAsk | ChairsAsk; readonly act: GearAct | ChairsAct; readonly hands: GearHands };
+export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: Own; readonly ask: GearAsk | ChairsAsk | JoinsAsk; readonly page: GearAsk | ChairsAsk | JoinsAsk; readonly act: GearAct | ChairsAct | JoinsAct; readonly hands: GearHands };
 
 /** What a won fight adds to all there is to tell of the run. */
 function told(own: Own, { signed, biggest }: Signed): void {
@@ -50,7 +51,7 @@ export { STARTER };
 export const PATIENCE = 45, MORE_ON_REGULAR = 100;
 
 export const book: Book<Mine> = {
-  tongue: words, cards: CARDS, groups: GROUPS, door, map,
+  tongue: words, cards: ALL, groups: GROUPS, door, map,
   starter: STARTER,
   numbers: {
     acts: 4, health: PATIENCE,
@@ -81,16 +82,18 @@ export const book: Book<Mine> = {
   won(w, { rank, result }) {
     const from = mayCome((result.own as Signed).signed);
     told(w.s.own, result.own as Signed);
-    if (from.length > 0) w.ask({ ask: "chairs", from, came: null });
+    if (from.length > 0) w.ask(w.s.own.people === "cards" ? { ask: "joins", from } : { ask: "chairs", from, came: null });
     if (rank === "hard" || (rank === "fight" && w.die("gear")() < 0.3)) findAny(w);
   },
-  asks: { gear: DRESSING, chairs: CHAIRS_PAGE },
+  asks: { gear: DRESSING, chairs: CHAIRS_PAGE, joins: JOINS_PAGE },
   hands: (w) => ({ found: (id) => found(w, id) }),
   // The kit's own map, with one thing more to do on it: `places` is for places of a game's own, and this one takes the place of the kit's.
   ...({ places: { chart: CHART } } as object),
 };
 
 export const game = { content: book, rules: runOf(book) };
+/** A run that has just begun, played as the trial is: his people are cards of his list, and nobody costs him patience. */
+export const withPeople = (s: RunState<Mine>): RunState<Mine> => ({ ...s, own: { ...s.own, bears: false, people: "cards" } });
 
 /** What the rules' panel in the page and the wiki beside it say. */
 export { ask } from "../wiki/pages.ts";

@@ -10,7 +10,7 @@ import { FRIDGE, MORE_ON_REGULAR, OPENING, PATIENCE } from "../content/index.ts"
 import { CITIES, cityOf } from "../content/cities.ts";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
 import { dropOf } from "../fight/board.tsx";
-import { CARDS } from "../fight/cards.ts";
+import { ALL, whoOf } from "../fight/joins.ts";
 import type { Fight } from "../fight/rules.ts";
 import { terms } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
@@ -24,6 +24,7 @@ import { answers, lookAt } from "./kept.ts";
 import { beside, names, together } from "../content/goes.ts";
 import { DressPage } from "./dress.tsx";
 import { ChairsPage } from "../fight/chairs.tsx";
+import { JoinsPage } from "../fight/joins-page.tsx";
 import { coached } from "../fight/lesson.ts";
 import { linesOf } from "./list.tsx";
 import { RunCorner, addsOf, faceOf, uidOf } from "./parts.tsx";
@@ -36,13 +37,13 @@ const id = env["VITE_YARD_GAME"] ?? "ground";
 function route({ obs, view }: Model): Route {
   const page = obs?.page;
   if (page === undefined || view === null) return { view: "run" };
-  if ("ask" in page) return page.ask === "offer" ? { view: "reward" } : { view: "service", service: page.ask === "gear" ? "dress" : page.ask === "chairs" ? "chairs" : "pick" };
+  if ("ask" in page) return page.ask === "offer" ? { view: "reward" } : { view: "service", service: page.ask === "gear" ? "dress" : page.ask === "chairs" || page.ask === "joins" ? page.ask : "pick" };
   return page.at === "chart" ? { view: "run" } : page.at === "fight" ? { view: "fight" } : page.at === "end" ? { view: "ending" } : page.at === "rest" ? { view: "rest" } : { view: "service", service: page.at };
 }
 
 /** What a hand does on the page for an action: a card dragged to its place, a pick out of the deck, a press. */
 function gesture(at: string, o: Pick<NonNullable<Model["obs"]>, "deck" | "page">): Gesture {
-  const play = at.startsWith(FIGHT) ? dropOf(at.slice(FIGHT.length)) : null;
+  const play = at.startsWith(FIGHT) ? ((k) => dropOf(k, ((c) => c !== undefined && whoOf(c.id) !== null)(o.deck.find((c) => c.uid === k.split(":")[1]))))(at.slice(FIGHT.length)) : null;
   if (play !== null) return play.first === null ? { kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${play.at}"]` } : { kind: "steps", steps: [play.first, play.at].map((to) => ({ kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${to}"]` })) };
   if (at.startsWith(`${FIGHT}seat:`) && "at" in o.page && o.page.at === "fight") {
     const [, , id, to] = at.split(":"), side = (o.page.fight as Fight).crew.some((m) => m.id === Number(id)) ? 0 : 1;
@@ -89,11 +90,11 @@ export default defineGame<Shape>({
   audio,
   hooks: null,
   coached,
-  upgradesOf: ({ id: card, tier }, m) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1, 0, addsOf(m?.obs ?? null))] : []),
+  upgradesOf: ({ id: card, tier }, m) => (card === undefined || ALL[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1, 0, addsOf(m?.obs ?? null))] : []),
   // His list shows it: the line is underlined and gets its plus (list.tsx).
   better: "own",
   worksWith: { together, names, beside },
-  wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)) },
+  wiki: { cardFace: (card) => (ALL[card] === undefined ? null : faceOf(card, 0)) },
   goesOn: (o) => `${o.difficulty === "hard" ? "Hard, act" : "Act"} ${o.act}, ${(CITIES[cityOf(o.chart)]?.name ?? "").split(",")[0]}: ${o.health} patience`,
   runSaid: (obs, end) => ((page) => ({ where: null, by: "at" in page && page.at === "fight" ? { name: GROUP_NAMES[page.group] ?? page.group, foe: null } : null }))((end?.before ?? obs).page),
   kept: { look: (o) => lookAt(o, mapIn(o)), answers },
@@ -114,7 +115,7 @@ export default defineGame<Shape>({
     fight: FightPage,
     reward: OfferPage,
     rest: RestPage,
-    services: { dress: DressPage, chairs: ChairsPage, pick: PickPage, shop: ShopPage, event: EventPage, seam: SeamPage },
+    services: { dress: DressPage, chairs: ChairsPage, joins: JoinsPage, pick: PickPage, shop: ShopPage, event: EventPage, seam: SeamPage },
     ending: EndPage,
     corner: RunCorner,
     full: ["map"],

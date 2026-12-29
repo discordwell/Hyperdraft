@@ -22,6 +22,8 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
 import { GOES, SHUT, SLOT_NAMES, WAY, words } from "../content/words.ts";
 import { dropOn } from "../fight/cards.ts";
+import { TUNE, whoOf } from "../fight/joins.ts";
+import { PEOPLE } from "../fight/people.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./engine.ts";
 import type { Looks, PlaceName } from "./figure/index.tsx";
@@ -54,8 +56,8 @@ export const useAdds = (): Rules => addsOf(useSnap().shown as Model["obs"]);
 export function faceOf(id: string, level: number, uid = 0, adds: Rules = PLAIN): CardFace {
   const said = words.card(id, level), counts = words.face(id, level).does.map((u) => ((by) => (by === undefined ? u : { ...u, n: Number((u as { readonly n?: number }).n) + (adds[by] ?? 0) }))(ADDS[u.v]));
   const c = { ...said, text: (adds["louder"] ?? 0) + (adds["thicker"] ?? 0) > 0 && said.cost !== null ? words.words(counts) : said.text };
-  const kind = GOES[dropOn(id)];
-  return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: marksOf(c.text, MARKS) };
+  const kind = GOES[dropOn(id)], who = whoOf(id);
+  return { uid, id, tier: level, title: c.name, text: who !== null && TUNE.takes[PEOPLE[who]!.rung] > 1 ? `${c.text} Takes ${TUNE.takes[PEOPLE[who]!.rung]} seats.` : c.text, kind, rarity: who !== null ? ({ white: "common", executive: "uncommon", owner: "rare" } as const)[PEOPLE[who]!.rung] : c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: marksOf(c.text, MARKS) };
 }
 export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: `${SLOT_NAMES[slotOf(id)]}. ${words.artifactWords(id)}` });
 /** How he looks now, for his picture (figure/index.tsx): the only place a page reads how far he is. */

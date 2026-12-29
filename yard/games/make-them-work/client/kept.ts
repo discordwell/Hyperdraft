@@ -45,4 +45,4 @@ export function lookAt(o: Obs, map: MapFacts): RunLook {
 }
 
 /** What he said in the elevator, and who came along or went home, are told though no number changed by it. */
-export const answers = (_: Obs, key: ActionKey): boolean => /^(?:choose|come|home):/.test(key);
+export const answers = (_: Obs, key: ActionKey): boolean => /^(?:choose|come|home|join):/.test(key);

@@ -9,6 +9,7 @@ import type { Asked, Beside } from "../../../packages/shell/src/kept/look.ts";
 import type { Observation, Use } from "../../../packages/run/src/index.ts";
 import type { Does } from "../fight/people.ts";
 import { PEOPLE, amid } from "../fight/people.ts";
+import { whoOf } from "../fight/joins.ts";
 import { jobOf } from "../fight/says.ts";
 import { GEAR } from "./gear.ts";
 import type { Mine } from "./index.ts";
@@ -47,7 +48,8 @@ const JOBS: Readonly<Partial<Record<Does, readonly [makes: readonly What[], read
 type Ways = { readonly makes: ReadonlySet<What>; readonly reads: ReadonlySet<What> };
 const known = new Map<string, Ways>(), WHO = "who:";
 function waysOf(x: Asked): Ways {
-  const key = "card" in x ? `${x.card}+${x.tier}` : x.thing, had = known.get(key);
+  // Somebody of his who is a card is who they are (fight/joins.ts).
+  const key = "card" in x ? (whoOf(x.card) === null ? `${x.card}+${x.tier}` : x.card) : x.thing, had = known.get(key);
   if (had !== undefined) return had;
   const job = key.startsWith(WHO) ? JOBS[PEOPLE[key.slice(WHO.length)]!.does] : undefined;
   const uses = (key.startsWith(WHO) ? [] : "card" in x ? words.face(x.card, x.tier).does : (GEAR[x.thing]?.always ?? [])) as readonly Any[];

@@ -4,7 +4,9 @@
 import type { Artifact, Hands } from "../../../packages/run/src/index.ts";
 import { runVerbs, tongue, verb } from "../../../packages/run/src/index.ts";
 import type { Work } from "../fight/cards.ts";
-import { CARDS, FIGHT_VERBS } from "../fight/cards.ts";
+import { FIGHT_VERBS } from "../fight/cards.ts";
+import { ALL, PERSONS, whoOf } from "../fight/joins.ts";
+import { PEOPLE } from "../fight/people.ts";
 import type { GearHands, Slot } from "./gear.ts";
 import { GEAR, gearVerb } from "./gear.ts";
 import { HERO, PARTNER, RIVAL } from "./who.ts";
@@ -179,8 +181,8 @@ export const PICKS = {
 };
 /** How each kind of card is played. */
 /** Where a card is let go, in words, by what the rules call it (fight/cards.ts `dropOn`); and what each says of itself. */
-export const GOES = { foe: "one of them", mine: "one of yours", two: "two of yours", none: "your row" } as const;
-export const KINDS: Readonly<Record<(typeof GOES)[keyof typeof GOES], string>> = { "one of them": "Let go on one of them.", "one of yours": "Let go on one of yours.", "two of yours": "Let go on one of yours, then on another.", "your row": "Let go on your row." };
+export const GOES = { foe: "one of them", mine: "one of yours", two: "two of yours", seat: "a seat", none: "your row" } as const;
+export const KINDS: Readonly<Record<(typeof GOES)[keyof typeof GOES], string>> = { "one of them": "Let go on one of them.", "one of yours": "Let go on one of yours.", "two of yours": "Let go on one of yours, then on another.", "a seat": "Let go on a place in your row.", "your row": "Let go on your row." };
 /** Why a rest or a choice can't be taken, by the verb of it that can't be done now. */
 export const SHUT: Readonly<Record<string, string>> = {
   pay: "You don't have the money.", hurt: "You don't have the patience for it.", heal: "You have all your patience.", mend: "You have all your patience.",
@@ -191,7 +193,7 @@ export const RARITIES: Readonly<Record<string, string>> = { starter: "From your 
 export const RARE = "How rare a card is: many are white collar, fewer are executive, and few are owner.";
 
 export const words = tongue<Hands & Work & GearHands>({
-  verbs: VERBS, cards: CARDS, artifacts: GEAR as Readonly<Record<string, Artifact>>, names: NAMES,
+  verbs: VERBS, cards: ALL, artifacts: GEAR as Readonly<Record<string, Artifact>>, names: { ...NAMES, ...Object.fromEntries(Object.keys(PERSONS).map((id) => [id, PEOPLE[whoOf(id)!]!.name])) },
   phrases: { when: { fightWon: () => "After each fight" }, rest: (says) => `In a bed you can also: ${says}`, unplayable: "It can't be played." },
   weigh: { often: { fightWon: 14 }, energy: 3, dead: 6, fit: 0.7, partners: 4, rest: 0.25 },
 });

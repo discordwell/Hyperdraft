@@ -1,0 +1,58 @@
+// What the trial with people as cards (joins.ts) brings to the page: after a fight, one of those who signed goes onto his list; and over his
+// row in a fight, how many seats are left.
+
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import type { Props } from "../client/parts.tsx";
+import { Bar, Behind, CORNER, GoOn, PLATE, barOf, faceOf, key } from "../client/parts.tsx";
+import { TUNE, cardOfWho, seatsOf, whoOf } from "./joins.ts";
+import type { Lay } from "./lay.ts";
+import { ME, PEOPLE, inSentence } from "./people.ts";
+import { type Fight, freeSeats } from "./rules.ts";
+
+const GAP = 12;
+export function JoinsPage(props: Props) {
+  const { model: { obs }, box: { size: { w, h } } } = props, phone = useForm() === "phone", page = obs?.page;
+  if (obs === null || page === undefined || !("ask" in page) || page.ask !== "joins") return null;
+  const has = obs.deck.flatMap((c) => whoOf(c.id) ?? []), n = page.from.length, top = barOf(phone);
+  const high = h - top - (phone ? 66 : 230), wide = Math.min(phone ? 150 : 210, (w - 40 - GAP * (n - 1)) / n, high / 1.39);
+  return (
+    <div data-region="joins" style={{ position: "absolute", inset: 0 }}>
+      <Behind {...props} at="street" clear />
+      <Bar {...props} />
+      <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: phone ? 0 : 90, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 26 }}>
+        <h1 className="display" style={{ ...PLATE, margin: 0, fontSize: phone ? 20 : 44, whiteSpace: "nowrap" }}>One of them goes on your list.</h1>
+        <div className="row" data-region="options" style={{ gap: GAP, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
+          {page.from.map((who) => <Signs key={who} who={who} w={wide} has={has.filter((x) => x === who).length} />)}
+        </div>
+        {!phone && <span style={{ ...PLATE, fontSize: 17 }}>{TUNE.certain === 1 ? "One" : TUNE.certain === 2 ? "Two" : "Three"} of your people are there as a fight begins. The others come as you draw them.</span>}
+      </div>
+      <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at="done" word="NOBODY" /><UndoButton /></div>
+    </div>
+  );
+}
+function Signs({ who, w, has }: { readonly who: string; readonly w: number; readonly has: number }) {
+  const face = faceOf(cardOfWho(who), 0), tip = useTip({ title: PEOPLE[who]!.name, line: face.text }, { page: `e:${who}` });
+  return (
+    <span className="col" style={{ alignItems: "center", gap: 4 }}>
+      <ActionButton actionKey={key(`join:${who}`)} control={`joins:${who}`} tip={tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}><Card face={face} w={w} h={w * 1.39} zone="reward" tips pick kindWord={false} /></ActionButton>
+      <span style={{ ...PLATE, fontSize: 14, visibility: has === 0 ? "hidden" : undefined }}>{has === 1 ? "one on your list" : `${has} on your list`}</span>
+    </span>
+  );
+}
+
+/** The seats of his row, one box for each: whoever is higher up takes two of them. */
+export function SeatsLeft({ l, f }: { readonly l: Lay; readonly f: Fight }) {
+  const free = freeSeats(f), size = l.phone ? 8 : 15, tip = useTip({ title: free === 0 ? "No seat is free" : `${free} ${free === 1 ? "seat is" : "seats are"} free`, line: `Your row has ${f.rules["seats"]}. White collar takes one, whoever is higher up ${TUNE.takes.executive}. Whoever signs needs a seat too, or goes home. An Intern gives up theirs.` });
+  const box = (k: string, n: number, taken: boolean, title = "") => <span key={k} aria-label={title} style={{ width: size * n + 2 * (n - 1), height: size, boxSizing: "border-box", borderRadius: 2, border: "1px solid var(--paper)", background: taken ? "var(--game-week)" : "transparent" }} />;
+  return (
+    <span {...tip} data-region="seats-left" data-free={free} style={{ position: "absolute", right: l.phone ? 4 : 12, top: l.his.y + (l.phone ? 2 : 7), zIndex: 6, display: "inline-flex", alignItems: "center", gap: 2, background: "color-mix(in srgb, var(--ink) 78%, transparent)", color: "var(--paper)", borderRadius: 4, padding: l.phone ? "1px 4px" : "4px 8px", fontSize: l.phone ? 9 : 14, fontWeight: 700, lineHeight: 1 }}>
+      <span style={{ marginRight: 4 }}>{l.phone ? free : free === 0 ? "NO SEAT FREE" : `${free} FREE`}</span>
+      {f.crew.map((m) => box(String(m.id), seatsOf(f, m.who), true, m.who === ME ? "" : inSentence(m.who)))}
+      {Array.from({ length: Math.max(0, free) }, (_, i) => box(`free ${i}`, 1, false))}
+    </span>
+  );
+}
