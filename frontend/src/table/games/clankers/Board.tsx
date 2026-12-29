@@ -16,6 +16,7 @@ import { foresee, NOTHING } from './foresee';
 import { coreAt, grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Homes, type Lying, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { fetchForMatch, fetchPhotographs } from './pictures';
+import { useTurnGoes } from './Shift';
 import { Smash } from './Smash';
 import { isShot } from './strike';
 import { isDead, shopOf, type Clankers, type Robot } from './types';
@@ -109,6 +110,10 @@ const LASTS = 3000;
 /** What they have built or welded stays to be read while the hall goes on, until the sign is wanted for something else (`gives`): reading it costs nobody time. */
 function useLasting<T extends { id: string }>(order: T | null, gives: boolean): T | null {
   const last = useRef<T | null>(null), [, over] = useState(0), id = order?.id;
+  useTurnGoes(() => { // it was theirs, and the turn is another's now
+    last.current = null;
+    over((n) => n + 1);
+  });
   if (order) last.current = order;
   else if (gives) last.current = null;
   useEffect(() => {
