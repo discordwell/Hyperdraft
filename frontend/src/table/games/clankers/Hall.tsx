@@ -15,7 +15,7 @@ import { SHOPS, type Card, type Shop } from './types';
 /** How heavily each comes down, as its body on the table would (`bulkOf`): a deck says nothing of it. */
 export const HEAVY: Record<Shop, number> = { forge: 0.92, bulwark: 0.83, ethos: 0.58, mirth: 0.5 };
 /** Ms: the crane runs to that side, lets the new one down on the chain, and draws its hook up again. */
-const RUNS = 130, DOWN = 330, UP = 520;
+const RUNS = 230, DOWN = 330, UP = 520; // while it runs there, the one that stood there is taken up: it was simply gone, and the floor empty (the film report, 2026-12-29)
 export const FALLS = 'cubic-bezier(.45, 0, .9, .62)';
 const narrow = () => window.matchMedia?.('(max-width: 700px)');
 const usePhone = (): boolean => useSyncExternalStore((then) => { const m = narrow(); m?.addEventListener('change', then); return () => m?.removeEventListener('change', then); }, () => !!narrow()?.matches);
@@ -91,12 +91,14 @@ export const Standing = ({ card, flip }: { card: Pick<Card, 'name' | 'art'>; fli
 export function DoorRobot({ deck, shown, yours }: { deck: Deck; shown: Deck | null; yours: boolean }) {
   const stands = useRef<HTMLDivElement>(null), floor = useRef<HTMLCanvasElement>(null), was = useRef(deck.id), seen = useRef(shown), way = yours ? -1 : 1, card = cardOf(deck);
   if (shown) seen.current = shown; // they go as they were
-  const { current: open } = seen;
+  const { current: open } = seen, stood = useRef({ card, flip: bodyOf(card as Card).looks !== way }), [goes, setGoes] = useState<{ card: Pick<Card, 'name' | 'art'>; flip: boolean; n: number } | null>(null), up = useRef<HTMLDivElement>(null);
   useEffect(() => fetchPhotographs((deck.makes ?? []).map((art) => ({ name: '', art }))), [deck]);
   useLayoutEffect(() => {
     if (was.current === deck.id) return;
     was.current = deck.id;
     const el = stands.current!, heavy = HEAVY[deck.id as Shop], pan = -0.4 * way, moves = !still() && !!el.animate, lands = moves ? RUNS + DOWN : 0;
+    if (moves) setGoes((last) => ({ ...stood.current, n: (last?.n ?? 0) + 1 }));
+    stood.current = { card, flip: bodyOf(card as Card).looks !== way };
     if (moves) say('chain', { gain: -5, pan });
     say('thud', { after: lands / 1000, gain: heavy * 8 - 4, pan });
     if (!moves) return;
@@ -113,6 +115,15 @@ export function DoorRobot({ deck, shown, yours }: { deck: Deck; shown: Deck | nu
     // Once for each that comes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deck.id]);
+  useLayoutEffect(() => {
+    const el = up.current;
+    if (!goes || !el?.animate) return;
+    const move = el.animate([{ transform: 'none', easing: 'cubic-bezier(.5, 0, .8, .5)' }, { transform: `translateY(${-el.getBoundingClientRect().bottom - 20}px) rotate(${way * -3}deg)` }], { duration: RUNS + 40, fill: 'forwards' });
+    move.onfinish = () => setGoes(null);
+    return () => move.cancel();
+    // Once for each that goes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goes?.n]);
   const flip = bodyOf(card as Card).looks !== way, own = useRef<HTMLDivElement>(null), is = useRef({ deck: deck.id, card, flip });
   useLayoutEffect(() => { is.current = { deck: deck.id, card, flip }; });
   useLayoutEffect(() => {
@@ -122,6 +133,7 @@ export function DoorRobot({ deck, shown, yours }: { deck: Deck; shown: Deck | nu
   return (
     <div ref={own} className="clk-stood" data-side={yours ? 'you' : 'foe'} data-open={shown ? '' : undefined}>
       <div ref={stands} className="clk-stands-door"><Standing card={card} flip={flip} /></div>
+      {goes && <div ref={up} key={goes.n} className="clk-stands-door" aria-hidden><Standing card={goes.card} flip={goes.flip} /></div>}
       <canvas ref={floor} aria-hidden />
       {!!open?.makes?.length && <div className="clk-five" aria-hidden>{open.makes.map((art, i) => <span key={art} style={{ '--i': i } as CSSProperties}><Cutout card={{ name: '', art }} /></span>)}</div>}
     </div>

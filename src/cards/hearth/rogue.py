@@ -122,11 +122,11 @@ minion(R, "roof_runner", "Roof Runner", 3, 3, 2, "Stealth. After this attacks, d
 
 token(R, "shade", "Shade", 1, 1, 1, "Charge.", "kamigawa/ninjitsu_art_of_duplication", "Charge")
 spell(R, "strike_force", "Out of the Dark", 4,
-      "Summon a 1/1 Shade with Charge for each card you have taken back from your hearth this match. Ember: Summon one.",
+      "Summon a 1/1 Shade with Charge for each card you have taken back from your hearth this match. Ember: Summon a 1/1 Shade with Charge.",
       "kamigawa/ninja_strike_force", lambda g, me, src, t: g.summon(me, "shade", g.sides[me].taken),
       ember=lambda g, me, card, t: g.summon(me, "shade"),
-      playable=lambda g, me: None if g.sides[me].taken else "You have taken no card back yet",
-      across="They summon a 1/1 Shade with Charge for each card they have taken back from their hearth this match. Ember: They summon one.")
+      playable=lambda g, me: no_room(g, me) if g.sides[me].taken else "You have taken no card back yet",
+      across="They summon a 1/1 Shade with Charge for each card they have taken back from their hearth this match. Ember: They summon a 1/1 Shade with Charge.")
 
 
 def _grand(g, me, m, t, left=2):

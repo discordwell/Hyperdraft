@@ -96,6 +96,17 @@ it('a worker who cannot mine in the dark is told so at the pile, and the pile pr
   expect(sent).toEqual([]);
 });
 
+// 29: a mob held over a lane was a card made of glass, and nobody stood where it would come: its ghost had been left out since there is this board.
+it('a mob held over a lane is seen standing there, with the numbers it will have', async () => {
+  const before = stand({ hand: ['z'] }), after = stand({ hills: ['z'] }, {}, { z: { attack: 4, health: 5, max_health: 5 } }), sent = show({ ...page, steps: dealt(before), moves: [...page.moves, move('z-lane1', { kind: 'play', source: 'z', placement: 'lane1' })] }, after);
+  await waitFor(() => expect(thing('z')?.dataset.can).toBe('use'));
+  click(thing('z'), 600, 10, 'touch');
+  await new Promise((done) => { setTimeout(done, 450); });
+  click(document.querySelector('[data-place=lane1]')!, 210, 10, 'touch');
+  await waitFor(() => expect(all('.mc-body[data-ghost]').map((e) => [e.dataset.thing, e.textContent])).toEqual([['z', '45']]));
+  expect(sent).toEqual([]);
+});
+
 // 29: the page showed what the Panda would dig, and the button beside it stayed "Put back"; and a tap on its rock took up the player who stood before it.
 it('a worker who is shown to dig has "Mine" on the button, and you let the press through to the rock behind you', async () => {
   const lit = stand({ hills: ['g'] }, {}, { g: { name: "Steve's Helper", kind: 'folk', keywords: ['Worker'] } }), board: McBoard = { ...lit, you: { ...lit.you, stands: 'hills' } };
