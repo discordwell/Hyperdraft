@@ -319,7 +319,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
       const out = !seen && next && fate && !dealt ? play.game.outOf?.(id, step, prev.board, now) : null, made = out ? this.lies(out, stood) : null;
       if (made) { // nobody has played it: out of a pile, or out of who makes it, who stands first
         const b = centre(to), grown = Math.max(0.2, Math.min(1.2, made.w / to.width)), { x, y } = awayBy(el, made.x - b.x, made.y - b.y, grown);
-        this.goesDown(el, id, to, x, y, grown, { after: made.waits + many++ * APART_MS, new: out!.startsWith('thing:') });
+        this.goesDown(el, id, to, x, y, grown, { after: made.waits + many++ * (play.game.apart ?? APART_MS), new: out!.startsWith('thing:') });
         continue;
       }
       const from = seen;
