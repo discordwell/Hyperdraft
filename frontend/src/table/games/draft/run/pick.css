@@ -4,7 +4,7 @@
   .dr-pick-in .dr-mine { grid-template: 'own heads' minmax(0, 1fr) 'own go' 96px / minmax(0, 1fr) 156px; gap: 4px 10px; padding: 4px 10px max(8px, env(safe-area-inset-bottom)); justify-items: center; align-items: stretch; } .dr-pick-in .dr-mine::before { inset: 0 170px 4px 5px; border-radius: 10px; }
   .dr-pick-in .dr-mine > .dr-go { grid-area: go; width: 92px; margin: 0; align-self: end; }
 
-  .dr-tiles { margin: 0; padding: 8px 9px 3px; align-content: stretch; justify-items: stretch; gap: var(--gap); grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--across), minmax(0, 1fr)); }
+  .dr-tiles { display: grid; margin: 0; padding: 8px 9px 3px; align-content: stretch; justify-items: stretch; gap: var(--gap); grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--across), minmax(0, 1fr)); }
   .dr-tile { container-type: inline-size; position: relative; min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); border: 3px solid var(--edge); border-radius: 8px; background: var(--edge); box-shadow: 0 0 0 1.5px #17130f, 0 3px 5px rgb(40 30 80 / .45); overflow: hidden; }
   .dr-tile > .t-painting { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
   .dr-tile > .mx-cost { position: absolute; left: 0; top: 0; z-index: 1; padding: 2px 3px 2px 2px; border-radius: 0 0 8px 0; background: #17130f; font-size: 14.5px; gap: 1px; } .dr-tile > .mx-cost:empty { display: none; }

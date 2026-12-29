@@ -507,10 +507,13 @@ function closes(el: HTMLElement, way: Animation, to: DOMRect, ms: number): void 
 const PAINTED = { middle: 0.3325, wide: 0.912 };
 /** A card goes into its line: it flies there as the whole card it was, closes round its painting as it comes, and lies in it after `ms`. */
 function intoLine(el: HTMLElement, card: HTMLElement, from: DOMRect, to: DOMRect, ms: number): void {
-  const own = copyOf(card), high = from.width * 1.393, scale = to.width / PAINTED.wide / from.width, half = to.height / high / scale / 2;
+  // The face keeps its own clothes: dressed as the copy it lost what makes a card of it, and a black box with letters a hand high flew to the pile (eleven picks of eleven, 2026-12-29).
+  const own = document.createElement('div'), high = from.width * 1.393, scale = to.width / PAINTED.wide / from.width, half = to.height / high / scale / 2;
   const list = el.closest('.dr-two')?.getBoundingClientRect(), y = to.top + to.height / 2, to_y = list ? Math.max(list.top, Math.min(list.bottom, y)) : y; // under the edge of its list: it goes in there
   own.className = 'dr-copy dr-flight';
-  own.removeAttribute('style');
+  const face = copyOf(card);
+  face.removeAttribute('style');
+  own.append(face);
   Object.assign(own.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${high}px`, transformOrigin: `50% ${PAINTED.middle * 100}%` });
   el.closest('.dr')!.parentElement!.append(own);
   const [dx, dy] = [to.left + to.width / 2 - from.left - from.width / 2, to_y - from.top - high * PAINTED.middle], side = (1 - PAINTED.wide) * 50;

@@ -12,15 +12,18 @@ import { Cloth, Disc, Lamp, Num, PeopleDefs, Person, isPerson } from '../car';
 import { Curve, Lines, Stacks, byCost } from './piles';
 import { cheers, useCovered } from './feel';
 import { rowSays } from './Four';
+import { LostSign, WonSign } from './signs';
 import { Cards, asCard, useGlide, usePhone, useRoom } from './touch';
 import { Window, countOf } from './Window';
 
-const WORDS = ['No match won. The packs were kind to others.', 'One match won.', 'Two of three won.', 'All three won. The table is yours.'];
+const WORDS = ['No match won.', 'One match won.', 'Two of three won.', 'All three won. The table is yours.'];
+/** Who has won more than anybody else at the table. */
+const first = (run: Settled) => { const [a, b] = [...run.table].sort((x, y) => y.won - x.won); return a.won > b.won ? a : null; };
 
 /** ms until a number is on the page, and how long it falls. */
 const STAMPS = [420, 780], STAMP_MS = 180;
 
-/** All three beaten: the deck that did it stands over the table like a hand held up for everybody to see, and those it beat take their hats off to it. */
+/** The deck one has made stands over the table like a hand held up for everybody to see. Those it beat take their hats off to it; whoever beat it stands there upright. A lost draft had only a list, three grey boxes and a joke (2026-12-29). */
 function Feast({ run, names }: { run: Settled; names: string[] }) {
   const n = names.length;
   return (
@@ -29,7 +32,7 @@ function Feast({ run, names }: { run: Settled; names: string[] }) {
         {names.map((name, i) => <div key={name} {...asCard(name)} data-glide={name} data-won={run.won.includes(name) ? '' : undefined} style={{ '--i': i - (n - 1) / 2 } as CSSProperties}><MagicFace id={name} card={run.cards[name]} size="large" /></div>)}
       </div>
       <p className="dr-beaten">{run.matches.map((m, i) => (
-        <Link key={m.match} to={playOf(m.match)} style={{ '--i': i } as CSSProperties} aria-label={`Beat ${m.name}`} data-say={`You beat ${m.name}. Press to look at how it went.`}>{isPerson(m.name) && <span className="dr-bust"><Person name={m.name} flip={i > 0} /></span>}<b>{m.name}</b></Link>
+        <Link key={m.match} to={playOf(m.match)} style={{ '--i': i } as CSSProperties} data-won={m.won ? '' : undefined} aria-label={`${m.won ? 'Beat' : 'Lost to'} ${m.name}`} data-say={`You ${m.won ? 'beat' : 'lost to'} ${m.name}. Press to look at how it went.`}>{isPerson(m.name) && <span className="dr-bust"><Person name={m.name} flip={i > 0} /></span>}<b>{m.won ? <WonSign /> : <LostSign />}{m.name}</b></Link>
       ))}</p>
     </>
   );
@@ -40,7 +43,7 @@ export function Over({ run }: { run: Settled }) {
   const phone = usePhone();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(0);
-  const [won, lost] = run.record, all = won === run.matches.length && won > 2, [feast, setFeast] = useState(all);
+  const [won, lost] = run.record, all = won === run.matches.length && won > 2, [feast, setFeast] = useState(true), took = first(run);
   const again = () => {
     setBusy(true);
     draft.begin(run.level, run.guest !== null).then((next) => go(runOf(next.id)), () => setBusy(false));
@@ -62,16 +65,16 @@ export function Over({ run }: { run: Settled }) {
     run.decks!.find((d) => d.seat === open)!.cards.filter((n) => run.cards[n]?.cost))].sort(byCost(run.cards));
   return (
     <Cards className="dr-over" cards={run.cards}>
-      <div ref={root} className="dr-car dr-over-in" data-feast={feast ? '' : undefined}>
+      <div ref={root} className="dr-car dr-over-in" data-feast={feast ? (all ? 'won' : won > lost ? 'day' : 'dusk') : undefined}>
         <PeopleDefs />
         <Cloth at="" />
         <Window count={countOf(list, run.cards)} lit={won > 0} />
         <header>
           <p className="dr-over-record" aria-label={`${won} won, ${lost} lost`}><b style={{ animationDelay: `${STAMPS[0] - STAMP_MS}ms` }}><Num of={won} rim="#fff9ec" /></b><i /><b style={{ animationDelay: `${STAMPS[1] - STAMP_MS}ms` }}><Num of={lost} rim="#fff9ec" /></b></p>
           <div className="dr-over-words">
-            <h1>{run.guest ? `${run.guest.name ?? 'Your AI'} won ${won} of ${won + lost}.` : WORDS[won]}</h1>
+            <h1>{run.guest ? `${run.guest.name ?? 'Your AI'} won ${won} of ${won + lost}.` : `${WORDS[won]}${!all && took && took.seat !== 0 ? ` ${took.name} took the table, ${took.won}–${took.lost}.` : ''}`}</h1>
             {!feast && <p>{run.matches.map((m) => <Link key={m.match} className="t-button" data-won={m.won ? '' : undefined} data-say={`Opens the match against ${m.name} again, to look at how it went.`} to={playOf(m.match)}><LogSign /> {m.won ? 'Beat' : 'Lost to'} {m.name}</Link>)}</p>}
-            {all && <button type="button" className="t-button dr-over-decks" onClick={() => setFeast(!feast)}>{feast ? 'All four decks' : 'Your deck'}</button>}
+            <button type="button" className="t-button dr-over-decks" onClick={() => setFeast(!feast)}>{feast ? 'All four decks' : 'Your deck'}</button>
             {!run.guest && <YourRecord game="draft" />}
           </div>
           <Link className="t-button dr-over-leave" to={doorOf('draft')}>Leave</Link>

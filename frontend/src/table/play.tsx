@@ -474,14 +474,22 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const lone = useMemo(() => (replies && hold && by !== 'drag' && !sent && !ways ? loneOf(moves, hold, nowhere) : null), [replies, hold, by, sent, ways, moves, nowhere]);
 
   /** The move that is looked at; and where what is still to be chosen lies nowhere on the board, the last of the ways too. */
-  const [aimed, orElse] = useMemo((): [Move | null, Move | null] => {
+  const [aimed, orElse, partly = false] = useMemo((): [Move | null, Move | null, boolean?] => {
     if (rested) return [rested, null];
     if (laying) return [null, null]; // what is laid shows on the board already
+    /** Of all that is still open what comes of it in any case: the first and the last of the ways, or the least of several amounts. */
+    const surely = (left: readonly Move[]): [Move | null, Move | null, boolean?] => {
+      const open = left.filter(can);
+      if (!game.partly || !open.length) return [null, null];
+      return open.every((m) => m.x !== null) ? [open.reduce((a, b) => (b.x! < a.x! ? b : a)), null, true] : [open[0], open[open.length - 1], true];
+    };
+    if (ways && hold?.source) return surely(ways);
+    if (aim === null && hold?.source && hold.picked.length && !stopOf(hold, asked)) return surely(openTo(moves, hold, nowhere)); // the first of two targets is chosen: what it comes to there is known
     if (ways || aim === null) return [lone ?? again ?? (ways ? null : stopOf(hold, asked)), null];
     const got = answer(moves, hold ?? NOTHING, aim, nowhere, sole);
     const lie = got?.kind === 'more' ? unseen(got.hold) : null;
-    return got?.kind === 'move' ? [got.move, null] : lie ? [lie[0], lie[lie.length - 1]] : [null, null];
-  }, [rested, laying, ways, aim, moves, hold, nowhere, sole, unseen, lone, again, asked]);
+    return got?.kind === 'move' ? [got.move, null] : lie ? [lie[0], lie[lie.length - 1]] : got ? surely(got.kind === 'ways' ? got.moves : openTo(moves, got.hold, nowhere)) : [null, null];
+  }, [rested, laying, ways, aim, moves, hold, nowhere, sole, unseen, lone, again, asked, game]);
   const fires = useMemo(() => {
     const finger = by === 'tap' || (by === 'click' && pointer.current.touch); // pulled to a place that then asked for a target, it is no tap, and the target is touched all the same
     const got = hold && finger && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere, sole) : null;
@@ -519,7 +527,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const timer = setTimeout(() => {
       void Promise.all([ask(aimed), orElse && orElse !== aimed ? ask(orElse) : null]).then(([first, other]) => {
         if (!live) return;
-        const seen = first.ok && other?.ok ? { ...first, board: agreed(board, first.board, other.board) } : first;
+        const seen = first.ok && other?.ok ? { ...first, board: agreed(board, first.board, other.board, partly) } : first;
         if (!seen.ok) {
           if (seen.reason !== 'late') note(seen.reason, aim);
           return;
@@ -544,7 +552,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aimed, sent, board, game, fewer, gathered]);
+  }, [aimed, partly, sent, board, game, fewer, gathered]);
   // Where what is held can go to a few places only, all of them are looked at, one after another: it is known by the time the pointer is there.
   useEffect(() => {
     setWinner(null);
@@ -1380,13 +1388,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** Whether a press on it takes it along with what is held (`game.together`). */
   const along = useCallback((id: string) => !!hold?.source && !hold.picked.length && !!game.together?.(id, hold.source, moves, board).some((m) => m.source === hold.source), [game, hold, moves, board]);
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, winner, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, putBack, fatal: fatal?.move.id ?? null, pointer, pressedAt, landed,
+    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, partly, preview: seen, winner, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, putBack, fatal: fatal?.move.id ?? null, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : along(id) ? 'use' : null)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || ledBy(spot, asked.spots, hold, board) !== null || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [putBack, game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, winner, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, fatal, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
+  }), [putBack, game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, partly, seen, winner, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, fatal, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
 
   return (
     <Here.Provider value={value}>

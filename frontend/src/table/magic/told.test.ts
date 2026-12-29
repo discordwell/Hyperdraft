@@ -1,6 +1,7 @@
 /** What the page says of a match of Magic is so, and is said once. */
 import { expect, it } from 'vitest';
 import { insideOf } from '../Log';
+import { agreed } from '../kit/compare';
 import type { GameModule } from '../module';
 import type { Move, Page, Step } from '../types';
 import { gives } from './gift';
@@ -8,7 +9,7 @@ import { magic, tell } from './rules';
 import { answerSays, awayIn, keepsSays } from './says';
 import type { Card, Item, MagicBoard } from './shape';
 import { doesOf } from './strikes';
-import { lastSaid } from './tells';
+import { idle, lastSaid } from './tells';
 
 const side = (id: string, creatures: string[] = [], more: object = {}) => ({ id, life: 20, creatures, others: [], lands: [], graveyard: [], exile: [], hand: [], hand_size: 0, library: 9, ...more });
 const CARDS = Object.fromEntries(Object.entries({ a: 'Goblin', b: 'Goblin', c: 'Goblin', h: 'Hellrider', cub: 'Badgermole Cub', elf: 'Llanowar Elves' }).map(([id, name]) => [id, { name, line: 'Creature', text: '', power: 1, toughness: 1 }]));
@@ -94,4 +95,19 @@ it('a card that is cycled is not used, and a token that is exiled does not die',
   const at = (creatures: string[], text: string) => ({ you: { ...side(creatures), id: 'you' }, foe: { ...side([]), id: 'foe' }, stack: text ? [{ id: 's', card: null, name: 'Kari Zev', by: 'you', kind: 'trigger', text, targets: [], x: null }] : [], cards: { r: { name: 'Ragavan', token: true, power: 2, toughness: 1 } } }) as unknown as MagicBoard;
   const says = (text: string) => tell({ kind: 'resolve', by: 'you', label: "Kari Zev's ability happens", board: at([], '') }, at(['r'], text));
   expect([says('Exile that token at end of combat.'), says('Sacrifice a creature.')]).toEqual([expect.stringMatching(/Ragavan goes into exile/), expect.stringMatching(/Ragavan dies/)]);
+});
+
+// Who filmed the draft a third time, 2026-12-29: Overrun went to the table with nobody there to overrun with, and nothing said so.
+it('a spell that would change nothing on the table is known, one that makes somebody larger is not', () => {
+  const spell = { ...CARDS, o: { name: 'Overrun', line: 'Sorcery', text: '' } }, hand = { hand: ['o'], hand_size: 1 }, spent = { hand: [], hand_size: 0, graveyard: ['o'], lands: [] };
+  const none = board(side('p1', [], hand), undefined, { cards: spell }), some = board(side('p1', ['a'], hand), undefined, { cards: spell });
+  expect(idle('o', none, board(side('p1', [], spent), undefined, { cards: spell }))).toBe(true);
+  expect(idle('o', some, board(side('p1', ['a'], spent), undefined, { cards: { ...spell, a: { ...CARDS.a, power: 4, toughness: 4 } } }))).toBe(false);
+});
+
+// Two who filmed it, 2026-12-29: Electrolyze and Burst Lightning, held over whom they hit, showed nothing.
+it('of two ways of the same spell what both do at the least is known: who dies in either, the smaller damage', () => {
+  const now = board(undefined, side('p2', ['a', 'b'])), then = (dead: string[], life: number, more: object = {}) => board(undefined, side('p2', ['a', 'b'].filter((id) => !dead.includes(id)), { life, graveyard: dead }), more);
+  expect(agreed(now, then(['a'], 18), then(['a', 'b'], 16), true)).toMatchObject({ foe: { creatures: ['b'], graveyard: ['a'], life: 18 } });
+  expect(agreed(now, then([], 20), then([], 16), true)).toMatchObject({ foe: { life: 20 } });
 });

@@ -6,7 +6,7 @@ import { Picture, Price, Sign } from './art';
 import { MOBS, STUFFS, known, type Mats, type McBoard, type McCard } from './board';
 
 /** Where a long word may be parted when the next card of the hand leaves it too little room. */
-const parted = (name: string): string => name.replace('Reinforcem', 'Reinforce\u00ADm').replace('Sangrom', 'Sangro\u00ADm');
+const parted = (name: string): string => name.replace(/(?<=Reinforce|Sangro|Carno|Skin|Hero)(?=ments|mancer|phage|walker|brine)/, '\u00AD');
 
 export function Face({ id, card, size }: FaceProps<McCard>) {
   const play = useMaybePlay();

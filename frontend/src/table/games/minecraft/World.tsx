@@ -739,6 +739,12 @@ const TO_BED = 320;
 /** Whoever strikes the last blow stays at it too. */
 const ONTO_LAST = LAST_MS.flies + 60;
 
+/** The card a spell flies out of goes with it, and is gone long before it lands: it stood before the Bed it blew up (29 December 2026). */
+function spends(card: Element): void {
+  card.animate?.([{ scale: 1 }, { scale: 1.07, offset: 0.25 }, { scale: 0 }], { duration: still() ? 1 : 240, easing: 'ease-in', fill: 'forwards' });
+  card.parentElement?.querySelector('.t-announce-words')?.animate?.([{ opacity: 0 }], { duration: still() ? 1 : 90, fill: 'forwards' });
+}
+
 /** Tells the scene what happens: the opponent's moves come as beats, your own as steps. */
 function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLDivElement>) {
   const { table, el } = usePlay<McBoard>();
@@ -761,8 +767,9 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     }
     else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source), beatMs);
     else if (beat.kind === 'cast' && beat.source && own.current) { // from the card, which is held up over the land or lies in your hand
-      const card = document.querySelector(`.t-announce-card[data-card="${CSS.escape(beat.source)}"] .t-announce-face`) ?? el(`thing:${beat.source}`);
-      stage.sends(middle(own.current, card) ?? board![coming?.by ?? 'you'].id, beat.targets!, SPELLS[beat.spell as string] ?? SPELL, beatMs);
+      const shown = document.querySelector(`.t-announce-card[data-card="${CSS.escape(beat.source)}"] .t-announce-face`);
+      stage.sends(middle(own.current, shown ?? el(`thing:${beat.source}`)) ?? board![coming?.by ?? 'you'].id, beat.targets!, SPELLS[beat.spell as string] ?? SPELL, beatMs);
+      if (shown) spends(shown);
       if (beat.spell === 'Drag to the Dark') stage.leaves(at!, 'down');
     }
     else if (beat.kind === 'reaches' && beat.source) stage.sends(beat.source, beat.targets!, beat.good ? MENDS : SAPS, beatMs);
