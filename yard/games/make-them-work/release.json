@@ -1,14 +1,14 @@
 {
- "commit": "30aaf34d0f6d1b2d2bd1114f20339f0aef507126",
+ "commit": "df00600660ce3f2681dff64f4a1790838528fcc0",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yeah go ahead and do that.",
   "at": "2026-12-29T20:08:00Z"
  },
- "moved": "2026-12-29T21:43:46Z",
+ "moved": "2026-12-29T21:50:38Z",
  "news": {
-  "said": "Random encounters: the elevator has company, and now there is a bus.",
-  "at": "2026-12-29T21:43:46Z"
+  "said": "Random encounters: the elevator has company, and now there is a bus. And you can move the people in the room, not only your own.",
+  "at": "2026-12-29T21:50:38Z"
  }
 }
