@@ -122,7 +122,7 @@ export function rowOf(s: Site, thieves: boolean): Row {
     const x = Math.min(1412 * s.u, right - 214), w = right - 4 - x;
     return {
       u: 1, x, y: s.house.size[1] * s.u - 96, tokens: [0, 0, 44, 44], purse: [48, 0, 100, 44], deck: [120, 0, 166, 44], gone: thieves ? [170, 0, w, 44] : null, controls: [0, 48, w, 92],
-      hand: [hand, 664 * s.u - 40, Math.min(694 * s.u, x - 6 - hand)], // up to the foot of the shafts: all of a card can be seen, with its signs (`SIDE_CARD`)
+      hand: [hand, 664 * s.u - 24, Math.min(694 * s.u, x - 6 - hand)], // up to the foot of the shafts: all of a card can be seen, with its signs (`SIDE_CARD`)
     };
   }
   return {

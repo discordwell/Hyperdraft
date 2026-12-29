@@ -214,7 +214,8 @@ def lies(s: Any, heat: int, me: int, known: int = -1) -> list[dict[str, Any]]:
 
     def named(c: int, n: int) -> dict[str, Any]:
         card = s.cards[c]
-        return takes(c, n, name=card.name, art=art(card), **worded(card.text, GUARDS, me))
+        also = "crew" if card.key == "folder" and any(s.cards[x].kind == C.CREW for x in s.table[THIEVES]) else "match" if card.key == "curfew" and s.seat == THIEVES and s.acts > (0 if s.run else 1) else None
+        return takes(c, n, name=card.name, art=art(card), also=also, **worded(card.text, GUARDS, me))  # what is no card: its picture said 2, and somebody of the crew was gone as well (2026-12-29)
 
     if known >= 0:
         return [named(known, 1)]
@@ -416,6 +417,8 @@ class SCP(TableGame):
                 out["lies_by"] = staked(s, at.heat, out["lies"]) if out["lies"] else []
             if at.card >= 0 or p == OFFICE:
                 out["takes"] = takes(s, me, p, 0, out.get("lies", []), not_seen["monsters"])
+                if me == THIEVES and s.run is None and (way := SCP._way(s, p)):
+                    out["way"] = way
             return out
 
         def side(who: int) -> dict[str, Any]:
@@ -432,6 +435,7 @@ class SCP(TableGame):
 
         run = s.run
         return {"turn": min((s.turn + 1) // 2, C.MAX_TURNS // 2), "last_turn": C.MAX_TURNS // 2, "active": "you" if s.seat == me else "foe",
+                "ended": None if s.over is None else "you" if s.over[0] == me else "foe",  # in a preview too: nothing said that the card one held would win (2026-12-29)
                 "you": side(me), "foe": side(1 - me),
                 "office": {**cell(OFFICE), "open_to_run": "office" not in s.once},
                 "cells": [cell(p) for p in range(1, len(s.cells))], "unseen": not_seen,
@@ -477,6 +481,34 @@ class SCP(TableGame):
         elif kind == C.ALARM:
             ahead.heat(run.place, n)
         return {"takes": SCP._stake(ahead, me, unseen(ahead, me)["monsters"])[1], "heat": run.heat if run.place == OFFICE else ahead.cells[run.place].heat, "hand": max(0, len(s.hand[THIEVES]) - (n if kind == C.SHOT else 0))}
+
+    @staticmethod
+    def _way(s: Any, place: int) -> Optional[dict[str, list[int]]]:
+        """What going in here and opening it can take, where the thieves have to walk through closed doors: nobody of the crew breaks them, or they have not the money. 29: "0-3" stood
+        over a cell with 1 heat behind two alarms that nobody broke, and it was up to 5. None where they can break every door, or do not get in."""
+        doors, purse, walks = s.cells[place].doors, s.money[THIEVES], []
+        for d in (d for d in doors if d in s.shut):
+            ways = [s.toll(d, x, place) for x in s.breakers(d)]
+            if ways and min(ways) <= purse:
+                purse -= min(ways)
+            elif s.holds(d):
+                return None
+            else:
+                walks.append(d)
+        if not walks:
+            return None
+        ahead, shots = s.clone(), 0
+        ahead.run = C.Run(place, doors[:])
+        for d in walks:
+            n = ahead.bite(d, place)
+            if s.cards[d].door == C.SHOT:
+                shots += n
+            elif place == OFFICE:
+                ahead.run.heat += n
+            else:
+                ahead.heat(place, n)
+        opening = SCP._stake(ahead, THIEVES, unseen(ahead, THIEVES)["monsters"])[1]
+        return {"burns": [shots + n for n in opening["burns"]], "money": opening["money"]}
 
     @staticmethod
     def _stake(s: Any, me: int, monsters: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, list[int]]]:

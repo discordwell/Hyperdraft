@@ -66,6 +66,8 @@ How to play each of them, for a person or an AI, is in `src/table/guides/depths/
 
 The change of turns is `Telegraph.tsx`, the course of the match on its last page `Story.tsx`, the back of a card `Back.tsx`.
 
+Its music (`music.ts`, 29 December 2026) is a boat under way at night, in D minor because the bell, the Sonar and the end of a match are. Twelve sections of eight bars go round in five minutes and never come back quite the same; one phrase, A D E F E D, is the boat's own. At the door there is no engine yet. In a match it runs three strokes to a bar; once a Flagship has lost a quarter of its hull, or three boats lie on the ground, twice as many and a valve that ticks. When theirs is at 40 of 100 or less the harmony brightens and the engine gallops; when yours is, the engine stops, the bass goes down step by step and the hull beats like a heart.
+
 The wiki is `src/wiki/depths.py`; `tests/table/test_depths_rules.py` plays what it says.
 
 ## What the screen must make plain

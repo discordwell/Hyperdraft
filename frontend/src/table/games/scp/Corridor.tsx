@@ -91,7 +91,7 @@ function Way({ move, door, then }: { move: Move; door: Card | undefined; /** Wha
       case 'way': return <><Sign is="walk" />Walk past{by && <By card={by} />}{fee(move.label)}</>;
       case 'take': return <><Sign is="walk" />Walk on<span className="scp-price scp-price-hot">{door?.door === 'shot' ? <>−{n}<Sign is="burn" />{dies && <em><Sign is="skull" /></em>}</> : <>+{n}<Sign is="heat" />{then && <i className="scp-then">{then}<Sign is="burn" /></i>}</>}</span></>;
       case 'back': return <><Sign is="back" />Turn back</>;
-      case 'open': return <><Sign is="ajar" />{board.run?.office ? 'Take one' : 'Open it'}</>;
+      case 'open': return <><Sign is="ajar" />{board.run?.office ? 'See a card' : 'Open it'}</>;
       case 'close': return <><Sign is="close" />Close it{price(n)}</>;
       case 'leave': return <><Sign is="ajar" />Leave it open</>;
       default: return move.label;
@@ -179,6 +179,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
           <span className="scp-money scp-cut" data-say={SAYS.money("The guards'", board[guards].money)}><Sign is="coin" /><Chalk of={`${guards}.money`} now={board[guards].money} label="The guards' money" coin /></span>
           {!last && known(door) && <span className="scp-strength scp-cut" data-say={SAYS.strength(door.strength ?? 0)}><Sign is={door.door!} /><Stat of={`${run.door}.strength`} floats={false} label="Strength" /></span>}
           {run.closed && <span className="scp-closed" data-say={SAYS.closed(breaker?.name, run.closed.for ?? 0, board[thieves].money + run.purse)}>{breaker ? <><By card={breaker} />{price(run.closed.for)}</> : <Sign is="crew" not />}</span>}
+          {run.dark && <span className="scp-closed scp-dark" data-say={SAYS.dark}><Sign is="close" not /></span>}
           <span className="scp-ahead">
             {ahead.map((id) => {
               const d = board.cards[id];
@@ -186,7 +187,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
             })}
             {!last && (run.office ? <span className="scp-ahead-cell" data-say={SAYS.office(board[guards].hand_size)}><Back side="guards" /></span>
               : <span className="scp-ahead-cell" data-look={cell?.card ?? undefined} data-small={known(behind) ? undefined : ''}>{known(behind) ? <Painting art={behind.art} width={110} /> : <Cloth power={POWER[Math.min(5, heat)] + 0.1} folds={5} seed={2} small={60} />}</span>)}
-            {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat(on?.heat ?? heat, behind)}><Sign is="heat" />{on ? <span className="t-stat" data-change=""><span className="t-now">{heat}</span><span className="t-then">{on.heat}</span></span> /* the card may be opened in that move, and an empty cell foretold as 0 heat */ : <Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat" />}</span>}
+            {(!run.office || heat > 0 || !!on?.heat) && <span className="scp-red scp-ahead-heat" data-say={run.office ? SAYS.officeHeat(on?.heat ?? heat) : SAYS.heat(on?.heat ?? heat, behind)}><Sign is="heat" />{on ? <span className="t-stat" data-change=""><span className="t-now">{heat}</span><span className="t-then">{on.heat}</span></span> /* the card may be opened in that move, and an empty cell foretold as 0 heat */ : <Stat of={run.office ? 'run.heat' : `${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat" />}</span>}
             {!run.office && !!behind?.nights && <span className="scp-nights" data-say={SAYS.nights(behind.nights)}>{Array.from({ length: Math.min(behind.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </span>
           {burns[1] + money[1] > 0 && (

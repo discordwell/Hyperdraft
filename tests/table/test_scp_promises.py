@@ -146,6 +146,26 @@ def test_a_door_one_walks_through_says_what_lies_behind_it_can_take_then(door):
     assert At(f"zero 1 desk {door}", hand=FIVE).run(1).board("guards")["run"]["on"] is None, "an open door asks for nothing"
 
 
+# 29: "0-3" stood over a cell with 1 heat behind two alarms that nobody of the crew broke: it was up to 5, and the end of them.
+@pytest.mark.parametrize("doors", ["lowalarm+", "lowalarm+ lowalarm+", "desk+", "lowalarm+ rook+", "guillotine+ choir+", "guillotine theater+"])
+def test_a_place_counts_the_doors_on_the_way_that_one_can_only_walk_through(doors):
+    for card in ("zero", "saint", "answerbox"):
+        for place in (1, OFFICE):
+            at = At(f"{card} 1 {doors}" if place else "", theirs="" if place else card, office="" if place else doors, hand="cross " * 6, crew="", money=0, their_money=0)
+            at.s.cells[OFFICE].doors = [d for d in at.s.cells[OFFICE].doors if at.s.cards[d] is not FRONT]
+            board, ahead = at.board(), at.s.clone()
+            way = (board["cells"][0] if place else board["office"])["way"]
+            ahead.log = []
+            ahead.do(("run", place))
+            for _ in range(9):
+                if ahead.run is not None:
+                    ahead.do(next(m for m in ahead.moves() if m[0] in ("take", "open")))
+            burned = sum(e["n"] for e in ahead.log if e["what"] == "burn")
+            assert way["burns"][0] <= burned <= way["burns"][1], (doors, card, place, way, burned)
+    assert "way" not in At("zero 1 desk+", hand=FIVE, crew="sato venn kane helix defector", money=20).board()["cells"][0], "somebody breaks it"
+    assert "way" not in At("zero 1 lowalarm+ zero+", hand=FIVE, crew="", money=0).board()["cells"][0], "nobody gets in"
+
+
 # 29: they walked past an open door, and the guards had waited to be asked: too little money, or The Broken Curfew. The thieves are not told what it costs.
 def test_the_guards_are_told_why_nobody_asked_them_to_close_a_door():
     for money, move, n in ((1, ("run", 1), 2), (9, ("play", "blackout", 1), 0)):
@@ -155,6 +175,34 @@ def test_the_guards_are_told_why_nobody_asked_them_to_close_a_door():
         after.site.do(at.move(*move))
         told = {seat: [b for b in GAME.beats(before, after, None, seat) if b["what"] == "unasked"] for seat in SEATS}
         assert [b["n"] for b in told["guards"]] == [n] and told["thieves"] == [], (money, told)
+
+
+# 29: the guards held a card that would burn more than the thieves had, and nothing said that it would win.
+def test_a_lie_says_what_it_takes_besides_cards():
+    """29: the picture of The Blank Folder at the curtain said 2 burned cards, and one of the crew was gone as well."""
+    for key, scene, also in (("folder", dict(crew="helix"), "crew"), ("folder", {}, None), ("curfew", dict(acts=3), "match"), ("curfew", dict(acts=1), None), ("answerbox", dict(crew="helix"), None)):
+        at = At(f"{key} 1 lowalarm+", hand=FIVE, **scene).run(1)
+        assert [x["also"] for x in at.board()["run"]["lies"] if x.get("name") == C.BOOK[key].name] == [also], (key, scene)
+
+
+def test_a_card_that_has_nothing_to_do_says_why():
+    """29: Archive Sprint with 3 cards in the deck, and The Burning Elevator with only The Front Desk about, said "There is nothing to use it on"."""
+    def small(at): at.s.deck[THIEVES] = at.s.deck[THIEVES][:3]
+    def alone(at): at.s.hand[THIEVES] = at.s.hand[THIEVES][:1]
+    def nobody(at): at.s.deck[THIEVES] = []
+    for key, spoils, why in (("sprint", small, "It looks at 5 cards, and your deck has 3"), ("fire", None, "The Front Desk cannot be wrecked"), ("god", alone, "You hold no other card"),
+                             ("shepherd", None, "Your discard pile is empty"), ("embassy", nobody, "Nobody of the crew is left in your deck"), ("coldtrail", None, "There is nothing to use it on")):
+        at = At(hand=f"{key} bell")
+        if spoils:
+            spoils(at)
+        assert [m.disabled_reason for m in offered(at, key) if m.placement is None and not m.targets] == [why], key
+
+
+def test_the_board_says_for_whom_a_match_is_won():
+    at = At(theirs="broadcast", guards=True, their_money=9)
+    assert at.board("guards")["ended"] is None
+    at.do(("play", "broadcast"))
+    assert (at.lost, at.board("guards")["ended"], at.board("thieves")["ended"]) == (True, "you", "foe")
 
 
 # 29: "+1" stood on The Paperclip Colony in a cell, and carried out it counted 2: she had one already.

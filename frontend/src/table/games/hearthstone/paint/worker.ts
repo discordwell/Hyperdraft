@@ -47,7 +47,7 @@ function painting(art: string): Promise<Sheet> {
 }
 
 /** As wide as the widest window; without it the window has its plain glass. */
-const landscape = (art: string): Promise<ImageBitmap> => fetch(`${art}?w=1280`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`no picture: ${art}`)))).then((b) => createImageBitmap(b));
+const landscape = (art: string): Promise<ImageBitmap> => fetch(art).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`no picture: ${art}`)))).then((b) => createImageBitmap(b));
 
 const seedOf = (text: string) => [...text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
 

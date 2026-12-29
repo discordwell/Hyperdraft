@@ -900,7 +900,7 @@ def _one_of_each(g: Game, m: Mon) -> list[str]:
 
 def _switch_to(g: Game, me: int, pick: str, source: str) -> None:
     where = next(m for m in g.seats[me].mons() if pick in m.energy)
-    g.ask(me, "attach", f"{source}: {g.cards[pick].name} to", [m.id for m in g.seats[me].mons() if m is not where],
+    g.ask(me, "attach", f"{source}: {g.cards[pick].name} to which Pokémon?", [m.id for m in g.seats[me].mons() if m is not where],
           _switched, pick, where.id, label="Move it to {}", source=source)
 
 
@@ -955,7 +955,7 @@ trainer("Crispin", crispin, can=needs_deck, chance=True)
 trainer("Kieran", kieran)
 trainer("Black Belt's Training", black_belt)
 trainer("Buddy-Buddy Poffin", lambda g, me, t: fill_bench(
-    g, me, "Buddy-Buddy Poffin", "put Basics with 70 HP or less on your Bench", lambda card: basic(card) and card.hp <= 70, 2),
+    g, me, "Buddy-Buddy Poffin", "bench Basics with 70 HP or less", lambda card: basic(card) and card.hp <= 70, 2),
     can=no_room, chance=True)
 trainer("Nest Ball", lambda g, me, t: fill_bench(g, me, "Nest Ball", "put a Basic Pokémon on your Bench", basic, 1),
         can=no_room, chance=True)

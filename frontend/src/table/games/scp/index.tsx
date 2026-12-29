@@ -85,7 +85,7 @@ export default defineGame<Scp>({
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
   yourMove: (board) => (board.run && board.active === 'foe' ? `They break into ${placeName(placeNumber(board.run.place)).replace(/^The /, 'the ').toLowerCase()}` : undefined), // "Your turn" stood there in the middle of theirs (2026-12-29)
   banner: (board) => (board.run || board.active === 'foe' ? null : 'Your turn'), // in the corridor the door asks, and the words lay over what stands in it (2026-12-24)
-  pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),
+  pickWord: (m) => ({ drop: 'Throw away', lock: 'Lock it up', lay: 'Lay it there', door: 'Set the door', heat: 'Heat it', play: 'Play it' }[m.kind] ?? m.label), // what and where stands lit on the board: with both names it was three lines, edge to edge (2026-12-29)
   gathers: { kind: 'drop', word: (n, most) => (n < most ? `${n} of ${most}` : `Throw away ${n}`), most: ({ you }) => you.hand_size - you.hand_limit }, // the sign says 2, and the second let go of the first (2026-12-27)
   endMove: (moves) => moves.find((m) => m.kind === 'end_turn') ?? (moves.some((m) => m.placement !== null) ? undefined : moves.find((m) => m.kind === 'pick' && !m.targets.length)), // "Take nothing more"
   modeName: (m, board) => { // the last card left to take is a card too, not a line of words; and so is a monster fetched back into a cell, beside the order laid there as a lie
@@ -94,6 +94,10 @@ export default defineGame<Scp>({
     return m.kind === 'lay' ? <span className="scp-as-lie" data-look={m.source!}><Back side="guards" /><b>A lie</b></span> : undefined;
   },
   outOf: (id, _step, before) => (before.you.won.includes(id) || before.foe.won.includes(id) ? LOOT : null), // a stolen monster that is fetched back
+  saysGone: (step, name) => step.beats.some((b) => { // "is lost" and "Gone:" stood under one another (2026-12-29)
+    const { what, card } = b as { what?: string; card?: string };
+    return (what === 'lost' || what === 'wreck') && step.board.cards[card ?? '']?.name === name;
+  }),
   heavy: (card) => (card?.kind === 'door' ? Math.min(1, 0.45 + (card.strength ?? 0) / 14) : card?.kind === 'crew' ? 0.45 : 0.2), // iron, somebody in the water, a card
   emptyDeck: 'When a deck is empty, its thrown-away cards are shuffled into a new one.',
   dies: (from, to, card) => /cells|office|table/.test(from) && (to === null ? !card.hidden : /graveyard/.test(to)), // a hidden one that is nowhere was turned over, or went back to their hand

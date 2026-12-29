@@ -1,5 +1,5 @@
 /** What is yours: the cards in your hand, a match or a lamp for each action you have left, your money and your deck. */
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
 import { Controls, Hand, MoveButton, Painting, Pile, Stat, usePlay } from '../../kit';
 import { Carried, Left, Match, type LetGo } from './Carried';
 import { Doom } from './Doom';
@@ -8,7 +8,7 @@ import { Sign } from './marks';
 import { Offers, offers } from './Offers';
 import { box, rowOf, sideways, unit, type Rect, type Row, type Site } from './plan';
 import { SAYS, span } from './words';
-import { moveAt, type Scp } from './types';
+import { moveAt, refusedUnder, type Scp } from './types';
 import { useCarry } from './useCarry';
 
 const Box = () => (
@@ -28,6 +28,8 @@ function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: num
     setHint(true);
     play.note(what, 'zone:tokens');
   }, (last, move) => {
+    const no = move ? null : refusedUnder(table.moves, document.elementFromPoint(last.x, last.y));
+    if (no) play.note(no.why, no.place);
     const board = play.el('zone:board')?.getBoundingClientRect(), box = play.el('zone:tokens')?.getBoundingClientRect();
     if (board && box) setGone((g) => ({ key: (g?.key ?? 0) + 1, x: last.x - board.left - s.x - row.x, y: last.y - board.top - s.y - row.y, home: move ? null : { x: box.left + box.width / 2 - last.x, y: box.top + box.height / 3 - last.y } }));
   });
@@ -61,20 +63,26 @@ function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: num
   );
 }
 
+/** A press on your money or your deck puts back what you hold, and does no more: whoever was asked what a card goes for pressed the deck, and had drawn from it (2026-12-29). */
+function usePutsBack() {
+  const { hold, drop } = usePlay<Scp>();
+  return hold?.source ? { onClickCapture: (e: MouseEvent) => { e.stopPropagation(); drop(); } } : undefined;
+}
+
 function Purse({ at }: { at: Rect }) {
-  const { board, table } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'gain');
+  const { board, table } = usePlay<Scp>(), back = usePutsBack(), move = table.moves.find((m) => m.kind === 'gain');
   const inside = <span className="scp-money" data-say={SAYS.money('Your', board.you.money, move && Number(/\d+/.exec(move.label)?.[0]))}><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
   return (
-    <div className="scp-purse" style={box(at)} data-move={move?.id}>
+    <div className="scp-purse" style={box(at)} data-move={move?.id} {...back}>
       {move ? <MoveButton move={move} twice className="scp-bare">{inside}</MoveButton> : inside}
     </div>
   );
 }
 
 function Deck({ at }: { at: Rect }) {
-  const { board, table, bind } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'draw');
+  const { board, table, bind } = usePlay<Scp>(), back = usePutsBack(), move = table.moves.find((m) => m.kind === 'draw');
   return (
-    <div ref={move ? bind('zone:you.library') : undefined /* else the pile is it */} data-move={move?.id} className="scp-own-pile" data-say={SAYS.deck('Your', board.you.library)} style={box(at)}>
+    <div {...back} ref={move ? bind('zone:you.library') : undefined /* else the pile is it */} data-move={move?.id} className="scp-own-pile" data-say={SAYS.deck('Your', board.you.library)} style={box(at)}>
       {move ? <MoveButton move={move} twice className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} label="Your deck" /></MoveButton>
         : <Pile of="you.library" label="Your deck"><span className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} /></span></Pile>}
     </div>
@@ -82,8 +90,9 @@ function Deck({ at }: { at: Rect }) {
 }
 
 function Gone({ at }: { at: Rect }) {
-  const { board } = usePlay<Scp>(), n = board.you.graveyard.length;
-  return <div className="scp-own-pile" style={box(at)} data-say={SAYS.gone('Your', n)}><Pile of="you.graveyard" label="Your thrown-away cards"><span className="scp-bare" data-own-touch="" data-say={SAYS.gone('Your', n)}><Sign is="gone" />{n}{n > 0 && <Painting className="scp-none" art={null} width={10} />}</span></Pile></div>;
+  const { board, table, hold, aimed } = usePlay<Scp>(), n = board.you.graveyard.length, id = hold?.source;
+  const job = !!id && board.cards[id]?.kind === 'job' && table.moves.some((m) => m.source === id && m.kind === 'play' && m.placement === null && !m.targets.length && m.why_not === null); // where a job goes once it is done
+  return <div className="scp-own-pile" data-awaits={job ? (aimed?.source === id && aimed?.kind === 'play' ? 'now' : '') : undefined} style={box(at)} data-say={SAYS.gone('Your', n)}><Pile of="you.graveyard" label="Your thrown-away cards"><span className="scp-bare" data-own-touch="" data-say={SAYS.gone('Your', n)}><Sign is="gone" />{n}{n > 0 && <Painting className="scp-none" art={null} width={10} />}</span></Pile></div>;
 }
 
 /** On a card a finger has lifted, when it needs no target: only the cells are lit, and there it would be laid as a lie. */

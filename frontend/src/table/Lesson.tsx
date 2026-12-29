@@ -1,5 +1,7 @@
 /** A game's first lesson over its board (`lesson-steps.ts`): the slip under the strip says the one thing to do, and only that is lit. */
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { doorOf } from '../routes';
 import { sayAfterAll } from './audio';
 import { Here, usePlay, type Play } from './here';
 import { spotsOf } from './kit/acting';
@@ -8,6 +10,7 @@ import type { Move } from './types';
 
 const SMALLEST = 12.5; // px, of its letters
 const LAST_MS = 2600; // the last step has been seen to happen, and its sentence is still there
+const CLOSING = 'That was the tutorial.'; // the two buttons beside it say the rest
 
 /** Where it stands. Looking back at an earlier step does not turn it back. */
 function useLesson(lesson: Lesson | null): Now | null {
@@ -30,11 +33,24 @@ export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => v
   const all = lesson.steps.length, over = !!now?.over || !!table.over, whole = now?.done === all;
   const leave = useRef(onOver);
   leave.current = onOver;
+  // It says that it is over, and how one gets to a match of one's own: slip and "Skip" were gone all at once, and one stood in the middle of a match (SCP, 2026-12-29).
+  // So also when it has left somebody to their own way with a step still open: had one done something wrong? (Nine Fires, 2026-12-29)
+  const [ended, end] = useState(false), closes = over && !table.over;
   useEffect(() => {
-    if (!over) return;
-    const timer = setTimeout(() => leave.current(), whole ? LAST_MS : 0);
+    if (!over) return end(false);
+    const timer = setTimeout(() => (closes ? end(true) : leave.current()), closes && whole ? LAST_MS : 0);
     return () => clearTimeout(timer);
-  }, [over, whole]);
+  }, [over, closes]);
+  if (ended && closes) {
+    return (
+      <Slip done={now?.done ?? all} of={all} say={CLOSING} ticked={false} onOver={onOver} ways={(
+        <>
+          <button type="button" className="t-button" onClick={onOver}>Play on</button>
+          <Link className="t-button" to={doorOf(game.id)} onClick={onOver}>New match</Link>
+        </>
+      )} />
+    );
+  }
   return <Slip done={now ? now.done : null} of={all} say={say} ticked={ticked} onOver={onOver}>{now && <Breath moves={now.moves} />}</Slip>;
 }
 
@@ -46,11 +62,13 @@ const fits = (p: HTMLParagraphElement | null) => {
 };
 
 /** The slip itself: how far it has come, the sentence, and the way out of it. */
-export function Slip({ done, of, say, ticked, onOver, children }: {
+export function Slip({ done, of, say, ticked, onOver, ways, children }: {
   /** Of the steps, those that are done. Null: nobody knows. `of` 0: it is one sentence by itself. */
   done: number | null; of: number; say: string;
   /** What it says has been done. */
-  ticked: boolean; onOver: () => void; children?: ReactNode;
+  ticked: boolean; onOver: () => void;
+  /** Two buttons in place of "Skip", once there is nothing left to skip: children of the slip itself, as a game's dress has it (`.t-lesson > .t-button`). */
+  ways?: ReactNode; children?: ReactNode;
 }) {
   const heard = useRef({ done, off: () => {} });
   useEffect(() => {
@@ -61,14 +79,14 @@ export function Slip({ done, of, say, ticked, onOver, children }: {
     if (done !== null && was !== null && done > was) heard.current.off = sayAfterAll('learnt');
   }, [done]);
   return (
-    <aside className="t-lesson" aria-label="Tutorial" data-ticked={ticked ? '' : undefined}>
+    <aside className="t-lesson" aria-label="Tutorial" data-ticked={ticked ? '' : undefined} data-ends={ways ? '' : undefined}>
       {of > 0 && (
         <span className="t-lesson-steps" role="img" aria-label={`Step ${Math.min((done ?? 0) + 1, of)} of ${of}`}>
           {Array.from({ length: of }, (_, i) => <i key={i} data-is={i < (done ?? 0) ? 'done' : i === done ? 'now' : undefined} />)}
         </span>
       )}
       <p key={say} ref={fits} aria-live="polite">{say}</p>
-      <button type="button" className="t-button" onClick={onOver}>Skip</button>
+      {ways ?? <button type="button" className="t-button" onClick={onOver}>Skip</button>}
       {children}
     </aside>
   );

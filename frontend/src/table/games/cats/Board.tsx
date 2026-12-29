@@ -18,7 +18,7 @@ import rules from './rules.json';
 import { CROWD, layoutOf, poseAt, ringOf, windowBox, type Area, type HouseAt, type Layout } from './layout';
 import { Mark, Marks, comesTrue, markJob, marksIn } from './Marks';
 import { PlainRoom } from './Plain';
-import { Portrait, hasPortrait, portraitAhead } from './Portrait';
+import { portraitAhead } from './Portrait';
 import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
 import { ROUND } from './Story';
@@ -151,7 +151,6 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   const spots = useSpots(at, over, struck, ended ? awake : 0, better && { by: better, after: late }, counting.sits), leading = board.phase === 'lead' && hold !== null;
   const homeOf = (id: string) => { const s = spots.find((one) => one.id === id && !one.ghost && !one.guest); return s && { x: s.x, y: s.y, u: s.u * at.s }; }, best = carry && homeOf(carry.best), lost = carry && homeOf(carry.lost), going = carry && best && lost ? { ...carry, home: { best, lost } } : null;
   const px = dense();
-  const hangs = useRef(!table.over); // a match that was over when it was opened has its picture on the wall
   const clears = useClears(), dusk = clears ? 0 : duskOf(board); // it is morning again
   useEffect(() => roomGone, []);
   useWarm(at, board);
@@ -185,7 +184,6 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
       <Tools at={at} board={board} />
       {/* The light of the two houses: while the points are counted it is low in both; then it comes back to the one that won, and goes out in the other. */}
       {ended && (['foe', 'you'] as const).map((who) => <div key={who} className="cats-out" data-who={who} data-light={clears ? 'on' : act === 'comes' || act === 'counts' ? 'low' : winner === null || winner === who ? 'on' : 'off'} style={who === 'foe' ? { ...areaOf(at.opp), zIndex: Z.ears } : { ...areaOf(between(at)), zIndex: Z.tools }} aria-hidden />)}
-      {ended && winner === 'you' && act === 'falls' && !clears && hasPortrait(board.you.head.key) && <Portrait head={board.you.head.key} name={board.you.head.name} at={at} z={Z.places} comes={hangs.current} />}
       {ended && isCounted(board) && <Tally at={at} board={board} act={act} won={ended.won} />}
     </>
   );
@@ -288,7 +286,7 @@ function useWarm(at: Layout, { you, foe, cards, turn, rounds }: CatsBoard) {
     for (const [house, { u }] of [[you, at.you], [foe, at.foe]] as const) for (const id of [...PLACES.flatMap((p) => house[p]), ...house.hand]) if (cards[id]) for (const pose of ['sit', 'leap'] as const) void bake(catJob(cards[id].key, pose, u * at.s), LATER);
     for (const { head } of [you, foe]) for (const [pose, mood] of [['sit', 'up'], ['sit', 'back'], ['loaf', 'back']] as const) void bake(catJob(head.key, pose, at.tally.u * at.s, mood), LATER);
     for (const name of PLACES) void bake({ what: 'sign', name, px: pxFor(ROUND / 118) }, LATER);
-    portraitAhead(you.head.key, at);
+    portraitAhead(you.head.key);
     void document.fonts?.load('800 40px Alegreya', 'You won lost 0123456789');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn >= rounds, at]);
@@ -456,7 +454,7 @@ function Head({ who, house, side, score, comes, told, grown, board, s, mine, ove
 /** What the trick is about, between the two cats: the place, and which number wins it; before that, whose move it is. All of it in signs, that say themselves to who points at them (`stake` of the board). */
 function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: CatsBoard; over: PlaceName | null; fight: Fight | null; struck: boolean; stands: Set<string> }) {
   const { hold, table } = usePlay<CatsBoard>(), stage = stageOf(board, table), { trick } = board, phase = board.phase === 'lead' && trick ? 'answer' : board.phase, // they lead just now
-    under = !hold && covered(board), bet = betOf(board, hold, over), rivals = trick?.by === 'foe' && !trick.covered ? null : bet?.rivals ?? under;
+    bet = betOf(board, hold, over), rivals = trick?.by === 'foe' && !trick.covered ? null : trick?.covered ? covered(board, bet) : bet?.rivals;
   const held = hold?.source ? board.cards[hold.source] : undefined;
   const mine = table.yours, place = trick?.place ?? null; // while one is carried its place says what it is worth, and nothing else does
   const size = (at.phone ? 58 : 92) * at.s, best = trick && bestOf(trick, board), ring = still() ? { ...ringOf(at), half: (at.stand.you.x - at.stand.foe.x) / 2, grow: 1 } : ringOf(at), big = at.standU * at.s * ring.grow; // where nothing moves they stay where they sit
@@ -476,7 +474,7 @@ function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: C
         {marks.length > 0 && <span className="cats-stake-marks" data-look="stake" data-small="no" key={marks.join()}>{marks.map((of) => (of.startsWith('arrow') && phase === 'lead' ? <span key={of} className="cats-lead" data-who={board.leader} style={{ width: size * high, height: size * high, '--big': `${size * high * 2}px`, '--on': `${board.turn > 1 ? RINGS_MS : BEGINS_MS}ms`, ...from } as CSSProperties}><Mark of={of} size={size * high * 2} /></span> : <Mark key={of} of={of} size={size * high} />))}</span>}
         {chooses && <span className="cats-stake-marks" data-small="no" data-look={(trick!.winner === trick!.by ? trick!.lead : trick!.answer) ?? undefined}><Marks says={chooses.says} high={size * 0.6} wide={at.stake.w} told /></span>}
       </span>
-      {rivals && !trick?.answer && <Rivals rivals={rivals} box={at.rivals[trick?.covered ? 'covered' : 'open']} blanket={!!trick?.covered} held={hold !== null} />}
+      {rivals && !trick?.answer && <Rivals rivals={rivals} box={at.rivals[trick?.covered ? 'covered' : 'open']} blanket={trick?.covered ? { x: at.stand[trick.by].x, y: at.stand[trick.by].y - 46 * at.standU * at.s } : null} held={hold !== null} />}
       {fight?.bout && fight.best.breed === 'scrappy' && !still() && <Cloud bout={fight.bout} u={big * 0.62} style={{ left: ring.mid, top: ring.y - 62 * big, zIndex: Z.stand + 4 }} />}
       {fight?.bout && trick?.winner && (struck || !still()) && (
         <Blow of={fight.best.key} bout={fight.bout} hard={hardOf(trick, board)} u={big * 0.72} over={fight.best.breed === 'scrappy' ? Z.stand + 5 : Z.curtain} style={{ left: fight.best.breed === 'scrappy' ? ring.mid : ring.mid + (trick.winner === 'you' ? -ring.half : ring.half), top: ring.y - 66 * big }} />
@@ -493,7 +491,10 @@ function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: C
 /** What a cat on the sill does, in its signs, under it. `quiet`: they go at each other. When that is decided, what came true is lit, and the rest fades. `walks`: it lost, and goes home. */
 function Does({ id, leads, at, board, trick, struck, walks, quiet }: { id: string; leads: boolean; at: Layout; board: CatsBoard; trick: Trick; struck: boolean; walks: boolean; quiet: boolean }) {
   const card = board.cards[id], who: Who = leads === (trick.by === 'you') ? 'you' : 'foe', { x, y } = at.marks[who], other = board.cards[(leads ? trick.answer : trick.lead) ?? ''];
+  const lay = useRef(0); // before anybody was taken home, or traded
+  if (!struck && trick.place) lay.current = board[who].counts[trick.place];
   const told = comesTrue(card?.says, {
+    there: trick.place ? struck ? lay.current : board[who].counts[trick.place] : undefined,
     won: struck ? trick.winner === who : null, leads, place: trick.place, counts: ((leads ? trick.parts : trick.answer_parts) ?? []).some(([what]) => what === 'power'), by: trick.why === 'power', hushed: hushes(other), theirs: who === 'foe',
   });
   if (!card) return null;

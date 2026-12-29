@@ -4,13 +4,17 @@ Small ones die in front, ghosts gather, and what comes behind feeds on them. Mos
 
 The Fen King is fed every ghost on the table when you grow into him: their lights, all their haunts, and two damage more for each. Grow into him with two or three ghosts lying there and he ends the match.
 
+## Every turn
+
+Lay every small one you draw, feed, grow the moment the lights are there, and attack. Each of these left out gives matches away; the attack is the dearest.
+
 ## What to keep
 
 The turn before the king, leave the ghosts, unless they would feed them to their own first. The Wake feeds one without using your feeding. Bad Bargain for a creature that would fall anyway: it costs the candle you were losing and gives three cards.
 
 ## Lines
 
-When the first vast one on the table is yours you win six matches in ten. Second Helping, a Rot Stone and Sudden Spring can make one by your second turn. Mirewyrm is the one that wins most.
+When the first vast one on the table is yours you win six matches in ten. Second Helping, a Rot Stone and Sudden Spring can make one by your second turn. Mirewyrm is the one that wins most: where you could grow into it, do not take The Carrion Priest or The Fen King instead.
 
 Whoever Eightlet hits, or Follow the Lantern brings up, stays in front whatever they play; Webmother's hold gives way to a charm. Hold the front of First Light, who strike hardest in the turn they arrive. Only Sunplume breaks it.
 
@@ -20,11 +24,13 @@ Mirewyrm swallows a hurt creature of yours, lights and all: no candle goes out, 
 
 The Carrion Priest heals and draws whenever anything falls, on either side. Behind a row of small ones he comes to front with a full hand.
 
-Follow the Lantern brings up a hurt one and holds it there. With Alley Reaper you can finish a hurt one on the bench.
+Follow the Lantern brings up a hurt one and holds it there. With Alley Reaper you can finish a hurt one on the bench. Bringing up a harmless small one to lock the large one behind it loses more than it wins.
 
 ## Traps
 
-Each small one you give away is still a candle. After the third, stop.
+Each small one you give away is a candle, and still it is right to lay them, with three candles left and with fewer: who keeps them in the hand then loses more.
+
+No Sudden Spring on a small one you have just laid.
 
 Bad Bargain leaves a ghost and gives you one more feeding: feed it at once, or they will.
 

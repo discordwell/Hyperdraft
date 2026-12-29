@@ -100,7 +100,7 @@ function Beads({ id, card }: { id: string; card: Card }) {
   const then = preview && (preview.board as PokemonBoard).cards[id]?.energy;
   const later = Array.isArray(then) ? then.filter((e) => typeof e?.id === 'string') : now;
   const coming = later.filter((e) => !now.some((n) => n.id === e.id));
-  const wanted = (e: string) => asked.spots.has(`thing:${e}`);
+  const wanted = (e: string) => asked.spots.has(`thing:${e}`) || hold?.source === e; // pulled to another, it is still the same thing
   const waits = card.side === 'you' && !coming.length && moves.some((m) => m.why_not === null && m.targets[0] === id
     && (hold ? hold.source === m.source && find(m.source ?? '')?.kind === 'Energy' : m.kind === 'energy' && id === board.you.active));
   return (

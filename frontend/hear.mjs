@@ -7,6 +7,8 @@
  *   node hear.mjs kindling            node hear.mjs kindling weld drop            node hear.mjs kindling --to /tmp/mine
  *   node hear.mjs kindling --film ../shots/film-kindling-desk/film.json     a match as it was heard (FILM=1, scripts/table/lead/play.mjs):
  *                       how loud each voice was as it was played against its rung (`audio/ladder.ts`), how often, and what drowned it
+ *   node hear.mjs depths --music [scene…]     its music, 160 s of every scene: how loud, how it stands beside `MUSIC` (`audio/band.ts`), what of it is
+ *                       piercing or lost on a laptop, how its instruments stand to each other, how often a bar comes back in ten minutes, what it costs
  *
  * It needs playwright: installed here, or in the folder PLAYWRIGHT_AT names (default ~/tools).
  */
@@ -22,7 +24,7 @@ const option = (name) => {
   const at = args.indexOf(name);
   return at < 0 ? undefined : args.splice(at, 2)[1];
 };
-const given = option('--to'), film = option('--film');
+const given = option('--to'), film = option('--film'), musicAt = args.indexOf('--music'), asMusic = musicAt >= 0 && !!args.splice(musicAt, 1);
 const [game, ...only] = args;
 if (!game) {
   console.log('hear <game|common> [voice…] [--to folder]');
@@ -44,9 +46,10 @@ const { outputFiles: [{ text: script }] } = await build({
       import { drawVoice, drawRoom, askedOf, askedOfRoom, EVEN } from './audio/player';
       import { GOES_WITH, LADDER, TELLS, levelOf } from './audio/ladder';
       import { loudness } from './audio/loud';
+      import * as band from './audio/band';
       import { FRAME } from './audio/types';
       ${game === 'common' ? 'const own = common;' : `import own from './games/${game}/sound';`}
-      globalThis.sound = { own, common, drawVoice, drawRoom, askedOf, askedOfRoom, loudness, FRAME, EVEN, GOES_WITH, LADDER, TELLS, levelOf };`,
+      globalThis.sound = { band, own, common, drawVoice, drawRoom, askedOf, askedOfRoom, loudness, FRAME, EVEN, GOES_WITH, LADDER, TELLS, levelOf };`,
     resolveDir: table, loader: 'ts',
   },
   resolveExtensions: ['.ts', '.tsx', '.js', '.json'], // a game may have a board.ts beside its Board.tsx
@@ -152,6 +155,102 @@ function wav(channels, rate) {
   out.writeUInt32LE(rate, 24); out.writeUInt32LE(rate * c * 2, 28); out.writeUInt16LE(c * 2, 32); out.writeUInt16LE(16, 34); out.write('data', 36); out.writeUInt32LE(n * c * 2, 40);
   for (let i = 0; i < n; i++) for (let k = 0; k < c; k++) out.writeInt16LE(Math.round(Math.max(-1, Math.min(1, channels[k][i])) * 32767), 44 + (i * c + k) * 2);
   return out;
+}
+
+if (asMusic) {
+  await hearMusic();
+  await browser.close();
+  process.exit(0);
+}
+/** The music of a game, scene by scene, played as the page plays it. */
+async function hearMusic() {
+  const got = await page.evaluate(async () => {
+    const { own, band: { Tones, Run, MUSIC, RATE } } = globalThis.sound;
+    if (!own.music) return null;
+    const { default: music } = await own.music(), tones = new Tones(music), began = performance.now();
+    let held = 0, seconds = 0, n = 0;
+    const start = OfflineAudioContext.prototype.startRendering;
+    let since = 0;
+    OfflineAudioContext.prototype.startRendering = function () {
+      held = Math.max(held, performance.now() - since);
+      [seconds, n] = [seconds + this.length / this.sampleRate, n + 1];
+      return start.call(this);
+    };
+    for (let draw; (draw = tones.next());) { since = performance.now(); await draw(); }
+    OfflineAudioContext.prototype.startRendering = start;
+    globalThis.music = { music, tones, Run };
+    // The scenes a piece knows are what its form answers to: they are asked of a match by hand.
+    return { MUSIC, scenes: music.scenes, bar: music.beat * music.beats, instruments: Object.keys(music.instruments), held, took: performance.now() - began, n, seconds, bytes: seconds * RATE * 4 };
+  });
+  if (!got) return console.log(`${game} has no music.`);
+  const decode = (d) => { const b = Buffer.from(d, 'base64'), i = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); return Float32Array.from(i, (v) => v / 32768); };
+  const one = (n) => (Number.isFinite(n) ? n.toFixed(1) : '-'), pictures = [], rows = [], wrong = [];
+  /** `bars` bars of a scene (or of what `scene` answers for each bar), of these instruments only. */
+  const play = (scene, bars, only, keep, seed = 1) => page.evaluate(async ([scene, bars, only, keep, seed]) => {
+    const { music, tones, Run } = globalThis.music, { loudness } = globalThis.sound, rate = 32000, bar = music.beat * music.beats, score = music.begin(seed), CHUNK = 12, LEAD = 1 + Math.ceil(Math.max(...Object.values(music.instruments).map((i) => i.seconds)) / bar); // whatever still rings from before is in it
+    const all = Array.from({ length: bars }, (_, i) => score.bar(Array.isArray(scene) ? scene[i % scene.length] : scene).filter((note) => !only || only.includes(note.on)));
+    const takes = new Map(), steady = { of: (note) => takes.get(note) ?? takes.set(note, tones.of(note)).get(note) }; // laid again before the next piece, a note has the take it had
+    const length = Math.round(bars * bar * rate), out = [new Float32Array(length), new Float32Array(length)];
+    const began = performance.now();
+    for (let from = 0; from < bars; from += CHUNK) { // a graph with ten minutes of notes in it is slow for its size alone
+      const first = Math.max(0, from - LEAD), last = Math.min(bars, from + CHUNK), ctx = new OfflineAudioContext(2, Math.ceil((last - first) * bar * rate), rate), run = new Run(ctx, ctx.destination, music, steady);
+      for (let i = first; i < last; i++) run.lay(all[i], (i - first) * bar);
+      const buffer = await ctx.startRendering(), skip = Math.round((from - first) * bar * rate), at = Math.round(from * bar * rate);
+      for (const c of [0, 1]) out[c].set(buffer.getChannelData(c).subarray(skip, skip + Math.min(length - at, buffer.length - skip)), at);
+    }
+    const took = performance.now() - began;
+    const filtered = async (...filters) => {
+      const ctx = new OfflineAudioContext(2, length, rate), b = ctx.createBuffer(2, length, rate);
+      out.forEach((x, c) => b.copyToChannel(x, c));
+      const source = new AudioBufferSourceNode(ctx, { buffer: b });
+      filters.reduce((node, f) => node.connect(new BiquadFilterNode(ctx, f)), source).connect(ctx.destination);
+      source.start();
+      const done = await ctx.startRendering();
+      return (await loudness([0, 1].map((c) => done.getChannelData(c)), rate)).whole;
+    };
+    const steep = (type, frequency) => [{ type, frequency, Q: 0.54 }, { type, frequency, Q: 1.31 }];
+    const heard = await loudness(out, rate), moments = [];
+    for (let i = 0; i + 0.4 * rate <= length; i += 0.4 * rate) moments.push((await loudness(out.map((x) => x.subarray(i, i + 0.4 * rate)), rate)).whole);
+    moments.sort((a, b) => a - b);
+    const text = (x) => { const i = Int16Array.from(x, (v) => Math.max(-1, Math.min(1, v)) * 32767), bytes = new Uint8Array(i.buffer); let t = ''; for (let k = 0; k < bytes.length; k += 32768) t += String.fromCharCode(...bytes.subarray(k, k + 32768)); return btoa(t); };
+    // How alike any two bars are, at 4 kHz: 1 is the same.
+    const slow = 8, part = Math.floor((bar * rate) / slow), of = all.map((_, i) => { const from = Math.round(i * bar * rate), x = Float32Array.from({ length: part }, (_, k) => { let sum = 0; for (let j = 0; j < slow; j++) sum += out[0][from + k * slow + j] + out[1][from + k * slow + j]; return sum; }), size = Math.sqrt(x.reduce((a, v) => a + v * v, 0)) || 1; return x.map((v) => v / size); });
+    const alike = of.map((x, i) => { let most = 0; for (let j = 0; j < i; j++) { let sum = 0; for (let k = 0; k < part; k++) sum += x[k] * of[j][k]; most = Math.max(most, sum); } return most; });
+    const words = all.map((notes) => notes.map((n) => `${n.on} ${n.pitch ?? ''} ${n.at.toFixed(1)}`).sort().join()), same = words.filter((w, i) => all[i].length > 2 && words.indexOf(w) < i).length;
+    return { heard, moments: [0.05, 0.95].map((p) => moments[Math.floor(p * (moments.length - 1))]), sharp: await filtered(...steep('highpass', 2000), ...steep('lowpass', 5000)), small: await filtered(...steep('highpass', 200)), notes: all.flat().length / bars, alike, same, took, data: keep ? out.map(text) : null, rate };
+  }, [scene, bars, only, keep, seed]);
+  const wanted = got.scenes.filter((scene) => !only.length || only.includes(scene));
+  for (const scene of wanted) {
+    const it = await play(scene, Math.round(160 / got.bar), null, true), channels = it.data.map(decode);
+    writeFileSync(join(to, `music-${scene}.wav`), wav(channels, it.rate));
+    const thin = Float32Array.from({ length: Math.floor(channels[0].length / 3) }, (_, i) => (channels[0][3 * i] + channels[0][3 * i + 1] + channels[0][3 * i + 2]) / 3); // all six as they are would burst the page
+    pictures.push({ label: scene, rate: it.rate / 3, data: Buffer.from(thin.buffer).toString('base64'), level: Math.round(it.heard.whole * 10) / 10 });
+    const popped = channels.flatMap((x) => clicks(x, it.rate, 10 ** (it.heard.peak / 20)));
+    rows.push([scene, one(it.heard.whole), one(it.heard.whole - got.MUSIC), one(it.moments[0]), one(it.moments[1]), one(it.heard.most), one(it.heard.peak), one(it.heard.whole - it.sharp), one(it.heard.whole - it.small), one(it.notes), popped.length || '']);
+    if (Math.abs(it.heard.whole - got.MUSIC) > 4) wrong.push(`${scene} is ${one(it.heard.whole)} LUFS: music stands about ${got.MUSIC} (\`gain\` of the piece)`);
+    if (it.heard.whole - it.sharp < 12) wrong.push(`${scene} is sharp: what lies between 2 and 5 kHz is only ${one(it.heard.whole - it.sharp)} dB under the whole`);
+    if (it.heard.whole - it.small > 6) wrong.push(`${scene} is lost on a small speaker: ${one(it.heard.whole - it.small)} dB of it are under 200 Hz`);
+    if (popped.length) wrong.push(`${scene} clicks at ${popped.slice(0, 4).map((s) => `${one(s)} s`).join(', ')}`);
+  }
+  const table = (head, rows) => { const wide = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i]).length))); console.log([head, ...rows].map((r) => r.map((c, i) => (i ? String(c).padStart(wide[i]) : String(c).padEnd(wide[i]))).join('  ').trimEnd()).join('\n')); };
+  table(['scene', 'LUFS', 'off', 'softest', 'loudest', 'one moment', 'peak', '2-5 kHz', 'laptop', 'notes a bar', 'clicks'], rows);
+  console.log(`off: beside ${got.MUSIC} LUFS. softest, loudest: 5 of 100 moments of 0.4 s are under and over it. 2-5 kHz, laptop: so far under the whole is what may pierce, so much a small speaker takes off, dB.\n`);
+  const parts = [];
+  for (const on of got.instruments) {
+    const row = [on];
+    for (const scene of wanted) { const { heard } = await play(scene, 48, [on], false); row.push(one(heard.whole), one(heard.most)); }
+    parts.push(row);
+  }
+  table(['alone: whole, loudest 0.4 s', ...wanted.flatMap((scene) => [scene, ''])], parts);
+  const long = await play(wanted, Math.round(600 / got.bar), null, false), dense = await play(wanted.at(-1), Math.round(600 / got.bar), null, false, 2);
+  const single = got.scenes[1] && (await play(got.scenes[1], Math.round(600 / got.bar), null, false, 3));
+  for (const [what, it] of [['all scenes in turn', long], [wanted.at(-1), dense], ...(single ? [[got.scenes[1], single]] : [])]) {
+    console.log(`\nTen minutes, ${what}: ${it.alike.length} bars; written the same as one before: ${it.same}; heard as good as the same (over 0.95): ${it.alike.filter((a) => a > 0.95).length}, much alike (over 0.8): ${it.alike.filter((a) => a > 0.8).length}. Mixed in ${Math.round(it.took)} ms, ${(it.took / 6000).toFixed(2)} % of the time it lasts.`);
+  }
+  console.log(`\nTones: ${got.n}, ${one(got.seconds)} s of them, ${one(got.bytes / 1e6)} MB; drawn in ${Math.round(got.took)} ms, of the page's own thread at one go ${Math.round(got.held)} ms.`);
+  console.log(wrong.length ? `\nWrong:\n${wrong.map((w) => `  ${w}`).join('\n')}` : '\nNothing wrong that can be measured.');
+  writeFileSync(join(to, 'music.png'), Buffer.from(await drawn(pictures, 1, 1500, 300), 'base64'));
+  console.log(`\nwavs, and music.png: ${to}`);
 }
 
 const { voices, frame, rooms, missing, ladder } = await page.evaluate(() => {
@@ -261,20 +360,29 @@ async function asPlayed(sounds) {
     const bytes = Buffer.from(got.data[0], 'base64');
     drawn.set(name, { ...voice, loud: got.heard.most, bands: bandsOf(new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)), got.rate) });
   }
+  for (const name of new Set(sounds.map((s) => s.name).filter((name) => name.startsWith('music ')))) {
+    const [, on, pitch] = name.split(' '), got = await page.evaluate(async ([on, pitch]) => {
+      const { own, band, loudness } = globalThis.sound, music = own.music && (await own.music()).default;
+      const tone = music?.instruments[on] && await band.drawTone(on, music.instruments[on], pitch === undefined ? undefined : Number(pitch), 0);
+      return tone && { rate: tone.sampleRate, loud: (await loudness([tone.getChannelData(0)], tone.sampleRate)).most, data: Array.from(tone.getChannelData(0), (v) => Math.round(v * 1e5) / 1e5) };
+    }, [on, pitch]);
+    if (got) drawn.set(name, { name, music: true, loud: got.loud, bands: bandsOf(Float32Array.from(got.data), got.rate) });
+  }
   const total = (bands) => bands.reduce((a, b) => a + b, 0);
   const cues = sounds.filter((s) => drawn.has(s.name)).map((s) => {
     const { bands, loud } = drawn.get(s.name), gain = s.gain / ladder.even / (s.pan ? Math.SQRT2 : 1); // from one side it is played 3 dB higher, for one loudspeaker
-    return { ...s, gain, loud: loud + db(gain), bands, from: Math.round(s.ms / 20) };
+    return { ...s, gain, loud: loud + db(gain), bands, from: Math.round(s.ms / 20), music: drawn.get(s.name).music };
   });
-  const heard = new Map();
-  for (const cue of cues) {
+  const heard = new Map(), played = cues.filter((cue) => cue.music);
+  let lost = 0; // for the music alone: without it they would have stood out
+  for (const cue of cues.filter((cue) => !cue.music)) {
     const { name, level, height } = drawn.get(cue.name);
     const it = heard.get(name) ?? heard.set(name, { name, level, height, loud: [], drowned: [], under: [], by: new Map() }).get(name);
     it.loud.push(cue.loud);
-    const beside = cues.filter((o) => o.name !== name && o.ms <= cue.ms + 60 && o.ms + Math.min(FULL_MS, o.seconds * 1000) >= cue.ms).sort((a, b) => b.loud - a.loud)[0];
+    const beside = cues.filter((o) => !o.music && o.name !== name && o.ms <= cue.ms + 60 && o.ms + Math.min(FULL_MS, o.seconds * 1000) >= cue.ms).sort((a, b) => b.loud - a.loud)[0];
     if (beside && beside.loud - cue.loud > DEAF) it.under.push([beside.loud - cue.loud, beside.name]);
     // Its moment: where it is within 10 dB of its loudest. Its bands: within 12 dB of its strongest there.
-    const powers = cue.bands.map(total), top = Math.max(...powers), mine = new Float64Array(BANDS.length), others = new Float64Array(BANDS.length), who = new Map();
+    const powers = cue.bands.map(total), top = Math.max(...powers), mine = new Float64Array(BANDS.length), others = new Float64Array(BANDS.length), rest = new Float64Array(BANDS.length), who = new Map();
     powers.forEach((power, w) => {
       if (power < top / 10) return;
       for (let b = 0; b < mine.length; b++) mine[b] += cue.bands[w][b] * cue.gain ** 2;
@@ -282,12 +390,14 @@ async function asPlayed(sounds) {
         const there = other !== cue && other.bands[cue.from + w - other.from];
         if (!there) continue;
         let much = 0;
-        for (let b = 0; b < others.length; b++) { others[b] += there[b] * other.gain ** 2; much += there[b] * other.gain ** 2; }
-        who.set(other.name, (who.get(other.name) ?? 0) + much);
+        for (let b = 0; b < others.length; b++) { others[b] += there[b] * other.gain ** 2; if (!other.music) rest[b] += there[b] * other.gain ** 2; much += there[b] * other.gain ** 2; }
+        const by = other.music ? 'music' : other.name;
+        who.set(by, (who.get(by) ?? 0) + much);
       }
     });
-    const strongest = Math.max(...mine), clear = Math.max(...[...mine].map((x, b) => (x > strongest / 16 ? 10 * Math.log10(x / (others[b] + 1e-12)) : -Infinity)));
+    const strongest = Math.max(...mine), over = (them) => Math.max(...[...mine].map((x, b) => (x > strongest / 16 ? 10 * Math.log10(x / (them[b] + 1e-12)) : -Infinity))), clear = over(others);
     if (clear >= 0) continue;
+    if (over(rest) >= 0) lost++;
     it.drowned.push(clear);
     const loudest = [...who].sort((a, b) => b[1] - a[1])[0][0];
     it.by.set(loudest, (it.by.get(loudest) ?? 0) + 1);
@@ -302,6 +412,11 @@ async function asPlayed(sounds) {
     return [name, level, asks === undefined ? '' : one(asks), one(middle(loud)), one(Math.min(...loud)), one(Math.max(...loud)), loud.length, one(loud.length / minutes), drowned.length || '', drowned.length ? `${one(Math.min(...drowned))} dB, ${[...by.keys()].slice(0, 3).join(' ')}` : '', under.length || '', under.length ? `${one(Math.max(...under.map(([much]) => much)))} dB, ${[...new Set(under.map(([, who]) => who))].slice(0, 3).join(' ')}` : ''];
   });
   for (const [room, loud] of Object.entries(ladder.room)) if (sounds.some((s) => s.name === room)) rows.push([room, 'a place', '', one(loud)]);
+  if (played.length) {
+    const told = cues.length - played.length;
+    console.log(`\nIts music: ${played.length} notes, the middle one ${one(middle(played.map((cue) => cue.loud)))} LUFS, the loudest ${one(Math.max(...played.map((cue) => cue.loud)))}. ${lost} of ${told} sounds would have stood out without it and did not with it.`);
+    if (lost * 50 > told) say('music', `covers ${lost} of ${told} sounds`);
+  }
   const head = ['as it was played', 'rung', 'asked', 'LUFS', 'least', 'most', 'times', 'a minute', 'drowned', '', 'far under', ''], wide = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i] ?? '').length)));
   console.log(`\n${[head, ...rows].map((r) => r.map((cell, i) => ((i > 1 && i < 9) || i === 10 ? String(cell).padStart(wide[i]) : String(cell).padEnd(wide[i]))).join('  ').trimEnd()).join('\n')}`);
 }
@@ -378,8 +493,9 @@ if (film) await asPlayed(JSON.parse(readFileSync(film, 'utf8')).sounds);
 console.log(wrong.length ? `\nWrong:\n${wrong.map((w) => `  ${w}`).join('\n')}` : '\nNothing wrong that can be measured.');
 if (game !== 'common' && !only.length && missing.length) console.log(`\nNot its own, heard as the frame's: ${missing.join(', ')}.`);
 
-const picture = await page.evaluate(({ pictures, game }) => {
-  const W = 300, H = 170, across = 5, gap = 8;
+/** One picture of them all: waveform above, spectrum below. */
+function drawn(pictures, across, W, H) { return page.evaluate(({ pictures, game, across, W, H, asMusic }) => {
+  const gap = 8;
   const canvas = document.createElement('canvas');
   canvas.width = across * (W + gap) + gap;
   canvas.height = Math.ceil(pictures.length / across) * (H + gap) + gap;
@@ -416,7 +532,7 @@ const picture = await page.evaluate(({ pictures, game }) => {
       const h = Math.max(1, (high / most) * 44);
       g.fillRect(left + c, up + 40 - h / 2 + 4, 1, h);
     }
-    const tall = 96, floor = up + H - 4, image = g.createImageData(W, tall);
+    const tall = H - 74, floor = up + H - 4, image = g.createImageData(W, tall);
     for (let c = 0; c < W; c++) {
       const re = new Float32Array(N), im = new Float32Array(N), from = Math.floor((c * x.length) / W) - N / 2;
       for (let i = 0; i < N; i++) re[i] = (x[from + i] ?? 0) * window[i];
@@ -432,12 +548,12 @@ const picture = await page.evaluate(({ pictures, game }) => {
     for (const f of [200, 1000, 5000]) g.fillRect(left, floor - Math.round((tall * Math.log(f / 40)) / Math.log(400)), 6, 1);
     g.fillStyle = '#fff';
     g.font = '13px sans-serif';
-    g.fillText(`${label}   ${x.length / rate >= 5 ? `${Math.round(x.length / rate)} s` : `${Math.round((1000 * x.length) / rate)} ms`}   ${level} dB`, left + 5, up + 15);
+    g.fillText(`${label}   ${x.length / rate >= 5 ? `${Math.round(x.length / rate)} s` : `${Math.round((1000 * x.length) / rate)} ms`}   ${level}${asMusic ? ' LUFS' : ' dB'}`, left + 5, up + 15);
   });
   g.fillStyle = '#fff8';
   g.fillText(game, 10, canvas.height - 2);
   return canvas.toDataURL('image/png').split(',')[1];
-}, { pictures, game });
-writeFileSync(join(to, 'all.png'), Buffer.from(picture, 'base64'));
+}, { pictures, game, across, W, H, asMusic }); }
+writeFileSync(join(to, 'all.png'), Buffer.from(await drawn(pictures, 5, 300, 170), 'base64'));
 console.log(`\nwavs, and all.png with every waveform and spectrum: ${to}`);
 await browser.close();
