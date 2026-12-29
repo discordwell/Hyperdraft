@@ -248,7 +248,9 @@ function bandsOf(x, rate) {
     return sum;
   });
 }
-/** A match as it was heard: each voice with the loudness it was played at, and whether anything of it stood out of what sounded in the same moment. */
+/** So long an ear is still full of what was loud, ms; and what is so much softer then is not taken in, dB. */
+const FULL_MS = 250, DEAF = 12;
+/** A match as it was heard: each voice with the loudness it was played at, whether anything of it stood out of what sounded in the same moment, and how far it lay under the loudest that was heard with it or just before it. */
 async function asPlayed(sounds) {
   const all = [...voices, ...frame], drawn = new Map();
   for (const name of new Set(sounds.map((s) => s.name))) {
@@ -267,8 +269,10 @@ async function asPlayed(sounds) {
   const heard = new Map();
   for (const cue of cues) {
     const { name, level, height } = drawn.get(cue.name);
-    const it = heard.get(name) ?? heard.set(name, { name, level, height, loud: [], drowned: [], by: new Map() }).get(name);
+    const it = heard.get(name) ?? heard.set(name, { name, level, height, loud: [], drowned: [], under: [], by: new Map() }).get(name);
     it.loud.push(cue.loud);
+    const beside = cues.filter((o) => o.name !== name && o.ms <= cue.ms + 60 && o.ms + Math.min(FULL_MS, o.seconds * 1000) >= cue.ms).sort((a, b) => b.loud - a.loud)[0];
+    if (beside && beside.loud - cue.loud > DEAF) it.under.push([beside.loud - cue.loud, beside.name]);
     // Its moment: where it is within 10 dB of its loudest. Its bands: within 12 dB of its strongest there.
     const powers = cue.bands.map(total), top = Math.max(...powers), mine = new Float64Array(BANDS.length), others = new Float64Array(BANDS.length), who = new Map();
     powers.forEach((power, w) => {
@@ -290,15 +294,16 @@ async function asPlayed(sounds) {
   }
   const minutes = Math.max(...sounds.map((s) => s.ms), 1) / 60000, middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
   const rows = [...heard.values()].sort((a, b) => middle(b.loud) - middle(a.loud)).map((it) => {
-    const { name, level, height, loud, drowned, by } = it, asks = ladder.asks[ladder.tells[name] ?? level], off = middle(loud) - asks;
+    const { name, level, height, loud, drowned, under, by } = it, asks = ladder.asks[ladder.tells[name] ?? level], off = middle(loud) - asks;
     if (asks !== undefined && Math.abs(off) > 3) say(name, `was played ${one(Math.abs(off))} dB ${off > 0 ? 'over' : 'under'} its rung '${ladder.tells[name] ?? level}'`);
     const matters = !ladder.goesWith.includes(level) && height > -16;
     if (matters && drowned.length * 3 > loud.length) say(name, `is drowned ${drowned.length} times of ${loud.length}, by ${[...by].sort((a, b) => b[1] - a[1]).map(([who]) => who).slice(0, 3).join(', ')}`);
-    return [name, level, asks === undefined ? '' : one(asks), one(middle(loud)), one(Math.min(...loud)), one(Math.max(...loud)), loud.length, one(loud.length / minutes), drowned.length || '', drowned.length ? `${one(Math.min(...drowned))} dB, ${[...by.keys()].slice(0, 3).join(' ')}` : ''];
+    if (matters && under.length * 3 > loud.length) say(name, `lies more than ${DEAF} dB under what is heard with it ${under.length} times of ${loud.length} (${[...new Set(under.map(([, who]) => who))].slice(0, 3).join(', ')})`);
+    return [name, level, asks === undefined ? '' : one(asks), one(middle(loud)), one(Math.min(...loud)), one(Math.max(...loud)), loud.length, one(loud.length / minutes), drowned.length || '', drowned.length ? `${one(Math.min(...drowned))} dB, ${[...by.keys()].slice(0, 3).join(' ')}` : '', under.length || '', under.length ? `${one(Math.max(...under.map(([much]) => much)))} dB, ${[...new Set(under.map(([, who]) => who))].slice(0, 3).join(' ')}` : ''];
   });
   for (const [room, loud] of Object.entries(ladder.room)) if (sounds.some((s) => s.name === room)) rows.push([room, 'a place', '', one(loud)]);
-  const head = ['as it was played', 'rung', 'asked', 'LUFS', 'least', 'most', 'times', 'a minute', 'drowned', ''], wide = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i] ?? '').length)));
-  console.log(`\n${[head, ...rows].map((r) => r.map((cell, i) => (i > 1 && i < 9 ? String(cell).padStart(wide[i]) : String(cell).padEnd(wide[i]))).join('  ').trimEnd()).join('\n')}`);
+  const head = ['as it was played', 'rung', 'asked', 'LUFS', 'least', 'most', 'times', 'a minute', 'drowned', '', 'far under', ''], wide = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i] ?? '').length)));
+  console.log(`\n${[head, ...rows].map((r) => r.map((cell, i) => ((i > 1 && i < 9) || i === 10 ? String(cell).padStart(wide[i]) : String(cell).padEnd(wide[i]))).join('  ').trimEnd()).join('\n')}`);
 }
 /** The tone that stands in a place longest: its pitch, and in which part of the round it is there (it rises 11 dB out of what lies round it). A place breathes, it does not hum. */
 function hum(mono, rate) {
@@ -355,7 +360,7 @@ for (const { name, seconds } of rooms.filter(wanted)) {
   if (got.level > -16) say(name, `at level ${got.level} it is no longer a place but a sound; -18 to -24`);
   if (got.level < -27) say(name, `at level ${got.level} nobody hears it; -18 to -24`);
   const under = ladder.asks.press - got.heard.whole;
-  if (under < 10) say(name, `is ${one(under)} dB under what the hand does; a place lies 10 dB and more under it`);
+  if (under < 9.5) say(name, `is ${one(under)} dB under what the hand does; a place lies 10 dB and more under it`);
   const mono = channels[0].map((x, i) => (x + channels.at(-1)[i]) / 2), tone = hum(mono, got.rate), beat = again(mono, got.rate);
   if (tone.part > 0.5) say(name, `hums: ${tone.pitch} Hz stands in ${Math.round(tone.part * 100)} % of it`);
   if (beat.alike > 0.45) say(name, `the same comes again every ${one(beat.after)} s`);

@@ -185,6 +185,11 @@ function endOf(step: Step<McBoard>, raw: Raw, board: McBoard): Who | undefined {
   const all = step.beats as unknown as Log[], from = all.indexOf(raw as unknown as Log), next = all.findIndex((r, i) => i > from && /^(strike|hit)$/.test(r.is));
   return all.slice(from, next < 0 ? undefined : next).find(({ is, side = 'you', left, now }) => (is === 'player' && !left && step.board[side].health <= 0) || (is === 'oil' && Number(now) >= board[side].oil_limit))?.side;
 }
+/** Who dies of the blow this belongs to: they go over as it lands, and are gone when the board says so. */
+function fellsOf(step: Step<McBoard>, raw: Raw): string[] {
+  const all = step.beats as unknown as Log[], from = all.indexOf(raw as unknown as Log), next = all.findIndex((r, i) => i > from && /^(strike|hit|shoots)$/.test(r.is));
+  return all.slice(from, next < 0 ? undefined : next).flatMap((r) => (r.is === 'die' && r.id ? [r.id] : []));
+}
 /** What stood before the Bed is done with, and the Bed is next: whoever struck drives on into it. */
 function drivesOn(step: Step<McBoard>, raw: Raw, bed: string | null): Log | undefined {
   const all = step.beats as Raw[], from = all.indexOf(raw), then = all[from + 1];
@@ -286,7 +291,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
     case 'hurt': {
       if (!there) return null;
       const [back, health] = !also ? [] : also.is === 'player' ? [figure(also.side!), `${also.side}.health`] : [also.id!, `${also.id}.health`];
-      return { kind: 'hurt', lasts: id === breaks ? ofBeat(BED_MS.met) / 0.82 : lasts, bed, targets: back ? [id, back] : [id], n: log.n, back: also?.n, ...round, tnt, set: { [`${id}.health`]: log.left, ...(health && { [health]: also!.left }), ...off } };
+      return { kind: 'hurt', lasts: id === breaks ? ofBeat(BED_MS.met) / 0.82 : lasts, bed, targets: back ? [id, back] : [id], n: log.n, back: also?.n, fells: fellsOf(step, raw), ...round, tnt, set: { [`${id}.health`]: log.left, ...(health && { [health]: also!.left }), ...off } };
     }
     case 'play': { // an event that does something to somebody who stands there
       const card = step.board.cards[id], on = log.to ?? '';
@@ -294,7 +299,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       return card?.kind === 'event' && met.length ? { kind: 'cast', source: id, spell: card.name, lasts: CAST[own ? 0 : 1], targets: met } : null;
     }
     case 'reaches': return there ? { kind: 'reaches', source: id, targets: [figure(side)], lasts: SHOT, ...(log.good ? { good: true } : onYou(other(side))) } : null;
-    case 'player': return { kind: 'hurt', ...cause(`loses ${log.n} health to`), lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...round, ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : wakes(step, side) && { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left, ...off } };
+    case 'player': return { kind: 'hurt', ...cause(`loses ${log.n} health to`), lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), fells: fellsOf(step, raw), ...round, ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : wakes(step, side) && { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left, ...off } };
     case 'die': {
       if (!there) return null;
       const set = fallen([id, ...fall]);

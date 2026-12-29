@@ -108,6 +108,8 @@ export interface Run {
   at: number;
   met: number;
   path: string[];
+  /** The doors still to come after the one they stand at. Not `path` from `at` on: a wrecked one is no longer in it. */
+  ahead?: string[];
   purse: number;
   no_way_back: boolean;
   door: string | null;

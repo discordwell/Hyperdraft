@@ -233,11 +233,13 @@ describe('why something cannot be done', () => {
     expect(note()).not.toBe('Needs 3 mana');
   });
 
-  it('is said of what a held card cannot be aimed at, over it and let go there; and of a card that cannot be used, pulled onto one of yours, which stays where it is', async () => {
+  it('is said of what a held card cannot be aimed at, to who stays over it or lets go there; and of a card that cannot be used, pulled onto one of yours, which stays where it is', async () => {
     server.match = page([step(0, undefined)], [HIT, move('no', { source: 'bolt', targets: ['rock'], why_not: 'Not one of yours' }), move('dear', { source: 'rock', why_not: 'Needs 3 mana' }), END]);
     await sit();
     pull(el('bolt'), el('rock'));
     await later(50);
+    expect(note()).toBeUndefined(); // on the way to something else
+    await later(300);
     expect(note()).toBe('Not one of yours');
     escape();
     await later();

@@ -135,7 +135,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   before.current = front ?? undefined;
   const queue = [front, ...people.filter((p) => p !== front).slice(0, s.phone ? 1 : 3)], figures = people.filter((p) => queue.includes(p)); // whoever comes forward walks there
   const breaker = run.closed?.by ? board.cards[run.closed.by] : undefined; // who stands in front, and what it takes him, while you are asked whether you close it
-  const ahead = run.path.slice(run.at + 1), behind = cell?.card ? board.cards[cell.card] : undefined;
+  const ahead = run.ahead ?? run.path.slice(run.at + 1), behind = cell?.card ? board.cards[cell.card] : undefined;
   const sure = known(behind) && behind.kind === 'monster', then = run.on && takesOf({ ...run, takes: run.on.takes }, sure), on = aimed?.kind === 'take' ? run.on : null; // to whoever means to walk on, what it can take once they have
   const takes = on ? then! : takesOf(run, sure), { burns, money } = takes, hand = on ? on.hand : board[thieves].hand_size;
   const state = last ? 'last' : shut ? 'shut' : 'open';
@@ -151,7 +151,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   useEffect(() => {
     if (!walksOn) return;
     say(shot ? 'shots' : 'klaxon', { after: 0.04 });
-    say('latch', { after: 0.2, gain: -8 });
+    say('latch', { after: 0.2, gain: -3 });
     shake(crowd.current, 0.4, 40);
   }, [walksOn, shot]);
   const k = act ? pace.current.k : 1, [gives] = givesTo(act);

@@ -2,7 +2,7 @@
 # films.sh GAME "WHAT SIZE [MOVES] [SEED] [DECK] [FOE'S DECK]" ...   Builds this tree, serves it for as long as it takes, films it, and lays every film out as sheets.
 #   WHAT   door: from the door on, with the press on Regular · mid: a match from its first turn · won, lost: the last turn of a match, the last page and the press on Again
 #   SIZE   desk · side (a phone held sideways) · phone
-#   films.sh depths "door desk 12" "won side" "mid desk 20 11 carrier deep"
+#   films.sh depths "door desk 12" "won side" "mid desk 20 11 carrier deep"      a deck whose name has a space: Quick_Money
 # Three at a time. The sheets: ./shots/WHAT-SIZE-SEED/film-GAME-SIZE/sheets, the single pictures beside them in frames/; what play.mjs and sheet.py said: ./shots/WHAT-SIZE-SEED/said.
 #   AT=8410        films what is served there already and builds nothing          LEVEL=hard, WORDS=1: see play.mjs
 set -u
@@ -16,7 +16,7 @@ if [ -z "$port" ]; then
   trap '"$here/serve.sh" stop "$port"' EXIT
 else export MATCHES=${MATCHES:-${HANDS:-$HOME/hands}/matches}; fi
 one() {
-  read -r what size moves seed deck foe <<< "$1"; local at=$top/shots/$what-$size-${seed:-7}; mkdir -p "$at"; cd "$at" || return
+  read -r what size moves seed deck foe <<< "$1"; deck=${deck//_/ } foe=${foe//_/ }; local at=$top/shots/$what-$size-${seed:-7}; mkdir -p "$at"; cd "$at" || return
   local more=()
   case $what in
   door) more=(DOOR=1);;
