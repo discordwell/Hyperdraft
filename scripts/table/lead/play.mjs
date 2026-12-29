@@ -131,7 +131,8 @@ const place = (name) => page.evaluate((name) => {
   if (!cards.length) return { x: box.left + box.width / 2, y }
   return n >= cards.length ? { x: Math.min(box.right - 2, cards.at(-1).right + 8), y } : { x: Math.max(box.left + 2, cards[n].left - 6), y }
 }, name)
-const goals = async (m) => [...(m.placement !== null && m.kind !== 'mana' ? [await place(m.placement)] : []), ...await Promise.all(m.targets.map(thing))]
+// Kindling: what a card does to one of your own is done at the seal that hangs over it while the card is up; on the creature itself every card is food.
+const goals = async (m) => [...(m.placement !== null && m.kind !== 'mana' ? [await place(m.placement)] : []), ...await Promise.all(m.targets.map(async (t) => (game === 'kindling' && await place(`on_${t}`)) || thing(t)))]
 /** An empty spot of the table, near its middle and well beside a card that is up. */
 const free = () => page.evaluate(() => {
   const b = document.querySelector('.t-board').getBoundingClientRect(), up = document.querySelector('.t-hand-card[data-held]')?.getBoundingClientRect()

@@ -17,7 +17,7 @@ export function Face(props: FaceProps<Card>) {
 }
 
 function Strip({ card, width }: { card: Card; width: 320 | 640 }) {
-  const long = card.name.length, signs = card.power === undefined ? [] : signsOf(card);
+  const long = card.name.length, signs = card.power === undefined ? signsOf(card).filter((w) => w === "can't be countered") : signsOf(card);
   return (
     <span className="ty-face" style={{ '--rim': RIM[frameOf(card)] } as CSSProperties}>
       <span className="ty-face-in">

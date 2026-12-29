@@ -1092,5 +1092,5 @@ def test_a_creature_token_is_a_creature_like_any_other():
     assert names(match, "you", "creatures") == ["Otter"] and not may(match, "Attack them with Otter")
     match = table({"board": ["Mountain"] * 6 + ["Island"] * 3 + ["Plains"] * 3, "hand": ["Jeskai Revelation"]}, {"board": ["Island"], "hand": ["Stormchaser's Talent"]}, active="foe",
                   bot=lambda: Passer(["Cast Stormchaser's Talent"]))
-    go(match, "Jeskai Revelation on their Otter")
+    go(match, "Let Stormchaser's Talent happen"), go(match, "Jeskai Revelation on their Otter")
     assert "Otter" not in names(match, "foe", "creatures") + names(match, "foe", "hand") + names(match, "foe", "graveyard"), "gone for good"

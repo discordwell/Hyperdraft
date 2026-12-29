@@ -11,7 +11,7 @@ import { at, u, usePlan } from './layout';
 import { Cup, Heart, Paw } from './signs';
 import type { Points } from './Kin';
 import { formOf } from './words';
-import { foretold, known, list, type Become, type Card, type KinBoard, type Light, type Need } from './types';
+import { foretold, known, list, whom, type Become, type Card, type KinBoard, type Light, type Need } from './types';
 
 export const TINTS: Record<Need, string> = { ember: '#a83a30', rain: '#2a56a8', leaf: '#3d7046', sun: '#a5701c', moon: '#5b3f94', any: '#54506e' };
 
@@ -47,7 +47,7 @@ export function Wall({ who, id, onPoint }: { who: Who; id: string | null; onPoin
   const forms = become.map((b) => play.card(b.form));
   const { front, hand } = play.board[who], read = !play.hold && play.looking?.id === id && !!hand?.includes(id);
   const aside = read ? 'read' : !!front && front !== id && play.board.cards[front]?.size === 'vast' ? 'aside' : undefined;
-  const spots = plan.half[who][aside ?? 'shadows'];
+  const over = play.board[who === 'you' ? 'foe' : 'you'].front, half = plan.half[who], spots = (!aside && play.board.cards[over ?? '']?.size === 'vast' && half.yields) || half[aside ?? 'shadows'];
   return (
     <div className="kin-wall" data-who={who}>
       {become.map((b, i) => (
@@ -112,7 +112,7 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
   const { coming } = play.table;
   const step = aimed ?? (coming?.by === who ? coming : null);
   const grows = (step?.kind === 'grow' && step.source === id && step.placement === `form_${b.form}`)
-    || (aimed?.kind === 'play' && aimed.targets[0] === id && formOf(aimed) === b.form);
+    || (aimed?.kind === 'play' && whom(aimed) === id && formOf(aimed) === b.form);
   const mirror = turned(b.form, half.faces);
   const [fx, fy, fr] = m.face ?? [0.5, 0.25, 0.1];
   const head = { y: (s.y + fy * s.h) * tall, r: Math.max(fr * s.h * tall, plan.wide ? 26 : 11) };

@@ -80,6 +80,7 @@ export function Held() {
     readAt.current = null;
     copy.removeAttribute('style');
     copy.className = `${lies.className} t-held-card`;
+    copy.dataset.carried = source;
     Object.assign(copy.style, { position: 'absolute', left: `${-w / 2}px`, top: `${-h / 2}px`, bottom: 'auto', width: `${w}px`, height: `${h}px`, margin: '0', transform: 'none' });
     const shadow = document.createElement('span');
     shadow.className = 't-held-shadow';

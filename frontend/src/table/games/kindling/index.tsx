@@ -1,6 +1,6 @@
 /** Kindling: small paper creatures on a table at night. What each may become stands as a shadow on the wall, and you feed it light. */
 import { defineGame } from '../../module';
-import { beat } from './beat';
+import { beat, reigns } from './beat';
 import { DeckFace, DoorPicture } from './Door';
 import { Ending } from './Ending';
 import lesson from './lesson.json';
@@ -9,6 +9,7 @@ import { signs } from './signs';
 import { Slip } from './Slip';
 import { Story } from './Story';
 import { KinTable } from './Table';
+import type { Move } from '../../types';
 import type { KinBoard } from './types';
 import { modeName } from './Ways';
 import { TERMS, about, tell } from './words';
@@ -52,6 +53,7 @@ export default defineGame<KinBoard>({
   plain: ['feed', 'grow', 'candle', 'burns'], // what the first pages are about; and whoever burns another says all of it
   about,
   beat,
+  leaves: reigns,
   lands: () => 0, // 'hurt' begins with the contact: what draws back before it is the 'blow' (Fx.tsx)
   ends: () => 950, // whoever lost falls first (kindling.css: a match ends)
   tell,
@@ -66,8 +68,13 @@ export default defineGame<KinBoard>({
   // A charm that brings something to one of yours is let go on that one as well, and then asks what: The Wake, let go on who should eat the ghost, said only
   // "Choose what it goes for, or put it back" (a new player, 2026-12-28).
   moves: (all, board) => all.filter((m) => m.kind !== 'step' || !all.some((p) => p.kind === 'power' && p.source === m.source && p.placement === 'front')).flatMap((m) => {
-    const mine = (id: string) => id === board.you.front || board.you.bench.includes(id), [first, second] = m.targets;
-    if (m.kind === 'play' && m.targets.length === 2 && !mine(first) && mine(second)) return [m, { ...m, targets: [second, first] }];
+    const mine = (id: string) => id === board.you.front || board.you.bench.includes(id), [first, ...others] = m.targets;
+    // On the body of one of yours every card is food, always; what a card does to it has a place of its own, the seal over its head (`Seal` in Halves.tsx).
+    // Bad Bargain, let go on Moonwing to feed it, felled it, and that lost the match (2026-12-29). Jaws that swallow one's own are no slip away either:
+    // Mirewyrm, pulled onto the one in front, changes places with it.
+    const sealed = (id: string, rest: string[]): Move => ({ ...m, placement: `on_${id}`, targets: rest });
+    if (m.kind === 'power' && first && mine(first) && board.cards[m.source ?? '']?.swallows) return [sealed(first, others)];
+    if (m.kind === 'play' && first) return mine(first) ? [sealed(first, others)] : others.length === 1 && mine(others[0]) ? [m, sealed(others[0], [first])] : [m];
     if (m.kind !== 'attack' || m.why_not !== null || m.placement !== null) return [m];
     return [m, ...[...m.targets.slice(1), ...(board.cards[m.source ?? '']?.attacks?.[m.modes[0] ?? 0]?.also ?? [])].filter((id) => board.foe.bench.includes(id)).map((id) => ({ ...m, targets: [id] }))];
   }),

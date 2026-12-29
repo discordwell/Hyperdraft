@@ -2,10 +2,11 @@
 import type { Card } from '../../magic';
 import { drawn, landColour } from '../../magic';
 import type { Dye } from './cloth/dye';
-import type { Cut } from './cloth/weave';
+import { hemmed } from './cloth/hem';
+import { SHEET_W, type Cut } from './cloth/weave';
 import outlines from './outlines.json';
 
-const CUTS = outlines as unknown as Record<string, Cut>;
+const CUTS = Object.fromEntries(Object.entries(outlines as unknown as Record<string, Cut>).map(([name, cut]) => [name, cut.d ? { ...cut, d: hemmed(name, cut.d, SHEET_W) } : cut]));
 /** A card nobody has drawn an outline for: its whole painting, in a round. */
 const WHOLE: Cut = { tall: 178 };
 
