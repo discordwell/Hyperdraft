@@ -21,7 +21,7 @@ import { MuteHere } from './SoundSwitch';
 import { Ways } from './Ways';
 import { roadOf, roads, roadsOf } from './road/api';
 import { RoadWay } from './road/RoadWay';
-import { GuestRecord, WonWith, YourRecord } from './YourRecord';
+import { GuestRecord, WonWith } from './YourRecord';
 
 const OldDoor = lazy(late(() => import('../shelf/OldDoor')));
 
@@ -100,7 +100,7 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
         <h1>{game.name}</h1>
         <p>{game.line}</p>
         {game.grewFrom && <small>It grew out of {game.grewFrom}.</small>}
-        <div className="t-door-record"><YourRecord game={game.id} level={was.level} /><GuestRecord game={game.id} /></div>
+        <div className="t-door-record"><GuestRecord game={game.id} /></div>
       </header>
       {DoorTop && (
         <div className="t-door-top">
@@ -123,7 +123,7 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
           <OwnAi main={hookUp} busy={busy !== null} onPlay={() => play(was.level, 'foe')} />
           <label className="t-watch"><input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> My AI plays, I watch</label>
         </div>
-        <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} road={served.road && <RoadWay game={game} decks={served.decks} you={you} busy={busy !== null} onRoad={walk} />} onLearn={DoorTop ? undefined : learn} />
+        <Ways game={game.id} levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} road={served.road && <RoadWay game={game} decks={served.decks} you={you} busy={busy !== null} onRoad={walk} />} onLearn={DoorTop ? undefined : learn} />
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
       {game.credit && <small className="t-credit">{game.credit}</small>}

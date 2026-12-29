@@ -160,6 +160,13 @@ it('an event of theirs says over whom it is aimed at what it does, while it is h
   expect(up('Goatman’s Hex', weak, [])).toBeNull(); // aimed at nobody
 });
 
+// 29: their pickaxe mined after the blow that had felled me: "+4 wood" was the largest word of the match.
+it('nothing is told after the blow that ends the match', () => {
+  const start = stand({}), over = { ...start, you: { ...start.you, health: 0, bed: null } }, blow = [{ is: 'hit', side: 'foe', lane: 1, target: 'you', n: 6 }, { is: 'player', side: 'you', n: 6, left: 0 }], mined = { is: 'gain', side: 'foe', mats: { wood: 4 } };
+  expect(told(start, [...blow, mined], { by: 'foe', after: over, kind: 'hit' }).map((m) => m.kind)).toEqual(['strike', 'hurt']);
+  expect(told(start, [blow[0], { ...blow[1], left: 14 }, mined], { by: 'foe', after: { ...start, you: { ...start.you, health: 14 } }, kind: 'hit' }).map((m) => m.kind)).toEqual(['strike', 'hurt', 'gain']);
+});
+
 // 29: "You play Strip Mine" said nothing of what it brought, and a Wall was missing after "plays Ender Dragon on the front forest square of your base".
 it('the sentence of a card says what it brings and what it destroys, once', () => {
   const dug = [{ is: 'play', id: 's', side: 'you' }, { is: 'gain', side: 'you', mats: { wood: 3 } }, { is: 'gain', side: 'you', mats: { iron: 1, diamond: 1 } }], board = stand({}, {}, { s: { name: 'Strip Mine', kind: 'event' }, w: { name: 'Wall', kind: 'block', side: 'you' }, x: { name: 'Torch', kind: 'block', side: 'you' }, y: { name: 'Torch', kind: 'block', side: 'you' }, e: { name: 'Ender Dragon' } });
