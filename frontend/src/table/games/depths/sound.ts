@@ -182,6 +182,19 @@ const voices = { // drawn in this order: what is heard first comes first
     s.burst({ at: 0.08, dur: 0.5, type: 'lowpass', freq: 900, to: 240, q: 0.8, attack: 0.08, peak: 0.5 });
     rising(s, 0.12, 0.42, 7, 360, 0.2);
   }),
+  alarm: v(620, -7, (s) => s.hall(0.4, 1500, -14, () => { // one of mine is fired at, and it is mine to say who takes it: the klaxon, twice
+    for (const [i, at] of [0, 0.26].entries()) {
+      const o = s.osc('sawtooth', 392, at, 0.2, 466), p = s.osc('square', 588, at, 0.2, 699), mix = s.filter('bandpass', 1250, 1.1);
+      for (const x of [o, p]) x.connect(mix);
+      s.chain(mix, s.swell(at, 0.018, 0.12, 0.06, 0.5 + 0.12 * i));
+      knock(s, at, 1900, 0.3, 0.008);
+    }
+  }), 1),
+  chills: v(1100, -10, (s) => s.hall(1, 2600, -8, () => { // water that is colder closes over them: it creaks like thin ice
+    s.burst({ at: 0, dur: 0.8, type: 'bandpass', freq: 2600, to: 700, q: 0.9, attack: 0.12, peak: 0.7 });
+    s.grains({ at: 0.05, span: 0.6, count: 14, dur: [0.004, 0.012], freq: [1800, 4200], q: 2.4, db: [-20, -9], accel: 0.8 });
+    for (const [name, at] of [['A5', 0.04], ['E5', 0.2], ['D5', 0.42]] as const) struck(s, { at, f: note(name), ring: 0.4, peak: 0.24, modes: MODES.bell, dull: 1.2 });
+  }), 1),
   shadow: v(1300, -14, (s) => s.hall(0.9, 700, -8, () => { // something of theirs, somewhere in the dark
     screw(s, 0, 1.05, 7, 11, 520, 1, 0.4);
     s.tone({ type: 'triangle', freq: 232, to: 196, at: 0.05, dur: 0.9, attack: 0.3, peak: 0.24 });

@@ -158,7 +158,7 @@ export interface Blow {
 }
 /** Something is heard, now or `after` seconds; `pan` -1 at the left edge, 1 at the right. */
 /** What the water lets be heard by itself, on the picture where it happens (`sound.ts` has them all). */
-export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'throws' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'plunges' | 'unguards' | 'grows' | 'ping' | 'echo' | 'takes' | 'play' | 'hushes' | 'pulls';
+export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'throws' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'plunges' | 'unguards' | 'grows' | 'chills' | 'ping' | 'echo' | 'takes' | 'play' | 'hushes' | 'pulls';
 /** So much has just been taken from a boat (below 0), or mended on it, by the blow that lands in this picture. */
 export type Tells = (id: string, by: number, sofar?: number) => void;
 export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: number; pitch?: number }) => void;
@@ -167,7 +167,7 @@ export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: num
 export type How = 'charges' | 'heavy' | 'dive' | 'volley' | 'pressure';
 
 /** Where a card goes to do its work: into a boat, into the water over all of them, or into something that stands beside it; or into the sea, and it is a boat from there on. */
-export type Into = 'hull' | 'bow' | 'over' | 'sun' | 'sky' | 'rack' | 'orders' | 'sea';
+export type Into = 'hull' | 'bow' | 'over' | 'sun' | 'sky' | 'layer' | 'rack' | 'orders' | 'sea';
 /** A card on its way there. `card`: what is seen of it, `w` wide and drawn `grown` as large, from `at` on; null where nothing is to move. */
 export interface Errand {
   who: Who;
@@ -179,6 +179,8 @@ export interface Errand {
   spot: (() => { at: XY; w: number } | null) | null;
   /** It is there. */
   there?: () => void;
+  /** The depth at which it is laid. */
+  depth?: number;
   /** From then on nobody on the other side can guard. */
   unguards?: boolean;
 }
@@ -394,6 +396,10 @@ export class Stage {
       const x = this.amid(o.who).x;
       if (!this.still) this.pall = { who: o.who, from: x, t: 0 };
       this.say('hushes', { pan: this.pan(x), gain: o.who === 'you' ? 0 : -3 });
+    } else if (o.into === 'layer') { // the cold spreads from where it went in (`lights` has the layer)
+      const at = this.layer(o.who, o.depth ?? 0), { m } = this.view!;
+      if (!this.still) for (let i = 0; i < 70; i++) this.specks.push({ x: at.x, y: at.y + (Math.random() - 0.5) * m.pitch * 0.6, vx: (Math.random() - 0.5) * m.W * 1.1, vy: (Math.random() - 0.5) * 26, s: 0.7 + Math.random() * 0.8, l: 0.6 + Math.random() * 0.9, m: 1.3, c: '#dff2ff' });
+      this.say('chills', { pan: this.pan(at.x), gain: o.who === 'you' ? 0 : -2 });
     } else if (o.into === 'sea') {
       if (b?.comes) {
         Object.assign(b, { comes: false, falls: true, born: 0.6, vy: 260 * (this.view!.m.phone ? 0.6 : 1) });
@@ -423,6 +429,12 @@ export class Stage {
     this.say('grows', { pitch: CLIMBS[clamp(shots, 1, CLIMBS.length) - 1], pan: this.pan(boats.reduce((n, b) => n + b.x, 0) / boats.length), gain: boats[0].who === 'you' ? 0 : -4 });
   }
 
+  /** The middle of a side's own water at a depth. */
+  private layer(who: Who, depth: number): XY {
+    const { m } = this.view!;
+    return { x: who === 'you' ? (m.left + m.middle) / 2 : (m.middle + m.right) / 2, y: depth ? m.band[depth] : m.water + 24 };
+  }
+
   /** The water over the middle of a side's boats. */
   private amid(who: Who): XY {
     const xs = [...this.bodies.values()].filter((b) => b.who === who && b.sinking === null && !b.ghost).map((b) => b.x), { m } = this.view!;
@@ -444,14 +456,14 @@ export class Stage {
     if (!o?.card || !m) return;
     const t = clamp((performance.now() - o.began) / Math.max(120, o.ms - 25), 0, 1), { el, w, grown } = o.card;
     const spot = o.spot?.(), z = m.phone ? 0.7 : 1, sea = o.into === 'sea', end = spot?.w ?? (sea ? 62 : 34) * z, berth = this.view!.poses.get(o.to)?.berth;
-    const to = spot ? this.inSea(spot.at) : o.into === 'sky' ? { x: m.W * 0.5, y: m.phone ? 58 : 74 } : sea ? { x: berth?.x ?? o.from.x, y: m.water } : o.into === 'over' ? this.amid(o.who) : (o.into === 'bow' ? this.bow(o.to) : this.where(o.to)) ?? o.from;
+    const to = spot ? this.inSea(spot.at) : o.into === 'sky' ? { x: m.W * 0.5, y: m.phone ? 58 : 74 } : o.into === 'layer' ? this.layer(o.who, o.depth ?? 0) : sea ? { x: berth?.x ?? o.from.x, y: m.water } : o.into === 'over' ? this.amid(o.who) : (o.into === 'bow' ? this.bow(o.to) : this.where(o.to)) ?? o.from;
     const far = Math.hypot(to.x - o.from.x, to.y - o.from.y);
     const over = { x: mix(o.from.x, to.x, 0.4), y: Math.min(o.from.y, to.y) - (o.into === 'orders' || o.into === 'sky' ? 0 : sea ? 12 * z : clamp(far * 0.16, 16, 90) * z) }; // up and over, and down into her; the orders lie at the upper edge
     const u = t * (0.4 + 0.6 * t), p = curve(o.from, to, over, u);
     if (dt && p.y > m.water && Math.random() < dt * 130) this.specks.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 30, vy: -30 - Math.random() * 40, s: (1.5 + Math.random() * 3) * z, l: 0.5 + Math.random() * 0.4, m: 0.9, c: '#dff0e6' });
     const k = mix(grown, end / w, smooth(0, 0.72, u)) * (spot ? 1 : 1 - 0.55 * smooth(0.86, 1, u)), at = this.onScreen(p);
     el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -50%) rotate(${(Math.sin(u * Math.PI) * clamp((to.x - o.from.x) / 40, -9, 9)).toFixed(2)}deg) scale(${k.toFixed(4)})`;
-    if (o.into === 'over' || o.into === 'sky') el.style.opacity = `${1 - smooth(0.82, 1, u)}`; // the water takes it
+    if (o.into === 'over' || o.into === 'sky' || o.into === 'layer') el.style.opacity = `${1 - smooth(0.82, 1, u)}`; // the water takes it
     if (t === 1) this.lands();
   }
 
@@ -727,9 +739,12 @@ export class Stage {
     const b = this.bodies.get(by);
     if (b) b.vx += (b.who === 'you' ? 1 : -1) * 330;
     if (!o) return;
-    const own = by === o.to, pose = this.view?.poses.get(by);
+    const own = by === o.to, pose = this.view?.poses.get(by), prey = own ? undefined : this.bodies.get(o.to);
     this.release(o, by, there(ms), blow);
-    if (pose && !this.still) o.met = this.inTheWay(this.home(pose), o.p, own ? 26 : 160); // one that guards herself stays where she lies: the burst hung in the water long after she had gone back from it
+    if (pose && b && prey && !this.still) { // she lies before the one she takes it for, with water between the two: on top of her nobody could tell who was hit (2026-12-29)
+      const at = this.centre(prey), far = Math.hypot(o.p.x - at.x, o.p.y - at.y), k = Math.min(0.72, ((prey.long + b.long) * 0.56) / Math.max(1, far));
+      o.met = { x: mix(at.x, o.p.x, k), y: mix(at.y, o.p.y, k) };
+    } else if (pose && !this.still) o.met = this.inTheWay(this.home(pose), o.p, 26); // one that guards herself stays where she lies: the burst hung in the water long after she had gone back from it
   }
 
   /** It shoots back, as its own number falls. */
@@ -1664,6 +1679,8 @@ export class Stage {
       g.fillRect(p.x, p.y, p.s, p.s);
     }
     g.globalAlpha = 1;
+    const prey = view.asks && view.shot ? this.bodies.get(view.shot.to) : undefined;
+    if (prey) this.cross(g, this.sight(prey, false), (m.phone ? 17 : 32) * (1 + 0.06 * Math.sin(this.T * 5)), true, '#ff9a7c'); // she is the one that is fired at
     if (this.tip && view.held) this.course(g, m, view.held);
     else if (view.asks && !view.held) this.offers(g, m, view);
     for (const w of this.trails) this.wake(g, m, w, w.t, w.l);
@@ -1760,7 +1777,7 @@ export class Stage {
     const mid = depth ? m.band[depth] : m.water + 24, [top, foot] = [Math.max(m.water + 4, mid - m.pitch * 0.4), mid + m.pitch * 0.4];
     const open = x0 === 0 ? x1 : x0, wall = x0 === 0 ? x0 : x1, across = (a: number) => { // it thins out towards the other side's water
       const G = g.createLinearGradient(wall, 0, open, 0);
-      for (const [at, k] of [[0, 1], [0.72, 1], [1, 0]]) G.addColorStop(at, `rgba(190,224,246,${(a * k).toFixed(3)})`);
+      for (const [at, k] of [[0, 1], [0.72, 1], [1, 0]]) G.addColorStop(at, `rgba(190,224,246,${Math.min(1, a * k * (depth ? 1 : 1.9)).toFixed(3)})`); // up in the light it has to be paler still to be seen
       return G;
     };
     const from = x0 - 20, to = x1 + 20, wave = (x: number, y: number, turn: number) => y + Math.sin(x * 0.021 + turn + this.T * 0.5) * 3 + Math.sin(x * 0.009 - this.T * 0.31 + turn * 2) * 4;
@@ -2163,7 +2180,7 @@ export class Stage {
   }
 
   /** The cross of a periscope: it closes on what will be hit. The torpedo waits in its tube. */
-  private cross(g: CanvasRenderingContext2D, at: XY, r: number, sure: boolean): void {
+  private cross(g: CanvasRenderingContext2D, at: XY, r: number, sure: boolean, ink = '#ffe9b4'): void {
     g.save();
     g.translate(at.x, at.y);
     g.lineCap = 'round';
@@ -2181,7 +2198,7 @@ export class Stage {
     g.lineWidth = r * 0.16 + 3;
     line();
     g.globalAlpha = 1;
-    g.strokeStyle = sure ? '#ffe9b4' : '#a9c0bb';
+    g.strokeStyle = sure ? ink : '#a9c0bb';
     g.lineWidth = r * 0.07 + 1;
     line();
     g.restore();
