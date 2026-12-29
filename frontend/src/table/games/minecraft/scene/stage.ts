@@ -260,6 +260,9 @@ export class Stage {
   private lightsAt: number | null = null; // a torch is in the air: until then the land is as dark as it was
   private asked: View[] = []; // whose light the worker still has to tell
   private lit: View | null = null; // whose light there is
+  /** For so long, ms, sky and figures wait for the land at most: what is lit decides what may come, and a picture must not tell the wrong hour for longer. */
+  private static readonly WAITS = 2000;
+  private shown: View | null = null; // and in whose the land stands there, painted to the end: without a graphics card that takes seconds more
   private next: { light: NonNullable<Told['light']>; view: View } | null = null; // and what comes after the land that is being painted
   private skyKey = '';
   private sheet = 0; // which of the two skies is seen
@@ -1020,10 +1023,11 @@ export class Stage {
     const gap = t - this.last;
     this.last = t;
     if (this.lightsAt !== null && t >= this.lightsAt) { this.lightsAt = null; this.lightUp(); }
-    this.backdrop(view, places);
+    if (painter.soft && this.shown !== this.lit && t - this.litAt > Stage.WAITS) this.shown = this.lit;
+    this.backdrop((painter.soft && (this.shown ?? this.lit)) || view, places); // without a graphics card sky and figures wait for the land, or it was night over a land in daylight for three seconds (29 December 2026)
     if (!land || !this.litAt) return 0;
     const { soft } = painter;
-    const seen = soft ? this.lit! : view; // without a graphics card the light changes in one go, once it is worked out
+    const seen = soft ? this.shown ?? this.lit! : view; // without a graphics card the light changes in one go, once the land has been painted in it
     const sky = soft ? SKY[seen.hour] : this.sky(t);
     const s = t / 1000;
     const night = sky.dark > 0.6;
@@ -1323,13 +1327,14 @@ export class Stage {
     }
     const cam = (sx || sy) && !quiet ? { ...places.cam, VP: mat.mul(mat.move(sx, sy, 0), places.cam.VP) } : places.cam;
     const { L } = places;
-    const light = { torches, sky, cave: seen.caveLit ? 0.75 : 0, rim: sky.rimAmt > 0.02 ? { col: sky.rim, px: [Math.max(-1, Math.min(1, sky.sunDir[0] * 2)) * RIM * sky.rimAmt, 1.15 * RIM * sky.rimAmt] as [number, number] } : undefined };
+    const lightOf = (of: View, sky: Sky, torches: number[][]) => ({ torches, sky, cave: of.caveLit ? 0.75 : 0, rim: sky.rimAmt > 0.02 ? { col: sky.rim, px: [Math.max(-1, Math.min(1, sky.sunDir[0] * 2)) * RIM * sky.rimAmt, 1.15 * RIM * sky.rimAmt] as [number, number] } : undefined });
+    const light = lightOf(seen, sky, torches), lit = this.lit!;
     const done = painter.paint(soft
-      ? [{ items: [ground], ...light }, { ...still, ...light, marks: pools }, { ...stirs, ...light, marks }]
+      ? [{ items: [ground], ...lightOf(lit, SKY[lit.hour], lit.lamps.map((l) => [...l])) }, { ...still, ...light, marks: pools }, { ...stirs, ...light, marks }]
       : [{ items: [ground, ...still.items, ...stirs.items], ...light, blobs: [...still.blobs, ...stirs.blobs], glows: [...still.glows, ...stirs.glows], marks: [...pools, ...marks] }], cam, {
-      keep: soft ? [`${this.litAt}`, `${stands}${JSON.stringify([pools, view.eyes])}`, stirred ? `${t}` : `${ghosts}${JSON.stringify(marks)}`] : undefined,
+      keep: soft ? [`${this.litAt}`, `${seen.hour}${stands}${JSON.stringify([pools, view.eyes])}`, stirred ? `${t}` : `${ghosts}${JSON.stringify(marks)}`] : undefined,
       shadowBox: places.phone ? { c: L.at(L.cx + 6, L.floor + 8, L.z[1] + 10), r: 6.4 } : { c: L.at(L.w / 2, L.floor + 12, L.back + 22), r: 8.2 + L.out / U },
-      vol: { min: land.min, size: land.size }, volMix: this.litAt === 1 || soft ? 1 : ease(Math.min(1, (t - this.litAt) / 600)), time: quiet ? 0 : s, dpr, sunDir: sky.sunDir,
+      vol: { min: land.min, size: land.size }, volMix: this.litAt === 1 || soft ? 1 : ease(Math.min(1, (t - this.litAt) / 600)), time: quiet ? 0 : s, dpr, sunDir: soft ? SKY[lit.hour].sunDir : sky.sunDir,
       caveBox: [L.x0 / U, L.x1 / U, (L.z[2] - L.back) / U, 0], caveTop: (L.H[1] - L.floor) / U,
       hz: places.phone ? [0.42, 0, 0, (-0.42 * (L.mx + L.tile * 6 + L.lane + 1)) / U] : [0, 0, -0.62, 0.093],
     });
@@ -1343,6 +1348,7 @@ export class Stage {
     if (!done) this.busy = Math.max(this.busy, t + 60);
     else {
       this.whole = true;
+      if (this.shown !== this.lit) { this.shown = this.lit; this.busy = Math.max(this.busy, t + 60); } // the sky and all who stand there come after in the next picture
       if (this.onReady) { this.onReady(); this.onReady = null; }
       if (this.next) this.light(this.next);
     }
