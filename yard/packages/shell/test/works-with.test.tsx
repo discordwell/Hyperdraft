@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import type { GameClient } from "../src/game.ts";
-import type { CardLook, RelicLook } from "../src/kept/look.ts";
+import type { Asked, CardLook, RelicLook } from "../src/kept/look.ts";
 import { Card } from "../src/ui/card/Card.tsx";
 import { ThingOffer } from "../src/ui/Offer.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
@@ -46,6 +46,15 @@ describe("what is on offer", () => {
   it("is a card that a thing of his makes better, and only where it is offered", () => {
     expect(numbers(page(card("reward"), { relics: [SPUR] }))).toEqual(["0: Spur interacts with it."]);
     expect(["hand", "deck", "peek"].flatMap((zone) => numbers(page(card(zone), { relics: [SPUR] })))).toEqual([]);
+  });
+
+  // Asked for (the owner's side, 2026-12-28): a game's words were read wrong, "Write 6 emails" as nothing that is brought.
+  it("goes by the game's own answer where it gives one, and by nothing its words may seem to say", () => {
+    const is = (x: Asked): string => ("card" in x ? `${x.card}${x.tier}` : x.thing), pairs = ["thing hit0", "thing hit1", "hit0 clerk"];
+    const more = { worksWith: { together: (a: Asked, b: Asked) => pairs.includes(`${is(a)} ${is(b)}`), names: (a: Asked) => is(a) === "thing", beside: () => [{ relic: "clerk", name: "the Clerk", text: "" }] } };
+    expect(numbers(page(offer("Whenever you gain Block, draw a card."), { more }))).toEqual(["3: 3 of your 4 cards interact with it: Hit\u00a0×2 and Hit+."]);
+    expect(numbers(page(offer("Whenever you gain Block, draw a card."), { more, deck: [GUARD] }))).toEqual(["0: None of your 1 cards interacts with it yet."]);
+    expect(numbers(page(card("reward"), { more, relics: [SPUR] }))).toEqual(["0: The Clerk interacts with it."]);
   });
 
   it("has none in a game that says it in a way of its own", () => {
