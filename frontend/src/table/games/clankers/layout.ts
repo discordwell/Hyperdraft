@@ -471,9 +471,9 @@ export function yardOf(hall: Hall, n: number, fight: boolean, robots: readonly {
       : { x: hall.mid + (n > 5 ? (i % 2 ? 17 : -17) : 0), y: n === 1 ? (top + low) / 2 : top + ((low - top) * i) / (n - 1), w, r: 7.6 }));
   }
   if (fight) {
-    const grown = hall.s < 0.6 ? 1.3 : 1, wide = Math.min(96, 460 / Math.max(1, n)) * grown;
+    const grown = hall.s < 0.6 ? 1.3 : 1, wide = Math.min(118, 460 / Math.max(1, n)) * grown;
     const mid = besideThem(hall.mid, (n * wide) / 2, robots.filter((r) => r.top < WALL_ROW).map((r) => ({ from: r.x - r.w / 2, to: r.x + r.w / 2 })));
-    return Array.from({ length: n }, (_, i) => ({ x: mid + (i - (n - 1) / 2) * wide, y: WALL_ROW, w: 78 * grown, r: 10.5 * grown }));
+    return Array.from({ length: n }, (_, i) => ({ x: mid + (i - (n - 1) / 2) * wide, y: WALL_ROW, w: Math.max(78 * grown, wide * 0.84), r: (wide > 100 ? 12 : 10.5) * grown }));
   }
   const cols = n > 5 ? 2 : 1, rows = Math.ceil(n / cols), top = rows > 3 ? 366 : 440, low = 672;
   const w = rows > 3 ? 112 : 138;

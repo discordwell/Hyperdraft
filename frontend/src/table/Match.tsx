@@ -13,7 +13,7 @@ import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
 import { PACES, codeOf, endLesson, forget, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import { endsIn, turnIn, turnOf, type GameModule } from './module';
-import type { Step } from './types';
+import type { Step, Who } from './types';
 import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
 import { usePlay } from './here';
@@ -157,7 +157,7 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
           <Motion covered={covered} opens={opens} onDeals={setDealing} />
           <Sounds covered={covered} opens={opens} ends={ended !== 'no'} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
-          <YourTurn table={table} game={game} opens={opens} covered={covered || dealing} />
+          <TurnCalls table={table} game={game} opens={opens} covered={covered || dealing} />
           <Announce />
           <Held />
           <AskedChoice />
@@ -265,12 +265,12 @@ function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
     );
   }
   const guest = page!.guest;
-  const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
+  const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe', game);
   const quiet = !!guest?.name && !guest.here && page!.moving === guest.side && table.thinking;
   const calls = quiet && callOf(page!) !== null;
   const goesOn = own && turnOf(board!, game) === 'you'; // an answer that the table gives by itself comes: their name stood there meanwhile
   const whose = table.over || begins || guest?.name === null ? null : table.yours || table.busy || table.answers || mine || goesOn ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
-    : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
+    : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} ${mover === 'They' ? 'are' : 'is'} thinking` : mover === 'They' ? 'Their turn' : mover;
   const turn = turnIn(game, board!);
   return (
     <header className="t-strip" data-said={said || quiet || news || (whose?.length ?? 0) > SHORT ? '' : undefined} data-part={/\d/.test(turn) ? undefined : ''} data-ended={end ? '' : undefined}>
@@ -401,12 +401,29 @@ function comesDown(): number {
 }
 
 const KNOWN = 2; // so often the same words are called out in full
-/** Calls your turn, once each turn: not behind the rules or the page before, and not again when the book is closed in the middle of it. From the third
- * turn on the words are a breath: the light has gone over the table, and by then one knows what it says (critic-14, 2026-12-24). */
-function YourTurn({ table, game, opens, covered }: { table: Table; game: GameModule; opens: boolean; covered: boolean }) {
+const LANDS_S = 0.12; // the sign has come down, and is heard then
+/** Calls the turn as it goes over: theirs as soon as yours has ended, yours once it is your move, once each turn; not behind the rules or the page before, and not again when the
+ * book is closed in the middle of it. From the third on the words are a breath: the light has gone over the table, and by then one knows what it says (critic-14, 2026-12-24). */
+function TurnCalls({ table, game, opens, covered }: { table: Table; game: GameModule; opens: boolean; covered: boolean }) {
   const [call, setCall] = useState<Call | null>(null);
   const last = useRef<number | null>(null), first = useRef(opens), calls = useRef<Record<string, number>>({});
   const turn = table.board?.turn ?? 0;
+  const calledOut = (words: string, to: Who) => {
+    const known = calls.current[words] ?? 0;
+    calls.current[words] = known + 1;
+    setCall({ words, to, brief: known >= KNOWN }); // each a call of its own: the same words twice are said twice
+  };
+  // Their turn began without a sign: a thin line at the edge, and the first card was on its way (three games of three, 2026-12-29).
+  const whose = table.board && !table.over && !table.lookingBack ? turnOf(table.board, game) : null, whoseWas = useRef(whose);
+  useEffect(() => {
+    if (table.lookingBack) return;
+    const before = whoseWas.current;
+    whoseWas.current = whose;
+    if (covered || before !== 'you' || whose !== 'foe' || table.page?.watch) return;
+    const say = game.theirBanner ? game.theirBanner(table.board!) : 'Their turn';
+    if (say !== null) calledOut(say, 'foe');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [whose, table.lookingBack, covered]);
   useEffect(() => {
     if (covered || !table.yours || last.current === turn) return;
     const say = game.banner ? game.banner(table.board!) : 'Your turn';
@@ -420,10 +437,8 @@ function YourTurn({ table, game, opens, covered }: { table: Table; game: GameMod
     // What they brought last is still coming down: it is seen to lie there before you are called.
     const timer = setTimeout(() => {
       called = true;
-      const known = calls.current[say] ?? 0;
-      calls.current[say] = known + 1;
-      if (say) setCall({ words: say, brief: known >= KNOWN }); // each a call of its own: the same words twice are said twice
-      if (table.step?.n && !first.current) hear('turn'); // the first of all begins with the match
+      calledOut(say, 'you');
+      if (table.step?.n && !first.current) hear('turn', { after: say ? LANDS_S : 0 }); // the first of all begins with the match
       first.current = false;
     }, Math.max(table.rests(), Math.min(LIES_MS, table.pace * 0.3, comesDown())));
     return () => {
