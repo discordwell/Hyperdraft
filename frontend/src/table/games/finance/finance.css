@@ -712,8 +712,8 @@ button.fi-pin { cursor: pointer; }
   .fi .fi-first { width: min(150px, 57vh - 74px, calc((100vw - 34px) / var(--n) - 10px)); } .fi[data-phase=deal] .fi-controls { bottom: 14px; }
   :is(.fi-opening, .fi-kept-hand) { --tall: min(214px, 100vh - 176px); --words: 12.3px; }
 }
-/* On a phone the cards of a first hand are tall rather than small, and their words all alike and large enough to be read (his words, 29 December 2026: "It is the one quiet moment in which one
-   reads one's cards, nothing moves, and nobody can choose what to give back without knowing what it does."). */
+/* On a phone the cards of a first hand are tall rather than small, and their words all alike and large enough to be read: a hand that is being chosen may be read (decided by the
+   coordinator, 29 December 2026). */
 @media (max-width: 700px) { :is(.fi-opening, .fi-kept-hand) { --tall: min(204px, (100vh - 252px) / 3); --words: 12px; } .fi .fi-opening { padding-top: 62px; } .fi .fi-opening > div { gap: 12px; } }
 @media (max-width: 700px), (max-height: 500px) {
   :is(.fi-opening, .fi-kept-hand) .fi-card { aspect-ratio: auto; height: var(--tall); }
