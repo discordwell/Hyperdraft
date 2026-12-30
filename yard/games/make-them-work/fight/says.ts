@@ -66,7 +66,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
  * their words were too small to read, and the picture was a strip (a player by hand, 2026-12-29).
  */
 export function briefly(who: string, k: number, higher: Higher): string {
-  const { does, odd } = PEOPLE[who]!, one = numberOf(who, 0), n = one * k;
+  const { does, odd } = PEOPLE[who]!, one = numberOf(who, 0), n = one * k, /* What is the same for all who have others work stands in the note. */ whole = (): string => jobOf(who, k, 0, 0, higher).replace(PASSES, "");
   if (odd === "rises") return `Hands over ${hours(higher.row * k)}. Every morning your whole row goes up a step.`;
   if (hired(who, n, k) !== undefined) return hired(who, n, k)![1];
   switch (does) {
@@ -78,10 +78,10 @@ export function briefly(who: string, k: number, higher: Higher): string {
     case "perDay": return `${hours(n)} for every day of this fight.`;
     case "emailsPerCall": return `${hours(n)}, ${k} more for each email, and all again for each call.`;
     case "callsToEmails": return `Takes calls. ${n} emails for each, at least ${n}.`;
-    case "callsToWork": return higher.calls === "all" ? `Everybody else works again${times(k)}. Takes calls: for each, ${k > 1 ? `${k} of them work` : "one of them works"} once more.` : jobOf(who, k, 0, 0, higher);
-    case "next": return k > 1 ? `Does what whoever sits after this one does, on step ${k}.` : jobOf(who, k, 0, 0, higher);
+    case "callsToWork": return higher.calls === "all" ? `Everybody else works again${times(k)}. Takes calls: for each, ${k > 1 ? `${k} of them work` : "one of them works"} once more.` : whole();
+    case "next": return k > 1 ? `Does what whoever sits after this one does, on step ${k}.` : whole();
     case "interns": return `${k > 1 ? `${k} Interns come` : "An Intern comes"} along each time this one works.`;
-    default: return JOBS[does]?.brief({ k, n, one, side: 0, row: "your row", hand: "Hands over" }) ?? jobOf(who, k, 0, 0, higher);
+    default: return JOBS[does]?.brief({ k, n, one, side: 0, row: "your row", hand: "Hands over" }) ?? whole();
   }
 }
 

@@ -27,12 +27,12 @@ export const TUNE = {
    * How many more come up as a fight begins than may be set down for nothing: whoever starts is chosen among them, and not drawn. While they were drawn each weak one made it less likely that the best was
    * there, and a player on Hard turned everybody down eleven times running for it (30 December 2026). Among two more whoever knows the game won 70 of 100 on Hard, among one 48, and that is what Hard is to be.
    */
-  more: 1,
+  more: 2,
   /**
    * Whether the others go back into the pile as soon as he has set down whoever starts, and may come another morning. While they stayed in his hand for what they cost, one more to choose among was one more
    * who sat there on the first day: "I set down both. No reason to hold one back" (a player on Hard, 30 December 2026).
    */
-  back: false,
+  back: true,
   /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
@@ -77,6 +77,10 @@ export const seatsOf = (f: Ruled, who: string): number => (f.rules["people"] ===
 
 /** How many seats somebody takes where his people are cards. */
 export const seatsTaken = (who: string): number => PEOPLE[who]!.seats ?? TUNE.takes[PEOPLE[who]!.rung];
+/** How many of so many people start a fight, for nothing. */
+export const starters = (n: number): number => Math.min(n, Math.max(TUNE.certain, TUNE.oneOf === 0 ? 0 : Math.ceil(n / TUNE.oneOf)));
+/** What becomes of the others once so many have sat down. */
+export const CHOICE = (k: number): string => (k === 1 ? "Set down whoever starts today, for nothing. The others then go back, and may come another morning." : `Set down ${k} who start today, for nothing. The others then go back, and may come another morning.`);
 /** What is to say of them beside their job. `now`: they are one of those who came up as the fight began. */
 export const alsoSays = (who: string, now = false): string => ((n) => `${n > 1 ? ` Takes ${n} seats.` : ""}${TUNE.works > 0 && (!now || TUNE.atOnce) ? " Works as you set them down." : ""}${now ? " Costs nothing today." : TUNE.draws === 0 ? "" : TUNE.draws === 1 ? " Draw a card." : ` Draw ${TUNE.draws} cards.`}`)(seatsTaken(who));
 

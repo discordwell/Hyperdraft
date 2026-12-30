@@ -10,7 +10,7 @@ import type { FightVerb, Stands, Work } from "./cards.ts";
 import { LATE_NIGHT, NOTHING, dropOn, stays } from "./cards.ts";
 import { type Hands, JOBS } from "./jobs.ts";
 import { type Asked, questionOf } from "./survey.ts";
-import { TUNE, higherIn, joinRules, seatsOf, whoOf } from "./joins.ts";
+import { TUNE, higherIn, joinRules, seatsOf, starters, whoOf } from "./joins.ts";
 import type { Building, Does, Person } from "./people.ts";
 import { AGAIN, ALONE_HANDS, BOSS_HANDS, BUILDINGS, DUE, EMAILS, GIVES, ME, OPENS, PEOPLE, SHRUGS, bearing, isOwner, numberOf, readWho, MONEY_LASTS } from "./people.ts";
 export { DUE, OPENS } from "./people.ts";
@@ -1357,7 +1357,7 @@ export function start({ seed, group, deck, patience, most, along = [], bears = f
   // A few of his people come up for certain, whoever they are, and lie in his hand before the day's cards do.
   if (people) {
     const his = f.draw.filter((uid) => whoOf(cardOf(f, uid).id) !== null);
-    const n = Math.max(rules["certain"] ?? 0, TUNE.oneOf === 0 ? 0 : Math.ceil(his.length / TUNE.oneOf)), up = his.slice(0, n + TUNE.more);
+    const n = starters(his.length), up = his.slice(0, n + TUNE.more);
     if (TUNE.more > 0) f.gratis = Math.min(n, up.length);
     else f.free = up;
     f.draw = f.draw.filter((uid) => !up.includes(uid));
