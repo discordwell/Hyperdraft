@@ -109,7 +109,9 @@ function encounter(s: S, knows: boolean): string {
   return best === undefined || best[0] <= page.leaves.reduce((n, u) => n + worth(u), 0) ? "leave" : `choose:${best[1]}`;
 }
 
-export const whole = (player: Player<Mine>, sight: Sight, kinds: number | null, never: ReadonlySet<string> = new Set(), round: Round | null = null, how: How = {}): Player<Mine> => {
+/** Whom he likes and how many of them he takes, by the counts of table.ts: whoever asks for a player without saying how gets this one. */
+export const HOW: How = { likes: (who) => POWER[who] ?? 1, most: 8, least: 2 };
+export const whole = (player: Player<Mine>, sight: Sight, kinds: number | null, never: ReadonlySet<string> = new Set(), round: Round | null = null, how: How = HOW): Player<Mine> => {
   // The plan of the turn, and the state it goes on from: a card that draws makes it look anew.
   let plan: readonly string[] = [], hand = "";
   return (s: S) => {

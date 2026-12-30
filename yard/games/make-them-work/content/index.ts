@@ -79,7 +79,7 @@ export const book: Book<Mine> = {
     acts: 4, health: PATIENCE.hard,
     // `offer`, `price`, `rest` and `mends` are the run's. The others are the fight's own (fight/rules.ts), and what he wears may bend any of them.
     rules: { offer: 3, mends: 8, energy: 3, cards: 5, louder: 0, thicker: 0, ready: 0, early: 0, cans: 0, welcome: 0, comfy: 0, late: LATE, due: DUE, on: 2 },
-    // More than 1 is Hard: from the third act on there are more of them, and everybody up there goes up a step every morning (fight/joins.ts `hardBy`). What they hand over for a step is the same on both.
+    // More than 1 is Hard: what it adds from the third act on stands in fight/joins.ts `hard`. What they hand over for a step is the same on both.
     foeHits: { regular: 1, hard: 2 }, mend: { regular: 1, hard: 1 },
   },
   gold: { start: 30, won: { fight: [14, 20], hard: [26, 34], boss: [40, 50] } },

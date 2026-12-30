@@ -75,14 +75,16 @@ export const ACT4B_JOBS: Readonly<Record<DoesInAct4B, Job>> = {
     brief: ({ n, k }) => `${hours(n)}. ${k > 1 ? `The ${k} after this one hand` : "Whoever sits after this one hands"} over half as much again each day.`,
     signs: ({ n }) => [g("hours"), t(n), o("+"), g("after"), o("×1.5 a day")],
   },
-  // A player by hand beat both his weeks in one night, and was asked once (30 December 2026): so there is a morning between them, and the question of the morning is the fight.
+  // A player by hand beat both his weeks in one night, and was asked once (30 December 2026): so there is a morning between them, and the question of the morning is the fight. With a week a day he
+  // still cost a player on Hard nothing: "his growth never mattered, both answers won". So he asks on the first morning too, before anything stands there, and works on a day on which his week is full as on any other.
+  // On that first morning no answer is a yes, and a no from then on.
   builds: {
     hands: true, clock: true, daily: true,
     run: ({ n, k, hand }) => hand(n * k),
     dawn({ f, side, m, k, ask }) {
-      if (side === 1 && f.day > 1) ask({ by: m.id, q: "stop", k, silent: 1 });
+      if (side === 1) ask({ by: m.id, q: "stop", k, silent: f.day > 1 ? 1 : 0 });
     },
-    says: ({ n, hand }) => `${hand} ${hours(n)}. What he builds makes everything larger every morning, on both sides, if you don't stop him for a day: ${GROWS.slice(0, 5).map(factor).join(", ")}. When a week of his is full he goes home until the morning.`,
+    says: ({ n, hand }) => `${hand} ${hours(n)}. What he builds makes everything larger every morning, on both sides, if you don't stop him for a day: ${GROWS.slice(0, 5).map(factor).join(", ")}. He does a week a day: when it is full he takes nothing more until the morning, and works all the same.`,
     brief: ({ n }) => `${hours(n)}. Everything is larger every morning, on both sides.`,
     signs: ({ n }) => [g("hours"), t(n), o("+"), o("everything ×")],
     notes: (f, _m, side) => (side === 0 ? [] : [`Now everything is ${factor(larger(f))}, then ${factor(larger({ grew: (f.grew ?? 0) + 1 }))}.`]),

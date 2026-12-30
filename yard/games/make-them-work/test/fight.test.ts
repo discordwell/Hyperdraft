@@ -187,8 +187,8 @@ test("what tomorrow costs, and a turn he gives in on, is told to the end, howeve
   expect([last.end.over, sum(last)]).toEqual(["lost", sum(today)]);
 });
 
-/** The coordinator, 2026-12-30: "if nobody is left to sign, you have won is a fight one understands at once". As long as somebody is, he is back in the morning with so many hours for each of them. */
-test("The Man Who Came Back is back in the morning as long as somebody is there to sign for him, and else he is beaten", () => {
+/** The coordinator, 2026-12-30: "if nobody is left to sign, you have won is a fight one understands at once". As long as somebody is, he is back the same evening with so many hours for each of them. */
+test("The Man Who Came Back is back the same evening as long as somebody is there to sign for him, and else he is beaten", () => {
   const f = start({ seed: 1, group: "lobby", deck: [], rules: RULES, patience: 150, most: 150 }), boss = f.lift.find((m) => m.top === true)!, [group] = f.room;
   const alone = (left: typeof f.room): Fight => ({ ...f, lift: [], room: [{ ...boss, free: 1 }, ...left], aim: [boss.id, ...left.map((m) => m.id)] });
   const back = step(alone([{ ...group!, who: "assistant", many: 4, week: 900, free: 900 }]), "end").state, he = back.room.find((m) => m.top === true)!;
@@ -200,6 +200,14 @@ test("The Man Who Came Back is back in the morning as long as somebody is there 
   // Played by hand, 2026-12-30: a great night goes to everybody else first, wherever he stands, or nobody could clear the names.
   const two = alone([{ ...group!, id: 91 }, { ...group!, id: 92 }]);
   expect(step(two, "aim:92").state.aim).toEqual([92, 91, boss.id]);
+});
+
+/** 2026-12-30, found while counting: they double every morning, and each who signs works at once and fills the week of the next. On the seventh day of a last fight there was no stack left. */
+test("the evening on which a whole crowd signs can be played however long it has grown", () => {
+  const f = start({ seed: 1, group: "lobby", deck: [], rules: RULES, patience: 1e6, most: 1e6, people: true }), crowd = f.room.find((m) => m.who === "assistant")!;
+  const grown = Array.from({ length: 9 }).reduce<Fight>((x) => step(x, "end").state, { ...f, crew: [{ ...f.crew[0]!, asleep: true }], room: [crowd], lift: f.lift.filter((m) => m.top === true), aim: [crowd.id] });
+  const all: Fight = { ...grown, crew: [{ ...f.crew[0]!, asleep: false }], desk: [{ ...grown.desk[0], push: 1e6 }, grown.desk[1]] };
+  expect(() => step(all, "end")).not.toThrow();
 });
 
 /** 2026-12-30, a player on Hard: the two Departments stood side by side and had said their lines, and END TURN still showed 17 for one of them; and in his own row they had been put side by side, where nobody had chosen it. */
