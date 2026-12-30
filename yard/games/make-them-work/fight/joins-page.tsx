@@ -10,7 +10,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Props } from "../client/parts.tsx";
 import { Bar, Behind, CORNER, GoOn, PLATE, barOf, faceOf, key } from "../client/parts.tsx";
-import { ON_CHAIRS, TUNE, alsoSays, cardOfWho, seatsOf, whoOf } from "./joins.ts";
+import { ON_CHAIRS, TUNE, alsoSays, cardOfWho, seatsOf, seatsTaken, whoOf } from "./joins.ts";
 import { HERO } from "../content/who.ts";
 import type { Lay } from "./lay.ts";
 import { HIGHER_THERE, ME, PEOPLE, inSentence } from "./people.ts";
@@ -41,13 +41,15 @@ export function JoinsPage(props: Props) {
   );
 }
 /** Who of them is there, and when: the page and the wiki say the same. */
-export const COMES = `One in ${["", "", "two", "three", "four"][TUNE.oneOf]} of your people is there as a fight begins, drawn by lot, and costs nothing that day. Then one more comes up every morning, and works as you set them down.`;
+export const COMES = `One in ${["", "", "two", "three", "four"][TUNE.oneOf]} of your people is there as a fight begins, drawn by lot, and costs nothing that day. Then one more comes up every morning. Whoever you set down works at once.`;
 function Signs({ who, w, has }: { readonly who: string; readonly w: number; readonly has: number }) {
+  // Two green squares in the picture had said how many seats, and nobody read them so (a player at a desk, 2026-12-30).
+  const seats = seatsTaken(who), also = [...(seats > 1 ? [`takes ${seats} seats`] : []), ...(has > 0 ? [has === 1 ? "one on your list" : `${has} on your list`] : [])].join(", ");
   const face = faceOf(cardOfWho(who), 0), tip = useTip({ title: PEOPLE[who]!.name, line: `${jobOf(who, 1, 0, 0, HIGHER_THERE)}${alsoSays(who)}` }, { page: `e:${who}` });
   return (
     <span className="col" style={{ alignItems: "center", gap: 4 }}>
       <ActionButton actionKey={key(`join:${who}`)} control={`joins:${who}`} tip={tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}><Card face={face} w={w} h={w * 1.39} zone="reward" tips pick kindWord={false} /></ActionButton>
-      <span style={{ ...PLATE, fontSize: 14, visibility: has === 0 ? "hidden" : undefined }}>{has === 1 ? "one on your list" : `${has} on your list`}</span>
+      <span style={{ ...PLATE, fontSize: 14, visibility: also === "" ? "hidden" : undefined }}>{also}</span>
     </span>
   );
 }

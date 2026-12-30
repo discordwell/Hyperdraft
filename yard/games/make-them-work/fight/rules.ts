@@ -931,7 +931,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       for (const q of weak) goesHome(f, q, ev);
       f.crew.splice(to, 0, m);
       ev?.push({ t: "join", man: { ...m, rivals: [] }, from: "street", to });
-      if (!drawn) return;
+      if (!drawn && !TUNE.atOnce) return;
       for (let i = 0; i < TUNE.works; i++) work(f, 0, m, ev);
       if (f.over === null) deal(f, TUNE.draws, ev);
     },
