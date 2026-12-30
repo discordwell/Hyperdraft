@@ -46,23 +46,27 @@ What was changed, each counted alone first:
 - **Whoever is set down works at once,** also who costs nothing that day (`TUNE.atOnce`). Until then those of the first morning did not, and three of three players had planned their first turn on it.
 - **130 patience on Regular and 60 on Hard,** in place of 145 and 45. What a fight takes has grown by half.
 
-Counted after, his people as cards, 100 runs each (±8 to 10):
+Counted after, his people as cards (200 runs each for the two who know it, ±5 to 7; the others 60 to 100, ±10):
 
 | | Before | After |
 |---|---|---|
-| Whoever knows it wins on Regular | 91 | 83 |
-| On Hard | 48 | 56 |
+| Whoever knows it wins on Regular | 91 | 86 |
+| On Hard | 48 | 49 |
 | The same with a bare list, no card taken, on Hard | 43 | 17 |
-| A first-time player on Regular | 37 (chairs) | 44 |
-| What a fight costs, on Regular | 8 to 20 of 145 | 21 of 150; Bryce 33, the last boss 32 |
+| A first-time player on Regular | 37 (chairs) | 48 to 53 |
+| What a fight costs, on Regular | 8 to 20 of 145 | 20 of 130; Bryce 36, the last boss 34 |
 | Won on the first day, acts 3 and 4 | a quarter | none; on day 3 on average |
-| The boss never worked | half of the offices and apartments from act 2 on | 1 to 13 of 100 |
-| Whoever does most of a run's hours | 69 of 100 with the Biohacker | 51, and in 100 runs it is the Senior Partner 42 times, the Lawyer 28, the Thought Leader 16, the Biohacker 6 |
-| In his row at the end of a fight | 9 of ten seats | 4 to 7.5, of them 2 to 3 theirs, in 96 to 100 of 100 fights; somebody signs and finds no seat in 54 to 83 of 100 from act 2 on |
-| Other rows, on Hard | | days and shrugs 44, heads 41, calls 36, emails 29, anybody at random 14 |
+| The boss never worked | half of the offices and apartments from act 2 on | 1 to 12 of 100 |
+| Whoever does most of a run's hours | 69 of 100 with the Biohacker | 49, and in 200 runs it is the Senior Partner 85 times, the Lawyer 59, the Thought Leader 29, the Biohacker 12 |
+| In his row at the end of a fight | 9 of ten seats | 4 to 7.5, of them 2 to 3 theirs, in 91 to 99 of 100 fights; somebody signs and finds no seat in 46 to 83 of 100 from act 2 on |
+| Days that take 60 or more | | 5 of 10,638 on Regular |
+| Other rows, on Hard | | days and shrugs 44, heads 41, calls 36, emails 29, anybody at random 14 (with 70 patience) |
+
+What a card saves him in a fight, more than a plain line in its place (124 fights): most 1 to 4 of some 20 patience, Nepotism and Folding Chairs 7, FOMO 7, Employee of the Month 6. Cards that count emails save
+hardly anything in a list that writes none.
 
 - The test player had to learn it anew: what people and cards are worth to him (`POWER`, `POINTS`) was counted under the new rules. Whoever changes a rule counts both again, or he plays yesterday's game.
-- Not known: how somebody new does by hand.
+- Three who had never seen it played it by hand on 30 December: not afraid in act 1, afraid on some days from act 2 on, and one card or one relocation turned those days. What they stumbled over is mended.
 
 ## Whoever comes along costs patience (since 28 December)
 
