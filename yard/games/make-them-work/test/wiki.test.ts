@@ -2,6 +2,7 @@
 
 import { brotliCompressSync } from "node:zlib";
 import { describe, expect, test } from "vitest";
+import type { Rules } from "../../../packages/run/src/index.ts";
 import type { Address, Entries } from "../../../packages/wiki/src/entries.ts";
 import { allEntries, bare, entryFaults, isOpen, linksOf } from "../../../packages/wiki/src/entries.ts";
 import { find, indexOf, shownOf, tokens } from "../../../packages/wiki/src/find.ts";
@@ -18,7 +19,7 @@ import { PLAIN_RULES } from "../fight/great.ts";
 import { dayOff, starters } from "../fight/joins.ts";
 import { BUILDINGS, ME, MONEY_LASTS, PEOPLE, readWho } from "../fight/people.ts";
 import type { Ev, Fight, Man } from "../fight/rules.ts";
-import { LETTER, OPENS, TIRED, besides, start, step } from "../fight/rules.ts";
+import { HOME, LETTER, OPENS, TIRED, besides, legal, names, start, step } from "../fight/rules.ts";
 import { jobOf } from "../fight/says.ts";
 import { OFFERS } from "../fight/survey.ts";
 import { ask } from "../wiki/ask.ts";
@@ -151,8 +152,8 @@ describe("what is written by hand is as the rules have it", () => {
     expect(page("chairs")).toContain("From nine people on you choose three, and one more for every four after that");
   });
 
-  const HARD = { ...book.numbers.rules!, foeHits: 2 }, REGULAR = { ...book.numbers.rules!, foeHits: 1 };
-  const enters = (group: string, rules: typeof HARD, more: Partial<Parameters<typeof start>[0]> = {}): Fight => start({ seed: 3, group, deck: [], rules, patience: 1e6, most: 1e6, people: true, ...more });
+  const HARD = { ...book.numbers.rules!, foeHits: 2 } as Rules, REGULAR = { ...HARD, foeHits: 1 };
+  const enters = (group: string, rules: Rules, more: Partial<Parameters<typeof start>[0]> = {}): Fight => start({ seed: 3, group, deck: [], rules, patience: 1e6, most: 1e6, people: true, ...more });
   const top = (f: Fight): Man => [...f.room, ...f.lift].find((m) => m.top === true)!, rooms = Object.entries(BUILDINGS).filter(([, b]) => b.past !== true);
 
   test("everybody's week has as many hours as the wiki says, on both difficulties", () => {
@@ -205,7 +206,7 @@ describe("what is written by hand is as the rules have it", () => {
   });
 
   test("The Man Who Came Back: who signs, who comes with him, and when they work", () => {
-    const evening = (rules: typeof HARD): readonly Ev[] => {
+    const evening = (rules: Rules): readonly Ev[] => {
       const f = enters("lobby", rules), boss = top(f), one = f.crew[0]!;
       const seen: Fight = { ...f, crew: [one, { ...one, id: 70, who: "assistant", many: 3 }], room: [{ ...boss, free: 1 }], aim: [boss.id], lift: [{ ...one, id: 71, who: "lawyer", free: 9, week: 9 }], gone: [{ who: "intern", step: 1, week: 9, many: 1 }] };
       return step(seen, "end").events;
@@ -217,6 +218,11 @@ describe("what is written by hand is as the rules have it", () => {
       expect(evs.some((x) => x.t === "work" && x.side === 1 && x.id === intern!.id)).toBe(works);
       expect(evs.some((x) => x.t === "poach")).toBe(false);
     }
+  });
+  test("whoever of his own list is sent home is a name less for The Man Who Came Back, and does not come back with him", () => {
+    const f = enters("lobby", REGULAR), one = f.crew[0]!, g: Fight = { ...f, crew: [one, { ...one, id: 80, who: "lawyer", card: "p" }, { ...one, id: 81, who: "banker" }] };
+    const home = (x: Fight, id: number): Fight => step(x, legal(x).find((a) => a.kind === "seat" && a.at === id && a.to === HOME)!.key).state, [his, theirs] = [home(g, 80), home(g, 81)];
+    expect([his, theirs].map((x) => [names(g) - names(x), (x.gone ?? []).map((q) => q.who)])).toEqual([[1, []], [1, ["banker"]]]);
   });
   test("The One-Thing Man: his days, and whom his NO is for", () => {
     const f = enters("hundredzeros", REGULAR), doug = f.crew[0]!, crew = [doug, { ...doug, id: 60, who: "intern", step: 2 }, { ...doug, id: 61, who: "lawyer", step: 1 }], { events } = step({ ...f, crew }, "end");

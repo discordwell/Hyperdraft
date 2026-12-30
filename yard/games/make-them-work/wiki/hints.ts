@@ -69,8 +69,9 @@ export function hints(): OurHints {
       fund: "He begins again on each day on which one of the seven days of his week gets full. The next one has a red edge, and his note says how many hours it still takes.",
       angel: "Three energy and two cards are a lot for one day, and he wants his hours back every evening from the next one on. Take it on a day that ends the fight, or not at all.",
       father: "He is one step higher every morning, and he has two weeks. Don't spend every can on the first.",
-      // players/notes/open-range-hard.md: "I had not expected each single Assistant of mine to count as a name", and one was sent home to save a name.
-      cameback: `Every name under his letter is ${LETTER} more hours, and he is back with them the same evening. Fill the others up there first. Then look how many sit in your own row, for the first time they sign too.`,
+      // players/notes/open-range-hard.md: "I had not expected each single Assistant of mine to count as a name", and one was sent home to save a name. Whoever
+      // came from his list does not come back with him (rules.ts `remembers`).
+      cameback: `Every name under his letter is ${LETTER} more hours. On the day you let him go, send home whoever of your own list does little for you: that is a name less, and they don't come back with him. After that only those up there count, so clear the room before you fill him again.`,
       // players/notes/act4-hard.md: three of three won with one person pushed up the steps, and his NO is for that one.
       onething: "On a day he says no, let somebody else be the highest in your row, or do without that one. And hand him all you can before the day that says YOU: the less is left of his weeks, the less it costs.",
       // players/notes/careful-hard.md, and next.md: he works also on a day on which his week is full.

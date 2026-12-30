@@ -112,14 +112,14 @@ function personOf(who: string, { mark, words: used }: Marker): FoeEntry {
   return {
     id: who, name: p.name, act: actOf(who), role: boss ? "boss" : ROLES[p.rung], health: { regular, ...(hard === regular ? {} : { hard }) }, rule: says, ...held(heldOf(who)),
     ...(help === undefined ? {} : { hint: told(help) }), looks: p.at.replace(/\.$/, ""),
-    exact: [...moreOf(who), ...(hard === regular ? [] : [`${regular} hours on Regular are ${hard} on Hard.`]), having(who), where(who), ...(boss || led.length === 0 ? [] : [`The boss of ${listed(led.map((r) => GROUP_NAMES[r]!))}.`])].map(told),
+    exact: [...moreOf(who), ...(hard === regular ? [] : [`A week of ${regular} hours on Regular has ${hard} on Hard.`]), having(who), where(who), ...(boss || led.length === 0 ? [] : [`The boss of ${listed(led.map((r) => GROUP_NAMES[r]!))}.`])].map(told),
     fights: boss ? [who] : [], ...(boss ? {} : { alone: { regular: { turns: [] } } }), words: used(says),
   };
 }
 /** Whoever waits at the end of a city, with what is to say of that fight. */
 function lastFight(who: string, { mark }: Marker): FightEntry {
   const [room] = tops(who).filter((r) => BUILDINGS[r]!.rank === "boss"), b = BUILDINGS[room!]!, [city] = citiesOf(room!);
-  return { id: who, name: GROUP_NAMES[room!]!, act: b.act, kind: "boss", ...held(heldOf(who)), ...(b.city === undefined ? {} : { where: nameOfCity(city!) }), rows: [{ foe: who, regular: { turns: [] } }], lines: [b.again === undefined ? `${cap(called(topOf(room!)))} ${comesDown(room!)}.` : bossIn(room!), `These come down one after another: ${listed(guests(room!).map(called))}.`].map((l) => once(mark(l, to(who)))) };
+  return { id: who, name: GROUP_NAMES[room!]!, act: b.act, kind: "boss", ...held(heldOf(who)), ...(b.city === undefined ? {} : { where: `in ${nameOfCity(city!)}` }), rows: [{ foe: who, regular: { turns: [] } }], lines: [b.again === undefined ? `${cap(called(topOf(room!)))} ${comesDown(room!)}.` : bossIn(room!), `These come down one after another: ${listed(guests(room!).map(called))}.`].map((l) => once(mark(l, to(who)))) };
 }
 
 // ---- where it goes ---------------------------------------------------------------------------------------------------
@@ -214,24 +214,24 @@ function how({ mark }: Marker): NonNullable<Entries["how"]> {
   return {
     line: `You are ${HERO}, and you have work to give away. Six steps, and you can start.`,
     turn: [
-      seen("Hand somebody work", `Everybody in the room up there has a week with so many hours free. Drag a card onto one of them, and it takes some of those hours. Cards cost energy, and you have ${numbers().energy} every turn.`, "how/hand"),
-      seen("Fill the week", `When no hour is free any more, they sign: from now on they sit in your row and work for you. The Intern who cost you ${intern.n} patience a turn now hands ${intern.n} hours a turn to the others.`, "how/full"),
-      seen("Mind the red numbers", "The red number over somebody is the patience they cost you when the turn ends. A shrug takes some of it off. At 0 patience you have lost.", "how/costs"),
-      seen("END TURN", "Your row works from left to right, for whoever goes first up there. Press somebody, and they go first. Then the red numbers come off your patience. The button shows both sums before you press it.", "how/end"),
-      seen("Or OVERTIME", "Everybody in your row gets a can each morning. Press OVERTIME instead, and they work once more for every can they have saved. Then they sleep through the next day.", "how/night"),
-      seen("Fill the boss", "Fill the boss's week, and you win. Nobody else has to be full. Then one of those who signed can go on your list, among your cards.", "how/boss"),
+      seen("Hand somebody work", `Everybody in the room above your row has so many hours free this week. Drag a card onto one of them, and it takes some. Every turn you get ${inWords(numbers().cards)} cards, and ${numbers().energy} energy to pay for them.`, "how/hand"),
+      seen("Fill the week", `When no hour is free any more, they sign: from now on they sit in your row and work for you. The Intern who cost you ${intern.n} patience a turn now hands ${intern.n} hours a turn to the others up there.`, "how/full"),
+      seen("Mind the red numbers", `The red number over somebody is the patience they cost you when the turn ends: one for each hour they hand you. A shrug takes some of it off. At 0 patience you have lost.`, "how/costs"),
+      seen("END TURN", `Everybody in your row works once, ${HERO} too. Their hours go to the first one up there, or to whoever you press. Then the red numbers come off your patience, and the day is over. The button shows both sums.`, "how/end"),
+      seen("Or OVERTIME", `Everybody in your row gets a can each morning, a drink they can save. Press OVERTIME, and they work once more for each: an Intern with two does ${3 * intern.n} hours, not ${intern.n}. Whoever has none left sleeps through the next day.`, "how/night"),
+      seen("Fill the boss", "Fill the boss's week, and the fight is won. Nobody else has to be full. Then one of those who signed can go on your list, as a card of yours.", "how/boss"),
     ],
     hard: [
-      step("The boss starts upstairs", "Most of them come down later. Until then you see him under UPSTAIRS, on the right. You can't hand him anything there, and he costs you patience all the same.", "glyph:boss"),
+      step("The boss starts upstairs", "Most bosses come down into the room later. Until then you see him under UPSTAIRS, on the right. You can't hand him anything there, and he costs you patience all the same. Some later ones have more than one week.", "glyph:boss"),
       step("More of them come", "Every morning somebody else may come down, until there are six in the room. When nobody in it has a free hour left, the next one comes down at once.", "glyph:person"),
-      step("They do more every day", `${RIVAL} goes up a step every morning, and after the first act most bosses do. On step 2 they do twice as much. From day ${LATE} on everybody up there goes up.`, "glyph:step"),
-      step("Seats run out", `Your row has ${TUNE.seats[0]} seats in the first act, and one more in every act after it. Executives and owners take ${inWords(TUNE.takes.executive)}.`, "e:vest"),
+      step("They do more every day", `${RIVAL}, the first boss, goes up a step every morning, and after the first act most bosses do. On step 2 somebody does twice as much as on step 1. From day ${LATE} on everybody up there goes up.`, "glyph:step"),
+      step("Seats run out", `Your row has ${TUNE.seats[0]} seats in the first act, and one more in every act after it. Whoever is higher up takes ${inWords(TUNE.takes.executive)}. When no seat is free and somebody signs, somebody has to go home.`, "e:vest"),
       step("Your row can cost you", "Some bosses take somebody out of it, who then works against you again. Others cost you more for everybody who sits there.", "glyph:rival"),
-      step("A day without anybody", "After OVERTIME your row sleeps for a day. The people up there don't.", "glyph:rest"),
+      step("A day without anybody", "After OVERTIME whoever has no can left sleeps for a day, and that is nearly everybody of yours. The people up there go on as before.", "glyph:rest"),
     ],
     run: [
-      seen("Four acts", "First a small town, then two cities, and then the end of the road. The boss of each act waits in its last building.", "opens/2"),
-      seen("The calendar", `Every stop has its time of day, and you see who is there before you go. Where there are two at the same time, you choose one. At ${STOPS.unknown.name} and ${STOPS.ride.name} you meet somebody by chance, and see who it is once you are in.`, "opens/3"),
+      seen("Four acts", `First a small town, then two cities, and then the end of the road. The boss of each act waits in its last building. Before it all you choose Regular, or [[u:hard|Hard]] with less patience.`, "opens/2"),
+      seen("The calendar", `Your way through a city is a calendar. Each stop on it has its time of day, and you see who is there before you go. Where two are at the same time, you choose one. Two kinds of stops are left to chance, ${STOPS.unknown.name} and ${STOPS.ride.name}: you see who it is once you are in.`, "opens/3"),
       step("After a fight", `You are shown ${inWords(numbers().offer)} cards and can take one of them. Then one of those who signed can go on your list, and will be there in later fights.`, "c:hedge", "e:banker"),
       seen("A bed", "Lie down and get patience back. Or underline one of your cards, and it is better for good.", "place/bed"),
       seen(`${PARTNER}'s bus`, `Between two acts ${PARTNER} drives you on, and you get all your patience back. Once in every act her bus is parked outside a fight, and she fights that one beside you.`, "ride/dayshift"),

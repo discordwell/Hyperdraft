@@ -41,6 +41,8 @@ export const CSS = `
 /* In a fight two rows of people stand close, and a name between them could be either one's: each lies on whoever it is, at their knees. On a phone it would cover them, and whoever is pointed at is named. */
 .wk-root .wk-lit-foe .wk-tag { left: 50% !important; top: auto !important; bottom: 21%; transform: translateX(-50%); width: max-content; max-width: 100%; white-space: normal; text-align: center; font-size: 15px; padding: 3px 6px; letter-spacing: 0; }
 [data-form="phone"].wk-root .wk-lit-foe .wk-tag { display: none; }
+/* A name stands over a street of lit windows, and whoever read the page first could hardly make it out (2026-12-30). */
+.wk-root .wk-scene .wk-ground::after { background: linear-gradient(transparent 60%, var(--w-shade)), linear-gradient(90deg, ${INK.dark}e6, ${INK.dark}c4 45%, transparent 74%); }
 /* What somebody does up there and in his row are two lines. */
 .wk-root .wk-rule .wk-big { white-space: pre-line; }
 .wk-root .wk-rule:not(:has(.wk-door)) { grid-template-columns: minmax(0, 1fr); }

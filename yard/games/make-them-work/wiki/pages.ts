@@ -7,7 +7,7 @@ import { CITIES } from "../content/cities.ts";
 import { PATIENCE } from "../content/index.ts";
 import { RARITIES, SLOT_NAMES, STOPS } from "../content/words.ts";
 import { HERO, PARTNER, RIVAL } from "../content/who.ts";
-import { THINGS, thingOn } from "../fight/act4.ts";
+import { LETTER, THINGS, thingOn } from "../fight/act4.ts";
 import { BUILDS } from "../fight/act4b.ts";
 import { CHAIRS } from "../fight/along.ts";
 import { JOBS } from "../fight/jobs.ts";
@@ -42,12 +42,12 @@ export function rulePages(): readonly RulePage[] {
       "Some bosses have more than one week. When the first is full they begin the next one, most of them a step higher, and two new people come in with it if there is room."] },
     { id: "fight", name: "A turn", pic: "how/end", lines: [
       "You play cards for energy. Then you press END TURN: everybody in your row works once, from left to right, and then everybody up there in the room does.",
-      "Your row works for whoever goes first in the room. Press somebody else up there, and they go first. What is too much for one goes on to the next, from left to right. When nobody in the room has a free hour left, the next one comes down from upstairs at once, and your row goes on with them.",
+      "Your row hands its hours to whoever goes first in the room. That is the one at the left, until you press somebody else up there. What is too much for one goes on to the next, from left to right. When nobody in the room has a free hour left, the next one comes down from upstairs at once, and your row goes on with them.",
       "Both buttons say beforehand how many hours your row will hand over and how much patience the room will cost you. END TURN also says what the next turn will cost, or that it wins, if you play nothing in it.",
       "In the morning your hand is put away and you draw five new cards. When the pile is empty, all the cards you have used are shuffled into a new one."] },
     { id: "night", name: "When to press OVERTIME", pic: "how/night", asks: ["asleep", "why are they sleeping", "wake up", "rounds"], lines: [
       "Everybody works once, and then once more for every can they have. Whoever is out of cans is asleep at the desk, and nobody can have them work.",
-      `It goes on for as many rounds as the most cans anybody has who works in it, ${NIGHT} at most. They are counted when you press the button, so cans handed out during Overtime don't make it longer. While ${HERO} sits, his cans don't count.`,
+      `After that first time it goes on for as many rounds as the most cans anybody has who works in it, ${NIGHT} at most. They are counted when you press the button, so cans handed out during Overtime don't make it longer. While ${HERO} sits, his cans don't count.`,
       "Whoever sat down today has no can of their own yet. They work once, and no more tonight.",
       "Whoever has no can left sleeps all of the next day too, and gets no can that morning. So your row stands still while the room goes on.",
       "If the boss's week gets full on the way, the room costs you nothing: the fight is over."] },
@@ -130,10 +130,11 @@ function hisDays(): readonly string[] {
 export function moreOf(who: string): readonly string[] {
   switch (who) {
     case "onething": return hisDays();
+    // "Sign" was read as joining the row (players/notes/open-range-hard.md), so here they put a name under it.
     case "cameback": return [
-      `Everybody signs who is still up there, upstairs too, and the first time everybody in your row but ${HERO}. Where several stand on one place, each of them is a name.`,
-      "Nobody changes sides by signing it. When nobody is left to sign, you have won.",
-      "Whoever comes back with him works against you the same evening on Hard, and from the next day on on Regular."];
+      `Under his letter is the name of everybody who is still up there, upstairs too, and the first time of everybody in your row but ${HERO}. Where several stand on one place, as Assistants do, each of them is a name. A name is ${LETTER} hours on Hard too.`,
+      "Nobody changes sides by that: they stay where they are. When there is nobody left to put a name there, you have won.",
+      "Whoever signed with you in this fight and has gone home since comes back with him, against you, the first time. Nobody does who came from your own list. On Hard they work that same evening, as he does, and on Regular they begin the day after."];
     case "worried": return [
       `Every morning he asks you: "${BUILDS["stop"]!.asks}" You can say "${BUILDS["stop"]!.answers.map((a) => a.word).join('", or "')}".`,
       "If you say nothing, that is a yes on the first morning, and a no on every one after it."];
