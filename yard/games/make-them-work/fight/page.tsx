@@ -365,14 +365,14 @@ function onBody(l: Lay, r: { readonly x: number; readonly y: number; readonly w:
 
 /** What he says, over his own head. When, and how long it stands, is his own page's (client/talk.tsx). */
 function Says({ l, w, model: { obs }, f, far, hidden }: { readonly l: Lay; readonly w: number; readonly model: Model; readonly f: Fight; readonly far: number; readonly hidden: boolean }) {
-  const now = heard(f), [asks, thanks] = useState(false);
+  const now = heard(f), last = f.crew.at(-1)?.id ?? null, [thanks, setThanks] = useState<number | null>(null);
   if (obs === null || (l.phone && w < 760)) return null;
   // Who has just signed says so themselves: over Doug the words were taken for his (a player by hand, 2026-12-29).
-  const at = (i: number) => onBody(l, cellOf(l, 0, Math.max(0, i), f.crew.length), w), newest = f.crew.findLastIndex((m) => f.today.includes(m.id)), theirs = asks && newest >= 0;
-  const where = theirs ? at(newest) : l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : at(f.crew.findIndex((m) => m.who === ME));
+  const at = (i: number) => onBody(l, cellOf(l, 0, Math.max(0, i), f.crew.length), w), newest = f.crew.findIndex((m) => m.id === thanks);
+  const where = newest >= 0 ? at(newest) : l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : at(f.crew.findIndex((m) => m.who === ME));
   return (
     <div data-region="says" style={{ position: "absolute", ...where, opacity: hidden ? 0 : 1, transition: "opacity .4s", pointerEvents: "none", zIndex: 7 }}>
-      <Talk hush={hidden} key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} gear={wornOf(obs.artifacts)} now={now} phone={l.phone} asked={f.day === 1} onThanks={thanks} />
+      <Talk hush={hidden} key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} gear={wornOf(obs.artifacts)} now={now} phone={l.phone} asked={f.day === 1} onThanks={(on) => setThanks(on ? last : null)} />
     </div>
   );
 }
