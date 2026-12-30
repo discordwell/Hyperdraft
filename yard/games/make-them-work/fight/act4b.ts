@@ -116,7 +116,7 @@ export const ACT4B_BUILDINGS: Readonly<Record<string, Building>> = {
   offchart: office({ soft: true, who: [["banker", "yesman", "lawyer"], ["hustles", "consultant*2", "yesman"]], top: ["gardener", 2, 1800] }),
   longlist: office({ who: [["poster", "intern*2", "yesman"], ["growth", "lawyer*2", "banker*2"]], top: ["rulekeeper", 2, 1900] }),
   onebridge: office({ who: [["bridge", "intern", "consultant"], ["banker", "bridge", "hustles*2", "partner"]], top: ["chief", 2, 2000] }),
-  cubes: office({ who: [["poster", "intern*2", "yesman"], ["gardener", "banker*2", "lawyer*2"]], top: ["brand", 2, 2000] }),
+  cubes: office({ who: [["poster", "intern", "banker*2"], ["gardener", "yesman", "lawyer*2"]], top: ["brand", 2, 2000] }),
   roundhouse: flat({ who: [["gardener", "podcast", "intern*2"], ["yesman", "morning*2", "lawyer*2"]], top: ["rulekeeper", 2, 2200] }),
   greenhouse: flat({ who: [["gardener", "triathlon", "yesman"], ["gardener", "podcast", "recovery*2"]], top: ["night", 2, 2200] }),
   bigtree: last({ who: [["poster", "yesman", "intern*2"], ["gardener", "lawyer*2", "banker*2", "yesman"], ["rulekeeper", "chief"]], top: ["worried", 1, 1600], again: 2 }),

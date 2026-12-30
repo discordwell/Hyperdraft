@@ -14,7 +14,7 @@ import { game, withChairs } from "../content/index.ts";
 import type { Shown } from "../fight/door.ts";
 import { CARDS } from "../fight/cards.ts";
 import { TUNE, whoOf } from "../fight/joins.ts";
-import { BUILDINGS, HIGHER_THERE, HIGHER_TODAY, type Higher, PEOPLE, SHRUGS, readWho } from "../fight/people.ts";
+import { BUILDINGS, HIGHER_THERE, HIGHER_TODAY, type Higher, PEOPLE, SHRUGS, howMany, readWho } from "../fight/people.ts";
 import { type Fight, apply, clone } from "../fight/rules.ts";
 import { POWER } from "./people.ts";
 import { lot } from "./power.ts";
@@ -115,7 +115,7 @@ export function turned(rule: string): void {
       else if (what === "top") w.top = [w.top[0], w.top[1], Math.round(w.top[2] * n)];
       else if (what === "day") w.top = [w.top[0], n, w.top[2]];
       else if (what === "boss") w.top = [((r) => `${r[0]}*${r[1] + n}`)(readWho(w.top[0])), w.top[1], w.top[2]];
-      else if (what === "step") w.who = w.who.map((g) => g.map((id) => ((r) => `${r[0]}*${r[1] + n}`)(readWho(id))));
+      else if (what === "step") w.who = w.who.map((g) => g.map((id) => ((r) => `${r[0]}*${r[1] + n}${howMany(id) > 1 ? ` x${howMany(id)}` : ""}`)(readWho(id))));
       else (w as unknown as Record<string, number>)[what] = n;
     }
   }

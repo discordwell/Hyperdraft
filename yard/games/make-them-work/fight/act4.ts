@@ -182,17 +182,17 @@ export const ACT4_BUILDINGS: Readonly<Record<string, Building>> = {
   openhouse: office({ city: "openrange", soft: true, who: [["assistant x10", "banker*2", "lawyer*2"], ["working x4", "morning*2"]], top: ["night", 2, 2000] }),
   theletter: office({ city: "openrange", soft: true, who: [["working x5", "lawyer*2", "intern*2"], ["assistant x6", "hand*2"]], top: ["recruiter", 2, 1800] }),
   copyshop: office({ city: "openrange", who: [["assistant x6", "consultant", "intern*2"], ["hustles", "partner"]], top: ["copyowner", 2, 2400] }),
-  twelvedays: office({ city: "openrange", who: [["runclub*2", "assistant x8", "growth"], ["poster", "intern*2"]], top: ["brand", 2, 2400] }),
+  twelvedays: office({ city: "openrange", who: [["runclub*2", "assistant x8", "poster"], ["growth", "intern*2"]], top: ["brand", 2, 2400] }),
   // Whoever is called works: the Networkers call, and the Chief of Staff has somebody work for each call.
-  rollcall: office({ city: "openrange", who: [["consultant", "assistant x10", "intern*2"], ["working x3", "consultant*2"]], top: ["chief", 2, 2300] }),
-  everyroom: flat({ city: "openrange", who: [["assistant x14", "recovery*2", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["vest", 2, 3400] }),
+  rollcall: office({ city: "openrange", who: [["consultant", "assistant x7", "intern*2"], ["working x3", "consultant*2"]], top: ["chief", 2, 2300] }),
+  everyroom: flat({ city: "openrange", who: [["assistant x10", "recovery*2", "morning*2"], ["working x6", "lawyer*2", "poster*2"]], top: ["vest", 2, 3400] }),
   // The house of before, with its twelve founders, in this city and as an apartment.
   nightlight: flat({ city: "openrange", who: [["assistant x8", "consultant", "intern*2"], ["growth", "hustles"]], top: ["twelve", 1, 1000], first: 2 }),
   lobby: last({ city: "openrange", who: [["assistant x12", "banker*2", "intern*2"], ["working x5", "lawyer*2", "poster"], ["recruiter", "copyowner"]], top: ["cameback", 2, 1500] }),
   // Grand Total. The two Departments stand at the two ends from the first morning, with one person between them: when the second came a day later, the first had signed, and in 4 of 5 fights nobody had anything to bring together (30 December 2026).
   launchpad: office({ city: "grandtotal", soft: true, who: [["rocket", "intern*2", "banker*2"], ["morning*2", "lawyer*2"]], top: ["night", 2, 2100] }),
   weatherroom: office({ city: "grandtotal", soft: true, who: [["newsletter", "morning*2", "intern*2"], ["lawyer*2", "hand*2"]], top: ["efficiency", 2, 2200] }),
-  graveyard: office({ city: "grandtotal", who: [["lawyer*2", "newsletter", "partner"], ["rocket", "poster"]], top: ["headofno", 2, 1800] }),
+  graveyard: office({ city: "grandtotal", who: [["lawyer", "newsletter", "poster"], ["rocket", "partner"]], top: ["headofno", 2, 1800] }),
   twodoors: office({ city: "grandtotal", who: [["department", "recovery*2", "otherdept"], ["banker*2", "intern*2"]], top: ["vest", 2, 2200] }),
   // And here each call has somebody count down once more.
   powerplant: office({ city: "grandtotal", who: [["rocket", "intern*2", "morning*2"], ["consultant", "newsletter"]], top: ["chief", 2, 2200] }),

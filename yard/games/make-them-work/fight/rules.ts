@@ -12,7 +12,7 @@ import { LETTER, atTheEnds, introduces, sitsApart } from "./act4.ts";
 import { type Hands, JOBS } from "./jobs.ts";
 import { bridged, larger } from "./act4b.ts";
 import { type Asked, questionOf } from "./survey.ts";
-import { TUNE, dayOff, higherIn, joinRules, seatsOf, starters, whoOf } from "./joins.ts";
+import { TUNE, dayOff, hardBy, higherIn, joinRules, seatsOf, starters, whoOf } from "./joins.ts";
 import type { Building, Does, Person } from "./people.ts";
 import { AGAIN, ALONE_HANDS, BOSS_HANDS, BUILDINGS, DUE, EMAILS, GIVES, ME, OPENS, PEOPLE, SHRUGS, bearing, howMany, isOwner, isSeveral, numberOf, readWho, MONEY_LASTS, grown } from "./people.ts";
 export { DUE, OPENS } from "./people.ts";
@@ -1112,7 +1112,9 @@ function morning(f: Fight, ev: Log): void {
   for (const m of f.crew) if (!m.asleep) m.cans += 1 + (f.day === 1 ? (f.rules["cans"] ?? 0) : 0);
   for (const what of ["noclocks", "trophy", "receipts", "month"] as const) daily(f, what, f.stands[what], ev);
   if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") for (const q of higherIn(f).row > 0 && f.crew.includes(m) ? f.crew : [m]) up(f, q, 1, ev);
-  if (f.day > 1) for (const m of [...f.room, ...f.lift]) if (climbs(f, m)) up(f, m, 1, ev);
+  // On Hard everybody up there goes up with him, from the third act on; with one who has others work, and so stays where he is, they stay too.
+  const all = hardBy(f.rules, B.act).climbs && [...f.room, ...f.lift].some((m) => climbs(f, m));
+  if (f.day > 1) for (const m of [...f.room, ...f.lift]) if (climbs(f, m) || (all && m.top !== true)) up(f, m, 1, ev);
   for (const m of f.room.slice()) if (wentHome(m)) nextWeek(f, m, ev);
   for (const m of [...f.crew, ...f.room, ...f.lift]) if (m.before !== undefined) delete m.before;
   if (f.before !== undefined) delete f.before;
@@ -1160,7 +1162,7 @@ function morning(f: Fight, ev: Log): void {
   /** Whether somebody comes down of himself: whoever has a day of his own waits for it. */
   const waits = (): boolean => f.lift.some((p) => p.top !== true || !late);
   if (f.day > 1 && f.room.length < places(f) && waits()) arrive(f, ev);
-  const least = Math.min(B.least, B.first + f.day - 1);
+  const { more } = hardBy(f.rules, B.act), least = Math.min(B.least + more, B.first + f.day - 1 + (f.day > 1 ? more : 0));
   while (f.room.length < Math.min(least, places(f)) && waits()) arrive(f, ev);
   // A boss who is at it himself from the first day stands behind whoever is there.
   if (f.day === 1 && B.top[1] === 1) arrive(f, ev, true);

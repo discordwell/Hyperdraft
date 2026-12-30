@@ -74,7 +74,7 @@ export default defineGame<Shape>({
     keywords: {},
     terms,
     kinds: KINDS,
-    hard: `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular.`,
+    hard: `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular. From the third city on there are more of them, and everybody up there goes up a step every morning.`,
     starts: { regular: `You have ${PATIENCE.regular} patience`, hard: `You have ${PATIENCE.hard} patience` },
     // The fight's own band says how it ended (fight/page.tsx).
     over: { won: null, lost: null },

@@ -35,6 +35,12 @@ export const TUNE = {
    */
   size: [1, 1, 1.1, 1.25] as readonly number[],
   /**
+   * What Hard adds, act by act; Regular has nothing of it. `more`: so many more of them are down on the first morning, and in the room at the most. `climbs`: whether everybody up there goes up a step every morning, as whoever
+   * sits at the top does. The first two acts are easy for whoever knows them, and the danger is in the last two. A step more from the first morning on would be no such thing: a boss who has others work makes several of each, and
+   * the first evening of The Help Line took 241 from somebody with 60 patience. What grows from the second day on is seen a day before (30 December 2026).
+   */
+  hard: { more: [0, 0, 1, 1], climbs: [0, 0, 1, 1] } as { readonly more: readonly number[]; readonly climbs: readonly number[] },
+  /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
    */
@@ -73,6 +79,8 @@ export const ALL: Readonly<Record<string, Card>> = { ...CARDS, ...PERSONS };
 /** Whoever is his between two fights: on his list where his people are cards, and else on his chairs. */
 export const hisPeople = (s: { readonly deck: readonly { readonly id: string }[]; readonly own?: unknown }): readonly string[] => ((own) => (own?.people === "cards" ? s.deck.flatMap((c) => whoOf(c.id) ?? []) : (own?.along ?? [])))(s.own as Partial<Mine["own"]> | undefined);
 
+/** What Hard adds in this act (content/index.ts `foeHits` says which strength it is); a run on three chairs goes on without. */
+export const hardBy = (rules: Rules, act: number): { readonly more: number; readonly climbs: boolean } => ((on) => ({ more: on * TUNE.hard.more[act - 1]!, climbs: on * TUNE.hard.climbs[act - 1]! > 0 }))((rules["foeHits"] ?? 1) > 1 && rules["people"] !== undefined ? 1 : 0);
 /** What the fight's rules hold more in such a run. */
 export const joinRules = (rules: Rules, act: number): Rules => ({ ...rules, people: 1, seats: TUNE.seats[act - 1]!, certain: TUNE.certain });
 type Ruled = { readonly rules: Rules };
