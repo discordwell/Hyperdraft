@@ -3,7 +3,8 @@
 import { expect, test } from "vitest";
 import { die } from "../../../packages/run/src/dice.ts";
 import type { Stop } from "../../../packages/run/src/index.ts";
-import { map } from "../content/cities.ts";
+import { PLANS } from "../client/plans.ts";
+import { CITIES, map } from "../content/cities.ts";
 
 /** 30 December 2026: act 3 had got a stop more, its rooms had been given to one city each, and 42 of 100 ways through it led through the same building twice. */
 test("in no act does more than one way in twenty lead through the same building twice", () => {
@@ -19,4 +20,9 @@ test("in no act does more than one way in twenty lead through the same building 
     }
     expect(twice / ways, `act ${act}: ${twice} of ${ways}`).toBeLessThan(1 / 20);
   }
+});
+
+/** 30 December 2026, seen before anybody met it: the map of a new city threw, for the page draws the town by a plan and there was none. */
+test("every city has a plan its map is drawn by", () => {
+  expect(Object.keys(CITIES).filter((id) => PLANS[id] === undefined)).toEqual([]);
 });
