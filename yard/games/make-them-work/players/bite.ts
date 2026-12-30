@@ -100,7 +100,7 @@ export function bite(seed: number, mode: string, who: "knows" | "looks", difficu
 
 /**
  * Numbers of the fight, of people and of buildings, for one count only: `late=10,mends=4`, `recovery.n=1`, `act3.weeks=1.5` (everybody's but the boss's), `act3.top=1.2`,
- * `act3.day=1` (when he comes down), `act3.first=5`, `act3.least=6`, `act3.step=1` (so many steps more for everybody but him).
+ * `act3.day=1` (when he comes down), `act3.first=5`, `act3.least=6`, `act3.step=1` (so many steps more for everybody but him), `act3.boss=1` (and for him).
  */
 export function turned(rule: string): void {
   for (const [name, x] of rule.split(",").filter(Boolean).map((x) => x.split("=") as [string, string])) {
@@ -114,6 +114,7 @@ export function turned(rule: string): void {
       if (what === "weeks") w.weeks = w.weeks.map((k) => k * n);
       else if (what === "top") w.top = [w.top[0], w.top[1], Math.round(w.top[2] * n)];
       else if (what === "day") w.top = [w.top[0], n, w.top[2]];
+      else if (what === "boss") w.top = [((r) => `${r[0]}*${r[1] + n}`)(readWho(w.top[0])), w.top[1], w.top[2]];
       else if (what === "step") w.who = w.who.map((g) => g.map((id) => ((r) => `${r[0]}*${r[1] + n}`)(readWho(id))));
       else (w as unknown as Record<string, number>)[what] = n;
     }
