@@ -128,8 +128,8 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
     lines.push(`Works ${[...works.values()].reduce((a, b) => a + b, 0)} times: ${[...works].map(([id, n]) => (id === 0 ? (opens ? "twice as the first today" : "once by themselves") : `${n === 1 ? "once" : `${n} times`} ${id === m.id ? "more in the corner office" : `because of ${name(id)}`}`)).join(", ")}.`);
   }
   if (side === 1 && m.top !== true && !m.full && turn !== null) {
-    const x = moved(f, m.id), a = power(f), b = power(x);
-    lines.push(b.hours > a.hours ? `In your row: your turn hands over ${hoursOf(b.hours - a.hours)} more.` : b.shrug > a.shrug ? `In your row: your turn shrugs off ${b.shrug - a.shrug} more.` : "In your row: adds no hours today.");
+    const x = moved(f, m.id), a = power(f), b = power(x), hands = b.by.get(m.id) ?? 0;
+    lines.push(b.hours > a.hours ? `In your row: your turn hands over ${hoursOf(b.hours - a.hours)} more.` : b.shrug > a.shrug ? `In your row: your turn shrugs off ${b.shrug - a.shrug} more.` : /* Twelve Assistants took the Brand Coach's help from somebody else: "adds no hours" said the word, "+96 H" the chair (a player at a desk, 2026-12-30). */ hands > 0 ? `In your row: ${hoursOf(hands)}, and the others ${b.hours === a.hours ? "as many" : hoursOf(hands + a.hours - b.hours)} fewer.` : "In your row: adds no hours today.");
   }
   if (side === 1 && turn?.signs.has(m.id) === true && turn.goes.has(m.id)) lines.push(inTrial(f) ? "Signs this turn, but no seat is free: works once for you and goes home. Send one of yours home first, and this one stays." : `Signs this turn, but all ${DESKS} desks in your row are taken and no Intern is left to give one up: goes home.`);
   if (side === "up") {

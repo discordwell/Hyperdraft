@@ -96,9 +96,9 @@ function met(d: Die, act: number, city: string, stops: readonly Laid[]): { reado
     const met = (id: string): number => ways.filter((w) => w.includes(id)).length, least = (of: readonly string[]): string[] => ((few) => of.filter((id) => met(id) === few))(Math.min(...of.map(met)));
     // Two doors beside each other are never the same office while there is another one.
     const some = (s.row === 0 && s.kind === "fight" ? [other(soft), other(rest), soft] : [anew(fresh), anew(all.filter((id) => !seen.has(id))), other(fresh), other(all.filter((id) => !seen.has(id))), least(other(all)), other(rest), other(all), fresh, rest]).find((x) => x.length > 0) ?? all;
-    // Three times in four it is a building of the city's own, where both are left.
+    // Three times in four it is a building of the city's own, where both are left; in The Frontier always.
     const own = some.filter((id) => BUILDINGS[id]!.city !== undefined);
-    who.set(s.id, pick(d, own.length > 0 && own.length < some.length && pick(d, [true, true, true, false]) ? own : some));
+    who.set(s.id, pick(d, own.length > 0 && own.length < some.length && (CITIES[city]!.land !== undefined || pick(d, [true, true, true, false])) ? own : some));
   }
   return { who, twice: stops.filter((s) => s.kind === "boss").flatMap((s) => led.get(s.id)!).filter((w) => new Set(w).size < w.length).length };
 }
