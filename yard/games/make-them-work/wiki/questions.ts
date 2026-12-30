@@ -12,11 +12,11 @@ import { HERO, PARTNER } from "../content/who.ts";
 import { TUNE, inWords, starters } from "../fight/joins.ts";
 import { PEOPLE, amid } from "../fight/people.ts";
 import { LATE, MOVING, NIGHT, TOP } from "../fight/rules.ts";
-import { TAKERS } from "../fight/yours.ts";
+import { TAKERS } from "../fight/lying.ts";
 import { numbers } from "./numbers.ts";
 
 /** Whoever picks up calls. The owner, 2026-12-30: "I don't understand how calls work"; the answer has to name them and say what a call is worth. */
-const PICK_UP = Object.keys(PEOPLE).filter((id) => TAKERS.calls.includes(PEOPLE[id]!.does)).map(amid).join(", ").replace(/, ([^,]*)$/, " and $1");
+const pickUp = (): string => Object.keys(PEOPLE).filter((id) => TAKERS.calls.includes(PEOPLE[id]!.does)).map(amid).join(", ").replace(/, ([^,]*)$/, " and $1");
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
 export function questions(): readonly Ask[] {
@@ -47,7 +47,7 @@ export function questions(): readonly Ask[] {
     // "I refused the card because of it" (players/notes/open-range-hard.md).
     { id: "emails-whose", on: "t:email", q: "Do my emails help the people up there too?", a: "No. Your row and the room each have their own. Yours count for your people and your cards alone, and it is the same with calls.", also: ["who reads my emails", "do their lawyers use my emails"] },
     { id: "emails-stay", on: "t:email", q: "Do emails stay?", a: "Yours do, until the fight is over. Those the room writes are gone after each turn.", also: ["do emails disappear"] },
-    { id: "calls-taken", on: "t:call", q: "Who picks up my calls?", a: `The first one in your row who does that, and they pick up every phone: ${PICK_UP}. The ${PEOPLE["hustles"]!.name}'s ${PEOPLE["hustles"]!.n} hours are ${PEOPLE["hustles"]!.n * 4} with three phones ringing. Until somebody picks up they ring, overnight too, and if none of these sits in your row, calls are worth nothing to you.`, also: ["who takes my calls", "what are calls for", "do calls stay"] },
+    { id: "calls-taken", on: "t:call", q: "Who picks up my calls?", a: `The first one in your row who does that, and they pick up every phone: ${pickUp()}. The ${PEOPLE["hustles"]!.name}'s ${PEOPLE["hustles"]!.n} hours are ${PEOPLE["hustles"]!.n * 4} with three phones ringing. Until somebody picks up they ring, overnight too, and if none of these sits in your row, calls are worth nothing to you.`, also: ["who takes my calls", "what are calls for", "do calls stay"] },
     { id: "phones-pale", on: "t:call", q: "Why are some phones pale, and some grey?", a: "A pale one is put down this turn. A grey one has no plug in: nobody in your row picks up. And where it says tomorrow, whoever makes the calls sits further right than whoever picks up, so they come too late for today.", also: ["why is a phone grey", "what does tomorrow on the phones mean", "unplugged"] },
     // His people.
     { id: "day-off", on: "u:chairs", q: "Why is one of my people grey at the start?", a: `Whoever started the last fight has the day off, once you have ${inWords(2 * TUNE.certain)} people. On Hard, from the third act on, so has everybody else of yours who sat down in it. They can still come up on a later morning.`, also: ["who has the day off", "why can't I choose somebody"] },
