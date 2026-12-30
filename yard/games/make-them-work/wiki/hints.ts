@@ -1,5 +1,5 @@
 // What helps: ways to win, what one gets wrong at first, and a line against each boss. All of it is what players met (hands.md,
-// told.md) and what the programs in players/ have counted under the rules of 30 December 2026 (next.md, "Fights that bite"); each
+// told.md, players/notes/) and what the programs in players/ have counted under the rules of 30 December 2026 (next.md, "Fights that bite"); each
 // line says where it is from. Whoever changes a rule reads them again.
 //
 // - A line about cards that go together names two or three of them as an example, and never all: finding out is the player's.
@@ -39,6 +39,10 @@ export function hints(): OurHints {
       `You let ${HERO} work through the night. Each time costs him patience, and no shrug helps against that. Press him, and he sits down.`,
       // The round of 30 December: whoever knows the game wins more with five to eight people than with four.
       `You take nobody along after a fight. ${inWords(TUNE.certain).replace(/^./, (c) => c.toUpperCase())} of your own people start each fight for nothing, and one more comes up every morning. With six or more you can also choose who suits the room.`,
+      // players/notes/act4-hard.md: the day off is what made three of three players win in another way.
+      "You build everything round one person. Whoever started a fight has the day off in the next one. Take a second one along who can carry a fight without the first.",
+      // players/notes/act4-hard.md, 7: the Networker and the Newsletter Editor "were the two best people in the act".
+      "You pass over somebody because their note says that they add no hours today. That is said of today and of them alone. Whoever writes emails or makes calls is worth what the others in your row make of it.",
       // F59, and the lesson's fourth step.
       "You press OVERTIME every evening. Whoever has no can left sleeps all of the next day, and the room goes on without them. Save up for a few days, then do it once.",
       // F195, and the great turn on Regular, act 2: +97, +122, +132 "from the order alone".
@@ -65,10 +69,16 @@ export function hints(): OurHints {
       fund: "He begins again on each day on which one of the seven days of his week gets full. The next one has a red edge, and his note says how many hours it still takes.",
       angel: "Three energy and two cards are a lot for one day, and he wants his hours back every evening from the next one on. Take it on a day that ends the fight, or not at all.",
       father: "He is one step higher every morning, and he has two weeks. Don't spend every can on the first.",
-      cameback: `Every name under his letter is ${LETTER} more hours. The first time your own people sign it too, so look how many sit there on the day you let him go.`,
+      // players/notes/open-range-hard.md: "I had not expected each single Assistant of mine to count as a name", and one was sent home to save a name.
+      cameback: `Every name under his letter is ${LETTER} more hours, and he is back with them the same evening. Fill the others up there first. Then look how many sit in your own row, for the first time they sign too.`,
       // players/notes/act4-hard.md: three of three won with one person pushed up the steps, and his NO is for that one.
       onething: "On a day he says no, let somebody else be the highest in your row, or do without that one. And hand him all you can before the day that says YOU: the less is left of his weeks, the less it costs.",
-      worried: "Everything gets larger on your side too. Say no as long as your row does more than theirs.",
+      // players/notes/careful-hard.md, and next.md: he works also on a day on which his week is full.
+      worried: "Everything gets larger on your side too, so say no on a day on which your row does more than theirs. A full week does not send him home: he works that evening all the same, and what is too much for him goes to the others up there.",
+      // players/notes/careful-hard.md: the one fight in which somebody was afraid.
+      rulekeeper: "Each rule takes something off everything you hand over, every single time. One who hands over a lot at once loses little by it, and many who hand over a little lose nearly all. Put him to sleep, and none of his rules counts that day.",
+      // next.md: they double every morning.
+      assistant: "Every one that is left has another one in the morning. Fill more than half of them today, and there are fewer tomorrow than there were.",
       passive: `He hands you ${n("passive")} hours for everybody in your row, and ${HERO} counts. Whoever does nothing for you today can be sent home before you end the turn.`,
       philanthropist: `He takes back whoever is highest in your row, and of several the one furthest to the right. He can't take ${HERO}.`,
       admissions: `She takes whoever is highest in your row, and of several the one furthest to the right. She can't take ${HERO}.`,

@@ -66,7 +66,7 @@ const CHAIRS_ASKED: PageRules<ChairsAsk, Mine> = {
 /** What stands on the list on his fridge, line by line. */
 export { STARTER };
 
-/** How much patience he has, and nothing else differs between Hard and Regular. */
+/** How much patience he has. What else Hard adds, from the third act on, is TUNE.hard (fight/joins.ts). */
 export const PATIENCE = { hard: 60, regular: 130 } as const;
 
 /** The fight's door, with what an encounter has bent for this one fight. */

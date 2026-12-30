@@ -11,14 +11,14 @@ import { stillOf } from "../client/stills.tsx";
 import { CITIES } from "../content/cities.ts";
 import { EVENTS } from "../content/events.ts";
 import { GEAR } from "../content/gear.ts";
-import { game } from "../content/index.ts";
-import { STOPS } from "../content/words.ts";
+import { book, game } from "../content/index.ts";
+import { GROUP_NAMES, STOPS } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import { PLAIN_RULES } from "../fight/great.ts";
-import { dayOff } from "../fight/joins.ts";
+import { dayOff, starters } from "../fight/joins.ts";
 import { BUILDINGS, ME, MONEY_LASTS, PEOPLE, readWho } from "../fight/people.ts";
-import type { Fight } from "../fight/rules.ts";
-import { OPENS, TIRED, start, step } from "../fight/rules.ts";
+import type { Ev, Fight, Man } from "../fight/rules.ts";
+import { LETTER, OPENS, TIRED, besides, start, step } from "../fight/rules.ts";
 import { jobOf } from "../fight/says.ts";
 import { OFFERS } from "../fight/survey.ts";
 import { ask } from "../wiki/ask.ts";
@@ -115,7 +115,7 @@ describe("the search", () => {
 });
 
 describe("what is written by hand is as the rules have it", () => {
-  const text = (id: string): string => ((x) => (x.kind === "e" ? [x.it.rule, ...(x.it.hint === undefined ? [] : [bare(x.it.hint)])].join(" ") : x.kind === "v" ? bare(x.it.text ?? "") : ""))(at.get(id)!), answer = (id: string): string => bare(e.asks.find((a) => a.id === id)!.a);
+  const text = (id: string): string => ((x) => (x.kind === "e" ? [x.it.rule, ...(x.it.hint === undefined ? [] : [bare(x.it.hint)])].join(" ") : x.kind === "v" ? bare(x.it.text ?? "") : ""))(at.get(id)!), answer = (id: string): string => bare(e.asks.find((a) => a.id === id)!.a), page = (id: string): string => e.pages.find((p) => p.id === id)!.text.map(bare).join(" ");
 
   test("the lines on the bosses", () => {
     expect([MONEY_LASTS, OPENS]).toEqual([3, 3]);
@@ -140,10 +140,99 @@ describe("what is written by hand is as the rules have it", () => {
     expect([next.desk[0].emails, next.desk[1].emails]).toEqual([7, 0]);
     expect(answer("emails-stay")).toMatch(/^Yours do/);
   });
-  test("whoever started the last fight has the day off once one has four people, and not before", () => {
+  test("whoever started the last fight has the day off once one has four people, and not before; and nobody has where too few are left to start", () => {
     expect(dayOff(["a", "b", "c"], ["a", "b"])).toEqual([]);
     expect(dayOff(["a", "b", "c", "d"], ["a", "b"])).toEqual(["a", "b"]);
+    expect(dayOff(["a", "b", "c", "d"], ["a", "b", "c"])).toEqual([]);
     expect(answer("day-off")).toContain("once you have four people");
+  });
+  test("nine people start with three, and every four more with one more", () => {
+    expect([2, 8, 9, 12, 13, 17].map(starters)).toEqual([2, 2, 3, 3, 4, 5]);
+    expect(page("chairs")).toContain("From nine people on you choose three, and one more for every four after that");
+  });
+
+  const HARD = { ...book.numbers.rules!, foeHits: 2 }, REGULAR = { ...book.numbers.rules!, foeHits: 1 };
+  const enters = (group: string, rules: typeof HARD, more: Partial<Parameters<typeof start>[0]> = {}): Fight => start({ seed: 3, group, deck: [], rules, patience: 1e6, most: 1e6, people: true, ...more });
+  const top = (f: Fight): Man => [...f.room, ...f.lift].find((m) => m.top === true)!, rooms = Object.entries(BUILDINGS).filter(([, b]) => b.past !== true);
+
+  test("everybody's week has as many hours as the wiki says, on both difficulties", () => {
+    const wrong: string[] = [];
+    for (const [on, rules] of [["regular", REGULAR], ["hard", HARD]] as const) for (const [id] of rooms) {
+      const f = enters(id, rules), act = BUILDINGS[id]!.act;
+      for (const m of [...f.room, ...f.lift]) {
+        const it = e.foes.find((x) => x.id === m.who)!, [least, most = least] = (it.health[on] ?? it.health.regular).replaceAll(",", "").split(" to ").map(Number);
+        if (it.act === act && m.top !== true && (m.week < least! || m.week > most!)) wrong.push(`${on} ${id} ${m.who}: ${m.week}, and it says ${it.health[on]}`);
+      }
+      const said = bare(e.events.filter((v) => v.kind === "city").flatMap((v) => v.ways ?? []).find((w) => w.name === GROUP_NAMES[id])!.gives);
+      if (!said.includes(`${top(f).week.toLocaleString("en-US")}${on === "hard" && act > 2 ? " on Hard" : " hours in"}`)) wrong.push(`${on} ${id}, its boss: ${top(f).week}, and it says "${said}"`);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  test("Hard adds what its page says, and nothing in the first two acts", () => {
+    const more = rooms.map(([id, b]) => ((r, h) => ({ id, act: b.act, last: b.act === 4 && b.rank === "boss", boss: top(h).step > top(r).step || besides(h, top(h)) > besides(r, top(r)), room: h.room.length - r.room.length, week: Math.round(100 * (top(h).week / top(r).week - 1)) }))(enters(id, REGULAR), enters(id, HARD)));
+    const [early, late, last] = [more.filter((x) => x.act < 3), more.filter((x) => x.act > 2 && !x.last), more.filter((x) => x.last)];
+    expect(early.filter((x) => x.boss || x.room !== 0 || x.week !== 0)).toEqual([]);
+    expect(last.filter((x) => x.boss || x.room !== 0)).toEqual([]);
+    expect([late.filter((x) => x.boss).length > late.length / 2, late.filter((x) => x.room === 1).length > late.length / 2]).toEqual([true, true]);
+    for (const act of [3, 4]) expect(page("hard")).toContain(`${more.find((x) => x.act === act)!.week}%`);
+  });
+
+  /** A row of Doug and somebody with cans, and a boss who is never full. */
+  const night = (): Fight => {
+    const f = enters("lawn", REGULAR), [doug] = f.crew, boss = top(f), one = (id: number, who: string, cans: number): Man => ({ ...doug!, id, who, cans });
+    return { ...f, sits: true, ids: 90, crew: [doug!, one(50, "intern", 2), one(51, "lawyer", 0)], lift: [], room: [{ ...boss, free: 1e6, week: 1e6 }], aim: [boss.id] };
+  };
+  const worked = (evs: readonly Ev[], id: number): number => evs.filter((x) => x.t === "work" && x.side === 0 && x.id === id).length;
+
+  test("whoever sat down today works once in OVERTIME and sleeps the day after, and whoever sleeps gets no can", () => {
+    const f = night(), sits = step({ ...f, crew: f.crew.slice(0, 2), cards: [{ uid: "p", id: "who:lawyer", level: 0 }], hand: ["p"], free: ["p"] }, "play:p:2").state, she = sits.crew.at(-1)!;
+    expect(she.who).toBe("lawyer");
+    const { state, events } = step(sits, "ot"), of = (id: number): Man => state.crew.find((m) => m.id === id)!;
+    expect([worked(events, 50), worked(events, she.id)]).toEqual([3, 1]);
+    expect([of(50), of(she.id)].map((m) => [m.asleep, m.cans])).toEqual([[true, 0], [true, 0]]);
+    expect(step(state, "end").state.crew.filter((m) => m.id > 1).map((m) => [m.asleep, m.cans])).toEqual([[false, 1], [false, 1]]);
+  });
+  test("cans handed out during OVERTIME do not make it longer", () => {
+    const f = night(), long = (crew: readonly Man[]): number => step({ ...f, crew: [...crew] }, "ot").events.filter((x) => x.t === "round").length;
+    expect(long([...f.crew, { ...f.crew[1]!, id: 52, who: "efficiency", cans: 0 }])).toBe(long(f.crew));
+  });
+  test("when nobody in the room has a free hour left the next one comes down the same evening, and what is left over is theirs", () => {
+    const f = enters("golfhouse", REGULAR), { events } = step({ ...f, desk: [{ ...f.desk[0], push: 400 }, f.desk[1]] }, "end"), down = events.findIndex((x) => x.t === "arrive");
+    expect(down).toBeGreaterThan(0);
+    expect(events.findIndex((x) => x.t === "theirs")).toSatisfy((i: number) => i < 0 || i > down);
+    expect(events.slice(down).some((x) => x.t === "strike" && x.side === 0)).toBe(true);
+  });
+
+  test("The Man Who Came Back: who signs, who comes with him, and when they work", () => {
+    const evening = (rules: typeof HARD): readonly Ev[] => {
+      const f = enters("lobby", rules), boss = top(f), one = f.crew[0]!;
+      const seen: Fight = { ...f, crew: [one, { ...one, id: 70, who: "assistant", many: 3 }], room: [{ ...boss, free: 1 }], aim: [boss.id], lift: [{ ...one, id: 71, who: "lawyer", free: 9, week: 9 }], gone: [{ who: "intern", step: 1, week: 9, many: 1 }] };
+      return step(seen, "end").events;
+    };
+    for (const [rules, works] of [[REGULAR, false], [HARD, true]] as const) {
+      const evs = evening(rules), back = evs.find((x) => x.t === "letter")!, [intern] = (back as Extract<Ev, { t: "letter" }>).with!;
+      // Three Assistants of his and the Lawyer upstairs; not Doug.
+      expect(back).toMatchObject({ names: 4, free: 4 * LETTER });
+      expect(evs.some((x) => x.t === "work" && x.side === 1 && x.id === intern!.id)).toBe(works);
+      expect(evs.some((x) => x.t === "poach")).toBe(false);
+    }
+  });
+  test("The One-Thing Man: his days, and whom his NO is for", () => {
+    const f = enters("hundredzeros", REGULAR), doug = f.crew[0]!, crew = [doug, { ...doug, id: 60, who: "intern", step: 2 }, { ...doug, id: 61, who: "lawyer", step: 1 }], { events } = step({ ...f, crew }, "end");
+    expect(events.filter((x) => x.t === "no").map((x) => (x as { id: number }).id)).toEqual([60]);
+    expect(events.some((x) => x.t === "strike" && x.side === 0 && x.by === 61)).toBe(true);
+    const told = at.get("e:onething")!.it as { readonly exact: readonly string[] };
+    expect(told.exact.slice(0, 4).map((l) => /^Day (\d), ([A-Z]+): /.exec(bare(l))!.slice(1))).toEqual([["1", "NO"], ["2", "YOU"], ["3", "MAIL"], ["4", "AGAIN"]]);
+  });
+  test("The Worried Builder: no answer is a yes on the first morning, and a no after it", () => {
+    const f = enters("bigtree", REGULAR), next = step(f, "end").state, third = step(next, "end").state;
+    expect([f.asks?.[0]?.q, next.asks?.[0]?.q]).toEqual(["stop", "stop"]);
+    expect([f.grew ?? 0, next.grew ?? 0, third.grew ?? 0]).toEqual([0, 0, 1]);
+  });
+  test("no rule of the Rule Keeper counts while he sleeps", () => {
+    const f = enters("longlist", REGULAR), boss = { ...top(f), top: true as const }, on = (asleep: boolean): number => step({ ...f, lift: [], room: [{ ...boss, asleep, free: 1e6, week: 1e6 }], aim: [boss.id] }, "end").events.reduce((n, x) => n + (x.t === "strike" && x.side === 0 ? x.n : 0), 0);
+    expect(on(true)).toBeGreaterThan(on(false));
   });
 });
 

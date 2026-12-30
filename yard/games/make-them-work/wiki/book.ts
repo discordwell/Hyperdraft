@@ -19,7 +19,7 @@ import { GEAR } from "../content/gear.ts";
 import { book } from "../content/index.ts";
 import type { Drawn, Kind, Told, Uses } from "../content/story.ts";
 import { HERO, PARTNER, RIVAL } from "../content/who.ts";
-import { GOES, GROUP_NAMES, RARITIES, RESTS, REST_SAYS, SLOT_NAMES, STOPS, WAY, words } from "../content/words.ts";
+import { GOES, GROUP_NAMES, ONE_LINE, RARITIES, RESTS, REST_SAYS, SLOT_NAMES, STOPS, WAY, words } from "../content/words.ts";
 import { CARDS, STARTER, dropOn } from "../fight/cards.ts";
 import { PERSONS, TUNE, inWords, whoOf } from "../fight/joins.ts";
 import { noteOf } from "../fight/notes.ts";
@@ -30,7 +30,7 @@ import { hints } from "./hints.ts";
 import { numbers } from "./numbers.ts";
 import { AMONG, SIGNS, plains } from "./plain.ts";
 import type { Held } from "./pages.ts";
-import { PLACES, ROOMS, RULES, actOf, called, citiesOf, comesDown, doing, guests, having, heldAt, heldOf, inRoom, isBoss, nameOfCity, rulePages, to, topOf, tops, where } from "./pages.ts";
+import { PLACES, ROOMS, RULES, actOf, called, citiesOf, comesDown, doing, guests, having, heldAt, heldOf, inRoom, isBoss, moreOf, nameOfCity, rulePages, to, topOf, tops, where } from "./pages.ts";
 import { questions } from "./questions.ts";
 import { TITLE, terms } from "./terms.ts";
 
@@ -86,25 +86,33 @@ function thingOf(id: string, { mark, words: used }: Marker): RelicEntry {
 
 // ---- people ----------------------------------------------------------------------------------------------------------
 
-/** The hours in somebody's week in the rooms of the act they are first met in, from the least to the most: as `start` of fight/rules.ts reckons them. */
-function weeksOf(who: string): readonly [number, number] {
-  const size = (act: number): number => TUNE.size[act - 1]!, rooms = ROOMS.map((r) => BUILDINGS[r]!).filter((b) => b.act === actOf(who));
+const count = (n: number): string => n.toLocaleString("en-US");
+type Difficulty = "regular" | "hard";
+
+/** How many times as long a week of this act is as its table says, on either difficulty. */
+const sizeIn = (act: number, on: Difficulty): number => TUNE.size[act - 1]! * (on === "hard" ? TUNE.hard.size[act - 1]! : 1);
+/** The hours in somebody's week in the rooms of the act they are first met in, from the least to the most: as `start` of fight/rules.ts reckons them, and test/wiki.test.ts holds them to it. */
+function weeksOf(who: string, on: Difficulty): string {
+  const size = (act: number): number => sizeIn(act, on), rooms = ROOMS.map((r) => BUILDINGS[r]!).filter((b) => b.act === actOf(who));
   const plain = rooms.flatMap((b) => b.who.flatMap((group, i) => (group.some((x) => x.split(/[* ]/)[0] === who) ? [Math.round(PEOPLE[who]!.week * (b.weeks[i] ?? 1) * size(b.act))] : [])));
   const top = rooms.flatMap((b) => (b.top[0].split("*")[0] === who ? [Math.round(b.top[2] * size(b.act))] : [])), all = plain.length > 0 ? plain : top;
-  return [Math.min(...all), Math.max(...all)];
+  const [least, most] = [Math.min(...all), Math.max(...all)].map(count);
+  return least === most ? least! : `${least} to ${most}`;
 }
-const count = (n: number): string => n.toLocaleString("en-US");
 /** What a room is, for whoever goes in: who has to be filled there and when he comes down. */
-const bossIn = (room: string): string => ((b) => `${cap(called(topOf(room)))} ${comesDown(room)}, with ${count(Math.round(b.top[2] * TUNE.size[b.act - 1]!))} hours in ${b.again === undefined ? "the week" : `each of ${b.again === 1 ? "two" : "three"} weeks`}.`)(BUILDINGS[room]!);
+const bossIn = (room: string): string => ((b) => {
+  const [regular, hard] = (["regular", "hard"] as const).map((on) => count(Math.round(b.top[2] * sizeIn(b.act, on))));
+  return `${cap(called(topOf(room)))} ${comesDown(room)}, with ${regular} hours in ${b.again === undefined ? "the week" : `each of ${b.again === 1 ? "two" : "three"} weeks`}${hard === regular ? "" : `, and ${hard} on Hard`}.`;
+})(BUILDINGS[room]!);
 const ROLES = { white: "plain", executive: "hard", owner: "hard" } as const;
 function personOf(who: string, { mark, words: used }: Marker): FoeEntry {
   const p = PEOPLE[who]!, self = to(who), boss = isBoss(who), help = hints().helps[who], says = doing(who), told = (l: string): Marked => once(mark(l, self));
   if (who === ME) return { id: who, name: p.name, act: 1, role: "plain", health: { regular: "" }, rule: `That is you. ${says}`, exact: [told("You stand first in your row, until you relocate yourself."), told("Press yourself to sit down: then you do not work, and lose no patience by it.")], fights: [], alone: { regular: { turns: [] } }, words: used(says), asks: ["me", "hero"] };
-  const [least, most] = weeksOf(who), led = tops(who), week = least === most ? count(least) : `${count(least)} to ${count(most)}`;
+  const [regular, hard] = [weeksOf(who, "regular"), weeksOf(who, "hard")], led = tops(who);
   return {
-    id: who, name: p.name, act: actOf(who), role: boss ? "boss" : ROLES[p.rung], health: { regular: week }, rule: says, ...held(heldOf(who)),
+    id: who, name: p.name, act: actOf(who), role: boss ? "boss" : ROLES[p.rung], health: { regular, ...(hard === regular ? {} : { hard }) }, rule: says, ...held(heldOf(who)),
     ...(help === undefined ? {} : { hint: told(help) }), looks: p.at.replace(/\.$/, ""),
-    exact: [having(who), where(who), ...(boss || led.length === 0 ? [] : [`The boss of ${listed(led.map((r) => GROUP_NAMES[r]!))}.`])].map(told),
+    exact: [...moreOf(who), ...(hard === regular ? [] : [`${regular} hours on Regular are ${hard} on Hard.`]), having(who), where(who), ...(boss || led.length === 0 ? [] : [`The boss of ${listed(led.map((r) => GROUP_NAMES[r]!))}.`])].map(told),
     fights: boss ? [who] : [], ...(boss ? {} : { alone: { regular: { turns: [] } } }), words: used(says),
   };
 }
@@ -122,8 +130,8 @@ const IN_A_LINE: Readonly<Record<string, string>> = {
   founder: "His money lasts for three days, and then half of his week is free again.",
   carwash: "There are two of him and more every third day, and all of them have to be full on the same day.",
   survey: "She asks you five questions, each worse than the one before, and signs when all of them are answered.",
-  cameback: "When his week is full he is let go, everybody signs a letter, and in the morning he is back.",
-  onething: "He does one thing a day, and you see it three days ahead.",
+  cameback: "When his week is full he is let go, everybody signs a letter, and the same evening he is back.",
+  onething: "He does one thing a day, and you see what it is today and on the next two days.",
   worried: "Every morning he makes everything larger, on your side too, if you don't stop him.",
 };
 const inALine = (who: string): string => IN_A_LINE[who] ?? jobOf(who, 1, 1);
@@ -190,7 +198,7 @@ function stops({ mark }: Marker): readonly StopEntry[] {
   const more: Readonly<Record<keyof typeof STOPS, readonly string[]>> = {
     fight: [`Gives $${fight[0]} to $${fight[1]}, and one card of ${inWords(offer)}, if you want one. Now and then something to wear lies there too.`],
     hard: [`Gives $${hard[0]} to $${hard[1]}, something to wear, and one card of ${inWords(offer)} with more executives and owners among them.`, "Where no sale comes after it any more, two lines of your list get better besides."],
-    shop: [`${cap(inWords(all))} cards: ${inWords(shelf.common)} white collar for about $${card["common"]}, ${inWords(shelf.uncommon)} executive for about $${card["uncommon"]} and ${inWords(shelf.rare)} owner for about $${card["rare"]}, each ${vary}% more or less. One of them costs ${sale}% of that.`, `Crossing a line off costs $${removal.price}, and $${removal.more} more each time.`],
+    shop: [`${cap(inWords(all))} cards: ${inWords(shelf.common)} white collar for about $${card["common"]}, ${inWords(shelf.uncommon)} executive for about $${card["uncommon"]} and ${inWords(shelf.rare)} owner for about $${card["rare"]}, each ${vary}% more or less. One of them costs ${sale}% of that.`, `Crossing a line off costs $${removal.price}, and $${removal.more} more each time. ${ONE_LINE}`],
     rest: (book.rest ?? []).map((r) => `${RESTS[r.id]}: ${words.words(r.does as Uses)}${r.only === "whole" ? " Only if you have all your patience." : ""}${REST_SAYS[r.id] === undefined ? "" : ` ${REST_SAYS[r.id]}`}`),
     unknown: ["Somebody in an elevator has something to say about your list or your money. You take what they offer, or you don't."], ride: ["On a bus there are people who come along or go home, clothes, a fight, another street."],
     boss: ["Every act ends here. You see from its first day on who it is.", `After it ${PARTNER} drives you to the next city, and you get all your patience back.`],
@@ -215,7 +223,7 @@ function how({ mark }: Marker): NonNullable<Entries["how"]> {
     ],
     hard: [
       step("The boss starts upstairs", "Most of them come down later. Until then you see him under UPSTAIRS, on the right. You can't hand him anything there, and he costs you patience all the same.", "glyph:boss"),
-      step("More of them come", "Every morning somebody else may come down, until there are six in the room.", "glyph:person"),
+      step("More of them come", "Every morning somebody else may come down, until there are six in the room. When nobody in it has a free hour left, the next one comes down at once.", "glyph:person"),
       step("They do more every day", `${RIVAL} goes up a step every morning, and after the first act most bosses do. On step 2 they do twice as much. From day ${LATE} on everybody up there goes up.`, "glyph:step"),
       step("Seats run out", `Your row has ${TUNE.seats[0]} seats in the first act, and one more in every act after it. Executives and owners take ${inWords(TUNE.takes.executive)}.`, "e:vest"),
       step("Your row can cost you", "Some bosses take somebody out of it, who then works against you again. Others cost you more for everybody who sits there.", "glyph:rival"),
@@ -244,7 +252,7 @@ const SAME: Readonly<Record<string, string>> = {
 // ---- all of it -------------------------------------------------------------------------------------------------------
 
 /** Beside each mistake whoever or whatever it is about, in the order of hints.ts. */
-const ABOUT: readonly `${string}`[] = ["e:rival", "e:doug", "e:intern", "glyph:can", "e:growth", "c:duck", "e:partner", "e:lawyer", "place/bed", "place/shop"];
+const ABOUT: readonly `${string}`[] = ["e:rival", "e:doug", "e:intern", "e:night", "e:banker", "glyph:can", "e:growth", "c:duck", "e:partner", "e:lawyer", "place/bed", "place/shop"];
 
 /** The names of the pictures the build has made; left out, each story is taken to have its own. */
 type Pictures = ReadonlySet<string> | undefined;

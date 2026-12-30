@@ -4,13 +4,19 @@
 
 import type { Address } from "../../../packages/wiki/src/entries.ts";
 import { CITIES } from "../content/cities.ts";
+import { PATIENCE } from "../content/index.ts";
 import { RARITIES, SLOT_NAMES, STOPS } from "../content/words.ts";
 import { HERO, PARTNER, RIVAL } from "../content/who.ts";
+import { THINGS, thingOn } from "../fight/act4.ts";
+import { BUILDS } from "../fight/act4b.ts";
 import { CHAIRS } from "../fight/along.ts";
-import { ON_CHAIRS, PERSONS, TUNE, cardOfWho, inWords, seatsTaken } from "../fight/joins.ts";
+import { JOBS } from "../fight/jobs.ts";
+import { ON_CHAIRS, PERSONS, TUNE, cardOfWho, inWords, seatsTaken, starters } from "../fight/joins.ts";
 import { BOSS_HANDS, BUILDINGS, ME, PEOPLE, amid, bearing, isOwner, readWho, worksOf } from "../fight/people.ts";
+import type { Fight, Man } from "../fight/rules.ts";
 import { DESKS, LATE, MOVING, NIGHT, TOP } from "../fight/rules.ts";
 import { jobOf } from "../fight/says.ts";
+import { SILENT } from "../fight/survey.ts";
 
 /** `met`: it is told to nobody before this has stood in front of them. */
 export type RulePage = { readonly id: string; readonly name: string; readonly lines: readonly string[]; readonly pic?: string; readonly asks?: readonly string[]; readonly met?: string };
@@ -18,6 +24,9 @@ export type RulePage = { readonly id: string; readonly name: string; readonly li
 /** The head the rules stand under at the end of how it goes. */
 export const RULES = "The rules, one by one";
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+
+/** So many percent longer a week is on Hard, in this act. */
+const longer = (act: number): number => Math.round(100 * (TUNE.hard.size[act - 1]! - 1));
 
 export function rulePages(): readonly RulePage[] {
   const [one, two] = [TUNE.takes.white, TUNE.takes.executive].map(inWords), firstOf = TUNE.certain, more = TUNE.certain * TUNE.oneOf + 1;
@@ -30,21 +39,22 @@ export function rulePages(): readonly RulePage[] {
       "Most bosses are upstairs at first. They come down on a day you are told, or when nobody else is left up there. Only then can you hand them anything.",
       `A boss costs you patience from up there already: the red number is in his window under UPSTAIRS. One whose job only helps the others hands you some hours as well. For each step he is on it is ${BOSS_HANDS[0]} in the first act, and then ${BOSS_HANDS.slice(1, -1).join(", ")} and ${BOSS_HANDS.at(-1)}.`,
       `After the first act most bosses go up a step every morning. ${RIVAL} does so in the first.`,
-      "Some bosses have more than one week. When the first is full they begin the next one a step higher, and two new people come in with them if there is room."] },
+      "Some bosses have more than one week. When the first is full they begin the next one, most of them a step higher, and two new people come in with it if there is room."] },
     { id: "fight", name: "A turn", pic: "how/end", lines: [
       "You play cards for energy. Then you press END TURN: everybody in your row works once, from left to right, and then everybody up there in the room does.",
-      "Your row works for whoever goes first in the room. Press somebody else up there, and they go first. What is too much for one goes on to the next, from left to right.",
+      "Your row works for whoever goes first in the room. Press somebody else up there, and they go first. What is too much for one goes on to the next, from left to right. When nobody in the room has a free hour left, the next one comes down from upstairs at once, and your row goes on with them.",
       "Both buttons say beforehand how many hours your row will hand over and how much patience the room will cost you. END TURN also says what the next turn will cost, or that it wins, if you play nothing in it.",
       "In the morning your hand is put away and you draw five new cards. When the pile is empty, all the cards you have used are shuffled into a new one."] },
     { id: "night", name: "When to press OVERTIME", pic: "how/night", asks: ["asleep", "why are they sleeping", "wake up", "rounds"], lines: [
       "Everybody works once, and then once more for every can they have. Whoever is out of cans is asleep at the desk, and nobody can have them work.",
       `It goes on for as many rounds as the most cans anybody has who works in it, ${NIGHT} at most. They are counted when you press the button, so cans handed out during Overtime don't make it longer. While ${HERO} sits, his cans don't count.`,
-      "Whoever has no can left sleeps the next day too, so your row stands still while the room goes on. On the day somebody sits down they have none yet.",
+      "Whoever sat down today has no can of their own yet. They work once, and no more tonight.",
+      "Whoever has no can left sleeps all of the next day too, and gets no can that morning. So your row stands still while the room goes on.",
       "If the boss's week gets full on the way, the room costs you nothing: the fight is over."] },
     { id: "chairs", name: "Your people are cards", pic: "how/full", asks: ["day off", "who starts", "who comes along", "start of a fight", "grey", "take somebody along"], lines: [
       "After a fight one of those who signed in it can go on your list.",
-      `As a fight begins some of your people come up, and you choose ${inWords(firstOf)} who start, for nothing. From ${inWords(more)} people on you choose one more. The others go back, and may come another morning.`,
-      `Once you have ${inWords(2 * firstOf)} people, whoever started the last fight has the day off: they lie there grey and can't start this one. On Hard, from the third act on, whoever worked in it at all has.`,
+      `As a fight begins up to ${inWords(TUNE.most)} of your people come up, and you choose ${inWords(firstOf)} who start, for nothing. From ${inWords(more)} people on you choose ${inWords(starters(more))}, and one more for every ${inWords(TUNE.oneOf)} after that. The others go back, and may come another morning.`,
+      `Once you have ${inWords(2 * firstOf)} people, whoever started the last fight has the day off: they lie there grey and can't start this one. On Hard, from the third act on, so has everybody else of yours who sat down in it. If too few are left to start then, nobody has the day off.`,
       "Every morning after that one more comes up, besides your five cards. They cost energy, and work as you set them down.",
       "Whoever sits down stays until the fight is over. Underlined, somebody begins on step 2.",
       "Most owners can go on your list too."] },
@@ -63,9 +73,14 @@ export function rulePages(): readonly RulePage[] {
       "If they sign before that day, it is off. It is the same with yours: if they go home, nothing more comes of it."] },
     { id: "asked", name: "When somebody asks you something", pic: "glyph:morning", asks: ["question", "answer", "gnome", "no thanks", "refuse"], lines: [
       "Some of them ask you something in the morning. What you answer happens at once, or on the day it says. While the pointer is on an answer, every number shows what would come of it.",
-      "Where somebody small stands beside one of the answers, that is the one that counts if you give none.",
+      `Where somebody small stands beside one of the answers, or it says "${SILENT}", that is the one that counts if you give none.`,
       "What you are only offered is off if you say nothing."] },
     { id: "late", name: "If it takes long", pic: "glyph:step", asks: ["too long", "slow", "day 10"], lines: [`From day ${LATE} on everybody in the room goes up a step every morning, past step ${TOP} too, and whoever only helped the others until then hands you an hour for each step as well.`] },
+    { id: "hard", name: "What Hard adds", pic: "glyph:boss", asks: ["difficulty", "hard mode", "regular"], lines: [
+      `You have ${PATIENCE.hard} patience, and ${PATIENCE.regular} on Regular. UNDO goes less far back. In the first two acts nothing else is different.`,
+      `From the third act on everybody up there has a longer week: ${longer(3)}% more hours in that act, and ${longer(4)}% in the last.`,
+      "Most bosses begin a step higher from then on, or hand you more hours besides, and in most rooms one more of their people is there on the first morning. Only the last boss of the run has neither.",
+      "Everybody of yours who sat down in a fight has the day off in the next one, and not only those who started it."] },
     { id: "gear", name: "What you wear", pic: "r:robe", asks: ["clothes", "bag", "mirror", "equip"], lines: [
       `You can wear one thing in each of five places: ${Object.values(SLOT_NAMES).map((s) => s.toLowerCase()).join(", ").replace(/, ([^,]+)$/, " and $1")}. Each does one small thing while you wear it.`,
       "Drag it onto yourself to put it on. What you wore there goes into the bag.", "Press yourself on the map to change."] },
@@ -100,6 +115,32 @@ export function having(who: string): string {
   const rung = { white: "White collar", executive: "An executive", owner: "An owner" }[PEOPLE[who]!.rung], card = PERSONS[cardOfWho(who)], seats = seatsTaken(who), many = PEOPLE[who]!.several;
   if (card === undefined) return `${rung}. Does not go on your list.`;
   return `${rung}. On your list, as a card: costs ${card.cost} energy and takes ${["no seat", "one seat", "two seats", "three seats"][seats]}.${many === undefined ? "" : ` ${cap(inWords(many))} of them come at once, on the same seat.`}`;
+}
+
+/** What The One-Thing Man does on each of his days, as his own note says it, with nothing handed to him yet; `hits`: more than 1 is Hard (content/index.ts). */
+function hisDays(): readonly string[] {
+  const { again = 0, top: [, , table], act } = BUILDINGS["hundredzeros"]!;
+  const on = (day: number, hits: number): readonly [string, string] => {
+    const week = Math.round(table * TUNE.size[act - 1]! * (hits > 1 ? TUNE.hard.size[act - 1]! : 1)), f = { day, rules: { foeHits: hits } } as unknown as Fight;
+    return [thingOn(f).word, JOBS["onething"]!.notes!(f, { free: week, more: again, week } as Man, 1)[0]!.replace(/^Today: /, "")];
+  };
+  return [...THINGS.map((_, i) => (([word, regular], [, hard]) => `Day ${i + 1}, ${word}: ${regular}${hard === regular ? "" : ` On Hard, ${hard}`}`)(on(i + 1, 1), on(i + 1, 2))), `On day ${THINGS.length + 1} he begins with the first again.`];
+}
+/** What else holds for somebody, to the letter, where what they do does not say it. test/wiki.test.ts plays it. */
+export function moreOf(who: string): readonly string[] {
+  switch (who) {
+    case "onething": return hisDays();
+    case "cameback": return [
+      `Everybody signs who is still up there, upstairs too, and the first time everybody in your row but ${HERO}. Where several stand on one place, each of them is a name.`,
+      "Nobody changes sides by signing it. When nobody is left to sign, you have won.",
+      "Whoever comes back with him works against you the same evening on Hard, and from the next day on on Regular."];
+    case "worried": return [
+      `Every morning he asks you: "${BUILDS["stop"]!.asks}" You can say "${BUILDS["stop"]!.answers.map((a) => a.word).join('", or "')}".`,
+      "If you say nothing, that is a yes on the first morning, and a no on every one after it."];
+    // "I could not work out which two he meant" (players/notes/careful-hard.md).
+    case "yesman": return ["The two are those right before this one, and any other Yes-Man is passed over. It counts what each of them handed over the last time they worked, and whoever only writes emails or makes calls hands over nothing."];
+    default: return [];
+  }
 }
 
 // ---- where -----------------------------------------------------------------------------------------------------------

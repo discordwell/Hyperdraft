@@ -132,7 +132,8 @@ made of the parts of `client/figure/drawn/`) onto the lawns that are green now. 
 the game, `wiki/stills.ts` draws their pictures with the game's own figures, and `client/skin-wiki.tsx` gives it the colours. A new card, person or city
 is therefore in it by itself. Written by hand are the rules (`pages.ts`), the plain sentence of each word (`plain.ts`), the hints (`hints.ts`, each
 with the player or the count it comes from) and the small questions (`questions.ts`); their numbers are read from the rules, and `test/wiki.test.ts`
-plays what they claim. The same pages stand by themselves at `wiki/` beside the game (`client/wiki-page.tsx`).
+plays what they claim. The same pages stand by themselves at `wiki/` beside the game (`client/wiki-page.tsx`). What a boss does beyond his one line is in `moreOf` (`pages.ts`), read from his own
+note where he has one. Where Hard has other numbers (`TUNE.hard`), both stand there: a page of its own has no difficulty to go by.
 
 - **Held back** are the people, cities and stories of acts 2 and 3 until that act, those that stand in one place of the last act alone until one has been
   there (`heldAt`, `heldOf` in `wiki/pages.ts`), and the page on chairs, which only a run from before 30 December 2026 sees.
