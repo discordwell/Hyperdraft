@@ -183,7 +183,7 @@ export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   questions: last({ city: "austin", who: [["podcast", "consultant", "intern*2"], ["recovery*2", "growth", "hand*2", "remote"], ["brand", "chief"]], top: ["survey", 2, 4200] }),
   // Boston: everything is planned, and the boat is full.
   boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern*2"], ["intern*2", "partner", "intern*2"]], top: ["vest", 2, 1400], first: 3, least: 6 }),
-  places: office({ city: "boston", who: [["morning*2", "recovery", "hand"], ["valedictorian", "intern*2", "partner"]], top: ["kinder", 2, 1850] }),
+  places: office({ city: "boston", who: [["morning*2", "recovery", "hand"], ["valedictorian", "intern*2", "partner"]], top: ["kinder", 2, 1650] }),
   screens: office({ city: "boston", who: [["banker*2", "lawyer", "intern"], ["banker*2", "kinder", "valedictorian"]], top: ["night", 2, 1700] }),
   members: flat({ city: "boston", who: [["poster", "growth", "banker*2"], ["lawyer", "valedictorian", "intern*3"]], top: ["club", 2, 1900] }),
   market: last({ city: "boston", who: [["banker*2", "lawyer", "intern*2"], ["valedictorian", "lawyer*2", "coach", "hand*2"], ["kinder", "night"]], top: ["fund", 1, 4400] }),
