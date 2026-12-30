@@ -106,12 +106,20 @@ const POSTS = [
   "I haven't had a day off since Tuesday. It's Wednesday.", "If you're not mowing at six, who is?", "Ask me about my edges.",
 ] as const;
 /** Whoever sat at the top of an act has a post of their own. */
-const TOPS = [`Taking a step up. It is ${HERO}'s front step. I'm sweeping it.`, "Big announcement: I'm in lawns now. I don't own a single one.", "I'm stepping back to spend more time with somebody else's lawn."] as const;
+const TOPS: Readonly<Record<string, string>> = {
+  rival: `Taking a step up. It is ${HERO}'s front step. I'm sweeping it.`,
+  founder: "Big news: we're pivoting. To a lawn.",
+  carwash: "Big announcement: I'm in lawns now. I don't own a single one.",
+  retired: "I'm leaving retirement. It was too much work.",
+  angel: "I'm stepping back to spend more time with somebody else's lawn.",
+  fund: "I've put everything into grass. It grows every single day.",
+  survey: "Quick poll: how do you feel about lawns? Good, or very good?",
+};
 /** Which line is said: each act has its own of them, so that none comes twice in a run, and begins at another in every run. */
 export type Turn = { /** How often somebody has wanted to come along. */ readonly asked: number; readonly act: number; /** Which fight won in this act it is, from 0. */ readonly nth: number; /** A number of this run's. */ readonly run: number };
 const lineOf = (lines: readonly string[], { act, nth, run }: Turn): string => ((own) => own[(run + nth) % own.length]!)(lines.filter((_, i) => i % 4 === act - 1));
-/** `top`: whoever sat at the top of the act was beaten. */
-export const postOf = (at: Turn, top: boolean): string => (top ? TOPS[at.act - 1] : undefined) ?? lineOf(POSTS, at);
+/** `top`: whoever says it, where they sat at the top of the act. */
+export const postOf = (at: Turn, top: string | undefined): string => (top === undefined ? undefined : TOPS[top]) ?? lineOf(POSTS, at);
 /** What whoever sat at the top says after a won fight, where that is an owner, who does not come along: each has a reason of their own. */
 const STAYS: Readonly<Record<string, string>> = {
   rival: "Go without me. It's my turn on the mower.",
