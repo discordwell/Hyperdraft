@@ -126,8 +126,8 @@ export type Fight = {
   hand: string[]; draw: string[]; used: string[];
   /** The cards that stay, and what they do together. */
   stays: string[]; stands: Stands;
-  /** So many emails for each hour that is shrugged off until the evening is over; how often his row works tomorrow before he is up; how many have signed since the morning; and by how much the long thread of the run has grown in this fight. Each absent until there is one. */
-  answers?: number; beeps?: number; signed?: number; thread?: number;
+  /** Until the evening is over: so many emails for each hour that is shrugged off, and so many hours that get past his shrugs for each email that goes. How many have signed since the morning; and by how much the long thread of the run has grown in this fight. Each absent until there is one. */
+  answers?: number; screens?: number; signed?: number; thread?: number;
   /** While an URGENT is played: whose it is, and how many hours he has handed over by it. */
   urgent?: { by: number; hours: number };
   /** Nobody sleeps tomorrow. */
@@ -590,8 +590,10 @@ function strike(f: Fight, side: Side, n: number, by: number, ev: Log, at: Man | 
   const from = f.desk[other], held = Math.min(from.shrug, n), hit = n - held;
   if (side === 1) {
     from.shrug -= held;
-    f.patience = Math.max(0, f.patience - hit);
-    ev?.push({ t: "strike", side, by, at: 0, n, held, left: f.patience });
+    const mail = Math.min(hit, f.desk[0].emails * (f.screens ?? 0));
+    if (mail > 0) make(f, 0, "emails", -Math.ceil(mail / f.screens!), ev);
+    f.patience = Math.max(0, f.patience - hit + mail);
+    ev?.push({ t: "strike", side, by, at: 0, n: n - mail, held, left: f.patience });
     if (f.patience <= 0) givesIn(f, ev);
     if (held > 0) make(f, 0, "emails", held * (f.answers ?? 0), ev);
     if (held > 0) returns(f, held * (f.stands.returns ?? 0), ev);
@@ -1140,9 +1142,6 @@ function morning(f: Fight, ev: Log): void {
   if (f.before !== undefined) delete f.before;
   if (f.day > 1) for (const side of [0, 1] as const) for (const m of atWork(f, side)) if (f.over === null) jobNow(m)?.morning?.(handsFor(f, side, m, ev));
   if (f.day > 1) for (const m of f.crew.slice()) if (f.crew.includes(m)) hiredDoes(f, m, ev);
-  const beeps = f.beeps ?? 0;
-  delete f.beeps;
-  for (let i = beeps; i > 0 && f.over === null; i--) round(f, ev, false);
   if (isLate(f))
     for (const m of f.room) {
       m.step++;
@@ -1307,6 +1306,7 @@ function finish(f: Fight, late: boolean, ev: Log): void {
   } else if (f.later !== undefined) f.later = f.later.filter((d) => d.side === 0 || d.on === true || d.day > f.day);
   delete f.tonight;
   delete f.answers;
+  delete f.screens;
   if (f.over !== null) return;
   // Whoever slept today is awake again before anybody is put to sleep for tomorrow.
   for (const m of [...f.room, ...slept]) m.asleep = false;
@@ -1507,7 +1507,7 @@ function handsOf(f: Fight, uid: string, a: number | null, b: number | null, ev: 
       if (what === "energy") f.energy += n;
       else deal(f, Math.max(1, n), ev);
     },
-    beeps: (times) => void (f.beeps = (f.beeps ?? 0) + times),
+    screens: (hours) => void (f.screens = (f.screens ?? 0) + hours),
     friends() {
       for (let i = f.today.length; i > 0 && hasSeat(f, "intern"); i--) sit(f, man(f, "intern", 1, 1), ev, "street");
     },

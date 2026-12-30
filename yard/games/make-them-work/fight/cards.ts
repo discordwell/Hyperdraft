@@ -109,8 +109,8 @@ export type Work = {
   // What another kind has made is counted here, and pays in this one.
   /** So much energy, or so many cards, for every so many in his row. */
   perPeople(what: "energy" | "cards", every: number): void;
-  /** Tomorrow morning his row works so many times. */
-  beeps(times: number): void;
+  /** Until the evening is over an email goes for every so many hours that get past his shrugs, and no patience. */
+  screens(hours: number): void;
   /** Whoever signed today brings an Intern each. */
   friends(): void;
   /** One of his goes home, and so many others of his people come up for him, for nothing. */
@@ -188,7 +188,7 @@ export const FIGHT_VERBS = {
   each: verb<{ readonly every: 2 | 3 }, Work>({ run: (c, p) => c.stand(p.every === 3 ? "threes" : "twos", 1), words: (p) => `Whatever yours hand over is 1 hour more for each ${p.every} emails`, worth: (p) => 36 / p.every, reads: ["emails"] }),
   headcount: verb<{ readonly every: number }, Work>({ run: (c, p) => c.perPeople("energy", p.every), words: (p) => `Get 1 energy for every ${p.every} in your row`, worth: (p) => 18 / p.every, reads: ["people"] }),
   wedding: verb<{ readonly every: number }, Work>({ run: (c, p) => c.perPeople("cards", p.every), words: (p) => `Draw a card for every ${p.every} in your row, at least one`, worth: (p) => 24 / p.every, reads: ["people"] }),
-  voicemail: verb<{ readonly times: number }, Work>({ run: (c, p) => c.beeps(p.times), words: (p) => `Tomorrow, before you are up, everybody in your row works${times(p.times)}`, worth: (p) => 14 * p.times, reads: ["people"] }),
+  voicemail: verb<{ readonly hours: number }, Work>({ run: (c, p) => c.screens(p.hours), words: (p) => (p.hours === 1 ? "Today each hour they hand you costs you an email and no patience" : `Today every ${p.hours} hours they hand you cost you an email and no patience`), worth: (p) => 8 + 5 * p.hours, reads: ["emails"] }),
   friends: verb<{}, Work>({ run: (c) => c.friends(), words: () => "Everybody who signed today brings an Intern", worth: () => 12, reads: ["people"], makes: ["people"] }),
   letGo: verb<N, Work>({ ...on("mine"), run: (c, p) => c.letGo(p.n), words: (p) => `One of yours goes home. ${p.n === 1 ? "Another comes" : `${p.n} others come`} up from your list, for nothing`, worth: (p) => 12 * p.n, reads: ["people"], makes: ["people"] }),
   party: verb<N, Work>({ run: (c, p) => c.stand("party", p.n), words: (p) => `When somebody signs, whoever is highest works${times(p.n)}`, worth: () => 20, reads: ["people", "steps"] }),
@@ -320,7 +320,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
   trophy: card("rare", "rivals", 0, [{ v: "trophy", n: 1 }], { does: [{ v: "trophy", n: 2 }] }),
 
   urgent: card("common", "emails", 1, [{ v: "urgent", times: 1 }], { does: [{ v: "urgent", times: 2 }] }),
-  voicemail: card("common", "emails", 0, [{ v: "voicemail", times: 1 }], { does: [{ v: "voicemail", times: 2 }] }),
+  voicemail: card("common", "emails", 1, [{ v: "voicemail", hours: 1 }], { does: [{ v: "voicemail", hours: 2 }] }),
   unsubscribe: card("common", "emails", 0, [{ v: "unsubscribe", more: 0 }], { does: [{ v: "unsubscribe", more: 1 }] }),
   thread: card("uncommon", "emails", 0, [{ v: "thread", n: 4, more: 2 }], { does: [{ v: "thread", n: 4, more: 4 }] }),
   inboxzero: card("uncommon", "emails", 0, [{ v: "inboxZero", every: 7 }], { does: [{ v: "inboxZero", every: 4 }] }),
