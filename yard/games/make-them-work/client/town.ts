@@ -1,6 +1,6 @@
 // Which place of the town a page stands before (figure/places.ts), and how much of it is mown by now.
 
-import { DEPTHS, cityOf, hourOf } from "../content/cities.ts";
+import { cityOf, hourOf } from "../content/cities.ts";
 import { GROUPS } from "../fight/people.ts";
 import type { Turn } from "../content/words.ts";
 import type { Model } from "./engine.ts";

@@ -21,7 +21,7 @@ import { factor } from "./act4b.ts";
 import { higherIn, seatsOf } from "./joins.ts";
 import { ME, PEOPLE, amid, inSentence } from "./people.ts";
 import { affords, canSeat, pullsAt } from "./moving.ts";
-import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, tipOf, upstairsSays, whenDue } from "./note.ts";
+import { comesDown, count, doesNow, doorSays, fornobody, laterOf, letterSays, moneySays, muchDue, nextOne, nthOf, oftenOf, sets, signsAs, standsFor, standsIn, tableOf, thingsOf, tipOf, upstairsSays, whenDue } from "./board-says.ts";
 import { Fee, LIFTS, type Lifted, Seats, type Takes } from "./seat.tsx";
 import { type Turn, gain, yesterday } from "./read.ts";
 import { TOP, type Fight, type Man, type Side, bites, buildingOf, feeTo, gateOf, hasSeat, isAtIt, jobIn, laidFor, lastOut, manyOf, yoursSign } from "./rules.ts";

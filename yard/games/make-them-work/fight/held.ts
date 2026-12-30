@@ -2,9 +2,9 @@
 
 import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { words } from "../content/words.ts";
-import { stays } from "./cards.ts";
 import { ALL as CARDS, alsoSays, higherIn, seatsOf, whoOf } from "./joins.ts";
 import { amid, inSentence } from "./people.ts";
+import { SHOWS, noteOf } from "./notes.ts";
 import { showsNew } from "./read.ts";
 import { type Fight, type Man, type Missing, cardOf, costOf as costNow, foremost, forNothing, freeSeats, highest, hasSeat, idle, offerNow, reviewerOf } from "./rules.ts";
 import { jobOf } from "./says.ts";
@@ -17,12 +17,6 @@ const IDLE: Readonly<Record<Missing | "nobody", string>> = {
   emails: "You have too few emails for it.", desks: "No seat in your row is free.", rivals: "Nobody in your row outdoes anybody.", signed: "Nobody has signed today.", sleepers: "Nobody in your row sleeps.", awake: "Everybody in your row sleeps.",
   steps: "Nobody in your row is on the first step.", cans: "Nobody has cans enough for it.", row: "There are too few in your row for it.", nobody: "There is nobody it would do anything for now.",
 };
-/** What a card says besides that lies on the table from then on; and whom one can't outdo: two players had counted on a chain of three, and two of them had the same job (2026-12-30). On the card it was a line too much for a phone. */
-const ONE_ONLY = "One can only outdo one, and the new one takes the place of whoever it was until now.", STAYS = "It stays until the fight is over.", SAME_JOB = "Nobody outdoes somebody with the same job: then it is the next one before him.";
-export const noteOf = (id: string): string => [...(CARDS[id]?.does.some((u) => HIGHEST[u.v] !== undefined) ? [LEFTMOST] : []), ...(stays(id) ? [STAYS] : []), ...(id === "seating" || id === "openplan" ? [SAME_JOB] : []), ...(id === "team" ? [ONE_ONLY] : [])].join(" ");
-const LEFTMOST = "Of several on the same step it is the first from the left.";
-/** Whether it shows him something new, and so can't be taken back: with Fingerless Gloves on the last card of the hand draws one, and nothing had said so before UNDO was gone (a player on Hard, 2026-12-30). */
-export const SHOWS = "A new card is drawn then, so you can't undo it.";
 /** Why nobody can sit down now (joins.ts). */
 const noSeat = (f: Fight, who: string): string => ((n, free) => (free === 0 ? "Every seat in your row is taken." : `${inSentence(who)} takes ${n} seats, and ${free === 1 ? "one is" : `${free} are`} free.`))(seatsOf(f, who), freeSeats(f));
 /** Whether a card has two of his trade places, and not one outdo the other. */

@@ -103,6 +103,8 @@ export const OFFERS: Readonly<Record<string, Question>> = {
   lunch: { asks: ({ f, name }) => `May I take ${name(best(f))} out to lunch?`, can: (f) => best(f) !== null, answers: [{ word: ({ f, name }) => `Sure: 2 energy, and ${name(best(f))} does nothing today`, does: (h) => (h.energy(2), ((m) => m !== null && h.sleeps(m))(best(h.f))) }, NO] },
 };
 export const questionOf = (q: string): Question => QUESTIONS[q] ?? GOOD[q] ?? OFFERS[q] ?? BUILDS[q]!;
+/** What the gnome is there for, beside his answer (main, 30 December 2026, after a player "never learned whether that is advice"); and what stands beside the one that counts where nobody gives any. */
+export const ANSWERS = "Answers if you don't.", SILENT = "if you don't answer";
 const said = (w: string | ((x: Moment) => string), x: Moment): string => (typeof w === "string" ? w : w(x));
 /** What she says, and what stands on the two buttons. */
 export function askedNow(f: Fight, a: Asked, called: (who: string) => string): { readonly asks: string; readonly words: readonly [string, string] } {
@@ -110,3 +112,7 @@ export function askedNow(f: Fight, a: Asked, called: (who: string) => string): {
   return { asks: said(q.asks, x), words: [said(q.answers[0].word, x), said(q.answers[1].word, x)] };
 }
 export const whoAsks = (f: Fight, a: Asked): Man | undefined => [...f.room, ...f.lift, ...f.crew].find((m) => m.id === a.by);
+/** Of the gnome beside his answer. Main, 30 December 2026, after a player "never learned whether that is advice". */
+export const ANSWERS = "Answers if you don't.";
+/** Beside the answer that counts where no gnome stands. */
+export const SILENT = "if you don't answer";

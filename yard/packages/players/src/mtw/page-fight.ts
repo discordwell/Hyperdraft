@@ -132,5 +132,5 @@ export function triedOf(g: Mtw, f: Fight, key: string, full = false): Tried {
   if (w.over === "won") return only<Tried>({ now: some(now), wins: true });
   // With a card that has given him in there is no turn to come.
   const then: Ahead | null = w.over === null ? g.read.ahead(w) : null, of = (which: Which): Button | undefined => (then === null ? undefined : ((b) => (full || !same(b, button(g, f, sums[which], which, false)) ? b : undefined))(button(g, w, then[which], which, full)));
-  return only<Tried>({ now: some(w.over === "lost" ? [...now, "he gives in"] : now), end: of("end"), night: of("night"), draws: draws ? g.held.SHOWS : undefined });
+  return only<Tried>({ now: some(w.over === "lost" ? [...now, "he gives in"] : now), end: of("end"), night: of("night"), draws: draws ? g.notes.SHOWS : undefined });
 }
