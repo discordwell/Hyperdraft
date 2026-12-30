@@ -202,7 +202,7 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   // All five who are higher up can be met in the first act: whoever finds one early may build the whole run on them.
   phones: flat1({ who: [["consultant", "intern"], ["hustles", "intern*2", "hand"]], top: ["chief", 0, 210], first: 2 }),
   boxes: flat1({ who: [["runclub", "intern"], ["growth", "intern*2", "partner"]], top: ["vest", 0, 190] }),
-  lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern*2"], ["vest"]], top: ["rival", 1, 1050] }),
+  lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern*2"], ["vest"]], top: ["rival", 1, 900] }),
   // Act 4, New York or San Francisco.
   // These five stand all over The Frontier, and there the many and the one enormous thing are in one room; half the act was old offices without one of its people (a player at a desk, 2026-12-30).
   quiet: office4({ soft: true, who: [["assistant x5", "working x3", "banker*2"], ["lawyer*2", "hand*2"]], top: ["night", 2, 1800] }),

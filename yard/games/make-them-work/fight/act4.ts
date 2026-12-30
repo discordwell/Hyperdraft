@@ -32,9 +32,9 @@ export const atTheEnds = (group: string[]): string[] => ((two) => (two.length < 
 const refuses = (h: Hands, n: number): void => void (first(h) && h.make("shrug", n));
 /** What The One-Thing Man does, one thing a day and then from the first again, in a word, a sign and its number. The enormous hit is on the third, which one has seen since the first morning, and it is as large as
  * what is left of his weeks: a hundred that stood there for three days could not be worked on, for nobody keeps a card until then (played by hand, 30 December 2026). On the fourth it never came: whoever knows the game is
- * through with him on the third. */
+ * through with him on the third. The mail is on the second: on the first it cost 30 with the Lawyer there, before anybody could do anything about it. */
 export const THINGS = [
-  { word: "MAIL", sign: "email", n: 90 }, { word: "NO", sign: "shrug", n: 1000 }, { word: "YOU", sign: "health", n: 150 }, { word: "AGAIN", sign: "work-again", n: 3 },
+  { word: "NO", sign: "shrug", n: 1000 }, { word: "MAIL", sign: "email", n: 90 }, { word: "YOU", sign: "health", n: 300 }, { word: "AGAIN", sign: "work-again", n: 3 },
 ] as const;
 /** What he says no to as his second week begins, whatever day it is. */
 const ANEW = 1000;

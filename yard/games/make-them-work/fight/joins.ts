@@ -29,7 +29,7 @@ export const TUNE = {
    * fight. Counted on Hard with five, six, seven and eight people at the most: 22, 37, 48 and 47 of 100 won (30 December 2026).
    */
   most: 6,
-  size: [1, 1, 1, 1] as readonly number[],
+  size: [1, 1, 1.25, 1.6] as readonly number[],
   /**
    * How many come up every morning after that, besides the cards of the day; 0: they lie among his cards and are drawn like them. So it was until 30 December 2026, and then
    * no other card was worth taking, for each kept his people in the pile: with good cards he won 80 of 100, with none 70, and now 62 and 27.
