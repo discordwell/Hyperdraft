@@ -115,7 +115,7 @@ const office = of("fight", [2.8, 4.2]), flat = of("hard", [3, 4.6]), last = of("
 /** Which city a room stands in is the painter's (30 December 2026); four stand in all of them. */
 export const ACT2_BUILDINGS: Readonly<Record<string, Building>> = {
   lawoffice: office({ soft: true, who: [["banker", "lawyer", "interim"], ["middleman", "lawyer"]], top: ["night", 0, 440] }),
-  garage: office({ who: [["runclub", "intern", "growth"], ["interim", "intern*2"]], top: ["vest", 0, 480] }),
+  garage: office({ who: [["runclub", "intern", "growth"], ["interim", "intern*2"]], top: ["vest", 0, 530] }),
   farewell: office({ who: [["poster", "intern", "middleman"], ["interim", "covers"]], top: ["efficiency", 0, 540] }),
   penthouse: flat({ who: [["consultant", "intern*2", "morning"], ["hustles", "interim", "poster"]], top: ["chief", 2, 1150] }),
   // Raleigh.

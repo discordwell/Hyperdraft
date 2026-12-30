@@ -1,4 +1,4 @@
-// Act 3: Austin, Boston and Washington, who lives there, what they do and where they are. people.ts and jobs.ts take it in. What it asks: now, or more tomorrow?
+// Act 3: Austin, Boston, Washington and New York, who lives there, what they do and where they are. people.ts and jobs.ts take it in. What it asks: now, or more tomorrow?
 // Whatever is due later stands on whoever it comes from, with its day and its number (rules.ts `later`), and is in what END TURN shows for that day.
 // Only types are imported from the other files of the fight: people.ts takes this one in while it loads itself.
 
@@ -184,7 +184,7 @@ export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   heights: flat({ city: "austin", who: [["banker*2", "consultant", "remote*2"], ["hand*2", "morning*2", "lawyer*2", "hustles"]], top: ["passive", 1, 1920] }),
   questions: last({ city: "austin", who: [["podcast", "consultant", "intern*2"], ["recovery*2", "growth", "hand*2", "remote"], ["brand", "chief"]], top: ["survey", 2, 4200] }),
   // Boston: everything is planned, and the boat is full.
-  boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern*2"], ["intern*2", "partner", "intern*2"]], top: ["vest", 2, 1400], first: 3, least: 6 }),
+  boathouse: office({ city: "boston", soft: true, who: [["coach", "runclub", "intern*2"], ["intern", "morning", "intern*2"]], top: ["vest", 2, 1540], first: 3, least: 6 }),
   places: office({ city: "boston", who: [["morning*2", "recovery", "hand"], ["valedictorian", "intern*2", "partner"]], top: ["kinder", 2, 1900] }),
   screens: office({ city: "boston", who: [["banker*2", "lawyer", "intern"], ["banker*2", "kinder", "valedictorian"]], top: ["night", 2, 2200] }),
   lecture: office({ city: "boston", who: [["hand", "consultant", "intern"], ["review", "valedictorian", "hand"]], top: ["dean", 2, 1300] }),
@@ -198,9 +198,16 @@ export const ACT3_BUILDINGS: Readonly<Record<string, Building>> = {
   redphone: office({ city: "washington", who: [["consultant", "hustles", "hustles"], ["press", "partner", "hustles*2"]], top: ["efficiency", 2, 1900] }),
   embassy: flat({ city: "washington", who: [["poster", "growth", "banker*2"], ["lobbyist", "partner", "press*2"]], top: ["philanthropist", 3, 1320] }),
   breakfast: last({ city: "washington", who: [["banker*2", "morning", "lawyer*2"], ["press*2", "lawyer*2", "recovery*2", "hand*2"], ["lobbyist", "night"]], top: ["angel", 1, 7000] }),
-  // Any of the three: with one more of each city's own, these are as many as it takes that hardly one way in a thousand passes one building twice.
+  // New York, until 30 December 2026 one of the two cities of act 4. Its rooms there keep their names for the runs that stand in them; `like`: whose painting this is.
+  scaffold: office({ like: "tower", city: "newyork", soft: true, who: [["consultant", "intern*2", "intern"], ["hustles", "consultant*2", "growth"]], top: ["chief", 2, 1700] }),
+  waitinglist: office({ like: "waiting", city: "newyork", who: [["morning", "recovery", "hand"], ["triathlon", "morning*2", "intern*3"]], top: ["efficiency", 2, 2000] }),
+  overnight: office({ like: "plsfix", city: "newyork", who: [["banker", "hand", "consultant"], ["lawyer", "banker*2", "intern*2"]], top: ["mail", 2, 1700] }),
+  interview: office({ like: "smalltable", city: "newyork", who: [["morning", "poster", "intern"], ["recovery", "morning*2", "intern*2"]], top: ["admissions", 2, 1250] }),
+  roofgarden: flat({ like: "garden", city: "newyork", who: [["poster", "growth", "runclub"], ["vest", "intern*2", "partner"]], top: ["philanthropist", 3, 1250] }),
+  fatherslawn: last({ like: "rooflawn", city: "newyork", who: [["banker*2", "lawyer", "intern*2"], ["lawyer*2", "banker*2", "partner", "poster"], ["vest", "night"]], top: ["father", 2, 3400], again: 1 }),
+  // Any of the four: with four of each city's own, these are as many as it takes that hardly one way in a thousand passes one building twice.
+  finishline: office({ like: "gala", who: [["runclub*2", "poster", "growth"], ["poster", "intern*3", "partner"]], top: ["philanthropist", 3, 1300] }),
   stairs: office({ who: [["growth", "morning", "intern*2"], ["growth", "triathlon", "intern*3"]], top: ["brand", 2, 1700] }),
-  roundtable: office({ who: [["partner", "poster", "banker"], ["partner", "lawyer*2", "consultant*2"]], top: ["vest", 2, 1700] }),
-  showflat: flat({ who: [["consultant", "morning", "intern*2"], ["consultant*2", "recovery*2", "hustles*2"]], top: ["chief", 2, 1900] }),
-  gym: flat({ who: [["runclub*2", "growth", "intern*2"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 1920] }),
+  wineladder: flat({ like: "winewall", who: [["lawyer", "hand*2", "banker*2"], ["partner", "lawyer*2", "intern*3"]], top: ["night", 2, 1900] }),
+  gym: flat({ who: [["runclub*2", "growth", "intern*2"], ["partner", "morning*2", "intern*3"]], top: ["vest", 2, 2110] }),
 };

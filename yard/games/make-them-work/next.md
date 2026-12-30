@@ -34,34 +34,66 @@ What was changed, each counted alone first:
 - **A night is as long as the most cans on one desk when it begins** (`finish`). It took away every win on the first day: they were a quarter of all in acts 3 and 4, 99 of 100 of them with the Chief
   Efficiency Officer. He is as good as before beside two others, for after his nights nobody sleeps.
 - **Rooms from act 2 on** begin with three people, not four, and the weeks of the others are a fifth to a half longer (`office2` to `last4`), the bosses' a fifth. A room of act 4 had been no larger than one of act 3.
-- **A Brand Coach and a Chief of Staff who are the boss stay on their step** (`CLOCKS`), for what they do makes the whole room more: going up every morning too, a single day of theirs took 80 to 107, three times
+- **A Brand Coach, a Chief of Staff and a Team Lead who are the boss stay on their step** (`CLOCKS`), for what they do makes the whole room more: going up every morning too, a single day of theirs took 80 to 107, three times
   the day before. And **END TURN says what tomorrow evening costs** if he plays nothing until then (`tomorrow` in `fight/read.ts`): the number is seen a day before.
+- **No first evening asks for nearly everything.** It is the one number nobody can see a day before. At the worst of 60 shuffles it is 41 now (The Tower), and it had been 79 (The Summit, where a player on Hard
+  stood before two red buttons on the first morning).
+- **Nobody is pulled along by what they set off themselves, and whoever joins in with FOMO does so once a round** (`work`, `once`). A player who had never seen the game won the whole of Hard at the first try with four
+  people: somebody who hands hours over, somebody who has them work again, Healthy Competition between the two, and FOMO. How often the first one works in a day, by a count of every job:
+
+  | An Intern beside | alone | linked | all linked, and FOMO |
+  |---|---|---|---|
+  | a Partner on step 2 | 3 | 9, now 5 | 33, now 5 |
+  | a Banker and a Team Lead on step 2 | 5 | 25, now 9 | 381, now 13 |
+  | a Partner and a Team Lead, both on step 2 | 15 | 45, now 25 | 2,093, now 51 |
+
+  Healthy Competition made better costs 1 as before and draws a card; it had cost nothing.
 - **27 cards that saved no more than a plain line do half as much again or more** (`players/cards.ts` counts what a card saves), and what a rare does every morning it does at once too. That was the half of the
   rares: whatever pays from tomorrow on is late in a fight of three days.
 - **His row has 6, 7, 8 and 9 seats** in the four acts, not ten, and his people and theirs share them (`TUNE.seats` in `fight/joins.ts`), after the owner's "maybe we can only take some of their people to our
   side, even for the fight". The empty ones stand in his row. Whoever signs and finds none works once and goes home; anybody of his can be sent home for nothing.
-- **A third of his people is there at the start,** and one more comes up every morning besides the five cards. While they lay in the pile each other card kept them there, and a run without a card was as good as any.
+- **Whoever starts is chosen.** One in four of his people, rounded up, is set down for nothing as a fight begins, and one more than that comes up for him to choose among (`TUNE.oneOf`, `TUNE.more`); one more comes up
+  every morning besides the five cards. While they lay in the pile each other card kept them there, and a run without a card was as good as any. While they were drawn by lot, one in three, each weak one made it less
+  likely that the best was there: a player on Hard turned everybody down eleven times running. Counted on Hard, 60 runs each with 60 patience (±13), eight people on the list and four at the most:
+
+  | | eight | four |
+  |---|---|---|
+  | One in three, by lot | 45 | 10 |
+  | One in three, among two more | 82 | 62 |
+  | One in three, among one more | 62 | |
+  | One in four, among two more | 62 | |
+  | One in four, among one more | 40 | |
+  | One in five, among two more | 57 | |
+
+  With acts 2 and 3 built out and the links curbed (above), one in four: among two more 70 of 100 on Hard with eight people and 48 with four, 95 on Regular; among one more 48 on Hard, and so it is. A Senior Partner of 3 hours
+  in place of 4 left it at 67, weeks longer by an eighth at 63.
+
 - **White collar is weaker:** the Biohacker counts every second shrug, the Thought Leader hands over 3 and 1 for everybody (it was 2 for each), the Morning Person shrugs off 3 (4). Whoever is higher up
   takes two seats, Bryce too (three), and is worth them.
-- **150 patience on Regular and 70 on Hard,** in place of 145 and 45. What a fight takes has grown by half.
+- **Whoever is set down works at once,** also who costs nothing that day (`TUNE.atOnce`). Until then those of the first morning did not, and three of three players had planned their first turn on it.
+- **130 patience on Regular and 60 on Hard,** in place of 145 and 45. What a fight takes has grown by half.
 
-Counted after, his people as cards, 100 runs each (±8 to 10):
+Counted after, his people as cards (200 runs each for the two who know it, ±5 to 7; the others 60 to 100, ±10):
 
 | | Before | After |
 |---|---|---|
-| Whoever knows it wins on Regular | 91 | 83 |
-| On Hard | 48 | 56 |
+| Whoever knows it wins on Regular | 91 | 86 |
+| On Hard | 48 | 49 |
 | The same with a bare list, no card taken, on Hard | 43 | 17 |
-| A first-time player on Regular | 37 (chairs) | 44 |
-| What a fight costs, on Regular | 8 to 20 of 145 | 21 of 150; Bryce 33, the last boss 32 |
+| A first-time player on Regular | 37 (chairs) | 48 to 53 |
+| What a fight costs, on Regular | 8 to 20 of 145 | 20 of 130; Bryce 36, the last boss 34 |
 | Won on the first day, acts 3 and 4 | a quarter | none; on day 3 on average |
-| The boss never worked | half of the offices and apartments from act 2 on | 1 to 13 of 100 |
-| Whoever does most of a run's hours | 69 of 100 with the Biohacker | 51, and in 100 runs it is the Senior Partner 42 times, the Lawyer 28, the Thought Leader 16, the Biohacker 6 |
-| In his row at the end of a fight | 9 of ten seats | 4 to 7.5, of them 2 to 3 theirs, in 96 to 100 of 100 fights; somebody signs and finds no seat in 54 to 83 of 100 from act 2 on |
-| Other rows, on Hard | | days and shrugs 44, heads 41, calls 36, emails 29, anybody at random 14 |
+| The boss never worked | half of the offices and apartments from act 2 on | 1 to 12 of 100 |
+| Whoever does most of a run's hours | 69 of 100 with the Biohacker | 49, and in 200 runs it is the Senior Partner 85 times, the Lawyer 59, the Thought Leader 29, the Biohacker 12 |
+| In his row at the end of a fight | 9 of ten seats | 4 to 7.5, of them 2 to 3 theirs, in 91 to 99 of 100 fights; somebody signs and finds no seat in 46 to 83 of 100 from act 2 on |
+| Days that take 60 or more | | 5 of 10,638 on Regular |
+| Other rows, on Hard | | days and shrugs 44, heads 41, calls 36, emails 29, anybody at random 14 (with 70 patience) |
+
+What a card saves him in a fight, more than a plain line in its place (124 fights): most 1 to 4 of some 20 patience, Nepotism and Folding Chairs 7, FOMO 7, Employee of the Month 6. Cards that count emails save
+hardly anything in a list that writes none.
 
 - The test player had to learn it anew: what people and cards are worth to him (`POWER`, `POINTS`) was counted under the new rules. Whoever changes a rule counts both again, or he plays yesterday's game.
-- Not known: how somebody new does by hand.
+- Three who had never seen it played it by hand on 30 December: not afraid in act 1, afraid on some days from act 2 on, and one card or one relocation turned those days. What they stumbled over is mended.
 
 ## Whoever comes along costs patience (since 28 December)
 
@@ -138,8 +170,8 @@ The owner: "place your dudes and have them fight their dudes. They do an initial
 stands in `fight/joins.ts` and `fight/joins-page.tsx`, its numbers in `TUNE`, and what whoever is higher up does there in `HIGHER_THERE` (`fight/people.ts`). A run begun with three chairs goes on
 with them (`own.people`, `onChairs` in `client/engine.ts`; `withChairs` for a count).
 
-- After a fight one of those who signed goes onto his list, or nobody. One in three of them comes up as a fight begins and is set down for nothing that day; then one more every morning, for 1 energy (2 from
-  an executive on), and works as they sit down.
+- After a fight one of those who signed goes onto his list, or nobody; whoever was sent home or found no seat may too. As a fight begins he sets one in four down for nothing, chosen among one more. Then one
+  more comes up every morning, for 1 energy (2 from an executive on). Whoever is set down works at once.
 - White collar takes one seat, whoever is higher up two. Whoever signs needs a seat too, and an Intern makes room for them. In a full row he sets
   somebody down on another one, who goes home and comes again by their card (`makesRoom` in `fight/rules.ts`), or drags somebody home.
 - For their seats they do more there, on both sides of a fight but Bryce: the Team Lead's two work again twice; with the Chief of Staff everybody else works again,
