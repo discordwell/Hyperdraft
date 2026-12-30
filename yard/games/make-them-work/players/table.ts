@@ -29,3 +29,9 @@ export const SAVES: Readonly<Record<string, readonly [plain: number, better: num
   voicemail: [-0.4, 0.1], trophy: [-0.5, -0.1],
   lawn: [0, 0.5], gutters: [0, 0.5], garage: [0, 0.5], drawer: [0, 0.5],
 };
+
+/** The same in the fights of runs built round one way (`Round`, run.ts), for whoever builds one on purpose: what counts emails is worth nothing where nobody writes any. */
+export const WAYS: Readonly<Record<"emails" | "outdoing", Readonly<Record<string, readonly [plain: number, better: number]>>>> = {
+  emails: {},
+  outdoing: {},
+};

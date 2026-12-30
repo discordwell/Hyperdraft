@@ -13,7 +13,7 @@ import { ALL, whoOf } from "../fight/joins.ts";
 import type { Does } from "../fight/people.ts";
 import { PEOPLE } from "../fight/people.ts";
 import type { Fight } from "../fight/rules.ts";
-import { POWER, SAVES } from "./table.ts";
+import { POWER, SAVES, WAYS } from "./table.ts";
 import { EXPERT, NEWCOMER, type Sight, think } from "./think.ts";
 
 type S = RunState<Mine>;
@@ -50,19 +50,18 @@ function seats(s: S, never: ReadonlySet<string>, round: Round | null, how: How):
 
 /** What the test player goes by between the fights. `over`: so much better than the average of the list a card has to be, for what it keeps out of the hand is as good as that. `kin`: what each other card of its kind adds, up to three. */
 export const TASTE = { over: 0.5, kin: 0.4, twice: 1, way: true };
-/** Whom a run is built round, who sits beside them, and the cards that go with them, by kind or by name. */
-export type Round = { readonly who: string; readonly mates: readonly string[]; readonly cards: readonly string[] };
+/** Whom a run is built round, who sits beside them, and the cards that go with them, by kind or by name. `way`: whoever builds it knows what cards are worth in such a list (table.ts `WAYS`), and not only in any. */
+export type Round = { readonly who: string; readonly mates: readonly string[]; readonly cards: readonly string[]; readonly way?: keyof typeof WAYS };
 const things = (deck: S["deck"]): S["deck"] => deck.filter((c) => whoOf(c.id) === null);
-const saves = (id: string, level: number): number => SAVES[id]?.[level > 0 ? 1 : 0] ?? 0;
-const average = (deck: S["deck"]): number => ((of) => of.reduce((n, c) => n + saves(c.id, c.level), 0) / Math.max(1, of.length))(things(deck));
+const savesIn = (round: Round | null) => (id: string, level: number): number => ((round?.way === undefined ? undefined : WAYS[round.way][id]) ?? SAVES[id])?.[level > 0 ? 1 : 0] ?? 0;
 function points(id: string, level: number, deck: S["deck"], round: Round | null): number {
-  const { build } = CARDS[id]!, kin = things(deck).filter((c) => CARDS[c.id]!.build === build).length;
+  const saves = savesIn(round), { build } = CARDS[id]!, kin = things(deck).filter((c) => CARDS[c.id]!.build === build).length;
   return saves(id, level) + (round !== null && (round.cards.includes(id) || round.cards.includes(build)) ? 8 : 0) + Math.min(3, kin) * TASTE.kin - (deck.filter((c) => c.id === id).length > 1 ? TASTE.twice : 0);
 }
 /** Takes, buys, underlines, crosses off and leaves cards by that; null where no card is in question. `most`: of how many kinds at the most, for a count of what one kind alone is worth. */
 function cards(s: S, most: number, never: ReadonlySet<string>, round: Round | null): string | null {
   const kinds = new Set(s.deck.map((c) => ALL[c.id]!.build).filter((b) => b !== "starter")), fits = (id: string): boolean => !never.has(id) && (kinds.size < most || kinds.has(CARDS[id]!.build));
-  const acts = game.rules.legal(s), [ask] = s.asks, mean = average(s.deck), n = things(s.deck).length;
+  const acts = game.rules.legal(s), [ask] = s.asks, saves = savesIn(round), n = things(s.deck).length, mean = things(s.deck).reduce((k, c) => k + saves(c.id, c.level), 0) / Math.max(1, n);
   if (ask?.ask === "offer" && ask.cards !== null) {
     const [best] = ask.cards.filter((c) => fits(c.id)).map((c) => [points(c.id, c.level, s.deck, round), `card:${c.id}`] as const).sort((a, b) => b[0] - a[0]);
     return best !== undefined && best[0] > mean + TASTE.over ? best[1] : "pass";

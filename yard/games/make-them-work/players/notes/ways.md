@@ -41,3 +41,11 @@ The Group Chat as emails by pairs (0.1); The Parking Space as "as many of theirs
 |---|---|---|
 | emails, with their people | 10 | 25 |
 | outdoing, with its people | 23 | 33 |
+
+## What an email is worth
+
+All seventeen email cards and three good cards of the mixed list, plain, in the same 30 fights of email runs (±2.5): Out of Office 4.3, 4,000 Unread 2.2, Employee of the Month 2.1, Fast Track 1.8, URGENT 1.7, Unsubscribe 1.2, Please Hold 0.8, Reply All 0.5, Open Bar 0.3,
+Read Receipts 0.1, Inbox Zero −0.1, Forty Voicemails −0.1, The Long Thread −0.3, Per My Last Email −0.3, The Passwords −0.4, Titles for All −1.3, Cc Everybody −1.8, Quick Call −2.4.
+- So in such a list the good cards of the mixed one are no better than its own best, and what drags it down are pure makers and thin payoffs: The Passwords writes ten emails on day 1, and that is worth less than a point of patience. The pile is about 12 on day 2 and 30 on day 3.
+- And whoever lives on emails is one person or two, who rest every second fight on Hard. With only the Senior Partner, the Lawyer and the Newsletter Editor forced, and everybody else by what they are worth, it was 15 of 56, no better than with all five.
+- Hence, by multiples: Cc Everybody an hour for each email and not for two, Read Receipts two hours each, Inbox Zero an energy and a card for every 4, Per My Last Email 14 and 8 for each, The Junior Banker five in his row (three upstairs as before).

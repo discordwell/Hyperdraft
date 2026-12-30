@@ -259,7 +259,7 @@ test("whatever is played: what the page says before a press is what happens, no 
     for (const [n, level] of [0, 1, 0, 1].entries()) {
       // His people are cards of the list in every second one, and share the seats with theirs.
       const people = (i + n) % 2 === 1, chance = dice(i * 4 + n + 5), deck = [...ids.filter((id, j) => (j + i) % 3 === 0 || j < 8 || (i > 20 && !played.has(`${id}+${level}`))), ...(people ? [...CROWD, ...OWNERS].map(cardOfWho) : [])].map((id, j) => ({ uid: `c${j + 1}`, id, level }));
-      let f: Fight = start({ seed: i * 4 + n + 1, group, deck, rules: { ...RULES, size: i % 4 === 0 ? 1 : 0.2, ...(i % 2 === 0 ? {} : { "keeps-energy": 1, "keeps-cards": 1, "keeps-shrugs": 1, empty: 1, opens: 1 }) }, patience: i % 4 === 0 ? 90 : 400, most: 400, people, along: people ? [] : [...CROWD.slice(i % 5), ...CROWD].slice(0, i % 2 === 0 ? 3 : 9) });
+      let f: Fight = start({ seed: i * 4 + n + 1, group, deck, rules: { ...RULES, size: i % 4 === 0 ? 1 : 0.2, ...(i % 2 === 0 ? {} : { "keeps-energy": 1, "keeps-cards": 1, "keeps-shrugs": 1, empty: 1, opens: 1, mail: 8, tees: 1, thread: 3 }) }, patience: i % 4 === 0 ? 90 : 400, most: 400, people, along: people ? [] : [...CROWD.slice(i % 5), ...CROWD].slice(0, i % 2 === 0 ? 3 : 9) });
       // Two of them outdo each other already, for some cards can't be played where nobody does.
       if (!people) f.crew[1]!.rivals = [f.crew[2]!.id];
       const first = structuredClone(f), keys: string[] = [];
