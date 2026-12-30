@@ -120,9 +120,10 @@ function nextUp({ ev, fight }: Shown): readonly (readonly [number | null, number
 const STARTS = 600;
 
 /** Plays `shown` for as long as the shell's replay runs, and tells `each` of every event as it comes (`late`: many at once, so none of them moves anything). */
-export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => void): Now {
+export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean, plays: Plays) => void): Now {
   const store = useStore(), [, again] = useReducer((n: number) => n + 1, 0);
   type Run = { readonly of: Shown; readonly at: readonly number[]; v: Fight; i: number; night: number | null; total: number; by: Map<number, number>; done: boolean; readonly lies: Lying | null; readonly next: ReturnType<typeof nextUp>; calls: Calls; readonly takes: ReadonlySet<number> };
+  const playsOf = (r: Run): Plays => ({ lies: r.lies!, next: r.next[Math.min(r.i, r.next.length - 1)]!, ear: r.calls.ear, quiet: !r.of.ev.some((e) => e.t === "evening" || e.t === "picks") });
   const run = useRef<Run | null>(null), tells = useRef(each);
   tells.current = each;
   if (run.current?.of !== shown) {
@@ -150,7 +151,7 @@ export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => 
         else if (e.t === "round") r.night = e.r;
         else if (e.t === "theirs") r.night = null;
         else if (e.t === "strike" && e.side === 0) ((r.total += e.n - e.held), r.by.set(e.by, (r.by.get(e.by) ?? 0) + e.n));
-        tells.current(e, r.v, t === Infinity || r.i - from > 14);
+        tells.current(e, r.v, t === Infinity || r.i - from > 14, playsOf(r));
       }
       if (r.i > from && (now - drew > 45 || r.i === ev.length)) ((drew = now), (r.v = clone(r.v)), again());
       if (r.i < ev.length) frame = requestAnimationFrame(go);
@@ -160,5 +161,5 @@ export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => 
     return () => cancelAnimationFrame(frame);
   }, [shown]);
   const r = run.current!;
-  return { fight: r.done ? shown.fight : r.v, playing: !r.done && r.i < r.of.ev.length, night: r.night, total: r.total, by: r.by, lies: r.lies === null ? null : { lies: r.lies, next: r.next[Math.min(r.i, r.next.length - 1)]!, ear: r.calls.ear }, calls: r.calls, evening: !r.done && r.of.ev.slice(0, r.i).findLast((e) => e.t === "theirs" || e.t === "morning")?.t === "theirs" };
+  return { fight: r.done ? shown.fight : r.v, playing: !r.done && r.i < r.of.ev.length, night: r.night, total: r.total, by: r.by, lies: r.lies === null ? null : playsOf(r), calls: r.calls, evening: !r.done && r.of.ev.slice(0, r.i).findLast((e) => e.t === "theirs" || e.t === "morning")?.t === "theirs" };
 }

@@ -36,12 +36,13 @@ export function called(was: Calls, e: Ev, takes: ReadonlySet<number>): Calls {
   const has = (id: number, all: readonly Job[]): Calls => ({ ...was, jobs: new Map([...jobs, [id, all]]), plus: new Map([...plus].filter(([x]) => x !== id)), open: new Set([...open, id]) });
   switch (e.t) {
     // Whoever is set off by a call works while it is still on.
-    case "work": return { ...was, open: shut(e.id), ...(ear === null || e.why === ear || e.id === ear ? {} : { ear: null }) };
+    case "work": return { ...was, open: shut(e.id), ...(plus.has(e.id) ? { plus: new Map([...plus].filter(([x]) => x !== e.id)) } : {}), ...(ear === null || e.why === ear || e.id === ear ? {} : { ear: null }) };
     case "picks": return { ...was, ear: e.by, nth: was.nth + 1, open: shut(e.by) };
     case "plus": return { ...was, open: shut(e.by), plus: new Map([...plus, [e.by, [...(plus.get(e.by) ?? []), { sign: "hours", n: e.n, on: SIGN[e.what] }]]]) };
     case "make": return e.what === "emails" && e.n > 0 && takes.has(e.by) ? has(e.by, [...had(e.by), { sign: "email", n: e.n, on: on(e.by) }]) : was;
     case "strike": {
       if (e.by <= 0) return was;
+      // Where something was taken off it, or the rest of it is still to come, what they do themselves may be less than nothing here: the page waits for it or leaves it (board.tsx).
       const of = had(e.by), some = plus.get(e.by) ?? [];
       // The hours that go on to the next are more of what they do themselves: that one is the last without a sign.
       if (open.has(e.by)) return ((i) => has(e.by, of.map((x, k) => (k === i ? { ...x, n: x.n + e.n } : x))))(takes.has(e.by) ? of.length - 1 : of.findLastIndex((x) => x.on === null));
@@ -81,8 +82,7 @@ export function lying(f: Fight, events: readonly Ev[], over: boolean): Lying {
     if (e.t === "theirs") ((floor[1] = []), (desk[1] = { emails: 0, calls: 0, push: 0, shrug: 0 }), (now = null));
     // What a night comes to is no row of numbers any more.
     if (e.t === "night") day = false;
-    if (day) calls = called(calls, e, takes);
-    else calls = NO_CALLS;
+    calls = day ? called(calls, e, takes) : NO_CALLS;
     if (e.t === "make") desk[e.side][e.what] = Math.max(0, desk[e.side][e.what] + e.n);
     if (e.t === "make" && e.n !== 0) {
       if (e.what === "calls") floor[e.side].push({ by: e.by, n: e.n });

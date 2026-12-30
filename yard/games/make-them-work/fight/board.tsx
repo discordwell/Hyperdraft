@@ -280,7 +280,7 @@ function Calling({ l, side, calls: { ear, nth, jobs }, id, w, dot }: { readonly 
   return (
     <>
       {ear === id && <OnCall key={nth} l={l} side={side} dot={dot} />}
-      {all.some((x) => x.on !== null) && said !== null && <span data-jobs={all.length} style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", top: l.number + (side === 0 ? (l.phone ? 2 : 6) : l.figure * 0.42), zIndex: 6, display: "flex", gap: 2, pointerEvents: "none" }}>{said}</span>}
+      {all.some((x) => x.on !== null) && all.every((x) => x.n > 0) && said !== null && <span data-jobs={all.length} style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", top: l.number + (side === 0 ? (l.phone ? 2 : 6) : l.figure * 0.42), zIndex: 6, display: "flex", gap: 2, pointerEvents: "none" }}>{said}</span>}
     </>
   );
 }

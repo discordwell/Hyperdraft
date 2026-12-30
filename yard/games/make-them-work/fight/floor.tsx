@@ -1,7 +1,7 @@
 // What lies on the floor of a row (lying.ts): phones that ring with whoever will pick them up, each with what it is worth to them, and paper with whoever reads it. What is still to come today is pale, and a line on the floor
 // says who puts it there. A phone that nobody picks up lies at the end of the row without its plug.
 
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type Lies, PILED, onFloor } from "../client/figure/floor.ts";
 import { OnFloor } from "../client/figure/index.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -14,7 +14,7 @@ import { type Heap, type Lying, type Reads, type Worth, firstCall, firstMail, he
 import type { Fight, Side } from "./rules.ts";
 
 /** While a turn plays: what lies is what the board has now, who picks up next on either side, or null, and who has just picked one up. */
-export type Plays = { readonly lies: Lying; readonly next: readonly [number | null, number | null]; readonly ear: number | null };
+export type Plays = { readonly lies: Lying; readonly next: readonly [number | null, number | null]; readonly ear: number | null; /** Nothing is picked up in it and no evening comes: a card, or somebody relocated. */ readonly quiet: boolean };
 type Asks = {
   readonly f: Fight; readonly l: Lay; readonly side: Side;
   /** For how many the row is laid out. */
@@ -52,11 +52,13 @@ function phones({ lie, come, each, when }: Heap, side: Side, size: number, wide:
   if (apart) return Array.from({ length: lie + come }, (_, i) => ({ id, says, pale: i >= lie, rings: i < lie && rings })).reverse();
   return [...(come > 0 ? [{ id, n: come, says, pale: true }] : []), ...(lie > 0 ? [{ id, n: lie, says, rings }] : [])];
 }
+/** On a phone a higher pile would reach the numbers. */
+const piledOn = (phone: boolean): number => (phone ? 5 : PILED);
 /** The paper somebody reads: a pile for each so many of it that make one more, or one pile of all. */
-function papers({ n, every, more }: Reads, there: number, side: Side, piled: number, apart: boolean): readonly Unit[] {
-  const piles = Math.floor(n / every), says = (k: number): string => `${side === 1 ? "−" : "+"}${count(k)}${piled === PILED ? hoursOf(k, side) : ""}`;
+function papers({ n, every, more }: Reads, there: number, side: Side, phone: boolean, apart: boolean): readonly Unit[] {
+  const piles = Math.floor(n / every), says = (k: number): string => `${side === 1 ? "−" : "+"}${count(k)}${phone ? "" : hoursOf(k, side)}`;
   if (n === 0) return [];
-  if (!apart) return [{ id: `letters ${Math.min(there > 0 ? there : n, piled)}`, n: there > 0 ? there : n, ...(there > 0 && n > there ? { more: n - there } : {}), says: more > 0 ? says(more) : null, pale: there === 0 }];
+  if (!apart) return [{ id: `letters ${Math.min(there > 0 ? there : n, piledOn(phone))}`, n: there > 0 ? there : n, ...(there > 0 && n > there ? { more: n - there } : {}), says: more > 0 ? says(more) : null, pale: there === 0 }];
   return [...(n % every > 0 ? [{ id: `letters ${n % every}` as Lies, pale: n > there }] : []), ...Array.from({ length: piles }, (_, i): Unit => ({ id: `letters ${every}`, says: says(more / piles), pale: (i + 1) * every > there })).reverse()];
 }
 /** The number of a pile of paper stands on it, and that of the phones beside them: a pile is high, and beside it is the next one's arm. */
@@ -92,10 +94,11 @@ const RINGS = "@keyframes lands { from, to { opacity: 0 } } [data-lands] { anima
 const CORD = { call: "#cc4433", email: "#f4f0e6" } as const;
 
 export function Floor(props: Asks) {
-  const { f, l, side, of, there, turn, plays, ink, edge } = props, { phone } = l, dot = useDot(phone ? 1 : 2), row = side === 0 ? f.crew : f.room, size = phone ? 11 : l.text.tag * 1.15, lies = turn?.lies ?? plays?.lies ?? null;
+  // Between a step and the next, and while a card plays that has nothing to do with it, what lies there goes on lying there: it had been gone for a third of a second after each card.
+  const last = useRef<Pick<Asks, "turn" | "plays">>({ turn: null, plays: null }), waits = props.turn === null && (props.plays === null || (props.plays.quiet && last.current.turn !== null)), { turn, plays } = waits ? last.current : props;
+  last.current = { turn, plays };
+  const { f, l, side, of, there, ink, edge } = props, { phone } = l, dot = useDot(phone ? 1 : 2), row = side === 0 ? f.crew : f.room, size = phone ? 11 : l.text.tag * 1.15, lies = turn?.lies ?? plays?.lies ?? null;
   if (lies === null) return null;
-  // On a phone a higher pile would reach the numbers.
-  const piled = phone ? 5 : PILED;
   const now = f.desk[side], heaps: readonly Heap[] = turn !== null ? heapsOf(f, side, lies, there.calls, turn.end) : now.calls === 0 ? [] : [((to) => ({ at: to, lie: now.calls, come: 0, from: [], each: lies.rings[side].find((x) => x.to === to)?.each ?? null, when: to === null ? ("never" as const) : ("today" as const) }))(plays!.next[side])];
   // The one that is being talked on stands there without its receiver.
   const ear = turn === null && plays!.ear !== null && row.some((m) => m.id === plays!.ear) ? plays!.ear : null;
@@ -104,11 +107,11 @@ export function Floor(props: Asks) {
   // What lies in one place, phones and paper together.
   const places = [...new Set([...heaps.map((h) => at(h.at)), ...(ear === null ? [] : [at(ear)]), ...reads.map((r) => r.i), ...(side === 0 && now.emails > 0 && reads.length === 0 ? [null] : [])])].map((i) => {
     const heap = heaps.filter((h) => at(h.at) === i), read = reads.find((r) => r.i === i), where = floorAt(l, side, i, of), unread = i === null && reads.length === 0 && side === 0 && now.emails > 0;
-    const rows = lay([...(read === undefined ? [] : [(apart: boolean) => papers(read.x, has, side, piled, apart)]), ...(unread ? [() => [{ id: `letters ${Math.min(piled, now.emails)}` as Lies, n: now.emails, pale: has === 0 }]] : []), ...heap.map((h) => (apart: boolean) => phones(h, side, size, !phone, apart)), ...(ear !== null && at(ear) === i ? [() => [{ id: "offhook" as Lies }]] : [])], where.w, l.figure * UP, dot, size);
+    const rows = lay([...(read === undefined ? [] : [(apart: boolean) => papers(read.x, has, side, phone, apart)]), ...(unread ? [() => [{ id: `letters ${Math.min(piledOn(phone), now.emails)}` as Lies, n: now.emails, pale: has === 0 }]] : []), ...heap.map((h) => (apart: boolean) => phones(h, side, size, !phone, apart)), ...(ear !== null && at(ear) === i ? [() => [{ id: "offhook" as Lies }]] : [])], where.w, l.figure * UP, dot, size);
     return { i, rows, where, end: where.right - (rows[0] ?? []).reduce((n, u) => n + wideOf(u, dot, size) + dot, 0), later: heap.some((h) => h.when === "tomorrow") };
   });
   const call = heaps.find((h) => h.when === "today" && h.at !== null && h.lie + h.come > 0), mail = reads.find((r) => r.x.more > 0 && has > 0);
-  const says = useFirst(props.teaches && turn !== null, f.day, [...(call === undefined ? [] : [{ what: "calls", i: at(call.at), says: firstCall(row[at(call.at)!]!.who, call.each) }]), ...(mail === undefined ? [] : [{ what: "emails", i: mail.i, says: firstMail(row[mail.i]!.who, mail.x) }])]);
+  const says = useFirst(props.teaches && props.turn !== null, f.day, [...(call === undefined ? [] : [{ what: "calls", i: at(call.at), says: firstCall(row[at(call.at)!]!.who, call.each) }]), ...(mail === undefined ? [] : [{ what: "emails", i: mail.i, says: firstMail(row[mail.i]!.who, mail.x) }])]);
   const lines = [...heaps.flatMap((h) => h.from.map((by) => ({ from: at(by), to: at(h.at), kind: "call" as const }))), ...(turn === null ? [] : reads.flatMap(({ i, x }) => x.from.map((by) => ({ from: at(by), to: i as number | null, kind: "email" as const }))))];
   return (
     <>

@@ -39,11 +39,10 @@ import { ALL as CARDS, alsoSays, seatsOf, whoOf } from "./joins.ts";
 import { AskedSheet, type Told } from "./asked.tsx";
 import { SeatsLeft, useTold } from "./joins-page.tsx";
 import { type Shown, signedOf } from "./door.ts";
-import { floorAt } from "./floor.tsx";
+import { type Plays, floorAt } from "./floor.tsx";
 import { Flying } from "./fx.ts";
 import { GREAT, GREAT_KEYS } from "./great.ts";
 import { type Lay, cellOf, heart, layOf } from "./lay.ts";
-import { lying, picksUp } from "./lying.ts";
 import { BOSS_SAYS, ME, PEOPLE, amid, inSentence, readWho, worksOf } from "./people.ts";
 import { find, usePlay } from "./play.tsx";
 import { LowDayOff, inTwo, lowCard, lowCarried, twoLines } from "./low-card.tsx";
@@ -62,7 +61,8 @@ import { type Sign } from "./says.ts";
 /** What this page keeps of the hand: the card that is up, and for one that takes two of his, the first of them. */
 export type HandLocal = { readonly up: number | null; readonly first: number | null };
 
-const FLIES: Readonly<Record<string, Sign>> = { emails: "email", calls: "call", shrug: "shrug", push: "hours" };
+/** What comes of somebody's work: a sign that flies to where it is counted, or a thing that lands on the floor. */
+const FLIES = { shrug: "shrug", push: "hours" } as const, LANDS = { emails: "letters 1", calls: "phone" } as const;
 const isLying = (name: string): name is Lies => name === "phone" || name === "receiver" || name.startsWith("letters");
 const svgOf = (name: string): string => isLying(name) ? (({ w: a, h: b, svg }) => `<svg viewBox="0 0 ${a} ${b}" width="100%" height="100%" shape-rendering="crispEdges">${svg}</svg>`)(onFloor(name)) : `<svg viewBox="0 0 24 24" width="100%" height="100%">${glyphs[name]?.svg ?? ""}</svg>`;
 
@@ -71,13 +71,10 @@ const heard = (f: Fight): Heard => ({ turn: f.day, patience: f.patience, most: f
 /** Which fight of his run it is, from 0, and wherever it began: he said the same twice, for one that began on a bus was not counted (two players by hand, 2026-12-29). */
 const nth = (o: NonNullable<Model["obs"]>): number => o.tally.won.fight + o.tally.won.hard;
 
-/** What of it lies on the floor then, as what it is. */
-const LANDS: Readonly<Record<string, Lies>> = { emails: "letters 1", calls: "phone" };
-/** Where phones come to lie that are put down now, with whoever picks them up next, and where paper does, with everybody who reads it: the middle of them, in the page's points. */
-function landsAt(v: Fight, l: Lay, e: Ev & { readonly t: "make" }, shown: Shown): readonly (readonly [number, number])[] {
-  const row = e.side === 0 ? v.crew : v.room, of = e.side === 0 ? laidFor(v, 0) : row.length, i = shown.ev.indexOf(e);
-  const who = e.what === "calls" ? [shown.ev.slice(i).find((x): x is Ev & { readonly t: "picks" } => x.t === "picks" && x.side === e.side)?.by ?? (e.side === 0 ? (picksUp(shown.fight)?.id ?? 0) : 0)] : [...lying(shown.was!, shown.ev, shown.fight.over !== null).reads.keys()].filter((id) => row.some((m) => m.id === id)).slice(0, 3);
-  return (who.length === 0 ? [0] : who).map((id) => ((n) => ((p) => [p.right - (l.phone ? 16 : 34), p.y - (l.phone ? 8 : 16)] as const)(floorAt(l, e.side, n < 0 ? null : n, of)))(row.findIndex((m) => m.id === id)));
+/** Where phones come to lie that are put down now, with whoever picks them up next, and where paper does, with those who read it: the middle of them, in the page's points. */
+function landsAt(v: Fight, l: Lay, side: 0 | 1, what: "calls" | "emails", { lies, next }: Plays): readonly (readonly [number, number])[] {
+  const row = side === 0 ? v.crew : v.room, of = side === 0 ? laidFor(v, 0) : row.length, seats = (what === "calls" ? [next[side]] : [...lies.reads.keys()]).map((id) => row.findIndex((m) => m.id === id)).filter((i) => i >= 0).slice(0, 3);
+  return (seats.length === 0 ? [null] : seats).map((i) => ((p) => [p.right - (l.phone ? 16 : 34), p.y - (l.phone ? 8 : 16)] as const)(floorAt(l, side, i, of)));
 }
 
 /** Where somebody is on the page now; his patience is at 0. */
@@ -127,7 +124,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     last.current = performance.now();
     setDoing((d) => ({ pose, act: d.act + 1 }));
   };
-  const each = (e: Ev, v: Fight, late: boolean): void => {
+  const each = (e: Ev, v: Fight, late: boolean, plays: Plays): void => {
     follows(e, v, shown);
     if (e.t === "answer") setTold((was) => ({ q: e.q, a: e.a, gnome: e.gnome === true, n: (was?.n ?? 0) + 1 }));
     if (e.t === "strike" && e.side === 1) does(e.n > e.held ? "fed" : "shrug");
@@ -158,9 +155,9 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     } else if (e.t === "chute") call("GOLDEN PARACHUTE", 1500);
     else if (e.t === "home") ((p) => p !== null && fly.word("GOES HOME", [p[0], p[1] + l.number * 1.1], phone ? 15 : 30, 750))(fly.placed(e.id));
     else if (e.t === "make" && e.n > 0) {
-      const from = e.by === 0 ? hand : spot(e.by), what = LANDS[e.what];
-      if (what === undefined) fly.fly(FLIES[e.what]!, from, tray(e.side), ms);
-      else for (const to of landsAt(v, l, e, shown)) for (let i = 0; i < Math.min(e.n, night ? 1 : 4); i++) fly.fly(what, from, to, ms * 1.3, i * 70);
+      const from = e.by === 0 ? hand : spot(e.by), { what } = e;
+      if (what === "push" || what === "shrug") fly.fly(FLIES[what], from, tray(e.side), ms);
+      else for (const to of landsAt(v, l, e.side, what, plays)) for (let i = 0; i < Math.min(e.n, night ? 1 : 4); i++) fly.fly(LANDS[what], from, to, ms * 1.3, i * 70);
     }
     else if (e.t === "step") {
       const by = worker.current, lifts = by !== null && by !== e.id ? find(v, by) : undefined;
