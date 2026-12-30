@@ -36,6 +36,9 @@ Twelve stories in elevators and ten on buses, told and with their numbers in `co
 `client/encounter.tsx`. A new story is one entry there, its name in `NAMES`, and a painting `elevator/NAME` or `ride/NAME`, with `-CHOICE` and `-CHOICE-lost` for what comes of it.
 - Counted before and after, 200 whole runs each. Whoever sees it for the first time won 64 of 200 on Regular and wins 61, and none on Hard; whoever knows it 191 and 184 on Regular, 31 and
   27 on Hard. A won run meets seven of them (4 to 10), about half of them buses. The program that knows it takes bets by what they are worth on average and mostly leaves the wrong bus.
+- After two players by hand, the same evening, on the longer act 1, 200 runs each: a first-time player wins 75 on Regular, whoever knows it 183 there and 37 on Hard. The Wrong Bus comes in 5 to 7 of
+  ten runs, 6 to 8 of ten that are won (it was 3), for a run has only one or two bus stops with another street beside them. Whoever keeps his three to himself was asked about the chairs after every fight
+  and is now after some half of them, each time about somebody new.
 - A run saved in an elevator before that goes on in it (`stillThere` in `client/engine.ts`).
 - `players/look.mjs --names` had measured the pages an act opens with, on which no name stands, since those were painted: it goes on to the map now, and a plan without a name is a fault.
 
