@@ -592,7 +592,8 @@ function once(f: Fight, side: Side, m: Man, ev: Log, by: By, why: number): void 
     case "perEmail": hand((n + Math.floor(T.emails / EMAILS.every)) * k); break;
     case "perCall": for (let i = take(f, side, m, ev) + 1; i > 0 && f.over === null; i--) hand(n * k); break;
     case "perShrug": hand((n + Math.floor(T.shrug / (bites(f) ? SHRUGS.every : 1))) * k); break;
-    case "perHead": hand(n * k * row.length); break;
+    // Before 30 December 2026 two hours for everybody.
+    case "perHead": hand(bites(f) ? (n + row.length) * k : 2 * k * row.length); break;
     case "perDay": hand(n * k * f.day); break;
     case "emailsPerCall": for (let i = take(f, side, m, ev) + 1; i > 0 && f.over === null; i--) hand((n + T.emails) * k); break;
     case "callsToEmails": make("emails", n * k * Math.max(1, take(f, side, m, ev))); break;

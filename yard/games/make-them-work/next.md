@@ -1,7 +1,7 @@
 # Where this game stands, for whoever takes it over
 
 What the game is stands in `own.md`, and what players by hand have found in `hands.md`. This page is the rest: what is open, in what order, what
-did not work, how one plays and counts it by program, and what surprised. Last written on 29 December 2026, 23:46 UTC.
+did not work, how one plays and counts it by program, and what surprised. Last written on 30 December 2026, 03:15 UTC.
 
 ## Where it stands
 
@@ -21,7 +21,11 @@ did not work, how one plays and counts it by program, and what surprised. Last w
 ## Fights that bite (since 30 December 2026)
 
 Three people who had never seen the game played it by hand on 29 December, and nobody was ever in danger: 8 to 20 of 145 patience a fight, bosses full before they had done anything, one man
-who did it all, and cards that did not matter. Counted then, whole runs of whoever knows the game (`players/bite.ts`, read by `players/bites.ts`): BEFORE
+who did it all, and cards that did not matter. Counted then, whole runs of whoever knows the game (`players/bite.ts`, read by `players/bites.ts`), 100 each: the rooms of acts 3 and 4 took 6.5 of 145
+patience a fight and in 46 of 100 fights nothing at all, a quarter of those fights were won on the first day, in half the offices and apartments the boss had not worked once, on a run built on the
+Biohacker he alone did 69 of 100 hours, and whoever took no card at all won nearly as often as whoever took good ones (his people as cards, Hard: 43 and 48 of 100). The owner, on
+30 December: "this is a good balance by the way", and "We might consider making our hired guns weaker just because we have the ability to hire bosses". So how often one wins was to stay where it
+was, and what decides it was to change.
 
 What was changed, each counted alone first:
 
@@ -30,17 +34,31 @@ What was changed, each counted alone first:
 - **A night is as long as the most cans on one desk when it begins** (`finish`). It took away every win on the first day: they were a quarter of all in acts 3 and 4, 99 of 100 of them with the Chief
   Efficiency Officer. He is as good as before beside two others, for after his nights nobody sleeps.
 - **Rooms from act 2 on** begin with three people, not four, and the weeks of the others are a fifth to a half longer (`office2` to `last4`), the bosses' a fifth. A room of act 4 had been no larger than one of act 3.
-- **The Biohacker counts every second shrug.**
 - **27 cards that saved no more than a plain line do half as much again or more** (`players/cards.ts` counts what a card saves), and what a rare does every morning it does at once too. That was the half of the
   rares: whatever pays from tomorrow on is late in a fight of three days.
-- **100 patience on Regular and 55 on Hard,** in place of 145 and 45. They had lain three times apart, and nothing can be right for both.
-- **Where his people are cards** a third of them are there at the start and one more comes up every morning, besides the five cards (`TUNE` in `fight/joins.ts`). Before, each other card kept his people in the
-  pile, and the run without a card was as good as any.
+- **His row has 6, 7, 8 and 9 seats** in the four acts, not ten, and his people and theirs share them (`TUNE.seats` in `fight/joins.ts`), after the owner's "maybe we can only take some of their people to our
+  side, even for the fight". The empty ones stand in his row. Whoever signs and finds none works once and goes home; anybody of his can be sent home for nothing.
+- **A third of his people is there at the start,** and one more comes up every morning besides the five cards. While they lay in the pile each other card kept them there, and a run without a card was as good as any.
+- **White collar is weaker:** the Biohacker counts every second shrug, the Thought Leader hands over 3 and 1 for everybody (it was 2 for each), the Morning Person shrugs off 3 (4). Whoever is higher up
+  takes two seats, Bryce too (three), and is worth them.
+- **150 patience on Regular and 70 on Hard,** in place of 145 and 45. What a fight takes has grown by half.
 
-AFTER
+Counted after, his people as cards, 100 runs each (±8 to 10; before the rooms were evened out a last time, unless it says so):
+
+| | Before | After |
+|---|---|---|
+| Whoever knows it wins on Regular | 91 | 81 (as it is) |
+| On Hard | 48 | 54 (as it is), 27 with 55 patience |
+| The same with a bare list, no card taken | 43 on Hard | 17 with 75 patience |
+| A first-time player on Regular | 37 (chairs) | 33 (as it is) |
+| What a fight costs, on Regular | 8 to 20 of 145 | 22 of 150; Bryce 33, the last boss 33 |
+| Won on the first day, acts 3 and 4 | a quarter | none; on day 3 on average |
+| The boss never worked | half of the offices and apartments from act 2 on | 1 to 13 of 100 |
+| Whoever does most of a run's hours | 69 of 100 with the Biohacker | 51, and in 100 runs it is the Senior Partner 42 times, the Lawyer 28, the Thought Leader 14, the Biohacker 7 |
+| In his row at the end of a fight | 9 of ten seats | 4 to 7.5, of them 2 to 3 theirs, in 96 to 100 of 100 fights; somebody signs and finds no seat in 54 to 83 of 100 from act 2 on |
 
 - The test player had to learn it anew: what people and cards are worth to him (`POWER`, `POINTS`) was counted under the new rules. Whoever changes a rule counts both again, or he plays yesterday's game.
-- Not known: how somebody new does by hand. The three people of 29 December played like the program that knows the game; on that the 100 patience rests.
+- Not known: how somebody new does by hand.
 
 ## Whoever comes along costs patience (since 28 December)
 
@@ -91,42 +109,29 @@ The owner asked for it. Anybody goes to any place in their own row for 1 energy,
 - Nobody new to the game has tried it by hand yet. The pointer, a small lift and the last line of everybody's note say that they can be picked up; on a phone
   only the note does. If it is not found, one step in `fight/lesson.ts` is where it goes.
 
-## A trial: his people are cards (since 29 December)
+## His people are cards (a trial on 29 December, the game since the 30th)
 
-The owner: "place your dudes and have them fight their dudes. They do an initial draw and then your dudes come up as cards kind of." It is the variant `people`
-(`?variant=people` in the address; no page names it) and off otherwise: today's game is the same act for act. All of it stands in `fight/joins.ts` and
-`fight/joins-page.tsx`, its numbers in `TUNE`, and what whoever is higher up does there in `HIGHER_THERE` (`fight/people.ts`). The owner has not chosen yet.
+The owner: "place your dudes and have them fight their dudes. They do an initial draw and then your dudes come up as cards kind of", and "I think one in a bigger crew would actually be nice". All of it
+stands in `fight/joins.ts` and `fight/joins-page.tsx`, its numbers in `TUNE`, and what whoever is higher up does there in `HIGHER_THERE` (`fight/people.ts`). A run begun with three chairs goes on
+with them (`own.people`, `onChairs` in `client/engine.ts`; `withChairs` for a count).
 
-- No chairs and no patience for them. After a fight one of those who signed goes onto his list, or nobody. Two of them come up as a fight begins and are set down
-  for nothing on any place; the others come as he draws, for 1 energy (2 from an executive on), work as they sit down and bring him a card.
-- The row has ten seats: white collar takes one, an executive two, Bryce three. Whoever signs needs a seat too, and an Intern makes room for them. In a full row he sets
-  somebody down on another one, who goes home and comes again by their card (`makesRoom` in `fight/rules.ts`).
+- After a fight one of those who signed goes onto his list, or nobody. One in three of them comes up as a fight begins and is set down for nothing that day; then one more every morning, for 1 energy (2 from
+  an executive on), and works as they sit down.
+- White collar takes one seat, whoever is higher up two. Whoever signs needs a seat too, and an Intern makes room for them. In a full row he sets
+  somebody down on another one, who goes home and comes again by their card (`makesRoom` in `fight/rules.ts`), or drags somebody home.
 - For their seats they do more there, on both sides of a fight but Bryce: the Team Lead's two work again twice; with the Chief of Staff everybody else works again,
   and somebody once more for each call; whom the Brand Coach raises works at once, twice; the Chief Efficiency Officer hands out two cans. With Bryce, who
-  hands over 5 hours, everybody in the row goes up a step every morning. The rules' panel says so as soon as a run is played so (`met` in `wiki/pages.ts`), and the wiki's own page never.
-- How many come up at the start is the dial. One, two, three: Hard 16, 47, 70 of 100 for whoever knows it, Regular 27, 59, 68 for a first-time player. On Regular he
-  has too much patience for it: with three at the start it was 69 with 145, 59 with 115 and 44 with 90.
-- What decides (Hard, 200 runs each, the trial and in brackets the chairs): the best people and good cards 46 (45), whoever comes along 25 (8), any cards 33 (28), no
-  cards at all 44 (36). How many he owns needs no rule: with two at the most he wins 9, with three 24, five 35, eight 47, fourteen 45.
-- From the fifth on somebody more adds nothing (Hard, with at most three, five, eight, twelve on his list: 22, 46, 48, 50 of 100), for two come up however many he has, and
-  a weak one takes the place of a good one. Counted and not switched on: one in three of his people comes up, rounded up (`TUNE` `certain: 1, oneOf: 3`). Then it is 4, 44, 72, 72, and
-  77 for a first-time player on Regular: the sixth to the eighth are worth having, and the fights have to be harder for it.
-- Open: four of five are still set down on day 1, for a fight lasts three days. To take no card at all is nearly as good as to choose well. Somebody who signs finds no seat in
-  two of three fights from act 2 on. One
-  who had never seen the game has played eight fights of it on Regular, 29 December, and was in danger once: what he found is mended, but that it is too easy.
-- Counted with `players/people.ts` (whole runs), `players/power.ts` (one fight with and without somebody), `players/worth.ts` (the hours of a row) and
-  `players/rows.ts` (how full it gets).
+  hands over 5 hours, everybody in the row goes up a step every morning.
+- Counted with ten seats and two at the start, 29 December: how many he owns needs no rule. With two at the most he won 9 of 100 on Hard, with three 24, five 35, eight 47, fourteen 45.
+- The number of seats (55 patience, 60 runs each): the same in every act, five 3 of 100, six 20, seven 27, eight 30; 5 to 8 by act 22, 6 to 9 40, 7 to 10 40.
+- What somebody more beside two others saves him in a fight, now (98 fights, ±5): Team Lead 18, Chief of Staff 17, Brand Coach 15, Senior Partner and Bryce 14, Morning Person 14, Chief Efficiency Officer
+  13, Thought Leader 11, Biohacker 9, Temp and Lawyer 8, Speaker 7, the others 5 to 7, the Run Club Captain nothing: his Interns take the seats.
+- Counted with `players/bite.ts` (`--row`, `--cards`, `--tune`), `players/people.ts` (whole runs), `players/power.ts` (one fight with and without somebody), `players/worth.ts` (the hours of a row).
 
 ## What is open, in this order
 
-1. Whoever upstairs is the boss is full before he has done anything (F209, F210, F217, F230). All three evenings of `told.md` say it: from act 2 on three
-   on the chairs and one long night fill any boss on day 2 or 3, waiting a day costs next to nothing, and "I stopped being curious what the next one
-   does, for I know I shall not see it". The rows differ (Biohacker with a Morning Person and somebody who makes him work again; Chief Efficiency
-   Officer with a Thought Leader and an Accountability Partner), and main's count says that there is no one engine, so none is curbed by itself. The fights
-   they call the best are the ones in which waiting costs something: Bryce, who goes up a step every morning, the Philanthropist, the Angel Investor with
-   his clock, Bryce's Father. Not tried yet, and the first thing I would try: whoever is the boss does what he does from upstairs too, from day 1 on,
-   so that his rule is met before he comes down and each day of waiting has a price. Count it, then play it by hand.
-   Beside it stands the price on the chairs, which "has to hurt more or come back less easily" (F232).
+1. Acts 2 and 3 are being built out, with people, bosses and rooms of their own for each city (30 December). What they ask has to stand level with what is there: `players/bites.ts` says what each act takes.
+   An owner who can be hired takes two seats, as whoever is higher up does, and should be worth more than an executive.
 2. F163, F184: the same boss up to four times in a run, while he sits in one's own row. Five people higher up and three owners lead some thirteen fights
    of acts 2 to 4, so only more bosses would help.
 3. A phone's hand is the kit's: every card has its name and its picture up to 13 of them, and from seven on no words until one is pressed (F208).

@@ -114,11 +114,11 @@ const office = of("fight", [2.8, 4.2]), flat = of("hard", [3, 4.6]), last = of("
 
 /** Which city a room stands in is the painter's (30 December 2026); three stand in all of them. */
 export const ACT2_BUILDINGS: Readonly<Record<string, Building>> = {
-  lawoffice: office({ soft: true, who: [["banker", "lawyer", "middleman"], ["interim", "lawyer"]], top: ["night", 0, 520] }),
-  garage: office({ who: [["runclub", "intern", "partner"], ["interim", "middleman"]], top: ["vest", 0, 620] }),
+  lawoffice: office({ soft: true, who: [["banker", "lawyer", "middleman"], ["interim", "lawyer"]], top: ["night", 0, 440] }),
+  garage: office({ who: [["runclub", "intern", "partner"], ["interim", "middleman"]], top: ["vest", 0, 580] }),
   farewell: office({ who: [["poster", "intern", "middleman"], ["interim", "covers"]], top: ["efficiency", 0, 620] }),
   // Raleigh.
-  thesis: office({ city: "raleigh", soft: true, who: [["review", "banker", "partner"], ["interim", "lawyer"]], top: ["night", 0, 620] }),
+  thesis: office({ city: "raleigh", soft: true, who: [["review", "banker", "partner"], ["interim", "lawyer"]], top: ["night", 0, 500] }),
   longtable: office({ city: "raleigh", who: [["consultant", "intern", "covers"], ["growth", "hustles", "interim"]], top: ["chief", 0, 620] }),
   lab: office({ city: "raleigh", who: [["review", "hand", "intern"], ["interim", "partner"]], top: ["dean", 0, 620] }),
   triplex: flat({ city: "raleigh", who: [["morning", "recovery", "intern"], ["interim", "morning*2", "growth"]], top: ["dean", 2, 1020] }),
@@ -134,5 +134,5 @@ export const ACT2_BUILDINGS: Readonly<Record<string, Building>> = {
   nightward: office({ city: "pittsburgh", who: [["doctor", "reception", "doctor"], ["partner", "morning"]], top: ["efficiency", 0, 620] }),
   mill: office({ city: "pittsburgh", who: [["reception", "intern", "covers"], ["lawyer", "interim", "recovery"]], top: ["brand", 0, 620] }),
   penthouse: flat({ city: "pittsburgh", who: [["consultant", "intern*2", "morning"], ["reception", "poster", "doctor"]], top: ["chief", 2, 1020] }),
-  thirteenth: last({ city: "pittsburgh", who: [["consultant", "intern", "intern"], ["reception", "hustles", "growth", "doctor"], ["chief", "poster*2"]], top: ["carwash", 1, 1250] }),
+  thirteenth: last({ city: "pittsburgh", who: [["consultant", "intern", "intern"], ["reception", "hustles", "growth", "doctor"], ["chief", "poster*2"]], top: ["carwash", 1, 1150] }),
 };

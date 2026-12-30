@@ -143,7 +143,7 @@ function told(e: PageEvent): string | null {
 
 /** Until 29 December 2026 whoever was in an elevator was the kit's `event`. */
 const stillThere = (saved: unknown): unknown => ((s) => (s.place?.at === "event" ? { ...s, place: { at: "encounter", id: s.place.id, drawn: {}, times: 0, done: null } } : s))(saved as { readonly place?: { readonly at?: string; readonly id?: string } });
-/** On Hard a run had 45 patience until 30 December 2026, and the rooms it will meet now ask for more: what a new one has more it gets too. */
+/** On Hard a run had 45 patience until 30 December 2026, and the rooms it will meet now ask for more: what a new one has more it gets too. On Regular it was 145, and that will do. */
 const HAD = 45;
 type Saved = { readonly difficulty?: string; readonly health?: number; readonly healthMax?: number; readonly own?: Partial<Mine["own"]>; readonly place?: { readonly at?: string; readonly fight?: Partial<Fight> | null } };
 function asHard(saved: unknown): unknown {

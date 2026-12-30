@@ -32,7 +32,7 @@ export const TUNE = {
    * The seats of his row, Doug's among them, act by act, and how many somebody takes. His people and theirs compete for them (the owner, 2026-12-30: "It's possible that maybe we
    * can only take some of their people to our side, even for the fight. Because by the time we fight the boss, we have his whole team").
    */
-  seats: [6, 7, 8, 9] as readonly number[], takes: { white: 1, executive: 2, owner: 3 } as Record<Rung, number>,
+  seats: [6, 7, 8, 9] as readonly number[], takes: { white: 1, executive: 2, owner: 2 } as Record<Rung, number>,
   /** What it costs to set somebody down whom he has drawn. */
   costs: { white: 1, executive: 2, owner: 2 } as Record<Rung, number>,
   /** The cans whoever is set down has with them: so many, or as many as the fight has days. */

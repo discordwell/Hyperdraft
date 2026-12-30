@@ -23,7 +23,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
       case "perEmail": return `${hand} ${hours(n)}, and ${k} more for every ${EMAILS.every} emails${side === 1 ? " the room writes that evening" : ""}.`;
       case "perCall": return `Takes all calls. ${hand} ${hours(n)}, and the same again for each call.`;
       case "perShrug": return `${hand} ${hours(n)}, and ${k} more for every ${SHRUGS.every} ${side === 1 ? "they shrug" : "you shrug"} off.`;
-      case "perHead": return `${hand} ${hours(n)} for everybody in ${row}.`;
+      case "perHead": return `${hand} ${hours(n)}, and ${k} more for everybody in ${row}.`;
       case "perDay": return `${hand} ${hours(n)} for every day this fight has lasted.`;
       case "emailsPerCall": return `Takes all calls. ${hand} ${hours(n)} and ${k} more for each email${side === 1 ? " of theirs" : ""}, and the same again for each call.`;
       case "callsToEmails": return `Takes all calls. Writes ${n} emails for each one, and at least ${n}.`;
@@ -62,7 +62,7 @@ export function briefly(who: string, k: number, higher: Higher): string {
     case "perEmail": return `${hours(n)}, and ${k} more for every ${EMAILS.every} emails.`;
     case "perCall": return `Takes calls. ${hours(n)}, and again for each call.`;
     case "perShrug": return `${hours(n)}, and ${k} more for each 1 you shrug off.`;
-    case "perHead": return `${hours(n)} for everybody in your row.`;
+    case "perHead": return `${hours(n)}, and ${k} more for everybody in your row.`;
     case "perDay": return `${hours(n)} for every day of this fight.`;
     case "emailsPerCall": return `Takes calls. ${hours(n)}, ${k} more for each email, and all again for each call.`;
     case "callsToEmails": return `Takes calls. ${n} emails for each, at least ${n}.`;
@@ -94,7 +94,7 @@ export function signsOf(who: string, k: number, side: Side, eased = 0, higher: H
     case "perEmail": return [g("hours"), t(n), o("+"), t(k), o("/"), t(EMAILS.every), g("email")];
     case "perCall": return [g("hours"), t(n), o("×"), g("call")];
     case "perShrug": return [g("hours"), t(n), o("+"), t(k), o("/"), t(SHRUGS.every), g("shrug")];
-    case "perHead": return [g("hours"), t(n), o("×"), g("person")];
+    case "perHead": return [g("hours"), t(n), o("+"), ...more, g("person")];
     case "perDay": return [g("hours"), t(n), o("× day")];
     case "emailsPerCall": return [g("hours"), t(n), o("+"), ...more, g("email"), o("×"), g("call")];
     case "callsToEmails": return [g("call"), o("›"), g("email"), t(n)];

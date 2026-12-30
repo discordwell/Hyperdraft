@@ -7,6 +7,7 @@ import type { Picture } from "./drawn/index.js";
 import { person } from "./drawn/index.js";
 import { type Pen, lot, sheet } from "./pen.ts";
 import type { Today } from "./places.ts";
+import { repainted } from "./tone.ts";
 import { PLACE } from "./places.ts";
 
 /** What of an encounter its picture shows. `with`: whoever is there; `then`: whoever comes in their place. */
@@ -102,6 +103,7 @@ export function paintRide(canvas: HTMLCanvasElement, t: number, w: number, h: nu
   const slow = Math.floor(t * 4) / 4, now = JSON.stringify([w, h, slow, aboard, him]);
   if (last.get(canvas) === now) return;
   last.set(canvas, now);
+  repainted.add(canvas);
   const p = sheet(canvas, w, h, PLACE);
   p.to.clearRect(0, 0, w, h);
   if (!painted) bus(p, slow, aboard);
