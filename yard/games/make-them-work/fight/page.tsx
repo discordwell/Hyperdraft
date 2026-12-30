@@ -34,7 +34,7 @@ import { ASKS, type Heard, Talk } from "../client/talk.tsx";
 import { placeOfFight } from "../client/town.ts";
 import { seatOf, Board, type Scene, count, placeOf, placesOf } from "./board.tsx";
 import { One, useDot } from "./crowd.tsx";
-import { LATE_NIGHT, dropOn, stays } from "./cards.ts";
+import { LATE_NIGHT, dropOn } from "./cards.ts";
 import { ALL as CARDS, alsoSays, higherIn, seatsOf, whoOf } from "./joins.ts";
 import { AskedSheet, type Told } from "./asked.tsx";
 import { SeatsLeft, useTold } from "./joins-page.tsx";
@@ -45,6 +45,8 @@ import { GREAT, GREAT_KEYS } from "./great.ts";
 import { type Lay, cellOf, heart, layOf } from "./lay.ts";
 import { BOSS_SAYS, ME, PEOPLE, amid, inSentence, readWho, worksOf } from "./people.ts";
 import { find, usePlay } from "./play.tsx";
+import { LowDayOff, inTwo, lowCard, lowCarried, twoLines } from "./low-card.tsx";
+import { SHOWS, noteOf } from "./notes.ts";
 import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, GNOME, type Turn, ahead, now as hoursNow, moved, showsNew, tomorrow, tried, withIt, withPerson } from "./read.ts";
 import { WayHome, affords, goes, there, useLifted } from "./seat.tsx";
@@ -532,12 +534,6 @@ const IDLE: Readonly<Record<Missing | "nobody", string>> = {
   emails: "You have too few emails for it.", desks: "No seat in your row is free.", rivals: "Nobody in your row outdoes anybody.", signed: "Nobody has signed today.", sleepers: "Nobody in your row sleeps.", awake: "Everybody in your row sleeps.",
   steps: "Nobody in your row is on the first step.", cans: "Nobody has cans enough for it.", row: "There are too few in your row for it.", nobody: "There is nobody it would do anything for now.",
 };
-/** What a card says besides that lies on the table from then on; and whom one can't outdo: two players had counted on a chain of three, and two of them had the same job (2026-12-30). On the card it was a line too much for a phone. */
-const ONE_ONLY = "One can only outdo one, and the new one takes the place of whoever it was until now.", STAYS = "It stays until the fight is over.", SAME_JOB = "Nobody outdoes somebody with the same job: then it is the next one before him.";
-const noteOf = (id: string): string => [...(CARDS[id]?.does.some((u) => HIGHEST[u.v] !== undefined) ? [LEFTMOST] : []), ...(stays(id) ? [STAYS] : []), ...(id === "seating" || id === "openplan" ? [SAME_JOB] : []), ...(id === "team" ? [ONE_ONLY] : [])].join(" ");
-const LEFTMOST = "Of several on the same step it is the first from the left.";
-/** Whether it shows him something new, and so can't be taken back: with Fingerless Gloves on the last card of the hand draws one, and nothing had said so before UNDO was gone (a player on Hard, 2026-12-30). */
-const SHOWS = "A new card is drawn then, so you can't undo it.";
 /** Why nobody can sit down now (joins.ts). */
 const noSeat = (f: Fight, who: string): string => ((n, free) => (free === 0 ? "Every seat in your row is taken." : `${inSentence(who)} takes ${n} seats, and ${free === 1 ? "one is" : `${free} are`} free.`))(seatsOf(f, who), freeSeats(f));
 /** The hand. A card for one of them, or one of his, goes onto that one; every other is let go on his row or anywhere over it. */
@@ -563,7 +559,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
   const laid = useRef<Seated | null>(null), stood = (laid.current = seated(laid.current, `${f.day}${(f.gratis ?? 0) > 0 ? ", who starts" : ""}`, shown.map(uidOf))), wide = { ...l.card, ...(l.phone ? { raised: 0 } : {}) }, places = layHand(stood.whose.length, l.hand.w, wide);
   const keeps = !l.phone && places.every((p) => !p.narrow), placed = (uid: string): number => stood.whose.indexOf(uidOf(uid)), row = keeps ? [...shown].sort((a, b) => placed(a) - placed(b)) : shown;
   const cards = row.map((uid): HandCard => {
-    if (off.includes(uid)) return ((face): HandCard => ({ uid: uidOf(uid), face, ways: [], why: DAY_OFF, tip: { title: face.title, line: DAY_OFF }, over: (w) => <DayOff w={w} /> }))(faceOf(cardOf(f, uid).id, cardOf(f, uid).level, uidOf(uid), f.rules));
+    if (off.includes(uid)) return ((face): HandCard => ({ uid: uidOf(uid), face, ways: [], why: DAY_OFF, tip: { title: face.title, line: DAY_OFF }, over: (w) => (l.phone && inTwo(shown.length) ? <LowDayOff /> : <DayOff w={w} />) }))(faceOf(cardOf(f, uid).id, cardOf(f, uid).level, uidOf(uid), f.rules));
     const { id, level } = cardOf(f, uid), most = offerNow(f, uid), plainly = faceOf(id, level, uidOf(uid), f.rules), cost = costNow(f, uid), as = cost === plainly.cost ? plainly : { ...plainly, cost, was: { text: plainly.text, cost: plainly.cost, now: true as const } }, who = whoOf(id), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
     // What it comes to with the row as it is now stands on the card: "I have to count heads and multiply every time" (a player by hand, 2026-12-28).
     const face = who !== null || most === null ? as : { ...as, text: l.phone ? as.text.replace(/at most (\d+) (.*?) for each.*$/, `at most ${most} $2.`) : as.text.replace(/at most (\d+) (.*?) for each/, `at most ${most} $2, $1 for each`) };
@@ -595,7 +591,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       onUp={(uid) => send({ kind: "local", msg: { up: uid, first: uid === up ? first : null } })}
       onGive={(uid, place) => send({ kind: "local", msg: { up: uid, first: Number(place.slice(2)) } })}
       row={l.hand}
-      {...(keeps ? { spots: places, keeps: { nth: stood.nth, order: [...places.keys()], at: row.map(placed) } } : { spots: layHand(cards.length, l.hand.w, wide) })}
+      {...(keeps ? { spots: places, keeps: { nth: stood.nth, order: [...places.keys()], at: row.map(placed) } } : l.phone && inTwo(cards.length) ? { spots: twoLines(cards.length, l.hand), draw: lowCard, carries: lowCarried } : { spots: layHand(cards.length, l.hand.w, wide) })}
       // The second of two is chosen on the row, and so is whoever goes home for somebody: on a phone the card would stand over them, and lay on two whom he could have tapped (a player on a phone, 2026-12-30).
       {...(l.phone && (first !== null || homeFor(f, up) !== null) ? { look: () => null } : {})}
       table={{ rect: table, says: "your row" }}
