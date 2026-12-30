@@ -160,7 +160,7 @@ After act 1 hardly anybody new came: the same fifteen people filled all four act
 
 ## Act 4 is The Frontier (since 30 December 2026)
 
-The owner, that day: "I want you to add a full, proper Act 4", "it will be called The Frontier". One of three places is drawn, each with a question, a boss and people of its own. Two stand in `fight/act4.ts`; until the third is there New York and San Francisco are drawn too, with the rooms of before (`past` in `fight/people.ts`).
+The owner, that day: "I want you to add a full, proper Act 4", "it will be called The Frontier". One of three places is drawn, each with a question, a boss and people of its own. Open Range and Grand Total stand in `fight/act4.ts`, Careful in `fight/act4b.ts`. San Francisco and the rooms of before (`past`) stay for runs that had begun there.
 
 - **Open Range: can he get rid of them faster than they come?** Several stand on one place with one number (`many` on somebody, `several` on a person), for a phone cannot show more than six places that can be read. Each has a very short week,
   and what is too much for one goes on to the next. In his row they share one seat, however many they are: the first way round what one is short of in acts 2 and 3.
@@ -172,7 +172,7 @@ The owner, that day: "I want you to add a full, proper Act 4", "it will be calle
 - **Grand Total: what does this one do too much of, and what is there against that?** Everybody does one thing once a day, however often they work, or a night would make twelve times as much of it (`first`).
 - **The One-Thing Man** has a board with three days on him, and on his door upstairs before he comes down. He goes first in the evening, wherever he stands (`first` in `fight/jobs.ts`), or his emails would come when everybody has counted them; what he says no to holds on the day it is said.
 - His second week begins with a no to 1,000 hours, whatever day it is (`renews` in `fight/jobs.ts`): one evening of 11,879 hours had filled both weeks, and nobody had seen the second.
-- What he does to one on the fourth day is an hour for every 150 he has left (`sizeOf`). A hundred hours, said three days ahead, could not be worked on: nobody keeps a card that long. So it is a race that one sees getting shorter.
+- What he does to one on the third day is an hour for every so many he has left (`THINGS`, `sizeOf`). A flat hundred, seen days ahead, could not be worked on: nobody keeps a card that long. So it is a race that one sees getting shorter.
 - **Five rooms stand in every place of the act** (the Quiet Floor, the Summit, the Help Line, the Cold Plunge, the Apartment with the Pool), with the many and the one enormous thing in one room. They had kept their people of before, and were 45 of 100 rooms on the map. More rooms alone
   changed nothing: nobody meets the same boss twice on one way, so a room whose boss another one has is drawn for only one of the two. With a boss of its own for nearly each and one office more for each place they are 22 and 25 of 100.
 - **The two Departments stand at the two ends from the first morning** (`atTheEnds`), with somebody between them. When the second came a day later the first had signed, and in 4 of 5 fights there was nobody to bring together.
@@ -241,13 +241,17 @@ who is at the end of which city.
 
 `fight/act4b.ts`. Everything there is larger every morning, on both sides, and nobody grows alone: by whoever stands beside them, by the order they stand in, or all at once.
 - **The Worried Builder** (boss): `f.grew` counts how often everything has grown, `larger(f)` is the factor for both rows (×1, ×1.5, ×2, ×3, ×4 ...). Every morning he asks whether to stop for a day; no
-  answer is no (`silent` on a question: what counts where no gnome stands beside it). With the pointer on an answer every number on the board is what comes of it.
-- **Yes-Man:** as much as the two before him together have handed over the last time they worked (`Man.gave`, kept only where somebody agrees). **Man With the Bridge:** whoever sits beside him does his job from the next
-  morning on (`Man.talks`, the day it began, so that it does not run through a whole row in one morning). **Rule Keeper:** hours off each thing handed over (`less`), twice as many every morning. **Gardener:** a
-  factor of its own on whoever sits after her (`Man.times`), which stays with them on whichever side they are.
+  answer is no (`silent` on a question: what counts where no gnome stands beside it). With the pointer on an answer every number on the board is what comes of it. He builds a week a day (`daily`): when it is full he
+  goes home, what is too much goes to the others in the room, and the next week begins in the morning. A player by hand had beaten both his weeks in one night and was asked once. Counted on the last fights of 24
+  Hard runs, three shuffles each, with 500 patience: three weeks of 2,000 cost whoever knows the game 38 (the Lobby 39, Hundred Zeros 42), he asks four times, and is beaten on day 4 to 6. Weeks of 2,800 cost 59.
+- **Yes-Man:** as much as the two before him together have handed over the last time they worked (`Man.gave`, kept only where somebody agrees); he passes over any other Yes-Man. **Man With the Bridge:** whoever sits
+  beside him talks about it too from the next morning on, besides their own job (`Man.talks`, the day it began, so that it does not run through a whole row in one morning). At first they did nothing else any more,
+  and whoever hired him in act 4 did worse than without him. **Rule Keeper:** hours off each thing handed over (`less`), twice as many every morning. **Gardener:** once a day, the first time she works, whoever sits after
+  her hands over half as much again (`Man.times`), which stays with them on whichever side they are.
+- What has grown is seen: yesterday's number under a red stroke beside the new one (`yesterday` in `fight/read.ts`, `before` on a person and on the fight), her list in four lengths, a plant beside whoever is
+  watered, a storey more behind the Builder. A player by hand had "seen them grow in tooltips more than I felt them".
 - All of it is reckoned in `strike`, in this order: what lies on the table, their own factor, everybody's, and then what a Rule Keeper takes off.
 - A tree stands before every page there, larger at each stop (`Grows` in `client/parts.tsx`). Nothing says why.
-- Counted by nobody yet.
 
 ## What is open, in this order
 

@@ -288,3 +288,26 @@ test("whoever signed in a won fight may take a chair, in the order he gives them
     expect((s.place as unknown as { fight: Fight }).fight.crew.map((m) => m.who).slice(1, 4)).toEqual([who, "lawyer", "banker"]);
   }
 });
+
+/**
+ * 2026-12-30, a player by hand, three times: the button said 376 hours and the night counted to 392, 3,788 and 3,798, 10.9K and 11,034. The one left out what his cards had handed over before the press, the
+ * other did not.
+ */
+test("the hours on the button are those that are counted afterwards, whatever the cards have handed over before", () => {
+  let won = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    let f = start({ seed, group: "study", deck: [], rules: { ...RULES, on: 2 }, patience: 900, most: 900, along: ["lawyer", "vest", "poster"] });
+    for (let turn = 0; f.over === null && turn < 30; turn++) {
+      // As if a card had handed somebody hours this morning.
+      f = { ...clone(f), handed: 10 };
+      for (const key of ["end", "ot"] as const) {
+        const said = ahead(f)![key === "end" ? "end" : "night"], after = apply(clone(f), key);
+        if (after.over !== "won") continue;
+        won++;
+        expect(said.hours).toBe(after.handed);
+      }
+      f = apply(clone(f), "end");
+    }
+  }
+  expect(won).toBeGreaterThan(3);
+});
