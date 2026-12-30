@@ -68,7 +68,10 @@ function pageOffer(g: Mtw, s: RunState, o: Seen): (a: Does) => Offer {
   return (a) => {
     switch (a.do) {
       case "go": { const at = stopName(s, a.stop), { what } = sign(a.stop); return one(a, `Go to ${at}, ${what}`, at, `go ${at}`, `go to ${at}`, ...(open.filter((x) => sign(x.id).what === what).length === 1 ? [what, `go to ${what}`] : [])); }
-      case "take": case "buy": case "hold": case "wear": { const name = its(a).replace(/^(Take|Buy|Put on:) /, ""); return one(a, its(a), name, `take ${name}`, `put on ${name}`, `wear ${name}`); }
+      case "take": case "buy": case "hold": case "wear": {
+        // A card has the mark of its level, as in what is told of it.
+        const bare = its(a).replace(/^(Take|Buy|Put on:) /, ""), id = "card" in a ? a.card : "id" in a ? a.id : "", c = "cards" in page && page.cards !== null ? [...page.cards].find((x) => typeof x !== "string" && x.id === id) : undefined, name = c === undefined || typeof c === "string" ? bare : cardName(g, c), says = its(a).replace(bare, () => name);
+        return one(a, says, ...(name === bare ? [] : [bare, `take ${bare}`, its(a)]), name, `take ${name}`, `put on ${name}`, `wear ${name}`); }
       case "join": { const { name } = g.people.PEOPLE[a.who]!; return one(a, its(a), name, `take ${name}`); }
       case "pass": return one(a, "None of them", "none", "nothing", "take none", "pass");
       case "decline": return one(a, "Leave it", "none", "nothing", "take none");
@@ -108,7 +111,8 @@ export function whyNot(g: Mtw, way: Way, typed: string, why: string): string {
   const s = stateOf(way), f = fightOf(g, s), said = typed.toLowerCase().replace(/^(play|set down|put) /, "").trim(), says = (n: string): boolean => said === n.toLowerCase() || said.startsWith(`${n.toLowerCase()} `);
   if (/^undo\b/.test(said)) return low(endsWith(begins(way), way.difficulty)).replace(/\.$/, "");
   if (s.place.at === "end") return "the run is over";
-  if (f === null) return why;
+  // Somebody in the hand and one of the same name in the row: both are named, and nothing else is wrong with it.
+  if (f === null || why.startsWith("that could be ")) return why;
   const pressed = /^press /.test(said) ? f.room.find((m) => calledOf(g, f, m).some((n) => said === `press ${n.toLowerCase()}`)) : undefined, gate = g.rules.gateOf(f);
   if (pressed !== undefined) return gate !== null && gate !== pressed ? `nobody gets past ${amidOf(g, f, gate)}` : pressed.full ? `${amidOf(g, f, pressed)}: the week is full` : `${amidOf(g, f, pressed)} goes first already`;
   const names = handNames(g, f), meant = f.hand.filter((uid) => [names(uid).name, ...names(uid).also].some(says)), can = g.rules.legal(f);

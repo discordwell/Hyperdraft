@@ -1,10 +1,14 @@
 // What lies between two fights, as the page holds it (page.ts): his list, the calendar, and the pages where something is chosen. The sentences are the game's own (content/words.ts, client/says.ts).
 
 import { only, some } from "../../../protocol/src/only.ts";
+import { big } from "../hold/say.ts";
 import type { Does, Mtw, RunState, Seen, Use } from "./game.ts";
 import { cardName, stopName } from "./names.ts";
 import type { Between, Calendar, CardOn, Line, Offer, Thing } from "./page.ts";
 import { deckNames, idOf } from "./words.ts";
+
+/** The game's words with one full stop behind them: some have theirs already. */
+const stop = (x: string): string => `${x.replace(/\.$/, "")}.`;
 
 type InDeck = { readonly id: string; readonly level: number };
 /** A card with the number that will count, with whatever he wears in it. `offered`: with what of his it has to do, where the page has that number on it. */
@@ -38,7 +42,7 @@ export function calendarOf(g: Mtw, s: RunState, o: Seen): Calendar {
 
 /** What a choice of an encounter takes or gives, in words: a sum with what is said under it, somebody with what they do, a gamble both ways with its odds. */
 function dealt(g: Mtw, o: Seen, u: Use, quits: boolean): readonly string[] {
-  const { says, words: w, people: { PEOPLE } } = g, id = String(u["id"]), who = String(u["who"]), job = (): string => g.fightSays.jobOf(who, 1, 0, 0), plain = `${w.words.words([u])}.`;
+  const { says, words: w, people: { PEOPLE } } = g, id = String(u["id"]), who = String(u["who"]), job = (): string => g.fightSays.jobOf(who, 1, 0, 0), plain = stop(w.words.words([u]));
   if (u.v === "chance") {
     const of = Number(u["of"]), side = (odds: number, uses: readonly Use[]): string => `${odds}%: ${uses.length === 0 ? "Nothing" : uses.flatMap((x) => dealt(g, o, x, quits)).join(" ")}`;
     return [side(of, u["win"] as readonly Use[]), side(100 - of, u["lose"] as readonly Use[])];
@@ -71,7 +75,7 @@ export function betweenOf(g: Mtw, s: RunState, o: Seen): Between {
       case "joins": {
         const has = o.deck.flatMap((c) => j.whoOf(c.id) ?? []);
         return { place: "joins", title: "One of them goes on your list.", says: [g.seats.withOneMore(has.length + 1)], offers: [
-          ...page.from.map((who) => ((also) => only<Offer>({ act: act((a) => a.do === "join" && a.who === who), name: PEOPLE[who]!.name, card: cardOn(g, o, { id: j.cardOfWho(who), level: 0 }, { offered: true }), says: [`${g.fightSays.jobOf(who, 1, 0, 0)}${j.alsoSays(who)}`, ...(also === "" ? [] : [`${also}.`])] }))(g.seats.alsoHas(who, has.filter((x) => x === who).length))), leave("Nobody", (a) => a.do === "done")] };
+          ...page.from.map((who) => ((also) => only<Offer>({ act: act((a) => a.do === "join" && a.who === who), name: PEOPLE[who]!.name, card: { ...cardOn(g, o, { id: j.cardOfWho(who), level: 0 }, { offered: true }), says: `${g.fightSays.jobOf(who, 1, 0, 0)}${j.alsoSays(who)}` }, says: also === "" ? undefined : [stop(big(also))] }))(g.seats.alsoHas(who, has.filter((x) => x === who).length))), leave("Nobody", (a) => a.do === "done")] };
       }
       case "gear": {
         const some_ = [...new Set([...g.gear.finds(page, o.own.bag), ...o.own.bag])];
@@ -112,7 +116,7 @@ export function betweenOf(g: Mtw, s: RunState, o: Seen): Between {
 export function laterOf(g: Mtw, o: Seen): readonly Thing[] {
   const { words: w } = g;
   return [
-    ...o.own.later.map(({ by, n, left }) => ({ name: w.LATER[by] ?? "", says: w.laterSays(n, left) })), ...Object.entries(o.own.soon).map(([rule, n]) => ({ name: "Your next fight", says: `${w.words.words([{ v: "soon", rule, n }])}.` })),
-    ...o.own.due.map((x) => ({ name: w.LATER[x.by] ?? "", says: `${w.words.words([{ v: "due", ...x }])}.` })), ...o.own.away.map(({ id, left }) => ({ name: w.words.name(id), says: w.awaySays(left) })),
+    ...o.own.later.map(({ by, n, left }) => ({ name: w.LATER[by] ?? "", says: w.laterSays(n, left) })), ...Object.entries(o.own.soon).map(([rule, n]) => ({ name: "Your next fight", says: stop(w.words.words([{ v: "soon", rule, n }])) })),
+    ...o.own.due.map((x) => ({ name: w.LATER[x.by] ?? "", says: stop(w.words.words([{ v: "due", ...x }])) })), ...o.own.away.map(({ id, left }) => ({ name: w.words.name(id), says: w.awaySays(left) })),
   ];
 }

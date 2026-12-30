@@ -31,7 +31,10 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
   const aside = new Map<number, Map<string, number>>();
   const by = new Map<number, number>();
   let doing: Doing | null = null, round = 0, hours = 0, night = 0, held = 0, back = 0;
-  const say = (x: Part): void => void all.at(-1)!.parts.push(x);
+  // What comes of a round of the night is told after its hours.
+  const rounds: Part[] = [];
+  const say = (x: Part): void => void (round > 0 ? rounds : all.at(-1)!.parts).push(x);
+  const closes = (): void => { if (round > 0) all.at(-1)!.parts.push(`round ${round} +${count(night)} h`, ...rounds.splice(0)); (round = 0), (night = 0); };
   const flush = (): void => {
     if (doing !== null && (doing.times > 0 || doing.hours.size > 0 || doing.made.size > 0 || doing.cost > 0)) say(doing);
     doing = null;
@@ -53,8 +56,8 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
     switch (e.t) {
       case "evening": head("Your row"); break;
       case "night": head("Overtime"); break;
-      case "round": if (round > 0) say(`round ${round} +${count(night)} h`); (round = e.r), (night = 0); break;
-      case "theirs": if (round > 0) say(`round ${round} +${count(night)} h`); round = 0; head("Theirs"); break;
+      case "round": flush(); closes(); round = e.r; break;
+      case "theirs": flush(); closes(); head("Theirs"); break;
       case "morning": head(`Day ${e.day}`); break;
       case "work":
         if (late) break;
@@ -71,7 +74,7 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
       case "join":
         if (e.from !== "street" && !late && !ended) break;
         flush();
-        if (all.at(-1)!.parts.at(-1) === `${name(e.man.id)} signs`) all.at(-1)!.parts.pop(), say(`${name(e.man.id)} signs and sits down`); else say(`${name(e.man.id)} sits down`);
+        ((last) => { const signs = last.at(-1) === `${name(e.man.id)} signs`; if (signs) last.pop(); say(`${name(e.man.id)}${signs ? " signs and" : ""} sits down`); })(round > 0 ? rounds : all.at(-1)!.parts);
         break;
       case "home": what(`${name(e.id)} goes home`); break;
       case "many": flush(); say(e.signs === true ? { place: e.id, n: 1, left: e.many } : `${name(e.id)} ×${e.many}`); break;
@@ -99,8 +102,8 @@ export function fightTold(g: Mtw, { was, ev, fight }: Shown): readonly string[] 
     }
   }
   flush();
+  closes();
   beside();
-  if (round > 0) say(`round ${round} +${count(night)} h`);
   const out = all.filter((x) => x.parts.length > 0).map(({ head: h, parts }) => `${h === "" ? "" : `${h}: `}${big(together((parts.length > FEW ? inAll(parts) : parts).map(says)))}.`);
   if (!ended) return out;
   const cost = was.patience - fight.patience;
