@@ -3,7 +3,7 @@
 
 import { JOBS } from "./jobs.ts";
 import type { Side } from "./rules.ts";
-import { AGAIN, ALONE_HANDS, DUE, EMAILS, GIVES, HIGHER_THERE, type Higher, ME, OPENS, PEOPLE, SHRUGS, numberOf } from "./people.ts";
+import { AGAIN, ALONE_HANDS, DUE, EMAILS, GIVES, HIGHER_THERE, type Higher, ME, OPENS, PEOPLE, SHRUGS, numberOf, MONEY_LASTS } from "./people.ts";
 
 const many = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
 export const hours = (n: number): string => many(n, "hour");
@@ -54,7 +54,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0, higher: Hig
   })();
   if (side === 0 && hired(who, n, k) !== undefined) return `${hand} ${hired(who, n, k)![0]}`;
   if (odd === "rises") return side === 0 && higher.row > 0 ? `${hand} ${hours(higher.row * k)}. Every morning everybody in your row goes up a step.` : `${says} Goes up a step every morning.`;
-  if (side === 1 && odd === "fails") return `When his week is full he starts again at once. He does that twice, each time a step higher, and two new people come in if there is room. ${says} Every morning the week gets longer, by a third of all its hours.`;
+  if (side === 1 && odd === "fails") return `${says} His money lasts for ${MONEY_LASTS} days. Then he closes and starts something new: half of his week is free again, he goes up a step, and two new people come in if there is room. When his week is full he starts again too, twice, and with new money.`;
   if (side === 1 && odd === "opens") return `${says} There are two of them, and another one every ${OPENS === 3 ? "third" : `${OPENS}th`} day. All of them have to be full on the same day, or in the morning the full ones are half free again.`;
   return says;
 }

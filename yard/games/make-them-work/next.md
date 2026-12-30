@@ -102,7 +102,25 @@ six, so his week and those of his guests grew with it (`lunch` and `last1` in `f
 - 600 whole runs each on the same seeds, before and after: a first-time player on Regular 35 and 37 of 100 won, whoever knows it on Hard 13 and 14. Two or three points either way may be chance.
 - Bryce costs what he did: 26 patience and 5 days on Regular (27 and 6 before), 17 and 4 on Hard (15 and 5).
 - The act takes 110 presses and 19 days on Regular in place of 93 and 17.
-- It is longer than act 2 now, which has seven stops. A run saved before keeps its own map, but meets the larger Bryce at its end.
+- Act 2 has as many since 30 December. A run saved before keeps its own map, but meets the larger Bryce at its end.
+
+## Act 2 is a place of its own (since 30 December 2026)
+
+After act 1 hardly anybody new came: the same fifteen people filled all four acts, and a run in Raleigh was a run in Pittsburgh. The owner, that day: "I think we should start building out Acts 2 & 3."
+
+- **What it asks is whom to sign first.** The others do something about it when somebody leaves, and leaving is one rule for both rows (`hasLeft` in `fight/rules.ts`, the hook `leaves` in `fight/jobs.ts`): in
+  the room whoever signs, in his row whoever goes home. So pressing one of theirs to go first, and moving one of theirs for an energy, are worth something here.
+- **Everybody and every room stands in `fight/act2.ts`:** nine people with their jobs, three bosses, twelve offices and four apartments. Three offices and an apartment stand in all three cities, the others in one.
+  `players/people.ts` `POWER` says what each is worth in his row.
+- **One city, one boss** (`LAST` in `content/cities.ts`). Raleigh: Retired at Forty does the job of whoever left last (`jobIn`), and his tag says whose. Salt Lake City: the Serial Founder has money for three days;
+  then he closes, and half of his week is free again. Pittsburgh: the King of the Car Washes, as he was.
+- The Founder's week used to grow every morning, and nobody saw a reason for it. Played by hand, "what you handed him is gone" is no robbery as long as it is read beforehand: his tag says on the last day how many
+  hours will be free again. Waiting has its price too, for he goes up a step with every new company.
+- **It has eight stops with the boss, as act 1 has.** Nine were tried for one count: 56 of 100 came through the act on Hard, and 65 with eight and somewhat easier rooms (100 runs each, ±10, and two things
+  changed at once, so it says only that a longer act is more fights and every fight costs).
+- No way leads through the same building twice (`met` in `content/cities.ts` draws again until that is so). A city needs six offices and two apartments for it; with four and one, every third way did.
+- **What makes a room of act 2 hard is its first two days, and not the boss's week:** a fifth less for the boss changed nothing. Two who hit in several strokes (the Doctor), somebody who has others work again
+  at the top (Team Lead, Chief of Staff) and the Middleman do not go together.
 
 ## Relocating (since 29 December)
 

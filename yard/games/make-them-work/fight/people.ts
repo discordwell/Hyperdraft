@@ -15,7 +15,7 @@ export type Does =
   | "again" | "again2" | "callsToWork" | "interns" | "cans" | "lift" | "rent" | "debt" | "poach" | "crunch" | "next" | DoesInAct2 | DoesInAct3;
 /**
  * What is odd about an owner. `rises`: a step up every morning. `opens`: there are two of him, and more every third day, and all have to
- * be full on the same day. `fails`: he starts again with his next week, a step higher and with two new people. `lends`: a gift on the first day, and he wants it back.
+ * be full on the same day. `fails`: he starts again with his next week, a step higher and with two new people, and does the same when his money is gone. `lends`: a gift on the first day, and he wants it back.
  */
 export type Odd = "rises" | "opens" | "fails" | "lends";
 export type Person = {
@@ -36,8 +36,11 @@ export type Person = {
 export const numberOf = (who: string, side: 0 | 1): number => ((x) => (side === 0 ? (x.yours ?? x.n) : x.n))(PEOPLE[who]!);
 /** In his row: how many cans the Serial Founder has when he starts again, and with how many free hours at the most somebody signs for the Philanthropist, for each step. */
 export const AGAIN = 2, GIVES = 60;
-/** The day a gift is wanted back; every so many days another one opens; and what a boss who hands over nothing by himself hands over for each step when he is alone. */
-export const DUE = 2, OPENS = 3, ALONE_HANDS = 5;
+/**
+ * For how many days the Serial Founder has money (`MONEY_LASTS`): then he closes though his week is not full, half of it is free again and he starts something new. Until 30 December
+ * 2026 his week got longer every morning instead, and nobody saw a reason for it.
+ * The day a gift is wanted back; every so many days another one opens; and what a boss who hands over nothing by himself hands over for each step when he is alone. */
+export const DUE = 2, OPENS = 3, ALONE_HANDS = 5, MONEY_LASTS = 3;
 /**
  * How much of their one job those higher up do. `before`, `again`: how many before him a Team Lead makes work again, and how often. `calls`: how often a Chief of
  * Staff has somebody work without any call, or everybody else once and one more for each call. `raises`, `works`: how many a Brand Coach raises, and whether
@@ -67,9 +70,9 @@ export const ME = "doug";
  * a Networker makes 3 calls, a Side Hustler hands over 4 hours for each, a Speaker adds 2 and a Thought Leader hands over 2 for each.
  */
 /** What a boss says as he comes down, and as he signs. */
-export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; readonly signs: string; /** Where another one like him comes: what they are called each, and what the next one says. */ readonly each?: string; readonly next?: string; /** Who is met in two acts has other words the second time. */ readonly again?: { readonly comes: string; readonly signs: string } }>> = {
+export const BOSS_SAYS: Readonly<Record<string, { readonly comes?: string; readonly signs: string; /** Where another one like him comes: what they are called each, and what the next one says. */ readonly each?: string; readonly next?: string; /** What the Serial Founder says when his money is gone, and when he starts again because his week was full. */ readonly closes?: string; readonly anew?: string; /** Who is met in two acts has other words the second time. */ readonly again?: { readonly comes: string; readonly signs: string } }>> = {
   rival: { comes: "Morning, neighbor! Been up since four.", signs: "Honestly? I love this. What's next?" },
-  founder: { comes: "I've failed twice. Best years of my life.", signs: "Third time. This is the one." },
+  founder: { comes: "I've failed twice. Best years of my life.", closes: "That's the money. I've never felt better.", anew: "New idea. Same chairs.", signs: "Third time. This is the one." },
   carwash: { comes: "Thirteen locations. I open them all myself.", signs: "I'll do your windshield too.", each: "wash", next: "Fourteen locations." },
   retired: { comes: "I'm retired. I'm only helping out until you find somebody.", signs: "Four years of golf. Thank you. Really." },
   angel: { comes: "Sit down. Have you eaten?", signs: "Put me down for all of it." },
@@ -199,6 +202,8 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   ...ACT2_BUILDINGS, ...ACT3_BUILDINGS,
 };
 
+/** Whether a building stands in this city: in its only one, or in every one of its act. */
+export const standsIn = (id: string, city: string): boolean => (BUILDINGS[id]!.city ?? city) === city;
 /** Who is in it, once each, whoever sits at the top first. */
 const everybody = ({ who, top }: Building): readonly string[] => [...new Set([top[0], ...who.flat()].map((x) => readWho(x)[0]))];
 export const GROUPS: Readonly<Record<string, Group>> = Object.fromEntries(Object.entries(BUILDINGS).map(([id, b]) => [id, { act: b.act, rank: b.rank, ...(b.soft === true ? { soft: true } : {}), foes: everybody(b) }]));

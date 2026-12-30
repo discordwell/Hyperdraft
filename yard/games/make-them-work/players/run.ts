@@ -20,10 +20,10 @@ const { places: _, ...plain } = book as typeof book & { readonly places?: unknow
 export const kit = pilotsOf<Mine>(plain as typeof book, { legal: (s) => game.rules.legal(s).filter((a) => a.do !== "dress" && a.do !== "chairs") });
 
 /** What somebody is worth on a chair: whoever hands over most by what lies on the table, then whoever makes others work, then whoever fills it. */
-const LIKES: Readonly<Partial<Record<Does, number>>> = { perEmail: 6, emailsPerCall: 6, perHead: 5, perCall: 4, perDay: 3, next: 4, again2: 3.5, again: 3, lift: 3, emails: 2.5, push: 2, callsToWork: 2, cans: 2.5, callsToEmails: 2, calls: 1.5 };
+const LIKES: Readonly<Partial<Record<Does, number>>> = { perEmail: 6, emailsPerCall: 6, perHead: 5, perCall: 4, perDay: 3, next: 4, again2: 3.5, again: 3, lift: 3, emails: 2.5, push: 2, callsToWork: 2, cans: 2.5, callsToEmails: 2, calls: 1.5, gate: 4, sends: 4, cover: 3.5, double: 4, interim: 3, cut: 2.5, early: 2, knocks: 1.5 };
 const liked = (who: string, along: readonly string[]): number => (LIKES[PEOPLE[who]!.does] ?? 1) - (along.includes(who) ? 2.6 : 0);
 /** Whoever fills the table sits first, and whoever sets others off last. */
-const ORDER: Readonly<Partial<Record<Does, number>>> = { emails: 0, calls: 0, push: 0, lift: 0, cans: 0, callsToEmails: 1, interns: 1, strike: 2, next: 2, perHead: 2, perEmail: 3, perCall: 3, emailsPerCall: 3, again: 4, again2: 4, callsToWork: 4 };
+const ORDER: Readonly<Partial<Record<Does, number>>> = { emails: 0, calls: 0, push: 0, lift: 0, cans: 0, callsToEmails: 1, interns: 1, strike: 2, next: 2, perHead: 2, perEmail: 3, perCall: 3, emailsPerCall: 3, cut: 0, again: 4, again2: 4, callsToWork: 4 };
 const place = (who: string): number => ORDER[PEOPLE[who]!.does] ?? 2;
 
 /** How somebody chooses who is not the test player himself (players/people.ts): whom he likes, how many of his people he takes at the most where they are cards, and how he takes cards. */

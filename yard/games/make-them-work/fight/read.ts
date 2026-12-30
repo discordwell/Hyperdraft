@@ -20,6 +20,8 @@ export type Turn = {
   readonly free: ReadonlyMap<number, number>;
   /** Who signs, or is full; who fails and starts again; who is taken back; who gives up a desk to somebody new; who sleeps tomorrow. */
   readonly signs: ReadonlySet<number>; readonly goes: ReadonlySet<number>; readonly fails: ReadonlySet<number>; readonly poached: ReadonlySet<number>; readonly sleeps: ReadonlySet<number>;
+  /** Whose money is gone in the morning, and how many hours are free in his week then. */
+  readonly closes: ReadonlyMap<number, number>;
   /** How often each works, and set off by whom. */
   readonly works: ReadonlyMap<number, ReadonlyMap<number, number>>;
   /** The hours still free in the week of whoever sits at the top, once the turn is over, all of his and all of his weeks. */
@@ -32,7 +34,7 @@ const topOf = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + 
 function turn(f: Fight, key: string): Turn {
   const { state: end, events } = step(f, key), by = new Map<number, number>(), free = new Map<number, number>(), works = new Map<number, Map<number, number>>();
   const signs = new Set<number>(), fails = new Set<number>(), goes = new Set<number>(), poached = new Set<number>();
-  const costs = new Map<number, number>();
+  const costs = new Map<number, number>(), closes = new Map<number, number>();
   let hours = 0, theirs = 0, tired = 0, held = 0, top = topOf(f);
   // What the next morning does to a week (longer, half free again) is not yet said at the end of this one; what his row hands over in it is, and the button and the boss say the same:
   // "END TURN says 392, the boss himself says 132. Two numbers for the same thing" (Stock Options, a player at a desk, 2026-12-30).
@@ -49,6 +51,7 @@ function turn(f: Fight, key: string): Turn {
     } else if (e.t === "tired") tired += e.n;
     else if (e.t === "signs" || e.t === "full") signs.add(e.id);
     else if (e.t === "anew") fails.add(e.id);
+    else if (e.t === "closes") closes.set(e.id, e.free);
     else if (e.t === "home") goes.add(e.id);
     else if (e.t === "poach") poached.add(e.man.id);
     else if (e.t === "morning") night = true;
@@ -56,7 +59,7 @@ function turn(f: Fight, key: string): Turn {
   if (end.over === "won") top = 0;
   else if (!night) top = topOf(end);
   else top = topAfter(f, events);
-  return { end, hours, theirs, costs, held, rounds: events.filter((e) => e.t === "round").length, tired, by, free, signs, fails, goes, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top };
+  return { end, hours, theirs, costs, held, rounds: events.filter((e) => e.t === "round").length, tired, by, free, signs, fails, goes, closes, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top };
 }
 /** The same sum as his row leaves it, before the morning. */
 function topAfter(f: Fight, events: readonly Ev[]): number {
