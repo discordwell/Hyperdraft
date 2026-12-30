@@ -99,9 +99,9 @@ export const ACT2_JOBS: Readonly<Record<DoesInAct2, Job>> = {
 export const ACT2_PEOPLE: Readonly<Record<string, Person>> = {
   interim: { name: "Interim Manager", rung: "white", at: "Carrying somebody else's plant to somebody else's desk.", job: "Holds your place in the line", week: 18, does: "interim", n: 2 },
   doctor: { name: "Doctor in Training", rung: "white", at: "Asleep standing up, in an elevator.", job: "Sleeps in your garden", week: 22, does: "double", n: 4 },
-  middleman: { name: "Middleman", rung: "white", at: "On two phones, passing one sheet of paper from the left hand to the right.", job: "Hands the hose to whoever holds the hose", week: 16, does: "cut", n: 1 },
+  middleman: { name: "Middleman", rung: "white", at: "On two phones, passing one sheet of paper from the left hand to the right.", job: "Hands the hose to whoever holds the hose", week: 16, does: "cut", n: 2 },
   reception: { name: "Receptionist", rung: "white", at: "Holding up one finger.", job: "Tells the neighbors that you are in a meeting", week: 24, does: "gate", n: 2 },
-  door: { name: "Door-to-Door Guy", rung: "white", at: "With one foot in the door.", job: "Rings your bell, and mows", week: 12, does: "knocks", n: 2 },
+  door: { name: "Door-to-Door Guy", rung: "white", at: "With one foot in the door.", job: "Rings your bell, and mows", week: 12, does: "knocks", n: 3 },
   earlybird: { name: "Early Bird", rung: "white", at: "Back from the mountain, in ski boots. It is six.", job: "Has mowed before you ask", week: 18, does: "early", n: 2 },
   review: { name: "Peer Reviewer", rung: "white", at: "Reading while she walks, with a red pen behind each ear.", job: "Reads your letters, and sends them back", week: 20, does: "sends", n: 2 },
   dean: { name: "Dean", rung: "executive", at: "Behind an empty chair, looking for whoever sits in it next.", job: "Hands out the rakes", week: 44, does: "cover", n: 4 },
@@ -112,27 +112,29 @@ type Lay = Pick<Building, "who" | "top"> & Partial<Omit<Building, "act" | "rank"
 const of = (rank: Building["rank"], weeks: readonly number[]) => (lay: Lay): Building => ({ act: 2, rank, weeks, first: 3, least: 5, ...lay });
 const office = of("fight", [2.8, 4.2]), flat = of("hard", [3, 4.6]), last = of("boss", [2.6, 4.2, 7.2]);
 
-/** Which city a room stands in is the painter's (30 December 2026); three stand in all of them. */
+/** Which city a room stands in is the painter's (30 December 2026); four stand in all of them. */
 export const ACT2_BUILDINGS: Readonly<Record<string, Building>> = {
-  lawoffice: office({ soft: true, who: [["banker", "lawyer", "middleman"], ["interim", "lawyer"]], top: ["night", 0, 440] }),
+  lawoffice: office({ soft: true, who: [["banker", "lawyer", "interim"], ["middleman", "lawyer"]], top: ["night", 0, 440] }),
   garage: office({ who: [["runclub", "intern", "partner"], ["interim", "middleman"]], top: ["vest", 0, 580] }),
   farewell: office({ who: [["poster", "intern", "middleman"], ["interim", "covers"]], top: ["efficiency", 0, 620] }),
+  penthouse: flat({ who: [["consultant", "intern*2", "morning"], ["hustles", "interim", "poster"]], top: ["chief", 2, 1020] }),
   // Raleigh.
   thesis: office({ city: "raleigh", soft: true, who: [["review", "banker", "partner"], ["interim", "lawyer"]], top: ["night", 0, 500] }),
   longtable: office({ city: "raleigh", who: [["consultant", "intern", "covers"], ["growth", "hustles", "interim"]], top: ["chief", 0, 620] }),
-  lab: office({ city: "raleigh", who: [["review", "hand", "intern"], ["interim", "partner"]], top: ["dean", 0, 620] }),
-  triplex: flat({ city: "raleigh", who: [["morning", "recovery", "intern"], ["interim", "morning*2", "growth"]], top: ["dean", 2, 1020] }),
-  cartbarn: last({ city: "raleigh", who: [["interim", "intern", "banker"], ["lawyer*2", "partner", "covers", "review", "intern*2"], ["dean", "poster*2"]], top: ["retired", 2, 1000], again: 1 }),
+  lab: office({ city: "raleigh", who: [["review", "hand", "intern"], ["interim", "partner"]], top: ["dean", 0, 520] }),
+  triplex: flat({ city: "raleigh", who: [["morning", "recovery", "intern"], ["interim", "morning*2", "growth"]], top: ["dean", 2, 900] }),
+  cartbarn: last({ city: "raleigh", who: [["interim", "intern", "banker"], ["lawyer*2", "partner", "covers", "review", "intern*2"], ["dean", "poster*2"]], top: ["retired", 2, 1100], again: 1 }),
   // Salt Lake City.
   liftlot: office({ city: "saltlake", soft: true, who: [["earlybird", "intern", "door"], ["interim", "consultant"]], top: ["efficiency", 0, 520] }),
-  standing: office({ city: "saltlake", who: [["morning", "door", "poster"], ["earlybird", "triathlon"]], top: ["brand", 0, 620] }),
-  porch: office({ city: "saltlake", who: [["door", "door", "middleman"], ["door", "intern*2"]], top: ["night", 0, 620] }),
+  standing: office({ city: "saltlake", who: [["morning", "door", "poster"], ["earlybird", "triathlon"]], top: ["night", 0, 580] }),
+  porch: office({ city: "saltlake", who: [["door", "door", "middleman"], ["door", "intern*2"]], top: ["efficiency", 0, 620] }),
   villa: flat({ city: "saltlake", who: [["recovery", "banker", "earlybird"], ["lawyer*2", "morning*2", "hand"]], top: ["night", 2, 1020] }),
   retreat: last({ city: "saltlake", who: [["door", "runclub", "poster"], ["intern*2", "partner", "earlybird", "middleman"], ["brand", "lawyer*2"]], top: ["founder", 2, 450] }),
   // Pittsburgh. Of two doctors in one building one sleeps while the other works.
   nightdesk: office({ city: "pittsburgh", soft: true, who: [["doctor", "banker", "intern"], ["doctor", "reception"]], top: ["night", 0, 520] }),
   nightward: office({ city: "pittsburgh", who: [["doctor", "reception", "doctor"], ["partner", "morning"]], top: ["efficiency", 0, 620] }),
-  mill: office({ city: "pittsburgh", who: [["reception", "intern", "covers"], ["lawyer", "interim", "recovery"]], top: ["brand", 0, 620] }),
-  penthouse: flat({ city: "pittsburgh", who: [["consultant", "intern*2", "morning"], ["reception", "poster", "doctor"]], top: ["chief", 2, 1020] }),
-  thirteenth: last({ city: "pittsburgh", who: [["consultant", "intern", "intern"], ["reception", "hustles", "growth", "doctor"], ["chief", "poster*2"]], top: ["carwash", 1, 1150] }),
+  mill: office({ city: "pittsburgh", who: [["reception", "intern", "covers"], ["lawyer", "interim", "recovery"]], top: ["vest", 0, 580] }),
+  // Everybody there begins on the second step: one gets to it by a public staircase.
+  slopehouse: flat({ city: "pittsburgh", who: [["doctor*2", "intern*2", "banker*2"], ["reception*2", "morning*2", "partner"]], top: ["efficiency", 2, 1020] }),
+  thirteenth: last({ city: "pittsburgh", who: [["consultant", "intern", "intern"], ["intern*2", "hustles", "growth", "doctor"], ["chief", "poster*2"]], top: ["carwash", 1, 1150] }),
 };
