@@ -113,7 +113,7 @@ After act 1 hardly anybody new came: the same fifteen people filled all four act
   hours will be free again. Waiting has its price too, for he goes up a step with every new company.
 - **It has eight stops with the boss, as act 1 has.** Nine were tried for one count: 56 of 100 came through the act on Hard, and 65 with eight and somewhat easier rooms (100 runs each, ±10, and two things
   changed at once, so it says only that a longer act is more fights and every fight costs).
-- No way leads through the same building twice (`met` in `content/cities.ts` draws again until that is so). A city needs six offices and two apartments for it; with four and one, every third way did.
+- No way leads through the same building twice (`met` in `content/cities.ts` draws again until that is so). A city needs six offices and two apartments for it, and act 3 with its eight stops six and three; with three and two, 42 of 100 ways did.
 - **What makes a room of act 2 hard is its first two days, and not the boss's week:** a fifth less for the boss changed nothing. Two who hit in several strokes (the Doctor), somebody who has others work again
   at the top (Team Lead, Chief of Staff) and the Middleman do not go together.
 
