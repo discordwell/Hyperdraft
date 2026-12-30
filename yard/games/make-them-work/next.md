@@ -78,9 +78,9 @@ What was changed, each counted alone first:
   first day, 680 on the second, 2,180 on the third, 2,500 on the fourth. The usual night has three rounds; twelve come in 5 to 9 of 100 evenings. Of the third day's there would be left, with one can each 40 of 100,
   without those who have others work 34, with everybody on step 1 26. 98 of 100 fights end with a night, which does 4 times the work of the day before in act 1 and 18 times in act 4: nobody wins by days.
   Weeks alone do little against that, for a night grows about threefold a day: 1.6 times as long they put the end off by a third of a day, and a first-time player on Regular won 13 of 100 instead of 42.
-- **Titles for All, Crate of Cans and Inbox Zero do a little less.** "By fight 3 I knew how it would end: titles, cans, overtime" (a player at a desk in the last act, who was in no danger there). Titles for All made better and
-  Crate of Cans made better, two energy together, had made a night 16 to 28 times as large beside a Team Lead, and make it 10 to 17 times. Titles for All costs 2 made better too and draws a card, so that the great night takes
-  the whole turn; a crate holds 2 cans each and 3 made better (3 and 5); Inbox Zero gives one for every 8 emails, 6 made better (6 and 4).
+- **Titles for All and Crate of Cans stay as strong as they were.** "By fight 3 I knew how it would end: titles, cans, overtime" (a player at a desk in the last act). Beside a Team Lead the two, made better, make a night 16 to 28
+  times as large for two energy. Weaker they changed nothing over 60 runs, and of those who come to the last act on Hard 80 of 100 win with Titles for All on the list and 82 without it, on Regular 95 and 93: whoever has not
+  got them wins another way.
 
 Counted after, with acts 2 and 3 built out, his people as cards (200 runs each for the two who know it, ±5 to 7; the others 60 to 100, ±10 to 13):
 
